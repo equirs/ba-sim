@@ -65,6 +65,24 @@ describe("runner spawns and free movement", () => {
     stepRunner(game, runner);
     expect(runner.position).toEqual(tile(36, 42));
   });
+
+  it("stops a west movement blocked for one tick a tile short, since the next cycle ends it", () => {
+    const { game } = testGame({ runnerMovements: ["w"] });
+    game.defender.position = tile(RUNNER_SPAWN.x - 1, RUNNER_SPAWN.y);
+    tickTo(game, 15);
+    game.defender.position = tile(33, 16);
+    tickTo(game, 21);
+    expect(game.runners.list[0]!.position).toEqual(tile(RUNNER_SPAWN.x - 4, RUNNER_SPAWN.y));
+  });
+
+  it("keeps walking to its food after a player blocks it", () => {
+    const { game } = testGame();
+    const food = placeFood(game, tile(36, 37), true);
+    const runner = runnerHeadingFor(game, tile(36, 42), food);
+    game.defender.position = tile(36, 41);
+    stepRunner(game, runner);
+    expect(runner.destination).toEqual(food.tile);
+  });
 });
 
 describe("runner targeting", () => {

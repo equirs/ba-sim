@@ -2,16 +2,28 @@ import type { Game } from "./game";
 import { FOODS, isFood, type ItemKind } from "./items";
 import type { Player } from "./player";
 import type { Tile } from "./tile";
-import { REPAIR_TICKS } from "./timings";
+import { DISPENSE_TICKS, REPAIR_TICKS } from "./timings";
 import { MAX_TRAP_CHARGES, type Trap } from "./trap";
 
-/** Fills free slots with crackers, tofu and worms in turn, so 27 free slots get 9 of each. */
+/** Operates the dispenser, which hands over food when the stall ends. */
 export function stock(game: Game, player: Player): void {
-  const free = player.inventory.freeSlots;
-  for (let i = 0; i < free; i++) {
-    player.inventory.add(FOODS[i % FOODS.length]!);
+  player.activity = { kind: "stock", finishesOn: game.ticks + DISPENSE_TICKS };
+}
+
+/** Ends the player's activity: repairs the trap, or fills free slots with crackers, tofu and worms in turn. */
+export function finishActivity(game: Game, player: Player): void {
+  const activity = player.activity;
+  player.activity = null;
+  if (activity?.kind === "repair") {
+    player.inventory.remove("logs");
+    activity.trap.charges = MAX_TRAP_CHARGES;
+  } else if (activity?.kind === "stock") {
+    const free = player.inventory.freeSlots;
+    for (let i = 0; i < free; i++) {
+      player.inventory.add(FOODS[i % FOODS.length]!);
+    }
+    game.message("You fill up your inventory with food from the dispenser.");
   }
-  game.message("You fill up your inventory with food from the dispenser.");
 }
 
 /** Drops the item in the slot onto the player's tile. Food is good if it matches the current call. */
@@ -54,15 +66,7 @@ export function startRepair(game: Game, player: Player, trap: Trap): void {
   } else if (!game.options.hammerEquipped && player.inventory.count("hammer") === 0) {
     game.message("You need a hammer to fix the trap.");
   } else {
-    player.repair = { trap, finishesOn: game.ticks + REPAIR_TICKS };
+    player.activity = { kind: "repair", trap, finishesOn: game.ticks + REPAIR_TICKS };
   }
 }
 
-export function finishRepair(player: Player): void {
-  if (player.repair === null) {
-    return;
-  }
-  player.inventory.remove("logs");
-  player.repair.trap.charges = MAX_TRAP_CHARGES;
-  player.repair = null;
-}

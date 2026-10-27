@@ -4,10 +4,12 @@ import { testGame } from "./test-game";
 import { tile } from "./tile";
 
 describe("dispenser", () => {
-  it("stocks on the same tick when already standing there", () => {
+  it("hands over food the tick after it's operated, when already standing there", () => {
     const { game, input } = testGame();
     game.defender.position = DEFENDER_DISPENSER;
     input.push({ type: "interact", target: { kind: "dispenser" } });
+    game.tick();
+    expect(game.defender.inventory.count("tofu")).toBe(0);
     game.tick();
     expect(game.defender.inventory.count("tofu")).toBe(9);
     expect(game.defender.inventory.count("crackers")).toBe(9);
@@ -21,18 +23,36 @@ describe("dispenser", () => {
     game.defender.inventory.add("worms");
     input.push({ type: "interact", target: { kind: "dispenser" } });
     game.tick();
+    game.tick();
     expect(game.defender.inventory.slots.slice(0, 7)).toEqual(["horn", "worms", "worms", "crackers", "tofu", "worms", "crackers"]);
     expect(game.defender.inventory.freeSlots).toBe(0);
   });
 
-  it("stocks one tick after arriving, from arrive delay", () => {
+  it("stocks at 1.8s from a click at 0.0, as in world record footage", () => {
     const { game, input } = testGame();
     input.push({ type: "interact", target: { kind: "dispenser" } });
     game.tick();
     expect(game.defender.position).toEqual(DEFENDER_DISPENSER);
+    game.tick();
     expect(game.defender.inventory.count("tofu")).toBe(0);
     game.tick();
+    expect(game.ticks * 0.6).toBeCloseTo(1.8);
     expect(game.defender.inventory.count("tofu")).toBe(9);
+    // a click once the food is there moves the player on the next tick (2.4s)
+    input.push({ type: "walk", target: tile(34, 25) });
+    game.tick();
+    expect(game.defender.position).toEqual(tile(34, 17));
+  });
+
+  it("keeps the player in place on the tick the food arrives", () => {
+    const { game, input } = testGame();
+    game.defender.position = DEFENDER_DISPENSER;
+    input.push({ type: "interact", target: { kind: "dispenser" } });
+    game.tick();
+    input.push({ type: "walk", target: tile(34, 25) });
+    game.tick();
+    expect(game.defender.inventory.count("tofu")).toBe(9);
+    expect(game.defender.position).toEqual(DEFENDER_DISPENSER);
   });
 });
 
@@ -104,7 +124,7 @@ describe("trap repair", () => {
     const { game, input } = brokenTrapGame();
     input.push({ type: "interact", target: { kind: "trap", trap: "east" } });
     game.tick();
-    expect(game.defender.repair?.finishesOn).toBe(5);
+    expect(game.defender.activity).toEqual({ kind: "repair", trap: game.traps.east, finishesOn: 5 });
     game.tick();
     game.tick();
     input.push({ type: "walk", target: tile(45, 40) });
@@ -123,7 +143,7 @@ describe("trap repair", () => {
     game.defender.inventory.remove("logs");
     input.push({ type: "interact", target: { kind: "trap", trap: "east" } });
     game.tick();
-    expect(game.defender.repair).toBeNull();
+    expect(game.defender.activity).toBeNull();
     expect(game.messages.at(-1)?.text).toBe("You need some logs to fix the trap.");
   });
 

@@ -2,7 +2,7 @@ import { DEFENDER_START, EAST_TRAP, HAMMER_SPAWN, LOG_SPAWNS, WEST_TRAP } from "
 import { firstCall, nextCall } from "./calls";
 import type { Command, TrapName } from "./commands";
 import { InputQueue, type Controller } from "./controller";
-import { destroy, drop, finishRepair } from "./defender-actions";
+import { destroy, drop, finishActivity } from "./defender-actions";
 import { GroundItems } from "./ground-items";
 import { startInteraction, tryInteract } from "./interactions";
 import type { Food } from "./items";
@@ -10,6 +10,7 @@ import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
 import { Player } from "./player";
 import { Rng } from "./rng";
+import type { Tile } from "./tile";
 import { Runners } from "./runners/runners";
 import { isCallChangeTick, isSpawnTick } from "./schedule";
 import { EMOTE_STALL_TICKS } from "./timings";
@@ -73,6 +74,13 @@ export class Game {
     return this.participants[0]!.player;
   }
 
+  /** Adds a teammate who starts on the tile, e.g. a scripted collector. */
+  addPlayer(start: Tile, controller: Controller): Player {
+    const player = new Player(start);
+    this.participants.push({ player, controller });
+    return player;
+  }
+
   message(text: string): void {
     this.messages.push({ tick: this.ticks, text });
   }
@@ -97,12 +105,16 @@ export class Game {
   private tickParticipant({ player, controller }: Participant): void {
     player.beginTick();
     const commands = controller.takeCommands(this, player);
-    if (player.repair !== null && this.ticks >= player.repair.finishesOn) {
-      finishRepair(player);
+    if (player.activity?.kind === "repair" && this.ticks >= player.activity.finishesOn) {
+      finishActivity(this, player);
     }
-    if (player.repair !== null) {
+    if (player.activity !== null) {
       // a stalled player ignores everything but the run toggle
       commands.filter((command) => command.type === "toggle-run").forEach((command) => this.apply(player, command));
+      // a dispenser hands over its items at the end of the tick, so the player can only act on the next one
+      if (player.activity.kind === "stock" && this.ticks >= player.activity.finishesOn) {
+        finishActivity(this, player);
+      }
       return;
     }
     // inventory clicks land after movement, so food dropped while running lands on the tile reached this tick

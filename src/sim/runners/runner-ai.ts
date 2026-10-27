@@ -29,6 +29,7 @@ export function tickRunner(game: Game, runner: Runner): void {
   if (runner.dying) {
     if (runner.ticksStandingStill >= DEATH_STILL_TICKS) {
       game.runners.kill(game);
+      runner.diedOn = game.ticks;
       runner.say("Urghhh!", game.ticks);
       // a runner that ate the tick it arrived dies a tick sooner, but takes a tick longer to leave
       runner.despawnIn = runner.diedThisTick ? 3 : 2;

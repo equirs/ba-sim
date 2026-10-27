@@ -23,7 +23,7 @@ export function previewMovement(game: Game, player: Player, pending: readonly Co
   ghost.running = player.running;
   ghost.stallTicks = player.stallTicks;
   ghost.follow([...player.path]);
-  if (player.repair === null) {
+  if (player.activity === null) {
     pending.forEach((command) => applyToGhost(game, ghost, command));
   }
   const destination = ghost.destination;

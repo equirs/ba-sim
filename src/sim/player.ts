@@ -5,10 +5,10 @@ import { findPath } from "./pathing";
 import { sameTile, type Tile } from "./tile";
 import type { Trap } from "./trap";
 
-export interface Repair {
-  readonly trap: Trap;
-  readonly finishesOn: number;
-}
+/** Something that stalls the player until it finishes, e.g. a repair. */
+export type Activity =
+  | { readonly kind: "repair"; readonly trap: Trap; readonly finishesOn: number }
+  | { readonly kind: "stock"; readonly finishesOn: number };
 
 export class Player {
   running = true;
@@ -19,8 +19,8 @@ export class Player {
   readonly inventory = new Inventory();
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
-  /** A repair in progress, which stalls the player until it finishes. */
-  repair: Repair | null = null;
+  /** An activity in progress, which stalls the player until it finishes. */
+  activity: Activity | null = null;
   /** Ticks left of an emote's movement stall. */
   stallTicks = 0;
   private checkpoints: Tile[] = [];

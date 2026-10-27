@@ -27,13 +27,16 @@ export function stepRunner(game: Game, runner: Runner): void {
   }
 }
 
+function isPlayerOn(game: Game, t: Tile): boolean {
+  return game.participants.some(({ player }) => sameTile(player.position, t));
+}
+
 function canStepVertically(game: Game, from: readonly Tile[], dy: number): boolean {
   return from.every((t) => isOpen(game, tile(t.x, t.y + dy)) && game.map.canStep(t, 0, dy));
 }
 
 function isOpen(game: Game, t: Tile): boolean {
-  const occupied = game.participants.some(({ player }) => sameTile(player.position, t));
-  return !occupied && !PENANCE_BLOCKED.some((blocked) => sameTile(blocked, t));
+  return !isPlayerOn(game, t) && !PENANCE_BLOCKED.some((blocked) => sameTile(blocked, t));
 }
 
 /**

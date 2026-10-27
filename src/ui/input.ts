@@ -8,8 +8,8 @@ import { menuOptions } from "./menu-options";
 const ZOOM_STEP = 1.1;
 
 /**
- * Turns canvas clicks into queued commands, with OSRS left-click and right-click menu behavior. Shift adds RuneLite's
- * "Mark tile" option to the right-click menu.
+ * Turns canvas clicks into queued commands, with OSRS left-click and right-click menu behavior. Shift makes a left-click
+ * walk, and adds RuneLite's "Mark tile" option to the right-click menu.
  */
 export function bindCanvasInput(
   canvas: HTMLCanvasElement,
@@ -44,7 +44,13 @@ export function bindCanvasInput(
   canvas.addEventListener("pointerdown", (event) => {
     if (event.button === 0) {
       menu.close();
-      gameEntries(tileAt(event))[0]?.select();
+      const t = tileAt(event);
+      // shift-click walks onto the tile instead of taking an item there, like a common menu swap
+      if (event.shiftKey) {
+        timeline.push({ type: "walk", target: t });
+      } else {
+        gameEntries(t)[0]?.select();
+      }
     } else if (event.button === 2) {
       const bounds = canvas.getBoundingClientRect();
       const t = tileAt(event);

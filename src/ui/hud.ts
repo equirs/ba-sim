@@ -35,7 +35,8 @@ export class Hud {
     const player = game.defender;
     this.clock.textContent = `${waveSeconds(game.ticks).toFixed(1)}s · tick ${game.ticks}`;
     this.call.textContent = ITEM_NAMES[game.call];
-    this.trap.textContent = player.repair === null ? `${game.traps.east.charges} / 2` : "repairing";
+    const repairing = player.activity?.kind === "repair";
+    this.trap.textContent = repairing ? "repairing" : `${game.traps.east.charges} / 2`;
     this.runners.textContent = runnerSummary(game);
     this.position.textContent = `(${player.position.x}, ${player.position.y})`;
     this.hovered.textContent = hoveredTile === null ? "–" : `(${hoveredTile.x}, ${hoveredTile.y})`;

@@ -23,11 +23,16 @@ export class Runner {
   blughCooldown = 0;
   ticksStandingStill = 0;
   dying = false;
+  diedOn: number | null = null;
   diedThisTick = false;
   /** Ticks until the runner leaves the arena, once it has died or reached the cave. */
   despawnIn: number | null = null;
   previousPosition: Tile;
   speech: { readonly text: RunnerSpeech; readonly tick: number } | null = null;
+  /** Whether the runner used up its forced movements and rolled one. */
+  rolledFreely = false;
+  /** The direction of each free movement so far, as anyone watching would have seen. */
+  readonly freeMovements: Direction[] = [];
   private movementsRolled = 0;
 
   constructor(
@@ -43,12 +48,15 @@ export class Runner {
     this.previousPosition = position;
   }
 
-  /** Returns the next free movement direction: forced if set, else south 4/6, west 1/6, east 1/6. */
+  /** Picks the next free movement direction: forced if set, else south 4/6, west 1/6, east 1/6. */
   rollDirection(rng: Rng): Direction {
-    const forced = FORCED[this.forcedMovements.charAt(this.movementsRolled++)];
-    if (forced !== undefined) {
-      return forced;
-    }
+    const direction = FORCED[this.forcedMovements.charAt(this.movementsRolled++)] ?? this.roll(rng);
+    this.freeMovements.push(direction);
+    return direction;
+  }
+
+  private roll(rng: Rng): Direction {
+    this.rolledFreely = true;
     const roll = rng.nextInt(6);
     if (roll < 4) {
       return "south";

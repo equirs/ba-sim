@@ -15,6 +15,8 @@ export class Runners {
   /** The tick the last runner died, once the defender's part of the wave is done. */
   allDeadTick: number | null = null;
   private spawned = 0;
+  // every runner that entered the arena, including ones that have left
+  private readonly everyRunner: Runner[] = [];
 
   constructor(wave: number) {
     this.counts = runnerCounts(wave);
@@ -44,7 +46,23 @@ export class Runners {
   /** Adds a runner, e.g. one a test placed by hand. */
   add(runner: Runner): void {
     this.list.push(runner);
+    this.everyRunner.push(runner);
     this.alive++;
+  }
+
+  /** Returns the runner that spawned with the id, from 1, even after it has left the arena. */
+  byId(id: number): Runner | undefined {
+    return this.everyRunner.find((runner) => runner.id === id);
+  }
+
+  /** Returns the tick each runner died on in spawn order, with null for ones that escaped or live. */
+  deathTicks(): (number | null)[] {
+    return this.everyRunner.map((runner) => runner.diedOn);
+  }
+
+  /** Returns the ids of runners that ran out of forced movements and rolled one. */
+  rolledRunners(): number[] {
+    return this.everyRunner.filter((runner) => runner.rolledFreely).map((runner) => runner.id);
   }
 
   kill(game: Game): void {
