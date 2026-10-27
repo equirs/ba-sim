@@ -3,8 +3,8 @@ import type { Timeline } from "../timeline";
 import { required } from "./dom";
 
 /**
- * Binds play/pause, single-tick steps and the scrubber. Space toggles play, and the arrow keys step while paused.
- * Stepping or scrubbing pauses first.
+ * Binds play/pause, single-tick steps and the scrubber. Space toggles play and the left and right arrows step, from
+ * anywhere on the page but text fields. Stepping or scrubbing pauses first.
  */
 export class TimelineControls {
   private readonly play: HTMLButtonElement;
@@ -22,15 +22,13 @@ export class TimelineControls {
     this.play.addEventListener("click", () => this.togglePlay());
     required(root, "[data-timeline=back]").addEventListener("click", () => this.step(-1));
     required(root, "[data-timeline=forward]").addEventListener("click", () => this.step(1));
-    // clicking a button shouldn't focus it, so the keyboard shortcuts keep working afterwards
-    for (const button of root.querySelectorAll("button")) {
-      button.addEventListener("mousedown", (event) => event.preventDefault());
-    }
     this.scrubber.addEventListener("input", () => {
       this.pause();
       timeline.seek(Number(this.scrubber.value));
     });
-    document.addEventListener("keydown", (event) => this.onKey(event));
+    // capture runs before the focused element sees the key, so the shortcuts work wherever focus is
+    window.addEventListener("keydown", (event) => this.onKeyDown(event), { capture: true });
+    window.addEventListener("keyup", (event) => swallowShortcut(event), { capture: true });
   }
 
   update(): void {
@@ -61,20 +59,37 @@ export class TimelineControls {
     }
   }
 
-  private onKey(event: KeyboardEvent): void {
-    // form controls keep their own keys, e.g. Space presses a focused button
-    if (event.target instanceof Element && event.target.closest("input, select, textarea, button") !== null) {
+  private onKeyDown(event: KeyboardEvent): void {
+    if (!swallowShortcut(event)) {
       return;
     }
-    const actions: Record<string, () => void> = {
-      " ": () => this.togglePlay(),
-      ArrowLeft: () => this.step(-1),
-      ArrowRight: () => this.step(1),
-    };
-    const action = actions[event.key];
-    if (action !== undefined) {
-      event.preventDefault();
-      action();
+    // holding Space would toggle play on every repeat
+    if (event.key === " " && !event.repeat) {
+      this.togglePlay();
+    } else if (event.key === "ArrowLeft") {
+      this.step(-1);
+    } else if (event.key === "ArrowRight") {
+      this.step(1);
     }
   }
+}
+
+// up and down do nothing, but are kept from scrolling the page or changing a focused select
+const SHORTCUT_KEYS = new Set([" ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
+
+/**
+ * Stops a shortcut key from reaching the focused control (e.g. Space pressing a button, which happens on key up) and
+ * returns whether it was one. Text fields keep these keys for typing.
+ */
+function swallowShortcut(event: KeyboardEvent): boolean {
+  if (!SHORTCUT_KEYS.has(event.key) || isTextField(event.target)) {
+    return false;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  return true;
+}
+
+function isTextField(target: EventTarget | null): boolean {
+  return target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && target.type === "text");
 }

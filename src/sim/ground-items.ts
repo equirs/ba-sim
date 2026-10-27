@@ -50,17 +50,14 @@ export class GroundItems {
     }
   }
 
-  /** Removes the newest item of the given kind on the tile, and returns it. */
-  takeNewest(t: Tile, kind: ItemKind): GroundItem | null {
+  /**
+   * Removes the oldest item of the given kind on the tile, and returns it. A player's "Take" works this way, so
+   * picking one food off a stack leaves the newest, which runners target.
+   */
+  takeOldest(t: Tile, kind: ItemKind): GroundItem | null {
     const zone = this.zones.get(zoneKey(t)) ?? [];
-    for (let i = zone.length - 1; i >= 0; i--) {
-      const item = zone[i]!;
-      if (item.kind === kind && sameTile(item.tile, t)) {
-        zone.splice(i, 1);
-        return item;
-      }
-    }
-    return null;
+    const index = zone.findIndex((item) => item.kind === kind && sameTile(item.tile, t));
+    return index === -1 ? null : zone.splice(index, 1)[0]!;
   }
 }
 

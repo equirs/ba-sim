@@ -49,7 +49,7 @@ describe("Game", () => {
   it("respawns taken logs on the next spawn tick", () => {
     const { game } = testGame();
     const spawn = LOG_SPAWNS[0];
-    game.ground.takeNewest(spawn, "logs");
+    game.ground.takeOldest(spawn, "logs");
     tickTo(game, 9);
     expect(game.ground.at(spawn)).toEqual([]);
     game.tick();

@@ -8,8 +8,8 @@ import { menuOptions } from "./menu-options";
 const ZOOM_STEP = 1.1;
 
 /**
- * Turns canvas clicks into queued commands, with OSRS left-click and right-click menu behavior. Shift adds
- * RuneLite's "Mark tile" option to the right-click menu.
+ * Turns canvas clicks into queued commands, with OSRS left-click and right-click menu behavior. Shift adds RuneLite's
+ * "Mark tile" option to the right-click menu.
  */
 export function bindCanvasInput(
   canvas: HTMLCanvasElement,
@@ -17,22 +17,21 @@ export function bindCanvasInput(
   renderer: CanvasRenderer,
   markers: TileMarkers,
 ): void {
-  const menu = new ContextMenu(canvas.parentElement ?? document.body);
+  const area = canvas.parentElement ?? document.body;
+  const menu = new ContextMenu(area);
   const tileAt = (event: MouseEvent) => {
     const bounds = canvas.getBoundingClientRect();
     return renderer.camera.toTile({ x: event.clientX - bounds.left, y: event.clientY - bounds.top });
   };
-  const entriesFor = (t: Tile, withMarker: boolean): MenuEntry[] => {
-    const entries = menuOptions(timeline.game, t).map((option) => ({
+  const gameEntries = (t: Tile): MenuEntry[] =>
+    menuOptions(timeline.game, t).map((option) => ({
       label: option.label,
       select: () => timeline.push(option.command),
     }));
-    if (withMarker) {
-      const region = timeline.game.region;
-      const label = markers.isMarked(region, t) ? "Unmark tile" : "Mark tile";
-      entries.push({ label, select: () => markers.toggle(region, t) });
-    }
-    return entries;
+  const markerEntry = (t: Tile): MenuEntry => {
+    const region = timeline.game.region;
+    const label = markers.isMarked(region, t) ? "Unmark tile" : "Mark tile";
+    return { label, select: () => markers.toggle(region, t) };
   };
 
   canvas.addEventListener("pointermove", (event) => {
@@ -45,13 +44,16 @@ export function bindCanvasInput(
   canvas.addEventListener("pointerdown", (event) => {
     if (event.button === 0) {
       menu.close();
-      entriesFor(tileAt(event), false)[0]?.select();
+      gameEntries(tileAt(event))[0]?.select();
     } else if (event.button === 2) {
       const bounds = canvas.getBoundingClientRect();
-      menu.open(entriesFor(tileAt(event), event.shiftKey), event.clientX - bounds.left, event.clientY - bounds.top);
+      const t = tileAt(event);
+      const entries = event.shiftKey ? [...gameEntries(t), markerEntry(t)] : gameEntries(t);
+      menu.open(entries, event.clientX - bounds.left, event.clientY - bounds.top);
     }
   });
-  canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+  // the game menu opens under the pointer on mouse down, so the browser's menu event lands on it rather than the canvas
+  area.addEventListener("contextmenu", (event) => event.preventDefault());
   canvas.addEventListener(
     "wheel",
     (event) => {

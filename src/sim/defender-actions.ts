@@ -36,7 +36,7 @@ export function destroy(player: Player, slot: number): void {
 }
 
 export function take(game: Game, player: Player, at: Tile, kind: ItemKind): void {
-  const item = game.ground.takeNewest(at, kind);
+  const item = game.ground.takeOldest(at, kind);
   if (item === null) {
     return;
   }

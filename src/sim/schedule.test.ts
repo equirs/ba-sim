@@ -5,13 +5,15 @@ import { Rng } from "./rng";
 import { isCallChangeTick, isSpawnTick, waveSeconds } from "./schedule";
 
 describe("schedule", () => {
-  it("changes calls at 30s intervals on the wave clock", () => {
+  it("changes calls at 30.6s on the wave timer, then every 30s", () => {
     expect([1, 50, 51, 101].map(isCallChangeTick)).toEqual([false, false, true, true]);
-    expect(waveSeconds(51)).toBeCloseTo(30);
+    expect(waveSeconds(51)).toBeCloseTo(30.6);
+    expect(waveSeconds(101)).toBeCloseTo(60.6);
   });
 
-  it("spawns every 10 ticks", () => {
+  it("spawns every 10 ticks, on whole multiples of 6s", () => {
     expect([0, 9, 10, 20].map(isSpawnTick)).toEqual([false, false, true, true]);
+    expect(waveSeconds(10)).toBeCloseTo(6);
   });
 });
 
