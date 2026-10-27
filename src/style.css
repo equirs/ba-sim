@@ -1,0 +1,77 @@
+:root {
+  --bg: #14110d;
+  --panel: #3e3529;
+  --panel-border: #1e1a14;
+  --text: #ff981f;
+  --muted: #c9b48a;
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  height: 100%;
+}
+
+#game {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.hud {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--panel);
+  border-left: 3px solid var(--panel-border);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hud__label {
+  color: var(--muted);
+}
+
+.hud__button {
+  margin-top: 8px;
+  padding: 6px;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-border);
+  border: 1px solid #000;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .hud {
+    border-left: 0;
+    border-top: 3px solid var(--panel-border);
+  }
+}

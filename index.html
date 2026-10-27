@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BA Sim</title>
+  </head>
+  <body>
+    <main class="layout">
+      <canvas id="game" aria-label="Barbarian Assault arena"></canvas>
+      <aside id="hud" class="hud">
+        <div class="hud__row"><span class="hud__label">Clock</span><span data-hud="clock"></span></div>
+        <div class="hud__row"><span class="hud__label">Tile</span><span data-hud="position"></span></div>
+        <div class="hud__row"><span class="hud__label">Hover</span><span data-hud="hovered"></span></div>
+        <button type="button" class="hud__button" data-hud="run" aria-pressed="true"></button>
+      </aside>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

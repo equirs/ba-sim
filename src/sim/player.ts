@@ -1,0 +1,56 @@
+import type { CollisionMap } from "./map/collision-map";
+import { findPath } from "./pathing";
+import { sameTile, type Tile } from "./tile";
+
+export class Player {
+  running = true;
+  /** The tile at the start of the current tick. */
+  previousPosition: Tile;
+  /** Each tile entered this tick, in order. */
+  stepsThisTick: Tile[] = [];
+  private checkpoints: Tile[] = [];
+
+  constructor(public position: Tile) {
+    this.previousPosition = position;
+  }
+
+  /** Returns the end of the current path, if any. */
+  get destination(): Tile | null {
+    return this.checkpoints.at(-1) ?? null;
+  }
+
+  walkTo(map: CollisionMap, target: Tile): void {
+    this.checkpoints = findPath(map, this.position, target);
+  }
+
+  stop(): void {
+    this.checkpoints = [];
+  }
+
+  beginTick(): void {
+    this.previousPosition = this.position;
+    this.stepsThisTick = [];
+  }
+
+  /** Takes up to two steps along the path when running, or one when walking. */
+  move(map: CollisionMap): void {
+    const steps = this.running ? 2 : 1;
+    for (let i = 0; i < steps && this.checkpoints.length > 0; i++) {
+      this.step(map, this.checkpoints[0]!);
+    }
+  }
+
+  private step(map: CollisionMap, target: Tile): void {
+    const dx = Math.sign(target.x - this.position.x);
+    const dy = Math.sign(target.y - this.position.y);
+    if (!map.canStep(this.position, dx, dy)) {
+      this.stop();
+      return;
+    }
+    this.position = { x: this.position.x + dx, y: this.position.y + dy };
+    this.stepsThisTick.push(this.position);
+    if (sameTile(this.position, target)) {
+      this.checkpoints.shift();
+    }
+  }
+}
