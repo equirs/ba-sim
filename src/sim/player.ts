@@ -34,6 +34,10 @@ export class Player {
     return this.checkpoints.at(-1) ?? null;
   }
 
+  get path(): readonly Tile[] {
+    return this.checkpoints;
+  }
+
   walkTo(map: CollisionMap, target: Tile): void {
     this.checkpoints = findPath(map, this.position, target);
   }

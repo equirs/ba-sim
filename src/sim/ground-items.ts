@@ -38,6 +38,18 @@ export class GroundItems {
     return [...this.zones.values()].flat();
   }
 
+  contains(item: GroundItem): boolean {
+    return this.zones.get(zoneKey(item.tile))?.includes(item) ?? false;
+  }
+
+  remove(item: GroundItem): void {
+    const zone = this.zones.get(zoneKey(item.tile)) ?? [];
+    const index = zone.indexOf(item);
+    if (index !== -1) {
+      zone.splice(index, 1);
+    }
+  }
+
   /** Removes the newest item of the given kind on the tile, and returns it. */
   takeNewest(t: Tile, kind: ItemKind): GroundItem | null {
     const zone = this.zones.get(zoneKey(t)) ?? [];

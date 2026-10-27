@@ -1,4 +1,4 @@
-import type { Session } from "../session";
+import type { Timeline } from "../timeline";
 import type { GameMessage } from "../sim/game";
 
 const SHOWN = 5;
@@ -9,11 +9,11 @@ export class MessageLog {
 
   constructor(
     private readonly root: HTMLElement,
-    private readonly session: Session,
+    private readonly timeline: Timeline,
   ) {}
 
   update(): void {
-    const messages = this.session.game.messages;
+    const messages = this.timeline.game.messages;
     if (messages.at(-1) === this.shown.at(-1) && messages.length === this.shown.length) {
       return;
     }

@@ -1,11 +1,15 @@
+import type { TileMarkers } from "../markers/tile-markers";
 import type { Game } from "../sim/game";
+import type { MovementPreview } from "../sim/prediction";
 import type { Tile } from "../sim/tile";
 import { Camera, type Point } from "./camera";
 import { paintGroundItems } from "./ground-painter";
 import { positionAlong } from "./interpolate";
 import { paintMap } from "./map-painter";
+import { paintMarkers } from "./marker-painter";
 import { paintObjects } from "./object-painter";
 import { PALETTE } from "./palette";
+import { paintRunners } from "./runner-painter";
 
 /** Draws the game top-down onto a 2D canvas, following the defender. */
 export class CanvasRenderer {
@@ -13,9 +17,16 @@ export class CanvasRenderer {
   hoveredTile: Tile | null = null;
   /** Whether food is outlined by whether it matched the call, which the game itself never shows. */
   showFoodQuality = true;
+  /** Whether runners show their cycle tick, movement count and where they are heading. */
+  showRunnerState = false;
+  /** Whether to shade the tiles the player will stand on at the end of each coming tick. */
+  showPredictedPath = true;
   private readonly ctx: CanvasRenderingContext2D;
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly markers: TileMarkers,
+  ) {
     const ctx = canvas.getContext("2d");
     if (ctx === null) {
       throw new Error("2D canvas is not supported");
@@ -23,8 +34,11 @@ export class CanvasRenderer {
     this.ctx = ctx;
   }
 
-  /** Draws a frame, where progress is how far the current tick has advanced (0 to 1). */
-  render(game: Game, progress: number): void {
+  /**
+   * Draws a frame, where progress is how far the current tick has advanced (0 to 1). The preview includes clicks the
+   * next tick hasn't applied yet, so the destination shows at once, as the OSRS client's flag does.
+   */
+  render(game: Game, progress: number, preview: MovementPreview): void {
     this.resize();
     const { ctx, camera } = this;
     const player = game.defender;
@@ -34,16 +48,21 @@ export class CanvasRenderer {
     ctx.fillStyle = PALETTE.void;
     ctx.fillRect(0, 0, camera.width, camera.height);
     paintMap(ctx, camera, game.map);
+    paintMarkers(ctx, camera, this.markers.inRegion(game.region));
     paintObjects(ctx, camera, game);
     paintGroundItems(ctx, camera, game.ground.all(), this.showFoodQuality);
     if (this.hoveredTile !== null) {
       this.outlineTile(this.hoveredTile, PALETTE.hover);
     }
-    if (player.destination !== null) {
-      this.markDestination(player.destination);
+    if (this.showPredictedPath) {
+      preview.landings.forEach((landing) => this.fillTile(landing, PALETTE.landing, 0.10));
+    }
+    if (preview.destination !== null) {
+      this.fillTile(preview.destination, PALETTE.destination, 0.35);
     }
     this.outlineTile(player.position, PALETTE.trueTile);
     this.drawPlayer(playerAt);
+    paintRunners(ctx, camera, game, { progress, showState: this.showRunnerState });
   }
 
   private resize(): void {
@@ -67,11 +86,11 @@ export class CanvasRenderer {
     this.ctx.strokeRect(corner.x + 1, corner.y + 1, size - 2, size - 2);
   }
 
-  private markDestination(t: Tile): void {
+  private fillTile(t: Tile, color: string, alpha: number): void {
     const corner = this.camera.tileCorner(t);
     const size = this.camera.tileSize;
-    this.ctx.fillStyle = PALETTE.destination;
-    this.ctx.globalAlpha = 0.35;
+    this.ctx.fillStyle = color;
+    this.ctx.globalAlpha = alpha;
     this.ctx.fillRect(corner.x, corner.y, size, size);
     this.ctx.globalAlpha = 1;
   }

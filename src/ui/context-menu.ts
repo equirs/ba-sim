@@ -1,16 +1,16 @@
-import type { MenuOption } from "./menu-options";
-
 // how far the pointer can drift outside the menu before it closes, as in OSRS
 const CLOSE_MARGIN = 10;
+
+export interface MenuEntry {
+  readonly label: string;
+  readonly select: () => void;
+}
 
 /** An OSRS-style right-click menu that closes when the pointer leaves it. */
 export class ContextMenu {
   private readonly element: HTMLElement;
 
-  constructor(
-    container: HTMLElement,
-    private readonly choose: (option: MenuOption) => void,
-  ) {
+  constructor(container: HTMLElement) {
     this.element = document.createElement("div");
     this.element.className = "context-menu";
     this.element.hidden = true;
@@ -18,23 +18,23 @@ export class ContextMenu {
     document.addEventListener("pointermove", (event) => this.closeIfFar(event));
   }
 
-  open(options: readonly MenuOption[], x: number, y: number): void {
+  open(entries: readonly MenuEntry[], x: number, y: number): void {
     const title = document.createElement("div");
     title.className = "context-menu__title";
     title.textContent = "Choose Option";
-    const entries = options.map((option) => {
-      const entry = document.createElement("button");
-      entry.type = "button";
-      entry.className = "context-menu__entry";
-      entry.textContent = option.label;
-      entry.addEventListener("pointerdown", (event) => {
+    const buttons = entries.map((entry) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "context-menu__entry";
+      button.textContent = entry.label;
+      button.addEventListener("pointerdown", (event) => {
         event.stopPropagation();
         this.close();
-        this.choose(option);
+        entry.select();
       });
-      return entry;
+      return button;
     });
-    this.element.replaceChildren(title, ...entries);
+    this.element.replaceChildren(title, ...buttons);
     this.element.hidden = false;
     this.element.style.left = `${x - this.element.offsetWidth / 2}px`;
     this.element.style.top = `${y}px`;

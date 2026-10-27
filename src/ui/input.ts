@@ -1,16 +1,38 @@
+import type { TileMarkers } from "../markers/tile-markers";
 import type { CanvasRenderer } from "../render/canvas-renderer";
-import type { Session } from "../session";
-import { ContextMenu } from "./context-menu";
+import type { Timeline } from "../timeline";
+import type { Tile } from "../sim/tile";
+import { ContextMenu, type MenuEntry } from "./context-menu";
 import { menuOptions } from "./menu-options";
 
 const ZOOM_STEP = 1.1;
 
-/** Turns canvas clicks into queued commands, with OSRS left-click and right-click menu behavior. */
-export function bindCanvasInput(canvas: HTMLCanvasElement, session: Session, renderer: CanvasRenderer): void {
-  const menu = new ContextMenu(canvas.parentElement ?? document.body, (option) => session.input.push(option.command));
+/**
+ * Turns canvas clicks into queued commands, with OSRS left-click and right-click menu behavior. Shift adds
+ * RuneLite's "Mark tile" option to the right-click menu.
+ */
+export function bindCanvasInput(
+  canvas: HTMLCanvasElement,
+  timeline: Timeline,
+  renderer: CanvasRenderer,
+  markers: TileMarkers,
+): void {
+  const menu = new ContextMenu(canvas.parentElement ?? document.body);
   const tileAt = (event: MouseEvent) => {
     const bounds = canvas.getBoundingClientRect();
     return renderer.camera.toTile({ x: event.clientX - bounds.left, y: event.clientY - bounds.top });
+  };
+  const entriesFor = (t: Tile, withMarker: boolean): MenuEntry[] => {
+    const entries = menuOptions(timeline.game, t).map((option) => ({
+      label: option.label,
+      select: () => timeline.push(option.command),
+    }));
+    if (withMarker) {
+      const region = timeline.game.region;
+      const label = markers.isMarked(region, t) ? "Unmark tile" : "Mark tile";
+      entries.push({ label, select: () => markers.toggle(region, t) });
+    }
+    return entries;
   };
 
   canvas.addEventListener("pointermove", (event) => {
@@ -21,13 +43,12 @@ export function bindCanvasInput(canvas: HTMLCanvasElement, session: Session, ren
   });
   // OSRS acts on mouse down, not on release
   canvas.addEventListener("pointerdown", (event) => {
-    const options = menuOptions(session.game, tileAt(event));
     if (event.button === 0) {
       menu.close();
-      session.input.push(options[0]!.command);
+      entriesFor(tileAt(event), false)[0]?.select();
     } else if (event.button === 2) {
       const bounds = canvas.getBoundingClientRect();
-      menu.open(options, event.clientX - bounds.left, event.clientY - bounds.top);
+      menu.open(entriesFor(tileAt(event), event.shiftKey), event.clientX - bounds.left, event.clientY - bounds.top);
     }
   });
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());

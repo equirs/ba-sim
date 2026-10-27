@@ -9,6 +9,7 @@ export const PALETTE = {
   wall: "#e8dfc8",
   hover: "rgba(255, 255, 255, 0.7)",
   destination: "#ff3b30",
+  landing: "#4ff0ff",
   player: "#4fa3ff",
   trueTile: "#4ff0ff",
   goodFood: "#3fd46b",
@@ -18,6 +19,12 @@ export const PALETTE = {
   trapBroken: "#ff4d4d",
   dispenser: "#4f7dff",
   label: "#000000",
+  runner: "#ff8c1a",
+  runnerDying: "#8a8a8a",
+  runnerPath: "rgba(255, 140, 26, 0.6)",
+  runnerTarget: "#3fd46b",
+  runnerState: "#ffffff",
+  speech: "#ffff00",
 } as const;
 
 export const ITEM_COLORS: Record<ItemKind, string> = {

@@ -1,0 +1,72 @@
+import { RUNNER_SPAWN } from "../arena-layout";
+import type { Game } from "../game";
+import { chebyshev } from "../tile";
+import { runnerCounts, type RunnerCounts } from "../waves";
+import { Runner } from "./runner";
+import { tickRunner } from "./runner-ai";
+
+/** The wave's runners, with the spawn cap and the kill and escape counts. */
+export class Runners {
+  readonly counts: RunnerCounts;
+  list: Runner[] = [];
+  alive = 0;
+  killed = 0;
+  escaped = 0;
+  /** The tick the last runner died, once the defender's part of the wave is done. */
+  allDeadTick: number | null = null;
+  private spawned = 0;
+
+  constructor(wave: number) {
+    this.counts = runnerCounts(wave);
+  }
+
+  /** Ticks each runner in spawn order, then removes the ones that left the arena. */
+  tickAll(game: Game): void {
+    for (const runner of this.list) {
+      tickRunner(game, runner);
+    }
+    for (const runner of this.list.filter((r) => r.despawnIn === 0)) {
+      this.despawn(game, runner);
+    }
+  }
+
+  /** Spawns a runner if the cap and the wave total allow it. */
+  spawnIfRoom(game: Game): void {
+    if (this.alive >= this.counts.cap || this.killed + this.alive >= this.counts.total) {
+      return;
+    }
+    const sniffDistance = game.options.defenderLevel >= 2 ? 5 : 4;
+    const forced = game.options.runnerMovements[this.spawned] ?? "";
+    this.spawned++;
+    this.add(new Runner(this.spawned, RUNNER_SPAWN, sniffDistance, forced));
+  }
+
+  /** Adds a runner, e.g. one a test placed by hand. */
+  add(runner: Runner): void {
+    this.list.push(runner);
+    this.alive++;
+  }
+
+  kill(game: Game): void {
+    this.killed++;
+    this.alive--;
+    if (this.killed >= this.counts.total && this.allDeadTick === null) {
+      this.allDeadTick = game.ticks;
+    }
+  }
+
+  // a dead runner breaks a charge of the trap it died at; an escaped one may spawn again later
+  private despawn(game: Game, runner: Runner): void {
+    this.list = this.list.filter((r) => r !== runner);
+    if (!runner.dying) {
+      this.alive--;
+      this.escaped++;
+      return;
+    }
+    for (const trap of Object.values(game.traps)) {
+      if (trap.charges > 0 && chebyshev(trap.tile, runner.position) <= 1) {
+        trap.charges--;
+      }
+    }
+  }
+}

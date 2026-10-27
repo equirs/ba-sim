@@ -6,10 +6,11 @@ import { destroy, drop, finishRepair } from "./defender-actions";
 import { GroundItems } from "./ground-items";
 import { startInteraction, tryInteract } from "./interactions";
 import type { Food } from "./items";
-import { arenaMap } from "./map/arenas";
+import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
 import { Player } from "./player";
 import { Rng } from "./rng";
+import { Runners } from "./runners/runners";
 import { isCallChangeTick, isSpawnTick } from "./schedule";
 import { EMOTE_STALL_TICKS } from "./timings";
 import { Trap } from "./trap";
@@ -19,6 +20,10 @@ export interface GameOptions {
   readonly seed: number;
   /** Whether the defender wears the Imcando hammer, so they never need to pick one up. */
   readonly hammerEquipped: boolean;
+  /** From level 2, runners notice food 5 tiles away instead of 4. */
+  readonly defenderLevel: number;
+  /** Free movements to force per runner in spawn order, as letters (e.g. "ws" for west then south). */
+  readonly runnerMovements: readonly string[];
 }
 
 export interface Participant {
@@ -34,10 +39,13 @@ export interface GameMessage {
 /** The state of one wave, advanced one 600ms game tick at a time. */
 export class Game {
   readonly map: CollisionMap;
+  /** The game region the arena's tile coordinates are local to. */
+  readonly region: number;
   readonly rng: Rng;
   readonly ground = new GroundItems();
   readonly traps: Record<TrapName, Trap> = { east: new Trap("East trap", EAST_TRAP), west: new Trap("West trap", WEST_TRAP) };
   readonly participants: Participant[];
+  readonly runners: Runners;
   readonly messages: GameMessage[] = [];
   /** The food the healer calls for the defender. */
   call: Food;
@@ -48,11 +56,13 @@ export class Game {
     controller: Controller = new InputQueue(),
   ) {
     this.map = arenaMap(options.wave);
+    this.region = arenaRegion(options.wave);
     this.rng = new Rng(options.seed);
     this.call = firstCall(this.rng);
     const defender = new Player(DEFENDER_START);
     defender.inventory.add("horn");
     this.participants = [{ player: defender, controller }];
+    this.runners = new Runners(options.wave);
     this.spawnLogs();
     if (!options.hammerEquipped) {
       this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
@@ -67,14 +77,19 @@ export class Game {
     this.messages.push({ tick: this.ticks, text });
   }
 
-  /** Advances one tick. Each player applies their commands, operates a target in range, then moves. */
+  /**
+   * Advances one tick. NPCs act first, as on the game server, so they see players' actions a tick late. Then each
+   * player applies their commands, operates a target in range, moves, and finally drops and destroys items.
+   */
   tick(): void {
     this.ticks++;
+    this.runners.tickAll(this);
     if (isCallChangeTick(this.ticks)) {
       this.call = nextCall(this.call, this.rng);
     }
     if (isSpawnTick(this.ticks)) {
       this.spawnLogs();
+      this.runners.spawnIfRoom(this);
     }
     this.participants.forEach((participant) => this.tickParticipant(participant));
   }
@@ -90,13 +105,16 @@ export class Game {
       commands.filter((command) => command.type === "toggle-run").forEach((command) => this.apply(player, command));
       return;
     }
-    commands.forEach((command) => this.apply(player, command));
+    // inventory clicks land after movement, so food dropped while running lands on the tile reached this tick
+    const isItemCommand = (command: Command) => command.type === "drop" || command.type === "destroy";
+    commands.filter((command) => !isItemCommand(command)).forEach((command) => this.apply(player, command));
     tryInteract(this, player);
     if (player.stallTicks > 0) {
       player.stallTicks--;
     } else {
       player.move(this.map);
     }
+    commands.filter(isItemCommand).forEach((command) => this.apply(player, command));
   }
 
   private apply(player: Player, command: Command): void {

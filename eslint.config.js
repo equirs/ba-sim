@@ -1,9 +1,8 @@
 import js from "@eslint/js";
-import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "coverage"] },
+  { ignores: ["dist", "coverage", "dev"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -18,9 +17,5 @@ export default tseslint.config(
   {
     files: ["**/*.test.ts"],
     rules: { "max-lines-per-function": "off" },
-  },
-  {
-    files: ["scripts/**"],
-    languageOptions: { globals: globals.node },
   },
 );

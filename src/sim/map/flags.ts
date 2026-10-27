@@ -13,5 +13,12 @@ export const FLOOR = 0x200000;
 
 export const BLOCK_FULL = OBJECT | FLOOR_DECORATION | FLOOR;
 
+// line of sight blockers, each on the named edge of its tile
+export const SIGHT_NORTH = 0x400;
+export const SIGHT_EAST = 0x1000;
+export const SIGHT_SOUTH = 0x4000;
+export const SIGHT_WEST = 0x10000;
+export const SIGHT_FULL = 0x20000;
+
 /** Marks a tile outside the loaded scene. All bits are set, so it blocks everything. */
 export const UNLOADED = -1;

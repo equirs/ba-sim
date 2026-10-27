@@ -6,13 +6,27 @@ const MAX_CATCH_UP = 5;
 /** Runs game ticks on a fixed real-time interval, driven by animation frame timestamps. */
 export class TickClock {
   private lastTickAt: number | null = null;
+  private paused = false;
 
   constructor(
     private readonly onTick: () => void,
     private readonly tickMs = TICK_MS,
   ) {}
 
+  get isPaused(): boolean {
+    return this.paused;
+  }
+
+  /** Pauses or resumes. A resumed clock waits a full tick before the next one. */
+  setPaused(paused: boolean, now: number): void {
+    this.paused = paused;
+    this.lastTickAt = now;
+  }
+
   update(now: number): void {
+    if (this.paused) {
+      return;
+    }
     if (this.lastTickAt === null) {
       this.lastTickAt = now;
       return;
@@ -29,8 +43,11 @@ export class TickClock {
     }
   }
 
-  /** Returns how far the current tick has progressed, from 0 to 1. */
+  /** Returns how far the current tick has progressed, from 0 to 1. A paused clock shows the tick's end. */
   progress(now: number): number {
+    if (this.paused) {
+      return 1;
+    }
     if (this.lastTickAt === null) {
       return 0;
     }

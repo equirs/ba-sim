@@ -16,9 +16,18 @@ export class InputQueue implements Controller {
     this.pending.push(command);
   }
 
+  /** Returns the commands waiting for the next tick, without taking them. */
+  peek(): readonly Command[] {
+    return this.pending;
+  }
+
   takeCommands(): Command[] {
     const commands = this.pending;
     this.pending = [];
     return commands;
+  }
+
+  clear(): void {
+    this.pending = [];
   }
 }

@@ -1,5 +1,5 @@
 import { ITEM_COLORS } from "../render/palette";
-import type { Session } from "../session";
+import type { Timeline } from "../timeline";
 import { INVENTORY_SIZE } from "../sim/inventory";
 import { ITEM_NAMES, type ItemKind } from "../sim/items";
 
@@ -10,7 +10,7 @@ export class InventoryPanel {
 
   constructor(
     root: HTMLElement,
-    private readonly session: Session,
+    private readonly timeline: Timeline,
   ) {
     this.slots = Array.from({ length: INVENTORY_SIZE }, (_, slot) => {
       const button = document.createElement("button");
@@ -18,7 +18,7 @@ export class InventoryPanel {
       button.className = "inventory__slot";
       // OSRS acts on mouse down, not on release
       button.addEventListener("pointerdown", (event) => {
-        session.input.push({ type: event.shiftKey ? "destroy" : "drop", slot });
+        timeline.push({ type: event.shiftKey ? "destroy" : "drop", slot });
       });
       return button;
     });
@@ -26,7 +26,7 @@ export class InventoryPanel {
   }
 
   update(): void {
-    const items = this.session.game.defender.inventory.slots;
+    const items = this.timeline.game.defender.inventory.slots;
     items.forEach((item, slot) => {
       if (this.shown[slot] !== item) {
         this.paintSlot(this.slots[slot]!, item);

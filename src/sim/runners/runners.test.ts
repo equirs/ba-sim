@@ -1,0 +1,171 @@
+import { describe, expect, it } from "vitest";
+import { EAST_TRAP, RUNNER_SPAWN } from "../arena-layout";
+import type { Game } from "../game";
+import type { GroundItem } from "../ground-items";
+import { testGame } from "../test-game";
+import { tile, type Tile } from "../tile";
+import { Runner } from "./runner";
+import { stepRunner } from "./runner-movement";
+
+function tickTo(game: Game, tick: number): void {
+  while (game.ticks < tick) {
+    game.tick();
+  }
+}
+
+function placeFood(game: Game, at: Tile, good: boolean): GroundItem {
+  const food: GroundItem = { kind: "tofu", tile: at, good };
+  game.ground.add(food);
+  return food;
+}
+
+// a runner already walking to food, so death and eating tests don't depend on targeting
+function runnerHeadingFor(game: Game, from: Tile, food: GroundItem): Runner {
+  const runner = new Runner(1, from, 5);
+  runner.cycleTick = 6;
+  runner.target = food;
+  runner.destination = food.tile;
+  game.runners.add(runner);
+  return runner;
+}
+
+const NORTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y + 1);
+
+describe("runner spawns and free movement", () => {
+  it("spawns on tick 10 and walks 5 tiles south over cycle ticks 6-10, as in game logs", () => {
+    const { game } = testGame({ runnerMovements: ["s"] });
+    tickTo(game, 10);
+    const runner = game.runners.list[0]!;
+    expect(runner.position).toEqual(RUNNER_SPAWN);
+    tickTo(game, 14);
+    expect(runner.position).toEqual(RUNNER_SPAWN);
+    game.tick();
+    expect(runner.position).toEqual(tile(36, 46));
+    tickTo(game, 19);
+    expect(runner.position).toEqual(tile(36, 42));
+  });
+
+  it("holds reserves back until a runner leaves", () => {
+    const { game } = testGame({ wave: 2 });
+    tickTo(game, 30);
+    expect(game.runners.alive).toBe(2);
+    game.runners.list[0]!.despawnIn = 1;
+    game.tick();
+    expect(game.runners.escaped).toBe(1);
+    tickTo(game, 40);
+    expect(game.runners.alive).toBe(2);
+    expect(game.runners.list.map((runner) => runner.id)).toEqual([2, 3]);
+  });
+
+  it("is blocked by a standing player", () => {
+    const { game } = testGame();
+    const runner = new Runner(1, tile(36, 42), 5);
+    runner.destination = tile(36, 37);
+    game.defender.position = tile(36, 41);
+    stepRunner(game, runner);
+    expect(runner.position).toEqual(tile(36, 42));
+  });
+});
+
+describe("runner targeting", () => {
+  it("targets on cycle tick 4 after one free movement", () => {
+    const { game } = testGame({ runnerMovements: ["s"] });
+    game.defender.position = tile(30, 38);
+    tickTo(game, 19);
+    const food = placeFood(game, tile(36, 39), true);
+    tickTo(game, 22);
+    expect(game.runners.list[0]!.target).toBeNull();
+    game.tick();
+    expect(game.runners.list[0]!.target).toBe(food);
+  });
+
+  it("notices food 5 tiles away only from defender level 2", () => {
+    for (const [defenderLevel, targets] of [
+      [1, false],
+      [2, true],
+    ] as const) {
+      const { game } = testGame({ runnerMovements: ["s"], defenderLevel });
+      game.defender.position = tile(30, 38);
+      tickTo(game, 19);
+      placeFood(game, tile(36, 37), true);
+      tickTo(game, 23);
+      expect(game.runners.list[0]!.target !== null).toBe(targets);
+    }
+  });
+
+  it("ignores food while no player is within 15 tiles", () => {
+    const { game } = testGame({ runnerMovements: ["s"] });
+    tickTo(game, 19);
+    placeFood(game, tile(36, 39), true);
+    tickTo(game, 23);
+    expect(game.runners.list[0]!.target).toBeNull();
+  });
+});
+
+describe("runner eating", () => {
+  it("dies 2 ticks after eating good food at a charged trap, which loses a charge 2 ticks later", () => {
+    const { game } = testGame();
+    const runner = runnerHeadingFor(game, tile(45, 37), placeFood(game, NORTH_OF_TRAP, true));
+    tickTo(game, 2);
+    expect(runner.position).toEqual(NORTH_OF_TRAP);
+    game.tick();
+    expect(runner.dying).toBe(true);
+    expect(runner.speech?.text).toBe("Chomp, chomp.");
+    tickTo(game, 4);
+    expect(game.runners.killed).toBe(0);
+    game.tick();
+    expect(game.runners.killed).toBe(1);
+    tickTo(game, 6);
+    expect(game.traps.east.charges).toBe(2);
+    game.tick();
+    expect(game.traps.east.charges).toBe(1);
+    expect(game.runners.list).toEqual([]);
+  });
+
+  it("dies on the tick it eats if it was already standing still, and the trap breaks a tick sooner", () => {
+    const { game } = testGame();
+    const runner = runnerHeadingFor(game, NORTH_OF_TRAP, placeFood(game, NORTH_OF_TRAP, true));
+    runner.ticksStandingStill = 5;
+    game.tick();
+    expect(game.runners.killed).toBe(1);
+    tickTo(game, 3);
+    expect(game.traps.east.charges).toBe(2);
+    game.tick();
+    expect(game.traps.east.charges).toBe(1);
+  });
+
+  it("survives good food at a broken trap", () => {
+    const { game } = testGame();
+    game.traps.east.charges = 0;
+    const runner = runnerHeadingFor(game, NORTH_OF_TRAP, placeFood(game, NORTH_OF_TRAP, true));
+    game.tick();
+    expect(runner.dying).toBe(false);
+    expect(game.ground.at(NORTH_OF_TRAP)).toEqual([]);
+  });
+
+  it("walks to the row 4 north of the trap after eating bad food", () => {
+    const { game } = testGame();
+    const runner = runnerHeadingFor(game, tile(40, 30), placeFood(game, tile(40, 30), false));
+    game.tick();
+    expect(runner.speech?.text).toBe("Blughhhh.");
+    expect(runner.destination).toEqual(tile(40, EAST_TRAP.y + 4));
+    expect(runner.dying).toBe(false);
+  });
+});
+
+describe("runner escapes", () => {
+  it("leaves through the cave 3 ticks after reaching it on a cycle start", () => {
+    const { game } = testGame();
+    const runner = new Runner(1, tile(30, 14), 5);
+    runner.cycleTick = 10;
+    game.runners.add(runner);
+    game.tick();
+    expect(runner.speech?.text).toBe("Raaa!");
+    tickTo(game, 3);
+    expect(game.runners.list).toHaveLength(1);
+    game.tick();
+    expect(game.runners.list).toEqual([]);
+    expect(game.runners.escaped).toBe(1);
+    expect(game.runners.alive).toBe(0);
+  });
+});

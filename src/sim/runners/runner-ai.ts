@@ -1,0 +1,163 @@
+import { ESCAPE_ROW, EAST_TRAP } from "../arena-layout";
+import type { Game } from "../game";
+import { chebyshev, sameTile, tile } from "../tile";
+import { CYCLE_LENGTH, type Runner } from "./runner";
+import { freeMovementDestination, stepRunner } from "./runner-movement";
+import { isRendered, tryTarget } from "./targeting";
+
+// ticks from reaching the cave to leaving the arena
+const ESCAPE_TICKS = 3;
+// cycle starts and middles a runner spends ignoring food after eating bad food
+const BLUGH_COOLDOWN = 3;
+// a dying runner dies once it has stood still this long
+const DEATH_STILL_TICKS = 3;
+// rows north of the trap a runner walks to after eating bad food
+const BLUGH_ROWS = 4;
+
+/** Advances a runner one tick through its 10-tick cycle, as the comprehensive defender guide describes it. */
+export function tickRunner(game: Game, runner: Runner): void {
+  runner.previousPosition = runner.position;
+  runner.cycleTick = (runner.cycleTick % CYCLE_LENGTH) + 1;
+  runner.ticksStandingStill++;
+  if (runner.despawnIn !== null) {
+    runner.despawnIn--;
+    return;
+  }
+  if (!runner.dying) {
+    act(game, runner);
+  }
+  if (runner.dying) {
+    if (runner.ticksStandingStill >= DEATH_STILL_TICKS) {
+      game.runners.kill(game);
+      runner.say("Urghhh!", game.ticks);
+      // a runner that ate the tick it arrived dies a tick sooner, but takes a tick longer to leave
+      runner.despawnIn = runner.diedThisTick ? 3 : 2;
+    }
+    runner.diedThisTick = false;
+  }
+}
+
+function act(game: Game, runner: Runner): void {
+  switch (runner.cycleTick) {
+    case 1:
+      return startCycle(game, runner);
+    case 2:
+    case 5:
+      return targetThenEatOrMove(game, runner, 2);
+    case 3:
+      return targetThenEatOrMove(game, runner, 3);
+    case 4:
+      return targetThenEatOrMove(game, runner, 1);
+    case 6:
+      return midCycle(game, runner);
+    default:
+      return eatOrMove(game, runner);
+  }
+}
+
+// cycle tick 1: count another free movement, and stop if there is nothing to walk to
+function startCycle(game: Game, runner: Runner): void {
+  if (escapeIfAtCave(game, runner)) {
+    return;
+  }
+  if (runner.blughCooldown > 0) {
+    runner.blughCooldown--;
+  } else if (isRendered(game, runner)) {
+    runner.movementCount = (runner.movementCount % 3) + 1;
+  }
+  const busy = eatOrNoticeLoss(game, runner);
+  if (runner.blughCooldown === 0 && runner.target === null) {
+    runner.destination = runner.position;
+  }
+  if (!busy) {
+    stepRunner(game, runner);
+  }
+}
+
+// cycle tick 6: start a free movement unless the runner still has food to walk to
+function midCycle(game: Game, runner: Runner): void {
+  if (escapeIfAtCave(game, runner)) {
+    return;
+  }
+  if (runner.blughCooldown > 0) {
+    runner.blughCooldown--;
+  }
+  if (runner.movementCount === 3) {
+    tryTarget(game, runner);
+  }
+  const busy = eatOrNoticeLoss(game, runner);
+  if (runner.blughCooldown === 0 && (runner.target === null || busy)) {
+    runner.destination = freeMovementDestination(game, runner);
+  }
+  if (!busy) {
+    stepRunner(game, runner);
+  }
+}
+
+function targetThenEatOrMove(game: Game, runner: Runner, targetsAtCount: number): void {
+  if (runner.movementCount === targetsAtCount) {
+    tryTarget(game, runner);
+  }
+  eatOrMove(game, runner);
+}
+
+function eatOrMove(game: Game, runner: Runner): void {
+  if (!eatOrNoticeLoss(game, runner)) {
+    stepRunner(game, runner);
+  }
+}
+
+/**
+ * Eats the target when standing on it, or drops a target that left the ground. Returns true if either happened,
+ * since a runner can't also move that tick. A runner only notices its food is gone the tick after eating it.
+ */
+function eatOrNoticeLoss(game: Game, runner: Runner): boolean {
+  const target = runner.target;
+  if (target === null) {
+    return false;
+  }
+  if (!game.ground.contains(target)) {
+    runner.target = null;
+    runner.movementCount = 0;
+    return true;
+  }
+  if (!sameTile(runner.position, target.tile)) {
+    return false;
+  }
+  game.ground.remove(target);
+  if (target.good) {
+    eatGood(game, runner);
+  } else {
+    eatBad(game, runner);
+  }
+  return true;
+}
+
+function eatGood(game: Game, runner: Runner): void {
+  runner.say("Chomp, chomp.", game.ticks);
+  const trapped = Object.values(game.traps).some((trap) => trap.charges > 0 && chebyshev(trap.tile, runner.position) <= 1);
+  if (trapped) {
+    runner.dying = true;
+    runner.diedThisTick = true;
+  }
+}
+
+function eatBad(game: Game, runner: Runner): void {
+  runner.say("Blughhhh.", game.ticks);
+  runner.blughCooldown = BLUGH_COOLDOWN;
+  runner.movementCount = 0;
+  // eating late in the cycle shifts the runner half a cycle out of step with the others
+  if (runner.cycleTick > 5) {
+    runner.cycleTick -= 5;
+  }
+  runner.destination = tile(runner.position.x, EAST_TRAP.y + BLUGH_ROWS);
+}
+
+function escapeIfAtCave(game: Game, runner: Runner): boolean {
+  if (runner.position.y !== ESCAPE_ROW) {
+    return false;
+  }
+  runner.despawnIn = ESCAPE_TICKS;
+  runner.say("Raaa!", game.ticks);
+  return true;
+}

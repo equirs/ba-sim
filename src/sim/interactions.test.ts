@@ -37,13 +37,14 @@ describe("dispenser", () => {
 });
 
 describe("food", () => {
-  it("drops onto the tile the player started the tick on, marked by the call", () => {
+  it("drops after moving, onto the tile reached that tick, marked by the call", () => {
     const { game, input } = testGame();
     game.defender.inventory.add(game.call);
     input.push({ type: "walk", target: tile(33, 20) });
     input.push({ type: "drop", slot: 1 });
     game.tick();
-    expect(game.ground.at(tile(33, 16))).toEqual([{ kind: game.call, tile: tile(33, 16), good: true }]);
+    expect(game.ground.at(tile(33, 16))).toEqual([]);
+    expect(game.ground.at(tile(33, 18))).toEqual([{ kind: game.call, tile: tile(33, 18), good: true }]);
   });
 
   it("is destroyed on the next tick from the first slot holding that food", () => {

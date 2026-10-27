@@ -10,7 +10,12 @@ import { chebyshev, sameTile, tile, type Tile } from "./tile";
 /** Sets the player walking to the closest tile they can operate the target from. */
 export function startInteraction(game: Game, player: Player, target: Target): void {
   player.interaction = target;
-  player.follow(pathToClosest(game.map, player.position, operableTiles(game, target)));
+  player.follow(interactionPath(game, player.position, target));
+}
+
+/** Returns the checkpoints from a tile to the closest tile the target can be operated from. */
+export function interactionPath(game: Game, from: Tile, target: Target): Tile[] {
+  return pathToClosest(game.map, from, operableTiles(game, target));
 }
 
 /**

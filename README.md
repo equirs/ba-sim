@@ -26,10 +26,5 @@ Tiles use region-local coordinates from the game, with y pointing north. BaSim's
 
 ## Collision data
 
-The arena maps in `src/sim/map/data` are collision dumps from the game, logged by the ba-achievements
-RuneLite plugin's `CollisionLogger`. To refresh one from a client log:
-
-```sh
-npm run import-collision -- ~/.runelite/logs/client.log 7509   # waves 1-9
-npm run import-collision -- ~/.runelite/logs/client.log 7508   # wave 10
-```
+The arena maps in `src/sim/map/data` are collision dumps from the game (regions 7509 and 7508), logged by the
+ba-achievements RuneLite plugin's `CollisionLogger`.
