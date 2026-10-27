@@ -1,0 +1,103 @@
+import { DEFENDER_DISPENSER } from "./arena-layout";
+import type { Target } from "./commands";
+import { startRepair, stock, take } from "./defender-actions";
+import type { Game } from "./game";
+import type { CollisionMap } from "./map/collision-map";
+import { findPath } from "./pathing";
+import type { Player } from "./player";
+import { chebyshev, sameTile, tile, type Tile } from "./tile";
+
+/** Sets the player walking to the closest tile they can operate the target from. */
+export function startInteraction(game: Game, player: Player, target: Target): void {
+  player.interaction = target;
+  player.follow(pathToClosest(game.map, player.position, operableTiles(game, target)));
+}
+
+/**
+ * Operates the player's target if they are in range. This runs before movement, so a player who arrives by moving
+ * acts on the next tick (arrive delay).
+ */
+export function tryInteract(game: Game, player: Player): void {
+  const target = player.interaction;
+  if (target === null) {
+    return;
+  }
+  if (!inRange(game, player, target)) {
+    if (player.destination === null) {
+      player.interaction = null;
+      game.message("I can't reach that!");
+    }
+    return;
+  }
+  player.interaction = null;
+  player.stop();
+  operate(game, player, target);
+}
+
+function operate(game: Game, player: Player, target: Target): void {
+  switch (target.kind) {
+    case "ground-item":
+      take(game, player, target.tile, target.item);
+      break;
+    case "dispenser":
+      stock(game, player);
+      break;
+    case "trap":
+      startRepair(game, player, game.traps[target.trap]);
+      break;
+  }
+}
+
+function inRange(game: Game, player: Player, target: Target): boolean {
+  if (target.kind !== "ground-item") {
+    return operableTiles(game, target).some((t) => sameTile(t, player.position));
+  }
+  if (sameTile(player.position, target.tile)) {
+    return true;
+  }
+  // a movement stall lets a pickup land from an adjacent tile, which defenders use to avoid stepping on food
+  const { x, y } = player.position;
+  const adjacent = chebyshev(player.position, target.tile) === 1;
+  return player.stallTicks > 0 && adjacent && game.map.canStep(player.position, target.tile.x - x, target.tile.y - y);
+}
+
+function operableTiles(game: Game, target: Target): Tile[] {
+  switch (target.kind) {
+    case "ground-item":
+      return [target.tile];
+    case "dispenser":
+      return [DEFENDER_DISPENSER];
+    case "trap": {
+      const { x, y } = game.traps[target.trap].tile;
+      const around = [tile(x, y), tile(x, y + 1), tile(x + 1, y), tile(x, y - 1), tile(x - 1, y)];
+      return around.filter((t) => game.map.isWalkable(t));
+    }
+  }
+}
+
+function pathToClosest(map: CollisionMap, from: Tile, goals: Tile[]): Tile[] {
+  let best: Tile[] = [];
+  let bestLength = Infinity;
+  for (const goal of goals) {
+    if (sameTile(goal, from)) {
+      return [];
+    }
+    const path = findPath(map, from, goal);
+    const length = pathLength(from, path);
+    if (path.length > 0 && sameTile(path.at(-1)!, goal) && length < bestLength) {
+      best = path;
+      bestLength = length;
+    }
+  }
+  return best;
+}
+
+function pathLength(from: Tile, checkpoints: Tile[]): number {
+  let length = 0;
+  let previous = from;
+  for (const checkpoint of checkpoints) {
+    length += chebyshev(previous, checkpoint);
+    previous = checkpoint;
+  }
+  return length;
+}

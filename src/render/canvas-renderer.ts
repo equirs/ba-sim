@@ -1,14 +1,18 @@
 import type { Game } from "../sim/game";
 import type { Tile } from "../sim/tile";
-import { Camera } from "./camera";
+import { Camera, type Point } from "./camera";
+import { paintGroundItems } from "./ground-painter";
 import { positionAlong } from "./interpolate";
 import { paintMap } from "./map-painter";
+import { paintObjects } from "./object-painter";
 import { PALETTE } from "./palette";
 
-/** Draws the game top-down onto a 2D canvas, following the player. */
+/** Draws the game top-down onto a 2D canvas, following the defender. */
 export class CanvasRenderer {
   readonly camera = new Camera();
   hoveredTile: Tile | null = null;
+  /** Whether food is outlined by whether it matched the call, which the game itself never shows. */
+  showFoodQuality = true;
   private readonly ctx: CanvasRenderingContext2D;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -23,13 +27,15 @@ export class CanvasRenderer {
   render(game: Game, progress: number): void {
     this.resize();
     const { ctx, camera } = this;
-    const player = game.player;
+    const player = game.defender;
     const playerAt = positionAlong(player.previousPosition, player.stepsThisTick, progress);
     camera.center = playerAt;
 
     ctx.fillStyle = PALETTE.void;
     ctx.fillRect(0, 0, camera.width, camera.height);
     paintMap(ctx, camera, game.map);
+    paintObjects(ctx, camera, game);
+    paintGroundItems(ctx, camera, game.ground.all(), this.showFoodQuality);
     if (this.hoveredTile !== null) {
       this.outlineTile(this.hoveredTile, PALETTE.hover);
     }
@@ -54,7 +60,7 @@ export class CanvasRenderer {
   }
 
   private outlineTile(t: Tile, color: string): void {
-    const corner = this.camera.toScreen({ x: t.x, y: t.y + 1 });
+    const corner = this.camera.tileCorner(t);
     const size = this.camera.tileSize;
     this.ctx.strokeStyle = color;
     this.ctx.lineWidth = 2;
@@ -62,7 +68,7 @@ export class CanvasRenderer {
   }
 
   private markDestination(t: Tile): void {
-    const corner = this.camera.toScreen({ x: t.x, y: t.y + 1 });
+    const corner = this.camera.tileCorner(t);
     const size = this.camera.tileSize;
     this.ctx.fillStyle = PALETTE.destination;
     this.ctx.globalAlpha = 0.35;
@@ -70,11 +76,11 @@ export class CanvasRenderer {
     this.ctx.globalAlpha = 1;
   }
 
-  private drawPlayer(at: { x: number; y: number }): void {
+  private drawPlayer(at: Point): void {
     const center = this.camera.toScreen(at);
     this.ctx.fillStyle = PALETTE.player;
     this.ctx.beginPath();
-    this.ctx.arc(center.x, center.y, this.camera.tileSize * 0.35, 0, Math.PI * 2);
+    this.ctx.arc(center.x, center.y, this.camera.tileSize * 0.3, 0, Math.PI * 2);
     this.ctx.fill();
   }
 }

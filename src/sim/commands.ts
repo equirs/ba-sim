@@ -1,4 +1,19 @@
+import type { ItemKind } from "./items";
 import type { Tile } from "./tile";
 
+export type TrapName = "east" | "west";
+
+/** Something a player can walk to and operate. */
+export type Target =
+  | { readonly kind: "ground-item"; readonly tile: Tile; readonly item: ItemKind }
+  | { readonly kind: "dispenser" }
+  | { readonly kind: "trap"; readonly trap: TrapName };
+
 /** A player input, applied on the tick after it is queued. */
-export type Command = { readonly type: "walk"; readonly target: Tile } | { readonly type: "toggle-run" };
+export type Command =
+  | { readonly type: "walk"; readonly target: Tile }
+  | { readonly type: "interact"; readonly target: Target }
+  | { readonly type: "drop"; readonly slot: number }
+  | { readonly type: "destroy"; readonly slot: number }
+  | { readonly type: "emote" }
+  | { readonly type: "toggle-run" };

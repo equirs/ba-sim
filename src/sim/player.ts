@@ -1,6 +1,14 @@
+import type { Target } from "./commands";
+import { Inventory } from "./inventory";
 import type { CollisionMap } from "./map/collision-map";
 import { findPath } from "./pathing";
 import { sameTile, type Tile } from "./tile";
+import type { Trap } from "./trap";
+
+export interface Repair {
+  readonly trap: Trap;
+  readonly finishesOn: number;
+}
 
 export class Player {
   running = true;
@@ -8,6 +16,13 @@ export class Player {
   previousPosition: Tile;
   /** Each tile entered this tick, in order. */
   stepsThisTick: Tile[] = [];
+  readonly inventory = new Inventory();
+  /** What the player is walking to operate, if anything. */
+  interaction: Target | null = null;
+  /** A repair in progress, which stalls the player until it finishes. */
+  repair: Repair | null = null;
+  /** Ticks left of an emote's movement stall. */
+  stallTicks = 0;
   private checkpoints: Tile[] = [];
 
   constructor(public position: Tile) {
@@ -21,6 +36,10 @@ export class Player {
 
   walkTo(map: CollisionMap, target: Tile): void {
     this.checkpoints = findPath(map, this.position, target);
+  }
+
+  follow(checkpoints: Tile[]): void {
+    this.checkpoints = checkpoints;
   }
 
   stop(): void {

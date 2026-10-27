@@ -1,39 +1,41 @@
-import { TICK_MS } from "../engine/tick-clock";
-import type { Game } from "../sim/game";
+import type { Session } from "../session";
+import { ITEM_NAMES } from "../sim/items";
+import { waveSeconds } from "../sim/schedule";
+import type { Tile } from "../sim/tile";
+import { required } from "./dom";
 
-/** Shows the wave clock and player state, and owns the run toggle. */
+/** Shows the wave clock, call, trap and player state, and owns the run and emote buttons. */
 export class Hud {
   private readonly clock: HTMLElement;
+  private readonly call: HTMLElement;
+  private readonly trap: HTMLElement;
   private readonly position: HTMLElement;
   private readonly hovered: HTMLElement;
   private readonly run: HTMLButtonElement;
 
   constructor(
     root: HTMLElement,
-    private readonly game: Game,
+    private readonly session: Session,
   ) {
     this.clock = required(root, "[data-hud=clock]");
+    this.call = required(root, "[data-hud=call]");
+    this.trap = required(root, "[data-hud=trap]");
     this.position = required(root, "[data-hud=position]");
     this.hovered = required(root, "[data-hud=hovered]");
     this.run = required(root, "[data-hud=run]");
-    this.run.addEventListener("click", () => game.queue({ type: "toggle-run" }));
+    this.run.addEventListener("click", () => session.input.push({ type: "toggle-run" }));
+    required(root, "[data-hud=emote]").addEventListener("click", () => session.input.push({ type: "emote" }));
   }
 
-  update(hoveredTile: { x: number; y: number } | null): void {
-    const { player, ticks } = this.game;
-    const seconds = ((ticks * TICK_MS) / 1000).toFixed(1);
-    this.clock.textContent = `Tick ${ticks} · ${seconds}s`;
+  update(hoveredTile: Tile | null): void {
+    const game = this.session.game;
+    const player = game.defender;
+    this.clock.textContent = `${waveSeconds(game.ticks).toFixed(1)}s · tick ${game.ticks}`;
+    this.call.textContent = ITEM_NAMES[game.call];
+    this.trap.textContent = player.repair === null ? `${game.traps.east.charges} / 2` : "repairing";
     this.position.textContent = `(${player.position.x}, ${player.position.y})`;
     this.hovered.textContent = hoveredTile === null ? "–" : `(${hoveredTile.x}, ${hoveredTile.y})`;
     this.run.textContent = player.running ? "Run: on" : "Run: off";
     this.run.setAttribute("aria-pressed", String(player.running));
   }
-}
-
-function required<T extends HTMLElement>(root: HTMLElement, selector: string): T {
-  const element = root.querySelector<T>(selector);
-  if (element === null) {
-    throw new Error(`missing HUD element ${selector}`);
-  }
-  return element;
 }

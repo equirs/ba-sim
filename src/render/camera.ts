@@ -24,6 +24,11 @@ export class Camera {
     };
   }
 
+  /** Returns the screen position of a tile's top-left (north-west) corner. */
+  tileCorner(t: Tile): Point {
+    return this.toScreen({ x: t.x, y: t.y + 1 });
+  }
+
   toTile(screen: Point): Tile {
     return {
       x: Math.floor(this.center.x + (screen.x - this.width / 2) / this.tileSize),
