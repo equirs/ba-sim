@@ -29,3 +29,6 @@ export const PENANCE_BLOCKED: readonly Tile[] = [
   tile(46, 20),
   tile(27, 32),
 ];
+
+/** From BaSim; not yet seen in game logs. */
+export const HEALER_SPAWN = tile(42, 45);

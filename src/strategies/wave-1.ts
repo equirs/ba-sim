@@ -8,18 +8,17 @@ const TRAP_FOOD = 2;
 const MAINSTACK_FOOD = 4;
 
 /**
- * Stocks, then drops trap food, a trail on the way to the Shir mainstack, and the mainstack. Each drop is clicked
- * before arriving, so it lands on the arrival tick.
+ * Stocks, then drops trap food, a trail on the way to the Shir mainstack, and the mainstack, walking on to the next
+ * tile in the same tick as each drop.
  */
-function* setUp(d: DefenderApi, trapFood: Tile): ScriptSteps {
+function* setUp(d: DefenderApi, trapFood: Tile, next: Tile): ScriptSteps {
   yield* d.stock();
   yield* d.startWalking(trapFood);
-  yield* d.dropCallOnArrival(TRAP_FOOD);
-  yield* d.startWalking(SHIR_MAINSTACK);
-  // a drop lands after that tick's movement, so drop one landing short of the trail tile
-  yield* d.waitUntil(() => chebyshev(d.player.position, TRAIL) <= 2);
+  yield* d.dropCallOnArrival(TRAP_FOOD, () => SHIR_MAINSTACK);
+  // running skips every other tile, so drop on the first tile the path stops on next to the trail
+  yield* d.waitUntil(() => chebyshev(d.player.position, TRAIL) <= 1);
   yield* d.dropBad(1);
-  yield* d.dropCallOnArrival(MAINSTACK_FOOD);
+  yield* d.dropCallOnArrival(MAINSTACK_FOOD, () => next);
 }
 
 /**
@@ -29,7 +28,7 @@ function* setUp(d: DefenderApi, trapFood: Tile): ScriptSteps {
  */
 export function waveOne(trapFood: Tile = NORTH_OF_TRAP): DefenderScript {
   return function* (d) {
-    yield* setUp(d, trapFood);
+    yield* setUp(d, trapFood, EAST_OF_TRAP);
     yield* d.walkTo(EAST_OF_TRAP);
     const first = yield* d.firstMovementOf(1);
     const second = yield* d.firstMovementOf(2);
@@ -47,7 +46,7 @@ export const waveOneCentreFood = waveOne(EAST_TRAP);
  * spawn by 14.4, and moves onto the trap between 14.4 and 16.2.
  */
 export const waveOneCaveBlock: DefenderScript = function* (d) {
-  yield* setUp(d, EAST_TRAP);
+  yield* setUp(d, EAST_TRAP, WEST_OF_RUNNER_SPAWN);
   yield* d.walkTo(WEST_OF_RUNNER_SPAWN);
   d.note("west of the runner spawn");
   yield* d.waitUntilTime(14.4);

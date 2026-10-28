@@ -8,11 +8,14 @@
   <body>
     <main class="layout">
       <div class="viewport">
-        <canvas id="game" aria-label="Barbarian Assault arena"></canvas>
+        <div id="view" class="view">
+          <canvas id="game" aria-label="Barbarian Assault arena, top-down"></canvas>
+          <canvas id="game-3d" aria-label="Barbarian Assault arena in 3D" hidden></canvas>
+        </div>
         <div id="timeline" class="timeline">
-          <button type="button" class="button" data-timeline="back" title="Step back (←)">◀</button>
-          <button type="button" class="button timeline__play" data-timeline="play" title="Play or pause (Space)">Play</button>
-          <button type="button" class="button" data-timeline="forward" title="Step forward (→)">▶</button>
+          <button type="button" class="button" data-timeline="back" title="Step back (Ctrl+←)">◀</button>
+          <button type="button" class="button timeline__play" data-timeline="play" title="Play or pause (Ctrl+Space)">Play</button>
+          <button type="button" class="button" data-timeline="forward" title="Step forward (Ctrl+→)">▶</button>
           <input type="range" class="timeline__scrubber" data-timeline="scrubber" min="0" max="0" value="0" aria-label="Tick" />
           <span class="timeline__position" data-timeline="position"></span>
         </div>
@@ -58,6 +61,12 @@
               <option>9</option>
             </select>
           </label>
+          <label class="panel__field"
+            ><span class="panel__label">Script</span>
+            <select data-setting="script">
+              <option value="">None</option>
+            </select>
+          </label>
           <label class="panel__row"
             ><span class="panel__label">Defender level</span>
             <select data-setting="level">
@@ -72,10 +81,18 @@
             ><span class="panel__label">Forced runner movements</span>
             <input type="text" data-setting="movements" placeholder="e.g. s, ws, e" spellcheck="false" />
           </label>
+          <label class="panel__field"
+            ><span class="panel__label">Seed</span>
+            <input type="text" data-setting="seed" placeholder="random" spellcheck="false" inputmode="numeric" />
+          </label>
           <label class="panel__check"><input type="checkbox" data-setting="hammer" checked /> Imcando hammer equipped</label>
+          <label class="panel__check"><input type="checkbox" data-setting="three-d" /> 3D view (arrow keys or middle-drag to turn)</label>
+          <label class="panel__check"><input type="checkbox" data-setting="invert-yaw" /> Invert yaw</label>
+          <label class="panel__check"><input type="checkbox" data-setting="invert-pitch" /> Invert pitch</label>
           <label class="panel__check"><input type="checkbox" data-setting="quality" checked /> Outline good and bad food</label>
           <label class="panel__check"><input type="checkbox" data-setting="runner-state" /> Show runner cycle state</label>
           <label class="panel__check"><input type="checkbox" data-setting="predicted-path" checked /> Show predicted path</label>
+          <label class="panel__check"><input type="checkbox" data-setting="npc-true-tiles" /> Highlight NPC true tiles</label>
           <button type="button" class="button" data-setting="restart">Restart wave</button>
         </section>
       </aside>

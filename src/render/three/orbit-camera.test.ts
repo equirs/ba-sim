@@ -1,0 +1,83 @@
+import { Vector3 } from "three";
+import { describe, expect, it } from "vitest";
+import { facing, tileCenter, tileOf, toWorld } from "./coordinates";
+import { OrbitCamera } from "./orbit-camera";
+
+describe("world coordinates", () => {
+  it("put the game's north along -z", () => {
+    expect(toWorld({ x: 3, y: 5 })).toEqual(new Vector3(3, 0, -5));
+  });
+
+  it("find the tile under a ground point", () => {
+    expect(tileOf(tileCenter({ x: 36, y: 47 }))).toEqual({ x: 36, y: 47 });
+    expect(tileOf(new Vector3(36.99, 0, -47.01))).toEqual({ x: 36, y: 47 });
+  });
+});
+
+describe("model facing", () => {
+  it("turns a south-facing model toward its step", () => {
+    const front = (dx: number, dy: number) => new Vector3(0, 0, 1).applyAxisAngle(new Vector3(0, 1, 0), facing(dx, dy));
+    expect(front(0, -1).z).toBeCloseTo(1);
+    expect(front(0, 1).z).toBeCloseTo(-1);
+    expect(front(1, 0).x).toBeCloseTo(1);
+    expect(front(-1, 1).x).toBeLessThan(0);
+  });
+});
+
+describe("orbit camera", () => {
+  it("starts south of the target, looking north", () => {
+    const camera = new OrbitCamera();
+    const position = camera.positionFor(new Vector3(0, 0, 0));
+    expect(position.x).toBeCloseTo(0);
+    expect(position.y).toBeGreaterThan(0);
+    expect(position.z).toBeGreaterThan(0);
+  });
+
+  it("keeps its distance from the target as it turns", () => {
+    const camera = new OrbitCamera();
+    camera.drag(250, -40);
+    expect(camera.positionFor(new Vector3(10, 0, -10)).distanceTo(new Vector3(10, 0, -10))).toBeCloseTo(camera.distance);
+  });
+
+  it("turns for held arrow keys in proportion to the time held", () => {
+    const camera = new OrbitCamera();
+    camera.pitch = 1;
+    const start = { yaw: camera.yaw, pitch: camera.pitch };
+    camera.turnByKeys({ yaw: 1, pitch: -1 }, 0.1);
+    camera.turnByKeys({ yaw: 1, pitch: -1 }, 0.1);
+    expect(camera.yaw - start.yaw).toBeCloseTo(0.4);
+    expect(camera.pitch - start.pitch).toBeCloseTo(-0.24);
+  });
+
+  it("turns the other way on each inverted axis", () => {
+    const camera = new OrbitCamera({ invertYaw: true, invertPitch: false });
+    const start = { yaw: camera.yaw, pitch: camera.pitch };
+    camera.drag(100, -10);
+    expect(camera.yaw).toBeLessThan(start.yaw);
+    expect(camera.pitch).toBeLessThan(start.pitch);
+  });
+
+  it("orbits as far and sees as wide as the client did", () => {
+    const camera = new OrbitCamera();
+    camera.scale = 691;
+    // in game at pitch 2600 of 16384, the camera sat 1968 units from its focus, and a 580 pixel viewport saw 45.5°
+    camera.drag(0, ((2600 / 16384) * Math.PI * 2 - camera.pitch) / ((13 / 16384) * Math.PI * 2));
+    expect(camera.distance * 128).toBeCloseTo(1968, -1);
+    expect(camera.fieldOfView(580)).toBeCloseTo(45.5, 1);
+  });
+
+  it("eases its focus toward the player by a sixteenth of the gap each client cycle", () => {
+    const camera = new OrbitCamera();
+    camera.follow(new Vector3(0, 0, 0), 0);
+    const focus = camera.follow(new Vector3(1, 0, 0), 0.02);
+    expect(focus.x).toBeCloseTo(1 / 16);
+  });
+
+  it("never tilts below the horizon or past straight down", () => {
+    const camera = new OrbitCamera();
+    camera.drag(0, -10_000);
+    expect(camera.pitch).toBeGreaterThan(0);
+    camera.drag(0, 10_000);
+    expect(camera.pitch).toBeLessThan(Math.PI / 2);
+  });
+});

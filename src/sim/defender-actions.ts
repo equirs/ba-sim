@@ -2,27 +2,25 @@ import type { Game } from "./game";
 import { FOODS, isFood, type ItemKind } from "./items";
 import type { Player } from "./player";
 import type { Tile } from "./tile";
-import { DISPENSE_TICKS, REPAIR_TICKS } from "./timings";
+import { REPAIR_TICKS } from "./timings";
 import { MAX_TRAP_CHARGES, type Trap } from "./trap";
 
-/** Operates the dispenser, which hands over food when the stall ends. */
+/** Operates the dispenser, which fills free slots with crackers, tofu and worms in turn. */
 export function stock(game: Game, player: Player): void {
-  player.activity = { kind: "stock", finishesOn: game.ticks + DISPENSE_TICKS };
+  const free = player.inventory.freeSlots;
+  for (let i = 0; i < free; i++) {
+    player.inventory.add(FOODS[i % FOODS.length]!);
+  }
+  game.message("You fill up your inventory with food from the dispenser.");
 }
 
-/** Ends the player's activity: repairs the trap, or fills free slots with crackers, tofu and worms in turn. */
-export function finishActivity(game: Game, player: Player): void {
+/** Ends the player's repair, charging the trap. */
+export function finishRepair(player: Player): void {
   const activity = player.activity;
   player.activity = null;
-  if (activity?.kind === "repair") {
+  if (activity !== null) {
     player.inventory.remove("logs");
     activity.trap.charges = MAX_TRAP_CHARGES;
-  } else if (activity?.kind === "stock") {
-    const free = player.inventory.freeSlots;
-    for (let i = 0; i < free; i++) {
-      player.inventory.add(FOODS[i % FOODS.length]!);
-    }
-    game.message("You fill up your inventory with food from the dispenser.");
   }
 }
 

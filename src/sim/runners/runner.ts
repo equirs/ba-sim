@@ -23,6 +23,7 @@ export class Runner {
   blughCooldown = 0;
   ticksStandingStill = 0;
   dying = false;
+  spawnedOn = 0;
   diedOn: number | null = null;
   diedThisTick = false;
   /** Ticks until the runner leaves the arena, once it has died or reached the cave. */

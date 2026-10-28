@@ -1,4 +1,4 @@
-import type { Tile } from "../tile";
+import { chebyshev, type Tile } from "../tile";
 import type { CollisionMap } from "./collision-map";
 import { SIGHT_EAST, SIGHT_FULL, SIGHT_NORTH, SIGHT_SOUTH, SIGHT_WEST } from "./flags";
 
@@ -27,6 +27,13 @@ export function hasLineOfSight(map: CollisionMap, from: Tile, to: Tile): boolean
     majorBlock: dy > 0 ? SIGHT_SOUTH : SIGHT_NORTH,
     minorBlock: dx < 0 ? SIGHT_EAST : SIGHT_WEST,
   });
+}
+
+const NPC_SIGHT_RANGE = 15;
+
+/** Returns whether an NPC on `from` can see `to`, which also has to be within 15 tiles. */
+export function npcCanSee(map: CollisionMap, from: Tile, to: Tile): boolean {
+  return chebyshev(from, to) <= NPC_SIGHT_RANGE && hasLineOfSight(map, from, to);
 }
 
 /** A sight line split into the axis it steps along (major) and the axis it drifts along (minor). */

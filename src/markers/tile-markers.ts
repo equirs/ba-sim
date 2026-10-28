@@ -108,6 +108,12 @@ function isMarker(value: unknown): value is TileMarker {
 }
 
 /** Converts RuneLite's "#AARRGGBB" to a CSS color. */
+/** Returns a marker's color as "#rrggbb", without its alpha, e.g. for 3D materials. */
+export function opaqueColor(argb: string): string {
+  const hex = argb.replace("#", "");
+  return /^[0-9a-fA-F]{8}$/.test(hex) ? `#${hex.slice(2)}` : "#ffff00";
+}
+
 export function cssColor(argb: string): string {
   const hex = argb.replace("#", "");
   if (!/^[0-9a-fA-F]{8}$/.test(hex)) {

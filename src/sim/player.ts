@@ -6,9 +6,7 @@ import { sameTile, type Tile } from "./tile";
 import type { Trap } from "./trap";
 
 /** Something that stalls the player until it finishes, e.g. a repair. */
-export type Activity =
-  | { readonly kind: "repair"; readonly trap: Trap; readonly finishesOn: number }
-  | { readonly kind: "stock"; readonly finishesOn: number };
+export type Activity = { readonly kind: "repair"; readonly trap: Trap; readonly finishesOn: number };
 
 export class Player {
   running = true;
@@ -16,6 +14,7 @@ export class Player {
   previousPosition: Tile;
   /** Each tile entered this tick, in order. */
   stepsThisTick: Tile[] = [];
+  movedLastTick = false;
   readonly inventory = new Inventory();
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
@@ -51,6 +50,7 @@ export class Player {
   }
 
   beginTick(): void {
+    this.movedLastTick = this.stepsThisTick.length > 0;
     this.previousPosition = this.position;
     this.stepsThisTick = [];
   }

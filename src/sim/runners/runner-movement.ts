@@ -4,15 +4,40 @@ import { sameTile, tile, type Tile } from "../tile";
 import type { Runner } from "./runner";
 
 const FREE_MOVEMENT_TILES = 5;
+// longer than any path across the arena
+const MAX_PATH_STEPS = 64;
+
+/** Moves the runner one tile toward its destination, if it isn't blocked. */
+export function stepRunner(game: Game, runner: Runner): void {
+  const next = nextStep(game, runner.position, runner.destination);
+  if (!sameTile(next, runner.position)) {
+    runner.position = next;
+    runner.ticksStandingStill = 0;
+  }
+}
+
+/** Returns the tiles the runner will walk to its destination if players stay where they are, up to where it gets stuck. */
+export function runnerPath(game: Game, runner: Runner): Tile[] {
+  const path: Tile[] = [];
+  let at = runner.position;
+  for (let i = 0; i < MAX_PATH_STEPS; i++) {
+    const next = nextStep(game, at, runner.destination);
+    if (sameTile(next, at)) {
+      break;
+    }
+    path.push(next);
+    at = next;
+  }
+  return path;
+}
 
 /**
- * Moves the runner one tile toward its destination: across first, then up or down. The vertical step needs both
- * the starting column and the new column clear, so it can't cut a corner. Standing players block runners.
+ * Returns the tile one step toward the destination: across first, then up or down. The vertical step needs both the
+ * starting column and the new column clear, so it can't cut a corner. Standing players block runners.
  */
-export function stepRunner(game: Game, runner: Runner): void {
-  const start = runner.position;
-  const dx = Math.sign(runner.destination.x - start.x);
-  const dy = Math.sign(runner.destination.y - start.y);
+function nextStep(game: Game, start: Tile, destination: Tile): Tile {
+  const dx = Math.sign(destination.x - start.x);
+  const dy = Math.sign(destination.y - start.y);
   let x = start.x;
   if (dx !== 0 && isOpen(game, tile(x + dx, start.y)) && game.map.canStep(start, dx, 0)) {
     x += dx;
@@ -21,10 +46,7 @@ export function stepRunner(game: Game, runner: Runner): void {
   if (dy !== 0 && canStepVertically(game, [start, tile(x, start.y)], dy)) {
     y += dy;
   }
-  if (x !== start.x || y !== start.y) {
-    runner.position = tile(x, y);
-    runner.ticksStandingStill = 0;
-  }
+  return tile(x, y);
 }
 
 function isPlayerOn(game: Game, t: Tile): boolean {

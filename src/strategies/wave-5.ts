@@ -1,15 +1,12 @@
-import { EAST_TRAP, LOG_SPAWNS, RUNNER_SPAWN } from "../sim/arena-layout";
+import { EAST_TRAP, RUNNER_SPAWN } from "../sim/arena-layout";
+import type { Food } from "../sim/items";
 import type { DefenderApi } from "../sim/scripting/defender-api";
 import type { DefenderScript, ScriptSteps } from "../sim/scripting/script";
 import { sameTile, tile } from "../sim/tile";
-import { HENKE_MAINSTACK, NORTH_WEST_OF_TRAP } from "./henke";
-import { EAST_OF_TRAP, NORTH_OF_TRAP, TRAIL } from "./tiles";
+import { midStart, PERFECT_STOCK_CLICK, PICKUP_FOOD_TILE } from "./mid-start";
+import { NORTH_WEST_OF_TRAP } from "./henke";
+import { EAST_OF_TRAP, NORTH_OF_TRAP } from "./tiles";
 
-// any tile far enough north of the dispenser
-const NORTH_OF_DISPENSER = tile(34, 40);
-const WEST_LOGS = LOG_SPAWNS[0];
-const SOUTH_WEST_OF_LOGS = tile(WEST_LOGS.x - 2, WEST_LOGS.y - 2);
-const LURE = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 2);
 const EMOTE_TILE = tile(EAST_TRAP.x, EAST_TRAP.y + 2);
 // food under the defender while the runners wait, picked up before restocking the trap
 const DECOY = tile(EAST_TRAP.x, EAST_TRAP.y + 4);
@@ -19,18 +16,14 @@ export const WEST_MOVEMENT_END = tile(RUNNER_SPAWN.x - 5, RUNNER_SPAWN.y);
 const MAINSTACK_FOOD = 4;
 
 /**
- * The advanced wave 5 from cape runs, which kills every runner by 45.0. A runner has to die by 30.0 for the reserve
- * to spawn then. The defender stocks late after calling, sets up on the way to the logs and the Henke mainstack, then
+ * The advanced wave 5 strat, which kills every runner by 45.0. A runner has to die by 30.0 for the reserve
+ * to spawn then. The defender stocks after calling, sets up on the way to the logs and the Henke mainstack, then
  * holds the trap food for a multikill at 42.0.
  */
-export function capeWaveFive(stockClick = 1.2): DefenderScript {
+export function capeWaveFive(stockClick = PERFECT_STOCK_CLICK): DefenderScript {
   return function* (d) {
-    yield* d.waitUntilTime(stockClick);
-    yield* d.stock();
-    yield* dropOnTheWayToLogs(d);
-    yield* d.take(WEST_LOGS, "logs");
-    yield* dropHenkeMainstack(d);
-    yield* setUpTrap(d);
+    const pickupFood = yield* midStart(d, { stockClick, mainstackFood: MAINSTACK_FOOD }, () => EMOTE_TILE);
+    yield* pickUpFood(d, pickupFood);
     const lastWentWest = yield* holdTrapFood(d);
     // a free movement ends by the cycle start, so a blocked west runner is a tile short by now
     yield* d.waitUntilTime(36.0);
@@ -46,39 +39,12 @@ export function capeWaveFive(stockClick = 1.2): DefenderScript {
   };
 }
 
-// each drop is clicked a step before the tile it lands on, while running
-function* dropOnTheWayToLogs(d: DefenderApi): ScriptSteps {
-  yield* d.startWalking(NORTH_OF_DISPENSER);
-  // the path runs north to (34,37), then north-west
-  yield* d.startWalking(SOUTH_WEST_OF_LOGS);
-  yield* d.waitUntilOn(tile(34, 35));
-  yield* d.dropCall(1);
-  yield* d.waitUntilOn(tile(30, 41));
-  yield* d.dropBad(1);
-  yield* d.waitUntilOn(SOUTH_WEST_OF_LOGS);
-}
-
-function* dropHenkeMainstack(d: DefenderApi): ScriptSteps {
-  yield* d.startWalking(TRAIL);
-  yield* d.waitUntilOn(tile(32, 46));
-  yield* d.dropBad(1);
-  yield* d.dropCall(MAINSTACK_FOOD, MAINSTACK_FOOD);
-  yield* d.waitUntilOn(HENKE_MAINSTACK);
-}
-
-/** Drops bad food next to the trap, then a lure, and picks the bad food up again from a tile away during an emote. */
-function* setUpTrap(d: DefenderApi): ScriptSteps {
-  yield* d.startWalking(NORTH_OF_TRAP);
-  yield* d.waitUntilOn(tile(42, 38));
-  const bad = d.badFood;
-  const badFoodTile = tile(44, 36);
-  yield* d.dropBad(1);
-  yield* d.startWalking(LURE);
-  yield* d.dropCallOnArrival(1);
+/** Picks up the food next to the trap again from a tile away, during an emote. */
+function* pickUpFood(d: DefenderApi, food: Food): ScriptSteps {
   yield* d.walkTo(EMOTE_TILE);
   yield* d.emote();
-  yield* d.take(badFoodTile, bad);
-  d.note("picked up the bad food");
+  yield* d.take(PICKUP_FOOD_TILE, food);
+  d.note("picked up the food");
 }
 
 /**

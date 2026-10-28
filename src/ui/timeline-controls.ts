@@ -1,10 +1,11 @@
 import type { TickClock } from "../engine/tick-clock";
 import type { Timeline } from "../timeline";
-import { required } from "./dom";
+import { isTextField, required } from "./dom";
 
 /**
- * Binds play/pause, single-tick steps and the scrubber. Space toggles play and the left and right arrows step, from
- * anywhere on the page but text fields. Stepping or scrubbing pauses first.
+ * Binds play/pause, single-tick steps and the scrubber. Ctrl+Space toggles play and Ctrl with the left and right arrows
+ * steps, from anywhere on the page but text fields, since the plain keys turn the camera and type in chat as in game.
+ * Stepping or scrubbing pauses first.
  */
 export class TimelineControls {
   private readonly play: HTMLButtonElement;
@@ -74,22 +75,17 @@ export class TimelineControls {
   }
 }
 
-// up and down do nothing, but are kept from scrolling the page or changing a focused select
-const SHORTCUT_KEYS = new Set([" ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
+const SHORTCUT_KEYS = new Set([" ", "ArrowLeft", "ArrowRight"]);
 
 /**
- * Stops a shortcut key from reaching the focused control (e.g. Space pressing a button, which happens on key up) and
+ * Stops a shortcut from reaching the focused control (e.g. Space pressing a button, which happens on key up) and
  * returns whether it was one. Text fields keep these keys for typing.
  */
 function swallowShortcut(event: KeyboardEvent): boolean {
-  if (!SHORTCUT_KEYS.has(event.key) || isTextField(event.target)) {
+  if (!event.ctrlKey || !SHORTCUT_KEYS.has(event.key) || isTextField(event.target)) {
     return false;
   }
   event.preventDefault();
   event.stopPropagation();
   return true;
-}
-
-function isTextField(target: EventTarget | null): boolean {
-  return target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && target.type === "text");
 }

@@ -1,7 +1,7 @@
 import { EAST_TRAP } from "../sim/arena-layout";
 import type { DefenderApi } from "../sim/scripting/defender-api";
 import type { ScriptSteps } from "../sim/scripting/script";
-import { tile } from "../sim/tile";
+import { tile, type Tile } from "../sim/tile";
 
 /** The trap food tile north-west of the east trap. */
 export const NORTH_WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y + 1);
@@ -17,14 +17,18 @@ export interface HenkeFood {
   readonly mainstack: number;
 }
 
-/** Stocks, then drops trap food north-west of the trap, a bad trail and the Henke mainstack. */
-export function* henkeSetUp(d: DefenderApi, food: HenkeFood = { trap: 4, mainstack: 3 }): ScriptSteps {
+const DEFAULT_FOOD: HenkeFood = { trap: 4, mainstack: 3 };
+
+/**
+ * Stocks, then drops trap food north-west of the trap, a bad trail and the Henke mainstack. The mainstack drop walks
+ * on to the next tile in the same tick, if there is one by then.
+ */
+export function* henkeSetUp(d: DefenderApi, next: () => Tile | null = () => null, food = DEFAULT_FOOD): ScriptSteps {
   yield* d.stock();
   yield* d.startWalking(NORTH_WEST_OF_TRAP);
-  yield* d.dropCallOnArrival(food.trap);
-  yield* d.startWalking(HENKE_MAINSTACK);
+  yield* d.dropCallOnArrival(food.trap, () => HENKE_MAINSTACK);
   yield* d.dropBadOn(HENKE_TRAIL);
-  yield* d.dropCallOnArrival(food.mainstack);
+  yield* d.dropCallOnArrival(food.mainstack, next);
 }
 
 /**
@@ -33,8 +37,8 @@ export function* henkeSetUp(d: DefenderApi, food: HenkeFood = { trap: 4, mainsta
  */
 export function* recoverWestRunner(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(RECOVERY_FOOD);
-  yield* d.dropCallOnArrival(1);
-  d.note("recovery food");
+  yield* d.dropCallOnArrival(1, () => RECOVERY_WAIT);
+  d.note("recovery food landed");
   yield* d.walkTo(RECOVERY_WAIT);
   yield* d.waitUntilTime(16.8);
 }

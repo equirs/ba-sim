@@ -4,12 +4,10 @@ import { testGame } from "./test-game";
 import { tile } from "./tile";
 
 describe("dispenser", () => {
-  it("hands over food the tick after it's operated, when already standing there", () => {
+  it("hands over food the tick it's operated, when already standing there", () => {
     const { game, input } = testGame();
     game.defender.position = DEFENDER_DISPENSER;
     input.push({ type: "interact", target: { kind: "dispenser" } });
-    game.tick();
-    expect(game.defender.inventory.count("tofu")).toBe(0);
     game.tick();
     expect(game.defender.inventory.count("tofu")).toBe(9);
     expect(game.defender.inventory.count("crackers")).toBe(9);
@@ -22,7 +20,6 @@ describe("dispenser", () => {
     game.defender.inventory.add("worms");
     game.defender.inventory.add("worms");
     input.push({ type: "interact", target: { kind: "dispenser" } });
-    game.tick();
     game.tick();
     expect(game.defender.inventory.slots.slice(0, 7)).toEqual(["horn", "worms", "worms", "crackers", "tofu", "worms", "crackers"]);
     expect(game.defender.inventory.freeSlots).toBe(0);
@@ -44,27 +41,17 @@ describe("dispenser", () => {
     expect(game.defender.position).toEqual(tile(34, 17));
   });
 
-  it("keeps the player in place on the tick the food arrives", () => {
-    const { game, input } = testGame();
-    game.defender.position = DEFENDER_DISPENSER;
-    input.push({ type: "interact", target: { kind: "dispenser" } });
-    game.tick();
-    input.push({ type: "walk", target: tile(34, 25) });
-    game.tick();
-    expect(game.defender.inventory.count("tofu")).toBe(9);
-    expect(game.defender.position).toEqual(DEFENDER_DISPENSER);
-  });
 });
 
 describe("food", () => {
-  it("drops after moving, onto the tile reached that tick, marked by the call", () => {
+  it("drops before moving, onto the true tile it was clicked from, marked by the call", () => {
     const { game, input } = testGame();
     game.defender.inventory.add(game.call);
     input.push({ type: "walk", target: tile(33, 20) });
     input.push({ type: "drop", slot: 1 });
     game.tick();
-    expect(game.ground.at(tile(33, 16))).toEqual([]);
-    expect(game.ground.at(tile(33, 18))).toEqual([{ kind: game.call, tile: tile(33, 18), good: true }]);
+    expect(game.defender.position).toEqual(tile(33, 18));
+    expect(game.ground.at(tile(33, 16))).toEqual([{ kind: game.call, tile: tile(33, 16), good: true }]);
   });
 
   it("is destroyed on the next tick from the first slot holding that food", () => {
@@ -119,6 +106,31 @@ describe("trap repair", () => {
     setup.game.defender.inventory.add("logs");
     return setup;
   }
+
+  // as in a POV: a walk landing next to the trap at 44.4 and a repair clicked then starts at 45.6, done at 48.0
+  it("starts a repair clicked right after arriving a tick late", () => {
+    const { game, input } = brokenTrapGame();
+    game.defender.position = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 1);
+    input.push({ type: "walk", target: tile(EAST_TRAP.x + 1, EAST_TRAP.y) });
+    game.tick();
+    input.push({ type: "interact", target: { kind: "trap", trap: "east" } });
+    game.tick();
+    expect(game.defender.activity).toBeNull();
+    game.tick();
+    expect(game.defender.activity).toEqual({ kind: "repair", trap: game.traps.east, finishesOn: 7 });
+  });
+
+  it("starts a repair clicked from a tile away 2 ticks after arriving", () => {
+    const { game, input } = brokenTrapGame();
+    game.defender.position = tile(EAST_TRAP.x - 1, EAST_TRAP.y + 1);
+    input.push({ type: "interact", target: { kind: "trap", trap: "east" } });
+    game.tick();
+    expect(game.defender.position).not.toEqual(tile(EAST_TRAP.x - 1, EAST_TRAP.y + 1));
+    game.tick();
+    expect(game.defender.activity).toBeNull();
+    game.tick();
+    expect(game.defender.activity).not.toBeNull();
+  });
 
   it("charges the trap and frees the player 4 ticks after starting", () => {
     const { game, input } = brokenTrapGame();

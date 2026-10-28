@@ -2,7 +2,7 @@ import { DEFENDER_START, EAST_TRAP, HAMMER_SPAWN, LOG_SPAWNS, WEST_TRAP } from "
 import { firstCall, nextCall } from "./calls";
 import type { Command, TrapName } from "./commands";
 import { InputQueue, type Controller } from "./controller";
-import { destroy, drop, finishActivity } from "./defender-actions";
+import { destroy, drop, finishRepair } from "./defender-actions";
 import { GroundItems } from "./ground-items";
 import { startInteraction, tryInteract } from "./interactions";
 import type { Food } from "./items";
@@ -86,11 +86,13 @@ export class Game {
   }
 
   /**
-   * Advances one tick. NPCs act first, as on the game server, so they see players' actions a tick late. Then each
-   * player applies their commands, operates a target in range, moves, and finally drops and destroys items.
+   * Advances one tick in the game server's order. Players' input is read first, and inventory clicks such as drops take
+   * effect at once, so runners see the food this tick. NPCs act next, so they see players' movement a tick late. Then
+   * each player applies their other commands, operates a target in range, and moves.
    */
   tick(): void {
     this.ticks++;
+    const input = this.participants.map((participant) => ({ participant, commands: this.readInput(participant) }));
     this.runners.tickAll(this);
     if (isCallChangeTick(this.ticks)) {
       this.call = nextCall(this.call, this.rng);
@@ -99,34 +101,42 @@ export class Game {
       this.spawnLogs();
       this.runners.spawnIfRoom(this);
     }
-    this.participants.forEach((participant) => this.tickParticipant(participant));
+    input.forEach(({ participant, commands }) => this.tickParticipant(participant.player, commands));
   }
 
-  private tickParticipant({ player, controller }: Participant): void {
-    player.beginTick();
+  // applies inventory clicks at once, landing where the player stands, and returns the rest for the player's turn
+  private readInput({ player, controller }: Participant): Command[] {
     const commands = controller.takeCommands(this, player);
-    if (player.activity?.kind === "repair" && this.ticks >= player.activity.finishesOn) {
-      finishActivity(this, player);
+    const isInventoryClick = (command: Command) => command.type === "drop" || command.type === "destroy";
+    if (this.acceptsInput(player)) {
+      commands.filter(isInventoryClick).forEach((command) => this.apply(player, command));
+    }
+    return commands.filter((command) => !isInventoryClick(command));
+  }
+
+  // a stalled player ignores clicks, but a repair releases them at the start of the tick it finishes
+  private acceptsInput(player: Player): boolean {
+    const activity = player.activity;
+    return activity === null || this.ticks >= activity.finishesOn;
+  }
+
+  private tickParticipant(player: Player, commands: readonly Command[]): void {
+    player.beginTick();
+    if (player.activity !== null && this.ticks >= player.activity.finishesOn) {
+      finishRepair(player);
     }
     if (player.activity !== null) {
       // a stalled player ignores everything but the run toggle
       commands.filter((command) => command.type === "toggle-run").forEach((command) => this.apply(player, command));
-      // a dispenser hands over its items at the end of the tick, so the player can only act on the next one
-      if (player.activity.kind === "stock" && this.ticks >= player.activity.finishesOn) {
-        finishActivity(this, player);
-      }
       return;
     }
-    // inventory clicks land after movement, so food dropped while running lands on the tile reached this tick
-    const isItemCommand = (command: Command) => command.type === "drop" || command.type === "destroy";
-    commands.filter((command) => !isItemCommand(command)).forEach((command) => this.apply(player, command));
+    commands.forEach((command) => this.apply(player, command));
     tryInteract(this, player);
     if (player.stallTicks > 0) {
       player.stallTicks--;
     } else {
       player.move(this.map);
     }
-    commands.filter(isItemCommand).forEach((command) => this.apply(player, command));
   }
 
   private apply(player: Player, command: Command): void {

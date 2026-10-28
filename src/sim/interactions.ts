@@ -19,8 +19,9 @@ export function interactionPath(game: Game, from: Tile, target: Target): Tile[] 
 }
 
 /**
- * Operates the player's target if they are in range. This runs before movement, so a player who arrives by moving
- * acts on the next tick (arrive delay).
+ * Operates the player's target if they are in range. This runs before movement, so a player who arrives picks up an
+ * item on the next tick. Operating an object also waits out a tick after any movement (arrive delay), whether the
+ * player walked there first or clicked the object from afar.
  */
 export function tryInteract(game: Game, player: Player): void {
   const target = player.interaction;
@@ -32,6 +33,9 @@ export function tryInteract(game: Game, player: Player): void {
       player.interaction = null;
       game.message("I can't reach that!");
     }
+    return;
+  }
+  if (target.kind !== "ground-item" && player.movedLastTick) {
     return;
   }
   player.interaction = null;

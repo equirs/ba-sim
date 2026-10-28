@@ -33,12 +33,41 @@ body {
   min-height: 0;
 }
 
-#game {
+.view {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.view canvas {
   width: 100%;
   height: 100%;
   display: block;
   cursor: crosshair;
   touch-action: none;
+}
+
+.view canvas[hidden] {
+  display: none;
+}
+
+.view__labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font: bold 12px system-ui, sans-serif;
+}
+
+.view__label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  text-shadow:
+    -1px -1px 0 #000,
+    1px -1px 0 #000,
+    -1px 1px 0 #000,
+    1px 1px 0 #000;
 }
 
 .timeline {
@@ -106,7 +135,8 @@ body {
   gap: 4px;
 }
 
-.panel__field input {
+.panel__field input,
+.panel__field select {
   font: inherit;
   padding: 4px 6px;
   color: var(--text);

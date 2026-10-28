@@ -122,26 +122,28 @@ export class DefenderApi {
     yield* this.drop(this.badFood, count, perTick);
   }
 
-  /** Drops one bad food on the tile when the player's path stops on it, e.g. a trail dropped while running past. */
+  /**
+   * Drops one bad food on the tile once the player stands on it, e.g. a trail dropped while running past. A drop lands
+   * on the true tile the player clicked from, so this waits for the path to stop there, or to end.
+   */
   *dropBadOn(at: Tile): ScriptSteps {
-    yield* this.waitUntil(() => {
-      const next = previewMovement(this.game, this.player, []).landings[0];
-      return next === undefined || sameTile(next, at);
-    });
+    yield* this.waitUntil(() => sameTile(this.player.position, at) || this.player.destination === null);
     yield* this.dropBad(1);
   }
 
-  /**
-   * Drops food matching the call on the tick the player arrives, all at once. Drops land after that tick's movement,
-   * so they're sent with the last step, as fast players click before arriving.
-   */
-  *dropCallOnArrival(count: number): ScriptSteps {
-    yield* this.dropOnArrival(this.call, count);
+  /** Drops food matching the call on the destination once the player arrives, all at once. */
+  *dropCallOnArrival(count: number, thenWalkTo?: () => Tile | null): ScriptSteps {
+    yield* this.dropOnArrival(this.call, count, thenWalkTo);
   }
 
-  *dropOnArrival(kind: ItemKind, count: number): ScriptSteps {
-    yield* this.waitUntil(() => this.ticksToArrive() <= 1);
-    yield* this.drop(kind, count, count);
+  /**
+   * Drops food on the destination once the player arrives. Given a next tile, walks on in the same tick, as fast
+   * players click both while standing there: the drop lands before that tick's movement.
+   */
+  *dropOnArrival(kind: ItemKind, count: number, thenWalkTo?: () => Tile | null): ScriptSteps {
+    yield* this.waitUntil(() => this.ticksToArrive() === 0);
+    const next = thenWalkTo?.() ?? null;
+    yield [...this.dropCommands(kind, count), ...(next === null ? [] : [{ type: "walk", target: next } as const])];
   }
 
   /** Returns how many ticks the player's current path takes, 0 when standing still. */
@@ -150,10 +152,20 @@ export class DefenderApi {
   }
 
   *drop(kind: ItemKind, count: number, perTick = 1): ScriptSteps {
-    const slots = this.player.inventory.slots.flatMap((item, slot) => (item === kind ? [slot] : [])).slice(0, count);
-    for (let i = 0; i < slots.length; i += perTick) {
-      yield slots.slice(i, i + perTick).map((slot) => ({ type: "drop", slot }) as const);
+    const commands = this.dropCommands(kind, count);
+    for (let i = 0; i < commands.length; i += perTick) {
+      yield commands.slice(i, i + perTick);
     }
+  }
+
+  /** Drops food and walks on in the same tick, so the food lands on the player's tile before they move. */
+  *dropAndWalk(kind: ItemKind, count: number, to: Tile): ScriptSteps {
+    yield [...this.dropCommands(kind, count), { type: "walk", target: to }];
+  }
+
+  private dropCommands(kind: ItemKind, count: number): Command[] {
+    const slots = this.player.inventory.slots.flatMap((item, slot) => (item === kind ? [slot] : [])).slice(0, count);
+    return slots.map((slot) => ({ type: "drop", slot }));
   }
 
   /** Stocks up and waits until the food is in the inventory. */

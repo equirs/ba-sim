@@ -1,19 +1,22 @@
 import type { Command } from "./sim/commands";
 import { InputQueue, type Controller } from "./sim/controller";
 import { Game, type GameOptions } from "./sim/game";
+import type { Recording } from "./sim/scripting/scripted-game";
 
 /**
  * Owns the current game and records the defender's commands per tick, so the wave can be rebuilt at any earlier
  * tick by replaying them from the seed. Playing on after a rewind replays the recorded future; new input while
- * rewound replaces it.
+ * rewound replaces it. A script's recording loads as the recorded future, with its teammates replaying their commands.
  */
 export class Timeline {
   game: Game;
   private readonly input = new InputQueue();
-  private readonly log = new Map<number, Command[]>();
+  private readonly log = new Map<number, readonly Command[]>();
   /** The latest tick reached on the current branch. */
   private latest = 0;
   private readonly controller: Controller = { takeCommands: (game) => this.commandsFor(game.ticks) };
+
+  private recording: Recording | null = null;
 
   constructor(private options: GameOptions) {
     this.game = this.build();
@@ -47,22 +50,29 @@ export class Timeline {
     }
   }
 
-  restart(options: GameOptions): void {
+  /** Starts the wave over with no history, or with the recording as its future. */
+  restart(options: GameOptions, recording: Recording | null = null): void {
     this.options = options;
+    this.recording = recording;
     this.log.clear();
-    this.latest = 0;
+    recording?.defender.forEach((commands, tick) => this.log.set(tick, commands));
+    this.latest = recording?.ticks ?? 0;
     this.input.clear();
     this.game = this.build();
   }
 
   private build(): Game {
-    return new Game(this.options, this.controller);
+    const game = new Game(this.options, this.controller);
+    for (const { start, commands } of this.recording?.teammates ?? []) {
+      game.addPlayer(start, { takeCommands: (played) => [...(commands.get(played.ticks) ?? [])] });
+    }
+    return game;
   }
 
   private commandsFor(tick: number): Command[] {
     const live = this.input.takeCommands();
     if (live.length === 0) {
-      return this.log.get(tick) ?? [];
+      return [...(this.log.get(tick) ?? [])];
     }
     for (const recorded of [...this.log.keys()].filter((t) => t >= tick)) {
       this.log.delete(recorded);

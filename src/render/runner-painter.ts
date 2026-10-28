@@ -1,9 +1,10 @@
 import type { Game } from "../sim/game";
 import type { Runner } from "../sim/runners/runner";
+import { runnerPath } from "../sim/runners/runner-movement";
 import type { Camera, Point } from "./camera";
-import { positionAlong } from "./interpolate";
 import { PALETTE } from "./palette";
-import { stackOffset, stackSlots, type StackSlot } from "./stack-layout";
+import { placeRunners } from "./runner-placement";
+import type { StackSlot } from "./stack-layout";
 
 // ticks a runner's overhead text stays up
 const SPEECH_TICKS = 2;
@@ -20,14 +21,9 @@ export function paintRunners(
   game: Game,
   { progress, showState }: { progress: number; showState: boolean },
 ): void {
-  const slots = stackSlots(game.runners.list, (runner) => runner.position);
-  for (const runner of game.runners.list) {
-    const slot = slots.get(runner) ?? { index: 0, size: 1 };
-    const moved = runner.position !== runner.previousPosition;
-    const center = positionAlong(runner.previousPosition, moved ? [runner.position] : [], progress);
-    const at = { x: center.x + stackOffset(slot), y: center.y };
+  for (const { runner, center, at, slot } of placeRunners(game.runners.list, progress)) {
     if (showState) {
-      paintState(ctx, camera, runner, { at, line: center.y - 0.75 - slot.index * LINE_SPACING });
+      paintState(ctx, camera, { game, runner, at, line: center.y - 0.75 - slot.index * LINE_SPACING });
     }
     paintBody(ctx, camera, runner, { at, slot });
     if (runner.speech !== null && game.ticks - runner.speech.tick < SPEECH_TICKS) {
@@ -54,16 +50,22 @@ function paintBody(ctx: CanvasRenderingContext2D, camera: Camera, runner: Runner
   ctx.fillText(String(runner.id), center.x, center.y + 1);
 }
 
-// the cycle tick, and lines to the destination (dashed) and the targeted food (solid)
-function paintState(ctx: CanvasRenderingContext2D, camera: Camera, runner: Runner, { at, line }: { at: Point; line: number }): void {
+// the cycle tick, and the path to the destination: dashed for a free movement, solid to targeted food
+function paintState(
+  ctx: CanvasRenderingContext2D,
+  camera: Camera,
+  { game, runner, at, line }: { game: Game; runner: Runner; at: Point; line: number },
+): void {
   const from = camera.toScreen(at);
-  const to = camera.toScreen({ x: runner.destination.x + 0.5, y: runner.destination.y + 0.5 });
   ctx.strokeStyle = runner.target === null ? PALETTE.runnerPath : PALETTE.runnerTarget;
   ctx.lineWidth = 2;
   ctx.setLineDash(runner.target === null ? [4, 4] : []);
   ctx.beginPath();
   ctx.moveTo(from.x, from.y);
-  ctx.lineTo(to.x, to.y);
+  for (const step of runnerPath(game, runner)) {
+    const to = camera.toScreen({ x: step.x + 0.5, y: step.y + 0.5 });
+    ctx.lineTo(to.x, to.y);
+  }
   ctx.stroke();
   ctx.setLineDash([]);
   const label = `#${runner.id} c${runner.cycleTick} m${runner.movementCount}`;

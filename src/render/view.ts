@@ -1,0 +1,47 @@
+import type { Game } from "../sim/game";
+import type { MovementPreview } from "../sim/prediction";
+import type { Tile } from "../sim/tile";
+import type { Point } from "./camera";
+
+/** Toggles from the settings panel for how the views draw and turn, shared by every view. */
+export interface DisplayOptions {
+  /** Whether food is outlined by whether it matched the call, which the game itself never shows. */
+  showFoodQuality: boolean;
+  /** Whether runners show their cycle tick, movement count and where they are heading. */
+  showRunnerState: boolean;
+  /** Whether to shade the tiles the player will stand on at the end of each coming tick. */
+  showPredictedPath: boolean;
+  /** Whether runners' true tiles are outlined, like RuneLite's NPC Indicators option. */
+  showNpcTrueTiles: boolean;
+  /** Whether the 3D camera turns the other way, like RuneLite's Camera plugin option. */
+  invertYaw: boolean;
+  invertPitch: boolean;
+}
+
+/** The camera turn the held keys ask for, from -1 to 1 on each axis. */
+export interface CameraTurn {
+  /** Positive turns clockwise, looking down. */
+  readonly yaw: number;
+  /** Positive tilts toward looking straight down. */
+  readonly pitch: number;
+}
+
+export interface Frame {
+  readonly game: Game;
+  /** How far the current tick has advanced, from 0 to 1. */
+  readonly progress: number;
+  /** The player's coming movement, including clicks the next tick hasn't applied yet. */
+  readonly preview: MovementPreview;
+  readonly hoveredTile: Tile | null;
+  readonly cameraTurn: CameraTurn;
+}
+
+/** A way of drawing the game onto its own canvas, e.g. top-down 2D or 3D. */
+export interface GameView {
+  readonly canvas: HTMLCanvasElement;
+  render(frame: Frame): void;
+  /** Returns the tile under a point in canvas pixels, if any. */
+  tileAt(point: Point): Tile | null;
+  zoom(factor: number): void;
+  setShown(shown: boolean): void;
+}

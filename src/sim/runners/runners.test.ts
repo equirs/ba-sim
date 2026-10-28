@@ -5,7 +5,7 @@ import type { GroundItem } from "../ground-items";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
 import { Runner } from "./runner";
-import { stepRunner } from "./runner-movement";
+import { runnerPath, stepRunner } from "./runner-movement";
 
 function tickTo(game: Game, tick: number): void {
   while (game.ticks < tick) {
@@ -85,7 +85,42 @@ describe("runner spawns and free movement", () => {
   });
 });
 
+describe("runner path", () => {
+  it("lists the tiles the runner steps through to its destination", () => {
+    const { game } = testGame();
+    const runner = runnerHeadingFor(game, tile(36, 42), placeFood(game, NORTH_OF_TRAP, true));
+    const path = runnerPath(game, runner);
+    const stepped = path.map(() => {
+      stepRunner(game, runner);
+      return runner.position;
+    });
+    expect(path).toEqual(stepped);
+    expect(path.at(-1)).toEqual(NORTH_OF_TRAP);
+  });
+
+  it("ends where a standing player blocks the runner", () => {
+    const { game } = testGame();
+    const runner = runnerHeadingFor(game, tile(30, 40), placeFood(game, tile(30, 34), true));
+    game.defender.position = tile(30, 37);
+    expect(runnerPath(game, runner)).toEqual([tile(30, 39), tile(30, 38)]);
+  });
+});
+
 describe("runner targeting", () => {
+  it("sees food dropped the same tick, since input is read before runners act", () => {
+    const { game, input } = testGame();
+    game.defender.position = tile(42, 40);
+    game.defender.inventory.add("tofu");
+    const runner = new Runner(1, tile(40, 40), 5);
+    // the next tick is cycle tick 4, when a runner with one free movement searches for food
+    runner.cycleTick = 3;
+    runner.movementCount = 1;
+    game.runners.add(runner);
+    input.push({ type: "drop", slot: 1 });
+    game.tick();
+    expect(runner.target?.tile).toEqual(tile(42, 40));
+  });
+
   it("targets on cycle tick 4 after one free movement", () => {
     const { game } = testGame({ runnerMovements: ["s"] });
     game.defender.position = tile(30, 38);

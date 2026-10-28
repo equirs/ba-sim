@@ -1,0 +1,23 @@
+import type { ScriptedWave } from "../sim/scripting/scripted-game";
+import { collectorWaiting } from "./collector";
+import { waveOne, waveOneCaveBlock, waveOneCentreFood } from "./wave-1";
+import { soloWaveFour } from "./wave-4";
+import { capeWaveFive } from "./wave-5";
+import { waveSixFiftySeven } from "./wave-6";
+import { waveNineSeventyFive, waveNineTeammates } from "./wave-9";
+
+/** A strategy the UI can play for its wave. */
+export interface Strategy extends ScriptedWave {
+  readonly name: string;
+  readonly wave: number;
+}
+
+export const STRATEGIES: readonly Strategy[] = [
+  { name: "Guide solo, north trap food", wave: 1, script: waveOne() },
+  { name: "Guide solo, centre trap food", wave: 1, script: waveOneCentreFood },
+  { name: "Cave block", wave: 1, script: waveOneCaveBlock },
+  { name: "Solo 42s", wave: 4, script: soloWaveFour() },
+  { name: "Cape 45s", wave: 5, script: capeWaveFive() },
+  { name: "57s", wave: 6, script: waveSixFiftySeven(), teammates: [collectorWaiting()] },
+  { name: "75s", wave: 9, script: waveNineSeventyFive(), teammates: waveNineTeammates() },
+];

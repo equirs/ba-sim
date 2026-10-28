@@ -1,13 +1,10 @@
-import { InputQueue } from "../controller";
-import { Game, type GameOptions } from "../game";
+import type { Game, GameOptions } from "../game";
 import { runnerCounts } from "../waves";
 import type { ScriptNote } from "./defender-api";
-import { ScriptRunner, type DefenderScript } from "./script";
-import type { Tile } from "../tile";
+import { ScriptedGame, type ScriptedWave } from "./scripted-game";
 
-export interface SweepOptions {
+export interface SweepOptions extends ScriptedWave {
   readonly wave: number;
-  readonly script: DefenderScript;
   /** Free movements to fix per runner; later ones are rolled from the seed. */
   readonly depth: number;
   /** How many runners, in spawn order, to try every permutation for. The rest roll their movements. */
@@ -15,13 +12,6 @@ export interface SweepOptions {
   readonly seed?: number;
   readonly maxTicks?: number;
   readonly game?: Partial<GameOptions>;
-  /** A stand-in collector, scripted with the same API as the defender. */
-  readonly collector?: Teammate;
-}
-
-export interface Teammate {
-  readonly start: Tile;
-  readonly script: DefenderScript;
 }
 
 export interface SweepResult {
@@ -32,13 +22,14 @@ export interface SweepResult {
   readonly escapes: number;
   /** The tick each runner died on in spawn order, with null for ones that escaped or never died. */
   readonly deathTicks: readonly (number | null)[];
+  /** The tick each runner spawned on, in spawn order. A runner that escapes and comes back counts again. */
+  readonly spawnTicks: readonly number[];
   /** Runners that needed more free movements than were forced, so later ones were rolled. */
   readonly rolledRunners: readonly number[];
   readonly notes: readonly ScriptNote[];
 }
 
 const DIRECTIONS = ["s", "e", "w"] as const;
-const DEFAULT_MAX_TICKS = 600;
 
 /** Returns every combination of `depth` free movements for each of `runners` runners. */
 export function permutations(runners: number, depth: number): string[][] {
@@ -69,8 +60,7 @@ export function sweep(options: SweepOptions): SweepResult[] {
  * after each tick, e.g. to print the wave as it plays.
  */
 export function play(options: SweepOptions, movements: readonly string[], onTick?: (game: Game) => void): SweepResult {
-  const input = new InputQueue();
-  const game = new Game(
+  const scripted = new ScriptedGame(
     {
       wave: options.wave,
       seed: options.seed ?? 1,
@@ -79,29 +69,17 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
       ...options.game,
       runnerMovements: movements,
     },
-    input,
+    options,
   );
-  const script = new ScriptRunner(game, game.defender, options.script);
-  const teammates = options.collector === undefined ? [] : [addTeammate(game, options.collector)];
-  const maxTicks = options.maxTicks ?? DEFAULT_MAX_TICKS;
-  while (game.runners.allDeadTick === null && game.ticks < maxTicks) {
-    script.next().forEach((command) => input.push(command));
-    teammates.forEach((teammate) => teammate.script.next().forEach((command) => teammate.input.push(command)));
-    game.tick();
-    onTick?.(game);
-  }
+  scripted.finish(options.maxTicks, onTick);
+  const { game } = scripted;
   return {
     movements,
     allDeadTick: game.runners.allDeadTick,
     escapes: game.runners.escaped,
     deathTicks: game.runners.deathTicks(),
+    spawnTicks: game.runners.spawnTicks(),
     rolledRunners: game.runners.rolledRunners(),
-    notes: [...script.notes, ...teammates.flatMap((teammate) => teammate.script.notes)].sort((a, b) => a.tick - b.tick),
+    notes: scripted.notes,
   };
-}
-
-function addTeammate(game: Game, { start, script }: Teammate): { input: InputQueue; script: ScriptRunner } {
-  const input = new InputQueue();
-  const player = game.addPlayer(start, input);
-  return { input, script: new ScriptRunner(game, player, script) };
 }

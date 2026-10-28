@@ -16,21 +16,21 @@ function slowest(results: SweepResult[]): number {
 
 describe("west runner recovery with a Henke mainstack", () => {
   const recovery: DefenderScript = function* (d) {
-    yield* henkeSetUp(d);
+    yield* henkeSetUp(d, () => RECOVERY_FOOD);
     yield* recoverWestRunner(d);
   };
   // the same food, waiting north-east of it so the runner passes unbumped
   const noBump: DefenderScript = function* (d) {
-    yield* henkeSetUp(d);
+    yield* henkeSetUp(d, () => RECOVERY_FOOD);
     yield* d.startWalking(RECOVERY_FOOD);
     yield* d.dropCallOnArrival(1);
     yield* d.walkTo(tile(RECOVERY_FOOD.x + 1, RECOVERY_FOOD.y + 1));
   };
   const firstDeath = (script: DefenderScript) => seconds(play({ wave: 4, script, depth: 1, maxTicks: 80 }, ["w"]).deathTicks[0]);
 
-  it("drops the recovery food at 11.4, the earliest possible", () => {
+  it("lands the recovery food at 12.0, dropped on arriving at 11.4, the earliest possible", () => {
     const { notes } = play({ wave: 4, script: recovery, depth: 1, maxTicks: 30 }, ["w"]);
-    expect(seconds(notes.find((note) => note.label === "recovery food")?.tick)).toBeCloseTo(11.4);
+    expect(seconds(notes.find((note) => note.label === "recovery food landed")?.tick)).toBeCloseTo(12.0);
   });
 
   it("kills a bumped first west runner at 24.0", () => {

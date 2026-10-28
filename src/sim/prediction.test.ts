@@ -33,7 +33,7 @@ describe("previewMovement", () => {
   it("holds still for an emote stall", () => {
     const { game } = testGame();
     const preview = previewMovement(game, game.defender, [{ type: "walk", target: tile(33, 18) }, { type: "emote" }]);
-    expect(preview.landings).toEqual([tile(33, 16), tile(33, 18)]);
+    expect(preview.landings).toEqual([tile(33, 16), tile(33, 16), tile(33, 18)]);
   });
 
   it("matches where the game actually moves the player", () => {

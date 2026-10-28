@@ -1,29 +1,50 @@
-import type { CanvasRenderer } from "../render/canvas-renderer";
+import type { DisplayOptions } from "../render/view";
+import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { GameOptions } from "../sim/game";
+import { recordWave } from "../sim/scripting/scripted-game";
 import { required } from "./dom";
+import { bindScriptSelect } from "./script-select";
 
-/** Binds the wave settings, which apply on restart, and the overlay toggles, which apply at once. */
-export function bindSettings(
-  root: HTMLElement,
-  timeline: Timeline,
-  renderer: CanvasRenderer,
-  onRestart: () => void,
-): void {
+export interface ViewSettings {
+  readonly display: DisplayOptions;
+  readonly views: ViewSwitch;
+}
+
+/**
+ * Binds the wave settings, which apply on restart, and the view and overlay toggles, which apply at once. A restart with
+ * a script picked plays the wave with it first, so the timeline can scrub through the whole wave.
+ */
+export function bindSettings(root: HTMLElement, timeline: Timeline, { display, views }: ViewSettings, onRestart: () => void): void {
+  const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
   const quality = required<HTMLInputElement>(root, "[data-setting=quality]");
   const runnerState = required<HTMLInputElement>(root, "[data-setting=runner-state]");
   const predictedPath = required<HTMLInputElement>(root, "[data-setting=predicted-path]");
-  const syncOverlays = () => {
-    renderer.showFoodQuality = quality.checked;
-    renderer.showRunnerState = runnerState.checked;
-    renderer.showPredictedPath = predictedPath.checked;
+  const npcTrueTiles = required<HTMLInputElement>(root, "[data-setting=npc-true-tiles]");
+  const invertYaw = required<HTMLInputElement>(root, "[data-setting=invert-yaw]");
+  const invertPitch = required<HTMLInputElement>(root, "[data-setting=invert-pitch]");
+  const syncView = () => {
+    views.showThreeD(threeD.checked).catch((error: unknown) => {
+      // e.g. a browser without WebGL
+      console.error("The 3D view failed to start", error);
+      threeD.checked = false;
+    });
+    display.showFoodQuality = quality.checked;
+    display.showRunnerState = runnerState.checked;
+    display.showPredictedPath = predictedPath.checked;
+    display.showNpcTrueTiles = npcTrueTiles.checked;
+    display.invertYaw = invertYaw.checked;
+    display.invertPitch = invertPitch.checked;
   };
-  for (const toggle of [quality, runnerState, predictedPath]) {
-    toggle.addEventListener("change", syncOverlays);
+  for (const toggle of [threeD, quality, runnerState, predictedPath, npcTrueTiles, invertYaw, invertPitch]) {
+    toggle.addEventListener("change", syncView);
   }
-  syncOverlays();
+  syncView();
+  const selectedScript = bindScriptSelect(root);
   required(root, "[data-setting=restart]").addEventListener("click", () => {
-    timeline.restart(readOptions(root));
+    const options = readOptions(root);
+    const script = selectedScript();
+    timeline.restart(options, script === null ? null : recordWave(options, script));
     onRestart();
   });
 }
@@ -31,11 +52,28 @@ export function bindSettings(
 export function readOptions(root: HTMLElement): GameOptions {
   return {
     wave: Number(required<HTMLSelectElement>(root, "[data-setting=wave]").value),
-    seed: Date.now(),
+    seed: readSeed(required<HTMLInputElement>(root, "[data-setting=seed]")),
     hammerEquipped: required<HTMLInputElement>(root, "[data-setting=hammer]").checked,
     defenderLevel: Number(required<HTMLSelectElement>(root, "[data-setting=level]").value),
     runnerMovements: parseMovements(required<HTMLInputElement>(root, "[data-setting=movements]").value),
   };
+}
+
+// a blank seed rolls a new one, shown in the placeholder so the wave can be replayed
+function readSeed(input: HTMLInputElement): number {
+  const typed = parseSeed(input.value);
+  if (typed !== null) {
+    return typed;
+  }
+  const seed = Date.now();
+  input.placeholder = `random (last ${seed})`;
+  return seed;
+}
+
+/** Parses a typed seed, or returns null for a blank or invalid one. */
+export function parseSeed(text: string): number | null {
+  const seed = Number(text.trim());
+  return text.trim() !== "" && Number.isSafeInteger(seed) ? seed : null;
 }
 
 /** Parses forced movements like "s, ws, e" into one string of direction letters per runner. */

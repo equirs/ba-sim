@@ -40,7 +40,9 @@ export class Runners {
     const sniffDistance = game.options.defenderLevel >= 2 ? 5 : 4;
     const forced = game.options.runnerMovements[this.spawned] ?? "";
     this.spawned++;
-    this.add(new Runner(this.spawned, RUNNER_SPAWN, sniffDistance, forced));
+    const runner = new Runner(this.spawned, RUNNER_SPAWN, sniffDistance, forced);
+    runner.spawnedOn = game.ticks;
+    this.add(runner);
   }
 
   /** Adds a runner, e.g. one a test placed by hand. */
@@ -58,6 +60,10 @@ export class Runners {
   /** Returns the tick each runner died on in spawn order, with null for ones that escaped or live. */
   deathTicks(): (number | null)[] {
     return this.everyRunner.map((runner) => runner.diedOn);
+  }
+
+  spawnTicks(): number[] {
+    return this.everyRunner.map((runner) => runner.spawnedOn);
   }
 
   /** Returns the ids of runners that ran out of forced movements and rolled one. */
