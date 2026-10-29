@@ -1,23 +1,31 @@
 import { BufferGeometry, LineBasicMaterial, LineSegments, type Vector3 } from "three";
 import type { CollisionMap } from "../../sim/map/collision-map";
-import { toWorld } from "./coordinates";
+import type { Point } from "../camera";
+import type { Terrain } from "./terrain";
 
 // runners search food by these 8x8 chunks
 const CHUNK = 8;
-// just above the floor and its tile overlays
-const LINE_HEIGHT = 0.04;
 
-/** Builds thin lines on the floor along the 8x8 chunk edges, across the map's walkable area. */
-export function buildChunkLines(map: CollisionMap): LineSegments {
+/**
+ * Builds thin lines on the floor along the 8x8 chunk edges, across the map's walkable area, following its slopes. They
+ * draw over the floor without a depth test, so bumps in it don't hide them.
+ */
+export function buildChunkLines(map: CollisionMap, terrain: Terrain): LineSegments {
   const bounds = walkableBounds(map);
   const points: Vector3[] = [];
+  // a segment per tile edge, each between two corners on the ground
+  const edge = (from: Point, to: Point) => points.push(terrain.at(from), terrain.at(to));
   for (let x = Math.ceil(bounds.minX / CHUNK) * CHUNK; x <= bounds.maxX + 1; x += CHUNK) {
-    points.push(toWorld({ x, y: bounds.minY }, LINE_HEIGHT), toWorld({ x, y: bounds.maxY + 1 }, LINE_HEIGHT));
+    for (let y = bounds.minY; y <= bounds.maxY; y++) {
+      edge({ x, y }, { x, y: y + 1 });
+    }
   }
   for (let y = Math.ceil(bounds.minY / CHUNK) * CHUNK; y <= bounds.maxY + 1; y += CHUNK) {
-    points.push(toWorld({ x: bounds.minX, y }, LINE_HEIGHT), toWorld({ x: bounds.maxX + 1, y }, LINE_HEIGHT));
+    for (let x = bounds.minX; x <= bounds.maxX; x++) {
+      edge({ x, y }, { x: x + 1, y });
+    }
   }
-  const material = new LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 });
+  const material = new LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthTest: false });
   return new LineSegments(new BufferGeometry().setFromPoints(points), material);
 }
 

@@ -1,6 +1,18 @@
-import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, SRGBColorSpace, Vector3 } from "three";
+import {
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  type MeshBasicMaterialParameters,
+  SRGBColorSpace,
+  Vector3,
+} from "three";
 import { hslToRgb } from "../osrs/jagex-color";
 import type { ModelDump, ObjectDump, SceneDump, ShapeDump, TileDump } from "./client-dump";
+import type { Terrain } from "./terrain";
 
 const FINE = 128;
 // the client's color for a corner it doesn't draw
@@ -10,22 +22,39 @@ const HIDDEN_FACE = -2;
 const TURN = 2048;
 
 export interface ClientScene {
-  readonly mesh: Mesh;
-  /** The ids of the objects in the scene, so stand-ins for them can be left out. */
+  /** The floor tiles, drawn before everything else as the client does. */
+  readonly ground: Mesh;
+  /** A mesh per object, each clipped below its tile's ground. */
+  readonly objects: Group;
+  /** The ids of the objects the scene draws, so stand-ins for them can be left out. */
   readonly objectIds: ReadonlySet<number>;
 }
 
 /**
- * Builds a dumped client scene as one mesh in the client's own lit colors, so it needs no lights. Objects the view
- * draws itself, such as traps that change with their charges, are left out.
+ * Builds a dumped client scene's floor and objects in the client's own lit colors, so it needs no lights. Flat floor tiles
+ * take their heights from the terrain. Objects the view draws itself, such as traps that change with their charges,
+ * are left out.
  */
-export function buildClientScene(dump: SceneDump, skipObjects: ReadonlySet<number>): ClientScene {
-  const triangles = new Triangles(dump.camera.brightness);
-  dump.tiles.forEach((tile) => addTile(triangles, tile));
-  const objects = dump.objects.filter((object) => !skipObjects.has(object.id));
-  objects.forEach((object) => addObject(triangles, object));
-  const material = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide });
-  return { mesh: new Mesh(triangles.geometry(), material), objectIds: new Set(dump.objects.map((object) => object.id)) };
+export function buildClientScene(dump: SceneDump, terrain: Terrain, skipObjects: ReadonlySet<number>): ClientScene {
+  const ground = new Triangles(dump.camera.brightness);
+  dump.tiles.forEach((tile) => addTile(ground, terrain, tile));
+  const drawn = dump.objects.filter((object) => object.model !== undefined && !skipObjects.has(object.id));
+  const objects = new Group();
+  drawn.forEach((object) => {
+    const triangles = new Triangles(dump.camera.brightness);
+    addObject(triangles, object);
+    const tile = { x: Math.floor(object.x / FINE), y: Math.floor(object.y / FINE) };
+    objects.add(new Mesh(triangles.geometry(), material({ clippingPlanes: [terrain.undergroundClip(tile)] })));
+  });
+  return {
+    ground: new Mesh(ground.geometry(), material()),
+    objects,
+    objectIds: new Set(drawn.map((object) => object.id)),
+  };
+}
+
+function material(parameters: MeshBasicMaterialParameters = {}): MeshBasicMaterial {
+  return new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, ...parameters });
 }
 
 // a fine point of the region, with the game's north along -z and lower heights higher up
@@ -33,20 +62,14 @@ function world(x: number, y: number, height: number): Vector3 {
   return new Vector3(x / FINE, -height / FINE, -y / FINE);
 }
 
-function addTile(triangles: Triangles, { x, y, heights, paint, shape }: TileDump): void {
+function addTile(triangles: Triangles, terrain: Terrain, { x, y, paint, shape }: TileDump): void {
   if (shape !== undefined) {
     addShape(triangles, shape);
   }
   if (paint === undefined || paint.colors[2] === HIDDEN) {
     return;
   }
-  const [swHeight, seHeight, neHeight, nwHeight] = heights;
-  const [sw, se, ne, nw] = [
-    world(x * FINE, y * FINE, swHeight),
-    world((x + 1) * FINE, y * FINE, seHeight),
-    world((x + 1) * FINE, (y + 1) * FINE, neHeight),
-    world(x * FINE, (y + 1) * FINE, nwHeight),
-  ];
+  const [sw, se, ne, nw] = terrain.corners({ x, y });
   const [swColor, seColor, neColor, nwColor] = paint.colors;
   // the client splits a tile into these two triangles
   triangles.add([ne, nw, se], [neColor, nwColor, seColor]);

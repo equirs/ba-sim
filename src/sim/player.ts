@@ -5,6 +5,9 @@ import { findPath } from "./pathing";
 import { sameTile, type Tile } from "./tile";
 import type { Trap } from "./trap";
 
+/** An action animation, which teammates see too. A reach is a pickup from an adjacent tile. */
+export type PlayerAnimation = { readonly kind: "stock" | "repair" | "emote" | "reach"; readonly tick: number };
+
 /** Something that stalls the player until it finishes, e.g. a repair. */
 export type Activity = { readonly kind: "repair"; readonly trap: Trap; readonly finishesOn: number };
 
@@ -20,8 +23,12 @@ export class Player {
   interaction: Target | null = null;
   /** An activity in progress, which stalls the player until it finishes. */
   activity: Activity | null = null;
+  /** The action animation the player last started. */
+  animation: PlayerAnimation | null = null;
   /** Ticks left of an emote's movement stall. */
   stallTicks = 0;
+  stalledLastTick = false;
+  private stalledThisTick = false;
   private checkpoints: Tile[] = [];
 
   constructor(public position: Tile) {
@@ -51,15 +58,30 @@ export class Player {
 
   beginTick(): void {
     this.movedLastTick = this.stepsThisTick.length > 0;
+    this.stalledLastTick = this.stalledThisTick;
+    this.stalledThisTick = false;
     this.previousPosition = this.position;
     this.stepsThisTick = [];
   }
 
-  /** Takes up to two steps along the path when running, or one when walking. */
+  /** Uses up a tick of an emote stall, if one is running. Returns whether the stall held the player this tick. */
+  holdForStall(): boolean {
+    if (this.stallTicks === 0) {
+      return false;
+    }
+    this.stallTicks--;
+    this.stalledThisTick = true;
+    return true;
+  }
+
+  /** Takes up to two steps along the path when running, or one when walking. A step ends any action animation. */
   move(map: CollisionMap): void {
     const steps = this.running ? 2 : 1;
     for (let i = 0; i < steps && this.checkpoints.length > 0; i++) {
       this.step(map, this.checkpoints[0]!);
+    }
+    if (this.stepsThisTick.length > 0) {
+      this.animation = null;
     }
   }
 

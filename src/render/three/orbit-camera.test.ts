@@ -1,6 +1,6 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { facing, tileCenter, tileOf, toWorld } from "./coordinates";
+import { facing, tileOf, toWorld } from "./coordinates";
 import { OrbitCamera } from "./orbit-camera";
 
 describe("world coordinates", () => {
@@ -9,7 +9,7 @@ describe("world coordinates", () => {
   });
 
   it("find the tile under a ground point", () => {
-    expect(tileOf(tileCenter({ x: 36, y: 47 }))).toEqual({ x: 36, y: 47 });
+    expect(tileOf(toWorld({ x: 36.5, y: 47.5 }))).toEqual({ x: 36, y: 47 });
     expect(tileOf(new Vector3(36.99, 0, -47.01))).toEqual({ x: 36, y: 47 });
   });
 });
@@ -39,14 +39,25 @@ describe("orbit camera", () => {
     expect(camera.positionFor(new Vector3(10, 0, -10)).distanceTo(new Vector3(10, 0, -10))).toBeCloseTo(camera.distance);
   });
 
-  it("turns for held arrow keys in proportion to the time held", () => {
+  // in frame logs, a held key turned 92 (yaw) or 44 (pitch) of 16384 units each 20ms client cycle once up to speed
+  it("turns at the client's top speeds for held arrow keys", () => {
     const camera = new OrbitCamera();
-    camera.pitch = 1;
+    camera.pitch = 0.4;
+    camera.turnByKeys({ yaw: 1, pitch: 1 }, 0.5);
     const start = { yaw: camera.yaw, pitch: camera.pitch };
-    camera.turnByKeys({ yaw: 1, pitch: -1 }, 0.1);
-    camera.turnByKeys({ yaw: 1, pitch: -1 }, 0.1);
-    expect(camera.yaw - start.yaw).toBeCloseTo(0.4);
-    expect(camera.pitch - start.pitch).toBeCloseTo(-0.24);
+    camera.turnByKeys({ yaw: 1, pitch: 1 }, 0.02);
+    expect(((camera.yaw - start.yaw) / (Math.PI * 2)) * 16384).toBeCloseTo(92, 0);
+    expect(((camera.pitch - start.pitch) / (Math.PI * 2)) * 16384).toBeCloseTo(44, 0);
+  });
+
+  it("lags a cycle behind its top speed when a key is pressed, and coasts a cycle once it is released", () => {
+    const camera = new OrbitCamera();
+    camera.turnByKeys({ yaw: 1, pitch: 0 }, 1);
+    const held = camera.yaw;
+    camera.turnByKeys({ yaw: 0, pitch: 0 }, 1);
+    const cycleAtTopSpeed = (92 / 16384) * Math.PI * 2;
+    expect(held).toBeCloseTo(cycleAtTopSpeed * (50 - 1), 3);
+    expect(camera.yaw - held).toBeCloseTo(cycleAtTopSpeed, 3);
   });
 
   it("turns the other way on each inverted axis", () => {
@@ -71,6 +82,12 @@ describe("orbit camera", () => {
     camera.follow(new Vector3(0, 0, 0), 0);
     const focus = camera.follow(new Vector3(1, 0, 0), 0.02);
     expect(focus.x).toBeCloseTo(1 / 16);
+  });
+
+  it("follows the ground height at once", () => {
+    const camera = new OrbitCamera();
+    camera.follow(new Vector3(0, 0, 0), 0);
+    expect(camera.follow(new Vector3(0, 2, 0), 0.02).y).toBe(2);
   });
 
   it("never tilts below the horizon or past straight down", () => {

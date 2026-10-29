@@ -8,10 +8,6 @@ export function toWorld(point: Point, height = 0): Vector3 {
   return new Vector3(point.x, height, -point.y);
 }
 
-export function tileCenter(t: Tile, height = 0): Vector3 {
-  return toWorld({ x: t.x + 0.5, y: t.y + 0.5 }, height);
-}
-
 /** Returns the tile holding a world position on the ground. */
 export function tileOf(world: Vector3): Tile {
   return { x: Math.floor(world.x), y: Math.floor(-world.z) };

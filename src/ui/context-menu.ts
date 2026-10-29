@@ -1,8 +1,9 @@
+import { menuLabel, type MenuText } from "./menu-options";
+
 // how far the pointer can drift outside the menu before it closes, as in OSRS
 const CLOSE_MARGIN = 10;
 
-export interface MenuEntry {
-  readonly label: string;
+export interface MenuEntry extends MenuText {
   readonly select: () => void;
 }
 
@@ -26,7 +27,7 @@ export class ContextMenu {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "context-menu__entry";
-      button.textContent = entry.label;
+      button.textContent = menuLabel(entry);
       button.addEventListener("pointerdown", (event) => {
         event.stopPropagation();
         this.close();

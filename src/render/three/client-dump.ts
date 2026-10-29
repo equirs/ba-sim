@@ -10,9 +10,7 @@ export interface SceneDump {
 export interface TileDump {
   readonly x: number;
   readonly y: number;
-  /** South-west, south-east, north-east and north-west corner heights, where lower is higher up. */
-  readonly heights: readonly [number, number, number, number];
-  /** A flat floor's lit colors, at the same corners as the heights. */
+  /** A flat floor's lit colors at the south-west, south-east, north-east and north-west corners. */
   readonly paint?: { readonly colors: readonly [number, number, number, number]; readonly texture: number };
   /** The triangles of a floor with shaped overlays, e.g. a path's diagonal edge. */
   readonly shape?: ShapeDump;

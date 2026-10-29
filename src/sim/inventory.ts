@@ -1,3 +1,4 @@
+import type { Command } from "./commands";
 import type { ItemKind } from "./items";
 
 export const INVENTORY_SIZE = 28;
@@ -35,6 +36,11 @@ export class Inventory {
     return item;
   }
 
+  /** Swaps two slots' items, as dragging one item onto another slot does. */
+  swap(from: number, to: number): void {
+    [this.items[from], this.items[to]] = [this.items[to] ?? null, this.items[from] ?? null];
+  }
+
   /** Removes the first item of the given kind, as server scripts delete items. Returns false when there is none. */
   remove(kind: ItemKind): boolean {
     const slot = this.items.indexOf(kind);
@@ -44,4 +50,15 @@ export class Inventory {
     this.items[slot] = null;
     return true;
   }
+}
+
+/** Returns the slots with the commands' swaps made, as the client shows a drag before the server applies it. */
+export function withSwaps(slots: readonly (ItemKind | null)[], commands: readonly Command[]): (ItemKind | null)[] {
+  const shown = [...slots];
+  for (const command of commands) {
+    if (command.type === "swap") {
+      [shown[command.from], shown[command.to]] = [shown[command.to] ?? null, shown[command.from] ?? null];
+    }
+  }
+  return shown;
 }

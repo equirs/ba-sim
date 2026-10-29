@@ -1,7 +1,7 @@
 import type { Game } from "./game";
 import { FOODS, isFood, type ItemKind } from "./items";
 import type { Player } from "./player";
-import type { Tile } from "./tile";
+import { sameTile, type Tile } from "./tile";
 import { REPAIR_TICKS } from "./timings";
 import { MAX_TRAP_CHARGES, type Trap } from "./trap";
 
@@ -11,6 +11,7 @@ export function stock(game: Game, player: Player): void {
   for (let i = 0; i < free; i++) {
     player.inventory.add(FOODS[i % FOODS.length]!);
   }
+  player.animation = { kind: "stock", tick: game.ticks };
   game.message("You fill up your inventory with food from the dispenser.");
 }
 
@@ -53,6 +54,8 @@ export function take(game: Game, player: Player, at: Tile, kind: ItemKind): void
   if (!player.inventory.add(kind)) {
     game.ground.add(item);
     game.message("You don't have enough inventory space.");
+  } else if (!sameTile(player.position, at)) {
+    player.animation = { kind: "reach", tick: game.ticks };
   }
 }
 
@@ -65,6 +68,7 @@ export function startRepair(game: Game, player: Player, trap: Trap): void {
     game.message("You need a hammer to fix the trap.");
   } else {
     player.activity = { kind: "repair", trap, finishesOn: game.ticks + REPAIR_TICKS };
+    player.animation = { kind: "repair", tick: game.ticks };
   }
 }
 

@@ -7,6 +7,8 @@ import type { Point } from "./camera";
 export interface DisplayOptions {
   /** Whether food is outlined by whether it matched the call, which the game itself never shows. */
   showFoodQuality: boolean;
+  /** Whether the inventory outlines food that matches the call. */
+  highlightCalledFood: boolean;
   /** Whether runners show their cycle tick, movement count and where they are heading. */
   showRunnerState: boolean;
   /** Whether to shade the tiles the player will stand on at the end of each coming tick. */

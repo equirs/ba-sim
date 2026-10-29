@@ -1,5 +1,6 @@
 import "./style.css";
 import { TickClock } from "./engine/tick-clock";
+import type { ClientGui } from "./gui/client-gui";
 import { TileMarkers } from "./markers/tile-markers";
 import { CanvasRenderer } from "./render/canvas-renderer";
 import type { DisplayOptions } from "./render/view";
@@ -10,7 +11,7 @@ import { Timeline } from "./timeline";
 import { required } from "./ui/dom";
 import { Hud } from "./ui/hud";
 import { CameraKeys } from "./ui/camera-keys";
-import { bindViewInput } from "./ui/input";
+import { ViewInput } from "./ui/input";
 import { InventoryPanel } from "./ui/inventory-panel";
 import { bindMarkersPanel } from "./ui/markers-panel";
 import { MessageLog } from "./ui/message-log";
@@ -24,6 +25,7 @@ const timeline = new Timeline(readOptions(settings));
 const markers = new TileMarkers(browserStorage());
 const display: DisplayOptions = {
   showFoodQuality: true,
+  highlightCalledFood: false,
   showRunnerState: false,
   showPredictedPath: true,
   showNpcTrueTiles: false,
@@ -34,17 +36,23 @@ const views = new ViewSwitch(
   new CanvasRenderer(required<HTMLCanvasElement>(view, "#game"), markers, display),
   // Three.js only downloads when the 3D view is first turned on
   async () => {
-    const [{ SceneRenderer }, { loadCacheModels }, { loadSceneDumps }] = await Promise.all([
+    const [{ SceneRenderer }, { loadCacheModels }, { loadSceneDumps }, { loadTerrains }] = await Promise.all([
       import("./render/three/scene-renderer"),
       import("./render/three/cache-models"),
       import("./render/three/client-dump"),
+      import("./render/three/terrain"),
     ]);
-    const [models, scenes] = await Promise.all([loadCacheModels(), loadSceneDumps([arenaRegion(1), arenaRegion(10)])]);
-    return new SceneRenderer(required<HTMLCanvasElement>(view, "#game-3d"), markers, display, { models, scenes });
+    const regions = [arenaRegion(1), arenaRegion(10)];
+    const [{ models, animations }, terrains, scenes] = await Promise.all([
+      loadCacheModels(),
+      loadTerrains(regions),
+      loadSceneDumps(regions),
+    ]);
+    return new SceneRenderer(required<HTMLCanvasElement>(view, "#game-3d"), markers, display, { models, animations, terrains, scenes });
   },
 );
 const hud = new Hud(required(document, "#hud"), timeline);
-const inventory = new InventoryPanel(required(document, "#inventory"), timeline);
+const inventory = new InventoryPanel(required(document, "#inventory"), timeline, display);
 const messages = new MessageLog(required(document, "#messages"), timeline);
 const clock = new TickClock(() => timeline.step());
 const cameraKeys = new CameraKeys();
@@ -52,9 +60,21 @@ const cameraKeys = new CameraKeys();
 const pause = () => clock.setPaused(true, performance.now());
 pause();
 const controls = new TimelineControls(required(document, "#timeline"), timeline, clock);
-bindViewInput(view, views, timeline, markers);
+let gui: ClientGui | null = null;
+const hover = new ViewInput(view, { views, timeline, markers, gui: () => gui });
+void loadClientGui();
 bindSettings(settings, timeline, { display, views }, pause);
 bindMarkersPanel(required(document, "#markers"), markers);
+
+// the client's interface draws over the view when the dev server has its assets, and replaces the inventory panel
+async function loadClientGui(): Promise<void> {
+  const [{ ClientGui }, { loadGuiAssets }] = await Promise.all([import("./gui/client-gui"), import("./gui/gui-assets")]);
+  const assets = await loadGuiAssets();
+  if (assets !== null) {
+    gui = new ClientGui(view, assets, display);
+    required(document, "#inventory").closest(".panel")!.setAttribute("hidden", "");
+  }
+}
 
 // reading localStorage throws when the browser blocks site data
 function browserStorage(): Storage | null {
@@ -70,6 +90,7 @@ function frame(now: number): void {
   const game = timeline.game;
   const preview = previewMovement(game, game.defender, timeline.pending);
   views.render({ game, progress: clock.progress(now), preview, cameraTurn: cameraKeys.turn });
+  gui?.render(game, timeline.shownInventory, hover.point, hover.options());
   hud.update(views.hoveredTile);
   inventory.update();
   messages.update();

@@ -18,6 +18,7 @@ export interface ViewSettings {
 export function bindSettings(root: HTMLElement, timeline: Timeline, { display, views }: ViewSettings, onRestart: () => void): void {
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
   const quality = required<HTMLInputElement>(root, "[data-setting=quality]");
+  const calledFood = required<HTMLInputElement>(root, "[data-setting=called-food]");
   const runnerState = required<HTMLInputElement>(root, "[data-setting=runner-state]");
   const predictedPath = required<HTMLInputElement>(root, "[data-setting=predicted-path]");
   const npcTrueTiles = required<HTMLInputElement>(root, "[data-setting=npc-true-tiles]");
@@ -30,13 +31,14 @@ export function bindSettings(root: HTMLElement, timeline: Timeline, { display, v
       threeD.checked = false;
     });
     display.showFoodQuality = quality.checked;
+    display.highlightCalledFood = calledFood.checked;
     display.showRunnerState = runnerState.checked;
     display.showPredictedPath = predictedPath.checked;
     display.showNpcTrueTiles = npcTrueTiles.checked;
     display.invertYaw = invertYaw.checked;
     display.invertPitch = invertPitch.checked;
   };
-  for (const toggle of [threeD, quality, runnerState, predictedPath, npcTrueTiles, invertYaw, invertPitch]) {
+  for (const toggle of [threeD, quality, calledFood, runnerState, predictedPath, npcTrueTiles, invertYaw, invertPitch]) {
     toggle.addEventListener("change", syncView);
   }
   syncView();

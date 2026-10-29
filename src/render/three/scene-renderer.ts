@@ -1,14 +1,12 @@
 import {
-  Color,
   DirectionalLight,
   Group,
   HemisphereLight,
+  type Object3D,
   PerspectiveCamera,
-  Plane,
   Raycaster,
   Scene,
   Vector2,
-  Vector3,
   WebGLRenderer,
 } from "three";
 import type { TileMarkers } from "../../markers/tile-markers";
@@ -21,28 +19,46 @@ import type { DisplayOptions, Frame, GameView } from "../view";
 import { buildArena } from "./arena";
 import { buildChunkLines } from "./chunk-lines";
 import { ArenaObjects, DISPENSER_OBJECT_ID, TRAP_OBJECT_IDS } from "./arena-objects";
-import type { CacheModels } from "./cache-models";
+import type { CacheAnimations, CacheModels } from "./cache-models";
 import type { SceneDump } from "./client-dump";
 import { buildClientScene } from "./client-scene";
-import { tileOf, toWorld } from "./coordinates";
+import { tileOf } from "./coordinates";
 import { GroundItemsView } from "./ground-items";
 import { LabelLayer } from "./labels";
 import { FOCUS_HEIGHT, OrbitCamera } from "./orbit-camera";
+import { Terrain } from "./terrain";
 import { TileOverlays } from "./tile-overlays";
 import { Units } from "./units";
 
 const MIDDLE_BUTTON = 1;
 
-/** Assets from the game, on the dev server only: cache models and scenes dumped from the client, by region. */
+/**
+ * Assets from the game, on the dev server only: cache models and their animations, and by region terrain and scenes
+ * dumped from the client.
+ */
 export interface ClientAssets {
   readonly models: CacheModels;
+  readonly animations: CacheAnimations;
+  readonly terrains: ReadonlyMap<number, Terrain>;
   readonly scenes: ReadonlyMap<number, SceneDump>;
 }
 
-/** Draws the game in 3D with Three.js, from a camera orbiting the defender. */
+interface ShownArena {
+  readonly region: number;
+  readonly terrain: Terrain;
+  readonly ground: Group;
+  readonly objects: Object3D;
+}
+
+/**
+ * Draws the game in 3D with Three.js, from a camera orbiting the defender. Like the client, it draws the floor first
+ * so its bumps never hide what stands on it, then RuneLite-style tile overlays over everything.
+ */
 export class SceneRenderer implements GameView {
   private readonly renderer: WebGLRenderer;
-  private readonly scene = new Scene();
+  private readonly ground = withLights(new Scene());
+  private readonly scene = withLights(new Scene());
+  private readonly overlayScene = new Scene();
   private readonly camera = new PerspectiveCamera(45, 1, 0.1, 200);
   private readonly orbit: OrbitCamera;
   private readonly labels: LabelLayer;
@@ -50,7 +66,7 @@ export class SceneRenderer implements GameView {
   private readonly items: GroundItemsView;
   private readonly objects: ArenaObjects;
   private readonly overlays = new TileOverlays();
-  private arena: { readonly region: number; readonly group: Group } | null = null;
+  private arena: ShownArena | null = null;
   private lastFrameTime: number | null = null;
 
   constructor(
@@ -59,18 +75,18 @@ export class SceneRenderer implements GameView {
     private readonly options: DisplayOptions,
     private readonly assets: ClientAssets,
   ) {
-    const { models } = assets;
+    const { models, animations } = assets;
     this.orbit = new OrbitCamera(options);
-    this.units = new Units(models);
+    this.units = new Units(models, animations);
     this.items = new GroundItemsView(models);
     this.objects = new ArenaObjects(models);
     this.renderer = new WebGLRenderer({ canvas, antialias: true });
+    this.renderer.autoClear = false;
+    this.renderer.localClippingEnabled = true;
+    this.renderer.setClearColor(PALETTE.void);
     this.labels = new LabelLayer(canvas.parentElement ?? document.body);
-    this.scene.background = new Color(PALETTE.void);
-    const sun = new DirectionalLight(0xffffff, 1.6);
-    sun.position.set(-20, 40, 15);
-    this.scene.add(new HemisphereLight(0xffffff, 0x3a3226, 1.6), sun);
-    this.scene.add(this.units.group, this.items.group, this.objects.group, this.overlays.group);
+    this.scene.add(this.units.group, this.items.group, this.objects.group);
+    this.overlayScene.add(this.overlays.group);
     bindCameraDrag(canvas, this.orbit);
   }
 
@@ -82,21 +98,25 @@ export class SceneRenderer implements GameView {
     const seconds = Math.min((now - (this.lastFrameTime ?? now)) / 1000, 0.1);
     this.lastFrameTime = now;
     this.orbit.turnByKeys(frame.cameraTurn, seconds);
-    this.showArena(game.map, game.region);
+    const terrain = this.showArena(game.map, game.region);
     const player = game.defender;
-    const drawnAt = toWorld(positionAlong(player.previousPosition, player.stepsThisTick, progress), FOCUS_HEIGHT);
+    const drawnAt = terrain.at(positionAlong(player.previousPosition, player.stepsThisTick, progress), FOCUS_HEIGHT);
     const focus = this.orbit.follow(drawnAt, seconds);
     this.camera.position.copy(this.orbit.positionFor(focus));
     this.camera.lookAt(focus);
     this.camera.fov = this.orbit.fieldOfView(size.height);
     this.camera.updateProjectionMatrix();
     const labels = [
-      ...this.overlays.update(frame, this.markers.inRegion(game.region), this.options),
-      ...this.items.update(game.ground.all(), this.options.showFoodQuality),
-      ...this.objects.update(game),
-      ...this.units.update(game, progress, this.options.showRunnerState),
+      ...this.overlays.update(frame, terrain, this.markers.inRegion(game.region), this.options),
+      ...this.items.update(game.ground.all(), terrain, this.options.showFoodQuality),
+      ...this.objects.update(game, terrain),
+      ...this.units.update(game, terrain, progress, this.options.showRunnerState),
     ];
+    this.renderer.clear();
+    this.renderer.render(this.ground, this.camera);
+    this.renderer.clearDepth();
     this.renderer.render(this.scene, this.camera);
+    this.renderer.render(this.overlayScene, this.camera);
     this.labels.show(labels, this.camera, size);
   }
 
@@ -106,7 +126,7 @@ export class SceneRenderer implements GameView {
     const pointer = new Vector2((point.x / width) * 2 - 1, 1 - (point.y / height) * 2);
     const raycaster = new Raycaster();
     raycaster.setFromCamera(pointer, this.camera);
-    const ground = raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), new Vector3());
+    const ground = (this.arena?.terrain ?? Terrain.FLAT).intersect(raycaster.ray);
     return ground === null ? null : tileOf(ground);
   }
 
@@ -120,21 +140,29 @@ export class SceneRenderer implements GameView {
     this.labels.root.hidden = !shown;
   }
 
-  // the client's own scene for the region when there is a dump of it, or a stand-in built from the collision map
-  private showArena(map: CollisionMap, region: number): void {
+  /**
+   * Shows the client's own scene for the region when there is a dump of it, or a stand-in built from the collision
+   * map, and returns the region's terrain. The stand-in is flat, so it ignores the terrain.
+   */
+  private showArena(map: CollisionMap, region: number): Terrain {
     if (this.arena?.region === region) {
-      return;
+      return this.arena.terrain;
     }
     if (this.arena !== null) {
-      this.scene.remove(this.arena.group);
+      this.ground.remove(this.arena.ground);
+      this.scene.remove(this.arena.objects);
     }
     const dump = this.assets.scenes.get(region);
-    const client = dump === undefined ? null : buildClientScene(dump, TRAP_OBJECT_IDS);
+    const terrain = dump === undefined ? Terrain.FLAT : (this.assets.terrains.get(region) ?? Terrain.FLAT);
+    const client = dump === undefined ? null : buildClientScene(dump, terrain, TRAP_OBJECT_IDS);
     this.objects.showDispenser(client === null || !client.objectIds.has(DISPENSER_OBJECT_ID));
-    const group = new Group();
-    group.add(client?.mesh ?? buildArena(map), buildChunkLines(map));
-    this.arena = { region, group };
-    this.scene.add(group);
+    const { ground: floor, objects } = client ?? buildArena(map);
+    const ground = new Group();
+    ground.add(floor, buildChunkLines(map, terrain));
+    this.arena = { region, terrain, ground, objects };
+    this.ground.add(ground);
+    this.scene.add(objects);
+    return terrain;
   }
 
   private resize(): { width: number; height: number } {
@@ -147,6 +175,13 @@ export class SceneRenderer implements GameView {
     this.camera.aspect = width / Math.max(height, 1);
     return { width, height };
   }
+}
+
+function withLights(scene: Scene): Scene {
+  const sun = new DirectionalLight(0xffffff, 1.6);
+  sun.position.set(-20, 40, 15);
+  scene.add(new HemisphereLight(0xffffff, 0x3a3226, 1.6), sun);
+  return scene;
 }
 
 /** Turns the camera while the middle mouse button is held, as in OSRS. */

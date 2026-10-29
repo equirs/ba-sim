@@ -1,19 +1,17 @@
-import { BufferGeometry, Group, LineBasicMaterial, LineLoop, Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, LineBasicMaterial, LineLoop, Mesh, MeshBasicMaterial, type Vector3 } from "three";
 import { opaqueColor, type TileMarker } from "../../markers/tile-markers";
 import type { Tile } from "../../sim/tile";
 import { PALETTE } from "../palette";
 import type { DisplayOptions, Frame } from "../view";
-import { toWorld } from "./coordinates";
 import type { Label } from "./labels";
 import { Pool } from "./pool";
+import type { Terrain } from "./terrain";
 
-// just above the floor, so overlays don't flicker against it
-const OVERLAY_HEIGHT = 0.02;
 const OUTLINE_INSET = 0.04;
 
 /**
- * Shades and outlines tiles on the floor: hover, the player's and runners' true tiles, destination, predicted path and
- * tile markers.
+ * Shades and outlines tiles on the floor, following its slopes: hover, the player's and runners' true tiles,
+ * destination, predicted path and tile markers. Like RuneLite's overlays, they draw over the whole scene.
  */
 export class TileOverlays {
   readonly group = new Group();
@@ -21,54 +19,73 @@ export class TileOverlays {
   private readonly outlines = new Pool(this.group, () => outline());
 
   /** Draws the frame's overlays and returns labels for the tile markers. */
-  update({ game, preview, hoveredTile }: Frame, markers: readonly TileMarker[], options: DisplayOptions): Label[] {
+  update({ game, preview, hoveredTile }: Frame, terrain: Terrain, markers: readonly TileMarker[], options: DisplayOptions): Label[] {
     if (options.showPredictedPath) {
-      preview.landings.forEach((landing) => this.shade(landing, PALETTE.landing, 0.1));
+      preview.landings.forEach((landing) => this.shade(terrain, landing, PALETTE.landing, 0.1));
     }
     if (preview.destination !== null) {
-      this.shade(preview.destination, PALETTE.destination, 0.35);
+      this.shade(terrain, preview.destination, PALETTE.destination, 0.35);
     }
     const labels = markers.map((marker) => {
       const t = { x: marker.regionX, y: marker.regionY };
-      this.outline(t, opaqueColor(marker.color));
-      return { text: marker.label ?? "", at: toWorld({ x: t.x + 0.5, y: t.y + 0.5 }, 0.3), color: opaqueColor(marker.color) };
+      this.outline(terrain, t, opaqueColor(marker.color));
+      return { text: marker.label ?? "", at: terrain.tileCenter(t, 0.3), color: opaqueColor(marker.color) };
     });
     if (hoveredTile !== null) {
-      this.outline(hoveredTile, PALETTE.wall);
+      this.outline(terrain, hoveredTile, PALETTE.wall);
     }
-    this.outline(game.defender.position, PALETTE.trueTile);
+    this.outline(terrain, game.defender.position, PALETTE.trueTile);
     if (options.showNpcTrueTiles) {
-      game.runners.list.forEach((runner) => this.outline(runner.position, PALETTE.npcTrueTile));
+      game.runners.list.forEach((runner) => this.outline(terrain, runner.position, PALETTE.npcTrueTile));
     }
     this.fills.finish();
     this.outlines.finish();
     return labels.filter((label) => label.text !== "");
   }
 
-  private shade(t: Tile, color: string, opacity: number): void {
+  private shade(terrain: Terrain, t: Tile, color: string, opacity: number): void {
     const mesh = this.fills.take();
-    mesh.position.copy(toWorld({ x: t.x + 0.5, y: t.y + 0.5 }, OVERLAY_HEIGHT));
+    setPoints(mesh.geometry, terrain.corners(t));
     const material = mesh.material as MeshBasicMaterial;
     material.color.set(color);
     material.opacity = opacity;
   }
 
-  private outline(t: Tile, color: string): void {
+  // a square slightly inset from the tile's edges, so neighboring outlines stay apart
+  private outline(terrain: Terrain, t: Tile, color: string): void {
     const loop = this.outlines.take();
-    loop.position.copy(toWorld({ x: t.x + 0.5, y: t.y + 0.5 }, OVERLAY_HEIGHT * 2));
+    const [near, far] = [OUTLINE_INSET, 1 - OUTLINE_INSET];
+    const corner = (dx: number, dy: number) => terrain.at({ x: t.x + dx, y: t.y + dy });
+    setPoints(loop.geometry, [corner(near, near), corner(far, near), corner(far, far), corner(near, far)]);
     (loop.material as LineBasicMaterial).color.set(color);
   }
 }
 
+// the overlays move every frame, so they are never culled by their first bounds
 function fill(): Mesh {
-  const geometry = new PlaneGeometry(1, 1);
-  geometry.rotateX(-Math.PI / 2);
-  return new Mesh(geometry, new MeshBasicMaterial({ transparent: true, depthWrite: false }));
+  const geometry = cornerGeometry();
+  geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  const mesh = new Mesh(geometry, new MeshBasicMaterial({ transparent: true, depthTest: false, side: DoubleSide }));
+  mesh.frustumCulled = false;
+  return mesh;
 }
 
-// a square around the tile's center, slightly inset so neighboring outlines stay apart
 function outline(): LineLoop {
-  const half = 0.5 - OUTLINE_INSET;
-  const corners = [toWorld({ x: -half, y: -half }), toWorld({ x: half, y: -half }), toWorld({ x: half, y: half }), toWorld({ x: -half, y: half })];
-  return new LineLoop(new BufferGeometry().setFromPoints(corners), new LineBasicMaterial());
+  const loop = new LineLoop(cornerGeometry(), new LineBasicMaterial({ transparent: true, depthTest: false }));
+  // over the fills
+  loop.renderOrder = 1;
+  loop.frustumCulled = false;
+  return loop;
+}
+
+function cornerGeometry(): BufferGeometry {
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(new Float32Array(4 * 3), 3));
+  return geometry;
+}
+
+function setPoints(geometry: BufferGeometry, points: readonly Vector3[]): void {
+  const position = geometry.getAttribute("position");
+  points.forEach((point, i) => position.setXYZ(i, point.x, point.y, point.z));
+  position.needsUpdate = true;
 }

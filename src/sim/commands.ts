@@ -15,5 +15,6 @@ export type Command =
   | { readonly type: "interact"; readonly target: Target }
   | { readonly type: "drop"; readonly slot: number }
   | { readonly type: "destroy"; readonly slot: number }
+  | { readonly type: "swap"; readonly from: number; readonly to: number }
   | { readonly type: "emote" }
   | { readonly type: "toggle-run" };

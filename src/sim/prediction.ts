@@ -29,9 +29,7 @@ export function previewMovement(game: Game, player: Player, pending: readonly Co
   const destination = ghost.destination;
   const landings: Tile[] = [];
   for (let tick = 0; tick < MAX_TICKS && ghost.destination !== null; tick++) {
-    if (ghost.stallTicks > 0) {
-      ghost.stallTicks--;
-    } else {
+    if (!ghost.holdForStall()) {
       ghost.move(game.map);
     }
     landings.push(ghost.position);

@@ -1,0 +1,107 @@
+import type { Point } from "../render/camera";
+import { PALETTE } from "../render/palette";
+import type { ItemKind } from "../sim/items";
+import type { GuiCanvas, Size } from "./gui-canvas";
+import { itemOutline } from "./item-outline";
+import { SPRITES, TAB_ICONS } from "./sprites";
+
+// the side panel of the client's resizable classic layout (interface 161), in the bottom-right corner, with the
+// inventory tab open; pieces are in pixels from the panel's top-left
+const PANEL: Size = { width: 241, height: 335 };
+const BACKGROUND = { x: 20, y: 27, width: 200, height: 281 };
+const PILLARS = [
+  { sprite: SPRITES.pillarLeft, x: 2, y: 37 },
+  { sprite: SPRITES.pillarRight, x: 212, y: 37 },
+] as const;
+// the inventory is the fourth tab on top
+const TAB_ROWS = [
+  { bar: SPRITES.tabBarTop, y: 0, icons: TAB_ICONS.top, selected: 3 },
+  { bar: SPRITES.tabBarBottom, y: 298, icons: TAB_ICONS.bottom, selected: null },
+] as const;
+const TAB_X = [4, 38, 71, 104, 137, 170, 204];
+const TAB = { width: 33, height: 36 };
+// the inventory's 4 by 7 slots inside the tab's 190 by 261 content
+const SLOTS = { x: 25 + 16, y: 37 + 8, width: 36, height: 32, pitchX: 42, pitchY: 36, columns: 4, rows: 7 };
+// the client draws a dragged item at half opacity
+const DRAGGED_ALPHA = 0.5;
+
+/** The inventory as the side panel draws it. */
+export interface ShownInventory {
+  readonly slots: readonly (ItemKind | null)[];
+  /** The item held in a drag and how far it has moved from its slot. */
+  readonly dragged: { readonly slot: number; readonly offset: Point } | null;
+  /** The kind of item to outline, if any. */
+  readonly highlighted: ItemKind | null;
+}
+
+/** Returns the side panel's top-left in a view of the given size. */
+export function panelOrigin(view: Size): Point {
+  return { x: view.width - PANEL.width, y: view.height - PANEL.height };
+}
+
+export function inSidePanel(view: Size, point: Point): boolean {
+  const origin = panelOrigin(view);
+  return point.x >= origin.x && point.y >= origin.y;
+}
+
+/** Returns the inventory slot under the point, if any. */
+export function slotAt(view: Size, point: Point): number | null {
+  const origin = panelOrigin(view);
+  const x = point.x - origin.x - SLOTS.x;
+  const y = point.y - origin.y - SLOTS.y;
+  const [column, row] = [Math.floor(x / SLOTS.pitchX), Math.floor(y / SLOTS.pitchY)];
+  const inSlot = x - column * SLOTS.pitchX < SLOTS.width && y - row * SLOTS.pitchY < SLOTS.height;
+  if (x < 0 || y < 0 || column >= SLOTS.columns || row >= SLOTS.rows || !inSlot) {
+    return null;
+  }
+  return row * SLOTS.columns + column;
+}
+
+/** Draws the side panel with the inventory tab open and its items. */
+export function drawSidePanel({ ctx, assets, view }: GuiCanvas, { slots, dragged, highlighted }: ShownInventory): void {
+  const { x, y } = panelOrigin(view);
+  const sprite = (id: number) => assets.sprites.get(id)!;
+  ctx.fillStyle = ctx.createPattern(sprite(SPRITES.panelBackground), "repeat")!;
+  ctx.save();
+  ctx.translate(x + BACKGROUND.x, y + BACKGROUND.y);
+  ctx.fillRect(0, 0, BACKGROUND.width, BACKGROUND.height);
+  ctx.restore();
+  PILLARS.forEach((pillar) => ctx.drawImage(sprite(pillar.sprite), x + pillar.x, y + pillar.y));
+  for (const row of TAB_ROWS) {
+    ctx.drawImage(sprite(row.bar), x, y + row.y);
+    if (row.selected !== null) {
+      drawClipped(ctx, sprite(SPRITES.selectedTab), x + TAB_X[row.selected]!, y + row.y);
+    }
+    row.icons.forEach((icon, i) => ctx.drawImage(sprite(icon), x + TAB_X[i]!, y + row.y));
+  }
+  const drawItem = (item: ItemKind, at: Point) => {
+    const image = assets.items[item];
+    if (item === highlighted) {
+      ctx.drawImage(itemOutline(image, PALETTE.goodFood), at.x - 1, at.y - 1);
+    }
+    ctx.drawImage(image, at.x, at.y);
+  };
+  slots.forEach((item, slot) => {
+    if (item !== null && slot !== dragged?.slot) {
+      drawItem(item, slotCorner(x, y, slot));
+    }
+  });
+  const held = dragged === null ? null : slots[dragged.slot];
+  if (dragged !== null && held !== null && held !== undefined) {
+    const corner = slotCorner(x, y, dragged.slot);
+    ctx.globalAlpha = DRAGGED_ALPHA;
+    drawItem(held, { x: corner.x + dragged.offset.x, y: corner.y + dragged.offset.y });
+    ctx.globalAlpha = 1;
+  }
+}
+
+function slotCorner(panelX: number, panelY: number, slot: number): Point {
+  const column = slot % SLOTS.columns;
+  const row = Math.floor(slot / SLOTS.columns);
+  return { x: panelX + SLOTS.x + column * SLOTS.pitchX, y: panelY + SLOTS.y + row * SLOTS.pitchY };
+}
+
+// the selected tab's stone fills the tab's box, which is narrower than the sprite
+function drawClipped(ctx: CanvasRenderingContext2D, image: ImageBitmap, x: number, y: number): void {
+  ctx.drawImage(image, 0, 0, TAB.width, TAB.height, x, y, TAB.width, TAB.height);
+}

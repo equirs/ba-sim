@@ -64,10 +64,10 @@ function inRange(game: Game, player: Player, target: Target): boolean {
   if (sameTile(player.position, target.tile)) {
     return true;
   }
-  // a movement stall lets a pickup land from an adjacent tile, which defenders use to avoid stepping on food
+  // a pickup that waited out an emote stall lands from an adjacent tile, which defenders use to avoid stepping on food
   const { x, y } = player.position;
   const adjacent = chebyshev(player.position, target.tile) === 1;
-  return player.stallTicks > 0 && adjacent && game.map.canStep(player.position, target.tile.x - x, target.tile.y - y);
+  return player.stalledLastTick && adjacent && game.map.canStep(player.position, target.tile.x - x, target.tile.y - y);
 }
 
 function operableTiles(game: Game, target: Target): Tile[] {

@@ -12,6 +12,17 @@ describe("dispenser", () => {
     expect(game.defender.inventory.count("tofu")).toBe(9);
     expect(game.defender.inventory.count("crackers")).toBe(9);
     expect(game.defender.inventory.count("worms")).toBe(9);
+    expect(game.defender.animation).toEqual({ kind: "stock", tick: 1 });
+  });
+
+  it("ends its animation once the player walks away", () => {
+    const { game, input } = testGame();
+    game.defender.position = DEFENDER_DISPENSER;
+    input.push({ type: "interact", target: { kind: "dispenser" } });
+    game.tick();
+    input.push({ type: "walk", target: tile(34, 25) });
+    game.tick();
+    expect(game.defender.animation).toBeNull();
   });
 
   it("fills only free slots, with crackers, tofu and worms in turn", () => {
@@ -66,6 +77,17 @@ describe("food", () => {
     expect(game.ground.at(game.defender.position)).toEqual([]);
   });
 
+  it("moves between slots in click order, before later drops that tick", () => {
+    const { game, input } = testGame();
+    game.defender.inventory.add("tofu");
+    game.defender.inventory.add("worms");
+    input.push({ type: "swap", from: 1, to: 5 });
+    input.push({ type: "drop", slot: 5 });
+    game.tick();
+    expect(game.defender.inventory.slots.slice(1, 6)).toEqual([null, "worms", null, null, null]);
+    expect(game.ground.at(game.defender.position).map((item) => item.kind)).toEqual(["tofu"]);
+  });
+
   it("is picked up on the same tick when standing on it", () => {
     const { game, input } = testGame();
     game.ground.add({ kind: "tofu", tile: game.defender.position, good: true });
@@ -74,15 +96,34 @@ describe("food", () => {
     expect(game.defender.inventory.count("tofu")).toBe(1);
   });
 
-  it("is picked up from an adjacent tile during an emote stall, without moving", () => {
+  // as in logs: an emote, a pickup clicked the next tick, and the food taken the tick after that
+  it("is picked up from an adjacent tile after an emote stall, without moving", () => {
     const { game, input } = testGame();
     const food = tile(34, 16);
     game.ground.add({ kind: "worms", tile: food, good: false });
-    input.push({ type: "interact", target: { kind: "ground-item", tile: food, item: "worms" } });
     input.push({ type: "emote" });
+    game.tick();
+    input.push({ type: "interact", target: { kind: "ground-item", tile: food, item: "worms" } });
+    game.tick();
+    expect(game.defender.inventory.count("worms")).toBe(0);
     game.tick();
     expect(game.defender.inventory.count("worms")).toBe(1);
     expect(game.defender.position).toEqual(tile(33, 16));
+    expect(game.defender.animation).toEqual({ kind: "reach", tick: 3 });
+  });
+
+  it("is reached by walking once the emote stall is over", () => {
+    const { game, input } = testGame();
+    const food = tile(34, 16);
+    game.ground.add({ kind: "worms", tile: food, good: false });
+    input.push({ type: "emote" });
+    game.tick();
+    game.tick();
+    game.tick();
+    input.push({ type: "interact", target: { kind: "ground-item", tile: food, item: "worms" } });
+    game.tick();
+    expect(game.defender.position).toEqual(food);
+    expect(game.defender.inventory.count("worms")).toBe(0);
   });
 
   it("needs a step onto an adjacent tile without the emote", () => {
@@ -132,21 +173,25 @@ describe("trap repair", () => {
     expect(game.defender.activity).not.toBeNull();
   });
 
-  it("charges the trap and frees the player 4 ticks after starting", () => {
+  // as in logs of walk clicks spammed during a repair
+  it("charges the trap 4 ticks after starting and frees the player the tick after", () => {
     const { game, input } = brokenTrapGame();
     input.push({ type: "interact", target: { kind: "trap", trap: "east" } });
     game.tick();
     expect(game.defender.activity).toEqual({ kind: "repair", trap: game.traps.east, finishesOn: 5 });
+    expect(game.defender.animation).toEqual({ kind: "repair", tick: 1 });
     game.tick();
     game.tick();
     input.push({ type: "walk", target: tile(45, 40) });
     game.tick();
-    expect(game.defender.position).toEqual(tile(45, 35));
     expect(game.traps.east.charges).toBe(0);
     input.push({ type: "walk", target: tile(45, 40) });
     game.tick();
     expect(game.traps.east.charges).toBe(2);
     expect(game.defender.inventory.count("logs")).toBe(0);
+    expect(game.defender.position).toEqual(tile(45, 35));
+    input.push({ type: "walk", target: tile(45, 40) });
+    game.tick();
     expect(game.defender.position).toEqual(tile(45, 37));
   });
 

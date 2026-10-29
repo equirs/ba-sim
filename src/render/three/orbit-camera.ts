@@ -6,8 +6,8 @@ const FINE = 128;
 const TURN = 16384;
 const MIN_PITCH = angle(1024);
 const MAX_PITCH = angle(3064);
-/** How high above the ground under the player the camera's focus is, in tiles. */
-export const FOCUS_HEIGHT = 324 / FINE;
+/** How high above the ground under the player the camera's focus is, in tiles (median of frame logs). */
+export const FOCUS_HEIGHT = 67 / FINE;
 // the zoom is the client's scale, the focal length in pixels, over the range seen in game
 const MIN_SCALE = 314;
 const MAX_SCALE = 965;
@@ -18,9 +18,11 @@ const DRAG_PITCH_SPEED = angle(13);
 // the focus closes this part of its gap to the player every 20ms client cycle
 const FOLLOW_PER_CYCLE = 1 / 16;
 const CYCLE_SECONDS = 0.02;
-// radians per second while an arrow key is held
-const KEY_YAW_SPEED = 2;
-const KEY_PITCH_SPEED = 1.2;
+// top speeds in radians a second while an arrow key is held, from frame logs. A key's speed eases toward its top
+// speed, or toward 0 once released, closing about half the gap each client cycle.
+const KEY_YAW_SPEED = angle(92) / CYCLE_SECONDS;
+const KEY_PITCH_SPEED = angle(44) / CYCLE_SECONDS;
+const KEY_EASE_SECONDS = CYCLE_SECONDS;
 
 /**
  * The client's camera: it orbits a point that trails the player, further away the higher it tilts, and zooms by
@@ -33,6 +35,8 @@ export class OrbitCamera {
   pitch = MAX_PITCH;
   scale = DEFAULT_SCALE;
   private focus: Vector3 | null = null;
+  // radians a second from the arrow keys
+  private readonly keySpeed = { yaw: 0, pitch: 0 };
 
   constructor(private readonly inversion: Pick<DisplayOptions, "invertYaw" | "invertPitch"> = { invertYaw: false, invertPitch: false }) {}
 
@@ -48,19 +52,21 @@ export class OrbitCamera {
 
   /**
    * Moves the focus toward the target over the given seconds, as the client eases it toward the player, and returns
-   * it. A jump of more than a few tiles (e.g. after a restart) snaps it there.
+   * it. Only the ground position eases: the height follows the target at once. A jump of more than a few tiles (e.g.
+   * after a restart) snaps it there.
    */
   follow(target: Vector3, seconds: number): Vector3 {
     if (this.focus === null || this.focus.distanceTo(target) > 8) {
       this.focus = target.clone();
     }
     const remaining = Math.pow(1 - FOLLOW_PER_CYCLE, seconds / CYCLE_SECONDS);
-    return this.focus.lerp(target, 1 - remaining).clone();
+    this.focus.lerp(target, 1 - remaining).setY(target.y);
+    return this.focus.clone();
   }
 
-  /** Turns the camera for the held arrow keys over the given seconds. */
+  /** Turns the camera for the held arrow keys over the given seconds, speeding up and coasting as the client does. */
   turnByKeys({ yaw, pitch }: CameraTurn, seconds: number): void {
-    this.turn(yaw * KEY_YAW_SPEED * seconds, pitch * KEY_PITCH_SPEED * seconds);
+    this.turn(this.easeKey("yaw", yaw * KEY_YAW_SPEED, seconds), this.easeKey("pitch", pitch * KEY_PITCH_SPEED, seconds));
   }
 
   zoom(factor: number): void {
@@ -77,6 +83,14 @@ export class OrbitCamera {
     const across = this.distance * Math.cos(this.pitch);
     const offset = new Vector3(-Math.sin(this.yaw) * across, this.distance * Math.sin(this.pitch), Math.cos(this.yaw) * across);
     return target.clone().add(offset);
+  }
+
+  // eases an axis's key speed toward the target over the seconds, and returns how far it turned meanwhile
+  private easeKey(axis: "yaw" | "pitch", target: number, seconds: number): number {
+    const start = this.keySpeed[axis];
+    const remaining = Math.exp(-seconds / KEY_EASE_SECONDS);
+    this.keySpeed[axis] = target + (start - target) * remaining;
+    return target * seconds + (start - target) * KEY_EASE_SECONDS * (1 - remaining);
   }
 
   private turn(yaw: number, pitch: number): void {

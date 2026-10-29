@@ -1,6 +1,8 @@
 import type { Command } from "./sim/commands";
 import { InputQueue, type Controller } from "./sim/controller";
 import { Game, type GameOptions } from "./sim/game";
+import { withSwaps } from "./sim/inventory";
+import type { ItemKind } from "./sim/items";
 import type { Recording } from "./sim/scripting/scripted-game";
 
 /**
@@ -28,6 +30,11 @@ export class Timeline {
 
   push(command: Command): void {
     this.input.push(command);
+  }
+
+  /** Returns the defender's inventory as the client shows it, with swaps waiting for the next tick already made. */
+  get shownInventory(): (ItemKind | null)[] {
+    return withSwaps(this.game.defender.inventory.slots, this.pending);
   }
 
   /** Returns the input waiting for the next tick. */

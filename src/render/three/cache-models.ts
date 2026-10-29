@@ -1,4 +1,5 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshLambertMaterial } from "three";
+import { toClips, type ExportedAnimations, type ModelAnimations } from "./model-animations";
 
 // the cache export writes one file per model, named as the 3D view uses them
 const MODEL_FILES = {
@@ -16,39 +17,61 @@ const MODEL_FILES = {
   imcandoHammer: "imcando-hammer",
 } as const;
 
+// models with animations, which the cache export writes to <file>.anims.json
+const ANIMATED: readonly CacheModelName[] = ["runner", "player", "imcandoHammer"];
+
 export type CacheModelName = keyof typeof MODEL_FILES;
 export type CacheModels = Partial<Record<CacheModelName, BufferGeometry>>;
+export type CacheAnimations = Partial<Record<CacheModelName, ModelAnimations>>;
 
 interface ExportedModel {
-  readonly positions: number[];
-  /** sRGB colors from 0 to 1, one per vertex. */
+  /** Each vertex's x, y and z in tiles. */
+  readonly vertices: number[];
+  /** The vertex at each triangle corner. */
+  readonly indices: number[];
+  /** sRGB colors from 0 to 1, one per triangle corner. */
   readonly colors: number[];
 }
 
 /**
- * Loads the models dev/cache-export wrote from the local game cache. Only the dev server has them, since they are
- * Jagex's art; anything missing falls back to stand-in shapes.
+ * Loads the models and animations dev/cache-export wrote from the local game cache. Only the dev server has them,
+ * since they are Jagex's art; anything missing falls back to stand-in shapes, or a still model.
  */
-export async function loadCacheModels(): Promise<CacheModels> {
+export async function loadCacheModels(): Promise<{ models: CacheModels; animations: CacheAnimations }> {
   if (!import.meta.env.DEV) {
-    return {};
+    return { models: {}, animations: {} };
   }
-  const entries = await Promise.all(
-    Object.entries(MODEL_FILES).map(async ([name, file]) => [name, await fetchModel(file)] as const),
+  const names = Object.keys(MODEL_FILES) as CacheModelName[];
+  const exported = await Promise.all(names.map((name) => fetchJson<ExportedModel>(MODEL_FILES[name])));
+  const models: CacheModels = {};
+  const animations: CacheAnimations = {};
+  await Promise.all(
+    names.map(async (name, i) => {
+      const model = exported[i];
+      if (model === null || model === undefined) {
+        return;
+      }
+      models[name] = toGeometry(model);
+      const clips = ANIMATED.includes(name) ? await fetchJson<ExportedAnimations>(`${MODEL_FILES[name]}.anims`) : null;
+      if (clips !== null) {
+        animations[name] = { indices: model.indices, clips: toClips(clips) };
+      }
+    }),
   );
-  return Object.fromEntries(entries.filter(([, geometry]) => geometry !== null));
+  return { models, animations };
 }
 
-async function fetchModel(file: string): Promise<BufferGeometry | null> {
+async function fetchJson<T>(file: string): Promise<T | null> {
   try {
     const response = await fetch(`dev/cache-models/${file}.json`);
-    return response.ok ? toGeometry((await response.json()) as ExportedModel) : null;
+    return response.ok ? ((await response.json()) as T) : null;
   } catch {
     return null;
   }
 }
 
-function toGeometry({ positions, colors }: ExportedModel): BufferGeometry {
+function toGeometry({ vertices, indices, colors }: ExportedModel): BufferGeometry {
+  const positions = indices.flatMap((vertex) => [vertices[vertex * 3]!, vertices[vertex * 3 + 1]!, vertices[vertex * 3 + 2]!]);
   const linear = new Color();
   const linearColors = colors.map((value, i) => {
     if (i % 3 === 0) {

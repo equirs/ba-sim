@@ -1,72 +1,182 @@
+import type { ClientGui } from "../gui/client-gui";
 import type { TileMarkers } from "../markers/tile-markers";
+import type { Point } from "../render/camera";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { Tile } from "../sim/tile";
 import { ContextMenu, type MenuEntry } from "./context-menu";
-import { menuOptions } from "./menu-options";
+import { menuOptions, type MenuOption } from "./menu-options";
 
 const ZOOM_STEP = 1.1;
 
-/**
- * Turns clicks on the views' canvases into queued commands, with OSRS left-click and right-click menu behavior. Shift
- * makes a left-click walk, and adds RuneLite's "Mark tile" option to the right-click menu.
- */
-export function bindViewInput(area: HTMLElement, views: ViewSwitch, timeline: Timeline, markers: TileMarkers): void {
-  const menu = new ContextMenu(area);
-  const gameEntries = (t: Tile): MenuEntry[] =>
-    menuOptions(timeline.game, t).map((option) => ({
-      label: option.label,
-      select: () => timeline.push(option.command),
-    }));
-  const markerEntry = (t: Tile): MenuEntry => {
-    const region = timeline.game.region;
-    const label = markers.isMarked(region, t) ? "Unmark tile" : "Mark tile";
-    return { label, select: () => markers.toggle(region, t) };
-  };
-
-  // OSRS acts on mouse down, not on release
-  const onPointerDown = (event: PointerEvent) => {
-    const t = tileAt(views, event);
-    if (t === null) {
-      return;
-    }
-    if (event.button === 0) {
-      menu.close();
-      // shift-click walks onto the tile instead of taking an item there, like a common menu swap
-      if (event.shiftKey) {
-        timeline.push({ type: "walk", target: t });
-      } else {
-        gameEntries(t)[0]?.select();
-      }
-    } else if (event.button === 2) {
-      const bounds = area.getBoundingClientRect();
-      const entries = event.shiftKey ? [...gameEntries(t), markerEntry(t)] : gameEntries(t);
-      menu.open(entries, event.clientX - bounds.left, event.clientY - bounds.top);
-    }
-  };
-
-  for (const canvas of area.querySelectorAll("canvas")) {
-    canvas.addEventListener("pointermove", (event) => {
-      views.hoveredTile = tileAt(views, event);
-    });
-    canvas.addEventListener("pointerleave", () => {
-      views.hoveredTile = null;
-    });
-    canvas.addEventListener("pointerdown", onPointerDown);
-    canvas.addEventListener(
-      "wheel",
-      (event) => {
-        event.preventDefault();
-        views.active.zoom(event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
-      },
-      { passive: false },
-    );
-  }
-  // the game menu opens under the pointer on mouse down, so the browser's menu event lands on it rather than the canvas
-  area.addEventListener("contextmenu", (event) => event.preventDefault());
+export interface ViewInputParts {
+  readonly views: ViewSwitch;
+  readonly timeline: Timeline;
+  readonly markers: TileMarkers;
+  /** The client's interface, once loaded. */
+  readonly gui: () => ClientGui | null;
 }
 
-function tileAt(views: ViewSwitch, event: MouseEvent): Tile | null {
-  const bounds = views.active.canvas.getBoundingClientRect();
-  return views.active.tileAt({ x: event.clientX - bounds.left, y: event.clientY - bounds.top });
+/**
+ * Turns clicks on the views into queued commands, with OSRS left-click and right-click menu behavior. The client's
+ * interface takes clicks where it covers the view, and its inventory items can be dragged to other slots. Shift makes a
+ * left-click on a tile walk, and adds RuneLite's "Mark tile" option to the right-click menu.
+ */
+export class ViewInput {
+  private readonly menu: ContextMenu;
+  private pointer: { readonly point: Point; readonly shift: boolean } | null = null;
+
+  constructor(
+    private readonly area: HTMLElement,
+    private readonly parts: ViewInputParts,
+  ) {
+    this.menu = new ContextMenu(area);
+    for (const canvas of area.querySelectorAll<HTMLCanvasElement>("canvas:not(.view__gui)")) {
+      canvas.addEventListener("pointermove", (event) => this.move(event));
+      canvas.addEventListener("pointerleave", () => this.leave());
+      // OSRS acts on mouse down, not on release
+      canvas.addEventListener("pointerdown", (event) => this.press(event));
+      canvas.addEventListener("pointerup", (event) => this.release(event));
+      canvas.addEventListener("wheel", (event) => this.zoom(event), { passive: false });
+    }
+    // the game menu opens under the pointer on mouse down, so the browser's menu event lands on it rather than the canvas
+    area.addEventListener("contextmenu", (event) => event.preventDefault());
+  }
+
+  /** The pointer in the view's pixels, or null when it is outside the view. */
+  get point(): Point | null {
+    return this.pointer?.point ?? null;
+  }
+
+  /** Returns the options under the pointer, the left-click one first. */
+  options(): MenuOption[] {
+    return this.pointer === null ? [] : this.optionsAt(this.pointer.point, this.pointer.shift);
+  }
+
+  private move(event: PointerEvent): void {
+    const point = this.pointIn(event);
+    this.pointer = { point, shift: event.shiftKey };
+    this.parts.views.hoveredTile = this.tileAt(point);
+    const gui = this.parts.gui();
+    gui?.drag.move(point, event.timeStamp);
+    if (gui?.menu.isOpen && !gui.menu.isNear(point)) {
+      gui.menu.close();
+    }
+  }
+
+  private leave(): void {
+    this.pointer = null;
+    this.parts.views.hoveredTile = null;
+    this.parts.gui()?.menu.close();
+  }
+
+  private press(event: PointerEvent): void {
+    const point = this.pointIn(event);
+    // as in the client, any click while its menu is open picks the line under it, or just closes the menu
+    const menu = this.parts.gui()?.menu;
+    if (menu?.isOpen) {
+      const entry = menu.entryAt(point);
+      menu.close();
+      entry?.select();
+      return;
+    }
+    if (event.button === 0 && this.holdItem(event, point)) {
+      return;
+    }
+    const options = this.optionsAt(point, event.shiftKey);
+    if (event.button === 0) {
+      this.menu.close();
+      const top = options[0];
+      if (top !== undefined) {
+        this.parts.timeline.push(top.command);
+      }
+    } else if (event.button === 2) {
+      this.openMenu(point, options, event.shiftKey);
+    }
+  }
+
+  // starts holding the inventory item under the point, whose click waits for the release as in the client
+  private holdItem(event: PointerEvent, point: Point): boolean {
+    const gui = this.parts.gui();
+    const slot = gui?.slotAt(point) ?? null;
+    if (gui === null || slot === null || this.parts.timeline.shownInventory[slot] === null) {
+      return false;
+    }
+    gui.drag.press(slot, point, event.timeStamp);
+    // keeps the release coming here when it lands off the canvas
+    (event.target as Element).setPointerCapture(event.pointerId);
+    return true;
+  }
+
+  private release(event: PointerEvent): void {
+    const gui = this.parts.gui();
+    if (event.button !== 0 || !gui?.drag.isHeld) {
+      return;
+    }
+    const point = this.pointIn(event);
+    const result = gui.drag.release(gui.slotAt(point), point, event.timeStamp);
+    if (result?.kind === "swap") {
+      this.parts.timeline.push({ type: "swap", from: result.from, to: result.to });
+    } else if (result?.kind === "click") {
+      const top = this.optionsAt(point, event.shiftKey)[0];
+      if (top !== undefined) {
+        this.parts.timeline.push(top.command);
+      }
+    }
+  }
+
+  // the client's menu once the interface has loaded, else the page's own
+  private openMenu(point: Point, options: readonly MenuOption[], shift: boolean): void {
+    const entries: MenuEntry[] = options.map((option) => ({ ...option, select: () => this.parts.timeline.push(option.command) }));
+    const t = this.tileAt(point);
+    if (shift && t !== null) {
+      entries.push(this.markerEntry(t));
+    }
+    const gui = this.parts.gui();
+    if (gui === null) {
+      this.menu.open(entries, point.x, point.y);
+    } else {
+      gui.openMenu(entries, point);
+    }
+  }
+
+  private zoom(event: WheelEvent): void {
+    event.preventDefault();
+    this.parts.views.active.zoom(event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+  }
+
+  private optionsAt(point: Point, shift: boolean): MenuOption[] {
+    const { timeline, gui } = this.parts;
+    const covering = gui();
+    if (covering?.covers(point)) {
+      return covering.optionsAt(timeline.shownInventory, point, shift);
+    }
+    const t = this.tileAt(point);
+    return t === null ? [] : tileOptions(timeline, t, shift);
+  }
+
+  // the tile under the point, unless the client's interface covers it
+  private tileAt(point: Point): Tile | null {
+    const { views, gui } = this.parts;
+    return gui()?.covers(point) ? null : views.active.tileAt(point);
+  }
+
+  private markerEntry(t: Tile): MenuEntry {
+    const { markers, timeline } = this.parts;
+    const region = timeline.game.region;
+    const action = markers.isMarked(region, t) ? "Unmark tile" : "Mark tile";
+    return { action, target: null, select: () => markers.toggle(region, t) };
+  }
+
+  private pointIn(event: MouseEvent): Point {
+    const bounds = this.area.getBoundingClientRect();
+    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+  }
+}
+
+// shift-click walks onto the tile instead of taking an item there, like a common menu swap
+function tileOptions(timeline: Timeline, t: Tile, shift: boolean): MenuOption[] {
+  const options = menuOptions(timeline.game, t);
+  const walk = options.at(-1)!;
+  return shift ? [walk, ...options.slice(0, -1)] : options;
 }

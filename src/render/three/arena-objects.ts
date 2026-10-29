@@ -1,10 +1,11 @@
-import { BoxGeometry, Group, Mesh, MeshLambertMaterial, type BufferGeometry } from "three";
+import { BoxGeometry, Group, Mesh, MeshLambertMaterial, type BufferGeometry, type Material } from "three";
 import { DEFENDER_DISPENSER_OBJECT } from "../../sim/arena-layout";
 import type { Game } from "../../sim/game";
+import type { Tile } from "../../sim/tile";
 import { PALETTE } from "../palette";
 import { modelMesh, type CacheModels } from "./cache-models";
-import { tileCenter } from "./coordinates";
 import type { Label } from "./labels";
+import type { Terrain } from "./terrain";
 
 const DISPENSER_HEIGHT = 1.2;
 /** The runner trap's objects for 0, 1 and 2 charges, which the view draws itself instead of a client dump's. */
@@ -19,7 +20,7 @@ export class ArenaObjects {
   private readonly dispenser: Mesh;
 
   constructor(private readonly models: CacheModels) {
-    this.dispenser = objectMesh(models.dispenser, DISPENSER_HEIGHT, PALETTE.dispenser, tileCenter(DEFENDER_DISPENSER_OBJECT));
+    this.dispenser = objectMesh(models.dispenser, DISPENSER_HEIGHT, PALETTE.dispenser);
     this.group.add(this.dispenser);
   }
 
@@ -28,15 +29,17 @@ export class ArenaObjects {
     this.dispenser.visible = shown;
   }
 
-  /** Colors the traps and returns labels with their charges. */
-  update(game: Game): Label[] {
+  /** Places the objects on the ground, colors the traps and returns labels with their charges. */
+  update(game: Game, terrain: Terrain): Label[] {
+    place(this.dispenser, terrain, DEFENDER_DISPENSER_OBJECT);
     return Object.values(game.traps).map((trap) => {
       let mesh = this.traps.get(trap.name);
       if (mesh === undefined) {
-        mesh = objectMesh(this.models.trap, TRAP_HEIGHT, PALETTE.trap, tileCenter(trap.tile));
+        mesh = objectMesh(this.models.trap, TRAP_HEIGHT, PALETTE.trap);
         this.traps.set(trap.name, mesh);
         this.group.add(mesh);
       }
+      place(mesh, terrain, trap.tile);
       const color = trap.charges === 0 ? PALETTE.trapBroken : PALETTE.trap;
       const model = this.trapModel(trap.charges);
       if (model === undefined) {
@@ -44,7 +47,7 @@ export class ArenaObjects {
       } else {
         mesh.geometry = model;
       }
-      return { text: String(trap.charges), at: tileCenter(trap.tile, TRAP_HEIGHT + 0.3), color };
+      return { text: String(trap.charges), at: terrain.tileCenter(trap.tile, TRAP_HEIGHT + 0.3), color };
     });
   }
 
@@ -54,18 +57,17 @@ export class ArenaObjects {
   }
 }
 
-// a cache model on the tile, or a block of the stand-in color
-function objectMesh(model: BufferGeometry | undefined, height: number, color: string, at: ReturnType<typeof tileCenter>): Mesh {
-  if (model === undefined) {
-    return block(height, color, at);
+// a cache model, or a block of the stand-in color whose geometry rises from the ground
+function objectMesh(model: BufferGeometry | undefined, height: number, color: string): Mesh {
+  if (model !== undefined) {
+    return modelMesh(model);
   }
-  const mesh = modelMesh(model);
-  mesh.position.copy(at);
-  return mesh;
+  const geometry = new BoxGeometry(0.8, height, 0.8);
+  geometry.translate(0, height / 2, 0);
+  return new Mesh(geometry, new MeshLambertMaterial({ color }));
 }
 
-function block(height: number, color: string, at: ReturnType<typeof tileCenter>): Mesh {
-  const mesh = new Mesh(new BoxGeometry(0.8, height, 0.8), new MeshLambertMaterial({ color }));
-  mesh.position.copy(at).setY(height / 2);
-  return mesh;
+function place(mesh: Mesh, terrain: Terrain, tile: Tile): void {
+  mesh.position.copy(terrain.tileCenter(tile));
+  (mesh.material as Material).clippingPlanes = [terrain.undergroundClip(tile)];
 }

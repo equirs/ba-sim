@@ -107,36 +107,34 @@ export class Game {
   // applies inventory clicks at once, landing where the player stands, and returns the rest for the player's turn
   private readInput({ player, controller }: Participant): Command[] {
     const commands = controller.takeCommands(this, player);
-    const isInventoryClick = (command: Command) => command.type === "drop" || command.type === "destroy";
+    const isInventoryClick = (command: Command) => ["drop", "destroy", "swap"].includes(command.type);
     if (this.acceptsInput(player)) {
       commands.filter(isInventoryClick).forEach((command) => this.apply(player, command));
     }
     return commands.filter((command) => !isInventoryClick(command));
   }
 
-  // a stalled player ignores clicks, but a repair releases them at the start of the tick it finishes
+  // a repairing player ignores clicks, through the tick the repair finishes
   private acceptsInput(player: Player): boolean {
-    const activity = player.activity;
-    return activity === null || this.ticks >= activity.finishesOn;
+    return player.activity === null;
   }
 
   private tickParticipant(player: Player, commands: readonly Command[]): void {
     player.beginTick();
-    if (player.activity !== null && this.ticks >= player.activity.finishesOn) {
-      finishRepair(player);
-    }
     if (player.activity !== null) {
-      // a stalled player ignores everything but the run toggle
+      // a repairing player ignores everything but the run toggle
       commands.filter((command) => command.type === "toggle-run").forEach((command) => this.apply(player, command));
+      if (this.ticks >= player.activity.finishesOn) {
+        finishRepair(player);
+      }
       return;
     }
     commands.forEach((command) => this.apply(player, command));
-    tryInteract(this, player);
-    if (player.stallTicks > 0) {
-      player.stallTicks--;
-    } else {
-      player.move(this.map);
+    if (player.holdForStall()) {
+      return;
     }
+    tryInteract(this, player);
+    player.move(this.map);
   }
 
   private apply(player: Player, command: Command): void {
@@ -154,8 +152,12 @@ export class Game {
       case "destroy":
         destroy(player, command.slot);
         break;
+      case "swap":
+        player.inventory.swap(command.from, command.to);
+        break;
       case "emote":
         player.stallTicks = EMOTE_STALL_TICKS;
+        player.animation = { kind: "emote", tick: this.ticks };
         break;
       case "toggle-run":
         player.running = !player.running;

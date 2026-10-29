@@ -32,10 +32,10 @@ const WALL_EDGES: readonly (readonly [number, number, number, boolean])[] = [
 ];
 
 /** Builds the floor, walls and blocked tiles of a map. The floor's texture is the 2D view's painting of the map. */
-export function buildArena(map: CollisionMap): Group {
-  const arena = new Group();
-  arena.add(floor(map), boxes(walls(map), PALETTE.wall), boxes(obstacles(map), PALETTE.object));
-  return arena;
+export function buildArena(map: CollisionMap): { ground: Mesh; objects: Group } {
+  const objects = new Group();
+  objects.add(boxes(walls(map), PALETTE.wall), boxes(obstacles(map), PALETTE.object));
+  return { ground: floor(map), objects };
 }
 
 function floor(map: CollisionMap): Mesh {
