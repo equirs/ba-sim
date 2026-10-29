@@ -1,5 +1,6 @@
 import type { Point } from "../render/camera";
 import type { DisplayOptions } from "../render/view";
+import type { Command } from "../sim/commands";
 import type { Game } from "../sim/game";
 import { isFood, ITEM_NAMES, type ItemKind } from "../sim/items";
 import type { MenuEntry } from "../ui/context-menu";
@@ -15,6 +16,9 @@ import type { GuiCanvas, Size } from "./gui-canvas";
 
 type Slots = readonly (ItemKind | null)[];
 
+// how long a replayed inventory click holds its item down
+const REPLAYED_PRESS_MS = 100;
+
 /**
  * Draws the client's interface over the game view in the resizable classic layout: the click cross, the defender's
  * interface, the side panel's inventory, the right-click menu and both mouseover tooltips. It finds the options under the pointer where it
@@ -26,6 +30,7 @@ export class ClientGui {
   readonly drag = new ItemDrag();
   readonly cross = new ClickCross();
   private readonly ctx: CanvasRenderingContext2D;
+  private replayedPress: { readonly slot: number; readonly until: number } | null = null;
 
   constructor(
     area: HTMLElement,
@@ -42,6 +47,20 @@ export class ClientGui {
   /** Opens the right-click menu at the point. */
   openMenu(entries: readonly MenuEntry[], point: Point): void {
     this.menu.open(entries, point, this.size());
+  }
+
+  /**
+   * Shows a recorded click as the client draws a live one: a cross where it lands in the view, if in sight, or the
+   * pressed inventory item.
+   */
+  showReplayedClick(command: Command, point: Point | null, now: number): void {
+    if (command.type === "drop" || command.type === "destroy") {
+      this.replayedPress = { slot: command.slot, until: now + REPLAYED_PRESS_MS };
+    } else if (command.type === "swap") {
+      this.replayedPress = { slot: command.from, until: now + REPLAYED_PRESS_MS };
+    } else if (point !== null && !this.covers(point)) {
+      this.cross.show(command, point, now);
+    }
   }
 
   /** Returns whether the interface covers the point, so clicks there don't reach the game view. */
@@ -72,11 +91,12 @@ export class ClientGui {
     // the client's art is pixel art, so it scales without blurring
     this.ctx.imageSmoothingEnabled = false;
     this.ctx.clearRect(0, 0, view.width, view.height);
+    const now = performance.now();
     // the client draws the cross with the game view, under its interfaces
-    this.cross.draw(canvas, performance.now());
+    this.cross.draw(canvas, now);
     drawBaWidget(canvas, game);
     const highlighted = this.display.highlightCalledFood ? game.call : null;
-    drawSidePanel(canvas, { slots, held: this.drag.held, highlighted });
+    drawSidePanel(canvas, { slots, held: this.drag.held ?? this.replayedHold(now), highlighted });
     if (this.menu.isOpen) {
       this.menu.draw(canvas, pointer);
       return;
@@ -85,6 +105,11 @@ export class ClientGui {
     if (pointer !== null) {
       drawCursorTooltip(canvas, options, pointer);
     }
+  }
+
+  private replayedHold(now: number): { readonly slot: number; readonly offset: Point } | null {
+    const press = this.replayedPress;
+    return press !== null && now < press.until ? { slot: press.slot, offset: { x: 0, y: 0 } } : null;
   }
 
   private size(): Size {

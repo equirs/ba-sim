@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DefenderScript } from "./script";
-import { permutations, play } from "./sweep";
+import { waveOne } from "../../strategies/wave-1";
+import { permutations, play, sweep } from "./sweep";
 import { tile } from "../tile";
 
 describe("permutations", () => {
@@ -11,6 +12,15 @@ describe("permutations", () => {
       ["w", "s"], ["w", "e"], ["w", "w"],
     ]);
     expect(permutations(1, 2)).toHaveLength(9);
+  });
+});
+
+describe("sweep", () => {
+  it("matches playing every permutation, though it plays each distinct wave once", () => {
+    const options = { wave: 1, script: waveOne(), depth: 2 };
+    const results = sweep(options);
+    expect(results).toEqual(results.map(({ movements }) => play(options, movements)));
+    expect(new Set(results.map(({ usedMovements }) => usedMovements.join())).size).toBeLessThan(results.length);
   });
 });
 

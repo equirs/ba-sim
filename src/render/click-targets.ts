@@ -1,4 +1,5 @@
 import { DEFENDER_DISPENSER_OBJECT } from "../sim/arena-layout";
+import type { Target } from "../sim/commands";
 import type { Game } from "../sim/game";
 import { sameTile, type Tile } from "../sim/tile";
 import type { ClickTarget } from "./view";
@@ -18,4 +19,9 @@ export function tileTargets(game: Game, t: Tile): ClickTarget[] {
     }
   }
   return targets;
+}
+
+/** Returns the click target that operates a command's target, e.g. the pile holding a ground item. */
+export function clickTargetOf(target: Target): ClickTarget {
+  return target.kind === "ground-item" ? { kind: "ground-items", tile: target.tile } : target;
 }

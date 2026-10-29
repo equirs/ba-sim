@@ -42,6 +42,11 @@ export class Timeline {
     return this.input.peek();
   }
 
+  /** Returns the recorded commands the next tick will replay, which live input replaces. */
+  get upcoming(): readonly Command[] {
+    return this.input.peek().length > 0 ? [] : (this.log.get(this.game.ticks + 1) ?? []);
+  }
+
   step(): void {
     this.game.tick();
     this.latest = Math.max(this.latest, this.game.ticks);

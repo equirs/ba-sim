@@ -1,6 +1,8 @@
 import type { TileMarkers } from "../markers/tile-markers";
 import type { Tile } from "../sim/tile";
+import type { Command } from "../sim/commands";
 import type { Game } from "../sim/game";
+import { targetTile } from "../sim/interactions";
 import { Camera, type Point } from "./camera";
 import { tileTargets } from "./click-targets";
 import { paintGroundItems } from "./ground-painter";
@@ -66,6 +68,16 @@ export class CanvasRenderer implements GameView {
 
   targetsAt(point: Point, game: Game): ClickTarget[] {
     return tileTargets(game, this.tileAt(point));
+  }
+
+  clickPoint(command: Command, game: Game): Point | null {
+    if (command.type !== "walk" && command.type !== "interact") {
+      return null;
+    }
+    const t = command.type === "walk" ? command.target : targetTile(game, command.target);
+    const point = this.camera.toScreen({ x: t.x + 0.5, y: t.y + 0.5 });
+    const inView = point.x >= 0 && point.y >= 0 && point.x < this.camera.width && point.y < this.camera.height;
+    return inView ? point : null;
   }
 
   zoom(factor: number): void {

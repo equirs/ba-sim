@@ -32,16 +32,19 @@ export function inClickbox(mesh: Mesh, camera: Camera, size: ViewSize, point: Po
   return inFaceBounds(mesh, project, point);
 }
 
-// projects a point to canvas pixels, from model or world space, or returns null when it is behind the camera
-function projector(mesh: Mesh, camera: Camera, { width, height }: ViewSize) {
-  return (vertex: Vector3, local = true): Point | null => {
-    const view = (local ? vertex.applyMatrix4(mesh.matrixWorld) : vertex).applyMatrix4(camera.matrixWorldInverse);
-    if (view.z >= 0) {
-      return null;
-    }
-    const ndc = view.applyMatrix4(camera.projectionMatrix);
-    return { x: ((ndc.x + 1) / 2) * width, y: ((1 - ndc.y) / 2) * height };
-  };
+/** Returns a world point's place in canvas pixels, or null when it is behind the camera. Changes the point. */
+export function toCanvas(world: Vector3, camera: Camera, { width, height }: ViewSize): Point | null {
+  const view = world.applyMatrix4(camera.matrixWorldInverse);
+  if (view.z >= 0) {
+    return null;
+  }
+  const ndc = view.applyMatrix4(camera.projectionMatrix);
+  return { x: ((ndc.x + 1) / 2) * width, y: ((1 - ndc.y) / 2) * height };
+}
+
+// projects a point to canvas pixels from model or world space
+function projector(mesh: Mesh, camera: Camera, size: ViewSize) {
+  return (vertex: Vector3, local = true): Point | null => toCanvas(local ? vertex.applyMatrix4(mesh.matrixWorld) : vertex, camera, size);
 }
 
 function inFaceBounds(mesh: Mesh, project: ReturnType<typeof projector>, point: Point): boolean {

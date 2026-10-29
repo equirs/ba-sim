@@ -1,4 +1,5 @@
 import {
+  Box3,
   DirectionalLight,
   Group,
   HemisphereLight,
@@ -7,9 +8,13 @@ import {
   Raycaster,
   Scene,
   Vector2,
+  Vector3,
   WebGLRenderer,
 } from "three";
 import type { TileMarkers } from "../../markers/tile-markers";
+import type { Command, Target } from "../../sim/commands";
+import type { Game } from "../../sim/game";
+import { targetTile } from "../../sim/interactions";
 import type { CollisionMap } from "../../sim/map/collision-map";
 import type { Tile } from "../../sim/tile";
 import type { Point } from "../camera";
@@ -22,7 +27,8 @@ import { ArenaObjects, OWN_OBJECT_IDS } from "./arena-objects";
 import type { CacheAnimations, CacheModels } from "./cache-models";
 import type { SceneDump } from "./client-dump";
 import { buildClientScene } from "./client-scene";
-import { type Clickable, inClickbox } from "./clickbox";
+import { clickTargetOf } from "../click-targets";
+import { type Clickable, inClickbox, toCanvas } from "./clickbox";
 import { tileOf } from "./coordinates";
 import { GroundItemsView } from "./ground-items";
 import { LabelLayer } from "./labels";
@@ -142,6 +148,24 @@ export class SceneRenderer implements GameView {
       .map((hit, order) => ({ ...hit, order, distance: hit.mesh.position.distanceTo(this.camera.position) }))
       .sort((a, b) => a.distance - b.distance || a.order - b.order);
     return uniqueTargets(hits);
+  }
+
+  clickPoint(command: Command, game: Game): Point | null {
+    if (command.type !== "walk" && command.type !== "interact") {
+      return null;
+    }
+    const terrain = this.arena?.terrain ?? Terrain.FLAT;
+    const world = command.type === "walk" ? terrain.tileCenter(command.target) : this.targetCenter(command.target, game, terrain);
+    const size = { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
+    const point = toCanvas(world, this.camera, size);
+    return point !== null && point.x >= 0 && point.y >= 0 && point.x < size.width && point.y < size.height ? point : null;
+  }
+
+  // the center of the target's model when one is drawn, or else of its tile
+  private targetCenter(target: Target, game: Game, terrain: Terrain): Vector3 {
+    const key = JSON.stringify(clickTargetOf(target));
+    const drawn = [...this.objects.clickables, ...this.items.clickables].find((clickable) => JSON.stringify(clickable.target) === key);
+    return drawn === undefined ? terrain.tileCenter(targetTile(game, target)) : new Box3().setFromObject(drawn.mesh, true).getCenter(new Vector3());
   }
 
   zoom(factor: number): void {

@@ -71,8 +71,8 @@ function inRange(game: Game, player: Player, target: Target): boolean {
   return player.stalledLastTick && adjacent && game.map.canStep(player.position, target.tile.x - x, target.tile.y - y);
 }
 
-// every target is a single tile
-function targetTile(game: Game, target: Target): Tile {
+/** Returns the tile a target stands on. Every target is a single tile. */
+export function targetTile(game: Game, target: Target): Tile {
   switch (target.kind) {
     case "ground-item":
       return target.tile;

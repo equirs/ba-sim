@@ -17,6 +17,8 @@ export interface SweepOptions extends ScriptedWave {
 export interface SweepResult {
   /** Each runner's forced free movements, e.g. ["ws", "e"]. */
   readonly movements: readonly string[];
+  /** The forced movements each runner got to use before the wave ended, e.g. ["w", ""]. */
+  readonly usedMovements: readonly string[];
   /** The tick the last runner died, or null if the wave didn't finish. */
   readonly allDeadTick: number | null;
   readonly escapes: number;
@@ -49,10 +51,22 @@ function sequences(depth: number): string[] {
   return found;
 }
 
-/** Plays the script against each runner permutation and reports how each wave went. */
+/**
+ * Plays the script against each runner permutation and reports how each wave went. A wave plays the same for every
+ * permutation that agrees on the movements its runners used, so each such wave is only played once.
+ */
 export function sweep(options: SweepOptions): SweepResult[] {
   const runners = options.runners ?? runnerCounts(options.wave).total;
-  return permutations(runners, options.depth).map((movements) => play(options, movements));
+  const played: SweepResult[] = [];
+  return permutations(runners, options.depth).map((movements) => {
+    const same = played.find(({ usedMovements }) => usedMovements.every((used, i) => movements[i]!.startsWith(used)));
+    if (same !== undefined) {
+      return { ...same, movements };
+    }
+    const result = play(options, movements);
+    played.push(result);
+    return result;
+  });
 }
 
 /**
@@ -75,6 +89,7 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
   const { game } = scripted;
   return {
     movements,
+    usedMovements: movements.map((forced, i) => forced.slice(0, game.runners.byId(i + 1)?.freeMovements.length ?? 0)),
     allDeadTick: game.runners.allDeadTick,
     escapes: game.runners.escaped,
     deathTicks: game.runners.deathTicks(),

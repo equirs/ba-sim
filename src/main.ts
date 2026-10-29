@@ -13,6 +13,7 @@ import { Hud } from "./ui/hud";
 import { CameraKeys } from "./ui/camera-keys";
 import { ViewInput } from "./ui/input";
 import { InventoryPanel } from "./ui/inventory-panel";
+import { ReplayedClicks } from "./ui/replayed-clicks";
 import { bindMarkersPanel } from "./ui/markers-panel";
 import { bindSettings, readOptions } from "./ui/settings-panel";
 import { TimelineControls } from "./ui/timeline-controls";
@@ -58,6 +59,7 @@ const cameraKeys = new CameraKeys();
 const pause = () => clock.setPaused(true, performance.now());
 pause();
 const controls = new TimelineControls(required(document, "#timeline"), timeline, clock);
+const replayed = new ReplayedClicks();
 let gui: ClientGui | null = null;
 const hover = new ViewInput(view, { views, timeline, markers, gui: () => gui });
 void loadClientGui();
@@ -86,8 +88,13 @@ function browserStorage(): Storage | null {
 function frame(now: number): void {
   clock.update(now);
   const game = timeline.game;
-  const preview = previewMovement(game, game.defender, timeline.pending);
-  views.render({ game, progress: clock.progress(now), preview, cameraTurn: cameraKeys.turn });
+  const progress = clock.progress(now);
+  for (const command of replayed.update(game.ticks, progress, timeline.upcoming)) {
+    gui?.showReplayedClick(command, views.active.clickPoint(command, game), now);
+  }
+  // recorded clicks show their destination as soon as they are made, as live ones do
+  const preview = previewMovement(game, game.defender, [...timeline.pending, ...replayed.clicked]);
+  views.render({ game, progress, preview, cameraTurn: cameraKeys.turn });
   gui?.render(game, timeline.shownInventory, hover.point, hover.options());
   hud.update(views.hoveredTile);
   inventory.update();

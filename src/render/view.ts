@@ -1,4 +1,4 @@
-import type { TrapName } from "../sim/commands";
+import type { Command, TrapName } from "../sim/commands";
 import type { Game } from "../sim/game";
 import type { MovementPreview } from "../sim/prediction";
 import type { Tile } from "../sim/tile";
@@ -53,6 +53,8 @@ export interface GameView {
   tileAt(point: Point): Tile | null;
   /** Returns what the clicks at a point in canvas pixels can act on, top menu option first. */
   targetsAt(point: Point, game: Game): ClickTarget[];
+  /** Returns where a click for a walk or interaction would land in canvas pixels, or null when it is out of view. */
+  clickPoint(command: Command, game: Game): Point | null;
   zoom(factor: number): void;
   setShown(shown: boolean): void;
 }
