@@ -27,6 +27,8 @@ export interface GameOptions {
   readonly defenderLevel: number;
   /** Free movements to force per runner in spawn order, as letters (e.g. "ws" for west then south). */
   readonly runnerMovements: readonly string[];
+  /** The tick the calls first change, when a teammate's stall extends the first call (e.g. the main's skillcape emote). */
+  readonly firstCallChange?: number;
 }
 
 /** The roles a Barbarian Assault team plays. */
@@ -101,7 +103,7 @@ export class Game {
     this.ticks++;
     const input = this.participants.map((participant) => ({ participant, commands: this.readInput(participant) }));
     this.runners.tickAll(this);
-    if (isCallChangeTick(this.ticks)) {
+    if (isCallChangeTick(this.ticks, this.options.firstCallChange)) {
       this.call = nextCall(this.call, this.rng);
     }
     if (isSpawnTick(this.ticks)) {

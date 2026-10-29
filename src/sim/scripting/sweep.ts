@@ -1,4 +1,4 @@
-import type { Game, GameOptions } from "../game";
+import type { Game } from "../game";
 import { runnerCounts } from "../waves";
 import type { ScriptNote } from "./defender-api";
 import { ScriptedGame, type ScriptedWave } from "./scripted-game";
@@ -11,7 +11,6 @@ export interface SweepOptions extends ScriptedWave {
   readonly runners?: number;
   readonly seed?: number;
   readonly maxTicks?: number;
-  readonly game?: Partial<GameOptions>;
 }
 
 export interface SweepResult {

@@ -1,7 +1,9 @@
 import { EAST_TRAP, RUNNER_SPAWN } from "../sim/arena-layout";
 import type { Food } from "../sim/items";
+import { waveTick } from "../sim/schedule";
 import type { DefenderApi } from "../sim/scripting/defender-api";
-import type { DefenderScript, ScriptSteps } from "../sim/scripting/script";
+import type { ScriptedWave } from "../sim/scripting/scripted-game";
+import type { ScriptSteps } from "../sim/scripting/script";
 import { sameTile, tile } from "../sim/tile";
 import { midStart, PERFECT_STOCK_CLICK, PICKUP_FOOD_TILE } from "./mid-start";
 import { NORTH_WEST_OF_TRAP } from "./henke";
@@ -15,19 +17,31 @@ export const WEST_MOVEMENT_END = tile(RUNNER_SPAWN.x - 5, RUNNER_SPAWN.y);
 // with 3, a fourth west runner finds the mainstack empty and eats the bad food next to it
 const MAINSTACK_FOOD = 4;
 
+// the main's skillcape emote stalls through the call change, which extends the first call until then
+const EXTENDED_CALL_CHANGE = 39.0;
+
 /**
  * The advanced wave 5 strat, which kills every runner by 45.0. A runner has to die by 30.0 for the reserve
  * to spawn then. The defender stocks after calling, sets up on the way to the logs and the Henke mainstack, then
- * holds the trap food for a multikill at 42.0.
+ * holds the trap food for a multikill at 42.0. The main extends the first call to 39.0.
  */
-export function capeWaveFive(stockClick = PERFECT_STOCK_CLICK): DefenderScript {
+export function capeWaveFive(stockClick = PERFECT_STOCK_CLICK): ScriptedWave {
+  return { script: capeScript(stockClick), game: { firstCallChange: waveTick(EXTENDED_CALL_CHANGE) } };
+}
+
+function capeScript(stockClick: number): ScriptedWave["script"] {
   return function* (d) {
     const pickupFood = yield* midStart(d, { stockClick, mainstackFood: MAINSTACK_FOOD }, () => EMOTE_TILE);
     yield* pickUpFood(d, pickupFood);
-    const lastWentWest = yield* holdTrapFood(d);
+    const { lastWentWest, firstCall, missing } = yield* holdTrapFood(d);
     // a free movement ends by the cycle start, so a blocked west runner is a tile short by now
     yield* d.waitUntilTime(36.0);
     const lastUnblockedWest = lastWentWest && sameTile(d.runner(5)?.position ?? RUNNER_SPAWN, WEST_MOVEMENT_END);
+    if (missing > 0) {
+      yield* d.waitUntil(() => d.call !== firstCall);
+      yield* d.dropCall(missing);
+    }
+    d.note("restocked the trap food");
     yield* d.waitUntilTime(42.0);
     yield* d.startWalking(EAST_OF_TRAP);
     if (lastUnblockedWest) {
@@ -48,10 +62,12 @@ function* pickUpFood(d: DefenderApi, food: Food): ScriptSteps {
 }
 
 /**
- * Stands on trap food until 27.0, then on a decoy until 32.4, and restocks the trap food. A last west runner gets
- * food north-west of the trap first. Returns whether the last runner went west.
+ * Stands on trap food until 27.0, then on a decoy until 32.4, and restocks the trap food with the first call's food
+ * still held, which includes the food picked up during the emote and the decoy. A last west runner gets food north-west
+ * of the trap first. Returns whether the last runner went west, and how much trap food is missing until the second
+ * call.
  */
-function* holdTrapFood(d: DefenderApi): ScriptSteps<boolean> {
+function* holdTrapFood(d: DefenderApi): ScriptSteps<{ lastWentWest: boolean; firstCall: Food; missing: number }> {
   yield* d.startWalking(NORTH_OF_TRAP);
   yield* d.dropCallOnArrival(1);
   yield* d.waitUntilTime(27.0);
@@ -61,15 +77,14 @@ function* holdTrapFood(d: DefenderApi): ScriptSteps<boolean> {
   yield* d.waitUntilTime(32.4);
   yield* d.take(DECOY, decoy);
   const lastWentWest = (yield* d.firstMovementOf(5)) === "west";
+  const firstCall = d.call;
   if (lastWentWest) {
     yield* d.startWalking(NORTH_WEST_OF_TRAP);
     yield* d.dropCallOnArrival(1);
-    yield* d.startWalking(NORTH_OF_TRAP);
-    yield* d.dropCallOnArrival(3);
-  } else {
-    yield* d.startWalking(NORTH_OF_TRAP);
-    yield* d.dropCallOnArrival(4);
   }
-  d.note("restocked the trap food");
-  return lastWentWest;
+  const trapFood = lastWentWest ? 3 : 4;
+  const held = Math.min(trapFood, d.player.inventory.count(firstCall));
+  yield* d.startWalking(NORTH_OF_TRAP);
+  yield* d.dropCallOnArrival(held);
+  return { lastWentWest, firstCall, missing: trapFood - held };
 }

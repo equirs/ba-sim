@@ -4,7 +4,7 @@ import { sweep, type SweepResult } from "../sim/scripting/sweep";
 import { collectorBlocking } from "./collector";
 import { capeWaveFive, WEST_MOVEMENT_END } from "./wave-5";
 
-const results = sweep({ wave: 5, script: capeWaveFive(), depth: 1 });
+const results = sweep({ wave: 5, ...capeWaveFive(), depth: 1 });
 
 function slowestWithLast(direction: string, from = results): number {
   const last = (result: SweepResult) => result.movements.at(-1) === direction;
@@ -26,7 +26,7 @@ describe("cape wave 5", () => {
   });
 
   it("kills every runner as fast when stocking a tick late", () => {
-    const late = sweep({ wave: 5, script: capeWaveFive(1.2), depth: 1 });
+    const late = sweep({ wave: 5, ...capeWaveFive(1.2), depth: 1 });
     expect(late.map((result) => result.allDeadTick)).toEqual(results.map((result) => result.allDeadTick));
   });
 
@@ -35,7 +35,7 @@ describe("cape wave 5", () => {
   });
 
   it("kills a last west runner blocked by the collector by 46.2, as with a last east runner", () => {
-    const blocked = sweep({ wave: 5, script: capeWaveFive(), depth: 1, teammates: [collectorBlocking(5, WEST_MOVEMENT_END)] });
+    const blocked = sweep({ wave: 5, ...capeWaveFive(), depth: 1, teammates: [collectorBlocking(5, WEST_MOVEMENT_END)] });
     expect(slowestWithLast("w", blocked)).toBeLessThanOrEqual(46.2);
     expect(blocked.some((result) => result.notes.some((note) => note.label === "repaired the trap"))).toBe(false);
   });

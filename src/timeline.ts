@@ -64,7 +64,7 @@ export class Timeline {
 
   /** Starts the wave over with no history, or with the recording as its future. */
   restart(options: GameOptions, recording: Recording | null = null): void {
-    this.options = options;
+    this.options = recording?.options ?? options;
     this.recording = recording;
     this.log.clear();
     recording?.defender.forEach((commands, tick) => this.log.set(tick, commands));

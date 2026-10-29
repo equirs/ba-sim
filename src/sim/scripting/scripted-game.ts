@@ -13,10 +13,14 @@ export interface Teammate {
   readonly script: DefenderScript;
 }
 
-/** The scripts that play a wave: the defender's, and stand-in teammates' if the strategy needs them. */
+/**
+ * The scripts that play a wave: the defender's, and stand-in teammates' if the strategy needs them. Game options the
+ * strategy relies on, such as an extended first call, override the ones it is played with.
+ */
 export interface ScriptedWave {
   readonly script: DefenderScript;
   readonly teammates?: readonly Teammate[];
+  readonly game?: Partial<GameOptions>;
 }
 
 /** A player's commands by the tick that applies them. */
@@ -24,6 +28,8 @@ export type CommandLog = ReadonlyMap<number, readonly Command[]>;
 
 /** The commands each script sent while playing a wave. */
 export interface Recording {
+  /** The options the wave was played with, including the strategy's own. */
+  readonly options: GameOptions;
   readonly defender: CommandLog;
   readonly teammates: readonly { readonly start: Tile; readonly role: Role; readonly commands: CommandLog }[];
   readonly notes: readonly ScriptNote[];
@@ -50,9 +56,9 @@ export class ScriptedGame {
   readonly game: Game;
   private readonly players: ScriptedPlayer[];
 
-  constructor(options: GameOptions, { script, teammates = [] }: ScriptedWave) {
+  constructor(options: GameOptions, { script, teammates = [], game }: ScriptedWave) {
     const input = new InputQueue();
-    this.game = new Game(options, input);
+    this.game = new Game({ ...options, ...game }, input);
     this.players = [scripted(this.game, { player: this.game.defender, role: "defender", input }, script)];
     for (const { start, role, script: teammateScript } of teammates) {
       const teammateInput = new InputQueue();
@@ -89,6 +95,7 @@ export class ScriptedGame {
   recording(): Recording {
     const [defender, ...teammates] = this.players;
     return {
+      options: this.game.options,
       defender: defender!.commands,
       teammates: teammates.map(({ start, role, commands }) => ({ start, role, commands })),
       notes: this.notes,

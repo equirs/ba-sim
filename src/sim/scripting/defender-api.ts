@@ -5,7 +5,7 @@ import type { Player } from "../player";
 import { CYCLE_LENGTH, type Direction, type Runner } from "../runners/runner";
 import { sameTile, type Tile } from "../tile";
 import { previewMovement } from "../prediction";
-import { waveSeconds } from "../schedule";
+import { waveSeconds, waveTick } from "../schedule";
 import type { ScriptSteps } from "./script";
 
 export interface ScriptNote {
@@ -82,8 +82,7 @@ export class DefenderApi {
    * to step off the trap for a multikill).
    */
   *waitUntilTime(seconds: number): ScriptSteps {
-    // the timer counts in 0.6s steps, so round to the tick it shows the time on
-    yield* this.waitUntil(() => this.tick >= Math.round(seconds / 0.6));
+    yield* this.waitUntil(() => this.tick >= waveTick(seconds));
   }
 
   /** Returns the time the Ba Minigame wave timer shows. */

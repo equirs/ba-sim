@@ -68,7 +68,7 @@ describe("Timeline", () => {
 
   it("plays a script's recording as the recorded future, teammates included", () => {
     const options = { ...OPTIONS, wave: 5, runnerMovements: ["s", "s", "s", "s", "w"] };
-    const recording = recordWave(options, { script: capeWaveFive(), teammates: [collectorBlocking(5, WEST_MOVEMENT_END)] });
+    const recording = recordWave(options, { ...capeWaveFive(), teammates: [collectorBlocking(5, WEST_MOVEMENT_END)] });
     const timeline = new Timeline(options);
     timeline.restart(options, recording);
     expect(timeline.latestTick).toBe(recording.ticks);

@@ -17,7 +17,7 @@ export const STRATEGIES: readonly Strategy[] = [
   { name: "Guide solo, centre trap food", wave: 1, script: waveOneCentreFood },
   { name: "Cave block", wave: 1, script: waveOneCaveBlock },
   { name: "Solo 42s", wave: 4, script: soloWaveFour() },
-  { name: "Cape 45s", wave: 5, script: capeWaveFive() },
+  { name: "Cape 45s", wave: 5, ...capeWaveFive() },
   { name: "57s", wave: 6, script: waveSixFiftySeven(), teammates: [collectorWaiting()] },
   { name: "75s", wave: 9, script: waveNineSeventyFive(), teammates: waveNineTeammates() },
 ];
