@@ -2,7 +2,7 @@ import { EAST_TRAP, RUNNER_SPAWN } from "../sim/arena-layout";
 import type { Food } from "../sim/items";
 import { waveTick } from "../sim/schedule";
 import type { DefenderApi } from "../sim/scripting/defender-api";
-import type { ScriptedWave } from "../sim/scripting/scripted-game";
+import type { ScriptedWave, Teammate } from "../sim/scripting/scripted-game";
 import type { ScriptSteps } from "../sim/scripting/script";
 import { sameTile, tile } from "../sim/tile";
 import { midStart, PERFECT_STOCK_CLICK, PICKUP_FOOD_TILE } from "./mid-start";
@@ -17,16 +17,38 @@ export const WEST_MOVEMENT_END = tile(RUNNER_SPAWN.x - 5, RUNNER_SPAWN.y);
 // with 3, a fourth west runner finds the mainstack empty and eats the bad food next to it
 const MAINSTACK_FOOD = 4;
 
+// by the fighter spawn cave
+const ATTACKER_START = tile(24, 46);
+const LAST_RUNNER = 5;
+
 // the main's skillcape emote stalls through the call change, which extends the first call until then
 const EXTENDED_CALL_CHANGE = 39.0;
 
 /**
  * The advanced wave 5 strat, which kills every runner by 45.0. A runner has to die by 30.0 for the reserve
  * to spawn then. The defender stocks after calling, sets up on the way to the logs and the Henke mainstack, then
- * holds the trap food for a multikill at 42.0. The main extends the first call to 39.0.
+ * holds the trap food for a multikill at 42.0. The main extends the first call to 39.0, and an attacker blocks a last
+ * west runner.
  */
 export function capeWaveFive(stockClick = PERFECT_STOCK_CLICK): ScriptedWave {
-  return { script: capeScript(stockClick), game: { firstCallChange: waveTick(EXTENDED_CALL_CHANGE) } };
+  return {
+    script: capeScript(stockClick),
+    teammates: [attackerBlockingLastWest()],
+    game: { firstCallChange: waveTick(EXTENDED_CALL_CHANGE) },
+  };
+}
+
+/** Returns an attacker who waits by the fighter cave, then blocks the last runner's west movement once it spawns. */
+function attackerBlockingLastWest(): Teammate {
+  return {
+    start: ATTACKER_START,
+    role: "attacker",
+    script: function* (a) {
+      yield* a.waitUntil(() => a.runner(LAST_RUNNER) !== undefined);
+      yield* a.walkTo(WEST_MOVEMENT_END);
+      a.note("attacker blocking");
+    },
+  };
 }
 
 function capeScript(stockClick: number): ScriptedWave["script"] {
@@ -36,7 +58,7 @@ function capeScript(stockClick: number): ScriptedWave["script"] {
     const { lastWentWest, firstCall, missing } = yield* holdTrapFood(d);
     // a free movement ends by the cycle start, so a blocked west runner is a tile short by now
     yield* d.waitUntilTime(36.0);
-    const lastUnblockedWest = lastWentWest && sameTile(d.runner(5)?.position ?? RUNNER_SPAWN, WEST_MOVEMENT_END);
+    const lastUnblockedWest = lastWentWest && sameTile(d.runner(LAST_RUNNER)?.position ?? RUNNER_SPAWN, WEST_MOVEMENT_END);
     if (missing > 0) {
       yield* d.waitUntil(() => d.call !== firstCall);
       yield* d.dropCall(missing);
@@ -76,7 +98,7 @@ function* holdTrapFood(d: DefenderApi): ScriptSteps<{ lastWentWest: boolean; fir
   yield* d.dropCallOnArrival(1);
   yield* d.waitUntilTime(32.4);
   yield* d.take(DECOY, decoy);
-  const lastWentWest = (yield* d.firstMovementOf(5)) === "west";
+  const lastWentWest = (yield* d.firstMovementOf(LAST_RUNNER)) === "west";
   const firstCall = d.call;
   if (lastWentWest) {
     yield* d.startWalking(NORTH_WEST_OF_TRAP);

@@ -26,8 +26,14 @@ const TAB_STATE = "#00ff00";
 // the chat's frame inset from its edges (162.57), holding the message lines (162.59) and the input line (162.58)
 const FRAME = { x: 7, y: 6, width: CHATBOX.width - 14, height: CHAT_HEIGHT - 12 };
 const INPUT_HEIGHT = 16;
-const LINES = { x: FRAME.x + 3, bottom: FRAME.y + FRAME.height - INPUT_HEIGHT, height: 14 };
-const SCROLLBAR = { x: FRAME.x + FRAME.width - 16, y: FRAME.y, width: 16, height: FRAME.height - INPUT_HEIGHT };
+const LINES = { bottom: FRAME.y + FRAME.height - INPUT_HEIGHT, height: 14 };
+const SCROLLBAR = { y: FRAME.y, width: 16, height: FRAME.height - INPUT_HEIGHT };
+// the scrollbar against either side of the frame (varbit 6374, script 923), and the message lines beside it, drawn 3 in
+const SIDES = {
+  left: { scrollbarX: FRAME.x - 1, linesX: FRAME.x + SCROLLBAR.width - 1 + 3 },
+  right: { scrollbarX: FRAME.x + FRAME.width - SCROLLBAR.width, linesX: FRAME.x + 3 },
+} as const;
+type Side = (typeof SIDES)[keyof typeof SIDES];
 // the line above the input line, 15 pixels up from the frame's bottom (script 923)
 const DIVIDER_Y = FRAME.y + FRAME.height - 16;
 const THUMB_END = 5;
@@ -58,27 +64,37 @@ export interface ChatboxFrame {
   readonly name: string;
   readonly pointer: Point | null;
   readonly transparent: boolean;
+  readonly scrollbarLeft: boolean;
+}
+
+/** The chatbox settings that change which of its parts take clicks. */
+export interface ChatboxClicks {
+  /** Whether a transparent chatbox lets clicks on its messages through (client script 923). */
+  readonly clickThrough: boolean;
+  readonly scrollbarLeft: boolean;
 }
 
 /**
- * Returns whether the chatbox covers the point, so clicks there don't reach the game view. A transparent chatbox set to
- * let clicks through only keeps them on its tab bar and scrollbar (client script 923).
+ * Returns whether the chatbox covers the point, so clicks there don't reach the game view. Letting clicks through only
+ * keeps them on its tab bar and scrollbar.
  */
-export function inChatbox(view: Size, point: Point, clickThrough: boolean): boolean {
+export function inChatbox(view: Size, point: Point, { clickThrough, scrollbarLeft }: ChatboxClicks): boolean {
   const top = view.height - CHATBOX.height;
   if (point.x >= CHATBOX.width || point.y < top) {
     return false;
   }
+  const x = side(scrollbarLeft).scrollbarX;
   const onScrollbar =
-    point.x >= SCROLLBAR.x && point.x < SCROLLBAR.x + SCROLLBAR.width && point.y >= top + SCROLLBAR.y && point.y < top + SCROLLBAR.y + SCROLLBAR.height;
+    point.x >= x && point.x < x + SCROLLBAR.width && point.y >= top + SCROLLBAR.y && point.y < top + SCROLLBAR.y + SCROLLBAR.height;
   return !clickThrough || point.y >= view.height - TAB_BAR_HEIGHT || onScrollbar;
 }
 
 /** Draws the chatbox with the All tab open: the game's messages, newest at the bottom, and the player's input line. */
-export function drawChatbox(canvas: GuiCanvas, { messages, name, pointer, transparent }: ChatboxFrame): void {
+export function drawChatbox(canvas: GuiCanvas, { messages, name, pointer, transparent, scrollbarLeft }: ChatboxFrame): void {
   const { ctx, assets, view } = canvas;
   const top = view.height - CHATBOX.height;
   const style = transparent ? STYLES.transparent : STYLES.solid;
+  const { linesX, scrollbarX } = side(scrollbarLeft);
   if (transparent) {
     drawTransparentBackground(ctx, top);
   } else {
@@ -89,15 +105,19 @@ export function drawChatbox(canvas: GuiCanvas, { messages, name, pointer, transp
   const shown = Math.floor(SCROLLBAR.height / LINES.height);
   messages.slice(-shown).reverse().forEach((message, i) => {
     const lineTop = top + LINES.bottom - (i + 1) * LINES.height;
-    font.draw(ctx, [{ text: message.text, color: style.text }], { x: LINES.x, y: lineTop + font.ascent }, style.shadow);
+    font.draw(ctx, [{ text: message.text, color: style.text }], { x: linesX, y: lineTop + font.ascent }, style.shadow);
   });
   const input: TextRun[] = [
     { text: `${name}: `, color: style.text },
     { text: "*", color: style.input },
   ];
   font.draw(ctx, input, { x: FRAME.x, y: top + LINES.bottom + font.ascent }, style.shadow);
-  drawScrollbar(canvas, { top, style, scrollHeight: Math.max(messages.length, shown) * LINES.height });
+  drawScrollbar(canvas, { x: scrollbarX, top, style, scrollHeight: Math.max(messages.length, shown) * LINES.height });
   drawTabBar(canvas, view.height - TAB_BAR_HEIGHT, pointer);
+}
+
+function side(scrollbarLeft: boolean): Side {
+  return scrollbarLeft ? SIDES.left : SIDES.right;
 }
 
 // black strips, more opaque toward the bottom, and white lines across the top and above the input line
@@ -116,10 +136,10 @@ function drawTransparentBackground(ctx: CanvasRenderingContext2D, top: number): 
 }
 
 // the scrollbar scrolled to the bottom: arrows at the ends, and a thumb with rounded ends sized to the part shown
-function drawScrollbar({ ctx, assets }: GuiCanvas, { top, style, scrollHeight }: { top: number; style: Style; scrollHeight: number }): void {
+function drawScrollbar({ ctx, assets }: GuiCanvas, { x, top, style, scrollHeight }: { x: number; top: number; style: Style; scrollHeight: number }): void {
   const sprite = (id: number) => assets.sprites.get(id)!;
   const parts = style.scrollbar;
-  const { x, width, height } = SCROLLBAR;
+  const { width, height } = SCROLLBAR;
   const y = top + SCROLLBAR.y;
   const track = height - 2 * width;
   const thumb = Math.max(2 * THUMB_END, Math.floor((height * track) / scrollHeight));

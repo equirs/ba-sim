@@ -34,6 +34,8 @@ const display: DisplayOptions = {
   transparentChatbox: true,
   clickThroughChatbox: true,
   transparentSidePanel: true,
+  chatScrollbarLeft: true,
+  mouseTooltips: true,
 };
 const views = new ViewSwitch(
   new CanvasRenderer(required<HTMLCanvasElement>(view, "#game"), markers, display),

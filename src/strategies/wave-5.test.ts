@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../sim/schedule";
 import { sweep, type SweepResult } from "../sim/scripting/sweep";
-import { collectorBlocking } from "./collector";
-import { capeWaveFive, WEST_MOVEMENT_END } from "./wave-5";
+import { capeWaveFive } from "./wave-5";
 
 const results = sweep({ wave: 5, ...capeWaveFive(), depth: 1 });
+const unblocked = sweep({ wave: 5, ...capeWaveFive(), teammates: [], depth: 1 });
 
 function slowestWithLast(direction: string, from = results): number {
   const last = (result: SweepResult) => result.movements.at(-1) === direction;
@@ -21,8 +21,13 @@ describe("cape wave 5", () => {
     expect(slowestWithLast("e")).toBeLessThanOrEqual(46.2);
   });
 
+  it("kills a last west runner blocked by the attacker by 46.2, as with a last east runner", () => {
+    expect(slowestWithLast("w")).toBeLessThanOrEqual(46.2);
+    expect(results.some((result) => result.notes.some((note) => note.label === "repaired the trap"))).toBe(false);
+  });
+
   it("kills a last unblocked west runner by 49.8 with a repair after the multikill", () => {
-    expect(slowestWithLast("w")).toBeLessThanOrEqual(49.8);
+    expect(slowestWithLast("w", unblocked)).toBeLessThanOrEqual(49.8);
   });
 
   it("kills every runner as fast when stocking a tick late", () => {
@@ -32,11 +37,5 @@ describe("cape wave 5", () => {
 
   it("stays out of sight of the healer spawning at 12.0", () => {
     expect(results.flatMap((result) => result.notes).filter((note) => note.label.startsWith("seen"))).toEqual([]);
-  });
-
-  it("kills a last west runner blocked by the collector by 46.2, as with a last east runner", () => {
-    const blocked = sweep({ wave: 5, ...capeWaveFive(), depth: 1, teammates: [collectorBlocking(5, WEST_MOVEMENT_END)] });
-    expect(slowestWithLast("w", blocked)).toBeLessThanOrEqual(46.2);
-    expect(blocked.some((result) => result.notes.some((note) => note.label === "repaired the trap"))).toBe(false);
   });
 });

@@ -21,6 +21,10 @@ export interface DisplayOptions {
   /** Whether clicks on a transparent chatbox's messages reach the game, which the client also offers. */
   clickThroughChatbox: boolean;
   transparentSidePanel: boolean;
+  /** Whether the chatbox scrollbar is on its left, like the client's Chatbox scrollbar position setting. */
+  chatScrollbarLeft: boolean;
+  /** Whether a box under the cursor names the left-click option, like RuneLite's Mouse Tooltips plugin. */
+  mouseTooltips: boolean;
   /** Whether the 3D camera turns the other way, like RuneLite's Camera plugin option. */
   invertYaw: boolean;
   invertPitch: boolean;

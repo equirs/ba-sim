@@ -41,7 +41,7 @@ export interface GuiFrame {
 
 /**
  * Draws the client's interface over the game view in the resizable classic layout: the click cross, the defender's
- * interface, the minimap, the chatbox, the side panel's inventory, the right-click menu and both mouseover tooltips. It
+ * interface, the minimap, the chatbox, the side panel's inventory, the right-click menu and the mouseover tooltips. It
  * finds the options under the pointer where it covers the view.
  */
 export class ClientGui {
@@ -87,8 +87,11 @@ export class ClientGui {
   /** Returns whether the interface covers the point, so clicks there don't reach the game view. */
   covers(point: Point): boolean {
     const view = this.size();
-    const clickThrough = this.display.transparentChatbox && this.display.clickThroughChatbox;
-    return inSidePanel(view, point) || inChatbox(view, point, clickThrough) || this.minimap.covers(view, point);
+    const clicks = {
+      clickThrough: this.display.transparentChatbox && this.display.clickThroughChatbox,
+      scrollbarLeft: this.display.chatScrollbarLeft,
+    };
+    return inSidePanel(view, point) || inChatbox(view, point, clicks) || this.minimap.covers(view, point);
   }
 
   /** Returns the tile a click on the minimap walks to, or null when the point is off the map. */
@@ -129,6 +132,7 @@ export class ClientGui {
       name: PLAYER_NAME,
       pointer: this.menu.isOpen ? null : pointer,
       transparent: this.display.transparentChatbox,
+      scrollbarLeft: this.display.chatScrollbarLeft,
     });
     const highlighted = this.display.highlightCalledFood ? game.call : null;
     drawSidePanel(canvas, {
@@ -142,7 +146,7 @@ export class ClientGui {
       return;
     }
     drawMouseover(canvas, options);
-    if (pointer !== null) {
+    if (pointer !== null && this.display.mouseTooltips) {
       drawCursorTooltip(canvas, options, pointer);
     }
   }

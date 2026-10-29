@@ -9,6 +9,22 @@ import { bindScriptSelect } from "./script-select";
 // a runner without free movements, when listing each runner's
 const NONE = "-";
 
+// the display options by the checkbox that sets each
+const DISPLAY_TOGGLES = {
+  quality: "showFoodQuality",
+  "called-food": "highlightCalledFood",
+  "runner-state": "showRunnerState",
+  "predicted-path": "showPredictedPath",
+  "npc-true-tiles": "showNpcTrueTiles",
+  "invert-yaw": "invertYaw",
+  "invert-pitch": "invertPitch",
+  "transparent-chatbox": "transparentChatbox",
+  "click-through-chatbox": "clickThroughChatbox",
+  "transparent-side-panel": "transparentSidePanel",
+  "chat-scrollbar-left": "chatScrollbarLeft",
+  "mouse-tooltips": "mouseTooltips",
+} as const satisfies Record<string, keyof DisplayOptions>;
+
 export interface ViewSettings {
   readonly display: DisplayOptions;
   readonly views: ViewSwitch;
@@ -20,36 +36,22 @@ export interface ViewSettings {
  */
 export function bindSettings(root: HTMLElement, timeline: Timeline, { display, views }: ViewSettings, onRestart: () => void): void {
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
-  const quality = required<HTMLInputElement>(root, "[data-setting=quality]");
-  const calledFood = required<HTMLInputElement>(root, "[data-setting=called-food]");
-  const runnerState = required<HTMLInputElement>(root, "[data-setting=runner-state]");
-  const predictedPath = required<HTMLInputElement>(root, "[data-setting=predicted-path]");
-  const npcTrueTiles = required<HTMLInputElement>(root, "[data-setting=npc-true-tiles]");
-  const invertYaw = required<HTMLInputElement>(root, "[data-setting=invert-yaw]");
-  const invertPitch = required<HTMLInputElement>(root, "[data-setting=invert-pitch]");
-  const transparentChatbox = required<HTMLInputElement>(root, "[data-setting=transparent-chatbox]");
-  const clickThroughChatbox = required<HTMLInputElement>(root, "[data-setting=click-through-chatbox]");
-  const transparentSidePanel = required<HTMLInputElement>(root, "[data-setting=transparent-side-panel]");
+  const toggles = Object.entries(DISPLAY_TOGGLES).map(([setting, option]) => ({
+    input: required<HTMLInputElement>(root, `[data-setting=${setting}]`),
+    option,
+  }));
   const syncView = () => {
     views.showThreeD(threeD.checked).catch((error: unknown) => {
       // e.g. a browser without WebGL
       console.error("The 3D view failed to start", error);
       threeD.checked = false;
     });
-    display.showFoodQuality = quality.checked;
-    display.highlightCalledFood = calledFood.checked;
-    display.showRunnerState = runnerState.checked;
-    display.showPredictedPath = predictedPath.checked;
-    display.showNpcTrueTiles = npcTrueTiles.checked;
-    display.invertYaw = invertYaw.checked;
-    display.invertPitch = invertPitch.checked;
-    display.transparentChatbox = transparentChatbox.checked;
-    display.clickThroughChatbox = clickThroughChatbox.checked;
-    display.transparentSidePanel = transparentSidePanel.checked;
+    for (const { input, option } of toggles) {
+      display[option] = input.checked;
+    }
   };
-  const toggles = [threeD, quality, calledFood, runnerState, predictedPath, npcTrueTiles, invertYaw, invertPitch, transparentChatbox, clickThroughChatbox, transparentSidePanel];
-  for (const toggle of toggles) {
-    toggle.addEventListener("change", syncView);
+  for (const input of [threeD, ...toggles.map((toggle) => toggle.input)]) {
+    input.addEventListener("change", syncView);
   }
   syncView();
   const selectedScript = bindScriptSelect(root);

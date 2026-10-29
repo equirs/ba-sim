@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DefenderScript } from "./script";
-import { waveOne } from "../../strategies/wave-1";
+import { waveOneCaveBlock } from "../../strategies/wave-1";
 import { permutations, play, sweep } from "./sweep";
 import { tile } from "../tile";
 
@@ -17,7 +17,7 @@ describe("permutations", () => {
 
 describe("sweep", () => {
   it("matches playing every permutation, though it plays each distinct wave once", () => {
-    const options = { wave: 1, script: waveOne(), depth: 2 };
+    const options = { wave: 1, script: waveOneCaveBlock, depth: 2 };
     const results = sweep(options);
     expect(results).toEqual(results.map(({ movements }) => play(options, movements)));
     expect(new Set(results.map(({ usedMovements }) => usedMovements.join())).size).toBeLessThan(results.length);
