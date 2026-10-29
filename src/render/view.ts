@@ -18,6 +18,8 @@ export interface DisplayOptions {
   showNpcTrueTiles: boolean;
   /** Whether the chatbox and side panel let the game show through, like the client's settings of those names. */
   transparentChatbox: boolean;
+  /** Whether clicks on a transparent chatbox's messages reach the game, which the client also offers. */
+  clickThroughChatbox: boolean;
   transparentSidePanel: boolean;
   /** Whether the 3D camera turns the other way, like RuneLite's Camera plugin option. */
   invertYaw: boolean;

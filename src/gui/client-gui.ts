@@ -87,7 +87,8 @@ export class ClientGui {
   /** Returns whether the interface covers the point, so clicks there don't reach the game view. */
   covers(point: Point): boolean {
     const view = this.size();
-    return inSidePanel(view, point) || inChatbox(view, point) || this.minimap.covers(view, point);
+    const clickThrough = this.display.transparentChatbox && this.display.clickThroughChatbox;
+    return inSidePanel(view, point) || inChatbox(view, point, clickThrough) || this.minimap.covers(view, point);
   }
 
   /** Returns the tile a click on the minimap walks to, or null when the point is off the map. */

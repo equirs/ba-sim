@@ -32,6 +32,7 @@ const display: DisplayOptions = {
   invertYaw: false,
   invertPitch: false,
   transparentChatbox: true,
+  clickThroughChatbox: true,
   transparentSidePanel: true,
 };
 const views = new ViewSwitch(

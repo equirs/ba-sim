@@ -28,6 +28,7 @@ export function bindSettings(root: HTMLElement, timeline: Timeline, { display, v
   const invertYaw = required<HTMLInputElement>(root, "[data-setting=invert-yaw]");
   const invertPitch = required<HTMLInputElement>(root, "[data-setting=invert-pitch]");
   const transparentChatbox = required<HTMLInputElement>(root, "[data-setting=transparent-chatbox]");
+  const clickThroughChatbox = required<HTMLInputElement>(root, "[data-setting=click-through-chatbox]");
   const transparentSidePanel = required<HTMLInputElement>(root, "[data-setting=transparent-side-panel]");
   const syncView = () => {
     views.showThreeD(threeD.checked).catch((error: unknown) => {
@@ -43,9 +44,10 @@ export function bindSettings(root: HTMLElement, timeline: Timeline, { display, v
     display.invertYaw = invertYaw.checked;
     display.invertPitch = invertPitch.checked;
     display.transparentChatbox = transparentChatbox.checked;
+    display.clickThroughChatbox = clickThroughChatbox.checked;
     display.transparentSidePanel = transparentSidePanel.checked;
   };
-  const toggles = [threeD, quality, calledFood, runnerState, predictedPath, npcTrueTiles, invertYaw, invertPitch, transparentChatbox, transparentSidePanel];
+  const toggles = [threeD, quality, calledFood, runnerState, predictedPath, npcTrueTiles, invertYaw, invertPitch, transparentChatbox, clickThroughChatbox, transparentSidePanel];
   for (const toggle of toggles) {
     toggle.addEventListener("change", syncView);
   }

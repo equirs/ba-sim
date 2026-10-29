@@ -60,9 +60,18 @@ export interface ChatboxFrame {
   readonly transparent: boolean;
 }
 
-/** Returns whether the chatbox covers the point, so clicks there don't reach the game view. */
-export function inChatbox(view: Size, point: Point): boolean {
-  return point.x < CHATBOX.width && point.y >= view.height - CHATBOX.height;
+/**
+ * Returns whether the chatbox covers the point, so clicks there don't reach the game view. A transparent chatbox set to
+ * let clicks through only keeps them on its tab bar and scrollbar (client script 923).
+ */
+export function inChatbox(view: Size, point: Point, clickThrough: boolean): boolean {
+  const top = view.height - CHATBOX.height;
+  if (point.x >= CHATBOX.width || point.y < top) {
+    return false;
+  }
+  const onScrollbar =
+    point.x >= SCROLLBAR.x && point.x < SCROLLBAR.x + SCROLLBAR.width && point.y >= top + SCROLLBAR.y && point.y < top + SCROLLBAR.y + SCROLLBAR.height;
+  return !clickThrough || point.y >= view.height - TAB_BAR_HEIGHT || onScrollbar;
 }
 
 /** Draws the chatbox with the All tab open: the game's messages, newest at the bottom, and the player's input line. */
