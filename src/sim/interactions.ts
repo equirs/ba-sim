@@ -1,4 +1,4 @@
-import { DEFENDER_DISPENSER } from "./arena-layout";
+import { DEFENDER_DISPENSER, DEFENDER_DISPENSER_OBJECT } from "./arena-layout";
 import type { Target } from "./commands";
 import { startRepair, stock, take } from "./defender-actions";
 import type { Game } from "./game";
@@ -7,10 +7,11 @@ import { findPath } from "./pathing";
 import type { Player } from "./player";
 import { chebyshev, sameTile, tile, type Tile } from "./tile";
 
-/** Sets the player walking to the closest tile they can operate the target from. */
+/** Sets the player walking to the closest tile they can operate the target from, to face it once there. */
 export function startInteraction(game: Game, player: Player, target: Target): void {
   player.interaction = target;
   player.follow(interactionPath(game, player.position, target));
+  player.requestFace(targetTile(game, target));
 }
 
 /** Returns the checkpoints from a tile to the closest tile the target can be operated from. */
@@ -68,6 +69,18 @@ function inRange(game: Game, player: Player, target: Target): boolean {
   const { x, y } = player.position;
   const adjacent = chebyshev(player.position, target.tile) === 1;
   return player.stalledLastTick && adjacent && game.map.canStep(player.position, target.tile.x - x, target.tile.y - y);
+}
+
+// every target is a single tile
+function targetTile(game: Game, target: Target): Tile {
+  switch (target.kind) {
+    case "ground-item":
+      return target.tile;
+    case "dispenser":
+      return DEFENDER_DISPENSER_OBJECT;
+    case "trap":
+      return game.traps[target.trap].tile;
+  }
 }
 
 function operableTiles(game: Game, target: Target): Tile[] {

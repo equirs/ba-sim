@@ -28,8 +28,11 @@ export class Player {
   /** Ticks left of an emote's movement stall. */
   stallTicks = 0;
   stalledLastTick = false;
+  /** The tile the player turned to face since their last step, if any. */
+  facing: Tile | null = null;
   private stalledThisTick = false;
   private checkpoints: Tile[] = [];
+  private faceRequest: Tile | null = null;
 
   constructor(public position: Tile) {
     this.previousPosition = position;
@@ -45,7 +48,24 @@ export class Player {
   }
 
   walkTo(map: CollisionMap, target: Tile): void {
+    this.faceRequest = null;
     this.checkpoints = findPath(map, this.position, target);
+  }
+
+  /** Asks the player to face a tile, e.g. an object they clicked. The client turns them once they stand still. */
+  requestFace(t: Tile): void {
+    this.faceRequest = t;
+  }
+
+  /** Turns to the requested tile if the player stood still this tick, or forgets the last turn if they stepped. */
+  settleFacing(): void {
+    if (this.stepsThisTick.length > 0) {
+      this.facing = null;
+    } else if (this.faceRequest !== null) {
+      // a target on the player's own tile leaves them facing the way they were
+      this.facing = sameTile(this.faceRequest, this.position) ? this.facing : this.faceRequest;
+      this.faceRequest = null;
+    }
   }
 
   follow(checkpoints: Tile[]): void {

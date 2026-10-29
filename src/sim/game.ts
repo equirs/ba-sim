@@ -104,6 +104,7 @@ export class Game {
       this.runners.spawnIfRoom(this);
     }
     input.forEach(({ participant, commands }) => this.tickParticipant(participant.player, commands));
+    this.participants.forEach(({ player }) => player.settleFacing());
     this.defenderView.update(this.runners.list, this.defender.position);
   }
 

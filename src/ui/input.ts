@@ -73,11 +73,14 @@ export class ViewInput {
   private press(event: PointerEvent): void {
     const point = this.pointIn(event);
     // as in the client, any click while its menu is open picks the line under it, or just closes the menu
-    const menu = this.parts.gui()?.menu;
-    if (menu?.isOpen) {
-      const entry = menu.entryAt(point);
-      menu.close();
+    const gui = this.parts.gui();
+    if (gui?.menu.isOpen) {
+      const entry = gui.menu.entryAt(point);
+      gui.menu.close();
       entry?.select();
+      if (entry?.command !== undefined) {
+        gui.cross.show(entry.command, point, performance.now());
+      }
       return;
     }
     if (event.button === 0 && this.holdItem(event, point)) {
@@ -89,6 +92,7 @@ export class ViewInput {
       const top = options[0];
       if (top !== undefined) {
         this.parts.timeline.push(top.command);
+        gui?.cross.show(top.command, point, performance.now());
       }
     } else if (event.button === 2) {
       this.openMenu(point, options, event.shiftKey);
@@ -110,7 +114,7 @@ export class ViewInput {
 
   private release(event: PointerEvent): void {
     const gui = this.parts.gui();
-    if (event.button !== 0 || !gui?.drag.isHeld) {
+    if (event.button !== 0 || !gui?.drag.held) {
       return;
     }
     const point = this.pointIn(event);

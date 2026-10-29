@@ -14,7 +14,6 @@ import { CameraKeys } from "./ui/camera-keys";
 import { ViewInput } from "./ui/input";
 import { InventoryPanel } from "./ui/inventory-panel";
 import { bindMarkersPanel } from "./ui/markers-panel";
-import { MessageLog } from "./ui/message-log";
 import { bindSettings, readOptions } from "./ui/settings-panel";
 import { TimelineControls } from "./ui/timeline-controls";
 
@@ -53,7 +52,6 @@ const views = new ViewSwitch(
 );
 const hud = new Hud(required(document, "#hud"), timeline);
 const inventory = new InventoryPanel(required(document, "#inventory"), timeline, display);
-const messages = new MessageLog(required(document, "#messages"), timeline);
 const clock = new TickClock(() => timeline.step());
 const cameraKeys = new CameraKeys();
 // waves start paused, so the first clicks can be lined up before any time passes
@@ -93,7 +91,6 @@ function frame(now: number): void {
   gui?.render(game, timeline.shownInventory, hover.point, hover.options());
   hud.update(views.hoveredTile);
   inventory.update();
-  messages.update();
   controls.update();
   requestAnimationFrame(frame);
 }

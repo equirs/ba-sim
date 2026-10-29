@@ -22,14 +22,14 @@ const TAB_X = [4, 38, 71, 104, 137, 170, 204];
 const TAB = { width: 33, height: 36 };
 // the inventory's 4 by 7 slots inside the tab's 190 by 261 content
 const SLOTS = { x: 25 + 16, y: 37 + 8, width: 36, height: 32, pitchX: 42, pitchY: 36, columns: 4, rows: 7 };
-// the client draws a dragged item at half opacity
-const DRAGGED_ALPHA = 0.5;
+// the client draws an item at half opacity from when it is pressed until it is let go
+const HELD_ALPHA = 0.5;
 
 /** The inventory as the side panel draws it. */
 export interface ShownInventory {
   readonly slots: readonly (ItemKind | null)[];
-  /** The item held in a drag and how far it has moved from its slot. */
-  readonly dragged: { readonly slot: number; readonly offset: Point } | null;
+  /** The item held down with the mouse and how far it has been dragged from its slot. */
+  readonly held: { readonly slot: number; readonly offset: Point } | null;
   /** The kind of item to outline, if any. */
   readonly highlighted: ItemKind | null;
 }
@@ -58,7 +58,7 @@ export function slotAt(view: Size, point: Point): number | null {
 }
 
 /** Draws the side panel with the inventory tab open and its items. */
-export function drawSidePanel({ ctx, assets, view }: GuiCanvas, { slots, dragged, highlighted }: ShownInventory): void {
+export function drawSidePanel({ ctx, assets, view }: GuiCanvas, { slots, held, highlighted }: ShownInventory): void {
   const { x, y } = panelOrigin(view);
   const sprite = (id: number) => assets.sprites.get(id)!;
   ctx.fillStyle = ctx.createPattern(sprite(SPRITES.panelBackground), "repeat")!;
@@ -82,15 +82,15 @@ export function drawSidePanel({ ctx, assets, view }: GuiCanvas, { slots, dragged
     ctx.drawImage(image, at.x, at.y);
   };
   slots.forEach((item, slot) => {
-    if (item !== null && slot !== dragged?.slot) {
+    if (item !== null && slot !== held?.slot) {
       drawItem(item, slotCorner(x, y, slot));
     }
   });
-  const held = dragged === null ? null : slots[dragged.slot];
-  if (dragged !== null && held !== null && held !== undefined) {
-    const corner = slotCorner(x, y, dragged.slot);
-    ctx.globalAlpha = DRAGGED_ALPHA;
-    drawItem(held, { x: corner.x + dragged.offset.x, y: corner.y + dragged.offset.y });
+  const heldItem = held === null ? null : slots[held.slot];
+  if (held !== null && heldItem !== null && heldItem !== undefined) {
+    const corner = slotCorner(x, y, held.slot);
+    ctx.globalAlpha = HELD_ALPHA;
+    drawItem(heldItem, { x: corner.x + held.offset.x, y: corner.y + held.offset.y });
     ctx.globalAlpha = 1;
   }
 }

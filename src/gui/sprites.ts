@@ -13,6 +13,9 @@ export const SPRITES = {
   timerIcon: 771,
 } as const;
 
+/** The click cross, whose frames the GUI export writes as sprite-<id>-<frame>.png. */
+export const CROSS_SPRITE = 299;
+
 /** The side panel's tab icons, left to right: combat to magic on top, then clan chat to music below. */
 export const TAB_ICONS = {
   top: [168, 898, 899, 900, 901, 902, 903],

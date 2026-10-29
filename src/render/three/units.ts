@@ -75,7 +75,11 @@ export class Units {
     const player = game.defender;
     const steps = player.stepsThisTick;
     this.player.position.copy(terrain.at(positionAlong(player.previousPosition, steps, progress)));
-    this.player.rotation.y = this.faceAlong(player, steps.at(-2) ?? player.previousPosition, steps.at(-1) ?? player.previousPosition);
+    const { facing: faced } = player;
+    this.player.rotation.y =
+      faced === null
+        ? this.faceAlong(player, steps.at(-2) ?? player.previousPosition, steps.at(-1) ?? player.previousPosition)
+        : facing(faced.x - player.position.x, faced.y - player.position.y);
     if (this.hammer !== null) {
       this.hammer.visible = game.options.hammerEquipped;
     }

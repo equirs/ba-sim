@@ -6,6 +6,7 @@ import type { MenuEntry } from "../ui/context-menu";
 import { ItemDrag } from "../ui/item-drag";
 import type { MenuOption } from "../ui/menu-options";
 import { drawBaWidget } from "./ba-widget";
+import { ClickCross } from "./click-cross";
 import type { GuiAssets } from "./gui-assets";
 import { drawCursorTooltip, drawMouseover } from "./mouseover";
 import { RightClickMenu } from "./right-click-menu";
@@ -15,14 +16,15 @@ import type { GuiCanvas, Size } from "./gui-canvas";
 type Slots = readonly (ItemKind | null)[];
 
 /**
- * Draws the client's interface over the game view in the resizable classic layout: the defender's interface, the side
- * panel's inventory, the right-click menu and both mouseover tooltips. It finds the options under the pointer where it
+ * Draws the client's interface over the game view in the resizable classic layout: the click cross, the defender's
+ * interface, the side panel's inventory, the right-click menu and both mouseover tooltips. It finds the options under the pointer where it
  * covers the view.
  */
 export class ClientGui {
   readonly canvas: HTMLCanvasElement;
   readonly menu: RightClickMenu;
   readonly drag = new ItemDrag();
+  readonly cross = new ClickCross();
   private readonly ctx: CanvasRenderingContext2D;
 
   constructor(
@@ -70,9 +72,11 @@ export class ClientGui {
     // the client's art is pixel art, so it scales without blurring
     this.ctx.imageSmoothingEnabled = false;
     this.ctx.clearRect(0, 0, view.width, view.height);
+    // the client draws the cross with the game view, under its interfaces
+    this.cross.draw(canvas, performance.now());
     drawBaWidget(canvas, game);
     const highlighted = this.display.highlightCalledFood ? game.call : null;
-    drawSidePanel(canvas, { slots, dragged: this.drag.dragged, highlighted });
+    drawSidePanel(canvas, { slots, held: this.drag.held, highlighted });
     if (this.menu.isOpen) {
       this.menu.draw(canvas, pointer);
       return;

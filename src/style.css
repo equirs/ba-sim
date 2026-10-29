@@ -215,16 +215,10 @@ body {
 }
 
 /* half opacity, as the client draws a dragged item */
-.inventory__slot--dragged {
+.inventory__slot--held {
   position: relative;
   z-index: 1;
   opacity: 0.5;
-}
-
-.messages {
-  min-height: 7.5em;
-  font-size: 13px;
-  color: var(--muted);
 }
 
 .context-menu {

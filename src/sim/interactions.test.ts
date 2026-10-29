@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFENDER_DISPENSER, EAST_TRAP } from "./arena-layout";
+import { DEFENDER_DISPENSER, DEFENDER_DISPENSER_OBJECT, EAST_TRAP } from "./arena-layout";
 import { testGame } from "./test-game";
 import { tile } from "./tile";
 
@@ -212,5 +212,42 @@ describe("trap repair", () => {
     input.push({ type: "interact", target: { kind: "trap", trap: "east" } });
     game.tick();
     expect(game.messages.at(-1)?.text).toBe("You need a hammer to fix the trap.");
+  });
+});
+
+describe("facing", () => {
+  it("turns to the object once the player stands still", () => {
+    const { game, input } = testGame();
+    game.defender.position = tile(34, 18);
+    input.push({ type: "interact", target: { kind: "dispenser" } });
+    game.tick();
+    game.tick();
+    expect(game.defender.position).toEqual(DEFENDER_DISPENSER);
+    expect(game.defender.facing).toBeNull();
+    game.tick();
+    expect(game.defender.facing).toEqual(DEFENDER_DISPENSER_OBJECT);
+  });
+
+  it("keeps facing the trap while repairing it", () => {
+    const { game, input } = testGame();
+    game.traps.east.charges = 0;
+    game.defender.position = tile(EAST_TRAP.x, EAST_TRAP.y + 1);
+    game.defender.inventory.add("logs");
+    input.push({ type: "interact", target: { kind: "trap", trap: "east" } });
+    game.tick();
+    game.tick();
+    expect(game.defender.activity?.kind).toBe("repair");
+    expect(game.defender.facing).toEqual(EAST_TRAP);
+  });
+
+  it("forgets the turn when a walk replaces the interaction", () => {
+    const { game, input } = testGame();
+    game.defender.position = tile(34, 18);
+    input.push({ type: "interact", target: { kind: "dispenser" } });
+    game.tick();
+    input.push({ type: "walk", target: tile(34, 18) });
+    game.tick();
+    game.tick();
+    expect(game.defender.facing).toBeNull();
   });
 });

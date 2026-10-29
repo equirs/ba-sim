@@ -1,3 +1,4 @@
+import type { Command } from "../sim/commands";
 import { menuLabel, type MenuText } from "./menu-options";
 
 // how far the pointer can drift outside the menu before it closes, as in OSRS
@@ -5,6 +6,8 @@ const CLOSE_MARGIN = 10;
 
 export interface MenuEntry extends MenuText {
   readonly select: () => void;
+  /** The command the entry queues, if any. */
+  readonly command?: Command;
 }
 
 /** An OSRS-style right-click menu that closes when the pointer leaves it. */

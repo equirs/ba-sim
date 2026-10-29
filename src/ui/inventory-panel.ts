@@ -42,11 +42,11 @@ export class InventoryPanel {
       }
     });
     this.shown = shown;
-    const dragged = this.drag.dragged;
+    const held = this.drag.held;
     this.slots.forEach((button, slot) => {
-      const isDragged = slot === dragged?.slot;
-      button.classList.toggle("inventory__slot--dragged", isDragged);
-      button.style.translate = isDragged ? `${dragged.offset.x}px ${dragged.offset.y}px` : "";
+      const isHeld = slot === held?.slot;
+      button.classList.toggle("inventory__slot--held", isHeld);
+      button.style.translate = isHeld ? `${held.offset.x}px ${held.offset.y}px` : "";
     });
   }
 

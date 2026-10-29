@@ -12,10 +12,15 @@ describe("item drag", () => {
     expect(pressed().release(4, { x: 102, y: 101 }, 500)).toEqual({ kind: "click" });
   });
 
+  it("holds the item in its slot until the press becomes a drag", () => {
+    expect(pressed().held).toEqual({ slot: 4, offset: { x: 0, y: 0 } });
+  });
+
   it("clicks when moved before the drag delay", () => {
     const drag = pressed();
     drag.move({ x: 140, y: 100 }, 50);
     expect(drag.dragged).toBeNull();
+    expect(drag.held).toEqual({ slot: 4, offset: { x: 0, y: 0 } });
     expect(drag.release(5, { x: 140, y: 100 }, 60)).toEqual({ kind: "click" });
   });
 
@@ -24,7 +29,7 @@ describe("item drag", () => {
     drag.move({ x: 106, y: 100 }, 120);
     expect(drag.dragged).toEqual({ slot: 4, offset: { x: 6, y: 0 } });
     expect(drag.release(9, { x: 120, y: 140 }, 300)).toEqual({ kind: "swap", from: 4, to: 9 });
-    expect(drag.isHeld).toBe(false);
+    expect(drag.held).toBeNull();
   });
 
   it("stays a drag when moved back over its own slot, which does nothing", () => {

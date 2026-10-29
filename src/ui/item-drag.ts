@@ -12,30 +12,31 @@ export type DragResult = { readonly kind: "click" } | { readonly kind: "swap"; r
  * and moved far enough. Otherwise the release clicks the item.
  */
 export class ItemDrag {
-  private held: { readonly slot: number; readonly from: Point; readonly since: number } | null = null;
+  private pressed: { readonly slot: number; readonly from: Point; readonly since: number } | null = null;
   private dragging = false;
   private at: Point = { x: 0, y: 0 };
 
-  get isHeld(): boolean {
-    return this.held !== null;
+  /** The held slot and how far its item is drawn from it, which stays 0 until the press becomes a drag. */
+  get held(): { readonly slot: number; readonly offset: Point } | null {
+    return this.pressed === null ? null : (this.dragged ?? { slot: this.pressed.slot, offset: { x: 0, y: 0 } });
   }
 
   /** The dragged slot and how far its item has moved, once the press has become a drag. */
   get dragged(): { readonly slot: number; readonly offset: Point } | null {
-    if (this.held === null || !this.dragging) {
+    if (this.pressed === null || !this.dragging) {
       return null;
     }
-    return { slot: this.held.slot, offset: { x: this.at.x - this.held.from.x, y: this.at.y - this.held.from.y } };
+    return { slot: this.pressed.slot, offset: { x: this.at.x - this.pressed.from.x, y: this.at.y - this.pressed.from.y } };
   }
 
   press(slot: number, point: Point, time: number): void {
-    this.held = { slot, from: point, since: time };
+    this.pressed = { slot, from: point, since: time };
     this.dragging = false;
     this.at = point;
   }
 
   move(point: Point, time: number): void {
-    const held = this.held;
+    const held = this.pressed;
     if (held === null) {
       return;
     }
@@ -46,7 +47,7 @@ export class ItemDrag {
 
   /** Lets go over the slot, if any. A drag that ends off the inventory or on its own slot does nothing. */
   release(slot: number | null, point: Point, time: number): DragResult | null {
-    const held = this.held;
+    const held = this.pressed;
     if (held === null) {
       return null;
     }
@@ -60,7 +61,7 @@ export class ItemDrag {
   }
 
   cancel(): void {
-    this.held = null;
+    this.pressed = null;
     this.dragging = false;
   }
 }
