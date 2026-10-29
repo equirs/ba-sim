@@ -42,6 +42,16 @@ export class ViewInput {
     }
     // the game menu opens under the pointer on mouse down, so the browser's menu event lands on it rather than the canvas
     area.addEventListener("contextmenu", (event) => event.preventDefault());
+    // shift changes the left-click option without the pointer moving
+    for (const type of ["keydown", "keyup"] as const) {
+      window.addEventListener(type, (event) => {
+        if (event.key === "Shift") {
+          this.setShift(event.shiftKey);
+        }
+      });
+    }
+    // keys released while another window has focus never send a keyup
+    window.addEventListener("blur", () => this.setShift(false));
   }
 
   /** The pointer in the view's pixels, or null when it is outside the view. */
@@ -62,6 +72,12 @@ export class ViewInput {
     gui?.drag.move(point, event.timeStamp);
     if (gui?.menu.isOpen && !gui.menu.isNear(point)) {
       gui.menu.close();
+    }
+  }
+
+  private setShift(shift: boolean): void {
+    if (this.pointer !== null) {
+      this.pointer = { ...this.pointer, shift };
     }
   }
 
