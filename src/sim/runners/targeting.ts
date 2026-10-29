@@ -31,6 +31,7 @@ export function tryTarget(game: Game, runner: Runner): void {
   if (!isRendered(game, runner)) {
     return;
   }
+  runner.searchedOn = game.ticks;
   const target = chooseTarget(game.map, game.ground, runner.position, runner.sniffDistance);
   if (target !== null) {
     runner.target = target;

@@ -3,6 +3,7 @@ import type { Game } from "../../sim/game";
 import { runnerPath } from "../../sim/runners/runner-movement";
 import { PALETTE } from "../palette";
 import { placeRunners, type RunnerPlacement } from "../runner-placement";
+import { runnerStateRuns } from "../runner-state";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "./cache-models";
 import { Facings } from "./coordinates";
 import type { Label } from "./labels";
@@ -86,7 +87,7 @@ export class Units {
     }
     if (showState) {
       this.drawPath(game, terrain, center, runner);
-      labels.push({ text: `#${runner.id} c${runner.cycleTick} m${runner.movementCount}`, at: line(1), color: PALETTE.runnerState });
+      labels.push({ runs: runnerStateRuns(game, runner), at: line(1) });
     }
     return labels;
   }

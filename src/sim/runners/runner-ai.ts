@@ -1,6 +1,6 @@
 import { ESCAPE_ROW, EAST_TRAP } from "../arena-layout";
 import type { Game } from "../game";
-import { chebyshev, sameTile, tile } from "../tile";
+import { chebyshev, sameTile, tile, type Tile } from "../tile";
 import { CYCLE_LENGTH, type Runner } from "./runner";
 import { freeMovementDestination, stepRunner } from "./runner-movement";
 import { isRendered, tryTarget } from "./targeting";
@@ -13,6 +13,8 @@ const BLUGH_COOLDOWN = 3;
 const DEATH_STILL_TICKS = 3;
 // rows north of the trap a runner walks to after eating bad food
 const BLUGH_ROWS = 4;
+// the movement count a runner searches for food at, by cycle tick
+const SEARCH_COUNTS: Partial<Record<number, number>> = { 2: 2, 3: 3, 4: 1, 5: 2, 6: 3 };
 
 /** Advances a runner one tick through its 10-tick cycle, as the comprehensive defender guide describes it. */
 export function tickRunner(game: Game, runner: Runner): void {
@@ -38,21 +40,20 @@ export function tickRunner(game: Game, runner: Runner): void {
   }
 }
 
+/** Returns whether the runner searches for food next tick, if a player is still within render distance then. */
+export function searchesNextTick(game: Game, runner: Runner): boolean {
+  const next = (runner.cycleTick % CYCLE_LENGTH) + 1;
+  return !runner.dying && runner.despawnIn === null && SEARCH_COUNTS[next] === runner.movementCount && isRendered(game, runner);
+}
+
 function act(game: Game, runner: Runner): void {
   switch (runner.cycleTick) {
     case 1:
       return startCycle(game, runner);
-    case 2:
-    case 5:
-      return targetThenEatOrMove(game, runner, 2);
-    case 3:
-      return targetThenEatOrMove(game, runner, 3);
-    case 4:
-      return targetThenEatOrMove(game, runner, 1);
     case 6:
       return midCycle(game, runner);
     default:
-      return eatOrMove(game, runner);
+      return targetThenEatOrMove(game, runner);
   }
 }
 
@@ -83,9 +84,7 @@ function midCycle(game: Game, runner: Runner): void {
   if (runner.blughCooldown > 0) {
     runner.blughCooldown--;
   }
-  if (runner.movementCount === 3) {
-    tryTarget(game, runner);
-  }
+  searchIfDue(game, runner);
   const busy = eatOrNoticeLoss(game, runner);
   // a runner that eats here hard crashes into a free movement, unless the food killed it
   if (runner.blughCooldown === 0 && !runner.dying && (runner.target === null || busy)) {
@@ -96,11 +95,15 @@ function midCycle(game: Game, runner: Runner): void {
   }
 }
 
-function targetThenEatOrMove(game: Game, runner: Runner, targetsAtCount: number): void {
-  if (runner.movementCount === targetsAtCount) {
+function targetThenEatOrMove(game: Game, runner: Runner): void {
+  searchIfDue(game, runner);
+  eatOrMove(game, runner);
+}
+
+function searchIfDue(game: Game, runner: Runner): void {
+  if (SEARCH_COUNTS[runner.cycleTick] === runner.movementCount) {
     tryTarget(game, runner);
   }
-  eatOrMove(game, runner);
 }
 
 function eatOrMove(game: Game, runner: Runner): void {
@@ -135,10 +138,14 @@ function eatOrNoticeLoss(game: Game, runner: Runner): boolean {
   return true;
 }
 
+/** Returns whether good food eaten on the tile kills the runner, which a charged trap next to it does. */
+export function killsRunner(game: Game, at: Tile): boolean {
+  return Object.values(game.traps).some((trap) => trap.charges > 0 && chebyshev(trap.tile, at) <= 1);
+}
+
 function eatGood(game: Game, runner: Runner): void {
   runner.say("Chomp, chomp.", game.ticks);
-  const trapped = Object.values(game.traps).some((trap) => trap.charges > 0 && chebyshev(trap.tile, runner.position) <= 1);
-  if (trapped) {
+  if (killsRunner(game, runner.position)) {
     runner.dying = true;
     runner.diedThisTick = true;
   }

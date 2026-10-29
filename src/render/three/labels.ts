@@ -1,10 +1,8 @@
 import type { Camera, Vector3 } from "three";
+import type { TextRun } from "../runner-state";
 
-export interface Label {
-  readonly text: string;
-  readonly at: Vector3;
-  readonly color: string;
-}
+/** Text at a point, in one color or in colored runs. */
+export type Label = { readonly at: Vector3 } & ({ readonly text: string; readonly color: string } | { readonly runs: readonly TextRun[] });
 
 /** Draws text over the 3D view as HTML, e.g. runners' overhead text. */
 export class LabelLayer {
@@ -24,8 +22,8 @@ export class LabelLayer {
       div.hidden = projected.z > 1;
       div.style.left = `${((projected.x + 1) / 2) * size.width}px`;
       div.style.top = `${((1 - projected.y) / 2) * size.height}px`;
-      div.style.color = label.color;
-      div.textContent = label.text;
+      const runs = "runs" in label ? label.runs : [label];
+      div.replaceChildren(...runs.map(({ text, color }) => colored(text, color)));
     });
     this.divs.slice(labels.length).forEach((div) => (div.hidden = true));
   }
@@ -37,4 +35,11 @@ export class LabelLayer {
     this.divs.push(div);
     return div;
   }
+}
+
+function colored(text: string, color: string): HTMLSpanElement {
+  const span = document.createElement("span");
+  span.style.color = color;
+  span.textContent = text;
+  return span;
 }

@@ -5,6 +5,7 @@ import { hasLineOfSight } from "../map/line-of-sight";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
 import { Runner } from "./runner";
+import { searchesNextTick } from "./runner-ai";
 import { tryTarget } from "./targeting";
 
 // the runner's zone covers x 32-39, y 32-39; the zone to its north-east covers x 40-47, y 40-47
@@ -96,5 +97,42 @@ describe("runner targeting", () => {
     drop(game, tile(43, 43));
     tryTarget(game, runner);
     expect(runner.target).toBeNull();
+  });
+});
+
+describe("next search", () => {
+  // a runner on the cycle tick and movement count, next to the defender so it is rendered
+  function runner(cycleTick: number, movementCount: number) {
+    const { game } = testGame();
+    const at = tile(game.defender.position.x, game.defender.position.y + 1);
+    const searching = new Runner(1, at, 5);
+    searching.cycleTick = cycleTick;
+    searching.movementCount = movementCount;
+    return { game, runner: searching };
+  }
+
+  it("comes the tick before the cycle tick its movement count searches on", () => {
+    const cases: [number, number, boolean][] = [
+      [3, 1, true],
+      [1, 2, true],
+      [4, 2, true],
+      [2, 3, true],
+      [5, 3, true],
+      [3, 2, false],
+      [6, 3, false],
+      [9, 0, false],
+    ];
+    for (const [cycleTick, movementCount, searches] of cases) {
+      const { game, runner: r } = runner(cycleTick, movementCount);
+      expect(searchesNextTick(game, r), `c${cycleTick} m${movementCount}`).toBe(searches);
+    }
+  });
+
+  it("needs a player within render distance", () => {
+    const { game } = testGame();
+    const far = new Runner(1, tile(36, 47), 5);
+    far.cycleTick = 3;
+    far.movementCount = 1;
+    expect(searchesNextTick(game, far)).toBe(false);
   });
 });

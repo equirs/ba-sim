@@ -30,6 +30,8 @@ export class Runner {
   despawnIn: number | null = null;
   previousPosition: Tile;
   speech: { readonly text: RunnerSpeech; readonly tick: number } | null = null;
+  /** The last tick the runner searched for food, which needs a player within render distance. */
+  searchedOn: number | null = null;
   /** Whether the runner used up its forced movements and rolled one. */
   rolledFreely = false;
   /** The direction of each free movement so far, as anyone watching would have seen. */

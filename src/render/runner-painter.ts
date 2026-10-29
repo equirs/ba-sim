@@ -4,6 +4,7 @@ import { runnerPath } from "../sim/runners/runner-movement";
 import type { Camera, Point } from "./camera";
 import { PALETTE } from "./palette";
 import { placeRunners } from "./runner-placement";
+import { runnerStateRuns, type TextRun } from "./runner-state";
 import type { StackSlot } from "./stack-layout";
 
 // ticks a runner's overhead text stays up
@@ -76,17 +77,27 @@ function paintState(
   }
   ctx.stroke();
   ctx.setLineDash([]);
-  const label = `#${runner.id} c${runner.cycleTick} m${runner.movementCount}`;
-  paintText(ctx, camera.toScreen({ x: at.x, y: line }), label, PALETTE.runnerState);
+  paintText(ctx, camera.toScreen({ x: at.x, y: line }), runnerStateRuns(game, runner));
 }
 
-function paintText(ctx: CanvasRenderingContext2D, at: Point, text: string, color: string): void {
+// outlined text centered on the point, in one color or colored runs
+function paintText(ctx: CanvasRenderingContext2D, at: Point, text: string | readonly TextRun[], color: string = PALETTE.runnerState): void {
+  const runs = typeof text === "string" ? [{ text, color }] : text;
   ctx.font = "bold 12px system-ui, sans-serif";
-  ctx.textAlign = "center";
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.lineWidth = 3;
   ctx.strokeStyle = PALETTE.label;
-  ctx.strokeText(text, at.x, at.y);
-  ctx.fillStyle = color;
-  ctx.fillText(text, at.x, at.y);
+  let x = at.x - ctx.measureText(runs.map((run) => run.text).join("")).width / 2;
+  const placed = runs.map((run) => {
+    const left = x;
+    x += ctx.measureText(run.text).width;
+    return { ...run, left };
+  });
+  // every outline goes down first, so none covers the edge of a neighboring run
+  placed.forEach((run) => ctx.strokeText(run.text, run.left, at.y));
+  placed.forEach((run) => {
+    ctx.fillStyle = run.color;
+    ctx.fillText(run.text, run.left, at.y);
+  });
 }
