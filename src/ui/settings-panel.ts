@@ -27,6 +27,8 @@ export function bindSettings(root: HTMLElement, timeline: Timeline, { display, v
   const npcTrueTiles = required<HTMLInputElement>(root, "[data-setting=npc-true-tiles]");
   const invertYaw = required<HTMLInputElement>(root, "[data-setting=invert-yaw]");
   const invertPitch = required<HTMLInputElement>(root, "[data-setting=invert-pitch]");
+  const transparentChatbox = required<HTMLInputElement>(root, "[data-setting=transparent-chatbox]");
+  const transparentSidePanel = required<HTMLInputElement>(root, "[data-setting=transparent-side-panel]");
   const syncView = () => {
     views.showThreeD(threeD.checked).catch((error: unknown) => {
       // e.g. a browser without WebGL
@@ -40,8 +42,11 @@ export function bindSettings(root: HTMLElement, timeline: Timeline, { display, v
     display.showNpcTrueTiles = npcTrueTiles.checked;
     display.invertYaw = invertYaw.checked;
     display.invertPitch = invertPitch.checked;
+    display.transparentChatbox = transparentChatbox.checked;
+    display.transparentSidePanel = transparentSidePanel.checked;
   };
-  for (const toggle of [threeD, quality, calledFood, runnerState, predictedPath, npcTrueTiles, invertYaw, invertPitch]) {
+  const toggles = [threeD, quality, calledFood, runnerState, predictedPath, npcTrueTiles, invertYaw, invertPitch, transparentChatbox, transparentSidePanel];
+  for (const toggle of toggles) {
     toggle.addEventListener("change", syncView);
   }
   syncView();

@@ -31,6 +31,8 @@ const display: DisplayOptions = {
   showNpcTrueTiles: false,
   invertYaw: false,
   invertPitch: false,
+  transparentChatbox: true,
+  transparentSidePanel: true,
 };
 const views = new ViewSwitch(
   new CanvasRenderer(required<HTMLCanvasElement>(view, "#game"), markers, display),
@@ -95,7 +97,15 @@ function frame(now: number): void {
   // recorded clicks show their destination as soon as they are made, as live ones do
   const preview = previewMovement(game, game.defender, [...timeline.pending, ...replayed.clicked]);
   views.render({ game, progress, preview, cameraTurn: cameraKeys.turn });
-  gui?.render(game, timeline.shownInventory, hover.point, hover.options());
+  gui?.render({
+    game,
+    progress,
+    slots: timeline.shownInventory,
+    pointer: hover.point,
+    options: hover.options(),
+    yaw: views.active.cameraYaw(),
+    destination: preview.destination,
+  });
   hud.update(views.hoveredTile);
   inventory.update();
   controls.update();

@@ -176,6 +176,10 @@ export class SceneRenderer implements GameView {
     this.orbit.zoom(factor);
   }
 
+  cameraYaw(): number {
+    return this.orbit.yaw;
+  }
+
   setShown(shown: boolean): void {
     this.lastFrameTime = null;
     this.canvas.hidden = !shown;

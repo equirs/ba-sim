@@ -29,6 +29,6 @@ export class ClickCross {
       return;
     }
     const { point, firstFrame } = this.shown;
-    ctx.drawImage(assets.cross[firstFrame + frame]!, point.x - HALF_SIZE, point.y - HALF_SIZE);
+    ctx.drawImage(assets.frames.cross[firstFrame + frame]!, point.x - HALF_SIZE, point.y - HALF_SIZE);
   }
 }

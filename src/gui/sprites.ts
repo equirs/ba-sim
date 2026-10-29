@@ -2,6 +2,7 @@
 
 export const SPRITES = {
   panelBackground: 897,
+  transparentPanelBackground: 1040,
   tabBarTop: 1173,
   tabBarBottom: 1174,
   pillarLeft: 1175,
@@ -11,10 +12,35 @@ export const SPRITES = {
   listenIcon: 766,
   callIcon: 767,
   timerIcon: 771,
+  minimapFrame: 1177,
+  minimapMask: 1178,
+  compassMask: 1179,
+  compass: 169,
+  chatBackground: 1017,
+  chatTabBar: 1018,
+  chatTab: 3051,
+  chatTabHovered: 3052,
+  chatTabSelected: 3053,
+  chatTabSelectedHovered: 3054,
+  reportButton: 3057,
+  reportButtonHovered: 3058,
 } as const;
 
-/** The click cross, whose frames the GUI export writes as sprite-<id>-<frame>.png. */
-export const CROSS_SPRITE = 299;
+/** The chatbox scrollbar's parts, which the transparent chatbox draws in white. */
+export const SCROLLBAR_SPRITES = {
+  solid: { track: 792, thumbTop: 789, thumbMiddle: 790, thumbBottom: 791, up: 773, down: 788 },
+  transparent: { track: 1190, thumbTop: 1187, thumbMiddle: 1188, thumbBottom: 1189, up: 1185, down: 1186 },
+} as const;
+
+/**
+ * Sprites with several frames, which the GUI export writes as sprite-<id>-<frame>.png, by id and frame count. The
+ * cross's frames are yellow, then red. The map dots are an item's, an NPC's, a player's and more.
+ */
+export const FRAMED_SPRITES = {
+  cross: [299, 8],
+  mapDots: [300, 7],
+  mapMarker: [422, 4],
+} as const;
 
 /** The side panel's tab icons, left to right: combat to magic on top, then clan chat to music below. */
 export const TAB_ICONS = {
@@ -22,4 +48,9 @@ export const TAB_ICONS = {
   bottom: [904, 905, 1709, 907, 908, 909, 910],
 } as const;
 
-export const ALL_SPRITES: readonly number[] = [...Object.values(SPRITES), ...TAB_ICONS.top, ...TAB_ICONS.bottom];
+export const ALL_SPRITES: readonly number[] = [
+  ...Object.values(SPRITES),
+  ...TAB_ICONS.top,
+  ...TAB_ICONS.bottom,
+  ...Object.values(SCROLLBAR_SPRITES).flatMap((parts) => Object.values(parts)),
+];

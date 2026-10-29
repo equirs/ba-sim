@@ -19,8 +19,9 @@ export interface ViewInputParts {
 
 /**
  * Turns clicks on the views into queued commands, with OSRS left-click and right-click menu behavior. The client's
- * interface takes clicks where it covers the view, and its inventory items can be dragged to other slots. Shift makes a
- * left-click on a tile walk, and adds RuneLite's "Mark tile" option to the right-click menu.
+ * interface takes clicks where it covers the view: its inventory items can be dragged to other slots, and a click on
+ * its minimap walks there. Shift makes a left-click on a tile walk, and adds RuneLite's "Mark tile" option to the
+ * right-click menu.
  */
 export class ViewInput {
   private readonly menu: ContextMenu;
@@ -72,18 +73,7 @@ export class ViewInput {
 
   private press(event: PointerEvent): void {
     const point = this.pointIn(event);
-    // as in the client, any click while its menu is open picks the line under it, or just closes the menu
-    const gui = this.parts.gui();
-    if (gui?.menu.isOpen) {
-      const entry = gui.menu.entryAt(point);
-      gui.menu.close();
-      entry?.select();
-      if (entry?.command !== undefined) {
-        gui.cross.show(entry.command, point, performance.now());
-      }
-      return;
-    }
-    if (event.button === 0 && this.holdItem(event, point)) {
+    if (this.pressInterface(event, point)) {
       return;
     }
     const options = this.optionsAt(point, event.shiftKey);
@@ -92,11 +82,39 @@ export class ViewInput {
       const top = options[0];
       if (top !== undefined) {
         this.parts.timeline.push(top.command);
-        gui?.cross.show(top.command, point, performance.now());
+        this.parts.gui()?.cross.show(top.command, point, performance.now());
       }
     } else if (event.button === 2) {
       this.openMenu(point, options, event.shiftKey);
     }
+  }
+
+  // handles a press the client's interface takes itself, and returns whether it did
+  private pressInterface(event: PointerEvent, point: Point): boolean {
+    const gui = this.parts.gui();
+    if (gui === null) {
+      return false;
+    }
+    // as in the client, any click while its menu is open picks the line under it, or just closes the menu
+    if (gui.menu.isOpen) {
+      const entry = gui.menu.entryAt(point);
+      gui.menu.close();
+      entry?.select();
+      if (entry?.command !== undefined) {
+        gui.cross.show(entry.command, point, performance.now());
+      }
+      return true;
+    }
+    if (event.button !== 0) {
+      return false;
+    }
+    // a click on the minimap walks there at once, without a menu option
+    const mapped = gui.minimapTileAt(point);
+    if (mapped !== null) {
+      this.parts.timeline.push({ type: "walk", target: mapped });
+      return true;
+    }
+    return this.holdItem(event, point);
   }
 
   // starts holding the inventory item under the point, whose click waits for the release as in the client

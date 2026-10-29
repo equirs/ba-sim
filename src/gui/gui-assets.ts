@@ -1,9 +1,11 @@
 import { type ItemKind } from "../sim/items";
+import { arenaRegion } from "../sim/map/arenas";
 import { BitmapFont, type FontExport } from "./bitmap-font";
-import { ALL_SPRITES, CROSS_SPRITE } from "./sprites";
+import { ALL_SPRITES, FRAMED_SPRITES } from "./sprites";
 
 const ITEMS: readonly ItemKind[] = ["horn", "crackers", "tofu", "worms", "logs", "hammer"];
-const CROSS_FRAMES = 8;
+// the arenas of waves 1-9 and wave 10, whose minimaps the minimap export writes
+const MINIMAP_REGIONS = [arenaRegion(1), arenaRegion(10)];
 // cache font ids
 const FONT_IDS = { plain11: 494, plain12: 495, bold12: 496, barbarian: 764 } as const;
 
@@ -13,8 +15,9 @@ export type GuiFonts = Record<keyof typeof FONT_IDS, BitmapFont>;
 export interface GuiAssets {
   readonly sprites: ReadonlyMap<number, ImageBitmap>;
   readonly items: Readonly<Record<ItemKind, ImageBitmap>>;
-  /** The click cross's yellow frames, then its red ones. */
-  readonly cross: readonly ImageBitmap[];
+  readonly frames: Readonly<Record<keyof typeof FRAMED_SPRITES, readonly ImageBitmap[]>>;
+  /** Each region's ground as the minimap draws it, 4 pixels a tile with north up. */
+  readonly minimaps: ReadonlyMap<number, ImageBitmap>;
   readonly fonts: GuiFonts;
 }
 
@@ -27,16 +30,22 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
     return null;
   }
   try {
-    const [sprites, items, cross, fonts] = await Promise.all([
+    const [sprites, items, frames, minimaps, fonts] = await Promise.all([
       Promise.all(ALL_SPRITES.map(async (id) => [id, await image(`sprite-${id}`)] as const)),
       Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}`)] as const)),
-      Promise.all(Array.from({ length: CROSS_FRAMES }, (_, frame) => image(`sprite-${CROSS_SPRITE}-${frame}`))),
+      Promise.all(
+        Object.entries(FRAMED_SPRITES).map(async ([name, [id, count]]) => {
+          return [name, await Promise.all(Array.from({ length: count }, (_, frame) => image(`sprite-${id}-${frame}`)))] as const;
+        }),
+      ),
+      Promise.all(MINIMAP_REGIONS.map(async (region) => [region, await image(`minimap-${region}`)] as const)),
       Promise.all(Object.entries(FONT_IDS).map(async ([name, id]) => [name, await font(id)] as const)),
     ]);
     return {
       sprites: new Map(sprites),
       items: Object.fromEntries(items) as Record<ItemKind, ImageBitmap>,
-      cross,
+      frames: Object.fromEntries(frames) as Record<keyof typeof FRAMED_SPRITES, ImageBitmap[]>,
+      minimaps: new Map(minimaps),
       fonts: Object.fromEntries(fonts) as GuiFonts,
     };
   } catch {

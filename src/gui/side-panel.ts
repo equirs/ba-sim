@@ -24,6 +24,8 @@ const TAB = { width: 33, height: 36 };
 const SLOTS = { x: 25 + 16, y: 37 + 8, width: 36, height: 32, pitchX: 42, pitchY: 36, columns: 4, rows: 7 };
 // the client draws an item at half opacity from when it is pressed until it is let go
 const HELD_ALPHA = 0.5;
+// the transparent side panel's background, at the transparency client script 907 gives it (of 255)
+const TRANSPARENT_BACKGROUND = { sprite: SPRITES.transparentPanelBackground, alpha: 1 - 150 / 255 };
 
 /** The inventory as the side panel draws it. */
 export interface ShownInventory {
@@ -32,6 +34,8 @@ export interface ShownInventory {
   readonly held: { readonly slot: number; readonly offset: Point } | null;
   /** The kind of item to outline, if any. */
   readonly highlighted: ItemKind | null;
+  /** Whether the background lets the game show through, as with the client's transparent side panel. */
+  readonly transparent: boolean;
 }
 
 /** Returns the side panel's top-left in a view of the given size. */
@@ -58,11 +62,13 @@ export function slotAt(view: Size, point: Point): number | null {
 }
 
 /** Draws the side panel with the inventory tab open and its items. */
-export function drawSidePanel({ ctx, assets, view }: GuiCanvas, { slots, held, highlighted }: ShownInventory): void {
+export function drawSidePanel({ ctx, assets, view }: GuiCanvas, { slots, held, highlighted, transparent }: ShownInventory): void {
   const { x, y } = panelOrigin(view);
   const sprite = (id: number) => assets.sprites.get(id)!;
-  ctx.fillStyle = ctx.createPattern(sprite(SPRITES.panelBackground), "repeat")!;
+  const background = transparent ? TRANSPARENT_BACKGROUND : { sprite: SPRITES.panelBackground, alpha: 1 };
+  ctx.fillStyle = ctx.createPattern(sprite(background.sprite), "repeat")!;
   ctx.save();
+  ctx.globalAlpha = background.alpha;
   ctx.translate(x + BACKGROUND.x, y + BACKGROUND.y);
   ctx.fillRect(0, 0, BACKGROUND.width, BACKGROUND.height);
   ctx.restore();

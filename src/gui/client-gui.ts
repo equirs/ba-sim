@@ -2,13 +2,16 @@ import type { Point } from "../render/camera";
 import type { DisplayOptions } from "../render/view";
 import type { Command } from "../sim/commands";
 import type { Game } from "../sim/game";
+import type { Tile } from "../sim/tile";
 import { isFood, ITEM_NAMES, type ItemKind } from "../sim/items";
 import type { MenuEntry } from "../ui/context-menu";
 import { ItemDrag } from "../ui/item-drag";
 import type { MenuOption } from "../ui/menu-options";
 import { drawBaWidget } from "./ba-widget";
+import { drawChatbox, inChatbox } from "./chatbox";
 import { ClickCross } from "./click-cross";
 import type { GuiAssets } from "./gui-assets";
+import { Minimap } from "./minimap";
 import { drawCursorTooltip, drawMouseover } from "./mouseover";
 import { RightClickMenu } from "./right-click-menu";
 import { drawSidePanel, inSidePanel, slotAt } from "./side-panel";
@@ -18,17 +21,35 @@ type Slots = readonly (ItemKind | null)[];
 
 // how long a replayed inventory click holds its item down
 const REPLAYED_PRESS_MS = 100;
+// the name on the chatbox's input line, since the sim has no account
+const PLAYER_NAME = "Defender";
+
+/** What the interface shows this frame. */
+export interface GuiFrame {
+  readonly game: Game;
+  /** How far the current tick has advanced, from 0 to 1. */
+  readonly progress: number;
+  /** The inventory as the client shows it, with swaps waiting for the next tick already made. */
+  readonly slots: Slots;
+  readonly pointer: Point | null;
+  /** The options under the pointer, the left-click one first. */
+  readonly options: readonly MenuOption[];
+  /** The camera's turn in radians, clockwise from north looking down, which turns the minimap. */
+  readonly yaw: number;
+  readonly destination: Tile | null;
+}
 
 /**
  * Draws the client's interface over the game view in the resizable classic layout: the click cross, the defender's
- * interface, the side panel's inventory, the right-click menu and both mouseover tooltips. It finds the options under the pointer where it
- * covers the view.
+ * interface, the minimap, the chatbox, the side panel's inventory, the right-click menu and both mouseover tooltips. It
+ * finds the options under the pointer where it covers the view.
  */
 export class ClientGui {
   readonly canvas: HTMLCanvasElement;
   readonly menu: RightClickMenu;
   readonly drag = new ItemDrag();
   readonly cross = new ClickCross();
+  private readonly minimap = new Minimap();
   private readonly ctx: CanvasRenderingContext2D;
   private replayedPress: { readonly slot: number; readonly until: number } | null = null;
 
@@ -65,7 +86,13 @@ export class ClientGui {
 
   /** Returns whether the interface covers the point, so clicks there don't reach the game view. */
   covers(point: Point): boolean {
-    return inSidePanel(this.size(), point);
+    const view = this.size();
+    return inSidePanel(view, point) || inChatbox(view, point) || this.minimap.covers(view, point);
+  }
+
+  /** Returns the tile a click on the minimap walks to, or null when the point is off the map. */
+  minimapTileAt(point: Point): Tile | null {
+    return this.minimap.tileAt(this.size(), point);
   }
 
   slotAt(point: Point): number | null {
@@ -79,7 +106,7 @@ export class ClientGui {
   }
 
   /** Draws the interface, with tooltips for the options under the pointer while the menu is closed. */
-  render(game: Game, slots: Slots, pointer: Point | null, options: readonly MenuOption[]): void {
+  render({ game, progress, slots, pointer, options, yaw, destination }: GuiFrame): void {
     const view = this.size();
     const ratio = window.devicePixelRatio || 1;
     if (this.canvas.width !== Math.round(view.width * ratio) || this.canvas.height !== Math.round(view.height * ratio)) {
@@ -95,8 +122,20 @@ export class ClientGui {
     // the client draws the cross with the game view, under its interfaces
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, game);
+    this.minimap.draw(canvas, { game, progress, yaw, destination });
+    drawChatbox(canvas, {
+      messages: game.messages,
+      name: PLAYER_NAME,
+      pointer: this.menu.isOpen ? null : pointer,
+      transparent: this.display.transparentChatbox,
+    });
     const highlighted = this.display.highlightCalledFood ? game.call : null;
-    drawSidePanel(canvas, { slots, held: this.drag.held ?? this.replayedHold(now), highlighted });
+    drawSidePanel(canvas, {
+      slots,
+      held: this.drag.held ?? this.replayedHold(now),
+      highlighted,
+      transparent: this.display.transparentSidePanel,
+    });
     if (this.menu.isOpen) {
       this.menu.draw(canvas, pointer);
       return;

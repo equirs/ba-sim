@@ -1,0 +1,173 @@
+import type { Point } from "../render/camera";
+import { positionAlong } from "../render/interpolate";
+import { placeRunners } from "../render/runner-placement";
+import type { Game } from "../sim/game";
+import { tile, type Tile } from "../sim/tile";
+import type { GuiCanvas, Size } from "./gui-canvas";
+import { SPRITES } from "./sprites";
+
+// the minimap of the resizable classic layout (interface 161): a container against the top-right corner holding the
+// compass (161.29), the map (161.30) and the frame (161.32), each drawn through its sprite as a mask
+const CONTAINER_WIDTH = 211;
+const MAP = { right: 6, y: 8, size: 152 };
+const COMPASS = { x: 34, y: 5, size: 35 };
+const FRAME_WIDTH = 182;
+// rows of the frame from the view's right edge (161.23 to 161.28), which keep clicks from reaching the game view
+const SOLID_ROWS = [
+  { y: 4, height: 40, width: 178 },
+  { y: 44, height: 56, width: 166 },
+  { y: 100, height: 25, width: 161 },
+  { y: 125, height: 15, width: 151 },
+  { y: 140, height: 15, width: 141 },
+  { y: 155, height: 11, width: 121 },
+] as const;
+const PIXELS_PER_TILE = 4;
+const REGION_PIXELS = 64 * PIXELS_PER_TILE;
+// the client draws dots and the flag no farther than this from the map's center, in pixels
+const DOT_RANGE = 80;
+// the compass sprite's center, which the client turns it about
+const COMPASS_CENTER = 25;
+const DOTS = { item: 0, npc: 1, player: 2 } as const;
+const LOCAL_PLAYER = "#ffffff";
+
+/** The game as the minimap shows it this frame. */
+export interface MinimapFrame {
+  readonly game: Game;
+  readonly progress: number;
+  /** The camera's turn in radians, clockwise from north looking down. */
+  readonly yaw: number;
+  /** Where the player is walking to, which the minimap flags. */
+  readonly destination: Tile | null;
+}
+
+/** Draws the minimap and compass, turned with the camera, and turns clicks on the map into tiles. */
+export class Minimap {
+  private readonly map = scratch(MAP.size);
+  private readonly compass = scratch(COMPASS.size);
+  private mask: ImageData | null = null;
+  // the player's drawn tile position and the camera's turn in the last frame drawn, for mapping clicks
+  private shown: { readonly center: Point; readonly yaw: number } | null = null;
+
+  /** Returns whether the minimap's frame covers the point, so clicks there don't reach the game view. */
+  covers(view: Size, point: Point): boolean {
+    return SOLID_ROWS.some((row) => point.y >= row.y && point.y < row.y + row.height && point.x >= view.width - row.width);
+  }
+
+  /** Returns the tile under a point on the map as last drawn, or null when the point is off the map. */
+  tileAt(view: Size, point: Point): Tile | null {
+    const x = Math.floor(point.x - mapLeft(view));
+    const y = Math.floor(point.y - MAP.y);
+    const inside = x >= 0 && y >= 0 && x < MAP.size && y < MAP.size && this.mask?.data[(y * MAP.size + x) * 4 + 3] === 0;
+    if (!inside || this.shown === null) {
+      return null;
+    }
+    const { center, yaw } = this.shown;
+    const { east, north } = fromMinimap({ right: x - MAP.size / 2, up: MAP.size / 2 - y }, yaw);
+    return tile(Math.floor(center.x + east / PIXELS_PER_TILE), Math.floor(center.y + north / PIXELS_PER_TILE));
+  }
+
+  draw(canvas: GuiCanvas, frame: MinimapFrame): void {
+    const { ctx, assets, view } = canvas;
+    const player = frame.game.defender;
+    // drawn positions are at tile centers
+    const center = positionAlong(player.previousPosition, player.stepsThisTick, frame.progress);
+    this.shown = { center, yaw: frame.yaw };
+    const maskSprite = assets.sprites.get(SPRITES.minimapMask)!;
+    this.mask ??= pixels(maskSprite);
+    this.drawMap(canvas, frame, center);
+    masked(this.map, maskSprite);
+    ctx.drawImage(this.map.canvas, mapLeft(view), MAP.y);
+    this.drawCompass(canvas, frame.yaw);
+    ctx.drawImage(assets.sprites.get(SPRITES.minimapFrame)!, view.width - FRAME_WIDTH, 0);
+  }
+
+  private drawMap({ assets }: GuiCanvas, { game, progress, yaw, destination }: MinimapFrame, center: Point): void {
+    const ctx = this.map;
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, MAP.size, MAP.size);
+    const ground = assets.minimaps.get(game.region);
+    if (ground !== undefined) {
+      ctx.save();
+      ctx.translate(MAP.size / 2, MAP.size / 2);
+      ctx.rotate(-yaw);
+      ctx.drawImage(ground, -Math.floor(center.x * PIXELS_PER_TILE), -(REGION_PIXELS - Math.floor(center.y * PIXELS_PER_TILE)));
+      ctx.restore();
+    }
+    const dots = assets.frames.mapDots;
+    const onMap = (at: Point, sprite: ImageBitmap) => drawOnMap(ctx, sprite, at, { center, yaw });
+    game.ground.all().forEach((item) => onMap({ x: item.tile.x + 0.5, y: item.tile.y + 0.5 }, dots[DOTS.item]!));
+    placeRunners(game.runners.list, progress).forEach(({ center: at }) => onMap(at, dots[DOTS.npc]!));
+    game.participants.slice(1).forEach(({ player }) => {
+      onMap(positionAlong(player.previousPosition, player.stepsThisTick, progress), dots[DOTS.player]!);
+    });
+    if (destination !== null) {
+      onMap({ x: destination.x + 0.5, y: destination.y + 0.5 }, assets.frames.mapMarker[0]!);
+    }
+    ctx.fillStyle = LOCAL_PLAYER;
+    ctx.fillRect(MAP.size / 2 - 1, MAP.size / 2 - 1, 3, 3);
+  }
+
+  private drawCompass({ ctx, assets, view }: GuiCanvas, yaw: number): void {
+    const compass = this.compass;
+    compass.clearRect(0, 0, COMPASS.size, COMPASS.size);
+    compass.save();
+    compass.translate(COMPASS.size / 2, COMPASS.size / 2);
+    compass.rotate(-yaw);
+    compass.drawImage(assets.sprites.get(SPRITES.compass)!, -COMPASS_CENTER, -COMPASS_CENTER);
+    compass.restore();
+    masked(compass, assets.sprites.get(SPRITES.compassMask)!);
+    ctx.drawImage(compass.canvas, view.width - CONTAINER_WIDTH + COMPASS.x, COMPASS.y);
+  }
+}
+
+function mapLeft(view: Size): number {
+  return view.width - MAP.right - MAP.size;
+}
+
+// draws a dot or flag centered on a tile position, as the client places them, if it is close enough to the player
+function drawOnMap(ctx: CanvasRenderingContext2D, sprite: ImageBitmap, at: Point, { center, yaw }: { center: Point; yaw: number }): void {
+  const east = Math.floor(at.x * PIXELS_PER_TILE) - Math.floor(center.x * PIXELS_PER_TILE);
+  const north = Math.floor(at.y * PIXELS_PER_TILE) - Math.floor(center.y * PIXELS_PER_TILE);
+  if (east * east + north * north > DOT_RANGE * DOT_RANGE) {
+    return;
+  }
+  const turned = toMinimap({ east, north }, yaw);
+  const [right, up] = [Math.floor(turned.right), Math.floor(turned.up)];
+  ctx.drawImage(sprite, MAP.size / 2 + right - Math.floor(sprite.width / 2), MAP.size / 2 - up - Math.floor(sprite.height / 2) - 1);
+}
+
+/** Returns where an offset on the ground shows on a minimap turned so the camera's heading points up. */
+export function toMinimap({ east, north }: { east: number; north: number }, yaw: number): { right: number; up: number } {
+  const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
+  return { right: east * cos - north * sin, up: east * sin + north * cos };
+}
+
+/** Returns the offset on the ground that shows at an offset on the turned minimap. */
+export function fromMinimap({ right, up }: { right: number; up: number }, yaw: number): { east: number; north: number } {
+  const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
+  return { east: right * cos + up * sin, north: up * cos - right * sin };
+}
+
+// clears what lies under the mask's opaque pixels, which surround the part the client draws
+function masked(ctx: CanvasRenderingContext2D, mask: ImageBitmap): void {
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.drawImage(mask, 0, 0);
+  ctx.restore();
+}
+
+function scratch(size: number): CanvasRenderingContext2D {
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  // the client turns the map pixel by pixel, without blending
+  ctx.imageSmoothingEnabled = false;
+  return ctx;
+}
+
+function pixels(image: ImageBitmap): ImageData {
+  const ctx = scratch(image.width);
+  ctx.drawImage(image, 0, 0);
+  return ctx.getImageData(0, 0, image.width, image.height);
+}

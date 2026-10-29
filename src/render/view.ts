@@ -16,6 +16,9 @@ export interface DisplayOptions {
   showPredictedPath: boolean;
   /** Whether runners' true tiles are outlined, like RuneLite's NPC Indicators option. */
   showNpcTrueTiles: boolean;
+  /** Whether the chatbox and side panel let the game show through, like the client's settings of those names. */
+  transparentChatbox: boolean;
+  transparentSidePanel: boolean;
   /** Whether the 3D camera turns the other way, like RuneLite's Camera plugin option. */
   invertYaw: boolean;
   invertPitch: boolean;
@@ -56,5 +59,7 @@ export interface GameView {
   /** Returns where a click for a walk or interaction would land in canvas pixels, or null when it is out of view. */
   clickPoint(command: Command, game: Game): Point | null;
   zoom(factor: number): void;
+  /** Returns the camera's turn in radians, clockwise from north looking down. */
+  cameraYaw(): number;
   setShown(shown: boolean): void;
 }

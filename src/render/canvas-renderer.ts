@@ -84,6 +84,11 @@ export class CanvasRenderer implements GameView {
     this.camera.zoom(factor);
   }
 
+  // the top-down view always has north up
+  cameraYaw(): number {
+    return 0;
+  }
+
   setShown(shown: boolean): void {
     this.canvas.hidden = !shown;
   }
