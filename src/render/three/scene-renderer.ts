@@ -15,13 +15,14 @@ import type { Tile } from "../../sim/tile";
 import type { Point } from "../camera";
 import { positionAlong } from "../interpolate";
 import { PALETTE } from "../palette";
-import type { DisplayOptions, Frame, GameView } from "../view";
+import type { ClickTarget, DisplayOptions, Frame, GameView } from "../view";
 import { buildArena } from "./arena";
 import { buildChunkLines } from "./chunk-lines";
-import { ArenaObjects, DISPENSER_OBJECT_ID, TRAP_OBJECT_IDS } from "./arena-objects";
+import { ArenaObjects, OWN_OBJECT_IDS } from "./arena-objects";
 import type { CacheAnimations, CacheModels } from "./cache-models";
 import type { SceneDump } from "./client-dump";
 import { buildClientScene } from "./client-scene";
+import { type Clickable, inClickbox } from "./clickbox";
 import { tileOf } from "./coordinates";
 import { GroundItemsView } from "./ground-items";
 import { LabelLayer } from "./labels";
@@ -130,6 +131,19 @@ export class SceneRenderer implements GameView {
     return ground === null ? null : tileOf(ground);
   }
 
+  /**
+   * Returns the targets whose models' clickboxes hold the point. The client draws far tiles first and lists the last
+   * drawn on top, so nearer targets come first, and objects before the items on their tile.
+   */
+  targetsAt(point: Point): ClickTarget[] {
+    const size = { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
+    const hits = [...this.objects.clickables, ...this.items.clickables]
+      .filter(({ mesh }) => mesh.visible && inClickbox(mesh, this.camera, size, point))
+      .map((hit, order) => ({ ...hit, order, distance: hit.mesh.position.distanceTo(this.camera.position) }))
+      .sort((a, b) => a.distance - b.distance || a.order - b.order);
+    return uniqueTargets(hits);
+  }
+
   zoom(factor: number): void {
     this.orbit.zoom(factor);
   }
@@ -154,8 +168,7 @@ export class SceneRenderer implements GameView {
     }
     const dump = this.assets.scenes.get(region);
     const terrain = dump === undefined ? Terrain.FLAT : (this.assets.terrains.get(region) ?? Terrain.FLAT);
-    const client = dump === undefined ? null : buildClientScene(dump, terrain, TRAP_OBJECT_IDS);
-    this.objects.showDispenser(client === null || !client.objectIds.has(DISPENSER_OBJECT_ID));
+    const client = dump === undefined ? null : buildClientScene(dump, terrain, OWN_OBJECT_IDS);
     const { ground: floor, objects } = client ?? buildArena(map);
     const ground = new Group();
     ground.add(floor, buildChunkLines(map, terrain));
@@ -175,6 +188,18 @@ export class SceneRenderer implements GameView {
     this.camera.aspect = width / Math.max(height, 1);
     return { width, height };
   }
+}
+
+// a ground item pile once, though each of its kinds has a model
+function uniqueTargets(hits: readonly Clickable[]): ClickTarget[] {
+  const targets = new Map<string, ClickTarget>();
+  for (const { target } of hits) {
+    const key = JSON.stringify(target);
+    if (!targets.has(key)) {
+      targets.set(key, target);
+    }
+  }
+  return [...targets.values()];
 }
 
 function withLights(scene: Scene): Scene {

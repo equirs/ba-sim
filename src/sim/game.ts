@@ -8,9 +8,11 @@ import { startInteraction, tryInteract } from "./interactions";
 import type { Food } from "./items";
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
+import { NpcView } from "./npc-view";
 import { Player } from "./player";
 import { Rng } from "./rng";
 import type { Tile } from "./tile";
+import type { Runner } from "./runners/runner";
 import { Runners } from "./runners/runners";
 import { isCallChangeTick, isSpawnTick } from "./schedule";
 import { EMOTE_STALL_TICKS } from "./timings";
@@ -48,6 +50,8 @@ export class Game {
   readonly participants: Participant[];
   readonly runners: Runners;
   readonly messages: GameMessage[] = [];
+  /** The runners in the defender's view, in the order their client draws them. */
+  readonly defenderView = new NpcView<Runner>();
   /** The food the healer calls for the defender. */
   call: Food;
   ticks = 0;
@@ -65,9 +69,7 @@ export class Game {
     this.participants = [{ player: defender, controller }];
     this.runners = new Runners(options.wave);
     this.spawnLogs();
-    if (!options.hammerEquipped) {
-      this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
-    }
+    this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
   }
 
   get defender(): Player {
@@ -102,6 +104,7 @@ export class Game {
       this.runners.spawnIfRoom(this);
     }
     input.forEach(({ participant, commands }) => this.tickParticipant(participant.player, commands));
+    this.defenderView.update(this.runners.list, this.defender.position);
   }
 
   // applies inventory clicks at once, landing where the player stands, and returns the rest for the player's turn

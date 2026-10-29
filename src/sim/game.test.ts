@@ -56,8 +56,7 @@ describe("Game", () => {
     expect(game.ground.at(spawn).map((item) => item.kind)).toEqual(["logs"]);
   });
 
-  it("puts a hammer on the floor only when it isn't equipped", () => {
-    expect(testGame().game.ground.at(HAMMER_SPAWN)).toEqual([]);
-    expect(testGame({ hammerEquipped: false }).game.ground.at(HAMMER_SPAWN)).toHaveLength(1);
+  it("puts a hammer on the floor even when one is equipped", () => {
+    expect(testGame().game.ground.at(HAMMER_SPAWN).map((item) => item.kind)).toEqual(["hammer"]);
   });
 });

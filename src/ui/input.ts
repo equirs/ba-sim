@@ -151,8 +151,8 @@ export class ViewInput {
     if (covering?.covers(point)) {
       return covering.optionsAt(timeline.shownInventory, point, shift);
     }
-    const t = this.tileAt(point);
-    return t === null ? [] : tileOptions(timeline, t, shift);
+    const options = menuOptions(timeline.game, this.parts.views.active.targetsAt(point, timeline.game), this.tileAt(point));
+    return shift ? shiftWalk(options) : options;
   }
 
   // the tile under the point, unless the client's interface covers it
@@ -174,9 +174,8 @@ export class ViewInput {
   }
 }
 
-// shift-click walks onto the tile instead of taking an item there, like a common menu swap
-function tileOptions(timeline: Timeline, t: Tile, shift: boolean): MenuOption[] {
-  const options = menuOptions(timeline.game, t);
-  const walk = options.at(-1)!;
-  return shift ? [walk, ...options.slice(0, -1)] : options;
+// shift-click walks instead of taking an item or using an object, like a common menu swap
+function shiftWalk(options: readonly MenuOption[]): MenuOption[] {
+  const walk = options.find((option) => option.command.type === "walk");
+  return walk === undefined ? [...options] : [walk, ...options.filter((option) => option !== walk)];
 }

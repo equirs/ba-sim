@@ -2,6 +2,7 @@ import type { Point } from "../render/camera";
 import type { MenuOption } from "../ui/menu-options";
 import type { GuiCanvas } from "./gui-canvas";
 import { menuRuns, WHITE } from "./menu-text";
+
 // the client draws its mouseover text from this pen position
 const MOUSEOVER = { x: 4, y: 15 };
 // RuneLite's tooltip: its overlay background, a darker and a lighter edge, padding, and its gap below the cursor
@@ -12,6 +13,8 @@ const TOOLTIP = {
   padding: 4,
   below: 24,
 };
+// options RuneLite's Mouse Tooltips leaves without a tooltip
+const UNTIPPED = new Set(["Walk here", "Cancel"]);
 
 /** Draws the client's mouseover text: the left-click option, and how many more the right-click menu has. */
 export function drawMouseover({ ctx, assets }: GuiCanvas, options: readonly MenuOption[]): void {
@@ -26,7 +29,7 @@ export function drawMouseover({ ctx, assets }: GuiCanvas, options: readonly Menu
 /** Draws RuneLite's Mouse Tooltips box for the left-click option, under the cursor and kept inside the view. */
 export function drawCursorTooltip({ ctx, assets, view }: GuiCanvas, options: readonly MenuOption[], pointer: Point): void {
   const top = options[0];
-  if (top === undefined) {
+  if (top === undefined || UNTIPPED.has(top.action)) {
     return;
   }
   const runs = menuRuns(top);

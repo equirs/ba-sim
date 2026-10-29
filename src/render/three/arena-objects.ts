@@ -1,22 +1,27 @@
 import { BoxGeometry, Group, Mesh, MeshLambertMaterial, type BufferGeometry, type Material } from "three";
 import { DEFENDER_DISPENSER_OBJECT } from "../../sim/arena-layout";
+import type { TrapName } from "../../sim/commands";
 import type { Game } from "../../sim/game";
 import type { Tile } from "../../sim/tile";
+import type { Trap } from "../../sim/trap";
 import { PALETTE } from "../palette";
 import { modelMesh, type CacheModels } from "./cache-models";
+import type { Clickable } from "./clickbox";
 import type { Label } from "./labels";
 import type { Terrain } from "./terrain";
 
 const DISPENSER_HEIGHT = 1.2;
-/** The runner trap's objects for 0, 1 and 2 charges, which the view draws itself instead of a client dump's. */
-export const TRAP_OBJECT_IDS: ReadonlySet<number> = new Set([20231, 20230, 20135]);
-export const DISPENSER_OBJECT_ID = 20242;
+/**
+ * The objects the view draws itself instead of a client dump's: the runner trap for 0, 1 and 2 charges, and the
+ * defender dispenser.
+ */
+export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([20231, 20230, 20135, 20242]);
 const TRAP_HEIGHT = 0.25;
 
 /** Draws the defender dispenser and the traps, whose models show their charges. Stand-ins turn red when broken. */
 export class ArenaObjects {
   readonly group = new Group();
-  private readonly traps = new Map<string, Mesh>();
+  private readonly traps = new Map<TrapName, Mesh>();
   private readonly dispenser: Mesh;
 
   constructor(private readonly models: CacheModels) {
@@ -24,19 +29,19 @@ export class ArenaObjects {
     this.group.add(this.dispenser);
   }
 
-  /** Shows or hides the dispenser, e.g. when a client dump already has it. */
-  showDispenser(shown: boolean): void {
-    this.dispenser.visible = shown;
+  get clickables(): Clickable[] {
+    const traps = [...this.traps].map(([trap, mesh]): Clickable => ({ mesh, target: { kind: "trap", trap } }));
+    return [{ mesh: this.dispenser, target: { kind: "dispenser" } }, ...traps];
   }
 
   /** Places the objects on the ground, colors the traps and returns labels with their charges. */
   update(game: Game, terrain: Terrain): Label[] {
     place(this.dispenser, terrain, DEFENDER_DISPENSER_OBJECT);
-    return Object.values(game.traps).map((trap) => {
-      let mesh = this.traps.get(trap.name);
+    return (Object.entries(game.traps) as [TrapName, Trap][]).map(([name, trap]) => {
+      let mesh = this.traps.get(name);
       if (mesh === undefined) {
         mesh = objectMesh(this.models.trap, TRAP_HEIGHT, PALETTE.trap);
-        this.traps.set(trap.name, mesh);
+        this.traps.set(name, mesh);
         this.group.add(mesh);
       }
       place(mesh, terrain, trap.tile);

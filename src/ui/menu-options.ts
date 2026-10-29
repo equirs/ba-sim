@@ -1,8 +1,8 @@
-import { DEFENDER_DISPENSER_OBJECT } from "../sim/arena-layout";
+import type { ClickTarget } from "../render/view";
 import type { Command, TrapName } from "../sim/commands";
 import type { Game } from "../sim/game";
 import { ITEM_NAMES } from "../sim/items";
-import { sameTile, type Tile } from "../sim/tile";
+import type { Tile } from "../sim/tile";
 
 /** What a menu option acts on, which the client colors by kind. */
 export interface MenuTarget {
@@ -25,35 +25,44 @@ export function menuLabel({ action, target }: MenuText): string {
   return target === null ? action : `${action} ${target.name}`;
 }
 
-/** Returns the right-click options for a tile, top first. The top option is the left-click action. */
-export function menuOptions(game: Game, t: Tile): MenuOption[] {
-  const options: MenuOption[] = game.ground.at(t).map((item) => ({
-    action: "Take",
-    target: { name: ITEM_NAMES[item.kind], kind: "item" },
-    command: { type: "interact", target: { kind: "ground-item", tile: t, item: item.kind } },
-  }));
-  if (sameTile(t, DEFENDER_DISPENSER_OBJECT)) {
-    options.push({
-      action: "Stock-Up",
-      target: { name: "Defender item machine", kind: "object" },
-      command: { type: "interact", target: { kind: "dispenser" } },
-    });
+/**
+ * Returns the right-click options for the targets under the pointer and the tile there, top first. The top option is
+ * the left-click action.
+ */
+export function menuOptions(game: Game, targets: readonly ClickTarget[], t: Tile | null): MenuOption[] {
+  const options = targets.flatMap((target) => targetOptions(game, target));
+  if (t !== null) {
+    options.push({ action: "Walk here", target: null, command: { type: "walk", target: t } });
   }
-  for (const name of ["east", "west"] as const) {
-    const fix = fixOption(game, name, t);
-    if (fix !== null) {
-      options.push(fix);
-    }
-  }
-  options.push({ action: "Walk here", target: null, command: { type: "walk", target: t } });
   return options;
 }
 
-function fixOption(game: Game, name: TrapName, t: Tile): MenuOption | null {
+function targetOptions(game: Game, target: ClickTarget): MenuOption[] {
+  switch (target.kind) {
+    case "ground-items":
+      return game.ground.at(target.tile).map((item) => ({
+        action: "Take",
+        target: { name: ITEM_NAMES[item.kind], kind: "item" },
+        command: { type: "interact", target: { kind: "ground-item", tile: target.tile, item: item.kind } },
+      }));
+    case "dispenser":
+      return [
+        {
+          action: "Stock-Up",
+          target: { name: "Defender item machine", kind: "object" },
+          command: { type: "interact", target: { kind: "dispenser" } },
+        },
+      ];
+    case "trap":
+      return fixOptions(game, target.trap);
+  }
+}
+
+function fixOptions(game: Game, name: TrapName): MenuOption[] {
   const trap = game.traps[name];
-  if (!sameTile(t, trap.tile) || !trap.needsRepair) {
-    return null;
+  if (!trap.needsRepair) {
+    return [];
   }
   const object = trap.charges === 0 ? "Broken trap" : "Runner trap";
-  return { action: "Fix", target: { name: object, kind: "object" }, command: { type: "interact", target: { kind: "trap", trap: name } } };
+  return [{ action: "Fix", target: { name: object, kind: "object" }, command: { type: "interact", target: { kind: "trap", trap: name } } }];
 }

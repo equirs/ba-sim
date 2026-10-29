@@ -1,6 +1,8 @@
 import type { TileMarkers } from "../markers/tile-markers";
 import type { Tile } from "../sim/tile";
+import type { Game } from "../sim/game";
 import { Camera, type Point } from "./camera";
+import { tileTargets } from "./click-targets";
 import { paintGroundItems } from "./ground-painter";
 import { positionAlong } from "./interpolate";
 import { paintMap } from "./map-painter";
@@ -8,7 +10,7 @@ import { paintMarkers } from "./marker-painter";
 import { paintObjects } from "./object-painter";
 import { PALETTE } from "./palette";
 import { paintRunners } from "./runner-painter";
-import type { DisplayOptions, Frame, GameView } from "./view";
+import type { ClickTarget, DisplayOptions, Frame, GameView } from "./view";
 
 /** Draws the game top-down onto a 2D canvas, following the defender. */
 export class CanvasRenderer implements GameView {
@@ -60,6 +62,10 @@ export class CanvasRenderer implements GameView {
 
   tileAt(point: Point): Tile {
     return this.camera.toTile(point);
+  }
+
+  targetsAt(point: Point, game: Game): ClickTarget[] {
+    return tileTargets(game, this.tileAt(point));
   }
 
   zoom(factor: number): void {

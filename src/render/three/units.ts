@@ -92,20 +92,23 @@ export class Units {
     return labels;
   }
 
-  private placeRunner({ game, terrain, progress, showState }: UnitFrame, { runner, center, at, slot }: RunnerPlacement): Label[] {
+  // stacked runners overlap as in the client, which draws them in its view order, so the last one shows on top
+  private placeRunner({ game, terrain, progress, showState }: UnitFrame, { runner, center, slot }: RunnerPlacement): Label[] {
     const body = this.runners.take();
-    body.position.copy(terrain.at(at));
+    body.position.copy(terrain.at(center));
     body.rotation.y = this.faceAlong(runner, runner.previousPosition, runner.position);
-    body.scale.setScalar(slot.size === 1 ? 1 : 0.75);
+    body.renderOrder = game.defenderView.order.indexOf(runner);
     this.animators.get(body)?.show(this.poses.runner(game, runner, progress));
     (body.material as MeshLambertMaterial).color.set(runner.dying ? this.runnerColors.dying : this.runnerColors.alive);
     const line = (n: number) => terrain.at(center, RUNNER_HEIGHT + 0.35 + (slot.index + n) * LINE_SPACING);
-    const labels: Label[] = [{ text: String(runner.id), at: terrain.at(at, RUNNER_HEIGHT * 0.6), color: PALETTE.runnerState }];
+    const labels: Label[] = [
+      { text: String(runner.id), at: terrain.at(center, RUNNER_HEIGHT * 0.6 + slot.index * LINE_SPACING), color: PALETTE.runnerState },
+    ];
     if (runner.speech !== null && game.ticks - runner.speech.tick < SPEECH_TICKS) {
       labels.push({ text: runner.speech.text, at: line(0), color: PALETTE.speech });
     }
     if (showState) {
-      this.drawPath(game, terrain, at, runner);
+      this.drawPath(game, terrain, center, runner);
       labels.push({ text: `#${runner.id} c${runner.cycleTick} m${runner.movementCount}`, at: line(1), color: PALETTE.runnerState });
     }
     return labels;

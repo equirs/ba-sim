@@ -1,17 +1,22 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, RingGeometry } from "three";
 import type { GroundItem } from "../../sim/ground-items";
 import type { ItemKind } from "../../sim/items";
-import { groundStacks, QUARTERS } from "../ground-stacks";
+import type { Tile } from "../../sim/tile";
+import { groundStacks } from "../ground-stacks";
 import { ITEM_COLORS, PALETTE } from "../palette";
 import { modelMesh, type CacheModelName, type CacheModels } from "./cache-models";
+import type { Clickable } from "./clickbox";
 import type { Label } from "./labels";
 import { Pool } from "./pool";
 import type { Terrain } from "./terrain";
 
 const ITEM_SIZE = 0.3;
 const ITEM_HEIGHT = 0.12;
-// the quality ring around each item, in world units
+// the quality ring around the first kind on a tile, in world units, and how much wider each further kind's ring is
 const RING_RADII = [0.19, 0.23] as const;
+const RING_STEP = 0.06;
+// world units between the count labels of the kinds on a tile
+const LABEL_SPACING = 0.2;
 
 const ITEM_MODELS: Partial<Record<ItemKind, CacheModelName>> = {
   crackers: "crackers",
@@ -22,31 +27,41 @@ const ITEM_MODELS: Partial<Record<ItemKind, CacheModelName>> = {
 };
 
 /**
- * Draws ground items from cache models, or as small boxes without them, each kind in its own quarter of the tile. Food
- * gets a ring of its quality color when asked.
+ * Draws ground items at their tile's center as the client does, from cache models or as small boxes without them.
+ * Food gets a ring of its quality color when asked.
  */
 export class GroundItemsView {
   readonly group = new Group();
   private readonly items = new Pool(this.group, () => item());
   private readonly modelItems = new Pool(this.group, () => modelMesh(new BoxGeometry()));
   private readonly rings = new Pool(this.group, () => ring());
+  private shown: Clickable[] = [];
 
   constructor(private readonly models: CacheModels) {}
+
+  /** The item models drawn last frame, each standing for its tile's pile. */
+  get clickables(): readonly Clickable[] {
+    return this.shown;
+  }
 
   /** Places the items and returns labels for stack counts. */
   update(ground: readonly GroundItem[], terrain: Terrain, showQuality: boolean): Label[] {
     const labels: Label[] = [];
+    const kindsOnTile = new Map<string, number>();
+    this.shown = [];
     for (const { kind, tile, count, quality } of groundStacks(ground)) {
-      const [column, row] = QUARTERS[kind];
-      const at = { x: tile.x + 0.25 + column * 0.5, y: tile.y + 0.75 - row * 0.5 };
-      this.place(kind, terrain, at);
+      const key = `${tile.x},${tile.y}`;
+      const index = kindsOnTile.get(key) ?? 0;
+      kindsOnTile.set(key, index + 1);
+      this.shown.push({ mesh: this.place(kind, terrain, tile), target: { kind: "ground-items", tile } });
       if (showQuality && quality !== null) {
         const ring = this.rings.take();
-        ring.position.copy(terrain.at(at, 0.01));
+        ring.position.copy(terrain.tileCenter(tile, 0.01));
+        ring.scale.setScalar(1 + (index * RING_STEP) / RING_RADII[0]);
         (ring.material as MeshBasicMaterial).color.set(quality);
       }
       if (count > 1) {
-        labels.push({ text: String(count), at: terrain.at(at, ITEM_HEIGHT + 0.15), color: PALETTE.wall });
+        labels.push({ text: String(count), at: terrain.tileCenter(tile, ITEM_HEIGHT + 0.15 + index * LABEL_SPACING), color: PALETTE.wall });
       }
     }
     this.items.finish();
@@ -55,18 +70,19 @@ export class GroundItemsView {
     return labels;
   }
 
-  private place(kind: ItemKind, terrain: Terrain, at: { x: number; y: number }): void {
+  private place(kind: ItemKind, terrain: Terrain, tile: Tile): Mesh {
     const name = ITEM_MODELS[kind];
     const model = name === undefined ? undefined : this.models[name];
     if (model !== undefined) {
       const mesh = this.modelItems.take();
       mesh.geometry = model;
-      mesh.position.copy(terrain.at(at));
-      return;
+      mesh.position.copy(terrain.tileCenter(tile));
+      return mesh;
     }
     const box = this.items.take();
-    box.position.copy(terrain.at(at, ITEM_HEIGHT / 2));
+    box.position.copy(terrain.tileCenter(tile, ITEM_HEIGHT / 2));
     (box.material as MeshLambertMaterial).color.set(ITEM_COLORS[kind]);
+    return box;
   }
 }
 

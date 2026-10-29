@@ -1,3 +1,4 @@
+import type { TrapName } from "../sim/commands";
 import type { Game } from "../sim/game";
 import type { MovementPreview } from "../sim/prediction";
 import type { Tile } from "../sim/tile";
@@ -38,12 +39,20 @@ export interface Frame {
   readonly cameraTurn: CameraTurn;
 }
 
+/** Something under the pointer that a click can act on. */
+export type ClickTarget =
+  | { readonly kind: "ground-items"; readonly tile: Tile }
+  | { readonly kind: "dispenser" }
+  | { readonly kind: "trap"; readonly trap: TrapName };
+
 /** A way of drawing the game onto its own canvas, e.g. top-down 2D or 3D. */
 export interface GameView {
   readonly canvas: HTMLCanvasElement;
   render(frame: Frame): void;
   /** Returns the tile under a point in canvas pixels, if any. */
   tileAt(point: Point): Tile | null;
+  /** Returns what the clicks at a point in canvas pixels can act on, top menu option first. */
+  targetsAt(point: Point, game: Game): ClickTarget[];
   zoom(factor: number): void;
   setShown(shown: boolean): void;
 }

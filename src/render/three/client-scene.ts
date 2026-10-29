@@ -26,8 +26,6 @@ export interface ClientScene {
   readonly ground: Mesh;
   /** A mesh per object, each clipped below its tile's ground. */
   readonly objects: Group;
-  /** The ids of the objects the scene draws, so stand-ins for them can be left out. */
-  readonly objectIds: ReadonlySet<number>;
 }
 
 /**
@@ -49,7 +47,6 @@ export function buildClientScene(dump: SceneDump, terrain: Terrain, skipObjects:
   return {
     ground: new Mesh(ground.geometry(), material()),
     objects,
-    objectIds: new Set(drawn.map((object) => object.id)),
   };
 }
 
