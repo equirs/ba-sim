@@ -66,6 +66,11 @@ export class Runners {
     return this.everyRunner.map((runner) => runner.spawnedOn);
   }
 
+  /** Returns each runner's free movements in spawn order, as letters like the forced movements option takes. */
+  freeMovements(): string[] {
+    return this.everyRunner.map((runner) => runner.freeMovements.map((direction) => direction.charAt(0)).join(""));
+  }
+
   /** Returns the ids of runners that ran out of forced movements and rolled one. */
   rolledRunners(): number[] {
     return this.everyRunner.filter((runner) => runner.rolledFreely).map((runner) => runner.id);

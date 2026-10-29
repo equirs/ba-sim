@@ -6,6 +6,9 @@ import { recordWave } from "../sim/scripting/scripted-game";
 import { required } from "./dom";
 import { bindScriptSelect } from "./script-select";
 
+// a runner without free movements, when listing each runner's
+const NONE = "-";
+
 export interface ViewSettings {
   readonly display: DisplayOptions;
   readonly views: ViewSwitch;
@@ -43,10 +46,15 @@ export function bindSettings(root: HTMLElement, timeline: Timeline, { display, v
   }
   syncView();
   const selectedScript = bindScriptSelect(root);
+  const movements = required<HTMLInputElement>(root, "[data-setting=movements]");
+  const movementsHint = movements.placeholder;
   required(root, "[data-setting=restart]").addEventListener("click", () => {
     const options = readOptions(root);
     const script = selectedScript();
-    timeline.restart(options, script === null ? null : recordWave(options, script));
+    const recording = script === null ? null : recordWave(options, script);
+    timeline.restart(options, recording);
+    // a played-out wave shows the movements it rolled, so they can be typed back in
+    movements.placeholder = recording?.allRunnersDead ? `rolled ${formatMovements(recording.runnerMovements)}` : movementsHint;
     onRestart();
   });
 }
@@ -78,11 +86,23 @@ export function parseSeed(text: string): number | null {
   return text.trim() !== "" && Number.isSafeInteger(seed) ? seed : null;
 }
 
-/** Parses forced movements like "s, ws, e" into one string of direction letters per runner. */
+/** Parses forced movements like "s, ws, e" into one string of direction letters per runner. A "-" forces none. */
 export function parseMovements(text: string): string[] {
   return text
     .toLowerCase()
     .split(/[\s,]+/)
-    .map((movements) => movements.replace(/[^swe]/g, ""))
-    .filter((movements) => movements.length > 0);
+    .filter((movements) => movements === NONE || movements.replace(/[^swe]/g, "").length > 0)
+    .map((movements) => movements.replace(/[^swe]/g, ""));
+}
+
+/** Writes runners' movements the way {@link parseMovements} reads them, leaving out runners without any at the end. */
+export function formatMovements(movements: readonly string[]): string {
+  let end = movements.length;
+  while (end > 0 && movements[end - 1] === "") {
+    end--;
+  }
+  return movements
+    .slice(0, end)
+    .map((runner) => (runner === "" ? NONE : runner))
+    .join(", ");
 }

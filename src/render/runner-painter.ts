@@ -12,7 +12,7 @@ const SPEECH_TICKS = 2;
 const LINE_SPACING = 0.5;
 
 /**
- * Draws runners with their spawn number and overhead text, plus their cycle state when asked. Runners sharing a
+ * Draws runners with their spawn number and overhead text, or their cycle state in place of the number when asked. Runners sharing a
  * tile are drawn side by side, with their text in separate lines, so a stack doesn't look like one runner.
  */
 export function paintRunners(
@@ -25,7 +25,7 @@ export function paintRunners(
     if (showState) {
       paintState(ctx, camera, { game, runner, at, line: center.y - 0.75 - slot.index * LINE_SPACING });
     }
-    paintBody(ctx, camera, runner, { at, slot });
+    paintBody(ctx, camera, runner, { at, slot, numbered: !showState });
     if (runner.speech !== null && game.ticks - runner.speech.tick < SPEECH_TICKS) {
       const line = { x: center.x, y: center.y + 0.9 + slot.index * LINE_SPACING };
       paintText(ctx, camera.toScreen(line), runner.speech.text, PALETTE.speech);
@@ -33,7 +33,12 @@ export function paintRunners(
   }
 }
 
-function paintBody(ctx: CanvasRenderingContext2D, camera: Camera, runner: Runner, { at, slot }: { at: Point; slot: StackSlot }): void {
+function paintBody(
+  ctx: CanvasRenderingContext2D,
+  camera: Camera,
+  runner: Runner,
+  { at, slot, numbered }: { at: Point; slot: StackSlot; numbered: boolean },
+): void {
   const center = camera.toScreen(at);
   const radius = camera.tileSize * (slot.size === 1 ? 0.3 : 0.22);
   ctx.fillStyle = runner.dying ? PALETTE.runnerDying : PALETTE.runner;
@@ -43,6 +48,9 @@ function paintBody(ctx: CanvasRenderingContext2D, camera: Camera, runner: Runner
   ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  if (!numbered) {
+    return;
+  }
   ctx.fillStyle = PALETTE.label;
   ctx.font = `bold ${Math.floor(radius * 1.3)}px system-ui, sans-serif`;
   ctx.textAlign = "center";

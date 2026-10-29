@@ -58,7 +58,7 @@ export function waveNineSeventyFive(stockClick = PERFECT_STOCK_CLICK): DefenderS
 
 /** Returns the teammates the 75s strat needs: a collector rendering the runners, and a 2a to multikill a last west runner. */
 export function waveNineTeammates(): Teammate[] {
-  return [collectorWaiting(COLLECTOR_TILE), { start: SECOND_ATTACKER_START, script: multiLastWestRunner }];
+  return [collectorWaiting(COLLECTOR_TILE), { start: SECOND_ATTACKER_START, role: "attacker", script: multiLastWestRunner }];
 }
 
 // stocks, sets up food, hides from the 18s healer, relures and repairs the trap

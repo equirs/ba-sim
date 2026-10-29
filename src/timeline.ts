@@ -75,8 +75,8 @@ export class Timeline {
 
   private build(): Game {
     const game = new Game(this.options, this.controller);
-    for (const { start, commands } of this.recording?.teammates ?? []) {
-      game.addPlayer(start, { takeCommands: (played) => [...(commands.get(played.ticks) ?? [])] });
+    for (const { start, role, commands } of this.recording?.teammates ?? []) {
+      game.addPlayer(start, role, { takeCommands: (played) => [...(commands.get(played.ticks) ?? [])] });
     }
     return game;
   }

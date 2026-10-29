@@ -7,7 +7,7 @@ const WAITING_TILE = tile(30, 48);
 
 /** Returns a stand-in collector who waits on the tile, by default near the runner spawn, keeping runners rendered. */
 export function collectorWaiting(at: Tile = WAITING_TILE): Teammate {
-  return { start: at, script: function* () {} };
+  return { start: at, role: "collector", script: function* () {} };
 }
 
 /**
@@ -17,6 +17,7 @@ export function collectorWaiting(at: Tile = WAITING_TILE): Teammate {
 export function collectorBlocking(n: number, at: Tile = WEST_OF_RUNNER_SPAWN): Teammate {
   return {
     start: WAITING_TILE,
+    role: "collector",
     script: function* (c) {
       yield* c.waitUntil(() => c.runner(n) !== undefined);
       yield* c.walkTo(at);

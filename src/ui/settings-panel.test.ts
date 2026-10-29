@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { parseMovements, parseSeed } from "./settings-panel";
+import { formatMovements, parseMovements, parseSeed } from "./settings-panel";
 
 describe("parseMovements", () => {
   it("splits runners on commas or spaces and keeps only direction letters", () => {
     expect(parseMovements("s, WS e")).toEqual(["s", "ws", "e"]);
     expect(parseMovements(" s,,x , n ")).toEqual(["s"]);
     expect(parseMovements("")).toEqual([]);
+  });
+
+  it("reads a dash as a runner without movements", () => {
+    expect(parseMovements("s, -, e")).toEqual(["s", "", "e"]);
+  });
+});
+
+describe("formatMovements", () => {
+  it("writes runners in order, with a dash for ones without movements, and drops empty ones at the end", () => {
+    const movements = ["ws", "", "e", ""];
+    expect(formatMovements(movements)).toBe("ws, -, e");
+    expect(parseMovements(formatMovements(movements))).toEqual(["ws", "", "e"]);
   });
 });
 

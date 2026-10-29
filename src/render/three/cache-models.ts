@@ -1,5 +1,5 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshLambertMaterial } from "three";
-import { toClips, type ExportedAnimations, type ModelAnimations } from "./model-animations";
+import { Animator, toClips, type ExportedAnimations, type ModelAnimations } from "./model-animations";
 
 // the cache export writes one file per model, named as the 3D view uses them
 const MODEL_FILES = {
@@ -13,12 +13,22 @@ const MODEL_FILES = {
   worms: "worms",
   logs: "logs",
   hammer: "hammer",
-  player: "player",
+  defenderPlayer: "player-defender",
+  attackerPlayer: "player-attacker",
+  healerPlayer: "player-healer",
+  collectorPlayer: "player-collector",
   imcandoHammer: "imcando-hammer",
 } as const;
 
 // models with animations, which the cache export writes to <file>.anims.json
-const ANIMATED: readonly CacheModelName[] = ["runner", "player", "imcandoHammer"];
+const ANIMATED: readonly CacheModelName[] = [
+  "runner",
+  "defenderPlayer",
+  "attackerPlayer",
+  "healerPlayer",
+  "collectorPlayer",
+  "imcandoHammer",
+];
 
 export type CacheModelName = keyof typeof MODEL_FILES;
 export type CacheModels = Partial<Record<CacheModelName, BufferGeometry>>;
@@ -90,4 +100,13 @@ function toGeometry({ vertices, indices, colors }: ExportedModel): BufferGeometr
 /** Returns a mesh of a cache model, in its own colors. Tinting the material darkens them, e.g. for a dying runner. */
 export function modelMesh(geometry: BufferGeometry): Mesh {
   return new Mesh(geometry, new MeshLambertMaterial({ vertexColors: true }));
+}
+
+/** Returns a mesh of a cache model, with an animator when the model has animations. The animator poses a copy. */
+export function animatedMesh(geometry: BufferGeometry, animations: ModelAnimations | undefined): { mesh: Mesh; animator: Animator | null } {
+  if (animations === undefined) {
+    return { mesh: modelMesh(geometry), animator: null };
+  }
+  const mesh = modelMesh(geometry.clone());
+  return { mesh, animator: new Animator(mesh, animations) };
 }

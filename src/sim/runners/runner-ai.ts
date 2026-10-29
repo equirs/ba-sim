@@ -87,7 +87,8 @@ function midCycle(game: Game, runner: Runner): void {
     tryTarget(game, runner);
   }
   const busy = eatOrNoticeLoss(game, runner);
-  if (runner.blughCooldown === 0 && (runner.target === null || busy)) {
+  // a runner that eats here hard crashes into a free movement, unless the food killed it
+  if (runner.blughCooldown === 0 && !runner.dying && (runner.target === null || busy)) {
     runner.destination = freeMovementDestination(game, runner);
   }
   if (!busy) {

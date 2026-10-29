@@ -1,6 +1,6 @@
 import type { Command } from "../commands";
 import { InputQueue } from "../controller";
-import { Game, type GameOptions } from "../game";
+import { Game, type GameOptions, type Role } from "../game";
 import type { Player } from "../player";
 import type { Tile } from "../tile";
 import type { ScriptNote } from "./defender-api";
@@ -9,6 +9,7 @@ import { ScriptRunner, type DefenderScript } from "./script";
 /** A stand-in teammate, scripted with the same API as the defender. */
 export interface Teammate {
   readonly start: Tile;
+  readonly role: Role;
   readonly script: DefenderScript;
 }
 
@@ -24,14 +25,19 @@ export type CommandLog = ReadonlyMap<number, readonly Command[]>;
 /** The commands each script sent while playing a wave. */
 export interface Recording {
   readonly defender: CommandLog;
-  readonly teammates: readonly { readonly start: Tile; readonly commands: CommandLog }[];
+  readonly teammates: readonly { readonly start: Tile; readonly role: Role; readonly commands: CommandLog }[];
   readonly notes: readonly ScriptNote[];
   /** The tick the wave ended on. */
   readonly ticks: number;
+  /** Each runner's free movements in spawn order, e.g. ["ws", "s"]. */
+  readonly runnerMovements: readonly string[];
+  /** Whether every runner died before the wave ended. */
+  readonly allRunnersDead: boolean;
 }
 
 interface ScriptedPlayer {
   readonly start: Tile;
+  readonly role: Role;
   readonly input: InputQueue;
   readonly script: ScriptRunner;
   readonly commands: Map<number, readonly Command[]>;
@@ -47,10 +53,11 @@ export class ScriptedGame {
   constructor(options: GameOptions, { script, teammates = [] }: ScriptedWave) {
     const input = new InputQueue();
     this.game = new Game(options, input);
-    this.players = [scripted(this.game, this.game.defender, input, script)];
-    for (const teammate of teammates) {
+    this.players = [scripted(this.game, { player: this.game.defender, role: "defender", input }, script)];
+    for (const { start, role, script: teammateScript } of teammates) {
       const teammateInput = new InputQueue();
-      this.players.push(scripted(this.game, this.game.addPlayer(teammate.start, teammateInput), teammateInput, teammate.script));
+      const player = this.game.addPlayer(start, role, teammateInput);
+      this.players.push(scripted(this.game, { player, role, input: teammateInput }, teammateScript));
     }
   }
 
@@ -83,15 +90,17 @@ export class ScriptedGame {
     const [defender, ...teammates] = this.players;
     return {
       defender: defender!.commands,
-      teammates: teammates.map(({ start, commands }) => ({ start, commands })),
+      teammates: teammates.map(({ start, role, commands }) => ({ start, role, commands })),
       notes: this.notes,
       ticks: this.game.ticks,
+      runnerMovements: this.game.runners.freeMovements(),
+      allRunnersDead: this.game.runners.allDeadTick !== null,
     };
   }
 }
 
-function scripted(game: Game, player: Player, input: InputQueue, script: DefenderScript): ScriptedPlayer {
-  return { start: player.position, input, script: new ScriptRunner(game, player, script), commands: new Map() };
+function scripted(game: Game, { player, role, input }: { player: Player; role: Role; input: InputQueue }, script: DefenderScript): ScriptedPlayer {
+  return { start: player.position, role, input, script: new ScriptRunner(game, player, script), commands: new Map() };
 }
 
 /** Plays a whole wave with its scripts and returns what they sent. */

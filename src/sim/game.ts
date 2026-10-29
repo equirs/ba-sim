@@ -29,8 +29,13 @@ export interface GameOptions {
   readonly runnerMovements: readonly string[];
 }
 
+/** The roles a Barbarian Assault team plays. */
+export const ROLES = ["defender", "attacker", "healer", "collector"] as const;
+export type Role = (typeof ROLES)[number];
+
 export interface Participant {
   readonly player: Player;
+  readonly role: Role;
   readonly controller: Controller;
 }
 
@@ -66,7 +71,7 @@ export class Game {
     this.call = firstCall(this.rng);
     const defender = new Player(DEFENDER_START);
     defender.inventory.add("horn");
-    this.participants = [{ player: defender, controller }];
+    this.participants = [{ player: defender, role: "defender", controller }];
     this.runners = new Runners(options.wave);
     this.spawnLogs();
     this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
@@ -77,9 +82,9 @@ export class Game {
   }
 
   /** Adds a teammate who starts on the tile, e.g. a scripted collector. */
-  addPlayer(start: Tile, controller: Controller): Player {
+  addPlayer(start: Tile, role: Role, controller: Controller): Player {
     const player = new Player(start);
-    this.participants.push({ player, controller });
+    this.participants.push({ player, role, controller });
     return player;
   }
 

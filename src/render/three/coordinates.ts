@@ -1,5 +1,5 @@
 import { Vector3 } from "three";
-import type { Tile } from "../../sim/tile";
+import { sameTile, type Tile } from "../../sim/tile";
 import type { Point } from "../camera";
 
 // one tile is one world unit, with y up and the game's north (+y) along -z
@@ -19,4 +19,17 @@ export function tileOf(world: Vector3): Tile {
  */
 export function facing(dx: number, dy: number): number {
   return Math.atan2(dx, -dy);
+}
+
+/** Remembers the way each unit last stepped, which it keeps facing while standing still. */
+export class Facings {
+  private readonly turns = new WeakMap<object, number>();
+
+  /** Returns the unit's turn after a step from one tile to another, or its last turn when the step stays put. */
+  along(unit: object, from: Tile, to: Tile): number {
+    if (!sameTile(from, to)) {
+      this.turns.set(unit, facing(to.x - from.x, to.y - from.y));
+    }
+    return this.turns.get(unit) ?? 0;
+  }
 }

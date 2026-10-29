@@ -35,6 +35,7 @@ import { LabelLayer } from "./labels";
 import { FOCUS_HEIGHT, OrbitCamera } from "./orbit-camera";
 import { Terrain } from "./terrain";
 import { TileOverlays } from "./tile-overlays";
+import { Players } from "./players";
 import { Units } from "./units";
 
 const MIDDLE_BUTTON = 1;
@@ -70,6 +71,7 @@ export class SceneRenderer implements GameView {
   private readonly orbit: OrbitCamera;
   private readonly labels: LabelLayer;
   private readonly units: Units;
+  private readonly players: Players;
   private readonly items: GroundItemsView;
   private readonly objects: ArenaObjects;
   private readonly overlays = new TileOverlays();
@@ -85,6 +87,7 @@ export class SceneRenderer implements GameView {
     const { models, animations } = assets;
     this.orbit = new OrbitCamera(options);
     this.units = new Units(models, animations);
+    this.players = new Players(models, animations);
     this.items = new GroundItemsView(models);
     this.objects = new ArenaObjects(models);
     this.renderer = new WebGLRenderer({ canvas, antialias: true });
@@ -92,7 +95,7 @@ export class SceneRenderer implements GameView {
     this.renderer.localClippingEnabled = true;
     this.renderer.setClearColor(PALETTE.void);
     this.labels = new LabelLayer(canvas.parentElement ?? document.body);
-    this.scene.add(this.units.group, this.items.group, this.objects.group);
+    this.scene.add(this.players.group, this.units.group, this.items.group, this.objects.group);
     this.overlayScene.add(this.overlays.group);
     bindCameraDrag(canvas, this.orbit);
   }
@@ -119,6 +122,7 @@ export class SceneRenderer implements GameView {
       ...this.objects.update(game, terrain),
       ...this.units.update(game, terrain, progress, this.options.showRunnerState),
     ];
+    this.players.update(game, terrain, progress);
     this.renderer.clear();
     this.renderer.render(this.ground, this.camera);
     this.renderer.clearDepth();

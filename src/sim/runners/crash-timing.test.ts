@@ -173,6 +173,32 @@ describe("runners eating bad food, as in the comprehensive defender guide", () =
   }
 });
 
+describe("runners eating good food on tick 6", () => {
+  function eatOnTickSix(at: Tile): Runner {
+    const { game } = testGame();
+    game.runners.killed = game.runners.counts.total;
+    const runner = new Runner(5, at, 5, "wwww");
+    runner.cycleTick = 5;
+    game.runners.add(runner);
+    const food = place(game, at);
+    runner.target = food;
+    runner.destination = at;
+    game.tick();
+    expect(runner.speech).toEqual({ text: "Chomp, chomp.", tick: 1 });
+    return runner;
+  }
+
+  it("hard crashes into a free movement away from the trap", () => {
+    expect(eatOnTickSix(FOOD).freeMovements).toEqual(["west"]);
+  });
+
+  it("rolls no free movement when the food kills it next to the trap", () => {
+    const runner = eatOnTickSix(tile(EAST_TRAP.x - 1, EAST_TRAP.y));
+    expect(runner.dying).toBe(true);
+    expect(runner.freeMovements).toEqual([]);
+  });
+});
+
 describe("picking food off a stack, as in the comprehensive defender guide", () => {
   function runnerOnStack(foodCount: number) {
     const { game, input } = testGame();
