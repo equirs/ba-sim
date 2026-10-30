@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../sim/schedule";
 import { play, sweep } from "../sim/scripting/sweep";
-import { tordontRegTen } from "./wave-10";
+import { tordontDoubleTen, tordontRegTen } from "./wave-10";
 
 const options = { wave: 10, script: tordontRegTen(), depth: 1 };
 
@@ -27,6 +27,23 @@ describe("Tordont reg 10", () => {
   });
 
   it("hides from the 12s healer, drops the 4th food before runner 2 heads for the trap food, and lures the 60s healer", () => {
+    expect(results.flatMap((result) => result.notes)).toEqual([]);
+  });
+});
+
+describe("Tordont dbl 10", () => {
+  const dblOptions = { wave: 10, script: tordontDoubleTen(), depth: 1 };
+  const results = sweep(dblOptions);
+
+  it("kills four runners together on the food south-east of the trap whatever their first movements", () => {
+    expect(results.every((result) => result.deathTicks.filter((tick) => tick === 85).length === 4)).toBe(true);
+  });
+
+  it("feeds the runner left out of the stack on the food north-west of the trap", () => {
+    expect(play(dblOptions, ["ss", "s", "s", "s", "s", "s"]).deathTicks).toEqual([35, 85, 85, 85, 85, 87]);
+  });
+
+  it("hides from the 12s, 42s and 48s healers and lures the 54s healer", () => {
     expect(results.flatMap((result) => result.notes)).toEqual([]);
   });
 });
