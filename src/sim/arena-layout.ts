@@ -35,7 +35,7 @@ export const WAVES_ONE_TO_NINE: ArenaLayout = {
   healerSpawn: tile(42, 45),
   blughRow: EAST_TRAP.y + 4,
   eastLimit: EAST_TRAP.x,
-  // (27, 32) is from BaSim; still to check in game that penance can't enter it
+  // (27, 32) is an open floor tile, confirmed in game
   penanceBlocked: [...WEST_CANNON, ...EAST_CANNON, ...HORN_OF_GLORY, area(27, 32, 27, 32)],
 };
 

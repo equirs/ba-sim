@@ -15,14 +15,21 @@ import { ViewInput } from "./ui/input";
 import { InventoryPanel } from "./ui/inventory-panel";
 import { ReplayedClicks } from "./ui/replayed-clicks";
 import { bindMarkersPanel } from "./ui/markers-panel";
+import { persistSettings } from "./ui/saved-settings";
+import { bindScriptSelect } from "./ui/script-select";
 import { bindSettings, readOptions } from "./ui/settings-panel";
+import { bindSideViews } from "./ui/side-views";
 import { TimelineControls } from "./ui/timeline-controls";
 
 const view = required(document, "#view");
-const settings = required(document, "#settings");
+const side = required(document, "#side");
+const storage = browserStorage();
 
-const timeline = new Timeline(readOptions(settings));
-const markers = new TileMarkers(browserStorage());
+// the script picker's options must exist before its saved choice is restored
+const selectedScript = bindScriptSelect(side);
+persistSettings(side, storage);
+const timeline = new Timeline(readOptions(side));
+const markers = new TileMarkers(storage);
 const display: DisplayOptions = {
   showFoodQuality: true,
   highlightCalledFood: false,
@@ -70,7 +77,8 @@ const replayed = new ReplayedClicks();
 let gui: ClientGui | null = null;
 const hover = new ViewInput(view, { views, timeline, markers, gui: () => gui });
 void loadClientGui();
-bindSettings(settings, timeline, { display, views }, pause);
+bindSettings(side, timeline, { display, views, selectedScript }, pause);
+bindSideViews(side);
 bindMarkersPanel(required(document, "#markers"), markers);
 
 // the client's interface draws over the view when the dev server has its assets, and replaces the inventory panel
