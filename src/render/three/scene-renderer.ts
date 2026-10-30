@@ -1,8 +1,8 @@
 import {
   Box3,
   DirectionalLight,
-  Group,
   HemisphereLight,
+  MeshBasicMaterial,
   type Object3D,
   PerspectiveCamera,
   Raycaster,
@@ -25,7 +25,7 @@ import { buildArena } from "./arena";
 import { buildChunkLines } from "./chunk-lines";
 import { ArenaObjects, OWN_OBJECT_IDS } from "./arena-objects";
 import type { CacheAnimations, CacheModels } from "./cache-models";
-import type { SceneDump } from "./client-dump";
+import type { ObjectSizes, SceneDump } from "./client-dump";
 import { buildClientScene } from "./client-scene";
 import { clickTargetOf } from "../click-targets";
 import { type Clickable, inClickbox, toCanvas } from "./clickbox";
@@ -34,6 +34,7 @@ import { GroundItemsView } from "./ground-items";
 import { LabelLayer } from "./labels";
 import { FOCUS_HEIGHT, OrbitCamera } from "./orbit-camera";
 import { Terrain } from "./terrain";
+import type { TileOrder } from "./tile-order";
 import { TileOverlays } from "./tile-overlays";
 import { Players } from "./players";
 import { Units } from "./units";
@@ -49,22 +50,30 @@ export interface ClientAssets {
   readonly animations: CacheAnimations;
   readonly terrains: ReadonlyMap<number, Terrain>;
   readonly scenes: ReadonlyMap<number, SceneDump>;
+  readonly objectSizes: ObjectSizes;
 }
 
 interface ShownArena {
   readonly region: number;
   readonly terrain: Terrain;
-  readonly ground: Group;
+  readonly floors: Object3D;
   readonly objects: Object3D;
+  readonly chunkLines: Object3D;
+  /** The client's draw order for its own scene. A stand-in arena draws its floor first. */
+  readonly order: TileOrder | null;
 }
 
+// writes the arena objects' depth alone, so they hide the units behind them
+const DEPTH_ONLY = new MeshBasicMaterial({ colorWrite: false });
+
 /**
- * Draws the game in 3D with Three.js, from a camera orbiting the defender. Like the client, it draws the floor first
- * so its bumps never hide what stands on it, then RuneLite-style tile overlays over everything.
+ * Draws the game in 3D with Three.js, from a camera orbiting the defender. It draws the arena in the client's tile
+ * order, then the units, players and items. The floor never hides those, so its bumps can't cut off their feet.
+ * RuneLite-style tile overlays go over everything.
  */
 export class SceneRenderer implements GameView {
   private readonly renderer: WebGLRenderer;
-  private readonly ground = withLights(new Scene());
+  private readonly arenaScene = withLights(new Scene());
   private readonly scene = withLights(new Scene());
   private readonly overlayScene = new Scene();
   private readonly camera = new PerspectiveCamera(45, 1, 0.1, 200);
@@ -123,9 +132,11 @@ export class SceneRenderer implements GameView {
       ...this.units.update(game, terrain, progress, this.options.showRunnerState),
     ];
     this.players.update(game, terrain, progress);
+    this.arena?.order?.orderFrom(tileOf(this.camera.position));
     this.renderer.clear();
-    this.renderer.render(this.ground, this.camera);
+    this.renderer.render(this.arenaScene, this.camera);
     this.renderer.clearDepth();
+    this.renderArenaObjectsDepth();
     this.renderer.render(this.scene, this.camera);
     this.renderer.render(this.overlayScene, this.camera);
     this.labels.show(labels, this.camera, size);
@@ -195,19 +206,37 @@ export class SceneRenderer implements GameView {
       return this.arena.terrain;
     }
     if (this.arena !== null) {
-      this.ground.remove(this.arena.ground);
-      this.scene.remove(this.arena.objects);
+      this.arenaScene.remove(this.arena.floors, this.arena.objects, this.arena.chunkLines);
     }
     const dump = this.assets.scenes.get(region);
     const terrain = dump === undefined ? Terrain.FLAT : (this.assets.terrains.get(region) ?? Terrain.FLAT);
-    const client = dump === undefined ? null : buildClientScene(dump, terrain, OWN_OBJECT_IDS);
-    const { ground: floor, objects } = client ?? buildArena(map);
-    const ground = new Group();
-    ground.add(floor, buildChunkLines(map, terrain));
-    this.arena = { region, terrain, ground, objects };
-    this.ground.add(ground);
-    this.scene.add(objects);
+    const chunkLines = buildChunkLines(map, terrain);
+    // after the whole arena
+    chunkLines.renderOrder = Number.MAX_SAFE_INTEGER;
+    if (dump === undefined) {
+      const { ground, objects } = buildArena(map);
+      this.arena = { region, terrain, floors: ground, objects, chunkLines, order: null };
+    } else {
+      const { floors, objects, order } = buildClientScene(dump, terrain, OWN_OBJECT_IDS, this.assets.objectSizes);
+      this.arena = { region, terrain, floors, objects, chunkLines, order };
+    }
+    this.arenaScene.add(this.arena.floors, this.arena.objects, chunkLines);
+    this.objects.useSceneDump(dump);
     return terrain;
+  }
+
+  private renderArenaObjectsDepth(): void {
+    if (this.arena === null) {
+      return;
+    }
+    const { floors, chunkLines } = this.arena;
+    floors.visible = false;
+    chunkLines.visible = false;
+    this.arenaScene.overrideMaterial = DEPTH_ONLY;
+    this.renderer.render(this.arenaScene, this.camera);
+    this.arenaScene.overrideMaterial = null;
+    floors.visible = true;
+    chunkLines.visible = true;
   }
 
   private resize(): { width: number; height: number } {

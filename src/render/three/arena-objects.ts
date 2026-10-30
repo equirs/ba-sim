@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, MeshLambertMaterial, type BufferGeometry, type Material } from "three";
+import { BoxGeometry, FrontSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type BufferGeometry, type Material } from "three";
 import { DEFENDER_DISPENSER_OBJECT } from "../../sim/arena-layout";
 import type { TrapName } from "../../sim/commands";
 import type { Game } from "../../sim/game";
@@ -7,15 +7,18 @@ import type { Trap } from "../../sim/trap";
 import { PALETTE } from "../palette";
 import { modelMesh, type CacheModels } from "./cache-models";
 import type { Clickable } from "./clickbox";
+import type { SceneDump } from "./client-dump";
+import { objectGeometry } from "./client-scene";
 import type { Label } from "./labels";
 import type { Terrain } from "./terrain";
 
 const DISPENSER_HEIGHT = 1.2;
+const DEFENDER_DISPENSER_ID = 20242;
 /**
  * The objects the view draws itself instead of a client dump's: the runner trap for 0, 1 and 2 charges, and the
  * defender dispenser.
  */
-export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([20231, 20230, 20135, 20242]);
+export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([20231, 20230, 20135, DEFENDER_DISPENSER_ID]);
 const TRAP_HEIGHT = 0.25;
 
 /** Draws the defender dispenser and the traps, whose models show their charges. Stand-ins turn red when broken. */
@@ -23,10 +26,23 @@ export class ArenaObjects {
   readonly group = new Group();
   private readonly traps = new Map<TrapName, Mesh>();
   private readonly dispenser: Mesh;
+  private readonly cacheDispenser: { readonly geometry: BufferGeometry; readonly material: Material };
 
   constructor(private readonly models: CacheModels) {
     this.dispenser = objectMesh(models.dispenser, DISPENSER_HEIGHT, PALETTE.dispenser);
+    this.cacheDispenser = { geometry: this.dispenser.geometry, material: this.dispenser.material as Material };
     this.group.add(this.dispenser);
+  }
+
+  /**
+   * Draws the dispenser in the client's own lit colors when the region's scene dump has it, to match the other
+   * dispensers, or else from the cache model.
+   */
+  useSceneDump(dump: SceneDump | undefined): void {
+    const geometry = dump === undefined ? undefined : objectGeometry(dump, DEFENDER_DISPENSER_ID);
+    this.dispenser.geometry = geometry ?? this.cacheDispenser.geometry;
+    this.dispenser.material =
+      geometry === undefined ? this.cacheDispenser.material : new MeshBasicMaterial({ vertexColors: true, side: FrontSide });
   }
 
   get clickables(): Clickable[] {

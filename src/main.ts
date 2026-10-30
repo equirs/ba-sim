@@ -41,19 +41,21 @@ const views = new ViewSwitch(
   new CanvasRenderer(required<HTMLCanvasElement>(view, "#game"), markers, display),
   // Three.js only downloads when the 3D view is first turned on
   async () => {
-    const [{ SceneRenderer }, { loadCacheModels }, { loadSceneDumps }, { loadTerrains }] = await Promise.all([
+    const [{ SceneRenderer }, { loadCacheModels }, { loadObjectSizes, loadSceneDumps }, { loadTerrains }] = await Promise.all([
       import("./render/three/scene-renderer"),
       import("./render/three/cache-models"),
       import("./render/three/client-dump"),
       import("./render/three/terrain"),
     ]);
     const regions = [arenaRegion(1), arenaRegion(10)];
-    const [{ models, animations }, terrains, scenes] = await Promise.all([
+    const [{ models, animations }, terrains, scenes, objectSizes] = await Promise.all([
       loadCacheModels(),
       loadTerrains(regions),
       loadSceneDumps(regions),
+      loadObjectSizes(),
     ]);
-    return new SceneRenderer(required<HTMLCanvasElement>(view, "#game-3d"), markers, display, { models, animations, terrains, scenes });
+    const assets = { models, animations, terrains, scenes, objectSizes };
+    return new SceneRenderer(required<HTMLCanvasElement>(view, "#game-3d"), markers, display, assets);
   },
 );
 const hud = new Hud(required(document, "#hud"), timeline);

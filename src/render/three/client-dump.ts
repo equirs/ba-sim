@@ -41,7 +41,10 @@ export interface ShapeDump {
 }
 
 export interface ObjectDump {
+  readonly kind: "game" | "wall" | "decoration" | "ground";
   readonly id: number;
+  /** Quarter turns from the object's own facing. */
+  readonly rotation: number;
   readonly x: number;
   readonly y: number;
   /** The height the model stands at, where lower is higher up. */
@@ -50,6 +53,10 @@ export interface ObjectDump {
   readonly orientation: number;
   /** Missing when the client kept no model for the object. */
   readonly model?: ModelDump;
+  /** Whether it stands under a bridge, e.g. the side of a cannon platform. */
+  readonly below?: boolean;
+  /** The plane above the dumped one it stands on, if it does. */
+  readonly plane?: number;
 }
 
 export interface ModelDump {
@@ -61,6 +68,23 @@ export interface ModelDump {
   readonly colors: readonly [readonly number[], readonly number[], readonly number[]];
   /** Signed bytes, as Java writes them: 0 is opaque and -1 (255) invisible. */
   readonly transparencies?: readonly number[];
+}
+
+/** Each object's size in tiles before rotation, for objects bigger than a tile. */
+export type ObjectSizes = ReadonlyMap<number, readonly [number, number]>;
+
+/** Loads the object sizes dev/cache-export wrote from the game cache, on the dev server only. */
+export async function loadObjectSizes(): Promise<ObjectSizes> {
+  if (!import.meta.env.DEV) {
+    return new Map();
+  }
+  try {
+    const response = await fetch("dev/cache-models/object-sizes.json");
+    const sizes = response.ok ? ((await response.json()) as Record<string, [number, number]>) : {};
+    return new Map(Object.entries(sizes).map(([id, size]) => [Number(id), size]));
+  } catch {
+    return new Map();
+  }
 }
 
 /** Loads the scene dumps copied into dev/client-dumps, on the dev server only, since they hold Jagex's art. */

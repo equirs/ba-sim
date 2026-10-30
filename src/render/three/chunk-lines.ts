@@ -5,16 +5,18 @@ import type { Terrain } from "./terrain";
 
 // runners search food by these 8x8 chunks
 const CHUNK = 8;
+// enough above the floor to win its depth test, which runs along the same tile edges
+const LIFT = 0.02;
 
 /**
- * Builds thin lines on the floor along the 8x8 chunk edges, across the map's walkable area, following its slopes. They
- * draw over the floor without a depth test, so bumps in it don't hide them.
+ * Builds thin lines on the floor along the 8x8 chunk edges, across the map's walkable area, following its slopes.
+ * Objects in front of them hide them.
  */
 export function buildChunkLines(map: CollisionMap, terrain: Terrain): LineSegments {
   const bounds = walkableBounds(map);
   const points: Vector3[] = [];
   // a segment per tile edge, each between two corners on the ground
-  const edge = (from: Point, to: Point) => points.push(terrain.at(from), terrain.at(to));
+  const edge = (from: Point, to: Point) => points.push(terrain.at(from, LIFT), terrain.at(to, LIFT));
   for (let x = Math.ceil(bounds.minX / CHUNK) * CHUNK; x <= bounds.maxX + 1; x += CHUNK) {
     for (let y = bounds.minY; y <= bounds.maxY; y++) {
       edge({ x, y }, { x, y: y + 1 });
@@ -25,7 +27,7 @@ export function buildChunkLines(map: CollisionMap, terrain: Terrain): LineSegmen
       edge({ x, y }, { x: x + 1, y });
     }
   }
-  const material = new LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthTest: false });
+  const material = new LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 });
   return new LineSegments(new BufferGeometry().setFromPoints(points), material);
 }
 

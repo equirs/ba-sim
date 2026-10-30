@@ -1,4 +1,5 @@
 import {
+  AlwaysDepth,
   BufferGeometry,
   Color,
   DoubleSide,
@@ -7,13 +8,14 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
-  type MeshBasicMaterialParameters,
   SRGBColorSpace,
   Vector3,
 } from "three";
+import type { Tile } from "../../sim/tile";
 import { hslToRgb } from "../osrs/jagex-color";
-import type { FloorDump, ModelDump, ObjectDump, SceneDump, ShapeDump, TileDump, UpperTileDump } from "./client-dump";
+import type { FloorDump, ModelDump, ObjectDump, ObjectSizes, SceneDump, ShapeDump, UpperTileDump } from "./client-dump";
 import type { Terrain } from "./terrain";
+import { type Footprint, TileOrder } from "./tile-order";
 
 const FINE = 128;
 // the client's color for a corner it doesn't draw
@@ -24,61 +26,119 @@ const TURN = 2048;
 // a see-through glow on the penance spawns, in dumps but not seen in game
 const UNSEEN_OBJECT_IDS: ReadonlySet<number> = new Set([20240]);
 
+// what a tile holds, in the order the client draws it: under a bridge, the dumped plane, then the plane above
+const LAYERS = ["belowFloor", "belowObjects", "floor", "objects", "upperFloor", "upperObjects"] as const;
+type Layer = (typeof LAYERS)[number];
+
 export interface ClientScene {
-  /** The floor tiles, drawn before everything else as the client does. */
-  readonly ground: Mesh;
-  /** A mesh per object, each clipped below its tile's ground. */
+  readonly floors: Group;
   readonly objects: Group;
+  /** The order the client draws the floors and objects in, which depends on the camera's tile. */
+  readonly order: TileOrder;
 }
 
 /**
- * Builds a dumped client scene's floor and objects in the client's own lit colors, so it needs no lights. Flat floor tiles
- * take their heights from the terrain. Objects the view draws itself, such as traps that change with their charges,
- * are left out. Objects are clipped below their tile's ground unless the tile has no floor, e.g. the healer spring's pit.
+ * Builds a dumped client scene's floors and objects in the client's own lit colors, so it needs no lights. Flat floor
+ * tiles take their heights from the terrain. Objects the view draws itself, such as traps that change with their
+ * charges, are left out.
  */
-export function buildClientScene(dump: SceneDump, terrain: Terrain, skipObjects: ReadonlySet<number>): ClientScene {
-  const ground = new Triangles(dump.camera.brightness);
-  dump.tiles.forEach((tile) => addTile(ground, terrain, tile));
-  dump.upperTiles?.forEach((tile) => addFloor(ground, cornersAt(tile, tile.heights), tile));
-  const floored = new Set(dump.tiles.filter(hasFloor).map(({ x, y }) => `${x},${y}`));
-  const drawn = dump.objects.filter(
-    (object) => object.model !== undefined && !skipObjects.has(object.id) && !UNSEEN_OBJECT_IDS.has(object.id),
-  );
-  const objects = new Group();
-  drawn.forEach((object) => {
-    const [opaque, translucent] = [new Triangles(dump.camera.brightness), new Triangles(dump.camera.brightness)];
-    addObject(opaque, translucent, object);
-    const tile = { x: Math.floor(object.x / FINE), y: Math.floor(object.y / FINE) };
-    const clippingPlanes = floored.has(`${tile.x},${tile.y}`) ? [terrain.undergroundClip(tile)] : [];
-    objects.add(new Mesh(opaque.geometry(), material({ clippingPlanes, side: FrontSide })));
-    if (!translucent.empty) {
-      objects.add(new Mesh(translucent.geometry(), material({ clippingPlanes, side: FrontSide, transparent: true, depthWrite: false })));
+export function buildClientScene(
+  dump: SceneDump,
+  terrain: Terrain,
+  skipObjects: ReadonlySet<number>,
+  sizes: ObjectSizes,
+): ClientScene {
+  const cells = new Cells(dump.camera.brightness);
+  dump.tiles.forEach((tile) => {
+    addFloor(cells.triangles(single(tile), "floor"), terrain.corners(tile), tile);
+    if (tile.below !== undefined) {
+      addFloor(cells.triangles(single(tile), "belowFloor"), cornersAt(tile, tile.heights), tile.below);
     }
   });
-  return {
-    ground: new Mesh(ground.geometry(), material()),
-    objects,
-  };
+  dump.upperTiles?.forEach((tile) =>
+    addFloor(cells.triangles(single(tile), "upperFloor"), cornersAt(tile, tile.heights), tile),
+  );
+  dump.objects
+    .filter((object) => object.model !== undefined && !skipObjects.has(object.id) && !UNSEEN_OBJECT_IDS.has(object.id))
+    .forEach((object) => {
+      const footprint = footprintOf(object, sizes);
+      const layer = object.below === true ? "belowObjects" : object.plane !== undefined ? "upperObjects" : "objects";
+      addObject(cells.triangles(footprint, layer), cells.triangles(footprint, layer, true), object);
+    });
+  return cells.build();
 }
 
-function material(parameters: MeshBasicMaterialParameters = {}): MeshBasicMaterial {
-  return new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, ...parameters });
+function single({ x, y }: Tile): Footprint {
+  return { x, y, width: 1, height: 1 };
 }
+
+// the tiles under an object, centered on its position; only scenery comes in sizes, turned with the object
+function footprintOf(object: ObjectDump, sizes: ObjectSizes): Footprint {
+  const size = object.kind === "game" ? sizes.get(object.id) : undefined;
+  if (size === undefined) {
+    return single({ x: Math.floor(object.x / FINE), y: Math.floor(object.y / FINE) });
+  }
+  const [width, height] = object.rotation % 2 === 0 ? size : [size[1], size[0]];
+  return { x: Math.round(object.x / FINE - width / 2), y: Math.round(object.y / FINE - height / 2), width, height };
+}
+
+/** Returns an object's model in the client's lit colors, around its own position, e.g. to draw it apart from the scene. */
+export function objectGeometry(dump: SceneDump, id: number): BufferGeometry | undefined {
+  const object = dump.objects.find((candidate) => candidate.id === id && candidate.model !== undefined);
+  if (object === undefined) {
+    return undefined;
+  }
+  const triangles = new Triangles(dump.camera.brightness);
+  addObject(triangles, triangles, { ...object, x: 0, y: 0, z: 0 });
+  return triangles.geometry();
+}
+
+/** Collects triangles by footprint and layer, then builds a mesh per layer that has any. */
+class Cells {
+  private readonly cells = new Map<string, { readonly footprint: Footprint; readonly layers: Map<string, Triangles> }>();
+
+  constructor(private readonly brightness: number) {}
+
+  triangles(footprint: Footprint, layer: Layer, translucent = false): Triangles {
+    const { x, y, width, height } = footprint;
+    const key = `${x},${y},${width},${height}`;
+    const cell = this.cells.get(key) ?? { footprint: { x, y, width, height }, layers: new Map<string, Triangles>() };
+    this.cells.set(key, cell);
+    const name = translucent ? `${layer} translucent` : layer;
+    const triangles = cell.layers.get(name) ?? new Triangles(this.brightness);
+    cell.layers.set(name, triangles);
+    return triangles;
+  }
+
+  build(): ClientScene {
+    const scene = { floors: new Group(), objects: new Group(), order: new TileOrder() };
+    this.cells.forEach(({ footprint, layers }) =>
+      LAYERS.forEach((layer, index) =>
+        [false, true].forEach((translucent) => {
+          const triangles = layers.get(translucent ? `${layer} translucent` : layer);
+          if (triangles === undefined || triangles.empty) {
+            return;
+          }
+          const isFloor = layer.endsWith("Floor") || layer === "floor";
+          const mesh = new Mesh(triangles.geometry(), isFloor ? FLOOR_MATERIAL : translucent ? TRANSLUCENT_MATERIAL : OBJECT_MATERIAL);
+          (isFloor ? scene.floors : scene.objects).add(mesh);
+          scene.order.add(footprint, index * 2 + Number(translucent), mesh);
+        }),
+      ),
+    );
+    return scene;
+  }
+}
+
+// floors paint over what was drawn before them, as in the client, but still write their depth for later tiles' objects
+const FLOOR_MATERIAL = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, depthFunc: AlwaysDepth });
+// the client draws model faces only from the front, e.g. not the black backs of the arena's cliffs
+const OBJECT_MATERIAL = new MeshBasicMaterial({ vertexColors: true, side: FrontSide });
+const TRANSLUCENT_MATERIAL = new MeshBasicMaterial({ vertexColors: true, side: FrontSide, transparent: true, depthWrite: false });
 
 // a fine point of the region, with the game's north along -z and lower heights higher up
 function world(x: number, y: number, height: number): Vector3 {
   return new Vector3(x / FINE, -height / FINE, -y / FINE);
-}
-
-function hasFloor({ paint, shape }: FloorDump): boolean {
-  return shape !== undefined || (paint !== undefined && paint.colors[2] !== HIDDEN);
-}
-
-function addTile(triangles: Triangles, terrain: Terrain, tile: TileDump): void {
-  addFloor(triangles, terrain.corners(tile), tile);
-  if (tile.below !== undefined) {
-    addFloor(triangles, cornersAt(tile, tile.heights), tile.below);
-  }
 }
 
 // a tile's south-west, south-east, north-east and north-west corners at the given heights
