@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { waveSeconds } from "../sim/schedule";
+import { play, sweep } from "../sim/scripting/sweep";
+import { tordontRegTen } from "./wave-10";
+
+const options = { wave: 10, script: tordontRegTen(), depth: 1 };
+
+describe("Tordont reg 10", () => {
+  const results = sweep(options);
+
+  it("kills every runner at 63.0 whatever their first movements", () => {
+    const ends = new Set(results.map((result) => result.allDeadTick));
+    expect([...ends].map((tick) => tick && waveSeconds(tick))).toEqual([63]);
+  });
+
+  // first movements from logged runs (2026-10-27 and 2026-10-29)
+  it.each([
+    [["ss", "s", "s", "w", "w", "w"], 35],
+    [["se", "w", "w", "s", "s", "s"], 39],
+    [["ss", "s", "s", "s", "s", "e"], 35],
+  ])("kills the runners on the logged ticks for movements %j", (movements, firstDeath) => {
+    expect(play(options, movements).deathTicks).toEqual([firstDeath, 105, 105, 105, 105, 105]);
+  });
+
+  it("lets a first runner that goes west twice pass unbumped", () => {
+    expect(play(options, ["ww", "ss", "ss", "ss", "ss", "es"]).deathTicks).toEqual([45, 105, 105, 105, 105, 105]);
+  });
+
+  it("hides from the 12s healer, drops the 4th food before runner 2 heads for the trap food, and lures the 60s healer", () => {
+    expect(results.flatMap((result) => result.notes)).toEqual([]);
+  });
+});

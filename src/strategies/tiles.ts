@@ -1,5 +1,7 @@
-import { EAST_TRAP, RUNNER_SPAWN } from "../sim/arena-layout";
+import { EAST_TRAP, WAVES_ONE_TO_NINE } from "../sim/arena-layout";
 import { tile } from "../sim/tile";
+
+const RUNNER_SPAWN = WAVES_ONE_TO_NINE.runnerSpawn;
 
 // tiles the comprehensive defender guide names, for waves 1-9
 

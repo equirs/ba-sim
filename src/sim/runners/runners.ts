@@ -1,4 +1,3 @@
-import { RUNNER_SPAWN } from "../arena-layout";
 import type { Game } from "../game";
 import { chebyshev } from "../tile";
 import { runnerCounts, type RunnerCounts } from "../waves";
@@ -40,7 +39,7 @@ export class Runners {
     const sniffDistance = game.options.defenderLevel >= 2 ? 5 : 4;
     const forced = game.options.runnerMovements[this.spawned] ?? "";
     this.spawned++;
-    const runner = new Runner(this.spawned, RUNNER_SPAWN, sniffDistance, forced);
+    const runner = new Runner(this.spawned, game.layout.runnerSpawn, sniffDistance, forced);
     runner.spawnedOn = game.ticks;
     this.add(runner);
   }

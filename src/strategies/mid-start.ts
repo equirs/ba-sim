@@ -1,4 +1,4 @@
-import { EAST_TRAP, LOG_SPAWNS } from "../sim/arena-layout";
+import { EAST_TRAP, WAVES_ONE_TO_NINE } from "../sim/arena-layout";
 import type { Food } from "../sim/items";
 import type { DefenderApi } from "../sim/scripting/defender-api";
 import type { ScriptSteps } from "../sim/scripting/script";
@@ -9,7 +9,7 @@ import { NORTH_OF_TRAP, TRAIL } from "./tiles";
 
 // any tile far enough north of the dispenser
 const NORTH_OF_DISPENSER = tile(34, 40);
-const WEST_LOGS = LOG_SPAWNS[0];
+const WEST_LOGS = WAVES_ONE_TO_NINE.logSpawns[0];
 const SOUTH_WEST_OF_LOGS = tile(WEST_LOGS.x - 2, WEST_LOGS.y - 2);
 export const LURE = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 2);
 /** Where the mid start drops food next to the trap, which wave 5 picks up again. */

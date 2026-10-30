@@ -1,4 +1,4 @@
-import { EAST_TRAP, LOG_SPAWNS } from "../sim/arena-layout";
+import { EAST_TRAP, WAVES_ONE_TO_NINE } from "../sim/arena-layout";
 import type { Direction } from "../sim/runners/runner";
 import type { DefenderApi } from "../sim/scripting/defender-api";
 import type { DefenderScript, ScriptSteps } from "../sim/scripting/script";
@@ -12,7 +12,7 @@ import { EAST_OF_TRAP, NORTH_OF_TRAP } from "./tiles";
 
 const NEXT_TO_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y);
 const SOUTH_EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y - 1);
-const [WEST_LOGS, EAST_LOGS] = LOG_SPAWNS;
+const [WEST_LOGS, EAST_LOGS] = WAVES_ONE_TO_NINE.logSpawns;
 const HIDING_TILE = tile(26, 45);
 // south of the east cannon platform
 const CANNON_PATH = tile(40, 29);

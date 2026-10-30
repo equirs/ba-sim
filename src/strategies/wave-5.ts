@@ -1,4 +1,4 @@
-import { EAST_TRAP, RUNNER_SPAWN } from "../sim/arena-layout";
+import { EAST_TRAP, WAVES_ONE_TO_NINE } from "../sim/arena-layout";
 import type { Food } from "../sim/items";
 import { waveTick } from "../sim/schedule";
 import type { DefenderApi } from "../sim/scripting/defender-api";
@@ -8,6 +8,8 @@ import { sameTile, tile } from "../sim/tile";
 import { midStart, PERFECT_STOCK_CLICK, PICKUP_FOOD_TILE } from "./mid-start";
 import { NORTH_WEST_OF_TRAP } from "./henke";
 import { EAST_OF_TRAP, NORTH_OF_TRAP } from "./tiles";
+
+const RUNNER_SPAWN = WAVES_ONE_TO_NINE.runnerSpawn;
 
 const EMOTE_TILE = tile(EAST_TRAP.x, EAST_TRAP.y + 2);
 // food under the defender while the runners wait, picked up before restocking the trap

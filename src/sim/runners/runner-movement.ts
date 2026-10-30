@@ -1,4 +1,4 @@
-import { EAST_TRAP, PENANCE_BLOCKED, WEST_TRAP } from "../arena-layout";
+import { blocksPenance, WEST_TRAP } from "../arena-layout";
 import type { Game } from "../game";
 import { sameTile, tile, type Tile } from "../tile";
 import type { Runner } from "./runner";
@@ -58,7 +58,7 @@ function canStepVertically(game: Game, from: readonly Tile[], dy: number): boole
 }
 
 function isOpen(game: Game, t: Tile): boolean {
-  return !isPlayerOn(game, t) && !PENANCE_BLOCKED.some((blocked) => sameTile(blocked, t));
+  return !isPlayerOn(game, t) && !blocksPenance(game.layout, t);
 }
 
 /**
@@ -77,11 +77,11 @@ export function freeMovementDestination(game: Game, runner: Runner): Tile {
     case "west":
       return tile(Math.max(x - FREE_MOVEMENT_TILES, WEST_TRAP.x - 1), y);
     case "east":
-      return tile(Math.min(x + FREE_MOVEMENT_TILES, EAST_TRAP.x), y);
+      return tile(Math.min(x + FREE_MOVEMENT_TILES, game.layout.eastLimit), y);
   }
 }
 
-// the cave paths along the south wall of waves 1-9, from BaSim
+// the cave paths along the south wall, from BaSim
 function caveApproach({ x, y }: Tile): Tile | null {
   if (x <= 27) {
     if (y === 16 || y === 17) {

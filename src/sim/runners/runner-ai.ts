@@ -1,4 +1,4 @@
-import { ESCAPE_ROW, EAST_TRAP } from "../arena-layout";
+import { ESCAPE_ROW } from "../arena-layout";
 import type { Game } from "../game";
 import { chebyshev, sameTile, tile, type Tile } from "../tile";
 import { CYCLE_LENGTH, type Runner } from "./runner";
@@ -11,8 +11,6 @@ const ESCAPE_TICKS = 3;
 const BLUGH_COOLDOWN = 3;
 // a dying runner dies once it has stood still this long
 const DEATH_STILL_TICKS = 3;
-// rows north of the trap a runner walks to after eating bad food
-const BLUGH_ROWS = 4;
 // the movement count a runner searches for food at, by cycle tick
 const SEARCH_COUNTS: Partial<Record<number, number>> = { 2: 2, 3: 3, 4: 1, 5: 2, 6: 3 };
 
@@ -159,7 +157,7 @@ function eatBad(game: Game, runner: Runner): void {
   if (runner.cycleTick > 5) {
     runner.cycleTick -= 5;
   }
-  runner.destination = tile(runner.position.x, EAST_TRAP.y + BLUGH_ROWS);
+  runner.destination = tile(runner.position.x, game.layout.blughRow);
 }
 
 function escapeIfAtCave(game: Game, runner: Runner): boolean {

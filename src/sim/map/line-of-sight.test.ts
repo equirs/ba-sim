@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tile } from "../tile";
 import { SIGHT_EAST, SIGHT_FULL } from "./flags";
-import { hasLineOfSight } from "./line-of-sight";
+import { hasLineOfSight, npcCanSee } from "./line-of-sight";
 import { mapFromRows } from "./test-map";
 
 const OPEN = Array.from({ length: 8 }, () => "........");
@@ -25,5 +25,11 @@ describe("hasLineOfSight", () => {
     const map = mapFromRows(OPEN, [{ x: 3, y: 0, flags: SIGHT_EAST }]);
     expect(hasLineOfSight(map, tile(6, 0), tile(0, 0))).toBe(false);
     expect(hasLineOfSight(map, tile(0, 0), tile(6, 0))).toBe(true);
+  });
+
+  it("checks an NPC's sight from the player's side", () => {
+    const map = mapFromRows(OPEN, [{ x: 3, y: 0, flags: SIGHT_EAST }]);
+    expect(npcCanSee(map, tile(0, 0), tile(6, 0))).toBe(false);
+    expect(npcCanSee(map, tile(6, 0), tile(0, 0))).toBe(true);
   });
 });

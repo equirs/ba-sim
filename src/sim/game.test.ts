@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HAMMER_SPAWN, LOG_SPAWNS } from "./arena-layout";
+import { HAMMER_SPAWN, WAVES_ONE_TO_NINE } from "./arena-layout";
 import { findPath } from "./pathing";
 import { testGame } from "./test-game";
 import { tile } from "./tile";
@@ -15,6 +15,10 @@ describe("Game", () => {
     const { game } = testGame();
     expect(game.defender.position).toEqual(tile(33, 16));
     expect(game.defender.inventory.slots[0]).toBe("horn");
+  });
+
+  it("starts the wave 10 defender at (28, 16), as in game logs", () => {
+    expect(testGame({ wave: 10 }).game.defender.position).toEqual(tile(28, 16));
   });
 
   it("applies a queued walk on the next tick", () => {
@@ -48,12 +52,19 @@ describe("Game", () => {
 
   it("respawns taken logs on the next spawn tick", () => {
     const { game } = testGame();
-    const spawn = LOG_SPAWNS[0];
+    const spawn = WAVES_ONE_TO_NINE.logSpawns[0];
     game.ground.takeOldest(spawn, "logs");
     tickTo(game, 9);
     expect(game.ground.at(spawn)).toEqual([]);
     game.tick();
     expect(game.ground.at(spawn).map((item) => item.kind)).toEqual(["logs"]);
+  });
+
+  it("spawns wave 10's logs a tile east of the waves 1-9 spawns", () => {
+    const { game } = testGame({ wave: 10 });
+    for (const spawn of [tile(29, 47), tile(30, 46)]) {
+      expect(game.ground.at(spawn).map((item) => item.kind)).toEqual(["logs"]);
+    }
   });
 
   it("puts a hammer on the floor even when one is equipped", () => {

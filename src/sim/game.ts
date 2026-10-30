@@ -1,4 +1,4 @@
-import { DEFENDER_START, EAST_TRAP, HAMMER_SPAWN, LOG_SPAWNS, WEST_TRAP } from "./arena-layout";
+import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
 import { firstCall, nextCall } from "./calls";
 import type { Command, TrapName } from "./commands";
 import { InputQueue, type Controller } from "./controller";
@@ -48,6 +48,7 @@ export interface GameMessage {
 
 /** The state of one wave, advanced one 600ms game tick at a time. */
 export class Game {
+  readonly layout: ArenaLayout;
   readonly map: CollisionMap;
   /** The game region the arena's tile coordinates are local to. */
   readonly region: number;
@@ -67,11 +68,12 @@ export class Game {
     readonly options: GameOptions,
     controller: Controller = new InputQueue(),
   ) {
+    this.layout = arenaLayout(options.wave);
     this.map = arenaMap(options.wave);
     this.region = arenaRegion(options.wave);
     this.rng = new Rng(options.seed);
     this.call = firstCall(this.rng);
-    const defender = new Player(DEFENDER_START);
+    const defender = new Player(this.layout.defenderStart);
     defender.inventory.add("horn");
     this.participants = [{ player: defender, role: "defender", controller }];
     this.runners = new Runners(options.wave);
@@ -177,7 +179,7 @@ export class Game {
   }
 
   private spawnLogs(): void {
-    for (const spawn of LOG_SPAWNS) {
+    for (const spawn of this.layout.logSpawns) {
       if (!this.ground.at(spawn).some((item) => item.kind === "logs")) {
         this.ground.add({ kind: "logs", tile: spawn, good: false });
       }

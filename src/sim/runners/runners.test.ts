@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { EAST_TRAP, RUNNER_SPAWN } from "../arena-layout";
+import { EAST_TRAP, WAVES_ONE_TO_NINE } from "../arena-layout";
 import type { Game } from "../game";
 import type { GroundItem } from "../ground-items";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
 import { Runner } from "./runner";
 import { runnerPath, stepRunner } from "./runner-movement";
+
+const RUNNER_SPAWN = WAVES_ONE_TO_NINE.runnerSpawn;
 
 function tickTo(game: Game, tick: number): void {
   while (game.ticks < tick) {
@@ -43,6 +45,15 @@ describe("runner spawns and free movement", () => {
     expect(runner.position).toEqual(tile(36, 46));
     tickTo(game, 19);
     expect(runner.position).toEqual(tile(36, 42));
+  });
+
+  it("spawns at (42, 46) in wave 10, as in game logs", () => {
+    const { game } = testGame({ wave: 10, runnerMovements: ["s"] });
+    tickTo(game, 10);
+    const runner = game.runners.list[0]!;
+    expect(runner.position).toEqual(tile(42, 46));
+    tickTo(game, 19);
+    expect(runner.position).toEqual(tile(42, 41));
   });
 
   it("holds reserves back until a runner leaves", () => {
@@ -103,6 +114,18 @@ describe("runner path", () => {
     const runner = runnerHeadingFor(game, tile(30, 40), placeFood(game, tile(30, 34), true));
     game.defender.position = tile(30, 37);
     expect(runnerPath(game, runner)).toEqual([tile(30, 39), tile(30, 38)]);
+  });
+
+  it("ends at the edge of a cannon platform", () => {
+    const { game } = testGame();
+    const runner = runnerHeadingFor(game, tile(40, 27), placeFood(game, tile(40, 33), true));
+    expect(runnerPath(game, runner)).toEqual([tile(40, 28), tile(40, 29)]);
+  });
+
+  it("walks through the east cannon's tiles in wave 10, which has no east cannon", () => {
+    const { game } = testGame({ wave: 10 });
+    const runner = runnerHeadingFor(game, tile(40, 27), placeFood(game, tile(40, 33), true));
+    expect(runnerPath(game, runner).at(-1)).toEqual(tile(40, 33));
   });
 });
 
@@ -203,6 +226,13 @@ describe("runner eating", () => {
     expect(runner.speech?.text).toBe("Blughhhh.");
     expect(runner.destination).toEqual(tile(40, EAST_TRAP.y + 4));
     expect(runner.dying).toBe(false);
+  });
+
+  it("walks to the row 4 south of the trap after eating bad food in wave 10, as in game logs", () => {
+    const { game } = testGame({ wave: 10 });
+    const runner = runnerHeadingFor(game, tile(41, 34), placeFood(game, tile(41, 34), false));
+    game.tick();
+    expect(runner.destination).toEqual(tile(41, EAST_TRAP.y - 4));
   });
 });
 
