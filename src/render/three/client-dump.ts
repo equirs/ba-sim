@@ -4,12 +4,28 @@ export interface SceneDump {
   readonly region: number;
   readonly camera: { readonly brightness: number };
   readonly tiles: readonly TileDump[];
+  /** Floors on the planes above, which the client draws on the ground level, e.g. along the arena's walls. */
+  readonly upperTiles?: readonly UpperTileDump[];
   readonly objects: readonly ObjectDump[];
 }
 
-export interface TileDump {
+export interface UpperTileDump extends FloorDump {
   readonly x: number;
   readonly y: number;
+  readonly plane: number;
+  readonly heights: readonly [number, number, number, number];
+}
+
+export interface TileDump extends FloorDump {
+  readonly x: number;
+  readonly y: number;
+  /** Corner heights in the dumped plane, south-west first and counterclockwise. A bridge stands on another plane. */
+  readonly heights: readonly [number, number, number, number];
+  /** The floor under a bridge, e.g. a cannon platform. */
+  readonly below?: FloorDump;
+}
+
+export interface FloorDump {
   /** A flat floor's lit colors at the south-west, south-east, north-east and north-west corners. */
   readonly paint?: { readonly colors: readonly [number, number, number, number]; readonly texture: number };
   /** The triangles of a floor with shaped overlays, e.g. a path's diagonal edge. */
@@ -32,7 +48,7 @@ export interface ObjectDump {
   readonly z: number;
   /** Turn about the vertical axis, 2048 to a full turn. */
   readonly orientation: number;
-  /** Missing when the client kept no model for the object, e.g. one drawn only on the GPU. */
+  /** Missing when the client kept no model for the object. */
   readonly model?: ModelDump;
 }
 
