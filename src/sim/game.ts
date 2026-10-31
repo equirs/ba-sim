@@ -55,7 +55,10 @@ export class Game {
   readonly region: number;
   readonly rng: Rng;
   readonly ground = new GroundItems();
-  readonly traps: Record<TrapName, Trap> = { east: new Trap("East trap", EAST_TRAP), west: new Trap("West trap", WEST_TRAP) };
+  readonly traps: Record<TrapName, Trap> = {
+    east: new Trap("East trap", EAST_TRAP),
+    west: new Trap("West trap", WEST_TRAP),
+  };
   readonly participants: Participant[];
   readonly runners: Runners;
   readonly messages: GameMessage[] = [];

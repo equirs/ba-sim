@@ -80,7 +80,8 @@ function capeScript(stockClick: number): DefenderScript {
     const { lastWentWest, firstCall, missing } = yield* holdTrapFood(d);
     // a free movement ends by the cycle start, so a blocked west runner is a tile short by now
     yield* d.waitUntilTime(36.0);
-    const lastUnblockedWest = lastWentWest && sameTile(d.game.runner(LAST_RUNNER)?.position ?? RUNNER_SPAWN, WEST_MOVEMENT_END);
+    const lastUnblockedWest =
+      lastWentWest && sameTile(d.game.runner(LAST_RUNNER)?.position ?? RUNNER_SPAWN, WEST_MOVEMENT_END);
     if (missing > 0) {
       yield* d.waitUntil(() => d.call !== firstCall);
       yield* d.dropCall(missing);

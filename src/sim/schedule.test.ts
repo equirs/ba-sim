@@ -43,7 +43,12 @@ describe("schedule", () => {
   });
 
   it("turns the call timer over to 30 at 30.0", () => {
-    expect([callTimerSeconds(0, 0), callTimerSeconds(49, 599), callTimerSeconds(50, 0), callTimerSeconds(100, 0)]).toEqual([30, 1, 30, 30]);
+    expect([
+      callTimerSeconds(0, 0),
+      callTimerSeconds(49, 599),
+      callTimerSeconds(50, 0),
+      callTimerSeconds(100, 0),
+    ]).toEqual([30, 1, 30, 30]);
   });
 
   // the main clicks the Herblore cape at 30.0, so the stall starts on tick 51

@@ -168,7 +168,11 @@ export class Timeline {
   // without live input, e.g. to replay the branch for its commands
   private build(live = true): ScriptedGame {
     const plays = this.tracks.map(
-      (seat): SeatPlay => seat.play ?? { seat: seat.seat, controller: { takeCommands: (game) => this.commandsFor(seat, game.ticks, live) } },
+      (seat): SeatPlay =>
+        seat.play ?? {
+          seat: seat.seat,
+          controller: { takeCommands: (game) => this.commandsFor(seat, game.ticks, live) },
+        },
     );
     return new ScriptedGame(this.options, plays, this.scrollOrder);
   }

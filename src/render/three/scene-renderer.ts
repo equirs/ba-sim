@@ -170,17 +170,24 @@ export class SceneRenderer implements GameView {
       return null;
     }
     const terrain = this.arena?.terrain ?? Terrain.FLAT;
-    const world = command.type === "walk" ? terrain.tileCenter(command.target) : this.targetCenter(command.target, game, terrain);
+    const world =
+      command.type === "walk" ? terrain.tileCenter(command.target) : this.targetCenter(command.target, game, terrain);
     const size = { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
     const point = toCanvas(world, this.camera, size);
-    return point !== null && point.x >= 0 && point.y >= 0 && point.x < size.width && point.y < size.height ? point : null;
+    return point !== null && point.x >= 0 && point.y >= 0 && point.x < size.width && point.y < size.height
+      ? point
+      : null;
   }
 
   // the center of the target's model when one is drawn, or else of its tile
   private targetCenter(target: Target, game: Game, terrain: Terrain): Vector3 {
     const key = JSON.stringify(clickTargetOf(target));
-    const drawn = [...this.objects.clickables, ...this.items.clickables].find((clickable) => JSON.stringify(clickable.target) === key);
-    return drawn === undefined ? terrain.tileCenter(targetTile(game, target)) : new Box3().setFromObject(drawn.mesh, true).getCenter(new Vector3());
+    const drawn = [...this.objects.clickables, ...this.items.clickables].find(
+      (clickable) => JSON.stringify(clickable.target) === key,
+    );
+    return drawn === undefined
+      ? terrain.tileCenter(targetTile(game, target))
+      : new Box3().setFromObject(drawn.mesh, true).getCenter(new Vector3());
   }
 
   zoom(factor: number): void {

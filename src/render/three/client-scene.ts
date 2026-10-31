@@ -95,7 +95,10 @@ export function objectGeometry(dump: SceneDump, id: number): BufferGeometry | un
 
 /** Collects triangles by footprint and layer, then builds a mesh per layer that has any. */
 class Cells {
-  private readonly cells = new Map<string, { readonly footprint: Footprint; readonly layers: Map<string, Triangles> }>();
+  private readonly cells = new Map<
+    string,
+    { readonly footprint: Footprint; readonly layers: Map<string, Triangles> }
+  >();
 
   constructor(private readonly brightness: number) {}
 
@@ -120,7 +123,10 @@ class Cells {
             return;
           }
           const isFloor = layer.endsWith("Floor") || layer === "floor";
-          const mesh = new Mesh(triangles.geometry(), isFloor ? FLOOR_MATERIAL : translucent ? TRANSLUCENT_MATERIAL : OBJECT_MATERIAL);
+          const mesh = new Mesh(
+            triangles.geometry(),
+            isFloor ? FLOOR_MATERIAL : translucent ? TRANSLUCENT_MATERIAL : OBJECT_MATERIAL,
+          );
           (isFloor ? scene.floors : scene.objects).add(mesh);
           scene.order.add(footprint, index * 2 + Number(translucent), mesh);
         }),
@@ -134,7 +140,12 @@ class Cells {
 const FLOOR_MATERIAL = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, depthFunc: AlwaysDepth });
 // the client draws model faces only from the front, e.g. not the black backs of the arena's cliffs
 const OBJECT_MATERIAL = new MeshBasicMaterial({ vertexColors: true, side: FrontSide });
-const TRANSLUCENT_MATERIAL = new MeshBasicMaterial({ vertexColors: true, side: FrontSide, transparent: true, depthWrite: false });
+const TRANSLUCENT_MATERIAL = new MeshBasicMaterial({
+  vertexColors: true,
+  side: FrontSide,
+  transparent: true,
+  depthWrite: false,
+});
 
 // a fine point of the region, with the game's north along -z and lower heights higher up
 function world(x: number, y: number, height: number): Vector3 {
@@ -150,7 +161,11 @@ function cornersAt(
   return [corner(0, 0, sw), corner(1, 0, se), corner(1, 1, ne), corner(0, 1, nw)];
 }
 
-function addFloor(triangles: Triangles, [sw, se, ne, nw]: readonly [Vector3, Vector3, Vector3, Vector3], { paint, shape }: FloorDump): void {
+function addFloor(
+  triangles: Triangles,
+  [sw, se, ne, nw]: readonly [Vector3, Vector3, Vector3, Vector3],
+  { paint, shape }: FloorDump,
+): void {
   if (shape !== undefined) {
     addShape(triangles, shape);
   }
@@ -244,7 +259,12 @@ class Triangles {
     let color = this.rgb.get(packed);
     if (color === undefined) {
       const rgb = hslToRgb(packed, this.brightness);
-      color = new Color().setRGB(((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255, SRGBColorSpace);
+      color = new Color().setRGB(
+        ((rgb >> 16) & 255) / 255,
+        ((rgb >> 8) & 255) / 255,
+        (rgb & 255) / 255,
+        SRGBColorSpace,
+      );
       this.rgb.set(packed, color);
     }
     return color;

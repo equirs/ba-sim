@@ -41,7 +41,12 @@ export function tickRunner(game: Game, runner: Runner): void {
 /** Returns whether the runner searches for food next tick, if a player is still within render distance then. */
 export function searchesNextTick(game: Game, runner: Runner): boolean {
   const next = (runner.cycleTick % CYCLE_LENGTH) + 1;
-  return !runner.dying && runner.despawnIn === null && SEARCH_COUNTS[next] === runner.movementCount && isRendered(game, runner);
+  return (
+    !runner.dying &&
+    runner.despawnIn === null &&
+    SEARCH_COUNTS[next] === runner.movementCount &&
+    isRendered(game, runner)
+  );
 }
 
 function act(game: Game, runner: Runner): void {

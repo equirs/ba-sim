@@ -10,7 +10,10 @@ const AWAY_FROM_TRAP = tile(36, 32);
 const BY_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 
 // a runner on the cycle tick, walking to food on the tile from some tiles north of it
-function walkingTo(food: Tile, { tilesAway, cycleTick, good = true }: { tilesAway: number; cycleTick: number; good?: boolean }) {
+function walkingTo(
+  food: Tile,
+  { tilesAway, cycleTick, good = true }: { tilesAway: number; cycleTick: number; good?: boolean },
+) {
   const { game } = testGame();
   game.runners.killed = game.runners.counts.total;
   const runner = new Runner(5, tile(food.x, food.y + tilesAway), 5);

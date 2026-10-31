@@ -1,5 +1,14 @@
 import type { CollisionMap } from "../sim/map/collision-map";
-import { FLOOR, FLOOR_DECORATION, OBJECT, UNLOADED, WALL_EAST, WALL_NORTH, WALL_SOUTH, WALL_WEST } from "../sim/map/flags";
+import {
+  FLOOR,
+  FLOOR_DECORATION,
+  OBJECT,
+  UNLOADED,
+  WALL_EAST,
+  WALL_NORTH,
+  WALL_SOUTH,
+  WALL_WEST,
+} from "../sim/map/flags";
 import type { Tile } from "../sim/tile";
 import type { Camera } from "./camera";
 import { PALETTE } from "./palette";

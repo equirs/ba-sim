@@ -40,7 +40,12 @@ const DIVIDER_Y = FRAME.y + FRAME.height - 16;
 
 /** How the chat draws with and without the transparent chatbox setting, from client scripts 84 and 923. */
 const STYLES = {
-  solid: { text: "#000000", input: "#0000ff", shadow: false, scrollbar: { parts: SCROLLBAR_SPRITES.solid, partAlpha: 1, arrowAlpha: 1 } },
+  solid: {
+    text: "#000000",
+    input: "#0000ff",
+    shadow: false,
+    scrollbar: { parts: SCROLLBAR_SPRITES.solid, partAlpha: 1, arrowAlpha: 1 },
+  },
   transparent: {
     text: "#ffffff",
     input: "#9070ff",
@@ -82,12 +87,18 @@ export function inChatbox(view: Size, point: Point, { clickThrough, scrollbarLef
   }
   const x = side(scrollbarLeft).scrollbarX;
   const onScrollbar =
-    point.x >= x && point.x < x + SCROLLBAR.width && point.y >= top + SCROLLBAR.y && point.y < top + SCROLLBAR.y + SCROLLBAR.height;
+    point.x >= x &&
+    point.x < x + SCROLLBAR.width &&
+    point.y >= top + SCROLLBAR.y &&
+    point.y < top + SCROLLBAR.y + SCROLLBAR.height;
   return !clickThrough || point.y >= view.height - TAB_BAR_HEIGHT || onScrollbar;
 }
 
 /** Draws the chatbox with the All tab open: the game's messages, newest at the bottom, and the player's input line. */
-export function drawChatbox(canvas: GuiCanvas, { messages, name, pointer, transparent, scrollbarLeft }: ChatboxFrame): void {
+export function drawChatbox(
+  canvas: GuiCanvas,
+  { messages, name, pointer, transparent, scrollbarLeft }: ChatboxFrame,
+): void {
   const { ctx, assets, view } = canvas;
   const top = view.height - CHATBOX.height;
   const style = transparent ? STYLES.transparent : STYLES.solid;
@@ -100,10 +111,18 @@ export function drawChatbox(canvas: GuiCanvas, { messages, name, pointer, transp
   }
   const font = assets.fonts.plain12;
   const shown = Math.floor(SCROLLBAR.height / LINES.height);
-  messages.slice(-shown).reverse().forEach((message, i) => {
-    const lineTop = top + LINES.bottom - (i + 1) * LINES.height;
-    font.draw(ctx, [{ text: message.text, color: style.text }], { x: linesX, y: lineTop + font.ascent }, style.shadow);
-  });
+  messages
+    .slice(-shown)
+    .reverse()
+    .forEach((message, i) => {
+      const lineTop = top + LINES.bottom - (i + 1) * LINES.height;
+      font.draw(
+        ctx,
+        [{ text: message.text, color: style.text }],
+        { x: linesX, y: lineTop + font.ascent },
+        style.shadow,
+      );
+    });
   const input: TextRun[] = [
     { text: `${name}: `, color: style.text },
     { text: "*", color: style.input },
@@ -111,7 +130,13 @@ export function drawChatbox(canvas: GuiCanvas, { messages, name, pointer, transp
   font.draw(ctx, input, { x: FRAME.x, y: top + LINES.bottom + font.ascent }, style.shadow);
   // scrolled to the bottom
   const scrollHeight = Math.max(messages.length, shown) * LINES.height;
-  drawScrollbar(canvas, style.scrollbar, { x: scrollbarX, y: top + SCROLLBAR.y, height: SCROLLBAR.height, scrollHeight, position: 1 });
+  drawScrollbar(canvas, style.scrollbar, {
+    x: scrollbarX,
+    y: top + SCROLLBAR.y,
+    height: SCROLLBAR.height,
+    scrollHeight,
+    position: 1,
+  });
   drawTabBar(canvas, view.height - TAB_BAR_HEIGHT, pointer);
 }
 
@@ -143,17 +168,32 @@ function drawTabBar({ ctx, assets }: GuiCanvas, top: number, pointer: Point | nu
     const x = TAB.left + i * TAB.pitch;
     const selected = i === 0;
     const hover = hovered(x, TAB.width);
-    const button = selected ? (hover ? SPRITES.chatTabSelectedHovered : SPRITES.chatTabSelected) : hover ? SPRITES.chatTabHovered : SPRITES.chatTab;
+    const button = selected
+      ? hover
+        ? SPRITES.chatTabSelectedHovered
+        : SPRITES.chatTabSelected
+      : hover
+        ? SPRITES.chatTabHovered
+        : SPRITES.chatTab;
     ctx.drawImage(sprite(button), x, top);
     drawTabLabel({ ctx, assets }, { x, y: top }, TAB.width, state === null ? [label] : [label, state]);
   });
   const reportX = CHATBOX.width - REPORT.right - REPORT.width;
-  ctx.drawImage(sprite(hovered(reportX, REPORT.width) ? SPRITES.reportButtonHovered : SPRITES.reportButton), reportX, top);
+  ctx.drawImage(
+    sprite(hovered(reportX, REPORT.width) ? SPRITES.reportButtonHovered : SPRITES.reportButton),
+    reportX,
+    top,
+  );
   drawTabLabel({ ctx, assets }, { x: reportX, y: top }, REPORT.width, [REPORT.label]);
 }
 
 // a button's lines centered on it in the small font, the first white and a second green, each a line's height apart
-function drawTabLabel({ ctx, assets }: Pick<GuiCanvas, "ctx" | "assets">, { x, y }: Point, width: number, lines: readonly string[]): void {
+function drawTabLabel(
+  { ctx, assets }: Pick<GuiCanvas, "ctx" | "assets">,
+  { x, y }: Point,
+  width: number,
+  lines: readonly string[],
+): void {
   const font = assets.fonts.plain11;
   const lineHeight = font.ascent;
   const firstBaseline = y + Math.floor((TAB.height - lineHeight * lines.length) / 2) + font.ascent;
@@ -164,7 +204,11 @@ function drawTabLabel({ ctx, assets }: Pick<GuiCanvas, "ctx" | "assets">, { x, y
   });
 }
 
-function fill(ctx: CanvasRenderingContext2D, color: string, [x, y, width, height]: readonly [number, number, number, number]): void {
+function fill(
+  ctx: CanvasRenderingContext2D,
+  color: string,
+  [x, y, width, height]: readonly [number, number, number, number],
+): void {
   ctx.fillStyle = color;
   ctx.fillRect(x, y, width, height);
 }

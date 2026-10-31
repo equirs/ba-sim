@@ -1,4 +1,13 @@
-import { BoxGeometry, FrontSide, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type BufferGeometry, type Material } from "three";
+import {
+  BoxGeometry,
+  FrontSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  type BufferGeometry,
+  type Material,
+} from "three";
 import { DEFENDER_DISPENSER_OBJECT } from "../../sim/arena-layout";
 import type { TrapName } from "../../sim/commands";
 import type { Game } from "../../sim/game";
@@ -42,7 +51,9 @@ export class ArenaObjects {
     const geometry = dump === undefined ? undefined : objectGeometry(dump, DEFENDER_DISPENSER_ID);
     this.dispenser.geometry = geometry ?? this.cacheDispenser.geometry;
     this.dispenser.material =
-      geometry === undefined ? this.cacheDispenser.material : new MeshBasicMaterial({ vertexColors: true, side: FrontSide });
+      geometry === undefined
+        ? this.cacheDispenser.material
+        : new MeshBasicMaterial({ vertexColors: true, side: FrontSide });
   }
 
   get clickables(): Clickable[] {

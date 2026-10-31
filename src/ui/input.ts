@@ -169,7 +169,10 @@ export class ViewInput {
 
   // the client's menu once the interface has loaded, else the page's own
   private openMenu(point: Point, options: readonly MenuOption[], shift: boolean): void {
-    const entries: MenuEntry[] = options.map((option) => ({ ...option, select: () => this.parts.timeline.push(option.command) }));
+    const entries: MenuEntry[] = options.map((option) => ({
+      ...option,
+      select: () => this.parts.timeline.push(option.command),
+    }));
     const t = this.tileAt(point);
     if (shift && t !== null) {
       entries.push(this.markerEntry(t));
@@ -197,7 +200,11 @@ export class ViewInput {
       return covering.optionsAt(timeline.shownInventory, point, shift, timeline.seat);
     }
     const targets = this.parts.views.active.targetsAt(point, timeline.game);
-    const options = menuOptions(timeline.game, timeline.seat === "defender" ? targets : targets.filter(isGroundItems), this.tileAt(point));
+    const options = menuOptions(
+      timeline.game,
+      timeline.seat === "defender" ? targets : targets.filter(isGroundItems),
+      this.tileAt(point),
+    );
     return shift ? shiftWalk(options) : options;
   }
 

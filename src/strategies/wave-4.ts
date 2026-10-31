@@ -14,9 +14,9 @@ const NORTH_FOOD = tile(40, 41);
 const WAITING_TILE = tile(EAST_TRAP.x - 1, 41);
 
 /**
- * Solo wave 4 strat used in leeches, which kills every runner by 42.0 without repairing: Henke setup, a reaction 
- * to the first runner, food for the next two, a spawn block until 26.4, then blocking the trap food until a 
- * multikill at 36.0. Clicking from the waiting tile onto the trap food later than 31.2 lets a second east runner 
+ * Solo wave 4 strat used in leeches, which kills every runner by 42.0 without repairing: Henke setup, a reaction
+ * to the first runner, food for the next two, a spawn block until 26.4, then blocking the trap food until a
+ * multikill at 36.0. Clicking from the waiting tile onto the trap food later than 31.2 lets a second east runner
  * eat it first.
  */
 export const soloWaveFour = defenderScript({

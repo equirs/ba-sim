@@ -37,7 +37,9 @@ export class TileOrder {
     }
     this.orderedFrom = camera;
     const distance = ({ x, y }: Tile) => (x - camera.x) ** 2 + (y - camera.y) ** 2;
-    const tiles = new Map(this.entries.flatMap(({ tiles }) => tiles.map((tile) => [`${tile.x},${tile.y}`, tile] as const)));
+    const tiles = new Map(
+      this.entries.flatMap(({ tiles }) => tiles.map((tile) => [`${tile.x},${tile.y}`, tile] as const)),
+    );
     // ties break by position, so tiles as far as each other keep a steady order
     const ranked = [...tiles.values()].sort((a, b) => distance(b) - distance(a) || a.x - b.x || a.y - b.y);
     const rank = new Map(ranked.map((tile, i) => [`${tile.x},${tile.y}`, i]));

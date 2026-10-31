@@ -9,7 +9,12 @@ export function itemOutline(item: ImageBitmap, color: string): OffscreenCanvas {
   if (outline === undefined) {
     outline = new OffscreenCanvas(item.width + 2, item.height + 2);
     const ctx = outline.getContext("2d")!;
-    for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]] as const) {
+    for (const [dx, dy] of [
+      [0, 1],
+      [2, 1],
+      [1, 0],
+      [1, 2],
+    ] as const) {
       ctx.drawImage(item, dx, dy);
     }
     ctx.globalCompositeOperation = "source-in";

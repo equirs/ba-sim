@@ -48,7 +48,7 @@ export class CanvasRenderer implements GameView {
       this.outlineTile(hoveredTile, PALETTE.hover);
     }
     if (options.showPredictedPath) {
-      preview.landings.forEach((landing) => this.fillTile(landing, PALETTE.landing, 0.10));
+      preview.landings.forEach((landing) => this.fillTile(landing, PALETTE.landing, 0.1));
     }
     if (preview.destination !== null) {
       this.fillTile(preview.destination, PALETTE.destination, 0.35);

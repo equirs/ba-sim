@@ -68,6 +68,10 @@ describe("Game", () => {
   });
 
   it("puts a hammer on the floor even when one is equipped", () => {
-    expect(testGame().game.ground.at(HAMMER_SPAWN).map((item) => item.kind)).toEqual(["hammer"]);
+    expect(
+      testGame()
+        .game.ground.at(HAMMER_SPAWN)
+        .map((item) => item.kind),
+    ).toEqual(["hammer"]);
   });
 });

@@ -47,7 +47,8 @@ export const waveNineSeventyFive = defenderScript({
       yield* setUpAndRepair(d, stockClick);
       const deadByFirstRepair = d.game.runnersKilled;
       // after an x w s s start, taking back the food north of the trap can crash the runners that target it
-      const eastFood = deadByFirstRepair >= 3 && movedFirst(d, 2, "west") && movedFirst(d, 3, "south") && movedFirst(d, 4, "south");
+      const eastFood =
+        deadByFirstRepair >= 3 && movedFirst(d, 2, "west") && movedFirst(d, 3, "south") && movedFirst(d, 4, "south");
       yield* restockTrapFood(d, eastFood ? NEXT_TO_TRAP : NORTH_OF_TRAP);
       if (eastFood) {
         yield* repairOnEastFood(d);

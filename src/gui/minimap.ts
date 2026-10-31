@@ -52,14 +52,17 @@ export class Minimap {
 
   /** Returns whether the minimap's frame covers the point, so clicks there don't reach the game view. */
   covers(view: Size, point: Point): boolean {
-    return SOLID_ROWS.some((row) => point.y >= row.y && point.y < row.y + row.height && point.x >= view.width - row.width);
+    return SOLID_ROWS.some(
+      (row) => point.y >= row.y && point.y < row.y + row.height && point.x >= view.width - row.width,
+    );
   }
 
   /** Returns the tile under a point on the map as last drawn, or null when the point is off the map. */
   tileAt(view: Size, point: Point): Tile | null {
     const x = Math.floor(point.x - mapLeft(view));
     const y = Math.floor(point.y - MAP.y);
-    const inside = x >= 0 && y >= 0 && x < MAP.size && y < MAP.size && this.mask?.data[(y * MAP.size + x) * 4 + 3] === 0;
+    const inside =
+      x >= 0 && y >= 0 && x < MAP.size && y < MAP.size && this.mask?.data[(y * MAP.size + x) * 4 + 3] === 0;
     if (!inside || this.shown === null) {
       return null;
     }
@@ -83,7 +86,11 @@ export class Minimap {
     ctx.drawImage(assets.sprites.get(SPRITES.minimapFrame)!, view.width - FRAME_WIDTH, 0);
   }
 
-  private drawMap({ assets }: GuiCanvas, { game, player: you, progress, yaw, destination }: MinimapFrame, center: Point): void {
+  private drawMap(
+    { assets }: GuiCanvas,
+    { game, player: you, progress, yaw, destination }: MinimapFrame,
+    center: Point,
+  ): void {
     const ctx = this.map;
     ctx.fillStyle = "#000000";
     ctx.fillRect(0, 0, MAP.size, MAP.size);
@@ -92,16 +99,22 @@ export class Minimap {
       ctx.save();
       ctx.translate(MAP.size / 2, MAP.size / 2);
       ctx.rotate(-yaw);
-      ctx.drawImage(ground, -Math.floor(center.x * PIXELS_PER_TILE), -(REGION_PIXELS - Math.floor(center.y * PIXELS_PER_TILE)));
+      ctx.drawImage(
+        ground,
+        -Math.floor(center.x * PIXELS_PER_TILE),
+        -(REGION_PIXELS - Math.floor(center.y * PIXELS_PER_TILE)),
+      );
       ctx.restore();
     }
     const dots = assets.frames.mapDots;
     const onMap = (at: Point, sprite: ImageBitmap) => drawOnMap(ctx, sprite, at, { center, yaw });
     game.ground.all().forEach((item) => onMap({ x: item.tile.x + 0.5, y: item.tile.y + 0.5 }, dots[DOTS.item]!));
     placeRunners(game.runners.list, progress).forEach(({ center: at }) => onMap(at, dots[DOTS.npc]!));
-    game.participants.filter(({ player }) => player !== you).forEach(({ player }) => {
-      onMap(positionAlong(player.previousPosition, player.stepsThisTick, progress), dots[DOTS.player]!);
-    });
+    game.participants
+      .filter(({ player }) => player !== you)
+      .forEach(({ player }) => {
+        onMap(positionAlong(player.previousPosition, player.stepsThisTick, progress), dots[DOTS.player]!);
+      });
     if (destination !== null) {
       onMap({ x: destination.x + 0.5, y: destination.y + 0.5 }, assets.frames.mapMarker[0]!);
     }
@@ -127,7 +140,12 @@ function mapLeft(view: Size): number {
 }
 
 // draws a dot or flag centered on a tile position, as the client places them, if it is close enough to the player
-function drawOnMap(ctx: CanvasRenderingContext2D, sprite: ImageBitmap, at: Point, { center, yaw }: { center: Point; yaw: number }): void {
+function drawOnMap(
+  ctx: CanvasRenderingContext2D,
+  sprite: ImageBitmap,
+  at: Point,
+  { center, yaw }: { center: Point; yaw: number },
+): void {
   const east = Math.floor(at.x * PIXELS_PER_TILE) - Math.floor(center.x * PIXELS_PER_TILE);
   const north = Math.floor(at.y * PIXELS_PER_TILE) - Math.floor(center.y * PIXELS_PER_TILE);
   if (east * east + north * north > DOT_RANGE * DOT_RANGE) {
@@ -135,17 +153,27 @@ function drawOnMap(ctx: CanvasRenderingContext2D, sprite: ImageBitmap, at: Point
   }
   const turned = toMinimap({ east, north }, yaw);
   const [right, up] = [Math.floor(turned.right), Math.floor(turned.up)];
-  ctx.drawImage(sprite, MAP.size / 2 + right - Math.floor(sprite.width / 2), MAP.size / 2 - up - Math.floor(sprite.height / 2) - 1);
+  ctx.drawImage(
+    sprite,
+    MAP.size / 2 + right - Math.floor(sprite.width / 2),
+    MAP.size / 2 - up - Math.floor(sprite.height / 2) - 1,
+  );
 }
 
 /** Returns where an offset on the ground shows on a minimap turned so the camera's heading points up. */
-export function toMinimap({ east, north }: { east: number; north: number }, yaw: number): { right: number; up: number } {
+export function toMinimap(
+  { east, north }: { east: number; north: number },
+  yaw: number,
+): { right: number; up: number } {
   const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
   return { right: east * cos - north * sin, up: east * sin + north * cos };
 }
 
 /** Returns the offset on the ground that shows at an offset on the turned minimap. */
-export function fromMinimap({ right, up }: { right: number; up: number }, yaw: number): { east: number; north: number } {
+export function fromMinimap(
+  { right, up }: { right: number; up: number },
+  yaw: number,
+): { east: number; north: number } {
   const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
   return { east: right * cos + up * sin, north: up * cos - right * sin };
 }

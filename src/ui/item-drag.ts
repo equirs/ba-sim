@@ -5,7 +5,8 @@ const DRAG_DELAY_MS = 100;
 const DRAG_DISTANCE = 5;
 
 /** What releasing a held inventory item does: click it, or move it to another slot. */
-export type DragResult = { readonly kind: "click" } | { readonly kind: "swap"; readonly from: number; readonly to: number };
+export type DragResult =
+  { readonly kind: "click" } | { readonly kind: "swap"; readonly from: number; readonly to: number };
 
 /**
  * Tracks an inventory item held down with the mouse. As in the client, a press becomes a drag once held long enough
@@ -26,7 +27,10 @@ export class ItemDrag {
     if (this.pressed === null || !this.dragging) {
       return null;
     }
-    return { slot: this.pressed.slot, offset: { x: this.at.x - this.pressed.from.x, y: this.at.y - this.pressed.from.y } };
+    return {
+      slot: this.pressed.slot,
+      offset: { x: this.at.x - this.pressed.from.x, y: this.at.y - this.pressed.from.y },
+    };
   }
 
   press(slot: number, point: Point, time: number): void {

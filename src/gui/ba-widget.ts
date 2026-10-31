@@ -37,7 +37,10 @@ export function drawBaWidget({ ctx, assets, view }: GuiCanvas, game: Game, msSin
   ROWS.forEach((row, i) => {
     ctx.drawImage(assets.sprites.get(row.icon)!, right - ICON_RIGHT - ICON_WIDTH, row.iconY);
     const text = texts[i]!;
-    font.draw(ctx, [{ text, color: TEXT_COLOR }], { x: right - TEXT_RIGHT - font.width(text), y: row.textY + font.ascent });
+    font.draw(ctx, [{ text, color: TEXT_COLOR }], {
+      x: right - TEXT_RIGHT - font.width(text),
+      y: row.textY + font.ascent,
+    });
   });
 }
 

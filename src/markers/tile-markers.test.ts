@@ -38,7 +38,8 @@ describe("TileMarkers", () => {
   it("imports RuneLite ground markers without duplicating marked tiles", () => {
     const markers = new TileMarkers(new MemoryStorage());
     markers.toggle(7509, tile(36, 41));
-    const runelite = '[{"regionId":7509,"regionX":36,"regionY":41,"z":0,"color":"#FFFF0000"},' +
+    const runelite =
+      '[{"regionId":7509,"regionX":36,"regionY":41,"z":0,"color":"#FFFF0000"},' +
       '{"regionId":7509,"regionX":45,"regionY":35,"z":0,"color":"#FF00FF00","label":"trap food"}]';
     expect(markers.import(runelite)).toBe(1);
     expect(markers.inRegion(7509)).toHaveLength(2);

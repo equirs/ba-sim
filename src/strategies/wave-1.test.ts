@@ -13,7 +13,9 @@ describe("wave 1 standing west of the runner spawn, then multikilling at 24.0", 
   });
 
   it("kills every two-movement permutation by 30.0", () => {
-    const slowest = Math.max(...sweep(options).map((result) => (result.allDeadTick === null ? Infinity : waveSeconds(result.allDeadTick))));
+    const slowest = Math.max(
+      ...sweep(options).map((result) => (result.allDeadTick === null ? Infinity : waveSeconds(result.allDeadTick))),
+    );
     expect(slowest).toBeLessThanOrEqual(30);
   });
 });

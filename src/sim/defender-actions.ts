@@ -71,4 +71,3 @@ export function startRepair(game: Game, player: Player, trap: Trap): void {
     player.animation = { kind: "repair", tick: game.ticks };
   }
 }
-

@@ -56,7 +56,10 @@ export function paramValues<P extends Params>(params: P, overrides: Partial<Para
 }
 
 /** Creates the script with the parameter defaults and overrides. */
-export function scriptOf<P extends Params>(info: DefenderScriptInfo<P>, overrides?: Partial<ParamValues<P>>): DefenderScript;
+export function scriptOf<P extends Params>(
+  info: DefenderScriptInfo<P>,
+  overrides?: Partial<ParamValues<P>>,
+): DefenderScript;
 export function scriptOf<P extends Params>(info: TeammateScriptInfo<P>, overrides?: Partial<ParamValues<P>>): Script;
 export function scriptOf<P extends Params>(
   info: DefenderScriptInfo<P> | TeammateScriptInfo<P>,

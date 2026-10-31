@@ -45,7 +45,10 @@ export function presetWave(preset: Preset, choices: PresetChoices = {}): PresetW
     script: defender.script.create(seatParams(defender, choices.params?.defender)),
     teammates: filled
       .filter(([seat]) => seats.includes(seat))
-      .map(([seat, chosen]): Teammate => ({ seat, script: chosen.script.create(seatParams(chosen, choices.params?.[seat])) })),
+      .map(([seat, chosen]): Teammate => ({
+        seat,
+        script: chosen.script.create(seatParams(chosen, choices.params?.[seat])),
+      })),
   };
 }
 

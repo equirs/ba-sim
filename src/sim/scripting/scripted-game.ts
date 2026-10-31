@@ -87,7 +87,16 @@ export class ScriptedGame {
         const script = "script" in play ? new ScriptRunner(api, play.script(api)) : null;
         const { position: start } = this.game.defender;
         const { defender: player } = this.game;
-        this.players.push({ seat: "defender", player, start, role: "defender", scroller: false, input: defenderInput, script, commands });
+        this.players.push({
+          seat: "defender",
+          player,
+          start,
+          role: "defender",
+          scroller: false,
+          input: defenderInput,
+          script,
+          commands,
+        });
         continue;
       }
       const start = startTile(this.game.layout, scrollOrder, play.seat);

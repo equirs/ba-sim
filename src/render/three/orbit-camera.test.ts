@@ -36,7 +36,9 @@ describe("orbit camera", () => {
   it("keeps its distance from the target as it turns", () => {
     const camera = new OrbitCamera();
     camera.drag(250, -40);
-    expect(camera.positionFor(new Vector3(10, 0, -10)).distanceTo(new Vector3(10, 0, -10))).toBeCloseTo(camera.distance);
+    expect(camera.positionFor(new Vector3(10, 0, -10)).distanceTo(new Vector3(10, 0, -10))).toBeCloseTo(
+      camera.distance,
+    );
   });
 
   // in frame logs, a held key turned 92 (yaw) or 44 (pitch) of 16384 units each 20ms client cycle once up to speed

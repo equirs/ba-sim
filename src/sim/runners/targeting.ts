@@ -45,7 +45,12 @@ export function tryTarget(game: Game, runner: Runner): void {
  * is the first visible food in zone order, newest first within a zone, which can be farther away than the food that
  * triggered the search.
  */
-export function chooseTarget(map: CollisionMap, ground: GroundItems, at: Tile, sniffDistance: number): GroundItem | null {
+export function chooseTarget(
+  map: CollisionMap,
+  ground: GroundItems,
+  at: Tile,
+  sniffDistance: number,
+): GroundItem | null {
   const visible = visibleFood(map, ground, at);
   const first = visible[0];
   if (first === undefined || !visible.some((food) => chebyshev(food.tile, at) <= sniffDistance)) {

@@ -32,7 +32,15 @@ describe("dispenser", () => {
     game.defender.inventory.add("worms");
     input.push({ type: "interact", target: { kind: "dispenser" } });
     game.tick();
-    expect(game.defender.inventory.slots.slice(0, 7)).toEqual(["horn", "worms", "worms", "crackers", "tofu", "worms", "crackers"]);
+    expect(game.defender.inventory.slots.slice(0, 7)).toEqual([
+      "horn",
+      "worms",
+      "worms",
+      "crackers",
+      "tofu",
+      "worms",
+      "crackers",
+    ]);
     expect(game.defender.inventory.freeSlots).toBe(0);
   });
 
@@ -51,7 +59,6 @@ describe("dispenser", () => {
     game.tick();
     expect(game.defender.position).toEqual(tile(34, 17));
   });
-
 });
 
 describe("food", () => {

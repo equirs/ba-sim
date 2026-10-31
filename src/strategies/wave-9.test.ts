@@ -19,7 +19,10 @@ describe("75s wave 9", () => {
     const withTwoA = playMovements("s s s s s s s s w");
     expect(noted(withTwoA, "2a holding the trap food")).toBe(true);
     expect(end(withTwoA)).toBeCloseTo(75.0);
-    const alone = play({ ...options, teammates: options.teammates.filter((teammate) => teammate.seat === "collector") }, "s s s s s s s s w".split(" "));
+    const alone = play(
+      { ...options, teammates: options.teammates.filter((teammate) => teammate.seat === "collector") },
+      "s s s s s s s s w".split(" "),
+    );
     expect(end(alone)).toBeCloseTo(76.2);
   });
 
@@ -36,11 +39,14 @@ describe("75s wave 9", () => {
     expect(end(result)).toBeCloseTo(73.8);
   });
 
-  it.each(["w w s e s w s e s", "s w e s s w s s s"])("takes back a relure food when only four runners are left (%s)", (movements) => {
-    const result = playMovements(movements);
-    expect(noted(result, "took back a relure food")).toBe(true);
-    expect(end(result)).toBeCloseTo(73.8);
-  });
+  it.each(["w w s e s w s e s", "s w e s s w s s s"])(
+    "takes back a relure food when only four runners are left (%s)",
+    (movements) => {
+      const result = playMovements(movements);
+      expect(noted(result, "took back a relure food")).toBe(true);
+      expect(end(result)).toBeCloseTo(73.8);
+    },
+  );
 
   // seed 7 rolls the crash that taking back the north food would cause
   it("repairs on food east of the trap after an x w s s start", () => {
@@ -51,7 +57,10 @@ describe("75s wave 9", () => {
 
   it("ends a failed wave when the trap breaks after the defender's script has ended", () => {
     const runnerMovements = "s s s s w w w w w".split(" ");
-    const recording = recordWave({ wave: 9, seed: 1, hammerEquipped: true, defenderLevel: 5, runnerMovements }, options);
+    const recording = recordWave(
+      { wave: 9, seed: 1, hammerEquipped: true, defenderLevel: 5, runnerMovements },
+      options,
+    );
     expect(recording.allRunnersDead).toBe(false);
     expect(waveSeconds(recording.ticks)).toBeCloseTo(76.2);
   });

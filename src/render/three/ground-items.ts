@@ -61,7 +61,11 @@ export class GroundItemsView {
         (ring.material as MeshBasicMaterial).color.set(quality);
       }
       if (count > 1) {
-        labels.push({ text: String(count), at: terrain.tileCenter(tile, ITEM_HEIGHT + 0.15 + index * LABEL_SPACING), color: PALETTE.wall });
+        labels.push({
+          text: String(count),
+          at: terrain.tileCenter(tile, ITEM_HEIGHT + 0.15 + index * LABEL_SPACING),
+          color: PALETTE.wall,
+        });
       }
     }
     this.items.finish();

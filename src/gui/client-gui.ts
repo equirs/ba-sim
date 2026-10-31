@@ -148,7 +148,10 @@ export class ClientGui {
   render({ game, player, progress, msSinceTick, slots, pointer, options, yaw, destination }: GuiFrame): void {
     const view = this.size();
     const ratio = window.devicePixelRatio || 1;
-    if (this.canvas.width !== Math.round(view.width * ratio) || this.canvas.height !== Math.round(view.height * ratio)) {
+    if (
+      this.canvas.width !== Math.round(view.width * ratio) ||
+      this.canvas.height !== Math.round(view.height * ratio)
+    ) {
       this.canvas.width = Math.round(view.width * ratio);
       this.canvas.height = Math.round(view.height * ratio);
     }

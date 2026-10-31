@@ -81,7 +81,11 @@ async function fetchJson<T>(file: string): Promise<T | null> {
 }
 
 function toGeometry({ vertices, indices, colors }: ExportedModel): BufferGeometry {
-  const positions = indices.flatMap((vertex) => [vertices[vertex * 3]!, vertices[vertex * 3 + 1]!, vertices[vertex * 3 + 2]!]);
+  const positions = indices.flatMap((vertex) => [
+    vertices[vertex * 3]!,
+    vertices[vertex * 3 + 1]!,
+    vertices[vertex * 3 + 2]!,
+  ]);
   const linear = new Color();
   const linearColors = colors.map((value, i) => {
     if (i % 3 === 0) {
@@ -103,7 +107,10 @@ export function modelMesh(geometry: BufferGeometry): Mesh {
 }
 
 /** Returns a mesh of a cache model, with an animator when the model has animations. The animator poses a copy. */
-export function animatedMesh(geometry: BufferGeometry, animations: ModelAnimations | undefined): { mesh: Mesh; animator: Animator | null } {
+export function animatedMesh(
+  geometry: BufferGeometry,
+  animations: ModelAnimations | undefined,
+): { mesh: Mesh; animator: Animator | null } {
   if (animations === undefined) {
     return { mesh: modelMesh(geometry), animator: null };
   }

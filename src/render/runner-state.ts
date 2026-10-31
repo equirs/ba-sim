@@ -10,7 +10,11 @@ export interface TextRun {
   readonly color: string;
 }
 
-const CRASH_COLORS: Record<Crash, string> = { hard: PALETTE.hardCrash, soft: PALETTE.softCrash, multi: PALETTE.multiTick };
+const CRASH_COLORS: Record<Crash, string> = {
+  hard: PALETTE.hardCrash,
+  soft: PALETTE.softCrash,
+  multi: PALETTE.multiTick,
+};
 
 /**
  * Returns a runner's cycle state as colored text: its number, its cycle tick (green on a tick it searched for food,

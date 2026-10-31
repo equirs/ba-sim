@@ -104,7 +104,9 @@ function isMarker(value: unknown): value is TileMarker {
   }
   const marker = value as Record<string, unknown>;
   const numbers = ["regionId", "regionX", "regionY", "z"].every((key) => Number.isInteger(marker[key]));
-  return numbers && typeof marker.color === "string" && (marker.label === undefined || typeof marker.label === "string");
+  return (
+    numbers && typeof marker.color === "string" && (marker.label === undefined || typeof marker.label === "string")
+  );
 }
 
 /** Converts RuneLite's "#AARRGGBB" to a CSS color. */

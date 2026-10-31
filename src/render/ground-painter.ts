@@ -15,7 +15,12 @@ export function paintGroundItems(
   }
 }
 
-function paintStack(ctx: CanvasRenderingContext2D, camera: Camera, { kind, tile, count }: GroundStack, outline: string | null): void {
+function paintStack(
+  ctx: CanvasRenderingContext2D,
+  camera: Camera,
+  { kind, tile, count }: GroundStack,
+  outline: string | null,
+): void {
   const [column, row] = QUARTERS[kind];
   const half = camera.tileSize / 2;
   const corner = camera.tileCorner(tile);

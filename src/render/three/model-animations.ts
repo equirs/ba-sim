@@ -23,7 +23,11 @@ export function toClips(exported: ExportedAnimations): Partial<Record<ClipName, 
   const clips: Partial<Record<ClipName, Clip>> = {};
   for (const [name, { lengths, frames }] of Object.entries(exported)) {
     const cycles = lengths.reduce((sum, length) => sum + length, 0);
-    clips[name as ClipName] = { lengths, frames: frames.map((frame) => new Float32Array(frame)), seconds: cycles * CYCLE_SECONDS };
+    clips[name as ClipName] = {
+      lengths,
+      frames: frames.map((frame) => new Float32Array(frame)),
+      seconds: cycles * CYCLE_SECONDS,
+    };
   }
   return clips;
 }
@@ -76,7 +80,9 @@ export function frameAt(clip: Clip, seconds: number, loop: boolean): number {
 
 function setVertices(geometry: BufferGeometry, indices: readonly number[], vertices: Float32Array): void {
   const position = geometry.getAttribute("position");
-  indices.forEach((vertex, corner) => position.setXYZ(corner, vertices[vertex * 3]!, vertices[vertex * 3 + 1]!, vertices[vertex * 3 + 2]!));
+  indices.forEach((vertex, corner) =>
+    position.setXYZ(corner, vertices[vertex * 3]!, vertices[vertex * 3 + 1]!, vertices[vertex * 3 + 2]!),
+  );
   position.needsUpdate = true;
   // each face has its own corners, so the normals stay flat
   geometry.computeVertexNormals();

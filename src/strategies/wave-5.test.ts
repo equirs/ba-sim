@@ -8,11 +8,17 @@ import { mainStallingWithCape } from "./wave-5";
 
 const CAPE = preset("Cape 45s");
 const results = sweep({ ...presetWave(CAPE), depth: 1 });
-const unblocked = sweep({ ...presetWave(CAPE), teammates: [{ seat: "main attacker", script: scriptOf(mainStallingWithCape) }], depth: 1 });
+const unblocked = sweep({
+  ...presetWave(CAPE),
+  teammates: [{ seat: "main attacker", script: scriptOf(mainStallingWithCape) }],
+  depth: 1,
+});
 
 function slowestWithLast(direction: string, from = results): number {
   const last = (result: SweepResult) => result.movements.at(-1) === direction;
-  return Math.max(...from.filter(last).map((result) => (result.allDeadTick === null ? Infinity : waveSeconds(result.allDeadTick))));
+  return Math.max(
+    ...from.filter(last).map((result) => (result.allDeadTick === null ? Infinity : waveSeconds(result.allDeadTick))),
+  );
 }
 
 describe("cape wave 5", () => {

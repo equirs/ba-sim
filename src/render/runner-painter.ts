@@ -81,7 +81,12 @@ function paintState(
 }
 
 // outlined text centered on the point, in one color or colored runs
-function paintText(ctx: CanvasRenderingContext2D, at: Point, text: string | readonly TextRun[], color: string = PALETTE.runnerState): void {
+function paintText(
+  ctx: CanvasRenderingContext2D,
+  at: Point,
+  text: string | readonly TextRun[],
+  color: string = PALETTE.runnerState,
+): void {
   const runs = typeof text === "string" ? [{ text, color }] : text;
   ctx.font = "bold 12px system-ui, sans-serif";
   ctx.textAlign = "left";

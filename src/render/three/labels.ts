@@ -2,7 +2,9 @@ import type { Camera, Vector3 } from "three";
 import type { TextRun } from "../runner-state";
 
 /** Text at a point, in one color or in colored runs. */
-export type Label = { readonly at: Vector3 } & ({ readonly text: string; readonly color: string } | { readonly runs: readonly TextRun[] });
+export type Label = { readonly at: Vector3 } & (
+  { readonly text: string; readonly color: string } | { readonly runs: readonly TextRun[] }
+);
 
 /** Draws text over the 3D view as HTML, e.g. runners' overhead text. */
 export class LabelLayer {

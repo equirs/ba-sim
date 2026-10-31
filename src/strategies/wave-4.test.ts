@@ -27,7 +27,8 @@ describe("west runner recovery with a Henke mainstack", () => {
     yield* d.dropCallOnArrival(1);
     yield* d.walkTo(tile(RECOVERY_FOOD.x + 1, RECOVERY_FOOD.y + 1));
   };
-  const firstDeath = (script: DefenderScript) => seconds(play({ wave: 4, script, depth: 1, maxTicks: 80 }, ["w"]).deathTicks[0]);
+  const firstDeath = (script: DefenderScript) =>
+    seconds(play({ wave: 4, script, depth: 1, maxTicks: 80 }, ["w"]).deathTicks[0]);
 
   it("lands the recovery food at 12.0, dropped on arriving at 11.4, the earliest possible", () => {
     const { notes } = play({ wave: 4, script: recovery, depth: 1, maxTicks: 30 }, ["w"]);
@@ -49,6 +50,11 @@ describe("solo wave 4", () => {
   });
 
   it("lets a second east runner eat the trap food first when clicking onto it at 32.4", () => {
-    expect(seconds(play({ wave: 4, script: scriptOf(soloWaveFour, { trapFoodClick: 32.4 }), depth: 1 }, ["e", "e", "s", "s"]).allDeadTick)).toBeGreaterThan(42);
+    expect(
+      seconds(
+        play({ wave: 4, script: scriptOf(soloWaveFour, { trapFoodClick: 32.4 }), depth: 1 }, ["e", "e", "s", "s"])
+          .allDeadTick,
+      ),
+    ).toBeGreaterThan(42);
   });
 });

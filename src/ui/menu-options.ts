@@ -64,5 +64,11 @@ function fixOptions(game: Game, name: TrapName): MenuOption[] {
     return [];
   }
   const object = trap.charges === 0 ? "Broken trap" : "Runner trap";
-  return [{ action: "Fix", target: { name: object, kind: "object" }, command: { type: "interact", target: { kind: "trap", trap: name } } }];
+  return [
+    {
+      action: "Fix",
+      target: { name: object, kind: "object" },
+      command: { type: "interact", target: { kind: "trap", trap: name } },
+    },
+  ];
 }

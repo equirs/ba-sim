@@ -7,9 +7,12 @@ const BRIDGE = 2;
 
 // a region whose plane 0 corners sit at the given fine heights, with plane 1 a tile higher and an optional bridge tile
 function terrain(height: (x: number, y: number) => number, bridge?: { x: number; y: number }): Terrain {
-  const plane = (lift: number) => Array.from({ length: SIZE }, (_, x) => Array.from({ length: SIZE }, (_, y) => height(x, y) - lift));
+  const plane = (lift: number) =>
+    Array.from({ length: SIZE }, (_, x) => Array.from({ length: SIZE }, (_, y) => height(x, y) - lift));
   const settings = [0, 1, 2, 3].map((z) =>
-    Array.from({ length: SIZE - 1 }, (_, x) => Array.from({ length: SIZE - 1 }, (_, y) => (z === 1 && x === bridge?.x && y === bridge.y ? BRIDGE : 0))),
+    Array.from({ length: SIZE - 1 }, (_, x) =>
+      Array.from({ length: SIZE - 1 }, (_, y) => (z === 1 && x === bridge?.x && y === bridge.y ? BRIDGE : 0)),
+    ),
   );
   const data: TerrainExport = { region: 7509, heights: [plane(0), plane(128), plane(256), plane(384)], settings };
   return Terrain.of(data);

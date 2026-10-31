@@ -1,4 +1,14 @@
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, LineBasicMaterial, LineLoop, Mesh, MeshBasicMaterial, type Vector3 } from "three";
+import {
+  BufferGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  Group,
+  LineBasicMaterial,
+  LineLoop,
+  Mesh,
+  MeshBasicMaterial,
+  type Vector3,
+} from "three";
 import { opaqueColor, type TileMarker } from "../../markers/tile-markers";
 import type { Tile } from "../../sim/tile";
 import { PALETTE } from "../palette";
@@ -19,7 +29,12 @@ export class TileOverlays {
   private readonly outlines = new Pool(this.group, () => outline());
 
   /** Draws the frame's overlays and returns labels for the tile markers. */
-  update({ game, player, preview, hoveredTile }: Frame, terrain: Terrain, markers: readonly TileMarker[], options: DisplayOptions): Label[] {
+  update(
+    { game, player, preview, hoveredTile }: Frame,
+    terrain: Terrain,
+    markers: readonly TileMarker[],
+    options: DisplayOptions,
+  ): Label[] {
     if (options.showPredictedPath) {
       preview.landings.forEach((landing) => this.shade(terrain, landing, PALETTE.landing, 0.1));
     }

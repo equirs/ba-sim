@@ -59,12 +59,13 @@ const views = new ViewSwitch(
   new CanvasRenderer(required<HTMLCanvasElement>(view, "#game"), markers, display),
   // Three.js only downloads when the 3D view is first turned on
   async () => {
-    const [{ SceneRenderer }, { loadCacheModels }, { loadObjectSizes, loadSceneDumps }, { loadTerrains }] = await Promise.all([
-      import("./render/three/scene-renderer"),
-      import("./render/three/cache-models"),
-      import("./render/three/client-dump"),
-      import("./render/three/terrain"),
-    ]);
+    const [{ SceneRenderer }, { loadCacheModels }, { loadObjectSizes, loadSceneDumps }, { loadTerrains }] =
+      await Promise.all([
+        import("./render/three/scene-renderer"),
+        import("./render/three/cache-models"),
+        import("./render/three/client-dump"),
+        import("./render/three/terrain"),
+      ]);
     const regions = [arenaRegion(1), arenaRegion(10)];
     const [{ models, animations }, terrains, scenes, objectSizes] = await Promise.all([
       loadCacheModels(),
@@ -96,13 +97,21 @@ const restarted = () => {
   resetEmotes();
   pause();
 };
-bindSettings(side, timeline, { display, views, selectedPreset: () => presets.selected(), selectedSeat: () => seats.selected() }, restarted);
+bindSettings(
+  side,
+  timeline,
+  { display, views, selectedPreset: () => presets.selected(), selectedSeat: () => seats.selected() },
+  restarted,
+);
 bindSideViews(side);
 bindMarkersPanel(required(document, "#markers"), markers);
 
 // the client's interface draws over the view when the dev server has its assets, and replaces the inventory panel
 async function loadClientGui(): Promise<void> {
-  const [{ ClientGui }, { loadGuiAssets }] = await Promise.all([import("./gui/client-gui"), import("./gui/gui-assets")]);
+  const [{ ClientGui }, { loadGuiAssets }] = await Promise.all([
+    import("./gui/client-gui"),
+    import("./gui/gui-assets"),
+  ]);
   const assets = await loadGuiAssets();
   if (assets !== null) {
     gui = new ClientGui(view, assets, display);

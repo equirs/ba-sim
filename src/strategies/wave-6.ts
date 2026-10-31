@@ -167,7 +167,9 @@ function* repairOnNorthFood(d: DefenderApi, firstCall: Food): ScriptSteps {
 
 function* stockSecondCall(d: DefenderApi): ScriptSteps {
   // runners held off the north food then step onto it at cycle tick 6 and eat at 7, so the others soft crash
-  yield* d.waitUntil(() => d.game.runners.every((runner) => !targetsNorthFood(runner) || runner.cycleTick === STEP_OFF_CYCLE_TICK));
+  yield* d.waitUntil(() =>
+    d.game.runners.every((runner) => !targetsNorthFood(runner) || runner.cycleTick === STEP_OFF_CYCLE_TICK),
+  );
   yield* d.startWalking(SOUTH_EAST_OF_TRAP);
   yield* d.dropCallOnArrival(1, () => RELURE_TILE);
   yield* d.dropCallOnArrival(1, () => EAST_OF_TRAP);

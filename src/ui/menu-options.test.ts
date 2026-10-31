@@ -18,7 +18,10 @@ describe("menu options", () => {
     game.ground.add({ kind: "worms", tile: pile, good: false });
     const options = menuOptions(game, [{ kind: "ground-items", tile: pile }], tile(30, 21));
     expect(options.map(menuLabel)).toEqual(["Take Worms", "Take Tofu", "Walk here"]);
-    expect(options[0]!.command).toEqual({ type: "interact", target: { kind: "ground-item", tile: pile, item: "worms" } });
+    expect(options[0]!.command).toEqual({
+      type: "interact",
+      target: { kind: "ground-item", tile: pile, item: "worms" },
+    });
   });
 
   it("offers a fix only for a trap missing charges", () => {

@@ -8,9 +8,15 @@ import { tile, type Tile } from "../tile";
 describe("permutations", () => {
   it("lists every combination of free movements per runner", () => {
     expect(permutations(2, 1)).toEqual([
-      ["s", "s"], ["s", "e"], ["s", "w"],
-      ["e", "s"], ["e", "e"], ["e", "w"],
-      ["w", "s"], ["w", "e"], ["w", "w"],
+      ["s", "s"],
+      ["s", "e"],
+      ["s", "w"],
+      ["e", "s"],
+      ["e", "e"],
+      ["e", "w"],
+      ["w", "s"],
+      ["w", "e"],
+      ["w", "w"],
     ]);
     expect(permutations(1, 2)).toHaveLength(9);
   });

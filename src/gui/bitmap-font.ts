@@ -42,7 +42,12 @@ export class BitmapFont {
   /** Draws the runs from a pen on the baseline, with the client's shadow a pixel down and to the right unless told not to. */
   draw(ctx: CanvasRenderingContext2D, runs: readonly TextRun[], { x, y }: Point, shadow = true): void {
     if (shadow) {
-      this.drawRuns(ctx, runs.map(({ text }) => ({ text, color: SHADOW })), x + 1, y + 1);
+      this.drawRuns(
+        ctx,
+        runs.map(({ text }) => ({ text, color: SHADOW })),
+        x + 1,
+        y + 1,
+      );
     }
     this.drawRuns(ctx, runs, x, y);
   }

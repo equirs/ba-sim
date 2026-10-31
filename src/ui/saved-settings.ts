@@ -15,7 +15,8 @@ export function persistSettings(root: HTMLElement, storage: Storage | null): voi
       restore(field, value);
     }
   }
-  const save = () => write(storage, JSON.stringify(Object.fromEntries(fields.map((f) => [f.dataset.setting, valueOf(f)]))));
+  const save = () =>
+    write(storage, JSON.stringify(Object.fromEntries(fields.map((f) => [f.dataset.setting, valueOf(f)]))));
   // the root hears events after the fields' own listeners, which can change other fields (e.g. a script sets the wave)
   root.addEventListener("input", save);
   root.addEventListener("change", save);
@@ -29,7 +30,9 @@ export function parseSaved(json: string | null): Record<string, SavedValue> {
       return {};
     }
     return Object.fromEntries(
-      Object.entries(value).filter((entry): entry is [string, SavedValue] => ["string", "boolean"].includes(typeof entry[1])),
+      Object.entries(value).filter((entry): entry is [string, SavedValue] =>
+        ["string", "boolean"].includes(typeof entry[1]),
+      ),
     );
   } catch {
     return {};

@@ -40,7 +40,12 @@ export function drawScrollbar({ ctx, assets }: GuiCanvas, style: ScrollbarStyle,
 }
 
 // repeats a sprite down from one y to another, cutting the last copy short
-function tileDown(ctx: CanvasRenderingContext2D, sprite: ImageBitmap, x: number, [from, to]: readonly [number, number]): void {
+function tileDown(
+  ctx: CanvasRenderingContext2D,
+  sprite: ImageBitmap,
+  x: number,
+  [from, to]: readonly [number, number],
+): void {
   for (let y = from; y < to; y += sprite.height) {
     const height = Math.min(sprite.height, to - y);
     ctx.drawImage(sprite, 0, 0, sprite.width, height, x, y, sprite.width, height);

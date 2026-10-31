@@ -37,7 +37,12 @@ export interface SettingsTargets {
  * a preset picked plays the wave with it first, so the timeline can scrub through the whole wave. A preset restored
  * from the last visit plays at once.
  */
-export function bindSettings(root: HTMLElement, timeline: Timeline, targets: SettingsTargets, onRestart: () => void): void {
+export function bindSettings(
+  root: HTMLElement,
+  timeline: Timeline,
+  targets: SettingsTargets,
+  onRestart: () => void,
+): void {
   const { display, views, selectedPreset, selectedSeat } = targets;
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
   const toggles = Object.entries(DISPLAY_TOGGLES).map(([setting, option]) => ({
@@ -64,7 +69,9 @@ export function bindSettings(root: HTMLElement, timeline: Timeline, targets: Set
     const options = readOptions(root);
     const recording = timeline.restart(options, selectedPreset(), selectedSeat());
     // a played-out wave shows the movements it rolled, so they can be typed back in
-    movements.placeholder = recording?.allRunnersDead ? `rolled ${formatMovements(recording.runnerMovements)}` : movementsHint;
+    movements.placeholder = recording?.allRunnersDead
+      ? `rolled ${formatMovements(recording.runnerMovements)}`
+      : movementsHint;
     onRestart();
   };
   required(root, "[data-setting=restart]").addEventListener("click", restart);

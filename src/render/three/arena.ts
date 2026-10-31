@@ -67,7 +67,9 @@ function walls(map: CollisionMap): Box[] {
   forEachLoadedTile(map, (x, y, flags) => {
     for (const [flag, dx, dy, eastWest] of WALL_EDGES) {
       if ((flags & flag) !== 0) {
-        const size = eastWest ? new Vector3(1, WALL_HEIGHT, WALL_THICKNESS) : new Vector3(WALL_THICKNESS, WALL_HEIGHT, 1);
+        const size = eastWest
+          ? new Vector3(1, WALL_HEIGHT, WALL_THICKNESS)
+          : new Vector3(WALL_THICKNESS, WALL_HEIGHT, 1);
         found.push({ center: toWorld({ x: x + dx, y: y + dy }, WALL_HEIGHT / 2), size });
       }
     }

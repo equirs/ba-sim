@@ -12,33 +12,32 @@ export const PRESETS: readonly Preset[] = [
   {
     name: "Cave block",
     wave: 1,
-    summary:
-      "Def drops center food and Shir ms, blocks 2nd runner w, multikills at 24",
+    summary: "Def drops center food and Shir ms, blocks 2nd runner w, multikills at 24",
     scrollOrder: "AAHCD",
     defender: { script: waveOneCaveBlock },
   },
   {
     name: "Solo 42s",
     wave: 4,
-    summary:
-      "Def no-log method, doesn't require coll to block w runners",
+    summary: "Def no-log method, doesn't require coll to block w runners",
     scrollOrder: "AAHCD",
     defender: { script: soloWaveFour },
   },
   {
     name: "Cape 45s",
     wave: 5,
-    summary:
-      "6x OS. Main extends call to 39.0, def does mid start and combat-resets at 30. 2a blocks last w runner",
+    summary: "6x OS. Main extends call to 39.0, def does mid start and combat-resets at 30. 2a blocks last w runner",
     scrollOrder: "AAHCD",
     defender: { script: capeWaveFive },
-    teammates: { "main attacker": { script: mainStallingWithCape }, "2nd attacker": { script: attackerBlockingLastWest } },
+    teammates: {
+      "main attacker": { script: mainStallingWithCape },
+      "2nd attacker": { script: attackerBlockingLastWest },
+    },
   },
   {
     name: "57s",
     wave: 6,
-    summary:
-      "3x OS. Def starts mid, hides from 36s and 42s healers",
+    summary: "3x OS. Def starts mid, hides from 36s and 42s healers",
     scrollOrder: "AAHCD",
     defender: { script: waveSixFiftySeven },
     teammates: { collector: { script: collectorWaiting } },
@@ -46,8 +45,7 @@ export const PRESETS: readonly Preset[] = [
   {
     name: "60s",
     wave: 6,
-    summary:
-      "2x OS. Def starts east and lures 6s, multikill by 54",
+    summary: "2x OS. Def starts east and lures 6s, multikill by 54",
     scrollOrder: "AAHCD",
     defender: { script: waveSixSixty },
     teammates: { collector: { script: collectorWaiting } },
@@ -67,16 +65,14 @@ export const PRESETS: readonly Preset[] = [
   {
     name: "Tordont reg",
     wave: 10,
-    summary:
-      "Reg variant of 2x Tordont. Def lures 60s healer",
+    summary: "Reg variant of 2x Tordont. Def lures 60s healer",
     scrollOrder: "AAHCD",
     defender: { script: tordontRegTen },
   },
   {
     name: "Tordont dbl",
     wave: 10,
-    summary:
-      "2x OS. Runners require render to auto-multi. Def lures 54s healer",
+    summary: "2x OS. Runners require render to auto-multi. Def lures 54s healer",
     scrollOrder: "AAHCD",
     defender: { script: tordontDoubleTen },
   },

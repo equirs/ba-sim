@@ -25,7 +25,13 @@ function screenX(x: number): number {
 // triangles facing the camera, its corners at (x, y) on the z = 0 plane
 function triangles(...corners: [number, number][]): Mesh {
   const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(corners.flatMap(([x, y]) => [x, y, 0]), 3));
+  geometry.setAttribute(
+    "position",
+    new Float32BufferAttribute(
+      corners.flatMap(([x, y]) => [x, y, 0]),
+      3,
+    ),
+  );
   const mesh = new Mesh(geometry);
   mesh.updateMatrixWorld();
   return mesh;

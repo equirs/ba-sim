@@ -35,7 +35,10 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
       Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}`)] as const)),
       Promise.all(
         Object.entries(FRAMED_SPRITES).map(async ([name, [id, count]]) => {
-          return [name, await Promise.all(Array.from({ length: count }, (_, frame) => image(`sprite-${id}-${frame}`)))] as const;
+          return [
+            name,
+            await Promise.all(Array.from({ length: count }, (_, frame) => image(`sprite-${id}-${frame}`))),
+          ] as const;
         }),
       ),
       Promise.all(MINIMAP_REGIONS.map(async (region) => [region, await image(`minimap-${region}`)] as const)),

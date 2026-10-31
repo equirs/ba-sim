@@ -1,4 +1,12 @@
-import { BufferGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, type Mesh, type MeshLambertMaterial } from "three";
+import {
+  BufferGeometry,
+  Float32BufferAttribute,
+  Group,
+  Line,
+  LineBasicMaterial,
+  type Mesh,
+  type MeshLambertMaterial,
+} from "three";
 import type { Game } from "../../sim/game";
 import { runnerPath } from "../../sim/runners/runner-movement";
 import { PALETTE } from "../palette";
@@ -55,7 +63,10 @@ export class Units {
       }
       return mesh;
     });
-    this.runnerColors = runner === undefined ? { alive: PALETTE.runner, dying: PALETTE.runnerDying } : { alive: "#ffffff", dying: "#666666" };
+    this.runnerColors =
+      runner === undefined
+        ? { alive: PALETTE.runner, dying: PALETTE.runnerDying }
+        : { alive: "#ffffff", dying: "#666666" };
   }
 
   /** Moves the runners to where they are partway through the tick, and returns the labels to show. */
@@ -69,7 +80,10 @@ export class Units {
   }
 
   // stacked runners overlap as in the client, which draws them in its view order, so the last one shows on top
-  private placeRunner({ game, terrain, progress, showState }: UnitFrame, { runner, center, slot }: RunnerPlacement): Label[] {
+  private placeRunner(
+    { game, terrain, progress, showState }: UnitFrame,
+    { runner, center, slot }: RunnerPlacement,
+  ): Label[] {
     const body = this.runners.take();
     body.position.copy(terrain.at(center));
     body.rotation.y = this.facings.along(runner, runner.previousPosition, runner.position);
@@ -80,7 +94,11 @@ export class Units {
     const labels: Label[] = [];
     // the cycle state starts with the runner's number, so the number alone shows only without it
     if (!showState) {
-      labels.push({ text: String(runner.id), at: terrain.at(center, RUNNER_HEIGHT * 0.6 + slot.index * LINE_SPACING), color: PALETTE.runnerState });
+      labels.push({
+        text: String(runner.id),
+        at: terrain.at(center, RUNNER_HEIGHT * 0.6 + slot.index * LINE_SPACING),
+        color: PALETTE.runnerState,
+      });
     }
     if (runner.speech !== null && game.ticks - runner.speech.tick < SPEECH_TICKS) {
       labels.push({ text: runner.speech.text, at: line(0), color: PALETTE.speech });
@@ -93,9 +111,17 @@ export class Units {
   }
 
   // the runner's path to its destination, green when it is heading for food
-  private drawPath(game: Game, terrain: Terrain, at: { x: number; y: number }, runner: RunnerPlacement["runner"]): void {
+  private drawPath(
+    game: Game,
+    terrain: Terrain,
+    at: { x: number; y: number },
+    runner: RunnerPlacement["runner"],
+  ): void {
     const line = this.paths.take();
-    const points = [terrain.at(at, 0.05), ...runnerPath(game, runner).map((step) => terrain.tileCenter(step, 0.05))].slice(0, PATH_POINTS);
+    const points = [
+      terrain.at(at, 0.05),
+      ...runnerPath(game, runner).map((step) => terrain.tileCenter(step, 0.05)),
+    ].slice(0, PATH_POINTS);
     const position = line.geometry.getAttribute("position");
     points.forEach((point, i) => position.setXYZ(i, point.x, point.y, point.z));
     position.needsUpdate = true;

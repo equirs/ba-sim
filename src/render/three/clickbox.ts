@@ -24,7 +24,10 @@ export function inClickbox(mesh: Mesh, camera: Camera, size: ViewSize, point: Po
   const project = projector(mesh, camera, size);
   const box = new Box3().setFromObject(mesh, true);
   const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
-    project(new Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z), false),
+    project(
+      new Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z),
+      false,
+    ),
   );
   if (corners.some((corner) => corner === null) || !inConvexHull(corners as Point[], point)) {
     return false;
@@ -44,7 +47,8 @@ export function toCanvas(world: Vector3, camera: Camera, { width, height }: View
 
 // projects a point to canvas pixels from model or world space
 function projector(mesh: Mesh, camera: Camera, size: ViewSize) {
-  return (vertex: Vector3, local = true): Point | null => toCanvas(local ? vertex.applyMatrix4(mesh.matrixWorld) : vertex, camera, size);
+  return (vertex: Vector3, local = true): Point | null =>
+    toCanvas(local ? vertex.applyMatrix4(mesh.matrixWorld) : vertex, camera, size);
 }
 
 function inFaceBounds(mesh: Mesh, project: ReturnType<typeof projector>, point: Point): boolean {
@@ -53,7 +57,9 @@ function inFaceBounds(mesh: Mesh, project: ReturnType<typeof projector>, point: 
   const corners = index?.count ?? position.count;
   const vertex = new Vector3();
   for (let face = 0; face < corners; face += 3) {
-    const projected = [0, 1, 2].map((i) => project(vertex.fromBufferAttribute(position, index?.getX(face + i) ?? face + i)));
+    const projected = [0, 1, 2].map((i) =>
+      project(vertex.fromBufferAttribute(position, index?.getX(face + i) ?? face + i)),
+    );
     if (projected.every((p) => p !== null) && inPaddedBounds(projected as Point[], point)) {
       return true;
     }

@@ -34,14 +34,22 @@ describe("57s wave 6", () => {
   it("leaves a last west runner alive without a teammate near the runner spawn", () => {
     const alone = play({ wave: 6, script: scriptOf(waveSixFiftySeven), depth: 1 }, ["s", "s", "s", "s", "s", "w"]);
     expect(alone.allDeadTick).toBeNull();
-    const withCollector = play({ wave: 6, script: scriptOf(waveSixFiftySeven), depth: 1, teammates }, ["s", "s", "s", "s", "s", "w"]);
+    const withCollector = play({ wave: 6, script: scriptOf(waveSixFiftySeven), depth: 1, teammates }, [
+      "s",
+      "s",
+      "s",
+      "s",
+      "s",
+      "w",
+    ]);
     expect(waveSeconds(withCollector.allDeadTick!)).toBe(55.8);
   });
 });
 
 describe("60s wave 6", () => {
   const options = { wave: 6, script: scriptOf(waveSixSixty), depth: 1, teammates };
-  const end = (seed: number, movements: string) => waveSeconds(play({ ...options, seed }, movements.split(" ")).allDeadTick!);
+  const end = (seed: number, movements: string) =>
+    waveSeconds(play({ ...options, seed }, movements.split(" ")).allDeadTick!);
 
   it("kills every runner by 57.0 when they all go south", () => {
     expect(end(1, "s s s s s s")).toBeCloseTo(57.0);

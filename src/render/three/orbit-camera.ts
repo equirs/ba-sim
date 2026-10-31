@@ -38,7 +38,12 @@ export class OrbitCamera {
   // radians a second from the arrow keys
   private readonly keySpeed = { yaw: 0, pitch: 0 };
 
-  constructor(private readonly inversion: Pick<DisplayOptions, "invertYaw" | "invertPitch"> = { invertYaw: false, invertPitch: false }) {}
+  constructor(
+    private readonly inversion: Pick<DisplayOptions, "invertYaw" | "invertPitch"> = {
+      invertYaw: false,
+      invertPitch: false,
+    },
+  ) {}
 
   /** Returns the distance from the camera to its focus, in tiles. */
   get distance(): number {
@@ -66,7 +71,10 @@ export class OrbitCamera {
 
   /** Turns the camera for the held arrow keys over the given seconds, speeding up and coasting as the client does. */
   turnByKeys({ yaw, pitch }: CameraTurn, seconds: number): void {
-    this.turn(this.easeKey("yaw", yaw * KEY_YAW_SPEED, seconds), this.easeKey("pitch", pitch * KEY_PITCH_SPEED, seconds));
+    this.turn(
+      this.easeKey("yaw", yaw * KEY_YAW_SPEED, seconds),
+      this.easeKey("pitch", pitch * KEY_PITCH_SPEED, seconds),
+    );
   }
 
   zoom(factor: number): void {
@@ -81,7 +89,11 @@ export class OrbitCamera {
   /** Returns where the camera sits to look at the target. */
   positionFor(target: Vector3): Vector3 {
     const across = this.distance * Math.cos(this.pitch);
-    const offset = new Vector3(-Math.sin(this.yaw) * across, this.distance * Math.sin(this.pitch), Math.cos(this.yaw) * across);
+    const offset = new Vector3(
+      -Math.sin(this.yaw) * across,
+      this.distance * Math.sin(this.pitch),
+      Math.cos(this.yaw) * across,
+    );
     return target.clone().add(offset);
   }
 

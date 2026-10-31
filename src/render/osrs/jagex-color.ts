@@ -17,8 +17,15 @@ export function hslToRgb(hsl: number, brightness: number): number {
   const chroma = (1 - Math.abs(2 * luminance - 1)) * saturation;
   const x = chroma * (1 - Math.abs(((hue * 6) % 2) - 1));
   const lightness = luminance - chroma / 2;
-  const [r, g, b] = addHue(Math.trunc(hue * 6), chroma, x).map((channel) => channel + lightness) as [number, number, number];
-  const rgb = adjustForBrightness((Math.trunc(r * 256) << 16) | (Math.trunc(g * 256) << 8) | Math.trunc(b * 256), brightness);
+  const [r, g, b] = addHue(Math.trunc(hue * 6), chroma, x).map((channel) => channel + lightness) as [
+    number,
+    number,
+    number,
+  ];
+  const rgb = adjustForBrightness(
+    (Math.trunc(r * 256) << 16) | (Math.trunc(g * 256) << 8) | Math.trunc(b * 256),
+    brightness,
+  );
   return rgb === 0 ? 1 : rgb;
 }
 

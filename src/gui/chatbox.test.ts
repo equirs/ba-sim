@@ -11,11 +11,19 @@ const CLICK_THROUGH = { clickThrough: true, scrollbarLeft: false };
 
 describe("chatbox", () => {
   it("keeps every click on its area when clicks don't go through", () => {
-    expect([MESSAGES, TAB_BAR, SCROLLBAR].map((point) => inChatbox(VIEW, point, NO_CLICK_THROUGH))).toEqual([true, true, true]);
+    expect([MESSAGES, TAB_BAR, SCROLLBAR].map((point) => inChatbox(VIEW, point, NO_CLICK_THROUGH))).toEqual([
+      true,
+      true,
+      true,
+    ]);
   });
 
   it("lets clicks on the messages through, but not on the tab bar or scrollbar", () => {
-    expect([MESSAGES, TAB_BAR, SCROLLBAR].map((point) => inChatbox(VIEW, point, CLICK_THROUGH))).toEqual([false, true, true]);
+    expect([MESSAGES, TAB_BAR, SCROLLBAR].map((point) => inChatbox(VIEW, point, CLICK_THROUGH))).toEqual([
+      false,
+      true,
+      true,
+    ]);
   });
 
   it("keeps clicks on the scrollbar on whichever side it is", () => {

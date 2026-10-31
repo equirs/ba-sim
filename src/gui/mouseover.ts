@@ -27,7 +27,11 @@ export function drawMouseover({ ctx, assets }: GuiCanvas, options: readonly Menu
 }
 
 /** Draws RuneLite's Mouse Tooltips box for the left-click option, under the cursor and kept inside the view. */
-export function drawCursorTooltip({ ctx, assets, view }: GuiCanvas, options: readonly MenuOption[], pointer: Point): void {
+export function drawCursorTooltip(
+  { ctx, assets, view }: GuiCanvas,
+  options: readonly MenuOption[],
+  pointer: Point,
+): void {
   const top = options[0];
   if (top === undefined || UNTIPPED.has(top.action)) {
     return;

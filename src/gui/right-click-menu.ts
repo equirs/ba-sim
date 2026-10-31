@@ -94,7 +94,11 @@ export class RightClickMenu {
   }
 
   private textWidth(entry: MenuEntry): number {
-    return this.font.width(menuRuns(entry).map((run) => run.text).join(""));
+    return this.font.width(
+      menuRuns(entry)
+        .map((run) => run.text)
+        .join(""),
+    );
   }
 }
 

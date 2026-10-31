@@ -37,7 +37,9 @@ export class Players {
     private readonly models: CacheModels,
     private readonly animations: CacheAnimations,
   ) {
-    this.pools = Object.fromEntries(ROLES.map((role) => [role, new Pool(this.group, () => this.create(role))])) as Record<Role, Pool<Mesh>>;
+    this.pools = Object.fromEntries(
+      ROLES.map((role) => [role, new Pool(this.group, () => this.create(role))]),
+    ) as Record<Role, Pool<Mesh>>;
   }
 
   /** Moves each player to where they are partway through the tick. */
