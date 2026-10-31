@@ -73,6 +73,10 @@ describe("Timeline", () => {
     expect(timeline.latestTick).toBe(recording.ticks);
     timeline.seek(recording.ticks);
     expect(timeline.game.runners.allDeadTick).toBe(recording.ticks);
-    expect(timeline.game.participants).toHaveLength(2);
+    expect(timeline.game.participants.map(({ role, scroller }) => [role, scroller])).toEqual([
+      ["defender", false],
+      ["attacker", true],
+      ["attacker", false],
+    ]);
   });
 });

@@ -1,4 +1,3 @@
-import type { Command } from "./commands";
 import type { ItemKind } from "./items";
 
 export const INVENTORY_SIZE = 28;
@@ -50,15 +49,4 @@ export class Inventory {
     this.items[slot] = null;
     return true;
   }
-}
-
-/** Returns the slots with the commands' swaps made, as the client shows a drag before the server applies it. */
-export function withSwaps(slots: readonly (ItemKind | null)[], commands: readonly Command[]): (ItemKind | null)[] {
-  const shown = [...slots];
-  for (const command of commands) {
-    if (command.type === "swap") {
-      [shown[command.from], shown[command.to]] = [shown[command.to] ?? null, shown[command.from] ?? null];
-    }
-  }
-  return shown;
 }

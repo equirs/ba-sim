@@ -2,10 +2,11 @@ import type { Command, Target, TrapName } from "../commands";
 import type { Game } from "../game";
 import { FOODS, isFood, type Food, type ItemKind } from "../items";
 import type { Player } from "../player";
-import { CYCLE_LENGTH, type Direction, type Runner } from "../runners/runner";
+import type { Direction, Runner } from "../runners/runner";
 import { sameTile, type Tile } from "../tile";
 import { previewMovement } from "../prediction";
 import { waveSeconds, waveTick } from "../schedule";
+import type { StallName } from "../stalls";
 import type { ScriptSteps } from "./script";
 
 export interface ScriptNote {
@@ -18,7 +19,7 @@ const WAIT_LIMIT = 300;
 
 /**
  * What a defender script can see and do. Waits are generators to use with `yield*`; each yielded tick is one game
- * tick. Ticks here are game ticks as the plugin logs number them, and cycle ticks follow the runner spawn grid.
+ * tick. Ticks here are game ticks as the plugin logs number them.
  */
 export class DefenderApi {
   /** Points the script recorded, e.g. when it reached a tile, for sweep reports. */
@@ -41,11 +42,6 @@ export class DefenderApi {
   /** Returns the food the script drops as bad food, which doesn't match the call. */
   get badFood(): Food {
     return FOODS.find((food) => food !== this.call)!;
-  }
-
-  /** Returns the cycle tick of the last tick that finished, with 1 on runner spawn ticks. */
-  get cycleTick(): number {
-    return (this.game.ticks % CYCLE_LENGTH) + 1;
   }
 
   /** Returns the runner that spawned nth, from 1, while it is in the arena. */
@@ -88,11 +84,6 @@ export class DefenderApi {
   /** Returns the time the Ba Minigame wave timer shows. */
   get time(): number {
     return waveSeconds(this.tick);
-  }
-
-  /** Waits until the given cycle tick has just finished, e.g. 1 to click on the multikill tick. */
-  *waitForCycleTick(cycleTick: number): ScriptSteps {
-    yield* this.waitUntil(() => this.cycleTick === cycleTick, CYCLE_LENGTH);
   }
 
   /** Starts walking without waiting, e.g. to drop food on the way. */
@@ -182,6 +173,11 @@ export class DefenderApi {
   /** Does the zombie hand emote, which stalls movement. */
   *emote(): ScriptSteps {
     yield* this.send({ type: "emote" });
+  }
+
+  /** Starts a stall, e.g. a skillcape emote. A scroller's stall also delays the wave's spawns and call changes. */
+  *stall(name: StallName): ScriptSteps {
+    yield* this.send({ type: "stall", stall: name });
   }
 
   /** Repairs the trap and waits until the repair finishes. */

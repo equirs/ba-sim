@@ -2,33 +2,56 @@
 
 const CALL_INTERVAL = 50;
 const SPAWN_INTERVAL = 10;
-/** The tick the calls first change, at 30.6s, unless a stall extends the first call. */
+/** The tick the calls first change, at 30.6s. */
 export const FIRST_CALL_CHANGE = 51;
 
+export interface ScheduledEvents {
+  /** Whether penance and logs spawn. */
+  readonly spawn: boolean;
+  readonly callChange: boolean;
+}
+
 /**
- * Returns whether the calls change on this tick: first on `firstChange`, then on the usual ticks after it (30.6s, then
- * every 30s, on the wave timer).
+ * The wave's spawn checks (every 6s) and call changes (30.6s, then every 30s), which the scroller's stalls delay. A
+ * check or change due during a stall happens on the tick after it ends. Later spawn checks keep the delay, but call
+ * changes go back to their usual ticks.
  */
-export function isCallChangeTick(tick: number, firstChange = FIRST_CALL_CHANGE): boolean {
-  return nextCallChange(tick - 1, firstChange) === tick;
+export class WaveSchedule {
+  private stalledThrough = 0;
+  private nextSpawn = SPAWN_INTERVAL;
+  private callChangeDue = false;
+
+  /** Stalls the wave for the ticks from `from`, e.g. the main's skillcape emote. */
+  stall(from: number, ticks: number): void {
+    this.stalledThrough = Math.max(this.stalledThrough, from + ticks - 1);
+  }
+
+  /** Returns what happens on the tick, which follows the last one advanced. */
+  advance(tick: number): ScheduledEvents {
+    this.callChangeDue ||= isUsualCallChange(tick);
+    if (tick <= this.stalledThrough) {
+      return { spawn: false, callChange: false };
+    }
+    const spawn = tick >= this.nextSpawn;
+    if (spawn) {
+      this.nextSpawn = tick + SPAWN_INTERVAL;
+    }
+    const callChange = this.callChangeDue;
+    this.callChangeDue = false;
+    return { spawn, callChange };
+  }
 }
 
 /** Returns the ticks until the calls' usual change, which the in-game timer counts down to even when a stall extends a call. */
 export function ticksUntilCallChange(tick: number): number {
-  return nextCallChange(tick, FIRST_CALL_CHANGE) - tick;
-}
-
-// the first call change after the tick
-function nextCallChange(tick: number, firstChange: number): number {
-  if (tick < firstChange) {
-    return firstChange;
+  if (tick < FIRST_CALL_CHANGE) {
+    return FIRST_CALL_CHANGE - tick;
   }
-  return FIRST_CALL_CHANGE + (Math.floor((tick - FIRST_CALL_CHANGE) / CALL_INTERVAL) + 1) * CALL_INTERVAL;
+  return CALL_INTERVAL - ((tick - FIRST_CALL_CHANGE) % CALL_INTERVAL);
 }
 
-/** Returns whether penance and logs spawn on this tick (every 6s on the wave timer). */
-export function isSpawnTick(tick: number): boolean {
-  return tick > 0 && tick % SPAWN_INTERVAL === 0;
+function isUsualCallChange(tick: number): boolean {
+  return tick >= FIRST_CALL_CHANGE && (tick - FIRST_CALL_CHANGE) % CALL_INTERVAL === 0;
 }
 
 /**

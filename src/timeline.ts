@@ -1,7 +1,6 @@
 import type { Command } from "./sim/commands";
 import { InputQueue, type Controller } from "./sim/controller";
 import { Game, type GameOptions } from "./sim/game";
-import { withSwaps } from "./sim/inventory";
 import type { ItemKind } from "./sim/items";
 import type { Recording } from "./sim/scripting/scripted-game";
 
@@ -32,9 +31,9 @@ export class Timeline {
     this.input.push(command);
   }
 
-  /** Returns the defender's inventory as the client shows it, with swaps waiting for the next tick already made. */
-  get shownInventory(): (ItemKind | null)[] {
-    return withSwaps(this.game.defender.inventory.slots, this.pending);
+  /** Returns the defender's inventory as the client shows it, where a dragged item moves only on the next tick. */
+  get shownInventory(): readonly (ItemKind | null)[] {
+    return this.game.defender.inventory.slots;
   }
 
   /** Returns the input waiting for the next tick. */
@@ -75,8 +74,8 @@ export class Timeline {
 
   private build(): Game {
     const game = new Game(this.options, this.controller);
-    for (const { start, role, commands } of this.recording?.teammates ?? []) {
-      game.addPlayer(start, role, { takeCommands: (played) => [...(commands.get(played.ticks) ?? [])] });
+    for (const { start, role, scroller, commands } of this.recording?.teammates ?? []) {
+      game.addPlayer(start, role, { takeCommands: (played) => [...(commands.get(played.ticks) ?? [])] }, scroller);
     }
     return game;
   }

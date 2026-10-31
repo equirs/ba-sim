@@ -11,16 +11,14 @@ export interface Teammate {
   readonly start: Tile;
   readonly role: Role;
   readonly script: DefenderScript;
+  /** Whether the teammate's stalls delay the wave, e.g. a main who stalls with a skillcape emote. */
+  readonly scroller?: boolean;
 }
 
-/**
- * The scripts that play a wave: the defender's, and stand-in teammates' if the strategy needs them. Game options the
- * strategy relies on, such as an extended first call, override the ones it is played with.
- */
+/** The scripts that play a wave: the defender's, and stand-in teammates' if the strategy needs them. */
 export interface ScriptedWave {
   readonly script: DefenderScript;
   readonly teammates?: readonly Teammate[];
-  readonly game?: Partial<GameOptions>;
 }
 
 /** A player's commands by the tick that applies them. */
@@ -28,10 +26,9 @@ export type CommandLog = ReadonlyMap<number, readonly Command[]>;
 
 /** The commands each script sent while playing a wave. */
 export interface Recording {
-  /** The options the wave was played with, including the strategy's own. */
   readonly options: GameOptions;
   readonly defender: CommandLog;
-  readonly teammates: readonly { readonly start: Tile; readonly role: Role; readonly commands: CommandLog }[];
+  readonly teammates: readonly RecordedTeammate[];
   readonly notes: readonly ScriptNote[];
   /** The tick the wave ended on. */
   readonly ticks: number;
@@ -41,9 +38,17 @@ export interface Recording {
   readonly allRunnersDead: boolean;
 }
 
+export interface RecordedTeammate {
+  readonly start: Tile;
+  readonly role: Role;
+  readonly scroller: boolean;
+  readonly commands: CommandLog;
+}
+
 interface ScriptedPlayer {
   readonly start: Tile;
   readonly role: Role;
+  readonly scroller: boolean;
   readonly input: InputQueue;
   readonly script: ScriptRunner;
   readonly commands: Map<number, readonly Command[]>;
@@ -56,14 +61,14 @@ export class ScriptedGame {
   readonly game: Game;
   private readonly players: ScriptedPlayer[];
 
-  constructor(options: GameOptions, { script, teammates = [], game }: ScriptedWave) {
+  constructor(options: GameOptions, { script, teammates = [] }: ScriptedWave) {
     const input = new InputQueue();
-    this.game = new Game({ ...options, ...game }, input);
-    this.players = [scripted(this.game, { player: this.game.defender, role: "defender", input }, script)];
-    for (const { start, role, script: teammateScript } of teammates) {
+    this.game = new Game(options, input);
+    this.players = [scripted(this.game, { player: this.game.defender, role: "defender", scroller: false, input }, script)];
+    for (const { start, role, script: teammateScript, scroller = false } of teammates) {
       const teammateInput = new InputQueue();
-      const player = this.game.addPlayer(start, role, teammateInput);
-      this.players.push(scripted(this.game, { player, role, input: teammateInput }, teammateScript));
+      const player = this.game.addPlayer(start, role, teammateInput, scroller);
+      this.players.push(scripted(this.game, { player, role, scroller, input: teammateInput }, teammateScript));
     }
   }
 
@@ -97,7 +102,7 @@ export class ScriptedGame {
     return {
       options: this.game.options,
       defender: defender!.commands,
-      teammates: teammates.map(({ start, role, commands }) => ({ start, role, commands })),
+      teammates: teammates.map(({ start, role, scroller, commands }) => ({ start, role, scroller, commands })),
       notes: this.notes,
       ticks: this.game.ticks,
       runnerMovements: this.game.runners.freeMovements(),
@@ -106,8 +111,15 @@ export class ScriptedGame {
   }
 }
 
-function scripted(game: Game, { player, role, input }: { player: Player; role: Role; input: InputQueue }, script: DefenderScript): ScriptedPlayer {
-  return { start: player.position, role, input, script: new ScriptRunner(game, player, script), commands: new Map() };
+interface ScriptedSeat {
+  readonly player: Player;
+  readonly role: Role;
+  readonly scroller: boolean;
+  readonly input: InputQueue;
+}
+
+function scripted(game: Game, { player, role, scroller, input }: ScriptedSeat, script: DefenderScript): ScriptedPlayer {
+  return { start: player.position, role, scroller, input, script: new ScriptRunner(game, player, script), commands: new Map() };
 }
 
 /** Plays a whole wave with its scripts and returns what they sent. */

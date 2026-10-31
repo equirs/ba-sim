@@ -1,4 +1,5 @@
 import type { ItemKind } from "./items";
+import type { StallName } from "./stalls";
 import type { Tile } from "./tile";
 
 export type TrapName = "east" | "west";
@@ -17,4 +18,5 @@ export type Command =
   | { readonly type: "destroy"; readonly slot: number }
   | { readonly type: "swap"; readonly from: number; readonly to: number }
   | { readonly type: "emote" }
+  | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" };

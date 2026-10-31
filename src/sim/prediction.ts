@@ -3,6 +3,7 @@ import type { Game } from "./game";
 import { interactionPath } from "./interactions";
 import { Player } from "./player";
 import type { Tile } from "./tile";
+import { STALLS, stallTicks } from "./stalls";
 import { EMOTE_STALL_TICKS } from "./timings";
 
 export interface MovementPreview {
@@ -24,7 +25,9 @@ export function previewMovement(game: Game, player: Player, pending: readonly Co
   ghost.stallTicks = player.stallTicks;
   ghost.follow([...player.path]);
   if (player.activity === null) {
-    pending.forEach((command) => applyToGhost(game, ghost, command));
+    // the player's steps are last tick's until the next tick begins
+    const moving = player.stepsThisTick.length > 0;
+    pending.forEach((command) => applyToGhost(game, ghost, command, moving));
   }
   const destination = ghost.destination;
   const landings: Tile[] = [];
@@ -37,7 +40,7 @@ export function previewMovement(game: Game, player: Player, pending: readonly Co
   return { destination, landings };
 }
 
-function applyToGhost(game: Game, ghost: Player, command: Command): void {
+function applyToGhost(game: Game, ghost: Player, command: Command, moving: boolean): void {
   switch (command.type) {
     case "walk":
       ghost.walkTo(game.map, command.target);
@@ -50,6 +53,12 @@ function applyToGhost(game: Game, ghost: Player, command: Command): void {
       break;
     case "emote":
       ghost.stallTicks = EMOTE_STALL_TICKS;
+      break;
+    case "stall":
+      ghost.stallTicks = stallTicks(command.stall, moving);
+      if (!STALLS[command.stall].keepsDestination) {
+        ghost.stop();
+      }
       break;
     default:
       break;

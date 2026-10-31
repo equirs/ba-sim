@@ -79,7 +79,6 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
       seed: options.seed ?? 1,
       hammerEquipped: true,
       defenderLevel: 5,
-      ...options.game,
       runnerMovements: movements,
     },
     options,

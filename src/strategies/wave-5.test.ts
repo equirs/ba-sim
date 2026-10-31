@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../sim/schedule";
 import { sweep, type SweepResult } from "../sim/scripting/sweep";
-import { capeWaveFive } from "./wave-5";
+import { capeWaveFive, mainStallingWithCape } from "./wave-5";
 
 const results = sweep({ wave: 5, ...capeWaveFive(), depth: 1 });
-const unblocked = sweep({ wave: 5, ...capeWaveFive(), teammates: [], depth: 1 });
+const unblocked = sweep({ wave: 5, ...capeWaveFive(), teammates: [mainStallingWithCape()], depth: 1 });
 
 function slowestWithLast(direction: string, from = results): number {
   const last = (result: SweepResult) => result.movements.at(-1) === direction;

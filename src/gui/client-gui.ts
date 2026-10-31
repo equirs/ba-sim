@@ -29,7 +29,6 @@ export interface GuiFrame {
   readonly game: Game;
   /** How far the current tick has advanced, from 0 to 1. */
   readonly progress: number;
-  /** The inventory as the client shows it, with swaps waiting for the next tick already made. */
   readonly slots: Slots;
   readonly pointer: Point | null;
   /** The options under the pointer, the left-click one first. */

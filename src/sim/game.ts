@@ -14,7 +14,8 @@ import { Rng } from "./rng";
 import type { Tile } from "./tile";
 import type { Runner } from "./runners/runner";
 import { Runners } from "./runners/runners";
-import { isCallChangeTick, isSpawnTick } from "./schedule";
+import { WaveSchedule } from "./schedule";
+import { STALLS, stallTicks, type StallName } from "./stalls";
 import { EMOTE_STALL_TICKS } from "./timings";
 import { Trap } from "./trap";
 
@@ -27,8 +28,6 @@ export interface GameOptions {
   readonly defenderLevel: number;
   /** Free movements to force per runner in spawn order, as letters (e.g. "ws" for west then south). */
   readonly runnerMovements: readonly string[];
-  /** The tick the calls first change, when a teammate's stall extends the first call (e.g. the main's skillcape emote). */
-  readonly firstCallChange?: number;
 }
 
 /** The roles a Barbarian Assault team plays. */
@@ -39,6 +38,8 @@ export interface Participant {
   readonly player: Player;
   readonly role: Role;
   readonly controller: Controller;
+  /** Whether the player's stalls delay the wave's spawns and call changes. */
+  readonly scroller: boolean;
 }
 
 export interface GameMessage {
@@ -60,6 +61,7 @@ export class Game {
   readonly messages: GameMessage[] = [];
   /** The runners in the defender's view, in the order their client draws them. */
   readonly defenderView = new NpcView<Runner>();
+  readonly schedule = new WaveSchedule();
   /** The food the healer calls for the defender. */
   call: Food;
   ticks = 0;
@@ -75,7 +77,7 @@ export class Game {
     this.call = firstCall(this.rng);
     const defender = new Player(this.layout.defenderStart);
     defender.inventory.add("horn");
-    this.participants = [{ player: defender, role: "defender", controller }];
+    this.participants = [{ player: defender, role: "defender", controller, scroller: false }];
     this.runners = new Runners(options.wave);
     this.spawnLogs();
     this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
@@ -86,9 +88,9 @@ export class Game {
   }
 
   /** Adds a teammate who starts on the tile, e.g. a scripted collector. */
-  addPlayer(start: Tile, role: Role, controller: Controller): Player {
+  addPlayer(start: Tile, role: Role, controller: Controller, scroller = false): Player {
     const player = new Player(start);
-    this.participants.push({ player, role, controller });
+    this.participants.push({ player, role, controller, scroller });
     return player;
   }
 
@@ -98,17 +100,18 @@ export class Game {
 
   /**
    * Advances one tick in the game server's order. Players' input is read first, and inventory clicks such as drops take
-   * effect at once, so runners see the food this tick. NPCs act next, so they see players' movement a tick late. Then
+   * effect at once, so runners see the food this tick. Stalls start at once too, before the wave's spawns. NPCs act next, so they see players' movement a tick late. Then
    * each player applies their other commands, operates a target in range, and moves.
    */
   tick(): void {
     this.ticks++;
     const input = this.participants.map((participant) => ({ participant, commands: this.readInput(participant) }));
     this.runners.tickAll(this);
-    if (isCallChangeTick(this.ticks, this.options.firstCallChange)) {
+    const { spawn, callChange } = this.schedule.advance(this.ticks);
+    if (callChange) {
       this.call = nextCall(this.call, this.rng);
     }
-    if (isSpawnTick(this.ticks)) {
+    if (spawn) {
       this.spawnLogs();
       this.runners.spawnIfRoom(this);
     }
@@ -117,14 +120,34 @@ export class Game {
     this.defenderView.update(this.runners.list, this.defender.position);
   }
 
-  // applies inventory clicks at once, landing where the player stands, and returns the rest for the player's turn
-  private readInput({ player, controller }: Participant): Command[] {
+  // applies inventory clicks and stalls at once, drops landing where the player stands, and returns the rest for the
+  // player's turn
+  private readInput({ player, controller, scroller }: Participant): Command[] {
     const commands = controller.takeCommands(this, player);
-    const isInventoryClick = (command: Command) => ["drop", "destroy", "swap"].includes(command.type);
+    const appliesAtOnce = (command: Command) => ["drop", "destroy", "swap", "stall"].includes(command.type);
     if (this.acceptsInput(player)) {
-      commands.filter(isInventoryClick).forEach((command) => this.apply(player, command));
+      for (const command of commands.filter(appliesAtOnce)) {
+        if (command.type === "stall") {
+          this.stall(player, command.stall, scroller);
+        } else {
+          this.apply(player, command);
+        }
+      }
     }
-    return commands.filter((command) => !isInventoryClick(command));
+    return commands.filter((command) => !appliesAtOnce(command));
+  }
+
+  // the player's steps are still last tick's here, which tells whether they started the stall while moving
+  private stall(player: Player, name: StallName, scroller: boolean): void {
+    const ticks = stallTicks(name, player.stepsThisTick.length > 0);
+    if (!STALLS[name].keepsDestination) {
+      player.stop();
+      player.interaction = null;
+    }
+    player.stallTicks = ticks;
+    if (scroller) {
+      this.schedule.stall(this.ticks, ticks);
+    }
   }
 
   // a repairing player ignores clicks, through the tick the repair finishes
