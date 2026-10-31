@@ -8,11 +8,11 @@ import { scriptSource } from "./sim/scripting/script-export";
 import {
   replaying,
   ScriptedGame,
-  wavePlays,
+  teamPlays,
   type Recording,
-  type ScriptedWave,
   type ScriptPlay,
   type SeatPlay,
+  type Team,
 } from "./sim/scripting/scripted-game";
 
 /** A seat's clicks, or its script until a click for the seat takes it over. */
@@ -36,8 +36,8 @@ export class Timeline {
   private frontier: ScriptedGame;
   /** The frontier, or a replay of it at an earlier tick. */
   private shown: ScriptedGame;
-  private tracks: SeatTrack[] = [track("defender")];
   private scrollOrder: ScrollOrder = "AAHCD";
+  private tracks: SeatTrack[] = tracksOf({});
   private you: Seat = "defender";
   /** The tick the pending input applies on. */
   private inputTick = 1;
@@ -81,15 +81,12 @@ export class Timeline {
     this.track(this.you).input.push(command);
   }
 
-  /** Switches the seat you play. A seat with no player joins the wave from its start, idle until you click. */
+  /** Switches the seat you play, one of the scroll order's. */
   play(seat: Seat): void {
-    this.you = seat;
-    if (!this.tracks.some((existing) => existing.seat === seat)) {
-      this.tracks.push(track(seat));
-      const shownTick = this.game.ticks;
-      this.replaceFrontier(this.latestTick);
-      this.show(shownTick);
+    if (!this.seats.includes(seat)) {
+      throw new Error(`${this.scrollOrder} has no ${seat}`);
     }
+    this.you = seat;
   }
 
   /** Returns your inventory as the client shows it, where a dragged item moves only on the next tick. */
@@ -147,20 +144,17 @@ export class Timeline {
   }
 
   /**
-   * Starts the wave over with no history, playing the seat given. A scripted wave plays out first, so the timeline
-   * reaches its end. Returns that playthrough's recording.
+   * Starts the wave over with no history, with the team and playing the seat given. A team with scripts plays out
+   * first, so the timeline reaches the wave's end. Returns that playthrough's recording.
    */
-  restart(options: GameOptions, wave: ScriptedWave | null = null, seat: Seat = "defender"): Recording | null {
+  restart(options: GameOptions, team: Team = {}, seat: Seat = "defender"): Recording | null {
     this.options = options;
-    this.scrollOrder = wave?.scrollOrder ?? "AAHCD";
-    this.tracks = wave === null ? [track("defender")] : wavePlays(wave).map((play) => track(play.seat, play));
+    this.scrollOrder = team.scrollOrder ?? "AAHCD";
+    this.tracks = tracksOf(team);
     this.you = this.seats.includes(seat) ? seat : "defender";
-    if (!this.tracks.some((existing) => existing.seat === this.you)) {
-      this.tracks.push(track(this.you));
-    }
     this.inputTick = 1;
     this.replaceFrontier(0);
-    if (wave === null) {
+    if (this.tracks.every((seat) => seat.play === null)) {
       return null;
     }
     this.frontier.finish();
@@ -231,6 +225,13 @@ export class Timeline {
   }
 }
 
-function track(seat: Seat, play: ScriptPlay | null = null): SeatTrack {
-  return { seat, play, log: new Map(), input: new InputQueue() };
+// a track for every seat of the team's scroll order, scripted where the team has a script for it
+function tracksOf(team: Team): SeatTrack[] {
+  const plays = teamPlays(team);
+  return seatsOf(team.scrollOrder ?? "AAHCD").map((seat) => ({
+    seat,
+    play: plays.find((play) => play.seat === seat) ?? null,
+    log: new Map(),
+    input: new InputQueue(),
+  }));
 }

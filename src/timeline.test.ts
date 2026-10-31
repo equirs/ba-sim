@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Game } from "./sim/game";
+import type { Game, Role } from "./sim/game";
+import type { Player } from "./sim/player";
 import { HAMMER_SPAWN } from "./sim/arena-layout";
 import { recordWave, type ScriptedWave } from "./sim/scripting/scripted-game";
 import { tile } from "./sim/tile";
@@ -13,6 +14,10 @@ function stepTo(timeline: Timeline, tick: number): void {
   while (timeline.game.ticks < tick) {
     timeline.step();
   }
+}
+
+function playerWithRole(timeline: Timeline, role: Role): Player {
+  return timeline.game.participants.find((participant) => participant.role === role)!.player;
 }
 
 function snapshot(game: Game) {
@@ -80,6 +85,8 @@ describe("Timeline", () => {
       ["defender", false],
       ["attacker", true],
       ["attacker", false],
+      ["healer", false],
+      ["collector", false],
     ]);
   });
 
@@ -101,7 +108,7 @@ describe("Timeline", () => {
     };
     const timeline = new Timeline(OPTIONS);
     timeline.restart(OPTIONS, wave);
-    const collector = () => timeline.game.participants[1]!.player.position;
+    const collector = () => playerWithRole(timeline, "collector").position;
     const start = collector();
     timeline.push({ type: "interact", target: { kind: "ground-item", tile: HAMMER_SPAWN, item: "hammer" } });
     stepTo(timeline, 60);
@@ -131,14 +138,13 @@ describe("Timeline", () => {
     timeline.push({ type: "walk", target: tile(36, 30) });
     timeline.step();
     timeline.play("healer");
-    expect(timeline.player).toBe(timeline.game.participants[1]!.player);
+    expect(timeline.player).toBe(playerWithRole(timeline, "healer"));
     timeline.push({ type: "walk", target: tile(30, 20) });
     stepTo(timeline, 40);
     timeline.seek(0);
     stepTo(timeline, 40);
-    const [defender, healer] = timeline.game.participants;
-    expect(defender!.player.position).toEqual(tile(36, 30));
-    expect(healer!.player.position).toEqual(tile(30, 20));
+    expect(playerWithRole(timeline, "defender").position).toEqual(tile(36, 30));
+    expect(playerWithRole(timeline, "healer").position).toEqual(tile(30, 20));
   });
 
   it("keeps a seat's script when its input is dropped by a rewind", () => {
@@ -152,13 +158,20 @@ describe("Timeline", () => {
     expect(timeline.game.runners.allDeadTick).toBe(recording.ticks);
   });
 
-  it("adds the seat you switch to at its slot, idle before your first click", () => {
+  it("seats an idle player in every slot of the scroll order", () => {
     const timeline = new Timeline(OPTIONS);
+    timeline.restart(OPTIONS, { scrollOrder: "ACHLD" });
     stepTo(timeline, 10);
-    timeline.play("collector");
-    expect(timeline.game.ticks).toBe(10);
+    expect(timeline.game.participants.map(({ role }) => role)).toEqual([
+      "defender",
+      "attacker",
+      "collector",
+      "healer",
+      "collector",
+    ]);
+    timeline.play("leech");
     expect(timeline.player.position).toEqual(timeline.game.layout.startSlots[3]);
-    expect(timeline.game.participants.map(({ role }) => role)).toEqual(["defender", "collector"]);
+    expect(() => timeline.play("2nd attacker")).toThrow();
   });
 
   it("exports the clicks of the seat you play", () => {
@@ -201,6 +214,6 @@ describe("Timeline", () => {
     timeline.step();
     expect(runs).toBe(2);
     stepTo(timeline, 60);
-    expect(timeline.game.participants[1]!.player.position).toEqual(tile(30, 20));
+    expect(playerWithRole(timeline, "collector").position).toEqual(tile(30, 20));
   });
 });

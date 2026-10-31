@@ -1,35 +1,38 @@
-import { SEAT_ROLES, seatName, type ScrollOrder, type Seat } from "../sim/scroll-order";
+import { seatName, seatsOf, type ScrollOrder, type Seat } from "../sim/scroll-order";
 import { required } from "./dom";
 
-/** The picker for the seat you play, which lists the seats of the scroll order in play. */
+// the defender's slot, last in every order
+const DEFENDER_SLOT = "5";
+
+/** The POV picker. It picks a slot of the scroll order, so the pick stays with the slot when the order changes. */
 export class SeatSelect {
   private readonly select: HTMLSelectElement;
 
   constructor(root: HTMLElement) {
     this.select = required<HTMLSelectElement>(root, "[data-setting=seat]");
-    // every seat at first, so the saved pick restores before the wave's scroll order is known
-    this.show(Object.keys(SEAT_ROLES) as Seat[]);
+    this.show("AAHCD");
   }
 
-  selected(): Seat {
-    return this.select.value as Seat;
+  /** Returns the seat in the picked slot of the scroll order. */
+  seatIn(order: ScrollOrder): Seat {
+    return seatsOf(order)[Number(this.select.value) - 1]!;
   }
 
-  /** Lists the seats by their names in the order, keeping the pick if they include it and picking the defender otherwise. */
-  show(seats: readonly Seat[], order: ScrollOrder = "AAHCD"): void {
+  /** Lists the order's seats by name, keeping the picked slot. */
+  show(order: ScrollOrder): void {
     const picked = this.select.value;
-    this.select.replaceChildren(...seats.map((seat) => option(seat, seatName(order, seat))));
-    this.select.value = seats.some((seat) => seat === picked) ? picked : "defender";
+    this.select.replaceChildren(...seatsOf(order).map((seat, i) => option(String(i + 1), seatName(order, seat))));
+    this.select.value = ["1", "2", "3", "4", "5"].includes(picked) ? picked : DEFENDER_SLOT;
   }
 
-  onChange(listener: (seat: Seat) => void): void {
-    this.select.addEventListener("change", () => listener(this.selected()));
+  onChange(listener: () => void): void {
+    this.select.addEventListener("change", listener);
   }
 }
 
-function option(seat: Seat, name: string): HTMLOptionElement {
+function option(slot: string, name: string): HTMLOptionElement {
   const element = document.createElement("option");
-  element.value = seat;
+  element.value = slot;
   element.textContent = name.charAt(0).toUpperCase() + name.slice(1);
   return element;
 }

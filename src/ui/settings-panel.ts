@@ -2,8 +2,8 @@ import type { DisplayOptions } from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { GameOptions } from "../sim/game";
-import type { PresetWave } from "../sim/scripting/preset";
-import type { Seat } from "../sim/scroll-order";
+import type { ScrollOrder, Seat } from "../sim/scroll-order";
+import type { Team } from "../sim/scripting/scripted-game";
 import { required } from "./dom";
 
 // a runner without free movements, when listing each runner's
@@ -28,14 +28,15 @@ const DISPLAY_TOGGLES = {
 export interface SettingsTargets {
   readonly display: DisplayOptions;
   readonly views: ViewSwitch;
-  readonly selectedPreset: () => PresetWave | null;
-  readonly selectedSeat: () => Seat;
+  readonly selectedTeam: () => Team;
+  /** Returns the seat you play in the scroll order. */
+  readonly selectedSeat: (order: ScrollOrder) => Seat;
 }
 
 /**
  * Binds the wave settings, which apply on restart, and the view and overlay toggles, which apply at once. A restart with
- * a preset picked plays the wave with it first, so the timeline can scrub through the whole wave. A preset restored
- * from the last visit plays at once.
+ * a preset picked plays the wave with it first, so the timeline can scrub through the whole wave. The settings restored
+ * from the last visit start a wave at once.
  */
 export function bindSettings(
   root: HTMLElement,
@@ -43,7 +44,7 @@ export function bindSettings(
   targets: SettingsTargets,
   onRestart: () => void,
 ): void {
-  const { display, views, selectedPreset, selectedSeat } = targets;
+  const { display, views, selectedTeam, selectedSeat } = targets;
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
   const toggles = Object.entries(DISPLAY_TOGGLES).map(([setting, option]) => ({
     input: required<HTMLInputElement>(root, `[data-setting=${setting}]`),
@@ -67,7 +68,8 @@ export function bindSettings(
   const movementsHint = movements.placeholder;
   const restart = () => {
     const options = readOptions(root);
-    const recording = timeline.restart(options, selectedPreset(), selectedSeat());
+    const team = selectedTeam();
+    const recording = timeline.restart(options, team, selectedSeat(team.scrollOrder ?? "AAHCD"));
     // a played-out wave shows the movements it rolled, so they can be typed back in
     movements.placeholder = recording?.allRunnersDead
       ? `rolled ${formatMovements(recording.runnerMovements)}`
@@ -75,9 +77,7 @@ export function bindSettings(
     onRestart();
   };
   required(root, "[data-setting=restart]").addEventListener("click", restart);
-  if (selectedPreset() !== null) {
-    restart();
-  }
+  restart();
 }
 
 export function readOptions(root: HTMLElement): GameOptions {

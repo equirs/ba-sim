@@ -4,7 +4,7 @@ import { DefenderApi } from "../defender-api";
 import { GameView, PlayerView } from "../game-view";
 import { PlayerApi } from "../player-api";
 import { scriptOf, type DefenderScriptInfo, type ScriptInfo, type TeammateScriptInfo } from "../script-info";
-import { recordWave } from "../scripted-game";
+import { recordWave, type RecordedTeammate, type Recording } from "../scripted-game";
 import { DEFENDER_MEMBERS, PLAYER_MEMBERS } from "./members";
 import { loadNativeScript } from "./native-script";
 import { loadSandbox, type Sandbox } from "./sandbox";
@@ -114,6 +114,10 @@ export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1]
 } });`;
 }
 
+function collectorOf(recording: Recording): RecordedTeammate {
+  return recording.teammates.find((teammate) => teammate.role === "collector")!;
+}
+
 function play(defender: ScriptInfo, collector: ScriptInfo, wave: number, seed: number) {
   const scripts = {
     script: scriptOf(defender as DefenderScriptInfo),
@@ -135,11 +139,11 @@ describe("sandbox", () => {
     for (const [a, b] of runs) {
       expect(b.ticks).toBe(a.ticks);
       expect([...b.defender]).toEqual([...a.defender]);
-      expect([...b.teammates[0]!.commands]).toEqual([...a.teammates[0]!.commands]);
+      expect([...collectorOf(b).commands]).toEqual([...collectorOf(a).commands]);
       expect(b.notes).toEqual(a.notes);
     }
     // the runs got somewhere: the collector reacted to a death
-    expect(runs.some(([a]) => a.teammates[0]!.commands.size > 0)).toBe(true);
+    expect(runs.some(([a]) => collectorOf(a).commands.size > 0)).toBe(true);
   });
 
   it("kills every runner with the cave block, as natively", () => {

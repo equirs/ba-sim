@@ -1,9 +1,13 @@
-import { presetWave, type Preset, type PresetWave } from "../sim/scripting/preset";
+import { presetWave, type Preset } from "../sim/scripting/preset";
+import type { Team } from "../sim/scripting/scripted-game";
 import { SCROLL_ORDERS, type ScrollOrder } from "../sim/scroll-order";
 import { PRESETS } from "../strategies/catalog";
 import { required } from "./dom";
 
-/** The preset picker, which keeps the wave picker on the preset's wave and shows the preset's summary and scroll order. */
+/**
+ * The preset picker and the scroll order picker. A preset sets the wave and scroll order, and shows its summary. The
+ * scroll order applies with or without a preset.
+ */
 export class PresetSelect {
   private readonly presets: HTMLSelectElement;
   private readonly wave: HTMLSelectElement;
@@ -34,10 +38,12 @@ export class PresetSelect {
     });
   }
 
-  /** Returns the scripts for the picked preset with the chosen scroll order, or null if none is picked. */
-  selected(): PresetWave | null {
+  /** Returns the team in the chosen scroll order, with the picked preset's scripts if there is one. */
+  team(): Team {
     const preset = this.preset();
-    return preset === null ? null : presetWave(preset, { scrollOrder: this.chosenOrder(preset) });
+    return preset === null
+      ? { scrollOrder: this.chosenOrder() }
+      : presetWave(preset, { scrollOrder: this.chosenOrder() });
   }
 
   /** Shows the picked preset's summary, e.g. after the picks are restored from storage. */
@@ -46,15 +52,14 @@ export class PresetSelect {
     // script text comes from script authors, so it only ever goes in as text
     this.summary.textContent = preset?.summary ?? "";
     this.summary.hidden = preset === null;
-    this.scrollOrder.disabled = preset === null;
   }
 
   private preset(): Preset | null {
     return PRESETS.find((preset) => preset.name === this.presets.value) ?? null;
   }
 
-  private chosenOrder(preset: Preset): ScrollOrder {
-    return this.scrollOrder.value in SCROLL_ORDERS ? (this.scrollOrder.value as ScrollOrder) : preset.scrollOrder;
+  private chosenOrder(): ScrollOrder {
+    return this.scrollOrder.value in SCROLL_ORDERS ? (this.scrollOrder.value as ScrollOrder) : "AAHCD";
   }
 }
 

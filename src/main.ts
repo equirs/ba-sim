@@ -35,11 +35,10 @@ persistSettings(side, storage);
 presets.showPreset();
 const timeline = new Timeline(readOptions(side));
 const syncSeats = () => {
-  seats.show(timeline.seats, timeline.order);
-  timeline.play(seats.selected());
+  seats.show(timeline.order);
+  timeline.play(seats.seatIn(timeline.order));
 };
-syncSeats();
-seats.onChange((seat) => timeline.play(seat));
+seats.onChange(() => timeline.play(seats.seatIn(timeline.order)));
 const markers = new TileMarkers(storage);
 const display: DisplayOptions = {
   showFoodQuality: true,
@@ -100,7 +99,7 @@ const restarted = () => {
 bindSettings(
   side,
   timeline,
-  { display, views, selectedPreset: () => presets.selected(), selectedSeat: () => seats.selected() },
+  { display, views, selectedTeam: () => presets.team(), selectedSeat: (order) => seats.seatIn(order) },
   restarted,
 );
 bindSideViews(side);

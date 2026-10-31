@@ -25,6 +25,8 @@ describe("presets", () => {
     expect(recording.teammates.map(({ start, scroller }) => [start, scroller])).toEqual([
       [{ x: 31, y: 18 }, true],
       [{ x: 30, y: 17 }, false],
+      [{ x: 32, y: 17 }, false],
+      [{ x: 29, y: 16 }, false],
     ]);
   });
 

@@ -1,12 +1,20 @@
 import type { Command } from "../commands";
 import { InputQueue, type Controller } from "../controller";
 import { Game, type GameOptions, type Role } from "../game";
-import { isScroller, SEAT_ROLES, startTile, type ScrollOrder, type Seat, type TeammateSeat } from "../scroll-order";
+import {
+  isScroller,
+  SEAT_ROLES,
+  seatsOf,
+  startTile,
+  type ScrollOrder,
+  type Seat,
+  type TeammateSeat,
+} from "../scroll-order";
 import type { Player } from "../player";
 import type { Tile } from "../tile";
 import { DefenderApi } from "./defender-api";
 import { PlayerApi, type ScriptNote } from "./player-api";
-import { ScriptRunner, type DefenderScript, type Script } from "./script";
+import { ScriptRunner, type DefenderScript, type Script, type ScriptSteps } from "./script";
 
 /** A stand-in teammate, scripted with the shared player API. */
 export interface Teammate {
@@ -14,13 +22,17 @@ export interface Teammate {
   readonly script: Script;
 }
 
-/** The scripts that play a wave: the defender's, and stand-in teammates' if the strategy needs them. */
-export interface ScriptedWave {
-  readonly script: DefenderScript;
-  /** Teammates spawn on their seat's slot. Seats without one stay empty. */
-  readonly teammates?: readonly Teammate[];
+/** A team's scroll order and the scripts that play its seats. Seats without a script play idle. */
+export interface Team {
   /** AAHCD by default. */
   readonly scrollOrder?: ScrollOrder;
+  readonly script?: DefenderScript;
+  readonly teammates?: readonly Teammate[];
+}
+
+/** The scripts that play a wave: the defender's, and stand-in teammates' if the strategy needs them. */
+export interface ScriptedWave extends Team {
+  readonly script: DefenderScript;
 }
 
 export type ScriptPlay = { readonly seat: "defender"; readonly script: DefenderScript } | Teammate;
@@ -78,46 +90,34 @@ export class ScriptedGame {
   readonly game: Game;
   private readonly players: SeatedPlayer[] = [];
 
-  /** Seats the players in the order given. The defender always plays, idle if no play names their seat. */
+  /** Seats a player in every seat of the scroll order, the defender first, then the rest in slot order. */
   constructor(
     options: GameOptions,
     plays: readonly SeatPlay[],
     readonly scrollOrder: ScrollOrder = "AAHCD",
   ) {
-    const defenderPlay = plays.find((play) => play.seat === "defender");
+    const seats = seatsOf(scrollOrder);
+    const missing = plays.find((play) => !seats.includes(play.seat));
+    if (missing !== undefined) {
+      throw new Error(`${scrollOrder} has no ${missing.seat}`);
+    }
+    const playOf = (seat: Seat) => plays.find((play) => play.seat === seat);
     const defenderInput = new InputQueue();
-    const defenderControl = control(defenderPlay, defenderInput);
+    const defenderControl = control(playOf("defender"), defenderInput);
     this.game = new Game(options, logged(defenderControl));
-    for (const play of plays) {
-      if (play.seat === "defender") {
-        const api = new DefenderApi(this.game, this.game.defender);
-        const script = "script" in play ? new ScriptRunner(api, play.script(api)) : null;
-        const { defender: player } = this.game;
-        const { position: start } = player;
-        this.players.push({
-          seat: "defender",
-          player,
-          start,
-          role: "defender",
-          scroller: false,
-          input: defenderInput,
-          script,
-          control: defenderControl,
-        });
-        continue;
-      }
-      const start = startTile(this.game.layout, scrollOrder, play.seat);
-      if (start === null) {
-        throw new Error(`${scrollOrder} has no ${play.seat}`);
-      }
-      const role = SEAT_ROLES[play.seat];
-      const scroller = isScroller(scrollOrder, play.seat);
-      const input = new InputQueue();
-      const seatControl = control(play, input);
-      const player = this.game.addPlayer(start, role, logged(seatControl), scroller);
-      const api = new PlayerApi(this.game, player);
-      const script = "script" in play ? new ScriptRunner(api, play.script(api)) : null;
-      this.players.push({ seat: play.seat, player, start, role, scroller, input, script, control: seatControl });
+    const { defender } = this.game;
+    this.players.push({
+      seat: "defender",
+      player: defender,
+      start: defender.position,
+      role: "defender",
+      scroller: false,
+      input: defenderInput,
+      script: startScript(playOf("defender"), new DefenderApi(this.game, defender)),
+      control: defenderControl,
+    });
+    for (const seat of seats.filter((teammate) => teammate !== "defender")) {
+      this.players.push(this.seatTeammate(seat, playOf(seat)));
     }
     this.runScripts();
   }
@@ -175,6 +175,17 @@ export class ScriptedGame {
     }
   }
 
+  private seatTeammate(seat: Seat, play: SeatPlay | undefined): SeatedPlayer {
+    const start = startTile(this.game.layout, this.scrollOrder, seat)!;
+    const role = SEAT_ROLES[seat];
+    const scroller = isScroller(this.scrollOrder, seat);
+    const input = new InputQueue();
+    const seatControl = control(play, input);
+    const player = this.game.addPlayer(start, role, logged(seatControl), scroller);
+    const script = startScript(play, new PlayerApi(this.game, player));
+    return { seat, player, start, role, scroller, input, script, control: seatControl };
+  }
+
   // scripts see the game between ticks, as a person would before clicking
   private runScripts(): void {
     for (const { input, script } of this.players) {
@@ -212,6 +223,14 @@ export class ScriptedGame {
   }
 }
 
+function startScript(play: SeatPlay | undefined, api: PlayerApi): ScriptRunner | null {
+  if (play === undefined || !("script" in play)) {
+    return null;
+  }
+  // a defender seat's play always holds a defender script, whose API the defender seat gets
+  return new ScriptRunner(api, (play.script as (api: PlayerApi) => ScriptSteps)(api));
+}
+
 function control(play: SeatPlay | undefined, input: InputQueue): SeatControl {
   return { source: play !== undefined && "controller" in play ? play.controller : input, commands: new Map() };
 }
@@ -234,14 +253,14 @@ export function replaying(log: CommandLog): Controller {
   return { takeCommands: (game) => [...(log.get(game.ticks) ?? [])] };
 }
 
-/** Returns the plays for a scripted wave: the defender's script, then the teammates'. */
-export function wavePlays({ script, teammates = [] }: ScriptedWave): ScriptPlay[] {
-  return [{ seat: "defender", script }, ...teammates];
+/** Returns the plays for a team's scripts: the defender's, if any, then the teammates'. */
+export function teamPlays({ script, teammates = [] }: Team): ScriptPlay[] {
+  return [...(script === undefined ? [] : [{ seat: "defender" as const, script }]), ...teammates];
 }
 
 /** Plays a whole wave with its scripts and returns what they sent. */
 export function recordWave(options: GameOptions, wave: ScriptedWave): Recording {
-  const scriptedGame = new ScriptedGame(options, wavePlays(wave), wave.scrollOrder);
+  const scriptedGame = new ScriptedGame(options, teamPlays(wave), wave.scrollOrder);
   scriptedGame.finish();
   scriptedGame.dispose();
   return scriptedGame.recording();

@@ -1,7 +1,7 @@
 import type { Game } from "../game";
 import { runnerCounts } from "../waves";
 import type { ScriptNote } from "./player-api";
-import { ScriptedGame, wavePlays, type ScriptedWave } from "./scripted-game";
+import { ScriptedGame, teamPlays, type ScriptedWave } from "./scripted-game";
 
 export interface SweepOptions extends ScriptedWave {
   readonly wave: number;
@@ -81,7 +81,7 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
       defenderLevel: 5,
       runnerMovements: movements,
     },
-    wavePlays(options),
+    teamPlays(options),
     options.scrollOrder,
   );
   scripted.finish(options.maxTicks, onTick);
