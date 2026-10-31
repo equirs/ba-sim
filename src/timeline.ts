@@ -1,11 +1,12 @@
 import type { Command } from "./sim/commands";
-import { InputQueue } from "./sim/controller";
+import { InputQueue, type Controller } from "./sim/controller";
 import type { Game, GameOptions } from "./sim/game";
 import type { ItemKind } from "./sim/items";
 import type { Player } from "./sim/player";
 import { seatsOf, type ScrollOrder, type Seat } from "./sim/scroll-order";
 import { scriptSource } from "./sim/scripting/script-export";
 import {
+  replaying,
   ScriptedGame,
   wavePlays,
   type Recording,
@@ -25,29 +26,34 @@ interface SeatTrack {
 /**
  * Owns the current game and records each hand-played seat's commands per tick, so the wave can be rebuilt at any
  * earlier tick by replaying them from the seed. Playing on after a rewind replays the recorded future; new input for a
- * seat while rewound replaces that seat's. Scripted seats play live and re-run from tick 0 on each rebuild, so they
- * react to new input. Input goes to the seat you play, which can change at any tick.
+ * seat while rewound replaces that seat's. Input goes to the seat you play, which can change at any tick.
+ *
+ * Scripted seats play live in the frontier, the game at the latest tick. A rewind replays every seat's logged commands
+ * instead, so scrubbing never runs scripts. They re-run from tick 0 only when new input while rewound changes the
+ * branch, so they react to it.
  */
 export class Timeline {
-  private scripted: ScriptedGame;
+  private frontier: ScriptedGame;
+  /** The frontier, or a replay of it at an earlier tick. */
+  private shown: ScriptedGame;
   private tracks: SeatTrack[] = [track("defender")];
   private scrollOrder: ScrollOrder = "AAHCD";
   private you: Seat = "defender";
   /** The tick the pending input applies on. */
   private inputTick = 1;
-  /** The latest tick reached on the current branch. */
-  private latest = 0;
 
   constructor(private options: GameOptions) {
-    this.scripted = this.build();
+    this.frontier = this.build();
+    this.shown = this.frontier;
   }
 
   get game(): Game {
-    return this.scripted.game;
+    return this.shown.game;
   }
 
+  /** Returns the latest tick reached on the current branch. */
   get latestTick(): number {
-    return this.latest;
+    return this.frontier.game.ticks;
   }
 
   /** Returns the seat you play. */
@@ -66,7 +72,7 @@ export class Timeline {
 
   /** Returns the player of the seat you play. */
   get player(): Player {
-    return this.scripted.playerOf(this.you)!;
+    return this.shown.playerOf(this.you)!;
   }
 
   /** Queues the command for your seat's next tick. */
@@ -80,7 +86,9 @@ export class Timeline {
     this.you = seat;
     if (!this.tracks.some((existing) => existing.seat === seat)) {
       this.tracks.push(track(seat));
-      this.rebuild(this.game.ticks);
+      const shownTick = this.game.ticks;
+      this.replaceFrontier(this.latestTick);
+      this.show(shownTick);
     }
   }
 
@@ -100,36 +108,42 @@ export class Timeline {
     if (yours.input.peek().length > 0) {
       return [];
     }
-    return yours.play === null ? (yours.log.get(this.game.ticks + 1) ?? []) : this.scripted.scriptCommandsOf(this.you);
+    const next = this.game.ticks + 1;
+    if (this.shown !== this.frontier) {
+      return this.frontier.commandsOf(this.you).get(next) ?? [];
+    }
+    return yours.play === null ? (yours.log.get(next) ?? []) : this.frontier.scriptCommandsOf(this.you);
   }
 
   /** Advances a tick. A scripted seat with input stops its script, and keeps the commands it sent so far. */
   step(): void {
-    const takenOver = this.tracks.filter((seat) => seat.play !== null && seat.input.peek().length > 0);
-    for (const seat of takenOver) {
-      seat.log = new Map(this.scripted.commandsOf(seat.seat));
+    const withInput = this.tracks.filter((seat) => seat.input.peek().length > 0);
+    if (this.shown !== this.frontier) {
+      if (withInput.length === 0) {
+        this.shown.tick();
+        this.showFrontierIfCaughtUp();
+        return;
+      }
+      // new input changes the branch here, so the scripts re-run to react to it
+      this.replaceFrontier(this.game.ticks);
+    }
+    for (const seat of withInput.filter((withScript) => withScript.play !== null)) {
+      seat.log = new Map(this.frontier.commandsOf(seat.seat));
       seat.play = null;
+      this.frontier.takeOver(seat.seat, this.controller(seat));
     }
-    if (takenOver.length > 0) {
-      this.rebuild(this.game.ticks);
-    }
-    this.scripted.tick();
-    this.latest = Math.max(this.latest, this.game.ticks);
+    this.frontier.tick();
   }
 
   /** Returns the source of a script that clicks as your seat does on the current branch, including its recorded future. */
   scriptSource(): string {
-    const played = this.build(false);
-    while (played.game.ticks < this.latest) {
-      played.tick();
-    }
-    return scriptSource(this.build(false), this.you, played.commandsOf(this.you));
+    return scriptSource(this.replay(), this.you, this.frontier.commandsOf(this.you));
   }
 
   /** Rebuilds the wave at the given tick, between 0 and the latest tick reached. Unapplied input is dropped. */
   seek(tick: number): void {
     this.tracks.forEach((seat) => seat.input.clear());
-    this.rebuild(Math.min(Math.max(tick, 0), this.latest));
+    this.show(Math.min(Math.max(tick, 0), this.latestTick));
   }
 
   /**
@@ -145,44 +159,67 @@ export class Timeline {
       this.tracks.push(track(this.you));
     }
     this.inputTick = 1;
-    this.latest = 0;
-    let recording: Recording | null = null;
-    if (wave !== null) {
-      const played = this.build();
-      played.finish();
-      recording = played.recording();
-      this.latest = recording.ticks;
+    this.replaceFrontier(0);
+    if (wave === null) {
+      return null;
     }
-    this.rebuild(0);
-    return recording;
+    this.frontier.finish();
+    this.show(0);
+    return this.frontier.recording();
   }
 
-  // replays the wave to the tick, which leaves pending input for the tick after
-  private rebuild(tick: number): void {
-    this.scripted = this.build();
+  // shows the frontier at its tick, or a replay of it at an earlier one
+  private show(tick: number): void {
+    if (tick === this.latestTick) {
+      this.shown = this.frontier;
+      return;
+    }
+    this.shown = this.replay();
     while (this.game.ticks < tick) {
-      this.scripted.tick();
+      this.shown.tick();
     }
   }
 
-  // without live input, e.g. to replay the branch for its commands
-  private build(live = true): ScriptedGame {
+  private showFrontierIfCaughtUp(): void {
+    if (this.game.ticks === this.latestTick) {
+      this.shown = this.frontier;
+    }
+  }
+
+  // plays the wave live to the tick, with the scripts re-run from the start
+  private replaceFrontier(tick: number): void {
+    this.frontier.dispose();
+    this.frontier = this.build();
+    while (this.frontier.game.ticks < tick) {
+      this.frontier.tick();
+    }
+    this.shown = this.frontier;
+  }
+
+  private build(): ScriptedGame {
     const plays = this.tracks.map(
-      (seat): SeatPlay =>
-        seat.play ?? {
-          seat: seat.seat,
-          controller: { takeCommands: (game) => this.commandsFor(seat, game.ticks, live) },
-        },
+      (seat): SeatPlay => seat.play ?? { seat: seat.seat, controller: this.controller(seat) },
     );
     return new ScriptedGame(this.options, plays, this.scrollOrder);
+  }
+
+  // every seat sends what it sent in the frontier, without input or scripts
+  private replay(): ScriptedGame {
+    const plays = this.tracks.map(({ seat }) => ({ seat, controller: replaying(this.frontier.commandsOf(seat)) }));
+    return new ScriptedGame(this.options, plays, this.scrollOrder);
+  }
+
+  // the seat's recorded clicks, replaced from the tick of new input on
+  private controller(seat: SeatTrack): Controller {
+    return { takeCommands: (game) => this.commandsFor(seat, game.ticks) };
   }
 
   private track(seat: Seat): SeatTrack {
     return this.tracks.find((existing) => existing.seat === seat)!;
   }
 
-  private commandsFor(seat: SeatTrack, tick: number, live: boolean): Command[] {
-    const input = live && tick === this.inputTick ? seat.input.takeCommands() : [];
+  private commandsFor(seat: SeatTrack, tick: number): Command[] {
+    const input = tick === this.inputTick ? seat.input.takeCommands() : [];
     if (input.length === 0) {
       return [...(seat.log.get(tick) ?? [])];
     }
@@ -190,7 +227,6 @@ export class Timeline {
       seat.log.delete(recorded);
     }
     seat.log.set(tick, input);
-    this.latest = tick;
     return input;
   }
 }

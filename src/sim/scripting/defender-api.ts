@@ -1,6 +1,7 @@
 import type { TrapName } from "../commands";
 import { FOODS, isFood, type Food } from "../items";
 import { sameTile, type Tile } from "../tile";
+import type { PlayerView } from "./game-view";
 import { PlayerApi } from "./player-api";
 import type { ScriptSteps } from "./script";
 
@@ -37,8 +38,8 @@ export class DefenderApi extends PlayerApi {
 
   /** Stocks up and waits until the food is in the inventory. */
   *stock(): ScriptSteps {
-    const before = this.foodCount();
-    yield* this.operate({ kind: "dispenser" }, () => this.foodCount() > before);
+    const before = foodCount(this.me);
+    yield* this.operate({ kind: "dispenser" }, () => foodCount(this.me) > before);
   }
 
   /** Repairs the trap and waits until the repair finishes. */
@@ -46,8 +47,8 @@ export class DefenderApi extends PlayerApi {
     yield* this.send(this.clicks.repair(trap));
     yield* this.waitUntil(() => this.me.idle);
   }
+}
 
-  private foodCount(): number {
-    return this.me.inventory.filter((item) => item !== null && isFood(item)).length;
-  }
+function foodCount(me: PlayerView): number {
+  return me.inventory.filter((item) => item !== null && isFood(item)).length;
 }

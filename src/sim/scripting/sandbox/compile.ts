@@ -1,0 +1,68 @@
+import { transform } from "sucrase";
+import { ROLES } from "../../game";
+import type { Params } from "../script-info";
+
+/** A script's info without `create`, as a sandbox reports it. */
+export interface ScriptMetadata {
+  readonly id: string;
+  readonly name: string;
+  readonly role: (typeof ROLES)[number];
+  readonly waves: readonly number[];
+  readonly tags?: readonly string[];
+  readonly params: Params;
+}
+
+/** Compiles a TypeScript script module to CommonJS, which both the sandbox and the dev build's native loader run. */
+export function compileScript(source: string): string {
+  return transform(source, { transforms: ["typescript", "imports"], production: true }).code;
+}
+
+type Fields = Record<string, unknown>;
+
+// what a script info needs, and the check for each
+const RULES: readonly (readonly [string, (info: Fields) => boolean])[] = [
+  ["an id", (info) => typeof info.id === "string" && info.id !== ""],
+  ["a name", (info) => typeof info.name === "string" && info.name !== ""],
+  [`a role (${ROLES.join(", ")})`, (info) => ROLES.includes(info.role as ScriptMetadata["role"])],
+  ["waves from 1 to 10", (info) => Array.isArray(info.waves) && info.waves.every((wave) => isInRange(wave, 1, 10))],
+  ["tags as strings", (info) => info.tags === undefined || (Array.isArray(info.tags) && info.tags.every(isString))],
+  ["params", (info) => isParams(info.params)],
+];
+
+/** Returns the metadata of a script's default export, or throws if it isn't a script info. */
+export function checkMetadata(value: unknown): ScriptMetadata {
+  const info = (typeof value === "object" && value !== null ? value : {}) as Fields;
+  const problems = RULES.filter(([, passes]) => !passes(info)).map(([needs]) => needs);
+  if (problems.length > 0) {
+    throw new Error(`A script's default export needs ${problems.join(", ")}`);
+  }
+  const { id, name, role, waves, tags, params } = info as unknown as ScriptMetadata;
+  return { id, name, role, waves, ...(tags === undefined ? {} : { tags }), params };
+}
+
+function isParams(value: unknown): value is Params {
+  return typeof value === "object" && value !== null && Object.values(value).every(isParam);
+}
+
+function isParam(param: Fields): boolean {
+  const fitsKind =
+    param.kind === "seconds" ? typeof param.default === "number" : param.kind === "tile" && isTile(param.default);
+  return typeof param.label === "string" && fitsKind;
+}
+
+function isTile(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Number.isInteger((value as Fields).x) &&
+    Number.isInteger((value as Fields).y)
+  );
+}
+
+function isInRange(value: unknown, min: number, max: number): boolean {
+  return Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
+}
+
+function isString(value: unknown): boolean {
+  return typeof value === "string";
+}

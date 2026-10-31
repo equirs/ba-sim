@@ -31,6 +31,14 @@ export class ScriptRunner {
     return this.finished;
   }
 
+  /** Ends the script where it is, running its cleanup (e.g. `finally` blocks). */
+  stop(): void {
+    if (!this.finished) {
+      this.finished = true;
+      this.steps.return();
+    }
+  }
+
   /** Runs the script to its next wait and returns the commands it sent, for the coming tick. */
   next(): readonly Command[] {
     if (this.finished) {

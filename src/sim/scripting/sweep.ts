@@ -85,6 +85,7 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
     options.scrollOrder,
   );
   scripted.finish(options.maxTicks, onTick);
+  scripted.dispose();
   const { game } = scripted;
   return {
     movements,

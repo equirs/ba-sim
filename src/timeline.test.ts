@@ -170,4 +170,37 @@ describe("Timeline", () => {
     expect(source).toContain("export const recordedWave2: Script = function* (d) {");
     expect(source).toContain(`yield* d.send(d.clicks.stall("herblore-cape"));`);
   });
+
+  it("replays scripts' logged clicks while scrubbing, and re-runs them only when the branch changes", () => {
+    let runs = 0;
+    const wave: ScriptedWave = {
+      script: function* () {
+        yield [];
+      },
+      teammates: [
+        {
+          seat: "collector",
+          script: function* (c) {
+            runs++;
+            yield* c.waitUntil(() => c.game.groundAt(HAMMER_SPAWN).length === 0);
+            yield* c.walkTo(tile(30, 20));
+          },
+        },
+      ],
+    };
+    const timeline = new Timeline(OPTIONS);
+    timeline.restart(OPTIONS, wave);
+    expect(runs).toBe(1);
+    for (const tick of [100, 3, 250, 0, 600]) {
+      timeline.seek(tick);
+    }
+    stepTo(timeline, 600);
+    expect(runs).toBe(1);
+    timeline.seek(10);
+    timeline.push({ type: "interact", target: { kind: "ground-item", tile: HAMMER_SPAWN, item: "hammer" } });
+    timeline.step();
+    expect(runs).toBe(2);
+    stepTo(timeline, 60);
+    expect(timeline.game.participants[1]!.player.position).toEqual(tile(30, 20));
+  });
 });

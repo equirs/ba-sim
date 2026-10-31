@@ -1,0 +1,124 @@
+import type { Members } from "./members";
+import { SCRIPT_MODULE, SCRIPT_MODULE_NAME } from "./script-module";
+
+// takes the host object off the global, and seeds Math.random so a rewind replays the same rolls (mulberry32)
+const PRELUDE = `const host = globalThis.__host;
+delete globalThis.__host;
+
+let seed = 1;
+Math.random = () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+`;
+
+// builds the API object from the members, and the hooks the host calls, around the script info
+const API = `// functions the script passed to the host, by id, until the step that took them finishes
+const fns = new Map();
+let nextFn = 0;
+const encode = (args, owned) =>
+  JSON.stringify(
+    args.map((arg) => {
+      if (typeof arg !== "function") return arg;
+      const id = nextFn++;
+      fns.set(id, arg);
+      owned.push(id);
+      return { __fn: id };
+    }),
+  );
+
+// reads by path and arguments, as JSON, for the rest of the tick; parsing each time hands out fresh copies
+const cache = new Map();
+const cached = (key, load) => {
+  let json = cache.get(key);
+  if (json === undefined) {
+    json = load();
+    cache.set(key, json);
+  }
+  return JSON.parse(json);
+};
+
+function* step(path, args) {
+  const owned = [];
+  const id = host.start(path, encode(args, owned));
+  try {
+    for (;;) {
+      const next = JSON.parse(host.next(id));
+      if (next.done) return next.value;
+      yield next.value;
+    }
+  } finally {
+    owned.forEach((fn) => fns.delete(fn));
+    host.end(id);
+  }
+}
+
+const api = {};
+for (const [path, kind] of Object.entries(members)) {
+  const keys = path.split(".");
+  const name = keys.pop();
+  const owner = keys.reduce((object, key) => (object[key] ??= {}), api);
+  if (kind === "get") {
+    Object.defineProperty(owner, name, { get: () => cached(path, () => host.get(path)), enumerable: true });
+  } else if (kind === "read") {
+    owner[name] = (...args) => {
+      const json = JSON.stringify(args);
+      return cached(path + json, () => host.call(path, json));
+    };
+  } else if (kind === "act") {
+    owner[name] = (...args) => JSON.parse(host.call(path, JSON.stringify(args)));
+  } else {
+    owner[name] = (...args) => step(path, args);
+  }
+}
+
+let steps = null;
+globalThis.__meta = () => JSON.stringify(info, (key, value) => (key === "create" ? undefined : value));
+globalThis.__start = (values) => {
+  steps = info.create(JSON.parse(values))(api);
+};
+globalThis.__step = () => {
+  cache.clear();
+  const next = steps.next();
+  return JSON.stringify({ done: next.done === true, value: next.done ? null : next.value });
+};
+globalThis.__callFn = (id, args) => JSON.stringify(fns.get(Number(id))(...JSON.parse(args)) ?? null);
+`;
+
+/**
+ * Returns the program a sandbox runs: it loads the compiled script module, then builds the API object from the members,
+ * each reaching the host through `__host`. It leaves these hooks on the global object for the host:
+ *
+ * - `__meta()` returns the script info's JSON, without `create`
+ * - `__start(values)` creates the script with the parameter values' JSON and starts it on the API object
+ * - `__step()` runs the script to its next yield and returns `{ done, value }` as JSON
+ * - `__callFn(id, args)` calls a function the script passed to the host, e.g. a `waitUntil` condition
+ */
+export function guestSource(members: Members, code: string): string {
+  const helpers = Object.entries(SCRIPT_MODULE).map(([name, fn]) => `${JSON.stringify(name)}: (${fn.toString()})`);
+  const module = `const scriptModule = Object.freeze({ ${helpers.join(", ")} });
+const module = { exports: {} };
+const require = (name) => {
+  if (name !== ${JSON.stringify(SCRIPT_MODULE_NAME)}) {
+    throw new Error('Scripts can only import "${SCRIPT_MODULE_NAME}", not "' + name + '"');
+  }
+  return scriptModule;
+};
+// built from a string, so the script's code sees only globals and can't close the function early
+Function("exports", "require", "module", ${JSON.stringify(code)})(module.exports, require, module);
+const info = module.exports.default;
+
+`;
+  return [
+    '"use strict";',
+    "(() => {",
+    PRELUDE,
+    module,
+    `const members = ${JSON.stringify(members)};`,
+    API,
+    "})();",
+  ].join("\n");
+}
