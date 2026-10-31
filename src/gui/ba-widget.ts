@@ -1,6 +1,6 @@
 import type { Game } from "../sim/game";
 import { ITEM_NAMES } from "../sim/items";
-import { ticksUntilCallChange, waveSeconds } from "../sim/schedule";
+import { callTimerSeconds, waveSeconds } from "../sim/schedule";
 import type { GuiCanvas } from "./gui-canvas";
 import { SPRITES } from "./sprites";
 
@@ -25,14 +25,14 @@ const NO_CALL = "- - -";
  * the calls change. The wave timer and call countdown are what RuneLite's Barbarian Assault plugin adds. The sim has
  * no healer to call, so the defender's own call stays blank.
  */
-export function drawBaWidget({ ctx, assets, view }: GuiCanvas, game: Game): void {
+export function drawBaWidget({ ctx, assets, view }: GuiCanvas, game: Game, msSinceTick: number): void {
   const right = view.width - MINIMAP_WIDTH;
   const font = assets.fonts.barbarian;
   const texts = [
     `Wave ${game.options.wave} / ${waveSeconds(game.ticks).toFixed(1)}`,
     ITEM_NAMES[game.call],
     NO_CALL,
-    countdown(ticksUntilCallChange(game.ticks)),
+    countdown(callTimerSeconds(game.ticks, msSinceTick)),
   ];
   ROWS.forEach((row, i) => {
     ctx.drawImage(assets.sprites.get(row.icon)!, right - ICON_RIGHT - ICON_WIDTH, row.iconY);
@@ -41,8 +41,7 @@ export function drawBaWidget({ ctx, assets, view }: GuiCanvas, game: Game): void
   });
 }
 
-// the whole seconds in the ticks as RuneLite's plugin writes them, e.g. 00:26; integer math keeps 35 ticks at 21s
-function countdown(ticks: number): string {
-  const whole = Math.floor((ticks * 6) / 10);
+// as RuneLite's plugin writes it, e.g. 00:26
+function countdown(whole: number): string {
   return `${String(Math.floor(whole / 60)).padStart(2, "0")}:${String(whole % 60).padStart(2, "0")}`;
 }

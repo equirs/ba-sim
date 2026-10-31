@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../sim/schedule";
 import { recordWave } from "../sim/scripting/scripted-game";
+import { presetWave } from "../sim/scripting/preset";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
-import { waveNineSeventyFive, waveNineTeammates } from "./wave-9";
+import { preset } from "./catalog";
 
-const options = { wave: 9, script: waveNineSeventyFive(), teammates: waveNineTeammates(), depth: 1 };
+const options = { ...presetWave(preset("75s")), depth: 1 };
 const end = ({ allDeadTick }: SweepResult) => (allDeadTick === null ? null : waveSeconds(allDeadTick));
 const playMovements = (movements: string) => play(options, movements.split(" "));
 const noted = (result: SweepResult, label: string) => result.notes.some((note) => note.label === label);
@@ -18,7 +19,7 @@ describe("75s wave 9", () => {
     const withTwoA = playMovements("s s s s s s s s w");
     expect(noted(withTwoA, "2a holding the trap food")).toBe(true);
     expect(end(withTwoA)).toBeCloseTo(75.0);
-    const alone = play({ ...options, teammates: waveNineTeammates().slice(0, 1) }, "s s s s s s s s w".split(" "));
+    const alone = play({ ...options, teammates: options.teammates.filter((teammate) => teammate.seat === "collector") }, "s s s s s s s s w".split(" "));
     expect(end(alone)).toBeCloseTo(76.2);
   });
 

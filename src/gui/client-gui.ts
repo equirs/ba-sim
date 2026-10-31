@@ -29,6 +29,7 @@ export interface GuiFrame {
   readonly game: Game;
   /** How far the current tick has advanced, from 0 to 1. */
   readonly progress: number;
+  readonly msSinceTick: number;
   readonly slots: Slots;
   readonly pointer: Point | null;
   /** The options under the pointer, the left-click one first. */
@@ -109,7 +110,7 @@ export class ClientGui {
   }
 
   /** Draws the interface, with tooltips for the options under the pointer while the menu is closed. */
-  render({ game, progress, slots, pointer, options, yaw, destination }: GuiFrame): void {
+  render({ game, progress, msSinceTick, slots, pointer, options, yaw, destination }: GuiFrame): void {
     const view = this.size();
     const ratio = window.devicePixelRatio || 1;
     if (this.canvas.width !== Math.round(view.width * ratio) || this.canvas.height !== Math.round(view.height * ratio)) {
@@ -124,7 +125,7 @@ export class ClientGui {
     const now = performance.now();
     // the client draws the cross with the game view, under its interfaces
     this.cross.draw(canvas, now);
-    drawBaWidget(canvas, game);
+    drawBaWidget(canvas, game, msSinceTick);
     this.minimap.draw(canvas, { game, progress, yaw, destination });
     drawChatbox(canvas, {
       messages: game.messages,

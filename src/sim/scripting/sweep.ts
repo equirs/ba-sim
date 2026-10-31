@@ -1,6 +1,6 @@
 import type { Game } from "../game";
 import { runnerCounts } from "../waves";
-import type { ScriptNote } from "./defender-api";
+import type { ScriptNote } from "./player-api";
 import { ScriptedGame, type ScriptedWave } from "./scripted-game";
 
 export interface SweepOptions extends ScriptedWave {

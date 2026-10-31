@@ -15,8 +15,8 @@ import { ViewInput } from "./ui/input";
 import { InventoryPanel } from "./ui/inventory-panel";
 import { ReplayedClicks } from "./ui/replayed-clicks";
 import { bindMarkersPanel } from "./ui/markers-panel";
+import { PresetSelect } from "./ui/preset-select";
 import { persistSettings } from "./ui/saved-settings";
-import { bindScriptSelect } from "./ui/script-select";
 import { bindSettings, readOptions } from "./ui/settings-panel";
 import { bindSideViews } from "./ui/side-views";
 import { TimelineControls } from "./ui/timeline-controls";
@@ -25,9 +25,10 @@ const view = required(document, "#view");
 const side = required(document, "#side");
 const storage = browserStorage();
 
-// the script picker's options must exist before its saved choice is restored
-const selectedScript = bindScriptSelect(side);
+// the preset picker's options must exist before its saved choice is restored
+const presets = new PresetSelect(side);
 persistSettings(side, storage);
+presets.showPreset();
 const timeline = new Timeline(readOptions(side));
 const markers = new TileMarkers(storage);
 const display: DisplayOptions = {
@@ -77,7 +78,7 @@ const replayed = new ReplayedClicks();
 let gui: ClientGui | null = null;
 const hover = new ViewInput(view, { views, timeline, markers, gui: () => gui });
 void loadClientGui();
-bindSettings(side, timeline, { display, views, selectedScript }, pause);
+bindSettings(side, timeline, { display, views, selectedPreset: () => presets.selected() }, pause);
 bindSideViews(side);
 bindMarkersPanel(required(document, "#markers"), markers);
 
@@ -113,6 +114,7 @@ function frame(now: number): void {
   gui?.render({
     game,
     progress,
+    msSinceTick: clock.msSinceTick(now),
     slots: timeline.shownInventory,
     pointer: hover.point,
     options: hover.options(),

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../sim/schedule";
 import { play, sweep } from "../sim/scripting/sweep";
+import { scriptOf } from "../sim/scripting/script-info";
 import { waveOneCaveBlock } from "./wave-1";
 
 describe("wave 1 standing west of the runner spawn, then multikilling at 24.0", () => {
-  const options = { wave: 1, script: waveOneCaveBlock, depth: 2 };
+  const options = { wave: 1, script: scriptOf(waveOneCaveBlock), depth: 2 };
 
   it("reaches the tile west of the runner spawn at 12.0, the earliest possible", () => {
     const { notes } = play(options, ["s", "s"]);

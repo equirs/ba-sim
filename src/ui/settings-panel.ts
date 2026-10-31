@@ -3,7 +3,7 @@ import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { GameOptions } from "../sim/game";
 import { recordWave } from "../sim/scripting/scripted-game";
-import type { Strategy } from "../strategies/catalog";
+import type { PresetWave } from "../sim/scripting/preset";
 import { required } from "./dom";
 
 // a runner without free movements, when listing each runner's
@@ -28,16 +28,16 @@ const DISPLAY_TOGGLES = {
 export interface SettingsTargets {
   readonly display: DisplayOptions;
   readonly views: ViewSwitch;
-  readonly selectedScript: () => Strategy | null;
+  readonly selectedPreset: () => PresetWave | null;
 }
 
 /**
  * Binds the wave settings, which apply on restart, and the view and overlay toggles, which apply at once. A restart with
- * a script picked plays the wave with it first, so the timeline can scrub through the whole wave. A script restored
+ * a preset picked plays the wave with it first, so the timeline can scrub through the whole wave. A preset restored
  * from the last visit plays at once.
  */
 export function bindSettings(root: HTMLElement, timeline: Timeline, targets: SettingsTargets, onRestart: () => void): void {
-  const { display, views, selectedScript } = targets;
+  const { display, views, selectedPreset } = targets;
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
   const toggles = Object.entries(DISPLAY_TOGGLES).map(([setting, option]) => ({
     input: required<HTMLInputElement>(root, `[data-setting=${setting}]`),
@@ -61,15 +61,15 @@ export function bindSettings(root: HTMLElement, timeline: Timeline, targets: Set
   const movementsHint = movements.placeholder;
   const restart = () => {
     const options = readOptions(root);
-    const script = selectedScript();
-    const recording = script === null ? null : recordWave(options, script);
+    const preset = selectedPreset();
+    const recording = preset === null ? null : recordWave(options, preset);
     timeline.restart(options, recording);
     // a played-out wave shows the movements it rolled, so they can be typed back in
     movements.placeholder = recording?.allRunnersDead ? `rolled ${formatMovements(recording.runnerMovements)}` : movementsHint;
     onRestart();
   };
   required(root, "[data-setting=restart]").addEventListener("click", restart);
-  if (selectedScript() !== null) {
+  if (selectedPreset() !== null) {
     restart();
   }
 }

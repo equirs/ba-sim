@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../sim/schedule";
+import { presetWave } from "../sim/scripting/preset";
+import { scriptOf } from "../sim/scripting/script-info";
 import { sweep, type SweepResult } from "../sim/scripting/sweep";
-import { capeWaveFive, mainStallingWithCape } from "./wave-5";
+import { preset } from "./catalog";
+import { mainStallingWithCape } from "./wave-5";
 
-const results = sweep({ wave: 5, ...capeWaveFive(), depth: 1 });
-const unblocked = sweep({ wave: 5, ...capeWaveFive(), teammates: [mainStallingWithCape()], depth: 1 });
+const CAPE = preset("Cape 45s");
+const results = sweep({ ...presetWave(CAPE), depth: 1 });
+const unblocked = sweep({ ...presetWave(CAPE), teammates: [{ seat: "main attacker", script: scriptOf(mainStallingWithCape) }], depth: 1 });
 
 function slowestWithLast(direction: string, from = results): number {
   const last = (result: SweepResult) => result.movements.at(-1) === direction;
@@ -31,7 +35,7 @@ describe("cape wave 5", () => {
   });
 
   it("kills every runner as fast when stocking a tick late", () => {
-    const late = sweep({ wave: 5, ...capeWaveFive(1.2), depth: 1 });
+    const late = sweep({ ...presetWave(CAPE, { params: { defender: { stockClick: 1.2 } } }), depth: 1 });
     expect(late.map((result) => result.allDeadTick)).toEqual(results.map((result) => result.allDeadTick));
   });
 

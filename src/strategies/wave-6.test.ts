@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../sim/schedule";
+import { scriptOf } from "../sim/scripting/script-info";
+import type { Teammate } from "../sim/scripting/scripted-game";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
 import { collectorWaiting } from "./collector";
 import { waveSixFiftySeven, waveSixSixty } from "./wave-6";
 
-const teammates = [collectorWaiting()];
-const results = sweep({ wave: 6, script: waveSixFiftySeven(), depth: 1, teammates });
+const teammates: Teammate[] = [{ seat: "collector", script: scriptOf(collectorWaiting) }];
+const results = sweep({ wave: 6, script: scriptOf(waveSixFiftySeven), depth: 1, teammates });
 
 function westRunnersAfterFirst(result: SweepResult): number {
   return result.movements.slice(1).filter((movement) => movement === "w").length;
@@ -20,7 +22,7 @@ describe("57s wave 6", () => {
   });
 
   it("kills every runner as fast when stocking a tick late", () => {
-    const late = sweep({ wave: 6, script: waveSixFiftySeven(1.2), depth: 1, teammates });
+    const late = sweep({ wave: 6, script: scriptOf(waveSixFiftySeven, { stockClick: 1.2 }), depth: 1, teammates });
     expect(late.map((result) => result.allDeadTick)).toEqual(results.map((result) => result.allDeadTick));
   });
 
@@ -30,15 +32,15 @@ describe("57s wave 6", () => {
 
   // from 42.0 the defender is 16 tiles from where a west movement ends, so only a teammate renders the runner there
   it("leaves a last west runner alive without a teammate near the runner spawn", () => {
-    const alone = play({ wave: 6, script: waveSixFiftySeven(), depth: 1 }, ["s", "s", "s", "s", "s", "w"]);
+    const alone = play({ wave: 6, script: scriptOf(waveSixFiftySeven), depth: 1 }, ["s", "s", "s", "s", "s", "w"]);
     expect(alone.allDeadTick).toBeNull();
-    const withCollector = play({ wave: 6, script: waveSixFiftySeven(), depth: 1, teammates }, ["s", "s", "s", "s", "s", "w"]);
+    const withCollector = play({ wave: 6, script: scriptOf(waveSixFiftySeven), depth: 1, teammates }, ["s", "s", "s", "s", "s", "w"]);
     expect(waveSeconds(withCollector.allDeadTick!)).toBe(55.8);
   });
 });
 
 describe("60s wave 6", () => {
-  const options = { wave: 6, script: waveSixSixty(), depth: 1, teammates };
+  const options = { wave: 6, script: scriptOf(waveSixSixty), depth: 1, teammates };
   const end = (seed: number, movements: string) => waveSeconds(play({ ...options, seed }, movements.split(" ")).allDeadTick!);
 
   it("kills every runner by 57.0 when they all go south", () => {

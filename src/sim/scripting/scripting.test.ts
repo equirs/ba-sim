@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { DefenderScript } from "./script";
 import { waveOneCaveBlock } from "../../strategies/wave-1";
+import { scriptOf } from "./script-info";
 import { permutations, play, sweep } from "./sweep";
-import { tile } from "../tile";
+import { tile, type Tile } from "../tile";
 
 describe("permutations", () => {
   it("lists every combination of free movements per runner", () => {
@@ -17,7 +18,7 @@ describe("permutations", () => {
 
 describe("sweep", () => {
   it("matches playing every permutation, though it plays each distinct wave once", () => {
-    const options = { wave: 1, script: waveOneCaveBlock, depth: 2 };
+    const options = { wave: 1, script: scriptOf(waveOneCaveBlock), depth: 2 };
     const results = sweep(options);
     expect(results).toEqual(results.map(({ movements }) => play(options, movements)));
     expect(new Set(results.map(({ usedMovements }) => usedMovements.join())).size).toBeLessThan(results.length);
@@ -45,5 +46,17 @@ describe("scripts", () => {
     };
     play({ wave: 1, script, depth: 1, maxTicks: 45 }, ["e", "s"]);
     expect(seen).toBe("east");
+  });
+
+  it("can't change the game through what they read", () => {
+    let position: Tile | undefined;
+    const script: DefenderScript = function* (d) {
+      yield* d.waitUntil(() => d.game.runner(1) !== undefined);
+      position = d.game.runner(1)!.position;
+      (position as { x: number }).x = 0;
+      position = d.game.runner(1)!.position;
+    };
+    play({ wave: 1, script, depth: 0, maxTicks: 15 }, []);
+    expect(position?.x).not.toBe(0);
   });
 });

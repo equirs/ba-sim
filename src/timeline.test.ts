@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Game } from "./sim/game";
 import { recordWave } from "./sim/scripting/scripted-game";
 import { tile } from "./sim/tile";
-import { capeWaveFive } from "./strategies/wave-5";
+import { presetWave } from "./sim/scripting/preset";
+import { preset } from "./strategies/catalog";
 import { Timeline } from "./timeline";
 
 const OPTIONS = { wave: 2, seed: 7, hammerEquipped: true, defenderLevel: 5, runnerMovements: [] };
@@ -67,7 +68,7 @@ describe("Timeline", () => {
 
   it("plays a script's recording as the recorded future, teammates included", () => {
     const options = { ...OPTIONS, wave: 5, runnerMovements: ["s", "s", "s", "s", "w"] };
-    const recording = recordWave(options, capeWaveFive());
+    const recording = recordWave(options, presetWave(preset("Cape 45s")));
     const timeline = new Timeline(options);
     timeline.restart(options, recording);
     expect(timeline.latestTick).toBe(recording.ticks);

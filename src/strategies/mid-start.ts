@@ -1,6 +1,7 @@
 import { EAST_TRAP, WAVES_ONE_TO_NINE } from "../sim/arena-layout";
 import type { Food } from "../sim/items";
 import type { DefenderApi } from "../sim/scripting/defender-api";
+import type { SecondsParam } from "../sim/scripting/script-info";
 import type { ScriptSteps } from "../sim/scripting/script";
 import { tile, type Tile } from "../sim/tile";
 import { hideFromHealerSpawn } from "./healers";
@@ -17,6 +18,8 @@ export const PICKUP_FOOD_TILE = tile(44, 36);
 
 /** The earliest stock click after calling for the healer, which has the food in the inventory at 2.4. */
 export const PERFECT_STOCK_CLICK = 0.6;
+
+export const STOCK_CLICK: SecondsParam = { kind: "seconds", label: "Stock click", default: PERFECT_STOCK_CLICK };
 
 export interface MidStart {
   readonly stockClick: number;

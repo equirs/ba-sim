@@ -1,10 +1,10 @@
 import { EAST_TRAP, WAVES_ONE_TO_NINE } from "../sim/arena-layout";
 import type { Food } from "../sim/items";
 import type { DefenderApi } from "../sim/scripting/defender-api";
-import type { ScriptedWave, Teammate } from "../sim/scripting/scripted-game";
-import type { ScriptSteps } from "../sim/scripting/script";
+import type { DefenderScript, ScriptSteps } from "../sim/scripting/script";
+import { defenderScript, teammateScript } from "../sim/scripting/script-info";
 import { sameTile, tile } from "../sim/tile";
-import { midStart, PERFECT_STOCK_CLICK, PICKUP_FOOD_TILE } from "./mid-start";
+import { midStart, PICKUP_FOOD_TILE, STOCK_CLICK } from "./mid-start";
 import { NORTH_WEST_OF_TRAP } from "./henke";
 import { EAST_OF_TRAP, NORTH_OF_TRAP } from "./tiles";
 
@@ -19,7 +19,7 @@ export const WEST_MOVEMENT_END = tile(RUNNER_SPAWN.x - 5, RUNNER_SPAWN.y);
 const MAINSTACK_FOOD = 4;
 
 // by the fighter spawn cave
-const ATTACKER_START = tile(24, 46);
+const FIGHTER_CAVE = tile(24, 46);
 const LAST_RUNNER = 5;
 
 // the stall starts on the call change tick, so the first call holds until 39.0
@@ -31,47 +31,56 @@ const CAPE_CLICK = 30.0;
  * holds the trap food for a multikill at 42.0. The main extends the first call to 39.0, and an attacker blocks a last
  * west runner.
  */
-export function capeWaveFive(stockClick = PERFECT_STOCK_CLICK): ScriptedWave {
-  return {
-    script: capeScript(stockClick),
-    teammates: [mainStallingWithCape(), attackerBlockingLastWest()],
-  };
-}
+export const capeWaveFive = defenderScript({
+  id: "w5-cape-45s",
+  name: "Cape 45s",
+  role: "defender",
+  waves: [5],
+  params: { stockClick: STOCK_CLICK },
+  create: ({ stockClick }) => capeScript(stockClick),
+});
 
-/** Returns the main, who scrolls and stalls the wave with the Herblore cape emote. */
-export function mainStallingWithCape(): Teammate {
-  return {
-    start: ATTACKER_START,
-    role: "attacker",
-    scroller: true,
-    script: function* (m) {
+/** The main, who scrolls and stalls the wave with the Herblore cape emote. */
+export const mainStallingWithCape = teammateScript({
+  id: "w5-cape-main",
+  name: "Herblore cape stall",
+  role: "attacker",
+  waves: [5],
+  params: {},
+  create() {
+    return function* (m) {
+      yield* m.walkTo(FIGHTER_CAVE);
       yield* m.waitUntilTime(CAPE_CLICK);
       yield* m.stall("herblore-cape");
-    },
-  };
-}
+    };
+  },
+});
 
-/** Returns an attacker who waits by the fighter cave, then blocks the last runner's west movement once it spawns. */
-function attackerBlockingLastWest(): Teammate {
-  return {
-    start: ATTACKER_START,
-    role: "attacker",
-    script: function* (a) {
-      yield* a.waitUntil(() => a.runner(LAST_RUNNER) !== undefined);
+/** An attacker who waits by the fighter cave, then blocks the last runner's west movement once it spawns. */
+export const attackerBlockingLastWest = teammateScript({
+  id: "w5-block-last-west",
+  name: "Block a last west runner",
+  role: "attacker",
+  waves: [5],
+  params: {},
+  create() {
+    return function* (a) {
+      yield* a.walkTo(FIGHTER_CAVE);
+      yield* a.waitUntil(() => a.game.runner(LAST_RUNNER) !== undefined);
       yield* a.walkTo(WEST_MOVEMENT_END);
       a.note("attacker blocking");
-    },
-  };
-}
+    };
+  },
+});
 
-function capeScript(stockClick: number): ScriptedWave["script"] {
+function capeScript(stockClick: number): DefenderScript {
   return function* (d) {
     const pickupFood = yield* midStart(d, { stockClick, mainstackFood: MAINSTACK_FOOD }, () => EMOTE_TILE);
     yield* pickUpFood(d, pickupFood);
     const { lastWentWest, firstCall, missing } = yield* holdTrapFood(d);
     // a free movement ends by the cycle start, so a blocked west runner is a tile short by now
     yield* d.waitUntilTime(36.0);
-    const lastUnblockedWest = lastWentWest && sameTile(d.runner(LAST_RUNNER)?.position ?? RUNNER_SPAWN, WEST_MOVEMENT_END);
+    const lastUnblockedWest = lastWentWest && sameTile(d.game.runner(LAST_RUNNER)?.position ?? RUNNER_SPAWN, WEST_MOVEMENT_END);
     if (missing > 0) {
       yield* d.waitUntil(() => d.call !== firstCall);
       yield* d.dropCall(missing);
@@ -81,7 +90,7 @@ function capeScript(stockClick: number): ScriptedWave["script"] {
     yield* d.startWalking(EAST_OF_TRAP);
     if (lastUnblockedWest) {
       // the multikill breaks the trap's last charge, so a repair finishing after it charges the trap for the last runner
-      yield* d.waitUntil(() => d.game.runners.list.some((runner) => runner.dying));
+      yield* d.waitUntil(() => d.game.runners.some((runner) => runner.dying));
       yield* d.repair();
       d.note("repaired the trap");
     }
@@ -118,7 +127,7 @@ function* holdTrapFood(d: DefenderApi): ScriptSteps<{ lastWentWest: boolean; fir
     yield* d.dropCallOnArrival(1);
   }
   const trapFood = lastWentWest ? 3 : 4;
-  const held = Math.min(trapFood, d.player.inventory.count(firstCall));
+  const held = Math.min(trapFood, d.me.count(firstCall));
   yield* d.startWalking(NORTH_OF_TRAP);
   yield* d.dropCallOnArrival(held);
   return { lastWentWest, firstCall, missing: trapFood - held };

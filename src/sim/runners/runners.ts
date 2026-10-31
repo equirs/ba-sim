@@ -51,6 +51,11 @@ export class Runners {
     this.alive++;
   }
 
+  /** Returns how many runners are still to kill, counting ones not spawned yet but not ones dying. */
+  get left(): number {
+    return this.counts.total - this.killed - this.list.filter((runner) => runner.dying).length;
+  }
+
   /** Returns the runner that spawned with the id, from 1, even after it has left the arena. */
   byId(id: number): Runner | undefined {
     return this.everyRunner.find((runner) => runner.id === id);

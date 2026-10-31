@@ -43,6 +43,11 @@ export class TickClock {
     }
   }
 
+  /** Returns the milliseconds since the last tick, or 0 while paused, so a paused wave reads the tick's time. */
+  msSinceTick(now: number): number {
+    return this.paused ? 0 : this.progress(now) * this.tickMs;
+  }
+
   /** Returns how far the current tick has progressed, from 0 to 1. A paused clock shows the tick's end. */
   progress(now: number): number {
     if (this.paused) {

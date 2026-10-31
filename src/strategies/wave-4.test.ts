@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../sim/schedule";
 import type { DefenderScript } from "../sim/scripting/script";
+import { scriptOf } from "../sim/scripting/script-info";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
 import { tile } from "../sim/tile";
 import { henkeSetUp, RECOVERY_FOOD, recoverWestRunner } from "./henke";
@@ -44,10 +45,10 @@ describe("west runner recovery with a Henke mainstack", () => {
 
 describe("solo wave 4", () => {
   it("kills every two-movement permutation by 42.0", () => {
-    expect(slowest(sweep({ wave: 4, script: soloWaveFour(), depth: 2 }))).toBeLessThanOrEqual(42);
+    expect(slowest(sweep({ wave: 4, script: scriptOf(soloWaveFour), depth: 2 }))).toBeLessThanOrEqual(42);
   });
 
   it("lets a second east runner eat the trap food first when clicking onto it at 32.4", () => {
-    expect(seconds(play({ wave: 4, script: soloWaveFour(32.4), depth: 1 }, ["e", "e", "s", "s"]).allDeadTick)).toBeGreaterThan(42);
+    expect(seconds(play({ wave: 4, script: scriptOf(soloWaveFour, { trapFoodClick: 32.4 }), depth: 1 }, ["e", "e", "s", "s"]).allDeadTick)).toBeGreaterThan(42);
   });
 });

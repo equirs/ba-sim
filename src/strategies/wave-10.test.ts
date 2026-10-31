@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../sim/schedule";
 import { play, sweep } from "../sim/scripting/sweep";
+import { scriptOf } from "../sim/scripting/script-info";
 import { tordontDoubleTen, tordontRegTen } from "./wave-10";
 
-const options = { wave: 10, script: tordontRegTen(), depth: 1 };
+const options = { wave: 10, script: scriptOf(tordontRegTen), depth: 1 };
 
 describe("Tordont reg 10", () => {
   const results = sweep(options);
@@ -32,7 +33,7 @@ describe("Tordont reg 10", () => {
 });
 
 describe("Tordont dbl 10", () => {
-  const dblOptions = { wave: 10, script: tordontDoubleTen(), depth: 1 };
+  const dblOptions = { wave: 10, script: scriptOf(tordontDoubleTen), depth: 1 };
   const results = sweep(dblOptions);
 
   it("kills four runners together on the food south-east of the trap whatever their first movements", () => {

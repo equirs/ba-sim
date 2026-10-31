@@ -14,8 +14,8 @@ export const ESCAPE_ROW = 14;
 
 /** The tiles that differ between the arena of waves 1-9 and wave 10's. */
 export interface ArenaLayout {
-  /** The defender's spawn when the scroll lists them last. */
-  readonly defenderStart: Tile;
+  /** Where each scroll slot spawns, from the scroller in slot 1. */
+  readonly startSlots: readonly [Tile, Tile, Tile, Tile, Tile];
   readonly logSpawns: readonly [Tile, Tile];
   readonly runnerSpawn: Tile;
   readonly healerSpawn: Tile;
@@ -28,7 +28,7 @@ export interface ArenaLayout {
 }
 
 export const WAVES_ONE_TO_NINE: ArenaLayout = {
-  defenderStart: tile(33, 16),
+  startSlots: [tile(31, 18), tile(30, 17), tile(32, 17), tile(29, 16), tile(33, 16)],
   logSpawns: [tile(28, 47), tile(29, 46)],
   runnerSpawn: tile(36, 47),
   // from BaSim; not yet seen in game logs
@@ -40,8 +40,8 @@ export const WAVES_ONE_TO_NINE: ArenaLayout = {
 };
 
 export const WAVE_TEN: ArenaLayout = {
-  // the other start slots sit a tile west of waves 1-9's, but the defender's moves 5 west
-  defenderStart: tile(28, 16),
+  // slots 1-3 sit a tile west of waves 1-9's, and slots 4 and 5 swap sides
+  startSlots: [tile(30, 18), tile(29, 17), tile(31, 17), tile(32, 16), tile(28, 16)],
   logSpawns: [tile(29, 47), tile(30, 46)],
   runnerSpawn: tile(42, 46),
   healerSpawn: tile(36, 47),

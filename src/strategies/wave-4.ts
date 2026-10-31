@@ -1,6 +1,7 @@
 import { EAST_TRAP } from "../sim/arena-layout";
 import type { DefenderApi } from "../sim/scripting/defender-api";
-import type { DefenderScript, ScriptSteps } from "../sim/scripting/script";
+import type { ScriptSteps } from "../sim/scripting/script";
+import { defenderScript } from "../sim/scripting/script-info";
 import { tile, type Tile } from "../sim/tile";
 import { henkeSetUp, NORTH_WEST_OF_TRAP, RECOVERY_FOOD, recoverWestRunner } from "./henke";
 import { EAST_OF_TRAP, WEST_OF_RUNNER_SPAWN } from "./tiles";
@@ -18,33 +19,40 @@ const WAITING_TILE = tile(EAST_TRAP.x - 1, 41);
  * multikill at 36.0. Clicking from the waiting tile onto the trap food later than 31.2 lets a second east runner 
  * eat it first.
  */
-export function soloWaveFour(trapFoodClick = 31.2): DefenderScript {
-  return function* (d) {
-    yield* henkeSetUp(d, () => firstReaction(d));
-    const first = yield* d.firstMovementOf(1);
-    if (first === "west") {
-      yield* recoverWestRunner(d);
-    } else if (first === "east") {
-      yield* d.walkTo(EAST_RUNNER_BLOCK);
-      yield* d.waitUntilTime(13.8);
-    }
-    yield* dropForNextRunners(d, first === "south");
-    yield* d.walkTo(WEST_OF_RUNNER_SPAWN);
-    d.note("blocking the spawn");
-    yield* d.waitUntilTime(26.4);
-    yield* d.walkTo(WAITING_TILE);
-    yield* d.waitUntilTime(trapFoodClick);
-    // a walk, as with shift-click, since a left-click on the food would take it
-    yield* d.walkTo(NORTH_WEST_OF_TRAP);
-    yield* d.waitUntilTime(36.0);
-    yield* d.startWalking(EAST_OF_TRAP);
-  };
-}
+export const soloWaveFour = defenderScript({
+  id: "w4-solo-42s",
+  name: "Solo 42s",
+  role: "defender",
+  waves: [4],
+  params: { trapFoodClick: { kind: "seconds", label: "Trap food click", default: 31.2 } },
+  create({ trapFoodClick }) {
+    return function* (d) {
+      yield* henkeSetUp(d, () => firstReaction(d));
+      const first = yield* d.firstMovementOf(1);
+      if (first === "west") {
+        yield* recoverWestRunner(d);
+      } else if (first === "east") {
+        yield* d.walkTo(EAST_RUNNER_BLOCK);
+        yield* d.waitUntilTime(13.8);
+      }
+      yield* dropForNextRunners(d, first === "south");
+      yield* d.walkTo(WEST_OF_RUNNER_SPAWN);
+      d.note("blocking the spawn");
+      yield* d.waitUntilTime(26.4);
+      yield* d.walkTo(WAITING_TILE);
+      yield* d.waitUntilTime(trapFoodClick);
+      // a walk, as with shift-click, since a left-click on the food would take it
+      yield* d.walkTo(NORTH_WEST_OF_TRAP);
+      yield* d.waitUntilTime(36.0);
+      yield* d.startWalking(EAST_OF_TRAP);
+    };
+  },
+});
 
 // where to head after the mainstack, once the first runner's direction is known
 function firstReaction(d: DefenderApi): Tile | null {
   const reactions = { west: RECOVERY_FOOD, east: EAST_RUNNER_BLOCK, south: SOUTH_FOOD } as const;
-  const first = d.runner(1)?.freeMovements[0];
+  const first = d.game.runner(1)?.freeMovements[0];
   return first === undefined ? null : reactions[first];
 }
 
@@ -54,7 +62,7 @@ function firstReaction(d: DefenderApi): Tile | null {
  */
 function* dropForNextRunners(d: DefenderApi, firstWentSouth: boolean): ScriptSteps {
   yield* d.walkTo(firstWentSouth ? SOUTH_FOOD : NORTH_FOOD);
-  yield* d.waitUntil(() => d.runner(1)?.dying !== false);
+  yield* d.waitUntil(() => d.game.runner(1)?.dying !== false);
   d.note("first runner ate trap food");
   yield* d.dropCall(1);
   if (firstWentSouth && (yield* d.firstMovementOf(2)) !== "west") {

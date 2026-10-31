@@ -2,6 +2,7 @@
 
 const CALL_INTERVAL = 50;
 const SPAWN_INTERVAL = 10;
+const CALL_TIMER_SECONDS = 30;
 /** The tick the calls first change, at 30.6s. */
 export const FIRST_CALL_CHANGE = 51;
 
@@ -42,12 +43,13 @@ export class WaveSchedule {
   }
 }
 
-/** Returns the ticks until the calls' usual change, which the in-game timer counts down to even when a stall extends a call. */
-export function ticksUntilCallChange(tick: number): number {
-  if (tick < FIRST_CALL_CHANGE) {
-    return FIRST_CALL_CHANGE - tick;
-  }
-  return CALL_INTERVAL - ((tick - FIRST_CALL_CHANGE) % CALL_INTERVAL);
+/**
+ * Returns the seconds RuneLite's call timer shows, from 30 down to 1. It counts client time, so it changes on whole
+ * seconds of the wave timer (e.g. 19 to 18 at 12.0), and stalls don't delay it.
+ */
+export function callTimerSeconds(tick: number, msSinceTick: number): number {
+  const whole = Math.floor((tick * 600 + msSinceTick) / 1000);
+  return CALL_TIMER_SECONDS - (whole % CALL_TIMER_SECONDS);
 }
 
 function isUsualCallChange(tick: number): boolean {

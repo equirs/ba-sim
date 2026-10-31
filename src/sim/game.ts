@@ -75,7 +75,8 @@ export class Game {
     this.region = arenaRegion(options.wave);
     this.rng = new Rng(options.seed);
     this.call = firstCall(this.rng);
-    const defender = new Player(this.layout.defenderStart);
+    // every scroll order lists the defender last
+    const defender = new Player(this.layout.startSlots[4]);
     defender.inventory.add("horn");
     this.participants = [{ player: defender, role: "defender", controller, scroller: false }];
     this.runners = new Runners(options.wave);

@@ -1,10 +1,11 @@
 import { EAST_TRAP, HAMMER_SPAWN, WAVES_ONE_TO_NINE } from "../sim/arena-layout";
 import type { Food } from "../sim/items";
-import type { Runner } from "../sim/runners/runner";
 import type { DefenderApi } from "../sim/scripting/defender-api";
-import type { DefenderScript, ScriptSteps } from "../sim/scripting/script";
+import type { RunnerView } from "../sim/scripting/game-view";
+import type { ScriptSteps } from "../sim/scripting/script";
+import { defenderScript } from "../sim/scripting/script-info";
 import { sameTile, tile } from "../sim/tile";
-import { midStart, LURE, PERFECT_STOCK_CLICK } from "./mid-start";
+import { midStart, LURE, STOCK_CLICK } from "./mid-start";
 import { hideFromHealerSpawn } from "./healers";
 import { NORTH_WEST_OF_TRAP } from "./henke";
 import { EAST_OF_TRAP, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL } from "./tiles";
@@ -24,29 +25,36 @@ const MAINSTACK_FOOD = 3;
  *
  * Fails about 1 in 300 waves, when four of runners 2 to 6 go west.
  */
-export function waveSixFiftySeven(stockClick = PERFECT_STOCK_CLICK): DefenderScript {
-  return function* (d) {
-    yield* midStart(d, { stockClick, mainstackFood: MAINSTACK_FOOD }, () => NORTH_OF_LURE);
-    yield* d.dropCallOnArrival(1, () => NEXT_TO_TRAP);
-    yield* d.dropCallOnArrival(1);
-    yield* d.waitUntilTime(25.8);
-    yield* d.startWalking(EAST_OF_TRAP);
-    yield* d.dropCallOnArrival(1);
-    yield* d.waitUntilTime(27.6);
-    yield* d.startWalking(NORTH_WEST_OF_TRAP);
-    yield* d.dropCallOnArrival(1);
-    yield* d.waitUntilTime(31.8);
-    yield* d.startWalking(HIDING_TILE);
-    yield* hideFromHealerSpawn(d, 36.0);
-    yield* d.repair();
-    d.note("repaired the trap");
-    yield* d.waitUntilTime(40.8);
-    yield* d.startWalking(HIDING_TILE);
-    yield* hideFromHealerSpawn(d, 42.0);
-    yield* restockTrapFood(d);
-    yield* d.walkTo(EAST_CANNON);
-  };
-}
+export const waveSixFiftySeven = defenderScript({
+  id: "w6-57s",
+  name: "57s",
+  role: "defender",
+  waves: [6],
+  params: { stockClick: STOCK_CLICK },
+  create({ stockClick }) {
+    return function* (d) {
+      yield* midStart(d, { stockClick, mainstackFood: MAINSTACK_FOOD }, () => NORTH_OF_LURE);
+      yield* d.dropCallOnArrival(1, () => NEXT_TO_TRAP);
+      yield* d.dropCallOnArrival(1);
+      yield* d.waitUntilTime(25.8);
+      yield* d.startWalking(EAST_OF_TRAP);
+      yield* d.dropCallOnArrival(1);
+      yield* d.waitUntilTime(27.6);
+      yield* d.startWalking(NORTH_WEST_OF_TRAP);
+      yield* d.dropCallOnArrival(1);
+      yield* d.waitUntilTime(31.8);
+      yield* d.startWalking(HIDING_TILE);
+      yield* hideFromHealerSpawn(d, 36.0);
+      yield* d.repair();
+      d.note("repaired the trap");
+      yield* d.waitUntilTime(40.8);
+      yield* d.startWalking(HIDING_TILE);
+      yield* hideFromHealerSpawn(d, 42.0);
+      yield* restockTrapFood(d);
+      yield* d.walkTo(EAST_CANNON);
+    };
+  },
+});
 
 /** Drops the last runner's trap food north-west of the trap, or west of it for a west runner. */
 function* restockTrapFood(d: DefenderApi): ScriptSteps {
@@ -83,28 +91,35 @@ const [WEST_LOGS, EAST_LOGS] = WAVES_ONE_TO_NINE.logSpawns;
  * 12s and 24s healers' sight. Repairs on the north trap food, then stacks the last runners next to the trap for a
  * multikill at 54.0. Fails to kill every runner by 60.0 in about 1 in 17 waves, mostly after early runners crash.
  */
-export function waveSixSixty(stockClick = PERFECT_STOCK_CLICK): DefenderScript {
-  return function* (d) {
-    const firstCall = d.call;
-    yield* d.waitUntilTime(stockClick);
-    yield* d.stock();
-    yield* d.walkTo(WALL_APPROACH);
-    yield* d.startWalking(EAST_WALL);
-    // relures runners that crash south
-    yield* d.waitUntilOn(EAST_WALL);
-    yield* d.dropBad(1);
-    yield* hideFromHealerSpawn(d, 12.0);
-    yield* d.startWalking(NORTH_OF_TRAP);
-    yield* d.dropCallOnArrival(4);
-    yield* stockMainstack(d);
-    yield* d.take(EAST_LOGS, "logs");
-    yield* d.walkTo(LOGS_HIDING_TILE);
-    yield* hideFromHealerSpawn(d, 24.0);
-    yield* d.take(WEST_LOGS, "logs");
-    yield* repairOnNorthFood(d, firstCall);
-    yield* stockSecondCall(d);
-  };
-}
+export const waveSixSixty = defenderScript({
+  id: "w6-60s",
+  name: "60s",
+  role: "defender",
+  waves: [6],
+  params: { stockClick: STOCK_CLICK },
+  create({ stockClick }) {
+    return function* (d) {
+      const firstCall = d.call;
+      yield* d.waitUntilTime(stockClick);
+      yield* d.stock();
+      yield* d.walkTo(WALL_APPROACH);
+      yield* d.startWalking(EAST_WALL);
+      // relures runners that crash south
+      yield* d.waitUntilOn(EAST_WALL);
+      yield* d.dropBad(1);
+      yield* hideFromHealerSpawn(d, 12.0);
+      yield* d.startWalking(NORTH_OF_TRAP);
+      yield* d.dropCallOnArrival(4);
+      yield* stockMainstack(d);
+      yield* d.take(EAST_LOGS, "logs");
+      yield* d.walkTo(LOGS_HIDING_TILE);
+      yield* hideFromHealerSpawn(d, 24.0);
+      yield* d.take(WEST_LOGS, "logs");
+      yield* repairOnNorthFood(d, firstCall);
+      yield* stockSecondCall(d);
+    };
+  },
+});
 
 // drops a trail and the Shir mainstack, and recovers a first runner that went west twice
 function* stockMainstack(d: DefenderApi): ScriptSteps {
@@ -124,11 +139,11 @@ function* stockMainstack(d: DefenderApi): ScriptSteps {
 }
 
 function wentWestTwice(d: DefenderApi, n: number): boolean {
-  const [first, second] = d.game.runners.byId(n)?.freeMovements ?? [];
+  const [first, second] = d.game.runner(n)?.freeMovements ?? [];
   return first === "west" && second === "west";
 }
 
-function targetsNorthFood(runner: Runner): boolean {
+function targetsNorthFood(runner: RunnerView): boolean {
   return runner.target !== null && sameTile(runner.target.tile, NORTH_OF_TRAP);
 }
 
@@ -138,10 +153,9 @@ function targetsNorthFood(runner: Runner): boolean {
  * off the food until it's done.
  */
 function* repairOnNorthFood(d: DefenderApi, firstCall: Food): ScriptSteps {
-  const { traps, runners } = d.game;
-  const lastKill = () => traps.east.charges === 0 || runners.list.some((runner) => runner.dying);
+  const lastKill = () => d.game.traps.east.charges === 0 || d.game.runners.some((runner) => runner.dying);
   yield* d.walkTo(BESIDE_NORTH_FOOD);
-  yield* d.waitUntil(() => lastKill() || runners.list.some((runner) => sameTile(runner.position, NORTH_OF_TRAP)));
+  yield* d.waitUntil(() => lastKill() || d.game.runners.some((runner) => sameTile(runner.position, NORTH_OF_TRAP)));
   yield* d.walkTo(NORTH_OF_TRAP);
   if (d.call !== firstCall) {
     yield* d.dropCall(1);
@@ -153,7 +167,7 @@ function* repairOnNorthFood(d: DefenderApi, firstCall: Food): ScriptSteps {
 
 function* stockSecondCall(d: DefenderApi): ScriptSteps {
   // runners held off the north food then step onto it at cycle tick 6 and eat at 7, so the others soft crash
-  yield* d.waitUntil(() => d.game.runners.list.every((runner) => !targetsNorthFood(runner) || runner.cycleTick === STEP_OFF_CYCLE_TICK));
+  yield* d.waitUntil(() => d.game.runners.every((runner) => !targetsNorthFood(runner) || runner.cycleTick === STEP_OFF_CYCLE_TICK));
   yield* d.startWalking(SOUTH_EAST_OF_TRAP);
   yield* d.dropCallOnArrival(1, () => RELURE_TILE);
   yield* d.dropCallOnArrival(1, () => EAST_OF_TRAP);
