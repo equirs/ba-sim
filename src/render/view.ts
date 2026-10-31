@@ -1,5 +1,6 @@
 import type { Command, TrapName } from "../sim/commands";
 import type { Game } from "../sim/game";
+import type { Player } from "../sim/player";
 import type { MovementPreview } from "../sim/prediction";
 import type { Tile } from "../sim/tile";
 import type { Point } from "./camera";
@@ -40,6 +41,8 @@ export interface CameraTurn {
 
 export interface Frame {
   readonly game: Game;
+  /** The player you play, whom the camera follows. */
+  readonly player: Player;
   /** How far the current tick has advanced, from 0 to 1. */
   readonly progress: number;
   /** The player's coming movement, including clicks the next tick hasn't applied yet. */

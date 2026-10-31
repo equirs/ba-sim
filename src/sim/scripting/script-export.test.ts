@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { tile } from "../tile";
 import type { DefenderScript } from "./script";
-import { recordWave } from "./scripted-game";
+import { recordWave, replaying, ScriptedGame } from "./scripted-game";
 import { scriptSource } from "./script-export";
 
 const OPTIONS = { wave: 2, seed: 7, hammerEquipped: true, defenderLevel: 5, runnerMovements: [] };
 
 function exportedLines(script: DefenderScript): string[] {
   const recording = recordWave(OPTIONS, { script });
-  return scriptSource(recording.options, recording.defender).split("\n");
+  const replay = new ScriptedGame(recording.options, [{ seat: "defender", controller: replaying(recording.defender) }]);
+  return scriptSource(replay, "defender", recording.defender).split("\n");
 }
 
 describe("scriptSource", () => {

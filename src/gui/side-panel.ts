@@ -1,34 +1,42 @@
 import type { Point } from "../render/camera";
 import { PALETTE } from "../render/palette";
 import type { ItemKind } from "../sim/items";
+import { drawEmotesTab } from "./emotes-tab";
 import type { GuiCanvas, Size } from "./gui-canvas";
 import { itemOutline } from "./item-outline";
 import { SPRITES, TAB_ICONS } from "./sprites";
 
-// the side panel of the client's resizable classic layout (interface 161), in the bottom-right corner, with the
-// inventory tab open; pieces are in pixels from the panel's top-left
+// the side panel of the client's resizable classic layout (interface 161), in the bottom-right corner; pieces are in
+// pixels from the panel's top-left
 const PANEL: Size = { width: 241, height: 335 };
 const BACKGROUND = { x: 20, y: 27, width: 200, height: 281 };
 const PILLARS = [
   { sprite: SPRITES.pillarLeft, x: 2, y: 37 },
   { sprite: SPRITES.pillarRight, x: 212, y: 37 },
 ] as const;
-// the inventory is the fourth tab on top
 const TAB_ROWS = [
-  { bar: SPRITES.tabBarTop, y: 0, icons: TAB_ICONS.top, selected: 3 },
-  { bar: SPRITES.tabBarBottom, y: 298, icons: TAB_ICONS.bottom, selected: null },
+  { bar: SPRITES.tabBarTop, y: 0, icons: TAB_ICONS.top },
+  { bar: SPRITES.tabBarBottom, y: 298, icons: TAB_ICONS.bottom },
 ] as const;
 const TAB_X = [4, 38, 71, 104, 137, 170, 204];
 const TAB = { width: 33, height: 36 };
-// the inventory's 4 by 7 slots inside the tab's 190 by 261 content
+/** The tabs the sim has, by their row and place in it: the inventory fourth on top, and the emotes sixth below. */
+const TABS = { inventory: { row: 0, place: 3 }, emotes: { row: 1, place: 5 } } as const;
+export type SideTab = keyof typeof TABS;
+// the open tab's 190 by 261 content
+const CONTENT = { x: 25, y: 37 };
+// the inventory's 4 by 7 slots inside the content
 const SLOTS = { x: 25 + 16, y: 37 + 8, width: 36, height: 32, pitchX: 42, pitchY: 36, columns: 4, rows: 7 };
 // the client draws an item at half opacity from when it is pressed until it is let go
 const HELD_ALPHA = 0.5;
 // the transparent side panel's background, at the transparency client script 907 gives it (of 255)
 const TRANSPARENT_BACKGROUND = { sprite: SPRITES.transparentPanelBackground, alpha: 1 - 150 / 255 };
 
-/** The inventory as the side panel draws it. */
-export interface ShownInventory {
+/** The side panel as it draws this frame. */
+export interface SidePanelFrame {
+  readonly tab: SideTab;
+  /** How far down the emotes tab is scrolled, in pixels. */
+  readonly emoteScroll: number;
   readonly slots: readonly (ItemKind | null)[];
   /** The item held down with the mouse and how far it has been dragged from its slot. */
   readonly held: { readonly slot: number; readonly offset: Point } | null;
@@ -48,6 +56,24 @@ export function inSidePanel(view: Size, point: Point): boolean {
   return point.x >= origin.x && point.y >= origin.y;
 }
 
+/** Returns the open tab's content's top-left. */
+export function contentOrigin(view: Size): Point {
+  const origin = panelOrigin(view);
+  return { x: origin.x + CONTENT.x, y: origin.y + CONTENT.y };
+}
+
+/** Returns the tab whose icon is under the point, if any. */
+export function tabAt(view: Size, point: Point): SideTab | null {
+  const origin = panelOrigin(view);
+  const under = (Object.keys(TABS) as SideTab[]).find((tab) => {
+    const { row, place } = TABS[tab];
+    const x = point.x - origin.x - TAB_X[place]!;
+    const y = point.y - origin.y - TAB_ROWS[row].y;
+    return x >= 0 && y >= 0 && x < TAB.width && y < TAB.height;
+  });
+  return under ?? null;
+}
+
 /** Returns the inventory slot under the point, if any. */
 export function slotAt(view: Size, point: Point): number | null {
   const origin = panelOrigin(view);
@@ -61,8 +87,10 @@ export function slotAt(view: Size, point: Point): number | null {
   return row * SLOTS.columns + column;
 }
 
-/** Draws the side panel with the inventory tab open and its items. */
-export function drawSidePanel({ ctx, assets, view }: GuiCanvas, { slots, held, highlighted, transparent }: ShownInventory): void {
+/** Draws the side panel with the open tab. */
+export function drawSidePanel(canvas: GuiCanvas, frame: SidePanelFrame): void {
+  const { ctx, assets, view } = canvas;
+  const { tab, emoteScroll, transparent } = frame;
   const { x, y } = panelOrigin(view);
   const sprite = (id: number) => assets.sprites.get(id)!;
   const background = transparent ? TRANSPARENT_BACKGROUND : { sprite: SPRITES.panelBackground, alpha: 1 };
@@ -73,13 +101,22 @@ export function drawSidePanel({ ctx, assets, view }: GuiCanvas, { slots, held, h
   ctx.fillRect(0, 0, BACKGROUND.width, BACKGROUND.height);
   ctx.restore();
   PILLARS.forEach((pillar) => ctx.drawImage(sprite(pillar.sprite), x + pillar.x, y + pillar.y));
-  for (const row of TAB_ROWS) {
+  TAB_ROWS.forEach((row, r) => {
     ctx.drawImage(sprite(row.bar), x, y + row.y);
-    if (row.selected !== null) {
-      drawClipped(ctx, sprite(SPRITES.selectedTab), x + TAB_X[row.selected]!, y + row.y);
+    if (TABS[tab].row === r) {
+      drawClipped(ctx, sprite(SPRITES.selectedTab), x + TAB_X[TABS[tab].place]!, y + row.y);
     }
     row.icons.forEach((icon, i) => ctx.drawImage(sprite(icon), x + TAB_X[i]!, y + row.y));
+  });
+  if (tab === "emotes") {
+    drawEmotesTab(canvas, contentOrigin(view), emoteScroll);
+  } else {
+    drawInventory(canvas, frame);
   }
+}
+
+function drawInventory({ ctx, assets, view }: GuiCanvas, { slots, held, highlighted }: SidePanelFrame): void {
+  const { x, y } = panelOrigin(view);
   const drawItem = (item: ItemKind, at: Point) => {
     const image = assets.items[item];
     if (item === highlighted) {

@@ -23,7 +23,7 @@
           aria-label="Tick" />
         <span class="timeline__position" data-timeline="position"></span>
         <button type="button" class="button" data-timeline="copy-script"
-          title="Copy the defender's clicks as a script">Copy script</button>
+          title="Copy the POV's clicks as a script">Copy script</button>
       </div>
     </div>
     <aside id="side" class="side">
@@ -32,6 +32,11 @@
           <button type="button" class="button" data-open="settings">Settings</button>
           <button type="button" class="button" data-open="plugins">Plugins</button>
         </div>
+        <section class="panel">
+          <label class="panel__row"><span class="panel__label">POV</span>
+            <select data-setting="seat"></select>
+          </label>
+        </section>
         <section class="panel">
           <label class="panel__row"><span class="panel__label">Wave</span>
             <select data-setting="wave">
@@ -74,6 +79,7 @@
           <div class="panel__buttons">
             <button type="button" class="button" data-hud="run" aria-pressed="true"></button>
             <button type="button" class="button" data-hud="emote">Zombie hand</button>
+            <button type="button" class="button" data-hud="cape" hidden>Skill cape</button>
           </div>
         </section>
         <section class="panel">
@@ -141,6 +147,20 @@
             <button type="button" class="button" data-markers="clear">Clear</button>
           </div>
           <span class="panel__note" data-markers="status" aria-live="polite"></span>
+        </details>
+        <details class="plugin">
+          <summary>Emotes</summary>
+          <label class="panel__field"><span class="panel__label">Emote to scroll to</span>
+            <select data-setting="emote-scroll-to"></select>
+          </label>
+          <label class="panel__row"><span class="panel__label">Scroll mode</span>
+            <select data-setting="emote-scroll-mode">
+              <option value="">Disabled</option>
+              <option value="top">Top</option>
+              <option value="middle" selected>Middle</option>
+              <option value="bottom">Bottom</option>
+            </select>
+          </label>
         </details>
         <details class="plugin">
           <summary>Mouse Tooltips</summary>

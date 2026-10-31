@@ -1,3 +1,5 @@
+import { EMOTES } from "./emote-list";
+
 // interface sprite ids in the game cache, which the GUI export writes as dev/cache-gui/sprite-<id>.png
 
 export const SPRITES = {
@@ -53,4 +55,5 @@ export const ALL_SPRITES: readonly number[] = [
   ...TAB_ICONS.top,
   ...TAB_ICONS.bottom,
   ...Object.values(SCROLLBAR_SPRITES).flatMap((parts) => Object.values(parts)),
+  ...EMOTES.map((emote) => emote.sprite),
 ];

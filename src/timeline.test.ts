@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Game } from "./sim/game";
-import { recordWave } from "./sim/scripting/scripted-game";
+import { HAMMER_SPAWN } from "./sim/arena-layout";
+import { recordWave, type ScriptedWave } from "./sim/scripting/scripted-game";
 import { tile } from "./sim/tile";
 import { presetWave } from "./sim/scripting/preset";
 import { preset } from "./strategies/catalog";
@@ -68,9 +69,10 @@ describe("Timeline", () => {
 
   it("plays a script's recording as the recorded future, teammates included", () => {
     const options = { ...OPTIONS, wave: 5, runnerMovements: ["s", "s", "s", "s", "w"] };
-    const recording = recordWave(options, presetWave(preset("Cape 45s")));
+    const wave = presetWave(preset("Cape 45s"));
+    const recording = recordWave(options, wave);
     const timeline = new Timeline(options);
-    timeline.restart(options, recording);
+    expect(timeline.restart(options, wave)).toEqual(recording);
     expect(timeline.latestTick).toBe(recording.ticks);
     timeline.seek(recording.ticks);
     expect(timeline.game.runners.allDeadTick).toBe(recording.ticks);
@@ -79,5 +81,93 @@ describe("Timeline", () => {
       ["attacker", true],
       ["attacker", false],
     ]);
+  });
+
+  it("runs teammate scripts live, so they react to new input", () => {
+    const wave: ScriptedWave = {
+      script: function* () {
+        yield [];
+      },
+      // a collector who walks off once the hammer is taken
+      teammates: [
+        {
+          seat: "collector",
+          script: function* (c) {
+            yield* c.waitUntil(() => c.game.groundAt(HAMMER_SPAWN).length === 0);
+            yield* c.walkTo(tile(30, 20));
+          },
+        },
+      ],
+    };
+    const timeline = new Timeline(OPTIONS);
+    timeline.restart(OPTIONS, wave);
+    const collector = () => timeline.game.participants[1]!.player.position;
+    const start = collector();
+    timeline.push({ type: "interact", target: { kind: "ground-item", tile: HAMMER_SPAWN, item: "hammer" } });
+    stepTo(timeline, 60);
+    expect(collector()).toEqual(tile(30, 20));
+    timeline.seek(0);
+    timeline.push({ type: "toggle-run" });
+    stepTo(timeline, 60);
+    expect(collector()).toEqual(start);
+  });
+
+  it("keeps a script's clicks from before you take over its seat", () => {
+    const options = { ...OPTIONS, wave: 5, runnerMovements: ["s", "s", "s", "s", "w"] };
+    const timeline = new Timeline(options);
+    timeline.restart(options, presetWave(preset("Cape 45s")));
+    stepTo(timeline, 30);
+    const before = snapshot(timeline.game);
+    timeline.push({ type: "walk", target: tile(36, 30) });
+    timeline.step();
+    timeline.seek(0);
+    timeline.seek(30);
+    expect(snapshot(timeline.game)).toEqual(before);
+    expect(timeline.latestTick).toBe(31);
+  });
+
+  it("sends input to the seat you play, while other seats replay their clicks", () => {
+    const timeline = new Timeline(OPTIONS);
+    timeline.push({ type: "walk", target: tile(36, 30) });
+    timeline.step();
+    timeline.play("healer");
+    expect(timeline.player).toBe(timeline.game.participants[1]!.player);
+    timeline.push({ type: "walk", target: tile(30, 20) });
+    stepTo(timeline, 40);
+    timeline.seek(0);
+    stepTo(timeline, 40);
+    const [defender, healer] = timeline.game.participants;
+    expect(defender!.player.position).toEqual(tile(36, 30));
+    expect(healer!.player.position).toEqual(tile(30, 20));
+  });
+
+  it("keeps a seat's script when its input is dropped by a rewind", () => {
+    const options = { ...OPTIONS, wave: 5, runnerMovements: ["s", "s", "s", "s", "w"] };
+    const timeline = new Timeline(options);
+    const recording = timeline.restart(options, presetWave(preset("Cape 45s")))!;
+    stepTo(timeline, 30);
+    timeline.push({ type: "walk", target: tile(36, 30) });
+    timeline.seek(0);
+    timeline.seek(recording.ticks);
+    expect(timeline.game.runners.allDeadTick).toBe(recording.ticks);
+  });
+
+  it("adds the seat you switch to at its slot, idle before your first click", () => {
+    const timeline = new Timeline(OPTIONS);
+    stepTo(timeline, 10);
+    timeline.play("collector");
+    expect(timeline.game.ticks).toBe(10);
+    expect(timeline.player.position).toEqual(timeline.game.layout.startSlots[3]);
+    expect(timeline.game.participants.map(({ role }) => role)).toEqual(["defender", "collector"]);
+  });
+
+  it("exports the clicks of the seat you play", () => {
+    const timeline = new Timeline(OPTIONS);
+    timeline.play("main attacker");
+    timeline.push({ type: "stall", stall: "herblore-cape" });
+    stepTo(timeline, 3);
+    const source = timeline.scriptSource();
+    expect(source).toContain("export const recordedWave2: Script = function* (d) {");
+    expect(source).toContain(`yield* d.send(d.clicks.stall("herblore-cape"));`);
   });
 });

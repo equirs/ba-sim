@@ -14,7 +14,7 @@ import { PALETTE } from "./palette";
 import { paintRunners } from "./runner-painter";
 import type { ClickTarget, DisplayOptions, Frame, GameView } from "./view";
 
-/** Draws the game top-down onto a 2D canvas, following the defender. */
+/** Draws the game top-down onto a 2D canvas, following your player. */
 export class CanvasRenderer implements GameView {
   readonly camera = new Camera();
   private readonly ctx: CanvasRenderingContext2D;
@@ -32,10 +32,9 @@ export class CanvasRenderer implements GameView {
   }
 
   /** Draws a frame. The destination shows as soon as it is clicked, as the OSRS client's flag does. */
-  render({ game, progress, preview, hoveredTile }: Frame): void {
+  render({ game, player, progress, preview, hoveredTile }: Frame): void {
     this.resize();
     const { ctx, camera, options } = this;
-    const player = game.defender;
     const playerAt = positionAlong(player.previousPosition, player.stepsThisTick, progress);
     camera.center = playerAt;
 
@@ -58,7 +57,10 @@ export class CanvasRenderer implements GameView {
     if (options.showNpcTrueTiles) {
       game.runners.list.forEach((runner) => this.outlineTile(runner.position, PALETTE.npcTrueTile));
     }
-    this.drawPlayer(playerAt);
+    for (const { player: teammate } of game.participants.filter((participant) => participant.player !== player)) {
+      this.drawPlayer(positionAlong(teammate.previousPosition, teammate.stepsThisTick, progress), PALETTE.teammate);
+    }
+    this.drawPlayer(playerAt, PALETTE.player);
     paintRunners(ctx, camera, game, { progress, showState: options.showRunnerState });
   }
 
@@ -123,9 +125,9 @@ export class CanvasRenderer implements GameView {
     this.ctx.globalAlpha = 1;
   }
 
-  private drawPlayer(at: Point): void {
+  private drawPlayer(at: Point, color: string): void {
     const center = this.camera.toScreen(at);
-    this.ctx.fillStyle = PALETTE.player;
+    this.ctx.fillStyle = color;
     this.ctx.beginPath();
     this.ctx.arc(center.x, center.y, this.camera.tileSize * 0.3, 0, Math.PI * 2);
     this.ctx.fill();

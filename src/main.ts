@@ -15,7 +15,9 @@ import { ViewInput } from "./ui/input";
 import { InventoryPanel } from "./ui/inventory-panel";
 import { ReplayedClicks } from "./ui/replayed-clicks";
 import { bindMarkersPanel } from "./ui/markers-panel";
+import { EmotesPlugin } from "./ui/emotes-plugin";
 import { PresetSelect } from "./ui/preset-select";
+import { SeatSelect } from "./ui/seat-select";
 import { persistSettings } from "./ui/saved-settings";
 import { bindSettings, readOptions } from "./ui/settings-panel";
 import { bindSideViews } from "./ui/side-views";
@@ -25,11 +27,19 @@ const view = required(document, "#view");
 const side = required(document, "#side");
 const storage = browserStorage();
 
-// the preset picker's options must exist before its saved choice is restored
+// the pickers' options must exist before their saved choices are restored
 const presets = new PresetSelect(side);
+const seats = new SeatSelect(side);
+const emotes = new EmotesPlugin(side);
 persistSettings(side, storage);
 presets.showPreset();
 const timeline = new Timeline(readOptions(side));
+const syncSeats = () => {
+  seats.show(timeline.seats);
+  timeline.play(seats.selected());
+};
+syncSeats();
+seats.onChange((seat) => timeline.play(seat));
 const markers = new TileMarkers(storage);
 const display: DisplayOptions = {
   showFoodQuality: true,
@@ -78,7 +88,15 @@ const replayed = new ReplayedClicks();
 let gui: ClientGui | null = null;
 const hover = new ViewInput(view, { views, timeline, markers, gui: () => gui });
 void loadClientGui();
-bindSettings(side, timeline, { display, views, selectedPreset: () => presets.selected() }, pause);
+// the emotes tab resets as each wave starts
+const resetEmotes = () => gui?.resetEmotes(emotes.scrollTo());
+emotes.onChange(resetEmotes);
+const restarted = () => {
+  syncSeats();
+  resetEmotes();
+  pause();
+};
+bindSettings(side, timeline, { display, views, selectedPreset: () => presets.selected(), selectedSeat: () => seats.selected() }, restarted);
 bindSideViews(side);
 bindMarkersPanel(required(document, "#markers"), markers);
 
@@ -88,6 +106,7 @@ async function loadClientGui(): Promise<void> {
   const assets = await loadGuiAssets();
   if (assets !== null) {
     gui = new ClientGui(view, assets, display);
+    resetEmotes();
     required(document, "#inventory").closest(".panel")!.setAttribute("hidden", "");
   }
 }
@@ -103,16 +122,17 @@ function browserStorage(): Storage | null {
 
 function frame(now: number): void {
   clock.update(now);
-  const game = timeline.game;
+  const { game, player } = timeline;
   const progress = clock.progress(now);
   for (const command of replayed.update(game.ticks, progress, timeline.upcoming)) {
     gui?.showReplayedClick(command, views.active.clickPoint(command, game), now);
   }
   // recorded clicks show their destination as soon as they are made, as live ones do
-  const preview = previewMovement(game, game.defender, [...timeline.pending, ...replayed.clicked]);
-  views.render({ game, progress, preview, cameraTurn: cameraKeys.turn });
+  const preview = previewMovement(game, player, [...timeline.pending, ...replayed.clicked]);
+  views.render({ game, player, progress, preview, cameraTurn: cameraKeys.turn });
   gui?.render({
     game,
+    player,
     progress,
     msSinceTick: clock.msSinceTick(now),
     slots: timeline.shownInventory,

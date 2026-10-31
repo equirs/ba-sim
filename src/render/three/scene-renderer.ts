@@ -118,7 +118,7 @@ export class SceneRenderer implements GameView {
     this.lastFrameTime = now;
     this.orbit.turnByKeys(frame.cameraTurn, seconds);
     const terrain = this.showArena(game.map, game.region);
-    const player = game.defender;
+    const { player } = frame;
     const drawnAt = terrain.at(positionAlong(player.previousPosition, player.stepsThisTick, progress), FOCUS_HEIGHT);
     const focus = this.orbit.follow(drawnAt, seconds);
     this.camera.position.copy(this.orbit.positionFor(focus));

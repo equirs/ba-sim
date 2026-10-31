@@ -14,6 +14,7 @@ export class Hud {
   private readonly position: HTMLElement;
   private readonly hovered: HTMLElement;
   private readonly run: HTMLButtonElement;
+  private readonly cape: HTMLButtonElement;
 
   constructor(
     root: HTMLElement,
@@ -28,11 +29,13 @@ export class Hud {
     this.run = required(root, "[data-hud=run]");
     this.run.addEventListener("click", () => timeline.push({ type: "toggle-run" }));
     required(root, "[data-hud=emote]").addEventListener("click", () => timeline.push({ type: "emote" }));
+    this.cape = required(root, "[data-hud=cape]");
+    // teammates wear a Herblore cape for now
+    this.cape.addEventListener("click", () => timeline.push({ type: "stall", stall: "herblore-cape" }));
   }
 
   update(hoveredTile: Tile | null): void {
-    const game = this.timeline.game;
-    const player = game.defender;
+    const { game, player } = this.timeline;
     this.clock.textContent = `${waveSeconds(game.ticks).toFixed(1)}s · tick ${game.ticks}`;
     this.call.textContent = ITEM_NAMES[game.call];
     const repairing = player.activity?.kind === "repair";
@@ -42,6 +45,7 @@ export class Hud {
     this.hovered.textContent = hoveredTile === null ? "–" : `(${hoveredTile.x}, ${hoveredTile.y})`;
     this.run.textContent = player.running ? "Run: on" : "Run: off";
     this.run.setAttribute("aria-pressed", String(player.running));
+    this.cape.hidden = this.timeline.seat === "defender";
   }
 }
 

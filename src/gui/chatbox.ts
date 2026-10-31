@@ -2,6 +2,7 @@ import type { Point } from "../render/camera";
 import type { GameMessage } from "../sim/game";
 import type { TextRun } from "./bitmap-font";
 import type { GuiCanvas, Size } from "./gui-canvas";
+import { drawScrollbar } from "./scrollbar";
 import { SCROLLBAR_SPRITES, SPRITES } from "./sprites";
 
 // the chatbox of the resizable classic layout (161.96, holding interface 162) against the bottom-left corner: the chat
@@ -36,21 +37,17 @@ const SIDES = {
 type Side = (typeof SIDES)[keyof typeof SIDES];
 // the line above the input line, 15 pixels up from the frame's bottom (script 923)
 const DIVIDER_Y = FRAME.y + FRAME.height - 16;
-const THUMB_END = 5;
 
 /** How the chat draws with and without the transparent chatbox setting, from client scripts 84 and 923. */
 const STYLES = {
-  solid: { text: "#000000", input: "#0000ff", shadow: false, scrollbar: SCROLLBAR_SPRITES.solid, partAlpha: 1, arrowAlpha: 1 },
+  solid: { text: "#000000", input: "#0000ff", shadow: false, scrollbar: { parts: SCROLLBAR_SPRITES.solid, partAlpha: 1, arrowAlpha: 1 } },
   transparent: {
     text: "#ffffff",
     input: "#9070ff",
     shadow: true,
-    scrollbar: SCROLLBAR_SPRITES.transparent,
-    partAlpha: opacity(235),
-    arrowAlpha: opacity(180),
+    scrollbar: { parts: SCROLLBAR_SPRITES.transparent, partAlpha: opacity(235), arrowAlpha: opacity(180) },
   },
 } as const;
-type Style = (typeof STYLES)[keyof typeof STYLES];
 const SOLID_DIVIDER = "#807660";
 // the transparent chat darkens toward its bottom in strips, and fades its white lines out to the right
 const STRIPS = 20;
@@ -112,7 +109,9 @@ export function drawChatbox(canvas: GuiCanvas, { messages, name, pointer, transp
     { text: "*", color: style.input },
   ];
   font.draw(ctx, input, { x: FRAME.x, y: top + LINES.bottom + font.ascent }, style.shadow);
-  drawScrollbar(canvas, { x: scrollbarX, top, style, scrollHeight: Math.max(messages.length, shown) * LINES.height });
+  // scrolled to the bottom
+  const scrollHeight = Math.max(messages.length, shown) * LINES.height;
+  drawScrollbar(canvas, style.scrollbar, { x: scrollbarX, y: top + SCROLLBAR.y, height: SCROLLBAR.height, scrollHeight, position: 1 });
   drawTabBar(canvas, view.height - TAB_BAR_HEIGHT, pointer);
 }
 
@@ -133,34 +132,6 @@ function drawTransparentBackground(ctx: CanvasRenderingContext2D, top: number): 
     fill(ctx, "#ffffff", [FRAME.x + segment * i, top + DIVIDER_Y, segment, 1]);
   }
   ctx.globalAlpha = 1;
-}
-
-// the scrollbar scrolled to the bottom: arrows at the ends, and a thumb with rounded ends sized to the part shown
-function drawScrollbar({ ctx, assets }: GuiCanvas, { x, top, style, scrollHeight }: { x: number; top: number; style: Style; scrollHeight: number }): void {
-  const sprite = (id: number) => assets.sprites.get(id)!;
-  const parts = style.scrollbar;
-  const { width, height } = SCROLLBAR;
-  const y = top + SCROLLBAR.y;
-  const track = height - 2 * width;
-  const thumb = Math.max(2 * THUMB_END, Math.floor((height * track) / scrollHeight));
-  const thumbY = y + width + track - thumb;
-  ctx.globalAlpha = style.partAlpha;
-  tileDown(ctx, sprite(parts.track), x, [y + width, y + width + track]);
-  tileDown(ctx, sprite(parts.thumbMiddle), x, [thumbY + THUMB_END, thumbY + thumb - THUMB_END]);
-  ctx.drawImage(sprite(parts.thumbTop), x, thumbY);
-  ctx.drawImage(sprite(parts.thumbBottom), x, thumbY + thumb - THUMB_END);
-  ctx.globalAlpha = style.arrowAlpha;
-  ctx.drawImage(sprite(parts.up), x, y);
-  ctx.drawImage(sprite(parts.down), x, y + height - width);
-  ctx.globalAlpha = 1;
-}
-
-// repeats a sprite down from one y to another, cutting the last copy short
-function tileDown(ctx: CanvasRenderingContext2D, sprite: ImageBitmap, x: number, [from, to]: readonly [number, number]): void {
-  for (let y = from; y < to; y += sprite.height) {
-    const height = Math.min(sprite.height, to - y);
-    ctx.drawImage(sprite, 0, 0, sprite.width, height, x, y, sprite.width, height);
-  }
 }
 
 function drawTabBar({ ctx, assets }: GuiCanvas, top: number, pointer: Point | null): void {

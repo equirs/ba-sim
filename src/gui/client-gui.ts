@@ -2,6 +2,8 @@ import type { Point } from "../render/camera";
 import type { DisplayOptions } from "../render/view";
 import type { Command } from "../sim/commands";
 import type { Game } from "../sim/game";
+import type { Player } from "../sim/player";
+import type { Seat } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
 import { isFood, ITEM_NAMES, type ItemKind } from "../sim/items";
 import type { MenuEntry } from "../ui/context-menu";
@@ -14,7 +16,9 @@ import type { GuiAssets } from "./gui-assets";
 import { Minimap } from "./minimap";
 import { drawCursorTooltip, drawMouseover } from "./mouseover";
 import { RightClickMenu } from "./right-click-menu";
-import { drawSidePanel, inSidePanel, slotAt } from "./side-panel";
+import { EMOTES } from "./emote-list";
+import { emoteAt, inEmotesTab, scrollEmotes, scrollToEmote, type EmoteScrollMode } from "./emotes-tab";
+import { contentOrigin, drawSidePanel, inSidePanel, slotAt, tabAt, type SideTab } from "./side-panel";
 import type { GuiCanvas, Size } from "./gui-canvas";
 
 type Slots = readonly (ItemKind | null)[];
@@ -27,6 +31,7 @@ const PLAYER_NAME = "Defender";
 /** What the interface shows this frame. */
 export interface GuiFrame {
   readonly game: Game;
+  readonly player: Player;
   /** How far the current tick has advanced, from 0 to 1. */
   readonly progress: number;
   readonly msSinceTick: number;
@@ -52,6 +57,8 @@ export class ClientGui {
   private readonly minimap = new Minimap();
   private readonly ctx: CanvasRenderingContext2D;
   private replayedPress: { readonly slot: number; readonly until: number } | null = null;
+  private tab: SideTab = "inventory";
+  private emoteScroll = 0;
 
   constructor(
     area: HTMLElement,
@@ -99,18 +106,46 @@ export class ClientGui {
     return this.minimap.tileAt(this.size(), point);
   }
 
+  /** Returns the inventory slot under the point, or null if the inventory tab is closed. */
   slotAt(point: Point): number | null {
-    return slotAt(this.size(), point);
+    return this.tab === "inventory" ? slotAt(this.size(), point) : null;
   }
 
-  /** Returns the options of the interface under the point, for the inventory as shown. */
-  optionsAt(slots: Slots, point: Point, shift: boolean): MenuOption[] {
+  /** Opens the side panel tab whose icon is under the point, and returns whether there was one. */
+  pressTab(point: Point): boolean {
+    const tab = tabAt(this.size(), point);
+    if (tab !== null) {
+      this.tab = tab;
+    }
+    return tab !== null;
+  }
+
+  /** Scrolls the list under the point by wheel notches, and returns whether there was one. */
+  scroll(point: Point, notches: number): boolean {
+    if (this.tab !== "emotes" || !inEmotesTab(contentOrigin(this.size()), point)) {
+      return false;
+    }
+    this.emoteScroll = scrollEmotes(this.emoteScroll, notches);
+    return true;
+  }
+
+  /** Scrolls the emotes tab as it resets at the wave's start, to the emote if one is given, else to the top. */
+  resetEmotes(scrollTo: { readonly emote: number; readonly mode: EmoteScrollMode } | null): void {
+    this.emoteScroll = scrollTo === null ? 0 : scrollToEmote(scrollTo.emote, scrollTo.mode);
+  }
+
+  /** Returns the options of the interface under the point, for the inventory as shown and the seat played. */
+  optionsAt(slots: Slots, point: Point, shift: boolean, seat: Seat): MenuOption[] {
+    if (this.tab === "emotes") {
+      const emote = emoteAt(contentOrigin(this.size()), point, this.emoteScroll);
+      return emote === null ? [] : emoteOptions(emote, seat);
+    }
     const slot = this.slotAt(point);
     return slot === null ? [] : slotOptions(slots, slot, shift);
   }
 
   /** Draws the interface, with tooltips for the options under the pointer while the menu is closed. */
-  render({ game, progress, msSinceTick, slots, pointer, options, yaw, destination }: GuiFrame): void {
+  render({ game, player, progress, msSinceTick, slots, pointer, options, yaw, destination }: GuiFrame): void {
     const view = this.size();
     const ratio = window.devicePixelRatio || 1;
     if (this.canvas.width !== Math.round(view.width * ratio) || this.canvas.height !== Math.round(view.height * ratio)) {
@@ -126,7 +161,7 @@ export class ClientGui {
     // the client draws the cross with the game view, under its interfaces
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, game, msSinceTick);
-    this.minimap.draw(canvas, { game, progress, yaw, destination });
+    this.minimap.draw(canvas, { game, player, progress, yaw, destination });
     drawChatbox(canvas, {
       messages: game.messages,
       name: PLAYER_NAME,
@@ -136,6 +171,8 @@ export class ClientGui {
     });
     const highlighted = this.display.highlightCalledFood ? game.call : null;
     drawSidePanel(canvas, {
+      tab: this.tab,
+      emoteScroll: this.emoteScroll,
       slots,
       held: this.drag.held ?? this.replayedHold(now),
       highlighted,
@@ -174,4 +211,17 @@ function slotOptions(slots: Slots, slot: number, shift: boolean): MenuOption[] {
   }
   const destroy: MenuOption = { action: "Destroy", target, command: { type: "destroy", slot } };
   return shift ? [destroy, drop] : [drop, destroy];
+}
+
+// emotes the sim plays: the zombie hand as a short stall, and the skill cape as a Herblore cape a teammate wears
+function emoteOptions(index: number, seat: Seat): MenuOption[] {
+  const { name } = EMOTES[index]!;
+  const target = { name, kind: "item" } as const;
+  if (name === "Zombie Hand") {
+    return [{ action: "Perform", target, command: { type: "emote" } }];
+  }
+  if (name === "Skill Cape" && seat !== "defender") {
+    return [{ action: "Perform", target, command: { type: "stall", stall: "herblore-cape" } }];
+  }
+  return [];
 }

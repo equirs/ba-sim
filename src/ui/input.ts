@@ -1,6 +1,7 @@
 import type { ClientGui } from "../gui/client-gui";
 import type { TileMarkers } from "../markers/tile-markers";
 import type { Point } from "../render/camera";
+import type { ClickTarget } from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { Tile } from "../sim/tile";
@@ -124,6 +125,9 @@ export class ViewInput {
     if (event.button !== 0) {
       return false;
     }
+    if (gui.pressTab(point)) {
+      return true;
+    }
     // a click on the minimap walks there at once, without a menu option
     const mapped = gui.minimapTileAt(point);
     if (mapped !== null) {
@@ -180,6 +184,9 @@ export class ViewInput {
 
   private zoom(event: WheelEvent): void {
     event.preventDefault();
+    if (this.parts.gui()?.scroll(this.pointIn(event), Math.sign(event.deltaY))) {
+      return;
+    }
     this.parts.views.active.zoom(event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
   }
 
@@ -187,9 +194,10 @@ export class ViewInput {
     const { timeline, gui } = this.parts;
     const covering = gui();
     if (covering?.covers(point)) {
-      return covering.optionsAt(timeline.shownInventory, point, shift);
+      return covering.optionsAt(timeline.shownInventory, point, shift, timeline.seat);
     }
-    const options = menuOptions(timeline.game, this.parts.views.active.targetsAt(point, timeline.game), this.tileAt(point));
+    const targets = this.parts.views.active.targetsAt(point, timeline.game);
+    const options = menuOptions(timeline.game, timeline.seat === "defender" ? targets : targets.filter(isGroundItems), this.tileAt(point));
     return shift ? shiftWalk(options) : options;
   }
 
@@ -216,4 +224,9 @@ export class ViewInput {
 function shiftWalk(options: readonly MenuOption[]): MenuOption[] {
   const walk = options.find((option) => option.command.type === "walk");
   return walk === undefined ? [...options] : [walk, ...options.filter((option) => option !== walk)];
+}
+
+// only the defender can stock from the dispenser or fix traps
+function isGroundItems(target: ClickTarget): boolean {
+  return target.kind === "ground-items";
 }

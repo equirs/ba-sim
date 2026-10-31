@@ -11,6 +11,7 @@ export const PALETTE = {
   destination: "#ff3b30",
   landing: "#4ff0ff",
   player: "#4fa3ff",
+  teammate: "#a8b3bf",
   trueTile: "#4ff0ff",
   // RuneLite's NPC Indicators default
   npcTrueTile: "#00ffff",

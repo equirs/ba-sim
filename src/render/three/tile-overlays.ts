@@ -19,7 +19,7 @@ export class TileOverlays {
   private readonly outlines = new Pool(this.group, () => outline());
 
   /** Draws the frame's overlays and returns labels for the tile markers. */
-  update({ game, preview, hoveredTile }: Frame, terrain: Terrain, markers: readonly TileMarker[], options: DisplayOptions): Label[] {
+  update({ game, player, preview, hoveredTile }: Frame, terrain: Terrain, markers: readonly TileMarker[], options: DisplayOptions): Label[] {
     if (options.showPredictedPath) {
       preview.landings.forEach((landing) => this.shade(terrain, landing, PALETTE.landing, 0.1));
     }
@@ -34,7 +34,7 @@ export class TileOverlays {
     if (hoveredTile !== null) {
       this.outline(terrain, hoveredTile, PALETTE.wall);
     }
-    this.outline(terrain, game.defender.position, PALETTE.trueTile);
+    this.outline(terrain, player.position, PALETTE.trueTile);
     if (options.showNpcTrueTiles) {
       game.runners.list.forEach((runner) => this.outline(terrain, runner.position, PALETTE.npcTrueTile));
     }

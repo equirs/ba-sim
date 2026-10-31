@@ -2,6 +2,7 @@ import type { Point } from "../render/camera";
 import { positionAlong } from "../render/interpolate";
 import { placeRunners } from "../render/runner-placement";
 import type { Game } from "../sim/game";
+import type { Player } from "../sim/player";
 import { tile, type Tile } from "../sim/tile";
 import type { GuiCanvas, Size } from "./gui-canvas";
 import { SPRITES } from "./sprites";
@@ -33,6 +34,7 @@ const LOCAL_PLAYER = "#ffffff";
 /** The game as the minimap shows it this frame. */
 export interface MinimapFrame {
   readonly game: Game;
+  readonly player: Player;
   readonly progress: number;
   /** The camera's turn in radians, clockwise from north looking down. */
   readonly yaw: number;
@@ -68,7 +70,7 @@ export class Minimap {
 
   draw(canvas: GuiCanvas, frame: MinimapFrame): void {
     const { ctx, assets, view } = canvas;
-    const player = frame.game.defender;
+    const { player } = frame;
     // drawn positions are at tile centers
     const center = positionAlong(player.previousPosition, player.stepsThisTick, frame.progress);
     this.shown = { center, yaw: frame.yaw };
@@ -81,7 +83,7 @@ export class Minimap {
     ctx.drawImage(assets.sprites.get(SPRITES.minimapFrame)!, view.width - FRAME_WIDTH, 0);
   }
 
-  private drawMap({ assets }: GuiCanvas, { game, progress, yaw, destination }: MinimapFrame, center: Point): void {
+  private drawMap({ assets }: GuiCanvas, { game, player: you, progress, yaw, destination }: MinimapFrame, center: Point): void {
     const ctx = this.map;
     ctx.fillStyle = "#000000";
     ctx.fillRect(0, 0, MAP.size, MAP.size);
@@ -97,7 +99,7 @@ export class Minimap {
     const onMap = (at: Point, sprite: ImageBitmap) => drawOnMap(ctx, sprite, at, { center, yaw });
     game.ground.all().forEach((item) => onMap({ x: item.tile.x + 0.5, y: item.tile.y + 0.5 }, dots[DOTS.item]!));
     placeRunners(game.runners.list, progress).forEach(({ center: at }) => onMap(at, dots[DOTS.npc]!));
-    game.participants.slice(1).forEach(({ player }) => {
+    game.participants.filter(({ player }) => player !== you).forEach(({ player }) => {
       onMap(positionAlong(player.previousPosition, player.stepsThisTick, progress), dots[DOTS.player]!);
     });
     if (destination !== null) {
