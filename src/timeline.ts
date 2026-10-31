@@ -60,6 +60,10 @@ export class Timeline {
     return seatsOf(this.scrollOrder);
   }
 
+  get order(): ScrollOrder {
+    return this.scrollOrder;
+  }
+
   /** Returns the player of the seat you play. */
   get player(): Player {
     return this.scripted.playerOf(this.you)!;

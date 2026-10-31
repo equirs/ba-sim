@@ -72,7 +72,11 @@ export class ScriptedGame {
   private readonly players: SeatedPlayer[] = [];
 
   /** Seats the players in the order given. The defender always plays, idle if no play names their seat. */
-  constructor(options: GameOptions, plays: readonly SeatPlay[], scrollOrder: ScrollOrder = "AAHCD") {
+  constructor(
+    options: GameOptions,
+    plays: readonly SeatPlay[],
+    readonly scrollOrder: ScrollOrder = "AAHCD",
+  ) {
     const defenderPlay = plays.find((play) => play.seat === "defender");
     const defenderInput = new InputQueue();
     const commands = new Map<number, readonly Command[]>();

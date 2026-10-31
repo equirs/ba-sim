@@ -1,4 +1,4 @@
-import { SEAT_ROLES, type Seat } from "../sim/scroll-order";
+import { SEAT_ROLES, seatName, type ScrollOrder, type Seat } from "../sim/scroll-order";
 import { required } from "./dom";
 
 /** The picker for the seat you play, which lists the seats of the scroll order in play. */
@@ -15,10 +15,10 @@ export class SeatSelect {
     return this.select.value as Seat;
   }
 
-  /** Lists the seats, keeping the pick if they include it and picking the defender otherwise. */
-  show(seats: readonly Seat[]): void {
+  /** Lists the seats by their names in the order, keeping the pick if they include it and picking the defender otherwise. */
+  show(seats: readonly Seat[], order: ScrollOrder = "AAHCD"): void {
     const picked = this.select.value;
-    this.select.replaceChildren(...seats.map((seat) => option(seat)));
+    this.select.replaceChildren(...seats.map((seat) => option(seat, seatName(order, seat))));
     this.select.value = seats.some((seat) => seat === picked) ? picked : "defender";
   }
 
@@ -27,9 +27,9 @@ export class SeatSelect {
   }
 }
 
-function option(seat: Seat): HTMLOptionElement {
+function option(seat: Seat, name: string): HTMLOptionElement {
   const element = document.createElement("option");
   element.value = seat;
-  element.textContent = seat.charAt(0).toUpperCase() + seat.slice(1);
+  element.textContent = name.charAt(0).toUpperCase() + name.slice(1);
   return element;
 }

@@ -2,7 +2,7 @@ import type { ArenaLayout } from "./arena-layout";
 import type { Role } from "./game";
 import type { Tile } from "./tile";
 
-/** A place on the team, which sets the player's role. */
+/** A place on the team, which sets the player's role. Scroll orders can name it differently (see {@link seatName}). */
 export type Seat = "main attacker" | "2nd attacker" | "healer" | "2nd healer" | "collector" | "leech" | "defender";
 export type TeammateSeat = Exclude<Seat, "defender">;
 
@@ -20,11 +20,22 @@ export const SEAT_ROLES: Record<Seat, Role> = {
 /** The seats in scroll order, from the scroller in slot 1. Each lists the defender last, where the game spawns them. */
 export const SCROLL_ORDERS = {
   AAHCD: ["main attacker", "2nd attacker", "healer", "collector", "defender"],
-  AHHCD: ["main attacker", "healer", "2nd healer", "collector", "defender"],
+  AHHCD: ["main attacker", "2nd healer", "healer", "collector", "defender"],
   ACHLD: ["main attacker", "collector", "healer", "leech", "defender"],
 } as const satisfies Record<string, readonly Seat[]>;
 
 export type ScrollOrder = keyof typeof SCROLL_ORDERS;
+
+// the seats' names in orders that differ from the seat's own, e.g. duo heal's main healer
+const SEAT_NAMES: Partial<Record<ScrollOrder, Partial<Record<Seat, string>>>> = {
+  AHHCD: { "main attacker": "attacker", healer: "main healer" },
+  ACHLD: { "main attacker": "attacker" },
+};
+
+/** Returns the seat's name in the scroll order, e.g. "attacker" for the main attacker in a leech. */
+export function seatName(order: ScrollOrder, seat: Seat): string {
+  return SEAT_NAMES[order]?.[seat] ?? seat;
+}
 
 export function seatsOf(order: ScrollOrder): readonly Seat[] {
   return SCROLL_ORDERS[order];

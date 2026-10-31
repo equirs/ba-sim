@@ -35,7 +35,7 @@ persistSettings(side, storage);
 presets.showPreset();
 const timeline = new Timeline(readOptions(side));
 const syncSeats = () => {
-  seats.show(timeline.seats);
+  seats.show(timeline.seats, timeline.order);
   timeline.play(seats.selected());
 };
 syncSeats();

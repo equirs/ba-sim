@@ -3,7 +3,7 @@ import type { Game } from "../game";
 import { FOODS, isFood, type ItemKind } from "../items";
 import type { Player } from "../player";
 import { waveSeconds } from "../schedule";
-import type { Seat } from "../scroll-order";
+import { seatName, type Seat } from "../scroll-order";
 import type { Tile } from "../tile";
 import type { CommandLog, ScriptedGame } from "./scripted-game";
 
@@ -35,7 +35,7 @@ export function scriptSource(replay: ScriptedGame, seat: Seat, log: CommandLog):
     `import type { ${type} } from "../sim/scripting/script";`,
     `import { tile } from "../sim/tile";`,
     ``,
-    `/** The ${seat}'s clicks as recorded on wave ${options.wave} with seed ${options.seed}, where runners moved ${movements.join(", ")}. */`,
+    `/** The ${seatName(replay.scrollOrder, seat)}'s clicks as recorded on wave ${options.wave} with seed ${options.seed}, where runners moved ${movements.join(", ")}. */`,
     `export const recordedWave${options.wave}: ${type} = function* (d) {`,
     ...body.map((line) => `  ${line}`),
     `};`,
