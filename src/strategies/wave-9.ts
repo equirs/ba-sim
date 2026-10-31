@@ -1,9 +1,9 @@
 import { EAST_TRAP, WAVES_ONE_TO_NINE } from "../sim/arena-layout";
-import type { Direction } from "../sim/runners/runner";
+import type { Direction, Runner } from "../sim/runners/runner";
 import type { DefenderApi } from "../sim/scripting/defender-api";
 import type { DefenderScript, ScriptSteps } from "../sim/scripting/script";
 import type { Teammate } from "../sim/scripting/scripted-game";
-import { chebyshev, tile, type Tile } from "../sim/tile";
+import { chebyshev, sameTile, tile, type Tile } from "../sim/tile";
 import { collectorWaiting } from "./collector";
 import { hideFromHealerSpawn } from "./healers";
 import { HENKE_MAINSTACK, HENKE_TRAIL, NORTH_WEST_OF_TRAP } from "./henke";
@@ -26,34 +26,48 @@ const SECOND_ATTACKER_START = tile(24, 46);
 const LAST_RUNNER = 9;
 // a runner this close to the food north of the trap at 43.2 goes on to eat it
 const NEARBY = 4;
+// the runners that multikill on the trap food at the end, after stalling on the relure food
+const LAST_STACK = 5;
+const RELURE_FOOD = 2;
 
 /**
  * The 75s wave 9 strat. The defender hides from the 18s healer, sets up trap food and stall food, and repairs twice
- * before leaving at 49.8 to relure healers, while a collector renders the runners. The last 5 runners eat the stall
- * food, then multikill on the trap food. Fails to kill every runner by 75.0 in about 1 in 46 waves, mostly when runner 2
- * goes west.
+ * before leaving around 49.8 to relure healers, while a collector renders the runners. The last 5 runners eat the stall
+ * food, then multikill on the trap food. Fails to kill every runner by 75.0 in about 1 in 72 waves, mostly when runner 2
+ * goes west, or 5 later runners do.
  */
 export function waveNineSeventyFive(stockClick = PERFECT_STOCK_CLICK): DefenderScript {
   return function* (d) {
     yield* setUpAndRepair(d, stockClick);
     const deadByFirstRepair = d.game.runners.killed;
-    yield* restockTrapFood(d);
-    // otherwise runners 6 and 7 reach the relure food together, and both retarget the last food before eating it
-    if (deadByFirstRepair >= 3 && movedFirst(d, 6, "west") && movedFirst(d, 4, "south") && movedFirst(d, 5, "south")) {
-      yield* repairOnNorthFood(d);
+    // after an x w s s start, taking back the food north of the trap can crash the runners that target it
+    const eastFood = deadByFirstRepair >= 3 && movedFirst(d, 2, "west") && movedFirst(d, 3, "south") && movedFirst(d, 4, "south");
+    yield* restockTrapFood(d, eastFood ? NEXT_TO_TRAP : NORTH_OF_TRAP);
+    if (eastFood) {
+      yield* repairOnEastFood(d);
     } else {
-      // taken back before runners search at 43.8, so none crashes when it disappears
-      yield* d.waitUntilTime(43.2);
-      if (!runnerNear(d, NORTH_OF_TRAP)) {
-        yield* d.take(NORTH_OF_TRAP, d.call);
-        d.note("took back the food north of the trap");
-      }
-      yield* d.waitUntilTime(43.8);
-      yield* d.walkTo(NEXT_TO_TRAP);
-      yield* repairAgain(d);
+      // the POV's drop click on the north food
+      yield* d.waitUntilTime(41.4);
+      yield* d.dropCallOnArrival(1);
+      yield* repairOrBlockCrash(d);
     }
-    yield* dropLastFoodAndLeave(d);
+    yield* d.walkTo(HEALER_TRAPS);
   };
+}
+
+/**
+ * Drops food east of the trap and repairs on it, though the trap still has a charge: 3 runners died before it first
+ * broke, so the charges left are enough. Takes the food back after, and drops the last food 1 east as usual.
+ */
+function* repairOnEastFood(d: DefenderApi): ScriptSteps {
+  yield* d.dropCallOnArrival(1);
+  yield* d.waitUntil(() => d.game.traps.east.needsRepair || d.time >= 49.8);
+  yield* repairIfNeeded(d, "repaired on the food east of the trap");
+  if (d.game.ground.at(NEXT_TO_TRAP).some((item) => item.kind === d.call)) {
+    yield* d.take(NEXT_TO_TRAP, d.call);
+  }
+  yield* dropLastFood(d);
+  yield* takeBackSpareRelureFood(d);
 }
 
 /** Returns the teammates the 75s strat needs: a collector rendering the runners, and a 2a to multikill a last west runner. */
@@ -77,12 +91,46 @@ function* setUpAndRepair(d: DefenderApi, stockClick: number): ScriptSteps {
   yield* repairIfNeeded(d, "repaired the trap");
 }
 
-// repairs while standing on the food north of the trap, which holds runner 5 off it, then takes the food back
-function* repairOnNorthFood(d: DefenderApi): ScriptSteps {
-  yield* d.repair();
-  d.note("repaired from the north food");
-  yield* d.waitUntilTime(45.0);
-  yield* d.take(NORTH_OF_TRAP, d.call);
+function* repairOrBlockCrash(d: DefenderApi): ScriptSteps {
+  // taken back before runners search at 43.8, so none crashes when it disappears
+  yield* d.waitUntilTime(43.2);
+  if (!runnerNear(d, NORTH_OF_TRAP)) {
+    yield* d.take(NORTH_OF_TRAP, d.call);
+    d.note("took back the food north of the trap");
+  }
+  yield* d.waitUntilTime(43.8);
+  if (crashingNextToTrap(d)) {
+    yield* blockCrashThenRepair(d);
+    return;
+  }
+  yield* d.walkTo(NEXT_TO_TRAP);
+  yield* repairAgain(d);
+  yield* dropLastFood(d);
+  yield* takeBackSpareRelureFood(d);
+}
+
+// a runner whose food was eaten on the way to the tile east of the trap, still walking there to hard crash
+function crashingNextToTrap(d: DefenderApi): boolean {
+  return d.game.runners.list.some(
+    (runner) => !runner.dying && runner.target === null && sameTile(runner.destination, NEXT_TO_TRAP),
+  );
+}
+
+/**
+ * Stands south of the crashing runner, so a south crash walk can't take it out of lure range and it retargets the relure
+ * food instead. Repairs only once the runner on the north trap food has died, which leaves both charges for the rest.
+ */
+function* blockCrashThenRepair(d: DefenderApi): ScriptSteps {
+  yield* d.walkTo(SOUTH_EAST_OF_TRAP);
+  d.note("blocked a crash south");
+  yield* dropLastFood(d);
+  yield* d.waitUntil(() => !d.game.runners.list.some((runner) => runner.dying || targetsNorthFood(runner)));
+  yield* d.walkTo(NEXT_TO_TRAP);
+  yield* repairIfNeeded(d, "repaired the trap after the north food");
+}
+
+function targetsNorthFood(runner: Runner): boolean {
+  return runner.target !== null && sameTile(runner.target.tile, NORTH_OF_TRAP);
 }
 
 function* repairAgain(d: DefenderApi): ScriptSteps {
@@ -91,12 +139,28 @@ function* repairAgain(d: DefenderApi): ScriptSteps {
   yield* repairIfNeeded(d, "repaired the trap again");
 }
 
-function* dropLastFoodAndLeave(d: DefenderApi): ScriptSteps {
+function* dropLastFood(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(48.0);
   yield* d.walkTo(EAST_OF_TRAP);
   yield* d.waitUntilTime(49.8);
   yield* d.dropCall(1);
-  yield* d.walkTo(HEALER_TRAPS);
+}
+
+/**
+ * Takes back one of the two relure foods when a runner died early and only four are left, since a spare one holds a
+ * runner back from the last multikill. Leaves it if a runner already ate one.
+ */
+function* takeBackSpareRelureFood(d: DefenderApi): ScriptSteps {
+  const { runners } = d.game;
+  const left = runners.counts.total - runners.killed - runners.list.filter((runner) => runner.dying).length;
+  if (left > LAST_STACK - 1) {
+    return;
+  }
+  yield* d.walkTo(RELURE_TILE);
+  if (d.game.ground.at(RELURE_TILE).filter((item) => item.kind === d.call).length === RELURE_FOOD) {
+    yield* d.take(RELURE_TILE, d.call);
+    d.note("took back a relure food");
+  }
 }
 
 // drops trap food next to the trap, then a trail on the way to the Henke mainstack
@@ -129,15 +193,13 @@ function* relure(d: DefenderApi): ScriptSteps {
   yield* d.take(RELURE_TILE, lure);
 }
 
-// at the times a POV shows: on the north-west tile at 38.4, and drop clicks on the next tiles at 40.2 and 41.4
-function* restockTrapFood(d: DefenderApi): ScriptSteps {
+// at the times a POV shows: on the north-west tile at 38.4, and the relure food drop click at 40.2
+function* restockTrapFood(d: DefenderApi, next: Tile): ScriptSteps {
   yield* d.waitUntilTime(37.8);
   yield* d.startWalking(NORTH_WEST_OF_TRAP);
   yield* d.dropCallOnArrival(5, () => RELURE_TILE);
   yield* d.waitUntilTime(40.2);
-  yield* d.dropCallOnArrival(2, () => NORTH_OF_TRAP);
-  yield* d.waitUntilTime(41.4);
-  yield* d.dropCallOnArrival(1);
+  yield* d.dropCallOnArrival(RELURE_FOOD, () => next);
 }
 
 function* repairIfNeeded(d: DefenderApi, note: string): ScriptSteps {

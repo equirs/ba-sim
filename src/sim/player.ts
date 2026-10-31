@@ -8,8 +8,10 @@ import type { Trap } from "./trap";
 /** An action animation, which teammates see too. A reach is a pickup from an adjacent tile. */
 export type PlayerAnimation = { readonly kind: "stock" | "repair" | "emote" | "reach"; readonly tick: number };
 
-/** Something that stalls the player until it finishes, e.g. a repair. */
-export type Activity = { readonly kind: "repair"; readonly trap: Trap; readonly finishesOn: number };
+/** Something that freezes the player through the tick it finishes on, e.g. a repair or a skillcape emote. */
+export type Activity =
+  | { readonly kind: "repair"; readonly trap: Trap; readonly finishesOn: number }
+  | { readonly kind: "stall"; readonly finishesOn: number };
 
 export class Player {
   running = true;
@@ -21,11 +23,11 @@ export class Player {
   readonly inventory = new Inventory();
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
-  /** An activity in progress, which stalls the player until it finishes. */
+  /** An activity in progress, which freezes the player until it finishes. */
   activity: Activity | null = null;
   /** The action animation the player last started. */
   animation: PlayerAnimation | null = null;
-  /** Ticks left of an emote's movement stall. */
+  /** Ticks left of the zombie hand emote's movement stall, which still allows other actions. */
   stallTicks = 0;
   stalledLastTick = false;
   /** The tile the player turned to face since their last step, if any. */

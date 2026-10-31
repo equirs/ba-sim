@@ -3,6 +3,7 @@ import { InputQueue, type Controller } from "./sim/controller";
 import { Game, type GameOptions } from "./sim/game";
 import type { ItemKind } from "./sim/items";
 import type { Recording } from "./sim/scripting/scripted-game";
+import { scriptSource } from "./sim/scripting/script-export";
 
 /**
  * Owns the current game and records the defender's commands per tick, so the wave can be rebuilt at any earlier
@@ -49,6 +50,11 @@ export class Timeline {
   step(): void {
     this.game.tick();
     this.latest = Math.max(this.latest, this.game.ticks);
+  }
+
+  /** Returns a defender script's source that clicks as the current branch does, including its recorded future. */
+  scriptSource(): string {
+    return scriptSource(this.options, this.log, this.recording?.teammates);
   }
 
   /** Rebuilds the wave at the given tick, between 0 and the latest tick reached. Unapplied input is dropped. */

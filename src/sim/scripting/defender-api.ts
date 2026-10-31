@@ -7,6 +7,7 @@ import { sameTile, type Tile } from "../tile";
 import { previewMovement } from "../prediction";
 import { waveSeconds, waveTick } from "../schedule";
 import type { StallName } from "../stalls";
+import { Clicks } from "./clicks";
 import type { ScriptSteps } from "./script";
 
 export interface ScriptNote {
@@ -24,11 +25,14 @@ const WAIT_LIMIT = 300;
 export class DefenderApi {
   /** Points the script recorded, e.g. when it reached a tile, for sweep reports. */
   readonly notes: ScriptNote[] = [];
+  readonly clicks: Clicks;
 
   constructor(
     readonly game: Game,
     readonly player: Player,
-  ) {}
+  ) {
+    this.clicks = new Clicks(player);
+  }
 
   /** The last tick that finished. Commands sent now apply on the next one. */
   get tick(): number {
@@ -88,7 +92,7 @@ export class DefenderApi {
 
   /** Starts walking without waiting, e.g. to drop food on the way. */
   *startWalking(to: Tile): ScriptSteps {
-    yield* this.send({ type: "walk", target: to });
+    yield* this.send(this.clicks.walk(to));
   }
 
   /** Waits until the player's true tile is the tile, e.g. to drop food that lands a step further along the path. */
@@ -133,7 +137,7 @@ export class DefenderApi {
   *dropOnArrival(kind: ItemKind, count: number, thenWalkTo?: () => Tile | null): ScriptSteps {
     yield* this.waitUntil(() => this.ticksToArrive() === 0);
     const next = thenWalkTo?.() ?? null;
-    yield [...this.dropCommands(kind, count), ...(next === null ? [] : [{ type: "walk", target: next } as const])];
+    yield [...this.clicks.drop(kind, count), ...(next === null ? [] : [this.clicks.walk(next)])];
   }
 
   /** Returns how many ticks the player's current path takes, 0 when standing still. */
@@ -142,7 +146,7 @@ export class DefenderApi {
   }
 
   *drop(kind: ItemKind, count: number, perTick = 1): ScriptSteps {
-    const commands = this.dropCommands(kind, count);
+    const commands = this.clicks.drop(kind, count);
     for (let i = 0; i < commands.length; i += perTick) {
       yield commands.slice(i, i + perTick);
     }
@@ -150,12 +154,7 @@ export class DefenderApi {
 
   /** Drops food and walks on in the same tick, so the food lands on the player's tile before they move. */
   *dropAndWalk(kind: ItemKind, count: number, to: Tile): ScriptSteps {
-    yield [...this.dropCommands(kind, count), { type: "walk", target: to }];
-  }
-
-  private dropCommands(kind: ItemKind, count: number): Command[] {
-    const slots = this.player.inventory.slots.flatMap((item, slot) => (item === kind ? [slot] : [])).slice(0, count);
-    return slots.map((slot) => ({ type: "drop", slot }));
+    yield [...this.clicks.drop(kind, count), this.clicks.walk(to)];
   }
 
   /** Stocks up and waits until the food is in the inventory. */
@@ -172,17 +171,17 @@ export class DefenderApi {
 
   /** Does the zombie hand emote, which stalls movement. */
   *emote(): ScriptSteps {
-    yield* this.send({ type: "emote" });
+    yield* this.send(this.clicks.emote());
   }
 
-  /** Starts a stall, e.g. a skillcape emote. A scroller's stall also delays the wave's spawns and call changes. */
+  /** Starts a stall, e.g. a skillcape emote, which freezes the player. A scroller's stall also delays the wave. */
   *stall(name: StallName): ScriptSteps {
-    yield* this.send({ type: "stall", stall: name });
+    yield* this.send(this.clicks.stall(name));
   }
 
   /** Repairs the trap and waits until the repair finishes. */
   *repair(trap: TrapName = "east"): ScriptSteps {
-    yield* this.send({ type: "interact", target: { kind: "trap", trap } });
+    yield* this.send(this.clicks.repair(trap));
     yield* this.waitUntil(() => this.player.activity === null && this.player.interaction === null);
   }
 

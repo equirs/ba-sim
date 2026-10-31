@@ -15,11 +15,11 @@ export function stock(game: Game, player: Player): void {
   game.message("You fill up your inventory with food from the dispenser.");
 }
 
-/** Ends the player's repair, charging the trap. */
-export function finishRepair(player: Player): void {
+/** Ends the player's activity. A finished repair charges the trap. */
+export function finishActivity(player: Player): void {
   const activity = player.activity;
   player.activity = null;
-  if (activity !== null) {
+  if (activity?.kind === "repair") {
     player.inventory.remove("logs");
     activity.trap.charges = MAX_TRAP_CHARGES;
   }

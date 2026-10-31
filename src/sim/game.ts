@@ -2,7 +2,7 @@ import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } fro
 import { firstCall, nextCall } from "./calls";
 import type { Command, TrapName } from "./commands";
 import { InputQueue, type Controller } from "./controller";
-import { destroy, drop, finishRepair } from "./defender-actions";
+import { destroy, drop, finishActivity } from "./defender-actions";
 import { GroundItems } from "./ground-items";
 import { startInteraction, tryInteract } from "./interactions";
 import type { Food } from "./items";
@@ -125,8 +125,9 @@ export class Game {
   private readInput({ player, controller, scroller }: Participant): Command[] {
     const commands = controller.takeCommands(this, player);
     const appliesAtOnce = (command: Command) => ["drop", "destroy", "swap", "stall"].includes(command.type);
-    if (this.acceptsInput(player)) {
-      for (const command of commands.filter(appliesAtOnce)) {
+    for (const command of commands.filter(appliesAtOnce)) {
+      // a stall freezes the player at once, so later clicks are dropped
+      if (this.acceptsInput(player)) {
         if (command.type === "stall") {
           this.stall(player, command.stall, scroller);
         } else {
@@ -144,13 +145,13 @@ export class Game {
       player.stop();
       player.interaction = null;
     }
-    player.stallTicks = ticks;
+    player.activity = { kind: "stall", finishesOn: this.ticks + ticks - 1 };
     if (scroller) {
       this.schedule.stall(this.ticks, ticks);
     }
   }
 
-  // a repairing player ignores clicks, through the tick the repair finishes
+  // a repairing or stalled player ignores clicks, through the tick the activity finishes
   private acceptsInput(player: Player): boolean {
     return player.activity === null;
   }
@@ -158,10 +159,10 @@ export class Game {
   private tickParticipant(player: Player, commands: readonly Command[]): void {
     player.beginTick();
     if (player.activity !== null) {
-      // a repairing player ignores everything but the run toggle
+      // a busy player ignores everything but the run toggle
       commands.filter((command) => command.type === "toggle-run").forEach((command) => this.apply(player, command));
       if (this.ticks >= player.activity.finishesOn) {
-        finishRepair(player);
+        finishActivity(player);
       }
       return;
     }

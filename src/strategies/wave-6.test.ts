@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../sim/schedule";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
 import { collectorWaiting } from "./collector";
-import { waveSixFiftySeven } from "./wave-6";
+import { waveSixFiftySeven, waveSixSixty } from "./wave-6";
 
 const teammates = [collectorWaiting()];
 const results = sweep({ wave: 6, script: waveSixFiftySeven(), depth: 1, teammates });
@@ -34,5 +34,34 @@ describe("57s wave 6", () => {
     expect(alone.allDeadTick).toBeNull();
     const withCollector = play({ wave: 6, script: waveSixFiftySeven(), depth: 1, teammates }, ["s", "s", "s", "s", "s", "w"]);
     expect(waveSeconds(withCollector.allDeadTick!)).toBe(55.8);
+  });
+});
+
+describe("60s wave 6", () => {
+  const options = { wave: 6, script: waveSixSixty(), depth: 1, teammates };
+  const end = (seed: number, movements: string) => waveSeconds(play({ ...options, seed }, movements.split(" ")).allDeadTick!);
+
+  it("kills every runner by 57.0 when they all go south", () => {
+    expect(end(1, "s s s s s s")).toBeCloseTo(57.0);
+  });
+
+  // seed 4 holds runners 2 and 4 off the north food together
+  it("steps off the north food so the runners held off it soft crash", () => {
+    expect(end(4, "s s s s s s")).toBeCloseTo(57.0);
+  });
+
+  it("kills every runner by 57.0 in the recorded wave the strat came from", () => {
+    expect(end(1793422564605, "ss sw e ss w s")).toBeCloseTo(57.0);
+  });
+
+  it("recovers a first runner that goes west twice with food west of the hammer", () => {
+    const result = play({ ...options, seed: 1793424574768 }, "ww s w s s e".split(" "));
+    expect(result.notes.map((note) => note.label)).toContain("recovered a ww first runner");
+    expect(waveSeconds(result.allDeadTick!)).toBeCloseTo(57.0);
+  });
+
+  it("stays out of sight of the healers spawning at 12.0 and 24.0", () => {
+    const notes = sweep(options).flatMap((result) => result.notes);
+    expect(notes.filter((note) => note.label.startsWith("seen"))).toEqual([]);
   });
 });

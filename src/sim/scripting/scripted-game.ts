@@ -89,12 +89,19 @@ export class ScriptedGame {
     this.game.tick();
   }
 
-  /** Plays on until the runners are dead or time runs out, calling `onTick` after each tick. */
+  /** Plays on until the runners are dead, the wave is lost, or time runs out, calling `onTick` after each tick. */
   finish(maxTicks = DEFAULT_MAX_TICKS, onTick?: (game: Game) => void): void {
-    while (this.game.runners.allDeadTick === null && this.game.ticks < maxTicks) {
+    while (this.game.runners.allDeadTick === null && !this.isLost() && this.game.ticks < maxTicks) {
       this.tick();
       onTick?.(this.game);
     }
+  }
+
+  // a finished defender script never repairs again, so a broken trap with runners left can't kill them
+  private isLost(): boolean {
+    const { runners, traps, defender } = this.game;
+    const left = runners.counts.total - runners.killed - runners.list.filter((runner) => runner.dying).length;
+    return this.players[0]!.script.isFinished && traps.east.charges === 0 && defender.activity === null && left > 0;
   }
 
   recording(): Recording {

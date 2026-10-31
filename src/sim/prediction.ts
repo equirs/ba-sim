@@ -22,7 +22,8 @@ const MAX_TICKS = 128;
 export function previewMovement(game: Game, player: Player, pending: readonly Command[]): MovementPreview {
   const ghost = new Player(player.position);
   ghost.running = player.running;
-  ghost.stallTicks = player.stallTicks;
+  // a busy player stays put through the tick their activity finishes
+  ghost.stallTicks = player.activity === null ? player.stallTicks : player.activity.finishesOn - game.ticks;
   ghost.follow([...player.path]);
   if (player.activity === null) {
     // the player's steps are last tick's until the next tick begins

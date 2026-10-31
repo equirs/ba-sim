@@ -68,4 +68,26 @@ describe("stalls", () => {
     expect(positionsAfter("herblore-cape")).toEqual([tile(26, 46), tile(26, 46)]);
     expect(positionsAfter("mind-shield")).toEqual([tile(26, 46), WALK_TARGET]);
   });
+
+  it("drop clicks during the stall, unlike the zombie hand emote", () => {
+    const { game } = testGame();
+    const input = new InputQueue();
+    const main = game.addPlayer(MAIN_START, "attacker", input);
+    input.push({ type: "stall", stall: "herblore-cape" });
+    game.tick();
+    input.push({ type: "walk", target: WALK_TARGET });
+    tickTo(game, 20);
+    expect(main.position).toEqual(MAIN_START);
+  });
+
+  it("free the player on the tick after the stall", () => {
+    const { game } = testGame();
+    const input = new InputQueue();
+    const main = game.addPlayer(MAIN_START, "attacker", input);
+    input.push({ type: "stall", stall: "mind-shield" });
+    game.tick();
+    input.push({ type: "walk", target: WALK_TARGET });
+    game.tick();
+    expect(main.position).toEqual(tile(26, 46));
+  });
 });

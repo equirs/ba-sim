@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../sim/schedule";
+import { recordWave } from "../sim/scripting/scripted-game";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
 import { waveNineSeventyFive, waveNineTeammates } from "./wave-9";
 
@@ -22,15 +23,36 @@ describe("75s wave 9", () => {
   });
 
   it("takes back the food north of the trap at 43.2 when no runner is near it", () => {
-    const result = playMovements("s w s s e s s s s");
+    const result = playMovements("s w s e e s s s s");
     expect(noted(result, "took back the food north of the trap")).toBe(true);
     expect(end(result)).toBeCloseTo(73.8);
   });
 
-  it("repairs on the food north of the trap when runners 2 and 6 go west and three runners died by the first repair", () => {
-    const result = playMovements("s w s s s w s s s");
-    expect(noted(result, "repaired from the north food")).toBe(true);
+  it("blocks runner 5's crash south of the trap and repairs after runner 6 dies on the north food", () => {
+    const result = playMovements("s w e e s s s s s");
+    expect(noted(result, "blocked a crash south")).toBe(true);
+    expect(noted(result, "repaired the trap after the north food")).toBe(true);
     expect(end(result)).toBeCloseTo(73.8);
+  });
+
+  it.each(["w w s e s w s e s", "s w e s s w s s s"])("takes back a relure food when only four runners are left (%s)", (movements) => {
+    const result = playMovements(movements);
+    expect(noted(result, "took back a relure food")).toBe(true);
+    expect(end(result)).toBeCloseTo(73.8);
+  });
+
+  // seed 7 rolls the crash that taking back the north food would cause
+  it("repairs on food east of the trap after an x w s s start", () => {
+    const result = play({ ...options, seed: 7 }, "s w s s e s s s s".split(" "));
+    expect(noted(result, "repaired on the food east of the trap")).toBe(true);
+    expect(end(result)).toBeCloseTo(73.8);
+  });
+
+  it("ends a failed wave when the trap breaks after the defender's script has ended", () => {
+    const runnerMovements = "s s s s w w w w w".split(" ");
+    const recording = recordWave({ wave: 9, seed: 1, hammerEquipped: true, defenderLevel: 5, runnerMovements }, options);
+    expect(recording.allRunnersDead).toBe(false);
+    expect(waveSeconds(recording.ticks)).toBeCloseTo(76.2);
   });
 
   // the main stalls just before the 60.0 spawn check
