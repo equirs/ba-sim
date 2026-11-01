@@ -76,7 +76,9 @@ export function bindSettings(
       : movementsHint;
     onRestart();
   };
-  required(root, "[data-setting=restart]").addEventListener("click", restart);
+  for (const button of root.querySelectorAll("[data-setting=restart]")) {
+    button.addEventListener("click", restart);
+  }
   restart();
 }
 

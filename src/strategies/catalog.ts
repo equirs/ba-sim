@@ -1,4 +1,5 @@
 import type { Preset } from "../sim/scripting/preset";
+import type { ScriptInfo } from "../sim/scripting/script-info";
 import { collectorWaiting } from "./collector";
 import { waveOneCaveBlock } from "./wave-1";
 import { soloWaveFour } from "./wave-4";
@@ -76,6 +77,13 @@ export const PRESETS: readonly Preset[] = [
     scrollOrder: "AAHCD",
     defender: { script: tordontDoubleTen },
   },
+];
+
+/** The built-in scripts, each in a preset. */
+export const SCRIPTS: readonly ScriptInfo[] = [
+  ...new Set(
+    PRESETS.flatMap((p) => [p.defender.script, ...Object.values(p.teammates ?? {}).map((seat) => seat.script)]),
+  ),
 ];
 
 /** Returns the preset with the name. */

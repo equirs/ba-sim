@@ -31,6 +31,7 @@
         <div class="side__menu">
           <button type="button" class="button" data-open="settings">Settings</button>
           <button type="button" class="button" data-open="plugins">Plugins</button>
+          <button type="button" class="button" data-open="scripts">Scripts</button>
         </div>
         <section class="panel">
           <label class="panel__row"><span class="panel__label">POV</span>
@@ -51,15 +52,6 @@
               <option>9</option>
               <option>10</option>
             </select>
-          </label>
-          <label class="panel__field"><span class="panel__label">Preset</span>
-            <select data-setting="script">
-              <option value="">None</option>
-            </select>
-          </label>
-          <span class="panel__note" data-preset="summary" hidden></span>
-          <label class="panel__row"><span class="panel__label">Scroll order</span>
-            <select data-setting="scroll-order"></select>
           </label>
           <label class="panel__field"><span class="panel__label">Forced runner movements</span>
             <input type="text" data-setting="movements" placeholder="e.g. s, ws, e" spellcheck="false" />
@@ -103,6 +95,7 @@
           <label class="panel__check"><input type="checkbox" data-setting="hammer" checked /> Imcando hammer
             equipped</label>
           <span class="panel__note">These apply when the wave restarts.</span>
+          <button type="button" class="button" data-setting="restart">Restart wave</button>
         </div>
         <div class="panel">
           <span class="panel__heading">Interface</span>
@@ -119,6 +112,42 @@
           <span class="panel__heading">View</span>
           <label class="panel__check"><input type="checkbox" data-setting="three-d" /> 3D view</label>
         </div>
+      </section>
+      <section class="side__view" data-view="scripts" aria-label="Scripts" hidden>
+        <header class="side__view-header">Scripts<button type="button" class="side__close" data-close
+            aria-label="Close scripts">✕</button></header>
+        <div class="panel">
+          <span class="panel__heading">Team</span>
+          <label class="panel__field"><span class="panel__label">Preset</span>
+            <select data-setting="script">
+              <option value="">None</option>
+            </select>
+          </label>
+          <span class="panel__note" data-preset="summary" hidden></span>
+          <label class="panel__row"><span class="panel__label">Scroll order</span>
+            <select data-setting="scroll-order"></select>
+          </label>
+          <div class="panel__team" data-team></div>
+          <span class="panel__note">These apply when the wave restarts.</span>
+          <button type="button" class="button" data-setting="restart">Restart wave</button>
+        </div>
+        <div class="panel">
+          <span class="panel__heading">Yours</span>
+          <ul class="scripts__list" data-scripts="list"></ul>
+          <span class="panel__note" data-scripts="empty">None yet. Import a TypeScript file or paste one below.</span>
+        </div>
+        <div class="panel">
+          <span class="panel__heading">Add a script</span>
+          <label class="button">Import file<input type="file" accept=".ts,.js,text/plain" data-scripts="file" hidden /></label>
+          <textarea class="scripts__source" data-scripts="source" rows="8" spellcheck="false"
+            placeholder="Or paste a script's source"></textarea>
+          <button type="button" class="button" data-scripts="add">Add pasted script</button>
+          <span class="panel__note" data-scripts="status" aria-live="polite"></span>
+        </div>
+        <details class="plugin">
+          <summary>Built-in</summary>
+          <ul class="scripts__list" data-scripts="built-in"></ul>
+        </details>
       </section>
       <section class="side__view" data-view="plugins" aria-label="Plugins" hidden>
         <header class="side__view-header">Plugins<button type="button" class="side__close" data-close
@@ -174,6 +203,13 @@
       </section>
     </aside>
   </main>
+  <dialog class="source" data-source="dialog" aria-labelledby="source-title">
+    <div class="source__content">
+      <header class="side__view-header"><span id="source-title" data-source="title"></span><button type="button"
+          class="side__close" data-source="close" aria-label="Close source">✕</button></header>
+      <pre class="source__code"><code data-source="code"></code></pre>
+    </div>
+  </dialog>
   <script type="module" src="/src/main.ts"></script>
 </body>
 

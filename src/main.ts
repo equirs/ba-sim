@@ -17,6 +17,11 @@ import { ReplayedClicks } from "./ui/replayed-clicks";
 import { bindMarkersPanel } from "./ui/markers-panel";
 import { EmotesPlugin } from "./ui/emotes-plugin";
 import { PresetSelect } from "./ui/preset-select";
+import { ScriptsView } from "./ui/scripts-view";
+import { SourceViewer } from "./ui/source-viewer";
+import { TeamSelect } from "./ui/team-select";
+import { ScriptLibrary } from "./scripts/script-library";
+import { ScriptStore } from "./scripts/script-store";
 import { SeatSelect } from "./ui/seat-select";
 import { persistSettings } from "./ui/saved-settings";
 import { bindSettings, readOptions } from "./ui/settings-panel";
@@ -27,12 +32,29 @@ const view = required(document, "#view");
 const side = required(document, "#side");
 const storage = browserStorage();
 
+// your scripts load before the first wave, which may play them
+const library = await ScriptLibrary.load(new ScriptStore(storage));
 // the pickers' options must exist before their saved choices are restored
 const presets = new PresetSelect(side);
 const seats = new SeatSelect(side);
 const emotes = new EmotesPlugin(side);
 persistSettings(side, storage);
 presets.showPreset();
+const team = new TeamSelect(
+  side,
+  library,
+  { wave: () => presets.selectedWave(), order: () => presets.order(), preset: () => presets.preset() },
+  storage,
+);
+presets.onPresetPick((preset) => team.fill(preset));
+presets.onTeamChange(() => team.show());
+library.onChange(() => team.show());
+team.restore();
+new ScriptsView(
+  required(document, "[data-view=scripts]"),
+  library,
+  new SourceViewer(required<HTMLDialogElement>(document, "[data-source=dialog]")),
+);
 const timeline = new Timeline(readOptions(side));
 const syncSeats = () => {
   seats.show(timeline.order);
@@ -99,7 +121,7 @@ const restarted = () => {
 bindSettings(
   side,
   timeline,
-  { display, views, selectedTeam: () => presets.team(), selectedSeat: (order) => seats.seatIn(order) },
+  { display, views, selectedTeam: () => team.team(), selectedSeat: (order) => seats.seatIn(order) },
   restarted,
 );
 bindSideViews(side);

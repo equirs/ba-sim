@@ -23,8 +23,6 @@ const HIDDEN = 12345678;
 const FLAT_FACE = -1;
 const HIDDEN_FACE = -2;
 const TURN = 2048;
-// a see-through glow on the penance spawns, in dumps but not seen in game
-const UNSEEN_OBJECT_IDS: ReadonlySet<number> = new Set([20240]);
 
 // what a tile holds, in the order the client draws it: under a bridge, the dumped plane, then the plane above
 const LAYERS = ["belowFloor", "belowObjects", "floor", "objects", "upperFloor", "upperObjects"] as const;
@@ -59,7 +57,7 @@ export function buildClientScene(
     addFloor(cells.triangles(single(tile), "upperFloor"), cornersAt(tile, tile.heights), tile),
   );
   dump.objects
-    .filter((object) => object.model !== undefined && !skipObjects.has(object.id) && !UNSEEN_OBJECT_IDS.has(object.id))
+    .filter((object) => object.model !== undefined && !skipObjects.has(object.id))
     .forEach((object) => {
       const footprint = footprintOf(object, sizes);
       const layer = object.below === true ? "belowObjects" : object.plane !== undefined ? "upperObjects" : "objects";

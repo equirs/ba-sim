@@ -65,7 +65,9 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  font: bold 12px system-ui, sans-serif;
+  font:
+    bold 12px system-ui,
+    sans-serif;
 }
 
 .view__label {
@@ -122,7 +124,7 @@ body {
 
 .side__menu {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 6px;
   padding: 6px 12px;
   background: var(--panel);
@@ -265,7 +267,9 @@ body {
   overflow: hidden;
   aspect-ratio: 1;
   padding: 2px;
-  font: 600 10px system-ui, sans-serif;
+  font:
+    600 10px system-ui,
+    sans-serif;
   color: #000;
   background: var(--slot);
   border: 0;
@@ -331,4 +335,91 @@ body {
     border-top: 3px solid var(--panel-border);
     max-height: 45vh;
   }
+}
+
+.panel__team {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.panel__team .panel__row {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr);
+}
+
+.panel__team select {
+  min-width: 0;
+}
+
+.scripts__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scripts__item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.scripts__buttons {
+  display: flex;
+  gap: 4px;
+}
+
+.scripts__item .panel__note {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+
+.scripts__name {
+  overflow-wrap: anywhere;
+}
+
+.scripts__source {
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  padding: 4px 6px;
+  color: var(--text);
+  background: var(--panel-border);
+  border: 1px solid #000;
+  resize: vertical;
+}
+
+.source {
+  width: min(900px, calc(100vw - 32px));
+  height: min(80vh, 900px);
+  padding: 0;
+  color: var(--text);
+  background: var(--panel-border);
+  border: 1px solid #000;
+}
+
+.source::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.source__content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.source__code {
+  flex: 1;
+  margin: 0;
+  padding: 8px 12px;
+  overflow: auto;
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+  color: var(--muted);
+  tab-size: 2;
 }

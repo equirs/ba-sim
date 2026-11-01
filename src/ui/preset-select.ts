@@ -1,5 +1,4 @@
-import { presetWave, type Preset } from "../sim/scripting/preset";
-import type { Team } from "../sim/scripting/scripted-game";
+import type { Preset } from "../sim/scripting/preset";
 import { SCROLL_ORDERS, type ScrollOrder } from "../sim/scroll-order";
 import { PRESETS } from "../strategies/catalog";
 import { required } from "./dom";
@@ -38,12 +37,16 @@ export class PresetSelect {
     });
   }
 
-  /** Returns the team in the chosen scroll order, with the picked preset's scripts if there is one. */
-  team(): Team {
-    const preset = this.preset();
-    return preset === null
-      ? { scrollOrder: this.chosenOrder() }
-      : presetWave(preset, { scrollOrder: this.chosenOrder() });
+  preset(): Preset | null {
+    return PRESETS.find((preset) => preset.name === this.presets.value) ?? null;
+  }
+
+  order(): ScrollOrder {
+    return this.scrollOrder.value in SCROLL_ORDERS ? (this.scrollOrder.value as ScrollOrder) : "AAHCD";
+  }
+
+  selectedWave(): number {
+    return Number(this.wave.value);
   }
 
   /** Shows the picked preset's summary, e.g. after the picks are restored from storage. */
@@ -54,12 +57,16 @@ export class PresetSelect {
     this.summary.hidden = preset === null;
   }
 
-  private preset(): Preset | null {
-    return PRESETS.find((preset) => preset.name === this.presets.value) ?? null;
+  /** Calls the listener when a preset is picked, with null when none is. */
+  onPresetPick(listener: (preset: Preset | null) => void): void {
+    this.presets.addEventListener("change", () => listener(this.preset()));
   }
 
-  private chosenOrder(): ScrollOrder {
-    return this.scrollOrder.value in SCROLL_ORDERS ? (this.scrollOrder.value as ScrollOrder) : "AAHCD";
+  /** Calls the listener when the wave or scroll order changes, which changes the seats and the scripts that fit. */
+  onTeamChange(listener: () => void): void {
+    this.wave.addEventListener("change", listener);
+    this.scrollOrder.addEventListener("change", listener);
+    this.presets.addEventListener("change", listener);
   }
 }
 
