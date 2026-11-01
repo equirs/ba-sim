@@ -31,6 +31,8 @@ export const PLAYER_MEMBERS = {
   time: "get",
   call: "get",
   note: "act",
+  mark: "act",
+  unmark: "act",
   ticksToArrive: "read",
   send: "step",
   wait: "step",

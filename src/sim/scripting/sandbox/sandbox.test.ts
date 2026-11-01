@@ -4,7 +4,7 @@ import { DefenderApi } from "../defender-api";
 import { GameView, PlayerView } from "../game-view";
 import { PlayerApi } from "../player-api";
 import { scriptOf, type DefenderScriptInfo, type ScriptInfo, type TeammateScriptInfo } from "../script-info";
-import { recordWave, type RecordedTeammate, type Recording } from "../scripted-game";
+import { recordWave, ScriptedGame, type RecordedTeammate, type Recording } from "../scripted-game";
 import { DEFENDER_MEMBERS, PLAYER_MEMBERS } from "./members";
 import { loadNativeScript } from "./native-script";
 import { loadSandbox, type Sandbox } from "./sandbox";
@@ -241,6 +241,23 @@ export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1]
     expect(recording.failures).toEqual([
       { seat: "defender", failure: { message: expect.stringMatching(/^TypeError: /), tick: 2, line: 9 } },
     ]);
+  });
+
+  it("marks tiles from the sandbox until the script ends", () => {
+    const script = defenderOnly(`d.mark(tile(30, 30), "here", "red"); yield* d.wait(3);`).replace(
+      "import { defenderScript }",
+      "import { defenderScript, tile }",
+    );
+    const game = new ScriptedGame(OPTIONS, [
+      { seat: "defender", script: scriptOf(sandbox.script(script) as DefenderScriptInfo) },
+    ]);
+    game.tick();
+    expect(game.marksAt(1)).toEqual([{ seat: "defender", tile: { x: 30, y: 30 }, label: "here", color: "#ffff00" }]);
+    while (game.game.ticks < 5) {
+      game.tick();
+    }
+    expect(game.marksAt(5)).toEqual([]);
+    game.dispose();
   });
 
   it("stops a script that yields something other than commands", () => {

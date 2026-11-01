@@ -29,7 +29,24 @@ export class TileMarkers {
   }
 
   isMarked(regionId: number, t: Tile): boolean {
-    return this.markers.some((marker) => matches(marker, regionId, t));
+    return this.markerAt(regionId, t) !== undefined;
+  }
+
+  markerAt(regionId: number, t: Tile): TileMarker | undefined {
+    return this.markers.find((marker) => matches(marker, regionId, t));
+  }
+
+  /** Labels a marked tile, or removes its label when empty. */
+  setLabel(regionId: number, t: Tile, label: string): void {
+    this.update(regionId, t, (marker) => {
+      const { regionId: id, regionX, regionY, z, color } = marker;
+      return { regionId: id, regionX, regionY, z, color, ...(label === "" ? {} : { label }) };
+    });
+  }
+
+  /** Colors a marked tile, in RuneLite's "#AARRGGBB". */
+  setColor(regionId: number, t: Tile, color: string): void {
+    this.update(regionId, t, (marker) => ({ ...marker, color }));
   }
 
   toggle(regionId: number, t: Tile): void {
@@ -63,6 +80,11 @@ export class TileMarkers {
     this.markers.push(...added);
     this.save();
     return added.length;
+  }
+
+  private update(regionId: number, t: Tile, change: (marker: TileMarker) => TileMarker): void {
+    this.markers = this.markers.map((marker) => (matches(marker, regionId, t) ? change(marker) : marker));
+    this.save();
   }
 
   private save(): void {
@@ -109,13 +131,27 @@ function isMarker(value: unknown): value is TileMarker {
   );
 }
 
-/** Converts RuneLite's "#AARRGGBB" to a CSS color. */
+/** Returns the markers to draw: yours, with scripts' marks in place of yours on the same tiles while they last. */
+export function shownMarkers(yours: readonly TileMarker[], scripts: readonly TileMarker[]): TileMarker[] {
+  const covered = (marker: TileMarker) =>
+    scripts.some((mark) => mark.regionX === marker.regionX && mark.regionY === marker.regionY);
+  return [...yours.filter((marker) => !covered(marker)), ...scripts];
+}
+
+/** Returns a marker that draws as a script's mark, whose color is "#rrggbb". */
+export function scriptMarker(regionId: number, mark: { tile: Tile; label: string; color: string }): TileMarker {
+  const { tile, label, color } = mark;
+  const marker = { regionId, regionX: tile.x, regionY: tile.y, z: 0, color: `#FF${color.slice(1).toUpperCase()}` };
+  return label === "" ? marker : { ...marker, label };
+}
+
 /** Returns a marker's color as "#rrggbb", without its alpha, e.g. for 3D materials. */
 export function opaqueColor(argb: string): string {
   const hex = argb.replace("#", "");
   return /^[0-9a-fA-F]{8}$/.test(hex) ? `#${hex.slice(2)}` : "#ffff00";
 }
 
+/** Converts RuneLite's "#AARRGGBB" to a CSS color. */
 export function cssColor(argb: string): string {
   const hex = argb.replace("#", "");
   if (!/^[0-9a-fA-F]{8}$/.test(hex)) {

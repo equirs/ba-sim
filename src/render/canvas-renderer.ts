@@ -1,4 +1,4 @@
-import type { TileMarkers } from "../markers/tile-markers";
+import { shownMarkers, type TileMarkers } from "../markers/tile-markers";
 import type { Tile } from "../sim/tile";
 import type { Command } from "../sim/commands";
 import type { Game } from "../sim/game";
@@ -32,7 +32,7 @@ export class CanvasRenderer implements GameView {
   }
 
   /** Draws a frame. The destination shows as soon as it is clicked, as the OSRS client's flag does. */
-  render({ game, player, progress, preview, hoveredTile }: Frame): void {
+  render({ game, player, progress, preview, hoveredTile, editorTile, scriptMarks }: Frame): void {
     this.resize();
     const { ctx, camera, options } = this;
     const playerAt = positionAlong(player.previousPosition, player.stepsThisTick, progress);
@@ -41,11 +41,15 @@ export class CanvasRenderer implements GameView {
     ctx.fillStyle = PALETTE.void;
     ctx.fillRect(0, 0, camera.width, camera.height);
     paintMap(ctx, camera, game.map);
-    paintMarkers(ctx, camera, this.markers.inRegion(game.region));
+    paintMarkers(ctx, camera, shownMarkers(this.markers.inRegion(game.region), scriptMarks));
     paintObjects(ctx, camera, game);
     paintGroundItems(ctx, camera, game.ground.all(), options.showFoodQuality);
     if (hoveredTile !== null) {
       this.outlineTile(hoveredTile, PALETTE.hover);
+    }
+    if (editorTile !== null) {
+      this.fillTile(editorTile, PALETTE.editorTile, 0.3);
+      this.outlineTile(editorTile, PALETTE.editorTile);
     }
     if (options.showPredictedPath) {
       preview.landings.forEach((landing) => this.fillTile(landing, PALETTE.landing, 0.1));

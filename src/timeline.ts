@@ -12,6 +12,7 @@ import {
   type Recording,
   type ScriptPlay,
   type SeatFailure,
+  type SeatMark,
   type SeatPlay,
   type Team,
 } from "./sim/scripting/scripted-game";
@@ -184,6 +185,11 @@ export class Timeline {
       this.frontier.finish();
     }
     this.show(Math.min(tick, this.latestTick));
+  }
+
+  /** The tiles scripts have marked by the shown tick, which scrubbing reads from the scripts' last run. */
+  get scriptMarks(): readonly SeatMark[] {
+    return this.frontier.marksAt(this.game.ticks);
   }
 
   /** The errors that stopped scripts on the current branch. */

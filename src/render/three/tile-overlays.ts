@@ -20,8 +20,8 @@ import type { Terrain } from "./terrain";
 const OUTLINE_INSET = 0.04;
 
 /**
- * Shades and outlines tiles on the floor, following its slopes: hover, the player's and runners' true tiles,
- * destination, predicted path and tile markers. Like RuneLite's overlays, they draw over the whole scene.
+ * Shades and outlines tiles on the floor, following its slopes: hover, the script editor's tile, the player's and
+ * runners' true tiles, destination, predicted path and tile markers. Like RuneLite's overlays, they draw over the whole scene.
  */
 export class TileOverlays {
   readonly group = new Group();
@@ -30,7 +30,7 @@ export class TileOverlays {
 
   /** Draws the frame's overlays and returns labels for the tile markers. */
   update(
-    { game, player, preview, hoveredTile }: Frame,
+    { game, player, preview, hoveredTile, editorTile }: Frame,
     terrain: Terrain,
     markers: readonly TileMarker[],
     options: DisplayOptions,
@@ -48,6 +48,10 @@ export class TileOverlays {
     });
     if (hoveredTile !== null) {
       this.outline(terrain, hoveredTile, PALETTE.wall);
+    }
+    if (editorTile !== null) {
+      this.shade(terrain, editorTile, PALETTE.editorTile, 0.3);
+      this.outline(terrain, editorTile, PALETTE.editorTile);
     }
     this.outline(terrain, player.position, PALETTE.trueTile);
     if (options.showNpcTrueTiles) {

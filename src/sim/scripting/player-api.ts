@@ -10,6 +10,7 @@ import { sameTile, type Tile } from "../tile";
 import type * as BaSim from "./module/api";
 import type { ScriptSteps } from "./module/api";
 import { Clicks } from "./clicks";
+import { markChange, type MarkChange } from "./script-marks";
 import { GameView, PlayerView } from "./game-view";
 
 export interface ScriptNote {
@@ -23,6 +24,8 @@ const WAIT_LIMIT = 300;
 export class PlayerApi implements BaSim.PlayerApi {
   /** Points the script recorded with `note`. */
   readonly notes: ScriptNote[] = [];
+  /** The tiles the script marked and unmarked. */
+  readonly markChanges: MarkChange[] = [];
   readonly clicks: Clicks;
   readonly game: GameView;
   readonly me: PlayerView;
@@ -48,6 +51,14 @@ export class PlayerApi implements BaSim.PlayerApi {
 
   get call(): Food {
     return this.game.call;
+  }
+
+  mark(at: Tile, label?: string, color?: string): void {
+    this.markChanges.push(markChange(this.tick, at, { label, color }));
+  }
+
+  unmark(at: Tile): void {
+    this.markChanges.push(markChange(this.tick, at, null));
   }
 
   note(label: string): void {

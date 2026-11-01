@@ -1,6 +1,7 @@
 import type { EditorChannel, EditorMessage, FailureReport } from "../scripts/editor-channel";
 import type { ScriptLibrary } from "../scripts/script-library";
 import { waveSeconds } from "../sim/schedule";
+import type { Tile } from "../sim/tile";
 import type { Timeline } from "../timeline";
 import type { TeamSelect } from "./team-select";
 
@@ -22,6 +23,8 @@ export interface EditorTargets {
   readonly restart: () => void;
   /** Called after a script from the editor replaced one in the wave, e.g. to pause it. */
   readonly onApply: () => void;
+  /** Outlines the tile the editor points at, or none. */
+  readonly pointAt: (tile: Tile | null) => void;
 }
 
 /** The game window's end of the editor channel: it plays what the editor saves, and reports scripts' failures. */
@@ -30,13 +33,21 @@ export class EditorLink {
     private readonly channel: EditorChannel,
     private readonly targets: EditorTargets,
   ) {
-    channel.on((message) => {
-      if (message.type === "apply") {
+    channel.on((message) => this.receive(message));
+  }
+
+  private receive(message: EditorMessage): void {
+    switch (message.type) {
+      case "apply":
         void this.apply(message);
-      } else if (message.type === "hello") {
+        break;
+      case "hello":
         this.sendFailures();
-      }
-    });
+        break;
+      case "point-at-tile":
+        this.targets.pointAt(message.tile);
+        break;
+    }
   }
 
   /** Opens the editor at the slot, or shows the slot in the editor that is open. */

@@ -1,7 +1,7 @@
 import "./style.css";
 import { TickClock } from "./engine/tick-clock";
 import type { ClientGui } from "./gui/client-gui";
-import { TileMarkers } from "./markers/tile-markers";
+import { scriptMarker, TileMarkers } from "./markers/tile-markers";
 import { CanvasRenderer } from "./render/canvas-renderer";
 import type { DisplayOptions } from "./render/view";
 import { ViewSwitch } from "./render/view-switch";
@@ -130,6 +130,9 @@ const editorLink = new EditorLink(new EditorChannel(), {
     syncSeats();
     pause();
   },
+  pointAt: (tile) => {
+    views.editorTile = tile;
+  },
 });
 persistOpen(required<HTMLDetailsElement>(side, "[data-team=section]"), storage, "ba-sim.team-open");
 required(side, "[data-team=open-editor]").addEventListener("click", () => editorLink.open(seats.slot));
@@ -171,7 +174,8 @@ function frame(now: number): void {
   }
   // recorded clicks show their destination as soon as they are made, as live ones do
   const preview = previewMovement(game, player, [...timeline.pending, ...replayed.clicked]);
-  views.render({ game, player, progress, preview, cameraTurn: cameraKeys.turn });
+  const scriptMarks = timeline.scriptMarks.map((mark) => scriptMarker(game.region, mark));
+  views.render({ game, player, progress, preview, scriptMarks, cameraTurn: cameraKeys.turn });
   gui?.render({
     game,
     player,

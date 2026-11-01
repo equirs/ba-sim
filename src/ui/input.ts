@@ -6,6 +6,7 @@ import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { Tile } from "../sim/tile";
 import { ContextMenu, type MenuEntry } from "./context-menu";
+import { markerEntries } from "./marker-menu";
 import { menuOptions, type MenuOption } from "./menu-options";
 
 const ZOOM_STEP = 1.1;
@@ -33,6 +34,7 @@ export class ViewInput {
     private readonly parts: ViewInputParts,
   ) {
     this.menu = new ContextMenu(area);
+
     for (const canvas of area.querySelectorAll<HTMLCanvasElement>("canvas:not(.view__gui)")) {
       canvas.addEventListener("pointermove", (event) => this.move(event));
       canvas.addEventListener("pointerleave", () => this.leave());
@@ -175,7 +177,7 @@ export class ViewInput {
     }));
     const t = this.tileAt(point);
     if (shift && t !== null) {
-      entries.push(this.markerEntry(t));
+      entries.push(...markerEntries(this.parts.markers, this.parts.timeline.game.region, t));
     }
     const gui = this.parts.gui();
     if (gui === null) {
@@ -212,13 +214,6 @@ export class ViewInput {
   private tileAt(point: Point): Tile | null {
     const { views, gui } = this.parts;
     return gui()?.covers(point) ? null : views.active.tileAt(point);
-  }
-
-  private markerEntry(t: Tile): MenuEntry {
-    const { markers, timeline } = this.parts;
-    const region = timeline.game.region;
-    const action = markers.isMarked(region, t) ? "Unmark tile" : "Mark tile";
-    return { action, target: null, select: () => markers.toggle(region, t) };
   }
 
   private pointIn(event: MouseEvent): Point {

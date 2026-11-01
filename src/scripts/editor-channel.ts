@@ -1,5 +1,6 @@
 import type { ScriptFailure } from "../sim/scripting/script-failure";
 import type { Seat } from "../sim/scroll-order";
+import type { Tile } from "../sim/tile";
 
 /** A failure of the script with the id, from the game window's wave. */
 export interface FailureReport extends ScriptFailure {
@@ -26,7 +27,9 @@ export type EditorMessage =
   | { readonly type: "apply-failed"; readonly seat: Seat; readonly message: string }
   | { readonly type: "failures"; readonly failures: readonly FailureReport[] }
   /** Asks the editor to show the seat in the slot, from 1. */
-  | { readonly type: "show-seat"; readonly slot: number };
+  | { readonly type: "show-seat"; readonly slot: number }
+  /** Asks the game window to outline the tile, or none. */
+  | { readonly type: "point-at-tile"; readonly tile: Tile | null };
 
 /** The channel between the game window and the script editor, which only same-origin pages can use. */
 export class EditorChannel {

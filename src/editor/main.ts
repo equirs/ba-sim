@@ -13,6 +13,7 @@ import { ScriptEditor } from "./script-editor";
 import { ScriptModels } from "./script-models";
 import { ScriptFiles } from "./script-files";
 import { ScriptSaver } from "./script-saver";
+import { TilePointer } from "./tile-pointer";
 
 const storage = browserStorage();
 const monaco = setUpMonaco();
@@ -51,6 +52,7 @@ channel.on((message) => {
   }
 });
 channel.post({ type: "hello" });
+new TilePointer(editor, channel);
 
 const save = () => void saver.save();
 const files = new ScriptFiles(library, models, scriptEditor, required(root, "[data-editor=save-status]"));

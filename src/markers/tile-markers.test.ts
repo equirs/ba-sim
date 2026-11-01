@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tile } from "../sim/tile";
-import { cssColor, TileMarkers } from "./tile-markers";
+import { cssColor, scriptMarker, shownMarkers, TileMarkers } from "./tile-markers";
 
 class MemoryStorage implements Storage {
   private readonly values = new Map<string, string>();
@@ -63,5 +63,35 @@ describe("cssColor", () => {
   it("reads RuneLite's alpha-first hex", () => {
     expect(cssColor("#80FF0000")).toBe(`rgba(255, 0, 0, ${128 / 255})`);
     expect(cssColor("bad")).toBe("#ffff00");
+  });
+
+  it("labels and colors a marked tile, and drops an emptied label", () => {
+    const markers = new TileMarkers(new MemoryStorage());
+    markers.toggle(7509, tile(45, 35));
+    markers.setLabel(7509, tile(45, 35), "trap food");
+    markers.setColor(7509, tile(45, 35), "#FFFF0000");
+    expect(markers.markerAt(7509, tile(45, 35))).toMatchObject({ label: "trap food", color: "#FFFF0000" });
+    markers.setLabel(7509, tile(45, 35), "");
+    expect(markers.markerAt(7509, tile(45, 35))).not.toHaveProperty("label");
+  });
+
+  it("draws a script's mark as an opaque marker", () => {
+    expect(scriptMarker(7509, { tile: tile(1, 2), label: "", color: "#ff4d4d" })).toEqual({
+      regionId: 7509,
+      regionX: 1,
+      regionY: 2,
+      z: 0,
+      color: "#FFFF4D4D",
+    });
+  });
+
+  it("shows a script's mark in place of your marker on the same tile, and yours elsewhere", () => {
+    const yours = [
+      { regionId: 7509, regionX: 1, regionY: 2, z: 0, color: "#FFFFFF00", label: "mine" },
+      { regionId: 7509, regionX: 3, regionY: 4, z: 0, color: "#FFFFFF00" },
+    ];
+    const script = scriptMarker(7509, { tile: tile(1, 2), label: "script", color: "#ff4d4d" });
+    expect(shownMarkers(yours, [script])).toEqual([yours[1], script]);
+    expect(shownMarkers(yours, [])).toEqual(yours);
   });
 });

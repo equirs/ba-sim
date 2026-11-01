@@ -8,6 +8,8 @@ export const PALETTE = {
   zone: "rgba(0, 0, 0, 0.45)",
   wall: "#e8dfc8",
   hover: "rgba(255, 255, 255, 0.7)",
+  // the tile the script editor points at
+  editorTile: "#ffd43b",
   destination: "#ff3b30",
   landing: "#4ff0ff",
   player: "#4fa3ff",

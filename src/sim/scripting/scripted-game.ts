@@ -16,6 +16,7 @@ import { DefenderApi } from "./defender-api";
 import { PlayerApi, type ScriptNote } from "./player-api";
 import { ScriptRunner, type DefenderScript, type Script, type ScriptSteps } from "./script";
 import type { ScriptFailure } from "./script-failure";
+import type { ScriptMark } from "./script-marks";
 
 /** A stand-in teammate, scripted with the shared player API. */
 export interface Teammate {
@@ -59,6 +60,11 @@ export interface Recording {
   readonly allRunnersDead: boolean;
 }
 
+/** A tile a seat's script marked. */
+export interface SeatMark extends ScriptMark {
+  readonly seat: Seat;
+}
+
 /** The error that stopped a seat's script. */
 export interface SeatFailure {
   readonly seat: Seat;
@@ -97,6 +103,8 @@ const DEFAULT_MAX_TICKS = 600;
 export class ScriptedGame {
   readonly game: Game;
   private readonly players: SeatedPlayer[] = [];
+  /** Scripts stopped when their seat was taken over, kept for their marks. */
+  private readonly stopped: { readonly seat: Seat; readonly script: ScriptRunner }[] = [];
 
   /** Seats a player in every seat of the scroll order, the defender first, then the rest in slot order. */
   constructor(
@@ -134,6 +142,15 @@ export class ScriptedGame {
     return this.players.flatMap((player) => player.script?.notes ?? []).sort((a, b) => a.tick - b.tick);
   }
 
+  /** Returns the tiles scripts have marked once the tick has finished, those of scripts taken over included. */
+  marksAt(tick: number): SeatMark[] {
+    const scripts = [
+      ...this.players.flatMap(({ seat, script }) => (script === null ? [] : [{ seat, script }])),
+      ...this.stopped,
+    ];
+    return scripts.flatMap(({ seat, script }) => script.marksAt(tick).map((mark) => ({ seat, ...mark })));
+  }
+
   get failures(): SeatFailure[] {
     return this.players.flatMap(({ seat, script }) => (script?.failure ? [{ seat, failure: script.failure }] : []));
   }
@@ -163,6 +180,9 @@ export class ScriptedGame {
   takeOver(seat: Seat, controller: Controller): void {
     const seated = this.seated(seat)!;
     seated.script?.stop();
+    if (seated.script !== null) {
+      this.stopped.push({ seat, script: seated.script });
+    }
     seated.script = null;
     seated.input.clear();
     seated.control.source = controller;

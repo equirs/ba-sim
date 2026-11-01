@@ -167,6 +167,12 @@ export interface PlayerApi {
   readonly call: Food;
   /** Records that the script reached a point, with the last finished tick, for sweep reports. */
   note(label: string): void;
+  /**
+   * Marks the tile in the game view, like a ground marker, until the script unmarks it or ends. The color is CSS hex,
+   * e.g. "#ff4d4d", and yellow by default. Marking a marked tile again changes its label and color.
+   */
+  mark(at: Tile, label?: string, color?: string): void;
+  unmark(at: Tile): void;
   /** Returns how many ticks the player's current path takes, 0 when standing still. */
   ticksToArrive(): number;
   /** Sends commands and waits one tick, while they apply. */

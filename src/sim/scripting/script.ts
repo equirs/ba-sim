@@ -3,6 +3,7 @@ import type * as BaSim from "./module/api";
 import type { ScriptSteps } from "./module/api";
 import type { PlayerApi, ScriptNote } from "./player-api";
 import { scriptFailure, type ScriptFailure } from "./script-failure";
+import { marksAt, type ScriptMark } from "./script-marks";
 
 export type { ScriptSteps };
 
@@ -18,6 +19,8 @@ export type DefenderScript = Script<BaSim.DefenderApi>;
 export class ScriptRunner {
   private finished = false;
   private error: ScriptFailure | null = null;
+  /** The tick the script ended on, which clears its marks. */
+  private endTick: number | null = null;
 
   /** Takes the steps of a script started with the API. */
   constructor(
@@ -33,6 +36,11 @@ export class ScriptRunner {
     return this.finished;
   }
 
+  /** Returns the tiles the script has marked once the tick has finished. */
+  marksAt(tick: number): ScriptMark[] {
+    return marksAt(this.api.markChanges, tick, this.endTick);
+  }
+
   /** The error that stopped the script, if any. */
   get failure(): ScriptFailure | null {
     return this.error;
@@ -41,7 +49,7 @@ export class ScriptRunner {
   /** Ends the script where it is, running its cleanup (e.g. `finally` blocks). */
   stop(): void {
     if (!this.finished) {
-      this.finished = true;
+      this.end();
       this.steps.return();
     }
   }
@@ -55,14 +63,19 @@ export class ScriptRunner {
     try {
       step = this.steps.next();
     } catch (error) {
-      this.finished = true;
+      this.end();
       this.error = scriptFailure(error, this.api.tick);
       return [];
     }
     if (step.done === true) {
-      this.finished = true;
+      this.end();
       return [];
     }
     return step.value;
+  }
+
+  private end(): void {
+    this.finished = true;
+    this.endTick = this.api.tick;
   }
 }

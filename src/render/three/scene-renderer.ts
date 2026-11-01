@@ -11,7 +11,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import type { TileMarkers } from "../../markers/tile-markers";
+import { shownMarkers, type TileMarkers } from "../../markers/tile-markers";
 import type { Command, Target } from "../../sim/commands";
 import type { Game } from "../../sim/game";
 import { targetTile } from "../../sim/interactions";
@@ -126,7 +126,12 @@ export class SceneRenderer implements GameView {
     this.camera.fov = this.orbit.fieldOfView(size.height);
     this.camera.updateProjectionMatrix();
     const labels = [
-      ...this.overlays.update(frame, terrain, this.markers.inRegion(game.region), this.options),
+      ...this.overlays.update(
+        frame,
+        terrain,
+        shownMarkers(this.markers.inRegion(game.region), frame.scriptMarks),
+        this.options,
+      ),
       ...this.items.update(game.ground.all(), terrain, this.options.showFoodQuality),
       ...this.objects.update(game, terrain),
       ...this.units.update(game, terrain, progress, this.options.showRunnerState),
