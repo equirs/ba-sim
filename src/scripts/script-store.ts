@@ -1,3 +1,5 @@
+import { watchKey } from "./storage-events";
+
 const STORAGE_KEY = "ba-sim.scripts";
 
 /** The sources of your scripts, saved in this browser only. */
@@ -11,6 +13,11 @@ export class ScriptStore {
     } catch {
       return [];
     }
+  }
+
+  /** Calls the listener when another window saves scripts. */
+  watch(listener: () => void): void {
+    watchKey(STORAGE_KEY, listener);
   }
 
   save(sources: readonly string[]): void {

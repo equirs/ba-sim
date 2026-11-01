@@ -1,5 +1,6 @@
 import type { ScriptInfo } from "../sim/scripting/script-info";
 import { SEAT_ROLES, type Seat } from "../sim/scroll-order";
+import { watchKey } from "./storage-events";
 
 const STORAGE_KEY = "ba-sim.team";
 
@@ -20,6 +21,11 @@ export class PickStore {
     }
   }
 
+  /** Calls the listener when another window saves picks. */
+  watch(listener: () => void): void {
+    watchKey(STORAGE_KEY, listener);
+  }
+
   save(picks: Picks): void {
     try {
       this.storage?.setItem(STORAGE_KEY, JSON.stringify(picks));
@@ -31,7 +37,12 @@ export class PickStore {
 
 /** Returns the scripts that fit the seat on the wave, in the order given. */
 export function fittingScripts(scripts: readonly ScriptInfo[], seat: Seat, wave: number): ScriptInfo[] {
-  return scripts.filter((info) => info.waves.includes(wave) && fitsSeat(info, seat));
+  return seatScripts(scripts, seat).filter((info) => info.waves.includes(wave));
+}
+
+/** Returns the scripts whose role fits the seat, on any wave. */
+export function seatScripts(scripts: readonly ScriptInfo[], seat: Seat): ScriptInfo[] {
+  return scripts.filter((info) => fitsSeat(info, seat));
 }
 
 // the leech only idles, so any teammate script fits

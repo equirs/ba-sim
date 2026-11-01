@@ -3,14 +3,13 @@ import type { Game } from "../game";
 import { FOODS, isFood, type ItemKind } from "../items";
 import type { Player } from "../player";
 import { waveSeconds } from "../schedule";
-import { seatName, type Seat } from "../scroll-order";
+import { SEAT_ROLES, seatName, type Seat } from "../scroll-order";
 import type { Tile } from "../tile";
 import type { CommandLog, ScriptedGame } from "./scripted-game";
 
 /**
- * Returns the source of a script for the seat that sends the logged clicks on the same ticks, for a file in
- * src/strategies. It plays the replay, which must click the same, to name dropped items by kind, relative to the call
- * where it can.
+ * Returns the source of a script for the seat that sends the logged clicks on the same ticks, which the Scripts view can
+ * add. It plays the replay, which must click the same, to name dropped items by kind, relative to the call where it can.
  */
 export function scriptSource(replay: ScriptedGame, seat: Seat, log: CommandLog): string {
   const { game } = replay;
@@ -30,15 +29,25 @@ export function scriptSource(replay: ScriptedGame, seat: Seat, log: CommandLog):
     replay.tick();
   }
   const movements = game.runners.freeMovements().map((movement) => movement || "-");
-  const type = defender ? "DefenderScript" : "Script";
+  const name = seatName(replay.scrollOrder, seat);
+  const helper = defender ? "defenderScript" : "teammateScript";
+  const imports = body.some((line) => line.includes("tile(")) ? `${helper}, tile` : helper;
   return [
-    `import type { ${type} } from "../sim/scripting/script";`,
-    `import { tile } from "../sim/tile";`,
+    `import { ${imports} } from "ba-sim";`,
     ``,
-    `/** The ${seatName(replay.scrollOrder, seat)}'s clicks as recorded on wave ${options.wave} with seed ${options.seed}, where runners moved ${movements.join(", ")}. */`,
-    `export const recordedWave${options.wave}: ${type} = function* (d) {`,
-    ...body.map((line) => `  ${line}`),
-    `};`,
+    `// the ${name}'s clicks as recorded on wave ${options.wave} with seed ${options.seed}, where runners moved ${movements.join(", ")}`,
+    `export default ${helper}({`,
+    `  id: ${JSON.stringify(`recorded-w${options.wave}-${options.seed}-${name.replaceAll(" ", "-")}`)},`,
+    `  name: ${JSON.stringify(`Recorded ${name}, seed ${options.seed}`)},`,
+    `  role: ${JSON.stringify(SEAT_ROLES[seat])},`,
+    `  waves: [${options.wave}],`,
+    `  params: {},`,
+    `  create() {`,
+    `    return function* (d) {`,
+    ...body.map((line) => `      ${line}`),
+    `    };`,
+    `  },`,
+    `});`,
     ``,
   ].join("\n");
 }

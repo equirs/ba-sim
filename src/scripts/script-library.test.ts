@@ -34,11 +34,38 @@ describe("script library", () => {
     expect(reloaded.byId("mine")?.name).toBe("Mine");
   });
 
-  it("replaces your script with the same id", async () => {
+  it("replaces your script with the same id in its place", async () => {
     const library = await ScriptLibrary.load(new ScriptStore(memoryStorage()));
     await library.add(collector("mine", "Old"));
+    await library.add(collector("other", "Other"));
     await library.add(collector("mine", "New"));
-    expect(library.user.map((script) => script.info?.name)).toEqual(["New"]);
+    expect(library.user.map((script) => script.info?.name)).toEqual(["New", "Other"]);
+  });
+
+  it("reloads scripts another window saved, keeping the ones it has", async () => {
+    const storage = memoryStorage();
+    const library = await ScriptLibrary.load(new ScriptStore(storage));
+    await library.add(collector("mine", "Mine"));
+    const kept = library.byId("mine");
+    const elsewhere = await ScriptLibrary.load(new ScriptStore(storage));
+    await elsewhere.add(collector("theirs", "Theirs"));
+    let changes = 0;
+    library.onChange(() => changes++);
+    await library.reload();
+    await library.reload();
+    expect(library.byId("mine")).toBe(kept);
+    expect(library.byId("theirs")?.name).toBe("Theirs");
+    expect(changes).toBe(1);
+  });
+
+  it("accepts a script another window saved without saving over that window's changes", async () => {
+    const storage = memoryStorage();
+    const library = await ScriptLibrary.load(new ScriptStore(storage));
+    await library.add(collector("old", "Old"));
+    new ScriptStore(storage).save([]);
+    await library.accept(collector("theirs", "Theirs"));
+    expect(library.byId("theirs")?.name).toBe("Theirs");
+    expect(new ScriptStore(storage).sources()).toEqual([]);
   });
 
   it("refuses a script with a built-in script's id, or one that doesn't load", async () => {

@@ -124,7 +124,7 @@ body {
 
 .side__menu {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
   padding: 6px 12px;
   background: var(--panel);
@@ -178,6 +178,12 @@ body {
 
 .plugin > :not(summary) {
   margin-top: 6px;
+}
+
+.panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .panel[hidden] {
@@ -350,45 +356,4 @@ body {
 
 .panel__team select {
   min-width: 0;
-}
-
-.scripts__list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.scripts__item {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 2px 8px;
-}
-
-.scripts__buttons {
-  display: flex;
-  gap: 4px;
-}
-
-.scripts__item .panel__note {
-  grid-column: 1 / -1;
-  overflow-wrap: anywhere;
-}
-
-.scripts__name {
-  overflow-wrap: anywhere;
-}
-
-.scripts__source {
-  font:
-    12px/1.4 ui-monospace,
-    monospace;
-  padding: 4px 6px;
-  color: var(--text);
-  background: var(--panel-border);
-  border: 1px solid #000;
-  resize: vertical;
 }

@@ -15,6 +15,7 @@ import type { Tile } from "../tile";
 import { DefenderApi } from "./defender-api";
 import { PlayerApi, type ScriptNote } from "./player-api";
 import { ScriptRunner, type DefenderScript, type Script, type ScriptSteps } from "./script";
+import type { ScriptFailure } from "./script-failure";
 
 /** A stand-in teammate, scripted with the shared player API. */
 export interface Teammate {
@@ -49,12 +50,19 @@ export interface Recording {
   readonly defender: CommandLog;
   readonly teammates: readonly RecordedTeammate[];
   readonly notes: readonly ScriptNote[];
+  readonly failures: readonly SeatFailure[];
   /** The tick the wave ended on. */
   readonly ticks: number;
   /** Each runner's free movements in spawn order, e.g. ["ws", "s"]. */
   readonly runnerMovements: readonly string[];
   /** Whether every runner died before the wave ended. */
   readonly allRunnersDead: boolean;
+}
+
+/** The error that stopped a seat's script. */
+export interface SeatFailure {
+  readonly seat: Seat;
+  readonly failure: ScriptFailure;
 }
 
 export interface RecordedTeammate {
@@ -124,6 +132,10 @@ export class ScriptedGame {
 
   get notes(): ScriptNote[] {
     return this.players.flatMap((player) => player.script?.notes ?? []).sort((a, b) => a.tick - b.tick);
+  }
+
+  get failures(): SeatFailure[] {
+    return this.players.flatMap(({ seat, script }) => (script?.failure ? [{ seat, failure: script.failure }] : []));
   }
 
   /** Returns the seats in play, in the order their players act. */
@@ -216,6 +228,7 @@ export class ScriptedGame {
         commands: control.commands,
       })),
       notes: this.notes,
+      failures: this.failures,
       ticks: this.game.ticks,
       runnerMovements: this.game.runners.freeMovements(),
       allRunnersDead: this.game.runners.allDeadTick !== null,

@@ -8,7 +8,7 @@ import { ViewSwitch } from "./render/view-switch";
 import { arenaRegion } from "./sim/map/arenas";
 import { previewMovement } from "./sim/prediction";
 import { Timeline } from "./timeline";
-import { browserStorage, required } from "./ui/dom";
+import { browserStorage, persistOpen, required } from "./ui/dom";
 import { Hud } from "./ui/hud";
 import { CameraKeys } from "./ui/camera-keys";
 import { ViewInput } from "./ui/input";
@@ -17,7 +17,9 @@ import { ReplayedClicks } from "./ui/replayed-clicks";
 import { bindMarkersPanel } from "./ui/markers-panel";
 import { EmotesPlugin } from "./ui/emotes-plugin";
 import { PresetSelect } from "./ui/preset-select";
-import { ScriptsView } from "./ui/scripts-view";
+import { EditorLink } from "./ui/editor-link";
+import { EditorChannel } from "./scripts/editor-channel";
+import { PickStore } from "./scripts/team-picks";
 import { TeamSelect } from "./ui/team-select";
 import { ScriptLibrary } from "./scripts/script-library";
 import { ScriptStore } from "./scripts/script-store";
@@ -32,7 +34,8 @@ const side = required(document, "#side");
 const storage = browserStorage();
 
 // your scripts load before the first wave, which may play them
-const library = await ScriptLibrary.load(new ScriptStore(storage));
+const scriptStore = new ScriptStore(storage);
+const library = await ScriptLibrary.load(scriptStore);
 // the pickers' options must exist before their saved choices are restored
 const presets = new PresetSelect(side);
 const seats = new SeatSelect(side);
@@ -42,14 +45,21 @@ presets.showPreset();
 const team = new TeamSelect(
   side,
   library,
-  { wave: () => presets.selectedWave(), order: () => presets.order(), preset: () => presets.preset() },
+  {
+    wave: () => presets.selectedWave(),
+    order: () => presets.order(),
+    preset: () => presets.preset(),
+    setWave: (wave) => presets.setWave(wave),
+  },
   storage,
 );
 presets.onPresetPick((preset) => team.fill(preset));
 presets.onTeamChange(() => team.show());
 library.onChange(() => team.show());
 team.restore();
-new ScriptsView(required(document, "[data-view=scripts]"), library, () => seats.slot);
+// the script editor saves scripts and picks too
+scriptStore.watch(() => void library.reload());
+new PickStore(storage).watch(() => team.restore());
 const timeline = new Timeline(readOptions(side));
 const syncSeats = () => {
   seats.show(timeline.order);
@@ -108,12 +118,28 @@ void loadClientGui();
 // the emotes tab resets as each wave starts
 const resetEmotes = () => gui?.resetEmotes(emotes.scrollTo());
 emotes.onChange(resetEmotes);
+const editorLink = new EditorLink(new EditorChannel(), {
+  library,
+  team,
+  timeline,
+  wave: () => presets.selectedWave(),
+  setWave: (wave) => presets.setWave(wave),
+  // bound below, before any message from the editor arrives
+  restart: () => restartWave(),
+  onApply: () => {
+    syncSeats();
+    pause();
+  },
+});
+persistOpen(required<HTMLDetailsElement>(side, "[data-team=section]"), storage, "ba-sim.team-open");
+required(side, "[data-team=open-editor]").addEventListener("click", () => editorLink.open(seats.slot));
 const restarted = () => {
   syncSeats();
   resetEmotes();
   pause();
+  editorLink.sendFailures();
 };
-bindSettings(
+const restartWave = bindSettings(
   side,
   timeline,
   { display, views, selectedTeam: () => team.team(), selectedSeat: (order) => seats.seatIn(order) },

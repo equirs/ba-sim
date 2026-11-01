@@ -1,0 +1,42 @@
+import type { ScriptFailure } from "../sim/scripting/script-failure";
+import type { Seat } from "../sim/scroll-order";
+
+/** A failure of the script with the id, from the game window's wave. */
+export interface FailureReport extends ScriptFailure {
+  readonly scriptId: string;
+}
+
+/** A message between the game window and the script editor. */
+export type EditorMessage =
+  /**
+   * Asks the game window to play the script with the id (empty for idle) on the seat and wave, adding the source if
+   * given.
+   */
+  | {
+      readonly type: "apply";
+      readonly seat: Seat;
+      readonly wave: number;
+      readonly id: string;
+      readonly source: string | null;
+    }
+  /** Asks the game window to send the failures of its wave's scripts. */
+  | { readonly type: "hello" }
+  /** Tells the editor the game window played the script back to the time, or restarted the wave for it. */
+  | { readonly type: "applied"; readonly seat: Seat; readonly time: number; readonly restarted: boolean }
+  | { readonly type: "apply-failed"; readonly seat: Seat; readonly message: string }
+  | { readonly type: "failures"; readonly failures: readonly FailureReport[] }
+  /** Asks the editor to show the seat in the slot, from 1. */
+  | { readonly type: "show-seat"; readonly slot: number };
+
+/** The channel between the game window and the script editor, which only same-origin pages can use. */
+export class EditorChannel {
+  private readonly channel = new BroadcastChannel("ba-sim.editor");
+
+  post(message: EditorMessage): void {
+    this.channel.postMessage(message);
+  }
+
+  on(listener: (message: EditorMessage) => void): void {
+    this.channel.addEventListener("message", (event: MessageEvent<EditorMessage>) => listener(event.data));
+  }
+}

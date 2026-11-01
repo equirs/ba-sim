@@ -10,9 +10,15 @@
 <body>
   <main class="editor">
     <header class="editor__toolbar">
+      <label class="editor__field"><span class="panel__label">Wave</span><select data-editor="wave"></select></label>
       <label class="editor__field"><span class="panel__label">Seat</span><select data-editor="seat"></select></label>
       <label class="editor__field"><span class="panel__label">Script</span><select data-editor="script"></select></label>
-      <span class="panel__note editor__status" data-editor="status" aria-live="polite"></span>
+      <button type="button" class="button" data-editor="save" title="Save the script and play it on this seat (Ctrl+S)">Save</button>
+      <button type="button" class="button" data-editor="new" title="Start a script for this seat's role">New</button>
+      <button type="button" class="button" data-editor="rename" title="Rename this script of yours">Rename</button>
+      <button type="button" class="button" data-editor="delete" title="Delete this script of yours">Delete</button>
+      <span class="panel__note editor__status" data-editor="status"></span>
+      <span class="panel__note editor__status" data-editor="save-status" aria-live="polite"></span>
     </header>
     <div class="editor__code" data-editor="code"></div>
     <p class="panel__note editor__empty" data-editor="empty" hidden>This seat plays idle. Pick a script for it above.</p>

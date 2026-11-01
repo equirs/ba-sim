@@ -1,15 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { tile } from "../tile";
 import type { DefenderScript } from "./script";
-import { recordWave, replaying, ScriptedGame } from "./scripted-game";
+import { recordWave, replaying, ScriptedGame, type Recording } from "./scripted-game";
 import { scriptSource } from "./script-export";
+import { loadNativeScript } from "./sandbox/native-script";
+import { scriptOf, type DefenderScriptInfo } from "./script-info";
 
 const OPTIONS = { wave: 2, seed: 7, hammerEquipped: true, defenderLevel: 5, runnerMovements: [] };
 
+function exported(script: DefenderScript): { recorded: Recording; source: string } {
+  const recorded = recordWave(OPTIONS, { script });
+  const replay = new ScriptedGame(recorded.options, [{ seat: "defender", controller: replaying(recorded.defender) }]);
+  return { recorded, source: scriptSource(replay, "defender", recorded.defender) };
+}
+
 function exportedLines(script: DefenderScript): string[] {
-  const recording = recordWave(OPTIONS, { script });
-  const replay = new ScriptedGame(recording.options, [{ seat: "defender", controller: replaying(recording.defender) }]);
-  return scriptSource(replay, "defender", recording.defender).split("\n");
+  return exported(script).source.split("\n");
 }
 
 describe("scriptSource", () => {
@@ -21,9 +27,9 @@ describe("scriptSource", () => {
     });
     expect(lines).toEqual(
       expect.arrayContaining([
-        "  yield* d.waitUntilTime(0.6);",
-        "  yield* d.send(d.clicks.stock());",
-        "  yield* d.send(...d.clicks.drop(d.badFood, 2), d.clicks.walk(tile(40, 33)));",
+        "      yield* d.waitUntilTime(0.6);",
+        "      yield* d.send(d.clicks.stock());",
+        "      yield* d.send(...d.clicks.drop(d.badFood, 2), d.clicks.walk(tile(40, 33)));",
       ]),
     );
   });
@@ -34,8 +40,8 @@ describe("scriptSource", () => {
       yield* d.send(d.clicks.walk(tile(40, 33)), d.clicks.walk(tile(41, 33)));
     });
     expect(lines.filter((line) => line.includes("d.send("))).toEqual([
-      "  yield* d.send(d.clicks.stock());",
-      "  yield* d.send(d.clicks.walk(tile(41, 33)));",
+      "      yield* d.send(d.clicks.stock());",
+      "      yield* d.send(d.clicks.walk(tile(41, 33)));",
     ]);
   });
 
@@ -45,7 +51,19 @@ describe("scriptSource", () => {
       yield* d.startWalking(tile(40, 33));
     });
     expect(lines.filter((line) => line.includes("d.send("))).toEqual([
-      '  yield* d.send(d.clicks.stall("herblore-cape"));',
+      '      yield* d.send(d.clicks.stall("herblore-cape"));',
     ]);
+  });
+
+  it("exports a script the Scripts view can add, which clicks the same", () => {
+    const { recorded, source } = exported(function* (d) {
+      yield* d.waitUntilTime(0.6);
+      yield* d.stock();
+      yield* d.walkTo(tile(40, 33));
+      yield* d.dropCall(2);
+    });
+    const info = loadNativeScript(source) as DefenderScriptInfo;
+    expect(info).toMatchObject({ id: "recorded-w2-7-defender", role: "defender", waves: [2] });
+    expect(recordWave(OPTIONS, { script: scriptOf(info) }).defender).toEqual(recorded.defender);
   });
 });

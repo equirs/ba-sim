@@ -204,15 +204,36 @@ describe("sandbox", () => {
       { ...OPTIONS, wave: 1 },
       { script: scriptOf(sandbox.script(defenderOnly(`yield* d.wait(2); for (;;) {}`)) as DefenderScriptInfo) },
     );
-    expect(recording.notes.map((note) => note.label)).toEqual(["Script error: InternalError: interrupted"]);
+    expect(recording.failures.map(({ failure }) => failure.message)).toEqual(["InternalError: interrupted"]);
     expect(recording.ticks).toBeGreaterThan(2);
+  });
+
+  it.each([
+    ["natively", (source: string) => loadNativeScript(source)],
+    ["in the sandbox", (source: string) => sandbox.script(source)],
+  ])("reports the line a script throws on, %s", (_, load) => {
+    const source = `import { defenderScript } from "ba-sim";
+
+interface Spot { at: number }
+
+export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1], params: {}, create() {
+  return function* (d) {
+    yield* d.wait(2);
+    const spot: Spot | undefined = undefined;
+    d.note(String((spot as unknown as Spot).at));
+  };
+} });`;
+    const recording = recordWave(OPTIONS, { script: scriptOf(load(source) as DefenderScriptInfo) });
+    expect(recording.failures).toEqual([
+      { seat: "defender", failure: { message: expect.stringMatching(/^TypeError: /), tick: 2, line: 9 } },
+    ]);
   });
 
   it("stops a script that yields something other than commands", () => {
     const recording = recordWave(OPTIONS, {
       script: scriptOf(sandbox.script(defenderOnly(`yield [{ type: "drop", slot: 99 }];`)) as DefenderScriptInfo),
     });
-    expect(recording.notes[0]!.label).toMatch(/^Script error: a script yielded something other than commands/);
+    expect(recording.failures[0]!.failure.message).toMatch(/^a script yielded something other than commands/);
   });
 
   it("passes host errors to the script, which can catch them", () => {

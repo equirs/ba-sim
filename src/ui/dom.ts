@@ -20,6 +20,34 @@ export function option(value: string, text: string): HTMLOptionElement {
   return element;
 }
 
+/** Returns a group of picker options, hidden while empty. */
+export function optionGroup(label: string, options: readonly HTMLOptionElement[]): HTMLOptGroupElement {
+  const element = document.createElement("optgroup");
+  element.label = label;
+  element.hidden = options.length === 0;
+  element.append(...options);
+  return element;
+}
+
+/** Restores whether the section is open from storage, and saves it whenever it opens or closes. */
+export function persistOpen(section: HTMLDetailsElement, storage: Storage | null, key: string): void {
+  try {
+    const saved = storage?.getItem(key);
+    if (saved !== null && saved !== undefined) {
+      section.open = saved === "true";
+    }
+  } catch {
+    // keeps the section's default
+  }
+  section.addEventListener("toggle", () => {
+    try {
+      storage?.setItem(key, String(section.open));
+    } catch {
+      // the section stays as it is for this visit
+    }
+  });
+}
+
 /** Returns the browser's local storage, or null when the browser blocks site data, which makes reading it throw. */
 export function browserStorage(): Storage | null {
   try {

@@ -36,14 +36,14 @@ export interface SettingsTargets {
 /**
  * Binds the wave settings, which apply on restart, and the view and overlay toggles, which apply at once. A restart with
  * a preset picked plays the wave with it first, so the timeline can scrub through the whole wave. The settings restored
- * from the last visit start a wave at once.
+ * from the last visit start a wave at once. Returns the restart.
  */
 export function bindSettings(
   root: HTMLElement,
   timeline: Timeline,
   targets: SettingsTargets,
   onRestart: () => void,
-): void {
+): () => void {
   const { display, views, selectedTeam, selectedSeat } = targets;
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
   const toggles = Object.entries(DISPLAY_TOGGLES).map(([setting, option]) => ({
@@ -80,6 +80,7 @@ export function bindSettings(
     button.addEventListener("click", restart);
   }
   restart();
+  return restart;
 }
 
 export function readOptions(root: HTMLElement): GameOptions {

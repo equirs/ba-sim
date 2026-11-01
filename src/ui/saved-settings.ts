@@ -1,3 +1,5 @@
+import { watchKey } from "../scripts/storage-events";
+
 const STORAGE_KEY = "ba-sim.settings";
 
 /** A checkbox's checked state, or a text field's or picker's value. */
@@ -5,26 +7,38 @@ type SavedValue = string | boolean;
 
 type SettingField = HTMLInputElement | HTMLSelectElement;
 
-/** Restores the setting fields under the root from storage, then saves them all whenever one changes. */
+/**
+ * Restores the setting fields under the root from storage, then saves them all whenever one changes. Settings another
+ * window saves (e.g. the script editor's wave) apply as if picked here.
+ */
 export function persistSettings(root: HTMLElement, storage: Storage | null): void {
   const fields = [...root.querySelectorAll<SettingField>("input[data-setting], select[data-setting]")];
-  const saved = savedSettings(storage);
-  for (const field of fields) {
-    const value = saved[field.dataset.setting!];
-    if (value !== undefined) {
-      restore(field, value);
-    }
-  }
+  restoreFields(fields, savedSettings(storage));
   const save = () =>
     write(storage, JSON.stringify(Object.fromEntries(fields.map((f) => [f.dataset.setting, valueOf(f)]))));
   // the root hears events after the fields' own listeners, which can change other fields (e.g. a script sets the wave)
   root.addEventListener("input", save);
   root.addEventListener("change", save);
+  watchSettings(() => {
+    // every field is restored before any change event, since each one saves them all
+    const changed = restoreFields(fields, savedSettings(storage));
+    changed.forEach((field) => field.dispatchEvent(new Event("change", { bubbles: true })));
+  });
+}
+
+/** Saves settings from another window, keeping the rest, e.g. `{ wave: "9" }`. */
+export function saveSettings(storage: Storage | null, settings: Record<string, SavedValue>): void {
+  write(storage, JSON.stringify({ ...savedSettings(storage), ...settings }));
 }
 
 /** Returns the saved settings by their `data-setting` name, e.g. "wave". */
 export function savedSettings(storage: Storage | null): Record<string, SavedValue> {
   return parseSaved(read(storage));
+}
+
+/** Calls the listener when another window saves settings. */
+export function watchSettings(listener: () => void): void {
+  watchKey(STORAGE_KEY, listener);
 }
 
 /** Parses saved settings, dropping anything that isn't a string or boolean. */
@@ -42,6 +56,18 @@ export function parseSaved(json: string | null): Record<string, SavedValue> {
   } catch {
     return {};
   }
+}
+
+// returns the fields whose value changed
+function restoreFields(fields: readonly SettingField[], saved: Record<string, SavedValue>): SettingField[] {
+  return fields.filter((field) => {
+    const value = saved[field.dataset.setting!];
+    const before = valueOf(field);
+    if (value !== undefined) {
+      restore(field, value);
+    }
+    return valueOf(field) !== before;
+  });
 }
 
 function isCheckbox(field: SettingField): field is HTMLInputElement {

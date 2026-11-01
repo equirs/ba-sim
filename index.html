@@ -31,7 +31,6 @@
         <div class="side__menu">
           <button type="button" class="button" data-open="settings">Settings</button>
           <button type="button" class="button" data-open="plugins">Plugins</button>
-          <button type="button" class="button" data-open="scripts">Scripts</button>
         </div>
         <section class="panel">
           <label class="panel__row"><span class="panel__label">POV</span>
@@ -61,6 +60,22 @@
           </label>
           <button type="button" class="button" data-setting="restart">Restart wave</button>
         </section>
+        <details class="plugin" data-team="section" open>
+          <summary>Team</summary>
+          <div class="panel__body">
+            <label class="panel__field"><span class="panel__label">Preset</span>
+              <select data-setting="script">
+                <option value="">None</option>
+              </select>
+            </label>
+            <span class="panel__note" data-preset="summary" hidden></span>
+            <label class="panel__row"><span class="panel__label">Scroll order</span>
+              <select data-setting="scroll-order"></select>
+            </label>
+            <div class="panel__team" data-team="seats"></div>
+            <button type="button" class="button" data-team="open-editor">Open script editor</button>
+          </div>
+        </details>
         <section id="hud" class="panel">
           <div class="panel__row"><span class="panel__label">Wave clock</span><span data-hud="clock"></span></div>
           <div class="panel__row"><span class="panel__label">Call</span><span data-hud="call"></span></div>
@@ -111,39 +126,6 @@
         <div class="panel">
           <span class="panel__heading">View</span>
           <label class="panel__check"><input type="checkbox" data-setting="three-d" /> 3D view</label>
-        </div>
-      </section>
-      <section class="side__view" data-view="scripts" aria-label="Scripts" hidden>
-        <header class="side__view-header">Scripts<button type="button" class="side__close" data-close
-            aria-label="Close scripts">✕</button></header>
-        <div class="panel">
-          <span class="panel__heading">Team</span>
-          <label class="panel__field"><span class="panel__label">Preset</span>
-            <select data-setting="script">
-              <option value="">None</option>
-            </select>
-          </label>
-          <span class="panel__note" data-preset="summary" hidden></span>
-          <label class="panel__row"><span class="panel__label">Scroll order</span>
-            <select data-setting="scroll-order"></select>
-          </label>
-          <div class="panel__team" data-team></div>
-          <span class="panel__note">These apply when the wave restarts.</span>
-          <button type="button" class="button" data-setting="restart">Restart wave</button>
-          <button type="button" class="button" data-scripts="open-editor">Open script editor</button>
-        </div>
-        <div class="panel">
-          <span class="panel__heading">Yours</span>
-          <ul class="scripts__list" data-scripts="list"></ul>
-          <span class="panel__note" data-scripts="empty">None yet. Import a TypeScript file or paste one below.</span>
-        </div>
-        <div class="panel">
-          <span class="panel__heading">Add a script</span>
-          <label class="button">Import file<input type="file" accept=".ts,.js,text/plain" data-scripts="file" hidden /></label>
-          <textarea class="scripts__source" data-scripts="source" rows="8" spellcheck="false"
-            placeholder="Or paste a script's source"></textarea>
-          <button type="button" class="button" data-scripts="add">Add pasted script</button>
-          <span class="panel__note" data-scripts="status" aria-live="polite"></span>
         </div>
       </section>
       <section class="side__view" data-view="plugins" aria-label="Plugins" hidden>

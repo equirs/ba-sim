@@ -1,5 +1,5 @@
 import type { ScriptLibrary } from "../scripts/script-library";
-import { fittingScripts, PickStore, type Picks } from "../scripts/team-picks";
+import { fittingScripts, PickStore, seatScripts, type Picks } from "../scripts/team-picks";
 import type { Preset, SeatScript } from "../sim/scripting/preset";
 import {
   scriptOf,
@@ -17,11 +17,14 @@ export interface TeamContext {
   wave(): number;
   order(): ScrollOrder;
   preset(): Preset | null;
+  /** Picks the wave, as if in its picker. */
+  setWave(wave: number): void;
 }
 
 /**
- * The script picker for each seat of the scroll order, which a preset fills in. A seat lists the scripts for its role
- * and the wave, and plays idle without one. Picks are saved by seat, and apply on restart.
+ * The script picker for each seat of the scroll order, which a preset fills in. A seat lists the scripts for its role,
+ * the wave's first, and plays idle without one. Picking a script for another wave picks its wave. Picks are saved by
+ * seat, and apply on restart.
  */
 export class TeamSelect {
   private readonly rows: HTMLElement;
@@ -34,7 +37,7 @@ export class TeamSelect {
     private readonly context: TeamContext,
     storage: Storage | null,
   ) {
-    this.rows = required(root, "[data-team]");
+    this.rows = required(root, "[data-team=seats]");
     this.store = new PickStore(storage);
   }
 
@@ -67,6 +70,17 @@ export class TeamSelect {
     this.rows.replaceChildren(...seatsOf(order).map((seat) => this.row(order, seat)));
   }
 
+  /** Picks the script with the id for the seat, or idle for an empty id. */
+  choose(seat: Seat, id: string): void {
+    this.pick({ [seat]: id });
+    this.show();
+  }
+
+  /** Returns the id of the seat's picked script, or null when it plays idle. */
+  pickedId(seat: Seat): string | null {
+    return this.pickedScript(seat)?.id ?? null;
+  }
+
   /** Returns the team the picks make, with a preset's parameters where a seat keeps its script. */
   team(): Team {
     const scrollOrder = this.context.order();
@@ -96,9 +110,16 @@ export class TeamSelect {
     name.className = "panel__label";
     name.textContent = seatLabel(order, seat);
     const select = document.createElement("select");
-    select.append(...scriptOptions(this.library, this.fitting(seat)));
+    const scripts = seatScripts(this.library.all(), seat);
+    select.append(...scriptOptions(scripts, this.context.wave()));
     select.value = this.pickedScript(seat)?.id ?? IDLE;
-    select.addEventListener("change", () => this.pick({ [seat]: select.value }));
+    select.addEventListener("change", () => {
+      this.pick({ [seat]: select.value });
+      const info = scripts.find((script) => script.id === select.value);
+      if (info !== undefined && !info.waves.includes(this.context.wave())) {
+        this.context.setWave(info.waves[0]!);
+      }
+    });
     label.append(name, select);
     return label;
   }

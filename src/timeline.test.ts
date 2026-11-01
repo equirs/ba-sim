@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Game, Role } from "./sim/game";
 import type { Player } from "./sim/player";
 import { HAMMER_SPAWN } from "./sim/arena-layout";
-import { recordWave, type ScriptedWave } from "./sim/scripting/scripted-game";
-import { tile } from "./sim/tile";
+import { recordWave, type ScriptedWave, type Teammate } from "./sim/scripting/scripted-game";
+import { tile, type Tile } from "./sim/tile";
 import { presetWave } from "./sim/scripting/preset";
 import { preset } from "./strategies/catalog";
 import { Timeline } from "./timeline";
@@ -180,7 +180,7 @@ describe("Timeline", () => {
     timeline.push({ type: "stall", stall: "herblore-cape" });
     stepTo(timeline, 3);
     const source = timeline.scriptSource();
-    expect(source).toContain("export const recordedWave2: Script = function* (d) {");
+    expect(source).toContain(`role: "attacker",`);
     expect(source).toContain(`yield* d.send(d.clicks.stall("herblore-cape"));`);
   });
 
@@ -215,5 +215,31 @@ describe("Timeline", () => {
     expect(runs).toBe(2);
     stepTo(timeline, 60);
     expect(playerWithRole(timeline, "collector").position).toEqual(tile(30, 20));
+  });
+
+  it("replaces one seat's script and keeps the shown tick and the other seats' clicks", () => {
+    const walker = (to: Tile): Teammate[] => [{ seat: "collector", script: (c) => c.walkTo(to) }];
+    const timeline = new Timeline(OPTIONS);
+    timeline.restart(OPTIONS, { teammates: walker(tile(30, 20)) });
+    timeline.seek(5);
+    timeline.play("defender");
+    timeline.push({ type: "walk", target: tile(36, 30) });
+    stepTo(timeline, 40);
+    const defender = timeline.game.defender.position;
+    timeline.replaceScript("collector", { teammates: walker(tile(28, 22)) });
+    expect(timeline.game.ticks).toBe(40);
+    expect(timeline.game.defender.position).toEqual(defender);
+    timeline.seek(timeline.latestTick);
+    expect(playerWithRole(timeline, "collector").position).toEqual(tile(28, 22));
+  });
+
+  it("replays a wave played only by hand as far as it was played", () => {
+    const timeline = new Timeline(OPTIONS);
+    timeline.push({ type: "walk", target: tile(36, 30) });
+    stepTo(timeline, 30);
+    timeline.seek(10);
+    timeline.replaceScript("collector", {});
+    expect(timeline.game.ticks).toBe(10);
+    expect(timeline.latestTick).toBe(30);
   });
 });

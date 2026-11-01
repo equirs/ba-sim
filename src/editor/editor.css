@@ -21,6 +21,7 @@
 }
 
 .editor__field select {
+  max-width: 260px;
   font: inherit;
   padding: 4px 6px;
   color: var(--text);
@@ -103,4 +104,10 @@
 .editor__problem[data-severity="warning"]::before {
   content: "! ";
   color: #e0b84f;
+}
+
+.editor__toolbar .button:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+  cursor: default;
 }

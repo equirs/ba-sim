@@ -11,6 +11,12 @@ export interface SavedTeam {
   readonly picks: Picks;
 }
 
+/** Loads the saved team, and saves a wave for the game window too. */
+export interface TeamSource {
+  load(): SavedTeam;
+  saveWave(wave: number): void;
+}
+
 const SLOTS = ["1", "2", "3", "4", "5"];
 
 /** Returns the saved team, starting at the slot given (e.g. from the page's address) or else the POV's. */

@@ -50,19 +50,41 @@ export class ScriptLibrary {
     return this.all().find((info) => info.id === id);
   }
 
+  /** Returns the info of the script the source loads, without adding it. Throws if it doesn't load. */
+  async check(source: string): Promise<ScriptInfo> {
+    return (await this.with(source)).info;
+  }
+
   /** Adds a script, replacing yours with the same id. Throws if it doesn't load or a built-in script has its id. */
   async add(source: string): Promise<ScriptInfo> {
-    this.loader ??= await loader();
-    const { info, error } = this.compile(source);
-    if (info === null) {
-      throw new Error(error!);
-    }
-    if (SCRIPTS.some((builtIn) => builtIn.id === info.id)) {
-      throw new Error(`A built-in script already has the id "${info.id}"`);
-    }
-    const kept = this.scripts.filter((script) => script.info?.id !== info.id);
-    this.update([...kept, { source, info, error: null }]);
+    const { info, scripts } = await this.with(source);
+    this.update(scripts);
     return info;
+  }
+
+  /**
+   * Adds a script another window just saved, without saving it again over that window's other changes. The storage
+   * event that follows brings the rest.
+   */
+  async accept(source: string): Promise<ScriptInfo> {
+    const { info, scripts } = await this.with(source);
+    this.scripts = scripts;
+    this.listeners.forEach((listener) => listener());
+    return info;
+  }
+
+  /** Loads the saved scripts again, e.g. after another window saved some. Unchanged ones keep their info. */
+  async reload(): Promise<void> {
+    const sources = this.store.sources();
+    if (sources.join("\0") === this.scripts.map((script) => script.source).join("\0")) {
+      return;
+    }
+    if (sources.length > 0) {
+      this.loader ??= await loader();
+    }
+    const known = new Map(this.scripts.map((script) => [script.source, script]));
+    this.scripts = sources.map((source) => known.get(source) ?? this.compile(source));
+    this.listeners.forEach((listener) => listener());
   }
 
   remove(script: UserScript): void {
@@ -71,6 +93,22 @@ export class ScriptLibrary {
 
   onChange(listener: () => void): void {
     this.listeners.push(listener);
+  }
+
+  // returns your scripts with the source added, in place of yours with the same id
+  private async with(source: string): Promise<{ info: ScriptInfo; scripts: UserScript[] }> {
+    this.loader ??= await loader();
+    const { info, error } = this.compile(source);
+    if (info === null) {
+      throw new Error(error!);
+    }
+    if (SCRIPTS.some((builtIn) => builtIn.id === info.id)) {
+      throw new Error(`A built-in script already has the id "${info.id}"`);
+    }
+    const added = { source, info, error: null };
+    const at = this.scripts.findIndex((script) => script.info?.id === info.id);
+    const scripts = at < 0 ? [...this.scripts, added] : this.scripts.map((script, i) => (i === at ? added : script));
+    return { info, scripts };
   }
 
   private update(scripts: UserScript[]): void {

@@ -11,6 +11,7 @@ import {
   teamPlays,
   type Recording,
   type ScriptPlay,
+  type SeatFailure,
   type SeatPlay,
   type Team,
 } from "./sim/scripting/scripted-game";
@@ -68,6 +69,10 @@ export class Timeline {
 
   get order(): ScrollOrder {
     return this.scrollOrder;
+  }
+
+  get wave(): number {
+    return this.options.wave;
   }
 
   /** Returns the player of the seat you play. */
@@ -160,6 +165,30 @@ export class Timeline {
     this.frontier.finish();
     this.show(0);
     return this.frontier.recording();
+  }
+
+  /**
+   * Gives the seat the team's script for it, or none, and plays the wave again from the start. Other seats keep their
+   * clicks and scripts. Then shows the tick it was on, or the wave's new end if that comes first.
+   */
+  replaceScript(seat: Seat, team: Team): void {
+    const tick = this.game.ticks;
+    const track = this.track(seat);
+    track.play = teamPlays(team).find((play) => play.seat === seat) ?? null;
+    track.log = new Map();
+    this.tracks.forEach((each) => each.input.clear());
+    const scripted = this.tracks.some((each) => each.play !== null);
+    // a wave with scripts plays out, as on restart, and one played only by hand as far as it was played
+    this.replaceFrontier(scripted ? 0 : this.latestTick);
+    if (scripted) {
+      this.frontier.finish();
+    }
+    this.show(Math.min(tick, this.latestTick));
+  }
+
+  /** The errors that stopped scripts on the current branch. */
+  get failures(): readonly SeatFailure[] {
+    return this.frontier.failures;
   }
 
   // shows the frontier at its tick, or a replay of it at an earlier one

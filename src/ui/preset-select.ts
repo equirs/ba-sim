@@ -49,6 +49,12 @@ export class PresetSelect {
     return Number(this.wave.value);
   }
 
+  /** Picks the wave, as if in its picker, which drops a preset for another wave. */
+  setWave(wave: number): void {
+    this.wave.value = String(wave);
+    this.wave.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
   /** Shows the picked preset's summary, e.g. after the picks are restored from storage. */
   showPreset(): void {
     const preset = this.preset();

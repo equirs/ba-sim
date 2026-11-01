@@ -53,7 +53,6 @@ export class Sandbox {
     return { ...metadata, create } as ScriptInfo;
   }
 
-  // a script error stops the script and leaves a note, since the wave plays on without it
   private *run(code: string, members: Members, values: ParamValues, api: PlayerApi): ScriptSteps {
     let session: Session | null = null;
     try {
@@ -66,8 +65,6 @@ export class Sandbox {
         }
         yield checkCommands(value);
       }
-    } catch (error) {
-      api.note(`Script error: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       session?.dispose();
     }
@@ -128,8 +125,21 @@ class Session {
     try {
       return this.vm.unwrapResult(run()) as QuickJSHandle;
     } catch (error) {
-      const cause = (error as { cause?: { name?: string; message?: string } }).cause;
-      throw typeof cause === "object" && cause !== null ? new Error(`${cause.name}: ${cause.message}`) : error;
+      const cause = (error as { cause?: GuestError }).cause;
+      throw typeof cause === "object" && cause !== null ? hostError(cause) : error;
     }
   }
+}
+
+interface GuestError {
+  readonly name?: string;
+  readonly message?: string;
+  readonly stack?: string;
+}
+
+// keeps the guest's stack, which holds the script's line
+function hostError({ name, message, stack }: GuestError): Error {
+  const error = new Error(`${name}: ${message}`);
+  error.stack = `Error: ${error.message}\n${stack ?? ""}`;
+  return error;
 }

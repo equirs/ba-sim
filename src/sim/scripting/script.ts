@@ -2,6 +2,7 @@ import type { Command } from "../commands";
 import type * as BaSim from "./ba-sim";
 import type { ScriptSteps } from "./ba-sim";
 import type { PlayerApi, ScriptNote } from "./player-api";
+import { scriptFailure, type ScriptFailure } from "./script-failure";
 
 export type { ScriptSteps };
 
@@ -10,9 +11,13 @@ export type Script<Api extends BaSim.PlayerApi = BaSim.PlayerApi> = (api: Api) =
 
 export type DefenderScript = Script<BaSim.DefenderApi>;
 
-/** Runs a script for a player between ticks, so it sees what a person would before clicking. */
+/**
+ * Runs a script for a player between ticks, so it sees what a person would before clicking. An error stops the script,
+ * and the wave plays on without it.
+ */
 export class ScriptRunner {
   private finished = false;
+  private error: ScriptFailure | null = null;
 
   /** Takes the steps of a script started with the API. */
   constructor(
@@ -28,6 +33,11 @@ export class ScriptRunner {
     return this.finished;
   }
 
+  /** The error that stopped the script, if any. */
+  get failure(): ScriptFailure | null {
+    return this.error;
+  }
+
   /** Ends the script where it is, running its cleanup (e.g. `finally` blocks). */
   stop(): void {
     if (!this.finished) {
@@ -41,7 +51,14 @@ export class ScriptRunner {
     if (this.finished) {
       return [];
     }
-    const step = this.steps.next();
+    let step: IteratorResult<readonly Command[]>;
+    try {
+      step = this.steps.next();
+    } catch (error) {
+      this.finished = true;
+      this.error = scriptFailure(error, this.api.tick);
+      return [];
+    }
     if (step.done === true) {
       this.finished = true;
       return [];
