@@ -1,5 +1,5 @@
 import { EAST_TRAP } from "../sim/arena-layout";
-import type { DefenderApi } from "../sim/scripting/defender-api";
+import type { DefenderApi } from "../sim/scripting/ba-sim";
 import type { ScriptSteps } from "../sim/scripting/script";
 import { tile, type Tile } from "../sim/tile";
 

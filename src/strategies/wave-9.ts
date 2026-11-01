@@ -1,6 +1,6 @@
 import { EAST_TRAP, WAVES_ONE_TO_NINE } from "../sim/arena-layout";
-import type { DefenderApi } from "../sim/scripting/defender-api";
-import type { Direction, RunnerView } from "../sim/scripting/game-view";
+import type { DefenderApi } from "../sim/scripting/ba-sim";
+import type { Direction, RunnerView } from "../sim/scripting/ba-sim";
 import type { ScriptSteps } from "../sim/scripting/script";
 import { defenderScript, teammateScript } from "../sim/scripting/script-info";
 import { chebyshev, sameTile, tile, type Tile } from "../sim/tile";

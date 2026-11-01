@@ -1,46 +1,18 @@
-import type { Role } from "../game";
-import type { Tile } from "../tile";
+import type { DefenderScriptInfo, Params, ParamValues, TeammateScriptInfo } from "./ba-sim";
 import type { DefenderScript, Script } from "./script";
 
-/** A time on the wave timer, e.g. a stock click. */
-export interface SecondsParam {
-  readonly kind: "seconds";
-  readonly label: string;
-  readonly default: number;
-}
-
-export interface TileParam {
-  readonly kind: "tile";
-  readonly label: string;
-  readonly default: Tile;
-}
-
-export type Param = SecondsParam | TileParam;
-export type Params = Readonly<Record<string, Param>>;
-export type ParamValues<P extends Params = Params> = { readonly [K in keyof P]: P[K]["default"] };
-
-interface ScriptInfoBase<P extends Params> {
-  /** Names the script in presets, e.g. "w6-60s". Kept when the name changes. */
-  readonly id: string;
-  readonly name: string;
-  readonly waves: readonly number[];
-  readonly tags?: readonly string[];
-  readonly params: P;
-}
-
-export interface DefenderScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {
-  readonly role: "defender";
-  create(values: ParamValues<P>): DefenderScript;
-}
-
-export interface TeammateScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {
-  readonly role: Exclude<Role, "defender">;
-  create(values: ParamValues<P>): Script;
-}
+export type {
+  DefenderScriptInfo,
+  Param,
+  Params,
+  ParamValues,
+  SecondsParam,
+  TeammateScriptInfo,
+  TileParam,
+} from "./ba-sim";
 
 export type ScriptInfo = DefenderScriptInfo | TeammateScriptInfo;
 
-/** Returns the script info as given, typing `create`'s values from the params. */
 export function defenderScript<P extends Params>(info: DefenderScriptInfo<P>): DefenderScriptInfo<P> {
   return info;
 }

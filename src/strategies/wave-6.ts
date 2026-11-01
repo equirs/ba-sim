@@ -1,7 +1,7 @@
 import { EAST_TRAP, HAMMER_SPAWN, WAVES_ONE_TO_NINE } from "../sim/arena-layout";
 import type { Food } from "../sim/items";
-import type { DefenderApi } from "../sim/scripting/defender-api";
-import type { RunnerView } from "../sim/scripting/game-view";
+import type { DefenderApi } from "../sim/scripting/ba-sim";
+import type { RunnerView } from "../sim/scripting/ba-sim";
 import type { ScriptSteps } from "../sim/scripting/script";
 import { defenderScript } from "../sim/scripting/script-info";
 import { sameTile, tile } from "../sim/tile";

@@ -1,17 +1,14 @@
 import type { Command } from "../commands";
-import type { DefenderApi } from "./defender-api";
+import type * as BaSim from "./ba-sim";
+import type { ScriptSteps } from "./ba-sim";
 import type { PlayerApi, ScriptNote } from "./player-api";
 
-/**
- * A script's progress. Each `yield` sends commands, the same as clicks during the tick that just ended, and resumes
- * after the next tick, when they have been applied.
- */
-export type ScriptSteps<Result = void> = Generator<readonly Command[], Result, void>;
+export type { ScriptSteps };
 
 /** Programmed play for a player, written with the API for their role. */
-export type Script<Api extends PlayerApi = PlayerApi> = (api: Api) => ScriptSteps;
+export type Script<Api extends BaSim.PlayerApi = BaSim.PlayerApi> = (api: Api) => ScriptSteps;
 
-export type DefenderScript = Script<DefenderApi>;
+export type DefenderScript = Script<BaSim.DefenderApi>;
 
 /** Runs a script for a player between ticks, so it sees what a person would before clicking. */
 export class ScriptRunner {

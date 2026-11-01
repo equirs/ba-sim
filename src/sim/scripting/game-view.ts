@@ -4,41 +4,14 @@ import type { GroundItem } from "../ground-items";
 import type { Food, ItemKind } from "../items";
 import { npcCanSee } from "../map/line-of-sight";
 import type { Player } from "../player";
-import type { Direction, Runner } from "../runners/runner";
+import type { Runner } from "../runners/runner";
 import { waveSeconds } from "../schedule";
 import type { Trap } from "../trap";
 import { tile, type Tile } from "../tile";
+import type * as BaSim from "./ba-sim";
+import type { ItemView, RunnerView, TrapView } from "./ba-sim";
 
-export type { Direction };
-
-export interface ItemView {
-  readonly kind: ItemKind;
-  readonly tile: Tile;
-}
-
-export interface RunnerView {
-  /** The spawn order, from 1. */
-  readonly id: number;
-  readonly position: Tile;
-  readonly destination: Tile;
-  /** The food the runner walks to eat, if any. */
-  readonly target: ItemView | null;
-  /** The tick of the runner's 10-tick cycle, from 1 on the tick it spawns. */
-  readonly cycleTick: number;
-  readonly dying: boolean;
-  readonly freeMovements: readonly Direction[];
-}
-
-export interface TrapView {
-  readonly charges: number;
-  readonly needsRepair: boolean;
-}
-
-/**
- * What a script sees of the game. Reads return copies, so a script can't change the game. Ticks are game ticks as the
- * plugin logs number them.
- */
-export class GameView {
+export class GameView implements BaSim.GameView {
   // # fields, unlike TypeScript's private ones, are out of a script's reach at runtime
   readonly #game: Game;
 
@@ -46,12 +19,10 @@ export class GameView {
     this.#game = game;
   }
 
-  /** The last tick that finished. Commands sent now apply on the next one. */
   get tick(): number {
     return this.#game.ticks;
   }
 
-  /** The time the Ba Minigame wave timer shows. */
   get time(): number {
     return waveSeconds(this.tick);
   }
@@ -64,12 +35,10 @@ export class GameView {
     return this.#game.call;
   }
 
-  /** The runners in the arena, in spawn order. */
   get runners(): RunnerView[] {
     return this.#game.runners.list.map(viewRunner);
   }
 
-  /** Returns the runner that spawned nth, from 1, even after it has left the arena. */
   runner(n: number): RunnerView | undefined {
     const runner = this.#game.runners.byId(n);
     return runner === undefined ? undefined : viewRunner(runner);
@@ -79,7 +48,6 @@ export class GameView {
     return this.#game.runners.killed;
   }
 
-  /** How many runners are still to kill, counting ones not spawned yet but not ones dying. */
   get runnersLeft(): number {
     return this.#game.runners.left;
   }
@@ -89,19 +57,16 @@ export class GameView {
     return { east: viewTrap(east), west: viewTrap(west) };
   }
 
-  /** Returns the items on the tile, oldest first. */
   groundAt(at: Tile): ItemView[] {
     return this.#game.ground.at(at).map(viewItem);
   }
 
-  /** Returns whether a healer spawning now would see the tile. Temporary, until healers are NPCs with their own sight. */
   healerSpawnCanSee(at: Tile): boolean {
     return npcCanSee(this.#game.map, this.#game.layout.healerSpawn, at);
   }
 }
 
-/** What a script sees of its own player. */
-export class PlayerView {
+export class PlayerView implements BaSim.PlayerView {
   readonly #player: Player;
 
   constructor(player: Player) {
@@ -112,13 +77,11 @@ export class PlayerView {
     return copyTile(this.#player.position);
   }
 
-  /** The end of the current path, if any. */
   get destination(): Tile | null {
     const { destination } = this.#player;
     return destination === null ? null : copyTile(destination);
   }
 
-  /** Whether the player is neither walking to operate something nor busy with an activity, e.g. a repair. */
   get idle(): boolean {
     return this.#player.interaction === null && this.#player.activity === null;
   }

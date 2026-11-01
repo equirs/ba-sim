@@ -1,3 +1,5 @@
+import type { Clicks, DefenderApi, GameView, PlayerApi, PlayerView } from "../ba-sim";
+
 /**
  * How a sandboxed script reaches an API member: a property read (`get`), a call that only reads (`read`), a call with
  * an effect (`act`), or a generator it delegates to with `yield*` (`step`). Reads cache for the rest of the tick, since
@@ -8,7 +10,23 @@ export type MemberKind = "get" | "read" | "act" | "step";
 /** The members of the player API a sandboxed script reaches, by their path from the API object. */
 export type Members = Readonly<Record<string, MemberKind>>;
 
-export const PLAYER_MEMBERS: Members = {
+// a function returning a generator is a step, one returning nothing an act
+type KindOf<T> = T extends (...args: never[]) => infer R
+  ? R extends Generator<unknown, unknown, unknown>
+    ? "step"
+    : [R] extends [void]
+      ? "act"
+      : "read"
+  : "get";
+type Prefixed<T, Prefix extends string> = { [K in keyof T & string as `${Prefix}${K}`]-?: KindOf<T[K]> };
+
+/** Every member of the API, by path, so the lists below can't miss or add one. */
+type MembersOf<Api extends PlayerApi> = Prefixed<Omit<Api, "game" | "me" | "clicks">, ""> &
+  Prefixed<GameView, "game."> &
+  Prefixed<PlayerView, "me."> &
+  Prefixed<Clicks, "clicks.">;
+
+export const PLAYER_MEMBERS = {
   tick: "get",
   time: "get",
   call: "get",
@@ -52,9 +70,9 @@ export const PLAYER_MEMBERS: Members = {
   "clicks.emote": "read",
   "clicks.stall": "read",
   "clicks.toggleRun": "read",
-};
+} as const satisfies MembersOf<PlayerApi>;
 
-export const DEFENDER_MEMBERS: Members = {
+export const DEFENDER_MEMBERS = {
   ...PLAYER_MEMBERS,
   badFood: "get",
   dropCall: "step",
@@ -63,4 +81,4 @@ export const DEFENDER_MEMBERS: Members = {
   dropCallOnArrival: "step",
   stock: "step",
   repair: "step",
-};
+} as const satisfies MembersOf<DefenderApi>;

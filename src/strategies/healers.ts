@@ -1,4 +1,4 @@
-import type { PlayerApi } from "../sim/scripting/player-api";
+import type { PlayerApi } from "../sim/scripting/ba-sim";
 import type { ScriptSteps } from "../sim/scripting/script";
 
 /** Waits until a healer spawns, and notes if it can see the defender then. */

@@ -1,6 +1,6 @@
 import { EAST_TRAP } from "../sim/arena-layout";
-import type { DefenderApi } from "../sim/scripting/defender-api";
-import type { RunnerView } from "../sim/scripting/game-view";
+import type { DefenderApi } from "../sim/scripting/ba-sim";
+import type { RunnerView } from "../sim/scripting/ba-sim";
 import type { ScriptSteps } from "../sim/scripting/script";
 import { defenderScript } from "../sim/scripting/script-info";
 import { sameTile, tile, type Tile } from "../sim/tile";

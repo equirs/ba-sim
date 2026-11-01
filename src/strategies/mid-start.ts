@@ -1,6 +1,6 @@
 import { EAST_TRAP, WAVES_ONE_TO_NINE } from "../sim/arena-layout";
 import type { Food } from "../sim/items";
-import type { DefenderApi } from "../sim/scripting/defender-api";
+import type { DefenderApi } from "../sim/scripting/ba-sim";
 import type { SecondsParam } from "../sim/scripting/script-info";
 import type { ScriptSteps } from "../sim/scripting/script";
 import { tile, type Tile } from "../sim/tile";
