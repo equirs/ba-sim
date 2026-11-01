@@ -41,6 +41,11 @@ export class ScriptLibrary {
     return [...SCRIPTS, ...this.scripts.flatMap((script) => (script.info === null ? [] : [script.info]))];
   }
 
+  /** Returns your script with the info, or undefined for a built-in one. */
+  userScript(info: ScriptInfo): UserScript | undefined {
+    return this.scripts.find((script) => script.info === info);
+  }
+
   byId(id: string): ScriptInfo | undefined {
     return this.all().find((info) => info.id === id);
   }

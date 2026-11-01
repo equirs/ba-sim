@@ -1,4 +1,5 @@
 import type { ScriptLibrary } from "../scripts/script-library";
+import { fittingScripts, PickStore, type Picks } from "../scripts/team-picks";
 import type { Preset, SeatScript } from "../sim/scripting/preset";
 import {
   scriptOf,
@@ -7,11 +8,9 @@ import {
   type TeammateScriptInfo,
 } from "../sim/scripting/script-info";
 import type { Team, Teammate } from "../sim/scripting/scripted-game";
-import { SEAT_ROLES, seatName, seatsOf, type ScrollOrder, type Seat, type TeammateSeat } from "../sim/scroll-order";
+import { seatLabel, seatsOf, type ScrollOrder, type Seat, type TeammateSeat } from "../sim/scroll-order";
 import { required } from "./dom";
-
-const STORAGE_KEY = "ba-sim.team";
-const IDLE = "";
+import { IDLE, scriptOptions } from "./script-options";
 
 /** What the team picks depend on, from the wave settings. */
 export interface TeamContext {
@@ -20,28 +19,28 @@ export interface TeamContext {
   preset(): Preset | null;
 }
 
-type Picks = Partial<Record<Seat, string>>;
-
 /**
  * The script picker for each seat of the scroll order, which a preset fills in. A seat lists the scripts for its role
  * and the wave, and plays idle without one. Picks are saved by seat, and apply on restart.
  */
 export class TeamSelect {
   private readonly rows: HTMLElement;
+  private readonly store: PickStore;
   private picks: Picks = {};
 
   constructor(
     root: HTMLElement,
     private readonly library: ScriptLibrary,
     private readonly context: TeamContext,
-    private readonly storage: Storage | null,
+    storage: Storage | null,
   ) {
     this.rows = required(root, "[data-team]");
+    this.store = new PickStore(storage);
   }
 
   /** Restores the saved picks, or fills them from the preset if none are saved. */
   restore(): void {
-    const saved = loadPicks(this.storage);
+    const saved = this.store.load();
     if (saved === null) {
       this.fill(this.context.preset());
     } else {
@@ -95,21 +94,9 @@ export class TeamSelect {
     label.className = "panel__row";
     const name = document.createElement("span");
     name.className = "panel__label";
-    name.textContent = capitalize(seatName(order, seat));
+    name.textContent = seatLabel(order, seat);
     const select = document.createElement("select");
-    const fitting = this.fitting(seat);
-    const yours = new Set(this.library.user.map((script) => script.info));
-    select.append(
-      option(IDLE, "Idle"),
-      group(
-        "Built-in",
-        fitting.filter((info) => !yours.has(info)),
-      ),
-      group(
-        "Yours",
-        fitting.filter((info) => yours.has(info)),
-      ),
-    );
+    select.append(...scriptOptions(this.library, this.fitting(seat)));
     select.value = this.pickedScript(seat)?.id ?? IDLE;
     select.addEventListener("change", () => this.pick({ [seat]: select.value }));
     label.append(name, select);
@@ -122,57 +109,15 @@ export class TeamSelect {
   }
 
   private fitting(seat: Seat): ScriptInfo[] {
-    const wave = this.context.wave();
-    return this.library.all().filter((info) => info.waves.includes(wave) && fitsSeat(info, seat));
+    return fittingScripts(this.library.all(), seat, this.context.wave());
   }
 
   private pick(picks: Picks): void {
     this.picks = { ...this.picks, ...picks };
-    try {
-      this.storage?.setItem(STORAGE_KEY, JSON.stringify(this.picks));
-    } catch {
-      // the picks still apply until the page closes
-    }
+    this.store.save(this.picks);
   }
-}
-
-// the leech only idles, so any teammate script fits
-function fitsSeat(info: ScriptInfo, seat: Seat): boolean {
-  if (seat === "defender" || info.role === "defender") {
-    return seat === "defender" && info.role === "defender";
-  }
-  return seat === "leech" || info.role === SEAT_ROLES[seat];
 }
 
 function presetSeat(preset: Preset, seat: Seat): SeatScript<ScriptInfo> | undefined {
   return seat === "defender" ? preset.defender : preset.teammates?.[seat];
-}
-
-function loadPicks(storage: Storage | null): Picks | null {
-  try {
-    const saved: unknown = JSON.parse(storage?.getItem(STORAGE_KEY) ?? "null");
-    return typeof saved === "object" && saved !== null && !Array.isArray(saved) ? (saved as Picks) : null;
-  } catch {
-    return null;
-  }
-}
-
-function group(label: string, scripts: readonly ScriptInfo[]): HTMLOptGroupElement {
-  const element = document.createElement("optgroup");
-  element.label = label;
-  element.hidden = scripts.length === 0;
-  // script names come from script authors, so they only ever go in as text
-  element.append(...scripts.map((info) => option(info.id, info.name)));
-  return element;
-}
-
-function option(value: string, text: string): HTMLOptionElement {
-  const element = document.createElement("option");
-  element.value = value;
-  element.textContent = text;
-  return element;
-}
-
-function capitalize(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
 }

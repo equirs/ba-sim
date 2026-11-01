@@ -8,7 +8,7 @@ type SettingField = HTMLInputElement | HTMLSelectElement;
 /** Restores the setting fields under the root from storage, then saves them all whenever one changes. */
 export function persistSettings(root: HTMLElement, storage: Storage | null): void {
   const fields = [...root.querySelectorAll<SettingField>("input[data-setting], select[data-setting]")];
-  const saved = parseSaved(read(storage));
+  const saved = savedSettings(storage);
   for (const field of fields) {
     const value = saved[field.dataset.setting!];
     if (value !== undefined) {
@@ -20,6 +20,11 @@ export function persistSettings(root: HTMLElement, storage: Storage | null): voi
   // the root hears events after the fields' own listeners, which can change other fields (e.g. a script sets the wave)
   root.addEventListener("input", save);
   root.addEventListener("change", save);
+}
+
+/** Returns the saved settings by their `data-setting` name, e.g. "wave". */
+export function savedSettings(storage: Storage | null): Record<string, SavedValue> {
+  return parseSaved(read(storage));
 }
 
 /** Parses saved settings, dropping anything that isn't a string or boolean. */

@@ -1,7 +1,7 @@
 import type { Preset } from "../sim/scripting/preset";
 import { SCROLL_ORDERS, type ScrollOrder } from "../sim/scroll-order";
 import { PRESETS } from "../strategies/catalog";
-import { required } from "./dom";
+import { option, required } from "./dom";
 
 /**
  * The preset picker and the scroll order picker. A preset sets the wave and scroll order, and shows its summary. The
@@ -68,11 +68,4 @@ export class PresetSelect {
     this.scrollOrder.addEventListener("change", listener);
     this.presets.addEventListener("change", listener);
   }
-}
-
-function option(value: string, text: string): HTMLOptionElement {
-  const element = document.createElement("option");
-  element.value = value;
-  element.textContent = text;
-  return element;
 }

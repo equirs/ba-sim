@@ -1,0 +1,52 @@
+import * as monaco from "monaco-editor";
+import EditorWorker from "monaco-editor/editor/editor.worker?worker";
+import TypeScriptWorker from "monaco-editor/languages/features/typescript/ts.worker?worker";
+import declarations from "../sim/scripting/ba-sim.ts?raw";
+
+export type Monaco = typeof monaco;
+
+const THEME = "ba-sim";
+
+/** Sets up Monaco's workers, the TypeScript service with the "ba-sim" module, and a theme in the page's colors. */
+export function setUpMonaco(): Monaco {
+  self.MonacoEnvironment = {
+    getWorker: (_, label) =>
+      label === "typescript" || label === "javascript" ? new TypeScriptWorker() : new EditorWorker(),
+  };
+  const { typescriptDefaults, ModuleKind, ModuleResolutionKind, ScriptTarget } = monaco.typescript;
+  // strict, and without the DOM, which scripts run without
+  typescriptDefaults.setCompilerOptions({
+    strict: true,
+    noEmit: true,
+    target: ScriptTarget.ESNext,
+    lib: ["lib.es2022.d.ts"],
+    module: ModuleKind.ESNext,
+    moduleResolution: ModuleResolutionKind.NodeJs,
+  });
+  typescriptDefaults.addExtraLib(declarations, "file:///node_modules/ba-sim/index.d.ts");
+  monaco.editor.defineTheme(THEME, {
+    base: "vs-dark",
+    inherit: true,
+    rules: [],
+    colors: {
+      "editor.background": "#14110d",
+      "editor.lineHighlightBackground": "#2e2820",
+      "editorLineNumber.foreground": "#7d6f58",
+      "editorLineNumber.activeForeground": "#c9b48a",
+    },
+  });
+  return monaco;
+}
+
+/** Creates the editor in the element, with no model until a script is shown. */
+export function createEditor(element: HTMLElement): monaco.editor.IStandaloneCodeEditor {
+  return monaco.editor.create(element, {
+    model: null,
+    theme: THEME,
+    automaticLayout: true,
+    fontSize: 13,
+    minimap: { enabled: false },
+    scrollBeyondLastLine: false,
+    tabSize: 2,
+  });
+}

@@ -11,3 +11,20 @@ export function required<T extends HTMLElement>(root: ParentNode, selector: stri
 export function isTextField(target: EventTarget | null): boolean {
   return target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && target.type === "text");
 }
+
+/** Returns a picker option. The text goes in as text, so it may come from script authors. */
+export function option(value: string, text: string): HTMLOptionElement {
+  const element = document.createElement("option");
+  element.value = value;
+  element.textContent = text;
+  return element;
+}
+
+/** Returns the browser's local storage, or null when the browser blocks site data, which makes reading it throw. */
+export function browserStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}

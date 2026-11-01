@@ -8,7 +8,7 @@ import { ViewSwitch } from "./render/view-switch";
 import { arenaRegion } from "./sim/map/arenas";
 import { previewMovement } from "./sim/prediction";
 import { Timeline } from "./timeline";
-import { required } from "./ui/dom";
+import { browserStorage, required } from "./ui/dom";
 import { Hud } from "./ui/hud";
 import { CameraKeys } from "./ui/camera-keys";
 import { ViewInput } from "./ui/input";
@@ -18,7 +18,6 @@ import { bindMarkersPanel } from "./ui/markers-panel";
 import { EmotesPlugin } from "./ui/emotes-plugin";
 import { PresetSelect } from "./ui/preset-select";
 import { ScriptsView } from "./ui/scripts-view";
-import { SourceViewer } from "./ui/source-viewer";
 import { TeamSelect } from "./ui/team-select";
 import { ScriptLibrary } from "./scripts/script-library";
 import { ScriptStore } from "./scripts/script-store";
@@ -50,11 +49,7 @@ presets.onPresetPick((preset) => team.fill(preset));
 presets.onTeamChange(() => team.show());
 library.onChange(() => team.show());
 team.restore();
-new ScriptsView(
-  required(document, "[data-view=scripts]"),
-  library,
-  new SourceViewer(required<HTMLDialogElement>(document, "[data-source=dialog]")),
-);
+new ScriptsView(required(document, "[data-view=scripts]"), library, () => seats.slot);
 const timeline = new Timeline(readOptions(side));
 const syncSeats = () => {
   seats.show(timeline.order);
@@ -138,15 +133,6 @@ async function loadClientGui(): Promise<void> {
     gui = new ClientGui(view, assets, display);
     resetEmotes();
     required(document, "#inventory").closest(".panel")!.setAttribute("hidden", "");
-  }
-}
-
-// reading localStorage throws when the browser blocks site data
-function browserStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
   }
 }
 

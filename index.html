@@ -130,6 +130,7 @@
           <div class="panel__team" data-team></div>
           <span class="panel__note">These apply when the wave restarts.</span>
           <button type="button" class="button" data-setting="restart">Restart wave</button>
+          <button type="button" class="button" data-scripts="open-editor">Open script editor</button>
         </div>
         <div class="panel">
           <span class="panel__heading">Yours</span>
@@ -144,10 +145,6 @@
           <button type="button" class="button" data-scripts="add">Add pasted script</button>
           <span class="panel__note" data-scripts="status" aria-live="polite"></span>
         </div>
-        <details class="plugin">
-          <summary>Built-in</summary>
-          <ul class="scripts__list" data-scripts="built-in"></ul>
-        </details>
       </section>
       <section class="side__view" data-view="plugins" aria-label="Plugins" hidden>
         <header class="side__view-header">Plugins<button type="button" class="side__close" data-close
@@ -203,13 +200,6 @@
       </section>
     </aside>
   </main>
-  <dialog class="source" data-source="dialog" aria-labelledby="source-title">
-    <div class="source__content">
-      <header class="side__view-header"><span id="source-title" data-source="title"></span><button type="button"
-          class="side__close" data-source="close" aria-label="Close source">✕</button></header>
-      <pre class="source__code"><code data-source="code"></code></pre>
-    </div>
-  </dialog>
   <script type="module" src="/src/main.ts"></script>
 </body>
 

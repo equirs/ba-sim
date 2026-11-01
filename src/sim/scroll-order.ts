@@ -37,6 +37,12 @@ export function seatName(order: ScrollOrder, seat: Seat): string {
   return SEAT_NAMES[order]?.[seat] ?? seat;
 }
 
+/** Returns the seat's name with a capital, for labels. */
+export function seatLabel(order: ScrollOrder, seat: Seat): string {
+  const name = seatName(order, seat);
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 export function seatsOf(order: ScrollOrder): readonly Seat[] {
   return SCROLL_ORDERS[order];
 }

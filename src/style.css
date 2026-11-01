@@ -392,34 +392,3 @@ body {
   border: 1px solid #000;
   resize: vertical;
 }
-
-.source {
-  width: min(900px, calc(100vw - 32px));
-  height: min(80vh, 900px);
-  padding: 0;
-  color: var(--text);
-  background: var(--panel-border);
-  border: 1px solid #000;
-}
-
-.source::backdrop {
-  background: rgba(0, 0, 0, 0.6);
-}
-
-.source__content {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.source__code {
-  flex: 1;
-  margin: 0;
-  padding: 8px 12px;
-  overflow: auto;
-  font:
-    12px/1.5 ui-monospace,
-    monospace;
-  color: var(--muted);
-  tab-size: 2;
-}

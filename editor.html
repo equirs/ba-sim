@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BA Sim Script Editor</title>
+</head>
+
+<body>
+  <main class="editor">
+    <header class="editor__toolbar">
+      <label class="editor__field"><span class="panel__label">Seat</span><select data-editor="seat"></select></label>
+      <label class="editor__field"><span class="panel__label">Script</span><select data-editor="script"></select></label>
+      <span class="panel__note editor__status" data-editor="status" aria-live="polite"></span>
+    </header>
+    <div class="editor__code" data-editor="code"></div>
+    <p class="panel__note editor__empty" data-editor="empty" hidden>This seat plays idle. Pick a script for it above.</p>
+    <details class="editor__problems" data-editor="problems">
+      <summary class="panel__heading" data-editor="problems-summary"></summary>
+      <ul class="editor__problem-list" data-editor="problem-list"></ul>
+    </details>
+  </main>
+  <script type="module" src="/src/editor/main.ts"></script>
+</body>
+
+</html>
