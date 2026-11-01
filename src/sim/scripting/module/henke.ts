@@ -1,13 +1,7 @@
-import { EAST_TRAP } from "../sim/arena-layout";
-import type { DefenderApi } from "../sim/scripting/ba-sim";
-import type { ScriptSteps } from "../sim/scripting/script";
-import { tile, type Tile } from "../sim/tile";
+import type { DefenderApi, ScriptSteps, Tile } from "./api";
+import { tile } from "./tile";
+import { HENKE_MAINSTACK, HENKE_TRAIL, NORTH_WEST_OF_TRAP } from "./tiles";
 
-/** The trap food tile north-west of the east trap. */
-export const NORTH_WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y + 1);
-export const HENKE_MAINSTACK = tile(36, 42);
-/** A tile the defender runs over on the way from the trap food to the Henke mainstack. */
-export const HENKE_TRAIL = tile(38, 40);
 // the west runner recovery drops food east of the trail, then waits north-west of it
 export const RECOVERY_FOOD = tile(HENKE_TRAIL.x + 1, HENKE_TRAIL.y);
 const RECOVERY_WAIT = tile(RECOVERY_FOOD.x - 1, RECOVERY_FOOD.y + 1);

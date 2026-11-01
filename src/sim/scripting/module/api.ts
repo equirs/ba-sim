@@ -1,19 +1,11 @@
-// The types of the "ba-sim" module that scripts import. The editor loads this file as that module's declarations, so
-// it holds only declarations, and its docs are the ones script authors see. Import only types from it: the functions
-// it declares live in sandbox/script-module.ts.
+// The types of the "ba-sim" module that scripts import, whose docs script authors see. The sim's own classes implement
+// them.
 
 /** A tile in region-local coordinates, with y increasing to the north. */
 export interface Tile {
   readonly x: number;
   readonly y: number;
 }
-
-export declare function tile(x: number, y: number): Tile;
-
-export declare function sameTile(a: Tile, b: Tile): boolean;
-
-/** Returns the number of king moves between two tiles. */
-export declare function chebyshev(a: Tile, b: Tile): number;
 
 export type Role = "defender" | "attacker" | "healer" | "collector";
 
@@ -268,9 +260,3 @@ export interface TeammateScriptInfo<P extends Params = Params> extends ScriptInf
   /** Returns the script for the parameter values, a generator function that plays with the API it is given. */
   create(values: ParamValues<P>): (player: PlayerApi) => ScriptSteps;
 }
-
-/** Returns the defender script info as given, typing `create`'s values from the params. Default-export the result. */
-export declare function defenderScript<P extends Params>(info: DefenderScriptInfo<P>): DefenderScriptInfo<P>;
-
-/** Returns the teammate script info as given, typing `create`'s values from the params. Default-export the result. */
-export declare function teammateScript<P extends Params>(info: TeammateScriptInfo<P>): TeammateScriptInfo<P>;

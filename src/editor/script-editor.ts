@@ -181,17 +181,8 @@ export class ScriptEditor {
   }
 
   private show(shown: ScriptModel | null): void {
-    const { monaco, editor } = this.parts;
-    const readOnly = shown?.builtInFile != null;
-    // built-in scripts import the sim's own modules, which the editor doesn't have
-    monaco.typescript.typescriptDefaults.setDiagnosticsOptions({ noSemanticValidation: readOnly });
-    editor.updateOptions({ readOnly });
     this.shown = shown;
-    editor.setModel(shown?.model ?? null);
-    if (shown !== null) {
-      editor.setPosition({ lineNumber: shown.line, column: 1 });
-      editor.revealLineNearTop(shown.line);
-    }
+    this.parts.editor.setModel(shown?.model ?? null);
     this.showStatus();
   }
 
@@ -200,12 +191,13 @@ export class ScriptEditor {
     const { yours } = this.selection;
     this.deleteButton.disabled = yours === null;
     this.renameButton.disabled = yours?.info == null;
-    if (shown?.builtInFile != null) {
-      this.status.textContent = `Read-only: src/strategies/${shown.builtInFile}`;
+    const unsaved = shown !== null && this.parts.models.isUnsaved(shown);
+    if (shown?.builtIn != null) {
+      this.status.textContent = unsaved ? "Unsaved copy of a built-in script" : "Built-in: edits make a copy";
     } else if (shown?.id === null) {
       this.status.textContent = `Didn't load: ${shown.yours!.error}`;
     } else {
-      this.status.textContent = shown !== null && this.parts.models.isUnsaved(shown) ? "Unsaved changes" : "";
+      this.status.textContent = unsaved ? "Unsaved changes" : "";
     }
   }
 }

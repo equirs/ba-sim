@@ -1,8 +1,8 @@
 import type { TrapName } from "../commands";
 import { FOODS, isFood, type Food } from "../items";
 import { sameTile, type Tile } from "../tile";
-import type * as BaSim from "./ba-sim";
-import type { ScriptSteps } from "./ba-sim";
+import type * as BaSim from "./module/api";
+import type { ScriptSteps } from "./module/api";
 import type { PlayerView } from "./game-view";
 import { PlayerApi } from "./player-api";
 

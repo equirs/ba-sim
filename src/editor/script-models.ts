@@ -13,14 +13,12 @@ export interface ScriptModel {
   /** Your saved script, null for a built-in one. */
   readonly yours: UserScript | null;
   readonly model: monaco.editor.ITextModel;
-  /** The strategy file a built-in script is declared in, which is read-only. Null for your scripts. */
-  readonly builtInFile: string | null;
-  /** The line the script's declaration starts on. */
-  readonly line: number;
+  /** A built-in script's source, which edits leave as a working copy until it's saved as yours. Null for yours. */
+  readonly builtIn: string | null;
 }
 
-// marks errors that stopped a script in the game window, per script, since built-in ones share a file's model
-const RUNTIME = "runtime:";
+// marks errors that stopped a script in the game window
+const RUNTIME = "runtime";
 
 /** Keeps one model per script, so unsaved edits stay when another seat is shown. */
 export class ScriptModels {
@@ -53,16 +51,17 @@ export class ScriptModels {
     let broken = this.broken.get(script);
     if (broken === undefined) {
       const uri = this.monaco.Uri.file(`/scripts/didnt-load-${++this.brokenCount}.ts`);
-      broken = { id: null, yours: script, model: this.model(uri, script.source), builtInFile: null, line: 1 };
+      broken = { id: null, yours: script, model: this.model(uri, script.source), builtIn: null };
       this.broken.set(script, broken);
     }
     return broken;
   }
 
-  /** Returns whether your script's model differs from its saved source. */
-  isUnsaved({ id, yours, model }: ScriptModel): boolean {
+  /** Returns whether the model differs from the saved source, or from the built-in script's. */
+  isUnsaved({ id, yours, model, builtIn }: ScriptModel): boolean {
     const saved = id === null ? yours : this.library.user.find((script) => script.info?.id === id);
-    return saved !== undefined && saved !== null && model.getValue() !== saved.source;
+    const source = builtIn ?? saved?.source;
+    return source !== undefined && model.getValue() !== source;
   }
 
   hasUnsaved(): boolean {
@@ -86,11 +85,11 @@ export class ScriptModels {
     this.loaded.forEach((loaded) => this.markFailures(loaded));
   }
 
-  private markFailures({ id, model, line }: ScriptModel): void {
+  private markFailures({ id, model }: ScriptModel): void {
     const markers = this.failures
       .filter((failure) => failure.scriptId === id)
       .map((failure): monaco.editor.IMarkerData => {
-        const at = Math.min(failure.line ?? line, model.getLineCount());
+        const at = Math.min(failure.line ?? 1, model.getLineCount());
         return {
           severity: this.monaco.MarkerSeverity.Error,
           message: `Stopped the script at ${waveSeconds(failure.tick).toFixed(1)}: ${failure.message}`,
@@ -100,22 +99,20 @@ export class ScriptModels {
           endColumn: model.getLineMaxColumn(at),
         };
       });
-    this.monaco.editor.setModelMarkers(model, RUNTIME + id, markers);
+    this.monaco.editor.setModelMarkers(model, RUNTIME, markers);
   }
 
   private async load(info: ScriptInfo): Promise<ScriptModel> {
     const yours = this.library.userScript(info);
     if (yours !== undefined) {
       const uri = this.monaco.Uri.file(`/scripts/${info.id}.ts`);
-      return { id: info.id, yours, model: this.model(uri, yours.source), builtInFile: null, line: 1 };
+      return { id: info.id, yours, model: this.model(uri, yours.source), builtIn: null };
     }
-    const { file, text, start } = await builtInSource(info.id);
-    const uri = this.monaco.Uri.file(`/built-in/${file}`);
-    const line = text.slice(0, start).split("\n").length;
-    return { id: info.id, yours: null, model: this.model(uri, text), builtInFile: file, line };
+    const source = await builtInSource(info.id);
+    const uri = this.monaco.Uri.file(`/built-in/${info.id}.ts`);
+    return { id: info.id, yours: null, model: this.model(uri, source), builtIn: source };
   }
 
-  // several built-in scripts share a file, and so a model
   private model(uri: monaco.Uri, text: string): monaco.editor.ITextModel {
     return this.monaco.editor.getModel(uri) ?? this.monaco.editor.createModel(text, "typescript", uri);
   }

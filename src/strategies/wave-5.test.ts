@@ -4,7 +4,7 @@ import { presetWave } from "../sim/scripting/preset";
 import { scriptOf } from "../sim/scripting/script-info";
 import { sweep, type SweepResult } from "../sim/scripting/sweep";
 import { preset } from "./catalog";
-import { mainStallingWithCape } from "./wave-5";
+import mainStallingWithCape from "./w5-cape-main";
 
 const CAPE = preset("Cape 45s");
 const results = sweep({ ...presetWave(CAPE), depth: 1 });

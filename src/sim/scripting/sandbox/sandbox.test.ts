@@ -8,6 +8,8 @@ import { recordWave, type RecordedTeammate, type Recording } from "../scripted-g
 import { DEFENDER_MEMBERS, PLAYER_MEMBERS } from "./members";
 import { loadNativeScript } from "./native-script";
 import { loadSandbox, type Sandbox } from "./sandbox";
+import { SCRIPTS } from "../../../strategies/catalog";
+import { builtInSource } from "../../../strategies/sources";
 
 // the cave block wave 1 strat, which kills every runner with a multikill at 24.0
 const CAVE_BLOCK = `
@@ -206,6 +208,18 @@ describe("sandbox", () => {
     );
     expect(recording.failures.map(({ failure }) => failure.message)).toEqual(["InternalError: interrupted"]);
     expect(recording.ticks).toBeGreaterThan(2);
+  });
+
+  it.each([
+    ["w5-cape-45s", 5],
+    ["w6-60s", 6],
+    ["w10-tordont-reg", 10],
+  ] as const)("plays a copy of %s, helpers and all, as the built-in script does", async (id, wave) => {
+    const builtIn = SCRIPTS.find((info) => info.id === id) as DefenderScriptInfo;
+    const copy = (await builtInSource(id)).replace(`id: "${id}"`, `id: "copy"`);
+    const options = { ...OPTIONS, wave, seed: 3 };
+    const played = (info: DefenderScriptInfo) => recordWave(options, { script: scriptOf(info) }).defender;
+    expect(played(sandbox.script(copy) as DefenderScriptInfo)).toEqual(played(builtIn));
   });
 
   it.each([

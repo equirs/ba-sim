@@ -3,7 +3,7 @@ import type { ScriptLibrary } from "../scripts/script-library";
 import { SEAT_ROLES } from "../sim/scroll-order";
 import type { ScriptEditor } from "./script-editor";
 import type { ScriptModels } from "./script-models";
-import { nameRange, renamed } from "./script-name";
+import { fieldRange, withField } from "./script-name";
 import { scriptTemplate } from "./script-template";
 
 /** Adds, renames and deletes your scripts from the editor. */
@@ -33,7 +33,7 @@ export class ScriptFiles {
     if (yours === null || name === null) {
       return;
     }
-    const source = renamed(yours.source, name);
+    const source = withField(yours.source, "name", name);
     if (source === null || (await this.library.check(source)).name !== name) {
       this.status.textContent = "Couldn't find the script's name. Change its name: in the code, then save.";
       return;
@@ -66,7 +66,7 @@ function askName(old: string | undefined): string | null {
 
 // an undoable edit of the name in the editor, which leaves other edits as they are
 function renameIn(model: monaco.editor.ITextModel, name: string): void {
-  const range = nameRange(model.getValue());
+  const range = fieldRange(model.getValue(), "name");
   if (range === null) {
     return;
   }

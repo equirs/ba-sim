@@ -1,14 +1,14 @@
 import { EAST_CANNON, HORN_OF_GLORY, WEST_CANNON } from "./map/platforms";
+import { EAST_TRAP, LOG_SPAWNS, RUNNER_SPAWN } from "./scripting/module/arena";
 import { area, inArea, tile, type Area, type Tile } from "./tile";
+
+export { EAST_TRAP, HAMMER_SPAWN, WEST_TRAP } from "./scripting/module/arena";
 
 // in game coordinates from the plugin logs, the same in every wave unless the layout below says otherwise
 
 /** The tile players stand on to use the defender dispenser, which is the object south of it. */
 export const DEFENDER_DISPENSER = tile(34, 15);
 export const DEFENDER_DISPENSER_OBJECT = tile(34, 14);
-export const EAST_TRAP = tile(45, 34);
-export const WEST_TRAP = tile(15, 33);
-export const HAMMER_SPAWN = tile(32, 42);
 /** The row of the runner exit cave. A runner standing on it at the start or middle of its cycle escapes. */
 export const ESCAPE_ROW = 14;
 
@@ -29,8 +29,8 @@ export interface ArenaLayout {
 
 export const WAVES_ONE_TO_NINE: ArenaLayout = {
   startSlots: [tile(31, 18), tile(30, 17), tile(32, 17), tile(29, 16), tile(33, 16)],
-  logSpawns: [tile(28, 47), tile(29, 46)],
-  runnerSpawn: tile(36, 47),
+  logSpawns: LOG_SPAWNS,
+  runnerSpawn: RUNNER_SPAWN,
   // from BaSim; not yet seen in game logs
   healerSpawn: tile(42, 45),
   blughRow: EAST_TRAP.y + 4,

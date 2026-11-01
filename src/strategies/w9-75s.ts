@@ -1,17 +1,26 @@
-import { EAST_TRAP, WAVES_ONE_TO_NINE } from "../sim/arena-layout";
-import type { DefenderApi } from "../sim/scripting/ba-sim";
-import type { Direction, RunnerView } from "../sim/scripting/ba-sim";
-import type { ScriptSteps } from "../sim/scripting/script";
-import { defenderScript, teammateScript } from "../sim/scripting/script-info";
-import { chebyshev, sameTile, tile, type Tile } from "../sim/tile";
-import { hideFromHealerSpawn } from "./healers";
-import { HENKE_MAINSTACK, HENKE_TRAIL, NORTH_WEST_OF_TRAP } from "./henke";
-import { STOCK_CLICK } from "./mid-start";
-import { EAST_OF_TRAP, NORTH_OF_TRAP } from "./tiles";
+import {
+  chebyshev,
+  defenderScript,
+  EAST_OF_TRAP,
+  HENKE_MAINSTACK,
+  HENKE_TRAIL,
+  hideFromHealerSpawn,
+  LOG_SPAWNS,
+  NEXT_TO_TRAP,
+  NORTH_OF_TRAP,
+  NORTH_WEST_OF_TRAP,
+  sameTile,
+  SOUTH_EAST_OF_TRAP,
+  STOCK_CLICK,
+  tile,
+  type DefenderApi,
+  type Direction,
+  type RunnerView,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
 
-const NEXT_TO_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y);
-const SOUTH_EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y - 1);
-const [WEST_LOGS, EAST_LOGS] = WAVES_ONE_TO_NINE.logSpawns;
+const [WEST_LOGS, EAST_LOGS] = LOG_SPAWNS;
 const HIDING_TILE = tile(26, 45);
 // south of the east cannon platform
 const CANNON_PATH = tile(40, 29);
@@ -21,9 +30,6 @@ const RELURE_TILE = tile(46, 38);
 const HEALER_TRAPS = tile(48, 19);
 /** Where the collector stands to render the runners. */
 export const COLLECTOR_TILE = tile(40, 33);
-// by the fighter spawn cave
-const SECOND_ATTACKER_START = tile(24, 46);
-const LAST_RUNNER = 9;
 // a runner this close to the food north of the trap at 43.2 goes on to eat it
 const NEARBY = 4;
 // the runners that multikill on the trap food at the end, after stalling on the relure food
@@ -36,7 +42,7 @@ const RELURE_FOOD = 2;
  * food, then multikill on the trap food. Fails to kill every runner by 75.0 in about 1 in 72 waves, mostly when runner 2
  * goes west, or 5 later runners do.
  */
-export const waveNineSeventyFive = defenderScript({
+export default defenderScript({
   id: "w9-75s",
   name: "75s",
   role: "defender",
@@ -219,24 +225,3 @@ function movedFirst(d: DefenderApi, n: number, direction: Direction): boolean {
 function runnerNear(d: DefenderApi, at: Tile): boolean {
   return d.game.runners.some((runner) => !runner.dying && chebyshev(runner.position, at) <= NEARBY);
 }
-
-/** A 2a who stands on the north-west trap food from when the last runner goes west, and steps off at 72.0 to multikill. */
-export const multiLastWestRunner = teammateScript({
-  id: "w9-2a-last-west",
-  name: "Multikill a last west runner",
-  role: "attacker",
-  waves: [9],
-  params: {},
-  create() {
-    return function* (a) {
-      yield* a.walkTo(SECOND_ATTACKER_START);
-      if ((yield* a.firstMovementOf(LAST_RUNNER)) !== "west") {
-        return;
-      }
-      yield* a.walkTo(NORTH_WEST_OF_TRAP);
-      a.note("2a holding the trap food");
-      yield* a.waitUntilTime(72.0);
-      yield* a.startWalking(tile(NORTH_WEST_OF_TRAP.x - 1, NORTH_WEST_OF_TRAP.y + 1));
-    };
-  },
-});

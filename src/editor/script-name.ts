@@ -1,15 +1,20 @@
-// the first `name: "…"` or `name: '…'`, which scripts put in the info they export
-const NAME = /\bname\s*:\s*("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')/;
+/** A field of the info a script exports, which its source spells as a string. */
+export type Field = "id" | "name";
 
-/** The place of the script's name in its source, as offsets around the quoted string. */
-export interface NameRange {
+/** The place of a field's quoted string in a script's source, as offsets. */
+export interface FieldRange {
   readonly start: number;
   readonly end: number;
 }
 
-/** Returns the place of the first `name:` string in the source, or null if it has none. */
-export function nameRange(source: string): NameRange | null {
-  const match = NAME.exec(source);
+// the first `field: "…"` or `field: '…'`, which scripts put in the info they export
+function fieldPattern(field: Field): RegExp {
+  return new RegExp(`\\b${field}\\s*:\\s*("(?:[^"\\\\\\n]|\\\\.)*"|'(?:[^'\\\\\\n]|\\\\.)*')`);
+}
+
+/** Returns the place of the field's first string in the source, or null if it has none. */
+export function fieldRange(source: string, field: Field): FieldRange | null {
+  const match = fieldPattern(field).exec(source);
   if (match === null) {
     return null;
   }
@@ -17,8 +22,22 @@ export function nameRange(source: string): NameRange | null {
   return { start, end: start + match[1]!.length };
 }
 
-/** Returns the source with the name in place of its `name:` string, or null if it has none. */
-export function renamed(source: string, name: string): string | null {
-  const range = nameRange(source);
-  return range === null ? null : source.slice(0, range.start) + JSON.stringify(name) + source.slice(range.end);
+/** Returns the source with the value in place of the field's string, or null if it has none. */
+export function withField(source: string, field: Field, value: string): string | null {
+  const range = fieldRange(source, field);
+  return range === null ? null : source.slice(0, range.start) + JSON.stringify(value) + source.slice(range.end);
+}
+
+/** Returns an id made from the name (e.g. "My 75s" makes "my-75s"), with a number after it if `taken` says so. */
+export function idFor(name: string, taken: (id: string) => boolean): string {
+  const base =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "script";
+  let id = base;
+  for (let n = 2; taken(id); n++) {
+    id = `${base}-${n}`;
+  }
+  return id;
 }

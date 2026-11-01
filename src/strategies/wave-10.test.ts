@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../sim/schedule";
 import { play, sweep } from "../sim/scripting/sweep";
 import { scriptOf } from "../sim/scripting/script-info";
-import { tordontDoubleTen, tordontRegTen } from "./wave-10";
+import tordontDoubleTen from "./w10-tordont-dbl";
+import tordontRegTen from "./w10-tordont-reg";
 
 const options = { wave: 10, script: scriptOf(tordontRegTen), depth: 1 };
 

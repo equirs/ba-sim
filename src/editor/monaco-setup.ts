@@ -1,7 +1,7 @@
 import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 import TypeScriptWorker from "monaco-editor/languages/features/typescript/ts.worker?worker";
-import declarations from "../sim/scripting/ba-sim.ts?raw";
+import { MODULE_FILES } from "../sim/scripting/module-files";
 
 export type Monaco = typeof monaco;
 
@@ -23,7 +23,9 @@ export function setUpMonaco(): Monaco {
     module: ModuleKind.ESNext,
     moduleResolution: ModuleResolutionKind.NodeJs,
   });
-  typescriptDefaults.addExtraLib(declarations, "file:///node_modules/ba-sim/index.d.ts");
+  for (const [file, source] of Object.entries(MODULE_FILES)) {
+    typescriptDefaults.addExtraLib(source, `file:///node_modules/ba-sim/${file}`);
+  }
   monaco.editor.defineTheme(THEME, {
     base: "vs-dark",
     inherit: true,

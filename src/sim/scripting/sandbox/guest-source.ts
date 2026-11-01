@@ -1,5 +1,5 @@
 import type { Members } from "./members";
-import { SCRIPT_MODULE, SCRIPT_MODULE_NAME } from "./script-module";
+import { compiledModule, SCRIPT_MODULE_NAME } from "./script-module";
 
 // takes the host object off the global, and seeds Math.random so a rewind replays the same rolls (mulberry32)
 const PRELUDE = `const host = globalThis.__host;
@@ -98,8 +98,18 @@ globalThis.__callFn = (id, args) => JSON.stringify(fns.get(Number(id))(...JSON.p
  * - `__callFn(id, args)` calls a function the script passed to the host, e.g. a `waitUntil` condition
  */
 export function guestSource(members: Members, code: string): string {
-  const helpers = Object.entries(SCRIPT_MODULE).map(([name, fn]) => `${JSON.stringify(name)}: (${fn.toString()})`);
-  const module = `const scriptModule = Object.freeze({ ${helpers.join(", ")} });
+  const module = `// the "ba-sim" module's files, which import only each other
+const moduleFiles = ${JSON.stringify(compiledModule())};
+const loadedFiles = {};
+const loadFile = (name) => {
+  let loaded = loadedFiles[name];
+  if (loaded === undefined) {
+    loaded = loadedFiles[name] = { exports: {} };
+    Function("exports", "require", "module", moduleFiles[name])(loaded.exports, loadFile, loaded);
+  }
+  return loaded.exports;
+};
+const scriptModule = Object.freeze(loadFile("./index"));
 const module = { exports: {} };
 const require = (name) => {
   if (name !== ${JSON.stringify(SCRIPT_MODULE_NAME)}) {

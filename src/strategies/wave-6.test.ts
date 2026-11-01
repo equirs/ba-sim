@@ -3,8 +3,9 @@ import { waveSeconds } from "../sim/schedule";
 import { scriptOf } from "../sim/scripting/script-info";
 import type { Teammate } from "../sim/scripting/scripted-game";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
-import { collectorWaiting } from "./collector";
-import { waveSixFiftySeven, waveSixSixty } from "./wave-6";
+import collectorWaiting from "./collector-waiting";
+import waveSixFiftySeven from "./w6-57s";
+import waveSixSixty from "./w6-60s";
 
 const teammates: Teammate[] = [{ seat: "collector", script: scriptOf(collectorWaiting) }];
 const results = sweep({ wave: 6, script: scriptOf(waveSixFiftySeven), depth: 1, teammates });

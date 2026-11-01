@@ -14,7 +14,8 @@
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "paths": { "ba-sim": ["./src/sim/scripting/module/index.ts"] }
   },
   "include": ["src", "vite.config.ts"]
 }

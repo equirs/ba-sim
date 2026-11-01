@@ -1,13 +1,13 @@
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
-import type { Command, Target, TrapName } from "../commands";
-import type { Role } from "../game";
-import type { Food, ItemKind } from "../items";
-import type { Direction } from "../runners/runner";
-import type { StallName } from "../stalls";
-import type { Tile } from "../tile";
-import type * as BaSim from "./ba-sim";
-import declarations from "./ba-sim.ts?raw";
+import type { Command, Target, TrapName } from "../../commands";
+import type { Role } from "../../game";
+import type { Food, ItemKind } from "../../items";
+import type { Direction } from "../../runners/runner";
+import type { StallName } from "../../stalls";
+import type { Tile } from "../../tile";
+import { MODULE_FILES } from "../module-files";
+import type * as BaSim from "./api";
 
 // what the editor checks scripts with: strict, and no DOM, since scripts run without one
 const OPTIONS: ts.CompilerOptions = {
@@ -19,13 +19,13 @@ const OPTIONS: ts.CompilerOptions = {
   moduleResolution: ts.ModuleResolutionKind.Bundler,
 };
 
-const MODULE_FILE = "/node_modules/ba-sim/index.d.ts";
+const PACKAGE = "/node_modules/ba-sim";
 const SCRIPT_FILE = "/script.ts";
 
-// returns the compiler's messages for a script, with the declarations as the "ba-sim" package
+// returns the compiler's messages for a script, with the module's files as the "ba-sim" package, as the editor has it
 function check(script: string): string[] {
   const files = new Map([
-    [MODULE_FILE, declarations],
+    ...Object.entries(MODULE_FILES).map(([file, source]): [string, string] => [`${PACKAGE}/${file}`, source]),
     [SCRIPT_FILE, script],
   ]);
   const host = ts.createCompilerHost(OPTIONS);
@@ -36,7 +36,7 @@ function check(script: string): string[] {
   };
   host.fileExists = (name) => files.has(name) || fileExists(name);
   host.readFile = (name) => files.get(name) ?? readFile(name);
-  host.directoryExists = (name) => MODULE_FILE.startsWith(`${name}/`) || (directoryExists?.(name) ?? false);
+  host.directoryExists = (name) => `${PACKAGE}/`.startsWith(`${name}/`) || (directoryExists?.(name) ?? false);
   host.getCurrentDirectory = () => "/";
   const program = ts.createProgram([SCRIPT_FILE], OPTIONS, host);
   return ts.getPreEmitDiagnostics(program).map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
@@ -77,7 +77,7 @@ export default teammateScript({ id: "c", name: "C", role: "collector", waves: [1
 } });`;
 }
 
-describe("ba-sim declarations", () => {
+describe("the ba-sim module", () => {
   it("match the sim's own types", () => {
     expectTypeOf<BaSim.Tile>().toEqualTypeOf<Tile>();
     expectTypeOf<BaSim.Role>().toEqualTypeOf<Role>();
@@ -100,5 +100,12 @@ describe("ba-sim declarations", () => {
     ["a browser global", "fetch('x');", "Cannot find name 'fetch'"],
   ])("flag %s", (_, body, message) => {
     expect(check(collector(body)).join("\n")).toContain(message);
+  });
+
+  it("imports only its own files, which the sandbox compiles in", () => {
+    const imports = Object.values(MODULE_FILES).flatMap((source) =>
+      [...source.matchAll(/from "([^"]+)"/g)].map((match) => match[1]!),
+    );
+    expect(imports.filter((path) => !(path.startsWith("./") && `${path.slice(2)}.ts` in MODULE_FILES))).toEqual([]);
   });
 });

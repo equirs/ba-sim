@@ -5,6 +5,7 @@ import type { PickStore } from "../scripts/team-picks";
 import type { ScriptInfo } from "../sim/scripting/script-info";
 import type { Seat } from "../sim/scroll-order";
 import { IDLE } from "../ui/script-options";
+import { idFor, withField } from "./script-name";
 import type { Monaco } from "./monaco-setup";
 import type { ScriptEditor } from "./script-editor";
 import type { ScriptModel, ScriptModels } from "./script-models";
@@ -34,7 +35,10 @@ export class ScriptSaver {
 
   async save(): Promise<void> {
     const { seat, info: picked, yours, shown } = this.editor.selection;
-    const source = yours !== null && shown !== null ? shown.model.getValue() : null;
+    const source = this.sourceToSave(shown, yours !== null);
+    if (source === undefined) {
+      return;
+    }
     const info = source === null ? picked : await this.saveSource(shown!, source);
     if (source !== null && info === null) {
       return;
@@ -72,18 +76,54 @@ export class ScriptSaver {
     this.status.textContent = "Saved";
   }
 
+  /**
+   * Returns the source to add to your scripts: yours as edited, or a named copy of an edited built-in script. Returns
+   * null when there's none, and undefined when the copy isn't named.
+   */
+  private sourceToSave(shown: ScriptModel | null, yours: boolean): string | null | undefined {
+    if (shown?.builtIn != null) {
+      return this.targets.models.isUnsaved(shown) ? this.copyOf(shown) : null;
+    }
+    return shown !== null && yours ? shown.model.getValue() : null;
+  }
+
+  // returns the working copy's source with the name asked for and an id made from it
+  private copyOf({ id, model }: ScriptModel): string | undefined {
+    const { library } = this.targets;
+    const name = prompt("Save your copy as", `My ${library.byId(id!)?.name ?? "script"}`)?.trim();
+    if (name === undefined || name === "") {
+      return undefined;
+    }
+    const newId = idFor(name, (taken) => library.byId(taken) !== undefined);
+    const renamed = withField(model.getValue(), "id", newId);
+    const source = renamed === null ? null : withField(renamed, "name", name);
+    if (source === null) {
+      this.status.textContent = "Didn't save: the copy needs its id and name as strings";
+      return undefined;
+    }
+    return source;
+  }
+
   // adds your script, or returns null after marking why it can't be
   private async saveSource(shown: ScriptModel, source: string): Promise<ScriptInfo | null> {
-    const { library, models } = this.targets;
     const info = await this.add(shown.model, source);
-    // a script that didn't load is replaced, and edits saved under another id leave the old script as it was
     if (info !== null && shown.id !== info.id) {
-      if (shown.id === null) {
-        library.remove(shown.yours!);
-      }
-      models.forget(shown);
+      this.leave(shown);
     }
     return info;
+  }
+
+  // a saved working copy leaves the built-in script as it was, as do edits saved under another id
+  private leave(shown: ScriptModel): void {
+    if (shown.builtIn !== null) {
+      shown.model.setValue(shown.builtIn);
+      return;
+    }
+    // a script that didn't load is replaced
+    if (shown.id === null) {
+      this.targets.library.remove(shown.yours!);
+    }
+    this.targets.models.forget(shown);
   }
 
   // adds the source to your scripts, or marks why it can't be

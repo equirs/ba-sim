@@ -1,10 +1,17 @@
-import { EAST_TRAP } from "../sim/arena-layout";
-import type { DefenderApi } from "../sim/scripting/ba-sim";
-import type { ScriptSteps } from "../sim/scripting/script";
-import { defenderScript } from "../sim/scripting/script-info";
-import { tile, type Tile } from "../sim/tile";
-import { henkeSetUp, NORTH_WEST_OF_TRAP, RECOVERY_FOOD, recoverWestRunner } from "./henke";
-import { EAST_OF_TRAP, WEST_OF_RUNNER_SPAWN } from "./tiles";
+import {
+  defenderScript,
+  EAST_OF_TRAP,
+  EAST_TRAP,
+  henkeSetUp,
+  NORTH_WEST_OF_TRAP,
+  RECOVERY_FOOD,
+  recoverWestRunner,
+  tile,
+  WEST_OF_RUNNER_SPAWN,
+  type DefenderApi,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
 
 // where standing until 13.8 delays a first east runner's walk to the trap food by a tick
 const EAST_RUNNER_BLOCK = tile(37, 45);
@@ -19,7 +26,7 @@ const WAITING_TILE = tile(EAST_TRAP.x - 1, 41);
  * multikill at 36.0. Clicking from the waiting tile onto the trap food later than 31.2 lets a second east runner
  * eat it first.
  */
-export const soloWaveFour = defenderScript({
+export default defenderScript({
   id: "w4-solo-42s",
   name: "Solo 42s",
   role: "defender",

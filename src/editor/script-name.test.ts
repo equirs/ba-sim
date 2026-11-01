@@ -1,15 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { renamed } from "./script-name";
+import { idFor, withField } from "./script-name";
 
-describe("renamed", () => {
-  it("replaces the first name string, quotes and escapes included", () => {
+describe("withField", () => {
+  it("replaces the field's first string, quotes and escapes included", () => {
     const source = `export default teammateScript({ id: "c", name: 'Old \\'one\\'', params: { at: { name: "x" } } });`;
-    expect(renamed(source, `New "one"`)).toBe(
+    expect(withField(source, "name", `New "one"`)).toBe(
       `export default teammateScript({ id: "c", name: "New \\"one\\"", params: { at: { name: "x" } } });`,
     );
+    expect(withField(source, "id", "d")).toContain(`{ id: "d", name:`);
   });
 
-  it("finds nothing in a script without a name string", () => {
-    expect(renamed("export default info;", "New")).toBeNull();
+  it("finds nothing in a script without the field", () => {
+    expect(withField("export default info;", "name", "New")).toBeNull();
+  });
+});
+
+describe("idFor", () => {
+  it("makes an id from the name, numbered past taken ones", () => {
+    const taken = new Set(["my-75s", "my-75s-2"]);
+    expect(idFor("My 75s", (id) => taken.has(id))).toBe("my-75s-3");
+    expect(idFor("!!", () => false)).toBe("script");
   });
 });

@@ -1,12 +1,18 @@
 import type { Preset } from "../sim/scripting/preset";
 import type { ScriptInfo } from "../sim/scripting/script-info";
-import { collectorWaiting } from "./collector";
-import { waveOneCaveBlock } from "./wave-1";
-import { soloWaveFour } from "./wave-4";
-import { attackerBlockingLastWest, capeWaveFive, mainStallingWithCape } from "./wave-5";
-import { waveSixFiftySeven, waveSixSixty } from "./wave-6";
-import { COLLECTOR_TILE, multiLastWestRunner, waveNineSeventyFive } from "./wave-9";
-import { tordontDoubleTen, tordontRegTen } from "./wave-10";
+import collectorWaiting from "./collector-waiting";
+import waveOneCaveBlock from "./w1-cave-block";
+import soloWaveFour from "./w4-solo-42s";
+import attackerBlockingLastWest from "./w5-block-last-west";
+import capeWaveFive from "./w5-cape-45s";
+import mainStallingWithCape from "./w5-cape-main";
+import waveSixFiftySeven from "./w6-57s";
+import waveSixSixty from "./w6-60s";
+import { COLLECTOR_TILE } from "./w9-75s";
+import multiLastWestRunner from "./w9-2a-last-west";
+import waveNineSeventyFive from "./w9-75s";
+import tordontDoubleTen from "./w10-tordont-dbl";
+import tordontRegTen from "./w10-tordont-reg";
 
 /** The presets the UI can play, by wave. */
 export const PRESETS: readonly Preset[] = [

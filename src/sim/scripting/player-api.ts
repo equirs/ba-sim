@@ -7,8 +7,8 @@ import type { Direction } from "../runners/runner";
 import { waveTick } from "../schedule";
 import type { StallName } from "../stalls";
 import { sameTile, type Tile } from "../tile";
-import type * as BaSim from "./ba-sim";
-import type { ScriptSteps } from "./ba-sim";
+import type * as BaSim from "./module/api";
+import type { ScriptSteps } from "./module/api";
 import { Clicks } from "./clicks";
 import { GameView, PlayerView } from "./game-view";
 

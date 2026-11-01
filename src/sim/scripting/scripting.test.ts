@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DefenderScript } from "./script";
-import { waveOneCaveBlock } from "../../strategies/wave-1";
+import waveOneCaveBlock from "../../strategies/w1-cave-block";
 import { scriptOf } from "./script-info";
 import { permutations, play, sweep } from "./sweep";
 import { tile, type Tile } from "../tile";

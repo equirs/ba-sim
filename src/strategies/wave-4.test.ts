@@ -4,8 +4,8 @@ import type { DefenderScript } from "../sim/scripting/script";
 import { scriptOf } from "../sim/scripting/script-info";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
 import { tile } from "../sim/tile";
-import { henkeSetUp, RECOVERY_FOOD, recoverWestRunner } from "./henke";
-import { soloWaveFour } from "./wave-4";
+import { henkeSetUp, RECOVERY_FOOD, recoverWestRunner } from "ba-sim";
+import soloWaveFour from "./w4-solo-42s";
 
 function seconds(tick: number | null | undefined): number {
   return tick === null || tick === undefined ? Infinity : waveSeconds(tick);

@@ -1,7 +1,6 @@
-import type { PlayerApi } from "../sim/scripting/ba-sim";
-import type { ScriptSteps } from "../sim/scripting/script";
+import type { PlayerApi, ScriptSteps } from "./api";
 
-/** Waits until a healer spawns, and notes if it can see the defender then. */
+/** Waits until a healer spawns, and notes if it can see the player then. */
 export function* hideFromHealerSpawn(d: PlayerApi, spawnTime: number): ScriptSteps {
   yield* d.waitUntilTime(spawnTime);
   if (d.game.healerSpawnCanSee(d.me.position)) {
@@ -9,7 +8,7 @@ export function* hideFromHealerSpawn(d: PlayerApi, spawnTime: number): ScriptSte
   }
 }
 
-/** Waits until a healer spawns, and notes if it can't see the defender then, e.g. to lure it to a cannon. */
+/** Waits until a healer spawns, and notes if it can't see the player then, e.g. to lure it to a cannon. */
 export function* lureHealerSpawn(d: PlayerApi, spawnTime: number): ScriptSteps {
   yield* d.waitUntilTime(spawnTime);
   if (!d.game.healerSpawnCanSee(d.me.position)) {

@@ -3,7 +3,7 @@ import type { ItemKind } from "../items";
 import type { Player } from "../player";
 import type { StallName } from "../stalls";
 import type { Tile } from "../tile";
-import type * as BaSim from "./ba-sim";
+import type * as BaSim from "./module/api";
 
 export class Clicks implements BaSim.Clicks {
   readonly #player: Player;

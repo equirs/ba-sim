@@ -20,6 +20,8 @@ const MEMORY_LIMIT = 32 * 1024 * 1024;
 const STACK_LIMIT = 512 * 1024;
 // how long a script may run between two ticks before it's stopped as stuck
 const TICK_BUDGET_MS = 100;
+// loading also runs the "ba-sim" module's code, and isn't one of the script's ticks
+const LOAD_BUDGET_MS = 1000;
 
 let loading: Promise<Sandbox> | null = null;
 
@@ -85,7 +87,7 @@ class Session {
     this.vm = this.runtime.newContext({ intrinsics: { ...DefaultIntrinsics, Date: false } });
     try {
       installHost(this.vm, api, members, (name, ...args) => this.call(name, ...args));
-      this.runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + TICK_BUDGET_MS));
+      this.runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + LOAD_BUDGET_MS));
       this.unwrap(() => this.vm.evalCode(guestSource(members, code), "script.js")).dispose();
     } catch (error) {
       this.dispose();

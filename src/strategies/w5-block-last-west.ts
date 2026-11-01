@@ -1,0 +1,20 @@
+import { FIGHTER_CAVE, teammateScript, WEST_MOVEMENT_END } from "ba-sim";
+
+const LAST_RUNNER = 5;
+
+/** An attacker who waits by the fighter cave, then blocks wave 5's last runner's west movement once it spawns. */
+export default teammateScript({
+  id: "w5-block-last-west",
+  name: "Block a last west runner",
+  role: "attacker",
+  waves: [5],
+  params: {},
+  create() {
+    return function* (a) {
+      yield* a.walkTo(FIGHTER_CAVE);
+      yield* a.waitUntil(() => a.game.runner(LAST_RUNNER) !== undefined);
+      yield* a.walkTo(WEST_MOVEMENT_END);
+      a.note("attacker blocking");
+    };
+  },
+});

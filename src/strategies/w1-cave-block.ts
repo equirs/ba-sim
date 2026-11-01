@@ -1,7 +1,12 @@
-import { EAST_TRAP } from "../sim/arena-layout";
-import { defenderScript } from "../sim/scripting/script-info";
-import { chebyshev } from "../sim/tile";
-import { EAST_OF_TRAP, SHIR_MAINSTACK, TRAIL, WEST_OF_RUNNER_SPAWN } from "./tiles";
+import {
+  chebyshev,
+  defenderScript,
+  EAST_OF_TRAP,
+  EAST_TRAP,
+  SHIR_MAINSTACK,
+  TRAIL,
+  WEST_OF_RUNNER_SPAWN,
+} from "ba-sim";
 
 const TRAP_FOOD = 2;
 const MAINSTACK_FOOD = 4;
@@ -11,7 +16,7 @@ const MAINSTACK_FOOD = 4;
  * west of the runner spawn to stop the second runner going west, then stand on the trap and step off at 24.0 to
  * multikill. The defender has to reach the spawn by 14.4, and moves onto the trap between 14.4 and 16.2.
  */
-export const waveOneCaveBlock = defenderScript({
+export default defenderScript({
   id: "w1-cave-block",
   name: "Cave block",
   role: "defender",

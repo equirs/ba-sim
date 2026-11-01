@@ -1,6 +1,8 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // built-in scripts import the "ba-sim" module as shared scripts do
+  resolve: { alias: { "ba-sim": "/src/sim/scripting/module/index.ts" } },
   // relative asset paths so the build works from any static host subpath (e.g. GitHub Pages)
   base: "./",
   build: {

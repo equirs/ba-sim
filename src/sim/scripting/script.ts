@@ -1,6 +1,6 @@
 import type { Command } from "../commands";
-import type * as BaSim from "./ba-sim";
-import type { ScriptSteps } from "./ba-sim";
+import type * as BaSim from "./module/api";
+import type { ScriptSteps } from "./module/api";
 import type { PlayerApi, ScriptNote } from "./player-api";
 import { scriptFailure, type ScriptFailure } from "./script-failure";
 
