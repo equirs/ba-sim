@@ -50,6 +50,7 @@ export class ScriptEditor {
   private shown: ScriptModel | null = null;
   /** Counts the scripts shown, so a slow load can't replace a later pick. */
   private requests = 0;
+  private readonly shownListeners: (() => void)[] = [];
 
   constructor(
     root: HTMLElement,
@@ -123,6 +124,11 @@ export class ScriptEditor {
     this.unsavedPicks.delete(seat);
   }
 
+  /** Calls the listener after a script is shown, including the same script for another seat. */
+  onShow(listener: () => void): void {
+    this.shownListeners.push(listener);
+  }
+
   /** Returns whether the script's role fits the selected seat, on any wave. */
   fitsSeat(info: ScriptInfo): boolean {
     return seatScripts([info], this.selectedSeat).length > 0;
@@ -175,6 +181,7 @@ export class ScriptEditor {
     // e.g. after a refresh, which keeps the cursor where it is
     if (this.shown === shown && this.parts.editor.getModel() === shown.model) {
       this.showStatus();
+      this.shownListeners.forEach((listener) => listener());
       return;
     }
     this.show(shown);
@@ -184,6 +191,7 @@ export class ScriptEditor {
     this.shown = shown;
     this.parts.editor.setModel(shown?.model ?? null);
     this.showStatus();
+    this.shownListeners.forEach((listener) => listener());
   }
 
   private showStatus(): void {

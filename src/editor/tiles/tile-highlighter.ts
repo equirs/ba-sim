@@ -2,7 +2,7 @@ import type * as monaco from "monaco-editor";
 import type { EditorChannel } from "../../scripts/editor-channel";
 import type { Tile } from "../../sim/tile";
 import type { Monaco } from "../monaco-setup";
-import type { TileFinder } from "./tile-worker";
+import { scriptAnalysis } from "../worker/script-analysis";
 
 type FindTile = (model: monaco.editor.ITextModel, offset: number) => Promise<Tile | null>;
 
@@ -36,10 +36,8 @@ export class TileHighlighter {
 
   private async tileAt(model: monaco.editor.ITextModel, offset: number): Promise<Tile | null> {
     try {
-      const workerFor = await this.monaco.typescript.getTypeScriptWorker();
-      // the worker is a TileWorker, and Monaco's proxy forwards any method to it
-      const worker = (await workerFor(model.uri)) as unknown as TileFinder;
-      return await worker.tileAt(model.uri.toString(), offset);
+      const analysis = await scriptAnalysis(this.monaco, model);
+      return await analysis.tileAt(model.uri.toString(), offset);
     } catch {
       // e.g. the model was disposed when another script was shown
       return null;

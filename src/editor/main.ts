@@ -13,6 +13,7 @@ import { ScriptEditor } from "./script-editor";
 import { ScriptModels } from "./script-models";
 import { ScriptFiles } from "./script-files";
 import { ScriptSaver } from "./script-saver";
+import { LineProgress } from "./progress/line-progress";
 import { TileHighlighter } from "./tiles/tile-highlighter";
 
 const storage = browserStorage();
@@ -36,6 +37,9 @@ const saver = new ScriptSaver(
   required(root, "[data-editor=save-status]"),
 );
 
+const progress = new LineProgress({ monaco, editor, models }, () => scriptEditor.selection);
+scriptEditor.onShow(() => void progress.refresh());
+
 // the game window saves scripts, picks and settings too
 scriptStore.watch(() => void library.reload());
 library.onChange(() => scriptEditor.refresh());
@@ -47,6 +51,10 @@ channel.on((message) => {
     scriptEditor.showSlot(message.slot);
   } else if (message.type === "failures") {
     models.setFailures(message.failures);
+  } else if (message.type === "line-traces") {
+    progress.setTraces(message.traces);
+  } else if (message.type === "shown-tick") {
+    progress.setTick(message.tick);
   } else if (message.type === "applied" || message.type === "apply-failed") {
     saver.answer(message);
   }

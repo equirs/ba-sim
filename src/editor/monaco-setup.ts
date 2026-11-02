@@ -1,7 +1,7 @@
 import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 import { MODULE_FILES } from "../sim/scripting/module-files";
-import TileWorker from "./tiles/tile-worker?worker";
+import ScriptWorker from "./worker/script-worker?worker";
 
 export type Monaco = typeof monaco;
 
@@ -10,7 +10,8 @@ const THEME = "ba-sim";
 /** Sets up Monaco's workers, the TypeScript service with the "ba-sim" module, and a theme in the page's colors. */
 export function setUpMonaco(): Monaco {
   self.MonacoEnvironment = {
-    getWorker: (_, label) => (label === "typescript" || label === "javascript" ? new TileWorker() : new EditorWorker()),
+    getWorker: (_, label) =>
+      label === "typescript" || label === "javascript" ? new ScriptWorker() : new EditorWorker(),
   };
   const { typescriptDefaults, ModuleKind, ModuleResolutionKind, ScriptTarget } = monaco.typescript;
   // strict, and without the DOM, which scripts run without
@@ -47,6 +48,8 @@ export function createEditor(element: HTMLElement): monaco.editor.IStandaloneCod
     automaticLayout: true,
     fontSize: 13,
     minimap: { enabled: false },
+    // room for line progress, e.g. "✓ 24.0"
+    lineDecorationsWidth: 52,
     scrollBeyondLastLine: false,
     tabSize: 2,
   });

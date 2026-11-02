@@ -10,6 +10,7 @@ import { sameTile, type Tile } from "../tile";
 import type * as BaSim from "./module/api";
 import type { ScriptSteps } from "./module/api";
 import { Clicks } from "./clicks";
+import type { LineWait } from "./line-trace";
 import { markChange, type MarkChange } from "./script-marks";
 import { GameView, PlayerView } from "./game-view";
 
@@ -26,6 +27,8 @@ export class PlayerApi implements BaSim.PlayerApi {
   readonly notes: ScriptNote[] = [];
   /** The tiles the script marked and unmarked. */
   readonly markChanges: MarkChange[] = [];
+  /** Where the script waited, which its loader records. */
+  readonly waits: LineWait[] = [];
   readonly clicks: Clicks;
   readonly game: GameView;
   readonly me: PlayerView;

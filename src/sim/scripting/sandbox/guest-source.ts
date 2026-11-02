@@ -41,13 +41,21 @@ const cached = (key, load) => {
   return JSON.parse(json);
 };
 
+// the stack where the script started waiting on a step, which stays put while the step waits
+let waited = null;
+
 function* step(path, args) {
   const owned = [];
   const id = host.start(path, encode(args, owned));
+  let recorded = false;
   try {
     for (;;) {
       const next = JSON.parse(host.next(id));
       if (next.done) return next.value;
+      if (!recorded) {
+        waited = { stack: new Error().stack, step: Number(id) };
+        recorded = true;
+      }
       yield next.value;
     }
   } finally {
@@ -82,8 +90,9 @@ globalThis.__start = (values) => {
 };
 globalThis.__step = () => {
   cache.clear();
+  waited = null;
   const next = steps.next();
-  return JSON.stringify({ done: next.done === true, value: next.done ? null : next.value });
+  return JSON.stringify({ done: next.done === true, value: next.done ? null : next.value, waited });
 };
 globalThis.__callFn = (id, args) => JSON.stringify(fns.get(Number(id))(...JSON.parse(args)) ?? null);
 `;
@@ -94,18 +103,25 @@ globalThis.__callFn = (id, args) => JSON.stringify(fns.get(Number(id))(...JSON.p
  *
  * - `__meta()` returns the script info's JSON, without `create`
  * - `__start(values)` creates the script with the parameter values' JSON and starts it on the API object
- * - `__step()` runs the script to its next yield and returns `{ done, value }` as JSON
+ * - `__step()` runs the script to its next yield and returns `{ done, value, waited }` as JSON, where `waited` holds the
+ *   stack and step id if the script started waiting on an API step
  * - `__callFn(id, args)` calls a function the script passed to the host, e.g. a `waitUntil` condition
  */
 export function guestSource(members: Members, code: string): string {
+  // the files are our own code, so they run inline, where their stack frames aren't named like the script's
+  const files = Object.entries(compiledModule()).map(
+    ([name, file]) => `${JSON.stringify(name)}: function (exports, require, module) {\n${file}\n},`,
+  );
   const module = `// the "ba-sim" module's files, which import only each other
-const moduleFiles = ${JSON.stringify(compiledModule())};
+const moduleFiles = {
+${files.join("\n")}
+};
 const loadedFiles = {};
 const loadFile = (name) => {
   let loaded = loadedFiles[name];
   if (loaded === undefined) {
     loaded = loadedFiles[name] = { exports: {} };
-    Function("exports", "require", "module", moduleFiles[name])(loaded.exports, loadFile, loaded);
+    moduleFiles[name](loaded.exports, loadFile, loaded);
   }
   return loaded.exports;
 };

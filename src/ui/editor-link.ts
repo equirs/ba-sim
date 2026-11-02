@@ -1,4 +1,4 @@
-import type { EditorChannel, EditorMessage, FailureReport } from "../scripts/editor-channel";
+import type { EditorChannel, EditorMessage, FailureReport, TraceReport } from "../scripts/editor-channel";
 import type { ScriptLibrary } from "../scripts/script-library";
 import { waveSeconds } from "../sim/schedule";
 import type { Tile } from "../sim/tile";
@@ -29,6 +29,10 @@ export interface EditorTargets {
 
 /** The game window's end of the editor channel: it plays what the editor saves, and reports scripts' failures. */
 export class EditorLink {
+  // what the editor was last sent, null to send it again
+  private sentRun: string | null = null;
+  private sentTick: number | null = null;
+
   constructor(
     private readonly channel: EditorChannel,
     private readonly targets: EditorTargets,
@@ -43,6 +47,8 @@ export class EditorLink {
         break;
       case "hello":
         this.sendFailures();
+        this.sentRun = null;
+        this.sentTick = null;
         break;
       case "point-at-tiles":
         this.targets.pointAt(message.tiles);
@@ -61,6 +67,23 @@ export class EditorLink {
     } else {
       this.channel.post({ type: "show-seat", slot });
       editor.focus();
+    }
+  }
+
+  /** Sends the shown tick and where the scripts waited, when they change. Call it every frame. */
+  update(): void {
+    const { team, timeline } = this.targets;
+    if (timeline.runVersion !== this.sentRun) {
+      this.sentRun = timeline.runVersion;
+      const traces = timeline.traces.flatMap(({ seat, trace }): TraceReport[] => {
+        const scriptId = team.pickedId(seat);
+        return scriptId === null ? [] : [{ seat, scriptId, trace }];
+      });
+      this.channel.post({ type: "line-traces", traces });
+    }
+    if (timeline.game.ticks !== this.sentTick) {
+      this.sentTick = timeline.game.ticks;
+      this.channel.post({ type: "shown-tick", tick: this.sentTick });
     }
   }
 

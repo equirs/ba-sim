@@ -14,6 +14,7 @@ import {
   type SeatFailure,
   type SeatMark,
   type SeatPlay,
+  type SeatTrace,
   type Team,
 } from "./sim/scripting/scripted-game";
 
@@ -43,6 +44,8 @@ export class Timeline {
   private you: Seat = "defender";
   /** The tick the pending input applies on. */
   private inputTick = 1;
+  /** Counts the frontiers built, since a new one re-runs the scripts. */
+  private frontiers = 0;
 
   constructor(private options: GameOptions) {
     this.frontier = this.build();
@@ -192,6 +195,16 @@ export class Timeline {
     return this.frontier.marksAt(this.game.ticks);
   }
 
+  /** Where the scripts waited on the current branch, which grows as the frontier plays on. */
+  get traces(): readonly SeatTrace[] {
+    return this.frontier.traces;
+  }
+
+  /** Changes when the scripts' run changes: when the frontier is rebuilt or plays on. */
+  get runVersion(): string {
+    return `${this.frontiers} ${this.latestTick}`;
+  }
+
   /** The errors that stopped scripts on the current branch. */
   get failures(): readonly SeatFailure[] {
     return this.frontier.failures;
@@ -226,6 +239,7 @@ export class Timeline {
   }
 
   private build(): ScriptedGame {
+    this.frontiers++;
     const plays = this.tracks.map(
       (seat): SeatPlay => seat.play ?? { seat: seat.seat, controller: this.controller(seat) },
     );

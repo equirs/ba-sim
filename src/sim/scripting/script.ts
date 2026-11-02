@@ -2,6 +2,7 @@ import type { Command } from "../commands";
 import type * as BaSim from "./module/api";
 import type { ScriptSteps } from "./module/api";
 import type { PlayerApi, ScriptNote } from "./player-api";
+import type { LineTrace, ScriptEnd } from "./line-trace";
 import { scriptFailure, type ScriptFailure } from "./script-failure";
 import { marksAt, type ScriptMark } from "./script-marks";
 
@@ -19,8 +20,8 @@ export type DefenderScript = Script<BaSim.DefenderApi>;
 export class ScriptRunner {
   private finished = false;
   private error: ScriptFailure | null = null;
-  /** The tick the script ended on, which clears its marks. */
-  private endTick: number | null = null;
+  /** How the script ended, whose tick clears its marks. */
+  private ended: ScriptEnd | null = null;
 
   /** Takes the steps of a script started with the API. */
   constructor(
@@ -38,7 +39,11 @@ export class ScriptRunner {
 
   /** Returns the tiles the script has marked once the tick has finished. */
   marksAt(tick: number): ScriptMark[] {
-    return marksAt(this.api.markChanges, tick, this.endTick);
+    return marksAt(this.api.markChanges, tick, this.ended?.tick ?? null);
+  }
+
+  get trace(): LineTrace {
+    return { waits: this.api.waits, end: this.ended };
   }
 
   /** The error that stopped the script, if any. */
@@ -49,7 +54,7 @@ export class ScriptRunner {
   /** Ends the script where it is, running its cleanup (e.g. `finally` blocks). */
   stop(): void {
     if (!this.finished) {
-      this.end();
+      this.end("stopped");
       this.steps.return();
     }
   }
@@ -63,19 +68,19 @@ export class ScriptRunner {
     try {
       step = this.steps.next();
     } catch (error) {
-      this.end();
+      this.end("failed");
       this.error = scriptFailure(error, this.api.tick);
       return [];
     }
     if (step.done === true) {
-      this.end();
+      this.end("finished");
       return [];
     }
     return step.value;
   }
 
-  private end(): void {
+  private end(how: ScriptEnd["how"]): void {
     this.finished = true;
-    this.endTick = this.api.tick;
+    this.ended = { tick: this.api.tick, how };
   }
 }

@@ -7,6 +7,7 @@ import {
   type QuickJSRuntime,
   type QuickJSWASMModule,
 } from "quickjs-emscripten-core";
+import { scriptLines } from "../line-trace";
 import type { PlayerApi } from "../player-api";
 import type { ScriptSteps } from "../script";
 import type { ParamValues, ScriptInfo } from "../script-info";
@@ -61,9 +62,12 @@ export class Sandbox {
       session = new Session(this.quickjs, code, members, api);
       session.call("__start", JSON.stringify(values));
       for (;;) {
-        const { done, value } = JSON.parse(session.call("__step")) as { done: boolean; value: unknown };
+        const { done, value, waited } = JSON.parse(session.call("__step")) as Step;
         if (done) {
           return;
+        }
+        if (waited !== null) {
+          api.waits.push({ tick: api.tick, lines: scriptLines(waited.stack), step: waited.step });
         }
         yield checkCommands(value);
       }
@@ -71,6 +75,13 @@ export class Sandbox {
       session?.dispose();
     }
   }
+}
+
+/** What a guest's `__step` returns. */
+interface Step {
+  readonly done: boolean;
+  readonly value: unknown;
+  readonly waited: { readonly stack: string; readonly step: number } | null;
 }
 
 /** A script's own QuickJS runtime and context, with the guest program loaded. */

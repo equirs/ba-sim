@@ -88,7 +88,9 @@ export class TeamSelect {
     const scriptFor = (seat: Seat) => {
       const info = this.pickedScript(seat);
       const presetScript = preset === null ? undefined : presetSeat(preset, seat);
-      return info === null ? null : { info, params: presetScript?.script === info ? presetScript.params : undefined };
+      return info === null
+        ? null
+        : { info, params: presetScript?.script.id === info.id ? presetScript.params : undefined };
     };
     const defender = scriptFor("defender");
     const teammates = seatsOf(scrollOrder).flatMap((seat): Teammate[] => {

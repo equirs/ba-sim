@@ -21,6 +21,7 @@ import { EditorLink } from "./ui/editor-link";
 import { EditorChannel } from "./scripts/editor-channel";
 import { PickStore } from "./scripts/team-picks";
 import { TeamSelect } from "./ui/team-select";
+import { loadBuiltInScripts } from "./scripts/built-in-scripts";
 import { ScriptLibrary } from "./scripts/script-library";
 import { ScriptStore } from "./scripts/script-store";
 import { SeatSelect } from "./ui/seat-select";
@@ -33,9 +34,9 @@ const view = required(document, "#view");
 const side = required(document, "#side");
 const storage = browserStorage();
 
-// your scripts load before the first wave, which may play them
+// scripts load before the first wave, which may play them
 const scriptStore = new ScriptStore(storage);
-const library = await ScriptLibrary.load(scriptStore);
+const library = await ScriptLibrary.load(scriptStore, await loadBuiltInScripts());
 // the pickers' options must exist before their saved choices are restored
 const presets = new PresetSelect(side);
 const seats = new SeatSelect(side);
@@ -190,6 +191,7 @@ function frame(now: number): void {
   hud.update(views.hoveredTile);
   inventory.update();
   controls.update();
+  editorLink.update();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

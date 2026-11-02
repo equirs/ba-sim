@@ -111,3 +111,25 @@
   opacity: 0.5;
   cursor: default;
 }
+
+/* line progress in the gutter, where each tick's class sets the finished lines' text */
+.line-done::before,
+.line-waiting-gutter::before {
+  display: block;
+  padding-left: 4px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.line-done::before {
+  color: var(--good-food);
+}
+
+.line-waiting-gutter::before {
+  content: "▶";
+  color: var(--text);
+}
+
+.line-waiting {
+  background: rgba(255, 152, 31, 0.12);
+}

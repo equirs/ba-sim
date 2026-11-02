@@ -21,13 +21,14 @@ export class ScriptLibrary {
 
   private constructor(
     private readonly store: ScriptStore,
+    private readonly builtIns: readonly ScriptInfo[],
     private loader: Loader | null,
   ) {}
 
-  /** Loads your saved scripts. */
-  static async load(store: ScriptStore): Promise<ScriptLibrary> {
+  /** Loads your saved scripts, alongside the built-in ones given (e.g. loaded from their sources). */
+  static async load(store: ScriptStore, builtIns: readonly ScriptInfo[] = SCRIPTS): Promise<ScriptLibrary> {
     const sources = store.sources();
-    const library = new ScriptLibrary(store, sources.length > 0 ? await loader() : null);
+    const library = new ScriptLibrary(store, builtIns, sources.length > 0 ? await loader() : null);
     library.scripts = sources.map((source) => library.compile(source));
     return library;
   }
@@ -38,7 +39,7 @@ export class ScriptLibrary {
 
   /** Returns every script that loaded, built-in ones first. */
   all(): ScriptInfo[] {
-    return [...SCRIPTS, ...this.scripts.flatMap((script) => (script.info === null ? [] : [script.info]))];
+    return [...this.builtIns, ...this.scripts.flatMap((script) => (script.info === null ? [] : [script.info]))];
   }
 
   /** Returns your script with the info, or undefined for a built-in one. */
@@ -102,7 +103,7 @@ export class ScriptLibrary {
     if (info === null) {
       throw new Error(error!);
     }
-    if (SCRIPTS.some((builtIn) => builtIn.id === info.id)) {
+    if (this.builtIns.some((builtIn) => builtIn.id === info.id)) {
       throw new Error(`A built-in script already has the id "${info.id}"`);
     }
     const added = { source, info, error: null };

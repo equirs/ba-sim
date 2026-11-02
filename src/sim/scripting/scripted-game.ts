@@ -15,6 +15,7 @@ import type { Tile } from "../tile";
 import { DefenderApi } from "./defender-api";
 import { PlayerApi, type ScriptNote } from "./player-api";
 import { ScriptRunner, type DefenderScript, type Script, type ScriptSteps } from "./script";
+import type { LineTrace } from "./line-trace";
 import type { ScriptFailure } from "./script-failure";
 import type { ScriptMark } from "./script-marks";
 
@@ -63,6 +64,12 @@ export interface Recording {
 /** A tile a seat's script marked. */
 export interface SeatMark extends ScriptMark {
   readonly seat: Seat;
+}
+
+/** Where a seat's script waited. */
+export interface SeatTrace {
+  readonly seat: Seat;
+  readonly trace: LineTrace;
 }
 
 /** The error that stopped a seat's script. */
@@ -144,11 +151,12 @@ export class ScriptedGame {
 
   /** Returns the tiles scripts have marked once the tick has finished, those of scripts taken over included. */
   marksAt(tick: number): SeatMark[] {
-    const scripts = [
-      ...this.players.flatMap(({ seat, script }) => (script === null ? [] : [{ seat, script }])),
-      ...this.stopped,
-    ];
-    return scripts.flatMap(({ seat, script }) => script.marksAt(tick).map((mark) => ({ seat, ...mark })));
+    return this.scripts().flatMap(({ seat, script }) => script.marksAt(tick).map((mark) => ({ seat, ...mark })));
+  }
+
+  /** Returns where each seat's script waited, those of scripts taken over included. */
+  get traces(): SeatTrace[] {
+    return this.scripts().map(({ seat, script }) => ({ seat, trace: script.trace }));
   }
 
   get failures(): SeatFailure[] {
@@ -223,6 +231,14 @@ export class ScriptedGame {
     for (const { input, script } of this.players) {
       script?.next().forEach((command) => input.push(command));
     }
+  }
+
+  // the scripts playing their seats, and those taken over
+  private scripts(): { readonly seat: Seat; readonly script: ScriptRunner }[] {
+    return [
+      ...this.players.flatMap(({ seat, script }) => (script === null ? [] : [{ seat, script }])),
+      ...this.stopped,
+    ];
   }
 
   private seated(seat: Seat): SeatedPlayer | undefined {
