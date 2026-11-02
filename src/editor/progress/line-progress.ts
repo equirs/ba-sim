@@ -1,10 +1,10 @@
 import type * as monaco from "monaco-editor";
 import type { TraceReport } from "../../scripts/editor-channel";
 import type { LineTrace } from "../../sim/scripting/line-trace";
-import { waveSeconds } from "../../sim/schedule";
 import type { EditorParts, Selection } from "../script-editor";
 import { scriptAnalysis } from "../worker/script-analysis";
 import { lineMarks } from "./line-marks";
+import { lineDecoration, progressDecorations } from "./progress-decorations";
 import type { StatementBlock } from "./statement-tree";
 import { SCRIPT_SCOPE, scopedTrace } from "./trace-scope";
 
@@ -23,12 +23,11 @@ interface Anchored {
  */
 export class LineProgress {
   private traces: readonly TraceReport[] = [];
-  private tick = 0;
+  private shownTick = 0;
   private anchored: Anchored | null = null;
-  private trace: LineTrace | null = null;
+  private shownTrace: LineTrace | null = null;
   private readonly marks: monaco.editor.IEditorDecorationsCollection;
-  private readonly styles = document.head.appendChild(document.createElement("style"));
-  private readonly styledTicks = new Set<number>();
+  private readonly renderListeners: (() => void)[] = [];
   /** Counts refreshes, so a slow one can't replace a later one. */
   private requests = 0;
 
@@ -45,8 +44,37 @@ export class LineProgress {
   }
 
   setTick(tick: number): void {
-    this.tick = tick;
+    this.shownTick = tick;
     this.render();
+  }
+
+  get tick(): number {
+    return this.shownTick;
+  }
+
+  /** The shown script's trace, while the editor shows the source that ran or edits of it. */
+  get trace(): LineTrace | null {
+    return this.shownTrace;
+  }
+
+  /** The statements of the source that ran, while there is a trace. */
+  get tree(): StatementBlock | null {
+    return this.shownTrace === null ? null : (this.anchored?.tree ?? null);
+  }
+
+  /** Returns the line of the source that ran which is now at the line, if it still exists. */
+  ranLine(line: number): number | null {
+    const { anchored } = this;
+    if (anchored === null || this.shownTrace === null) {
+      return null;
+    }
+    const index = anchored.anchors.findIndex((id) => anchored.model.getDecorationRange(id)?.startLineNumber === line);
+    return index < 0 ? null : index + 1;
+  }
+
+  /** Calls the listener after the marks change, e.g. on a new tick or trace. */
+  onRender(listener: () => void): void {
+    this.renderListeners.push(listener);
   }
 
   /** Finds the trace of the shown script on the selected seat, e.g. after another one was shown. */
@@ -64,34 +92,21 @@ export class LineProgress {
         this.anchor(shown.model, tree);
       }
     }
-    this.trace = report !== undefined && this.anchored?.model === shown?.model ? report.trace : null;
+    this.shownTrace = report !== undefined && this.anchored?.model === shown?.model ? report.trace : null;
     this.render();
   }
 
   private render(): void {
-    const { anchored, trace } = this;
+    const { anchored, shownTrace: trace } = this;
     if (anchored === null || trace === null || this.parts.editor.getModel() !== anchored.model) {
       this.marks.clear();
-      return;
+    } else {
+      const marks = lineMarks(scopedTrace(trace, SCRIPT_SCOPE, this.tick), this.tick, anchored.tree);
+      const now = (line: number) =>
+        anchored.model.getDecorationRange(anchored.anchors[line - 1] ?? "")?.startLineNumber;
+      this.marks.set(progressDecorations(marks, now));
     }
-    const { finished, waiting } = lineMarks(scopedTrace(trace, SCRIPT_SCOPE, this.tick), this.tick, anchored.tree);
-    const now = (line: number) => anchored.model.getDecorationRange(anchored.anchors[line - 1] ?? "")?.startLineNumber;
-    const decorations: monaco.editor.IModelDeltaDecoration[] = [];
-    for (const [line, tick] of finished) {
-      const at = now(line);
-      if (at !== undefined && !waiting.includes(line)) {
-        decorations.push(lineDecoration(at, { linesDecorationsClassName: `line-done ${this.tickClass(tick)}` }));
-      }
-    }
-    for (const line of waiting) {
-      const at = now(line);
-      if (at !== undefined) {
-        decorations.push(
-          lineDecoration(at, { className: "line-waiting", linesDecorationsClassName: "line-waiting-gutter" }),
-        );
-      }
-    }
-    this.marks.set(decorations);
+    this.renderListeners.forEach((listener) => listener());
   }
 
   private isAnchored(model: monaco.editor.ITextModel): boolean {
@@ -119,24 +134,4 @@ export class LineProgress {
     const lines = Array.from({ length: model.getLineCount() }, (_, i) => lineDecoration(i + 1, { stickiness }));
     this.anchored = { model, version: model.getVersionId(), anchors: model.deltaDecorations([], lines), tree };
   }
-
-  // a class per tick, whose gutter text is that tick's wave time
-  private tickClass(tick: number): string {
-    const name = `line-done-${tick}`;
-    if (!this.styledTicks.has(tick)) {
-      this.styledTicks.add(tick);
-      this.styles.append(`.${name}::before { content: "✓ ${waveSeconds(tick).toFixed(1)}"; }\n`);
-    }
-    return name;
-  }
-}
-
-function lineDecoration(
-  line: number,
-  options: monaco.editor.IModelDecorationOptions,
-): monaco.editor.IModelDeltaDecoration {
-  return {
-    range: { startLineNumber: line, startColumn: 1, endLineNumber: line, endColumn: 1 },
-    options: { isWholeLine: true, ...options },
-  };
 }

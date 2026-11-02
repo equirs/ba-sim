@@ -133,3 +133,43 @@
 .line-waiting {
   background: rgba(255, 152, 31, 0.12);
 }
+
+/* a "ba-sim" helper's code under the call that opened it */
+.helper-peek {
+  border-top: 1px solid var(--panel-border);
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.helper-peek__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  font-size: 12px;
+  background: var(--panel);
+}
+
+.helper-peek__crumb,
+.helper-peek__close {
+  padding: 0;
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.helper-peek__crumb:hover,
+.helper-peek__close:hover {
+  color: var(--text);
+}
+
+.helper-peek__separator {
+  color: var(--muted);
+}
+
+.helper-peek__close {
+  margin-left: auto;
+}

@@ -49,3 +49,18 @@ export function statementTree(ts: Ts, file: TS.SourceFile): StatementBlock {
   };
   return list(file.statements, true);
 }
+
+/** Returns the innermost statement holding the line, if any. */
+export function statementAt(tree: StatementBlock, line: number): StatementNode | null {
+  const holder = tree.statements.find((statement) => statement.start <= line && line <= statement.end);
+  if (holder === undefined) {
+    return null;
+  }
+  for (const block of holder.blocks) {
+    const inner = statementAt(block, line);
+    if (inner !== null) {
+      return inner;
+    }
+  }
+  return holder;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Frame, LineTrace } from "../../sim/scripting/line-trace";
-import { SCRIPT_SCOPE, scopedTrace, type TraceScope } from "./trace-scope";
+import { calledScope, SCRIPT_SCOPE, scopedTrace, type TraceScope } from "./trace-scope";
 
 const script = (line: number): Frame => ({ file: null, line });
 const loop = (line: number): Frame => ({ file: "tordont.ts", line });
@@ -52,5 +52,20 @@ describe("scopedTrace", () => {
   it("picks the latest call that started by the tick", () => {
     expect(scopedTrace(TRACE, LOOP_CALL, 5)).toEqual({ waits: [{ tick: 5, lines: [20], step: 6 }], end: TRACE.end });
     expect(scopedTrace(TRACE, LOOP_CALL, 0)).toEqual({ waits: [], end: null });
+  });
+});
+
+describe("calledScope", () => {
+  it("finds a call into a file made on one of the lines", () => {
+    expect(calledScope(TRACE, SCRIPT_SCOPE, { start: 9, end: 11 }, "tordont.ts")).toEqual(LOOP_CALL);
+    expect(calledScope(TRACE, LOOP_CALL, { start: 24, end: 24 }, "healers.ts")).toEqual({
+      calls: [script(10), loop(24)],
+      file: "healers.ts",
+    });
+  });
+
+  it("returns null for lines without a call into the file that waited", () => {
+    expect(calledScope(TRACE, SCRIPT_SCOPE, { start: 12, end: 12 }, "tordont.ts")).toBeNull();
+    expect(calledScope(TRACE, SCRIPT_SCOPE, { start: 10, end: 10 }, "healers.ts")).toBeNull();
   });
 });

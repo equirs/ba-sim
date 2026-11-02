@@ -46,6 +46,32 @@ export function scopedTrace(trace: LineTrace, scope: TraceScope, tick: number): 
   return { waits: run, end: trace.end };
 }
 
+/**
+ * Returns the scope of a call from the scope's file into another file, made on one of the lines (e.g. a statement's),
+ * or null if the trace never waited in such a call.
+ */
+export function calledScope(trace: LineTrace, scope: TraceScope, from: Lines, file: string): TraceScope | null {
+  for (const { frames } of trace.waits) {
+    if (linesIn(frames, scope) === null) {
+      continue;
+    }
+    // the scope's file can call itself before calling out, e.g. a helper calling a function in the same file
+    for (let i = scope.calls.length; i + 1 < frames.length && frames[i]!.file === scope.file; i++) {
+      const { line } = frames[i]!;
+      if (frames[i + 1]!.file === file && from.start <= line && line <= from.end) {
+        return { calls: frames.slice(0, i + 1), file };
+      }
+    }
+  }
+  return null;
+}
+
+/** A range of lines, from 1. */
+export interface Lines {
+  readonly start: number;
+  readonly end: number;
+}
+
 // returns the lines of the scope's file below its calls, or null if the stack isn't in the scope
 function linesIn(frames: readonly Frame[], { calls, file }: TraceScope): number[] | null {
   const called = calls.every((call, i) => frames[i]?.file === call.file && frames[i].line === call.line);

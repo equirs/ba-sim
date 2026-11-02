@@ -6,6 +6,19 @@ import ScriptWorker from "./worker/script-worker?worker";
 export type Monaco = typeof monaco;
 
 const THEME = "ba-sim";
+const MODULE_DIRECTORY = "/node_modules/ba-sim/";
+
+// shared by the script editor and the helper peeks
+const EDITOR_OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions = {
+  theme: THEME,
+  automaticLayout: true,
+  fontSize: 13,
+  minimap: { enabled: false },
+  // room for line progress, e.g. "✓ 24.0"
+  lineDecorationsWidth: 52,
+  scrollBeyondLastLine: false,
+  tabSize: 2,
+};
 
 /** Sets up Monaco's workers, the TypeScript service with the "ba-sim" module, and a theme in the page's colors. */
 export function setUpMonaco(): Monaco {
@@ -23,8 +36,9 @@ export function setUpMonaco(): Monaco {
     module: ModuleKind.ESNext,
     moduleResolution: ModuleResolutionKind.NodeJs,
   });
+  // models rather than extra libs, so the helper peeks can show them
   for (const [file, source] of Object.entries(MODULE_FILES)) {
-    typescriptDefaults.addExtraLib(source, `file:///node_modules/ba-sim/${file}`);
+    monaco.editor.createModel(source, "typescript", monaco.Uri.file(`${MODULE_DIRECTORY}${file}`));
   }
   monaco.editor.defineTheme(THEME, {
     base: "vs-dark",
@@ -42,15 +56,22 @@ export function setUpMonaco(): Monaco {
 
 /** Creates the editor in the element, with no model until a script is shown. */
 export function createEditor(element: HTMLElement): monaco.editor.IStandaloneCodeEditor {
+  return monaco.editor.create(element, { ...EDITOR_OPTIONS, model: null });
+}
+
+/** Creates a read-only editor for a helper peek, which passes the wheel on at its scroll limits. */
+export function createPeekEditor(element: HTMLElement): monaco.editor.IStandaloneCodeEditor {
   return monaco.editor.create(element, {
+    ...EDITOR_OPTIONS,
     model: null,
-    theme: THEME,
-    automaticLayout: true,
-    fontSize: 13,
-    minimap: { enabled: false },
-    // room for line progress, e.g. "✓ 24.0"
-    lineDecorationsWidth: 52,
-    scrollBeyondLastLine: false,
-    tabSize: 2,
+    readOnly: true,
+    scrollbar: { alwaysConsumeMouseWheel: false },
+    // its header would cover a definition's first line
+    stickyScroll: { enabled: false },
   });
+}
+
+/** Returns the "ba-sim" file a model's URI names (e.g. "tordont.ts"), or null for another model. */
+export function moduleFileOf(uri: monaco.Uri): string | null {
+  return uri.path.startsWith(MODULE_DIRECTORY) ? uri.path.slice(MODULE_DIRECTORY.length) : null;
 }
