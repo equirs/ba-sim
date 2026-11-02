@@ -1,12 +1,5 @@
-import {
-  chebyshev,
-  defenderScript,
-  EAST_OF_TRAP,
-  EAST_TRAP,
-  SHIR_MAINSTACK,
-  TRAIL,
-  WEST_OF_RUNNER_SPAWN,
-} from "ba-sim";
+import { chebyshev, defenderScript } from "ba-sim";
+import { EAST_OF_TRAP, EAST_TRAP, SHIR_MAINSTACK, TRAIL, WEST_OF_RUNNER_SPAWN } from "ba-sim/tiles";
 
 const TRAP_FOOD = 2;
 const MAINSTACK_FOOD = 4;

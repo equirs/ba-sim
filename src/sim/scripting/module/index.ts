@@ -1,10 +1,13 @@
-// The "ba-sim" module that scripts import. Its files may only import each other, since the sandbox compiles them into
-// each script's runtime.
-export * from "./api";
-export * from "./arena";
-export * from "./healers";
-export * from "./mid-start";
-export * from "./scripts";
-export * from "./tile";
-export * from "./tiles";
-export * from "./tordont";
+/**
+ * The script API. A script default-exports {@link defenderScript} or {@link teammateScript}, whose `run` plays a wave
+ * with {@link DefenderApi} or {@link PlayerApi}. {@link GameView} is what a script sees of the game, and
+ * {@link ScriptSteps} explains `yield*`. Named tiles are in `ba-sim/tiles`, and pieces of the built-in strats in
+ * `ba-sim/strats`.
+ *
+ * @module ba-sim
+ */
+
+// the module's files may only import each other, since the sandbox compiles them into each script's runtime
+export * from "./core/api";
+export * from "./core/scripts";
+export * from "./core/tile";

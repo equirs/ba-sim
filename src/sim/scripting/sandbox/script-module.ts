@@ -2,26 +2,56 @@ import { MODULE_URL_PREFIX } from "../line-trace";
 import { MODULE_FILES } from "../module-files";
 import { compileScript } from "./compile";
 
-/** The module a script imports helpers from. */
-export const SCRIPT_MODULE_NAME = "ba-sim";
+/** The modules scripts import, by the name they import them by, each with the path of the file that loads it. */
+export const SCRIPT_MODULES: Readonly<Record<string, string>> = {
+  "ba-sim": "./index",
+  "ba-sim/tiles": "./tiles",
+  "ba-sim/strats": "./strats",
+};
+
+const NAMES = Object.keys(SCRIPT_MODULES).map((name) => `"${name}"`);
+
+/** Starts the error for a script's import of another module, which ends with the module's name. */
+export const IMPORT_RULE = `Scripts can only import ${NAMES.slice(0, -1).join(", ")} or ${NAMES.at(-1)}`;
 
 /** A "ba-sim" file compiled to CommonJS. */
 export interface CompiledFile {
-  /** The path the other files import it by (e.g. "./tile"), with "./index" as the module itself. */
+  /** The path from the module's folder, without the extension (e.g. "./core/tile"). */
   readonly path: string;
   /** Names the file's stack frames. */
   readonly url: string;
   readonly code: string;
+  /** The paths of the files it requires, by the name it requires them by (e.g. "../tiles"). */
+  readonly requires: Readonly<Record<string, string>>;
 }
 
 let compiled: readonly CompiledFile[] | null = null;
 
 /** Returns the module's files compiled for the loaders, which run each one under its own URL. */
 export function compiledModule(): readonly CompiledFile[] {
-  compiled ??= Object.entries(MODULE_FILES).map(([file, source]) => ({
-    path: `./${file.replace(/\.ts$/, "")}`,
-    url: `${MODULE_URL_PREFIX}${file}`,
-    code: compileScript(source),
-  }));
+  compiled ??= Object.entries(MODULE_FILES).map(([file, source]) => {
+    const path = `./${file.replace(/\.ts$/, "")}`;
+    const code = compileScript(source);
+    const names = [...code.matchAll(/require\((['"])(\.[^'"]+)\1\)/g)].map((match) => match[2]!);
+    return {
+      path,
+      url: `${MODULE_URL_PREFIX}${file}`,
+      code,
+      requires: Object.fromEntries(names.map((name) => [name, joinPath(path, name)])),
+    };
+  });
   return compiled;
+}
+
+/** Returns the path of the file another file imports by the name, e.g. "./tiles" for "../tiles" in "./strats/x". */
+export function joinPath(from: string, name: string): string {
+  const parts = from.split("/").slice(0, -1);
+  for (const part of name.split("/")) {
+    if (part === "..") {
+      parts.pop();
+    } else if (part !== ".") {
+      parts.push(part);
+    }
+  }
+  return parts.join("/");
 }

@@ -1,13 +1,13 @@
 import { builtInSource } from "../../../strategies/sources";
 import type { ScriptInfo } from "../script-info";
 import { checkMetadata, compileScript } from "./compile";
-import { compiledModule, SCRIPT_MODULE_NAME } from "./script-module";
+import { compiledModule, IMPORT_RULE, SCRIPT_MODULES } from "./script-module";
 import { traced } from "./traced-api";
 
 type Exports = Record<string, unknown>;
 type Require = (name: string) => unknown;
 
-let scriptModule: Exports | null = null;
+let scriptModules: Readonly<Record<string, Exports>> | null = null;
 
 /**
  * Loads a script to run natively, for the dev build's own scripts and fast sweeps. Production builds never call this,
@@ -31,10 +31,11 @@ export async function loadBuiltInScript(id: string): Promise<ScriptInfo> {
 function runNatively(source: string): ScriptInfo {
   const module = { exports: {} as Exports };
   const require = (name: string) => {
-    if (name !== SCRIPT_MODULE_NAME) {
-      throw new Error(`Scripts can only import "${SCRIPT_MODULE_NAME}", not "${name}"`);
+    const loaded = loadScriptModules()[name];
+    if (loaded === undefined) {
+      throw new Error(`${IMPORT_RULE}, not "${name}"`);
     }
-    return loadScriptModule();
+    return loaded;
   };
   run(compileScript(source), module, require);
   const info = module.exports.default as ScriptInfo;
@@ -46,26 +47,27 @@ function runNatively(source: string): ScriptInfo {
 }
 
 // loads "ba-sim" from its source rather than importing it, so its stack frames name its files like the sandbox's do
-function loadScriptModule(): Exports {
-  if (scriptModule === null) {
+function loadScriptModules(): Readonly<Record<string, Exports>> {
+  if (scriptModules === null) {
     const files = new Map(compiledModule().map((file) => [file.path, file]));
     const loaded = new Map<string, { exports: Exports }>();
     const load = (path: string): Exports => {
       let module = loaded.get(path);
       if (module === undefined) {
-        const file = files.get(path);
-        if (file === undefined) {
-          throw new Error(`"${SCRIPT_MODULE_NAME}" has no file "${path}"`);
-        }
+        const file = files.get(path)!;
         module = { exports: {} };
         loaded.set(path, module);
-        run(`${file.code}\n//# sourceURL=${file.url}`, module, load);
+        run(`${file.code}\n//# sourceURL=${file.url}`, module, (name) => load(file.requires[name]!));
       }
       return module.exports;
     };
-    scriptModule = Object.freeze(load("./index"));
+    const entries = Object.entries(SCRIPT_MODULES).map(([name, path]): [string, Exports] => [
+      name,
+      Object.freeze(load(path)),
+    ]);
+    scriptModules = Object.fromEntries(entries);
   }
-  return scriptModule;
+  return scriptModules;
 }
 
 function run(code: string, module: { exports: Exports }, require: Require): void {

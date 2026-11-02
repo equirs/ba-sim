@@ -1,17 +1,7 @@
 import {
   chebyshev,
   defenderScript,
-  EAST_OF_TRAP,
-  HENKE_MAINSTACK,
-  HENKE_TRAIL,
-  hideFromHealerSpawn,
-  LOG_SPAWNS,
-  NEXT_TO_TRAP,
-  NORTH_OF_TRAP,
-  NORTH_WEST_OF_TRAP,
   sameTile,
-  SOUTH_EAST_OF_TRAP,
-  STOCK_CLICK,
   tile,
   type DefenderApi,
   type Direction,
@@ -19,6 +9,17 @@ import {
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
+import { hideFromHealerSpawn, STOCK_CLICK } from "ba-sim/strats";
+import {
+  EAST_OF_TRAP,
+  HENKE_MAINSTACK,
+  HENKE_TRAIL,
+  LOG_SPAWNS,
+  NEXT_TO_TRAP,
+  NORTH_OF_TRAP,
+  NORTH_WEST_OF_TRAP,
+  SOUTH_EAST_OF_TRAP,
+} from "ba-sim/tiles";
 
 const [WEST_LOGS, EAST_LOGS] = LOG_SPAWNS;
 const HIDING_TILE = tile(26, 45);

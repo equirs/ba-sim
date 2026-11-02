@@ -1,4 +1,4 @@
-import type { Clicks, DefenderApi, GameView, PlayerApi, PlayerView } from "../module/api";
+import type { Clicks, DefenderApi, GameView, PlayerApi, PlayerView } from "../module/core/api";
 
 /**
  * How a sandboxed script reaches an API member: a property read (`get`), a call that only reads (`read`), a call with

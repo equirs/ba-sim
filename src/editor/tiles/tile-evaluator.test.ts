@@ -46,13 +46,18 @@ describe("tileAt", () => {
   });
 
   it("follows imported constants through re-exports", () => {
-    const source = `import { NORTH_WEST_OF_TRAP, LOG_SPAWNS } from "ba-sim";\nNORTH_WEST_OF_TRAP;\nLOG_SPAWNS[1];`;
+    const source = `import { NORTH_WEST_OF_TRAP, LOG_SPAWNS } from "ba-sim/tiles";
+import { LURE } from "ba-sim/strats";
+NORTH_WEST_OF_TRAP;
+LOG_SPAWNS[1];
+LURE;`;
     expect(tileUnder(source, "NORTH_WEST_OF_TRAP;")).toEqual({ x: 44, y: 35 });
     expect(tileUnder(source, "LOG_SPAWNS[1]")).toEqual({ x: 29, y: 46 });
+    expect(tileUnder(source, "LURE;")).toEqual({ x: 46, y: 36 });
   });
 
   it("works out arithmetic on other tiles, from the innermost tile out", () => {
-    const source = `import { tile, EAST_TRAP } from "ba-sim";\nfunction* f() { const a = tile(EAST_TRAP.x + 2, -(1 - EAST_TRAP.y)); }`;
+    const source = `import { tile } from "ba-sim";\nimport { EAST_TRAP } from "ba-sim/tiles";\nfunction* f() { const a = tile(EAST_TRAP.x + 2, -(1 - EAST_TRAP.y)); }`;
     expect(tileUnder(source, "EAST_TRAP.x")).toEqual({ x: 45, y: 34 });
     expect(tileUnder(source, "+ 2")).toEqual({ x: 47, y: 33 });
     expect(tileUnder(source, "a =")).toEqual({ x: 47, y: 33 });

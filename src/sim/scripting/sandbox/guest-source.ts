@@ -1,5 +1,5 @@
 import type { Members } from "./members";
-import { compiledModule, SCRIPT_MODULE_NAME, type CompiledFile } from "./script-module";
+import { compiledModule, IMPORT_RULE, SCRIPT_MODULES, type CompiledFile } from "./script-module";
 
 // takes the host object off the global, and seeds Math.random so a rewind replays the same rolls (mulberry32)
 const PRELUDE = `const host = globalThis.__host;
@@ -129,25 +129,30 @@ function moduleFileProgram({ path, url, code }: CompiledFile): GuestProgram {
 }
 
 function mainSource(members: Members, code: string): string {
-  const module = `// the "ba-sim" module's files, which import only each other
+  const requires = Object.fromEntries(compiledModule().map((file) => [file.path, file.requires]));
+  const module = `// the "ba-sim" module's files, which import only each other, by path
 const moduleFiles = globalThis.__moduleFiles;
 delete globalThis.__moduleFiles;
+const fileRequires = ${JSON.stringify(requires)};
 const loadedFiles = {};
-const loadFile = (name) => {
-  let loaded = loadedFiles[name];
+const loadFile = (path) => {
+  let loaded = loadedFiles[path];
   if (loaded === undefined) {
-    loaded = loadedFiles[name] = { exports: {} };
-    moduleFiles[name](loaded.exports, loadFile, loaded);
+    loaded = loadedFiles[path] = { exports: {} };
+    moduleFiles[path](loaded.exports, (name) => loadFile(fileRequires[path][name]), loaded);
   }
   return loaded.exports;
 };
-const scriptModule = Object.freeze(loadFile("./index"));
+const scriptModules = Object.fromEntries(
+  Object.entries(${JSON.stringify(SCRIPT_MODULES)}).map(([name, path]) => [name, Object.freeze(loadFile(path))]),
+);
 const module = { exports: {} };
 const require = (name) => {
-  if (name !== ${JSON.stringify(SCRIPT_MODULE_NAME)}) {
-    throw new Error('Scripts can only import "${SCRIPT_MODULE_NAME}", not "' + name + '"');
+  const loaded = scriptModules[name];
+  if (loaded === undefined) {
+    throw new Error(${JSON.stringify(IMPORT_RULE)} + ', not "' + name + '"');
   }
-  return scriptModule;
+  return loaded;
 };
 // built from a string, so the script's code sees only globals and can't close the function early
 Function("exports", "require", "module", ${JSON.stringify(code)})(module.exports, require, module);

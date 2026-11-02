@@ -1,8 +1,8 @@
-import type { DefenderApi, RunnerView, ScriptSteps, Tile } from "./api";
+import type { DefenderApi, RunnerView, ScriptSteps, Tile } from "../core/api";
 import { hideFromHealerSpawn } from "./healers";
 import { PERFECT_STOCK_CLICK } from "./mid-start";
-import { sameTile, tile } from "./tile";
-import { NORTH_WEST_OF_TRAP } from "./tiles";
+import { sameTile, tile } from "../core/tile";
+import { NORTH_WEST_OF_TRAP } from "../tiles";
 
 // the loop the wave 10 Tordont strats stack runners up in, eating back and forth between its west and east food
 const LOOP_ENTRY = tile(39, 41);
@@ -15,6 +15,12 @@ const HIDING_TILE = tile(45, 37);
 /**
  * Feeds wave 10's first runner on the trap and lays the loop the others stack up in, ending with food on the loop's
  * east tile as the defender walks on to `next`.
+ *
+ * @example
+ * ```ts
+ * yield* stackInLoop(d, tile(37, 43));
+ * yield* d.dropOnArrival(1, tile(38, 41));
+ * ```
  */
 export function* stackInLoop(d: DefenderApi, next: Tile): ScriptSteps {
   yield* d.waitUntilTime(PERFECT_STOCK_CLICK);
@@ -43,7 +49,14 @@ export function* stackInLoop(d: DefenderApi, next: Tile): ScriptSteps {
   yield* d.dropOnArrival(1, next);
 }
 
-/** Returns whether the runner walks to food on the tile. */
+/**
+ * Returns whether the runner walks to food on the tile.
+ *
+ * @example
+ * ```ts
+ * yield* d.waitUntil(() => targetsTile(d.game.runner(1), NORTH_WEST_OF_TRAP));
+ * ```
+ */
 export function targetsTile(runner: RunnerView | undefined, at: Tile): boolean {
   const target = runner?.target;
   return target !== undefined && target !== null && sameTile(target.tile, at);

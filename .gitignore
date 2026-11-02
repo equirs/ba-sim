@@ -1,7 +1,12 @@
 node_modules
 dist
+# the API reference page, which TypeDoc generates
+/public/api/
 coverage
 *.log
 
 # local debugging tools, e.g. log checks against RuneLite logs
 /dev/
+
+# Claude Code settings, which stay local
+/.claude/

@@ -1,0 +1,9 @@
+/**
+ * Pieces of the built-in strats that several scripts share, e.g. hiding from a healer spawn or the mid start.
+ *
+ * @module ba-sim/strats
+ */
+
+export * from "./strats/healers";
+export * from "./strats/mid-start";
+export * from "./strats/tordont";

@@ -297,6 +297,9 @@ export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1]
     expect(() => sandbox.script(`import { readFile } from "fs"; export default readFile;`)).toThrow(
       /can only import "ba-sim"/,
     );
+    const internal = `import { tile } from "ba-sim/core/tile"; export default tile;`;
+    expect(() => sandbox.script(internal)).toThrow(/can only import "ba-sim", "ba-sim\/tiles" or "ba-sim\/strats"/);
+    expect(() => loadNativeScript(internal)).toThrow(/can only import/);
     expect(() =>
       sandbox.script(`export default { id: "x", name: "X", role: "pilot", waves: [1], params: {} };`),
     ).toThrow(/needs a role/);

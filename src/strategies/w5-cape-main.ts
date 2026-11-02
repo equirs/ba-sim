@@ -1,4 +1,5 @@
-import { FIGHTER_CAVE, teammateScript } from "ba-sim";
+import { teammateScript } from "ba-sim";
+import { FIGHTER_CAVE } from "ba-sim/tiles";
 
 // the stall starts on the call change tick, so the first call holds until 39.0
 const CAPE_CLICK = 30.0;

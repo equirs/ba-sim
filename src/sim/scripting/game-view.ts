@@ -8,8 +8,8 @@ import type { Runner } from "../runners/runner";
 import { waveSeconds } from "../schedule";
 import type { Trap } from "../trap";
 import { tile, type Tile } from "../tile";
-import type * as BaSim from "./module/api";
-import type { ItemView, RunnerView, TrapView } from "./module/api";
+import type * as BaSim from "./module/core/api";
+import type { ItemView, RunnerView, TrapView } from "./module/core/api";
 
 export class GameView implements BaSim.GameView {
   // # fields, unlike TypeScript's private ones, are out of a script's reach at runtime

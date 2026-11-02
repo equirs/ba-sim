@@ -1,20 +1,13 @@
+import { defenderScript, sameTile, tile, type DefenderApi, type Food, type ScriptSteps } from "ba-sim";
+import { midStart, PICKUP_FOOD_TILE, STOCK_CLICK } from "ba-sim/strats";
 import {
-  defenderScript,
   EAST_OF_TRAP,
   EAST_TRAP,
-  midStart,
   NORTH_OF_TRAP,
   NORTH_WEST_OF_TRAP,
-  PICKUP_FOOD_TILE,
   RUNNER_SPAWN,
-  sameTile,
-  STOCK_CLICK,
-  tile,
   WEST_MOVEMENT_END,
-  type DefenderApi,
-  type Food,
-  type ScriptSteps,
-} from "ba-sim";
+} from "ba-sim/tiles";
 
 const EMOTE_TILE = tile(EAST_TRAP.x, EAST_TRAP.y + 2);
 // food under the defender while the runners wait, picked up before restocking the trap

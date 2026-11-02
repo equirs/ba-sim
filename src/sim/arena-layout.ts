@@ -1,8 +1,8 @@
 import { EAST_CANNON, HORN_OF_GLORY, WEST_CANNON } from "./map/platforms";
-import { EAST_TRAP, LOG_SPAWNS, RUNNER_SPAWN } from "./scripting/module/arena";
+import { EAST_TRAP, LOG_SPAWNS, RUNNER_SPAWN } from "./scripting/module/tiles";
 import { area, inArea, tile, type Area, type Tile } from "./tile";
 
-export { EAST_TRAP, HAMMER_SPAWN, WEST_TRAP } from "./scripting/module/arena";
+export { EAST_TRAP, HAMMER_SPAWN, WEST_TRAP } from "./scripting/module/tiles";
 
 // in game coordinates from the plugin logs, the same in every wave unless the layout below says otherwise
 

@@ -1,16 +1,12 @@
+import { defenderScript, tile, type DefenderApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
-  defenderScript,
   EAST_OF_TRAP,
   EAST_TRAP,
   HENKE_MAINSTACK,
   HENKE_TRAIL,
   NORTH_WEST_OF_TRAP,
-  tile,
   WEST_OF_RUNNER_SPAWN,
-  type DefenderApi,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
+} from "ba-sim/tiles";
 
 // where standing until 13.8 delays a first east runner's walk to the trap food by a tick
 const EAST_RUNNER_BLOCK = tile(37, 45);

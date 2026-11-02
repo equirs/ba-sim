@@ -1,6 +1,6 @@
 /** A stack frame in a script's source or in a "ba-sim" file. */
 export interface Frame {
-  /** The "ba-sim" file (e.g. "tordont.ts"), or null for the script's own source. */
+  /** The "ba-sim" file (e.g. "strats/tordont.ts"), or null for the script's own source. */
   readonly file: string | null;
   /** The line, from 1. */
   readonly line: number;
@@ -23,7 +23,7 @@ export interface LineTrace {
   readonly end: ScriptEnd | null;
 }
 
-/** Starts the URL the loaders name a "ba-sim" file's stack frames by, before its file name (e.g. "ba-sim/tile.ts"). */
+/** Starts the URL the loaders name a "ba-sim" file's stack frames by, before its path (e.g. "ba-sim/core/tile.ts"). */
 export const MODULE_URL_PREFIX = "ba-sim/";
 
 // both loaders run compiled code inside Function's wrapper, which adds two lines; sucrase keeps the source's lines
@@ -32,7 +32,7 @@ const WRAPPER_LINES = 2;
 // <input>; other code (e.g. a devtools console) can run as <anonymous> too
 const SCRIPT_FRAME = /(?:\(eval at .*, <anonymous>| line \d+ > Function|<input>):(\d+):\d+/;
 // a frame in a "ba-sim" file, which the loaders name by its URL
-const MODULE_FRAME = new RegExp(`[\\s(@]${MODULE_URL_PREFIX}([\\w-]+\\.ts):(\\d+):\\d+`);
+const MODULE_FRAME = new RegExp(`[\\s(@]${MODULE_URL_PREFIX}([\\w/-]+\\.ts):(\\d+):\\d+`);
 // deep enough for the script's frames under the API's and the helpers'
 const STACK_LIMIT = 64;
 

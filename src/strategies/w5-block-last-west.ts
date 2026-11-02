@@ -1,4 +1,5 @@
-import { FIGHTER_CAVE, teammateScript, WEST_MOVEMENT_END } from "ba-sim";
+import { teammateScript } from "ba-sim";
+import { FIGHTER_CAVE, WEST_MOVEMENT_END } from "ba-sim/tiles";
 
 const LAST_RUNNER = 5;
 

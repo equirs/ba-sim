@@ -1,0 +1,14 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": [
+    "src/sim/scripting/module/index.ts",
+    "src/sim/scripting/module/tiles.ts",
+    "src/sim/scripting/module/strats.ts"
+  ],
+  "out": "public/api",
+  "name": "ba-sim",
+  "readme": "none",
+  "disableSources": true,
+  "sort": ["source-order"],
+  "treatWarningsAsErrors": true
+}

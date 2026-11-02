@@ -7,7 +7,8 @@ import { builtInSource } from "../../../strategies/sources";
 import { loadBuiltInScript, loadNativeScript } from "./native-script";
 import { loadSandbox, type Sandbox } from "./sandbox";
 
-const SOURCE = `import { defenderScript, hideFromHealerSpawn } from "ba-sim";
+const SOURCE = `import { defenderScript } from "ba-sim";
+import { hideFromHealerSpawn } from "ba-sim/strats";
 
 function* twice(d) {
   yield* d.wait(1); // twice 1
@@ -59,7 +60,7 @@ describe("line traces", () => {
       { tick: 0, frames: [line("first")], newStep: true },
       { tick: 1, frames: [line("call"), line("twice 1")], newStep: true },
       { tick: 2, frames: [line("call"), line("twice 2")], newStep: true },
-      { tick: 3, frames: [line("helper"), helperLine("healers.ts", "waitUntilTime")], newStep: true },
+      { tick: 3, frames: [line("helper"), helperLine("strats/healers.ts", "waitUntilTime")], newStep: true },
     ]);
     expect(trace.end).toEqual({ tick: 5, how: "finished" });
   });
@@ -73,8 +74,8 @@ describe("line traces", () => {
     const trace = traceOf(await load("w10-tordont-dbl"));
     expect(trace.waits.map((wait) => wait.frames)).toContainEqual([
       call,
-      helperLine("tordont.ts", "hideFromHealerSpawn(d, 12.0)"),
-      helperLine("healers.ts", "waitUntilTime"),
+      helperLine("strats/tordont.ts", "hideFromHealerSpawn(d, 12.0)"),
+      helperLine("strats/healers.ts", "waitUntilTime"),
     ]);
   });
 });

@@ -1,5 +1,20 @@
-import { EAST_TRAP, RUNNER_SPAWN } from "./arena";
-import { tile } from "./tile";
+/**
+ * Named tiles: landmarks of the arena, then tiles the built-in strats use.
+ *
+ * @module ba-sim/tiles
+ */
+
+import { tile } from "./core/tile";
+
+// in game coordinates from the plugin logs
+
+export const EAST_TRAP = tile(45, 34);
+export const WEST_TRAP = tile(15, 33);
+export const HAMMER_SPAWN = tile(32, 42);
+/** Where runners spawn on waves 1-9. */
+export const RUNNER_SPAWN = tile(36, 47);
+/** Where the west and east logs spawn on waves 1-9. */
+export const LOG_SPAWNS = [tile(28, 47), tile(29, 46)] as const;
 
 // tiles strats use on waves 1-9, many of them named in the comprehensive defender guide
 

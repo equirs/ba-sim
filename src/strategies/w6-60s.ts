@@ -1,22 +1,15 @@
+import { defenderScript, sameTile, tile, type DefenderApi, type Food, type RunnerView, type ScriptSteps } from "ba-sim";
+import { hideFromHealerSpawn, STOCK_CLICK } from "ba-sim/strats";
 import {
-  defenderScript,
   EAST_OF_TRAP,
   HAMMER_SPAWN,
-  hideFromHealerSpawn,
   LOG_SPAWNS,
   NEXT_TO_TRAP,
   NORTH_OF_TRAP,
-  sameTile,
   SHIR_MAINSTACK,
   SOUTH_EAST_OF_TRAP,
-  STOCK_CLICK,
-  tile,
   TRAIL,
-  type DefenderApi,
-  type Food,
-  type RunnerView,
-  type ScriptSteps,
-} from "ba-sim";
+} from "ba-sim/tiles";
 
 // the 60s strat's tiles, by the east wall, where the 6s healer follows the defender to
 const WALL_APPROACH = tile(46, 31);

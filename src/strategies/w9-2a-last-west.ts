@@ -1,4 +1,5 @@
-import { FIGHTER_CAVE, NORTH_WEST_OF_TRAP, teammateScript, tile } from "ba-sim";
+import { teammateScript, tile } from "ba-sim";
+import { FIGHTER_CAVE, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
 
 const LAST_RUNNER = 9;
 

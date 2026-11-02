@@ -1,8 +1,7 @@
-import type { DefenderApi, Food, ScriptSteps, SecondsParam, Tile } from "./api";
-import { EAST_TRAP, LOG_SPAWNS } from "./arena";
+import type { DefenderApi, Food, ScriptSteps, SecondsParam, Tile } from "../core/api";
+import { tile } from "../core/tile";
+import { EAST_TRAP, HENKE_MAINSTACK, LOG_SPAWNS, NORTH_OF_TRAP, TRAIL } from "../tiles";
 import { hideFromHealerSpawn } from "./healers";
-import { tile } from "./tile";
-import { HENKE_MAINSTACK, NORTH_OF_TRAP, TRAIL } from "./tiles";
 
 // any tile far enough north of the dispenser
 const NORTH_OF_DISPENSER = tile(34, 40);
@@ -27,6 +26,11 @@ export interface MidStart {
  * calling, drops food on the way to the logs, hiding from the 12s healer by them, and the Henke mainstack. Then drops
  * food next to the trap and bad food on the lure tile. Walks on to the next tile as the lure lands, and returns the
  * kind of the food next to the trap.
+ *
+ * @example
+ * ```ts
+ * const trapFood = yield* midStart(d, { stockClick: PERFECT_STOCK_CLICK, mainstackFood: 3 }, () => null);
+ * ```
  */
 export function* midStart(
   d: DefenderApi,

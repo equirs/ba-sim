@@ -7,7 +7,8 @@ import type { Direction } from "../../runners/runner";
 import type { StallName } from "../../stalls";
 import type { Tile } from "../../tile";
 import { MODULE_FILES } from "../module-files";
-import type * as BaSim from "./api";
+import { compiledModule, joinPath, SCRIPT_MODULES } from "../sandbox/script-module";
+import type * as BaSim from "./core/api";
 
 // what the editor checks scripts with: strict, and no DOM, since scripts run without one
 const OPTIONS: ts.CompilerOptions = {
@@ -22,11 +23,12 @@ const OPTIONS: ts.CompilerOptions = {
 const PACKAGE = "/node_modules/ba-sim";
 const SCRIPT_FILE = "/script.ts";
 
-// returns the compiler's messages for a script, with the module's files as the "ba-sim" package, as the editor has it
-function check(script: string): string[] {
+// returns the compiler's messages for the scripts, by path, with the module's files as the "ba-sim" package, as the
+// editor has it
+function checkAll(scripts: Readonly<Record<string, string>>): string[] {
   const files = new Map([
     ...Object.entries(MODULE_FILES).map(([file, source]): [string, string] => [`${PACKAGE}/${file}`, source]),
-    [SCRIPT_FILE, script],
+    ...Object.entries(scripts),
   ]);
   const host = ts.createCompilerHost(OPTIONS);
   const { getSourceFile, fileExists, readFile, directoryExists } = host;
@@ -36,10 +38,57 @@ function check(script: string): string[] {
   };
   host.fileExists = (name) => files.has(name) || fileExists(name);
   host.readFile = (name) => files.get(name) ?? readFile(name);
-  host.directoryExists = (name) => `${PACKAGE}/`.startsWith(`${name}/`) || (directoryExists?.(name) ?? false);
+  const inPackage = (name: string) => [...files.keys()].some((file) => file.startsWith(`${name}/`));
+  host.directoryExists = (name) => inPackage(name) || (directoryExists?.(name) ?? false);
   host.getCurrentDirectory = () => "/";
-  const program = ts.createProgram([SCRIPT_FILE], OPTIONS, host);
-  return ts.getPreEmitDiagnostics(program).map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
+  const program = ts.createProgram(Object.keys(scripts), OPTIONS, host);
+  return ts
+    .getPreEmitDiagnostics(program)
+    .map((d) => `${d.file?.fileName ?? ""}: ${ts.flattenDiagnosticMessageText(d.messageText, "\n")}`);
+}
+
+function check(script: string): string[] {
+  return checkAll({ [SCRIPT_FILE]: script });
+}
+
+// returns the code of each @example in the module's doc comments, with the file it's in
+function examples(): { file: string; code: string }[] {
+  return Object.entries(MODULE_FILES).flatMap(([file, source]) =>
+    [...source.matchAll(/\/\*\*[\s\S]*?\*\//g)].flatMap(([comment]) => {
+      const text = comment.replace(/^\s*\* ?/gm, "");
+      return [...text.matchAll(/@example\n```ts\n([\s\S]*?)```/g)].map((match) => ({ file, code: match[1]! }));
+    }),
+  );
+}
+
+// returns the module file's source and its compiled form, by path (e.g. "./core/api")
+function moduleFile(path: string) {
+  return {
+    source: MODULE_FILES[`${path.slice(2)}.ts`]!,
+    compiled: compiledModule().find((file) => file.path === path)!,
+  };
+}
+
+// returns the names the module file exports, following its re-exports
+function exportsOf(path: string): string[] {
+  const { source, compiled } = moduleFile(path);
+  const own = [...source.matchAll(/^export (?:const|function\*?|interface|type) (\w+)/gm)].map((match) => match[1]!);
+  const others = [...source.matchAll(/^export \* from "([^"]+)"/gm)].map((match) => compiled.requires[match[1]!]!);
+  return [...own, ...others.flatMap(exportsOf)];
+}
+
+// a whole script as it is, and anything else as the body of a defender script's run, with every export imported
+function exampleScript(code: string): string {
+  if (code.includes("export default")) {
+    return code;
+  }
+  const imports = Object.entries(SCRIPT_MODULES).map(
+    ([name, path]) => `import { ${exportsOf(path).join(", ")} } from "${name}";`,
+  );
+  return `${imports.join("\n")}
+export default defenderScript({ id: "example", name: "Example", role: "defender", waves: [1], *run(d) {
+${code}
+} });`;
 }
 
 const DEFENDER = `import { defenderScript, tile, sameTile } from "ba-sim";
@@ -98,10 +147,20 @@ describe("the ba-sim module", () => {
     expect(check(collector(body)).join("\n")).toContain(message);
   });
 
+  it("type-check every example in the docs", () => {
+    const all = examples();
+    expect(all.length).toBeGreaterThan(30);
+    const scripts = Object.fromEntries(all.map(({ file, code }, i) => [`/examples/${i}-${file}`, exampleScript(code)]));
+    expect(checkAll(scripts)).toEqual([]);
+  });
+
   it("imports only its own files, which the sandbox compiles in", () => {
-    const imports = Object.values(MODULE_FILES).flatMap((source) =>
-      [...source.matchAll(/from "([^"]+)"/g)].map((match) => match[1]!),
+    const outside = compiledModule().flatMap(({ path }) =>
+      // import lines only, since doc examples import "ba-sim"
+      [...moduleFile(path).source.matchAll(/^(?:import|export)[^;]* from "([^"]+)"/gm)]
+        .map((match) => match[1]!)
+        .filter((name) => !(name.startsWith(".") && `${joinPath(path, name).slice(2)}.ts` in MODULE_FILES)),
     );
-    expect(imports.filter((path) => !(path.startsWith("./") && `${path.slice(2)}.ts` in MODULE_FILES))).toEqual([]);
+    expect(outside).toEqual([]);
   });
 });

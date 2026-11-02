@@ -1,4 +1,4 @@
-import type { DefenderScriptInfo, Params, ParamValues, PlayerApi, TeammateScriptInfo } from "./module/api";
+import type { DefenderScriptInfo, Params, ParamValues, PlayerApi, TeammateScriptInfo } from "./module/core/api";
 import type { DefenderScript, Script, ScriptSteps } from "./script";
 
 export type {
@@ -9,9 +9,9 @@ export type {
   SecondsParam,
   TeammateScriptInfo,
   TileParam,
-} from "./module/api";
+} from "./module/core/api";
 
-export { defenderScript, teammateScript } from "./module/scripts";
+export { defenderScript, teammateScript } from "./module/core/scripts";
 
 export type ScriptInfo = DefenderScriptInfo | TeammateScriptInfo;
 

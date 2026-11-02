@@ -7,7 +7,7 @@ type Value = number | Tile | readonly (Value | undefined)[];
 
 // deep enough for chains of constants, and stops a constant that refers to itself
 const MAX_DEPTH = 64;
-const TILE_FILE = /\/node_modules\/ba-sim\/tile\.ts$/;
+const TILE_FILE = /\/node_modules\/ba-sim\/core\/tile\.ts$/;
 
 /**
  * Returns the tile of the innermost expression at the offset, or null if none has a tile that follows from constants

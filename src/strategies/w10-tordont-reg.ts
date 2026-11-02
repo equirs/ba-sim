@@ -1,16 +1,6 @@
-import {
-  defenderScript,
-  EAST_TRAP,
-  LOOP_EAST,
-  LOOP_WEST,
-  lureHealerSpawn,
-  stackInLoop,
-  targetsTile,
-  tile,
-  WEST_CANNON,
-  type DefenderApi,
-  type ScriptSteps,
-} from "ba-sim";
+import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
+import { LOOP_EAST, LOOP_WEST, lureHealerSpawn, stackInLoop, targetsTile } from "ba-sim/strats";
+import { EAST_TRAP, WEST_CANNON } from "ba-sim/tiles";
 
 const SOUTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y - 1);
 const TRAP_FOOD = 5;

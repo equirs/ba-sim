@@ -1,13 +1,6 @@
-import {
-  defenderScript,
-  hideFromHealerSpawn,
-  lureHealerSpawn,
-  NORTH_WEST_OF_TRAP,
-  SOUTH_EAST_OF_TRAP,
-  stackInLoop,
-  tile,
-  WEST_CANNON,
-} from "ba-sim";
+import { defenderScript, tile } from "ba-sim";
+import { hideFromHealerSpawn, lureHealerSpawn, stackInLoop } from "ba-sim/strats";
+import { NORTH_WEST_OF_TRAP, SOUTH_EAST_OF_TRAP, WEST_CANNON } from "ba-sim/tiles";
 
 const TRAP_FOOD = 5;
 

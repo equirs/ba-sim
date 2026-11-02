@@ -108,17 +108,47 @@ export interface GameView {
   readonly time: number;
   readonly wave: number;
   readonly call: Food;
-  /** The runners in the arena, in spawn order. */
+  /**
+   * The runners in the arena, in spawn order.
+   *
+   * @example
+   * ```ts
+   * const westRunners = d.game.runners.filter((runner) => runner.freeMovements[0] === "west");
+   * ```
+   */
   readonly runners: RunnerView[];
-  /** Returns the runner that spawned nth, from 1, even after it has left the arena. */
+  /**
+   * Returns the runner that spawned nth, from 1, even after it has left the arena.
+   *
+   * @example
+   * ```ts
+   * yield* d.waitUntil(() => d.game.runner(1)?.dying === true);
+   * ```
+   */
   runner(n: number): RunnerView | undefined;
   readonly runnersKilled: number;
   /** How many runners are still to kill, counting ones not spawned yet but not ones dying. */
   readonly runnersLeft: number;
   readonly traps: Record<TrapName, TrapView>;
-  /** Returns the items on the tile, oldest first. */
+  /**
+   * Returns the items on the tile, oldest first.
+   *
+   * @example
+   * ```ts
+   * const trapFood = d.game.groundAt(NORTH_OF_TRAP).filter((item) => item.kind === d.call).length;
+   * ```
+   */
   groundAt(at: Tile): ItemView[];
-  /** Returns whether a healer spawning now would see the tile. Temporary, until healers make their own sight checks. */
+  /**
+   * Returns whether a healer spawning now would see the tile. Temporary, until healers make their own sight checks.
+   *
+   * @example
+   * ```ts
+   * if (d.game.healerSpawnCanSee(d.me.position)) {
+   *   d.note("in sight of the healer spawn");
+   * }
+   * ```
+   */
   healerSpawnCanSee(at: Tile): boolean;
 }
 
@@ -132,10 +162,26 @@ export interface PlayerView {
   readonly idle: boolean;
   /** The inventory's 28 slots, empty ones null. */
   readonly inventory: (ItemKind | null)[];
+  /**
+   * @example
+   * ```ts
+   * if (d.me.count(d.call) < 2) {
+   *   yield* d.stock();
+   * }
+   * ```
+   */
   count(kind: ItemKind): number;
 }
 
-/** Builds the commands for single clicks, to send several in one tick with `send`. */
+/**
+ * Builds the commands for single clicks, to send several in one tick with `send`.
+ *
+ * @example
+ * ```ts
+ * // drops bad food and walks away in the same tick
+ * yield* d.send(...d.clicks.drop(d.badFood), d.clicks.walk(tile(40, 33)));
+ * ```
+ */
 export interface Clicks {
   walk(to: Tile): Command;
   take(at: Tile, item: ItemKind): Command;
@@ -152,6 +198,14 @@ export interface Clicks {
 /**
  * A script's progress. Each `yield` sends commands, as clicks during the tick that just ended, and resumes after the
  * next tick, once they have applied. Pass steps on with `yield*`, e.g. `yield* d.walkTo(tile(30, 30))`.
+ *
+ * @example
+ * ```ts
+ * function* stockAndLeave(d: DefenderApi): ScriptSteps {
+ *   yield* d.stock();
+ *   yield* d.walkTo(EAST_OF_TRAP);
+ * }
+ * ```
  */
 export type ScriptSteps<Result = void> = Generator<readonly Command[], Result, void>;
 
@@ -165,55 +219,185 @@ export interface PlayerApi {
   /** The time the Ba Minigame wave timer shows, in seconds. */
   readonly time: number;
   readonly call: Food;
-  /** Records that the script reached a point, with the last finished tick, for sweep reports. */
+  /**
+   * Records that the script reached a point, with the last finished tick, for sweep reports.
+   *
+   * @example
+   * ```ts
+   * d.note(`stocked at ${d.time.toFixed(1)}`);
+   * ```
+   */
   note(label: string): void;
   /**
    * Marks the tile in the game view, like a ground marker, until the script unmarks it or ends. The color is CSS hex,
    * e.g. "#ff4d4d", and yellow by default. Marking a marked tile again changes its label and color.
+   *
+   * @example
+   * ```ts
+   * d.mark(HENKE_MAINSTACK, "mainstack", "#ff4d4d");
+   * yield* d.walkTo(HENKE_MAINSTACK);
+   * d.unmark(HENKE_MAINSTACK);
+   * ```
    */
   mark(at: Tile, label?: string, color?: string): void;
   unmark(at: Tile): void;
-  /** Returns how many ticks the player's current path takes, 0 when standing still. */
+  /**
+   * Returns how many ticks the player's current path takes, 0 when standing still.
+   *
+   * @example
+   * ```ts
+   * // waits until the player stands still
+   * yield* d.waitUntil(() => d.ticksToArrive() === 0);
+   * ```
+   */
   ticksToArrive(): number;
-  /** Sends commands and waits one tick, while they apply. */
+  /**
+   * Sends commands and waits one tick, while they apply.
+   *
+   * @example
+   * ```ts
+   * yield* d.send(d.clicks.walk(tile(40, 33)), d.clicks.toggleRun());
+   * ```
+   */
   send(...commands: Command[]): ScriptSteps;
+  /**
+   * @example
+   * ```ts
+   * yield* d.wait(2);
+   * ```
+   */
   wait(ticks?: number): ScriptSteps;
   /**
    * Waits until the condition holds after a tick. Given a limit, gives up after that many ticks and returns whether it
    * held. Without one, a wait of 300 ticks fails the script, so a stuck script shows where it got stuck.
+   *
+   * @example
+   * ```ts
+   * yield* d.waitUntil(() => d.game.runnersKilled > 0);
+   * // gives up after 50 ticks
+   * const repaired = yield* d.waitUntil(() => !d.game.traps.east.needsRepair, 50);
+   * if (!repaired) {
+   *   d.note("still broken");
+   * }
+   * ```
    */
   waitUntil(condition: () => boolean, limit?: number): ScriptSteps<boolean>;
-  /** Waits until the wave timer shows the time, so a command sent next is a click at that time (e.g. 24.0). */
+  /**
+   * Waits until the wave timer shows the time, so a command sent next is a click at that time (e.g. 24.0).
+   *
+   * @example
+   * ```ts
+   * yield* d.waitUntilTime(24.0);
+   * yield* d.walkTo(EAST_OF_TRAP);
+   * ```
+   */
   waitUntilTime(seconds: number): ScriptSteps;
-  /** Starts walking without waiting, e.g. to drop food on the way. */
+  /**
+   * Starts walking without waiting, e.g. to drop food on the way.
+   *
+   * @example
+   * ```ts
+   * yield* d.startWalking(NORTH_WEST_OF_TRAP);
+   * yield* d.dropOnArrival(4);
+   * ```
+   */
   startWalking(to: Tile): ScriptSteps;
   /**
    * Waits until the player's true tile is the tile, e.g. to drop food that lands a step further along the path. Fails
    * the script after 300 ticks.
+   *
+   * @example
+   * ```ts
+   * // drops bad food on a tile along the path
+   * yield* d.startWalking(tile(26, 45));
+   * yield* d.waitUntilOn(tile(28, 43));
+   * yield* d.drop(1, d.badFood);
+   * ```
    */
   waitUntilOn(at: Tile): ScriptSteps;
-  /** Walks to the tile and waits to arrive, or for the path to end if it can't be reached. */
+  /**
+   * Walks to the tile and waits to arrive, or for the path to end if it can't be reached.
+   *
+   * @example
+   * ```ts
+   * yield* d.walkTo(EAST_OF_TRAP);
+   * ```
+   */
   walkTo(to: Tile): ScriptSteps;
   /**
    * Drops the first `count` items of the kind, `perTick` per tick, and waits for the last to land. Drops food matching
    * the call unless given another kind, e.g. `d.drop(1, d.badFood)`.
+   *
+   * @example
+   * ```ts
+   * yield* d.drop(3);
+   * yield* d.drop(1, d.badFood);
+   * // five in one tick
+   * yield* d.drop(5, d.call, 5);
+   * ```
    */
   drop(count: number, kind?: ItemKind, perTick?: number): ScriptSteps;
   /**
    * Drops items on the destination all at once when the player arrives, food matching the call unless given another
    * kind. Given a next tile, walks on in the same tick, as fast players click both while standing there: the drop lands
    * before that tick's movement. A function picks the next tile on arrival, or none by returning null.
+   *
+   * @example
+   * ```ts
+   * yield* d.startWalking(NORTH_WEST_OF_TRAP);
+   * // trap food, then on to the mainstack in the same tick
+   * yield* d.dropOnArrival(4, HENKE_MAINSTACK);
+   * // picks the next tile on arrival
+   * yield* d.dropOnArrival(3, () => (d.game.runnersKilled > 0 ? EAST_OF_TRAP : null));
+   * ```
    */
   dropOnArrival(count: number, thenWalkTo?: Tile | (() => Tile | null) | null, kind?: ItemKind): ScriptSteps;
-  /** Drops items and walks on in the same tick, so they land on the player's tile before they move. */
+  /**
+   * Drops items and walks on in the same tick, so they land on the player's tile before they move.
+   *
+   * @example
+   * ```ts
+   * yield* d.dropAndWalk(1, SOUTH_EAST_OF_TRAP);
+   * ```
+   */
   dropAndWalk(count: number, to: Tile, kind?: ItemKind): ScriptSteps;
-  /** Picks up an item and waits until it is in the inventory. */
+  /**
+   * Picks up an item and waits until it is in the inventory.
+   *
+   * @example
+   * ```ts
+   * yield* d.take(NEXT_TO_TRAP, d.call);
+   * ```
+   */
   take(at: Tile, kind: ItemKind): ScriptSteps;
-  /** Does the zombie hand emote, which stalls movement. */
+  /**
+   * Does the zombie hand emote, which stalls movement.
+   *
+   * @example
+   * ```ts
+   * yield* d.emote();
+   * ```
+   */
   emote(): ScriptSteps;
-  /** Starts a stall, e.g. a skillcape emote. */
+  /**
+   * Starts a stall, e.g. a skillcape emote.
+   *
+   * @example
+   * ```ts
+   * yield* d.stall("herblore-cape");
+   * ```
+   */
   stall(name: StallName): ScriptSteps;
-  /** Waits for runner n's first free movement and returns its direction, or null if it never makes one. */
+  /**
+   * Waits for runner n's first free movement and returns its direction, or null if it never makes one.
+   *
+   * @example
+   * ```ts
+   * if ((yield* d.firstMovementOf(1)) === "west") {
+   *   d.note("runner 1 went west");
+   * }
+   * ```
+   */
   firstMovementOf(n: number): ScriptSteps<Direction | null>;
 }
 
@@ -221,9 +405,26 @@ export interface PlayerApi {
 export interface DefenderApi extends PlayerApi {
   /** The food that doesn't match the call, e.g. for a trail nothing should eat. */
   readonly badFood: Food;
-  /** Stocks up and waits until the food is in the inventory. */
+  /**
+   * Stocks up and waits until the food is in the inventory.
+   *
+   * @example
+   * ```ts
+   * yield* d.waitUntilTime(0.6);
+   * yield* d.stock();
+   * ```
+   */
   stock(): ScriptSteps;
-  /** Repairs the trap and waits until the repair finishes. */
+  /**
+   * Repairs the trap and waits until the repair finishes.
+   *
+   * @example
+   * ```ts
+   * if (d.game.traps.east.needsRepair) {
+   *   yield* d.repair();
+   * }
+   * ```
+   */
   repair(trap?: TrapName): ScriptSteps;
 }
 
@@ -249,7 +450,26 @@ interface ScriptInfoBase<P extends Params> {
   readonly id: string;
   readonly name: string;
   readonly waves: readonly number[];
-  /** Values a preset can change, by name, each with a label and a default. */
+  /**
+   * Values a preset can change, by name, each with a label and a default.
+   *
+   * @example
+   * ```ts
+   * import { defenderScript } from "ba-sim";
+   *
+   * export default defenderScript({
+   *   id: "my-defender",
+   *   name: "My defender",
+   *   role: "defender",
+   *   waves: [1],
+   *   params: { stockClick: { kind: "seconds", label: "Stock click", default: 0.6 } },
+   *   *run(d, { stockClick }) {
+   *     yield* d.waitUntilTime(stockClick);
+   *     yield* d.stock();
+   *   },
+   * });
+   * ```
+   */
   readonly params?: P;
 }
 

@@ -1,17 +1,6 @@
-import {
-  defenderScript,
-  EAST_OF_TRAP,
-  EAST_TRAP,
-  hideFromHealerSpawn,
-  LURE,
-  midStart,
-  NEXT_TO_TRAP,
-  NORTH_WEST_OF_TRAP,
-  STOCK_CLICK,
-  tile,
-  type DefenderApi,
-  type ScriptSteps,
-} from "ba-sim";
+import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
+import { hideFromHealerSpawn, LURE, midStart, STOCK_CLICK } from "ba-sim/strats";
+import { EAST_OF_TRAP, EAST_TRAP, NEXT_TO_TRAP, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
 
 const NORTH_OF_LURE = tile(LURE.x, LURE.y + 2);
 const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
