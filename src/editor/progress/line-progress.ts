@@ -6,6 +6,7 @@ import type { EditorParts, Selection } from "../script-editor";
 import { scriptAnalysis } from "../worker/script-analysis";
 import { lineMarks } from "./line-marks";
 import type { StatementBlock } from "./statement-tree";
+import { SCRIPT_SCOPE, scopedTrace } from "./trace-scope";
 
 /** A model's lines as the game window ran them, kept in place as you edit. */
 interface Anchored {
@@ -73,7 +74,7 @@ export class LineProgress {
       this.marks.clear();
       return;
     }
-    const { finished, waiting } = lineMarks(trace, this.tick, anchored.tree);
+    const { finished, waiting } = lineMarks(scopedTrace(trace, SCRIPT_SCOPE, this.tick), this.tick, anchored.tree);
     const now = (line: number) => anchored.model.getDecorationRange(anchored.anchors[line - 1] ?? "")?.startLineNumber;
     const decorations: monaco.editor.IModelDeltaDecoration[] = [];
     for (const [line, tick] of finished) {

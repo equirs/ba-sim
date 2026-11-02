@@ -1,5 +1,5 @@
 import type { Members } from "./members";
-import { compiledModule, SCRIPT_MODULE_NAME } from "./script-module";
+import { compiledModule, SCRIPT_MODULE_NAME, type CompiledFile } from "./script-module";
 
 // takes the host object off the global, and seeds Math.random so a rewind replays the same rolls (mulberry32)
 const PRELUDE = `const host = globalThis.__host;
@@ -97,9 +97,16 @@ globalThis.__step = () => {
 globalThis.__callFn = (id, args) => JSON.stringify(fns.get(Number(id))(...JSON.parse(args)) ?? null);
 `;
 
+/** A program for a sandbox to evaluate, with the file name its stack frames show. */
+export interface GuestProgram {
+  readonly code: string;
+  readonly file: string;
+}
+
 /**
- * Returns the program a sandbox runs: it loads the compiled script module, then builds the API object from the members,
- * each reaching the host through `__host`. It leaves these hooks on the global object for the host:
+ * Returns the programs a sandbox runs, in order: one per "ba-sim" file, then one that loads the compiled script module
+ * and builds the API object from the members, each reaching the host through `__host`. The last leaves these hooks on
+ * the global object for the host:
  *
  * - `__meta()` returns the script info's JSON, without `create`
  * - `__start(values)` creates the script with the parameter values' JSON and starts it on the API object
@@ -107,15 +114,24 @@ globalThis.__callFn = (id, args) => JSON.stringify(fns.get(Number(id))(...JSON.p
  *   stack and step id if the script started waiting on an API step
  * - `__callFn(id, args)` calls a function the script passed to the host, e.g. a `waitUntil` condition
  */
-export function guestSource(members: Members, code: string): string {
-  // the files are our own code, so they run inline, where their stack frames aren't named like the script's
-  const files = Object.entries(compiledModule()).map(
-    ([name, file]) => `${JSON.stringify(name)}: function (exports, require, module) {\n${file}\n},`,
-  );
+export function guestPrograms(members: Members, code: string): GuestProgram[] {
+  return [...compiledModule().map(moduleFileProgram), { code: mainSource(members, code), file: "script.js" }];
+}
+
+// runs on its own, so its frames show the file's URL, and wrapped like Function wraps a body, so they show the same
+// lines as when the file runs natively
+function moduleFileProgram({ path, url, code }: CompiledFile): GuestProgram {
+  const name = JSON.stringify(path);
+  return {
+    code: `(globalThis.__moduleFiles ??= {})[${name}] = function anonymous(exports,require,module\n) {\n${code}\n};`,
+    file: url,
+  };
+}
+
+function mainSource(members: Members, code: string): string {
   const module = `// the "ba-sim" module's files, which import only each other
-const moduleFiles = {
-${files.join("\n")}
-};
+const moduleFiles = globalThis.__moduleFiles;
+delete globalThis.__moduleFiles;
 const loadedFiles = {};
 const loadFile = (name) => {
   let loaded = loadedFiles[name];

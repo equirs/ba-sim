@@ -7,13 +7,13 @@ import {
   type QuickJSRuntime,
   type QuickJSWASMModule,
 } from "quickjs-emscripten-core";
-import { scriptLines } from "../line-trace";
+import { scriptFrames } from "../line-trace";
 import type { PlayerApi } from "../player-api";
 import type { ScriptSteps } from "../script";
 import type { ParamValues, ScriptInfo } from "../script-info";
 import { checkCommands } from "./command-check";
 import { checkMetadata, compileScript, type ScriptMetadata } from "./compile";
-import { guestSource } from "./guest-source";
+import { guestPrograms } from "./guest-source";
 import { installHost } from "./host-bridge";
 import { DEFENDER_MEMBERS, PLAYER_MEMBERS, type Members } from "./members";
 
@@ -67,7 +67,7 @@ export class Sandbox {
           return;
         }
         if (waited !== null) {
-          api.waits.push({ tick: api.tick, lines: scriptLines(waited.stack), step: waited.step });
+          api.waits.push({ tick: api.tick, frames: scriptFrames(waited.stack), step: waited.step });
         }
         yield checkCommands(value);
       }
@@ -99,7 +99,9 @@ class Session {
     try {
       installHost(this.vm, api, members, (name, ...args) => this.call(name, ...args));
       this.runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + LOAD_BUDGET_MS));
-      this.unwrap(() => this.vm.evalCode(guestSource(members, code), "script.js")).dispose();
+      for (const program of guestPrograms(members, code)) {
+        this.unwrap(() => this.vm.evalCode(program.code, program.file)).dispose();
+      }
     } catch (error) {
       this.dispose();
       throw error;

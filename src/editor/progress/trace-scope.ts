@@ -1,0 +1,58 @@
+import type { Frame, LineTrace, ScriptEnd } from "../../sim/scripting/line-trace";
+
+/** The frames that called into a file, outermost first, and that file. */
+export interface TraceScope {
+  readonly calls: readonly Frame[];
+  /** The "ba-sim" file, or null for the script's own source. */
+  readonly file: string | null;
+}
+
+/** The scope of the script's own source. */
+export const SCRIPT_SCOPE: TraceScope = { calls: [], file: null };
+
+/** Where a run in a scope started waiting on a step: the scope's file's lines on the stack, outermost first. */
+export interface ScopedWait {
+  readonly tick: number;
+  readonly lines: readonly number[];
+  readonly step: number;
+}
+
+/** One run of a scope's code, e.g. a call of a helper, and its end once it has one. */
+export interface ScopedTrace {
+  readonly waits: readonly ScopedWait[];
+  readonly end: ScriptEnd | null;
+}
+
+/**
+ * Returns the latest run in the scope that started by the tick. A run ends at the first wait outside the scope after
+ * it, so calls repeated without a wait in between (e.g. a loop around one call) count as one run.
+ */
+export function scopedTrace(trace: LineTrace, scope: TraceScope, tick: number): ScopedTrace {
+  const waits = trace.waits.map(({ tick, frames, step }) => ({ tick, lines: linesIn(frames, scope), step }));
+  const starts = waits.flatMap((wait, i) =>
+    wait.lines !== null && wait.tick <= tick && (i === 0 || waits[i - 1]!.lines === null) ? [i] : [],
+  );
+  const start = starts.at(-1);
+  if (start === undefined) {
+    return { waits: [], end: null };
+  }
+  const run: ScopedWait[] = [];
+  for (const { tick, lines, step } of waits.slice(start)) {
+    if (lines === null) {
+      return { waits: run, end: { tick, how: "finished" } };
+    }
+    run.push({ tick, lines, step });
+  }
+  return { waits: run, end: trace.end };
+}
+
+// returns the lines of the scope's file below its calls, or null if the stack isn't in the scope
+function linesIn(frames: readonly Frame[], { calls, file }: TraceScope): number[] | null {
+  const called = calls.every((call, i) => frames[i]?.file === call.file && frames[i].line === call.line);
+  if (!called || frames[calls.length]?.file !== file) {
+    return null;
+  }
+  const below = frames.slice(calls.length);
+  const other = below.findIndex((frame) => frame.file !== file);
+  return (other < 0 ? below : below.slice(0, other)).map((frame) => frame.line);
+}

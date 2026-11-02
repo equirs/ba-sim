@@ -1,4 +1,4 @@
-import { currentStack, scriptLines } from "../line-trace";
+import { currentStack, scriptFrames } from "../line-trace";
 import type { PlayerApi } from "../player-api";
 import type { ScriptSteps } from "../script";
 import type { ParamValues, ScriptInfo } from "../script-info";
@@ -48,7 +48,7 @@ function* recordWaits<T>(api: PlayerApi, steps: ScriptSteps<T>, step: number): S
         return next.value;
       }
       if (!recorded) {
-        api.waits.push({ tick: api.tick, lines: scriptLines(currentStack()), step });
+        api.waits.push({ tick: api.tick, frames: scriptFrames(currentStack()), step });
         recorded = true;
       }
       yield next.value;

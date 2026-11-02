@@ -1,5 +1,5 @@
-import type { LineTrace, LineWait } from "../../sim/scripting/line-trace";
 import type { StatementBlock, StatementNode } from "./statement-tree";
+import type { ScopedTrace, ScopedWait } from "./trace-scope";
 
 /** A script's lines at a tick, by the first line of their statements. */
 export interface LineMarks {
@@ -20,7 +20,7 @@ interface Level {
  * the statements around it run with it. A statement inside another one only counts as run if the script waited in that
  * statement too, so a branch the script may have skipped stays unmarked.
  */
-export function lineMarks(trace: LineTrace, tick: number, tree: StatementBlock): LineMarks {
+export function lineMarks(trace: ScopedTrace, tick: number, tree: StatementBlock): LineMarks {
   const marks = new Marks(tree);
   const waits = trace.waits.filter((wait) => wait.tick <= tick);
   const first = waits[0];
@@ -51,7 +51,7 @@ class Marks {
   constructor(private readonly tree: StatementBlock) {}
 
   /** Marks what ran between the waits, on the later one's tick. */
-  transition(from: LineWait, to: LineWait): void {
+  transition(from: ScopedWait, to: ScopedWait): void {
     const shared = sharedFrames(from.lines, to.lines);
     if (shared < 0) {
       return;

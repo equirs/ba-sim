@@ -1,8 +1,9 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import type { LineTrace, ScriptEnd } from "../../sim/scripting/line-trace";
+import type { ScriptEnd } from "../../sim/scripting/line-trace";
 import { lineMarks } from "./line-marks";
 import { statementTree } from "./statement-tree";
+import type { ScopedTrace } from "./trace-scope";
 
 // line numbers are in the comments
 const SOURCE = `export default {
@@ -30,7 +31,7 @@ function* helper(d) {
 // without parent nodes, as the worker's files may be
 const TREE = statementTree(ts, ts.createSourceFile("script.ts", SOURCE, ts.ScriptTarget.ESNext, false));
 
-function trace(end: ScriptEnd | null = { tick: 5, how: "finished" }): LineTrace {
+function trace(end: ScriptEnd | null = { tick: 5, how: "finished" }): ScopedTrace {
   return {
     waits: [
       { tick: 0, lines: [5], step: 1 },
