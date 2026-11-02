@@ -3,7 +3,6 @@
 export * from "./api";
 export * from "./arena";
 export * from "./healers";
-export * from "./henke";
 export * from "./mid-start";
 export * from "./scripts";
 export * from "./tile";

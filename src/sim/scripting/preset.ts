@@ -1,5 +1,11 @@
 import { seatsOf, type ScrollOrder, type Seat, type TeammateSeat } from "../scroll-order";
-import { paramValues, type DefenderScriptInfo, type ParamValues, type TeammateScriptInfo } from "./script-info";
+import {
+  paramValues,
+  scriptOf,
+  type DefenderScriptInfo,
+  type ParamValues,
+  type TeammateScriptInfo,
+} from "./script-info";
 import type { ScriptedWave, Teammate } from "./scripted-game";
 
 /** A seat's script, with parameters that differ from its defaults. */
@@ -42,12 +48,12 @@ export function presetWave(preset: Preset, choices: PresetChoices = {}): PresetW
     name: preset.name,
     wave: preset.wave,
     scrollOrder,
-    script: defender.script.create(seatParams(defender, choices.params?.defender)),
+    script: scriptOf(defender.script, seatParams(defender, choices.params?.defender)),
     teammates: filled
       .filter(([seat]) => seats.includes(seat))
       .map(([seat, chosen]): Teammate => ({
         seat,
-        script: chosen.script.create(seatParams(chosen, choices.params?.[seat])),
+        script: scriptOf(chosen.script, seatParams(chosen, choices.params?.[seat])),
       })),
   };
 }

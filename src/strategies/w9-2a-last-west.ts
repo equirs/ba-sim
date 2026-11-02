@@ -8,17 +8,14 @@ export default teammateScript({
   name: "Multikill a last west runner",
   role: "attacker",
   waves: [9],
-  params: {},
-  create() {
-    return function* (a) {
-      yield* a.walkTo(FIGHTER_CAVE);
-      if ((yield* a.firstMovementOf(LAST_RUNNER)) !== "west") {
-        return;
-      }
-      yield* a.walkTo(NORTH_WEST_OF_TRAP);
-      a.note("2a holding the trap food");
-      yield* a.waitUntilTime(72.0);
-      yield* a.startWalking(tile(NORTH_WEST_OF_TRAP.x - 1, NORTH_WEST_OF_TRAP.y + 1));
-    };
+  *run(a) {
+    yield* a.walkTo(FIGHTER_CAVE);
+    if ((yield* a.firstMovementOf(LAST_RUNNER)) !== "west") {
+      return;
+    }
+    yield* a.walkTo(NORTH_WEST_OF_TRAP);
+    a.note("2a holding the trap food");
+    yield* a.waitUntilTime(72.0);
+    yield* a.startWalking(tile(NORTH_WEST_OF_TRAP.x - 1, NORTH_WEST_OF_TRAP.y + 1));
   },
 });

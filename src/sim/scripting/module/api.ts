@@ -178,25 +178,35 @@ export interface PlayerApi {
   /** Sends commands and waits one tick, while they apply. */
   send(...commands: Command[]): ScriptSteps;
   wait(ticks?: number): ScriptSteps;
-  /** Waits until the condition holds after a tick, or `limit` ticks (300 by default) pass. Returns whether it held. */
+  /**
+   * Waits until the condition holds after a tick. Given a limit, gives up after that many ticks and returns whether it
+   * held. Without one, a wait of 300 ticks fails the script, so a stuck script shows where it got stuck.
+   */
   waitUntil(condition: () => boolean, limit?: number): ScriptSteps<boolean>;
   /** Waits until the wave timer shows the time, so a command sent next is a click at that time (e.g. 24.0). */
   waitUntilTime(seconds: number): ScriptSteps;
   /** Starts walking without waiting, e.g. to drop food on the way. */
   startWalking(to: Tile): ScriptSteps;
-  /** Waits until the player's true tile is the tile, e.g. to drop food that lands a step further along the path. */
-  waitUntilOn(at: Tile): ScriptSteps<boolean>;
+  /**
+   * Waits until the player's true tile is the tile, e.g. to drop food that lands a step further along the path. Fails
+   * the script after 300 ticks.
+   */
+  waitUntilOn(at: Tile): ScriptSteps;
   /** Walks to the tile and waits to arrive, or for the path to end if it can't be reached. */
   walkTo(to: Tile): ScriptSteps;
-  /** Drops the first `count` items of the kind, `perTick` per tick. */
-  drop(kind: ItemKind, count: number, perTick?: number): ScriptSteps;
   /**
-   * Drops items on the destination once the player arrives. Given a next tile, walks on in the same tick, as fast
-   * players click both while standing there: the drop lands before that tick's movement.
+   * Drops the first `count` items of the kind, `perTick` per tick, and waits for the last to land. Drops food matching
+   * the call unless given another kind, e.g. `d.drop(1, d.badFood)`.
    */
-  dropOnArrival(kind: ItemKind, count: number, thenWalkTo?: () => Tile | null): ScriptSteps;
+  drop(count: number, kind?: ItemKind, perTick?: number): ScriptSteps;
+  /**
+   * Drops items on the destination all at once when the player arrives, food matching the call unless given another
+   * kind. Given a next tile, walks on in the same tick, as fast players click both while standing there: the drop lands
+   * before that tick's movement. A function picks the next tile on arrival, or none by returning null.
+   */
+  dropOnArrival(count: number, thenWalkTo?: Tile | (() => Tile | null) | null, kind?: ItemKind): ScriptSteps;
   /** Drops items and walks on in the same tick, so they land on the player's tile before they move. */
-  dropAndWalk(kind: ItemKind, count: number, to: Tile): ScriptSteps;
+  dropAndWalk(count: number, to: Tile, kind?: ItemKind): ScriptSteps;
   /** Picks up an item and waits until it is in the inventory. */
   take(at: Tile, kind: ItemKind): ScriptSteps;
   /** Does the zombie hand emote, which stalls movement. */
@@ -209,19 +219,8 @@ export interface PlayerApi {
 
 /** What a defender script can see and do: the player API, plus food and trap actions. */
 export interface DefenderApi extends PlayerApi {
-  /** The food that doesn't match the call, which the script drops as bad food. */
+  /** The food that doesn't match the call, e.g. for a trail nothing should eat. */
   readonly badFood: Food;
-  /** Drops food matching the call, `perTick` per tick, and waits for the last to land. */
-  dropCall(count: number, perTick?: number): ScriptSteps;
-  /** Drops food that doesn't match the call, e.g. for a trail nothing should eat. */
-  dropBad(count: number, perTick?: number): ScriptSteps;
-  /**
-   * Drops one bad food on the tile once the player stands on it, e.g. a trail dropped while running past. A drop lands
-   * on the true tile the player clicked from, so this waits for the path to stop there, or to end.
-   */
-  dropBadOn(at: Tile): ScriptSteps;
-  /** Drops food matching the call on the destination once the player arrives, all at once. */
-  dropCallOnArrival(count: number, thenWalkTo?: () => Tile | null): ScriptSteps;
   /** Stocks up and waits until the food is in the inventory. */
   stock(): ScriptSteps;
   /** Repairs the trap and waits until the repair finishes. */
@@ -250,19 +249,18 @@ interface ScriptInfoBase<P extends Params> {
   readonly id: string;
   readonly name: string;
   readonly waves: readonly number[];
-  readonly tags?: readonly string[];
   /** Values a preset can change, by name, each with a label and a default. */
-  readonly params: P;
+  readonly params?: P;
 }
 
 export interface DefenderScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {
   readonly role: "defender";
-  /** Returns the script for the parameter values, a generator function that plays with the API it is given. */
-  create(values: ParamValues<P>): (d: DefenderApi) => ScriptSteps;
+  /** Plays the wave with the API, given the parameter values. Write it as a generator method, e.g. `*run(d) {}`. */
+  run(d: DefenderApi, values: ParamValues<P>): ScriptSteps;
 }
 
 export interface TeammateScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {
   readonly role: Exclude<Role, "defender">;
-  /** Returns the script for the parameter values, a generator function that plays with the API it is given. */
-  create(values: ParamValues<P>): (player: PlayerApi) => ScriptSteps;
+  /** Plays the wave with the API, given the parameter values. Write it as a generator method, e.g. `*run(m) {}`. */
+  run(player: PlayerApi, values: ParamValues<P>): ScriptSteps;
 }

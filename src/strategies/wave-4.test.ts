@@ -4,8 +4,7 @@ import type { DefenderScript } from "../sim/scripting/script";
 import { scriptOf } from "../sim/scripting/script-info";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
 import { tile } from "../sim/tile";
-import { henkeSetUp, RECOVERY_FOOD, recoverWestRunner } from "ba-sim";
-import soloWaveFour from "./w4-solo-42s";
+import soloWaveFour, { henkeSetUp, RECOVERY_FOOD, recoverWestRunner } from "./w4-solo-42s";
 
 function seconds(tick: number | null | undefined): number {
   return tick === null || tick === undefined ? Infinity : waveSeconds(tick);
@@ -24,7 +23,7 @@ describe("west runner recovery with a Henke mainstack", () => {
   const noBump: DefenderScript = function* (d) {
     yield* henkeSetUp(d, () => RECOVERY_FOOD);
     yield* d.startWalking(RECOVERY_FOOD);
-    yield* d.dropCallOnArrival(1);
+    yield* d.dropOnArrival(1);
     yield* d.walkTo(tile(RECOVERY_FOOD.x + 1, RECOVERY_FOOD.y + 1));
   };
   const firstDeath = (script: DefenderScript) =>

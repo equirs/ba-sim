@@ -33,28 +33,26 @@ export default defenderScript({
   role: "defender",
   waves: [6],
   params: { stockClick: STOCK_CLICK },
-  create({ stockClick }) {
-    return function* (d) {
-      yield* midStart(d, { stockClick, mainstackFood: MAINSTACK_FOOD }, () => NORTH_OF_LURE);
-      yield* d.dropCallOnArrival(1, () => NEXT_TO_TRAP);
-      yield* d.dropCallOnArrival(1);
-      yield* d.waitUntilTime(25.8);
-      yield* d.startWalking(EAST_OF_TRAP);
-      yield* d.dropCallOnArrival(1);
-      yield* d.waitUntilTime(27.6);
-      yield* d.startWalking(NORTH_WEST_OF_TRAP);
-      yield* d.dropCallOnArrival(1);
-      yield* d.waitUntilTime(31.8);
-      yield* d.startWalking(HIDING_TILE);
-      yield* hideFromHealerSpawn(d, 36.0);
-      yield* d.repair();
-      d.note("repaired the trap");
-      yield* d.waitUntilTime(40.8);
-      yield* d.startWalking(HIDING_TILE);
-      yield* hideFromHealerSpawn(d, 42.0);
-      yield* restockTrapFood(d);
-      yield* d.walkTo(EAST_CANNON);
-    };
+  *run(d, { stockClick }) {
+    yield* midStart(d, { stockClick, mainstackFood: MAINSTACK_FOOD }, () => NORTH_OF_LURE);
+    yield* d.dropOnArrival(1, NEXT_TO_TRAP);
+    yield* d.dropOnArrival(1);
+    yield* d.waitUntilTime(25.8);
+    yield* d.startWalking(EAST_OF_TRAP);
+    yield* d.dropOnArrival(1);
+    yield* d.waitUntilTime(27.6);
+    yield* d.startWalking(NORTH_WEST_OF_TRAP);
+    yield* d.dropOnArrival(1);
+    yield* d.waitUntilTime(31.8);
+    yield* d.startWalking(HIDING_TILE);
+    yield* hideFromHealerSpawn(d, 36.0);
+    yield* d.repair();
+    d.note("repaired the trap");
+    yield* d.waitUntilTime(40.8);
+    yield* d.startWalking(HIDING_TILE);
+    yield* hideFromHealerSpawn(d, 42.0);
+    yield* restockTrapFood(d);
+    yield* d.walkTo(EAST_CANNON);
   },
 });
 
@@ -62,10 +60,10 @@ export default defenderScript({
 function* restockTrapFood(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(NORTH_WEST_OF_TRAP);
   if ((yield* d.firstMovementOf(6)) === "west") {
-    yield* d.dropCallOnArrival(1, () => WEST_OF_TRAP);
-    yield* d.dropCallOnArrival(3);
+    yield* d.dropOnArrival(1, WEST_OF_TRAP);
+    yield* d.dropOnArrival(3);
   } else {
-    yield* d.dropCallOnArrival(4);
+    yield* d.dropOnArrival(4);
   }
   d.note("restocked the trap food");
 }

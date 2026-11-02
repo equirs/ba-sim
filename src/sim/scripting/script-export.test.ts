@@ -23,13 +23,13 @@ describe("scriptSource", () => {
     const lines = exportedLines(function* (d) {
       yield* d.waitUntilTime(0.6);
       yield* d.stock();
-      yield* d.dropAndWalk(d.badFood, 2, tile(40, 33));
+      yield* d.dropAndWalk(2, tile(40, 33), d.badFood);
     });
     expect(lines).toEqual(
       expect.arrayContaining([
-        "      yield* d.waitUntilTime(0.6);",
-        "      yield* d.send(d.clicks.stock());",
-        "      yield* d.send(...d.clicks.drop(d.badFood, 2), d.clicks.walk(tile(40, 33)));",
+        "    yield* d.waitUntilTime(0.6);",
+        "    yield* d.send(d.clicks.stock());",
+        "    yield* d.send(...d.clicks.drop(d.badFood, 2), d.clicks.walk(tile(40, 33)));",
       ]),
     );
   });
@@ -40,8 +40,8 @@ describe("scriptSource", () => {
       yield* d.send(d.clicks.walk(tile(40, 33)), d.clicks.walk(tile(41, 33)));
     });
     expect(lines.filter((line) => line.includes("d.send("))).toEqual([
-      "      yield* d.send(d.clicks.stock());",
-      "      yield* d.send(d.clicks.walk(tile(41, 33)));",
+      "    yield* d.send(d.clicks.stock());",
+      "    yield* d.send(d.clicks.walk(tile(41, 33)));",
     ]);
   });
 
@@ -51,7 +51,7 @@ describe("scriptSource", () => {
       yield* d.startWalking(tile(40, 33));
     });
     expect(lines.filter((line) => line.includes("d.send("))).toEqual([
-      '      yield* d.send(d.clicks.stall("herblore-cape"));',
+      '    yield* d.send(d.clicks.stall("herblore-cape"));',
     ]);
   });
 
@@ -60,7 +60,7 @@ describe("scriptSource", () => {
       yield* d.waitUntilTime(0.6);
       yield* d.stock();
       yield* d.walkTo(tile(40, 33));
-      yield* d.dropCall(2);
+      yield* d.drop(2);
     });
     const info = loadNativeScript(source) as DefenderScriptInfo;
     expect(info).toMatchObject({ id: "recorded-w2-7-defender", role: "defender", waves: [2] });

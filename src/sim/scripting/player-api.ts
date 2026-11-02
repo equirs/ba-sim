@@ -19,7 +19,7 @@ export interface ScriptNote {
   readonly tick: number;
 }
 
-// how long a wait gives up after, so a script that waits for something that never happens still ends
+// how long a wait without a limit takes to fail the script, since what it waits for won't happen
 const WAIT_LIMIT = 300;
 
 export class PlayerApi implements BaSim.PlayerApi {
@@ -78,7 +78,11 @@ export class PlayerApi implements BaSim.PlayerApi {
     }
   }
 
-  *waitUntil(condition: () => boolean, limit = WAIT_LIMIT): ScriptSteps<boolean> {
+  *waitUntil(condition: () => boolean, limit?: number): ScriptSteps<boolean> {
+    if (limit === undefined) {
+      yield* this.waitFor(condition, "for a condition");
+      return true;
+    }
     for (let i = 0; i < limit && !condition(); i++) {
       yield [];
     }
@@ -86,40 +90,45 @@ export class PlayerApi implements BaSim.PlayerApi {
   }
 
   *waitUntilTime(seconds: number): ScriptSteps {
-    yield* this.waitUntil(() => this.tick >= waveTick(seconds));
+    yield* this.waitUntil(() => this.tick >= waveTick(seconds), Infinity);
   }
 
   *startWalking(to: Tile): ScriptSteps {
     yield* this.send(this.clicks.walk(to));
   }
 
-  *waitUntilOn(at: Tile): ScriptSteps<boolean> {
-    return yield* this.waitUntil(() => sameTile(this.me.position, at));
+  *waitUntilOn(at: Tile): ScriptSteps {
+    yield* this.waitFor(() => sameTile(this.me.position, at), `to stand on (${at.x}, ${at.y})`);
   }
 
   *walkTo(to: Tile): ScriptSteps {
     yield* this.startWalking(to);
-    yield* this.waitUntil(() => sameTile(this.me.position, to) || this.me.destination === null);
+    const arrived = () => sameTile(this.me.position, to) || this.me.destination === null;
+    yield* this.waitFor(arrived, `to walk to (${to.x}, ${to.y})`);
   }
 
   ticksToArrive(): number {
     return previewMovement(this.#game, this.#player, []).landings.length;
   }
 
-  *drop(kind: ItemKind, count: number, perTick = 1): ScriptSteps {
+  *drop(count: number, kind: ItemKind = this.call, perTick = 1): ScriptSteps {
     const commands = this.clicks.drop(kind, count);
     for (let i = 0; i < commands.length; i += perTick) {
       yield commands.slice(i, i + perTick);
     }
   }
 
-  *dropOnArrival(kind: ItemKind, count: number, thenWalkTo?: () => Tile | null): ScriptSteps {
-    yield* this.waitUntil(() => this.ticksToArrive() === 0);
-    const next = thenWalkTo?.() ?? null;
+  *dropOnArrival(
+    count: number,
+    thenWalkTo: Tile | (() => Tile | null) | null = null,
+    kind: ItemKind = this.call,
+  ): ScriptSteps {
+    yield* this.waitFor(() => this.ticksToArrive() === 0, "to arrive");
+    const next = typeof thenWalkTo === "function" ? thenWalkTo() : thenWalkTo;
     yield [...this.clicks.drop(kind, count), ...(next === null ? [] : [this.clicks.walk(next)])];
   }
 
-  *dropAndWalk(kind: ItemKind, count: number, to: Tile): ScriptSteps {
+  *dropAndWalk(count: number, to: Tile, kind: ItemKind = this.call): ScriptSteps {
     yield [...this.clicks.drop(kind, count), this.clicks.walk(to)];
   }
 
@@ -137,8 +146,18 @@ export class PlayerApi implements BaSim.PlayerApi {
   }
 
   *firstMovementOf(n: number): ScriptSteps<Direction | null> {
-    yield* this.waitUntil(() => (this.game.runner(n)?.freeMovements.length ?? 0) > 0);
+    yield* this.waitUntil(() => (this.game.runner(n)?.freeMovements.length ?? 0) > 0, WAIT_LIMIT);
     return this.game.runner(n)?.freeMovements[0] ?? null;
+  }
+
+  /** Waits until the condition holds, failing the script with what it waited for after the wait limit. */
+  protected *waitFor(condition: () => boolean, what: string): ScriptSteps {
+    for (let i = 0; !condition(); i++) {
+      if (i === WAIT_LIMIT) {
+        throw new Error(`Waited ${WAIT_LIMIT} ticks ${what}`);
+      }
+      yield [];
+    }
   }
 
   /** Operates the target, then waits until done, or until the player is idle without it. */

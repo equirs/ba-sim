@@ -1,5 +1,5 @@
-import type { DefenderScriptInfo, Params, ParamValues, TeammateScriptInfo } from "./module/api";
-import type { DefenderScript, Script } from "./script";
+import type { DefenderScriptInfo, Params, ParamValues, PlayerApi, TeammateScriptInfo } from "./module/api";
+import type { DefenderScript, Script, ScriptSteps } from "./script";
 
 export type {
   DefenderScriptInfo,
@@ -16,8 +16,11 @@ export { defenderScript, teammateScript } from "./module/scripts";
 export type ScriptInfo = DefenderScriptInfo | TeammateScriptInfo;
 
 /** Returns the parameter defaults with the overrides applied. */
-export function paramValues<P extends Params>(params: P, overrides: Partial<ParamValues<P>> = {}): ParamValues<P> {
-  const defaults = Object.fromEntries(Object.entries(params).map(([name, param]) => [name, param.default]));
+export function paramValues<P extends Params>(
+  params: P | undefined,
+  overrides: Partial<ParamValues<P>> = {},
+): ParamValues<P> {
+  const defaults = Object.fromEntries(Object.entries(params ?? {}).map(([name, param]) => [name, param.default]));
   return { ...defaults, ...overrides } as ParamValues<P>;
 }
 
@@ -31,5 +34,8 @@ export function scriptOf<P extends Params>(
   info: DefenderScriptInfo<P> | TeammateScriptInfo<P>,
   overrides?: Partial<ParamValues<P>>,
 ): DefenderScript | Script {
-  return info.create(paramValues(info.params, overrides));
+  const values = paramValues(info.params, overrides);
+  // a script's run takes the API of its own role
+  const run = info.run as (api: PlayerApi, values: ParamValues<P>) => ScriptSteps;
+  return (api: PlayerApi) => run(api, values);
 }

@@ -10,9 +10,7 @@ export default teammateScript({
   role: "collector",
   waves: [6, 9],
   params: { at: { kind: "tile", label: "Waiting tile", default: WAITING_TILE } },
-  create({ at }) {
-    return function* (c) {
-      yield* c.walkTo(at);
-    };
+  *run(c, { at }) {
+    yield* c.walkTo(at);
   },
 });

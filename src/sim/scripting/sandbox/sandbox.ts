@@ -52,11 +52,11 @@ export class Sandbox {
       session.dispose();
     }
     const members = metadata.role === "defender" ? DEFENDER_MEMBERS : PLAYER_MEMBERS;
-    const create = (values: ParamValues) => (api: PlayerApi) => this.run(code, members, values, api);
-    return { ...metadata, create } as ScriptInfo;
+    const run = (api: PlayerApi, values: ParamValues) => this.play(code, members, values, api);
+    return { ...metadata, run } as ScriptInfo;
   }
 
-  private *run(code: string, members: Members, values: ParamValues, api: PlayerApi): ScriptSteps {
+  private *play(code: string, members: Members, values: ParamValues, api: PlayerApi): ScriptSteps {
     let session: Session | null = null;
     try {
       session = new Session(this.quickjs, code, members, api);
@@ -152,9 +152,9 @@ interface GuestError {
   readonly stack?: string;
 }
 
-// keeps the guest's stack, which holds the script's line
+// keeps the guest's stack, which holds the script's line, and names the error's type unless it's a plain Error
 function hostError({ name, message, stack }: GuestError): Error {
-  const error = new Error(`${name}: ${message}`);
+  const error = new Error(name === undefined || name === "Error" ? message : `${name}: ${message}`);
   error.stack = `Error: ${error.message}\n${stack ?? ""}`;
   return error;
 }

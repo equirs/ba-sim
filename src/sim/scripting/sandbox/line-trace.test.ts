@@ -14,12 +14,10 @@ function* twice(d) {
   yield* d.wait(1); // twice 2
 }
 
-export default defenderScript({ id: "t", name: "T", role: "defender", waves: [10], params: {}, create() {
-  return function* (d) {
-    yield* d.wait(1); // first
-    yield* twice(d); // call
-    yield* hideFromHealerSpawn(d, 3.0); // helper
-  };
+export default defenderScript({ id: "t", name: "T", role: "defender", waves: [10], *run(d) {
+  yield* d.wait(1); // first
+  yield* twice(d); // call
+  yield* hideFromHealerSpawn(d, 3.0); // helper
 } });`;
 
 const OPTIONS = { wave: 10, seed: 1, hammerEquipped: true, defenderLevel: 5, runnerMovements: [] };

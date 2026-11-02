@@ -25,24 +25,21 @@ export default defenderScript({
   name: "Tordont reg",
   role: "defender",
   waves: [10],
-  params: {},
-  create() {
+  *run(d) {
     // the farthest west that still renders the stack on the trap food, in sight of the healer spawn
     const renderEdge = tile(SOUTH_OF_TRAP.x - 15, SOUTH_OF_TRAP.y);
-    return function* (d) {
-      yield* stackInLoop(d, LOOP_WEST);
-      yield* d.dropCallOnArrival(2, () => LOOP_EAST);
-      yield* d.waitUntil(() => d.ticksToArrive() === 0);
-      // the stack must head for the loop's west food first
-      yield* d.waitUntil(() => d.game.runners.some((runner) => targetsTile(runner, LOOP_WEST)));
-      yield* d.dropAndWalk(d.call, 1, SOUTH_OF_TRAP);
-      // after the stack heads for the last loop food, and before it searches again
-      yield* d.waitUntilTime(50.4);
-      yield* d.dropAndWalk(d.call, TRAP_FOOD, renderEdge);
-      yield* lureHealerSpawn(d, 60.0);
-      yield* waitForMultikill(d);
-      yield* d.walkTo(WEST_CANNON);
-    };
+    yield* stackInLoop(d, LOOP_WEST);
+    yield* d.dropOnArrival(2, LOOP_EAST);
+    yield* d.waitUntil(() => d.ticksToArrive() === 0);
+    // the stack must head for the loop's west food first
+    yield* d.waitUntil(() => d.game.runners.some((runner) => targetsTile(runner, LOOP_WEST)));
+    yield* d.dropAndWalk(1, SOUTH_OF_TRAP);
+    // after the stack heads for the last loop food, and before it searches again
+    yield* d.waitUntilTime(50.4);
+    yield* d.dropAndWalk(TRAP_FOOD, renderEdge);
+    yield* lureHealerSpawn(d, 60.0);
+    yield* waitForMultikill(d);
+    yield* d.walkTo(WEST_CANNON);
   },
 });
 

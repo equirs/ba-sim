@@ -46,40 +46,39 @@ export default defenderScript({
   role: "defender",
   waves: [6],
   params: { stockClick: STOCK_CLICK },
-  create({ stockClick }) {
-    return function* (d) {
-      const firstCall = d.call;
-      yield* d.waitUntilTime(stockClick);
-      yield* d.stock();
-      yield* d.walkTo(WALL_APPROACH);
-      yield* d.startWalking(EAST_WALL);
-      // relures runners that crash south
-      yield* d.waitUntilOn(EAST_WALL);
-      yield* d.dropBad(1);
-      yield* hideFromHealerSpawn(d, 12.0);
-      yield* d.startWalking(NORTH_OF_TRAP);
-      yield* d.dropCallOnArrival(4);
-      yield* stockMainstack(d);
-      yield* d.take(EAST_LOGS, "logs");
-      yield* d.walkTo(LOGS_HIDING_TILE);
-      yield* hideFromHealerSpawn(d, 24.0);
-      yield* d.take(WEST_LOGS, "logs");
-      yield* repairOnNorthFood(d, firstCall);
-      yield* stockSecondCall(d);
-    };
+  *run(d, { stockClick }) {
+    const firstCall = d.call;
+    yield* d.waitUntilTime(stockClick);
+    yield* d.stock();
+    yield* d.walkTo(WALL_APPROACH);
+    yield* d.startWalking(EAST_WALL);
+    // relures runners that crash south
+    yield* d.waitUntilOn(EAST_WALL);
+    yield* d.drop(1, d.badFood);
+    yield* hideFromHealerSpawn(d, 12.0);
+    yield* d.startWalking(NORTH_OF_TRAP);
+    yield* d.dropOnArrival(4);
+    yield* stockMainstack(d);
+    yield* d.take(EAST_LOGS, "logs");
+    yield* d.walkTo(LOGS_HIDING_TILE);
+    yield* hideFromHealerSpawn(d, 24.0);
+    yield* d.take(WEST_LOGS, "logs");
+    yield* repairOnNorthFood(d, firstCall);
+    yield* stockSecondCall(d);
   },
 });
 
 // drops a trail and the Shir mainstack, and recovers a first runner that went west twice
 function* stockMainstack(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(SHIR_MAINSTACK);
-  yield* d.dropBadOn(TRAIL);
+  yield* d.waitUntilOn(TRAIL);
+  yield* d.drop(1, d.badFood);
   const recover = wentWestTwice(d, 1);
-  yield* d.dropCallOnArrival(recover ? SHIR_MAINSTACK_FOOD - 1 : SHIR_MAINSTACK_FOOD);
+  yield* d.dropOnArrival(recover ? SHIR_MAINSTACK_FOOD - 1 : SHIR_MAINSTACK_FOOD);
   if (recover) {
     // in the zone the runner walks into, so it searches and finds the mainstack
     yield* d.startWalking(WEST_OF_HAMMER);
-    yield* d.dropCallOnArrival(1);
+    yield* d.dropOnArrival(1);
     d.note("recovered a ww first runner");
   } else {
     // where the 18s healer loses track of the defender
@@ -107,7 +106,7 @@ function* repairOnNorthFood(d: DefenderApi, firstCall: Food): ScriptSteps {
   yield* d.waitUntil(() => lastKill() || d.game.runners.some((runner) => sameTile(runner.position, NORTH_OF_TRAP)));
   yield* d.walkTo(NORTH_OF_TRAP);
   if (d.call !== firstCall) {
-    yield* d.dropCall(1);
+    yield* d.drop(1);
   }
   yield* d.waitUntil(lastKill);
   yield* d.repair();
@@ -120,11 +119,11 @@ function* stockSecondCall(d: DefenderApi): ScriptSteps {
     d.game.runners.every((runner) => !targetsNorthFood(runner) || runner.cycleTick === STEP_OFF_CYCLE_TICK),
   );
   yield* d.startWalking(SOUTH_EAST_OF_TRAP);
-  yield* d.dropCallOnArrival(1, () => RELURE_TILE);
-  yield* d.dropCallOnArrival(1, () => EAST_OF_TRAP);
+  yield* d.dropOnArrival(1, RELURE_TILE);
+  yield* d.dropOnArrival(1, EAST_OF_TRAP);
   yield* d.waitUntilTime(45.0);
   yield* d.startWalking(NEXT_TO_TRAP);
-  yield* d.dropCallOnArrival(4);
+  yield* d.dropOnArrival(4);
   yield* d.repair();
   d.note("repaired next to the trap");
   yield* d.waitUntilTime(54.0);

@@ -48,24 +48,22 @@ export default defenderScript({
   role: "defender",
   waves: [9],
   params: { stockClick: STOCK_CLICK },
-  create({ stockClick }) {
-    return function* (d) {
-      yield* setUpAndRepair(d, stockClick);
-      const deadByFirstRepair = d.game.runnersKilled;
-      // after an x w s s start, taking back the food north of the trap can crash the runners that target it
-      const eastFood =
-        deadByFirstRepair >= 3 && movedFirst(d, 2, "west") && movedFirst(d, 3, "south") && movedFirst(d, 4, "south");
-      yield* restockTrapFood(d, eastFood ? NEXT_TO_TRAP : NORTH_OF_TRAP);
-      if (eastFood) {
-        yield* repairOnEastFood(d);
-      } else {
-        // the POV's drop click on the north food
-        yield* d.waitUntilTime(41.4);
-        yield* d.dropCallOnArrival(1);
-        yield* repairOrBlockCrash(d);
-      }
-      yield* d.walkTo(HEALER_TRAPS);
-    };
+  *run(d, { stockClick }) {
+    yield* setUpAndRepair(d, stockClick);
+    const deadByFirstRepair = d.game.runnersKilled;
+    // after an x w s s start, taking back the food north of the trap can crash the runners that target it
+    const eastFood =
+      deadByFirstRepair >= 3 && movedFirst(d, 2, "west") && movedFirst(d, 3, "south") && movedFirst(d, 4, "south");
+    yield* restockTrapFood(d, eastFood ? NEXT_TO_TRAP : NORTH_OF_TRAP);
+    if (eastFood) {
+      yield* repairOnEastFood(d);
+    } else {
+      // the POV's drop click on the north food
+      yield* d.waitUntilTime(41.4);
+      yield* d.dropOnArrival(1);
+      yield* repairOrBlockCrash(d);
+    }
+    yield* d.walkTo(HEALER_TRAPS);
   },
 });
 
@@ -74,7 +72,7 @@ export default defenderScript({
  * broke, so the charges left are enough. Takes the food back after, and drops the last food 1 east as usual.
  */
 function* repairOnEastFood(d: DefenderApi): ScriptSteps {
-  yield* d.dropCallOnArrival(1);
+  yield* d.dropOnArrival(1);
   yield* d.waitUntil(() => d.game.traps.east.needsRepair || d.time >= 49.8);
   yield* repairIfNeeded(d, "repaired on the food east of the trap");
   if (d.game.groundAt(NEXT_TO_TRAP).some((item) => item.kind === d.call)) {
@@ -152,7 +150,7 @@ function* dropLastFood(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(48.0);
   yield* d.walkTo(EAST_OF_TRAP);
   yield* d.waitUntilTime(49.8);
-  yield* d.dropCall(1);
+  yield* d.drop(1);
 }
 
 /**
@@ -173,9 +171,9 @@ function* takeBackSpareRelureFood(d: DefenderApi): ScriptSteps {
 // drops trap food next to the trap, then a trail on the way to the Henke mainstack
 function* setUpFood(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(NEXT_TO_TRAP);
-  yield* d.dropCallOnArrival(4, () => HENKE_TRAIL);
-  yield* d.dropCallOnArrival(1, () => HENKE_MAINSTACK);
-  yield* d.dropCallOnArrival(4);
+  yield* d.dropOnArrival(4, HENKE_TRAIL);
+  yield* d.dropOnArrival(1, HENKE_MAINSTACK);
+  yield* d.dropOnArrival(4);
 }
 
 function* takeLogs(d: DefenderApi): ScriptSteps {
@@ -195,7 +193,7 @@ function* relure(d: DefenderApi): ScriptSteps {
     return;
   }
   const lure = d.badFood;
-  yield* d.dropBad(1);
+  yield* d.drop(1, d.badFood);
   yield* d.waitUntilTime(32.4);
   yield* d.take(RELURE_TILE, lure);
 }
@@ -204,9 +202,9 @@ function* relure(d: DefenderApi): ScriptSteps {
 function* restockTrapFood(d: DefenderApi, next: Tile): ScriptSteps {
   yield* d.waitUntilTime(37.8);
   yield* d.startWalking(NORTH_WEST_OF_TRAP);
-  yield* d.dropCallOnArrival(5, () => RELURE_TILE);
+  yield* d.dropOnArrival(5, RELURE_TILE);
   yield* d.waitUntilTime(40.2);
-  yield* d.dropCallOnArrival(RELURE_FOOD, () => next);
+  yield* d.dropOnArrival(RELURE_FOOD, next);
 }
 
 function* repairIfNeeded(d: DefenderApi, note: string): ScriptSteps {

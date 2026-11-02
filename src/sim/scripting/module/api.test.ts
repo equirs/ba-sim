@@ -52,29 +52,25 @@ export default defenderScript({
   role: "defender",
   waves: [6],
   params: { stockClick: { kind: "seconds", label: "Stock click", default: 2.4 } },
-  create({ stockClick }) {
-    return function* (d) {
-      yield* d.waitUntilTime(stockClick);
-      yield* d.stock();
-      yield* d.walkTo(MAINSTACK);
-      yield* d.dropCall(3);
-      const direction = yield* d.firstMovementOf(1);
-      if (direction === "west" && d.game.traps.east.needsRepair) {
-        yield* d.repair();
-      }
-      yield* d.waitUntil(() => d.game.runners.some((r) => r.dying || sameTile(r.position, MAINSTACK)));
-      yield* d.send(...d.clicks.drop(d.badFood), d.clicks.walk(tile(30, 30)));
-      d.note("done at " + d.time.toFixed(1));
-    };
+  *run(d, { stockClick }) {
+    yield* d.waitUntilTime(stockClick);
+    yield* d.stock();
+    yield* d.walkTo(MAINSTACK);
+    yield* d.drop(3);
+    const direction = yield* d.firstMovementOf(1);
+    if (direction === "west" && d.game.traps.east.needsRepair) {
+      yield* d.repair();
+    }
+    yield* d.waitUntil(() => d.game.runners.some((r) => r.dying || sameTile(r.position, MAINSTACK)));
+    yield* d.send(...d.clicks.drop(d.badFood), d.clicks.walk(tile(30, 30)));
+    d.note("done at " + d.time.toFixed(1));
   },
 });
 `;
 
 function collector(body: string): string {
   return `import { teammateScript } from "ba-sim";
-export default teammateScript({ id: "c", name: "C", role: "collector", waves: [1], params: {}, create() {
-  return function* (c) { ${body} };
-} });`;
+export default teammateScript({ id: "c", name: "C", role: "collector", waves: [1], *run(c) { ${body} } });`;
 }
 
 describe("the ba-sim module", () => {

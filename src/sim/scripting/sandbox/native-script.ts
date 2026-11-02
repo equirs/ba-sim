@@ -39,8 +39,8 @@ function runNatively(source: string): ScriptInfo {
   run(compileScript(source), module, require);
   const info = module.exports.default as ScriptInfo;
   checkMetadata(info);
-  if (typeof info.create !== "function") {
-    throw new Error("A script's default export needs a create function");
+  if (typeof info.run !== "function") {
+    throw new Error("A script's default export needs a run function");
   }
   return traced(info);
 }

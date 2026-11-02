@@ -2,13 +2,12 @@ import { transform } from "sucrase";
 import { ROLES } from "../../game";
 import type { Params } from "../script-info";
 
-/** A script's info without `create`, as a sandbox reports it. */
+/** A script's info without `run`, as a sandbox reports it. */
 export interface ScriptMetadata {
   readonly id: string;
   readonly name: string;
   readonly role: (typeof ROLES)[number];
   readonly waves: readonly number[];
-  readonly tags?: readonly string[];
   readonly params: Params;
 }
 
@@ -25,8 +24,7 @@ const RULES: readonly (readonly [string, (info: Fields) => boolean])[] = [
   ["a name", (info) => typeof info.name === "string" && info.name !== ""],
   [`a role (${ROLES.join(", ")})`, (info) => ROLES.includes(info.role as ScriptMetadata["role"])],
   ["waves from 1 to 10", (info) => Array.isArray(info.waves) && info.waves.every((wave) => isInRange(wave, 1, 10))],
-  ["tags as strings", (info) => info.tags === undefined || (Array.isArray(info.tags) && info.tags.every(isString))],
-  ["params", (info) => isParams(info.params)],
+  ["params, if any", (info) => info.params === undefined || isParams(info.params)],
 ];
 
 /** Returns the metadata of a script's default export, or throws if it isn't a script info. */
@@ -36,8 +34,14 @@ export function checkMetadata(value: unknown): ScriptMetadata {
   if (problems.length > 0) {
     throw new Error(`A script's default export needs ${problems.join(", ")}`);
   }
-  const { id, name, role, waves, tags, params } = info as unknown as ScriptMetadata;
-  return { id, name, role, waves, ...(tags === undefined ? {} : { tags }), params };
+  const {
+    id,
+    name,
+    role,
+    waves,
+    params = {},
+  } = info as unknown as Omit<ScriptMetadata, "params"> & { readonly params?: Params };
+  return { id, name, role, waves, params };
 }
 
 function isParams(value: unknown): value is Params {
@@ -61,8 +65,4 @@ function isTile(value: unknown): boolean {
 
 function isInRange(value: unknown, min: number, max: number): boolean {
   return Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
-}
-
-function isString(value: unknown): boolean {
-  return typeof value === "string";
 }

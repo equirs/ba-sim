@@ -25,23 +25,20 @@ export default defenderScript({
   name: "Cave block",
   role: "defender",
   waves: [1],
-  params: {},
-  create() {
-    return function* (d) {
-      yield* d.stock();
-      yield* d.startWalking(EAST_TRAP);
-      yield* d.dropCallOnArrival(2, () => SHIR_MAINSTACK);
-      yield* d.waitUntil(() => chebyshev(d.me.position, TRAIL) <= 1);
-      yield* d.dropBad(1);
-      yield* d.dropCallOnArrival(4, () => WEST_OF_RUNNER_SPAWN);
-      yield* d.walkTo(WEST_OF_RUNNER_SPAWN);
-      d.note("west of the runner spawn");
-      yield* d.waitUntilTime(14.4);
-      yield* d.walkTo(EAST_TRAP);
-      d.note("on the trap");
-      yield* d.waitUntilTime(24.0);
-      yield* d.startWalking(tile(47, 34));
-    };
+  *run(d) {
+    yield* d.stock();
+    yield* d.startWalking(EAST_TRAP);
+    yield* d.dropOnArrival(2, SHIR_MAINSTACK);
+    yield* d.waitUntil(() => chebyshev(d.me.position, TRAIL) <= 1);
+    yield* d.drop(1, d.badFood);
+    yield* d.dropOnArrival(4, WEST_OF_RUNNER_SPAWN);
+    yield* d.walkTo(WEST_OF_RUNNER_SPAWN);
+    d.note("west of the runner spawn");
+    yield* d.waitUntilTime(14.4);
+    yield* d.walkTo(EAST_TRAP);
+    d.note("on the trap");
+    yield* d.waitUntilTime(24.0);
+    yield* d.startWalking(tile(47, 34));
   },
 });
 `;
@@ -58,32 +55,30 @@ export default defenderScript({
   role: "defender",
   waves: [6],
   params: { stockClick: { kind: "seconds", label: "Stock click", default: 0.6 } },
-  create({ stockClick }) {
-    return function* (d) {
-      yield* d.waitUntilTime(stockClick);
-      yield* d.stock();
-      yield* d.walkTo(MAINSTACK);
-      yield* d.dropCall(3);
-      while (d.game.runnersLeft > 0 && d.time < 90) {
-        yield* d.waitUntil(() => d.game.traps.east.needsRepair || d.game.runners.some((r) => r.dying), 50);
-        if (d.game.traps.east.needsRepair) {
-          yield* d.walkTo(tile(46, 26));
-          yield* d.repair();
-          d.note("repaired at " + d.time.toFixed(1));
-        }
-        if (d.me.count(d.call) > 0) {
-          yield* d.walkTo(MAINSTACK);
-          yield* d.send(...d.clicks.drop(d.call));
-        } else {
-          yield* d.wait(5);
-        }
+  *run(d, { stockClick }) {
+    yield* d.waitUntilTime(stockClick);
+    yield* d.stock();
+    yield* d.walkTo(MAINSTACK);
+    yield* d.drop(3);
+    while (d.game.runnersLeft > 0 && d.time < 90) {
+      yield* d.waitUntil(() => d.game.traps.east.needsRepair || d.game.runners.some((r) => r.dying), 50);
+      if (d.game.traps.east.needsRepair) {
+        yield* d.walkTo(tile(46, 26));
+        yield* d.repair();
+        d.note("repaired at " + d.time.toFixed(1));
       }
-    };
+      if (d.me.count(d.call) > 0) {
+        yield* d.walkTo(MAINSTACK);
+        yield* d.send(...d.clicks.drop(d.call));
+      } else {
+        yield* d.wait(5);
+      }
+    }
   },
 });
 `;
 
-// a collector who walks off once a runner dies, on any wave
+// a collector who walks off once a runner dies or 200 ticks pass, on any wave
 const COLLECTOR = `
 import { teammateScript, tile } from "ba-sim";
 
@@ -92,12 +87,9 @@ export default teammateScript({
   name: "Collector",
   role: "collector",
   waves: [1, 6],
-  params: {},
-  create() {
-    return function* (c) {
-      yield* c.waitUntil(() => c.game.runnersKilled > 0);
-      yield* c.walkTo(tile(30, 30));
-    };
+  *run(c) {
+    yield* c.waitUntil(() => c.game.runnersKilled > 0, 200);
+    yield* c.walkTo(tile(30, 30));
   },
 });
 `;
@@ -111,9 +103,7 @@ beforeAll(async () => {
 
 function defenderOnly(body: string): string {
   return `import { defenderScript } from "ba-sim";
-export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1], params: {}, create() {
-  return function* (d) { ${body} };
-} });`;
+export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1], *run(d) { ${body} } });`;
 }
 
 function collectorOf(recording: Recording): RecordedTeammate {
@@ -144,7 +134,7 @@ describe("sandbox", () => {
       expect([...collectorOf(b).commands]).toEqual([...collectorOf(a).commands]);
       expect(b.notes).toEqual(a.notes);
     }
-    // the runs got somewhere: the collector reacted to a death
+    // the runs got somewhere: the collector walked off
     expect(runs.some(([a]) => collectorOf(a).commands.size > 0)).toBe(true);
   });
 
@@ -157,9 +147,9 @@ describe("sandbox", () => {
     expect(recording.notes.map((note) => note.label)).toEqual(["west of the runner spawn", "on the trap"]);
   });
 
-  it("reads a script's info, without create", () => {
-    const { create, ...info } = sandbox.script(DEFENDER);
-    expect(typeof create).toBe("function");
+  it("reads a script's info, without run", () => {
+    const { run, ...info } = sandbox.script(DEFENDER);
+    expect(typeof run).toBe("function");
     expect(info).toEqual({
       id: "sample",
       name: "Sample",
@@ -170,7 +160,7 @@ describe("sandbox", () => {
   });
 
   it("bridges every member of the script API", () => {
-    const hostOnly = ["constructor", "operate", "notes"];
+    const hostOnly = ["constructor", "operate", "waitFor", "notes"];
     const members = (type: { prototype: object }, prefix = "") =>
       Object.getOwnPropertyNames(type.prototype)
         .filter((name) => !hostOnly.includes(name))
@@ -230,16 +220,37 @@ describe("sandbox", () => {
 
 interface Spot { at: number }
 
-export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1], params: {}, create() {
-  return function* (d) {
-    yield* d.wait(2);
-    const spot: Spot | undefined = undefined;
-    d.note(String((spot as unknown as Spot).at));
-  };
+export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1], *run(d) {
+  yield* d.wait(2);
+  const spot: Spot | undefined = undefined;
+  d.note(String((spot as unknown as Spot).at));
 } });`;
     const recording = recordWave(OPTIONS, { script: scriptOf(load(source) as DefenderScriptInfo) });
     expect(recording.failures).toEqual([
-      { seat: "defender", failure: { message: expect.stringMatching(/^TypeError: /), tick: 2, line: 9 } },
+      { seat: "defender", failure: { message: expect.stringMatching(/^TypeError: /), tick: 2, line: 8 } },
+    ]);
+  });
+
+  it.each([
+    ["natively", (source: string) => loadNativeScript(source)],
+    ["in the sandbox", (source: string) => sandbox.script(source)],
+  ])("fails a wait that never ends on its line, %s", (_, load) => {
+    const source = `import { defenderScript, tile } from "ba-sim";
+
+export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1], *run(d) {
+  yield* d.waitUntilOn(tile(1, 1));
+} });`;
+    const game = new ScriptedGame(OPTIONS, [
+      { seat: "defender", script: scriptOf(load(source) as DefenderScriptInfo) },
+    ]);
+    for (let i = 0; i < 301; i++) {
+      game.tick();
+    }
+    expect(game.failures).toEqual([
+      {
+        seat: "defender",
+        failure: { message: expect.stringContaining("Waited 300 ticks to stand on (1, 1)"), tick: 300, line: 4 },
+      },
     ]);
   });
 

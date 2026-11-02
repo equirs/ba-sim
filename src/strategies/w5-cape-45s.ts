@@ -35,29 +35,27 @@ export default defenderScript({
   role: "defender",
   waves: [5],
   params: { stockClick: STOCK_CLICK },
-  create({ stockClick }) {
-    return function* (d) {
-      const pickupFood = yield* midStart(d, { stockClick, mainstackFood: MAINSTACK_FOOD }, () => EMOTE_TILE);
-      yield* pickUpFood(d, pickupFood);
-      const { lastWentWest, firstCall, missing } = yield* holdTrapFood(d);
-      // a free movement ends by the cycle start, so a blocked west runner is a tile short by now
-      yield* d.waitUntilTime(36.0);
-      const lastUnblockedWest =
-        lastWentWest && sameTile(d.game.runner(LAST_RUNNER)?.position ?? RUNNER_SPAWN, WEST_MOVEMENT_END);
-      if (missing > 0) {
-        yield* d.waitUntil(() => d.call !== firstCall);
-        yield* d.dropCall(missing);
-      }
-      d.note("restocked the trap food");
-      yield* d.waitUntilTime(42.0);
-      yield* d.startWalking(EAST_OF_TRAP);
-      if (lastUnblockedWest) {
-        // the multikill breaks the trap's last charge, so a repair finishing after it charges the trap for the last runner
-        yield* d.waitUntil(() => d.game.runners.some((runner) => runner.dying));
-        yield* d.repair();
-        d.note("repaired the trap");
-      }
-    };
+  *run(d, { stockClick }) {
+    const pickupFood = yield* midStart(d, { stockClick, mainstackFood: MAINSTACK_FOOD }, () => EMOTE_TILE);
+    yield* pickUpFood(d, pickupFood);
+    const { lastWentWest, firstCall, missing } = yield* holdTrapFood(d);
+    // a free movement ends by the cycle start, so a blocked west runner is a tile short by now
+    yield* d.waitUntilTime(36.0);
+    const lastUnblockedWest =
+      lastWentWest && sameTile(d.game.runner(LAST_RUNNER)?.position ?? RUNNER_SPAWN, WEST_MOVEMENT_END);
+    if (missing > 0) {
+      yield* d.waitUntil(() => d.call !== firstCall);
+      yield* d.drop(missing);
+    }
+    d.note("restocked the trap food");
+    yield* d.waitUntilTime(42.0);
+    yield* d.startWalking(EAST_OF_TRAP);
+    if (lastUnblockedWest) {
+      // the multikill breaks the trap's last charge, so a repair finishing after it charges the trap for the last runner
+      yield* d.waitUntil(() => d.game.runners.some((runner) => runner.dying));
+      yield* d.repair();
+      d.note("repaired the trap");
+    }
   },
 });
 
@@ -77,22 +75,22 @@ function* pickUpFood(d: DefenderApi, food: Food): ScriptSteps {
  */
 function* holdTrapFood(d: DefenderApi): ScriptSteps<{ lastWentWest: boolean; firstCall: Food; missing: number }> {
   yield* d.startWalking(NORTH_OF_TRAP);
-  yield* d.dropCallOnArrival(1);
+  yield* d.dropOnArrival(1);
   yield* d.waitUntilTime(27.0);
   const decoy = d.call;
   yield* d.startWalking(DECOY);
-  yield* d.dropCallOnArrival(1);
+  yield* d.dropOnArrival(1);
   yield* d.waitUntilTime(32.4);
   yield* d.take(DECOY, decoy);
   const lastWentWest = (yield* d.firstMovementOf(LAST_RUNNER)) === "west";
   const firstCall = d.call;
   if (lastWentWest) {
     yield* d.startWalking(NORTH_WEST_OF_TRAP);
-    yield* d.dropCallOnArrival(1);
+    yield* d.dropOnArrival(1);
   }
   const trapFood = lastWentWest ? 3 : 4;
   const held = Math.min(trapFood, d.me.count(firstCall));
   yield* d.startWalking(NORTH_OF_TRAP);
-  yield* d.dropCallOnArrival(held);
+  yield* d.dropOnArrival(held);
   return { lastWentWest, firstCall, missing: trapFood - held };
 }

@@ -1,7 +1,7 @@
 import type { Game } from "../game";
 import { runnerCounts } from "../waves";
 import type { ScriptNote } from "./player-api";
-import { ScriptedGame, teamPlays, type ScriptedWave } from "./scripted-game";
+import { ScriptedGame, teamPlays, type ScriptedWave, type SeatFailure } from "./scripted-game";
 
 export interface SweepOptions extends ScriptedWave {
   readonly wave: number;
@@ -28,6 +28,8 @@ export interface SweepResult {
   /** Runners that needed more free movements than were forced, so later ones were rolled. */
   readonly rolledRunners: readonly number[];
   readonly notes: readonly ScriptNote[];
+  /** The errors that stopped scripts, by seat. */
+  readonly failures: readonly SeatFailure[];
 }
 
 const DIRECTIONS = ["s", "e", "w"] as const;
@@ -96,5 +98,6 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
     spawnTicks: game.runners.spawnTicks(),
     rolledRunners: game.runners.rolledRunners(),
     notes: scripted.notes,
+    failures: scripted.failures,
   };
 }

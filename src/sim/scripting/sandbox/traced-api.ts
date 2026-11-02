@@ -8,16 +8,10 @@ type Method = (...args: unknown[]) => unknown;
 
 const STEPS = new Set(Object.entries(DEFENDER_MEMBERS).flatMap(([path, kind]) => (kind === "step" ? [path] : [])));
 
-/** Returns the script info with its scripts given an API that records where they wait. */
+/** Returns the script info with its script given an API that records where it waits. */
 export function traced(info: ScriptInfo): ScriptInfo {
-  const create = info.create as (values: ParamValues) => (api: PlayerApi) => ScriptSteps;
-  return {
-    ...info,
-    create: (values: ParamValues) => {
-      const script = create(values);
-      return (api: PlayerApi) => script(tracedApi(api));
-    },
-  } as ScriptInfo;
+  const run = info.run.bind(info) as (api: PlayerApi, values: ParamValues) => ScriptSteps;
+  return { ...info, run: (api: PlayerApi, values: ParamValues) => run(tracedApi(api), values) } as ScriptInfo;
 }
 
 // API methods run on the API itself, since a proxy can't reach its # fields

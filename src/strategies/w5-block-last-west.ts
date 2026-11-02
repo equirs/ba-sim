@@ -8,13 +8,10 @@ export default teammateScript({
   name: "Block a last west runner",
   role: "attacker",
   waves: [5],
-  params: {},
-  create() {
-    return function* (a) {
-      yield* a.walkTo(FIGHTER_CAVE);
-      yield* a.waitUntil(() => a.game.runner(LAST_RUNNER) !== undefined);
-      yield* a.walkTo(WEST_MOVEMENT_END);
-      a.note("attacker blocking");
-    };
+  *run(a) {
+    yield* a.walkTo(FIGHTER_CAVE);
+    yield* a.waitUntil(() => a.game.runner(LAST_RUNNER) !== undefined);
+    yield* a.walkTo(WEST_MOVEMENT_END);
+    a.note("attacker blocking");
   },
 });

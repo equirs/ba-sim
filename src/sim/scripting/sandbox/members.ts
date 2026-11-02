@@ -77,10 +77,6 @@ export const PLAYER_MEMBERS = {
 export const DEFENDER_MEMBERS = {
   ...PLAYER_MEMBERS,
   badFood: "get",
-  dropCall: "step",
-  dropBad: "step",
-  dropBadOn: "step",
-  dropCallOnArrival: "step",
   stock: "step",
   repair: "step",
 } as const satisfies MembersOf<DefenderApi>;

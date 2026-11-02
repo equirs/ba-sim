@@ -9,12 +9,9 @@ export default teammateScript({
   name: "Herblore cape stall",
   role: "attacker",
   waves: [5],
-  params: {},
-  create() {
-    return function* (m) {
-      yield* m.walkTo(FIGHTER_CAVE);
-      yield* m.waitUntilTime(CAPE_CLICK);
-      yield* m.stall("herblore-cape");
-    };
+  *run(m) {
+    yield* m.walkTo(FIGHTER_CAVE);
+    yield* m.waitUntilTime(CAPE_CLICK);
+    yield* m.stall("herblore-cape");
   },
 });

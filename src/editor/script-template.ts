@@ -10,7 +10,7 @@ export function scriptTemplate(role: Role, wave: number, taken: (id: string) => 
   const helper = defender ? "defenderScript" : "teammateScript";
   const api = defender ? "d" : role.charAt(0);
   const steps = defender
-    ? ["yield* d.waitUntilTime(2.4);", "yield* d.stock();", "yield* d.walkTo(tile(36, 30));", "yield* d.dropCall(5);"]
+    ? ["yield* d.waitUntilTime(2.4);", "yield* d.stock();", "yield* d.walkTo(tile(36, 30));", "yield* d.drop(5);"]
     : [`yield* ${api}.walkTo(tile(30, 30));`];
   return [
     `import { ${helper}, tile } from "ba-sim";`,
@@ -20,12 +20,9 @@ export function scriptTemplate(role: Role, wave: number, taken: (id: string) => 
     `  name: "My ${role}${n === 1 ? "" : ` ${n}`}",`,
     `  role: "${role}",`,
     `  waves: [${wave}],`,
-    `  params: {},`,
-    `  create() {`,
-    `    return function* (${api}) {`,
-    `      // each yield* waits for its step to finish; hover a member for its docs`,
-    ...steps.map((step) => `      ${step}`),
-    `    };`,
+    `  *run(${api}) {`,
+    `    // each yield* waits for its step to finish; hover a member for its docs`,
+    ...steps.map((step) => `    ${step}`),
     `  },`,
     `});`,
     ``,

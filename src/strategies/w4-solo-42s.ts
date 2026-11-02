@@ -2,10 +2,9 @@ import {
   defenderScript,
   EAST_OF_TRAP,
   EAST_TRAP,
-  henkeSetUp,
+  HENKE_MAINSTACK,
+  HENKE_TRAIL,
   NORTH_WEST_OF_TRAP,
-  RECOVERY_FOOD,
-  recoverWestRunner,
   tile,
   WEST_OF_RUNNER_SPAWN,
   type DefenderApi,
@@ -32,27 +31,25 @@ export default defenderScript({
   role: "defender",
   waves: [4],
   params: { trapFoodClick: { kind: "seconds", label: "Trap food click", default: 31.2 } },
-  create({ trapFoodClick }) {
-    return function* (d) {
-      yield* henkeSetUp(d, () => firstReaction(d));
-      const first = yield* d.firstMovementOf(1);
-      if (first === "west") {
-        yield* recoverWestRunner(d);
-      } else if (first === "east") {
-        yield* d.walkTo(EAST_RUNNER_BLOCK);
-        yield* d.waitUntilTime(13.8);
-      }
-      yield* dropForNextRunners(d, first === "south");
-      yield* d.walkTo(WEST_OF_RUNNER_SPAWN);
-      d.note("blocking the spawn");
-      yield* d.waitUntilTime(26.4);
-      yield* d.walkTo(WAITING_TILE);
-      yield* d.waitUntilTime(trapFoodClick);
-      // a walk, as with shift-click, since a left-click on the food would take it
-      yield* d.walkTo(NORTH_WEST_OF_TRAP);
-      yield* d.waitUntilTime(36.0);
-      yield* d.startWalking(EAST_OF_TRAP);
-    };
+  *run(d, { trapFoodClick }) {
+    yield* henkeSetUp(d, () => firstReaction(d));
+    const first = yield* d.firstMovementOf(1);
+    if (first === "west") {
+      yield* recoverWestRunner(d);
+    } else if (first === "east") {
+      yield* d.walkTo(EAST_RUNNER_BLOCK);
+      yield* d.waitUntilTime(13.8);
+    }
+    yield* dropForNextRunners(d, first === "south");
+    yield* d.walkTo(WEST_OF_RUNNER_SPAWN);
+    d.note("blocking the spawn");
+    yield* d.waitUntilTime(26.4);
+    yield* d.walkTo(WAITING_TILE);
+    yield* d.waitUntilTime(trapFoodClick);
+    // a walk, as with shift-click, since a left-click on the food would take it
+    yield* d.walkTo(NORTH_WEST_OF_TRAP);
+    yield* d.waitUntilTime(36.0);
+    yield* d.startWalking(EAST_OF_TRAP);
   },
 });
 
@@ -71,9 +68,45 @@ function* dropForNextRunners(d: DefenderApi, firstWentSouth: boolean): ScriptSte
   yield* d.walkTo(firstWentSouth ? SOUTH_FOOD : NORTH_FOOD);
   yield* d.waitUntil(() => d.game.runner(1)?.dying !== false);
   d.note("first runner ate trap food");
-  yield* d.dropCall(1);
+  yield* d.drop(1);
   if (firstWentSouth && (yield* d.firstMovementOf(2)) !== "west") {
     yield* d.walkTo(NORTH_FOOD);
-    yield* d.dropCall(1);
+    yield* d.drop(1);
   }
+}
+
+// the west runner recovery drops food east of the trail, then waits north-west of it
+export const RECOVERY_FOOD = tile(HENKE_TRAIL.x + 1, HENKE_TRAIL.y);
+const RECOVERY_WAIT = tile(RECOVERY_FOOD.x - 1, RECOVERY_FOOD.y + 1);
+
+interface HenkeFood {
+  readonly trap: number;
+  readonly mainstack: number;
+}
+
+const DEFAULT_FOOD: HenkeFood = { trap: 4, mainstack: 3 };
+
+/**
+ * Stocks, then drops trap food north-west of the trap, a bad trail and the Henke mainstack. The mainstack drop walks
+ * on to the next tile in the same tick, if there is one by then.
+ */
+export function* henkeSetUp(d: DefenderApi, next: () => Tile | null = () => null, food = DEFAULT_FOOD): ScriptSteps {
+  yield* d.stock();
+  yield* d.startWalking(NORTH_WEST_OF_TRAP);
+  yield* d.dropOnArrival(food.trap, HENKE_MAINSTACK);
+  yield* d.waitUntilOn(HENKE_TRAIL);
+  yield* d.drop(1, d.badFood);
+  yield* d.dropOnArrival(food.mainstack, next);
+}
+
+/**
+ * Recovers an unblocked first west runner, which would otherwise die late: drops food for it east of the trail, then
+ * steps north-west to bump it. The runner then eats that food and the trap food right after, dying around 24.0.
+ */
+export function* recoverWestRunner(d: DefenderApi): ScriptSteps {
+  yield* d.startWalking(RECOVERY_FOOD);
+  yield* d.dropOnArrival(1, RECOVERY_WAIT);
+  d.note("recovery food landed");
+  yield* d.walkTo(RECOVERY_WAIT);
+  yield* d.waitUntilTime(16.8);
 }

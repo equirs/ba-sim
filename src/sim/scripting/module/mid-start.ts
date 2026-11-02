@@ -42,8 +42,8 @@ export function* midStart(
   yield* d.waitUntilOn(PICKUP_FOOD_TILE);
   const food = d.call;
   // a tick before reaching the trap, so the food lands next to it
-  yield* d.dropAndWalk(food, 1, LURE);
-  yield* d.dropOnArrival(d.badFood, 1, afterLure);
+  yield* d.dropAndWalk(1, LURE, food);
+  yield* d.dropOnArrival(1, afterLure, d.badFood);
   return food;
 }
 
@@ -53,9 +53,9 @@ function* dropOnTheWayToLogs(d: DefenderApi): ScriptSteps {
   // the path runs north to (34,37), then north-west
   yield* d.startWalking(SOUTH_WEST_OF_LOGS);
   yield* d.waitUntilOn(tile(34, 37));
-  yield* d.dropCall(1);
+  yield* d.drop(1);
   yield* d.waitUntilOn(tile(28, 43));
-  yield* d.dropBad(1);
+  yield* d.drop(1, d.badFood);
   yield* d.waitUntilOn(SOUTH_WEST_OF_LOGS);
   // a perfect stock arrives a tick early
   yield* hideFromHealerSpawn(d, 12.0);
@@ -64,7 +64,7 @@ function* dropOnTheWayToLogs(d: DefenderApi): ScriptSteps {
 function* dropHenkeMainstack(d: DefenderApi, food: number): ScriptSteps {
   yield* d.startWalking(TRAIL);
   yield* d.waitUntilOn(tile(34, 44));
-  yield* d.dropBad(1);
+  yield* d.drop(1, d.badFood);
   yield* d.waitUntilOn(HENKE_MAINSTACK);
-  yield* d.dropCall(food, food);
+  yield* d.drop(food, d.call, food);
 }
