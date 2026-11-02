@@ -12,6 +12,7 @@ export interface FontExport {
 /** Text in one color, as the client's color tags split a line. */
 export interface TextRun {
   readonly text: string;
+  /** "#rrggbb" */
   readonly color: string;
 }
 
@@ -19,8 +20,9 @@ const SHADOW = "#000000";
 
 /** Draws text in one of the client's bitmap fonts, glyph by glyph, tinting the white glyph masks. */
 export class BitmapFont {
-  // the atlas tinted in each color drawn so far
-  private readonly tinted = new Map<string, HTMLCanvasElement>();
+  // the atlas tinted in each color drawn so far, or null while it's made
+  private readonly tinted = new Map<string, ImageBitmap | null>();
+  private mask: ImageData | null = null;
 
   constructor(
     private readonly atlas: ImageBitmap,
@@ -62,25 +64,46 @@ export class BitmapFont {
           continue;
         }
         const [atlasX, width, height, offsetX, offsetY, advance] = glyph;
-        ctx.drawImage(atlas, atlasX, 0, width, height, pen + offsetX, y - this.ascent + offsetY, width, height);
+        if (atlas !== null) {
+          ctx.drawImage(atlas, atlasX, 0, width, height, pen + offsetX, y - this.ascent + offsetY, width, height);
+        }
         pen += advance;
       }
     }
   }
 
-  private tint(color: string): HTMLCanvasElement {
-    let tinted = this.tinted.get(color);
-    if (tinted === undefined) {
-      tinted = document.createElement("canvas");
-      tinted.width = this.atlas.width;
-      tinted.height = this.atlas.height;
-      const ctx = tinted.getContext("2d")!;
-      ctx.drawImage(this.atlas, 0, 0);
-      ctx.globalCompositeOperation = "source-in";
-      ctx.fillStyle = color;
-      ctx.fillRect(0, 0, tinted.width, tinted.height);
-      this.tinted.set(color, tinted);
+  /**
+   * Returns the atlas in the color, or null for the frame or so it takes to make. It's made from pixels rather than a
+   * canvas, since Chrome reads a canvas-made image back from the GPU on every glyph it draws.
+   */
+  private tint(color: string): ImageBitmap | null {
+    const tinted = this.tinted.get(color);
+    if (tinted !== undefined) {
+      return tinted;
     }
-    return tinted;
+    this.tinted.set(color, null);
+    this.mask ??= pixels(this.atlas);
+    void createImageBitmap(colored(this.mask, color)).then((bitmap) => this.tinted.set(color, bitmap));
+    return null;
   }
+}
+
+// the image's pixels, read once from a canvas
+function pixels(image: ImageBitmap): ImageData {
+  const ctx = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(image, 0, 0);
+  return ctx.getImageData(0, 0, image.width, image.height);
+}
+
+// the mask's alpha in the "#rrggbb" color
+function colored(mask: ImageData, color: string): ImageData {
+  const rgb = Number.parseInt(color.slice(1), 16);
+  const out = new ImageData(mask.width, mask.height);
+  for (let i = 0; i < out.data.length; i += 4) {
+    out.data[i] = rgb >> 16;
+    out.data[i + 1] = (rgb >> 8) & 0xff;
+    out.data[i + 2] = rgb & 0xff;
+    out.data[i + 3] = mask.data[i + 3]!;
+  }
+  return out;
 }
