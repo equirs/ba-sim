@@ -23,7 +23,7 @@
           aria-label="Tick" />
         <span class="timeline__position" data-timeline="position"></span>
         <button type="button" class="button" data-timeline="copy-script"
-          title="Copy the POV's clicks as a script">Copy script</button>
+          title="Copy current POV's clicks as a script">Copy script</button>
       </div>
     </div>
     <aside id="side" class="side">
@@ -73,11 +73,11 @@
               <select data-setting="scroll-order"></select>
             </label>
             <div class="panel__team" data-team="seats"></div>
-            <button type="button" class="button" data-team="open-editor">Open script editor</button>
+            <button type="button" class="button" data-team="open-editor">Script editor</button>
           </div>
         </details>
         <section id="hud" class="panel">
-          <div class="panel__row"><span class="panel__label">Wave clock</span><span data-hud="clock"></span></div>
+          <div class="panel__row"><span class="panel__label">Wave time</span><span data-hud="clock"></span></div>
           <div class="panel__row"><span class="panel__label">Call</span><span data-hud="call"></span></div>
           <div class="panel__row"><span class="panel__label">East trap</span><span data-hud="trap"></span></div>
           <div class="panel__row"><span class="panel__label">Runners</span><span data-hud="runners"></span></div>
@@ -107,9 +107,8 @@
               <option selected>5</option>
             </select>
           </label>
-          <label class="panel__check"><input type="checkbox" data-setting="hammer" checked /> Imcando hammer
-            equipped</label>
-          <span class="panel__note">These apply when the wave restarts.</span>
+          <label class="panel__check"><input type="checkbox" data-setting="hammer" checked /> Imcando hammer</label>
+          <span class="panel__note">Restart wave to apply</span>
           <button type="button" class="button" data-setting="restart">Restart wave</button>
         </div>
         <div class="panel">
@@ -121,7 +120,7 @@
           <label class="panel__check"><input type="checkbox" data-setting="transparent-side-panel" checked />
             Transparent side panel</label>
           <label class="panel__check"><input type="checkbox" data-setting="chat-scrollbar-left" checked /> Chatbox
-            scrollbar on the left</label>
+            scrollbar on left</label>
         </div>
         <div class="panel">
           <span class="panel__heading">View</span>
@@ -133,14 +132,13 @@
             aria-label="Close plugins">✕</button></header>
         <details class="plugin">
           <summary>BA Sim</summary>
-          <label class="panel__check"><input type="checkbox" data-setting="quality" checked /> Outline good and bad
+          <label class="panel__check"><input type="checkbox" data-setting="quality" checked /> Outline good / bad
             food</label>
-          <label class="panel__check"><input type="checkbox" data-setting="called-food" /> Highlight called food in
-            inventory</label>
+          <label class="panel__check"><input type="checkbox" data-setting="called-food" /> Highlight inventory food</label>
           <label class="panel__check"><input type="checkbox" data-setting="runner-state" /> Show runner cycle
             state</label>
           <label class="panel__check"><input type="checkbox" data-setting="predicted-path" checked /> Show predicted
-            path</label>
+            runner path</label>
         </details>
         <details class="plugin">
           <summary>Camera</summary>

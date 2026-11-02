@@ -11,17 +11,17 @@
   <main class="editor">
     <header class="editor__toolbar">
       <label class="editor__field"><span class="panel__label">Wave</span><select data-editor="wave"></select></label>
-      <label class="editor__field"><span class="panel__label">Seat</span><select data-editor="seat"></select></label>
+      <label class="editor__field"><span class="panel__label">Role</span><select data-editor="seat"></select></label>
       <label class="editor__field"><span class="panel__label">Script</span><select data-editor="script"></select></label>
-      <button type="button" class="button" data-editor="save" title="Save the script and play it on this seat (Ctrl+S)">Save</button>
-      <button type="button" class="button" data-editor="new" title="Start a script for this seat's role">New</button>
-      <button type="button" class="button" data-editor="rename" title="Rename this script of yours">Rename</button>
-      <button type="button" class="button" data-editor="delete" title="Delete this script of yours">Delete</button>
+      <button type="button" class="button" data-editor="save" title="Save the script and load it on this teammate (Ctrl+S)">Save</button>
+      <button type="button" class="button" data-editor="new" title="Start a script for this role">New</button>
+      <button type="button" class="button" data-editor="rename" title="Rename this script">Rename</button>
+      <button type="button" class="button" data-editor="delete" title="Delete this script">Delete</button>
       <span class="panel__note editor__status" data-editor="status"></span>
       <span class="panel__note editor__status" data-editor="save-status" aria-live="polite"></span>
     </header>
     <div class="editor__code" data-editor="code"></div>
-    <p class="panel__note editor__empty" data-editor="empty" hidden>This seat plays idle. Pick a script for it above.</p>
+    <p class="panel__note editor__empty" data-editor="empty" hidden>This teammate will idle for the entirety of the wave.</p>
     <details class="editor__problems" data-editor="problems">
       <summary class="panel__heading" data-editor="problems-summary"></summary>
       <ul class="editor__problem-list" data-editor="problem-list"></ul>

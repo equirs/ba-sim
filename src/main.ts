@@ -42,6 +42,7 @@ const presets = new PresetSelect(side);
 const seats = new SeatSelect(side);
 const emotes = new EmotesPlugin(side);
 persistSettings(side, storage);
+
 presets.showPreset();
 const team = new TeamSelect(
   side,
@@ -58,6 +59,7 @@ presets.onPresetPick((preset) => team.fill(preset));
 presets.onTeamChange(() => team.show());
 library.onChange(() => team.show());
 team.restore();
+
 // the script editor saves scripts and picks too
 scriptStore.watch(() => void library.reload());
 new PickStore(storage).watch(() => team.restore());
@@ -82,6 +84,7 @@ const display: DisplayOptions = {
   chatScrollbarLeft: true,
   mouseTooltips: true,
 };
+
 const views = new ViewSwitch(
   new CanvasRenderer(required<HTMLCanvasElement>(view, "#game"), markers, display),
   // Three.js only downloads when the 3D view is first turned on
@@ -104,21 +107,26 @@ const views = new ViewSwitch(
     return new SceneRenderer(required<HTMLCanvasElement>(view, "#game-3d"), markers, display, assets);
   },
 );
+
 const hud = new Hud(required(document, "#hud"), timeline);
 const inventory = new InventoryPanel(required(document, "#inventory"), timeline, display);
 const clock = new TickClock(() => timeline.step());
 const cameraKeys = new CameraKeys();
+
 // waves start paused, so the first clicks can be lined up before any time passes
 const pause = () => clock.setPaused(true, performance.now());
 pause();
+
 const controls = new TimelineControls(required(document, "#timeline"), timeline, clock);
 const replayed = new ReplayedClicks();
 let gui: ClientGui | null = null;
 const hover = new ViewInput(view, { views, timeline, markers, gui: () => gui });
 void loadClientGui();
+
 // the emotes tab resets as each wave starts
 const resetEmotes = () => gui?.resetEmotes(emotes.scrollTo());
 emotes.onChange(resetEmotes);
+
 const editorLink = new EditorLink(new EditorChannel(), {
   library,
   team,
@@ -135,6 +143,7 @@ const editorLink = new EditorLink(new EditorChannel(), {
     views.editorTiles = tiles;
   },
 });
+
 persistOpen(required<HTMLDetailsElement>(side, "[data-team=section]"), storage, "ba-sim.team-open");
 required(side, "[data-team=open-editor]").addEventListener("click", () => editorLink.open(seats.slot));
 const restarted = () => {

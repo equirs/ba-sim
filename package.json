@@ -2,7 +2,7 @@
   "name": "ba-sim",
   "version": "0.1.0",
   "private": true,
-  "description": "Browser simulator for the OSRS Barbarian Assault minigame",
+  "description": "Browser simulator for Barbarian Assault in OSRS",
   "type": "module",
   "scripts": {
     "dev": "vite",
