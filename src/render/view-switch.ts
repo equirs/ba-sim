@@ -4,7 +4,7 @@ import type { Frame, GameView } from "./view";
 /** Holds the 2D and 3D views and shows one at a time. The 3D view loads the first time it is shown. */
 export class ViewSwitch {
   hoveredTile: Tile | null = null;
-  editorTile: Tile | null = null;
+  editorTiles: readonly Tile[] = [];
   private current: GameView;
   private threeD: Promise<GameView> | null = null;
   private wantsThreeD = false;
@@ -34,7 +34,7 @@ export class ViewSwitch {
     }
   }
 
-  render(frame: Omit<Frame, "hoveredTile" | "editorTile">): void {
-    this.current.render({ ...frame, hoveredTile: this.hoveredTile, editorTile: this.editorTile });
+  render(frame: Omit<Frame, "hoveredTile" | "editorTiles">): void {
+    this.current.render({ ...frame, hoveredTile: this.hoveredTile, editorTiles: this.editorTiles });
   }
 }

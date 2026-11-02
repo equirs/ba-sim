@@ -32,7 +32,7 @@ export class CanvasRenderer implements GameView {
   }
 
   /** Draws a frame. The destination shows as soon as it is clicked, as the OSRS client's flag does. */
-  render({ game, player, progress, preview, hoveredTile, editorTile, scriptMarks }: Frame): void {
+  render({ game, player, progress, preview, hoveredTile, editorTiles, scriptMarks }: Frame): void {
     this.resize();
     const { ctx, camera, options } = this;
     const playerAt = positionAlong(player.previousPosition, player.stepsThisTick, progress);
@@ -47,9 +47,9 @@ export class CanvasRenderer implements GameView {
     if (hoveredTile !== null) {
       this.outlineTile(hoveredTile, PALETTE.hover);
     }
-    if (editorTile !== null) {
-      this.fillTile(editorTile, PALETTE.editorTile, 0.3);
-      this.outlineTile(editorTile, PALETTE.editorTile);
+    for (const t of editorTiles) {
+      this.fillTile(t, PALETTE.editorTile, 0.3);
+      this.outlineTile(t, PALETTE.editorTile);
     }
     if (options.showPredictedPath) {
       preview.landings.forEach((landing) => this.fillTile(landing, PALETTE.landing, 0.1));

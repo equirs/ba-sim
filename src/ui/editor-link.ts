@@ -23,8 +23,8 @@ export interface EditorTargets {
   readonly restart: () => void;
   /** Called after a script from the editor replaced one in the wave, e.g. to pause it. */
   readonly onApply: () => void;
-  /** Outlines the tile the editor points at, or none. */
-  readonly pointAt: (tile: Tile | null) => void;
+  /** Outlines the tiles the editor points at. */
+  readonly pointAt: (tiles: readonly Tile[]) => void;
 }
 
 /** The game window's end of the editor channel: it plays what the editor saves, and reports scripts' failures. */
@@ -44,8 +44,8 @@ export class EditorLink {
       case "hello":
         this.sendFailures();
         break;
-      case "point-at-tile":
-        this.targets.pointAt(message.tile);
+      case "point-at-tiles":
+        this.targets.pointAt(message.tiles);
         break;
     }
   }

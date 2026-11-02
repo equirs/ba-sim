@@ -28,8 +28,8 @@ export type EditorMessage =
   | { readonly type: "failures"; readonly failures: readonly FailureReport[] }
   /** Asks the editor to show the seat in the slot, from 1. */
   | { readonly type: "show-seat"; readonly slot: number }
-  /** Asks the game window to outline the tile, or none. */
-  | { readonly type: "point-at-tile"; readonly tile: Tile | null };
+  /** Asks the game window to outline the tiles, e.g. the ones under the editor's pointer and cursor. */
+  | { readonly type: "point-at-tiles"; readonly tiles: readonly Tile[] };
 
 /** The channel between the game window and the script editor, which only same-origin pages can use. */
 export class EditorChannel {

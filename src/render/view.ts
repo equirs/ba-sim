@@ -49,8 +49,8 @@ export interface Frame {
   /** The player's coming movement, including clicks the next tick hasn't applied yet. */
   readonly preview: MovementPreview;
   readonly hoveredTile: Tile | null;
-  /** The tile the script editor points at, e.g. a `tile(x, y)` under its pointer. */
-  readonly editorTile: Tile | null;
+  /** The tiles the script editor points at, e.g. a `tile(x, y)` under its pointer or cursor. */
+  readonly editorTiles: readonly Tile[];
   /** The tiles scripts have marked, drawn as ground markers. */
   readonly scriptMarks: readonly TileMarker[];
   readonly cameraTurn: CameraTurn;

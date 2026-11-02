@@ -130,8 +130,8 @@ const editorLink = new EditorLink(new EditorChannel(), {
     syncSeats();
     pause();
   },
-  pointAt: (tile) => {
-    views.editorTile = tile;
+  pointAt: (tiles) => {
+    views.editorTiles = tiles;
   },
 });
 persistOpen(required<HTMLDetailsElement>(side, "[data-team=section]"), storage, "ba-sim.team-open");

@@ -30,7 +30,7 @@ export class TileOverlays {
 
   /** Draws the frame's overlays and returns labels for the tile markers. */
   update(
-    { game, player, preview, hoveredTile, editorTile }: Frame,
+    { game, player, preview, hoveredTile, editorTiles }: Frame,
     terrain: Terrain,
     markers: readonly TileMarker[],
     options: DisplayOptions,
@@ -49,9 +49,9 @@ export class TileOverlays {
     if (hoveredTile !== null) {
       this.outline(terrain, hoveredTile, PALETTE.wall);
     }
-    if (editorTile !== null) {
-      this.shade(terrain, editorTile, PALETTE.editorTile, 0.3);
-      this.outline(terrain, editorTile, PALETTE.editorTile);
+    for (const t of editorTiles) {
+      this.shade(terrain, t, PALETTE.editorTile, 0.3);
+      this.outline(terrain, t, PALETTE.editorTile);
     }
     this.outline(terrain, player.position, PALETTE.trueTile);
     if (options.showNpcTrueTiles) {
