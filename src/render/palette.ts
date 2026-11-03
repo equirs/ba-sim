@@ -38,6 +38,9 @@ export const PALETTE = {
   speech: "#ffff00",
 } as const;
 
+// keeps the LOS shading faint, since it covers much of the arena
+export const LOS_OPACITY = 0.12;
+
 export const ITEM_COLORS: Record<ItemKind, string> = {
   crackers: "#d9a441",
   tofu: "#f2efe6",

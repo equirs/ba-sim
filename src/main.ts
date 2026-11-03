@@ -1,6 +1,7 @@
 import "./style.css";
 import { TickClock } from "./engine/tick-clock";
 import type { ClientGui } from "./gui/client-gui";
+import { LosMarker } from "./markers/los-marker";
 import { scriptMarker, TileMarkers } from "./markers/tile-markers";
 import { CanvasRenderer } from "./render/canvas-renderer";
 import type { DisplayOptions } from "./render/view";
@@ -70,6 +71,7 @@ const syncSeats = () => {
 };
 seats.onChange(() => timeline.play(seats.seatIn(timeline.order)));
 const markers = new TileMarkers(storage);
+const los = new LosMarker(storage);
 const display: DisplayOptions = {
   showFoodQuality: true,
   highlightCalledFood: false,
@@ -83,6 +85,7 @@ const display: DisplayOptions = {
   transparentSidePanel: true,
   chatScrollbarLeft: true,
   mouseTooltips: true,
+  losColor: "#4f7dff",
 };
 
 const views = new ViewSwitch(
@@ -120,7 +123,7 @@ pause();
 const controls = new TimelineControls(required(document, "#timeline"), timeline, clock);
 const replayed = new ReplayedClicks();
 let gui: ClientGui | null = null;
-const hover = new ViewInput(view, { views, timeline, markers, gui: () => gui });
+const hover = new ViewInput(view, { views, timeline, markers, los, gui: () => gui });
 void loadClientGui();
 
 // the emotes tab resets as each wave starts
@@ -185,7 +188,8 @@ function frame(now: number): void {
   // recorded clicks show their destination as soon as they are made, as live ones do
   const preview = previewMovement(game, player, [...timeline.pending, ...replayed.clicked]);
   const scriptMarks = timeline.scriptMarks.map((mark) => scriptMarker(game.region, mark));
-  views.render({ game, player, progress, preview, scriptMarks, cameraTurn: cameraKeys.turn });
+  const sightLines = los.sightLines(game.map, game.region);
+  views.render({ game, player, progress, preview, scriptMarks, sightLines, cameraTurn: cameraKeys.turn });
   gui?.render({
     game,
     player,

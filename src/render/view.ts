@@ -2,6 +2,7 @@ import type { Command, TrapName } from "../sim/commands";
 import type { Game } from "../sim/game";
 import type { Player } from "../sim/player";
 import type { MovementPreview } from "../sim/prediction";
+import type { SightLines } from "../markers/los-marker";
 import type { TileMarker } from "../markers/tile-markers";
 import type { Tile } from "../sim/tile";
 import type { Point } from "./camera";
@@ -30,6 +31,8 @@ export interface DisplayOptions {
   /** Whether the 3D camera turns the other way, like RuneLite's Camera plugin option. */
   invertYaw: boolean;
   invertPitch: boolean;
+  /** The shade of tiles in the marked LOS, as "#rrggbb". */
+  losColor: string;
 }
 
 /** The camera turn the held keys ask for, from -1 to 1 on each axis. */
@@ -53,6 +56,8 @@ export interface Frame {
   readonly editorTiles: readonly Tile[];
   /** The tiles scripts have marked, drawn as ground markers. */
   readonly scriptMarks: readonly TileMarker[];
+  /** The tiles an NPC on the LOS-marked tile can see, if one is marked in this region. */
+  readonly sightLines: SightLines | null;
   readonly cameraTurn: CameraTurn;
 }
 

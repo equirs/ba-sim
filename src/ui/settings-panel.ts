@@ -34,7 +34,7 @@ export interface SettingsTargets {
 }
 
 /**
- * Binds the wave settings, which apply on restart, and the view and overlay toggles, which apply at once. A restart with
+ * Binds the wave settings, which apply on restart, and the view and overlay options, which apply at once. A restart with
  * a preset picked plays the wave with it first, so the timeline can scrub through the whole wave. The settings restored
  * from the last visit start a wave at once. Returns the restart.
  */
@@ -46,6 +46,7 @@ export function bindSettings(
 ): () => void {
   const { display, views, selectedTeam, selectedSeat } = targets;
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
+  const losColor = required<HTMLInputElement>(root, "[data-setting=los-color]");
   const toggles = Object.entries(DISPLAY_TOGGLES).map(([setting, option]) => ({
     input: required<HTMLInputElement>(root, `[data-setting=${setting}]`),
     option,
@@ -59,8 +60,9 @@ export function bindSettings(
     for (const { input, option } of toggles) {
       display[option] = input.checked;
     }
+    display.losColor = losColor.value;
   };
-  for (const input of [threeD, ...toggles.map((toggle) => toggle.input)]) {
+  for (const input of [threeD, losColor, ...toggles.map((toggle) => toggle.input)]) {
     input.addEventListener("change", syncView);
   }
   syncView();

@@ -11,7 +11,7 @@ import {
 } from "three";
 import { opaqueColor, type TileMarker } from "../../markers/tile-markers";
 import type { Tile } from "../../sim/tile";
-import { PALETTE } from "../palette";
+import { LOS_OPACITY, PALETTE } from "../palette";
 import type { DisplayOptions, Frame } from "../view";
 import type { Label } from "./labels";
 import { Pool } from "./pool";
@@ -21,7 +21,7 @@ const OUTLINE_INSET = 0.04;
 
 /**
  * Shades and outlines tiles on the floor, following its slopes: hover, the script editor's tile, the player's and
- * runners' true tiles, destination, predicted path and tile markers. Like RuneLite's overlays, they draw over the whole scene.
+ * runners' true tiles, destination, predicted path, tile markers and the marked LOS. Like RuneLite's overlays, they draw over the whole scene.
  */
 export class TileOverlays {
   readonly group = new Group();
@@ -30,11 +30,15 @@ export class TileOverlays {
 
   /** Draws the frame's overlays and returns labels for the tile markers. */
   update(
-    { game, player, preview, hoveredTile, editorTiles }: Frame,
+    { game, player, preview, hoveredTile, editorTiles, sightLines }: Frame,
     terrain: Terrain,
     markers: readonly TileMarker[],
     options: DisplayOptions,
   ): Label[] {
+    if (sightLines !== null) {
+      sightLines.visible.forEach((t) => this.shade(terrain, t, options.losColor, LOS_OPACITY));
+      this.outline(terrain, sightLines.origin, options.losColor);
+    }
     if (options.showPredictedPath) {
       preview.landings.forEach((landing) => this.shade(terrain, landing, PALETTE.landing, 0.1));
     }

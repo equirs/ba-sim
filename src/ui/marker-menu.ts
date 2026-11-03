@@ -1,3 +1,4 @@
+import type { LosMarker } from "../markers/los-marker";
 import { opaqueColor, type TileMarkers } from "../markers/tile-markers";
 import type { Tile } from "../sim/tile";
 import type { MenuEntry } from "./context-menu";
@@ -21,6 +22,12 @@ export function markerEntries(markers: TileMarkers, region: number, t: Tile): Me
     { action: "Label", target: null, select: label },
     { action: "Color", target: null, select: color },
   ];
+}
+
+/** Returns the option to show the tile's line of sight, or to hide it if already shown. */
+export function losEntry(los: LosMarker, region: number, t: Tile): MenuEntry {
+  const action = los.isMarked(region, t) ? "Unmark LOS" : "Mark LOS";
+  return { action, target: null, select: () => los.toggle(region, t) };
 }
 
 // opens the browser's color picker, and reports the color picked as an opaque "#AARRGGBB"

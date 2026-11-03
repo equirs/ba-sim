@@ -1,4 +1,5 @@
 import type { ClientGui } from "../gui/client-gui";
+import type { LosMarker } from "../markers/los-marker";
 import type { TileMarkers } from "../markers/tile-markers";
 import type { Point } from "../render/camera";
 import type { ClickTarget } from "../render/view";
@@ -6,7 +7,7 @@ import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { Tile } from "../sim/tile";
 import { ContextMenu, type MenuEntry } from "./context-menu";
-import { markerEntries } from "./marker-menu";
+import { losEntry, markerEntries } from "./marker-menu";
 import { menuOptions, type MenuOption } from "./menu-options";
 
 const ZOOM_STEP = 1.1;
@@ -15,6 +16,7 @@ export interface ViewInputParts {
   readonly views: ViewSwitch;
   readonly timeline: Timeline;
   readonly markers: TileMarkers;
+  readonly los: LosMarker;
   /** The client's interface, once loaded. */
   readonly gui: () => ClientGui | null;
 }
@@ -22,8 +24,8 @@ export interface ViewInputParts {
 /**
  * Turns clicks on the views into queued commands, with OSRS left-click and right-click menu behavior. The client's
  * interface takes clicks where it covers the view: its inventory items can be dragged to other slots, and a click on
- * its minimap walks there. Shift makes a left-click on a tile walk, and adds RuneLite's "Mark tile" option to the
- * right-click menu.
+ * its minimap walks there. Shift makes a left-click on a tile walk, and adds RuneLite's "Mark tile" option and a
+ * "Mark LOS" option to the right-click menu.
  */
 export class ViewInput {
   private readonly menu: ContextMenu;
@@ -177,7 +179,8 @@ export class ViewInput {
     }));
     const t = this.tileAt(point);
     if (shift && t !== null) {
-      entries.push(...markerEntries(this.parts.markers, this.parts.timeline.game.region, t));
+      const { region } = this.parts.timeline.game;
+      entries.push(...markerEntries(this.parts.markers, region, t), losEntry(this.parts.los, region, t));
     }
     const gui = this.parts.gui();
     if (gui === null) {

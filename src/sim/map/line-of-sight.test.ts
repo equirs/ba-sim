@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tile } from "../tile";
 import { SIGHT_EAST, SIGHT_FULL } from "./flags";
-import { hasLineOfSight, npcCanSee } from "./line-of-sight";
+import { hasLineOfSight, npcCanSee, tilesInNpcSight } from "./line-of-sight";
 import { mapFromRows } from "./test-map";
 
 const OPEN = Array.from({ length: 8 }, () => "........");
@@ -31,5 +31,18 @@ describe("hasLineOfSight", () => {
     const map = mapFromRows(OPEN, [{ x: 3, y: 0, flags: SIGHT_EAST }]);
     expect(npcCanSee(map, tile(0, 0), tile(6, 0))).toBe(false);
     expect(npcCanSee(map, tile(6, 0), tile(0, 0))).toBe(true);
+  });
+});
+
+describe("tilesInNpcSight", () => {
+  it("lists the tiles within 15 that can see the NPC", () => {
+    const rows = Array.from({ length: 20 }, () => ".".repeat(20));
+    // a wall on the east edge of (3, 0) blocks rays cast west from tiles past it
+    const map = mapFromRows(rows, [{ x: 3, y: 0, flags: SIGHT_EAST }]);
+    const visible = tilesInNpcSight(map, tile(0, 0));
+    expect(visible).toContainEqual(tile(15, 15));
+    expect(visible).not.toContainEqual(tile(16, 0));
+    expect(visible).not.toContainEqual(tile(6, 0));
+    expect(visible).toContainEqual(tile(3, 0));
   });
 });

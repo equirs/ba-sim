@@ -10,7 +10,7 @@ import { positionAlong } from "./interpolate";
 import { paintMap } from "./map-painter";
 import { paintMarkers } from "./marker-painter";
 import { paintObjects } from "./object-painter";
-import { PALETTE } from "./palette";
+import { LOS_OPACITY, PALETTE } from "./palette";
 import { paintRunners } from "./runner-painter";
 import type { ClickTarget, DisplayOptions, Frame, GameView } from "./view";
 
@@ -32,7 +32,7 @@ export class CanvasRenderer implements GameView {
   }
 
   /** Draws a frame. The destination shows as soon as it is clicked, as the OSRS client's flag does. */
-  render({ game, player, progress, preview, hoveredTile, editorTiles, scriptMarks }: Frame): void {
+  render({ game, player, progress, preview, hoveredTile, editorTiles, scriptMarks, sightLines }: Frame): void {
     this.resize();
     const { ctx, camera, options } = this;
     const playerAt = positionAlong(player.previousPosition, player.stepsThisTick, progress);
@@ -41,6 +41,10 @@ export class CanvasRenderer implements GameView {
     ctx.fillStyle = PALETTE.void;
     ctx.fillRect(0, 0, camera.width, camera.height);
     paintMap(ctx, camera, game.map);
+    if (sightLines !== null) {
+      sightLines.visible.forEach((t) => this.fillTile(t, options.losColor, LOS_OPACITY));
+      this.outlineTile(sightLines.origin, options.losColor);
+    }
     paintMarkers(ctx, camera, shownMarkers(this.markers.inRegion(game.region), scriptMarks));
     paintObjects(ctx, camera, game);
     paintGroundItems(ctx, camera, game.ground.all(), options.showFoodQuality);

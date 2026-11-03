@@ -71,3 +71,17 @@ function isClear({ major, minor, minorStart, flagsAt, majorBlock, minorBlock }: 
   }
   return true;
 }
+
+/** Returns the walkable tiles that an NPC on `from` can see, including its own. */
+export function tilesInNpcSight(map: CollisionMap, from: Tile): Tile[] {
+  const visible: Tile[] = [];
+  for (let y = from.y - NPC_SIGHT_RANGE; y <= from.y + NPC_SIGHT_RANGE; y++) {
+    for (let x = from.x - NPC_SIGHT_RANGE; x <= from.x + NPC_SIGHT_RANGE; x++) {
+      const to = { x, y };
+      if (map.isWalkable(to) && npcCanSee(map, from, to)) {
+        visible.push(to);
+      }
+    }
+  }
+  return visible;
+}
