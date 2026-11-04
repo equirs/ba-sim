@@ -1,5 +1,5 @@
 import { teammateScript } from "ba-sim";
-import { FIGHTER_CAVE } from "ba-sim/tiles";
+import { FIGHTER_CAVE, HIDDEN_RUN } from "ba-sim/tiles";
 
 // the stall starts on the call change tick, so the first call holds until 39.0
 const CAPE_CLICK = 30.0;
@@ -11,6 +11,7 @@ export default teammateScript({
   role: "attacker",
   waves: [5],
   *run(m) {
+    yield* m.walkTo(HIDDEN_RUN);
     yield* m.walkTo(FIGHTER_CAVE);
     yield* m.waitUntilTime(CAPE_CLICK);
     yield* m.stall("herblore-cape");

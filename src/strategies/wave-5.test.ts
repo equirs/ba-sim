@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { arenaLayout } from "../sim/arena-layout";
+import { npcCanSee } from "../sim/map/line-of-sight";
 import { waveSeconds } from "../sim/schedule";
 import { presetWave } from "../sim/scripting/preset";
 import { scriptOf } from "../sim/scripting/script-info";
-import { sweep, type SweepResult } from "../sim/scripting/sweep";
+import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
+import { EAST_OF_TRAP } from "../sim/scripting/module/tiles";
+import { chebyshev, sameTile, type Tile } from "../sim/tile";
 import { preset } from "./catalog";
 import mainStallingWithCape from "./w5-cape-main";
 
 const CAPE = preset("Cape 45s");
+const LAST_RUNNER = 5;
+// the healer spawn sees nothing south of this row
+const SEEN_FROM_ROW = 30;
 const results = sweep({ ...presetWave(CAPE), depth: 1 });
 const unblocked = sweep({
   ...presetWave(CAPE),
@@ -43,6 +50,33 @@ describe("cape wave 5", () => {
   it("kills every runner as fast when stocking a tick late", () => {
     const late = sweep({ ...presetWave(CAPE, { params: { defender: { stockClick: 1.2 } } }), depth: 1 });
     expect(late.map((result) => result.allDeadTick)).toEqual(results.map((result) => result.allDeadTick));
+  });
+
+  it("keeps the attackers at x 26 or less, out of the healer spawn's sight, until the blocker steps out", () => {
+    const stray: string[] = [];
+    play({ ...presetWave(CAPE), depth: 1 }, ["", "", "", "", "w"], (game) => {
+      const attackers = game.participants.filter(({ role }) => role === "attacker");
+      attackers.forEach(({ player: { position } }, i) => {
+        const steppingOut = i === 1 && game.runners.byId(LAST_RUNNER) !== undefined;
+        const uphill = position.y >= SEEN_FROM_ROW && position.x > 26;
+        if (!steppingOut && (uphill || npcCanSee(game.map, game.layout.healerSpawn, position))) {
+          stray.push(`attacker ${i} at ${position.x},${position.y} on tick ${game.ticks}`);
+        }
+      });
+    });
+    expect(stray).toEqual([]);
+  });
+
+  it("has the collector head to the tile east of the trap at once and wait there for the wave", () => {
+    const tiles: Tile[] = [];
+    play({ ...presetWave(CAPE), depth: 1 }, ["", "", "", "", "s"], (game) => {
+      tiles.push(game.participants.find(({ role }) => role === "collector")!.player.position);
+    });
+    const start = tiles[0]!;
+    expect(chebyshev(start, arenaLayout(5).startSlots[3]!)).toBeLessThanOrEqual(2);
+    const arrival = tiles.findIndex((at) => sameTile(at, EAST_OF_TRAP));
+    expect(arrival).toBeGreaterThan(0);
+    expect(tiles.slice(arrival).every((at) => sameTile(at, EAST_OF_TRAP))).toBe(true);
   });
 
   it("stays out of sight of the healer spawning at 12.0", () => {

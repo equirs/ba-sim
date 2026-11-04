@@ -31,8 +31,6 @@ export class Player {
   readonly inventory = new Inventory();
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
-  /** The tick the player last clicked something to operate. */
-  interactionClickedOn: number | null = null;
   /** An activity in progress, which freezes the player until it finishes. */
   activity: Activity | null = null;
   /** The action animation the player last started. */

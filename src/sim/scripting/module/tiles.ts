@@ -39,5 +39,7 @@ export const WEST_OF_RUNNER_SPAWN = tile(RUNNER_SPAWN.x - 1, RUNNER_SPAWN.y);
 export const WEST_MOVEMENT_END = tile(RUNNER_SPAWN.x - 5, RUNNER_SPAWN.y);
 /** By the fighter spawn cave, where attackers wait out of the runners' way. */
 export const FIGHTER_CAVE = tile(24, 46);
+/** The south end of the run up the arena at x 24 to 26, which the healer spawn can't see. Nothing south of it is seen either. */
+export const HIDDEN_RUN = tile(26, 29);
 /** By the west cannon, where wave 10 strats lure a healer. */
 export const WEST_CANNON = tile(21, 33);

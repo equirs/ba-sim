@@ -24,7 +24,6 @@ type ActorTarget = Extract<UseOn, { kind: "healer" | "runner" | "player" | "egg-
 /** Sets the player walking to the closest tile they can operate the target from, to face it once there. */
 export function startInteraction(game: Game, player: Player, target: Target): void {
   player.interaction = target;
-  player.interactionClickedOn = game.ticks;
   player.follow(interactionPath(game, player.position, target));
   player.requestFace(targetTile(game, target));
 }

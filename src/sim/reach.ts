@@ -20,15 +20,12 @@ export interface Actor {
 
 /**
  * Runs the action once the player can reach the actor, or else keeps walking to them. The path only updates when it
- * runs out, so clicking again gets to a moving actor sooner. A click on the tick after a step waits out the arrive delay,
- * which can let a moving actor get away, while one already pending lands.
+ * runs out, so clicking again gets to a moving actor sooner.
  */
 export function reachActor(game: Game, player: Player, actor: Actor, act: () => void): void {
-  const inReach = canReach(player, actor);
-  const clickedAfterStep = player.movedLastTick && player.interactionClickedOn === game.ticks;
-  if (inReach && !clickedAfterStep) {
+  if (canReach(player, actor)) {
     act();
-  } else if (inReach || (player.movedLastTick && isNextTo(player.position, actor.position))) {
+  } else if (player.movedLastTick && isNextTo(player.position, actor.position)) {
     // arrive delay: the player has reached the true tile, but the drawn one is a tick behind
     player.arriving = true;
     player.stop();

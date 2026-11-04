@@ -255,20 +255,18 @@ describe("clicks around an arrive delay", () => {
     return { game, input, player, healer, food };
   }
 
-  it("waits a tick for food clicked on the tick after a step", () => {
+  it("lands food on the tick its click is processed, for a player who walked up first", () => {
     const { game, input, player, food } = walkedUpToHealer();
     input.push(food);
-    game.tick();
-    expect(player.inventory.count("poisoned-meat")).toBe(2);
     game.tick();
     expect(player.inventory.count("poisoned-meat")).toBe(1);
   });
 
-  it("re-paths if the healer gets away during that wait", () => {
+  it("re-paths to a healer that has stepped out of reach", () => {
     const { game, input, player, healer, food } = walkedUpToHealer();
     healer.destination = tile(OPEN_FLOOR.x + 6, OPEN_FLOOR.y);
-    input.push(food);
     game.tick();
+    input.push(food);
     game.tick();
     expect(player.inventory.count("poisoned-meat")).toBe(2);
     expect(player.interaction).not.toBeNull();

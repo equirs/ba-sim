@@ -1,4 +1,5 @@
 import type { Preset } from "../sim/scripting/preset";
+import { EAST_OF_TRAP } from "../sim/scripting/module/tiles";
 import type { ScriptInfo } from "../sim/scripting/script-info";
 import collectorWaiting from "./collector-waiting";
 import waveOneCaveBlock from "./w1-cave-block";
@@ -39,6 +40,7 @@ export const PRESETS: readonly Preset[] = [
     teammates: {
       "main attacker": { script: mainStallingWithCape },
       "2nd attacker": { script: attackerBlockingLastWest },
+      collector: { script: collectorWaiting, params: { at: EAST_OF_TRAP } },
     },
   },
   {

@@ -8,7 +8,7 @@ export default teammateScript({
   id: "collector-waiting",
   name: "Waiting collector",
   role: "collector",
-  waves: [6, 9],
+  waves: [5, 6, 9],
   params: { at: { kind: "tile", label: "Waiting tile", default: WAITING_TILE } },
   *run(c, { at }) {
     yield* c.walkTo(at);

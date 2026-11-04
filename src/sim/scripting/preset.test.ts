@@ -16,8 +16,11 @@ describe("presets", () => {
   });
 
   it("leave out teammates whose seat the chosen scroll order lacks", () => {
-    expect(presetWave(CAPE).teammates.map(({ seat }) => seat)).toEqual(["main attacker", "2nd attacker"]);
-    expect(presetWave(CAPE, { scrollOrder: "AHHCD" }).teammates.map(({ seat }) => seat)).toEqual(["main attacker"]);
+    expect(presetWave(CAPE).teammates.map(({ seat }) => seat)).toEqual(["main attacker", "2nd attacker", "collector"]);
+    expect(presetWave(CAPE, { scrollOrder: "AHHCD" }).teammates.map(({ seat }) => seat)).toEqual([
+      "main attacker",
+      "collector",
+    ]);
   });
 
   it("spawn teammates on their slots, with the first as the scroller", () => {
