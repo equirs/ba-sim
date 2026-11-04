@@ -1,4 +1,3 @@
-import { shownMarkers, type TileMarkers } from "../markers/tile-markers";
 import type { Tile } from "../sim/tile";
 import type { Command } from "../sim/commands";
 import type { Game } from "../sim/game";
@@ -26,7 +25,6 @@ export class CanvasRenderer implements GameView {
 
   constructor(
     readonly canvas: HTMLCanvasElement,
-    private readonly markers: TileMarkers,
     private readonly options: DisplayOptions,
   ) {
     const ctx = canvas.getContext("2d");
@@ -38,7 +36,7 @@ export class CanvasRenderer implements GameView {
 
   /** Draws a frame. The destination shows as soon as it is clicked, as the OSRS client's flag does. */
   render(frame: Frame): void {
-    const { game, player, progress, preview, hoveredTile, editorTiles, scriptMarks, sightLines } = frame;
+    const { game, player, progress, preview, hoveredTile, editorTiles, markers, sightLines } = frame;
     this.resize();
     const { ctx, camera, options } = this;
     const playerAt = positionAlong(player.previousPosition, player.stepsThisTick, progress);
@@ -51,9 +49,7 @@ export class CanvasRenderer implements GameView {
       sightLines.visible.forEach((t) => this.fillTile(t, options.losColor, LOS_OPACITY));
       this.outlineTile(sightLines.origin, options.losColor);
     }
-    if (options.showGroundMarkers) {
-      paintMarkers(ctx, camera, shownMarkers(this.markers.inRegion(game.region), scriptMarks));
-    }
+    paintMarkers(ctx, camera, markers);
     paintObjects(ctx, camera, game);
     if (options.outlineDamagedTraps) {
       trapOutlines(game.traps).forEach(({ tile, color }) => this.outlineTile(tile, color));

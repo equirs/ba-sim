@@ -27,4 +27,59 @@ describe("right-click menu", () => {
     expect(menu.isNear({ x: 400, y: 100 + 52 + 10 })).toBe(true);
     expect(menu.isNear({ x: 400, y: 100 + 52 + 11 })).toBe(false);
   });
+
+  describe("submenu", () => {
+    const unmark = { action: "Unmark", target: null, select: () => {} };
+    const parent = {
+      action: "Marked",
+      target: { name: "Tile", kind: "tile" },
+      select: () => {},
+      submenu: [unmark],
+    } as const;
+    // the menu is 73 wide: 13 glyphs of 5 pixels, plus 8 pixels of padding
+    const openAt = (view = { width: 800, height: 600 }) => {
+      const menu = new RightClickMenu(font);
+      menu.open([walk, parent], { x: 400, y: 100 }, view);
+      return menu;
+    };
+    const left = 400 - 73 / 2;
+    const mainLine = (line: number) => ({ x: Math.round(left) + 5, y: 100 + 31 + line * 15 });
+
+    it("opens beside its parent line on hover, with the line's target as its title", () => {
+      const menu = openAt();
+      expect(menu.entryAt({ x: Math.round(left) + 78, y: 100 + 15 + 31 })).toBeNull();
+      menu.hover(mainLine(1), 0);
+      expect(menu.entryAt({ x: Math.round(left) + 78, y: 100 + 15 + 31 })).toBe(unmark);
+      expect(menu.entryAt(mainLine(0))).toBe(walk);
+    });
+
+    it("opens on the left side when the right side passes the view's edge", () => {
+      const menu = new RightClickMenu(font);
+      menu.open([walk, parent], { x: 760, y: 100 }, { width: 800, height: 600 });
+      menu.hover({ x: 800 - 73 + 5, y: 100 + 31 + 15 }, 0);
+      expect(menu.entryAt({ x: 800 - 73 - 5, y: 100 + 15 + 31 })).toBe(unmark);
+    });
+
+    it("keeps open over its own lines and closes 300ms after moving to another line", () => {
+      const menu = openAt();
+      const onSubmenu = { x: Math.round(left) + 78, y: 100 + 15 + 31 };
+      menu.hover(mainLine(1), 0);
+      menu.hover(onSubmenu, 50);
+      expect(menu.entryAt(onSubmenu)).toBe(unmark);
+      menu.hover(mainLine(2), 100);
+      menu.hover(mainLine(2), 399);
+      expect(menu.entryAt(onSubmenu)).toBe(unmark);
+      menu.hover(mainLine(2), 400);
+      expect(menu.entryAt(onSubmenu)).toBeNull();
+    });
+
+    it("counts the submenu when deciding to stay open", () => {
+      const menu = openAt();
+      menu.hover(mainLine(1), 0);
+      const pastMain = { x: Math.round(left) + 73 + 11, y: 100 + 15 + 31 };
+      expect(menu.isNear(pastMain)).toBe(true);
+      menu.close();
+      expect(menu.isNear(pastMain)).toBe(false);
+    });
+  });
 });

@@ -2,7 +2,7 @@ import "./style.css";
 import { TickClock } from "./engine/tick-clock";
 import type { ClientGui } from "./gui/client-gui";
 import { LosMarker } from "./markers/los-marker";
-import { scriptMarker, TileMarkers } from "./markers/tile-markers";
+import { scriptMarker, shownMarkers, TileMarkers } from "./markers/tile-markers";
 import { CanvasRenderer } from "./render/canvas-renderer";
 import type { DisplayOptions } from "./render/view";
 import { ViewSwitch } from "./render/view-switch";
@@ -17,6 +17,7 @@ import { ViewInput } from "./ui/input";
 import { InventoryPanel } from "./ui/inventory-panel";
 import { ItemSelection } from "./ui/item-selection";
 import { ReplayedClicks } from "./ui/replayed-clicks";
+import { markerScope } from "./ui/marker-menu";
 import { bindMarkersPanel } from "./ui/markers-panel";
 import { EmotesPlugin } from "./ui/emotes-plugin";
 import { InteractedTarget, interactHighlights } from "./ui/interact-highlight";
@@ -102,7 +103,7 @@ const display: DisplayOptions = {
 };
 
 const views = new ViewSwitch(
-  new CanvasRenderer(required<HTMLCanvasElement>(view, "#game"), markers, display),
+  new CanvasRenderer(required<HTMLCanvasElement>(view, "#game"), display),
   // Three.js only downloads when the 3D view is first turned on
   async () => {
     const [
@@ -125,7 +126,7 @@ const views = new ViewSwitch(
       loadObjectNames(),
     ]);
     const assets = { models, animations, terrains, scenes, objectSizes, objectNames };
-    return new SceneRenderer(required<HTMLCanvasElement>(view, "#game-3d"), markers, display, assets);
+    return new SceneRenderer(required<HTMLCanvasElement>(view, "#game-3d"), display, assets);
   },
 );
 
@@ -209,6 +210,9 @@ function frame(now: number): void {
   const clicks = [...timeline.pending, ...replayed.clicked];
   const preview = previewMovement(game, player, clicks);
   const scriptMarks = timeline.scriptMarks.map((mark) => scriptMarker(game.region, mark));
+  const shown = display.showGroundMarkers
+    ? shownMarkers(markers.shownIn(game.region, markerScope(timeline)), scriptMarks)
+    : [];
   const sightLines = display.showMarkedLos ? los.sightLines(game.map, game.region) : null;
   interacted.update({ game, player, clicks, destination: preview.destination }, now);
   const highlights = interactHighlights(hover.hoveredTarget(), interacted, highlightPlugin.options(), now);
@@ -217,7 +221,7 @@ function frame(now: number): void {
     player,
     progress,
     preview,
-    scriptMarks,
+    markers: shown,
     sightLines,
     highlights,
     cameraTurn: cameraKeys.turn,

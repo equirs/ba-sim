@@ -1,47 +1,57 @@
 import type { LosMarker } from "../markers/los-marker";
-import { opaqueColor, type TileMarkers } from "../markers/tile-markers";
+import type { MarkerPlace, MarkerScope, TileMarkers } from "../markers/tile-markers";
+import type { Point } from "../render/camera";
+import { SEAT_ROLES } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
+import type { Timeline } from "../timeline";
+import { openColorPopover } from "./color-alpha";
 import type { MenuEntry } from "./context-menu";
+import type { MenuTarget } from "./menu-options";
 
-/** Returns RuneLite's ground marker options for the tile: mark or unmark it, and label or color it once marked. */
-export function markerEntries(markers: TileMarkers, region: number, t: Tile): MenuEntry[] {
-  const marker = markers.markerAt(region, t);
-  const toggle = { target: null, select: () => markers.toggle(region, t) };
+const TILE: MenuTarget = { name: "Tile", kind: "tile" };
+
+/** Returns the role and wave in play. */
+export function markerScope({ seat, game }: Pick<Timeline, "seat" | "game">): MarkerScope {
+  return { role: SEAT_ROLES[seat], wave: game.options.wave };
+}
+
+/**
+ * Returns RuneLite's ground marker options for the tile: Mark, or a submenu of options for a marked tile. Its color
+ * editor opens at the page position.
+ */
+export function markerEntries(markers: TileMarkers, place: MarkerPlace, editorAt: Point): MenuEntry[] {
+  const marker = markers.markerAt(place);
+  const toggle = () => markers.toggle(place);
   if (marker === undefined) {
-    return [{ action: "Mark tile", ...toggle }];
+    return [{ action: "Mark", target: TILE, select: toggle }];
   }
   const label = () => {
     const typed = prompt("Label the tile", marker.label ?? "");
     if (typed !== null) {
-      markers.setLabel(region, t, typed.trim());
+      markers.setLabel(place, typed.trim());
     }
   };
-  const color = () => pickColor(opaqueColor(marker.color), (picked) => markers.setColor(region, t, picked));
-  return [
-    { action: "Unmark tile", ...toggle },
+  const color = () => openColorPopover(marker.color, editorAt, (picked) => markers.setColor(place, picked));
+  const submenu: MenuEntry[] = [
+    { action: "Unmark", target: null, select: toggle },
     { action: "Label", target: null, select: label },
     { action: "Color", target: null, select: color },
+    {
+      action: `Per-role: ${marker.roles?.join(", ") ?? "off"}`,
+      target: null,
+      select: () => markers.togglePerRole(place),
+    },
+    {
+      action: `Per-wave: ${marker.waves?.join(", ") ?? "off"}`,
+      target: null,
+      select: () => markers.togglePerWave(place),
+    },
   ];
+  return [{ action: "Marked", target: TILE, select: () => {}, submenu }];
 }
 
 /** Returns the option to show the tile's line of sight, or to hide it if already shown. */
 export function losEntry(los: LosMarker, region: number, t: Tile): MenuEntry {
   const action = los.isMarked(region, t) ? "Unmark LOS" : "Mark LOS";
   return { action, target: null, select: () => los.toggle(region, t) };
-}
-
-// opens the browser's color picker, and reports the color picked as an opaque "#AARRGGBB"
-function pickColor(current: string, onPicked: (argb: string) => void): void {
-  const input = document.createElement("input");
-  input.type = "color";
-  input.value = current;
-  input.className = "color-picker";
-  input.addEventListener("change", () => {
-    onPicked(`#FF${input.value.slice(1).toUpperCase()}`);
-    input.remove();
-  });
-  input.addEventListener("blur", () => input.remove());
-  // the picker opens next to its input, which browsers need in the page
-  document.body.append(input);
-  input.click();
 }

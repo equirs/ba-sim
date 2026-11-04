@@ -1,6 +1,6 @@
 import type { Point } from "../render/camera";
 import type { MenuEntry } from "../ui/context-menu";
-import type { BitmapFont } from "./bitmap-font";
+import type { BitmapFont, TextRun } from "./bitmap-font";
 import type { GuiCanvas, Size } from "./gui-canvas";
 import { menuRuns, WHITE } from "./menu-text";
 
@@ -20,10 +20,13 @@ const HOVER_ABOVE = 13;
 const HOVER_BELOW = 3;
 // how far the pointer can stray outside the menu before it closes
 const CLOSE_MARGIN = 10;
+// how long the pointer rests on another line before an open submenu closes
+const SUBMENU_SWITCH_MS = 300;
 
 const CANCEL: MenuEntry = { action: "Cancel", target: null, select: () => {} };
 
-interface OpenMenu {
+interface MenuBox {
+  readonly title: string;
   readonly entries: readonly MenuEntry[];
   readonly x: number;
   readonly y: number;
@@ -31,9 +34,17 @@ interface OpenMenu {
   readonly height: number;
 }
 
+interface OpenSubmenu {
+  readonly line: number;
+  readonly box: MenuBox;
+}
+
 /** The client's right-click menu, drawn on the interface canvas. Its last line is always Cancel. */
 export class RightClickMenu {
-  private shown: OpenMenu | null = null;
+  private shown: MenuBox | null = null;
+  private view: Size = { width: 0, height: 0 };
+  private submenu: OpenSubmenu | null = null;
+  private nextLine: { readonly line: number; readonly at: number } | null = null;
 
   constructor(private readonly font: BitmapFont) {}
 
@@ -43,23 +54,46 @@ export class RightClickMenu {
 
   /** Opens the menu centered on the point and kept inside the view, as the client places it. */
   open(entries: readonly MenuEntry[], point: Point, view: Size): void {
+    this.close();
+    this.view = view;
     const lines = [...entries, CANCEL];
-    const widest = Math.max(this.font.width(TITLE), ...lines.map((line) => this.textWidth(line)));
-    const width = widest + PADDING;
-    const height = lines.length * LINE_HEIGHT + FRAME_HEIGHT;
+    const { width, height } = this.sizeOf(TITLE, lines);
     const x = clamp(point.x - width / 2, 0, view.width - width);
     const y = clamp(point.y, 0, view.height - height);
-    this.shown = { entries: lines, x: Math.round(x), y: Math.round(y), width, height };
+    this.shown = { title: TITLE, entries: lines, x: Math.round(x), y: Math.round(y), width, height };
   }
 
   close(): void {
     this.shown = null;
+    this.submenu = null;
+    this.nextLine = null;
   }
 
-  /** Returns the line under the point, if any. */
-  entryAt(point: Point): MenuEntry | null {
+  /** Opens or closes the submenu for the pointer. A line with a submenu opens it at once, unless another is open. */
+  hover(point: Point, now: number): void {
     const menu = this.shown;
-    return menu?.entries.find((_, i) => hovers(menu, i, point)) ?? null;
+    if (menu === null || (this.submenu !== null && isNearBox(this.submenu.box, point))) {
+      return;
+    }
+    const line = menu.entries.findIndex((_, i) => hovers(menu, i, point));
+    if (line === -1 || line === this.submenu?.line) {
+      return;
+    }
+    if (this.nextLine?.line !== line) {
+      this.nextLine = { line, at: now + (this.submenu === null ? 0 : SUBMENU_SWITCH_MS) };
+    }
+    if (this.nextLine.at <= now) {
+      this.nextLine = null;
+      this.submenu = this.submenuOf(menu, line);
+    }
+  }
+
+  /** Returns the line under the point, if any, with the submenu's lines on top. */
+  entryAt(point: Point): MenuEntry | null {
+    const box = this.submenu?.box;
+    const line = box?.entries.find((_, i) => hovers(box, i, point));
+    const menu = this.shown;
+    return line ?? menu?.entries.find((_, i) => hovers(menu, i, point)) ?? null;
   }
 
   /** The menu's top line, which is its left-click option. */
@@ -67,23 +101,24 @@ export class RightClickMenu {
     return this.shown?.entries[0] ?? null;
   }
 
-  /** Returns whether the point is close enough to the menu to keep it open. */
+  /** Returns whether the point is close enough to the menu or its submenu to keep them open. */
   isNear(point: Point): boolean {
-    const menu = this.shown;
     return (
-      menu !== null &&
-      point.x >= menu.x - CLOSE_MARGIN &&
-      point.x <= menu.x + menu.width + CLOSE_MARGIN &&
-      point.y >= menu.y - CLOSE_MARGIN &&
-      point.y <= menu.y + menu.height + CLOSE_MARGIN
+      (this.shown !== null && isNearBox(this.shown, point)) ||
+      (this.submenu !== null && isNearBox(this.submenu.box, point))
     );
   }
 
-  draw({ ctx }: GuiCanvas, pointer: Point | null): void {
-    const menu = this.shown;
-    if (menu === null) {
-      return;
+  draw(canvas: GuiCanvas, pointer: Point | null): void {
+    if (this.shown !== null) {
+      this.drawBox(canvas, this.shown, pointer);
     }
+    if (this.submenu !== null) {
+      this.drawBox(canvas, this.submenu.box, pointer);
+    }
+  }
+
+  private drawBox({ ctx }: GuiCanvas, menu: MenuBox, pointer: Point | null): void {
     const { x, y, width, height } = menu;
     ctx.fillStyle = BROWN;
     ctx.fillRect(x, y, width, height);
@@ -91,29 +126,62 @@ export class RightClickMenu {
     ctx.fillRect(x + 1, y + 1, width - 2, 16);
     ctx.strokeStyle = BLACK;
     ctx.strokeRect(x + 1.5, y + 18.5, width - 3, height - 20);
-    this.font.draw(ctx, [{ text: TITLE, color: BROWN }], { x: x + TEXT_INSET, y: y + 14 }, false);
+    this.font.draw(ctx, [{ text: menu.title, color: BROWN }], { x: x + TEXT_INSET, y: y + 14 }, false);
     menu.entries.forEach((entry, i) => {
       const color = pointer !== null && hovers(menu, i, pointer) ? HOVERED : WHITE;
-      this.font.draw(ctx, menuRuns(entry, color), { x: x + TEXT_INSET, y: y + baseline(i) });
+      this.font.draw(ctx, lineRuns(entry, color), { x: x + TEXT_INSET, y: y + baseline(i) });
     });
+  }
+
+  // beside the parent menu, on its left when the right has no room, as the client places it
+  private submenuOf(menu: MenuBox, line: number): OpenSubmenu | null {
+    const parent = menu.entries[line];
+    if (parent?.submenu === undefined) {
+      return null;
+    }
+    const title = parent.target?.name ?? "";
+    const { width, height } = this.sizeOf(title, parent.submenu);
+    const right = menu.x + menu.width;
+    const x = right + width > this.view.width ? Math.max(menu.x - width, 0) : right;
+    const y = clamp(menu.y + line * LINE_HEIGHT, 0, this.view.height - height);
+    return { line, box: { title, entries: parent.submenu, x, y, width, height } };
+  }
+
+  private sizeOf(title: string, lines: readonly MenuEntry[]): Size {
+    const widest = Math.max(this.font.width(title), ...lines.map((line) => this.textWidth(line)));
+    return { width: widest + PADDING, height: lines.length * LINE_HEIGHT + FRAME_HEIGHT };
   }
 
   private textWidth(entry: MenuEntry): number {
     return this.font.width(
-      menuRuns(entry)
+      lineRuns(entry, WHITE)
         .map((run) => run.text)
         .join(""),
     );
   }
 }
 
+function lineRuns(entry: MenuEntry, color: string): TextRun[] {
+  const runs = menuRuns(entry, color);
+  return entry.submenu === undefined ? runs : [...runs, { text: " >", color }];
+}
+
 function baseline(line: number): number {
   return FIRST_BASELINE + line * LINE_HEIGHT;
 }
 
-function hovers(menu: OpenMenu, line: number, point: Point): boolean {
+function hovers(menu: MenuBox, line: number, point: Point): boolean {
   const y = menu.y + baseline(line);
   return point.x > menu.x && point.x < menu.x + menu.width && point.y > y - HOVER_ABOVE && point.y < y + HOVER_BELOW;
+}
+
+function isNearBox(menu: MenuBox, point: Point): boolean {
+  return (
+    point.x >= menu.x - CLOSE_MARGIN &&
+    point.x <= menu.x + menu.width + CLOSE_MARGIN &&
+    point.y >= menu.y - CLOSE_MARGIN &&
+    point.y <= menu.y + menu.height + CLOSE_MARGIN
+  );
 }
 
 function clamp(value: number, min: number, max: number): number {

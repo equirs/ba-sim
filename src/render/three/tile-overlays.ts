@@ -9,7 +9,7 @@ import {
   MeshBasicMaterial,
   type Vector3,
 } from "three";
-import { opaqueColor, type TileMarker } from "../../markers/tile-markers";
+import { alphaOf, opaqueColor } from "../../markers/marker-color";
 import type { Tile } from "../../sim/tile";
 import { LOS_OPACITY, PALETTE } from "../palette";
 import { trapOutlines } from "../trap-outlines";
@@ -32,9 +32,8 @@ export class TileOverlays {
 
   /** Draws the frame's overlays and returns labels for the tile markers. */
   update(
-    { game, player, preview, hoveredTile, editorTiles, sightLines }: Frame,
+    { game, player, preview, hoveredTile, editorTiles, markers, sightLines }: Frame,
     terrain: Terrain,
-    markers: readonly TileMarker[],
     options: DisplayOptions,
   ): Label[] {
     if (sightLines !== null) {
@@ -49,8 +48,10 @@ export class TileOverlays {
     }
     const labels = markers.map((marker) => {
       const t = { x: marker.regionX, y: marker.regionY };
-      this.outline(terrain, t, opaqueColor(marker.color));
-      return { text: marker.label ?? "", at: terrain.tileCenter(t, 0.3), color: opaqueColor(marker.color) };
+      const color = opaqueColor(marker.color);
+      this.outline(terrain, t, color, alphaOf(marker.color) / 255);
+      // RuneLite draws labels opaque whatever the marker's alpha
+      return { text: marker.label ?? "", at: terrain.tileCenter(t, 0.3), color };
     });
     if (options.outlineDamagedTraps) {
       trapOutlines(game.traps).forEach(({ tile, color }) => this.outline(terrain, tile, color));
@@ -81,12 +82,14 @@ export class TileOverlays {
   }
 
   // a square slightly inset from the tile's edges, so neighboring outlines stay apart
-  private outline(terrain: Terrain, t: Tile, color: string): void {
+  private outline(terrain: Terrain, t: Tile, color: string, opacity = 1): void {
     const loop = this.outlines.take();
     const [near, far] = [OUTLINE_INSET, 1 - OUTLINE_INSET];
     const corner = (dx: number, dy: number) => terrain.at({ x: t.x + dx, y: t.y + dy });
     setPoints(loop.geometry, [corner(near, near), corner(far, near), corner(far, far), corner(near, far)]);
-    (loop.material as LineBasicMaterial).color.set(color);
+    const material = loop.material as LineBasicMaterial;
+    material.color.set(color);
+    material.opacity = opacity;
   }
 }
 

@@ -181,6 +181,14 @@
           <summary>Ground Markers<input type="checkbox" role="switch" class="plugin__switch"
               data-setting="plugin-ground-markers" aria-label="Enable Ground Markers" checked /></summary>
           <fieldset class="plugin__settings">
+            <label class="panel__row"><span class="panel__label">Tile color</span>
+              <input type="color" data-markers="color" /></label>
+            <label class="panel__row"><span class="panel__label">Opacity</span>
+              <input type="range" min="0" max="255" data-markers="alpha" /></label>
+            <label class="panel__check"><input type="checkbox" data-markers="per-role" /> Mark new tiles per
+              role</label>
+            <label class="panel__check"><input type="checkbox" data-markers="per-wave" /> Mark new tiles per
+              wave</label>
             <div class="panel__buttons panel__buttons--three">
               <button type="button" class="button" data-markers="export">Copy</button>
               <button type="button" class="button" data-markers="import">Paste</button>

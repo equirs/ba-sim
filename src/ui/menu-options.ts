@@ -7,7 +7,7 @@ import type { Tile } from "../sim/tile";
 /** What a menu option acts on, which the client colors by kind. */
 export interface MenuTarget {
   readonly name: string;
-  readonly kind: "item" | "object" | "npc" | "player";
+  readonly kind: "item" | "object" | "npc" | "player" | "tile";
 }
 
 /** A menu line's words: what it does, and what to, if anything. */

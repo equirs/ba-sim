@@ -1,8 +1,10 @@
 import type { TileMarkers } from "../markers/tile-markers";
+import { ColorAlphaInputs } from "./color-alpha";
 import { required } from "./dom";
 
-/** Binds copying, pasting and clearing tile markers in RuneLite's ground marker JSON. */
+/** Binds new markers' settings, and copying, pasting and clearing tile markers in RuneLite's ground marker JSON. */
 export function bindMarkersPanel(root: HTMLElement, markers: TileMarkers): void {
+  bindDefaults(root, markers);
   const status = required(root, "[data-markers=status]");
   const show = (text: string) => {
     status.textContent = text;
@@ -31,4 +33,23 @@ export function bindMarkersPanel(root: HTMLElement, markers: TileMarkers): void 
       show("Removed all markers.");
     }
   });
+}
+
+function bindDefaults(root: HTMLElement, markers: TileMarkers): void {
+  const color = new ColorAlphaInputs(
+    required<HTMLInputElement>(root, "[data-markers=color]"),
+    required<HTMLInputElement>(root, "[data-markers=alpha]"),
+    (argb) => markers.setDefaults({ color: argb }),
+  );
+  const perRole = required<HTMLInputElement>(root, "[data-markers=per-role]");
+  const perWave = required<HTMLInputElement>(root, "[data-markers=per-wave]");
+  perRole.addEventListener("change", () => markers.setDefaults({ perRole: perRole.checked }));
+  perWave.addEventListener("change", () => markers.setDefaults({ perWave: perWave.checked }));
+  const show = () => {
+    color.argb = markers.defaults.color;
+    perRole.checked = markers.defaults.perRole;
+    perWave.checked = markers.defaults.perWave;
+  };
+  markers.onDefaultsChange(show);
+  show();
 }

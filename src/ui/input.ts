@@ -12,7 +12,7 @@ import type { Tile } from "../sim/tile";
 import { ContextMenu, type MenuEntry } from "./context-menu";
 import { highlightedTarget } from "./interact-highlight";
 import type { ItemSelection } from "./item-selection";
-import { losEntry, markerEntries } from "./marker-menu";
+import { losEntry, markerEntries, markerScope } from "./marker-menu";
 import { menuOptions, type MenuOption } from "./menu-options";
 
 const ZOOM_STEP = 1.1;
@@ -31,7 +31,7 @@ export interface ViewInputParts {
 /**
  * Turns clicks on the views into queued commands, with OSRS left-click and right-click menu behavior. The client's
  * interface takes clicks where it covers the view: its inventory items can be dragged to other slots, and a click on
- * its minimap walks there. Shift makes a left-click on a tile walk, and adds RuneLite's "Mark tile" option and a
+ * its minimap walks there. Shift makes a left-click on a tile walk, and adds RuneLite's "Mark Tile" option and a
  * "Mark LOS" option to the right-click menu.
  */
 export class ViewInput {
@@ -225,7 +225,7 @@ export class ViewInput {
     }));
     const t = this.tileAt(point);
     if (shift && t !== null) {
-      entries.push(...this.markingEntries(t));
+      entries.push(...this.markingEntries(t, point));
     }
     const gui = this.parts.gui();
     if (gui === null) {
@@ -235,11 +235,14 @@ export class ViewInput {
     }
   }
 
-  private markingEntries(t: Tile): MenuEntry[] {
+  private markingEntries(t: Tile, point: Point): MenuEntry[] {
     const { display, markers, los, timeline } = this.parts;
     const { region } = timeline.game;
+    const place = { region, tile: t, ...markerScope(timeline) };
+    const bounds = this.area.getBoundingClientRect();
+    const pagePoint = { x: bounds.left + point.x, y: bounds.top + point.y };
     return [
-      ...(display.showGroundMarkers ? markerEntries(markers, region, t) : []),
+      ...(display.showGroundMarkers ? markerEntries(markers, place, pagePoint) : []),
       ...(display.showMarkedLos ? [losEntry(los, region, t)] : []),
     ];
   }

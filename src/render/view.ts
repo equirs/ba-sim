@@ -87,8 +87,8 @@ export interface Frame {
   readonly hoveredTile: Tile | null;
   /** The tiles the script editor points at, e.g. a `tile(x, y)` under its pointer or cursor. */
   readonly editorTiles: readonly Tile[];
-  /** The tiles scripts have marked, drawn as ground markers. */
-  readonly scriptMarks: readonly TileMarker[];
+  /** The ground markers to draw, including the tiles scripts have marked. */
+  readonly markers: readonly TileMarker[];
   /** The tiles an NPC on the LOS-marked tile can see, if one is marked in this region. */
   readonly sightLines: SightLines | null;
   /** The outlines to draw, in order. */

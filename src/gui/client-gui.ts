@@ -221,6 +221,9 @@ export class ClientGui {
       transparent: this.display.transparentSidePanel,
     });
     if (this.menu.isOpen) {
+      if (pointer !== null) {
+        this.menu.hover(pointer, now);
+      }
       this.menu.draw(canvas, pointer);
     } else {
       this.drawHoverText(canvas, options, pointer, selectedSlot === null ? null : (slots[selectedSlot] ?? null));

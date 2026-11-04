@@ -429,12 +429,14 @@ body {
   min-width: 0;
 }
 
-.color-picker {
+.color-popover {
   position: fixed;
-  top: 40%;
-  left: 40%;
-  width: 0;
-  height: 0;
-  opacity: 0;
-  pointer-events: none;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid #000;
 }
