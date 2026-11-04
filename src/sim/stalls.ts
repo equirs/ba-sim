@@ -7,9 +7,10 @@ export interface Stall {
   readonly keepsDestination?: true;
 }
 
-// lengths from the stall table in the plan doc; the Uri emote's is unverified
+// "in combat" stalls work during combat, and "after the HP bar is gone" means 5s after combat
+// after a bank pin stall, enter the pin correctly and relog to reset the counter and avoid a 10 minute lock
 const STALL_TABLE = {
-  "achievement-cape": { ticks: 32, cape: true },
+  "achievement-cape": { ticks: 32, cape: true }, // needs 2 clear tiles south of the player
   "cooking-cape": { ticks: 25, cape: true },
   "smithing-cape": { ticks: 20, cape: true },
   "woodcutting-cape": { ticks: 20, cape: true },
@@ -37,17 +38,17 @@ const STALL_TABLE = {
   "slayer-cape": { ticks: 5, cape: true },
   "magic-cape": { ticks: 5, cape: true },
   "thieving-cape": { ticks: 5, cape: true },
-  "mind-shield": { ticks: 1, keepsDestination: true },
+  "mind-shield": { ticks: 1, keepsDestination: true }, // in combat
   commorb: { ticks: 2, keepsDestination: true },
-  "nuffs-study": { ticks: 2, keepsDestination: true },
-  shrink: { ticks: 3, keepsDestination: true },
-  "book-of-egg": { ticks: 6 },
-  "uri-emote": { ticks: 13 },
-  "fetch-rock": { ticks: 18 },
-  "stay-rock": { ticks: 17 },
-  "stroke-rock": { ticks: 5 },
-  "wrong-pin-2x": { ticks: 20, keepsDestination: true },
-  "wrong-pin-3x": { ticks: 30, keepsDestination: true },
+  "nuffs-study": { ticks: 2, keepsDestination: true }, // in combat
+  shrink: { ticks: 3, keepsDestination: true }, // in combat
+  "book-of-egg": { ticks: 6 }, // in combat
+  "uri-emote": { ticks: 13 }, // unverified length
+  "fetch-rock": { ticks: 18 }, // interface first; after the HP bar is gone
+  "stay-rock": { ticks: 17 }, // interface first; after the HP bar is gone
+  "stroke-rock": { ticks: 5 }, // interface first; after the HP bar is gone
+  "wrong-pin-2x": { ticks: 20, keepsDestination: true }, // interface first; in combat
+  "wrong-pin-3x": { ticks: 30, keepsDestination: true }, // interface first; in combat
 } as const satisfies Record<string, Stall>;
 
 export type StallName = keyof typeof STALL_TABLE;
