@@ -72,7 +72,7 @@ describe("nextCall", () => {
     const rng = new Rng(3);
     for (const food of FOODS) {
       for (let i = 0; i < 20; i++) {
-        expect(nextCall(food, rng)).not.toBe(food);
+        expect(nextCall(food, rng, FOODS)).not.toBe(food);
       }
     }
   });

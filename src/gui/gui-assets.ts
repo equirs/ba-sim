@@ -3,7 +3,19 @@ import { arenaRegion } from "../sim/map/arenas";
 import { BitmapFont, type FontExport } from "./bitmap-font";
 import { ALL_SPRITES, FRAMED_SPRITES } from "./sprites";
 
-const ITEMS: readonly ItemKind[] = ["horn", "crackers", "tofu", "worms", "logs", "hammer"];
+const ITEMS: readonly ItemKind[] = [
+  "horn",
+  "healer-horn",
+  "vial",
+  "crackers",
+  "tofu",
+  "worms",
+  "poisoned-tofu",
+  "poisoned-worms",
+  "poisoned-meat",
+  "logs",
+  "hammer",
+];
 // the arenas of waves 1-9 and wave 10, whose minimaps the minimap export writes
 const MINIMAP_REGIONS = [arenaRegion(1), arenaRegion(10)];
 // cache font ids

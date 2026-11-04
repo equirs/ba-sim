@@ -9,6 +9,9 @@ export { EAST_TRAP, HAMMER_SPAWN, WEST_TRAP } from "./scripting/module/tiles";
 /** The tile players stand on to use the defender dispenser, which is the object south of it. */
 export const DEFENDER_DISPENSER = tile(34, 15);
 export const DEFENDER_DISPENSER_OBJECT = tile(34, 14);
+/** The tile players stand on to use the healer dispenser, which is the object south of it. */
+export const HEALER_DISPENSER = tile(35, 15);
+export const HEALER_DISPENSER_OBJECT = tile(35, 14);
 /** The row of the runner exit cave. A runner standing on it at the start or middle of its cycle escapes. */
 export const ESCAPE_ROW = 14;
 
@@ -31,7 +34,6 @@ export const WAVES_ONE_TO_NINE: ArenaLayout = {
   startSlots: [tile(31, 18), tile(30, 17), tile(32, 17), tile(29, 16), tile(33, 16)],
   logSpawns: LOG_SPAWNS,
   runnerSpawn: RUNNER_SPAWN,
-  // from BaSim; not yet seen in game logs
   healerSpawn: tile(42, 45),
   blughRow: EAST_TRAP.y + 4,
   eastLimit: EAST_TRAP.x,

@@ -1,17 +1,30 @@
 export const FOODS = ["crackers", "tofu", "worms"] as const;
 
 export type Food = (typeof FOODS)[number];
-export type ItemKind = Food | "horn" | "logs" | "hammer";
+/** The healer's foods, in the order the healer dispenser hands them out. */
+export const POISON_FOODS = ["poisoned-tofu", "poisoned-worms", "poisoned-meat"] as const;
+export type PoisonFood = (typeof POISON_FOODS)[number];
+
+export type ItemKind = Food | PoisonFood | "horn" | "healer-horn" | "vial" | "logs" | "hammer";
 
 export const ITEM_NAMES: Record<ItemKind, string> = {
   crackers: "Crackers",
   tofu: "Tofu",
   worms: "Worms",
+  "poisoned-tofu": "Poisoned tofu",
+  "poisoned-worms": "Poisoned worms",
+  "poisoned-meat": "Poisoned meat",
   horn: "Horn",
+  "healer-horn": "Healer horn",
+  vial: "Healing vial",
   logs: "Logs",
   hammer: "Hammer",
 };
 
 export function isFood(kind: ItemKind): kind is Food {
   return (FOODS as readonly string[]).includes(kind);
+}
+
+export function isPoisonFood(kind: ItemKind): kind is PoisonFood {
+  return (POISON_FOODS as readonly string[]).includes(kind);
 }

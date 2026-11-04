@@ -1,12 +1,13 @@
-import { DEFENDER_DISPENSER_OBJECT } from "../sim/arena-layout";
+import { DEFENDER_DISPENSER_OBJECT, HEALER_DISPENSER_OBJECT } from "../sim/arena-layout";
 import type { Game } from "../sim/game";
 import type { Tile } from "../sim/tile";
 import type { Camera } from "./camera";
 import { PALETTE } from "./palette";
 
-/** Draws the defender dispenser and each trap. */
+/** Draws the defender and healer dispensers and each trap. */
 export function paintObjects(ctx: CanvasRenderingContext2D, camera: Camera, game: Game): void {
   paintObject(ctx, camera, DEFENDER_DISPENSER_OBJECT, PALETTE.dispenser);
+  paintObject(ctx, camera, HEALER_DISPENSER_OBJECT, PALETTE.healerDispenser);
   const corner = camera.tileCorner(DEFENDER_DISPENSER_OBJECT);
   const size = camera.tileSize;
   ctx.fillStyle = PALETTE.dispenser;

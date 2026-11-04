@@ -31,3 +31,21 @@ describe("menu options", () => {
     expect(menuOptions(game, [{ kind: "trap", trap: "east" }], null).map(menuLabel)).toEqual(["Fix Broken trap"]);
   });
 });
+
+describe("menuOptions with a selected food", () => {
+  it("offersUsingItOnHealersOnly", () => {
+    const { game } = testGame();
+    const options = menuOptions(game, [{ kind: "healer", id: 2 }, { kind: "dispenser" }], null, "poisoned-tofu");
+    expect(options.map(menuLabel)).toEqual(["Use Poisoned tofu -> Penance Healer"]);
+    expect(options[0]!.command).toEqual({
+      type: "interact",
+      target: { kind: "healer", id: 2, food: "poisoned-tofu" },
+    });
+  });
+
+  it("listsTheHealerDispenserOptionsWithoutOne", () => {
+    const { game } = testGame();
+    const options = menuOptions(game, [{ kind: "healer-dispenser" }], null);
+    expect(options.map(({ action }) => action)).toEqual(["Stock-Up", "Take-Tofu", "Take-Worms", "Take-Meat"]);
+  });
+});

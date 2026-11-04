@@ -1,4 +1,4 @@
-import type { DefenderScriptInfo, Params, TeammateScriptInfo } from "./api";
+import type { DefenderScriptInfo, HealerScriptInfo, Params, TeammateScriptInfo } from "./api";
 
 /**
  * Returns the defender script info as given, typing `run`'s values from the params. Default-export the result.
@@ -24,6 +24,28 @@ import type { DefenderScriptInfo, Params, TeammateScriptInfo } from "./api";
 export function defenderScript<P extends Params = Record<never, never>>(
   info: DefenderScriptInfo<P>,
 ): DefenderScriptInfo<P> {
+  return info;
+}
+
+/**
+ * Returns the healer script info as given, typing `run`'s values from the params. Default-export the result.
+ *
+ * @example
+ * ```ts
+ * import { healerScript } from "ba-sim";
+ *
+ * export default healerScript({
+ *   id: "my-healer",
+ *   name: "My healer",
+ *   role: "healer",
+ *   waves: [1],
+ *   *run(h) {
+ *     yield* h.stockPoison();
+ *   },
+ * });
+ * ```
+ */
+export function healerScript<P extends Params = Record<never, never>>(info: HealerScriptInfo<P>): HealerScriptInfo<P> {
   return info;
 }
 

@@ -6,6 +6,9 @@ import type { ClickTarget, DisplayOptions } from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { Target } from "../sim/commands";
+import type { Role } from "../sim/game";
+import { isPoisonFood, type PoisonFood } from "../sim/items";
+import { SEAT_ROLES } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
 import { ContextMenu, type MenuEntry } from "./context-menu";
 import { losEntry, markerEntries } from "./marker-menu";
@@ -32,6 +35,8 @@ export interface ViewInputParts {
 export class ViewInput {
   private readonly menu: ContextMenu;
   private pointer: { readonly point: Point; readonly shift: boolean } | null = null;
+  // the inventory food chosen with Use, which the next click uses or cancels
+  private selected: { readonly slot: number; readonly food: PoisonFood } | null = null;
 
   constructor(
     private readonly area: HTMLElement,
@@ -112,7 +117,8 @@ export class ViewInput {
     const options = this.optionsAt(point, event.shiftKey);
     if (event.button === 0) {
       this.menu.close();
-      const top = options[0];
+      const top = this.selected === null ? options[0] : options.find(({ command }) => command.type === "interact");
+      this.select(null);
       if (top !== undefined) {
         this.parts.timeline.push(top.command);
         this.parts.gui()?.cross.show(top.command, point, performance.now());
@@ -172,14 +178,23 @@ export class ViewInput {
       return;
     }
     const point = this.pointIn(event);
-    const result = gui.drag.release(gui.slotAt(point), point, event.timeStamp);
+    const slot = gui.slotAt(point);
+    const result = gui.drag.release(slot, point, event.timeStamp);
     if (result?.kind === "swap") {
       this.parts.timeline.push({ type: "swap", from: result.from, to: result.to });
     } else if (result?.kind === "click") {
-      const top = this.optionsAt(point, event.shiftKey)[0];
-      if (top !== undefined) {
-        this.parts.timeline.push(top.command);
-      }
+      this.clickItem(point, slot, event.shiftKey);
+    }
+  }
+
+  // a healer's food is selected to use, and any other item takes its top option
+  private clickItem(point: Point, slot: number | null, shift: boolean): void {
+    if (!shift && this.selectFood(slot)) {
+      return;
+    }
+    const top = this.optionsAt(point, shift)[0];
+    if (top !== undefined) {
+      this.parts.timeline.push(top.command);
     }
   }
 
@@ -187,7 +202,10 @@ export class ViewInput {
   private openMenu(point: Point, options: readonly MenuOption[], shift: boolean): void {
     const entries: MenuEntry[] = options.map((option) => ({
       ...option,
-      select: () => this.parts.timeline.push(option.command),
+      select: () => {
+        this.select(null);
+        this.parts.timeline.push(option.command);
+      },
     }));
     const t = this.tileAt(point);
     if (shift && t !== null) {
@@ -227,10 +245,31 @@ export class ViewInput {
     const targets = this.parts.views.active.targetsAt(point, timeline.game);
     const options = menuOptions(
       timeline.game,
-      timeline.seat === "defender" ? targets : targets.filter(isGroundItems),
-      this.tileAt(point),
+      targets.filter((target) => roleCanClick(SEAT_ROLES[timeline.seat], target)),
+      // the client offers no walk while an item is selected, and a click off a target cancels it
+      this.selected === null ? this.tileAt(point) : null,
+      this.selected?.food ?? null,
     );
     return shift ? shiftWalk(options) : options;
+  }
+
+  // selects a healer's poisoned food in the slot, as the client's Use option does, and returns whether it did
+  private selectFood(slot: number | null): boolean {
+    const { timeline } = this.parts;
+    const item = slot === null ? null : (timeline.shownInventory[slot] ?? null);
+    if (slot === null || SEAT_ROLES[timeline.seat] !== "healer" || item === null || !isPoisonFood(item)) {
+      return false;
+    }
+    this.select(this.selected?.slot === slot ? null : { slot, food: item });
+    return true;
+  }
+
+  private select(selected: { readonly slot: number; readonly food: PoisonFood } | null): void {
+    this.selected = selected;
+    const gui = this.parts.gui();
+    if (gui !== null) {
+      gui.selectedSlot = selected?.slot ?? null;
+    }
   }
 
   // the tile under the point, unless the client's interface covers it
@@ -251,7 +290,16 @@ function shiftWalk(options: readonly MenuOption[]): MenuOption[] {
   return walk === undefined ? [...options] : [walk, ...options.filter((option) => option !== walk)];
 }
 
-// only the defender can stock from the dispenser or fix traps
-function isGroundItems(target: ClickTarget): boolean {
-  return target.kind === "ground-items";
+// only the defender stocks from their dispenser and fixes traps, and only healers use poisoned food
+function roleCanClick(role: Role, target: ClickTarget): boolean {
+  switch (target.kind) {
+    case "ground-items":
+      return true;
+    case "dispenser":
+    case "trap":
+      return role === "defender";
+    case "healer-dispenser":
+    case "healer":
+      return role === "healer";
+  }
 }

@@ -4,10 +4,12 @@ import { Animator, toClips, type ExportedAnimations, type ModelAnimations } from
 // the cache export writes one file per model, named as the 3D view uses them
 const MODEL_FILES = {
   runner: "runner",
+  healer: "healer",
   brokenTrap: "trap-0",
   damagedTrap: "trap-1",
   trap: "trap-2",
   dispenser: "dispenser",
+  healerDispenser: "healer-dispenser",
   crackers: "crackers",
   tofu: "tofu",
   worms: "worms",
@@ -23,6 +25,7 @@ const MODEL_FILES = {
 // models with animations, which the cache export writes to <file>.anims.json
 const ANIMATED: readonly CacheModelName[] = [
   "runner",
+  "healer",
   "defenderPlayer",
   "attackerPlayer",
   "healerPlayer",

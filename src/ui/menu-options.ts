@@ -1,13 +1,13 @@
 import type { ClickTarget } from "../render/view";
 import type { Command, TrapName } from "../sim/commands";
 import type { Game } from "../sim/game";
-import { ITEM_NAMES } from "../sim/items";
+import { ITEM_NAMES, type PoisonFood } from "../sim/items";
 import type { Tile } from "../sim/tile";
 
 /** What a menu option acts on, which the client colors by kind. */
 export interface MenuTarget {
   readonly name: string;
-  readonly kind: "item" | "object";
+  readonly kind: "item" | "object" | "npc";
 }
 
 /** A menu line's words: what it does, and what to, if anything. */
@@ -29,12 +29,33 @@ export function menuLabel({ action, target }: MenuText): string {
  * Returns the right-click options for the targets under the pointer and the tile there, top first. The top option is
  * the left-click action.
  */
-export function menuOptions(game: Game, targets: readonly ClickTarget[], t: Tile | null): MenuOption[] {
-  const options = targets.flatMap((target) => targetOptions(game, target));
+export function menuOptions(
+  game: Game,
+  targets: readonly ClickTarget[],
+  t: Tile | null,
+  selected: PoisonFood | null = null,
+): MenuOption[] {
+  const options = targets.flatMap((target) =>
+    selected === null ? targetOptions(game, target) : useOptions(target, selected),
+  );
   if (t !== null) {
     options.push({ action: "Walk here", target: null, command: { type: "walk", target: t } });
   }
   return options;
+}
+
+// a selected item's menu only lists what it can be used on
+function useOptions(target: ClickTarget, food: PoisonFood): MenuOption[] {
+  if (target.kind !== "healer") {
+    return [];
+  }
+  return [
+    {
+      action: `Use ${ITEM_NAMES[food]} ->`,
+      target: { name: "Penance Healer", kind: "npc" },
+      command: { type: "interact", target: { kind: "healer", id: target.id, food } },
+    },
+  ];
 }
 
 function targetOptions(game: Game, target: ClickTarget): MenuOption[] {
@@ -53,9 +74,28 @@ function targetOptions(game: Game, target: ClickTarget): MenuOption[] {
           command: { type: "interact", target: { kind: "dispenser" } },
         },
       ];
+    case "healer-dispenser":
+      return healerDispenserOptions();
+    case "healer":
+      return [];
     case "trap":
       return fixOptions(game, target.trap);
   }
+}
+
+function healerDispenserOptions(): MenuOption[] {
+  const target = { name: "Healer item machine", kind: "object" } as const;
+  const take = (food: PoisonFood, action: string): MenuOption => ({
+    action,
+    target,
+    command: { type: "interact", target: { kind: "healer-dispenser", take: food } },
+  });
+  return [
+    { action: "Stock-Up", target, command: { type: "interact", target: { kind: "healer-dispenser" } } },
+    take("poisoned-tofu", "Take-Tofu"),
+    take("poisoned-worms", "Take-Worms"),
+    take("poisoned-meat", "Take-Meat"),
+  ];
 }
 
 function fixOptions(game: Game, name: TrapName): MenuOption[] {

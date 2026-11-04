@@ -1,4 +1,4 @@
-import type { Clicks, DefenderApi, GameView, PlayerApi, PlayerView } from "../module/core/api";
+import type { Clicks, DefenderApi, GameView, HealerApi, PlayerApi, PlayerView, Role } from "../module/core/api";
 
 /**
  * How a sandboxed script reaches an API member: a property read (`get`), a call that only reads (`read`), a call with
@@ -52,6 +52,9 @@ export const PLAYER_MEMBERS = {
   "game.time": "get",
   "game.wave": "get",
   "game.call": "get",
+  "game.poisonCall": "get",
+  "game.healers": "get",
+  "game.healersKilled": "get",
   "game.runners": "get",
   "game.runnersKilled": "get",
   "game.runnersLeft": "get",
@@ -68,6 +71,9 @@ export const PLAYER_MEMBERS = {
   "clicks.take": "read",
   "clicks.stock": "read",
   "clicks.repair": "read",
+  "clicks.stockPoison": "read",
+  "clicks.takePoison": "read",
+  "clicks.feed": "read",
   "clicks.drop": "read",
   "clicks.emote": "read",
   "clicks.stall": "read",
@@ -80,3 +86,17 @@ export const DEFENDER_MEMBERS = {
   stock: "step",
   repair: "step",
 } as const satisfies MembersOf<DefenderApi>;
+
+export const HEALER_MEMBERS = {
+  ...PLAYER_MEMBERS,
+  stockPoison: "step",
+  takePoison: "step",
+  feed: "step",
+} as const satisfies MembersOf<HealerApi>;
+
+const ROLE_MEMBERS: Partial<Record<Role, Members>> = { defender: DEFENDER_MEMBERS, healer: HEALER_MEMBERS };
+
+/** Returns the members a script in the role reaches. */
+export function roleMembers(role: Role): Members {
+  return ROLE_MEMBERS[role] ?? PLAYER_MEMBERS;
+}

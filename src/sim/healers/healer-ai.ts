@@ -1,0 +1,145 @@
+import type { Game } from "../game";
+import { npcCanSee } from "../map/line-of-sight";
+import { penanceStep } from "../penance-step";
+import type { Rng } from "../rng";
+import { chebyshev, sameTile, tile, type Tile } from "../tile";
+import type { Healer, HealerTarget } from "./healer";
+
+// ticks after spraying a runner before searching for a player, every tick from then on
+const PLAYER_SEARCH_DELAY = 3;
+// ticks after spraying a player before searching for a runner, and how often the search repeats
+const RUNNER_SEARCH_DELAY = 5;
+const RUNNER_SEARCH_INTERVAL = 3;
+const RUNNER_SEARCH_RANGE = 5;
+const ROAM_ODDS = 8;
+const ROAM_RADIUS = 60;
+// the most common gap from a logged death to the despawn, which varies from 2 to 5 ticks
+export const DESPAWN_TICKS = 4;
+
+/** Advances a healer one tick: poison and death first, then its targets, as Healer Mechanics and Micro describes. */
+export function tickHealer(game: Game, healer: Healer): void {
+  healer.previousPosition = healer.position;
+  if (healer.despawnIn !== null) {
+    healer.despawnIn--;
+    return;
+  }
+  healer.tickPoisonAndRegen(game.ticks);
+  if (healer.hitpoints === 0) {
+    game.healers.kill(game, healer);
+    return;
+  }
+  healer.target = validTarget(game, healer);
+  healer.target ??= search(game, healer);
+  if (healer.target !== null) {
+    pursue(game, healer, healer.target);
+  } else if (healer.lastSprayed !== null) {
+    roam(game, healer);
+  }
+}
+
+// a target runner that left the arena sends the healer to the players at once
+function validTarget(game: Game, healer: Healer): HealerTarget | null {
+  const { target } = healer;
+  if (target?.kind === "runner" && !game.runners.list.includes(target.runner)) {
+    healer.lastSprayed = "runner";
+    healer.nextSearchOn = game.ticks;
+    return null;
+  }
+  return target;
+}
+
+function search(game: Game, healer: Healer): HealerTarget | null {
+  if (healer.lastSprayed === null) {
+    return randomPlayer(game, healer);
+  }
+  if (game.ticks < healer.nextSearchOn) {
+    return null;
+  }
+  if (healer.lastSprayed === "runner") {
+    return randomPlayer(game, healer);
+  }
+  healer.nextSearchOn = game.ticks + RUNNER_SEARCH_INTERVAL;
+  return randomRunner(game, healer);
+}
+
+function randomPlayer(game: Game, healer: Healer): HealerTarget | null {
+  const players = game.participants.map(({ player }) => player);
+  const seen = players.filter((player) => npcCanSee(game.map, healer.position, player.position));
+  const player = pick(game.healerRng, seen);
+  return player === null ? null : { kind: "player", player };
+}
+
+function randomRunner(game: Game, healer: Healer): HealerTarget | null {
+  const inRange = game.runners.list.filter(
+    (runner) =>
+      !runner.dying &&
+      runner.despawnIn === null &&
+      chebyshev(healer.position, runner.position) <= RUNNER_SEARCH_RANGE &&
+      npcCanSee(game.map, healer.position, runner.position),
+  );
+  const runner = pick(game.healerRng, inRange);
+  return runner === null ? null : { kind: "runner", runner };
+}
+
+function pick<T>(rng: Rng, from: readonly T[]): T | null {
+  return from.length === 0 ? null : from[rng.nextInt(from.length)]!;
+}
+
+// a spray before the step leaves last tick's destination in place, which the healer then walks to while idle: a target
+// that ran into range leaves it up to 2 tiles away
+function pursue(game: Game, healer: Healer, target: HealerTarget): void {
+  if (spray(game, healer, target)) {
+    return;
+  }
+  healer.destination = closestAdjacentTile(game, healer.position, targetTile(target));
+  step(game, healer);
+  spray(game, healer, target);
+}
+
+function spray(game: Game, healer: Healer, target: HealerTarget): boolean {
+  const at = targetTile(target);
+  const nextTo = Math.abs(healer.position.x - at.x) + Math.abs(healer.position.y - at.y) === 1;
+  if (!nextTo || (target.kind === "player" && !npcCanSee(game.map, healer.position, at))) {
+    return false;
+  }
+  healer.target = null;
+  healer.lastSprayed = target.kind;
+  healer.sprayedOn = game.ticks;
+  healer.nextSearchOn = game.ticks + (target.kind === "player" ? RUNNER_SEARCH_DELAY : PLAYER_SEARCH_DELAY);
+  if (target.kind === "player" && !target.player.poisoned) {
+    target.player.poisoned = true;
+    game.message("You have been poisoned!", target.player);
+  }
+  return true;
+}
+
+function targetTile(target: HealerTarget): Tile {
+  return target.kind === "player" ? target.player.position : target.runner.position;
+}
+
+/**
+ * Returns the tile next to the target, north, south, east or west of it, that is closest to the healer. A healer on
+ * the target's own tile steps off in a random direction.
+ */
+function closestAdjacentTile(game: Game, from: Tile, to: Tile): Tile {
+  const around = [tile(to.x, to.y + 1), tile(to.x, to.y - 1), tile(to.x + 1, to.y), tile(to.x - 1, to.y)];
+  if (sameTile(from, to)) {
+    return around[game.healerRng.nextInt(around.length)]!;
+  }
+  const distance = (t: Tile) => (t.x - from.x) ** 2 + (t.y - from.y) ** 2;
+  return around.reduce((best, t) => (distance(t) < distance(best) ? t : best));
+}
+
+// the roam destination can be outside the arena, and the healer keeps walking toward it until it rolls another
+function roam(game: Game, healer: Healer): void {
+  if (game.healerRng.nextInt(ROAM_ODDS) === 0) {
+    const { x, y } = game.layout.healerSpawn;
+    const offset = () => game.healerRng.nextInt(2 * ROAM_RADIUS + 1) - ROAM_RADIUS;
+    healer.destination = tile(x + offset(), y + offset());
+  }
+  step(game, healer);
+}
+
+function step(game: Game, healer: Healer): void {
+  healer.position = penanceStep(game, healer.position, healer.destination);
+}

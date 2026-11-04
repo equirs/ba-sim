@@ -2,11 +2,13 @@ import { currentStack, scriptFrames } from "../line-trace";
 import type { PlayerApi } from "../player-api";
 import type { ScriptSteps } from "../script";
 import type { ParamValues, ScriptInfo } from "../script-info";
-import { DEFENDER_MEMBERS } from "./members";
+import { DEFENDER_MEMBERS, HEALER_MEMBERS } from "./members";
 
 type Method = (...args: unknown[]) => unknown;
 
-const STEPS = new Set(Object.entries(DEFENDER_MEMBERS).flatMap(([path, kind]) => (kind === "step" ? [path] : [])));
+const STEPS = new Set(
+  Object.entries({ ...DEFENDER_MEMBERS, ...HEALER_MEMBERS }).flatMap(([path, kind]) => (kind === "step" ? [path] : [])),
+);
 
 /** Returns the script info with its script given an API that records where it waits. */
 export function traced(info: ScriptInfo): ScriptInfo {

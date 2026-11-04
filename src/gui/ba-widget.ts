@@ -1,5 +1,6 @@
 import type { Game } from "../sim/game";
-import { ITEM_NAMES } from "../sim/items";
+import { isPoisonFood, ITEM_NAMES, type ItemKind, type PoisonFood } from "../sim/items";
+import type { Player } from "../sim/player";
 import { callTimerSeconds, waveSeconds } from "../sim/schedule";
 import type { GuiCanvas } from "./gui-canvas";
 import { SPRITES } from "./sprites";
@@ -19,18 +20,23 @@ const TEXT_RIGHT = 24;
 const TEXT_COLOR = "#ff981f";
 // what the game shows before a call is made
 const NO_CALL = "- - -";
+const POISON_CALL_NAMES: Record<PoisonFood, string> = {
+  "poisoned-tofu": "Pois. Tofu",
+  "poisoned-worms": "Pois. Worms",
+  "poisoned-meat": "Pois. Meat",
+};
 
 /**
- * Draws the defender's interface: the wave, the food the healer called, the defender's own call and the time until
- * the calls change. The wave timer and call countdown are what RuneLite's Barbarian Assault plugin adds. The sim has
- * no healer to call, so the defender's own call stays blank.
+ * Draws the role interface: the wave, the food the partner called, the player's own call and the time until the
+ * calls change. The wave timer and call countdown are what RuneLite's Barbarian Assault plugin adds. The sim makes
+ * the partner calls itself, so the player's own call stays blank.
  */
-export function drawBaWidget({ ctx, assets, view }: GuiCanvas, game: Game, msSinceTick: number): void {
+export function drawBaWidget({ ctx, assets, view }: GuiCanvas, game: Game, player: Player, msSinceTick: number): void {
   const right = view.width - MINIMAP_WIDTH;
   const font = assets.fonts.barbarian;
   const texts = [
     `Wave ${game.options.wave} / ${waveSeconds(game.ticks).toFixed(1)}`,
-    ITEM_NAMES[game.call],
+    listenText(game.calledFood(player)),
     NO_CALL,
     countdown(callTimerSeconds(game.ticks, msSinceTick)),
   ];
@@ -47,4 +53,8 @@ export function drawBaWidget({ ctx, assets, view }: GuiCanvas, game: Game, msSin
 // as RuneLite's plugin writes it, e.g. 00:26
 function countdown(whole: number): string {
   return `${String(Math.floor(whole / 60)).padStart(2, "0")}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+function listenText(food: ItemKind): string {
+  return isPoisonFood(food) ? POISON_CALL_NAMES[food] : ITEM_NAMES[food];
 }

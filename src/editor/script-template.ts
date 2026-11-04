@@ -7,11 +7,13 @@ export function scriptTemplate(role: Role, wave: number, taken: (id: string) => 
     n++;
   }
   const defender = role === "defender";
-  const helper = defender ? "defenderScript" : "teammateScript";
+  const helper = defender ? "defenderScript" : role === "healer" ? "healerScript" : "teammateScript";
   const api = defender ? "d" : role.charAt(0);
   const steps = defender
     ? ["yield* d.waitUntilTime(2.4);", "yield* d.stock();", "yield* d.walkTo(tile(36, 30));", "yield* d.drop(5);"]
-    : [`yield* ${api}.walkTo(tile(30, 30));`];
+    : role === "healer"
+      ? ["yield* h.stockPoison();", "yield* h.walkTo(tile(44, 38));", "yield* h.feed(1);"]
+      : [`yield* ${api}.walkTo(tile(30, 30));`];
   return [
     `import { ${helper}, tile } from "ba-sim";`,
     ``,

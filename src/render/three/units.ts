@@ -8,11 +8,16 @@ import {
   type MeshLambertMaterial,
 } from "three";
 import type { Game } from "../../sim/game";
+import type { Healer } from "../../sim/healers/healer";
 import { runnerPath } from "../../sim/runners/runner-movement";
+import { sameTile } from "../../sim/tile";
+import { healerStackOrder } from "../click-targets";
+import { positionAlong } from "../interpolate";
 import { PALETTE } from "../palette";
 import { placeRunners, type RunnerPlacement } from "../runner-placement";
 import { runnerStateRuns } from "../runner-state";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "./cache-models";
+import type { Clickable } from "./clickbox";
 import { Facings } from "./coordinates";
 import type { Label } from "./labels";
 import type { Animator } from "./model-animations";
@@ -22,6 +27,9 @@ import type { Terrain } from "./terrain";
 import { UnitPoses } from "./unit-poses";
 
 const RUNNER_HEIGHT = 0.9;
+const HEALER_HEIGHT = 1.3;
+// ticks a healer's spray and last hit stay up
+const HEALER_EFFECT_TICKS = 2;
 // ticks a runner's overhead text stays up
 const SPEECH_TICKS = 2;
 // world units between the overhead text lines of stacked runners
@@ -38,12 +46,16 @@ interface UnitFrame {
 }
 
 /**
- * Draws the runners from their cache model, animated when the export has its animations, or as capsules without it.
- * Runners carry overhead text, and their numbers or, when asked, their cycle state.
+ * Draws runners and healers from their cache models, animated when the export has their animations, or as capsules
+ * without them. Runners carry overhead text, and their numbers or, when asked, their cycle state. Healers carry their
+ * numbers and hitpoints.
  */
 export class Units {
   readonly group = new Group();
   private readonly runners: Pool<Mesh>;
+  private readonly healers: Pool<Mesh>;
+  // the healers drawn this frame, in the order a stack's menu lists them
+  private healerClickables: Clickable[] = [];
   private readonly animators = new WeakMap<Mesh, Animator>();
   private readonly poses = new UnitPoses();
   private readonly paths = new Pool(this.group, pathLine);
@@ -52,7 +64,17 @@ export class Units {
   private readonly facings = new Facings();
 
   constructor(models: CacheModels, animations: CacheAnimations) {
-    const { runner } = models;
+    const { runner, healer } = models;
+    this.healers = new Pool(this.group, () => {
+      if (healer === undefined) {
+        return capsule(0.3, HEALER_HEIGHT, PALETTE.healer);
+      }
+      const { mesh, animator } = animatedMesh(healer, animations.healer);
+      if (animator !== null) {
+        this.animators.set(mesh, animator);
+      }
+      return mesh;
+    });
     this.runners = new Pool(this.group, () => {
       if (runner === undefined) {
         return capsule(0.25, RUNNER_HEIGHT, PALETTE.runner);
@@ -69,14 +91,53 @@ export class Units {
         : { alive: "#ffffff", dying: "#666666" };
   }
 
-  /** Moves the runners to where they are partway through the tick, and returns the labels to show. */
+  /** Returns the healers that clicks can act on. */
+  get clickables(): readonly Clickable[] {
+    return this.healerClickables;
+  }
+
+  /** Moves the units to where they are partway through the tick, and returns the labels to show. */
   update(game: Game, terrain: Terrain, progress: number, showState: boolean): Label[] {
     const labels = placeRunners(game.runners.list, progress).flatMap((placement) =>
       this.placeRunner({ game, terrain, progress, showState }, placement),
     );
     this.runners.finish();
     this.paths.finish();
-    return labels;
+    const meshes = new Map(
+      game.healers.list.map((healer) => [healer, this.placeHealer(game, terrain, progress, healer)]),
+    );
+    this.healers.finish();
+    this.healerClickables = healerStackOrder(game).map((healer) => ({
+      mesh: meshes.get(healer)!.body,
+      target: { kind: "healer", id: healer.id },
+    }));
+    return [...labels, ...[...meshes.values()].map(({ label }) => label)];
+  }
+
+  private placeHealer(
+    game: Game,
+    terrain: Terrain,
+    progress: number,
+    healer: Healer,
+  ): { readonly body: Mesh; readonly label: Label } {
+    const body = this.healers.take();
+    const moved = !sameTile(healer.position, healer.previousPosition);
+    const center = positionAlong(healer.previousPosition, moved ? [healer.position] : [], progress);
+    body.position.copy(terrain.at(center));
+    body.rotation.y = this.facings.along(healer, healer.previousPosition, healer.position);
+    body.renderOrder = game.healerView.order.indexOf(healer);
+    this.animators.get(body)?.show(this.poses.healer(game, healer, progress));
+    const words = [`${healer.id}: ${healer.hitpoints}/${healer.maxHitpoints}`];
+    if (healer.lastHit !== null && game.ticks - healer.lastHit.tick < HEALER_EFFECT_TICKS) {
+      words.push(`-${healer.lastHit.amount}`);
+    }
+    if (healer.sprayedOn !== null && game.ticks - healer.sprayedOn < HEALER_EFFECT_TICKS) {
+      words.push("spray");
+    }
+    return {
+      body,
+      label: { text: words.join(" "), at: terrain.at(center, HEALER_HEIGHT + 0.2), color: PALETTE.runnerState },
+    };
   }
 
   // stacked runners overlap as in the client, which draws them in its view order, so the last one shows on top

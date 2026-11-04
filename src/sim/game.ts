@@ -4,8 +4,11 @@ import type { Command, TrapName } from "./commands";
 import { InputQueue, type Controller } from "./controller";
 import { destroy, drop, finishActivity } from "./defender-actions";
 import { GroundItems } from "./ground-items";
+import type { Healer } from "./healers/healer";
+import { tickHealer } from "./healers/healer-ai";
+import { Healers } from "./healers/healers";
 import { startInteraction, tryInteract } from "./interactions";
-import type { Food } from "./items";
+import { FOODS, POISON_FOODS, type Food, type ItemKind, type PoisonFood } from "./items";
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
 import { NpcView } from "./npc-view";
@@ -13,6 +16,7 @@ import { Player } from "./player";
 import { Rng } from "./rng";
 import type { Tile } from "./tile";
 import type { Runner } from "./runners/runner";
+import { tickRunner } from "./runners/runner-ai";
 import { Runners } from "./runners/runners";
 import { WaveSchedule } from "./schedule";
 import { STALLS, stallTicks, type StallName } from "./stalls";
@@ -45,7 +49,12 @@ export interface Participant {
 export interface GameMessage {
   readonly tick: number;
   readonly text: string;
+  /** The only player who sees the message, if it isn't for everyone. */
+  readonly to: Player | null;
 }
+
+// keeps healer rolls from shifting the seeded rolls that runners and the defender's calls use
+const HEALER_RNG_SALT = 0x48454c;
 
 /** The state of one wave, advanced one 600ms game tick at a time. */
 export class Game {
@@ -54,6 +63,7 @@ export class Game {
   /** The game region the arena's tile coordinates are local to. */
   readonly region: number;
   readonly rng: Rng;
+  readonly healerRng: Rng;
   readonly ground = new GroundItems();
   readonly traps: Record<TrapName, Trap> = {
     east: new Trap("East trap", EAST_TRAP),
@@ -61,12 +71,17 @@ export class Game {
   };
   readonly participants: Participant[];
   readonly runners: Runners;
+  readonly healers: Healers;
   readonly messages: GameMessage[] = [];
   /** The runners in the defender's view, in the order their client draws them. */
   readonly defenderView = new NpcView<Runner>();
+  /** The penance healers in the healer's view, or the defender's without a healer on the team. */
+  readonly healerView = new NpcView<Healer>();
   readonly schedule = new WaveSchedule();
   /** The food the healer calls for the defender. */
   call: Food;
+  /** The food the defender calls for the healer. */
+  poisonCall: PoisonFood;
   ticks = 0;
 
   constructor(
@@ -77,12 +92,15 @@ export class Game {
     this.map = arenaMap(options.wave);
     this.region = arenaRegion(options.wave);
     this.rng = new Rng(options.seed);
-    this.call = firstCall(this.rng);
+    this.call = firstCall(this.rng, FOODS);
+    this.healerRng = new Rng(options.seed ^ HEALER_RNG_SALT);
+    this.poisonCall = firstCall(this.healerRng, POISON_FOODS);
     // every scroll order lists the defender last
     const defender = new Player(this.layout.startSlots[4]);
     defender.inventory.add("horn");
     this.participants = [{ player: defender, role: "defender", controller, scroller: false }];
     this.runners = new Runners(options.wave);
+    this.healers = new Healers(options.wave);
     this.spawnLogs();
     this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
   }
@@ -91,15 +109,26 @@ export class Game {
     return this.participants[0]!.player;
   }
 
+  /** Returns the food called for the player's role: poison for a healer, or else the defender's call. */
+  calledFood(player: Player): ItemKind {
+    const healer = this.participants.some(
+      (participant) => participant.player === player && participant.role === "healer",
+    );
+    return healer ? this.poisonCall : this.call;
+  }
+
   /** Adds a teammate who starts on the tile, e.g. a scripted collector. */
   addPlayer(start: Tile, role: Role, controller: Controller, scroller = false): Player {
     const player = new Player(start);
+    if (role === "healer") {
+      player.inventory.add("healer-horn");
+    }
     this.participants.push({ player, role, controller, scroller });
     return player;
   }
 
-  message(text: string): void {
-    this.messages.push({ tick: this.ticks, text });
+  message(text: string, to: Player | null = null): void {
+    this.messages.push({ tick: this.ticks, text, to });
   }
 
   /**
@@ -110,18 +139,40 @@ export class Game {
   tick(): void {
     this.ticks++;
     const input = this.participants.map((participant) => ({ participant, commands: this.readInput(participant) }));
-    this.runners.tickAll(this);
+    this.tickNpcs();
     const { spawn, callChange } = this.schedule.advance(this.ticks);
     if (callChange) {
-      this.call = nextCall(this.call, this.rng);
+      this.call = nextCall(this.call, this.rng, FOODS);
+      this.poisonCall = nextCall(this.poisonCall, this.healerRng, POISON_FOODS);
     }
     if (spawn) {
       this.spawnLogs();
       this.runners.spawnIfRoom(this);
+      this.healers.spawnIfRoom(this);
     }
     input.forEach(({ participant, commands }) => this.tickParticipant(participant.player, commands));
     this.participants.forEach(({ player }) => player.settleFacing());
     this.defenderView.update(this.runners.list, this.defender.position);
+    this.healerView.update(this.healers.list, this.healerViewer().position);
+  }
+
+  // NPCs act in index order, which logs show follows spawn order with a spawn check's runner before its healer
+  private tickNpcs(): void {
+    const healers = [...this.healers.list];
+    let next = 0;
+    for (const runner of [...this.runners.list]) {
+      while (next < healers.length && healers[next]!.spawnedOn < runner.spawnedOn) {
+        tickHealer(this, healers[next++]!);
+      }
+      tickRunner(this, runner);
+    }
+    healers.slice(next).forEach((healer) => tickHealer(this, healer));
+    this.runners.removeDeparted(this);
+    this.healers.removeDeparted();
+  }
+
+  private healerViewer(): Player {
+    return this.participants.find(({ role }) => role === "healer")?.player ?? this.defender;
   }
 
   // applies inventory clicks and stalls at once, drops landing where the player stands, and returns the rest for the

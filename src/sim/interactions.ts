@@ -1,9 +1,14 @@
-import { DEFENDER_DISPENSER, DEFENDER_DISPENSER_OBJECT } from "./arena-layout";
+import {
+  DEFENDER_DISPENSER,
+  DEFENDER_DISPENSER_OBJECT,
+  HEALER_DISPENSER,
+  HEALER_DISPENSER_OBJECT,
+} from "./arena-layout";
 import type { Target } from "./commands";
 import { startRepair, stock, take } from "./defender-actions";
 import type { Game } from "./game";
-import type { CollisionMap } from "./map/collision-map";
-import { findPath } from "./pathing";
+import { stockPoison, takePoison, tilesNextTo, tryFeed } from "./healer-actions";
+import { pathToClosest } from "./pathing";
 import type { Player } from "./player";
 import { chebyshev, sameTile, tile, type Tile } from "./tile";
 
@@ -29,6 +34,10 @@ export function tryInteract(game: Game, player: Player): void {
   if (target === null) {
     return;
   }
+  if (target.kind === "healer") {
+    tryFeed(game, player, target);
+    return;
+  }
   if (!inRange(game, player, target)) {
     if (player.destination === null) {
       player.interaction = null;
@@ -44,7 +53,7 @@ export function tryInteract(game: Game, player: Player): void {
   operate(game, player, target);
 }
 
-function operate(game: Game, player: Player, target: Target): void {
+function operate(game: Game, player: Player, target: Exclude<Target, { kind: "healer" }>): void {
   switch (target.kind) {
     case "ground-item":
       take(game, player, target.tile, target.item);
@@ -52,13 +61,20 @@ function operate(game: Game, player: Player, target: Target): void {
     case "dispenser":
       stock(game, player);
       break;
+    case "healer-dispenser":
+      if (target.take === undefined) {
+        stockPoison(game, player);
+      } else {
+        takePoison(game, player, target.take);
+      }
+      break;
     case "trap":
       startRepair(game, player, game.traps[target.trap]);
       break;
   }
 }
 
-function inRange(game: Game, player: Player, target: Target): boolean {
+function inRange(game: Game, player: Player, target: Exclude<Target, { kind: "healer" }>): boolean {
   if (target.kind !== "ground-item") {
     return operableTiles(game, target).some((t) => sameTile(t, player.position));
   }
@@ -78,8 +94,12 @@ export function targetTile(game: Game, target: Target): Tile {
       return target.tile;
     case "dispenser":
       return DEFENDER_DISPENSER_OBJECT;
+    case "healer-dispenser":
+      return HEALER_DISPENSER_OBJECT;
     case "trap":
       return game.traps[target.trap].tile;
+    case "healer":
+      return game.healers.living(target.id)?.position ?? game.layout.healerSpawn;
   }
 }
 
@@ -89,37 +109,16 @@ function operableTiles(game: Game, target: Target): Tile[] {
       return [target.tile];
     case "dispenser":
       return [DEFENDER_DISPENSER];
+    case "healer-dispenser":
+      return [HEALER_DISPENSER];
+    case "healer": {
+      const healer = game.healers.living(target.id);
+      return healer === undefined ? [] : tilesNextTo(game.map, healer.position);
+    }
     case "trap": {
       const { x, y } = game.traps[target.trap].tile;
       const around = [tile(x, y), tile(x, y + 1), tile(x + 1, y), tile(x, y - 1), tile(x - 1, y)];
       return around.filter((t) => game.map.isWalkable(t));
     }
   }
-}
-
-function pathToClosest(map: CollisionMap, from: Tile, goals: Tile[]): Tile[] {
-  let best: Tile[] = [];
-  let bestLength = Infinity;
-  for (const goal of goals) {
-    if (sameTile(goal, from)) {
-      return [];
-    }
-    const path = findPath(map, from, goal);
-    const length = pathLength(from, path);
-    if (path.length > 0 && sameTile(path.at(-1)!, goal) && length < bestLength) {
-      best = path;
-      bestLength = length;
-    }
-  }
-  return best;
-}
-
-function pathLength(from: Tile, checkpoints: Tile[]): number {
-  let length = 0;
-  let previous = from;
-  for (const checkpoint of checkpoints) {
-    length += chebyshev(previous, checkpoint);
-    previous = checkpoint;
-  }
-  return length;
 }

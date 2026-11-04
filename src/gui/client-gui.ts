@@ -5,7 +5,7 @@ import type { Game } from "../sim/game";
 import type { Player } from "../sim/player";
 import type { Seat } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
-import { isFood, ITEM_NAMES, type ItemKind } from "../sim/items";
+import { isFood, isPoisonFood, ITEM_NAMES, type ItemKind } from "../sim/items";
 import type { MenuEntry } from "../ui/context-menu";
 import { ItemDrag } from "../ui/item-drag";
 import type { MenuOption } from "../ui/menu-options";
@@ -55,6 +55,8 @@ export class ClientGui {
   readonly menu: RightClickMenu;
   readonly drag = new ItemDrag();
   readonly cross = new ClickCross();
+  /** The inventory slot of the item selected to use on something. */
+  selectedSlot: number | null = null;
   private readonly minimap = new Minimap();
   private readonly ctx: CanvasRenderingContext2D;
   private replayedPress: { readonly slot: number; readonly until: number } | null = null;
@@ -171,21 +173,22 @@ export class ClientGui {
     const now = performance.now();
     // the client draws the cross with the game view, under its interfaces
     this.cross.draw(canvas, now);
-    drawBaWidget(canvas, game, msSinceTick);
+    drawBaWidget(canvas, game, player, msSinceTick);
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });
     drawChatbox(canvas, {
-      messages: game.messages,
+      messages: game.messages.filter(({ to }) => to === null || to === player),
       name: PLAYER_NAME,
       pointer: this.menu.isOpen ? null : pointer,
       transparent: this.display.transparentChatbox,
       scrollbarLeft: this.display.chatScrollbarLeft,
     });
-    const highlighted = this.display.highlightCalledFood ? game.call : null;
+    const highlighted = this.display.highlightCalledFood ? game.calledFood(player) : null;
     drawSidePanel(canvas, this.panel(), {
       tab: this.openTab(),
       emoteScroll: this.emoteScroll,
       slots,
       held: this.drag.held ?? this.replayedHold(now),
+      selected: this.selectedSlot,
       highlighted,
       transparent: this.display.transparentSidePanel,
     });
@@ -222,12 +225,12 @@ export class ClientGui {
 // a defender swaps food to drop on left-click and destroy on shift-click; the horn's calls aren't simulated
 function slotOptions(slots: Slots, slot: number, shift: boolean): MenuOption[] {
   const item = slots[slot];
-  if (item === null || item === undefined || item === "horn") {
+  if (item === null || item === undefined || item === "horn" || item === "healer-horn") {
     return [];
   }
   const target = { name: ITEM_NAMES[item], kind: "item" } as const;
   const drop: MenuOption = { action: "Drop", target, command: { type: "drop", slot } };
-  if (!isFood(item)) {
+  if (!isFood(item) && !isPoisonFood(item)) {
     return [drop];
   }
   const destroy: MenuOption = { action: "Destroy", target, command: { type: "destroy", slot } };

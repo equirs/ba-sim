@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { Clicks } from "../clicks";
 import { DefenderApi } from "../defender-api";
+import { HealerApi } from "../healer-api";
 import { GameView, PlayerView } from "../game-view";
 import { PlayerApi } from "../player-api";
 import { scriptOf, type DefenderScriptInfo, type ScriptInfo, type TeammateScriptInfo } from "../script-info";
 import { recordWave, ScriptedGame, type RecordedTeammate, type Recording } from "../scripted-game";
-import { DEFENDER_MEMBERS, PLAYER_MEMBERS } from "./members";
+import { DEFENDER_MEMBERS, HEALER_MEMBERS, PLAYER_MEMBERS } from "./members";
 import { loadNativeScript } from "./native-script";
 import { loadSandbox, type Sandbox } from "./sandbox";
 import { SCRIPTS } from "../../../strategies/catalog";
@@ -173,6 +174,7 @@ describe("sandbox", () => {
     ];
     expect(Object.keys(PLAYER_MEMBERS).sort()).toEqual(player.sort());
     expect(Object.keys(DEFENDER_MEMBERS).sort()).toEqual([...player, ...members(DefenderApi)].sort());
+    expect(Object.keys(HEALER_MEMBERS).sort()).toEqual([...player, ...members(HealerApi)].sort());
   });
 
   it("keeps scripts from the host, the network and the clock", () => {

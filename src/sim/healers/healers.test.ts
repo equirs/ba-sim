@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { tile } from "../tile";
+import { firstHealer, hiddenDefender, tickUntil } from "./healer-test-game";
+
+describe("healer spawns", () => {
+  it("spawns one per check up to the cap", () => {
+    const game = hiddenDefender(6);
+    tickUntil(game, 60);
+    expect(game.healers.list.map((healer) => healer.spawnedOn)).toEqual([10, 20, 30, 40]);
+  });
+
+  it("spawns a reserve on the check after a death", () => {
+    const game = hiddenDefender(3);
+    tickUntil(game, 40);
+    expect(game.healers.list).toHaveLength(2);
+    game.healers.list[0]!.hitpoints = 0;
+    tickUntil(game, 49);
+    expect(game.healers.list.filter((healer) => !healer.dying)).toHaveLength(1);
+    game.tick();
+    expect(game.healers.list.at(-1)!.spawnedOn).toBe(50);
+    expect(game.healers.alive).toBe(2);
+  });
+
+  it("spawns a reserve on the tick a poison death lands on the check", () => {
+    const game = hiddenDefender(3);
+    tickUntil(game, 49);
+    game.healers.list[0]!.hitpoints = 1;
+    game.healers.list[0]!.eatFood(45);
+    game.healers.list[0]!.hitpoints = 1;
+    game.tick();
+    expect(game.healers.list[0]!.diedOn).toBe(50);
+    expect(game.healers.list.at(-1)!.spawnedOn).toBe(50);
+  });
+
+  it("uses the wave ten spawn", () => {
+    const game = hiddenDefender(10);
+    expect(firstHealer(game).position).toEqual(tile(36, 47));
+  });
+});
+
+describe("healer poison", () => {
+  it("deals five hits of each damage from 4 down", () => {
+    const game = hiddenDefender(9);
+    const healer = firstHealer(game);
+    healer.eatFood(game.ticks);
+    const hits: number[] = [];
+    for (let i = 0; i < 120; i++) {
+      game.tick();
+      if (healer.lastHit?.tick === game.ticks) {
+        hits.push(healer.lastHit.amount);
+      }
+    }
+    expect(hits).toEqual([4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1]);
+    expect(healer.poisoned).toBe(false);
+  });
+
+  it("keeps the spawn timing when poisoned within 5 ticks", () => {
+    const game = hiddenDefender(9);
+    const healer = firstHealer(game);
+    tickUntil(game, 13);
+    healer.eatFood(game.ticks);
+    tickUntil(game, 15);
+    expect(healer.lastHit).toEqual({ amount: 4, tick: 15 });
+  });
+
+  it("starts the timer over when poisoned late", () => {
+    const game = hiddenDefender(9);
+    const healer = firstHealer(game);
+    tickUntil(game, 17);
+    healer.eatFood(game.ticks);
+    tickUntil(game, 21);
+    expect(healer.lastHit?.tick).toBe(17);
+    game.tick();
+    expect(healer.lastHit).toEqual({ amount: 4, tick: 22 });
+  });
+
+  it("resets the poison on another food", () => {
+    const game = hiddenDefender(9);
+    const healer = firstHealer(game);
+    healer.eatFood(game.ticks);
+    tickUntil(game, 50);
+    expect(healer.poisonDamage).toBe(3);
+    healer.eatFood(game.ticks);
+    expect(healer.poisonDamage).toBe(4);
+  });
+
+  it("regenerates a hitpoint every 100 ticks", () => {
+    const game = hiddenDefender(9);
+    const healer = firstHealer(game);
+    healer.hitpoints = 50;
+    tickUntil(game, 109);
+    expect(healer.hitpoints).toBe(50);
+    game.tick();
+    expect(healer.hitpoints).toBe(51);
+  });
+});

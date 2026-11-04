@@ -110,6 +110,10 @@ function targetSource(game: Game, defender: boolean, target: Target): string {
       return `d.clicks.take(${tileSource(target.tile)}, ${kindSource(game, defender, target.item)})`;
     case "dispenser":
       return "d.clicks.stock()";
+    case "healer-dispenser":
+      return target.take === undefined ? "d.clicks.stockPoison()" : `d.clicks.takePoison("${target.take}")`;
+    case "healer":
+      return `d.clicks.feed(${target.id}, "${target.food}")`;
     case "trap":
       return target.trap === "east" ? "d.clicks.repair()" : `d.clicks.repair("west")`;
   }

@@ -15,7 +15,7 @@ import { checkCommands } from "./command-check";
 import { checkMetadata, compileScript, type ScriptMetadata } from "./compile";
 import { guestPrograms } from "./guest-source";
 import { installHost } from "./host-bridge";
-import { DEFENDER_MEMBERS, PLAYER_MEMBERS, type Members } from "./members";
+import { roleMembers, type Members } from "./members";
 
 const MEMORY_LIMIT = 32 * 1024 * 1024;
 const STACK_LIMIT = 512 * 1024;
@@ -51,7 +51,7 @@ export class Sandbox {
     } finally {
       session.dispose();
     }
-    const members = metadata.role === "defender" ? DEFENDER_MEMBERS : PLAYER_MEMBERS;
+    const members = roleMembers(metadata.role);
     const run = (api: PlayerApi, values: ParamValues) => this.play(code, members, values, api);
     return { ...metadata, run } as ScriptInfo;
   }

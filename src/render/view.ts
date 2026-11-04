@@ -97,6 +97,8 @@ export interface Frame {
 export type ClickTarget =
   | { readonly kind: "ground-items"; readonly tile: Tile }
   | { readonly kind: "dispenser" }
+  | { readonly kind: "healer-dispenser" }
+  | { readonly kind: "healer"; readonly id: number }
   | { readonly kind: "trap"; readonly trap: TrapName };
 
 /** A way of drawing the game onto its own canvas, e.g. top-down 2D or 3D. */

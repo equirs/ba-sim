@@ -179,7 +179,7 @@ export class SceneRenderer implements GameView {
    */
   targetsAt(point: Point): ClickTarget[] {
     const size = { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
-    const hits = [...this.objects.clickables, ...this.items.clickables]
+    const hits = [...this.units.clickables, ...this.objects.clickables, ...this.items.clickables]
       .filter(({ mesh }) => mesh.visible && inClickbox(mesh, this.camera, size, point))
       .map((hit, order) => ({ ...hit, order, distance: hit.mesh.position.distanceTo(this.camera.position) }))
       .sort((a, b) => a.distance - b.distance || a.order - b.order);
@@ -203,7 +203,7 @@ export class SceneRenderer implements GameView {
   // the center of the target's model when one is drawn, or else of its tile
   private targetCenter(target: Target, game: Game, terrain: Terrain): Vector3 {
     const key = JSON.stringify(clickTargetOf(target));
-    const drawn = [...this.objects.clickables, ...this.items.clickables].find(
+    const drawn = [...this.units.clickables, ...this.objects.clickables, ...this.items.clickables].find(
       (clickable) => JSON.stringify(clickable.target) === key,
     );
     return drawn === undefined

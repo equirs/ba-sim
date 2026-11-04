@@ -1,4 +1,4 @@
-import type { ItemKind } from "./items";
+import type { ItemKind, PoisonFood } from "./items";
 import type { StallName } from "./stalls";
 import type { Tile } from "./tile";
 
@@ -8,7 +8,9 @@ export type TrapName = "east" | "west";
 export type Target =
   | { readonly kind: "ground-item"; readonly tile: Tile; readonly item: ItemKind }
   | { readonly kind: "dispenser" }
-  | { readonly kind: "trap"; readonly trap: TrapName };
+  | { readonly kind: "healer-dispenser"; readonly take?: PoisonFood }
+  | { readonly kind: "trap"; readonly trap: TrapName }
+  | { readonly kind: "healer"; readonly id: number; readonly food: PoisonFood };
 
 /** A player input, applied on the tick after it is queued. */
 export type Command =

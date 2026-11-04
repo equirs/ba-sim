@@ -157,7 +157,11 @@ describe("the ba-sim module", () => {
   it("imports only its own files, which the sandbox compiles in", () => {
     const outside = compiledModule().flatMap(({ path }) =>
       // import lines only, since doc examples import "ba-sim"
-      [...moduleFile(path).source.matchAll(/^(?:import|export)[^;]* from "([^"]+)"/gm)]
+      [
+        ...moduleFile(path).source.matchAll(
+          /^(?:import|export) (?:type )?(?:\{[^}]*\}|\*(?: as \w+)?|\w+) from "([^"]+)"/gm,
+        ),
+      ]
         .map((match) => match[1]!)
         .filter((name) => !(name.startsWith(".") && `${joinPath(path, name).slice(2)}.ts` in MODULE_FILES)),
     );

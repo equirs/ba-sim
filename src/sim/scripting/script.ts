@@ -12,6 +12,7 @@ export type { ScriptSteps };
 export type Script<Api extends BaSim.PlayerApi = BaSim.PlayerApi> = (api: Api) => ScriptSteps;
 
 export type DefenderScript = Script<BaSim.DefenderApi>;
+export type HealerScript = Script<BaSim.HealerApi>;
 
 /**
  * Runs a script for a player between ticks, so it sees what a person would before clicking. An error stops the script,

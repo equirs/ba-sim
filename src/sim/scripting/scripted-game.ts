@@ -13,6 +13,7 @@ import {
 import type { Player } from "../player";
 import type { Tile } from "../tile";
 import { DefenderApi } from "./defender-api";
+import { HealerApi } from "./healer-api";
 import { PlayerApi, type ScriptNote } from "./player-api";
 import { ScriptRunner, type DefenderScript, type Script, type ScriptSteps } from "./script";
 import type { LineTrace } from "./line-trace";
@@ -222,7 +223,8 @@ export class ScriptedGame {
     const input = new InputQueue();
     const seatControl = control(play, input);
     const player = this.game.addPlayer(start, role, logged(seatControl), scroller);
-    const script = startScript(play, new PlayerApi(this.game, player));
+    const api = role === "healer" ? new HealerApi(this.game, player) : new PlayerApi(this.game, player);
+    const script = startScript(play, api);
     return { seat, player, start, role, scroller, input, script, control: seatControl };
   }
 
@@ -276,7 +278,7 @@ function startScript(play: SeatPlay | undefined, api: PlayerApi): ScriptRunner |
   if (play === undefined || !("script" in play)) {
     return null;
   }
-  // a defender seat's play always holds a defender script, whose API the defender seat gets
+  // a seat's play always holds a script for its role, whose API the seat gets
   return new ScriptRunner(api, (play.script as (api: PlayerApi) => ScriptSteps)(api));
 }
 

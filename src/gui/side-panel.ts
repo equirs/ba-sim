@@ -7,6 +7,7 @@ import { itemOutline } from "./item-outline";
 import { TAB_SIZE, type Rect, type SidePanelLayout, type SideTab } from "./side-panel-layout";
 import { SPRITES } from "./sprites";
 
+const SELECTED_ITEM_COLOR = "#ffffff";
 // the inventory's 4 by 7 slots inside the open tab's 190 by 261 content
 const SLOTS = { x: 16, y: 8, width: 36, height: 32, pitchX: 42, pitchY: 36, columns: 4, rows: 7 };
 // the client draws an item at half opacity from when it is pressed until it is let go
@@ -25,6 +26,8 @@ export interface SidePanelFrame {
   readonly held: { readonly slot: number; readonly offset: Point } | null;
   /** The kind of item to outline, if any. */
   readonly highlighted: ItemKind | null;
+  /** The slot of the item selected to use on something, which gets a white outline. */
+  readonly selected: number | null;
   /** Whether the background lets the game show through, as with the client's transparent side panel. */
   readonly transparent: boolean;
 }
@@ -94,24 +97,26 @@ function fillTiled(ctx: CanvasRenderingContext2D, image: ImageBitmap, area: Rect
 }
 
 function drawInventory({ ctx, assets }: GuiCanvas, content: Point, frame: SidePanelFrame): void {
-  const { slots, held, highlighted } = frame;
-  const drawItem = (item: ItemKind, at: Point) => {
+  const { slots, held, highlighted, selected } = frame;
+  const drawItem = (item: ItemKind, at: Point, slot: number) => {
     const image = assets.items[item];
-    if (item === highlighted) {
+    if (slot === selected) {
+      ctx.drawImage(itemOutline(image, SELECTED_ITEM_COLOR), at.x - 1, at.y - 1);
+    } else if (item === highlighted) {
       ctx.drawImage(itemOutline(image, PALETTE.goodFood), at.x - 1, at.y - 1);
     }
     ctx.drawImage(image, at.x, at.y);
   };
   slots.forEach((item, slot) => {
     if (item !== null && slot !== held?.slot) {
-      drawItem(item, slotCorner(content, slot));
+      drawItem(item, slotCorner(content, slot), slot);
     }
   });
   const heldItem = held === null ? null : slots[held.slot];
   if (held !== null && heldItem !== null && heldItem !== undefined) {
     const corner = slotCorner(content, held.slot);
     ctx.globalAlpha = HELD_ALPHA;
-    drawItem(heldItem, { x: corner.x + held.offset.x, y: corner.y + held.offset.y });
+    drawItem(heldItem, { x: corner.x + held.offset.x, y: corner.y + held.offset.y }, held.slot);
     ctx.globalAlpha = 1;
   }
 }

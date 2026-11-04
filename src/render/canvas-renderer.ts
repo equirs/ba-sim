@@ -5,6 +5,7 @@ import type { Game } from "../sim/game";
 import { targetTile } from "../sim/interactions";
 import { Camera, type Point } from "./camera";
 import { tileTargets } from "./click-targets";
+import { paintHealers } from "./healer-painter";
 import { paintGroundItems } from "./ground-painter";
 import { paintHighlights } from "./highlight-painter";
 import { positionAlong } from "./interpolate";
@@ -73,12 +74,14 @@ export class CanvasRenderer implements GameView {
     this.outlineTile(player.position, PALETTE.trueTile);
     if (options.showNpcTrueTiles) {
       game.runners.list.forEach((runner) => this.outlineTile(runner.position, PALETTE.npcTrueTile));
+      game.healers.list.forEach((healer) => this.outlineTile(healer.position, PALETTE.npcTrueTile));
     }
     for (const { player: teammate } of game.participants.filter((participant) => participant.player !== player)) {
       this.drawPlayer(positionAlong(teammate.previousPosition, teammate.stepsThisTick, progress), PALETTE.teammate);
     }
     this.drawPlayer(playerAt, PALETTE.player);
     paintRunners(ctx, camera, game, { progress, showState: options.showRunnerState });
+    paintHealers(ctx, camera, game, progress);
   }
 
   tileAt(point: Point): Tile {

@@ -11,7 +11,9 @@ export type Role = "defender" | "attacker" | "healer" | "collector";
 
 export type Food = "crackers" | "tofu" | "worms";
 
-export type ItemKind = Food | "horn" | "logs" | "hammer";
+export type PoisonFood = "poisoned-tofu" | "poisoned-worms" | "poisoned-meat";
+
+export type ItemKind = Food | PoisonFood | "horn" | "healer-horn" | "vial" | "logs" | "hammer";
 
 /** A direction a runner can move freely in, away from the trail. */
 export type Direction = "south" | "west" | "east";
@@ -64,7 +66,9 @@ export type StallName =
 export type Target =
   | { readonly kind: "ground-item"; readonly tile: Tile; readonly item: ItemKind }
   | { readonly kind: "dispenser" }
-  | { readonly kind: "trap"; readonly trap: TrapName };
+  | { readonly kind: "healer-dispenser"; readonly take?: PoisonFood }
+  | { readonly kind: "trap"; readonly trap: TrapName }
+  | { readonly kind: "healer"; readonly id: number; readonly food: PoisonFood };
 
 /** A click, applied on the tick after it is sent. `slot` counts inventory slots from 0. */
 export type Command =
@@ -95,6 +99,24 @@ export interface RunnerView {
   readonly freeMovements: readonly Direction[];
 }
 
+/** A penance healer's target: a player's tile, or a runner by its spawn order. */
+export type HealerTargetView =
+  { readonly kind: "player"; readonly position: Tile } | { readonly kind: "runner"; readonly id: number };
+
+export interface HealerView {
+  /** The spawn order, from 1. */
+  readonly id: number;
+  readonly position: Tile;
+  readonly destination: Tile;
+  readonly target: HealerTargetView | null;
+  readonly hitpoints: number;
+  readonly maxHitpoints: number;
+  /** The damage of the next poison hit, or 0 when not poisoned. */
+  readonly poisonDamage: number;
+  readonly spawnedOn: number;
+  readonly dying: boolean;
+}
+
 export interface TrapView {
   readonly charges: number;
   readonly needsRepair: boolean;
@@ -108,6 +130,8 @@ export interface GameView {
   readonly time: number;
   readonly wave: number;
   readonly call: Food;
+  /** The food that poisons penance healers now. */
+  readonly poisonCall: PoisonFood;
   /**
    * The runners in the arena, in spawn order.
    *
@@ -129,6 +153,16 @@ export interface GameView {
   readonly runnersKilled: number;
   /** How many runners are still to kill, counting ones not spawned yet but not ones dying. */
   readonly runnersLeft: number;
+  /**
+   * The penance healers in the arena, in spawn order, including dying ones.
+   *
+   * @example
+   * ```ts
+   * const unpoisoned = d.game.healers.filter((healer) => healer.poisonDamage === 0);
+   * ```
+   */
+  readonly healers: HealerView[];
+  readonly healersKilled: number;
   readonly traps: Record<TrapName, TrapView>;
   /**
    * Returns the items on the tile, oldest first.
@@ -187,6 +221,10 @@ export interface Clicks {
   take(at: Tile, item: ItemKind): Command;
   stock(): Command;
   repair(trap?: TrapName): Command;
+  stockPoison(): Command;
+  takePoison(food: PoisonFood): Command;
+  /** Returns a use of the food on the healer with the spawn order. */
+  feed(healer: number, food: PoisonFood): Command;
   /** Returns drops of the first `count` items of the kind in the inventory, fewer if it holds fewer. */
   drop(kind: ItemKind, count?: number): Command[];
   /** Returns the zombie hand emote, which stalls movement. */
@@ -428,6 +466,71 @@ export interface DefenderApi extends PlayerApi {
   repair(trap?: TrapName): ScriptSteps;
 }
 
+/** The API for scripts in the healer role. */
+export interface HealerApi extends PlayerApi {
+  /**
+   * Stocks up from the healer dispenser and waits until the food is in the inventory.
+   *
+   * @example
+   * ```ts
+   * import { healerScript } from "ba-sim";
+   *
+   * export default healerScript({
+   *   id: "my-healer",
+   *   name: "My healer",
+   *   role: "healer",
+   *   waves: [1],
+   *   *run(h) {
+   *     yield* h.stockPoison();
+   *   },
+   * });
+   * ```
+   */
+  stockPoison(): ScriptSteps;
+  /**
+   * Takes five of a food from the healer dispenser and waits until it is in the inventory.
+   *
+   * @example
+   * ```ts
+   * import { healerScript } from "ba-sim";
+   *
+   * export default healerScript({
+   *   id: "my-overstock",
+   *   name: "My overstock",
+   *   role: "healer",
+   *   waves: [6],
+   *   *run(h) {
+   *     yield* h.takePoison(h.game.poisonCall);
+   *     yield* h.stockPoison();
+   *   },
+   * });
+   * ```
+   */
+  takePoison(food: PoisonFood): ScriptSteps;
+  /**
+   * Uses food on the healer with the spawn order, the called food unless given another, and waits until it is used or
+   * the healer dies.
+   *
+   * @example
+   * ```ts
+   * import { healerScript } from "ba-sim";
+   *
+   * export default healerScript({
+   *   id: "my-spam",
+   *   name: "My spam",
+   *   role: "healer",
+   *   waves: [1],
+   *   *run(h) {
+   *     yield* h.stockPoison();
+   *     yield* h.waitUntil(() => h.game.healers.length > 0);
+   *     yield* h.feed(1);
+   *   },
+   * });
+   * ```
+   */
+  feed(healer: number, food?: PoisonFood): ScriptSteps;
+}
+
 /** A time on the wave timer, in seconds, e.g. a stock click. */
 export interface SecondsParam {
   readonly kind: "seconds";
@@ -477,6 +580,12 @@ export interface DefenderScriptInfo<P extends Params = Params> extends ScriptInf
   readonly role: "defender";
   /** Plays the wave with the API, given the parameter values. Write it as a generator method, e.g. `*run(d) {}`. */
   run(d: DefenderApi, values: ParamValues<P>): ScriptSteps;
+}
+
+export interface HealerScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {
+  readonly role: "healer";
+  /** Plays the wave with the API, given the parameter values. Write it as a generator method, e.g. `*run(h) {}`. */
+  run(h: HealerApi, values: ParamValues<P>): ScriptSteps;
 }
 
 export interface TeammateScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {

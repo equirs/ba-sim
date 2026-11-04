@@ -1,7 +1,8 @@
 import type { TrapName } from "../commands";
 import type { Game } from "../game";
 import type { GroundItem } from "../ground-items";
-import type { Food, ItemKind } from "../items";
+import type { Healer, HealerTarget } from "../healers/healer";
+import type { Food, ItemKind, PoisonFood } from "../items";
 import { npcCanSee } from "../map/line-of-sight";
 import type { Player } from "../player";
 import type { Runner } from "../runners/runner";
@@ -9,7 +10,7 @@ import { waveSeconds } from "../schedule";
 import type { Trap } from "../trap";
 import { tile, type Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
-import type { ItemView, RunnerView, TrapView } from "./module/core/api";
+import type { HealerTargetView, HealerView, ItemView, RunnerView, TrapView } from "./module/core/api";
 
 export class GameView implements BaSim.GameView {
   // # fields, unlike TypeScript's private ones, are out of a script's reach at runtime
@@ -33,6 +34,18 @@ export class GameView implements BaSim.GameView {
 
   get call(): Food {
     return this.#game.call;
+  }
+
+  get poisonCall(): PoisonFood {
+    return this.#game.poisonCall;
+  }
+
+  get healers(): HealerView[] {
+    return this.#game.healers.list.map(viewHealer);
+  }
+
+  get healersKilled(): number {
+    return this.#game.healers.killed;
   }
 
   get runners(): RunnerView[] {
@@ -105,6 +118,26 @@ function viewRunner(runner: Runner): RunnerView {
     dying: runner.dying,
     freeMovements: [...runner.freeMovements],
   };
+}
+
+function viewHealer(healer: Healer): HealerView {
+  return {
+    id: healer.id,
+    position: copyTile(healer.position),
+    destination: copyTile(healer.destination),
+    target: healer.target === null ? null : viewHealerTarget(healer.target),
+    hitpoints: healer.hitpoints,
+    maxHitpoints: healer.maxHitpoints,
+    poisonDamage: healer.poisonDamage,
+    spawnedOn: healer.spawnedOn,
+    dying: healer.dying,
+  };
+}
+
+function viewHealerTarget(target: HealerTarget): HealerTargetView {
+  return target.kind === "player"
+    ? { kind: "player", position: copyTile(target.player.position) }
+    : { kind: "runner", id: target.runner.id };
 }
 
 function viewTrap(trap: Trap): TrapView {

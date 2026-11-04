@@ -1,5 +1,6 @@
-import { blocksPenance, WEST_TRAP } from "../arena-layout";
+import { WEST_TRAP } from "../arena-layout";
 import type { Game } from "../game";
+import { penanceStep } from "../penance-step";
 import { sameTile, tile, type Tile } from "../tile";
 import type { Runner } from "./runner";
 
@@ -9,7 +10,7 @@ const MAX_PATH_STEPS = 64;
 
 /** Moves the runner one tile toward its destination, if it isn't blocked. */
 export function stepRunner(game: Game, runner: Runner): void {
-  const next = nextStep(game, runner.position, runner.destination);
+  const next = penanceStep(game, runner.position, runner.destination);
   if (!sameTile(next, runner.position)) {
     runner.position = next;
     runner.ticksStandingStill = 0;
@@ -21,7 +22,7 @@ export function runnerPath(game: Game, runner: Runner): Tile[] {
   const path: Tile[] = [];
   let at = runner.position;
   for (let i = 0; i < MAX_PATH_STEPS; i++) {
-    const next = nextStep(game, at, runner.destination);
+    const next = penanceStep(game, at, runner.destination);
     if (sameTile(next, at)) {
       break;
     }
@@ -29,36 +30,6 @@ export function runnerPath(game: Game, runner: Runner): Tile[] {
     at = next;
   }
   return path;
-}
-
-/**
- * Returns the tile one step toward the destination: across first, then up or down. The vertical step needs both the
- * starting column and the new column clear, so it can't cut a corner. Standing players block runners.
- */
-function nextStep(game: Game, start: Tile, destination: Tile): Tile {
-  const dx = Math.sign(destination.x - start.x);
-  const dy = Math.sign(destination.y - start.y);
-  let x = start.x;
-  if (dx !== 0 && isOpen(game, tile(x + dx, start.y)) && game.map.canStep(start, dx, 0)) {
-    x += dx;
-  }
-  let y = start.y;
-  if (dy !== 0 && canStepVertically(game, [start, tile(x, start.y)], dy)) {
-    y += dy;
-  }
-  return tile(x, y);
-}
-
-function isPlayerOn(game: Game, t: Tile): boolean {
-  return game.participants.some(({ player }) => sameTile(player.position, t));
-}
-
-function canStepVertically(game: Game, from: readonly Tile[], dy: number): boolean {
-  return from.every((t) => isOpen(game, tile(t.x, t.y + dy)) && game.map.canStep(t, 0, dy));
-}
-
-function isOpen(game: Game, t: Tile): boolean {
-  return !isPlayerOn(game, t) && !blocksPenance(game.layout, t);
 }
 
 /**

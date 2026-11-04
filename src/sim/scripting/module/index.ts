@@ -1,6 +1,6 @@
 /**
- * The script API. A script default-exports {@link defenderScript} or {@link teammateScript}, whose `run` plays a wave
- * with {@link DefenderApi} or {@link PlayerApi}. {@link GameView} is what a script sees of the game, and
+ * The script API. A script default-exports {@link defenderScript}, {@link healerScript} or {@link teammateScript}, whose `run` plays a wave
+ * with {@link DefenderApi}, {@link HealerApi} or {@link PlayerApi}. {@link GameView} is what a script sees of the game, and
  * {@link ScriptSteps} explains `yield*`. Named tiles are in `ba-sim/tiles`, and pieces of the built-in strats in
  * `ba-sim/strats`.
  *

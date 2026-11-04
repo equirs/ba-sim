@@ -1,5 +1,5 @@
 import type { CollisionMap } from "./map/collision-map";
-import { sameTile, tile, type Tile } from "./tile";
+import { chebyshev, sameTile, tile, type Tile } from "./tile";
 
 // the client's BFS order: W, E, S, N, SW, SE, NW, NE
 const DIRECTIONS: readonly (readonly [number, number])[] = [
@@ -108,4 +108,32 @@ function traceCheckpoints(search: Search, start: Tile, end: Tile): Tile[] {
     current = tile(current.x - dx, current.y - dy);
   }
   return checkpoints.reverse();
+}
+
+/** Returns the checkpoints from a tile to whichever goal has the shortest path, empty when standing on one. */
+export function pathToClosest(map: CollisionMap, from: Tile, goals: Tile[]): Tile[] {
+  let best: Tile[] = [];
+  let bestLength = Infinity;
+  for (const goal of goals) {
+    if (sameTile(goal, from)) {
+      return [];
+    }
+    const path = findPath(map, from, goal);
+    const length = pathLength(from, path);
+    if (path.length > 0 && sameTile(path.at(-1)!, goal) && length < bestLength) {
+      best = path;
+      bestLength = length;
+    }
+  }
+  return best;
+}
+
+function pathLength(from: Tile, checkpoints: Tile[]): number {
+  let length = 0;
+  let previous = from;
+  for (const checkpoint of checkpoints) {
+    length += chebyshev(previous, checkpoint);
+    previous = checkpoint;
+  }
+  return length;
 }

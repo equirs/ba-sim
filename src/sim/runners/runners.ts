@@ -2,7 +2,6 @@ import type { Game } from "../game";
 import { chebyshev } from "../tile";
 import { runnerCounts, type RunnerCounts } from "../waves";
 import { Runner } from "./runner";
-import { tickRunner } from "./runner-ai";
 
 /** The wave's runners, with the spawn cap and the kill and escape counts. */
 export class Runners {
@@ -21,11 +20,8 @@ export class Runners {
     this.counts = runnerCounts(wave);
   }
 
-  /** Ticks each runner in spawn order, then removes the ones that left the arena. */
-  tickAll(game: Game): void {
-    for (const runner of this.list) {
-      tickRunner(game, runner);
-    }
+  /** Removes the runners that left the arena, once every NPC has acted. */
+  removeDeparted(game: Game): void {
     for (const runner of this.list.filter((r) => r.despawnIn === 0)) {
       this.despawn(game, runner);
     }

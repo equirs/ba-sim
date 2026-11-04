@@ -17,6 +17,14 @@ export class Player {
   running = true;
   /** The tile at the start of the current tick. */
   previousPosition: Tile;
+  /** The tile at the start of the last tick. */
+  positionLastTick: Tile;
+  /** Whether a penance healer has poisoned the player. Nothing cures it yet, since the sim has no healing. */
+  poisoned = false;
+  /** The first tick the player can use poisoned food again. */
+  nextFoodOn = 0;
+  /** Whether arriving next to a healer held the player's food back a tick. */
+  foodDelayedByArrival = false;
   /** Each tile entered this tick, in order. */
   stepsThisTick: Tile[] = [];
   movedLastTick = false;
@@ -38,6 +46,7 @@ export class Player {
 
   constructor(public position: Tile) {
     this.previousPosition = position;
+    this.positionLastTick = position;
   }
 
   /** Returns the end of the current path, if any. */
@@ -82,6 +91,7 @@ export class Player {
     this.movedLastTick = this.stepsThisTick.length > 0;
     this.stalledLastTick = this.stalledThisTick;
     this.stalledThisTick = false;
+    this.positionLastTick = this.previousPosition;
     this.previousPosition = this.position;
     this.stepsThisTick = [];
   }

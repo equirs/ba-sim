@@ -1,8 +1,16 @@
-import type { DefenderScriptInfo, Params, ParamValues, PlayerApi, TeammateScriptInfo } from "./module/core/api";
-import type { DefenderScript, Script, ScriptSteps } from "./script";
+import type {
+  DefenderScriptInfo,
+  HealerScriptInfo,
+  Params,
+  ParamValues,
+  PlayerApi,
+  TeammateScriptInfo,
+} from "./module/core/api";
+import type { DefenderScript, HealerScript, Script, ScriptSteps } from "./script";
 
 export type {
   DefenderScriptInfo,
+  HealerScriptInfo,
   Param,
   Params,
   ParamValues,
@@ -11,9 +19,9 @@ export type {
   TileParam,
 } from "./module/core/api";
 
-export { defenderScript, teammateScript } from "./module/core/scripts";
+export { defenderScript, healerScript, teammateScript } from "./module/core/scripts";
 
-export type ScriptInfo = DefenderScriptInfo | TeammateScriptInfo;
+export type ScriptInfo = DefenderScriptInfo | HealerScriptInfo | TeammateScriptInfo;
 
 /** Returns the parameter defaults with the overrides applied. */
 export function paramValues<P extends Params>(
@@ -29,11 +37,15 @@ export function scriptOf<P extends Params>(
   info: DefenderScriptInfo<P>,
   overrides?: Partial<ParamValues<P>>,
 ): DefenderScript;
+export function scriptOf<P extends Params>(
+  info: HealerScriptInfo<P>,
+  overrides?: Partial<ParamValues<P>>,
+): HealerScript;
 export function scriptOf<P extends Params>(info: TeammateScriptInfo<P>, overrides?: Partial<ParamValues<P>>): Script;
 export function scriptOf<P extends Params>(
-  info: DefenderScriptInfo<P> | TeammateScriptInfo<P>,
+  info: DefenderScriptInfo<P> | HealerScriptInfo<P> | TeammateScriptInfo<P>,
   overrides?: Partial<ParamValues<P>>,
-): DefenderScript | Script {
+): DefenderScript | HealerScript | Script {
   const values = paramValues(info.params, overrides);
   // a script's run takes the API of its own role
   const run = info.run as (api: PlayerApi, values: ParamValues<P>) => ScriptSteps;

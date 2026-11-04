@@ -1,5 +1,5 @@
 import type { Game } from "./game";
-import { FOODS, isFood, type ItemKind } from "./items";
+import { FOODS, isFood, isPoisonFood, type ItemKind } from "./items";
 import type { Player } from "./player";
 import { sameTile, type Tile } from "./tile";
 import { REPAIR_TICKS } from "./timings";
@@ -28,7 +28,7 @@ export function finishActivity(player: Player): void {
 /** Drops the item in the slot onto the player's tile. Food is good if it matches the current call. */
 export function drop(game: Game, player: Player, slot: number): void {
   const kind = player.inventory.slots[slot];
-  if (kind === null || kind === undefined || kind === "horn") {
+  if (kind === null || kind === undefined || kind === "horn" || kind === "healer-horn") {
     return;
   }
   player.inventory.takeFrom(slot);
@@ -41,7 +41,7 @@ export function drop(game: Game, player: Player, slot: number): void {
  */
 export function destroy(player: Player, slot: number): void {
   const kind = player.inventory.slots[slot];
-  if (kind !== null && kind !== undefined && isFood(kind)) {
+  if (kind !== null && kind !== undefined && (isFood(kind) || isPoisonFood(kind))) {
     player.inventory.remove(kind);
   }
 }

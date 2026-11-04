@@ -1,4 +1,5 @@
 import type { Game } from "../../sim/game";
+import type { Healer } from "../../sim/healers/healer";
 import type { Player } from "../../sim/player";
 import type { Runner } from "../../sim/runners/runner";
 import { sameTile } from "../../sim/tile";
@@ -29,6 +30,15 @@ export class UnitPoses {
       return { clip: "death", seconds: now - runner.diedOn * TICK_SECONDS, loop: false };
     }
     return this.moving(runner, sameTile(runner.previousPosition, runner.position) ? "stand" : "walk", now);
+  }
+
+  /** Returns a dead healer's death animation, else its standing or walking pose. */
+  healer(game: Game, healer: Healer, progress: number): Pose {
+    const now = (game.ticks + progress) * TICK_SECONDS;
+    if (healer.diedOn !== null) {
+      return { clip: "death", seconds: now - healer.diedOn * TICK_SECONDS, loop: false };
+    }
+    return this.moving(healer, sameTile(healer.previousPosition, healer.position) ? "stand" : "walk", now);
   }
 
   // a looping pose, timed from when the unit took it up; a rewind (e.g. on the timeline) starts it over

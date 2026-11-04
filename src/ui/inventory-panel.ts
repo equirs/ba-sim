@@ -91,7 +91,7 @@ export class InventoryPanel {
 
 // the horn's calls aren't simulated
 function isDroppable(item: ItemKind | null): boolean {
-  return item !== null && item !== "horn";
+  return item !== null && item !== "horn" && item !== "healer-horn";
 }
 
 function pointOf(event: PointerEvent): { x: number; y: number } {
