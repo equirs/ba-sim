@@ -44,12 +44,14 @@ const STYLES = {
     text: "#000000",
     input: "#0000ff",
     shadow: false,
+    tabBarAlpha: 1,
     scrollbar: { parts: SCROLLBAR_SPRITES.solid, partAlpha: 1, arrowAlpha: 1 },
   },
   transparent: {
     text: "#ffffff",
     input: "#9070ff",
     shadow: true,
+    tabBarAlpha: opacity(155),
     scrollbar: { parts: SCROLLBAR_SPRITES.transparent, partAlpha: opacity(235), arrowAlpha: opacity(180) },
   },
 } as const;
@@ -137,7 +139,7 @@ export function drawChatbox(
     scrollHeight,
     position: 1,
   });
-  drawTabBar(canvas, view.height - TAB_BAR_HEIGHT, pointer);
+  drawTabBar(canvas, view.height - TAB_BAR_HEIGHT, pointer, style.tabBarAlpha);
 }
 
 function side(scrollbarLeft: boolean): Side {
@@ -159,11 +161,13 @@ function drawTransparentBackground(ctx: CanvasRenderingContext2D, top: number): 
   ctx.globalAlpha = 1;
 }
 
-function drawTabBar({ ctx, assets }: GuiCanvas, top: number, pointer: Point | null): void {
+function drawTabBar({ ctx, assets }: GuiCanvas, top: number, pointer: Point | null, barAlpha: number): void {
   const sprite = (id: number) => assets.sprites.get(id)!;
   const hovered = (x: number, width: number) =>
     pointer !== null && pointer.x >= x && pointer.x < x + width && pointer.y >= top && pointer.y < top + TAB.height;
+  ctx.globalAlpha = barAlpha;
   ctx.drawImage(sprite(SPRITES.chatTabBar), 0, top);
+  ctx.globalAlpha = 1;
   TABS.forEach(({ label, state }, i) => {
     const x = TAB.left + i * TAB.pitch;
     const selected = i === 0;
