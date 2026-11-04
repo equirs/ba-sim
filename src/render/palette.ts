@@ -17,6 +17,7 @@ export const PALETTE = {
   trueTile: "#4ff0ff",
   // RuneLite's NPC Indicators default
   npcTrueTile: "#00ffff",
+  healerTrueTile: "#00ff66",
   goodFood: "#3fd46b",
   badFood: "#ff4d4d",
   mixedFood: "#ffd43b",

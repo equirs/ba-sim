@@ -76,7 +76,7 @@ export class CanvasRenderer implements GameView {
     this.outlineTile(player.position, PALETTE.trueTile);
     if (options.showNpcTrueTiles) {
       game.runners.list.forEach((runner) => this.outlineTile(runner.position, PALETTE.npcTrueTile));
-      game.healers.list.forEach((healer) => this.outlineTile(healer.position, PALETTE.npcTrueTile));
+      game.healers.list.forEach((healer) => this.outlineTile(healer.position, PALETTE.healerTrueTile));
     }
     for (const { player: teammate } of game.participants.filter((participant) => participant.player !== player)) {
       this.drawPlayer(positionAlong(teammate.previousPosition, teammate.stepsThisTick, progress), PALETTE.teammate);

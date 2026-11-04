@@ -21,16 +21,18 @@ export class Player {
   positionLastTick: Tile;
   /** Whether a penance healer has poisoned the player. Nothing cures it yet, since the sim has no healing. */
   poisoned = false;
-  /** The first tick the player can use poisoned food again. */
-  nextFoodOn = 0;
-  /** Whether arriving next to a healer held the player's food back a tick. */
-  foodDelayedByArrival = false;
+  /** Whether the player spent this tick on an arrive delay, so their action comes before next tick's clicks. */
+  arriving = false;
+  /** The tick an action that landed before the tick's clicks holds the player, so a walk clicked then starts a tick later. */
+  heldOn: number | null = null;
   /** Each tile entered this tick, in order. */
   stepsThisTick: Tile[] = [];
   movedLastTick = false;
   readonly inventory = new Inventory();
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
+  /** The tick the player last clicked something to operate. */
+  interactionClickedOn: number | null = null;
   /** An activity in progress, which freezes the player until it finishes. */
   activity: Activity | null = null;
   /** The action animation the player last started. */

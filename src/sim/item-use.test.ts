@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { HEALER_DISPENSER } from "./arena-layout";
+import { describe, expect, it, vi } from "vitest";
+import { DEFENDER_DISPENSER, HEALER_DISPENSER } from "./arena-layout";
 import { InputQueue } from "./controller";
 import type { Game } from "./game";
 import { NOTHING_INTERESTING } from "./interactions";
@@ -108,5 +108,170 @@ describe("tiles around an object", () => {
     const tiles = tilesAroundObject(game.map, object).map(({ x, y }) => `${x},${y}`);
     expect(tiles).toEqual(expect.arrayContaining(["29,20", "32,21", "30,19", "31,22"]));
     expect(tiles).not.toContain("29,19");
+  });
+});
+
+describe("clicks around an arrive delay", () => {
+  const AWAY = tile(30, 25);
+
+  // walks to the machine, then ticks until the arrive delay has passed and the stock is due on the next tick
+  function waitingToStock() {
+    const { game, input } = testGame();
+    const player = game.defender;
+    input.push({ type: "interact", target: { kind: "dispenser" } });
+    game.tick();
+    while (!sameTile(player.position, DEFENDER_DISPENSER)) {
+      game.tick();
+    }
+    game.tick();
+    return { game, input, player };
+  }
+
+  it("lands a stock that waited out its delay, though a walk is clicked on that tick", () => {
+    const { game, input, player } = waitingToStock();
+    expect(player.inventory.count("tofu")).toBe(0);
+    input.push({ type: "walk", target: AWAY });
+    game.tick();
+    expect(player.inventory.count("tofu")).toBe(9);
+  });
+
+  it("starts that walk the tick after the stock", () => {
+    const { game, input, player } = waitingToStock();
+    input.push({ type: "walk", target: AWAY });
+    game.tick();
+    expect(sameTile(player.position, DEFENDER_DISPENSER)).toBe(true);
+    game.tick();
+    expect(sameTile(player.position, DEFENDER_DISPENSER)).toBe(false);
+  });
+
+  it("lets a click during the delay tick replace the action", () => {
+    const { game, input } = testGame();
+    const player = game.defender;
+    input.push({ type: "interact", target: { kind: "dispenser" } });
+    game.tick();
+    while (!sameTile(player.position, DEFENDER_DISPENSER)) {
+      game.tick();
+    }
+    input.push({ type: "walk", target: AWAY });
+    game.tick();
+    game.tick();
+    expect(player.inventory.count("tofu")).toBe(0);
+  });
+
+  it("lets a walk replace an action for a player already standing there", () => {
+    const { game, input } = testGame();
+    const player = game.defender;
+    player.position = DEFENDER_DISPENSER;
+    input.push({ type: "interact", target: { kind: "dispenser" } });
+    input.push({ type: "walk", target: AWAY });
+    game.tick();
+    expect(player.inventory.count("tofu")).toBe(0);
+  });
+
+  // runs a player up to a healer that stands still, stopping the tick they arrive next to it
+  function ranUpToHealer() {
+    const { game, input } = testGame();
+    const player = game.defender;
+    player.position = tile(OPEN_FLOOR.x - 4, OPEN_FLOOR.y);
+    player.inventory.add("poisoned-meat");
+    game.poisonCall = "poisoned-meat";
+    game.healers.spawnIfRoom(game);
+    const healer = game.healers.list[0]!;
+    healer.position = OPEN_FLOOR;
+    healer.previousPosition = OPEN_FLOOR;
+    healer.destination = OPEN_FLOOR;
+    // a healer that sprayed and has no search due only moves on a roam roll, which never comes up here
+    healer.lastSprayed = "player";
+    healer.nextSearchOn = Number.POSITIVE_INFINITY;
+    vi.spyOn(game.healerRng, "nextInt").mockReturnValue(1);
+    input.push({ type: "interact", target: { kind: "healer", id: healer.id, food: "poisoned-meat" } });
+    for (let tick = 0; tick < 6 && chebyshev(player.position, OPEN_FLOOR) > 1; tick++) {
+      game.tick();
+    }
+    return { game, input, player, healer };
+  }
+
+  it("lands food on a healer the player ran up to, though a walk is clicked on that tick", () => {
+    const { game, input, player, healer } = ranUpToHealer();
+    expect(player.inventory.count("poisoned-meat")).toBe(1);
+    input.push({ type: "walk", target: tile(OPEN_FLOOR.x - 8, OPEN_FLOOR.y) });
+    game.tick();
+    expect(player.inventory.count("poisoned-meat")).toBe(0);
+    expect(healer.lastHit).toMatchObject({ amount: 4 });
+  });
+
+  it("starts that walk the tick after the food", () => {
+    const { game, input, player } = ranUpToHealer();
+    input.push({ type: "walk", target: tile(OPEN_FLOOR.x - 8, OPEN_FLOOR.y) });
+    game.tick();
+    expect(player.stepsThisTick).toEqual([]);
+    game.tick();
+    expect(player.stepsThisTick.length).toBeGreaterThan(0);
+  });
+
+  it("loses a food click on the tick a pending food lands", () => {
+    const { game, input, player, healer } = ranUpToHealer();
+    player.inventory.add("poisoned-meat");
+    const food = { type: "interact", target: { kind: "healer", id: healer.id, food: "poisoned-meat" } } as const;
+    input.push(food);
+    game.tick();
+    expect(player.inventory.count("poisoned-meat")).toBe(1);
+    game.tick();
+    expect(player.inventory.count("poisoned-meat")).toBe(1);
+  });
+
+  it("lands a food clicked just after the first disappears on the next tick", () => {
+    const { game, input, player, healer } = ranUpToHealer();
+    player.inventory.add("poisoned-meat");
+    const food = { type: "interact", target: { kind: "healer", id: healer.id, food: "poisoned-meat" } } as const;
+    game.tick();
+    expect(player.inventory.count("poisoned-meat")).toBe(1);
+    input.push(food);
+    game.tick();
+    expect(player.inventory.count("poisoned-meat")).toBe(0);
+  });
+
+  it("lets a walk replace food clicked on the same tick", () => {
+    const { game, input, player, healer } = ranUpToHealer();
+    game.tick();
+    game.tick();
+    player.inventory.add("poisoned-meat");
+    input.push({ type: "interact", target: { kind: "healer", id: healer.id, food: "poisoned-meat" } });
+    input.push({ type: "walk", target: tile(OPEN_FLOOR.x - 8, OPEN_FLOOR.y) });
+    game.tick();
+    expect(player.inventory.count("poisoned-meat")).toBe(1);
+  });
+
+  // walks a player up to a still healer with no food click pending, stopping the tick they arrive next to it
+  function walkedUpToHealer() {
+    const { game, input, player, healer } = ranUpToHealer();
+    player.inventory.add("poisoned-meat");
+    player.interaction = null;
+    player.stop();
+    player.position = tile(OPEN_FLOOR.x - 3, OPEN_FLOOR.y);
+    input.push({ type: "walk", target: tile(OPEN_FLOOR.x - 1, OPEN_FLOOR.y) });
+    game.tick();
+    const food = { type: "interact", target: { kind: "healer", id: healer.id, food: "poisoned-meat" } } as const;
+    return { game, input, player, healer, food };
+  }
+
+  it("waits a tick for food clicked on the tick after a step", () => {
+    const { game, input, player, food } = walkedUpToHealer();
+    input.push(food);
+    game.tick();
+    expect(player.inventory.count("poisoned-meat")).toBe(2);
+    game.tick();
+    expect(player.inventory.count("poisoned-meat")).toBe(1);
+  });
+
+  it("re-paths if the healer gets away during that wait", () => {
+    const { game, input, player, healer, food } = walkedUpToHealer();
+    healer.destination = tile(OPEN_FLOOR.x + 6, OPEN_FLOOR.y);
+    input.push(food);
+    game.tick();
+    game.tick();
+    expect(player.inventory.count("poisoned-meat")).toBe(2);
+    expect(player.interaction).not.toBeNull();
+    expect(player.stepsThisTick.length).toBeGreaterThan(0);
   });
 });

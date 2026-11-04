@@ -21,8 +21,8 @@ import type { Terrain } from "./terrain";
 const OUTLINE_INSET = 0.04;
 
 /**
- * Shades and outlines tiles on the floor, following its slopes: hover, the script editor's tile, the player's and
- * runners' true tiles, destination, predicted path, tile markers, damaged traps and the marked LOS. Like RuneLite's
+ * Shades and outlines tiles on the floor, following its slopes: hover, the script editor's tile, the true tiles of the
+ * player, runners and healers, destination, predicted path, tile markers, damaged traps and the marked LOS. Like RuneLite's
  * overlays, they draw over the whole scene.
  */
 export class TileOverlays {
@@ -65,6 +65,7 @@ export class TileOverlays {
     this.outline(terrain, player.position, PALETTE.trueTile);
     if (options.showNpcTrueTiles) {
       game.runners.list.forEach((runner) => this.outline(terrain, runner.position, PALETTE.npcTrueTile));
+      game.healers.list.forEach((healer) => this.outline(terrain, healer.position, PALETTE.healerTrueTile));
     }
     this.fills.finish();
     this.outlines.finish();

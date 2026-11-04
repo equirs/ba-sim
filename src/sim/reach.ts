@@ -20,22 +20,25 @@ export interface Actor {
 
 /**
  * Runs the action once the player can reach the actor, or else keeps walking to them. The path only updates when it
- * runs out, so clicking again gets to a moving actor sooner.
+ * runs out, so clicking again gets to a moving actor sooner. A click on the tick after a step waits out the arrive delay,
+ * which can let a moving actor get away, while one already pending lands.
  */
 export function reachActor(game: Game, player: Player, actor: Actor, act: () => void): void {
-  if (canReach(player, actor)) {
+  const inReach = canReach(player, actor);
+  const clickedAfterStep = player.movedLastTick && player.interactionClickedOn === game.ticks;
+  if (inReach && !clickedAfterStep) {
     act();
-  } else if (player.movedLastTick && isNextTo(player.position, actor.position)) {
+  } else if (inReach || (player.movedLastTick && isNextTo(player.position, actor.position))) {
     // arrive delay: the player has reached the true tile, but the drawn one is a tick behind
-    player.foodDelayedByArrival = true;
+    player.arriving = true;
     player.stop();
   } else if (player.path.length <= 1) {
     player.follow(pathToClosest(game.map, player.position, tilesNextTo(game.map, actor.position)));
   }
 }
 
-// the client's drawn tiles trail by a tick, so reach goes by the actor's last tile or the player's last two tiles
-function canReach(player: Player, actor: Actor): boolean {
+/** Returns whether the player reaches the actor, going by drawn tiles, which trail by a tick: the actor's or their own. */
+export function canReach(player: Player, actor: Actor): boolean {
   return (
     isNextTo(player.position, actor.previousPosition) ||
     (isNextTo(player.positionLastTick, actor.position) && isNextTo(player.position, actor.position))

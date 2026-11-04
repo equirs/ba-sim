@@ -10,7 +10,7 @@ import type { Game } from "./game";
 import { stockPoison, takePoison, tryFeed } from "./healer-actions";
 import { findPath, pathToClosest } from "./pathing";
 import type { Player } from "./player";
-import { reachActor, tilesAroundObject, tilesNextTo, type Actor } from "./reach";
+import { canReach, reachActor, tilesAroundObject, tilesNextTo, type Actor } from "./reach";
 import { chebyshev, sameTile, tile, type Tile } from "./tile";
 
 /** The client's reply to using an item on something with no use for it. */
@@ -24,6 +24,7 @@ type ActorTarget = Extract<UseOn, { kind: "healer" | "runner" | "player" | "egg-
 /** Sets the player walking to the closest tile they can operate the target from, to face it once there. */
 export function startInteraction(game: Game, player: Player, target: Target): void {
   player.interaction = target;
+  player.interactionClickedOn = game.ticks;
   player.follow(interactionPath(game, player.position, target));
   player.requestFace(targetTile(game, target));
 }
@@ -78,7 +79,6 @@ function tryUse(game: Game, player: Player, { item, on }: UseTarget): void {
 
 function finishUse(game: Game, player: Player): void {
   player.interaction = null;
-  player.foodDelayedByArrival = false;
   player.stop();
   game.message(NOTHING_INTERESTING, player);
 }
@@ -103,6 +103,19 @@ function actorOf(game: Game, on: UseOn): Actor | null | undefined {
   }
 }
 
+/**
+ * Returns whether the player's pending action lands before the tick's clicks can replace it. Logs show this for a stock
+ * that waited out its arrive delay and for food on a healer in reach, with a walk clicked then starting a tick later.
+ */
+export function landsBeforeClicks(game: Game, player: Player): boolean {
+  const target = player.interaction;
+  if (target === null) {
+    return false;
+  }
+  const actor = interactionActor(game, target);
+  return player.arriving || (actor !== null && canReach(player, actor));
+}
+
 /** Returns the NPC or player the player is walking to use an item on, if any. */
 export function interactionActor(game: Game, target: Target): Actor | null {
   if (target.kind === "healer") {
@@ -120,7 +133,11 @@ function readyToOperate(game: Game, player: Player, target: Placed): boolean {
     }
     return false;
   }
-  return target.kind === "ground-item" || !player.movedLastTick;
+  if (target.kind !== "ground-item" && player.movedLastTick) {
+    player.arriving = true;
+    return false;
+  }
+  return true;
 }
 
 function operate(game: Game, player: Player, target: Exclude<Target, { kind: "healer" | "use" }>): void {

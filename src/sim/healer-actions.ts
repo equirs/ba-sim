@@ -42,18 +42,10 @@ export function tryFeed(game: Game, player: Player, target: Extract<Target, { ki
     player.stop();
     return;
   }
-  reachActor(game, player, healer, () => {
-    if (game.ticks >= player.nextFoodOn) {
-      feed(game, player, healer, target.food);
-    }
-  });
+  reachActor(game, player, healer, () => feed(game, player, healer, target.food));
 }
 
 function feed(game: Game, player: Player, healer: Healer, food: PoisonFood): void {
-  // moving this tick or last holds the player for a tick after the food, so the next one takes 2 ticks
-  const held = player.movedLastTick || player.foodDelayedByArrival;
-  player.nextFoodOn = game.ticks + (held ? 2 : 1);
-  player.foodDelayedByArrival = false;
   player.interaction = null;
   player.stop();
   player.inventory.remove(food);

@@ -7,7 +7,7 @@ import { GroundItems } from "./ground-items";
 import { Healer } from "./healers/healer";
 import { tickHealer } from "./healers/healer-ai";
 import { Healers } from "./healers/healers";
-import { NOTHING_INTERESTING, startInteraction, tryInteract } from "./interactions";
+import { landsBeforeClicks, NOTHING_INTERESTING, startInteraction, tryInteract } from "./interactions";
 import { FOODS, POISON_FOODS, type Food, type ItemKind, type PoisonFood } from "./items";
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
@@ -236,6 +236,14 @@ export class Game {
 
   private tickParticipant(player: Player, commands: readonly Command[]): void {
     player.beginTick();
+    if (player.activity === null && player.stallTicks === 0 && landsBeforeClicks(this, player)) {
+      const pending = player.interaction;
+      tryInteract(this, player);
+      if (player.interaction !== pending) {
+        player.heldOn = this.ticks;
+      }
+    }
+    player.arriving = false;
     if (player.activity !== null) {
       // a busy player ignores everything but the run toggle
       commands.filter((command) => command.type === "toggle-run").forEach((command) => this.apply(player, command));
@@ -244,12 +252,17 @@ export class Game {
       }
       return;
     }
-    commands.forEach((command) => this.apply(player, command));
+    // logs show a food click on the tick a pending food lands is lost, unlike a walk, which starts a tick later
+    const lost = (command: Command) =>
+      player.heldOn === this.ticks && command.type === "interact" && command.target.kind === "healer";
+    commands.filter((command) => !lost(command)).forEach((command) => this.apply(player, command));
     if (player.holdForStall()) {
       return;
     }
     tryInteract(this, player);
-    player.move(this.map);
+    if (player.heldOn !== this.ticks) {
+      player.move(this.map);
+    }
   }
 
   private apply(player: Player, command: Command): void {

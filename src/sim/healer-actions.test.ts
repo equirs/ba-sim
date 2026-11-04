@@ -68,10 +68,11 @@ describe("healer role", () => {
     expect(target.hitpoints).toBeLessThanOrEqual(target.maxHitpoints - 8);
   });
 
-  it("takes two ticks for the food after moving", () => {
+  it("lands the next food a tick after the first, even after moving", () => {
     const { game, target, player } = feeding();
     target.position = tile(42, 39);
     target.previousPosition = target.position;
+    target.destination = target.position;
     target.lastSprayed = "runner";
     target.nextSearchOn = Infinity;
     game.healerRng.nextInt = () => 1;
@@ -86,7 +87,7 @@ describe("healer role", () => {
     while (player.inventory.count(game.poisonCall) === 2) {
       game.tick();
     }
-    expect(game.ticks).toBe(first + 2);
+    expect(game.ticks).toBe(first + 1);
   });
 
   it("loses wrong food without damage", () => {
