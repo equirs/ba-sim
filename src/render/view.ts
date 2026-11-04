@@ -1,4 +1,4 @@
-import type { Command, TrapName } from "../sim/commands";
+import type { Command, Target, TrapName } from "../sim/commands";
 import type { Game } from "../sim/game";
 import type { Player } from "../sim/player";
 import type { MovementPreview } from "../sim/prediction";
@@ -47,6 +47,24 @@ export interface DisplayOptions {
   losColor: string;
 }
 
+/** A color with each channel from 0 to 255. */
+export interface Rgba {
+  readonly r: number;
+  readonly g: number;
+  readonly b: number;
+  readonly a: number;
+}
+
+/** An outline around a target's model, like RuneLite's Interact Highlight plugin draws. */
+export interface ModelHighlight {
+  readonly target: Target;
+  readonly color: Rgba;
+  /** How far the outline reaches from the model, in pixels. */
+  readonly width: number;
+  /** How much of the outline fades toward its outer edge, from 0 to 4. */
+  readonly feather: number;
+}
+
 /** The camera turn the held keys ask for, from -1 to 1 on each axis. */
 export interface CameraTurn {
   /** Positive turns clockwise, looking down. */
@@ -70,6 +88,8 @@ export interface Frame {
   readonly scriptMarks: readonly TileMarker[];
   /** The tiles an NPC on the LOS-marked tile can see, if one is marked in this region. */
   readonly sightLines: SightLines | null;
+  /** The outlines to draw, in order. */
+  readonly highlights: readonly ModelHighlight[];
   readonly cameraTurn: CameraTurn;
 }
 

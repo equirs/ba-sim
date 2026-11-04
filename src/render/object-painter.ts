@@ -19,11 +19,16 @@ export function paintObjects(ctx: CanvasRenderingContext2D, camera: Camera, game
   }
 }
 
-function paintObject(ctx: CanvasRenderingContext2D, camera: Camera, t: Tile, color: string): void {
+/** Returns the square an object draws in on its tile. */
+export function objectBox(camera: Camera, t: Tile): { x: number; y: number; size: number } {
   const corner = camera.tileCorner(t);
-  const size = camera.tileSize;
-  const inset = size * 0.15;
+  const inset = camera.tileSize * 0.15;
+  return { x: corner.x + inset, y: corner.y + inset, size: camera.tileSize - 2 * inset };
+}
+
+function paintObject(ctx: CanvasRenderingContext2D, camera: Camera, t: Tile, color: string): void {
+  const { x, y, size } = objectBox(camera, t);
   ctx.strokeStyle = color;
   ctx.lineWidth = 2;
-  ctx.strokeRect(corner.x + inset, corner.y + inset, size - 2 * inset, size - 2 * inset);
+  ctx.strokeRect(x, y, size, size);
 }

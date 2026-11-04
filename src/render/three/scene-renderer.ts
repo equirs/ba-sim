@@ -2,6 +2,7 @@ import {
   Box3,
   DirectionalLight,
   HemisphereLight,
+  type Mesh,
   MeshBasicMaterial,
   type Object3D,
   PerspectiveCamera,
@@ -16,7 +17,7 @@ import type { Command, Target } from "../../sim/commands";
 import type { Game } from "../../sim/game";
 import { targetTile } from "../../sim/interactions";
 import type { CollisionMap } from "../../sim/map/collision-map";
-import type { Tile } from "../../sim/tile";
+import { sameTile, type Tile } from "../../sim/tile";
 import type { Point } from "../camera";
 import { positionAlong } from "../interpolate";
 import { PALETTE } from "../palette";
@@ -32,6 +33,7 @@ import { type Clickable, inClickbox, toCanvas } from "./clickbox";
 import { tileOf } from "./coordinates";
 import { GroundItemsView } from "./ground-items";
 import { LabelLayer } from "./labels";
+import { ModelOutlines } from "./model-outlines";
 import { FOCUS_HEIGHT, OrbitCamera } from "./orbit-camera";
 import { Terrain } from "./terrain";
 import type { TileOrder } from "./tile-order";
@@ -84,6 +86,7 @@ export class SceneRenderer implements GameView {
   private readonly items: GroundItemsView;
   private readonly objects: ArenaObjects;
   private readonly overlays = new TileOverlays();
+  private readonly outlines = new ModelOutlines();
   private arena: ShownArena | null = null;
   private lastFrameTime: number | null = null;
 
@@ -142,7 +145,22 @@ export class SceneRenderer implements GameView {
     this.renderArenaObjectsDepth();
     this.renderer.render(this.scene, this.camera);
     this.renderer.render(this.overlayScene, this.camera);
+    const outlines = frame.highlights.map((highlight) => ({ ...highlight, meshes: this.meshesOf(highlight.target) }));
+    this.outlines.draw(this.renderer, this.camera, outlines, size);
     this.labels.show(labels, this.camera, size);
+  }
+
+  // an item's own model in its pile, or an object's
+  private meshesOf(target: Target): Mesh[] {
+    if (target.kind === "ground-item") {
+      return this.items.clickables
+        .filter(({ item, target: pile }) => {
+          return item === target.item && pile.kind === "ground-items" && sameTile(pile.tile, target.tile);
+        })
+        .map(({ mesh }) => mesh);
+    }
+    const key = JSON.stringify(target);
+    return this.objects.clickables.filter((object) => JSON.stringify(object.target) === key).map(({ mesh }) => mesh);
   }
 
   /** Returns the tile where a ray from the camera through the point meets the ground. */

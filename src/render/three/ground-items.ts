@@ -53,7 +53,7 @@ export class GroundItemsView {
       const key = `${tile.x},${tile.y}`;
       const index = kindsOnTile.get(key) ?? 0;
       kindsOnTile.set(key, index + 1);
-      this.shown.push({ mesh: this.place(kind, terrain, tile), target: { kind: "ground-items", tile } });
+      this.shown.push({ mesh: this.place(kind, terrain, tile), target: { kind: "ground-items", tile }, item: kind });
       if (showQuality && quality !== null) {
         const ring = this.rings.take();
         ring.position.copy(terrain.tileCenter(tile, 0.01));

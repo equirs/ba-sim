@@ -6,6 +6,7 @@ import { targetTile } from "../sim/interactions";
 import { Camera, type Point } from "./camera";
 import { tileTargets } from "./click-targets";
 import { paintGroundItems } from "./ground-painter";
+import { paintHighlights } from "./highlight-painter";
 import { positionAlong } from "./interpolate";
 import { paintMap } from "./map-painter";
 import { paintMarkers } from "./marker-painter";
@@ -33,7 +34,8 @@ export class CanvasRenderer implements GameView {
   }
 
   /** Draws a frame. The destination shows as soon as it is clicked, as the OSRS client's flag does. */
-  render({ game, player, progress, preview, hoveredTile, editorTiles, scriptMarks, sightLines }: Frame): void {
+  render(frame: Frame): void {
+    const { game, player, progress, preview, hoveredTile, editorTiles, scriptMarks, sightLines } = frame;
     this.resize();
     const { ctx, camera, options } = this;
     const playerAt = positionAlong(player.previousPosition, player.stepsThisTick, progress);
@@ -54,6 +56,7 @@ export class CanvasRenderer implements GameView {
       trapOutlines(game.traps).forEach(({ tile, color }) => this.outlineTile(tile, color));
     }
     paintGroundItems(ctx, camera, game.ground.all(), options.showFoodQuality);
+    paintHighlights(ctx, camera, game, frame.highlights);
     if (hoveredTile !== null) {
       this.outlineTile(hoveredTile, PALETTE.hover);
     }

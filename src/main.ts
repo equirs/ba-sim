@@ -18,6 +18,8 @@ import { InventoryPanel } from "./ui/inventory-panel";
 import { ReplayedClicks } from "./ui/replayed-clicks";
 import { bindMarkersPanel } from "./ui/markers-panel";
 import { EmotesPlugin } from "./ui/emotes-plugin";
+import { InteractedTarget, interactHighlights } from "./ui/interact-highlight";
+import { InteractHighlightPlugin } from "./ui/interact-highlight-plugin";
 import { PresetSelect } from "./ui/preset-select";
 import { EditorLink } from "./ui/editor-link";
 import { EditorChannel } from "./scripts/editor-channel";
@@ -43,6 +45,8 @@ const library = await ScriptLibrary.load(scriptStore, await loadBuiltInScripts()
 const presets = new PresetSelect(side);
 const seats = new SeatSelect(side);
 const emotes = new EmotesPlugin(side);
+const highlightPlugin = new InteractHighlightPlugin(side);
+const interacted = new InteractedTarget();
 persistSettings(side, storage);
 bindClientSize(side, view);
 
@@ -193,10 +197,13 @@ function frame(now: number): void {
     gui?.showReplayedClick(command, views.active.clickPoint(command, game), now);
   }
   // recorded clicks show their destination as soon as they are made, as live ones do
-  const preview = previewMovement(game, player, [...timeline.pending, ...replayed.clicked]);
+  const clicks = [...timeline.pending, ...replayed.clicked];
+  const preview = previewMovement(game, player, clicks);
   const scriptMarks = timeline.scriptMarks.map((mark) => scriptMarker(game.region, mark));
   const sightLines = display.showMarkedLos ? los.sightLines(game.map, game.region) : null;
-  views.render({ game, player, progress, preview, scriptMarks, sightLines, cameraTurn: cameraKeys.turn });
+  interacted.update(game, clicks, preview.destination, now);
+  const highlights = interactHighlights(hover.hoveredTarget(), interacted, highlightPlugin.options(), now);
+  views.render({ game, player, progress, preview, scriptMarks, sightLines, highlights, cameraTurn: cameraKeys.turn });
   gui?.render({
     game,
     player,

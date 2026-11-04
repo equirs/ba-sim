@@ -1,4 +1,6 @@
 import type { GroundItem } from "../sim/ground-items";
+import type { ItemKind } from "../sim/items";
+import type { Tile } from "../sim/tile";
 import type { Camera } from "./camera";
 import { groundStacks, QUARTERS, type GroundStack } from "./ground-stacks";
 import { ITEM_COLORS, PALETTE } from "./palette";
@@ -15,18 +17,21 @@ export function paintGroundItems(
   }
 }
 
+/** Returns the square a kind of item draws in on its tile. */
+export function stackSquare(camera: Camera, tile: Tile, kind: ItemKind): { x: number; y: number; size: number } {
+  const [column, row] = QUARTERS[kind];
+  const half = camera.tileSize / 2;
+  const corner = camera.tileCorner(tile);
+  return { x: corner.x + column * half + 2, y: corner.y + row * half + 2, size: half - 4 };
+}
+
 function paintStack(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
   { kind, tile, count }: GroundStack,
   outline: string | null,
 ): void {
-  const [column, row] = QUARTERS[kind];
-  const half = camera.tileSize / 2;
-  const corner = camera.tileCorner(tile);
-  const left = corner.x + column * half + 2;
-  const top = corner.y + row * half + 2;
-  const size = half - 4;
+  const { x: left, y: top, size } = stackSquare(camera, tile, kind);
   ctx.fillStyle = ITEM_COLORS[kind];
   ctx.fillRect(left, top, size, size);
   if (outline !== null) {

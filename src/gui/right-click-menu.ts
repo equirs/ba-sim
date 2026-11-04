@@ -62,6 +62,11 @@ export class RightClickMenu {
     return menu?.entries.find((_, i) => hovers(menu, i, point)) ?? null;
   }
 
+  /** The menu's top line, which is its left-click option. */
+  get topEntry(): MenuEntry | null {
+    return this.shown?.entries[0] ?? null;
+  }
+
   /** Returns whether the point is close enough to the menu to keep it open. */
   isNear(point: Point): boolean {
     const menu = this.shown;

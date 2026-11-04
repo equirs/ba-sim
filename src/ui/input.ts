@@ -5,6 +5,7 @@ import type { Point } from "../render/camera";
 import type { ClickTarget, DisplayOptions } from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
+import type { Target } from "../sim/commands";
 import type { Tile } from "../sim/tile";
 import { ContextMenu, type MenuEntry } from "./context-menu";
 import { losEntry, markerEntries } from "./marker-menu";
@@ -68,6 +69,16 @@ export class ViewInput {
   /** Returns the options under the pointer, the left-click one first. */
   options(): MenuOption[] {
     return this.pointer === null ? [] : this.optionsAt(this.pointer.point, this.pointer.shift);
+  }
+
+  /**
+   * Returns the object or item the hovered menu line acts on, as RuneLite's Interact Highlight plugin picks it: the
+   * open menu's line under the pointer, or else its top line.
+   */
+  hoveredTarget(): Target | null {
+    const menu = this.parts.gui()?.menu;
+    const line = menu?.isOpen && this.point !== null ? (menu.entryAt(this.point) ?? menu.topEntry) : this.options()[0];
+    return line?.command?.type === "interact" ? line.command.target : null;
   }
 
   private move(event: PointerEvent): void {

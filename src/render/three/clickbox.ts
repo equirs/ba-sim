@@ -1,4 +1,5 @@
 import { Box3, type Camera, type Mesh, Vector3 } from "three";
+import type { ItemKind } from "../../sim/items";
 import type { Point } from "../camera";
 import type { ClickTarget } from "../view";
 
@@ -9,6 +10,8 @@ const FACE_PADDING = 5;
 export interface Clickable {
   readonly mesh: Mesh;
   readonly target: ClickTarget;
+  /** The kind of item the mesh shows, in a ground item pile. */
+  readonly item?: ItemKind;
 }
 
 export interface ViewSize {
