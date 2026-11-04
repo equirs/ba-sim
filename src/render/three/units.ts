@@ -8,27 +8,36 @@ import {
   type MeshLambertMaterial,
 } from "three";
 import type { Game } from "../../sim/game";
-import type { Healer } from "../../sim/healers/healer";
+import { drawnNpcs, npcStack } from "../../sim/npc-stacks";
+import type { Player } from "../../sim/player";
+import type { Runner } from "../../sim/runners/runner";
+import type { Point } from "../camera";
+import { Healer } from "../../sim/healers/healer";
 import { runnerPath } from "../../sim/runners/runner-movement";
-import { sameTile } from "../../sim/tile";
-import { healerStackOrder } from "../click-targets";
-import { positionAlong } from "../interpolate";
+import { npcTargets } from "../click-targets";
+import { actorAlong, actorSteps } from "../interpolate";
 import { PALETTE } from "../palette";
 import { placeRunners, type RunnerPlacement } from "../runner-placement";
 import { runnerStateRuns } from "../runner-state";
+import { modelHeight } from "./actor-anchor";
+import { ActorTurning, stepAt, type TurnGoal } from "./actor-turning";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "./cache-models";
 import type { Clickable } from "./clickbox";
-import { Facings } from "./coordinates";
 import type { Label } from "./labels";
 import type { Animator } from "./model-animations";
 import { Pool } from "./pool";
 import { capsule } from "./stand-ins";
+import { SprayPuffs } from "./spray-puffs";
 import type { Terrain } from "./terrain";
 import { UnitPoses } from "./unit-poses";
 
 const RUNNER_HEIGHT = 0.9;
 const HEALER_HEIGHT = 1.3;
-// ticks a healer's spray and last hit stay up
+// the client's height in tiles for an NPC it has never drawn, which holds a hidden spawn's health bar low (200 fine units)
+const UNDRAWN_HEIGHT = 200 / 128;
+// keeps a healer's label off the client's hitsplats, which sit halfway up its model
+const LABEL_BELOW_OVERHEADS = 0.2;
+// ticks a healer's last hit stays up
 const HEALER_EFFECT_TICKS = 2;
 // ticks a runner's overhead text stays up
 const SPEECH_TICKS = 2;
@@ -43,6 +52,9 @@ interface UnitFrame {
   readonly terrain: Terrain;
   readonly progress: number;
   readonly showState: boolean;
+  readonly clientOverheads: boolean;
+  /** The player whose client draws this view, which decides who a stack hides. */
+  readonly player: Player;
 }
 
 /**
@@ -54,17 +66,23 @@ export class Units {
   readonly group = new Group();
   private readonly runners: Pool<Mesh>;
   private readonly healers: Pool<Mesh>;
-  // the healers drawn this frame, in the order a stack's menu lists them
-  private healerClickables: Clickable[] = [];
+  // the NPCs this frame, last drawn first, as clicks on overlapping models list them
+  private npcClickables: Clickable[] = [];
+  private healerBodies = new Map<Healer, Mesh>();
+  // the height the client last measured each healer's model at, which only happens while it draws the model
+  private readonly healerHeights = new WeakMap<Healer, number>();
   private readonly animators = new WeakMap<Mesh, Animator>();
   private readonly poses = new UnitPoses();
   private readonly paths = new Pool(this.group, pathLine);
   // tints that multiply a cache model's own colors, or a stand-in's colors
   private readonly runnerColors: { readonly alive: string; readonly dying: string };
-  private readonly facings = new Facings();
+  private readonly turning = new ActorTurning();
+  private readonly puffs: SprayPuffs;
 
   constructor(models: CacheModels, animations: CacheAnimations) {
     const { runner, healer } = models;
+    this.puffs = new SprayPuffs(models, animations);
+    this.group.add(this.puffs.group);
     this.healers = new Pool(this.group, () => {
       if (healer === undefined) {
         return capsule(0.3, HEALER_HEIGHT, PALETTE.healer);
@@ -91,65 +109,100 @@ export class Units {
         : { alive: "#ffffff", dying: "#666666" };
   }
 
-  /** Returns the healers that clicks can act on. */
+  /** Returns the healers and runners, whose hidden models take no clicks but can still be outlined. */
   get clickables(): readonly Clickable[] {
-    return this.healerClickables;
+    return this.npcClickables;
+  }
+
+  /** Returns a healer's height for its overhead graphics, frozen while a stack hides it. */
+  healerHeight(healer: Healer): number {
+    return this.healerHeights.get(healer) ?? UNDRAWN_HEIGHT;
+  }
+
+  /** Returns the model drawn for a healer this frame, if it has one. */
+  healerBody(healer: Healer): Mesh | undefined {
+    return this.healerBodies.get(healer);
   }
 
   /** Moves the units to where they are partway through the tick, and returns the labels to show. */
-  update(game: Game, terrain: Terrain, progress: number, showState: boolean): Label[] {
-    const labels = placeRunners(game.runners.list, progress).flatMap((placement) =>
-      this.placeRunner({ game, terrain, progress, showState }, placement),
-    );
+  update(frame: UnitFrame): Label[] {
+    const { game, player } = frame;
+    const order = game.npcOrder(player);
+    const drawn = new Set(drawnNpcs(order));
+    const hidden = (npc: Runner | Healer) => order.includes(npc) && !drawn.has(npc);
+    const bodies = new Map<Runner | Healer, Mesh>();
+    const labels = placeRunners(game.runners.list, frame.progress).flatMap((placement) => {
+      const placed = this.placeRunner(frame, placement);
+      placed.body.visible = !hidden(placement.runner);
+      bodies.set(placement.runner, placed.body);
+      return placed.labels;
+    });
     this.runners.finish();
     this.paths.finish();
-    const meshes = new Map(
-      game.healers.list.map((healer) => [healer, this.placeHealer(game, terrain, progress, healer)]),
-    );
+    const healers = game.healers.list.map((healer) => ({ healer, ...this.placeHealer(frame, healer) }));
     this.healers.finish();
-    this.healerClickables = healerStackOrder(game).map((healer) => ({
-      mesh: meshes.get(healer)!.body,
-      target: { kind: "healer", id: healer.id },
+    healers.forEach(({ healer, body }) => {
+      body.visible = !hidden(healer);
+      bodies.set(healer, body);
+      if (body.visible) {
+        this.healerHeights.set(healer, modelHeight(body));
+      }
+    });
+    this.healerBodies = new Map(healers.map(({ healer, body }) => [healer, body]));
+    this.puffs.update(
+      game,
+      frame.progress,
+      new Map(healers.filter(({ body }) => body.visible).map(({ healer, body }) => [healer, body])),
+    );
+    this.npcClickables = [...order].reverse().map((npc) => ({
+      mesh: bodies.get(npc)!,
+      target: { kind: npc instanceof Healer ? "healer" : "runner", id: npc.id },
+      lines: drawn.has(npc) ? npcTargets(npcStack(order, npc)) : [],
     }));
-    return [...labels, ...[...meshes.values()].map(({ label }) => label)];
+    // a hidden healer's number would sit on top of the one over it
+    const shown = healers.filter(({ body }) => body.visible || !frame.clientOverheads);
+    return [...labels, ...shown.map(({ label }) => label)];
   }
 
   private placeHealer(
-    game: Game,
-    terrain: Terrain,
-    progress: number,
+    { game, player, terrain, progress, clientOverheads }: UnitFrame,
     healer: Healer,
   ): { readonly body: Mesh; readonly label: Label } {
     const body = this.healers.take();
-    const moved = !sameTile(healer.position, healer.previousPosition);
-    const center = positionAlong(healer.previousPosition, moved ? [healer.position] : [], progress);
+    const center = actorAlong(healer, progress);
     body.position.copy(terrain.at(center));
-    body.rotation.y = this.facings.along(healer, healer.previousPosition, healer.position);
-    body.renderOrder = game.healerView.order.indexOf(healer);
-    this.animators.get(body)?.show(this.poses.healer(game, healer, progress));
-    const words = [`${healer.id}: ${healer.hitpoints}/${healer.maxHitpoints}`];
-    if (healer.lastHit !== null && game.ticks - healer.lastHit.tick < HEALER_EFFECT_TICKS) {
+    const step = stepAt(healer.previousPosition, actorSteps(healer), progress);
+    const goal: TurnGoal = { at: center, step, faceActor: healerTargetAt(healer, progress) };
+    const turn = this.turning.update(healer, goal, game.ticks + progress);
+    body.rotation.y = turn.radians;
+    body.renderOrder = game.npcOrder(player).indexOf(healer);
+    this.animators.get(body)?.show(this.poses.healer(game.ticks + progress, healer, turn));
+    const words = clientOverheads ? [String(healer.id)] : [`${healer.id}: ${healer.hitpoints}/${healer.maxHitpoints}`];
+    if (!clientOverheads && healer.lastHit !== null && game.ticks - healer.lastHit.tick < HEALER_EFFECT_TICKS) {
       words.push(`-${healer.lastHit.amount}`);
-    }
-    if (healer.sprayedOn !== null && game.ticks - healer.sprayedOn < HEALER_EFFECT_TICKS) {
-      words.push("spray");
     }
     return {
       body,
-      label: { text: words.join(" "), at: terrain.at(center, HEALER_HEIGHT + 0.2), color: PALETTE.runnerState },
+      label: {
+        text: words.join(" "),
+        at: terrain.at(center, clientOverheads ? LABEL_BELOW_OVERHEADS : HEALER_HEIGHT + 0.2),
+        color: PALETTE.runnerState,
+      },
     };
   }
 
-  // stacked runners overlap as in the client, which draws them in its view order, so the last one shows on top
+  // runners moving in a stack overlap as in the client, which draws them in its list's order, so the last shows on top
   private placeRunner(
-    { game, terrain, progress, showState }: UnitFrame,
+    { game, player, terrain, progress, showState }: UnitFrame,
     { runner, center, slot }: RunnerPlacement,
-  ): Label[] {
+  ): { readonly body: Mesh; readonly labels: Label[] } {
     const body = this.runners.take();
     body.position.copy(terrain.at(center));
-    body.rotation.y = this.facings.along(runner, runner.previousPosition, runner.position);
-    body.renderOrder = game.defenderView.order.indexOf(runner);
-    this.animators.get(body)?.show(this.poses.runner(game, runner, progress));
+    const step = stepAt(runner.previousPosition, actorSteps(runner), progress);
+    const turn = this.turning.update(runner, { at: center, step }, game.ticks + progress);
+    body.rotation.y = turn.radians;
+    body.renderOrder = game.npcOrder(player).indexOf(runner);
+    this.animators.get(body)?.show(this.poses.runner(game.ticks + progress, runner, turn));
     (body.material as MeshLambertMaterial).color.set(runner.dying ? this.runnerColors.dying : this.runnerColors.alive);
     const line = (n: number) => terrain.at(center, RUNNER_HEIGHT + 0.35 + (slot.index + n) * LINE_SPACING);
     const labels: Label[] = [];
@@ -168,7 +221,7 @@ export class Units {
       this.drawPath(game, terrain, center, runner);
       labels.push({ runs: runnerStateRuns(game, runner), at: line(1) });
     }
-    return labels;
+    return { body, labels };
   }
 
   // the runner's path to its destination, green when it is heading for food
@@ -189,6 +242,14 @@ export class Units {
     line.geometry.setDrawRange(0, points.length);
     (line.material as LineBasicMaterial).color.set(runner.target === null ? PALETTE.runner : PALETTE.runnerTarget);
   }
+}
+
+// where a healer's target is drawn, which the healer keeps facing
+function healerTargetAt({ target }: Healer, progress: number): Point | null {
+  if (target === null) {
+    return null;
+  }
+  return actorAlong(target.kind === "player" ? target.player : target.runner, progress);
 }
 
 // a line with room for a whole path, drawn up to the points in use; its bounds change, so it is never culled

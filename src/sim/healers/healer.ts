@@ -14,6 +14,8 @@ export type HealerTarget =
 export interface HealerHit {
   readonly amount: number;
   readonly tick: number;
+  /** The healer's hitpoints after the hit, which its health bar shows. */
+  readonly hitpoints: number;
 }
 
 export class Healer {
@@ -32,7 +34,7 @@ export class Healer {
   diedOn: number | null = null;
   /** Ticks until a dead healer leaves the arena. */
   despawnIn: number | null = null;
-  lastHit: HealerHit | null = null;
+  readonly hits: HealerHit[] = [];
   private poisonHits = 0;
   private nextPoisonOn: number;
 
@@ -47,6 +49,10 @@ export class Healer {
     this.destination = position;
     this.hitpoints = maxHitpoints;
     this.nextPoisonOn = spawnedOn + POISON_INTERVAL;
+  }
+
+  get lastHit(): HealerHit | null {
+    return this.hits.at(-1) ?? null;
   }
 
   get dying(): boolean {
@@ -89,6 +95,6 @@ export class Healer {
 
   private takeHit(amount: number, tick: number): void {
     this.hitpoints = Math.max(0, this.hitpoints - amount);
-    this.lastHit = { amount, tick };
+    this.hits.push({ amount, tick, hitpoints: this.hitpoints });
   }
 }

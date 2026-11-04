@@ -10,6 +10,8 @@ export class InteractHighlightPlugin {
   private readonly enabled: HTMLInputElement;
   private readonly borderWidth: HTMLSelectElement;
   private readonly feather: HTMLSelectElement;
+  private readonly npcs: () => HighlightSection;
+  private readonly players: () => HighlightSection;
   private readonly objects: () => HighlightSection;
   private readonly items: () => HighlightSection;
 
@@ -17,6 +19,8 @@ export class InteractHighlightPlugin {
     this.enabled = required<HTMLInputElement>(root, "[data-setting=plugin-interact-highlight]");
     this.borderWidth = required<HTMLSelectElement>(root, "[data-setting=highlight-border-width]");
     this.feather = required<HTMLSelectElement>(root, "[data-setting=highlight-feather]");
+    this.npcs = sectionReader(root, "npc");
+    this.players = sectionReader(root, "player");
     this.objects = sectionReader(root, "object");
     this.items = sectionReader(root, "item");
   }
@@ -25,6 +29,8 @@ export class InteractHighlightPlugin {
   options(): InteractHighlightOptions | null {
     return this.enabled.checked
       ? {
+          npcs: this.npcs(),
+          players: this.players(),
           objects: this.objects(),
           items: this.items(),
           borderWidth: Number(this.borderWidth.value),

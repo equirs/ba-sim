@@ -27,6 +27,8 @@ export type GuiFonts = Record<keyof typeof FONT_IDS, BitmapFont>;
 export interface GuiAssets {
   readonly sprites: ReadonlyMap<number, ImageBitmap>;
   readonly items: Readonly<Record<ItemKind, ImageBitmap>>;
+  /** The icons as the client draws an item selected with Use, in a white outline. */
+  readonly selectedItems: Readonly<Record<ItemKind, ImageBitmap>>;
   readonly frames: Readonly<Record<keyof typeof FRAMED_SPRITES, readonly ImageBitmap[]>>;
   /** Each region's ground as the minimap draws it, 4 pixels a tile with north up. */
   readonly minimaps: ReadonlyMap<number, ImageBitmap>;
@@ -42,9 +44,10 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
     return null;
   }
   try {
-    const [sprites, items, frames, minimaps, fonts] = await Promise.all([
+    const [sprites, items, selectedItems, frames, minimaps, fonts] = await Promise.all([
       Promise.all(ALL_SPRITES.map(async (id) => [id, await image(`sprite-${id}`)] as const)),
       Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}`)] as const)),
+      Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}-selected`)] as const)),
       Promise.all(
         Object.entries(FRAMED_SPRITES).map(async ([name, [id, count]]) => {
           return [
@@ -59,6 +62,7 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
     return {
       sprites: new Map(sprites),
       items: Object.fromEntries(items) as Record<ItemKind, ImageBitmap>,
+      selectedItems: Object.fromEntries(selectedItems) as Record<ItemKind, ImageBitmap>,
       frames: Object.fromEntries(frames) as Record<keyof typeof FRAMED_SPRITES, ImageBitmap[]>,
       minimaps: new Map(minimaps),
       fonts: Object.fromEntries(fonts) as GuiFonts,

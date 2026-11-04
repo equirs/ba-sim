@@ -12,7 +12,6 @@ import {
   Vector2,
   Vector3,
   WebGLRenderTarget,
-  type Material,
   type WebGLRenderer,
 } from "three";
 import type { Rgba } from "../view";
@@ -112,10 +111,13 @@ export class ModelOutlines {
     renderer.setClearAlpha(0);
     renderer.clear(true, false, false);
     for (const mesh of meshes) {
-      const material = mesh.material as Material;
+      // a menu line can name an NPC hidden in a stack, whose model RuneLite still outlines
+      const { material, visible } = mesh;
       mesh.material = this.maskMaterial;
+      mesh.visible = true;
       renderer.render(mesh, camera);
       mesh.material = material;
+      mesh.visible = visible;
     }
     renderer.setRenderTarget(null);
     renderer.setClearAlpha(clearAlpha);

@@ -3,21 +3,42 @@ import { chebyshev, type Tile } from "./tile";
 
 /** The farthest an NPC can be from a player, in tiles, and still be in the player's view. */
 export const VIEW_DISTANCE = 15;
+// keeps a zone's x and y apart in one number, above any region's zone count
+const ZONE_ROW = 1024;
 
 interface Npc {
   readonly position: Tile;
 }
 
+/** Records when each NPC entered its 8x8 zone, as a count of zone entries across all NPCs. */
+export class ZoneEntries {
+  private readonly zones = new WeakMap<Npc, { readonly zone: number; readonly entry: number }>();
+  private entries = 0;
+
+  /** Records the NPCs' entries after a tick's movement. */
+  update(npcs: readonly Npc[]): void {
+    for (const npc of npcs) {
+      const zone = zoneOf(npc.position);
+      if (this.zones.get(npc)?.zone !== zone) {
+        this.zones.set(npc, { zone, entry: this.entries++ });
+      }
+    }
+  }
+
+  entryOf(npc: Npc): number {
+    return this.zones.get(npc)?.entry ?? 0;
+  }
+}
+
 /**
- * Tracks the order a player's client learned of the NPCs in view, which is the order it draws them in. A stack of NPCs
- * on one tile shows the last one drawn on top. NPCs that come into view on the same tick join in the order they
- * entered their 8x8 zone.
+ * Tracks the order a player's client learned of the NPCs in view, which is the order it lists them in. NPCs that come
+ * into view on the same tick join in the order they entered their 8x8 zone.
  */
 export class NpcView<T extends Npc> {
   private known: T[] = [];
-  // each NPC's zone, and a count of zone entries across all NPCs when it entered
-  private readonly zones = new Map<T, { readonly key: string; readonly entry: number }>();
-  private entries = 0;
+  private readonly isKnown = new Set<T>();
+
+  constructor(private readonly zones: ZoneEntries) {}
 
   /** The NPCs in view, earliest known first. */
   get order(): readonly T[] {
@@ -26,21 +47,19 @@ export class NpcView<T extends Npc> {
 
   /** Updates the view after a tick's movement, from the NPCs in the world and the viewer's tile. */
   update(npcs: readonly T[], viewer: Tile): void {
-    const present = new Set(npcs);
-    [...this.zones.keys()].filter((npc) => !present.has(npc)).forEach((npc) => this.zones.delete(npc));
-    for (const npc of npcs) {
-      const key = zoneKey(npc.position);
-      if (this.zones.get(npc)?.key !== key) {
-        this.zones.set(npc, { key, entry: this.entries++ });
-      }
-    }
     const inView = npcs.filter((npc) => chebyshev(npc.position, viewer) <= VIEW_DISTANCE);
-    this.known = this.known.filter((npc) => inView.includes(npc));
-    const arrivals = inView.filter((npc) => !this.known.includes(npc));
-    this.known.push(...arrivals.sort((a, b) => this.zones.get(a)!.entry - this.zones.get(b)!.entry));
+    if (inView.length === this.known.length && inView.every((npc) => this.isKnown.has(npc))) {
+      return;
+    }
+    const staying = new Set(inView);
+    this.known = this.known.filter((npc) => staying.has(npc));
+    const arrivals = inView.filter((npc) => !this.isKnown.has(npc));
+    this.known.push(...arrivals.sort((a, b) => this.zones.entryOf(a) - this.zones.entryOf(b)));
+    this.isKnown.clear();
+    this.known.forEach((npc) => this.isKnown.add(npc));
   }
 }
 
-function zoneKey({ x, y }: Tile): string {
-  return `${Math.floor(x / ZONE_SIZE)},${Math.floor(y / ZONE_SIZE)}`;
+function zoneOf({ x, y }: Tile): number {
+  return Math.floor(x / ZONE_SIZE) + Math.floor(y / ZONE_SIZE) * ZONE_ROW;
 }

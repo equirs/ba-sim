@@ -4,13 +4,22 @@ import {
   HEALER_DISPENSER,
   HEALER_DISPENSER_OBJECT,
 } from "./arena-layout";
-import type { Target } from "./commands";
+import type { Target, UseOn } from "./commands";
 import { startRepair, stock, take, takeFood } from "./defender-actions";
 import type { Game } from "./game";
-import { stockPoison, takePoison, tilesNextTo, tryFeed } from "./healer-actions";
-import { pathToClosest } from "./pathing";
+import { stockPoison, takePoison, tryFeed } from "./healer-actions";
+import { findPath, pathToClosest } from "./pathing";
 import type { Player } from "./player";
+import { reachActor, tilesAroundObject, tilesNextTo, type Actor } from "./reach";
 import { chebyshev, sameTile, tile, type Tile } from "./tile";
+
+/** The client's reply to using an item on something with no use for it. */
+export const NOTHING_INTERESTING = "Nothing interesting happens.";
+
+// a target's place in the world, which using an item on it shares with operating it
+type Placed = Target | UseOn;
+type UseTarget = Extract<Target, { kind: "use" }>;
+type ActorTarget = Extract<UseOn, { kind: "healer" | "runner" | "player" | "egg-launcher" }>;
 
 /** Sets the player walking to the closest tile they can operate the target from, to face it once there. */
 export function startInteraction(game: Game, player: Player, target: Target): void {
@@ -19,9 +28,15 @@ export function startInteraction(game: Game, player: Player, target: Target): vo
   player.requestFace(targetTile(game, target));
 }
 
-/** Returns the checkpoints from a tile to the closest tile the target can be operated from. */
+/**
+ * Returns the checkpoints from a tile to the closest tile the target can be operated from. An item used on something
+ * out of reach walks as near as it can, e.g. to a cave across the arena's wall.
+ */
 export function interactionPath(game: Game, from: Tile, target: Target): Tile[] {
-  return pathToClosest(game.map, from, operableTiles(game, target));
+  const goals = operableTiles(game, target);
+  const path = pathToClosest(game.map, from, goals);
+  const stranded = path.length === 0 && !goals.some((goal) => sameTile(goal, from));
+  return stranded && target.kind === "use" ? findPath(game.map, from, targetTile(game, target)) : path;
 }
 
 /**
@@ -38,22 +53,77 @@ export function tryInteract(game: Game, player: Player): void {
     tryFeed(game, player, target);
     return;
   }
+  if (target.kind === "use") {
+    tryUse(game, player, target);
+  } else if (readyToOperate(game, player, target)) {
+    player.interaction = null;
+    player.stop();
+    operate(game, player, target);
+  }
+}
+
+// walks to a moving target or operates a still one, and gives up if the item or the target is gone
+function tryUse(game: Game, player: Player, { item, on }: UseTarget): void {
+  const actor = actorOf(game, on);
+  const gone = on.kind === "ground-item" && !game.ground.at(on.tile).some((stack) => stack.kind === on.item);
+  if (player.inventory.count(item) === 0 || actor === undefined || gone) {
+    player.interaction = null;
+    player.stop();
+  } else if (actor !== null) {
+    reachActor(game, player, actor, () => finishUse(game, player));
+  } else if (readyToOperate(game, player, on)) {
+    finishUse(game, player);
+  }
+}
+
+function finishUse(game: Game, player: Player): void {
+  player.interaction = null;
+  player.foodDelayedByArrival = false;
+  player.stop();
+  game.message(NOTHING_INTERESTING, player);
+}
+
+function isActorTarget(target: Placed): target is ActorTarget {
+  return ["healer", "runner", "player", "egg-launcher"].includes(target.kind);
+}
+
+// the NPC or player a use target moves with, undefined if they have left, or null for a target that stays put
+function actorOf(game: Game, on: UseOn): Actor | null | undefined {
+  switch (on.kind) {
+    case "healer":
+      return game.healers.living(on.id);
+    case "runner":
+      return game.runners.list.find((runner) => runner.id === on.id && !runner.dying);
+    case "player":
+      return game.participants[on.index]?.player;
+    case "egg-launcher":
+      return { position: on.tile, previousPosition: on.tile };
+    default:
+      return null;
+  }
+}
+
+/** Returns the NPC or player the player is walking to use an item on, if any. */
+export function interactionActor(game: Game, target: Target): Actor | null {
+  if (target.kind === "healer") {
+    return game.healers.living(target.id) ?? null;
+  }
+  return target.kind === "use" ? (actorOf(game, target.on) ?? null) : null;
+}
+
+// returns whether the player can operate the target this tick, once in range and past the arrive delay
+function readyToOperate(game: Game, player: Player, target: Placed): boolean {
   if (!inRange(game, player, target)) {
     if (player.destination === null) {
       player.interaction = null;
       game.message("I can't reach that!");
     }
-    return;
+    return false;
   }
-  if (target.kind !== "ground-item" && player.movedLastTick) {
-    return;
-  }
-  player.interaction = null;
-  player.stop();
-  operate(game, player, target);
+  return target.kind === "ground-item" || !player.movedLastTick;
 }
 
-function operate(game: Game, player: Player, target: Exclude<Target, { kind: "healer" }>): void {
+function operate(game: Game, player: Player, target: Exclude<Target, { kind: "healer" | "use" }>): void {
   switch (target.kind) {
     case "ground-item":
       take(game, player, target.tile, target.item);
@@ -78,7 +148,7 @@ function operate(game: Game, player: Player, target: Exclude<Target, { kind: "he
   }
 }
 
-function inRange(game: Game, player: Player, target: Exclude<Target, { kind: "healer" }>): boolean {
+function inRange(game: Game, player: Player, target: Placed): boolean {
   if (target.kind !== "ground-item") {
     return operableTiles(game, target).some((t) => sameTile(t, player.position));
   }
@@ -91,8 +161,11 @@ function inRange(game: Game, player: Player, target: Exclude<Target, { kind: "he
   return player.stalledLastTick && adjacent && game.map.canStep(player.position, target.tile.x - x, target.tile.y - y);
 }
 
-/** Returns the tile a target stands on. Every target is a single tile. */
-export function targetTile(game: Game, target: Target): Tile {
+/** Returns the tile a target stands on, which for a bigger object is its south-west corner's. */
+export function targetTile(game: Game, target: Placed): Tile {
+  if (isActorTarget(target)) {
+    return actorOf(game, target)?.position ?? game.layout.healerSpawn;
+  }
   switch (target.kind) {
     case "ground-item":
       return target.tile;
@@ -102,12 +175,18 @@ export function targetTile(game: Game, target: Target): Tile {
       return HEALER_DISPENSER_OBJECT;
     case "trap":
       return game.traps[target.trap].tile;
-    case "healer":
-      return game.healers.living(target.id)?.position ?? game.layout.healerSpawn;
+    case "object":
+      return target.tile;
+    case "use":
+      return targetTile(game, target.on);
   }
 }
 
-function operableTiles(game: Game, target: Target): Tile[] {
+function operableTiles(game: Game, target: Placed): Tile[] {
+  if (isActorTarget(target)) {
+    const actor = actorOf(game, target);
+    return actor === null || actor === undefined ? [] : tilesNextTo(game.map, actor.position);
+  }
   switch (target.kind) {
     case "ground-item":
       return [target.tile];
@@ -115,10 +194,10 @@ function operableTiles(game: Game, target: Target): Tile[] {
       return [DEFENDER_DISPENSER];
     case "healer-dispenser":
       return [HEALER_DISPENSER];
-    case "healer": {
-      const healer = game.healers.living(target.id);
-      return healer === undefined ? [] : tilesNextTo(game.map, healer.position);
-    }
+    case "object":
+      return tilesAroundObject(game.map, target);
+    case "use":
+      return operableTiles(game, target.on);
     case "trap": {
       const { x, y } = game.traps[target.trap].tile;
       const around = [tile(x, y), tile(x, y + 1), tile(x + 1, y), tile(x, y - 1), tile(x - 1, y)];

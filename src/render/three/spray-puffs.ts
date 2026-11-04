@@ -1,0 +1,65 @@
+import { Group, type Mesh, type MeshLambertMaterial } from "three";
+import type { Game } from "../../sim/game";
+import type { Healer } from "../../sim/healers/healer";
+import { animatedMesh, type CacheAnimations, type CacheModelName, type CacheModels } from "./cache-models";
+import type { Animator } from "./model-animations";
+import { Pool } from "./pool";
+
+const TICK_SECONDS = 0.6;
+// the client's graphics for a spray on a player (863) and on a runner (864), which differ in color
+const PUFF_MODELS = { player: "sprayPlayer", runner: "sprayRunner" } as const satisfies Record<string, CacheModelName>;
+
+type PuffKind = keyof typeof PUFF_MODELS;
+
+/** Draws the green puff a penance healer gives off when it sprays, for as long as its animation lasts. */
+export class SprayPuffs {
+  readonly group = new Group();
+  private readonly pools: Record<PuffKind, Pool<Mesh>> | null;
+  private readonly animators = new WeakMap<Mesh, Animator>();
+
+  constructor(
+    models: CacheModels,
+    private readonly animations: CacheAnimations,
+  ) {
+    const { sprayPlayer, sprayRunner } = models;
+    this.pools =
+      sprayPlayer === undefined || sprayRunner === undefined
+        ? null
+        : {
+            player: new Pool(this.group, () => this.create("sprayPlayer", models)),
+            runner: new Pool(this.group, () => this.create("sprayRunner", models)),
+          };
+  }
+
+  /** Shows a puff on each healer's model that sprayed recently. */
+  update(game: Game, progress: number, bodies: ReadonlyMap<Healer, Mesh>): void {
+    if (this.pools === null) {
+      return;
+    }
+    const now = (game.ticks + progress) * TICK_SECONDS;
+    bodies.forEach((body, healer) => {
+      const { sprayedOn, lastSprayed } = healer;
+      const clip = lastSprayed === null ? undefined : this.animations[PUFF_MODELS[lastSprayed]]?.clips.play;
+      const seconds = sprayedOn === null ? null : now - sprayedOn * TICK_SECONDS;
+      if (clip !== undefined && seconds !== null && seconds >= 0 && seconds < clip.seconds) {
+        const puff = this.pools![lastSprayed!].take();
+        puff.position.copy(body.position);
+        puff.rotation.y = body.rotation.y;
+        this.animators.get(puff)?.show({ clip: "play", seconds, loop: false });
+      }
+    });
+    this.pools.player.finish();
+    this.pools.runner.finish();
+  }
+
+  private create(name: CacheModelName, models: CacheModels): Mesh {
+    const { mesh, animator } = animatedMesh(models[name]!, this.animations[name]);
+    if (animator !== null) {
+      this.animators.set(mesh, animator);
+    }
+    const material = mesh.material as MeshLambertMaterial;
+    material.transparent = true;
+    material.depthWrite = false;
+    return mesh;
+  }
+}

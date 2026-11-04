@@ -4,13 +4,39 @@ import type { Tile } from "./tile";
 
 export type TrapName = "east" | "west";
 
+/** Scenery the sim only knows from the client's scene, on the tiles it covers. */
+export interface SceneObject {
+  readonly kind: "object";
+  readonly id: number;
+  readonly name: string;
+  /** The tile at the object's south-west corner. */
+  readonly tile: Tile;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Something a player can use an inventory item on. */
+export type UseOn =
+  | { readonly kind: "ground-item"; readonly tile: Tile; readonly item: ItemKind }
+  | { readonly kind: "dispenser" }
+  | { readonly kind: "healer-dispenser" }
+  | { readonly kind: "trap"; readonly trap: TrapName }
+  | { readonly kind: "healer"; readonly id: number }
+  | { readonly kind: "runner"; readonly id: number }
+  | { readonly kind: "egg-launcher"; readonly tile: Tile }
+  /** A teammate, by their place in the game's participants. */
+  | { readonly kind: "player"; readonly index: number }
+  | SceneObject;
+
 /** Something a player can walk to and operate. */
 export type Target =
   | { readonly kind: "ground-item"; readonly tile: Tile; readonly item: ItemKind }
   | { readonly kind: "dispenser"; readonly take?: Food }
   | { readonly kind: "healer-dispenser"; readonly take?: HealerStock }
   | { readonly kind: "trap"; readonly trap: TrapName }
-  | { readonly kind: "healer"; readonly id: number; readonly food: PoisonFood };
+  | { readonly kind: "healer"; readonly id: number; readonly food: PoisonFood }
+  /** Using an item that has no effect on the target, e.g. worms on a teammate. */
+  | { readonly kind: "use"; readonly item: ItemKind; readonly on: UseOn };
 
 /** A player input, applied on the tick after it is queued. */
 export type Command =
@@ -19,6 +45,8 @@ export type Command =
   | { readonly type: "drop"; readonly slot: number }
   | { readonly type: "destroy"; readonly slot: number }
   | { readonly type: "swap"; readonly from: number; readonly to: number }
+  /** Uses one inventory item on another. */
+  | { readonly type: "use-item"; readonly from: number; readonly to: number }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" };

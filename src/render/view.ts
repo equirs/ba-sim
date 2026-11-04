@@ -1,5 +1,6 @@
-import type { Command, Target, TrapName } from "../sim/commands";
+import type { Command, SceneObject, TrapName, UseOn } from "../sim/commands";
 import type { Game } from "../sim/game";
+import type { Healer } from "../sim/healers/healer";
 import type { Player } from "../sim/player";
 import type { MovementPreview } from "../sim/prediction";
 import type { SightLines } from "../markers/los-marker";
@@ -59,7 +60,7 @@ export interface Rgba {
 
 /** An outline around a target's model, like RuneLite's Interact Highlight plugin draws. */
 export interface ModelHighlight {
-  readonly target: Target;
+  readonly target: UseOn;
   readonly color: Rgba;
   /** How far the outline reaches from the model, in pixels. */
   readonly width: number;
@@ -93,6 +94,16 @@ export interface Frame {
   /** The outlines to draw, in order. */
   readonly highlights: readonly ModelHighlight[];
   readonly cameraTurn: CameraTurn;
+  /** Whether the client's interface draws health bars and hitsplats, so the view needn't write hitpoints and hits. */
+  readonly clientOverheads: boolean;
+}
+
+/** Where the client draws an actor's overhead graphics, in canvas pixels. */
+export interface ActorAnchor {
+  /** Above the actor's model, for its health bar. */
+  readonly head: Point;
+  /** Halfway up its model, for its hitsplats. */
+  readonly middle: Point;
 }
 
 /** Something under the pointer that a click can act on. */
@@ -101,7 +112,20 @@ export type ClickTarget =
   | { readonly kind: "dispenser" }
   | { readonly kind: "healer-dispenser" }
   | { readonly kind: "healer"; readonly id: number }
-  | { readonly kind: "trap"; readonly trap: TrapName };
+  | { readonly kind: "trap"; readonly trap: TrapName }
+  | { readonly kind: "runner"; readonly id: number }
+  | { readonly kind: "egg-launcher"; readonly tile: Tile }
+  /** A player, by their place in the game's participants. */
+  | { readonly kind: "player"; readonly index: number }
+  | SceneObject;
+
+/** Who is clicking, and what counts as a target. */
+export interface TargetQuery {
+  /** The player clicking, whose client decides how a stack of NPCs lists. */
+  readonly player: Player;
+  /** Whether scenery counts, since only using an item can act on it. */
+  readonly withScenery: boolean;
+}
 
 /** A way of drawing the game onto its own canvas, e.g. top-down 2D or 3D. */
 export interface GameView {
@@ -110,7 +134,9 @@ export interface GameView {
   /** Returns the tile under a point in canvas pixels, if any. */
   tileAt(point: Point): Tile | null;
   /** Returns what the clicks at a point in canvas pixels can act on, top menu option first. */
-  targetsAt(point: Point, game: Game): ClickTarget[];
+  targetsAt(point: Point, game: Game, query: TargetQuery): ClickTarget[];
+  /** Returns where the healers in the player's view draw their overhead graphics. */
+  healerAnchors(game: Game, player: Player, progress: number): ReadonlyMap<Healer, ActorAnchor>;
   /** Returns where a click for a walk or interaction would land in canvas pixels, or null when it is out of view. */
   clickPoint(command: Command, game: Game): Point | null;
   zoom(factor: number): void;

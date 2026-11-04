@@ -2,10 +2,8 @@ import type { Target } from "./commands";
 import type { Game } from "./game";
 import type { Healer } from "./healers/healer";
 import { ITEM_NAMES, POISON_FOODS, type HealerStock, type PoisonFood } from "./items";
-import type { CollisionMap } from "./map/collision-map";
-import { pathToClosest } from "./pathing";
 import type { Player } from "./player";
-import { tile, type Tile } from "./tile";
+import { reachActor } from "./reach";
 
 const FOOD_TAKE_AMOUNT = 5;
 
@@ -44,27 +42,11 @@ export function tryFeed(game: Game, player: Player, target: Extract<Target, { ki
     player.stop();
     return;
   }
-  if (canFeed(player, healer)) {
+  reachActor(game, player, healer, () => {
     if (game.ticks >= player.nextFoodOn) {
       feed(game, player, healer, target.food);
     }
-    return;
-  }
-  if (player.movedLastTick && isNextTo(player.position, healer.position)) {
-    // arrive delay: the player has reached the true tile, but the drawn one is a tick behind
-    player.foodDelayedByArrival = true;
-    player.stop();
-  } else if (player.path.length <= 1) {
-    player.follow(pathToClosest(game.map, player.position, tilesNextTo(game.map, healer.position)));
-  }
-}
-
-// the client's drawn tiles trail by a tick, so reach goes by the healer's last tile or the player's last two tiles
-function canFeed(player: Player, healer: Healer): boolean {
-  return (
-    isNextTo(player.position, healer.previousPosition) ||
-    (isNextTo(player.positionLastTick, healer.position) && isNextTo(player.position, healer.position))
-  );
+  });
 }
 
 function feed(game: Game, player: Player, healer: Healer, food: PoisonFood): void {
@@ -80,14 +62,4 @@ function feed(game: Game, player: Player, healer: Healer, food: PoisonFood): voi
   } else {
     game.message("That's the wrong type of poisoned food to use! Penalty!", player);
   }
-}
-
-function isNextTo(a: Tile, b: Tile): boolean {
-  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
-}
-
-/** Returns the tiles next to a tile that a player can use food on it from. */
-export function tilesNextTo(map: CollisionMap, { x, y }: Tile): Tile[] {
-  const around = [tile(x - 1, y), tile(x + 1, y), tile(x, y - 1), tile(x, y + 1)];
-  return around.filter((t) => map.isWalkable(t) && map.canStep(t, x - t.x, y - t.y));
 }

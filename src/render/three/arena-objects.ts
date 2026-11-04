@@ -14,10 +14,12 @@ import type { Game } from "../../sim/game";
 import type { Tile } from "../../sim/tile";
 import type { Trap } from "../../sim/trap";
 import { PALETTE } from "../palette";
-import { modelMesh, type CacheModels } from "./cache-models";
+import { animatedMesh, modelMesh, type CacheAnimations, type CacheModels } from "./cache-models";
 import type { Clickable } from "./clickbox";
 import type { SceneDump } from "./client-dump";
 import { objectGeometry } from "./client-scene";
+import { facing } from "./coordinates";
+import type { Animator } from "./model-animations";
 import type { Terrain } from "./terrain";
 
 const DISPENSER_HEIGHT = 1.2;
@@ -35,15 +37,24 @@ export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([
   HEALER_DISPENSER_ID,
 ]);
 const TRAP_HEIGHT = 0.25;
+const TICK_SECONDS = 0.6;
 
-/** Draws the dispensers and the traps, whose models show their charges. Stand-ins turn red when broken. */
+/**
+ * Draws the dispensers, the egg launcher NPCs, and the traps, whose models show their charges. Stand-ins turn red when
+ * broken.
+ */
 export class ArenaObjects {
   readonly group = new Group();
   private readonly traps = new Map<TrapName, Mesh>();
   private readonly dispenser: DispenserMesh;
   private readonly healerDispenser: DispenserMesh;
+  private readonly launchers: { readonly mesh: Mesh; readonly animator: Animator | null }[] = [];
+  private launcherClickables: Clickable[] = [];
 
-  constructor(private readonly models: CacheModels) {
+  constructor(
+    private readonly models: CacheModels,
+    private readonly animations: CacheAnimations,
+  ) {
     this.dispenser = dispenserMesh(models.dispenser, PALETTE.dispenser, DEFENDER_DISPENSER_ID);
     this.healerDispenser = dispenserMesh(models.healerDispenser, PALETTE.healerDispenser, HEALER_DISPENSER_ID);
     this.group.add(this.dispenser.mesh, this.healerDispenser.mesh);
@@ -67,14 +78,16 @@ export class ArenaObjects {
     return [
       { mesh: this.dispenser.mesh, target: { kind: "dispenser" } },
       { mesh: this.healerDispenser.mesh, target: { kind: "healer-dispenser" } },
+      ...this.launcherClickables,
       ...traps,
     ];
   }
 
   /** Places the objects on the ground and colors the traps. */
-  update(game: Game, terrain: Terrain): void {
+  update(game: Game, terrain: Terrain, progress: number): void {
     place(this.dispenser.mesh, terrain, DEFENDER_DISPENSER_OBJECT);
     place(this.healerDispenser.mesh, terrain, HEALER_DISPENSER_OBJECT);
+    this.placeLaunchers(game, terrain, progress);
     for (const [name, trap] of Object.entries(game.traps) as [TrapName, Trap][]) {
       let mesh = this.traps.get(name);
       if (mesh === undefined) {
@@ -91,6 +104,33 @@ export class ArenaObjects {
         mesh.geometry = model;
       }
     }
+  }
+
+  // the launchers have no aim to show yet, so they face the arena as they do between shots in the client's dumps
+  private placeLaunchers(game: Game, terrain: Terrain, progress: number): void {
+    const model = this.models.eggLauncher;
+    if (model === undefined) {
+      return;
+    }
+    const { eggLaunchers } = game.layout;
+    while (this.launchers.length < eggLaunchers.length) {
+      const launcher = animatedMesh(model, this.animations.eggLauncher);
+      launcher.mesh.rotation.y = facing(0, 1);
+      this.group.add(launcher.mesh);
+      this.launchers.push(launcher);
+    }
+    this.launchers.forEach(({ mesh, animator }, i) => {
+      const tile = eggLaunchers[i];
+      mesh.visible = tile !== undefined;
+      if (tile !== undefined) {
+        mesh.position.copy(terrain.tileCenter(tile));
+        animator?.show({ clip: "stand", seconds: (game.ticks + progress) * TICK_SECONDS, loop: true });
+      }
+    });
+    this.launcherClickables = eggLaunchers.map((tile, i) => ({
+      mesh: this.launchers[i]!.mesh,
+      target: { kind: "egg-launcher", tile },
+    }));
   }
 
   private trapModel(charges: number): BufferGeometry | undefined {

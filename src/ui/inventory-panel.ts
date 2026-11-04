@@ -38,10 +38,11 @@ export class InventoryPanel {
   update(): void {
     const items = this.timeline.shownInventory;
     const called = this.display.highlightCalledFood ? this.timeline.game.calledFood(this.timeline.player) : null;
-    const shown = items.map((item) => `${item}:${item === called}`);
+    const isCalled = (item: ItemKind | null, slot: number) => item === called && slot !== this.selection.slot;
+    const shown = items.map((item, slot) => `${item}:${isCalled(item, slot)}`);
     items.forEach((item, slot) => {
       if (this.shown[slot] !== shown[slot]) {
-        this.paintSlot(this.slots[slot]!, item, item === called);
+        this.paintSlot(this.slots[slot]!, item, isCalled(item, slot));
       }
     });
     this.shown = shown;
@@ -72,13 +73,10 @@ export class InventoryPanel {
     }
   }
 
-  // a click on an item while another is selected uses one on the other, which does nothing in the sim
+  // any click ends a selection, which the item clicked may then take up
   private click(slot: number, shift: boolean): void {
-    if (this.selection.current !== null) {
-      this.selection.current = null;
-      return;
-    }
-    const top = itemOptions(this.timeline.shownInventory, slot, shift)[0];
+    const top = itemOptions(this.timeline.shownInventory, slot, shift, this.selection.slot)[0];
+    this.selection.current = null;
     if (top !== undefined) {
       this.selection.choose(top, this.timeline.shownInventory);
       if (top.command !== null) {

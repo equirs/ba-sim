@@ -29,6 +29,9 @@ export const SPRITES = {
   chatTabSelectedHovered: 3054,
   reportButton: 3057,
   reportButtonHovered: 3058,
+  poisonHitsplat: 1360,
+  healthBarFull: 2176,
+  healthBarEmpty: 2177,
 } as const;
 
 /** The chatbox scrollbar's parts, which the transparent chatbox draws in white. */

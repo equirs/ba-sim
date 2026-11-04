@@ -1,10 +1,13 @@
 import { type BufferGeometry, Group, type Mesh } from "three";
 import { ROLES, type Game, type Role } from "../../sim/game";
+import type { Point } from "../camera";
 import type { Player } from "../../sim/player";
-import { positionAlong } from "../interpolate";
+import { interactionActor } from "../../sim/interactions";
+import { actorAlong, positionAlong } from "../interpolate";
 import { PALETTE } from "../palette";
 import { animatedMesh, type CacheAnimations, type CacheModelName, type CacheModels } from "./cache-models";
-import { Facings, facing } from "./coordinates";
+import type { Clickable } from "./clickbox";
+import { ActorTurning, stepAt, type TurnGoal } from "./actor-turning";
 import type { Animator } from "./model-animations";
 import { Pool } from "./pool";
 import { capsule } from "./stand-ins";
@@ -27,11 +30,13 @@ const ROLE_MODELS: Record<Role, CacheModelName> = {
  */
 export class Players {
   readonly group = new Group();
+  /** Each player's model this frame, which an item can be used on. */
+  clickables: readonly Clickable[] = [];
   private readonly pools: Record<Role, Pool<Mesh>>;
   private readonly animators = new WeakMap<Mesh, Animator>();
   private readonly hammers = new WeakMap<Mesh, Mesh>();
   private readonly poses = new UnitPoses();
-  private readonly facings = new Facings();
+  private readonly turning = new ActorTurning();
 
   constructor(
     private readonly models: CacheModels,
@@ -44,31 +49,27 @@ export class Players {
 
   /** Moves each player to where they are partway through the tick. */
   update(game: Game, terrain: Terrain, progress: number): void {
-    for (const { player, role } of game.participants) {
+    const clickables: Clickable[] = [];
+    for (const [index, { player, role }] of game.participants.entries()) {
       const mesh = this.pools[role].take();
+      clickables.push({ mesh, target: { kind: "player", index } });
       const steps = player.stepsThisTick;
-      mesh.position.copy(terrain.at(positionAlong(player.previousPosition, steps, progress)));
-      mesh.rotation.y = this.turn(player);
+      const at = positionAlong(player.previousPosition, steps, progress);
+      mesh.position.copy(terrain.at(at));
+      const turn = this.turning.update(player, turnGoal(game, player, at, progress), game.ticks + progress);
+      mesh.rotation.y = turn.radians;
       const hammer = this.hammers.get(mesh);
       if (hammer !== undefined) {
         hammer.visible = game.options.hammerEquipped;
       }
       const clips = this.animations[ROLE_MODELS[role]]?.clips;
       if (clips !== undefined) {
-        const pose = this.poses.player(game, player, progress, clips);
+        const pose = this.poses.player(game.ticks + progress, player, clips, turn);
         [mesh, hammer].forEach((part) => part !== undefined && this.animators.get(part)?.show(pose));
       }
     }
     ROLES.forEach((role) => this.pools[role].finish());
-  }
-
-  // toward the tile the player turned to face, else the way they last stepped
-  private turn(player: Player): number {
-    const { facing: faced, stepsThisTick: steps, previousPosition } = player;
-    if (faced !== null) {
-      return facing(faced.x - player.position.x, faced.y - player.position.y);
-    }
-    return this.facings.along(player, steps.at(-2) ?? previousPosition, steps.at(-1) ?? previousPosition);
+    this.clickables = clickables;
   }
 
   private create(role: Role): Mesh {
@@ -94,4 +95,16 @@ export class Players {
     }
     return mesh;
   }
+}
+
+// the tile the player turned to face, else who they walk to use an item on, else the way they step
+function turnGoal(game: Game, player: Player, at: Point, progress: number): TurnGoal {
+  const { facing, interaction, previousPosition, stepsThisTick } = player;
+  const actor = interaction === null ? null : interactionActor(game, interaction);
+  return {
+    at,
+    faceTile: facing === null ? null : { x: facing.x + 0.5, y: facing.y + 0.5 },
+    faceActor: actor === null ? null : actorAlong(actor, progress),
+    step: stepAt(previousPosition, stepsThisTick, progress),
+  };
 }

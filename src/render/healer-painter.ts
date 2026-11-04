@@ -1,16 +1,23 @@
-import type { Game } from "../sim/game";
 import type { Camera } from "./camera";
-import { positionAlong } from "./interpolate";
+import type { Frame } from "./view";
+import { npcMenuOrder } from "../sim/npc-stacks";
+import { actorAlong } from "./interpolate";
 import { PALETTE } from "./palette";
 
-// ticks a healer's spray and last hit stay up
+// ticks a healer's last hit stays up
 const EFFECT_TICKS = 2;
 
-/** Draws penance healers with their spawn number, hitpoints, spray and last hit. */
-export function paintHealers(ctx: CanvasRenderingContext2D, camera: Camera, game: Game, progress: number): void {
-  for (const healer of game.healers.list) {
-    const moved = healer.position !== healer.previousPosition;
-    const at = positionAlong(healer.previousPosition, moved ? [healer.position] : [], progress);
+/** Draws penance healers with their spawn number. Their hitpoints and last hit show too, unless the client draws those. */
+export function paintHealers(
+  ctx: CanvasRenderingContext2D,
+  camera: Camera,
+  { game, player, progress, clientOverheads }: Pick<Frame, "game" | "player" | "progress" | "clientOverheads">,
+): void {
+  // the top of a stack's menu paints last, so it shows on top as in the client
+  const menu = npcMenuOrder(game.npcOrder(player));
+  const paintOrder = [...game.healers.list].sort((a, b) => menu.indexOf(b) - menu.indexOf(a));
+  for (const healer of paintOrder) {
+    const at = actorAlong(healer, progress);
     const center = camera.toScreen(at);
     const radius = camera.tileSize * 0.34;
     ctx.fillStyle = healer.dying ? PALETTE.healerDying : PALETTE.healer;
@@ -25,17 +32,15 @@ export function paintHealers(ctx: CanvasRenderingContext2D, camera: Camera, game
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(String(healer.id), center.x, center.y + 1);
-    const text = [`${healer.hitpoints}/${healer.maxHitpoints}`];
-    if (healer.lastHit !== null && game.ticks - healer.lastHit.tick < EFFECT_TICKS) {
+    const text = clientOverheads ? [] : [`${healer.hitpoints}/${healer.maxHitpoints}`];
+    if (!clientOverheads && healer.lastHit !== null && game.ticks - healer.lastHit.tick < EFFECT_TICKS) {
       text.push(`-${healer.lastHit.amount}`);
-    }
-    if (healer.sprayedOn !== null && game.ticks - healer.sprayedOn < EFFECT_TICKS) {
-      text.push("spray");
     }
     ctx.font = "bold 11px system-ui, sans-serif";
     ctx.lineWidth = 3;
     ctx.strokeStyle = PALETTE.label;
-    const label = camera.toScreen({ x: at.x, y: at.y + 0.7 });
+    // under the square when the client's health bar sits above it
+    const label = camera.toScreen({ x: at.x, y: at.y + (clientOverheads ? -0.7 : 0.7) });
     ctx.strokeText(text.join(" "), label.x, label.y);
     ctx.fillStyle = PALETTE.runnerState;
     ctx.fillText(text.join(" "), label.x, label.y);

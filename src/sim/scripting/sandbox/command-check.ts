@@ -1,4 +1,4 @@
-import type { Command, Target } from "../../commands";
+import type { Command, Target, UseOn } from "../../commands";
 import { INVENTORY_SIZE } from "../../inventory";
 import { FOODS, ITEM_NAMES, POISON_FOODS } from "../../items";
 import { STALLS } from "../../stalls";
@@ -19,6 +19,7 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   drop: (command) => isSlot(command.slot),
   destroy: (command) => isSlot(command.slot),
   swap: (command) => isSlot(command.from) && isSlot(command.to),
+  "use-item": (command) => isSlot(command.from) && isSlot(command.to),
   stall: (command) => typeof command.stall === "string" && Object.hasOwn(STALLS, command.stall),
   emote: () => true,
   "toggle-run": () => true,
@@ -37,14 +38,47 @@ function isObject(value: unknown): value is Fields {
   return typeof value === "object" && value !== null;
 }
 
+const isGroundItem = (target: Fields) => isTile(target.tile) && isItem(target.item);
+const isTrap = (target: Fields) => target.trap === "east" || target.trap === "west";
+
 const TARGET_CHECKS: Record<Target["kind"], (target: Fields) => boolean> = {
-  "ground-item": (target) =>
-    isTile(target.tile) && typeof target.item === "string" && Object.hasOwn(ITEM_NAMES, target.item),
+  "ground-item": isGroundItem,
   dispenser: (target) => target.take === undefined || (FOODS as readonly unknown[]).includes(target.take),
   "healer-dispenser": (target) => target.take === undefined || target.take === "vial" || isPoisonFood(target.take),
   healer: (target) => Number.isInteger(target.id) && isPoisonFood(target.food),
-  trap: (target) => target.trap === "east" || target.trap === "west",
+  trap: isTrap,
+  use: (target) => isItem(target.item) && isUseOn(target.on),
 };
+
+const USE_ON_CHECKS: Record<UseOn["kind"], (on: Fields) => boolean> = {
+  "ground-item": isGroundItem,
+  dispenser: () => true,
+  "healer-dispenser": () => true,
+  trap: isTrap,
+  healer: (on) => Number.isInteger(on.id),
+  runner: (on) => Number.isInteger(on.id),
+  "egg-launcher": (on) => isTile(on.tile),
+  player: (on) => Number.isInteger(on.index),
+  object: (on) =>
+    Number.isInteger(on.id) &&
+    typeof on.name === "string" &&
+    isTile(on.tile) &&
+    Number.isInteger(on.width) &&
+    Number.isInteger(on.height),
+};
+
+function isUseOn(value: unknown): boolean {
+  const kind = isObject(value) ? value.kind : null;
+  return (
+    typeof kind === "string" &&
+    Object.hasOwn(USE_ON_CHECKS, kind) &&
+    USE_ON_CHECKS[kind as UseOn["kind"]](value as Fields)
+  );
+}
+
+function isItem(value: unknown): boolean {
+  return typeof value === "string" && Object.hasOwn(ITEM_NAMES, value);
+}
 
 function isTarget(value: unknown): value is Target {
   const kind = isObject(value) ? value.kind : null;

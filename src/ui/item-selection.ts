@@ -9,6 +9,13 @@ export class ItemSelection {
     return this.current?.slot ?? null;
   }
 
+  /** Clears the selection if the selected slot no longer holds the item, e.g. after eating the last of it. */
+  sync(slots: readonly (ItemKind | null)[]): void {
+    if (this.current !== null && slots[this.current.slot] !== this.current.item) {
+      this.current = null;
+    }
+  }
+
   /** Selects the item an option uses, or clears the selection for any other option. */
   choose(option: MenuOption, slots: readonly (ItemKind | null)[]): void {
     const item = option.useSlot === undefined ? null : (slots[option.useSlot] ?? null);

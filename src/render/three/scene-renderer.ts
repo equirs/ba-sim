@@ -13,35 +13,37 @@ import {
   WebGLRenderer,
 } from "three";
 import { shownMarkers, type TileMarkers } from "../../markers/tile-markers";
-import type { Command, Target } from "../../sim/commands";
+import type { Command, Target, UseOn } from "../../sim/commands";
 import type { Game } from "../../sim/game";
+import { Healer } from "../../sim/healers/healer";
 import { targetTile } from "../../sim/interactions";
 import type { CollisionMap } from "../../sim/map/collision-map";
+import type { Player } from "../../sim/player";
 import { sameTile, type Tile } from "../../sim/tile";
 import type { Point } from "../camera";
 import { positionAlong } from "../interpolate";
 import { PALETTE } from "../palette";
-import type { ClickTarget, DisplayOptions, Frame, GameView } from "../view";
+import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, TargetQuery } from "../view";
+import { actorAnchor } from "./actor-anchor";
 import { buildArena } from "./arena";
 import { buildChunkLines } from "./chunk-lines";
 import { ArenaObjects, OWN_OBJECT_IDS } from "./arena-objects";
 import type { CacheAnimations, CacheModels } from "./cache-models";
-import type { ObjectSizes, SceneDump } from "./client-dump";
+import type { ObjectNames, ObjectSizes, SceneDump } from "./client-dump";
 import { buildClientScene } from "./client-scene";
 import { clickTargetOf } from "../click-targets";
 import { type Clickable, inClickbox, toCanvas } from "./clickbox";
 import { tileOf } from "./coordinates";
 import { GroundItemsView } from "./ground-items";
+import { sceneClickables } from "./scene-clickables";
 import { LabelLayer } from "./labels";
 import { ModelOutlines } from "./model-outlines";
-import { FOCUS_HEIGHT, OrbitCamera } from "./orbit-camera";
+import { bindCameraDrag, FOCUS_HEIGHT, OrbitCamera } from "./orbit-camera";
 import { Terrain } from "./terrain";
 import type { TileOrder } from "./tile-order";
 import { TileOverlays } from "./tile-overlays";
 import { Players } from "./players";
 import { Units } from "./units";
-
-const MIDDLE_BUTTON = 1;
 
 /**
  * Assets from the game, on the dev server only: cache models and their animations, and by region terrain and scenes
@@ -53,6 +55,7 @@ export interface ClientAssets {
   readonly terrains: ReadonlyMap<number, Terrain>;
   readonly scenes: ReadonlyMap<number, SceneDump>;
   readonly objectSizes: ObjectSizes;
+  readonly objectNames: ObjectNames;
 }
 
 interface ShownArena {
@@ -63,6 +66,8 @@ interface ShownArena {
   readonly chunkLines: Object3D;
   /** The client's draw order for its own scene. A stand-in arena draws its floor first. */
   readonly order: TileOrder | null;
+  /** The scenery an item can be used on, built when first needed. */
+  scenery: readonly Clickable[] | null;
 }
 
 // writes the arena objects' depth alone, so they hide the units behind them
@@ -101,7 +106,7 @@ export class SceneRenderer implements GameView {
     this.units = new Units(models, animations);
     this.players = new Players(models, animations);
     this.items = new GroundItemsView(models);
-    this.objects = new ArenaObjects(models);
+    this.objects = new ArenaObjects(models, animations);
     this.renderer = new WebGLRenderer({ canvas, antialias: true });
     this.renderer.autoClear = false;
     this.renderer.localClippingEnabled = true;
@@ -131,11 +136,18 @@ export class SceneRenderer implements GameView {
     const markers = this.options.showGroundMarkers
       ? shownMarkers(this.markers.inRegion(game.region), frame.scriptMarks)
       : [];
-    this.objects.update(game, terrain);
+    this.objects.update(game, terrain, progress);
     const labels = [
       ...this.overlays.update(frame, terrain, markers, this.options),
       ...this.items.update(game.ground.all(), terrain, this.options.showFoodQuality),
-      ...this.units.update(game, terrain, progress, this.options.showRunnerState),
+      ...this.units.update({
+        game,
+        terrain,
+        progress,
+        player,
+        showState: this.options.showRunnerState,
+        clientOverheads: frame.clientOverheads,
+      }),
     ];
     this.players.update(game, terrain, progress);
     this.arena?.order?.orderFrom(tileOf(this.camera.position));
@@ -150,8 +162,8 @@ export class SceneRenderer implements GameView {
     this.labels.show(labels, this.camera, size);
   }
 
-  // an item's own model in its pile, or an object's
-  private meshesOf(target: Target): Mesh[] {
+  // an item's own model in its pile, or the model of anything else, scenery included
+  private meshesOf(target: UseOn): Mesh[] {
     if (target.kind === "ground-item") {
       return this.items.clickables
         .filter(({ item, target: pile }) => {
@@ -160,7 +172,9 @@ export class SceneRenderer implements GameView {
         .map(({ mesh }) => mesh);
     }
     const key = JSON.stringify(target);
-    return this.objects.clickables.filter((object) => JSON.stringify(object.target) === key).map(({ mesh }) => mesh);
+    return [...this.drawnClickables(), ...(target.kind === "object" ? this.scenery() : [])]
+      .filter((clickable) => JSON.stringify(clickable.target) === key)
+      .map(({ mesh }) => mesh);
   }
 
   /** Returns the tile where a ray from the camera through the point meets the ground. */
@@ -177,13 +191,40 @@ export class SceneRenderer implements GameView {
    * Returns the targets whose models' clickboxes hold the point. The client draws far tiles first and lists the last
    * drawn on top, so nearer targets come first, and objects before the items on their tile.
    */
-  targetsAt(point: Point): ClickTarget[] {
+  targetsAt(point: Point, _game: Game, { withScenery }: TargetQuery): ClickTarget[] {
     const size = { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
-    const hits = [...this.units.clickables, ...this.objects.clickables, ...this.items.clickables]
+    const hits = [...this.drawnClickables(), ...(withScenery ? this.scenery() : [])]
       .filter(({ mesh }) => mesh.visible && inClickbox(mesh, this.camera, size, point))
       .map((hit, order) => ({ ...hit, order, distance: hit.mesh.position.distanceTo(this.camera.position) }))
       .sort((a, b) => a.distance - b.distance || a.order - b.order);
     return uniqueTargets(hits);
+  }
+
+  healerAnchors(game: Game, player: Player): ReadonlyMap<Healer, ActorAnchor> {
+    const size = { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
+    const anchors = new Map<Healer, ActorAnchor>();
+    for (const healer of game.npcOrder(player).filter((npc) => npc instanceof Healer)) {
+      const body = this.units.healerBody(healer);
+      const anchor = body === undefined ? null : actorAnchor(body, this.units.healerHeight(healer), this.camera, size);
+      if (anchor !== null) {
+        anchors.set(healer, anchor);
+      }
+    }
+    return anchors;
+  }
+
+  private drawnClickables(): Clickable[] {
+    return [...this.units.clickables, ...this.players.clickables, ...this.objects.clickables, ...this.items.clickables];
+  }
+
+  private scenery(): readonly Clickable[] {
+    const arena = this.arena;
+    const dump = arena === null ? undefined : this.assets.scenes.get(arena.region);
+    if (arena === null || dump === undefined) {
+      return [];
+    }
+    arena.scenery ??= sceneClickables(dump, this.assets.objectNames, this.assets.objectSizes, OWN_OBJECT_IDS);
+    return arena.scenery;
   }
 
   clickPoint(command: Command, game: Game): Point | null {
@@ -203,9 +244,7 @@ export class SceneRenderer implements GameView {
   // the center of the target's model when one is drawn, or else of its tile
   private targetCenter(target: Target, game: Game, terrain: Terrain): Vector3 {
     const key = JSON.stringify(clickTargetOf(target));
-    const drawn = [...this.units.clickables, ...this.objects.clickables, ...this.items.clickables].find(
-      (clickable) => JSON.stringify(clickable.target) === key,
-    );
+    const drawn = this.drawnClickables().find((clickable) => JSON.stringify(clickable.target) === key);
     return drawn === undefined
       ? terrain.tileCenter(targetTile(game, target))
       : new Box3().setFromObject(drawn.mesh, true).getCenter(new Vector3());
@@ -243,10 +282,10 @@ export class SceneRenderer implements GameView {
     chunkLines.renderOrder = Number.MAX_SAFE_INTEGER;
     if (dump === undefined) {
       const { ground, objects } = buildArena(map);
-      this.arena = { region, terrain, floors: ground, objects, chunkLines, order: null };
+      this.arena = { region, terrain, floors: ground, objects, chunkLines, order: null, scenery: null };
     } else {
       const { floors, objects, order } = buildClientScene(dump, terrain, OWN_OBJECT_IDS, this.assets.objectSizes);
-      this.arena = { region, terrain, floors, objects, chunkLines, order };
+      this.arena = { region, terrain, floors, objects, chunkLines, order, scenery: null };
     }
     this.arenaScene.add(this.arena.floors, this.arena.objects, chunkLines);
     this.objects.useSceneDump(dump);
@@ -282,7 +321,7 @@ export class SceneRenderer implements GameView {
 // a ground item pile once, though each of its kinds has a model
 function uniqueTargets(hits: readonly Clickable[]): ClickTarget[] {
   const targets = new Map<string, ClickTarget>();
-  for (const { target } of hits) {
+  for (const target of hits.flatMap(({ target, lines }) => lines ?? [target])) {
     const key = JSON.stringify(target);
     if (!targets.has(key)) {
       targets.set(key, target);
@@ -296,28 +335,4 @@ function withLights(scene: Scene): Scene {
   sun.position.set(-20, 40, 15);
   scene.add(new HemisphereLight(0xffffff, 0x3a3226, 1.6), sun);
   return scene;
-}
-
-/** Turns the camera while the middle mouse button is held, as in OSRS. */
-function bindCameraDrag(canvas: HTMLCanvasElement, orbit: OrbitCamera): void {
-  let last: { x: number; y: number } | null = null;
-  canvas.addEventListener("pointerdown", (event) => {
-    if (event.button === MIDDLE_BUTTON) {
-      // stops the browser's autoscroll
-      event.preventDefault();
-      last = { x: event.clientX, y: event.clientY };
-      canvas.setPointerCapture(event.pointerId);
-    }
-  });
-  canvas.addEventListener("pointermove", (event) => {
-    if (last !== null) {
-      orbit.drag(event.clientX - last.x, event.clientY - last.y);
-      last = { x: event.clientX, y: event.clientY };
-    }
-  });
-  canvas.addEventListener("pointerup", (event) => {
-    if (event.button === MIDDLE_BUTTON) {
-      last = null;
-    }
-  });
 }

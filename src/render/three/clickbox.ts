@@ -10,6 +10,8 @@ const FACE_PADDING = 5;
 export interface Clickable {
   readonly mesh: Mesh;
   readonly target: ClickTarget;
+  /** The menu lines a click on the mesh lists, if not just its target, e.g. an NPC stack hidden under it. */
+  readonly lines?: readonly ClickTarget[];
   /** The kind of item the mesh shows, in a ground item pile. */
   readonly item?: ItemKind;
 }

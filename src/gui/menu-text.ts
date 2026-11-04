@@ -3,15 +3,19 @@ import type { TextRun } from "./bitmap-font";
 
 export const WHITE = "#ffffff";
 // the client's colors for what a menu line acts on
-const TARGET_COLORS = { item: "#ff9040", object: "#00ffff", npc: "#ffff00" } as const;
+const TARGET_COLORS = { item: "#ff9040", object: "#00ffff", npc: "#ffff00", player: "#ffffff" } as const;
 
 /** Returns a menu line's text runs, with the action in the given color and the target in its kind's. */
-export function menuRuns({ action, target }: MenuText, actionColor = WHITE): TextRun[] {
-  if (target === null) {
-    return [{ text: action, color: actionColor }];
-  }
-  return [
-    { text: `${action} `, color: actionColor },
-    { text: target.name, color: TARGET_COLORS[target.kind] },
-  ];
+export function menuRuns({ action, using, target }: MenuText, actionColor = WHITE): TextRun[] {
+  const runs: TextRun[] =
+    using === undefined
+      ? [{ text: action, color: actionColor }]
+      : [
+          { text: `${action} `, color: actionColor },
+          { text: using, color: TARGET_COLORS.item },
+          { text: " ->", color: actionColor },
+        ];
+  return target === null
+    ? runs
+    : [...runs, { text: " ", color: actionColor }, { text: target.name, color: TARGET_COLORS[target.kind] }];
 }

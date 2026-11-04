@@ -1,5 +1,5 @@
 import type { ClickTarget } from "../render/view";
-import type { Command, TrapName } from "../sim/commands";
+import type { Command, TrapName, UseOn } from "../sim/commands";
 import type { Game } from "../sim/game";
 import { isFood, isPoisonFood, ITEM_NAMES, type Food, type HealerStock, type ItemKind } from "../sim/items";
 import type { Tile } from "../sim/tile";
@@ -7,12 +7,14 @@ import type { Tile } from "../sim/tile";
 /** What a menu option acts on, which the client colors by kind. */
 export interface MenuTarget {
   readonly name: string;
-  readonly kind: "item" | "object" | "npc";
+  readonly kind: "item" | "object" | "npc" | "player";
 }
 
 /** A menu line's words: what it does, and what to, if anything. */
 export interface MenuText {
   readonly action: string;
+  /** The selected item's name, in the client's "Use item -> target" lines. */
+  readonly using?: string;
   readonly target: MenuTarget | null;
 }
 
@@ -30,6 +32,9 @@ export interface MenuContext {
   readonly takeMeatBelowWorms?: boolean;
 }
 
+const DEFENDER_MACHINE = "Defender item machine";
+const HEALER_MACHINE = "Healer item machine";
+
 // a target's lines by where the client sorts them: above Walk here, below it, and below every Examine
 interface TargetLines {
   readonly actions: readonly MenuOption[];
@@ -38,8 +43,14 @@ interface TargetLines {
 }
 
 /** Returns the line as the menu writes it, e.g. "Take Crackers". */
-export function menuLabel({ action, target }: MenuText): string {
-  return target === null ? action : `${action} ${target.name}`;
+export function menuLabel({ action, using, target }: MenuText): string {
+  const words = using === undefined ? [action] : [action, using, "->"];
+  return [...words, ...(target === null ? [] : [target.name])].join(" ");
+}
+
+/** Returns the client's mouseover text for a selected item with nothing to use it on. */
+export function selectedItemText(item: ItemKind): MenuText {
+  return { action: "Use", using: ITEM_NAMES[item], target: null };
 }
 
 /**
@@ -53,7 +64,7 @@ export function menuOptions(
   { selected = null, takeMeatBelowWorms = false }: MenuContext = {},
 ): MenuOption[] {
   const lines = targets.map((target) =>
-    selected === null ? targetLines(game, target, takeMeatBelowWorms) : { actions: useOptions(target, selected) },
+    selected === null ? targetLines(game, target, takeMeatBelowWorms) : { actions: useOptions(game, target, selected) },
   );
   // the client offers no walk while an item is selected, and a click off a target cancels it
   const walk: MenuOption[] =
@@ -70,10 +81,19 @@ export function menuOptions(
 
 /**
  * Returns the options for an inventory item, top first. Defender food drops on left-click, as defenders set up with
- * menu swaps, and other items select to use. Shift-click destroys food. The horn's calls aren't simulated.
+ * menu swaps, and other items select to use. Shift-click destroys food. The horn's calls aren't simulated. With an item
+ * selected, the only option uses it on this one, and the selected item itself has none.
  */
-export function itemOptions(slots: readonly (ItemKind | null)[], slot: number, shift: boolean): MenuOption[] {
+export function itemOptions(
+  slots: readonly (ItemKind | null)[],
+  slot: number,
+  shift: boolean,
+  selectedSlot: number | null = null,
+): MenuOption[] {
   const item = slots[slot];
+  if (selectedSlot !== null) {
+    return useOnItemOptions(slots, selectedSlot, slot);
+  }
   if (item === null || item === undefined || item === "horn" || item === "healer-horn") {
     return [];
   }
@@ -90,18 +110,65 @@ export function itemOptions(slots: readonly (ItemKind | null)[], slot: number, s
   return [use, drop];
 }
 
-// the sim only simulates using a healer's food on a penance healer
-function useOptions(target: ClickTarget, item: ItemKind): MenuOption[] {
-  if (target.kind !== "healer" || !isPoisonFood(item)) {
+function useOnItemOptions(slots: readonly (ItemKind | null)[], from: number, to: number): MenuOption[] {
+  const [using, item] = [slots[from], slots[to]];
+  if (from === to || !using || !item) {
     return [];
   }
   return [
     {
-      action: `Use ${ITEM_NAMES[item]} ->`,
-      target: { name: "Penance Healer", kind: "npc" },
-      command: { type: "interact", target: { kind: "healer", id: target.id, food: item } },
+      action: "Use",
+      using: ITEM_NAMES[using],
+      target: { name: ITEM_NAMES[item], kind: "item" },
+      command: { type: "use-item", from, to },
     },
   ];
+}
+
+// a line for each thing the target holds. Only a healer's food on a penance healer does anything
+function useOptions(game: Game, target: ClickTarget, item: ItemKind): MenuOption[] {
+  const line = (name: string, kind: MenuTarget["kind"], on: UseOn): MenuOption => ({
+    action: "Use",
+    using: ITEM_NAMES[item],
+    target: { name, kind },
+    command: {
+      type: "interact",
+      target:
+        on.kind === "healer" && isPoisonFood(item)
+          ? { kind: "healer", id: on.id, food: item }
+          : { kind: "use", item, on },
+    },
+  });
+  switch (target.kind) {
+    case "ground-items":
+      return game.ground
+        .at(target.tile)
+        .map((stack) =>
+          line(ITEM_NAMES[stack.kind], "item", { kind: "ground-item", tile: target.tile, item: stack.kind }),
+        );
+    case "dispenser":
+      return [line(DEFENDER_MACHINE, "object", target)];
+    case "healer-dispenser":
+      return [line(HEALER_MACHINE, "object", target)];
+    case "trap":
+      return [line(trapName(game, target.trap), "object", target)];
+    case "healer":
+      return [line("Penance Healer", "npc", target)];
+    case "runner":
+      return [line("Penance Runner", "npc", target)];
+    case "egg-launcher":
+      return [line("Egg launcher", "npc", target)];
+    case "player":
+      return [line(playerName(game, target.index), "player", target)];
+    case "object":
+      return [line(target.name, "object", target)];
+  }
+}
+
+// the sim has no accounts, so a player goes by their role
+function playerName(game: Game, index: number): string {
+  const role = game.participants[index]!.role;
+  return role.charAt(0).toUpperCase() + role.slice(1);
 }
 
 function targetLines(game: Game, target: ClickTarget, takeMeatBelowWorms: boolean): TargetLines {
@@ -118,15 +185,20 @@ function targetLines(game: Game, target: ClickTarget, takeMeatBelowWorms: boolea
       return defenderDispenserLines();
     case "healer-dispenser":
       return healerDispenserLines(takeMeatBelowWorms);
-    case "healer":
-      return { actions: [] };
     case "trap":
       return { actions: fixOptions(game, target.trap) };
+    // these only take used items
+    case "healer":
+    case "runner":
+    case "egg-launcher":
+    case "player":
+    case "object":
+      return { actions: [] };
   }
 }
 
 function defenderDispenserLines(): TargetLines {
-  const target = { name: "Defender item machine", kind: "object" } as const;
+  const target = { name: DEFENDER_MACHINE, kind: "object" } as const;
   const take = (food: Food, action: string): MenuOption => ({
     action,
     target,
@@ -145,7 +217,7 @@ function defenderDispenserLines(): TargetLines {
 
 // the game sorts Take-Meat, the object's fifth option, below Walk here and Examine
 function healerDispenserLines(takeMeatBelowWorms: boolean): TargetLines {
-  const target = { name: "Healer item machine", kind: "object" } as const;
+  const target = { name: HEALER_MACHINE, kind: "object" } as const;
   const take = (item: HealerStock, action: string): MenuOption => ({
     action,
     target,
@@ -170,12 +242,15 @@ function fixOptions(game: Game, name: TrapName): MenuOption[] {
   if (!trap.needsRepair) {
     return [];
   }
-  const object = trap.charges === 0 ? "Broken trap" : "Runner trap";
   return [
     {
       action: "Fix",
-      target: { name: object, kind: "object" },
+      target: { name: trapName(game, name), kind: "object" },
       command: { type: "interact", target: { kind: "trap", trap: name } },
     },
   ];
+}
+
+function trapName(game: Game, name: TrapName): string {
+  return game.traps[name].charges === 0 ? "Broken trap" : "Runner trap";
 }

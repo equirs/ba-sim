@@ -70,8 +70,8 @@ function single({ x, y }: Tile): Footprint {
   return { x, y, width: 1, height: 1 };
 }
 
-// the tiles under an object, centered on its position; only scenery comes in sizes, turned with the object
-function footprintOf(object: ObjectDump, sizes: ObjectSizes): Footprint {
+/** Returns the tiles under an object, centered on its position. Only scenery comes in sizes, turned with the object. */
+export function footprintOf(object: ObjectDump, sizes: ObjectSizes): Footprint {
   const size = object.kind === "game" ? sizes.get(object.id) : undefined;
   if (size === undefined) {
     return single({ x: Math.floor(object.x / FINE), y: Math.floor(object.y / FINE) });
@@ -83,12 +83,19 @@ function footprintOf(object: ObjectDump, sizes: ObjectSizes): Footprint {
 /** Returns an object's model in the client's lit colors, around its own position, e.g. to draw it apart from the scene. */
 export function objectGeometry(dump: SceneDump, id: number): BufferGeometry | undefined {
   const object = dump.objects.find((candidate) => candidate.id === id && candidate.model !== undefined);
-  if (object === undefined) {
-    return undefined;
-  }
+  return object === undefined ? undefined : placedObjectGeometry(dump, object);
+}
+
+/** Returns the geometry of one of the dump's objects, around its own position. */
+export function placedObjectGeometry(dump: SceneDump, object: ObjectDump): BufferGeometry {
   const triangles = new Triangles(dump.camera.brightness);
   addObject(triangles, triangles, { ...object, x: 0, y: 0, z: 0 });
   return triangles.geometry();
+}
+
+/** Returns where an object stands in the world. */
+export function objectPosition({ x, y, z }: ObjectDump): Vector3 {
+  return world(x, y, z);
 }
 
 /** Collects triangles by footprint and layer, then builds a mesh per layer that has any. */

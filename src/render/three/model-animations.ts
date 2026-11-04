@@ -2,7 +2,20 @@ import type { BufferGeometry, Mesh } from "three";
 
 const CYCLE_SECONDS = 0.02;
 
-export type ClipName = "stand" | "walk" | "run" | "repair" | "stock" | "emote" | "reach" | "death";
+export type ClipName =
+  | "stand"
+  | "walk"
+  | "walk-back"
+  | "walk-left"
+  | "walk-right"
+  | "turn"
+  | "run"
+  | "repair"
+  | "stock"
+  | "emote"
+  | "reach"
+  | "death"
+  | "play";
 
 /** The animations the cache export wrote for a model: each frame's vertices, held for its length in client cycles. */
 export type ExportedAnimations = Partial<Record<ClipName, { readonly lengths: number[]; readonly frames: number[][] }>>;

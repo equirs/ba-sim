@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Rgba } from "../render/view";
-import type { Command, Target } from "../sim/commands";
+import type { Command, Target, UseOn } from "../sim/commands";
 import type { Game } from "../sim/game";
+import type { Player } from "../sim/player";
+import type { Tile } from "../sim/tile";
 import {
   clickColor,
+  highlightedTarget,
   InteractedTarget,
   interactHighlights,
   type HighlightSection,
@@ -14,14 +17,26 @@ const CYAN: Rgba = { r: 0, g: 255, b: 255, a: 144 };
 const RED: Rgba = { r: 255, g: 0, b: 0, a: 144 };
 const WHITE: Rgba = { r: 255, g: 255, b: 255, a: 255 };
 const SECTION: HighlightSection = { showHover: true, showInteract: true, hoverColor: CYAN, interactColor: RED };
-const OPTIONS: InteractHighlightOptions = { objects: SECTION, items: SECTION, borderWidth: 4, feather: 4 };
+const OPTIONS: InteractHighlightOptions = {
+  npcs: SECTION,
+  players: SECTION,
+  objects: SECTION,
+  items: SECTION,
+  borderWidth: 4,
+  feather: 4,
+};
 
-const DISPENSER: Target = { kind: "dispenser" };
-const EAST_TRAP: Target = { kind: "trap", trap: "east" };
+const DISPENSER = { kind: "dispenser" } as const;
+const EAST_TRAP = { kind: "trap", trap: "east" } as const;
 const TILE = { x: 3, y: 4 };
-const TOFU: Target = { kind: "ground-item", tile: TILE, item: "tofu" };
+const TOFU = { kind: "ground-item", tile: TILE, item: "tofu" } as const;
 const interact = (target: Target): Command => ({ type: "interact", target });
 const FAR = { x: 9, y: 9 };
+const PLAYER = { interaction: null } as Player;
+
+function frame(game: Game, clicks: readonly Command[], destination: Tile | null, player: Player = PLAYER) {
+  return { game, player, clicks, destination };
+}
 
 function fakeGame(ticks = 0, onGround: readonly string[] = ["tofu"]): Game {
   return { ticks, ground: { at: () => onGround.map((kind) => ({ kind })) } } as unknown as Game;
@@ -31,19 +46,19 @@ describe("InteractedTarget", () => {
   it("holds a clicked target while the player walks, and clears it on arrival", () => {
     const tracker = new InteractedTarget();
     const game = fakeGame();
-    tracker.update(game, [interact(DISPENSER)], FAR, 0);
+    tracker.update(frame(game, [interact(DISPENSER)], FAR), 0);
     expect(tracker.target).toEqual(DISPENSER);
     game.ticks = 1;
-    tracker.update(game, [], FAR, 600);
+    tracker.update(frame(game, [], FAR), 600);
     expect(tracker.target).toEqual(DISPENSER);
     game.ticks = 2;
-    tracker.update(game, [], null, 1200);
+    tracker.update(frame(game, [], null), 1200);
     expect(tracker.target).toBeNull();
   });
 
   it("keeps the target through the tick it was clicked on, with no destination yet", () => {
     const tracker = new InteractedTarget();
-    tracker.update(fakeGame(), [interact(DISPENSER)], null, 0);
+    tracker.update(frame(fakeGame(), [interact(DISPENSER)], null), 0);
     expect(tracker.target).toEqual(DISPENSER);
   });
 
@@ -52,32 +67,53 @@ describe("InteractedTarget", () => {
       { type: "walk", target: FAR },
       { type: "drop", slot: 0 },
       { type: "destroy", slot: 0 },
+      { type: "use-item", from: 0, to: 1 },
     ] satisfies Command[]) {
       const tracker = new InteractedTarget();
       const game = fakeGame();
-      tracker.update(game, [interact(DISPENSER)], FAR, 0);
-      tracker.update(game, [interact(DISPENSER), click], FAR, 10);
+      tracker.update(frame(game, [interact(DISPENSER)], FAR), 0);
+      tracker.update(frame(game, [interact(DISPENSER), click], FAR), 10);
       expect(tracker.target).toBeNull();
     }
     const tracker = new InteractedTarget();
     const game = fakeGame();
-    tracker.update(game, [interact(DISPENSER)], FAR, 0);
-    tracker.update(game, [interact(DISPENSER), { type: "swap", from: 0, to: 1 }], FAR, 10);
+    tracker.update(frame(game, [interact(DISPENSER)], FAR), 0);
+    tracker.update(frame(game, [interact(DISPENSER), { type: "swap", from: 0, to: 1 }], FAR), 10);
     expect(tracker.target).toEqual(DISPENSER);
+  });
+
+  it("holds an NPC with no path left until the interaction ends", () => {
+    const tracker = new InteractedTarget();
+    const game = fakeGame();
+    const feed: Target = { kind: "healer", id: 2, food: "poisoned-meat" };
+    const feeding = { interaction: feed } as Player;
+    tracker.update(frame(game, [interact(feed)], null, feeding), 0);
+    game.ticks = 2;
+    tracker.update(frame(game, [], null, feeding), 1200);
+    expect(tracker.target).toEqual({ kind: "healer", id: 2 });
+    tracker.update(frame(game, [], null), 1300);
+    expect(tracker.target).toBeNull();
+  });
+
+  it("tracks what an item is used on", () => {
+    const tracker = new InteractedTarget();
+    const on = { kind: "object", id: 20150, name: "Healer spring", tile: TILE, width: 1, height: 1 } as const;
+    tracker.update(frame(fakeGame(), [interact({ kind: "use", item: "vial", on })], FAR), 0);
+    expect(tracker.target).toEqual(on);
   });
 
   it("clears a clicked item when it despawns", () => {
     const tracker = new InteractedTarget();
-    tracker.update(fakeGame(0, ["tofu"]), [interact(TOFU)], FAR, 0);
+    tracker.update(frame(fakeGame(0, ["tofu"]), [interact(TOFU)], FAR), 0);
     const taken = fakeGame(0, []);
-    tracker.update(taken, [], FAR, 10);
+    tracker.update(frame(taken, [], FAR), 10);
     expect(tracker.target).toBeNull();
   });
 
   it("clears when the game is replaced, e.g. by a rewind", () => {
     const tracker = new InteractedTarget();
-    tracker.update(fakeGame(), [interact(DISPENSER)], FAR, 0);
-    tracker.update(fakeGame(), [], FAR, 10);
+    tracker.update(frame(fakeGame(), [interact(DISPENSER)], FAR), 0);
+    tracker.update(frame(fakeGame(), [], FAR), 10);
     expect(tracker.target).toBeNull();
   });
 
@@ -85,18 +121,30 @@ describe("InteractedTarget", () => {
     const tracker = new InteractedTarget();
     const game = fakeGame();
     const first = interact(DISPENSER);
-    tracker.update(game, [first], FAR, 100);
-    tracker.update(game, [first], FAR, 150);
+    tracker.update(frame(game, [first], FAR), 100);
+    tracker.update(frame(game, [first], FAR), 150);
     expect(tracker.sinceClick(150)).toBe(50);
-    tracker.update(game, [first, interact(DISPENSER)], FAR, 200);
+    tracker.update(frame(game, [first, interact(DISPENSER)], FAR), 200);
     expect(tracker.sinceClick(200)).toBe(0);
   });
 });
 
+describe("highlightedTarget", () => {
+  it("drops what a click does there, so the outline finds the model", () => {
+    expect(highlightedTarget({ kind: "dispenser", take: "tofu" })).toEqual({ kind: "dispenser" });
+    expect(highlightedTarget({ kind: "healer-dispenser", take: "vial" })).toEqual({ kind: "healer-dispenser" });
+    expect(highlightedTarget({ kind: "healer", id: 1, food: "poisoned-tofu" })).toEqual({ kind: "healer", id: 1 });
+    expect(highlightedTarget({ kind: "use", item: "vial", on: { kind: "runner", id: 3 } })).toEqual({
+      kind: "runner",
+      id: 3,
+    });
+  });
+});
+
 describe("interactHighlights", () => {
-  const clicked = (target: Target): InteractedTarget => {
+  const clicked = (target: Target & UseOn): InteractedTarget => {
     const tracker = new InteractedTarget();
-    tracker.update(fakeGame(), [interact(target)], FAR, 0);
+    tracker.update(frame(fakeGame(), [interact(target)], FAR), 0);
     return tracker;
   };
   const AFTER_FLASH = 1000;

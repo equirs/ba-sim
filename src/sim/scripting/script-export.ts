@@ -101,6 +101,8 @@ function clickSource(game: Game, defender: boolean, command: Exclude<Command, { 
       return `{ type: "destroy", slot: ${command.slot} }`;
     case "swap":
       return `{ type: "swap", from: ${command.from}, to: ${command.to} }`;
+    case "use-item":
+      return `{ type: "use-item", from: ${command.from}, to: ${command.to} }`;
   }
 }
 
@@ -116,6 +118,8 @@ function targetSource(game: Game, defender: boolean, target: Target): string {
       return `d.clicks.feed(${target.id}, "${target.food}")`;
     case "trap":
       return target.trap === "east" ? "d.clicks.repair()" : `d.clicks.repair("west")`;
+    case "use":
+      return `{ type: "interact", target: ${JSON.stringify(target)} }`;
   }
 }
 

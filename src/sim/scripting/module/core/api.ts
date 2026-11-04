@@ -71,7 +71,29 @@ export type Target =
   | { readonly kind: "dispenser"; readonly take?: Food }
   | { readonly kind: "healer-dispenser"; readonly take?: HealerStock }
   | { readonly kind: "trap"; readonly trap: TrapName }
-  | { readonly kind: "healer"; readonly id: number; readonly food: PoisonFood };
+  | { readonly kind: "healer"; readonly id: number; readonly food: PoisonFood }
+  /** Using an item that has no effect on the target, e.g. worms on a teammate. */
+  | { readonly kind: "use"; readonly item: ItemKind; readonly on: UseOn };
+
+/** Something a player can use an inventory item on. */
+export type UseOn =
+  | { readonly kind: "ground-item"; readonly tile: Tile; readonly item: ItemKind }
+  | { readonly kind: "dispenser" }
+  | { readonly kind: "healer-dispenser" }
+  | { readonly kind: "trap"; readonly trap: TrapName }
+  | { readonly kind: "healer"; readonly id: number }
+  | { readonly kind: "runner"; readonly id: number }
+  | { readonly kind: "egg-launcher"; readonly tile: Tile }
+  /** A teammate, by their place in the game's participants. */
+  | { readonly kind: "player"; readonly index: number }
+  | {
+      readonly kind: "object";
+      readonly id: number;
+      readonly name: string;
+      readonly tile: Tile;
+      readonly width: number;
+      readonly height: number;
+    };
 
 /** A click, applied on the tick after it is sent. `slot` counts inventory slots from 0. */
 export type Command =
@@ -80,6 +102,8 @@ export type Command =
   | { readonly type: "drop"; readonly slot: number }
   | { readonly type: "destroy"; readonly slot: number }
   | { readonly type: "swap"; readonly from: number; readonly to: number }
+  /** Uses one inventory item on another. */
+  | { readonly type: "use-item"; readonly from: number; readonly to: number }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" };

@@ -28,6 +28,8 @@ export interface ArenaLayout {
   readonly eastLimit: number;
   /** Tiles penance can't enter though players can. */
   readonly penanceBlocked: readonly Area[];
+  /** The tiles of the egg launcher NPCs, which stand on the launcher objects. */
+  readonly eggLaunchers: readonly Tile[];
 }
 
 export const WAVES_ONE_TO_NINE: ArenaLayout = {
@@ -39,6 +41,7 @@ export const WAVES_ONE_TO_NINE: ArenaLayout = {
   eastLimit: EAST_TRAP.x,
   // (27, 32) is an open floor tile, confirmed in game
   penanceBlocked: [...WEST_CANNON, ...EAST_CANNON, ...HORN_OF_GLORY, area(27, 32, 27, 32)],
+  eggLaunchers: [tile(21, 34), tile(40, 34)],
 };
 
 export const WAVE_TEN: ArenaLayout = {
@@ -51,6 +54,7 @@ export const WAVE_TEN: ArenaLayout = {
   // from BaSim; not yet seen in game logs
   eastLimit: EAST_TRAP.x - 1,
   penanceBlocked: [...WEST_CANNON, ...HORN_OF_GLORY],
+  eggLaunchers: [tile(21, 34)],
 };
 
 export function arenaLayout(wave: number): ArenaLayout {

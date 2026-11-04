@@ -2,20 +2,22 @@ import { shownMarkers, type TileMarkers } from "../markers/tile-markers";
 import type { Tile } from "../sim/tile";
 import type { Command } from "../sim/commands";
 import type { Game } from "../sim/game";
+import { Healer } from "../sim/healers/healer";
+import type { Player } from "../sim/player";
 import { targetTile } from "../sim/interactions";
 import { Camera, type Point } from "./camera";
 import { tileTargets } from "./click-targets";
 import { paintHealers } from "./healer-painter";
 import { paintGroundItems } from "./ground-painter";
 import { paintHighlights } from "./highlight-painter";
-import { positionAlong } from "./interpolate";
+import { actorAlong, positionAlong } from "./interpolate";
 import { paintMap } from "./map-painter";
 import { paintMarkers } from "./marker-painter";
 import { paintObjects } from "./object-painter";
 import { LOS_OPACITY, PALETTE } from "./palette";
 import { paintRunners } from "./runner-painter";
 import { trapOutlines } from "./trap-outlines";
-import type { ClickTarget, DisplayOptions, Frame, GameView } from "./view";
+import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, TargetQuery } from "./view";
 
 /** Draws the game top-down onto a 2D canvas, following your player. */
 export class CanvasRenderer implements GameView {
@@ -81,15 +83,26 @@ export class CanvasRenderer implements GameView {
     }
     this.drawPlayer(playerAt, PALETTE.player);
     paintRunners(ctx, camera, game, { progress, showState: options.showRunnerState });
-    paintHealers(ctx, camera, game, progress);
+    paintHealers(ctx, camera, frame);
   }
 
   tileAt(point: Point): Tile {
     return this.camera.toTile(point);
   }
 
-  targetsAt(point: Point, game: Game): ClickTarget[] {
-    return tileTargets(game, this.tileAt(point));
+  targetsAt(point: Point, game: Game, { player }: TargetQuery): ClickTarget[] {
+    return tileTargets(game, this.tileAt(point), player);
+  }
+
+  // the top-down view has no heights, so overheads go above and on the healer's square
+  healerAnchors(game: Game, player: Player, progress: number): ReadonlyMap<Healer, ActorAnchor> {
+    const healers = game.npcOrder(player).filter((npc) => npc instanceof Healer);
+    return new Map(
+      healers.map((healer) => {
+        const middle = this.camera.toScreen(actorAlong(healer, progress));
+        return [healer, { middle, head: { x: middle.x, y: middle.y - this.camera.tileSize / 2 } }];
+      }),
+    );
   }
 
   clickPoint(command: Command, game: Game): Point | null {

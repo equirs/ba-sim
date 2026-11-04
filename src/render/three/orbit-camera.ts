@@ -1,6 +1,8 @@
 import { Vector3 } from "three";
 import type { CameraTurn, DisplayOptions } from "../view";
 
+const MIDDLE_BUTTON = 1;
+
 // the client's camera, measured from frame logs, in fine units (128 to a tile) and angles of 16384 to a turn
 const FINE = 128;
 const TURN = 16384;
@@ -117,4 +119,28 @@ function angle(units: number): number {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
+}
+
+/** Turns the camera while the middle mouse button is held, as in OSRS. */
+export function bindCameraDrag(canvas: HTMLCanvasElement, orbit: OrbitCamera): void {
+  let last: { x: number; y: number } | null = null;
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.button === MIDDLE_BUTTON) {
+      // stops the browser's autoscroll
+      event.preventDefault();
+      last = { x: event.clientX, y: event.clientY };
+      canvas.setPointerCapture(event.pointerId);
+    }
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (last !== null) {
+      orbit.drag(event.clientX - last.x, event.clientY - last.y);
+      last = { x: event.clientX, y: event.clientY };
+    }
+  });
+  canvas.addEventListener("pointerup", (event) => {
+    if (event.button === MIDDLE_BUTTON) {
+      last = null;
+    }
+  });
 }

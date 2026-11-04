@@ -1,5 +1,5 @@
 import type { Point } from "../render/camera";
-import type { MenuOption } from "../ui/menu-options";
+import type { MenuOption, MenuText } from "../ui/menu-options";
 import type { GuiCanvas } from "./gui-canvas";
 import { menuRuns, WHITE } from "./menu-text";
 
@@ -16,10 +16,17 @@ const TOOLTIP = {
 // options RuneLite's Mouse Tooltips leaves without a tooltip
 const UNTIPPED = new Set(["Walk here", "Cancel"]);
 
-/** Draws the client's mouseover text: the left-click option, and how many more the right-click menu has. */
-export function drawMouseover({ ctx, assets }: GuiCanvas, options: readonly MenuOption[]): void {
-  const top = options[0];
-  if (top === undefined) {
+/**
+ * Draws the client's mouseover text: the left-click option, and how many more the right-click menu has. A selected
+ * item's text shows when there is no option.
+ */
+export function drawMouseover(
+  { ctx, assets }: GuiCanvas,
+  options: readonly MenuOption[],
+  selectedItem: MenuText | null,
+): void {
+  const top = options[0] ?? selectedItem;
+  if (top === null) {
     return;
   }
   const more = options.length > 1 ? [{ text: ` / ${options.length - 1} more options`, color: WHITE }] : [];

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFENDER_DISPENSER } from "../../sim/arena-layout";
 import { testGame } from "../../sim/test-game";
 import { tile } from "../../sim/tile";
+import type { ActorTurn } from "./actor-turning";
 import { toClips } from "./model-animations";
 import { UnitPoses } from "./unit-poses";
 
@@ -15,12 +16,12 @@ describe("unit poses", () => {
     game.defender.position = DEFENDER_DISPENSER;
     input.push({ type: "interact", target: { kind: "dispenser" } });
     game.tick();
-    const pose = poses.player(game, game.defender, 0.5, clips);
+    const pose = poses.player(game.ticks + 0.5, game.defender, clips);
     expect(pose).toMatchObject({ clip: "stock", loop: false });
     expect(pose.seconds).toBeCloseTo(0.3);
     game.tick();
     game.tick();
-    expect(poses.player(game, game.defender, 0.1, clips).clip).toBe("stand");
+    expect(poses.player(game.ticks + 0.1, game.defender, clips).clip).toBe("stand");
   });
 
   it("walks or runs by the steps taken this tick, looping from when the pose began", () => {
@@ -28,8 +29,38 @@ describe("unit poses", () => {
     const poses = new UnitPoses();
     input.push({ type: "walk", target: tile(33, 26) });
     game.tick();
-    expect(poses.player(game, game.defender, 0, clips)).toEqual({ clip: "run", seconds: 0, loop: true });
+    expect(poses.player(game.ticks + 0, game.defender, clips)).toEqual({ clip: "run", seconds: 0, loop: true });
     game.tick();
-    expect(poses.player(game, game.defender, 0.5, clips).seconds).toBeCloseTo(0.9);
+    expect(poses.player(game.ticks + 0.5, game.defender, clips).seconds).toBeCloseTo(0.9);
+  });
+});
+
+describe("turning poses", () => {
+  const moves = toClips({
+    stand: { lengths: [1], frames: [[0]] },
+    turn: { lengths: [1], frames: [[0]] },
+    "walk-left": { lengths: [1], frames: [[0]] },
+  });
+  const turn = (walkClip: ActorTurn["walkClip"], turning = false): ActorTurn => ({ radians: 0, turning, walkClip });
+
+  it("plays the turn clip for a player standing and turning", () => {
+    const { game } = testGame();
+    expect(new UnitPoses().player(1, game.defender, moves, turn(null, true)).clip).toBe("turn");
+    expect(new UnitPoses().player(1, game.defender, moves, turn(null)).clip).toBe("stand");
+  });
+
+  it("sidesteps a player with their target off to one side, even while running", () => {
+    const { game } = testGame();
+    game.defender.stepsThisTick = [tile(1, 1), tile(1, 2)];
+    expect(new UnitPoses().player(1, game.defender, moves, turn("walk-left")).clip).toBe("walk-left");
+    expect(new UnitPoses().player(1, game.defender, moves, turn("walk")).clip).toBe("run");
+  });
+
+  it("plays an NPC's walk when turning on the spot, since penance have no turn clips", () => {
+    const { game } = testGame();
+    game.healers.spawnIfRoom(game);
+    const healer = game.healers.list[0]!;
+    expect(new UnitPoses().healer(1, healer, turn(null, true)).clip).toBe("walk");
+    expect(new UnitPoses().healer(1, healer, turn(null)).clip).toBe("stand");
   });
 });

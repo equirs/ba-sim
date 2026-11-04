@@ -105,21 +105,26 @@ const views = new ViewSwitch(
   new CanvasRenderer(required<HTMLCanvasElement>(view, "#game"), markers, display),
   // Three.js only downloads when the 3D view is first turned on
   async () => {
-    const [{ SceneRenderer }, { loadCacheModels }, { loadObjectSizes, loadSceneDumps }, { loadTerrains }] =
-      await Promise.all([
-        import("./render/three/scene-renderer"),
-        import("./render/three/cache-models"),
-        import("./render/three/client-dump"),
-        import("./render/three/terrain"),
-      ]);
+    const [
+      { SceneRenderer },
+      { loadCacheModels },
+      { loadObjectNames, loadObjectSizes, loadSceneDumps },
+      { loadTerrains },
+    ] = await Promise.all([
+      import("./render/three/scene-renderer"),
+      import("./render/three/cache-models"),
+      import("./render/three/client-dump"),
+      import("./render/three/terrain"),
+    ]);
     const regions = [arenaRegion(1), arenaRegion(10)];
-    const [{ models, animations }, terrains, scenes, objectSizes] = await Promise.all([
+    const [{ models, animations }, terrains, scenes, objectSizes, objectNames] = await Promise.all([
       loadCacheModels(),
       loadTerrains(regions),
       loadSceneDumps(regions),
       loadObjectSizes(),
+      loadObjectNames(),
     ]);
-    const assets = { models, animations, terrains, scenes, objectSizes };
+    const assets = { models, animations, terrains, scenes, objectSizes, objectNames };
     return new SceneRenderer(required<HTMLCanvasElement>(view, "#game-3d"), markers, display, assets);
   },
 );
@@ -196,6 +201,7 @@ function frame(now: number): void {
   clock.update(now);
   const { game, player } = timeline;
   const progress = clock.progress(now);
+  selection.sync(timeline.shownInventory);
   for (const command of replayed.update(game.ticks, progress, timeline.upcoming)) {
     gui?.showReplayedClick(command, views.active.clickPoint(command, game), now);
   }
@@ -204,9 +210,19 @@ function frame(now: number): void {
   const preview = previewMovement(game, player, clicks);
   const scriptMarks = timeline.scriptMarks.map((mark) => scriptMarker(game.region, mark));
   const sightLines = display.showMarkedLos ? los.sightLines(game.map, game.region) : null;
-  interacted.update(game, clicks, preview.destination, now);
+  interacted.update({ game, player, clicks, destination: preview.destination }, now);
   const highlights = interactHighlights(hover.hoveredTarget(), interacted, highlightPlugin.options(), now);
-  views.render({ game, player, progress, preview, scriptMarks, sightLines, highlights, cameraTurn: cameraKeys.turn });
+  views.render({
+    game,
+    player,
+    progress,
+    preview,
+    scriptMarks,
+    sightLines,
+    highlights,
+    cameraTurn: cameraKeys.turn,
+    clientOverheads: gui !== null,
+  });
   gui?.render({
     game,
     player,
@@ -218,6 +234,7 @@ function frame(now: number): void {
     options: hover.options(),
     yaw: views.active.cameraYaw(),
     destination: preview.destination,
+    healerAnchors: views.active.healerAnchors(game, player, progress),
   });
   hud.update(views.hoveredTile);
   inventory.update();

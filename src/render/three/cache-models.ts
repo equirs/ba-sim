@@ -20,6 +20,9 @@ const MODEL_FILES = {
   healerPlayer: "player-healer",
   collectorPlayer: "player-collector",
   imcandoHammer: "imcando-hammer",
+  eggLauncher: "egg-launcher",
+  sprayPlayer: "spray-player",
+  sprayRunner: "spray-runner",
 } as const;
 
 // models with animations, which the cache export writes to <file>.anims.json
@@ -31,6 +34,9 @@ const ANIMATED: readonly CacheModelName[] = [
   "healerPlayer",
   "collectorPlayer",
   "imcandoHammer",
+  "eggLauncher",
+  "sprayPlayer",
+  "sprayRunner",
 ];
 
 export type CacheModelName = keyof typeof MODEL_FILES;
@@ -44,6 +50,8 @@ interface ExportedModel {
   readonly indices: number[];
   /** sRGB colors from 0 to 1, one per triangle corner. */
   readonly colors: number[];
+  /** Opacities from 0 to 1, one per triangle corner, on models with translucent faces. */
+  readonly alphas?: number[];
 }
 
 /**
@@ -83,7 +91,7 @@ async function fetchJson<T>(file: string): Promise<T | null> {
   }
 }
 
-function toGeometry({ vertices, indices, colors }: ExportedModel): BufferGeometry {
+function toGeometry({ vertices, indices, colors, alphas }: ExportedModel): BufferGeometry {
   const positions = indices.flatMap((vertex) => [
     vertices[vertex * 3]!,
     vertices[vertex * 3 + 1]!,
@@ -98,7 +106,20 @@ function toGeometry({ vertices, indices, colors }: ExportedModel): BufferGeometr
   });
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new Float32BufferAttribute(linearColors, 3));
+  geometry.setAttribute(
+    "color",
+    alphas === undefined
+      ? new Float32BufferAttribute(linearColors, 3)
+      : new Float32BufferAttribute(
+          alphas.flatMap((alpha, i) => [
+            linearColors[i * 3]!,
+            linearColors[i * 3 + 1]!,
+            linearColors[i * 3 + 2]!,
+            alpha,
+          ]),
+          4,
+        ),
+  );
   // each face has its own vertices, so the normals come out flat
   geometry.computeVertexNormals();
   return geometry;

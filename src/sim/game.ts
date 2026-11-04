@@ -4,14 +4,14 @@ import type { Command, TrapName } from "./commands";
 import { InputQueue, type Controller } from "./controller";
 import { destroy, drop, finishActivity } from "./defender-actions";
 import { GroundItems } from "./ground-items";
-import type { Healer } from "./healers/healer";
+import { Healer } from "./healers/healer";
 import { tickHealer } from "./healers/healer-ai";
 import { Healers } from "./healers/healers";
-import { startInteraction, tryInteract } from "./interactions";
+import { NOTHING_INTERESTING, startInteraction, tryInteract } from "./interactions";
 import { FOODS, POISON_FOODS, type Food, type ItemKind, type PoisonFood } from "./items";
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
-import { NpcView } from "./npc-view";
+import { NpcView, ZoneEntries } from "./npc-view";
 import { Player } from "./player";
 import { Rng } from "./rng";
 import type { Tile } from "./tile";
@@ -73,10 +73,8 @@ export class Game {
   readonly runners: Runners;
   readonly healers: Healers;
   readonly messages: GameMessage[] = [];
-  /** The runners in the defender's view, in the order their client draws them. */
-  readonly defenderView = new NpcView<Runner>();
-  /** The penance healers in the healer's view, or the defender's without a healer on the team. */
-  readonly healerView = new NpcView<Healer>();
+  private readonly zoneEntries = new ZoneEntries();
+  private readonly npcViews = new Map<Player, NpcView<Runner | Healer>>();
   readonly schedule = new WaveSchedule();
   /** The food the healer calls for the defender. */
   call: Food;
@@ -152,27 +150,52 @@ export class Game {
     }
     input.forEach(({ participant, commands }) => this.tickParticipant(participant.player, commands));
     this.participants.forEach(({ player }) => player.settleFacing());
-    this.defenderView.update(this.runners.list, this.defender.position);
-    this.healerView.update(this.healers.list, this.healerViewer().position);
+    this.updateNpcViews();
+  }
+
+  /** Returns the penance in a player's view, in the order their client lists them. */
+  npcOrder(player: Player): readonly (Runner | Healer)[] {
+    return this.npcViews.get(player)?.order ?? [];
+  }
+
+  private updateNpcViews(): void {
+    const npcs = this.npcsBySpawn();
+    this.zoneEntries.update(npcs);
+    for (const { player } of this.participants) {
+      let view = this.npcViews.get(player);
+      if (view === undefined) {
+        view = new NpcView(this.zoneEntries);
+        this.npcViews.set(player, view);
+      }
+      view.update(npcs, player.position);
+    }
   }
 
   // NPCs act in index order, which logs show follows spawn order with a spawn check's runner before its healer
   private tickNpcs(): void {
-    const healers = [...this.healers.list];
-    let next = 0;
-    for (const runner of [...this.runners.list]) {
-      while (next < healers.length && healers[next]!.spawnedOn < runner.spawnedOn) {
-        tickHealer(this, healers[next++]!);
+    for (const npc of this.npcsBySpawn()) {
+      if (npc instanceof Healer) {
+        tickHealer(this, npc);
+      } else {
+        tickRunner(this, npc);
       }
-      tickRunner(this, runner);
     }
-    healers.slice(next).forEach((healer) => tickHealer(this, healer));
     this.runners.removeDeparted(this);
     this.healers.removeDeparted();
   }
 
-  private healerViewer(): Player {
-    return this.participants.find(({ role }) => role === "healer")?.player ?? this.defender;
+  private npcsBySpawn(): (Runner | Healer)[] {
+    const npcs: (Runner | Healer)[] = [];
+    const healers = this.healers.list;
+    let next = 0;
+    for (const runner of this.runners.list) {
+      while (next < healers.length && healers[next]!.spawnedOn < runner.spawnedOn) {
+        npcs.push(healers[next++]!);
+      }
+      npcs.push(runner);
+    }
+    npcs.push(...healers.slice(next));
+    return npcs;
   }
 
   // applies inventory clicks and stalls at once, drops landing where the player stands, and returns the rest for the
@@ -246,6 +269,11 @@ export class Game {
         break;
       case "swap":
         player.inventory.swap(command.from, command.to);
+        break;
+      case "use-item":
+        if (player.inventory.slots[command.from] && player.inventory.slots[command.to]) {
+          this.message(NOTHING_INTERESTING, player);
+        }
         break;
       case "emote":
         player.stallTicks = EMOTE_STALL_TICKS;

@@ -1,7 +1,8 @@
 import type { ModelHighlight, Rgba } from "../render/view";
-import type { Command, Target } from "../sim/commands";
+import type { Command, Target, UseOn } from "../sim/commands";
 import type { Game } from "../sim/game";
-import { sameTile, type Tile } from "../sim/tile";
+import type { Player } from "../sim/player";
+import type { Tile } from "../sim/tile";
 
 // the plugin's flash between its hover and interact colors, which it times in client cycles of 20 ms
 const CYCLE_MS = 20;
@@ -17,24 +18,36 @@ export interface HighlightSection {
 }
 
 export interface InteractHighlightOptions {
+  readonly npcs: HighlightSection;
+  readonly players: HighlightSection;
   readonly objects: HighlightSection;
   readonly items: HighlightSection;
   readonly borderWidth: number;
   readonly feather: number;
 }
 
+/** What the player's clicks act on this frame. */
+export interface InteractFrame {
+  readonly game: Game;
+  readonly player: Player;
+  /** The frame's clicks, oldest first, which include ones the next tick hasn't applied yet. */
+  readonly clicks: readonly Command[];
+  readonly destination: Tile | null;
+}
+
 /**
- * Tracks the target the player last clicked, as RuneLite's Interact Highlight plugin does. Reaching the destination,
- * walking elsewhere, using an inventory item or the item's despawn clears it.
+ * Tracks the target the player last clicked, as RuneLite's Interact Highlight plugin does. Walking elsewhere, using an
+ * inventory item or the item's despawn clears it. So does reaching an object or item, or the interaction with an NPC or
+ * player ending.
  */
 export class InteractedTarget {
   private game: Game | null = null;
   private lastClick: Command | null = null;
   private clickTick = 0;
   private clickedAt = 0;
-  private current: Target | null = null;
+  private current: UseOn | null = null;
 
-  get target(): Target | null {
+  get target(): UseOn | null {
     return this.current;
   }
 
@@ -43,8 +56,8 @@ export class InteractedTarget {
     return now - this.clickedAt;
   }
 
-  /** Applies the frame's clicks, oldest first, which include ones the next tick hasn't applied yet. */
-  update(game: Game, clicks: readonly Command[], destination: Tile | null, now: number): void {
+  /** Applies the frame's clicks and clears a finished target. */
+  update({ game, player, clicks, destination }: InteractFrame, now: number): void {
     if (game !== this.game) {
       this.game = game;
       this.current = null;
@@ -54,17 +67,24 @@ export class InteractedTarget {
       this.applyClick(click, game.ticks, now);
     }
     this.lastClick = click;
-    if ((game.ticks > this.clickTick && destination === null) || this.despawned(game)) {
+    const finished =
+      this.current !== null && isActor(this.current) ? player.interaction === null : destination === null;
+    if ((game.ticks > this.clickTick && finished) || this.despawned(game)) {
       this.current = null;
     }
   }
 
   private applyClick(click: Command, tick: number, now: number): void {
     if (click.type === "interact") {
-      this.current = click.target;
+      this.current = highlightedTarget(click.target);
       this.clickTick = tick;
       this.clickedAt = now;
-    } else if (click.type === "walk" || click.type === "drop" || click.type === "destroy") {
+    } else if (
+      click.type === "walk" ||
+      click.type === "drop" ||
+      click.type === "destroy" ||
+      click.type === "use-item"
+    ) {
       this.current = null;
     }
   }
@@ -75,9 +95,25 @@ export class InteractedTarget {
   }
 }
 
+/** Returns the thing a click's target acts on, without what it does there. */
+export function highlightedTarget(target: Target): UseOn {
+  switch (target.kind) {
+    case "use":
+      return target.on;
+    case "dispenser":
+      return { kind: "dispenser" };
+    case "healer-dispenser":
+      return { kind: "healer-dispenser" };
+    case "healer":
+      return { kind: "healer", id: target.id };
+    default:
+      return target;
+  }
+}
+
 /** Returns the outlines to draw, the clicked target's over the hovered one's, or none with the plugin off. */
 export function interactHighlights(
-  hovered: Target | null,
+  hovered: UseOn | null,
   interacted: InteractedTarget,
   options: InteractHighlightOptions | null,
   now: number,
@@ -114,15 +150,31 @@ export function clickColor(hover: Rgba, interact: Rgba, ms: number): Rgba {
   return cycles < 2 * FLASH_CYCLES ? lerp(FLASH_COLOR, interact, (cycles - FLASH_CYCLES) / FLASH_CYCLES) : interact;
 }
 
-function sectionOf(target: Target, options: InteractHighlightOptions): HighlightSection {
-  return target.kind === "ground-item" ? options.items : options.objects;
+function isActor(target: UseOn): boolean {
+  return ["npcs", "players"].includes(sectionKey(target));
 }
 
-function sameTarget(a: Target, b: Target): boolean {
-  if (a.kind === "ground-item") {
-    return b.kind === "ground-item" && a.item === b.item && sameTile(a.tile, b.tile);
+function sectionKey(target: UseOn): "npcs" | "players" | "objects" | "items" {
+  switch (target.kind) {
+    case "ground-item":
+      return "items";
+    case "healer":
+    case "runner":
+    case "egg-launcher":
+      return "npcs";
+    case "player":
+      return "players";
+    default:
+      return "objects";
   }
-  return a.kind === "trap" ? b.kind === "trap" && a.trap === b.trap : a.kind === b.kind;
+}
+
+function sectionOf(target: UseOn, options: InteractHighlightOptions): HighlightSection {
+  return options[sectionKey(target)];
+}
+
+function sameTarget(a: UseOn, b: UseOn): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 function lerp(from: Rgba, to: Rgba, t: number): Rgba {

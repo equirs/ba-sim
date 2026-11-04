@@ -1,20 +1,22 @@
 import type { Point } from "../render/camera";
-import type { DisplayOptions } from "../render/view";
+import type { ActorAnchor, DisplayOptions } from "../render/view";
 import type { Command } from "../sim/commands";
 import type { Game } from "../sim/game";
+import type { Healer } from "../sim/healers/healer";
 import type { Player } from "../sim/player";
 import type { Seat } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
 import type { ItemKind } from "../sim/items";
 import type { MenuEntry } from "../ui/context-menu";
 import { ItemDrag } from "../ui/item-drag";
-import { itemOptions, type MenuOption } from "../ui/menu-options";
+import { itemOptions, selectedItemText, type MenuOption } from "../ui/menu-options";
 import { drawBaWidget } from "./ba-widget";
 import { drawChatbox, inChatbox } from "./chatbox";
 import { ClickCross } from "./click-cross";
 import type { GuiAssets } from "./gui-assets";
 import { Minimap } from "./minimap";
 import { drawCursorTooltip, drawMouseover } from "./mouseover";
+import { drawHealerOverheads } from "./overheads";
 import { RightClickMenu } from "./right-click-menu";
 import { EMOTES } from "./emote-list";
 import { emoteAt, inEmotesTab, scrollEmotes, scrollToEmote, type EmoteScrollMode } from "./emotes-tab";
@@ -28,6 +30,15 @@ type Slots = readonly (ItemKind | null)[];
 const REPLAYED_PRESS_MS = 100;
 // the name on the chatbox's input line, since the sim has no account
 const PLAYER_NAME = "Defender";
+
+/** What a click on the interface acts on: the inventory as shown, and the seat played. */
+export interface InterfaceClick {
+  readonly slots: Slots;
+  readonly shift: boolean;
+  readonly seat: Seat;
+  /** The slot of the item selected to use on something. */
+  readonly selectedSlot: number | null;
+}
 
 /** What the interface shows this frame. */
 export interface GuiFrame {
@@ -45,6 +56,8 @@ export interface GuiFrame {
   /** The camera's turn in radians, clockwise from north looking down, which turns the minimap. */
   readonly yaw: number;
   readonly destination: Tile | null;
+  /** Where the healers in sight draw their health bars and hitsplats. */
+  readonly healerAnchors: ReadonlyMap<Healer, ActorAnchor>;
 }
 
 /**
@@ -89,6 +102,8 @@ export class ClientGui {
       this.replayedPress = { slot: command.slot, until: now + REPLAYED_PRESS_MS };
     } else if (command.type === "swap") {
       this.replayedPress = { slot: command.from, until: now + REPLAYED_PRESS_MS };
+    } else if (command.type === "use-item") {
+      this.replayedPress = { slot: command.to, until: now + REPLAYED_PRESS_MS };
     } else if (point !== null && !this.covers(point)) {
       this.cross.show(command, point, now);
     }
@@ -144,14 +159,14 @@ export class ClientGui {
     this.emoteScroll = scrollTo === null ? 0 : scrollToEmote(scrollTo.emote, scrollTo.mode);
   }
 
-  /** Returns the options of the interface under the point, for the inventory as shown and the seat played. */
-  optionsAt(slots: Slots, point: Point, shift: boolean, seat: Seat): MenuOption[] {
+  /** Returns the options of the interface under the point. With an item selected, only other items take it. */
+  optionsAt(point: Point, { slots, shift, seat, selectedSlot }: InterfaceClick): MenuOption[] {
     if (this.openTab() === "emotes") {
       const emote = emoteAt(this.panel().content, point, this.emoteScroll);
-      return emote === null ? [] : emoteOptions(emote, seat);
+      return emote === null || selectedSlot !== null ? [] : emoteOptions(emote, seat);
     }
     const slot = this.slotAt(point);
-    return slot === null ? [] : itemOptions(slots, slot, shift);
+    return slot === null ? [] : itemOptions(slots, slot, shift, selectedSlot);
   }
 
   /** Draws the interface, with tooltips for the options under the pointer while the menu is closed. */
@@ -166,6 +181,7 @@ export class ClientGui {
     options,
     yaw,
     destination,
+    healerAnchors,
   }: GuiFrame): void {
     const view = this.size();
     const ratio = window.devicePixelRatio || 1;
@@ -182,7 +198,8 @@ export class ClientGui {
     this.ctx.imageSmoothingEnabled = false;
     this.ctx.clearRect(0, 0, view.width, view.height);
     const now = performance.now();
-    // the client draws the cross with the game view, under its interfaces
+    // the client draws these with the game view, under its interfaces
+    drawHealerOverheads(canvas, healerAnchors, game.ticks + progress);
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, game, player, msSinceTick);
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });
@@ -205,9 +222,18 @@ export class ClientGui {
     });
     if (this.menu.isOpen) {
       this.menu.draw(canvas, pointer);
-      return;
+    } else {
+      this.drawHoverText(canvas, options, pointer, selectedSlot === null ? null : (slots[selectedSlot] ?? null));
     }
-    drawMouseover(canvas, options);
+  }
+
+  private drawHoverText(
+    canvas: GuiCanvas,
+    options: readonly MenuOption[],
+    pointer: Point | null,
+    selectedItem: ItemKind | null,
+  ): void {
+    drawMouseover(canvas, options, selectedItem === null ? null : selectedItemText(selectedItem));
     if (pointer !== null && this.display.mouseTooltips) {
       drawCursorTooltip(canvas, options, pointer);
     }

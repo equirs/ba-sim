@@ -87,6 +87,23 @@ export async function loadObjectSizes(): Promise<ObjectSizes> {
   }
 }
 
+/** The name of each object the client lists in its menus. */
+export type ObjectNames = ReadonlyMap<number, string>;
+
+/** Loads the object names dev/cache-export wrote from the game cache, on the dev server only. */
+export async function loadObjectNames(): Promise<ObjectNames> {
+  if (!import.meta.env.DEV) {
+    return new Map();
+  }
+  try {
+    const response = await fetch("dev/cache-models/object-names.json");
+    const names = response.ok ? ((await response.json()) as Record<string, string>) : {};
+    return new Map(Object.entries(names).map(([id, name]) => [Number(id), name]));
+  } catch {
+    return new Map();
+  }
+}
+
 /** Loads the scene dumps copied into dev/client-dumps, on the dev server only, since they hold Jagex's art. */
 export async function loadSceneDumps(regions: readonly number[]): Promise<Map<number, SceneDump>> {
   const dumps = new Map<number, SceneDump>();

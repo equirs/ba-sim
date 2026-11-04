@@ -60,7 +60,7 @@ describe("healer poison", () => {
     tickUntil(game, 13);
     healer.eatFood(game.ticks);
     tickUntil(game, 15);
-    expect(healer.lastHit).toEqual({ amount: 4, tick: 15 });
+    expect(healer.lastHit).toMatchObject({ amount: 4, tick: 15 });
   });
 
   it("starts the timer over when poisoned late", () => {
@@ -71,7 +71,7 @@ describe("healer poison", () => {
     tickUntil(game, 21);
     expect(healer.lastHit?.tick).toBe(17);
     game.tick();
-    expect(healer.lastHit).toEqual({ amount: 4, tick: 22 });
+    expect(healer.lastHit).toMatchObject({ amount: 4, tick: 22 });
   });
 
   it("resets the poison on another food", () => {

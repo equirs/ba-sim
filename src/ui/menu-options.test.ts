@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
-import { itemOptions, menuLabel, menuOptions } from "./menu-options";
+import { itemOptions, menuLabel, menuOptions, selectedItemText } from "./menu-options";
 
 describe("menu options", () => {
   it("lists the targets under the pointer above walking to the tile there", () => {
@@ -36,21 +36,77 @@ describe("menu options", () => {
 });
 
 describe("menu options with a selected item", () => {
-  it("offers using a healer's food on healers only", () => {
+  it("feeds a healer its food and lists other targets without a walk", () => {
     const { game } = testGame();
     const options = menuOptions(game, [{ kind: "healer", id: 2 }, { kind: "dispenser" }], tile(1, 1), {
       selected: "poisoned-tofu",
     });
-    expect(options.map(menuLabel)).toEqual(["Use Poisoned tofu -> Penance Healer"]);
+    expect(options.map(menuLabel)).toEqual([
+      "Use Poisoned tofu -> Penance Healer",
+      "Use Poisoned tofu -> Defender item machine",
+    ]);
     expect(options[0]!.command).toEqual({
       type: "interact",
       target: { kind: "healer", id: 2, food: "poisoned-tofu" },
     });
+    expect(options[1]!.command).toEqual({
+      type: "interact",
+      target: { kind: "use", item: "poisoned-tofu", on: { kind: "dispenser" } },
+    });
   });
 
-  it("offers nothing for an item the sim has no uses for", () => {
+  it("uses other items on a healer without feeding it", () => {
     const { game } = testGame();
-    expect(menuOptions(game, [{ kind: "healer", id: 2 }], tile(1, 1), { selected: "logs" })).toEqual([]);
+    const [option] = menuOptions(game, [{ kind: "healer", id: 2 }], tile(1, 1), { selected: "logs" });
+    expect(option!.command).toEqual({
+      type: "interact",
+      target: { kind: "use", item: "logs", on: { kind: "healer", id: 2 } },
+    });
+  });
+
+  it("names players, runners, scenery and each item in a pile", () => {
+    const { game } = testGame();
+    const pile = tile(30, 20);
+    game.ground.add({ kind: "tofu", tile: pile, good: true });
+    game.ground.add({ kind: "worms", tile: pile, good: false });
+    const options = menuOptions(
+      game,
+      [
+        { kind: "player", index: 0 },
+        { kind: "runner", id: 1 },
+        { kind: "object", id: 20150, name: "Healer spring", tile: tile(1, 1), width: 1, height: 1 },
+        { kind: "ground-items", tile: pile },
+      ],
+      tile(1, 1),
+      { selected: "vial" },
+    );
+    expect(options.map(menuLabel)).toEqual([
+      "Use Healing vial -> Defender",
+      "Use Healing vial -> Penance Runner",
+      "Use Healing vial -> Healer spring",
+      "Use Healing vial -> Worms",
+      "Use Healing vial -> Tofu",
+    ]);
+    expect(options.map(({ target }) => target?.kind)).toEqual(["player", "npc", "object", "item", "item"]);
+  });
+
+  it("writes the selected item with nothing to use it on", () => {
+    expect(menuLabel(selectedItemText("poisoned-meat"))).toBe("Use Poisoned meat ->");
+  });
+});
+
+describe("item options with a selected item", () => {
+  const slots = ["poisoned-tofu", "vial", null, "horn"] as const;
+
+  it("uses it on other items, including the horn", () => {
+    expect(itemOptions(slots, 1, false, 0).map(menuLabel)).toEqual(["Use Poisoned tofu -> Healing vial"]);
+    expect(itemOptions(slots, 3, false, 0).map(menuLabel)).toEqual(["Use Poisoned tofu -> Horn"]);
+    expect(itemOptions(slots, 3, false, 0)[0]!.command).toEqual({ type: "use-item", from: 0, to: 3 });
+  });
+
+  it("offers nothing on itself or an empty slot", () => {
+    expect(itemOptions(slots, 0, false, 0)).toEqual([]);
+    expect(itemOptions(slots, 2, false, 0)).toEqual([]);
   });
 });
 

@@ -1,44 +1,68 @@
-import type { Game } from "../../sim/game";
 import type { Healer } from "../../sim/healers/healer";
 import type { Player } from "../../sim/player";
 import type { Runner } from "../../sim/runners/runner";
-import { sameTile } from "../../sim/tile";
+import type { ActorTurn } from "./actor-turning";
 import type { Clip, ClipName, Pose } from "./model-animations";
 
 const TICK_SECONDS = 0.6;
+const STILL: ActorTurn = { radians: 0, turning: false, walkClip: null };
+
+// penance have no sidestep or turn animations, so the client shows their walk for those too
+function npcClip({ turning, walkClip }: ActorTurn): ClipName {
+  return walkClip !== null || turning ? "walk" : "stand";
+}
+
+function playerClip(
+  step: ClipName | null,
+  running: boolean,
+  turning: boolean,
+  clips: Partial<Record<ClipName, Clip>>,
+): ClipName {
+  if (step === null) {
+    return turning && clips.turn !== undefined ? "turn" : "stand";
+  }
+  if (step === "walk") {
+    return running ? "run" : "walk";
+  }
+  return clips[step] === undefined ? "walk" : step;
+}
 
 /** Picks the poses of the player and runners, remembering when each unit's standing or moving pose began. */
 export class UnitPoses {
   private readonly movement = new WeakMap<object, { readonly clip: ClipName; readonly since: number }>();
 
-  /** Returns the player's action animation while it plays, else a pose for how far they moved this tick. */
-  player(game: Game, player: Player, progress: number, clips: Partial<Record<ClipName, Clip>>): Pose {
-    const now = (game.ticks + progress) * TICK_SECONDS;
+  /**
+   * Returns the player's action animation at a time in ticks while it plays, else a pose for how far they moved this
+   * tick and the way they face. A player who runs forward runs, and any other step shows the walk's sidestep or backstep.
+   */
+  player(ticks: number, player: Player, clips: Partial<Record<ClipName, Clip>>, turn: ActorTurn = STILL): Pose {
+    const now = ticks * TICK_SECONDS;
     const action = player.animation;
     const clip = action === null ? undefined : clips[action.kind];
     if (action !== null && clip !== undefined && now - action.tick * TICK_SECONDS < clip.seconds) {
       return { clip: action.kind, seconds: now - action.tick * TICK_SECONDS, loop: false };
     }
-    const steps = player.stepsThisTick.length;
-    return this.moving(player, steps === 0 ? "stand" : steps === 1 ? "walk" : "run", now);
+    const running = player.stepsThisTick.length > 1;
+    const step = player.stepsThisTick.length === 0 ? null : (turn.walkClip ?? "walk");
+    return this.moving(player, playerClip(step, running, turn.turning, clips), now);
   }
 
-  /** Returns a dead runner's death animation, else its standing or walking pose. */
-  runner(game: Game, runner: Runner, progress: number): Pose {
-    const now = (game.ticks + progress) * TICK_SECONDS;
-    if (runner.diedOn !== null) {
-      return { clip: "death", seconds: now - runner.diedOn * TICK_SECONDS, loop: false };
-    }
-    return this.moving(runner, sameTile(runner.previousPosition, runner.position) ? "stand" : "walk", now);
+  /** Returns a dead runner's death animation, else its moving pose. */
+  runner(ticks: number, runner: Runner, turn: ActorTurn = STILL): Pose {
+    return this.npc(ticks, runner, turn);
   }
 
-  /** Returns a dead healer's death animation, else its standing or walking pose. */
-  healer(game: Game, healer: Healer, progress: number): Pose {
-    const now = (game.ticks + progress) * TICK_SECONDS;
-    if (healer.diedOn !== null) {
-      return { clip: "death", seconds: now - healer.diedOn * TICK_SECONDS, loop: false };
+  /** Returns a dead healer's death animation, else its moving pose. */
+  healer(ticks: number, healer: Healer, turn: ActorTurn = STILL): Pose {
+    return this.npc(ticks, healer, turn);
+  }
+
+  private npc(ticks: number, npc: Runner | Healer, turn: ActorTurn): Pose {
+    const now = ticks * TICK_SECONDS;
+    if (npc.diedOn !== null) {
+      return { clip: "death", seconds: now - npc.diedOn * TICK_SECONDS, loop: false };
     }
-    return this.moving(healer, sameTile(healer.previousPosition, healer.position) ? "stand" : "walk", now);
+    return this.moving(npc, npcClip(turn), now);
   }
 
   // a looping pose, timed from when the unit took it up; a rewind (e.g. on the timeline) starts it over
