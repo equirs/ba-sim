@@ -61,6 +61,11 @@ export class Timeline {
     return this.frontier.game.ticks;
   }
 
+  /** Returns whether every runner dies by the latest tick reached on the current branch. */
+  get allRunnersDead(): boolean {
+    return this.frontier.game.runners.allDeadTick !== null;
+  }
+
   /** Returns the seat you play. */
   get seat(): Seat {
     return this.you;

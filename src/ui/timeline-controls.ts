@@ -11,6 +11,7 @@ export class TimelineControls {
   private readonly play: HTMLButtonElement;
   private readonly scrubber: HTMLInputElement;
   private readonly position: HTMLElement;
+  private readonly total: HTMLElement;
 
   constructor(
     root: HTMLElement,
@@ -20,6 +21,7 @@ export class TimelineControls {
     this.play = required(root, "[data-timeline=play]");
     this.scrubber = required(root, "[data-timeline=scrubber]");
     this.position = required(root, "[data-timeline=position]");
+    this.total = required(root, "[data-timeline=total]");
     this.play.addEventListener("click", () => this.togglePlay());
     required(root, "[data-timeline=back]").addEventListener("click", () => this.step(-1));
     required(root, "[data-timeline=forward]").addEventListener("click", () => this.step(1));
@@ -40,7 +42,9 @@ export class TimelineControls {
     this.play.textContent = this.clock.isPaused ? "Play" : "Pause";
     this.scrubber.max = String(Math.max(latest, ticks));
     this.scrubber.value = String(ticks);
-    this.position.textContent = `${ticks} / ${latest}`;
+    this.position.textContent = String(ticks);
+    this.total.textContent = String(latest);
+    this.total.classList.toggle("timeline__total--cleared", this.timeline.allRunnersDead);
   }
 
   private togglePlay(): void {

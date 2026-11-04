@@ -90,6 +90,19 @@ describe("Timeline", () => {
     ]);
   });
 
+  it("reports the runners dead for the whole branch, until new input changes it", () => {
+    const options = { ...OPTIONS, wave: 5, runnerMovements: ["s", "s", "s", "s", "w"] };
+    const timeline = new Timeline(options);
+    expect(timeline.allRunnersDead).toBe(false);
+    timeline.restart(options, presetWave(preset("Cape 45s")));
+    expect(timeline.allRunnersDead).toBe(true);
+    timeline.seek(0);
+    expect(timeline.allRunnersDead).toBe(true);
+    timeline.push({ type: "walk", target: tile(36, 30) });
+    timeline.step();
+    expect(timeline.allRunnersDead).toBe(false);
+  });
+
   it("runs teammate scripts live, so they react to new input", () => {
     const wave: ScriptedWave = {
       script: function* () {

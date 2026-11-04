@@ -107,6 +107,10 @@ body {
   color: var(--muted);
 }
 
+.timeline__total--cleared {
+  color: var(--good-food);
+}
+
 .side {
   position: relative;
   min-height: 0;
