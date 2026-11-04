@@ -75,6 +75,8 @@ seats.onChange(() => timeline.play(seats.seatIn(timeline.order)));
 const markers = new TileMarkers(storage);
 const los = new LosMarker(storage);
 const display: DisplayOptions = {
+  clientLayout: "classic",
+  steelPanelBorder: true,
   showFoodQuality: true,
   highlightCalledFood: false,
   showRunnerState: false,

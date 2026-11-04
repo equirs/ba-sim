@@ -10,6 +10,9 @@ export const SPRITES = {
   pillarLeft: 1175,
   pillarRight: 1176,
   selectedTab: 1030,
+  modernTabStone: 1180,
+  modernSelectedTab: 1181,
+  logoutButton: 542,
   waveIcon: 765,
   listenIcon: 766,
   callIcon: 767,
@@ -34,6 +37,30 @@ export const SCROLLBAR_SPRITES = {
   transparent: { track: 1190, thumbTop: 1187, thumbMiddle: 1188, thumbBottom: 1189, up: 1185, down: 1186 },
 } as const;
 
+/** The modern side panel's border parts, in each of the client's styles. */
+export const PANEL_BORDER_SPRITES = {
+  stone: {
+    top: 820,
+    left: 821,
+    bottom: 822,
+    right: 823,
+    topLeft: 824,
+    topRight: 825,
+    bottomLeft: 826,
+    bottomRight: 827,
+  },
+  steel: {
+    top: 314,
+    left: 172,
+    bottom: 173,
+    right: 315,
+    topLeft: 310,
+    topRight: 311,
+    bottomLeft: 312,
+    bottomRight: 313,
+  },
+} as const;
+
 /**
  * Sprites with several frames, which the GUI export writes as sprite-<id>-<frame>.png, by id and frame count. The
  * cross's frames are yellow, then red. The map dots are an item's, an NPC's, a player's and more.
@@ -50,10 +77,14 @@ export const TAB_ICONS = {
   bottom: [904, 905, 1709, 907, 908, 909, 910],
 } as const;
 
+/** The modern layout's bottom tab row, left to right. Its first stone has no icon, since logout moves to the minimap. */
+export const MODERN_BOTTOM_TAB_ICONS = [null, 905, 1709, 904, 908, 909, 910] as const;
+
 export const ALL_SPRITES: readonly number[] = [
   ...Object.values(SPRITES),
   ...TAB_ICONS.top,
   ...TAB_ICONS.bottom,
   ...Object.values(SCROLLBAR_SPRITES).flatMap((parts) => Object.values(parts)),
+  ...Object.values(PANEL_BORDER_SPRITES).flatMap((parts) => Object.values(parts)),
   ...EMOTES.map((emote) => emote.sprite),
 ];

@@ -7,8 +7,14 @@ import type { TileMarker } from "../markers/tile-markers";
 import type { Tile } from "../sim/tile";
 import type { Point } from "./camera";
 
+/** The client's resizable interface layouts. */
+export type ClientLayout = "classic" | "modern";
+
 /** Toggles from the settings panel for how the views draw and turn, shared by every view. */
 export interface DisplayOptions {
+  clientLayout: ClientLayout;
+  /** Whether the modern layout's side panel has the client's steel border instead of its stone one. */
+  steelPanelBorder: boolean;
   /** Whether food is outlined by whether it matched the call, which the game itself never shows. */
   showFoodQuality: boolean;
   /** Whether the inventory outlines food that matches the call. */

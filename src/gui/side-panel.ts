@@ -2,31 +2,13 @@ import type { Point } from "../render/camera";
 import { PALETTE } from "../render/palette";
 import type { ItemKind } from "../sim/items";
 import { drawEmotesTab } from "./emotes-tab";
-import type { GuiCanvas, Size } from "./gui-canvas";
+import type { GuiCanvas } from "./gui-canvas";
 import { itemOutline } from "./item-outline";
-import { SPRITES, TAB_ICONS } from "./sprites";
+import { TAB_SIZE, type Rect, type SidePanelLayout, type SideTab } from "./side-panel-layout";
+import { SPRITES } from "./sprites";
 
-// the side panel of the client's resizable classic layout (interface 161), in the bottom-right corner; pieces are in
-// pixels from the panel's top-left
-const PANEL: Size = { width: 241, height: 335 };
-const BACKGROUND = { x: 20, y: 27, width: 200, height: 281 };
-const PILLARS = [
-  { sprite: SPRITES.pillarLeft, x: 2, y: 37 },
-  { sprite: SPRITES.pillarRight, x: 212, y: 37 },
-] as const;
-const TAB_ROWS = [
-  { bar: SPRITES.tabBarTop, y: 0, icons: TAB_ICONS.top },
-  { bar: SPRITES.tabBarBottom, y: 298, icons: TAB_ICONS.bottom },
-] as const;
-const TAB_X = [4, 38, 71, 104, 137, 170, 204];
-const TAB = { width: 33, height: 36 };
-/** The tabs the sim has, by their row and place in it: the inventory fourth on top, and the emotes sixth below. */
-const TABS = { inventory: { row: 0, place: 3 }, emotes: { row: 1, place: 5 } } as const;
-export type SideTab = keyof typeof TABS;
-// the open tab's 190 by 261 content
-const CONTENT = { x: 25, y: 37 };
-// the inventory's 4 by 7 slots inside the content
-const SLOTS = { x: 25 + 16, y: 37 + 8, width: 36, height: 32, pitchX: 42, pitchY: 36, columns: 4, rows: 7 };
+// the inventory's 4 by 7 slots inside the open tab's 190 by 261 content
+const SLOTS = { x: 16, y: 8, width: 36, height: 32, pitchX: 42, pitchY: 36, columns: 4, rows: 7 };
 // the client draws an item at half opacity from when it is pressed until it is let go
 const HELD_ALPHA = 0.5;
 // the transparent side panel's background, at the transparency client script 907 gives it (of 255)
@@ -34,7 +16,8 @@ const TRANSPARENT_BACKGROUND = { sprite: SPRITES.transparentPanelBackground, alp
 
 /** The side panel as it draws this frame. */
 export interface SidePanelFrame {
-  readonly tab: SideTab;
+  /** The open tab, or null when the panel is closed. */
+  readonly tab: SideTab | null;
   /** How far down the emotes tab is scrolled, in pixels. */
   readonly emoteScroll: number;
   readonly slots: readonly (ItemKind | null)[];
@@ -46,39 +29,27 @@ export interface SidePanelFrame {
   readonly transparent: boolean;
 }
 
-/** Returns the side panel's top-left in a view of the given size. */
-export function panelOrigin(view: Size): Point {
-  return { x: view.width - PANEL.width, y: view.height - PANEL.height };
-}
-
-export function inSidePanel(view: Size, point: Point): boolean {
-  const origin = panelOrigin(view);
-  return point.x >= origin.x && point.y >= origin.y;
-}
-
-/** Returns the open tab's content's top-left. */
-export function contentOrigin(view: Size): Point {
-  const origin = panelOrigin(view);
-  return { x: origin.x + CONTENT.x, y: origin.y + CONTENT.y };
+/** Returns whether the side panel covers the point, where a closed tab leaves only the tab bars. */
+export function inSidePanel({ panel, covered }: SidePanelLayout, point: Point, tabOpen: boolean): boolean {
+  return [...covered, ...(tabOpen ? [panel] : [])].some(
+    ({ x, y, width, height }) => point.x >= x && point.y >= y && point.x < x + width && point.y < y + height,
+  );
 }
 
 /** Returns the tab whose icon is under the point, if any. */
-export function tabAt(view: Size, point: Point): SideTab | null {
-  const origin = panelOrigin(view);
-  const under = (Object.keys(TABS) as SideTab[]).find((tab) => {
-    const { row, place } = TABS[tab];
-    const x = point.x - origin.x - TAB_X[place]!;
-    const y = point.y - origin.y - TAB_ROWS[row].y;
-    return x >= 0 && y >= 0 && x < TAB.width && y < TAB.height;
+export function tabAt({ tabs }: SidePanelLayout, point: Point): SideTab | null {
+  const under = (Object.keys(tabs) as SideTab[]).find((tab) => {
+    const x = point.x - tabs[tab].x;
+    const y = point.y - tabs[tab].y;
+    return x >= 0 && y >= 0 && x < TAB_SIZE.width && y < TAB_SIZE.height;
   });
   return under ?? null;
 }
 
 /** Returns the inventory slot under the point, if any. */
-export function slotAt(view: Size, point: Point): number | null {
-  const origin = panelOrigin(view);
-  const x = point.x - origin.x - SLOTS.x;
-  const y = point.y - origin.y - SLOTS.y;
+export function slotAt({ content }: SidePanelLayout, point: Point): number | null {
+  const x = point.x - content.x - SLOTS.x;
+  const y = point.y - content.y - SLOTS.y;
   const [column, row] = [Math.floor(x / SLOTS.pitchX), Math.floor(y / SLOTS.pitchY)];
   const inSlot = x - column * SLOTS.pitchX < SLOTS.width && y - row * SLOTS.pitchY < SLOTS.height;
   if (x < 0 || y < 0 || column >= SLOTS.columns || row >= SLOTS.rows || !inSlot) {
@@ -88,35 +59,42 @@ export function slotAt(view: Size, point: Point): number | null {
 }
 
 /** Draws the side panel with the open tab. */
-export function drawSidePanel(canvas: GuiCanvas, frame: SidePanelFrame): void {
-  const { ctx, assets, view } = canvas;
+export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame: SidePanelFrame): void {
+  const { ctx, assets } = canvas;
   const { tab, emoteScroll, transparent } = frame;
-  const { x, y } = panelOrigin(view);
   const sprite = (id: number) => assets.sprites.get(id)!;
-  const background = transparent ? TRANSPARENT_BACKGROUND : { sprite: SPRITES.panelBackground, alpha: 1 };
-  ctx.fillStyle = ctx.createPattern(sprite(background.sprite), "repeat")!;
-  ctx.save();
-  ctx.globalAlpha = background.alpha;
-  ctx.translate(x + BACKGROUND.x, y + BACKGROUND.y);
-  ctx.fillRect(0, 0, BACKGROUND.width, BACKGROUND.height);
-  ctx.restore();
-  PILLARS.forEach((pillar) => ctx.drawImage(sprite(pillar.sprite), x + pillar.x, y + pillar.y));
-  TAB_ROWS.forEach((row, r) => {
-    ctx.drawImage(sprite(row.bar), x, y + row.y);
-    if (TABS[tab].row === r) {
-      drawClipped(ctx, sprite(SPRITES.selectedTab), x + TAB_X[TABS[tab].place]!, y + row.y);
-    }
-    row.icons.forEach((icon, i) => ctx.drawImage(sprite(icon), x + TAB_X[i]!, y + row.y));
-  });
-  if (tab === "emotes") {
-    drawEmotesTab(canvas, contentOrigin(view), emoteScroll);
-  } else {
-    drawInventory(canvas, frame);
+  if (tab !== null) {
+    const background = transparent ? TRANSPARENT_BACKGROUND : { sprite: SPRITES.panelBackground, alpha: 1 };
+    fillTiled(ctx, sprite(background.sprite), layout.background, background.alpha);
   }
+  layout.frame.forEach((piece) => ctx.drawImage(sprite(piece.sprite), piece.x, piece.y));
+  if (tab !== null) {
+    drawClipped(ctx, sprite(layout.selectedStone), layout.tabs[tab]);
+  }
+  layout.icons.forEach((icon) => ctx.drawImage(sprite(icon.sprite), icon.x, icon.y));
+  if (tab === null) {
+    return;
+  }
+  if (tab === "emotes") {
+    drawEmotesTab(canvas, layout.content, emoteScroll);
+  } else {
+    drawInventory(canvas, layout.content, frame);
+  }
+  layout.border.forEach((piece) => fillTiled(ctx, sprite(piece.sprite), piece));
 }
 
-function drawInventory({ ctx, assets, view }: GuiCanvas, { slots, held, highlighted }: SidePanelFrame): void {
-  const { x, y } = panelOrigin(view);
+// the sprite's tiles start at the area's top-left
+function fillTiled(ctx: CanvasRenderingContext2D, image: ImageBitmap, area: Rect, alpha = 1): void {
+  ctx.save();
+  ctx.fillStyle = ctx.createPattern(image, "repeat")!;
+  ctx.globalAlpha = alpha;
+  ctx.translate(area.x, area.y);
+  ctx.fillRect(0, 0, area.width, area.height);
+  ctx.restore();
+}
+
+function drawInventory({ ctx, assets }: GuiCanvas, content: Point, frame: SidePanelFrame): void {
+  const { slots, held, highlighted } = frame;
   const drawItem = (item: ItemKind, at: Point) => {
     const image = assets.items[item];
     if (item === highlighted) {
@@ -126,25 +104,26 @@ function drawInventory({ ctx, assets, view }: GuiCanvas, { slots, held, highligh
   };
   slots.forEach((item, slot) => {
     if (item !== null && slot !== held?.slot) {
-      drawItem(item, slotCorner(x, y, slot));
+      drawItem(item, slotCorner(content, slot));
     }
   });
   const heldItem = held === null ? null : slots[held.slot];
   if (held !== null && heldItem !== null && heldItem !== undefined) {
-    const corner = slotCorner(x, y, held.slot);
+    const corner = slotCorner(content, held.slot);
     ctx.globalAlpha = HELD_ALPHA;
     drawItem(heldItem, { x: corner.x + held.offset.x, y: corner.y + held.offset.y });
     ctx.globalAlpha = 1;
   }
 }
 
-function slotCorner(panelX: number, panelY: number, slot: number): Point {
+function slotCorner(content: Point, slot: number): Point {
   const column = slot % SLOTS.columns;
   const row = Math.floor(slot / SLOTS.columns);
-  return { x: panelX + SLOTS.x + column * SLOTS.pitchX, y: panelY + SLOTS.y + row * SLOTS.pitchY };
+  return { x: content.x + SLOTS.x + column * SLOTS.pitchX, y: content.y + SLOTS.y + row * SLOTS.pitchY };
 }
 
-// the selected tab's stone fills the tab's box, which is narrower than the sprite
-function drawClipped(ctx: CanvasRenderingContext2D, image: ImageBitmap, x: number, y: number): void {
-  ctx.drawImage(image, 0, 0, TAB.width, TAB.height, x, y, TAB.width, TAB.height);
+// the selected tab's stone fills the tab's box, which can be narrower than the sprite
+function drawClipped(ctx: CanvasRenderingContext2D, image: ImageBitmap, { x, y }: Point): void {
+  const { width, height } = TAB_SIZE;
+  ctx.drawImage(image, 0, 0, width, height, x, y, width, height);
 }

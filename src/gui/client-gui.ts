@@ -18,7 +18,8 @@ import { drawCursorTooltip, drawMouseover } from "./mouseover";
 import { RightClickMenu } from "./right-click-menu";
 import { EMOTES } from "./emote-list";
 import { emoteAt, inEmotesTab, scrollEmotes, scrollToEmote, type EmoteScrollMode } from "./emotes-tab";
-import { contentOrigin, drawSidePanel, inSidePanel, slotAt, tabAt, type SideTab } from "./side-panel";
+import { drawSidePanel, inSidePanel, slotAt, tabAt } from "./side-panel";
+import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./side-panel-layout";
 import type { GuiCanvas, Size } from "./gui-canvas";
 
 type Slots = readonly (ItemKind | null)[];
@@ -45,9 +46,9 @@ export interface GuiFrame {
 }
 
 /**
- * Draws the client's interface over the game view in the resizable classic layout: the click cross, the defender's
- * interface, the minimap, the chatbox, the side panel's inventory, the right-click menu and the mouseover tooltips. It
- * finds the options under the pointer where it covers the view.
+ * Draws the client's interface over the game view in a resizable layout: the click cross, the defender's interface,
+ * the minimap, the chatbox, the side panel's inventory, the right-click menu and the mouseover tooltips. It finds the
+ * options under the pointer where it covers the view.
  */
 export class ClientGui {
   readonly canvas: HTMLCanvasElement;
@@ -57,7 +58,7 @@ export class ClientGui {
   private readonly minimap = new Minimap();
   private readonly ctx: CanvasRenderingContext2D;
   private replayedPress: { readonly slot: number; readonly until: number } | null = null;
-  private tab: SideTab = "inventory";
+  private pickedTab: SideTab | null = "inventory";
   private emoteScroll = 0;
 
   constructor(
@@ -98,7 +99,10 @@ export class ClientGui {
       clickThrough: this.display.transparentChatbox && this.display.clickThroughChatbox,
       scrollbarLeft: this.display.chatScrollbarLeft,
     };
-    return inSidePanel(view, point) || inChatbox(view, point, clicks) || this.minimap.covers(view, point);
+    const tabOpen = this.openTab() !== null;
+    return (
+      inSidePanel(this.panel(), point, tabOpen) || inChatbox(view, point, clicks) || this.minimap.covers(view, point)
+    );
   }
 
   /** Returns the tile a click on the minimap walks to, or null when the point is off the map. */
@@ -108,21 +112,25 @@ export class ClientGui {
 
   /** Returns the inventory slot under the point, or null if the inventory tab is closed. */
   slotAt(point: Point): number | null {
-    return this.tab === "inventory" ? slotAt(this.size(), point) : null;
+    return this.openTab() === "inventory" ? slotAt(this.panel(), point) : null;
   }
 
-  /** Opens the side panel tab whose icon is under the point, and returns whether there was one. */
+  /**
+   * Opens the side panel tab whose icon is under the point, or closes it if it is open and the layout allows that.
+   * Returns whether there was a tab.
+   */
   pressTab(point: Point): boolean {
-    const tab = tabAt(this.size(), point);
+    const panel = this.panel();
+    const tab = tabAt(panel, point);
     if (tab !== null) {
-      this.tab = tab;
+      this.pickedTab = tab === this.openTab() && panel.tabsClose ? null : tab;
     }
     return tab !== null;
   }
 
   /** Scrolls the list under the point by wheel notches, and returns whether there was one. */
   scroll(point: Point, notches: number): boolean {
-    if (this.tab !== "emotes" || !inEmotesTab(contentOrigin(this.size()), point)) {
+    if (this.openTab() !== "emotes" || !inEmotesTab(this.panel().content, point)) {
       return false;
     }
     this.emoteScroll = scrollEmotes(this.emoteScroll, notches);
@@ -136,8 +144,8 @@ export class ClientGui {
 
   /** Returns the options of the interface under the point, for the inventory as shown and the seat played. */
   optionsAt(slots: Slots, point: Point, shift: boolean, seat: Seat): MenuOption[] {
-    if (this.tab === "emotes") {
-      const emote = emoteAt(contentOrigin(this.size()), point, this.emoteScroll);
+    if (this.openTab() === "emotes") {
+      const emote = emoteAt(this.panel().content, point, this.emoteScroll);
       return emote === null ? [] : emoteOptions(emote, seat);
     }
     const slot = this.slotAt(point);
@@ -173,8 +181,8 @@ export class ClientGui {
       scrollbarLeft: this.display.chatScrollbarLeft,
     });
     const highlighted = this.display.highlightCalledFood ? game.call : null;
-    drawSidePanel(canvas, {
-      tab: this.tab,
+    drawSidePanel(canvas, this.panel(), {
+      tab: this.openTab(),
       emoteScroll: this.emoteScroll,
       slots,
       held: this.drag.held ?? this.replayedHold(now),
@@ -198,6 +206,16 @@ export class ClientGui {
 
   private size(): Size {
     return { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
+  }
+
+  private panel(): SidePanelLayout {
+    const border = this.display.steelPanelBorder ? "steel" : "stone";
+    return sidePanelLayout(this.display.clientLayout, this.size(), border);
+  }
+
+  // a layout whose tabs can't close opens the inventory when switched to with the panel closed
+  private openTab(): SideTab | null {
+    return this.pickedTab ?? (this.panel().tabsClose ? null : "inventory");
   }
 }
 

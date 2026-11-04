@@ -1,4 +1,4 @@
-import type { DisplayOptions } from "../render/view";
+import type { ClientLayout, DisplayOptions } from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { GameOptions } from "../sim/game";
@@ -24,6 +24,7 @@ const DISPLAY_TOGGLES = {
   "transparent-chatbox": "transparentChatbox",
   "click-through-chatbox": "clickThroughChatbox",
   "transparent-side-panel": "transparentSidePanel",
+  "steel-panel-border": "steelPanelBorder",
   "chat-scrollbar-left": "chatScrollbarLeft",
   "mouse-tooltips": "mouseTooltips",
 } as const satisfies Record<string, keyof DisplayOptions>;
@@ -50,6 +51,7 @@ export function bindSettings(
   const { display, views, selectedTeam, selectedSeat } = targets;
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
   const losColor = required<HTMLInputElement>(root, "[data-setting=los-color]");
+  const clientLayout = required<HTMLSelectElement>(root, "[data-setting=client-layout]");
   const toggles = Object.entries(DISPLAY_TOGGLES).map(([setting, option]) => ({
     input: required<HTMLInputElement>(root, `[data-setting=${setting}]`),
     option,
@@ -67,8 +69,10 @@ export function bindSettings(
       display[option] = input.checked && !input.matches(":disabled");
     }
     display.losColor = losColor.value;
+    display.clientLayout = clientLayout.value as ClientLayout;
   };
-  for (const input of new Set([threeD, losColor, ...pluginSwitches, ...toggles.map((toggle) => toggle.input)])) {
+  const inputs = new Set([threeD, losColor, clientLayout, ...pluginSwitches, ...toggles.map((toggle) => toggle.input)]);
+  for (const input of inputs) {
     input.addEventListener("change", syncView);
   }
   syncView();
