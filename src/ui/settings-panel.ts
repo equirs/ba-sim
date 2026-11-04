@@ -16,6 +16,7 @@ const DISPLAY_TOGGLES = {
   "runner-state": "showRunnerState",
   "predicted-path": "showPredictedPath",
   "damaged-traps": "outlineDamagedTraps",
+  "take-meat-below-worms": "takeMeatBelowWorms",
   "plugin-ba-sim": "showMarkedLos",
   "plugin-ground-markers": "showGroundMarkers",
   "npc-true-tiles": "showNpcTrueTiles",

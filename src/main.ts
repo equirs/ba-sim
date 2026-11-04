@@ -15,6 +15,7 @@ import { CameraKeys } from "./ui/camera-keys";
 import { bindClientSize } from "./ui/client-size";
 import { ViewInput } from "./ui/input";
 import { InventoryPanel } from "./ui/inventory-panel";
+import { ItemSelection } from "./ui/item-selection";
 import { ReplayedClicks } from "./ui/replayed-clicks";
 import { bindMarkersPanel } from "./ui/markers-panel";
 import { EmotesPlugin } from "./ui/emotes-plugin";
@@ -86,6 +87,7 @@ const display: DisplayOptions = {
   showRunnerState: false,
   showPredictedPath: true,
   outlineDamagedTraps: true,
+  takeMeatBelowWorms: false,
   showMarkedLos: true,
   showGroundMarkers: true,
   showNpcTrueTiles: false,
@@ -123,7 +125,8 @@ const views = new ViewSwitch(
 );
 
 const hud = new Hud(required(document, "#hud"), timeline);
-const inventory = new InventoryPanel(required(document, "#inventory"), timeline, display);
+const selection = new ItemSelection();
+const inventory = new InventoryPanel(required(document, "#inventory"), timeline, display, selection);
 const clock = new TickClock(() => timeline.step());
 const cameraKeys = new CameraKeys();
 
@@ -134,7 +137,7 @@ pause();
 const controls = new TimelineControls(required(document, "#timeline"), timeline, clock);
 const replayed = new ReplayedClicks();
 let gui: ClientGui | null = null;
-const hover = new ViewInput(view, { views, timeline, markers, los, display, gui: () => gui });
+const hover = new ViewInput(view, { views, timeline, markers, los, display, selection, gui: () => gui });
 void loadClientGui();
 
 // the emotes tab resets as each wave starts
@@ -210,6 +213,7 @@ function frame(now: number): void {
     progress,
     msSinceTick: clock.msSinceTick(now),
     slots: timeline.shownInventory,
+    selectedSlot: selection.slot,
     pointer: hover.point,
     options: hover.options(),
     yaw: views.active.cameraYaw(),

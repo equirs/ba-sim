@@ -4,6 +4,8 @@ export type Food = (typeof FOODS)[number];
 /** The healer's foods, in the order the healer dispenser hands them out. */
 export const POISON_FOODS = ["poisoned-tofu", "poisoned-worms", "poisoned-meat"] as const;
 export type PoisonFood = (typeof POISON_FOODS)[number];
+/** What the healer dispenser's Take options hand out. */
+export type HealerStock = PoisonFood | "vial";
 
 export type ItemKind = Food | PoisonFood | "horn" | "healer-horn" | "vial" | "logs" | "hammer";
 

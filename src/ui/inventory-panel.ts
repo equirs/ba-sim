@@ -4,10 +4,12 @@ import type { Timeline } from "../timeline";
 import { INVENTORY_SIZE } from "../sim/inventory";
 import { ITEM_NAMES, type ItemKind } from "../sim/items";
 import { ItemDrag } from "./item-drag";
+import type { ItemSelection } from "./item-selection";
+import { itemOptions } from "./menu-options";
 
 /**
- * A 4-column OSRS inventory where clicking an item drops it and shift-clicking food destroys it, as defenders set up
- * with menu swaps. Items can be dragged to other slots, and clicks act on release as in the client.
+ * A 4-column OSRS inventory whose clicks take each item's top option, e.g. dropping defender food, or destroying food
+ * with shift. Items can be dragged to other slots, and clicks act on release as in the client.
  */
 export class InventoryPanel {
   private readonly slots: HTMLButtonElement[];
@@ -18,6 +20,7 @@ export class InventoryPanel {
     root: HTMLElement,
     private readonly timeline: Timeline,
     private readonly display: DisplayOptions,
+    private readonly selection: ItemSelection,
   ) {
     this.slots = Array.from({ length: INVENTORY_SIZE }, (_, slot) => {
       const button = document.createElement("button");
@@ -34,7 +37,7 @@ export class InventoryPanel {
 
   update(): void {
     const items = this.timeline.shownInventory;
-    const called = this.display.highlightCalledFood ? this.timeline.game.call : null;
+    const called = this.display.highlightCalledFood ? this.timeline.game.calledFood(this.timeline.player) : null;
     const shown = items.map((item) => `${item}:${item === called}`);
     items.forEach((item, slot) => {
       if (this.shown[slot] !== shown[slot]) {
@@ -46,6 +49,7 @@ export class InventoryPanel {
     this.slots.forEach((button, slot) => {
       const isHeld = slot === held?.slot;
       button.classList.toggle("inventory__slot--held", isHeld);
+      button.classList.toggle("inventory__slot--selected", slot === this.selection.slot);
       button.style.translate = isHeld ? `${held.offset.x}px ${held.offset.y}px` : "";
     });
   }
@@ -63,8 +67,23 @@ export class InventoryPanel {
     const result = this.drag.release(slot, pointOf(event), event.timeStamp);
     if (result?.kind === "swap") {
       this.timeline.push({ type: "swap", from: result.from, to: result.to });
-    } else if (result?.kind === "click" && slot !== null && isDroppable(this.timeline.shownInventory[slot] ?? null)) {
-      this.timeline.push({ type: event.shiftKey ? "destroy" : "drop", slot });
+    } else if (result?.kind === "click" && slot !== null) {
+      this.click(slot, event.shiftKey);
+    }
+  }
+
+  // a click on an item while another is selected uses one on the other, which does nothing in the sim
+  private click(slot: number, shift: boolean): void {
+    if (this.selection.current !== null) {
+      this.selection.current = null;
+      return;
+    }
+    const top = itemOptions(this.timeline.shownInventory, slot, shift)[0];
+    if (top !== undefined) {
+      this.selection.choose(top, this.timeline.shownInventory);
+      if (top.command !== null) {
+        this.timeline.push(top.command);
+      }
     }
   }
 
@@ -84,14 +103,9 @@ export class InventoryPanel {
   private paintSlot(button: HTMLButtonElement, item: ItemKind | null, called: boolean): void {
     button.textContent = item === null ? "" : ITEM_NAMES[item];
     button.style.setProperty("--item-color", item === null ? "transparent" : ITEM_COLORS[item]);
-    button.classList.toggle("inventory__slot--idle", !isDroppable(item));
+    button.classList.toggle("inventory__slot--idle", item === null || item === "horn" || item === "healer-horn");
     button.classList.toggle("inventory__slot--called", called);
   }
-}
-
-// the horn's calls aren't simulated
-function isDroppable(item: ItemKind | null): boolean {
-  return item !== null && item !== "horn" && item !== "healer-horn";
 }
 
 function pointOf(event: PointerEvent): { x: number; y: number } {

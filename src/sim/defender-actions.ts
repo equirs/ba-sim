@@ -1,9 +1,11 @@
 import type { Game } from "./game";
-import { FOODS, isFood, isPoisonFood, type ItemKind } from "./items";
+import { FOODS, isFood, isPoisonFood, ITEM_NAMES, type Food, type ItemKind } from "./items";
 import type { Player } from "./player";
 import { sameTile, type Tile } from "./tile";
 import { REPAIR_TICKS } from "./timings";
 import { MAX_TRAP_CHARGES, type Trap } from "./trap";
+
+const FOOD_TAKE_AMOUNT = 5;
 
 /** Operates the dispenser, which fills free slots with crackers, tofu and worms in turn. */
 export function stock(game: Game, player: Player): void {
@@ -13,6 +15,16 @@ export function stock(game: Game, player: Player): void {
   }
   player.animation = { kind: "stock", tick: game.ticks };
   game.message("You fill up your inventory with food from the dispenser.");
+}
+
+/** Takes five of one food, as far as free slots allow. */
+export function takeFood(game: Game, player: Player, food: Food): void {
+  for (let i = 0; i < FOOD_TAKE_AMOUNT; i++) {
+    player.inventory.add(food);
+  }
+  player.animation = { kind: "stock", tick: game.ticks };
+  // the game spells it this way
+  game.message(`You take some ${ITEM_NAMES[food]} from the dispensor.`, player);
 }
 
 /** Ends the player's activity. A finished repair charges the trap. */

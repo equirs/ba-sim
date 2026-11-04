@@ -1,13 +1,13 @@
 import type { Target } from "./commands";
 import type { Game } from "./game";
 import type { Healer } from "./healers/healer";
-import { POISON_FOODS, type PoisonFood } from "./items";
+import { ITEM_NAMES, POISON_FOODS, type HealerStock, type PoisonFood } from "./items";
 import type { CollisionMap } from "./map/collision-map";
 import { pathToClosest } from "./pathing";
 import type { Player } from "./player";
 import { tile, type Tile } from "./tile";
 
-const TAKE_AMOUNT = 5;
+const FOOD_TAKE_AMOUNT = 5;
 
 /** Operates the healer dispenser, which adds a vial if needed and fills free slots with tofu, worms and meat in turn. */
 export function stockPoison(game: Game, player: Player): void {
@@ -22,12 +22,15 @@ export function stockPoison(game: Game, player: Player): void {
   game.message("You fill up your inventory with poisoned food from the dispenser.", player);
 }
 
-/** Takes five of one food, as far as free slots allow. */
-export function takePoison(game: Game, player: Player, food: PoisonFood): void {
-  for (let i = 0; i < TAKE_AMOUNT; i++) {
-    player.inventory.add(food);
+/** Takes a vial or five of one food, as far as free slots allow. */
+export function takePoison(game: Game, player: Player, item: HealerStock): void {
+  const amount = item === "vial" ? 1 : FOOD_TAKE_AMOUNT;
+  for (let i = 0; i < amount; i++) {
+    player.inventory.add(item);
   }
   player.animation = { kind: "stock", tick: game.ticks };
+  // the game spells it this way
+  game.message(`You take some ${ITEM_NAMES[item]} from the dispensor.`, player);
 }
 
 /**

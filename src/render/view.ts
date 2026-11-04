@@ -25,6 +25,8 @@ export interface DisplayOptions {
   showPredictedPath: boolean;
   /** Whether a trap's tile is outlined once it has lost charges. */
   outlineDamagedTraps: boolean;
+  /** Whether the healer dispenser's Take-Meat sits below Take-Worms instead of last. */
+  takeMeatBelowWorms: boolean;
   /** Whether the marked LOS and its menu option show. */
   showMarkedLos: boolean;
   /** Whether tile markers, scripts' marks and the marker menu options show. */

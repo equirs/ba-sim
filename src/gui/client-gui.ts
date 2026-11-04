@@ -5,10 +5,10 @@ import type { Game } from "../sim/game";
 import type { Player } from "../sim/player";
 import type { Seat } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
-import { isFood, isPoisonFood, ITEM_NAMES, type ItemKind } from "../sim/items";
+import type { ItemKind } from "../sim/items";
 import type { MenuEntry } from "../ui/context-menu";
 import { ItemDrag } from "../ui/item-drag";
-import type { MenuOption } from "../ui/menu-options";
+import { itemOptions, type MenuOption } from "../ui/menu-options";
 import { drawBaWidget } from "./ba-widget";
 import { drawChatbox, inChatbox } from "./chatbox";
 import { ClickCross } from "./click-cross";
@@ -37,6 +37,8 @@ export interface GuiFrame {
   readonly progress: number;
   readonly msSinceTick: number;
   readonly slots: Slots;
+  /** The slot of the item selected to use on something. */
+  readonly selectedSlot: number | null;
   readonly pointer: Point | null;
   /** The options under the pointer, the left-click one first. */
   readonly options: readonly MenuOption[];
@@ -55,8 +57,6 @@ export class ClientGui {
   readonly menu: RightClickMenu;
   readonly drag = new ItemDrag();
   readonly cross = new ClickCross();
-  /** The inventory slot of the item selected to use on something. */
-  selectedSlot: number | null = null;
   private readonly minimap = new Minimap();
   private readonly ctx: CanvasRenderingContext2D;
   private replayedPress: { readonly slot: number; readonly until: number } | null = null;
@@ -151,11 +151,22 @@ export class ClientGui {
       return emote === null ? [] : emoteOptions(emote, seat);
     }
     const slot = this.slotAt(point);
-    return slot === null ? [] : slotOptions(slots, slot, shift);
+    return slot === null ? [] : itemOptions(slots, slot, shift);
   }
 
   /** Draws the interface, with tooltips for the options under the pointer while the menu is closed. */
-  render({ game, player, progress, msSinceTick, slots, pointer, options, yaw, destination }: GuiFrame): void {
+  render({
+    game,
+    player,
+    progress,
+    msSinceTick,
+    slots,
+    selectedSlot,
+    pointer,
+    options,
+    yaw,
+    destination,
+  }: GuiFrame): void {
     const view = this.size();
     const ratio = window.devicePixelRatio || 1;
     if (
@@ -188,7 +199,7 @@ export class ClientGui {
       emoteScroll: this.emoteScroll,
       slots,
       held: this.drag.held ?? this.replayedHold(now),
-      selected: this.selectedSlot,
+      selected: selectedSlot,
       highlighted,
       transparent: this.display.transparentSidePanel,
     });
@@ -220,21 +231,6 @@ export class ClientGui {
   private openTab(): SideTab | null {
     return this.pickedTab ?? (this.panel().tabsClose ? null : "inventory");
   }
-}
-
-// a defender swaps food to drop on left-click and destroy on shift-click; the horn's calls aren't simulated
-function slotOptions(slots: Slots, slot: number, shift: boolean): MenuOption[] {
-  const item = slots[slot];
-  if (item === null || item === undefined || item === "horn" || item === "healer-horn") {
-    return [];
-  }
-  const target = { name: ITEM_NAMES[item], kind: "item" } as const;
-  const drop: MenuOption = { action: "Drop", target, command: { type: "drop", slot } };
-  if (!isFood(item) && !isPoisonFood(item)) {
-    return [drop];
-  }
-  const destroy: MenuOption = { action: "Destroy", target, command: { type: "destroy", slot } };
-  return shift ? [destroy, drop] : [drop, destroy];
 }
 
 // emotes the sim plays: the zombie hand as a short stall, and the skill cape as a Herblore cape a teammate wears

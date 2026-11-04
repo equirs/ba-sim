@@ -1,6 +1,6 @@
 import type { Command, Target } from "../../commands";
 import { INVENTORY_SIZE } from "../../inventory";
-import { ITEM_NAMES, POISON_FOODS } from "../../items";
+import { FOODS, ITEM_NAMES, POISON_FOODS } from "../../items";
 import { STALLS } from "../../stalls";
 
 /** Returns the commands a sandboxed script yielded, or throws if any isn't a command the game can apply. */
@@ -40,8 +40,8 @@ function isObject(value: unknown): value is Fields {
 const TARGET_CHECKS: Record<Target["kind"], (target: Fields) => boolean> = {
   "ground-item": (target) =>
     isTile(target.tile) && typeof target.item === "string" && Object.hasOwn(ITEM_NAMES, target.item),
-  dispenser: () => true,
-  "healer-dispenser": (target) => target.take === undefined || isPoisonFood(target.take),
+  dispenser: (target) => target.take === undefined || (FOODS as readonly unknown[]).includes(target.take),
+  "healer-dispenser": (target) => target.take === undefined || target.take === "vial" || isPoisonFood(target.take),
   healer: (target) => Number.isInteger(target.id) && isPoisonFood(target.food),
   trap: (target) => target.trap === "east" || target.trap === "west",
 };

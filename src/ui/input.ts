@@ -7,10 +7,10 @@ import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { Target } from "../sim/commands";
 import type { Role } from "../sim/game";
-import { isPoisonFood, type PoisonFood } from "../sim/items";
 import { SEAT_ROLES } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
 import { ContextMenu, type MenuEntry } from "./context-menu";
+import type { ItemSelection } from "./item-selection";
 import { losEntry, markerEntries } from "./marker-menu";
 import { menuOptions, type MenuOption } from "./menu-options";
 
@@ -21,7 +21,8 @@ export interface ViewInputParts {
   readonly timeline: Timeline;
   readonly markers: TileMarkers;
   readonly los: LosMarker;
-  readonly display: Pick<DisplayOptions, "showGroundMarkers" | "showMarkedLos">;
+  readonly display: Pick<DisplayOptions, "showGroundMarkers" | "showMarkedLos" | "takeMeatBelowWorms">;
+  readonly selection: ItemSelection;
   /** The client's interface, once loaded. */
   readonly gui: () => ClientGui | null;
 }
@@ -35,8 +36,6 @@ export interface ViewInputParts {
 export class ViewInput {
   private readonly menu: ContextMenu;
   private pointer: { readonly point: Point; readonly shift: boolean } | null = null;
-  // the inventory food chosen with Use, which the next click uses or cancels
-  private selected: { readonly slot: number; readonly food: PoisonFood } | null = null;
 
   constructor(
     private readonly area: HTMLElement,
@@ -117,11 +116,14 @@ export class ViewInput {
     const options = this.optionsAt(point, event.shiftKey);
     if (event.button === 0) {
       this.menu.close();
-      const top = this.selected === null ? options[0] : options.find(({ command }) => command.type === "interact");
-      this.select(null);
+      const { selection } = this.parts;
+      const top = selection.current === null ? options[0] : options.find(({ command }) => command?.type === "interact");
+      selection.current = null;
       if (top !== undefined) {
-        this.parts.timeline.push(top.command);
-        this.parts.gui()?.cross.show(top.command, point, performance.now());
+        this.choose(top);
+        if (top.command !== null) {
+          this.parts.gui()?.cross.show(top.command, point, performance.now());
+        }
       }
     } else if (event.button === 2) {
       this.openMenu(point, options, event.shiftKey);
@@ -178,33 +180,44 @@ export class ViewInput {
       return;
     }
     const point = this.pointIn(event);
-    const slot = gui.slotAt(point);
-    const result = gui.drag.release(slot, point, event.timeStamp);
+    const result = gui.drag.release(gui.slotAt(point), point, event.timeStamp);
     if (result?.kind === "swap") {
       this.parts.timeline.push({ type: "swap", from: result.from, to: result.to });
     } else if (result?.kind === "click") {
-      this.clickItem(point, slot, event.shiftKey);
+      this.clickItem(point, event.shiftKey);
     }
   }
 
-  // a healer's food is selected to use, and any other item takes its top option
-  private clickItem(point: Point, slot: number | null, shift: boolean): void {
-    if (!shift && this.selectFood(slot)) {
+  // a click on an item while another is selected uses one on the other, which does nothing in the sim
+  private clickItem(point: Point, shift: boolean): void {
+    const { selection } = this.parts;
+    if (selection.current !== null) {
+      selection.current = null;
       return;
     }
     const top = this.optionsAt(point, shift)[0];
     if (top !== undefined) {
-      this.parts.timeline.push(top.command);
+      this.choose(top);
+    }
+  }
+
+  // takes an option up: queues its command, and selects or clears the item to use
+  private choose(option: MenuOption): void {
+    const { selection, timeline } = this.parts;
+    selection.choose(option, timeline.shownInventory);
+    if (option.command !== null) {
+      timeline.push(option.command);
     }
   }
 
   // the client's menu once the interface has loaded, else the page's own
   private openMenu(point: Point, options: readonly MenuOption[], shift: boolean): void {
     const entries: MenuEntry[] = options.map((option) => ({
-      ...option,
+      action: option.action,
+      target: option.target,
+      ...(option.command === null ? {} : { command: option.command }),
       select: () => {
-        this.select(null);
-        this.parts.timeline.push(option.command);
+        this.choose(option);
       },
     }));
     const t = this.tileAt(point);
@@ -246,30 +259,13 @@ export class ViewInput {
     const options = menuOptions(
       timeline.game,
       targets.filter((target) => roleCanClick(SEAT_ROLES[timeline.seat], target)),
-      // the client offers no walk while an item is selected, and a click off a target cancels it
-      this.selected === null ? this.tileAt(point) : null,
-      this.selected?.food ?? null,
+      this.tileAt(point),
+      {
+        selected: this.parts.selection.current?.item ?? null,
+        takeMeatBelowWorms: this.parts.display.takeMeatBelowWorms,
+      },
     );
     return shift ? shiftWalk(options) : options;
-  }
-
-  // selects a healer's poisoned food in the slot, as the client's Use option does, and returns whether it did
-  private selectFood(slot: number | null): boolean {
-    const { timeline } = this.parts;
-    const item = slot === null ? null : (timeline.shownInventory[slot] ?? null);
-    if (slot === null || SEAT_ROLES[timeline.seat] !== "healer" || item === null || !isPoisonFood(item)) {
-      return false;
-    }
-    this.select(this.selected?.slot === slot ? null : { slot, food: item });
-    return true;
-  }
-
-  private select(selected: { readonly slot: number; readonly food: PoisonFood } | null): void {
-    this.selected = selected;
-    const gui = this.parts.gui();
-    if (gui !== null) {
-      gui.selectedSlot = selected?.slot ?? null;
-    }
   }
 
   // the tile under the point, unless the client's interface covers it
@@ -286,7 +282,7 @@ export class ViewInput {
 
 // shift-click walks instead of taking an item or using an object, like a common menu swap
 function shiftWalk(options: readonly MenuOption[]): MenuOption[] {
-  const walk = options.find((option) => option.command.type === "walk");
+  const walk = options.find((option) => option.command?.type === "walk");
   return walk === undefined ? [...options] : [walk, ...options.filter((option) => option !== walk)];
 }
 

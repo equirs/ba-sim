@@ -71,6 +71,7 @@ export const PLAYER_MEMBERS = {
   "clicks.take": "read",
   "clicks.stock": "read",
   "clicks.repair": "read",
+  "clicks.takeFood": "read",
   "clicks.stockPoison": "read",
   "clicks.takePoison": "read",
   "clicks.feed": "read",

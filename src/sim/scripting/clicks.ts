@@ -1,5 +1,5 @@
 import type { Command, TrapName } from "../commands";
-import type { ItemKind, PoisonFood } from "../items";
+import type { Food, HealerStock, ItemKind, PoisonFood } from "../items";
 import type { Player } from "../player";
 import type { StallName } from "../stalls";
 import type { Tile } from "../tile";
@@ -28,12 +28,16 @@ export class Clicks implements BaSim.Clicks {
     return { type: "interact", target: { kind: "trap", trap } };
   }
 
+  takeFood(food: Food): Command {
+    return { type: "interact", target: { kind: "dispenser", take: food } };
+  }
+
   stockPoison(): Command {
     return { type: "interact", target: { kind: "healer-dispenser" } };
   }
 
-  takePoison(food: PoisonFood): Command {
-    return { type: "interact", target: { kind: "healer-dispenser", take: food } };
+  takePoison(item: HealerStock): Command {
+    return { type: "interact", target: { kind: "healer-dispenser", take: item } };
   }
 
   feed(healer: number, food: PoisonFood): Command {

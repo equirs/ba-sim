@@ -1,4 +1,4 @@
-import type { PoisonFood } from "../items";
+import type { HealerStock, PoisonFood } from "../items";
 import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
 import { PlayerApi } from "./player-api";
@@ -12,9 +12,9 @@ export class HealerApi extends PlayerApi implements BaSim.HealerApi {
     );
   }
 
-  *takePoison(food: PoisonFood): ScriptSteps {
-    const before = this.me.count(food);
-    yield* this.operate({ kind: "healer-dispenser", take: food }, () => this.me.count(food) > before);
+  *takePoison(item: HealerStock): ScriptSteps {
+    const before = this.me.count(item);
+    yield* this.operate({ kind: "healer-dispenser", take: item }, () => this.me.count(item) > before);
   }
 
   *feed(healer: number, food: PoisonFood = this.game.poisonCall): ScriptSteps {

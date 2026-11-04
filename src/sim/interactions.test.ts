@@ -258,3 +258,15 @@ describe("facing", () => {
     expect(game.defender.facing).toBeNull();
   });
 });
+
+describe("defender dispenser takes", () => {
+  it("hands out five of the food", () => {
+    const { game } = testGame();
+    game.defender.position = tile(34, 15);
+    game.defender.interaction = { kind: "dispenser", take: "tofu" };
+    game.tick();
+    expect(game.defender.inventory.count("tofu")).toBe(5);
+    expect(game.defender.inventory.count("worms")).toBe(0);
+    expect(game.messages.at(-1)!.text).toBe("You take some Tofu from the dispensor.");
+  });
+});

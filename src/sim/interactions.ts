@@ -5,7 +5,7 @@ import {
   HEALER_DISPENSER_OBJECT,
 } from "./arena-layout";
 import type { Target } from "./commands";
-import { startRepair, stock, take } from "./defender-actions";
+import { startRepair, stock, take, takeFood } from "./defender-actions";
 import type { Game } from "./game";
 import { stockPoison, takePoison, tilesNextTo, tryFeed } from "./healer-actions";
 import { pathToClosest } from "./pathing";
@@ -59,7 +59,11 @@ function operate(game: Game, player: Player, target: Exclude<Target, { kind: "he
       take(game, player, target.tile, target.item);
       break;
     case "dispenser":
-      stock(game, player);
+      if (target.take === undefined) {
+        stock(game, player);
+      } else {
+        takeFood(game, player, target.take);
+      }
       break;
     case "healer-dispenser":
       if (target.take === undefined) {

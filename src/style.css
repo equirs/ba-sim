@@ -353,6 +353,11 @@ body {
   cursor: default;
 }
 
+.inventory__slot--selected {
+  outline: 2px solid #ffffff;
+  outline-offset: -2px;
+}
+
 .inventory__slot--called {
   outline: 2px solid var(--good-food);
   outline-offset: -2px;

@@ -32,6 +32,8 @@ export function clickTargetOf(target: Target): ClickTarget {
   switch (target.kind) {
     case "ground-item":
       return { kind: "ground-items", tile: target.tile };
+    case "dispenser":
+      return { kind: "dispenser" };
     case "healer-dispenser":
       return { kind: "healer-dispenser" };
     case "healer":

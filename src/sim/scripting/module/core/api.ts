@@ -13,6 +13,9 @@ export type Food = "crackers" | "tofu" | "worms";
 
 export type PoisonFood = "poisoned-tofu" | "poisoned-worms" | "poisoned-meat";
 
+/** What the healer dispenser's Take options hand out. */
+export type HealerStock = PoisonFood | "vial";
+
 export type ItemKind = Food | PoisonFood | "horn" | "healer-horn" | "vial" | "logs" | "hammer";
 
 /** A direction a runner can move freely in, away from the trail. */
@@ -65,8 +68,8 @@ export type StallName =
 /** Something a player can walk to and operate. */
 export type Target =
   | { readonly kind: "ground-item"; readonly tile: Tile; readonly item: ItemKind }
-  | { readonly kind: "dispenser" }
-  | { readonly kind: "healer-dispenser"; readonly take?: PoisonFood }
+  | { readonly kind: "dispenser"; readonly take?: Food }
+  | { readonly kind: "healer-dispenser"; readonly take?: HealerStock }
   | { readonly kind: "trap"; readonly trap: TrapName }
   | { readonly kind: "healer"; readonly id: number; readonly food: PoisonFood };
 
@@ -221,8 +224,11 @@ export interface Clicks {
   take(at: Tile, item: ItemKind): Command;
   stock(): Command;
   repair(trap?: TrapName): Command;
+  /** Returns a Take option on the defender dispenser, which hands out five of the food. */
+  takeFood(food: Food): Command;
   stockPoison(): Command;
-  takePoison(food: PoisonFood): Command;
+  /** Returns a Take option on the healer dispenser, which hands out a vial or five of a food. */
+  takePoison(item: HealerStock): Command;
   /** Returns a use of the food on the healer with the spawn order. */
   feed(healer: number, food: PoisonFood): Command;
   /** Returns drops of the first `count` items of the kind in the inventory, fewer if it holds fewer. */
@@ -488,7 +494,7 @@ export interface HealerApi extends PlayerApi {
    */
   stockPoison(): ScriptSteps;
   /**
-   * Takes five of a food from the healer dispenser and waits until it is in the inventory.
+   * Takes a vial or five of a food from the healer dispenser and waits until it is in the inventory.
    *
    * @example
    * ```ts
@@ -506,7 +512,7 @@ export interface HealerApi extends PlayerApi {
    * });
    * ```
    */
-  takePoison(food: PoisonFood): ScriptSteps;
+  takePoison(item: HealerStock): ScriptSteps;
   /**
    * Uses food on the healer with the spawn order, the called food unless given another, and waits until it is used or
    * the healer dies.

@@ -29,6 +29,16 @@ describe("healer role", () => {
     expect(healer.inventory.count("poisoned-worms")).toBe(5);
   });
 
+  it("takes one vial", () => {
+    const { game } = testGame();
+    const healer = healerSeat(game, tile(35, 15));
+    healer.interaction = { kind: "healer-dispenser", take: "vial" };
+    game.tick();
+    game.tick();
+    expect(healer.inventory.count("vial")).toBe(1);
+    expect(game.messages.at(-1)!.text).toBe("You take some Healing vial from the dispensor.");
+  });
+
   // returns a standing healer player next to a healer with the called food
   function feeding() {
     const { game } = testGame();
