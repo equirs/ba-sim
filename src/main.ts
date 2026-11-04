@@ -12,6 +12,7 @@ import { Timeline } from "./timeline";
 import { browserStorage, persistOpen, required } from "./ui/dom";
 import { Hud } from "./ui/hud";
 import { CameraKeys } from "./ui/camera-keys";
+import { bindClientSize } from "./ui/client-size";
 import { ViewInput } from "./ui/input";
 import { InventoryPanel } from "./ui/inventory-panel";
 import { ReplayedClicks } from "./ui/replayed-clicks";
@@ -43,6 +44,7 @@ const presets = new PresetSelect(side);
 const seats = new SeatSelect(side);
 const emotes = new EmotesPlugin(side);
 persistSettings(side, storage);
+bindClientSize(side, view);
 
 presets.showPreset();
 const team = new TeamSelect(

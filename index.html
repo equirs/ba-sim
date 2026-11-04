@@ -10,9 +10,11 @@
 <body>
   <main class="layout">
     <div class="viewport">
-      <div id="view" class="view">
-        <canvas id="game" aria-label="Barbarian Assault arena, top-down"></canvas>
-        <canvas id="game-3d" aria-label="Barbarian Assault arena in 3D" hidden></canvas>
+      <div class="view-scroll">
+        <div id="view" class="view">
+          <canvas id="game" aria-label="Barbarian Assault arena, top-down"></canvas>
+          <canvas id="game-3d" aria-label="Barbarian Assault arena in 3D" hidden></canvas>
+        </div>
       </div>
       <div id="timeline" class="timeline">
         <button type="button" class="button" data-timeline="back" title="Step back (Ctrl+←)">◀</button>
@@ -126,6 +128,14 @@
         <div class="panel">
           <span class="panel__heading">View</span>
           <label class="panel__check"><input type="checkbox" data-setting="three-d" /> 3D view</label>
+          <label class="panel__field"><span class="panel__label">Client width</span>
+            <input type="text" data-setting="client-width" placeholder="fit window (min 765)" spellcheck="false"
+              inputmode="numeric" />
+          </label>
+          <label class="panel__field"><span class="panel__label">Client height</span>
+            <input type="text" data-setting="client-height" placeholder="fit window (min 503)" spellcheck="false"
+              inputmode="numeric" />
+          </label>
         </div>
       </section>
       <section class="side__view" data-view="plugins" aria-label="Plugins" hidden>
