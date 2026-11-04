@@ -15,6 +15,9 @@ const DISPLAY_TOGGLES = {
   "called-food": "highlightCalledFood",
   "runner-state": "showRunnerState",
   "predicted-path": "showPredictedPath",
+  "damaged-traps": "outlineDamagedTraps",
+  "plugin-ba-sim": "showMarkedLos",
+  "plugin-ground-markers": "showGroundMarkers",
   "npc-true-tiles": "showNpcTrueTiles",
   "invert-yaw": "invertYaw",
   "invert-pitch": "invertPitch",
@@ -51,18 +54,21 @@ export function bindSettings(
     input: required<HTMLInputElement>(root, `[data-setting=${setting}]`),
     option,
   }));
+  const pluginSwitches = [...root.querySelectorAll<HTMLInputElement>(".plugin__switch")];
   const syncView = () => {
     views.showThreeD(threeD.checked).catch((error: unknown) => {
       // e.g. a browser without WebGL
       console.error("The 3D view failed to start", error);
       threeD.checked = false;
     });
+    pluginSwitches.forEach(syncPluginSettings);
     for (const { input, option } of toggles) {
-      display[option] = input.checked;
+      // a switched-off plugin's settings keep their checks, but don't apply
+      display[option] = input.checked && !input.matches(":disabled");
     }
     display.losColor = losColor.value;
   };
-  for (const input of [threeD, losColor, ...toggles.map((toggle) => toggle.input)]) {
+  for (const input of new Set([threeD, losColor, ...pluginSwitches, ...toggles.map((toggle) => toggle.input)])) {
     input.addEventListener("change", syncView);
   }
   syncView();
@@ -83,6 +89,13 @@ export function bindSettings(
   }
   restart();
   return restart;
+}
+
+function syncPluginSettings(pluginSwitch: HTMLInputElement): void {
+  const settings = pluginSwitch.closest(".plugin")?.querySelector("fieldset");
+  if (settings) {
+    settings.disabled = !pluginSwitch.checked;
+  }
 }
 
 export function readOptions(root: HTMLElement): GameOptions {

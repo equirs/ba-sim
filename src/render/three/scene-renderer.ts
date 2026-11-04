@@ -125,15 +125,13 @@ export class SceneRenderer implements GameView {
     this.camera.lookAt(focus);
     this.camera.fov = this.orbit.fieldOfView(size.height);
     this.camera.updateProjectionMatrix();
+    const markers = this.options.showGroundMarkers
+      ? shownMarkers(this.markers.inRegion(game.region), frame.scriptMarks)
+      : [];
+    this.objects.update(game, terrain);
     const labels = [
-      ...this.overlays.update(
-        frame,
-        terrain,
-        shownMarkers(this.markers.inRegion(game.region), frame.scriptMarks),
-        this.options,
-      ),
+      ...this.overlays.update(frame, terrain, markers, this.options),
       ...this.items.update(game.ground.all(), terrain, this.options.showFoodQuality),
-      ...this.objects.update(game, terrain),
       ...this.units.update(game, terrain, progress, this.options.showRunnerState),
     ];
     this.players.update(game, terrain, progress);

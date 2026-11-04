@@ -52,9 +52,12 @@ export class TeamSelect {
     }
   }
 
-  /** Fills each seat with the preset's script, keeping the picks when no preset is picked. */
+  /** Fills each seat with the preset's script, or sets every seat to idle without a preset. */
   fill(preset: Preset | null): void {
-    if (preset !== null) {
+    if (preset === null) {
+      this.picks = {};
+      this.store.save(this.picks);
+    } else {
       this.pick(
         Object.fromEntries(
           seatsOf(preset.scrollOrder).map((seat) => [seat, presetSeat(preset, seat)?.script.id ?? IDLE]),

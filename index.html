@@ -131,53 +131,71 @@
         <header class="side__view-header">Plugins<button type="button" class="side__close" data-close
             aria-label="Close plugins">✕</button></header>
         <details class="plugin">
-          <summary>BA Sim</summary>
-          <label class="panel__check"><input type="checkbox" data-setting="quality" checked /> Outline good / bad
-            food</label>
-          <label class="panel__check"><input type="checkbox" data-setting="called-food" /> Highlight inventory food</label>
-          <label class="panel__check"><input type="checkbox" data-setting="runner-state" /> Show runner cycle
-            state</label>
-          <label class="panel__check"><input type="checkbox" data-setting="predicted-path" checked /> Show predicted
-            runner path</label>
-          <label class="panel__row"><span class="panel__label">LOS color</span>
-            <input type="color" data-setting="los-color" value="#4f7dff" /></label>
+          <summary>BA Sim<input type="checkbox" role="switch" class="plugin__switch" data-setting="plugin-ba-sim"
+              aria-label="Enable BA Sim" checked /></summary>
+          <fieldset class="plugin__settings">
+            <label class="panel__check"><input type="checkbox" data-setting="quality" checked /> Outline good / bad
+              food</label>
+            <label class="panel__check"><input type="checkbox" data-setting="called-food" /> Highlight inventory
+              food</label>
+            <label class="panel__check"><input type="checkbox" data-setting="runner-state" /> Show runner cycle
+              state</label>
+            <label class="panel__check"><input type="checkbox" data-setting="predicted-path" checked /> Show predicted
+              runner path</label>
+            <label class="panel__check"><input type="checkbox" data-setting="damaged-traps" checked /> Outline damaged
+              traps</label>
+            <label class="panel__row"><span class="panel__label">LOS color</span>
+              <input type="color" data-setting="los-color" value="#4f7dff" /></label>
+          </fieldset>
         </details>
         <details class="plugin">
-          <summary>Camera</summary>
-          <label class="panel__check"><input type="checkbox" data-setting="invert-yaw" /> Invert yaw</label>
-          <label class="panel__check"><input type="checkbox" data-setting="invert-pitch" /> Invert pitch</label>
+          <summary>Camera<input type="checkbox" role="switch" class="plugin__switch" data-setting="plugin-camera"
+              aria-label="Enable Camera" checked /></summary>
+          <fieldset class="plugin__settings">
+            <label class="panel__check"><input type="checkbox" data-setting="invert-yaw" /> Invert yaw</label>
+            <label class="panel__check"><input type="checkbox" data-setting="invert-pitch" /> Invert pitch</label>
+          </fieldset>
         </details>
         <details id="markers" class="plugin">
-          <summary>Ground Markers</summary>
-          <div class="panel__buttons panel__buttons--three">
-            <button type="button" class="button" data-markers="export">Copy</button>
-            <button type="button" class="button" data-markers="import">Paste</button>
-            <button type="button" class="button" data-markers="clear">Clear</button>
-          </div>
-          <span class="panel__note" data-markers="status" aria-live="polite"></span>
+          <summary>Ground Markers<input type="checkbox" role="switch" class="plugin__switch"
+              data-setting="plugin-ground-markers" aria-label="Enable Ground Markers" checked /></summary>
+          <fieldset class="plugin__settings">
+            <div class="panel__buttons panel__buttons--three">
+              <button type="button" class="button" data-markers="export">Copy</button>
+              <button type="button" class="button" data-markers="import">Paste</button>
+              <button type="button" class="button" data-markers="clear">Clear</button>
+            </div>
+            <span class="panel__note" data-markers="status" aria-live="polite"></span>
+          </fieldset>
         </details>
         <details class="plugin">
-          <summary>Emotes</summary>
-          <label class="panel__field"><span class="panel__label">Emote to scroll to</span>
-            <select data-setting="emote-scroll-to"></select>
-          </label>
-          <label class="panel__row"><span class="panel__label">Scroll mode</span>
-            <select data-setting="emote-scroll-mode">
-              <option value="">Disabled</option>
-              <option value="top">Top</option>
-              <option value="middle" selected>Middle</option>
-              <option value="bottom">Bottom</option>
-            </select>
-          </label>
+          <summary>Emotes<input type="checkbox" role="switch" class="plugin__switch" data-setting="plugin-emotes"
+              aria-label="Enable Emotes" checked /></summary>
+          <fieldset class="plugin__settings">
+            <label class="panel__field"><span class="panel__label">Emote to scroll to</span>
+              <select data-setting="emote-scroll-to"></select>
+            </label>
+            <label class="panel__row"><span class="panel__label">Scroll mode</span>
+              <select data-setting="emote-scroll-mode">
+                <option value="">Disabled</option>
+                <option value="top">Top</option>
+                <option value="middle" selected>Middle</option>
+                <option value="bottom">Bottom</option>
+              </select>
+            </label>
+          </fieldset>
         </details>
         <details class="plugin">
-          <summary>Mouse Tooltips</summary>
-          <label class="panel__check"><input type="checkbox" data-setting="mouse-tooltips" checked /> Enabled</label>
+          <summary>Mouse Tooltips<input type="checkbox" role="switch" class="plugin__switch"
+              data-setting="mouse-tooltips" aria-label="Enable Mouse Tooltips" checked /></summary>
         </details>
         <details class="plugin">
-          <summary>NPC Indicators</summary>
-          <label class="panel__check"><input type="checkbox" data-setting="npc-true-tiles" /> Highlight true
-            tiles</label>
+          <summary>NPC Indicators<input type="checkbox" role="switch" class="plugin__switch"
+              data-setting="plugin-npc-indicators" aria-label="Enable NPC Indicators" checked /></summary>
+          <fieldset class="plugin__settings">
+            <label class="panel__check"><input type="checkbox" data-setting="npc-true-tiles" /> Highlight true
+              tiles</label>
+          </fieldset>
         </details>
       </section>
     </aside>

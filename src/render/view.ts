@@ -17,6 +17,12 @@ export interface DisplayOptions {
   showRunnerState: boolean;
   /** Whether to shade the tiles the player will stand on at the end of each coming tick. */
   showPredictedPath: boolean;
+  /** Whether a trap's tile is outlined once it has lost charges. */
+  outlineDamagedTraps: boolean;
+  /** Whether the marked LOS and its menu option show. */
+  showMarkedLos: boolean;
+  /** Whether tile markers, scripts' marks and the marker menu options show. */
+  showGroundMarkers: boolean;
   /** Whether runners' true tiles are outlined, like RuneLite's NPC Indicators option. */
   showNpcTrueTiles: boolean;
   /** Whether the chatbox and side panel let the game show through, like the client's settings of those names. */

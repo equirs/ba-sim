@@ -12,6 +12,7 @@ import { paintMarkers } from "./marker-painter";
 import { paintObjects } from "./object-painter";
 import { LOS_OPACITY, PALETTE } from "./palette";
 import { paintRunners } from "./runner-painter";
+import { trapOutlines } from "./trap-outlines";
 import type { ClickTarget, DisplayOptions, Frame, GameView } from "./view";
 
 /** Draws the game top-down onto a 2D canvas, following your player. */
@@ -45,8 +46,13 @@ export class CanvasRenderer implements GameView {
       sightLines.visible.forEach((t) => this.fillTile(t, options.losColor, LOS_OPACITY));
       this.outlineTile(sightLines.origin, options.losColor);
     }
-    paintMarkers(ctx, camera, shownMarkers(this.markers.inRegion(game.region), scriptMarks));
+    if (options.showGroundMarkers) {
+      paintMarkers(ctx, camera, shownMarkers(this.markers.inRegion(game.region), scriptMarks));
+    }
     paintObjects(ctx, camera, game);
+    if (options.outlineDamagedTraps) {
+      trapOutlines(game.traps).forEach(({ tile, color }) => this.outlineTile(tile, color));
+    }
     paintGroundItems(ctx, camera, game.ground.all(), options.showFoodQuality);
     if (hoveredTile !== null) {
       this.outlineTile(hoveredTile, PALETTE.hover);

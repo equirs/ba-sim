@@ -2,7 +2,7 @@ import type { ClientGui } from "../gui/client-gui";
 import type { LosMarker } from "../markers/los-marker";
 import type { TileMarkers } from "../markers/tile-markers";
 import type { Point } from "../render/camera";
-import type { ClickTarget } from "../render/view";
+import type { ClickTarget, DisplayOptions } from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { Tile } from "../sim/tile";
@@ -17,6 +17,7 @@ export interface ViewInputParts {
   readonly timeline: Timeline;
   readonly markers: TileMarkers;
   readonly los: LosMarker;
+  readonly display: Pick<DisplayOptions, "showGroundMarkers" | "showMarkedLos">;
   /** The client's interface, once loaded. */
   readonly gui: () => ClientGui | null;
 }
@@ -179,8 +180,7 @@ export class ViewInput {
     }));
     const t = this.tileAt(point);
     if (shift && t !== null) {
-      const { region } = this.parts.timeline.game;
-      entries.push(...markerEntries(this.parts.markers, region, t), losEntry(this.parts.los, region, t));
+      entries.push(...this.markingEntries(t));
     }
     const gui = this.parts.gui();
     if (gui === null) {
@@ -188,6 +188,15 @@ export class ViewInput {
     } else {
       gui.openMenu(entries, point);
     }
+  }
+
+  private markingEntries(t: Tile): MenuEntry[] {
+    const { display, markers, los, timeline } = this.parts;
+    const { region } = timeline.game;
+    return [
+      ...(display.showGroundMarkers ? markerEntries(markers, region, t) : []),
+      ...(display.showMarkedLos ? [losEntry(los, region, t)] : []),
+    ];
   }
 
   private zoom(event: WheelEvent): void {

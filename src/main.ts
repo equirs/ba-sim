@@ -77,6 +77,9 @@ const display: DisplayOptions = {
   highlightCalledFood: false,
   showRunnerState: false,
   showPredictedPath: true,
+  outlineDamagedTraps: true,
+  showMarkedLos: true,
+  showGroundMarkers: true,
   showNpcTrueTiles: false,
   invertYaw: false,
   invertPitch: false,
@@ -123,7 +126,7 @@ pause();
 const controls = new TimelineControls(required(document, "#timeline"), timeline, clock);
 const replayed = new ReplayedClicks();
 let gui: ClientGui | null = null;
-const hover = new ViewInput(view, { views, timeline, markers, los, gui: () => gui });
+const hover = new ViewInput(view, { views, timeline, markers, los, display, gui: () => gui });
 void loadClientGui();
 
 // the emotes tab resets as each wave starts
@@ -188,7 +191,7 @@ function frame(now: number): void {
   // recorded clicks show their destination as soon as they are made, as live ones do
   const preview = previewMovement(game, player, [...timeline.pending, ...replayed.clicked]);
   const scriptMarks = timeline.scriptMarks.map((mark) => scriptMarker(game.region, mark));
-  const sightLines = los.sightLines(game.map, game.region);
+  const sightLines = display.showMarkedLos ? los.sightLines(game.map, game.region) : null;
   views.render({ game, player, progress, preview, scriptMarks, sightLines, cameraTurn: cameraKeys.turn });
   gui?.render({
     game,

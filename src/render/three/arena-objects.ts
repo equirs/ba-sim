@@ -18,7 +18,6 @@ import { modelMesh, type CacheModels } from "./cache-models";
 import type { Clickable } from "./clickbox";
 import type { SceneDump } from "./client-dump";
 import { objectGeometry } from "./client-scene";
-import type { Label } from "./labels";
 import type { Terrain } from "./terrain";
 
 const DISPENSER_HEIGHT = 1.2;
@@ -61,10 +60,10 @@ export class ArenaObjects {
     return [{ mesh: this.dispenser, target: { kind: "dispenser" } }, ...traps];
   }
 
-  /** Places the objects on the ground, colors the traps and returns labels with their charges. */
-  update(game: Game, terrain: Terrain): Label[] {
+  /** Places the objects on the ground and colors the traps. */
+  update(game: Game, terrain: Terrain): void {
     place(this.dispenser, terrain, DEFENDER_DISPENSER_OBJECT);
-    return (Object.entries(game.traps) as [TrapName, Trap][]).map(([name, trap]) => {
+    for (const [name, trap] of Object.entries(game.traps) as [TrapName, Trap][]) {
       let mesh = this.traps.get(name);
       if (mesh === undefined) {
         mesh = objectMesh(this.models.trap, TRAP_HEIGHT, PALETTE.trap);
@@ -79,8 +78,7 @@ export class ArenaObjects {
       } else {
         mesh.geometry = model;
       }
-      return { text: String(trap.charges), at: terrain.tileCenter(trap.tile, TRAP_HEIGHT + 0.3), color };
-    });
+    }
   }
 
   private trapModel(charges: number): BufferGeometry | undefined {

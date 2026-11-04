@@ -12,6 +12,7 @@ import {
 import { opaqueColor, type TileMarker } from "../../markers/tile-markers";
 import type { Tile } from "../../sim/tile";
 import { LOS_OPACITY, PALETTE } from "../palette";
+import { trapOutlines } from "../trap-outlines";
 import type { DisplayOptions, Frame } from "../view";
 import type { Label } from "./labels";
 import { Pool } from "./pool";
@@ -21,7 +22,8 @@ const OUTLINE_INSET = 0.04;
 
 /**
  * Shades and outlines tiles on the floor, following its slopes: hover, the script editor's tile, the player's and
- * runners' true tiles, destination, predicted path, tile markers and the marked LOS. Like RuneLite's overlays, they draw over the whole scene.
+ * runners' true tiles, destination, predicted path, tile markers, damaged traps and the marked LOS. Like RuneLite's
+ * overlays, they draw over the whole scene.
  */
 export class TileOverlays {
   readonly group = new Group();
@@ -50,6 +52,9 @@ export class TileOverlays {
       this.outline(terrain, t, opaqueColor(marker.color));
       return { text: marker.label ?? "", at: terrain.tileCenter(t, 0.3), color: opaqueColor(marker.color) };
     });
+    if (options.outlineDamagedTraps) {
+      trapOutlines(game.traps).forEach(({ tile, color }) => this.outline(terrain, tile, color));
+    }
     if (hoveredTile !== null) {
       this.outline(terrain, hoveredTile, PALETTE.wall);
     }

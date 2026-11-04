@@ -21,6 +21,7 @@ export const PALETTE = {
   badFood: "#ff4d4d",
   mixedFood: "#ffd43b",
   trap: "#c9b48a",
+  trapDamaged: "#ffff00",
   trapBroken: "#ff4d4d",
   dispenser: "#4f7dff",
   label: "#000000",
