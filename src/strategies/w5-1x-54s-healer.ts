@@ -108,8 +108,13 @@ function* feedRest(h: HealerApi, id: number, foods: number): ScriptSteps {
   }
 }
 
-// a food of the second call lands the same poison hits up to 32.4, but then the 36s gets only 6 foods and the wave ends
-// at 60.0. The click replaces the pending food before it lands as wrong food
+function twentyFourHitpoints(h: HealerApi): number {
+  return h.game.healers.find((candidate) => candidate.id === TWENTY_FOUR_SECOND_ID)?.hitpoints ?? 0;
+}
+
+// A food that misses 30.0 tries again for 30.6, which counts for the first call only if the healer's PID beats the
+// scroller's. Wrong food costs no hitpoints. A food of the second call lands the same poison hits up to 32.4, but then
+// the 36s gets only 6 foods and the wave ends at 57.0.
 function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
   if (h.time > LAST_TWENTY_FOUR_SECOND_CLICK) {
     yield* h.feed(TWENTY_FOUR_SECOND_ID);
@@ -121,8 +126,17 @@ function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
   if (h.me.count(call) < before) {
     return;
   }
-  const healer = h.game.healers.find((candidate) => candidate.id === TWENTY_FOUR_SECOND_ID);
-  yield* healer === undefined ? h.wait() : h.send(h.clicks.walk(besideOf(h, healer.nextPosition)));
+  const hitpoints = twentyFourHitpoints(h);
+  yield* h.send(h.clicks.feed(TWENTY_FOUR_SECOND_ID, call));
+  if (twentyFourHitpoints(h) < hitpoints) {
+    h.note("landed the 24s's last first call food at 30.6");
+    return;
+  }
+  // a pending first call food out of reach would land later as wrong food, and a walk cancels it
+  if (h.me.count(call) === before) {
+    const healer = h.game.healers.find((candidate) => candidate.id === TWENTY_FOUR_SECOND_ID);
+    yield* healer === undefined ? h.wait() : h.send(h.clicks.walk(besideOf(h, healer.nextPosition)));
+  }
   yield* h.feed(TWENTY_FOUR_SECOND_ID);
   h.note("missed the 30.0 food, so the 24s took a second call food");
 }
@@ -130,7 +144,7 @@ function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
 /**
  * The healer's half of the 1x 54s, with the code 2-5-2(21)-3(30) // 0-0-0-0-7. They take five of the call before
  * stocking, which leaves twelve of it for the first call, and seven of each other food for the second. Missing the 30.0
- * food changes the code to 2-5-2-2 // 0-0-0-1-6.
+ * and 30.6 foods changes the code to 2-5-2-2 // 0-0-0-1-6.
  */
 export default healerScript({
   id: "w5-1x-54s-healer",

@@ -11,6 +11,7 @@ import {
 
 const MAINSTACK_FOOD = 4;
 const RUNNERS = 5;
+const SECOND_RUNNER = 2;
 const FOURTH_RUNNER = 4;
 const TRAP_CHARGES = 2;
 // how long to wait for a dropped food to kill before dropping another
@@ -26,7 +27,7 @@ const FIRST_SPAWN_CHECK = 30.0;
 const FAKE_MULTI = 36.0;
 const FAKE_MULTI_DROP = 37.2;
 const FAKE_MULTI_FOOD = 3;
-// north of the cannon, which keeps the common ss s(w) crash from sending the second runner back to the mainstack
+// north of the cannon, on the row where the common ss s crash stops the second runner
 const NORTH_OF_CANNON = tile(38, 36);
 // where a dropped food relures a runner that went west twice
 const WEST_OF_HAMMER = tile(HAMMER_SPAWN.x - 1, HAMMER_SPAWN.y);
@@ -85,6 +86,7 @@ export default defenderScript({
     yield* d.waitUntilTime(26.4);
     yield* letFirstRunnerEat(d);
     yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
+    yield* blockWestRunner(d);
     yield* d.waitUntilTime(28.8);
     yield* repairIfBroken(d);
     yield* d.send(...d.clicks.drop(d.call));
@@ -121,6 +123,23 @@ function* letFirstRunnerEat(d: DefenderApi): ScriptSteps {
   }
   yield* d.send(d.clicks.walk(BESIDE_NORTH_FOOD));
   yield* d.waitUntil(() => d.game.runnersLeft < RUNNERS || d.time >= LAST_SPAWN, LOGS_TICKS);
+}
+
+// A second runner that crashes west from 2 tiles east of the defender steps next to them, and a stop blocks it there. It
+// ends its movement on (39,36), in sight of the trap food. From (38,36) it goes back to the mainstack and crashes again.
+function* blockWestRunner(d: DefenderApi): ScriptSteps {
+  const runner = d.game.runner(SECOND_RUNNER);
+  const { position } = d.me;
+  const headingAtDefender =
+    runner !== undefined &&
+    runner.target === null &&
+    sameTile(runner.position, tile(position.x + 2, position.y)) &&
+    runner.destination.x < runner.position.x;
+  if (headingAtDefender) {
+    yield* d.send(d.clicks.walk(position));
+    yield* d.walkTo(NORTH_OF_TRAP);
+    d.note("blocked the second runner's west crash");
+  }
 }
 
 function wentWestTwice(d: DefenderApi): boolean {

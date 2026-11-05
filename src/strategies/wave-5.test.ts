@@ -153,6 +153,33 @@ describe("the 1x 54s", () => {
     expect(shir).toBe(0);
   });
 
+  it("blocks a second runner's west crash so it stops short of the cannon and joins the fake multi", () => {
+    let at30: Tile = tile(0, 0);
+    const result = play({ ...options, seed: 1 }, ["ss", "sw", "s", "s", "s"], (game) => {
+      if (game.ticks === waveTick(30.0)) {
+        at30 = game.runners.byId(2)!.position;
+      }
+    });
+    const labels = result.notes.map((note) => note.label);
+    expect(labels).toContain("blocked the second runner's west crash");
+    expect(labels).toContain("fake multi, then the egg launcher");
+    expect(sameTile(at30, tile(39, 36))).toBe(true);
+    expect(result.waveEndTick).toBe(waveTick(54.0));
+  });
+
+  it.each(["ss", "se"])("walks on when the second runner's crash roll is %s", (second) => {
+    const result = play({ ...options, seed: 1 }, ["ss", second, "s", "s", "s"]);
+    expect(result.notes.map((note) => note.label)).not.toContain("blocked the second runner's west crash");
+  });
+
+  it("feeds the 24s at 30.0 when it chases a defender who stopped to block", () => {
+    const result = play({ ...options, seed: 2 }, ["ss", "sw", "s", "s", "s"]);
+    expect(result.notes.map((note) => note.label)).not.toContain(
+      "missed the 30.0 food, so the 24s took a second call food",
+    );
+    expect(result.waveEndTick).toBe(waveTick(54.0));
+  });
+
   it("gives the 24s a second call food after missing the 30.0 food, ending at 57.0", () => {
     const result = play({ ...options, seed: 4 }, ["s", "s", "s", "s", "s"]);
     expect(result.notes.map((note) => note.label)).toContain(
@@ -160,6 +187,12 @@ describe("the 1x 54s", () => {
     );
     expect(result.healerDeathTicks).toEqual([50.4, 36.0, 54.0, 54.0, 57.0].map(waveTick));
     expect(result.waveEndTick).toBe(waveTick(57.0));
+  });
+
+  it("lands a missed 30.0 food at 30.6 when the healer acts before the scroller, ending at 54.0", () => {
+    const result = play({ ...options, seed: 4, pidOrder: "scroller-last" }, ["s", "s", "s", "s", "s"]);
+    expect(result.notes.map((note) => note.label)).toContain("landed the 24s's last first call food at 30.6");
+    expect(result.waveEndTick).toBe(waveTick(54.0));
   });
 
   it("uses a code's food on the live call, whichever it is", () => {

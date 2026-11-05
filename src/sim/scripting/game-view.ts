@@ -3,6 +3,7 @@ import type { TrapName } from "../commands";
 import type { Game } from "../game";
 import type { GroundItem } from "../ground-items";
 import type { Healer, HealerTarget } from "../healers/healer";
+import { nextDestination } from "../healers/healer-ai";
 import type { Food, ItemKind, PoisonFood } from "../items";
 import { npcCanSee } from "../map/line-of-sight";
 import type { Player } from "../player";
@@ -134,7 +135,7 @@ function viewHealer(game: Game, healer: Healer): HealerView {
     id: healer.id,
     position: copyTile(healer.position),
     destination: copyTile(healer.destination),
-    nextPosition: penanceStep(game, healer.position, healer.destination),
+    nextPosition: penanceStep(game, healer.position, nextDestination(game, healer)),
     target: healer.target === null ? null : viewHealerTarget(healer.target),
     hitpoints: healer.hitpoints,
     estimatedHitpoints: healer.estimatedHitpoints,

@@ -64,7 +64,7 @@ export const PRESETS: readonly Preset[] = [
     name: "1x 54s",
     wave: 5,
     summary:
-      "1x OS. Def east start, dips 4e to lose 18s, grabs logs, waits N of cannon, fake multis at 36 if a runner died by 30 and the 4th did not move east, else multis at 42 or 48, then goes to the launcher. Multis at 54 for a late last runner. Heal 2-5-2(21)-3(30) // 0-0-0-0-7, last 24s food at 30.0, or 0-0-0-1-6 if it misses",
+      "1x OS. Def east start, dips 4e to lose 18s, grabs logs, waits N of cannon to block a west 2nd runner, fake multis at 36 if a runner died by 30 and the 4th did not move east, else multis at 42 or 48, then goes to the launcher. Multis at 54 for a late last runner. Heal 2-5-2(21)-3(30) // 0-0-0-0-7, last 24s food at 30.0, or 30.6 with good PID, or 0-0-0-1-6 if it misses",
     scrollOrder: "AAHCD",
     defender: { script: waveFiveOneOverstock },
     teammates: { healer: { script: oneOverstockHealer } },

@@ -85,4 +85,17 @@ describe("GameView", () => {
     expect(view.isWalkable(tile(44, 45))).toBe(true);
     expect(view.isWalkable(tile(45, 46))).toBe(false);
   });
+
+  it("shows a chasing healer's next tile from its target's current tile", () => {
+    const { game } = testGame({ seed: 3 });
+    while (game.healers.list.length === 0) {
+      game.tick();
+    }
+    const healer = game.healers.list[0]!;
+    healer.position = tile(43, 40);
+    healer.destination = tile(30, 40);
+    healer.target = { kind: "player", player: game.defender };
+    game.defender.position = tile(46, 40);
+    expect(new GameView(game).healers[0]!.nextPosition).toEqual(tile(44, 40));
+  });
 });

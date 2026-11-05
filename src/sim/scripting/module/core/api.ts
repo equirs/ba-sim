@@ -137,7 +137,7 @@ export interface HealerView {
   readonly id: number;
   readonly position: Tile;
   readonly destination: Tile;
-  /** The tile its next step leads to if its destination holds, which walls and players can make its own tile. */
+  /** The tile its next step leads to, which walls and players can make its own tile. */
   readonly nextPosition: Tile;
   readonly target: HealerTargetView | null;
   /** The exact hitpoints, which a player in game can't see. See {@link HealerView.estimatedHitpoints}. */

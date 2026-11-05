@@ -107,6 +107,15 @@ function pursue(game: Game, healer: Healer, target: HealerTarget): void {
   spray(game, healer, target);
 }
 
+/** Returns the destination of the healer's next step, which follows its target's current tile. */
+export function nextDestination(game: Game, healer: Healer): Tile {
+  const { target, position } = healer;
+  // the step off a target's own tile is random, and reading it mustn't roll
+  return target === null || sameTile(position, targetTile(target))
+    ? healer.destination
+    : closestAdjacentTile(game, position, targetTile(target));
+}
+
 function spray(game: Game, healer: Healer, target: HealerTarget): boolean {
   const at = targetTile(target);
   const nextTo = Math.abs(healer.position.x - at.x) + Math.abs(healer.position.y - at.y) === 1;

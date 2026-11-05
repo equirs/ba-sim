@@ -14,6 +14,7 @@ import { FOODS, POISON_FOODS, type Food, type ItemKind, type PoisonFood } from "
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
 import { NpcView, ZoneEntries } from "./npc-view";
+import { PlayerTurns, type PidOrder } from "./pid";
 import { Player } from "./player";
 import { Rng } from "./rng";
 import type { Tile } from "./tile";
@@ -37,6 +38,8 @@ export interface GameOptions {
   readonly runnerMovements: readonly string[];
   /** Forced healer choices, for tests. */
   readonly healerControl?: HealerControl;
+  /** How PIDs order the players' turns, with the scroller first by default. */
+  readonly pidOrder?: PidOrder;
   /** Whether runners spawn, which they do by default. */
   readonly spawnRunners?: boolean;
   /** Whether healers spawn, which they do by default. */
@@ -68,6 +71,7 @@ const NO_PENANCE = { cap: 0, total: 0 };
 // keep healer rolls and poison calls from shifting each other, or the seeded rolls that runners and defender calls use
 const POISON_CALL_RNG_SALT = 0x48454c;
 const HEALER_RNG_SALT = 0x484c52;
+const PID_RNG_SALT = 0x504944;
 
 /** The state of one wave, advanced one 600ms game tick at a time. */
 export class Game {
@@ -78,6 +82,7 @@ export class Game {
   readonly rng: Rng;
   readonly healerRng: Rng;
   private readonly poisonCallRng: Rng;
+  private readonly turns: PlayerTurns;
   readonly ground = new GroundItems();
   readonly traps: Record<TrapName, Trap> = {
     east: new Trap("East trap", EAST_TRAP),
@@ -108,6 +113,7 @@ export class Game {
     this.healerRng = new Rng(options.seed ^ HEALER_RNG_SALT);
     this.poisonCallRng = new Rng(options.seed ^ POISON_CALL_RNG_SALT);
     this.poisonCall = firstCall(this.poisonCallRng, POISON_FOODS);
+    this.turns = new PlayerTurns(options.pidOrder ?? "scroller-first", new Rng(options.seed ^ PID_RNG_SALT));
     // every scroll order lists the defender last
     const defender = new Player(this.layout.startSlots[4]);
     defender.inventory.add("horn");
@@ -165,13 +171,27 @@ export class Game {
 
   /**
    * Advances one tick in the game server's order. Players' input is read first, and inventory clicks such as drops take
-   * effect at once, so runners see the food this tick. Stalls start at once too, before the wave's spawns. NPCs act next, so they see players' movement a tick late. Then
-   * each player applies their other commands, operates a target in range, and moves.
+   * effect at once, so runners see the food this tick. Stalls start at once too, before the wave's spawns. NPCs act
+   * next, so they see players' movement a tick late. Then each player takes their turn in PID order, applying their other
+   * commands, operating a target in range, and moving. The wave's events run at the start of the scroller's turn.
    */
   tick(): void {
     this.ticks++;
-    const input = this.participants.map((participant) => ({ participant, commands: this.readInput(participant) }));
+    const commands = new Map(this.participants.map((seat) => [seat, this.readInput(seat)]));
     this.tickNpcs();
+    const turns = this.turns.sorted(this.participants, this.ticks);
+    const scroller = turns.find((seat) => seat.scroller) ?? turns[0];
+    for (const seat of turns) {
+      if (seat === scroller) {
+        this.runWaveEvents();
+      }
+      this.tickParticipant(seat.player, commands.get(seat)!);
+    }
+    this.participants.forEach(({ player }) => player.settleFacing());
+    this.updateNpcViews();
+  }
+
+  private runWaveEvents(): void {
     const { spawn, callChange } = this.schedule.advance(this.ticks);
     if (callChange) {
       this.call = nextCall(this.call, this.rng, FOODS);
@@ -182,9 +202,6 @@ export class Game {
       this.runners.spawnIfRoom(this);
       this.healers.spawnIfRoom(this);
     }
-    input.forEach(({ participant, commands }) => this.tickParticipant(participant.player, commands));
-    this.participants.forEach(({ player }) => player.settleFacing());
-    this.updateNpcViews();
   }
 
   /** Returns the penance in a player's view, in the order their client lists them. */

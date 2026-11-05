@@ -1,5 +1,6 @@
 import type { Game } from "../game";
 import type { HealerControl } from "../healers/healer-control";
+import type { PidOrder } from "../pid";
 import { runnerCounts } from "../waves";
 import type { ScriptNote } from "./player-api";
 import { ScriptedGame, teamPlays, type ScriptedWave, type SeatFailure } from "./scripted-game";
@@ -14,6 +15,7 @@ export interface SweepOptions extends ScriptedWave {
   readonly maxTicks?: number;
   /** Forced healer choices, e.g. one of HEALER_SCENARIOS. */
   readonly healerControl?: HealerControl;
+  readonly pidOrder?: PidOrder;
 }
 
 export interface SweepResult {
@@ -92,6 +94,7 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
       defenderLevel: 5,
       runnerMovements: movements,
       ...(options.healerControl === undefined ? {} : { healerControl: options.healerControl }),
+      ...(options.pidOrder === undefined ? {} : { pidOrder: options.pidOrder }),
     },
     teamPlays(options),
     options.scrollOrder,
