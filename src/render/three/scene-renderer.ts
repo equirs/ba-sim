@@ -141,6 +141,7 @@ export class SceneRenderer implements GameView {
         progress,
         player,
         showState: this.options.showRunnerState,
+        showHealerCounts: this.options.showHealerCounts,
         clientOverheads: frame.clientOverheads,
       }),
     ];

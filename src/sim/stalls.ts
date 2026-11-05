@@ -39,6 +39,7 @@ const STALL_TABLE = {
   "magic-cape": { ticks: 5, cape: true },
   "thieving-cape": { ticks: 5, cape: true },
   "mind-shield": { ticks: 1, keepsDestination: true }, // in combat
+  "stacked-interface": { ticks: 1, keepsDestination: true }, // e.g. a scrawled note, then a stone tablet
   commorb: { ticks: 2, keepsDestination: true },
   "nuffs-study": { ticks: 2, keepsDestination: true }, // in combat
   shrink: { ticks: 3, keepsDestination: true }, // in combat

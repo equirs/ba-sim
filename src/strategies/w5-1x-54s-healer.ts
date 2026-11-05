@@ -114,7 +114,7 @@ function twentyFourHitpoints(h: HealerApi): number {
 
 // A food that misses 30.0 tries again for 30.6, which counts for the first call only if the healer's PID beats the
 // scroller's. Wrong food costs no hitpoints. A food of the second call lands the same poison hits up to 32.4, but then
-// the 36s gets only 6 foods and the wave ends at 57.0.
+// the 36s gets only 6 foods and the wave ends at 60.0.
 function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
   if (h.time > LAST_TWENTY_FOUR_SECOND_CLICK) {
     yield* h.feed(TWENTY_FOUR_SECOND_ID);

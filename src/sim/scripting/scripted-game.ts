@@ -213,9 +213,8 @@ export class ScriptedGame {
    * healer seat, since no other script poisons them.
    */
   get cleared(): boolean {
-    const { runners, healers } = this.game;
     const scriptHeals = this.players.some(({ role, script }) => role === "healer" && script !== null);
-    return runners.allDeadTick !== null && (!scriptHeals || healers.allDeadTick !== null);
+    return scriptHeals ? this.game.waveEndTick !== null : this.game.runners.allDeadTick !== null;
   }
 
   /** Plays on until the penance are dead, the wave is lost, or time runs out, calling `onTick` after each tick. */

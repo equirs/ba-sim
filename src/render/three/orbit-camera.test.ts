@@ -1,7 +1,7 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { facing, tileOf, toWorld } from "./coordinates";
-import { OrbitCamera } from "./orbit-camera";
+import { bindCameraDrag, OrbitCamera } from "./orbit-camera";
 
 describe("world coordinates", () => {
   it("put the game's north along -z", () => {
@@ -98,5 +98,37 @@ describe("orbit camera", () => {
     expect(camera.pitch).toBeGreaterThan(0);
     camera.drag(0, 10_000);
     expect(camera.pitch).toBeLessThan(Math.PI / 2);
+  });
+});
+
+describe("camera drag", () => {
+  const MIDDLE_HELD = 4;
+  const LEFT_HELD = 1;
+
+  function dragged() {
+    const canvas = Object.assign(new EventTarget(), { setPointerCapture: () => undefined });
+    const camera = new OrbitCamera();
+    bindCameraDrag(canvas as unknown as HTMLCanvasElement, camera);
+    const send = (type: string, clientX: number, buttons: number, button = -1) =>
+      canvas.dispatchEvent(Object.assign(new Event(type), { button, buttons, clientX, clientY: 0, pointerId: 1 }));
+    return { camera, send };
+  }
+
+  it("turns while a move reports the middle button held", () => {
+    const { camera, send } = dragged();
+    send("pointerdown", 0, MIDDLE_HELD, 1);
+    send("pointermove", 10, MIDDLE_HELD);
+    expect(camera.yaw).not.toBe(0);
+  });
+
+  it("stops once a move reports the middle button released, with no pointerup for it", () => {
+    const { camera, send } = dragged();
+    send("pointerdown", 0, MIDDLE_HELD, 1);
+    send("pointermove", 10, MIDDLE_HELD);
+    const { yaw } = camera;
+    send("pointermove", 20, LEFT_HELD);
+    send("pointerup", 20, 0, 0);
+    send("pointermove", 30, 0);
+    expect(camera.yaw).toBe(yaw);
   });
 });

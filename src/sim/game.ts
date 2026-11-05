@@ -99,6 +99,8 @@ export class Game {
   call: Food;
   /** The food the defender calls for the healer. */
   poisonCall: PoisonFood;
+  /** The first spawn check with every runner and healer dead, which a scroller's stall can push back. */
+  waveEndTick: number | null = null;
   ticks = 0;
 
   constructor(
@@ -124,13 +126,6 @@ export class Game {
     this.spawnLogs();
     this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
     this.announce(`---- Wave: ${options.wave} ----`);
-  }
-
-  /** Returns the tick the wave ends on, when every runner and healer is dead, or null before then. */
-  get waveEndTick(): number | null {
-    const { allDeadTick: runnersDead } = this.runners;
-    const { allDeadTick: healersDead } = this.healers;
-    return runnersDead === null || healersDead === null ? null : Math.max(runnersDead, healersDead);
   }
 
   get defender(): Player {
@@ -198,6 +193,9 @@ export class Game {
       this.poisonCall = nextCall(this.poisonCall, this.poisonCallRng, POISON_FOODS);
     }
     if (spawn) {
+      if (this.runners.allDeadTick !== null && this.healers.allDeadTick !== null) {
+        this.waveEndTick ??= this.ticks;
+      }
       this.spawnLogs();
       this.runners.spawnIfRoom(this);
       this.healers.spawnIfRoom(this);

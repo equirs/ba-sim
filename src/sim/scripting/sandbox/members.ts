@@ -62,6 +62,7 @@ export const PLAYER_MEMBERS = {
   "game.traps": "get",
   "game.runner": "read",
   "game.groundAt": "read",
+  "game.positionsOf": "read",
   "game.isWalkable": "read",
   "game.healerSpawnCanSee": "read",
   "me.position": "get",

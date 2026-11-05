@@ -79,7 +79,7 @@ export class CanvasRenderer implements GameView {
     }
     this.drawPlayer(playerAt, PALETTE.player);
     paintRunners(ctx, camera, game, { progress, showState: options.showRunnerState });
-    paintHealers(ctx, camera, frame);
+    paintHealers(ctx, camera, { ...frame, showCounts: options.showHealerCounts });
   }
 
   tileAt(point: Point): Tile {

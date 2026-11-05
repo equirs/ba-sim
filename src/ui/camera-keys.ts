@@ -21,7 +21,8 @@ export class CameraKeys {
         this.held.add(event.key);
       }
     });
-    window.addEventListener("keyup", (event) => this.held.delete(event.key));
+    // capture, since the timeline's shortcuts stop a Ctrl+arrow's keyup before it bubbles back to the window
+    window.addEventListener("keyup", (event) => this.held.delete(event.key), { capture: true });
     // keys released while another window has focus never send a keyup
     window.addEventListener("blur", () => this.held.clear());
   }

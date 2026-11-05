@@ -102,6 +102,12 @@ describe("spawn options", () => {
     expect(game.waveEndTick).toBeNull();
   });
 
+  it("ends the wave on a spawn check, not when the last penance dies", () => {
+    const options = { spawnRunners: false, spawnHealers: false };
+    expect(playTo(options, 9).waveEndTick).toBeNull();
+    expect(playTo(options, 10).waveEndTick).toBe(10);
+  });
+
   it("spawns no healers when they're off, and leaves runners to end the wave", () => {
     const game = playTo({ spawnHealers: false }, 40);
     expect(game.healers.list).toEqual([]);

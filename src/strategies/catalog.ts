@@ -14,6 +14,9 @@ import capeWaveFive from "./w5-cape-45s";
 import mainStallingWithCape from "./w5-cape-main";
 import waveSixFiftySeven from "./w6-57s";
 import waveSixSixty from "./w6-60s";
+import sixtySecondCollector from "./w6-60s-collector";
+import sixtySecondHealer from "./w6-60s-healer";
+import sixtySecondMain from "./w6-60s-main";
 import { COLLECTOR_TILE } from "./w9-75s";
 import multiLastWestRunner from "./w9-2a-last-west";
 import waveNineSeventyFive from "./w9-75s";
@@ -80,10 +83,15 @@ export const PRESETS: readonly Preset[] = [
   {
     name: "60s",
     wave: 6,
-    summary: "2x OS. Def starts east and lures 6s, multikill by 54",
+    summary:
+      "2x OS. Def starts east and lures 6s, dips 4e after Shir ms (Henke if 1st runner sw/ws), steps out to repair once heal is on (46,39) to block 42s, multikill at 54, or 57 if an earlier runner is late to the stack. Coll idles at start. Main waits at (16,45), goes to (46,38) at 42 to hold the 48s, picks one stall at 58.8 if the wave won't end by 60, then holds the wave end check with interfaces. Heal 3(18)-5-3-4 // 0-0-0-0-10-12, destroys other food, 3x Take + Stock-Up, rps after the call change",
     scrollOrder: "AAHCD",
     defender: { script: waveSixSixty },
-    teammates: { collector: { script: collectorWaiting } },
+    teammates: {
+      "main attacker": { script: sixtySecondMain },
+      healer: { script: sixtySecondHealer },
+      collector: { script: sixtySecondCollector },
+    },
   },
   {
     name: "75s",

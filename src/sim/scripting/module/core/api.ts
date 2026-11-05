@@ -54,6 +54,7 @@ export type StallName =
   | "magic-cape"
   | "thieving-cape"
   | "mind-shield"
+  | "stacked-interface"
   | "commorb"
   | "nuffs-study"
   | "shrink"
@@ -125,6 +126,8 @@ export interface RunnerView {
   /** The tick of the runner's 10-tick cycle, from 1 on the tick it spawns. */
   readonly cycleTick: number;
   readonly dying: boolean;
+  /** How long it has stood still. A dying runner dies at 3. */
+  readonly ticksStandingStill: number;
   readonly freeMovements: readonly Direction[];
 }
 
@@ -147,6 +150,8 @@ export interface HealerView {
   readonly maxHitpoints: number;
   /** The damage of the next poison hit, or 0 when not poisoned. */
   readonly poisonDamage: number;
+  /** The tick of the next poison hit, which a player in game can only time from its hitsplats. */
+  readonly nextPoisonHit: number;
   readonly spawnedOn: number;
   readonly dying: boolean;
 }
@@ -209,6 +214,15 @@ export interface GameView {
    * ```
    */
   groundAt(at: Tile): ItemView[];
+  /**
+   * Returns the tiles of the players in the role.
+   *
+   * @example
+   * ```ts
+   * const [healer] = d.game.positionsOf("healer");
+   * ```
+   */
+  positionsOf(role: Role): Tile[];
   /** Returns whether a player can stand on the tile. */
   isWalkable(at: Tile): boolean;
   /**

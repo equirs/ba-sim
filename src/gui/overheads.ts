@@ -1,6 +1,8 @@
 import type { Point } from "../render/camera";
 import type { ActorAnchor } from "../render/view";
 import type { Healer, HealerHit } from "../sim/healers/healer";
+import { drawnNpcs } from "../sim/npc-stacks";
+import type { Runner } from "../sim/runners/runner";
 import type { GuiCanvas } from "./gui-canvas";
 import { SPRITES } from "./sprites";
 
@@ -25,6 +27,8 @@ const SPLAT_OFFSETS: readonly Point[] = [
   { x: -15, y: -10 },
   { x: 15, y: -10 },
 ];
+const FOOD_COUNT_COLOR = "#00ff00";
+const FOOD_COUNT_ABOVE_BAR = 2;
 
 /** A hitsplat in its place around the actor. */
 export interface ShownSplat {
@@ -75,6 +79,29 @@ export function drawHealerOverheads(canvas: GuiCanvas, anchors: ReadonlyMap<Heal
     }
     shownSplats(healer.hits, cycle).forEach((splat) => drawSplat(canvas, anchor.middle, splat));
   });
+}
+
+/** Draws each healer's count of eaten food above its health bar's place. A stack shows only its drawn healer's count. */
+export function drawFoodCounts(
+  canvas: GuiCanvas,
+  anchors: ReadonlyMap<Healer, ActorAnchor>,
+  npcOrder: readonly (Runner | Healer)[],
+): void {
+  const drawn = new Set(drawnNpcs(npcOrder));
+  anchors.forEach((anchor, healer) => {
+    if (healer.foodsEaten > 0 && drawn.has(healer)) {
+      drawFoodCount(canvas, anchor.head, healer.foodsEaten);
+    }
+  });
+}
+
+function drawFoodCount({ ctx, assets }: GuiCanvas, head: Point, count: number): void {
+  const font = assets.fonts.plain11;
+  const text = String(count);
+  const barHeight = assets.sprites.get(SPRITES.healthBarFull)!.height;
+  const x = Math.round(head.x) - (font.width(text) >> 1);
+  const y = Math.round(head.y) + BAR_START - barHeight - FOOD_COUNT_ABOVE_BAR;
+  font.draw(ctx, [{ text, color: FOOD_COUNT_COLOR }], { x, y });
 }
 
 function drawHealthBar({ ctx, assets }: GuiCanvas, head: Point, hitpoints: number, maxHitpoints: number): void {

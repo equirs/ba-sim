@@ -31,12 +31,15 @@ export class Healer {
   nextSearchOn = 0;
   hitpoints: number;
   poisonDamage = 0;
+  /** How much poisoned food of the called type the healer has eaten. */
+  foodsEaten = 0;
   diedOn: number | null = null;
   /** Ticks until a dead healer leaves the arena. */
   despawnIn: number | null = null;
   readonly hits: HealerHit[] = [];
+  /** The tick of the next poison hit, which only lands if the healer is poisoned by then. */
+  nextPoisonOn: number;
   private poisonHits = 0;
-  private nextPoisonOn: number;
 
   constructor(
     /** The spawn order, which also orders healers' actions within a tick. */
@@ -83,6 +86,7 @@ export class Healer {
     if (!this.poisoned && tick >= this.nextPoisonOn) {
       this.nextPoisonOn = tick + POISON_INTERVAL;
     }
+    this.foodsEaten++;
     this.poisonDamage = FOOD_DAMAGE;
     this.poisonHits = 0;
     this.takeHit(FOOD_DAMAGE, tick);

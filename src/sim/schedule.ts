@@ -15,12 +15,13 @@ export interface ScheduledEvents {
 /**
  * The wave's spawn checks (every 6s) and call changes (30.6s, then every 30s), which the scroller's stalls delay. A
  * check or change due during a stall happens on the tick after it ends. Later spawn checks keep the delay, but call
- * changes go back to their usual ticks.
+ * changes go back to their usual ticks. Chained stalls hold a spawn check, but not a call change, which happens once the
+ * stall it came due in ends.
  */
 export class WaveSchedule {
   private stalledThrough = 0;
   private nextSpawn = SPAWN_INTERVAL;
-  private callChangeDue = false;
+  private callChangeOn: number | null = null;
 
   /** Stalls the wave for the ticks from `from`, e.g. the main's skillcape emote. */
   stall(from: number, ticks: number): void {
@@ -29,16 +30,17 @@ export class WaveSchedule {
 
   /** Returns what happens on the tick, which follows the last one advanced. */
   advance(tick: number): ScheduledEvents {
-    this.callChangeDue ||= isUsualCallChange(tick);
+    if (isUsualCallChange(tick)) {
+      this.callChangeOn = Math.max(tick, this.stalledThrough + 1);
+    }
+    const callChange = this.callChangeOn === tick;
     if (tick <= this.stalledThrough) {
-      return { spawn: false, callChange: false };
+      return { spawn: false, callChange };
     }
     const spawn = tick >= this.nextSpawn;
     if (spawn) {
       this.nextSpawn = tick + SPAWN_INTERVAL;
     }
-    const callChange = this.callChangeDue;
-    this.callChangeDue = false;
     return { spawn, callChange };
   }
 }

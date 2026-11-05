@@ -283,6 +283,20 @@ body {
   font-weight: 600;
 }
 
+.panel__info {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 3px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 11px;
+  line-height: 12px;
+  text-align: center;
+  color: var(--muted);
+  cursor: help;
+}
+
 .panel__field {
   display: flex;
   flex-direction: column;

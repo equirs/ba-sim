@@ -52,6 +52,7 @@ interface UnitFrame {
   readonly terrain: Terrain;
   readonly progress: number;
   readonly showState: boolean;
+  readonly showHealerCounts: boolean;
   readonly clientOverheads: boolean;
   /** The player whose client draws this view, which decides who a stack hides. */
   readonly player: Player;
@@ -161,13 +162,11 @@ export class Units {
     }));
     // a hidden healer's number would sit on top of the one over it
     const shown = healers.filter(({ body }) => body.visible || !frame.clientOverheads);
-    return [...labels, ...shown.map(({ label }) => label)];
+    return [...labels, ...shown.flatMap((healer) => healer.labels)];
   }
 
-  private placeHealer(
-    { game, player, terrain, progress, clientOverheads }: UnitFrame,
-    healer: Healer,
-  ): { readonly body: Mesh; readonly label: Label } {
+  private placeHealer(frame: UnitFrame, healer: Healer): { readonly body: Mesh; readonly labels: Label[] } {
+    const { game, player, terrain, progress } = frame;
     const body = this.healers.take();
     const center = actorAlong(healer, progress);
     body.position.copy(terrain.at(center));
@@ -177,18 +176,7 @@ export class Units {
     body.rotation.y = turn.radians;
     body.renderOrder = game.npcOrder(player).indexOf(healer);
     this.animators.get(body)?.show(this.poses.healer(game.ticks + progress, healer, turn));
-    const words = clientOverheads ? [String(healer.id)] : [`${healer.id}: ${healer.hitpoints}/${healer.maxHitpoints}`];
-    if (!clientOverheads && healer.lastHit !== null && game.ticks - healer.lastHit.tick < HEALER_EFFECT_TICKS) {
-      words.push(`-${healer.lastHit.amount}`);
-    }
-    return {
-      body,
-      label: {
-        text: words.join(" "),
-        at: terrain.at(center, clientOverheads ? LABEL_BELOW_OVERHEADS : HEALER_HEIGHT + 0.2),
-        color: PALETTE.runnerState,
-      },
-    };
+    return { body, labels: healerLabels(frame, healer, center) };
   }
 
   // runners moving in a stack overlap as in the client, which draws them in its list's order, so the last shows on top
@@ -245,6 +233,34 @@ export class Units {
 }
 
 // where a healer's target is drawn, which the healer keeps facing
+// the client's interface draws hitpoints, hits and food counts when it's loaded, so only the number shows here
+function healerLabels(
+  { game, terrain, clientOverheads, showHealerCounts }: UnitFrame,
+  healer: Healer,
+  center: Point,
+): Label[] {
+  const number = { text: String(healer.id), color: PALETTE.runnerState };
+  if (clientOverheads) {
+    return showHealerCounts ? [{ ...number, at: terrain.at(center, LABEL_BELOW_OVERHEADS) }] : [];
+  }
+  const hitpoints = `${healer.hitpoints}/${healer.maxHitpoints}`;
+  const words = [showHealerCounts ? `${healer.id}: ${hitpoints}` : hitpoints];
+  if (healer.lastHit !== null && game.ticks - healer.lastHit.tick < HEALER_EFFECT_TICKS) {
+    words.push(`-${healer.lastHit.amount}`);
+  }
+  const labels: Label[] = [
+    { text: words.join(" "), at: terrain.at(center, HEALER_HEIGHT + 0.2), color: PALETTE.runnerState },
+  ];
+  if (showHealerCounts && healer.foodsEaten > 0) {
+    labels.push({
+      text: String(healer.foodsEaten),
+      at: terrain.at(center, HEALER_HEIGHT + 0.2 + LINE_SPACING),
+      color: PALETTE.goodFood,
+    });
+  }
+  return labels;
+}
+
 function healerTargetAt({ target }: Healer, progress: number): Point | null {
   if (target === null) {
     return null;

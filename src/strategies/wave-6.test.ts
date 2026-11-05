@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { waveSeconds } from "../sim/schedule";
+import { npcCanSee } from "../sim/map/line-of-sight";
+import { waveSeconds, waveTick } from "../sim/schedule";
+import { HEALER_SCENARIOS } from "../sim/healers/healer-control";
+import { defenderScript } from "../sim/scripting/module/core/scripts";
+import { presetWave } from "../sim/scripting/preset";
 import { scriptOf } from "../sim/scripting/script-info";
 import type { Teammate } from "../sim/scripting/scripted-game";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
+import type { Tile } from "../sim/tile";
+import { preset } from "./catalog";
 import collectorWaiting from "./collector-waiting";
 import waveSixFiftySeven from "./w6-57s";
-import waveSixSixty from "./w6-60s";
 
 const teammates: Teammate[] = [{ seat: "collector", script: scriptOf(collectorWaiting) }];
 const results = sweep({ wave: 6, script: scriptOf(waveSixFiftySeven), depth: 1, teammates });
@@ -48,7 +53,7 @@ describe("57s wave 6", () => {
 });
 
 describe("60s wave 6", () => {
-  const options = { wave: 6, script: scriptOf(waveSixSixty), depth: 1, teammates };
+  const options = { ...presetWave(preset("60s")), depth: 1 };
   const end = (seed: number, movements: string) =>
     waveSeconds(play({ ...options, seed }, movements.split(" ")).allDeadTick!);
 
@@ -72,7 +77,157 @@ describe("60s wave 6", () => {
   });
 
   it("stays out of sight of the healers spawning at 12.0 and 24.0", () => {
-    const notes = sweep(options).flatMap((result) => result.notes);
+    const notes = sweep({ ...options, maxTicks: waveTick(27.0) }).flatMap((result) => result.notes);
     expect(notes.filter((note) => note.label.startsWith("seen"))).toEqual([]);
+  });
+
+  it("ends the wave by 60.0 on the recording's seed and on all south waves", () => {
+    const wave = (seed: number, movements: string) =>
+      waveSeconds(play({ ...options, depth: 2, seed }, movements.split(" ")).waveEndTick!);
+    expect(wave(1793902025263, "es e w e s s")).toBeLessThanOrEqual(60);
+    expect(wave(1, "s s s s s s")).toBeLessThanOrEqual(60);
+  });
+
+  it("keeps the collector, and the main until 42.0, out of the healer spawn's sight", () => {
+    const seen: string[] = [];
+    play(options, ["s", "s", "s", "s", "s", "s"], (game) => {
+      const hidden = game.participants.filter(
+        ({ role }) => role === "collector" || (role === "attacker" && waveSeconds(game.ticks) <= 42),
+      );
+      for (const { role, player } of hidden) {
+        if (npcCanSee(game.map, game.layout.healerSpawn, player.position)) {
+          seen.push(`${role} at ${player.position.x},${player.position.y} on tick ${game.ticks}`);
+        }
+      }
+    });
+    expect(seen).toEqual([]);
+  });
+
+  it("lands the 6s's last food at or after 18.0, and before the 18s's first", () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      let thirdOn: number | null = null;
+      let eighteenFirstOn: number | null = null;
+      play({ ...options, seed }, ["s", "s", "s", "s", "s", "s"], (game) => {
+        const eaten = (id: number) => game.healers.list.find((healer) => healer.id === id)?.foodsEaten ?? 0;
+        if (thirdOn === null && eaten(1) === 3) {
+          thirdOn = game.ticks;
+        }
+        if (eighteenFirstOn === null && eaten(3) === 1) {
+          eighteenFirstOn = game.ticks;
+        }
+      });
+      expect(waveSeconds(thirdOn!)).toBeGreaterThanOrEqual(18);
+      expect(eighteenFirstOn!).toBeGreaterThan(thirdOn!);
+    }
+  });
+
+  it("leaves the dispenser with at least 22 of the second call", () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      let most = 0;
+      play({ ...options, seed }, ["s", "s", "s", "s", "s", "s"], (game) => {
+        const { inventory } = game.participants.find(({ role }) => role === "healer")!.player;
+        if (waveSeconds(game.ticks) >= 40) {
+          most = Math.max(most, inventory.count(game.poisonCall));
+        }
+      });
+      expect(most).toBeGreaterThanOrEqual(22);
+    }
+  });
+
+  it("steps out to repair only with the healer player on the block", () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      let steppedOut = false;
+      play({ ...options, seed }, ["s", "s", "s", "s", "s", "s"], (game) => {
+        const { position } = game.defender;
+        if (!steppedOut && waveSeconds(game.ticks) >= 45 && position.x === 46 && position.y === 34) {
+          steppedOut = true;
+          const healer = game.participants.find(({ role }) => role === "healer")!.player.position;
+          expect(healer).toEqual({ x: 46, y: 39 });
+        }
+      });
+      expect(steppedOut).toBe(true);
+    }
+  });
+
+  it("brings the 42s onto the block spot before stepping out", () => {
+    for (let seed = 1; seed <= 8; seed++) {
+      let at: Tile | undefined;
+      play({ ...options, seed }, ["s", "s", "s", "s", "s", "s"], (game) => {
+        if (game.ticks === waveTick(48.0)) {
+          at = game.healers.list.find((healer) => healer.id === 5)?.position;
+        }
+      });
+      expect(at).toEqual({ x: 47, y: 39 });
+    }
+  });
+
+  it("picks one stall for a wave that would miss 60.0, and holds the check for the last death", () => {
+    const random = { ...options, healerControl: HEALER_SCENARIOS.random };
+    const result = play({ ...random, seed: 9 }, ["s", "s", "s", "s", "s", "s"]);
+    expect(result.notes.filter((note) => note.label.startsWith("extended"))).toHaveLength(1);
+    expect(result.waveEndTick).toBe(result.healersDeadTick);
+    expect(waveSeconds(result.waveEndTick!)).toBeLessThan(66);
+  });
+
+  it("holds the multikill until 57.0 when an earlier runner is late to the stack, and ends the wave at 61.8", () => {
+    const best = { ...options, healerControl: HEALER_SCENARIOS.best };
+    const result = play({ ...best, seed: 2 }, ["s", "e", "e", "s", "s", "s"]);
+    const labels = result.notes.map((note) => note.label);
+    expect(labels).toContain("held the multikill until 57.0");
+    expect(labels).toContain("extended the wave by 3 ticks");
+    expect(result.allDeadTick).toBe(waveTick(61.8));
+    expect(result.waveEndTick).toBe(waveTick(61.8));
+  });
+
+  it("steps south for the multikill, which leaves a last east runner's way to the stack clear", () => {
+    const best = { ...options, healerControl: HEALER_SCENARIOS.best };
+    for (let seed = 1; seed <= 8; seed++) {
+      const result = play({ ...best, seed }, ["w", "w", "s", "s", "s", "e"]);
+      expect(result.waveEndTick).toBe(waveTick(60.0));
+    }
+  });
+
+  it("doesn't hold the multikill for a last runner that goes west", () => {
+    const result = play({ ...options, seed: 1 }, ["s", "s", "s", "s", "s", "w"]);
+    expect(result.notes.map((note) => note.label)).not.toContain("held the multikill until 57.0");
+  });
+
+  it("doesn't extend a wave that ends by 60.0", () => {
+    const result = play({ ...options, seed: 1 }, ["s", "s", "s", "s", "s", "s"]);
+    expect(result.waveEndTick).toBe(waveTick(60.0));
+    expect(result.notes.filter((note) => note.label.startsWith("extended"))).toEqual([]);
+  });
+
+  // a defender off script leaves the 42s spawning late, which once sent the healer after rps instead
+  it("holds the block for the 42s and 48s before any rp, however the wave goes", () => {
+    const idle = defenderScript({
+      id: "idle",
+      name: "Idle",
+      role: "defender",
+      waves: [6],
+      *run(d) {
+        yield* d.waitUntilTime(600);
+      },
+    });
+    const earlyRps: string[] = [];
+    for (const healerControl of Object.values(HEALER_SCENARIOS)) {
+      const eaten = new Map<number, number>();
+      play(
+        { ...options, script: scriptOf(idle), healerControl, maxTicks: 120 },
+        ["s", "s", "s", "s", "s", "s"],
+        (game) => {
+          for (const healer of game.healers.list) {
+            const lastAlive = game.healers.deathTicks().slice(4).includes(null);
+            const callChanged = waveSeconds(game.ticks) > 60.6;
+            const ate = healer.foodsEaten > (eaten.get(healer.id) ?? 0);
+            if (ate && healer.id <= 4 && waveSeconds(game.ticks) >= 45 && lastAlive && !callChanged) {
+              earlyRps.push(`healer ${healer.id} on tick ${game.ticks}`);
+            }
+            eaten.set(healer.id, healer.foodsEaten);
+          }
+        },
+      );
+    }
+    expect(earlyRps).toEqual([]);
   });
 });

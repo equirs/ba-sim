@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nextCall } from "./calls";
 import { FOODS } from "./items";
 import { Rng } from "./rng";
-import { callTimerSeconds, WaveSchedule, waveSeconds, waveStamp, waveTick } from "./schedule";
+import { callTimerSeconds, WaveSchedule, waveSeconds, waveStamp, waveTick, type ScheduledEvents } from "./schedule";
 
 // returns the ticks up to `until` with a spawn check and with a call change
 function eventTicks(schedule: WaveSchedule, until: number, stalls: Record<number, number> = {}) {
@@ -62,6 +62,21 @@ describe("schedule", () => {
 
   it("pushes a spawn back a tick when a 1-tick stall starts on it", () => {
     expect(eventTicks(new WaveSchedule(), 40, { 20: 1 }).spawns).toEqual([10, 21, 31]);
+  });
+
+  it("holds a spawn check through chained stalls, but changes the call when the first ends", () => {
+    const schedule = new WaveSchedule();
+    const events = new Map<number, ScheduledEvents>();
+    for (let tick = 1; tick <= 104; tick++) {
+      if (tick === 100) {
+        schedule.stall(tick, 3);
+      } else if (tick === 103) {
+        schedule.stall(tick, 1);
+      }
+      events.set(tick, schedule.advance(tick));
+    }
+    expect(events.get(103)).toEqual({ spawn: false, callChange: true });
+    expect(events.get(104)).toEqual({ spawn: true, callChange: false });
   });
 
   it("pushes nothing back when no spawn check falls in the stall", () => {

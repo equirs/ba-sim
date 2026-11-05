@@ -38,6 +38,8 @@ export interface DisplayOptions {
   showGroundMarkers: boolean;
   /** Whether runners' true tiles are outlined, like RuneLite's NPC Indicators option. */
   showNpcTrueTiles: boolean;
+  /** Whether healers show their spawn number and how much poisoned food they have eaten. */
+  showHealerCounts: boolean;
   /** Whether the chatbox and side panel let the game show through, like the client's settings of those names. */
   transparentChatbox: boolean;
   /** Whether clicks on a transparent chatbox's messages reach the game, which the client also offers. */

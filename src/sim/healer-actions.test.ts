@@ -71,6 +71,18 @@ describe("healer role", () => {
     expect(target.hitpoints).toBeLessThanOrEqual(target.maxHitpoints - 8);
   });
 
+  it("counts only the called food a healer eats", () => {
+    const { game, target, player } = feeding();
+    const wrongFood = POISON_FOODS.find((food) => food !== game.poisonCall)!;
+    player.inventory.add(wrongFood);
+    player.interaction = { kind: "healer", id: target.id, food: wrongFood };
+    game.tick();
+    expect(target.foodsEaten).toBe(0);
+    player.interaction = { kind: "healer", id: target.id, food: game.poisonCall };
+    game.tick();
+    expect(target.foodsEaten).toBe(1);
+  });
+
   it("steps to a healer on a diagonal, which body blocks it against the wall", () => {
     const { game } = testGame({ wave: 5, seed: 3, healerControl: { all: { prefer: ["defender"] } } });
     game.defender.position = tile(45, 35);

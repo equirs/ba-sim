@@ -137,7 +137,7 @@ describe("the 1x 54s", () => {
     const result = play({ ...options, seed: 1 }, ["sw", "ws", "s", "s", "w"]);
     expect(result.notes.map((note) => note.label)).toContain("multikilled at 54.0 for a runner that came late");
     expect(result.allDeadTick).toBe(waveTick(57.0));
-    expect(result.waveEndTick).toBe(waveTick(57.0));
+    expect(result.waveEndTick).toBe(waveTick(60.0));
   });
 
   it("drops a Henke mainstack for a first runner that goes west and south", () => {
@@ -180,13 +180,13 @@ describe("the 1x 54s", () => {
     expect(result.waveEndTick).toBe(waveTick(54.0));
   });
 
-  it("gives the 24s a second call food after missing the 30.0 food, ending at 57.0", () => {
+  it("gives the 24s a second call food after missing the 30.0 food, ending at 60.0", () => {
     const result = play({ ...options, seed: 4 }, ["s", "s", "s", "s", "s"]);
     expect(result.notes.map((note) => note.label)).toContain(
       "missed the 30.0 food, so the 24s took a second call food",
     );
     expect(result.healerDeathTicks).toEqual([50.4, 36.0, 54.0, 54.0, 57.0].map(waveTick));
-    expect(result.waveEndTick).toBe(waveTick(57.0));
+    expect(result.waveEndTick).toBe(waveTick(60.0));
   });
 
   it("lands a missed 30.0 food at 30.6 when the healer acts before the scroller, ending at 54.0", () => {

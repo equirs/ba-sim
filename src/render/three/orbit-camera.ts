@@ -2,6 +2,8 @@ import { Vector3 } from "three";
 import type { CameraTurn, DisplayOptions } from "../view";
 
 const MIDDLE_BUTTON = 1;
+// the middle button's bit in a pointer event's `buttons`
+const MIDDLE_BUTTON_HELD = 4;
 
 // the client's camera, measured from frame logs, in fine units (128 to a tile) and angles of 16384 to a turn
 const FINE = 128;
@@ -133,14 +135,13 @@ export function bindCameraDrag(canvas: HTMLCanvasElement, orbit: OrbitCamera): v
     }
   });
   canvas.addEventListener("pointermove", (event) => {
+    // pointerup only reports the last button released, so it can miss the middle button when another is held
+    if ((event.buttons & MIDDLE_BUTTON_HELD) === 0) {
+      last = null;
+    }
     if (last !== null) {
       orbit.drag(event.clientX - last.x, event.clientY - last.y);
       last = { x: event.clientX, y: event.clientY };
-    }
-  });
-  canvas.addEventListener("pointerup", (event) => {
-    if (event.button === MIDDLE_BUTTON) {
-      last = null;
     }
   });
 }

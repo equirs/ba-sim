@@ -14,6 +14,7 @@ const DISPLAY_TOGGLES = {
   quality: "showFoodQuality",
   "called-food": "highlightCalledFood",
   "runner-state": "showRunnerState",
+  "healer-counts": "showHealerCounts",
   "predicted-path": "showPredictedPath",
   "damaged-traps": "outlineDamagedTraps",
   "take-meat-below-worms": "takeMeatBelowWorms",

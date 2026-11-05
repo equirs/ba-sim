@@ -1,6 +1,6 @@
 import { penanceStep } from "../penance-step";
 import type { TrapName } from "../commands";
-import type { Game } from "../game";
+import type { Game, Role } from "../game";
 import type { GroundItem } from "../ground-items";
 import type { Healer, HealerTarget } from "../healers/healer";
 import { nextDestination } from "../healers/healer-ai";
@@ -80,6 +80,10 @@ export class GameView implements BaSim.GameView {
     return this.#game.ground.at(at).map(viewItem);
   }
 
+  positionsOf(role: Role): Tile[] {
+    return this.#game.participants.filter((seat) => seat.role === role).map(({ player }) => player.position);
+  }
+
   isWalkable(at: Tile): boolean {
     return this.#game.map.isWalkable(at);
   }
@@ -125,6 +129,7 @@ function viewRunner(runner: Runner): RunnerView {
     destination: copyTile(runner.destination),
     target: runner.target === null ? null : viewItem(runner.target),
     cycleTick: runner.cycleTick,
+    ticksStandingStill: runner.ticksStandingStill,
     dying: runner.dying,
     freeMovements: [...runner.freeMovements],
   };
@@ -141,6 +146,7 @@ function viewHealer(game: Game, healer: Healer): HealerView {
     estimatedHitpoints: healer.estimatedHitpoints,
     maxHitpoints: healer.maxHitpoints,
     poisonDamage: healer.poisonDamage,
+    nextPoisonHit: healer.nextPoisonOn,
     spawnedOn: healer.spawnedOn,
     dying: healer.dying,
   };
