@@ -208,7 +208,7 @@ describe("trap repair", () => {
     input.push({ type: "interact", target: { kind: "trap", trap: "east" } });
     game.tick();
     expect(game.defender.activity).toBeNull();
-    expect(game.messages.at(-1)?.text).toBe("You need some logs to fix the trap.");
+    expect(game.messages.at(-1)?.text).toBe("You need some ordinary logs to fix the traps.");
   });
 
   it("needs a hammer when none is equipped", () => {

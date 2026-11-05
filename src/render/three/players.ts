@@ -8,6 +8,7 @@ import { PALETTE } from "../palette";
 import { animatedMesh, type CacheAnimations, type CacheModelName, type CacheModels } from "./cache-models";
 import type { Clickable } from "./clickbox";
 import { ActorTurning, stepAt, type TurnGoal } from "./actor-turning";
+import { AlchGraphics } from "./alch-graphics";
 import type { Animator } from "./model-animations";
 import { Pool } from "./pool";
 import { capsule } from "./stand-ins";
@@ -37,11 +38,14 @@ export class Players {
   private readonly hammers = new WeakMap<Mesh, Mesh>();
   private readonly poses = new UnitPoses();
   private readonly turning = new ActorTurning();
+  private readonly alchGraphics: AlchGraphics;
 
   constructor(
     private readonly models: CacheModels,
     private readonly animations: CacheAnimations,
   ) {
+    this.alchGraphics = new AlchGraphics(models, animations);
+    this.group.add(this.alchGraphics.group);
     this.pools = Object.fromEntries(
       ROLES.map((role) => [role, new Pool(this.group, () => this.create(role))]),
     ) as Record<Role, Pool<Mesh>>;
@@ -50,8 +54,10 @@ export class Players {
   /** Moves each player to where they are partway through the tick. */
   update(game: Game, terrain: Terrain, progress: number): void {
     const clickables: Clickable[] = [];
+    const bodies = new Map<Player, Mesh>();
     for (const [index, { player, role }] of game.participants.entries()) {
       const mesh = this.pools[role].take();
+      bodies.set(player, mesh);
       clickables.push({ mesh, target: { kind: "player", index } });
       const steps = player.stepsThisTick;
       const at = positionAlong(player.previousPosition, steps, progress);
@@ -69,6 +75,7 @@ export class Players {
       }
     }
     ROLES.forEach((role) => this.pools[role].finish());
+    this.alchGraphics.update(bodies, game.ticks + progress);
     this.clickables = clickables;
   }
 

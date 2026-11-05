@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
-import { itemOptions, menuLabel, menuOptions, selectedItemText } from "./menu-options";
+import { castOptions, itemOptions, menuLabel, menuOptions, selectedItemText, selectedSpellText } from "./menu-options";
 
 describe("menu options", () => {
   it("lists the targets under the pointer above walking to the tile there", () => {
@@ -178,5 +178,21 @@ describe("item options", () => {
   it("offers nothing for the horns, whose calls aren't simulated", () => {
     expect(actions("horn")).toEqual([]);
     expect(actions("healer-horn")).toEqual([]);
+  });
+});
+
+describe("casting on an item", () => {
+  it("writes the line as the client does, and queues the cast", () => {
+    const [option] = castOptions(["healer-horn"], 0, "high");
+    expect(menuLabel(option!)).toBe("Cast High Level Alchemy -> Healer horn");
+    expect(option?.command).toEqual({ type: "alch", spell: "high", slot: 0 });
+  });
+
+  it("offers nothing on an empty slot", () => {
+    expect(castOptions([null], 0, "low")).toEqual([]);
+  });
+
+  it("shows the spell in the mouseover text with nothing to cast it on", () => {
+    expect(menuLabel(selectedSpellText("low"))).toBe("Cast Low Level Alchemy ->");
   });
 });

@@ -1,4 +1,5 @@
 import { EMOTES } from "./emote-list";
+import { isAlchemy, SPELLS } from "./spell-list";
 
 // interface sprite ids in the game cache, which the GUI export writes as dev/cache-gui/sprite-<id>.png
 
@@ -32,6 +33,8 @@ export const SPRITES = {
   poisonHitsplat: 1360,
   healthBarFull: 2176,
   healthBarEmpty: 2177,
+  radioOff: 8383,
+  radioOn: 8384,
 } as const;
 
 /** The chatbox scrollbar's parts, which the transparent chatbox draws in white. */
@@ -74,6 +77,24 @@ export const FRAMED_SPRITES = {
   mapMarker: [422, 4],
 } as const;
 
+/** The first of each state's nine filter button pieces, which run in order (client scripts 835 and 836). */
+export const FILTER_BUTTON_SPRITES = { off: 1141, on: 1150 } as const;
+
+/** The spellbook filter panel's stone border (client script 770). */
+export const FILTER_BORDER_SPRITES = {
+  top: 987,
+  left: 988,
+  bottom: 989,
+  right: 990,
+  topLeft: 991,
+  topRight: 992,
+  bottomLeft: 993,
+  bottomRight: 994,
+  rule: 995,
+  ruleLeft: 996,
+  ruleRight: 997,
+} as const;
+
 /** The side panel's tab icons, left to right: combat to magic on top, then clan chat to music below. */
 export const TAB_ICONS = {
   top: [168, 898, 899, 900, 901, 902, 903],
@@ -90,4 +111,10 @@ export const ALL_SPRITES: readonly number[] = [
   ...Object.values(SCROLLBAR_SPRITES).flatMap((parts) => Object.values(parts)),
   ...Object.values(PANEL_BORDER_SPRITES).flatMap((parts) => Object.values(parts)),
   ...EMOTES.map((emote) => emote.sprite),
+  ...Object.values(FILTER_BORDER_SPRITES),
+  ...Object.values(FILTER_BUTTON_SPRITES).flatMap((first) => Array.from({ length: 9 }, (_, i) => first + i)),
+  // the icons a spell can draw: the rest of the book is never castable, so its lit icons aren't exported
+  ...SPELLS.flatMap((spell) =>
+    !spell.needsRunes || isAlchemy(spell) ? Object.values(spell.icons) : [spell.icons.off, spell.icons.largeOff],
+  ),
 ];

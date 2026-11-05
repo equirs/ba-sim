@@ -118,7 +118,7 @@ export class ViewInput {
     if (event.button === 0) {
       this.menu.close();
       const top = options[0];
-      this.parts.selection.current = null;
+      this.parts.selection.clear();
       if (top !== undefined) {
         this.choose(top);
         if (top.command !== null) {
@@ -142,7 +142,7 @@ export class ViewInput {
       gui.menu.close();
       // the client ends a selection on any line it runs, Cancel included
       if (entry !== null) {
-        this.parts.selection.current = null;
+        this.parts.selection.clear();
       }
       entry?.select();
       if (entry?.command !== undefined) {
@@ -154,13 +154,13 @@ export class ViewInput {
       return false;
     }
     if (gui.pressTab(point)) {
-      this.parts.selection.current = null;
+      this.parts.selection.clear();
       return true;
     }
     // a click on the minimap walks there at once, without a menu option
     const mapped = gui.minimapTileAt(point);
     if (mapped !== null) {
-      this.parts.selection.current = null;
+      this.parts.selection.clear();
       this.parts.timeline.push({ type: "walk", target: mapped });
       return true;
     }
@@ -197,7 +197,7 @@ export class ViewInput {
   // any click ends a selection, which the item clicked may then take up
   private clickItem(point: Point, shift: boolean): void {
     const top = this.optionsAt(point, shift)[0];
-    this.parts.selection.current = null;
+    this.parts.selection.clear();
     if (top !== undefined) {
       this.choose(top);
     }
@@ -207,6 +207,11 @@ export class ViewInput {
   private choose(option: MenuOption): void {
     const { selection, timeline } = this.parts;
     selection.choose(option, timeline.shownInventory);
+    option.act?.();
+    // as in the client, a spell cast on items opens the inventory (client script 2617)
+    if (option.selectSpell !== undefined) {
+      this.parts.gui()?.showTab("inventory");
+    }
     if (option.command !== null) {
       timeline.push(option.command);
     }
@@ -264,6 +269,7 @@ export class ViewInput {
         shift,
         seat: timeline.seat,
         selectedSlot: this.parts.selection.slot,
+        selectedSpell: this.parts.selection.spell,
       });
     }
     const selected = this.parts.selection.current?.item ?? null;
@@ -274,6 +280,10 @@ export class ViewInput {
       selected,
       takeMeatBelowWorms: this.parts.display.takeMeatBelowWorms,
     });
+    // alchemy only targets items, so the game view just offers walking
+    if (this.parts.selection.spell !== null) {
+      return options.filter((option) => option.command?.type === "walk");
+    }
     return shift ? shiftWalk(options) : options;
   }
 

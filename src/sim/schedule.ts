@@ -64,6 +64,11 @@ export function waveSeconds(tick: number): number {
   return tick * 0.6;
 }
 
+/** Returns the tick's wave time as chat lines write it, e.g. "[28.8]". */
+export function waveStamp(tick: number): string {
+  return `[${waveSeconds(tick).toFixed(1)}]`;
+}
+
 /** Returns the tick the wave timer shows the time on, which counts in 0.6s steps. */
 export function waveTick(seconds: number): number {
   return Math.round(seconds / 0.6);

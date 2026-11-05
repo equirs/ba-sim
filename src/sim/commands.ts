@@ -4,6 +4,9 @@ import type { Tile } from "./tile";
 
 export type TrapName = "east" | "west";
 
+/** The alchemy spells the healer's explorer's ring casts. */
+export type AlchSpell = "low" | "high";
+
 /** Scenery the sim only knows from the client's scene, on the tiles it covers. */
 export interface SceneObject {
   readonly kind: "object";
@@ -47,6 +50,8 @@ export type Command =
   | { readonly type: "swap"; readonly from: number; readonly to: number }
   /** Uses one inventory item on another. */
   | { readonly type: "use-item"; readonly from: number; readonly to: number }
+  /** Casts alchemy on an inventory item. */
+  | { readonly type: "alch"; readonly spell: AlchSpell; readonly slot: number }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" };

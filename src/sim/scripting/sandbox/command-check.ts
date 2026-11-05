@@ -20,6 +20,7 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   destroy: (command) => isSlot(command.slot),
   swap: (command) => isSlot(command.from) && isSlot(command.to),
   "use-item": (command) => isSlot(command.from) && isSlot(command.to),
+  alch: (command) => (command.spell === "low" || command.spell === "high") && isSlot(command.slot),
   stall: (command) => typeof command.stall === "string" && Object.hasOwn(STALLS, command.stall),
   emote: () => true,
   "toggle-run": () => true,

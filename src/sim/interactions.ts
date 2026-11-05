@@ -128,7 +128,7 @@ function readyToOperate(game: Game, player: Player, target: Placed): boolean {
   if (!inRange(game, player, target)) {
     if (player.destination === null) {
       player.interaction = null;
-      game.message("I can't reach that!");
+      game.message("I can't reach that!", player);
     }
     return false;
   }

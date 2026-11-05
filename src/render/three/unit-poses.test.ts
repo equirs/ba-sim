@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFENDER_DISPENSER } from "../../sim/arena-layout";
+import { Player } from "../../sim/player";
 import { testGame } from "../../sim/test-game";
 import { tile } from "../../sim/tile";
 import type { ActorTurn } from "./actor-turning";
@@ -62,5 +63,34 @@ describe("turning poses", () => {
     const healer = game.healers.list[0]!;
     expect(new UnitPoses().healer(1, healer, turn(null, true)).clip).toBe("walk");
     expect(new UnitPoses().healer(1, healer, turn(null)).clip).toBe("stand");
+  });
+});
+
+describe("sequences played over movement", () => {
+  const blended = toClips({
+    "high-alch": { lengths: [60], frames: [], blends: { stand: [[[0]]], walk: [[[0]]] } },
+    walk: { lengths: [30], frames: [[0]] },
+    stand: { lengths: [30], frames: [[0]] },
+  });
+
+  function caster(steps: number) {
+    const player = new Player(tile(5, 5));
+    player.animation = { kind: "high-alch", tick: 10 };
+    player.stepsThisTick = Array.from({ length: steps }, (_, i) => tile(5, 6 + i));
+    return player;
+  }
+
+  it("keeps the movement pose under the sequence", () => {
+    const pose = new UnitPoses().player(11, caster(1), blended);
+    expect(pose.clip).toBe("walk");
+    expect(pose.over).toEqual({ clip: "high-alch", seconds: expect.closeTo(0.6) });
+  });
+
+  it("stands under the sequence when not moving", () => {
+    expect(new UnitPoses().player(10, caster(0), blended).clip).toBe("stand");
+  });
+
+  it("ends when the sequence does", () => {
+    expect(new UnitPoses().player(13, caster(0), blended).over).toBeUndefined();
   });
 });

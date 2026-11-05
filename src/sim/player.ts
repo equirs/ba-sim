@@ -6,7 +6,12 @@ import { sameTile, type Tile } from "./tile";
 import type { Trap } from "./trap";
 
 /** An action animation, which teammates see too. A reach is a pickup from an adjacent tile. */
-export type PlayerAnimation = { readonly kind: "stock" | "repair" | "emote" | "reach"; readonly tick: number };
+export type PlayerAnimation = { readonly kind: ActionAnimation; readonly tick: number };
+
+type ActionAnimation = "stock" | "repair" | "emote" | "reach" | "low-alch" | "high-alch";
+
+// the client plays these over the player's movement, so a step doesn't end them
+const PLAYS_WHILE_MOVING: ReadonlySet<ActionAnimation> = new Set(["low-alch", "high-alch"]);
 
 /** Something that freezes the player through the tick it finishes on, e.g. a repair or a skillcape emote. */
 export type Activity =
@@ -28,6 +33,8 @@ export class Player {
   /** Each tile entered this tick, in order. */
   stepsThisTick: Tile[] = [];
   movedLastTick = false;
+  /** The tick the player last cast alchemy, which reopens the client's spellbook tab. */
+  alchedOn: number | null = null;
   readonly inventory = new Inventory();
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
@@ -106,13 +113,13 @@ export class Player {
     return true;
   }
 
-  /** Takes up to two steps along the path when running, or one when walking. A step ends any action animation. */
+  /** Takes up to two steps along the path when running, or one when walking. A step ends most action animations. */
   move(map: CollisionMap): void {
     const steps = this.running ? 2 : 1;
     for (let i = 0; i < steps && this.checkpoints.length > 0; i++) {
       this.step(map, this.checkpoints[0]!);
     }
-    if (this.stepsThisTick.length > 0) {
+    if (this.stepsThisTick.length > 0 && this.animation !== null && !PLAYS_WHILE_MOVING.has(this.animation.kind)) {
       this.animation = null;
     }
   }

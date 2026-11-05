@@ -1,20 +1,30 @@
 import type { Point } from "../render/camera";
 import type { ActorAnchor, DisplayOptions } from "../render/view";
-import type { Command } from "../sim/commands";
+import type { AlchSpell, Command } from "../sim/commands";
 import type { Game } from "../sim/game";
 import type { Healer } from "../sim/healers/healer";
 import type { Player } from "../sim/player";
-import type { Seat } from "../sim/scroll-order";
+import { SEAT_ROLES, type Seat } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
 import type { ItemKind } from "../sim/items";
 import type { MenuEntry } from "../ui/context-menu";
 import { ItemDrag } from "../ui/item-drag";
-import { itemOptions, selectedItemText, type MenuOption } from "../ui/menu-options";
+import {
+  castOptions,
+  itemOptions,
+  selectedItemText,
+  selectedSpellText,
+  type MenuOption,
+  type MenuText,
+} from "../ui/menu-options";
 import { drawBaWidget } from "./ba-widget";
 import { drawChatbox, inChatbox } from "./chatbox";
 import { ClickCross } from "./click-cross";
 import type { GuiAssets } from "./gui-assets";
 import { Minimap } from "./minimap";
+import { SpellFilters } from "./spell-filters";
+import type { BookOwner } from "./spellbook-layout";
+import { SpellbookTab } from "./spellbook-tab";
 import { drawCursorTooltip, drawMouseover } from "./mouseover";
 import { drawHealerOverheads } from "./overheads";
 import { RightClickMenu } from "./right-click-menu";
@@ -28,8 +38,6 @@ type Slots = readonly (ItemKind | null)[];
 
 // how long a replayed inventory click holds its item down
 const REPLAYED_PRESS_MS = 100;
-// the name on the chatbox's input line, since the sim has no account
-const PLAYER_NAME = "Defender";
 
 /** What a click on the interface acts on: the inventory as shown, and the seat played. */
 export interface InterfaceClick {
@@ -38,18 +46,25 @@ export interface InterfaceClick {
   readonly seat: Seat;
   /** The slot of the item selected to use on something. */
   readonly selectedSlot: number | null;
+  /** The spell selected to cast on an item. */
+  readonly selectedSpell: AlchSpell | null;
 }
 
 /** What the interface shows this frame. */
 export interface GuiFrame {
   readonly game: Game;
   readonly player: Player;
+  /** The player's name on the chatbox's input line, which stands in for an account's. */
+  readonly name: string;
+  readonly seat: Seat;
   /** How far the current tick has advanced, from 0 to 1. */
   readonly progress: number;
   readonly msSinceTick: number;
   readonly slots: Slots;
   /** The slot of the item selected to use on something. */
   readonly selectedSlot: number | null;
+  /** The spell selected to cast on an item. */
+  readonly selectedSpell: AlchSpell | null;
   readonly pointer: Point | null;
   /** The options under the pointer, the left-click one first. */
   readonly options: readonly MenuOption[];
@@ -75,12 +90,21 @@ export class ClientGui {
   private replayedPress: { readonly slot: number; readonly until: number } | null = null;
   private pickedTab: SideTab | null = "inventory";
   private emoteScroll = 0;
+  private readonly spellbook: SpellbookTab;
+  // the cast that last reopened the spellbook, so it only reopens once
+  private lastAlch: { readonly player: Player; readonly tick: number } | null = null;
 
   constructor(
     area: HTMLElement,
     private readonly assets: GuiAssets,
     private readonly display: DisplayOptions,
+    storage: Storage | null,
   ) {
+    const filterSets = {
+      healer: new SpellFilters(storage, "ba-sim.spell-filters.healer", ["combat", "teleport"]),
+      others: new SpellFilters(storage, "ba-sim.spell-filters.others"),
+    };
+    this.spellbook = new SpellbookTab(filterSets, assets.fonts.plain11);
     this.canvas = document.createElement("canvas");
     this.canvas.className = "view__gui";
     area.append(this.canvas);
@@ -104,6 +128,8 @@ export class ClientGui {
       this.replayedPress = { slot: command.from, until: now + REPLAYED_PRESS_MS };
     } else if (command.type === "use-item") {
       this.replayedPress = { slot: command.to, until: now + REPLAYED_PRESS_MS };
+    } else if (command.type === "alch") {
+      this.replayedPress = { slot: command.slot, until: now + REPLAYED_PRESS_MS };
     } else if (point !== null && !this.covers(point)) {
       this.cross.show(command, point, now);
     }
@@ -145,6 +171,16 @@ export class ClientGui {
     return tab !== null;
   }
 
+  /** Opens the tab for its function key, which acts like clicking the tab's icon. */
+  pressTabKey(tab: SideTab): void {
+    this.pickedTab = tab === this.openTab() && this.panel().tabsClose ? null : tab;
+  }
+
+  /** Opens the tab. */
+  showTab(tab: SideTab): void {
+    this.pickedTab = tab;
+  }
+
   /** Scrolls the list under the point by wheel notches, and returns whether there was one. */
   scroll(point: Point, notches: number): boolean {
     if (this.openTab() !== "emotes" || !inEmotesTab(this.panel().content, point)) {
@@ -160,38 +196,29 @@ export class ClientGui {
   }
 
   /** Returns the options of the interface under the point. With an item selected, only other items take it. */
-  optionsAt(point: Point, { slots, shift, seat, selectedSlot }: InterfaceClick): MenuOption[] {
+  optionsAt(point: Point, { slots, shift, seat, selectedSlot, selectedSpell }: InterfaceClick): MenuOption[] {
+    if (this.openTab() === "spellbook" && tabAt(this.panel(), point) === null) {
+      return selectedSlot !== null ? [] : this.spellbook.optionsAt(this.panel().content, point, this.bookOwner(seat));
+    }
     if (this.openTab() === "emotes") {
       const emote = emoteAt(this.panel().content, point, this.emoteScroll);
       return emote === null || selectedSlot !== null ? [] : emoteOptions(emote, seat);
     }
     const slot = this.slotAt(point);
-    return slot === null ? [] : itemOptions(slots, slot, shift, selectedSlot);
+    if (slot === null) {
+      return [];
+    }
+    return selectedSpell === null
+      ? itemOptions(slots, slot, shift, selectedSlot)
+      : castOptions(slots, slot, selectedSpell);
   }
 
   /** Draws the interface, with tooltips for the options under the pointer while the menu is closed. */
-  render({
-    game,
-    player,
-    progress,
-    msSinceTick,
-    slots,
-    selectedSlot,
-    pointer,
-    options,
-    yaw,
-    destination,
-    healerAnchors,
-  }: GuiFrame): void {
+  render(frame: GuiFrame): void {
+    const { game, player, name, progress, msSinceTick, pointer, yaw, destination, healerAnchors } = frame;
+    this.reopenSpellbook(player, game.ticks);
     const view = this.size();
-    const ratio = window.devicePixelRatio || 1;
-    if (
-      this.canvas.width !== Math.round(view.width * ratio) ||
-      this.canvas.height !== Math.round(view.height * ratio)
-    ) {
-      this.canvas.width = Math.round(view.width * ratio);
-      this.canvas.height = Math.round(view.height * ratio);
-    }
+    const ratio = this.fitCanvas(view);
     const canvas: GuiCanvas = { ctx: this.ctx, assets: this.assets, view };
     this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     // the client's art is pixel art, so it scales without blurring
@@ -205,38 +232,61 @@ export class ClientGui {
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });
     drawChatbox(canvas, {
       messages: game.messages.filter(({ to }) => to === null || to === player),
-      name: PLAYER_NAME,
+      name,
       pointer: this.menu.isOpen ? null : pointer,
       transparent: this.display.transparentChatbox,
+      messageTimes: this.display.showMessageTimes,
       scrollbarLeft: this.display.chatScrollbarLeft,
     });
-    const highlighted = this.display.highlightCalledFood ? game.calledFood(player) : null;
-    drawSidePanel(canvas, this.panel(), {
-      tab: this.openTab(),
-      emoteScroll: this.emoteScroll,
-      slots,
-      held: this.drag.held ?? this.replayedHold(now),
-      selected: selectedSlot,
-      highlighted,
-      transparent: this.display.transparentSidePanel,
-    });
+    this.drawPanelTab(canvas, frame, now);
     if (this.menu.isOpen) {
       if (pointer !== null) {
         this.menu.hover(pointer, now);
       }
       this.menu.draw(canvas, pointer);
     } else {
-      this.drawHoverText(canvas, options, pointer, selectedSlot === null ? null : (slots[selectedSlot] ?? null));
+      const { slots, selectedSlot, selectedSpell, options } = frame;
+      this.drawHoverText(canvas, options, pointer, selectionText(slots, selectedSlot, selectedSpell));
     }
+  }
+
+  private drawPanelTab(canvas: GuiCanvas, frame: GuiFrame, now: number): void {
+    const { game, player, seat, slots, selectedSlot, selectedSpell, pointer } = frame;
+    drawSidePanel(canvas, this.panel(), {
+      tab: this.openTab(),
+      emoteScroll: this.emoteScroll,
+      slots,
+      held: this.drag.held ?? this.replayedHold(now),
+      selected: selectedSlot,
+      highlighted: this.display.highlightCalledFood ? game.calledFood(player) : null,
+      transparent: this.display.transparentSidePanel,
+      spellbook: this.spellbook,
+      spellbookFrame: {
+        owner: this.bookOwner(seat),
+        selected: selectedSpell,
+        pointer: this.menu.isOpen ? null : pointer,
+      },
+    });
+  }
+
+  // keeps the canvas at the view's size in device pixels, and returns the pixels per client pixel
+  private fitCanvas(view: Size): number {
+    const ratio = window.devicePixelRatio || 1;
+    const [width, height] = [Math.round(view.width * ratio), Math.round(view.height * ratio)];
+    if (this.canvas.width !== width || this.canvas.height !== height) {
+      this.canvas.width = width;
+      this.canvas.height = height;
+    }
+    return ratio;
   }
 
   private drawHoverText(
     canvas: GuiCanvas,
     options: readonly MenuOption[],
     pointer: Point | null,
-    selectedItem: ItemKind | null,
+    selection: MenuText | null,
   ): void {
-    drawMouseover(canvas, options, selectedItem === null ? null : selectedItemText(selectedItem));
+    drawMouseover(canvas, options, selection);
     if (pointer !== null && this.display.mouseTooltips) {
       drawCursorTooltip(canvas, options, pointer);
     }
@@ -257,9 +307,32 @@ export class ClientGui {
   }
 
   // a layout whose tabs can't close opens the inventory when switched to with the panel closed
+  // the server reopens the spellbook as a cast lands
+  private reopenSpellbook(player: Player, tick: number): void {
+    const seen = this.lastAlch?.player === player && this.lastAlch.tick === tick;
+    if (player.alchedOn === tick && !seen) {
+      this.lastAlch = { player, tick };
+      this.pickedTab = "spellbook";
+    }
+  }
+
+  // the sim gives only healers the explorer's ring, and the order setting is theirs
+  private bookOwner(seat: Seat): BookOwner {
+    const healer = SEAT_ROLES[seat] === "healer";
+    return { hasRing: healer, lowAlchFirst: healer && this.display.lowAlchFirst };
+  }
+
   private openTab(): SideTab | null {
     return this.pickedTab ?? (this.panel().tabsClose ? null : "inventory");
   }
+}
+
+function selectionText(slots: Slots, selectedSlot: number | null, spell: AlchSpell | null): MenuText | null {
+  if (spell !== null) {
+    return selectedSpellText(spell);
+  }
+  const item = selectedSlot === null ? null : (slots[selectedSlot] ?? null);
+  return item === null ? null : selectedItemText(item);
 }
 
 // emotes the sim plays: the zombie hand as a short stall, and the skill cape as a Herblore cape a teammate wears

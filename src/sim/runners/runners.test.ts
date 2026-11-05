@@ -210,6 +210,54 @@ describe("runner eating", () => {
     expect(game.traps.east.charges).toBe(1);
   });
 
+  describe("game messages", () => {
+    const BROKE = "A Penance Runner broke the trap to the east!";
+    const allDead = (stamp: string) =>
+      `All of the Penance @mes_hl_blu@Runners</col> have been killed! @mes_hl_blu@${stamp}</col>`;
+    const brokeMessages = (game: Game) => game.messages.filter(({ text }) => text === BROKE);
+
+    // kills a runner at the trap, and returns the tick it died
+    function killAtTrap(game: Game): number {
+      const food = placeFood(game, tile(EAST_TRAP.x, EAST_TRAP.y + 1), true);
+      const runner = runnerHeadingFor(game, food.tile, food);
+      runner.ticksStandingStill = 2;
+      runner.dying = true;
+      game.tick();
+      return runner.diedOn!;
+    }
+
+    it("tells only the defender when a runner takes the trap's last charge, as it dies", () => {
+      const { game } = testGame();
+      game.traps.east.charges = 1;
+      const died = killAtTrap(game);
+      expect(brokeMessages(game)).toEqual([{ tick: died, text: BROKE, to: game.defender }]);
+    });
+
+    it("stays quiet while the trap keeps a charge", () => {
+      const { game } = testGame();
+      killAtTrap(game);
+      expect(brokeMessages(game)).toEqual([]);
+    });
+
+    it("counts a charge a leaving runner hasn't spent yet", () => {
+      const { game } = testGame();
+      killAtTrap(game);
+      expect(game.traps.east.charges).toBe(2);
+      killAtTrap(game);
+      expect(brokeMessages(game)).toHaveLength(1);
+    });
+
+    it("tells everyone when the last runner dies, after the trap message", () => {
+      const { game } = testGame();
+      game.traps.east.charges = 1;
+      game.runners.killed = game.runners.counts.total - 1;
+      const died = killAtTrap(game);
+      const text = allDead(`[${(died * 0.6).toFixed(1)}]`);
+      expect(game.messages.slice(-2).map((message) => message.text)).toEqual([BROKE, text]);
+      expect(game.messages.at(-1)).toEqual({ tick: died, text, to: null });
+    });
+  });
+
   it("survives good food at a broken trap", () => {
     const { game } = testGame();
     game.traps.east.charges = 0;

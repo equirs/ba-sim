@@ -1,4 +1,5 @@
 import type { Game } from "../game";
+import { waveStamp } from "../schedule";
 import { healerCounts, type HealerCounts } from "../waves";
 import { Healer } from "./healer";
 import { DESPAWN_TICKS } from "./healer-ai";
@@ -36,6 +37,11 @@ export class Healers {
     healer.target = null;
     this.alive--;
     this.killed++;
+    if (this.killed >= this.counts.total) {
+      game.announce(
+        `All of the Penance @mes_hl_gre@Healers</col> have been killed! @mes_hl_gre@${waveStamp(game.ticks)}</col>`,
+      );
+    }
   }
 
   /** Returns the healer that spawned with the id, unless it has died. */

@@ -14,16 +14,32 @@ export type ClipName =
   | "stock"
   | "emote"
   | "reach"
+  | "low-alch"
+  | "high-alch"
   | "death"
   | "play";
 
 /** The animations the cache export wrote for a model: each frame's vertices, held for its length in client cycles. */
-export type ExportedAnimations = Partial<Record<ClipName, { readonly lengths: number[]; readonly frames: number[][] }>>;
+export type ExportedAnimations = Partial<
+  Record<
+    ClipName,
+    {
+      readonly lengths: number[];
+      readonly frames: number[][];
+      readonly blends?: Partial<Record<BlendPose, number[][][]>>;
+    }
+  >
+>;
+
+/** The movement poses a sequence is baked over. */
+export type BlendPose = "stand" | "walk" | "run";
 
 export interface Clip {
   readonly lengths: readonly number[];
   readonly frames: readonly Float32Array[];
   readonly seconds: number;
+  /** A sequence the client plays over movement: its frames over each pose's, by sequence frame, then pose frame. */
+  readonly blends?: Partial<Record<BlendPose, readonly (readonly Float32Array[])[]>>;
 }
 
 export interface ModelAnimations {
@@ -34,15 +50,24 @@ export interface ModelAnimations {
 
 export function toClips(exported: ExportedAnimations): Partial<Record<ClipName, Clip>> {
   const clips: Partial<Record<ClipName, Clip>> = {};
-  for (const [name, { lengths, frames }] of Object.entries(exported)) {
+  for (const [name, { lengths, frames, blends }] of Object.entries(exported)) {
     const cycles = lengths.reduce((sum, length) => sum + length, 0);
     clips[name as ClipName] = {
       lengths,
       frames: frames.map((frame) => new Float32Array(frame)),
       seconds: cycles * CYCLE_SECONDS,
+      ...(blends === undefined ? {} : { blends: toBlends(blends) }),
     };
   }
   return clips;
+}
+
+function toBlends(blends: Partial<Record<BlendPose, number[][][]>>): NonNullable<Clip["blends"]> {
+  const converted: Partial<Record<BlendPose, readonly (readonly Float32Array[])[]>> = {};
+  for (const [pose, rows] of Object.entries(blends)) {
+    converted[pose as BlendPose] = rows.map((row) => row.map((frame) => new Float32Array(frame)));
+  }
+  return converted;
 }
 
 /** What a model is doing: a clip, and how far into it. Clips that don't loop hold their last frame. */
@@ -50,6 +75,8 @@ export interface Pose {
   readonly clip: ClipName;
   readonly seconds: number;
   readonly loop: boolean;
+  /** A sequence playing over the clip, and how far into it. */
+  readonly over?: { readonly clip: ClipName; readonly seconds: number };
 }
 
 /**
@@ -65,17 +92,36 @@ export class Animator {
   ) {}
 
   /** Shows the pose's frame, or the model's own shape when it has no such clip. */
-  show({ clip, seconds, loop }: Pose): void {
-    const found = this.animations.clips[clip];
-    if (found === undefined) {
-      return;
-    }
-    const frame = found.frames[frameAt(found, seconds, loop)]!;
-    if (frame !== this.shown) {
+  show(pose: Pose): void {
+    const frame = this.frameOf(pose);
+    if (frame !== null && frame !== this.shown) {
       this.shown = frame;
       setVertices(this.mesh.geometry, this.animations.indices, frame);
     }
   }
+
+  private frameOf({ clip, seconds, loop, over }: Pose): Float32Array | null {
+    const { clips } = this.animations;
+    const sequence = over === undefined ? undefined : clips[over.clip];
+    if (over !== undefined && sequence?.blends !== undefined) {
+      const poseName = blendPoseOf(clip);
+      const poseClip = clips[poseName];
+      const rows = sequence.blends[poseName];
+      if (poseClip !== undefined && rows !== undefined) {
+        return rows[frameAt(sequence, over.seconds, false)]![frameAt(poseClip, seconds, loop)]!;
+      }
+    }
+    const found = clips[clip];
+    return found === undefined ? null : found.frames[frameAt(found, seconds, loop)]!;
+  }
+}
+
+// sidesteps show the walk's legs and turning the standing ones, since only three poses are baked
+function blendPoseOf(clip: ClipName): BlendPose {
+  if (clip === "run") {
+    return "run";
+  }
+  return clip === "walk" || clip.startsWith("walk-") ? "walk" : "stand";
 }
 
 /** Returns the index of the clip's frame showing at the time into it. */

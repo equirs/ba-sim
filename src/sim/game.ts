@@ -3,6 +3,7 @@ import { firstCall, nextCall } from "./calls";
 import type { Command, TrapName } from "./commands";
 import { InputQueue, type Controller } from "./controller";
 import { destroy, drop, finishActivity } from "./defender-actions";
+import { alch } from "./healer-actions";
 import { GroundItems } from "./ground-items";
 import { Healer } from "./healers/healer";
 import { tickHealer } from "./healers/healer-ai";
@@ -48,6 +49,7 @@ export interface Participant {
 
 export interface GameMessage {
   readonly tick: number;
+  /** The game's text, with its color tags (e.g. "<col=ef1020>"). */
   readonly text: string;
   /** The only player who sees the message, if it isn't for everyone. */
   readonly to: Player | null;
@@ -101,6 +103,7 @@ export class Game {
     this.healers = new Healers(options.wave);
     this.spawnLogs();
     this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
+    this.announce(`---- Wave: ${options.wave} ----`);
   }
 
   get defender(): Player {
@@ -125,8 +128,14 @@ export class Game {
     return player;
   }
 
-  message(text: string, to: Player | null = null): void {
+  /** Sends a game message to one player. */
+  message(text: string, to: Player): void {
     this.messages.push({ tick: this.ticks, text, to });
+  }
+
+  /** Sends a game message to every player. */
+  announce(text: string): void {
+    this.messages.push({ tick: this.ticks, text, to: null });
   }
 
   /**
@@ -287,6 +296,9 @@ export class Game {
         if (player.inventory.slots[command.from] && player.inventory.slots[command.to]) {
           this.message(NOTHING_INTERESTING, player);
         }
+        break;
+      case "alch":
+        alch(this, player, command);
         break;
       case "emote":
         player.stallTicks = EMOTE_STALL_TICKS;

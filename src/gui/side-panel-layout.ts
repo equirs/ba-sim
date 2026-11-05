@@ -15,8 +15,12 @@ export interface TiledSprite extends Rect {
   readonly sprite: number;
 }
 
-/** The tabs the sim has, by their row and place in it: the inventory fourth on top, and the emotes sixth below. */
-const TABS = { inventory: { row: 0, place: 3 }, emotes: { row: 1, place: 5 } } as const;
+/** The tabs the sim has, by their row and place in it: the inventory fourth and magic last on top, the emotes sixth below. */
+const TABS = {
+  inventory: { row: 0, place: 3 },
+  spellbook: { row: 0, place: 6 },
+  emotes: { row: 1, place: 5 },
+} as const;
 export type SideTab = keyof typeof TABS;
 
 /** Where one of the client's layouts puts the side panel in a view. */
@@ -186,6 +190,7 @@ function borderPieces({ x, y, width, height }: Rect, border: PanelBorder): Tiled
 function tabPoints(point: (row: 0 | 1, place: number) => Point): Record<SideTab, Point> {
   return {
     inventory: point(TABS.inventory.row, TABS.inventory.place),
+    spellbook: point(TABS.spellbook.row, TABS.spellbook.place),
     emotes: point(TABS.emotes.row, TABS.emotes.place),
   };
 }

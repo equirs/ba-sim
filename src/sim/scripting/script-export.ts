@@ -103,6 +103,8 @@ function clickSource(game: Game, defender: boolean, command: Exclude<Command, { 
       return `{ type: "swap", from: ${command.from}, to: ${command.to} }`;
     case "use-item":
       return `{ type: "use-item", from: ${command.from}, to: ${command.to} }`;
+    case "alch":
+      return `{ type: "alch", spell: ${JSON.stringify(command.spell)}, slot: ${command.slot} }`;
   }
 }
 

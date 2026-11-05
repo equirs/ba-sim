@@ -115,6 +115,11 @@
           <button type="button" class="button" data-setting="restart">Restart wave</button>
         </div>
         <div class="panel">
+          <span class="panel__heading">Healer</span>
+          <label class="panel__check"><input type="checkbox" data-setting="low-alch-first" checked /> Place Low Level
+            Alchemy first in the spellbook</label>
+        </div>
+        <div class="panel">
           <span class="panel__heading">Interface</span>
           <label class="panel__row"><span class="panel__label">Layout</span>
             <select data-setting="client-layout">
@@ -132,6 +137,22 @@
             Transparent side panel</label>
           <label class="panel__check"><input type="checkbox" data-setting="chat-scrollbar-left" checked /> Chatbox
             scrollbar on left</label>
+        </div>
+        <div class="panel">
+          <span class="panel__heading">Function keys</span>
+          <label class="panel__row"><span class="panel__label">Inventory</span>
+            <select data-setting="key-inventory"></select></label>
+          <label class="panel__row"><span class="panel__label">Worn equipment</span>
+            <select data-setting="key-equipment"></select></label>
+          <label class="panel__row"><span class="panel__label">Prayer</span>
+            <select data-setting="key-prayer"></select></label>
+          <label class="panel__row"><span class="panel__label">Spellbook</span>
+            <select data-setting="key-spellbook"></select></label>
+          <label class="panel__row"><span class="panel__label">Attack styles</span>
+            <select data-setting="key-combat"></select></label>
+          <label class="panel__row"><span class="panel__label">Emotes</span>
+            <select data-setting="key-emotes"></select></label>
+          <span class="panel__note">Worn equipment, prayer and attack styles come with the attacker role.</span>
         </div>
         <div class="panel">
           <span class="panel__heading">View</span>
@@ -165,6 +186,8 @@
               traps</label>
             <label class="panel__check"><input type="checkbox" data-setting="take-meat-below-worms" /> Place Take-Meat
               below Take-Worms</label>
+            <label class="panel__check"><input type="checkbox" data-setting="message-times" checked /> Show wave time
+              before game messages</label>
             <label class="panel__row"><span class="panel__label">LOS color</span>
               <input type="color" data-setting="los-color" value="#4f7dff" /></label>
           </fieldset>

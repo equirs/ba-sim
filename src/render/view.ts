@@ -28,6 +28,10 @@ export interface DisplayOptions {
   outlineDamagedTraps: boolean;
   /** Whether the healer dispenser's Take-Meat sits below Take-Worms instead of last. */
   takeMeatBelowWorms: boolean;
+  /** Whether the healer's spellbook lists Low Level Alchemy first. */
+  lowAlchFirst: boolean;
+  /** Whether game messages start with their wave time. */
+  showMessageTimes: boolean;
   /** Whether the marked LOS and its menu option show. */
   showMarkedLos: boolean;
   /** Whether tile markers, scripts' marks and the marker menu options show. */

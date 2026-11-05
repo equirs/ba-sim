@@ -1,6 +1,8 @@
 import type { Point } from "../render/camera";
 import type { GameMessage } from "../sim/game";
+import { waveStamp } from "../sim/schedule";
 import type { TextRun } from "./bitmap-font";
+import { chatRuns } from "./chat-text";
 import type { GuiCanvas, Size } from "./gui-canvas";
 import { drawScrollbar } from "./scrollbar";
 import { SCROLLBAR_SPRITES, SPRITES } from "./sprites";
@@ -68,6 +70,8 @@ export interface ChatboxFrame {
   readonly name: string;
   readonly pointer: Point | null;
   readonly transparent: boolean;
+  /** Whether each message starts with its wave time. */
+  readonly messageTimes: boolean;
   readonly scrollbarLeft: boolean;
 }
 
@@ -99,7 +103,7 @@ export function inChatbox(view: Size, point: Point, { clickThrough, scrollbarLef
 /** Draws the chatbox with the All tab open: the game's messages, newest at the bottom, and the player's input line. */
 export function drawChatbox(
   canvas: GuiCanvas,
-  { messages, name, pointer, transparent, scrollbarLeft }: ChatboxFrame,
+  { messages, name, pointer, transparent, messageTimes, scrollbarLeft }: ChatboxFrame,
 ): void {
   const { ctx, assets, view } = canvas;
   const top = view.height - CHATBOX.height;
@@ -118,12 +122,8 @@ export function drawChatbox(
     .reverse()
     .forEach((message, i) => {
       const lineTop = top + LINES.bottom - (i + 1) * LINES.height;
-      font.draw(
-        ctx,
-        [{ text: message.text, color: style.text }],
-        { x: linesX, y: lineTop + font.ascent },
-        style.shadow,
-      );
+      const text = messageTimes ? timedText(message) : message.text;
+      font.draw(ctx, chatRuns(text, style.text, transparent), { x: linesX, y: lineTop + font.ascent }, style.shadow);
     });
   const input: TextRun[] = [
     { text: `${name}: `, color: style.text },
@@ -140,6 +140,10 @@ export function drawChatbox(
     position: 1,
   });
   drawTabBar(canvas, view.height - TAB_BAR_HEIGHT, pointer, style.tabBarAlpha);
+}
+
+function timedText({ tick, text }: GameMessage): string {
+  return `${waveStamp(tick)} ${text}`;
 }
 
 function side(scrollbarLeft: boolean): Side {

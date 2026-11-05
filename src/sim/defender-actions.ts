@@ -14,7 +14,7 @@ export function stock(game: Game, player: Player): void {
     player.inventory.add(FOODS[i % FOODS.length]!);
   }
   player.animation = { kind: "stock", tick: game.ticks };
-  game.message("You fill up your inventory with food from the dispenser.");
+  game.message("You fill up your inventory with food from the dispenser.", player);
 }
 
 /** Takes five of one food, as far as free slots allow. */
@@ -65,7 +65,7 @@ export function take(game: Game, player: Player, at: Tile, kind: ItemKind): void
   }
   if (!player.inventory.add(kind)) {
     game.ground.add(item);
-    game.message("You don't have enough inventory space.");
+    game.message("You don't have enough inventory space.", player);
   } else if (!sameTile(player.position, at)) {
     player.animation = { kind: "reach", tick: game.ticks };
   }
@@ -73,11 +73,11 @@ export function take(game: Game, player: Player, at: Tile, kind: ItemKind): void
 
 export function startRepair(game: Game, player: Player, trap: Trap): void {
   if (!trap.needsRepair) {
-    game.message("The trap doesn't need fixing.");
+    game.message("The trap doesn't need fixing.", player);
   } else if (player.inventory.count("logs") === 0) {
-    game.message("You need some logs to fix the trap.");
+    game.message("You need some ordinary logs to fix the traps.", player);
   } else if (!game.options.hammerEquipped && player.inventory.count("hammer") === 0) {
-    game.message("You need a hammer to fix the trap.");
+    game.message("You need a hammer to fix the trap.", player);
   } else {
     player.activity = { kind: "repair", trap, finishesOn: game.ticks + REPAIR_TICKS };
     player.animation = { kind: "repair", tick: game.ticks };

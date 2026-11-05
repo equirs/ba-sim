@@ -1,8 +1,14 @@
-import { Group, type Mesh, type MeshLambertMaterial } from "three";
+import { type BufferGeometry, Group, type Mesh, type MeshLambertMaterial } from "three";
 import type { Game } from "../../sim/game";
 import type { Healer } from "../../sim/healers/healer";
-import { animatedMesh, type CacheAnimations, type CacheModelName, type CacheModels } from "./cache-models";
-import type { Animator } from "./model-animations";
+import {
+  animatedMesh,
+  type AnimatedMesh,
+  type CacheAnimations,
+  type CacheModelName,
+  type CacheModels,
+} from "./cache-models";
+import type { Animator, ModelAnimations } from "./model-animations";
 import { Pool } from "./pool";
 
 const TICK_SECONDS = 0.6;
@@ -53,13 +59,19 @@ export class SprayPuffs {
   }
 
   private create(name: CacheModelName, models: CacheModels): Mesh {
-    const { mesh, animator } = animatedMesh(models[name]!, this.animations[name]);
+    const { mesh, animator } = spotAnimMesh(models[name]!, this.animations[name]);
     if (animator !== null) {
       this.animators.set(mesh, animator);
     }
-    const material = mesh.material as MeshLambertMaterial;
-    material.transparent = true;
-    material.depthWrite = false;
     return mesh;
   }
+}
+
+/** Returns a blended mesh for a graphic played on an actor. */
+export function spotAnimMesh(model: BufferGeometry, animations: ModelAnimations | undefined): AnimatedMesh {
+  const animated = animatedMesh(model, animations);
+  const material = animated.mesh.material as MeshLambertMaterial;
+  material.transparent = true;
+  material.depthWrite = false;
+  return animated;
 }

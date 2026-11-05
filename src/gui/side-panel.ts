@@ -2,9 +2,10 @@ import type { Point } from "../render/camera";
 import { PALETTE } from "../render/palette";
 import type { ItemKind } from "../sim/items";
 import { drawEmotesTab } from "./emotes-tab";
-import type { GuiCanvas } from "./gui-canvas";
+import { fillTiled, type GuiCanvas } from "./gui-canvas";
 import { itemOutline } from "./item-outline";
-import { TAB_SIZE, type Rect, type SidePanelLayout, type SideTab } from "./side-panel-layout";
+import { TAB_SIZE, type SidePanelLayout, type SideTab } from "./side-panel-layout";
+import type { SpellbookFrame, SpellbookTab } from "./spellbook-tab";
 import { SPRITES } from "./sprites";
 
 // the inventory's 4 by 7 slots inside the open tab's 190 by 261 content
@@ -29,6 +30,8 @@ export interface SidePanelFrame {
   readonly selected: number | null;
   /** Whether the background lets the game show through, as with the client's transparent side panel. */
   readonly transparent: boolean;
+  readonly spellbook: SpellbookTab;
+  readonly spellbookFrame: SpellbookFrame;
 }
 
 /** Returns whether the side panel covers the point, where a closed tab leaves only the tab bars. */
@@ -79,20 +82,12 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
   }
   if (tab === "emotes") {
     drawEmotesTab(canvas, layout.content, emoteScroll);
+  } else if (tab === "spellbook") {
+    frame.spellbook.draw(canvas, layout.content, frame.spellbookFrame);
   } else {
     drawInventory(canvas, layout.content, frame);
   }
   layout.border.forEach((piece) => fillTiled(ctx, sprite(piece.sprite), piece));
-}
-
-// the sprite's tiles start at the area's top-left
-function fillTiled(ctx: CanvasRenderingContext2D, image: ImageBitmap, area: Rect, alpha = 1): void {
-  ctx.save();
-  ctx.fillStyle = ctx.createPattern(image, "repeat")!;
-  ctx.globalAlpha = alpha;
-  ctx.translate(area.x, area.y);
-  ctx.fillRect(0, 0, area.width, area.height);
-  ctx.restore();
 }
 
 function drawInventory({ ctx, assets }: GuiCanvas, content: Point, frame: SidePanelFrame): void {

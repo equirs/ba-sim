@@ -23,6 +23,8 @@ const MODEL_FILES = {
   eggLauncher: "egg-launcher",
   sprayPlayer: "spray-player",
   sprayRunner: "spray-runner",
+  lowAlch: "low-alch",
+  highAlch: "high-alch",
 } as const;
 
 // models with animations, which the cache export writes to <file>.anims.json
@@ -37,6 +39,8 @@ const ANIMATED: readonly CacheModelName[] = [
   "eggLauncher",
   "sprayPlayer",
   "sprayRunner",
+  "lowAlch",
+  "highAlch",
 ];
 
 export type CacheModelName = keyof typeof MODEL_FILES;
@@ -130,11 +134,14 @@ export function modelMesh(geometry: BufferGeometry): Mesh {
   return new Mesh(geometry, new MeshLambertMaterial({ vertexColors: true }));
 }
 
+/** A mesh of a cache model, and its animator if the model has animations. */
+export interface AnimatedMesh {
+  readonly mesh: Mesh;
+  readonly animator: Animator | null;
+}
+
 /** Returns a mesh of a cache model, with an animator when the model has animations. The animator poses a copy. */
-export function animatedMesh(
-  geometry: BufferGeometry,
-  animations: ModelAnimations | undefined,
-): { mesh: Mesh; animator: Animator | null } {
+export function animatedMesh(geometry: BufferGeometry, animations: ModelAnimations | undefined): AnimatedMesh {
   if (animations === undefined) {
     return { mesh: modelMesh(geometry), animator: null };
   }

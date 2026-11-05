@@ -1,5 +1,5 @@
 import type { ClickTarget } from "../render/view";
-import type { Command, TrapName, UseOn } from "../sim/commands";
+import type { AlchSpell, Command, TrapName, UseOn } from "../sim/commands";
 import type { Game } from "../sim/game";
 import { isFood, isPoisonFood, ITEM_NAMES, type Food, type HealerStock, type ItemKind } from "../sim/items";
 import type { Tile } from "../sim/tile";
@@ -7,7 +7,7 @@ import type { Tile } from "../sim/tile";
 /** What a menu option acts on, which the client colors by kind. */
 export interface MenuTarget {
   readonly name: string;
-  readonly kind: "item" | "object" | "npc" | "player" | "tile";
+  readonly kind: "item" | "object" | "npc" | "player" | "tile" | "spell";
 }
 
 /** A menu line's words: what it does, and what to, if anything. */
@@ -15,6 +15,8 @@ export interface MenuText {
   readonly action: string;
   /** The selected item's name, in the client's "Use item -> target" lines. */
   readonly using?: string;
+  /** Whether what's used is a spell, which the client colors differently. */
+  readonly usingSpell?: boolean;
   readonly target: MenuTarget | null;
 }
 
@@ -23,6 +25,10 @@ export interface MenuOption extends MenuText {
   readonly command: Command | null;
   /** The inventory slot the option selects to use on something. */
   readonly useSlot?: number;
+  /** The spell the option selects to cast on something. */
+  readonly selectSpell?: AlchSpell;
+  /** What the option does in the interface alone (e.g. changing a filter). */
+  readonly act?: () => void;
 }
 
 export interface MenuContext {
@@ -46,6 +52,31 @@ interface TargetLines {
 export function menuLabel({ action, using, target }: MenuText): string {
   const words = using === undefined ? [action] : [action, using, "->"];
   return [...words, ...(target === null ? [] : [target.name])].join(" ");
+}
+
+/** The spellbook's names for the alchemy spells. */
+export const ALCH_SPELLS: Readonly<Record<AlchSpell, string>> = {
+  low: "Low Level Alchemy",
+  high: "High Level Alchemy",
+};
+
+/** Returns the client's mouseover text for a selected spell with nothing to cast it on. */
+export function selectedSpellText(spell: AlchSpell): MenuText {
+  return { ...selectedSpellLine(spell), target: null };
+}
+
+function selectedSpellLine(spell: AlchSpell) {
+  return { action: "Cast", using: ALCH_SPELLS[spell], usingSpell: true };
+}
+
+/** Returns the line for casting the selected spell on the slot's item, if it holds one. */
+export function castOptions(slots: readonly (ItemKind | null)[], slot: number, spell: AlchSpell): MenuOption[] {
+  const item = slots[slot];
+  if (item === null || item === undefined) {
+    return [];
+  }
+  const target = { name: ITEM_NAMES[item], kind: "item" } as const;
+  return [{ ...selectedSpellLine(spell), target, command: { type: "alch", spell, slot } }];
 }
 
 /** Returns the client's mouseover text for a selected item with nothing to use it on. */

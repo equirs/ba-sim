@@ -7,6 +7,7 @@ import { CanvasRenderer } from "./render/canvas-renderer";
 import type { DisplayOptions } from "./render/view";
 import { ViewSwitch } from "./render/view-switch";
 import { arenaRegion } from "./sim/map/arenas";
+import { seatLabel } from "./sim/scroll-order";
 import { previewMovement } from "./sim/prediction";
 import { Timeline } from "./timeline";
 import { browserStorage, persistOpen, required } from "./ui/dom";
@@ -34,6 +35,7 @@ import { SeatSelect } from "./ui/seat-select";
 import { persistSettings } from "./ui/saved-settings";
 import { bindSettings, readOptions } from "./ui/settings-panel";
 import { bindSideViews } from "./ui/side-views";
+import { TabKeys } from "./ui/tab-keys";
 import { TimelineControls } from "./ui/timeline-controls";
 
 const view = required(document, "#view");
@@ -48,6 +50,7 @@ const presets = new PresetSelect(side);
 const seats = new SeatSelect(side);
 const emotes = new EmotesPlugin(side);
 const highlightPlugin = new InteractHighlightPlugin(side);
+const tabKeys = new TabKeys(side);
 const interacted = new InteractedTarget();
 persistSettings(side, storage);
 bindClientSize(side, view);
@@ -89,6 +92,8 @@ const display: DisplayOptions = {
   showPredictedPath: true,
   outlineDamagedTraps: true,
   takeMeatBelowWorms: false,
+  showMessageTimes: true,
+  lowAlchFirst: true,
   showMarkedLos: true,
   showGroundMarkers: true,
   showNpcTrueTiles: false,
@@ -192,7 +197,8 @@ async function loadClientGui(): Promise<void> {
   ]);
   const assets = await loadGuiAssets();
   if (assets !== null) {
-    gui = new ClientGui(view, assets, display);
+    gui = new ClientGui(view, assets, display, storage);
+    tabKeys.onPress((tab) => gui?.pressTabKey(tab));
     resetEmotes();
     required(document, "#inventory").closest(".panel")!.setAttribute("hidden", "");
   }
@@ -230,10 +236,13 @@ function frame(now: number): void {
   gui?.render({
     game,
     player,
+    name: seatLabel(timeline.order, timeline.seat),
+    seat: timeline.seat,
     progress,
     msSinceTick: clock.msSinceTick(now),
     slots: timeline.shownInventory,
     selectedSlot: selection.slot,
+    selectedSpell: selection.spell,
     pointer: hover.point,
     options: hover.options(),
     yaw: views.active.cameraYaw(),

@@ -104,6 +104,8 @@ export type Command =
   | { readonly type: "swap"; readonly from: number; readonly to: number }
   /** Uses one inventory item on another. */
   | { readonly type: "use-item"; readonly from: number; readonly to: number }
+  /** Casts alchemy on an inventory item. A healer's horn gives 0 gp, so this frees its slot. */
+  | { readonly type: "alch"; readonly spell: "low" | "high"; readonly slot: number }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" };

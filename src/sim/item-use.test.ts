@@ -16,7 +16,8 @@ describe("using an item with no effect", () => {
     game.defender.inventory.add(item);
     return { game, input, player: game.defender };
   }
-  const messages = (game: Game) => game.messages.map(({ text }) => text);
+  // leaves out the wave header
+  const messages = (game: Game) => game.messages.slice(1).map(({ text }) => text);
 
   it("answers on the next tick for an item used on another", () => {
     const { game, input } = usePlayer("vial");

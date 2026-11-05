@@ -94,3 +94,20 @@ describe("healer poison", () => {
     expect(healer.hitpoints).toBe(51);
   });
 });
+
+describe("healer game messages", () => {
+  const isAllDead = (text: string) => text.startsWith("All of the Penance @mes_hl_gre@Healers</col> have been killed!");
+
+  it("tells everyone once the wave's last healer dies, and not before", () => {
+    const game = hiddenDefender(6);
+    tickUntil(game, 40);
+    const [first, last] = game.healers.list;
+    game.healers.killed = game.healers.counts.total - 2;
+    game.healers.kill(game, first!);
+    expect(game.messages.some(({ text }) => isAllDead(text))).toBe(false);
+    game.healers.kill(game, last!);
+    const text = `All of the Penance @mes_hl_gre@Healers</col> have been killed! @mes_hl_gre@[24.0]</col>`;
+    expect(game.ticks).toBe(40);
+    expect(game.messages.at(-1)).toEqual({ tick: 40, text, to: null });
+  });
+});

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { InputQueue } from "./controller";
 import type { Game } from "./game";
 import { POISON_FOODS } from "./items";
 import { testGame } from "./test-game";
@@ -99,5 +100,81 @@ describe("healer role", () => {
     expect(player.inventory.count(wrong)).toBe(0);
     expect(target.hitpoints).toBe(target.maxHitpoints);
     expect(game.messages.at(-1)!.text).toContain("wrong type");
+  });
+});
+
+describe("alchemy", () => {
+  const hornSlot = (player: { inventory: { slots: readonly unknown[] } }) =>
+    player.inventory.slots.indexOf("healer-horn");
+
+  function healerGame() {
+    const { game } = testGame();
+    const input = new InputQueue();
+    const healer = game.addPlayer(tile(30, 40), "healer", input);
+    return { game, input, healer };
+  }
+
+  it("frees the horn's slot on the next tick after the click, for 0 gp", () => {
+    const { game, input, healer } = healerGame();
+    const slot = hornSlot(healer);
+    input.push({ type: "alch", spell: "high", slot });
+    expect(healer.inventory.slots[slot]).toBe("healer-horn");
+    game.tick();
+    expect(healer.inventory.slots[slot]).toBeNull();
+    expect(healer.alchedOn).toBe(game.ticks);
+    expect(healer.inventory.slots.every((item) => item === null)).toBe(true);
+  });
+
+  it("casts low level alchemy too", () => {
+    const { game, input, healer } = healerGame();
+    input.push({ type: "alch", spell: "low", slot: hornSlot(healer) });
+    game.tick();
+    expect(hornSlot(healer)).toBe(-1);
+  });
+
+  it("keeps a walk going through the cast, and its animation through the walk", () => {
+    const { game, input, healer } = healerGame();
+    input.push({ type: "walk", target: tile(30, 45) });
+    game.tick();
+    const during = healer.position;
+    input.push({ type: "alch", spell: "high", slot: hornSlot(healer) });
+    game.tick();
+    expect(healer.position).not.toEqual(during);
+    expect(healer.animation).toEqual({ kind: "high-alch", tick: game.ticks });
+    game.tick();
+    expect(healer.animation?.kind).toBe("high-alch");
+  });
+
+  it("plays the spell's own animation", () => {
+    const { game, input, healer } = healerGame();
+    input.push({ type: "alch", spell: "low", slot: hornSlot(healer) });
+    game.tick();
+    expect(healer.animation?.kind).toBe("low-alch");
+  });
+
+  it("does nothing for a player without the ring", () => {
+    const { game, input } = testGame();
+    const slot = game.defender.inventory.slots.indexOf("horn");
+    input.push({ type: "alch", spell: "high", slot });
+    game.tick();
+    expect(game.defender.inventory.slots[slot]).toBe("horn");
+    expect(game.defender.alchedOn).toBeNull();
+  });
+
+  it("leaves other items alone", () => {
+    const { game, input, healer } = healerGame();
+    healer.inventory.add("vial");
+    const slot = healer.inventory.slots.indexOf("vial");
+    input.push({ type: "alch", spell: "high", slot });
+    game.tick();
+    expect(healer.inventory.slots[slot]).toBe("vial");
+    expect(game.messages.at(-1)).toMatchObject({ text: "Nothing interesting happens.", to: healer });
+  });
+
+  it("ignores an empty slot", () => {
+    const { game, input, healer } = healerGame();
+    input.push({ type: "alch", spell: "high", slot: 27 });
+    game.tick();
+    expect(healer.alchedOn).toBeNull();
   });
 });

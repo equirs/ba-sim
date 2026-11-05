@@ -17,6 +17,8 @@ const DISPLAY_TOGGLES = {
   "predicted-path": "showPredictedPath",
   "damaged-traps": "outlineDamagedTraps",
   "take-meat-below-worms": "takeMeatBelowWorms",
+  "message-times": "showMessageTimes",
+  "low-alch-first": "lowAlchFirst",
   "plugin-ba-sim": "showMarkedLos",
   "plugin-ground-markers": "showGroundMarkers",
   "npc-true-tiles": "showNpcTrueTiles",

@@ -1,4 +1,5 @@
 import type { Target } from "./commands";
+import type { Command } from "./commands";
 import type { Game } from "./game";
 import type { Healer } from "./healers/healer";
 import { ITEM_NAMES, POISON_FOODS, type HealerStock, type PoisonFood } from "./items";
@@ -52,6 +53,25 @@ function feed(game: Game, player: Player, healer: Healer, food: PoisonFood): voi
   if (food === game.poisonCall) {
     healer.eatFood(game.ticks);
   } else {
-    game.message("That's the wrong type of poisoned food to use! Penalty!", player);
+    game.message("<col=ef1020>That's the wrong type of poisoned food to use! Penalty!</col>", player);
+  }
+}
+
+/**
+ * Casts alchemy with a healer's explorer's ring, which needs no runes. The horn gives 0 gp, so it only frees its slot.
+ * What other items do is unverified, so they do nothing.
+ */
+export function alch(game: Game, player: Player, { spell, slot }: Extract<Command, { type: "alch" }>): void {
+  const isHealer = game.participants.some((seat) => seat.player === player && seat.role === "healer");
+  const item = player.inventory.slots[slot];
+  if (!isHealer || item === null || item === undefined) {
+    return;
+  }
+  if (item === "healer-horn") {
+    player.inventory.takeFrom(slot);
+    player.alchedOn = game.ticks;
+    player.animation = { kind: spell === "low" ? "low-alch" : "high-alch", tick: game.ticks };
+  } else {
+    game.message("Nothing interesting happens.", player);
   }
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nextCall } from "./calls";
 import { FOODS } from "./items";
 import { Rng } from "./rng";
-import { callTimerSeconds, WaveSchedule, waveSeconds, waveTick } from "./schedule";
+import { callTimerSeconds, WaveSchedule, waveSeconds, waveStamp, waveTick } from "./schedule";
 
 // returns the ticks up to `until` with a spawn check and with a call change
 function eventTicks(schedule: WaveSchedule, until: number, stalls: Record<number, number> = {}) {
@@ -34,6 +34,8 @@ describe("schedule", () => {
   it("spawns every 10 ticks, on whole multiples of 6s", () => {
     expect(eventTicks(new WaveSchedule(), 30).spawns).toEqual([10, 20, 30]);
     expect(waveSeconds(10)).toBeCloseTo(6);
+    expect(waveStamp(48)).toBe("[28.8]");
+    expect(waveStamp(10)).toBe("[6.0]");
   });
 
   it("counts down the call timer on whole seconds of the wave timer", () => {

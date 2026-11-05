@@ -1,5 +1,7 @@
 import type { Game } from "../game";
+import { waveStamp } from "../schedule";
 import { chebyshev } from "../tile";
+import type { Trap } from "../trap";
 import { runnerCounts, type RunnerCounts } from "../waves";
 import { Runner } from "./runner";
 
@@ -76,11 +78,27 @@ export class Runners {
     return this.everyRunner.filter((runner) => runner.rolledFreely).map((runner) => runner.id);
   }
 
-  kill(game: Game): void {
+  kill(game: Game, runner: Runner): void {
     this.killed++;
     this.alive--;
+    this.reportBrokenTrap(game, runner);
     if (this.killed >= this.counts.total && this.allDeadTick === null) {
       this.allDeadTick = game.ticks;
+      game.announce(
+        `All of the Penance @mes_hl_blu@Runners</col> have been killed! @mes_hl_blu@${waveStamp(game.ticks)}</col>`,
+      );
+    }
+  }
+
+  // the defender hears as the runner takes the trap's last charge, which dead runners only spend once they leave
+  private reportBrokenTrap(game: Game, runner: Runner): void {
+    for (const [name, trap] of Object.entries(game.traps)) {
+      const leaving = this.list.filter(
+        (other) => other !== runner && other.dying && other.despawnIn !== null && isAtTrap(trap, other),
+      );
+      if (isAtTrap(trap, runner) && trap.charges - leaving.length === 1) {
+        game.message(`A Penance Runner broke the trap to the ${name}!`, game.defender);
+      }
     }
   }
 
@@ -93,9 +111,13 @@ export class Runners {
       return;
     }
     for (const trap of Object.values(game.traps)) {
-      if (trap.charges > 0 && chebyshev(trap.tile, runner.position) <= 1) {
+      if (trap.charges > 0 && isAtTrap(trap, runner)) {
         trap.charges--;
       }
     }
   }
+}
+
+function isAtTrap(trap: Trap, runner: Runner): boolean {
+  return chebyshev(trap.tile, runner.position) <= 1;
 }
