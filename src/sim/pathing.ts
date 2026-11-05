@@ -1,5 +1,5 @@
 import type { CollisionMap } from "./map/collision-map";
-import { chebyshev, sameTile, tile, type Tile } from "./tile";
+import { sameTile, tile, type Tile } from "./tile";
 
 // the client's BFS order: W, E, S, N, SW, SE, NW, NE
 const DIRECTIONS: readonly (readonly [number, number])[] = [
@@ -24,8 +24,8 @@ const UNVISITED = -1;
  * destination or the closest reachable tile to it. Returns an empty list when there is nowhere to go.
  */
 export function findPath(map: CollisionMap, start: Tile, destination: Tile): Tile[] {
-  const search = breadthFirst(map, start, destination);
-  const end = search.reached ? destination : closestReachable(search, destination);
+  const search = breadthFirst(map, start, (t) => sameTile(t, destination));
+  const end = search.reached ?? closestReachable(search, destination);
   if (end === null || sameTile(end, start)) {
     return [];
   }
@@ -37,10 +37,10 @@ interface Search {
   readonly distances: Int32Array;
   // index into DIRECTIONS of the step that reached each tile
   readonly via: Int8Array;
-  readonly reached: boolean;
+  readonly reached: Tile | null;
 }
 
-function breadthFirst(map: CollisionMap, start: Tile, destination: Tile): Search {
+function breadthFirst(map: CollisionMap, start: Tile, isGoal: (t: Tile) => boolean): Search {
   const size = map.size;
   const distances = new Int32Array(size * size).fill(UNVISITED);
   const via = new Int8Array(size * size).fill(UNVISITED);
@@ -49,8 +49,8 @@ function breadthFirst(map: CollisionMap, start: Tile, destination: Tile): Search
 
   for (let head = 0; head < queue.length; head++) {
     const current = queue[head]!;
-    if (sameTile(current, destination)) {
-      return { size, distances, via, reached: true };
+    if (isGoal(current)) {
+      return { size, distances, via, reached: current };
     }
     const distance = distances[current.x + current.y * size]! + 1;
     DIRECTIONS.forEach(([dx, dy], direction) => {
@@ -62,7 +62,7 @@ function breadthFirst(map: CollisionMap, start: Tile, destination: Tile): Search
       }
     });
   }
-  return { size, distances, via, reached: false };
+  return { size, distances, via, reached: null };
 }
 
 function closestReachable(search: Search, destination: Tile): Tile | null {
@@ -110,30 +110,12 @@ function traceCheckpoints(search: Search, start: Tile, end: Tile): Tile[] {
   return checkpoints.reverse();
 }
 
-/** Returns the checkpoints from a tile to whichever goal has the shortest path, empty when standing on one. */
+/**
+ * Returns the checkpoints from a tile to the first goal the client's search reaches, empty when standing on one. Goals
+ * at the same distance go by search order (e.g. east before north).
+ */
 export function pathToClosest(map: CollisionMap, from: Tile, goals: Tile[]): Tile[] {
-  let best: Tile[] = [];
-  let bestLength = Infinity;
-  for (const goal of goals) {
-    if (sameTile(goal, from)) {
-      return [];
-    }
-    const path = findPath(map, from, goal);
-    const length = pathLength(from, path);
-    if (path.length > 0 && sameTile(path.at(-1)!, goal) && length < bestLength) {
-      best = path;
-      bestLength = length;
-    }
-  }
-  return best;
-}
-
-function pathLength(from: Tile, checkpoints: Tile[]): number {
-  let length = 0;
-  let previous = from;
-  for (const checkpoint of checkpoints) {
-    length += chebyshev(previous, checkpoint);
-    previous = checkpoint;
-  }
-  return length;
+  const search = breadthFirst(map, from, (t) => goals.some((goal) => sameTile(goal, t)));
+  const end = search.reached;
+  return end === null || sameTile(end, from) ? [] : traceCheckpoints(search, from, end);
 }

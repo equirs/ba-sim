@@ -55,6 +55,9 @@ function countdown(whole: number): string {
   return `${String(Math.floor(whole / 60)).padStart(2, "0")}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-function listenText(food: ItemKind): string {
+function listenText(food: ItemKind | null): string {
+  if (food === null) {
+    return NO_CALL;
+  }
   return isPoisonFood(food) ? POISON_CALL_NAMES[food] : ITEM_NAMES[food];
 }

@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { InputQueue } from "../controller";
+import { testGame } from "../test-game";
+import { tile } from "../tile";
+import { HEALER_SCENARIOS, healerRule, type HealerControl } from "./healer-control";
+
+// a healer past its first spray with nothing to target, which roams
+function roaming(healerControl: HealerControl, seed = 1) {
+  const { game } = testGame({ healerControl, seed });
+  game.defender.position = tile(16, 16);
+  while (game.healers.list.length === 0) {
+    game.tick();
+  }
+  const healer = game.healers.list[0]!;
+  healer.lastSprayed = "runner";
+  healer.nextSearchOn = Infinity;
+  return { game, healer };
+}
+
+describe("healer control", () => {
+  it("picks the healer's own rule over the rule for all", () => {
+    const control = { all: { roam: "stay" }, byId: { 2: { roam: "narnia" } } } as const;
+    expect(healerRule(control, 1).roam).toBe("stay");
+    expect(healerRule(control, 2).roam).toBe("narnia");
+    expect(healerRule(undefined, 1)).toEqual({});
+  });
+
+  it("keeps a healer in place when it stays", () => {
+    const { game, healer } = roaming(HEALER_SCENARIOS.best);
+    const start = healer.position;
+    for (let i = 0; i < 40; i++) {
+      game.tick();
+    }
+    expect(healer.position).toEqual(start);
+  });
+
+  it("sends a healer far southeast in a narnia", () => {
+    const { game, healer } = roaming(HEALER_SCENARIOS.worst);
+    const start = healer.position;
+    for (let i = 0; i < 40; i++) {
+      game.tick();
+    }
+    expect(healer.destination).toEqual(tile(start.x + 60, start.y - 60));
+    expect(healer.position.x).toBeGreaterThan(start.x);
+    expect(healer.position.y).toBeLessThan(start.y);
+  });
+
+  it("rolls destinations without a rule", () => {
+    const { game, healer } = roaming({}, 3);
+    const start = healer.destination;
+    for (let i = 0; i < 80; i++) {
+      game.tick();
+    }
+    expect(healer.destination).not.toEqual(start);
+  });
+
+  it("targets the preferred role among the players it sees, on every seed", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { game } = testGame({ seed, healerControl: { all: { prefer: ["collector"] } } });
+      const spawn = game.layout.healerSpawn;
+      game.defender.position = tile(spawn.x + 1, spawn.y - 3);
+      const collector = game.addPlayer(tile(spawn.x - 1, spawn.y - 3), "collector", new InputQueue());
+      while (game.healers.list.length === 0) {
+        game.tick();
+      }
+      game.tick();
+      const { target } = game.healers.list[0]!;
+      expect(target?.kind === "player" && target.player).toBe(collector);
+    }
+  });
+
+  it("falls back on a roll when no preferred role is in sight", () => {
+    const { game } = testGame({ healerControl: { all: { prefer: ["attacker"] } } });
+    const spawn = game.layout.healerSpawn;
+    game.defender.position = tile(spawn.x + 1, spawn.y - 3);
+    while (game.healers.list.length === 0) {
+      game.tick();
+    }
+    game.tick();
+    const { target } = game.healers.list[0]!;
+    expect(target?.kind === "player" && target.player).toBe(game.defender);
+  });
+
+  it("leaves poison calls alone, so a forced choice can't change them", () => {
+    const callsWith = (healerControl: HealerControl) => {
+      const { game } = testGame({ healerControl, seed: 7 });
+      const calls = [];
+      for (let i = 0; i < 160; i++) {
+        game.tick();
+        calls.push(game.poisonCall);
+      }
+      return calls;
+    };
+    expect(callsWith(HEALER_SCENARIOS.worst)).toEqual(callsWith(HEALER_SCENARIOS.random));
+  });
+});

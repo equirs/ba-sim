@@ -34,8 +34,15 @@ export function reachActor(game: Game, player: Player, actor: Actor, act: () => 
   }
 }
 
-/** Returns whether the player reaches the actor, going by drawn tiles, which trail by a tick: the actor's or their own. */
+/**
+ * Returns whether the player reaches the actor. A standing player needs the actor's tile, so an actor that stepped to a
+ * diagonal makes them step instead, which can body block it. A walking player goes by drawn tiles, which trail by a tick:
+ * the actor's previous tile, or its tile if the player was next to that a tick ago too.
+ */
 export function canReach(player: Player, actor: Actor): boolean {
+  if (!player.movedLastTick) {
+    return isNextTo(player.position, actor.position);
+  }
   return (
     isNextTo(player.position, actor.previousPosition) ||
     (isNextTo(player.positionLastTick, actor.position) && isNextTo(player.position, actor.position))

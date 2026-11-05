@@ -2,7 +2,12 @@ import type { Preset } from "../sim/scripting/preset";
 import { EAST_OF_TRAP } from "../sim/scripting/module/tiles";
 import type { ScriptInfo } from "../sim/scripting/script-info";
 import collectorWaiting from "./collector-waiting";
-import waveOneCaveBlock from "./w1-cave-block";
+import waveFiveOneOverstock from "./w5-1x-54s";
+import oneOverstockHealer from "./w5-1x-54s-healer";
+import waveOneCollBlock from "./w1-coll-block";
+import collBlockCollector from "./w1-coll-block-collector";
+import collBlockHealer from "./w1-coll-block-healer";
+import waveOneDefBlock from "./w1-def-block";
 import soloWaveFour from "./w4-solo-42s";
 import attackerBlockingLastWest from "./w5-block-last-west";
 import capeWaveFive from "./w5-cape-45s";
@@ -18,11 +23,23 @@ import tordontRegTen from "./w10-tordont-reg";
 /** The presets the UI can play, by wave. */
 export const PRESETS: readonly Preset[] = [
   {
-    name: "Cave block",
+    name: "Coll block",
+    wave: 1,
+    summary:
+      "Usual method in funs. Coll blocks 2nd runner w, def drops trap food and Shir ms, multikills at 24. Heal 1-1",
+    scrollOrder: "AAHCD",
+    defender: { script: waveOneCollBlock },
+    teammates: {
+      healer: { script: collBlockHealer },
+      collector: { script: collBlockCollector },
+    },
+  },
+  {
+    name: "Def block",
     wave: 1,
     summary: "Def drops center food and Shir ms, blocks 2nd runner w, multikills at 24",
     scrollOrder: "AAHCD",
-    defender: { script: waveOneCaveBlock },
+    defender: { script: waveOneDefBlock },
   },
   {
     name: "Solo 42s",
@@ -42,6 +59,15 @@ export const PRESETS: readonly Preset[] = [
       "2nd attacker": { script: attackerBlockingLastWest },
       collector: { script: collectorWaiting, params: { at: EAST_OF_TRAP } },
     },
+  },
+  {
+    name: "1x 54s",
+    wave: 5,
+    summary:
+      "1x OS. Def east start, dips 4e to lose 18s, grabs logs, waits N of cannon, fake multis at 36 if a runner died by 30 and the 4th did not move east, else multis at 42 or 48, then goes to the launcher. Multis at 54 for a late last runner. Heal 2-5-2(21)-3(30) // 0-0-0-0-7, last 24s food at 30.0, or 0-0-0-1-6 if it misses",
+    scrollOrder: "AAHCD",
+    defender: { script: waveFiveOneOverstock },
+    teammates: { healer: { script: oneOverstockHealer } },
   },
   {
     name: "57s",

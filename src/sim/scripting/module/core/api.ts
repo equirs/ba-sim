@@ -137,8 +137,13 @@ export interface HealerView {
   readonly id: number;
   readonly position: Tile;
   readonly destination: Tile;
+  /** The tile its next step leads to if its destination holds, which walls and players can make its own tile. */
+  readonly nextPosition: Tile;
   readonly target: HealerTargetView | null;
+  /** The exact hitpoints, which a player in game can't see. See {@link HealerView.estimatedHitpoints}. */
   readonly hitpoints: number;
+  /** The lowest hitpoints that fit the health bar, the most a player in game can tell. */
+  readonly estimatedHitpoints: number;
   readonly maxHitpoints: number;
   /** The damage of the next poison hit, or 0 when not poisoned. */
   readonly poisonDamage: number;
@@ -192,6 +197,8 @@ export interface GameView {
    */
   readonly healers: HealerView[];
   readonly healersKilled: number;
+  /** How many healers the wave has in all, reserves included. */
+  readonly healersTotal: number;
   readonly traps: Record<TrapName, TrapView>;
   /**
    * Returns the items on the tile, oldest first.
@@ -202,6 +209,8 @@ export interface GameView {
    * ```
    */
   groundAt(at: Tile): ItemView[];
+  /** Returns whether a player can stand on the tile. */
+  isWalkable(at: Tile): boolean;
   /**
    * Returns whether a healer spawning now would see the tile. Temporary, until healers make their own sight checks.
    *
@@ -561,6 +570,27 @@ export interface HealerApi extends PlayerApi {
    * ```
    */
   feed(healer: number, food?: PoisonFood): ScriptSteps;
+  /**
+   * Casts alchemy on the healer horn with the explorer's ring, for 0 gp, which frees its slot. It applies on the next
+   * tick and doesn't stop a walk. It does nothing once the horn is gone.
+   *
+   * @example
+   * ```ts
+   * import { healerScript } from "ba-sim";
+   *
+   * export default healerScript({
+   *   id: "my-healer",
+   *   name: "My healer",
+   *   role: "healer",
+   *   waves: [1],
+   *   *run(h) {
+   *     yield* h.alchHorn();
+   *     yield* h.stockPoison();
+   *   },
+   * });
+   * ```
+   */
+  alchHorn(spell?: "low" | "high"): ScriptSteps;
 }
 
 /** A time on the wave timer, in seconds, e.g. a stock click. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HAMMER_SPAWN, WAVES_ONE_TO_NINE } from "./arena-layout";
+import type { GameOptions } from "./game";
 import { findPath } from "./pathing";
 import { testGame } from "./test-game";
 import { tile } from "./tile";
@@ -73,5 +74,39 @@ describe("Game", () => {
         .game.ground.at(HAMMER_SPAWN)
         .map((item) => item.kind),
     ).toEqual(["hammer"]);
+  });
+});
+
+describe("spawn options", () => {
+  const playTo = (options: Partial<GameOptions>, ticks: number) => {
+    const { game } = testGame({ wave: 5, ...options });
+    while (game.ticks < ticks) {
+      game.tick();
+    }
+    return game;
+  };
+
+  it("spawns both types by default", () => {
+    const game = playTo({}, 12);
+    expect(game.runners.list.length).toBeGreaterThan(0);
+    expect(game.healers.list.length).toBeGreaterThan(0);
+    expect(game.waveEndTick).toBeNull();
+  });
+
+  it("spawns no runners when they're off, and leaves healers to end the wave", () => {
+    const game = playTo({ spawnRunners: false }, 40);
+    expect(game.runners.list).toEqual([]);
+    expect(game.runners.allDeadTick).toBe(0);
+    expect(game.runners.left).toBe(0);
+    expect(game.healers.list.length).toBeGreaterThan(0);
+    expect(game.waveEndTick).toBeNull();
+  });
+
+  it("spawns no healers when they're off, and leaves runners to end the wave", () => {
+    const game = playTo({ spawnHealers: false }, 40);
+    expect(game.healers.list).toEqual([]);
+    expect(game.healers.allDeadTick).toBe(0);
+    expect(game.runners.list.length).toBeGreaterThan(0);
+    expect(game.waveEndTick).toBeNull();
   });
 });

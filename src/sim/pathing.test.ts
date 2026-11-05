@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mapFromRows } from "./map/test-map";
-import { findPath } from "./pathing";
+import { findPath, pathToClosest } from "./pathing";
 import { tile } from "./tile";
 
 describe("findPath", () => {
@@ -52,5 +52,17 @@ describe("findPath", () => {
       ".....",
     ]);
     expect(findPath(map, tile(0, 2), tile(2, 2))).toEqual([]);
+  });
+});
+
+describe("pathToClosest", () => {
+  const open = mapFromRows(Array.from({ length: 8 }, () => "........"));
+
+  it("breaks a tie between goals in the client's search order", () => {
+    expect(pathToClosest(open, tile(3, 3), [tile(3, 4), tile(4, 3)])).toEqual([tile(4, 3)]);
+  });
+
+  it("returns no checkpoints when standing on a goal", () => {
+    expect(pathToClosest(open, tile(3, 3), [tile(5, 5), tile(3, 3)])).toEqual([]);
   });
 });

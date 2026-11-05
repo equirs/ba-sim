@@ -271,6 +271,10 @@ body {
   gap: 8px;
 }
 
+.panel__row[hidden] {
+  display: none;
+}
+
 .panel__label {
   color: var(--muted);
 }
@@ -425,8 +429,21 @@ body {
   grid-template-columns: 7em minmax(0, 1fr);
 }
 
-.panel__team select {
+.panel__team select,
+.panel__team input {
   min-width: 0;
+}
+
+.panel__team input {
+  font: inherit;
+  padding: 2px 4px;
+  color: var(--text);
+  background: var(--panel-border);
+  border: 1px solid #000;
+}
+
+.panel__input--invalid {
+  outline: 1px solid #d9534f;
 }
 
 .color-popover {

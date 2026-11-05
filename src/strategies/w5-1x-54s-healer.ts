@@ -1,0 +1,168 @@
+import { healerScript, sameTile, tile, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
+
+// where the healer stands to stock, and waits for each group of spawns
+const AT_DISPENSER = tile(35, 15);
+const NORTH_EAST_OF_TRAP = tile(46, 36);
+const SPAWN_APPROACH = tile(45, 41);
+// a food clicked at 36.6 finds the 36s stepped to a diagonal, so the player steps east and traps it against the wall
+const NEXT_TO_SPAWN = tile(43, 44);
+const TICK = 0.6;
+const NORTH_OF_SPAWN = tile(43, 45);
+const EAST_OF_SPAWN = tile(42, 44);
+
+/** A food in the code: the earliest time to click it, and the healer's spawn order. */
+type Food = readonly [time: number, healer: number];
+
+const SIX_SECOND_ID = 1;
+const SIX_SECOND_TIMES = [10.2, 11.4];
+// the 12s's first food has to land before 15.0, so a later 6s food waits
+const SIX_SECOND_DEADLINE = 12.0;
+const TWELVE_SECOND_ID = 2;
+const TWELVE_SECOND_TIMES = [13.2, 13.8, 14.4, 15.0, 15.6];
+const EIGHTEEN_SECOND_ID = 3;
+// a first food before 21.0 keeps the spawn's poison timer, and the second has to land after the hit at 21.0
+const EIGHTEEN_SECOND_TIMES = [18.0, 21.0] as const;
+const TWENTY_FOUR_SECOND_ID = 4;
+const TWENTY_FOUR_SECOND: readonly Food[] = [
+  [24.0, TWENTY_FOUR_SECOND_ID],
+  [24.6, TWENTY_FOUR_SECOND_ID],
+];
+// the 24s's timing is precise: this click has to land at 30.0
+const LAST_TWENTY_FOUR_SECOND_CLICK = 29.4;
+const THIRTY_SIX_SECOND: readonly Food[] = [
+  [36.6, 5],
+  [37.8, 5],
+  [39.0, 5],
+  [40.2, 5],
+  [40.8, 5],
+  [41.4, 5],
+  [42.0, 5],
+];
+
+// each food chases its healer until it lands, since another click would cancel it
+function* feedInOrder(h: HealerApi, foods: readonly Food[]): ScriptSteps {
+  for (const [time, healer] of foods) {
+    yield* h.waitUntilTime(time);
+    yield* h.feed(healer);
+  }
+}
+
+// follows the healer, and steps beside its next tile on the tick before the click. A player who just stepped reaches a
+// healer's last tile, so the food lands wherever the healer steps next
+function* followUntil(h: HealerApi, id: number, click: number): ScriptSteps {
+  while (h.time < click) {
+    const healer = h.game.healers.find((candidate) => candidate.id === id);
+    const mustStep = h.time >= click - TICK;
+    if (healer !== undefined && (mustStep || manhattan(h.me.position, healer.nextPosition) !== 1)) {
+      yield* h.send(h.clicks.walk(besideOf(h, healer.nextPosition)));
+    } else {
+      yield* h.wait();
+    }
+  }
+}
+
+function manhattan(a: Tile, b: Tile): number {
+  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+}
+
+// the closest tile the player can stand on north, south, east or west of the target, other than their own
+function besideOf(h: HealerApi, target: Tile): Tile {
+  const from = h.me.position;
+  const around = [
+    tile(target.x, target.y + 1),
+    tile(target.x, target.y - 1),
+    tile(target.x + 1, target.y),
+    tile(target.x - 1, target.y),
+  ].filter((t) => h.game.isWalkable(t) && !sameTile(t, from));
+  return around.reduce((best, t) => (manhattan(from, t) < manhattan(from, best) ? t : best));
+}
+
+// feeds at the times until the deadline, and returns the foods left for later
+function* feedBefore(h: HealerApi, id: number, times: readonly number[], deadline: number): ScriptSteps<number> {
+  let left = times.length;
+  for (const time of times) {
+    yield* h.waitUntilTime(time);
+    if (h.time >= deadline) {
+      break;
+    }
+    yield* h.feed(id);
+    left--;
+  }
+  return left;
+}
+
+// the 12s only has to die by 36.0, so foods it hasn't eaten by the 18s's spawn wait for the 18s's first
+function* feedThroughEighteen(h: HealerApi): ScriptSteps {
+  const [first, second] = EIGHTEEN_SECOND_TIMES;
+  const twelveLeft = yield* feedBefore(h, TWELVE_SECOND_ID, TWELVE_SECOND_TIMES, first - TICK);
+  yield* h.waitUntilTime(first);
+  yield* h.feed(EIGHTEEN_SECOND_ID);
+  yield* feedRest(h, TWELVE_SECOND_ID, twelveLeft);
+  yield* h.waitUntilTime(second);
+  yield* h.feed(EIGHTEEN_SECOND_ID);
+}
+
+function* feedRest(h: HealerApi, id: number, foods: number): ScriptSteps {
+  for (let i = 0; i < foods; i++) {
+    yield* h.feed(id);
+  }
+}
+
+// a food of the second call lands the same poison hits up to 32.4, but then the 36s gets only 6 foods and the wave ends
+// at 60.0. The click replaces the pending food before it lands as wrong food
+function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
+  if (h.time > LAST_TWENTY_FOUR_SECOND_CLICK) {
+    yield* h.feed(TWENTY_FOUR_SECOND_ID);
+    return;
+  }
+  const call = h.game.poisonCall;
+  const before = h.me.count(call);
+  yield* h.send(h.clicks.feed(TWENTY_FOUR_SECOND_ID, call));
+  if (h.me.count(call) < before) {
+    return;
+  }
+  const healer = h.game.healers.find((candidate) => candidate.id === TWENTY_FOUR_SECOND_ID);
+  yield* healer === undefined ? h.wait() : h.send(h.clicks.walk(besideOf(h, healer.nextPosition)));
+  yield* h.feed(TWENTY_FOUR_SECOND_ID);
+  h.note("missed the 30.0 food, so the 24s took a second call food");
+}
+
+/**
+ * The healer's half of the 1x 54s, with the code 2-5-2(21)-3(30) // 0-0-0-0-7. They take five of the call before
+ * stocking, which leaves twelve of it for the first call, and seven of each other food for the second. Missing the 30.0
+ * food changes the code to 2-5-2-2 // 0-0-0-1-6.
+ */
+export default healerScript({
+  id: "w5-1x-54s-healer",
+  name: "1x 54s healer",
+  role: "healer",
+  waves: [5],
+  *run(h) {
+    yield* h.send(h.clicks.walk(AT_DISPENSER));
+    yield* h.waitUntilTime(1.2);
+    yield* h.send(h.clicks.takePoison(h.game.poisonCall));
+    yield* h.waitUntilTime(2.4);
+    yield* h.send(h.clicks.stockPoison());
+    yield* h.waitUntilTime(3.0);
+    yield* h.send(h.clicks.walk(NORTH_EAST_OF_TRAP));
+    yield* h.waitUntilTime(9.0);
+    yield* h.send(h.clicks.walk(SPAWN_APPROACH));
+    const sixLeft = yield* feedBefore(h, SIX_SECOND_ID, SIX_SECOND_TIMES, SIX_SECOND_DEADLINE);
+    yield* h.waitUntilTime(SIX_SECOND_DEADLINE);
+    yield* h.send(h.clicks.walk(SPAWN_APPROACH));
+    yield* feedThroughEighteen(h);
+    yield* h.waitUntilTime(21.6);
+    yield* h.send(h.clicks.walk(NEXT_TO_SPAWN));
+    yield* feedInOrder(h, TWENTY_FOUR_SECOND);
+    yield* feedRest(h, SIX_SECOND_ID, sixLeft);
+    yield* followUntil(h, TWENTY_FOUR_SECOND_ID, LAST_TWENTY_FOUR_SECOND_CLICK);
+    yield* lastTwentyFourFood(h);
+    yield* h.waitUntilTime(31.2);
+    yield* h.send(h.clicks.walk(NORTH_OF_SPAWN));
+    yield* h.waitUntilTime(31.8);
+    yield* h.send(h.clicks.walk(EAST_OF_SPAWN));
+    yield* h.waitUntilTime(33.0);
+    yield* h.send(h.clicks.walk(NEXT_TO_SPAWN));
+    yield* feedInOrder(h, THIRTY_SIX_SECOND.slice(0, h.me.count(h.game.poisonCall)));
+  },
+});

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "./controller";
 import type { Game } from "./game";
+import { Healer } from "./healers/healer";
 import { POISON_FOODS } from "./items";
 import { testGame } from "./test-game";
 import { tile, type Tile } from "./tile";
@@ -42,7 +43,7 @@ describe("healer role", () => {
 
   // returns a standing healer player next to a healer with the called food
   function feeding() {
-    const { game } = testGame();
+    const { game } = testGame({ healerControl: { all: { roam: "stay", prefer: ["healer"] } } });
     game.defender.position = tile(16, 16);
     while (game.ticks < 10) {
       game.tick();
@@ -50,6 +51,7 @@ describe("healer role", () => {
     const target = game.healers.list[0]!;
     target.position = tile(30, 30);
     target.previousPosition = target.position;
+    target.destination = target.position;
     game.healers.list = [target];
     const player = healerSeat(game, tile(31, 30));
     for (let i = 0; i < 3; i++) {
@@ -67,6 +69,26 @@ describe("healer role", () => {
     game.tick();
     expect(player.inventory.count(game.poisonCall)).toBe(1);
     expect(target.hitpoints).toBeLessThanOrEqual(target.maxHitpoints - 8);
+  });
+
+  it("steps to a healer on a diagonal, which body blocks it against the wall", () => {
+    const { game } = testGame({ wave: 5, seed: 3, healerControl: { all: { prefer: ["defender"] } } });
+    game.defender.position = tile(45, 35);
+    const player = healerSeat(game, tile(43, 44));
+    player.inventory.add(game.poisonCall);
+    while (game.healers.list.length === 0) {
+      game.tick();
+    }
+    const [healer] = game.healers.list;
+    game.tick();
+    player.interaction = { kind: "healer", id: healer!.id, food: game.poisonCall };
+    const food = player.inventory.count(game.poisonCall);
+    game.tick();
+    expect(player.position).toEqual(tile(44, 44));
+    expect(player.inventory.count(game.poisonCall)).toBe(food);
+    game.tick();
+    expect(healer!.position).toEqual(tile(44, 45));
+    expect(player.inventory.count(game.poisonCall)).toBe(food - 1);
   });
 
   it("lands the next food a tick after the first, even after moving", () => {
@@ -176,5 +198,28 @@ describe("alchemy", () => {
     input.push({ type: "alch", spell: "high", slot: 27 });
     game.tick();
     expect(healer.alchedOn).toBeNull();
+  });
+});
+
+describe("the health bar estimate", () => {
+  const healer = (hitpoints: number, max: number) => {
+    const made = new Healer(1, tile(1, 1), max, 0);
+    made.hitpoints = hitpoints;
+    return made.estimatedHitpoints;
+  };
+
+  it("is exact when the bar has a step per hitpoint", () => {
+    expect([27, 13, 1].map((hp) => healer(hp, 27))).toEqual([27, 13, 1]);
+  });
+
+  it("gives the lowest hitpoints that fit a step when it doesn't", () => {
+    expect(healer(76, 76)).toBe(76);
+    expect(healer(50, 76)).toBeLessThanOrEqual(50);
+    expect(healer(50, 76)).toBeGreaterThanOrEqual(48);
+  });
+
+  it("reads 0 for a dead healer and at least 1 for a live one", () => {
+    expect(healer(0, 76)).toBe(0);
+    expect(healer(1, 76)).toBe(1);
   });
 });

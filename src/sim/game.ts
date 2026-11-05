@@ -7,6 +7,7 @@ import { alch } from "./healer-actions";
 import { GroundItems } from "./ground-items";
 import { Healer } from "./healers/healer";
 import { tickHealer } from "./healers/healer-ai";
+import type { HealerControl } from "./healers/healer-control";
 import { Healers } from "./healers/healers";
 import { landsBeforeClicks, NOTHING_INTERESTING, startInteraction, tryInteract } from "./interactions";
 import { FOODS, POISON_FOODS, type Food, type ItemKind, type PoisonFood } from "./items";
@@ -23,6 +24,7 @@ import { WaveSchedule } from "./schedule";
 import { STALLS, stallTicks, type StallName } from "./stalls";
 import { EMOTE_STALL_TICKS } from "./timings";
 import { Trap } from "./trap";
+import { healerCounts, runnerCounts } from "./waves";
 
 export interface GameOptions {
   readonly wave: number;
@@ -33,6 +35,12 @@ export interface GameOptions {
   readonly defenderLevel: number;
   /** Free movements to force per runner in spawn order, as letters (e.g. "ws" for west then south). */
   readonly runnerMovements: readonly string[];
+  /** Forced healer choices, for tests. */
+  readonly healerControl?: HealerControl;
+  /** Whether runners spawn, which they do by default. */
+  readonly spawnRunners?: boolean;
+  /** Whether healers spawn, which they do by default. */
+  readonly spawnHealers?: boolean;
 }
 
 /** The roles a Barbarian Assault team plays. */
@@ -55,8 +63,11 @@ export interface GameMessage {
   readonly to: Player | null;
 }
 
-// keeps healer rolls from shifting the seeded rolls that runners and the defender's calls use
-const HEALER_RNG_SALT = 0x48454c;
+const NO_PENANCE = { cap: 0, total: 0 };
+
+// keep healer rolls and poison calls from shifting each other, or the seeded rolls that runners and defender calls use
+const POISON_CALL_RNG_SALT = 0x48454c;
+const HEALER_RNG_SALT = 0x484c52;
 
 /** The state of one wave, advanced one 600ms game tick at a time. */
 export class Game {
@@ -66,6 +77,7 @@ export class Game {
   readonly region: number;
   readonly rng: Rng;
   readonly healerRng: Rng;
+  private readonly poisonCallRng: Rng;
   readonly ground = new GroundItems();
   readonly traps: Record<TrapName, Trap> = {
     east: new Trap("East trap", EAST_TRAP),
@@ -94,28 +106,41 @@ export class Game {
     this.rng = new Rng(options.seed);
     this.call = firstCall(this.rng, FOODS);
     this.healerRng = new Rng(options.seed ^ HEALER_RNG_SALT);
-    this.poisonCall = firstCall(this.healerRng, POISON_FOODS);
+    this.poisonCallRng = new Rng(options.seed ^ POISON_CALL_RNG_SALT);
+    this.poisonCall = firstCall(this.poisonCallRng, POISON_FOODS);
     // every scroll order lists the defender last
     const defender = new Player(this.layout.startSlots[4]);
     defender.inventory.add("horn");
     this.participants = [{ player: defender, role: "defender", controller, scroller: false }];
-    this.runners = new Runners(options.wave);
-    this.healers = new Healers(options.wave);
+    this.runners = new Runners(options.spawnRunners === false ? NO_PENANCE : runnerCounts(options.wave));
+    const healerTotals = healerCounts(options.wave);
+    this.healers = new Healers(options.spawnHealers === false ? { ...healerTotals, ...NO_PENANCE } : healerTotals);
     this.spawnLogs();
     this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
     this.announce(`---- Wave: ${options.wave} ----`);
+  }
+
+  /** Returns the tick the wave ends on, when every runner and healer is dead, or null before then. */
+  get waveEndTick(): number | null {
+    const { allDeadTick: runnersDead } = this.runners;
+    const { allDeadTick: healersDead } = this.healers;
+    return runnersDead === null || healersDead === null ? null : Math.max(runnersDead, healersDead);
   }
 
   get defender(): Player {
     return this.participants[0]!.player;
   }
 
-  /** Returns the food called for the player's role: poison for a healer, or else the defender's call. */
-  calledFood(player: Player): ItemKind {
-    const healer = this.participants.some(
-      (participant) => participant.player === player && participant.role === "healer",
-    );
-    return healer ? this.poisonCall : this.call;
+  /**
+   * Returns the food called for the player's role: poison for a healer, or the defender's call for the defender. Other
+   * roles get null, since the calls they hear aren't simulated.
+   */
+  calledFood(player: Player): ItemKind | null {
+    const role = this.participants.find((participant) => participant.player === player)?.role;
+    if (role === "healer") {
+      return this.poisonCall;
+    }
+    return role === "defender" ? this.call : null;
   }
 
   /** Adds a teammate who starts on the tile, e.g. a scripted collector. */
@@ -150,7 +175,7 @@ export class Game {
     const { spawn, callChange } = this.schedule.advance(this.ticks);
     if (callChange) {
       this.call = nextCall(this.call, this.rng, FOODS);
-      this.poisonCall = nextCall(this.poisonCall, this.healerRng, POISON_FOODS);
+      this.poisonCall = nextCall(this.poisonCall, this.poisonCallRng, POISON_FOODS);
     }
     if (spawn) {
       this.spawnLogs();

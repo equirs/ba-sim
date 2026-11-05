@@ -210,6 +210,15 @@ describe("runner eating", () => {
     expect(game.traps.east.charges).toBe(1);
   });
 
+  it("doesn't count a killed runner twice while it leaves", () => {
+    const { game } = testGame();
+    const runner = runnerHeadingFor(game, tile(45, 37), placeFood(game, NORTH_OF_TRAP, true));
+    while (runner.diedOn === null) {
+      game.tick();
+    }
+    expect(game.runners.left).toBe(game.runners.counts.total - 1);
+  });
+
   describe("game messages", () => {
     const BROKE = "A Penance Runner broke the trap to the east!";
     const allDead = (stamp: string) =>

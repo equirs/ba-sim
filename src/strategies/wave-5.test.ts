@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { arenaLayout } from "../sim/arena-layout";
 import { npcCanSee } from "../sim/map/line-of-sight";
-import { waveSeconds } from "../sim/schedule";
+import { waveSeconds, waveTick } from "../sim/schedule";
 import { presetWave } from "../sim/scripting/preset";
 import { scriptOf } from "../sim/scripting/script-info";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
-import { EAST_OF_TRAP } from "../sim/scripting/module/tiles";
-import { chebyshev, sameTile, type Tile } from "../sim/tile";
+import { EAST_OF_TRAP, HENKE_MAINSTACK, SHIR_MAINSTACK } from "../sim/scripting/module/tiles";
+import { chebyshev, sameTile, tile, type Tile } from "../sim/tile";
 import { preset } from "./catalog";
 import mainStallingWithCape from "./w5-cape-main";
 
@@ -81,5 +81,92 @@ describe("cape wave 5", () => {
 
   it("stays out of sight of the healer spawning at 12.0", () => {
     expect(results.flatMap((result) => result.notes).filter((note) => note.label.startsWith("seen"))).toEqual([]);
+  });
+});
+
+describe("the 1x 54s", () => {
+  const options = { ...presetWave(preset("1x 54s")), depth: 1, maxTicks: 220 };
+  // the seed and movements of the recording this came from
+  const recorded = { ...options, seed: 1793843797913 };
+
+  it("ends at 54.0 on its recorded seed and movements", () => {
+    const result = play(recorded, ["ss", "ss", "s", "e", "s"]);
+    expect(result.failures).toEqual([]);
+    expect(result.allDeadTick).toBe(waveTick(45.0));
+    expect(result.healerDeathTicks).toEqual([50.4, 36.0, 54.0, 54.0, 54.0].map(waveTick));
+    expect(result.waveEndTick).toBe(waveTick(54.0));
+  });
+
+  it.each([
+    { name: "two east-like runners break the trap early", movements: ["e", "s", "s", "s", "s"] },
+    { name: "a late runner misses the 42.0 multikill", movements: ["s", "s", "s", "s", "e"] },
+    { name: "no runner has died by 30.0", movements: ["w", "w", "s", "s", "s"] },
+  ])("kills every runner by 54.0 when $name", ({ movements }) => {
+    const result = play({ ...options, seed: 1 }, movements);
+    expect(result.allDeadTick).toBeLessThanOrEqual(waveTick(54.0));
+  });
+
+  it("fake multis at 36.0 when a runner died by 30.0, and reaches the egg launcher sooner", () => {
+    let at43: Tile = tile(0, 0);
+    const result = play({ ...options, seed: 1 }, ["s", "s", "s", "s", "s"], (game) => {
+      if (game.ticks === waveTick(43.2)) {
+        at43 = game.defender.position;
+      }
+    });
+    expect(result.notes.map((note) => note.label)).toContain("fake multi, then the egg launcher");
+    expect(sameTile(at43, tile(40, 33))).toBe(true);
+    expect(result.allDeadTick).toBeLessThanOrEqual(waveTick(54.0));
+  });
+
+  it.each([
+    { name: "the fourth runner moved east", movements: ["ss", "s", "s", "e", "s"] },
+    { name: "the third runner is still bound for the mainstack", movements: ["sw", "e", "s", "s", "s"] },
+  ])("multikills instead of a fake multi when $name", ({ movements }) => {
+    const result = play({ ...options, seed: 1 }, movements);
+    expect(result.notes.map((note) => note.label)).not.toContain("fake multi, then the egg launcher");
+    expect(result.allDeadTick).toBeLessThanOrEqual(waveTick(54.0));
+  });
+
+  it("fake multis with two runners off the food at 36.0", () => {
+    const result = play({ ...options, seed: 1 }, ["s", "s", "s", "w", "s"]);
+    expect(result.notes.map((note) => note.label)).toContain("fake multi, then the egg launcher");
+    expect(result.allDeadTick).toBeLessThanOrEqual(waveTick(54.0));
+  });
+
+  it("holds the multikill until 54.0 for a last runner that spawns late and goes west", () => {
+    const result = play({ ...options, seed: 1 }, ["sw", "ws", "s", "s", "w"]);
+    expect(result.notes.map((note) => note.label)).toContain("multikilled at 54.0 for a runner that came late");
+    expect(result.allDeadTick).toBe(waveTick(57.0));
+    expect(result.waveEndTick).toBe(waveTick(57.0));
+  });
+
+  it("drops a Henke mainstack for a first runner that goes west and south", () => {
+    let mainstack = 0;
+    let shir = 0;
+    play({ ...options, seed: 1 }, ["ws", "s", "s", "s", "s"], (game) => {
+      if (game.ticks === waveTick(18.0)) {
+        mainstack = game.ground.at(HENKE_MAINSTACK).length;
+        shir = game.ground.at(SHIR_MAINSTACK).length;
+      }
+    });
+    expect(mainstack).toBeGreaterThan(0);
+    expect(shir).toBe(0);
+  });
+
+  it("gives the 24s a second call food after missing the 30.0 food, ending at 57.0", () => {
+    const result = play({ ...options, seed: 4 }, ["s", "s", "s", "s", "s"]);
+    expect(result.notes.map((note) => note.label)).toContain(
+      "missed the 30.0 food, so the 24s took a second call food",
+    );
+    expect(result.healerDeathTicks).toEqual([50.4, 36.0, 54.0, 54.0, 57.0].map(waveTick));
+    expect(result.waveEndTick).toBe(waveTick(57.0));
+  });
+
+  it("uses a code's food on the live call, whichever it is", () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const result = play({ ...options, seed }, ["s", "s", "s", "s", "s"]);
+      expect(result.failures).toEqual([]);
+      expect(result.healerDeathTicks.every((tick) => tick !== null)).toBe(true);
+    }
   });
 });

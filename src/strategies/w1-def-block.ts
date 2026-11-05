@@ -10,8 +10,8 @@ const MAINSTACK_FOOD = 4;
  * multikill. The defender has to reach the spawn by 14.4, and moves onto the trap between 14.4 and 16.2.
  */
 export default defenderScript({
-  id: "w1-cave-block",
-  name: "Cave block",
+  id: "w1-def-block",
+  name: "Def block",
   role: "defender",
   waves: [1],
   *run(d) {

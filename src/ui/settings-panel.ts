@@ -86,9 +86,10 @@ export function bindSettings(
     const team = selectedTeam();
     const recording = timeline.restart(options, team, selectedSeat(team.scrollOrder ?? "AAHCD"));
     // a played-out wave shows the movements it rolled, so they can be typed back in
-    movements.placeholder = recording?.allRunnersDead
-      ? `rolled ${formatMovements(recording.runnerMovements)}`
-      : movementsHint;
+    movements.placeholder =
+      recording?.allRunnersDead && options.spawnRunners
+        ? `rolled ${formatMovements(recording.runnerMovements)}`
+        : movementsHint;
     onRestart();
   };
   for (const button of root.querySelectorAll("[data-setting=restart]")) {
@@ -112,6 +113,8 @@ export function readOptions(root: HTMLElement): GameOptions {
     hammerEquipped: required<HTMLInputElement>(root, "[data-setting=hammer]").checked,
     defenderLevel: Number(required<HTMLSelectElement>(root, "[data-setting=level]").value),
     runnerMovements: parseMovements(required<HTMLInputElement>(root, "[data-setting=movements]").value),
+    spawnRunners: required<HTMLInputElement>(root, "[data-setting=spawn-runners]").checked,
+    spawnHealers: required<HTMLInputElement>(root, "[data-setting=spawn-healers]").checked,
   };
 }
 

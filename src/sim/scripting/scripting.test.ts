@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { GameView } from "./game-view";
 import type { DefenderScript } from "./script";
-import waveOneCaveBlock from "../../strategies/w1-cave-block";
+import waveOneDefBlock from "../../strategies/w1-def-block";
 import { scriptOf } from "./script-info";
 import { permutations, play, sweep } from "./sweep";
+import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
 
 describe("permutations", () => {
@@ -24,7 +26,7 @@ describe("permutations", () => {
 
 describe("sweep", () => {
   it("matches playing every permutation, though it plays each distinct wave once", () => {
-    const options = { wave: 1, script: scriptOf(waveOneCaveBlock), depth: 2 };
+    const options = { wave: 1, script: scriptOf(waveOneDefBlock), depth: 2 };
     const results = sweep(options);
     expect(results).toEqual(results.map(({ movements }) => play(options, movements)));
     expect(new Set(results.map(({ usedMovements }) => usedMovements.join())).size).toBeLessThan(results.length);
@@ -64,5 +66,23 @@ describe("scripts", () => {
     };
     play({ wave: 1, script, depth: 0, maxTicks: 15 }, []);
     expect(position?.x).not.toBe(0);
+  });
+});
+
+describe("GameView", () => {
+  it("shows a healer's next tile, which a wall can keep the same, and which tiles are walkable", () => {
+    const { game } = testGame({ seed: 3 });
+    while (game.healers.list.length === 0) {
+      game.tick();
+    }
+    const healer = game.healers.list[0]!;
+    healer.position = tile(44, 45);
+    healer.destination = tile(50, 45);
+    const view = new GameView(game);
+    expect(view.healers[0]!.nextPosition).toEqual(tile(44, 45));
+    healer.destination = tile(30, 45);
+    expect(new GameView(game).healers[0]!.nextPosition).toEqual(tile(43, 45));
+    expect(view.isWalkable(tile(44, 45))).toBe(true);
+    expect(view.isWalkable(tile(45, 46))).toBe(false);
   });
 });

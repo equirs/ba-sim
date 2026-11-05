@@ -2,7 +2,7 @@ import type { Game } from "../game";
 import { waveStamp } from "../schedule";
 import { chebyshev } from "../tile";
 import type { Trap } from "../trap";
-import { runnerCounts, type RunnerCounts } from "../waves";
+import type { RunnerCounts } from "../waves";
 import { Runner } from "./runner";
 
 /** The wave's runners, with the spawn cap and the kill and escape counts. */
@@ -18,8 +18,10 @@ export class Runners {
   // every runner that entered the arena, including ones that have left
   private readonly everyRunner: Runner[] = [];
 
-  constructor(wave: number) {
-    this.counts = runnerCounts(wave);
+  constructor(counts: RunnerCounts) {
+    this.counts = counts;
+    // a wave with no runners has none left to kill
+    this.allDeadTick = counts.total === 0 ? 0 : null;
   }
 
   /** Removes the runners that left the arena, once every NPC has acted. */
@@ -51,7 +53,8 @@ export class Runners {
 
   /** Returns how many runners are still to kill, counting ones not spawned yet but not ones dying. */
   get left(): number {
-    return this.counts.total - this.killed - this.list.filter((runner) => runner.dying).length;
+    const dyingNotKilled = this.list.filter((runner) => runner.dying && runner.diedOn === null);
+    return this.counts.total - this.killed - dyingNotKilled.length;
   }
 
   /** Returns the runner that spawned with the id, from 1, even after it has left the arena. */
@@ -112,7 +115,7 @@ export class Runners {
     }
     for (const trap of Object.values(game.traps)) {
       if (trap.charges > 0 && isAtTrap(trap, runner)) {
-        trap.charges--;
+        trap.spendCharge(game.ticks);
       }
     }
   }

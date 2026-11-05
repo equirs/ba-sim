@@ -2,8 +2,10 @@ import type { Game } from "../game";
 import { npcCanSee } from "../map/line-of-sight";
 import { penanceStep } from "../penance-step";
 import type { Rng } from "../rng";
+import type { Runner } from "../runners/runner";
 import { chebyshev, sameTile, tile, type Tile } from "../tile";
 import type { Healer, HealerTarget } from "./healer";
+import { healerRule } from "./healer-control";
 
 // ticks after spraying a runner before searching for a player, every tick from then on
 const PLAYER_SEARCH_DELAY = 3;
@@ -63,10 +65,11 @@ function search(game: Game, healer: Healer): HealerTarget | null {
 }
 
 function randomPlayer(game: Game, healer: Healer): HealerTarget | null {
-  const players = game.participants.map(({ player }) => player);
-  const seen = players.filter((player) => npcCanSee(game.map, healer.position, player.position));
-  const player = pick(game.healerRng, seen);
-  return player === null ? null : { kind: "player", player };
+  const seen = game.participants.filter(({ player }) => npcCanSee(game.map, healer.position, player.position));
+  const { prefer = [] } = healerRule(game.options.healerControl, healer.id);
+  const role = prefer.find((wanted) => seen.some((seat) => seat.role === wanted));
+  const seat = pick(game.healerRng, role === undefined ? seen : seen.filter((each) => each.role === role));
+  return seat === null ? null : { kind: "player", player: seat.player };
 }
 
 function randomRunner(game: Game, healer: Healer): HealerTarget | null {
@@ -77,8 +80,16 @@ function randomRunner(game: Game, healer: Healer): HealerTarget | null {
       chebyshev(healer.position, runner.position) <= RUNNER_SEARCH_RANGE &&
       npcCanSee(game.map, healer.position, runner.position),
   );
-  const runner = pick(game.healerRng, inRange);
+  const runner = pickRunner(game, healer, inRange);
   return runner === null ? null : { kind: "runner", runner };
+}
+
+function pickRunner(game: Game, healer: Healer, inRange: readonly Runner[]): Runner | null {
+  const forced = healerRule(game.options.healerControl, healer.id).runner;
+  if (forced === undefined || inRange.length === 0) {
+    return pick(game.healerRng, inRange);
+  }
+  return forced === "oldest" ? inRange[0]! : inRange.at(-1)!;
 }
 
 function pick<T>(rng: Rng, from: readonly T[]): T | null {
@@ -132,8 +143,11 @@ function closestAdjacentTile(game: Game, from: Tile, to: Tile): Tile {
 
 // the roam destination can be outside the arena, and the healer keeps walking toward it until it rolls another
 function roam(game: Game, healer: Healer): void {
-  if (game.healerRng.nextInt(ROAM_ODDS) === 0) {
-    const { x, y } = game.layout.healerSpawn;
+  const { roam: mode = "random" } = healerRule(game.options.healerControl, healer.id);
+  const { x, y } = game.layout.healerSpawn;
+  if (mode === "narnia") {
+    healer.destination = tile(x + ROAM_RADIUS, y - ROAM_RADIUS);
+  } else if (mode === "random" && game.healerRng.nextInt(ROAM_ODDS) === 0) {
     const offset = () => game.healerRng.nextInt(2 * ROAM_RADIUS + 1) - ROAM_RADIUS;
     healer.destination = tile(x + offset(), y + offset());
   }

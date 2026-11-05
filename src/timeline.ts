@@ -3,7 +3,7 @@ import { InputQueue, type Controller } from "./sim/controller";
 import type { Game, GameOptions } from "./sim/game";
 import type { ItemKind } from "./sim/items";
 import type { Player } from "./sim/player";
-import { seatsOf, type ScrollOrder, type Seat } from "./sim/scroll-order";
+import { SEAT_ROLES, seatsOf, type ScrollOrder, type Seat } from "./sim/scroll-order";
 import { scriptSource } from "./sim/scripting/script-export";
 import {
   replaying,
@@ -64,6 +64,12 @@ export class Timeline {
   /** Returns whether every runner dies by the latest tick reached on the current branch. */
   get allRunnersDead(): boolean {
     return this.frontier.game.runners.allDeadTick !== null;
+  }
+
+  /** Returns whether the latest tick reached has the penance dead, healers included if you play a healer. */
+  get cleared(): boolean {
+    const { game } = this.frontier;
+    return SEAT_ROLES[this.you] === "healer" ? game.waveEndTick !== null : this.frontier.cleared;
   }
 
   /** Returns the seat you play. */

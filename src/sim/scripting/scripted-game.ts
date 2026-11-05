@@ -208,9 +208,19 @@ export class ScriptedGame {
     this.runScripts();
   }
 
-  /** Plays on until the runners are dead, the wave is lost, or time runs out, calling `onTick` after each tick. */
+  /**
+   * Returns whether the penance are dead, as far as the team deals with them. Healers only count with a script in a
+   * healer seat, since no other script poisons them.
+   */
+  get cleared(): boolean {
+    const { runners, healers } = this.game;
+    const scriptHeals = this.players.some(({ role, script }) => role === "healer" && script !== null);
+    return runners.allDeadTick !== null && (!scriptHeals || healers.allDeadTick !== null);
+  }
+
+  /** Plays on until the penance are dead, the wave is lost, or time runs out, calling `onTick` after each tick. */
   finish(maxTicks = DEFAULT_MAX_TICKS, onTick?: (game: Game) => void): void {
-    while (this.game.runners.allDeadTick === null && !this.isLost() && this.game.ticks < maxTicks) {
+    while (!this.cleared && !this.isLost() && this.game.ticks < maxTicks) {
       this.tick();
       onTick?.(this.game);
     }

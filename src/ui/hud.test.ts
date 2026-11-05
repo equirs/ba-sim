@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { InputQueue } from "../sim/controller";
+import { testGame } from "../sim/test-game";
+import { tile } from "../sim/tile";
+import { callText, healerSummary } from "./hud";
+
+describe("side panel info", () => {
+  const seated = (role: "healer" | "attacker" | "collector") => {
+    const { game } = testGame();
+    return { game, player: game.addPlayer(tile(30, 40), role, new InputQueue()) };
+  };
+
+  it("shows each role the call it hears", () => {
+    const { game } = testGame();
+    expect(callText(game, game.defender)).toBe({ crackers: "Crackers", tofu: "Tofu", worms: "Worms" }[game.call]);
+    const healer = seated("healer");
+    expect(callText(healer.game, healer.player)).toMatch(/^Poisoned /);
+  });
+
+  it("shows no call for roles whose calls aren't simulated", () => {
+    for (const role of ["attacker", "collector"] as const) {
+      const { game, player } = seated(role);
+      expect(callText(game, player)).toBe("–");
+    }
+  });
+
+  it("counts healers, then shows when the last died", () => {
+    const { game } = testGame();
+    const { total } = game.healers.counts;
+    expect(healerSummary(game)).toBe(`0 / ${total} killed`);
+    game.healers.killed = 1;
+    expect(healerSummary(game)).toBe(`1 / ${total} killed`);
+    game.healers.allDeadTick = 50;
+    expect(healerSummary(game)).toBe("all dead at 30.0s");
+  });
+
+  it("shows healers as off when they don't spawn", () => {
+    const { game } = testGame({ spawnHealers: false });
+    expect(healerSummary(game)).toBe("off");
+  });
+});

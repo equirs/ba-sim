@@ -1,3 +1,4 @@
+import { penanceStep } from "../penance-step";
 import type { TrapName } from "../commands";
 import type { Game } from "../game";
 import type { GroundItem } from "../ground-items";
@@ -41,11 +42,15 @@ export class GameView implements BaSim.GameView {
   }
 
   get healers(): HealerView[] {
-    return this.#game.healers.list.map(viewHealer);
+    return this.#game.healers.list.map((healer) => viewHealer(this.#game, healer));
   }
 
   get healersKilled(): number {
     return this.#game.healers.killed;
+  }
+
+  get healersTotal(): number {
+    return this.#game.healers.counts.total;
   }
 
   get runners(): RunnerView[] {
@@ -72,6 +77,10 @@ export class GameView implements BaSim.GameView {
 
   groundAt(at: Tile): ItemView[] {
     return this.#game.ground.at(at).map(viewItem);
+  }
+
+  isWalkable(at: Tile): boolean {
+    return this.#game.map.isWalkable(at);
   }
 
   healerSpawnCanSee(at: Tile): boolean {
@@ -120,13 +129,15 @@ function viewRunner(runner: Runner): RunnerView {
   };
 }
 
-function viewHealer(healer: Healer): HealerView {
+function viewHealer(game: Game, healer: Healer): HealerView {
   return {
     id: healer.id,
     position: copyTile(healer.position),
     destination: copyTile(healer.destination),
+    nextPosition: penanceStep(game, healer.position, healer.destination),
     target: healer.target === null ? null : viewHealerTarget(healer.target),
     hitpoints: healer.hitpoints,
+    estimatedHitpoints: healer.estimatedHitpoints,
     maxHitpoints: healer.maxHitpoints,
     poisonDamage: healer.poisonDamage,
     spawnedOn: healer.spawnedOn,

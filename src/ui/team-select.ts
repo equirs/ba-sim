@@ -1,14 +1,18 @@
 import type { ScriptLibrary } from "../scripts/script-library";
+import { formatParam, ParamStore, parseParam } from "../scripts/team-params";
 import { fittingScripts, PickStore, seatScripts, type Picks } from "../scripts/team-picks";
 import type { Preset, SeatScript } from "../sim/scripting/preset";
 import {
   scriptOf,
   type DefenderScriptInfo,
+  type Param,
+  type ParamValues,
   type ScriptInfo,
   type TeammateScriptInfo,
 } from "../sim/scripting/script-info";
 import type { Team, Teammate } from "../sim/scripting/scripted-game";
 import { seatLabel, seatsOf, type ScrollOrder, type Seat, type TeammateSeat } from "../sim/scroll-order";
+import type { Tile } from "../sim/tile";
 import { required } from "./dom";
 import { IDLE, scriptOptions } from "./script-options";
 
@@ -29,6 +33,7 @@ export interface TeamContext {
 export class TeamSelect {
   private readonly rows: HTMLElement;
   private readonly store: PickStore;
+  private readonly params: ParamStore;
   private picks: Picks = {};
 
   constructor(
@@ -39,6 +44,7 @@ export class TeamSelect {
   ) {
     this.rows = required(root, "[data-team=seats]");
     this.store = new PickStore(storage);
+    this.params = new ParamStore(storage);
   }
 
   /** Restores the saved picks, or fills them from the preset if none are saved. */
@@ -54,6 +60,7 @@ export class TeamSelect {
 
   /** Fills each seat with the preset's script, or sets every seat to idle without a preset. */
   fill(preset: Preset | null): void {
+    this.params.clear();
     if (preset === null) {
       this.picks = {};
       this.store.save(this.picks);
@@ -70,7 +77,7 @@ export class TeamSelect {
   /** Lists the seats of the scroll order with the scripts that fit each. */
   show(): void {
     const order = this.context.order();
-    this.rows.replaceChildren(...seatsOf(order).map((seat) => this.row(order, seat)));
+    this.rows.replaceChildren(...seatsOf(order).flatMap((seat) => [this.row(order, seat), ...this.paramFields(seat)]));
   }
 
   /** Picks the script with the id for the seat, or idle for an empty id. */
@@ -84,16 +91,12 @@ export class TeamSelect {
     return this.pickedScript(seat)?.id ?? null;
   }
 
-  /** Returns the team the picks make, with a preset's parameters where a seat keeps its script. */
+  /** Returns the team the picks make, with typed parameters over a preset's where a seat keeps its script. */
   team(): Team {
     const scrollOrder = this.context.order();
-    const preset = this.context.preset();
     const scriptFor = (seat: Seat) => {
       const info = this.pickedScript(seat);
-      const presetScript = preset === null ? undefined : presetSeat(preset, seat);
-      return info === null
-        ? null
-        : { info, params: presetScript?.script.id === info.id ? presetScript.params : undefined };
+      return info === null ? null : { info, params: this.paramsOf(seat, info) };
     };
     const defender = scriptFor("defender");
     const teammates = seatsOf(scrollOrder).flatMap((seat): Teammate[] => {
@@ -124,9 +127,30 @@ export class TeamSelect {
       if (info !== undefined && !info.waves.includes(this.context.wave())) {
         this.context.setWave(info.waves[0]!);
       }
+      this.show();
     });
     label.append(name, select);
     return label;
+  }
+
+  // a field for each parameter of the seat's script, which apply on restart like the picks
+  private paramFields(seat: Seat): HTMLElement[] {
+    const info = this.pickedScript(seat);
+    if (info === null) {
+      return [];
+    }
+    const values = this.paramsOf(seat, info);
+    return Object.entries(info.params ?? {}).map(([name, param]) =>
+      paramField(param, formatParam(values[name] ?? param.default), (value) => {
+        this.params.set(seat, info, name, value);
+      }),
+    );
+  }
+
+  private paramsOf(seat: Seat, info: ScriptInfo): Partial<ParamValues> {
+    const preset = this.context.preset();
+    const fromPreset = preset === null ? undefined : presetSeat(preset, seat);
+    return { ...(fromPreset?.script.id === info.id ? fromPreset.params : {}), ...this.params.load(seat, info) };
   }
 
   private pickedScript(seat: Seat): ScriptInfo | null {
@@ -142,6 +166,29 @@ export class TeamSelect {
     this.picks = { ...this.picks, ...picks };
     this.store.save(this.picks);
   }
+}
+
+// a blank field goes back to the script's value, and text that doesn't parse is flagged and ignored
+function paramField(param: Param, shown: string, onValue: (value: number | Tile | null) => void): HTMLElement {
+  const field = document.createElement("label");
+  field.className = "panel__row";
+  const name = document.createElement("span");
+  name.className = "panel__label";
+  // script text comes from script authors, so it only ever goes in as text
+  name.textContent = param.label;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.spellcheck = false;
+  input.value = shown;
+  input.addEventListener("input", () => {
+    const value = parseParam(param, input.value);
+    input.classList.toggle("panel__input--invalid", value === null && input.value.trim() !== "");
+    if (value !== null || input.value.trim() === "") {
+      onValue(value);
+    }
+  });
+  field.append(name, input);
+  return field;
 }
 
 function presetSeat(preset: Preset, seat: Seat): SeatScript<ScriptInfo> | undefined {

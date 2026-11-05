@@ -44,7 +44,7 @@ export class TimelineControls {
     this.scrubber.value = String(ticks);
     this.position.textContent = String(ticks);
     this.total.textContent = String(latest);
-    this.total.classList.toggle("timeline__total--cleared", this.timeline.allRunnersDead);
+    this.total.classList.toggle("timeline__total--cleared", this.timeline.cleared);
   }
 
   private togglePlay(): void {

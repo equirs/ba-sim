@@ -55,12 +55,14 @@ export const PLAYER_MEMBERS = {
   "game.poisonCall": "get",
   "game.healers": "get",
   "game.healersKilled": "get",
+  "game.healersTotal": "get",
   "game.runners": "get",
   "game.runnersKilled": "get",
   "game.runnersLeft": "get",
   "game.traps": "get",
   "game.runner": "read",
   "game.groundAt": "read",
+  "game.isWalkable": "read",
   "game.healerSpawnCanSee": "read",
   "me.position": "get",
   "me.destination": "get",
@@ -93,6 +95,7 @@ export const HEALER_MEMBERS = {
   stockPoison: "step",
   takePoison: "step",
   feed: "step",
+  alchHorn: "step",
 } as const satisfies MembersOf<HealerApi>;
 
 const ROLE_MEMBERS: Partial<Record<Role, Members>> = { defender: DEFENDER_MEMBERS, healer: HEALER_MEMBERS };

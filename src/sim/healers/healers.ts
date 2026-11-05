@@ -1,6 +1,6 @@
 import type { Game } from "../game";
 import { waveStamp } from "../schedule";
-import { healerCounts, type HealerCounts } from "../waves";
+import type { HealerCounts } from "../waves";
 import { Healer } from "./healer";
 import { DESPAWN_TICKS } from "./healer-ai";
 
@@ -10,10 +10,15 @@ export class Healers {
   list: Healer[] = [];
   alive = 0;
   killed = 0;
+  /** The tick the last healer died. */
+  allDeadTick: number | null = null;
   private spawned = 0;
+  private readonly deaths = new Map<number, number>();
 
-  constructor(wave: number) {
-    this.counts = healerCounts(wave);
+  constructor(counts: HealerCounts) {
+    this.counts = counts;
+    // a wave with no healers has none left to kill
+    this.allDeadTick = counts.total === 0 ? 0 : null;
   }
 
   /** Removes the healers whose death has finished, once every NPC has acted. */
@@ -37,11 +42,18 @@ export class Healers {
     healer.target = null;
     this.alive--;
     this.killed++;
+    this.deaths.set(healer.id, game.ticks);
     if (this.killed >= this.counts.total) {
+      this.allDeadTick = game.ticks;
       game.announce(
         `All of the Penance @mes_hl_gre@Healers</col> have been killed! @mes_hl_gre@${waveStamp(game.ticks)}</col>`,
       );
     }
+  }
+
+  /** Returns the tick each healer died on in spawn order, with null for ones still alive or not yet spawned. */
+  deathTicks(): (number | null)[] {
+    return Array.from({ length: this.counts.total }, (_, i) => this.deaths.get(i + 1) ?? null);
   }
 
   /** Returns the healer that spawned with the id, unless it has died. */

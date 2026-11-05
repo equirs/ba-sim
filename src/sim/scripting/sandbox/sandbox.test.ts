@@ -12,8 +12,8 @@ import { loadSandbox, type Sandbox } from "./sandbox";
 import { SCRIPTS } from "../../../strategies/catalog";
 import { builtInSource } from "../../../strategies/sources";
 
-// the cave block wave 1 strat, which kills every runner with a multikill at 24.0
-const CAVE_BLOCK = `
+// the def block wave 1 strat, which kills every runner with a multikill at 24.0
+const DEF_BLOCK = `
 import { chebyshev, defenderScript, tile } from "ba-sim";
 
 const EAST_TRAP = tile(45, 34);
@@ -23,7 +23,7 @@ const WEST_OF_RUNNER_SPAWN = tile(35, 47);
 
 export default defenderScript({
   id: "cave-block",
-  name: "Cave block",
+  name: "Def block",
   role: "defender",
   waves: [1],
   *run(d) {
@@ -121,7 +121,7 @@ function play(defender: ScriptInfo, collector: ScriptInfo, wave: number, seed: n
 
 describe("sandbox", () => {
   it.each([
-    ["cave block", CAVE_BLOCK, 1],
+    ["def block", DEF_BLOCK, 1],
     ["reactive", DEFENDER, 6],
   ] as const)("clicks the same as the script run natively (%s)", (_, source, wave) => {
     const native = [loadNativeScript(source), loadNativeScript(COLLECTOR)] as const;
@@ -139,10 +139,10 @@ describe("sandbox", () => {
     expect(runs.some(([a]) => collectorOf(a).commands.size > 0)).toBe(true);
   });
 
-  it("kills every runner with the cave block, as natively", () => {
+  it("kills every runner with the def block, as natively", () => {
     const recording = recordWave(
       { ...OPTIONS, wave: 1 },
-      { script: scriptOf(sandbox.script(CAVE_BLOCK) as DefenderScriptInfo) },
+      { script: scriptOf(sandbox.script(DEF_BLOCK) as DefenderScriptInfo) },
     );
     expect(recording.allRunnersDead).toBe(true);
     expect(recording.notes.map((note) => note.label)).toEqual(["west of the runner spawn", "on the trap"]);

@@ -21,4 +21,11 @@ export class HealerApi extends PlayerApi implements BaSim.HealerApi {
     const before = this.me.count(food);
     yield* this.operate({ kind: "healer", id: healer, food }, () => this.me.count(food) < before);
   }
+
+  *alchHorn(spell: "low" | "high" = "low"): ScriptSteps {
+    const slot = this.me.inventory.indexOf("healer-horn");
+    if (slot !== -1) {
+      yield* this.send({ type: "alch", spell, slot });
+    }
+  }
 }

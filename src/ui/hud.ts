@@ -1,16 +1,26 @@
 import type { Timeline } from "../timeline";
 import type { Game } from "../sim/game";
 import { ITEM_NAMES } from "../sim/items";
+import type { Player } from "../sim/player";
 import { waveSeconds } from "../sim/schedule";
+import { SEAT_ROLES } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
 import { required } from "./dom";
 
-/** Shows the wave clock, call, trap and player state, and owns the run and emote buttons. */
+const NO_CALL = "–";
+const NOT_SPAWNING = "off";
+
+/**
+ * Shows the wave clock, the seat's call and tile, the rows for the seat's role (e.g. the trap for a defender), and owns
+ * the run and emote buttons.
+ */
 export class Hud {
   private readonly clock: HTMLElement;
   private readonly call: HTMLElement;
   private readonly trap: HTMLElement;
   private readonly runners: HTMLElement;
+  private readonly healers: HTMLElement;
+  private readonly roleRows: readonly HTMLElement[];
   private readonly position: HTMLElement;
   private readonly hovered: HTMLElement;
   private readonly run: HTMLButtonElement;
@@ -24,6 +34,8 @@ export class Hud {
     this.call = required(root, "[data-hud=call]");
     this.trap = required(root, "[data-hud=trap]");
     this.runners = required(root, "[data-hud=runners]");
+    this.healers = required(root, "[data-hud=healers]");
+    this.roleRows = [...root.querySelectorAll<HTMLElement>("[data-hud-role]")];
     this.position = required(root, "[data-hud=position]");
     this.hovered = required(root, "[data-hud=hovered]");
     this.run = required(root, "[data-hud=run]");
@@ -37,10 +49,13 @@ export class Hud {
   update(hoveredTile: Tile | null): void {
     const { game, player } = this.timeline;
     this.clock.textContent = `${waveSeconds(game.ticks).toFixed(1)}s · tick ${game.ticks}`;
-    this.call.textContent = ITEM_NAMES[game.call];
+    this.call.textContent = callText(game, player);
     const repairing = player.activity?.kind === "repair";
     this.trap.textContent = repairing ? "repairing" : `${game.traps.east.charges} / 2`;
     this.runners.textContent = runnerSummary(game);
+    this.healers.textContent = healerSummary(game);
+    const role = SEAT_ROLES[this.timeline.seat];
+    this.roleRows.forEach((row) => (row.hidden = row.dataset.hudRole !== role));
     this.position.textContent = `(${player.position.x}, ${player.position.y})`;
     this.hovered.textContent = hoveredTile === null ? "–" : `(${hoveredTile.x}, ${hoveredTile.y})`;
     this.run.textContent = player.running ? "Run: on" : "Run: off";
@@ -49,11 +64,24 @@ export class Hud {
   }
 }
 
+/** Returns the player's call as the panel writes it, which is a dash for roles whose calls aren't simulated. */
+export function callText(game: Game, player: Player): string {
+  const food = game.calledFood(player);
+  return food === null ? NO_CALL : ITEM_NAMES[food];
+}
+
 function runnerSummary(game: Game): string {
   const { killed, escaped, allDeadTick, counts } = game.runners;
-  if (allDeadTick !== null) {
-    return `all dead at ${waveSeconds(allDeadTick).toFixed(1)}s`;
-  }
   const escapes = escaped > 0 ? ` · ${escaped} escaped` : "";
-  return `${killed} / ${counts.total} killed${escapes}`;
+  return counts.total === 0 ? NOT_SPAWNING : (deadAt(allDeadTick) ?? `${killed} / ${counts.total} killed${escapes}`);
+}
+
+/** Returns how many healers are dead, or when the last one died. */
+export function healerSummary(game: Game): string {
+  const { killed, allDeadTick, counts } = game.healers;
+  return counts.total === 0 ? NOT_SPAWNING : (deadAt(allDeadTick) ?? `${killed} / ${counts.total} killed`);
+}
+
+function deadAt(tick: number | null): string | null {
+  return tick === null ? null : `all dead at ${waveSeconds(tick).toFixed(1)}s`;
 }

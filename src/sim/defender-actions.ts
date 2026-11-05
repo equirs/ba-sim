@@ -72,7 +72,7 @@ export function take(game: Game, player: Player, at: Tile, kind: ItemKind): void
 }
 
 export function startRepair(game: Game, player: Player, trap: Trap): void {
-  if (!trap.needsRepair) {
+  if (!trap.canStartRepair(game.ticks)) {
     game.message("The trap doesn't need fixing.", player);
   } else if (player.inventory.count("logs") === 0) {
     game.message("You need some ordinary logs to fix the traps.", player);

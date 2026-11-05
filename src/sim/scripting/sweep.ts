@@ -1,4 +1,5 @@
 import type { Game } from "../game";
+import type { HealerControl } from "../healers/healer-control";
 import { runnerCounts } from "../waves";
 import type { ScriptNote } from "./player-api";
 import { ScriptedGame, teamPlays, type ScriptedWave, type SeatFailure } from "./scripted-game";
@@ -11,6 +12,8 @@ export interface SweepOptions extends ScriptedWave {
   readonly runners?: number;
   readonly seed?: number;
   readonly maxTicks?: number;
+  /** Forced healer choices, e.g. one of HEALER_SCENARIOS. */
+  readonly healerControl?: HealerControl;
 }
 
 export interface SweepResult {
@@ -20,6 +23,12 @@ export interface SweepResult {
   readonly usedMovements: readonly string[];
   /** The tick the last runner died, or null if the wave didn't finish. */
   readonly allDeadTick: number | null;
+  /** The tick the last healer died, or null if any lived. */
+  readonly healersDeadTick: number | null;
+  /** The tick every runner and healer was dead, or null if the wave didn't reach it. */
+  readonly waveEndTick: number | null;
+  /** The tick each healer died on in spawn order, with null for ones that lived or never spawned. */
+  readonly healerDeathTicks: readonly (number | null)[];
   readonly escapes: number;
   /** The tick each runner died on in spawn order, with null for ones that escaped or never died. */
   readonly deathTicks: readonly (number | null)[];
@@ -71,7 +80,7 @@ export function sweep(options: SweepOptions): SweepResult[] {
 }
 
 /**
- * Plays one wave with the script as the defender, ending when the runners are dead or time runs out. Calls `onTick`
+ * Plays one wave with the script as the defender, ending as ScriptedGame.finish does. Calls `onTick`
  * after each tick, e.g. to print the wave as it plays.
  */
 export function play(options: SweepOptions, movements: readonly string[], onTick?: (game: Game) => void): SweepResult {
@@ -82,6 +91,7 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
       hammerEquipped: true,
       defenderLevel: 5,
       runnerMovements: movements,
+      ...(options.healerControl === undefined ? {} : { healerControl: options.healerControl }),
     },
     teamPlays(options),
     options.scrollOrder,
@@ -93,6 +103,9 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
     movements,
     usedMovements: movements.map((forced, i) => forced.slice(0, game.runners.byId(i + 1)?.freeMovements.length ?? 0)),
     allDeadTick: game.runners.allDeadTick,
+    healersDeadTick: game.healers.allDeadTick,
+    waveEndTick: game.waveEndTick,
+    healerDeathTicks: game.healers.deathTicks(),
     escapes: game.runners.escaped,
     deathTicks: game.runners.deathTicks(),
     spawnTicks: game.runners.spawnTicks(),
