@@ -27,6 +27,11 @@ const IN_REACH = 3;
 const MOST_TICKS = 60;
 // the runners die on this tick (61.8) when the defender holds the multikill until 57.0, and tells the main
 const HELD_MULTIKILL_DEATHS = 103;
+// the same for a hold until 60.0 (63.0), for a last runner spawned at 42.0 or later that goes west
+const LATE_RUNNER_MULTIKILL_DEATHS = 105;
+const LAST_RUNNER_ID = 6;
+// 42.0
+const LATE_RUNNER_SPAWN_TICK = 70;
 // a dying runner dies once it has stood still this long
 const RUNNER_DEATH_STILL_TICKS = 3;
 // the stalls a main can use while standing still, shortest first. Two chained interfaces hold the call as long as a
@@ -86,11 +91,18 @@ function ticksToKillHealers(m: PlayerApi): number {
   return MOST_TICKS;
 }
 
+function multikillDeaths(m: PlayerApi): number {
+  const last = m.game.runner(LAST_RUNNER_ID);
+  const lateAndWest =
+    last !== undefined && last.spawnedOn >= LATE_RUNNER_SPAWN_TICK && last.freeMovements[0] === "west";
+  return lateAndWest ? LATE_RUNNER_MULTIKILL_DEATHS : HELD_MULTIKILL_DEATHS;
+}
+
 // Returns the stall that holds the call until the last food lands and the runners die, or none if the check at 60.0 will
 // do. A stall that outlasts them holds up the wave, and one that ends too soon changes the call under the healer player.
 function chooseStall(m: PlayerApi): (typeof STALLS)[number] | undefined {
   const healersDie = m.game.healers.some((healer) => !healer.dying) ? m.game.tick + ticksToKillHealers(m) : 0;
-  const runnersDie = m.game.runnersLeft > 0 ? HELD_MULTIKILL_DEATHS : 0;
+  const runnersDie = m.game.runnersLeft > 0 ? multikillDeaths(m) : 0;
   const needed = Math.max(healersDie, runnersDie) - FIRST_CHECK_TICK;
   return needed < STALLS[0]![0] ? undefined : (STALLS.find(([ticks]) => ticks >= needed) ?? STALLS.at(-1));
 }
@@ -113,7 +125,7 @@ function healersDieNextTick(m: PlayerApi): boolean {
 
 function runnersDieNextTick(m: PlayerApi): boolean {
   if (
-    m.game.tick + 1 === HELD_MULTIKILL_DEATHS &&
+    m.game.tick + 1 === multikillDeaths(m) &&
     m.game.runners.every(({ position }) => sameTile(position, NEXT_TO_TRAP))
   ) {
     return true;

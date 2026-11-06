@@ -132,6 +132,7 @@ function viewRunner(runner: Runner): RunnerView {
     ticksStandingStill: runner.ticksStandingStill,
     dying: runner.dying,
     freeMovements: [...runner.freeMovements],
+    spawnedOn: runner.spawnedOn,
   };
 }
 
@@ -147,6 +148,7 @@ function viewHealer(game: Game, healer: Healer): HealerView {
     maxHitpoints: healer.maxHitpoints,
     poisonDamage: healer.poisonDamage,
     nextPoisonHit: healer.nextPoisonOn,
+    foodsEaten: healer.foodsEaten,
     spawnedOn: healer.spawnedOn,
     dying: healer.dying,
   };

@@ -129,6 +129,7 @@ export interface RunnerView {
   /** How long it has stood still. A dying runner dies at 3. */
   readonly ticksStandingStill: number;
   readonly freeMovements: readonly Direction[];
+  readonly spawnedOn: number;
 }
 
 /** A penance healer's target: a player's tile, or a runner by its spawn order. */
@@ -152,6 +153,8 @@ export interface HealerView {
   readonly poisonDamage: number;
   /** The tick of the next poison hit, which a player in game can only time from its hitsplats. */
   readonly nextPoisonHit: number;
+  /** How many foods of the called type it has eaten. */
+  readonly foodsEaten: number;
   readonly spawnedOn: number;
   readonly dying: boolean;
 }

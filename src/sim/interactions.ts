@@ -115,6 +115,14 @@ export function landsBeforeClicks(game: Game, player: Player): boolean {
   return player.arriving || (actor !== null && canReach(player, actor));
 }
 
+/**
+ * Returns whether a click on this target does nothing on the tick a pending action lands, unlike a walk, which starts a
+ * tick later. Logs show this for food on a healer. The dispensers follow the user's report of the same rule in game.
+ */
+export function isLostWhileHeld(target: Target): boolean {
+  return target.kind === "healer" || target.kind === "dispenser" || target.kind === "healer-dispenser";
+}
+
 /** Returns the NPC or player the player is walking to use an item on, if any. */
 export function interactionActor(game: Game, target: Target): Actor | null {
   if (target.kind === "healer") {

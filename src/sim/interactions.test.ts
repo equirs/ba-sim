@@ -269,4 +269,18 @@ describe("defender dispenser takes", () => {
     expect(game.defender.inventory.count("worms")).toBe(0);
     expect(game.messages.at(-1)!.text).toBe("You take some Tofu from the dispensor.");
   });
+
+  it("ignores a click on the tick a pending take lands", () => {
+    const { game, input } = testGame();
+    const tofu = { type: "interact", target: { kind: "dispenser", take: "tofu" } } as const;
+    game.defender.position = tile(34, 19);
+    input.push(tofu);
+    while (!game.defender.arriving) {
+      game.tick();
+    }
+    input.push(tofu);
+    game.tick();
+    game.tick();
+    expect(game.defender.inventory.count("tofu")).toBe(5);
+  });
 });

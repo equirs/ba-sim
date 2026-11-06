@@ -121,6 +121,52 @@ describe("60s wave 6", () => {
     }
   });
 
+  it("feeds the 6s 3 and the 12s 5 before the restock, so the 42s and 48s spawn on time", () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const foods = new Map<number, number>();
+      const spawnedOn = new Map<number, number>();
+      const healerControl = HEALER_SCENARIOS.random;
+      play({ ...options, seed, healerControl }, ["s", "s", "s", "s", "s", "s"], (game) => {
+        for (const healer of game.healers.list) {
+          spawnedOn.set(healer.id, healer.spawnedOn);
+          if (waveSeconds(game.ticks) <= 28.2) {
+            foods.set(healer.id, healer.foodsEaten);
+          }
+        }
+      });
+      expect([seed, foods.get(1), foods.get(2)]).toEqual([seed, 3, 5]);
+      expect([seed, waveSeconds(spawnedOn.get(5)!)]).toEqual([seed, 42]);
+      expect([seed, waveSeconds(spawnedOn.get(6)!)]).toEqual([seed, 48]);
+    }
+  });
+
+  it("waits at (45,41) for healers spawning at 48.0 and 54.0, and steps north unless the first is chasing the player", () => {
+    let steppedNorth = false;
+    for (let seed = 1; seed <= 8; seed++) {
+      const spawnedOn = new Map<number, number>();
+      let waitedAt: Tile | undefined;
+      const result = play({ ...options, seed }, ["s", "s", "s", "s", "s", "s"], (game) => {
+        const { player } = game.participants.find(({ role }) => role === "healer")!;
+        game.healers.list.forEach((healer) => spawnedOn.set(healer.id, healer.spawnedOn));
+        if (game.ticks === waveTick(38.4)) {
+          // leaves the 12s alive at 42.0, which pushes the last two spawns back
+          game.healers.list.find((healer) => healer.id === 2)!.hitpoints += 8;
+        }
+        if (game.ticks === waveTick(48.0)) {
+          waitedAt = player.position;
+        }
+        if (game.ticks === waveTick(54.0) && player.position.x === 45 && player.position.y === 42) {
+          steppedNorth = true;
+        }
+      });
+      expect(waveSeconds(spawnedOn.get(5)!)).toBe(48);
+      expect(waveSeconds(spawnedOn.get(6)!)).toBe(54);
+      expect(waitedAt).toEqual({ x: 45, y: 41 });
+      expect(result.healersDeadTick).not.toBeNull();
+    }
+    expect(steppedNorth).toBe(true);
+  });
+
   it("leaves the dispenser with at least 22 of the second call", () => {
     for (let seed = 1; seed <= 8; seed++) {
       let most = 0;
@@ -185,6 +231,15 @@ describe("60s wave 6", () => {
       const result = play({ ...best, seed }, ["w", "w", "s", "s", "s", "e"]);
       expect(result.waveEndTick).toBe(waveTick(60.0));
     }
+  });
+
+  it("holds the multikill until 60.0 for a last runner spawned at 42.0 that goes west, and ends the wave at 63.0", () => {
+    const best = { ...options, healerControl: HEALER_SCENARIOS.best };
+    const result = play({ ...best, seed: 1 }, ["w", "w", "e", "s", "s", "w"]);
+    expect(result.notes.map((note) => note.label)).toContain("held the multikill until 60.0");
+    expect(result.notes.map((note) => note.label)).toContain("extended the wave by 5 ticks");
+    expect(waveSeconds(result.allDeadTick!)).toBe(63);
+    expect(waveSeconds(result.waveEndTick!)).toBe(63);
   });
 
   it("doesn't hold the multikill for a last runner that goes west", () => {

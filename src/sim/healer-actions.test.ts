@@ -41,6 +41,48 @@ describe("healer role", () => {
     expect(game.messages.at(-1)!.text).toBe("You take some Healing vial from the dispensor.");
   });
 
+  describe("a dispenser click on the tick a pending take lands", () => {
+    const worms = { type: "interact", target: { kind: "healer-dispenser", take: "poisoned-worms" } } as const;
+
+    // returns a healer player on the arrive delay tick of a take clicked from afar
+    function arrivingToTake() {
+      const { game } = testGame();
+      const input = new InputQueue();
+      const healer = game.addPlayer(tile(35, 19), "healer", input);
+      input.push(worms);
+      while (!healer.arriving) {
+        game.tick();
+      }
+      return { game, input, healer };
+    }
+
+    it("is ignored", () => {
+      const { game, input, healer } = arrivingToTake();
+      input.push(worms);
+      game.tick();
+      expect(healer.inventory.count("poisoned-worms")).toBe(5);
+      game.tick();
+      expect(healer.inventory.count("poisoned-worms")).toBe(5);
+    });
+
+    it("is ignored for a different food too", () => {
+      const { game, input, healer } = arrivingToTake();
+      input.push({ type: "interact", target: { kind: "healer-dispenser", take: "poisoned-tofu" } });
+      game.tick();
+      game.tick();
+      expect(healer.inventory.count("poisoned-worms")).toBe(5);
+      expect(healer.inventory.count("poisoned-tofu")).toBe(0);
+    });
+
+    it("takes more when clicked a tick later", () => {
+      const { game, input, healer } = arrivingToTake();
+      game.tick();
+      input.push(worms);
+      game.tick();
+      expect(healer.inventory.count("poisoned-worms")).toBe(10);
+    });
+  });
+
   // returns a standing healer player next to a healer with the called food
   function feeding() {
     const { game } = testGame({ healerControl: { all: { roam: "stay", prefer: ["healer"] } } });

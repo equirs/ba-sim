@@ -12,35 +12,46 @@ import {
   TRAIL,
 } from "ba-sim/tiles";
 
-// the 60s strat's tiles, by the east wall, where the 6s healer follows the defender to
+// the 60s strat's tiles, by the east wall, where the 6s healer aggros the defender
 const WALL_APPROACH = tile(46, 31);
+// safety food drop spot, pulls 6s to east wall
 const EAST_WALL = tile(47, 29);
 const SHIR_MAINSTACK_FOOD = 5;
-const PAST_MAINSTACK = tile(SHIR_MAINSTACK.x + 4, SHIR_MAINSTACK.y);
+// 4 east of shir mainstack
+const DELAY_18_HEALER = tile(SHIR_MAINSTACK.x + 4, SHIR_MAINSTACK.y);
+// hide from 24 healer
 const WEST_OF_HAMMER = tile(HAMMER_SPAWN.x - 1, HAMMER_SPAWN.y);
-// two tiles west of the west logs, out of sight of the 24s healer
+// two tiles west of the west logs, out of sight of the 24s
 const LOGS_HIDING_TILE = tile(26, 45);
-// off the runners' path to the north trap food, a step from it
+// 1 ne of the n trap food
 const BESIDE_NORTH_FOOD = tile(46, 36);
-// pulls the last runners from the mainstack to the trap
+// keeps runners from dying and allows them to stack n of the e trap food
 const RELURE_TILE = tile(45, 38);
-// south of the stack, since a step north body blocks a last runner coming to it
+// step south. stepping north can block an east last runner
 const MULTI_STEP_OFF = tile(NEXT_TO_TRAP.x, NEXT_TO_TRAP.y - 2);
-// the held runners' cycle tick to step off the north food on
+// ensures stepping off n food soft crashes
 const STEP_OFF_CYCLE_TICK = 4;
-// where the healer player body blocks the 42s healer
+// where the player healer body blocks the 42 and 48
 const HEALER_BLOCK = tile(46, 39);
 const BLOCKED_SPOT = tile(47, 39);
 const FORTY_TWO_SECOND_ID = 5;
-// the last step out that leaves time to drop, repair and multikill at 54.0
+// last possible step out that leaves time to drop, repair and mk at 54.0
 const LAST_STEP_OUT = 48.0;
+const LAST_RUNNER_ID = 6;
+// 42.0
+const LATE_RUNNER_SPAWN_TICK = 70;
 const [WEST_LOGS, EAST_LOGS] = LOG_SPAWNS;
 
 /**
- * The 60s wave 6 strat, an east start that leads the healers: the 6s and 42s healers to the east wall, away from the
- * 12s and 24s healers' sight. Repairs on the north trap food, then stacks the last runners next to the trap for a
- * multikill at 54.0, or at 57.0 if an earlier runner is late to the stack. That kills them by 61.8, which the main
- * extends for.
+ * Def strat for 60s w6. Healer can 1x or 2x OS for 42 and 48 reserve spawns.
+ *
+ * This is an east start strat, so it requires some fixes for early runner crashes and may result in some
+ * late (but uncommon) runner deaths. Because there is typically no coll lure, the def helps lure the 6s healer
+ * to the east wall while delaying the 12s, dipping east of the ms for the 18s, and hiding from the 24s.
+ *
+ * A simple relure maneuever helps keep the 42 and 48 reserves on optimal body block spots while waiting along the
+ * east wall. Typically, the defender wants to multikill at 54.0 to end the wave on time, but some crashes and bad
+ * perms require a later mk (as late as 60 if getting a last w runner spawning at 42).
  */
 export default defenderScript({
   id: "w6-60s",
@@ -60,23 +71,23 @@ export default defenderScript({
     yield* hideFromHealerSpawn(d, 12.0);
     yield* d.startWalking(NORTH_OF_TRAP);
     yield* d.dropOnArrival(4);
-    yield* stockMainstack(d);
+    yield* dropTrailAndMs(d);
     yield* d.take(EAST_LOGS, "logs");
     yield* d.walkTo(LOGS_HIDING_TILE);
     yield* hideFromHealerSpawn(d, 24.0);
     yield* d.take(WEST_LOGS, "logs");
-    yield* repairOnNorthFood(d, firstCall);
-    yield* stockSecondCall(d);
+    yield* waitAndRepairNorth(d, firstCall);
+    yield* executeSecondCall(d);
   },
 });
 
-// drops a trail and the Shir mainstack, and recovers a first runner that went west twice
-function* stockMainstack(d: DefenderApi): ScriptSteps {
+// drops trail and Shir ms, recovers a first ww runner
+function* dropTrailAndMs(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(SHIR_MAINSTACK);
   yield* d.waitUntilOn(TRAIL);
   yield* d.drop(1, d.badFood);
-  const recover = wentWestTwice(d, 1);
-  if (wentWestAndSouth(d, 1)) {
+  const recover = isDoubleWestie(d, 1);
+  if (wentWsOrSw(d, 1)) {
     yield* d.startWalking(HENKE_MAINSTACK);
   }
   yield* d.dropOnArrival(recover ? SHIR_MAINSTACK_FOOD - 1 : SHIR_MAINSTACK_FOOD);
@@ -87,17 +98,17 @@ function* stockMainstack(d: DefenderApi): ScriptSteps {
     d.note("recovered a ww first runner");
   } else {
     // where the 18s healer loses track of the defender
-    yield* d.walkTo(PAST_MAINSTACK);
+    yield* d.walkTo(DELAY_18_HEALER);
   }
 }
 
-function wentWestTwice(d: DefenderApi, n: number): boolean {
+function isDoubleWestie(d: DefenderApi, n: number): boolean {
   const [first, second] = d.game.runner(n)?.freeMovements ?? [];
   return first === "west" && second === "west";
 }
 
-// this runner hard crashes when it eats a Shir mainstack, but soft crashes on a Henke one
-function wentWestAndSouth(d: DefenderApi, n: number): boolean {
+// hard crashes if it eats at Shir mainstack, but soft crashes at Henke ms
+function wentWsOrSw(d: DefenderApi, n: number): boolean {
   const [first, second] = d.game.runner(n)?.freeMovements ?? [];
   return (first === "west" && second === "south") || (first === "south" && second === "west");
 }
@@ -107,11 +118,9 @@ function targetsNorthFood(runner: RunnerView): boolean {
 }
 
 /**
- * Steps onto the north trap food once a runner reaches it, since standing there first holds runners off it, and adds
- * a food of the second call. Repairs as the runner eats, so the repair outlasts its kill, and holds the next runners
- * off the food until it's done.
+ * Waits for a runner to die before stepping 1n of trap. Potentially drops 2nd call food, repairs ASAP
  */
-function* repairOnNorthFood(d: DefenderApi, firstCall: Food): ScriptSteps {
+function* waitAndRepairNorth(d: DefenderApi, firstCall: Food): ScriptSteps {
   const lastKill = () => d.game.traps.east.charges === 0 || d.game.runners.some((runner) => runner.dying);
   yield* d.walkTo(BESIDE_NORTH_FOOD);
   yield* d.waitUntil(() => lastKill() || d.game.runners.some((runner) => sameTile(runner.position, NORTH_OF_TRAP)));
@@ -124,15 +133,20 @@ function* repairOnNorthFood(d: DefenderApi, firstCall: Food): ScriptSteps {
   d.note("repaired on the north food");
 }
 
-// Waits for the healer player on the block and the 42s beside them, since stepping out sooner pulls the 42s off that tile
+// wait for the player healer to get into position next to the 42. Only then can you step out.
+// if no 42, then it doesn't matter, just step out.
 function fortyTwoIsBlocked(d: DefenderApi): boolean {
-  const onBlock = d.game.positionsOf("healer").some((position) => sameTile(position, HEALER_BLOCK));
   const healer = d.game.healers.find(({ id }) => id === FORTY_TWO_SECOND_ID);
-  const chasing = healer?.target?.kind === "player" && sameTile(healer.target.position, d.me.position);
-  return onBlock && (healer === undefined || !chasing || sameTile(healer.position, BLOCKED_SPOT));
+  if (healer === undefined) {
+    return true;
+  }
+  const onBlock = d.game.positionsOf("healer").some((position) => sameTile(position, HEALER_BLOCK));
+  const chasing = healer.target?.kind === "player" && sameTile(healer.target.position, d.me.position);
+  return onBlock && (!chasing || sameTile(healer.position, BLOCKED_SPOT));
 }
 
-// a runner that reaches the stack after a later spawned one finds its food eaten, and walks off
+// if an early runner crashed beforehand and will eat later than other runners, it won't insta-retarget on the multi.
+// instead it'll just crash
 function earlierRunnerIsLate(d: DefenderApi): boolean {
   const stacked = (runner: RunnerView) =>
     Math.abs(runner.position.x - NEXT_TO_TRAP.x) + Math.abs(runner.position.y - NEXT_TO_TRAP.y) <= 1;
@@ -140,11 +154,21 @@ function earlierRunnerIsLate(d: DefenderApi): boolean {
   return living.some((runner) => !stacked(runner) && living.some((other) => stacked(other) && other.id > runner.id));
 }
 
-function* stockSecondCall(d: DefenderApi): ScriptSteps {
-  // runners held off the north food then step onto it at cycle tick 6 and eat at 7, so the others soft crash
+// this dude can't reach the trap in time for a 54.0 or 57.0 mk
+function lastRunnerIsLateAndWest(d: DefenderApi): boolean {
+  const last = d.game.runner(LAST_RUNNER_ID);
+  return last !== undefined && last.spawnedOn >= LATE_RUNNER_SPAWN_TICK && last.freeMovements[0] === "west";
+}
+
+/**
+ * Waits for a soft crash tick to do the relure sequence. Moves into the cubby to bring the 42 into position.
+ * Waits for the healer to body block, then steps out to repair and mk at the first opportunity.
+ */
+function* executeSecondCall(d: DefenderApi): ScriptSteps {
   yield* d.waitUntil(() =>
     d.game.runners.every((runner) => !targetsNorthFood(runner) || runner.cycleTick === STEP_OFF_CYCLE_TICK),
   );
+  // normally click to step-off at 37.8
   yield* d.startWalking(SOUTH_EAST_OF_TRAP);
   yield* d.dropOnArrival(1, RELURE_TILE);
   yield* d.dropOnArrival(1, EAST_OF_TRAP);
@@ -155,7 +179,10 @@ function* stockSecondCall(d: DefenderApi): ScriptSteps {
   yield* d.repair();
   d.note("repaired next to the trap");
   yield* d.waitUntilTime(54.0);
-  if (earlierRunnerIsLate(d)) {
+  if (lastRunnerIsLateAndWest(d)) {
+    d.note("held the multikill until 60.0");
+    yield* d.waitUntilTime(60.0);
+  } else if (earlierRunnerIsLate(d)) {
     d.note("held the multikill until 57.0");
     yield* d.waitUntilTime(57.0);
   }

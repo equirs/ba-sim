@@ -1,11 +1,20 @@
-import { healerScript, sameTile, tile, type HealerApi, type PoisonFood, type ScriptSteps, type Tile } from "ba-sim";
+import {
+  chebyshev,
+  healerScript,
+  sameTile,
+  tile,
+  type HealerApi,
+  type PoisonFood,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
 
 const AT_DISPENSER = tile(35, 15);
 const BESIDE_NORTH_FOOD = tile(46, 36);
 // body blocks the 42s healer here, once the defender steps out to repair
 const BLOCK_TILE = tile(46, 39);
 const SPAWN_APPROACH = tile(45, 41);
-const NEXT_TO_SPAWN = tile(43, 44);
+const AWAIT_TWENTY_FOUR = tile(43, 43);
 const NORTH_OF_BLOCK = tile(46, 38);
 const POISON_FOODS: readonly PoisonFood[] = ["poisoned-tofu", "poisoned-worms", "poisoned-meat"];
 
@@ -18,12 +27,19 @@ const FORTY_EIGHT_SECOND = 6;
 const TICK = 0.6;
 // the 6s's last food has to land at or after 18.0
 const SIX_SECOND_LAST_CLICK = 17.4;
-const SIX_SECOND_DEADLINE = 19.2;
+const SIX_SECOND_FOODS = 3;
+const TWELVE_SECOND_FOODS = 5;
 const TWENTY_FOUR_SECOND_SPAWN = 24.0;
-// the last click for the 24s, since a later restock can't get back in time for the 42s
-const LEAVE_FOR_RESTOCK = 27.6;
+// the first restock food lands 2 ticks after this, at 37.8, the latest that leaves time to apply 10 then 12 food
+const LATEST_DISPENSER_ARRIVAL = 36.6;
 const FORTY_TWO_FOODS = 10;
 const FORTY_EIGHT_FIRST_CLICK = 50.4;
+// the 42s has spawned by this time unless the last two healers are running a spawn late, at 48.0 and 54.0
+const LATE_SPAWN_CHECK = 42.6;
+const LATE_SPAWN_REACH = 2;
+const LATE_SPAWN_STEP_CLICK = 53.4;
+const LATE_SPAWN_SECOND_CLICK = 55.2;
+const LATE_SPAWN_SPAM_TILE = tile(45, 42);
 
 function isLiving(h: HealerApi, id: number): boolean {
   return h.game.healers.some((healer) => healer.id === id && !healer.dying);
@@ -35,16 +51,29 @@ function hasDied(h: HealerApi, id: number): boolean {
   return id <= h.game.healersKilled + living && !isLiving(h, id);
 }
 
-// Clicks the healer each tick until the foods land, it dies or the deadline passes, and returns how many landed. The
-// player holds position for a healer that hasn't spawned.
-function* feedUpTo(h: HealerApi, id: number, foods: number, deadline: number): ScriptSteps<number> {
+function foodsEaten(h: HealerApi, id: number): number {
+  return h.game.healers.find((healer) => healer.id === id)?.foodsEaten ?? 0;
+}
+
+// the last time the player can click to leave and still reach the dispenser by the latest arrival, at 2 tiles a tick
+function leaveForRestockBy(h: HealerApi): number {
+  const runTicks = Math.ceil(chebyshev(h.me.position, AT_DISPENSER) / 2);
+  return LATEST_DISPENSER_ARRIVAL - runTicks * TICK;
+}
+
+// Clicks the healer each tick until it eats the foods, it dies or the deadline passes, and returns how many it ate. The
+// player holds position for a healer that hasn't spawned. A pending food can land on the last healer clicked instead,
+// so this counts what the healer ate, not what left the inventory.
+function* feedUpTo(h: HealerApi, id: number, foods: number, deadline: number | (() => number)): ScriptSteps<number> {
   const food = h.game.poisonCall;
-  const start = h.me.count(food);
-  const landed = () => start - h.me.count(food);
-  while (landed() < foods && h.time < deadline && h.game.poisonCall === food && !hasDied(h, id)) {
+  const start = foodsEaten(h, id);
+  const landed = () => foodsEaten(h, id) - start;
+  // half a tick of margin, since times are floats and the deadline falls on a tick
+  const open = () => h.time < (typeof deadline === "number" ? deadline : deadline() - TICK / 2);
+  while (landed() < foods && open() && h.game.poisonCall === food && !hasDied(h, id)) {
     yield* isLiving(h, id) ? h.send(h.clicks.feed(id, food)) : h.wait();
   }
-  return landed();
+  return Math.max(landed(), 0);
 }
 
 // stays beside the healer's next tile until the click, so the food lands on its first tick
@@ -97,12 +126,13 @@ function* destroyOtherFood(h: HealerApi): ScriptSteps {
   }
 }
 
-// Three takes and a Stock-Up, clicked on the way and then each tick. A click while a take is pending lands with it, so
-// this leaves a tick sooner than waiting for each one.
+// Three takes and a Stock-Up, with the first clicked on the way. A click on the tick the first take lands is lost, so
+// the next click waits for the food.
 function* restock(h: HealerApi): ScriptSteps {
   const food = h.game.poisonCall;
   yield* h.send(h.clicks.takePoison(food));
   yield* h.waitUntilOn(AT_DISPENSER);
+  yield* h.wait();
   yield* h.wait();
   yield* h.send(h.clicks.takePoison(food));
   yield* h.send(h.clicks.takePoison(food));
@@ -126,12 +156,15 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* h.waitUntilTime(12.0);
   yield* h.send(h.clicks.walk(SPAWN_APPROACH));
   yield* h.waitUntilTime(13.2);
-  yield* feedUpTo(h, TWELVE_SECOND, 5, 16.8);
+  yield* feedUpTo(h, TWELVE_SECOND, TWELVE_SECOND_FOODS, SIX_SECOND_LAST_CLICK);
   yield* followUntil(h, SIX_SECOND, SIX_SECOND_LAST_CLICK);
-  yield* feedUpTo(h, SIX_SECOND, 1, SIX_SECOND_DEADLINE);
+  // the 6s and 12s dying on time let the 42s and 48s spawn, which matters more than food on the 18s and 24s
+  const leaveBy = () => leaveForRestockBy(h);
+  yield* feedUpTo(h, SIX_SECOND, SIX_SECOND_FOODS - foodsEaten(h, SIX_SECOND), leaveBy);
+  yield* feedUpTo(h, TWELVE_SECOND, TWELVE_SECOND_FOODS - foodsEaten(h, TWELVE_SECOND), leaveBy);
   yield* feedEighteenSecond(h);
   yield* h.waitUntilTime(TWENTY_FOUR_SECOND_SPAWN);
-  yield* feedUpTo(h, TWENTY_FOUR_SECOND, 4, LEAVE_FOR_RESTOCK);
+  yield* feedUpTo(h, TWENTY_FOUR_SECOND, 4, leaveBy);
 }
 
 // the first food has to land before 21.0, and a last food at or after that kills it by 60.0 even if it wanders
@@ -140,7 +173,7 @@ function* feedEighteenSecond(h: HealerApi): ScriptSteps {
   yield* h.waitUntilTime(20.4);
   yield* feedUpTo(h, EIGHTEEN_SECOND, 3 - foods, TWENTY_FOUR_SECOND_SPAWN);
   if (h.time < TWENTY_FOUR_SECOND_SPAWN - TICK) {
-    yield* h.send(h.clicks.walk(NEXT_TO_SPAWN));
+    yield* h.send(h.clicks.walk(AWAIT_TWENTY_FOUR));
   }
 }
 
@@ -167,6 +200,33 @@ function* spamLastHealers(h: HealerApi): ScriptSteps {
   yield* feedUpTo(h, FORTY_TWO_SECOND, FORTY_TWO_FOODS - early - late, Infinity);
 }
 
+// Misses 60.0 either way, so this only ends the wave sooner. Waits off the block for the first of the late healers and
+// clicks once it's close, then steps a tile north for the second unless the first is chasing the player. The second's
+// first food lands within 5 ticks of its spawn, which keeps its poison timing.
+function* spamLateHealers(h: HealerApi): ScriptSteps {
+  yield* h.send(h.clicks.walk(SPAWN_APPROACH));
+  const firstOf = () => h.game.healers.find((healer) => healer.id === FORTY_TWO_SECOND);
+  const isClose = () => {
+    const first = firstOf();
+    return first !== undefined && chebyshev(first.position, h.me.position) <= LATE_SPAWN_REACH;
+  };
+  yield* h.waitUntil(() => isClose() || h.time >= LATE_SPAWN_STEP_CLICK);
+  const early = yield* feedUpTo(h, FORTY_TWO_SECOND, FORTY_TWO_FOODS, LATE_SPAWN_STEP_CLICK);
+  const target = firstOf()?.target;
+  if (target?.kind !== "player" || !sameTile(target.position, h.me.position)) {
+    yield* h.send(h.clicks.walk(LATE_SPAWN_SPAM_TILE));
+  }
+  const late = yield* feedUpTo(h, FORTY_TWO_SECOND, FORTY_TWO_FOODS - early, LATE_SPAWN_SECOND_CLICK);
+  yield* feedUpTo(h, FORTY_EIGHT_SECOND, Infinity, Infinity);
+  yield* feedUpTo(h, FORTY_TWO_SECOND, FORTY_TWO_FOODS - early - late, Infinity);
+}
+
+function* killLastHealers(h: HealerApi): ScriptSteps {
+  yield* h.waitUntilTime(LATE_SPAWN_CHECK);
+  const onTime = h.game.healers.some((healer) => healer.id === FORTY_TWO_SECOND);
+  yield* onTime ? spamLastHealers(h) : spamLateHealers(h);
+}
+
 /**
  * The healer's half of the 60s wave 6, with the code 3(18)-5-3-4 // 0-0-0-0-10-12. Two takes and a Stock-Up leave 15 of
  * the first call. Three takes and a Stock-Up leave at least 22 of the second, with other food for rps after the call
@@ -181,7 +241,7 @@ export default healerScript({
     yield* stockFirstCall(h);
     yield* feedFirstCall(h);
     yield* returnWithSecondCall(h);
-    yield* spamLastHealers(h);
+    yield* killLastHealers(h);
     yield* killLeftovers(h);
   },
 });

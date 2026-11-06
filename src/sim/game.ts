@@ -9,7 +9,7 @@ import { Healer } from "./healers/healer";
 import { tickHealer } from "./healers/healer-ai";
 import type { HealerControl } from "./healers/healer-control";
 import { Healers } from "./healers/healers";
-import { landsBeforeClicks, NOTHING_INTERESTING, startInteraction, tryInteract } from "./interactions";
+import { isLostWhileHeld, landsBeforeClicks, NOTHING_INTERESTING, startInteraction, tryInteract } from "./interactions";
 import { FOODS, POISON_FOODS, type Food, type ItemKind, type PoisonFood } from "./items";
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
@@ -301,9 +301,8 @@ export class Game {
       }
       return;
     }
-    // logs show a food click on the tick a pending food lands is lost, unlike a walk, which starts a tick later
     const lost = (command: Command) =>
-      player.heldOn === this.ticks && command.type === "interact" && command.target.kind === "healer";
+      player.heldOn === this.ticks && command.type === "interact" && isLostWhileHeld(command.target);
     commands.filter((command) => !lost(command)).forEach((command) => this.apply(player, command));
     if (player.holdForStall()) {
       return;
