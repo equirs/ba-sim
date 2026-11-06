@@ -65,8 +65,8 @@ export default defenderScript({
     yield* d.stock();
     yield* d.walkTo(WALL_APPROACH);
     yield* d.startWalking(EAST_WALL);
-    // relures runners that crash south
     yield* d.waitUntilOn(EAST_WALL);
+    // safety food to bring back runners that crash s
     yield* d.drop(1, d.badFood);
     yield* hideFromHealerSpawn(d, 12.0);
     yield* d.startWalking(NORTH_OF_TRAP);
@@ -74,6 +74,7 @@ export default defenderScript({
     yield* dropTrailAndMs(d);
     yield* d.take(EAST_LOGS, "logs");
     yield* d.walkTo(LOGS_HIDING_TILE);
+    // helps healer put 4 food on it before running back to restock
     yield* hideFromHealerSpawn(d, 24.0);
     yield* d.take(WEST_LOGS, "logs");
     yield* waitAndRepairNorth(d, firstCall);

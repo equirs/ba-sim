@@ -33,6 +33,7 @@ const TWENTY_FOUR_SECOND_SPAWN = 24.0;
 // the first restock food lands 2 ticks after this, at 37.8, the latest that leaves time to apply 10 then 12 food
 const LATEST_DISPENSER_ARRIVAL = 36.6;
 const FORTY_TWO_FOODS = 10;
+const FORTY_TWO_FIRST_CLICK = 44.4;
 const FORTY_EIGHT_FIRST_CLICK = 50.4;
 // the 42s has spawned by this time unless the last two healers are running a spawn late, at 48.0 and 54.0
 const LATE_SPAWN_CHECK = 42.6;
@@ -190,7 +191,8 @@ function* returnWithSecondCall(h: HealerApi): ScriptSteps {
 // Holds the block for the 42s and 48s, whatever else is alive. Rps wait until they're dead or the call has changed,
 // which the main's extend can hold past 60.6.
 function* spamLastHealers(h: HealerApi): ScriptSteps {
-  yield* h.waitUntilTime(45.0);
+  // goes out before the step onto the block, since a click on arrival would pull the player off it to a diagonal healer
+  yield* h.waitUntilTime(FORTY_TWO_FIRST_CLICK);
   const early = yield* feedUpTo(h, FORTY_TWO_SECOND, FORTY_TWO_FOODS, FORTY_EIGHT_FIRST_CLICK);
   // an earlier click would pull the player off the block
   yield* h.waitUntilTime(FORTY_EIGHT_FIRST_CLICK);

@@ -8,6 +8,7 @@ import type { Target, UseOn } from "./commands";
 import { startRepair, stock, take, takeFood } from "./defender-actions";
 import type { Game } from "./game";
 import { stockPoison, takePoison, tryFeed } from "./healer-actions";
+import { isPoisonFood, type ItemKind } from "./items";
 import { findPath, pathToClosest } from "./pathing";
 import type { Player } from "./player";
 import { canReach, reachActor, tilesAroundObject, tilesNextTo, type Actor } from "./reach";
@@ -15,6 +16,7 @@ import { chebyshev, sameTile, tile, type Tile } from "./tile";
 
 /** The client's reply to using an item on something with no use for it. */
 export const NOTHING_INTERESTING = "Nothing interesting happens.";
+export const FOOD_ON_RUNNER = "You can only use poison packs on the Penance Healers.";
 
 // a target's place in the world, which using an item on it shares with operating it
 type Placed = Target | UseOn;
@@ -24,6 +26,7 @@ type ActorTarget = Extract<UseOn, { kind: "healer" | "runner" | "player" | "egg-
 /** Sets the player walking to the closest tile they can operate the target from, to face it once there. */
 export function startInteraction(game: Game, player: Player, target: Target): void {
   player.interaction = target;
+  player.clickedThisTick = true;
   player.follow(interactionPath(game, player.position, target));
   player.requestFace(targetTile(game, target));
 }
@@ -70,16 +73,20 @@ function tryUse(game: Game, player: Player, { item, on }: UseTarget): void {
     player.interaction = null;
     player.stop();
   } else if (actor !== null) {
-    reachActor(game, player, actor, () => finishUse(game, player));
+    reachActor(game, player, actor, () => finishUse(game, player, useReply(item, on)));
   } else if (readyToOperate(game, player, on)) {
-    finishUse(game, player);
+    finishUse(game, player, NOTHING_INTERESTING);
   }
 }
 
-function finishUse(game: Game, player: Player): void {
+function useReply(item: ItemKind, on: UseOn): string {
+  return isPoisonFood(item) && on.kind === "runner" ? FOOD_ON_RUNNER : NOTHING_INTERESTING;
+}
+
+function finishUse(game: Game, player: Player, reply: string): void {
   player.interaction = null;
   player.stop();
-  game.message(NOTHING_INTERESTING, player);
+  game.message(reply, player);
 }
 
 function isActorTarget(target: Placed): target is ActorTarget {

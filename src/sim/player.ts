@@ -38,6 +38,8 @@ export class Player {
   readonly inventory = new Inventory();
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
+  /** Whether a click this tick set the interaction. */
+  clickedThisTick = false;
   /** An activity in progress, which freezes the player until it finishes. */
   activity: Activity | null = null;
   /** The action animation the player last started. */
@@ -96,6 +98,7 @@ export class Player {
 
   beginTick(): void {
     this.movedLastTick = this.stepsThisTick.length > 0;
+    this.clickedThisTick = false;
     this.stalledLastTick = this.stalledThisTick;
     this.stalledThisTick = false;
     this.positionLastTick = this.previousPosition;

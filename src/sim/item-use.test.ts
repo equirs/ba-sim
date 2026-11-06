@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DEFENDER_DISPENSER, HEALER_DISPENSER } from "./arena-layout";
 import { InputQueue } from "./controller";
 import type { Game } from "./game";
-import { NOTHING_INTERESTING } from "./interactions";
+import { FOOD_ON_RUNNER, NOTHING_INTERESTING } from "./interactions";
 import type { ItemKind } from "./items";
 import { tilesAroundObject } from "./reach";
 import { testGame } from "./test-game";
@@ -256,10 +256,46 @@ describe("clicks around an arrive delay", () => {
     return { game, input, player, healer, food };
   }
 
-  it("lands food on the tick its click is processed, for a player who walked up first", () => {
+  it("waits a tick for a food clicked right after a step", () => {
     const { game, input, player, food } = walkedUpToHealer();
     input.push(food);
     game.tick();
+    expect(player.inventory.count("poisoned-meat")).toBe(2);
+    game.tick();
+    expect(player.inventory.count("poisoned-meat")).toBe(1);
+  });
+
+  it("lands that food though the healer steps away on the landing tick", () => {
+    const { game, input, player, healer, food } = walkedUpToHealer();
+    input.push(food);
+    game.tick();
+    healer.destination = tile(OPEN_FLOOR.x + 6, OPEN_FLOOR.y);
+    game.tick();
+    expect(healer.position).not.toEqual(OPEN_FLOOR);
+    expect(player.inventory.count("poisoned-meat")).toBe(1);
+  });
+
+  it("lands a food clicked by a standing player a tick after the walk", () => {
+    const { game, input, player, food } = walkedUpToHealer();
+    game.tick();
+    input.push(food);
+    game.tick();
+    expect(player.inventory.count("poisoned-meat")).toBe(1);
+  });
+
+  it("says poison food only works on healers when used on a runner", () => {
+    const { game, input } = testGame();
+    const player = game.defender;
+    player.inventory.add("poisoned-meat");
+    game.runners.spawnIfRoom(game);
+    const runner = game.runners.list[0]!;
+    player.position = tile(runner.position.x + 1, runner.position.y);
+    input.push({
+      type: "interact",
+      target: { kind: "use", item: "poisoned-meat", on: { kind: "runner", id: runner.id } },
+    });
+    game.tick();
+    expect(game.messages.at(-1)!.text).toBe(FOOD_ON_RUNNER);
     expect(player.inventory.count("poisoned-meat")).toBe(1);
   });
 

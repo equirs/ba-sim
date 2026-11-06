@@ -27,8 +27,8 @@ const TWENTY_FOUR_SECOND: readonly Food[] = [
   [24.0, TWENTY_FOUR_SECOND_ID],
   [24.6, TWENTY_FOUR_SECOND_ID],
 ];
-// the 24s's timing is precise: this click has to land at 30.0
-const LAST_TWENTY_FOUR_SECOND_CLICK = 29.4;
+// the 24s's timing is precise: this click has to land at 30.0, so it goes out on the tick after a step
+const LAST_TWENTY_FOUR_SECOND_CLICK = 28.8;
 const THIRTY_SIX_SECOND: readonly Food[] = [
   [36.6, 5],
   [37.8, 5],
@@ -47,12 +47,13 @@ function* feedInOrder(h: HealerApi, foods: readonly Food[]): ScriptSteps {
   }
 }
 
-// follows the healer, and steps beside its next tile on the tick before the click. A player who just stepped reaches a
-// healer's last tile, so the food lands wherever the healer steps next
+// Follows the healer, and steps beside its next tile on the tick before the click. A click right after a step can't land
+// on its own tick, and then lands on the next one wherever the healer steps.
 function* followUntil(h: HealerApi, id: number, click: number): ScriptSteps {
-  while (h.time < click) {
+  // half a tick of margin, since times are floats
+  while (h.time < click - TICK / 2) {
     const healer = h.game.healers.find((candidate) => candidate.id === id);
-    const mustStep = h.time >= click - TICK;
+    const mustStep = h.time > click - TICK - TICK / 2;
     if (healer !== undefined && (mustStep || manhattan(h.me.position, healer.nextPosition) !== 1)) {
       yield* h.send(h.clicks.walk(besideOf(h, healer.nextPosition)));
     } else {
@@ -116,18 +117,20 @@ function twentyFourHitpoints(h: HealerApi): number {
 // scroller's. Wrong food costs no hitpoints. A food of the second call lands the same poison hits up to 32.4, but then
 // the 36s gets only 6 foods and the wave ends at 60.0.
 function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
-  if (h.time > LAST_TWENTY_FOUR_SECOND_CLICK) {
+  if (h.time > LAST_TWENTY_FOUR_SECOND_CLICK + TICK / 2) {
     yield* h.feed(TWENTY_FOUR_SECOND_ID);
     return;
   }
   const call = h.game.poisonCall;
   const before = h.me.count(call);
   yield* h.send(h.clicks.feed(TWENTY_FOUR_SECOND_ID, call));
+  yield* h.wait();
   if (h.me.count(call) < before) {
     return;
   }
   const hitpoints = twentyFourHitpoints(h);
-  yield* h.send(h.clicks.feed(TWENTY_FOUR_SECOND_ID, call));
+  // a click here would restart the wait, so the pending food gets this tick
+  yield* h.wait();
   if (twentyFourHitpoints(h) < hitpoints) {
     h.note("landed the 24s's last first call food at 30.6");
     return;

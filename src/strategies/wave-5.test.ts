@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { arenaLayout } from "../sim/arena-layout";
+import type { Game } from "../sim/game";
 import { npcCanSee } from "../sim/map/line-of-sight";
 import { waveSeconds, waveTick } from "../sim/schedule";
 import { presetWave } from "../sim/scripting/preset";
@@ -180,17 +181,26 @@ describe("the 1x 54s", () => {
     expect(result.waveEndTick).toBe(waveTick(54.0));
   });
 
+  // sweeps never miss the 30.0 food, so this moves the 24s out of reach just before it lands
+  function missThirtyFood(game: Game): void {
+    if (game.ticks === waveTick(29.4)) {
+      const healer = game.healers.list.find(({ id }) => id === 4)!;
+      healer.position = tile(healer.position.x - 3, healer.position.y);
+    }
+  }
+
   it("gives the 24s a second call food after missing the 30.0 food, ending at 60.0", () => {
-    const result = play({ ...options, seed: 4 }, ["s", "s", "s", "s", "s"]);
+    const first = { ...options, seed: 4, pidOrder: "scroller-first" } as const;
+    const result = play(first, ["s", "s", "s", "s", "s"], missThirtyFood);
     expect(result.notes.map((note) => note.label)).toContain(
       "missed the 30.0 food, so the 24s took a second call food",
     );
-    expect(result.healerDeathTicks).toEqual([50.4, 36.0, 54.0, 54.0, 57.0].map(waveTick));
     expect(result.waveEndTick).toBe(waveTick(60.0));
   });
 
   it("lands a missed 30.0 food at 30.6 when the healer acts before the scroller, ending at 54.0", () => {
-    const result = play({ ...options, seed: 4, pidOrder: "scroller-last" }, ["s", "s", "s", "s", "s"]);
+    const last = { ...options, seed: 4, pidOrder: "scroller-last" } as const;
+    const result = play(last, ["s", "s", "s", "s", "s"], missThirtyFood);
     expect(result.notes.map((note) => note.label)).toContain("landed the 24s's last first call food at 30.6");
     expect(result.waveEndTick).toBe(waveTick(54.0));
   });

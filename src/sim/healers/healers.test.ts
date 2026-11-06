@@ -74,6 +74,21 @@ describe("healer poison", () => {
     expect(healer.lastHit).toMatchObject({ amount: 4, tick: 22 });
   });
 
+  it("caps a killing hit at the remaining hitpoints", () => {
+    const healer = firstHealer(hiddenDefender(9));
+    healer.hitpoints = 1;
+    healer.eatFood(10);
+    expect(healer.lastHit).toMatchObject({ amount: 1, hitpoints: 0 });
+  });
+
+  it("records no hit on a healer with no hitpoints left", () => {
+    const healer = firstHealer(hiddenDefender(9));
+    healer.hitpoints = 1;
+    healer.eatFood(10);
+    healer.tickPoisonAndRegen(healer.nextPoisonOn);
+    expect(healer.hits).toHaveLength(1);
+  });
+
   it("resets the poison on another food", () => {
     const game = hiddenDefender(9);
     const healer = firstHealer(game);

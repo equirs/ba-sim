@@ -110,7 +110,11 @@ export class Healer {
   }
 
   private takeHit(amount: number, tick: number): void {
-    this.hitpoints = Math.max(0, this.hitpoints - amount);
-    this.hits.push({ amount, tick, hitpoints: this.hitpoints });
+    const dealt = Math.min(amount, this.hitpoints);
+    if (dealt === 0) {
+      return;
+    }
+    this.hitpoints -= dealt;
+    this.hits.push({ amount: dealt, tick, hitpoints: this.hitpoints });
   }
 }

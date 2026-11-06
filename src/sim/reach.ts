@@ -35,17 +35,19 @@ export function reachActor(game: Game, player: Player, actor: Actor, act: () => 
 }
 
 /**
- * Returns whether the player reaches the actor. A standing player needs the actor's tile, so an actor that stepped to a
- * diagonal makes them step instead, which can body block it. A walking player goes by drawn tiles, which trail by a tick:
- * the actor's previous tile, or its tile if the player was next to that a tick ago too.
+ * Returns whether the player reaches the actor. A standing player reaches the actor's tile. So a click right after the
+ * actor stepped to a diagonal makes them step instead, which can body block it, and a click right after a step of their
+ * own waits a tick. An action clicked earlier also lands from next to the actor's previous tile, or its tile if the
+ * player was next to that a tick ago too. Logs show this holds when the actor steps away on the landing tick.
  */
 export function canReach(player: Player, actor: Actor): boolean {
-  if (!player.movedLastTick) {
-    return isNextTo(player.position, actor.position);
+  if (!player.movedLastTick && isNextTo(player.position, actor.position)) {
+    return true;
   }
   return (
-    isNextTo(player.position, actor.previousPosition) ||
-    (isNextTo(player.positionLastTick, actor.position) && isNextTo(player.position, actor.position))
+    !player.clickedThisTick &&
+    (isNextTo(player.position, actor.previousPosition) ||
+      (isNextTo(player.positionLastTick, actor.position) && isNextTo(player.position, actor.position)))
   );
 }
 

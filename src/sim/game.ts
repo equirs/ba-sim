@@ -38,7 +38,7 @@ export interface GameOptions {
   readonly runnerMovements: readonly string[];
   /** Forced healer choices, for tests. */
   readonly healerControl?: HealerControl;
-  /** How PIDs order the players' turns, with the scroller first by default. */
+  /** How PIDs order the players' turns, rolled by default. */
   readonly pidOrder?: PidOrder;
   /** Whether runners spawn, which they do by default. */
   readonly spawnRunners?: boolean;
@@ -115,7 +115,7 @@ export class Game {
     this.healerRng = new Rng(options.seed ^ HEALER_RNG_SALT);
     this.poisonCallRng = new Rng(options.seed ^ POISON_CALL_RNG_SALT);
     this.poisonCall = firstCall(this.poisonCallRng, POISON_FOODS);
-    this.turns = new PlayerTurns(options.pidOrder ?? "scroller-first", new Rng(options.seed ^ PID_RNG_SALT));
+    this.turns = new PlayerTurns(options.pidOrder ?? "rolled", new Rng(options.seed ^ PID_RNG_SALT));
     // every scroll order lists the defender last
     const defender = new Player(this.layout.startSlots[4]);
     defender.inventory.add("horn");

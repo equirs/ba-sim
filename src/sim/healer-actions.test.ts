@@ -128,14 +128,15 @@ describe("healer role", () => {
   it("steps to a healer on a diagonal, which body blocks it against the wall", () => {
     const { game } = testGame({ wave: 5, seed: 3, healerControl: { all: { prefer: ["defender"] } } });
     game.defender.position = tile(45, 35);
-    const player = healerSeat(game, tile(43, 44));
+    const input = new InputQueue();
+    const player = game.addPlayer(tile(43, 44), "healer", input);
     player.inventory.add(game.poisonCall);
     while (game.healers.list.length === 0) {
       game.tick();
     }
     const [healer] = game.healers.list;
     game.tick();
-    player.interaction = { kind: "healer", id: healer!.id, food: game.poisonCall };
+    input.push({ type: "interact", target: { kind: "healer", id: healer!.id, food: game.poisonCall } });
     const food = player.inventory.count(game.poisonCall);
     game.tick();
     expect(player.position).toEqual(tile(44, 44));
