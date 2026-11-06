@@ -1,3 +1,4 @@
+import { EGG_COLORS } from "../../cannon/cannon";
 import type { Command, Target, UseOn } from "../../commands";
 import { INVENTORY_SIZE } from "../../inventory";
 import { FOODS, ITEM_NAMES, POISON_FOODS } from "../../items";
@@ -22,6 +23,7 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   "use-item": (command) => isSlot(command.from) && isSlot(command.to),
   alch: (command) => (command.spell === "low" || command.spell === "high") && isSlot(command.slot),
   stall: (command) => typeof command.stall === "string" && Object.hasOwn(STALLS, command.stall),
+  fire: (command) => isEggColor(command.egg) && (command.at === "runner" || command.at === "healer"),
   emote: () => true,
   "toggle-run": () => true,
 };
@@ -39,6 +41,7 @@ function isObject(value: unknown): value is Fields {
   return typeof value === "object" && value !== null;
 }
 
+const isEggColor = (value: unknown) => (EGG_COLORS as readonly unknown[]).includes(value);
 const isGroundItem = (target: Fields) => isTile(target.tile) && isItem(target.item);
 const isTrap = (target: Fields) => target.trap === "east" || target.trap === "west";
 
@@ -48,6 +51,9 @@ const TARGET_CHECKS: Record<Target["kind"], (target: Fields) => boolean> = {
   "healer-dispenser": (target) => target.take === undefined || target.take === "vial" || isPoisonFood(target.take),
   healer: (target) => Number.isInteger(target.id) && isPoisonFood(target.food),
   trap: isTrap,
+  launcher: (target) => isTile(target.tile),
+  hopper: (target) => isTile(target.tile),
+  converter: () => true,
   use: (target) => isItem(target.item) && isUseOn(target.on),
 };
 

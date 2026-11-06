@@ -1,8 +1,10 @@
 import type { GroundItem } from "../ground-items";
+import type { HealerHit } from "../healers/healer";
 import type { Rng } from "../rng";
 import type { Tile } from "../tile";
 
 export const CYCLE_LENGTH = 10;
+const RUNNER_HITPOINTS = 5;
 
 export type RunnerSpeech = "Chomp, chomp." | "Blughhhh." | "Raaa!" | "Urghhh!";
 export type Direction = "south" | "west" | "east";
@@ -23,6 +25,9 @@ export class Runner {
   blughCooldown = 0;
   ticksStandingStill = 0;
   dying = false;
+  hitpoints = RUNNER_HITPOINTS;
+  /** The eggs' hits, for hitsplats. */
+  readonly hits: HealerHit[] = [];
   spawnedOn = 0;
   diedOn: number | null = null;
   diedThisTick = false;
@@ -65,6 +70,17 @@ export class Runner {
       return "south";
     }
     return roll === 4 ? "west" : "east";
+  }
+
+  /** Takes an egg's hit, which starts the same death as the trap's at 0 hitpoints. */
+  takeHit(amount: number, tick: number): void {
+    if (this.hitpoints === 0) {
+      return;
+    }
+    const dealt = Math.min(amount, this.hitpoints);
+    this.hitpoints -= dealt;
+    this.hits.push({ amount: dealt, tick, hitpoints: this.hitpoints });
+    this.dying ||= this.hitpoints === 0;
   }
 
   say(text: RunnerSpeech, tick: number): void {

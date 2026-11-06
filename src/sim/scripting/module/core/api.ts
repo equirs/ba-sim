@@ -12,11 +12,17 @@ export type Role = "defender" | "attacker" | "healer" | "collector";
 export type Food = "crackers" | "tofu" | "worms";
 
 export type PoisonFood = "poisoned-tofu" | "poisoned-worms" | "poisoned-meat";
+/** The eggs the launchers fire so far. */
+export type EggColor = "red" | "green";
+/** The eggs a hopper takes, which include blue though it can't be fired yet. */
+export type LoadedEgg = EggColor | "blue";
+/** The kind of penance a shot aims at. */
+export type EggAim = "runner" | "healer";
 
 /** What the healer dispenser's Take options hand out. */
 export type HealerStock = PoisonFood | "vial";
 
-export type ItemKind = Food | PoisonFood | "horn" | "healer-horn" | "vial" | "logs" | "hammer";
+export type ItemKind = Food | PoisonFood | "horn" | "healer-horn" | "vial" | "logs" | "hammer" | "red-egg" | "green-egg" | "blue-egg";
 
 /** A direction a runner can move freely in, away from the trail. */
 export type Direction = "south" | "west" | "east";
@@ -55,6 +61,7 @@ export type StallName =
   | "thieving-cape"
   | "mind-shield"
   | "stacked-interface"
+  | "scrawled-note"
   | "commorb"
   | "nuffs-study"
   | "shrink"
@@ -73,6 +80,12 @@ export type Target =
   | { readonly kind: "healer-dispenser"; readonly take?: HealerStock }
   | { readonly kind: "trap"; readonly trap: TrapName }
   | { readonly kind: "healer"; readonly id: number; readonly food: PoisonFood }
+  /** An egg launcher, whose menu opens once the player arrives. */
+  | { readonly kind: "launcher"; readonly tile: Tile }
+  /** An egg hopper, which takes all the eggs that fit. */
+  | { readonly kind: "hopper"; readonly tile: Tile }
+  /** The collector converter, which changes the color of the eggs held. */
+  | { readonly kind: "converter" }
   /** Using an item that has no effect on the target, e.g. worms on a teammate. */
   | { readonly kind: "use"; readonly item: ItemKind; readonly on: UseOn };
 
@@ -107,6 +120,8 @@ export type Command =
   | { readonly type: "use-item"; readonly from: number; readonly to: number }
   /** Casts alchemy on an inventory item. A healer's horn gives 0 gp, so this frees its slot. */
   | { readonly type: "alch"; readonly spell: "low" | "high"; readonly slot: number }
+  /** Fires an egg from the launcher the player has open. */
+  | { readonly type: "fire"; readonly egg: EggColor; readonly at: EggAim }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" };
@@ -153,6 +168,8 @@ export interface HealerView {
   readonly poisonDamage: number;
   /** The tick of the next poison hit, which a player in game can only time from its hitsplats. */
   readonly nextPoisonHit: number;
+  /** The damage of eggs that hit next tick, not counting a red egg's splash. */
+  readonly eggDamageNextTick: number;
   /** How many foods of the called type it has eaten. */
   readonly foodsEaten: number;
   readonly spawnedOn: number;
@@ -205,6 +222,10 @@ export interface GameView {
    */
   readonly healers: HealerView[];
   readonly healersKilled: number;
+  /** The eggs of a color both launchers share, which a shot takes out 4 ticks later unless the scroller is stalled. */
+  eggsLoaded(color: LoadedEgg): number;
+  /** The tick after the scroller's latest stall, or null before their first. */
+  readonly stallEndsOn: number | null;
   /** How many healers the wave has in all, reserves included. */
   readonly healersTotal: number;
   readonly traps: Record<TrapName, TrapView>;
@@ -247,6 +268,8 @@ export interface PlayerView {
   readonly position: Tile;
   /** The end of the current path, if any. */
   readonly destination: Tile | null;
+  /** Whether the player has an egg launcher's menu open. */
+  readonly launcherOpen: boolean;
   /** Whether the player is neither walking to operate something nor busy with an activity, e.g. a repair. */
   readonly idle: boolean;
   /** The inventory's 28 slots, empty ones null. */
@@ -285,6 +308,14 @@ export interface Clicks {
   feed(healer: number, food: PoisonFood): Command;
   /** Returns drops of the first `count` items of the kind in the inventory, fewer if it holds fewer. */
   drop(kind: ItemKind, count?: number): Command[];
+  /** Returns a click that walks to an egg hopper and loads every egg that fits. */
+  loadHopper(at: Tile): Command;
+  /** Returns a click that walks to the collector converter and converts the eggs held. */
+  convertEggs(): Command;
+  /** Returns a click that walks to an egg launcher and opens its menu. */
+  openLauncher(at: Tile): Command;
+  /** Returns a click on the launcher's menu, which fires at the nearest of that kind and stalls for the egg's flight. */
+  fire(egg: EggColor, at: EggAim): Command;
   /** Returns the zombie hand emote, which stalls movement. */
   emote(): Command;
   stall(name: StallName): Command;
@@ -398,6 +429,15 @@ export interface PlayerApi {
    * ```
    */
   startWalking(to: Tile): ScriptSteps;
+  /**
+   * Opens the launcher if needed and fires an egg, then waits out the stall. The egg goes at the nearest of the kind.
+   *
+   * @example
+   * ```ts
+   * yield* d.shoot(EAST_LAUNCHER, "red", "healer");
+   * ```
+   */
+  shoot(launcher: Tile, egg: EggColor, at: EggAim): ScriptSteps;
   /**
    * Waits until the player's true tile is the tile, e.g. to drop food that lands a step further along the path. Fails
    * the script after 300 ticks.

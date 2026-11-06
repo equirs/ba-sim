@@ -1,3 +1,5 @@
+import type { EggColor } from "./cannon/cannon";
+import type { EggAim } from "./cannon/egg-targets";
 import type { Food, HealerStock, ItemKind, PoisonFood } from "./items";
 import type { StallName } from "./stalls";
 import type { Tile } from "./tile";
@@ -38,6 +40,12 @@ export type Target =
   | { readonly kind: "healer-dispenser"; readonly take?: HealerStock }
   | { readonly kind: "trap"; readonly trap: TrapName }
   | { readonly kind: "healer"; readonly id: number; readonly food: PoisonFood }
+  /** An egg launcher, whose menu opens once the player arrives. */
+  | { readonly kind: "launcher"; readonly tile: Tile }
+  /** An egg hopper, which takes all the eggs that fit. */
+  | { readonly kind: "hopper"; readonly tile: Tile }
+  /** The collector converter, which changes the color of the eggs held. */
+  | { readonly kind: "converter" }
   /** Using an item that has no effect on the target, e.g. worms on a teammate. */
   | { readonly kind: "use"; readonly item: ItemKind; readonly on: UseOn };
 
@@ -52,6 +60,8 @@ export type Command =
   | { readonly type: "use-item"; readonly from: number; readonly to: number }
   /** Casts alchemy on an inventory item. */
   | { readonly type: "alch"; readonly spell: AlchSpell; readonly slot: number }
+  /** Fires an egg from the launcher the player has open. */
+  | { readonly type: "fire"; readonly egg: EggColor; readonly at: EggAim }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" };

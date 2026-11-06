@@ -79,7 +79,7 @@ export const PRESETS: readonly Preset[] = [
     name: "57s",
     wave: 6,
     summary:
-      "3x OS. Def starts mid, hides from 36s and 42s healers. Coll lures the 36s west of the east cannon. Heal 6-5-3(21)-4(27) // 0-0-0-0-spam-spam, 4 takes and no Stock-Up, then runs north so the path lands 1n of the 36s at 45.0. Main lures the 42s down the same lane, onto the healer. Last healers die near 58.2, so it needs cannon eggs to end at 57",
+      "3x OS. Def starts mid, hides from 36s and 42s healers. Coll lures the 36s west of the east cannon, then loads and shoots. Heal 6-5-3(21)-4(27) // 0-0-0-0-spam-spam, 4 takes and no Stock-Up, then runs north so the path lands 1n of the 36s at 45.0. Main lures the 42s down the same lane, onto the healer, and stalls with a strength cape at 46.8",
     scrollOrder: "AAHCD",
     defender: { script: waveSixFiftySeven },
     teammates: {

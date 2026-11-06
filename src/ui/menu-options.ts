@@ -189,6 +189,9 @@ function useOptions(game: Game, target: ClickTarget, item: ItemKind): MenuOption
       return [line("Penance Runner", "npc", target)];
     case "egg-launcher":
       return [line("Egg launcher", "npc", target)];
+    case "egg-hopper":
+    case "converter":
+      return [];
     case "player":
       return [line(playerName(game, target.index), "player", target)];
     case "object":
@@ -218,10 +221,39 @@ function targetLines(game: Game, target: ClickTarget, takeMeatBelowWorms: boolea
       return healerDispenserLines(takeMeatBelowWorms);
     case "trap":
       return { actions: fixOptions(game, target.trap) };
+    case "egg-launcher":
+      return {
+        actions: [
+          {
+            action: "Shoot",
+            target: { name: "Egg launcher", kind: "object" },
+            command: { type: "interact", target: { kind: "launcher", tile: target.tile } },
+          },
+        ],
+      };
+    case "egg-hopper":
+      return {
+        actions: [
+          {
+            action: "Load",
+            target: { name: "Egg hopper", kind: "object" },
+            command: { type: "interact", target: { kind: "hopper", tile: target.tile } },
+          },
+        ],
+      };
+    case "converter":
+      return {
+        actions: [
+          {
+            action: "Convert",
+            target: { name: "Collector Converter", kind: "object" },
+            command: { type: "interact", target: { kind: "converter" } },
+          },
+        ],
+      };
     // these only take used items
     case "healer":
     case "runner":
-    case "egg-launcher":
     case "player":
     case "object":
       return { actions: [] };

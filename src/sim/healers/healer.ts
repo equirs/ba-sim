@@ -109,11 +109,12 @@ export class Healer {
     }
   }
 
-  private takeHit(amount: number, tick: number): void {
-    const dealt = Math.min(amount, this.hitpoints);
-    if (dealt === 0) {
+  /** Takes a hit, up to the hitpoints left. An egg's splash can hit for 0. */
+  takeHit(amount: number, tick: number): void {
+    if (this.hitpoints === 0) {
       return;
     }
+    const dealt = Math.min(amount, this.hitpoints);
     this.hitpoints -= dealt;
     this.hits.push({ amount: dealt, tick, hitpoints: this.hitpoints });
   }

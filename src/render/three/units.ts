@@ -27,6 +27,7 @@ import type { Label } from "./labels";
 import type { Animator } from "./model-animations";
 import { Pool } from "./pool";
 import { capsule } from "./stand-ins";
+import { EggMeshes } from "./egg-meshes";
 import { SprayPuffs } from "./spray-puffs";
 import type { Terrain } from "./terrain";
 import { UnitPoses } from "./unit-poses";
@@ -79,11 +80,12 @@ export class Units {
   private readonly runnerColors: { readonly alive: string; readonly dying: string };
   private readonly turning = new ActorTurning();
   private readonly puffs: SprayPuffs;
+  private readonly eggs = new EggMeshes();
 
   constructor(models: CacheModels, animations: CacheAnimations) {
     const { runner, healer } = models;
     this.puffs = new SprayPuffs(models, animations);
-    this.group.add(this.puffs.group);
+    this.group.add(this.puffs.group, this.eggs.group);
     this.healers = new Pool(this.group, () => {
       if (healer === undefined) {
         return capsule(0.3, HEALER_HEIGHT, PALETTE.healer);
@@ -155,6 +157,7 @@ export class Units {
       frame.progress,
       new Map(healers.filter(({ body }) => body.visible).map(({ healer, body }) => [healer, body])),
     );
+    this.eggs.update(game, frame.progress, frame.terrain);
     this.npcClickables = [...order].reverse().map((npc) => ({
       mesh: bodies.get(npc)!,
       target: { kind: npc instanceof Healer ? "healer" : "runner", id: npc.id },

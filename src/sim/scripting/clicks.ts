@@ -1,3 +1,5 @@
+import type { EggColor } from "../cannon/cannon";
+import type { EggAim } from "../cannon/egg-targets";
 import type { Command, TrapName } from "../commands";
 import type { Food, HealerStock, ItemKind, PoisonFood } from "../items";
 import type { Player } from "../player";
@@ -42,6 +44,22 @@ export class Clicks implements BaSim.Clicks {
 
   feed(healer: number, food: PoisonFood): Command {
     return { type: "interact", target: { kind: "healer", id: healer, food } };
+  }
+
+  openLauncher(at: Tile): Command {
+    return { type: "interact", target: { kind: "launcher", tile: at } };
+  }
+
+  loadHopper(at: Tile): Command {
+    return { type: "interact", target: { kind: "hopper", tile: at } };
+  }
+
+  convertEggs(): Command {
+    return { type: "interact", target: { kind: "converter" } };
+  }
+
+  fire(egg: EggColor, at: EggAim): Command {
+    return { type: "fire", egg, at };
   }
 
   drop(kind: ItemKind, count = 1): Command[] {

@@ -15,6 +15,9 @@ const ITEMS: readonly ItemKind[] = [
   "poisoned-meat",
   "logs",
   "hammer",
+  "red-egg",
+  "green-egg",
+  "blue-egg",
 ];
 // the arenas of waves 1-9 and wave 10, whose minimaps the minimap export writes
 const MINIMAP_REGIONS = [arenaRegion(1), arenaRegion(10)];

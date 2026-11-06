@@ -7,3 +7,4 @@
 export * from "./strats/healers";
 export * from "./strats/mid-start";
 export * from "./strats/tordont";
+export * from "./strats/wave-end";

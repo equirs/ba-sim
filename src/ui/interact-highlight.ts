@@ -95,8 +95,8 @@ export class InteractedTarget {
   }
 }
 
-/** Returns the thing a click's target acts on, without what it does there. */
-export function highlightedTarget(target: Target): UseOn {
+/** Returns the thing a click's target acts on, without what it does there, or null for one with no model to outline. */
+export function highlightedTarget(target: Target): UseOn | null {
   switch (target.kind) {
     case "use":
       return target.on;
@@ -106,6 +106,11 @@ export function highlightedTarget(target: Target): UseOn {
       return { kind: "healer-dispenser" };
     case "healer":
       return { kind: "healer", id: target.id };
+    case "launcher":
+      return { kind: "egg-launcher", tile: target.tile };
+    case "hopper":
+    case "converter":
+      return null;
     default:
       return target;
   }

@@ -1,0 +1,45 @@
+import type { Command } from "../commands";
+import type { Game } from "../game";
+import type { EggItem } from "../items";
+import type { Player } from "../player";
+import type { LoadedEgg } from "./cannon";
+
+const LOADED_AS: Record<EggItem, LoadedEgg> = { "red-egg": "red", "green-egg": "green", "blue-egg": "blue" };
+// the game's words for each egg. Only explosive shows in logs
+const FULL_NAMES: Record<EggItem, string> = { "red-egg": "explosive", "green-egg": "poison", "blue-egg": "stun" };
+const EGG_ITEMS = Object.keys(LOADED_AS) as EggItem[];
+
+/** Fires an egg from the launcher the player has open, which stalls them for its flight. */
+export function shootEgg(game: Game, player: Player, { egg, at }: Extract<Command, { type: "fire" }>): void {
+  if (player.launcher === null) {
+    return;
+  }
+  const stall = game.cannon.fire(game, { from: player.launcher, color: egg, at });
+  if (stall !== null) {
+    game.schedule.dismissOpenInterface(game.ticks);
+    player.stop();
+    player.activity = { kind: "shoot", finishesOn: game.ticks + stall };
+    player.animation = { kind: "shoot", tick: game.ticks };
+  }
+}
+
+/** Moves the player's eggs into the launchers' shared count, as many of each color as fit. */
+export function loadHopper(game: Game, player: Player): void {
+  let loadedAny = false;
+  for (const item of EGG_ITEMS) {
+    const carried = player.inventory.count(item);
+    const fitting = game.cannon.load(LOADED_AS[item], carried, game.schedule.holdsCannonEvents(game.ticks));
+    for (let i = 0; i < fitting; i++) {
+      player.inventory.remove(item);
+    }
+    loadedAny ||= fitting > 0;
+    if (carried > fitting) {
+      game.message(`You can't load any more ${FULL_NAMES[item]} eggs.`, player);
+    }
+  }
+  if (loadedAny) {
+    game.schedule.dismissOpenInterface(game.ticks);
+    game.message("You load the hopper.", player);
+    player.animation = { kind: "reach", tick: game.ticks };
+  }
+}

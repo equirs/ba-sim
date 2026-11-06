@@ -1,4 +1,4 @@
-import { DEFENDER_DISPENSER_OBJECT, HEALER_DISPENSER_OBJECT } from "../sim/arena-layout";
+import { COLLECTOR_CONVERTER, DEFENDER_DISPENSER_OBJECT, HEALER_DISPENSER_OBJECT } from "../sim/arena-layout";
 import type { Target } from "../sim/commands";
 import type { Game } from "../sim/game";
 import { Healer } from "../sim/healers/healer";
@@ -13,6 +13,12 @@ export function tileTargets(game: Game, t: Tile, player: Player): ClickTarget[] 
   const targets = npcTargets(npcMenuOrder(game.npcOrder(player)).filter((npc) => sameTile(t, npc.position)));
   if (game.layout.eggLaunchers.some((launcher) => sameTile(t, launcher))) {
     targets.push({ kind: "egg-launcher", tile: t });
+  }
+  if (game.layout.eggHoppers.some((hopper) => sameTile(t, hopper))) {
+    targets.push({ kind: "egg-hopper", tile: t });
+  }
+  if (sameTile(t, COLLECTOR_CONVERTER)) {
+    targets.push({ kind: "converter" });
   }
   game.participants.forEach(({ player }, index) => {
     if (sameTile(t, player.position)) {
@@ -47,6 +53,12 @@ export function clickTargetOf(target: Target): ClickTarget {
       return { kind: "healer-dispenser" };
     case "healer":
       return { kind: "healer", id: target.id };
+    case "launcher":
+      return { kind: "egg-launcher", tile: target.tile };
+    case "hopper":
+      return { kind: "egg-hopper", tile: target.tile };
+    case "converter":
+      return target;
     case "use":
       return target.on.kind === "ground-item" ? { kind: "ground-items", tile: target.on.tile } : target.on;
     default:

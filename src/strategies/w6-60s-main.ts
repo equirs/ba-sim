@@ -1,12 +1,5 @@
-import {
-  sameTile,
-  teammateScript,
-  tile,
-  type PlayerApi,
-  type RunnerView,
-  type ScriptSteps,
-  type StallName,
-} from "ba-sim";
+import { sameTile, teammateScript, tile, type PlayerApi, type ScriptSteps, type StallName } from "ba-sim";
+import { dyingRunnersDieNextTick, holdWaveEndCheck } from "ba-sim/strats";
 import { NEXT_TO_TRAP } from "ba-sim/tiles";
 
 const WEST_CANNON_RUN = tile(21, 31);
@@ -19,7 +12,6 @@ const BESIDE_BLOCK = tile(46, 38);
 // the wave end check the main decides about, and the time to decide, a tick to equip a cape and a tick to click it
 const FIRST_CHECK_TICK = 100;
 const ASSESS_TIME = 58.8;
-const SPAWN_INTERVAL = 10;
 const FOOD_DAMAGE = 4;
 const POISON_INTERVAL = 5;
 // how close to the healer player a healer has to be to count on food
@@ -32,8 +24,6 @@ const LATE_RUNNER_MULTIKILL_DEATHS = 105;
 const LAST_RUNNER_ID = 6;
 // 42.0
 const LATE_RUNNER_SPAWN_TICK = 70;
-// a dying runner dies once it has stood still this long
-const RUNNER_DEATH_STILL_TICKS = 3;
 // the stalls a main can use while standing still, shortest first. Two chained interfaces hold the call as long as a
 // 2 tick stall, without risking anti
 const STALLS: readonly (readonly [ticks: number, name: StallName])[] = [
@@ -107,22 +97,6 @@ function chooseStall(m: PlayerApi): (typeof STALLS)[number] | undefined {
   return needed < STALLS[0]![0] ? undefined : (STALLS.find(([ticks]) => ticks >= needed) ?? STALLS.at(-1));
 }
 
-function penanceLeftToSpawn(m: PlayerApi): boolean {
-  const healers = m.game.healers.filter((healer) => !healer.dying).length;
-  const runners = m.game.runners.filter((runner) => !runner.dying).length;
-  return m.game.healersKilled + healers < m.game.healersTotal || runners < m.game.runnersLeft;
-}
-
-function healersDieNextTick(m: PlayerApi): boolean {
-  const next = m.game.tick + 1;
-  return m.game.healers
-    .filter((healer) => !healer.dying)
-    .every((healer) => {
-      const poisoned = healer.poisonDamage > 0 && healer.nextPoisonHit === next;
-      return healer.hitpoints - (poisoned ? healer.poisonDamage : 0) <= 0;
-    });
-}
-
 function runnersDieNextTick(m: PlayerApi): boolean {
   if (
     m.game.tick + 1 === multikillDeaths(m) &&
@@ -130,28 +104,7 @@ function runnersDieNextTick(m: PlayerApi): boolean {
   ) {
     return true;
   }
-  const dieNextTick = ({ dying, ticksStandingStill }: RunnerView) =>
-    dying && ticksStandingStill + 1 >= RUNNER_DEATH_STILL_TICKS;
-  return m.game.runnersLeft === 0 && m.game.runners.every(dieNextTick);
-}
-
-// Holds the wave end check with stacked interfaces until the last penance dies, so it runs on that tick. This doesn't
-// hold the call. A check can't wait while penance are left to spawn, since it spawns them too.
-function* holdWaveEndCheck(m: PlayerApi, firstCheck: number): ScriptSteps {
-  let check = firstCheck;
-  while (m.game.healersKilled < m.game.healersTotal || m.game.runners.length > 0 || m.game.runnersLeft > 0) {
-    if (m.game.tick < check - 1) {
-      yield* m.wait();
-      continue;
-    }
-    if (penanceLeftToSpawn(m) || (runnersDieNextTick(m) && healersDieNextTick(m))) {
-      check += SPAWN_INTERVAL;
-      yield* m.wait();
-    } else {
-      check++;
-      yield* m.stall("stacked-interface");
-    }
-  }
+  return dyingRunnersDieNextTick(m);
 }
 
 /**
@@ -163,11 +116,11 @@ function* extendWave(m: PlayerApi): ScriptSteps {
   const stall = chooseStall(m);
   yield* m.wait();
   if (stall === undefined) {
-    yield* holdWaveEndCheck(m, FIRST_CHECK_TICK);
+    yield* holdWaveEndCheck(m, FIRST_CHECK_TICK, runnersDieNextTick);
   } else {
     m.note(`extended the wave by ${stall[0]} ticks`);
     yield* m.stall(stall[1]);
-    yield* holdWaveEndCheck(m, FIRST_CHECK_TICK + stall[0]);
+    yield* holdWaveEndCheck(m, FIRST_CHECK_TICK + stall[0], runnersDieNextTick);
   }
 }
 

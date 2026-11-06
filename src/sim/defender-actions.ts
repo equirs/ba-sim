@@ -1,3 +1,4 @@
+import { finishConverting } from "./cannon/converter";
 import type { Game } from "./game";
 import { FOODS, isFood, isPoisonFood, ITEM_NAMES, type Food, type ItemKind } from "./items";
 import type { Player } from "./player";
@@ -28,9 +29,12 @@ export function takeFood(game: Game, player: Player, food: Food): void {
 }
 
 /** Ends the player's activity. A finished repair charges the trap. */
-export function finishActivity(player: Player): void {
+export function finishActivity(game: Game, player: Player): void {
   const activity = player.activity;
   player.activity = null;
+  if (activity?.kind === "convert") {
+    finishConverting(game, player);
+  }
   if (activity?.kind === "repair") {
     player.inventory.remove("logs");
     activity.trap.charges = MAX_TRAP_CHARGES;

@@ -1,4 +1,5 @@
 import { penanceStep } from "../penance-step";
+import type { LoadedEgg } from "../cannon/cannon";
 import type { TrapName } from "../commands";
 import type { Game, Role } from "../game";
 import type { GroundItem } from "../ground-items";
@@ -20,6 +21,14 @@ export class GameView implements BaSim.GameView {
 
   constructor(game: Game) {
     this.#game = game;
+  }
+
+  get stallEndsOn(): number | null {
+    return this.#game.scrollerStall === null ? null : this.#game.schedule.stallEndsOn;
+  }
+
+  eggsLoaded(color: LoadedEgg): number {
+    return this.#game.cannon.count(color);
   }
 
   get tick(): number {
@@ -113,6 +122,10 @@ export class PlayerView implements BaSim.PlayerView {
     return this.#player.interaction === null && this.#player.activity === null;
   }
 
+  get launcherOpen(): boolean {
+    return this.#player.launcher !== null;
+  }
+
   get inventory(): (ItemKind | null)[] {
     return [...this.#player.inventory.slots];
   }
@@ -148,6 +161,7 @@ function viewHealer(game: Game, healer: Healer): HealerView {
     maxHitpoints: healer.maxHitpoints,
     poisonDamage: healer.poisonDamage,
     nextPoisonHit: healer.nextPoisonOn,
+    eggDamageNextTick: game.cannon.damageNextTick(healer, game.ticks),
     foodsEaten: healer.foodsEaten,
     spawnedOn: healer.spawnedOn,
     dying: healer.dying,

@@ -11,6 +11,7 @@ export const DEFENDER_DISPENSER = tile(34, 15);
 export const DEFENDER_DISPENSER_OBJECT = tile(34, 14);
 /** The tile players stand on to use the healer dispenser, which is the object south of it. */
 export const HEALER_DISPENSER = tile(35, 15);
+export const COLLECTOR_CONVERTER = tile(36, 14);
 export const HEALER_DISPENSER_OBJECT = tile(35, 14);
 /** The row of the runner exit cave. A runner standing on it at the start or middle of its cycle escapes. */
 export const ESCAPE_ROW = 14;
@@ -30,6 +31,8 @@ export interface ArenaLayout {
   readonly penanceBlocked: readonly Area[];
   /** The tiles of the egg launcher NPCs, which stand on the launcher objects. */
   readonly eggLaunchers: readonly Tile[];
+  /** The tiles of the egg hoppers, a tile east of each launcher. */
+  readonly eggHoppers: readonly Tile[];
 }
 
 export const WAVES_ONE_TO_NINE: ArenaLayout = {
@@ -42,6 +45,7 @@ export const WAVES_ONE_TO_NINE: ArenaLayout = {
   // (27, 32) is an open floor tile, confirmed in game
   penanceBlocked: [...WEST_CANNON, ...EAST_CANNON, ...HORN_OF_GLORY, area(27, 32, 27, 32)],
   eggLaunchers: [tile(21, 34), tile(40, 34)],
+  eggHoppers: [tile(22, 34), tile(41, 34)],
 };
 
 export const WAVE_TEN: ArenaLayout = {
@@ -55,6 +59,7 @@ export const WAVE_TEN: ArenaLayout = {
   eastLimit: EAST_TRAP.x - 1,
   penanceBlocked: [...WEST_CANNON, ...HORN_OF_GLORY],
   eggLaunchers: [tile(21, 34)],
+  eggHoppers: [tile(22, 34)],
 };
 
 export function arenaLayout(wave: number): ArenaLayout {

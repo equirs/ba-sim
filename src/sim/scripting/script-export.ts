@@ -91,6 +91,8 @@ function clickSource(game: Game, defender: boolean, command: Exclude<Command, { 
       return `d.clicks.walk(${tileSource(command.target)})`;
     case "interact":
       return targetSource(game, defender, command.target);
+    case "fire":
+      return `d.clicks.fire("${command.egg}", "${command.at}")`;
     case "emote":
       return "d.clicks.emote()";
     case "stall":
@@ -122,6 +124,19 @@ function targetSource(game: Game, defender: boolean, target: Target): string {
       return target.trap === "east" ? "d.clicks.repair()" : `d.clicks.repair("west")`;
     case "use":
       return `{ type: "interact", target: ${JSON.stringify(target)} }`;
+    default:
+      return collectorObjectSource(target);
+  }
+}
+
+function collectorObjectSource(target: Extract<Target, { kind: "launcher" | "hopper" | "converter" }>): string {
+  switch (target.kind) {
+    case "launcher":
+      return `d.clicks.openLauncher(${tileSource(target.tile)})`;
+    case "hopper":
+      return `d.clicks.loadHopper(${tileSource(target.tile)})`;
+    case "converter":
+      return "d.clicks.convertEggs()";
   }
 }
 

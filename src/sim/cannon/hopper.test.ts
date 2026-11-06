@@ -1,0 +1,135 @@
+import { describe, expect, it } from "vitest";
+import { InputQueue } from "../controller";
+import { testGame } from "../test-game";
+import { tile } from "../tile";
+import { MAX_LOADED_EGGS } from "./cannon";
+
+const EAST_LAUNCHER = tile(40, 34);
+
+describe("the egg hopper", () => {
+  const EAST_HOPPER = tile(41, 34);
+  const atHopper = () => {
+    const { game } = testGame();
+    const input = new InputQueue();
+    const player = game.addPlayer(tile(41, 31), "collector", input);
+    return { game, input, player, load: { type: "interact", target: { kind: "hopper", tile: EAST_HOPPER } } as const };
+  };
+
+  it("starts a collector with 5 of each egg", () => {
+    const { player } = atHopper();
+    expect(["red-egg", "green-egg", "blue-egg"].map((egg) => player.inventory.count(egg as "red-egg"))).toEqual([
+      5, 5, 5,
+    ]);
+  });
+
+  it("loads every egg the tick after the player arrives", () => {
+    const { game, input, player, load } = atHopper();
+    input.push(load);
+    game.tick();
+    expect(player.position).toEqual(tile(41, 33));
+    expect(game.cannon.count("red")).toBe(0);
+    game.tick();
+    expect(["red", "green", "blue"].map((egg) => game.cannon.count(egg as "red"))).toEqual([5, 5, 5]);
+    expect(player.inventory.count("red-egg")).toBe(0);
+    expect(game.messages.at(-1)!.text).toBe("You load the hopper.");
+  });
+
+  it("keeps what doesn't fit, and says so", () => {
+    const { game, input, player, load } = atHopper();
+    game.cannon.load("red", 3);
+    input.push(load);
+    game.tick();
+    game.tick();
+    expect(game.cannon.count("red")).toBe(MAX_LOADED_EGGS);
+    expect(player.inventory.count("red-egg")).toBe(3);
+    expect(game.messages.map(({ text }) => text)).toContain("You can't load any more explosive eggs.");
+  });
+});
+
+describe("loaded eggs", () => {
+  const loadedOnScrollerOrder = (pidOrder: "scroller-first" | "scroller-last") => {
+    const { game } = testGame({ pidOrder, spawnHealers: false });
+    const input = new InputQueue();
+    game.addPlayer(tile(16, 16), "attacker", new InputQueue(), true);
+    game.addPlayer(tile(41, 33), "collector", input);
+    input.push({ type: "interact", target: { kind: "hopper", tile: tile(41, 34) } });
+    game.tick();
+    return game;
+  };
+
+  it("can fire on the load's tick when the scroller's turn comes after the collector's", () => {
+    const game = loadedOnScrollerOrder("scroller-last");
+    expect(game.cannon.count("red")).toBe(5);
+    expect(game.cannon.ready("red")).toBe(5);
+  });
+
+  it("can fire a tick later when the scroller's turn comes before the collector's", () => {
+    const game = loadedOnScrollerOrder("scroller-first");
+    expect(game.cannon.count("red")).toBe(5);
+    expect(game.cannon.ready("red")).toBe(0);
+    game.tick();
+    expect(game.cannon.ready("red")).toBe(5);
+  });
+});
+
+describe("loading with an interface open", () => {
+  it("dismisses a lone interface", () => {
+    const { game } = testGame();
+    const input = new InputQueue();
+    game.addPlayer(tile(41, 33), "collector", input);
+    game.schedule.stall(game.ticks + 1, 5, "open-interface");
+    input.push({ type: "interact", target: { kind: "hopper", tile: tile(41, 34) } });
+    game.tick();
+    expect(game.schedule.isStalled(game.ticks + 1)).toBe(false);
+  });
+});
+
+describe("loading during a stall", () => {
+  const stalledLoad = (alreadyLoaded: number) => {
+    const { game } = testGame({ spawnHealers: false });
+    const input = new InputQueue();
+    const player = game.addPlayer(tile(41, 33), "collector", input);
+    game.cannon.load("red", alreadyLoaded);
+    game.tick();
+    game.schedule.stall(game.ticks + 1, 2);
+    input.push({ type: "interact", target: { kind: "hopper", tile: tile(41, 34) } });
+    game.tick();
+    return { game, player };
+  };
+
+  it("takes the eggs but leaves the count until the stall ends", () => {
+    const { game, player } = stalledLoad(2);
+    expect(player.inventory.count("red-egg")).toBe(2);
+    expect(game.cannon.count("red")).toBe(2);
+    expect(game.cannon.ready("red")).toBe(2);
+    game.tick();
+    expect(game.cannon.count("red")).toBe(2);
+    game.tick();
+    expect(game.cannon.count("red")).toBe(5);
+  });
+
+  it("can't fire a color with none loaded before the stall", () => {
+    const { game } = stalledLoad(0);
+    expect(game.cannon.ready("red")).toBe(0);
+  });
+
+  it("lands before depletions held by the stall, which can leave the count at 0", () => {
+    const { game } = testGame({ wave: 5, healerControl: { all: { roam: "stay", prefer: ["healer"] } } });
+    game.tick();
+    game.healers.spawnIfRoom(game);
+    game.healers.list[0]!.position = tile(42, 31);
+    game.healers.list[0]!.previousPosition = tile(42, 31);
+    game.cannon.load("red", 1);
+    game.tick();
+    game.schedule.stall(game.ticks + 1, 6);
+    game.tick();
+    game.cannon.load("red", 1, true);
+    game.cannon.fire(game, { from: EAST_LAUNCHER, color: "red", at: "healer" });
+    game.cannon.fire(game, { from: EAST_LAUNCHER, color: "red", at: "healer" });
+    expect(game.cannon.count("red")).toBe(1);
+    for (let tick = 0; tick < 6; tick++) {
+      game.tick();
+    }
+    expect(game.cannon.count("red")).toBe(0);
+  });
+});

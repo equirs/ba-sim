@@ -87,8 +87,9 @@ export class Runners {
     this.reportBrokenTrap(game, runner);
     if (this.killed >= this.counts.total && this.allDeadTick === null) {
       this.allDeadTick = game.ticks;
-      game.announce(
-        `All of the Penance @mes_hl_blu@Runners</col> have been killed! @mes_hl_blu@${waveStamp(game.ticks)}</col>`,
+      game.announceDeaths(
+        (shownOn) =>
+          `All of the Penance @mes_hl_blu@Runners</col> have been killed! @mes_hl_blu@${waveStamp(shownOn)}</col>`,
       );
     }
   }

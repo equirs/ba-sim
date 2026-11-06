@@ -1,3 +1,5 @@
+import type { EggColor } from "../sim/cannon/cannon";
+import type { EggAim } from "../sim/cannon/egg-targets";
 import type { Timeline } from "../timeline";
 import type { Game } from "../sim/game";
 import { ITEM_NAMES } from "../sim/items";
@@ -17,6 +19,7 @@ const NOT_SPAWNING = "off";
 export class Hud {
   private readonly clock: HTMLElement;
   private readonly call: HTMLElement;
+  private readonly stall: HTMLElement;
   private readonly trap: HTMLElement;
   private readonly runners: HTMLElement;
   private readonly healers: HTMLElement;
@@ -25,6 +28,8 @@ export class Hud {
   private readonly hovered: HTMLElement;
   private readonly run: HTMLButtonElement;
   private readonly cape: HTMLButtonElement;
+  private readonly launcher: HTMLElement;
+  private readonly fireButtons: readonly HTMLButtonElement[];
 
   constructor(
     root: HTMLElement,
@@ -32,6 +37,7 @@ export class Hud {
   ) {
     this.clock = required(root, "[data-hud=clock]");
     this.call = required(root, "[data-hud=call]");
+    this.stall = required(root, "[data-hud=stall]");
     this.trap = required(root, "[data-hud=trap]");
     this.runners = required(root, "[data-hud=runners]");
     this.healers = required(root, "[data-hud=healers]");
@@ -44,12 +50,19 @@ export class Hud {
     this.cape = required(root, "[data-hud=cape]");
     // teammates wear a Herblore cape for now
     this.cape.addEventListener("click", () => timeline.push({ type: "stall", stall: "herblore-cape" }));
+    this.launcher = required(root, "[data-hud=launcher]");
+    this.fireButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-fire]")];
+    for (const button of this.fireButtons) {
+      const [egg, at] = button.dataset.fire!.split(" ") as [EggColor, EggAim];
+      button.addEventListener("click", () => timeline.push({ type: "fire", egg, at }));
+    }
   }
 
   update(hoveredTile: Tile | null): void {
     const { game, player } = this.timeline;
     this.clock.textContent = `${waveSeconds(game.ticks).toFixed(1)}s · tick ${game.ticks}`;
     this.call.textContent = callText(game, player);
+    this.stall.textContent = stallText(game);
     const repairing = player.activity?.kind === "repair";
     this.trap.textContent = repairing ? "repairing" : `${game.traps.east.charges} / 2`;
     this.runners.textContent = runnerSummary(game);
@@ -61,6 +74,12 @@ export class Hud {
     this.run.textContent = player.running ? "Run: on" : "Run: off";
     this.run.setAttribute("aria-pressed", String(player.running));
     this.cape.hidden = this.timeline.seat === "defender";
+    this.launcher.hidden = player.launcher === null;
+    for (const button of this.fireButtons) {
+      const [egg, at] = button.dataset.fire!.split(" ") as [EggColor, EggAim];
+      const name = `${egg.charAt(0).toUpperCase()}${egg.slice(1)}`;
+      button.textContent = `${name} (${game.cannon.count(egg)}): ${at}`;
+    }
   }
 }
 
@@ -68,6 +87,16 @@ export class Hud {
 export function callText(game: Game, player: Player): string {
   const food = game.calledFood(player);
   return food === null ? NO_CALL : ITEM_NAMES[food];
+}
+
+/** Returns the scroller's current stall and the wave time it ends. */
+export function stallText(game: Game): string {
+  const { scrollerStall, schedule, ticks } = game;
+  if (scrollerStall === null || !schedule.isStalled(ticks)) {
+    return NO_CALL;
+  }
+  const name = scrollerStall.replaceAll("-", " ");
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ends ${waveSeconds(schedule.stallEndsOn).toFixed(1)}s`;
 }
 
 function runnerSummary(game: Game): string {

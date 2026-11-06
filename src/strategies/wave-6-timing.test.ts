@@ -45,7 +45,37 @@ describe("57s wave 6 lure", () => {
     });
     expect(fortyTwo).toEqual({ x: 37, y: 35 });
     expect(player).toEqual({ x: 37, y: 34 });
-    expect(result.healerDeathTicks.slice(4)).toEqual([57.0, 57.6].map(waveTick));
+    expect(result.healerDeathTicks.slice(4)).toEqual([55.2, 57.0].map(waveTick));
+  });
+
+  it("ends at 57.0 with the main's stall and the collector's reds, on any healer scenario", () => {
+    for (const healerControl of Object.values(HEALER_SCENARIOS)) {
+      const result = play({ ...recorded, healerControl }, ["s", "s", "s", "s", "es", "s"]);
+      expect(result.waveEndTick).toBe(waveTick(57.0));
+    }
+  });
+
+  it("capes only after a late healer is out, and the collector still lures the 36s", () => {
+    // seeds with the 42s at 48.0 alone, and with the 36s at 42.0 and the 42s at 48.0
+    for (const [seed, thirtySixSpawn] of [
+      [16, 36.0],
+      [69, 42.0],
+    ] as const) {
+      let firstStall: number | null = null;
+      const spawns = new Map<number, number>();
+      let collectorLured = false;
+      play({ ...fiftySeven, seed, healerControl: HEALER_SCENARIOS.random }, ["s", "s", "s", "s", "s", "s"], (game) => {
+        game.healers.list.forEach(({ id }) => spawns.has(id) || spawns.set(id, game.ticks));
+        firstStall ??= game.schedule.isStalled(game.ticks) ? game.ticks : null;
+        const target = game.healers.list.find(({ id }) => id === 5)?.target;
+        const collector = game.participants.find(({ role }) => role === "collector")!.player;
+        collectorLured ||= target?.kind === "player" && target.player === collector;
+      });
+      expect(spawns.get(5)).toBe(waveTick(thirtySixSpawn));
+      expect(spawns.get(6)).toBe(waveTick(48.0));
+      expect(firstStall).toBe(waveTick(53.4));
+      expect(collectorLured).toBe(true);
+    }
   });
 
   it("feeds the code on the recorded wave, which kills the 6s and 12s in time for the 36s and 42s", () => {

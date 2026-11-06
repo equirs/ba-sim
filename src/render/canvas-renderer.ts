@@ -6,6 +6,7 @@ import type { Player } from "../sim/player";
 import { targetTile } from "../sim/interactions";
 import { Camera, type Point } from "./camera";
 import { tileTargets } from "./click-targets";
+import { eggPlace } from "./egg-flights";
 import { paintHealers } from "./healer-painter";
 import { paintGroundItems } from "./ground-painter";
 import { paintHighlights } from "./highlight-painter";
@@ -17,6 +18,9 @@ import { LOS_OPACITY, PALETTE } from "./palette";
 import { paintRunners } from "./runner-painter";
 import { trapOutlines } from "./trap-outlines";
 import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, TargetQuery } from "./view";
+
+// the size of an egg in flight, in tiles
+const EGG_RADIUS = 0.25;
 
 /** Draws the game top-down onto a 2D canvas, following your player. */
 export class CanvasRenderer implements GameView {
@@ -80,6 +84,21 @@ export class CanvasRenderer implements GameView {
     this.drawPlayer(playerAt, PALETTE.player);
     paintRunners(ctx, camera, game, { progress, showState: options.showRunnerState });
     paintHealers(ctx, camera, { ...frame, showCounts: options.showHealerCounts });
+    this.drawEggs(game, frame.progress);
+  }
+
+  private drawEggs(game: Game, progress: number): void {
+    const { ctx, camera } = this;
+    for (const flight of game.cannon.flights) {
+      const place = eggPlace(flight, game.ticks + progress);
+      if (place !== null) {
+        const { x, y } = camera.toScreen(place);
+        ctx.fillStyle = flight.color === "red" ? PALETTE.eggRed : PALETTE.eggGreen;
+        ctx.beginPath();
+        ctx.arc(x, y, camera.tileSize * EGG_RADIUS, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
   }
 
   tileAt(point: Point): Tile {

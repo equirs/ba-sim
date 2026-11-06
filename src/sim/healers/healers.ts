@@ -45,8 +45,9 @@ export class Healers {
     this.deaths.set(healer.id, game.ticks);
     if (this.killed >= this.counts.total) {
       this.allDeadTick = game.ticks;
-      game.announce(
-        `All of the Penance @mes_hl_gre@Healers</col> have been killed! @mes_hl_gre@${waveStamp(game.ticks)}</col>`,
+      game.announceDeaths(
+        (shownOn) =>
+          `All of the Penance @mes_hl_gre@Healers</col> have been killed! @mes_hl_gre@${waveStamp(shownOn)}</col>`,
       );
     }
   }

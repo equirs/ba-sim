@@ -121,6 +121,8 @@ export type ClickTarget =
   | { readonly kind: "trap"; readonly trap: TrapName }
   | { readonly kind: "runner"; readonly id: number }
   | { readonly kind: "egg-launcher"; readonly tile: Tile }
+  | { readonly kind: "egg-hopper"; readonly tile: Tile }
+  | { readonly kind: "converter" }
   /** A player, by their place in the game's participants. */
   | { readonly kind: "player"; readonly index: number }
   | SceneObject;

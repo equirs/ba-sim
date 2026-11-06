@@ -1,3 +1,5 @@
+import type { EggColor } from "../cannon/cannon";
+import type { EggAim } from "../cannon/egg-targets";
 import type { Command, Target } from "../commands";
 import type { Game } from "../game";
 import type { Food, ItemKind } from "../items";
@@ -95,6 +97,15 @@ export class PlayerApi implements BaSim.PlayerApi {
 
   *startWalking(to: Tile): ScriptSteps {
     yield* this.send(this.clicks.walk(to));
+  }
+
+  *shoot(launcher: Tile, egg: EggColor, at: EggAim): ScriptSteps {
+    if (!this.me.launcherOpen) {
+      yield* this.send(this.clicks.openLauncher(launcher));
+      yield* this.waitFor(() => this.me.launcherOpen || this.me.idle, "for the launcher's menu");
+    }
+    yield* this.send(this.clicks.fire(egg, at));
+    yield* this.waitFor(() => this.me.idle, "for the shot's stall");
   }
 
   *waitUntilOn(at: Tile): ScriptSteps {

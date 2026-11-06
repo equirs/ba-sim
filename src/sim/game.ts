@@ -1,16 +1,17 @@
+import { applyCommand } from "./apply-command";
 import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
 import { firstCall, nextCall } from "./calls";
+import { Cannon } from "./cannon/cannon";
 import type { Command, TrapName } from "./commands";
 import { InputQueue, type Controller } from "./controller";
-import { destroy, drop, finishActivity } from "./defender-actions";
-import { alch } from "./healer-actions";
+import { finishActivity } from "./defender-actions";
 import { GroundItems } from "./ground-items";
 import { Healer } from "./healers/healer";
 import { tickHealer } from "./healers/healer-ai";
 import type { HealerControl } from "./healers/healer-control";
 import { Healers } from "./healers/healers";
-import { isLostWhileHeld, landsBeforeClicks, NOTHING_INTERESTING, startInteraction, tryInteract } from "./interactions";
-import { FOODS, POISON_FOODS, type Food, type ItemKind, type PoisonFood } from "./items";
+import { isLostWhileHeld, landsBeforeClicks, tryInteract } from "./interactions";
+import { EGG_ITEMS, FOODS, POISON_FOODS, type Food, type ItemKind, type PoisonFood } from "./items";
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
 import { NpcView, ZoneEntries } from "./npc-view";
@@ -23,7 +24,6 @@ import { tickRunner } from "./runners/runner-ai";
 import { Runners } from "./runners/runners";
 import { WaveSchedule } from "./schedule";
 import { STALLS, stallTicks, type StallName } from "./stalls";
-import { EMOTE_STALL_TICKS } from "./timings";
 import { Trap } from "./trap";
 import { healerCounts, runnerCounts } from "./waves";
 
@@ -72,6 +72,8 @@ const NO_PENANCE = { cap: 0, total: 0 };
 const POISON_CALL_RNG_SALT = 0x48454c;
 const HEALER_RNG_SALT = 0x484c52;
 const PID_RNG_SALT = 0x504944;
+const CANNON_RNG_SALT = 0x43414e;
+const COLLECTOR_START_EGGS = 5;
 
 /** The state of one wave, advanced one 600ms game tick at a time. */
 export class Game {
@@ -91,10 +93,16 @@ export class Game {
   readonly participants: Participant[];
   readonly runners: Runners;
   readonly healers: Healers;
+  readonly cannon = new Cannon();
   readonly messages: GameMessage[] = [];
   private readonly zoneEntries = new ZoneEntries();
   private readonly npcViews = new Map<Player, NpcView<Runner | Healer>>();
   readonly schedule = new WaveSchedule();
+  /** Rolls red eggs' splash, apart from other streams so eggs can't change what else happens. */
+  readonly cannonRng: Rng;
+  private heldDeathMessages: ((shownOn: number) => string)[] = [];
+  /** The scroller's latest stall, which may be over. */
+  scrollerStall: StallName | null = null;
   /** The food the healer calls for the defender. */
   call: Food;
   /** The food the defender calls for the healer. */
@@ -115,6 +123,7 @@ export class Game {
     this.healerRng = new Rng(options.seed ^ HEALER_RNG_SALT);
     this.poisonCallRng = new Rng(options.seed ^ POISON_CALL_RNG_SALT);
     this.poisonCall = firstCall(this.poisonCallRng, POISON_FOODS);
+    this.cannonRng = new Rng(options.seed ^ CANNON_RNG_SALT);
     this.turns = new PlayerTurns(options.pidOrder ?? "rolled", new Rng(options.seed ^ PID_RNG_SALT));
     // every scroll order lists the defender last
     const defender = new Player(this.layout.startSlots[4]);
@@ -150,6 +159,10 @@ export class Game {
     if (role === "healer") {
       player.inventory.add("healer-horn");
     }
+    if (role === "collector") {
+      // stands in for egg drops, since a collector picking them up on the east side would upset a strat
+      EGG_ITEMS.forEach((egg) => Array.from({ length: COLLECTOR_START_EGGS }, () => player.inventory.add(egg)));
+    }
     this.participants.push({ player, role, controller, scroller });
     return player;
   }
@@ -164,6 +177,15 @@ export class Game {
     this.messages.push({ tick: this.ticks, text, to: null });
   }
 
+  /** Sends a penance death message written for the tick it shows on, which is the end of any stall. */
+  announceDeaths(text: (shownOn: number) => string): void {
+    if (this.schedule.isStalled(this.ticks)) {
+      this.heldDeathMessages.push(text);
+    } else {
+      this.announce(text(this.ticks));
+    }
+  }
+
   /**
    * Advances one tick in the game server's order. Players' input is read first, and inventory clicks such as drops take
    * effect at once, so runners see the food this tick. Stalls start at once too, before the wave's spawns. NPCs act
@@ -173,6 +195,7 @@ export class Game {
   tick(): void {
     this.ticks++;
     const commands = new Map(this.participants.map((seat) => [seat, this.readInput(seat)]));
+    this.cannon.land(this);
     this.tickNpcs();
     const turns = this.turns.sorted(this.participants, this.ticks);
     const scroller = turns.find((seat) => seat.scroller) ?? turns[0];
@@ -187,6 +210,13 @@ export class Game {
   }
 
   private runWaveEvents(): void {
+    if (!this.schedule.holdsCannonEvents(this.ticks)) {
+      this.cannon.runQueued(this.ticks);
+    }
+    if (!this.schedule.isStalled(this.ticks)) {
+      this.heldDeathMessages.forEach((text) => this.announce(text(this.ticks)));
+      this.heldDeathMessages = [];
+    }
     const { spawn, callChange } = this.schedule.advance(this.ticks);
     if (callChange) {
       this.call = nextCall(this.call, this.rng, FOODS);
@@ -200,6 +230,11 @@ export class Game {
       this.runners.spawnIfRoom(this);
       this.healers.spawnIfRoom(this);
     }
+  }
+
+  /** Returns when an NPC entered its 8x8 zone, as an order across all NPCs. */
+  zoneEntryOf(npc: { readonly position: Tile }): number {
+    return this.zoneEntries.entryOf(npc);
   }
 
   /** Returns the penance in a player's view, in the order their client lists them. */
@@ -258,7 +293,7 @@ export class Game {
         if (command.type === "stall") {
           this.stall(player, command.stall, scroller);
         } else {
-          this.apply(player, command);
+          applyCommand(this, player, command);
         }
       }
     }
@@ -274,7 +309,8 @@ export class Game {
     }
     player.activity = { kind: "stall", finishesOn: this.ticks + ticks - 1 };
     if (scroller) {
-      this.schedule.stall(this.ticks, ticks);
+      this.scrollerStall = name;
+      this.schedule.stall(this.ticks, ticks, STALLS[name].kind);
     }
   }
 
@@ -295,57 +331,23 @@ export class Game {
     player.arriving = false;
     if (player.activity !== null) {
       // a busy player ignores everything but the run toggle
-      commands.filter((command) => command.type === "toggle-run").forEach((command) => this.apply(player, command));
+      commands
+        .filter((command) => command.type === "toggle-run")
+        .forEach((command) => applyCommand(this, player, command));
       if (this.ticks >= player.activity.finishesOn) {
-        finishActivity(player);
+        finishActivity(this, player);
       }
       return;
     }
     const lost = (command: Command) =>
       player.heldOn === this.ticks && command.type === "interact" && isLostWhileHeld(command.target);
-    commands.filter((command) => !lost(command)).forEach((command) => this.apply(player, command));
+    commands.filter((command) => !lost(command)).forEach((command) => applyCommand(this, player, command));
     if (player.holdForStall()) {
       return;
     }
     tryInteract(this, player);
     if (player.heldOn !== this.ticks) {
       player.move(this.map);
-    }
-  }
-
-  private apply(player: Player, command: Command): void {
-    switch (command.type) {
-      case "walk":
-        player.interaction = null;
-        player.walkTo(this.map, command.target);
-        break;
-      case "interact":
-        startInteraction(this, player, command.target);
-        break;
-      case "drop":
-        drop(this, player, command.slot);
-        break;
-      case "destroy":
-        destroy(player, command.slot);
-        break;
-      case "swap":
-        player.inventory.swap(command.from, command.to);
-        break;
-      case "use-item":
-        if (player.inventory.slots[command.from] && player.inventory.slots[command.to]) {
-          this.message(NOTHING_INTERESTING, player);
-        }
-        break;
-      case "alch":
-        alch(this, player, command);
-        break;
-      case "emote":
-        player.stallTicks = EMOTE_STALL_TICKS;
-        player.animation = { kind: "emote", tick: this.ticks };
-        break;
-      case "toggle-run":
-        player.running = !player.running;
-        break;
     }
   }
 

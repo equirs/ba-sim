@@ -8,7 +8,7 @@ import type { Trap } from "./trap";
 /** An action animation, which teammates see too. A reach is a pickup from an adjacent tile. */
 export type PlayerAnimation = { readonly kind: ActionAnimation; readonly tick: number };
 
-type ActionAnimation = "stock" | "repair" | "emote" | "reach" | "low-alch" | "high-alch";
+type ActionAnimation = "stock" | "repair" | "emote" | "reach" | "low-alch" | "high-alch" | "shoot";
 
 // the client plays these over the player's movement, so a step doesn't end them
 const PLAYS_WHILE_MOVING: ReadonlySet<ActionAnimation> = new Set(["low-alch", "high-alch"]);
@@ -16,7 +16,9 @@ const PLAYS_WHILE_MOVING: ReadonlySet<ActionAnimation> = new Set(["low-alch", "h
 /** Something that freezes the player through the tick it finishes on, e.g. a repair or a skillcape emote. */
 export type Activity =
   | { readonly kind: "repair"; readonly trap: Trap; readonly finishesOn: number }
-  | { readonly kind: "stall"; readonly finishesOn: number };
+  | { readonly kind: "stall"; readonly finishesOn: number }
+  | { readonly kind: "shoot"; readonly finishesOn: number }
+  | { readonly kind: "convert"; readonly finishesOn: number };
 
 export class Player {
   running = true;
@@ -38,6 +40,8 @@ export class Player {
   readonly inventory = new Inventory();
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
+  /** The egg launcher whose menu the player has open, if any. */
+  launcher: Tile | null = null;
   /** Whether a click this tick set the interaction. */
   clickedThisTick = false;
   /** An activity in progress, which freezes the player until it finishes. */

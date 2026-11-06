@@ -1,3 +1,5 @@
+import type { StallKind } from "./stalls";
+
 // Tick numbers match the ba-achievements plugin logs, where the wave's first tick is 1.
 
 const CALL_INTERVAL = 50;
@@ -16,16 +18,43 @@ export interface ScheduledEvents {
  * The wave's spawn checks (every 6s) and call changes (30.6s, then every 30s), which the scroller's stalls delay. A
  * check or change due during a stall happens on the tick after it ends. Later spawn checks keep the delay, but call
  * changes go back to their usual ticks. Chained stalls hold a spawn check, but not a call change, which happens once the
- * stall it came due in ends.
+ * stall it came due in ends. See {@link StallKind} for how stalls treat the hopper and egg depletion.
  */
 export class WaveSchedule {
   private stalledThrough = 0;
+  private runningThrough = 0;
+  private stackedThrough = 0;
   private nextSpawn = SPAWN_INTERVAL;
   private callChangeOn: number | null = null;
 
   /** Stalls the wave for the ticks from `from`, e.g. the main's skillcape emote. */
-  stall(from: number, ticks: number): void {
+  stall(from: number, ticks: number, kind: StallKind = "running"): void {
     this.stalledThrough = Math.max(this.stalledThrough, from + ticks - 1);
+    if (kind === "running") {
+      this.runningThrough = Math.max(this.runningThrough, from + ticks - 1);
+    } else if (kind === "stacked") {
+      this.stackedThrough = Math.max(this.stackedThrough, from + ticks - 1);
+    }
+  }
+
+  isStalled(tick: number): boolean {
+    return tick <= this.stalledThrough;
+  }
+
+  /** Returns the first tick after the current stall. */
+  get stallEndsOn(): number {
+    return this.stalledThrough + 1;
+  }
+
+  /** Returns whether cannon events wait on the tick. */
+  holdsCannonEvents(tick: number): boolean {
+    return tick <= this.runningThrough;
+  }
+
+  /** Dismisses a lone open interface, so what it held happens from this tick unless another stall holds it. */
+  dismissOpenInterface(tick: number): void {
+    const held = Math.max(this.runningThrough, this.stackedThrough, tick - 1);
+    this.stalledThrough = Math.min(this.stalledThrough, held);
   }
 
   /** Returns what happens on the tick, which follows the last one advanced. */

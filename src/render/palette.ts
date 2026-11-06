@@ -18,6 +18,8 @@ export const PALETTE = {
   // RuneLite's NPC Indicators default
   npcTrueTile: "#00ffff",
   healerTrueTile: "#00ff66",
+  eggRed: "#d8352a",
+  eggGreen: "#58c23a",
   goodFood: "#3fd46b",
   badFood: "#ff4d4d",
   mixedFood: "#ffd43b",
@@ -55,6 +57,9 @@ export const ITEM_COLORS: Record<ItemKind, string> = {
   "poisoned-meat": "#7fa650",
   horn: "#c9b48a",
   "healer-horn": "#c9b48a",
+  "red-egg": "#d8352a",
+  "green-egg": "#58c23a",
+  "blue-egg": "#3a7fd8",
   vial: "#9fc5e8",
   logs: "#8b5a2b",
   hammer: "#9aa0a6",

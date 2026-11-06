@@ -27,7 +27,8 @@ const SIX_SECOND_FOODS = 6;
 const TWELVE_SECOND_FOODS = 5;
 const EIGHTEEN_SECOND_FOODS = 3;
 const TWENTY_FOUR_SECOND_FOODS = 4;
-const THIRTY_SIX_SECOND_FOODS = 10;
+// the collector's reds and poison finish the 36s, and these leave the 42s enough food to die by 57.0
+const THIRTY_SIX_SECOND_FOODS = 9;
 const EIGHTEEN_SECOND_SPAWN = 18.0;
 const TWENTY_FOUR_SECOND_SPAWN = 24.0;
 // the first restock food lands 2 ticks after this, at 36.6, which leaves the takes done for the step at 38.4
@@ -119,7 +120,7 @@ function fortyTwoArrivesNextTick(h: HealerApi): boolean {
 }
 
 // A first food on the 42s as the main brings it up to the player starts its poison early, and each is in reach from the
-// same tile. Poison finishes the 36s after its last food, so the rest go on the 42s.
+// same tile. Eggs and poison finish the 36s after its last food, so the rest go on the 42s.
 function* spamLastHealers(h: HealerApi): ScriptSteps {
   yield* feedWithOneClick(h, THIRTY_SIX_SECOND, THIRTY_SIX_SECOND_FOODS, () =>
     fortyTwoArrivesNextTick(h) ? 0 : Infinity,

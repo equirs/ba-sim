@@ -13,6 +13,12 @@ export const WEST_TRAP = tile(15, 33);
 export const HAMMER_SPAWN = tile(32, 42);
 /** Where runners spawn on waves 1-9. */
 export const RUNNER_SPAWN = tile(36, 47);
+/** The egg launchers on waves 1-9. Wave 10 only has the west one. */
+export const WEST_LAUNCHER = tile(21, 34);
+export const EAST_LAUNCHER = tile(40, 34);
+/** The egg hoppers, a tile east of each launcher. */
+export const WEST_HOPPER = tile(22, 34);
+export const EAST_HOPPER = tile(41, 34);
 /** Where healers spawn on waves 1-9. */
 export const HEALER_SPAWN = tile(42, 45);
 /** Where the west and east logs spawn on waves 1-9. */

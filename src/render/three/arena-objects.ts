@@ -8,13 +8,14 @@ import {
   type BufferGeometry,
   type Material,
 } from "three";
-import { DEFENDER_DISPENSER_OBJECT, HEALER_DISPENSER_OBJECT } from "../../sim/arena-layout";
+import { COLLECTOR_CONVERTER, DEFENDER_DISPENSER_OBJECT, HEALER_DISPENSER_OBJECT } from "../../sim/arena-layout";
 import type { TrapName } from "../../sim/commands";
 import type { Game } from "../../sim/game";
 import type { Tile } from "../../sim/tile";
 import type { Trap } from "../../sim/trap";
 import { PALETTE } from "../palette";
 import { animatedMesh, modelMesh, type CacheAnimations, type CacheModels } from "./cache-models";
+import type { ClickTarget } from "../view";
 import type { Clickable } from "./clickbox";
 import type { SceneDump } from "./client-dump";
 import { objectGeometry } from "./client-scene";
@@ -23,6 +24,7 @@ import type { Animator } from "./model-animations";
 import type { Terrain } from "./terrain";
 
 const DISPENSER_HEIGHT = 1.2;
+const COLLECTOR_BOX_HEIGHT = 1;
 const DEFENDER_DISPENSER_ID = 20242;
 const HEALER_DISPENSER_ID = 20243;
 /**
@@ -50,6 +52,7 @@ export class ArenaObjects {
   private readonly healerDispenser: DispenserMesh;
   private readonly launchers: { readonly mesh: Mesh; readonly animator: Animator | null }[] = [];
   private launcherClickables: Clickable[] = [];
+  private readonly collectorBoxes = new Map<string, Clickable>();
 
   constructor(
     private readonly models: CacheModels,
@@ -79,6 +82,7 @@ export class ArenaObjects {
       { mesh: this.dispenser.mesh, target: { kind: "dispenser" } },
       { mesh: this.healerDispenser.mesh, target: { kind: "healer-dispenser" } },
       ...this.launcherClickables,
+      ...this.collectorBoxes.values(),
       ...traps,
     ];
   }
@@ -108,6 +112,7 @@ export class ArenaObjects {
 
   // the launchers have no aim to show yet, so they face the arena as they do between shots in the client's dumps
   private placeLaunchers(game: Game, terrain: Terrain, progress: number): void {
+    this.placeCollectorBoxes(game, terrain);
     const model = this.models.eggLauncher;
     if (model === undefined) {
       return;
@@ -131,6 +136,22 @@ export class ArenaObjects {
       mesh: this.launchers[i]!.mesh,
       target: { kind: "egg-launcher", tile },
     }));
+  }
+
+  // the scene dump draws the hoppers and converter, so these only add what a click hits
+  private placeCollectorBoxes(game: Game, terrain: Terrain): void {
+    const hoppers = game.layout.eggHoppers.map((tile): [Tile, ClickTarget] => [tile, { kind: "egg-hopper", tile }]);
+    const objects: [Tile, ClickTarget][] = [...hoppers, [COLLECTOR_CONVERTER, { kind: "converter" }]];
+    for (const [tile, target] of objects) {
+      const key = `${tile.x},${tile.y}`;
+      if (!this.collectorBoxes.has(key)) {
+        const mesh = new Mesh(new BoxGeometry(1, COLLECTOR_BOX_HEIGHT, 1), new MeshBasicMaterial({ visible: false }));
+        mesh.position.copy(terrain.tileCenter(tile));
+        mesh.position.y += COLLECTOR_BOX_HEIGHT / 2;
+        this.group.add(mesh);
+        this.collectorBoxes.set(key, { mesh, target });
+      }
+    }
   }
 
   private trapModel(charges: number): BufferGeometry | undefined {

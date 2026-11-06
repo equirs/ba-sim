@@ -318,6 +318,7 @@ function shiftWalk(options: readonly MenuOption[]): MenuOption[] {
 function roleCanClick(role: Role, target: ClickTarget): boolean {
   switch (target.kind) {
     case "ground-items":
+    case "egg-launcher":
       return true;
     case "dispenser":
     case "trap":
@@ -325,6 +326,9 @@ function roleCanClick(role: Role, target: ClickTarget): boolean {
     case "healer-dispenser":
     case "healer":
       return role === "healer";
+    case "egg-hopper":
+    case "converter":
+      return role === "collector";
     default:
       return false;
   }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InputQueue } from "../sim/controller";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
-import { callText, healerSummary } from "./hud";
+import { callText, healerSummary, stallText } from "./hud";
 
 describe("side panel info", () => {
   const seated = (role: "healer" | "attacker" | "collector") => {
@@ -22,6 +22,21 @@ describe("side panel info", () => {
       const { game, player } = seated(role);
       expect(callText(game, player)).toBe("–");
     }
+  });
+
+  it("shows the scroller's stall until it ends", () => {
+    const { game } = testGame({ spawnHealers: false, spawnRunners: false });
+    const input = new InputQueue();
+    game.addPlayer(tile(30, 40), "attacker", input, true);
+    expect(stallText(game)).toBe("–");
+    input.push({ type: "stall", stall: "slayer-cape" });
+    game.tick();
+    const endsOn = game.ticks + 5;
+    expect(stallText(game)).toBe(`Slayer cape, ends ${(endsOn * 0.6).toFixed(1)}s`);
+    while (game.ticks < endsOn) {
+      game.tick();
+    }
+    expect(stallText(game)).toBe("–");
   });
 
   it("counts healers, then shows when the last died", () => {

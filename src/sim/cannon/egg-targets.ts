@@ -1,0 +1,57 @@
+import type { Game } from "../game";
+import { ZONE_SIZE } from "../ground-items";
+import { chebyshev, type Tile } from "../tile";
+
+const CANNON_RANGE = 15;
+
+/** The kind of penance a shot aims at, as the launcher's menu names them. */
+export type EggAim = "runner" | "healer";
+
+/** What an egg can hit. */
+export interface EggTarget {
+  readonly id: number;
+  readonly position: Tile;
+  readonly previousPosition: Tile;
+  readonly dying: boolean;
+  takeHit(amount: number, tick: number): void;
+}
+
+const zoneOf = ({ x, y }: Tile) => ({ x: Math.floor(x / ZONE_SIZE), y: Math.floor(y / ZONE_SIZE) });
+
+/**
+ * Returns what a shot hits: the nearest of the kind by actual distance, then the westmost zone, the southmost zone, the
+ * first to enter its zone, and the lowest id. Tiles are from before this tick's step, as a click reads them.
+ */
+export function pickEggTarget(game: Game, launcher: Tile, at: EggAim): EggTarget | null {
+  const npcs: readonly EggTarget[] = at === "runner" ? game.runners.list : game.healers.list;
+  const inRange = npcs.filter(
+    (npc) => !npc.dying && !isLeaving(npc) && chebyshev(launcher, npc.previousPosition) <= CANNON_RANGE,
+  );
+  const distance = (npc: EggTarget) =>
+    Math.hypot(npc.previousPosition.x - launcher.x, npc.previousPosition.y - launcher.y);
+  const sorted = [...inRange].sort((a, b) => {
+    const zoneA = zoneOf(a.previousPosition);
+    const zoneB = zoneOf(b.previousPosition);
+    return (
+      distance(a) - distance(b) ||
+      zoneA.x - zoneB.x ||
+      zoneA.y - zoneB.y ||
+      game.zoneEntryOf(a) - game.zoneEntryOf(b) ||
+      a.id - b.id
+    );
+  });
+  return sorted[0] ?? null;
+}
+
+function isLeaving(npc: EggTarget): boolean {
+  return "despawnIn" in npc && npc.despawnIn !== null;
+}
+
+/** Orders NPCs near a red egg for its splash: north zones, then east zones, then the last to enter its zone. */
+export function splashOrder(game: Game, near: readonly EggTarget[]): EggTarget[] {
+  return [...near].sort((a, b) => {
+    const zoneA = zoneOf(a.position);
+    const zoneB = zoneOf(b.position);
+    return zoneB.y - zoneA.y || zoneB.x - zoneA.x || game.zoneEntryOf(b) - game.zoneEntryOf(a) || b.id - a.id;
+  });
+}
