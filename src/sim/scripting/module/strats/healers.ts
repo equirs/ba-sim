@@ -1,8 +1,16 @@
-import type { PlayerApi, ScriptSteps } from "../core/api";
+import type { HealerApi, PlayerApi, PoisonFood, ScriptSteps } from "../core/api";
 import { chebyshev } from "../core/tile";
 import { HEALER_SPAWN } from "../tiles";
 
+type Deadline = number | (() => number);
+
+interface FoodPlan {
+  readonly foods: number;
+  readonly deadline: Deadline;
+}
+
 const TICK = 0.6;
+const POISON_FOODS: readonly PoisonFood[] = ["poisoned-tofu", "poisoned-worms", "poisoned-meat"];
 // a first food landing this long after a spawn keeps the spawn's poison timing
 const FRESH_SPAWN_WINDOW = 2.4;
 
@@ -60,5 +68,88 @@ export function* lureHealerSpawn(d: PlayerApi, spawnTime: number): ScriptSteps {
   yield* d.waitUntilTime(spawnTime);
   if (!d.game.healerSpawnCanSee(d.me.position)) {
     d.note(`unseen by the healer at ${spawnTime.toFixed(1)}`);
+  }
+}
+
+/** Returns how much of the called food a healer has eaten, or 0 if it isn't in the arena. */
+export function foodsEaten(h: PlayerApi, healerId: number): number {
+  return h.game.healers.find((healer) => healer.id === healerId)?.foodsEaten ?? 0;
+}
+
+export function isLiving(h: PlayerApi, healerId: number): boolean {
+  return h.game.healers.some((healer) => healer.id === healerId && !healer.dying);
+}
+
+// healers spawn in id order, so a missing id above the spawn count hasn't spawned yet
+function hasDied(h: PlayerApi, healerId: number): boolean {
+  const living = h.game.healers.filter((healer) => !healer.dying).length;
+  return healerId <= h.game.healersKilled + living && !isLiving(h, healerId);
+}
+
+// feeds until the foods land or it can't, clicking when `shouldClick` says, and returns how many the healer ate
+function* feedWhile(
+  h: HealerApi,
+  healerId: number,
+  { foods, deadline }: FoodPlan,
+  shouldClick: () => boolean,
+): ScriptSteps<number> {
+  const food = h.game.poisonCall;
+  const start = foodsEaten(h, healerId);
+  const landed = () => foodsEaten(h, healerId) - start;
+  // half a tick of margin, since times are floats and the deadline falls on a tick
+  const open = () => h.time < (typeof deadline === "number" ? deadline : deadline() - TICK / 2);
+  while (landed() < foods && open() && h.game.poisonCall === food && !hasDied(h, healerId)) {
+    yield* isLiving(h, healerId) && shouldClick() ? h.send(h.clicks.feed(healerId, food)) : h.wait();
+  }
+  return Math.max(landed(), 0);
+}
+
+/**
+ * Clicks the healer each tick until it eats the foods, it dies, the call changes or the deadline passes, and returns how
+ * many it ate. Clicking again closes on a moving healer. The player holds position for a healer that hasn't spawned. A
+ * pending food can land on the last healer clicked instead, so this counts what the healer ate, not what left the
+ * inventory.
+ */
+export function feedUpTo(h: HealerApi, healerId: number, foods: number, deadline: Deadline): ScriptSteps<number> {
+  return feedWhile(h, healerId, { foods, deadline }, () => true);
+}
+
+/**
+ * Feeds like {@link feedUpTo}, but only clicks again once the last click is done. A path keeps going where the healer was
+ * at the click, so a timed click stays on its side of a healer that walks past.
+ */
+export function feedWithOneClick(
+  h: HealerApi,
+  healerId: number,
+  foods: number,
+  deadline: Deadline,
+): ScriptSteps<number> {
+  let clicked = false;
+  return feedWhile(h, healerId, { foods, deadline }, () => {
+    const click = !clicked || h.me.idle;
+    clicked = true;
+    return click;
+  });
+}
+
+/** Feeds whoever is left, while the player holds the called food. */
+export function* killLeftovers(h: HealerApi): ScriptSteps {
+  for (;;) {
+    const [healer] = h.game.healers.filter((candidate) => !candidate.dying);
+    if (healer === undefined || h.me.count(h.game.poisonCall) === 0) {
+      return;
+    }
+    yield* feedUpTo(h, healer.id, 1, Infinity);
+  }
+}
+
+/** Destroys all food but the called kind, which frees slots for a restock. */
+export function* destroyOtherFood(h: HealerApi): ScriptSteps {
+  for (const food of POISON_FOODS.filter((kind) => kind !== h.game.poisonCall)) {
+    // destroying deletes the first food of the kind, so clicks on the last slot keep landing
+    const slot = h.me.inventory.lastIndexOf(food);
+    if (slot !== -1) {
+      yield* h.send(...Array.from({ length: h.me.count(food) }, () => ({ type: "destroy", slot }) as const));
+    }
   }
 }

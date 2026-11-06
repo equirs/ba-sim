@@ -23,11 +23,15 @@ type Placed = Target | UseOn;
 type UseTarget = Extract<Target, { kind: "use" }>;
 type ActorTarget = Extract<UseOn, { kind: "healer" | "runner" | "player" | "egg-launcher" }>;
 
-/** Sets the player walking to the closest tile they can operate the target from, to face it once there. */
+/**
+ * Sets the player walking to the closest tile they can operate the target from, to face it once there. A click reads an
+ * actor's tile before it steps this tick, and only a path of one waypoint re-aims at its new tile (see `reachActor`), so
+ * a path with a turn keeps going where the actor was. Logs match this on 280 of 283 ticks.
+ */
 export function startInteraction(game: Game, player: Player, target: Target): void {
   player.interaction = target;
   player.clickedThisTick = true;
-  player.follow(interactionPath(game, player.position, target));
+  player.follow(interactionPath(game, player.position, target, true));
   player.requestFace(targetTile(game, target));
 }
 
@@ -35,8 +39,8 @@ export function startInteraction(game: Game, player: Player, target: Target): vo
  * Returns the checkpoints from a tile to the closest tile the target can be operated from. An item used on something
  * out of reach walks as near as it can, e.g. to a cave across the arena's wall.
  */
-export function interactionPath(game: Game, from: Tile, target: Target): Tile[] {
-  const goals = operableTiles(game, target);
+export function interactionPath(game: Game, from: Tile, target: Target, lastTick = false): Tile[] {
+  const goals = operableTiles(game, target, lastTick);
   const path = pathToClosest(game.map, from, goals);
   const stranded = path.length === 0 && !goals.some((goal) => sameTile(goal, from));
   return stranded && target.kind === "use" ? findPath(game.map, from, targetTile(game, target)) : path;
@@ -213,10 +217,13 @@ export function targetTile(game: Game, target: Placed): Tile {
   }
 }
 
-function operableTiles(game: Game, target: Placed): Tile[] {
+function operableTiles(game: Game, target: Placed, lastTick = false): Tile[] {
   if (isActorTarget(target)) {
     const actor = actorOf(game, target);
-    return actor === null || actor === undefined ? [] : tilesNextTo(game.map, actor.position);
+    if (actor === null || actor === undefined) {
+      return [];
+    }
+    return tilesNextTo(game.map, lastTick ? actor.previousPosition : actor.position);
   }
   switch (target.kind) {
     case "ground-item":
@@ -228,7 +235,7 @@ function operableTiles(game: Game, target: Placed): Tile[] {
     case "object":
       return tilesAroundObject(game.map, target);
     case "use":
-      return operableTiles(game, target.on);
+      return operableTiles(game, target.on, lastTick);
     case "trap": {
       const { x, y } = game.traps[target.trap].tile;
       const around = [tile(x, y), tile(x, y + 1), tile(x + 1, y), tile(x, y - 1), tile(x - 1, y)];

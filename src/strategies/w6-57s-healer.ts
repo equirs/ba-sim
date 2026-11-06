@@ -1,0 +1,153 @@
+import { chebyshev, healerScript, tile, type HealerApi, type ScriptSteps } from "ba-sim";
+import {
+  destroyOtherFood,
+  feedWithOneClick,
+  foodsEaten,
+  killLeftovers,
+  lastFreshSpawnClick,
+  leaveForFreshSpawn,
+  soonest,
+} from "ba-sim/strats";
+
+const AT_DISPENSER = tile(35, 15);
+const NORTH_EAST_OF_DISPENSER = tile(36, 16);
+const AWAIT_SIX_SECOND = tile(46, 38);
+const SPAWN_APPROACH = tile(45, 41);
+// passes (36, 26) at 42.0, for the click on the 36s
+const NORTH_ALONG_THE_LANE = tile(36, 39);
+const TICK = 0.6;
+
+const SIX_SECOND = 1;
+const TWELVE_SECOND = 2;
+const EIGHTEEN_SECOND = 3;
+const TWENTY_FOUR_SECOND = 4;
+const THIRTY_SIX_SECOND = 5;
+const FORTY_TWO_SECOND = 6;
+const SIX_SECOND_FOODS = 6;
+const TWELVE_SECOND_FOODS = 5;
+const EIGHTEEN_SECOND_FOODS = 3;
+const TWENTY_FOUR_SECOND_FOODS = 4;
+const THIRTY_SIX_SECOND_FOODS = 10;
+const EIGHTEEN_SECOND_SPAWN = 18.0;
+const TWENTY_FOUR_SECOND_SPAWN = 24.0;
+// the first restock food lands 2 ticks after this, at 36.6, which leaves the takes done for the step at 38.4
+const LATEST_DISPENSER_ARRIVAL = 35.4;
+const FIRST_RESTOCK_CLICK = 34.8;
+const LEAVE_THE_DISPENSER = 38.4;
+const ON_THE_36S = 42.0;
+const SPAWN_WALKS_UP = 2 * TICK;
+
+// the last time the player can click to leave and still reach the dispenser by the latest arrival, at 2 tiles a tick
+function leaveForRestockBy(h: HealerApi): number {
+  return LATEST_DISPENSER_ARRIVAL - Math.ceil(chebyshev(h.me.position, AT_DISPENSER) / 2) * TICK;
+}
+
+function* stockFirstCall(h: HealerApi): ScriptSteps {
+  const food = h.game.poisonCall;
+  yield* h.send(h.clicks.walk(AT_DISPENSER));
+  yield* h.waitUntilTime(1.2);
+  yield* h.send(h.clicks.takePoison(food));
+  yield* h.waitUntilTime(2.4);
+  yield* h.send(h.clicks.takePoison(food));
+  yield* h.send(h.clicks.takePoison(food));
+  yield* h.send(h.clicks.stockPoison());
+  yield* h.send(h.clicks.walk(AWAIT_SIX_SECOND));
+}
+
+// Food on the 6s and 12s kills them by 36.0 and 42.0, which brings out the 36s and 42s on time, so these come before the
+// rest of the 18s's and 24s's.
+function* feedSixAndTwelve(h: HealerApi, leaveBy: () => number): ScriptSteps {
+  yield* feedWithOneClick(h, SIX_SECOND, SIX_SECOND_FOODS - foodsEaten(h, SIX_SECOND), leaveBy);
+  yield* feedWithOneClick(h, TWELVE_SECOND, TWELVE_SECOND_FOODS - foodsEaten(h, TWELVE_SECOND), leaveBy);
+}
+
+// a first food lands in its window, then the last food at or after 21.0
+function* feedEighteenSecond(h: HealerApi): ScriptSteps {
+  const leaveForTwentyFour = soonest(() => leaveForFreshSpawn(h, TWENTY_FOUR_SECOND, TWENTY_FOUR_SECOND_SPAWN));
+  yield* feedWithOneClick(h, EIGHTEEN_SECOND, 1, lastFreshSpawnClick(EIGHTEEN_SECOND_SPAWN));
+  yield* h.waitUntilTime(20.4);
+  yield* feedWithOneClick(
+    h,
+    EIGHTEEN_SECOND,
+    EIGHTEEN_SECOND_FOODS - foodsEaten(h, EIGHTEEN_SECOND),
+    leaveForTwentyFour,
+  );
+  yield* feedSixAndTwelve(h, leaveForTwentyFour);
+  yield* h.send(h.clicks.walk(SPAWN_APPROACH));
+}
+
+// a first food lands in its window, and the last at or after 27.0
+function* feedTwentyFourSecond(h: HealerApi): ScriptSteps {
+  const leaveBy = () => leaveForRestockBy(h);
+  yield* h.waitUntilTime(25.2);
+  yield* feedWithOneClick(h, TWENTY_FOUR_SECOND, TWENTY_FOUR_SECOND_FOODS, leaveBy);
+  yield* feedSixAndTwelve(h, leaveBy);
+  yield* feedWithOneClick(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS - foodsEaten(h, EIGHTEEN_SECOND), leaveBy);
+}
+
+function* feedFirstCall(h: HealerApi): ScriptSteps {
+  // the 18s walks up to the player, which allows a 5th food on the 6s at 18.6 from the block tile
+  const leaveForEighteen = soonest(
+    () => leaveForFreshSpawn(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_SPAWN) + SPAWN_WALKS_UP,
+  );
+  yield* h.waitUntilTime(10.8);
+  yield* feedWithOneClick(h, SIX_SECOND, 3, 13.2);
+  yield* feedWithOneClick(h, TWELVE_SECOND, TWELVE_SECOND_FOODS, () => Math.min(16.8, leaveForEighteen()));
+  yield* feedWithOneClick(h, SIX_SECOND, 5 - foodsEaten(h, SIX_SECOND), () => Math.min(18.6, leaveForEighteen()));
+  yield* h.send(h.clicks.walk(SPAWN_APPROACH));
+  yield* feedEighteenSecond(h);
+  yield* feedTwentyFourSecond(h);
+}
+
+// Runs to the dispenser, destroying the other food on the way, for four takes and no Stock-Up. Clicks on the dispenser
+// wait for each take, since a click on the tick one lands is lost.
+function* restock(h: HealerApi): ScriptSteps {
+  yield* h.send(h.clicks.walk(AT_DISPENSER));
+  yield* h.waitUntilTime(31.8);
+  yield* destroyOtherFood(h);
+  yield* h.waitUntilTime(FIRST_RESTOCK_CLICK);
+  yield* h.takePoison(h.game.poisonCall);
+  for (let take = 0; take < 3; take++) {
+    yield* h.send(h.clicks.takePoison(h.game.poisonCall));
+  }
+}
+
+function fortyTwoArrivesNextTick(h: HealerApi): boolean {
+  const healer = h.game.healers.find(({ id }) => id === FORTY_TWO_SECOND);
+  const { x, y } = h.me.position;
+  return healer !== undefined && Math.abs(healer.nextPosition.x - x) + Math.abs(healer.nextPosition.y - y) === 1;
+}
+
+// A first food on the 42s as the main brings it up to the player starts its poison early, and each is in reach from the
+// same tile. Poison finishes the 36s after its last food, so the rest go on the 42s.
+function* spamLastHealers(h: HealerApi): ScriptSteps {
+  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, THIRTY_SIX_SECOND_FOODS, () =>
+    fortyTwoArrivesNextTick(h) ? 0 : Infinity,
+  );
+  yield* feedWithOneClick(h, FORTY_TWO_SECOND, 1, Infinity);
+  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, THIRTY_SIX_SECOND_FOODS - foodsEaten(h, THIRTY_SIX_SECOND), Infinity);
+  yield* feedWithOneClick(h, FORTY_TWO_SECOND, Infinity, Infinity);
+}
+
+/**
+ * The healer's half of the 57s wave 6, with the code 6-5-3(21)-4(27) // 0-0-0-0-spam-spam. The step 1 north-east of the
+ * dispenser at 38.4 times the run north. A click on the 36s at 42.0 aims at the tile south of it, (37, 34). The 36s walks
+ * past on its way to (37, 33), so the player arrives 1 north of it, and the first food lands at 45.0.
+ */
+export default healerScript({
+  id: "w6-57s-healer",
+  name: "57s healer",
+  role: "healer",
+  waves: [6],
+  *run(h) {
+    yield* stockFirstCall(h);
+    yield* feedFirstCall(h);
+    yield* restock(h);
+    yield* h.waitUntilTime(LEAVE_THE_DISPENSER);
+    yield* h.send(h.clicks.walk(NORTH_EAST_OF_DISPENSER));
+    yield* h.send(h.clicks.walk(NORTH_ALONG_THE_LANE));
+    yield* h.waitUntilTime(ON_THE_36S);
+    yield* spamLastHealers(h);
+    yield* killLeftovers(h);
+  },
+});

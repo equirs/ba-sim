@@ -13,6 +13,9 @@ import attackerBlockingLastWest from "./w5-block-last-west";
 import capeWaveFive from "./w5-cape-45s";
 import mainStallingWithCape from "./w5-cape-main";
 import waveSixFiftySeven from "./w6-57s";
+import fiftySevenCollector from "./w6-57s-collector";
+import fiftySevenHealer from "./w6-57s-healer";
+import fiftySevenMain from "./w6-57s-main";
 import waveSixSixty from "./w6-60s";
 import sixtySecondCollector from "./w6-60s-collector";
 import sixtySecondHealer from "./w6-60s-healer";
@@ -75,10 +78,15 @@ export const PRESETS: readonly Preset[] = [
   {
     name: "57s",
     wave: 6,
-    summary: "3x OS. Def starts mid, hides from 36s and 42s healers",
+    summary:
+      "3x OS. Def starts mid, hides from 36s and 42s healers. Coll lures the 36s west of the east cannon. Heal 6-5-3(21)-4(27) // 0-0-0-0-spam-spam, 4 takes and no Stock-Up, then runs north so the path lands 1n of the 36s at 45.0. Main lures the 42s down the same lane, onto the healer. Last healers die near 58.2, so it needs cannon eggs to end at 57",
     scrollOrder: "AAHCD",
     defender: { script: waveSixFiftySeven },
-    teammates: { collector: { script: collectorWaiting } },
+    teammates: {
+      "main attacker": { script: fiftySevenMain },
+      collector: { script: fiftySevenCollector },
+      healer: { script: fiftySevenHealer },
+    },
   },
   {
     name: "60s",

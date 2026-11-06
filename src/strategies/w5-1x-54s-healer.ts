@@ -1,5 +1,5 @@
 import { healerScript, sameTile, tile, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { lastFreshSpawnClick, leaveForFreshSpawn, soonest } from "ba-sim/strats";
+import { foodsEaten, isLiving, lastFreshSpawnClick, leaveForFreshSpawn, soonest } from "ba-sim/strats";
 
 // where the healer stands to stock, and waits for each group of spawns
 const AT_DISPENSER = tile(35, 15);
@@ -88,14 +88,6 @@ function besideOf(h: HealerApi, target: Tile): Tile {
     tile(target.x - 1, target.y),
   ].filter((t) => h.game.isWalkable(t) && !sameTile(t, from));
   return around.reduce((best, t) => (manhattan(from, t) < manhattan(from, best) ? t : best));
-}
-
-function foodsEaten(h: HealerApi, id: number): number {
-  return h.game.healers.find((healer) => healer.id === id)?.foodsEaten ?? 0;
-}
-
-function isLiving(h: HealerApi, id: number): boolean {
-  return h.game.healers.some((healer) => healer.id === id && !healer.dying);
 }
 
 // chases the healer until the food leaves the inventory or it's time to leave
