@@ -8,6 +8,7 @@ import {
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
+import { lastFreshSpawnClick, leaveForFreshSpawn, soonest } from "ba-sim/strats";
 
 const AT_DISPENSER = tile(35, 15);
 const BESIDE_NORTH_FOOD = tile(46, 36);
@@ -29,7 +30,10 @@ const TICK = 0.6;
 const SIX_SECOND_LAST_CLICK = 17.4;
 const SIX_SECOND_FOODS = 3;
 const TWELVE_SECOND_FOODS = 5;
+const EIGHTEEN_SECOND_SPAWN = 18.0;
+const EIGHTEEN_SECOND_FOODS = 3;
 const TWENTY_FOUR_SECOND_SPAWN = 24.0;
+const TWENTY_FOUR_SECOND_FOODS = 4;
 // the first restock food lands 2 ticks after this, at 37.8, the latest that leaves time to apply 10 then 12 food
 const LATEST_DISPENSER_ARRIVAL = 36.6;
 const FORTY_TWO_FOODS = 10;
@@ -78,8 +82,8 @@ function* feedUpTo(h: HealerApi, id: number, foods: number, deadline: number | (
 }
 
 // stays beside the healer's next tile until the click, so the food lands on its first tick
-function* followUntil(h: HealerApi, id: number, click: number): ScriptSteps {
-  while (h.time < click) {
+function* followUntil(h: HealerApi, id: number, click: number, leaveBy: () => number): ScriptSteps {
+  while (h.time < Math.min(click, leaveBy() - TICK / 2)) {
     const healer = h.game.healers.find((candidate) => candidate.id === id);
     if (healer !== undefined && manhattan(h.me.position, healer.nextPosition) !== 1) {
       yield* h.send(h.clicks.walk(besideOf(h, healer.nextPosition)));
@@ -148,34 +152,53 @@ function* stockFirstCall(h: HealerApi): ScriptSteps {
   yield* h.stockPoison();
 }
 
+// Foods on the 6s and 12s bring out the 42s and 48s on time, so these come before the rest of the 18s's and 24s's.
+function* feedSixAndTwelve(h: HealerApi, leaveBy: () => number): ScriptSteps {
+  yield* feedUpTo(h, SIX_SECOND, SIX_SECOND_FOODS - foodsEaten(h, SIX_SECOND), leaveBy);
+  yield* feedUpTo(h, TWELVE_SECOND, TWELVE_SECOND_FOODS - foodsEaten(h, TWELVE_SECOND), leaveBy);
+}
+
 function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.walk(BESIDE_NORTH_FOOD));
   yield* h.waitUntilTime(9.0);
   yield* h.send(h.clicks.walk(BLOCK_TILE));
   yield* h.waitUntilTime(10.2);
   yield* feedUpTo(h, SIX_SECOND, 2, 12.0);
-  yield* h.waitUntilTime(12.0);
   yield* h.send(h.clicks.walk(SPAWN_APPROACH));
   yield* h.waitUntilTime(13.2);
-  yield* feedUpTo(h, TWELVE_SECOND, TWELVE_SECOND_FOODS, SIX_SECOND_LAST_CLICK);
-  yield* followUntil(h, SIX_SECOND, SIX_SECOND_LAST_CLICK);
-  // the 6s and 12s dying on time let the 42s and 48s spawn, which matters more than food on the 18s and 24s
-  const leaveBy = () => leaveForRestockBy(h);
-  yield* feedUpTo(h, SIX_SECOND, SIX_SECOND_FOODS - foodsEaten(h, SIX_SECOND), leaveBy);
-  yield* feedUpTo(h, TWELVE_SECOND, TWELVE_SECOND_FOODS - foodsEaten(h, TWELVE_SECOND), leaveBy);
+  const leaveForEighteen = soonest(() => leaveForFreshSpawn(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_SPAWN));
+  yield* feedUpTo(h, TWELVE_SECOND, TWELVE_SECOND_FOODS, () => Math.min(SIX_SECOND_LAST_CLICK, leaveForEighteen()));
+  yield* followUntil(h, SIX_SECOND, SIX_SECOND_LAST_CLICK, leaveForEighteen);
+  yield* feedSixAndTwelve(h, leaveForEighteen);
   yield* feedEighteenSecond(h);
   yield* h.waitUntilTime(TWENTY_FOUR_SECOND_SPAWN);
-  yield* feedUpTo(h, TWENTY_FOUR_SECOND, 4, leaveBy);
+  yield* feedTwentyFourSecond(h);
 }
 
-// the first food has to land before 21.0, and a last food at or after that kills it by 60.0 even if it wanders
+// the first food has to land in its window, and a last food at or after 21.0 kills it by 60.0 even if it wanders
 function* feedEighteenSecond(h: HealerApi): ScriptSteps {
-  const foods = yield* feedUpTo(h, EIGHTEEN_SECOND, 2, 21.0);
+  const leaveForTwentyFour = soonest(() => leaveForFreshSpawn(h, TWENTY_FOUR_SECOND, TWENTY_FOUR_SECOND_SPAWN));
+  const first = yield* feedUpTo(h, EIGHTEEN_SECOND, 1, lastFreshSpawnClick(EIGHTEEN_SECOND_SPAWN));
+  yield* feedSixAndTwelve(h, leaveForTwentyFour);
+  const second = yield* feedUpTo(h, EIGHTEEN_SECOND, 1, 21.0);
   yield* h.waitUntilTime(20.4);
-  yield* feedUpTo(h, EIGHTEEN_SECOND, 3 - foods, TWENTY_FOUR_SECOND_SPAWN);
+  yield* feedUpTo(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS - first - second, leaveForTwentyFour);
   if (h.time < TWENTY_FOUR_SECOND_SPAWN - TICK) {
     yield* h.send(h.clicks.walk(AWAIT_TWENTY_FOUR));
   }
+}
+
+function* feedTwentyFourSecond(h: HealerApi): ScriptSteps {
+  const leaveBy = () => leaveForRestockBy(h);
+  const first = yield* feedUpTo(
+    h,
+    TWENTY_FOUR_SECOND,
+    1,
+    Math.min(lastFreshSpawnClick(TWENTY_FOUR_SECOND_SPAWN), leaveBy()),
+  );
+  yield* feedSixAndTwelve(h, leaveBy);
+  yield* feedUpTo(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS - foodsEaten(h, EIGHTEEN_SECOND), leaveBy);
+  yield* feedUpTo(h, TWENTY_FOUR_SECOND, TWENTY_FOUR_SECOND_FOODS - first, leaveBy);
 }
 
 function* returnWithSecondCall(h: HealerApi): ScriptSteps {

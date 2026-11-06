@@ -109,6 +109,18 @@
           <span class="panel__note">Restart wave to apply</span>
         </div>
         <div class="panel">
+          <span class="panel__heading">PID</span>
+          <label class="panel__row"><span class="panel__label">Turn order</span>
+            <select data-setting="pid-order">
+              <option value="rolled" selected>Rolled</option>
+              <option value="scroller-first">Scroller first</option>
+              <option value="scroller-last">Scroller last</option>
+            </select>
+          </label>
+          <span class="panel__note">Food landing on a call change tick counts for the old call if you act before the
+            scroller. Restart wave to apply</span>
+        </div>
+        <div class="panel">
           <span class="panel__heading">Defender</span>
           <label class="panel__row"><span class="panel__label">Level</span>
             <select data-setting="level">

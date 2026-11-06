@@ -1,4 +1,5 @@
 import { healerScript, sameTile, tile, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { lastFreshSpawnClick, leaveForFreshSpawn, soonest } from "ba-sim/strats";
 
 // where the healer stands to stock, and waits for each group of spawns
 const AT_DISPENSER = tile(35, 15);
@@ -13,16 +14,27 @@ const EAST_OF_SPAWN = tile(42, 44);
 /** A food in the code: the earliest time to click it, and the healer's spawn order. */
 type Food = readonly [time: number, healer: number];
 
+type LeaveBy = () => number;
+
+/** The times to click a healer's foods, and the time to stop starting them. */
+interface Schedule {
+  readonly times: readonly number[];
+  readonly deadline: number;
+}
+
 const SIX_SECOND_ID = 1;
 const SIX_SECOND_TIMES = [10.2, 11.4];
 // the 12s's first food has to land before 15.0, so a later 6s food waits
 const SIX_SECOND_DEADLINE = 12.0;
 const TWELVE_SECOND_ID = 2;
+const TWELVE_SECOND_SPAWN = 12.0;
 const TWELVE_SECOND_TIMES = [13.2, 13.8, 14.4, 15.0, 15.6];
 const EIGHTEEN_SECOND_ID = 3;
+const EIGHTEEN_SECOND_SPAWN = 18.0;
 // a first food before 21.0 keeps the spawn's poison timer, and the second has to land after the hit at 21.0
 const EIGHTEEN_SECOND_TIMES = [18.0, 21.0] as const;
 const TWENTY_FOUR_SECOND_ID = 4;
+const TWENTY_FOUR_SECOND_SPAWN = 24.0;
 const TWENTY_FOUR_SECOND: readonly Food[] = [
   [24.0, TWENTY_FOUR_SECOND_ID],
   [24.6, TWENTY_FOUR_SECOND_ID],
@@ -78,35 +90,56 @@ function besideOf(h: HealerApi, target: Tile): Tile {
   return around.reduce((best, t) => (manhattan(from, t) < manhattan(from, best) ? t : best));
 }
 
-// feeds at the times until the deadline, and returns the foods left for later
-function* feedBefore(h: HealerApi, id: number, times: readonly number[], deadline: number): ScriptSteps<number> {
-  let left = times.length;
-  for (const time of times) {
-    yield* h.waitUntilTime(time);
-    if (h.time >= deadline) {
-      break;
-    }
-    yield* h.feed(id);
-    left--;
-  }
-  return left;
+function foodsEaten(h: HealerApi, id: number): number {
+  return h.game.healers.find((healer) => healer.id === id)?.foodsEaten ?? 0;
 }
 
-// the 12s only has to die by 36.0, so foods it hasn't eaten by the 18s's spawn wait for the 18s's first
+function isLiving(h: HealerApi, id: number): boolean {
+  return h.game.healers.some((healer) => healer.id === id && !healer.dying);
+}
+
+// chases the healer until the food leaves the inventory or it's time to leave
+function* feedBy(h: HealerApi, id: number, leaveBy: LeaveBy): ScriptSteps {
+  const food = h.game.poisonCall;
+  const before = h.me.count(food);
+  yield* h.send(h.clicks.feed(id, food));
+  // half a tick of margin, since times are floats
+  yield* h.waitUntil(() => h.me.count(food) < before || h.me.idle || h.time >= leaveBy() - TICK / 2);
+}
+
+// feeds at the times until the deadline, and stops if a chase runs past the time to leave
+function* feedBefore(h: HealerApi, id: number, { times, deadline }: Schedule, leaveBy: LeaveBy): ScriptSteps {
+  for (const [index, time] of times.entries()) {
+    yield* h.waitUntilTime(time);
+    if (h.time >= deadline || foodsEaten(h, id) < index) {
+      return;
+    }
+    yield* feedBy(h, id, leaveBy);
+  }
+}
+
+// feeds until the healer has eaten this many, or it's time to leave
+function* feedRest(h: HealerApi, id: number, foods: number, leaveBy: LeaveBy): ScriptSteps {
+  while (foodsEaten(h, id) < foods && isLiving(h, id) && h.time < leaveBy() - TICK / 2) {
+    yield* feedBy(h, id, leaveBy);
+  }
+}
+
+// The 12s only has to die by 36.0, so foods it hasn't eaten by the 18s's spawn wait for the 18s's first. A healer done
+// early moves in on the spawn.
 function* feedThroughEighteen(h: HealerApi): ScriptSteps {
   const [first, second] = EIGHTEEN_SECOND_TIMES;
-  const twelveLeft = yield* feedBefore(h, TWELVE_SECOND_ID, TWELVE_SECOND_TIMES, first - TICK);
-  yield* h.waitUntilTime(first);
-  yield* h.feed(EIGHTEEN_SECOND_ID);
-  yield* feedRest(h, TWELVE_SECOND_ID, twelveLeft);
-  yield* h.waitUntilTime(second);
-  yield* h.feed(EIGHTEEN_SECOND_ID);
-}
-
-function* feedRest(h: HealerApi, id: number, foods: number): ScriptSteps {
-  for (let i = 0; i < foods; i++) {
-    yield* h.feed(id);
+  const leaveForEighteen = soonest(() => leaveForFreshSpawn(h, EIGHTEEN_SECOND_ID, EIGHTEEN_SECOND_SPAWN));
+  const leaveForTwentyFour = soonest(() => leaveForFreshSpawn(h, TWENTY_FOUR_SECOND_ID, TWENTY_FOUR_SECOND_SPAWN));
+  yield* feedBefore(h, TWELVE_SECOND_ID, { times: TWELVE_SECOND_TIMES, deadline: first - TICK }, leaveForEighteen);
+  if (foodsEaten(h, TWELVE_SECOND_ID) >= TWELVE_SECOND_TIMES.length && h.time < first - TICK) {
+    yield* h.send(h.clicks.walk(SPAWN_APPROACH));
   }
+  yield* h.waitUntilTime(first);
+  yield* feedBy(h, EIGHTEEN_SECOND_ID, () => lastFreshSpawnClick(EIGHTEEN_SECOND_SPAWN) + TICK);
+  yield* feedRest(h, TWELVE_SECOND_ID, TWELVE_SECOND_TIMES.length, leaveForTwentyFour);
+  yield* h.waitUntilTime(second);
+  yield* feedBy(h, EIGHTEEN_SECOND_ID, leaveForTwentyFour);
 }
 
 function twentyFourHitpoints(h: HealerApi): number {
@@ -164,14 +197,20 @@ export default healerScript({
     yield* h.send(h.clicks.walk(NORTH_EAST_OF_TRAP));
     yield* h.waitUntilTime(9.0);
     yield* h.send(h.clicks.walk(SPAWN_APPROACH));
-    const sixLeft = yield* feedBefore(h, SIX_SECOND_ID, SIX_SECOND_TIMES, SIX_SECOND_DEADLINE);
-    yield* h.waitUntilTime(SIX_SECOND_DEADLINE);
+    const leaveForTwelve = soonest(() => leaveForFreshSpawn(h, TWELVE_SECOND_ID, TWELVE_SECOND_SPAWN));
+    yield* feedBefore(h, SIX_SECOND_ID, { times: SIX_SECOND_TIMES, deadline: SIX_SECOND_DEADLINE }, leaveForTwelve);
     yield* h.send(h.clicks.walk(SPAWN_APPROACH));
     yield* feedThroughEighteen(h);
     yield* h.waitUntilTime(21.6);
     yield* h.send(h.clicks.walk(NEXT_TO_SPAWN));
     yield* feedInOrder(h, TWENTY_FOUR_SECOND);
-    yield* feedRest(h, SIX_SECOND_ID, sixLeft);
+    const leaveToFollow = soonest(() => {
+      const healer = h.game.healers.find((candidate) => candidate.id === TWENTY_FOUR_SECOND_ID);
+      const away = healer === undefined ? 0 : Math.ceil(manhattan(h.me.position, healer.position) / 2);
+      return LAST_TWENTY_FOUR_SECOND_CLICK - (away + 1) * TICK;
+    });
+    yield* feedRest(h, TWELVE_SECOND_ID, TWELVE_SECOND_TIMES.length, leaveToFollow);
+    yield* feedRest(h, SIX_SECOND_ID, SIX_SECOND_TIMES.length, leaveToFollow);
     yield* followUntil(h, TWENTY_FOUR_SECOND_ID, LAST_TWENTY_FOUR_SECOND_CLICK);
     yield* lastTwentyFourFood(h);
     yield* h.waitUntilTime(31.2);

@@ -37,6 +37,15 @@ const BLOCKED_SPOT = tile(47, 39);
 const FORTY_TWO_SECOND_ID = 5;
 // last possible step out that leaves time to drop, repair and mk at 54.0
 const LAST_STEP_OUT = 48.0;
+// a later step off the north food can't finish the relure before the 42 spawns
+const RELURE_CLICK = 37.8;
+const TICK = 0.6;
+// puts the defender 1e of the trap as the 42 spawns
+const LATE_STEP_TO_TRAP = 41.4;
+// brings the 42 to its body block spot
+const LATE_STEP_EAST = 45.0;
+// the last repair that finishes before the 54.0 multikill
+const LAST_LATE_REPAIR = 51.0;
 const LAST_RUNNER_ID = 6;
 // 42.0
 const LATE_RUNNER_SPAWN_TICK = 70;
@@ -161,14 +170,8 @@ function lastRunnerIsLateAndWest(d: DefenderApi): boolean {
   return last !== undefined && last.spawnedOn >= LATE_RUNNER_SPAWN_TICK && last.freeMovements[0] === "west";
 }
 
-/**
- * Waits for a soft crash tick to do the relure sequence. Moves into the cubby to bring the 42 into position.
- * Waits for the healer to body block, then steps out to repair and mk at the first opportunity.
- */
-function* executeSecondCall(d: DefenderApi): ScriptSteps {
-  yield* d.waitUntil(() =>
-    d.game.runners.every((runner) => !targetsNorthFood(runner) || runner.cycleTick === STEP_OFF_CYCLE_TICK),
-  );
+// waits on the east wall until the healer has the 42 body blocked, then steps back to drop and repair
+function* relure(d: DefenderApi): ScriptSteps {
   // normally click to step-off at 37.8
   yield* d.startWalking(SOUTH_EAST_OF_TRAP);
   yield* d.dropOnArrival(1, RELURE_TILE);
@@ -179,6 +182,35 @@ function* executeSecondCall(d: DefenderApi): ScriptSteps {
   yield* d.dropOnArrival(4);
   yield* d.repair();
   d.note("repaired next to the trap");
+}
+
+// too late to drop at the relure tile, which would lose the 42, so this lures it from next to the trap
+function* lateRelure(d: DefenderApi): ScriptSteps {
+  d.note("late relure from next to the trap");
+  yield* d.waitUntilTime(LATE_STEP_TO_TRAP);
+  yield* d.startWalking(NEXT_TO_TRAP);
+  yield* d.dropOnArrival(4);
+  yield* d.waitUntilTime(LATE_STEP_EAST);
+  yield* d.startWalking(EAST_OF_TRAP);
+  yield* d.waitUntil(() => fortyTwoIsBlocked(d) || d.time >= LAST_STEP_OUT);
+  yield* d.walkTo(NEXT_TO_TRAP);
+  // runners that reached the food during the step east die on the trap, so a repair before that does nothing
+  yield* d.waitUntil(() => d.game.traps.east.needsRepair || d.time >= LAST_LATE_REPAIR);
+  yield* d.repair();
+  d.note("repaired next to the trap");
+}
+
+/**
+ * Waits for a soft crash tick to do the relure sequence, which moves into the cubby to bring the 42 into position, and
+ * then repairs and multikills at the first opportunity.
+ */
+function* executeSecondCall(d: DefenderApi): ScriptSteps {
+  const softCrashes = () =>
+    d.game.runners.every((runner) => !targetsNorthFood(runner) || runner.cycleTick === STEP_OFF_CYCLE_TICK);
+  // an earlier step off leaves the runners' cycle tick 4 at 37.8 with the food gone, which crashes them
+  yield* d.waitUntilTime(RELURE_CLICK);
+  yield* d.waitUntil(() => softCrashes() || d.time > RELURE_CLICK + TICK / 2);
+  yield* d.time > RELURE_CLICK + TICK / 2 ? lateRelure(d) : relure(d);
   yield* d.waitUntilTime(54.0);
   if (lastRunnerIsLateAndWest(d)) {
     d.note("held the multikill until 60.0");

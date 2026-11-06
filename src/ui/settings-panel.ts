@@ -2,6 +2,7 @@ import type { ClientLayout, DisplayOptions } from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { GameOptions } from "../sim/game";
+import type { PidOrder } from "../sim/pid";
 import type { ScrollOrder, Seat } from "../sim/scroll-order";
 import type { Team } from "../sim/scripting/scripted-game";
 import { required } from "./dom";
@@ -116,6 +117,7 @@ export function readOptions(root: HTMLElement): GameOptions {
     runnerMovements: parseMovements(required<HTMLInputElement>(root, "[data-setting=movements]").value),
     spawnRunners: required<HTMLInputElement>(root, "[data-setting=spawn-runners]").checked,
     spawnHealers: required<HTMLInputElement>(root, "[data-setting=spawn-healers]").checked,
+    pidOrder: required<HTMLSelectElement>(root, "[data-setting=pid-order]").value as PidOrder,
   };
 }
 
