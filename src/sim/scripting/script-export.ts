@@ -93,23 +93,25 @@ function clickSource(game: Game, defender: boolean, command: Exclude<Command, { 
       return targetSource(game, defender, command.target);
     case "fire":
       return `d.clicks.fire("${command.egg}", "${command.at}")`;
+    case "close-launcher":
+      return "d.clicks.closeLauncher()";
     case "emote":
       return "d.clicks.emote()";
     case "stall":
       return `d.clicks.stall(${JSON.stringify(command.stall)})`;
     case "toggle-run":
       return "d.clicks.toggleRun()";
-    case "destroy":
-      return `{ type: "destroy", slot: ${command.slot} }`;
     case "empty-bag":
       return "d.clicks.emptyBag()";
-    case "swap":
-      return `{ type: "swap", from: ${command.from}, to: ${command.to} }`;
-    case "use-item":
-      return `{ type: "use-item", from: ${command.from}, to: ${command.to} }`;
-    case "alch":
-      return `{ type: "alch", spell: ${JSON.stringify(command.spell)}, slot: ${command.slot} }`;
+    default:
+      return literalSource(command);
   }
+}
+
+// a command with no click helper, written out as an object, e.g. { type: "swap", from: 1, to: 2 }
+function literalSource(command: Command): string {
+  const fields = Object.entries(command).map(([key, value]) => `${key}: ${JSON.stringify(value)}`);
+  return `{ ${fields.join(", ")} }`;
 }
 
 function targetSource(game: Game, defender: boolean, target: Target): string {

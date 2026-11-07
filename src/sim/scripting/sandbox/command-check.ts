@@ -25,6 +25,7 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   alch: (command) => (command.spell === "low" || command.spell === "high") && isSlot(command.slot),
   stall: (command) => typeof command.stall === "string" && Object.hasOwn(STALLS, command.stall),
   fire: (command) => isEggColor(command.egg) && (command.at === "runner" || command.at === "healer"),
+  "close-launcher": () => true,
   emote: () => true,
   "toggle-run": () => true,
 };

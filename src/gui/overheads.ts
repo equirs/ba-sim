@@ -1,7 +1,9 @@
 import type { Point } from "../render/camera";
-import type { ActorAnchor } from "../render/view";
-import type { Healer, HealerHit } from "../sim/healers/healer";
+import type { ActorAnchor, OverheadNpc } from "../render/view";
+import { Healer } from "../sim/healers/healer";
+import type { Hit } from "../sim/hits";
 import { drawnNpcs } from "../sim/npc-stacks";
+import type { Player } from "../sim/player";
 import type { Runner } from "../sim/runners/runner";
 import type { GuiCanvas } from "./gui-canvas";
 import { SPRITES } from "./sprites";
@@ -12,7 +14,7 @@ const HEALTH_SCALE = 30;
 const BAR_CYCLES = 300;
 // the client starts its stack of overheads this far below the anchor
 const BAR_START = 2;
-// from the cache's poison hitsplat (type 65, shown as 68)
+// from the cache's hitsplats: every splat the sim shows lasts as long and puts its text the same way
 const SPLAT_CYCLES = 50;
 const SPLAT_TEXT_COLOR = "#ffffff";
 const SPLAT_TEXT_OFFSET = 1;
@@ -32,12 +34,12 @@ const FOOD_COUNT_ABOVE_BAR = 2;
 
 /** A hitsplat in its place around the actor. */
 export interface ShownSplat {
-  readonly amount: number;
+  readonly hit: Hit;
   readonly slot: number;
 }
 
 interface Slot {
-  readonly amount: number;
+  readonly hit: Hit;
   readonly endCycle: number;
 }
 
@@ -52,44 +54,63 @@ export function healthBarFill(hitpoints: number, maxHitpoints: number, width: nu
 }
 
 /** Returns the hitsplats showing at the cycle. A hit takes the slot after the last one showing, or else is dropped. */
-export function shownSplats(hits: readonly HealerHit[], cycle: number): ShownSplat[] {
+export function shownSplats(hits: readonly Hit[], cycle: number): ShownSplat[] {
   const slots: Slot[] = [];
-  for (const { amount, tick } of hits) {
-    const start = tick * CYCLES_PER_TICK;
+  for (const hit of hits) {
+    const start = hit.tick * CYCLES_PER_TICK;
     const lastShowing = slots.reduce((last, { endCycle }, slot) => (endCycle > start ? slot : last), -1);
     for (let i = 1; i <= SPLAT_OFFSETS.length; i++) {
       const slot = (lastShowing + i) % SPLAT_OFFSETS.length;
       const taken = slots[slot];
       if (taken === undefined || taken.endCycle <= start) {
-        slots[slot] = { amount, endCycle: start + SPLAT_CYCLES };
+        slots[slot] = { hit, endCycle: start + SPLAT_CYCLES };
         break;
       }
     }
   }
-  return slots.flatMap(({ amount, endCycle }, slot) => (endCycle > cycle ? [{ amount, slot }] : []));
+  return slots.flatMap(({ hit, endCycle }, slot) => (endCycle > cycle ? [{ hit, slot }] : []));
 }
 
-/** Draws the health bars and hitsplats of the healers in sight, at a time in ticks. */
-export function drawHealerOverheads(canvas: GuiCanvas, anchors: ReadonlyMap<Healer, ActorAnchor>, ticks: number): void {
+/**
+ * Returns a hit's splat sprite. Damage the viewer dealt shows the client's own splat (types 12 and 16), and anyone
+ * else's the other players' one (13 and 17). Food and green eggs show poison (type 65).
+ */
+export function splatSprite({ style, by, amount }: Hit, viewer: Player): number {
+  if (style === "poison") {
+    return SPRITES.poisonHitsplat;
+  }
+  const own = by === viewer;
+  if (amount === 0) {
+    return own ? SPRITES.blockHitsplat : SPRITES.othersBlockHitsplat;
+  }
+  return own ? SPRITES.damageHitsplat : SPRITES.othersDamageHitsplat;
+}
+
+/** Draws the health bars and hitsplats of the penance in sight, at a time in ticks, as the viewer's client shows them. */
+export function drawNpcOverheads(
+  canvas: GuiCanvas,
+  anchors: ReadonlyMap<OverheadNpc, ActorAnchor>,
+  { ticks, viewer }: { readonly ticks: number; readonly viewer: Player },
+): void {
   const cycle = ticks * CYCLES_PER_TICK;
-  anchors.forEach((anchor, healer) => {
-    const hit = healer.lastHit;
-    if (hit !== null && cycle < hit.tick * CYCLES_PER_TICK + BAR_CYCLES) {
-      drawHealthBar(canvas, anchor.head, hit.hitpoints, healer.maxHitpoints);
+  anchors.forEach((anchor, npc) => {
+    const hit = npc.hits.at(-1);
+    if (hit !== undefined && cycle < hit.tick * CYCLES_PER_TICK + BAR_CYCLES) {
+      drawHealthBar(canvas, anchor.head, hit.hitpoints, npc.maxHitpoints);
     }
-    shownSplats(healer.hits, cycle).forEach((splat) => drawSplat(canvas, anchor.middle, splat));
+    shownSplats(npc.hits, cycle).forEach((splat) => drawSplat(canvas, anchor.middle, splat, viewer));
   });
 }
 
 /** Draws each healer's count of eaten food above its health bar's place. A stack shows only its drawn healer's count. */
 export function drawFoodCounts(
   canvas: GuiCanvas,
-  anchors: ReadonlyMap<Healer, ActorAnchor>,
+  anchors: ReadonlyMap<OverheadNpc, ActorAnchor>,
   npcOrder: readonly (Runner | Healer)[],
 ): void {
   const drawn = new Set(drawnNpcs(npcOrder));
   anchors.forEach((anchor, healer) => {
-    if (healer.foodsEaten > 0 && drawn.has(healer)) {
+    if (healer instanceof Healer && healer.foodsEaten > 0 && drawn.has(healer)) {
       drawFoodCount(canvas, anchor.head, healer.foodsEaten);
     }
   });
@@ -116,11 +137,11 @@ function drawHealthBar({ ctx, assets }: GuiCanvas, head: Point, hitpoints: numbe
   }
 }
 
-function drawSplat({ ctx, assets }: GuiCanvas, middle: Point, { amount, slot }: ShownSplat): void {
-  const sprite = assets.sprites.get(SPRITES.poisonHitsplat)!;
+function drawSplat({ ctx, assets }: GuiCanvas, middle: Point, { hit, slot }: ShownSplat, viewer: Player): void {
+  const sprite = assets.sprites.get(splatSprite(hit, viewer))!;
   const offset = SPLAT_OFFSETS[slot]!;
   const font = assets.fonts.plain11;
-  const text = String(amount);
+  const text = String(hit.amount);
   const left = Math.round(middle.x) + offset.x - ((sprite.width + SPLAT_LEFT_GAP) >> 1) + SPLAT_LEFT_GAP;
   const top = Math.round(middle.y) + offset.y - SPLAT_ABOVE;
   ctx.drawImage(sprite, left, top);

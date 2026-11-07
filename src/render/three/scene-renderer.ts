@@ -14,7 +14,6 @@ import {
 } from "three";
 import type { Command, Target, UseOn } from "../../sim/commands";
 import type { Game } from "../../sim/game";
-import { Healer } from "../../sim/healers/healer";
 import { targetTile } from "../../sim/interactions";
 import type { CollisionMap } from "../../sim/map/collision-map";
 import type { Player } from "../../sim/player";
@@ -22,7 +21,7 @@ import { sameTile, type Tile } from "../../sim/tile";
 import type { Point } from "../camera";
 import { positionAlong } from "../interpolate";
 import { PALETTE } from "../palette";
-import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, TargetQuery } from "../view";
+import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, OverheadNpc, TargetQuery } from "../view";
 import { actorAnchor } from "./actor-anchor";
 import { buildArena } from "./arena";
 import { buildChunkLines } from "./chunk-lines";
@@ -208,14 +207,15 @@ export class SceneRenderer implements GameView {
     return uniqueTargets(hits);
   }
 
-  healerAnchors(game: Game, player: Player): ReadonlyMap<Healer, ActorAnchor> {
+  npcAnchors(game: Game, player: Player): ReadonlyMap<OverheadNpc, ActorAnchor> {
     const size = { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
-    const anchors = new Map<Healer, ActorAnchor>();
-    for (const healer of game.npcOrder(player).filter((npc) => npc instanceof Healer)) {
-      const body = this.units.healerBody(healer);
-      const anchor = body === undefined ? null : actorAnchor(body, this.units.healerHeight(healer), this.camera, size);
+    const anchors = new Map<OverheadNpc, ActorAnchor>();
+    const npcs: OverheadNpc[] = [...game.npcOrder(player), ...game.combat.fighter.list, ...game.combat.ranger.list];
+    for (const npc of npcs) {
+      const body = this.units.body(npc);
+      const anchor = body === undefined ? null : actorAnchor(body, this.units.height(npc), this.camera, size);
       if (anchor !== null) {
-        anchors.set(healer, anchor);
+        anchors.set(npc, anchor);
       }
     }
     return anchors;

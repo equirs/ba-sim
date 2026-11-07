@@ -1,0 +1,23 @@
+import type { Player } from "./player";
+
+/** A hit's splat: the green poison splat (e.g. food, green eggs), or damage, which shows a block at 0. */
+export type HitStyle = "poison" | "damage";
+
+/** What dealt a hit. A player's damage shows the client's own splat to them and the other players' one to the rest. */
+export interface HitCause {
+  readonly style: HitStyle;
+  readonly by: Player | null;
+}
+
+/** A hit an NPC took, for hitsplats and its health bar. */
+export interface Hit extends HitCause {
+  readonly amount: number;
+  readonly tick: number;
+  /** The NPC's hitpoints after the hit, which its health bar shows. */
+  readonly hitpoints: number;
+}
+
+export const POISON: HitCause = { style: "poison", by: null };
+
+/** Returns a hit for damage a player dealt. */
+export const damageBy = (player: Player): HitCause => ({ style: "damage", by: player });

@@ -268,6 +268,7 @@ export class ViewInput {
     const covering = gui();
     if (covering?.covers(point)) {
       return covering.optionsAt(point, {
+        game: timeline.game,
         slots: timeline.shownInventory,
         shift,
         seat: timeline.seat,

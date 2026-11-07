@@ -1,7 +1,9 @@
+import type { CombatNpc } from "../sim/combat-npcs/combat-npc";
 import type { Command, SceneObject, TrapName, UseOn } from "../sim/commands";
 import type { Game } from "../sim/game";
 import type { Healer } from "../sim/healers/healer";
 import type { Player } from "../sim/player";
+import type { Runner } from "../sim/runners/runner";
 import type { MovementPreview } from "../sim/prediction";
 import type { SightLines } from "../markers/los-marker";
 import type { TileMarker } from "../markers/tile-markers";
@@ -109,6 +111,9 @@ export interface Frame {
   readonly clientOverheads: boolean;
 }
 
+/** A penance NPC, which shows a health bar and hitsplats overhead. */
+export type OverheadNpc = Runner | Healer | CombatNpc;
+
 /** Where the client draws an actor's overhead graphics, in canvas pixels. */
 export interface ActorAnchor {
   /** Above the actor's model, for its health bar. */
@@ -150,8 +155,8 @@ export interface GameView {
   tileAt(point: Point): Tile | null;
   /** Returns what the clicks at a point in canvas pixels can act on, top menu option first. */
   targetsAt(point: Point, game: Game, query: TargetQuery): ClickTarget[];
-  /** Returns where the healers in the player's view draw their overhead graphics. */
-  healerAnchors(game: Game, player: Player, progress: number): ReadonlyMap<Healer, ActorAnchor>;
+  /** Returns where the penance in the player's view draw their overhead graphics. */
+  npcAnchors(game: Game, player: Player, progress: number): ReadonlyMap<OverheadNpc, ActorAnchor>;
   /** Returns where a click for a walk or interaction would land in canvas pixels, or null when it is out of view. */
   clickPoint(command: Command, game: Game): Point | null;
   zoom(factor: number): void;

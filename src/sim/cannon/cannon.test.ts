@@ -62,9 +62,9 @@ describe("firing an egg", () => {
   });
 
   it("takes the distance from before the target's step", () => {
-    const { game, healers } = atLauncher([tile(40, 39)]);
+    const { game, healers, player } = atLauncher([tile(40, 39)]);
     healers[0]!.previousPosition = tile(40, 38);
-    game.cannon.fire(game, { from: EAST_LAUNCHER, color: "green", at: "healer" });
+    game.cannon.fire(game, { by: player, from: EAST_LAUNCHER, color: "green", at: "healer" });
     expect(game.cannon.flights[0]!.landsOn - game.ticks).toBe(4);
   });
 
@@ -174,9 +174,9 @@ describe("a shot's effect on the scroller's stalls", () => {
 
 describe("green poison", () => {
   it("hits a healer for 1 every 30 ticks, 4 more times, and another green restarts it", () => {
-    const { game, healers } = atLauncher([tile(42, 31)]);
+    const { game, healers, player } = atLauncher([tile(42, 31)]);
     const healer = healers[0]!;
-    game.cannon.fire(game, { from: EAST_LAUNCHER, color: "green", at: "healer" });
+    game.cannon.fire(game, { by: player, from: EAST_LAUNCHER, color: "green", at: "healer" });
     const landed = game.ticks + 4;
     while (game.ticks < landed + 150) {
       game.tick();
@@ -185,14 +185,15 @@ describe("green poison", () => {
   });
 
   it("hits a runner for 1 every 5 ticks, which kills it", () => {
-    const { game } = testGame({ spawnHealers: false });
+    const { game, input } = testGame({ spawnHealers: false });
+    const player = game.addPlayer(BELOW_LAUNCHER, "attacker", input);
     game.cannon.load("green", 5);
     game.tick();
     game.runners.spawnIfRoom(game);
     const runner = game.runners.list[0]!;
     runner.position = tile(40, 31);
     runner.previousPosition = runner.position;
-    game.cannon.fire(game, { from: EAST_LAUNCHER, color: "green", at: "runner" });
+    game.cannon.fire(game, { by: player, from: EAST_LAUNCHER, color: "green", at: "runner" });
     const landed = game.ticks + 4;
     while (game.ticks < landed + 21) {
       game.tick();

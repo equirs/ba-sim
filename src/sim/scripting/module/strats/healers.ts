@@ -2,7 +2,8 @@ import type { HealerApi, PlayerApi, PoisonFood, ScriptSteps } from "../core/api"
 import { chebyshev } from "../core/tile";
 import { HEALER_SPAWN } from "../tiles";
 
-type Deadline = number | (() => number);
+/** A wave time in seconds, or a function that returns one each tick (e.g. the next call change). */
+export type Deadline = number | (() => number);
 
 interface FoodPlan {
   readonly foods: number;

@@ -1,36 +1,63 @@
 import { Group, Mesh, MeshLambertMaterial, SphereGeometry } from "three";
 import type { EggColor } from "../../sim/cannon/cannon";
 import type { Game } from "../../sim/game";
-import { eggPlace } from "../egg-flights";
+import { eggPlace, flightCycles } from "../egg-flights";
 import { PALETTE } from "../palette";
+import { animatedMesh, type CacheAnimations, type CacheModelName, type CacheModels } from "./cache-models";
+import { facing, toWorld } from "./coordinates";
+import type { Animator } from "./model-animations";
 import { Pool } from "./pool";
 import type { Terrain } from "./terrain";
 
+const CYCLES_PER_TICK = 30;
+const CYCLE_SECONDS = 0.02;
 const EGG_RADIUS = 0.18;
-// above the ground, at the ends of the flight and at its top
-const LOW_HEIGHT = 0.8;
-const ARC_HEIGHT = 1.6;
 const COLORS: Record<EggColor, string> = { red: PALETTE.eggRed, green: PALETTE.eggGreen };
+// the client's projectiles for each egg (spot anims 978 and 977)
+const FLIGHT_MODELS = { red: "redEggFlight", green: "greenEggFlight" } as const satisfies Record<
+  EggColor,
+  CacheModelName
+>;
 
-/** Draws the launchers' eggs in flight as plain spheres, which stand in for the client's projectile models. */
+/** Draws the launchers' eggs in flight from the client's projectile models, or as spheres without them. */
 export class EggMeshes {
   readonly group = new Group();
   private readonly pools: Record<EggColor, Pool<Mesh>>;
+  private readonly animators = new WeakMap<Mesh, Animator>();
 
-  constructor() {
-    const geometry = new SphereGeometry(EGG_RADIUS);
+  constructor(models: CacheModels, animations: CacheAnimations) {
+    const sphere = new SphereGeometry(EGG_RADIUS);
     const pool = (color: EggColor) =>
-      new Pool(this.group, () => new Mesh(geometry, new MeshLambertMaterial({ color: COLORS[color] })));
+      new Pool(this.group, () => {
+        const name = FLIGHT_MODELS[color];
+        const model = models[name];
+        if (model === undefined) {
+          return new Mesh(sphere, new MeshLambertMaterial({ color: COLORS[color] }));
+        }
+        const { mesh, animator } = animatedMesh(model, animations[name]);
+        // the client turns a projectile to its heading, then tips it to its climb
+        mesh.rotation.order = "YXZ";
+        if (animator !== null) {
+          this.animators.set(mesh, animator);
+        }
+        return mesh;
+      });
     this.pools = { red: pool("red"), green: pool("green") };
   }
 
   update(game: Game, progress: number, terrain: Terrain): void {
-    for (const flight of game.cannon.flights) {
-      const place = eggPlace(flight, game.ticks + progress);
+    const now = (game.ticks + progress) * CYCLES_PER_TICK;
+    for (const shot of game.cannon.shots) {
+      const place = eggPlace(shot, { tick: game.ticks, progress }, (point) => terrain.heightAt(point));
       if (place !== null) {
-        const egg = this.pools[flight.color].take();
-        egg.position.copy(terrain.at(place));
-        egg.position.y += LOW_HEIGHT + ARC_HEIGHT * place.arc;
+        const egg = this.pools[shot.color].take();
+        const { velocity } = place;
+        egg.position.copy(toWorld(place, place.height));
+        egg.rotation.y = facing(velocity.x, velocity.y);
+        // a model faces south (+z) unturned, so a climb tips its front up with a negative turn about x
+        egg.rotation.x = -Math.atan2(velocity.height, Math.hypot(velocity.x, velocity.y));
+        const seconds = (now - flightCycles(shot).start) * CYCLE_SECONDS;
+        this.animators.get(egg)?.show({ clip: "play", seconds, loop: true });
       }
     }
     this.pools.red.finish();

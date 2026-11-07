@@ -1,6 +1,7 @@
 import { type ItemKind } from "../sim/items";
 import { arenaRegion } from "../sim/map/arenas";
 import { BitmapFont, type FontExport } from "./bitmap-font";
+import { LAUNCHER_MODEL_LAYERS } from "./egg-launcher-layout";
 import { ALL_SPRITES, FRAMED_SPRITES } from "./sprites";
 
 const ITEMS: readonly ItemKind[] = [
@@ -28,7 +29,9 @@ const ITEMS: readonly ItemKind[] = [
 // the arenas of waves 1-9 and wave 10, whose minimaps the minimap export writes
 const MINIMAP_REGIONS = [arenaRegion(1), arenaRegion(10)];
 // cache font ids
-const FONT_IDS = { plain11: 494, plain12: 495, bold12: 496, barbarian: 764 } as const;
+const FONT_IDS = { plain11: 494, plain12: 495, bold12: 496, quill8: 497, barbarian: 764 } as const;
+// interface 495, the egg launcher's menu
+const LAUNCHER_INTERFACE = 495;
 
 export type GuiFonts = Record<keyof typeof FONT_IDS, BitmapFont>;
 
@@ -41,6 +44,8 @@ export interface GuiAssets {
   readonly frames: Readonly<Record<keyof typeof FRAMED_SPRITES, readonly ImageBitmap[]>>;
   /** Each region's ground as the minimap draws it, 4 pixels a tile with north up. */
   readonly minimaps: ReadonlyMap<number, ImageBitmap>;
+  /** The launcher menu's model widgets by layer name, each drawn in place on a layer the size of its container. */
+  readonly widgets: ReadonlyMap<string, ImageBitmap>;
   readonly fonts: GuiFonts;
 }
 
@@ -53,7 +58,7 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
     return null;
   }
   try {
-    const [sprites, items, selectedItems, frames, minimaps, fonts] = await Promise.all([
+    const [sprites, items, selectedItems, frames, minimaps, widgets, fonts] = await Promise.all([
       Promise.all(ALL_SPRITES.map(async (id) => [id, await image(`sprite-${id}`)] as const)),
       Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}`)] as const)),
       Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}-selected`)] as const)),
@@ -66,6 +71,11 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
         }),
       ),
       Promise.all(MINIMAP_REGIONS.map(async (region) => [region, await image(`minimap-${region}`)] as const)),
+      Promise.all(
+        LAUNCHER_MODEL_LAYERS.map(
+          async (layer) => [layer, await image(`widget-${LAUNCHER_INTERFACE}-${layer}`)] as const,
+        ),
+      ),
       Promise.all(Object.entries(FONT_IDS).map(async ([name, id]) => [name, await font(id)] as const)),
     ]);
     return {
@@ -74,6 +84,7 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
       selectedItems: Object.fromEntries(selectedItems) as Record<ItemKind, ImageBitmap>,
       frames: Object.fromEntries(frames) as Record<keyof typeof FRAMED_SPRITES, ImageBitmap[]>,
       minimaps: new Map(minimaps),
+      widgets: new Map(widgets),
       fonts: Object.fromEntries(fonts) as GuiFonts,
     };
   } catch {

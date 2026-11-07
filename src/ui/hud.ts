@@ -30,6 +30,8 @@ export class Hud {
   private readonly cape: HTMLButtonElement;
   private readonly launcher: HTMLElement;
   private readonly fireButtons: readonly HTMLButtonElement[];
+  /** Whether the client's interface draws the launcher's menu, which replaces the buttons. */
+  clientLauncher = false;
 
   constructor(
     root: HTMLElement,
@@ -74,7 +76,7 @@ export class Hud {
     this.run.textContent = player.running ? "Run: on" : "Run: off";
     this.run.setAttribute("aria-pressed", String(player.running));
     this.cape.hidden = this.timeline.seat === "defender";
-    this.launcher.hidden = player.launcher === null;
+    this.launcher.hidden = player.launcher === null || this.clientLauncher;
     for (const button of this.fireButtons) {
       const [egg, at] = button.dataset.fire!.split(" ") as [EggColor, EggAim];
       const name = `${egg.charAt(0).toUpperCase()}${egg.slice(1)}`;

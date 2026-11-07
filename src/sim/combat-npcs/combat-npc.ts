@@ -1,13 +1,8 @@
+import type { Hit, HitCause } from "../hits";
 import type { Player } from "../player";
 import type { Tile } from "../tile";
 
 export type CombatKind = "fighter" | "ranger";
-
-/** A hit a fighter or ranger took, for hitsplats. */
-export interface CombatHit {
-  readonly amount: number;
-  readonly tick: number;
-}
 
 /** A penance fighter or ranger. */
 export class CombatNpc {
@@ -21,7 +16,7 @@ export class CombatNpc {
   /** The tick of the npc's latest attack, for its animation. */
   attackedOn: number | null = null;
   nextAttackOn = 0;
-  readonly hits: CombatHit[] = [];
+  readonly hits: Hit[] = [];
 
   constructor(
     readonly kind: CombatKind,
@@ -41,11 +36,11 @@ export class CombatNpc {
   }
 
   /** Takes a hit, up to the hitpoints left. An egg's splash can hit for 0. */
-  takeHit(amount: number, tick: number): void {
+  takeHit(amount: number, tick: number, cause: HitCause): void {
     if (this.hitpoints > 0) {
       const dealt = Math.min(amount, this.hitpoints);
       this.hitpoints -= dealt;
-      this.hits.push({ amount: dealt, tick });
+      this.hits.push({ amount: dealt, tick, hitpoints: this.hitpoints, ...cause });
     }
   }
 }

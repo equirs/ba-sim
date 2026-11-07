@@ -19,22 +19,24 @@ import type { Game } from "../../sim/game";
 import type { Tile } from "../../sim/tile";
 import type { Trap } from "../../sim/trap";
 import { PALETTE } from "../palette";
-import { animatedMesh, modelMesh, type CacheAnimations, type CacheModels } from "./cache-models";
+import { modelMesh, type CacheAnimations, type CacheModels } from "./cache-models";
 import type { ClickTarget } from "../view";
 import type { Clickable } from "./clickbox";
 import type { SceneDump } from "./client-dump";
 import { objectGeometry } from "./client-scene";
-import { facing } from "./coordinates";
-import type { Animator } from "./model-animations";
+import { EggHoppers } from "./egg-hoppers";
+import { EggLaunchers } from "./egg-launchers";
 import type { Terrain } from "./terrain";
 
 const DISPENSER_HEIGHT = 1.2;
 const COLLECTOR_BOX_HEIGHT = 1;
 const DEFENDER_DISPENSER_ID = 20242;
 const HEALER_DISPENSER_ID = 20243;
+// the egg hopper's multiloc, which shows by the eggs loaded
+const EGG_HOPPER_ID = 20267;
 /**
- * The objects the view draws itself instead of a client dump's: the runner trap for 0, 1 and 2 charges, and the
- * dispensers players can click.
+ * The objects the view draws itself instead of a client dump's: the runner trap for 0, 1 and 2 charges, the dispensers
+ * players can click, and the egg hoppers.
  */
 export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([
   20231,
@@ -42,9 +44,9 @@ export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([
   20135,
   DEFENDER_DISPENSER_ID,
   HEALER_DISPENSER_ID,
+  EGG_HOPPER_ID,
 ]);
 const TRAP_HEIGHT = 0.25;
-const TICK_SECONDS = 0.6;
 
 /**
  * Draws the dispensers, the egg launcher NPCs, and the traps, whose models show their charges. Stand-ins turn red when
@@ -55,8 +57,8 @@ export class ArenaObjects {
   private readonly traps = new Map<TrapName, Mesh>();
   private readonly dispenser: DispenserMesh;
   private readonly healerDispenser: DispenserMesh;
-  private readonly launchers: { readonly mesh: Mesh; readonly animator: Animator | null }[] = [];
-  private launcherClickables: Clickable[] = [];
+  private readonly launchers: EggLaunchers;
+  private readonly hoppers: EggHoppers;
   private readonly collectorBoxes = new Map<string, Clickable>();
 
   constructor(
@@ -65,7 +67,9 @@ export class ArenaObjects {
   ) {
     this.dispenser = dispenserMesh(models.dispenser, PALETTE.dispenser, DEFENDER_DISPENSER_ID);
     this.healerDispenser = dispenserMesh(models.healerDispenser, PALETTE.healerDispenser, HEALER_DISPENSER_ID);
-    this.group.add(this.dispenser.mesh, this.healerDispenser.mesh);
+    this.launchers = new EggLaunchers(models, animations);
+    this.hoppers = new EggHoppers(models, animations);
+    this.group.add(this.dispenser.mesh, this.healerDispenser.mesh, this.launchers.group, this.hoppers.group);
   }
 
   /**
@@ -86,7 +90,8 @@ export class ArenaObjects {
     return [
       { mesh: this.dispenser.mesh, target: { kind: "dispenser" } },
       { mesh: this.healerDispenser.mesh, target: { kind: "healer-dispenser" } },
-      ...this.launcherClickables,
+      ...this.launchers.clickables,
+      ...this.hoppers.clickables,
       ...this.collectorBoxes.values(),
       ...traps,
     ];
@@ -96,7 +101,9 @@ export class ArenaObjects {
   update(game: Game, terrain: Terrain, progress: number): void {
     place(this.dispenser.mesh, terrain, DEFENDER_DISPENSER_OBJECT);
     place(this.healerDispenser.mesh, terrain, HEALER_DISPENSER_OBJECT);
-    this.placeLaunchers(game, terrain, progress);
+    this.placeCollectorBoxes(game, terrain);
+    this.launchers.update(game, terrain, progress);
+    this.hoppers.update(game, terrain, progress);
     for (const [name, trap] of Object.entries(game.traps) as [TrapName, Trap][]) {
       let mesh = this.traps.get(name);
       if (mesh === undefined) {
@@ -115,39 +122,9 @@ export class ArenaObjects {
     }
   }
 
-  // the launchers have no aim to show yet, so they face the arena as they do between shots in the client's dumps
-  private placeLaunchers(game: Game, terrain: Terrain, progress: number): void {
-    this.placeCollectorBoxes(game, terrain);
-    const model = this.models.eggLauncher;
-    if (model === undefined) {
-      return;
-    }
-    const { eggLaunchers } = game.layout;
-    while (this.launchers.length < eggLaunchers.length) {
-      const launcher = animatedMesh(model, this.animations.eggLauncher);
-      launcher.mesh.rotation.y = facing(0, 1);
-      this.group.add(launcher.mesh);
-      this.launchers.push(launcher);
-    }
-    this.launchers.forEach(({ mesh, animator }, i) => {
-      const tile = eggLaunchers[i];
-      mesh.visible = tile !== undefined;
-      if (tile !== undefined) {
-        mesh.position.copy(terrain.tileCenter(tile));
-        animator?.show({ clip: "stand", seconds: (game.ticks + progress) * TICK_SECONDS, loop: true });
-      }
-    });
-    this.launcherClickables = eggLaunchers.map((tile, i) => ({
-      mesh: this.launchers[i]!.mesh,
-      target: { kind: "egg-launcher", tile },
-    }));
-  }
-
   // the scene dump draws these objects, so the boxes only add what a click hits
   private placeCollectorBoxes(game: Game, terrain: Terrain): void {
-    const hoppers = game.layout.eggHoppers.map((tile): [Tile, ClickTarget] => [tile, { kind: "egg-hopper", tile }]);
     const objects: [Tile, ClickTarget][] = [
-      ...hoppers,
       [COLLECTOR_CONVERTER, { kind: "converter" }],
       [ATTACKER_DISPENSER_OBJECT, { kind: "attacker-dispenser" }],
     ];

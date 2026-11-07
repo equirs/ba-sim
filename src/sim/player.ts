@@ -9,7 +9,8 @@ import type { Trap } from "./trap";
 /** An action animation, which teammates see too. A reach is a pickup from an adjacent tile. */
 export type PlayerAnimation = { readonly kind: ActionAnimation; readonly tick: number };
 
-type ActionAnimation = "stock" | "repair" | "emote" | "reach" | "low-alch" | "high-alch" | "shoot";
+// players have no attack animation yet, so an attack plays nothing
+type ActionAnimation = "stock" | "repair" | "emote" | "reach" | "low-alch" | "high-alch" | "shoot" | "attack";
 
 // the client plays these over the player's movement, so a step doesn't end them
 const PLAYS_WHILE_MOVING: ReadonlySet<ActionAnimation> = new Set(["low-alch", "high-alch"]);

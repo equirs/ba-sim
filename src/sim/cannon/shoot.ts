@@ -14,7 +14,7 @@ export function shootEgg(game: Game, player: Player, { egg, at }: Extract<Comman
   if (player.launcher === null) {
     return;
   }
-  const stall = game.cannon.fire(game, { from: player.launcher, color: egg, at });
+  const stall = game.cannon.fire(game, { by: player, from: player.launcher, color: egg, at });
   if (stall !== null) {
     game.schedule.dismissOpenInterface(game.ticks);
     player.stop();

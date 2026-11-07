@@ -1,7 +1,6 @@
 import type { Tile } from "../sim/tile";
 import type { Command } from "../sim/commands";
 import type { Game } from "../sim/game";
-import { Healer } from "../sim/healers/healer";
 import type { Player } from "../sim/player";
 import { targetTile } from "../sim/interactions";
 import { Camera, type Point } from "./camera";
@@ -19,7 +18,7 @@ import { paintObjects } from "./object-painter";
 import { LOS_OPACITY, PALETTE } from "./palette";
 import { paintRunners } from "./runner-painter";
 import { trapOutlines } from "./trap-outlines";
-import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, TargetQuery } from "./view";
+import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, OverheadNpc, TargetQuery } from "./view";
 
 // the size of an egg in flight, in tiles
 const EGG_RADIUS = 0.25;
@@ -95,8 +94,8 @@ export class CanvasRenderer implements GameView {
 
   private drawEggs(game: Game, progress: number): void {
     const { ctx, camera } = this;
-    for (const flight of game.cannon.flights) {
-      const place = eggPlace(flight, game.ticks + progress);
+    for (const flight of game.cannon.shots) {
+      const place = eggPlace(flight, { tick: game.ticks, progress }, () => 0);
       if (place !== null) {
         const { x, y } = camera.toScreen(place);
         ctx.fillStyle = flight.color === "red" ? PALETTE.eggRed : PALETTE.eggGreen;
@@ -115,13 +114,13 @@ export class CanvasRenderer implements GameView {
     return tileTargets(game, this.tileAt(point), player);
   }
 
-  // the top-down view has no heights, so overheads go above and on the healer's square
-  healerAnchors(game: Game, player: Player, progress: number): ReadonlyMap<Healer, ActorAnchor> {
-    const healers = game.npcOrder(player).filter((npc) => npc instanceof Healer);
+  // the top-down view has no heights, so overheads go above and on the npc's square
+  npcAnchors(game: Game, player: Player, progress: number): ReadonlyMap<OverheadNpc, ActorAnchor> {
+    const npcs: OverheadNpc[] = [...game.npcOrder(player), ...game.combat.fighter.list, ...game.combat.ranger.list];
     return new Map(
-      healers.map((healer) => {
-        const middle = this.camera.toScreen(actorAlong(healer, progress));
-        return [healer, { middle, head: { x: middle.x, y: middle.y - this.camera.tileSize / 2 } }];
+      npcs.map((npc) => {
+        const middle = this.camera.toScreen(actorAlong(npc, progress));
+        return [npc, { middle, head: { x: middle.x, y: middle.y - this.camera.tileSize / 2 } }];
       }),
     );
   }

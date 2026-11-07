@@ -1,3 +1,4 @@
+import { POISON, type Hit, type HitCause } from "../hits";
 import type { Player } from "../player";
 import type { Runner } from "../runners/runner";
 import type { Tile } from "../tile";
@@ -9,14 +10,6 @@ const REGEN_INTERVAL = 100;
 
 export type HealerTarget =
   { readonly kind: "player"; readonly player: Player } | { readonly kind: "runner"; readonly runner: Runner };
-
-/** A hit a healer took, for hitsplats. */
-export interface HealerHit {
-  readonly amount: number;
-  readonly tick: number;
-  /** The healer's hitpoints after the hit, which its health bar shows. */
-  readonly hitpoints: number;
-}
 
 export class Healer {
   previousPosition: Tile;
@@ -36,7 +29,7 @@ export class Healer {
   diedOn: number | null = null;
   /** Ticks until a dead healer leaves the arena. */
   despawnIn: number | null = null;
-  readonly hits: HealerHit[] = [];
+  readonly hits: Hit[] = [];
   /** The tick of the next poison hit, which only lands if the healer is poisoned by then. */
   nextPoisonOn: number;
   private poisonHits = 0;
@@ -66,7 +59,7 @@ export class Healer {
     return Math.max(1, Math.ceil((step * this.maxHitpoints) / 29));
   }
 
-  get lastHit(): HealerHit | null {
+  get lastHit(): Hit | null {
     return this.hits.at(-1) ?? null;
   }
 
@@ -89,7 +82,7 @@ export class Healer {
     this.foodsEaten++;
     this.poisonDamage = FOOD_DAMAGE;
     this.poisonHits = 0;
-    this.takeHit(FOOD_DAMAGE, tick);
+    this.takeHit(FOOD_DAMAGE, tick, POISON);
   }
 
   /** Applies a due poison hit, which weakens after every fifth hit, and the natural regeneration. */
@@ -100,7 +93,7 @@ export class Healer {
     if (!this.poisoned || tick < this.nextPoisonOn) {
       return;
     }
-    this.takeHit(this.poisonDamage, tick);
+    this.takeHit(this.poisonDamage, tick, POISON);
     this.nextPoisonOn = tick + POISON_INTERVAL;
     this.poisonHits++;
     if (this.poisonHits === HITS_PER_POISON_LEVEL) {
@@ -110,12 +103,12 @@ export class Healer {
   }
 
   /** Takes a hit, up to the hitpoints left. An egg's splash can hit for 0. */
-  takeHit(amount: number, tick: number): void {
+  takeHit(amount: number, tick: number, cause: HitCause): void {
     if (this.hitpoints === 0) {
       return;
     }
     const dealt = Math.min(amount, this.hitpoints);
     this.hitpoints -= dealt;
-    this.hits.push({ amount: dealt, tick, hitpoints: this.hitpoints });
+    this.hits.push({ amount: dealt, tick, hitpoints: this.hitpoints, ...cause });
   }
 }

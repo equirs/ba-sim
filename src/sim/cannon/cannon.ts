@@ -1,4 +1,6 @@
 import type { Game } from "../game";
+import { damageBy, POISON } from "../hits";
+import type { Player } from "../player";
 import { chebyshev, type Tile } from "../tile";
 import { pickEggTarget, splashOrder, type EggAim, type EggTarget } from "./egg-targets";
 
@@ -35,6 +37,7 @@ export function flightTicks(distance: number): number {
 /** An egg on its way, which follows its target wherever it goes. */
 export interface EggFlight {
   readonly color: EggColor;
+  readonly by: Player;
   readonly from: Tile;
   readonly target: EggTarget;
   readonly firedOn: number;
@@ -52,6 +55,8 @@ interface GreenPoison {
 /** The launchers' shared eggs, the eggs in flight, and the poison from green eggs. */
 export class Cannon {
   flights: EggFlight[] = [];
+  /** Every egg fired this wave, landed or not, for the eggs and hits the client draws. */
+  readonly shots: EggFlight[] = [];
   private readonly loaded: Record<LoadedEgg, number> = { red: 0, green: 0, blue: 0 };
   private readonly notReady: Record<LoadedEgg, number> = { red: 0, green: 0, blue: 0 };
   private readonly heldLoads: Record<LoadedEgg, number> = { red: 0, green: 0, blue: 0 };
@@ -85,14 +90,16 @@ export class Cannon {
    * Fires an egg from a launcher, if the count allows and it has a target, and returns the ticks the shooter is stalled,
    * or null. Targets are read from their tiles before this tick's step, as a click reads them.
    */
-  fire(game: Game, { from, color, at }: { from: Tile; color: EggColor; at: EggAim }): number | null {
+  fire(game: Game, { by, from, color, at }: { by: Player; from: Tile; color: EggColor; at: EggAim }): number | null {
     const target = this.ready(color) > 0 ? pickEggTarget(game, from, at) : null;
     if (target === null) {
       return null;
     }
     const distance = chebyshev(from, target.previousPosition);
     const flight = flightTicks(distance);
-    this.flights.push({ color, from, target, firedOn: game.ticks, landsOn: game.ticks + flight, distance });
+    const shot = { color, by, from, target, firedOn: game.ticks, landsOn: game.ticks + flight, distance };
+    this.flights.push(shot);
+    this.shots.push(shot);
     this.depletions.push({ color, dueOn: game.ticks + DEPLETION_TICKS });
     return flight;
   }
@@ -131,14 +138,14 @@ export class Cannon {
       if (flight.color === "green" && flight.landsOn === game.ticks) {
         this.landGreen(game, flight.target);
       } else if (flight.color === "red" && flight.landsOn + 1 === game.ticks) {
-        this.landRed(game, flight.target);
+        this.landRed(game, flight);
       }
     }
     this.flights = this.flights.filter(({ color, landsOn }) => (color === "red" ? landsOn + 1 : landsOn) > game.ticks);
   }
 
   private landGreen(game: Game, target: EggTarget): void {
-    target.takeHit(GREEN_DAMAGE, game.ticks);
+    target.takeHit(GREEN_DAMAGE, game.ticks, POISON);
     // only runners and healers have logged or documented rates, so fighters and rangers use the healers'
     const isRunner = game.runners.list.some((runner) => runner === target);
     const interval = GREEN_POISON_INTERVAL[isRunner ? "runner" : "healer"];
@@ -148,7 +155,7 @@ export class Cannon {
   private hitPoisoned(tick: number): void {
     for (const [target, poison] of this.poison) {
       if (poison.nextOn === tick) {
-        target.takeHit(GREEN_DAMAGE, tick);
+        target.takeHit(GREEN_DAMAGE, tick, POISON);
         poison.nextOn += poison.interval;
         poison.hitsLeft--;
         if (poison.hitsLeft === 0) {
@@ -158,8 +165,8 @@ export class Cannon {
     }
   }
 
-  private landRed(game: Game, target: EggTarget): void {
-    target.takeHit(RED_DAMAGE, game.ticks);
+  private landRed(game: Game, { target, by }: EggFlight): void {
+    target.takeHit(RED_DAMAGE, game.ticks, damageBy(by));
     const npcs: EggTarget[] = [
       ...game.runners.list,
       ...game.healers.list,
@@ -173,7 +180,7 @@ export class Cannon {
     let rolling = true;
     for (const npc of splashOrder(game, near)) {
       rolling &&= game.cannonRng.nextInt(SPLASH_ODDS) === 0;
-      npc.takeHit(rolling ? SPLASH_DAMAGE : 0, game.ticks);
+      npc.takeHit(rolling ? SPLASH_DAMAGE : 0, game.ticks, damageBy(by));
     }
   }
 }

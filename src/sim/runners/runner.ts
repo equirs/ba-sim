@@ -1,5 +1,5 @@
 import type { GroundItem } from "../ground-items";
-import type { HealerHit } from "../healers/healer";
+import type { Hit, HitCause } from "../hits";
 import type { Rng } from "../rng";
 import type { Tile } from "../tile";
 
@@ -26,8 +26,9 @@ export class Runner {
   ticksStandingStill = 0;
   dying = false;
   hitpoints = RUNNER_HITPOINTS;
+  readonly maxHitpoints = RUNNER_HITPOINTS;
   /** The eggs' hits, for hitsplats. */
-  readonly hits: HealerHit[] = [];
+  readonly hits: Hit[] = [];
   spawnedOn = 0;
   diedOn: number | null = null;
   diedThisTick = false;
@@ -73,13 +74,13 @@ export class Runner {
   }
 
   /** Takes an egg's hit, which starts the same death as the trap's at 0 hitpoints. */
-  takeHit(amount: number, tick: number): void {
+  takeHit(amount: number, tick: number, cause: HitCause): void {
     if (this.hitpoints === 0) {
       return;
     }
     const dealt = Math.min(amount, this.hitpoints);
     this.hitpoints -= dealt;
-    this.hits.push({ amount: dealt, tick, hitpoints: this.hitpoints });
+    this.hits.push({ amount: dealt, tick, hitpoints: this.hitpoints, ...cause });
     this.dying ||= this.hitpoints === 0;
   }
 

@@ -21,6 +21,7 @@ const ATTACK_TICKS = 3;
 export class CombatNpcMeshes {
   readonly group = new Group();
   clickables: readonly Clickable[] = [];
+  bodies: ReadonlyMap<CombatNpc, Mesh> = new Map();
   private readonly animators = new Map<Mesh, Animator>();
   private readonly turning = new ActorTurning();
   private readonly pools: Record<CombatKind, Pool<Mesh>>;
@@ -43,9 +44,11 @@ export class CombatNpcMeshes {
 
   update(game: Game, progress: number, terrain: Terrain): void {
     const clickables: Clickable[] = [];
+    const bodies = new Map<CombatNpc, Mesh>();
     for (const group of Object.values(game.combat)) {
       for (const npc of group.list) {
         const body = this.place(game, npc, progress, terrain);
+        bodies.set(npc, body);
         if (!npc.dying) {
           clickables.push({ mesh: body, target: { kind: npc.kind, id: npc.id } });
         }
@@ -53,6 +56,7 @@ export class CombatNpcMeshes {
       this.pools[group.kind].finish();
     }
     this.clickables = clickables;
+    this.bodies = bodies;
   }
 
   private place(game: Game, npc: CombatNpc, progress: number, terrain: Terrain): Mesh {

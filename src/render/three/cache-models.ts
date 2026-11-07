@@ -26,10 +26,17 @@ const MODEL_FILES = {
   collectorPlayer: "player-collector",
   imcandoHammer: "imcando-hammer",
   eggLauncher: "egg-launcher",
+  emptyHopper: "hopper-0",
+  partHopper: "hopper-1",
+  fullHopper: "hopper-2",
   sprayPlayer: "spray-player",
   sprayRunner: "spray-runner",
   lowAlch: "low-alch",
   highAlch: "high-alch",
+  greenEggFlight: "green-egg-flight",
+  redEggFlight: "red-egg-flight",
+  greenEggHit: "green-egg-hit",
+  redEggHit: "red-egg-hit",
 } as const;
 
 // models with animations, which the cache export writes to <file>.anims.json
@@ -44,10 +51,17 @@ const ANIMATED: readonly CacheModelName[] = [
   "collectorPlayer",
   "imcandoHammer",
   "eggLauncher",
+  "emptyHopper",
+  "partHopper",
+  "fullHopper",
   "sprayPlayer",
   "sprayRunner",
   "lowAlch",
   "highAlch",
+  "greenEggFlight",
+  "redEggFlight",
+  "greenEggHit",
+  "redEggHit",
 ];
 
 export type CacheModelName = keyof typeof MODEL_FILES;

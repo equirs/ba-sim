@@ -39,6 +39,8 @@ const SIDES = {
 type Side = (typeof SIDES)[keyof typeof SIDES];
 // the line above the input line, 15 pixels up from the frame's bottom (script 923)
 const DIVIDER_Y = FRAME.y + FRAME.height - 16;
+// the slot for interfaces opened in the chatbox (162.567), centered over the chat
+const MODAL = { width: 479, height: 96 };
 
 /** How the chat draws with and without the transparent chatbox setting, from client scripts 84 and 923. */
 const STYLES = {
@@ -63,6 +65,12 @@ const STRIPS = 20;
 const STRIP_TRANS = { top: 253, bottom: 193 };
 const LINE_TRANS = { left: 200, right: 253 };
 
+/** Returns the top-left of the slot for interfaces opened in the chatbox, e.g. the egg launcher's menu. */
+export function chatModalOrigin(view: Size): Point {
+  const top = view.height - CHATBOX.height;
+  return { x: (CHATBOX.width - MODAL.width) >> 1, y: top + ((CHAT_HEIGHT - MODAL.height) >> 1) };
+}
+
 /** What the chatbox shows this frame. */
 export interface ChatboxFrame {
   readonly messages: readonly GameMessage[];
@@ -73,6 +81,11 @@ export interface ChatboxFrame {
   /** Whether each message starts with its wave time. */
   readonly messageTimes: boolean;
   readonly scrollbarLeft: boolean;
+  /**
+   * Whether an interface is open in the chatbox. The chat then draws solid without its messages, input line and
+   * scrollbar, and takes every click (client scripts 908 and 922).
+   */
+  readonly modalOpen: boolean;
 }
 
 /** The chatbox settings that change which of its parts take clicks. */
@@ -101,18 +114,33 @@ export function inChatbox(view: Size, point: Point, { clickThrough, scrollbarLef
 }
 
 /** Draws the chatbox with the All tab open: the game's messages, newest at the bottom, and the player's input line. */
-export function drawChatbox(
-  canvas: GuiCanvas,
-  { messages, name, pointer, transparent, messageTimes, scrollbarLeft }: ChatboxFrame,
-): void {
+export function drawChatbox(canvas: GuiCanvas, frame: ChatboxFrame): void {
   const { ctx, assets, view } = canvas;
   const top = view.height - CHATBOX.height;
+  const transparent = frame.transparent && !frame.modalOpen;
   const style = transparent ? STYLES.transparent : STYLES.solid;
-  const { linesX, scrollbarX } = side(scrollbarLeft);
   if (transparent) {
     drawTransparentBackground(ctx, top);
   } else {
     ctx.drawImage(assets.sprites.get(SPRITES.chatBackground)!, 0, top);
+  }
+  if (!frame.modalOpen) {
+    drawChat(canvas, frame, style);
+  }
+  drawTabBar(canvas, view.height - TAB_BAR_HEIGHT, frame.pointer, style.tabBarAlpha);
+}
+
+// the frame's messages, input line and scrollbar, with the divider over the input line on a solid chat
+function drawChat(
+  canvas: GuiCanvas,
+  { messages, name, messageTimes, scrollbarLeft }: ChatboxFrame,
+  style: (typeof STYLES)[keyof typeof STYLES],
+): void {
+  const { ctx, assets, view } = canvas;
+  const top = view.height - CHATBOX.height;
+  const transparent = style === STYLES.transparent;
+  const { linesX, scrollbarX } = side(scrollbarLeft);
+  if (!transparent) {
     fill(ctx, SOLID_DIVIDER, [FRAME.x, top + DIVIDER_Y, FRAME.width, 1]);
   }
   const font = assets.fonts.plain12;
@@ -139,7 +167,6 @@ export function drawChatbox(
     scrollHeight,
     position: 1,
   });
-  drawTabBar(canvas, view.height - TAB_BAR_HEIGHT, pointer, style.tabBarAlpha);
 }
 
 function timedText({ tick, text }: GameMessage): string {

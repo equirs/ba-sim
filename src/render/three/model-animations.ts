@@ -3,7 +3,6 @@ import type { BufferGeometry, Mesh } from "three";
 const CYCLE_SECONDS = 0.02;
 
 export type ClipName =
-  // the launcher's animation has no export yet, so nothing plays
   | "shoot"
   | "stand"
   | "walk"

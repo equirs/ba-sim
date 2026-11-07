@@ -25,6 +25,10 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
 
 /** Applies a player's command on their turn. */
 export function applyCommand(game: Game, player: Player, command: Command): void {
+  if (isItemCommand(command)) {
+    applyItemCommand(game, player, command);
+    return;
+  }
   switch (command.type) {
     case "walk":
       player.interaction = null;
@@ -34,6 +38,40 @@ export function applyCommand(game: Game, player: Player, command: Command): void
     case "interact":
       startInteraction(game, player, command.target);
       break;
+    case "fire":
+      shootEgg(game, player, command);
+      break;
+    case "close-launcher":
+      player.launcher = null;
+      break;
+    case "emote":
+      player.stallTicks = EMOTE_STALL_TICKS;
+      player.animation = { kind: "emote", tick: game.ticks };
+      break;
+    case "toggle-run":
+      player.running = !player.running;
+      break;
+  }
+}
+
+type ItemCommand = Extract<Command, { type: "drop" | "destroy" | "empty-bag" | "swap" | "use-item" | "alch" }>;
+
+const ITEM_COMMANDS: ReadonlySet<Command["type"]> = new Set<ItemCommand["type"]>([
+  "drop",
+  "destroy",
+  "empty-bag",
+  "swap",
+  "use-item",
+  "alch",
+]);
+
+function isItemCommand(command: Command): command is ItemCommand {
+  return ITEM_COMMANDS.has(command.type);
+}
+
+// the clicks on the inventory
+function applyItemCommand(game: Game, player: Player, command: ItemCommand): void {
+  switch (command.type) {
     case "drop":
       drop(game, player, command.slot);
       break;
@@ -51,16 +89,6 @@ export function applyCommand(game: Game, player: Player, command: Command): void
       break;
     case "alch":
       alch(game, player, command);
-      break;
-    case "fire":
-      shootEgg(game, player, command);
-      break;
-    case "emote":
-      player.stallTicks = EMOTE_STALL_TICKS;
-      player.animation = { kind: "emote", tick: game.ticks };
-      break;
-    case "toggle-run":
-      player.running = !player.running;
       break;
   }
 }

@@ -1,5 +1,6 @@
 import type { Target } from "../commands";
 import type { Game } from "../game";
+import { damageBy } from "../hits";
 import { ARROWS } from "../items";
 import { pathToClosest } from "../pathing";
 import type { Player } from "../player";
@@ -42,8 +43,8 @@ export function tryAttack(game: Game, player: Player, target: Extract<Target, { 
   if (game.ticks >= player.attackReadyOn) {
     player.interaction = null;
     player.attackReadyOn = game.ticks + ATTACK_COOLDOWN_TICKS;
-    player.animation = { kind: "shoot", tick: game.ticks };
-    npc.takeHit(npc.hitpoints, game.ticks);
+    player.animation = { kind: "attack", tick: game.ticks };
+    npc.takeHit(npc.hitpoints, game.ticks, damageBy(player));
     group.kill(game, npc);
   }
 }

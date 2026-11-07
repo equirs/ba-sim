@@ -1,8 +1,7 @@
 import type { Point } from "../render/camera";
-import type { ActorAnchor, DisplayOptions } from "../render/view";
+import type { ActorAnchor, DisplayOptions, OverheadNpc } from "../render/view";
 import type { AlchSpell, Command } from "../sim/commands";
 import type { Game } from "../sim/game";
-import type { Healer } from "../sim/healers/healer";
 import type { Player } from "../sim/player";
 import { SEAT_ROLES, type Seat } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
@@ -19,6 +18,7 @@ import {
 } from "../ui/menu-options";
 import { drawBaWidget } from "./ba-widget";
 import { drawChatbox, inChatbox } from "./chatbox";
+import { drawLauncherInterface, launcherOptions } from "./egg-launcher-interface";
 import { ClickCross } from "./click-cross";
 import type { GuiAssets } from "./gui-assets";
 import { Minimap } from "./minimap";
@@ -26,7 +26,7 @@ import { SpellFilters } from "./spell-filters";
 import type { BookOwner } from "./spellbook-layout";
 import { SpellbookTab } from "./spellbook-tab";
 import { drawCursorTooltip, drawMouseover } from "./mouseover";
-import { drawFoodCounts, drawHealerOverheads } from "./overheads";
+import { drawFoodCounts, drawNpcOverheads } from "./overheads";
 import { RightClickMenu } from "./right-click-menu";
 import { EMOTES } from "./emote-list";
 import { emoteAt, inEmotesTab, scrollEmotes, scrollToEmote, type EmoteScrollMode } from "./emotes-tab";
@@ -41,6 +41,8 @@ const REPLAYED_PRESS_MS = 100;
 
 /** What a click on the interface acts on: the inventory as shown, and the seat played. */
 export interface InterfaceClick {
+  /** The game, whose launchers' counts the egg launcher's menu shows. */
+  readonly game: Game;
   readonly slots: Slots;
   readonly shift: boolean;
   readonly seat: Seat;
@@ -71,8 +73,8 @@ export interface GuiFrame {
   /** The camera's turn in radians, clockwise from north looking down, which turns the minimap. */
   readonly yaw: number;
   readonly destination: Tile | null;
-  /** Where the healers in sight draw their health bars and hitsplats. */
-  readonly healerAnchors: ReadonlyMap<Healer, ActorAnchor>;
+  /** Where the penance in sight draw their health bars and hitsplats. */
+  readonly npcAnchors: ReadonlyMap<OverheadNpc, ActorAnchor>;
 }
 
 /**
@@ -88,6 +90,8 @@ export class ClientGui {
   private readonly minimap = new Minimap();
   private readonly ctx: CanvasRenderingContext2D;
   private replayedPress: { readonly slot: number; readonly until: number } | null = null;
+  // whether the last frame drew the egg launcher's menu, which covers the chat
+  private launcherOpen = false;
   private pickedTab: SideTab | null = "inventory";
   private emoteScroll = 0;
   private readonly spellbook: SpellbookTab;
@@ -139,7 +143,7 @@ export class ClientGui {
   covers(point: Point): boolean {
     const view = this.size();
     const clicks = {
-      clickThrough: this.display.transparentChatbox && this.display.clickThroughChatbox,
+      clickThrough: this.display.transparentChatbox && this.display.clickThroughChatbox && !this.launcherOpen,
       scrollbarLeft: this.display.chatScrollbarLeft,
     };
     const tabOpen = this.openTab() !== null;
@@ -196,7 +200,11 @@ export class ClientGui {
   }
 
   /** Returns the options of the interface under the point. With an item selected, only other items take it. */
-  optionsAt(point: Point, { slots, shift, seat, selectedSlot, selectedSpell }: InterfaceClick): MenuOption[] {
+  optionsAt(point: Point, { game, slots, shift, seat, selectedSlot, selectedSpell }: InterfaceClick): MenuOption[] {
+    const view = this.size();
+    if (this.launcherOpen && inChatbox(view, point, { clickThrough: false, scrollbarLeft: false })) {
+      return selectedSlot === null ? launcherOptions(game, view, point) : [];
+    }
     if (this.openTab() === "spellbook" && tabAt(this.panel(), point) === null) {
       return selectedSlot !== null ? [] : this.spellbook.optionsAt(this.panel().content, point, this.bookOwner(seat));
     }
@@ -215,7 +223,7 @@ export class ClientGui {
 
   /** Draws the interface, with tooltips for the options under the pointer while the menu is closed. */
   render(frame: GuiFrame): void {
-    const { game, player, name, progress, msSinceTick, pointer, yaw, destination, healerAnchors } = frame;
+    const { game, player, name, progress, msSinceTick, pointer, yaw, destination, npcAnchors } = frame;
     this.reopenSpellbook(player, game.ticks);
     const view = this.size();
     const ratio = this.fitCanvas(view);
@@ -226,21 +234,27 @@ export class ClientGui {
     this.ctx.clearRect(0, 0, view.width, view.height);
     const now = performance.now();
     // the client draws these with the game view, under its interfaces
-    drawHealerOverheads(canvas, healerAnchors, game.ticks + progress);
+    drawNpcOverheads(canvas, npcAnchors, { ticks: game.ticks + progress, viewer: player });
     if (this.display.showHealerCounts) {
-      drawFoodCounts(canvas, healerAnchors, game.npcOrder(player));
+      drawFoodCounts(canvas, npcAnchors, game.npcOrder(player));
     }
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, game, player, msSinceTick);
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });
+    this.launcherOpen = player.launcher !== null;
+    const livePointer = this.menu.isOpen ? null : pointer;
     drawChatbox(canvas, {
       messages: game.messages.filter(({ to }) => to === null || to === player),
       name,
-      pointer: this.menu.isOpen ? null : pointer,
+      pointer: livePointer,
       transparent: this.display.transparentChatbox,
       messageTimes: this.display.showMessageTimes,
       scrollbarLeft: this.display.chatScrollbarLeft,
+      modalOpen: this.launcherOpen,
     });
+    if (this.launcherOpen) {
+      drawLauncherInterface(canvas, game, livePointer);
+    }
     this.drawPanelTab(canvas, frame, now);
     if (this.menu.isOpen) {
       if (pointer !== null) {

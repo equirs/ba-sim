@@ -23,11 +23,13 @@ import { modelHeight } from "./actor-anchor";
 import { ActorTurning, stepAt, type TurnGoal } from "./actor-turning";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "./cache-models";
 import type { Clickable } from "./clickbox";
+import type { OverheadNpc } from "../view";
 import type { Label } from "./labels";
 import type { Animator } from "./model-animations";
 import { CombatNpcMeshes } from "./combat-npc-meshes";
 import { Pool } from "./pool";
 import { capsule } from "./stand-ins";
+import { EggHits } from "./egg-hits";
 import { EggMeshes } from "./egg-meshes";
 import { SprayPuffs } from "./spray-puffs";
 import type { Terrain } from "./terrain";
@@ -71,9 +73,9 @@ export class Units {
   private readonly healers: Pool<Mesh>;
   // the NPCs this frame, last drawn first, as clicks on overlapping models list them
   private npcClickables: Clickable[] = [];
-  private healerBodies = new Map<Healer, Mesh>();
-  // the height the client last measured each healer's model at, which only happens while it draws the model
-  private readonly healerHeights = new WeakMap<Healer, number>();
+  private bodies = new Map<OverheadNpc, Mesh>();
+  // the height the client last measured each npc's model at, which only happens while it draws the model
+  private readonly heights = new WeakMap<OverheadNpc, number>();
   private readonly animators = new WeakMap<Mesh, Animator>();
   private readonly poses = new UnitPoses();
   private readonly paths = new Pool(this.group, pathLine);
@@ -81,14 +83,17 @@ export class Units {
   private readonly runnerColors: { readonly alive: string; readonly dying: string };
   private readonly turning = new ActorTurning();
   private readonly puffs: SprayPuffs;
-  private readonly eggs = new EggMeshes();
+  private readonly eggs: EggMeshes;
+  private readonly eggHits: EggHits;
   private readonly combat: CombatNpcMeshes;
 
   constructor(models: CacheModels, animations: CacheAnimations) {
     const { runner, healer } = models;
     this.puffs = new SprayPuffs(models, animations);
     this.combat = new CombatNpcMeshes(models, animations);
-    this.group.add(this.puffs.group, this.eggs.group, this.combat.group);
+    this.eggs = new EggMeshes(models, animations);
+    this.eggHits = new EggHits(models, animations);
+    this.group.add(this.puffs.group, this.eggs.group, this.eggHits.group, this.combat.group);
     this.healers = new Pool(this.group, () => {
       if (healer === undefined) {
         return capsule(0.3, HEALER_HEIGHT, PALETTE.healer);
@@ -120,14 +125,14 @@ export class Units {
     return [...this.npcClickables, ...this.combat.clickables];
   }
 
-  /** Returns a healer's height for its overhead graphics, frozen while a stack hides it. */
-  healerHeight(healer: Healer): number {
-    return this.healerHeights.get(healer) ?? UNDRAWN_HEIGHT;
+  /** Returns an npc's height for its overhead graphics, frozen while a stack hides it. */
+  height(npc: OverheadNpc): number {
+    return this.heights.get(npc) ?? UNDRAWN_HEIGHT;
   }
 
-  /** Returns the model drawn for a healer this frame, if it has one. */
-  healerBody(healer: Healer): Mesh | undefined {
-    return this.healerBodies.get(healer);
+  /** Returns the model drawn for an npc this frame, if it has one. */
+  body(npc: OverheadNpc): Mesh | undefined {
+    return this.bodies.get(npc);
   }
 
   /** Moves the units to where they are partway through the tick, and returns the labels to show. */
@@ -150,11 +155,7 @@ export class Units {
     healers.forEach(({ healer, body }) => {
       body.visible = !hidden(healer);
       bodies.set(healer, body);
-      if (body.visible) {
-        this.healerHeights.set(healer, modelHeight(body));
-      }
     });
-    this.healerBodies = new Map(healers.map(({ healer, body }) => [healer, body]));
     this.puffs.update(
       game,
       frame.progress,
@@ -162,6 +163,13 @@ export class Units {
     );
     this.eggs.update(game, frame.progress, frame.terrain);
     this.combat.update(game, frame.progress, frame.terrain);
+    this.bodies = new Map<OverheadNpc, Mesh>([...bodies, ...this.combat.bodies]);
+    this.bodies.forEach((body, npc) => {
+      if (body.visible) {
+        this.heights.set(npc, modelHeight(body));
+      }
+    });
+    this.eggHits.update(game, frame.progress, this.bodies);
     this.npcClickables = [...order].reverse().map((npc) => ({
       mesh: bodies.get(npc)!,
       target: { kind: npc instanceof Healer ? "healer" : "runner", id: npc.id },

@@ -31,6 +31,7 @@ export const PALETTE = {
   trapDamaged: "#ffff00",
   trapBroken: "#ff4d4d",
   dispenser: "#4f7dff",
+  hopper: "#8a6d3b",
   healerDispenser: "#3fb56b",
   healer: "#2fa34d",
   healerDying: "#34493a",

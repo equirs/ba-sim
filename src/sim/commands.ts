@@ -67,6 +67,8 @@ export type Command =
   | { readonly type: "alch"; readonly spell: AlchSpell; readonly slot: number }
   /** Fires an egg from the launcher the player has open. */
   | { readonly type: "fire"; readonly egg: EggColor; readonly at: EggAim }
+  /** Closes the launcher's menu with its close button. */
+  | { readonly type: "close-launcher" }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" };

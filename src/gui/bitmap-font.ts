@@ -33,6 +33,19 @@ export class BitmapFont {
     return this.metrics.ascent;
   }
 
+  /**
+   * Returns the baseline of one line centered in a box, as the client places widget text with vertical alignment 1. It
+   * centers the span from the tallest glyph's top to the lowest glyph's bottom.
+   */
+  middleBaseline(top: number, height: number): number {
+    const glyphs = Object.values(this.metrics.glyphs);
+    const highest = Math.min(...glyphs.filter((glyph) => glyph[2] !== 0).map((glyph) => glyph[4]));
+    const lowest = Math.max(...glyphs.map((glyph) => glyph[4] + glyph[2]));
+    const maxAscent = this.ascent - highest;
+    const maxDescent = lowest - this.ascent;
+    return top + maxAscent + Math.trunc((height - maxAscent - maxDescent) / 2);
+  }
+
   width(text: string): number {
     let width = 0;
     for (const char of text) {

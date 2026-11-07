@@ -94,6 +94,7 @@ export const PLAYER_MEMBERS = {
   "clicks.attack": "read",
   "clicks.openLauncher": "read",
   "clicks.fire": "read",
+  "clicks.closeLauncher": "read",
   "clicks.stall": "read",
   "clicks.toggleRun": "read",
 } as const satisfies MembersOf<PlayerApi>;

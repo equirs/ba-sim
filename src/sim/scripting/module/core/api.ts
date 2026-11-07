@@ -22,7 +22,23 @@ export type EggAim = "runner" | "healer" | "fighter" | "ranger";
 /** What the healer dispenser's Take options hand out. */
 export type HealerStock = PoisonFood | "vial";
 
-export type ItemKind = Food | PoisonFood | "horn" | "healer-horn" | "vial" | "logs" | "hammer" | "red-egg" | "green-egg" | "blue-egg" | "bullet-arrow" | "field-arrow" | "blunt-arrow" | "barbed-arrow" | "collector-horn" | "collection-bag";
+export type ItemKind =
+  | Food
+  | PoisonFood
+  | "horn"
+  | "healer-horn"
+  | "vial"
+  | "logs"
+  | "hammer"
+  | "red-egg"
+  | "green-egg"
+  | "blue-egg"
+  | "bullet-arrow"
+  | "field-arrow"
+  | "blunt-arrow"
+  | "barbed-arrow"
+  | "collector-horn"
+  | "collection-bag";
 
 /** A direction a runner can move freely in, away from the trail. */
 export type Direction = "south" | "west" | "east";
@@ -126,6 +142,8 @@ export type Command =
   | { readonly type: "alch"; readonly spell: "low" | "high"; readonly slot: number }
   /** Fires an egg from the launcher the player has open. */
   | { readonly type: "fire"; readonly egg: EggColor; readonly at: EggAim }
+  /** Closes the launcher's menu with its close button. */
+  | { readonly type: "close-launcher" }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" };
@@ -344,6 +362,8 @@ export interface Clicks {
   openLauncher(at: Tile): Command;
   /** Returns a click on the launcher's menu, which fires at the nearest of that kind and stalls for the egg's flight. */
   fire(egg: EggColor, at: EggAim): Command;
+  /** Returns a click on the launcher menu's close button. */
+  closeLauncher(): Command;
   /** Returns the zombie hand emote, which stalls movement. */
   emote(): Command;
   stall(name: StallName): Command;

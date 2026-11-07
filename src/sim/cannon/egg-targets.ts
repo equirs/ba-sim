@@ -1,5 +1,6 @@
 import type { Game } from "../game";
 import { ZONE_SIZE } from "../ground-items";
+import type { HitCause } from "../hits";
 import { chebyshev, type Tile } from "../tile";
 
 const CANNON_RANGE = 15;
@@ -13,7 +14,7 @@ export interface EggTarget {
   readonly position: Tile;
   readonly previousPosition: Tile;
   readonly dying: boolean;
-  takeHit(amount: number, tick: number): void;
+  takeHit(amount: number, tick: number, cause: HitCause): void;
 }
 
 const zoneOf = ({ x, y }: Tile) => ({ x: Math.floor(x / ZONE_SIZE), y: Math.floor(y / ZONE_SIZE) });

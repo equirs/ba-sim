@@ -119,7 +119,8 @@ describe("loading during a stall", () => {
   });
 
   it("lands before depletions held by the stall, which can leave the count at 0", () => {
-    const { game } = testGame({ wave: 5, healerControl: { all: { roam: "stay", prefer: ["healer"] } } });
+    const { game, input } = testGame({ wave: 5, healerControl: { all: { roam: "stay", prefer: ["healer"] } } });
+    const by = game.addPlayer(tile(40, 33), "attacker", input);
     game.tick();
     game.healers.spawnIfRoom(game);
     game.healers.list[0]!.position = tile(42, 31);
@@ -129,8 +130,8 @@ describe("loading during a stall", () => {
     game.schedule.stall(game.ticks + 1, 6);
     game.tick();
     game.cannon.load("red", 1, true);
-    game.cannon.fire(game, { from: EAST_LAUNCHER, color: "red", at: "healer" });
-    game.cannon.fire(game, { from: EAST_LAUNCHER, color: "red", at: "healer" });
+    game.cannon.fire(game, { by, from: EAST_LAUNCHER, color: "red", at: "healer" });
+    game.cannon.fire(game, { by, from: EAST_LAUNCHER, color: "red", at: "healer" });
     expect(game.cannon.count("red")).toBe(1);
     for (let tick = 0; tick < 6; tick++) {
       game.tick();

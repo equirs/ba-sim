@@ -193,7 +193,8 @@ const restartWave = bindSettings(
 bindSideViews(side);
 bindMarkersPanel(required(document, "#markers"), markers);
 
-// the client's interface draws over the view when the dev server has its assets, and replaces the inventory panel
+// the client's interface draws over the view when the dev server has its assets, and replaces the inventory panel and
+// the launcher buttons
 async function loadClientGui(): Promise<void> {
   const [{ ClientGui }, { loadGuiAssets }] = await Promise.all([
     import("./gui/client-gui"),
@@ -205,6 +206,7 @@ async function loadClientGui(): Promise<void> {
     tabKeys.onPress((tab) => gui?.pressTabKey(tab));
     resetEmotes();
     required(document, "#inventory").closest(".panel")!.setAttribute("hidden", "");
+    hud.clientLauncher = true;
   }
 }
 
@@ -251,7 +253,7 @@ function frame(now: number): void {
     options: hover.options(),
     yaw: views.active.cameraYaw(),
     destination: preview.destination,
-    healerAnchors: views.active.healerAnchors(game, player, progress),
+    npcAnchors: views.active.npcAnchors(game, player, progress),
   });
   hud.update(views.hoveredTile);
   inventory.update();
