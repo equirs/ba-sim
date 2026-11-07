@@ -2,6 +2,7 @@ import type { ClientGui } from "../gui/client-gui";
 import type { LosMarker } from "../markers/los-marker";
 import type { TileMarkers } from "../markers/tile-markers";
 import type { Point } from "../render/camera";
+import type { HealerInfoOptions } from "../render/healer-info";
 import type { ClickTarget, DisplayOptions } from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
@@ -22,10 +23,16 @@ export interface ViewInputParts {
   readonly timeline: Timeline;
   readonly markers: TileMarkers;
   readonly los: LosMarker;
-  readonly display: Pick<
-    DisplayOptions,
-    "showGroundMarkers" | "showMarkedLos" | "takeMeatBelowWorms" | "collapseGroundItems" | "highlightCalledEgg"
-  >;
+  readonly display: HealerInfoOptions &
+    Pick<
+      DisplayOptions,
+      | "showGroundMarkers"
+      | "showMarkedLos"
+      | "takeMeatBelowWorms"
+      | "collapseGroundItems"
+      | "highlightCalledEgg"
+      | "showHealerMenuInfo"
+    >;
   readonly selection: ItemSelection;
   /** The client's interface, once loaded. */
   readonly gui: () => ClientGui | null;
@@ -285,6 +292,7 @@ export class ViewInput {
       takeMeatBelowWorms: this.parts.display.takeMeatBelowWorms,
       collapseGroundItems: this.parts.display.collapseGroundItems,
       calledEgg: this.parts.display.highlightCalledEgg ? timeline.game.calledFood(timeline.player) : null,
+      healerInfo: this.parts.display.showHealerMenuInfo ? this.parts.display : null,
     });
     // alchemy only targets items, so the game view just offers walking
     if (this.parts.selection.spell !== null) {

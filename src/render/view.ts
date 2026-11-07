@@ -25,7 +25,7 @@ export interface DisplayOptions {
   /** Whether runners show their cycle tick, movement count and where they are heading. */
   showRunnerState: boolean;
   /** Whether to shade the tiles the player will stand on at the end of each coming tick. */
-  showPredictedPath: boolean;
+  showPathMarkers: boolean;
   /** Whether a trap's tile is outlined once it has lost charges. */
   outlineDamagedTraps: boolean;
   /** Whether the healer dispenser's Take-Meat sits below Take-Worms instead of last. */
@@ -45,8 +45,14 @@ export interface DisplayOptions {
   showGroundMarkers: boolean;
   /** Whether runners' true tiles are outlined, like RuneLite's NPC Indicators option. */
   showNpcTrueTiles: boolean;
-  /** Whether healers show their spawn number and how much poisoned food they have eaten. */
-  showHealerCounts: boolean;
+  /** Whether healers show their spawn number. */
+  showHealerNumbers: boolean;
+  /** Whether healers show how much poisoned food they have eaten. */
+  showPoisonCounts: boolean;
+  /** Whether healers show the wave time their poison kills them at. */
+  showHealerDeathTimes: boolean;
+  /** Whether menu lines on a healer show its health as the name's color, and the other healer toggles' info. */
+  showHealerMenuInfo: boolean;
   /** Whether the chatbox and side panel let the game show through, like the client's settings of those names. */
   transparentChatbox: boolean;
   /** Whether clicks on a transparent chatbox's messages reach the game, which the client also offers. */

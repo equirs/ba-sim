@@ -1,7 +1,9 @@
 import type { Point } from "../render/camera";
+import { poisonRuns, spaced, type HealerInfoOptions } from "../render/healer-info";
+import type { TextRun } from "../render/runner-state";
 import type { ActorAnchor, OverheadNpc } from "../render/view";
 import { Healer } from "../sim/healers/healer";
-import type { Hit } from "../sim/hits";
+import { HEALTH_SCALE, healthRatio, type Hit } from "../sim/hits";
 import { drawnNpcs } from "../sim/npc-stacks";
 import type { Player } from "../sim/player";
 import type { Runner } from "../sim/runners/runner";
@@ -9,8 +11,6 @@ import type { GuiCanvas } from "./gui-canvas";
 import { SPRITES } from "./sprites";
 
 const CYCLES_PER_TICK = 30;
-// from the cache's health bar 0, whose update the server sends with its 30 point scale
-const HEALTH_SCALE = 30;
 const BAR_CYCLES = 300;
 // the client starts its stack of overheads this far below the anchor
 const BAR_START = 2;
@@ -29,8 +29,7 @@ const SPLAT_OFFSETS: readonly Point[] = [
   { x: -15, y: -10 },
   { x: 15, y: -10 },
 ];
-const FOOD_COUNT_COLOR = "#00ff00";
-const FOOD_COUNT_ABOVE_BAR = 2;
+const INFO_ABOVE_BAR = 2;
 
 /** A hitsplat in its place around the actor. */
 export interface ShownSplat {
@@ -48,7 +47,7 @@ interface Slot {
  * actor at 0 shows an empty bar.
  */
 export function healthBarFill(hitpoints: number, maxHitpoints: number, width: number): number {
-  const ratio = hitpoints > 0 ? 1 + Math.floor(((HEALTH_SCALE - 1) * hitpoints) / maxHitpoints) : 0;
+  const ratio = healthRatio(hitpoints, maxHitpoints);
   const fill = Math.floor((width * ratio) / HEALTH_SCALE);
   return ratio > 0 ? Math.max(fill, 1) : 0;
 }
@@ -102,27 +101,32 @@ export function drawNpcOverheads(
   });
 }
 
-/** Draws each healer's count of eaten food above its health bar's place. A stack shows only its drawn healer's count. */
-export function drawFoodCounts(
+/**
+ * Draws each healer's poison count and death time above its health bar's place, by the toggles. A stack shows only its
+ * drawn healer's.
+ */
+export function drawPoisonInfo(
   canvas: GuiCanvas,
   anchors: ReadonlyMap<OverheadNpc, ActorAnchor>,
-  npcOrder: readonly (Runner | Healer)[],
+  { npcOrder, ticks, options }: { npcOrder: readonly (Runner | Healer)[]; ticks: number; options: HealerInfoOptions },
 ): void {
   const drawn = new Set(drawnNpcs(npcOrder));
   anchors.forEach((anchor, healer) => {
-    if (healer instanceof Healer && healer.foodsEaten > 0 && drawn.has(healer)) {
-      drawFoodCount(canvas, anchor.head, healer.foodsEaten);
+    if (healer instanceof Healer && drawn.has(healer)) {
+      drawAboveBar(canvas, anchor.head, spaced(poisonRuns(healer, ticks, options)));
     }
   });
 }
 
-function drawFoodCount({ ctx, assets }: GuiCanvas, head: Point, count: number): void {
+function drawAboveBar({ ctx, assets }: GuiCanvas, head: Point, runs: readonly TextRun[]): void {
+  if (runs.length === 0) {
+    return;
+  }
   const font = assets.fonts.plain11;
-  const text = String(count);
   const barHeight = assets.sprites.get(SPRITES.healthBarFull)!.height;
-  const x = Math.round(head.x) - (font.width(text) >> 1);
-  const y = Math.round(head.y) + BAR_START - barHeight - FOOD_COUNT_ABOVE_BAR;
-  font.draw(ctx, [{ text, color: FOOD_COUNT_COLOR }], { x, y });
+  const x = Math.round(head.x) - (font.width(runs.map(({ text }) => text).join("")) >> 1);
+  const y = Math.round(head.y) + BAR_START - barHeight - INFO_ABOVE_BAR;
+  font.draw(ctx, runs, { x, y });
 }
 
 function drawHealthBar({ ctx, assets }: GuiCanvas, head: Point, hitpoints: number, maxHitpoints: number): void {

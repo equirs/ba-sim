@@ -7,6 +7,7 @@ import {
   type Mesh,
   type MeshLambertMaterial,
 } from "three";
+import { poisonRuns, spaced, type HealerInfoOptions } from "../healer-info";
 import type { Game } from "../../sim/game";
 import { drawnNpcs, npcStack } from "../../sim/npc-stacks";
 import type { Player } from "../../sim/player";
@@ -56,7 +57,7 @@ interface UnitFrame {
   readonly terrain: Terrain;
   readonly progress: number;
   readonly showState: boolean;
-  readonly showHealerCounts: boolean;
+  readonly healerInfo: HealerInfoOptions;
   readonly clientOverheads: boolean;
   /** The player whose client draws this view, which decides who a stack hides. */
   readonly player: Player;
@@ -209,14 +210,6 @@ export class Units {
     (body.material as MeshLambertMaterial).color.set(runner.dying ? this.runnerColors.dying : this.runnerColors.alive);
     const line = (n: number) => terrain.at(center, RUNNER_HEIGHT + 0.35 + (slot.index + n) * LINE_SPACING);
     const labels: Label[] = [];
-    // the cycle state starts with the runner's number, so the number alone shows only without it
-    if (!showState) {
-      labels.push({
-        text: String(runner.id),
-        at: terrain.at(center, RUNNER_HEIGHT * 0.6 + slot.index * LINE_SPACING),
-        color: PALETTE.runnerState,
-      });
-    }
     if (runner.speech !== null && game.ticks - runner.speech.tick < SPEECH_TICKS) {
       labels.push({ text: runner.speech.text, at: line(0), color: PALETTE.speech });
     }
@@ -248,30 +241,27 @@ export class Units {
 }
 
 // where a healer's target is drawn, which the healer keeps facing
-// the client's interface draws hitpoints, hits and food counts when it's loaded, so only the number shows here
+// the client's interface draws hitpoints, hits and poison info when it's loaded, so only the number shows here
 function healerLabels(
-  { game, terrain, clientOverheads, showHealerCounts }: UnitFrame,
+  { game, terrain, clientOverheads, healerInfo }: UnitFrame,
   healer: Healer,
   center: Point,
 ): Label[] {
   const number = { text: String(healer.id), color: PALETTE.runnerState };
   if (clientOverheads) {
-    return showHealerCounts ? [{ ...number, at: terrain.at(center, LABEL_BELOW_OVERHEADS) }] : [];
+    return healerInfo.showHealerNumbers ? [{ ...number, at: terrain.at(center, LABEL_BELOW_OVERHEADS) }] : [];
   }
   const hitpoints = `${healer.hitpoints}/${healer.maxHitpoints}`;
-  const words = [showHealerCounts ? `${healer.id}: ${hitpoints}` : hitpoints];
+  const words = [healerInfo.showHealerNumbers ? `${healer.id}: ${hitpoints}` : hitpoints];
   if (healer.lastHit !== null && game.ticks - healer.lastHit.tick < HEALER_EFFECT_TICKS) {
     words.push(`-${healer.lastHit.amount}`);
   }
   const labels: Label[] = [
     { text: words.join(" "), at: terrain.at(center, HEALER_HEIGHT + 0.2), color: PALETTE.runnerState },
   ];
-  if (showHealerCounts && healer.foodsEaten > 0) {
-    labels.push({
-      text: String(healer.foodsEaten),
-      at: terrain.at(center, HEALER_HEIGHT + 0.2 + LINE_SPACING),
-      color: PALETTE.goodFood,
-    });
+  const poison = poisonRuns(healer, game.ticks, healerInfo);
+  if (poison.length > 0) {
+    labels.push({ runs: spaced(poison), at: terrain.at(center, HEALER_HEIGHT + 0.2 + LINE_SPACING) });
   }
   return labels;
 }

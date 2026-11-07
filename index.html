@@ -227,10 +227,14 @@
                 aria-label="These settings are for convenience while testing. Using similar features in the real game is considered cheating.">i</span></span>
             <label class="panel__check"><input type="checkbox" data-setting="runner-state" /> Show runner cycle
               state</label>
-            <label class="panel__check"><input type="checkbox" data-setting="predicted-path" /> Show predicted
-              runner path</label>
-            <label class="panel__check"><input type="checkbox" data-setting="healer-counts" /> Show healer
-              numbers and poison counts</label>
+            <label class="panel__check"><input type="checkbox" data-setting="healer-numbers" /> Show healer
+              numbers</label>
+            <label class="panel__check"><input type="checkbox" data-setting="poison-counts" /> Show poison
+              counts</label>
+            <label class="panel__check"><input type="checkbox" data-setting="healer-death-times" /> Show healer
+              death times</label>
+            <label class="panel__check"><input type="checkbox" data-setting="healer-menu-info" /> Show healer info in
+              menus</label>
             <label class="panel__check"><input type="checkbox" data-setting="take-meat-below-worms" /> Place Take-Meat
               below Take-Worms</label>
           </fieldset>
@@ -366,6 +370,10 @@
             <label class="panel__check"><input type="checkbox" data-setting="npc-true-tiles" /> Highlight true
               tiles</label>
           </fieldset>
+        </details>
+        <details class="plugin">
+          <summary>Path Markers<input type="checkbox" role="switch" class="plugin__switch"
+              data-setting="plugin-path-markers" aria-label="Enable Path Markers" checked /></summary>
         </details>
       </section>
     </aside>

@@ -21,3 +21,11 @@ export const POISON: HitCause = { style: "poison", by: null };
 
 /** Returns a hit for damage a player dealt. */
 export const damageBy = (player: Player): HitCause => ({ style: "damage", by: player });
+
+/** The points of the health bar update the server sends, from the cache's health bar 0. */
+export const HEALTH_SCALE = 30;
+
+/** Returns the health bar's points out of HEALTH_SCALE. Hitpoints round down, and only 0 hitpoints gives 0 points. */
+export function healthRatio(hitpoints: number, maxHitpoints: number): number {
+  return hitpoints > 0 ? 1 + Math.floor(((HEALTH_SCALE - 1) * hitpoints) / maxHitpoints) : 0;
+}

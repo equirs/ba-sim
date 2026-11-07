@@ -61,9 +61,11 @@ body {
   display: none;
 }
 
+/* above the 3D view's labels, which load later, so they show under the interface like RuneLite's scene overlays */
 .view__gui {
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
 }
 

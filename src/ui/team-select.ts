@@ -11,7 +11,7 @@ import {
   type TeammateScriptInfo,
 } from "../sim/scripting/script-info";
 import type { Team, Teammate } from "../sim/scripting/scripted-game";
-import { SEAT_ROLES, seatLabel, seatsOf, type ScrollOrder, type Seat, type TeammateSeat } from "../sim/scroll-order";
+import { seatLabel, seatsOf, type ScrollOrder, type Seat, type TeammateSeat } from "../sim/scroll-order";
 import standInAttacker from "../strategies/stand-in-attacker";
 import type { Tile } from "../sim/tile";
 import { required } from "./dom";
@@ -59,11 +59,12 @@ export class TeamSelect {
     }
   }
 
-  /** Fills each seat with the preset's script, or sets every seat to idle without a preset. */
+  /** Fills each seat with the preset's script. Without a preset, only a stand-in 2nd attacker plays. */
   fill(preset: Preset | null): void {
     this.params.clear();
     if (preset === null) {
-      this.picks = {};
+      // without an attacker, fighters and rangers would keep the wave from ending
+      this.picks = { "2nd attacker": standInAttacker.id };
       this.store.save(this.picks);
     } else {
       this.pick(
@@ -105,11 +106,6 @@ export class TeamSelect {
       const script = picked === null ? null : scriptOf(picked.info as TeammateScriptInfo, picked.params);
       return script === null ? [] : [{ seat: seat as TeammateSeat, script }];
     });
-    const attacking = teammates.some(({ seat }) => SEAT_ROLES[seat] === "attacker");
-    // without an attacker, fighters and rangers would keep the wave from ending
-    if (!attacking && seatsOf(scrollOrder).includes("2nd attacker")) {
-      teammates.push({ seat: "2nd attacker", script: scriptOf(standInAttacker) });
-    }
     return {
       scrollOrder,
       ...(defender === null ? {} : { script: scriptOf(defender.info as DefenderScriptInfo, defender.params) }),

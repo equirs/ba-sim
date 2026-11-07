@@ -40,7 +40,7 @@ export class TileOverlays {
       sightLines.visible.forEach((t) => this.shade(terrain, t, options.losColor, LOS_OPACITY));
       this.outline(terrain, sightLines.origin, options.losColor);
     }
-    if (options.showPredictedPath) {
+    if (options.showPathMarkers) {
       preview.landings.forEach((landing) => this.shade(terrain, landing, PALETTE.landing, 0.1));
     }
     if (preview.destination !== null) {

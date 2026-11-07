@@ -1,8 +1,17 @@
 import type { ClickTarget } from "../render/view";
 import type { AlchSpell, Command, TrapName, UseOn, Target as InteractTarget } from "../sim/commands";
 import type { Game } from "../sim/game";
-import { isFood, isPoisonFood, ITEM_NAMES, type Food, type HealerStock, type ItemKind } from "../sim/items";
+import { isFood, isPoisonFood, ITEM_NAMES, type ItemKind } from "../sim/items";
 import type { Tile } from "../sim/tile";
+import type { HealerInfoOptions } from "../render/healer-info";
+import {
+  defenderDispenserLines,
+  DEFENDER_MACHINE,
+  HEALER_MACHINE,
+  healerDispenserLines,
+  type TargetLines,
+} from "./dispenser-menu";
+import { HEALER, healerTarget } from "./healer-menu";
 
 /** What a menu option acts on, which the client colors by kind. */
 export interface MenuTarget {
@@ -10,6 +19,15 @@ export interface MenuTarget {
   readonly kind: "item" | "object" | "npc" | "player" | "tile" | "spell";
   /** A color that replaces the kind's. */
   readonly color?: string;
+  /** The target's health from 0 to 1, which colors a share of the name, or undefined if unknown. */
+  readonly health?: number;
+  /** Debug info after the name, each part in its own color. */
+  readonly suffix?: readonly SuffixRun[];
+}
+
+export interface SuffixRun {
+  readonly text: string;
+  readonly color: string;
 }
 
 /** A menu line's words: what it does, and what to, if anything. */
@@ -42,22 +60,15 @@ export interface MenuContext {
   readonly calledEgg?: ItemKind | null;
   /** Merges Take lines of one kind of item, e.g. "Take Red egg x 2". */
   readonly collapseGroundItems?: boolean;
-}
-
-const DEFENDER_MACHINE = "Defender item machine";
-const HEALER_MACHINE = "Healer item machine";
-
-// a target's lines by where the client sorts them: above Walk here, below it, and below every Examine
-interface TargetLines {
-  readonly actions: readonly MenuOption[];
-  readonly examines?: readonly MenuOption[];
-  readonly last?: readonly MenuOption[];
+  /** The healer info that lines on a healer show, or null to show only the name. */
+  readonly healerInfo?: HealerInfoOptions | null;
 }
 
 /** Returns the line as the menu writes it, e.g. "Take Crackers". */
 export function menuLabel({ action, using, target }: MenuText): string {
   const words = using === undefined ? [action] : [action, using, "->"];
-  return [...words, ...(target === null ? [] : [target.name])].join(" ");
+  const named = target === null ? [] : [target.name, ...(target.suffix ?? []).map(({ text }) => text)];
+  return [...words, ...named].join(" ");
 }
 
 /** The spellbook's names for the alchemy spells. */
@@ -102,7 +113,7 @@ export function menuOptions(
 ): MenuOption[] {
   const { selected = null } = context;
   const lines = targets.map((target) =>
-    selected === null ? targetLines(game, target, context) : { actions: useOptions(game, target, selected) },
+    selected === null ? targetLines(game, target, context) : { actions: useOptions(game, target, selected, context) },
   );
   // the client offers no walk while an item is selected, and a click off a target cancels it
   const walk: MenuOption[] =
@@ -178,14 +189,14 @@ function takesNoUsedItems(target: ClickTarget): target is NoUseTarget {
 }
 
 // a line for each thing the target holds. Only a healer's food on a penance healer does anything
-function useOptions(game: Game, target: ClickTarget, item: ItemKind): MenuOption[] {
+function useOptions(game: Game, target: ClickTarget, item: ItemKind, context: MenuContext): MenuOption[] {
   if (takesNoUsedItems(target)) {
     return [];
   }
-  const line = (name: string, kind: MenuTarget["kind"], on: UseOn): MenuOption => ({
+  const line = (name: string, kind: MenuTarget["kind"], on: UseOn, shown: MenuTarget = { name, kind }): MenuOption => ({
     action: "Use",
     using: ITEM_NAMES[item],
-    target: { name, kind },
+    target: shown,
     command: {
       type: "interact",
       target:
@@ -208,7 +219,7 @@ function useOptions(game: Game, target: ClickTarget, item: ItemKind): MenuOption
     case "trap":
       return [line(trapName(game, target.trap), "object", target)];
     case "healer":
-      return [line("Penance Healer", "npc", target)];
+      return [line(HEALER, "npc", target, healerTarget(game, target.id, context.healerInfo ?? null))];
     case "runner":
       return [line("Penance Runner", "npc", target)];
     case "egg-launcher":
@@ -299,46 +310,6 @@ function targetLines(game: Game, target: ClickTarget, context: MenuContext): Tar
     case "object":
       return { actions: [] };
   }
-}
-
-function defenderDispenserLines(): TargetLines {
-  const target = { name: DEFENDER_MACHINE, kind: "object" } as const;
-  const take = (food: Food, action: string): MenuOption => ({
-    action,
-    target,
-    command: { type: "interact", target: { kind: "dispenser", take: food } },
-  });
-  return {
-    actions: [
-      { action: "Stock-Up", target, command: { type: "interact", target: { kind: "dispenser" } } },
-      take("crackers", "Take-Crackers"),
-      take("tofu", "Take-Tofu"),
-      take("worms", "Take-Worms"),
-    ],
-    examines: [{ action: "Examine", target, command: null }],
-  };
-}
-
-// the game sorts Take-Meat, the object's fifth option, below Walk here and Examine
-function healerDispenserLines(takeMeatBelowWorms: boolean): TargetLines {
-  const target = { name: HEALER_MACHINE, kind: "object" } as const;
-  const take = (item: HealerStock, action: string): MenuOption => ({
-    action,
-    target,
-    command: { type: "interact", target: { kind: "healer-dispenser", take: item } },
-  });
-  const meat = take("poisoned-meat", "Take-Meat");
-  return {
-    actions: [
-      { action: "Stock-Up", target, command: { type: "interact", target: { kind: "healer-dispenser" } } },
-      take("vial", "Take-Vial"),
-      take("poisoned-tofu", "Take-Tofu"),
-      take("poisoned-worms", "Take-Worms"),
-      ...(takeMeatBelowWorms ? [meat] : []),
-    ],
-    examines: [{ action: "Examine", target, command: null }],
-    last: takeMeatBelowWorms ? [] : [meat],
-  };
 }
 
 function fixOptions(game: Game, name: TrapName): MenuOption[] {

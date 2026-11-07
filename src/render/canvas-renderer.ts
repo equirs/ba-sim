@@ -71,7 +71,7 @@ export class CanvasRenderer implements GameView {
       this.fillTile(t, PALETTE.editorTile, 0.3);
       this.outlineTile(t, PALETTE.editorTile);
     }
-    if (options.showPredictedPath) {
+    if (options.showPathMarkers) {
       preview.landings.forEach((landing) => this.fillTile(landing, PALETTE.landing, 0.1));
     }
     if (preview.destination !== null) {
@@ -87,7 +87,7 @@ export class CanvasRenderer implements GameView {
     }
     this.drawPlayer(playerAt, PALETTE.player);
     paintRunners(ctx, camera, game, { progress, showState: options.showRunnerState });
-    paintHealers(ctx, camera, { ...frame, showCounts: options.showHealerCounts });
+    paintHealers(ctx, camera, { ...frame, healerInfo: options });
     paintCombatNpcs(ctx, camera, game, frame.progress);
     this.drawEggs(game, frame.progress);
   }

@@ -110,6 +110,48 @@ describe("healer poison", () => {
   });
 });
 
+describe("healer natural death", () => {
+  // ticks until the healer dies, or for a long while if it doesn't
+  function deathTick(game: ReturnType<typeof hiddenDefender>, healer: ReturnType<typeof firstHealer>): number | null {
+    for (let i = 0; i < 300 && !healer.dying; i++) {
+      game.tick();
+    }
+    return healer.diedOn;
+  }
+
+  it.each([
+    { hitpoints: 5, eatenOn: 10 },
+    { hitpoints: 30, eatenOn: 12 },
+    { hitpoints: 50, eatenOn: 25 },
+    { hitpoints: 51, eatenOn: 25 },
+  ])("predicts the death of a healer at $hitpoints hitpoints", ({ hitpoints, eatenOn }) => {
+    const game = hiddenDefender(9);
+    const healer = firstHealer(game);
+    healer.hitpoints = hitpoints;
+    tickUntil(game, eatenOn);
+    healer.eatFood(game.ticks);
+    const predicted = healer.naturalDeathTick(game.ticks);
+    expect(predicted).toBe(deathTick(game, healer));
+  });
+
+  it("predicts nothing for a healer that outlives its poison", () => {
+    const game = hiddenDefender(9);
+    const healer = firstHealer(game);
+    healer.eatFood(game.ticks);
+    expect(healer.naturalDeathTick(game.ticks)).toBeNull();
+  });
+
+  it("predicts the next tick for a healer food took to 0", () => {
+    const game = hiddenDefender(9);
+    const healer = firstHealer(game);
+    tickUntil(game, 12);
+    healer.hitpoints = 3;
+    healer.eatFood(game.ticks);
+    expect(healer.naturalDeathTick(game.ticks)).toBe(13);
+    expect(deathTick(game, healer)).toBe(13);
+  });
+});
+
 describe("healer game messages", () => {
   const isAllDead = (text: string) => text.startsWith("All of the Penance @mes_hl_gre@Healers</col> have been killed!");
 

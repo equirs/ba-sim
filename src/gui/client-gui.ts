@@ -26,7 +26,7 @@ import { SpellFilters } from "./spell-filters";
 import type { BookOwner } from "./spellbook-layout";
 import { SpellbookTab } from "./spellbook-tab";
 import { drawCursorTooltip, drawMouseover } from "./mouseover";
-import { drawFoodCounts, drawNpcOverheads } from "./overheads";
+import { drawPoisonInfo, drawNpcOverheads } from "./overheads";
 import { RightClickMenu } from "./right-click-menu";
 import { EMOTES } from "./emote-list";
 import { emoteAt, inEmotesTab, scrollEmotes, scrollToEmote, type EmoteScrollMode } from "./emotes-tab";
@@ -235,9 +235,7 @@ export class ClientGui {
     const now = performance.now();
     // the client draws these with the game view, under its interfaces
     drawNpcOverheads(canvas, npcAnchors, { ticks: game.ticks + progress, viewer: player });
-    if (this.display.showHealerCounts) {
-      drawFoodCounts(canvas, npcAnchors, game.npcOrder(player));
-    }
+    drawPoisonInfo(canvas, npcAnchors, { npcOrder: game.npcOrder(player), ticks: game.ticks, options: this.display });
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, game, player, msSinceTick);
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });

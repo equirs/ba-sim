@@ -32,7 +32,8 @@ export class Healer {
   readonly hits: Hit[] = [];
   /** The tick of the next poison hit, which only lands if the healer is poisoned by then. */
   nextPoisonOn: number;
-  private poisonHits = 0;
+  /** The poison hits at the current damage, which drops after the fifth. */
+  poisonHits = 0;
 
   constructor(
     /** The spawn order, which also orders healers' actions within a tick. */
@@ -87,19 +88,37 @@ export class Healer {
 
   /** Applies a due poison hit, which weakens after every fifth hit, and the natural regeneration. */
   tickPoisonAndRegen(tick: number): void {
-    if ((tick - this.spawnedOn) % REGEN_INTERVAL === 0 && this.hitpoints < this.maxHitpoints) {
-      this.hitpoints++;
+    const damage = stepPoison(this, tick, this);
+    if (damage > 0) {
+      this.takeHit(damage, tick, POISON);
     }
-    if (!this.poisoned || tick < this.nextPoisonOn) {
-      return;
+  }
+
+  /**
+   * Returns the tick the healer dies on from poison alone, after the tick given, or null if it outlives the poison. It
+   * counts on no more food, eggs or hits.
+   */
+  naturalDeathTick(after: number): number | null {
+    if (this.dying) {
+      return null;
     }
-    this.takeHit(this.poisonDamage, tick, POISON);
-    this.nextPoisonOn = tick + POISON_INTERVAL;
-    this.poisonHits++;
-    if (this.poisonHits === HITS_PER_POISON_LEVEL) {
-      this.poisonHits = 0;
-      this.poisonDamage--;
+    const state = this.poisonState();
+    for (let tick = after + 1; ; tick++) {
+      // stepPoison can regenerate, so its damage applies to the hitpoints after it
+      const damage = stepPoison(state, tick, this);
+      state.hitpoints = Math.max(state.hitpoints - damage, 0);
+      if (state.hitpoints === 0) {
+        return tick;
+      }
+      if (state.poisonDamage === 0) {
+        return null;
+      }
     }
+  }
+
+  private poisonState(): PoisonState {
+    const { hitpoints, poisonDamage, poisonHits, nextPoisonOn } = this;
+    return { hitpoints, poisonDamage, poisonHits, nextPoisonOn };
   }
 
   /** Takes a hit, up to the hitpoints left. An egg's splash can hit for 0. */
@@ -111,4 +130,34 @@ export class Healer {
     this.hitpoints -= dealt;
     this.hits.push({ amount: dealt, tick, hitpoints: this.hitpoints, ...cause });
   }
+}
+
+interface PoisonState {
+  hitpoints: number;
+  poisonDamage: number;
+  poisonHits: number;
+  nextPoisonOn: number;
+}
+
+interface Spawn {
+  readonly spawnedOn: number;
+  readonly maxHitpoints: number;
+}
+
+// regenerates and advances the poison a tick, and returns the damage of a poison hit due on it
+function stepPoison(state: PoisonState, tick: number, { spawnedOn, maxHitpoints }: Spawn): number {
+  if ((tick - spawnedOn) % REGEN_INTERVAL === 0 && state.hitpoints < maxHitpoints) {
+    state.hitpoints++;
+  }
+  if (state.poisonDamage === 0 || tick < state.nextPoisonOn) {
+    return 0;
+  }
+  const damage = state.poisonDamage;
+  state.nextPoisonOn = tick + POISON_INTERVAL;
+  state.poisonHits++;
+  if (state.poisonHits === HITS_PER_POISON_LEVEL) {
+    state.poisonHits = 0;
+    state.poisonDamage--;
+  }
+  return damage;
 }

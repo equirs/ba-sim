@@ -12,7 +12,11 @@ const TARGET_COLORS = {
   spell: "#00ff00",
 } as const;
 
-/** Returns a menu line's text runs, with the action in the given color and the target in its kind's. */
+// Monster Menu HP's default colors
+const HP_COLOR = "#ff0000";
+const MISSING_HP_COLOR = "#808080";
+
+/** Returns a menu line's text runs, with the action in the given color and the target in its kind's or by its health. */
 export function menuRuns({ action, using, usingSpell, target }: MenuText, actionColor = WHITE): TextRun[] {
   const runs: TextRun[] =
     using === undefined
@@ -22,11 +26,22 @@ export function menuRuns({ action, using, usingSpell, target }: MenuText, action
           { text: using, color: usingSpell ? TARGET_COLORS.spell : TARGET_COLORS.item },
           { text: " ->", color: actionColor },
         ];
-  return target === null
-    ? runs
-    : [
-        ...runs,
-        { text: " ", color: actionColor },
-        { text: target.name, color: target.color ?? TARGET_COLORS[target.kind] },
-      ];
+  if (target === null) {
+    return runs;
+  }
+  const name =
+    target.health === undefined
+      ? [{ text: target.name, color: target.color ?? TARGET_COLORS[target.kind] }]
+      : healthRuns(target.name, target.health);
+  const suffix = (target.suffix ?? []).flatMap((run) => [{ text: " ", color: run.color }, run]);
+  return [...runs, { text: " ", color: actionColor }, ...name, ...suffix];
+}
+
+// as Monster Menu HP colors a name: a share of the letters by health in red, and the rest in gray
+function healthRuns(text: string, health: number): TextRun[] {
+  const split = Math.round(text.length * health);
+  return [
+    { text: text.slice(0, split), color: HP_COLOR },
+    { text: text.slice(split), color: MISSING_HP_COLOR },
+  ].filter((run) => run.text !== "");
 }

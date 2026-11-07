@@ -1,4 +1,6 @@
-import type { Camera } from "./camera";
+import type { Camera, Point } from "./camera";
+import { poisonRuns, spaced, type HealerInfoOptions } from "./healer-info";
+import type { TextRun } from "./runner-state";
 import type { Frame } from "./view";
 import type { Healer } from "../sim/healers/healer";
 import { npcMenuOrder } from "../sim/npc-stacks";
@@ -9,13 +11,12 @@ import { PALETTE } from "./palette";
 const EFFECT_TICKS = 2;
 
 interface HealerFrame extends Pick<Frame, "game" | "player" | "progress" | "clientOverheads"> {
-  /** Whether healers show their spawn number and how much food they have eaten. */
-  readonly showCounts: boolean;
+  readonly healerInfo: HealerInfoOptions;
 }
 
-/** Draws penance healers. Their hitpoints, last hit and food count show too, unless the client draws those. */
+/** Draws penance healers. Their hitpoints, last hit and poison info show too, unless the client draws those. */
 export function paintHealers(ctx: CanvasRenderingContext2D, camera: Camera, frame: HealerFrame): void {
-  const { game, player, progress, showCounts } = frame;
+  const { game, player, progress, healerInfo } = frame;
   // the top of a stack's menu paints last, so it shows on top as in the client
   const menu = npcMenuOrder(game.npcOrder(player));
   const paintOrder = [...game.healers.list].sort((a, b) => menu.indexOf(b) - menu.indexOf(a));
@@ -32,7 +33,7 @@ export function paintHealers(ctx: CanvasRenderingContext2D, camera: Camera, fram
     ctx.stroke();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    if (showCounts) {
+    if (healerInfo.showHealerNumbers) {
       ctx.fillStyle = PALETTE.label;
       ctx.font = `bold ${Math.floor(radius * 1.2)}px system-ui, sans-serif`;
       ctx.fillText(String(healer.id), center.x, center.y + 1);
@@ -44,7 +45,7 @@ export function paintHealers(ctx: CanvasRenderingContext2D, camera: Camera, fram
 function paintHealerText(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
-  { game, progress, clientOverheads, showCounts }: HealerFrame,
+  { game, progress, clientOverheads, healerInfo }: HealerFrame,
   healer: Healer,
 ): void {
   const at = actorAlong(healer, progress);
@@ -60,10 +61,21 @@ function paintHealerText(
   ctx.strokeText(text.join(" "), label.x, label.y);
   ctx.fillStyle = PALETTE.runnerState;
   ctx.fillText(text.join(" "), label.x, label.y);
-  if (showCounts && !clientOverheads && healer.foodsEaten > 0) {
-    const count = camera.toScreen({ x: at.x, y: at.y + 1.1 });
-    ctx.strokeText(String(healer.foodsEaten), count.x, count.y);
-    ctx.fillStyle = PALETTE.goodFood;
-    ctx.fillText(String(healer.foodsEaten), count.x, count.y);
+  if (!clientOverheads) {
+    paintRuns(ctx, spaced(poisonRuns(healer, game.ticks, healerInfo)), camera.toScreen({ x: at.x, y: at.y + 1.1 }));
   }
+}
+
+// centered on the point, with the outline the label style set
+function paintRuns(ctx: CanvasRenderingContext2D, runs: readonly TextRun[], center: Point): void {
+  const width = runs.reduce((sum, { text }) => sum + ctx.measureText(text).width, 0);
+  let x = center.x - width / 2;
+  ctx.textAlign = "left";
+  for (const { text, color } of runs) {
+    ctx.strokeText(text, x, center.y);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, center.y);
+    x += ctx.measureText(text).width;
+  }
+  ctx.textAlign = "center";
 }
