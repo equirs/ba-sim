@@ -2,6 +2,7 @@ import type { BitmapFont, TextRun } from "./bitmap-font";
 
 // the chat's highlight colors on each chatbox background, from client script 9790
 const HIGHLIGHTS: Record<string, { readonly transparent: string; readonly solid: string }> = {
+  mes_hl_red: { transparent: "#ff3045", solid: "#e00a19" },
   mes_hl_gre: { transparent: "#229628", solid: "#06600c" },
   mes_hl_blu: { transparent: "#3366ff", solid: "#0000b2" },
 };

@@ -139,6 +139,7 @@ export class Cannon {
 
   private landGreen(game: Game, target: EggTarget): void {
     target.takeHit(GREEN_DAMAGE, game.ticks);
+    // only runners and healers have logged or documented rates, so fighters and rangers use the healers'
     const isRunner = game.runners.list.some((runner) => runner === target);
     const interval = GREEN_POISON_INTERVAL[isRunner ? "runner" : "healer"];
     this.poison.set(target, { interval, nextOn: game.ticks + interval, hitsLeft: GREEN_POISON_HITS });
@@ -159,7 +160,12 @@ export class Cannon {
 
   private landRed(game: Game, target: EggTarget): void {
     target.takeHit(RED_DAMAGE, game.ticks);
-    const npcs: EggTarget[] = [...game.runners.list, ...game.healers.list];
+    const npcs: EggTarget[] = [
+      ...game.runners.list,
+      ...game.healers.list,
+      ...game.combat.fighter.list,
+      ...game.combat.ranger.list,
+    ];
     const near = npcs.filter(
       (npc) => npc !== target && !npc.dying && chebyshev(npc.position, target.position) <= SPLASH_RADIUS,
     );

@@ -36,6 +36,7 @@ export interface PresetWave extends ScriptedWave {
   readonly name: string;
   readonly wave: number;
   readonly teammates: readonly Teammate[];
+  readonly spawnCombatNpcs: true;
 }
 
 /** Returns the scripts that play the preset. Teammates whose seat the scroll order lacks are left out. */
@@ -48,6 +49,7 @@ export function presetWave(preset: Preset, choices: PresetChoices = {}): PresetW
     name: preset.name,
     wave: preset.wave,
     scrollOrder,
+    spawnCombatNpcs: true,
     script: scriptOf(defender.script, seatParams(defender, choices.params?.defender)),
     teammates: filled
       .filter(([seat]) => seats.includes(seat))

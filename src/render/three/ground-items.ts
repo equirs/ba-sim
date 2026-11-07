@@ -1,8 +1,8 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, RingGeometry } from "three";
 import type { GroundItem } from "../../sim/ground-items";
-import type { ItemKind } from "../../sim/items";
+import { isEgg, type ItemKind } from "../../sim/items";
 import type { Tile } from "../../sim/tile";
-import { groundStacks } from "../ground-stacks";
+import { eggLabels, groundStacks } from "../ground-stacks";
 import { ITEM_COLORS, PALETTE } from "../palette";
 import { modelMesh, type CacheModelName, type CacheModels } from "./cache-models";
 import type { Clickable } from "./clickbox";
@@ -17,8 +17,12 @@ const RING_RADII = [0.19, 0.23] as const;
 const RING_STEP = 0.06;
 // world units between the count labels of the kinds on a tile
 const LABEL_SPACING = 0.2;
+const EGG_LABEL_LIFT = 0.15;
 
 const ITEM_MODELS: Partial<Record<ItemKind, CacheModelName>> = {
+  "red-egg": "redEgg",
+  "green-egg": "greenEgg",
+  "blue-egg": "blueEgg",
   crackers: "crackers",
   tofu: "tofu",
   worms: "worms",
@@ -44,8 +48,12 @@ export class GroundItemsView {
     return this.shown;
   }
 
-  /** Places the items and returns labels for stack counts. */
-  update(ground: readonly GroundItem[], terrain: Terrain, showQuality: boolean): Label[] {
+  /** Places the items and returns labels for stack counts, with egg counts only for a viewer who collects them. */
+  update(
+    ground: readonly GroundItem[],
+    terrain: Terrain,
+    show: { readonly quality: boolean; readonly eggCounts: boolean },
+  ): Label[] {
     const labels: Label[] = [];
     const kindsOnTile = new Map<string, number>();
     this.shown = [];
@@ -54,13 +62,13 @@ export class GroundItemsView {
       const index = kindsOnTile.get(key) ?? 0;
       kindsOnTile.set(key, index + 1);
       this.shown.push({ mesh: this.place(kind, terrain, tile), target: { kind: "ground-items", tile }, item: kind });
-      if (showQuality && quality !== null) {
+      if (show.quality && quality !== null) {
         const ring = this.rings.take();
         ring.position.copy(terrain.tileCenter(tile, 0.01));
         ring.scale.setScalar(1 + (index * RING_STEP) / RING_RADII[0]);
         (ring.material as MeshBasicMaterial).color.set(quality);
       }
-      if (count > 1) {
+      if (count > 1 && !isEgg(kind)) {
         labels.push({
           text: String(count),
           at: terrain.tileCenter(tile, ITEM_HEIGHT + 0.15 + index * LABEL_SPACING),
@@ -71,6 +79,11 @@ export class GroundItemsView {
     this.items.finish();
     this.modelItems.finish();
     this.rings.finish();
+    if (show.eggCounts) {
+      for (const { tile, runs } of eggLabels(ground)) {
+        labels.push({ runs, small: true, at: terrain.tileCenter(tile, ITEM_HEIGHT + EGG_LABEL_LIFT) });
+      }
+    }
     return labels;
   }
 

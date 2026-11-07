@@ -76,6 +76,10 @@ body {
     sans-serif;
 }
 
+.view__label--small {
+  font-size: 11px;
+}
+
 .view__label {
   position: absolute;
   transform: translate(-50%, -50%);

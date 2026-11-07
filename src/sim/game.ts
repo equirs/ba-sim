@@ -1,4 +1,4 @@
-import { applyCommand } from "./apply-command";
+import { applyCommand, applyStall } from "./apply-command";
 import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
 import { firstCall, nextCall } from "./calls";
 import { Cannon } from "./cannon/cannon";
@@ -11,7 +11,7 @@ import { tickHealer } from "./healers/healer-ai";
 import type { HealerControl } from "./healers/healer-control";
 import { Healers } from "./healers/healers";
 import { isLostWhileHeld, landsBeforeClicks, tryInteract } from "./interactions";
-import { EGG_ITEMS, FOODS, POISON_FOODS, type Food, type ItemKind, type PoisonFood } from "./items";
+import { EGG_ITEMS, FOODS, POISON_FOODS, type EggItem, type Food, type ItemKind, type PoisonFood } from "./items";
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
 import { NpcView, ZoneEntries } from "./npc-view";
@@ -23,7 +23,14 @@ import type { Runner } from "./runners/runner";
 import { tickRunner } from "./runners/runner-ai";
 import { Runners } from "./runners/runners";
 import { WaveSchedule } from "./schedule";
-import { STALLS, stallTicks, type StallName } from "./stalls";
+import { tickCombatNpc } from "./combat-npcs/combat-ai";
+import type { CombatKind } from "./combat-npcs/combat-npc";
+import { EggDrops } from "./cannon/egg-drops";
+import { addStartingItems } from "./starting-items";
+import { combatGroups, type CombatNpcs } from "./combat-npcs/combat-npcs";
+import { HeldDeathMessages, type DeathMessage } from "./death-messages";
+import { npcsBySpawn } from "./npc-order";
+import type { StallName } from "./stalls";
 import { Trap } from "./trap";
 import { healerCounts, runnerCounts } from "./waves";
 
@@ -40,6 +47,8 @@ export interface GameOptions {
   readonly healerControl?: HealerControl;
   /** How PIDs order the players' turns, rolled by default. */
   readonly pidOrder?: PidOrder;
+  /** Whether fighters and rangers spawn, which needs an attacker to kill them for the wave to end. */
+  readonly spawnCombatNpcs?: boolean;
   /** Whether runners spawn, which they do by default. */
   readonly spawnRunners?: boolean;
   /** Whether healers spawn, which they do by default. */
@@ -73,7 +82,8 @@ const POISON_CALL_RNG_SALT = 0x48454c;
 const HEALER_RNG_SALT = 0x484c52;
 const PID_RNG_SALT = 0x504944;
 const CANNON_RNG_SALT = 0x43414e;
-const COLLECTOR_START_EGGS = 5;
+const COMBAT_RNG_SALT = 0x434f4d;
+const EGG_RNG_SALT = 0x454747;
 
 /** The state of one wave, advanced one 600ms game tick at a time. */
 export class Game {
@@ -100,7 +110,15 @@ export class Game {
   readonly schedule = new WaveSchedule();
   /** Rolls red eggs' splash, apart from other streams so eggs can't change what else happens. */
   readonly cannonRng: Rng;
-  private heldDeathMessages: ((shownOn: number) => string)[] = [];
+  /** Moves fighters and rangers, apart from other streams so they can't change what else happens. */
+  readonly combatRng: Rng;
+  readonly combat: Record<CombatKind, CombatNpcs>;
+  /** Rolls egg drops and calls, apart from other streams so they can't change what else happens. */
+  readonly eggRng: Rng;
+  readonly eggDrops = new EggDrops();
+  /** The egg color called for the collector. */
+  eggCall: EggItem;
+  private readonly heldDeathMessages = new HeldDeathMessages();
   /** The scroller's latest stall, which may be over. */
   scrollerStall: StallName | null = null;
   /** The food the healer calls for the defender. */
@@ -124,6 +142,10 @@ export class Game {
     this.poisonCallRng = new Rng(options.seed ^ POISON_CALL_RNG_SALT);
     this.poisonCall = firstCall(this.poisonCallRng, POISON_FOODS);
     this.cannonRng = new Rng(options.seed ^ CANNON_RNG_SALT);
+    this.combatRng = new Rng(options.seed ^ COMBAT_RNG_SALT);
+    this.eggRng = new Rng(options.seed ^ EGG_RNG_SALT);
+    this.eggCall = firstCall(this.eggRng, EGG_ITEMS);
+    this.combat = combatGroups(options.wave, options.spawnCombatNpcs === true);
     this.turns = new PlayerTurns(options.pidOrder ?? "rolled", new Rng(options.seed ^ PID_RNG_SALT));
     // every scroll order lists the defender last
     const defender = new Player(this.layout.startSlots[4]);
@@ -142,7 +164,7 @@ export class Game {
   }
 
   /**
-   * Returns the food called for the player's role: poison for a healer, or the defender's call for the defender. Other
+   * Returns the item called for the player's role: poison for a healer, an egg for a collector, or the call for the defender. Other
    * roles get null, since the calls they hear aren't simulated.
    */
   calledFood(player: Player): ItemKind | null {
@@ -150,19 +172,16 @@ export class Game {
     if (role === "healer") {
       return this.poisonCall;
     }
+    if (role === "collector") {
+      return this.eggCall;
+    }
     return role === "defender" ? this.call : null;
   }
 
   /** Adds a teammate who starts on the tile, e.g. a scripted collector. */
   addPlayer(start: Tile, role: Role, controller: Controller, scroller = false): Player {
     const player = new Player(start);
-    if (role === "healer") {
-      player.inventory.add("healer-horn");
-    }
-    if (role === "collector") {
-      // stands in for egg drops, since a collector picking them up on the east side would upset a strat
-      EGG_ITEMS.forEach((egg) => Array.from({ length: COLLECTOR_START_EGGS }, () => player.inventory.add(egg)));
-    }
+    addStartingItems(player, role);
     this.participants.push({ player, role, controller, scroller });
     return player;
   }
@@ -178,9 +197,9 @@ export class Game {
   }
 
   /** Sends a penance death message written for the tick it shows on, which is the end of any stall. */
-  announceDeaths(text: (shownOn: number) => string): void {
+  announceDeaths(text: DeathMessage): void {
     if (this.schedule.isStalled(this.ticks)) {
-      this.heldDeathMessages.push(text);
+      this.heldDeathMessages.add(text);
     } else {
       this.announce(text(this.ticks));
     }
@@ -214,21 +233,23 @@ export class Game {
       this.cannon.runQueued(this.ticks);
     }
     if (!this.schedule.isStalled(this.ticks)) {
-      this.heldDeathMessages.forEach((text) => this.announce(text(this.ticks)));
-      this.heldDeathMessages = [];
+      this.heldDeathMessages.release(this.ticks).forEach((text) => this.announce(text));
     }
     const { spawn, callChange } = this.schedule.advance(this.ticks);
     if (callChange) {
       this.call = nextCall(this.call, this.rng, FOODS);
       this.poisonCall = nextCall(this.poisonCall, this.poisonCallRng, POISON_FOODS);
+      this.eggCall = nextCall(this.eggCall, this.eggRng, EGG_ITEMS);
     }
     if (spawn) {
-      if (this.runners.allDeadTick !== null && this.healers.allDeadTick !== null) {
+      if (this.allPenanceDead()) {
         this.waveEndTick ??= this.ticks;
       }
       this.spawnLogs();
       this.runners.spawnIfRoom(this);
       this.healers.spawnIfRoom(this);
+      this.combat.fighter.spawnIfRoom(this);
+      this.combat.ranger.spawnIfRoom(this);
     }
   }
 
@@ -264,54 +285,41 @@ export class Game {
         tickRunner(this, npc);
       }
     }
+    this.eggDrops.tickDepartures(this);
     this.runners.removeDeparted(this);
     this.healers.removeDeparted();
+    for (const group of Object.values(this.combat)) {
+      group.list.forEach((npc) => tickCombatNpc(this, group, npc));
+      group.tickDeaths(this);
+    }
+  }
+
+  private allPenanceDead(): boolean {
+    const { fighter, ranger } = this.combat;
+    return [this.runners, this.healers, fighter, ranger].every(({ allDeadTick }) => allDeadTick !== null);
   }
 
   private npcsBySpawn(): (Runner | Healer)[] {
-    const npcs: (Runner | Healer)[] = [];
-    const healers = this.healers.list;
-    let next = 0;
-    for (const runner of this.runners.list) {
-      while (next < healers.length && healers[next]!.spawnedOn < runner.spawnedOn) {
-        npcs.push(healers[next++]!);
-      }
-      npcs.push(runner);
-    }
-    npcs.push(...healers.slice(next));
-    return npcs;
+    return npcsBySpawn(this.runners.list, this.healers.list);
   }
 
   // applies inventory clicks and stalls at once, drops landing where the player stands, and returns the rest for the
   // player's turn
   private readInput({ player, controller, scroller }: Participant): Command[] {
     const commands = controller.takeCommands(this, player);
-    const appliesAtOnce = (command: Command) => ["drop", "destroy", "swap", "stall"].includes(command.type);
+    const appliesAtOnce = (command: Command) =>
+      ["drop", "destroy", "swap", "stall", "empty-bag"].includes(command.type);
     for (const command of commands.filter(appliesAtOnce)) {
       // a stall freezes the player at once, so later clicks are dropped
       if (this.acceptsInput(player)) {
         if (command.type === "stall") {
-          this.stall(player, command.stall, scroller);
+          applyStall(this, player, command.stall, scroller);
         } else {
           applyCommand(this, player, command);
         }
       }
     }
     return commands.filter((command) => !appliesAtOnce(command));
-  }
-
-  // the player's steps are still last tick's here, which tells whether they started the stall while moving
-  private stall(player: Player, name: StallName, scroller: boolean): void {
-    const ticks = stallTicks(name, player.stepsThisTick.length > 0);
-    if (!STALLS[name].keepsDestination) {
-      player.stop();
-      player.interaction = null;
-    }
-    player.activity = { kind: "stall", finishesOn: this.ticks + ticks - 1 };
-    if (scroller) {
-      this.scrollerStall = name;
-      this.schedule.stall(this.ticks, ticks, STALLS[name].kind);
-    }
   }
 
   // a repairing or stalled player ignores clicks, through the tick the activity finishes

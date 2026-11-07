@@ -29,6 +29,7 @@ import { buildChunkLines } from "./chunk-lines";
 import { ArenaObjects, OWN_OBJECT_IDS } from "./arena-objects";
 import type { CacheAnimations, CacheModels } from "./cache-models";
 import type { ObjectNames, ObjectSizes, SceneDump } from "./client-dump";
+import { seesEggs } from "../ground-stacks";
 import { buildClientScene } from "./client-scene";
 import { clickTargetOf } from "../click-targets";
 import { type Clickable, inClickbox, toCanvas } from "./clickbox";
@@ -134,7 +135,10 @@ export class SceneRenderer implements GameView {
     this.objects.update(game, terrain, progress);
     const labels = [
       ...this.overlays.update(frame, terrain, this.options),
-      ...this.items.update(game.ground.all(), terrain, this.options.showFoodQuality),
+      ...this.items.update(game.ground.all(), terrain, {
+        quality: this.options.showFoodQuality,
+        eggCounts: seesEggs(game, frame.player),
+      }),
       ...this.units.update({
         game,
         terrain,

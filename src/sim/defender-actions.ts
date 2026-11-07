@@ -1,6 +1,7 @@
 import { finishConverting } from "./cannon/converter";
+import { takeEgg } from "./cannon/egg-pickup";
 import type { Game } from "./game";
-import { FOODS, isFood, isPoisonFood, ITEM_NAMES, type Food, type ItemKind } from "./items";
+import { FOODS, isFood, isPoisonFood, ITEM_NAMES, type Food, type ItemKind, isEgg } from "./items";
 import type { Player } from "./player";
 import { sameTile, type Tile } from "./tile";
 import { REPAIR_TICKS } from "./timings";
@@ -41,10 +42,14 @@ export function finishActivity(game: Game, player: Player): void {
   }
 }
 
+function isDroppable(kind: ItemKind): boolean {
+  return !["horn", "healer-horn", "collector-horn", "collection-bag"].includes(kind);
+}
+
 /** Drops the item in the slot onto the player's tile. Food is good if it matches the current call. */
 export function drop(game: Game, player: Player, slot: number): void {
   const kind = player.inventory.slots[slot];
-  if (kind === null || kind === undefined || kind === "horn" || kind === "healer-horn") {
+  if (kind === null || kind === undefined || !isDroppable(kind)) {
     return;
   }
   player.inventory.takeFrom(slot);
@@ -63,6 +68,10 @@ export function destroy(player: Player, slot: number): void {
 }
 
 export function take(game: Game, player: Player, at: Tile, kind: ItemKind): void {
+  if (isEgg(kind)) {
+    takeEgg(game, player, at, kind);
+    return;
+  }
   const item = game.ground.takeOldest(at, kind);
   if (item === null) {
     return;

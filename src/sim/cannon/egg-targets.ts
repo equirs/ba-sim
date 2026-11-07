@@ -5,7 +5,7 @@ import { chebyshev, type Tile } from "../tile";
 const CANNON_RANGE = 15;
 
 /** The kind of penance a shot aims at, as the launcher's menu names them. */
-export type EggAim = "runner" | "healer";
+export type EggAim = "runner" | "healer" | "fighter" | "ranger";
 
 /** What an egg can hit. */
 export interface EggTarget {
@@ -23,7 +23,7 @@ const zoneOf = ({ x, y }: Tile) => ({ x: Math.floor(x / ZONE_SIZE), y: Math.floo
  * first to enter its zone, and the lowest id. Tiles are from before this tick's step, as a click reads them.
  */
 export function pickEggTarget(game: Game, launcher: Tile, at: EggAim): EggTarget | null {
-  const npcs: readonly EggTarget[] = at === "runner" ? game.runners.list : game.healers.list;
+  const npcs = aimedNpcs(game, at);
   const inRange = npcs.filter(
     (npc) => !npc.dying && !isLeaving(npc) && chebyshev(launcher, npc.previousPosition) <= CANNON_RANGE,
   );
@@ -41,6 +41,17 @@ export function pickEggTarget(game: Game, launcher: Tile, at: EggAim): EggTarget
     );
   });
   return sorted[0] ?? null;
+}
+
+function aimedNpcs(game: Game, at: EggAim): readonly EggTarget[] {
+  switch (at) {
+    case "runner":
+      return game.runners.list;
+    case "healer":
+      return game.healers.list;
+    default:
+      return game.combat[at].list;
+  }
 }
 
 function isLeaving(npc: EggTarget): boolean {

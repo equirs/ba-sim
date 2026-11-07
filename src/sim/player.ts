@@ -1,5 +1,6 @@
 import type { Target } from "./commands";
 import { Inventory } from "./inventory";
+import type { EggItem } from "./items";
 import type { CollisionMap } from "./map/collision-map";
 import { findPath } from "./pathing";
 import { sameTile, type Tile } from "./tile";
@@ -46,6 +47,10 @@ export class Player {
   clickedThisTick = false;
   /** An activity in progress, which freezes the player until it finishes. */
   activity: Activity | null = null;
+  /** The first tick the player's next attack can land. */
+  attackReadyOn = 0;
+  /** The eggs in a collector's collection bag. */
+  eggBag: EggItem[] = [];
   /** The action animation the player last started. */
   animation: PlayerAnimation | null = null;
   /** Ticks left of the zombie hand emote's movement stall, which still allows other actions. */

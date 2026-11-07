@@ -123,6 +123,8 @@ export type ClickTarget =
   | { readonly kind: "egg-launcher"; readonly tile: Tile }
   | { readonly kind: "egg-hopper"; readonly tile: Tile }
   | { readonly kind: "converter" }
+  | { readonly kind: "attacker-dispenser" }
+  | { readonly kind: "fighter" | "ranger"; readonly id: number }
   /** A player, by their place in the game's participants. */
   | { readonly kind: "player"; readonly index: number }
   | SceneObject;

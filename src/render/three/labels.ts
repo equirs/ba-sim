@@ -2,7 +2,7 @@ import type { Camera, Vector3 } from "three";
 import type { TextRun } from "../runner-state";
 
 /** Text at a point, in one color or in colored runs. */
-export type Label = { readonly at: Vector3 } & (
+export type Label = { readonly at: Vector3; readonly small?: boolean } & (
   { readonly text: string; readonly color: string } | { readonly runs: readonly TextRun[] }
 );
 
@@ -25,6 +25,7 @@ export class LabelLayer {
       div.style.left = `${((projected.x + 1) / 2) * size.width}px`;
       div.style.top = `${((1 - projected.y) / 2) * size.height}px`;
       const runs = "runs" in label ? label.runs : [label];
+      div.classList.toggle("view__label--small", label.small === true);
       div.replaceChildren(...runs.map(({ text, color }) => colored(text, color)));
     });
     this.divs.slice(labels.length).forEach((div) => (div.hidden = true));

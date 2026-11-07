@@ -11,7 +11,11 @@ export type HealerStock = PoisonFood | "vial";
 export const EGG_ITEMS = ["red-egg", "green-egg", "blue-egg"] as const;
 export type EggItem = (typeof EGG_ITEMS)[number];
 
-export type ItemKind = Food | PoisonFood | "horn" | "healer-horn" | "vial" | "logs" | "hammer" | EggItem;
+/** The attacker's arrows, which the item machine gives as a set. */
+export const ARROWS = ["bullet-arrow", "field-arrow", "blunt-arrow", "barbed-arrow"] as const;
+export type Arrow = (typeof ARROWS)[number];
+
+export type ItemKind = Food | PoisonFood | "horn" | "healer-horn" | "vial" | "logs" | "hammer" | EggItem | Arrow | "collector-horn" | "collection-bag";
 
 export const ITEM_NAMES: Record<ItemKind, string> = {
   crackers: "Crackers",
@@ -28,7 +32,17 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "red-egg": "Red egg",
   "green-egg": "Green egg",
   "blue-egg": "Blue egg",
+  "bullet-arrow": "Bullet arrow",
+  "field-arrow": "Field arrow",
+  "blunt-arrow": "Blunt arrow",
+  "barbed-arrow": "Barbed arrow",
+  "collector-horn": "Collector horn",
+  "collection-bag": "Collection bag",
 };
+
+export function isEgg(kind: ItemKind): kind is EggItem {
+  return (EGG_ITEMS as readonly string[]).includes(kind);
+}
 
 export function isFood(kind: ItemKind): kind is Food {
   return (FOODS as readonly string[]).includes(kind);

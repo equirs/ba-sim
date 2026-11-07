@@ -33,6 +33,8 @@ export default teammateScript({
   role: "collector",
   waves: [6],
   *run(c) {
+    // real collectors take these from runner drops on the east side, which isn't scripted yet
+    c.standInEggs();
     yield* c.send(c.clicks.walk(EAST_WALL));
     yield* c.waitUntilTime(30.0);
     yield* c.send(c.clicks.walk(NORTH_EAST_OF_CANNON));

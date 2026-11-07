@@ -8,7 +8,12 @@ import {
   type BufferGeometry,
   type Material,
 } from "three";
-import { COLLECTOR_CONVERTER, DEFENDER_DISPENSER_OBJECT, HEALER_DISPENSER_OBJECT } from "../../sim/arena-layout";
+import {
+  ATTACKER_DISPENSER_OBJECT,
+  COLLECTOR_CONVERTER,
+  DEFENDER_DISPENSER_OBJECT,
+  HEALER_DISPENSER_OBJECT,
+} from "../../sim/arena-layout";
 import type { TrapName } from "../../sim/commands";
 import type { Game } from "../../sim/game";
 import type { Tile } from "../../sim/tile";
@@ -138,10 +143,14 @@ export class ArenaObjects {
     }));
   }
 
-  // the scene dump draws the hoppers and converter, so these only add what a click hits
+  // the scene dump draws these objects, so the boxes only add what a click hits
   private placeCollectorBoxes(game: Game, terrain: Terrain): void {
     const hoppers = game.layout.eggHoppers.map((tile): [Tile, ClickTarget] => [tile, { kind: "egg-hopper", tile }]);
-    const objects: [Tile, ClickTarget][] = [...hoppers, [COLLECTOR_CONVERTER, { kind: "converter" }]];
+    const objects: [Tile, ClickTarget][] = [
+      ...hoppers,
+      [COLLECTOR_CONVERTER, { kind: "converter" }],
+      [ATTACKER_DISPENSER_OBJECT, { kind: "attacker-dispenser" }],
+    ];
     for (const [tile, target] of objects) {
       const key = `${tile.x},${tile.y}`;
       if (!this.collectorBoxes.has(key)) {

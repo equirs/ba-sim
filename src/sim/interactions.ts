@@ -1,4 +1,6 @@
 import {
+  ATTACKER_DISPENSER,
+  ATTACKER_DISPENSER_OBJECT,
   COLLECTOR_CONVERTER,
   DEFENDER_DISPENSER,
   DEFENDER_DISPENSER_OBJECT,
@@ -7,6 +9,7 @@ import {
 } from "./arena-layout";
 import type { Target, UseOn } from "./commands";
 import { startConverting } from "./cannon/converter";
+import { takeArrows, tryAttack } from "./combat-npcs/arrows";
 import { loadHopper } from "./cannon/shoot";
 import { startRepair, stock, take, takeFood } from "./defender-actions";
 import type { Game } from "./game";
@@ -64,7 +67,9 @@ export function tryInteract(game: Game, player: Player): void {
     tryFeed(game, player, target);
     return;
   }
-  if (target.kind === "use") {
+  if (target.kind === "attack") {
+    tryAttack(game, player, target);
+  } else if (target.kind === "use") {
     tryUse(game, player, target);
   } else if (readyToOperate(game, player, target)) {
     player.interaction = null;
@@ -194,6 +199,9 @@ function operate(game: Game, player: Player, target: Exclude<Target, { kind: "he
     case "converter":
       startConverting(game, player);
       break;
+    case "attacker-dispenser":
+      takeArrows(game, player);
+      break;
   }
 }
 
@@ -215,24 +223,36 @@ export function targetTile(game: Game, target: Placed): Tile {
   if (isActorTarget(target)) {
     return actorOf(game, target)?.position ?? game.layout.healerSpawn;
   }
+  if ("tile" in target) {
+    return target.tile;
+  }
   switch (target.kind) {
     case "trap":
       return game.traps[target.trap].tile;
+    case "attack":
+      return game.combat[target.npc].living(target.id)?.position ?? game.layout.healerSpawn;
     case "use":
       return targetTile(game, target.on);
-    case "ground-item":
-    case "object":
-    case "launcher":
-    case "hopper":
-      return target.tile;
     default:
       return machineTile(target);
   }
 }
 
-function machineTile({ kind }: Extract<Placed, { kind: "dispenser" | "healer-dispenser" | "converter" }>): Tile {
-  const tiles = { dispenser: DEFENDER_DISPENSER_OBJECT, "healer-dispenser": HEALER_DISPENSER_OBJECT };
-  return kind === "converter" ? COLLECTOR_CONVERTER : tiles[kind];
+type OperatedFromBeside = Extract<Placed, { kind: "launcher" | "hopper" | "converter" | "attack" }>;
+
+function isOperatedFromBeside(target: Placed): target is OperatedFromBeside {
+  return ["launcher", "hopper", "converter", "attack"].includes(target.kind);
+}
+
+const MACHINE_TILES = {
+  dispenser: DEFENDER_DISPENSER_OBJECT,
+  "healer-dispenser": HEALER_DISPENSER_OBJECT,
+  "attacker-dispenser": ATTACKER_DISPENSER_OBJECT,
+  converter: COLLECTOR_CONVERTER,
+};
+
+function machineTile({ kind }: { readonly kind: keyof typeof MACHINE_TILES }): Tile {
+  return MACHINE_TILES[kind];
 }
 
 function operableTiles(game: Game, target: Placed, lastTick = false): Tile[] {
@@ -243,14 +263,12 @@ function operableTiles(game: Game, target: Placed, lastTick = false): Tile[] {
     }
     return tilesNextTo(game.map, lastTick ? actor.previousPosition : actor.position);
   }
+  if (isOperatedFromBeside(target)) {
+    return tilesNextTo(game.map, targetTile(game, target));
+  }
   switch (target.kind) {
     case "object":
       return tilesAroundObject(game.map, target);
-    case "launcher":
-    case "hopper":
-      return tilesNextTo(game.map, target.tile);
-    case "converter":
-      return tilesNextTo(game.map, COLLECTOR_CONVERTER);
     case "use":
       return operableTiles(game, target.on, lastTick);
     case "trap": {
@@ -263,7 +281,9 @@ function operableTiles(game: Game, target: Placed, lastTick = false): Tile[] {
   }
 }
 
-function standingTile(target: Extract<Placed, { kind: "ground-item" | "dispenser" | "healer-dispenser" }>): Tile {
+function standingTile(
+  target: Extract<Placed, { kind: "ground-item" | "dispenser" | "healer-dispenser" | "attacker-dispenser" }>,
+): Tile {
   switch (target.kind) {
     case "ground-item":
       return target.tile;
@@ -271,5 +291,7 @@ function standingTile(target: Extract<Placed, { kind: "ground-item" | "dispenser
       return DEFENDER_DISPENSER;
     case "healer-dispenser":
       return HEALER_DISPENSER;
+    case "attacker-dispenser":
+      return ATTACKER_DISPENSER;
   }
 }

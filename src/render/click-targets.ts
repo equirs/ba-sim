@@ -1,4 +1,9 @@
-import { COLLECTOR_CONVERTER, DEFENDER_DISPENSER_OBJECT, HEALER_DISPENSER_OBJECT } from "../sim/arena-layout";
+import {
+  ATTACKER_DISPENSER_OBJECT,
+  COLLECTOR_CONVERTER,
+  DEFENDER_DISPENSER_OBJECT,
+  HEALER_DISPENSER_OBJECT,
+} from "../sim/arena-layout";
 import type { Target } from "../sim/commands";
 import type { Game } from "../sim/game";
 import { Healer } from "../sim/healers/healer";
@@ -19,6 +24,13 @@ export function tileTargets(game: Game, t: Tile, player: Player): ClickTarget[] 
   }
   if (sameTile(t, COLLECTOR_CONVERTER)) {
     targets.push({ kind: "converter" });
+  }
+  if (sameTile(t, ATTACKER_DISPENSER_OBJECT)) {
+    targets.push({ kind: "attacker-dispenser" });
+  }
+  for (const group of Object.values(game.combat)) {
+    const here = group.list.filter((npc) => !npc.dying && sameTile(t, npc.position));
+    targets.push(...here.map(({ kind, id }) => ({ kind, id })));
   }
   game.participants.forEach(({ player }, index) => {
     if (sameTile(t, player.position)) {
@@ -58,7 +70,10 @@ export function clickTargetOf(target: Target): ClickTarget {
     case "hopper":
       return { kind: "egg-hopper", tile: target.tile };
     case "converter":
+    case "attacker-dispenser":
       return target;
+    case "attack":
+      return { kind: target.npc, id: target.id };
     case "use":
       return target.on.kind === "ground-item" ? { kind: "ground-items", tile: target.on.tile } : target.on;
     default:

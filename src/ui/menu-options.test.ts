@@ -35,6 +35,26 @@ describe("menu options", () => {
   });
 });
 
+describe("attacker and collector menus", () => {
+  it("offers Attack on a fighter", () => {
+    const { game } = testGame({ spawnCombatNpcs: true });
+    const [option] = menuOptions(game, [{ kind: "fighter", id: 2 }], tile(30, 30));
+    expect(menuLabel(option!)).toContain("Attack");
+    expect(option!.command).toEqual({ type: "interact", target: { kind: "attack", npc: "fighter", id: 2 } });
+  });
+
+  it("offers Take-Arrows on the attacker item machine", () => {
+    const { game } = testGame();
+    const [option] = menuOptions(game, [{ kind: "attacker-dispenser" }], tile(33, 14));
+    expect(menuLabel(option!)).toContain("Take-Arrows");
+  });
+
+  it("offers Empty on the collection bag", () => {
+    const [option] = itemOptions(["collection-bag"], 0, false);
+    expect(option!.command).toEqual({ type: "empty-bag" });
+  });
+});
+
 describe("menu options with a selected item", () => {
   it("feeds a healer its food and lists other targets without a walk", () => {
     const { game } = testGame();

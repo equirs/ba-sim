@@ -329,6 +329,10 @@ function roleCanClick(role: Role, target: ClickTarget): boolean {
     case "egg-hopper":
     case "converter":
       return role === "collector";
+    case "attacker-dispenser":
+    case "fighter":
+    case "ranger":
+      return role === "attacker";
     default:
       return false;
   }

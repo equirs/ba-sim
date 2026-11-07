@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
+import { EGG_ITEMS } from "../items";
+import type { Player } from "../player";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
 import { MAX_LOADED_EGGS } from "./cannon";
 
 const EAST_LAUNCHER = tile(40, 34);
+
+function giveEggs(player: Player): void {
+  for (const egg of EGG_ITEMS) {
+    for (let i = 0; i < 5; i++) {
+      player.inventory.add(egg);
+    }
+  }
+}
 
 describe("the egg hopper", () => {
   const EAST_HOPPER = tile(41, 34);
@@ -12,15 +22,9 @@ describe("the egg hopper", () => {
     const { game } = testGame();
     const input = new InputQueue();
     const player = game.addPlayer(tile(41, 31), "collector", input);
+    giveEggs(player);
     return { game, input, player, load: { type: "interact", target: { kind: "hopper", tile: EAST_HOPPER } } as const };
   };
-
-  it("starts a collector with 5 of each egg", () => {
-    const { player } = atHopper();
-    expect(["red-egg", "green-egg", "blue-egg"].map((egg) => player.inventory.count(egg as "red-egg"))).toEqual([
-      5, 5, 5,
-    ]);
-  });
 
   it("loads every egg the tick after the player arrives", () => {
     const { game, input, player, load } = atHopper();
@@ -51,7 +55,7 @@ describe("loaded eggs", () => {
     const { game } = testGame({ pidOrder, spawnHealers: false });
     const input = new InputQueue();
     game.addPlayer(tile(16, 16), "attacker", new InputQueue(), true);
-    game.addPlayer(tile(41, 33), "collector", input);
+    giveEggs(game.addPlayer(tile(41, 33), "collector", input));
     input.push({ type: "interact", target: { kind: "hopper", tile: tile(41, 34) } });
     game.tick();
     return game;
@@ -76,7 +80,7 @@ describe("loading with an interface open", () => {
   it("dismisses a lone interface", () => {
     const { game } = testGame();
     const input = new InputQueue();
-    game.addPlayer(tile(41, 33), "collector", input);
+    giveEggs(game.addPlayer(tile(41, 33), "collector", input));
     game.schedule.stall(game.ticks + 1, 5, "open-interface");
     input.push({ type: "interact", target: { kind: "hopper", tile: tile(41, 34) } });
     game.tick();
@@ -89,6 +93,7 @@ describe("loading during a stall", () => {
     const { game } = testGame({ spawnHealers: false });
     const input = new InputQueue();
     const player = game.addPlayer(tile(41, 33), "collector", input);
+    giveEggs(player);
     game.cannon.load("red", alreadyLoaded);
     game.tick();
     game.schedule.stall(game.ticks + 1, 2);

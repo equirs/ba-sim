@@ -110,6 +110,8 @@ export function highlightedTarget(target: Target): UseOn | null {
       return { kind: "egg-launcher", tile: target.tile };
     case "hopper":
     case "converter":
+    case "attacker-dispenser":
+    case "attack":
       return null;
     default:
       return target;

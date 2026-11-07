@@ -7,8 +7,10 @@ import { targetTile } from "../sim/interactions";
 import { Camera, type Point } from "./camera";
 import { tileTargets } from "./click-targets";
 import { eggPlace } from "./egg-flights";
+import { paintCombatNpcs } from "./combat-npc-painter";
 import { paintHealers } from "./healer-painter";
 import { paintGroundItems } from "./ground-painter";
+import { drawnGroundItems } from "./ground-stacks";
 import { paintHighlights } from "./highlight-painter";
 import { actorAlong, positionAlong } from "./interpolate";
 import { paintMap } from "./map-painter";
@@ -58,7 +60,7 @@ export class CanvasRenderer implements GameView {
     if (options.outlineDamagedTraps) {
       trapOutlines(game.traps).forEach(({ tile, color }) => this.outlineTile(tile, color));
     }
-    paintGroundItems(ctx, camera, game.ground.all(), options.showFoodQuality);
+    paintGroundItems(ctx, camera, drawnGroundItems(game, player), options.showFoodQuality);
     paintHighlights(ctx, camera, game, frame.highlights);
     if (hoveredTile !== null) {
       this.outlineTile(hoveredTile, PALETTE.hover);
@@ -84,6 +86,7 @@ export class CanvasRenderer implements GameView {
     this.drawPlayer(playerAt, PALETTE.player);
     paintRunners(ctx, camera, game, { progress, showState: options.showRunnerState });
     paintHealers(ctx, camera, { ...frame, showCounts: options.showHealerCounts });
+    paintCombatNpcs(ctx, camera, game, frame.progress);
     this.drawEggs(game, frame.progress);
   }
 

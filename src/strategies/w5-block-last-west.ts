@@ -1,4 +1,5 @@
 import { teammateScript } from "ba-sim";
+import { attackCombatNpcs, takeArrows } from "ba-sim/strats";
 import { FIGHTER_CAVE, HIDDEN_RUN, WEST_MOVEMENT_END } from "ba-sim/tiles";
 
 const LAST_RUNNER = 5;
@@ -10,10 +11,12 @@ export default teammateScript({
   role: "attacker",
   waves: [5],
   *run(a) {
+    yield* takeArrows(a);
     yield* a.walkTo(HIDDEN_RUN);
     yield* a.walkTo(FIGHTER_CAVE);
-    yield* a.waitUntil(() => a.game.runner(LAST_RUNNER) !== undefined);
+    yield* attackCombatNpcs(a, () => a.game.runner(LAST_RUNNER) !== undefined);
     yield* a.walkTo(WEST_MOVEMENT_END);
     a.note("attacker blocking");
+    yield* attackCombatNpcs(a);
   },
 });

@@ -199,7 +199,7 @@ describe("the 1x 54s", () => {
   });
 
   it("lands a missed 30.0 food at 30.6 when the healer acts before the scroller, ending at 54.0", () => {
-    const last = { ...options, seed: 4, pidOrder: "scroller-last" } as const;
+    const last = { ...options, seed: 1, pidOrder: "scroller-last" } as const;
     const result = play(last, ["s", "s", "s", "s", "s"], missThirtyFood);
     expect(result.notes.map((note) => note.label)).toContain("landed the 24s's last first call food at 30.6");
     expect(result.waveEndTick).toBe(waveTick(54.0));

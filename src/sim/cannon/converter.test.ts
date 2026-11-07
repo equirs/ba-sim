@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
+import { EGG_ITEMS } from "../items";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
 
@@ -9,6 +10,11 @@ function nextToConverter(standing = true) {
   const { game } = testGame();
   const input = new InputQueue();
   const player = game.addPlayer(tile(36, standing ? 15 : 16), "collector", input);
+  for (const egg of EGG_ITEMS) {
+    for (let i = 0; i < 5; i++) {
+      player.inventory.add(egg);
+    }
+  }
   game.tick();
   game.cannonRng.nextInt = () => 84;
   return { game, input, player };

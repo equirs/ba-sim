@@ -25,6 +25,7 @@ import { animatedMesh, type CacheAnimations, type CacheModels } from "./cache-mo
 import type { Clickable } from "./clickbox";
 import type { Label } from "./labels";
 import type { Animator } from "./model-animations";
+import { CombatNpcMeshes } from "./combat-npc-meshes";
 import { Pool } from "./pool";
 import { capsule } from "./stand-ins";
 import { EggMeshes } from "./egg-meshes";
@@ -81,11 +82,13 @@ export class Units {
   private readonly turning = new ActorTurning();
   private readonly puffs: SprayPuffs;
   private readonly eggs = new EggMeshes();
+  private readonly combat: CombatNpcMeshes;
 
   constructor(models: CacheModels, animations: CacheAnimations) {
     const { runner, healer } = models;
     this.puffs = new SprayPuffs(models, animations);
-    this.group.add(this.puffs.group, this.eggs.group);
+    this.combat = new CombatNpcMeshes(models, animations);
+    this.group.add(this.puffs.group, this.eggs.group, this.combat.group);
     this.healers = new Pool(this.group, () => {
       if (healer === undefined) {
         return capsule(0.3, HEALER_HEIGHT, PALETTE.healer);
@@ -114,7 +117,7 @@ export class Units {
 
   /** Returns the healers and runners, whose hidden models take no clicks but can still be outlined. */
   get clickables(): readonly Clickable[] {
-    return this.npcClickables;
+    return [...this.npcClickables, ...this.combat.clickables];
   }
 
   /** Returns a healer's height for its overhead graphics, frozen while a stack hides it. */
@@ -158,6 +161,7 @@ export class Units {
       new Map(healers.filter(({ body }) => body.visible).map(({ healer, body }) => [healer, body])),
     );
     this.eggs.update(game, frame.progress, frame.terrain);
+    this.combat.update(game, frame.progress, frame.terrain);
     this.npcClickables = [...order].reverse().map((npc) => ({
       mesh: bodies.get(npc)!,
       target: { kind: npc instanceof Healer ? "healer" : "runner", id: npc.id },

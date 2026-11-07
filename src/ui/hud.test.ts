@@ -17,11 +17,14 @@ describe("side panel info", () => {
     expect(callText(healer.game, healer.player)).toMatch(/^Poisoned /);
   });
 
+  it("shows a collector the egg color called", () => {
+    const { game, player } = seated("collector");
+    expect(callText(game, player)).toMatch(/ egg$/);
+  });
+
   it("shows no call for roles whose calls aren't simulated", () => {
-    for (const role of ["attacker", "collector"] as const) {
-      const { game, player } = seated(role);
-      expect(callText(game, player)).toBe("–");
-    }
+    const { game, player } = seated("attacker");
+    expect(callText(game, player)).toBe("–");
   });
 
   it("shows the scroller's stall until it ends", () => {

@@ -11,7 +11,8 @@ import {
   type TeammateScriptInfo,
 } from "../sim/scripting/script-info";
 import type { Team, Teammate } from "../sim/scripting/scripted-game";
-import { seatLabel, seatsOf, type ScrollOrder, type Seat, type TeammateSeat } from "../sim/scroll-order";
+import { SEAT_ROLES, seatLabel, seatsOf, type ScrollOrder, type Seat, type TeammateSeat } from "../sim/scroll-order";
+import standInAttacker from "../strategies/stand-in-attacker";
 import type { Tile } from "../sim/tile";
 import { required } from "./dom";
 import { IDLE, scriptOptions } from "./script-options";
@@ -104,6 +105,11 @@ export class TeamSelect {
       const script = picked === null ? null : scriptOf(picked.info as TeammateScriptInfo, picked.params);
       return script === null ? [] : [{ seat: seat as TeammateSeat, script }];
     });
+    const attacking = teammates.some(({ seat }) => SEAT_ROLES[seat] === "attacker");
+    // without an attacker, fighters and rangers would keep the wave from ending
+    if (!attacking && seatsOf(scrollOrder).includes("2nd attacker")) {
+      teammates.push({ seat: "2nd attacker", script: scriptOf(standInAttacker) });
+    }
     return {
       scrollOrder,
       ...(defender === null ? {} : { script: scriptOf(defender.info as DefenderScriptInfo, defender.params) }),

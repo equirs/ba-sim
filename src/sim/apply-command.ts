@@ -1,3 +1,4 @@
+import { emptyBag } from "./cannon/egg-pickup";
 import { shootEgg } from "./cannon/shoot";
 import type { Command } from "./commands";
 import { destroy, drop } from "./defender-actions";
@@ -5,7 +6,22 @@ import type { Game } from "./game";
 import { alch } from "./healer-actions";
 import { NOTHING_INTERESTING, startInteraction } from "./interactions";
 import type { Player } from "./player";
+import { STALLS, stallTicks, type StallName } from "./stalls";
 import { EMOTE_STALL_TICKS } from "./timings";
+
+/** Starts a stall. The player's steps are still last tick's here, which tells whether they started it while moving. */
+export function applyStall(game: Game, player: Player, name: StallName, scroller: boolean): void {
+  const ticks = stallTicks(name, player.stepsThisTick.length > 0);
+  if (!STALLS[name].keepsDestination) {
+    player.stop();
+    player.interaction = null;
+  }
+  player.activity = { kind: "stall", finishesOn: game.ticks + ticks - 1 };
+  if (scroller) {
+    game.scrollerStall = name;
+    game.schedule.stall(game.ticks, ticks, STALLS[name].kind);
+  }
+}
 
 /** Applies a player's command on their turn. */
 export function applyCommand(game: Game, player: Player, command: Command): void {
@@ -23,6 +39,9 @@ export function applyCommand(game: Game, player: Player, command: Command): void
       break;
     case "destroy":
       destroy(player, command.slot);
+      break;
+    case "empty-bag":
+      emptyBag(game, player);
       break;
     case "swap":
       player.inventory.swap(command.from, command.to);

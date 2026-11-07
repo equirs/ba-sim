@@ -1,7 +1,10 @@
 import type { GroundItem } from "../sim/ground-items";
-import { isFood, type ItemKind } from "../sim/items";
+import type { Game } from "../sim/game";
+import { EGG_ITEMS, isEgg, isFood, type ItemKind } from "../sim/items";
+import type { Player } from "../sim/player";
 import type { Tile } from "../sim/tile";
-import { PALETTE } from "./palette";
+import { ITEM_COLORS, PALETTE } from "./palette";
+import type { TextRun } from "./runner-state";
 
 // each kind's quarter of the tile as [column, row] from the north-west, so a stack of mixed food stays readable
 export const QUARTERS: Record<ItemKind, readonly [number, number]> = {
@@ -15,11 +18,23 @@ export const QUARTERS: Record<ItemKind, readonly [number, number]> = {
   "red-egg": [1, 1],
   "green-egg": [1, 1],
   "blue-egg": [1, 1],
+  "bullet-arrow": [1, 1],
+  "field-arrow": [1, 1],
+  "blunt-arrow": [1, 1],
+  "barbed-arrow": [1, 1],
+  "collector-horn": [1, 1],
+  "collection-bag": [1, 1],
   vial: [1, 1],
   logs: [1, 1],
   hammer: [1, 1],
   horn: [1, 1],
 };
+
+/** The egg counts shown over a tile. */
+export interface EggLabel {
+  readonly tile: Tile;
+  readonly runs: readonly TextRun[];
+}
 
 export interface GroundStack {
   readonly kind: ItemKind;
@@ -40,6 +55,36 @@ export function groundStacks(items: readonly GroundItem[]): GroundStack[] {
     const { kind, tile } = stack[0]!;
     return { kind, tile, count: stack.length, quality: qualityColor(stack) };
   });
+}
+
+/** Returns a label for each tile with more than one egg: its counts in red, green, blue order, leaving out colors with none. */
+export function eggLabels(items: readonly GroundItem[]): EggLabel[] {
+  const tiles = new Map<string, GroundItem[]>();
+  for (const item of items.filter(({ kind }) => isEgg(kind))) {
+    const key = `${item.tile.x},${item.tile.y}`;
+    tiles.set(key, [...(tiles.get(key) ?? []), item]);
+  }
+  return [...tiles.values()]
+    .filter((eggs) => eggs.length > 1)
+    .map((eggs) => ({ tile: eggs[0]!.tile, runs: eggRuns(eggs) }));
+}
+
+function eggRuns(eggs: readonly GroundItem[]): TextRun[] {
+  const counts = EGG_ITEMS.map((egg) => ({ egg, count: eggs.filter(({ kind }) => kind === egg).length }));
+  return counts
+    .filter(({ count }) => count > 0)
+    .map(({ egg, count }) => ({ text: String(count), color: ITEM_COLORS[egg] }));
+}
+
+/** Returns the floor items to draw for the player. Eggs are the collector's concern, though others can still click them. */
+export function drawnGroundItems(game: Game, player: Player): readonly GroundItem[] {
+  const items = game.ground.all();
+  return seesEggs(game, player) ? items : items.filter(({ kind }) => !isEgg(kind));
+}
+
+/** Returns whether the player's role picks up eggs. */
+export function seesEggs(game: Game, player: Player): boolean {
+  return game.participants.find((seat) => seat.player === player)?.role === "collector";
 }
 
 function qualityColor(stack: readonly GroundItem[]): string | null {

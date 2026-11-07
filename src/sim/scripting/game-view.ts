@@ -1,11 +1,12 @@
 import { penanceStep } from "../penance-step";
 import type { LoadedEgg } from "../cannon/cannon";
+import type { CombatNpcView } from "./module/core/api";
 import type { TrapName } from "../commands";
 import type { Game, Role } from "../game";
 import type { GroundItem } from "../ground-items";
 import type { Healer, HealerTarget } from "../healers/healer";
 import { nextDestination } from "../healers/healer-ai";
-import type { Food, ItemKind, PoisonFood } from "../items";
+import type { EggItem, Food, ItemKind, PoisonFood } from "../items";
 import { npcCanSee } from "../map/line-of-sight";
 import type { Player } from "../player";
 import type { Runner } from "../runners/runner";
@@ -21,6 +22,10 @@ export class GameView implements BaSim.GameView {
 
   constructor(game: Game) {
     this.#game = game;
+  }
+
+  get eggCall(): EggItem {
+    return this.#game.eggCall;
   }
 
   get stallEndsOn(): number | null {
@@ -53,6 +58,17 @@ export class GameView implements BaSim.GameView {
 
   get healers(): HealerView[] {
     return this.#game.healers.list.map((healer) => viewHealer(this.#game, healer));
+  }
+
+  get combatNpcs(): CombatNpcView[] {
+    const { fighter, ranger } = this.#game.combat;
+    return [...fighter.list, ...ranger.list].map(({ kind, id, position, hitpoints, dying }) => ({
+      kind,
+      id,
+      position,
+      hitpoints,
+      dying,
+    }));
   }
 
   get healersKilled(): number {

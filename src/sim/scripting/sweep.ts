@@ -16,6 +16,7 @@ export interface SweepOptions extends ScriptedWave {
   /** Forced healer choices, e.g. one of HEALER_SCENARIOS. */
   readonly healerControl?: HealerControl;
   readonly pidOrder?: PidOrder;
+  readonly spawnCombatNpcs?: boolean;
 }
 
 export interface SweepResult {
@@ -95,6 +96,7 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
       runnerMovements: movements,
       ...(options.healerControl === undefined ? {} : { healerControl: options.healerControl }),
       ...(options.pidOrder === undefined ? {} : { pidOrder: options.pidOrder }),
+      ...(options.spawnCombatNpcs === undefined ? {} : { spawnCombatNpcs: options.spawnCombatNpcs }),
     },
     teamPlays(options),
     options.scrollOrder,

@@ -18,6 +18,12 @@ const ITEMS: readonly ItemKind[] = [
   "red-egg",
   "green-egg",
   "blue-egg",
+  "bullet-arrow",
+  "field-arrow",
+  "blunt-arrow",
+  "barbed-arrow",
+  "collector-horn",
+  "collection-bag",
 ];
 // the arenas of waves 1-9 and wave 10, whose minimaps the minimap export writes
 const MINIMAP_REGIONS = [arenaRegion(1), arenaRegion(10)];

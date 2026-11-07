@@ -17,12 +17,12 @@ export type EggColor = "red" | "green";
 /** The eggs a hopper takes, which include blue though it can't be fired yet. */
 export type LoadedEgg = EggColor | "blue";
 /** The kind of penance a shot aims at. */
-export type EggAim = "runner" | "healer";
+export type EggAim = "runner" | "healer" | "fighter" | "ranger";
 
 /** What the healer dispenser's Take options hand out. */
 export type HealerStock = PoisonFood | "vial";
 
-export type ItemKind = Food | PoisonFood | "horn" | "healer-horn" | "vial" | "logs" | "hammer" | "red-egg" | "green-egg" | "blue-egg";
+export type ItemKind = Food | PoisonFood | "horn" | "healer-horn" | "vial" | "logs" | "hammer" | "red-egg" | "green-egg" | "blue-egg" | "bullet-arrow" | "field-arrow" | "blunt-arrow" | "barbed-arrow" | "collector-horn" | "collection-bag";
 
 /** A direction a runner can move freely in, away from the trail. */
 export type Direction = "south" | "west" | "east";
@@ -86,6 +86,9 @@ export type Target =
   | { readonly kind: "hopper"; readonly tile: Tile }
   /** The collector converter, which changes the color of the eggs held. */
   | { readonly kind: "converter" }
+  | { readonly kind: "attacker-dispenser" }
+  /** A placeholder for combat: a shot that always kills the fighter or ranger, given arrows. */
+  | { readonly kind: "attack"; readonly npc: CombatKind; readonly id: number }
   /** Using an item that has no effect on the target, e.g. worms on a teammate. */
   | { readonly kind: "use"; readonly item: ItemKind; readonly on: UseOn };
 
@@ -116,6 +119,7 @@ export type Command =
   | { readonly type: "drop"; readonly slot: number }
   | { readonly type: "destroy"; readonly slot: number }
   | { readonly type: "swap"; readonly from: number; readonly to: number }
+  | { readonly type: "empty-bag" }
   /** Uses one inventory item on another. */
   | { readonly type: "use-item"; readonly from: number; readonly to: number }
   /** Casts alchemy on an inventory item. A healer's horn gives 0 gp, so this frees its slot. */
@@ -145,6 +149,18 @@ export interface RunnerView {
   readonly ticksStandingStill: number;
   readonly freeMovements: readonly Direction[];
   readonly spawnedOn: number;
+}
+
+export type CombatKind = "fighter" | "ranger";
+
+/** A penance fighter or ranger. */
+export interface CombatNpcView {
+  readonly kind: CombatKind;
+  /** The spawn order among its kind, from 1. */
+  readonly id: number;
+  readonly position: Tile;
+  readonly hitpoints: number;
+  readonly dying: boolean;
 }
 
 /** A penance healer's target: a player's tile, or a runner by its spawn order. */
@@ -221,9 +237,13 @@ export interface GameView {
    * ```
    */
   readonly healers: HealerView[];
+  /** The fighters and rangers on the floor, dying ones included. */
+  readonly combatNpcs: CombatNpcView[];
   readonly healersKilled: number;
   /** The eggs of a color both launchers share, which a shot takes out 4 ticks later unless the scroller is stalled. */
   eggsLoaded(color: LoadedEgg): number;
+  /** The egg color called for the collector. An egg of another color explodes when taken. */
+  readonly eggCall: "red-egg" | "green-egg" | "blue-egg";
   /** The tick after the scroller's latest stall, or null before their first. */
   readonly stallEndsOn: number | null;
   /** How many healers the wave has in all, reserves included. */
@@ -310,6 +330,12 @@ export interface Clicks {
   drop(kind: ItemKind, count?: number): Command[];
   /** Returns a click that walks to an egg hopper and loads every egg that fits. */
   loadHopper(at: Tile): Command;
+  /** Returns a click on the collection bag, which moves its eggs into the inventory. */
+  emptyBag(): Command;
+  /** Returns a click that walks to the attacker item machine and takes arrows. */
+  takeArrows(): Command;
+  /** Returns a click that walks into range of a fighter or ranger and kills it, given arrows. */
+  attack(npc: CombatNpcView): Command;
   /** Returns a click that walks to the collector converter and converts the eggs held. */
   convertEggs(): Command;
   /** Returns a click that walks to an egg launcher and opens its menu. */
@@ -438,6 +464,8 @@ export interface PlayerApi {
    * ```
    */
   shoot(launcher: Tile, egg: EggColor, at: EggAim): ScriptSteps;
+  /** Puts 5 of each egg in the inventory, a placeholder for a strat whose collector has no pickup route yet. */
+  standInEggs(): void;
   /**
    * Waits until the player's true tile is the tile, e.g. to drop food that lands a step further along the path. Fails
    * the script after 300 ticks.

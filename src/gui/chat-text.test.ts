@@ -47,4 +47,11 @@ describe("wrapChatText", () => {
   it("leaves color tags out of the measure", () => {
     expect(wrapChatText(font, "<col=ffffff>aaa</col> bbb", 35)).toEqual(["<col=ffffff>aaa</col> bbb"]);
   });
+
+  it("reads the red highlight on fighter and ranger messages", () => {
+    const text = "All of the Penance @mes_hl_red@Fighters</col> have been killed! @mes_hl_red@[30.0]</col>";
+    const runs = chatRuns(text, "#000000", true);
+    expect(runs.map((run) => run.text).join("")).toBe("All of the Penance Fighters have been killed! [30.0]");
+    expect(runs.filter(({ color }) => color === "#ff3045").map((run) => run.text)).toEqual(["Fighters", "[30.0]"]);
+  });
 });

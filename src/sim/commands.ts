@@ -1,3 +1,4 @@
+import type { CombatKind } from "./combat-npcs/combat-npc";
 import type { EggColor } from "./cannon/cannon";
 import type { EggAim } from "./cannon/egg-targets";
 import type { Food, HealerStock, ItemKind, PoisonFood } from "./items";
@@ -46,6 +47,9 @@ export type Target =
   | { readonly kind: "hopper"; readonly tile: Tile }
   /** The collector converter, which changes the color of the eggs held. */
   | { readonly kind: "converter" }
+  | { readonly kind: "attacker-dispenser" }
+  /** A placeholder for combat: a shot that always kills the fighter or ranger, given arrows. */
+  | { readonly kind: "attack"; readonly npc: CombatKind; readonly id: number }
   /** Using an item that has no effect on the target, e.g. worms on a teammate. */
   | { readonly kind: "use"; readonly item: ItemKind; readonly on: UseOn };
 
@@ -56,6 +60,7 @@ export type Command =
   | { readonly type: "drop"; readonly slot: number }
   | { readonly type: "destroy"; readonly slot: number }
   | { readonly type: "swap"; readonly from: number; readonly to: number }
+  | { readonly type: "empty-bag" }
   /** Uses one inventory item on another. */
   | { readonly type: "use-item"; readonly from: number; readonly to: number }
   /** Casts alchemy on an inventory item. */

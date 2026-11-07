@@ -101,6 +101,8 @@ function clickSource(game: Game, defender: boolean, command: Exclude<Command, { 
       return "d.clicks.toggleRun()";
     case "destroy":
       return `{ type: "destroy", slot: ${command.slot} }`;
+    case "empty-bag":
+      return "d.clicks.emptyBag()";
     case "swap":
       return `{ type: "swap", from: ${command.from}, to: ${command.to} }`;
     case "use-item":
@@ -129,7 +131,9 @@ function targetSource(game: Game, defender: boolean, target: Target): string {
   }
 }
 
-function collectorObjectSource(target: Extract<Target, { kind: "launcher" | "hopper" | "converter" }>): string {
+function collectorObjectSource(
+  target: Extract<Target, { kind: "launcher" | "hopper" | "converter" | "attacker-dispenser" | "attack" }>,
+): string {
   switch (target.kind) {
     case "launcher":
       return `d.clicks.openLauncher(${tileSource(target.tile)})`;
@@ -137,6 +141,10 @@ function collectorObjectSource(target: Extract<Target, { kind: "launcher" | "hop
       return `d.clicks.loadHopper(${tileSource(target.tile)})`;
     case "converter":
       return "d.clicks.convertEggs()";
+    case "attacker-dispenser":
+      return "d.clicks.takeArrows()";
+    case "attack":
+      return `d.clicks.attack(${JSON.stringify({ kind: target.npc, id: target.id })})`;
   }
 }
 

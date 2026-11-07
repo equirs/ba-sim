@@ -209,7 +209,7 @@ describe("60s wave 6", () => {
 
   it("picks one stall for a wave that would miss 60.0, and holds the check for the last death", () => {
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
-    const result = play({ ...random, seed: 47 }, ["s", "s", "s", "s", "s", "s"]);
+    const result = play({ ...random, seed: 10 }, ["s", "s", "s", "s", "s", "s"]);
     expect(result.notes.filter((note) => note.label.startsWith("extended"))).toHaveLength(1);
     expect(result.waveEndTick).toBe(result.healersDeadTick);
     expect(waveSeconds(result.waveEndTick!)).toBeLessThan(66);

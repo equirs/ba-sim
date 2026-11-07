@@ -1,3 +1,4 @@
+import type { CombatKind } from "../combat-npcs/combat-npc";
 import type { EggColor } from "../cannon/cannon";
 import type { EggAim } from "../cannon/egg-targets";
 import type { Command, TrapName } from "../commands";
@@ -52,6 +53,18 @@ export class Clicks implements BaSim.Clicks {
 
   loadHopper(at: Tile): Command {
     return { type: "interact", target: { kind: "hopper", tile: at } };
+  }
+
+  emptyBag(): Command {
+    return { type: "empty-bag" };
+  }
+
+  takeArrows(): Command {
+    return { type: "interact", target: { kind: "attacker-dispenser" } };
+  }
+
+  attack({ kind, id }: { readonly kind: CombatKind; readonly id: number }): Command {
+    return { type: "interact", target: { kind: "attack", npc: kind, id } };
   }
 
   convertEggs(): Command {

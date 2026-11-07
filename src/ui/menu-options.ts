@@ -1,5 +1,5 @@
 import type { ClickTarget } from "../render/view";
-import type { AlchSpell, Command, TrapName, UseOn } from "../sim/commands";
+import type { AlchSpell, Command, TrapName, UseOn, Target as InteractTarget } from "../sim/commands";
 import type { Game } from "../sim/game";
 import { isFood, isPoisonFood, ITEM_NAMES, type Food, type HealerStock, type ItemKind } from "../sim/items";
 import type { Tile } from "../sim/tile";
@@ -125,8 +125,11 @@ export function itemOptions(
   if (selectedSlot !== null) {
     return useOnItemOptions(slots, selectedSlot, slot);
   }
-  if (item === null || item === undefined || item === "horn" || item === "healer-horn") {
+  if (item === null || item === undefined || HORNS.includes(item)) {
     return [];
+  }
+  if (item === "collection-bag") {
+    return [{ action: "Empty", target: { name: ITEM_NAMES[item], kind: "item" }, command: { type: "empty-bag" } }];
   }
   const target = { name: ITEM_NAMES[item], kind: "item" } as const;
   const use: MenuOption = { action: "Use", target, command: null, useSlot: slot };
@@ -156,8 +159,22 @@ function useOnItemOptions(slots: readonly (ItemKind | null)[], from: number, to:
   ];
 }
 
+const HORNS: readonly ItemKind[] = ["horn", "healer-horn", "collector-horn"];
+
+type NoUseTarget = Extract<
+  ClickTarget,
+  { kind: "egg-hopper" | "converter" | "attacker-dispenser" | "fighter" | "ranger" }
+>;
+
+function takesNoUsedItems(target: ClickTarget): target is NoUseTarget {
+  return ["egg-hopper", "converter", "attacker-dispenser", "fighter", "ranger"].includes(target.kind);
+}
+
 // a line for each thing the target holds. Only a healer's food on a penance healer does anything
 function useOptions(game: Game, target: ClickTarget, item: ItemKind): MenuOption[] {
+  if (takesNoUsedItems(target)) {
+    return [];
+  }
   const line = (name: string, kind: MenuTarget["kind"], on: UseOn): MenuOption => ({
     action: "Use",
     using: ITEM_NAMES[item],
@@ -189,9 +206,6 @@ function useOptions(game: Game, target: ClickTarget, item: ItemKind): MenuOption
       return [line("Penance Runner", "npc", target)];
     case "egg-launcher":
       return [line("Egg launcher", "npc", target)];
-    case "egg-hopper":
-    case "converter":
-      return [];
     case "player":
       return [line(playerName(game, target.index), "player", target)];
     case "object":
@@ -205,7 +219,34 @@ function playerName(game: Game, index: number): string {
   return role.charAt(0).toUpperCase() + role.slice(1);
 }
 
+function singleLine(target: NoUseTarget | Extract<ClickTarget, { kind: "egg-launcher" }>): MenuOption {
+  const object = (action: string, name: string, command: InteractTarget): MenuOption => ({
+    action,
+    target: { name, kind: "object" },
+    command: { type: "interact", target: command },
+  });
+  switch (target.kind) {
+    case "egg-launcher":
+      return object("Shoot", "Egg launcher", { kind: "launcher", tile: target.tile });
+    case "egg-hopper":
+      return object("Load", "Egg hopper", { kind: "hopper", tile: target.tile });
+    case "converter":
+      return object("Convert", "Collector Converter", target);
+    case "attacker-dispenser":
+      return object("Take-Arrows", "Attacker item machine", target);
+    default:
+      return {
+        action: "Attack",
+        target: { name: target.kind === "fighter" ? "Penance Fighter" : "Penance Ranger", kind: "npc" },
+        command: { type: "interact", target: { kind: "attack", npc: target.kind, id: target.id } },
+      };
+  }
+}
+
 function targetLines(game: Game, target: ClickTarget, takeMeatBelowWorms: boolean): TargetLines {
+  if (takesNoUsedItems(target)) {
+    return { actions: [singleLine(target)] };
+  }
   switch (target.kind) {
     case "ground-items":
       return {
@@ -222,35 +263,7 @@ function targetLines(game: Game, target: ClickTarget, takeMeatBelowWorms: boolea
     case "trap":
       return { actions: fixOptions(game, target.trap) };
     case "egg-launcher":
-      return {
-        actions: [
-          {
-            action: "Shoot",
-            target: { name: "Egg launcher", kind: "object" },
-            command: { type: "interact", target: { kind: "launcher", tile: target.tile } },
-          },
-        ],
-      };
-    case "egg-hopper":
-      return {
-        actions: [
-          {
-            action: "Load",
-            target: { name: "Egg hopper", kind: "object" },
-            command: { type: "interact", target: { kind: "hopper", tile: target.tile } },
-          },
-        ],
-      };
-    case "converter":
-      return {
-        actions: [
-          {
-            action: "Convert",
-            target: { name: "Collector Converter", kind: "object" },
-            command: { type: "interact", target: { kind: "converter" } },
-          },
-        ],
-      };
+      return { actions: [singleLine(target)] };
     // these only take used items
     case "healer":
     case "runner":

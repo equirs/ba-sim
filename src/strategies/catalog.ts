@@ -2,6 +2,7 @@ import type { Preset } from "../sim/scripting/preset";
 import { EAST_OF_TRAP } from "../sim/scripting/module/tiles";
 import type { ScriptInfo } from "../sim/scripting/script-info";
 import collectorWaiting from "./collector-waiting";
+import standInAttacker from "./stand-in-attacker";
 import waveFiveOneOverstock from "./w5-1x-54s";
 import oneOverstockHealer from "./w5-1x-54s-healer";
 import waveOneCollBlock from "./w1-coll-block";
@@ -36,6 +37,7 @@ export const PRESETS: readonly Preset[] = [
     scrollOrder: "AAHCD",
     defender: { script: waveOneCollBlock },
     teammates: {
+      "2nd attacker": { script: standInAttacker },
       healer: { script: collBlockHealer },
       collector: { script: collBlockCollector },
     },
@@ -46,6 +48,7 @@ export const PRESETS: readonly Preset[] = [
     summary: "Def drops center food and Shir ms, blocks 2nd runner w, multikills at 24",
     scrollOrder: "AAHCD",
     defender: { script: waveOneDefBlock },
+    teammates: { "2nd attacker": { script: standInAttacker } },
   },
   {
     name: "Solo 42s",
@@ -53,6 +56,7 @@ export const PRESETS: readonly Preset[] = [
     summary: "Def no-log method, doesn't require coll to block w runners",
     scrollOrder: "AAHCD",
     defender: { script: soloWaveFour },
+    teammates: { "2nd attacker": { script: standInAttacker } },
   },
   {
     name: "Cape 45s",
@@ -73,7 +77,7 @@ export const PRESETS: readonly Preset[] = [
       "1x OS. Def east start, dips 4e to lose 18s, grabs logs, waits N of cannon to block a west 2nd runner, fake multis at 36 if a runner died by 30 and the 4th did not move east, else multis at 42 or 48, then goes to the launcher. Multis at 54 for a late last runner. Heal 2-5-2(21)-3(30) // 0-0-0-0-7, last 24s food at 30.0, or 30.6 with good PID, or 0-0-0-1-6 if it misses",
     scrollOrder: "AAHCD",
     defender: { script: waveFiveOneOverstock },
-    teammates: { healer: { script: oneOverstockHealer } },
+    teammates: { "2nd attacker": { script: standInAttacker }, healer: { script: oneOverstockHealer } },
   },
   {
     name: "57s",
@@ -84,6 +88,7 @@ export const PRESETS: readonly Preset[] = [
     defender: { script: waveSixFiftySeven },
     teammates: {
       "main attacker": { script: fiftySevenMain },
+      "2nd attacker": { script: standInAttacker },
       collector: { script: fiftySevenCollector },
       healer: { script: fiftySevenHealer },
     },
@@ -97,6 +102,7 @@ export const PRESETS: readonly Preset[] = [
     defender: { script: waveSixSixty },
     teammates: {
       "main attacker": { script: sixtySecondMain },
+      "2nd attacker": { script: standInAttacker },
       healer: { script: sixtySecondHealer },
       collector: { script: sixtySecondCollector },
     },
@@ -109,6 +115,7 @@ export const PRESETS: readonly Preset[] = [
     scrollOrder: "AAHCD",
     defender: { script: waveNineSeventyFive },
     teammates: {
+      "main attacker": { script: standInAttacker },
       collector: { script: collectorWaiting, params: { at: COLLECTOR_TILE } },
       "2nd attacker": { script: multiLastWestRunner },
     },
@@ -119,6 +126,7 @@ export const PRESETS: readonly Preset[] = [
     summary: "Reg variant of 2x Tordont. Def lures 60s healer",
     scrollOrder: "AAHCD",
     defender: { script: tordontRegTen },
+    teammates: { "2nd attacker": { script: standInAttacker } },
   },
   {
     name: "Tordont dbl",
@@ -126,6 +134,7 @@ export const PRESETS: readonly Preset[] = [
     summary: "2x OS. Runners require render to auto-multi. Def lures 54s healer",
     scrollOrder: "AAHCD",
     defender: { script: tordontDoubleTen },
+    teammates: { "2nd attacker": { script: standInAttacker } },
   },
 ];
 
