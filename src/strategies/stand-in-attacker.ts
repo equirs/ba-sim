@@ -12,6 +12,6 @@ export default teammateScript({
     yield* takeArrows(a);
     yield* a.walkTo(HIDDEN_RUN);
     yield* a.walkTo(FIGHTER_CAVE);
-    yield* attackCombatNpcs(a, () => false, true);
+    yield* attackCombatNpcs(a, { chase: true });
   },
 });

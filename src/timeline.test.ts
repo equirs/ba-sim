@@ -255,4 +255,24 @@ describe("Timeline", () => {
     expect(timeline.game.ticks).toBe(10);
     expect(timeline.latestTick).toBe(30);
   });
+
+  it("replays a preset's wave exactly as it played, eggs included", () => {
+    const options = {
+      ...OPTIONS,
+      wave: 6,
+      seed: 3,
+      runnerMovements: ["s", "s", "s", "s", "s", "s"],
+      spawnCombatNpcs: true,
+    };
+    const timeline = new Timeline(options);
+    const last = timeline.restart(options, presetWave(preset("57s")))!.ticks;
+    timeline.seek(last);
+    const played = timeline.game.healers.deathTicks();
+    timeline.seek(last - 1);
+    timeline.seek(last);
+    expect(timeline.game.healers.deathTicks()).toEqual(played);
+    timeline.seek(last - 1);
+    const replayed = timeline.game.healers.deathTicks();
+    expect(replayed).toEqual(played.map((tick) => (tick !== null && tick <= last - 1 ? tick : null)));
+  });
 });

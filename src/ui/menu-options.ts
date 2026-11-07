@@ -8,6 +8,8 @@ import type { Tile } from "../sim/tile";
 export interface MenuTarget {
   readonly name: string;
   readonly kind: "item" | "object" | "npc" | "player" | "tile" | "spell";
+  /** A color that replaces the kind's. */
+  readonly color?: string;
 }
 
 /** A menu line's words: what it does, and what to, if anything. */
@@ -36,6 +38,10 @@ export interface MenuContext {
   readonly selected?: ItemKind | null;
   /** Whether the healer dispenser's Take-Meat sits below Take-Worms instead of last. */
   readonly takeMeatBelowWorms?: boolean;
+  /** The called egg, whose Take line takes its color. */
+  readonly calledEgg?: ItemKind | null;
+  /** Merges Take lines of one kind of item, e.g. "Take Red egg x 2". */
+  readonly collapseGroundItems?: boolean;
 }
 
 const DEFENDER_MACHINE = "Defender item machine";
@@ -92,10 +98,11 @@ export function menuOptions(
   game: Game,
   targets: readonly ClickTarget[],
   t: Tile | null,
-  { selected = null, takeMeatBelowWorms = false }: MenuContext = {},
+  context: MenuContext = {},
 ): MenuOption[] {
+  const { selected = null } = context;
   const lines = targets.map((target) =>
-    selected === null ? targetLines(game, target, takeMeatBelowWorms) : { actions: useOptions(game, target, selected) },
+    selected === null ? targetLines(game, target, context) : { actions: useOptions(game, target, selected) },
   );
   // the client offers no walk while an item is selected, and a click off a target cancels it
   const walk: MenuOption[] =
@@ -243,23 +250,44 @@ function singleLine(target: NoUseTarget | Extract<ClickTarget, { kind: "egg-laun
   }
 }
 
-function targetLines(game: Game, target: ClickTarget, takeMeatBelowWorms: boolean): TargetLines {
+// the colors BA Minigame's menu highlight gives each egg
+const EGG_MENU_COLORS: Partial<Record<ItemKind, string>> = {
+  "red-egg": "#ff2323",
+  "green-egg": "#00ff00",
+  "blue-egg": "#3c7cf0",
+};
+
+function takeLines(game: Game, at: Tile, { calledEgg = null, collapseGroundItems = false }: MenuContext): MenuOption[] {
+  const items = game.ground.at(at);
+  const shown = collapseGroundItems
+    ? items.filter((item, i) => items.findIndex(({ kind }) => kind === item.kind) === i)
+    : items;
+  return shown.map(({ kind }) => {
+    const count = items.filter((item) => item.kind === kind).length;
+    const color = kind === calledEgg ? EGG_MENU_COLORS[kind] : undefined;
+    return {
+      action: "Take",
+      target: {
+        name: collapseGroundItems && count > 1 ? `${ITEM_NAMES[kind]} x ${count}` : ITEM_NAMES[kind],
+        kind: "item",
+        ...(color === undefined ? {} : { color }),
+      },
+      command: { type: "interact", target: { kind: "ground-item", tile: at, item: kind } },
+    };
+  });
+}
+
+function targetLines(game: Game, target: ClickTarget, context: MenuContext): TargetLines {
   if (takesNoUsedItems(target)) {
     return { actions: [singleLine(target)] };
   }
   switch (target.kind) {
     case "ground-items":
-      return {
-        actions: game.ground.at(target.tile).map((item) => ({
-          action: "Take",
-          target: { name: ITEM_NAMES[item.kind], kind: "item" },
-          command: { type: "interact", target: { kind: "ground-item", tile: target.tile, item: item.kind } },
-        })),
-      };
+      return { actions: takeLines(game, target.tile, context) };
     case "dispenser":
       return defenderDispenserLines();
     case "healer-dispenser":
-      return healerDispenserLines(takeMeatBelowWorms);
+      return healerDispenserLines(context.takeMeatBelowWorms ?? false);
     case "trap":
       return { actions: fixOptions(game, target.trap) };
     case "egg-launcher":

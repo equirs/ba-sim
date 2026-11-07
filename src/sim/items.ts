@@ -15,7 +15,18 @@ export type EggItem = (typeof EGG_ITEMS)[number];
 export const ARROWS = ["bullet-arrow", "field-arrow", "blunt-arrow", "barbed-arrow"] as const;
 export type Arrow = (typeof ARROWS)[number];
 
-export type ItemKind = Food | PoisonFood | "horn" | "healer-horn" | "vial" | "logs" | "hammer" | EggItem | Arrow | "collector-horn" | "collection-bag";
+export type ItemKind =
+  | Food
+  | PoisonFood
+  | "horn"
+  | "healer-horn"
+  | "vial"
+  | "logs"
+  | "hammer"
+  | EggItem
+  | Arrow
+  | "collector-horn"
+  | "collection-bag";
 
 export const ITEM_NAMES: Record<ItemKind, string> = {
   crackers: "Crackers",
@@ -39,6 +50,11 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "collector-horn": "Collector horn",
   "collection-bag": "Collection bag",
 };
+
+/** Returns the called item to highlight in the inventory, which leaves out eggs since they are only taken off the floor. */
+export function inventoryCall(called: ItemKind | null): ItemKind | null {
+  return called !== null && isEgg(called) ? null : called;
+}
 
 export function isEgg(kind: ItemKind): kind is EggItem {
   return (EGG_ITEMS as readonly string[]).includes(kind);

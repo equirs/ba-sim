@@ -1,5 +1,5 @@
 import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
-import { holdWaveEndCheck, penanceLeftToSpawn, waitForHealerOut } from "ba-sim/strats";
+import { attackCombatNpcs, holdWaveEndCheck, penanceLeftToSpawn, takeArrows, waitForHealerOut } from "ba-sim/strats";
 
 const WEST_CANNON_RUN = tile(21, 31);
 // out of the healer spawn's sight, which keeps the 36s on the collector, and close enough to keep runners rendered
@@ -17,6 +17,9 @@ const LURE_DELAY_TICKS = 2;
 // from the last spawn, which is 46.8 when the 42s comes at 42.0
 const EMOTE_DELAY_TICKS = 8;
 const STRENGTH_CAPE_TICKS = 15;
+// the walk toward the runner spawn, a tick before the stall
+const TOWARD_THE_RUNNERS = 29.4;
+const FIRST_CALL_END = 30.0;
 
 function* waitUntilTick(m: PlayerApi, tick: number): ScriptSteps {
   yield* m.waitUntil(() => m.game.tick >= tick, Infinity);
@@ -36,9 +39,19 @@ function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
   yield* holdWaveEndCheck(m, firstCheck);
 }
 
+// A shrink at 30.0 holds a first call of red or green eggs until 32.4, so the collector can take them. Blue eggs can't be
+// fired, so the collector waits for the next call instead.
+function* holdEggCall(m: PlayerApi): ScriptSteps {
+  yield* m.waitUntilTime(FIRST_CALL_END);
+  if (m.game.eggCall !== "blue-egg") {
+    yield* m.stall("shrink");
+  }
+}
+
 /**
- * Lures the 42s down the lane to where the healer player already stands to spam the 36s, then forces the wave end once
- * every healer is out. If the 36s or 42s spawn late, each step follows the actual spawn.
+ * Helps kill fighters from out of the healer spawn's sight, then lures the 42s down the lane to where the healer player
+ * already stands to spam the 36s, and forces the wave end once every healer is out. If the 36s or 42s spawn late, each step
+ * follows the actual spawn.
  */
 export default teammateScript({
   id: "w6-57s-main",
@@ -46,15 +59,16 @@ export default teammateScript({
   role: "attacker",
   waves: [6],
   *run(m) {
-    yield* m.send(m.clicks.walk(WEST_CANNON_RUN));
-    yield* m.waitUntilTime(2.4);
-    yield* m.send(m.clicks.walk(WEST_WAIT));
-    yield* m.waitUntilTime(30.0);
+    yield* takeArrows(m);
+    yield* m.walkTo(WEST_CANNON_RUN);
+    yield* m.walkTo(WEST_WAIT);
+    yield* attackCombatNpcs(m, { prefer: "fighter", done: () => m.time >= TOWARD_THE_RUNNERS });
     yield* m.send(m.clicks.walk(NEAR_RUNNER_SPAWN));
-    yield* m.waitUntilTime(36.0);
+    yield* holdEggCall(m);
+    yield* attackCombatNpcs(m, { prefer: "fighter", done: () => m.time >= 36.0 });
     yield* waitForHealerOut(m, THIRTY_SIX_SECOND);
     const thirtySix = m.game.tick;
-    yield* waitUntilTick(m, thirtySix + LURE_DELAY_TICKS);
+    yield* attackCombatNpcs(m, { prefer: "fighter", done: () => m.game.tick >= thirtySix + LURE_DELAY_TICKS });
     yield* m.send(m.clicks.walk(LURE_THE_42S));
     yield* waitUntilTick(m, thirtySix + SPAWN_INTERVAL_TICKS);
     yield* waitForHealerOut(m, FORTY_TWO_SECOND);

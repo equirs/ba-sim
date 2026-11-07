@@ -218,6 +218,8 @@
               traps</label>
             <label class="panel__check"><input type="checkbox" data-setting="message-times" checked /> Show wave time
               before game messages</label>
+            <label class="panel__check"><input type="checkbox" data-setting="hopper-eggs" checked /> Show eggs loaded in
+              hoppers</label>
             <label class="panel__row"><span class="panel__label">LOS color</span>
               <input type="color" data-setting="los-color" value="#4f7dff" /></label>
             <span class="panel__heading">Debug <span class="panel__info" role="img"
@@ -239,6 +241,16 @@
           <fieldset class="plugin__settings">
             <label class="panel__check"><input type="checkbox" data-setting="invert-yaw" /> Invert yaw</label>
             <label class="panel__check"><input type="checkbox" data-setting="invert-pitch" /> Invert pitch</label>
+          </fieldset>
+        </details>
+        <details class="plugin">
+          <summary>Ground Items<input type="checkbox" role="switch" class="plugin__switch" data-setting="plugin-ground-items"
+              aria-label="Enable Ground Items" checked /></summary>
+          <fieldset class="plugin__settings">
+            <label class="panel__check"><input type="checkbox" data-setting="called-egg" checked /> Highlight called egg
+              in menus</label>
+            <label class="panel__check"><input type="checkbox" data-setting="collapse-ground-items" checked /> Collapse
+              duplicate items in menus</label>
           </fieldset>
         </details>
         <details id="markers" class="plugin">

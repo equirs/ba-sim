@@ -27,8 +27,8 @@ const SIX_SECOND_FOODS = 6;
 const TWELVE_SECOND_FOODS = 5;
 const EIGHTEEN_SECOND_FOODS = 3;
 const TWENTY_FOUR_SECOND_FOODS = 4;
-// the collector's reds and poison finish the 36s, and these leave the 42s enough food to die by 57.0
-const THIRTY_SIX_SECOND_FOODS = 9;
+const THIRTY_SIX_SECOND_FOODS = 10;
+const THIRTY_SIX_SECOND_FOODS_WITH_EGGS = 9;
 const EIGHTEEN_SECOND_SPAWN = 18.0;
 const TWENTY_FOUR_SECOND_SPAWN = 24.0;
 // the first restock food lands 2 ticks after this, at 36.6, which leaves the takes done for the step at 38.4
@@ -119,14 +119,18 @@ function fortyTwoArrivesNextTick(h: HealerApi): boolean {
   return healer !== undefined && Math.abs(healer.nextPosition.x - x) + Math.abs(healer.nextPosition.y - y) === 1;
 }
 
+// Loaded eggs will deal the 3 damage that saves a food during the cape, before they could show as hits on the 36s.
+function thirtySixFoods(h: HealerApi): number {
+  const loaded = h.game.eggsLoaded("red") + h.game.eggsLoaded("green");
+  return loaded > 0 ? THIRTY_SIX_SECOND_FOODS_WITH_EGGS : THIRTY_SIX_SECOND_FOODS;
+}
+
 // A first food on the 42s as the main brings it up to the player starts its poison early, and each is in reach from the
 // same tile. Eggs and poison finish the 36s after its last food, so the rest go on the 42s.
 function* spamLastHealers(h: HealerApi): ScriptSteps {
-  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, THIRTY_SIX_SECOND_FOODS, () =>
-    fortyTwoArrivesNextTick(h) ? 0 : Infinity,
-  );
+  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, thirtySixFoods(h), () => (fortyTwoArrivesNextTick(h) ? 0 : Infinity));
   yield* feedWithOneClick(h, FORTY_TWO_SECOND, 1, Infinity);
-  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, THIRTY_SIX_SECOND_FOODS - foodsEaten(h, THIRTY_SIX_SECOND), Infinity);
+  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, thirtySixFoods(h) - foodsEaten(h, THIRTY_SIX_SECOND), Infinity);
   yield* feedWithOneClick(h, FORTY_TWO_SECOND, Infinity, Infinity);
 }
 

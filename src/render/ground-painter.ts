@@ -21,7 +21,7 @@ export function paintGroundItems(
 }
 
 // a small line along the tile's top edge, each count in its egg's color
-function paintEggLabel(ctx: CanvasRenderingContext2D, camera: Camera, { tile, runs }: EggLabel): void {
+export function paintEggLabel(ctx: CanvasRenderingContext2D, camera: Camera, { tile, runs }: EggLabel): void {
   const corner = camera.tileCorner(tile);
   ctx.font = `${Math.floor(camera.tileSize * EGG_LABEL_SIZE)}px system-ui, sans-serif`;
   ctx.textAlign = "left";

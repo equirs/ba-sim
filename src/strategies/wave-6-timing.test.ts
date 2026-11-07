@@ -45,10 +45,10 @@ describe("57s wave 6 lure", () => {
     });
     expect(fortyTwo).toEqual({ x: 37, y: 35 });
     expect(player).toEqual({ x: 37, y: 34 });
-    expect(result.healerDeathTicks.slice(4)).toEqual([55.2, 57.0].map(waveTick));
+    expect(result.healerDeathTicks.slice(4)).toEqual([52.8, 56.4].map(waveTick));
   });
 
-  it("ends at 57.0 with the main's stall and the collector's reds, on any healer scenario", () => {
+  it("ends at 57.0 with the main's stall and the team's eggs, on any healer scenario", () => {
     for (const healerControl of Object.values(HEALER_SCENARIOS)) {
       const result = play({ ...recorded, healerControl }, ["s", "s", "s", "s", "es", "s"]);
       expect(result.waveEndTick).toBe(waveTick(57.0));

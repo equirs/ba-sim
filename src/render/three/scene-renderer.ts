@@ -29,7 +29,7 @@ import { buildChunkLines } from "./chunk-lines";
 import { ArenaObjects, OWN_OBJECT_IDS } from "./arena-objects";
 import type { CacheAnimations, CacheModels } from "./cache-models";
 import type { ObjectNames, ObjectSizes, SceneDump } from "./client-dump";
-import { seesEggs } from "../ground-stacks";
+import { hopperEggLabels, seesEggs } from "../ground-stacks";
 import { buildClientScene } from "./client-scene";
 import { clickTargetOf } from "../click-targets";
 import { type Clickable, inClickbox, toCanvas } from "./clickbox";
@@ -71,6 +71,7 @@ interface ShownArena {
 }
 
 // writes the arena objects' depth alone, so they hide the units behind them
+const HOPPER_LABEL_HEIGHT = 1.1;
 const DEPTH_ONLY = new MeshBasicMaterial({ colorWrite: false });
 
 /**
@@ -139,6 +140,13 @@ export class SceneRenderer implements GameView {
         quality: this.options.showFoodQuality,
         eggCounts: seesEggs(game, frame.player),
       }),
+      ...(this.options.showHopperEggs
+        ? hopperEggLabels(game).map(({ tile, runs }) => ({
+            runs,
+            small: true,
+            at: terrain.tileCenter(tile, HOPPER_LABEL_HEIGHT),
+          }))
+        : []),
       ...this.units.update({
         game,
         terrain,

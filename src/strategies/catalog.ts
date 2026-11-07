@@ -17,6 +17,7 @@ import waveSixFiftySeven from "./w6-57s";
 import fiftySevenCollector from "./w6-57s-collector";
 import fiftySevenHealer from "./w6-57s-healer";
 import fiftySevenMain from "./w6-57s-main";
+import fiftySevenSecondAttacker from "./w6-57s-second-attacker";
 import waveSixSixty from "./w6-60s";
 import sixtySecondCollector from "./w6-60s-collector";
 import sixtySecondHealer from "./w6-60s-healer";
@@ -83,12 +84,12 @@ export const PRESETS: readonly Preset[] = [
     name: "57s",
     wave: 6,
     summary:
-      "3x OS. Def starts mid, hides from 36s and 42s healers. Coll lures the 36s west of the east cannon, then loads and shoots. Heal 6-5-3(21)-4(27) // 0-0-0-0-spam-spam, 4 takes and no Stock-Up, then runs north so the path lands 1n of the 36s at 45.0. Main lures the 42s down the same lane, onto the healer, and stalls with a strength cape at 46.8",
+      "3x OS. Def starts mid, hides from 36s and 42s healers. Coll grabs 1 or 2 red or green eggs by the trap, lures the 36s west of the east cannon and loads early. Heal 6-5-3(21)-4(27) // 0-0-0-0-spam-spam, 4 takes and no Stock-Up, then runs north so the path lands 1n of the 36s at 45.0, 9 foods with 3 egg damage or 10 without. Main helps with fighters, shrinks at 30 on a first red or green call, lures the 42s onto the healer and capes at 46.8. 2a focuses rangers, kills the 42 ranger from (26,40) and goes to the cannon. Everyone shoots during the cape",
     scrollOrder: "AAHCD",
     defender: { script: waveSixFiftySeven },
     teammates: {
       "main attacker": { script: fiftySevenMain },
-      "2nd attacker": { script: standInAttacker },
+      "2nd attacker": { script: fiftySevenSecondAttacker },
       collector: { script: fiftySevenCollector },
       healer: { script: fiftySevenHealer },
     },

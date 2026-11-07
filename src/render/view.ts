@@ -34,6 +34,11 @@ export interface DisplayOptions {
   showMessageTimes: boolean;
   /** Whether the marked LOS and its menu option show. */
   showMarkedLos: boolean;
+  showHopperEggs: boolean;
+  /** Whether a collector's Take line for the called egg takes the egg's color. */
+  highlightCalledEgg: boolean;
+  /** Whether Take lines of one kind of item merge, e.g. "Take Red egg x 2". */
+  collapseGroundItems: boolean;
   /** Whether tile markers, scripts' marks and the marker menu options show. */
   showGroundMarkers: boolean;
   /** Whether runners' true tiles are outlined, like RuneLite's NPC Indicators option. */

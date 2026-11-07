@@ -284,6 +284,8 @@ export interface GameView {
 
 /** What a script sees of its own player. */
 export interface PlayerView {
+  /** The eggs in a collector's collection bag. */
+  readonly bagEggs: number;
   /** The true tile. */
   readonly position: Tile;
   /** The end of the current path, if any. */
@@ -464,8 +466,6 @@ export interface PlayerApi {
    * ```
    */
   shoot(launcher: Tile, egg: EggColor, at: EggAim): ScriptSteps;
-  /** Puts 5 of each egg in the inventory, a placeholder for a strat whose collector has no pickup route yet. */
-  standInEggs(): void;
   /**
    * Waits until the player's true tile is the tile, e.g. to drop food that lands a step further along the path. Fails
    * the script after 300 ticks.

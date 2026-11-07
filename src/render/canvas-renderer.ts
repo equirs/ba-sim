@@ -9,8 +9,8 @@ import { tileTargets } from "./click-targets";
 import { eggPlace } from "./egg-flights";
 import { paintCombatNpcs } from "./combat-npc-painter";
 import { paintHealers } from "./healer-painter";
-import { paintGroundItems } from "./ground-painter";
-import { drawnGroundItems } from "./ground-stacks";
+import { paintEggLabel, paintGroundItems } from "./ground-painter";
+import { drawnGroundItems, hopperEggLabels } from "./ground-stacks";
 import { paintHighlights } from "./highlight-painter";
 import { actorAlong, positionAlong } from "./interpolate";
 import { paintMap } from "./map-painter";
@@ -61,6 +61,9 @@ export class CanvasRenderer implements GameView {
       trapOutlines(game.traps).forEach(({ tile, color }) => this.outlineTile(tile, color));
     }
     paintGroundItems(ctx, camera, drawnGroundItems(game, player), options.showFoodQuality);
+    if (options.showHopperEggs) {
+      hopperEggLabels(game).forEach((label) => paintEggLabel(ctx, camera, label));
+    }
     paintHighlights(ctx, camera, game, frame.highlights);
     if (hoveredTile !== null) {
       this.outlineTile(hoveredTile, PALETTE.hover);

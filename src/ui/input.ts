@@ -22,7 +22,10 @@ export interface ViewInputParts {
   readonly timeline: Timeline;
   readonly markers: TileMarkers;
   readonly los: LosMarker;
-  readonly display: Pick<DisplayOptions, "showGroundMarkers" | "showMarkedLos" | "takeMeatBelowWorms">;
+  readonly display: Pick<
+    DisplayOptions,
+    "showGroundMarkers" | "showMarkedLos" | "takeMeatBelowWorms" | "collapseGroundItems" | "highlightCalledEgg"
+  >;
   readonly selection: ItemSelection;
   /** The client's interface, once loaded. */
   readonly gui: () => ClientGui | null;
@@ -279,6 +282,8 @@ export class ViewInput {
     const options = menuOptions(timeline.game, targets, this.tileAt(point), {
       selected,
       takeMeatBelowWorms: this.parts.display.takeMeatBelowWorms,
+      collapseGroundItems: this.parts.display.collapseGroundItems,
+      calledEgg: this.parts.display.highlightCalledEgg ? timeline.game.calledFood(timeline.player) : null,
     });
     // alchemy only targets items, so the game view just offers walking
     if (this.parts.selection.spell !== null) {

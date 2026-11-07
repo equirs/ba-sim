@@ -6,7 +6,7 @@ import type { Healer } from "../sim/healers/healer";
 import type { Player } from "../sim/player";
 import { SEAT_ROLES, type Seat } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
-import type { ItemKind } from "../sim/items";
+import { inventoryCall, type ItemKind } from "../sim/items";
 import type { MenuEntry } from "../ui/context-menu";
 import { ItemDrag } from "../ui/item-drag";
 import {
@@ -261,7 +261,7 @@ export class ClientGui {
       slots,
       held: this.drag.held ?? this.replayedHold(now),
       selected: selectedSlot,
-      highlighted: this.display.highlightCalledFood ? game.calledFood(player) : null,
+      highlighted: this.display.highlightCalledFood ? inventoryCall(game.calledFood(player)) : null,
       transparent: this.display.transparentSidePanel,
       spellbook: this.spellbook,
       spellbookFrame: {

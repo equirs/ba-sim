@@ -70,10 +70,19 @@ export function eggLabels(items: readonly GroundItem[]): EggLabel[] {
 }
 
 function eggRuns(eggs: readonly GroundItem[]): TextRun[] {
-  const counts = EGG_ITEMS.map((egg) => ({ egg, count: eggs.filter(({ kind }) => kind === egg).length }));
-  return counts
-    .filter(({ count }) => count > 0)
-    .map(({ egg, count }) => ({ text: String(count), color: ITEM_COLORS[egg] }));
+  return countRuns(EGG_ITEMS.map((egg) => eggs.filter(({ kind }) => kind === egg).length));
+}
+
+// counts by egg color, in EGG_ITEMS order, each in its egg's color and leaving out colors with none
+function countRuns(counts: readonly number[]): TextRun[] {
+  return EGG_ITEMS.flatMap((egg, i) => (counts[i]! > 0 ? [{ text: String(counts[i]), color: ITEM_COLORS[egg] }] : []));
+}
+
+/** Returns a label of the loaded eggs for each hopper, which all share one count, or none with no eggs loaded. */
+export function hopperEggLabels(game: Game): EggLabel[] {
+  const { cannon } = game;
+  const runs = countRuns([cannon.count("red"), cannon.count("green"), cannon.count("blue")]);
+  return runs.length === 0 ? [] : game.layout.eggHoppers.map((tile) => ({ tile, runs }));
 }
 
 /** Returns the floor items to draw for the player. Eggs are the collector's concern, though others can still click them. */

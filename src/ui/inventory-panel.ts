@@ -2,7 +2,7 @@ import { ITEM_COLORS } from "../render/palette";
 import type { DisplayOptions } from "../render/view";
 import type { Timeline } from "../timeline";
 import { INVENTORY_SIZE } from "../sim/inventory";
-import { ITEM_NAMES, type ItemKind } from "../sim/items";
+import { inventoryCall, ITEM_NAMES, type ItemKind } from "../sim/items";
 import { ItemDrag } from "./item-drag";
 import type { ItemSelection } from "./item-selection";
 import { itemOptions } from "./menu-options";
@@ -37,7 +37,9 @@ export class InventoryPanel {
 
   update(): void {
     const items = this.timeline.shownInventory;
-    const called = this.display.highlightCalledFood ? this.timeline.game.calledFood(this.timeline.player) : null;
+    const called = this.display.highlightCalledFood
+      ? inventoryCall(this.timeline.game.calledFood(this.timeline.player))
+      : null;
     const isCalled = (item: ItemKind | null, slot: number) => item === called && slot !== this.selection.slot;
     const shown = items.map((item, slot) => `${item}:${isCalled(item, slot)}`);
     items.forEach((item, slot) => {

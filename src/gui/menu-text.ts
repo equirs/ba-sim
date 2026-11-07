@@ -24,5 +24,9 @@ export function menuRuns({ action, using, usingSpell, target }: MenuText, action
         ];
   return target === null
     ? runs
-    : [...runs, { text: " ", color: actionColor }, { text: target.name, color: TARGET_COLORS[target.kind] }];
+    : [
+        ...runs,
+        { text: " ", color: actionColor },
+        { text: target.name, color: target.color ?? TARGET_COLORS[target.kind] },
+      ];
 }

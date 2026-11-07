@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { inventoryCall } from "../sim/items";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
 import { castOptions, itemOptions, menuLabel, menuOptions, selectedItemText, selectedSpellText } from "./menu-options";
@@ -52,6 +53,46 @@ describe("attacker and collector menus", () => {
   it("offers Empty on the collection bag", () => {
     const [option] = itemOptions(["collection-bag"], 0, false);
     expect(option!.command).toEqual({ type: "empty-bag" });
+  });
+});
+
+describe("the inventory's called item", () => {
+  it("leaves out eggs", () => {
+    expect(inventoryCall("red-egg")).toBeNull();
+    expect(inventoryCall("tofu")).toBe("tofu");
+    expect(inventoryCall(null)).toBeNull();
+  });
+});
+
+describe("ground item menus", () => {
+  const pile = tile(30, 20);
+  const eggs = () => {
+    const { game } = testGame();
+    for (const kind of ["red-egg", "red-egg", "blue-egg"] as const) {
+      game.ground.add({ kind, tile: pile, good: false });
+    }
+    return game;
+  };
+  const takes = (context: Parameters<typeof menuOptions>[3]) =>
+    menuOptions(eggs(), [{ kind: "ground-items", tile: pile }], pile, context).filter(
+      ({ action }) => action === "Take",
+    );
+
+  it("lists each item without the setting", () => {
+    expect(takes({}).map(menuLabel)).toEqual(["Take Blue egg", "Take Red egg", "Take Red egg"]);
+  });
+
+  it("collapses duplicates, keeping the newest's place", () => {
+    expect(takes({ collapseGroundItems: true }).map(menuLabel)).toEqual(["Take Blue egg", "Take Red egg x 2"]);
+  });
+
+  it("colors only the called egg, in BA Minigame's color", () => {
+    const colors = takes({ collapseGroundItems: true, calledEgg: "red-egg" }).map(({ target }) => target!.color);
+    expect(colors).toEqual([undefined, "#ff2323"]);
+  });
+
+  it("colors nothing for a call that isn't an egg", () => {
+    expect(takes({ calledEgg: "tofu" }).every(({ target }) => target!.color === undefined)).toBe(true);
   });
 });
 

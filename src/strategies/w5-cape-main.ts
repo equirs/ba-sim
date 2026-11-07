@@ -17,7 +17,7 @@ export default teammateScript({
     yield* takeArrows(m);
     yield* m.walkTo(HIDDEN_RUN);
     yield* m.walkTo(FIGHTER_CAVE);
-    yield* attackCombatNpcs(m, () => m.game.tick > LAST_ATTACK_TICK);
+    yield* attackCombatNpcs(m, { done: () => m.game.tick > LAST_ATTACK_TICK });
     yield* m.waitUntilTime(CAPE_CLICK);
     yield* m.stall("herblore-cape");
     yield* attackCombatNpcs(m);

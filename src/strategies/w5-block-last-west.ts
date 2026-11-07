@@ -14,7 +14,7 @@ export default teammateScript({
     yield* takeArrows(a);
     yield* a.walkTo(HIDDEN_RUN);
     yield* a.walkTo(FIGHTER_CAVE);
-    yield* attackCombatNpcs(a, () => a.game.runner(LAST_RUNNER) !== undefined);
+    yield* attackCombatNpcs(a, { done: () => a.game.runner(LAST_RUNNER) !== undefined });
     yield* a.walkTo(WEST_MOVEMENT_END);
     a.note("attacker blocking");
     yield* attackCombatNpcs(a);

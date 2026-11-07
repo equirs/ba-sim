@@ -1,6 +1,6 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
-import { hideFromHealerSpawn, LURE, midStart, STOCK_CLICK } from "ba-sim/strats";
-import { EAST_OF_TRAP, EAST_TRAP, NEXT_TO_TRAP, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
+import { hideFromHealerSpawn, LURE, midStart, shootDuringStall, STOCK_CLICK } from "ba-sim/strats";
+import { EAST_LAUNCHER, EAST_OF_TRAP, EAST_TRAP, NEXT_TO_TRAP, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
 
 const NORTH_OF_LURE = tile(LURE.x, LURE.y + 2);
 const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
@@ -12,7 +12,7 @@ const MAINSTACK_FOOD = 3;
 
 /**
  * The 57s wave 6 strat, which kills every runner by 57.0. It uses the mid start, then hides from the
- * healers that spawn at 36.0 and 42.0, so they lure onto teammates instead.
+ * healers that spawn at 36.0 and 42.0, so they lure onto teammates instead, and shoots during the main's cape.
  *
  * Fails about 1 in 300 waves, when four of runners 2 to 6 go west.
  */
@@ -42,6 +42,7 @@ export default defenderScript({
     yield* hideFromHealerSpawn(d, 42.0);
     yield* restockTrapFood(d);
     yield* d.walkTo(EAST_CANNON);
+    yield* shootDuringStall(d, EAST_LAUNCHER);
   },
 });
 

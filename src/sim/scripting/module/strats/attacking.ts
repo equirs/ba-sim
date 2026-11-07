@@ -1,18 +1,29 @@
-import type { CombatNpcView, PlayerApi, ScriptSteps } from "../core/api";
+import type { CombatKind, CombatNpcView, PlayerApi, ScriptSteps } from "../core/api";
 
 // the ticks a click takes to land, plus the wait that leaves a 3 tick gap between attacks
 const WAIT_AFTER_CLICK = 2;
-
 const ATTACK_RANGE = 9;
+
+/** How a player attacks fighters and rangers. */
+export interface AttackPlan {
+  /** Stops attacking once this holds. */
+  readonly done?: () => boolean;
+  /** Walks to one out of range, which leaves the player's tile. */
+  readonly chase?: boolean;
+  /** Shoots this kind first, when one is in range. */
+  readonly prefer?: CombatKind;
+}
 
 function distanceTo(a: PlayerApi, { position }: CombatNpcView): number {
   const { x, y } = a.me.position;
   return Math.max(Math.abs(position.x - x), Math.abs(position.y - y));
 }
 
-function nearest(a: PlayerApi): CombatNpcView | undefined {
+function nextTarget(a: PlayerApi, { chase = false, prefer }: AttackPlan): CombatNpcView | undefined {
   const living = a.game.combatNpcs.filter(({ dying }) => !dying);
-  return living.sort((p, q) => distanceTo(a, p) - distanceTo(a, q))[0];
+  const reachable = chase ? living : living.filter((npc) => distanceTo(a, npc) <= ATTACK_RANGE);
+  const score = (npc: CombatNpcView) => (npc.kind === prefer ? 0 : 1) * ATTACK_RANGE * 2 + distanceTo(a, npc);
+  return reachable.sort((p, q) => score(p) - score(q))[0];
 }
 
 /** Takes arrows from the attacker item machine, and waits until they are in the inventory. */
@@ -21,18 +32,16 @@ export function* takeArrows(a: PlayerApi): ScriptSteps {
   yield* a.waitUntil(() => a.me.inventory.includes("bullet-arrow"), Infinity);
 }
 
-/**
- * Shoots the nearest fighter or ranger in range, as often as attacks allow, until the condition holds. With `chase`, it also
- * walks to one out of range, which leaves the player's tile.
- */
-export function* attackCombatNpcs(a: PlayerApi, done: () => boolean = () => false, chase = false): ScriptSteps {
-  while (!done()) {
-    const npc = nearest(a);
-    if (npc === undefined || (!chase && distanceTo(a, npc) > ATTACK_RANGE)) {
+/** Shoots fighters and rangers as often as attacks allow, by the plan. */
+export function* attackCombatNpcs(a: PlayerApi, plan: AttackPlan = {}): ScriptSteps {
+  while (plan.done?.() !== true) {
+    const npc = nextTarget(a, plan);
+    if (npc === undefined) {
       yield* a.wait();
     } else {
       yield* a.send(a.clicks.attack(npc));
-      yield* a.wait(WAIT_AFTER_CLICK);
+      const ready = a.game.tick + WAIT_AFTER_CLICK;
+      yield* a.waitUntil(() => a.game.tick >= ready || plan.done?.() === true, Infinity);
     }
   }
 }

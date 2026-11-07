@@ -142,6 +142,10 @@ export class PlayerView implements BaSim.PlayerView {
     return this.#player.launcher !== null;
   }
 
+  get bagEggs(): number {
+    return this.#player.eggBag.length;
+  }
+
   get inventory(): (ItemKind | null)[] {
     return [...this.#player.inventory.slots];
   }

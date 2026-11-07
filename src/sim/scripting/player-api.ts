@@ -1,4 +1,3 @@
-import { EGG_ITEMS } from "../items";
 import type { EggColor } from "../cannon/cannon";
 import type { EggAim } from "../cannon/egg-targets";
 import type { Command, Target } from "../commands";
@@ -16,8 +15,6 @@ import { Clicks } from "./clicks";
 import type { LineWait } from "./line-trace";
 import { markChange, type MarkChange } from "./script-marks";
 import { GameView, PlayerView } from "./game-view";
-
-const STAND_IN_EGGS = 5;
 
 export interface ScriptNote {
   readonly label: string;
@@ -100,14 +97,6 @@ export class PlayerApi implements BaSim.PlayerApi {
 
   *startWalking(to: Tile): ScriptSteps {
     yield* this.send(this.clicks.walk(to));
-  }
-
-  standInEggs(): void {
-    for (const egg of EGG_ITEMS) {
-      for (let i = 0; i < STAND_IN_EGGS; i++) {
-        this.#player.inventory.add(egg);
-      }
-    }
   }
 
   *shoot(launcher: Tile, egg: EggColor, at: EggAim): ScriptSteps {
