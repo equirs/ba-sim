@@ -36,6 +36,7 @@ import { persistSettings } from "./ui/saved-settings";
 import { bindSettings, readOptions } from "./ui/settings-panel";
 import { bindSideViews } from "./ui/side-views";
 import { TabKeys } from "./ui/tab-keys";
+import { bindDestroyConfirmKeys } from "./ui/destroy-confirm-keys";
 import { TimelineControls } from "./ui/timeline-controls";
 
 const view = required(document, "#view");
@@ -76,6 +77,7 @@ team.restore();
 scriptStore.watch(() => void library.reload());
 new PickStore(storage).watch(() => team.restore());
 const timeline = new Timeline(readOptions(side));
+bindDestroyConfirmKeys(timeline);
 const syncSeats = () => {
   seats.show(timeline.order);
   timeline.play(seats.seatIn(timeline.order));
@@ -100,7 +102,7 @@ const display: DisplayOptions = {
   collapseGroundItems: true,
   showGroundMarkers: true,
   showNpcTrueTiles: false,
-  showHealerNumbers: false,
+  healerLabel: "none",
   showPoisonCounts: false,
   showHealerDeathTimes: false,
   showHealerMenuInfo: false,

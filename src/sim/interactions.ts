@@ -19,6 +19,7 @@ import { findPath, pathToClosest } from "./pathing";
 import type { Player } from "./player";
 import { canReach, reachActor, tilesAroundObject, tilesNextTo, type Actor } from "./reach";
 import { chebyshev, sameTile, tile, type Tile } from "./tile";
+import { closeDestroyConfirm } from "./destroy-confirm";
 
 /** The client's reply to using an item on something with no use for it. */
 export const NOTHING_INTERESTING = "Nothing interesting happens.";
@@ -37,6 +38,7 @@ type ActorTarget = Extract<UseOn, { kind: "healer" | "runner" | "player" | "egg-
 export function startInteraction(game: Game, player: Player, target: Target): void {
   player.interaction = target;
   player.launcher = null;
+  closeDestroyConfirm(player);
   player.clickedThisTick = true;
   player.follow(interactionPath(game, player.position, target, true));
   player.requestFace(targetTile(game, target));

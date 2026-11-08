@@ -1,4 +1,4 @@
-import type { ClientLayout, DisplayOptions } from "../render/view";
+import type { ClientLayout, DisplayOptions, HealerLabel } from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { GameOptions } from "../sim/game";
@@ -15,7 +15,6 @@ const DISPLAY_TOGGLES = {
   quality: "showFoodQuality",
   "called-food": "highlightCalledFood",
   "runner-state": "showRunnerState",
-  "healer-numbers": "showHealerNumbers",
   "poison-counts": "showPoisonCounts",
   "healer-death-times": "showHealerDeathTimes",
   "healer-menu-info": "showHealerMenuInfo",
@@ -63,6 +62,7 @@ export function bindSettings(
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
   const losColor = required<HTMLInputElement>(root, "[data-setting=los-color]");
   const clientLayout = required<HTMLSelectElement>(root, "[data-setting=client-layout]");
+  const healerLabel = required<HTMLSelectElement>(root, "[data-setting=healer-label]");
   const toggles = Object.entries(DISPLAY_TOGGLES).map(([setting, option]) => ({
     input: required<HTMLInputElement>(root, `[data-setting=${setting}]`),
     option,
@@ -81,8 +81,16 @@ export function bindSettings(
     }
     display.losColor = losColor.value;
     display.clientLayout = clientLayout.value as ClientLayout;
+    display.healerLabel = healerLabel.matches(":disabled") ? "none" : (healerLabel.value as HealerLabel);
   };
-  const inputs = new Set([threeD, losColor, clientLayout, ...pluginSwitches, ...toggles.map((toggle) => toggle.input)]);
+  const inputs = new Set([
+    threeD,
+    losColor,
+    clientLayout,
+    healerLabel,
+    ...pluginSwitches,
+    ...toggles.map((toggle) => toggle.input),
+  ]);
   for (const input of inputs) {
     input.addEventListener("change", syncView);
   }

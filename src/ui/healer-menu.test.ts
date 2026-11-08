@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { testGame } from "../sim/test-game";
 import { healerTarget } from "./healer-menu";
 
-const ALL_INFO = { showHealerNumbers: true, showPoisonCounts: true, showHealerDeathTimes: true };
-const NO_INFO = { showHealerNumbers: false, showPoisonCounts: false, showHealerDeathTimes: false };
+const ALL_INFO = { healerLabel: "index", showPoisonCounts: true, showHealerDeathTimes: true } as const;
+const NO_INFO = { healerLabel: "none", showPoisonCounts: false, showHealerDeathTimes: false } as const;
 
 function spawnedHealer() {
   const { game } = testGame({ wave: 9 });

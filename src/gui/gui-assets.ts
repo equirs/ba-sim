@@ -30,8 +30,8 @@ const ITEMS: readonly ItemKind[] = [
 const MINIMAP_REGIONS = [arenaRegion(1), arenaRegion(10)];
 // cache font ids
 const FONT_IDS = { plain11: 494, plain12: 495, bold12: 496, quill8: 497, barbarian: 764 } as const;
-// interface 495, the egg launcher's menu
-const LAUNCHER_INTERFACE = 495;
+// model widgets as <group>-<child>: the egg launcher menu's (495) and the destroy confirm's Yes and No (584)
+const WIDGET_MODELS = [...LAUNCHER_MODEL_LAYERS.map((layer) => `495-${layer}`), "584-2", "584-4"];
 
 export type GuiFonts = Record<keyof typeof FONT_IDS, BitmapFont>;
 
@@ -44,7 +44,7 @@ export interface GuiAssets {
   readonly frames: Readonly<Record<keyof typeof FRAMED_SPRITES, readonly ImageBitmap[]>>;
   /** Each region's ground as the minimap draws it, 4 pixels a tile with north up. */
   readonly minimaps: ReadonlyMap<number, ImageBitmap>;
-  /** The launcher menu's model widgets by layer name, each drawn in place on a layer the size of its container. */
+  /** Model widgets by <group>-<child>, each drawn in place on a layer the size of its container. */
   readonly widgets: ReadonlyMap<string, ImageBitmap>;
   readonly fonts: GuiFonts;
 }
@@ -71,11 +71,7 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
         }),
       ),
       Promise.all(MINIMAP_REGIONS.map(async (region) => [region, await image(`minimap-${region}`)] as const)),
-      Promise.all(
-        LAUNCHER_MODEL_LAYERS.map(
-          async (layer) => [layer, await image(`widget-${LAUNCHER_INTERFACE}-${layer}`)] as const,
-        ),
-      ),
+      Promise.all(WIDGET_MODELS.map(async (name) => [name, await image(`widget-${name}`)] as const)),
       Promise.all(Object.entries(FONT_IDS).map(async ([name, id]) => [name, await font(id)] as const)),
     ]);
     return {

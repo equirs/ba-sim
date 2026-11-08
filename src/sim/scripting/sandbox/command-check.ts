@@ -19,6 +19,7 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   interact: (command) => isTarget(command.target),
   drop: (command) => isSlot(command.slot),
   destroy: (command) => isSlot(command.slot),
+  "confirm-destroy": (command) => typeof command.yes === "boolean",
   swap: (command) => isSlot(command.from) && isSlot(command.to),
   "empty-bag": () => true,
   "use-item": (command) => isSlot(command.from) && isSlot(command.to),

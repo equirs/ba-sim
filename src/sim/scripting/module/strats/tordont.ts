@@ -1,4 +1,4 @@
-import type { DefenderApi, RunnerView, ScriptSteps, Tile } from "../core/api";
+import type { DefenderApi, PlayerApi, Role, RunnerView, ScriptSteps, Tile } from "../core/api";
 import { hideFromHealerSpawn } from "./healers";
 import { PERFECT_STOCK_CLICK } from "./mid-start";
 import { sameTile, tile } from "../core/tile";
@@ -65,4 +65,30 @@ export function targetsTile(runner: RunnerView | undefined, at: Tile): boolean {
 function wentWestTwice(runner: RunnerView | undefined): boolean {
   const [first, second] = runner?.freeMovements ?? [];
   return first === "west" && second === "west";
+}
+
+// healers from this spawn order on (the 42s, 48s and 60s on time) are the ones the wave 10 strats bring to the cannon
+const FIRST_RESERVE = 5;
+
+/**
+ * Returns whether a reserve healer, which the wave 10 strats bring to the cannon, follows the player in the role. That
+ * player would lose it by walking off to lure another.
+ *
+ * @example
+ * ```ts
+ * if (!reserveFollows(d, "defender")) {
+ *   yield* d.walkTo(tile(30, 32));
+ * }
+ * ```
+ */
+export function reserveFollows(p: PlayerApi, role: Role): boolean {
+  const [player] = p.game.positionsOf(role);
+  return p.game.healers.some(
+    ({ id, dying, target }) =>
+      id >= FIRST_RESERVE &&
+      !dying &&
+      target?.kind === "player" &&
+      player !== undefined &&
+      sameTile(target.position, player),
+  );
 }

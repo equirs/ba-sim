@@ -1,0 +1,39 @@
+import { teammateScript, tile, type PlayerApi } from "ba-sim";
+import { attackCombatNpcs, shootDuringStall, takeArrows } from "ba-sim/strats";
+import { WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
+
+const WEST_RUN = tile(17, 31);
+// out of the healers' sight, beside the ranger spawn
+const RANGER_WAIT = tile(16, 44);
+const LAST_COMBAT_SPAWN = 42.0;
+
+function rangersDone(a: PlayerApi): boolean {
+  return a.time >= LAST_COMBAT_SPAWN && !a.game.combatNpcs.some(({ kind, dying }) => kind === "ranger" && !dying);
+}
+
+function combatDone(a: PlayerApi): boolean {
+  return a.time >= LAST_COMBAT_SPAWN && a.game.combatNpcs.every(({ dying }) => dying);
+}
+
+/**
+ * Kills rangers from out of the healers' sight, then cleans up any fighter or ranger left, since one alive holds up the
+ * wave end. Then it runs up the west side to the cannon and shoots during the stall.
+ */
+export default teammateScript({
+  id: "w10-tordont-reg-second-attacker",
+  name: "Tordont reg 2nd attacker",
+  role: "attacker",
+  waves: [10],
+  *run(a) {
+    yield* takeArrows(a);
+    yield* a.walkTo(WEST_RUN);
+    yield* a.walkTo(RANGER_WAIT);
+    yield* attackCombatNpcs(a, { prefer: "ranger", done: () => rangersDone(a) });
+    yield* attackCombatNpcs(a, { chase: true, done: () => combatDone(a) });
+    yield* a.walkTo(WEST_CANNON);
+    yield* a.send(a.clicks.openLauncher(WEST_LAUNCHER));
+    yield* shootDuringStall(a, WEST_LAUNCHER);
+    // anything spawned late still has to die for the wave to end
+    yield* attackCombatNpcs(a, { chase: true });
+  },
+});

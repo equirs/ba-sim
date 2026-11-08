@@ -142,6 +142,10 @@ export class PlayerView implements BaSim.PlayerView {
     return this.#player.launcher !== null;
   }
 
+  get destroyConfirmOpen(): boolean {
+    return this.#player.destroyConfirm?.destroysOn === null;
+  }
+
   get bagEggs(): number {
     return this.#player.eggBag.length;
   }

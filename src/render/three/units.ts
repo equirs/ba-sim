@@ -7,7 +7,7 @@ import {
   type Mesh,
   type MeshLambertMaterial,
 } from "three";
-import { poisonRuns, spaced, type HealerInfoOptions } from "../healer-info";
+import { healerLabel, poisonRuns, spaced, type HealerInfoOptions } from "../healer-info";
 import type { Game } from "../../sim/game";
 import { drawnNpcs, npcStack } from "../../sim/npc-stacks";
 import type { Player } from "../../sim/player";
@@ -247,12 +247,13 @@ function healerLabels(
   healer: Healer,
   center: Point,
 ): Label[] {
-  const number = { text: String(healer.id), color: PALETTE.runnerState };
+  const label = healerLabel(healer, healerInfo.healerLabel);
   if (clientOverheads) {
-    return healerInfo.showHealerNumbers ? [{ ...number, at: terrain.at(center, LABEL_BELOW_OVERHEADS) }] : [];
+    const at = terrain.at(center, LABEL_BELOW_OVERHEADS);
+    return label === null ? [] : [{ text: label, at, color: PALETTE.runnerState }];
   }
   const hitpoints = `${healer.hitpoints}/${healer.maxHitpoints}`;
-  const words = [healerInfo.showHealerNumbers ? `${healer.id}: ${hitpoints}` : hitpoints];
+  const words = [label === null ? hitpoints : `${label}: ${hitpoints}`];
   if (healer.lastHit !== null && game.ticks - healer.lastHit.tick < HEALER_EFFECT_TICKS) {
     words.push(`-${healer.lastHit.amount}`);
   }

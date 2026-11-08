@@ -79,6 +79,10 @@ export class Clicks implements BaSim.Clicks {
     return { type: "close-launcher" };
   }
 
+  confirmDestroy(yes = true): Command {
+    return { type: "confirm-destroy", yes };
+  }
+
   drop(kind: ItemKind, count = 1): Command[] {
     const slots = this.#player.inventory.slots.flatMap((item, slot) => (item === kind ? [slot] : [])).slice(0, count);
     return slots.map((slot) => ({ type: "drop", slot }));

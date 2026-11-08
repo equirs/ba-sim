@@ -33,6 +33,7 @@ import { npcsBySpawn } from "./npc-order";
 import type { StallName } from "./stalls";
 import { Trap } from "./trap";
 import { healerCounts, runnerCounts } from "./waves";
+import { finishDestroy } from "./destroy-confirm";
 
 export interface GameOptions {
   readonly wave: number;
@@ -307,8 +308,9 @@ export class Game {
   // player's turn
   private readInput({ player, controller, scroller }: Participant): Command[] {
     const commands = controller.takeCommands(this, player);
+    finishDestroy(this, player);
     const appliesAtOnce = (command: Command) =>
-      ["drop", "destroy", "swap", "stall", "empty-bag"].includes(command.type);
+      ["drop", "destroy", "confirm-destroy", "swap", "stall", "empty-bag"].includes(command.type);
     for (const command of commands.filter(appliesAtOnce)) {
       // a stall freezes the player at once, so later clicks are dropped
       if (this.acceptsInput(player)) {

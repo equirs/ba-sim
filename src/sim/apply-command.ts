@@ -2,6 +2,7 @@ import { emptyBag } from "./cannon/egg-pickup";
 import { shootEgg } from "./cannon/shoot";
 import type { Command } from "./commands";
 import { destroy, drop } from "./defender-actions";
+import { answerDestroyConfirm, closeDestroyConfirm } from "./destroy-confirm";
 import type { Game } from "./game";
 import { alch } from "./healer-actions";
 import { NOTHING_INTERESTING, startInteraction } from "./interactions";
@@ -33,6 +34,7 @@ export function applyCommand(game: Game, player: Player, command: Command): void
     case "walk":
       player.interaction = null;
       player.launcher = null;
+      closeDestroyConfirm(player);
       player.walkTo(game.map, command.target);
       break;
     case "interact":
@@ -54,11 +56,15 @@ export function applyCommand(game: Game, player: Player, command: Command): void
   }
 }
 
-type ItemCommand = Extract<Command, { type: "drop" | "destroy" | "empty-bag" | "swap" | "use-item" | "alch" }>;
+type ItemCommand = Extract<
+  Command,
+  { type: "drop" | "destroy" | "confirm-destroy" | "empty-bag" | "swap" | "use-item" | "alch" }
+>;
 
 const ITEM_COMMANDS: ReadonlySet<Command["type"]> = new Set<ItemCommand["type"]>([
   "drop",
   "destroy",
+  "confirm-destroy",
   "empty-bag",
   "swap",
   "use-item",
@@ -77,6 +83,9 @@ function applyItemCommand(game: Game, player: Player, command: ItemCommand): voi
       break;
     case "destroy":
       destroy(player, command.slot);
+      break;
+    case "confirm-destroy":
+      answerDestroyConfirm(game, player, command.yes);
       break;
     case "empty-bag":
       emptyBag(game, player);

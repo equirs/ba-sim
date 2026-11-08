@@ -99,14 +99,16 @@ function* feedWhile(
   const landed = () => foodsEaten(h, healerId) - start;
   // half a tick of margin, since times are floats and the deadline falls on a tick
   const open = () => h.time < (typeof deadline === "number" ? deadline : deadline() - TICK / 2);
-  while (landed() < foods && open() && h.game.poisonCall === food && !hasDied(h, healerId)) {
+  const going = () => h.game.poisonCall === food && h.me.count(food) > 0 && !hasDied(h, healerId);
+  while (landed() < foods && open() && going()) {
     yield* isLiving(h, healerId) && shouldClick() ? h.send(h.clicks.feed(healerId, food)) : h.wait();
   }
   return Math.max(landed(), 0);
 }
 
 /**
- * Clicks the healer each tick until it eats the foods, it dies, the call changes or the deadline passes, and returns how
+ * Clicks the healer each tick until it eats the foods, it dies, the call changes, the player runs out of the called food
+ * or the deadline passes, and returns how
  * many it ate. Clicking again closes on a moving healer. The player holds position for a healer that hasn't spawned. A
  * pending food can land on the last healer clicked instead, so this counts what the healer ate, not what left the
  * inventory.

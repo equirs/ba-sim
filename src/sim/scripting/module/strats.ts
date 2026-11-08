@@ -10,3 +10,7 @@ export * from "./strats/tordont";
 export * from "./strats/attacking";
 export * from "./strats/shooting";
 export * from "./strats/wave-end";
+export * from "./strats/poison";
+export * from "./strats/moving";
+export * from "./strats/reserves";
+export * from "./strats/restocking";

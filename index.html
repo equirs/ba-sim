@@ -227,8 +227,13 @@
                 aria-label="These settings are for convenience while testing. Using similar features in the real game is considered cheating.">i</span></span>
             <label class="panel__check"><input type="checkbox" data-setting="runner-state" /> Show runner cycle
               state</label>
-            <label class="panel__check"><input type="checkbox" data-setting="healer-numbers" /> Show healer
-              numbers</label>
+            <label class="panel__row"><span class="panel__label">Label healers</span>
+              <select data-setting="healer-label">
+                <option value="none">None</option>
+                <option value="index">Index</option>
+                <option value="spawn">Spawn</option>
+              </select>
+            </label>
             <label class="panel__check"><input type="checkbox" data-setting="poison-counts" /> Show poison
               counts</label>
             <label class="panel__check"><input type="checkbox" data-setting="healer-death-times" /> Show healer

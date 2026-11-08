@@ -95,6 +95,8 @@ function clickSource(game: Game, defender: boolean, command: Exclude<Command, { 
       return `d.clicks.fire("${command.egg}", "${command.at}")`;
     case "close-launcher":
       return "d.clicks.closeLauncher()";
+    case "confirm-destroy":
+      return `d.clicks.confirmDestroy(${command.yes ? "" : "false"})`;
     case "emote":
       return "d.clicks.emote()";
     case "stall":

@@ -5,6 +5,7 @@ import type { CollisionMap } from "./map/collision-map";
 import { findPath } from "./pathing";
 import { sameTile, type Tile } from "./tile";
 import type { Trap } from "./trap";
+import type { DestroyConfirm } from "./destroy-confirm";
 
 /** An action animation, which teammates see too. A reach is a pickup from an adjacent tile. */
 export type PlayerAnimation = { readonly kind: ActionAnimation; readonly tick: number };
@@ -44,6 +45,8 @@ export class Player {
   interaction: Target | null = null;
   /** The egg launcher whose menu the player has open, if any. */
   launcher: Tile | null = null;
+  /** The destroy confirm the player has open or has just answered Yes on, if any. */
+  destroyConfirm: DestroyConfirm | null = null;
   /** Whether a click this tick set the interaction. */
   clickedThisTick = false;
   /** An activity in progress, which freezes the player until it finishes. */

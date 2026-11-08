@@ -10,6 +10,9 @@ import type { TileMarker } from "../markers/tile-markers";
 import type { Tile } from "../sim/tile";
 import type { Point } from "./camera";
 
+/** What a healer's label shows: nothing, its spawn order, or its spawn time. */
+export type HealerLabel = "none" | "index" | "spawn";
+
 /** The client's resizable interface layouts. */
 export type ClientLayout = "classic" | "modern";
 
@@ -45,8 +48,7 @@ export interface DisplayOptions {
   showGroundMarkers: boolean;
   /** Whether runners' true tiles are outlined, like RuneLite's NPC Indicators option. */
   showNpcTrueTiles: boolean;
-  /** Whether healers show their spawn number. */
-  showHealerNumbers: boolean;
+  healerLabel: HealerLabel;
   /** Whether healers show how much poisoned food they have eaten. */
   showPoisonCounts: boolean;
   /** Whether healers show the wave time their poison kills them at. */

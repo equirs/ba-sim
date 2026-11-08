@@ -1,4 +1,5 @@
 import { finishConverting } from "./cannon/converter";
+import { asksToDestroy, openDestroyConfirm } from "./destroy-confirm";
 import { takeEgg } from "./cannon/egg-pickup";
 import type { Game } from "./game";
 import { FOODS, isFood, isPoisonFood, ITEM_NAMES, type Food, type ItemKind, isEgg } from "./items";
@@ -43,7 +44,7 @@ export function finishActivity(game: Game, player: Player): void {
 }
 
 function isDroppable(kind: ItemKind): boolean {
-  return !["horn", "healer-horn", "collector-horn", "collection-bag"].includes(kind);
+  return !["horn", "healer-horn", "collector-horn", "collection-bag"].includes(kind) && !asksToDestroy(kind);
 }
 
 /** Drops the item in the slot onto the player's tile. Food is good if it matches the current call. */
@@ -58,12 +59,14 @@ export function drop(game: Game, player: Player, slot: number): void {
 
 /**
  * Destroys food of the kind in the slot. The game deletes the first food of that kind, not the clicked one, so
- * clicking the same slot repeatedly keeps destroying.
+ * clicking the same slot repeatedly keeps destroying. Other items open a destroy confirm.
  */
 export function destroy(player: Player, slot: number): void {
   const kind = player.inventory.slots[slot];
   if (kind !== null && kind !== undefined && (isFood(kind) || isPoisonFood(kind))) {
     player.inventory.remove(kind);
+  } else {
+    openDestroyConfirm(player, slot);
   }
 }
 

@@ -1,5 +1,5 @@
 import type { Camera, Point } from "./camera";
-import { poisonRuns, spaced, type HealerInfoOptions } from "./healer-info";
+import { healerLabel, poisonRuns, spaced, type HealerInfoOptions } from "./healer-info";
 import type { TextRun } from "./runner-state";
 import type { Frame } from "./view";
 import type { Healer } from "../sim/healers/healer";
@@ -33,10 +33,12 @@ export function paintHealers(ctx: CanvasRenderingContext2D, camera: Camera, fram
     ctx.stroke();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    if (healerInfo.showHealerNumbers) {
+    const label = healerLabel(healer, healerInfo.healerLabel);
+    if (label !== null) {
       ctx.fillStyle = PALETTE.label;
-      ctx.font = `bold ${Math.floor(radius * 1.2)}px system-ui, sans-serif`;
-      ctx.fillText(String(healer.id), center.x, center.y + 1);
+      // smaller for spawn times, so they fit in the square
+      ctx.font = `bold ${Math.floor(radius * (label.length > 2 ? 0.8 : 1.2))}px system-ui, sans-serif`;
+      ctx.fillText(label, center.x, center.y + 1);
     }
     paintHealerText(ctx, camera, frame, healer);
   }

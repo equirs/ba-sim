@@ -59,6 +59,8 @@ export type Command =
   | { readonly type: "interact"; readonly target: Target }
   | { readonly type: "drop"; readonly slot: number }
   | { readonly type: "destroy"; readonly slot: number }
+  /** Clicks Yes or No on the open destroy confirm. */
+  | { readonly type: "confirm-destroy"; readonly yes: boolean }
   | { readonly type: "swap"; readonly from: number; readonly to: number }
   | { readonly type: "empty-bag" }
   /** Uses one inventory item on another. */

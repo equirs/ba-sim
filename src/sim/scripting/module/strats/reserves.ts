@@ -1,0 +1,195 @@
+import type { GameView, HealerView, PlayerApi, Tile } from "../core/api";
+import { chebyshev } from "../core/tile";
+import { penanceStep } from "./moving";
+import { deathTick, feedEstimate, poisonEstimate } from "./poison";
+
+const MOST_FOODS = 8;
+// poison.ts plays a healer forward this long
+const MOST_TICKS = 100;
+
+/** The ticks a healer should die in: after `after`, and by `by`. */
+export interface DeathWindow {
+  readonly after: number;
+  readonly by: number;
+}
+
+// the healer's death after `foods` foods, one a tick from the next tick
+function deathAfterFoods(healer: HealerView, foods: number, now: number): number {
+  const played = poisonEstimate(healer);
+  for (let food = 1; food <= foods; food++) {
+    feedEstimate(played, now + food);
+  }
+  return deathTick(played, now + foods);
+}
+
+/**
+ * Returns how many foods, one a tick from the next tick, make the healer die in the window, or null if no number does.
+ * It plays out the poison from the health bar.
+ *
+ * @example
+ * ```ts
+ * // the 18s must die by 60.0 for the 60s to spawn on time, but not by 54.0
+ * const eighteen = d.game.healers.find(({ id }) => id === 3);
+ * const foods = eighteen === undefined ? null : foodsToDieIn(eighteen, { after: 90, by: 100 }, d.game.tick);
+ * ```
+ */
+export function foodsToDieIn(healer: HealerView, window: DeathWindow, now: number): number | null {
+  for (let foods = 0; foods <= MOST_FOODS; foods++) {
+    const death = deathAfterFoods(healer, foods, now);
+    if (death <= window.after) {
+      return null;
+    }
+    if (death <= window.by) {
+      return foods;
+    }
+  }
+  return null;
+}
+
+const SPAWN_INTERVAL = 10;
+
+/** Returns the healer's death tick after `foods` foods, one a tick from the next tick, or Infinity if it lives on. */
+export function deathAfter(healer: HealerView, foods: number, now: number): number {
+  const death = deathAfterFoods(healer, foods, now);
+  return death >= now + foods + MOST_TICKS ? Infinity : death;
+}
+
+/**
+ * Returns the ticks the healers yet to spawn come out on, in spawn order, if the living ones die on the ticks given
+ * (Infinity for one that lives). A spawn check brings out one healer while fewer than `cap` are alive. It assumes the
+ * checks stay 10 ticks apart, so a stall throws it off. Infinity marks a healer that doesn't come out within 100 ticks.
+ *
+ * @example
+ * ```ts
+ * const living = d.game.healers.filter(({ dying }) => !dying);
+ * const [next] = spawnTicks(d.game, living.map((healer) => deathAfter(healer, 0, d.game.tick)), 4);
+ * ```
+ */
+export function spawnTicks(game: GameView, deaths: readonly number[], cap: number): number[] {
+  const left = game.healersTotal - game.healersKilled - deaths.length;
+  // every healer spawned on a check
+  const phase = game.healers[0]?.spawnedOn ?? 0;
+  const untilCheck = (((phase - game.tick) % SPAWN_INTERVAL) + SPAWN_INTERVAL) % SPAWN_INTERVAL;
+  const spawns: number[] = [];
+  let check = game.tick + (untilCheck === 0 ? SPAWN_INTERVAL : untilCheck);
+  for (; spawns.length < left && check <= game.tick + MOST_TICKS; check += SPAWN_INTERVAL) {
+    const alive = deaths.length + spawns.length - deaths.filter((death) => death <= check).length;
+    if (alive < cap) {
+      spawns.push(check);
+    }
+  }
+  return [...spawns, ...Array.from({ length: left - spawns.length }, () => Infinity)];
+}
+
+/** The reserve spawns a strat aims for, and the foods its code gives in the current call. */
+export interface ReserveGoal {
+  /** The most healers out at once, e.g. 4 on wave 10. */
+  readonly cap: number;
+  /** The tick each healer yet to spawn should come out on, by spawn order (e.g. 70 for wave 10's 5th, the 42s). */
+  readonly spawnOn: Readonly<Record<number, number>>;
+  /** The healers the player may feed, with the foods the code gives each. Foods beyond those cost a little more. */
+  readonly code: Readonly<Record<number, number>>;
+}
+
+/** Foods per healer id, with how many checks the reserves would spawn off the goal's ticks. */
+export interface ReservePlan {
+  readonly foods: ReadonlyMap<number, number>;
+  readonly checksOff: number;
+}
+
+// a reserve that doesn't spawn within 100 ticks counts as this many checks off
+const NEVER_CHECKS = 10;
+const MOST_PLANNED_FOODS = 5;
+
+/**
+ * Returns how many checks the reserves would spawn off the goal's ticks, summed, if each living healer eats the foods
+ * given, one a tick from the next tick.
+ */
+export function checksOff(p: PlayerApi, goal: ReserveGoal, foods: ReadonlyMap<number, number>): number {
+  const living = p.game.healers.filter(({ dying }) => !dying);
+  return checksOffFor(
+    p.game,
+    goal,
+    living.map((healer) => deathAfter(healer, foods.get(healer.id) ?? 0, p.game.tick)),
+  );
+}
+
+function checksOffFor(game: GameView, goal: ReserveGoal, deaths: readonly number[]): number {
+  const spawns = spawnTicks(game, deaths, goal.cap);
+  const firstId = game.healersTotal - spawns.length + 1;
+  return spawns.reduce((sum, at, i) => {
+    const target = goal.spawnOn[firstId + i];
+    return target === undefined ? sum : sum + Math.min(Math.abs(at - target) / SPAWN_INTERVAL, NEVER_CHECKS);
+  }, 0);
+}
+
+// the most ticks a chase looks ahead
+const MOST_CHASE_TICKS = 30;
+
+// the ticks a player running 2 tiles a tick takes to get beside the tile
+function run(from: Tile, to: Tile): number {
+  return Math.ceil(Math.max(chebyshev(from, to) - 1, 0) / 2);
+}
+
+// Returns the first tick the player can be beside the healer as it walks to its destination.
+function ticksToReach(p: PlayerApi, { position, destination }: HealerView): number {
+  let at = position;
+  for (let tick = 0; tick < MOST_CHASE_TICKS; tick++) {
+    if (run(p.me.position, at) <= tick) {
+      return tick;
+    }
+    at = penanceStep(p, at, destination);
+  }
+  return Infinity;
+}
+
+// every way to split up to the most planned foods each among the healers
+function foodSplits(healers: number): number[][] {
+  if (healers === 0) {
+    return [[]];
+  }
+  const rest = foodSplits(healers - 1);
+  return Array.from({ length: MOST_PLANNED_FOODS + 1 }, (_, foods) => rest.map((split) => [foods, ...split])).flat();
+}
+
+/**
+ * Returns the foods on the goal's healers that bring the reserves out nearest its ticks, with the fewest foods among
+ * ties. The plan fits the player's called food, and the walks and foods fit in `ticks` (Infinity to ignore reach), with
+ * the run from the last healer to `endAt` if given.
+ *
+ * @example
+ * ```ts
+ * // the 6s and 18s each take a food in wave 10's second call so the 48s and 60s spawn on time
+ * const goal = { cap: 4, spawnOn: { 5: 70, 6: 80, 7: 100 }, code: { 1: 1, 2: 0, 3: 1, 4: 0 } };
+ * const plan = planReserves(d, goal, 12);
+ * ```
+ */
+export function planReserves(p: PlayerApi, goal: ReserveGoal, ticks: number, endAt?: Tile): ReservePlan {
+  const living = p.game.healers.filter(({ dying }) => !dying);
+  const candidates = living.filter(({ id }) => goal.code[id] !== undefined);
+  const others = living.filter((healer) => !candidates.includes(healer)).map((h) => deathAfter(h, 0, p.game.tick));
+  const deathsByFoods = candidates.map((healer) =>
+    Array.from({ length: MOST_PLANNED_FOODS + 1 }, (_, foods) => deathAfter(healer, foods, p.game.tick)),
+  );
+  const foodsLeft = p.me.count(p.game.poisonCall);
+  const walk = (healer: HealerView) => ticksToReach(p, healer);
+  let best: ReservePlan & { readonly cost: number } = { foods: new Map(), checksOff: Infinity, cost: Infinity };
+  for (const split of foodSplits(candidates.length)) {
+    const fed = candidates.filter((_, i) => split[i]! > 0);
+    const total = split.reduce((sum, foods) => sum + foods, 0);
+    const back = endAt === undefined ? 0 : Math.max(0, ...fed.map(({ position }) => run(position, endAt)));
+    const time = total + back + fed.reduce((sum, healer) => sum + walk(healer), 0);
+    if (total > foodsLeft || time > ticks) {
+      continue;
+    }
+    const foods = new Map(candidates.map((healer, i) => [healer.id, split[i]!]));
+    const off = checksOffFor(p.game, goal, [...others, ...split.map((foods, i) => deathsByFoods[i]![foods]!)]);
+    const strays = candidates.reduce((sum, healer, i) => sum + Math.max(split[i]! - goal.code[healer.id]!, 0), 0);
+    // checks off matter most, then the foods, then foods beyond the code
+    const cost = off * 1000 + total * 10 + strays;
+    if (cost < best.cost) {
+      best = { foods, checksOff: off, cost };
+    }
+  }
+  return best;
+}

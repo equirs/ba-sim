@@ -1,4 +1,5 @@
-import type { CombatKind, CombatNpcView, PlayerApi, ScriptSteps } from "../core/api";
+import type { CombatKind, CombatNpcView, PlayerApi, ScriptSteps, Tile } from "../core/api";
+import { sameTile } from "../core/tile";
 
 // the ticks a click takes to land, plus the wait that leaves a 3 tick gap between attacks
 const WAIT_AFTER_CLICK = 2;
@@ -12,6 +13,8 @@ export interface AttackPlan {
   readonly chase?: boolean;
   /** Shoots this kind first, when one is in range. */
   readonly prefer?: CombatKind;
+  /** Walks to this tile while nothing is in range, so the player attacks on the way there. */
+  readonly home?: Tile;
 }
 
 function distanceTo(a: PlayerApi, { position }: CombatNpcView): number {
@@ -37,7 +40,9 @@ export function* attackCombatNpcs(a: PlayerApi, plan: AttackPlan = {}): ScriptSt
   while (plan.done?.() !== true) {
     const npc = nextTarget(a, plan);
     if (npc === undefined) {
-      yield* a.wait();
+      const { home } = plan;
+      const walkHome = home !== undefined && a.me.idle && !sameTile(a.me.position, home);
+      yield* walkHome ? a.send(a.clicks.walk(home)) : a.wait();
     } else {
       yield* a.send(a.clicks.attack(npc));
       const ready = a.game.tick + WAIT_AFTER_CLICK;

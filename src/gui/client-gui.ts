@@ -18,7 +18,7 @@ import {
 } from "../ui/menu-options";
 import { drawBaWidget } from "./ba-widget";
 import { drawChatbox, inChatbox } from "./chatbox";
-import { drawLauncherInterface, launcherOptions } from "./egg-launcher-interface";
+import { chatModalOf, chatModalOptions, drawChatModal, type ChatModal } from "./chat-modal";
 import { ClickCross } from "./click-cross";
 import type { GuiAssets } from "./gui-assets";
 import { Minimap } from "./minimap";
@@ -90,8 +90,8 @@ export class ClientGui {
   private readonly minimap = new Minimap();
   private readonly ctx: CanvasRenderingContext2D;
   private replayedPress: { readonly slot: number; readonly until: number } | null = null;
-  // whether the last frame drew the egg launcher's menu, which covers the chat
-  private launcherOpen = false;
+  // the interface the last frame drew over the chat, if any
+  private modal: ChatModal | null = null;
   private pickedTab: SideTab | null = "inventory";
   private emoteScroll = 0;
   private readonly spellbook: SpellbookTab;
@@ -143,7 +143,7 @@ export class ClientGui {
   covers(point: Point): boolean {
     const view = this.size();
     const clicks = {
-      clickThrough: this.display.transparentChatbox && this.display.clickThroughChatbox && !this.launcherOpen,
+      clickThrough: this.display.transparentChatbox && this.display.clickThroughChatbox && this.modal === null,
       scrollbarLeft: this.display.chatScrollbarLeft,
     };
     const tabOpen = this.openTab() !== null;
@@ -202,8 +202,8 @@ export class ClientGui {
   /** Returns the options of the interface under the point. With an item selected, only other items take it. */
   optionsAt(point: Point, { game, slots, shift, seat, selectedSlot, selectedSpell }: InterfaceClick): MenuOption[] {
     const view = this.size();
-    if (this.launcherOpen && inChatbox(view, point, { clickThrough: false, scrollbarLeft: false })) {
-      return selectedSlot === null ? launcherOptions(game, view, point) : [];
+    if (this.modal !== null && inChatbox(view, point, { clickThrough: false, scrollbarLeft: false })) {
+      return selectedSlot === null ? chatModalOptions(this.modal, game, view, point) : [];
     }
     if (this.openTab() === "spellbook" && tabAt(this.panel(), point) === null) {
       return selectedSlot !== null ? [] : this.spellbook.optionsAt(this.panel().content, point, this.bookOwner(seat));
@@ -239,7 +239,7 @@ export class ClientGui {
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, game, player, msSinceTick);
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });
-    this.launcherOpen = player.launcher !== null;
+    this.modal = chatModalOf(player);
     const livePointer = this.menu.isOpen ? null : pointer;
     drawChatbox(canvas, {
       messages: game.messages.filter(({ to }) => to === null || to === player),
@@ -248,10 +248,10 @@ export class ClientGui {
       transparent: this.display.transparentChatbox,
       messageTimes: this.display.showMessageTimes,
       scrollbarLeft: this.display.chatScrollbarLeft,
-      modalOpen: this.launcherOpen,
+      modalOpen: this.modal !== null,
     });
-    if (this.launcherOpen) {
-      drawLauncherInterface(canvas, game, livePointer);
+    if (this.modal !== null) {
+      drawChatModal(canvas, this.modal, game, livePointer);
     }
     this.drawPanelTab(canvas, frame, now);
     if (this.menu.isOpen) {

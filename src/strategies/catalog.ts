@@ -27,6 +27,10 @@ import multiLastWestRunner from "./w9-2a-last-west";
 import waveNineSeventyFive from "./w9-75s";
 import tordontDoubleTen from "./w10-tordont-dbl";
 import tordontRegTen from "./w10-tordont-reg";
+import tordontRegCollector from "./w10-tordont-reg-collector";
+import tordontRegHealer from "./w10-tordont-reg-healer";
+import tordontRegMain from "./w10-tordont-reg-main";
+import tordontRegSecondAttacker from "./w10-tordont-reg-second-attacker";
 
 /** The presets the UI can play, by wave. */
 export const PRESETS: readonly Preset[] = [
@@ -124,10 +128,16 @@ export const PRESETS: readonly Preset[] = [
   {
     name: "Tordont reg",
     wave: 10,
-    summary: "Reg variant of 2x Tordont. Def lures 60s healer",
+    summary:
+      "Reg variant of 2x Tordont. Main and 2a kill fighters and rangers from the far west, out of healer sight. Main lures the 48s to the cannon ramp at (21,31), where healers can't reach to spray, then stalls after the last spawn to dupe reds until about when the healers die. 2a cleans up leftover fighters and rangers, then runs to the cannon. Coll takes eggs west with the attackers, converts them to red after the 1st call, loads, and shoots spares at healers by the cannon. Def steps 1s after the trap food, runs west at 57.6 in render of the multikill, lures the 60s to the cannon (waits in its sight if it spawns late, unless a reserve follows the def, then coll lures it) and shoots. Heal 2 - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5 - 1 // 0/1 - 3 - 7, 14/14 restock after destroying the vial, steps off runner paths while waiting, and moves 2nd call food to bring out reserves the code misses. Last call feeds whichever healer would die last, chasing narnias",
     scrollOrder: "AAHCD",
     defender: { script: tordontRegTen },
-    teammates: { "2nd attacker": { script: standInAttacker } },
+    teammates: {
+      "main attacker": { script: tordontRegMain },
+      "2nd attacker": { script: tordontRegSecondAttacker },
+      healer: { script: tordontRegHealer },
+      collector: { script: tordontRegCollector },
+    },
   },
   {
     name: "Tordont dbl",

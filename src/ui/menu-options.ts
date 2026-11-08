@@ -12,6 +12,7 @@ import {
   type TargetLines,
 } from "./dispenser-menu";
 import { HEALER, healerTarget } from "./healer-menu";
+import { asksToDestroy } from "../sim/destroy-confirm";
 
 /** What a menu option acts on, which the client colors by kind. */
 export interface MenuTarget {
@@ -130,7 +131,7 @@ export function menuOptions(
 
 /**
  * Returns the options for an inventory item, top first. Defender food drops on left-click, as defenders set up with
- * menu swaps, and other items select to use. Shift-click destroys food. The horn's calls aren't simulated. With an item
+ * menu swaps, and other items select to use. Shift-click destroys food. The vial has Destroy in place of Drop. The horn's calls aren't simulated. With an item
  * selected, the only option uses it on this one, and the selected item itself has none.
  */
 export function itemOptions(
@@ -158,6 +159,9 @@ export function itemOptions(
   }
   if (isPoisonFood(item)) {
     return shift ? [destroy, use, drop] : [use, drop, destroy];
+  }
+  if (asksToDestroy(item)) {
+    return [use, destroy];
   }
   return [use, drop];
 }

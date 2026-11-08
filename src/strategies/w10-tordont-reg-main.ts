@@ -1,0 +1,184 @@
+import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps, type StallName } from "ba-sim";
+import {
+  attackCombatNpcs,
+  feedEstimate,
+  holdWaveEndCheck,
+  poisonEstimate,
+  poisonHit,
+  takeArrows,
+  waitForHealerOut,
+  type PoisonEstimate,
+} from "ba-sim/strats";
+import { WEST_LAUNCHER } from "ba-sim/tiles";
+
+const WEST_RUN = tile(16, 31);
+// out of the healers' sight, in range of the fighter spawn
+const FIGHTER_WAIT = tile(16, 45);
+// in sight of the healer spawn, so the 48s can target the main
+const LURE_THE_48S = tile(24, 36);
+// on the west cannon's ramp, where healers that follow the main can't reach a tile beside them to spray them
+const AT_THE_CANNON = tile(21, 31);
+const LAST_COMBAT_SPAWN = 42.0;
+// the latest the main leaves the fighters and still reaches the lure tile by 48.0
+const LEAVE_THE_FIGHTERS = 45.0;
+const FORTY_EIGHT_SECOND = 6;
+const SIXTY_SECOND = 7;
+const LEAVE_THE_LURE_TICKS = 9;
+// the latest the main leaves the lure tile and still reaches the ramp, out of the spawn's sight, by 60.0. The walk
+// goes around the cannon and takes about 7 ticks
+const OUT_OF_SIGHT_BY_SIXTY = 55.2;
+const SPAWN_INTERVAL = 10;
+type Stall = readonly [ticks: number, name: StallName];
+
+// the running stalls a main can use while standing still, which hold the egg count. Mains reach for capes first
+const CAPES: readonly Stall[] = [
+  [5, "slayer-cape"],
+  [6, "attack-cape"],
+  [7, "agility-cape"],
+  [8, "defence-cape"],
+  [9, "ranged-cape"],
+  [10, "farming-cape"],
+  [12, "fishing-cape"],
+  [13, "crafting-cape"],
+  [14, "herblore-cape"],
+  [15, "quest-cape"],
+  [20, "smithing-cape"],
+  [25, "cooking-cape"],
+];
+// the achievement cape's emote needs 2 clear tiles south of the player
+const ACHIEVEMENT_CAPE: Stall = [32, "achievement-cape"];
+const ROCK_PETS: readonly Stall[] = [
+  [17, "stay-rock"],
+  [18, "fetch-rock"],
+];
+const MOST_TICKS = 60;
+const RED_DAMAGE = 3;
+// a shooter's gap between shots, from the egg's flight and a tick to click again
+const SHOT_INTERVAL = 6;
+const SHOOTERS = 3;
+// the healer player's last call: 3 more on the 48s and 7 on the 60s
+const LAST_CALL_FOODS = 10;
+// ticks from the healer player's arrival at the cannon to their first food
+const FIRST_FOOD_TICKS = 2;
+
+interface Estimate extends PoisonEstimate {
+  readonly cannonDistance: number;
+}
+
+function estimates(m: PlayerApi): Estimate[] {
+  return m.game.healers
+    .filter(({ dying }) => !dying)
+    .map((healer) => ({ ...poisonEstimate(healer), cannonDistance: chebyshev(healer.position, WEST_LAUNCHER) }));
+}
+
+// the tick the healer player starts feeding at the cannon, running 2 tiles a tick
+function firstFoodTick(m: PlayerApi): number {
+  const [healer] = m.game.positionsOf("healer");
+  const distance = healer === undefined ? 0 : chebyshev(healer, AT_THE_CANNON);
+  return m.game.tick + Math.ceil(distance / 2) + FIRST_FOOD_TICKS;
+}
+
+/**
+ * Returns the tick the last healer dies on if a running stall from `start` holds the egg count for `ticks`, from health
+ * bars. The strat brings every healer that matters to the cannon. Poison hits come first each tick. Then the healer
+ * player feeds the healthiest healer once a tick after arriving, for the last call's food. Red eggs from every shooter
+ * during the stall hit the healer nearest the cannon.
+ */
+function lastDeath(m: PlayerApi, start: number, ticks: number): number {
+  const healers = estimates(m);
+  const feedFrom = firstFoodTick(m);
+  let foods = LAST_CALL_FOODS;
+  for (let tick = m.game.tick + 1; tick < m.game.tick + MOST_TICKS; tick++) {
+    healers.forEach((healer) => poisonHit(healer, tick));
+    const living = () => healers.filter(({ hitpoints }) => hitpoints > 0);
+    if (living().length === 0) {
+      return tick;
+    }
+    const fed = living().sort((a, b) => b.hitpoints - a.hitpoints)[0];
+    if (fed !== undefined && tick >= feedFrom && foods > 0) {
+      feedEstimate(fed, tick);
+      foods--;
+    }
+    const nearest = living().sort((a, b) => a.cannonDistance - b.cannonDistance)[0];
+    if (nearest !== undefined && tick >= start && tick < start + ticks && (tick - start) % SHOT_INTERVAL === 0) {
+      nearest.hitpoints -= SHOOTERS * RED_DAMAGE;
+    }
+  }
+  return m.game.tick + MOST_TICKS;
+}
+
+// the first check at or after the tick, from the last healer's spawn check
+function checkFrom(lastSpawn: number, tick: number): number {
+  return lastSpawn + Math.ceil(Math.max(tick - lastSpawn, 0) / SPAWN_INTERVAL) * SPAWN_INTERVAL;
+}
+
+function capes(m: PlayerApi): readonly Stall[] {
+  const { x, y } = m.me.position;
+  const clearSouth = m.game.isWalkable(tile(x, y - 1)) && m.game.isWalkable(tile(x, y - 2));
+  return clearSouth ? [...CAPES, ACHIEVEMENT_CAPE] : CAPES;
+}
+
+/**
+ * Returns the stall that ends the wave soonest, the longest among ties, so it dupes the most eggs. A rock pet stall only
+ * wins when it ends the wave sooner than every cape. A stall pushes a check due during it to the tick it ends, and the
+ * wave ends on a check with every healer dead. Stacked interfaces then hold the check for the last death.
+ */
+function chooseStall(m: PlayerApi, lastSpawn: number): Stall {
+  const start = m.game.tick + 1;
+  const end = ([ticks]: Stall) => {
+    const pushed = checkFrom(lastSpawn, start) < start + ticks;
+    return Math.max(pushed ? start + ticks : 0, lastDeath(m, start, ticks));
+  };
+  const best = (stalls: readonly Stall[]) => [...stalls].sort((a, b) => end(a) - end(b) || b[0] - a[0])[0]!;
+  const cape = best(capes(m));
+  const rock = best(ROCK_PETS);
+  return end(rock) < end(cape) ? rock : cape;
+}
+
+function* forceWaveEnd(m: PlayerApi): ScriptSteps {
+  const lastSpawn = m.game.healers.find(({ id }) => id === SIXTY_SECOND)?.spawnedOn ?? m.game.tick;
+  const [ticks, name] = chooseStall(m, lastSpawn);
+  const start = m.game.tick + 1;
+  m.note(`stalled ${ticks} ticks`);
+  yield* m.stall(name);
+  const due = checkFrom(lastSpawn, start);
+  yield* holdWaveEndCheck(m, due < start + ticks ? start + ticks : due);
+}
+
+function fightersDone(m: PlayerApi): boolean {
+  const fightersLeft = m.game.combatNpcs.some(({ kind, dying }) => kind === "fighter" && !dying);
+  return (m.time >= LAST_COMBAT_SPAWN && !fightersLeft) || m.time >= LEAVE_THE_FIGHTERS;
+}
+
+/**
+ * Kills fighters from out of the healers' sight, starting on the walk to its spot, then lures the 48s at its spawn and brings it to the west cannon. Once
+ * the last healer is out and the call changes, it picks a stall that dupes red eggs until about when the healers die.
+ */
+export default teammateScript({
+  id: "w10-tordont-reg-main",
+  name: "Tordont reg main",
+  role: "attacker",
+  waves: [10],
+  *run(m) {
+    yield* takeArrows(m);
+    yield* m.walkTo(WEST_RUN);
+    // fighters stand on their spawn until they first pick a target, so the early ones die before they can wander off
+    yield* attackCombatNpcs(m, { prefer: "fighter", home: FIGHTER_WAIT, done: () => fightersDone(m) });
+    yield* m.send(m.clicks.walk(LURE_THE_48S));
+    yield* m.waitUntilTime(48.0);
+    yield* waitForHealerOut(m, FORTY_EIGHT_SECOND);
+    const fortyEight = m.game.tick;
+    if (!m.game.healerSpawnCanSee(m.me.position)) {
+      m.note("unseen by the 48s at its spawn");
+    }
+    // a late 48s mustn't keep the main in the 60s's sight, so the defender is the only one it can follow
+    yield* m.waitUntil(() => m.game.tick >= fortyEight + LEAVE_THE_LURE_TICKS || m.time >= OUT_OF_SIGHT_BY_SIXTY);
+    // a stall freezes the main, so it only starts on the ramp
+    yield* m.walkTo(AT_THE_CANNON);
+    yield* m.waitUntilTime(60.0);
+    yield* waitForHealerOut(m, SIXTY_SECOND);
+    // a stall over the call change would hold the healer player's last call
+    yield* m.waitUntilTime(60.6);
+    yield* forceWaveEnd(m);
+  },
+});

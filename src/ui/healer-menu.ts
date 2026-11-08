@@ -1,15 +1,21 @@
-import { DEATH_TIME_COLOR, deathTime, POISON_COUNT_COLOR, type HealerInfoOptions } from "../render/healer-info";
+import {
+  DEATH_TIME_COLOR,
+  deathTime,
+  healerLabel,
+  POISON_COUNT_COLOR,
+  type HealerInfoOptions,
+} from "../render/healer-info";
 import type { Game } from "../sim/game";
 import type { Healer } from "../sim/healers/healer";
 import { HEALTH_SCALE, healthRatio } from "../sim/hits";
 import type { MenuTarget, SuffixRun } from "./menu-options";
 
 export const HEALER = "Penance Healer";
-const NUMBER_COLOR = "#ffffff";
+const LABEL_COLOR = "#ffffff";
 
 /**
  * Returns a menu line's target for the healer with the id. With menu info on, it has the healer's health, and the other
- * toggles add their info after the name, e.g. "Penance Healer #3 x2 61.2".
+ * options add their info after the name, e.g. "Penance Healer #3 x2 61.2".
  */
 export function healerTarget(game: Game, id: number, info: HealerInfoOptions | null): MenuTarget {
   const healer = game.healers.list.find((healer) => healer.id === id);
@@ -33,8 +39,9 @@ function barHealth(healer: Healer): number | undefined {
 
 function suffix(healer: Healer, ticks: number, info: HealerInfoOptions): SuffixRun[] {
   const runs: SuffixRun[] = [];
-  if (info.showHealerNumbers) {
-    runs.push({ text: `#${healer.id}`, color: NUMBER_COLOR });
+  const label = healerLabel(healer, info.healerLabel);
+  if (label !== null) {
+    runs.push({ text: info.healerLabel === "index" ? `#${label}` : label, color: LABEL_COLOR });
   }
   if (info.showPoisonCounts && healer.foodsEaten > 0) {
     runs.push({ text: `x${healer.foodsEaten}`, color: POISON_COUNT_COLOR });

@@ -1,14 +1,32 @@
 import type { Healer } from "../sim/healers/healer";
 import { waveSeconds } from "../sim/schedule";
 import type { TextRun } from "./runner-state";
-import type { DisplayOptions } from "./view";
+import type { DisplayOptions, HealerLabel } from "./view";
 
-/** The debug toggles for what healers show beside their hitpoints. */
-export type HealerInfoOptions = Pick<DisplayOptions, "showHealerNumbers" | "showPoisonCounts" | "showHealerDeathTimes">;
+/** The debug options for what healers show beside their hitpoints. */
+export type HealerInfoOptions = Pick<DisplayOptions, "healerLabel" | "showPoisonCounts" | "showHealerDeathTimes">;
 
 // the client's green for food counts, and the menu's orange for items
 export const POISON_COUNT_COLOR = "#00ff00";
 export const DEATH_TIME_COLOR = "#ff9040";
+
+/** Returns the healer's label, e.g. "3" for its index or "54s" for its spawn time, or null for no label. */
+export function healerLabel(healer: Healer, label: HealerLabel): string | null {
+  switch (label) {
+    case "none":
+      return null;
+    case "index":
+      return String(healer.id);
+    case "spawn":
+      return `${secondsText(healer.spawnedOn)}s`;
+  }
+}
+
+// whole seconds without a decimal, e.g. "6" or "6.6"
+function secondsText(tick: number): string {
+  const tenths = Math.round(waveSeconds(tick) * 10);
+  return tenths % 10 === 0 ? String(tenths / 10) : (tenths / 10).toFixed(1);
+}
 
 /** Returns the wave time the healer dies of poison on, e.g. "61.2", or null if it outlives the poison. */
 export function deathTime(healer: Healer, ticks: number): string | null {

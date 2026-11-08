@@ -229,8 +229,13 @@ describe("item options", () => {
     expect(actions("poisoned-worms", true)).toEqual(["Destroy", "Use", "Drop"]);
   });
 
+  it("offers Destroy in place of Drop on the vial", () => {
+    expect(actions("vial")).toEqual(["Use", "Destroy"]);
+    expect(actions("vial", true)).toEqual(["Use", "Destroy"]);
+  });
+
   it("uses other items on left-click", () => {
-    for (const item of ["vial", "logs", "hammer"] as const) {
+    for (const item of ["logs", "hammer"] as const) {
       expect(actions(item)).toEqual(["Use", "Drop"]);
       expect(actions(item, true)).toEqual(["Use", "Drop"]);
     }

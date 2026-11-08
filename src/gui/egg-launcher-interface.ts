@@ -70,7 +70,7 @@ export function launcherOptions(game: Game, view: Size, point: Point): MenuOptio
 
 // the model widgets in the client's order, each egg with its count over it
 function drawColumn({ ctx, assets }: GuiCanvas, origin: Point, game: Game, { portrait, lines }: LauncherColumn): void {
-  const layer = (name: string) => ctx.drawImage(assets.widgets.get(name)!, origin.x, origin.y);
+  const layer = (name: string) => ctx.drawImage(assets.widgets.get(`495-${name}`)!, origin.x, origin.y);
   const font = assets.fonts.bold12;
   layer(portrait);
   for (const { egg, model, countAt } of lines) {

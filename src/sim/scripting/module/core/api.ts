@@ -133,7 +133,10 @@ export type Command =
   | { readonly type: "walk"; readonly target: Tile }
   | { readonly type: "interact"; readonly target: Target }
   | { readonly type: "drop"; readonly slot: number }
+  /** Destroys food at once. Other items, e.g. the healer's vial, open a confirm first. */
   | { readonly type: "destroy"; readonly slot: number }
+  /** Answers the open destroy confirm. Yes destroys the item on the next tick. */
+  | { readonly type: "confirm-destroy"; readonly yes: boolean }
   | { readonly type: "swap"; readonly from: number; readonly to: number }
   | { readonly type: "empty-bag" }
   /** Uses one inventory item on another. */
@@ -310,6 +313,8 @@ export interface PlayerView {
   readonly destination: Tile | null;
   /** Whether the player has an egg launcher's menu open. */
   readonly launcherOpen: boolean;
+  /** Whether the player has a destroy confirm open. */
+  readonly destroyConfirmOpen: boolean;
   /** Whether the player is neither walking to operate something nor busy with an activity, e.g. a repair. */
   readonly idle: boolean;
   /** The inventory's 28 slots, empty ones null. */
@@ -364,6 +369,8 @@ export interface Clicks {
   fire(egg: EggColor, at: EggAim): Command;
   /** Returns a click on the launcher menu's close button. */
   closeLauncher(): Command;
+  /** Returns a click on Yes, or No, on the open destroy confirm. */
+  confirmDestroy(yes?: boolean): Command;
   /** Returns the zombie hand emote, which stalls movement. */
   emote(): Command;
   stall(name: StallName): Command;

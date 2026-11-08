@@ -41,6 +41,8 @@ export const SPRITES = {
   closeButtonHovered: 538,
   radioOff: 8383,
   radioOn: 8384,
+  swordDecorRight: 301,
+  swordDecorLeft: 302,
 } as const;
 
 /** The chatbox scrollbar's parts, which the transparent chatbox draws in white. */

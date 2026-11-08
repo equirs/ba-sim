@@ -74,6 +74,7 @@ export const PLAYER_MEMBERS = {
   "me.destination": "get",
   "me.idle": "get",
   "me.launcherOpen": "get",
+  "me.destroyConfirmOpen": "get",
   "me.bagEggs": "get",
   "me.inventory": "get",
   "me.count": "read",
@@ -95,6 +96,7 @@ export const PLAYER_MEMBERS = {
   "clicks.openLauncher": "read",
   "clicks.fire": "read",
   "clicks.closeLauncher": "read",
+  "clicks.confirmDestroy": "read",
   "clicks.stall": "read",
   "clicks.toggleRun": "read",
 } as const satisfies MembersOf<PlayerApi>;
