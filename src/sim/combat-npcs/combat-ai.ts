@@ -1,6 +1,6 @@
 import type { Game } from "../game";
 import { penanceStep } from "../penance-step";
-import { chebyshev } from "../tile";
+import { chebyshev, sameTile } from "../tile";
 import type { CombatNpc } from "./combat-npc";
 import type { CombatNpcs } from "./combat-npcs";
 
@@ -25,7 +25,8 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
     return;
   }
   if (npc.hitpoints === 0) {
-    group.kill(game, npc);
+    // its hitpoints ran out on the tick of the hit, e.g. from an egg landing after its last turn
+    group.kill(npc, npc.hits.at(-1)?.tick ?? game.ticks);
     return;
   }
   pickTarget(game, npc);
@@ -34,7 +35,11 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
   }
   const range = npc.kind === "fighter" ? FIGHTER_RANGE : RANGER_RANGE;
   if (chebyshev(npc.position, npc.target.position) > range) {
-    npc.position = penanceStep(game, npc.position, npc.target.position);
+    const next = penanceStep(game, npc.position, npc.target.position);
+    if (!sameTile(next, npc.position)) {
+      npc.position = next;
+      npc.steppedOn = game.ticks;
+    }
   } else if (game.ticks >= npc.nextAttackOn) {
     npc.attackedOn = game.ticks;
     npc.nextAttackOn = game.ticks + ATTACK_INTERVAL;

@@ -112,18 +112,30 @@ describe("the placeholder attack", () => {
     expect(game.combat.ranger.list[0]!.dying).toBe(true);
   });
 
-  it("counts as dead 3 ticks later, and only then lets the next spawn in or ends the wave", () => {
+  it("counts as dead 2 ticks into its death animation, and leaves with its eggs then", () => {
     const { game, input, fighter, click } = armed();
     input.push(click);
     game.tick();
     const died = game.ticks;
-    runTo(game, died + 2);
+    expect(fighter.animatesOn).toBe(died);
+    runTo(game, died + 1);
+    expect(game.combat.fighter.killed).toBe(0);
+    expect(game.combat.fighter.list).toContain(fighter);
+    game.tick();
+    expect(game.combat.fighter.killed).toBe(1);
+    expect(game.combat.fighter.list).not.toContain(fighter);
+  });
+
+  it("stands still 3 ticks after its last step before its death animation starts", () => {
+    const { game, input, fighter, click } = armed();
+    fighter.steppedOn = game.ticks;
+    input.push(click);
+    game.tick();
+    expect(fighter.animatesOn).toBe(fighter.steppedOn + 3);
+    runTo(game, fighter.animatesOn! + 1);
     expect(game.combat.fighter.killed).toBe(0);
     game.tick();
     expect(game.combat.fighter.killed).toBe(1);
-    expect(game.combat.fighter.list).toContain(fighter);
-    runTo(game, died + 5);
-    expect(game.combat.fighter.list).not.toContain(fighter);
   });
 });
 

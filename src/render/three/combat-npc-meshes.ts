@@ -79,9 +79,13 @@ export class CombatNpcMeshes {
   }
 }
 
+// a dying npc stands until its death animation starts
 function poseOf(npc: CombatNpc, now: number, moved: boolean) {
-  if (npc.diedOn !== null) {
-    return { clip: "death", seconds: (now - npc.diedOn) * TICK_SECONDS, loop: false } as const;
+  if (npc.animatesOn !== null && now >= npc.animatesOn) {
+    return { clip: "death", seconds: (now - npc.animatesOn) * TICK_SECONDS, loop: false } as const;
+  }
+  if (npc.dying) {
+    return { clip: "stand", seconds: now * TICK_SECONDS, loop: true } as const;
   }
   if (npc.attackedOn !== null && now - npc.attackedOn < ATTACK_TICKS) {
     return { clip: "attack", seconds: (now - npc.attackedOn) * TICK_SECONDS, loop: false } as const;

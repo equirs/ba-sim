@@ -45,6 +45,6 @@ export function tryAttack(game: Game, player: Player, target: Extract<Target, { 
     player.attackReadyOn = game.ticks + ATTACK_COOLDOWN_TICKS;
     player.animation = { kind: "attack", tick: game.ticks };
     npc.takeHit(npc.hitpoints, game.ticks, damageBy(player));
-    group.kill(game, npc);
+    group.kill(npc, game.ticks);
   }
 }

@@ -12,7 +12,12 @@ export class CombatNpc {
   readonly spawnedOn: number;
   target: Player | null = null;
   hitpoints: number;
+  /** The tick its hitpoints ran out, after which it stops. */
   diedOn: number | null = null;
+  /** The tick its death animation starts, once it has stood still long enough. */
+  animatesOn: number | null = null;
+  /** The tick of its latest step. */
+  steppedOn: number | null = null;
   /** The tick of the npc's latest attack, for its animation. */
   attackedOn: number | null = null;
   nextAttackOn = 0;

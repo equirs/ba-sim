@@ -131,7 +131,7 @@ describe("the penance that drop eggs", () => {
       game.tick();
     }
     const group = game.combat.fighter;
-    group.kill(game, group.list[0]!);
+    group.kill(group.list[0]!, game.ticks);
     expect(eggs(game.ground.all())).toEqual([]);
     game.tick();
     game.tick();

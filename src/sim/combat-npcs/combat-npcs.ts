@@ -5,9 +5,12 @@ import type { Tile } from "../tile";
 import { fighterCounts, rangerCounts, type HealerCounts } from "../waves";
 import { CombatNpc, type CombatKind } from "./combat-npc";
 
-// ticks from the death animation's start until the npc counts as dead, which is when its eggs drop (31 of 36 logged drops)
-const DEAD_AFTER_TICKS = 3;
-const DESPAWN_TICKS: Record<CombatKind, number> = { fighter: 5, ranger: 3 };
+// a dying npc stands still this long before its death animation starts (healer logs: 38 of 38 that last stepped a tick
+// before dying started it 2 ticks later). Fighter and ranger moves aren't logged yet.
+const STILL_TICKS = 3;
+// ticks of the death animation until the npc counts as dead, drops its eggs and despawns, all on one tick (logs, and the
+// "All of the Penance Fighters" message)
+const ANIMATION_TICKS = 2;
 const NAMES: Record<CombatKind, string> = { fighter: "Fighters", ranger: "Rangers" };
 
 /** The wave's fighters or rangers, with the spawn cap and the kill count. */
@@ -43,22 +46,24 @@ export class CombatNpcs {
     }
   }
 
-  /** Starts the npc's death animation. It still counts as alive until the animation ends. */
-  kill(game: Game, npc: CombatNpc): void {
-    npc.diedOn = game.ticks;
+  /**
+   * Stops the npc, whose hitpoints ran out on the tick, and times its death animation. It still counts as alive until
+   * the animation has played a while.
+   */
+  kill(npc: CombatNpc, tick: number): void {
+    npc.diedOn = tick;
+    npc.animatesOn = Math.max(tick, (npc.steppedOn ?? -STILL_TICKS) + STILL_TICKS);
     npc.target = null;
   }
 
-  /** Finishes the deaths due this tick, and removes npcs whose death has finished. */
+  /** Finishes the deaths due this tick, which drop eggs and remove the npcs. */
   tickDeaths(game: Game): void {
-    for (const npc of this.list) {
-      if (npc.diedOn !== null && game.ticks === npc.diedOn + DEAD_AFTER_TICKS) {
-        this.markDead(game);
-        game.eggDrops.drop(game, npc.position);
-      }
+    const finished = (npc: CombatNpc) => npc.animatesOn !== null && game.ticks >= npc.animatesOn + ANIMATION_TICKS;
+    for (const npc of this.list.filter(finished)) {
+      this.markDead(game);
+      game.eggDrops.drop(game, npc.position);
     }
-    const despawn = DESPAWN_TICKS[this.kind];
-    this.list = this.list.filter(({ diedOn }) => diedOn === null || game.ticks < diedOn + despawn);
+    this.list = this.list.filter((npc) => !finished(npc));
   }
 
   /** Returns the npc that spawned with the id, unless it is dying. */

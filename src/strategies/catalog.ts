@@ -3,6 +3,8 @@ import { EAST_OF_TRAP } from "../sim/scripting/module/tiles";
 import type { ScriptInfo } from "../sim/scripting/script-info";
 import collectorWaiting from "./collector-waiting";
 import standInAttacker from "./stand-in-attacker";
+import standInFighters from "./stand-in-fighters";
+import standInRangers from "./stand-in-rangers";
 import waveFiveOneOverstock from "./w5-1x-54s";
 import oneOverstockHealer from "./w5-1x-54s-healer";
 import waveOneCollBlock from "./w1-coll-block";
@@ -47,7 +49,8 @@ export const PRESETS: readonly Preset[] = [
     scrollOrder: "AAHCD",
     defender: { script: waveOneCollBlock },
     teammates: {
-      "2nd attacker": { script: standInAttacker },
+      "main attacker": { script: standInFighters },
+      "2nd attacker": { script: standInRangers },
       healer: { script: collBlockHealer },
       collector: { script: collBlockCollector },
     },
@@ -58,7 +61,7 @@ export const PRESETS: readonly Preset[] = [
     summary: "Def drops center food and Shir ms, blocks 2nd runner w, multikills at 24",
     scrollOrder: "AAHCD",
     defender: { script: waveOneDefBlock },
-    teammates: { "2nd attacker": { script: standInAttacker } },
+    teammates: { "main attacker": { script: standInFighters }, "2nd attacker": { script: standInRangers } },
   },
   {
     name: "Eggless",
