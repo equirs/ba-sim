@@ -13,6 +13,7 @@ import {
   COLLECTOR_CONVERTER,
   DEFENDER_DISPENSER_OBJECT,
   HEALER_DISPENSER_OBJECT,
+  LADDER,
 } from "../../sim/arena-layout";
 import type { TrapName } from "../../sim/commands";
 import type { Game } from "../../sim/game";
@@ -34,9 +35,10 @@ const DEFENDER_DISPENSER_ID = 20242;
 const HEALER_DISPENSER_ID = 20243;
 // the egg hopper's multiloc, which shows by the eggs loaded
 const EGG_HOPPER_ID = 20267;
+const LADDER_ID = 20194;
 /**
  * The objects the view draws itself instead of a client dump's: the runner trap for 0, 1 and 2 charges, the dispensers
- * players can click, and the egg hoppers.
+ * players can click, the egg hoppers, and the ladder, which the dumps have no model for.
  */
 export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([
   20231,
@@ -45,12 +47,13 @@ export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([
   DEFENDER_DISPENSER_ID,
   HEALER_DISPENSER_ID,
   EGG_HOPPER_ID,
+  LADDER_ID,
 ]);
 const TRAP_HEIGHT = 0.25;
 
 /**
- * Draws the dispensers, the egg launcher NPCs, and the traps, whose models show their charges. Stand-ins turn red when
- * broken.
+ * Draws the dispensers, the egg launcher NPCs, the traps, whose models show their charges, and the ladder. Stand-ins turn
+ * red when broken.
  */
 export class ArenaObjects {
   readonly group = new Group();
@@ -60,6 +63,8 @@ export class ArenaObjects {
   private readonly launchers: EggLaunchers;
   private readonly hoppers: EggHoppers;
   private readonly collectorBoxes = new Map<string, Clickable>();
+  // only drawn from a cache model, since it does nothing
+  private readonly ladder: Mesh | null;
 
   constructor(
     private readonly models: CacheModels,
@@ -70,6 +75,10 @@ export class ArenaObjects {
     this.launchers = new EggLaunchers(models, animations);
     this.hoppers = new EggHoppers(models);
     this.group.add(this.dispenser.mesh, this.healerDispenser.mesh, this.launchers.group, this.hoppers.group);
+    this.ladder = models.ladder === undefined ? null : modelMesh(models.ladder);
+    if (this.ladder !== null) {
+      this.group.add(this.ladder);
+    }
   }
 
   /**
@@ -101,6 +110,9 @@ export class ArenaObjects {
   update(game: Game, terrain: Terrain, progress: number): void {
     place(this.dispenser.mesh, terrain, DEFENDER_DISPENSER_OBJECT);
     place(this.healerDispenser.mesh, terrain, HEALER_DISPENSER_OBJECT);
+    if (this.ladder !== null) {
+      place(this.ladder, terrain, LADDER);
+    }
     this.placeCollectorBoxes(game, terrain);
     this.launchers.update(game, terrain, progress);
     this.hoppers.update(game, terrain);

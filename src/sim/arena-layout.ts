@@ -19,6 +19,8 @@ export const ATTACKER_DISPENSER_OBJECT = tile(33, 14);
 export const FIGHTER_SPAWN = tile(24, 47);
 export const RANGER_SPAWN = tile(18, 45);
 export const HEALER_DISPENSER_OBJECT = tile(35, 14);
+/** The start room's ladder, from the scene dumps of both layouts. */
+export const LADDER = tile(21, 16);
 /** The row of the runner exit cave. A runner standing on it at the start or middle of its cycle escapes. */
 export const ESCAPE_ROW = 14;
 

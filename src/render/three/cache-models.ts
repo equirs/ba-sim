@@ -29,6 +29,7 @@ const MODEL_FILES = {
   emptyHopper: "hopper-0",
   partHopper: "hopper-1",
   fullHopper: "hopper-2",
+  ladder: "ladder",
   sprayPlayer: "spray-player",
   sprayRunner: "spray-runner",
   lowAlch: "low-alch",
