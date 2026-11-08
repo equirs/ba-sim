@@ -67,6 +67,14 @@ export interface DisplayOptions {
   /** Whether the 3D camera turns the other way, like RuneLite's Camera plugin option. */
   invertYaw: boolean;
   invertPitch: boolean;
+  /** Whether the 3D camera zooms in further, like the Camera plugin's Expand inner zoom limit. */
+  expandInnerZoom: boolean;
+  /** Whether the 3D camera tilts from the horizon to straight down, like the Camera plugin's Expand pitch limit. */
+  expandPitch: boolean;
+  /** How fast dragging and the arrow keys turn the 3D camera, 1 for the client's own speed. */
+  cameraSpeed: number;
+  /** How far each mouse wheel notch zooms the 3D camera, 25 in the client. */
+  zoomSpeed: number;
   /** The shade of tiles in the marked LOS, as "#rrggbb". */
   losColor: string;
 }
@@ -167,7 +175,8 @@ export interface GameView {
   npcAnchors(game: Game, player: Player, progress: number): ReadonlyMap<OverheadNpc, ActorAnchor>;
   /** Returns where a click for a walk or interaction would land in canvas pixels, or null when it is out of view. */
   clickPoint(command: Command, game: Game): Point | null;
-  zoom(factor: number): void;
+  /** Zooms by mouse wheel notches, in when positive. */
+  zoom(notches: number): void;
   /** Returns the camera's turn in radians, clockwise from north looking down. */
   cameraYaw(): number;
   setShown(shown: boolean): void;

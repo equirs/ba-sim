@@ -1,6 +1,7 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { facing, tileOf, toWorld } from "./coordinates";
+import { DEFAULT_CAMERA_OPTIONS } from "../camera-options";
 import { bindCameraDrag, OrbitCamera } from "./orbit-camera";
 
 describe("world coordinates", () => {
@@ -63,7 +64,7 @@ describe("orbit camera", () => {
   });
 
   it("turns the other way on each inverted axis", () => {
-    const camera = new OrbitCamera({ invertYaw: true, invertPitch: false });
+    const camera = new OrbitCamera({ ...DEFAULT_CAMERA_OPTIONS, invertYaw: true });
     const start = { yaw: camera.yaw, pitch: camera.pitch };
     camera.drag(100, -10);
     expect(camera.yaw).toBeLessThan(start.yaw);
@@ -72,11 +73,55 @@ describe("orbit camera", () => {
 
   it("orbits as far and sees as wide as the client did", () => {
     const camera = new OrbitCamera();
-    camera.scale = 691;
-    // in game at pitch 2600 of 16384, the camera sat 1968 units from its focus, and a 580 pixel viewport saw 45.5°
+    // in game at pitch 2600 of 16384, the camera sat 1968 units from its focus, and a 580 pixel viewport with a scale of
+    // 691 saw 45.5°, which is zoom 398
+    camera.zoomLevel = 398;
     camera.drag(0, ((2600 / 16384) * Math.PI * 2 - camera.pitch) / ((13 / 16384) * Math.PI * 2));
     expect(camera.distance * 128).toBeCloseTo(1968, -1);
-    expect(camera.fieldOfView(580)).toBeCloseTo(45.5, 1);
+    expect(camera.fieldOfView()).toBeCloseTo(45.5, 1);
+  });
+
+  it("zooms by the zoom speed per notch, between the client's limits", () => {
+    const options = { ...DEFAULT_CAMERA_OPTIONS };
+    const camera = new OrbitCamera(options);
+    camera.zoom(2);
+    expect(camera.zoomLevel).toBe(562);
+    camera.zoom(100);
+    expect(camera.zoomLevel).toBe(896);
+    options.expandInnerZoom = true;
+    options.zoomSpeed = 100;
+    camera.zoom(100);
+    expect(camera.zoomLevel).toBe(1400);
+    camera.zoom(-100);
+    expect(camera.zoomLevel).toBe(128);
+  });
+
+  it("raises its focus with the zoom", () => {
+    const camera = new OrbitCamera();
+    expect(camera.focusHeight * 128).toBe(75);
+    camera.zoomLevel = 1024;
+    expect(camera.focusHeight * 128).toBe(125);
+  });
+
+  it("turns faster at a higher camera speed", () => {
+    const camera = new OrbitCamera({ ...DEFAULT_CAMERA_OPTIONS, cameraSpeed: 2 });
+    const normal = new OrbitCamera();
+    camera.drag(10, 0);
+    normal.drag(10, 0);
+    expect(camera.yaw).toBeCloseTo(normal.yaw * 2);
+  });
+
+  it("tilts from the horizon to past straight down with the expanded pitch limit, and back inside once it's off", () => {
+    const options = { ...DEFAULT_CAMERA_OPTIONS, expandPitch: true };
+    const camera = new OrbitCamera(options);
+    camera.drag(0, 10_000);
+    expect(camera.pitch).toBeCloseTo(1.59534);
+    options.expandPitch = false;
+    camera.turnByKeys({ yaw: 0, pitch: 0 }, 0.02);
+    expect(camera.pitch).toBeCloseTo(1.1750293);
+    options.expandPitch = true;
+    camera.drag(0, -10_000);
+    expect(camera.pitch).toBeLessThan(0.001);
   });
 
   it("eases its focus toward the player by a sixteenth of the gap each client cycle", () => {

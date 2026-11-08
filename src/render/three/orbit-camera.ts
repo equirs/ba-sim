@@ -1,5 +1,6 @@
-import { Vector3 } from "three";
-import type { CameraTurn, DisplayOptions } from "../view";
+import { Euler, Vector3 } from "three";
+import { DEFAULT_CAMERA_OPTIONS, type CameraOptions } from "../camera-options";
+import type { CameraTurn } from "../view";
 
 const MIDDLE_BUTTON = 1;
 // the middle button's bit in a pointer event's `buttons`
@@ -8,14 +9,18 @@ const MIDDLE_BUTTON_HELD = 4;
 // the client's camera, measured from frame logs, in fine units (128 to a tile) and angles of 16384 to a turn
 const FINE = 128;
 const TURN = 16384;
-const MIN_PITCH = angle(1024);
-const MAX_PITCH = angle(3064);
-/** How high above the ground under the player the camera's focus is, in tiles (median of frame logs). */
-export const FOCUS_HEIGHT = 67 / FINE;
-// the zoom is the client's scale, the focal length in pixels, over the range seen in game
-const MIN_SCALE = 314;
-const MAX_SCALE = 965;
-const DEFAULT_SCALE = 512;
+// the client's pitch limits in radians, and the wider ones of RuneLite's pitch relaxer (client `nd`)
+const PITCH_LIMITS = { min: Math.PI / 8, max: 1.1750293 };
+const EXPANDED_PITCH_LIMITS = { min: 3.834952e-4, max: 1.59534 };
+// the zoom script's values (procs 42 and 626): the default and the limits, and RuneLite's expanded inner limit
+const DEFAULT_ZOOM = 512;
+const OUTER_ZOOM_LIMIT = 128;
+const INNER_ZOOM_LIMIT = 896;
+const EXPANDED_INNER_ZOOM_LIMIT = 1400;
+// a viewport this tall shows the zoom's focal length in pixels (client `bk.cm`)
+const ZOOM_VIEWPORT_HEIGHT = 334;
+// the client clamps RuneLite's camera speed to this range
+const CAMERA_SPEEDS = { min: 0.2, max: 5 };
 // radians of turn and tilt per pixel of middle-button drag
 const DRAG_YAW_SPEED = angle(14.9);
 const DRAG_PITCH_SPEED = angle(13);
@@ -30,24 +35,25 @@ const KEY_EASE_SECONDS = CYCLE_SECONDS;
 
 /**
  * The client's camera: it orbits a point that trails the player, further away the higher it tilts, and zooms by
- * narrowing its field of view.
+ * narrowing its field of view. Its focus rises with the zoom.
  */
 export class OrbitCamera {
   /** Radians clockwise from looking north. */
   yaw = 0;
   /** Radians above the horizon. */
-  pitch = MAX_PITCH;
-  scale = DEFAULT_SCALE;
+  pitch = PITCH_LIMITS.max;
+  /** The zoom script's value, which is the focal length in pixels of a 334 pixel tall viewport. */
+  zoomLevel = DEFAULT_ZOOM;
   private focus: Vector3 | null = null;
   // radians a second from the arrow keys
   private readonly keySpeed = { yaw: 0, pitch: 0 };
 
-  constructor(
-    private readonly inversion: Pick<DisplayOptions, "invertYaw" | "invertPitch"> = {
-      invertYaw: false,
-      invertPitch: false,
-    },
-  ) {}
+  constructor(private readonly options: CameraOptions = DEFAULT_CAMERA_OPTIONS) {}
+
+  /** Returns how high the focus sits above the ground under the player, in tiles (proc 42's follow height). */
+  get focusHeight(): number {
+    return (25 + (25 * this.zoomLevel) / 256) / FINE;
+  }
 
   /** Returns the distance from the camera to its focus, in tiles. */
   get distance(): number {
@@ -56,7 +62,8 @@ export class OrbitCamera {
 
   /** Turns and tilts the camera by a drag of the given pixels. */
   drag(dx: number, dy: number): void {
-    this.turn(dx * DRAG_YAW_SPEED, dy * DRAG_PITCH_SPEED);
+    const speed = this.speed;
+    this.turn(dx * DRAG_YAW_SPEED * speed, dy * DRAG_PITCH_SPEED * speed);
   }
 
   /**
@@ -73,21 +80,35 @@ export class OrbitCamera {
     return this.focus.clone();
   }
 
-  /** Turns the camera for the held arrow keys over the given seconds, speeding up and coasting as the client does. */
+  /**
+   * Turns the camera for the held arrow keys over the given seconds, speeding up and coasting as the client does. It
+   * also pulls the pitch back inside its limits, as the client does when the pitch relaxer turns off.
+   */
   turnByKeys({ yaw, pitch }: CameraTurn, seconds: number): void {
+    const speed = this.speed;
     this.turn(
-      this.easeKey("yaw", yaw * KEY_YAW_SPEED, seconds),
-      this.easeKey("pitch", pitch * KEY_PITCH_SPEED, seconds),
+      this.easeKey("yaw", yaw * KEY_YAW_SPEED * speed, seconds),
+      this.easeKey("pitch", pitch * KEY_PITCH_SPEED * speed, seconds),
     );
   }
 
-  zoom(factor: number): void {
-    this.scale = clamp(this.scale * factor, MIN_SCALE, MAX_SCALE);
+  /** Zooms by mouse wheel notches, in when positive, by the zoom speed each. */
+  zoom(notches: number): void {
+    const inner = this.options.expandInnerZoom ? EXPANDED_INNER_ZOOM_LIMIT : INNER_ZOOM_LIMIT;
+    this.zoomLevel = clamp(this.zoomLevel + notches * this.options.zoomSpeed, OUTER_ZOOM_LIMIT, inner);
   }
 
-  /** Returns the vertical field of view in degrees for a viewport of the given height in pixels. */
-  fieldOfView(height: number): number {
-    return (2 * Math.atan(height / 2 / this.scale) * 180) / Math.PI;
+  /**
+   * Returns the vertical field of view in degrees. A resizable client scales the zoom with its viewport's height, so the
+   * field of view only depends on the zoom.
+   */
+  fieldOfView(): number {
+    return (2 * Math.atan(ZOOM_VIEWPORT_HEIGHT / 2 / this.zoomLevel) * 180) / Math.PI;
+  }
+
+  /** Returns the camera's turn, which looks at its focus from where {@link positionFor} puts it. */
+  rotation(): Euler {
+    return new Euler(-this.pitch, -this.yaw, 0, "YXZ");
   }
 
   /** Returns where the camera sits to look at the target. */
@@ -109,9 +130,14 @@ export class OrbitCamera {
     return target * seconds + (start - target) * KEY_EASE_SECONDS * (1 - remaining);
   }
 
+  private get speed(): number {
+    return clamp(this.options.cameraSpeed, CAMERA_SPEEDS.min, CAMERA_SPEEDS.max);
+  }
+
   private turn(yaw: number, pitch: number): void {
-    this.yaw += this.inversion.invertYaw ? -yaw : yaw;
-    this.pitch = clamp(this.pitch + (this.inversion.invertPitch ? -pitch : pitch), MIN_PITCH, MAX_PITCH);
+    const { min, max } = this.options.expandPitch ? EXPANDED_PITCH_LIMITS : PITCH_LIMITS;
+    this.yaw += this.options.invertYaw ? -yaw : yaw;
+    this.pitch = clamp(this.pitch + (this.options.invertPitch ? -pitch : pitch), min, max);
   }
 }
 

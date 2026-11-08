@@ -20,6 +20,9 @@ import { paintRunners } from "./runner-painter";
 import { trapOutlines } from "./trap-outlines";
 import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, OverheadNpc, TargetQuery } from "./view";
 
+// how much each mouse wheel notch zooms the top-down view
+const ZOOM_STEP = 1.1;
+
 // the size of an egg in flight, in tiles
 const EGG_RADIUS = 0.25;
 
@@ -135,8 +138,8 @@ export class CanvasRenderer implements GameView {
     return inView ? point : null;
   }
 
-  zoom(factor: number): void {
-    this.camera.zoom(factor);
+  zoom(notches: number): void {
+    this.camera.zoom(ZOOM_STEP ** notches);
   }
 
   // the top-down view always has north up

@@ -34,7 +34,7 @@ import { GroundItemsView } from "./ground-items";
 import { sceneClickables } from "./scene-clickables";
 import { LabelLayer } from "./labels";
 import { ModelOutlines } from "./model-outlines";
-import { bindCameraDrag, FOCUS_HEIGHT, OrbitCamera } from "./orbit-camera";
+import { bindCameraDrag, OrbitCamera } from "./orbit-camera";
 import { Terrain } from "./terrain";
 import { TileOverlays } from "./tile-overlays";
 import { Players } from "./players";
@@ -112,11 +112,12 @@ export class SceneRenderer implements GameView {
     this.orbit.turnByKeys(frame.cameraTurn, seconds);
     const terrain = this.showArena(game.map, game.region);
     const { player } = frame;
-    const drawnAt = terrain.at(positionAlong(player.previousPosition, player.stepsThisTick, progress), FOCUS_HEIGHT);
-    const focus = this.orbit.follow(drawnAt, seconds);
+    const at = positionAlong(player.previousPosition, player.stepsThisTick, progress);
+    const focus = this.orbit.follow(terrain.at(at, this.orbit.focusHeight), seconds);
     this.camera.position.copy(this.orbit.positionFor(focus));
-    this.camera.lookAt(focus);
-    this.camera.fov = this.orbit.fieldOfView(size.height);
+    // past straight down with the expanded pitch limit, a look-at would spin the view
+    this.camera.rotation.copy(this.orbit.rotation());
+    this.camera.fov = this.orbit.fieldOfView();
     this.camera.updateProjectionMatrix();
     this.objects.update(game, terrain, progress);
     const stacks = new ActorStacks(game, player);
@@ -246,8 +247,8 @@ export class SceneRenderer implements GameView {
       : new Box3().setFromObject(drawn.mesh, true).getCenter(new Vector3());
   }
 
-  zoom(factor: number): void {
-    this.orbit.zoom(factor);
+  zoom(notches: number): void {
+    this.orbit.zoom(notches);
   }
 
   cameraYaw(): number {

@@ -309,7 +309,12 @@ body {
   gap: 4px;
 }
 
+.panel__row input[type="number"] {
+  width: 5em;
+}
+
 .panel__field input,
+.panel__row input[type="number"],
 .panel__field select {
   font: inherit;
   padding: 4px 6px;

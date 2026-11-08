@@ -16,8 +16,6 @@ import type { ItemSelection } from "./item-selection";
 import { losEntry, markerEntries, markerScope } from "./marker-menu";
 import { menuOptions, type MenuOption } from "./menu-options";
 
-const ZOOM_STEP = 1.1;
-
 export interface ViewInputParts {
   readonly views: ViewSwitch;
   readonly timeline: Timeline;
@@ -267,7 +265,7 @@ export class ViewInput {
     if (this.parts.gui()?.scroll(this.pointIn(event), Math.sign(event.deltaY))) {
       return;
     }
-    this.parts.views.active.zoom(event.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+    this.parts.views.active.zoom(-Math.sign(event.deltaY));
   }
 
   private optionsAt(point: Point, shift: boolean): MenuOption[] {

@@ -5,6 +5,7 @@ import type { GameOptions } from "../sim/game";
 import type { PidOrder } from "../sim/pid";
 import type { ScrollOrder, Seat } from "../sim/scroll-order";
 import type { Team } from "../sim/scripting/scripted-game";
+import { DEFAULT_CAMERA_OPTIONS } from "../render/camera-options";
 import { required } from "./dom";
 
 // a runner without free movements, when listing each runner's
@@ -31,6 +32,8 @@ const DISPLAY_TOGGLES = {
   "npc-true-tiles": "showNpcTrueTiles",
   "invert-yaw": "invertYaw",
   "invert-pitch": "invertPitch",
+  "expand-inner-zoom": "expandInnerZoom",
+  "expand-pitch": "expandPitch",
   "transparent-chatbox": "transparentChatbox",
   "click-through-chatbox": "clickThroughChatbox",
   "transparent-side-panel": "transparentSidePanel",
@@ -60,9 +63,7 @@ export function bindSettings(
 ): () => void {
   const { display, views, selectedTeam, selectedSeat } = targets;
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
-  const losColor = required<HTMLInputElement>(root, "[data-setting=los-color]");
-  const clientLayout = required<HTMLSelectElement>(root, "[data-setting=client-layout]");
-  const healerLabel = required<HTMLSelectElement>(root, "[data-setting=healer-label]");
+  const fields = displayFields(root);
   const toggles = Object.entries(DISPLAY_TOGGLES).map(([setting, option]) => ({
     input: required<HTMLInputElement>(root, `[data-setting=${setting}]`),
     option,
@@ -79,18 +80,9 @@ export function bindSettings(
       // a switched-off plugin's settings keep their checks, but don't apply
       display[option] = input.checked && !input.matches(":disabled");
     }
-    display.losColor = losColor.value;
-    display.clientLayout = clientLayout.value as ClientLayout;
-    display.healerLabel = healerLabel.matches(":disabled") ? "none" : (healerLabel.value as HealerLabel);
+    fields.sync(display);
   };
-  const inputs = new Set([
-    threeD,
-    losColor,
-    clientLayout,
-    healerLabel,
-    ...pluginSwitches,
-    ...toggles.map((toggle) => toggle.input),
-  ]);
+  const inputs = new Set([threeD, ...fields.inputs, ...pluginSwitches, ...toggles.map((toggle) => toggle.input)]);
   for (const input of inputs) {
     input.addEventListener("change", syncView);
   }
@@ -113,6 +105,34 @@ export function bindSettings(
   }
   restart();
   return restart;
+}
+
+// the display options set by a field's value rather than a checkbox. A switched-off plugin's fields, or a blank number,
+// give the default.
+function displayFields(root: HTMLElement): {
+  readonly inputs: readonly (HTMLInputElement | HTMLSelectElement)[];
+  readonly sync: (display: DisplayOptions) => void;
+} {
+  const losColor = required<HTMLInputElement>(root, "[data-setting=los-color]");
+  const clientLayout = required<HTMLSelectElement>(root, "[data-setting=client-layout]");
+  const healerLabel = required<HTMLSelectElement>(root, "[data-setting=healer-label]");
+  const cameraSpeed = required<HTMLInputElement>(root, "[data-setting=camera-speed]");
+  const zoomSpeed = required<HTMLInputElement>(root, "[data-setting=zoom-speed]");
+  return {
+    inputs: [losColor, clientLayout, healerLabel, cameraSpeed, zoomSpeed],
+    sync: (display) => {
+      display.losColor = losColor.value;
+      display.clientLayout = clientLayout.value as ClientLayout;
+      display.healerLabel = healerLabel.matches(":disabled") ? "none" : (healerLabel.value as HealerLabel);
+      display.cameraSpeed = numberSetting(cameraSpeed, DEFAULT_CAMERA_OPTIONS.cameraSpeed);
+      display.zoomSpeed = numberSetting(zoomSpeed, DEFAULT_CAMERA_OPTIONS.zoomSpeed);
+    },
+  };
+}
+
+function numberSetting(input: HTMLInputElement, fallback: number): number {
+  const value = input.valueAsNumber;
+  return input.matches(":disabled") || !Number.isFinite(value) ? fallback : value;
 }
 
 function syncPluginSettings(pluginSwitch: HTMLInputElement): void {
