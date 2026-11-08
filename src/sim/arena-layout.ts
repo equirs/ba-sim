@@ -1,5 +1,5 @@
 import { EAST_CANNON, HORN_OF_GLORY, WEST_CANNON } from "./map/platforms";
-import { EAST_TRAP, LOG_SPAWNS, RUNNER_SPAWN } from "./scripting/module/tiles";
+import { EAST_TRAP, WEST_LOGS, EAST_LOGS, RUNNER_SPAWN } from "./scripting/module/tiles";
 import { area, inArea, tile, type Area, type Tile } from "./tile";
 
 export { EAST_TRAP, HAMMER_SPAWN, WEST_TRAP } from "./scripting/module/tiles";
@@ -43,7 +43,7 @@ export interface ArenaLayout {
 
 export const WAVES_ONE_TO_NINE: ArenaLayout = {
   startSlots: [tile(31, 18), tile(30, 17), tile(32, 17), tile(29, 16), tile(33, 16)],
-  logSpawns: LOG_SPAWNS,
+  logSpawns: [WEST_LOGS, EAST_LOGS],
   runnerSpawn: RUNNER_SPAWN,
   healerSpawn: tile(42, 45),
   blughRow: EAST_TRAP.y + 4,

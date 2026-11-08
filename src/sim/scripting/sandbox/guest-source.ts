@@ -1,5 +1,6 @@
 import type { Members } from "./members";
 import { compiledModule, IMPORT_RULE, SCRIPT_MODULES, type CompiledFile } from "./script-module";
+import { missingYieldStar } from "./traced-api";
 
 // takes the host object off the global, and seeds Math.random so a rewind replays the same rolls (mulberry32)
 const PRELUDE = `const host = globalThis.__host;
@@ -44,7 +45,11 @@ const cached = (key, load) => {
 // the stack where the script started waiting on a step, which stays put while the step waits
 let waited = null;
 
-function* step(path, args) {
+// an error for each step the script made but hasn't started, made on the line that called it
+const unstarted = new Set();
+
+function* step(path, args, made) {
+  unstarted.delete(made);
   const owned = [];
   const id = host.start(path, encode(args, owned));
   let recorded = false;
@@ -79,7 +84,11 @@ for (const [path, kind] of Object.entries(members)) {
   } else if (kind === "act") {
     owner[name] = (...args) => JSON.parse(host.call(path, JSON.stringify(args)));
   } else {
-    owner[name] = (...args) => step(path, args);
+    owner[name] = (...args) => {
+      const made = new Error(missingYieldStars[path]);
+      unstarted.add(made);
+      return step(path, args, made);
+    };
   }
 }
 
@@ -92,6 +101,9 @@ globalThis.__step = () => {
   cache.clear();
   waited = null;
   const next = steps.next();
+  // a step that hasn't started by the script's next yield never runs
+  const [made] = unstarted;
+  if (made !== undefined) throw made;
   return JSON.stringify({ done: next.done === true, value: next.done ? null : next.value, waited });
 };
 globalThis.__callFn = (id, args) => JSON.stringify(fns.get(Number(id))(...JSON.parse(args)) ?? null);
@@ -165,7 +177,13 @@ const info = module.exports.default;
     PRELUDE,
     module,
     `const members = ${JSON.stringify(members)};`,
+    `const missingYieldStars = ${JSON.stringify(stepErrors(members))};`,
     API,
     "})();",
   ].join("\n");
+}
+
+function stepErrors(members: Members): Record<string, string> {
+  const steps = Object.entries(members).filter(([, kind]) => kind === "step");
+  return Object.fromEntries(steps.map(([path]) => [path, missingYieldStar(path.split(".").at(-1)!)]));
 }

@@ -256,6 +256,23 @@ export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1]
     ]);
   });
 
+  it.each([
+    ["natively", (source: string) => loadNativeScript(source)],
+    ["in the sandbox", (source: string) => sandbox.script(source)],
+  ])("fails a step called without yield* on its line, %s", (_, load) => {
+    const source = `import { defenderScript } from "ba-sim";
+
+export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1], *run(d) {
+  yield* d.wait(2);
+  d.stall("shrink");
+  yield* d.wait();
+} });`;
+    const recording = recordWave(OPTIONS, { script: scriptOf(load(source) as DefenderScriptInfo) });
+    expect(recording.failures).toEqual([
+      { seat: "defender", failure: { message: "Missing yield* before stall(), so it never ran", tick: 2, line: 5 } },
+    ]);
+  });
+
   it("marks tiles from the sandbox until the script ends", () => {
     const script = defenderOnly(`d.mark(tile(30, 30), "here", "red"); yield* d.wait(3);`).replace(
       "import { defenderScript }",

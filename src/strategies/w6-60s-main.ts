@@ -1,8 +1,7 @@
 import { sameTile, teammateScript, tile, type PlayerApi, type ScriptSteps, type StallName } from "ba-sim";
 import { dyingRunnersDieNextTick, holdWaveEndCheck } from "ba-sim/strats";
-import { NEXT_TO_TRAP } from "ba-sim/tiles";
+import { NEXT_TO_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
 
-const WEST_CANNON_RUN = tile(21, 31);
 const WEST_RUN = tile(24, 41);
 const FAR_FROM_SPAWN = tile(16, 45);
 // at x 26, out of the healer spawn's sight
@@ -131,7 +130,7 @@ export default teammateScript({
   role: "attacker",
   waves: [6],
   *run(m) {
-    yield* m.send(m.clicks.walk(WEST_CANNON_RUN));
+    yield* m.send(m.clicks.walk(RUN_UP_WEST_START));
     yield* m.waitUntilTime(2.4);
     yield* m.send(m.clicks.walk(WEST_RUN));
     yield* m.waitUntilTime(3.0);

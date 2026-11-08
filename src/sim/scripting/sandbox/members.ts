@@ -116,6 +116,11 @@ export const HEALER_MEMBERS = {
   alchHorn: "step",
 } as const satisfies MembersOf<HealerApi>;
 
+/** The names of the API methods that return steps, in any role. */
+export const STEP_METHODS: ReadonlySet<string> = new Set(
+  Object.entries({ ...DEFENDER_MEMBERS, ...HEALER_MEMBERS }).flatMap(([path, kind]) => (kind === "step" ? [path] : [])),
+);
+
 const ROLE_MEMBERS: Partial<Record<Role, Members>> = { defender: DEFENDER_MEMBERS, healer: HEALER_MEMBERS };
 
 /** Returns the members a script in the role reaches. */

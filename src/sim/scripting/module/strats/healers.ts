@@ -113,7 +113,7 @@ function* feedWhile(
  * pending food can land on the last healer clicked instead, so this counts what the healer ate, not what left the
  * inventory.
  */
-export function feedUpTo(h: HealerApi, healerId: number, foods: number, deadline: Deadline): ScriptSteps<number> {
+export function feedUpTo(h: HealerApi, healerId: number, foods: number, deadline: Deadline = Infinity): ScriptSteps<number> {
   return feedWhile(h, healerId, { foods, deadline }, () => true);
 }
 

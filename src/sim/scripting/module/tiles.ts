@@ -22,7 +22,8 @@ export const EAST_HOPPER = tile(41, 34);
 /** Where healers spawn on waves 1-9. */
 export const HEALER_SPAWN = tile(42, 45);
 /** Where the west and east logs spawn on waves 1-9. */
-export const LOG_SPAWNS = [tile(28, 47), tile(29, 46)] as const;
+export const WEST_LOGS = tile(28, 47);
+export const EAST_LOGS = tile(29, 46);
 
 // tiles strats use on waves 1-9, many of them named in the comprehensive defender guide
 
@@ -41,10 +42,14 @@ export const TRAIL = tile(39, 39);
 export const HENKE_MAINSTACK = tile(36, 42);
 /** A tile the defender runs over on the way from the trap food to the Henke mainstack. */
 export const HENKE_TRAIL = tile(38, 40);
+/** 4 east of the Shir mainstack, used to keep the 18s healer farther east, can also bump east runners */
+export const DELAY_POST_MAINSTACK = tile(39, 43);
 /** One tile west of the runner spawn, where standing stops a new runner's west movement. */
 export const WEST_OF_RUNNER_SPAWN = tile(RUNNER_SPAWN.x - 1, RUNNER_SPAWN.y);
 /** The last tile of a west movement, where a teammate blocks a runner so it stops a tile short. */
 export const WEST_MOVEMENT_END = tile(RUNNER_SPAWN.x - 5, RUNNER_SPAWN.y);
+/** On the west cannon ramp. Attackers and collector start moving this way to avoid luring healers at wave start */
+export const RUN_UP_WEST_START = tile(21, 31);
 /** By the fighter spawn cave, where attackers wait out of the runners' way. */
 export const FIGHTER_CAVE = tile(24, 46);
 /** The south end of the run up the arena at x 24 to 26, which the healer spawn can't see. Nothing south of it is seen either. */

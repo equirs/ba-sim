@@ -1,7 +1,7 @@
 import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
 import { attackCombatNpcs, holdWaveEndCheck, penanceLeftToSpawn, takeArrows, waitForHealerOut } from "ba-sim/strats";
+import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
-const WEST_CANNON_RUN = tile(21, 31);
 // out of the healer spawn's sight, which keeps the 36s on the collector, and close enough to keep runners rendered
 const WEST_WAIT = tile(22, 44);
 const NEAR_RUNNER_SPAWN = tile(24, 46);
@@ -60,7 +60,7 @@ export default teammateScript({
   waves: [6],
   *run(m) {
     yield* takeArrows(m);
-    yield* m.walkTo(WEST_CANNON_RUN);
+    yield* m.walkTo(RUN_UP_WEST_START);
     yield* m.walkTo(WEST_WAIT);
     yield* attackCombatNpcs(m, { prefer: "fighter", done: () => m.time >= TOWARD_THE_RUNNERS });
     yield* m.send(m.clicks.walk(NEAR_RUNNER_SPAWN));

@@ -2,7 +2,7 @@ import { chebyshev, defenderScript } from "ba-sim";
 import { EAST_OF_TRAP, EAST_TRAP, SHIR_MAINSTACK, TRAIL, WEST_OF_RUNNER_SPAWN } from "ba-sim/tiles";
 
 const TRAP_FOOD = 2;
-const MAINSTACK_FOOD = 4;
+const MAINSTACK_FOOD = 2;
 
 /**
  * Wave 1 with no reactions, for any permutation: stock, drop centre trap food, a trail and the Shir mainstack, stand

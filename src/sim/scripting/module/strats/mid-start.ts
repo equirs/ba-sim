@@ -1,11 +1,10 @@
 import type { DefenderApi, Food, ScriptSteps, SecondsParam, Tile } from "../core/api";
 import { tile } from "../core/tile";
-import { EAST_TRAP, HENKE_MAINSTACK, LOG_SPAWNS, NORTH_OF_TRAP, TRAIL } from "../tiles";
+import { EAST_TRAP, HENKE_MAINSTACK, WEST_LOGS, NORTH_OF_TRAP, TRAIL } from "../tiles";
 import { hideFromHealerSpawn } from "./healers";
 
 // any tile far enough north of the dispenser
 const NORTH_OF_DISPENSER = tile(34, 40);
-const [WEST_LOGS] = LOG_SPAWNS;
 const SOUTH_WEST_OF_LOGS = tile(WEST_LOGS.x - 2, WEST_LOGS.y - 2);
 export const LURE = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 2);
 /** Where the mid start drops food next to the trap, which wave 5 picks up again. */

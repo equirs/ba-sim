@@ -9,6 +9,11 @@ import waveOneCollBlock from "./w1-coll-block";
 import collBlockCollector from "./w1-coll-block-collector";
 import collBlockHealer from "./w1-coll-block-healer";
 import waveOneDefBlock from "./w1-def-block";
+import waveTwoEgglessMain from "./w2-eggless-main";
+import waveTwoEgglessDef from "./w2-eggless-def";
+import waveTwoEgglessColl from "./w2-eggless-coll";
+import waveTwoEggsless2a from "./w2-eggless-2a";
+import waveTwoEgglessHeal from "./w2-eggless-healer";
 import soloWaveFour from "./w4-solo-42s";
 import attackerBlockingLastWest from "./w5-block-last-west";
 import capeWaveFive from "./w5-cape-45s";
@@ -54,6 +59,19 @@ export const PRESETS: readonly Preset[] = [
     scrollOrder: "AAHCD",
     defender: { script: waveOneDefBlock },
     teammates: { "2nd attacker": { script: standInAttacker } },
+  },
+  {
+    name: "Eggless",
+    wave: 2,
+    summary: "",
+    scrollOrder: "AAHCD",
+    defender: { script: waveTwoEgglessDef },
+    teammates: {
+      "main attacker": { script: waveTwoEgglessMain },
+      "2nd attacker": { script: waveTwoEggsless2a },
+      collector: { script: waveTwoEgglessColl },
+      healer: { script: waveTwoEgglessHeal },
+    },
   },
   {
     name: "Solo 42s",

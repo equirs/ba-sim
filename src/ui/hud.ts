@@ -20,6 +20,7 @@ export class Hud {
   private readonly clock: HTMLElement;
   private readonly call: HTMLElement;
   private readonly stall: HTMLElement;
+  private readonly nextCheck: HTMLElement;
   private readonly trap: HTMLElement;
   private readonly runners: HTMLElement;
   private readonly healers: HTMLElement;
@@ -40,6 +41,7 @@ export class Hud {
     this.clock = required(root, "[data-hud=clock]");
     this.call = required(root, "[data-hud=call]");
     this.stall = required(root, "[data-hud=stall]");
+    this.nextCheck = required(root, "[data-hud=next-check]");
     this.trap = required(root, "[data-hud=trap]");
     this.runners = required(root, "[data-hud=runners]");
     this.healers = required(root, "[data-hud=healers]");
@@ -65,6 +67,7 @@ export class Hud {
     this.clock.textContent = `${waveSeconds(game.ticks).toFixed(1)}s · tick ${game.ticks}`;
     this.call.textContent = callText(game, player);
     this.stall.textContent = stallText(game);
+    this.nextCheck.textContent = nextCheckText(game);
     const repairing = player.activity?.kind === "repair";
     this.trap.textContent = repairing ? "repairing" : `${game.traps.east.charges} / 2`;
     this.runners.textContent = runnerSummary(game);
@@ -99,6 +102,11 @@ export function stallText(game: Game): string {
   }
   const name = scrollerStall.replaceAll("-", " ");
   return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ends ${waveSeconds(schedule.stallEndsOn).toFixed(1)}s`;
+}
+
+/** Returns the wave time of the next spawn check, or a dash once the wave has ended. */
+export function nextCheckText(game: Game): string {
+  return game.waveEndTick === null ? `${waveSeconds(game.schedule.nextSpawnCheck).toFixed(1)}s` : NO_CALL;
 }
 
 function runnerSummary(game: Game): string {

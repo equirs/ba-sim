@@ -2,22 +2,33 @@ import { currentStack, scriptFrames } from "../line-trace";
 import type { PlayerApi } from "../player-api";
 import type { ScriptSteps } from "../script";
 import type { ParamValues, ScriptInfo } from "../script-info";
-import { DEFENDER_MEMBERS, HEALER_MEMBERS } from "./members";
+import { STEP_METHODS } from "./members";
 
 type Method = (...args: unknown[]) => unknown;
 
-const STEPS = new Set(
-  Object.entries({ ...DEFENDER_MEMBERS, ...HEALER_MEMBERS }).flatMap(([path, kind]) => (kind === "step" ? [path] : [])),
-);
-
-/** Returns the script info with its script given an API that records where it waits. */
-export function traced(info: ScriptInfo): ScriptInfo {
-  const run = info.run.bind(info) as (api: PlayerApi, values: ParamValues) => ScriptSteps;
-  return { ...info, run: (api: PlayerApi, values: ParamValues) => run(tracedApi(api), values) } as ScriptInfo;
+/** Returns the error for an API step a script called without `yield*`. */
+export function missingYieldStar(method: string): string {
+  return `Missing yield* before ${method}(), so it never ran`;
 }
 
-// API methods run on the API itself, since a proxy can't reach its # fields
-function tracedApi(api: PlayerApi): PlayerApi {
+/**
+ * Returns the script info with its script given an API that records where it waits. The script fails on the line of an
+ * API step it calls without `yield*`.
+ */
+export function traced(info: ScriptInfo): ScriptInfo {
+  const run = info.run.bind(info) as (api: PlayerApi, values: ParamValues) => ScriptSteps;
+  return {
+    ...info,
+    run: (api: PlayerApi, values: ParamValues) => {
+      const unstarted = new Set<Error>();
+      return failOnUnstarted(run(tracedApi(api, unstarted), values), unstarted);
+    },
+  } as ScriptInfo;
+}
+
+// API methods run on the API itself, since a proxy can't reach its # fields. Each step's error is made when the script
+// calls it, so its stack holds the script's line.
+function tracedApi(api: PlayerApi, unstarted: Set<Error>): PlayerApi {
   let steps = 0;
   return new Proxy(api, {
     get: (target, key) => {
@@ -26,16 +37,41 @@ function tracedApi(api: PlayerApi): PlayerApi {
         return value;
       }
       const method = (value as Method).bind(target);
-      if (typeof key !== "string" || !STEPS.has(key)) {
+      if (typeof key !== "string" || !STEP_METHODS.has(key)) {
         return method;
       }
-      return (...args: unknown[]) => recordWaits(target, method(...args) as ScriptSteps<unknown>, ++steps);
+      return (...args: unknown[]) => {
+        const error = new Error(missingYieldStar(key));
+        unstarted.add(error);
+        const started = () => unstarted.delete(error);
+        return recordWaits(target, method(...args) as ScriptSteps<unknown>, ++steps, started);
+      };
     },
   });
 }
 
+// a step that hasn't started by the script's next yield never runs
+function* failOnUnstarted(steps: ScriptSteps, unstarted: ReadonlySet<Error>): ScriptSteps {
+  try {
+    for (;;) {
+      const next = steps.next();
+      const [error] = unstarted;
+      if (error !== undefined) {
+        throw error;
+      }
+      if (next.done === true) {
+        return;
+      }
+      yield next.value;
+    }
+  } finally {
+    steps.return();
+  }
+}
+
 // the script's frames stay put while one step waits, so reading the stack once per step is enough
-function* recordWaits<T>(api: PlayerApi, steps: ScriptSteps<T>, step: number): ScriptSteps<T> {
+function* recordWaits<T>(api: PlayerApi, steps: ScriptSteps<T>, step: number, started: () => void): ScriptSteps<T> {
+  started();
   let recorded = false;
   try {
     for (;;) {

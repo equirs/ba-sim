@@ -4,7 +4,8 @@ import {
   EAST_OF_TRAP,
   HAMMER_SPAWN,
   HENKE_MAINSTACK,
-  LOG_SPAWNS,
+  WEST_LOGS,
+  EAST_LOGS,
   NEXT_TO_TRAP,
   NORTH_OF_TRAP,
   SHIR_MAINSTACK,
@@ -49,7 +50,6 @@ const LAST_LATE_REPAIR = 51.0;
 const LAST_RUNNER_ID = 6;
 // 42.0
 const LATE_RUNNER_SPAWN_TICK = 70;
-const [WEST_LOGS, EAST_LOGS] = LOG_SPAWNS;
 
 /**
  * Def strat for 60s w6. Healer can 1x or 2x OS for 42 and 48 reserve spawns.

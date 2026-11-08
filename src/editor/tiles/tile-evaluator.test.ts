@@ -46,13 +46,13 @@ describe("tileAt", () => {
   });
 
   it("follows imported constants through re-exports", () => {
-    const source = `import { NORTH_WEST_OF_TRAP, LOG_SPAWNS } from "ba-sim/tiles";
+    const source = `import { NORTH_WEST_OF_TRAP, EAST_LOGS } from "ba-sim/tiles";
 import { LURE } from "ba-sim/strats";
 NORTH_WEST_OF_TRAP;
-LOG_SPAWNS[1];
+EAST_LOGS;
 LURE;`;
     expect(tileUnder(source, "NORTH_WEST_OF_TRAP;")).toEqual({ x: 44, y: 35 });
-    expect(tileUnder(source, "LOG_SPAWNS[1]")).toEqual({ x: 29, y: 46 });
+    expect(tileUnder(source, "EAST_LOGS")).toEqual({ x: 29, y: 46 });
     expect(tileUnder(source, "LURE;")).toEqual({ x: 46, y: 36 });
   });
 

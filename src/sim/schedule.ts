@@ -46,6 +46,11 @@ export class WaveSchedule {
     return this.stalledThrough + 1;
   }
 
+  /** Returns the tick of the next spawn check, which also ends the wave once every penance is dead. */
+  get nextSpawnCheck(): number {
+    return Math.max(this.nextSpawn, this.stalledThrough + 1);
+  }
+
   /** Returns whether cannon events wait on the tick. */
   holdsCannonEvents(tick: number): boolean {
     return tick <= this.runningThrough;

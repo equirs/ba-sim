@@ -1,0 +1,26 @@
+import { healerScript, tile } from "ba-sim";
+import { feedUpTo } from "ba-sim/strats";
+
+/** Simple 2-2-4 code, kills healers by 36 */
+export default healerScript({
+  id: "w2-eggless-healer",
+  name: "W2 eggless healer",
+  role: "healer",
+  waves: [2],
+  *run(h) {
+    yield* h.send(h.clicks.stockPoison());
+    yield* h.waitUntilTime(2.4);
+    yield* h.send(h.clicks.walk(tile(46, 36)));
+    yield* h.waitUntilTime(8.4);
+    yield* h.send(h.clicks.walk(tile(45, 41)));
+    yield* h.waitUntilTime(9.0);
+    yield* feedUpTo(h, 1, 2);
+    yield* h.send(h.clicks.walk(tile(42, 44)));
+    yield* h.waitUntilTime(12.0);
+    yield* feedUpTo(h, 2, 2);
+    yield* h.waitUntilTime(18.0);
+    yield* feedUpTo(h, 3, 4);
+    // move out of the way of runners
+    yield* h.walkTo(tile(44, 45));
+  },
+});

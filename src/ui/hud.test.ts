@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InputQueue } from "../sim/controller";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
-import { callText, healerSummary, stallText } from "./hud";
+import { callText, healerSummary, nextCheckText, stallText } from "./hud";
 
 describe("side panel info", () => {
   const seated = (role: "healer" | "attacker" | "collector") => {
@@ -40,6 +40,23 @@ describe("side panel info", () => {
       game.tick();
     }
     expect(stallText(game)).toBe("–");
+  });
+
+  it("shows the next spawn check, pushed back by the scroller's stall", () => {
+    const { game } = testGame({ spawnHealers: false });
+    const input = new InputQueue();
+    game.addPlayer(tile(30, 40), "attacker", input, true);
+    expect(nextCheckText(game)).toBe("6.0s");
+    while (game.ticks < 9) {
+      game.tick();
+    }
+    input.push({ type: "stall", stall: "shrink" });
+    game.tick();
+    expect(nextCheckText(game)).toBe("7.8s");
+    while (game.ticks < 13) {
+      game.tick();
+    }
+    expect(nextCheckText(game)).toBe("13.8s");
   });
 
   it("counts healers, then shows when the last died", () => {

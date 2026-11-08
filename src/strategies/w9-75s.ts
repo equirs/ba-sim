@@ -14,14 +14,14 @@ import {
   EAST_OF_TRAP,
   HENKE_MAINSTACK,
   HENKE_TRAIL,
-  LOG_SPAWNS,
+  WEST_LOGS,
+  EAST_LOGS,
   NEXT_TO_TRAP,
   NORTH_OF_TRAP,
   NORTH_WEST_OF_TRAP,
   SOUTH_EAST_OF_TRAP,
 } from "ba-sim/tiles";
 
-const [WEST_LOGS, EAST_LOGS] = LOG_SPAWNS;
 const HIDING_TILE = tile(26, 45);
 // south of the east cannon platform
 const CANNON_PATH = tile(40, 29);

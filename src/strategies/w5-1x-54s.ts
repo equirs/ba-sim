@@ -1,10 +1,10 @@
 import { defenderScript, sameTile, tile, type DefenderApi, type RunnerView, type ScriptSteps, type Tile } from "ba-sim";
 import {
+  EAST_LOGS,
   EAST_OF_TRAP,
   EAST_TRAP,
   HAMMER_SPAWN,
   HENKE_MAINSTACK,
-  LOG_SPAWNS,
   NORTH_OF_TRAP,
   SHIR_MAINSTACK,
 } from "ba-sim/tiles";
@@ -81,7 +81,7 @@ export default defenderScript({
       yield* d.send(d.clicks.walk(tile(39, 43)));
       yield* d.waitUntilTime(19.2);
     }
-    yield* grabLogs(d, LOG_SPAWNS[1]);
+    yield* grabLogs(d, EAST_LOGS);
     yield* d.send(d.clicks.walk(NORTH_OF_CANNON));
     yield* d.waitUntilTime(26.4);
     yield* letFirstRunnerEat(d);
@@ -241,7 +241,7 @@ function* repairIfBroken(d: DefenderApi): ScriptSteps {
     return;
   }
   if (d.me.count("logs") === 0) {
-    yield* grabLogs(d, LOG_SPAWNS[0]);
+    yield* grabLogs(d, EAST_LOGS);
   }
   yield* d.repair();
   d.note(d.game.traps.east.charges > 0 ? "repaired the trap" : "couldn't repair the trap");
