@@ -1,5 +1,6 @@
 import { type BufferGeometry, Group, type Mesh } from "three";
 import { ROLES, type Game, type Role } from "../../sim/game";
+import type { ActorStacks } from "../actor-stacks";
 import type { Point } from "../camera";
 import type { Player } from "../../sim/player";
 import { interactionActor } from "../../sim/interactions";
@@ -51,14 +52,15 @@ export class Players {
     ) as Record<Role, Pool<Mesh>>;
   }
 
-  /** Moves each player to where they are partway through the tick. */
-  update(game: Game, terrain: Terrain, progress: number): void {
+  /** Moves each player to where they are partway through the tick, hiding those under another actor's still stack. */
+  update(game: Game, terrain: Terrain, progress: number, stacks: ActorStacks): void {
     const clickables: Clickable[] = [];
     const bodies = new Map<Player, Mesh>();
     for (const [index, { player, role }] of game.participants.entries()) {
       const mesh = this.pools[role].take();
+      mesh.visible = stacks.drawn.has(player);
       bodies.set(player, mesh);
-      clickables.push({ mesh, target: { kind: "player", index } });
+      clickables.push({ mesh, target: { kind: "player", index }, lines: stacks.lines(player) });
       const steps = player.stepsThisTick;
       const at = positionAlong(player.previousPosition, steps, progress);
       mesh.position.copy(terrain.at(at));

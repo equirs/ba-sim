@@ -31,6 +31,8 @@ type Layer = (typeof LAYERS)[number];
 export interface ClientScene {
   readonly floors: Group;
   readonly objects: Group;
+  /** The objects' faces the client blends with what's behind them, which hide nothing. */
+  readonly translucent: Group;
   /** The order the client draws the floors and objects in, which depends on the camera's tile. */
   readonly order: TileOrder;
 }
@@ -119,7 +121,7 @@ class Cells {
   }
 
   build(): ClientScene {
-    const scene = { floors: new Group(), objects: new Group(), order: new TileOrder() };
+    const scene = { floors: new Group(), objects: new Group(), translucent: new Group(), order: new TileOrder() };
     this.cells.forEach(({ footprint, layers }) =>
       LAYERS.forEach((layer, index) =>
         [false, true].forEach((translucent) => {
@@ -132,7 +134,7 @@ class Cells {
             triangles.geometry(),
             isFloor ? FLOOR_MATERIAL : translucent ? TRANSLUCENT_MATERIAL : OBJECT_MATERIAL,
           );
-          (isFloor ? scene.floors : scene.objects).add(mesh);
+          (isFloor ? scene.floors : translucent ? scene.translucent : scene.objects).add(mesh);
           scene.order.add(footprint, index * 2 + Number(translucent), mesh);
         }),
       ),

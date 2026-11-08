@@ -9,13 +9,12 @@ import {
 } from "three";
 import { healerLabel, poisonRuns, spaced, type HealerInfoOptions } from "../healer-info";
 import type { Game } from "../../sim/game";
-import { drawnNpcs, npcStack } from "../../sim/npc-stacks";
 import type { Player } from "../../sim/player";
 import type { Runner } from "../../sim/runners/runner";
+import type { ActorStacks } from "../actor-stacks";
 import type { Point } from "../camera";
 import { Healer } from "../../sim/healers/healer";
 import { runnerPath } from "../../sim/runners/runner-movement";
-import { npcTargets } from "../click-targets";
 import { actorAlong, actorSteps } from "../interpolate";
 import { PALETTE } from "../palette";
 import { placeRunners, type RunnerPlacement } from "../runner-placement";
@@ -59,8 +58,10 @@ interface UnitFrame {
   readonly showState: boolean;
   readonly healerInfo: HealerInfoOptions;
   readonly clientOverheads: boolean;
-  /** The player whose client draws this view, which decides who a stack hides. */
+  /** The player whose client draws this view. */
   readonly player: Player;
+  /** Who the viewer's client draws, which decides who a stack hides. */
+  readonly stacks: ActorStacks;
 }
 
 /**
@@ -138,10 +139,9 @@ export class Units {
 
   /** Moves the units to where they are partway through the tick, and returns the labels to show. */
   update(frame: UnitFrame): Label[] {
-    const { game, player } = frame;
+    const { game, player, stacks } = frame;
     const order = game.npcOrder(player);
-    const drawn = new Set(drawnNpcs(order));
-    const hidden = (npc: Runner | Healer) => order.includes(npc) && !drawn.has(npc);
+    const hidden = (npc: Runner | Healer) => order.includes(npc) && !stacks.drawn.has(npc);
     const bodies = new Map<Runner | Healer, Mesh>();
     const labels = placeRunners(game.runners.list, frame.progress).flatMap((placement) => {
       const placed = this.placeRunner(frame, placement);
@@ -163,7 +163,7 @@ export class Units {
       new Map(healers.filter(({ body }) => body.visible).map(({ healer, body }) => [healer, body])),
     );
     this.eggs.update(game, frame.progress, frame.terrain);
-    this.combat.update(game, frame.progress, frame.terrain);
+    this.combat.update(game, frame.progress, frame.terrain, stacks);
     this.bodies = new Map<OverheadNpc, Mesh>([...bodies, ...this.combat.bodies]);
     this.bodies.forEach((body, npc) => {
       if (body.visible) {
@@ -174,7 +174,7 @@ export class Units {
     this.npcClickables = [...order].reverse().map((npc) => ({
       mesh: bodies.get(npc)!,
       target: { kind: npc instanceof Healer ? "healer" : "runner", id: npc.id },
-      lines: drawn.has(npc) ? npcTargets(npcStack(order, npc)) : [],
+      lines: stacks.lines(npc),
     }));
     // a hidden healer's number would sit on top of the one over it
     const shown = healers.filter(({ body }) => body.visible || !frame.clientOverheads);

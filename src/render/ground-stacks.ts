@@ -57,6 +57,32 @@ export function groundStacks(items: readonly GroundItem[]): GroundStack[] {
   });
 }
 
+// the cache prices that pick a pile's top model, where every other BA item costs 1 and none stack
+const PRICES: Partial<Record<ItemKind, number>> = { "red-egg": 100, "green-egg": 100, "blue-egg": 100, logs: 4 };
+/** The most models the client draws for a tile's ground items. */
+export const PILE_MODELS = 3;
+
+/**
+ * Returns the stacks whose models the client draws, each with its place in its tile's pile, from stacks in the order
+ * their oldest items landed. The top (0) is the priciest kind (the oldest of ties), then come the next two kinds (client
+ * `ar.en`). The client paints the pile's models from the bottom up, so the top one covers the others where they overlap.
+ */
+export function pileLayers(stacks: readonly GroundStack[]): Map<GroundStack, number> {
+  const tiles = new Map<string, GroundStack[]>();
+  for (const stack of stacks) {
+    const key = `${stack.tile.x},${stack.tile.y}`;
+    tiles.set(key, [...(tiles.get(key) ?? []), stack]);
+  }
+  const price = ({ kind }: GroundStack) => PRICES[kind] ?? 1;
+  return new Map(
+    [...tiles.values()].flatMap((pile) => {
+      const top = pile.reduce((best, stack) => (price(stack) > price(best) ? stack : best));
+      const drawn = [top, ...pile.filter((stack) => stack !== top)].slice(0, PILE_MODELS);
+      return drawn.map((stack, layer) => [stack, layer] as const);
+    }),
+  );
+}
+
 /** Returns a label for each tile with more than one egg: its counts in red, green, blue order, leaving out colors with none. */
 export function eggLabels(items: readonly GroundItem[]): EggLabel[] {
   const tiles = new Map<string, GroundItem[]>();

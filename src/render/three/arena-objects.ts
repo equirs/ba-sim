@@ -68,7 +68,7 @@ export class ArenaObjects {
     this.dispenser = dispenserMesh(models.dispenser, PALETTE.dispenser, DEFENDER_DISPENSER_ID);
     this.healerDispenser = dispenserMesh(models.healerDispenser, PALETTE.healerDispenser, HEALER_DISPENSER_ID);
     this.launchers = new EggLaunchers(models, animations);
-    this.hoppers = new EggHoppers(models, animations);
+    this.hoppers = new EggHoppers(models);
     this.group.add(this.dispenser.mesh, this.healerDispenser.mesh, this.launchers.group, this.hoppers.group);
   }
 
@@ -103,7 +103,7 @@ export class ArenaObjects {
     place(this.healerDispenser.mesh, terrain, HEALER_DISPENSER_OBJECT);
     this.placeCollectorBoxes(game, terrain);
     this.launchers.update(game, terrain, progress);
-    this.hoppers.update(game, terrain, progress);
+    this.hoppers.update(game, terrain);
     for (const [name, trap] of Object.entries(game.traps) as [TrapName, Trap][]) {
       let mesh = this.traps.get(name);
       if (mesh === undefined) {

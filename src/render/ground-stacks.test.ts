@@ -3,11 +3,33 @@ import { InputQueue } from "../sim/controller";
 import type { GroundItem } from "../sim/ground-items";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
-import { drawnGroundItems, eggLabels, hopperEggLabels } from "./ground-stacks";
+import { drawnGroundItems, eggLabels, groundStacks, hopperEggLabels, pileLayers } from "./ground-stacks";
 import { ITEM_COLORS } from "./palette";
 
 const item = (kind: GroundItem["kind"], x = 30): GroundItem => ({ kind, tile: tile(x, 30), good: false });
 const text = (items: GroundItem[]) => eggLabels(items).map(({ runs }) => runs.map((run) => run.text).join(""));
+
+describe("pile models", () => {
+  const drawnKinds = (items: GroundItem[]) =>
+    [...pileLayers(groundStacks(items))].sort(([, a], [, b]) => a - b).map(([{ kind }]) => kind);
+
+  it("draw the priciest kind, then the next two kinds to land", () => {
+    expect(drawnKinds([item("crackers"), item("tofu"), item("worms"), item("logs"), item("red-egg")])).toEqual([
+      "red-egg",
+      "crackers",
+      "tofu",
+    ]);
+  });
+
+  it("draw the oldest kind first when prices tie", () => {
+    expect(drawnKinds([item("worms"), item("crackers"), item("worms")])).toEqual(["worms", "crackers"]);
+  });
+
+  it("pick each tile's models apart", () => {
+    const layers = pileLayers(groundStacks([item("tofu"), item("crackers", 31), item("worms")]));
+    expect([...layers].map(([{ kind }, layer]) => `${kind} ${layer}`)).toEqual(["tofu 0", "worms 1", "crackers 0"]);
+  });
+});
 
 describe("egg labels", () => {
   it("leave a single egg without a label", () => {

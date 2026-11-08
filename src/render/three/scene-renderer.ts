@@ -4,7 +4,6 @@ import {
   HemisphereLight,
   type Mesh,
   MeshBasicMaterial,
-  type Object3D,
   PerspectiveCamera,
   Raycaster,
   Scene,
@@ -12,6 +11,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { ActorStacks } from "../actor-stacks";
 import type { Command, Target, UseOn } from "../../sim/commands";
 import type { Game } from "../../sim/game";
 import { targetTile } from "../../sim/interactions";
@@ -23,13 +23,10 @@ import { positionAlong } from "../interpolate";
 import { PALETTE } from "../palette";
 import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, OverheadNpc, TargetQuery } from "../view";
 import { actorAnchor } from "./actor-anchor";
-import { buildArena } from "./arena";
-import { buildChunkLines } from "./chunk-lines";
 import { ArenaObjects, OWN_OBJECT_IDS } from "./arena-objects";
 import type { CacheAnimations, CacheModels } from "./cache-models";
 import type { ObjectNames, ObjectSizes, SceneDump } from "./client-dump";
 import { hopperEggLabels, seesEggs } from "../ground-stacks";
-import { buildClientScene } from "./client-scene";
 import { clickTargetOf } from "../click-targets";
 import { type Clickable, inClickbox, toCanvas } from "./clickbox";
 import { tileOf } from "./coordinates";
@@ -39,9 +36,9 @@ import { LabelLayer } from "./labels";
 import { ModelOutlines } from "./model-outlines";
 import { bindCameraDrag, FOCUS_HEIGHT, OrbitCamera } from "./orbit-camera";
 import { Terrain } from "./terrain";
-import type { TileOrder } from "./tile-order";
 import { TileOverlays } from "./tile-overlays";
 import { Players } from "./players";
+import { arenaParts, buildShownArena, type ShownArena } from "./shown-arena";
 import { Units } from "./units";
 
 /**
@@ -55,18 +52,6 @@ export interface ClientAssets {
   readonly scenes: ReadonlyMap<number, SceneDump>;
   readonly objectSizes: ObjectSizes;
   readonly objectNames: ObjectNames;
-}
-
-interface ShownArena {
-  readonly region: number;
-  readonly terrain: Terrain;
-  readonly floors: Object3D;
-  readonly objects: Object3D;
-  readonly chunkLines: Object3D;
-  /** The client's draw order for its own scene. A stand-in arena draws its floor first. */
-  readonly order: TileOrder | null;
-  /** The scenery an item can be used on, built when first needed. */
-  scenery: readonly Clickable[] | null;
 }
 
 // writes the arena objects' depth alone, so they hide the units behind them
@@ -106,7 +91,8 @@ export class SceneRenderer implements GameView {
     this.players = new Players(models, animations);
     this.items = new GroundItemsView(models);
     this.objects = new ArenaObjects(models, animations);
-    this.renderer = new WebGLRenderer({ canvas, antialias: true });
+    // the stencil lets the top of a ground item pile cover the models under it
+    this.renderer = new WebGLRenderer({ canvas, antialias: true, stencil: true });
     this.renderer.autoClear = false;
     this.renderer.localClippingEnabled = true;
     this.renderer.setClearColor(PALETTE.void);
@@ -133,6 +119,7 @@ export class SceneRenderer implements GameView {
     this.camera.fov = this.orbit.fieldOfView(size.height);
     this.camera.updateProjectionMatrix();
     this.objects.update(game, terrain, progress);
+    const stacks = new ActorStacks(game, player);
     const labels = [
       ...this.overlays.update(frame, terrain, this.options),
       ...this.items.update(game.ground.all(), terrain, {
@@ -151,12 +138,13 @@ export class SceneRenderer implements GameView {
         terrain,
         progress,
         player,
+        stacks,
         showState: this.options.showRunnerState,
         healerInfo: this.options,
         clientOverheads: frame.clientOverheads,
       }),
     ];
-    this.players.update(game, terrain, progress);
+    this.players.update(game, terrain, progress, stacks);
     this.arena?.order?.orderFrom(tileOf(this.camera.position));
     this.renderer.clear();
     this.renderer.render(this.arenaScene, this.camera);
@@ -272,46 +260,31 @@ export class SceneRenderer implements GameView {
     this.labels.root.hidden = !shown;
   }
 
-  /**
-   * Shows the client's own scene for the region when there is a dump of it, or a stand-in built from the collision
-   * map, and returns the region's terrain. The stand-in is flat, so it ignores the terrain.
-   */
+  /** Shows the region's arena and returns its terrain. */
   private showArena(map: CollisionMap, region: number): Terrain {
     if (this.arena?.region === region) {
       return this.arena.terrain;
     }
     if (this.arena !== null) {
-      this.arenaScene.remove(this.arena.floors, this.arena.objects, this.arena.chunkLines);
+      this.arenaScene.remove(...arenaParts(this.arena));
     }
-    const dump = this.assets.scenes.get(region);
-    const terrain = dump === undefined ? Terrain.FLAT : (this.assets.terrains.get(region) ?? Terrain.FLAT);
-    const chunkLines = buildChunkLines(map, terrain);
-    // after the whole arena
-    chunkLines.renderOrder = Number.MAX_SAFE_INTEGER;
-    if (dump === undefined) {
-      const { ground, objects } = buildArena(map);
-      this.arena = { region, terrain, floors: ground, objects, chunkLines, order: null, scenery: null };
-    } else {
-      const { floors, objects, order } = buildClientScene(dump, terrain, OWN_OBJECT_IDS, this.assets.objectSizes);
-      this.arena = { region, terrain, floors, objects, chunkLines, order, scenery: null };
-    }
-    this.arenaScene.add(this.arena.floors, this.arena.objects, chunkLines);
-    this.objects.useSceneDump(dump);
-    return terrain;
+    this.arena = buildShownArena(map, region, this.assets);
+    this.arenaScene.add(...arenaParts(this.arena));
+    this.objects.useSceneDump(this.assets.scenes.get(region));
+    return this.arena.terrain;
   }
 
   private renderArenaObjectsDepth(): void {
     if (this.arena === null) {
       return;
     }
-    const { floors, chunkLines } = this.arena;
-    floors.visible = false;
-    chunkLines.visible = false;
+    const { floors, translucent, chunkLines } = this.arena;
+    const skipped = [floors, translucent, chunkLines];
+    skipped.forEach((part) => (part.visible = false));
     this.arenaScene.overrideMaterial = DEPTH_ONLY;
     this.renderer.render(this.arenaScene, this.camera);
     this.arenaScene.overrideMaterial = null;
-    floors.visible = true;
-    chunkLines.visible = true;
+    skipped.forEach((part) => (part.visible = true));
   }
 
   private resize(): { width: number; height: number } {

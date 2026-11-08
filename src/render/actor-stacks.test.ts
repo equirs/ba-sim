@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { InputQueue } from "../sim/controller";
+import { testGame } from "../sim/test-game";
+import { tile } from "../sim/tile";
+import { ActorStacks } from "./actor-stacks";
+
+describe("actor stacks", () => {
+  const stacked = () => {
+    const { game } = testGame({ spawnCombatNpcs: true, spawnHealers: false, spawnRunners: false });
+    while (game.ticks < 10) {
+      game.tick();
+    }
+    const fighter = game.combat.fighter.list[0]!;
+    fighter.previousPosition = fighter.position;
+    const attacker = game.addPlayer(fighter.position, "attacker", new InputQueue());
+    const collector = game.addPlayer(fighter.position, "collector", new InputQueue());
+    return { game, fighter, attacker, collector };
+  };
+
+  it("draws the viewer over a still stack, listing the others under them", () => {
+    const { game, fighter, attacker, collector } = stacked();
+    const stacks = new ActorStacks(game, collector);
+    expect([...stacks.drawn].filter((actor) => [fighter, attacker, collector].includes(actor as never))).toEqual([
+      collector,
+    ]);
+    expect(stacks.lines(collector)).toEqual([
+      { kind: "player", index: 2 },
+      { kind: "player", index: 1 },
+      { kind: "fighter", id: fighter.id },
+    ]);
+    expect(stacks.lines(attacker)).toEqual([]);
+  });
+
+  it("draws other players before NPCs", () => {
+    const { game, fighter, attacker } = stacked();
+    const stacks = new ActorStacks(game, game.defender);
+    expect(stacks.drawn.has(attacker)).toBe(true);
+    expect(stacks.drawn.has(fighter)).toBe(false);
+  });
+
+  it("draws every moving actor", () => {
+    const { game, fighter, attacker, collector } = stacked();
+    fighter.previousPosition = tile(fighter.position.x + 1, fighter.position.y);
+    const stacks = new ActorStacks(game, collector);
+    expect(stacks.drawn.has(fighter)).toBe(true);
+    expect(stacks.drawn.has(attacker)).toBe(false);
+    expect(stacks.lines(fighter)).toEqual([{ kind: "fighter", id: fighter.id }]);
+  });
+});

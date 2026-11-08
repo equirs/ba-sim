@@ -1,6 +1,7 @@
 import { Group, type Mesh } from "three";
 import type { CombatKind, CombatNpc } from "../../sim/combat-npcs/combat-npc";
 import type { Game } from "../../sim/game";
+import type { ActorStacks } from "../actor-stacks";
 import { PALETTE } from "../palette";
 import { actorAlong } from "../interpolate";
 import { ActorTurning, type TurnGoal } from "./actor-turning";
@@ -42,15 +43,17 @@ export class CombatNpcMeshes {
     this.pools = { fighter: pool("fighter", PALETTE.fighter), ranger: pool("ranger", PALETTE.ranger) };
   }
 
-  update(game: Game, progress: number, terrain: Terrain): void {
+  /** Places the NPCs, hiding those under another actor's still stack. */
+  update(game: Game, progress: number, terrain: Terrain, stacks: ActorStacks): void {
     const clickables: Clickable[] = [];
     const bodies = new Map<CombatNpc, Mesh>();
     for (const group of Object.values(game.combat)) {
       for (const npc of group.list) {
         const body = this.place(game, npc, progress, terrain);
+        body.visible = stacks.drawn.has(npc);
         bodies.set(npc, body);
         if (!npc.dying) {
-          clickables.push({ mesh: body, target: { kind: npc.kind, id: npc.id } });
+          clickables.push({ mesh: body, target: { kind: npc.kind, id: npc.id }, lines: stacks.lines(npc) });
         }
       }
       this.pools[group.kind].finish();
