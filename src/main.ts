@@ -127,7 +127,7 @@ const views = new ViewSwitch(
     const [
       { SceneRenderer },
       { loadCacheModels },
-      { loadObjectNames, loadObjectSizes, loadSceneDumps },
+      { dumpBrightness, loadObjectNames, loadObjectSizes, loadSceneDumps },
       { loadTerrains },
     ] = await Promise.all([
       import("./render/three/scene-renderer"),
@@ -136,10 +136,12 @@ const views = new ViewSwitch(
       import("./render/three/terrain"),
     ]);
     const regions = [arenaRegion(1), arenaRegion(10)];
+    const loadingScenes = loadSceneDumps(regions);
+    // cache models take the scene's brightness, so the client's lit colors match
     const [{ models, animations }, terrains, scenes, objectSizes, objectNames] = await Promise.all([
-      loadCacheModels(),
+      loadingScenes.then((dumps) => loadCacheModels(dumpBrightness(dumps))),
       loadTerrains(regions),
-      loadSceneDumps(regions),
+      loadingScenes,
       loadObjectSizes(),
       loadObjectNames(),
     ]);

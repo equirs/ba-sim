@@ -1,4 +1,5 @@
-import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshLambertMaterial } from "three";
+import { BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial } from "three";
+import { ClientColors } from "./client-colors";
 import { Animator, toClips, type ExportedAnimations, type ModelAnimations } from "./model-animations";
 
 // the cache export writes one file per model, named as the 3D view uses them
@@ -71,17 +72,20 @@ interface ExportedModel {
   readonly vertices: number[];
   /** The vertex at each triangle corner. */
   readonly indices: number[];
-  /** sRGB colors from 0 to 1, one per triangle corner. */
-  readonly colors: number[];
+  /** Packed HSL colors, lit as the client lights the model, one per triangle corner. */
+  readonly hsl: number[];
   /** Opacities from 0 to 1, one per triangle corner, on models with translucent faces. */
   readonly alphas?: number[];
 }
 
 /**
- * Loads the models and animations dev/cache-export wrote from the local game cache. Only the dev server has them,
- * since they are Jagex's art; anything missing falls back to stand-in shapes, or a still model.
+ * Loads the models and animations dev/cache-export wrote from the local game cache, in colors at the client's brightness
+ * setting. Only the dev server has them, since they are Jagex's art; anything missing falls back to stand-in shapes, or
+ * a still model.
  */
-export async function loadCacheModels(): Promise<{ models: CacheModels; animations: CacheAnimations }> {
+export async function loadCacheModels(
+  brightness: number,
+): Promise<{ models: CacheModels; animations: CacheAnimations }> {
   if (!import.meta.env.DEV) {
     return { models: {}, animations: {} };
   }
@@ -89,13 +93,14 @@ export async function loadCacheModels(): Promise<{ models: CacheModels; animatio
   const exported = await Promise.all(names.map((name) => fetchJson<ExportedModel>(MODEL_FILES[name])));
   const models: CacheModels = {};
   const animations: CacheAnimations = {};
+  const palette = new ClientColors(brightness);
   await Promise.all(
     names.map(async (name, i) => {
       const model = exported[i];
       if (model === null || model === undefined) {
         return;
       }
-      models[name] = toGeometry(model);
+      models[name] = toGeometry(model, palette);
       const clips = ANIMATED.includes(name) ? await fetchJson<ExportedAnimations>(`${MODEL_FILES[name]}.anims`) : null;
       if (clips !== null) {
         animations[name] = { indices: model.indices, clips: toClips(clips) };
@@ -114,43 +119,28 @@ async function fetchJson<T>(file: string): Promise<T | null> {
   }
 }
 
-function toGeometry({ vertices, indices, colors, alphas }: ExportedModel): BufferGeometry {
+function toGeometry({ vertices, indices, hsl, alphas }: ExportedModel, palette: ClientColors): BufferGeometry {
   const positions = indices.flatMap((vertex) => [
     vertices[vertex * 3]!,
     vertices[vertex * 3 + 1]!,
     vertices[vertex * 3 + 2]!,
   ]);
-  const linear = new Color();
-  const linearColors = colors.map((value, i) => {
-    if (i % 3 === 0) {
-      linear.setRGB(colors[i]!, colors[i + 1]!, colors[i + 2]!).convertSRGBToLinear();
-    }
-    return [linear.r, linear.g, linear.b][i % 3]!;
+  const colors = hsl.flatMap((corner, i) => {
+    const { r, g, b } = palette.color(corner);
+    return alphas === undefined ? [r, g, b] : [r, g, b, alphas[i]!];
   });
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute(
-    "color",
-    alphas === undefined
-      ? new Float32BufferAttribute(linearColors, 3)
-      : new Float32BufferAttribute(
-          alphas.flatMap((alpha, i) => [
-            linearColors[i * 3]!,
-            linearColors[i * 3 + 1]!,
-            linearColors[i * 3 + 2]!,
-            alpha,
-          ]),
-          4,
-        ),
-  );
-  // each face has its own vertices, so the normals come out flat
-  geometry.computeVertexNormals();
+  geometry.setAttribute("color", new Float32BufferAttribute(colors, alphas === undefined ? 3 : 4));
   return geometry;
 }
 
-/** Returns a mesh of a cache model, in its own colors. Tinting the material darkens them, e.g. for a dying runner. */
+/**
+ * Returns a mesh of a cache model in the colors the client lit it with, so scene lights don't touch it. Tinting the
+ * material darkens them, e.g. for a dying runner.
+ */
 export function modelMesh(geometry: BufferGeometry): Mesh {
-  return new Mesh(geometry, new MeshLambertMaterial({ vertexColors: true }));
+  return new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true }));
 }
 
 /** A mesh of a cache model, and its animator if the model has animations. */

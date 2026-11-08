@@ -1,3 +1,4 @@
+import { BRIGHTNESS } from "../osrs/jagex-color";
 // the JSON the ba-achievements debug plugin's SceneLogger writes, in fine units (128 per tile) of the arena region
 
 export interface SceneDump {
@@ -102,6 +103,11 @@ export async function loadObjectNames(): Promise<ObjectNames> {
   } catch {
     return new Map();
   }
+}
+
+/** Returns the brightness setting the dumps were taken at, or the client's high setting without any. */
+export function dumpBrightness(dumps: ReadonlyMap<number, SceneDump>): number {
+  return [...dumps.values()][0]?.camera.brightness ?? BRIGHTNESS.high;
 }
 
 /** Loads the scene dumps copied into dev/client-dumps, on the dev server only, since they hold Jagex's art. */

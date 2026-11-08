@@ -1,18 +1,16 @@
 import {
   AlwaysDepth,
   BufferGeometry,
-  Color,
   DoubleSide,
   FrontSide,
   Float32BufferAttribute,
   Group,
   Mesh,
   MeshBasicMaterial,
-  SRGBColorSpace,
   Vector3,
 } from "three";
 import type { Tile } from "../../sim/tile";
-import { hslToRgb } from "../osrs/jagex-color";
+import { ClientColors } from "./client-colors";
 import type { FloorDump, ModelDump, ObjectDump, ObjectSizes, SceneDump, ShapeDump, UpperTileDump } from "./client-dump";
 import type { Terrain } from "./terrain";
 import { type Footprint, TileOrder } from "./tile-order";
@@ -238,9 +236,11 @@ function transparencyOf(model: ModelDump, face: number): number {
 class Triangles {
   private readonly positions: number[] = [];
   private readonly colors: number[] = [];
-  private readonly rgb = new Map<number, Color>();
+  private readonly palette: ClientColors;
 
-  constructor(private readonly brightness: number) {}
+  constructor(brightness: number) {
+    this.palette = new ClientColors(brightness);
+  }
 
   get empty(): boolean {
     return this.positions.length === 0;
@@ -249,7 +249,7 @@ class Triangles {
   add(corners: readonly [Vector3, Vector3, Vector3], hsl: readonly [number, number, number], opacity = 1): void {
     corners.forEach((corner, i) => {
       this.positions.push(corner.x, corner.y, corner.z);
-      const color = this.color(hsl[i]!);
+      const color = this.palette.color(hsl[i]!);
       this.colors.push(color.r, color.g, color.b, opacity);
     });
   }
@@ -259,21 +259,5 @@ class Triangles {
     geometry.setAttribute("position", new Float32BufferAttribute(this.positions, 3));
     geometry.setAttribute("color", new Float32BufferAttribute(this.colors, 4));
     return geometry;
-  }
-
-  private color(hsl: number): Color {
-    const packed = hsl & 0xffff;
-    let color = this.rgb.get(packed);
-    if (color === undefined) {
-      const rgb = hslToRgb(packed, this.brightness);
-      color = new Color().setRGB(
-        ((rgb >> 16) & 255) / 255,
-        ((rgb >> 8) & 255) / 255,
-        (rgb & 255) / 255,
-        SRGBColorSpace,
-      );
-      this.rgb.set(packed, color);
-    }
-    return color;
   }
 }

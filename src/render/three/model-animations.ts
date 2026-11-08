@@ -201,8 +201,6 @@ function setVertices(geometry: BufferGeometry, indices: readonly number[], verti
     position.setXYZ(corner, vertices[vertex * 3]!, vertices[vertex * 3 + 1]!, vertices[vertex * 3 + 2]!),
   );
   position.needsUpdate = true;
-  // each face has its own corners, so the normals stay flat
-  geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
 }
 
