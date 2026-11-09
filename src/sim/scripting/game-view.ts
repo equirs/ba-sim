@@ -11,17 +11,30 @@ import { npcCanSee } from "../map/line-of-sight";
 import type { Player } from "../player";
 import type { Runner } from "../runners/runner";
 import { waveSeconds } from "../schedule";
+import type { Slot } from "../scroll-order";
 import type { Trap } from "../trap";
 import { tile, type Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
-import type { HealerTargetView, HealerView, ItemView, RunnerView, TrapView } from "./module/core/api";
+import type { HealerTargetView, HealerView, ItemView, RunnerView, TeammateView, TrapView } from "./module/core/api";
+
+/** A player in the scroll order. */
+export interface TeamMember {
+  readonly slot: Slot;
+  readonly role: Role;
+  /** The seat's name in the scroll order. */
+  readonly name: string;
+  readonly player: Player;
+}
 
 export class GameView implements BaSim.GameView {
   // # fields, unlike TypeScript's private ones, are out of a script's reach at runtime
   readonly #game: Game;
+  readonly #team: readonly TeamMember[];
 
-  constructor(game: Game) {
+  /** Takes the team in slot order. */
+  constructor(game: Game, team: readonly TeamMember[] = []) {
     this.#game = game;
+    this.#team = team;
   }
 
   get eggCall(): EggItem {
@@ -105,8 +118,16 @@ export class GameView implements BaSim.GameView {
     return this.#game.ground.at(at).map(viewItem);
   }
 
-  positionsOf(role: Role): Tile[] {
-    return this.#game.participants.filter((seat) => seat.role === role).map(({ player }) => player.position);
+  player(slot: Slot): TeammateView {
+    const member = this.#team.find((teammate) => teammate.slot === slot);
+    if (member === undefined) {
+      throw new Error(`No player in slot ${slot}`);
+    }
+    return viewTeammate(member);
+  }
+
+  players(role: Role): TeammateView[] {
+    return this.#team.filter((member) => member.role === role).map(viewTeammate);
   }
 
   isWalkable(at: Tile): boolean {
@@ -120,9 +141,15 @@ export class GameView implements BaSim.GameView {
 
 export class PlayerView implements BaSim.PlayerView {
   readonly #player: Player;
+  readonly #slot: Slot;
 
-  constructor(player: Player) {
+  constructor(player: Player, slot: Slot) {
     this.#player = player;
+    this.#slot = slot;
+  }
+
+  get slot(): Slot {
+    return this.#slot;
   }
 
   get position(): Tile {
@@ -135,7 +162,7 @@ export class PlayerView implements BaSim.PlayerView {
   }
 
   get idle(): boolean {
-    return this.#player.interaction === null && this.#player.activity === null;
+    return isIdle(this.#player);
   }
 
   get launcherOpen(): boolean {
@@ -157,6 +184,22 @@ export class PlayerView implements BaSim.PlayerView {
   count(kind: ItemKind): number {
     return this.#player.inventory.count(kind);
   }
+}
+
+function viewTeammate({ slot, role, name, player }: TeamMember): TeammateView {
+  const { destination } = player;
+  return {
+    slot,
+    role,
+    name,
+    position: copyTile(player.position),
+    destination: destination === null ? null : copyTile(destination),
+    idle: isIdle(player),
+  };
+}
+
+function isIdle(player: Player): boolean {
+  return player.interaction === null && player.activity === null;
 }
 
 function viewRunner(runner: Runner): RunnerView {

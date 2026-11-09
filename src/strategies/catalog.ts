@@ -7,10 +7,9 @@ import standInFighters from "./stand-in-fighters";
 import standInRangers from "./stand-in-rangers";
 import waveFiveOneOverstock from "./w5-1x-54s";
 import oneOverstockHealer from "./w5-1x-54s-healer";
-import waveOneCollBlock from "./w1-coll-block";
-import collBlockCollector from "./w1-coll-block-collector";
-import collBlockHealer from "./w1-coll-block-healer";
-import waveOneDefBlock from "./w1-def-block";
+import w1Coll from "./w1-coll";
+import w1Healer from "./w1-healer";
+import w1Def from "./w1-def";
 import waveTwoEgglessMain from "./w2-eggless-main";
 import waveTwoEgglessDef from "./w2-eggless-def";
 import waveTwoEgglessColl from "./w2-eggless-coll";
@@ -42,26 +41,18 @@ import tordontRegSecondAttacker from "./w10-tordont-reg-second-attacker";
 /** The presets the UI can play, by wave. */
 export const PRESETS: readonly Preset[] = [
   {
-    name: "Coll block",
+    name: "Standard",
     wave: 1,
     summary:
       "Usual method in funs. Coll blocks 2nd runner w, def drops trap food and Shir ms, multikills at 24. Heal 1-1",
     scrollOrder: "AAHCD",
-    defender: { script: waveOneCollBlock },
+    defender: { script: w1Def },
     teammates: {
       "main attacker": { script: standInFighters },
       "2nd attacker": { script: standInRangers },
-      healer: { script: collBlockHealer },
-      collector: { script: collBlockCollector },
+      healer: { script: w1Healer },
+      collector: { script: w1Coll },
     },
-  },
-  {
-    name: "Def block",
-    wave: 1,
-    summary: "Def drops center food and Shir ms, blocks 2nd runner w, multikills at 24",
-    scrollOrder: "AAHCD",
-    defender: { script: waveOneDefBlock },
-    teammates: { "main attacker": { script: standInFighters }, "2nd attacker": { script: standInRangers } },
   },
   {
     name: "Eggless",

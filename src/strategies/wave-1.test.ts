@@ -5,7 +5,7 @@ import { scriptOf } from "../sim/scripting/script-info";
 import { HEALER_SCENARIOS } from "../sim/healers/healer-control";
 import { presetWave } from "../sim/scripting/preset";
 import { PRESETS } from "./catalog";
-import waveOneDefBlock from "./w1-def-block";
+import waveOneDefBlock from "./w1-def";
 
 describe("wave 1 standing west of the runner spawn, then multikilling at 24.0", () => {
   const options = { wave: 1, script: scriptOf(waveOneDefBlock), depth: 2 };

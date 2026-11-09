@@ -47,7 +47,7 @@ interface Estimate {
 }
 
 function estimates(m: PlayerApi): Estimate[] {
-  const [player] = m.game.positionsOf("healer");
+  const player = m.game.players("healer")[0]?.position;
   return m.game.healers
     .filter((healer) => !healer.dying)
     .map(({ estimatedHitpoints, poisonDamage, nextPoisonHit, position }) => ({

@@ -150,7 +150,7 @@ function fortyTwoIsBlocked(d: DefenderApi): boolean {
   if (healer === undefined) {
     return true;
   }
-  const onBlock = d.game.positionsOf("healer").some((position) => sameTile(position, HEALER_BLOCK));
+  const onBlock = d.game.players("healer").some(({ position }) => sameTile(position, HEALER_BLOCK));
   const chasing = healer.target?.kind === "player" && sameTile(healer.target.position, d.me.position);
   return onBlock && (!chasing || sameTile(healer.position, BLOCKED_SPOT));
 }

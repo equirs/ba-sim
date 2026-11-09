@@ -9,6 +9,9 @@ export interface Tile {
 
 export type Role = "defender" | "attacker" | "healer" | "collector";
 
+/** A place in the scroll order, from the scroller in slot 1 to the defender in slot 5. */
+export type Slot = 1 | 2 | 3 | 4 | 5;
+
 export type Food = "crackers" | "tofu" | "worms";
 
 export type PoisonFood = "poisoned-tofu" | "poisoned-worms" | "poisoned-meat";
@@ -172,6 +175,20 @@ export interface RunnerView {
   readonly spawnedOn: number;
 }
 
+/** A player on the team, the script's own included. */
+export interface TeammateView {
+  readonly slot: Slot;
+  readonly role: Role;
+  /** The seat's name in the scroll order, e.g. "2nd attacker", or "main healer" in a duo heal. */
+  readonly name: string;
+  /** The true tile. */
+  readonly position: Tile;
+  /** The end of the current path, if any. */
+  readonly destination: Tile | null;
+  /** Whether the player is neither walking to operate something nor busy with an activity, e.g. a repair. */
+  readonly idle: boolean;
+}
+
 export type CombatKind = "fighter" | "ranger";
 
 /** A penance fighter or ranger. */
@@ -280,14 +297,23 @@ export interface GameView {
    */
   groundAt(at: Tile): ItemView[];
   /**
-   * Returns the tiles of the players in the role.
+   * Returns the player in the slot.
    *
    * @example
    * ```ts
-   * const [healer] = d.game.positionsOf("healer");
+   * const scroller = d.game.player(1).position;
    * ```
    */
-  positionsOf(role: Role): Tile[];
+  player(slot: Slot): TeammateView;
+  /**
+   * Returns the players in the role, in scroll order.
+   *
+   * @example
+   * ```ts
+   * const otherAttackers = d.game.players("attacker").filter((player) => player.slot !== d.me.slot);
+   * ```
+   */
+  players(role: Role): TeammateView[];
   /** Returns whether a player can stand on the tile. */
   isWalkable(at: Tile): boolean;
   /**
@@ -305,6 +331,7 @@ export interface GameView {
 
 /** What a script sees of its own player. */
 export interface PlayerView {
+  readonly slot: Slot;
   /** The eggs in a collector's collection bag. */
   readonly bagEggs: number;
   /** The true tile. */

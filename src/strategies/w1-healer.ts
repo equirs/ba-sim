@@ -1,9 +1,10 @@
 import { healerScript, tile } from "ba-sim";
+import { feedUpTo } from "ba-sim/strats";
 
-/** Stocks and walks up in time to poison each healer once, a 1-1 code, on the 12.0 spawn as it appears. */
+/** Puts 1 food on each of the 2 healers. */
 export default healerScript({
-  id: "w1-coll-block-healer",
-  name: "Coll block healer",
+  id: "w1-healer",
+  name: "Standard",
   role: "healer",
   waves: [1],
   *run(h) {
@@ -13,10 +14,10 @@ export default healerScript({
     yield* h.waitUntilTime(8.4);
     yield* h.send(h.clicks.walk(tile(45, 41)));
     yield* h.waitUntilTime(9.0);
-    yield* h.send(h.clicks.feed(1, h.game.poisonCall));
+    yield* feedUpTo(h, 1, 1);
     yield* h.waitUntilTime(10.2);
     yield* h.send(h.clicks.walk(tile(42, 44)));
     yield* h.waitUntilTime(12.0);
-    yield* h.send(h.clicks.feed(2, h.game.poisonCall));
+    yield* feedUpTo(h, 2, 1);
   },
 });

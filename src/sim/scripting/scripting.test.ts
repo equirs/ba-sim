@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { arenaLayout } from "../arena-layout";
 import { GameView } from "./game-view";
 import type { DefenderScript } from "./script";
-import waveOneDefBlock from "../../strategies/w1-def-block";
+import waveOneDefBlock from "../../strategies/w1-def";
 import { scriptOf } from "./script-info";
 import { permutations, play, sweep } from "./sweep";
 import { testGame } from "../test-game";
@@ -66,6 +67,26 @@ describe("scripts", () => {
     };
     play({ wave: 1, script, depth: 0, maxTicks: 15 }, []);
     expect(position?.x).not.toBe(0);
+  });
+
+  it("see their team by slot and by role", () => {
+    let seen: unknown;
+    const script: DefenderScript = function* (d) {
+      seen = {
+        me: d.me.slot,
+        scroller: d.game.player(1).name,
+        healers: d.game.players("healer").map(({ slot, name }) => `${slot} ${name}`),
+        defender: d.game.player(5).position,
+      };
+      yield* d.wait();
+    };
+    play({ wave: 1, script, scrollOrder: "AHHCD", depth: 0, maxTicks: 2 }, []);
+    expect(seen).toEqual({
+      me: 5,
+      scroller: "attacker",
+      healers: ["2 2nd healer", "3 main healer"],
+      defender: arenaLayout(1).startSlots[4],
+    });
   });
 });
 

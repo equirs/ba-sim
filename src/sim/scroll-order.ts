@@ -47,10 +47,19 @@ export function seatsOf(order: ScrollOrder): readonly Seat[] {
   return SCROLL_ORDERS[order];
 }
 
+/** A place in the scroll order, from the scroller in slot 1 to the defender in slot 5. */
+export type Slot = 1 | 2 | 3 | 4 | 5;
+
+/** Returns the seat's slot, or null if the scroll order has no such seat. */
+export function slotOf(order: ScrollOrder, seat: Seat): Slot | null {
+  const index = seatsOf(order).indexOf(seat);
+  return index === -1 ? null : ((index + 1) as Slot);
+}
+
 /** Returns the tile the seat spawns on, or null if the scroll order has no such seat. */
 export function startTile(layout: ArenaLayout, order: ScrollOrder, seat: Seat): Tile | null {
-  const slot = seatsOf(order).indexOf(seat);
-  return slot === -1 ? null : layout.startSlots[slot]!;
+  const slot = slotOf(order, seat);
+  return slot === null ? null : layout.startSlots[slot - 1]!;
 }
 
 /** Returns whether the seat leads the team, whose stalls delay the wave. */

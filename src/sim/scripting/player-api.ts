@@ -14,7 +14,7 @@ import type { ScriptSteps } from "./module/core/api";
 import { Clicks } from "./clicks";
 import type { LineWait } from "./line-trace";
 import { markChange, type MarkChange } from "./script-marks";
-import { GameView, PlayerView } from "./game-view";
+import { GameView, PlayerView, type TeamMember } from "./game-view";
 
 export interface ScriptNote {
   readonly label: string;
@@ -38,12 +38,13 @@ export class PlayerApi implements BaSim.PlayerApi {
   readonly #game: Game;
   readonly #player: Player;
 
-  constructor(game: Game, player: Player) {
+  /** Takes the team in slot order. */
+  constructor(game: Game, me: TeamMember, team: readonly TeamMember[]) {
     this.#game = game;
-    this.#player = player;
-    this.game = new GameView(game);
-    this.me = new PlayerView(player);
-    this.clicks = new Clicks(player);
+    this.#player = me.player;
+    this.game = new GameView(game, team);
+    this.me = new PlayerView(me.player, me.slot);
+    this.clicks = new Clicks(me.player);
   }
 
   get tick(): number {

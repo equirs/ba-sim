@@ -1,10 +1,10 @@
 import { teammateScript, tile } from "ba-sim";
 import { RUN_UP_WEST_START, WEST_OF_RUNNER_SPAWN } from "ba-sim/tiles";
 
-/** Runs through the west side of the arena to block the runner spawn's west side, with no reactions. */
+/** Runs up the west side of the arena, blocks the second runner from moving west. */
 export default teammateScript({
-  id: "w1-coll-block-collector",
-  name: "Coll block collector",
+  id: "w1-coll",
+  name: "Standard",
   role: "collector",
   waves: [1],
   *run(c) {

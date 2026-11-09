@@ -82,7 +82,7 @@ const FIRST_RESERVE = 5;
  * ```
  */
 export function reserveFollows(p: PlayerApi, role: Role): boolean {
-  const [player] = p.game.positionsOf(role);
+  const player = p.game.players(role)[0]?.position;
   return p.game.healers.some(
     ({ id, dying, target }) =>
       id >= FIRST_RESERVE &&

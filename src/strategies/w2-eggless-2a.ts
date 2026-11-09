@@ -13,7 +13,7 @@ const NEAR_RANGER_SPAWN = tile(26, 45);
  */
 export default teammateScript({
   id: "w2-eggless-2a",
-  name: "W2 eggless 2nd attacker",
+  name: "Eggless",
   role: "attacker",
   waves: [2],
   *run(m) {

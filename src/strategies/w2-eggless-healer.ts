@@ -11,8 +11,8 @@ export default healerScript({
     yield* h.send(h.clicks.stockPoison());
     yield* h.waitUntilTime(2.4);
     yield* h.send(h.clicks.walk(tile(46, 36)));
-    yield* h.waitUntilTime(8.4);
-    yield* h.send(h.clicks.walk(tile(45, 41)));
+    yield* h.waitUntilTime(6.6);
+    yield* h.send(h.clicks.walk(tile(43, 43)));
     yield* h.waitUntilTime(9.0);
     yield* feedUpTo(h, 1, 2);
     yield* h.send(h.clicks.walk(tile(42, 44)));

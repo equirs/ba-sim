@@ -73,7 +73,7 @@ function estimates(m: PlayerApi): Estimate[] {
 
 // the tick the healer player starts feeding at the cannon, running 2 tiles a tick
 function firstFoodTick(m: PlayerApi): number {
-  const [healer] = m.game.positionsOf("healer");
+  const healer = m.game.players("healer")[0]?.position;
   const distance = healer === undefined ? 0 : chebyshev(healer, AT_THE_CANNON);
   return m.game.tick + Math.ceil(distance / 2) + FIRST_FOOD_TICKS;
 }

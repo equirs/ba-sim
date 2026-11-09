@@ -4,7 +4,9 @@ import { Game, type GameOptions, type Role } from "../game";
 import {
   isScroller,
   SEAT_ROLES,
+  seatName,
   seatsOf,
+  slotOf,
   startTile,
   type ScrollOrder,
   type Seat,
@@ -13,6 +15,7 @@ import {
 import type { Player } from "../player";
 import type { Tile } from "../tile";
 import { DefenderApi } from "./defender-api";
+import type { TeamMember } from "./game-view";
 import { HealerApi } from "./healer-api";
 import { PlayerApi, type ScriptNote } from "./player-api";
 import { ScriptRunner, type DefenderScript, type Script, type ScriptSteps } from "./script";
@@ -137,11 +140,16 @@ export class ScriptedGame {
       role: "defender",
       scroller: false,
       input: defenderInput,
-      script: startScript(playOf("defender"), new DefenderApi(this.game, defender)),
+      script: null,
       control: defenderControl,
     });
     for (const seat of seats.filter((teammate) => teammate !== "defender")) {
       this.players.push(this.seatTeammate(seat, playOf(seat)));
+    }
+    const team = seats.map((seat) => this.teamMember(seat));
+    for (const seated of this.players) {
+      const me = team.find(({ player }) => player === seated.player)!;
+      seated.script = startScript(playOf(seated.seat), apiFor(this.game, me, team));
     }
     this.runScripts();
   }
@@ -232,9 +240,12 @@ export class ScriptedGame {
     const input = new InputQueue();
     const seatControl = control(play, input);
     const player = this.game.addPlayer(start, role, logged(seatControl), scroller);
-    const api = role === "healer" ? new HealerApi(this.game, player) : new PlayerApi(this.game, player);
-    const script = startScript(play, api);
-    return { seat, player, start, role, scroller, input, script, control: seatControl };
+    return { seat, player, start, role, scroller, input, script: null, control: seatControl };
+  }
+
+  private teamMember(seat: Seat): TeamMember {
+    const { role, player } = this.seated(seat)!;
+    return { slot: slotOf(this.scrollOrder, seat)!, role, name: seatName(this.scrollOrder, seat), player };
   }
 
   // scripts see the game between ticks, as a person would before clicking
@@ -281,6 +292,13 @@ export class ScriptedGame {
       allRunnersDead: this.game.runners.allDeadTick !== null,
     };
   }
+}
+
+function apiFor(game: Game, me: TeamMember, team: readonly TeamMember[]): PlayerApi {
+  if (me.role === "defender") {
+    return new DefenderApi(game, me, team);
+  }
+  return me.role === "healer" ? new HealerApi(game, me, team) : new PlayerApi(game, me, team);
 }
 
 function startScript(play: SeatPlay | undefined, api: PlayerApi): ScriptRunner | null {

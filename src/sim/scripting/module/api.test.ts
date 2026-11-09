@@ -4,6 +4,7 @@ import type { Command, Target, TrapName } from "../../commands";
 import type { Role } from "../../game";
 import type { Food, ItemKind } from "../../items";
 import type { Direction } from "../../runners/runner";
+import type { Slot } from "../../scroll-order";
 import type { StallName } from "../../stalls";
 import type { Tile } from "../../tile";
 import { MODULE_FILES } from "../module-files";
@@ -126,6 +127,7 @@ describe("the ba-sim module", () => {
   it("match the sim's own types", () => {
     expectTypeOf<BaSim.Tile>().toEqualTypeOf<Tile>();
     expectTypeOf<BaSim.Role>().toEqualTypeOf<Role>();
+    expectTypeOf<BaSim.Slot>().toEqualTypeOf<Slot>();
     expectTypeOf<BaSim.Food>().toEqualTypeOf<Food>();
     expectTypeOf<BaSim.ItemKind>().toEqualTypeOf<ItemKind>();
     expectTypeOf<BaSim.Direction>().toEqualTypeOf<Direction>();
