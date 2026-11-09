@@ -188,6 +188,7 @@ const editorLink = new EditorLink(new EditorChannel(), {
 });
 
 persistOpen(required<HTMLDetailsElement>(side, "[data-team=section]"), storage, "ba-sim.team-open");
+persistOpen(required<HTMLDetailsElement>(side, "[data-conditions=section]"), storage, "ba-sim.conditions-open");
 required(side, "[data-team=open-editor]").addEventListener("click", () => editorLink.open(seats.slot));
 const restarted = () => {
   syncSeats();

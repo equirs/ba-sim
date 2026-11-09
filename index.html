@@ -55,12 +55,22 @@
               <option>10</option>
             </select>
           </label>
-          <label class="panel__field"><span class="panel__label">Forced runner movements</span>
-            <input type="text" data-setting="movements" placeholder="e.g. s, ws, e" spellcheck="false" />
-          </label>
-          <label class="panel__field"><span class="panel__label">Seed</span>
-            <input type="text" data-setting="seed" placeholder="random" spellcheck="false" inputmode="numeric" />
-          </label>
+          <details class="panel__group" data-conditions="section" open>
+            <summary>Conditions</summary>
+            <div class="panel__body">
+              <label class="panel__field"><span class="panel__label">Forced runner movements</span>
+                <input type="text" data-setting="movements" placeholder="e.g. s, ws, e" spellcheck="false" />
+              </label>
+              <div class="panel__field"><label class="panel__label" for="seed">Seed</label>
+                <div class="panel__inline">
+                  <input id="seed" type="text" data-setting="seed" placeholder="random" spellcheck="false"
+                    inputmode="numeric" />
+                  <button type="button" class="button button--icon" data-seed="reuse" title="Use last seed"
+                    aria-label="Use last seed" disabled>↺</button>
+                </div>
+              </div>
+            </div>
+          </details>
           <button type="button" class="button" data-setting="restart">Restart wave</button>
         </section>
         <details class="plugin" data-team="section" open>
@@ -94,7 +104,10 @@
           <div class="panel__buttons">
             <button type="button" class="button" data-hud="run" aria-pressed="true"></button>
             <button type="button" class="button" data-hud="emote">Zombie hand</button>
-            <button type="button" class="button" data-hud="cape" hidden>Skill cape</button>
+            <div class="panel__inline panel__wide" data-hud="stall-controls" hidden>
+              <select class="button" data-hud="stall-pick" aria-label="Stall to perform"></select>
+              <button type="button" class="button" data-hud="stall-button">Stall</button>
+            </div>
           </div>
           <div data-hud="launcher" hidden>
             <span class="panel__label">Egg launcher</span>

@@ -89,6 +89,7 @@ export function bindSettings(
   syncView();
   const movements = required<HTMLInputElement>(root, "[data-setting=movements]");
   const movementsHint = movements.placeholder;
+  const syncSeedReuse = bindSeedReuse(root);
   const restart = () => {
     const options = readOptions(root);
     const team = selectedTeam();
@@ -98,6 +99,7 @@ export function bindSettings(
       recording?.allRunnersDead && options.spawnRunners
         ? `rolled ${formatMovements(recording.runnerMovements)}`
         : movementsHint;
+    syncSeedReuse();
     onRestart();
   };
   for (const button of root.querySelectorAll("[data-setting=restart]")) {
@@ -164,7 +166,22 @@ function readSeed(input: HTMLInputElement): number {
   }
   const seed = Date.now();
   input.placeholder = `random (last ${seed})`;
+  input.dataset.lastSeed = String(seed);
   return seed;
+}
+
+// the reuse button types in the last random seed. Returns a sync that enables it once a seed has rolled.
+function bindSeedReuse(root: HTMLElement): () => void {
+  const input = required<HTMLInputElement>(root, "[data-setting=seed]");
+  const button = required<HTMLButtonElement>(root, "[data-seed=reuse]");
+  button.addEventListener("click", () => {
+    input.value = input.dataset.lastSeed ?? "";
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  return () => {
+    button.disabled = input.dataset.lastSeed === undefined;
+    button.title = button.disabled ? "Use last seed" : `Use last seed (${input.dataset.lastSeed})`;
+  };
 }
 
 /** Parses a typed seed, or returns null for a blank or invalid one. */

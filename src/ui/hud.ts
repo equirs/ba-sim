@@ -4,17 +4,19 @@ import type { Timeline } from "../timeline";
 import type { Game } from "../sim/game";
 import { ITEM_NAMES } from "../sim/items";
 import type { Player } from "../sim/player";
+import type { StallName } from "../sim/stalls";
 import { waveSeconds } from "../sim/schedule";
 import { SEAT_ROLES } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
 import { required } from "./dom";
+import { fillStallPicker, stallLabel } from "./stall-picker";
 
 const NO_CALL = "–";
 const NOT_SPAWNING = "off";
 
 /**
  * Shows the wave clock, the seat's call and tile, the rows for the seat's role (e.g. the trap for a defender), and owns
- * the run and emote buttons.
+ * the run, emote and stall buttons.
  */
 export class Hud {
   private readonly clock: HTMLElement;
@@ -28,7 +30,7 @@ export class Hud {
   private readonly position: HTMLElement;
   private readonly hovered: HTMLElement;
   private readonly run: HTMLButtonElement;
-  private readonly cape: HTMLButtonElement;
+  private readonly stallControls: HTMLElement;
   private readonly launcher: HTMLElement;
   private readonly fireButtons: readonly HTMLButtonElement[];
   /** Whether the client's interface draws the launcher's menu, which replaces the buttons. */
@@ -51,9 +53,11 @@ export class Hud {
     this.run = required(root, "[data-hud=run]");
     this.run.addEventListener("click", () => timeline.push({ type: "toggle-run" }));
     required(root, "[data-hud=emote]").addEventListener("click", () => timeline.push({ type: "emote" }));
-    this.cape = required(root, "[data-hud=cape]");
-    // teammates wear a Herblore cape for now
-    this.cape.addEventListener("click", () => timeline.push({ type: "stall", stall: "herblore-cape" }));
+    const stallPick = required<HTMLSelectElement>(root, "[data-hud=stall-pick]");
+    fillStallPicker(stallPick);
+    const stallButton = required(root, "[data-hud=stall-button]");
+    stallButton.addEventListener("click", () => timeline.push({ type: "stall", stall: stallPick.value as StallName }));
+    this.stallControls = required(root, "[data-hud=stall-controls]");
     this.launcher = required(root, "[data-hud=launcher]");
     this.fireButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-fire]")];
     for (const button of this.fireButtons) {
@@ -78,7 +82,7 @@ export class Hud {
     this.hovered.textContent = hoveredTile === null ? "–" : `(${hoveredTile.x}, ${hoveredTile.y})`;
     this.run.textContent = player.running ? "Run: on" : "Run: off";
     this.run.setAttribute("aria-pressed", String(player.running));
-    this.cape.hidden = this.timeline.seat === "defender";
+    this.stallControls.hidden = this.timeline.seat === "defender";
     this.launcher.hidden = player.launcher === null || this.clientLauncher;
     for (const button of this.fireButtons) {
       const [egg, at] = button.dataset.fire!.split(" ") as [EggColor, EggAim];
@@ -100,8 +104,7 @@ export function stallText(game: Game): string {
   if (scrollerStall === null || !schedule.isStalled(ticks)) {
     return NO_CALL;
   }
-  const name = scrollerStall.replaceAll("-", " ");
-  return `${name.charAt(0).toUpperCase()}${name.slice(1)}, ends ${waveSeconds(schedule.stallEndsOn).toFixed(1)}s`;
+  return `${stallLabel(scrollerStall)}, ends ${waveSeconds(schedule.stallEndsOn).toFixed(1)}s`;
 }
 
 /** Returns the wave time of the next spawn check, or a dash once the wave has ended. */
