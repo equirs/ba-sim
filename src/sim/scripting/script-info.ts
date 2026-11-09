@@ -6,7 +6,7 @@ import type {
   PlayerApi,
   TeammateScriptInfo,
 } from "./module/core/api";
-import type { DefenderScript, HealerScript, Script, ScriptSteps } from "./script";
+import type { DefenderScript, HealerScript, RoleScript, Script, ScriptSteps } from "./script";
 
 export type {
   DefenderScriptInfo,
@@ -42,10 +42,11 @@ export function scriptOf<P extends Params>(
   overrides?: Partial<ParamValues<P>>,
 ): HealerScript;
 export function scriptOf<P extends Params>(info: TeammateScriptInfo<P>, overrides?: Partial<ParamValues<P>>): Script;
+export function scriptOf(info: ScriptInfo, overrides?: Partial<ParamValues>): RoleScript;
 export function scriptOf<P extends Params>(
   info: DefenderScriptInfo<P> | HealerScriptInfo<P> | TeammateScriptInfo<P>,
   overrides?: Partial<ParamValues<P>>,
-): DefenderScript | HealerScript | Script {
+): RoleScript {
   const values = paramValues(info.params, overrides);
   // a script's run takes the API of its own role
   const run = info.run as (api: PlayerApi, values: ParamValues<P>) => ScriptSteps;

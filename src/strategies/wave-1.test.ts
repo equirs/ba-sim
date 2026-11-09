@@ -7,12 +7,12 @@ import { presetWave } from "../sim/scripting/preset";
 import { PRESETS } from "./catalog";
 import waveOneDefBlock from "./w1-def";
 
-describe("wave 1 standing west of the runner spawn, then multikilling at 24.0", () => {
-  const options = { wave: 1, script: scriptOf(waveOneDefBlock), depth: 2 };
+describe("wave 1 defender without a collector", () => {
+  const options = { wave: 1, scripts: { defender: scriptOf(waveOneDefBlock) }, depth: 2 };
 
-  it("reaches the tile west of the runner spawn at 12.0, the earliest possible", () => {
+  it("checks for the collector at 12.0, then reaches the tile west of the runner spawn at 13.2", () => {
     const { notes } = play(options, ["s", "s"]);
-    expect(notes.find((note) => note.label === "west of the runner spawn")?.tick).toBe(20);
+    expect(notes.find((note) => note.label === "west of the runner spawn")?.tick).toBe(waveTick(13.2));
   });
 
   it("kills every two-movement permutation by 30.0", () => {
@@ -23,8 +23,8 @@ describe("wave 1 standing west of the runner spawn, then multikilling at 24.0", 
   });
 });
 
-describe("wave 1 with the collector blocking", () => {
-  const preset = PRESETS.find(({ name }) => name === "Coll block")!;
+describe("standard wave 1", () => {
+  const preset = PRESETS.find(({ name }) => name === "Standard")!;
   const options = { ...presetWave(preset), depth: 2 };
 
   // a run of seeds covers every first call and first poison call

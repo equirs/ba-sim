@@ -27,10 +27,10 @@ describe("west runner recovery with a Henke mainstack", () => {
     yield* d.walkTo(tile(RECOVERY_FOOD.x + 1, RECOVERY_FOOD.y + 1));
   };
   const firstDeath = (script: DefenderScript) =>
-    seconds(play({ wave: 4, script, depth: 1, maxTicks: 80 }, ["w"]).deathTicks[0]);
+    seconds(play({ wave: 4, scripts: { defender: script }, depth: 1, maxTicks: 80 }, ["w"]).deathTicks[0]);
 
   it("lands the recovery food at 12.0, dropped on arriving at 11.4, the earliest possible", () => {
-    const { notes } = play({ wave: 4, script: recovery, depth: 1, maxTicks: 30 }, ["w"]);
+    const { notes } = play({ wave: 4, scripts: { defender: recovery }, depth: 1, maxTicks: 30 }, ["w"]);
     expect(seconds(notes.find((note) => note.label === "recovery food landed")?.tick)).toBeCloseTo(12.0);
   });
 
@@ -45,14 +45,20 @@ describe("west runner recovery with a Henke mainstack", () => {
 
 describe("solo wave 4", () => {
   it("kills every two-movement permutation by 42.0", () => {
-    expect(slowest(sweep({ wave: 4, script: scriptOf(soloWaveFour), depth: 2 }))).toBeLessThanOrEqual(42);
+    expect(slowest(sweep({ wave: 4, scripts: { defender: scriptOf(soloWaveFour) }, depth: 2 }))).toBeLessThanOrEqual(
+      42,
+    );
   });
 
   it("lets a second east runner eat the trap food first when clicking onto it at 32.4", () => {
     expect(
       seconds(
-        play({ wave: 4, script: scriptOf(soloWaveFour, { trapFoodClick: 32.4 }), depth: 1 }, ["e", "e", "s", "s"])
-          .allDeadTick,
+        play({ wave: 4, scripts: { defender: scriptOf(soloWaveFour, { trapFoodClick: 32.4 }) }, depth: 1 }, [
+          "e",
+          "e",
+          "s",
+          "s",
+        ]).allDeadTick,
       ),
     ).toBeGreaterThan(42);
   });

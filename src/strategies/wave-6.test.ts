@@ -5,15 +5,14 @@ import { HEALER_SCENARIOS } from "../sim/healers/healer-control";
 import { defenderScript } from "../sim/scripting/module/core/scripts";
 import { presetWave } from "../sim/scripting/preset";
 import { scriptOf } from "../sim/scripting/script-info";
-import type { Teammate } from "../sim/scripting/scripted-game";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
 import type { Tile } from "../sim/tile";
 import { preset } from "./catalog";
 import collectorWaiting from "./collector-waiting";
 import waveSixFiftySeven from "./w6-57s";
 
-const teammates: Teammate[] = [{ seat: "collector", script: scriptOf(collectorWaiting) }];
-const results = sweep({ wave: 6, script: scriptOf(waveSixFiftySeven), depth: 1, teammates });
+const collector = scriptOf(collectorWaiting);
+const results = sweep({ wave: 6, scripts: { collector, defender: scriptOf(waveSixFiftySeven) }, depth: 1 });
 
 function westRunnersAfterFirst(result: SweepResult): number {
   return result.movements.slice(1).filter((movement) => movement === "w").length;
@@ -28,7 +27,11 @@ describe("57s wave 6", () => {
   });
 
   it("kills every runner as fast when stocking a tick late", () => {
-    const late = sweep({ wave: 6, script: scriptOf(waveSixFiftySeven, { stockClick: 1.2 }), depth: 1, teammates });
+    const late = sweep({
+      wave: 6,
+      scripts: { collector, defender: scriptOf(waveSixFiftySeven, { stockClick: 1.2 }) },
+      depth: 1,
+    });
     expect(late.map((result) => result.allDeadTick)).toEqual(results.map((result) => result.allDeadTick));
   });
 
@@ -38,9 +41,16 @@ describe("57s wave 6", () => {
 
   // from 42.0 the defender is 16 tiles from where a west movement ends, so only a teammate renders the runner there
   it("leaves a last west runner alive without a teammate near the runner spawn", () => {
-    const alone = play({ wave: 6, script: scriptOf(waveSixFiftySeven), depth: 1 }, ["s", "s", "s", "s", "s", "w"]);
+    const alone = play({ wave: 6, scripts: { defender: scriptOf(waveSixFiftySeven) }, depth: 1 }, [
+      "s",
+      "s",
+      "s",
+      "s",
+      "s",
+      "w",
+    ]);
     expect(alone.allDeadTick).toBeNull();
-    const withCollector = play({ wave: 6, script: scriptOf(waveSixFiftySeven), depth: 1, teammates }, [
+    const withCollector = play({ wave: 6, scripts: { collector, defender: scriptOf(waveSixFiftySeven) }, depth: 1 }, [
       "s",
       "s",
       "s",
@@ -268,7 +278,7 @@ describe("60s wave 6", () => {
     for (const healerControl of Object.values(HEALER_SCENARIOS)) {
       const eaten = new Map<number, number>();
       play(
-        { ...options, script: scriptOf(idle), healerControl, maxTicks: 120 },
+        { ...options, scripts: { defender: scriptOf(idle) }, healerControl, maxTicks: 120 },
         ["s", "s", "s", "s", "s", "s"],
         (game) => {
           for (const healer of game.healers.list) {

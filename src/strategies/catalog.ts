@@ -46,12 +46,12 @@ export const PRESETS: readonly Preset[] = [
     summary:
       "Usual method in funs. Coll blocks 2nd runner w, def drops trap food and Shir ms, multikills at 24. Heal 1-1",
     scrollOrder: "AAHCD",
-    defender: { script: w1Def },
-    teammates: {
+    seats: {
       "main attacker": { script: standInFighters },
       "2nd attacker": { script: standInRangers },
       healer: { script: w1Healer },
       collector: { script: w1Coll },
+      defender: { script: w1Def },
     },
   },
   {
@@ -59,12 +59,12 @@ export const PRESETS: readonly Preset[] = [
     wave: 2,
     summary: "",
     scrollOrder: "AAHCD",
-    defender: { script: waveTwoEgglessDef },
-    teammates: {
+    seats: {
       "main attacker": { script: waveTwoEgglessMain },
       "2nd attacker": { script: waveTwoEggsless2a },
       collector: { script: waveTwoEgglessColl },
       healer: { script: waveTwoEgglessHeal },
+      defender: { script: waveTwoEgglessDef },
     },
   },
   {
@@ -72,19 +72,18 @@ export const PRESETS: readonly Preset[] = [
     wave: 4,
     summary: "Def no-log method, doesn't require coll to block w runners",
     scrollOrder: "AAHCD",
-    defender: { script: soloWaveFour },
-    teammates: { "2nd attacker": { script: standInAttacker } },
+    seats: { "2nd attacker": { script: standInAttacker }, defender: { script: soloWaveFour } },
   },
   {
     name: "Cape 45s",
     wave: 5,
     summary: "6x OS. Main extends call to 39.0, def does mid start and combat-resets at 30. 2a blocks last w runner",
     scrollOrder: "AAHCD",
-    defender: { script: capeWaveFive },
-    teammates: {
+    seats: {
       "main attacker": { script: mainStallingWithCape },
       "2nd attacker": { script: attackerBlockingLastWest },
       collector: { script: collectorWaiting, params: { at: EAST_OF_TRAP } },
+      defender: { script: capeWaveFive },
     },
   },
   {
@@ -93,8 +92,11 @@ export const PRESETS: readonly Preset[] = [
     summary:
       "1x OS. Def east start, dips 4e to lose 18s, grabs logs, waits N of cannon to block a west 2nd runner, fake multis at 36 if a runner died by 30 and the 4th did not move east, else multis at 42 or 48, then goes to the launcher. Multis at 54 for a late last runner. Heal 2-5-2(21)-3(30) // 0-0-0-0-7, last 24s food at 30.0, or 30.6 with good PID, or 0-0-0-1-6 if it misses",
     scrollOrder: "AAHCD",
-    defender: { script: waveFiveOneOverstock },
-    teammates: { "2nd attacker": { script: standInAttacker }, healer: { script: oneOverstockHealer } },
+    seats: {
+      "2nd attacker": { script: standInAttacker },
+      healer: { script: oneOverstockHealer },
+      defender: { script: waveFiveOneOverstock },
+    },
   },
   {
     name: "57s",
@@ -102,12 +104,12 @@ export const PRESETS: readonly Preset[] = [
     summary:
       "3x OS. Def starts mid, hides from 36s and 42s healers. Coll grabs 1 or 2 red or green eggs by the trap, lures the 36s west of the east cannon and loads early. Heal 6-5-3(21)-4(27) // 0-0-0-0-spam-spam, 4 takes and no Stock-Up, then runs north so the path lands 1n of the 36s at 45.0, 9 foods with 3 egg damage or 10 without. Main helps with fighters, shrinks at 30 on a first red or green call, lures the 42s onto the healer and capes at 46.8. 2a focuses rangers, kills the 42 ranger from (26,40) and goes to the cannon. Everyone shoots during the cape",
     scrollOrder: "AAHCD",
-    defender: { script: waveSixFiftySeven },
-    teammates: {
+    seats: {
       "main attacker": { script: fiftySevenMain },
       "2nd attacker": { script: fiftySevenSecondAttacker },
       collector: { script: fiftySevenCollector },
       healer: { script: fiftySevenHealer },
+      defender: { script: waveSixFiftySeven },
     },
   },
   {
@@ -116,12 +118,12 @@ export const PRESETS: readonly Preset[] = [
     summary:
       "2x OS. Def starts east and lures 6s, dips 4e after Shir ms (Henke if 1st runner sw/ws), steps out to repair once heal is on (46,39) to block 42s, multikill at 54, or 57 if an earlier runner is late to the stack. Coll idles at start. Main waits at (16,45), goes to (46,38) at 42 to hold the 48s, picks one stall at 58.8 if the wave won't end by 60, then holds the wave end check with interfaces. Heal 3(18)-5-3-4 // 0-0-0-0-10-12, destroys other food, 3x Take + Stock-Up, rps after the call change",
     scrollOrder: "AAHCD",
-    defender: { script: waveSixSixty },
-    teammates: {
+    seats: {
       "main attacker": { script: sixtySecondMain },
       "2nd attacker": { script: standInAttacker },
       healer: { script: sixtySecondHealer },
       collector: { script: sixtySecondCollector },
+      defender: { script: waveSixSixty },
     },
   },
   {
@@ -130,11 +132,11 @@ export const PRESETS: readonly Preset[] = [
     summary:
       "2x OS + alch. Def hides from 18s healer, brings rps to horn of glory. Coll renders from east cannon. 2a multis if last runner w",
     scrollOrder: "AAHCD",
-    defender: { script: waveNineSeventyFive },
-    teammates: {
+    seats: {
       "main attacker": { script: standInAttacker },
       collector: { script: collectorWaiting, params: { at: COLLECTOR_TILE } },
       "2nd attacker": { script: multiLastWestRunner },
+      defender: { script: waveNineSeventyFive },
     },
   },
   {
@@ -143,12 +145,12 @@ export const PRESETS: readonly Preset[] = [
     summary:
       "Reg variant of 2x Tordont. Main and 2a kill fighters and rangers from the far west, out of healer sight. Main lures the 48s to the cannon ramp at (21,31), where healers can't reach to spray, then stalls after the last spawn to dupe reds until about when the healers die. 2a cleans up leftover fighters and rangers, then runs to the cannon. Coll takes eggs west with the attackers, converts them to red after the 1st call, loads, and shoots spares at healers by the cannon. Def steps 1s after the trap food, runs west at 57.6 in render of the multikill, lures the 60s to the cannon (waits in its sight if it spawns late, unless a reserve follows the def, then coll lures it) and shoots. Heal 2 - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5 - 1 // 0/1 - 3 - 7, 14/14 restock after destroying the vial, steps off runner paths while waiting, and moves 2nd call food to bring out reserves the code misses. Last call feeds whichever healer would die last, chasing narnias",
     scrollOrder: "AAHCD",
-    defender: { script: tordontRegTen },
-    teammates: {
+    seats: {
       "main attacker": { script: tordontRegMain },
       "2nd attacker": { script: tordontRegSecondAttacker },
       healer: { script: tordontRegHealer },
       collector: { script: tordontRegCollector },
+      defender: { script: tordontRegTen },
     },
   },
   {
@@ -156,16 +158,13 @@ export const PRESETS: readonly Preset[] = [
     wave: 10,
     summary: "2x OS. Runners require render to auto-multi. Def lures 54s healer",
     scrollOrder: "AAHCD",
-    defender: { script: tordontDoubleTen },
-    teammates: { "2nd attacker": { script: standInAttacker } },
+    seats: { "2nd attacker": { script: standInAttacker }, defender: { script: tordontDoubleTen } },
   },
 ];
 
 /** The built-in scripts, each in a preset. */
 export const SCRIPTS: readonly ScriptInfo[] = [
-  ...new Set(
-    PRESETS.flatMap((p) => [p.defender.script, ...Object.values(p.teammates ?? {}).map((seat) => seat.script)]),
-  ),
+  ...new Set(PRESETS.flatMap((p) => Object.values(p.seats).map((seat) => seat.script))),
 ];
 
 /** Returns the preset with the name. */

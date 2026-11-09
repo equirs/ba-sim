@@ -8,7 +8,6 @@ import { scriptSource } from "./sim/scripting/script-export";
 import {
   replaying,
   ScriptedGame,
-  teamPlays,
   type Recording,
   type ScriptPlay,
   type SeatFailure,
@@ -189,7 +188,7 @@ export class Timeline {
   replaceScript(seat: Seat, team: Team): void {
     const tick = this.game.ticks;
     const track = this.track(seat);
-    track.play = teamPlays(team).find((play) => play.seat === seat) ?? null;
+    track.play = playOf(team, seat);
     track.log = new Map();
     this.tracks.forEach((each) => each.input.clear());
     const scripted = this.tracks.some((each) => each.play !== null);
@@ -287,11 +286,15 @@ export class Timeline {
 
 // a track for every seat of the team's scroll order, scripted where the team has a script for it
 function tracksOf(team: Team): SeatTrack[] {
-  const plays = teamPlays(team);
   return seatsOf(team.scrollOrder ?? "AAHCD").map((seat) => ({
     seat,
-    play: plays.find((play) => play.seat === seat) ?? null,
+    play: playOf(team, seat),
     log: new Map(),
     input: new InputQueue(),
   }));
+}
+
+function playOf(team: Team, seat: Seat): ScriptPlay | null {
+  const script = team.scripts?.[seat];
+  return script === undefined ? null : { seat, script };
 }

@@ -4,8 +4,8 @@ import { DefenderApi } from "../defender-api";
 import { HealerApi } from "../healer-api";
 import { GameView, PlayerView } from "../game-view";
 import { PlayerApi } from "../player-api";
-import { scriptOf, type DefenderScriptInfo, type ScriptInfo, type TeammateScriptInfo } from "../script-info";
-import { recordWave, ScriptedGame, type RecordedTeammate, type Recording } from "../scripted-game";
+import { scriptOf, type ScriptInfo } from "../script-info";
+import { recordedCommands, recordWave, ScriptedGame, type Recording } from "../scripted-game";
 import { DEFENDER_MEMBERS, HEALER_MEMBERS, PLAYER_MEMBERS } from "./members";
 import { loadNativeScript } from "./native-script";
 import { loadSandbox, type Sandbox } from "./sandbox";
@@ -107,16 +107,9 @@ function defenderOnly(body: string): string {
 export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1], *run(d) { ${body} } });`;
 }
 
-function collectorOf(recording: Recording): RecordedTeammate {
-  return recording.teammates.find((teammate) => teammate.role === "collector")!;
-}
-
-function play(defender: ScriptInfo, collector: ScriptInfo, wave: number, seed: number) {
-  const scripts = {
-    script: scriptOf(defender as DefenderScriptInfo),
-    teammates: [{ seat: "collector" as const, script: scriptOf(collector as TeammateScriptInfo) }],
-  };
-  return recordWave({ ...OPTIONS, wave, seed }, scripts);
+function play(defender: ScriptInfo, collector: ScriptInfo, wave: number, seed: number): Recording {
+  const scripts = { collector: scriptOf(collector), defender: scriptOf(defender) };
+  return recordWave({ ...OPTIONS, wave, seed }, { scripts });
 }
 
 describe("sandbox", () => {
@@ -131,18 +124,19 @@ describe("sandbox", () => {
     );
     for (const [a, b] of runs) {
       expect(b.ticks).toBe(a.ticks);
-      expect([...b.defender]).toEqual([...a.defender]);
-      expect([...collectorOf(b).commands]).toEqual([...collectorOf(a).commands]);
+      for (const seat of ["defender", "collector"] as const) {
+        expect([...recordedCommands(b, seat)]).toEqual([...recordedCommands(a, seat)]);
+      }
       expect(b.notes).toEqual(a.notes);
     }
     // the runs got somewhere: the collector walked off
-    expect(runs.some(([a]) => collectorOf(a).commands.size > 0)).toBe(true);
+    expect(runs.some(([a]) => recordedCommands(a, "collector").size > 0)).toBe(true);
   });
 
   it("kills every runner with the def block, as natively", () => {
     const recording = recordWave(
       { ...OPTIONS, wave: 1 },
-      { script: scriptOf(sandbox.script(DEF_BLOCK) as DefenderScriptInfo) },
+      { scripts: { defender: scriptOf(sandbox.script(DEF_BLOCK)) } },
     );
     expect(recording.allRunnersDead).toBe(true);
     expect(recording.notes.map((note) => note.label)).toEqual(["west of the runner spawn", "on the trap"]);
@@ -180,7 +174,7 @@ describe("sandbox", () => {
   it("keeps scripts from the host, the network and the clock", () => {
     const probe = `d.note([typeof __host, typeof host, typeof api, typeof fetch, typeof Date, typeof process].join(" "));`;
     const { notes } = recordWave(OPTIONS, {
-      script: scriptOf(sandbox.script(defenderOnly(probe)) as DefenderScriptInfo),
+      scripts: { defender: scriptOf(sandbox.script(defenderOnly(probe))) },
     });
     expect(notes.map((note) => note.label)).toEqual(["undefined undefined undefined undefined undefined undefined"]);
   });
@@ -188,7 +182,9 @@ describe("sandbox", () => {
   it("rolls the same random numbers every run", () => {
     const rolls = () =>
       recordWave(OPTIONS, {
-        script: scriptOf(sandbox.script(defenderOnly(`d.note(String(Math.random()));`)) as DefenderScriptInfo),
+        scripts: {
+          defender: scriptOf(sandbox.script(defenderOnly(`d.note(String(Math.random()));`))),
+        },
       }).notes[0]!.label;
     expect(rolls()).toBe(rolls());
   });
@@ -196,7 +192,11 @@ describe("sandbox", () => {
   it("stops a script that runs too long between ticks, and plays on", () => {
     const recording = recordWave(
       { ...OPTIONS, wave: 1 },
-      { script: scriptOf(sandbox.script(defenderOnly(`yield* d.wait(2); for (;;) {}`)) as DefenderScriptInfo) },
+      {
+        scripts: {
+          defender: scriptOf(sandbox.script(defenderOnly(`yield* d.wait(2); for (;;) {}`))),
+        },
+      },
     );
     expect(recording.failures.map(({ failure }) => failure.message)).toEqual(["InternalError: interrupted"]);
     expect(recording.ticks).toBeGreaterThan(2);
@@ -207,11 +207,12 @@ describe("sandbox", () => {
     ["w6-60s", 6],
     ["w10-tordont-reg", 10],
   ] as const)("plays a copy of %s, helpers and all, as the built-in script does", async (id, wave) => {
-    const builtIn = SCRIPTS.find((info) => info.id === id) as DefenderScriptInfo;
+    const builtIn = SCRIPTS.find((info) => info.id === id)!;
     const copy = (await builtInSource(id)).replace(`id: "${id}"`, `id: "copy"`);
     const options = { ...OPTIONS, wave, seed: 3 };
-    const played = (info: DefenderScriptInfo) => recordWave(options, { script: scriptOf(info) }).defender;
-    expect(played(sandbox.script(copy) as DefenderScriptInfo)).toEqual(played(builtIn));
+    const played = (info: ScriptInfo) =>
+      recordedCommands(recordWave(options, { scripts: { defender: scriptOf(info) } }), "defender");
+    expect(played(sandbox.script(copy))).toEqual(played(builtIn));
   });
 
   it.each([
@@ -227,7 +228,7 @@ export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1]
   const spot: Spot | undefined = undefined;
   d.note(String((spot as unknown as Spot).at));
 } });`;
-    const recording = recordWave(OPTIONS, { script: scriptOf(load(source) as DefenderScriptInfo) });
+    const recording = recordWave(OPTIONS, { scripts: { defender: scriptOf(load(source)) } });
     expect(recording.failures).toEqual([
       { seat: "defender", failure: { message: expect.stringMatching(/^TypeError: /), tick: 2, line: 8 } },
     ]);
@@ -242,9 +243,7 @@ export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1]
 export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1], *run(d) {
   yield* d.waitUntilOn(tile(1, 1));
 } });`;
-    const game = new ScriptedGame(OPTIONS, [
-      { seat: "defender", script: scriptOf(load(source) as DefenderScriptInfo) },
-    ]);
+    const game = new ScriptedGame(OPTIONS, [{ seat: "defender", script: scriptOf(load(source)) }]);
     for (let i = 0; i < 301; i++) {
       game.tick();
     }
@@ -267,7 +266,7 @@ export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1]
   d.stall("shrink");
   yield* d.wait();
 } });`;
-    const recording = recordWave(OPTIONS, { script: scriptOf(load(source) as DefenderScriptInfo) });
+    const recording = recordWave(OPTIONS, { scripts: { defender: scriptOf(load(source)) } });
     expect(recording.failures).toEqual([
       { seat: "defender", failure: { message: "Missing yield* before stall(), so it never ran", tick: 2, line: 5 } },
     ]);
@@ -278,9 +277,7 @@ export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1]
       "import { defenderScript }",
       "import { defenderScript, tile }",
     );
-    const game = new ScriptedGame(OPTIONS, [
-      { seat: "defender", script: scriptOf(sandbox.script(script) as DefenderScriptInfo) },
-    ]);
+    const game = new ScriptedGame(OPTIONS, [{ seat: "defender", script: scriptOf(sandbox.script(script)) }]);
     game.tick();
     expect(game.marksAt(1)).toEqual([{ seat: "defender", tile: { x: 30, y: 30 }, label: "here", color: "#ffff00" }]);
     while (game.game.ticks < 5) {
@@ -292,18 +289,20 @@ export default defenderScript({ id: "t", name: "T", role: "defender", waves: [1]
 
   it("stops a script that yields something other than commands", () => {
     const recording = recordWave(OPTIONS, {
-      script: scriptOf(sandbox.script(defenderOnly(`yield [{ type: "drop", slot: 99 }];`)) as DefenderScriptInfo),
+      scripts: {
+        defender: scriptOf(sandbox.script(defenderOnly(`yield [{ type: "drop", slot: 99 }];`))),
+      },
     });
     expect(recording.failures[0]!.failure.message).toMatch(/^a script yielded something other than commands/);
   });
 
   it("passes host errors to the script, which can catch them", () => {
     const recording = recordWave(OPTIONS, {
-      script: scriptOf(
-        sandbox.script(
-          defenderOnly(`try { d.game.groundAt(null); } catch (e) { d.note("caught " + e.message); }`),
-        ) as DefenderScriptInfo,
-      ),
+      scripts: {
+        defender: scriptOf(
+          sandbox.script(defenderOnly(`try { d.game.groundAt(null); } catch (e) { d.note("caught " + e.message); }`)),
+        ),
+      },
     });
     expect(recording.notes[0]!.label).toMatch(/^caught /);
   });

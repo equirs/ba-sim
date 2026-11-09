@@ -5,7 +5,7 @@ import { scriptOf } from "../sim/scripting/script-info";
 import tordontDoubleTen from "./w10-tordont-dbl";
 import tordontRegTen from "./w10-tordont-reg";
 
-const options = { wave: 10, script: scriptOf(tordontRegTen), depth: 1 };
+const options = { wave: 10, scripts: { defender: scriptOf(tordontRegTen) }, depth: 1 };
 
 describe("Tordont reg 10", () => {
   const results = sweep(options);
@@ -34,7 +34,7 @@ describe("Tordont reg 10", () => {
 });
 
 describe("Tordont dbl 10", () => {
-  const dblOptions = { wave: 10, script: scriptOf(tordontDoubleTen), depth: 1 };
+  const dblOptions = { wave: 10, scripts: { defender: scriptOf(tordontDoubleTen) }, depth: 1 };
   const results = sweep(dblOptions);
 
   it("kills four runners together on the food south-east of the trap whatever their first movements", () => {

@@ -1,12 +1,6 @@
-import { seatsOf, type ScrollOrder, type Seat, type TeammateSeat } from "../scroll-order";
-import {
-  paramValues,
-  scriptOf,
-  type DefenderScriptInfo,
-  type ParamValues,
-  type TeammateScriptInfo,
-} from "./script-info";
-import type { ScriptedWave, Teammate } from "./scripted-game";
+import { seatsOf, type ScrollOrder, type Seat } from "../scroll-order";
+import { paramValues, scriptOf, type ParamValues, type ScriptInfo } from "./script-info";
+import type { SeatScripts, Team } from "./scripted-game";
 
 /** A seat's script, with parameters that differ from its defaults. */
 export interface SeatScript<Info> {
@@ -21,9 +15,8 @@ export interface Preset {
   /** Tells the whole team what each player does. */
   readonly summary: string;
   readonly scrollOrder: ScrollOrder;
-  readonly defender: SeatScript<DefenderScriptInfo>;
   /** Seats left out stay empty. */
-  readonly teammates?: Partial<Record<TeammateSeat, SeatScript<TeammateScriptInfo>>>;
+  readonly seats: Partial<Record<Seat, SeatScript<ScriptInfo>>>;
 }
 
 /** Changes to a preset picked in the UI. */
@@ -32,34 +25,30 @@ export interface PresetChoices {
   readonly params?: Partial<Record<Seat, Partial<ParamValues>>>;
 }
 
-export interface PresetWave extends ScriptedWave {
+export interface PresetWave extends Team {
   readonly name: string;
   readonly wave: number;
-  readonly teammates: readonly Teammate[];
+  readonly scrollOrder: ScrollOrder;
+  readonly scripts: SeatScripts;
   readonly spawnCombatNpcs: true;
 }
 
-/** Returns the scripts that play the preset. Teammates whose seat the scroll order lacks are left out. */
+/** Returns the scripts that play the preset. Seats the scroll order lacks are left out. */
 export function presetWave(preset: Preset, choices: PresetChoices = {}): PresetWave {
   const scrollOrder = choices.scrollOrder ?? preset.scrollOrder;
-  const { defender, teammates = {} } = preset;
-  const seats = seatsOf(scrollOrder);
-  const filled = Object.entries(teammates) as [TeammateSeat, SeatScript<TeammateScriptInfo>][];
+  const filled = Object.entries(preset.seats) as [Seat, SeatScript<ScriptInfo>][];
+  const scripts = filled
+    .filter(([seat]) => seatsOf(scrollOrder).includes(seat))
+    .map(([seat, chosen]) => [seat, scriptOf(chosen.script, seatParams(chosen, choices.params?.[seat]))]);
   return {
     name: preset.name,
     wave: preset.wave,
     scrollOrder,
     spawnCombatNpcs: true,
-    script: scriptOf(defender.script, seatParams(defender, choices.params?.defender)),
-    teammates: filled
-      .filter(([seat]) => seats.includes(seat))
-      .map(([seat, chosen]): Teammate => ({
-        seat,
-        script: scriptOf(chosen.script, seatParams(chosen, choices.params?.[seat])),
-      })),
+    scripts: Object.fromEntries(scripts) as SeatScripts,
   };
 }
 
-function seatParams({ script, params }: SeatScript<DefenderScriptInfo | TeammateScriptInfo>, chosen = {}): ParamValues {
+function seatParams({ script, params }: SeatScript<ScriptInfo>, chosen = {}): ParamValues {
   return paramValues(script.params, { ...params, ...chosen });
 }

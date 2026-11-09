@@ -1,17 +1,10 @@
 import type { ScriptLibrary } from "../scripts/script-library";
 import { formatParam, ParamStore, parseParam } from "../scripts/team-params";
 import { fittingScripts, PickStore, seatScripts, type Picks } from "../scripts/team-picks";
-import type { Preset, SeatScript } from "../sim/scripting/preset";
-import {
-  scriptOf,
-  type DefenderScriptInfo,
-  type Param,
-  type ParamValues,
-  type ScriptInfo,
-  type TeammateScriptInfo,
-} from "../sim/scripting/script-info";
-import type { Team, Teammate } from "../sim/scripting/scripted-game";
-import { seatLabel, seatsOf, type ScrollOrder, type Seat, type TeammateSeat } from "../sim/scroll-order";
+import type { Preset } from "../sim/scripting/preset";
+import { scriptOf, type Param, type ParamValues, type ScriptInfo } from "../sim/scripting/script-info";
+import type { Team } from "../sim/scripting/scripted-game";
+import { seatLabel, seatsOf, type ScrollOrder, type Seat } from "../sim/scroll-order";
 import standInAttacker from "../strategies/stand-in-attacker";
 import type { Tile } from "../sim/tile";
 import { required } from "./dom";
@@ -68,9 +61,7 @@ export class TeamSelect {
       this.store.save(this.picks);
     } else {
       this.pick(
-        Object.fromEntries(
-          seatsOf(preset.scrollOrder).map((seat) => [seat, presetSeat(preset, seat)?.script.id ?? IDLE]),
-        ),
+        Object.fromEntries(seatsOf(preset.scrollOrder).map((seat) => [seat, preset.seats[seat]?.script.id ?? IDLE])),
       );
     }
     this.show();
@@ -96,21 +87,11 @@ export class TeamSelect {
   /** Returns the team the picks make, with typed parameters over a preset's where a seat keeps its script. */
   team(): Team {
     const scrollOrder = this.context.order();
-    const scriptFor = (seat: Seat) => {
+    const scripts = seatsOf(scrollOrder).flatMap((seat) => {
       const info = this.pickedScript(seat);
-      return info === null ? null : { info, params: this.paramsOf(seat, info) };
-    };
-    const defender = scriptFor("defender");
-    const teammates = seatsOf(scrollOrder).flatMap((seat): Teammate[] => {
-      const picked = seat === "defender" ? null : scriptFor(seat);
-      const script = picked === null ? null : scriptOf(picked.info as TeammateScriptInfo, picked.params);
-      return script === null ? [] : [{ seat: seat as TeammateSeat, script }];
+      return info === null ? [] : [[seat, scriptOf(info, this.paramsOf(seat, info))] as const];
     });
-    return {
-      scrollOrder,
-      ...(defender === null ? {} : { script: scriptOf(defender.info as DefenderScriptInfo, defender.params) }),
-      teammates,
-    };
+    return { scrollOrder, scripts: Object.fromEntries(scripts) };
   }
 
   private row(order: ScrollOrder, seat: Seat): HTMLElement {
@@ -151,7 +132,7 @@ export class TeamSelect {
 
   private paramsOf(seat: Seat, info: ScriptInfo): Partial<ParamValues> {
     const preset = this.context.preset();
-    const fromPreset = preset === null ? undefined : presetSeat(preset, seat);
+    const fromPreset = preset?.seats[seat];
     return { ...(fromPreset?.script.id === info.id ? fromPreset.params : {}), ...this.params.load(seat, info) };
   }
 
@@ -191,8 +172,4 @@ function paramField(param: Param, shown: string, onValue: (value: number | Tile 
   });
   field.append(name, input);
   return field;
-}
-
-function presetSeat(preset: Preset, seat: Seat): SeatScript<ScriptInfo> | undefined {
-  return seat === "defender" ? preset.defender : preset.teammates?.[seat];
 }

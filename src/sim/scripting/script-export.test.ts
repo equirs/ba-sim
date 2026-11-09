@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tile } from "../tile";
 import type { DefenderScript } from "./script";
-import { recordWave, replaying, ScriptedGame, type Recording } from "./scripted-game";
+import { recordedCommands, recordWave, replaying, ScriptedGame, type Recording } from "./scripted-game";
 import { scriptSource } from "./script-export";
 import { loadNativeScript } from "./sandbox/native-script";
 import { scriptOf, type DefenderScriptInfo } from "./script-info";
@@ -9,9 +9,10 @@ import { scriptOf, type DefenderScriptInfo } from "./script-info";
 const OPTIONS = { wave: 2, seed: 7, hammerEquipped: true, defenderLevel: 5, runnerMovements: [] };
 
 function exported(script: DefenderScript): { recorded: Recording; source: string } {
-  const recorded = recordWave(OPTIONS, { script });
-  const replay = new ScriptedGame(recorded.options, [{ seat: "defender", controller: replaying(recorded.defender) }]);
-  return { recorded, source: scriptSource(replay, "defender", recorded.defender) };
+  const recorded = recordWave(OPTIONS, { scripts: { defender: script } });
+  const commands = recordedCommands(recorded, "defender");
+  const replay = new ScriptedGame(recorded.options, [{ seat: "defender", controller: replaying(commands) }]);
+  return { recorded, source: scriptSource(replay, "defender", commands) };
 }
 
 function exportedLines(script: DefenderScript): string[] {
@@ -64,6 +65,7 @@ describe("scriptSource", () => {
     });
     const info = loadNativeScript(source) as DefenderScriptInfo;
     expect(info).toMatchObject({ id: "recorded-w2-7-defender", role: "defender", waves: [2] });
-    expect(recordWave(OPTIONS, { script: scriptOf(info) }).defender).toEqual(recorded.defender);
+    const replayed = recordWave(OPTIONS, { scripts: { defender: scriptOf(info) } });
+    expect(recordedCommands(replayed, "defender")).toEqual(recordedCommands(recorded, "defender"));
   });
 });

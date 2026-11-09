@@ -3,9 +3,9 @@ import type { HealerControl } from "../healers/healer-control";
 import type { PidOrder } from "../pid";
 import { runnerCounts } from "../waves";
 import type { ScriptNote } from "./player-api";
-import { ScriptedGame, teamPlays, type ScriptedWave, type SeatFailure } from "./scripted-game";
+import { ScriptedGame, teamPlays, type SeatFailure, type Team } from "./scripted-game";
 
-export interface SweepOptions extends ScriptedWave {
+export interface SweepOptions extends Team {
   readonly wave: number;
   /** Free movements to fix per runner; later ones are rolled from the seed. */
   readonly depth: number;
@@ -65,7 +65,7 @@ function sequences(depth: number): string[] {
 }
 
 /**
- * Plays the script against each runner permutation and reports how each wave went. A wave plays the same for every
+ * Plays the team's scripts against each runner permutation and reports how each wave went. A wave plays the same for every
  * permutation that agrees on the movements its runners used, so each such wave is only played once.
  */
 export function sweep(options: SweepOptions): SweepResult[] {
@@ -83,7 +83,7 @@ export function sweep(options: SweepOptions): SweepResult[] {
 }
 
 /**
- * Plays one wave with the script as the defender, ending as ScriptedGame.finish does. Calls `onTick`
+ * Plays one wave with the team's scripts, ending as ScriptedGame.finish does. Calls `onTick`
  * after each tick, e.g. to print the wave as it plays.
  */
 export function play(options: SweepOptions, movements: readonly string[], onTick?: (game: Game) => void): SweepResult {

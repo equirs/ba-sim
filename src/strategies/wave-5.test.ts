@@ -15,10 +15,11 @@ const CAPE = preset("Cape 45s");
 const LAST_RUNNER = 5;
 // the healer spawn sees nothing south of this row
 const SEEN_FROM_ROW = 30;
-const results = sweep({ ...presetWave(CAPE), depth: 1 });
+const cape = presetWave(CAPE);
+const results = sweep({ ...cape, depth: 1 });
 const unblocked = sweep({
-  ...presetWave(CAPE),
-  teammates: [{ seat: "main attacker", script: scriptOf(mainStallingWithCape) }],
+  ...cape,
+  scripts: { "main attacker": scriptOf(mainStallingWithCape), defender: cape.scripts.defender },
   depth: 1,
 });
 

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Game, Role } from "./sim/game";
 import type { Player } from "./sim/player";
 import { HAMMER_SPAWN } from "./sim/arena-layout";
-import { recordWave, type ScriptedWave, type Teammate } from "./sim/scripting/scripted-game";
+import type { Script } from "./sim/scripting/script";
+import { recordWave, type Team } from "./sim/scripting/scripted-game";
 import { tile, type Tile } from "./sim/tile";
 import { presetWave } from "./sim/scripting/preset";
 import { preset } from "./strategies/catalog";
@@ -104,20 +105,18 @@ describe("Timeline", () => {
   });
 
   it("runs teammate scripts live, so they react to new input", () => {
-    const wave: ScriptedWave = {
-      script: function* () {
-        yield [];
-      },
-      // a collector who walks off once the hammer is taken
-      teammates: [
-        {
-          seat: "collector",
-          script: function* (c) {
-            yield* c.waitUntil(() => c.game.groundAt(HAMMER_SPAWN).length === 0);
-            yield* c.walkTo(tile(30, 20));
-          },
+    // a collector who walks off once the hammer is taken
+    const walksOff: Script = function* (c) {
+      yield* c.waitUntil(() => c.game.groundAt(HAMMER_SPAWN).length === 0);
+      yield* c.walkTo(tile(30, 20));
+    };
+    const wave: Team = {
+      scripts: {
+        collector: walksOff,
+        defender: function* () {
+          yield [];
         },
-      ],
+      },
     };
     const timeline = new Timeline(OPTIONS);
     timeline.restart(OPTIONS, wave);
@@ -199,20 +198,18 @@ describe("Timeline", () => {
 
   it("replays scripts' logged clicks while scrubbing, and re-runs them only when the branch changes", () => {
     let runs = 0;
-    const wave: ScriptedWave = {
-      script: function* () {
-        yield [];
-      },
-      teammates: [
-        {
-          seat: "collector",
-          script: function* (c) {
-            runs++;
-            yield* c.waitUntil(() => c.game.groundAt(HAMMER_SPAWN).length === 0);
-            yield* c.walkTo(tile(30, 20));
-          },
+    const walksOff: Script = function* (c) {
+      runs++;
+      yield* c.waitUntil(() => c.game.groundAt(HAMMER_SPAWN).length === 0);
+      yield* c.walkTo(tile(30, 20));
+    };
+    const wave: Team = {
+      scripts: {
+        collector: walksOff,
+        defender: function* () {
+          yield [];
         },
-      ],
+      },
     };
     const timeline = new Timeline(OPTIONS);
     timeline.restart(OPTIONS, wave);
@@ -231,15 +228,18 @@ describe("Timeline", () => {
   });
 
   it("replaces one seat's script and keeps the shown tick and the other seats' clicks", () => {
-    const walker = (to: Tile): Teammate[] => [{ seat: "collector", script: (c) => c.walkTo(to) }];
+    const walker = (to: Tile): Team => {
+      const walk: Script = (c) => c.walkTo(to);
+      return { scripts: { collector: walk } };
+    };
     const timeline = new Timeline(OPTIONS);
-    timeline.restart(OPTIONS, { teammates: walker(tile(30, 20)) });
+    timeline.restart(OPTIONS, walker(tile(30, 20)));
     timeline.seek(5);
     timeline.play("defender");
     timeline.push({ type: "walk", target: tile(36, 30) });
     stepTo(timeline, 40);
     const defender = timeline.game.defender.position;
-    timeline.replaceScript("collector", { teammates: walker(tile(28, 22)) });
+    timeline.replaceScript("collector", walker(tile(28, 22)));
     expect(timeline.game.ticks).toBe(40);
     expect(timeline.game.defender.position).toEqual(defender);
     timeline.seek(timeline.latestTick);

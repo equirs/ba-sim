@@ -4,7 +4,6 @@ import type { Tile } from "./tile";
 
 /** A place on the team, which sets the player's role. Scroll orders can name it differently (see {@link seatName}). */
 export type Seat = "main attacker" | "2nd attacker" | "healer" | "2nd healer" | "collector" | "leech" | "defender";
-export type TeammateSeat = Exclude<Seat, "defender">;
 
 export const SEAT_ROLES: Record<Seat, Role> = {
   "main attacker": "attacker",

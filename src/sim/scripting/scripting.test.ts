@@ -27,7 +27,7 @@ describe("permutations", () => {
 
 describe("sweep", () => {
   it("matches playing every permutation, though it plays each distinct wave once", () => {
-    const options = { wave: 1, script: scriptOf(waveOneDefBlock), depth: 2 };
+    const options = { wave: 1, scripts: { defender: scriptOf(waveOneDefBlock) }, depth: 2 };
     const results = sweep(options);
     expect(results).toEqual(results.map(({ movements }) => play(options, movements)));
     expect(new Set(results.map(({ usedMovements }) => usedMovements.join())).size).toBeLessThan(results.length);
@@ -42,7 +42,7 @@ describe("scripts", () => {
       yield* d.walkTo(tile(33, 20));
       ticksSeen.push(d.tick);
     };
-    play({ wave: 1, script, depth: 0, maxTicks: 5 }, []);
+    play({ wave: 1, scripts: { defender: script }, depth: 0, maxTicks: 5 }, []);
     // the walk is sent after tick 0 and takes two running ticks
     expect(ticksSeen).toEqual([0, 2]);
   });
@@ -53,7 +53,7 @@ describe("scripts", () => {
       yield* d.wait(40);
       seen = yield* d.firstMovementOf(1);
     };
-    play({ wave: 1, script, depth: 1, maxTicks: 45 }, ["e", "s"]);
+    play({ wave: 1, scripts: { defender: script }, depth: 1, maxTicks: 45 }, ["e", "s"]);
     expect(seen).toBe("east");
   });
 
@@ -65,7 +65,7 @@ describe("scripts", () => {
       (position as { x: number }).x = 0;
       position = d.game.runner(1)!.position;
     };
-    play({ wave: 1, script, depth: 0, maxTicks: 15 }, []);
+    play({ wave: 1, scripts: { defender: script }, depth: 0, maxTicks: 15 }, []);
     expect(position?.x).not.toBe(0);
   });
 
@@ -80,7 +80,7 @@ describe("scripts", () => {
       };
       yield* d.wait();
     };
-    play({ wave: 1, script, scrollOrder: "AHHCD", depth: 0, maxTicks: 2 }, []);
+    play({ wave: 1, scripts: { defender: script }, scrollOrder: "AHHCD", depth: 0, maxTicks: 2 }, []);
     expect(seen).toEqual({
       me: 5,
       scroller: "attacker",

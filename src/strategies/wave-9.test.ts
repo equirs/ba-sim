@@ -20,7 +20,7 @@ describe("75s wave 9", () => {
     expect(noted(withTwoA, "2a holding the trap food")).toBe(true);
     expect(end(withTwoA)).toBeCloseTo(75.0);
     const alone = play(
-      { ...options, teammates: options.teammates.filter((teammate) => teammate.seat === "collector") },
+      { ...options, scripts: { collector: options.scripts.collector, defender: options.scripts.defender } },
       "s s s s s s s s w".split(" "),
     );
     expect(end(alone)).toBeCloseTo(76.2);

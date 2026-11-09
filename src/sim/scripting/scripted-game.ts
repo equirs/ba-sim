@@ -10,7 +10,6 @@ import {
   startTile,
   type ScrollOrder,
   type Seat,
-  type TeammateSeat,
 } from "../scroll-order";
 import type { Player } from "../player";
 import type { Tile } from "../tile";
@@ -18,31 +17,25 @@ import { DefenderApi } from "./defender-api";
 import type { TeamMember } from "./game-view";
 import { HealerApi } from "./healer-api";
 import { PlayerApi, type ScriptNote } from "./player-api";
-import { ScriptRunner, type DefenderScript, type Script, type ScriptSteps } from "./script";
+import { ScriptRunner, type RoleScript, type ScriptSteps } from "./script";
 import type { LineTrace } from "./line-trace";
 import type { ScriptFailure } from "./script-failure";
 import type { ScriptMark } from "./script-marks";
 
-/** A stand-in teammate, scripted with the shared player API. */
-export interface Teammate {
-  readonly seat: TeammateSeat;
-  readonly script: Script;
-}
+/** A script per seat, each written for the seat's role. */
+export type SeatScripts = { readonly [S in Seat]?: RoleScript | undefined };
 
 /** A team's scroll order and the scripts that play its seats. Seats without a script play idle. */
 export interface Team {
   /** AAHCD by default. */
   readonly scrollOrder?: ScrollOrder;
-  readonly script?: DefenderScript;
-  readonly teammates?: readonly Teammate[];
+  readonly scripts?: SeatScripts;
 }
 
-/** The scripts that play a wave: the defender's, and stand-in teammates' if the strategy needs them. */
-export interface ScriptedWave extends Team {
-  readonly script: DefenderScript;
+export interface ScriptPlay {
+  readonly seat: Seat;
+  readonly script: RoleScript;
 }
-
-export type ScriptPlay = { readonly seat: "defender"; readonly script: DefenderScript } | Teammate;
 
 /** How a seat plays: by its script, or by a controller such as the timeline's clicks. */
 export type SeatPlay = ScriptPlay | { readonly seat: Seat; readonly controller: Controller };
@@ -50,11 +43,11 @@ export type SeatPlay = ScriptPlay | { readonly seat: Seat; readonly controller: 
 /** A player's commands by the tick that applies them. */
 export type CommandLog = ReadonlyMap<number, readonly Command[]>;
 
-/** The commands each script sent while playing a wave. */
+/** The commands each seat sent while playing a wave. */
 export interface Recording {
   readonly options: GameOptions;
-  readonly defender: CommandLog;
-  readonly teammates: readonly RecordedTeammate[];
+  /** The seats in the order their players act. */
+  readonly seats: readonly RecordedSeat[];
   readonly notes: readonly ScriptNote[];
   readonly failures: readonly SeatFailure[];
   /** The tick the wave ended on. */
@@ -82,7 +75,8 @@ export interface SeatFailure {
   readonly failure: ScriptFailure;
 }
 
-export interface RecordedTeammate {
+export interface RecordedSeat {
+  readonly seat: Seat;
   readonly start: Tile;
   readonly role: Role;
   readonly scroller: boolean;
@@ -275,11 +269,10 @@ export class ScriptedGame {
   }
 
   recording(): Recording {
-    const teammates = this.players.filter((player) => player.seat !== "defender");
     return {
       options: this.game.options,
-      defender: this.commandsOf("defender"),
-      teammates: teammates.map(({ start, role, scroller, control }) => ({
+      seats: this.players.map(({ seat, start, role, scroller, control }) => ({
+        seat,
         start,
         role,
         scroller,
@@ -331,14 +324,21 @@ export function replaying(log: CommandLog): Controller {
   return { takeCommands: (game) => [...(log.get(game.ticks) ?? [])] };
 }
 
-/** Returns the plays for a team's scripts: the defender's, if any, then the teammates'. */
-export function teamPlays({ script, teammates = [] }: Team): ScriptPlay[] {
-  return [...(script === undefined ? [] : [{ seat: "defender" as const, script }]), ...teammates];
+/** Returns a play for each seat the team has a script for. */
+export function teamPlays({ scripts = {} }: Team): ScriptPlay[] {
+  return Object.entries(scripts).flatMap(([seat, script]) =>
+    script === undefined ? [] : [{ seat: seat as Seat, script }],
+  );
 }
 
-/** Plays a whole wave with its scripts and returns what they sent. */
-export function recordWave(options: GameOptions, wave: ScriptedWave): Recording {
-  const scriptedGame = new ScriptedGame(options, teamPlays(wave), wave.scrollOrder);
+/** Returns the commands the seat sent, or none if the seat wasn't in play. */
+export function recordedCommands(recording: Recording, seat: Seat): CommandLog {
+  return recording.seats.find((recorded) => recorded.seat === seat)?.commands ?? new Map();
+}
+
+/** Plays a whole wave with the team's scripts and returns what they sent. */
+export function recordWave(options: GameOptions, team: Team): Recording {
+  const scriptedGame = new ScriptedGame(options, teamPlays(team), team.scrollOrder);
   scriptedGame.finish();
   scriptedGame.dispose();
   return scriptedGame.recording();
