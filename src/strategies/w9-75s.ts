@@ -28,7 +28,7 @@ const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
 /**
  * The 75s wave 9 strat. The defender hides from the 18s and 24s healers, sets up trap food and stall food, and repairs
  * twice before leaving around 49.8 to relure healers, while a collector renders the runners. The last 5 runners eat the
- * stall food, then multikill on the trap food. Fails to kill every runner by 75.0 in about 1 in 680 waves, mostly when 5
+ * stall food, then multikill on the trap food. Fails to kill every runner by 75.0 in about 1 in 700 waves, all when 5
  * or more runners go west.
  */
 export default defenderScript({
@@ -61,9 +61,13 @@ function* setUpAndRepair(d: DefenderApi, stockClick: number): ScriptSteps {
   yield* d.startWalking(CANNON_PATH);
   yield* hideFromHealerSpawn(d, 18.0);
   yield* d.waitUntil(() => d.me.position.x >= CANNON_TURN_X);
-  yield* d.walkTo(CANNON_HIDING_TILE);
-  yield* hideFromHealerSpawn(d, 24.0);
-  yield* relure(d);
+  if (yield* firstTwoGoEast(d)) {
+    yield* softCrashSecondRunner(d);
+  } else {
+    yield* d.walkTo(CANNON_HIDING_TILE);
+    yield* hideFromHealerSpawn(d, 24.0);
+    yield* relure(d);
+  }
   yield* d.walkTo(NEXT_TO_TRAP);
   yield* repairIfNeeded(d, "repaired the trap");
 }
@@ -108,25 +112,34 @@ function* takeLogs(d: DefenderApi): ScriptSteps {
   yield* d.take(WEST_LOGS, "logs");
 }
 
+function* firstTwoGoEast(d: DefenderApi): ScriptSteps<boolean> {
+  return (yield* d.firstMovementOf(1)) === "east" && (yield* d.firstMovementOf(2)) === "east";
+}
+
+/**
+ * Drops the last first call food north-west of the trap without hiding from the 24s healer, then waits on the relure
+ * tile. Runner 2 soft crashes on it, so a third east runner can't crash into a fourth west one. The drop has 1 tick of
+ * leeway. With no relure food to take back, the defender leaves at 31.8 to block a south runner 3 from the trap food.
+ */
+function* softCrashSecondRunner(d: DefenderApi): ScriptSteps {
+  yield* d.startWalking(NORTH_WEST_OF_TRAP);
+  yield* d.dropOnArrival(1, RELURE_TILE);
+  yield* d.waitUntilTime(31.8);
+}
+
 /**
  * Drops the last first call food next to the trap and bad food on the relure tile, then stands there until 32.4. Drops
- * the bad food first when runner 2 went west, and none after an e e start.
+ * the bad food first when runner 2 went west.
  */
 function* relure(d: DefenderApi): ScriptSteps {
-  const second = yield* d.firstMovementOf(2);
   const lure = d.badFood;
-  if (second === "west") {
+  if ((yield* d.firstMovementOf(2)) === "west") {
     yield* d.startWalking(RELURE_TILE);
     yield* d.dropOnArrival(1, NEXT_TO_TRAP, lure);
     yield* d.dropOnArrival(1, RELURE_TILE);
   } else {
-    const eastEast = second === "east" && (yield* d.firstMovementOf(1)) === "east";
     yield* d.startWalking(NEXT_TO_TRAP);
     yield* d.dropOnArrival(1, RELURE_TILE);
-    if (eastEast) {
-      yield* d.waitUntilTime(32.4);
-      return;
-    }
     yield* d.dropOnArrival(1, null, lure);
   }
   yield* d.waitUntilTime(32.4);

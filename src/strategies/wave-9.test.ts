@@ -33,6 +33,11 @@ describe("75s wave 9", () => {
     },
   );
 
+  // hiding from the 24s healer instead, the wave never ends on seed 7
+  it("soft crashes runner 2 on the north-west trap food after an e e start", () => {
+    expect(end(play({ ...options, seed: 7 }, "e e e w s s s s s".split(" ")))).toBeCloseTo(73.8);
+  });
+
   // call 2 on seed 5 is the bad food under the trap food, so the defender lacks the last food without it
   it("takes back the bad food next to the trap when the next call is that food", () => {
     const result = play({ ...options, seed: 5 }, "s s s s s s s s s".split(" "));
