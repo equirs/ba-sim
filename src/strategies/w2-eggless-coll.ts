@@ -2,14 +2,14 @@ import { teammateScript, tile } from "ba-sim";
 import { WEST_OF_RUNNER_SPAWN, WEST_MOVEMENT_END, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 /**
- * Wave 2 collector with no early egg strats.
+ * Wave 2/3 collector with no early egg strats.
  * Blocks first west runner for 1 tile, blocks remaining west runners from spawn.
  */
 export default teammateScript({
   id: "w2-eggless-coll",
-  name: "W2 eggless coll",
+  name: "Eggless coll",
   role: "collector",
-  waves: [2],
+  waves: [2, 3],
   *run(d) {
     yield* d.send(d.clicks.walk(RUN_UP_WEST_START));
     yield* d.waitUntilTime(3.0);
