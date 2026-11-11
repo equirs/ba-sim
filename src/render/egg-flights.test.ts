@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { EggFlight } from "../sim/cannon/cannon";
+import { Stun } from "../sim/cannon/stun";
 import { Player } from "../sim/player";
 import { tile, type Tile } from "../sim/tile";
 import { eggPlace, flightCycles } from "./egg-flights";
@@ -9,7 +10,9 @@ const target = (position: Tile, previousPosition = position) => ({
   position,
   previousPosition,
   dying: false,
+  stun: new Stun(),
   takeHit: () => {},
+  takeBlue: () => {},
 });
 
 const shot = (to: ReturnType<typeof target>): EggFlight => ({

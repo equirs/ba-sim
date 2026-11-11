@@ -4,12 +4,13 @@ import { formatMovements, parseMovements, parseSeed } from "./settings-panel";
 describe("parseMovements", () => {
   it("splits runners on commas or spaces and keeps only direction letters", () => {
     expect(parseMovements("s, WS e")).toEqual(["s", "ws", "e"]);
-    expect(parseMovements(" s,,x , n ")).toEqual(["s"]);
+    expect(parseMovements(" s,,sxw , e ")).toEqual(["s", "sw", "e"]);
     expect(parseMovements("")).toEqual([]);
   });
 
-  it("reads a dash as a runner without movements", () => {
+  it("reads a dash or a word without direction letters as a runner without movements", () => {
     expect(parseMovements("s, -, e")).toEqual(["s", "", "e"]);
+    expect(parseMovements("s x e")).toEqual(["s", "", "e"]);
   });
 });
 

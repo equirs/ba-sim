@@ -1,12 +1,71 @@
-import type { Rng } from "./rng";
+import { EGG_ITEMS, FOODS, POISON_FOODS, type EggItem, type Food, type PoisonFood } from "./items";
+import { Rng } from "./rng";
 
-/** Returns the first call of a wave, any food with equal odds. */
-export function firstCall<T>(rng: Rng, foods: readonly T[]): T {
-  return foods[rng.nextInt(foods.length)]!;
+// keep each role's calls from shifting the others'
+const CALL_RNG_SALT = 0x43414c;
+const POISON_CALL_RNG_SALT = 0x48454c;
+const EGG_CALL_RNG_SALT = 0x454743;
+
+/** The styles an attacker can be called, which the sim doesn't play yet. */
+export const ATTACK_STYLES = ["accurate", "aggressive", "defensive", "controlled"] as const;
+export type AttackStyle = (typeof ATTACK_STYLES)[number];
+
+/** The calls each role hears, in order from the first call. */
+export interface ForcedCalls {
+  /** Has no effect until attacker calls are simulated. */
+  readonly attacker?: readonly AttackStyle[];
+  readonly collector?: readonly EggItem[];
+  readonly defender?: readonly Food[];
+  readonly healer?: readonly PoisonFood[];
 }
 
-/** Returns the next call, one of the two foods that aren't the current call. */
-export function nextCall<T>(current: T, rng: Rng, foods: readonly T[]): T {
-  const others = foods.filter((food) => food !== current);
-  return others[rng.nextInt(others.length)]!;
+/**
+ * A role's calls through a wave, in order from the first call. Each sequence rolls from its own seeded stream, so
+ * nothing players do can change a later call. Forced calls come first, skipping back to back repeats since the call
+ * always changes.
+ */
+export class CallSequence<T> {
+  private readonly rng: Rng;
+  private readonly calls: T[];
+  private changes = -1;
+
+  constructor(
+    seed: number,
+    private readonly options: readonly T[],
+    forced: readonly T[] = [],
+  ) {
+    this.rng = new Rng(seed);
+    this.calls = forced.filter((call, i) => call !== forced[i - 1]);
+  }
+
+  /** Returns the next call, starting from the first. */
+  next(): T {
+    this.changes++;
+    return this.at(this.changes);
+  }
+
+  /** Returns the call after the given number of call changes. */
+  at(changes: number): T {
+    while (this.calls.length <= changes) {
+      const current = this.calls.at(-1);
+      const others = this.options.filter((option) => option !== current);
+      this.calls.push(others[this.rng.nextInt(others.length)]!);
+    }
+    return this.calls[changes]!;
+  }
+}
+
+/** The calls of each role the sim plays calls for. */
+export interface WaveCalls {
+  readonly defender: CallSequence<Food>;
+  readonly healer: CallSequence<PoisonFood>;
+  readonly collector: CallSequence<EggItem>;
+}
+
+export function waveCalls(seed: number, forced: ForcedCalls = {}): WaveCalls {
+  return {
+    defender: new CallSequence(seed ^ CALL_RNG_SALT, FOODS, forced.defender),
+    healer: new CallSequence(seed ^ POISON_CALL_RNG_SALT, POISON_FOODS, forced.healer),
+    collector: new CallSequence(seed ^ EGG_CALL_RNG_SALT, EGG_ITEMS, forced.collector),
+  };
 }

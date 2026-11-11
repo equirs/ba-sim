@@ -4,19 +4,14 @@ import type { Player } from "../player";
 import { chebyshev, type Tile } from "../tile";
 import { pickEggTarget, splashOrder, type EggAim, type EggTarget } from "./egg-targets";
 
-export const EGG_COLORS = ["red", "green"] as const;
-/** The eggs the launchers fire so far. */
+export const EGG_COLORS = ["red", "green", "blue"] as const;
 export type EggColor = (typeof EGG_COLORS)[number];
-/** The eggs a hopper takes, which include blue though it can't be fired yet. */
-export type LoadedEgg = EggColor | "blue";
 
-const EGG_NAMES: readonly LoadedEgg[] = ["red", "green", "blue"];
 /** The eggs of one color both launchers share at most. */
 export const MAX_LOADED_EGGS = 5;
 /** Ticks from a shot until its egg leaves the count, unless the scroller is stalled then. */
 const DEPLETION_TICKS = 4;
-const RED_DAMAGE = 3;
-const GREEN_DAMAGE = 1;
+const DAMAGE: Record<EggColor, number> = { red: 3, green: 1, blue: 0 };
 const SPLASH_DAMAGE = 1;
 const SPLASH_RADIUS = 3;
 const SPLASH_ODDS = 2;
@@ -34,7 +29,7 @@ export function flightTicks(distance: number): number {
   return distance <= 10 ? 5 : 6;
 }
 
-/** An egg on its way, which follows its target wherever it goes. */
+/** An egg on its way, which follows its target wherever it goes. Red hits the tick after it lands. */
 export interface EggFlight {
   readonly color: EggColor;
   readonly by: Player;
@@ -45,6 +40,8 @@ export interface EggFlight {
   /** The distance at the shot, which sets how long the client draws the egg. */
   readonly distance: number;
 }
+
+const hitTick = ({ color, landsOn }: EggFlight) => (color === "red" ? landsOn + 1 : landsOn);
 
 interface GreenPoison {
   readonly interval: number;
@@ -57,20 +54,20 @@ export class Cannon {
   flights: EggFlight[] = [];
   /** Every egg fired this wave, landed or not, for the eggs and hits the client draws. */
   readonly shots: EggFlight[] = [];
-  private readonly loaded: Record<LoadedEgg, number> = { red: 0, green: 0, blue: 0 };
-  private readonly notReady: Record<LoadedEgg, number> = { red: 0, green: 0, blue: 0 };
-  private readonly heldLoads: Record<LoadedEgg, number> = { red: 0, green: 0, blue: 0 };
+  private readonly loaded: Record<EggColor, number> = { red: 0, green: 0, blue: 0 };
+  private readonly notReady: Record<EggColor, number> = { red: 0, green: 0, blue: 0 };
+  private readonly heldLoads: Record<EggColor, number> = { red: 0, green: 0, blue: 0 };
   private depletions: { readonly color: EggColor; readonly dueOn: number }[] = [];
   private readonly poison = new Map<EggTarget, GreenPoison>();
 
-  count(color: LoadedEgg): number {
+  count(color: EggColor): number {
     return this.loaded[color];
   }
 
   /**
    * Adds eggs up to the limit, and returns how many fit. Eggs loaded during a stall stay out of the count until it ends.
    */
-  load(color: LoadedEgg, eggs: number, stalled = false): number {
+  load(color: EggColor, eggs: number, stalled = false): number {
     const fitting = Math.min(eggs, MAX_LOADED_EGGS - this.loaded[color] - this.heldLoads[color]);
     if (stalled) {
       this.heldLoads[color] += fitting;
@@ -82,7 +79,7 @@ export class Cannon {
   }
 
   /** Returns the loaded eggs that can be fired. */
-  ready(color: LoadedEgg): number {
+  ready(color: EggColor): number {
     return Math.max(0, this.loaded[color] - this.notReady[color]);
   }
 
@@ -106,11 +103,8 @@ export class Cannon {
 
   /** Returns the damage of the eggs that hit the target on the tick after this one. */
   damageNextTick(target: EggTarget, tick: number): number {
-    const flights = this.flights.filter((flight) => flight.target === target);
-    return flights.reduce((damage, { color, landsOn }) => {
-      const hitsOn = color === "red" ? landsOn + 1 : landsOn;
-      return hitsOn === tick + 1 ? damage + (color === "red" ? RED_DAMAGE : GREEN_DAMAGE) : damage;
-    }, 0);
+    const flights = this.flights.filter((flight) => flight.target === target && hitTick(flight) === tick + 1);
+    return flights.reduce((damage, { color }) => damage + DAMAGE[color], 0);
   }
 
   /**
@@ -121,7 +115,7 @@ export class Cannon {
   runQueued(tick: number): void {
     const due = this.depletions.filter(({ dueOn }) => dueOn <= tick);
     this.depletions = this.depletions.filter(({ dueOn }) => dueOn > tick);
-    for (const color of EGG_NAMES) {
+    for (const color of EGG_COLORS) {
       this.loaded[color] += this.heldLoads[color];
       this.heldLoads[color] = 0;
       this.notReady[color] = 0;
@@ -131,21 +125,42 @@ export class Cannon {
     }
   }
 
-  /** Applies the hits due this tick. This runs before NPCs act, so a killed NPC goes down on the tick it is hit. */
+  /**
+   * Applies the red and green hits due this tick, which miss a stunned target. This runs before NPCs act, so a killed
+   * NPC goes down on the tick it is hit.
+   */
   land(game: Game): void {
     this.hitPoisoned(game.ticks);
-    for (const flight of this.flights) {
-      if (flight.color === "green" && flight.landsOn === game.ticks) {
+    for (const flight of this.takeDue(game.ticks, ["red", "green"])) {
+      if (flight.target.stun.holds(game.ticks)) {
+        continue;
+      }
+      if (flight.color === "green") {
         this.landGreen(game, flight.target);
-      } else if (flight.color === "red" && flight.landsOn + 1 === game.ticks) {
+      } else {
         this.landRed(game, flight);
       }
     }
-    this.flights = this.flights.filter(({ color, landsOn }) => (color === "red" ? landsOn + 1 : landsOn) > game.ticks);
+  }
+
+  /** Applies the blue eggs that landed this tick. This runs after NPCs act, so one that died this tick can be revived. */
+  landBlue(game: Game): void {
+    for (const { target, from } of this.takeDue(game.ticks, ["blue"])) {
+      if (penance(game).includes(target) && !target.stun.holds(game.ticks)) {
+        target.takeBlue(game.ticks, from);
+      }
+    }
+  }
+
+  // removes and returns the flights of the colors that hit by this tick
+  private takeDue(tick: number, colors: readonly EggColor[]): EggFlight[] {
+    const due = this.flights.filter((flight) => colors.includes(flight.color) && hitTick(flight) <= tick);
+    this.flights = this.flights.filter((flight) => !due.includes(flight));
+    return due;
   }
 
   private landGreen(game: Game, target: EggTarget): void {
-    target.takeHit(GREEN_DAMAGE, game.ticks, POISON);
+    target.takeHit(DAMAGE.green, game.ticks, POISON);
     // only runners and healers have logged or documented rates, so fighters and rangers use the healers'
     const isRunner = game.runners.list.some((runner) => runner === target);
     const interval = GREEN_POISON_INTERVAL[isRunner ? "runner" : "healer"];
@@ -155,7 +170,7 @@ export class Cannon {
   private hitPoisoned(tick: number): void {
     for (const [target, poison] of this.poison) {
       if (poison.nextOn === tick) {
-        target.takeHit(GREEN_DAMAGE, tick, POISON);
+        target.takeHit(DAMAGE.green, tick, POISON);
         poison.nextOn += poison.interval;
         poison.hitsLeft--;
         if (poison.hitsLeft === 0) {
@@ -166,15 +181,13 @@ export class Cannon {
   }
 
   private landRed(game: Game, { target, by }: EggFlight): void {
-    target.takeHit(RED_DAMAGE, game.ticks, damageBy(by));
-    const npcs: EggTarget[] = [
-      ...game.runners.list,
-      ...game.healers.list,
-      ...game.combat.fighter.list,
-      ...game.combat.ranger.list,
-    ];
-    const near = npcs.filter(
-      (npc) => npc !== target && !npc.dying && chebyshev(npc.position, target.position) <= SPLASH_RADIUS,
+    target.takeHit(DAMAGE.red, game.ticks, damageBy(by));
+    const near = penance(game).filter(
+      (npc) =>
+        npc !== target &&
+        !npc.dying &&
+        !npc.stun.holds(game.ticks) &&
+        chebyshev(npc.position, target.position) <= SPLASH_RADIUS,
     );
     // a failed roll hits the rest for 0 as well
     let rolling = true;
@@ -183,4 +196,8 @@ export class Cannon {
       npc.takeHit(rolling ? SPLASH_DAMAGE : 0, game.ticks, damageBy(by));
     }
   }
+}
+
+function penance(game: Game): EggTarget[] {
+  return [...game.runners.list, ...game.healers.list, ...game.combat.fighter.list, ...game.combat.ranger.list];
 }

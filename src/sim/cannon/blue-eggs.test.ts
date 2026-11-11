@@ -1,0 +1,162 @@
+import { describe, expect, it } from "vitest";
+import { EAST_TRAP } from "../arena-layout";
+import type { Game } from "../game";
+import type { Healer } from "../healers/healer";
+import { firstHealer, hiddenDefender, tickUntil } from "../healers/healer-test-game";
+import { Runner } from "../runners/runner";
+import { testGame } from "../test-game";
+import { tile } from "../tile";
+import type { EggColor } from "./cannon";
+import { pickEggTarget, type EggTarget } from "./egg-targets";
+
+const EAST_LAUNCHER = tile(40, 34);
+const NORTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y + 1);
+
+// puts an egg in the air that lands on the tick
+function landsOn(game: Game, target: EggTarget, tick: number, color: EggColor = "blue"): void {
+  const flight = { color, by: game.defender, from: EAST_LAUNCHER, target, firedOn: tick - 4, landsOn: tick };
+  game.cannon.flights.push({ ...flight, distance: 3 });
+}
+
+// a runner that eats good food north of the trap on tick 3 and dies on tick 5
+function runnerAtTrap(): { game: Game; runner: Runner } {
+  const { game } = testGame({ spawnRunners: false });
+  const food = { kind: "tofu", tile: NORTH_OF_TRAP, good: true } as const;
+  game.ground.add(food);
+  const runner = new Runner(1, tile(45, 37), 5);
+  runner.cycleTick = 6;
+  runner.target = food;
+  runner.destination = food.tile;
+  game.runners.add(runner);
+  return { game, runner };
+}
+
+describe("a blue egg on a runner", () => {
+  it("freezes it and its cycle for 10 ticks and drops its food", () => {
+    const { game, runner } = runnerAtTrap();
+    landsOn(game, runner, 1);
+    game.tick();
+    const { position, cycleTick } = runner;
+    expect(runner.target).toBeNull();
+    tickUntil(game, 11);
+    expect(runner).toMatchObject({ position, cycleTick });
+    game.tick();
+    expect(runner.cycleTick).toBe(cycleTick + 1);
+  });
+
+  it("can't be targeted or hit while the stun holds", () => {
+    const { game, runner } = runnerAtTrap();
+    landsOn(game, runner, 1);
+    landsOn(game, runner, 5, "green");
+    tickUntil(game, 5);
+    expect(pickEggTarget(game, EAST_LAUNCHER, "runner")).toBeNull();
+    expect(runner.hits).toEqual([]);
+    tickUntil(game, 12);
+    expect(pickEggTarget(game, EAST_LAUNCHER, "runner")).toBe(runner);
+  });
+
+  it("saves a dying runner without counting a kill, and shifts its cycle back a tick", () => {
+    const { game, runner } = runnerAtTrap();
+    landsOn(game, runner, 4);
+    tickUntil(game, 4);
+    expect(runner).toMatchObject({ dying: false, diedOn: null, cycleTick: 9 });
+    tickUntil(game, 20);
+    expect(game.runners.killed).toBe(0);
+  });
+
+  it.each([
+    { landing: 5, cycleTick: 10 },
+    { landing: 6, cycleTick: 10 },
+  ])("counts the death of a runner blued on tick $landing and makes it a zombie", ({ landing, cycleTick }) => {
+    const { game, runner } = runnerAtTrap();
+    landsOn(game, runner, landing);
+    tickUntil(game, landing);
+    expect(game.runners.killed).toBe(1);
+    expect(runner).toMatchObject({ dying: false, deathCounted: true, destination: EAST_LAUNCHER, cycleTick });
+    tickUntil(game, 30);
+    expect(game.runners.list).toEqual([runner]);
+    expect(game.traps.east.charges).toBe(2);
+  });
+
+  it("counts a zombie's second death without freeing another spawn slot", () => {
+    const { game, runner } = runnerAtTrap();
+    landsOn(game, runner, 5);
+    tickUntil(game, 5);
+    const { alive } = game.runners;
+    game.runners.kill(game, runner);
+    expect(game.runners).toMatchObject({ killed: 2, alive });
+  });
+});
+
+describe("a blue egg on a healer", () => {
+  // a healer that spawned on tick 10, as a 6s healer does
+  function healer() {
+    const game = hiddenDefender(9);
+    return { game, healer: firstHealer(game) };
+  }
+
+  function killOn(game: Game, blued: Healer, tick: number): void {
+    tickUntil(game, tick - 1);
+    blued.hitpoints = 0;
+  }
+
+  it("freezes it and holds back its regeneration for 10 ticks", () => {
+    const { game, healer: blued } = healer();
+    blued.hitpoints = 50;
+    landsOn(game, blued, 105);
+    tickUntil(game, 120);
+    expect(blued.hitpoints).toBe(50);
+    game.tick();
+    expect(blued.hitpoints).toBe(51);
+  });
+
+  it("makes a zombie of a dead healer, which heads for the launcher and can't die again until it regenerates", () => {
+    const { game, healer: blued } = healer();
+    killOn(game, blued, 30);
+    landsOn(game, blued, 30);
+    tickUntil(game, 30);
+    expect(game.healers.killed).toBe(1);
+    expect(blued).toMatchObject({ dying: false, zombie: true, destination: EAST_LAUNCHER });
+    const { position } = blued;
+    tickUntil(game, 40);
+    expect(blued.position).toEqual(position);
+    game.tick();
+    expect(blued.position).not.toEqual(position);
+    landsOn(game, blued, 100, "red");
+    tickUntil(game, 121);
+    expect(blued).toMatchObject({ hitpoints: 1, zombie: false, dying: false, hits: [] });
+    landsOn(game, blued, 125, "green");
+    tickUntil(game, 124);
+    const { alive } = game.healers;
+    game.tick();
+    expect(blued.diedOn).toBe(125);
+    expect(game.healers).toMatchObject({ killed: 2, alive });
+  });
+
+  it("holds regeneration back a tick longer for a blue on its last tick before despawning", () => {
+    const { game, healer: blued } = healer();
+    killOn(game, blued, 30);
+    landsOn(game, blued, 33);
+    tickUntil(game, 33);
+    expect(blued.zombie).toBe(true);
+    tickUntil(game, 121);
+    expect(blued.hitpoints).toBe(0);
+    game.tick();
+    expect(blued.hitpoints).toBe(1);
+  });
+});
+
+describe("a blue egg on a fighter", () => {
+  it("freezes a living one but doesn't revive a dying one", () => {
+    const { game } = testGame({ wave: 2, spawnCombatNpcs: true });
+    tickUntil(game, 10);
+    const [first] = game.combat.fighter.list;
+    landsOn(game, first!, 11);
+    tickUntil(game, 11);
+    expect(first!.stun.holds(21)).toBe(true);
+    first!.diedOn = 22;
+    landsOn(game, first!, 22);
+    tickUntil(game, 22);
+    expect(first!.stun.holds(23)).toBe(false);
+  });
+});

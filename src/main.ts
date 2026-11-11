@@ -153,14 +153,15 @@ const views = new ViewSwitch(
 const hud = new Hud(required(document, "#hud"), timeline);
 const selection = new ItemSelection();
 const inventory = new InventoryPanel(required(document, "#inventory"), timeline, display, selection);
-const clock = new TickClock(() => timeline.step());
+// the controls pause the clock at the wave's end
+const clock = new TickClock(() => controls.playTick());
 const cameraKeys = new CameraKeys();
 
 // waves start paused, so the first clicks can be lined up before any time passes
 const pause = () => clock.setPaused(true, performance.now());
 pause();
 
-const controls = new TimelineControls(required(document, "#timeline"), timeline, clock);
+const controls = new TimelineControls(required(document, "#timeline"), side, timeline, clock);
 const replayed = new ReplayedClicks();
 let gui: ClientGui | null = null;
 const hover = new ViewInput(view, { views, timeline, markers, los, display, selection, gui: () => gui });

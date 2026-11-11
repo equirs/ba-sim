@@ -29,6 +29,9 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
     group.kill(npc, npc.hits.at(-1)?.tick ?? game.ticks);
     return;
   }
+  if (npc.stun.holds(game.ticks)) {
+    return;
+  }
   pickTarget(game, npc);
   if (npc.target === null) {
     return;

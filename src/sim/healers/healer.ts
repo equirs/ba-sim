@@ -1,3 +1,4 @@
+import { Stun } from "../cannon/stun";
 import { POISON, type Hit, type HitCause } from "../hits";
 import type { Player } from "../player";
 import type { Runner } from "../runners/runner";
@@ -29,6 +30,13 @@ export class Healer {
   diedOn: number | null = null;
   /** Ticks until a dead healer leaves the arena. */
   despawnIn: number | null = null;
+  /** Whether a death already counted toward the wave's kills, which a zombie from a blue egg keeps. */
+  deathCounted = false;
+  /** Whether a blue egg revived the healer at 0 hitpoints. It can't die again until it regenerates. */
+  zombie = false;
+  readonly stun = new Stun();
+  /** The tick regeneration counts its 100-tick steps from, which blue eggs push back. */
+  regenFrom: number;
   readonly hits: Hit[] = [];
   /** The tick of the next poison hit, which only lands if the healer is poisoned by then. */
   nextPoisonOn: number;
@@ -46,6 +54,8 @@ export class Healer {
     this.destination = position;
     this.hitpoints = maxHitpoints;
     this.nextPoisonOn = spawnedOn + POISON_INTERVAL;
+    // a 6s healer regenerates at 66.6s (comprehensive defender guide, BaSim)
+    this.regenFrom = spawnedOn + 1;
   }
 
   /**
@@ -88,9 +98,31 @@ export class Healer {
 
   /** Applies a due poison hit, which weakens after every fifth hit, and the natural regeneration. */
   tickPoisonAndRegen(tick: number): void {
+    const before = this.hitpoints;
     const damage = stepPoison(this, tick, this);
+    this.zombie &&= this.hitpoints === before;
     if (damage > 0) {
       this.takeHit(damage, tick, POISON);
+    }
+  }
+
+  /**
+   * Takes a blue egg that landed this tick, after the healer acted. The stun holds back its regeneration and searches.
+   * A dead healer becomes a zombie that heads for the launcher, and a blue on its last tick before despawning holds
+   * regeneration back a tick more.
+   */
+  takeBlue(tick: number, launcher: Tile): void {
+    const ticks = this.stun.start(tick);
+    this.regenFrom += ticks;
+    if (this.despawnIn !== null) {
+      this.regenFrom += this.despawnIn === 1 ? 1 : 0;
+      this.diedOn = null;
+      this.despawnIn = null;
+      this.deathCounted = true;
+      this.zombie = true;
+      this.destination = launcher;
+    } else if (this.nextSearchOn > tick) {
+      this.nextSearchOn += ticks;
     }
   }
 
@@ -103,11 +135,14 @@ export class Healer {
       return null;
     }
     const state = this.poisonState();
+    let zombie = this.zombie;
     for (let tick = after + 1; ; tick++) {
       // stepPoison can regenerate, so its damage applies to the hitpoints after it
+      const before = state.hitpoints;
       const damage = stepPoison(state, tick, this);
+      zombie &&= state.hitpoints === before;
       state.hitpoints = Math.max(state.hitpoints - damage, 0);
-      if (state.hitpoints === 0) {
+      if (state.hitpoints === 0 && !zombie) {
         return tick;
       }
       if (state.poisonDamage === 0) {
@@ -139,14 +174,14 @@ interface PoisonState {
   nextPoisonOn: number;
 }
 
-interface Spawn {
-  readonly spawnedOn: number;
+interface Regen {
+  readonly regenFrom: number;
   readonly maxHitpoints: number;
 }
 
 // regenerates and advances the poison a tick, and returns the damage of a poison hit due on it
-function stepPoison(state: PoisonState, tick: number, { spawnedOn, maxHitpoints }: Spawn): number {
-  if ((tick - spawnedOn) % REGEN_INTERVAL === 0 && state.hitpoints < maxHitpoints) {
+function stepPoison(state: PoisonState, tick: number, { regenFrom, maxHitpoints }: Regen): number {
+  if (tick > regenFrom && (tick - regenFrom) % REGEN_INTERVAL === 0 && state.hitpoints < maxHitpoints) {
     state.hitpoints++;
   }
   if (state.poisonDamage === 0 || tick < state.nextPoisonOn) {

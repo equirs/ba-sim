@@ -12,9 +12,9 @@ import type { Terrain } from "./terrain";
 const CYCLES_PER_TICK = 30;
 const CYCLE_SECONDS = 0.02;
 const EGG_RADIUS = 0.18;
-const COLORS: Record<EggColor, string> = { red: PALETTE.eggRed, green: PALETTE.eggGreen };
-// the client's projectiles for each egg (spot anims 978 and 977)
-const FLIGHT_MODELS = { red: "redEggFlight", green: "greenEggFlight" } as const satisfies Record<
+const COLORS: Record<EggColor, string> = { red: PALETTE.eggRed, green: PALETTE.eggGreen, blue: PALETTE.eggBlue };
+// the client's projectiles for each egg (spot anims 978, 977 and 979)
+const FLIGHT_MODELS = { red: "redEggFlight", green: "greenEggFlight", blue: "blueEggFlight" } as const satisfies Record<
   EggColor,
   CacheModelName
 >;
@@ -42,7 +42,7 @@ export class EggMeshes {
         }
         return mesh;
       });
-    this.pools = { red: pool("red"), green: pool("green") };
+    this.pools = { red: pool("red"), green: pool("green"), blue: pool("blue") };
   }
 
   update(game: Game, progress: number, terrain: Terrain): void {
@@ -60,7 +60,6 @@ export class EggMeshes {
         this.animators.get(egg)?.show({ clip: "play", seconds, loop: true });
       }
     }
-    this.pools.red.finish();
-    this.pools.green.finish();
+    Object.values(this.pools).forEach((pool) => pool.finish());
   }
 }

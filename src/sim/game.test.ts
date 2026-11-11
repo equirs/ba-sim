@@ -116,3 +116,29 @@ describe("spawn options", () => {
     expect(game.waveEndTick).toBeNull();
   });
 });
+
+describe("calls", () => {
+  // returns each role's call on every tick of the first minute
+  function callsByTick(options: Partial<GameOptions>): string[] {
+    const { game } = testGame({ wave: 5, ...options });
+    const calls: string[] = [];
+    for (let tick = 0; tick < 100; tick++) {
+      game.tick();
+      calls.push(`${game.call} ${game.poisonCall} ${game.eggCall}`);
+    }
+    return calls;
+  }
+
+  it("rolls the same calls whatever the runners do", () => {
+    expect(callsByTick({ spawnRunners: false })).toEqual(callsByTick({}));
+  });
+
+  it("plays forced calls from the first call on", () => {
+    const { game } = testGame({ forcedCalls: { collector: ["blue-egg", "red-egg"], defender: ["worms"] } });
+    expect([game.eggCall, game.call]).toEqual(["blue-egg", "worms"]);
+    for (let tick = 0; tick < 51; tick++) {
+      game.tick();
+    }
+    expect(game.eggCall).toBe("red-egg");
+  });
+});

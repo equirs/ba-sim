@@ -1,3 +1,4 @@
+import type { EggColor } from "../sim/cannon/cannon";
 import type { Tile } from "../sim/tile";
 import type { Command } from "../sim/commands";
 import type { Game } from "../sim/game";
@@ -25,6 +26,7 @@ const ZOOM_STEP = 1.1;
 
 // the size of an egg in flight, in tiles
 const EGG_RADIUS = 0.25;
+const EGG_FILLS: Record<EggColor, string> = { red: PALETTE.eggRed, green: PALETTE.eggGreen, blue: PALETTE.eggBlue };
 
 /** Draws the game top-down onto a 2D canvas, following your player. */
 export class CanvasRenderer implements GameView {
@@ -101,7 +103,7 @@ export class CanvasRenderer implements GameView {
       const place = eggPlace(flight, { tick: game.ticks, progress }, () => 0);
       if (place !== null) {
         const { x, y } = camera.toScreen(place);
-        ctx.fillStyle = flight.color === "red" ? PALETTE.eggRed : PALETTE.eggGreen;
+        ctx.fillStyle = EGG_FILLS[flight.color];
         ctx.beginPath();
         ctx.arc(x, y, camera.tileSize * EGG_RADIUS, 0, 2 * Math.PI);
         ctx.fill();

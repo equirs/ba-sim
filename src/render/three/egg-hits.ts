@@ -1,5 +1,5 @@
 import { type BufferGeometry, Group, type Mesh } from "three";
-import type { EggColor } from "../../sim/cannon/cannon";
+import { EGG_COLORS, type EggColor } from "../../sim/cannon/cannon";
 import type { EggTarget } from "../../sim/cannon/egg-targets";
 import type { Game } from "../../sim/game";
 import { flightCycles } from "../egg-flights";
@@ -10,9 +10,12 @@ import { spotAnimMesh } from "./spray-puffs";
 
 const CYCLES_PER_TICK = 30;
 const CYCLE_SECONDS = 0.02;
-// the graphics an egg plays on its target as it arrives: green's (876) from logs, and red's explosion (868, by its
-// gameval name), which logs haven't shown on an npc, so its place and timing are guesses
-const HIT_MODELS = { red: "redEggHit", green: "greenEggHit" } as const satisfies Record<EggColor, CacheModelName>;
+// the graphics an egg plays on its target as it arrives: green's (876) from logs, and red's explosion (868) and blue's
+// stun (974) by their gameval names, which logs haven't shown on an npc, so their place and timing are guesses
+const HIT_MODELS = { red: "redEggHit", green: "greenEggHit", blue: "blueEggHit" } as const satisfies Record<
+  EggColor,
+  CacheModelName
+>;
 
 /** Draws the graphic each egg plays on its target as it reaches it. */
 export class EggHits {
@@ -24,7 +27,7 @@ export class EggHits {
     models: CacheModels,
     private readonly animations: CacheAnimations,
   ) {
-    for (const color of ["red", "green"] as const) {
+    for (const color of EGG_COLORS) {
       const model = models[HIT_MODELS[color]];
       if (model !== undefined) {
         this.pools[color] = new Pool(this.group, () => this.create(model, color));
@@ -47,8 +50,7 @@ export class EggHits {
         this.animators.get(hit)?.show({ clip: "play", seconds, loop: false });
       }
     }
-    this.pools.red?.finish();
-    this.pools.green?.finish();
+    Object.values(this.pools).forEach((pool) => pool.finish());
   }
 
   private create(model: BufferGeometry, color: EggColor): Mesh {

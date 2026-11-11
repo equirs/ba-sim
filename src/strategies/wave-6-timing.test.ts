@@ -10,8 +10,16 @@ const options = { ...presetWave(preset("60s")), depth: 1, maxTicks: 220 };
 
 describe("57s wave 6 lure", () => {
   const fiftySeven = { ...presetWave(preset("57s")), depth: 1, maxTicks: 220 };
-  // the recording's seed and movements
-  const recorded = { ...fiftySeven, seed: 1793988372868 };
+  // the recording's seed, movements and calls
+  const recorded = {
+    ...fiftySeven,
+    seed: 1793988372868,
+    forcedCalls: {
+      collector: ["blue-egg", "red-egg"],
+      defender: ["tofu", "crackers"],
+      healer: ["poisoned-tofu", "poisoned-meat"],
+    },
+  } as const;
 
   it("lands the player 1 north of the 36s for its first food at 45.0, on any healer scenario", () => {
     for (const healerControl of Object.values(HEALER_SCENARIOS)) {
@@ -45,7 +53,7 @@ describe("57s wave 6 lure", () => {
     });
     expect(fortyTwo).toEqual({ x: 37, y: 35 });
     expect(player).toEqual({ x: 37, y: 34 });
-    expect(result.healerDeathTicks.slice(4)).toEqual([52.8, 56.4].map(waveTick));
+    expect(result.healerDeathTicks.slice(4)).toEqual([54.0, 57.0].map(waveTick));
   });
 
   it("ends at 57.0 with the main's stall and the team's eggs, on any healer scenario", () => {
@@ -58,7 +66,7 @@ describe("57s wave 6 lure", () => {
   it("capes only after a late healer is out, and the collector still lures the 36s", () => {
     // seeds with the 42s at 48.0 alone, and with the 36s at 42.0 and the 42s at 48.0
     for (const [seed, thirtySixSpawn] of [
-      [16, 36.0],
+      [25, 36.0],
       [69, 42.0],
     ] as const) {
       let firstStall: number | null = null;

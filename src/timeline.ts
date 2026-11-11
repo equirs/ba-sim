@@ -3,7 +3,7 @@ import { InputQueue, type Controller } from "./sim/controller";
 import type { Game, GameOptions } from "./sim/game";
 import type { ItemKind } from "./sim/items";
 import type { Player } from "./sim/player";
-import { SEAT_ROLES, seatsOf, type ScrollOrder, type Seat } from "./sim/scroll-order";
+import { seatsOf, type ScrollOrder, type Seat } from "./sim/scroll-order";
 import { scriptSource } from "./sim/scripting/script-export";
 import {
   replaying,
@@ -65,10 +65,9 @@ export class Timeline {
     return this.frontier.game.runners.allDeadTick !== null;
   }
 
-  /** Returns whether the latest tick reached has the penance dead, healers included if you play a healer. */
+  /** Returns whether the wave ends by the latest tick reached on the current branch, with all penance dead. */
   get cleared(): boolean {
-    const { game } = this.frontier;
-    return SEAT_ROLES[this.you] === "healer" ? game.waveEndTick !== null : this.frontier.cleared;
+    return this.frontier.game.waveEndTick !== null;
   }
 
   /** Returns the seat you play. */

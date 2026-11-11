@@ -219,7 +219,7 @@ describe("60s wave 6", () => {
 
   it("picks one stall for a wave that would miss 60.0, and holds the check for the last death", () => {
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
-    const result = play({ ...random, seed: 10 }, ["s", "s", "s", "s", "s", "s"]);
+    const result = play({ ...random, seed: 11 }, ["s", "s", "s", "s", "s", "s"]);
     expect(result.notes.filter((note) => note.label.startsWith("extended"))).toHaveLength(1);
     expect(result.waveEndTick).toBe(result.healersDeadTick);
     expect(waveSeconds(result.waveEndTick!)).toBeLessThan(66);
@@ -227,7 +227,7 @@ describe("60s wave 6", () => {
 
   it("holds the multikill until 57.0 when an earlier runner is late to the stack, and ends the wave at 61.8", () => {
     const best = { ...options, healerControl: HEALER_SCENARIOS.best };
-    const result = play({ ...best, seed: 2 }, ["s", "e", "e", "s", "s", "s"]);
+    const result = play({ ...best, seed: 6 }, ["s", "e", "e", "s", "s", "s"]);
     const labels = result.notes.map((note) => note.label);
     expect(labels).toContain("held the multikill until 57.0");
     expect(labels).toContain("extended the wave by 3 ticks");

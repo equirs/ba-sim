@@ -82,9 +82,9 @@ function drawColumn({ ctx, assets }: GuiCanvas, origin: Point, game: Game, { por
   }
 }
 
-// the sim fires only red and green, so the other lines do nothing
+// the sim has no queen or omega eggs, so those lines do nothing
 function fireCommand({ at }: LauncherColumn, { egg }: LauncherLine): Command | null {
-  if (at === "queen" || (egg !== "red" && egg !== "green")) {
+  if (at === "queen" || egg === "omega") {
     return null;
   }
   return { type: "fire", egg, at };

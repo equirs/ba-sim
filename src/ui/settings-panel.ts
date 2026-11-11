@@ -7,6 +7,7 @@ import type { ScrollOrder, Seat } from "../sim/scroll-order";
 import type { Team } from "../sim/scripting/scripted-game";
 import { DEFAULT_CAMERA_OPTIONS } from "../render/camera-options";
 import { required } from "./dom";
+import { bindCallTabs, readForcedCalls } from "./forced-calls";
 
 // a runner without free movements, when listing each runner's
 const NONE = "-";
@@ -87,6 +88,7 @@ export function bindSettings(
     input.addEventListener("change", syncView);
   }
   syncView();
+  bindCallTabs(root);
   const movements = required<HTMLInputElement>(root, "[data-setting=movements]");
   const movementsHint = movements.placeholder;
   const syncSeedReuse = bindSeedReuse(root);
@@ -155,6 +157,7 @@ export function readOptions(root: HTMLElement): GameOptions {
     spawnHealers: required<HTMLInputElement>(root, "[data-setting=spawn-healers]").checked,
     spawnCombatNpcs: required<HTMLInputElement>(root, "[data-setting=spawn-combat]").checked,
     pidOrder: required<HTMLSelectElement>(root, "[data-setting=pid-order]").value as PidOrder,
+    forcedCalls: readForcedCalls(root),
   };
 }
 
@@ -190,13 +193,14 @@ export function parseSeed(text: string): number | null {
   return text.trim() !== "" && Number.isSafeInteger(seed) ? seed : null;
 }
 
-/** Parses forced movements like "s, ws, e" into one string of direction letters per runner. A "-" forces none. */
+/**
+ * Parses forced movements like "s, ws, e" into one string of direction letters per runner, dropping other letters. A
+ * runner with no direction letters (e.g. "-" or "x") gets no forced movements.
+ */
 export function parseMovements(text: string): string[] {
-  return text
-    .toLowerCase()
-    .split(/[\s,]+/)
-    .filter((movements) => movements === NONE || movements.replace(/[^swe]/g, "").length > 0)
-    .map((movements) => movements.replace(/[^swe]/g, ""));
+  const runners = text.toLowerCase().split(/[\s,]+/);
+  // a leading or trailing separator splits off an empty word
+  return runners.filter((runner) => runner !== "").map((runner) => runner.replace(/[^swe]/g, ""));
 }
 
 /** Writes runners' movements the way {@link parseMovements} reads them, leaving out runners without any at the end. */

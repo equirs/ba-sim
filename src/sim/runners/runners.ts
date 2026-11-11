@@ -83,7 +83,9 @@ export class Runners {
 
   kill(game: Game, runner: Runner): void {
     this.killed++;
-    this.alive--;
+    if (!runner.deathCounted) {
+      this.alive--;
+    }
     this.reportBrokenTrap(game, runner);
     if (this.killed >= this.counts.total && this.allDeadTick === null) {
       this.allDeadTick = game.ticks;
@@ -110,7 +112,9 @@ export class Runners {
   private despawn(game: Game, runner: Runner): void {
     this.list = this.list.filter((r) => r !== runner);
     if (!runner.dying) {
-      this.alive--;
+      if (!runner.deathCounted) {
+        this.alive--;
+      }
       this.escaped++;
       return;
     }

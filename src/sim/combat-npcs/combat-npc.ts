@@ -1,3 +1,4 @@
+import { Stun } from "../cannon/stun";
 import type { Hit, HitCause } from "../hits";
 import type { Player } from "../player";
 import type { Tile } from "../tile";
@@ -22,6 +23,7 @@ export class CombatNpc {
   attackedOn: number | null = null;
   nextAttackOn = 0;
   readonly hits: Hit[] = [];
+  readonly stun = new Stun();
 
   constructor(
     readonly kind: CombatKind,
@@ -38,6 +40,13 @@ export class CombatNpc {
 
   get dying(): boolean {
     return this.diedOn !== null;
+  }
+
+  /** Takes a blue egg, which stuns a living npc. A dying one dies anyway, since its zombies aren't built. */
+  takeBlue(tick: number): void {
+    if (!this.dying) {
+      this.stun.start(tick);
+    }
   }
 
   /** Takes a hit, up to the hitpoints left. An egg's splash can hit for 0. */

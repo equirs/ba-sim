@@ -61,6 +61,26 @@
               <label class="panel__field"><span class="panel__label">Forced runner movements</span>
                 <input type="text" data-setting="movements" placeholder="e.g. s, ws, e" spellcheck="false" />
               </label>
+              <div class="panel__field"><span class="panel__label">Forced calls</span>
+                <div class="tabs" role="tablist" aria-label="Role">
+                  <button type="button" class="tabs__tab" role="tab" data-call-tab="attacker"
+                    aria-selected="false">att</button>
+                  <button type="button" class="tabs__tab" role="tab" data-call-tab="collector"
+                    aria-selected="true">coll</button>
+                  <button type="button" class="tabs__tab" role="tab" data-call-tab="defender"
+                    aria-selected="false">def</button>
+                  <button type="button" class="tabs__tab" role="tab" data-call-tab="healer"
+                    aria-selected="false">heal</button>
+                </div>
+                <input type="text" data-setting="calls-attacker" placeholder="e.g. acc, agg, def, con"
+                  aria-label="Forced attacker calls" spellcheck="false" hidden />
+                <input type="text" data-setting="calls-collector" placeholder="e.g. r, g, b"
+                  aria-label="Forced collector calls" spellcheck="false" />
+                <input type="text" data-setting="calls-defender" placeholder="e.g. t, c, w"
+                  aria-label="Forced defender calls" spellcheck="false" hidden />
+                <input type="text" data-setting="calls-healer" placeholder="e.g. t, w, m"
+                  aria-label="Forced healer calls" spellcheck="false" hidden />
+              </div>
               <div class="panel__field"><label class="panel__label" for="seed">Seed</label>
                 <div class="panel__inline">
                   <input id="seed" type="text" data-setting="seed" placeholder="random" spellcheck="false"
@@ -120,6 +140,10 @@
               <button type="button" class="button" data-fire="red ranger">Red: Ranger</button>
               <button type="button" class="button" data-fire="green fighter">Green: Fighter</button>
               <button type="button" class="button" data-fire="green ranger">Green: Ranger</button>
+              <button type="button" class="button" data-fire="blue runner">Blue: Runner</button>
+              <button type="button" class="button" data-fire="blue healer">Blue: Healer</button>
+              <button type="button" class="button" data-fire="blue fighter">Blue: Fighter</button>
+              <button type="button" class="button" data-fire="blue ranger">Blue: Ranger</button>
             </div>
           </div>
         </section>
@@ -148,6 +172,17 @@
           </label>
           <span class="panel__note">Food landing on a call change tick counts for the old call if you act before the
             scroller. Restart wave to apply</span>
+        </div>
+        <div class="panel">
+          <span class="panel__heading">Timeline</span>
+          <label class="panel__check"><input type="checkbox" data-setting="stop-at-wave-end" checked /> Stop at wave
+            end</label>
+          <label class="panel__row"><span class="panel__label">Show time as</span>
+            <select data-setting="tick-display">
+              <option value="ticks" selected>Ticks</option>
+              <option value="seconds">Seconds</option>
+            </select>
+          </label>
         </div>
         <div class="panel">
           <span class="panel__heading">Defender</span>

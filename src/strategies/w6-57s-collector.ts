@@ -48,7 +48,8 @@ function pickupLandsOn(c: PlayerApi, spot: Tile): number {
   return c.game.tick + Math.ceil(Math.max(Math.abs(spot.x - x), Math.abs(spot.y - y)) / 2) + 1;
 }
 
-// A first call of blue can't be fired, so this waits for the next call, which then holds until the collector must leave.
+// Blue eggs don't help this strat, so a blue first call waits for the next call, which then holds until the collector must
+// leave.
 // A red or green first call holds until the main's shrink ends, and an egg landing after that would explode.
 function* grabEggs(c: PlayerApi): ScriptSteps {
   const blueFirst = c.game.eggCall === "blue-egg";

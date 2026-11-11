@@ -17,6 +17,9 @@ const SEARCH_COUNTS: Partial<Record<number, number>> = { 2: 2, 3: 3, 4: 1, 5: 2,
 /** Advances a runner one tick through its 10-tick cycle, as the comprehensive defender guide describes it. */
 export function tickRunner(game: Game, runner: Runner): void {
   runner.previousPosition = runner.position;
+  if (runner.stun.holds(game.ticks)) {
+    return;
+  }
   runner.cycleTick = (runner.cycleTick % CYCLE_LENGTH) + 1;
   runner.ticksStandingStill++;
   if (runner.despawnIn !== null) {

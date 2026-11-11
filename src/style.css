@@ -114,7 +114,7 @@ body {
 }
 
 .timeline__position {
-  min-width: 72px;
+  min-width: 13ch;
   text-align: right;
   color: var(--muted);
 }
@@ -321,6 +321,30 @@ body {
   color: var(--text);
   background: var(--panel-border);
   border: 1px solid #000;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.tabs__tab {
+  padding: 4px 2px;
+  font: inherit;
+  color: var(--muted);
+  background: var(--panel-border);
+  border: 1px solid #000;
+  cursor: pointer;
+}
+
+.tabs__tab[aria-selected="true"] {
+  color: var(--text);
+  background: var(--panel);
+}
+
+/* a role with forced calls */
+.tabs__tab[data-filled]::after {
+  content: " •";
 }
 
 .panel__inline {

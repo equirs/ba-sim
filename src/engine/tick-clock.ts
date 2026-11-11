@@ -32,7 +32,8 @@ export class TickClock {
       return;
     }
     let ran = 0;
-    while (now - this.lastTickAt >= this.tickMs) {
+    // a tick can pause the clock (e.g. at the wave's end)
+    while (!this.paused && now - this.lastTickAt >= this.tickMs) {
       if (ran === MAX_CATCH_UP) {
         this.lastTickAt = now;
         return;

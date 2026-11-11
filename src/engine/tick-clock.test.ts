@@ -29,6 +29,17 @@ describe("TickClock", () => {
     expect(ticks).toBe(1);
   });
 
+  it("stops catching up once a tick pauses it", () => {
+    let ticks = 0;
+    const clock: TickClock = new TickClock(() => {
+      ticks++;
+      clock.setPaused(true, 0);
+    }, 600);
+    clock.update(0);
+    clock.update(3000);
+    expect(ticks).toBe(1);
+  });
+
   it("skips ahead instead of replaying a long gap", () => {
     let ticks = 0;
     const clock = new TickClock(() => ticks++, 600);

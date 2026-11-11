@@ -40,10 +40,12 @@ export class Healers {
     healer.diedOn = game.ticks;
     healer.despawnIn = DESPAWN_TICKS;
     healer.target = null;
-    this.alive--;
+    if (!healer.deathCounted) {
+      this.alive--;
+    }
     this.killed++;
     this.deaths.set(healer.id, game.ticks);
-    if (this.killed >= this.counts.total) {
+    if (this.killed >= this.counts.total && this.allDeadTick === null) {
       this.allDeadTick = game.ticks;
       game.announceDeaths(
         (shownOn) =>

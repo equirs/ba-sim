@@ -28,10 +28,12 @@ describe("egg launcher menu", () => {
     });
   });
 
-  it("lists stun eggs without a command, since the sim can't fire them", () => {
+  it("fires stun eggs", () => {
     const { game } = testGame({ wave: 6 });
     game.cannon.load("blue", 1);
-    expect(launcherOptions(game, VIEW, at(140, 75))).toMatchObject([{ action: "Stun egg", command: null }]);
+    expect(launcherOptions(game, VIEW, at(140, 75))).toMatchObject([
+      { action: "Stun egg", command: { type: "fire", egg: "blue", at: "runner" } },
+    ]);
   });
 
   it("only offers its close button while the hopper is empty", () => {

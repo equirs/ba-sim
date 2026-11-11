@@ -2,6 +2,7 @@ import type { Game } from "../game";
 import { ZONE_SIZE } from "../ground-items";
 import type { HitCause } from "../hits";
 import { chebyshev, type Tile } from "../tile";
+import type { Stun } from "./stun";
 
 const CANNON_RANGE = 15;
 
@@ -14,7 +15,9 @@ export interface EggTarget {
   readonly position: Tile;
   readonly previousPosition: Tile;
   readonly dying: boolean;
+  readonly stun: Stun;
   takeHit(amount: number, tick: number, cause: HitCause): void;
+  takeBlue(tick: number, launcher: Tile): void;
 }
 
 const zoneOf = ({ x, y }: Tile) => ({ x: Math.floor(x / ZONE_SIZE), y: Math.floor(y / ZONE_SIZE) });
@@ -26,7 +29,11 @@ const zoneOf = ({ x, y }: Tile) => ({ x: Math.floor(x / ZONE_SIZE), y: Math.floo
 export function pickEggTarget(game: Game, launcher: Tile, at: EggAim): EggTarget | null {
   const npcs = aimedNpcs(game, at);
   const inRange = npcs.filter(
-    (npc) => !npc.dying && !isLeaving(npc) && chebyshev(launcher, npc.previousPosition) <= CANNON_RANGE,
+    (npc) =>
+      !npc.dying &&
+      !isLeaving(npc) &&
+      !npc.stun.holds(game.ticks) &&
+      chebyshev(launcher, npc.previousPosition) <= CANNON_RANGE,
   );
   const distance = (npc: EggTarget) =>
     Math.hypot(npc.previousPosition.x - launcher.x, npc.previousPosition.y - launcher.y);

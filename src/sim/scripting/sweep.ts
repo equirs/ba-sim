@@ -1,3 +1,4 @@
+import type { ForcedCalls } from "../calls";
 import type { Game } from "../game";
 import type { HealerControl } from "../healers/healer-control";
 import type { PidOrder } from "../pid";
@@ -17,6 +18,7 @@ export interface SweepOptions extends Team {
   readonly healerControl?: HealerControl;
   readonly pidOrder?: PidOrder;
   readonly spawnCombatNpcs?: boolean;
+  readonly forcedCalls?: ForcedCalls;
 }
 
 export interface SweepResult {
@@ -97,6 +99,7 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
       ...(options.healerControl === undefined ? {} : { healerControl: options.healerControl }),
       ...(options.pidOrder === undefined ? {} : { pidOrder: options.pidOrder }),
       ...(options.spawnCombatNpcs === undefined ? {} : { spawnCombatNpcs: options.spawnCombatNpcs }),
+      ...(options.forcedCalls === undefined ? {} : { forcedCalls: options.forcedCalls }),
     },
     teamPlays(options),
     options.scrollOrder,

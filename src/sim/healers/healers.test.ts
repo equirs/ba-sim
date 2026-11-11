@@ -99,11 +99,11 @@ describe("healer poison", () => {
     expect(healer.poisonDamage).toBe(4);
   });
 
-  it("regenerates a hitpoint every 100 ticks", () => {
+  it("regenerates a hitpoint 101 ticks after spawning", () => {
     const game = hiddenDefender(9);
     const healer = firstHealer(game);
     healer.hitpoints = 50;
-    tickUntil(game, 109);
+    tickUntil(game, 110);
     expect(healer.hitpoints).toBe(50);
     game.tick();
     expect(healer.hitpoints).toBe(51);

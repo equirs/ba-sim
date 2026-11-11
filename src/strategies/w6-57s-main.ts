@@ -39,8 +39,8 @@ function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
   yield* holdWaveEndCheck(m, firstCheck);
 }
 
-// A shrink at 30.0 holds a first call of red or green eggs until 32.4, so the collector can take them. Blue eggs can't be
-// fired, so the collector waits for the next call instead.
+// A shrink at 30.0 holds a first call of red or green eggs until 32.4, so the collector can take them. Blue eggs don't
+// help this strat, so the collector waits for the next call instead.
 function* holdEggCall(m: PlayerApi): ScriptSteps {
   yield* m.waitUntilTime(FIRST_CALL_END);
   if (m.game.eggCall !== "blue-egg") {

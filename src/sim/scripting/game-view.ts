@@ -1,5 +1,5 @@
 import { penanceStep } from "../penance-step";
-import type { LoadedEgg } from "../cannon/cannon";
+import type { EggColor } from "../cannon/cannon";
 import type { CombatNpcView } from "./module/core/api";
 import type { TrapName } from "../commands";
 import type { Game, Role } from "../game";
@@ -45,7 +45,7 @@ export class GameView implements BaSim.GameView {
     return this.#game.scrollerStall === null ? null : this.#game.schedule.stallEndsOn;
   }
 
-  eggsLoaded(color: LoadedEgg): number {
+  eggsLoaded(color: EggColor): number {
     return this.#game.cannon.count(color);
   }
 
@@ -75,12 +75,13 @@ export class GameView implements BaSim.GameView {
 
   get combatNpcs(): CombatNpcView[] {
     const { fighter, ranger } = this.#game.combat;
-    return [...fighter.list, ...ranger.list].map(({ kind, id, position, hitpoints, dying }) => ({
+    return [...fighter.list, ...ranger.list].map(({ kind, id, position, hitpoints, dying, stun }) => ({
       kind,
       id,
       position,
       hitpoints,
       dying,
+      stunned: stun.holds(this.#game.ticks),
     }));
   }
 
@@ -93,12 +94,12 @@ export class GameView implements BaSim.GameView {
   }
 
   get runners(): RunnerView[] {
-    return this.#game.runners.list.map(viewRunner);
+    return this.#game.runners.list.map((runner) => viewRunner(this.#game, runner));
   }
 
   runner(n: number): RunnerView | undefined {
     const runner = this.#game.runners.byId(n);
-    return runner === undefined ? undefined : viewRunner(runner);
+    return runner === undefined ? undefined : viewRunner(this.#game, runner);
   }
 
   get runnersKilled(): number {
@@ -202,7 +203,7 @@ function isIdle(player: Player): boolean {
   return player.interaction === null && player.activity === null;
 }
 
-function viewRunner(runner: Runner): RunnerView {
+function viewRunner(game: Game, runner: Runner): RunnerView {
   return {
     id: runner.id,
     position: copyTile(runner.position),
@@ -211,6 +212,8 @@ function viewRunner(runner: Runner): RunnerView {
     cycleTick: runner.cycleTick,
     ticksStandingStill: runner.ticksStandingStill,
     dying: runner.dying,
+    stunned: runner.stun.holds(game.ticks),
+    deathCounted: runner.deathCounted,
     freeMovements: [...runner.freeMovements],
     spawnedOn: runner.spawnedOn,
   };
@@ -232,6 +235,9 @@ function viewHealer(game: Game, healer: Healer): HealerView {
     foodsEaten: healer.foodsEaten,
     spawnedOn: healer.spawnedOn,
     dying: healer.dying,
+    stunned: healer.stun.holds(game.ticks),
+    deathCounted: healer.deathCounted,
+    zombie: healer.zombie,
   };
 }
 

@@ -1,9 +1,9 @@
 import type { Point } from "../render/camera";
-import type { LoadedEgg } from "../sim/cannon/cannon";
+import type { EggColor } from "../sim/cannon/cannon";
 import type { EggAim } from "../sim/cannon/egg-targets";
 
 /** An egg the launcher's menu lists. The sim has no omega eggs, so their line does nothing. */
-export type LauncherEgg = LoadedEgg | "omega";
+export type LauncherEgg = EggColor | "omega";
 
 /** One egg's line in a column: its name, which takes the click, its count, and its model widget. */
 export interface LauncherLine {

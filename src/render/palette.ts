@@ -24,6 +24,7 @@ export const PALETTE = {
   eggLabelBack: "rgba(0, 0, 0, 0.6)",
   eggRed: "#d8352a",
   eggGreen: "#58c23a",
+  eggBlue: "#3a7fd8",
   goodFood: "#3fd46b",
   badFood: "#ff4d4d",
   mixedFood: "#ffd43b",

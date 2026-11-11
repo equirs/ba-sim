@@ -37,8 +37,10 @@ const MODEL_FILES = {
   highAlch: "high-alch",
   greenEggFlight: "green-egg-flight",
   redEggFlight: "red-egg-flight",
+  blueEggFlight: "blue-egg-flight",
   greenEggHit: "green-egg-hit",
   redEggHit: "red-egg-hit",
+  blueEggHit: "blue-egg-hit",
 } as const;
 
 // models with animations, which the cache export writes to <file>.anims.json
@@ -59,8 +61,10 @@ const ANIMATED: readonly CacheModelName[] = [
   "highAlch",
   "greenEggFlight",
   "redEggFlight",
+  "blueEggFlight",
   "greenEggHit",
   "redEggHit",
+  "blueEggHit",
 ];
 
 export type CacheModelName = keyof typeof MODEL_FILES;

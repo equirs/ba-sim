@@ -1,6 +1,6 @@
 import { applyCommand, applyStall } from "./apply-command";
 import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
-import { firstCall, nextCall } from "./calls";
+import { waveCalls, type ForcedCalls, type WaveCalls } from "./calls";
 import { Cannon } from "./cannon/cannon";
 import type { Command, TrapName } from "./commands";
 import { InputQueue, type Controller } from "./controller";
@@ -11,7 +11,7 @@ import { tickHealer } from "./healers/healer-ai";
 import type { HealerControl } from "./healers/healer-control";
 import { Healers } from "./healers/healers";
 import { isLostWhileHeld, landsBeforeClicks, tryInteract } from "./interactions";
-import { EGG_ITEMS, FOODS, POISON_FOODS, type EggItem, type Food, type ItemKind, type PoisonFood } from "./items";
+import { type EggItem, type Food, type ItemKind, type PoisonFood } from "./items";
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
 import { NpcView, ZoneEntries } from "./npc-view";
@@ -54,6 +54,8 @@ export interface GameOptions {
   readonly spawnRunners?: boolean;
   /** Whether healers spawn, which they do by default. */
   readonly spawnHealers?: boolean;
+  /** Calls to force per role, from the first call on. */
+  readonly forcedCalls?: ForcedCalls;
 }
 
 /** The roles a Barbarian Assault team plays. */
@@ -78,8 +80,7 @@ export interface GameMessage {
 
 const NO_PENANCE = { cap: 0, total: 0 };
 
-// keep healer rolls and poison calls from shifting each other, or the seeded rolls that runners and defender calls use
-const POISON_CALL_RNG_SALT = 0x48454c;
+// keep healer, PID, cannon, combat and egg drop rolls from shifting each other
 const HEALER_RNG_SALT = 0x484c52;
 const PID_RNG_SALT = 0x504944;
 const CANNON_RNG_SALT = 0x43414e;
@@ -94,7 +95,7 @@ export class Game {
   readonly region: number;
   readonly rng: Rng;
   readonly healerRng: Rng;
-  private readonly poisonCallRng: Rng;
+  private readonly calls: WaveCalls;
   private readonly turns: PlayerTurns;
   readonly ground = new GroundItems();
   readonly traps: Record<TrapName, Trap> = {
@@ -114,7 +115,7 @@ export class Game {
   /** Moves fighters and rangers, apart from other streams so they can't change what else happens. */
   readonly combatRng: Rng;
   readonly combat: Record<CombatKind, CombatNpcs>;
-  /** Rolls egg drops and calls, apart from other streams so they can't change what else happens. */
+  /** Rolls egg drops, apart from other streams so they can't change what else happens. */
   readonly eggRng: Rng;
   readonly eggDrops = new EggDrops();
   /** The egg color called for the collector. */
@@ -138,14 +139,14 @@ export class Game {
     this.map = arenaMap(options.wave);
     this.region = arenaRegion(options.wave);
     this.rng = new Rng(options.seed);
-    this.call = firstCall(this.rng, FOODS);
+    this.calls = waveCalls(options.seed, options.forcedCalls);
+    this.call = this.calls.defender.next();
+    this.poisonCall = this.calls.healer.next();
+    this.eggCall = this.calls.collector.next();
     this.healerRng = new Rng(options.seed ^ HEALER_RNG_SALT);
-    this.poisonCallRng = new Rng(options.seed ^ POISON_CALL_RNG_SALT);
-    this.poisonCall = firstCall(this.poisonCallRng, POISON_FOODS);
     this.cannonRng = new Rng(options.seed ^ CANNON_RNG_SALT);
     this.combatRng = new Rng(options.seed ^ COMBAT_RNG_SALT);
     this.eggRng = new Rng(options.seed ^ EGG_RNG_SALT);
-    this.eggCall = firstCall(this.eggRng, EGG_ITEMS);
     this.combat = combatGroups(options.wave, options.spawnCombatNpcs === true);
     this.turns = new PlayerTurns(options.pidOrder ?? "rolled", new Rng(options.seed ^ PID_RNG_SALT));
     // every scroll order lists the defender last
@@ -238,9 +239,9 @@ export class Game {
     }
     const { spawn, callChange } = this.schedule.advance(this.ticks);
     if (callChange) {
-      this.call = nextCall(this.call, this.rng, FOODS);
-      this.poisonCall = nextCall(this.poisonCall, this.poisonCallRng, POISON_FOODS);
-      this.eggCall = nextCall(this.eggCall, this.eggRng, EGG_ITEMS);
+      this.call = this.calls.defender.next();
+      this.poisonCall = this.calls.healer.next();
+      this.eggCall = this.calls.collector.next();
     }
     if (spawn) {
       if (this.allPenanceDead()) {
@@ -293,6 +294,7 @@ export class Game {
       group.list.forEach((npc) => tickCombatNpc(this, group, npc));
       group.tickDeaths(this);
     }
+    this.cannon.landBlue(this);
   }
 
   private allPenanceDead(): boolean {

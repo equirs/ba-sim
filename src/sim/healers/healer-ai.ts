@@ -26,8 +26,15 @@ export function tickHealer(game: Game, healer: Healer): void {
     return;
   }
   healer.tickPoisonAndRegen(game.ticks);
-  if (healer.hitpoints === 0) {
+  if (healer.hitpoints === 0 && !healer.zombie) {
     game.healers.kill(game, healer);
+    return;
+  }
+  if (healer.stun.holds(game.ticks)) {
+    return;
+  }
+  if (healer.zombie) {
+    step(game, healer);
     return;
   }
   healer.target = validTarget(game, healer);

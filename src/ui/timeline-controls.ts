@@ -1,23 +1,33 @@
 import type { TickClock } from "../engine/tick-clock";
+import { waveSeconds } from "../sim/schedule";
 import type { Timeline } from "../timeline";
 import { isTextField, required } from "./dom";
+
+/** How the timeline shows ticks: as tick numbers or as wave time. */
+export type TickDisplay = "ticks" | "seconds";
 
 /**
  * Binds play/pause, single-tick steps and the scrubber. Ctrl+Space toggles play and Ctrl with the left and right arrows
  * steps, from anywhere on the page but text fields, since the plain keys turn the camera and type in chat as in game.
- * Stepping or scrubbing pauses first.
+ * Stepping or scrubbing pauses first. With "stop at wave end" set, play pauses on the wave's end tick and starts over
+ * from tick 0 when resumed there.
  */
 export class TimelineControls {
   private readonly play: HTMLButtonElement;
   private readonly scrubber: HTMLInputElement;
   private readonly position: HTMLElement;
   private readonly total: HTMLElement;
+  private readonly stopAtWaveEnd: HTMLInputElement;
+  private readonly tickDisplay: HTMLSelectElement;
 
   constructor(
     root: HTMLElement,
+    settings: HTMLElement,
     private readonly timeline: Timeline,
     private readonly clock: TickClock,
   ) {
+    this.stopAtWaveEnd = required(settings, "[data-setting=stop-at-wave-end]");
+    this.tickDisplay = required(settings, "[data-setting=tick-display]");
     this.play = required(root, "[data-timeline=play]");
     this.scrubber = required(root, "[data-timeline=scrubber]");
     this.position = required(root, "[data-timeline=position]");
@@ -42,13 +52,31 @@ export class TimelineControls {
     this.play.textContent = this.clock.isPaused ? "Play" : "Pause";
     this.scrubber.max = String(Math.max(latest, ticks));
     this.scrubber.value = String(ticks);
-    this.position.textContent = String(ticks);
-    this.total.textContent = String(latest);
+    const display = this.tickDisplay.value as TickDisplay;
+    this.position.textContent = tickLabel(ticks, display);
+    this.total.textContent = tickLabel(latest, display);
     this.total.classList.toggle("timeline__total--cleared", this.timeline.cleared);
   }
 
+  /** Plays a tick, pausing on the wave's end tick if set to stop there. */
+  playTick(): void {
+    this.timeline.step();
+    if (this.atWaveEnd()) {
+      this.pause();
+    }
+  }
+
   private togglePlay(): void {
+    if (this.clock.isPaused && this.atWaveEnd()) {
+      this.timeline.seek(0);
+    }
     this.clock.setPaused(!this.clock.isPaused, performance.now());
+  }
+
+  // a shown tick past the end counts too, e.g. after stepping there by hand
+  private atWaveEnd(): boolean {
+    const { ticks, waveEndTick } = this.timeline.game;
+    return this.stopAtWaveEnd.checked && waveEndTick !== null && ticks >= waveEndTick;
   }
 
   private pause(): void {
@@ -79,6 +107,11 @@ export class TimelineControls {
       this.step(1);
     }
   }
+}
+
+/** Returns the tick as the timeline shows it, e.g. "125" or "75.0". Wave time never shows minutes. */
+export function tickLabel(tick: number, display: TickDisplay): string {
+  return display === "seconds" ? `${waveSeconds(tick).toFixed(1)}` : String(tick);
 }
 
 // how long the copy button shows the result

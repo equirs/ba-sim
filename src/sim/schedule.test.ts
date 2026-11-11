@@ -1,7 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { nextCall } from "./calls";
-import { FOODS } from "./items";
-import { Rng } from "./rng";
 import { callTimerSeconds, WaveSchedule, waveSeconds, waveStamp, waveTick, type ScheduledEvents } from "./schedule";
 
 // returns the ticks up to `until` with a spawn check and with a call change
@@ -81,16 +78,5 @@ describe("schedule", () => {
 
   it("pushes nothing back when no spawn check falls in the stall", () => {
     expect(eventTicks(new WaveSchedule(), 40, { 15: 3 }).spawns).toEqual([10, 20, 30, 40]);
-  });
-});
-
-describe("nextCall", () => {
-  it("always picks a different food", () => {
-    const rng = new Rng(3);
-    for (const food of FOODS) {
-      for (let i = 0; i < 20; i++) {
-        expect(nextCall(food, rng, FOODS)).not.toBe(food);
-      }
-    }
   });
 });
