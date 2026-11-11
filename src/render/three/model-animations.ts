@@ -18,6 +18,7 @@ export type ClipName =
   | "low-alch"
   | "high-alch"
   | "attack"
+  | "spec"
   | "death"
   | "play";
 

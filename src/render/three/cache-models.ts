@@ -1,5 +1,12 @@
-import { BufferGeometry, Float32BufferAttribute, Mesh, MeshBasicMaterial } from "three";
+import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshBasicMaterial, SRGBColorSpace } from "three";
 import { ClientColors } from "./client-colors";
+import {
+  modelTextures,
+  texturedMaterial,
+  texturesOf,
+  type ExportedTexture,
+  type ModelTextures,
+} from "./model-textures";
 import { Animator, toClips, type ExportedAnimations, type ModelAnimations } from "./model-animations";
 
 // the cache export writes one file per model, named as the 3D view uses them
@@ -71,6 +78,15 @@ export type CacheModelName = keyof typeof MODEL_FILES;
 export type CacheModels = Partial<Record<CacheModelName, BufferGeometry>>;
 export type CacheAnimations = Partial<Record<CacheModelName, ModelAnimations>>;
 
+/** A model loaded on demand, with its animations if it has any. */
+export interface LoadedModel {
+  readonly geometry: BufferGeometry;
+  readonly animations: ModelAnimations | undefined;
+}
+
+/** Loads a model file and its animations, or returns null when the export has no such file. */
+export type ModelLoader = (file: string) => Promise<LoadedModel | null>;
+
 interface ExportedModel {
   /** Each vertex's x, y and z in tiles. */
   readonly vertices: number[];
@@ -80,7 +96,16 @@ interface ExportedModel {
   readonly hsl: number[];
   /** Opacities from 0 to 1, one per triangle corner, on models with translucent faces. */
   readonly alphas?: number[];
+  /** The texture ids a textured model draws with. Its textured corners' hsl is only a light from 2 to 126. */
+  readonly textures?: number[];
+  /** Each triangle corner's index among the textures, or -1 for an untextured face. */
+  readonly layers?: number[];
+  /** Each triangle corner's texture u and v. */
+  readonly uvs?: number[];
 }
+
+// the light the client gives textured faces runs up to this
+const MAX_TEXTURE_LIGHT = 127;
 
 /**
  * Loads the models and animations dev/cache-export wrote from the local game cache, in colors at the client's brightness
@@ -89,9 +114,9 @@ interface ExportedModel {
  */
 export async function loadCacheModels(
   brightness: number,
-): Promise<{ models: CacheModels; animations: CacheAnimations }> {
+): Promise<{ models: CacheModels; animations: CacheAnimations; loadModel: ModelLoader }> {
   if (!import.meta.env.DEV) {
-    return { models: {}, animations: {} };
+    return { models: {}, animations: {}, loadModel: () => Promise.resolve(null) };
   }
   const names = Object.keys(MODEL_FILES) as CacheModelName[];
   const exported = await Promise.all(names.map((name) => fetchJson<ExportedModel>(MODEL_FILES[name])));
@@ -104,14 +129,48 @@ export async function loadCacheModels(
       if (model === null || model === undefined) {
         return;
       }
-      models[name] = toGeometry(model, palette);
+      models[name] = toGeometry(model, palette, await texturesFor(model, brightness));
       const clips = ANIMATED.includes(name) ? await fetchJson<ExportedAnimations>(`${MODEL_FILES[name]}.anims`) : null;
       if (clips !== null) {
         animations[name] = { indices: model.indices, clips: toClips(clips) };
       }
     }),
   );
-  return { models, animations };
+  return { models, animations, loadModel: (file) => loadModel(file, palette) };
+}
+
+// the textures exported once each, shared by the models that draw with them
+const exportedTextures = new Map<number, Promise<ExportedTexture | null>>();
+
+async function texturesFor(model: ExportedModel, brightness: number): Promise<ModelTextures | undefined> {
+  if (model.textures === undefined) {
+    return undefined;
+  }
+  const loaded = await Promise.all(
+    model.textures.map((id) => {
+      let texture = exportedTextures.get(id);
+      if (texture === undefined) {
+        texture = fetchJson<ExportedTexture>(`texture-${id}`);
+        exportedTextures.set(id, texture);
+      }
+      return texture;
+    }),
+  );
+  const textures = loaded.filter((texture) => texture !== null);
+  return textures.length === loaded.length ? modelTextures(textures, brightness) : undefined;
+}
+
+// a model the 3D view only needs sometimes (e.g. an attacker's loadout), loaded the first time it shows
+async function loadModel(file: string, palette: ClientColors): Promise<LoadedModel | null> {
+  const [model, clips] = await Promise.all([
+    fetchJson<ExportedModel>(file),
+    fetchJson<ExportedAnimations>(`${file}.anims`),
+  ]);
+  if (model === null) {
+    return null;
+  }
+  const animations = clips === null ? undefined : { indices: model.indices, clips: toClips(clips) };
+  return { geometry: toGeometry(model, palette, await texturesFor(model, palette.brightness)), animations };
 }
 
 async function fetchJson<T>(file: string): Promise<T | null> {
@@ -123,20 +182,33 @@ async function fetchJson<T>(file: string): Promise<T | null> {
   }
 }
 
-function toGeometry({ vertices, indices, hsl, alphas }: ExportedModel, palette: ClientColors): BufferGeometry {
+function toGeometry(model: ExportedModel, palette: ClientColors, textures: ModelTextures | undefined): BufferGeometry {
+  const { vertices, indices, hsl, alphas } = model;
   const positions = indices.flatMap((vertex) => [
     vertices[vertex * 3]!,
     vertices[vertex * 3 + 1]!,
     vertices[vertex * 3 + 2]!,
   ]);
+  const layers = textures === undefined ? undefined : model.layers;
   const colors = hsl.flatMap((corner, i) => {
-    const { r, g, b } = palette.color(corner);
+    const { r, g, b } = (layers?.[i] ?? -1) >= 0 ? textureLight(corner) : palette.color(corner);
     return alphas === undefined ? [r, g, b] : [r, g, b, alphas[i]!];
   });
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("color", new Float32BufferAttribute(colors, alphas === undefined ? 3 : 4));
+  if (textures !== undefined && layers !== undefined && model.uvs !== undefined) {
+    geometry.setAttribute("texLayer", new Float32BufferAttribute(layers, 1));
+    geometry.setAttribute("texUv", new Float32BufferAttribute(model.uvs, 2));
+    geometry.userData.textures = textures;
+  }
   return geometry;
+}
+
+// a textured face's light scales its texels, as gray in the display's colors
+function textureLight(light: number): Color {
+  const level = light / MAX_TEXTURE_LIGHT;
+  return new Color().setRGB(level, level, level, SRGBColorSpace);
 }
 
 /**
@@ -144,7 +216,11 @@ function toGeometry({ vertices, indices, hsl, alphas }: ExportedModel, palette: 
  * material darkens them, e.g. for a dying runner.
  */
 export function modelMesh(geometry: BufferGeometry): Mesh {
-  return new Mesh(geometry, new MeshBasicMaterial({ vertexColors: true }));
+  const textures = texturesOf(geometry);
+  return new Mesh(
+    geometry,
+    textures === undefined ? new MeshBasicMaterial({ vertexColors: true }) : texturedMaterial(textures),
+  );
 }
 
 /** A mesh of a cache model, and its animator if the model has animations. */

@@ -1,4 +1,4 @@
-import { ARMOUR, WEAPONS, type ItemKind } from "../sim/items";
+import { ARMOUR, ARROWS, WEAPONS, type ItemKind } from "../sim/items";
 import { arenaRegion } from "../sim/map/arenas";
 import { BitmapFont, type FontExport } from "./bitmap-font";
 import { LAUNCHER_MODEL_LAYERS } from "./egg-launcher-layout";
@@ -35,6 +35,9 @@ const FONT_IDS = { plain11: 494, plain12: 495, bold12: 496, quill8: 497, barbari
 // model widgets as <group>-<child>: the egg launcher menu's (495) and the destroy confirm's Yes and No (584)
 const WIDGET_MODELS = [...LAUNCHER_MODEL_LAYERS.map((layer) => `495-${layer}`), "584-2", "584-4"];
 
+// arrows show one to five arrows by stack size (their count objects)
+const STACK_ICONS = 5;
+
 export type GuiFonts = Record<keyof typeof FONT_IDS, BitmapFont>;
 
 /** The client's interface sprites, inventory icons and fonts. */
@@ -43,6 +46,8 @@ export interface GuiAssets {
   readonly items: Readonly<Record<ItemKind, ImageBitmap>>;
   /** The icons as the client draws an item selected with Use, in a white outline. */
   readonly selectedItems: Readonly<Record<ItemKind, ImageBitmap>>;
+  /** Icons for stacks of 2 or more, by "<kind>-<count>" with "-selected" for the selected outline. */
+  readonly stackIcons: ReadonlyMap<string, ImageBitmap>;
   readonly frames: Readonly<Record<keyof typeof FRAMED_SPRITES, readonly ImageBitmap[]>>;
   /** Each region's ground as the minimap draws it, 4 pixels a tile with north up. */
   readonly minimaps: ReadonlyMap<number, ImageBitmap>;
@@ -60,10 +65,11 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
     return null;
   }
   try {
-    const [sprites, items, selectedItems, frames, minimaps, widgets, fonts] = await Promise.all([
+    const [sprites, items, selectedItems, stackIcons, frames, minimaps, widgets, fonts] = await Promise.all([
       Promise.all(ALL_SPRITES.map(async (id) => [id, await image(`sprite-${id}`)] as const)),
       Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}`)] as const)),
       Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}-selected`)] as const)),
+      loadStackIcons(),
       Promise.all(
         Object.entries(FRAMED_SPRITES).map(async ([name, [id, count]]) => {
           return [
@@ -80,6 +86,7 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
       sprites: new Map(sprites),
       items: Object.fromEntries(items) as Record<ItemKind, ImageBitmap>,
       selectedItems: Object.fromEntries(selectedItems) as Record<ItemKind, ImageBitmap>,
+      stackIcons,
       frames: Object.fromEntries(frames) as Record<keyof typeof FRAMED_SPRITES, ImageBitmap[]>,
       minimaps: new Map(minimaps),
       widgets: new Map(widgets),
@@ -88,6 +95,19 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
   } catch {
     return null;
   }
+}
+
+/** Returns the item's icon for its stack size, e.g. three arrows for a stack of 3 and five for any more. */
+export function itemIcon(assets: GuiAssets, kind: ItemKind, quantity: number, selected = false): ImageBitmap {
+  const count = Math.min(quantity, STACK_ICONS);
+  const stacked = count > 1 ? assets.stackIcons.get(`${kind}-${count}${selected ? "-selected" : ""}`) : undefined;
+  return stacked ?? (selected ? assets.selectedItems[kind] : assets.items[kind]);
+}
+
+async function loadStackIcons(): Promise<Map<string, ImageBitmap>> {
+  const counts = Array.from({ length: STACK_ICONS - 1 }, (_, i) => i + 2);
+  const names = ARROWS.flatMap((kind) => counts.flatMap((count) => [`${kind}-${count}`, `${kind}-${count}-selected`]));
+  return new Map(await Promise.all(names.map(async (name) => [name, await image(`item-${name}`)] as const)));
 }
 
 async function image(name: string): Promise<ImageBitmap> {

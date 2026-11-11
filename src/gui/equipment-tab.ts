@@ -3,6 +3,7 @@ import type { EquipmentSlot } from "../sim/combat/gear";
 import type { Equipment } from "../sim/combat/equipment";
 import { ITEM_NAMES } from "../sim/items";
 import type { MenuOption } from "../ui/menu-options";
+import { itemIcon } from "./gui-assets";
 import { fillTiled, type GuiCanvas } from "./gui-canvas";
 import { drawQuantity } from "./item-quantity";
 import type { Rect } from "./side-panel-layout";
@@ -58,7 +59,7 @@ export function drawEquipmentTab(canvas: GuiCanvas, content: Point, equipment: E
     if (worn === null) {
       ctx.drawImage(sprite(EQUIPMENT_SPRITES.empty[slot]), x + EMPTY_ICON_OFFSET, y + EMPTY_ICON_OFFSET);
     } else {
-      ctx.drawImage(assets.items[worn.kind], x + ITEM_OFFSET, y + ITEM_OFFSET);
+      ctx.drawImage(itemIcon(assets, worn.kind, worn.quantity), x + ITEM_OFFSET, y + ITEM_OFFSET);
       if (slot === "ammo") {
         drawQuantity(canvas, worn.quantity, { x: x + ITEM_OFFSET, y: y + ITEM_OFFSET });
       }

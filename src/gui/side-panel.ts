@@ -5,6 +5,7 @@ import type { Player } from "../sim/player";
 import { drawCombatTab } from "./combat-tab";
 import { drawEquipmentTab } from "./equipment-tab";
 import { drawQuantity } from "./item-quantity";
+import { itemIcon } from "./gui-assets";
 import { drawEmotesTab } from "./emotes-tab";
 import { fillTiled, type GuiCanvas } from "./gui-canvas";
 import { itemOutline } from "./item-outline";
@@ -106,7 +107,7 @@ function drawInventory(canvas: GuiCanvas, content: Point, frame: SidePanelFrame)
   const { ctx, assets } = canvas;
   const { slots, held, highlighted, selected, quantityAt } = frame;
   const drawItem = (item: ItemKind, at: Point, slot: number) => {
-    const image = slot === selected ? assets.selectedItems[item] : assets.items[item];
+    const image = itemIcon(assets, item, quantityAt(slot), slot === selected);
     if (item === highlighted && slot !== selected) {
       ctx.drawImage(itemOutline(image, PALETTE.goodFood), at.x - 1, at.y - 1);
     }

@@ -24,7 +24,8 @@ import { PALETTE } from "../palette";
 import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, OverheadNpc, TargetQuery } from "../view";
 import { actorAnchor } from "./actor-anchor";
 import { ArenaObjects, OWN_OBJECT_IDS } from "./arena-objects";
-import type { CacheAnimations, CacheModels } from "./cache-models";
+import type { CacheAnimations, CacheModels, ModelLoader } from "./cache-models";
+import { updateTextureCycle } from "./model-textures";
 import type { ObjectNames, ObjectSizes, SceneDump } from "./client-dump";
 import { hopperEggLabels, seesEggs } from "../ground-stacks";
 import { clickTargetOf } from "../click-targets";
@@ -48,6 +49,8 @@ import { Units } from "./units";
 export interface ClientAssets {
   readonly models: CacheModels;
   readonly animations: CacheAnimations;
+  /** Loads models the view only needs sometimes, e.g. an attacker's loadouts. */
+  readonly loadModel: ModelLoader;
   readonly terrains: ReadonlyMap<number, Terrain>;
   readonly scenes: ReadonlyMap<number, SceneDump>;
   readonly objectSizes: ObjectSizes;
@@ -85,10 +88,10 @@ export class SceneRenderer implements GameView {
     private readonly options: DisplayOptions,
     private readonly assets: ClientAssets,
   ) {
-    const { models, animations } = assets;
+    const { models, animations, loadModel } = assets;
     this.orbit = new OrbitCamera(options);
     this.units = new Units(models, animations);
-    this.players = new Players(models, animations);
+    this.players = new Players(models, animations, loadModel);
     this.items = new GroundItemsView(models);
     this.objects = new ArenaObjects(models, animations);
     // the stencil lets the top of a ground item pile cover the models under it
@@ -109,6 +112,8 @@ export class SceneRenderer implements GameView {
     // a long gap (e.g. after the view was hidden) shouldn't spin the camera
     const seconds = Math.min((now - (this.lastFrameTime ?? now)) / 1000, 0.1);
     this.lastFrameTime = now;
+    // the client's textures scroll on its own clock, even while the wave is paused
+    updateTextureCycle(now);
     this.orbit.turnByKeys(frame.cameraTurn, seconds);
     const terrain = this.showArena(game.map, game.region);
     const { player } = frame;

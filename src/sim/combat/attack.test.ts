@@ -53,15 +53,14 @@ describe("attacks", () => {
     expect(game.attacks.wrongHits).toBe(1);
   });
 
-  it("use the weapon worn before a switch clicked on the same tick", () => {
+  it("use the weapon a switch clicked on the same tick puts on", () => {
     const { game, input, player } = armed();
-    const claws = player.inventory.slots.indexOf("dragon-claws");
+    const darkBow = player.inventory.slots.indexOf("dark-bow");
     input.push(ATTACK);
-    input.push({ type: "wield", slot: claws });
+    input.push({ type: "wield", slot: darkBow });
     game.tick();
-    expect(player.equipment.ammoCount).toBe(299);
-    expect(player.equipment.weapon).toBe("dragon-claws");
-    expect(player.inventory.slots[claws]).toBe("3rd-age-bow");
+    expect(player.equipment.ammoCount).toBe(298);
+    expect(player.inventory.slots[darkBow]).toBe("3rd-age-bow");
   });
 
   it("fire two arrows from the dark bow", () => {

@@ -64,7 +64,7 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
     game.attacks.add({ npc: hit, by: player, damage, style: answers, landsOn: game.ticks + delay + 1 });
   }
   player.attackReadyOn = game.ticks + attackSpeed(weapon, style);
-  player.animation = { kind: "attack", tick: game.ticks };
+  player.animation = { kind: attack.spec ? "spec" : "attack", tick: game.ticks };
 }
 
 function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {

@@ -72,7 +72,7 @@ export type Command =
   | { readonly type: "fire"; readonly egg: EggColor; readonly at: EggAim }
   /** Closes the launcher's menu with its close button. */
   | { readonly type: "close-launcher" }
-  /** Wears the gear in the inventory slot. An attack this tick still uses what was worn before. */
+  /** Wears the gear in the inventory slot, before an attack clicked on the same tick. */
   | { readonly type: "wield"; readonly slot: number }
   /** Moves the worn item into the inventory. */
   | { readonly type: "remove"; readonly slot: EquipmentSlot }

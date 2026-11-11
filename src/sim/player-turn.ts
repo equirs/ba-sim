@@ -14,8 +14,6 @@ const AT_ONCE: ReadonlySet<Command["type"]> = new Set([
   "stall",
   "empty-bag",
 ]);
-// equipment changes come after the player's attack, so an attack on the tick of a switch uses the gear worn before
-const AFTER_ATTACK: ReadonlySet<Command["type"]> = new Set(["wield", "remove"]);
 
 /**
  * Reads the player's clicks. Inventory clicks and stalls apply at once, so drops land where the player stands, and the
@@ -61,14 +59,12 @@ export function takePlayerTurn(game: Game, player: Player, commands: readonly Co
   }
   const lost = (command: Command) =>
     player.heldOn === game.ticks && command.type === "interact" && isLostWhileHeld(command.target);
-  const kept = commands.filter((command) => !lost(command));
-  kept.filter((command) => !AFTER_ATTACK.has(command.type)).forEach((command) => applyCommand(game, player, command));
-  const stalled = player.holdForStall();
-  if (!stalled) {
-    tryInteract(game, player);
+  commands.filter((command) => !lost(command)).forEach((command) => applyCommand(game, player, command));
+  if (player.holdForStall()) {
+    return;
   }
-  kept.filter((command) => AFTER_ATTACK.has(command.type)).forEach((command) => applyCommand(game, player, command));
-  if (!stalled && player.heldOn !== game.ticks) {
+  tryInteract(game, player);
+  if (player.heldOn !== game.ticks) {
     player.move(game.map);
   }
 }

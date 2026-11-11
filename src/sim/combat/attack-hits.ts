@@ -42,7 +42,6 @@ export class AttackHits {
       }
       const right = hit.style === call;
       this.wrongHits += right ? 0 : 1;
-      // whether a wrong hit shows a 0 splat is unverified
       hit.npc.takeHit(right ? hit.damage + LEVEL_BONUS : 0, tick, damageBy(hit.by));
     }
     this.pending = this.pending.filter((pending) => pending.landsOn > tick);
