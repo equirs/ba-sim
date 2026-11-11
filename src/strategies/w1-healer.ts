@@ -8,6 +8,7 @@ export default healerScript({
   role: "healer",
   waves: [1],
   *run(h) {
+    h.keepCalling();
     yield* h.send(h.clicks.stockPoison());
     yield* h.waitUntilTime(2.4);
     yield* h.send(h.clicks.walk(tile(46, 36)));

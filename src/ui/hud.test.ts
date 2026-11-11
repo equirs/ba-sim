@@ -10,19 +10,26 @@ describe("side panel info", () => {
     return { game, player: game.addPlayer(tile(30, 40), role, new InputQueue()) };
   };
 
-  it("shows each role the call it hears", () => {
+  it("shows each role what its partner told it by horn, and a dash before then", () => {
     const { game } = testGame();
-    expect(callText(game, game.defender)).toBe({ crackers: "Crackers", tofu: "Tofu", worms: "Worms" }[game.call]);
-    const healer = seated("healer");
-    expect(callText(healer.game, healer.player)).toMatch(/^Poisoned /);
+    const input = new InputQueue();
+    game.addPlayer(tile(30, 40), "healer", input);
+    expect(callText(game, game.defender)).toBe("–");
+    input.push({ type: "tell", call: "worms" });
+    game.tick();
+    expect(callText(game, game.defender)).toBe("Worms");
   });
 
-  it("shows a collector the egg color called", () => {
+  it("shows a collector the egg color the attacker told", () => {
     const { game, player } = seated("collector");
-    expect(callText(game, player)).toMatch(/ egg$/);
+    const input = new InputQueue();
+    game.addPlayer(tile(30, 41), "attacker", input);
+    input.push({ type: "tell", call: "blue-egg" });
+    game.tick();
+    expect(callText(game, player)).toBe("Blue egg");
   });
 
-  it("shows no call for roles whose calls aren't simulated", () => {
+  it("shows no item for an attacker, who hears a style", () => {
     const { game, player } = seated("attacker");
     expect(callText(game, player)).toBe("–");
   });

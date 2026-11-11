@@ -53,6 +53,7 @@ export type ItemKind =
   | "logs"
   | "hammer"
   | EggItem
+  | "attacker-horn"
   | "collector-horn"
   | "collection-bag";
 
@@ -63,7 +64,7 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "poisoned-tofu": "Poisoned tofu",
   "poisoned-worms": "Poisoned worms",
   "poisoned-meat": "Poisoned meat",
-  horn: "Horn",
+  horn: "Defender horn",
   "healer-horn": "Healer horn",
   vial: "Healing vial",
   logs: "Logs",
@@ -75,6 +76,7 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "field-arrow": "Field arrow",
   "blunt-arrow": "Blunt arrow",
   "barbed-arrow": "Barbed arrow",
+  "attacker-horn": "Attacker horn",
   "collector-horn": "Collector horn",
   "3rd-age-bow": "3rd age bow",
   "venator-bow": "Venator bow",

@@ -161,7 +161,7 @@ describe("item options with a selected item", () => {
 
   it("uses it on other items, including the horn", () => {
     expect(itemOptions(slots, 1, false, 0).map(menuLabel)).toEqual(["Use Poisoned tofu -> Healing vial"]);
-    expect(itemOptions(slots, 3, false, 0).map(menuLabel)).toEqual(["Use Poisoned tofu -> Horn"]);
+    expect(itemOptions(slots, 3, false, 0).map(menuLabel)).toEqual(["Use Poisoned tofu -> Defender horn"]);
     expect(itemOptions(slots, 3, false, 0)[0]!.command).toEqual({ type: "use-item", from: 0, to: 3 });
   });
 
@@ -241,9 +241,16 @@ describe("item options", () => {
     }
   });
 
-  it("offers nothing for the horns, whose calls aren't simulated", () => {
-    expect(actions("horn")).toEqual([]);
-    expect(actions("healer-horn")).toEqual([]);
+  it("offers each horn's calls, then Medic and Drop, as the cache lists them", () => {
+    expect(actions("horn")).toEqual(["Tell-tofu", "Tell-worms", "Tell-meat", "Medic", "Drop"]);
+    expect(actions("attacker-horn")).toEqual(["Tell-red", "Tell-green", "Tell-blue", "Medic", "Drop"]);
+    expect(actions("collector-horn")).toEqual([
+      "Tell-controlled",
+      "Tell-accurate",
+      "Tell-aggressive",
+      "Tell-defensive",
+      "Medic",
+    ]);
   });
 });
 

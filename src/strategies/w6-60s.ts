@@ -69,6 +69,7 @@ export default defenderScript({
   waves: [6],
   params: { stockClick: STOCK_CLICK },
   *run(d, { stockClick }) {
+    d.keepCalling();
     const firstCall = d.call;
     yield* d.waitUntilTime(stockClick);
     yield* d.stock();

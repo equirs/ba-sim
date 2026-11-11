@@ -180,6 +180,7 @@ export default healerScript({
   role: "healer",
   waves: [5],
   *run(h) {
+    h.keepCalling();
     yield* h.send(h.clicks.walk(AT_DISPENSER));
     yield* h.waitUntilTime(1.2);
     yield* h.send(h.clicks.takePoison(h.game.poisonCall));

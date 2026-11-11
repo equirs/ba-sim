@@ -15,6 +15,7 @@ export default defenderScript({
   role: "defender",
   waves: [10],
   *run(d) {
+    d.keepCalling();
     // the farthest west that renders the stack on the trap food, out of sight of the healer spawn
     const renderEdge = tile(31, 31);
     // a tile on the way there, out of sight of the 42s healer spawn

@@ -25,6 +25,7 @@ export default teammateScript({
   role: "attacker",
   waves: [10],
   *run(a) {
+    a.keepCalling();
     yield* takeArrows(a);
     yield* a.walkTo(WEST_RUN);
     yield* a.walkTo(RANGER_WAIT);

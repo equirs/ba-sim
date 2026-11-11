@@ -23,6 +23,7 @@ export default defenderScript({
   waves: [6],
   params: { stockClick: STOCK_CLICK },
   *run(d, { stockClick }) {
+    d.keepCalling();
     yield* midStart(d, { stockClick, mainstackFood: MAINSTACK_FOOD }, () => NORTH_OF_LURE);
     yield* d.dropOnArrival(1, NEXT_TO_TRAP);
     yield* d.dropOnArrival(1);

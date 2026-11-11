@@ -22,6 +22,7 @@ export const QUARTERS: Record<ItemKind, readonly [number, number]> = {
   "field-arrow": [1, 1],
   "blunt-arrow": [1, 1],
   "barbed-arrow": [1, 1],
+  "attacker-horn": [1, 1],
   "collector-horn": [1, 1],
   "collection-bag": [1, 1],
   vial: [1, 1],

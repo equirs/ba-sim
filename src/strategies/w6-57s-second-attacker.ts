@@ -18,6 +18,7 @@ export default teammateScript({
   role: "attacker",
   waves: [6],
   *run(a) {
+    a.keepCalling();
     yield* takeArrows(a);
     yield* a.walkTo(HIDDEN_RUN);
     yield* a.walkTo(FIGHTER_CAVE);

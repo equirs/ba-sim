@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { arenaLayout } from "../arena-layout";
 import { GameView } from "./game-view";
-import type { DefenderScript } from "./script";
+import type { DefenderScript, HealerScript } from "./script";
+import { ScriptedGame } from "./scripted-game";
 import waveOneDefBlock from "../../strategies/w1-def";
 import { scriptOf } from "./script-info";
 import { permutations, play, sweep } from "./sweep";
@@ -45,6 +46,28 @@ describe("scripts", () => {
     play({ wave: 1, scripts: { defender: script }, depth: 0, maxTicks: 5 }, []);
     // the walk is sent after tick 0 and takes two running ticks
     expect(ticksSeen).toEqual([0, 2]);
+  });
+
+  it("tell each call with keepCalling, on the first tick and the tick after each change, after they end too", () => {
+    const script: HealerScript = function* (h) {
+      h.keepCalling();
+      yield* h.wait();
+    };
+    const scripted = new ScriptedGame({ ...testGame().game.options }, [{ seat: "healer", script }]);
+    // by tick: what the defender heard, and the call
+    const heard: (string | null)[] = [null];
+    const calls: string[] = [scripted.game.call];
+    while (scripted.game.ticks < 60) {
+      scripted.tick();
+      heard.push(scripted.game.horns.heardBy("defender"));
+      calls.push(scripted.game.call);
+    }
+    const changedOn = calls.findIndex((call) => call !== calls[0]);
+    expect(heard[1]).toBe(calls[0]);
+    expect(changedOn).toBeGreaterThan(0);
+    expect(heard[changedOn]).toBeNull();
+    expect(heard[changedOn + 1]).toBe(calls[changedOn]);
+    scripted.dispose();
   });
 
   it("see a runner's first free movement even long after it happened", () => {

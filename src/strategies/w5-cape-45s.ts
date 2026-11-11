@@ -29,6 +29,7 @@ export default defenderScript({
   waves: [5],
   params: { stockClick: STOCK_CLICK },
   *run(d, { stockClick }) {
+    d.keepCalling();
     const pickupFood = yield* midStart(d, { stockClick, mainstackFood: MAINSTACK_FOOD }, () => EMOTE_TILE);
     yield* pickUpFood(d, pickupFood);
     const { lastWentWest, firstCall, missing } = yield* holdTrapFood(d);

@@ -18,6 +18,7 @@ export const SPRITES = {
   listenIcon: 766,
   callIcon: 767,
   timerIcon: 771,
+  collectorHornIcon: 770,
   minimapFrame: 1177,
   minimapMask: 1178,
   compassMask: 1179,

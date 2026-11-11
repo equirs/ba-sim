@@ -22,6 +22,7 @@ export default teammateScript({
   role: "attacker",
   waves: [2],
   *run(m) {
+    m.keepCalling();
     yield* takeArrows(m);
     yield* m.startWalking(RUN_UP_WEST_START);
     yield* m.waitUntil(() => m.me.position.x <= 26);

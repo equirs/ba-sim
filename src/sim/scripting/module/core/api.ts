@@ -41,6 +41,7 @@ export type ItemKind =
   | "field-arrow"
   | "blunt-arrow"
   | "barbed-arrow"
+  | "attacker-horn"
   | "collector-horn"
   | "collection-bag"
   | WeaponKind
@@ -56,6 +57,12 @@ export type ItemKind =
 
 export type EquipmentSlot =
   "head" | "cape" | "neck" | "weapon" | "body" | "shield" | "legs" | "hands" | "feet" | "ring" | "ammo";
+
+/** The style an attacker is called, which the collector tells them. */
+export type AttackStyle = "accurate" | "aggressive" | "defensive" | "controlled";
+
+/** A call a horn tells a partner: the attacker's egg, the collector's style, the healer's food or the defender's poison. */
+export type HornCall = "red-egg" | "green-egg" | "blue-egg" | AttackStyle | Food | PoisonFood;
 
 /** The attacker's weapons. */
 export type WeaponKind =
@@ -176,6 +183,8 @@ export type Command =
   | { readonly type: "toggle-spec" }
   /** Picks a combat tab button, from 0 at the top left. */
   | { readonly type: "attack-style"; readonly button: number }
+  /** Tells the partner a call with the role's horn. */
+  | { readonly type: "tell"; readonly call: HornCall }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" };
@@ -371,6 +380,8 @@ export interface Clicks {
   emote(): Command;
   stall(name: StallName): Command;
   toggleRun(): Command;
+  /** Returns a horn call telling the partner the call, which is all the horn does. See {@link PlayerApi.keepCalling}. */
+  tell(call: HornCall): Command;
 }
 
 /**
@@ -397,6 +408,17 @@ export interface PlayerApi {
   /** The time the Ba Minigame wave timer shows, in seconds. */
   readonly time: number;
   readonly call: Food;
+  /**
+   * Tells the partner each call with the role's horn from now on, even after the script ends: at the start and a tick
+   * after each call change. Partners otherwise hear nothing, as with a player who never calls.
+   *
+   * @example
+   * ```ts
+   * // first thing in a script's run
+   * d.keepCalling();
+   * ```
+   */
+  keepCalling(): void;
   /**
    * Records that the script reached a point, with the last finished tick, for sweep reports.
    *

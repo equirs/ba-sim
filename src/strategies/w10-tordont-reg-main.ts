@@ -160,6 +160,7 @@ export default teammateScript({
   role: "attacker",
   waves: [10],
   *run(m) {
+    m.keepCalling();
     yield* takeArrows(m);
     yield* m.walkTo(WEST_RUN);
     // fighters stand on their spawn until they first pick a target, so the early ones die before they can wander off

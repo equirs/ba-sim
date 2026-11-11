@@ -130,6 +130,7 @@ export default teammateScript({
   role: "attacker",
   waves: [6],
   *run(m) {
+    m.keepCalling();
     yield* m.send(m.clicks.walk(RUN_UP_WEST_START));
     yield* m.waitUntilTime(2.4);
     yield* m.send(m.clicks.walk(WEST_RUN));

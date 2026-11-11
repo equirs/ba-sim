@@ -1,7 +1,8 @@
 import type { EggColor } from "../cannon/cannon";
 import type { EggAim } from "../cannon/egg-targets";
 import type { Command, Target } from "../commands";
-import type { Game } from "../game";
+import type { Game, Role } from "../game";
+import { callToTell } from "../horn-calls";
 import type { Food, ItemKind } from "../items";
 import type { Player } from "../player";
 import { previewMovement } from "../prediction";
@@ -37,11 +38,14 @@ export class PlayerApi implements BaSim.PlayerApi {
   // # fields, unlike TypeScript's private ones, are out of a script's reach at runtime
   readonly #game: Game;
   readonly #player: Player;
+  readonly #role: Role;
+  #calling = false;
 
   /** Takes the team in slot order. */
   constructor(game: Game, me: TeamMember, team: readonly TeamMember[]) {
     this.#game = game;
     this.#player = me.player;
+    this.#role = me.role;
     this.game = new GameView(game, team);
     this.me = new PlayerView(me.player, me.slot);
     this.clicks = new Clicks(me.player);
@@ -65,6 +69,16 @@ export class PlayerApi implements BaSim.PlayerApi {
 
   unmark(at: Tile): void {
     this.markChanges.push(markChange(this.tick, at, null));
+  }
+
+  keepCalling(): void {
+    this.#calling = true;
+  }
+
+  /** Returns the horn call the seat owes, if it keeps calling and hasn't told the current call since the change. */
+  dueCalls(): Command[] {
+    const call = callToTell(this.#game, this.#role);
+    return this.#calling && this.#game.horns.toldBy(this.#player) !== call ? [this.clicks.tell(call)] : [];
   }
 
   note(label: string): void {

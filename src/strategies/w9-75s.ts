@@ -38,6 +38,7 @@ export default defenderScript({
   waves: [9],
   params: { stockClick: STOCK_CLICK },
   *run(d, { stockClick }) {
+    d.keepCalling();
     yield* setUpAndRepair(d, stockClick);
     yield* restockTrapFood(d);
     // the POV's drop click on the north food

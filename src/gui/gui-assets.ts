@@ -23,6 +23,7 @@ const ITEMS: readonly ItemKind[] = [
   "field-arrow",
   "blunt-arrow",
   "barbed-arrow",
+  "attacker-horn",
   "collector-horn",
   "collection-bag",
   ...WEAPONS,

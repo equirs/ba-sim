@@ -8,6 +8,7 @@ export default teammateScript({
   role: "collector",
   waves: [1],
   *run(c) {
+    c.keepCalling();
     yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
     yield* c.waitUntilTime(3.0);
     yield* c.send(c.clicks.walk(tile(25, 46)));

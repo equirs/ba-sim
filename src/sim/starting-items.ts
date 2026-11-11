@@ -27,6 +27,7 @@ const ATTACKER_CARRIED: readonly GearKind[] = [
 /** Gives a teammate the items their role starts the wave with. */
 export function addStartingItems(player: Player, role: Role): void {
   if (role === "attacker") {
+    player.inventory.add("attacker-horn");
     ATTACKER_WORN.forEach((kind) => player.equipment.wear(kind));
     ATTACKER_CARRIED.forEach((kind) => player.inventory.add(kind));
   }

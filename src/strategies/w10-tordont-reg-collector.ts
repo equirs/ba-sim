@@ -106,6 +106,7 @@ export default teammateScript({
   role: "collector",
   waves: [10],
   *run(c) {
+    c.keepCalling();
     yield* c.walkTo(WEST_RUN);
     yield* c.send(c.clicks.walk(EGG_WAIT));
     yield* gatherEggs(c);

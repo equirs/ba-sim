@@ -6,5 +6,8 @@ export default teammateScript({
   name: "60s idle collector",
   role: "collector",
   waves: [6],
-  *run() {},
+  *run(c) {
+    c.keepCalling();
+    yield* c.wait();
+  },
 });

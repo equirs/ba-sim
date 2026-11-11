@@ -93,6 +93,7 @@ export default teammateScript({
   role: "collector",
   waves: [6],
   *run(c) {
+    c.keepCalling();
     yield* c.send(c.clicks.walk(EAST_WALL));
     yield* grabEggs(c);
     yield* c.send(c.clicks.walk(NORTH_EAST_OF_CANNON));

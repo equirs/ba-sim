@@ -28,6 +28,7 @@ export default defenderScript({
   waves: [4],
   params: { trapFoodClick: { kind: "seconds", label: "Trap food click", default: 31.2 } },
   *run(d, { trapFoodClick }) {
+    d.keepCalling();
     yield* henkeSetUp(d, () => firstReaction(d));
     const first = yield* d.firstMovementOf(1);
     if (first === "west") {

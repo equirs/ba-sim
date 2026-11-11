@@ -31,6 +31,7 @@ export const PLAYER_MEMBERS = {
   time: "get",
   call: "get",
   note: "act",
+  keepCalling: "act",
   mark: "act",
   unmark: "act",
   ticksToArrive: "read",
@@ -101,6 +102,7 @@ export const PLAYER_MEMBERS = {
   "clicks.confirmDestroy": "read",
   "clicks.stall": "read",
   "clicks.toggleRun": "read",
+  "clicks.tell": "read",
 } as const satisfies MembersOf<PlayerApi>;
 
 export const DEFENDER_MEMBERS = {

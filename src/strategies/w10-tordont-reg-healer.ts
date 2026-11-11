@@ -376,6 +376,7 @@ export default healerScript({
   role: "healer",
   waves: [10],
   *run(h) {
+    h.keepCalling();
     yield* h.send(h.clicks.walk(AT_DISPENSER));
     yield* h.alchHorn();
     yield* h.waitUntilTime(1.2);

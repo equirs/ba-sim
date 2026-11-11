@@ -105,6 +105,8 @@ function clickSource(game: Game, defender: boolean, command: Exclude<Command, { 
       return "d.clicks.toggleRun()";
     case "empty-bag":
       return "d.clicks.emptyBag()";
+    case "tell":
+      return `d.clicks.tell(${JSON.stringify(command.call)})`;
     default:
       return literalSource(command);
   }

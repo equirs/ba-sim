@@ -22,6 +22,7 @@ export default defenderScript({
   role: "defender",
   waves: [2],
   *run(d) {
+    d.keepCalling();
     yield* d.stock();
     yield* d.startWalking(NORTH_WEST_OF_TRAP);
     yield* d.dropOnArrival(TRAP_FOOD, HENKE_MAINSTACK);

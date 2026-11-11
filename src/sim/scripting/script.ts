@@ -62,8 +62,12 @@ export class ScriptRunner {
     }
   }
 
-  /** Runs the script to its next wait and returns the commands it sent, for the coming tick. */
+  /** Runs the script to its next wait and returns the commands it sent, for the coming tick, with any horn call it owes. */
   next(): readonly Command[] {
+    return [...this.step(), ...this.api.dueCalls()];
+  }
+
+  private step(): readonly Command[] {
     if (this.finished) {
       return [];
     }

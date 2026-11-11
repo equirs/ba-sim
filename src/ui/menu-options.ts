@@ -1,6 +1,7 @@
 import type { ClickTarget } from "../render/view";
 import type { AlchSpell, Command, TrapName, UseOn, Target as InteractTarget } from "../sim/commands";
 import type { Game } from "../sim/game";
+import { hornOptions, isHorn } from "./horn-menu";
 import { isArmour, isFood, isGear, isPoisonFood, ITEM_NAMES, type ItemKind } from "../sim/items";
 import type { Tile } from "../sim/tile";
 import type { HealerInfoOptions } from "../render/healer-info";
@@ -144,8 +145,11 @@ export function itemOptions(
   if (selectedSlot !== null) {
     return useOnItemOptions(slots, selectedSlot, slot);
   }
-  if (item === null || item === undefined || HORNS.includes(item)) {
+  if (item === null || item === undefined) {
     return [];
+  }
+  if (isHorn(item)) {
+    return hornOptions(item, slot);
   }
   if (item === "collection-bag") {
     return [{ action: "Empty", target: { name: ITEM_NAMES[item], kind: "item" }, command: { type: "empty-bag" } }];
@@ -189,8 +193,6 @@ function useOnItemOptions(slots: readonly (ItemKind | null)[], from: number, to:
     },
   ];
 }
-
-const HORNS: readonly ItemKind[] = ["horn", "healer-horn", "collector-horn"];
 
 type NoUseTarget = Extract<
   ClickTarget,

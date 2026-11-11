@@ -1,6 +1,7 @@
 import { EGG_COLORS } from "../../cannon/cannon";
 import { EQUIPMENT_SLOTS } from "../../combat/gear";
 import type { Command, Target, UseOn } from "../../commands";
+import { HORNS } from "../../horn-calls";
 import { INVENTORY_SIZE } from "../../inventory";
 import { FOODS, ITEM_NAMES, POISON_FOODS } from "../../items";
 import { STALLS } from "../../stalls";
@@ -32,6 +33,7 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   remove: (command) => (EQUIPMENT_SLOTS as readonly unknown[]).includes(command.slot),
   "toggle-spec": () => true,
   "attack-style": (command) => Number.isInteger(command.button),
+  tell: (command) => Object.values(HORNS).some(({ calls }) => (calls as readonly unknown[]).includes(command.call)),
   emote: () => true,
   "toggle-run": () => true,
 };

@@ -10,6 +10,7 @@ export default teammateScript({
   role: "attacker",
   waves: [9],
   *run(a) {
+    a.keepCalling();
     yield* a.walkTo(FIGHTER_CAVE);
     if ((yield* a.firstMovementOf(LAST_RUNNER)) !== "west") {
       return;

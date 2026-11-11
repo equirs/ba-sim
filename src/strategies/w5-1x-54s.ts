@@ -54,6 +54,7 @@ export default defenderScript({
   role: "defender",
   waves: [5],
   *run(d) {
+    d.keepCalling();
     yield* d.waitUntilTime(0.6);
     yield* d.send(d.clicks.stock());
     yield* d.waitUntilTime(2.4);

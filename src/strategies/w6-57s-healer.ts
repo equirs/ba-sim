@@ -145,6 +145,7 @@ export default healerScript({
   role: "healer",
   waves: [6],
   *run(h) {
+    h.keepCalling();
     yield* stockFirstCall(h);
     yield* feedFirstCall(h);
     yield* restock(h);

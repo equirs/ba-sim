@@ -1,6 +1,7 @@
 import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
 import { waveCalls, type AttackStyle, type ForcedCalls, type WaveCalls } from "./calls";
 import { AttackHits } from "./combat/attack-hits";
+import { HornCalls, isAttackStyle } from "./horn-calls";
 import { readInput, takePlayerTurn } from "./player-turn";
 import { Cannon } from "./cannon/cannon";
 import type { TrapName } from "./commands";
@@ -123,6 +124,8 @@ export class Game {
   attackCall: AttackStyle;
   /** The players' hits on their way to fighters and rangers. */
   readonly attacks: AttackHits;
+  /** What players told their partners by horn since the call change. */
+  readonly horns = new HornCalls();
   private readonly heldDeathMessages = new HeldDeathMessages();
   /** The scroller's latest stall, which may be over. */
   scrollerStall: StallName | null = null;
@@ -171,18 +174,17 @@ export class Game {
   }
 
   /**
-   * Returns the item called for the player's role: poison for a healer, an egg for a collector, or the call for the defender. Other
-   * roles get null, since the calls they hear aren't simulated.
+   * Returns the item the player's partner told them by horn since the call change: poison for a healer, an egg for a
+   * collector, or food for the defender. An attacker hears a style, so gets null.
    */
   calledFood(player: Player): ItemKind | null {
-    const role = this.participants.find((participant) => participant.player === player)?.role;
-    if (role === "healer") {
-      return this.poisonCall;
-    }
-    if (role === "collector") {
-      return this.eggCall;
-    }
-    return role === "defender" ? this.call : null;
+    const role = this.roleOf(player);
+    const heard = role === null ? null : this.horns.heardBy(role);
+    return heard === null || isAttackStyle(heard) ? null : heard;
+  }
+
+  roleOf(player: Player): Role | null {
+    return this.participants.find((participant) => participant.player === player)?.role ?? null;
   }
 
   /** Adds a teammate who starts on the tile, e.g. a scripted collector. */
@@ -248,6 +250,7 @@ export class Game {
       this.poisonCall = this.calls.healer.next();
       this.eggCall = this.calls.collector.next();
       this.attackCall = this.calls.attacker.next();
+      this.horns.clear();
     }
     if (spawn) {
       if (this.allPenanceDead()) {

@@ -92,7 +92,7 @@ export class Hud {
   }
 }
 
-/** Returns the player's call as the panel writes it, which is a dash for roles whose calls aren't simulated. */
+/** Returns what the player's partner told them by horn as the panel writes it, or a dash before they call. */
 export function callText(game: Game, player: Player): string {
   const food = game.calledFood(player);
   return food === null ? NO_CALL : ITEM_NAMES[food];

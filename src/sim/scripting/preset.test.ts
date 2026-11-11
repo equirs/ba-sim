@@ -37,7 +37,14 @@ describe("presets", () => {
   it("play chosen parameters over the defaults", () => {
     const perfect = recordWave(OPTIONS, presetWave(CAPE));
     const late = recordWave(OPTIONS, presetWave(CAPE, { params: { defender: { stockClick: 1.2 } } }));
-    expect(Math.min(...recordedCommands(perfect, "defender").keys())).toBe(2);
-    expect(Math.min(...recordedCommands(late, "defender").keys())).toBe(3);
+    // the first click other than the horn's call is the stock
+    const firstClick = (recording: typeof perfect) =>
+      Math.min(
+        ...[...recordedCommands(recording, "defender")]
+          .filter(([, commands]) => commands.some((command) => command.type !== "tell"))
+          .map(([tick]) => tick),
+      );
+    expect(firstClick(perfect)).toBe(2);
+    expect(firstClick(late)).toBe(3);
   });
 });

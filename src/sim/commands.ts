@@ -3,6 +3,7 @@ import type { EggColor } from "./cannon/cannon";
 import type { EggAim } from "./cannon/egg-targets";
 import type { EquipmentSlot } from "./combat/gear";
 import type { Food, HealerStock, ItemKind, PoisonFood } from "./items";
+import type { HornCall } from "./horn-calls";
 import type { StallName } from "./stalls";
 import type { Tile } from "./tile";
 
@@ -80,6 +81,8 @@ export type Command =
   | { readonly type: "toggle-spec" }
   /** Picks a combat tab button, from 0 at the top left. */
   | { readonly type: "attack-style"; readonly button: number }
+  /** Tells the partner a call with the role's horn. */
+  | { readonly type: "tell"; readonly call: HornCall }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" };

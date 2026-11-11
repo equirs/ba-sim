@@ -11,6 +11,7 @@ export default teammateScript({
   waves: [5, 6, 9],
   params: { at: { kind: "tile", label: "Waiting tile", default: WAITING_TILE } },
   *run(c, { at }) {
+    c.keepCalling();
     yield* c.walkTo(at);
   },
 });

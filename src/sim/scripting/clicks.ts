@@ -4,6 +4,7 @@ import type { EggAim } from "../cannon/egg-targets";
 import type { Command, TrapName } from "../commands";
 import type { Food, HealerStock, ItemKind, PoisonFood } from "../items";
 import type { Player } from "../player";
+import type { HornCall } from "../horn-calls";
 import type { StallName } from "../stalls";
 import type { Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
@@ -61,6 +62,10 @@ export class Clicks implements BaSim.Clicks {
 
   takeArrows(): Command {
     return { type: "interact", target: { kind: "attacker-dispenser" } };
+  }
+
+  tell(call: HornCall): Command {
+    return { type: "tell", call };
   }
 
   attack({ kind, id }: { readonly kind: CombatKind; readonly id: number }): Command {

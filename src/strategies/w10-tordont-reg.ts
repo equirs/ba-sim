@@ -35,6 +35,7 @@ export default defenderScript({
   role: "defender",
   waves: [10],
   *run(d) {
+    d.keepCalling();
     yield* stackInLoop(d, LOOP_WEST);
     yield* d.dropOnArrival(2, LOOP_EAST);
     yield* d.waitUntil(() => d.ticksToArrive() === 0);

@@ -70,6 +70,7 @@ export const ITEM_COLORS: Record<ItemKind, string> = {
   "field-arrow": "#b08d57",
   "blunt-arrow": "#b08d57",
   "barbed-arrow": "#b08d57",
+  "attacker-horn": "#c9b48a",
   "collector-horn": "#c9b48a",
   "collection-bag": "#a08050",
   vial: "#9fc5e8",
