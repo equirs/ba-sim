@@ -58,7 +58,8 @@ export type EquipmentSlot =
   "head" | "cape" | "neck" | "weapon" | "body" | "shield" | "legs" | "hands" | "feet" | "ring" | "ammo";
 
 /** The attacker's weapons. */
-export type WeaponKind = "3rd-age-bow" | "venator-bow" | "dark-bow" | "magic-shortbow-i" | "dragon-claws";
+export type WeaponKind =
+  "3rd-age-bow" | "venator-bow" | "dark-bow" | "magic-shortbow-i" | "dragon-claws" | "toxic-blowpipe";
 
 /** A direction a runner can move freely in, away from the trail. */
 export type Direction = "south" | "west" | "east";

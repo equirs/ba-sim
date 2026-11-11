@@ -29,6 +29,7 @@ const STYLE_ICONS: Record<WeaponKind, readonly (number | null)[]> = {
   "venator-bow": bowIcons(),
   "dark-bow": bowIcons(),
   "magic-shortbow-i": bowIcons(),
+  "toxic-blowpipe": [COMBAT_SPRITES.thrownAccurate, COMBAT_SPRITES.thrownRapid, null, COMBAT_SPRITES.thrownLongrange],
   "dragon-claws": [
     COMBAT_SPRITES.clawsChop,
     COMBAT_SPRITES.clawsSlash,

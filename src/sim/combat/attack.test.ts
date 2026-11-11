@@ -86,6 +86,47 @@ describe("attacks", () => {
     expect(fighter.hits.slice(2).every((hit) => hit.tick === game.ticks)).toBe(true);
   });
 
+  it("tag with the blowpipe without arrows, as a wrong hit that lands a tick after the thrown delay", () => {
+    const { game, input, player, fighter } = armed();
+    player.equipment.takeOff("ammo");
+    player.equipment.wear("toxic-blowpipe");
+    input.push(ATTACK);
+    game.tick();
+    expect(player.attackReadyOn).toBe(game.ticks + 2);
+    game.tick();
+    expect(fighter.hits).toEqual([]);
+    game.tick();
+    expect(fighter.hits.map((hit) => hit.amount)).toEqual([0]);
+    expect(game.attacks.wrongHits).toBe(1);
+  });
+
+  it("turn an npc on the hitter as the hit lands, unless it is swinging at its target", () => {
+    // wrong arrows, so the hits deal nothing and the fighter lives
+    const { game, input, player, fighter } = armed(tile(24, 44), "field-arrow");
+    const other = game.participants[0]!.player;
+    input.push(ATTACK);
+    while (fighter.hits.length === 0) {
+      expect(fighter.target).toBeNull();
+      game.tick();
+    }
+    expect(fighter.target).toBe(player);
+    // walking to a new target, it still turns
+    fighter.aimAt(other, game.ticks);
+    const hits = fighter.hits.length;
+    while (fighter.hits.length === hits) {
+      game.tick();
+    }
+    expect(fighter.target).toBe(player);
+    // once it swings at a target, it keeps it
+    fighter.aimAt(other, game.ticks);
+    fighter.attackedOn = game.ticks;
+    const swung = fighter.hits.length;
+    while (fighter.hits.length === swung) {
+      game.tick();
+    }
+    expect(fighter.target).toBe(other);
+  });
+
   it("keep the spec bar dark without the energy for it", () => {
     const { game, input, player } = armed();
     player.equipment.wear("magic-shortbow-i");

@@ -14,7 +14,7 @@ const RANGER_RANGE = 7;
 function pickTarget(game: Game, npc: CombatNpc): void {
   if ((game.ticks - npc.spawnedOn) % RETARGET_INTERVAL === 0 && game.ticks > npc.spawnedOn) {
     const { player } = game.participants[game.combatRng.nextInt(game.participants.length)]!;
-    npc.target = player;
+    npc.aimAt(player, game.ticks);
   }
 }
 

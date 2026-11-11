@@ -16,7 +16,14 @@ export const ARROWS = ["bullet-arrow", "field-arrow", "blunt-arrow", "barbed-arr
 export type Arrow = (typeof ARROWS)[number];
 
 /** The attacker's weapons. */
-export const WEAPONS = ["3rd-age-bow", "venator-bow", "dark-bow", "magic-shortbow-i", "dragon-claws"] as const;
+export const WEAPONS = [
+  "3rd-age-bow",
+  "venator-bow",
+  "dark-bow",
+  "magic-shortbow-i",
+  "dragon-claws",
+  "toxic-blowpipe",
+] as const;
 export type WeaponKind = (typeof WEAPONS)[number];
 
 /** The attacker's worn gear, other than weapons and arrows. */
@@ -74,6 +81,7 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "dark-bow": "Dark bow",
   "magic-shortbow-i": "Magic shortbow (i)",
   "dragon-claws": "Dragon claws",
+  "toxic-blowpipe": "Toxic blowpipe",
   "void-ranger-helm": "Void ranger helm",
   "void-melee-helm": "Void melee helm",
   "elite-void-top": "Elite void top",

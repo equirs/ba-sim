@@ -51,15 +51,18 @@ interface Swing {
  */
 export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: WeaponKind): void {
   const ammo = player.equipment.ammo;
-  if (isRanged(weapon) && ammo === null) {
+  const { ownAmmo } = WEAPONS[weapon];
+  if (isRanged(weapon) && ownAmmo !== true && ammo === null) {
     game.message(NO_AMMO, player);
     player.interaction = null;
     return;
   }
   const style = styleOf(weapon, player.attackStyle);
   const attack = { game, player, npc, weapon, style, spec: player.spec.use(WEAPONS[weapon].specCost) };
-  const swings = isRanged(weapon) ? shoot(attack) : slash(attack);
-  const answers = ammo !== null && isRanged(weapon) ? ARROW_CALLS[ammo] : calledStyleOf(style.stance)!;
+  const swings = ownAmmo === true ? throwDart(attack) : isRanged(weapon) ? shoot(attack) : slash(attack);
+  // a dart answers no call, so it always counts as a wrong hit
+  const answers =
+    ownAmmo === true ? null : ammo !== null && isRanged(weapon) ? ARROW_CALLS[ammo] : calledStyleOf(style.stance)!;
   for (const { npc: hit, damage, delay } of swings) {
     game.attacks.add({ npc: hit, by: player, damage, style: answers, landsOn: game.ticks + delay + 1 });
   }
@@ -92,6 +95,13 @@ function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
     primary,
     ...bounceTargets(game, npc).map((target) => ({ npc: target, damage: roll(game, bounce, target), delay })),
   ];
+}
+
+// the blowpipe's dart, whose damage never lands since it answers no call. Its spec lands a tick later from 4 or 5 tiles.
+function throwDart({ player, npc, spec }: Attack): Swing[] {
+  const distance = chebyshev(player.position, npc.position);
+  const delay = spec && (distance === 4 || distance === 5) ? 2 : 1 + Math.floor(distance / 6);
+  return [{ npc, damage: 0, delay }];
 }
 
 function slash({ game, player, npc, style, spec }: Attack): Swing[] {

@@ -19,6 +19,8 @@ export interface Weapon {
   readonly styles: readonly (WeaponStyle | null)[];
   /** The special attack's energy cost in percent, if the weapon has one. */
   readonly specCost: number | null;
+  /** Whether the weapon loads its own ammo, as the blowpipe's darts, which the sim never runs out of. */
+  readonly ownAmmo?: boolean;
 }
 
 // RuneLite's WeaponType puts a bow's longrange on the fourth button and leaves the third empty
@@ -45,6 +47,8 @@ export const WEAPONS: Record<WeaponKind, Weapon> = {
   "dark-bow": { speed: 9, range: 10, styles: BOW_STYLES, specCost: null },
   "magic-shortbow-i": { speed: 4, range: 7, styles: BOW_STYLES, specCost: 50 },
   "dragon-claws": { speed: 4, range: 1, styles: CLAW_STYLES, specCost: 50 },
+  // its darts never answer a call in BA, so it only tags
+  "toxic-blowpipe": { speed: 3, range: 5, styles: BOW_STYLES, specCost: 50, ownAmmo: true },
 };
 
 /**

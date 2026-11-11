@@ -135,6 +135,9 @@ export const COMBAT_SPRITES = {
   clawsSlash: 278,
   clawsChop: 279,
   clawsBlock: 280,
+  thrownAccurate: 263,
+  thrownRapid: 264,
+  thrownLongrange: 265,
   specIcon: 1607,
   specFrame: 8603,
 } as const;
