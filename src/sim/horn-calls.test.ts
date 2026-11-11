@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "./controller";
+import { heardCall } from "./horn-calls";
 import { testGame } from "./test-game";
 import { tile } from "./tile";
 
@@ -42,5 +43,12 @@ describe("horn calls", () => {
       game.tick();
     }
     expect(game.horns.heardBy("defender")).toBeNull();
+  });
+
+  it("show the partner's call at once with the instant option, before anyone calls", () => {
+    const { game, healer } = withHealer();
+    expect(heardCall(game, game.defender)).toBeNull();
+    expect(heardCall(game, game.defender, true)).toBe(game.call);
+    expect(heardCall(game, healer, true)).toBe(game.poisonCall);
   });
 });

@@ -1,3 +1,4 @@
+import { heardItem } from "../sim/horn-calls";
 import { ITEM_COLORS } from "../render/palette";
 import type { DisplayOptions } from "../render/view";
 import type { Timeline } from "../timeline";
@@ -38,7 +39,7 @@ export class InventoryPanel {
   update(): void {
     const items = this.timeline.shownInventory;
     const called = this.display.highlightCalledFood
-      ? inventoryCall(this.timeline.game.calledFood(this.timeline.player))
+      ? inventoryCall(heardItem(this.timeline.game, this.timeline.player, this.display.callAlwaysVisible))
       : null;
     const isCalled = (item: ItemKind | null, slot: number) => item === called && slot !== this.selection.slot;
     const shown = items.map((item, slot) => `${item}:${isCalled(item, slot)}`);

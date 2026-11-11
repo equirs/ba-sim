@@ -130,6 +130,15 @@ export class CanvasRenderer implements GameView {
     );
   }
 
+  playerAnchors(game: Game, progress: number): ReadonlyMap<Player, ActorAnchor> {
+    return new Map(
+      game.participants.map(({ player }) => {
+        const middle = this.camera.toScreen(positionAlong(player.previousPosition, player.stepsThisTick, progress));
+        return [player, { middle, head: { x: middle.x, y: middle.y - this.camera.tileSize / 2 } }];
+      }),
+    );
+  }
+
   clickPoint(command: Command, game: Game): Point | null {
     if (command.type !== "walk" && command.type !== "interact") {
       return null;

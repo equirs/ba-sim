@@ -117,6 +117,7 @@ const display: DisplayOptions = {
   transparentSidePanel: true,
   chatScrollbarLeft: true,
   mouseTooltips: true,
+  callAlwaysVisible: false,
   losColor: "#4f7dff",
 };
 
@@ -150,7 +151,7 @@ const views = new ViewSwitch(
   },
 );
 
-const hud = new Hud(required(document, "#hud"), timeline);
+const hud = new Hud(required(document, "#hud"), timeline, display);
 const selection = new ItemSelection();
 const inventory = new InventoryPanel(required(document, "#inventory"), timeline, display, selection);
 // the controls pause the clock at the wave's end
@@ -267,6 +268,7 @@ function frame(now: number): void {
     yaw: views.active.cameraYaw(),
     destination: preview.destination,
     npcAnchors: views.active.npcAnchors(game, player, progress),
+    playerAnchors: views.active.playerAnchors(game, progress),
   });
   hud.update(views.hoveredTile);
   inventory.update();

@@ -103,6 +103,19 @@ export function selectedItemText(item: ItemKind): MenuText {
   return { action: "Use", using: ITEM_NAMES[item], target: null };
 }
 
+/** Returns the mouseover text for the item or spell selected to use on something, or null when none is. */
+export function selectionText(
+  slots: readonly (ItemKind | null)[],
+  selectedSlot: number | null,
+  spell: AlchSpell | null,
+): MenuText | null {
+  if (spell !== null) {
+    return selectedSpellText(spell);
+  }
+  const item = selectedSlot === null ? null : (slots[selectedSlot] ?? null);
+  return item === null ? null : selectedItemText(item);
+}
+
 /**
  * Returns the right-click options for the targets under the pointer and the tile there, top first. The top option is
  * the left-click action.

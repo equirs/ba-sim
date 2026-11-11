@@ -1,3 +1,4 @@
+import { heardItem } from "../sim/horn-calls";
 import type { Point } from "../render/camera";
 import type { ActorAnchor, DisplayOptions, OverheadNpc } from "../render/view";
 import type { AlchSpell, Command } from "../sim/commands";
@@ -8,14 +9,7 @@ import type { Tile } from "../sim/tile";
 import { inventoryCall, type ItemKind } from "../sim/items";
 import type { MenuEntry } from "../ui/context-menu";
 import { ItemDrag } from "../ui/item-drag";
-import {
-  castOptions,
-  itemOptions,
-  selectedItemText,
-  selectedSpellText,
-  type MenuOption,
-  type MenuText,
-} from "../ui/menu-options";
+import { castOptions, itemOptions, selectionText, type MenuOption, type MenuText } from "../ui/menu-options";
 import { drawBaWidget } from "./ba-widget";
 import { drawChatbox, inChatbox } from "./chatbox";
 import { chatModalOf, chatModalOptions, drawChatModal, type ChatModal } from "./chat-modal";
@@ -30,6 +24,7 @@ import { drawPoisonInfo, drawNpcOverheads } from "./overheads";
 import { RightClickMenu } from "./right-click-menu";
 import { emoteAt, emoteOptions, inEmotesTab, scrollEmotes, scrollToEmote, type EmoteScrollMode } from "./emotes-tab";
 import { drawSidePanel, inSidePanel, slotAt, tabAt } from "./side-panel";
+import { drawOverheadChat } from "./overhead-chat";
 import { combatOptionsAt } from "./combat-tab";
 import { equipmentOptionsAt } from "./equipment-tab";
 import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./side-panel-layout";
@@ -78,6 +73,8 @@ export interface GuiFrame {
   readonly destination: Tile | null;
   /** Where the penance in sight draw their health bars and hitsplats. */
   readonly npcAnchors: ReadonlyMap<OverheadNpc, ActorAnchor>;
+  /** Where the players draw their overhead chat. */
+  readonly playerAnchors: ReadonlyMap<Player, ActorAnchor>;
 }
 
 /**
@@ -237,13 +234,17 @@ export class ClientGui {
     // the client draws these with the game view, under its interfaces
     drawNpcOverheads(canvas, npcAnchors, { ticks: game.ticks + progress, viewer: player });
     drawPoisonInfo(canvas, npcAnchors, { npcOrder: game.npcOrder(player), ticks: game.ticks, options: this.display });
+    drawOverheadChat(canvas, frame.playerAnchors, game.messages, game.ticks + progress);
     this.cross.draw(canvas, now);
-    drawBaWidget(canvas, game, player, msSinceTick);
+    drawBaWidget(canvas, { game, player, msSinceTick }, this.display.callAlwaysVisible);
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });
     this.modal = chatModalOf(player);
     const livePointer = this.menu.isOpen ? null : pointer;
     drawChatbox(canvas, {
-      messages: game.messages.filter(({ to }) => to === null || to === player),
+      // others' public chat only shows over their heads
+      messages: game.messages.filter(({ to, from }) =>
+        from === undefined ? to === null || to === player : from === player,
+      ),
       name,
       pointer: livePointer,
       transparent: this.display.transparentChatbox,
@@ -296,7 +297,9 @@ export class ClientGui {
       player,
       held: this.drag.held ?? this.replayedHold(now),
       selected: selectedSlot,
-      highlighted: this.display.highlightCalledFood ? inventoryCall(game.calledFood(player)) : null,
+      highlighted: this.display.highlightCalledFood
+        ? inventoryCall(heardItem(game, player, this.display.callAlwaysVisible))
+        : null,
       transparent: this.display.transparentSidePanel,
       spellbook: this.spellbook,
       spellbookFrame: {
@@ -363,12 +366,4 @@ export class ClientGui {
   private openTab(): SideTab | null {
     return this.pickedTab ?? (this.panel().tabsClose ? null : "inventory");
   }
-}
-
-function selectionText(slots: Slots, selectedSlot: number | null, spell: AlchSpell | null): MenuText | null {
-  if (spell !== null) {
-    return selectedSpellText(spell);
-  }
-  const item = selectedSlot === null ? null : (slots[selectedSlot] ?? null);
-  return item === null ? null : selectedItemText(item);
 }

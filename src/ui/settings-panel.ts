@@ -41,6 +41,7 @@ const DISPLAY_TOGGLES = {
   "steel-panel-border": "steelPanelBorder",
   "chat-scrollbar-left": "chatScrollbarLeft",
   "mouse-tooltips": "mouseTooltips",
+  "call-always-visible": "callAlwaysVisible",
 } as const satisfies Record<string, keyof DisplayOptions>;
 
 export interface SettingsTargets {

@@ -1,3 +1,4 @@
+import { heardItem } from "../sim/horn-calls";
 import type { ClientGui } from "../gui/client-gui";
 import type { LosMarker } from "../markers/los-marker";
 import type { TileMarkers } from "../markers/tile-markers";
@@ -30,6 +31,7 @@ export interface ViewInputParts {
       | "collapseGroundItems"
       | "highlightCalledEgg"
       | "showHealerMenuInfo"
+      | "callAlwaysVisible"
     >;
   readonly selection: ItemSelection;
   /** The client's interface, once loaded. */
@@ -290,7 +292,9 @@ export class ViewInput {
       selected,
       takeMeatBelowWorms: this.parts.display.takeMeatBelowWorms,
       collapseGroundItems: this.parts.display.collapseGroundItems,
-      calledEgg: this.parts.display.highlightCalledEgg ? timeline.game.calledFood(timeline.player) : null,
+      calledEgg: this.parts.display.highlightCalledEgg
+        ? heardItem(timeline.game, timeline.player, this.parts.display.callAlwaysVisible)
+        : null,
       healerInfo: this.parts.display.showHealerMenuInfo ? this.parts.display : null,
     });
     // alchemy only targets items, so the game view just offers walking

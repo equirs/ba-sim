@@ -64,6 +64,8 @@ export interface DisplayOptions {
   chatScrollbarLeft: boolean;
   /** Whether a box under the cursor names the left-click option, like RuneLite's Mouse Tooltips plugin. */
   mouseTooltips: boolean;
+  /** Whether the role interface shows the partner's call the moment it changes and never whitens the own call. */
+  callAlwaysVisible: boolean;
   /** Whether the 3D camera turns the other way, like RuneLite's Camera plugin option. */
   invertYaw: boolean;
   invertPitch: boolean;
@@ -173,6 +175,8 @@ export interface GameView {
   targetsAt(point: Point, game: Game, query: TargetQuery): ClickTarget[];
   /** Returns where the penance in the player's view draw their overhead graphics. */
   npcAnchors(game: Game, player: Player, progress: number): ReadonlyMap<OverheadNpc, ActorAnchor>;
+  /** Returns where the players draw their overhead text, e.g. a horn call. */
+  playerAnchors(game: Game, progress: number): ReadonlyMap<Player, ActorAnchor>;
   /** Returns where a click for a walk or interaction would land in canvas pixels, or null when it is out of view. */
   clickPoint(command: Command, game: Game): Point | null;
   /** Zooms by mouse wheel notches, in when positive. */

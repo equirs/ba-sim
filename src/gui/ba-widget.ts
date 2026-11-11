@@ -1,6 +1,6 @@
 import type { AttackStyle } from "../sim/calls";
 import type { Game } from "../sim/game";
-import { callToTell, isAttackStyle, type HornCall } from "../sim/horn-calls";
+import { callToTell, heardCall, isAttackStyle, type HornCall } from "../sim/horn-calls";
 import { isPoisonFood, ITEM_NAMES, type PoisonFood } from "../sim/items";
 import type { Player } from "../sim/player";
 import { callTimerSeconds, waveSeconds } from "../sim/schedule";
@@ -50,15 +50,20 @@ const POISON_CALL_NAMES: Record<PoisonFood, string> = {
  * Draws the role interface: the wave, what the partner told the player by horn, the player's own call and the time
  * until the calls change. The wave timer and call countdown are what RuneLite's Barbarian Assault plugin adds. The own
  * call stays white until the player tells it, which is how players check they've called. The game's newer flash box
- * behind it isn't drawn, since many players hide it.
+ * behind it isn't drawn, since many players hide it. With "Call always visible", the heard call shows the moment it
+ * changes and the own call never whitens.
  */
-export function drawBaWidget({ ctx, assets, view }: GuiCanvas, game: Game, player: Player, msSinceTick: number): void {
+export function drawBaWidget(
+  { ctx, assets, view }: GuiCanvas,
+  { game, player, msSinceTick }: { readonly game: Game; readonly player: Player; readonly msSinceTick: number },
+  callAlwaysVisible: boolean,
+): void {
   const right = view.width - MINIMAP_WIDTH;
   const font = assets.fonts.barbarian;
   const role = game.roleOf(player);
-  const heard = role === null ? null : game.horns.heardBy(role);
+  const heard = heardCall(game, player, callAlwaysVisible);
   const toTell = role === null ? null : callToTell(game, role);
-  const untold = toTell !== null && game.horns.toldBy(player) !== toTell;
+  const untold = !callAlwaysVisible && toTell !== null && game.horns.toldBy(player) !== toTell;
   const rows = role === "attacker" ? ATTACKER_ROWS : DEFENDER_ROWS;
   const texts = [
     [`Wave ${game.options.wave} / ${waveSeconds(game.ticks).toFixed(1)}`],

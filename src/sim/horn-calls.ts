@@ -63,12 +63,62 @@ export function callToTell(game: Game, role: Role): HornCall {
   }
 }
 
-/** Tells the partner the call with the role's horn, which the player must hold and which must offer the call. */
+// what a call says in public chat after the partner's role, from logs (e.g. "Collector: Red eggs!")
+const SPOKEN: Readonly<Record<HornCall, string>> = {
+  "red-egg": "Red eggs",
+  "green-egg": "Green eggs",
+  "blue-egg": "Blue eggs",
+  controlled: "Controlled/Bullet/Wind",
+  accurate: "Accurate/Field/Water",
+  aggressive: "Aggressive/Blunt/Earth",
+  defensive: "Defensive/Barbed/Fire",
+  tofu: "Drop Tofu",
+  crackers: "Drop Crackers",
+  worms: "Drop Worms",
+  "poisoned-tofu": "Poison tofu",
+  "poisoned-worms": "Poison worms",
+  "poisoned-meat": "Poison meat",
+};
+const ROLE_NAMES: Readonly<Record<Role, string>> = {
+  attacker: "Attacker",
+  collector: "Collector",
+  healer: "Healer",
+  defender: "Defender",
+};
+
+/**
+ * Tells the partner the call with the role's horn, which the player must hold and which must offer the call. The
+ * player says it in public chat too.
+ */
 export function tell(game: Game, player: Player, call: HornCall): void {
   const role = game.roleOf(player);
   if (role !== null && HORNS[role].calls.includes(call) && player.inventory.count(HORNS[role].horn) > 0) {
     game.horns.tell(role, player, call);
+    game.say(player, `${ROLE_NAMES[HORNS[role].partner]}: ${SPOKEN[call]}!`);
   }
+}
+
+/** Returns the role whose horn tells the role its calls. */
+export function callerOf(role: Role): Role {
+  return (Object.keys(HORNS) as Role[]).find((caller) => HORNS[caller].partner === role)!;
+}
+
+/**
+ * Returns the call the player hears: what their partner told them by horn since the call change, or with `instant`,
+ * the call their partner has to tell, from the moment it changes.
+ */
+export function heardCall(game: Game, player: Player, instant = false): HornCall | null {
+  const role = game.roleOf(player);
+  if (role === null) {
+    return null;
+  }
+  return instant ? callToTell(game, callerOf(role)) : game.horns.heardBy(role);
+}
+
+/** Returns the item the player hears called (e.g. poison for a healer), or null for an attacker, who hears a style. */
+export function heardItem(game: Game, player: Player, instant = false): Exclude<HornCall, AttackStyle> | null {
+  const heard = heardCall(game, player, instant);
+  return heard === null || isAttackStyle(heard) ? null : heard;
 }
 
 export function isAttackStyle(call: HornCall): call is AttackStyle {

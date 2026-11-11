@@ -1,7 +1,7 @@
 import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
 import { waveCalls, type AttackStyle, type ForcedCalls, type WaveCalls } from "./calls";
 import { AttackHits } from "./combat/attack-hits";
-import { HornCalls, isAttackStyle } from "./horn-calls";
+import { HornCalls } from "./horn-calls";
 import { readInput, takePlayerTurn } from "./player-turn";
 import { Cannon } from "./cannon/cannon";
 import type { TrapName } from "./commands";
@@ -11,7 +11,7 @@ import { Healer } from "./healers/healer";
 import { tickHealer } from "./healers/healer-ai";
 import type { HealerControl } from "./healers/healer-control";
 import { Healers } from "./healers/healers";
-import { type EggItem, type Food, type ItemKind, type PoisonFood } from "./items";
+import { type EggItem, type Food, type PoisonFood } from "./items";
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
 import { NpcView, ZoneEntries } from "./npc-view";
@@ -75,6 +75,8 @@ export interface GameMessage {
   readonly text: string;
   /** The only player who sees the message, if it isn't for everyone. */
   readonly to: Player | null;
+  /** The player who said it, for public chat, which shows over their head. */
+  readonly from?: Player;
 }
 
 const NO_PENANCE = { cap: 0, total: 0 };
@@ -173,16 +175,6 @@ export class Game {
     return this.participants[0]!.player;
   }
 
-  /**
-   * Returns the item the player's partner told them by horn since the call change: poison for a healer, an egg for a
-   * collector, or food for the defender. An attacker hears a style, so gets null.
-   */
-  calledFood(player: Player): ItemKind | null {
-    const role = this.roleOf(player);
-    const heard = role === null ? null : this.horns.heardBy(role);
-    return heard === null || isAttackStyle(heard) ? null : heard;
-  }
-
   roleOf(player: Player): Role | null {
     return this.participants.find((participant) => participant.player === player)?.role ?? null;
   }
@@ -203,6 +195,11 @@ export class Game {
   /** Sends a game message to every player. */
   announce(text: string): void {
     this.messages.push({ tick: this.ticks, text, to: null });
+  }
+
+  /** Says the text in public chat as the player. */
+  say(player: Player, text: string): void {
+    this.messages.push({ tick: this.ticks, text, to: null, from: player });
   }
 
   /** Sends a penance death message written for the tick it shows on, which is the end of any stall. */

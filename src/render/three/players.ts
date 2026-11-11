@@ -50,6 +50,8 @@ export class Players {
   readonly group = new Group();
   /** Each player's model this frame, which an item can be used on. */
   clickables: readonly Clickable[] = [];
+  /** Each player's model this frame. */
+  bodies: ReadonlyMap<Player, Mesh> = new Map();
   // a pool per model, by role or loadout file
   private readonly pools = new Map<string, Pool<Mesh>>();
   private readonly animators = new WeakMap<Mesh, Animator>();
@@ -97,6 +99,7 @@ export class Players {
     this.pools.forEach((pool) => pool.finish());
     this.alchGraphics.update(bodies, game.ticks + progress);
     this.clickables = clickables;
+    this.bodies = bodies;
   }
 
   private wornModel(player: Player, role: Role): WornModel {

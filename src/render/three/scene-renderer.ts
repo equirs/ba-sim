@@ -22,7 +22,7 @@ import type { Point } from "../camera";
 import { positionAlong } from "../interpolate";
 import { PALETTE } from "../palette";
 import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, OverheadNpc, TargetQuery } from "../view";
-import { actorAnchor } from "./actor-anchor";
+import { actorAnchor, modelHeight } from "./actor-anchor";
 import { ArenaObjects, OWN_OBJECT_IDS } from "./arena-objects";
 import type { CacheAnimations, CacheModels, ModelLoader } from "./cache-models";
 import { updateTextureCycle } from "./model-textures";
@@ -210,6 +210,18 @@ export class SceneRenderer implements GameView {
       const anchor = body === undefined ? null : actorAnchor(body, this.units.height(npc), this.camera, size);
       if (anchor !== null) {
         anchors.set(npc, anchor);
+      }
+    }
+    return anchors;
+  }
+
+  playerAnchors(): ReadonlyMap<Player, ActorAnchor> {
+    const size = { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
+    const anchors = new Map<Player, ActorAnchor>();
+    for (const [player, body] of this.players.bodies) {
+      const anchor = body.visible ? actorAnchor(body, modelHeight(body), this.camera, size) : null;
+      if (anchor !== null) {
+        anchors.set(player, anchor);
       }
     }
     return anchors;

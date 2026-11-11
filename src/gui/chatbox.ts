@@ -47,6 +47,7 @@ const STYLES = {
   solid: {
     text: "#000000",
     input: "#0000ff",
+    publicChat: "#0000ff",
     shadow: false,
     tabBarAlpha: 1,
     scrollbar: { parts: SCROLLBAR_SPRITES.solid, partAlpha: 1, arrowAlpha: 1 },
@@ -54,6 +55,8 @@ const STYLES = {
   transparent: {
     text: "#ffffff",
     input: "#9070ff",
+    // RuneLite's default for public chat on a transparent chatbox
+    publicChat: "#9090ff",
     shadow: true,
     tabBarAlpha: opacity(155),
     scrollbar: { parts: SCROLLBAR_SPRITES.transparent, partAlpha: opacity(235), arrowAlpha: opacity(180) },
@@ -150,8 +153,10 @@ function drawChat(
     .reverse()
     .forEach((message, i) => {
       const lineTop = top + LINES.bottom - (i + 1) * LINES.height;
-      const text = messageTimes ? timedText(message) : message.text;
-      font.draw(ctx, chatRuns(text, style.text, transparent), { x: linesX, y: lineTop + font.ascent }, style.shadow);
+      const runs =
+        message.from === undefined ? chatRuns(message.text, style.text, transparent) : publicRuns(message, name, style);
+      const timed = messageTimes ? [{ text: `${waveStamp(message.tick)} `, color: style.text }, ...runs] : runs;
+      font.draw(ctx, timed, { x: linesX, y: lineTop + font.ascent }, style.shadow);
     });
   const input: TextRun[] = [
     { text: `${name}: `, color: style.text },
@@ -169,8 +174,12 @@ function drawChat(
   });
 }
 
-function timedText({ tick, text }: GameMessage): string {
-  return `${waveStamp(tick)} ${text}`;
+// the player's own public chat after their name, e.g. "Main attacker: Collector: Red eggs!"
+function publicRuns({ text }: GameMessage, name: string, style: (typeof STYLES)[keyof typeof STYLES]): TextRun[] {
+  return [
+    { text: `${name}: `, color: style.text },
+    { text, color: style.publicChat },
+  ];
 }
 
 function side(scrollbarLeft: boolean): Side {

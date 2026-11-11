@@ -1,5 +1,7 @@
+import { heardItem } from "../sim/horn-calls";
 import type { EggColor } from "../sim/cannon/cannon";
 import type { EggAim } from "../sim/cannon/egg-targets";
+import type { DisplayOptions } from "../render/view";
 import type { Timeline } from "../timeline";
 import type { Game } from "../sim/game";
 import { ITEM_NAMES } from "../sim/items";
@@ -39,6 +41,7 @@ export class Hud {
   constructor(
     root: HTMLElement,
     private readonly timeline: Timeline,
+    private readonly display: DisplayOptions,
   ) {
     this.clock = required(root, "[data-hud=clock]");
     this.call = required(root, "[data-hud=call]");
@@ -69,7 +72,7 @@ export class Hud {
   update(hoveredTile: Tile | null): void {
     const { game, player } = this.timeline;
     this.clock.textContent = `${waveSeconds(game.ticks).toFixed(1)}s · tick ${game.ticks}`;
-    this.call.textContent = callText(game, player);
+    this.call.textContent = callText(game, player, this.display.callAlwaysVisible);
     this.stall.textContent = stallText(game);
     this.nextCheck.textContent = nextCheckText(game);
     const repairing = player.activity?.kind === "repair";
@@ -93,8 +96,8 @@ export class Hud {
 }
 
 /** Returns what the player's partner told them by horn as the panel writes it, or a dash before they call. */
-export function callText(game: Game, player: Player): string {
-  const food = game.calledFood(player);
+export function callText(game: Game, player: Player, instant = false): string {
+  const food = heardItem(game, player, instant);
   return food === null ? NO_CALL : ITEM_NAMES[food];
 }
 
