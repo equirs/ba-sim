@@ -38,4 +38,16 @@ describe("Inventory", () => {
     inventory.swap(1, 3);
     expect(inventory.slots.slice(0, 4)).toEqual(["tofu", null, null, "logs"]);
   });
+
+  it("stacks arrows in one slot", () => {
+    const inventory = new Inventory();
+    inventory.add("bullet-arrow", 300);
+    inventory.add("logs");
+    inventory.add("bullet-arrow", 5);
+    expect(inventory.slots.slice(0, 2)).toEqual(["bullet-arrow", "logs"]);
+    expect(inventory.quantityAt(0)).toBe(305);
+    expect(inventory.count("bullet-arrow")).toBe(305);
+    inventory.swap(0, 2);
+    expect(inventory.quantityAt(2)).toBe(305);
+  });
 });

@@ -11,6 +11,7 @@ export class CombatNpc {
   previousPosition: Tile;
   readonly maxHitpoints: number;
   readonly spawnedOn: number;
+  readonly defenceLevel: number;
   target: Player | null = null;
   hitpoints: number;
   /** The tick its hitpoints ran out, after which it stops. */
@@ -29,13 +30,14 @@ export class CombatNpc {
     readonly kind: CombatKind,
     /** The spawn order among npcs of the kind. */
     readonly id: number,
-    spawn: { readonly tile: Tile; readonly hitpoints: number; readonly tick: number },
+    spawn: { readonly tile: Tile; readonly hitpoints: number; readonly defence: number; readonly tick: number },
   ) {
     this.position = spawn.tile;
     this.previousPosition = spawn.tile;
     this.hitpoints = spawn.hitpoints;
     this.maxHitpoints = spawn.hitpoints;
     this.spawnedOn = spawn.tick;
+    this.defenceLevel = spawn.defence;
   }
 
   get dying(): boolean {

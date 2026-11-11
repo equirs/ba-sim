@@ -3,7 +3,7 @@ import type { AlchSpell } from "../sim/commands";
 import { ALCH_SPELLS, type MenuOption } from "../ui/menu-options";
 import type { BitmapFont } from "./bitmap-font";
 import { chatRuns, wrapChatText } from "./chat-text";
-import { fillTiled, type GuiCanvas } from "./gui-canvas";
+import { drawOptionsButton, fillTiled, type GuiCanvas } from "./gui-canvas";
 import { itemOutline } from "./item-outline";
 import type { Rect } from "./side-panel-layout";
 import { SPELL_FILTERS, type SpellFilters } from "./spell-filters";
@@ -20,7 +20,6 @@ const BUTTON_TEXT = "Filters";
 const BUTTON_ROW = { y: 244, height: 17 };
 const BUTTON_PADDING = 14;
 const TAB_WIDTH = 190;
-const BUTTON_CORNER = 6;
 // the filter panel (218.203), its title's height, and its rows, each with a radio button and a label
 const PANEL: Rect = { x: 5, y: 18, width: 180, height: 203 };
 const PANEL_TITLE_HEIGHT = 28;
@@ -162,7 +161,11 @@ export class SpellbookTab {
     const box = this.buttonBox();
     const hovered = pointer !== null && within(box, pointer);
     const pieces = this.filtersOpen ? FILTER_BUTTON_SPRITES.on : FILTER_BUTTON_SPRITES.off;
-    drawNineSlice(ctx, (i) => assets.sprites.get(pieces + i)!, { ...box, x: content.x + box.x, y: content.y + box.y });
+    drawOptionsButton(ctx, (i) => assets.sprites.get(pieces + i)!, {
+      ...box,
+      x: content.x + box.x,
+      y: content.y + box.y,
+    });
     const font = assets.fonts.plain11;
     const x = content.x + box.x + Math.floor((box.width - font.width(BUTTON_TEXT)) / 2);
     const y = content.y + box.y + Math.floor((box.height + font.ascent) / 2);
@@ -278,20 +281,4 @@ function drawPanelBorder({ ctx, assets }: GuiCanvas, panel: Rect): void {
   ctx.drawImage(sprite(topRight), x + inner.width, y);
   ctx.drawImage(sprite(bottomLeft), x, y + inner.height);
   ctx.drawImage(sprite(bottomRight), x + inner.width, y + inner.height);
-}
-
-// nine consecutive sprites, left to right and top to bottom, with tiled edges and center (client script 835)
-function drawNineSlice(ctx: CanvasRenderingContext2D, piece: (index: number) => ImageBitmap, box: Rect): void {
-  const c = BUTTON_CORNER;
-  const [middleWidth, middleHeight] = [box.width - 2 * c, box.height - 2 * c];
-  const [right, bottom] = [box.x + box.width - c, box.y + box.height - c];
-  ctx.drawImage(piece(0), box.x, box.y);
-  fillTiled(ctx, piece(1), { x: box.x + c, y: box.y, width: middleWidth, height: c });
-  ctx.drawImage(piece(2), right, box.y);
-  fillTiled(ctx, piece(3), { x: box.x, y: box.y + c, width: c, height: middleHeight });
-  fillTiled(ctx, piece(4), { x: box.x + c, y: box.y + c, width: middleWidth, height: middleHeight });
-  fillTiled(ctx, piece(5), { x: right, y: box.y + c, width: c, height: middleHeight });
-  ctx.drawImage(piece(6), box.x, bottom);
-  fillTiled(ctx, piece(7), { x: box.x + c, y: bottom, width: middleWidth, height: c });
-  ctx.drawImage(piece(8), right, bottom);
 }

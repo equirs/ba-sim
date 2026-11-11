@@ -1,5 +1,6 @@
 import { emptyBag } from "./cannon/egg-pickup";
 import { shootEgg } from "./cannon/shoot";
+import { pickStyle, takeOff, toggleSpec, wield } from "./combat/wield";
 import type { Command } from "./commands";
 import { destroy, drop } from "./defender-actions";
 import { answerDestroyConfirm, closeDestroyConfirm } from "./destroy-confirm";
@@ -52,6 +53,18 @@ export function applyCommand(game: Game, player: Player, command: Command): void
       break;
     case "toggle-run":
       player.running = !player.running;
+      break;
+    case "wield":
+      wield(player, command.slot);
+      break;
+    case "remove":
+      takeOff(game, player, command.slot);
+      break;
+    case "toggle-spec":
+      toggleSpec(game, player);
+      break;
+    case "attack-style":
+      pickStyle(player, command.button);
       break;
   }
 }

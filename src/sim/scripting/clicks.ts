@@ -64,7 +64,7 @@ export class Clicks implements BaSim.Clicks {
   }
 
   attack({ kind, id }: { readonly kind: CombatKind; readonly id: number }): Command {
-    return { type: "interact", target: { kind: "attack", npc: kind, id } };
+    return { type: "interact", target: { kind: "attack", npc: kind, id, standIn: true } };
   }
 
   convertEggs(): Command {

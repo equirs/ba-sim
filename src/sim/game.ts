@@ -1,16 +1,15 @@
-import { applyCommand, applyStall } from "./apply-command";
 import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
-import { waveCalls, type ForcedCalls, type WaveCalls } from "./calls";
+import { waveCalls, type AttackStyle, type ForcedCalls, type WaveCalls } from "./calls";
+import { AttackHits } from "./combat/attack-hits";
+import { readInput, takePlayerTurn } from "./player-turn";
 import { Cannon } from "./cannon/cannon";
-import type { Command, TrapName } from "./commands";
+import type { TrapName } from "./commands";
 import { InputQueue, type Controller } from "./controller";
-import { finishActivity } from "./defender-actions";
 import { GroundItems } from "./ground-items";
 import { Healer } from "./healers/healer";
 import { tickHealer } from "./healers/healer-ai";
 import type { HealerControl } from "./healers/healer-control";
 import { Healers } from "./healers/healers";
-import { isLostWhileHeld, landsBeforeClicks, tryInteract } from "./interactions";
 import { type EggItem, type Food, type ItemKind, type PoisonFood } from "./items";
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
@@ -33,7 +32,6 @@ import { npcsBySpawn } from "./npc-order";
 import type { StallName } from "./stalls";
 import { Trap } from "./trap";
 import { healerCounts, runnerCounts } from "./waves";
-import { finishDestroy } from "./destroy-confirm";
 
 export interface GameOptions {
   readonly wave: number;
@@ -86,6 +84,7 @@ const PID_RNG_SALT = 0x504944;
 const CANNON_RNG_SALT = 0x43414e;
 const COMBAT_RNG_SALT = 0x434f4d;
 const EGG_RNG_SALT = 0x454747;
+const ATTACK_RNG_SALT = 0x415452;
 
 /** The state of one wave, advanced one 600ms game tick at a time. */
 export class Game {
@@ -120,6 +119,10 @@ export class Game {
   readonly eggDrops = new EggDrops();
   /** The egg color called for the collector. */
   eggCall: EggItem;
+  /** The style called for the attackers. */
+  attackCall: AttackStyle;
+  /** The players' hits on their way to fighters and rangers. */
+  readonly attacks: AttackHits;
   private readonly heldDeathMessages = new HeldDeathMessages();
   /** The scroller's latest stall, which may be over. */
   scrollerStall: StallName | null = null;
@@ -143,6 +146,8 @@ export class Game {
     this.call = this.calls.defender.next();
     this.poisonCall = this.calls.healer.next();
     this.eggCall = this.calls.collector.next();
+    this.attackCall = this.calls.attacker.next();
+    this.attacks = new AttackHits(new Rng(options.seed ^ ATTACK_RNG_SALT));
     this.healerRng = new Rng(options.seed ^ HEALER_RNG_SALT);
     this.cannonRng = new Rng(options.seed ^ CANNON_RNG_SALT);
     this.combatRng = new Rng(options.seed ^ COMBAT_RNG_SALT);
@@ -215,7 +220,7 @@ export class Game {
    */
   tick(): void {
     this.ticks++;
-    const commands = new Map(this.participants.map((seat) => [seat, this.readInput(seat)]));
+    const commands = new Map(this.participants.map((seat) => [seat, readInput(this, seat)]));
     this.cannon.land(this);
     this.tickNpcs();
     const turns = this.turns.sorted(this.participants, this.ticks);
@@ -224,7 +229,7 @@ export class Game {
       if (seat === scroller) {
         this.runWaveEvents();
       }
-      this.tickParticipant(seat.player, commands.get(seat)!);
+      takePlayerTurn(this, seat.player, commands.get(seat)!);
     }
     this.participants.forEach(({ player }) => player.settleFacing());
     this.updateNpcViews();
@@ -242,6 +247,7 @@ export class Game {
       this.call = this.calls.defender.next();
       this.poisonCall = this.calls.healer.next();
       this.eggCall = this.calls.collector.next();
+      this.attackCall = this.calls.attacker.next();
     }
     if (spawn) {
       if (this.allPenanceDead()) {
@@ -290,6 +296,7 @@ export class Game {
     this.eggDrops.tickDepartures(this);
     this.runners.removeDeparted(this);
     this.healers.removeDeparted();
+    this.attacks.land(this.ticks, this.attackCall);
     for (const group of Object.values(this.combat)) {
       group.list.forEach((npc) => tickCombatNpc(this, group, npc));
       group.tickDeaths(this);
@@ -304,63 +311,6 @@ export class Game {
 
   private npcsBySpawn(): (Runner | Healer)[] {
     return npcsBySpawn(this.runners.list, this.healers.list);
-  }
-
-  // applies inventory clicks and stalls at once, drops landing where the player stands, and returns the rest for the
-  // player's turn
-  private readInput({ player, controller, scroller }: Participant): Command[] {
-    const commands = controller.takeCommands(this, player);
-    finishDestroy(this, player);
-    const appliesAtOnce = (command: Command) =>
-      ["drop", "destroy", "confirm-destroy", "swap", "stall", "empty-bag"].includes(command.type);
-    for (const command of commands.filter(appliesAtOnce)) {
-      // a stall freezes the player at once, so later clicks are dropped
-      if (this.acceptsInput(player)) {
-        if (command.type === "stall") {
-          applyStall(this, player, command.stall, scroller);
-        } else {
-          applyCommand(this, player, command);
-        }
-      }
-    }
-    return commands.filter((command) => !appliesAtOnce(command));
-  }
-
-  // a repairing or stalled player ignores clicks, through the tick the activity finishes
-  private acceptsInput(player: Player): boolean {
-    return player.activity === null;
-  }
-
-  private tickParticipant(player: Player, commands: readonly Command[]): void {
-    player.beginTick();
-    if (player.activity === null && player.stallTicks === 0 && landsBeforeClicks(this, player)) {
-      const pending = player.interaction;
-      tryInteract(this, player);
-      if (player.interaction !== pending) {
-        player.heldOn = this.ticks;
-      }
-    }
-    player.arriving = false;
-    if (player.activity !== null) {
-      // a busy player ignores everything but the run toggle
-      commands
-        .filter((command) => command.type === "toggle-run")
-        .forEach((command) => applyCommand(this, player, command));
-      if (this.ticks >= player.activity.finishesOn) {
-        finishActivity(this, player);
-      }
-      return;
-    }
-    const lost = (command: Command) =>
-      player.heldOn === this.ticks && command.type === "interact" && isLostWhileHeld(command.target);
-    commands.filter((command) => !lost(command)).forEach((command) => applyCommand(this, player, command));
-    if (player.holdForStall()) {
-      return;
-    }
-    tryInteract(this, player);
-    if (player.heldOn !== this.ticks) {
-      player.move(this.map);
-    }
   }
 
   private spawnLogs(): void {

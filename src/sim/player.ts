@@ -6,6 +6,8 @@ import { findPath } from "./pathing";
 import { sameTile, type Tile } from "./tile";
 import type { Trap } from "./trap";
 import type { DestroyConfirm } from "./destroy-confirm";
+import { Equipment } from "./combat/equipment";
+import { SpecialAttack } from "./combat/special-attack";
 
 /** An action animation, which teammates see too. A reach is a pickup from an adjacent tile. */
 export type PlayerAnimation = { readonly kind: ActionAnimation; readonly tick: number };
@@ -41,6 +43,10 @@ export class Player {
   /** The tick the player last cast alchemy, which reopens the client's spellbook tab. */
   alchedOn: number | null = null;
   readonly inventory = new Inventory();
+  readonly equipment = new Equipment();
+  /** The combat tab button picked, from 0 at the top left. A bow starts on rapid. */
+  attackStyle = 1;
+  readonly spec = new SpecialAttack();
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
   /** The egg launcher whose menu the player has open, if any. */

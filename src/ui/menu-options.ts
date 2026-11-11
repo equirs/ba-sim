@@ -1,7 +1,7 @@
 import type { ClickTarget } from "../render/view";
 import type { AlchSpell, Command, TrapName, UseOn, Target as InteractTarget } from "../sim/commands";
 import type { Game } from "../sim/game";
-import { isFood, isPoisonFood, ITEM_NAMES, type ItemKind } from "../sim/items";
+import { isArmour, isFood, isGear, isPoisonFood, ITEM_NAMES, type ItemKind } from "../sim/items";
 import type { Tile } from "../sim/tile";
 import type { HealerInfoOptions } from "../render/healer-info";
 import {
@@ -150,6 +150,11 @@ export function itemOptions(
   if (item === "collection-bag") {
     return [{ action: "Empty", target: { name: ITEM_NAMES[item], kind: "item" }, command: { type: "empty-bag" } }];
   }
+  return heldItemOptions(item, slot, shift);
+}
+
+// an item's own options, with shift putting Destroy first where it has one
+function heldItemOptions(item: ItemKind, slot: number, shift: boolean): MenuOption[] {
   const target = { name: ITEM_NAMES[item], kind: "item" } as const;
   const use: MenuOption = { action: "Use", target, command: null, useSlot: slot };
   const drop: MenuOption = { action: "Drop", target, command: { type: "drop", slot } };
@@ -162,6 +167,10 @@ export function itemOptions(
   }
   if (asksToDestroy(item)) {
     return [use, destroy];
+  }
+  if (isGear(item)) {
+    const action = isArmour(item) ? "Wear" : "Wield";
+    return [{ action, target, command: { type: "wield", slot } }, use, drop];
   }
   return [use, drop];
 }

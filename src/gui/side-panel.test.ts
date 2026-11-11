@@ -30,10 +30,12 @@ describe("classic side panel", () => {
     expect(slotAt(layout, { x: x + 10, y: y + 10 })).toBeNull();
   });
 
-  it("finds the inventory and emotes tab icons", () => {
+  it("finds the tab icons the sim has", () => {
+    expect(tabAt(layout, { x: x + 4, y })).toBe("combat");
     expect(tabAt(layout, { x: x + 104, y })).toBe("inventory");
+    expect(tabAt(layout, { x: x + 137, y })).toBe("equipment");
     expect(tabAt(layout, { x: x + 170, y: y + 298 + 35 })).toBe("emotes");
-    expect(tabAt(layout, { x: x + 4, y })).toBeNull();
+    expect(tabAt(layout, { x: x + 38, y })).toBeNull();
   });
 });
 

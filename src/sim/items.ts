@@ -15,7 +15,29 @@ export type EggItem = (typeof EGG_ITEMS)[number];
 export const ARROWS = ["bullet-arrow", "field-arrow", "blunt-arrow", "barbed-arrow"] as const;
 export type Arrow = (typeof ARROWS)[number];
 
+/** The attacker's weapons. */
+export const WEAPONS = ["3rd-age-bow", "venator-bow", "dark-bow", "magic-shortbow-i", "dragon-claws"] as const;
+export type WeaponKind = (typeof WEAPONS)[number];
+
+/** The attacker's worn gear, other than weapons and arrows. */
+export const ARMOUR = [
+  "void-ranger-helm",
+  "void-melee-helm",
+  "elite-void-top",
+  "elite-void-robe",
+  "void-knight-gloves",
+  "amulet-of-rancour",
+  "infernal-max-cape",
+  "avernic-treads-max",
+  "ultor-ring",
+] as const;
+export type ArmourKind = (typeof ARMOUR)[number];
+
+/** Items worn in an equipment slot. */
+export type GearKind = WeaponKind | ArmourKind | Arrow;
+
 export type ItemKind =
+  | GearKind
   | Food
   | PoisonFood
   | "horn"
@@ -24,7 +46,6 @@ export type ItemKind =
   | "logs"
   | "hammer"
   | EggItem
-  | Arrow
   | "collector-horn"
   | "collection-bag";
 
@@ -48,6 +69,20 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "blunt-arrow": "Blunt arrow",
   "barbed-arrow": "Barbed arrow",
   "collector-horn": "Collector horn",
+  "3rd-age-bow": "3rd age bow",
+  "venator-bow": "Venator bow",
+  "dark-bow": "Dark bow",
+  "magic-shortbow-i": "Magic shortbow (i)",
+  "dragon-claws": "Dragon claws",
+  "void-ranger-helm": "Void ranger helm",
+  "void-melee-helm": "Void melee helm",
+  "elite-void-top": "Elite void top",
+  "elite-void-robe": "Elite void robe",
+  "void-knight-gloves": "Void knight gloves",
+  "amulet-of-rancour": "Amulet of rancour",
+  "infernal-max-cape": "Infernal max cape",
+  "avernic-treads-max": "Avernic treads (max)",
+  "ultor-ring": "Ultor ring",
   "collection-bag": "Collection bag",
 };
 
@@ -66,4 +101,22 @@ export function isFood(kind: ItemKind): kind is Food {
 
 export function isPoisonFood(kind: ItemKind): kind is PoisonFood {
   return (POISON_FOODS as readonly string[]).includes(kind);
+}
+
+export function isArrow(kind: ItemKind): kind is Arrow {
+  return (ARROWS as readonly string[]).includes(kind);
+}
+
+export function isGear(kind: ItemKind): kind is GearKind {
+  return isArrow(kind) || [...WEAPONS, ...ARMOUR].some((gear) => gear === kind);
+}
+
+/** Returns whether the item stacks in one slot, as the attacker's arrows do. */
+export function isStackable(kind: ItemKind): boolean {
+  return isArrow(kind);
+}
+
+/** Returns whether the item is worn rather than wielded, so its menu says Wear. */
+export function isArmour(kind: ItemKind): kind is ArmourKind {
+  return (ARMOUR as readonly string[]).includes(kind);
 }

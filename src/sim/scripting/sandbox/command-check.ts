@@ -1,4 +1,5 @@
 import { EGG_COLORS } from "../../cannon/cannon";
+import { EQUIPMENT_SLOTS } from "../../combat/gear";
 import type { Command, Target, UseOn } from "../../commands";
 import { INVENTORY_SIZE } from "../../inventory";
 import { FOODS, ITEM_NAMES, POISON_FOODS } from "../../items";
@@ -27,6 +28,10 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   stall: (command) => typeof command.stall === "string" && Object.hasOwn(STALLS, command.stall),
   fire: (command) => isEggColor(command.egg) && (command.at === "runner" || command.at === "healer"),
   "close-launcher": () => true,
+  wield: (command) => isSlot(command.slot),
+  remove: (command) => (EQUIPMENT_SLOTS as readonly unknown[]).includes(command.slot),
+  "toggle-spec": () => true,
+  "attack-style": (command) => Number.isInteger(command.button),
   emote: () => true,
   "toggle-run": () => true,
 };

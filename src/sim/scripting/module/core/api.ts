@@ -42,7 +42,23 @@ export type ItemKind =
   | "blunt-arrow"
   | "barbed-arrow"
   | "collector-horn"
-  | "collection-bag";
+  | "collection-bag"
+  | WeaponKind
+  | "void-ranger-helm"
+  | "void-melee-helm"
+  | "elite-void-top"
+  | "elite-void-robe"
+  | "void-knight-gloves"
+  | "amulet-of-rancour"
+  | "infernal-max-cape"
+  | "avernic-treads-max"
+  | "ultor-ring";
+
+export type EquipmentSlot =
+  "head" | "cape" | "neck" | "weapon" | "body" | "shield" | "legs" | "hands" | "feet" | "ring" | "ammo";
+
+/** The attacker's weapons. */
+export type WeaponKind = "3rd-age-bow" | "venator-bow" | "dark-bow" | "magic-shortbow-i" | "dragon-claws";
 
 /** A direction a runner can move freely in, away from the trail. */
 export type Direction = "south" | "west" | "east";
@@ -107,8 +123,8 @@ export type Target =
   /** The collector converter, which changes the color of the eggs held. */
   | { readonly kind: "converter" }
   | { readonly kind: "attacker-dispenser" }
-  /** A placeholder for combat: a shot that always kills the fighter or ranger, given arrows. */
-  | { readonly kind: "attack"; readonly npc: CombatKind; readonly id: number }
+  /** Attacks a fighter or ranger until it dies. A stand-in attack kills it with one shot, given arrows. */
+  | { readonly kind: "attack"; readonly npc: CombatKind; readonly id: number; readonly standIn?: boolean }
   /** Using an item that has no effect on the target, e.g. worms on a teammate. */
   | { readonly kind: "use"; readonly item: ItemKind; readonly on: UseOn };
 
@@ -151,6 +167,14 @@ export type Command =
   | { readonly type: "fire"; readonly egg: EggColor; readonly at: EggAim }
   /** Closes the launcher's menu with its close button. */
   | { readonly type: "close-launcher" }
+  /** Wears the gear in the inventory slot. An attack this tick still uses what was worn before. */
+  | { readonly type: "wield"; readonly slot: number }
+  /** Moves the worn item into the inventory. */
+  | { readonly type: "remove"; readonly slot: EquipmentSlot }
+  /** Lights or unlights the spec bar. */
+  | { readonly type: "toggle-spec" }
+  /** Picks a combat tab button, from 0 at the top left. */
+  | { readonly type: "attack-style"; readonly button: number }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" };
@@ -330,7 +354,7 @@ export interface Clicks {
   emptyBag(): Command;
   /** Returns a click that walks to the attacker item machine and takes arrows. */
   takeArrows(): Command;
-  /** Returns a click that walks into range of a fighter or ranger and kills it, given arrows. */
+  /** Returns a stand-in attack, which walks into range of a fighter or ranger and kills it with one shot, given arrows. */
   attack(npc: CombatNpcView): Command;
   /** Returns a click that walks to the collector converter and converts the eggs held. */
   convertEggs(): Command;

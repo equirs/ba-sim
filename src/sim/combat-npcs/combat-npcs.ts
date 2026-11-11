@@ -2,7 +2,7 @@ import { FIGHTER_SPAWN, RANGER_SPAWN } from "../arena-layout";
 import type { Game } from "../game";
 import { waveStamp } from "../schedule";
 import type { Tile } from "../tile";
-import { fighterCounts, rangerCounts, type HealerCounts } from "../waves";
+import { fighterCounts, rangerCounts, type CombatCounts } from "../waves";
 import { CombatNpc, type CombatKind } from "./combat-npc";
 
 // a dying npc stands still this long before its death animation starts (healer logs: 38 of 38 that last stepped a tick
@@ -24,7 +24,7 @@ export class CombatNpcs {
 
   constructor(
     readonly kind: CombatKind,
-    readonly counts: HealerCounts,
+    readonly counts: CombatCounts,
     private readonly spawnTile: Tile,
   ) {
     // a wave with none has none left to kill
@@ -39,6 +39,7 @@ export class CombatNpcs {
         new CombatNpc(this.kind, this.spawned, {
           tile: this.spawnTile,
           hitpoints: this.counts.hitpoints,
+          defence: this.counts.defence,
           tick: game.ticks,
         }),
       );
@@ -87,7 +88,7 @@ export class CombatNpcs {
 
 /** Returns the wave's fighters and rangers, or none when they are switched off. */
 export function combatGroups(wave: number, spawn: boolean): Record<CombatKind, CombatNpcs> {
-  const counts = (all: HealerCounts) => (spawn ? all : { ...all, cap: 0, total: 0 });
+  const counts = (all: CombatCounts) => (spawn ? all : { ...all, cap: 0, total: 0 });
   return {
     fighter: new CombatNpcs("fighter", counts(fighterCounts(wave)), FIGHTER_SPAWN),
     ranger: new CombatNpcs("ranger", counts(rangerCounts(wave)), RANGER_SPAWN),

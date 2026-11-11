@@ -7,24 +7,17 @@ import type { Player } from "../player";
 import { tilesNextTo } from "../reach";
 import { chebyshev } from "../tile";
 
-// A placeholder for combat: with arrows, every attack is a killing blow from as far as a 3rd age bow reaches.
+// The presets' stand-in for combat until they play real attacks: with arrows, every attack is a killing blow from as
+// far as a 3rd age bow reaches.
 const ATTACK_RANGE = 9;
 const ATTACK_COOLDOWN_TICKS = 3;
 
-/** Takes the attacker's arrows from their item machine, once. */
-export function takeArrows(game: Game, player: Player): void {
-  if (player.inventory.count(ARROWS[0]) === 0) {
-    ARROWS.forEach((arrow) => player.inventory.add(arrow));
-    game.message("You take a selection of arrows from the dispenser.", player);
-  }
-}
-
 function hasArrows(player: Player): boolean {
-  return ARROWS.some((arrow) => player.inventory.count(arrow) > 0);
+  return player.equipment.ammo !== null || ARROWS.some((arrow) => player.inventory.count(arrow) > 0);
 }
 
 /** Walks into range of the npc, then kills it once the player's attack is ready. */
-export function tryAttack(game: Game, player: Player, target: Extract<Target, { kind: "attack" }>): void {
+export function tryStandInAttack(game: Game, player: Player, target: Extract<Target, { kind: "attack" }>): void {
   const group = game.combat[target.npc];
   const npc = group.living(target.id);
   if (npc === undefined || !hasArrows(player)) {

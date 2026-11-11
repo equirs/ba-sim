@@ -1,71 +1,554 @@
 [
-  {"name": "Lumbridge Home Teleport", "description": "Requires no runes - recharge time 30 mins. Warning: This spell takes a long time to cast and will be interrupted by combat.", "level": 0, "type": "teleport", "needsRunes": false, "icons": {"on": 356, "off": 406, "largeOn": 1802, "largeOff": 1882}},
-  {"name": "Minigame Teleport", "description": "Requires no runes - recharge time 20 mins. Warning: This spell takes a long time to cast and will be interrupted by combat.", "level": 0, "type": "teleport", "needsRunes": false, "icons": {"on": 7479, "off": 7504, "largeOn": 1808, "largeOff": 1888}},
-  {"name": "Wind Strike", "description": "A basic Air missile", "level": 1, "type": "combat", "needsRunes": true, "icons": {"on": 15, "off": 65, "largeOn": 0, "largeOff": 1812}},
-  {"name": "Confuse", "description": "Reduces your opponent's attack by 5%", "level": 3, "type": "combat", "needsRunes": true, "icons": {"on": 16, "off": 66, "largeOn": 1782, "largeOff": 1862}},
-  {"name": "Crossbow Bolt Enchantments", "description": "View the various crossbow bolt enchantment spells (4+ Magic required)", "level": 4, "type": "utility", "needsRunes": false, "icons": {"on": 358, "off": 408, "largeOn": 1797, "largeOff": 1877}},
-  {"name": "Water Strike", "description": "A basic Water missile", "level": 5, "type": "combat", "needsRunes": true, "icons": {"on": 17, "off": 67, "largeOn": 1, "largeOff": 1813}},
-  {"name": "Jewellery Enchantments", "description": "View the various jewellery enchantment spells (7+ Magic required)", "level": 7, "type": "utility", "needsRunes": false, "icons": {"on": 366, "off": 416, "largeOn": 1803, "largeOff": 1883}},
-  {"name": "Earth Strike", "description": "A basic Earth missile", "level": 9, "type": "combat", "needsRunes": true, "icons": {"on": 19, "off": 69, "largeOn": 2, "largeOff": 1814}},
-  {"name": "Weaken", "description": "Reduces your opponent's<br>strength by 5%", "level": 11, "type": "combat", "needsRunes": true, "icons": {"on": 20, "off": 70, "largeOn": 1783, "largeOff": 1863}},
-  {"name": "Fire Strike", "description": "A basic Fire missile", "level": 13, "type": "combat", "needsRunes": true, "icons": {"on": 21, "off": 71, "largeOn": 3, "largeOff": 1815}},
-  {"name": "Bones to Bananas", "description": "Changes held bones into bananas", "level": 15, "type": "utility", "needsRunes": true, "icons": {"on": 22, "off": 72, "largeOn": 1777, "largeOff": 1857}},
-  {"name": "Wind Bolt", "description": "A low level Air missile", "level": 17, "type": "combat", "needsRunes": true, "icons": {"on": 23, "off": 73, "largeOn": 5, "largeOff": 1816}},
-  {"name": "Curse", "description": "Reduces your opponent's<br>defence by 5%", "level": 19, "type": "combat", "needsRunes": true, "icons": {"on": 24, "off": 74, "largeOn": 1784, "largeOff": 1864}},
-  {"name": "Bind", "description": "Holds your opponent for 5 seconds", "level": 20, "type": "combat", "needsRunes": true, "icons": {"on": 319, "off": 369, "largeOn": 1788, "largeOff": 1868}},
-  {"name": "Low Level Alchemy", "description": "Converts an item into gold", "level": 21, "type": "utility", "needsRunes": true, "icons": {"on": 25, "off": 75, "largeOn": 1780, "largeOff": 1860}},
-  {"name": "Water Bolt", "description": "A low level Water missile", "level": 23, "type": "combat", "needsRunes": true, "icons": {"on": 26, "off": 76, "largeOn": 6, "largeOff": 1817}},
-  {"name": "Varrock Teleport", "description": "Teleports you to Varrock", "level": 25, "type": "teleport", "needsRunes": true, "icons": {"on": 27, "off": 77, "largeOn": 1752, "largeOff": 1832}},
-  {"name": "Earth Bolt", "description": "A low level Earth missile", "level": 29, "type": "combat", "needsRunes": true, "icons": {"on": 29, "off": 79, "largeOn": 7, "largeOff": 1818}},
-  {"name": "Lumbridge Teleport", "description": "Teleports you to Lumbridge", "level": 31, "type": "teleport", "needsRunes": true, "icons": {"on": 30, "off": 80, "largeOn": 1753, "largeOff": 1833}},
-  {"name": "Telekinetic Grab", "description": "Take an item you can see but can't reach", "level": 33, "type": "utility", "needsRunes": true, "icons": {"on": 31, "off": 81, "largeOn": 1778, "largeOff": 1858}},
-  {"name": "Fire Bolt", "description": "A low level Fire missile", "level": 35, "type": "combat", "needsRunes": true, "icons": {"on": 32, "off": 82, "largeOn": 8, "largeOff": 1819}},
-  {"name": "Falador Teleport", "description": "Teleports you to Falador", "level": 37, "type": "teleport", "needsRunes": true, "icons": {"on": 33, "off": 83, "largeOn": 1754, "largeOff": 1834}},
-  {"name": "Crumble Undead", "description": "Hits skeletons, ghosts, shades & zombies hard", "level": 39, "type": "combat", "needsRunes": true, "icons": {"on": 34, "off": 84, "largeOn": 1779, "largeOff": 1859}},
-  {"name": "Wind Blast", "description": "A medium level Air missile", "level": 41, "type": "combat", "needsRunes": true, "icons": {"on": 35, "off": 85, "largeOn": 9, "largeOff": 1820}},
-  {"name": "Monster Inspect", "description": "Inspect various statistics of a monster", "level": 42, "type": "utility", "needsRunes": true, "icons": {"on": 368, "off": 418, "largeOn": 1805, "largeOff": 1885}},
-  {"name": "Superheat Item", "description": "Smelt ore without a furnace", "level": 43, "type": "utility", "needsRunes": true, "icons": {"on": 36, "off": 86, "largeOn": 1800, "largeOff": 1880}},
-  {"name": "Camelot Teleport", "description": "Teleports you to Camelot", "level": 45, "type": "teleport", "needsRunes": true, "icons": {"on": 37, "off": 87, "largeOn": 1756, "largeOff": 1836}},
-  {"name": "Water Blast", "description": "A medium level Water missile", "level": 47, "type": "combat", "needsRunes": true, "icons": {"on": 38, "off": 88, "largeOn": 10, "largeOff": 1821}},
-  {"name": "Iban Blast", "description": "Summons the wrath of Iban", "level": 50, "type": "combat", "needsRunes": true, "icons": {"on": 53, "off": 103, "largeOn": 1772, "largeOff": 1852}},
-  {"name": "Snare", "description": "Holds your opponent for 10 seconds", "level": 50, "type": "combat", "needsRunes": true, "icons": {"on": 320, "off": 370, "largeOn": 1789, "largeOff": 1869}},
-  {"name": "Magic Dart", "description": "A magic dart of slaying", "level": 50, "type": "combat", "needsRunes": true, "icons": {"on": 324, "off": 374, "largeOn": 1798, "largeOff": 1878}},
-  {"name": "Ardougne Teleport", "description": "Teleports you to Ardougne", "level": 51, "type": "teleport", "needsRunes": true, "icons": {"on": 54, "off": 104, "largeOn": 1757, "largeOff": 1837}},
-  {"name": "Earth Blast", "description": "A medium level Earth missile", "level": 53, "type": "combat", "needsRunes": true, "icons": {"on": 40, "off": 90, "largeOn": 11, "largeOff": 1822}},
-  {"name": "High Level Alchemy", "description": "Converts an item into more gold", "level": 55, "type": "utility", "needsRunes": true, "icons": {"on": 41, "off": 91, "largeOn": 1781, "largeOff": 1861}},
-  {"name": "Charge Water Orb", "description": "Needs to be cast on a water obelisk", "level": 56, "type": "utility", "needsRunes": true, "icons": {"on": 42, "off": 92, "largeOn": 1793, "largeOff": 1873}},
-  {"name": "Summon Boat", "description": "Teleports your boat to the dock nearest you", "level": 56, "type": "teleport", "needsRunes": true, "icons": {"on": 6923, "off": 6948, "largeOn": 1807, "largeOff": 1887}},
-  {"name": "Watchtower Teleport", "description": "Teleports you to the Watchtower", "level": 58, "type": "teleport", "needsRunes": true, "icons": {"on": 55, "off": 105, "largeOn": 1758, "largeOff": 1838}},
-  {"name": "Fire Blast", "description": "A medium level Fire missile", "level": 59, "type": "combat", "needsRunes": true, "icons": {"on": 44, "off": 94, "largeOn": 13, "largeOff": 1823}},
-  {"name": "Charge Earth Orb", "description": "Needs to be cast on an earth obelisk", "level": 60, "type": "utility", "needsRunes": true, "icons": {"on": 45, "off": 95, "largeOn": 1794, "largeOff": 1874}},
-  {"name": "Bones to Peaches", "description": "Turns Bones into Peaches", "level": 60, "type": "utility", "needsRunes": true, "icons": {"on": 354, "off": 404, "largeOn": 1801, "largeOff": 1881}},
-  {"name": "Saradomin Strike", "description": "Summons the power of Saradomin", "level": 60, "type": "combat", "needsRunes": true, "icons": {"on": 61, "off": 111, "largeOn": 1775, "largeOff": 1855}},
-  {"name": "Claws of Guthix", "description": "Summons the power of Guthix", "level": 60, "type": "combat", "needsRunes": true, "icons": {"on": 60, "off": 110, "largeOn": 1774, "largeOff": 1854}},
-  {"name": "Flames of Zamorak", "description": "Summons the power of Zamorak", "level": 60, "type": "combat", "needsRunes": true, "icons": {"on": 59, "off": 109, "largeOn": 1773, "largeOff": 1853}},
-  {"name": "Trollheim Teleport", "description": "Teleports you to Trollheim", "level": 61, "type": "teleport", "needsRunes": true, "icons": {"on": 323, "off": 373, "largeOn": 1759, "largeOff": 1839}},
-  {"name": "Wind Wave", "description": "A high level Air missile", "level": 62, "type": "combat", "needsRunes": true, "icons": {"on": 46, "off": 96, "largeOn": 14, "largeOff": 1824}},
-  {"name": "Charge Fire Orb", "description": "Needs to be cast on a fire obelisk", "level": 63, "type": "utility", "needsRunes": true, "icons": {"on": 47, "off": 97, "largeOn": 1795, "largeOff": 1875}},
-  {"name": "Ape Atoll Teleport", "description": "Teleports you to Ape Atoll", "level": 64, "type": "teleport", "needsRunes": true, "icons": {"on": 357, "off": 407, "largeOn": 1760, "largeOff": 1840}},
-  {"name": "Water Wave", "description": "A high level Water missile", "level": 65, "type": "combat", "needsRunes": true, "icons": {"on": 48, "off": 98, "largeOn": 305, "largeOff": 1825}},
-  {"name": "Charge Air Orb", "description": "Needs to be cast on an air obelisk", "level": 66, "type": "utility", "needsRunes": true, "icons": {"on": 49, "off": 99, "largeOn": 1796, "largeOff": 1876}},
-  {"name": "Vulnerability", "description": "Reduces your opponent's defence by 10%", "level": 66, "type": "combat", "needsRunes": true, "icons": {"on": 56, "off": 106, "largeOn": 1785, "largeOff": 1865}},
-  {"name": "Teleport to House", "description": "Teleports you to your house", "level": 40, "type": "teleport", "needsRunes": true, "icons": {"on": 355, "off": 405, "largeOn": 1755, "largeOff": 1835}},
-  {"name": "Teleport to Boat", "description": "Teleports you to your boat", "level": 67, "type": "teleport", "needsRunes": true, "icons": {"on": 6922, "off": 6947, "largeOn": 1806, "largeOff": 1886}},
-  {"name": "Kourend Castle Teleport", "description": "Teleports you to Kourend Castle", "level": 48, "type": "teleport", "needsRunes": true, "icons": {"on": 360, "off": 410, "largeOn": 1761, "largeOff": 1841}},
-  {"name": "Earth Wave", "description": "A high level Earth missile", "level": 70, "type": "combat", "needsRunes": true, "icons": {"on": 51, "off": 101, "largeOn": 306, "largeOff": 1826}},
-  {"name": "Enfeeble", "description": "Reduces your opponent's strength by 10%", "level": 73, "type": "combat", "needsRunes": true, "icons": {"on": 57, "off": 107, "largeOn": 1786, "largeOff": 1866}},
-  {"name": "Teleother Lumbridge", "description": "Teleports target to Lumbridge", "level": 74, "type": "teleport", "needsRunes": true, "icons": {"on": 349, "off": 399, "largeOn": 1762, "largeOff": 1842}},
-  {"name": "Fire Wave", "description": "A high level Fire missile", "level": 75, "type": "combat", "needsRunes": true, "icons": {"on": 52, "off": 102, "largeOn": 307, "largeOff": 1827}},
-  {"name": "Entangle", "description": "Holds your opponent for 15 seconds", "level": 79, "type": "combat", "needsRunes": true, "icons": {"on": 321, "off": 371, "largeOn": 1790, "largeOff": 1870}},
-  {"name": "Stun", "description": "Reduces your opponent's attack by 10%", "level": 80, "type": "combat", "needsRunes": true, "icons": {"on": 58, "off": 108, "largeOn": 1787, "largeOff": 1867}},
-  {"name": "Charge", "description": "Temporarily increases the power<br>of the three arena spells when wearing Mage Arena capes", "level": 80, "type": "combat", "needsRunes": true, "icons": {"on": 322, "off": 372, "largeOn": 1776, "largeOff": 1856}},
-  {"name": "Wind Surge", "description": "A very high level Air missile", "level": 81, "type": "combat", "needsRunes": true, "icons": {"on": 362, "off": 412, "largeOn": 1098, "largeOff": 1828}},
-  {"name": "Teleother Falador", "description": "Teleports target to Falador", "level": 82, "type": "teleport", "needsRunes": true, "icons": {"on": 350, "off": 400, "largeOn": 1763, "largeOff": 1843}},
-  {"name": "Water Surge", "description": "A very high level Water missile", "level": 85, "type": "combat", "needsRunes": true, "icons": {"on": 363, "off": 413, "largeOn": 1099, "largeOff": 1829}},
-  {"name": "Tele Block", "description": "Stops your target from teleporting", "level": 85, "type": "combat", "needsRunes": true, "icons": {"on": 352, "off": 402, "largeOn": 1792, "largeOff": 1872}},
-  {"name": "Teleport to Target", "description": "Teleports you near your Target", "level": 85, "type": "teleport", "needsRunes": true, "icons": {"on": 359, "off": 409, "largeOn": 1799, "largeOff": 1879}},
-  {"name": "Teleother Camelot", "description": "Teleports target to Camelot", "level": 90, "type": "teleport", "needsRunes": true, "icons": {"on": 351, "off": 401, "largeOn": 1764, "largeOff": 1844}},
-  {"name": "Earth Surge", "description": "A very high level Earth missile", "level": 90, "type": "combat", "needsRunes": true, "icons": {"on": 364, "off": 414, "largeOn": 1100, "largeOff": 1830}},
-  {"name": "Fire Surge", "description": "A very high level Fire missile", "level": 95, "type": "combat", "needsRunes": true, "icons": {"on": 365, "off": 415, "largeOn": 1751, "largeOff": 1831}},
-  {"name": "Civitas illa Fortis Teleport", "description": "Teleports you to Civitas illa Fortis", "level": 54, "type": "teleport", "needsRunes": true, "icons": {"on": 367, "off": 417, "largeOn": 1804, "largeOff": 1884}}
+  {
+    "name": "Lumbridge Home Teleport",
+    "description": "Requires no runes - recharge time 30 mins. Warning: This spell takes a long time to cast and will be interrupted by combat.",
+    "level": 0,
+    "type": "teleport",
+    "needsRunes": false,
+    "icons": { "on": 356, "off": 406, "largeOn": 1802, "largeOff": 1882 }
+  },
+  {
+    "name": "Minigame Teleport",
+    "description": "Requires no runes - recharge time 20 mins. Warning: This spell takes a long time to cast and will be interrupted by combat.",
+    "level": 0,
+    "type": "teleport",
+    "needsRunes": false,
+    "icons": { "on": 7479, "off": 7504, "largeOn": 1808, "largeOff": 1888 }
+  },
+  {
+    "name": "Wind Strike",
+    "description": "A basic Air missile",
+    "level": 1,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 15, "off": 65, "largeOn": 0, "largeOff": 1812 }
+  },
+  {
+    "name": "Confuse",
+    "description": "Reduces your opponent's attack by 5%",
+    "level": 3,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 16, "off": 66, "largeOn": 1782, "largeOff": 1862 }
+  },
+  {
+    "name": "Crossbow Bolt Enchantments",
+    "description": "View the various crossbow bolt enchantment spells (4+ Magic required)",
+    "level": 4,
+    "type": "utility",
+    "needsRunes": false,
+    "icons": { "on": 358, "off": 408, "largeOn": 1797, "largeOff": 1877 }
+  },
+  {
+    "name": "Water Strike",
+    "description": "A basic Water missile",
+    "level": 5,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 17, "off": 67, "largeOn": 1, "largeOff": 1813 }
+  },
+  {
+    "name": "Jewellery Enchantments",
+    "description": "View the various jewellery enchantment spells (7+ Magic required)",
+    "level": 7,
+    "type": "utility",
+    "needsRunes": false,
+    "icons": { "on": 366, "off": 416, "largeOn": 1803, "largeOff": 1883 }
+  },
+  {
+    "name": "Earth Strike",
+    "description": "A basic Earth missile",
+    "level": 9,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 19, "off": 69, "largeOn": 2, "largeOff": 1814 }
+  },
+  {
+    "name": "Weaken",
+    "description": "Reduces your opponent's<br>strength by 5%",
+    "level": 11,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 20, "off": 70, "largeOn": 1783, "largeOff": 1863 }
+  },
+  {
+    "name": "Fire Strike",
+    "description": "A basic Fire missile",
+    "level": 13,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 21, "off": 71, "largeOn": 3, "largeOff": 1815 }
+  },
+  {
+    "name": "Bones to Bananas",
+    "description": "Changes held bones into bananas",
+    "level": 15,
+    "type": "utility",
+    "needsRunes": true,
+    "icons": { "on": 22, "off": 72, "largeOn": 1777, "largeOff": 1857 }
+  },
+  {
+    "name": "Wind Bolt",
+    "description": "A low level Air missile",
+    "level": 17,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 23, "off": 73, "largeOn": 5, "largeOff": 1816 }
+  },
+  {
+    "name": "Curse",
+    "description": "Reduces your opponent's<br>defence by 5%",
+    "level": 19,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 24, "off": 74, "largeOn": 1784, "largeOff": 1864 }
+  },
+  {
+    "name": "Bind",
+    "description": "Holds your opponent for 5 seconds",
+    "level": 20,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 319, "off": 369, "largeOn": 1788, "largeOff": 1868 }
+  },
+  {
+    "name": "Low Level Alchemy",
+    "description": "Converts an item into gold",
+    "level": 21,
+    "type": "utility",
+    "needsRunes": true,
+    "icons": { "on": 25, "off": 75, "largeOn": 1780, "largeOff": 1860 }
+  },
+  {
+    "name": "Water Bolt",
+    "description": "A low level Water missile",
+    "level": 23,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 26, "off": 76, "largeOn": 6, "largeOff": 1817 }
+  },
+  {
+    "name": "Varrock Teleport",
+    "description": "Teleports you to Varrock",
+    "level": 25,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 27, "off": 77, "largeOn": 1752, "largeOff": 1832 }
+  },
+  {
+    "name": "Earth Bolt",
+    "description": "A low level Earth missile",
+    "level": 29,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 29, "off": 79, "largeOn": 7, "largeOff": 1818 }
+  },
+  {
+    "name": "Lumbridge Teleport",
+    "description": "Teleports you to Lumbridge",
+    "level": 31,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 30, "off": 80, "largeOn": 1753, "largeOff": 1833 }
+  },
+  {
+    "name": "Telekinetic Grab",
+    "description": "Take an item you can see but can't reach",
+    "level": 33,
+    "type": "utility",
+    "needsRunes": true,
+    "icons": { "on": 31, "off": 81, "largeOn": 1778, "largeOff": 1858 }
+  },
+  {
+    "name": "Fire Bolt",
+    "description": "A low level Fire missile",
+    "level": 35,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 32, "off": 82, "largeOn": 8, "largeOff": 1819 }
+  },
+  {
+    "name": "Falador Teleport",
+    "description": "Teleports you to Falador",
+    "level": 37,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 33, "off": 83, "largeOn": 1754, "largeOff": 1834 }
+  },
+  {
+    "name": "Crumble Undead",
+    "description": "Hits skeletons, ghosts, shades & zombies hard",
+    "level": 39,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 34, "off": 84, "largeOn": 1779, "largeOff": 1859 }
+  },
+  {
+    "name": "Wind Blast",
+    "description": "A medium level Air missile",
+    "level": 41,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 35, "off": 85, "largeOn": 9, "largeOff": 1820 }
+  },
+  {
+    "name": "Monster Inspect",
+    "description": "Inspect various statistics of a monster",
+    "level": 42,
+    "type": "utility",
+    "needsRunes": true,
+    "icons": { "on": 368, "off": 418, "largeOn": 1805, "largeOff": 1885 }
+  },
+  {
+    "name": "Superheat Item",
+    "description": "Smelt ore without a furnace",
+    "level": 43,
+    "type": "utility",
+    "needsRunes": true,
+    "icons": { "on": 36, "off": 86, "largeOn": 1800, "largeOff": 1880 }
+  },
+  {
+    "name": "Camelot Teleport",
+    "description": "Teleports you to Camelot",
+    "level": 45,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 37, "off": 87, "largeOn": 1756, "largeOff": 1836 }
+  },
+  {
+    "name": "Water Blast",
+    "description": "A medium level Water missile",
+    "level": 47,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 38, "off": 88, "largeOn": 10, "largeOff": 1821 }
+  },
+  {
+    "name": "Iban Blast",
+    "description": "Summons the wrath of Iban",
+    "level": 50,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 53, "off": 103, "largeOn": 1772, "largeOff": 1852 }
+  },
+  {
+    "name": "Snare",
+    "description": "Holds your opponent for 10 seconds",
+    "level": 50,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 320, "off": 370, "largeOn": 1789, "largeOff": 1869 }
+  },
+  {
+    "name": "Magic Dart",
+    "description": "A magic dart of slaying",
+    "level": 50,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 324, "off": 374, "largeOn": 1798, "largeOff": 1878 }
+  },
+  {
+    "name": "Ardougne Teleport",
+    "description": "Teleports you to Ardougne",
+    "level": 51,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 54, "off": 104, "largeOn": 1757, "largeOff": 1837 }
+  },
+  {
+    "name": "Earth Blast",
+    "description": "A medium level Earth missile",
+    "level": 53,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 40, "off": 90, "largeOn": 11, "largeOff": 1822 }
+  },
+  {
+    "name": "High Level Alchemy",
+    "description": "Converts an item into more gold",
+    "level": 55,
+    "type": "utility",
+    "needsRunes": true,
+    "icons": { "on": 41, "off": 91, "largeOn": 1781, "largeOff": 1861 }
+  },
+  {
+    "name": "Charge Water Orb",
+    "description": "Needs to be cast on a water obelisk",
+    "level": 56,
+    "type": "utility",
+    "needsRunes": true,
+    "icons": { "on": 42, "off": 92, "largeOn": 1793, "largeOff": 1873 }
+  },
+  {
+    "name": "Summon Boat",
+    "description": "Teleports your boat to the dock nearest you",
+    "level": 56,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 6923, "off": 6948, "largeOn": 1807, "largeOff": 1887 }
+  },
+  {
+    "name": "Watchtower Teleport",
+    "description": "Teleports you to the Watchtower",
+    "level": 58,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 55, "off": 105, "largeOn": 1758, "largeOff": 1838 }
+  },
+  {
+    "name": "Fire Blast",
+    "description": "A medium level Fire missile",
+    "level": 59,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 44, "off": 94, "largeOn": 13, "largeOff": 1823 }
+  },
+  {
+    "name": "Charge Earth Orb",
+    "description": "Needs to be cast on an earth obelisk",
+    "level": 60,
+    "type": "utility",
+    "needsRunes": true,
+    "icons": { "on": 45, "off": 95, "largeOn": 1794, "largeOff": 1874 }
+  },
+  {
+    "name": "Bones to Peaches",
+    "description": "Turns Bones into Peaches",
+    "level": 60,
+    "type": "utility",
+    "needsRunes": true,
+    "icons": { "on": 354, "off": 404, "largeOn": 1801, "largeOff": 1881 }
+  },
+  {
+    "name": "Saradomin Strike",
+    "description": "Summons the power of Saradomin",
+    "level": 60,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 61, "off": 111, "largeOn": 1775, "largeOff": 1855 }
+  },
+  {
+    "name": "Claws of Guthix",
+    "description": "Summons the power of Guthix",
+    "level": 60,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 60, "off": 110, "largeOn": 1774, "largeOff": 1854 }
+  },
+  {
+    "name": "Flames of Zamorak",
+    "description": "Summons the power of Zamorak",
+    "level": 60,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 59, "off": 109, "largeOn": 1773, "largeOff": 1853 }
+  },
+  {
+    "name": "Trollheim Teleport",
+    "description": "Teleports you to Trollheim",
+    "level": 61,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 323, "off": 373, "largeOn": 1759, "largeOff": 1839 }
+  },
+  {
+    "name": "Wind Wave",
+    "description": "A high level Air missile",
+    "level": 62,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 46, "off": 96, "largeOn": 14, "largeOff": 1824 }
+  },
+  {
+    "name": "Charge Fire Orb",
+    "description": "Needs to be cast on a fire obelisk",
+    "level": 63,
+    "type": "utility",
+    "needsRunes": true,
+    "icons": { "on": 47, "off": 97, "largeOn": 1795, "largeOff": 1875 }
+  },
+  {
+    "name": "Ape Atoll Teleport",
+    "description": "Teleports you to Ape Atoll",
+    "level": 64,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 357, "off": 407, "largeOn": 1760, "largeOff": 1840 }
+  },
+  {
+    "name": "Water Wave",
+    "description": "A high level Water missile",
+    "level": 65,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 48, "off": 98, "largeOn": 305, "largeOff": 1825 }
+  },
+  {
+    "name": "Charge Air Orb",
+    "description": "Needs to be cast on an air obelisk",
+    "level": 66,
+    "type": "utility",
+    "needsRunes": true,
+    "icons": { "on": 49, "off": 99, "largeOn": 1796, "largeOff": 1876 }
+  },
+  {
+    "name": "Vulnerability",
+    "description": "Reduces your opponent's defence by 10%",
+    "level": 66,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 56, "off": 106, "largeOn": 1785, "largeOff": 1865 }
+  },
+  {
+    "name": "Teleport to House",
+    "description": "Teleports you to your house",
+    "level": 40,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 355, "off": 405, "largeOn": 1755, "largeOff": 1835 }
+  },
+  {
+    "name": "Teleport to Boat",
+    "description": "Teleports you to your boat",
+    "level": 67,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 6922, "off": 6947, "largeOn": 1806, "largeOff": 1886 }
+  },
+  {
+    "name": "Kourend Castle Teleport",
+    "description": "Teleports you to Kourend Castle",
+    "level": 48,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 360, "off": 410, "largeOn": 1761, "largeOff": 1841 }
+  },
+  {
+    "name": "Earth Wave",
+    "description": "A high level Earth missile",
+    "level": 70,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 51, "off": 101, "largeOn": 306, "largeOff": 1826 }
+  },
+  {
+    "name": "Enfeeble",
+    "description": "Reduces your opponent's strength by 10%",
+    "level": 73,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 57, "off": 107, "largeOn": 1786, "largeOff": 1866 }
+  },
+  {
+    "name": "Teleother Lumbridge",
+    "description": "Teleports target to Lumbridge",
+    "level": 74,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 349, "off": 399, "largeOn": 1762, "largeOff": 1842 }
+  },
+  {
+    "name": "Fire Wave",
+    "description": "A high level Fire missile",
+    "level": 75,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 52, "off": 102, "largeOn": 307, "largeOff": 1827 }
+  },
+  {
+    "name": "Entangle",
+    "description": "Holds your opponent for 15 seconds",
+    "level": 79,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 321, "off": 371, "largeOn": 1790, "largeOff": 1870 }
+  },
+  {
+    "name": "Stun",
+    "description": "Reduces your opponent's attack by 10%",
+    "level": 80,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 58, "off": 108, "largeOn": 1787, "largeOff": 1867 }
+  },
+  {
+    "name": "Charge",
+    "description": "Temporarily increases the power<br>of the three arena spells when wearing Mage Arena capes",
+    "level": 80,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 322, "off": 372, "largeOn": 1776, "largeOff": 1856 }
+  },
+  {
+    "name": "Wind Surge",
+    "description": "A very high level Air missile",
+    "level": 81,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 362, "off": 412, "largeOn": 1098, "largeOff": 1828 }
+  },
+  {
+    "name": "Teleother Falador",
+    "description": "Teleports target to Falador",
+    "level": 82,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 350, "off": 400, "largeOn": 1763, "largeOff": 1843 }
+  },
+  {
+    "name": "Water Surge",
+    "description": "A very high level Water missile",
+    "level": 85,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 363, "off": 413, "largeOn": 1099, "largeOff": 1829 }
+  },
+  {
+    "name": "Tele Block",
+    "description": "Stops your target from teleporting",
+    "level": 85,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 352, "off": 402, "largeOn": 1792, "largeOff": 1872 }
+  },
+  {
+    "name": "Teleport to Target",
+    "description": "Teleports you near your Target",
+    "level": 85,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 359, "off": 409, "largeOn": 1799, "largeOff": 1879 }
+  },
+  {
+    "name": "Teleother Camelot",
+    "description": "Teleports target to Camelot",
+    "level": 90,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 351, "off": 401, "largeOn": 1764, "largeOff": 1844 }
+  },
+  {
+    "name": "Earth Surge",
+    "description": "A very high level Earth missile",
+    "level": 90,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 364, "off": 414, "largeOn": 1100, "largeOff": 1830 }
+  },
+  {
+    "name": "Fire Surge",
+    "description": "A very high level Fire missile",
+    "level": 95,
+    "type": "combat",
+    "needsRunes": true,
+    "icons": { "on": 365, "off": 415, "largeOn": 1751, "largeOff": 1831 }
+  },
+  {
+    "name": "Civitas illa Fortis Teleport",
+    "description": "Teleports you to Civitas illa Fortis",
+    "level": 54,
+    "type": "teleport",
+    "needsRunes": true,
+    "icons": { "on": 367, "off": 417, "largeOn": 1804, "largeOff": 1884 }
+  }
 ]

@@ -1,6 +1,10 @@
 import type { Point } from "../render/camera";
 import { PALETTE } from "../render/palette";
 import type { ItemKind } from "../sim/items";
+import type { Player } from "../sim/player";
+import { drawCombatTab } from "./combat-tab";
+import { drawEquipmentTab } from "./equipment-tab";
+import { drawQuantity } from "./item-quantity";
 import { drawEmotesTab } from "./emotes-tab";
 import { fillTiled, type GuiCanvas } from "./gui-canvas";
 import { itemOutline } from "./item-outline";
@@ -22,6 +26,10 @@ export interface SidePanelFrame {
   /** How far down the emotes tab is scrolled, in pixels. */
   readonly emoteScroll: number;
   readonly slots: readonly (ItemKind | null)[];
+  /** Returns how many the slot's stack holds. */
+  readonly quantityAt: (slot: number) => number;
+  /** The player whose worn equipment and combat options the tabs show. */
+  readonly player: Player;
   /** The item held down with the mouse and how far it has been dragged from its slot. */
   readonly held: { readonly slot: number; readonly offset: Point } | null;
   /** The kind of item to outline, if any, other than in the selected slot. */
@@ -84,20 +92,26 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
     drawEmotesTab(canvas, layout.content, emoteScroll);
   } else if (tab === "spellbook") {
     frame.spellbook.draw(canvas, layout.content, frame.spellbookFrame);
+  } else if (tab === "equipment") {
+    drawEquipmentTab(canvas, layout.content, frame.player.equipment);
+  } else if (tab === "combat") {
+    drawCombatTab(canvas, layout.content, frame.player);
   } else {
     drawInventory(canvas, layout.content, frame);
   }
   layout.border.forEach((piece) => fillTiled(ctx, sprite(piece.sprite), piece));
 }
 
-function drawInventory({ ctx, assets }: GuiCanvas, content: Point, frame: SidePanelFrame): void {
-  const { slots, held, highlighted, selected } = frame;
+function drawInventory(canvas: GuiCanvas, content: Point, frame: SidePanelFrame): void {
+  const { ctx, assets } = canvas;
+  const { slots, held, highlighted, selected, quantityAt } = frame;
   const drawItem = (item: ItemKind, at: Point, slot: number) => {
     const image = slot === selected ? assets.selectedItems[item] : assets.items[item];
     if (item === highlighted && slot !== selected) {
       ctx.drawImage(itemOutline(image, PALETTE.goodFood), at.x - 1, at.y - 1);
     }
     ctx.drawImage(image, at.x, at.y);
+    drawQuantity(canvas, quantityAt(slot), at);
   };
   slots.forEach((item, slot) => {
     if (item !== null && slot !== held?.slot) {

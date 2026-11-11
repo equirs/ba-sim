@@ -1,8 +1,34 @@
+import type { GearKind } from "./items";
 import type { Role } from "./game";
 import type { Player } from "./player";
 
+// the user's attacker loadout for now: melee neck and ring worn with the ranged void set
+const ATTACKER_WORN: readonly GearKind[] = [
+  "void-ranger-helm",
+  "infernal-max-cape",
+  "amulet-of-rancour",
+  "3rd-age-bow",
+  "elite-void-top",
+  "elite-void-robe",
+  "void-knight-gloves",
+  "avernic-treads-max",
+  "ultor-ring",
+];
+// switches carried in the inventory, whose slots are a stand-in
+const ATTACKER_CARRIED: readonly GearKind[] = [
+  "dragon-claws",
+  "magic-shortbow-i",
+  "dark-bow",
+  "venator-bow",
+  "void-melee-helm",
+];
+
 /** Gives a teammate the items their role starts the wave with. */
 export function addStartingItems(player: Player, role: Role): void {
+  if (role === "attacker") {
+    ATTACKER_WORN.forEach((kind) => player.equipment.wear(kind));
+    ATTACKER_CARRIED.forEach((kind) => player.inventory.add(kind));
+  }
   if (role === "healer") {
     player.inventory.add("healer-horn");
   }

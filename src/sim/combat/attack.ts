@@ -1,0 +1,137 @@
+import type { AttackStyle } from "../calls";
+import type { CombatNpc } from "../combat-npcs/combat-npc";
+import type { Game } from "../game";
+import type { Arrow, WeaponKind } from "../items";
+import type { Player } from "../player";
+import { chebyshev } from "../tile";
+import { clawSpecDamage } from "./claw-spec";
+import { GEAR } from "./gear";
+import {
+  meleeRolls,
+  npcDefenceRoll,
+  rangedRolls,
+  rollDamage,
+  rollsHit,
+  snapshotRolls,
+  type AttackRolls,
+} from "./rolls";
+import { attackSpeed, calledStyleOf, isRanged, styleOf, WEAPONS, type WeaponStyle } from "./weapons";
+
+const NO_AMMO = "There is no ammo left in your quiver.";
+// venator bounces reach this far from the npc they leave
+const BOUNCE_RANGE = 2;
+
+export const ARROW_CALLS: Record<Arrow, AttackStyle> = {
+  "bullet-arrow": "controlled",
+  "field-arrow": "accurate",
+  "blunt-arrow": "aggressive",
+  "barbed-arrow": "defensive",
+};
+
+/** One attack's choices, as the swing starts. */
+interface Attack {
+  readonly game: Game;
+  readonly player: Player;
+  readonly npc: CombatNpc;
+  readonly weapon: WeaponKind;
+  readonly style: WeaponStyle;
+  readonly spec: boolean;
+}
+
+/** A hit of an attack, landing this many ticks after the player's delay. */
+interface Swing {
+  readonly npc: CombatNpc;
+  readonly damage: number;
+  readonly delay: number;
+}
+
+/**
+ * Attacks the npc with the weapon worn, specing if the bar is lit, and starts the weapon's cooldown. A bow without ammo
+ * stops the attack instead. Hits on NPCs land a tick after the hit delay, since NPCs take their turns before players.
+ */
+export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: WeaponKind): void {
+  const ammo = player.equipment.ammo;
+  if (isRanged(weapon) && ammo === null) {
+    game.message(NO_AMMO, player);
+    player.interaction = null;
+    return;
+  }
+  const style = styleOf(weapon, player.attackStyle);
+  const attack = { game, player, npc, weapon, style, spec: player.spec.use(WEAPONS[weapon].specCost) };
+  const swings = isRanged(weapon) ? shoot(attack) : slash(attack);
+  const answers = ammo !== null && isRanged(weapon) ? ARROW_CALLS[ammo] : calledStyleOf(style.stance)!;
+  for (const { npc: hit, damage, delay } of swings) {
+    game.attacks.add({ npc: hit, by: player, damage, style: answers, landsOn: game.ticks + delay + 1 });
+  }
+  player.attackReadyOn = game.ticks + attackSpeed(weapon, style);
+  player.animation = { kind: "attack", tick: game.ticks };
+}
+
+function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
+  const { equipment } = player;
+  const rolls = rangedRolls(equipment.bonuses, style, equipment.voidSet);
+  const distance = chebyshev(player.position, npc.position);
+  const delay = bowDelay(distance);
+  if (weapon === "dark-bow") {
+    const delays = [delay, darkBowSecondDelay(distance)].slice(0, equipment.useAmmo(2));
+    return delays.map((arrowDelay) => ({ npc, damage: roll(game, rolls, npc), delay: arrowDelay }));
+  }
+  if (spec) {
+    // both arrows are assumed to land together, which awaits logs
+    const snapshot = snapshotRolls(rolls, GEAR[equipment.ammo!].bonuses?.rangedStrength ?? 0);
+    return [0, 1].slice(0, equipment.useAmmo(2)).map(() => ({ npc, damage: roll(game, snapshot, npc), delay }));
+  }
+  equipment.useAmmo(1);
+  const primary = { npc, damage: roll(game, rolls, npc), delay };
+  if (weapon !== "venator-bow") {
+    return [primary];
+  }
+  const bounce = { attackRoll: rolls.attackRoll, maxHit: Math.floor((rolls.maxHit * 2) / 3) };
+  // bounces are assumed to land with the first hit, which awaits logs
+  return [
+    primary,
+    ...bounceTargets(game, npc).map((target) => ({ npc: target, damage: roll(game, bounce, target), delay })),
+  ];
+}
+
+function slash({ game, player, npc, style, spec }: Attack): Swing[] {
+  const { equipment } = player;
+  const rolls = meleeRolls(equipment.bonuses, style, equipment.voidSet);
+  if (!spec) {
+    return [{ npc, damage: roll(game, rolls, npc), delay: 0 }];
+  }
+  // Slice and Dice lands two hits, then two more the tick after
+  const damage = clawSpecDamage(game.attacks.rng, rolls.attackRoll, npcDefenceRoll(npc.defenceLevel), rolls.maxHit);
+  return damage.map((hit, i) => ({ npc, damage: hit, delay: i < 2 ? 0 : 1 }));
+}
+
+function roll(game: Game, { attackRoll, maxHit }: AttackRolls, npc: CombatNpc): number {
+  const { rng } = game.attacks;
+  return rollsHit(rng, attackRoll, npcDefenceRoll(npc.defenceLevel)) ? rollDamage(rng, maxHit) : 0;
+}
+
+// the next npc in reach of the last, twice, each different from the one it leaves
+function bounceTargets(game: Game, from: CombatNpc): CombatNpc[] {
+  const targets: CombatNpc[] = [];
+  let last = from;
+  for (let i = 0; i < 2; i++) {
+    const near = [...game.combat.fighter.list, ...game.combat.ranger.list].filter(
+      (npc) => npc !== last && !npc.dying && chebyshev(npc.position, last.position) <= BOUNCE_RANGE,
+    );
+    if (near.length === 0) {
+      break;
+    }
+    last = near[game.attacks.rng.nextInt(near.length)]!;
+    targets.push(last);
+  }
+  return targets;
+}
+
+/** Returns a bow's hit delay in ticks for the distance in tiles. */
+export function bowDelay(distance: number): number {
+  return 1 + Math.floor((3 + distance) / 6);
+}
+
+function darkBowSecondDelay(distance: number): number {
+  return 1 + Math.floor((2 + distance) / 3);
+}

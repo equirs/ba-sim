@@ -15,9 +15,11 @@ export interface TiledSprite extends Rect {
   readonly sprite: number;
 }
 
-/** The tabs the sim has, by their row and place in it: the inventory fourth and magic last on top, the emotes sixth below. */
+/** The tabs the sim has, by their row and place in it: combat first to magic last on top, the emotes sixth below. */
 const TABS = {
+  combat: { row: 0, place: 0 },
   inventory: { row: 0, place: 3 },
+  equipment: { row: 0, place: 4 },
   spellbook: { row: 0, place: 6 },
   emotes: { row: 1, place: 5 },
 } as const;
@@ -188,9 +190,12 @@ function borderPieces({ x, y, width, height }: Rect, border: PanelBorder): Tiled
 }
 
 function tabPoints(point: (row: 0 | 1, place: number) => Point): Record<SideTab, Point> {
+  const at = (tab: SideTab) => point(TABS[tab].row, TABS[tab].place);
   return {
-    inventory: point(TABS.inventory.row, TABS.inventory.place),
-    spellbook: point(TABS.spellbook.row, TABS.spellbook.place),
-    emotes: point(TABS.emotes.row, TABS.emotes.place),
+    combat: at("combat"),
+    inventory: at("inventory"),
+    equipment: at("equipment"),
+    spellbook: at("spellbook"),
+    emotes: at("emotes"),
   };
 }

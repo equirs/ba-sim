@@ -9,7 +9,8 @@ import {
 } from "./arena-layout";
 import type { Target, UseOn } from "./commands";
 import { startConverting } from "./cannon/converter";
-import { takeArrows, tryAttack } from "./combat-npcs/arrows";
+import { takeArrows } from "./combat/arrows";
+import { tryAttack } from "./combat/attack-target";
 import { loadHopper } from "./cannon/shoot";
 import { startRepair, stock, take, takeFood } from "./defender-actions";
 import type { Game } from "./game";

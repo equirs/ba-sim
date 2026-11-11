@@ -1,3 +1,4 @@
+import type { AttackStyle } from "../sim/calls";
 import type { Game } from "../sim/game";
 import { isPoisonFood, ITEM_NAMES, type ItemKind, type PoisonFood } from "../sim/items";
 import type { Player } from "../sim/player";
@@ -36,7 +37,7 @@ export function drawBaWidget({ ctx, assets, view }: GuiCanvas, game: Game, playe
   const font = assets.fonts.barbarian;
   const texts = [
     `Wave ${game.options.wave} / ${waveSeconds(game.ticks).toFixed(1)}`,
-    listenText(game.calledFood(player)),
+    isAttacker(game, player) ? ATTACK_CALL_NAMES[game.attackCall] : listenText(game.calledFood(player)),
     NO_CALL,
     countdown(callTimerSeconds(game.ticks, msSinceTick)),
   ];
@@ -48,6 +49,18 @@ export function drawBaWidget({ ctx, assets, view }: GuiCanvas, game: Game, playe
       y: row.textY + font.ascent,
     });
   });
+}
+
+// the attacker's calls as the game writes them
+const ATTACK_CALL_NAMES: Record<AttackStyle, string> = {
+  controlled: "Controlled/Bullet/Wind",
+  accurate: "Accurate/Field/Water",
+  aggressive: "Aggressive/Blunt/Earth",
+  defensive: "Defensive/Barbed/Fire",
+};
+
+function isAttacker(game: Game, player: Player): boolean {
+  return game.participants.some((seat) => seat.player === player && seat.role === "attacker");
 }
 
 // as RuneLite's plugin writes it, e.g. 00:26

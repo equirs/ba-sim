@@ -28,9 +28,10 @@ import { SpellbookTab } from "./spellbook-tab";
 import { drawCursorTooltip, drawMouseover } from "./mouseover";
 import { drawPoisonInfo, drawNpcOverheads } from "./overheads";
 import { RightClickMenu } from "./right-click-menu";
-import { EMOTES } from "./emote-list";
-import { emoteAt, inEmotesTab, scrollEmotes, scrollToEmote, type EmoteScrollMode } from "./emotes-tab";
+import { emoteAt, emoteOptions, inEmotesTab, scrollEmotes, scrollToEmote, type EmoteScrollMode } from "./emotes-tab";
 import { drawSidePanel, inSidePanel, slotAt, tabAt } from "./side-panel";
+import { combatOptionsAt } from "./combat-tab";
+import { equipmentOptionsAt } from "./equipment-tab";
 import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./side-panel-layout";
 import type { GuiCanvas, Size } from "./gui-canvas";
 
@@ -50,6 +51,8 @@ export interface InterfaceClick {
   readonly selectedSlot: number | null;
   /** The spell selected to cast on an item. */
   readonly selectedSpell: AlchSpell | null;
+  /** The player played, whose worn equipment and combat options the tabs show. */
+  readonly player: Player;
 }
 
 /** What the interface shows this frame. */
@@ -200,17 +203,15 @@ export class ClientGui {
   }
 
   /** Returns the options of the interface under the point. With an item selected, only other items take it. */
-  optionsAt(point: Point, { game, slots, shift, seat, selectedSlot, selectedSpell }: InterfaceClick): MenuOption[] {
+  optionsAt(point: Point, click: InterfaceClick): MenuOption[] {
+    const { game, slots, shift, selectedSlot, selectedSpell } = click;
     const view = this.size();
     if (this.modal !== null && inChatbox(view, point, { clickThrough: false, scrollbarLeft: false })) {
       return selectedSlot === null ? chatModalOptions(this.modal, game, view, point) : [];
     }
-    if (this.openTab() === "spellbook" && tabAt(this.panel(), point) === null) {
-      return selectedSlot !== null ? [] : this.spellbook.optionsAt(this.panel().content, point, this.bookOwner(seat));
-    }
-    if (this.openTab() === "emotes") {
-      const emote = emoteAt(this.panel().content, point, this.emoteScroll);
-      return emote === null || selectedSlot !== null ? [] : emoteOptions(emote, seat);
+    const tab = this.openTab();
+    if (tab !== null && tab !== "inventory" && tabAt(this.panel(), point) === null) {
+      return selectedSlot === null ? this.tabOptionsAt(tab, point, click) : [];
     }
     const slot = this.slotAt(point);
     if (slot === null) {
@@ -265,12 +266,34 @@ export class ClientGui {
     }
   }
 
+  private tabOptionsAt(
+    tab: Exclude<SideTab, "inventory">,
+    point: Point,
+    { seat, player }: InterfaceClick,
+  ): MenuOption[] {
+    const { content } = this.panel();
+    switch (tab) {
+      case "spellbook":
+        return this.spellbook.optionsAt(content, point, this.bookOwner(seat));
+      case "equipment":
+        return equipmentOptionsAt(content, point, player.equipment);
+      case "combat":
+        return combatOptionsAt(content, point, player);
+      case "emotes": {
+        const emote = emoteAt(content, point, this.emoteScroll);
+        return emote === null ? [] : emoteOptions(emote, seat);
+      }
+    }
+  }
+
   private drawPanelTab(canvas: GuiCanvas, frame: GuiFrame, now: number): void {
     const { game, player, seat, slots, selectedSlot, selectedSpell, pointer } = frame;
     drawSidePanel(canvas, this.panel(), {
       tab: this.openTab(),
       emoteScroll: this.emoteScroll,
       slots,
+      quantityAt: (slot) => player.inventory.quantityAt(slot),
+      player,
       held: this.drag.held ?? this.replayedHold(now),
       selected: selectedSlot,
       highlighted: this.display.highlightCalledFood ? inventoryCall(game.calledFood(player)) : null,
@@ -348,17 +371,4 @@ function selectionText(slots: Slots, selectedSlot: number | null, spell: AlchSpe
   }
   const item = selectedSlot === null ? null : (slots[selectedSlot] ?? null);
   return item === null ? null : selectedItemText(item);
-}
-
-// emotes the sim plays: the zombie hand as a short stall, and the skill cape as a Herblore cape a teammate wears
-function emoteOptions(index: number, seat: Seat): MenuOption[] {
-  const { name } = EMOTES[index]!;
-  const target = { name, kind: "item" } as const;
-  if (name === "Zombie Hand") {
-    return [{ action: "Perform", target, command: { type: "emote" } }];
-  }
-  if (name === "Skill Cape" && seat !== "defender") {
-    return [{ action: "Perform", target, command: { type: "stall", stall: "herblore-cape" } }];
-  }
-  return [];
 }

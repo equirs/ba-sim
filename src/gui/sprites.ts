@@ -103,6 +103,41 @@ export const FILTER_BORDER_SPRITES = {
   ruleRight: 997,
 } as const;
 
+/** The worn equipment tab's slot frame, each empty slot's icon (enum 904), and the lines between slots. */
+export const EQUIPMENT_SPRITES = {
+  slotFrame: 170,
+  empty: {
+    head: 156,
+    cape: 157,
+    neck: 158,
+    weapon: 159,
+    body: 161,
+    shield: 162,
+    legs: 163,
+    hands: 164,
+    feet: 165,
+    ring: 160,
+    ammo: 166,
+  },
+  lineVertical: 172,
+  lineHorizontal: 173,
+  /** The footer buttons' icons, left to right. */
+  buttonIcons: [675, 1090, 912, 1343],
+} as const;
+/** The first of a stone button's eight pieces: four corners, then the left, top, right and bottom edges (script 486). */
+export const STONE_BUTTON_FIRST_SPRITE = 913;
+/** The combat options tab's style icons and the spec bar's icon in its frame. */
+export const COMBAT_SPRITES = {
+  bowAccurate: 268,
+  bowRapid: 269,
+  bowLongrange: 270,
+  clawsLunge: 277,
+  clawsSlash: 278,
+  clawsChop: 279,
+  clawsBlock: 280,
+  specIcon: 1607,
+  specFrame: 8603,
+} as const;
 /** The side panel's tab icons, left to right: combat to magic on top, then clan chat to music below. */
 export const TAB_ICONS = {
   top: [168, 898, 899, 900, 901, 902, 903],
@@ -121,6 +156,11 @@ export const ALL_SPRITES: readonly number[] = [
   ...EMOTES.map((emote) => emote.sprite),
   ...Object.values(FILTER_BORDER_SPRITES),
   ...Object.values(FILTER_BUTTON_SPRITES).flatMap((first) => Array.from({ length: 9 }, (_, i) => first + i)),
+  EQUIPMENT_SPRITES.slotFrame,
+  ...Object.values(EQUIPMENT_SPRITES.empty),
+  ...EQUIPMENT_SPRITES.buttonIcons,
+  ...Array.from({ length: 8 }, (_, i) => STONE_BUTTON_FIRST_SPRITE + i),
+  ...Object.values(COMBAT_SPRITES),
   // the icons a spell can draw: the rest of the book is never castable, so its lit icons aren't exported
   ...SPELLS.flatMap((spell) =>
     !spell.needsRunes || isAlchemy(spell) ? Object.values(spell.icons) : [spell.icons.off, spell.icons.largeOff],

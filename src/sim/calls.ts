@@ -5,14 +5,14 @@ import { Rng } from "./rng";
 const CALL_RNG_SALT = 0x43414c;
 const POISON_CALL_RNG_SALT = 0x48454c;
 const EGG_CALL_RNG_SALT = 0x454743;
+const ATTACK_CALL_RNG_SALT = 0x415454;
 
-/** The styles an attacker can be called, which the sim doesn't play yet. */
+/** The styles an attacker can be called, each answered by a melee stance or its arrows. */
 export const ATTACK_STYLES = ["accurate", "aggressive", "defensive", "controlled"] as const;
 export type AttackStyle = (typeof ATTACK_STYLES)[number];
 
 /** The calls each role hears, in order from the first call. */
 export interface ForcedCalls {
-  /** Has no effect until attacker calls are simulated. */
   readonly attacker?: readonly AttackStyle[];
   readonly collector?: readonly EggItem[];
   readonly defender?: readonly Food[];
@@ -60,6 +60,7 @@ export interface WaveCalls {
   readonly defender: CallSequence<Food>;
   readonly healer: CallSequence<PoisonFood>;
   readonly collector: CallSequence<EggItem>;
+  readonly attacker: CallSequence<AttackStyle>;
 }
 
 export function waveCalls(seed: number, forced: ForcedCalls = {}): WaveCalls {
@@ -67,5 +68,6 @@ export function waveCalls(seed: number, forced: ForcedCalls = {}): WaveCalls {
     defender: new CallSequence(seed ^ CALL_RNG_SALT, FOODS, forced.defender),
     healer: new CallSequence(seed ^ POISON_CALL_RNG_SALT, POISON_FOODS, forced.healer),
     collector: new CallSequence(seed ^ EGG_CALL_RNG_SALT, EGG_ITEMS, forced.collector),
+    attacker: new CallSequence(seed ^ ATTACK_CALL_RNG_SALT, ATTACK_STYLES, forced.attacker),
   };
 }

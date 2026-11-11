@@ -279,6 +279,7 @@ export class ViewInput {
         seat: timeline.seat,
         selectedSlot: this.parts.selection.slot,
         selectedSpell: this.parts.selection.spell,
+        player: timeline.player,
       });
     }
     const selected = this.parts.selection.current?.item ?? null;

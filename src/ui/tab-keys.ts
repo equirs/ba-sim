@@ -4,10 +4,10 @@ import { option, required } from "./dom";
 /** The tabs that take a function key, with the key each starts on. Those without a side panel tab aren't built yet. */
 const TAB_KEYS = [
   { setting: "key-inventory", tab: "inventory", key: "F1" },
-  { setting: "key-equipment", tab: null, key: "F2" },
+  { setting: "key-equipment", tab: "equipment", key: "F2" },
   { setting: "key-prayer", tab: null, key: "F3" },
   { setting: "key-spellbook", tab: "spellbook", key: "F4" },
-  { setting: "key-combat", tab: null, key: "F5" },
+  { setting: "key-combat", tab: "combat", key: "F5" },
   { setting: "key-emotes", tab: "emotes", key: "F6" },
 ] as const;
 

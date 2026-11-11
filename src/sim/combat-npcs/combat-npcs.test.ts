@@ -53,7 +53,7 @@ describe("fighters and rangers", () => {
   });
 });
 
-describe("the placeholder attack", () => {
+describe("the stand-in attack", () => {
   const armed = () => {
     const { game, input, player } = waveWithFighters();
     player.inventory.add("bullet-arrow");
@@ -63,14 +63,14 @@ describe("the placeholder attack", () => {
       input,
       player,
       fighter: game.combat.fighter.list[0]!,
-      click: { type: "interact", target: { kind: "attack", npc: "fighter", id: 1 } } as const,
+      click: { type: "interact", target: { kind: "attack", npc: "fighter", id: 1, standIn: true } } as const,
     };
   };
 
   it("kills from 9 tiles without moving", () => {
     const { game, input, player, fighter } = armed();
     player.position = tile(24, 38);
-    input.push({ type: "interact", target: { kind: "attack", npc: "fighter", id: 1 } });
+    input.push({ type: "interact", target: { kind: "attack", npc: "fighter", id: 1, standIn: true } });
     game.tick();
     expect(player.position).toEqual(tile(24, 38));
     expect(fighter.hitpoints).toBe(0);
@@ -98,10 +98,10 @@ describe("the placeholder attack", () => {
   it("waits out a 3 tick cooldown", () => {
     const { game, input, player } = armed();
     runTo(game, 20);
-    input.push({ type: "interact", target: { kind: "attack", npc: "fighter", id: 1 } });
+    input.push({ type: "interact", target: { kind: "attack", npc: "fighter", id: 1, standIn: true } });
     game.tick();
     const firstShot = game.ticks;
-    input.push({ type: "interact", target: { kind: "attack", npc: "ranger", id: 1 } });
+    input.push({ type: "interact", target: { kind: "attack", npc: "ranger", id: 1, standIn: true } });
     player.position = tile(20, 44);
     game.tick();
     expect(game.combat.ranger.list[0]!.dying).toBe(false);
@@ -148,7 +148,7 @@ describe("taking arrows", () => {
     game.tick();
     expect(
       (["bullet-arrow", "field-arrow", "blunt-arrow", "barbed-arrow"] as const).map((a) => player.inventory.count(a)),
-    ).toEqual([1, 1, 1, 1]);
+    ).toEqual([300, 300, 300, 300]);
     expect(game.messages.at(-1)!.text).toBe("You take a selection of arrows from the dispenser.");
   });
 });

@@ -28,6 +28,20 @@ export const QUARTERS: Record<ItemKind, readonly [number, number]> = {
   logs: [1, 1],
   hammer: [1, 1],
   horn: [1, 1],
+  "3rd-age-bow": [1, 1],
+  "venator-bow": [1, 1],
+  "dark-bow": [1, 1],
+  "magic-shortbow-i": [1, 1],
+  "dragon-claws": [1, 1],
+  "void-ranger-helm": [1, 1],
+  "void-melee-helm": [1, 1],
+  "elite-void-top": [1, 1],
+  "elite-void-robe": [1, 1],
+  "void-knight-gloves": [1, 1],
+  "amulet-of-rancour": [1, 1],
+  "infernal-max-cape": [1, 1],
+  "avernic-treads-max": [1, 1],
+  "ultor-ring": [1, 1],
 };
 
 /** The egg counts shown over a tile. */
