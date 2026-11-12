@@ -56,6 +56,7 @@ const DISPLAY_TOGGLES = {
   "chat-scrollbar-left": "chatScrollbarLeft",
   "mouse-tooltips": "mouseTooltips",
   "call-always-visible": "callAlwaysVisible",
+  "xp-bar-room": "xpBarRoom",
 } as const satisfies Record<string, keyof DisplayOptions>;
 
 export interface SettingsTargets {

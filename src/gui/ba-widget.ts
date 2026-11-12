@@ -9,6 +9,8 @@ import { SPRITES } from "./sprites";
 
 // the role interface sits against the right edge of the area left of the minimap
 const MINIMAP_WIDTH = 211;
+// how far the XP bar pushes the interface down, which puts the wave line's middle by the top of the HP orb's number
+const XP_BAR_HEIGHT = 50;
 
 /** A row's icon and the top of each of its lines, in pixels from the interface's top-right. */
 interface Row {
@@ -51,14 +53,15 @@ const POISON_CALL_NAMES: Record<PoisonFood, string> = {
  * until the calls change. The wave timer and call countdown are what RuneLite's Barbarian Assault plugin adds. The own
  * call stays white until the player tells it, which is how players check they've called. The game's newer flash box
  * behind it isn't drawn, since many players hide it. With "Call always visible", the heard call shows the moment it
- * changes and the own call never whitens.
+ * changes and the own call never whitens. With room for the XP bar, it sits lower, where the bar pushes it in game.
  */
 export function drawBaWidget(
   { ctx, assets, view }: GuiCanvas,
   { game, player, msSinceTick }: { readonly game: Game; readonly player: Player; readonly msSinceTick: number },
-  callAlwaysVisible: boolean,
+  { callAlwaysVisible, xpBarRoom }: { readonly callAlwaysVisible: boolean; readonly xpBarRoom: boolean },
 ): void {
   const right = view.width - MINIMAP_WIDTH;
+  const top = xpBarRoom ? XP_BAR_HEIGHT : 0;
   const font = assets.fonts.barbarian;
   const role = game.roleOf(player);
   const heard = heardCall(game, player, callAlwaysVisible);
@@ -72,11 +75,11 @@ export function drawBaWidget(
     [countdown(callTimerSeconds(game.ticks, msSinceTick))],
   ];
   rows.forEach((row, i) => {
-    ctx.drawImage(assets.sprites.get(row.icon)!, right - ICON_RIGHT - ICON_WIDTH, row.iconY);
+    ctx.drawImage(assets.sprites.get(row.icon)!, right - ICON_RIGHT - ICON_WIDTH, top + row.iconY);
     const color = i === CALL_ROW && untold ? UNTOLD_COLOR : TEXT_COLOR;
     row.lineYs.forEach((lineY, line) => {
       const text = texts[i]![line]!;
-      font.draw(ctx, [{ text, color }], { x: right - TEXT_RIGHT - font.width(text), y: lineY + font.ascent });
+      font.draw(ctx, [{ text, color }], { x: right - TEXT_RIGHT - font.width(text), y: top + lineY + font.ascent });
     });
   });
 }

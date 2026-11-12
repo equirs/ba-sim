@@ -134,6 +134,7 @@ const display: DisplayOptions = {
   chatScrollbarLeft: true,
   mouseTooltips: true,
   callAlwaysVisible: false,
+  xpBarRoom: false,
   losColor: "#4f7dff",
 };
 

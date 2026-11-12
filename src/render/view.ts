@@ -93,6 +93,8 @@ export interface DisplayOptions {
   /** Whether clicks on a transparent chatbox's messages reach the game, which the client also offers. */
   clickThroughChatbox: boolean;
   transparentSidePanel: boolean;
+  /** Whether the BA widget leaves room above it for the XP bar, which shows above it in game. */
+  xpBarRoom: boolean;
   /** Whether the chatbox scrollbar is on its left, like the client's Chatbox scrollbar position setting. */
   chatScrollbarLeft: boolean;
   /** Whether a box under the cursor names the left-click option, like RuneLite's Mouse Tooltips plugin. */

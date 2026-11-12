@@ -214,7 +214,7 @@ export class ClientGui {
       ticks: game.ticks + progress,
     });
     this.cross.draw(canvas, now);
-    drawBaWidget(canvas, { game, player, msSinceTick }, this.display.callAlwaysVisible);
+    drawBaWidget(canvas, { game, player, msSinceTick }, this.display);
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });
     this.orbs = shownOrbs(this.display, SEAT_ROLES[frame.seat]);
     drawOrbs(canvas, player, this.orbs, this.menu.isOpen ? null : pointer);
