@@ -1,4 +1,5 @@
 import type { Point } from "../render/camera";
+import type { Game } from "../sim/game";
 import type { Player } from "../sim/player";
 import type { GuiCanvas } from "./gui-canvas";
 
@@ -22,10 +23,28 @@ export function attackTimerText(
   }
   const remaining = player.attackReadyOn - ticks;
   if (remaining > 0) {
-    return { text: String(remaining), color: remaining === 1 ? COLORS.lastTick : COLORS.count };
+    return countdown(remaining);
   }
   const lost = 1 - remaining;
   return showLostTicks && lost <= MAX_LOST_TICKS ? { text: `-${lost}`, color: COLORS.lost } : null;
+}
+
+/**
+ * Returns the cannon shot timer's text after the tick: the ticks until the player can fire again, in Attack Timer's
+ * colors. Null once they can.
+ */
+export function cannonShotTimerText(
+  game: Game,
+  player: Player,
+): { readonly text: string; readonly color: string } | null {
+  const shot = game.cannon.shots.filter(({ by }) => by === player).at(-1);
+  // the shooter is stalled for the flight, so the next shot comes a tick after it lands
+  const remaining = shot === undefined ? 0 : shot.landsOn + 1 - game.ticks;
+  return remaining > 0 ? countdown(remaining) : null;
+}
+
+function countdown(remaining: number) {
+  return { text: String(remaining), color: remaining === 1 ? COLORS.lastTick : COLORS.count };
 }
 
 /**

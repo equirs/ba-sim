@@ -40,6 +40,7 @@ const DISPLAY_TOGGLES = {
   "plugin-ba-sim": "showMarkedLos",
   "hopper-eggs": "showHopperEggs",
   "bag-eggs": "showBagEggs",
+  "cannon-shot-ticks": "showCannonShotTicks",
   "hide-hitpoints-orb": "hideHitpointsOrb",
   "hide-prayer-orb": "hidePrayerOrb",
   "hide-run-orb": "hideRunOrb",

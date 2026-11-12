@@ -1,5 +1,5 @@
 import type { DisplayOptions } from "../render/view";
-import { attackTimerText, drawAttackTimer } from "./attack-timer";
+import { attackTimerText, cannonShotTimerText, drawAttackTimer } from "./attack-timer";
 import type { GuiCanvas } from "./gui-canvas";
 import type { GuiFrame } from "./gui-frame";
 import { OpponentInfo } from "./opponent-info";
@@ -9,6 +9,7 @@ type OverlayOptions = Pick<
   DisplayOptions,
   | "showAttackTimer"
   | "showLostAttackTicks"
+  | "showCannonShotTicks"
   | "showOpponentInfo"
   | "opponentHitpointsStyle"
   | "showXpDrops"
@@ -17,8 +18,8 @@ type OverlayOptions = Pick<
 >;
 
 /**
- * Draws the RuneLite plugin overlays over the game view: Opponent Information's panel and the viewer's Attack Timer, and
- * the XP drops the XP Drop plugin's entry turns on.
+ * Draws the RuneLite plugin overlays over the game view: Opponent Information's panel and the viewer's Attack Timer or
+ * cannon shot timer, and the XP drops the XP Drop plugin's entry turns on.
  */
 export class PluginOverlays {
   private readonly opponent = new OpponentInfo();
@@ -33,7 +34,10 @@ export class PluginOverlays {
       this.opponent.draw(canvas, game.ticks, options.opponentHitpointsStyle);
     }
     const anchor = playerAnchors.get(player);
-    const timer = options.showAttackTimer ? attackTimerText(player, game.ticks, options.showLostAttackTicks) : null;
+    // a shot stalls the player, so its countdown takes the attack timer's place
+    const shotTimer = options.showCannonShotTicks ? cannonShotTimerText(game, player) : null;
+    const timer =
+      shotTimer ?? (options.showAttackTimer ? attackTimerText(player, game.ticks, options.showLostAttackTicks) : null);
     if (anchor !== undefined && timer !== null) {
       drawAttackTimer(canvas, anchor.aboveHead, timer);
     }

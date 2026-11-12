@@ -55,6 +55,8 @@ export interface DisplayOptions {
   showHopperEggs: boolean;
   /** Whether the collection bag's icon shows the eggs it holds by color. */
   showBagEggs: boolean;
+  /** Whether the viewer's head shows the ticks until they can fire another egg, like Attack Timer. */
+  showCannonShotTicks: boolean;
   /** When Orb Hider shows the orbs it hides, "always" with the plugin off. */
   showOrbs: ShowOrbs;
   hideHitpointsOrb: boolean;

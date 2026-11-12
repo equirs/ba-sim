@@ -104,6 +104,7 @@ const display: DisplayOptions = {
   showMarkedLos: true,
   showHopperEggs: true,
   showBagEggs: true,
+  showCannonShotTicks: false,
   showOrbs: "attacker",
   hideHitpointsOrb: true,
   hidePrayerOrb: true,

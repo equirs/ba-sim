@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { hidesDead } from "../render/entity-hider";
+import type { EggTarget } from "../sim/cannon/egg-targets";
 import { InputQueue } from "../sim/controller";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
-import { attackTimerText } from "./attack-timer";
+import { attackTimerText, cannonShotTimerText } from "./attack-timer";
 import { hitpointsLabel, OpponentInfo } from "./opponent-info";
 
 describe("Attack Timer", () => {
@@ -27,6 +28,29 @@ describe("Attack Timer", () => {
 
   it("shows nothing before the first attack", () => {
     expect(attackTimerText(player(0), 1, true)).toBeNull();
+  });
+});
+
+describe("cannon shot timer", () => {
+  const timerAfterLanding = (landsOn: number) => {
+    const { game } = testGame();
+    const shooter = game.defender;
+    const target = {} as EggTarget;
+    const shot = { color: "red", by: shooter, from: tile(40, 34), target, firedOn: 10, landsOn, distance: 3 } as const;
+    game.ticks = 10;
+    game.cannon.shots.push(shot);
+    return cannonShotTimerText(game, shooter);
+  };
+
+  it("counts down to the tick after the egg lands, then hides", () => {
+    expect(timerAfterLanding(14)).toEqual({ text: "5", color: "#ffff00" });
+    expect(timerAfterLanding(10)).toEqual({ text: "1", color: "#00ff00" });
+    expect(timerAfterLanding(9)).toBeNull();
+  });
+
+  it("shows nothing before the first shot", () => {
+    const { game } = testGame();
+    expect(cannonShotTimerText(game, game.defender)).toBeNull();
   });
 });
 
