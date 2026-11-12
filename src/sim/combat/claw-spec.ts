@@ -27,6 +27,13 @@ export function clawSpecDamage(rng: Rng, attackRoll: number, defenceRoll: number
   }
 }
 
+/** Returns Slice and Dice's best split: the first swing lands at the top of its range, and each after halves it. */
+export function maxClawSpecDamage(maxHit: number): number[] {
+  const hit = maxHit - 1;
+  const second = Math.floor(hit / 2);
+  return [hit, second, ...lastTwo(Math.floor(second / 2))];
+}
+
 // the fourth hit is one more than the third
 function lastTwo(third: number): number[] {
   return [third, third + 1];

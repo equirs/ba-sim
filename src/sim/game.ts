@@ -40,6 +40,10 @@ export interface GameOptions {
   readonly seed: number;
   /** Whether the defender wears the Imcando hammer, so they never need to pick one up. */
   readonly hammerEquipped: boolean;
+  /** Whether attackers start the wave with divine super combat and divine ranging drunk. */
+  readonly attackersPotted?: boolean;
+  /** Whether every player hit lands for its max with the gear and levels it has. */
+  readonly alwaysMaxHit?: boolean;
   /** From level 2, runners notice food 5 tiles away instead of 4. */
   readonly defenderLevel: number;
   /** Free movements to force per runner in spawn order, as letters (e.g. "ws" for west then south). */

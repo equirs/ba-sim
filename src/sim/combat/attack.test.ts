@@ -5,16 +5,19 @@ import type { Arrow } from "../items";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
 import { bowDelay } from "./attack";
+import type { GameOptions } from "../game";
+import { maxClawSpecDamage } from "./claw-spec";
 
 const ATTACK: Command = { type: "interact", target: { kind: "attack", npc: "fighter", id: 1 } };
 
 // an attacker beside the fighter's spawn, with bullet arrows worn and controlled called
-function armed(at: Tile = tile(24, 44), arrows: Arrow = "bullet-arrow") {
+function armed(at: Tile = tile(24, 44), arrows: Arrow = "bullet-arrow", options: Partial<GameOptions> = {}) {
   const { game } = testGame({
     spawnCombatNpcs: true,
     spawnHealers: false,
     spawnRunners: false,
     forcedCalls: { attacker: ["controlled"] },
+    ...options,
   });
   const input = new InputQueue();
   const player = game.addPlayer(at, "attacker", input);
@@ -137,5 +140,18 @@ describe("attacks", () => {
     game.tick();
     expect(player.spec.armed).toBe(false);
     expect(game.messages.at(-1)!.text).toBe("You do not have enough special attack energy left.");
+  });
+
+  it("land every hit for its max, plus the level bonus, with Always max hit", () => {
+    const { game, input, fighter } = armed(tile(24, 44), "bullet-arrow", { alwaysMaxHit: true });
+    input.push(ATTACK);
+    while (fighter.hits.length === 0) {
+      game.tick();
+    }
+    expect(fighter.hits.map((hit) => hit.amount)).toEqual([Math.min(36 + 5, fighter.maxHitpoints)]);
+  });
+
+  it("split a max claw spec from the top of the first swing's range", () => {
+    expect(maxClawSpecDamage(30)).toEqual([29, 14, 7, 8]);
   });
 });

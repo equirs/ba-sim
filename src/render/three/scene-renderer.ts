@@ -132,7 +132,7 @@ export class SceneRenderer implements GameView {
     this.camera.fov = this.orbit.fieldOfView();
     this.camera.updateProjectionMatrix();
     this.objects.update(game, terrain, progress);
-    const stacks = new ActorStacks(game, player);
+    const stacks = new ActorStacks(game, player, this.options.hideDeadNpcs);
     const labels = [
       ...this.overlays.update(frame, terrain, this.options),
       ...this.items.update(game.ground.all(), terrain, tileLabels(game, player, this.options)),

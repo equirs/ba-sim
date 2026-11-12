@@ -4,11 +4,12 @@ import type { Game } from "../game";
 import type { Arrow, WeaponKind } from "../items";
 import type { Player } from "../player";
 import { chebyshev } from "../tile";
-import { clawSpecDamage } from "./claw-spec";
+import { clawSpecDamage, maxClawSpecDamage } from "./claw-spec";
 import { GEAR } from "./gear";
 import { dealtDamage } from "./attack-hits";
 import { gainXp } from "./xp";
 import {
+  combatLevels,
   meleeRolls,
   npcDefenceRoll,
   rangedRolls,
@@ -16,6 +17,7 @@ import {
   rollsHit,
   snapshotRolls,
   type AttackRolls,
+  type CombatLevels,
 } from "./rolls";
 import { attackSpeed, calledStyleOf, isRanged, styleOf, WEAPONS, type WeaponStyle } from "./weapons";
 
@@ -76,7 +78,8 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
 
 function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const { equipment } = player;
-  const rolls = rangedRolls(equipment.bonuses, style, equipment.voidSet);
+  const levels = levelsOf(game);
+  const rolls = rangedRolls(equipment.bonuses, style, equipment.voidSet, levels);
   const distance = chebyshev(player.position, npc.position);
   const delay = bowDelay(distance);
   if (weapon === "dark-bow") {
@@ -85,7 +88,7 @@ function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   }
   if (spec) {
     // both arrows are assumed to land together, which awaits logs
-    const snapshot = snapshotRolls(rolls, GEAR[equipment.ammo!].bonuses?.rangedStrength ?? 0);
+    const snapshot = snapshotRolls(rolls, GEAR[equipment.ammo!].bonuses?.rangedStrength ?? 0, levels.ranged);
     return [0, 1].slice(0, equipment.useAmmo(2)).map(() => ({ npc, damage: roll(game, snapshot, npc), delay }));
   }
   equipment.useAmmo(1);
@@ -110,18 +113,29 @@ function throwDart({ player, npc, spec }: Attack): Swing[] {
 
 function slash({ game, player, npc, style, spec }: Attack): Swing[] {
   const { equipment } = player;
-  const rolls = meleeRolls(equipment.bonuses, style, equipment.voidSet);
+  const rolls = meleeRolls(equipment.bonuses, style, equipment.voidSet, levelsOf(game));
   if (!spec) {
     return [{ npc, damage: roll(game, rolls, npc), delay: 0 }];
   }
   // Slice and Dice lands two hits, then two more the tick after
-  const damage = clawSpecDamage(game.attacks.rng, rolls.attackRoll, npcDefenceRoll(npc.defenceLevel), rolls.maxHit);
+  const damage =
+    game.options.alwaysMaxHit === true
+      ? maxClawSpecDamage(rolls.maxHit)
+      : clawSpecDamage(game.attacks.rng, rolls.attackRoll, npcDefenceRoll(npc.defenceLevel), rolls.maxHit);
   return damage.map((hit, i) => ({ npc, damage: hit, delay: i < 2 ? 0 : 1 }));
 }
 
+// with "Always max hit", every hit lands for the max
 function roll(game: Game, { attackRoll, maxHit }: AttackRolls, npc: CombatNpc): number {
+  if (game.options.alwaysMaxHit === true) {
+    return maxHit;
+  }
   const { rng } = game.attacks;
   return rollsHit(rng, attackRoll, npcDefenceRoll(npc.defenceLevel)) ? rollDamage(rng, maxHit) : 0;
+}
+
+function levelsOf(game: Game): CombatLevels {
+  return combatLevels(game.options.attackersPotted === true);
 }
 
 // the next npc in reach of the last, twice, each different from the one it leaves

@@ -5,6 +5,25 @@ import type { WeaponStyle } from "./weapons";
 // every player has 99s, and BA turns prayers off
 const LEVEL = 99;
 
+/** A player's combat levels as they attack, boosted or not. */
+export interface CombatLevels {
+  readonly attack: number;
+  readonly strength: number;
+  readonly ranged: number;
+}
+
+/**
+ * Returns the levels at 99, or with divine super combat (5 + 15%) and divine ranging (4 + 10%) drunk, which hold the
+ * boost without draining for longer than a wave.
+ */
+export function combatLevels(potted: boolean): CombatLevels {
+  if (!potted) {
+    return { attack: LEVEL, strength: LEVEL, ranged: LEVEL };
+  }
+  const superCombat = LEVEL + 5 + Math.floor((LEVEL * 15) / 100);
+  return { attack: superCombat, strength: superCombat, ranged: LEVEL + 4 + Math.floor(LEVEL / 10) };
+}
+
 /** The void set worn, if any, by its helm. Elite pieces are assumed, since the sim has no others. */
 export type VoidSet = "ranged" | "melee" | null;
 
@@ -29,29 +48,29 @@ export function rollDamage(rng: Rng, maxHit: number): number {
   return rng.nextInt(maxHit + 1);
 }
 
-export function rangedRolls(bonuses: Bonuses, style: WeaponStyle, voidSet: VoidSet): AttackRolls {
-  const level = LEVEL + (style.stance === "accurate" ? 3 : 0) + 8;
+export function rangedRolls(bonuses: Bonuses, style: WeaponStyle, voidSet: VoidSet, levels: CombatLevels): AttackRolls {
+  const level = levels.ranged + (style.stance === "accurate" ? 3 : 0) + 8;
   const attack = voidSet === "ranged" ? Math.floor((level * 11) / 10) : level;
   // elite void adds 12.5% ranged damage
   const strength = voidSet === "ranged" ? Math.floor((level * 9) / 8) : level;
   return { attackRoll: attack * (bonuses.ranged + 64), maxHit: maxHit(strength, bonuses.rangedStrength) };
 }
 
-export function meleeRolls(bonuses: Bonuses, style: WeaponStyle, voidSet: VoidSet): AttackRolls {
+export function meleeRolls(bonuses: Bonuses, style: WeaponStyle, voidSet: VoidSet, levels: CombatLevels): AttackRolls {
   const { stance } = style;
-  const attackLevel = LEVEL + (stance === "accurate" ? 3 : stance === "controlled" ? 1 : 0) + 8;
-  const strengthLevel = LEVEL + (stance === "aggressive" ? 3 : stance === "controlled" ? 1 : 0) + 8;
+  const attackLevel = levels.attack + (stance === "accurate" ? 3 : stance === "controlled" ? 1 : 0) + 8;
+  const strengthLevel = levels.strength + (stance === "aggressive" ? 3 : stance === "controlled" ? 1 : 0) + 8;
   const boost = (level: number) => (voidSet === "melee" ? Math.floor((level * 11) / 10) : level);
   const bonus = style.type === "stab" ? bonuses.stab : bonuses.slash;
   return { attackRoll: boost(attackLevel) * (bonus + 64), maxHit: maxHit(boost(strengthLevel), bonuses.strength) };
 }
 
 /** Returns the magic shortbow (i) spec's rolls, whose max hit counts only the level and the arrows' strength. */
-export function snapshotRolls(normal: AttackRolls, ammoStrength: number): AttackRolls {
+export function snapshotRolls(normal: AttackRolls, ammoStrength: number, rangedLevel: number): AttackRolls {
   // the wiki puts its accuracy at about 10/7 of normal, which is unverified
   return {
     attackRoll: Math.floor((normal.attackRoll * 10) / 7),
-    maxHit: Math.floor(0.5 + ((LEVEL + 10) * (ammoStrength + 64)) / 640),
+    maxHit: Math.floor(0.5 + ((rangedLevel + 10) * (ammoStrength + 64)) / 640),
   };
 }
 
