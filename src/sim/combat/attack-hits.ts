@@ -18,6 +18,11 @@ export interface PendingHit {
   readonly landsOn: number;
 }
 
+/** Returns the damage a hit deals: its roll plus the level bonus if it answers the call, else nothing. */
+export function dealtDamage(hit: Pick<PendingHit, "damage" | "style">, call: AttackStyle): number {
+  return hit.style === call ? hit.damage + LEVEL_BONUS : 0;
+}
+
 /** The players' hits on fighters and rangers, which land after a delay. */
 export class AttackHits {
   /** Wrong-style hits so far, which cost honour after the first. */
@@ -41,9 +46,8 @@ export class AttackHits {
       if (hit.npc.dying || hit.npc.hitpoints === 0) {
         continue;
       }
-      const right = hit.style === call;
-      this.wrongHits += right ? 0 : 1;
-      hit.npc.takeHit(right ? hit.damage + LEVEL_BONUS : 0, tick, damageBy(hit.by));
+      this.wrongHits += hit.style === call ? 0 : 1;
+      hit.npc.takeHit(dealtDamage(hit, call), tick, damageBy(hit.by));
       hit.npc.retaliate(hit.by, tick);
     }
     this.pending = this.pending.filter((pending) => pending.landsOn > tick);

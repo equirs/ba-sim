@@ -1,3 +1,4 @@
+import { hidesDead } from "./entity-hider";
 import type { CombatNpc } from "../sim/combat-npcs/combat-npc";
 import type { Game } from "../sim/game";
 import { PALETTE } from "./palette";
@@ -26,9 +27,9 @@ export function paintCombatNpcs(
   ctx: CanvasRenderingContext2D,
   camera: CombatPaintCamera,
   game: Game,
-  progress: number,
+  { progress, hideDeadNpcs }: { readonly progress: number; readonly hideDeadNpcs: boolean },
 ): void {
   for (const group of Object.values(game.combat)) {
-    group.list.forEach((npc) => paintOne(ctx, camera, npc, progress));
+    group.list.filter((npc) => !hidesDead(npc, hideDeadNpcs)).forEach((npc) => paintOne(ctx, camera, npc, progress));
   }
 }

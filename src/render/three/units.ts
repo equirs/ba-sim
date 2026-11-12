@@ -62,6 +62,7 @@ interface UnitFrame {
   readonly player: Player;
   /** Who the viewer's client draws, which decides who a stack hides. */
   readonly stacks: ActorStacks;
+  readonly hideDeadNpcs: boolean;
 }
 
 /**
@@ -163,7 +164,7 @@ export class Units {
       new Map(healers.filter(({ body }) => body.visible).map(({ healer, body }) => [healer, body])),
     );
     this.eggs.update(game, frame.progress, frame.terrain);
-    this.combat.update(game, frame.progress, frame.terrain, stacks);
+    this.combat.update(game, frame.progress, frame.terrain, { stacks, hideDeadNpcs: frame.hideDeadNpcs });
     this.bodies = new Map<OverheadNpc, Mesh>([...bodies, ...this.combat.bodies]);
     this.bodies.forEach((body, npc) => {
       if (body.visible) {

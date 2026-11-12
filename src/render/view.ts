@@ -17,6 +17,9 @@ export type HealerLabel = "none" | "index" | "spawn";
 /** The client's resizable interface layouts. */
 export type ClientLayout = "classic" | "modern";
 
+/** How Opponent Information labels its health bar. */
+export type OpponentHitpointsStyle = "hitpoints" | "percentage" | "both";
+
 /** When Orb Hider hides its orbs: for every role but the attacker, always, or never. */
 export type ShowOrbs = "attacker" | "always" | "never";
 
@@ -93,6 +96,18 @@ export interface DisplayOptions {
   /** Whether clicks on a transparent chatbox's messages reach the game, which the client also offers. */
   clickThroughChatbox: boolean;
   transparentSidePanel: boolean;
+  /** Whether Entity Hider hides dying fighters and rangers. */
+  hideDeadNpcs: boolean;
+  showAttackTimer: boolean;
+  /** Whether Attack Timer counts the ticks lost once the weapon was ready. */
+  showLostAttackTicks: boolean;
+  showOpponentInfo: boolean;
+  showXpDrops: boolean;
+  /** Whether XP drops show each tick's damage instead of the experience, which the sim knows exactly. */
+  showXpDropDamage: boolean;
+  opponentHitpointsStyle: OpponentHitpointsStyle;
+  /** Whether ctrl held on a click inverts run for that path, as in the client. Off keeps the timeline's ctrl keys safe. */
+  ctrlClickRun: boolean;
   /** Whether the BA widget leaves room above it for the XP bar, which shows above it in game. */
   xpBarRoom: boolean;
   /** Whether the chatbox scrollbar is on its left, like the client's Chatbox scrollbar position setting. */
@@ -177,6 +192,12 @@ export interface ActorAnchor {
   readonly middle: Point;
 }
 
+/** Where a player's overhead graphics go, and the point plugins like Attack Timer draw above their head. */
+export interface PlayerAnchor extends ActorAnchor {
+  /** 220 fine units up: a player's logical height of 200, plus Attack Timer's 20. */
+  readonly aboveHead: Point;
+}
+
 /** Something under the pointer that a click can act on. */
 export type ClickTarget =
   | { readonly kind: "ground-items"; readonly tile: Tile }
@@ -211,7 +232,7 @@ export interface GameView {
   /** Returns where the penance in the player's view draw their overhead graphics. */
   npcAnchors(game: Game, player: Player, progress: number): ReadonlyMap<OverheadNpc, ActorAnchor>;
   /** Returns where the players draw their overhead text, e.g. a horn call. */
-  playerAnchors(game: Game, progress: number): ReadonlyMap<Player, ActorAnchor>;
+  playerAnchors(game: Game, progress: number): ReadonlyMap<Player, PlayerAnchor>;
   /** Returns where a click for a walk or interaction would land in canvas pixels, or null when it is out of view. */
   clickPoint(command: Command, game: Game): Point | null;
   /** Zooms by mouse wheel notches, in when positive. */

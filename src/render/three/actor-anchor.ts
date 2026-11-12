@@ -1,4 +1,5 @@
 import { Box3, type Camera, type Mesh } from "three";
+import type { Point } from "../camera";
 import type { ActorAnchor } from "../view";
 import { toCanvas, type ViewSize } from "./clickbox";
 
@@ -18,4 +19,9 @@ export function actorAnchor(body: Mesh, height: number, camera: Camera, size: Vi
   const top = toCanvas(body.position.clone().setY(y + height), camera, size);
   const middle = toCanvas(body.position.clone().setY(y + height / 2), camera, size);
   return head === null || top === null || middle === null ? null : { head, top, middle };
+}
+
+/** Returns the point a number of fine units above the ground under a model, or null when it is behind the camera. */
+export function pointAbove(body: Mesh, fineUnits: number, camera: Camera, size: ViewSize): Point | null {
+  return toCanvas(body.position.clone().setY(body.position.y + fineUnits / FINE), camera, size);
 }

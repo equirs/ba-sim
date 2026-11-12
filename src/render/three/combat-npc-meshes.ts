@@ -9,6 +9,7 @@ import { animatedMesh, type CacheAnimations, type CacheModels } from "./cache-mo
 import type { Clickable } from "./clickbox";
 import type { Animator } from "./model-animations";
 import { Pool } from "./pool";
+import { hidesDead } from "../entity-hider";
 import { capsule } from "./stand-ins";
 import type { Terrain } from "./terrain";
 
@@ -17,6 +18,12 @@ const STAND_IN_RADIUS = 0.3;
 const STAND_IN_HEIGHT = 1.6;
 // ticks an attack's animation plays before the npc returns to its pose
 const ATTACK_TICKS = 3;
+
+/** The viewer's stacks, and whether Entity Hider hides dying npcs. */
+interface CombatFrame {
+  readonly stacks: ActorStacks;
+  readonly hideDeadNpcs: boolean;
+}
 
 /** Draws the fighters and rangers, and offers them as click targets. */
 export class CombatNpcMeshes {
@@ -43,16 +50,18 @@ export class CombatNpcMeshes {
     this.pools = { fighter: pool("fighter", PALETTE.fighter), ranger: pool("ranger", PALETTE.ranger) };
   }
 
-  /** Places the NPCs, hiding those under another actor's still stack. */
-  update(game: Game, progress: number, terrain: Terrain, stacks: ActorStacks): void {
+  /** Places the NPCs, hiding those under another actor's still stack, and dying ones when Entity Hider hides them. */
+  update(game: Game, progress: number, terrain: Terrain, { stacks, hideDeadNpcs }: CombatFrame): void {
     const clickables: Clickable[] = [];
     const bodies = new Map<CombatNpc, Mesh>();
     for (const group of Object.values(game.combat)) {
       for (const npc of group.list) {
         const body = this.place(game, npc, progress, terrain);
-        body.visible = stacks.drawn.has(npc);
+        const hidden = hidesDead(npc, hideDeadNpcs);
+        body.visible = stacks.drawn.has(npc) && !hidden;
         bodies.set(npc, body);
-        if (!npc.dying) {
+        // a dying npc lists nothing itself, but a click on it still lists the stack hidden under it
+        if (!hidden) {
           clickables.push({ mesh: body, target: { kind: npc.kind, id: npc.id }, lines: stacks.lines(npc) });
         }
       }

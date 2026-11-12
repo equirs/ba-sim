@@ -7,6 +7,8 @@ import type { Tile } from "../sim/tile";
 import { DEFENDER_MACHINE, defenderDispenserLines, HEALER_MACHINE, healerDispenserLines } from "./dispenser-menu";
 import { HEALER, healerTarget } from "./healer-menu";
 import { playerTarget } from "./player-menu";
+import { levelSuffix } from "./combat-level";
+import { combatLevel, type CombatKind } from "../sim/combat-npcs/combat-npc";
 import { examineOption, type MenuContext, type MenuOption, type MenuTarget } from "./menu-options";
 
 /**
@@ -61,7 +63,7 @@ export function targetLines(game: Game, target: ClickTarget, context: MenuContex
       return takeLines(game, target.tile, context);
     case "fighter":
     case "ranger":
-      return combatLines(target, context.attackOption ?? "left-click");
+      return combatLines(game, target, context.attackOption ?? "left-click");
     case "healer":
       return { actions: [], examines: [examineOption("npc", HEALER, healerShown(game, target.id, context))] };
     case "runner":
@@ -125,7 +127,7 @@ export function useOptions(game: Game, target: ClickTarget, item: ItemKind, cont
     );
 }
 
-type Named = Exclude<UseOn["kind"], "ground-item" | "trap" | "healer" | "player" | "object">;
+type Named = Exclude<UseOn["kind"], "ground-item" | "trap" | "healer" | "player" | "object" | CombatKind>;
 
 // the targets whose menu lines always show the same name
 const NAMED: Readonly<Record<Named, MenuTarget>> = {
@@ -136,9 +138,8 @@ const NAMED: Readonly<Record<Named, MenuTarget>> = {
   converter: { name: CONVERTER, kind: "object" },
   "egg-launcher": { name: LAUNCHER, kind: "npc" },
   runner: { name: RUNNER, kind: "npc" },
-  fighter: { name: "Penance Fighter", kind: "npc" },
-  ranger: { name: "Penance Ranger", kind: "npc" },
 };
+const COMBAT_NAMES: Readonly<Record<CombatKind, string>> = { fighter: "Penance Fighter", ranger: "Penance Ranger" };
 
 // the name a target goes by in its menu lines
 function shownTarget(game: Game, target: Exclude<UseOn, { kind: "ground-item" }>, context: MenuContext): MenuTarget {
@@ -151,6 +152,9 @@ function shownTarget(game: Game, target: Exclude<UseOn, { kind: "ground-item" }>
       return playerTarget(game, target.index);
     case "object":
       return { name: target.name, kind: "object" };
+    case "fighter":
+    case "ranger":
+      return combatTarget(game, target.kind);
     default:
       return NAMED[target.kind];
   }
@@ -160,17 +164,22 @@ function healerShown(game: Game, id: number, context: MenuContext): MenuTarget {
   return healerTarget(game, id, context.healerInfo ?? null);
 }
 
+// a fighter or ranger, with the wave's combat level after its name
+function combatTarget(game: Game, kind: CombatKind): MenuTarget {
+  return { name: COMBAT_NAMES[kind], kind: "npc", suffix: levelSuffix(combatLevel(kind, game.options.wave)) };
+}
+
 // "Right-click" Attack is deprioritized, so it sorts below Examine
-function combatLines(target: Extract<ClickTarget, { kind: "fighter" | "ranger" }>, place: AttackOption): TargetLines {
-  const { name } = NAMED[target.kind];
+function combatLines(game: Game, target: Extract<ClickTarget, { kind: CombatKind }>, place: AttackOption): TargetLines {
+  const shown = combatTarget(game, target.kind);
   const attack: MenuOption = {
     action: "Attack",
-    target: NAMED[target.kind],
+    target: shown,
     command: { type: "interact", target: { kind: "attack", npc: target.kind, id: target.id } },
   };
   return {
     actions: place === "left-click" ? [attack] : [],
-    examines: [examineOption("npc", name)],
+    examines: [examineOption("npc", shown.name, shown)],
     lowered: place === "right-click" ? [attack] : [],
   };
 }

@@ -3,6 +3,7 @@ import type { AttackStyle } from "../sim/calls";
 import { calledStyleOf, categoryOf, isRanged, stylesOf, WEAPONS, type WeaponStyle } from "../sim/combat/weapons";
 import { ITEM_NAMES, type WeaponKind } from "../sim/items";
 import type { Player } from "../sim/player";
+import { PLAYER_COMBAT_LEVEL } from "../ui/combat-level";
 import type { MenuOption } from "../ui/menu-options";
 import type { BitmapFont } from "./bitmap-font";
 import { drawOptionsButton, type GuiCanvas } from "./gui-canvas";
@@ -16,8 +17,6 @@ const CALLED_GREEN = "#00ff00";
 const TITLE: Rect = { x: 20, y: 0, width: 169, height: 30 };
 const LEVEL: Rect = { x: 20, y: 26, width: 169, height: 12 };
 const CATEGORY: Rect = { x: 0, y: 231, width: 190, height: 28 };
-// every player stands in for a maxed account
-const COMBAT_LEVEL = 126;
 // the style buttons' places as client script 7593 lays them out, filled in order
 const BUTTON_PLACES: readonly Point[] = [
   { x: 20, y: 45 },
@@ -78,7 +77,7 @@ export function drawCombatTab(canvas: GuiCanvas, content: Point, player: Player,
   const { plain11, plain12, quill8 } = assets.fonts;
   const at = (box: Rect): Rect => ({ ...box, x: content.x + box.x, y: content.y + box.y });
   drawCentered(ctx, weapon === null ? UNARMED : ITEM_NAMES[weapon], at(TITLE), { font: quill8 });
-  drawCentered(ctx, `Combat Lvl: ${COMBAT_LEVEL}`, at(LEVEL), { font: plain11 });
+  drawCentered(ctx, `Combat Lvl: ${PLAYER_COMBAT_LEVEL}`, at(LEVEL), { font: plain11 });
   drawCentered(ctx, `Category: ${categoryOf(weapon)}`, at(CATEGORY), { font: plain11 });
   const picked = stylesOf(weapon)[player.attackStyle] ?? null;
   const melee = weapon === null || !isRanged(weapon);

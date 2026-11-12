@@ -67,10 +67,24 @@ describe("use lines", () => {
       { kind: "attacker-dispenser" },
     ] as const;
     expect(menuOptions(game, targets, tile(1, 1), { selected: "vial" }).map(menuLabel)).toEqual([
-      "Use Healing vial -> Penance Fighter",
+      "Use Healing vial -> Penance Fighter  (level-30)",
       "Use Healing vial -> Egg hopper",
       "Use Healing vial -> Collector Converter",
       "Use Healing vial -> Attacker item machine",
     ]);
+  });
+});
+
+describe("combat levels", () => {
+  it("follow a fighter's name, two spaces after it, in green for a maxed viewer", () => {
+    const { game } = testGame({ spawnCombatNpcs: true, wave: 10 });
+    const options = menuOptions(game, [{ kind: "fighter", id: 1 }], tile(30, 30), { attackOption: "left-click" });
+    expect(options.map(menuLabel)).toEqual([
+      "Attack Penance Fighter  (level-61)",
+      "Walk here",
+      "Examine Penance Fighter  (level-61)",
+    ]);
+    expect(options[0]!.target!.suffix).toEqual([{ text: " (level-61)", color: "#00ff00" }]);
+    expect(options[2]!.command).toEqual({ type: "examine", kind: "npc", name: "Penance Fighter" });
   });
 });

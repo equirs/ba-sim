@@ -220,6 +220,8 @@
               <option value="hidden">Hidden</option>
             </select>
           </label>
+          <label class="panel__check"><input type="checkbox" data-setting="ctrl-click-run" checked /> Ctrl-click
+            inverts run</label>
           <label class="panel__check"><input type="checkbox" data-setting="steel-panel-border" checked /> Steel side
             panel border (modern)</label>
           <label class="panel__check"><input type="checkbox" data-setting="transparent-chatbox" checked /> Transparent
@@ -310,6 +312,14 @@
           </fieldset>
         </details>
         <details class="plugin">
+          <summary>Attack Timer<input type="checkbox" role="switch" class="plugin__switch"
+              data-setting="plugin-attack-timer" aria-label="Enable Attack Timer" /></summary>
+          <fieldset class="plugin__settings">
+            <label class="panel__check"><input type="checkbox" data-setting="attack-timer-lost-ticks" checked /> Show
+              Lost Attack Ticks</label>
+          </fieldset>
+        </details>
+        <details class="plugin">
           <summary>Camera<input type="checkbox" role="switch" class="plugin__switch" data-setting="plugin-camera"
               aria-label="Enable Camera" checked /></summary>
           <fieldset class="plugin__settings">
@@ -322,6 +332,13 @@
               <input type="number" data-setting="camera-speed" value="1" min="0.2" max="5" step="0.1" /></label>
             <label class="panel__row"><span class="panel__label">Zoom speed</span>
               <input type="number" data-setting="zoom-speed" value="25" min="1" step="1" /></label>
+          </fieldset>
+        </details>
+        <details class="plugin">
+          <summary>Entity Hider<input type="checkbox" role="switch" class="plugin__switch"
+              data-setting="plugin-entity-hider" aria-label="Enable Entity Hider" checked /></summary>
+          <fieldset class="plugin__settings">
+            <label class="panel__check"><input type="checkbox" data-setting="hide-dead-npcs" /> Hide dead NPCs</label>
           </fieldset>
         </details>
         <details class="plugin">
@@ -455,6 +472,19 @@
           </fieldset>
         </details>
         <details class="plugin">
+          <summary>Opponent Information<input type="checkbox" role="switch" class="plugin__switch"
+              data-setting="plugin-opponent-info" aria-label="Enable Opponent Information" checked /></summary>
+          <fieldset class="plugin__settings">
+            <label class="panel__row"><span class="panel__label">Display style</span>
+              <select data-setting="opponent-hp-style">
+                <option value="hitpoints">Hitpoints</option>
+                <option value="percentage">Percentage</option>
+                <option value="both">Both</option>
+              </select>
+            </label>
+          </fieldset>
+        </details>
+        <details class="plugin">
           <summary>Orb Hider<input type="checkbox" role="switch" class="plugin__switch"
               data-setting="plugin-orb-hider" aria-label="Enable Orb Hider" checked /></summary>
           <fieldset class="plugin__settings">
@@ -504,6 +534,14 @@
                 <option value="never">Never</option>
               </select>
             </label>
+          </fieldset>
+        </details>
+        <details class="plugin">
+          <summary>XP Drop<input type="checkbox" role="switch" class="plugin__switch" data-setting="plugin-xp-drop"
+              aria-label="Enable XP Drop" checked /></summary>
+          <fieldset class="plugin__settings">
+            <label class="panel__check"><input type="checkbox" data-setting="xp-drop-damage" /> Show hit damage
+              instead of XP</label>
           </fieldset>
         </details>
       </section>

@@ -135,6 +135,14 @@ const display: DisplayOptions = {
   mouseTooltips: true,
   callAlwaysVisible: false,
   xpBarRoom: false,
+  ctrlClickRun: true,
+  hideDeadNpcs: false,
+  showAttackTimer: false,
+  showLostAttackTicks: true,
+  showOpponentInfo: true,
+  showXpDrops: true,
+  showXpDropDamage: false,
+  opponentHitpointsStyle: "hitpoints",
   losColor: "#4f7dff",
 };
 

@@ -1,5 +1,5 @@
 import type { Point } from "../render/camera";
-import type { ActorAnchor, OverheadNpc } from "../render/view";
+import type { ActorAnchor, OverheadNpc, PlayerAnchor } from "../render/view";
 import type { AlchSpell } from "../sim/commands";
 import type { Game } from "../sim/game";
 import type { ItemKind } from "../sim/items";
@@ -51,5 +51,5 @@ export interface GuiFrame {
   /** Where the penance in sight draw their health bars and hitsplats. */
   readonly npcAnchors: ReadonlyMap<OverheadNpc, ActorAnchor>;
   /** Where the players draw their overhead chat. */
-  readonly playerAnchors: ReadonlyMap<Player, ActorAnchor>;
+  readonly playerAnchors: ReadonlyMap<Player, PlayerAnchor>;
 }

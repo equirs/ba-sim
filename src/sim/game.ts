@@ -1,4 +1,5 @@
 import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
+import type { XpGain } from "./combat/xp";
 import { waveCalls, type AttackStyle, type ForcedCalls, type WaveCalls } from "./calls";
 import { AttackHits } from "./combat/attack-hits";
 import { HornCalls } from "./horn-calls";
@@ -111,6 +112,8 @@ export class Game {
   readonly healers: Healers;
   readonly cannon = new Cannon();
   readonly messages: GameMessage[] = [];
+  /** The players' combat experience by tick, which the client shows as XP drops. */
+  readonly xpGains: XpGain[] = [];
   private readonly zoneEntries = new ZoneEntries();
   private readonly npcViews = new Map<Player, NpcView<Runner | Healer>>();
   readonly schedule = new WaveSchedule();

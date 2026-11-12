@@ -21,8 +21,8 @@ import { sameTile, type Tile } from "../../sim/tile";
 import type { Point } from "../camera";
 import { positionAlong } from "../interpolate";
 import { PALETTE } from "../palette";
-import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, OverheadNpc } from "../view";
-import { actorAnchor, modelHeight } from "./actor-anchor";
+import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, OverheadNpc, PlayerAnchor } from "../view";
+import { actorAnchor, modelHeight, pointAbove } from "./actor-anchor";
 import { ArenaObjects, TARGET_OBJECT_IDS } from "./arena-objects";
 import type { CacheAnimations, CacheModels, ModelLoader } from "./cache-models";
 import { updateTextureCycle } from "./model-textures";
@@ -36,6 +36,7 @@ import { GroundItemsView } from "./ground-items";
 import { sceneClickables } from "./scene-clickables";
 import { LabelLayer } from "./labels";
 import { ModelOutlines } from "./model-outlines";
+import { hidesDead } from "../entity-hider";
 import { bindCameraDrag, OrbitCamera } from "./orbit-camera";
 import { Terrain } from "./terrain";
 import { TileOverlays } from "./tile-overlays";
@@ -61,6 +62,9 @@ export interface ClientAssets {
 // writes the arena objects' depth alone, so they hide the units behind them
 const HOPPER_LABEL_HEIGHT = 1.1;
 const DEPTH_ONLY = new MeshBasicMaterial({ colorWrite: false });
+// a player's logical height in fine units, and how far above it Attack Timer draws
+const PLAYER_LOGICAL_HEIGHT = 200;
+const ATTACK_TIMER_ABOVE = 20;
 
 /**
  * Draws the game in 3D with Three.js, from a camera orbiting the defender. It draws the arena in the client's tile
@@ -148,6 +152,7 @@ export class SceneRenderer implements GameView {
         showState: this.options.showRunnerState,
         healerInfo: this.options,
         clientOverheads: frame.clientOverheads,
+        hideDeadNpcs: this.options.hideDeadNpcs,
       }),
     ];
     this.players.update(game, terrain, progress, stacks);
@@ -205,7 +210,7 @@ export class SceneRenderer implements GameView {
     const size = { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
     const anchors = new Map<OverheadNpc, ActorAnchor>();
     const npcs: OverheadNpc[] = [...game.npcOrder(player), ...game.combat.fighter.list, ...game.combat.ranger.list];
-    for (const npc of npcs) {
+    for (const npc of npcs.filter((each) => !hidesDead(each, this.options.hideDeadNpcs))) {
       const body = this.units.body(npc);
       const anchor = body === undefined ? null : actorAnchor(body, this.units.height(npc), this.camera, size);
       if (anchor !== null) {
@@ -215,13 +220,14 @@ export class SceneRenderer implements GameView {
     return anchors;
   }
 
-  playerAnchors(): ReadonlyMap<Player, ActorAnchor> {
+  playerAnchors(): ReadonlyMap<Player, PlayerAnchor> {
     const size = { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
-    const anchors = new Map<Player, ActorAnchor>();
+    const anchors = new Map<Player, PlayerAnchor>();
     for (const [player, body] of this.players.bodies) {
       const anchor = body.visible ? actorAnchor(body, modelHeight(body), this.camera, size) : null;
-      if (anchor !== null) {
-        anchors.set(player, anchor);
+      const aboveHead = pointAbove(body, PLAYER_LOGICAL_HEIGHT + ATTACK_TIMER_ABOVE, this.camera, size);
+      if (anchor !== null && aboveHead !== null) {
+        anchors.set(player, { ...anchor, aboveHead });
       }
     }
     return anchors;

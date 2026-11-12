@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InputQueue } from "../sim/controller";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
+import type { CombatNpc } from "../sim/combat-npcs/combat-npc";
 import { ActorStacks } from "./actor-stacks";
 
 describe("actor stacks", () => {
@@ -45,5 +46,21 @@ describe("actor stacks", () => {
     expect(stacks.drawn.has(fighter)).toBe(true);
     expect(stacks.drawn.has(attacker)).toBe(false);
     expect(stacks.lines(fighter)).toEqual([{ kind: "fighter", id: fighter.id }]);
+  });
+
+  it("lists the living fighter under a dying one that is drawn, but not the dying one", () => {
+    const { game } = testGame({ spawnCombatNpcs: true, spawnHealers: false, spawnRunners: false });
+    while (game.combat.fighter.list.length < 2) {
+      game.tick();
+    }
+    const [dying, living] = game.combat.fighter.list as [CombatNpc, CombatNpc];
+    for (const fighter of [dying, living]) {
+      fighter.position = tile(30, 30);
+      fighter.previousPosition = tile(30, 30);
+    }
+    dying.diedOn = game.ticks;
+    const stacks = new ActorStacks(game, game.defender);
+    expect(stacks.drawn.has(dying)).toBe(true);
+    expect(stacks.lines(dying)).toEqual([{ kind: "fighter", id: living.id }]);
   });
 });

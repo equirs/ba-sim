@@ -6,6 +6,8 @@ import type { Player } from "../player";
 import { chebyshev } from "../tile";
 import { clawSpecDamage } from "./claw-spec";
 import { GEAR } from "./gear";
+import { dealtDamage } from "./attack-hits";
+import { gainXp } from "./xp";
 import {
   meleeRolls,
   npcDefenceRoll,
@@ -65,6 +67,8 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
     ownAmmo === true ? null : ammo !== null && isRanged(weapon) ? ARROW_CALLS[ammo] : calledStyleOf(style.stance)!;
   for (const { npc: hit, damage, delay } of swings) {
     game.attacks.add({ npc: hit, by: player, damage, style: answers, landsOn: game.ticks + delay + 1 });
+    // the experience follows the call as it stands now, though the hit reads the call as it lands
+    gainXp(game, player, Math.min(dealtDamage({ damage, style: answers }, game.attackCall), hit.hitpoints), style);
   }
   player.attackReadyOn = game.ticks + attackSpeed(weapon, style);
   player.animation = { kind: attack.spec ? "spec" : "attack", tick: game.ticks };

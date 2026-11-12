@@ -8,6 +8,7 @@ import { Camera, type Point } from "./camera";
 import { tileTargets } from "./click-targets";
 import { eggPlace } from "./egg-flights";
 import { paintCombatNpcs } from "./combat-npc-painter";
+import { hidesDead } from "./entity-hider";
 import { paintHealers } from "./healer-painter";
 import { paintCountLabel, paintGroundItems } from "./ground-painter";
 import { hopperEggLabels, tileLabels } from "./count-labels";
@@ -22,7 +23,16 @@ import { paintObjects } from "./object-painter";
 import { LOS_OPACITY, PALETTE } from "./palette";
 import { paintRunners } from "./runner-painter";
 import { trapOutlines } from "./trap-outlines";
-import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, OverheadNpc, TargetQuery } from "./view";
+import type {
+  ActorAnchor,
+  ClickTarget,
+  DisplayOptions,
+  Frame,
+  GameView,
+  OverheadNpc,
+  PlayerAnchor,
+  TargetQuery,
+} from "./view";
 
 // how much each mouse wheel notch zooms the top-down view
 const ZOOM_STEP = 1.1;
@@ -92,7 +102,7 @@ export class CanvasRenderer implements GameView {
     this.drawPlayer(playerAt, PALETTE.player);
     paintRunners(ctx, camera, game, { progress, showState: options.showRunnerState });
     paintHealers(ctx, camera, { ...frame, healerInfo: options });
-    paintCombatNpcs(ctx, camera, game, frame.progress);
+    paintCombatNpcs(ctx, camera, game, { progress: frame.progress, hideDeadNpcs: options.hideDeadNpcs });
     this.drawEggs(game, frame.progress);
   }
 
@@ -136,20 +146,22 @@ export class CanvasRenderer implements GameView {
   npcAnchors(game: Game, player: Player, progress: number): ReadonlyMap<OverheadNpc, ActorAnchor> {
     const npcs: OverheadNpc[] = [...game.npcOrder(player), ...game.combat.fighter.list, ...game.combat.ranger.list];
     return new Map(
-      npcs.map((npc) => {
-        const middle = this.camera.toScreen(actorAlong(npc, progress));
-        const head = { x: middle.x, y: middle.y - this.camera.tileSize / 2 };
-        return [npc, { middle, head, top: head }];
-      }),
+      npcs
+        .filter((npc) => !hidesDead(npc, this.options.hideDeadNpcs))
+        .map((npc) => {
+          const middle = this.camera.toScreen(actorAlong(npc, progress));
+          const head = { x: middle.x, y: middle.y - this.camera.tileSize / 2 };
+          return [npc, { middle, head, top: head }];
+        }),
     );
   }
 
-  playerAnchors(game: Game, progress: number): ReadonlyMap<Player, ActorAnchor> {
+  playerAnchors(game: Game, progress: number): ReadonlyMap<Player, PlayerAnchor> {
     return new Map(
       game.participants.map(({ player }) => {
         const middle = this.camera.toScreen(positionAlong(player.previousPosition, player.stepsThisTick, progress));
         const head = { x: middle.x, y: middle.y - this.camera.tileSize / 2 };
-        return [player, { middle, head, top: head }];
+        return [player, { middle, head, top: head, aboveHead: head }];
       }),
     );
   }

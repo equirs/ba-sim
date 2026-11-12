@@ -5,6 +5,17 @@ import type { Tile } from "../tile";
 
 export type CombatKind = "fighter" | "ranger";
 
+// each wave's levels from the cache's NPC definitions. Wave 10 reuses wave 7's, as action logs show
+const COMBAT_LEVELS: Readonly<Record<CombatKind, readonly number[]>> = {
+  fighter: [30, 32, 37, 42, 47, 56, 61, 68, 77, 61],
+  ranger: [21, 25, 32, 38, 43, 51, 57, 64, 72, 57],
+};
+
+/** Returns the combat level of the wave's fighters or rangers. */
+export function combatLevel(kind: CombatKind, wave: number): number {
+  return COMBAT_LEVELS[kind][wave - 1]!;
+}
+
 /** A penance fighter or ranger. */
 export class CombatNpc {
   position: Tile;

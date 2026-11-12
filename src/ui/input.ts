@@ -29,6 +29,7 @@ export interface ViewInputParts {
       | "showGroundMarkers"
       | "showMarkedLos"
       | "takeMeatBelowWorms"
+      | "ctrlClickRun"
       | "highlightCalledFood"
       | "highlightCallOption"
       | "highlightAttackStyle"
@@ -71,7 +72,9 @@ export class ViewInput {
     }
     // the game menu opens under the pointer on mouse down, so the browser's menu event lands on it rather than the canvas
     area.addEventListener("contextmenu", (event) => event.preventDefault());
-    window.addEventListener("pointerdown", (event) => (this.ctrl = event.ctrlKey), { capture: true });
+    window.addEventListener("pointerdown", (event) => (this.ctrl = event.ctrlKey && parts.display.ctrlClickRun), {
+      capture: true,
+    });
     // shift changes the left-click option without the pointer moving
     for (const type of ["keydown", "keyup"] as const) {
       window.addEventListener(type, (event) => {

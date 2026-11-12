@@ -15,6 +15,8 @@ import { chatModalOf, chatModalOptions, drawChatModal, type ChatModal } from "./
 import { ClickCross } from "./click-cross";
 import type { GuiAssets } from "./gui-assets";
 import { Minimap } from "./minimap";
+import { PluginOverlays } from "./plugin-overlays";
+import { pressedSlot } from "./replayed-press";
 import { drawOrbs, orbOptionsAt, orbsCover, shownOrbs, type OrbName } from "./minimap-orbs";
 import { compassOptions } from "./compass";
 import { SpellFilters } from "./spell-filters";
@@ -47,6 +49,7 @@ export class ClientGui {
   readonly drag = new ItemDrag();
   readonly cross = new ClickCross();
   private readonly minimap = new Minimap();
+  private readonly overlays = new PluginOverlays();
   // the orbs the last frame drew, which take clicks
   private orbs: readonly OrbName[] = [];
   private readonly ctx: CanvasRenderingContext2D;
@@ -87,14 +90,9 @@ export class ClientGui {
    * pressed inventory item.
    */
   showReplayedClick(command: Command, point: Point | null, now: number): void {
-    if (command.type === "drop" || command.type === "destroy") {
-      this.replayedPress = { slot: command.slot, until: now + REPLAYED_PRESS_MS };
-    } else if (command.type === "swap") {
-      this.replayedPress = { slot: command.from, until: now + REPLAYED_PRESS_MS };
-    } else if (command.type === "use-item") {
-      this.replayedPress = { slot: command.to, until: now + REPLAYED_PRESS_MS };
-    } else if (command.type === "alch") {
-      this.replayedPress = { slot: command.slot, until: now + REPLAYED_PRESS_MS };
+    const slot = pressedSlot(command);
+    if (slot !== null) {
+      this.replayedPress = { slot, until: now + REPLAYED_PRESS_MS };
     } else if (point !== null && !this.covers(point)) {
       this.cross.show(command, point, now);
     }
@@ -213,6 +211,7 @@ export class ClientGui {
       viewer: player,
       ticks: game.ticks + progress,
     });
+    this.overlays.draw(canvas, frame, this.display);
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, { game, player, msSinceTick }, this.display);
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });

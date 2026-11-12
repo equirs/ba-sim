@@ -1,5 +1,12 @@
 import type { ChunkLines } from "../render/chunk-lines";
-import type { ClientLayout, DisplayOptions, HealerLabel, NpcAttackOptions, ShowOrbs } from "../render/view";
+import type {
+  ClientLayout,
+  DisplayOptions,
+  HealerLabel,
+  NpcAttackOptions,
+  OpponentHitpointsStyle,
+  ShowOrbs,
+} from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { GameOptions } from "../sim/game";
@@ -57,6 +64,13 @@ const DISPLAY_TOGGLES = {
   "mouse-tooltips": "mouseTooltips",
   "call-always-visible": "callAlwaysVisible",
   "xp-bar-room": "xpBarRoom",
+  "ctrl-click-run": "ctrlClickRun",
+  "hide-dead-npcs": "hideDeadNpcs",
+  "plugin-attack-timer": "showAttackTimer",
+  "attack-timer-lost-ticks": "showLostAttackTicks",
+  "plugin-opponent-info": "showOpponentInfo",
+  "plugin-xp-drop": "showXpDrops",
+  "xp-drop-damage": "showXpDropDamage",
 } as const satisfies Record<string, keyof DisplayOptions>;
 
 export interface SettingsTargets {
@@ -139,10 +153,14 @@ function displayFields(root: HTMLElement): {
   const healerLabel = required<HTMLSelectElement>(root, "[data-setting=healer-label]");
   const chunkLines = required<HTMLSelectElement>(root, "[data-setting=chunk-lines]");
   const showOrbs = required<HTMLSelectElement>(root, "[data-setting=show-orbs]");
+  const hitpointsStyle = required<HTMLSelectElement>(root, "[data-setting=opponent-hp-style]");
   const cameraSpeed = required<HTMLInputElement>(root, "[data-setting=camera-speed]");
   const zoomSpeed = required<HTMLInputElement>(root, "[data-setting=zoom-speed]");
   return {
-    inputs: [losColor, clientLayout, npcAttackOptions, healerLabel, chunkLines, showOrbs, cameraSpeed, zoomSpeed],
+    inputs: [
+      ...[losColor, clientLayout, npcAttackOptions, healerLabel, chunkLines, showOrbs, hitpointsStyle],
+      ...[cameraSpeed, zoomSpeed],
+    ],
     sync: (display) => {
       display.losColor = losColor.value;
       display.clientLayout = clientLayout.value as ClientLayout;
@@ -150,6 +168,7 @@ function displayFields(root: HTMLElement): {
       display.healerLabel = healerLabel.matches(":disabled") ? "none" : (healerLabel.value as HealerLabel);
       display.chunkLines = chunkLines.matches(":disabled") ? "never" : (chunkLines.value as ChunkLines);
       display.showOrbs = showOrbs.matches(":disabled") ? "always" : (showOrbs.value as ShowOrbs);
+      display.opponentHitpointsStyle = hitpointsStyle.value as OpponentHitpointsStyle;
       display.cameraSpeed = numberSetting(cameraSpeed, DEFAULT_CAMERA_OPTIONS.cameraSpeed);
       display.zoomSpeed = numberSetting(zoomSpeed, DEFAULT_CAMERA_OPTIONS.zoomSpeed);
     },
