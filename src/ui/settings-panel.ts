@@ -19,6 +19,8 @@ const DISPLAY_TOGGLES = {
   "collector-eggs": "labelCollectorEggs",
   "label-single-items": "labelSingleItems",
   "called-food": "highlightCalledFood",
+  "call-highlight": "highlightCallOption",
+  "attack-style-highlight": "highlightAttackStyle",
   "runner-state": "showRunnerState",
   "poison-counts": "showPoisonCounts",
   "healer-death-times": "showHealerDeathTimes",

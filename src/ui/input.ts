@@ -16,6 +16,7 @@ import type { ItemSelection } from "./item-selection";
 import { losEntry, markerEntries, markerScope } from "./marker-menu";
 import { attackOptionFor, roleOperates, shiftWalk, withCtrl } from "./click-options";
 import { menuOptions, type MenuOption } from "./menu-options";
+import { highlightCallOption } from "./call-highlights";
 
 export interface ViewInputParts {
   readonly views: ViewSwitch;
@@ -28,6 +29,9 @@ export interface ViewInputParts {
       | "showGroundMarkers"
       | "showMarkedLos"
       | "takeMeatBelowWorms"
+      | "highlightCalledFood"
+      | "highlightCallOption"
+      | "highlightAttackStyle"
       | "npcAttackOptions"
       | "collapseGroundItems"
       | "highlightCalledEgg"
@@ -235,6 +239,7 @@ export class ViewInput {
   private openMenu(point: Point, options: readonly MenuOption[], shift: boolean): void {
     const entries: MenuEntry[] = options.map((option) => ({
       action: option.action,
+      ...(option.actionColor === undefined ? {} : { actionColor: option.actionColor }),
       target: option.target,
       ...(option.using === undefined ? {} : { using: option.using }),
       ...(option.command === null ? {} : { command: option.command }),
@@ -278,7 +283,7 @@ export class ViewInput {
     const { timeline, gui } = this.parts;
     const covering = gui();
     if (covering?.covers(point)) {
-      return covering.optionsAt(point, {
+      const options = covering.optionsAt(point, {
         game: timeline.game,
         slots: timeline.shownInventory,
         shift,
@@ -287,6 +292,7 @@ export class ViewInput {
         selectedSpell: this.parts.selection.spell,
         player: timeline.player,
       });
+      return highlightCallOption(options, timeline.game, timeline.player, this.parts.display);
     }
     const selected = this.parts.selection.current?.item ?? null;
     const { display } = this.parts;

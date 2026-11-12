@@ -28,6 +28,8 @@ export interface SuffixRun {
 /** A menu line's words: what it does, and what to, if anything. */
 export interface MenuText {
   readonly action: string;
+  /** A color for the action that replaces the menu's, e.g. a plugin's highlight. */
+  readonly actionColor?: string;
   /** The selected item's name, in the client's "Use item -> target" lines. */
   readonly using?: string;
   /** Whether what's used is a spell, which the client colors differently. */

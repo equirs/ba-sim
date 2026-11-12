@@ -1,4 +1,3 @@
-import { heardItem } from "../sim/horn-calls";
 import type { Point } from "../render/camera";
 import type { ActorAnchor, DisplayOptions, OverheadNpc } from "../render/view";
 import type { AlchSpell, Command } from "../sim/commands";
@@ -6,7 +5,8 @@ import type { Game } from "../sim/game";
 import type { Player } from "../sim/player";
 import { SEAT_ROLES, type Seat } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
-import { inventoryCall, type ItemKind } from "../sim/items";
+import type { ItemKind } from "../sim/items";
+import { calledItem, calledStyle } from "../ui/call-highlights";
 import type { MenuEntry } from "../ui/context-menu";
 import { ItemDrag } from "../ui/item-drag";
 import { itemOptions } from "../ui/item-options";
@@ -302,9 +302,8 @@ export class ClientGui {
       held: this.drag.held ?? this.replayedHold(now),
       bagEggs: this.display.showBagEggs ? bagEggRuns(player.eggBag) : [],
       selected: selectedSlot,
-      highlighted: this.display.highlightCalledFood
-        ? inventoryCall(heardItem(game, player, this.display.callAlwaysVisible))
-        : null,
+      highlighted: calledItem(game, player, this.display),
+      calledStyle: calledStyle(game, player, this.display),
       transparent: this.display.transparentSidePanel,
       spellbook: this.spellbook,
       spellbookFrame: {

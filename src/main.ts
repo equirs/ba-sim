@@ -92,6 +92,8 @@ const display: DisplayOptions = {
   labelCollectorEggs: true,
   labelSingleItems: false,
   highlightCalledFood: false,
+  highlightCallOption: false,
+  highlightAttackStyle: false,
   showRunnerState: false,
   showPathMarkers: true,
   outlineDamagedTraps: true,

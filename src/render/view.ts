@@ -27,6 +27,10 @@ export interface DisplayOptions {
   steelPanelBorder: boolean;
   /** Whether the inventory outlines food that matches the call. */
   highlightCalledFood: boolean;
+  /** Whether the horn's Tell option for the player's own call is green in menus, like BA Call Highlight. */
+  highlightCallOption: boolean;
+  /** Whether an attacker sees the called melee style in the combat tab and the called arrows outlined. */
+  highlightAttackStyle: boolean;
   /** Whether runners show their cycle tick, movement count and where they are heading. */
   showRunnerState: boolean;
   /** Whether to shade the tiles the player will stand on at the end of each coming tick. */

@@ -1,10 +1,12 @@
 import type { Point } from "../render/camera";
 import type { EquipmentSlot } from "../sim/combat/gear";
 import type { Equipment } from "../sim/combat/equipment";
-import { ITEM_NAMES } from "../sim/items";
+import { ITEM_NAMES, type ItemKind } from "../sim/items";
+import { PALETTE } from "../render/palette";
 import { itemExamine } from "../ui/item-options";
 import type { MenuOption } from "../ui/menu-options";
 import { itemIcon } from "./gui-assets";
+import { itemOutline } from "./item-outline";
 import { fillTiled, type GuiCanvas } from "./gui-canvas";
 import { drawQuantity } from "./item-quantity";
 import type { Rect } from "./side-panel-layout";
@@ -45,8 +47,13 @@ const BUTTONS: readonly { readonly x: number; readonly icon: Point; readonly nam
 ];
 const BUTTON = { y: 208, size: 40, corner: 9 };
 
-/** Draws the worn equipment tab in the side panel's content area. */
-export function drawEquipmentTab(canvas: GuiCanvas, content: Point, equipment: Equipment): void {
+/** Draws the worn equipment tab in the side panel's content area, outlining the highlighted item if worn. */
+export function drawEquipmentTab(
+  canvas: GuiCanvas,
+  content: Point,
+  equipment: Equipment,
+  highlighted: ItemKind | null,
+): void {
   const { ctx, assets } = canvas;
   const sprite = (id: number) => assets.sprites.get(id)!;
   for (const line of LINES) {
@@ -60,7 +67,11 @@ export function drawEquipmentTab(canvas: GuiCanvas, content: Point, equipment: E
     if (worn === null) {
       ctx.drawImage(sprite(EQUIPMENT_SPRITES.empty[slot]), x + EMPTY_ICON_OFFSET, y + EMPTY_ICON_OFFSET);
     } else {
-      ctx.drawImage(itemIcon(assets, worn.kind, worn.quantity), x + ITEM_OFFSET, y + ITEM_OFFSET);
+      const image = itemIcon(assets, worn.kind, worn.quantity);
+      if (worn.kind === highlighted) {
+        ctx.drawImage(itemOutline(image, PALETTE.goodFood), x + ITEM_OFFSET - 1, y + ITEM_OFFSET - 1);
+      }
+      ctx.drawImage(image, x + ITEM_OFFSET, y + ITEM_OFFSET);
       if (slot === "ammo") {
         drawQuantity(canvas, worn.quantity, { x: x + ITEM_OFFSET, y: y + ITEM_OFFSET });
       }

@@ -17,7 +17,8 @@ const HP_COLOR = "#ff0000";
 const MISSING_HP_COLOR = "#808080";
 
 /** Returns a menu line's text runs, with the action in the given color and the target in its kind's or by its health. */
-export function menuRuns({ action, using, usingSpell, target }: MenuText, actionColor = WHITE): TextRun[] {
+export function menuRuns({ action, actionColor: own, using, usingSpell, target }: MenuText, color = WHITE): TextRun[] {
+  const actionColor = own ?? color;
   const runs: TextRun[] =
     using === undefined
       ? [{ text: action, color: actionColor }]

@@ -1,3 +1,4 @@
+import type { AttackStyle } from "../sim/calls";
 import type { Point } from "../render/camera";
 import { PALETTE } from "../render/palette";
 import type { ItemKind } from "../sim/items";
@@ -38,8 +39,10 @@ export interface SidePanelFrame {
   readonly held: { readonly slot: number; readonly offset: Point } | null;
   /** The counts drawn over the collection bag's icon, empty for none. */
   readonly bagEggs: readonly TextRun[];
-  /** The kind of item to outline, if any, other than in the selected slot. */
+  /** The kind of item to outline in the inventory and worn equipment, if any, other than in the selected slot. */
   readonly highlighted: ItemKind | null;
+  /** The attack style whose combat tab text is highlighted, if any. */
+  readonly calledStyle: AttackStyle | null;
   /** The slot of the item selected to use on something, which draws with the client's white outline. */
   readonly selected: number | null;
   /** Whether the background lets the game show through, as with the client's transparent side panel. */
@@ -99,9 +102,9 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
   } else if (tab === "spellbook") {
     frame.spellbook.draw(canvas, layout.content, frame.spellbookFrame);
   } else if (tab === "equipment") {
-    drawEquipmentTab(canvas, layout.content, frame.player.equipment);
+    drawEquipmentTab(canvas, layout.content, frame.player.equipment, frame.highlighted);
   } else if (tab === "combat") {
-    drawCombatTab(canvas, layout.content, frame.player);
+    drawCombatTab(canvas, layout.content, frame.player, frame.calledStyle);
   } else {
     drawInventory(canvas, layout.content, frame);
   }

@@ -1,5 +1,6 @@
 import type { Point } from "../render/camera";
-import { styleOf, WEAPONS } from "../sim/combat/weapons";
+import type { AttackStyle } from "../sim/calls";
+import { calledStyleOf, isRanged, styleOf, WEAPONS } from "../sim/combat/weapons";
 import { ITEM_NAMES, type WeaponKind } from "../sim/items";
 import type { Player } from "../sim/player";
 import type { MenuOption } from "../ui/menu-options";
@@ -8,6 +9,8 @@ import type { Rect } from "./side-panel-layout";
 import { COMBAT_SPRITES, FILTER_BUTTON_SPRITES } from "./sprites";
 
 const ORANGE = "#ff981f";
+// BA Minigame's default attack style color
+const CALLED_GREEN = "#00ff00";
 // the style buttons' places (593.6, 593.10, 593.14, 593.18), which client script 420 fills in order
 const BUTTON_PLACES: readonly Point[] = [
   { x: 20, y: 46 },
@@ -49,8 +52,11 @@ interface PlacedButton extends Rect {
   readonly icon: number;
 }
 
-/** Draws the combat options tab for the weapon worn: its name, its style buttons and its spec bar. */
-export function drawCombatTab(canvas: GuiCanvas, content: Point, player: Player): void {
+/**
+ * Draws the combat options tab for the weapon worn: its name, its style buttons and its spec bar. A melee button that
+ * answers the called style has green text, as BA Minigame draws it. Ranged buttons answer no call.
+ */
+export function drawCombatTab(canvas: GuiCanvas, content: Point, player: Player, called: AttackStyle | null): void {
   const { ctx, assets } = canvas;
   const weapon = player.equipment.weapon;
   if (weapon === null) {
@@ -66,12 +72,14 @@ export function drawCombatTab(canvas: GuiCanvas, content: Point, player: Player)
   const picked = styleOf(weapon, player.attackStyle);
   for (const placed of placedButtons(weapon)) {
     const box = { ...placed, x: content.x + placed.x, y: content.y + placed.y };
-    const lit = WEAPONS[weapon].styles[placed.button] === picked;
+    const style = WEAPONS[weapon].styles[placed.button]!;
+    const lit = style === picked;
+    const answers = !isRanged(weapon) && called !== null && calledStyleOf(style.stance) === called;
     const first = lit ? FILTER_BUTTON_SPRITES.on : FILTER_BUTTON_SPRITES.off;
     drawOptionsButton(ctx, (i) => assets.sprites.get(first + i)!, box);
     ctx.drawImage(assets.sprites.get(placed.icon)!, box.x + (BUTTON.width - ICON.width) / 2, box.y + BUTTON.iconY);
     const textX = box.x + Math.floor((BUTTON.width - font.width(placed.name)) / 2);
-    font.draw(ctx, [{ text: placed.name, color: ORANGE }], {
+    font.draw(ctx, [{ text: placed.name, color: answers ? CALLED_GREEN : ORANGE }], {
       x: textX,
       y: font.middleBaseline(box.y + BUTTON.textTop, BUTTON.textHeight),
     });
