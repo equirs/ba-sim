@@ -11,6 +11,7 @@ import { paintCombatNpcs } from "./combat-npc-painter";
 import { paintHealers } from "./healer-painter";
 import { paintCountLabel, paintGroundItems } from "./ground-painter";
 import { hopperEggLabels, tileLabels } from "./count-labels";
+import { teammateTiles } from "./tile-indicators";
 import { drawnGroundItems } from "./ground-stacks";
 import { paintHighlights } from "./highlight-painter";
 import { actorAlong, positionAlong } from "./interpolate";
@@ -71,7 +72,7 @@ export class CanvasRenderer implements GameView {
       hopperEggLabels(game).forEach((label) => paintCountLabel(ctx, camera, label));
     }
     paintHighlights(ctx, camera, game, frame.highlights);
-    if (hoveredTile !== null) {
+    if (options.highlightHoveredTile && hoveredTile !== null) {
       this.outlineTile(hoveredTile, PALETTE.hover);
     }
     for (const t of editorTiles) {
@@ -81,14 +82,10 @@ export class CanvasRenderer implements GameView {
     if (options.showPathMarkers) {
       preview.landings.forEach((landing) => this.fillTile(landing, PALETTE.landing, 0.1));
     }
-    if (preview.destination !== null) {
+    if (options.highlightDestinationTile && preview.destination !== null) {
       this.fillTile(preview.destination, PALETTE.destination, 0.35);
     }
-    this.outlineTile(player.position, PALETTE.trueTile);
-    if (options.showNpcTrueTiles) {
-      game.runners.list.forEach((runner) => this.outlineTile(runner.position, PALETTE.npcTrueTile));
-      game.healers.list.forEach((healer) => this.outlineTile(healer.position, PALETTE.healerTrueTile));
-    }
+    this.outlineTrueTiles(game, player);
     for (const { player: teammate } of game.participants.filter((participant) => participant.player !== player)) {
       this.drawPlayer(positionAlong(teammate.previousPosition, teammate.stepsThisTick, progress), PALETTE.teammate);
     }
@@ -97,6 +94,20 @@ export class CanvasRenderer implements GameView {
     paintHealers(ctx, camera, { ...frame, healerInfo: options });
     paintCombatNpcs(ctx, camera, game, frame.progress);
     this.drawEggs(game, frame.progress);
+  }
+
+  private outlineTrueTiles(game: Game, player: Player): void {
+    const { options } = this;
+    if (options.highlightTeammateTiles) {
+      teammateTiles(game, player).forEach(({ tile, color }) => this.outlineTile(tile, color));
+    }
+    if (options.highlightTrueTile) {
+      this.outlineTile(player.position, PALETTE.trueTile);
+    }
+    if (options.showNpcTrueTiles) {
+      game.runners.list.forEach((runner) => this.outlineTile(runner.position, PALETTE.npcTrueTile));
+      game.healers.list.forEach((healer) => this.outlineTile(healer.position, PALETTE.healerTrueTile));
+    }
   }
 
   private drawEggs(game: Game, progress: number): void {

@@ -45,6 +45,13 @@ export interface DisplayOptions {
   collapseGroundItems: boolean;
   /** Whether tile markers, scripts' marks and the marker menu options show. */
   showGroundMarkers: boolean;
+  /** Whether the destination is shaded, like RuneLite's Tile Indicators option. */
+  highlightDestinationTile: boolean;
+  highlightHoveredTile: boolean;
+  /** Whether the player's true tile is outlined. */
+  highlightTrueTile: boolean;
+  /** Whether teammates' true tiles are outlined in their role's color, which Tile Indicators lacks. */
+  highlightTeammateTiles: boolean;
   /** Whether runners' true tiles are outlined, like RuneLite's NPC Indicators option. */
   showNpcTrueTiles: boolean;
   healerLabel: HealerLabel;

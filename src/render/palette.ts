@@ -14,6 +14,11 @@ export const PALETTE = {
   landing: "#4ff0ff",
   player: "#4fa3ff",
   teammate: "#a8b3bf",
+  // the colors of the role icons the players' models wear
+  attackerTile: "#ff2a2a",
+  defenderTile: "#2a6bff",
+  healerTile: "#2fd34d",
+  collectorTile: "#ffe02a",
   trueTile: "#4ff0ff",
   // RuneLite's NPC Indicators default
   npcTrueTile: "#00ffff",
