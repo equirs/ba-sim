@@ -15,7 +15,9 @@ const NONE = "-";
 
 // the display options by the checkbox that sets each
 const DISPLAY_TOGGLES = {
-  quality: "showFoodQuality",
+  "defender-food": "labelDefenderFood",
+  "collector-eggs": "labelCollectorEggs",
+  "label-single-items": "labelSingleItems",
   "called-food": "highlightCalledFood",
   "runner-state": "showRunnerState",
   "poison-counts": "showPoisonCounts",

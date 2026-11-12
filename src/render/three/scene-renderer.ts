@@ -27,7 +27,7 @@ import { ArenaObjects, OWN_OBJECT_IDS } from "./arena-objects";
 import type { CacheAnimations, CacheModels, ModelLoader } from "./cache-models";
 import { updateTextureCycle } from "./model-textures";
 import type { ObjectNames, ObjectSizes, SceneDump } from "./client-dump";
-import { hopperEggLabels, seesEggs } from "../ground-stacks";
+import { hopperEggLabels, tileLabels } from "../count-labels";
 import { showsChunkLines } from "../chunk-lines";
 import { clickTargetOf } from "../click-targets";
 import { type Clickable, inClickbox, toCanvas } from "./clickbox";
@@ -131,10 +131,7 @@ export class SceneRenderer implements GameView {
     const stacks = new ActorStacks(game, player);
     const labels = [
       ...this.overlays.update(frame, terrain, this.options),
-      ...this.items.update(game.ground.all(), terrain, {
-        quality: this.options.showFoodQuality,
-        eggCounts: seesEggs(game, frame.player),
-      }),
+      ...this.items.update(game.ground.all(), terrain, tileLabels(game, player, this.options)),
       ...(this.options.showHopperEggs
         ? hopperEggLabels(game).map(({ tile, runs }) => ({
             runs,

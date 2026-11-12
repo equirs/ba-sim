@@ -27,7 +27,6 @@ export const PALETTE = {
   eggBlue: "#3a7fd8",
   goodFood: "#3fd46b",
   badFood: "#ff4d4d",
-  mixedFood: "#ffd43b",
   trap: "#c9b48a",
   trapDamaged: "#ffff00",
   trapBroken: "#ff4d4d",

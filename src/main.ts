@@ -88,7 +88,9 @@ const los = new LosMarker(storage);
 const display: DisplayOptions = {
   clientLayout: "classic",
   steelPanelBorder: true,
-  showFoodQuality: true,
+  labelDefenderFood: true,
+  labelCollectorEggs: true,
+  labelSingleItems: false,
   highlightCalledFood: false,
   showRunnerState: false,
   showPathMarkers: true,

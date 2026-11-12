@@ -1,27 +1,28 @@
 import type { GroundItem } from "../sim/ground-items";
-import { isEgg, type ItemKind } from "../sim/items";
+import { isEgg, isFood, type ItemKind } from "../sim/items";
 import type { Tile } from "../sim/tile";
 import type { Camera } from "./camera";
-import { eggLabels, groundStacks, QUARTERS, type EggLabel, type GroundStack } from "./ground-stacks";
+import type { CountLabel, TileLabels } from "./count-labels";
+import { groundStacks, QUARTERS, type GroundStack } from "./ground-stacks";
 import { ITEM_COLORS, PALETTE } from "./palette";
 
 const EGG_LABEL_SIZE = 0.5;
 
-/** Draws ground items as a colored square per kind with its count. Food is outlined by quality when asked. */
+/** Draws ground items as a colored square per kind with its count, then the tile labels. */
 export function paintGroundItems(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
   items: readonly GroundItem[],
-  showQuality: boolean,
+  tiles: TileLabels,
 ): void {
   for (const stack of groundStacks(items)) {
-    paintStack(ctx, camera, stack, showQuality ? stack.quality : null);
+    paintStack(ctx, camera, stack, !(tiles.foodLabeled && isFood(stack.kind)));
   }
-  eggLabels(items).forEach((label) => paintEggLabel(ctx, camera, label));
+  tiles.labels.forEach((label) => paintCountLabel(ctx, camera, label));
 }
 
-// a small line along the tile's top edge, each count in its egg's color
-export function paintEggLabel(ctx: CanvasRenderingContext2D, camera: Camera, { tile, runs }: EggLabel): void {
+// a small line along the tile's top edge, each count in its own color
+export function paintCountLabel(ctx: CanvasRenderingContext2D, camera: Camera, { tile, runs }: CountLabel): void {
   const corner = camera.tileCorner(tile);
   ctx.font = `${Math.floor(camera.tileSize * EGG_LABEL_SIZE)}px system-ui, sans-serif`;
   ctx.textAlign = "left";
@@ -49,17 +50,12 @@ function paintStack(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
   { kind, tile, count }: GroundStack,
-  outline: string | null,
+  counted: boolean,
 ): void {
   const { x: left, y: top, size } = stackSquare(camera, tile, kind);
   ctx.fillStyle = ITEM_COLORS[kind];
   ctx.fillRect(left, top, size, size);
-  if (outline !== null) {
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(left, top, size, size);
-  }
-  if (count > 1 && size >= 8 && !isEgg(kind)) {
+  if (counted && count > 1 && size >= 8 && !isEgg(kind)) {
     ctx.fillStyle = PALETTE.label;
     ctx.font = `${Math.floor(size * 0.8)}px system-ui, sans-serif`;
     ctx.textAlign = "center";

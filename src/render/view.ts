@@ -22,8 +22,6 @@ export interface DisplayOptions {
   clientLayout: ClientLayout;
   /** Whether the modern layout's side panel has the client's steel border instead of its stone one. */
   steelPanelBorder: boolean;
-  /** Whether food is outlined by whether it matched the call, which the game itself never shows. */
-  showFoodQuality: boolean;
   /** Whether the inventory outlines food that matches the call. */
   highlightCalledFood: boolean;
   /** Whether runners show their cycle tick, movement count and where they are heading. */
@@ -50,6 +48,12 @@ export interface DisplayOptions {
   /** Whether runners' true tiles are outlined, like RuneLite's NPC Indicators option. */
   showNpcTrueTiles: boolean;
   healerLabel: HealerLabel;
+  /** Whether the defender sees each tile's good and bad food counts. */
+  labelDefenderFood: boolean;
+  /** Whether the collector sees each tile's egg counts. */
+  labelCollectorEggs: boolean;
+  /** Whether a tile with a single item gets a food or egg label too. */
+  labelSingleItems: boolean;
   /** When the 8x8 chunk lines show, like the World Location plugin's Chunk Lines. */
   chunkLines: ChunkLines;
   /** Whether healers show how much poisoned food they have eaten. */
