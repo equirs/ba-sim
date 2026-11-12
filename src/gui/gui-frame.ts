@@ -1,0 +1,55 @@
+import type { Point } from "../render/camera";
+import type { ActorAnchor, OverheadNpc } from "../render/view";
+import type { AlchSpell } from "../sim/commands";
+import type { Game } from "../sim/game";
+import type { ItemKind } from "../sim/items";
+import type { Player } from "../sim/player";
+import type { Seat } from "../sim/scroll-order";
+import type { Tile } from "../sim/tile";
+import type { MenuOption } from "../ui/menu-options";
+
+type Slots = readonly (ItemKind | null)[];
+
+/** What a click on the interface acts on: the inventory as shown, and the seat played. */
+export interface InterfaceClick {
+  /** The game, whose launchers' counts the egg launcher's menu shows. */
+  readonly game: Game;
+  readonly slots: Slots;
+  readonly shift: boolean;
+  readonly seat: Seat;
+  /** The slot of the item selected to use on something. */
+  readonly selectedSlot: number | null;
+  /** The spell selected to cast on an item. */
+  readonly selectedSpell: AlchSpell | null;
+  /** The player played, whose worn equipment and combat options the tabs show. */
+  readonly player: Player;
+  /** Turns the camera to face the yaw, as the compass's options do. */
+  readonly look: (yaw: number) => void;
+}
+
+/** What the interface shows this frame. */
+export interface GuiFrame {
+  readonly game: Game;
+  readonly player: Player;
+  /** The player's name on the chatbox's input line, which stands in for an account's. */
+  readonly name: string;
+  readonly seat: Seat;
+  /** How far the current tick has advanced, from 0 to 1. */
+  readonly progress: number;
+  readonly msSinceTick: number;
+  readonly slots: Slots;
+  /** The slot of the item selected to use on something. */
+  readonly selectedSlot: number | null;
+  /** The spell selected to cast on an item. */
+  readonly selectedSpell: AlchSpell | null;
+  readonly pointer: Point | null;
+  /** The options under the pointer, the left-click one first. */
+  readonly options: readonly MenuOption[];
+  /** The camera's turn in radians, clockwise from north looking down, which turns the minimap. */
+  readonly yaw: number;
+  readonly destination: Tile | null;
+  /** Where the penance in sight draw their health bars and hitsplats. */
+  readonly npcAnchors: ReadonlyMap<OverheadNpc, ActorAnchor>;
+  /** Where the players draw their overhead chat. */
+  readonly playerAnchors: ReadonlyMap<Player, ActorAnchor>;
+}

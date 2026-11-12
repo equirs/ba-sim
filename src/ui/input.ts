@@ -168,6 +168,10 @@ export class ViewInput {
       }
       return true;
     }
+    // RuneLite's minimap zoom takes a right click on the map to reset, before the menu opens
+    if (event.button === 2 && gui.resetMinimapZoom(point)) {
+      return true;
+    }
     if (event.button !== 0) {
       return false;
     }
@@ -291,6 +295,7 @@ export class ViewInput {
         selectedSlot: this.parts.selection.slot,
         selectedSpell: this.parts.selection.spell,
         player: timeline.player,
+        look: (yaw) => this.parts.views.active.faceYaw(yaw),
       });
       return highlightCallOption(options, timeline.game, timeline.player, this.parts.display);
     }

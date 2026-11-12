@@ -12,6 +12,8 @@ import { SPRITES } from "./sprites";
 const CONTAINER_WIDTH = 211;
 const MAP = { right: 6, y: 8, size: 152 };
 const COMPASS = { x: 34, y: 5, size: 35 };
+// the layer over the compass that takes its clicks (161.31)
+const COMPASS_CLICKS = { x: 32, y: 3, size: 36 };
 const FRAME_WIDTH = 182;
 // rows of the frame from the view's right edge (161.23 to 161.28), which keep clicks from reaching the game view
 const SOLID_ROWS = [
@@ -22,8 +24,11 @@ const SOLID_ROWS = [
   { y: 140, height: 15, width: 141 },
   { y: 155, height: 11, width: 121 },
 ] as const;
+// the minimap image's pixels per tile
 const PIXELS_PER_TILE = 4;
 const REGION_PIXELS = 64 * PIXELS_PER_TILE;
+// RuneLite's minimap zoom in drawn pixels per tile, which each wheel notch changes by a step
+const ZOOM = { initial: PIXELS_PER_TILE, min: 2, max: 8, step: 0.25 };
 // the client draws dots and the flag no farther than this from the map's center, in pixels
 const DOT_RANGE = 80;
 // the compass sprite's center, which the client turns it about
@@ -42,11 +47,15 @@ export interface MinimapFrame {
   readonly destination: Tile | null;
 }
 
-/** Draws the minimap and compass, turned with the camera, and turns clicks on the map into tiles. */
+/**
+ * Draws the minimap and compass, turned with the camera, and turns clicks on the map into tiles. The wheel zooms the map
+ * and a right click resets it, as RuneLite's minimap zoom does.
+ */
 export class Minimap {
   private readonly map = scratch(MAP.size);
   private readonly compass = scratch(COMPASS.size);
   private mask: ImageData | null = null;
+  private zoom = ZOOM.initial;
   // the player's drawn tile position and the camera's turn in the last frame drawn, for mapping clicks
   private shown: { readonly center: Point; readonly yaw: number } | null = null;
 
@@ -57,18 +66,49 @@ export class Minimap {
     );
   }
 
+  /** Returns whether the point is on the compass, whose options turn the camera. */
+  onCompass(view: Size, point: Point): boolean {
+    const [x, y] = [point.x - (view.width - CONTAINER_WIDTH + COMPASS_CLICKS.x), point.y - COMPASS_CLICKS.y];
+    return x >= 0 && y >= 0 && x < COMPASS_CLICKS.size && y < COMPASS_CLICKS.size;
+  }
+
+  /** Zooms the map by wheel notches over its box, down to zoom out, and returns whether the point was there. */
+  scroll(view: Size, point: Point, notches: number): boolean {
+    const [x, y] = [point.x - mapLeft(view), point.y - MAP.y];
+    if (x < 0 || y < 0 || x >= MAP.size || y >= MAP.size) {
+      return false;
+    }
+    this.zoom = zoomedBy(this.zoom, notches);
+    return true;
+  }
+
+  /** Resets the zoom if the point is on the map, as a right click there does, and returns whether it was. */
+  resetZoom(view: Size, point: Point): boolean {
+    const onMap = this.mapPoint(view, point) !== null;
+    if (onMap) {
+      this.zoom = ZOOM.initial;
+    }
+    return onMap;
+  }
+
   /** Returns the tile under a point on the map as last drawn, or null when the point is off the map. */
   tileAt(view: Size, point: Point): Tile | null {
+    const at = this.mapPoint(view, point);
+    if (at === null || this.shown === null) {
+      return null;
+    }
+    const { center, yaw } = this.shown;
+    const { east, north } = fromMinimap({ right: at.x - MAP.size / 2, up: MAP.size / 2 - at.y }, yaw);
+    return tile(Math.floor(center.x + east / this.zoom), Math.floor(center.y + north / this.zoom));
+  }
+
+  // the point's pixel in the map, or null when the map's mask leaves it out
+  private mapPoint(view: Size, point: Point): Point | null {
     const x = Math.floor(point.x - mapLeft(view));
     const y = Math.floor(point.y - MAP.y);
     const inside =
       x >= 0 && y >= 0 && x < MAP.size && y < MAP.size && this.mask?.data[(y * MAP.size + x) * 4 + 3] === 0;
-    if (!inside || this.shown === null) {
-      return null;
-    }
-    const { center, yaw } = this.shown;
-    const { east, north } = fromMinimap({ right: x - MAP.size / 2, up: MAP.size / 2 - y }, yaw);
-    return tile(Math.floor(center.x + east / PIXELS_PER_TILE), Math.floor(center.y + north / PIXELS_PER_TILE));
+    return inside ? { x, y } : null;
   }
 
   draw(canvas: GuiCanvas, frame: MinimapFrame): void {
@@ -99,6 +139,7 @@ export class Minimap {
       ctx.save();
       ctx.translate(MAP.size / 2, MAP.size / 2);
       ctx.rotate(-yaw);
+      ctx.scale(this.zoom / PIXELS_PER_TILE, this.zoom / PIXELS_PER_TILE);
       ctx.drawImage(
         ground,
         -Math.floor(center.x * PIXELS_PER_TILE),
@@ -107,7 +148,7 @@ export class Minimap {
       ctx.restore();
     }
     const dots = assets.frames.mapDots;
-    const onMap = (at: Point, sprite: ImageBitmap) => drawOnMap(ctx, sprite, at, { center, yaw });
+    const onMap = (at: Point, sprite: ImageBitmap) => drawOnMap(ctx, sprite, at, { center, yaw, zoom: this.zoom });
     game.ground.all().forEach((item) => onMap({ x: item.tile.x + 0.5, y: item.tile.y + 0.5 }, dots[DOTS.item]!));
     placeRunners(game.runners.list, progress).forEach(({ center: at }) => onMap(at, dots[DOTS.npc]!));
     game.participants
@@ -135,6 +176,11 @@ export class Minimap {
   }
 }
 
+/** Returns the minimap zoom after wheel notches, down to zoom out, within RuneLite's limits. */
+export function zoomedBy(zoom: number, notches: number): number {
+  return Math.min(Math.max(zoom - notches * ZOOM.step, ZOOM.min), ZOOM.max);
+}
+
 function mapLeft(view: Size): number {
   return view.width - MAP.right - MAP.size;
 }
@@ -144,10 +190,10 @@ function drawOnMap(
   ctx: CanvasRenderingContext2D,
   sprite: ImageBitmap,
   at: Point,
-  { center, yaw }: { center: Point; yaw: number },
+  { center, yaw, zoom }: { center: Point; yaw: number; zoom: number },
 ): void {
-  const east = Math.floor(at.x * PIXELS_PER_TILE) - Math.floor(center.x * PIXELS_PER_TILE);
-  const north = Math.floor(at.y * PIXELS_PER_TILE) - Math.floor(center.y * PIXELS_PER_TILE);
+  const east = Math.floor(at.x * zoom) - Math.floor(center.x * zoom);
+  const north = Math.floor(at.y * zoom) - Math.floor(center.y * zoom);
   if (east * east + north * north > DOT_RANGE * DOT_RANGE) {
     return;
   }

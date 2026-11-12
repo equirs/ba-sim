@@ -1,11 +1,9 @@
 import type { Point } from "../render/camera";
-import type { ActorAnchor, DisplayOptions, OverheadNpc } from "../render/view";
-import type { AlchSpell, Command } from "../sim/commands";
-import type { Game } from "../sim/game";
+import type { DisplayOptions } from "../render/view";
+import type { Command } from "../sim/commands";
 import type { Player } from "../sim/player";
 import { SEAT_ROLES, type Seat } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
-import type { ItemKind } from "../sim/items";
 import { calledItem, calledStyle } from "../ui/call-highlights";
 import type { MenuEntry } from "../ui/context-menu";
 import { ItemDrag } from "../ui/item-drag";
@@ -17,6 +15,7 @@ import { chatModalOf, chatModalOptions, drawChatModal, type ChatModal } from "./
 import { ClickCross } from "./click-cross";
 import type { GuiAssets } from "./gui-assets";
 import { Minimap } from "./minimap";
+import { compassOptions } from "./compass";
 import { SpellFilters } from "./spell-filters";
 import type { BookOwner } from "./spellbook-layout";
 import { SpellbookTab } from "./spellbook-tab";
@@ -31,53 +30,10 @@ import { combatOptionsAt } from "./combat-tab";
 import { equipmentOptionsAt } from "./equipment-tab";
 import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./side-panel-layout";
 import type { GuiCanvas, Size } from "./gui-canvas";
-
-type Slots = readonly (ItemKind | null)[];
+import type { GuiFrame, InterfaceClick } from "./gui-frame";
 
 // how long a replayed inventory click holds its item down
 const REPLAYED_PRESS_MS = 100;
-
-/** What a click on the interface acts on: the inventory as shown, and the seat played. */
-export interface InterfaceClick {
-  /** The game, whose launchers' counts the egg launcher's menu shows. */
-  readonly game: Game;
-  readonly slots: Slots;
-  readonly shift: boolean;
-  readonly seat: Seat;
-  /** The slot of the item selected to use on something. */
-  readonly selectedSlot: number | null;
-  /** The spell selected to cast on an item. */
-  readonly selectedSpell: AlchSpell | null;
-  /** The player played, whose worn equipment and combat options the tabs show. */
-  readonly player: Player;
-}
-
-/** What the interface shows this frame. */
-export interface GuiFrame {
-  readonly game: Game;
-  readonly player: Player;
-  /** The player's name on the chatbox's input line, which stands in for an account's. */
-  readonly name: string;
-  readonly seat: Seat;
-  /** How far the current tick has advanced, from 0 to 1. */
-  readonly progress: number;
-  readonly msSinceTick: number;
-  readonly slots: Slots;
-  /** The slot of the item selected to use on something. */
-  readonly selectedSlot: number | null;
-  /** The spell selected to cast on an item. */
-  readonly selectedSpell: AlchSpell | null;
-  readonly pointer: Point | null;
-  /** The options under the pointer, the left-click one first. */
-  readonly options: readonly MenuOption[];
-  /** The camera's turn in radians, clockwise from north looking down, which turns the minimap. */
-  readonly yaw: number;
-  readonly destination: Tile | null;
-  /** Where the penance in sight draw their health bars and hitsplats. */
-  readonly npcAnchors: ReadonlyMap<OverheadNpc, ActorAnchor>;
-  /** Where the players draw their overhead chat. */
-  readonly playerAnchors: ReadonlyMap<Player, ActorAnchor>;
-}
 
 /**
  * Draws the client's interface over the game view in a resizable layout: the click cross, the defender's interface,
@@ -154,6 +110,11 @@ export class ClientGui {
     );
   }
 
+  /** Resets the minimap's zoom if the point is on the map, and returns whether it was. */
+  resetMinimapZoom(point: Point): boolean {
+    return this.minimap.resetZoom(this.size(), point);
+  }
+
   /** Returns the tile a click on the minimap walks to, or null when the point is off the map. */
   minimapTileAt(point: Point): Tile | null {
     return this.minimap.tileAt(this.size(), point);
@@ -187,8 +148,11 @@ export class ClientGui {
     this.pickedTab = tab;
   }
 
-  /** Scrolls the list under the point by wheel notches, and returns whether there was one. */
+  /** Scrolls the minimap or list under the point by wheel notches, and returns whether there was one. */
   scroll(point: Point, notches: number): boolean {
+    if (this.minimap.scroll(this.size(), point, notches)) {
+      return true;
+    }
     if (this.openTab() !== "emotes" || !inEmotesTab(this.panel().content, point)) {
       return false;
     }
@@ -207,6 +171,9 @@ export class ClientGui {
     const view = this.size();
     if (this.modal !== null && inChatbox(view, point, { clickThrough: false, scrollbarLeft: false })) {
       return selectedSlot === null ? chatModalOptions(this.modal, game, view, point) : [];
+    }
+    if (this.minimap.onCompass(view, point)) {
+      return selectedSlot === null ? compassOptions(click.look) : [];
     }
     const tab = this.openTab();
     if (tab !== null && tab !== "inventory" && tabAt(this.panel(), point) === null) {

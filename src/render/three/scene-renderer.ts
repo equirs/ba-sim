@@ -268,6 +268,10 @@ export class SceneRenderer implements GameView {
     this.orbit.zoom(notches);
   }
 
+  faceYaw(yaw: number): void {
+    this.orbit.yaw = yaw;
+  }
+
   cameraYaw(): number {
     return this.orbit.yaw;
   }

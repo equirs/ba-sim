@@ -207,5 +207,7 @@ export interface GameView {
   zoom(notches: number): void;
   /** Returns the camera's turn in radians, clockwise from north looking down. */
   cameraYaw(): number;
+  /** Turns the camera to the yaw at once, in radians clockwise from north, keeping its pitch. */
+  faceYaw(yaw: number): void;
   setShown(shown: boolean): void;
 }

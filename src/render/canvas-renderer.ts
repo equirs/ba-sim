@@ -173,6 +173,10 @@ export class CanvasRenderer implements GameView {
     return 0;
   }
 
+  faceYaw(): void {
+    // north is always up
+  }
+
   setShown(shown: boolean): void {
     this.canvas.hidden = !shown;
   }
