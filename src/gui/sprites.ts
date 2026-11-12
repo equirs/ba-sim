@@ -127,6 +127,23 @@ export const EQUIPMENT_SPRITES = {
 } as const;
 /** The first of a stone button's eight pieces: four corners, then the left, top, right and bottom edges (script 486). */
 export const STONE_BUTTON_FIRST_SPRITE = 913;
+/** The minimap orbs' frames, globe fills and icons (interface 160 and its scripts). */
+export const ORB_SPRITES = {
+  frame: 1071,
+  frameHovered: 1072,
+  empty: 1059,
+  hitpointsFill: 1060,
+  prayerFill: 1063,
+  walkFill: 1064,
+  runFill: 1065,
+  specFill: 1607,
+  specLitFill: 1608,
+  hitpoints: 1067,
+  prayer: 1068,
+  walk: 1069,
+  run: 1070,
+  spec: 1610,
+} as const;
 /** The combat options tab's style icons and the spec bar's icon in its frame. */
 export const COMBAT_SPRITES = {
   bowAccurate: 268,
@@ -165,6 +182,7 @@ export const ALL_SPRITES: readonly number[] = [
   ...EQUIPMENT_SPRITES.buttonIcons,
   ...Array.from({ length: 8 }, (_, i) => STONE_BUTTON_FIRST_SPRITE + i),
   ...Object.values(COMBAT_SPRITES),
+  ...Object.values(ORB_SPRITES),
   // the icons a spell can draw: the rest of the book is never castable, so its lit icons aren't exported
   ...SPELLS.flatMap((spell) =>
     !spell.needsRunes || isAlchemy(spell) ? Object.values(spell.icons) : [spell.icons.off, spell.icons.largeOff],

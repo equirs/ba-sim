@@ -453,6 +453,27 @@
           </fieldset>
         </details>
         <details class="plugin">
+          <summary>Orb Hider<input type="checkbox" role="switch" class="plugin__switch"
+              data-setting="plugin-orb-hider" aria-label="Enable Orb Hider" checked /></summary>
+          <fieldset class="plugin__settings">
+            <label class="panel__row"><span class="panel__label">Show orbs</span>
+              <select data-setting="show-orbs">
+                <option value="attacker">Attacker only</option>
+                <option value="always">Always</option>
+                <option value="never">Never</option>
+              </select>
+            </label>
+            <label class="panel__check"><input type="checkbox" data-setting="hide-hitpoints-orb" checked /> Hide
+              Hitpoints orb</label>
+            <label class="panel__check"><input type="checkbox" data-setting="hide-prayer-orb" checked /> Hide Prayer
+              orb</label>
+            <label class="panel__check"><input type="checkbox" data-setting="hide-run-orb" checked /> Hide Run
+              orb</label>
+            <label class="panel__check"><input type="checkbox" data-setting="hide-spec-orb" checked /> Hide Special
+              Attack orb</label>
+          </fieldset>
+        </details>
+        <details class="plugin">
           <summary>Path Markers<input type="checkbox" role="switch" class="plugin__switch"
               data-setting="plugin-path-markers" aria-label="Enable Path Markers" checked /></summary>
         </details>

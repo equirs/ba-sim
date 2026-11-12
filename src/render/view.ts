@@ -17,6 +17,9 @@ export type HealerLabel = "none" | "index" | "spawn";
 /** The client's resizable interface layouts. */
 export type ClientLayout = "classic" | "modern";
 
+/** When Orb Hider hides its orbs: for every role but the attacker, always, or never. */
+export type ShowOrbs = "attacker" | "always" | "never";
+
 /** The client's NPC 'Attack' options setting, or "role" to show it left-click to attackers and hide it from the rest. */
 export type NpcAttackOptions = "role" | "left-click" | "right-click" | "hidden";
 
@@ -49,6 +52,12 @@ export interface DisplayOptions {
   showHopperEggs: boolean;
   /** Whether the collection bag's icon shows the eggs it holds by color. */
   showBagEggs: boolean;
+  /** When Orb Hider shows the orbs it hides, "always" with the plugin off. */
+  showOrbs: ShowOrbs;
+  hideHitpointsOrb: boolean;
+  hidePrayerOrb: boolean;
+  hideRunOrb: boolean;
+  hideSpecOrb: boolean;
   /** Whether a collector's Take line for the called egg takes the egg's color. */
   highlightCalledEgg: boolean;
   /** Whether Take lines of one kind of item merge, e.g. "Take Red egg x 2". */

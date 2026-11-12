@@ -15,6 +15,7 @@ import { chatModalOf, chatModalOptions, drawChatModal, type ChatModal } from "./
 import { ClickCross } from "./click-cross";
 import type { GuiAssets } from "./gui-assets";
 import { Minimap } from "./minimap";
+import { drawOrbs, orbOptionsAt, orbsCover, shownOrbs, type OrbName } from "./minimap-orbs";
 import { compassOptions } from "./compass";
 import { SpellFilters } from "./spell-filters";
 import type { BookOwner } from "./spellbook-layout";
@@ -46,6 +47,8 @@ export class ClientGui {
   readonly drag = new ItemDrag();
   readonly cross = new ClickCross();
   private readonly minimap = new Minimap();
+  // the orbs the last frame drew, which take clicks
+  private orbs: readonly OrbName[] = [];
   private readonly ctx: CanvasRenderingContext2D;
   private replayedPress: { readonly slot: number; readonly until: number } | null = null;
   // the interface the last frame drew over the chat, if any
@@ -106,7 +109,10 @@ export class ClientGui {
     };
     const tabOpen = this.openTab() !== null;
     return (
-      inSidePanel(this.panel(), point, tabOpen) || inChatbox(view, point, clicks) || this.minimap.covers(view, point)
+      inSidePanel(this.panel(), point, tabOpen) ||
+      inChatbox(view, point, clicks) ||
+      this.minimap.covers(view, point) ||
+      orbsCover(view, point, this.orbs)
     );
   }
 
@@ -172,8 +178,9 @@ export class ClientGui {
     if (this.modal !== null && inChatbox(view, point, { clickThrough: false, scrollbarLeft: false })) {
       return selectedSlot === null ? chatModalOptions(this.modal, game, view, point) : [];
     }
-    if (this.minimap.onCompass(view, point)) {
-      return selectedSlot === null ? compassOptions(click.look) : [];
+    const minimapOptions = this.minimapOptionsAt(view, point, click);
+    if (minimapOptions !== null) {
+      return selectedSlot === null ? minimapOptions : [];
     }
     const tab = this.openTab();
     if (tab !== null && tab !== "inventory" && tabAt(this.panel(), point) === null) {
@@ -209,6 +216,8 @@ export class ClientGui {
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, { game, player, msSinceTick }, this.display.callAlwaysVisible);
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });
+    this.orbs = shownOrbs(this.display, SEAT_ROLES[frame.seat]);
+    drawOrbs(canvas, player, this.orbs, this.menu.isOpen ? null : pointer);
     this.modal = chatModalOf(player);
     const livePointer = this.menu.isOpen ? null : pointer;
     drawChatbox(canvas, {
@@ -236,6 +245,14 @@ export class ClientGui {
       const { slots, selectedSlot, selectedSpell, options } = frame;
       this.drawHoverText(canvas, options, pointer, selectionText(slots, selectedSlot, selectedSpell));
     }
+  }
+
+  // the compass's or an orb's options, or null off them
+  private minimapOptionsAt(view: Size, point: Point, click: InterfaceClick): MenuOption[] | null {
+    if (this.minimap.onCompass(view, point)) {
+      return compassOptions(click.look);
+    }
+    return orbsCover(view, point, this.orbs) ? orbOptionsAt(view, point, click.player, this.orbs) : null;
   }
 
   private tabOptionsAt(
