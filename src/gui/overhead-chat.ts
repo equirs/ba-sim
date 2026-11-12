@@ -71,7 +71,9 @@ export function drawOverheadChat(
     const said = messages.filter((message) => message.from === player && message.tick <= ticks).at(-1);
     const anchor = anchors.get(player)!;
     const showing = said !== undefined && (ticks - said.tick) * CYCLES_PER_TICK < CHAT_CYCLES;
-    return showing ? [{ text: said.text, x: anchor.top.x, y: anchor.top.y + BELOW_TOP }] : [];
+    // the client lays text out on whole pixels, and a fractional pen garbles the unsmoothed glyphs
+    const at = { x: Math.round(anchor.top.x), y: Math.round(anchor.top.y) + BELOW_TOP };
+    return showing ? [{ text: said.text, ...at }] : [];
   });
   const halfWidth = (text: string) => Math.floor(font.width(text) / 2);
   const baselines = stackOverheadText(
