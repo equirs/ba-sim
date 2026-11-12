@@ -79,6 +79,11 @@ const USE_ON_CHECKS: Record<UseOn["kind"], (on: Fields) => boolean> = {
   healer: (on) => Number.isInteger(on.id),
   runner: (on) => Number.isInteger(on.id),
   "egg-launcher": (on) => isTile(on.tile),
+  "egg-hopper": (on) => isTile(on.tile),
+  converter: () => true,
+  "attacker-dispenser": () => true,
+  fighter: (on) => Number.isInteger(on.id),
+  ranger: (on) => Number.isInteger(on.id),
   player: (on) => Number.isInteger(on.index),
   object: (on) =>
     Number.isInteger(on.id) &&

@@ -7,6 +7,7 @@ import {
   HEALER_DISPENSER,
   HEALER_DISPENSER_OBJECT,
 } from "./arena-layout";
+import type { CombatKind } from "./combat-npcs/combat-npc";
 import type { Target, UseOn } from "./commands";
 import { startConverting } from "./cannon/converter";
 import { tryAttack } from "./combat/attack-target";
@@ -29,7 +30,7 @@ export const FOOD_ON_RUNNER = "You can only use poison packs on the Penance Heal
 // a target's place in the world, which using an item on it shares with operating it
 type Placed = Target | UseOn;
 type UseTarget = Extract<Target, { kind: "use" }>;
-type ActorTarget = Extract<UseOn, { kind: "healer" | "runner" | "player" | "egg-launcher" }>;
+type ActorTarget = Extract<UseOn, { kind: "healer" | "runner" | "player" | "egg-launcher" | CombatKind }>;
 
 /**
  * Sets the player walking to the closest tile they can operate the target from, to face it once there. A click reads an
@@ -106,7 +107,7 @@ function finishUse(game: Game, player: Player, reply: string): void {
 }
 
 function isActorTarget(target: Placed): target is ActorTarget {
-  return ["healer", "runner", "player", "egg-launcher"].includes(target.kind);
+  return ["healer", "runner", "player", "egg-launcher", "fighter", "ranger"].includes(target.kind);
 }
 
 // the NPC or player a use target moves with, undefined if they have left, or null for a target that stays put
@@ -120,6 +121,9 @@ function actorOf(game: Game, on: UseOn): Actor | null | undefined {
       return game.participants[on.index]?.player;
     case "egg-launcher":
       return { position: on.tile, previousPosition: on.tile };
+    case "fighter":
+    case "ranger":
+      return game.combat[on.kind].living(on.id);
     default:
       return null;
   }
@@ -229,10 +233,10 @@ export function targetTile(game: Game, target: Placed): Tile {
   }
 }
 
-type OperatedFromBeside = Extract<Placed, { kind: "launcher" | "hopper" | "converter" | "attack" }>;
+type OperatedFromBeside = Extract<Placed, { kind: "launcher" | "hopper" | "egg-hopper" | "converter" | "attack" }>;
 
 function isOperatedFromBeside(target: Placed): target is OperatedFromBeside {
-  return ["launcher", "hopper", "converter", "attack"].includes(target.kind);
+  return ["launcher", "hopper", "egg-hopper", "converter", "attack"].includes(target.kind);
 }
 
 const MACHINE_TILES = {

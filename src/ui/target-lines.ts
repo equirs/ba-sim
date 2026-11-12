@@ -98,26 +98,8 @@ function machineLines(game: Game, target: Machine, context: MenuContext): Target
   }
 }
 
-type NoUseTarget = Extract<
-  ClickTarget,
-  { kind: "egg-hopper" | "converter" | "attacker-dispenser" | "fighter" | "ranger" }
->;
-
-const NO_USE_TARGETS: ReadonlySet<ClickTarget["kind"]> = new Set<NoUseTarget["kind"]>([
-  "egg-hopper",
-  "converter",
-  "attacker-dispenser",
-  "fighter",
-  "ranger",
-]);
-
-const takesNoUsedItems = (target: ClickTarget): target is NoUseTarget => NO_USE_TARGETS.has(target.kind);
-
 /** Returns a line for each thing the target holds that the item can be used on. */
 export function useOptions(game: Game, target: ClickTarget, item: ItemKind, context: MenuContext): MenuOption[] {
-  if (takesNoUsedItems(target)) {
-    return [];
-  }
   const line = (on: UseOn, shown: MenuTarget): MenuOption => ({
     action: "Use",
     using: ITEM_NAMES[item],
@@ -130,32 +112,47 @@ export function useOptions(game: Game, target: ClickTarget, item: ItemKind, cont
           : { kind: "use", item, on },
     },
   });
+  if (target.kind !== "ground-items") {
+    return [line(target, shownTarget(game, target, context))];
+  }
+  return game.ground
+    .at(target.tile)
+    .map((stack) =>
+      line(
+        { kind: "ground-item", tile: target.tile, item: stack.kind },
+        { name: ITEM_NAMES[stack.kind], kind: "item" },
+      ),
+    );
+}
+
+type Named = Exclude<UseOn["kind"], "ground-item" | "trap" | "healer" | "player" | "object">;
+
+// the targets whose menu lines always show the same name
+const NAMED: Readonly<Record<Named, MenuTarget>> = {
+  dispenser: { name: DEFENDER_MACHINE, kind: "object" },
+  "healer-dispenser": { name: HEALER_MACHINE, kind: "object" },
+  "attacker-dispenser": { name: ATTACKER_MACHINE, kind: "object" },
+  "egg-hopper": { name: HOPPER, kind: "object" },
+  converter: { name: CONVERTER, kind: "object" },
+  "egg-launcher": { name: LAUNCHER, kind: "npc" },
+  runner: { name: RUNNER, kind: "npc" },
+  fighter: { name: "Penance Fighter", kind: "npc" },
+  ranger: { name: "Penance Ranger", kind: "npc" },
+};
+
+// the name a target goes by in its menu lines
+function shownTarget(game: Game, target: Exclude<UseOn, { kind: "ground-item" }>, context: MenuContext): MenuTarget {
   switch (target.kind) {
-    case "ground-items":
-      return game.ground
-        .at(target.tile)
-        .map((stack) =>
-          line(
-            { kind: "ground-item", tile: target.tile, item: stack.kind },
-            { name: ITEM_NAMES[stack.kind], kind: "item" },
-          ),
-        );
-    case "dispenser":
-      return [line(target, { name: DEFENDER_MACHINE, kind: "object" })];
-    case "healer-dispenser":
-      return [line(target, { name: HEALER_MACHINE, kind: "object" })];
     case "trap":
-      return [line(target, { name: trapName(game, target.trap), kind: "object" })];
+      return { name: trapName(game, target.trap), kind: "object" };
     case "healer":
-      return [line(target, healerShown(game, target.id, context))];
-    case "runner":
-      return [line(target, { name: RUNNER, kind: "npc" })];
-    case "egg-launcher":
-      return [line(target, { name: LAUNCHER, kind: "npc" })];
+      return healerShown(game, target.id, context);
     case "player":
-      return [line(target, playerTarget(game, target.index))];
+      return playerTarget(game, target.index);
     case "object":
-      return [line(target, { name: target.name, kind: "object" })];
+      return { name: target.name, kind: "object" };
+    default:
+      return NAMED[target.kind];
   }
 }
 
@@ -165,10 +162,10 @@ function healerShown(game: Game, id: number, context: MenuContext): MenuTarget {
 
 // "Right-click" Attack is deprioritized, so it sorts below Examine
 function combatLines(target: Extract<ClickTarget, { kind: "fighter" | "ranger" }>, place: AttackOption): TargetLines {
-  const name = target.kind === "fighter" ? "Penance Fighter" : "Penance Ranger";
+  const { name } = NAMED[target.kind];
   const attack: MenuOption = {
     action: "Attack",
-    target: { name, kind: "npc" },
+    target: NAMED[target.kind],
     command: { type: "interact", target: { kind: "attack", npc: target.kind, id: target.id } },
   };
   return {

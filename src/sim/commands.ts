@@ -33,6 +33,10 @@ export type UseOn =
   | { readonly kind: "healer"; readonly id: number }
   | { readonly kind: "runner"; readonly id: number }
   | { readonly kind: "egg-launcher"; readonly tile: Tile }
+  | { readonly kind: "egg-hopper"; readonly tile: Tile }
+  | { readonly kind: "converter" }
+  | { readonly kind: "attacker-dispenser" }
+  | { readonly kind: CombatKind; readonly id: number }
   /** A teammate, by their place in the game's participants. */
   | { readonly kind: "player"; readonly index: number }
   | SceneObject;

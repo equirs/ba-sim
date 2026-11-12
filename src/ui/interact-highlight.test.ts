@@ -95,6 +95,19 @@ describe("InteractedTarget", () => {
     expect(tracker.target).toBeNull();
   });
 
+  it("holds an attacked fighter as an NPC until the attack ends", () => {
+    const tracker = new InteractedTarget();
+    const game = fakeGame();
+    const attack: Target = { kind: "attack", npc: "fighter", id: 3 };
+    const attacking = { interaction: attack } as Player;
+    tracker.update(frame(game, [interact(attack)], null, attacking), 0);
+    game.ticks = 2;
+    tracker.update(frame(game, [], null, attacking), 1200);
+    expect(tracker.target).toEqual({ kind: "fighter", id: 3 });
+    tracker.update(frame(game, [], null), 1300);
+    expect(tracker.target).toBeNull();
+  });
+
   it("tracks what an item is used on", () => {
     const tracker = new InteractedTarget();
     const on = { kind: "object", id: 20150, name: "Healer spring", tile: TILE, width: 1, height: 1 } as const;
@@ -138,6 +151,13 @@ describe("highlightedTarget", () => {
       kind: "runner",
       id: 3,
     });
+  });
+
+  it("names click-only targets as their models do", () => {
+    expect(highlightedTarget({ kind: "attack", npc: "ranger", id: 2 })).toEqual({ kind: "ranger", id: 2 });
+    expect(highlightedTarget({ kind: "hopper", tile: TILE })).toEqual({ kind: "egg-hopper", tile: TILE });
+    expect(highlightedTarget({ kind: "converter" })).toEqual({ kind: "converter" });
+    expect(highlightedTarget({ kind: "attacker-dispenser" })).toEqual({ kind: "attacker-dispenser" });
   });
 });
 

@@ -95,8 +95,8 @@ export class InteractedTarget {
   }
 }
 
-/** Returns the thing a click's target acts on, without what it does there, or null for one with no model to outline. */
-export function highlightedTarget(target: Target): UseOn | null {
+/** Returns the thing a click's target acts on, without what it does there. */
+export function highlightedTarget(target: Target): UseOn {
   switch (target.kind) {
     case "use":
       return target.on;
@@ -109,10 +109,9 @@ export function highlightedTarget(target: Target): UseOn | null {
     case "launcher":
       return { kind: "egg-launcher", tile: target.tile };
     case "hopper":
-    case "converter":
-    case "attacker-dispenser":
+      return { kind: "egg-hopper", tile: target.tile };
     case "attack":
-      return null;
+      return { kind: target.npc, id: target.id };
     default:
       return target;
   }
@@ -168,6 +167,8 @@ function sectionKey(target: UseOn): "npcs" | "players" | "objects" | "items" {
     case "healer":
     case "runner":
     case "egg-launcher":
+    case "fighter":
+    case "ranger":
       return "npcs";
     case "player":
       return "players";
