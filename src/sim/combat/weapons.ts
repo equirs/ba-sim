@@ -6,11 +6,18 @@ export type Stance = "accurate" | "aggressive" | "controlled" | "defensive" | "r
 
 export interface WeaponStyle {
   readonly name: string;
-  readonly type: "stab" | "slash" | "ranged";
+  readonly type: "stab" | "slash" | "crush" | "ranged";
   readonly stance: Stance;
 }
 
+/** The combat tab's weapon category, which remembers its own style. */
+export type WeaponCategory = "Bow" | "Claw" | "Thrown" | "Unarmed";
+
+/** The button each category starts on, as the user set them up: bows on rapid, the blowpipe on longrange. */
+const DEFAULT_STYLES: Readonly<Record<WeaponCategory, number>> = { Bow: 1, Claw: 0, Thrown: 3, Unarmed: 0 };
+
 export interface Weapon {
+  readonly category: Exclude<WeaponCategory, "Unarmed">;
   /** Ticks between attacks on a style other than rapid. */
   readonly speed: number;
   /** The furthest attack in tiles, before longrange adds to it. Melee reaches 1. */
@@ -42,14 +49,36 @@ const MAX_RANGE = 10;
 
 // from the OSRS Wiki
 export const WEAPONS: Record<WeaponKind, Weapon> = {
-  "3rd-age-bow": { speed: 4, range: 9, styles: BOW_STYLES, specCost: null },
-  "venator-bow": { speed: 5, range: 6, styles: BOW_STYLES, specCost: null },
-  "dark-bow": { speed: 9, range: 10, styles: BOW_STYLES, specCost: null },
-  "magic-shortbow-i": { speed: 4, range: 7, styles: BOW_STYLES, specCost: 50 },
-  "dragon-claws": { speed: 4, range: 1, styles: CLAW_STYLES, specCost: 50 },
+  "3rd-age-bow": { category: "Bow", speed: 4, range: 9, styles: BOW_STYLES, specCost: null },
+  "venator-bow": { category: "Bow", speed: 5, range: 6, styles: BOW_STYLES, specCost: null },
+  "dark-bow": { category: "Bow", speed: 9, range: 10, styles: BOW_STYLES, specCost: null },
+  "magic-shortbow-i": { category: "Bow", speed: 4, range: 7, styles: BOW_STYLES, specCost: 50 },
+  "dragon-claws": { category: "Claw", speed: 4, range: 1, styles: CLAW_STYLES, specCost: 50 },
   // its darts never answer a call in BA, so it only tags
-  "toxic-blowpipe": { speed: 3, range: 5, styles: BOW_STYLES, specCost: 50, ownAmmo: true },
+  "toxic-blowpipe": { category: "Thrown", speed: 3, range: 5, styles: BOW_STYLES, specCost: 50, ownAmmo: true },
 };
+
+/** The combat tab's styles with no weapon worn, by button. Players can pick them, but the sim's attacks need a weapon. */
+export const UNARMED_STYLES: readonly (WeaponStyle | null)[] = [
+  { name: "Punch", type: "crush", stance: "accurate" },
+  { name: "Kick", type: "crush", stance: "aggressive" },
+  null,
+  { name: "Block", type: "crush", stance: "defensive" },
+];
+
+export function categoryOf(weapon: WeaponKind | null): WeaponCategory {
+  return weapon === null ? "Unarmed" : WEAPONS[weapon].category;
+}
+
+/** Returns the button a category's style starts on. */
+export function defaultStyle(category: WeaponCategory): number {
+  return DEFAULT_STYLES[category];
+}
+
+/** Returns the combat tab's styles by button for the weapon, or for no weapon. */
+export function stylesOf(weapon: WeaponKind | null): readonly (WeaponStyle | null)[] {
+  return weapon === null ? UNARMED_STYLES : WEAPONS[weapon].styles;
+}
 
 /**
  * Returns the style of the combat tab button for the weapon. A button the weapon lacks falls back to its last style,

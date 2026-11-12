@@ -156,8 +156,10 @@ export const COMBAT_SPRITES = {
   thrownAccurate: 263,
   thrownRapid: 264,
   thrownLongrange: 265,
-  specIcon: 1607,
-  specFrame: 8603,
+  unarmedPunch: 247,
+  unarmedKick: 248,
+  unarmedBlock: 249,
+  autoRetaliate: 1748,
 } as const;
 /** The side panel's tab icons, left to right: combat to magic on top, then clan chat to music below. */
 export const TAB_ICONS = {

@@ -2,7 +2,7 @@ import type { Game } from "../game";
 import { isGear, isStackable } from "../items";
 import type { Player } from "../player";
 import type { EquipmentSlot } from "./gear";
-import { WEAPONS } from "./weapons";
+import { stylesOf, WEAPONS } from "./weapons";
 
 const NO_SPACE = "You don't have enough free inventory space to do that.";
 const NO_ENERGY = "You do not have enough special attack energy left.";
@@ -59,8 +59,7 @@ export function toggleSpec(game: Game, player: Player): void {
 
 /** Picks a combat tab button, which a weapon without that button ignores. */
 export function pickStyle(player: Player, button: number): void {
-  const weapon = player.equipment.weapon;
-  if (weapon !== null && WEAPONS[weapon].styles[button] !== null && WEAPONS[weapon].styles[button] !== undefined) {
+  if ((stylesOf(player.equipment.weapon)[button] ?? null) !== null) {
     player.attackStyle = button;
   }
 }

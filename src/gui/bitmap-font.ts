@@ -34,16 +34,30 @@ export class BitmapFont {
   }
 
   /**
-   * Returns the baseline of one line centered in a box, as the client places widget text with vertical alignment 1. It
-   * centers the span from the tallest glyph's top to the lowest glyph's bottom.
+   * Returns the first line's baseline with the lines centered in a box, as the client places widget text with vertical
+   * alignment 1. It centers the span from the tallest glyph's top to the lowest glyph's bottom.
    */
-  middleBaseline(top: number, height: number): number {
+  middleBaseline(top: number, height: number, lines = 1): number {
+    const { maxAscent, maxDescent } = this.extent();
+    return top + maxAscent + Math.trunc((height - maxAscent - maxDescent - this.lineHeight * (lines - 1)) / 2);
+  }
+
+  /** Returns the first line's baseline in a box, as the client places widget text with vertical alignment 0. */
+  topBaseline(top: number): number {
+    return top + this.extent().maxAscent;
+  }
+
+  /** The space between lines, which the client takes from the font's ascent when a widget sets none. */
+  get lineHeight(): number {
+    return this.ascent;
+  }
+
+  // how far the tallest glyph reaches above the baseline and the lowest below it
+  private extent(): { maxAscent: number; maxDescent: number } {
     const glyphs = Object.values(this.metrics.glyphs);
     const highest = Math.min(...glyphs.filter((glyph) => glyph[2] !== 0).map((glyph) => glyph[4]));
     const lowest = Math.max(...glyphs.map((glyph) => glyph[4] + glyph[2]));
-    const maxAscent = this.ascent - highest;
-    const maxDescent = lowest - this.ascent;
-    return top + maxAscent + Math.trunc((height - maxAscent - maxDescent) / 2);
+    return { maxAscent: this.ascent - highest, maxDescent: lowest - this.ascent };
   }
 
   width(text: string): number {

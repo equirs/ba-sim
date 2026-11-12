@@ -8,6 +8,7 @@ import type { Trap } from "./trap";
 import type { DestroyConfirm } from "./destroy-confirm";
 import { Equipment } from "./combat/equipment";
 import { SpecialAttack } from "./combat/special-attack";
+import { categoryOf, defaultStyle, type WeaponCategory } from "./combat/weapons";
 
 /** An action animation, which teammates see too. A reach is a pickup from an adjacent tile. */
 export type PlayerAnimation = { readonly kind: ActionAnimation; readonly tick: number };
@@ -45,8 +46,8 @@ export class Player {
   alchedOn: number | null = null;
   readonly inventory = new Inventory();
   readonly equipment = new Equipment();
-  /** The combat tab button picked, from 0 at the top left. A bow starts on rapid. */
-  attackStyle = 1;
+  // the combat tab button picked in each weapon category
+  private readonly stylesPicked = new Map<WeaponCategory, number>();
   readonly spec = new SpecialAttack();
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
@@ -72,6 +73,16 @@ export class Player {
   private stalledThisTick = false;
   private checkpoints: Tile[] = [];
   private faceRequest: Tile | null = null;
+
+  /** The combat tab button picked for the worn weapon's category, from 0 at the top left. */
+  get attackStyle(): number {
+    const category = categoryOf(this.equipment.weapon);
+    return this.stylesPicked.get(category) ?? defaultStyle(category);
+  }
+
+  set attackStyle(button: number) {
+    this.stylesPicked.set(categoryOf(this.equipment.weapon), button);
+  }
 
   constructor(public position: Tile) {
     this.previousPosition = position;

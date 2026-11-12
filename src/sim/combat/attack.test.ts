@@ -90,6 +90,8 @@ describe("attacks", () => {
     const { game, input, player, fighter } = armed();
     player.equipment.takeOff("ammo");
     player.equipment.wear("toxic-blowpipe");
+    // rapid, since the blowpipe starts on longrange
+    player.attackStyle = 1;
     input.push(ATTACK);
     game.tick();
     expect(player.attackReadyOn).toBe(game.ticks + 2);
