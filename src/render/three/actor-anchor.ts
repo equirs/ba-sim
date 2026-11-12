@@ -15,6 +15,7 @@ export function modelHeight(body: Mesh): number {
 export function actorAnchor(body: Mesh, height: number, camera: Camera, size: ViewSize): ActorAnchor | null {
   const { y } = body.position;
   const head = toCanvas(body.position.clone().setY(y + height + BAR_ABOVE_MODEL / FINE), camera, size);
+  const top = toCanvas(body.position.clone().setY(y + height), camera, size);
   const middle = toCanvas(body.position.clone().setY(y + height / 2), camera, size);
-  return head === null || middle === null ? null : { head, middle };
+  return head === null || top === null || middle === null ? null : { head, top, middle };
 }

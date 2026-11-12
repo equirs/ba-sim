@@ -6,7 +6,8 @@ import type { Game, Role } from "../game";
 import type { GroundItem } from "../ground-items";
 import type { Healer, HealerTarget } from "../healers/healer";
 import { nextDestination } from "../healers/healer-ai";
-import type { EggItem, Food, ItemKind, PoisonFood } from "../items";
+import type { AttackStyle } from "../calls";
+import type { EggItem, Food, ItemKind, PoisonFood, WeaponKind } from "../items";
 import { npcCanSee } from "../map/line-of-sight";
 import type { Player } from "../player";
 import type { Runner } from "../runners/runner";
@@ -39,6 +40,10 @@ export class GameView implements BaSim.GameView {
 
   get eggCall(): EggItem {
     return this.#game.eggCall;
+  }
+
+  get attackCall(): AttackStyle {
+    return this.#game.attackCall;
   }
 
   get stallEndsOn(): number | null {
@@ -180,6 +185,22 @@ export class PlayerView implements BaSim.PlayerView {
 
   get inventory(): (ItemKind | null)[] {
     return [...this.#player.inventory.slots];
+  }
+
+  get weapon(): WeaponKind | null {
+    return this.#player.equipment.weapon;
+  }
+
+  get specEnergy(): number {
+    return this.#player.spec.energy;
+  }
+
+  get specArmed(): boolean {
+    return this.#player.spec.armed;
+  }
+
+  get attackReadyOn(): number {
+    return this.#player.attackReadyOn;
   }
 
   count(kind: ItemKind): number {

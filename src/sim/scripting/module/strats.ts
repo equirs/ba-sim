@@ -14,3 +14,4 @@ export * from "./strats/poison";
 export * from "./strats/moving";
 export * from "./strats/reserves";
 export * from "./strats/restocking";
+export * from "./strats/fighting";

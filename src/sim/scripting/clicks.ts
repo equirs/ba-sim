@@ -68,8 +68,24 @@ export class Clicks implements BaSim.Clicks {
     return { type: "tell", call };
   }
 
-  attack({ kind, id }: { readonly kind: CombatKind; readonly id: number }): Command {
-    return { type: "interact", target: { kind: "attack", npc: kind, id, standIn: true } };
+  attack(
+    { kind, id }: { readonly kind: CombatKind; readonly id: number },
+    { standIn = true }: { readonly standIn?: boolean } = {},
+  ): Command {
+    return { type: "interact", target: { kind: "attack", npc: kind, id, ...(standIn ? { standIn } : {}) } };
+  }
+
+  wield(kind: ItemKind): Command[] {
+    const slot = this.#player.inventory.slots.indexOf(kind);
+    return slot === -1 ? [] : [{ type: "wield", slot }];
+  }
+
+  attackStyle(button: number): Command {
+    return { type: "attack-style", button };
+  }
+
+  toggleSpec(): Command {
+    return { type: "toggle-spec" };
   }
 
   convertEggs(): Command {
@@ -103,5 +119,9 @@ export class Clicks implements BaSim.Clicks {
 
   toggleRun(): Command {
     return { type: "toggle-run" };
+  }
+
+  ctrl(click: Command): Command {
+    return click.type === "walk" || click.type === "interact" ? { ...click, ctrl: true } : click;
   }
 }

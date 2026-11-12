@@ -38,9 +38,11 @@ export function applyCommand(game: Game, player: Player, command: Command): void
       player.launcher = null;
       closeDestroyConfirm(player);
       player.walkTo(game.map, command.target);
+      player.setPathSpeed(command.ctrl);
       break;
     case "interact":
       startInteraction(game, player, command.target);
+      player.setPathSpeed(command.ctrl);
       break;
     case "fire":
       shootEgg(game, player, command);

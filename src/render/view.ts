@@ -136,6 +136,8 @@ export type OverheadNpc = Runner | Healer | CombatNpc;
 export interface ActorAnchor {
   /** Above the actor's model, for its health bar. */
   readonly head: Point;
+  /** At the top of its model, for its overhead text. */
+  readonly top: Point;
   /** Halfway up its model, for its hitsplats. */
   readonly middle: Point;
 }

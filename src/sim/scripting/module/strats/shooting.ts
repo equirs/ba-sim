@@ -1,4 +1,4 @@
-import type { EggColor, PlayerApi, ScriptSteps, Tile } from "../core/api";
+import type { EggAim, EggColor, PlayerApi, ScriptSteps, Tile } from "../core/api";
 
 /** Returns the color of egg to fire: red if any are loaded, else green, else none. */
 export function loadedEgg({ game }: PlayerApi): EggColor | null {
@@ -29,5 +29,15 @@ export function* shootDuringStall(p: PlayerApi, launcher: Tile): ScriptSteps {
       return;
     }
     yield* p.shoot(launcher, egg, "healer");
+  }
+}
+
+/**
+ * Fires from the open launcher each tick until a shot goes off or the launcher closes, e.g. while eggs just loaded
+ * aren't ready or nothing is in range.
+ */
+export function* fireWhenReady(p: PlayerApi, egg: EggColor, at: EggAim): ScriptSteps {
+  while (p.me.idle && p.me.launcherOpen) {
+    yield* p.send(p.clicks.fire(egg, at));
   }
 }

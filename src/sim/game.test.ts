@@ -37,6 +37,38 @@ describe("Game", () => {
     expect(game.defender.running).toBe(false);
   });
 
+  it("walks a ctrl-click with run on, and keeps run on", () => {
+    const { game, input } = testGame();
+    input.push({ type: "walk", target: tile(33, 20), ctrl: true });
+    game.tick();
+    expect(game.defender.position).toEqual(tile(33, 17));
+    expect(game.defender.running).toBe(true);
+  });
+
+  it("runs a ctrl-click with run off", () => {
+    const { game, input } = testGame();
+    input.push({ type: "toggle-run" });
+    input.push({ type: "walk", target: tile(33, 20), ctrl: true });
+    game.tick();
+    expect(game.defender.position).toEqual(tile(33, 18));
+  });
+
+  it("goes back to the run setting on the next click without ctrl", () => {
+    const { game, input } = testGame();
+    input.push({ type: "walk", target: tile(33, 26), ctrl: true });
+    game.tick();
+    input.push({ type: "walk", target: tile(33, 26) });
+    game.tick();
+    expect(game.defender.position).toEqual(tile(33, 19));
+  });
+
+  it("walks to a target ctrl-clicked with run on", () => {
+    const { game, input } = testGame();
+    input.push({ type: "interact", target: { kind: "dispenser" }, ctrl: true });
+    game.tick();
+    expect(game.defender.stepsThisTick).toHaveLength(1);
+  });
+
   it("can reach the tile north of the east trap", () => {
     const { game } = testGame();
     expect(findPath(game.map, game.defender.position, tile(45, 35)).at(-1)).toEqual(tile(45, 35));

@@ -1,6 +1,7 @@
-import type { HealerApi, PlayerApi, PoisonFood, ScriptSteps } from "../core/api";
+import type { Command, HealerApi, PlayerApi, PoisonFood, ScriptSteps } from "../core/api";
 import { chebyshev } from "../core/tile";
 import { HEALER_SPAWN } from "../tiles";
+import { wouldBlockRunner } from "./moving";
 
 /** A wave time in seconds, or a function that returns one each tick (e.g. the next call change). */
 export type Deadline = number | (() => number);
@@ -92,7 +93,7 @@ function* feedWhile(
   h: HealerApi,
   healerId: number,
   { foods, deadline }: FoodPlan,
-  shouldClick: () => boolean,
+  nextStep: (feed: Command) => ScriptSteps,
 ): ScriptSteps<number> {
   const food = h.game.poisonCall;
   const start = foodsEaten(h, healerId);
@@ -101,7 +102,7 @@ function* feedWhile(
   const open = () => h.time < (typeof deadline === "number" ? deadline : deadline() - TICK / 2);
   const going = () => h.game.poisonCall === food && h.me.count(food) > 0 && !hasDied(h, healerId);
   while (landed() < foods && open() && going()) {
-    yield* isLiving(h, healerId) && shouldClick() ? h.send(h.clicks.feed(healerId, food)) : h.wait();
+    yield* isLiving(h, healerId) ? nextStep(h.clicks.feed(healerId, food)) : h.wait();
   }
   return Math.max(landed(), 0);
 }
@@ -119,7 +120,7 @@ export function feedUpTo(
   foods: number,
   deadline: Deadline = Infinity,
 ): ScriptSteps<number> {
-  return feedWhile(h, healerId, { foods, deadline }, () => true);
+  return feedWhile(h, healerId, { foods, deadline }, (feed) => h.send(feed));
 }
 
 /**
@@ -133,10 +134,28 @@ export function feedWithOneClick(
   deadline: Deadline,
 ): ScriptSteps<number> {
   let clicked = false;
-  return feedWhile(h, healerId, { foods, deadline }, () => {
+  return feedWhile(h, healerId, { foods, deadline }, (feed) => {
     const click = !clicked || h.me.idle;
     clicked = true;
-    return click;
+    return click ? h.send(feed) : h.wait();
+  });
+}
+
+/**
+ * Feeds like {@link feedUpTo}, but holds instead of clicking or walking into a runner's way. A bumped runner takes
+ * another path, which can leave it without sight of the food it was heading for.
+ */
+export function feedOffRunnerPaths(
+  h: HealerApi,
+  healerId: number,
+  foods: number,
+  deadline: Deadline = Infinity,
+): ScriptSteps<number> {
+  return feedWhile(h, healerId, { foods, deadline }, (feed) => {
+    if (!wouldBlockRunner(h, [feed])) {
+      return h.send(feed);
+    }
+    return wouldBlockRunner(h) ? h.send(h.clicks.walk(h.me.position)) : h.wait();
   });
 }
 

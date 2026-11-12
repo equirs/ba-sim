@@ -8,13 +8,13 @@ import type { ClickTarget, DisplayOptions } from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { UseOn } from "../sim/commands";
-import type { Role } from "../sim/game";
 import { SEAT_ROLES } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
 import { ContextMenu, type MenuEntry } from "./context-menu";
 import { highlightedTarget } from "./interact-highlight";
 import type { ItemSelection } from "./item-selection";
 import { losEntry, markerEntries, markerScope } from "./marker-menu";
+import { roleCanClick, shiftWalk, withCtrl } from "./click-options";
 import { menuOptions, type MenuOption } from "./menu-options";
 
 export interface ViewInputParts {
@@ -42,11 +42,13 @@ export interface ViewInputParts {
  * Turns clicks on the views into queued commands, with OSRS left-click and right-click menu behavior. The client's
  * interface takes clicks where it covers the view: its inventory items can be dragged to other slots, and a click on
  * its minimap walks there. Shift makes a left-click on a tile walk, and adds RuneLite's "Mark Tile" option and a
- * "Mark LOS" option to the right-click menu.
+ * "Mark LOS" option to the right-click menu. Ctrl held when a walk or interaction is picked inverts run for that path.
  */
 export class ViewInput {
   private readonly menu: ContextMenu;
   private pointer: { readonly point: Point; readonly shift: boolean } | null = null;
+  // ctrl at the last press, which the page's own menu takes too
+  private ctrl = false;
 
   constructor(
     private readonly area: HTMLElement,
@@ -64,6 +66,7 @@ export class ViewInput {
     }
     // the game menu opens under the pointer on mouse down, so the browser's menu event lands on it rather than the canvas
     area.addEventListener("contextmenu", (event) => event.preventDefault());
+    window.addEventListener("pointerdown", (event) => (this.ctrl = event.ctrlKey), { capture: true });
     // shift changes the left-click option without the pointer moving
     for (const type of ["keydown", "keyup"] as const) {
       window.addEventListener(type, (event) => {
@@ -171,7 +174,7 @@ export class ViewInput {
     const mapped = gui.minimapTileAt(point);
     if (mapped !== null) {
       this.parts.selection.clear();
-      this.parts.timeline.push({ type: "walk", target: mapped });
+      this.parts.timeline.push(withCtrl({ type: "walk", target: mapped }, this.ctrl));
       return true;
     }
     return this.holdItem(event, point);
@@ -223,7 +226,7 @@ export class ViewInput {
       this.parts.gui()?.showTab("inventory");
     }
     if (option.command !== null) {
-      timeline.push(option.command);
+      timeline.push(withCtrl(option.command, this.ctrl));
     }
   }
 
@@ -322,35 +325,5 @@ export class ViewInput {
   private pointIn(event: MouseEvent): Point {
     const bounds = this.area.getBoundingClientRect();
     return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
-  }
-}
-
-// shift-click walks instead of taking an item or using an object, like a common menu swap
-function shiftWalk(options: readonly MenuOption[]): MenuOption[] {
-  const walk = options.find((option) => option.command?.type === "walk");
-  return walk === undefined ? [...options] : [walk, ...options.filter((option) => option !== walk)];
-}
-
-// only the defender stocks from their dispenser and fixes traps, and only healers use poisoned food
-function roleCanClick(role: Role, target: ClickTarget): boolean {
-  switch (target.kind) {
-    case "ground-items":
-    case "egg-launcher":
-      return true;
-    case "dispenser":
-    case "trap":
-      return role === "defender";
-    case "healer-dispenser":
-    case "healer":
-      return role === "healer";
-    case "egg-hopper":
-    case "converter":
-      return role === "collector";
-    case "attacker-dispenser":
-    case "fighter":
-    case "ranger":
-      return role === "attacker";
-    default:
-      return false;
   }
 }

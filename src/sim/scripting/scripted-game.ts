@@ -261,11 +261,12 @@ export class ScriptedGame {
     return this.players.find((player) => player.seat === seat);
   }
 
-  // a finished defender script never repairs again, so a broken trap with runners left can't kill them
+  // a finished defender script never repairs again, so a broken trap with runners left can't kill them, barring eggs
   private isLost(): boolean {
-    const { runners, traps, defender } = this.game;
+    const { runners, traps, defender, cannon } = this.game;
     const scriptFinished = this.seated("defender")?.script?.isFinished ?? false;
-    return scriptFinished && traps.east.charges === 0 && defender.activity === null && runners.left > 0;
+    const noTrap = scriptFinished && traps.east.charges === 0 && defender.activity === null;
+    return noTrap && runners.left > 0 && cannon.flights.length === 0;
   }
 
   recording(): Recording {

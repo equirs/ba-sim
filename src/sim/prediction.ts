@@ -22,6 +22,7 @@ const MAX_TICKS = 128;
 export function previewMovement(game: Game, player: Player, pending: readonly Command[]): MovementPreview {
   const ghost = new Player(player.position);
   ghost.running = player.running;
+  ghost.pathRunning = player.pathRunning;
   // a busy player stays put through the tick their activity finishes
   ghost.stallTicks = player.activity === null ? player.stallTicks : player.activity.finishesOn - game.ticks;
   ghost.follow([...player.path]);
@@ -45,9 +46,11 @@ function applyToGhost(game: Game, ghost: Player, command: Command, moving: boole
   switch (command.type) {
     case "walk":
       ghost.walkTo(game.map, command.target);
+      ghost.setPathSpeed(command.ctrl);
       break;
     case "interact":
       ghost.follow(interactionPath(game, ghost.position, command.target));
+      ghost.setPathSpeed(command.ctrl);
       break;
     case "toggle-run":
       ghost.running = !ghost.running;

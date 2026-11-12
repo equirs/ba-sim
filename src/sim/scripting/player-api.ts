@@ -137,6 +137,10 @@ export class PlayerApi implements BaSim.PlayerApi {
     return previewMovement(this.#game, this.#player, []).landings.length;
   }
 
+  previewLandings(...commands: Command[]): Tile[] {
+    return previewMovement(this.#game, this.#player, commands).landings.map(({ x, y }) => ({ x, y }));
+  }
+
   *drop(count: number, kind: ItemKind = this.call, perTick = 1): ScriptSteps {
     const commands = this.clicks.drop(kind, count);
     for (let i = 0; i < commands.length; i += perTick) {

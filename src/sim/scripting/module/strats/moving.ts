@@ -1,5 +1,6 @@
-import type { PlayerApi, RunnerView, ScriptSteps, Tile } from "../core/api";
+import type { Command, PlayerApi, RunnerView, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
+import { EAST_TRAP } from "../tiles";
 
 // how close the player gets to a healer it waits to feed
 const APPROACH_RANGE = 2;
@@ -8,6 +9,8 @@ const BLOCK_STEPS = 4;
 // a tile a runner reaches in more steps than this is clear to step to
 const CLEAR_STEPS = 8;
 const STEP_ASIDE_RANGE = 2;
+// how many ticks of the player's coming path to check against runners' steps
+const PATH_CHECK_TICKS = 3;
 
 /**
  * Returns the tile a runner or healer steps to next toward the destination: across first, then up or down, with the
@@ -20,6 +23,12 @@ export function penanceStep(p: PlayerApi, at: Tile, destination: Tile): Tile {
   const up = [tile(at.x, at.y + dy), tile(x, at.y + dy)];
   const y = dy !== 0 && up.every((t) => p.game.isWalkable(t)) ? at.y + dy : at.y;
   return tile(x, y);
+}
+
+// the tiles a penance step from one tile to the next crosses, any of which a player blocks it on
+function crossedTiles(at: Tile, next: Tile, heading: Tile): Tile[] {
+  const dy = Math.sign(heading.y - at.y);
+  return [tile(next.x, at.y), ...(dy === 0 ? [] : [tile(at.x, at.y + dy), next])];
 }
 
 function tilesAround({ x, y }: Tile): Tile[] {
@@ -39,8 +48,7 @@ function runnerStepTiles(p: PlayerApi, { position, destination }: RunnerView, st
     if (sameTile(next, at)) {
       return [...tiles, ...tilesAround(at)];
     }
-    const dy = Math.sign(destination.y - at.y);
-    tiles.push(tile(next.x, at.y), ...(dy === 0 ? [] : [tile(at.x, at.y + dy), next]));
+    tiles.push(...crossedTiles(at, next, destination));
     at = next;
   }
   return tiles;
@@ -49,6 +57,34 @@ function runnerStepTiles(p: PlayerApi, { position, destination }: RunnerView, st
 function onRunnerPath(p: PlayerApi, spot: Tile, steps: number): boolean {
   return p.game.runners.some(
     (runner) => !runner.dying && runnerStepTiles(p, runner, steps).some((t) => sameTile(t, spot)),
+  );
+}
+
+// the tiles a runner crosses on its nth step from now. A runner standing still may leave on any tick, so it counts with
+// its first step toward the trap food, which it heads for once it sees food there.
+function tilesOfStep(p: PlayerApi, { position, destination }: RunnerView, n: number): Tile[] {
+  let at = position;
+  for (let step = 1; step <= n; step++) {
+    const next = penanceStep(p, at, destination);
+    if (sameTile(next, at)) {
+      return crossedTiles(at, penanceStep(p, at, EAST_TRAP), EAST_TRAP);
+    }
+    if (step === n) {
+      return crossedTiles(at, next, destination);
+    }
+    at = next;
+  }
+  return [];
+}
+
+/**
+ * Returns whether the player, after sending the commands, would block a runner's step within a few ticks. Runners move
+ * before players, so where the player stands at the end of a tick blocks the runner's step on the next.
+ */
+export function wouldBlockRunner(p: PlayerApi, commands: Command[] = []): boolean {
+  const landings = p.previewLandings(...commands).slice(0, PATH_CHECK_TICKS);
+  return landings.some((spot, tick) =>
+    p.game.runners.some((runner) => !runner.dying && tilesOfStep(p, runner, tick + 2).some((t) => sameTile(t, spot))),
   );
 }
 

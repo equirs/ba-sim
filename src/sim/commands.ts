@@ -55,10 +55,10 @@ export type Target =
   /** Using an item that has no effect on the target, e.g. worms on a teammate. */
   | { readonly kind: "use"; readonly item: ItemKind; readonly on: UseOn };
 
-/** A player input, applied on the tick after it is queued. */
+/** A player input, applied on the tick after it is queued. `ctrl` marks a click with ctrl held, which inverts run. */
 export type Command =
-  | { readonly type: "walk"; readonly target: Tile }
-  | { readonly type: "interact"; readonly target: Target }
+  | { readonly type: "walk"; readonly target: Tile; readonly ctrl?: true }
+  | { readonly type: "interact"; readonly target: Target; readonly ctrl?: true }
   | { readonly type: "drop"; readonly slot: number }
   | { readonly type: "destroy"; readonly slot: number }
   /** Clicks Yes or No on the open destroy confirm. */

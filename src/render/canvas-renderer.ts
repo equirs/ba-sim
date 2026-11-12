@@ -125,7 +125,8 @@ export class CanvasRenderer implements GameView {
     return new Map(
       npcs.map((npc) => {
         const middle = this.camera.toScreen(actorAlong(npc, progress));
-        return [npc, { middle, head: { x: middle.x, y: middle.y - this.camera.tileSize / 2 } }];
+        const head = { x: middle.x, y: middle.y - this.camera.tileSize / 2 };
+        return [npc, { middle, head, top: head }];
       }),
     );
   }
@@ -134,7 +135,8 @@ export class CanvasRenderer implements GameView {
     return new Map(
       game.participants.map(({ player }) => {
         const middle = this.camera.toScreen(positionAlong(player.previousPosition, player.stepsThisTick, progress));
-        return [player, { middle, head: { x: middle.x, y: middle.y - this.camera.tileSize / 2 } }];
+        const head = { x: middle.x, y: middle.y - this.camera.tileSize / 2 };
+        return [player, { middle, head, top: head }];
       }),
     );
   }

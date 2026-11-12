@@ -26,6 +26,8 @@ export type Activity =
 
 export class Player {
   running = true;
+  /** The speed a ctrl-click set for the current path, which overrides `running` until the path ends. */
+  pathRunning: boolean | null = null;
   /** The tile at the start of the current tick. */
   previousPosition: Tile;
   /** The tile at the start of the last tick. */
@@ -136,13 +138,22 @@ export class Player {
 
   /** Takes up to two steps along the path when running, or one when walking. A step ends most action animations. */
   move(map: CollisionMap): void {
-    const steps = this.running ? 2 : 1;
+    const steps = (this.pathRunning ?? this.running) ? 2 : 1;
     for (let i = 0; i < steps && this.checkpoints.length > 0; i++) {
       this.step(map, this.checkpoints[0]!);
     }
     if (this.stepsThisTick.length > 0 && this.animation !== null && !PLAYS_WHILE_MOVING.has(this.animation.kind)) {
       this.animation = null;
     }
+    // a target the player still walks to may repath, e.g. one that moves
+    if (this.checkpoints.length === 0 && this.interaction === null) {
+      this.pathRunning = null;
+    }
+  }
+
+  /** Sets the speed for a path a click just started. Ctrl inverts the run setting until the path ends. */
+  setPathSpeed(ctrl: boolean | undefined): void {
+    this.pathRunning = ctrl === true ? !this.running : null;
   }
 
   private step(map: CollisionMap, target: Tile): void {

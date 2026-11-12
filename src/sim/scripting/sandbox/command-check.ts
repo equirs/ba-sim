@@ -17,8 +17,8 @@ export function checkCommands(value: unknown): Command[] {
 type Fields = Record<string, unknown>;
 
 const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
-  walk: (command) => isTile(command.target),
-  interact: (command) => isTarget(command.target),
+  walk: (command) => isTile(command.target) && isCtrl(command.ctrl),
+  interact: (command) => isTarget(command.target) && isCtrl(command.ctrl),
   drop: (command) => isSlot(command.slot),
   destroy: (command) => isSlot(command.slot),
   "confirm-destroy": (command) => typeof command.yes === "boolean",
@@ -51,6 +51,7 @@ function isObject(value: unknown): value is Fields {
   return typeof value === "object" && value !== null;
 }
 
+const isCtrl = (value: unknown) => value === undefined || value === true;
 const isEggColor = (value: unknown) => (EGG_COLORS as readonly unknown[]).includes(value);
 const isGroundItem = (target: Fields) => isTile(target.tile) && isItem(target.item);
 const isTrap = (target: Fields) => target.trap === "east" || target.trap === "west";

@@ -20,6 +20,12 @@ describe("previewMovement", () => {
     expect(preview.landings).toEqual([tile(33, 17), tile(33, 18), tile(33, 19)]);
   });
 
+  it("lands on every tile for a ctrl-click with run on", () => {
+    const { game } = testGame();
+    const preview = previewMovement(game, game.defender, [{ type: "walk", target: tile(33, 19), ctrl: true }]);
+    expect(preview.landings).toEqual([tile(33, 17), tile(33, 18), tile(33, 19)]);
+  });
+
   it("shows the current path when nothing is pending, and a pending click replaces it", () => {
     const { game, input } = testGame();
     input.push({ type: "walk", target: tile(33, 26) });

@@ -15,6 +15,11 @@ import waveTwoEgglessDef from "./w2-eggless-def";
 import waveTwoEgglessColl from "./w2-eggless-coll";
 import waveTwoEggsless2a from "./w2-eggless-2a";
 import waveTwoEgglessHeal from "./w2-eggless-healer";
+import waveTwoEarliesMain from "./w2-earlies-main";
+import waveTwoEarlies2a from "./w2-earlies-2a";
+import waveTwoEarliesColl from "./w2-earlies-coll";
+import waveTwoEarliesDef from "./w2-earlies-def";
+import waveTwoEarliesHeal from "./w2-earlies-healer";
 import soloWaveFour from "./w4-solo-42s";
 import attackerBlockingLastWest from "./w5-block-last-west";
 import capeWaveFive from "./w5-cape-45s";
@@ -65,6 +70,20 @@ export const PRESETS: readonly Preset[] = [
       collector: { script: waveTwoEgglessColl },
       healer: { script: waveTwoEgglessHeal },
       defender: { script: waveTwoEgglessDef },
+    },
+  },
+  {
+    name: "Earlies",
+    wave: 2,
+    summary:
+      "36.0 by the first egg call. Main skips arrows, tags the 6s fighter with the blowpipe and claw specs it, specs the 24s fighter and shrinks at 30.0. 2a takes rangers and claw specs the 24s ranger and 30s fighter. Heal 2-2-4. Red: coll takes 2 reds from the 6s fighter, def hides from the 6s healer and drops good food only, both shoot a runner from the west cannon at 30.0. Blue: coll blocks a west 6s runner and shoots a blue at a runner from the east cannon at 23.4, def drops 1e of Shir ms and steps off at 13.8. Green: heal 2(14.4)-2(15)-4 so healers die by 30, feeding off runner paths, waits by (37,46) for the 18s and leaves it in time to block the 24s runner 1e of spawn. Coll blocks a west 6s runner and loads 2 greens west. Def drops trap food, a bad food trail and Shir ms, blocks the 12s runner 1w of spawn at 14.4, shoots the 24s runner as soon as a green is ready, then shoots again with the coll at 30.0 or once its shot ends",
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: waveTwoEarliesMain },
+      "2nd attacker": { script: waveTwoEarlies2a },
+      collector: { script: waveTwoEarliesColl },
+      healer: { script: waveTwoEarliesHeal },
+      defender: { script: waveTwoEarliesDef },
     },
   },
   {

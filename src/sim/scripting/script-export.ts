@@ -85,7 +85,13 @@ function dropSource(game: Game, defender: boolean, { kind, count }: Drops): stri
   return `...d.clicks.drop(${kindSource(game, defender, kind)}${count === 1 ? "" : `, ${count}`})`;
 }
 
+// a ctrl-click wraps the plain one, e.g. d.clicks.ctrl(d.clicks.walk(tile(40, 33)))
 function clickSource(game: Game, defender: boolean, command: Exclude<Command, { type: "drop" }>): string {
+  const source = plainClickSource(game, defender, command);
+  return "ctrl" in command && command.ctrl ? `d.clicks.ctrl(${source})` : source;
+}
+
+function plainClickSource(game: Game, defender: boolean, command: Exclude<Command, { type: "drop" }>): string {
   switch (command.type) {
     case "walk":
       return `d.clicks.walk(${tileSource(command.target)})`;
@@ -107,6 +113,17 @@ function clickSource(game: Game, defender: boolean, command: Exclude<Command, { 
       return "d.clicks.emptyBag()";
     case "tell":
       return `d.clicks.tell(${JSON.stringify(command.call)})`;
+    default:
+      return combatSource(command);
+  }
+}
+
+function combatSource(command: Command): string {
+  switch (command.type) {
+    case "toggle-spec":
+      return "d.clicks.toggleSpec()";
+    case "attack-style":
+      return `d.clicks.attackStyle(${command.button})`;
     default:
       return literalSource(command);
   }
@@ -150,9 +167,7 @@ function collectorObjectSource(
     case "attacker-dispenser":
       return "d.clicks.takeArrows()";
     case "attack":
-      return target.standIn === true
-        ? `d.clicks.attack(${JSON.stringify({ kind: target.npc, id: target.id })})`
-        : `{ type: "interact", target: ${JSON.stringify(target)} }`;
+      return `d.clicks.attack(${JSON.stringify({ kind: target.npc, id: target.id })}${target.standIn === true ? "" : ", { standIn: false }"})`;
   }
 }
 

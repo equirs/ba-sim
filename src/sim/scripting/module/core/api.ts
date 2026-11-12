@@ -156,10 +156,13 @@ export type UseOn =
       readonly height: number;
     };
 
-/** A click, applied on the tick after it is sent. `slot` counts inventory slots from 0. */
+/**
+ * A click, applied on the tick after it is sent. `slot` counts inventory slots from 0. `ctrl` marks a click with ctrl
+ * held, which walks when run is on, or runs when it is off, until the path ends.
+ */
 export type Command =
-  | { readonly type: "walk"; readonly target: Tile }
-  | { readonly type: "interact"; readonly target: Target }
+  | { readonly type: "walk"; readonly target: Tile; readonly ctrl?: true }
+  | { readonly type: "interact"; readonly target: Target; readonly ctrl?: true }
   | { readonly type: "drop"; readonly slot: number }
   /** Destroys food at once. Other items, e.g. the healer's vial, open a confirm first. */
   | { readonly type: "destroy"; readonly slot: number }
@@ -260,6 +263,8 @@ export interface GameView {
   eggsLoaded(color: EggColor): number;
   /** The egg color called for the collector. An egg of another color explodes when taken. */
   readonly eggCall: "red-egg" | "green-egg" | "blue-egg";
+  /** The style called for the attackers. Hits in another style deal no damage. */
+  readonly attackCall: AttackStyle;
   /** The tick after the scroller's latest stall, or null before their first. */
   readonly stallEndsOn: number | null;
   /** How many healers the wave has in all, reserves included. */
@@ -324,6 +329,14 @@ export interface PlayerView {
   readonly idle: boolean;
   /** The inventory's 28 slots, empty ones null. */
   readonly inventory: (ItemKind | null)[];
+  /** The worn weapon, if any. */
+  readonly weapon: WeaponKind | null;
+  /** The special attack energy, in percent. */
+  readonly specEnergy: number;
+  /** Whether the spec bar is lit, so the next attack specs. */
+  readonly specArmed: boolean;
+  /** The first tick the next attack can start on, 0 before any attack. */
+  readonly attackReadyOn: number;
   /**
    * @example
    * ```ts
@@ -364,8 +377,25 @@ export interface Clicks {
   emptyBag(): Command;
   /** Returns a click that walks to the attacker item machine and takes arrows. */
   takeArrows(): Command;
-  /** Returns a stand-in attack, which walks into range of a fighter or ranger and kills it with one shot, given arrows. */
-  attack(npc: CombatNpcView): Command;
+  /**
+   * Returns an attack on a fighter or ranger. A stand-in attack, the default, walks into range and kills it with one
+   * shot, given arrows. A real one attacks with the worn weapon until it dies.
+   *
+   * @example
+   * ```ts
+   * const fighter = d.game.combatNpcs.find((npc) => npc.kind === "fighter" && !npc.dying);
+   * if (fighter !== undefined) {
+   *   yield* d.send(...d.clicks.wield("dragon-claws"), d.clicks.attack(fighter, { standIn: false }));
+   * }
+   * ```
+   */
+  attack(npc: CombatNpcView, options?: { readonly standIn?: boolean }): Command;
+  /** Returns a wield of the first item of the kind in the inventory, or nothing if it holds none. */
+  wield(kind: ItemKind): Command[];
+  /** Returns a click on the combat tab button, from 0 at the top left. */
+  attackStyle(button: number): Command;
+  /** Returns a click on the spec bar, which lights or unlights it. */
+  toggleSpec(): Command;
   /** Returns a click that walks to the collector converter and converts the eggs held. */
   convertEggs(): Command;
   /** Returns a click that walks to an egg launcher and opens its menu. */
@@ -380,6 +410,16 @@ export interface Clicks {
   emote(): Command;
   stall(name: StallName): Command;
   toggleRun(): Command;
+  /**
+   * Returns the click with ctrl held, if it walks or interacts. See {@link Command}.
+   *
+   * @example
+   * ```ts
+   * // walks there with run on
+   * yield* d.send(d.clicks.ctrl(d.clicks.walk(tile(40, 33))));
+   * ```
+   */
+  ctrl(click: Command): Command;
   /** Returns a horn call telling the partner the call, which is all the horn does. See {@link PlayerApi.keepCalling}. */
   tell(call: HornCall): Command;
 }
@@ -451,6 +491,16 @@ export interface PlayerApi {
    * ```
    */
   ticksToArrive(): number;
+  /**
+   * Returns the tiles the player would stand on at the end of each coming tick if it sent the commands now. Running
+   * skips every other tile.
+   *
+   * @example
+   * ```ts
+   * const [next] = d.previewLandings(d.clicks.walk(tile(40, 33)));
+   * ```
+   */
+  previewLandings(...commands: Command[]): Tile[];
   /**
    * Sends commands and waits one tick, while they apply.
    *

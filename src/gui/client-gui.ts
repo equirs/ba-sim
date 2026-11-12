@@ -234,7 +234,11 @@ export class ClientGui {
     // the client draws these with the game view, under its interfaces
     drawNpcOverheads(canvas, npcAnchors, { ticks: game.ticks + progress, viewer: player });
     drawPoisonInfo(canvas, npcAnchors, { npcOrder: game.npcOrder(player), ticks: game.ticks, options: this.display });
-    drawOverheadChat(canvas, frame.playerAnchors, game.messages, game.ticks + progress);
+    drawOverheadChat(canvas, frame.playerAnchors, {
+      messages: game.messages,
+      viewer: player,
+      ticks: game.ticks + progress,
+    });
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, { game, player, msSinceTick }, this.display.callAlwaysVisible);
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });
