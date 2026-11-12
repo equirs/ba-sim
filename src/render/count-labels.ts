@@ -1,6 +1,6 @@
 import type { Game } from "../sim/game";
 import type { GroundItem } from "../sim/ground-items";
-import { EGG_ITEMS, isEgg, isFood } from "../sim/items";
+import { EGG_ITEMS, isEgg, isFood, type EggItem } from "../sim/items";
 import type { Player } from "../sim/player";
 import type { Tile } from "../sim/tile";
 import { ITEM_COLORS, PALETTE } from "./palette";
@@ -76,6 +76,15 @@ function byTile(items: readonly GroundItem[], singles: boolean): GroundItem[][] 
     tiles.set(key, [...(tiles.get(key) ?? []), item]);
   }
   return [...tiles.values()].filter((stack) => singles || stack.length > 1);
+}
+
+/**
+ * Returns the counts of the eggs in a collection bag, in red, green, blue order and spaced apart, leaving out colors
+ * with none.
+ */
+export function bagEggRuns(bag: readonly EggItem[]): TextRun[] {
+  const runs = countRuns(EGG_ITEMS.map((egg) => bag.filter((kind) => kind === egg).length));
+  return runs.map((run, i) => (i === runs.length - 1 ? run : { ...run, text: `${run.text} ` }));
 }
 
 // counts by egg color, in EGG_ITEMS order, each in its egg's color and leaving out colors with none

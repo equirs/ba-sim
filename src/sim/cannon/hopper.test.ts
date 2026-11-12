@@ -48,6 +48,32 @@ describe("the egg hopper", () => {
     expect(player.inventory.count("red-egg")).toBe(3);
     expect(game.messages.map(({ text }) => text)).toContain("You can't load any more explosive eggs.");
   });
+
+  it("loads the collection bag's eggs before the inventory's", () => {
+    const { game, input, player, load } = atHopper();
+    player.eggBag = ["red-egg", "green-egg", "red-egg"];
+    game.cannon.load("red", 3);
+    input.push(load);
+    game.tick();
+    game.tick();
+    expect(game.cannon.count("red")).toBe(MAX_LOADED_EGGS);
+    expect(player.eggBag).toEqual([]);
+    expect(player.inventory.count("red-egg")).toBe(5);
+    expect(player.inventory.count("green-egg")).toBe(1);
+  });
+
+  it("loads from a bag alone", () => {
+    const { game, input, player, load } = atHopper();
+    EGG_ITEMS.forEach((egg) => {
+      while (player.inventory.remove(egg));
+    });
+    player.eggBag = ["blue-egg", "blue-egg"];
+    input.push(load);
+    game.tick();
+    game.tick();
+    expect(player.eggBag).toEqual([]);
+    expect(game.messages.at(-1)!.text).toBe("You load the hopper.");
+  });
 });
 
 describe("loaded eggs", () => {

@@ -39,6 +39,8 @@ export interface DisplayOptions {
   /** Whether the marked LOS and its menu option show. */
   showMarkedLos: boolean;
   showHopperEggs: boolean;
+  /** Whether the collection bag's icon shows the eggs it holds by color. */
+  showBagEggs: boolean;
   /** Whether a collector's Take line for the called egg takes the egg's color. */
   highlightCalledEgg: boolean;
   /** Whether Take lines of one kind of item merge, e.g. "Take Red egg x 2". */

@@ -100,6 +100,7 @@ const display: DisplayOptions = {
   lowAlchFirst: true,
   showMarkedLos: true,
   showHopperEggs: true,
+  showBagEggs: true,
   highlightCalledEgg: true,
   collapseGroundItems: true,
   showGroundMarkers: true,

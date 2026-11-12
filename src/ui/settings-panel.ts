@@ -30,6 +30,7 @@ const DISPLAY_TOGGLES = {
   "low-alch-first": "lowAlchFirst",
   "plugin-ba-sim": "showMarkedLos",
   "hopper-eggs": "showHopperEggs",
+  "bag-eggs": "showBagEggs",
   "called-egg": "highlightCalledEgg",
   "collapse-ground-items": "collapseGroundItems",
   "plugin-ground-markers": "showGroundMarkers",

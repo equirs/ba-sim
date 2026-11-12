@@ -23,6 +23,7 @@ import { drawCursorTooltip, drawMouseover } from "./mouseover";
 import { drawPoisonInfo, drawNpcOverheads } from "./overheads";
 import { RightClickMenu } from "./right-click-menu";
 import { emoteAt, emoteOptions, inEmotesTab, scrollEmotes, scrollToEmote, type EmoteScrollMode } from "./emotes-tab";
+import { bagEggRuns } from "../render/count-labels";
 import { drawSidePanel, inSidePanel, slotAt, tabAt } from "./side-panel";
 import { drawOverheadChat } from "./overhead-chat";
 import { combatOptionsAt } from "./combat-tab";
@@ -300,6 +301,7 @@ export class ClientGui {
       quantityAt: (slot) => player.inventory.quantityAt(slot),
       player,
       held: this.drag.held ?? this.replayedHold(now),
+      bagEggs: this.display.showBagEggs ? bagEggRuns(player.eggBag) : [],
       selected: selectedSlot,
       highlighted: this.display.highlightCalledFood
         ? inventoryCall(heardItem(game, player, this.display.callAlwaysVisible))

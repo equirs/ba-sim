@@ -3,7 +3,7 @@ import { InputQueue } from "../sim/controller";
 import type { GroundItem } from "../sim/ground-items";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
-import { eggLabels, foodLabels, hopperEggLabels, tileLabels, type CountLabel } from "./count-labels";
+import { bagEggRuns, eggLabels, foodLabels, hopperEggLabels, tileLabels, type CountLabel } from "./count-labels";
 import { ITEM_COLORS, PALETTE } from "./palette";
 
 const item = (kind: GroundItem["kind"], x = 30, good = false): GroundItem => ({ kind, tile: tile(x, 30), good });
@@ -98,5 +98,18 @@ describe("hopper egg labels", () => {
     game.cannon.load("blue", 2);
     game.cannon.load("red", 5);
     expect(hopperEggLabels(game)[0]!.runs.map(({ text }) => text)).toEqual(["5", "2"]);
+  });
+});
+
+describe("bag egg counts", () => {
+  it("list counts in red, green, blue order, spaced apart in each egg's color", () => {
+    expect(bagEggRuns(["blue-egg", "red-egg", "blue-egg"])).toEqual([
+      { text: "1 ", color: ITEM_COLORS["red-egg"] },
+      { text: "2", color: ITEM_COLORS["blue-egg"] },
+    ]);
+  });
+
+  it("show nothing for an empty bag", () => {
+    expect(bagEggRuns([])).toEqual([]);
   });
 });

@@ -23,13 +23,18 @@ export function shootEgg(game: Game, player: Player, { egg, at }: Extract<Comman
   }
 }
 
-/** Moves the player's eggs into the launchers' shared count, as many of each color as fit. */
+/**
+ * Moves the player's eggs into the launchers' shared count, as many of each color as fit. The collection bag's eggs go
+ * in before the inventory's, as one log shows.
+ */
 export function loadHopper(game: Game, player: Player): void {
   let loadedAny = false;
   for (const item of EGG_ITEMS) {
-    const carried = player.inventory.count(item);
+    const bagged = player.eggBag.filter((egg) => egg === item).length;
+    const carried = bagged + player.inventory.count(item);
     const fitting = game.cannon.load(LOADED_AS[item], carried, game.schedule.holdsCannonEvents(game.ticks));
-    for (let i = 0; i < fitting; i++) {
+    takeFromBag(player, item, Math.min(fitting, bagged));
+    for (let i = bagged; i < fitting; i++) {
       player.inventory.remove(item);
     }
     loadedAny ||= fitting > 0;
@@ -42,4 +47,9 @@ export function loadHopper(game: Game, player: Player): void {
     game.message("You load the hopper.", player);
     player.animation = { kind: "reach", tick: game.ticks };
   }
+}
+
+function takeFromBag(player: Player, item: EggItem, count: number): void {
+  let left = count;
+  player.eggBag = player.eggBag.filter((egg) => egg !== item || left-- <= 0);
 }

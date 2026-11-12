@@ -4,6 +4,7 @@ import type { ItemKind } from "../sim/items";
 import type { Player } from "../sim/player";
 import { drawCombatTab } from "./combat-tab";
 import { drawEquipmentTab } from "./equipment-tab";
+import type { TextRun } from "./bitmap-font";
 import { drawQuantity } from "./item-quantity";
 import { itemIcon } from "./gui-assets";
 import { drawEmotesTab } from "./emotes-tab";
@@ -15,6 +16,8 @@ import { SPRITES } from "./sprites";
 
 // the inventory's 4 by 7 slots inside the open tab's 190 by 261 content
 const SLOTS = { x: 16, y: 8, width: 36, height: 32, pitchX: 42, pitchY: 36, columns: 4, rows: 7 };
+// the baseline of text over an item, as RuneLite's item overlays (e.g. Item Charges) place it
+const BAG_TEXT = { x: -1, y: 15 };
 // the client draws an item at half opacity from when it is pressed until it is let go
 const HELD_ALPHA = 0.5;
 // the transparent side panel's background, at the transparency client script 907 gives it (of 255)
@@ -33,6 +36,8 @@ export interface SidePanelFrame {
   readonly player: Player;
   /** The item held down with the mouse and how far it has been dragged from its slot. */
   readonly held: { readonly slot: number; readonly offset: Point } | null;
+  /** The counts drawn over the collection bag's icon, empty for none. */
+  readonly bagEggs: readonly TextRun[];
   /** The kind of item to outline, if any, other than in the selected slot. */
   readonly highlighted: ItemKind | null;
   /** The slot of the item selected to use on something, which draws with the client's white outline. */
@@ -105,7 +110,7 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
 
 function drawInventory(canvas: GuiCanvas, content: Point, frame: SidePanelFrame): void {
   const { ctx, assets } = canvas;
-  const { slots, held, highlighted, selected, quantityAt } = frame;
+  const { slots, held, highlighted, selected, quantityAt, bagEggs } = frame;
   const drawItem = (item: ItemKind, at: Point, slot: number) => {
     const image = itemIcon(assets, item, quantityAt(slot), slot === selected);
     if (item === highlighted && slot !== selected) {
@@ -113,6 +118,9 @@ function drawInventory(canvas: GuiCanvas, content: Point, frame: SidePanelFrame)
     }
     ctx.drawImage(image, at.x, at.y);
     drawQuantity(canvas, quantityAt(slot), at);
+    if (item === "collection-bag") {
+      assets.fonts.plain11.draw(ctx, bagEggs, { x: at.x + BAG_TEXT.x, y: at.y + BAG_TEXT.y });
+    }
   };
   slots.forEach((item, slot) => {
     if (item !== null && slot !== held?.slot) {
