@@ -17,6 +17,12 @@ const ZONE_SIZE = 8;
 
 type Segment = readonly [number, number, number, number];
 
+/** The visible columns and rows. */
+interface TileRanges {
+  readonly xs: readonly number[];
+  readonly ys: readonly number[];
+}
+
 // wall flag, then the tile edge it sits on as [x0, y0, x1, y1] in tile units from the south-west corner
 const WALL_EDGES: readonly (readonly [number, Segment])[] = [
   [WALL_NORTH, [0, 1, 1, 1]],
@@ -25,8 +31,8 @@ const WALL_EDGES: readonly (readonly [number, Segment])[] = [
   [WALL_WEST, [0, 0, 0, 1]],
 ];
 
-/** Draws the floor, blocked tiles, walls and 8x8 zone lines of the visible part of a map. */
-export function paintMap(ctx: CanvasRenderingContext2D, camera: Camera, map: CollisionMap): void {
+/** Draws the floor, blocked tiles, walls and tile lines of the visible part of a map, and its 8x8 zone lines if asked. */
+export function paintMap(ctx: CanvasRenderingContext2D, camera: Camera, map: CollisionMap, zones: boolean): void {
   const sw = camera.toTile({ x: 0, y: camera.height });
   const ne = camera.toTile({ x: camera.width, y: 0 });
   const xs = range(Math.max(sw.x, 0), Math.min(ne.x, map.size - 1));
@@ -40,7 +46,7 @@ export function paintMap(ctx: CanvasRenderingContext2D, camera: Camera, map: Col
       ctx.fillRect(corner.x, corner.y, size, size);
     }
   }
-  paintGrid(ctx, camera, xs, ys);
+  paintGrid(ctx, camera, { xs, ys }, zones);
   ctx.strokeStyle = PALETTE.wall;
   ctx.lineWidth = Math.max(size / 10, 2);
   ctx.beginPath();
@@ -59,14 +65,16 @@ function tileColor(flags: number): string {
   return (flags & (OBJECT | FLOOR_DECORATION)) !== 0 ? PALETTE.object : PALETTE.floor;
 }
 
-function paintGrid(ctx: CanvasRenderingContext2D, camera: Camera, xs: number[], ys: number[]): void {
+function paintGrid(ctx: CanvasRenderingContext2D, camera: Camera, tiles: TileRanges, zones: boolean): void {
+  const { xs, ys } = tiles;
   ctx.lineWidth = 1;
+  const style = (at: number) => (zones && at % ZONE_SIZE === 0 ? PALETTE.zone : PALETTE.grid);
   for (const x of xs) {
-    ctx.strokeStyle = x % ZONE_SIZE === 0 ? PALETTE.zone : PALETTE.grid;
+    ctx.strokeStyle = style(x);
     line(ctx, camera, [x, ys[0] ?? 0, x, (ys.at(-1) ?? 0) + 1]);
   }
   for (const y of ys) {
-    ctx.strokeStyle = y % ZONE_SIZE === 0 ? PALETTE.zone : PALETTE.grid;
+    ctx.strokeStyle = style(y);
     line(ctx, camera, [xs[0] ?? 0, y, (xs.at(-1) ?? 0) + 1, y]);
   }
 }

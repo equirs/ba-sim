@@ -103,6 +103,7 @@ const display: DisplayOptions = {
   showGroundMarkers: true,
   showNpcTrueTiles: false,
   healerLabel: "none",
+  chunkLines: "defender",
   showPoisonCounts: false,
   showHealerDeathTimes: false,
   showHealerMenuInfo: false,

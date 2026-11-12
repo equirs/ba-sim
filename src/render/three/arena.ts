@@ -46,7 +46,8 @@ function floor(map: CollisionMap): Mesh {
   camera.width = canvas.width;
   camera.height = canvas.height;
   camera.center = { x: map.size / 2, y: map.size / 2 };
-  paintMap(canvas.getContext("2d")!, camera, map);
+  // the scene's own chunk lines show the zones
+  paintMap(canvas.getContext("2d")!, camera, map, false);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;

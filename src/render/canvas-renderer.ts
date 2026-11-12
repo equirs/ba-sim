@@ -14,6 +14,7 @@ import { drawnGroundItems, hopperEggLabels } from "./ground-stacks";
 import { paintHighlights } from "./highlight-painter";
 import { actorAlong, positionAlong } from "./interpolate";
 import { paintMap } from "./map-painter";
+import { showsChunkLines } from "./chunk-lines";
 import { paintMarkers } from "./marker-painter";
 import { paintObjects } from "./object-painter";
 import { LOS_OPACITY, PALETTE } from "./palette";
@@ -54,7 +55,7 @@ export class CanvasRenderer implements GameView {
 
     ctx.fillStyle = PALETTE.void;
     ctx.fillRect(0, 0, camera.width, camera.height);
-    paintMap(ctx, camera, game.map);
+    paintMap(ctx, camera, game.map, showsChunkLines(options.chunkLines, game, player));
     if (sightLines !== null) {
       sightLines.visible.forEach((t) => this.fillTile(t, options.losColor, LOS_OPACITY));
       this.outlineTile(sightLines.origin, options.losColor);

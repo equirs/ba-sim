@@ -9,6 +9,7 @@ import type { SightLines } from "../markers/los-marker";
 import type { TileMarker } from "../markers/tile-markers";
 import type { Tile } from "../sim/tile";
 import type { Point } from "./camera";
+import type { ChunkLines } from "./chunk-lines";
 
 /** What a healer's label shows: nothing, its spawn order, or its spawn time. */
 export type HealerLabel = "none" | "index" | "spawn";
@@ -49,6 +50,8 @@ export interface DisplayOptions {
   /** Whether runners' true tiles are outlined, like RuneLite's NPC Indicators option. */
   showNpcTrueTiles: boolean;
   healerLabel: HealerLabel;
+  /** When the 8x8 chunk lines show, like the World Location plugin's Chunk Lines. */
+  chunkLines: ChunkLines;
   /** Whether healers show how much poisoned food they have eaten. */
   showPoisonCounts: boolean;
   /** Whether healers show the wave time their poison kills them at. */

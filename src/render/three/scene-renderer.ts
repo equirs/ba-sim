@@ -28,6 +28,7 @@ import type { CacheAnimations, CacheModels, ModelLoader } from "./cache-models";
 import { updateTextureCycle } from "./model-textures";
 import type { ObjectNames, ObjectSizes, SceneDump } from "./client-dump";
 import { hopperEggLabels, seesEggs } from "../ground-stacks";
+import { showsChunkLines } from "../chunk-lines";
 import { clickTargetOf } from "../click-targets";
 import { type Clickable, inClickbox, toCanvas } from "./clickbox";
 import { tileOf } from "./coordinates";
@@ -115,8 +116,10 @@ export class SceneRenderer implements GameView {
     // the client's textures scroll on its own clock, even while the wave is paused
     updateTextureCycle(now);
     this.orbit.turnByKeys(frame.cameraTurn, seconds);
-    const terrain = this.showArena(game.map, game.region);
     const { player } = frame;
+    const arena = this.showArena(game.map, game.region);
+    arena.chunkLines.visible = showsChunkLines(this.options.chunkLines, game, player);
+    const { terrain } = arena;
     const at = positionAlong(player.previousPosition, player.stepsThisTick, progress);
     const focus = this.orbit.follow(terrain.at(at, this.orbit.focusHeight), seconds);
     this.camera.position.copy(this.orbit.positionFor(focus));
@@ -278,10 +281,10 @@ export class SceneRenderer implements GameView {
     this.labels.root.hidden = !shown;
   }
 
-  /** Shows the region's arena and returns its terrain. */
-  private showArena(map: CollisionMap, region: number): Terrain {
+  /** Shows the region's arena and returns it. */
+  private showArena(map: CollisionMap, region: number): ShownArena {
     if (this.arena?.region === region) {
-      return this.arena.terrain;
+      return this.arena;
     }
     if (this.arena !== null) {
       this.arenaScene.remove(...arenaParts(this.arena));
@@ -289,7 +292,7 @@ export class SceneRenderer implements GameView {
     this.arena = buildShownArena(map, region, this.assets);
     this.arenaScene.add(...arenaParts(this.arena));
     this.objects.useSceneDump(this.assets.scenes.get(region));
-    return this.arena.terrain;
+    return this.arena;
   }
 
   private renderArenaObjectsDepth(): void {
@@ -298,11 +301,12 @@ export class SceneRenderer implements GameView {
     }
     const { floors, translucent, chunkLines } = this.arena;
     const skipped = [floors, translucent, chunkLines];
+    const shown = skipped.map((part) => part.visible);
     skipped.forEach((part) => (part.visible = false));
     this.arenaScene.overrideMaterial = DEPTH_ONLY;
     this.renderer.render(this.arenaScene, this.camera);
     this.arenaScene.overrideMaterial = null;
-    skipped.forEach((part) => (part.visible = true));
+    skipped.forEach((part, i) => (part.visible = shown[i]!));
   }
 
   private resize(): { width: number; height: number } {
