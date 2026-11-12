@@ -25,7 +25,7 @@ import { drawPoisonInfo, drawNpcOverheads } from "./overheads";
 import { RightClickMenu } from "./right-click-menu";
 import { emoteAt, emoteOptions, inEmotesTab, scrollEmotes, scrollToEmote, type EmoteScrollMode } from "./emotes-tab";
 import { bagEggRuns } from "../render/count-labels";
-import { drawSidePanel, inSidePanel, slotAt, tabAt } from "./side-panel";
+import { drawSidePanel, inSidePanel, slotAt, tabAt, tabStoneOptions } from "./side-panel";
 import { drawOverheadChat } from "./overhead-chat";
 import { combatOptionsAt } from "./combat-tab";
 import { equipmentOptionsAt } from "./equipment-tab";
@@ -178,9 +178,9 @@ export class ClientGui {
     if (this.modal !== null && inChatbox(view, point, { clickThrough: false, scrollbarLeft: false })) {
       return selectedSlot === null ? chatModalOptions(this.modal, game, view, point) : [];
     }
-    const minimapOptions = this.minimapOptionsAt(view, point, click);
-    if (minimapOptions !== null) {
-      return selectedSlot === null ? minimapOptions : [];
+    const fixedOptions = this.fixedOptionsAt(view, point, click);
+    if (fixedOptions !== null) {
+      return selectedSlot === null ? fixedOptions : [];
     }
     const tab = this.openTab();
     if (tab !== null && tab !== "inventory" && tabAt(this.panel(), point) === null) {
@@ -247,12 +247,16 @@ export class ClientGui {
     }
   }
 
-  // the compass's or an orb's options, or null off them
-  private minimapOptionsAt(view: Size, point: Point, click: InterfaceClick): MenuOption[] | null {
+  // the options of the compass, an orb or a tab stone, or null off them. A tab's first option acts as a click on it
+  private fixedOptionsAt(view: Size, point: Point, click: InterfaceClick): MenuOption[] | null {
     if (this.minimap.onCompass(view, point)) {
       return compassOptions(click.look);
     }
-    return orbsCover(view, point, this.orbs) ? orbOptionsAt(view, point, click.player, this.orbs) : null;
+    if (orbsCover(view, point, this.orbs)) {
+      return orbOptionsAt(view, point, click.player, this.orbs);
+    }
+    const tab = tabAt(this.panel(), point);
+    return tab === null ? null : tabStoneOptions(tab, () => this.pressTabKey(tab));
   }
 
   private tabOptionsAt(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inSidePanel, slotAt, tabAt } from "./side-panel";
+import { inSidePanel, slotAt, tabAt, tabStoneOptions } from "./side-panel";
 import { sidePanelLayout } from "./side-panel-layout";
 
 describe("classic side panel", () => {
@@ -153,5 +153,16 @@ describe("classic side panel border", () => {
   it("ignores the border style", () => {
     const view = { width: 1040, height: 750 };
     expect(sidePanelLayout("classic", view, "steel")).toEqual(sidePanelLayout("classic", view, "stone"));
+  });
+});
+
+describe("tab stone options", () => {
+  it("names each tab as the client does, the first option pressing it", () => {
+    let pressed = 0;
+    const options = tabStoneOptions("spellbook", () => pressed++);
+    expect(options.map(({ action }) => action)).toEqual(["Magic", "Disable spell filtering"]);
+    options.forEach((option) => option.act?.());
+    expect(pressed).toBe(1);
+    expect(tabStoneOptions("equipment", () => {}).map(({ action }) => action)).toEqual(["Worn Equipment"]);
   });
 });

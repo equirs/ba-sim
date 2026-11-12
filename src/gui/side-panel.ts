@@ -1,3 +1,4 @@
+import type { MenuOption } from "../ui/menu-options";
 import type { AttackStyle } from "../sim/calls";
 import type { Point } from "../render/camera";
 import { PALETTE } from "../render/palette";
@@ -56,6 +57,26 @@ export function inSidePanel({ panel, covered }: SidePanelLayout, point: Point, t
   return [...covered, ...(tabOpen ? [panel] : [])].some(
     ({ x, y, width, height }) => point.x >= x && point.y >= y && point.x < x + width && point.y < y + height,
   );
+}
+
+// each tab stone's options, as action logs show them. Script 907 names the combat tab and adds the spellbook's filtering
+// option, which says Disable while filtering is on, as it is by default
+const TAB_OPTIONS: Readonly<Record<SideTab, readonly string[]>> = {
+  combat: ["Combat Options"],
+  inventory: ["Inventory"],
+  equipment: ["Worn Equipment"],
+  spellbook: ["Magic", "Disable spell filtering"],
+  emotes: ["Emotes"],
+};
+
+/** Returns a tab stone's options, the first of which presses it. The others do nothing in the sim. */
+export function tabStoneOptions(tab: SideTab, press: () => void): MenuOption[] {
+  return TAB_OPTIONS[tab].map((action, i) => ({
+    action,
+    target: null,
+    command: null,
+    ...(i === 0 ? { act: press } : {}),
+  }));
 }
 
 /** Returns the tab whose icon is under the point, if any. */
