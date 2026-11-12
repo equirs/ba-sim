@@ -67,6 +67,8 @@ export interface Participant {
   readonly controller: Controller;
   /** Whether the player's stalls delay the wave's spawns and call changes. */
   readonly scroller: boolean;
+  /** The player's name in menus, which stands in for an account's (e.g. "Main Attacker"). */
+  readonly name: string;
 }
 
 export interface GameMessage {
@@ -162,7 +164,7 @@ export class Game {
     // every scroll order lists the defender last
     const defender = new Player(this.layout.startSlots[4]);
     defender.inventory.add("horn");
-    this.participants = [{ player: defender, role: "defender", controller, scroller: false }];
+    this.participants = [{ player: defender, role: "defender", controller, scroller: false, name: "Defender" }];
     this.runners = new Runners(options.spawnRunners === false ? NO_PENANCE : runnerCounts(options.wave));
     const healerTotals = healerCounts(options.wave);
     this.healers = new Healers(options.spawnHealers === false ? { ...healerTotals, ...NO_PENANCE } : healerTotals);
@@ -179,11 +181,19 @@ export class Game {
     return this.participants.find((participant) => participant.player === player)?.role ?? null;
   }
 
-  /** Adds a teammate who starts on the tile, e.g. a scripted collector. */
-  addPlayer(start: Tile, role: Role, controller: Controller, scroller = false): Player {
+  /** Adds a teammate who starts on the tile, e.g. a scripted collector, named by their role unless given a name. */
+  addPlayer(
+    start: Tile,
+    role: Role,
+    controller: Controller,
+    {
+      scroller = false,
+      name = role.charAt(0).toUpperCase() + role.slice(1),
+    }: { scroller?: boolean; name?: string } = {},
+  ): Player {
     const player = new Player(start);
     addStartingItems(player, role);
-    this.participants.push({ player, role, controller, scroller });
+    this.participants.push({ player, role, controller, scroller, name });
     return player;
   }
 

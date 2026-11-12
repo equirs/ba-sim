@@ -4,8 +4,8 @@ import { footprintOf, objectPosition, placedObjectGeometry } from "./client-scen
 import type { ObjectNames, ObjectSizes, SceneDump } from "./client-dump";
 
 /**
- * Returns a mesh for each object in the dump that the client lists in its menus, skipping those the view draws itself.
- * The meshes only serve for finding clicks, so they stay out of the scene.
+ * Returns a mesh for each object in the dump that the client lists in its menus, except the skipped ones. The meshes
+ * only serve for finding clicks, so they stay out of the scene.
  */
 export function sceneClickables(
   dump: SceneDump,

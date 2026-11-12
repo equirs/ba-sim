@@ -2,6 +2,7 @@ import type { CombatKind } from "./combat-npcs/combat-npc";
 import type { EggColor } from "./cannon/cannon";
 import type { EggAim } from "./cannon/egg-targets";
 import type { EquipmentSlot } from "./combat/gear";
+import type { ExamineKind } from "./examines";
 import type { Food, HealerStock, ItemKind, PoisonFood } from "./items";
 import type { HornCall } from "./horn-calls";
 import type { StallName } from "./stalls";
@@ -85,4 +86,6 @@ export type Command =
   | { readonly type: "tell"; readonly call: HornCall }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
-  | { readonly type: "toggle-run" };
+  | { readonly type: "toggle-run" }
+  /** Examines a thing by its menu name, which sends the viewer its examine text. */
+  | { readonly type: "examine"; readonly kind: ExamineKind; readonly name: string };

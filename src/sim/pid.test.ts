@@ -14,7 +14,7 @@ const WRONG_FOOD = "<col=ef1020>That's the wrong type of poisoned food to use! P
 function atCallChange(pidOrder: PidOrder) {
   const { game } = testGame({ pidOrder, healerControl: { all: { roam: "stay", prefer: ["healer"] } } });
   game.defender.position = tile(16, 16);
-  game.addPlayer(tile(17, 16), "attacker", new InputQueue(), true);
+  game.addPlayer(tile(17, 16), "attacker", new InputQueue(), { scroller: true });
   const player = game.addPlayer(tile(43, 44), "healer", new InputQueue());
   while (game.ticks < FIRST_CALL_CHANGE - 1) {
     game.tick();
@@ -68,7 +68,7 @@ describe("spawn checks on the scroller's turn", () => {
   it("spawns on the same tick in either order", () => {
     const spawnTick = (pidOrder: PidOrder) => {
       const { game } = testGame({ pidOrder });
-      game.addPlayer(tile(17, 16), "attacker", new InputQueue(), true);
+      game.addPlayer(tile(17, 16), "attacker", new InputQueue(), { scroller: true });
       while (game.healers.list.length === 0) {
         game.tick();
       }
@@ -91,7 +91,7 @@ describe("spawn checks on the scroller's turn", () => {
 describe("PlayerTurns", () => {
   function team(): Participant[] {
     const { game } = testGame();
-    game.addPlayer(tile(17, 16), "attacker", new InputQueue(), true);
+    game.addPlayer(tile(17, 16), "attacker", new InputQueue(), { scroller: true });
     game.addPlayer(tile(18, 16), "healer", new InputQueue());
     return game.participants;
   }

@@ -2,6 +2,7 @@ import type { Point } from "../render/camera";
 import type { EquipmentSlot } from "../sim/combat/gear";
 import type { Equipment } from "../sim/combat/equipment";
 import { ITEM_NAMES } from "../sim/items";
+import { itemExamine } from "../ui/item-options";
 import type { MenuOption } from "../ui/menu-options";
 import { itemIcon } from "./gui-assets";
 import { fillTiled, type GuiCanvas } from "./gui-canvas";
@@ -86,7 +87,7 @@ export function equipmentOptionsAt(content: Point, point: Point, equipment: Equi
     return [];
   }
   const target = { name: ITEM_NAMES[worn.kind], kind: "item" } as const;
-  return [{ action: "Remove", target, command: { type: "remove", slot } }];
+  return [{ action: "Remove", target, command: { type: "remove", slot } }, itemExamine(worn.kind)];
 }
 
 // a stone button's four corners and its edges, with the center left open (client script 486)

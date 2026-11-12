@@ -7,7 +7,7 @@ import { CanvasRenderer } from "./render/canvas-renderer";
 import type { DisplayOptions } from "./render/view";
 import { ViewSwitch } from "./render/view-switch";
 import { arenaRegion } from "./sim/map/arenas";
-import { seatLabel } from "./sim/scroll-order";
+import { displayName } from "./sim/scroll-order";
 import { previewMovement } from "./sim/prediction";
 import { Timeline } from "./timeline";
 import { browserStorage, persistOpen, required } from "./ui/dom";
@@ -96,6 +96,7 @@ const display: DisplayOptions = {
   showPathMarkers: true,
   outlineDamagedTraps: true,
   takeMeatBelowWorms: false,
+  npcAttackOptions: "role",
   showMessageTimes: true,
   lowAlchFirst: true,
   showMarkedLos: true,
@@ -264,7 +265,7 @@ function frame(now: number): void {
   gui?.render({
     game,
     player,
-    name: seatLabel(timeline.order, timeline.seat),
+    name: displayName(timeline.order, timeline.seat),
     seat: timeline.seat,
     progress,
     msSinceTick: clock.msSinceTick(now),

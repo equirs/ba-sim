@@ -37,7 +37,7 @@ describe("side panel info", () => {
   it("shows the scroller's stall until it ends", () => {
     const { game } = testGame({ spawnHealers: false, spawnRunners: false });
     const input = new InputQueue();
-    game.addPlayer(tile(30, 40), "attacker", input, true);
+    game.addPlayer(tile(30, 40), "attacker", input, { scroller: true });
     expect(stallText(game)).toBe("–");
     input.push({ type: "stall", stall: "slayer-cape" });
     game.tick();
@@ -52,7 +52,7 @@ describe("side panel info", () => {
   it("shows the next spawn check, pushed back by the scroller's stall", () => {
     const { game } = testGame({ spawnHealers: false });
     const input = new InputQueue();
-    game.addPlayer(tile(30, 40), "attacker", input, true);
+    game.addPlayer(tile(30, 40), "attacker", input, { scroller: true });
     expect(nextCheckText(game)).toBe("6.0s");
     while (game.ticks < 9) {
       game.tick();

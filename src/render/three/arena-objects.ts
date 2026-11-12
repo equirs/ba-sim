@@ -36,6 +36,9 @@ const HEALER_DISPENSER_ID = 20243;
 // the egg hopper's multiloc, which shows by the eggs loaded
 const EGG_HOPPER_ID = 20267;
 const LADDER_ID = 20194;
+const ATTACKER_DISPENSER_ID = 20241;
+const COLLECTOR_CONVERTER_ID = 21250;
+const EGG_LAUNCHER_ID = 20133;
 /**
  * The objects the view draws itself instead of a client dump's: the runner trap for 0, 1 and 2 charges, the dispensers
  * players can click, the egg hoppers, and the ladder, which the dumps have no model for.
@@ -48,6 +51,14 @@ export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([
   HEALER_DISPENSER_ID,
   EGG_HOPPER_ID,
   LADDER_ID,
+]);
+
+/** The scene objects the sim lists as its own click targets, which scenery leaves out so they aren't listed twice. */
+export const TARGET_OBJECT_IDS: ReadonlySet<number> = new Set([
+  ...OWN_OBJECT_IDS,
+  ATTACKER_DISPENSER_ID,
+  COLLECTOR_CONVERTER_ID,
+  EGG_LAUNCHER_ID,
 ]);
 const TRAP_HEIGHT = 0.25;
 

@@ -9,7 +9,8 @@ import type { Tile } from "../sim/tile";
 import { inventoryCall, type ItemKind } from "../sim/items";
 import type { MenuEntry } from "../ui/context-menu";
 import { ItemDrag } from "../ui/item-drag";
-import { castOptions, itemOptions, selectionText, type MenuOption, type MenuText } from "../ui/menu-options";
+import { itemOptions } from "../ui/item-options";
+import { selectionText, type MenuOption, type MenuText } from "../ui/menu-options";
 import { drawBaWidget } from "./ba-widget";
 import { drawChatbox, inChatbox } from "./chatbox";
 import { chatModalOf, chatModalOptions, drawChatModal, type ChatModal } from "./chat-modal";
@@ -215,9 +216,7 @@ export class ClientGui {
     if (slot === null) {
       return [];
     }
-    return selectedSpell === null
-      ? itemOptions(slots, slot, shift, selectedSlot)
-      : castOptions(slots, slot, selectedSpell);
+    return itemOptions(slots, slot, shift, { slot: selectedSlot, spell: selectedSpell });
   }
 
   /** Draws the interface, with tooltips for the options under the pointer while the menu is closed. */

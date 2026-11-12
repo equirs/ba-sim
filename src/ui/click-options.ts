@@ -1,7 +1,8 @@
-import type { ClickTarget } from "../render/view";
+import type { ClickTarget, NpcAttackOptions } from "../render/view";
 import type { Command } from "../sim/commands";
 import type { Role } from "../sim/game";
 import type { MenuOption } from "./menu-options";
+import type { AttackOption } from "./target-lines";
 
 // the client sends ctrl with every walk and interaction, with no setting to turn it off
 export function withCtrl(command: Command, ctrl: boolean): Command {
@@ -14,26 +15,26 @@ export function shiftWalk(options: readonly MenuOption[]): MenuOption[] {
   return walk === undefined ? [...options] : [walk, ...options.filter((option) => option !== walk)];
 }
 
-// only the defender stocks from their dispenser and fixes traps, and only healers use poisoned food
-export function roleCanClick(role: Role, target: ClickTarget): boolean {
+/**
+ * Returns whether the role sees the target's options. Only the defender fixes traps, and only the collector loads the
+ * hoppers and converts eggs. Every role sees the item machines' options. Attack has its own setting.
+ */
+export function roleOperates(role: Role, target: ClickTarget): boolean {
   switch (target.kind) {
-    case "ground-items":
-    case "egg-launcher":
-      return true;
-    case "dispenser":
     case "trap":
       return role === "defender";
-    case "healer-dispenser":
-    case "healer":
-      return role === "healer";
     case "egg-hopper":
     case "converter":
       return role === "collector";
-    case "attacker-dispenser":
-    case "fighter":
-    case "ranger":
-      return role === "attacker";
     default:
-      return false;
+      return true;
   }
+}
+
+/** Returns where the role's menus put Attack. */
+export function attackOptionFor(role: Role, setting: NpcAttackOptions): AttackOption {
+  if (setting !== "role") {
+    return setting;
+  }
+  return role === "attacker" ? "left-click" : "hidden";
 }

@@ -1,5 +1,5 @@
 import type { ChunkLines } from "../render/chunk-lines";
-import type { ClientLayout, DisplayOptions, HealerLabel } from "../render/view";
+import type { ClientLayout, DisplayOptions, HealerLabel, NpcAttackOptions } from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { GameOptions } from "../sim/game";
@@ -128,15 +128,17 @@ function displayFields(root: HTMLElement): {
 } {
   const losColor = required<HTMLInputElement>(root, "[data-setting=los-color]");
   const clientLayout = required<HTMLSelectElement>(root, "[data-setting=client-layout]");
+  const npcAttackOptions = required<HTMLSelectElement>(root, "[data-setting=npc-attack-options]");
   const healerLabel = required<HTMLSelectElement>(root, "[data-setting=healer-label]");
   const chunkLines = required<HTMLSelectElement>(root, "[data-setting=chunk-lines]");
   const cameraSpeed = required<HTMLInputElement>(root, "[data-setting=camera-speed]");
   const zoomSpeed = required<HTMLInputElement>(root, "[data-setting=zoom-speed]");
   return {
-    inputs: [losColor, clientLayout, healerLabel, chunkLines, cameraSpeed, zoomSpeed],
+    inputs: [losColor, clientLayout, npcAttackOptions, healerLabel, chunkLines, cameraSpeed, zoomSpeed],
     sync: (display) => {
       display.losColor = losColor.value;
       display.clientLayout = clientLayout.value as ClientLayout;
+      display.npcAttackOptions = npcAttackOptions.value as NpcAttackOptions;
       display.healerLabel = healerLabel.matches(":disabled") ? "none" : (healerLabel.value as HealerLabel);
       display.chunkLines = chunkLines.matches(":disabled") ? "never" : (chunkLines.value as ChunkLines);
       display.cameraSpeed = numberSetting(cameraSpeed, DEFAULT_CAMERA_OPTIONS.cameraSpeed);

@@ -42,6 +42,11 @@ export function seatLabel(order: ScrollOrder, seat: Seat): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
+/** Returns the name the seat's player goes by in the game, with each word capitalized (e.g. "Main Attacker"). */
+export function displayName(order: ScrollOrder, seat: Seat): string {
+  return seatName(order, seat).replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
 export function seatsOf(order: ScrollOrder): readonly Seat[] {
   return SCROLL_ORDERS[order];
 }

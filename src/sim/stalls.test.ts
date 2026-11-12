@@ -25,7 +25,7 @@ interface MainOptions {
 function firstCallChangeAfter(stall: StallName, { scroller = true, walkingTo }: MainOptions = {}): number {
   const { game } = testGame();
   const input = new InputQueue();
-  game.addPlayer(MAIN_START, "attacker", input, scroller);
+  game.addPlayer(MAIN_START, "attacker", input, { scroller });
   tickTo(game, waveTick(30.0) - 1);
   if (walkingTo !== undefined) {
     input.push({ type: "walk", target: walkingTo });

@@ -9,12 +9,12 @@ import {
 } from "./arena-layout";
 import type { Target, UseOn } from "./commands";
 import { startConverting } from "./cannon/converter";
-import { takeArrows } from "./combat/arrows";
 import { tryAttack } from "./combat/attack-target";
 import { loadHopper } from "./cannon/shoot";
-import { startRepair, stock, take, takeFood } from "./defender-actions";
+import { startRepair, take } from "./defender-actions";
 import type { Game } from "./game";
-import { stockPoison, takePoison, tryFeed } from "./healer-actions";
+import { tryFeed } from "./healer-actions";
+import { operateMachine } from "./item-machines";
 import { isPoisonFood, type ItemKind } from "./items";
 import { findPath, pathToClosest } from "./pathing";
 import type { Player } from "./player";
@@ -177,18 +177,9 @@ function operate(game: Game, player: Player, target: Exclude<Target, { kind: "he
       take(game, player, target.tile, target.item);
       break;
     case "dispenser":
-      if (target.take === undefined) {
-        stock(game, player);
-      } else {
-        takeFood(game, player, target.take);
-      }
-      break;
     case "healer-dispenser":
-      if (target.take === undefined) {
-        stockPoison(game, player);
-      } else {
-        takePoison(game, player, target.take);
-      }
+    case "attacker-dispenser":
+      operateMachine(game, player, target);
       break;
     case "trap":
       startRepair(game, player, game.traps[target.trap]);
@@ -201,9 +192,6 @@ function operate(game: Game, player: Player, target: Exclude<Target, { kind: "he
       break;
     case "converter":
       startConverting(game, player);
-      break;
-    case "attacker-dispenser":
-      takeArrows(game, player);
       break;
   }
 }

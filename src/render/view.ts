@@ -17,6 +17,9 @@ export type HealerLabel = "none" | "index" | "spawn";
 /** The client's resizable interface layouts. */
 export type ClientLayout = "classic" | "modern";
 
+/** The client's NPC 'Attack' options setting, or "role" to show it left-click to attackers and hide it from the rest. */
+export type NpcAttackOptions = "role" | "left-click" | "right-click" | "hidden";
+
 /** Toggles from the settings panel for how the views draw and turn, shared by every view. */
 export interface DisplayOptions {
   clientLayout: ClientLayout;
@@ -32,6 +35,7 @@ export interface DisplayOptions {
   outlineDamagedTraps: boolean;
   /** Whether the healer dispenser's Take-Meat sits below Take-Worms instead of last. */
   takeMeatBelowWorms: boolean;
+  npcAttackOptions: NpcAttackOptions;
   /** Whether the healer's spellbook lists Low Level Alchemy first. */
   lowAlchFirst: boolean;
   /** Whether game messages start with their wave time. */
@@ -179,8 +183,6 @@ export type ClickTarget =
 export interface TargetQuery {
   /** The player clicking, whose client decides how a stack of NPCs lists. */
   readonly player: Player;
-  /** Whether scenery counts, since only using an item can act on it. */
-  readonly withScenery: boolean;
 }
 
 /** A way of drawing the game onto its own canvas, e.g. top-down 2D or 3D. */

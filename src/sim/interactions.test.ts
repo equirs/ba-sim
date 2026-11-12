@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFENDER_DISPENSER, DEFENDER_DISPENSER_OBJECT, EAST_TRAP } from "./arena-layout";
+import { DEFENDER_DISPENSER, DEFENDER_DISPENSER_OBJECT, EAST_TRAP, HEALER_DISPENSER } from "./arena-layout";
 import { testGame } from "./test-game";
 import { tile } from "./tile";
 
@@ -256,6 +256,20 @@ describe("facing", () => {
     game.tick();
     game.tick();
     expect(game.defender.facing).toBeNull();
+  });
+});
+
+describe("item machines", () => {
+  it("refuses a player without the machine's role", () => {
+    const { game } = testGame();
+    game.defender.position = HEALER_DISPENSER;
+    game.defender.interaction = { kind: "healer-dispenser", take: "poisoned-tofu" };
+    game.tick();
+    expect(game.defender.inventory.count("poisoned-tofu")).toBe(0);
+    expect(game.messages.at(-1)).toMatchObject({
+      text: "You must be the healer to use the Healer item machine.",
+      to: game.defender,
+    });
   });
 });
 

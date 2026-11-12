@@ -2,16 +2,18 @@ import { describe, expect, it } from "vitest";
 import { inventoryCall } from "../sim/items";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
-import { castOptions, itemOptions, menuLabel, menuOptions, selectedItemText, selectedSpellText } from "./menu-options";
+import { itemOptions } from "./item-options";
+import type { AttackOption } from "./target-lines";
+import { castOptions, menuLabel, menuOptions, selectedItemText, selectedSpellText } from "./menu-options";
 
 describe("menu options", () => {
   it("lists the targets under the pointer above walking to the tile there", () => {
     const { game } = testGame();
     const options = menuOptions(game, [{ kind: "trap", trap: "east" }], tile(34, 16));
-    expect(options.map(menuLabel)).toEqual(["Walk here"]);
+    expect(options.map(menuLabel)).toEqual(["Walk here", "Examine Runner trap"]);
     game.traps.east.charges = 0;
     const fix = menuOptions(game, [{ kind: "trap", trap: "east" }], tile(34, 16));
-    expect(fix.map(menuLabel)).toEqual(["Fix Broken trap", "Walk here"]);
+    expect(fix.map(menuLabel)).toEqual(["Fix Broken trap", "Walk here", "Examine Broken trap"]);
     expect(fix[1]!.command).toEqual({ type: "walk", target: tile(34, 16) });
   });
 
@@ -21,7 +23,7 @@ describe("menu options", () => {
     game.ground.add({ kind: "tofu", tile: pile, good: true });
     game.ground.add({ kind: "worms", tile: pile, good: false });
     const options = menuOptions(game, [{ kind: "ground-items", tile: pile }], tile(30, 21));
-    expect(options.map(menuLabel)).toEqual(["Take Worms", "Take Tofu", "Walk here"]);
+    expect(options.map(menuLabel)).toEqual(["Take Worms", "Take Tofu", "Walk here", "Examine Worms", "Examine Tofu"]);
     expect(options[0]!.command).toEqual({
       type: "interact",
       target: { kind: "ground-item", tile: pile, item: "worms" },
@@ -30,9 +32,10 @@ describe("menu options", () => {
 
   it("offers a fix only for a trap missing charges", () => {
     const { game } = testGame();
-    expect(menuOptions(game, [{ kind: "trap", trap: "east" }], null)).toEqual([]);
+    const actions = () => menuOptions(game, [{ kind: "trap", trap: "east" }], null).map(({ action }) => action);
+    expect(actions()).toEqual(["Examine"]);
     game.traps.east.charges = 0;
-    expect(menuOptions(game, [{ kind: "trap", trap: "east" }], null).map(menuLabel)).toEqual(["Fix Broken trap"]);
+    expect(actions()).toEqual(["Fix", "Examine"]);
   });
 });
 
@@ -142,7 +145,7 @@ describe("menu options with a selected item", () => {
       { selected: "vial" },
     );
     expect(options.map(menuLabel)).toEqual([
-      "Use Healing vial -> Defender",
+      "Use Healing vial -> Defender  (level-126)",
       "Use Healing vial -> Penance Runner",
       "Use Healing vial -> Healer spring",
       "Use Healing vial -> Worms",
@@ -160,14 +163,14 @@ describe("item options with a selected item", () => {
   const slots = ["poisoned-tofu", "vial", null, "horn"] as const;
 
   it("uses it on other items, including the horn", () => {
-    expect(itemOptions(slots, 1, false, 0).map(menuLabel)).toEqual(["Use Poisoned tofu -> Healing vial"]);
-    expect(itemOptions(slots, 3, false, 0).map(menuLabel)).toEqual(["Use Poisoned tofu -> Defender horn"]);
-    expect(itemOptions(slots, 3, false, 0)[0]!.command).toEqual({ type: "use-item", from: 0, to: 3 });
+    expect(itemOptions(slots, 1, false, { slot: 0 }).map(menuLabel)).toEqual(["Use Poisoned tofu -> Healing vial"]);
+    expect(itemOptions(slots, 3, false, { slot: 0 }).map(menuLabel)).toEqual(["Use Poisoned tofu -> Defender horn"]);
+    expect(itemOptions(slots, 3, false, { slot: 0 })[0]!.command).toEqual({ type: "use-item", from: 0, to: 3 });
   });
 
   it("offers nothing on itself or an empty slot", () => {
-    expect(itemOptions(slots, 0, false, 0)).toEqual([]);
-    expect(itemOptions(slots, 2, false, 0)).toEqual([]);
+    expect(itemOptions(slots, 0, false, { slot: 0 })).toEqual([]);
+    expect(itemOptions(slots, 2, false, { slot: 0 })).toEqual([]);
   });
 });
 
@@ -220,37 +223,42 @@ describe("item options", () => {
     itemOptions([item], 0, shift).map(({ action }) => action);
 
   it("drops defender food on left-click and destroys it on shift-click", () => {
-    expect(actions("tofu")).toEqual(["Drop", "Destroy"]);
-    expect(actions("tofu", true)).toEqual(["Destroy", "Drop"]);
+    expect(actions("tofu")).toEqual(["Drop", "Destroy", "Examine"]);
+    expect(actions("tofu", true)).toEqual(["Destroy", "Drop", "Examine"]);
   });
 
-  it("uses a healer's food on left-click and destroys it on shift-click", () => {
-    expect(actions("poisoned-worms")).toEqual(["Use", "Drop", "Destroy"]);
-    expect(actions("poisoned-worms", true)).toEqual(["Destroy", "Use", "Drop"]);
+  it("uses a healer's food on left-click and destroys it on shift-click, with no Drop", () => {
+    expect(actions("poisoned-worms")).toEqual(["Use", "Destroy", "Examine"]);
+    expect(actions("poisoned-worms", true)).toEqual(["Destroy", "Use", "Examine"]);
   });
 
   it("offers Destroy in place of Drop on the vial", () => {
-    expect(actions("vial")).toEqual(["Use", "Destroy"]);
-    expect(actions("vial", true)).toEqual(["Use", "Destroy"]);
+    expect(actions("vial")).toEqual(["Use", "Destroy", "Examine"]);
+    expect(actions("vial", true)).toEqual(["Use", "Destroy", "Examine"]);
   });
 
   it("uses other items on left-click", () => {
     for (const item of ["logs", "hammer"] as const) {
-      expect(actions(item)).toEqual(["Use", "Drop"]);
-      expect(actions(item, true)).toEqual(["Use", "Drop"]);
+      expect(actions(item)).toEqual(["Use", "Drop", "Examine"]);
+      expect(actions(item, true)).toEqual(["Use", "Drop", "Examine"]);
     }
   });
 
   it("offers each horn's calls, then Medic and Drop, as the cache lists them", () => {
-    expect(actions("horn")).toEqual(["Tell-tofu", "Tell-worms", "Tell-meat", "Medic", "Drop"]);
-    expect(actions("attacker-horn")).toEqual(["Tell-red", "Tell-green", "Tell-blue", "Medic", "Drop"]);
+    expect(actions("horn")).toEqual(["Tell-tofu", "Tell-worms", "Tell-meat", "Medic", "Drop", "Examine"]);
+    expect(actions("attacker-horn")).toEqual(["Tell-red", "Tell-green", "Tell-blue", "Medic", "Drop", "Examine"]);
     expect(actions("collector-horn")).toEqual([
       "Tell-controlled",
       "Tell-accurate",
       "Tell-aggressive",
       "Tell-defensive",
       "Medic",
+      "Examine",
     ]);
+  });
+
+  it("examines the item by name", () => {
+    expect(itemOptions(["tofu"], 0, false).at(-1)!.command).toEqual({ type: "examine", kind: "item", name: "Tofu" });
   });
 });
 
@@ -267,5 +275,58 @@ describe("casting on an item", () => {
 
   it("shows the spell in the mouseover text with nothing to cast it on", () => {
     expect(menuLabel(selectedSpellText("low"))).toBe("Cast Low Level Alchemy ->");
+  });
+});
+
+describe("actor menus", () => {
+  it("names the top player in Walk here and lists their options below it", () => {
+    const { game, input } = testGame();
+    game.addPlayer(tile(31, 30), "collector", input);
+    const players = [
+      { kind: "player", index: 0 },
+      { kind: "player", index: 1 },
+    ] as const;
+    const options = menuOptions(game, players, tile(30, 30));
+    expect(options.map(menuLabel)).toEqual([
+      "Walk here Defender  (level-126)",
+      "Follow Defender  (level-126)",
+      "Trade with Defender  (level-126)",
+      "Follow Collector  (level-126)",
+      "Trade with Collector  (level-126)",
+    ]);
+    expect(options[0]!.command).toEqual({ type: "walk", target: tile(30, 30) });
+    expect(options[0]!.target).toMatchObject({ kind: "player", suffix: [{ color: "#ffff00" }] });
+  });
+
+  it("examines penance and scenery below Walk here", () => {
+    const { game } = testGame();
+    const scenery = {
+      kind: "object",
+      id: 20150,
+      name: "Healer spring",
+      tile: tile(1, 1),
+      width: 1,
+      height: 1,
+    } as const;
+    const options = menuOptions(game, [{ kind: "runner", id: 1 }, scenery], tile(1, 1));
+    expect(options.map(menuLabel)).toEqual(["Walk here", "Examine Penance Runner", "Examine Healer spring"]);
+    expect(options[1]!.command).toEqual({ type: "examine", kind: "npc", name: "Penance Runner" });
+  });
+
+  it("places Attack by the setting", () => {
+    const { game } = testGame({ spawnCombatNpcs: true });
+    const actions = (attackOption: AttackOption) =>
+      menuOptions(game, [{ kind: "fighter", id: 2 }], tile(30, 30), { attackOption }).map(({ action }) => action);
+    expect(actions("left-click")).toEqual(["Attack", "Walk here", "Examine"]);
+    expect(actions("right-click")).toEqual(["Walk here", "Examine", "Attack"]);
+    expect(actions("hidden")).toEqual(["Walk here", "Examine"]);
+  });
+
+  it("leaves only Examine on targets the role doesn't operate", () => {
+    const { game } = testGame();
+    const options = menuOptions(game, [{ kind: "egg-hopper", tile: tile(21, 34) }], tile(21, 33), {
+      canOperate: () => false,
+    });
+    expect(options.map(menuLabel)).toEqual(["Walk here", "Examine Egg hopper"]);
   });
 });

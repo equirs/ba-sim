@@ -21,9 +21,9 @@ import { sameTile, type Tile } from "../../sim/tile";
 import type { Point } from "../camera";
 import { positionAlong } from "../interpolate";
 import { PALETTE } from "../palette";
-import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, OverheadNpc, TargetQuery } from "../view";
+import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, OverheadNpc } from "../view";
 import { actorAnchor, modelHeight } from "./actor-anchor";
-import { ArenaObjects, OWN_OBJECT_IDS } from "./arena-objects";
+import { ArenaObjects, TARGET_OBJECT_IDS } from "./arena-objects";
 import type { CacheAnimations, CacheModels, ModelLoader } from "./cache-models";
 import { updateTextureCycle } from "./model-textures";
 import type { ObjectNames, ObjectSizes, SceneDump } from "./client-dump";
@@ -192,9 +192,9 @@ export class SceneRenderer implements GameView {
    * Returns the targets whose models' clickboxes hold the point. The client draws far tiles first and lists the last
    * drawn on top, so nearer targets come first, and objects before the items on their tile.
    */
-  targetsAt(point: Point, _game: Game, { withScenery }: TargetQuery): ClickTarget[] {
+  targetsAt(point: Point): ClickTarget[] {
     const size = { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
-    const hits = [...this.drawnClickables(), ...(withScenery ? this.scenery() : [])]
+    const hits = [...this.drawnClickables(), ...this.scenery()]
       .filter(({ mesh }) => mesh.visible && inClickbox(mesh, this.camera, size, point))
       .map((hit, order) => ({ ...hit, order, distance: hit.mesh.position.distanceTo(this.camera.position) }))
       .sort((a, b) => a.distance - b.distance || a.order - b.order);
@@ -237,7 +237,7 @@ export class SceneRenderer implements GameView {
     if (arena === null || dump === undefined) {
       return [];
     }
-    arena.scenery ??= sceneClickables(dump, this.assets.objectNames, this.assets.objectSizes, OWN_OBJECT_IDS);
+    arena.scenery ??= sceneClickables(dump, this.assets.objectNames, this.assets.objectSizes, TARGET_OBJECT_IDS);
     return arena.scenery;
   }
 

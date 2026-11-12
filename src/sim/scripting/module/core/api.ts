@@ -190,7 +190,9 @@ export type Command =
   | { readonly type: "tell"; readonly call: HornCall }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
-  | { readonly type: "toggle-run" };
+  | { readonly type: "toggle-run" }
+  /** Examines a thing by its menu name, which sends its examine text to the chatbox. */
+  | { readonly type: "examine"; readonly kind: "npc" | "object" | "item"; readonly name: string };
 
 export interface ItemView {
   readonly kind: ItemKind;

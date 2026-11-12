@@ -1,0 +1,227 @@
+import type { ClickTarget, NpcAttackOptions } from "../render/view";
+import type { Target as InteractTarget, TrapName, UseOn } from "../sim/commands";
+import type { Game } from "../sim/game";
+import { ITEM_MACHINES } from "../sim/item-machines";
+import { isPoisonFood, ITEM_NAMES, type ItemKind } from "../sim/items";
+import type { Tile } from "../sim/tile";
+import { DEFENDER_MACHINE, defenderDispenserLines, HEALER_MACHINE, healerDispenserLines } from "./dispenser-menu";
+import { HEALER, healerTarget } from "./healer-menu";
+import { playerTarget } from "./player-menu";
+import { examineOption, type MenuContext, type MenuOption, type MenuTarget } from "./menu-options";
+
+/**
+ * A target's lines by where the client sorts them: above Walk here, then below it. Options the client deprioritizes
+ * (e.g. Take-Meat) sort below the target's Examine.
+ */
+export interface TargetLines {
+  readonly actions: readonly MenuOption[];
+  readonly examines?: readonly MenuOption[];
+  readonly lowered?: readonly MenuOption[];
+}
+
+/** Where the NPC Attack option goes, as the client's game setting places it. */
+export type AttackOption = Exclude<NpcAttackOptions, "role">;
+
+const RUNNER = "Penance Runner";
+const LAUNCHER = "Egg launcher";
+const HOPPER = "Egg hopper";
+const CONVERTER = "Collector Converter";
+const ATTACKER_MACHINE = ITEM_MACHINES["attacker-dispenser"].name;
+
+// the server's player options, in the client's order: both sort below Walk here
+const PLAYER_OPTIONS = ["Follow", "Trade with"];
+
+type Machine = Extract<
+  ClickTarget,
+  {
+    kind:
+      "dispenser" | "healer-dispenser" | "trap" | "egg-launcher" | "egg-hopper" | "converter" | "attacker-dispenser";
+  }
+>;
+
+const MACHINES: ReadonlySet<ClickTarget["kind"]> = new Set<Machine["kind"]>([
+  "dispenser",
+  "healer-dispenser",
+  "trap",
+  "egg-launcher",
+  "egg-hopper",
+  "converter",
+  "attacker-dispenser",
+]);
+
+const isMachine = (target: ClickTarget): target is Machine => MACHINES.has(target.kind);
+
+/** Returns the lines for a target with no item selected. */
+export function targetLines(game: Game, target: ClickTarget, context: MenuContext): TargetLines {
+  if (isMachine(target)) {
+    return machineLines(game, target, context);
+  }
+  switch (target.kind) {
+    case "ground-items":
+      return takeLines(game, target.tile, context);
+    case "fighter":
+    case "ranger":
+      return combatLines(target, context.attackOption ?? "left-click");
+    case "healer":
+      return { actions: [], examines: [examineOption("npc", HEALER, healerShown(game, target.id, context))] };
+    case "runner":
+      return { actions: [], examines: [examineOption("npc", RUNNER)] };
+    case "player": {
+      const shown = playerTarget(game, target.index);
+      return { actions: [], lowered: PLAYER_OPTIONS.map((action) => ({ action, target: shown, command: null })) };
+    }
+    case "object":
+      return { actions: [], examines: [examineOption("object", target.name)] };
+  }
+}
+
+function machineLines(game: Game, target: Machine, context: MenuContext): TargetLines {
+  const object = (action: string, name: string, command: InteractTarget): TargetLines => ({
+    actions: [{ action, target: { name, kind: "object" }, command: { type: "interact", target: command } }],
+    examines: [examineOption("object", name)],
+  });
+  switch (target.kind) {
+    case "dispenser":
+      return defenderDispenserLines();
+    case "healer-dispenser":
+      return healerDispenserLines(context.takeMeatBelowWorms ?? false);
+    case "trap":
+      return trapLines(game, target.trap);
+    case "egg-launcher":
+      return object("Shoot", LAUNCHER, { kind: "launcher", tile: target.tile });
+    case "egg-hopper":
+      return object("Load", HOPPER, { kind: "hopper", tile: target.tile });
+    case "converter":
+      return object("Convert", CONVERTER, target);
+    case "attacker-dispenser":
+      return object("Take-Arrows", ATTACKER_MACHINE, target);
+  }
+}
+
+type NoUseTarget = Extract<
+  ClickTarget,
+  { kind: "egg-hopper" | "converter" | "attacker-dispenser" | "fighter" | "ranger" }
+>;
+
+const NO_USE_TARGETS: ReadonlySet<ClickTarget["kind"]> = new Set<NoUseTarget["kind"]>([
+  "egg-hopper",
+  "converter",
+  "attacker-dispenser",
+  "fighter",
+  "ranger",
+]);
+
+const takesNoUsedItems = (target: ClickTarget): target is NoUseTarget => NO_USE_TARGETS.has(target.kind);
+
+/** Returns a line for each thing the target holds that the item can be used on. */
+export function useOptions(game: Game, target: ClickTarget, item: ItemKind, context: MenuContext): MenuOption[] {
+  if (takesNoUsedItems(target)) {
+    return [];
+  }
+  const line = (on: UseOn, shown: MenuTarget): MenuOption => ({
+    action: "Use",
+    using: ITEM_NAMES[item],
+    target: shown,
+    command: {
+      type: "interact",
+      target:
+        on.kind === "healer" && isPoisonFood(item)
+          ? { kind: "healer", id: on.id, food: item }
+          : { kind: "use", item, on },
+    },
+  });
+  switch (target.kind) {
+    case "ground-items":
+      return game.ground
+        .at(target.tile)
+        .map((stack) =>
+          line(
+            { kind: "ground-item", tile: target.tile, item: stack.kind },
+            { name: ITEM_NAMES[stack.kind], kind: "item" },
+          ),
+        );
+    case "dispenser":
+      return [line(target, { name: DEFENDER_MACHINE, kind: "object" })];
+    case "healer-dispenser":
+      return [line(target, { name: HEALER_MACHINE, kind: "object" })];
+    case "trap":
+      return [line(target, { name: trapName(game, target.trap), kind: "object" })];
+    case "healer":
+      return [line(target, healerShown(game, target.id, context))];
+    case "runner":
+      return [line(target, { name: RUNNER, kind: "npc" })];
+    case "egg-launcher":
+      return [line(target, { name: LAUNCHER, kind: "npc" })];
+    case "player":
+      return [line(target, playerTarget(game, target.index))];
+    case "object":
+      return [line(target, { name: target.name, kind: "object" })];
+  }
+}
+
+function healerShown(game: Game, id: number, context: MenuContext): MenuTarget {
+  return healerTarget(game, id, context.healerInfo ?? null);
+}
+
+// "Right-click" Attack is deprioritized, so it sorts below Examine
+function combatLines(target: Extract<ClickTarget, { kind: "fighter" | "ranger" }>, place: AttackOption): TargetLines {
+  const name = target.kind === "fighter" ? "Penance Fighter" : "Penance Ranger";
+  const attack: MenuOption = {
+    action: "Attack",
+    target: { name, kind: "npc" },
+    command: { type: "interact", target: { kind: "attack", npc: target.kind, id: target.id } },
+  };
+  return {
+    actions: place === "left-click" ? [attack] : [],
+    examines: [examineOption("npc", name)],
+    lowered: place === "right-click" ? [attack] : [],
+  };
+}
+
+// the colors BA Minigame's menu highlight gives each egg
+const EGG_MENU_COLORS: Partial<Record<ItemKind, string>> = {
+  "red-egg": "#ff2323",
+  "green-egg": "#00ff00",
+  "blue-egg": "#3c7cf0",
+};
+
+// Ground Items' collapsing merges the Examine lines along with the Take lines
+function takeLines(game: Game, at: Tile, { calledEgg = null, collapseGroundItems = false }: MenuContext): TargetLines {
+  const items = game.ground.at(at);
+  const shown = collapseGroundItems
+    ? items.filter((item, i) => items.findIndex(({ kind }) => kind === item.kind) === i)
+    : items;
+  const label = (kind: ItemKind) => {
+    const count = items.filter((item) => item.kind === kind).length;
+    return collapseGroundItems && count > 1 ? `${ITEM_NAMES[kind]} x ${count}` : ITEM_NAMES[kind];
+  };
+  const actions = shown.map(({ kind }): MenuOption => {
+    const color = kind === calledEgg ? EGG_MENU_COLORS[kind] : undefined;
+    return {
+      action: "Take",
+      target: { name: label(kind), kind: "item", ...(color === undefined ? {} : { color }) },
+      command: { type: "interact", target: { kind: "ground-item", tile: at, item: kind } },
+    };
+  });
+  const examines = shown.map(({ kind }) =>
+    examineOption("item", ITEM_NAMES[kind], { name: label(kind), kind: "item" }),
+  );
+  return { actions, examines };
+}
+
+function trapLines(game: Game, name: TrapName): TargetLines {
+  const target = { name: trapName(game, name), kind: "object" } as const;
+  const fix: MenuOption = {
+    action: "Fix",
+    target,
+    command: { type: "interact", target: { kind: "trap", trap: name } },
+  };
+  return {
+    actions: game.traps[name].needsRepair ? [fix] : [],
+    examines: [examineOption("object", target.name)],
+  };
+}
+
+function trapName(game: Game, name: TrapName): string {
+  return game.traps[name].charges === 0 ? "Broken trap" : "Runner trap";
+}

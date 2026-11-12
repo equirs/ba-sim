@@ -36,6 +36,7 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   tell: (command) => Object.values(HORNS).some(({ calls }) => (calls as readonly unknown[]).includes(command.call)),
   emote: () => true,
   "toggle-run": () => true,
+  examine: (command) => ["npc", "object", "item"].includes(command.kind as string) && typeof command.name === "string",
 };
 
 function isCommand(value: unknown): value is Command {

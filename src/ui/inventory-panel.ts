@@ -6,7 +6,7 @@ import { INVENTORY_SIZE } from "../sim/inventory";
 import { inventoryCall, ITEM_NAMES, type ItemKind } from "../sim/items";
 import { ItemDrag } from "./item-drag";
 import type { ItemSelection } from "./item-selection";
-import { itemOptions } from "./menu-options";
+import { itemOptions } from "./item-options";
 
 /**
  * A 4-column OSRS inventory whose clicks take each item's top option, e.g. dropping defender food, or destroying food
@@ -78,7 +78,7 @@ export class InventoryPanel {
 
   // any click ends a selection, which the item clicked may then take up
   private click(slot: number, shift: boolean): void {
-    const top = itemOptions(this.timeline.shownInventory, slot, shift, this.selection.slot)[0];
+    const top = itemOptions(this.timeline.shownInventory, slot, shift, { slot: this.selection.slot })[0];
     this.selection.current = null;
     if (top !== undefined) {
       this.selection.choose(top, this.timeline.shownInventory);

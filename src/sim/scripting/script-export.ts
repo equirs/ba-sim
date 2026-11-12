@@ -54,12 +54,16 @@ interface Drops {
   count: number;
 }
 
-// leaves out clicks with no effect: a busy player's, but the run toggle, and walks a later click in the tick replaces
+// leaves out clicks with no effect: examines, a busy player's but the run toggle, and walks a later click replaces
 function clicksFor(game: Game, player: Player, defender: boolean, commands: readonly Command[]): string[] {
   const moves = (command: Command) => command.type === "walk" || command.type === "interact";
   const lastMove = commands.map(moves).lastIndexOf(true);
   const kept = commands.filter((command, i) =>
-    player.activity === null ? command.type !== "walk" || i === lastMove : command.type === "toggle-run",
+    command.type === "examine"
+      ? false
+      : player.activity === null
+        ? command.type !== "walk" || i === lastMove
+        : command.type === "toggle-run",
   );
   // drops of the same kind in a row join into one
   const parts: (string | Drops)[] = [];

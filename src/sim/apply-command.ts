@@ -4,6 +4,7 @@ import { pickStyle, takeOff, toggleSpec, wield } from "./combat/wield";
 import type { Command } from "./commands";
 import { tell } from "./horn-calls";
 import { destroy, drop } from "./defender-actions";
+import { examineText } from "./examines";
 import { answerDestroyConfirm, closeDestroyConfirm } from "./destroy-confirm";
 import type { Game } from "./game";
 import { alch } from "./healer-actions";
@@ -74,7 +75,7 @@ export function applyCommand(game: Game, player: Player, command: Command): void
 
 type ItemCommand = Extract<
   Command,
-  { type: "drop" | "destroy" | "confirm-destroy" | "empty-bag" | "swap" | "use-item" | "alch" | "tell" }
+  { type: "drop" | "destroy" | "confirm-destroy" | "empty-bag" | "swap" | "use-item" | "alch" | "tell" | "examine" }
 >;
 
 const ITEM_COMMANDS: ReadonlySet<Command["type"]> = new Set<ItemCommand["type"]>([
@@ -86,6 +87,7 @@ const ITEM_COMMANDS: ReadonlySet<Command["type"]> = new Set<ItemCommand["type"]>
   "use-item",
   "alch",
   "tell",
+  "examine",
 ]);
 
 function isItemCommand(command: Command): command is ItemCommand {
@@ -118,6 +120,9 @@ function applyItemCommand(game: Game, player: Player, command: ItemCommand): voi
       break;
     case "tell":
       tell(game, player, command.call);
+      break;
+    case "examine":
+      game.message(examineText(command.kind, command.name), player);
       break;
   }
 }

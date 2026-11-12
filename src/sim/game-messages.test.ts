@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { startRepair, stock } from "./defender-actions";
 import { InputQueue } from "./controller";
+import { examineText } from "./examines";
 import { testGame } from "./test-game";
 import { tile } from "./tile";
 
@@ -22,5 +23,13 @@ describe("game messages", () => {
       "You fill up your inventory with food from the dispenser.",
     ]);
     expect(seenBy(healer)).toEqual(["---- Wave: 1 ----", "The trap doesn't need fixing."]);
+  });
+
+  it("sends the examined thing's text to the player, even while they stall", () => {
+    const { game, input } = testGame();
+    game.defender.activity = { kind: "stall", finishesOn: game.ticks + 5 };
+    input.push({ type: "examine", kind: "npc", name: "Penance Runner" });
+    game.tick();
+    expect(game.messages.at(-1)).toMatchObject({ text: examineText("npc", "Penance Runner"), to: game.defender });
   });
 });

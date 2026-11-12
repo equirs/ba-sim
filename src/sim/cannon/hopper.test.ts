@@ -80,7 +80,7 @@ describe("loaded eggs", () => {
   const loadedOnScrollerOrder = (pidOrder: "scroller-first" | "scroller-last") => {
     const { game } = testGame({ pidOrder, spawnHealers: false });
     const input = new InputQueue();
-    game.addPlayer(tile(16, 16), "attacker", new InputQueue(), true);
+    game.addPlayer(tile(16, 16), "attacker", new InputQueue(), { scroller: true });
     giveEggs(game.addPlayer(tile(41, 33), "collector", input));
     input.push({ type: "interact", target: { kind: "hopper", tile: tile(41, 34) } });
     game.tick();

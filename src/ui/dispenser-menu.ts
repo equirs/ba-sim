@@ -1,15 +1,10 @@
+import { ITEM_MACHINES } from "../sim/item-machines";
 import type { Food, HealerStock } from "../sim/items";
-import type { MenuOption } from "./menu-options";
+import { examineOption, type MenuOption } from "./menu-options";
+import type { TargetLines } from "./target-lines";
 
-export const DEFENDER_MACHINE = "Defender item machine";
-export const HEALER_MACHINE = "Healer item machine";
-
-/** A target's lines by where the client sorts them: above Walk here, below it, and below every Examine. */
-export interface TargetLines {
-  readonly actions: readonly MenuOption[];
-  readonly examines?: readonly MenuOption[];
-  readonly last?: readonly MenuOption[];
-}
+export const DEFENDER_MACHINE = ITEM_MACHINES.dispenser.name;
+export const HEALER_MACHINE = ITEM_MACHINES["healer-dispenser"].name;
 
 export function defenderDispenserLines(): TargetLines {
   const target = { name: DEFENDER_MACHINE, kind: "object" } as const;
@@ -25,11 +20,11 @@ export function defenderDispenserLines(): TargetLines {
       take("tofu", "Take-Tofu"),
       take("worms", "Take-Worms"),
     ],
-    examines: [{ action: "Examine", target, command: null }],
+    examines: [examineOption("object", target.name)],
   };
 }
 
-// the game sorts Take-Meat, the object's fifth option, below Walk here and Examine
+// the game deprioritizes Take-Meat, the object's fifth option
 export function healerDispenserLines(takeMeatBelowWorms: boolean): TargetLines {
   const target = { name: HEALER_MACHINE, kind: "object" } as const;
   const take = (item: HealerStock, action: string): MenuOption => ({
@@ -46,7 +41,7 @@ export function healerDispenserLines(takeMeatBelowWorms: boolean): TargetLines {
       take("poisoned-worms", "Take-Worms"),
       ...(takeMeatBelowWorms ? [meat] : []),
     ],
-    examines: [{ action: "Examine", target, command: null }],
-    last: takeMeatBelowWorms ? [] : [meat],
+    examines: [examineOption("object", target.name)],
+    lowered: takeMeatBelowWorms ? [] : [meat],
   };
 }

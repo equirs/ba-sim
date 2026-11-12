@@ -48,9 +48,9 @@ export function takePlayerTurn(game: Game, player: Player, commands: readonly Co
   }
   player.arriving = false;
   if (player.activity !== null) {
-    // a busy player ignores everything but the run toggle
+    // a busy player ignores everything but the run toggle and examines
     commands
-      .filter((command) => command.type === "toggle-run")
+      .filter((command) => command.type === "toggle-run" || command.type === "examine")
       .forEach((command) => applyCommand(game, player, command));
     if (game.ticks >= player.activity.finishesOn) {
       finishActivity(game, player);

@@ -4,7 +4,7 @@ import type { LosMarker } from "../markers/los-marker";
 import type { TileMarkers } from "../markers/tile-markers";
 import type { Point } from "../render/camera";
 import type { HealerInfoOptions } from "../render/healer-info";
-import type { ClickTarget, DisplayOptions } from "../render/view";
+import type { DisplayOptions } from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { UseOn } from "../sim/commands";
@@ -14,7 +14,7 @@ import { ContextMenu, type MenuEntry } from "./context-menu";
 import { highlightedTarget } from "./interact-highlight";
 import type { ItemSelection } from "./item-selection";
 import { losEntry, markerEntries, markerScope } from "./marker-menu";
-import { roleCanClick, shiftWalk, withCtrl } from "./click-options";
+import { attackOptionFor, roleOperates, shiftWalk, withCtrl } from "./click-options";
 import { menuOptions, type MenuOption } from "./menu-options";
 
 export interface ViewInputParts {
@@ -28,6 +28,7 @@ export interface ViewInputParts {
       | "showGroundMarkers"
       | "showMarkedLos"
       | "takeMeatBelowWorms"
+      | "npcAttackOptions"
       | "collapseGroundItems"
       | "highlightCalledEgg"
       | "showHealerMenuInfo"
@@ -288,32 +289,30 @@ export class ViewInput {
       });
     }
     const selected = this.parts.selection.current?.item ?? null;
+    const { display } = this.parts;
+    const role = SEAT_ROLES[timeline.seat];
+    // the client doesn't list the player's own model
     const targets = this.parts.views.active
-      .targetsAt(point, timeline.game, { player: timeline.player, withScenery: selected !== null })
-      .filter((target) => this.canTarget(target, selected !== null));
+      .targetsAt(point, timeline.game, { player: timeline.player })
+      .filter(
+        (target) => target.kind !== "player" || timeline.game.participants[target.index]?.player !== timeline.player,
+      );
     const options = menuOptions(timeline.game, targets, this.tileAt(point), {
       selected,
-      takeMeatBelowWorms: this.parts.display.takeMeatBelowWorms,
-      collapseGroundItems: this.parts.display.collapseGroundItems,
-      calledEgg: this.parts.display.highlightCalledEgg
-        ? heardItem(timeline.game, timeline.player, this.parts.display.callAlwaysVisible)
+      takeMeatBelowWorms: display.takeMeatBelowWorms,
+      collapseGroundItems: display.collapseGroundItems,
+      calledEgg: display.highlightCalledEgg
+        ? heardItem(timeline.game, timeline.player, display.callAlwaysVisible)
         : null,
-      healerInfo: this.parts.display.showHealerMenuInfo ? this.parts.display : null,
+      healerInfo: display.showHealerMenuInfo ? display : null,
+      attackOption: attackOptionFor(role, display.npcAttackOptions),
+      canOperate: (target) => roleOperates(role, target),
     });
     // alchemy only targets items, so the game view just offers walking
     if (this.parts.selection.spell !== null) {
       return options.filter((option) => option.command?.type === "walk");
     }
     return shift ? shiftWalk(options) : options;
-  }
-
-  // the client doesn't list the player's own model, and any role can use an item on anything
-  private canTarget(target: ClickTarget, using: boolean): boolean {
-    const { game, player, seat } = this.parts.timeline;
-    if (target.kind === "player" && game.participants[target.index]?.player === player) {
-      return false;
-    }
-    return using || roleCanClick(SEAT_ROLES[seat], target);
   }
 
   // the tile under the point, unless the client's interface covers it
