@@ -18,6 +18,11 @@ const SEARCH_COUNTS: Partial<Record<number, number>> = { 2: 2, 3: 3, 4: 1, 5: 2,
 export function tickRunner(game: Game, runner: Runner): void {
   runner.previousPosition = runner.position;
   if (runner.stun.holds(game.ticks)) {
+    // the death countdown of a runner blued while dying keeps going
+    if (runner.dying) {
+      runner.ticksStandingStill++;
+      dieIfStill(game, runner);
+    }
     return;
   }
   runner.cycleTick = (runner.cycleTick % CYCLE_LENGTH) + 1;
@@ -30,15 +35,23 @@ export function tickRunner(game: Game, runner: Runner): void {
     act(game, runner);
   }
   if (runner.dying) {
-    if (runner.ticksStandingStill >= DEATH_STILL_TICKS) {
-      game.runners.kill(game, runner);
-      runner.diedOn = game.ticks;
-      runner.say("Urghhh!", game.ticks);
-      // a runner that ate the tick it arrived dies a tick sooner, but takes a tick longer to leave
-      runner.despawnIn = runner.diedThisTick ? 3 : 2;
-    }
-    runner.diedThisTick = false;
+    dieIfStill(game, runner);
   }
+}
+
+function dieIfStill(game: Game, runner: Runner): void {
+  if (runner.ticksStandingStill >= DEATH_STILL_TICKS) {
+    game.runners.kill(game, runner);
+    runner.say("Urghhh!", game.ticks);
+    if (runner.bluedWhileDying !== null) {
+      runner.becomeZombie(runner.bluedWhileDying);
+      return;
+    }
+    runner.diedOn = game.ticks;
+    // a runner that ate the tick it arrived dies a tick sooner, but takes a tick longer to leave
+    runner.despawnIn = runner.diedThisTick ? 3 : 2;
+  }
+  runner.diedThisTick = false;
 }
 
 /** Returns whether the runner searches for food next tick, if a player is still within render distance then. */
