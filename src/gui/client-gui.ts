@@ -4,7 +4,7 @@ import type { Command } from "../sim/commands";
 import type { Player } from "../sim/player";
 import { SEAT_ROLES, type Seat } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
-import { calledItem, calledStyle } from "../ui/call-highlights";
+import { calledItem, calledStyle, highlightCallOption } from "../ui/call-highlights";
 import type { MenuEntry } from "../ui/context-menu";
 import { ItemDrag } from "../ui/item-drag";
 import { itemOptions } from "../ui/item-options";
@@ -235,14 +235,16 @@ export class ClientGui {
       drawChatModal(canvas, this.modal, game, livePointer);
     }
     this.drawPanelTab(canvas, frame, now);
+    const highlight = <T extends { readonly command?: Command | null }>(options: readonly T[]) =>
+      highlightCallOption(options, game, player, this.display);
     if (this.menu.isOpen) {
       if (pointer !== null) {
         this.menu.hover(pointer, now);
       }
-      this.menu.draw(canvas, pointer);
+      this.menu.draw(canvas, pointer, highlight, this.display.menuAlpha);
     } else {
       const { slots, selectedSlot, selectedSpell, options } = frame;
-      this.drawHoverText(canvas, options, pointer, selectionText(slots, selectedSlot, selectedSpell));
+      this.drawHoverText(canvas, highlight(options), pointer, selectionText(slots, selectedSlot, selectedSpell));
     }
   }
 

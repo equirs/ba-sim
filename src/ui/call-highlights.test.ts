@@ -54,6 +54,19 @@ describe("call highlight", () => {
     expect(green.map(({ command }) => command)).toEqual([{ type: "tell", call: game.poisonCall }]);
   });
 
+  it("follows a call change for options listed before it", () => {
+    const game = calledGame();
+    const options = itemOptions(["horn"], 0, false);
+    const first = game.poisonCall;
+    while (game.poisonCall === first) {
+      game.tick();
+    }
+    const green = highlightCallOption(options, game, game.defender, ALL_ON).filter(
+      ({ actionColor }) => actionColor === "#00ff00",
+    );
+    expect(green.map(({ command }) => command)).toEqual([{ type: "tell", call: game.poisonCall }]);
+  });
+
   it("colors nothing before the first call", () => {
     const { game } = testGame();
     const options = highlightCallOption(itemOptions(["horn"], 0, false), game, game.defender, ALL_ON);

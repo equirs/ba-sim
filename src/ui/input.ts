@@ -16,7 +16,6 @@ import type { ItemSelection } from "./item-selection";
 import { losEntry, markerEntries, markerScope } from "./marker-menu";
 import { attackOptionFor, roleOperates, shiftWalk, withCtrl } from "./click-options";
 import { menuOptions, type MenuOption } from "./menu-options";
-import { highlightCallOption } from "./call-highlights";
 
 export interface ViewInputParts {
   readonly views: ViewSwitch;
@@ -300,7 +299,7 @@ export class ViewInput {
         player: timeline.player,
         look: (yaw) => this.parts.views.active.faceYaw(yaw),
       });
-      return highlightCallOption(options, timeline.game, timeline.player, this.parts.display);
+      return options;
     }
     const selected = this.parts.selection.current?.item ?? null;
     const { display } = this.parts;

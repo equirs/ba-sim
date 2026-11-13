@@ -91,7 +91,7 @@
               </div>
             </div>
           </details>
-          <button type="button" class="button" data-setting="restart">Restart wave</button>
+          <button type="button" class="button" data-setting="restart" title="Ctrl+Enter">Restart wave</button>
         </section>
         <details class="plugin" data-team="section" open>
           <summary>Team</summary>
@@ -153,13 +153,13 @@
       </div>
       <section class="side__view" data-view="settings" aria-label="Settings" hidden>
         <header class="side__view-header">Settings<button type="button" class="side__close" data-close
-            aria-label="Close settings">✕</button></header>
+            aria-label="Close settings">✕</button>
+          <span class="panel__note">Many settings apply on the next wave restart (Ctrl+Enter).</span></header>
         <div class="panel">
           <span class="panel__heading">Spawns</span>
           <label class="panel__check"><input type="checkbox" data-setting="spawn-runners" checked /> Runners</label>
           <label class="panel__check"><input type="checkbox" data-setting="spawn-healers" checked /> Healers</label>
           <label class="panel__check"><input type="checkbox" data-setting="spawn-combat" checked /> Fighters and rangers</label>
-          <span class="panel__note">Restart wave to apply</span>
         </div>
         <div class="panel">
           <span class="panel__heading">PID</span>
@@ -171,7 +171,7 @@
             </select>
           </label>
           <span class="panel__note">Food landing on a call change tick counts for the old call if you act before the
-            scroller. Restart wave to apply</span>
+            scroller.</span>
         </div>
         <div class="panel">
           <span class="panel__heading">Timeline</span>
@@ -188,16 +188,16 @@
           <span class="panel__heading">Game</span>
           <label class="panel__check"><input type="checkbox" data-setting="quick-start" checked /> Quick start (no
             call on tick 0)</label>
+          <label class="panel__check"><input type="checkbox" data-setting="call-always-visible" /> Call always
+            visible</label>
           <label class="panel__check"><input type="checkbox" data-setting="ctrl-click-run" checked /> Ctrl-click
             inverts run</label>
-          <span class="panel__note">Restart wave to apply quick start</span>
         </div>
         <div class="panel">
           <span class="panel__heading">Attacker</span>
           <label class="panel__check"><input type="checkbox" data-setting="attackers-potted" /> Start wave potted
             (divine ranging and divine super combat)</label>
           <label class="panel__check"><input type="checkbox" data-setting="always-max-hit" /> Always max hit</label>
-          <span class="panel__note">Restart wave to apply</span>
         </div>
         <div class="panel">
           <span class="panel__heading">Defender</span>
@@ -211,8 +211,6 @@
             </select>
           </label>
           <label class="panel__check"><input type="checkbox" data-setting="hammer" checked /> Imcando hammer</label>
-          <span class="panel__note">Restart wave to apply</span>
-          <button type="button" class="button" data-setting="restart">Restart wave</button>
         </div>
         <div class="panel">
           <span class="panel__heading">Healer</span>
@@ -245,8 +243,6 @@
             Transparent side panel</label>
           <label class="panel__check"><input type="checkbox" data-setting="chat-scrollbar-left" checked /> Chatbox
             scrollbar on left</label>
-          <label class="panel__check"><input type="checkbox" data-setting="call-always-visible" /> Call always
-            visible</label>
           <label class="panel__check"><input type="checkbox" data-setting="xp-bar-room" /> Leave room for
             XP bar above BA widget</label>
         </div>
@@ -472,6 +468,14 @@
                 <option selected>4</option>
               </select>
             </label>
+          </fieldset>
+        </details>
+        <details class="plugin">
+          <summary>Interface Styles<input type="checkbox" role="switch" class="plugin__switch"
+              data-setting="plugin-interface-styles" aria-label="Enable Interface Styles" /></summary>
+          <fieldset class="plugin__settings">
+            <label class="panel__row"><span class="panel__label">Menu alpha</span>
+              <input type="number" data-setting="menu-alpha" value="255" min="0" max="255" step="1" /></label>
           </fieldset>
         </details>
         <details class="plugin">

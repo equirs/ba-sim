@@ -5,7 +5,7 @@ import type { Game } from "../sim/game";
 import { callToTell, heardCall, isAttackStyle } from "../sim/horn-calls";
 import { inventoryCall, type Arrow, type ItemKind } from "../sim/items";
 import type { Player } from "../sim/player";
-import type { MenuOption } from "./menu-options";
+import type { Command } from "../sim/commands";
 
 /** The display options that decide what the call highlights show. */
 export type CallHighlightOptions = Pick<
@@ -34,13 +34,16 @@ export function calledStyle(game: Game, player: Player, options: CallHighlightOp
   return heard !== null && isAttackStyle(heard) ? heard : null;
 }
 
-/** Colors the Tell option of the call the role interface shows, as BA Call Highlight does. */
-export function highlightCallOption(
-  options: readonly MenuOption[],
+/**
+ * Colors the Tell option of the call the role interface shows, as BA Call Highlight does. Views apply it as they draw, so
+ * an open menu follows a call change.
+ */
+export function highlightCallOption<T extends { readonly command?: Command | null }>(
+  options: readonly T[],
   game: Game,
   player: Player,
   highlight: CallHighlightOptions,
-): MenuOption[] {
+): T[] {
   const role = game.roleOf(player);
   if (!highlight.highlightCallOption || role === null) {
     return [...options];

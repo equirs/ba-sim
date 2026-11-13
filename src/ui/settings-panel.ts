@@ -19,6 +19,7 @@ import { bindCallTabs, readForcedCalls } from "./forced-calls";
 
 // a runner without free movements, when listing each runner's
 const NONE = "-";
+const OPAQUE = 255;
 
 // the display options by the checkbox that sets each
 const DISPLAY_TOGGLES = {
@@ -85,7 +86,7 @@ export interface SettingsTargets {
 /**
  * Binds the wave settings, which apply on restart, and the view and overlay options, which apply at once. A restart with
  * a preset picked plays the wave with it first, so the timeline can scrub through the whole wave. The settings restored
- * from the last visit start a wave at once. Returns the restart.
+ * from the last visit start a wave at once. Ctrl+Enter restarts from anywhere on the page. Returns the restart.
  */
 export function bindSettings(
   root: HTMLElement,
@@ -138,6 +139,12 @@ export function bindSettings(
   for (const button of root.querySelectorAll("[data-setting=restart]")) {
     button.addEventListener("click", restart);
   }
+  window.addEventListener("keydown", (event) => {
+    if (event.ctrlKey && event.key === "Enter" && !event.repeat) {
+      event.preventDefault();
+      restart();
+    }
+  });
   restart();
   return restart;
 }
@@ -157,10 +164,11 @@ function displayFields(root: HTMLElement): {
   const hitpointsStyle = required<HTMLSelectElement>(root, "[data-setting=opponent-hp-style]");
   const cameraSpeed = required<HTMLInputElement>(root, "[data-setting=camera-speed]");
   const zoomSpeed = required<HTMLInputElement>(root, "[data-setting=zoom-speed]");
+  const menuAlpha = required<HTMLInputElement>(root, "[data-setting=menu-alpha]");
   return {
     inputs: [
       ...[losColor, clientLayout, npcAttackOptions, healerLabel, chunkLines, showOrbs, hitpointsStyle],
-      ...[cameraSpeed, zoomSpeed],
+      ...[cameraSpeed, zoomSpeed, menuAlpha],
     ],
     sync: (display) => {
       display.losColor = losColor.value;
@@ -172,6 +180,7 @@ function displayFields(root: HTMLElement): {
       display.opponentHitpointsStyle = hitpointsStyle.value as OpponentHitpointsStyle;
       display.cameraSpeed = numberSetting(cameraSpeed, DEFAULT_CAMERA_OPTIONS.cameraSpeed);
       display.zoomSpeed = numberSetting(zoomSpeed, DEFAULT_CAMERA_OPTIONS.zoomSpeed);
+      display.menuAlpha = Math.min(Math.max(numberSetting(menuAlpha, OPAQUE), 0), OPAQUE);
     },
   };
 }

@@ -8,6 +8,7 @@ import { menuRuns, WHITE } from "./menu-text";
 const BROWN = "#5d5447";
 const BLACK = "#000000";
 const HOVERED = "#ffff00";
+const OPAQUE = 255;
 const TITLE = "Choose Option";
 const LINE_HEIGHT = 15;
 // the title bar and borders around the lines, and the text's inset from the left
@@ -22,6 +23,8 @@ const HOVER_BELOW = 3;
 const CLOSE_MARGIN = 10;
 // how long the pointer rests on another line before an open submenu closes
 const SUBMENU_SWITCH_MS = 300;
+
+type LineStyle = (entries: readonly MenuEntry[]) => readonly MenuEntry[];
 
 const CANCEL: MenuEntry = { action: "Cancel", target: null, select: () => {} };
 
@@ -109,23 +112,30 @@ export class RightClickMenu {
     );
   }
 
-  draw(canvas: GuiCanvas, pointer: Point | null): void {
+  /**
+   * Draws the menu, with its lines restyled each frame, e.g. by a call change while it stays open. The alpha (0 to 255)
+   * applies to the boxes only, as in the client's drawOriginalMenu.
+   */
+  draw(canvas: GuiCanvas, pointer: Point | null, style: LineStyle = (entries) => entries, alpha = OPAQUE): void {
     if (this.shown !== null) {
-      this.drawBox(canvas, this.shown, pointer);
+      this.drawBox(canvas, { ...this.shown, entries: style(this.shown.entries) }, pointer, alpha);
     }
     if (this.submenu !== null) {
-      this.drawBox(canvas, this.submenu.box, pointer);
+      this.drawBox(canvas, { ...this.submenu.box, entries: style(this.submenu.box.entries) }, pointer, alpha);
     }
   }
 
-  private drawBox({ ctx }: GuiCanvas, menu: MenuBox, pointer: Point | null): void {
+  private drawBox({ ctx }: GuiCanvas, menu: MenuBox, pointer: Point | null, alpha: number): void {
     const { x, y, width, height } = menu;
+    ctx.save();
+    ctx.globalAlpha = alpha / OPAQUE;
     ctx.fillStyle = BROWN;
     ctx.fillRect(x, y, width, height);
     ctx.fillStyle = BLACK;
     ctx.fillRect(x + 1, y + 1, width - 2, 16);
     ctx.strokeStyle = BLACK;
     ctx.strokeRect(x + 1.5, y + 18.5, width - 3, height - 20);
+    ctx.restore();
     this.font.draw(ctx, [{ text: menu.title, color: BROWN }], { x: x + TEXT_INSET, y: y + 14 }, false);
     menu.entries.forEach((entry, i) => {
       const color = pointer !== null && hovers(menu, i, pointer) ? HOVERED : WHITE;

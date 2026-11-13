@@ -144,6 +144,7 @@ const display: DisplayOptions = {
   showXpDrops: true,
   showXpDropDamage: false,
   opponentHitpointsStyle: "hitpoints",
+  menuAlpha: 255,
   losColor: "#4f7dff",
 };
 

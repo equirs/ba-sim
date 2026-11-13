@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { BitmapFont } from "./bitmap-font";
+import type { GuiCanvas } from "./gui-canvas";
 import { RightClickMenu } from "./right-click-menu";
 
 // a font whose every glyph is 5 pixels wide; measuring never touches the atlas
@@ -19,6 +20,32 @@ describe("right-click menu", () => {
     expect(menu.entryAt({ x: left + 5, y: 100 + 61 })).toBeNull();
     menu.open([walk], { x: 795, y: 590 }, view);
     expect(menu.entryAt({ x: 800 - 70, y: 600 - 52 + 31 })).toBe(walk);
+  });
+
+  it("draws its lines restyled each frame", () => {
+    const menu = new RightClickMenu(font);
+    menu.open([walk], { x: 400, y: 100 }, view);
+    const drawn = vi.spyOn(font, "draw").mockImplementation(() => {});
+    const ctx = { fillRect: () => {}, strokeRect: () => {}, save: () => {}, restore: () => {} };
+    menu.draw({ ctx, view } as unknown as GuiCanvas, null, (entries) =>
+      entries.map((entry) => (entry === walk ? { ...entry, actionColor: "#00ff00" } : entry)),
+    );
+    expect(drawn.mock.calls.some(([, runs]) => runs[0]?.text === "Walk here" && runs[0].color === "#00ff00")).toBe(
+      true,
+    );
+    drawn.mockRestore();
+  });
+
+  it("draws its boxes at the menu alpha and its text opaque", () => {
+    const menu = new RightClickMenu(font);
+    menu.open([walk], { x: 400, y: 100 }, view);
+    const ctx = new FakeContext();
+    const textAlphas: number[] = [];
+    const drawn = vi.spyOn(font, "draw").mockImplementation(() => void textAlphas.push(ctx.globalAlpha));
+    menu.draw({ ctx, view } as unknown as GuiCanvas, null, undefined, 51);
+    expect(ctx.boxAlphas).toEqual([0.2, 0.2, 0.2]);
+    expect(textAlphas.every((alpha) => alpha === 1)).toBe(true);
+    drawn.mockRestore();
   });
 
   it("stays open while the pointer is within 10 pixels of it", () => {
@@ -83,3 +110,26 @@ describe("right-click menu", () => {
     });
   });
 });
+
+// records the alpha of each box drawn, with save and restore keeping a stack of alphas
+class FakeContext {
+  globalAlpha = 1;
+  readonly boxAlphas: number[] = [];
+  private readonly saved: number[] = [];
+
+  fillRect(): void {
+    this.boxAlphas.push(this.globalAlpha);
+  }
+
+  strokeRect(): void {
+    this.boxAlphas.push(this.globalAlpha);
+  }
+
+  save(): void {
+    this.saved.push(this.globalAlpha);
+  }
+
+  restore(): void {
+    this.globalAlpha = this.saved.pop() ?? 1;
+  }
+}

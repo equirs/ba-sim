@@ -163,11 +163,17 @@ body {
 
 .side__view-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
   font-weight: 600;
   background: var(--panel);
+}
+
+.side__view-header .panel__note {
+  flex-basis: 100%;
+  font-weight: normal;
 }
 
 .side__close {
