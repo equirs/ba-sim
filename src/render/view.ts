@@ -108,6 +108,14 @@ export interface DisplayOptions {
   /** Whether XP drops show each tick's damage instead of the experience, which the sim knows exactly. */
   showXpDropDamage: boolean;
   opponentHitpointsStyle: OpponentHitpointsStyle;
+  /** Whether RuneLite's Anti Drag plugin is on, which lengthens the inventory drag delay. */
+  antiDrag: boolean;
+  /** The Anti Drag delay in client cycles of 20 ms. */
+  dragDelay: number;
+  /** Whether Anti Drag applies only while shift is held. */
+  dragOnShiftOnly: boolean;
+  /** Whether holding control drops the delay back to the client's, without "On shift only". */
+  dragDisableOnCtrl: boolean;
   /** The right-click menu's opacity from 0 to 255, like Interface Styles' Menu alpha. Its text stays opaque. */
   menuAlpha: number;
   /** Whether ctrl held on a click inverts run for that path, as in the client. Off keeps the timeline's ctrl keys safe. */

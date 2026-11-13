@@ -145,6 +145,10 @@ const display: DisplayOptions = {
   showXpDropDamage: false,
   opponentHitpointsStyle: "hitpoints",
   menuAlpha: 255,
+  antiDrag: true,
+  dragDelay: 5,
+  dragOnShiftOnly: false,
+  dragDisableOnCtrl: false,
   losColor: "#4f7dff",
 };
 

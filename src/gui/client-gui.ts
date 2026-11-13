@@ -7,6 +7,7 @@ import type { Tile } from "../sim/tile";
 import { calledItem, calledStyle, highlightCallOption } from "../ui/call-highlights";
 import type { MenuEntry } from "../ui/context-menu";
 import { ItemDrag } from "../ui/item-drag";
+import { dragDelay, HeldKeys } from "../ui/anti-drag";
 import { itemOptions } from "../ui/item-options";
 import { selectionText, type MenuOption, type MenuText } from "../ui/menu-options";
 import { drawBaWidget } from "./ba-widget";
@@ -16,7 +17,7 @@ import { ClickCross } from "./click-cross";
 import type { GuiAssets } from "./gui-assets";
 import { Minimap } from "./minimap";
 import { PluginOverlays } from "./plugin-overlays";
-import { pressedSlot } from "./replayed-press";
+import { ReplayedPress } from "./replayed-press";
 import { drawOrbs, orbOptionsAt, orbsCover, shownOrbs, type OrbName } from "./minimap-orbs";
 import { compassOptions } from "./compass";
 import { SpellFilters } from "./spell-filters";
@@ -35,9 +36,6 @@ import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./side-pane
 import type { GuiCanvas, Size } from "./gui-canvas";
 import type { GuiFrame, InterfaceClick } from "./gui-frame";
 
-// how long a replayed inventory click holds its item down
-const REPLAYED_PRESS_MS = 100;
-
 /**
  * Draws the client's interface over the game view in a resizable layout: the click cross, the defender's interface,
  * the minimap, the chatbox, the side panel's inventory, the right-click menu and the mouseover tooltips. It finds the
@@ -46,14 +44,15 @@ const REPLAYED_PRESS_MS = 100;
 export class ClientGui {
   readonly canvas: HTMLCanvasElement;
   readonly menu: RightClickMenu;
-  readonly drag = new ItemDrag();
+  private readonly keys = new HeldKeys();
+  readonly drag = new ItemDrag(() => dragDelay(this.display, this.keys));
   readonly cross = new ClickCross();
   private readonly minimap = new Minimap();
   private readonly overlays = new PluginOverlays();
   // the orbs the last frame drew, which take clicks
   private orbs: readonly OrbName[] = [];
   private readonly ctx: CanvasRenderingContext2D;
-  private replayedPress: { readonly slot: number; readonly until: number } | null = null;
+  private readonly replayedPress = new ReplayedPress();
   // the interface the last frame drew over the chat, if any
   private modal: ChatModal | null = null;
   private pickedTab: SideTab | null = "inventory";
@@ -90,10 +89,7 @@ export class ClientGui {
    * pressed inventory item.
    */
   showReplayedClick(command: Command, point: Point | null, now: number): void {
-    const slot = pressedSlot(command);
-    if (slot !== null) {
-      this.replayedPress = { slot, until: now + REPLAYED_PRESS_MS };
-    } else if (point !== null && !this.covers(point)) {
+    if (!this.replayedPress.show(command, now) && point !== null && !this.covers(point)) {
       this.cross.show(command, point, now);
     }
   }
@@ -282,13 +278,14 @@ export class ClientGui {
 
   private drawPanelTab(canvas: GuiCanvas, frame: GuiFrame, now: number): void {
     const { game, player, seat, slots, selectedSlot, selectedSpell, pointer } = frame;
+    this.drag.check(now);
     drawSidePanel(canvas, this.panel(), {
       tab: this.openTab(),
       emoteScroll: this.emoteScroll,
       slots,
       quantityAt: (slot) => player.inventory.quantityAt(slot),
       player,
-      held: this.drag.held ?? this.replayedHold(now),
+      held: this.drag.held ?? this.replayedPress.held(now),
       bagEggs: this.display.showBagEggs ? bagEggRuns(player.eggBag) : [],
       selected: selectedSlot,
       highlighted: calledItem(game, player, this.display),
@@ -324,11 +321,6 @@ export class ClientGui {
     if (pointer !== null && this.display.mouseTooltips) {
       drawCursorTooltip(canvas, options, pointer);
     }
-  }
-
-  private replayedHold(now: number): { readonly slot: number; readonly offset: Point } | null {
-    const press = this.replayedPress;
-    return press !== null && now < press.until ? { slot: press.slot, offset: { x: 0, y: 0 } } : null;
   }
 
   private size(): Size {

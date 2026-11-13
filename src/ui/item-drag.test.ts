@@ -44,3 +44,23 @@ describe("item drag", () => {
     expect(drag.release(null, { x: 0, y: 0 }, 200)).toBeNull();
   });
 });
+
+describe("item drag with a longer delay", () => {
+  it("starts the drag once the delay passes, even with the pointer at rest", () => {
+    const drag = new ItemDrag(() => 30);
+    drag.press(4, { x: 100, y: 100 }, 0);
+    drag.move({ x: 130, y: 100 }, 50);
+    drag.check(599);
+    expect(drag.dragged).toBeNull();
+    drag.check(600);
+    expect(drag.dragged).toEqual({ slot: 4, offset: { x: 30, y: 0 } });
+  });
+
+  it("clicks when the pointer is back within 5 pixels by the time the delay passes", () => {
+    const drag = new ItemDrag(() => 30);
+    drag.press(4, { x: 100, y: 100 }, 0);
+    drag.move({ x: 130, y: 100 }, 50);
+    drag.move({ x: 103, y: 100 }, 400);
+    expect(drag.release(4, { x: 103, y: 100 }, 700)).toEqual({ kind: "click" });
+  });
+});

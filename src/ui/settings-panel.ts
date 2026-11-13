@@ -14,6 +14,7 @@ import type { PidOrder } from "../sim/pid";
 import type { ScrollOrder, Seat } from "../sim/scroll-order";
 import type { Team } from "../sim/scripting/scripted-game";
 import { DEFAULT_CAMERA_OPTIONS } from "../render/camera-options";
+import { DEFAULT_DRAG_DELAY } from "./anti-drag";
 import { required } from "./dom";
 import { bindCallTabs, readForcedCalls } from "./forced-calls";
 
@@ -71,6 +72,9 @@ const DISPLAY_TOGGLES = {
   "plugin-attack-timer": "showAttackTimer",
   "attack-timer-lost-ticks": "showLostAttackTicks",
   "plugin-opponent-info": "showOpponentInfo",
+  "plugin-anti-drag": "antiDrag",
+  "drag-on-shift-only": "dragOnShiftOnly",
+  "drag-disable-on-ctrl": "dragDisableOnCtrl",
   "plugin-xp-drop": "showXpDrops",
   "xp-drop-damage": "showXpDropDamage",
 } as const satisfies Record<string, keyof DisplayOptions>;
@@ -165,10 +169,11 @@ function displayFields(root: HTMLElement): {
   const cameraSpeed = required<HTMLInputElement>(root, "[data-setting=camera-speed]");
   const zoomSpeed = required<HTMLInputElement>(root, "[data-setting=zoom-speed]");
   const menuAlpha = required<HTMLInputElement>(root, "[data-setting=menu-alpha]");
+  const dragDelay = required<HTMLInputElement>(root, "[data-setting=drag-delay]");
   return {
     inputs: [
       ...[losColor, clientLayout, npcAttackOptions, healerLabel, chunkLines, showOrbs, hitpointsStyle],
-      ...[cameraSpeed, zoomSpeed, menuAlpha],
+      ...[cameraSpeed, zoomSpeed, menuAlpha, dragDelay],
     ],
     sync: (display) => {
       display.losColor = losColor.value;
@@ -181,6 +186,7 @@ function displayFields(root: HTMLElement): {
       display.cameraSpeed = numberSetting(cameraSpeed, DEFAULT_CAMERA_OPTIONS.cameraSpeed);
       display.zoomSpeed = numberSetting(zoomSpeed, DEFAULT_CAMERA_OPTIONS.zoomSpeed);
       display.menuAlpha = Math.min(Math.max(numberSetting(menuAlpha, OPAQUE), 0), OPAQUE);
+      display.dragDelay = Math.max(numberSetting(dragDelay, DEFAULT_DRAG_DELAY), 0);
     },
   };
 }

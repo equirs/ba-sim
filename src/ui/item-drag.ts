@@ -1,7 +1,7 @@
 import type { Point } from "../render/camera";
+import { DEFAULT_DRAG_DELAY } from "./anti-drag";
 
-// the client's default drag delay of 5 client cycles, which RuneLite's Anti Drag plugin raises
-const DRAG_DELAY_MS = 100;
+const CYCLE_MS = 20;
 const DRAG_DISTANCE = 5;
 
 /** What releasing a held inventory item does: click it, or move it to another slot. */
@@ -9,13 +9,16 @@ export type DragResult =
   { readonly kind: "click" } | { readonly kind: "swap"; readonly from: number; readonly to: number };
 
 /**
- * Tracks an inventory item held down with the mouse. As in the client, a press becomes a drag once held long enough
- * and moved far enough. Otherwise the release clicks the item.
+ * Tracks an inventory item held down with the mouse. As in the client, a press becomes a drag once held for the drag
+ * delay while the pointer is far enough from where it pressed. Otherwise the release clicks the item.
  */
 export class ItemDrag {
   private pressed: { readonly slot: number; readonly from: Point; readonly since: number } | null = null;
   private dragging = false;
   private at: Point = { x: 0, y: 0 };
+
+  /** Takes the drag delay in client cycles, read at each check. */
+  constructor(private readonly delay: () => number = () => DEFAULT_DRAG_DELAY) {}
 
   /** The held slot and how far its item is drawn from it, which stays 0 until the press becomes a drag. */
   get held(): { readonly slot: number; readonly offset: Point } | null {
@@ -40,13 +43,21 @@ export class ItemDrag {
   }
 
   move(point: Point, time: number): void {
+    if (this.pressed !== null) {
+      this.at = point;
+      this.check(time);
+    }
+  }
+
+  /** Starts the drag once its time comes, which the client checks every cycle, even while the pointer rests. */
+  check(time: number): void {
     const held = this.pressed;
     if (held === null) {
       return;
     }
-    this.at = point;
-    const far = Math.abs(point.x - held.from.x) > DRAG_DISTANCE || Math.abs(point.y - held.from.y) > DRAG_DISTANCE;
-    this.dragging ||= far && time - held.since >= DRAG_DELAY_MS;
+    const { x, y } = this.at;
+    const far = Math.abs(x - held.from.x) > DRAG_DISTANCE || Math.abs(y - held.from.y) > DRAG_DISTANCE;
+    this.dragging ||= far && time - held.since >= this.delay() * CYCLE_MS;
   }
 
   /** Lets go over the slot, if any. A drag that ends off the inventory or on its own slot does nothing. */
