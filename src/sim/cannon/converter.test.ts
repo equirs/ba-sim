@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
+import type { Role } from "../game";
 import { EGG_ITEMS } from "../items";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
 
 const CONVERT = { type: "interact", target: { kind: "converter" } } as const;
 
-function nextToConverter(standing = true) {
+function nextToConverter(standing = true, role: Role = "collector") {
   const { game } = testGame();
   const input = new InputQueue();
-  const player = game.addPlayer(tile(36, standing ? 15 : 16), "collector", input);
+  const player = game.addPlayer(tile(36, standing ? 15 : 16), role, input);
   for (const egg of EGG_ITEMS) {
     for (let i = 0; i < 5; i++) {
       player.inventory.add(egg);
@@ -65,5 +66,17 @@ describe("the collector converter", () => {
     game.tick();
     expect(player.activity).toBeNull();
     expect(game.messages.at(-1)!.text).toBe("You don't have any red, green or blue eggs to convert.");
+  });
+
+  it("refuses other roles", () => {
+    const { game, input, player } = nextToConverter(true, "attacker");
+    input.push(CONVERT);
+    game.tick();
+    game.tick();
+    expect(counts(player)).toEqual([5, 5, 5]);
+    expect(game.messages.at(-1)).toMatchObject({
+      text: "You must be the collector to use the Collector Converter.",
+      to: player,
+    });
   });
 });

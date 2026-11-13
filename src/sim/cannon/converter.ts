@@ -1,6 +1,7 @@
 import type { Game } from "../game";
 import { EGG_ITEMS, type EggItem } from "../items";
 import type { Player } from "../player";
+import { refusesRole } from "../role-refusal";
 
 // red to green comes from the wiki, and the logs only show the other two
 const CONVERTS_TO: Record<EggItem, EggItem> = {
@@ -13,6 +14,9 @@ const SURVIVAL_PERCENT = 85;
 
 /** Starts converting the player's eggs, which finishes next tick. */
 export function startConverting(game: Game, player: Player): void {
+  if (refusesRole(game, player, "collector", "Collector Converter")) {
+    return;
+  }
   if (EGG_ITEMS.every((egg) => player.inventory.count(egg) === 0)) {
     game.message("You don't have any red, green or blue eggs to convert.", player);
     return;

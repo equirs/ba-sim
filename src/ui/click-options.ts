@@ -17,14 +17,14 @@ export function shiftWalk(options: readonly MenuOption[]): MenuOption[] {
 
 /**
  * Returns whether the role sees the target's options. Only the defender fixes traps, and only the collector loads the
- * hoppers and converts eggs. Every role sees the item machines' options. Attack has its own setting.
+ * hoppers. Every role sees the item machines' and converter's options, which the server refuses to other roles. Attack
+ * has its own setting.
  */
 export function roleOperates(role: Role, target: ClickTarget): boolean {
   switch (target.kind) {
     case "trap":
       return role === "defender";
     case "egg-hopper":
-    case "converter":
       return role === "collector";
     default:
       return true;

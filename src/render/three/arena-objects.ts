@@ -30,7 +30,7 @@ import { EggLaunchers } from "./egg-launchers";
 import type { Terrain } from "./terrain";
 
 const DISPENSER_HEIGHT = 1.2;
-const COLLECTOR_BOX_HEIGHT = 1;
+const STAND_IN_BOX_HEIGHT = 1;
 const DEFENDER_DISPENSER_ID = 20242;
 const HEALER_DISPENSER_ID = 20243;
 // the egg hopper's multiloc, which shows by the eggs loaded
@@ -61,6 +61,11 @@ export const TARGET_OBJECT_IDS: ReadonlySet<number> = new Set([
   EGG_LAUNCHER_ID,
 ]);
 const TRAP_HEIGHT = 0.25;
+// the clickable objects the scene dump draws
+const DUMPED_TARGETS: readonly { readonly tile: Tile; readonly objectId: number; readonly target: ClickTarget }[] = [
+  { tile: COLLECTOR_CONVERTER, objectId: COLLECTOR_CONVERTER_ID, target: { kind: "converter" } },
+  { tile: ATTACKER_DISPENSER_OBJECT, objectId: ATTACKER_DISPENSER_ID, target: { kind: "attacker-dispenser" } },
+];
 
 /**
  * Draws the dispensers, the egg launcher NPCs, the traps, whose models show their charges, and the ladder. Stand-ins turn
@@ -73,7 +78,8 @@ export class ArenaObjects {
   private readonly healerDispenser: DispenserMesh;
   private readonly launchers: EggLaunchers;
   private readonly hoppers: EggHoppers;
-  private readonly collectorBoxes = new Map<string, Clickable>();
+  // hidden meshes in the shape of the dumped objects, for clicks
+  private readonly dumpedTargets: readonly (Clickable & { readonly tile: Tile; readonly objectId: number })[];
   // only drawn from a cache model, since it does nothing
   private readonly ladder: Mesh | null;
 
@@ -85,7 +91,12 @@ export class ArenaObjects {
     this.healerDispenser = dispenserMesh(models.healerDispenser, PALETTE.healerDispenser, HEALER_DISPENSER_ID);
     this.launchers = new EggLaunchers(models, animations);
     this.hoppers = new EggHoppers(models);
+    this.dumpedTargets = DUMPED_TARGETS.map((object) => ({
+      ...object,
+      mesh: new Mesh(standInBox(), new MeshBasicMaterial({ visible: false })),
+    }));
     this.group.add(this.dispenser.mesh, this.healerDispenser.mesh, this.launchers.group, this.hoppers.group);
+    this.group.add(...this.dumpedTargets.map(({ mesh }) => mesh));
     this.ladder = models.ladder === undefined ? null : modelMesh(models.ladder);
     if (this.ladder !== null) {
       this.group.add(this.ladder);
@@ -103,6 +114,9 @@ export class ArenaObjects {
       mesh.material =
         geometry === undefined ? cache.material : new MeshBasicMaterial({ vertexColors: true, side: FrontSide });
     }
+    for (const { mesh, objectId } of this.dumpedTargets) {
+      mesh.geometry = (dump === undefined ? undefined : objectGeometry(dump, objectId)) ?? standInBox();
+    }
   }
 
   get clickables(): Clickable[] {
@@ -112,7 +126,7 @@ export class ArenaObjects {
       { mesh: this.healerDispenser.mesh, target: { kind: "healer-dispenser" } },
       ...this.launchers.clickables,
       ...this.hoppers.clickables,
-      ...this.collectorBoxes.values(),
+      ...this.dumpedTargets.map(({ mesh, target }) => ({ mesh, target })),
       ...traps,
     ];
   }
@@ -124,7 +138,9 @@ export class ArenaObjects {
     if (this.ladder !== null) {
       place(this.ladder, terrain, LADDER);
     }
-    this.placeCollectorBoxes(game, terrain);
+    for (const { mesh, tile } of this.dumpedTargets) {
+      mesh.position.copy(terrain.tileCenter(tile));
+    }
     this.launchers.update(game, terrain, progress);
     this.hoppers.update(game, terrain);
     for (const [name, trap] of Object.entries(game.traps) as [TrapName, Trap][]) {
@@ -141,24 +157,6 @@ export class ArenaObjects {
         (mesh.material as MeshLambertMaterial).color.set(color);
       } else {
         mesh.geometry = model;
-      }
-    }
-  }
-
-  // the scene dump draws these objects, so the boxes only add what a click hits
-  private placeCollectorBoxes(game: Game, terrain: Terrain): void {
-    const objects: [Tile, ClickTarget][] = [
-      [COLLECTOR_CONVERTER, { kind: "converter" }],
-      [ATTACKER_DISPENSER_OBJECT, { kind: "attacker-dispenser" }],
-    ];
-    for (const [tile, target] of objects) {
-      const key = `${tile.x},${tile.y}`;
-      if (!this.collectorBoxes.has(key)) {
-        const mesh = new Mesh(new BoxGeometry(1, COLLECTOR_BOX_HEIGHT, 1), new MeshBasicMaterial({ visible: false }));
-        mesh.position.copy(terrain.tileCenter(tile));
-        mesh.position.y += COLLECTOR_BOX_HEIGHT / 2;
-        this.group.add(mesh);
-        this.collectorBoxes.set(key, { mesh, target });
       }
     }
   }
@@ -188,6 +186,13 @@ function objectMesh(model: BufferGeometry | undefined, height: number, color: st
   const geometry = new BoxGeometry(0.8, height, 0.8);
   geometry.translate(0, height / 2, 0);
   return new Mesh(geometry, new MeshLambertMaterial({ color }));
+}
+
+// a block on the object's tile, for clicks when the scene dump has no model
+function standInBox(): BoxGeometry {
+  const geometry = new BoxGeometry(1, STAND_IN_BOX_HEIGHT, 1);
+  geometry.translate(0, STAND_IN_BOX_HEIGHT / 2, 0);
+  return geometry;
 }
 
 function place(mesh: Mesh, terrain: Terrain, tile: Tile): void {

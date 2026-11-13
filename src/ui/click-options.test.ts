@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { roleOperates } from "./click-options";
 
 describe("role options", () => {
-  it("shows every role the item machines' options", () => {
-    for (const kind of ["dispenser", "healer-dispenser", "attacker-dispenser"] as const) {
-      expect(roleOperates("collector", { kind })).toBe(true);
+  it("shows every role the item machines' and converter's options", () => {
+    for (const kind of ["dispenser", "healer-dispenser", "attacker-dispenser", "converter"] as const) {
+      expect(roleOperates("healer", { kind })).toBe(true);
     }
   });
 

@@ -4,6 +4,7 @@ import { stock, takeFood } from "./defender-actions";
 import type { Game, Role } from "./game";
 import { stockPoison, takePoison } from "./healer-actions";
 import type { Player } from "./player";
+import { refusesRole } from "./role-refusal";
 
 type MachineTarget = Extract<Target, { kind: "dispenser" | "healer-dispenser" | "attacker-dispenser" }>;
 
@@ -17,9 +18,7 @@ export const ITEM_MACHINES = {
 /** Operates an item machine. Every role sees its options, but the server refuses players without its role. */
 export function operateMachine(game: Game, player: Player, target: MachineTarget): void {
   const { role, name } = ITEM_MACHINES[target.kind];
-  if (game.roleOf(player) !== role) {
-    // the user recalled the message's wording; it's unchecked against the game
-    game.message(`You must be the ${role} to use the ${name}.`, player);
+  if (refusesRole(game, player, role, name)) {
     return;
   }
   switch (target.kind) {
