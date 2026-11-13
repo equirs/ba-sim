@@ -143,7 +143,10 @@ export interface TrapView {
   readonly needsRepair: boolean;
 }
 
-/** What a script sees of the game. Reads return copies. Ticks are numbered as the plugin logs number them. */
+/**
+ * What a script sees of the game. Reads return copies. Ticks are numbered as the plugin logs number them. Reading a call
+ * on tick 0 of a quick-started wave throws, since the first call comes on tick 1.
+ */
 export interface GameView {
   /** The last tick that finished. Commands sent now apply on the next one. */
   readonly tick: number;

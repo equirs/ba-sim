@@ -177,6 +177,9 @@ function collectorObjectSource(
 
 // names food by the call when it matches the call or the defender API's bad food, so the script works for other calls
 function kindSource(game: Game, defender: boolean, kind: ItemKind): string {
+  if (!game.callsStarted) {
+    return JSON.stringify(kind);
+  }
   if (kind === game.call) {
     return "d.call";
   }

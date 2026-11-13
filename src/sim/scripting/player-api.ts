@@ -78,7 +78,9 @@ export class PlayerApi implements BaSim.PlayerApi {
   /** Returns the horn call the seat owes, if it keeps calling and hasn't told the current call since the change. */
   dueCalls(): Command[] {
     const call = callToTell(this.#game, this.#role);
-    return this.#calling && this.#game.horns.toldBy(this.#player) !== call ? [this.clicks.tell(call)] : [];
+    return this.#calling && call !== null && this.#game.horns.toldBy(this.#player) !== call
+      ? [this.clicks.tell(call)]
+      : [];
   }
 
   note(label: string): void {

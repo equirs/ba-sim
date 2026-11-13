@@ -44,9 +44,9 @@ function leaveForRestockBy(h: HealerApi): number {
 }
 
 function* stockFirstCall(h: HealerApi): ScriptSteps {
-  const food = h.game.poisonCall;
   yield* h.send(h.clicks.walk(AT_DISPENSER));
   yield* h.waitUntilTime(1.2);
+  const food = h.game.poisonCall;
   yield* h.send(h.clicks.takePoison(food));
   yield* h.waitUntilTime(2.4);
   yield* h.send(h.clicks.takePoison(food));

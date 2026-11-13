@@ -39,11 +39,11 @@ export class GameView implements BaSim.GameView {
   }
 
   get eggCall(): EggItem {
-    return this.#game.eggCall;
+    return this.#started(this.#game.eggCall);
   }
 
   get attackCall(): AttackStyle {
-    return this.#game.attackCall;
+    return this.#started(this.#game.attackCall);
   }
 
   get stallEndsOn(): number | null {
@@ -67,11 +67,18 @@ export class GameView implements BaSim.GameView {
   }
 
   get call(): Food {
-    return this.#game.call;
+    return this.#started(this.#game.call);
   }
 
   get poisonCall(): PoisonFood {
-    return this.#game.poisonCall;
+    return this.#started(this.#game.poisonCall);
+  }
+
+  #started<T>(call: T): T {
+    if (!this.#game.callsStarted) {
+      throw new Error("There is no call until tick 1 of a quick-started wave");
+    }
+    return call;
   }
 
   get healers(): HealerView[] {

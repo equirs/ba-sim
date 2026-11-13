@@ -13,8 +13,15 @@ const ALL_ON: CallHighlightOptions = {
   callAlwaysVisible: true,
 };
 
-const withAttacker = () => {
+// a tick in, after a quick start's first call
+const calledGame = () => {
   const { game } = testGame();
+  game.tick();
+  return game;
+};
+
+const withAttacker = () => {
+  const game = calledGame();
   const attacker = game.addPlayer(tile(30, 30), "attacker", new InputQueue());
   return { game, attacker };
 };
@@ -34,17 +41,23 @@ describe("attack style highlight", () => {
   });
 
   it("leaves the defender's food highlight alone", () => {
-    const { game } = testGame();
+    const game = calledGame();
     expect(calledItem(game, game.defender, { ...ALL_ON, highlightAttackStyle: false })).toBe(game.call);
   });
 });
 
 describe("call highlight", () => {
   it("colors only the Tell option of the call the role interface shows", () => {
-    const { game } = testGame();
+    const game = calledGame();
     const options = highlightCallOption(itemOptions(["horn"], 0, false), game, game.defender, ALL_ON);
     const green = options.filter(({ actionColor }) => actionColor === "#00ff00");
     expect(green.map(({ command }) => command)).toEqual([{ type: "tell", call: game.poisonCall }]);
+  });
+
+  it("colors nothing before the first call", () => {
+    const { game } = testGame();
+    const options = highlightCallOption(itemOptions(["horn"], 0, false), game, game.defender, ALL_ON);
+    expect(options.every(({ actionColor }) => actionColor === undefined)).toBe(true);
   });
 
   it("colors nothing while off", () => {

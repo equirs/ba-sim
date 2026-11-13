@@ -202,6 +202,7 @@ export function readOptions(root: HTMLElement): GameOptions {
     spawnCombatNpcs: required<HTMLInputElement>(root, "[data-setting=spawn-combat]").checked,
     pidOrder: required<HTMLSelectElement>(root, "[data-setting=pid-order]").value as PidOrder,
     forcedCalls: readForcedCalls(root),
+    quickStart: required<HTMLInputElement>(root, "[data-setting=quick-start]").checked,
   };
 }
 

@@ -48,7 +48,7 @@ describe("scripts", () => {
     expect(ticksSeen).toEqual([0, 2]);
   });
 
-  it("tell each call with keepCalling, on the first tick and the tick after each change, after they end too", () => {
+  it("tell each call with keepCalling, a tick after the first call and each change, after they end too", () => {
     const script: HealerScript = function* (h) {
       h.keepCalling();
       yield* h.wait();
@@ -63,10 +63,38 @@ describe("scripts", () => {
       calls.push(scripted.game.call);
     }
     const changedOn = calls.findIndex((call) => call !== calls[0]);
-    expect(heard[1]).toBe(calls[0]);
+    expect(heard[1]).toBeNull();
+    expect(heard[2]).toBe(calls[0]);
     expect(changedOn).toBeGreaterThan(0);
     expect(heard[changedOn]).toBeNull();
     expect(heard[changedOn + 1]).toBe(calls[changedOn]);
+    scripted.dispose();
+  });
+
+  it("tell the first call on tick 1 without a quick start", () => {
+    const script: HealerScript = function* (h) {
+      h.keepCalling();
+      yield* h.wait();
+    };
+    const scripted = new ScriptedGame({ ...testGame({ quickStart: false }).game.options }, [
+      { seat: "healer", script },
+    ]);
+    scripted.tick();
+    expect(scripted.game.horns.heardBy("defender")).toBe(scripted.game.call);
+    scripted.dispose();
+  });
+
+  it("throw on reading a call on tick 0 of a quick-started wave", () => {
+    const script: HealerScript = function* (h) {
+      h.note(h.game.poisonCall);
+      yield* h.wait();
+    };
+    const scripted = new ScriptedGame({ ...testGame().game.options }, [{ seat: "healer", script }]);
+    scripted.tick();
+    expect(scripted.failures[0]?.failure).toMatchObject({
+      message: expect.stringContaining("There is no call until tick 1 of a quick-started wave"),
+      tick: 0,
+    });
     scripted.dispose();
   });
 

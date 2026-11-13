@@ -60,6 +60,8 @@ export interface GameOptions {
   readonly spawnHealers?: boolean;
   /** Calls to force per role, from the first call on. */
   readonly forcedCalls?: ForcedCalls;
+  /** Whether the main started the wave within 4 ticks, which leaves tick 0 without a call. On by default. */
+  readonly quickStart?: boolean;
 }
 
 /** The roles a Barbarian Assault team plays. */
@@ -178,6 +180,11 @@ export class Game {
     this.spawnLogs();
     this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
     this.announce(`---- Wave: ${options.wave} ----`);
+  }
+
+  /** Whether the wave has a call yet. */
+  get callsStarted(): boolean {
+    return this.ticks > 0 || this.options.quickStart === false;
   }
 
   get defender(): Player {

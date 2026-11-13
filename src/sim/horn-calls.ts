@@ -49,8 +49,11 @@ export class HornCalls {
   }
 }
 
-/** Returns the call the role has to tell its partner now. */
-export function callToTell(game: Game, role: Role): HornCall {
+/** Returns the call the role has to tell its partner now, or null before the first call. */
+export function callToTell(game: Game, role: Role): HornCall | null {
+  if (!game.callsStarted) {
+    return null;
+  }
   switch (role) {
     case "attacker":
       return game.eggCall;

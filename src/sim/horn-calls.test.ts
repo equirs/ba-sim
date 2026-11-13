@@ -45,10 +45,17 @@ describe("horn calls", () => {
     expect(game.horns.heardBy("defender")).toBeNull();
   });
 
-  it("show the partner's call at once with the instant option, before anyone calls", () => {
+  it("show the partner's call at once with the instant option, from tick 1 of a quick-started wave", () => {
     const { game, healer } = withHealer();
+    expect(heardCall(game, game.defender, true)).toBeNull();
+    game.tick();
     expect(heardCall(game, game.defender)).toBeNull();
     expect(heardCall(game, game.defender, true)).toBe(game.call);
     expect(heardCall(game, healer, true)).toBe(game.poisonCall);
+  });
+
+  it("show the first call on tick 0 without a quick start", () => {
+    const { game } = testGame({ quickStart: false });
+    expect(heardCall(game, game.defender, true)).toBe(game.call);
   });
 });

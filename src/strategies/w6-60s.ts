@@ -70,8 +70,8 @@ export default defenderScript({
   params: { stockClick: STOCK_CLICK },
   *run(d, { stockClick }) {
     d.keepCalling();
-    const firstCall = d.call;
     yield* d.waitUntilTime(stockClick);
+    const firstCall = d.call;
     yield* d.stock();
     yield* d.walkTo(WALL_APPROACH);
     yield* d.startWalking(EAST_WALL);
