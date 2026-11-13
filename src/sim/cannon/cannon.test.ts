@@ -33,8 +33,8 @@ function atLauncher(healerTiles: readonly Tile[]) {
 }
 
 describe("flightTicks", () => {
-  it("rounds the projectile's cycles up to ticks", () => {
-    expect([2, 3, 4, 5, 10, 11, 15].map(flightTicks)).toEqual([4, 4, 4, 5, 5, 6, 6]);
+  it("lands on the first tick after the projectile's cycles", () => {
+    expect([2, 3, 4, 9, 10, 15, 16].map(flightTicks)).toEqual([4, 4, 5, 5, 6, 6, 7]);
   });
 });
 
@@ -63,7 +63,7 @@ describe("firing an egg", () => {
 
   it("takes the distance from before the target's step", () => {
     const { game, healers, player } = atLauncher([tile(40, 39)]);
-    healers[0]!.previousPosition = tile(40, 38);
+    healers[0]!.previousPosition = tile(40, 37);
     game.cannon.fire(game, { by: player, from: EAST_LAUNCHER, color: "green", at: "healer" });
     expect(game.cannon.flights[0]!.landsOn - game.ticks).toBe(4);
   });

@@ -18,15 +18,16 @@ const SPLASH_ODDS = 2;
 const GREEN_POISON_HITS = 4;
 const GREEN_POISON_INTERVAL = { runner: 5, healer: 30 } as const;
 
+const FLIGHT_CYCLES = 100;
+const FLIGHT_CYCLES_PER_TILE = 5;
+const CYCLES_PER_TICK = 30;
+
 /**
- * Returns the ticks an egg flies, which end when a green egg hits. These are the projectile's 100 + 5 * distance client
- * cycles, at 30 a tick, rounded up.
+ * Returns the ticks an egg flies, which end when a green egg hits. The egg lands on the first tick after its
+ * 100 + 5 * distance client cycles, so a flight of exactly 4 ticks (distance 4) lands on the 5th (user's footage).
  */
 export function flightTicks(distance: number): number {
-  if (distance <= 4) {
-    return 4;
-  }
-  return distance <= 10 ? 5 : 6;
+  return Math.floor((FLIGHT_CYCLES + FLIGHT_CYCLES_PER_TILE * distance) / CYCLES_PER_TICK) + 1;
 }
 
 /** An egg on its way, which follows its target wherever it goes. Red hits the tick after it lands. */

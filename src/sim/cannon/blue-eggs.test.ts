@@ -55,17 +55,13 @@ describe("a blue egg on a runner", () => {
     expect(pickEggTarget(game, EAST_LAUNCHER, "runner")).toBe(runner);
   });
 
-  it("lets a dying runner die on time as a zombie, and shifts its cycle back a tick", () => {
+  it("saves a dying runner without counting a kill, and shifts its cycle back a tick", () => {
     const { game, runner } = runnerAtTrap();
     landsOn(game, runner, 4);
     tickUntil(game, 4);
-    expect(runner).toMatchObject({ dying: true, cycleTick: 9 });
-    tickUntil(game, 5);
-    expect(game.runners.killed).toBe(1);
-    expect(runner).toMatchObject({ dying: false, deathCounted: true, destination: EAST_LAUNCHER, speech: { tick: 5 } });
-    tickUntil(game, 30);
-    expect(game.runners.list).toEqual([runner]);
-    expect(game.traps.east.charges).toBe(2);
+    expect(runner).toMatchObject({ dying: false, diedOn: null, cycleTick: 9 });
+    tickUntil(game, 20);
+    expect(game.runners.killed).toBe(0);
   });
 
   it.each([
@@ -80,6 +76,14 @@ describe("a blue egg on a runner", () => {
     tickUntil(game, 30);
     expect(game.runners.list).toEqual([runner]);
     expect(game.traps.east.charges).toBe(2);
+  });
+
+  it("keeps the movement count a dying runner counted, so its zombie searches on schedule", () => {
+    const { game, runner } = runnerAtTrap();
+    game.defender.position = tile(40, 34);
+    landsOn(game, runner, 5);
+    tickUntil(game, 5);
+    expect(runner).toMatchObject({ cycleTick: 10, movementCount: 1 });
   });
 
   it("counts a zombie's second death without freeing another spawn slot", () => {

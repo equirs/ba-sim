@@ -36,8 +36,6 @@ export class Runner {
   spawnedOn = 0;
   diedOn: number | null = null;
   diedThisTick = false;
-  /** The launcher of a blue egg that landed while the runner was dying, which makes it a zombie as it dies. */
-  bluedWhileDying: Tile | null = null;
   /** Ticks until the runner leaves the arena, once it has died or reached the cave. */
   despawnIn: number | null = null;
   previousPosition: Tile;
@@ -91,8 +89,9 @@ export class Runner {
   }
 
   /**
-   * Takes a blue egg that landed this tick, after the runner acted. The stun pauses its cycle and drops its food. A dead
-   * or dying runner becomes a zombie, the dying one once it dies on time (user's footage).
+   * Takes a blue egg that landed this tick, after the runner acted. The stun pauses its cycle and drops its food, and
+   * saves a dying runner. A dead one becomes a zombie that heads for the launcher. It never despawns, so the trap
+   * keeps its charge, and its death stays counted.
    */
   takeBlue(tick: number, launcher: Tile): void {
     if (this.despawnIn !== null && !this.dying) {
@@ -102,26 +101,15 @@ export class Runner {
     const shift = blueCycleShift(this);
     this.cycleTick = ((this.cycleTick - 1 - shift + CYCLE_LENGTH) % CYCLE_LENGTH) + 1;
     if (this.diedOn !== null) {
-      this.becomeZombie(launcher);
-    } else if (this.dying) {
-      this.bluedWhileDying = launcher;
+      this.deathCounted = true;
+      this.diedOn = null;
+      this.despawnIn = null;
+      this.destination = launcher;
     }
-    this.target = null;
-    this.stun.start(tick);
-  }
-
-  /**
-   * Turns a dead runner into a zombie that heads for the launcher. It never despawns, so the trap keeps its charge, and
-   * its death stays counted.
-   */
-  becomeZombie(launcher: Tile): void {
-    this.deathCounted = true;
-    this.diedOn = null;
-    this.despawnIn = null;
-    this.destination = launcher;
     this.dying = false;
     this.diedThisTick = false;
-    this.bluedWhileDying = null;
+    this.target = null;
+    this.stun.start(tick);
   }
 
   say(text: RunnerSpeech, tick: number): void {
