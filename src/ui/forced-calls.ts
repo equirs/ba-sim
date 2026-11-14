@@ -58,6 +58,11 @@ export function parseCalls<T extends string>(text: string, calls: readonly T[]):
     });
 }
 
+/** Writes calls the way {@link parseCalls} reads them, e.g. "red, green". */
+export function formatCalls(calls: readonly string[]): string {
+  return calls.map(callName).join(", ");
+}
+
 // e.g. "red" for "red-egg"
 function callName(call: string): string {
   return call.replace(/^poisoned-|-egg$/g, "");

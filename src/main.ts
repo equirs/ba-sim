@@ -38,6 +38,7 @@ import { bindSideViews } from "./ui/side-views";
 import { TabKeys } from "./ui/tab-keys";
 import { bindDestroyConfirmKeys } from "./ui/destroy-confirm-keys";
 import { ChatInput } from "./ui/chat-input";
+import { bindWaveConditions } from "./ui/wave-conditions";
 import { chatModalOf } from "./gui/chat-modal";
 import { TimelineControls } from "./ui/timeline-controls";
 
@@ -239,6 +240,7 @@ const restartWave = bindSettings(
   { display, views, selectedTeam: () => team.team(), selectedSeat: (order) => seats.seatIn(order) },
   restarted,
 );
+bindWaveConditions(side, timeline, restartWave);
 bindSideViews(side);
 bindMarkersPanel(required(document, "#markers"), markers);
 

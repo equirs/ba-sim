@@ -1,6 +1,7 @@
 import type { TickClock } from "../engine/tick-clock";
 import { waveSeconds } from "../sim/schedule";
 import type { Timeline } from "../timeline";
+import { copyText } from "./clipboard";
 import { isTextField, required } from "./dom";
 
 /** How the timeline shows ticks: as tick numbers or as wave time. */
@@ -37,8 +38,6 @@ export class TimelineControls {
     required(root, "[data-timeline=forward]").addEventListener("click", () => this.step(1));
     const copy = required<HTMLButtonElement>(root, "[data-timeline=copy-script]");
     copy.addEventListener("click", () => void copyText(copy, () => timeline.scriptSource()));
-    const copySettings = required<HTMLButtonElement>(root, "[data-timeline=copy-settings]");
-    copySettings.addEventListener("click", () => void copyText(copySettings, () => JSON.stringify(timeline.settings)));
     this.scrubber.addEventListener("input", () => {
       this.pause();
       timeline.seek(Number(this.scrubber.value));
@@ -114,22 +113,6 @@ export class TimelineControls {
 /** Returns the tick as the timeline shows it, e.g. "125" or "75.0". Wave time never shows minutes. */
 export function tickLabel(tick: number, display: TickDisplay): string {
   return display === "seconds" ? `${waveSeconds(tick).toFixed(1)}` : String(tick);
-}
-
-// how long the copy button shows the result
-const COPIED_MS = 1500;
-
-async function copyText(button: HTMLButtonElement, text: () => string): Promise<void> {
-  const label = button.textContent;
-  try {
-    await navigator.clipboard.writeText(text());
-    button.textContent = "Copied";
-  } catch (error) {
-    // e.g. a page served over plain HTTP from another machine, which has no clipboard access
-    console.error("Copying failed", error);
-    button.textContent = "Copy failed";
-  }
-  setTimeout(() => (button.textContent = label), COPIED_MS);
 }
 
 const SHORTCUT_KEYS = new Set([" ", "ArrowLeft", "ArrowRight"]);

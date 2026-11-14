@@ -61,5 +61,6 @@ describe("75s wave 9", () => {
     expect(results.flatMap((result) => result.notes).filter((note) => note.label.startsWith("seen"))).toEqual([]);
     const finished = results.filter((result) => result.allDeadTick !== null);
     expect(Math.max(...finished.map((result) => waveSeconds(result.spawnTicks[8]!)))).toBeCloseTo(54.0);
-  });
+    // the sweep takes about 2s alone, and passes the default 5s under the full suite's load
+  }, 15_000);
 });

@@ -27,8 +27,6 @@
             data-timeline="total"></span></span>
         <button type="button" class="button" data-timeline="copy-script"
           title="Copy current POV's clicks as a script">Copy script</button>
-        <button type="button" class="button" data-timeline="copy-settings"
-          title="Copy the wave's settings, to replay the same wave elsewhere">Copy settings</button>
       </div>
     </div>
     <aside id="side" class="side">
@@ -90,6 +88,12 @@
                   <button type="button" class="button button--icon" data-seed="reuse" title="Use last seed"
                     aria-label="Use last seed" disabled>↺</button>
                 </div>
+              </div>
+              <div class="panel__buttons">
+                <button type="button" class="button" data-conditions="export"
+                  title="Copy the last wave's conditions, so others can play it out the same way">Export</button>
+                <button type="button" class="button" data-conditions="import"
+                  title="Fill in copied conditions and restart the wave">Import</button>
               </div>
             </div>
           </details>

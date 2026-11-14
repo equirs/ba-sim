@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ATTACK_STYLES } from "../sim/calls";
 import { EGG_ITEMS, FOODS, POISON_FOODS } from "../sim/items";
-import { parseCalls } from "./forced-calls";
+import { formatCalls, parseCalls } from "./forced-calls";
 
 describe("parseCalls", () => {
   it("reads shorthands or full names split by commas or spaces", () => {
@@ -20,5 +20,15 @@ describe("parseCalls", () => {
     expect(parseCalls("r x g", EGG_ITEMS)).toEqual(["red-egg", "green-egg"]);
     expect(parseCalls("a acc", ATTACK_STYLES)).toEqual(["accurate"]);
     expect(parseCalls(" ", FOODS)).toEqual([]);
+  });
+});
+
+describe("formatCalls", () => {
+  it("writes calls that parse back to the same calls", () => {
+    const calls = ["green-egg", "red-egg"] as const;
+    expect(formatCalls(calls)).toBe("green, red");
+    expect(parseCalls(formatCalls(calls), EGG_ITEMS)).toEqual(calls);
+    expect(parseCalls(formatCalls(POISON_FOODS), POISON_FOODS)).toEqual(POISON_FOODS);
+    expect(parseCalls(formatCalls(ATTACK_STYLES), ATTACK_STYLES)).toEqual(ATTACK_STYLES);
   });
 });
