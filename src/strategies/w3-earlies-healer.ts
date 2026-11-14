@@ -1,5 +1,5 @@
 import { healerScript, sameTile, tile, type HealerApi, type Tile } from "ba-sim";
-import { feedAroundRunners, walkOffRunnerPaths, type RunnerGuard } from "ba-sim/strats";
+import { deathAfter, feedAroundRunners, walkOffRunnerPaths, type RunnerGuard } from "ba-sim/strats";
 
 // the user's recorded spots: the 6s healer's path, then the 12s's, then near the runner cave, which keeps the red
 // trap food 2 west of the hammer within render distance of runners
@@ -10,6 +10,7 @@ const WAIT_FOR_RESERVE = tile(41, 44);
 const BY_CAVE = tile(40, 46);
 const CALL_CHANGE = 30.0;
 const TICK = 0.6;
+const WAVE_END = Math.round(42.0 / TICK);
 const CANNON_KILLS_FROM = 30.0;
 const LAST_RUNNER = 4;
 
@@ -20,8 +21,8 @@ const SECOND_CALL = [0, 0, 3];
 const UNTIL_DEAD = 99;
 
 /**
- * Feeds 1-6-1, then 0-0-3 after the call change, from the user's recorded spots. Never bumps a runner: feeds and walks
- * hold while the next steps would block one.
+ * Feeds 1-6-1 (1-6-2 on tofu or worms), then 0-0-3 (0-0-2) after the call change, from the user's recorded spots.
+ * Never bumps a runner: feeds and walks hold while the next steps would block one.
  */
 export default healerScript({
   id: "w3-earlies-healer",
@@ -34,6 +35,8 @@ export default healerScript({
     // the first egg and poison calls set the strat, and the calls change at 30.6
     const guard = guardFor(h.game.eggCall);
     const firstCall = h.game.poisonCall;
+    // the dispenser stocks 9 tofu, 9 worms and 8 meat, so tofu and worms leave a spare for the 24s healer (user)
+    const spare = Math.max(0, h.me.count(firstCall) - FIRST_CALL.reduce((sum, foods) => sum + foods, 0));
     const feed = (healerId: number, foods: number, deadline: number) =>
       feedAroundRunners(h, healerId, foods, { deadline, ...guard });
     const walkUntil = (to: Tile, seconds: number) =>
@@ -55,15 +58,22 @@ export default healerScript({
     yield* walkUntil(WAIT_FOR_RESERVE, 20.4);
     yield* h.waitUntilTime(20.4);
     yield* walkOffRunnerPaths(h, BY_CAVE, undefined, guard);
-    yield* feed(3, FIRST_CALL[2]!, CALL_CHANGE);
+    const thirdFed = yield* feed(3, FIRST_CALL[2]! + spare, CALL_CHANGE);
+    const secondCall = [...SECOND_CALL];
+    secondCall[2] = Math.max(0, secondCall[2]! - Math.max(0, thirdFed - FIRST_CALL[2]!));
     yield* h.waitUntil(() => h.game.poisonCall !== firstCall, Infinity);
     // blue's lures are eaten by now, so wariness only slows the chase
     const lateGuard = { ...guard, wary: false };
-    for (const [i, foods] of SECOND_CALL.entries()) {
+    for (const [i, foods] of secondCall.entries()) {
       // a healer that spawned at the call change missed its first call food, so it's fed until it dies (user)
       const late = (h.game.healers.find(({ id }) => id === i + 1)?.spawnedOn ?? 0) >= Math.round(CALL_CHANGE / TICK);
       if (foods > 0 || late) {
         yield* feedAroundRunners(h, i + 1, late ? UNTIL_DEAD : foods, lateGuard);
+      }
+    }
+    for (const { id } of h.game.healers) {
+      while (outlivesWaveEnd(h, id)) {
+        yield* feedAroundRunners(h, id, 1, lateGuard);
       }
     }
     yield* walkOffRunnerPaths(h, BY_CAVE, undefined, lateGuard);
@@ -79,6 +89,12 @@ function guardFor(egg: string): RunnerGuard {
   }
   // green and blue don't need the 4th runner to stay on its path (user)
   return { wary: egg === "blue-egg", ignore: ({ id }) => id >= LAST_RUNNER };
+}
+
+// a healer whose first food came late (e.g. at 27.6) outlives the 42.0 check on the planned foods
+function outlivesWaveEnd(h: HealerApi, healerId: number): boolean {
+  const healer = h.game.healers.find(({ id, dying }) => id === healerId && !dying);
+  return healer !== undefined && h.me.count(h.game.poisonCall) > 0 && deathAfter(healer, 0, h.game.tick) > WAVE_END;
 }
 
 function targetsDefender(h: HealerApi, healerId: number): boolean {

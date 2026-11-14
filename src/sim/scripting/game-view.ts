@@ -234,6 +234,12 @@ export class PlayerView implements BaSim.PlayerView {
     return this.#player.attackReadyOn;
   }
 
+  get xpDrops(): BaSim.XpDropView[] {
+    return this.#game.xpGains
+      .filter(({ player }) => player === this.#player)
+      .map(({ tick, damage }) => ({ tick, damage }));
+  }
+
   count(kind: ItemKind): number {
     return this.#player.inventory.count(kind);
   }

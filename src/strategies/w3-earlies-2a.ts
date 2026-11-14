@@ -25,10 +25,13 @@ const isClawSpecced = (npc: CombatNpcView) =>
 const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
+// the main claw specs the 6s fighter and kills it quickly, so the 2a leaves it alone (user)
+const isSixesFighter = (npc: CombatNpcView) => npc.kind === "fighter" && npc.id === 1;
+
 // rangers first, nearest first, then fighters
 function nextTarget(a: PlayerApi): CombatNpcView | undefined {
   const score = (npc: CombatNpcView) => (npc.kind === "ranger" ? 0 : 1000) + distance(npc.position, a.me.position);
-  return a.game.combatNpcs.filter(({ dying }) => !dying).sort((p, q) => score(p) - score(q))[0];
+  return a.game.combatNpcs.filter((npc) => !npc.dying && !isSixesFighter(npc)).sort((p, q) => score(p) - score(q))[0];
 }
 
 // a fighter this far from both attackers has wandered off, e.g. after the defender at the cannon
@@ -64,37 +67,98 @@ function wanderingFighter(a: PlayerApi, retags: Retags): CombatNpcView | undefin
     (npc) =>
       npc.kind === "fighter" &&
       !npc.dying &&
+      !isSixesFighter(npc) &&
       (attackers.every((at) => distance(at, npc.position) > WANDER_RANGE) || driftingEast(a, npc, retags)) &&
       a.tick - (retags.on.get(npc.id) ?? -Infinity) >= RETAG_TICKS,
   );
 }
 
+/**
+ * The npcs the 2a's own shots will kill before they land, from XP drops, which a hit's hitpoints cap (user). A venator
+ * drop merges its bounces, so it marks none.
+ */
+class KillShots {
+  private seen = 0;
+  private aimedAt: CombatNpcView | null = null;
+  private readonly doomed: CombatNpcView[] = [];
+
+  aim(npc: CombatNpcView | null): void {
+    this.aimedAt = npc;
+  }
+
+  update(a: PlayerApi): void {
+    const drops = a.me.xpDrops;
+    const target = this.aimedAt === null ? undefined : a.game.combatNpcs.find((npc) => sameNpc(npc, this.aimedAt!));
+    for (const { damage } of drops.slice(this.seen)) {
+      if (target !== undefined && damage >= target.hitpoints) {
+        this.doomed.push(target);
+      }
+    }
+    this.seen = drops.length;
+  }
+
+  has(npc: CombatNpcView): boolean {
+    return this.doomed.some((doomed) => sameNpc(doomed, npc));
+  }
+}
+
 // the highest hitpoints npc in the venator's reach with another next to it, whose arrows bounce for more damage than
-// the 3rd age bow; with no bounce, the venator's 4 ticks on rapid lose to the bow (user)
-function venatorTarget(a: PlayerApi): CombatNpcView | undefined {
-  const living = a.game.combatNpcs.filter(({ dying }) => !dying);
+// the 3rd age bow; with no bounce, the venator's 4 ticks on rapid lose to the bow (user). Dying and doomed npcs don't
+// count, since the bounce would be wasted on them (user).
+function venatorTarget(a: PlayerApi, kills: KillShots): CombatNpcView | undefined {
+  const living = a.game.combatNpcs.filter((npc) => !npc.dying && !kills.has(npc));
   return living
-    .filter((npc) => distance(npc.position, a.me.position) <= VENATOR_RANGE)
+    .filter((npc) => !isSixesFighter(npc) && distance(npc.position, a.me.position) <= VENATOR_RANGE)
     .filter((npc) =>
       living.some((other) => !sameNpc(other, npc) && distance(other.position, npc.position) <= BOUNCE_RANGE),
     )
     .sort((p, q) => q.hitpoints - p.hitpoints)[0];
 }
 
+// penance spawn checks come every 10 ticks, and wave 3 has 6 rangers
+const SPAWN_EVERY = 10;
+const RANGERS = 6;
+
+// a ranger spawns next tick beside a living npc, so the venator wielded now hits the fresh spawn on its spawn tick and
+// bounces onto the other (user)
+function bouncesOffNextSpawn(a: PlayerApi, kills: KillShots): boolean {
+  const spawnTick = a.tick + 1;
+  const spawned = Math.max(0, ...a.game.combatNpcs.filter(({ kind }) => kind === "ranger").map(({ id }) => id));
+  const specced = SPECCED_SPAWNS.some((seconds) => Math.round(seconds / TICK) === spawnTick);
+  return (
+    spawnTick % SPAWN_EVERY === 0 &&
+    spawned < RANGERS &&
+    !specced &&
+    // the click on the fresh spawn goes off a tick after it spawns
+    a.me.attackReadyOn <= spawnTick + 1 &&
+    distance(a.me.position, RANGER_SPAWN) <= VENATOR_RANGE &&
+    a.game.combatNpcs.some(
+      (npc) => !npc.dying && !kills.has(npc) && distance(npc.position, RANGER_SPAWN) <= BOUNCE_RANGE,
+    )
+  );
+}
+
 // the shot when the bow is ready: re-tagging a wandering fighter, the venator into a group, or the bow at the target
-function* shoot(a: PlayerApi, target: CombatNpcView, call: AttackStyle, retags: Retags): ScriptSteps {
+function* shoot(
+  a: PlayerApi,
+  target: CombatNpcView,
+  call: AttackStyle,
+  { retags, kills }: { readonly retags: Retags; readonly kills: KillShots },
+): ScriptSteps {
   const wanderer = wanderingFighter(a, retags);
   if (wanderer !== undefined) {
     // walks into range if it must, and counts the re-tag once the shot leaves
     const readyBefore = a.me.attackReadyOn;
+    kills.aim(wanderer);
     yield* a.send(...switchTo(a, "bow", call), a.clicks.attack(wanderer, { standIn: false }));
     const gone = () => !a.game.combatNpcs.some((npc) => sameNpc(npc, wanderer) && !npc.dying);
     yield* a.waitUntil(() => a.me.attackReadyOn !== readyBefore || gone(), RETAG_WALK_TICKS);
     retags.on.set(wanderer.id, a.tick);
     return;
   }
-  const grouped = venatorTarget(a);
+  const grouped = venatorTarget(a, kills);
   const [loadout, npc] = grouped === undefined ? (["bow", target] as const) : (["venator", grouped] as const);
+  kills.aim(grouped === undefined ? target : null);
   yield* a.send(...switchTo(a, loadout, call), a.clicks.attack(npc, { standIn: false }));
 }
 
@@ -104,9 +168,11 @@ function* shoot(a: PlayerApi, target: CombatNpcView, call: AttackStyle, retags: 
  */
 function* fightClosingIn(a: PlayerApi, done: () => boolean, call = () => a.game.attackCall): ScriptSteps {
   const retags: Retags = { on: new Map(), lastX: new Map() };
+  const kills = new KillShots();
   const fighterXs = () =>
     new Map(a.game.combatNpcs.filter(({ kind }) => kind === "fighter").map((npc) => [npc.id, npc.position.x]));
   while (!done()) {
+    kills.update(a);
     const xs = fighterXs();
     const target = nextTarget(a);
     const there = distance(a.me.position, BESIDE_RANGER_SPAWN) === 0;
@@ -114,9 +180,12 @@ function* fightClosingIn(a: PlayerApi, done: () => boolean, call = () => a.game.
       yield* there || !a.me.idle ? a.wait() : a.send(a.clicks.walk(BESIDE_RANGER_SPAWN));
     } else if (isClawSpecced(target)) {
       const stop = () => done() || nextTarget(a)?.id !== target.id;
+      kills.aim(null);
       yield* fightOne(a, target, { loadout: "claws", spec: true, call, done: stop });
+    } else if (bouncesOffNextSpawn(a, kills)) {
+      yield* a.send(...switchTo(a, "venator", call()));
     } else if (a.me.attackReadyOn <= a.tick + 1 && landsBeforeCallChange(a, landingTicks(a, "bow", target, false))) {
-      yield* shoot(a, target, call(), retags);
+      yield* shoot(a, target, call(), { retags, kills });
     } else {
       yield* there ? a.wait() : a.send(a.clicks.walk(BESIDE_RANGER_SPAWN));
     }

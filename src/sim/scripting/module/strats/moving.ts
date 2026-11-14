@@ -27,10 +27,12 @@ export function penanceStep(p: PlayerApi, at: Tile, destination: Tile): Tile {
   return tile(x, y);
 }
 
-// the tiles a penance step from one tile to the next crosses, any of which a player blocks it on
+// the tiles a penance step from one tile to the next crosses, any of which a player blocks it on. A player on the start
+// tile doesn't block it.
 function crossedTiles(at: Tile, next: Tile, heading: Tile): Tile[] {
   const dy = Math.sign(heading.y - at.y);
-  return [tile(next.x, at.y), ...(dy === 0 ? [] : [tile(at.x, at.y + dy), next])];
+  const crossed = [tile(next.x, at.y), ...(dy === 0 ? [] : [tile(at.x, at.y + dy), next])];
+  return crossed.filter((t) => !sameTile(t, at));
 }
 
 function tilesAround({ x, y }: Tile): Tile[] {
@@ -135,6 +137,25 @@ function tilesOfStep(p: PlayerApi, runner: RunnerView, n: number): Tile[] {
   return [];
 }
 
+// a healer this close can step next to the player, so a feed on it can land from the player's own tile
+const FEED_REACH = 2;
+
+// a player still on the tile after this tick blocks a runner's step on the tick after
+function blocksStepAfterNext(p: PlayerApi, spot: Tile, guard: RunnerGuard): boolean {
+  return guardedRunners(p, guard).some((runner) => tilesOfStep(p, runner, 2).some((t) => sameTile(t, spot)));
+}
+
+function feedsNearby(p: PlayerApi, commands: Command[]): boolean {
+  return commands.some((command) => {
+    if (command.type !== "interact" || command.target.kind !== "healer") {
+      return false;
+    }
+    const { id } = command.target;
+    const healer = p.game.healers.find((candidate) => candidate.id === id);
+    return healer !== undefined && chebyshev(healer.position, p.me.position) <= FEED_REACH;
+  });
+}
+
 /**
  * Returns whether the player, after sending the commands, would block a runner's step within a few ticks. Runners move
  * before players, so where the player stands at the end of a tick blocks the runner's step on the next.
@@ -173,11 +194,17 @@ function tileAside(p: PlayerApi, guard: RunnerGuard = {}): Tile | null {
  */
 export function stepAsideFromRunners(p: PlayerApi, commands: Command[] = [], guard: RunnerGuard = {}): Command | null {
   const spot = p.previewLandings(...commands)[0] ?? p.me.position;
-  if (!onRunnerPath(p, spot, BLOCK_STEPS, guard)) {
+  const movesOntoPath = onRunnerPath(p, spot, BLOCK_STEPS, guard);
+  const stays = !movesOntoPath && feedsNearby(p, commands) && blocksStepAfterNext(p, p.me.position, guard);
+  if (!movesOntoPath && !stays) {
     return null;
   }
   const aside = tileAside(p, guard);
-  return aside === null ? null : p.clicks.walk(aside);
+  // the player's own tile is what blocks, so a walk onto it would only cancel the feed
+  if (aside === null || (stays && sameTile(aside, p.me.position))) {
+    return null;
+  }
+  return p.clicks.walk(aside);
 }
 
 /**

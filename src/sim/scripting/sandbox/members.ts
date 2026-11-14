@@ -87,6 +87,7 @@ export const PLAYER_MEMBERS = {
   "me.specArmed": "get",
   "me.attackReadyOn": "get",
   "me.hitsplats": "get",
+  "me.xpDrops": "get",
   "me.count": "read",
   "clicks.walk": "read",
   "clicks.take": "read",

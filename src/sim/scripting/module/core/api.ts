@@ -151,6 +151,12 @@ export interface PlayerHitsplatView {
   readonly landedOn: number;
 }
 
+/** The experience of a tick's attacks, as damage, which a hit grants as it is rolled and caps at the target's hitpoints. */
+export interface XpDropView {
+  readonly tick: number;
+  readonly damage: number;
+}
+
 export interface TrapView {
   readonly charges: number;
   readonly needsRepair: boolean;
@@ -282,6 +288,8 @@ export interface PlayerView {
   readonly attackReadyOn: number;
   /** The splats the player took, oldest first, e.g. the recoil of a wrong-style attack. */
   readonly hitsplats: readonly PlayerHitsplatView[];
+  /** The player's XP drops, oldest first. A drop equal to the target's hitpoints means the hit kills it. */
+  readonly xpDrops: readonly XpDropView[];
   /**
    * @example
    * ```ts
