@@ -10,6 +10,8 @@ import {
 } from "ba-sim/strats";
 
 const AT_DISPENSER = tile(35, 15);
+// the column has no trap tiles, so the run north to restock passes the defender at the trap (user)
+const RESTOCK_LANE_X = 43;
 const NORTH_EAST_OF_DISPENSER = tile(36, 16);
 const AWAIT_SIX_SECOND = tile(46, 38);
 const SPAWN_APPROACH = tile(45, 41);
@@ -100,9 +102,19 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* feedTwentyFourSecond(h);
 }
 
+// steps onto the lane as far north as it goes west, in whole ticks of running, so the run takes no longer
+function* joinRestockLane(h: HealerApi): ScriptSteps {
+  const { x, y } = h.me.position;
+  const west = x - RESTOCK_LANE_X;
+  if (west > 0) {
+    yield* h.walkTo(tile(RESTOCK_LANE_X, y - 2 * Math.ceil(west / 2)));
+  }
+}
+
 // Runs to the dispenser, destroying the other food on the way, for four takes and no Stock-Up. Clicks on the dispenser
 // wait for each take, since a click on the tick one lands is lost.
 function* restock(h: HealerApi): ScriptSteps {
+  yield* joinRestockLane(h);
   yield* h.send(h.clicks.walk(AT_DISPENSER));
   yield* h.waitUntilTime(31.8);
   yield* destroyOtherFood(h);

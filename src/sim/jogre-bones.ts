@@ -1,6 +1,7 @@
 import type { Game } from "./game";
 import type { GroundItem } from "./ground-items";
 import { NOTHING_INTERESTING } from "./interactions";
+import { notePhasing } from "./phasing";
 import type { Player } from "./player";
 import { sameTile, type Tile } from "./tile";
 
@@ -85,8 +86,10 @@ function stepOff(game: Game, player: Player, skip: Tile | null): void {
   for (const [dx, dy] of STEP_ORDER) {
     const to = { x: x + dx, y: y + dy };
     if ((skip === null || !sameTile(to, skip)) && game.map.canStep(player.position, dx, dy)) {
+      const from = player.position;
       player.position = to;
       player.stepsThisTick.push(to);
+      notePhasing(game, player, from, [to]);
       return;
     }
   }

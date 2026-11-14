@@ -42,6 +42,8 @@ export class Player {
   positionLastTick: Tile;
   /** Whether a penance healer has poisoned the player. Nothing cures it yet, since the sim has no healing. */
   poisoned = false;
+  /** Whether penance walk through the player, since another player stepped off their tile after their last step. */
+  phased = false;
   /** Whether the player spent this tick on an arrive delay, so their action comes before next tick's clicks. */
   arriving = false;
   /** The tick an action that landed before the tick's clicks holds the player, so a walk clicked then starts a tick later. */

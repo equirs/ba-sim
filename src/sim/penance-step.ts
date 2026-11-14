@@ -4,7 +4,7 @@ import { sameTile, tile, type Tile } from "./tile";
 
 /**
  * Returns the tile one step toward the destination: across first, then up or down. The vertical step needs both the
- * starting column and the new column clear, so it can't cut a corner. Standing players block penance.
+ * starting column and the new column clear, so it can't cut a corner. Standing players block penance unless phased.
  */
 export function penanceStep(game: Game, start: Tile, destination: Tile): Tile {
   const dx = Math.sign(destination.x - start.x);
@@ -25,5 +25,6 @@ function canStepVertically(game: Game, from: readonly Tile[], dy: number): boole
 }
 
 function isOpen(game: Game, t: Tile): boolean {
-  return !game.participants.some(({ player }) => sameTile(player.position, t)) && !blocksPenance(game.layout, t);
+  const blocked = game.participants.some(({ player }) => !player.phased && sameTile(player.position, t));
+  return !blocked && !blocksPenance(game.layout, t);
 }

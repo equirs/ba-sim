@@ -5,6 +5,7 @@ import { finishDestroy } from "./destroy-confirm";
 import type { Game, Participant } from "./game";
 import { isLostWhileHeld, landsBeforeClicks, tryInteract } from "./interactions";
 import { tickBones } from "./jogre-bones";
+import { notePhasing } from "./phasing";
 import type { Player } from "./player";
 
 const AT_ONCE: ReadonlySet<Command["type"]> = new Set([
@@ -67,6 +68,9 @@ export function takePlayerTurn(game: Game, player: Player, commands: readonly Co
   }
   tryInteract(game, player);
   if (player.heldOn !== game.ticks) {
+    const from = player.position;
+    const earlier = player.stepsThisTick.length;
     player.move(game.map);
+    notePhasing(game, player, from, player.stepsThisTick.slice(earlier));
   }
 }
