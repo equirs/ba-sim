@@ -15,17 +15,18 @@ function attacker(): Player {
 }
 
 describe("attack rolls", () => {
-  it("give the 3rd age bow on rapid in elite void a max hit of 36", () => {
+  it("give the 3rd age bow on rapid in elite void with the necklace of rupture a max hit of 38", () => {
     const { equipment } = attacker();
     const rolls = rangedRolls(equipment.bonuses, styleOf("3rd-age-bow", 1), equipment.voidSet, UNPOTTED);
     expect(equipment.voidSet).toBe("ranged");
-    expect(rolls).toEqual({ attackRoll: 117 * (134 + 64), maxHit: 36 });
+    expect(rolls).toEqual({ attackRoll: 117 * (162 + 64), maxHit: 38 });
   });
 
-  it("give claws on slash in void melee a max hit of 30", () => {
+  it("give claws on slash in void melee with the amulet of rancour a max hit of 30", () => {
     const { equipment } = attacker();
     equipment.wear("void-melee-helm");
     equipment.wear("dragon-claws");
+    equipment.wear("amulet-of-rancour");
     const rolls = meleeRolls(equipment.bonuses, styleOf("dragon-claws", 1), equipment.voidSet, UNPOTTED);
     expect(equipment.voidSet).toBe("melee");
     expect(rolls.maxHit).toBe(30);
@@ -39,6 +40,6 @@ describe("attack rolls", () => {
     expect(combatLevels(true)).toEqual({ attack: 118, strength: 118, ranged: 112 });
     const { equipment } = attacker();
     const potted = rangedRolls(equipment.bonuses, styleOf("3rd-age-bow", 1), equipment.voidSet, combatLevels(true));
-    expect(potted.maxHit).toBe(41);
+    expect(potted.maxHit).toBe(42);
   });
 });

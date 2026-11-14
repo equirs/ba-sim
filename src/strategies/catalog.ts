@@ -20,6 +20,11 @@ import waveTwoEarlies2a from "./w2-earlies-2a";
 import waveTwoEarliesColl from "./w2-earlies-coll";
 import waveTwoEarliesDef from "./w2-earlies-def";
 import waveTwoEarliesHeal from "./w2-earlies-healer";
+import waveThreeEarliesMain from "./w3-earlies-main";
+import waveThreeEarlies2a from "./w3-earlies-2a";
+import waveThreeEarliesColl from "./w3-earlies-coll";
+import waveThreeEarliesDef from "./w3-earlies-def";
+import waveThreeEarliesHeal from "./w3-earlies-healer";
 import soloWaveFour from "./w4-solo-42s";
 import attackerBlockingLastWest from "./w5-block-last-west";
 import capeWaveFive from "./w5-cape-45s";
@@ -84,6 +89,20 @@ export const PRESETS: readonly Preset[] = [
       collector: { script: waveTwoEarliesColl },
       healer: { script: waveTwoEarliesHeal },
       defender: { script: waveTwoEarliesDef },
+    },
+  },
+  {
+    name: "Earlies",
+    wave: 3,
+    summary:
+      "42.0 by the first egg call. Main skips arrows, tags the 6s fighter with the blowpipe and claw specs it, melees the other fighters and specs the 30s fighter. 2a takes arrows and rangers, claw specs the 30s and 36s rangers. Heal 1-6-1, then 0-0-3 after the call change, without bumping runners. Red: main and 2a guess the 30.0 call (accurate, aggressive, defensive, controlled) at 30.0 and 30.6 and switch by the splats. Coll takes 4 reds, def drops good food 2n of hammer and by the trap, both shoot runners spawning at 30.0 and 36.0 from the west cannon; healer stays in render distance of the trap food. Green and blue: coll blocks a west 6s runner, main blocks a west 24s runner. Green: coll converts greens to reds by 18.0 and shoots at 36.0, main shrinks at 36.0. Blue: coll shoots a blue from the east cannon at 27.0; def drops 2 nw trap, 1 at (40,38), 2 Henke ms, blocks the 12s runner until 15.6, drops (40,38) again at 19.8, 1 ne trap, then 1 sw trap on the 2nd call after 31.8",
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: waveThreeEarliesMain },
+      "2nd attacker": { script: waveThreeEarlies2a },
+      collector: { script: waveThreeEarliesColl },
+      healer: { script: waveThreeEarliesHeal },
+      defender: { script: waveThreeEarliesDef },
     },
   },
   {
@@ -187,10 +206,16 @@ export const SCRIPTS: readonly ScriptInfo[] = [
 ];
 
 /** Returns the preset with the name. */
-export function preset(name: string): Preset {
-  const found = PRESETS.find((p) => p.name === name);
+/** Returns the preset with the name, on the wave if given, else on the first wave that has one. */
+export function preset(name: string, wave?: number): Preset {
+  const found = PRESETS.find((p) => p.name === name && (wave === undefined || p.wave === wave));
   if (found === undefined) {
     throw new Error(`No preset named ${name}`);
   }
   return found;
+}
+
+/** Returns a key that names the preset among all waves, since names repeat across waves (e.g. Earlies). */
+export function presetKey({ name, wave }: Preset): string {
+  return `${wave}:${name}`;
 }

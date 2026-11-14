@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { GameOptions } from "../game";
 import { tile } from "../tile";
 import type { DefenderScript } from "./script";
 import { recordedCommands, recordWave, replaying, ScriptedGame, type Recording } from "./scripted-game";
@@ -8,8 +9,8 @@ import { scriptOf, type DefenderScriptInfo } from "./script-info";
 
 const OPTIONS = { wave: 2, seed: 7, hammerEquipped: true, defenderLevel: 5, runnerMovements: [] };
 
-function exported(script: DefenderScript): { recorded: Recording; source: string } {
-  const recorded = recordWave(OPTIONS, { scripts: { defender: script } });
+function exported(script: DefenderScript, options: GameOptions = OPTIONS): { recorded: Recording; source: string } {
+  const recorded = recordWave(options, { scripts: { defender: script } });
   const commands = recordedCommands(recorded, "defender");
   const replay = new ScriptedGame(recorded.options, [{ seat: "defender", controller: replaying(commands) }]);
   return { recorded, source: scriptSource(replay, "defender", commands) };
@@ -54,6 +55,16 @@ describe("scriptSource", () => {
     expect(lines.filter((line) => line.includes("d.send("))).toEqual([
       '    yield* d.send(d.clicks.stall("herblore-cape"));',
     ]);
+  });
+
+  it("names the items of a use", () => {
+    const lines = exported(
+      function* (d) {
+        yield* d.send(...d.clicks.use("tinderbox", "jogre-bones"));
+      },
+      { ...OPTIONS, bonesKit: true },
+    ).source.split("\n");
+    expect(lines).toEqual(expect.arrayContaining(['    yield* d.send(...d.clicks.use("tinderbox", "jogre-bones"));']));
   });
 
   it("exports a script the Scripts view can add, which clicks the same", () => {

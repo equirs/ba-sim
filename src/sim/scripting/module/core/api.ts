@@ -53,9 +53,14 @@ export type ItemKind =
   | "elite-void-robe"
   | "void-knight-gloves"
   | "amulet-of-rancour"
+  | "necklace-of-rupture"
   | "infernal-max-cape"
   | "avernic-treads-max"
-  | "ultor-ring";
+  | "ultor-ring"
+  | "kebbit-claws"
+  | "black-dhide-vambraces"
+  | "tinderbox"
+  | "jogre-bones";
 
 export type EquipmentSlot =
   "head" | "cape" | "neck" | "weapon" | "body" | "shield" | "legs" | "hands" | "feet" | "ring" | "ammo";
@@ -136,6 +141,14 @@ export interface TeammateView {
   readonly destination: Tile | null;
   /** Whether the player is neither walking to operate something nor busy with an activity, e.g. a repair. */
   readonly idle: boolean;
+  /** The splats the player took, oldest first. */
+  readonly hitsplats: readonly PlayerHitsplatView[];
+}
+
+/** A splat on a player, e.g. the 2 a wrong-style attack recoils a tick after it starts, before its hit lands. */
+export interface PlayerHitsplatView {
+  readonly damage: number;
+  readonly landedOn: number;
 }
 
 export interface TrapView {
@@ -267,6 +280,8 @@ export interface PlayerView {
   readonly specArmed: boolean;
   /** The first tick the next attack can start on, 0 before any attack. */
   readonly attackReadyOn: number;
+  /** The splats the player took, oldest first, e.g. the recoil of a wrong-style attack. */
+  readonly hitsplats: readonly PlayerHitsplatView[];
   /**
    * @example
    * ```ts
@@ -324,6 +339,18 @@ export interface Clicks {
   wield(kind: ItemKind): Command[];
   /** Returns a click on the combat tab button, from 0 at the top left. */
   attackStyle(button: number): Command;
+  /**
+   * Returns a use of the first item of a kind on the first of another, or nothing if the inventory lacks either.
+   *
+   * @example
+   * ```ts
+   * // the jogre bones step: claws on the vambraces, then the tinderbox on the bones 2 ticks later
+   * yield* d.send(...d.clicks.use("kebbit-claws", "black-dhide-vambraces"));
+   * yield* d.wait();
+   * yield* d.send(...d.clicks.use("tinderbox", "jogre-bones"));
+   * ```
+   */
+  use(item: ItemKind, on: ItemKind): Command[];
   /** Returns a click on the spec bar, which lights or unlights it. */
   toggleSpec(): Command;
   /** Returns a click that walks to the collector converter and converts the eggs held. */

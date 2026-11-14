@@ -1,7 +1,7 @@
 import type { Command, HealerApi, PlayerApi, PoisonFood, ScriptSteps } from "../core/api";
 import { chebyshev } from "../core/tile";
 import { HEALER_SPAWN } from "../tiles";
-import { wouldBlockRunner } from "./moving";
+import { stepAsideFromRunners, wouldBlockRunner, type RunnerGuard } from "./moving";
 
 /** A wave time in seconds, or a function that returns one each tick (e.g. the next call change). */
 export type Deadline = number | (() => number);
@@ -141,22 +141,52 @@ export function feedWithOneClick(
   });
 }
 
+/** Where a feed avoids runners, and until when it keeps feeding. */
+export interface RunnerSafeFeed extends RunnerGuard {
+  readonly deadline?: Deadline;
+}
+
 /**
- * Feeds like {@link feedUpTo}, but holds instead of clicking or walking into a runner's way. A bumped runner takes
- * another path, which can leave it without sight of the food it was heading for.
+ * Feeds like {@link feedUpTo}, but holds instead of clicking or walking into a guarded runner's way, and steps aside
+ * when one is about to walk into the player. A bumped runner takes another path, which can leave it without sight of
+ * the food it was heading for.
  */
+export function feedAroundRunners(
+  h: HealerApi,
+  healerId: number,
+  foods: number,
+  { deadline = Infinity, ...guard }: RunnerSafeFeed = {},
+): ScriptSteps<number> {
+  return feedWhile(h, healerId, { foods, deadline }, (feed) => {
+    const aside = stepAsideFromRunners(h, [feed], guard);
+    if (aside !== null) {
+      return h.send(aside);
+    }
+    if (!wouldBlockRunner(h, [feed], guard)) {
+      return h.send(feed);
+    }
+    return wouldBlockRunner(h, [], guard) ? h.send(h.clicks.walk(h.me.position)) : h.wait();
+  });
+}
+
+/** Feeds like {@link feedAroundRunners}, keeping out of every runner's way. */
 export function feedOffRunnerPaths(
   h: HealerApi,
   healerId: number,
   foods: number,
   deadline: Deadline = Infinity,
 ): ScriptSteps<number> {
-  return feedWhile(h, healerId, { foods, deadline }, (feed) => {
-    if (!wouldBlockRunner(h, [feed])) {
-      return h.send(feed);
-    }
-    return wouldBlockRunner(h) ? h.send(h.clicks.walk(h.me.position)) : h.wait();
-  });
+  return feedAroundRunners(h, healerId, foods, { deadline });
+}
+
+/** Feeds like {@link feedOffRunnerPaths}, but also keeps out of standing runners' steps toward the trap food. */
+export function feedWarilyOffRunnerPaths(
+  h: HealerApi,
+  healerId: number,
+  foods: number,
+  deadline: Deadline = Infinity,
+): ScriptSteps<number> {
+  return feedAroundRunners(h, healerId, foods, { deadline, wary: true });
 }
 
 /** Feeds whoever is left, while the player holds the called food. */

@@ -92,7 +92,12 @@ export const ITEM_COLORS: Record<ItemKind, string> = {
   "elite-void-robe": "#e0dccf",
   "void-knight-gloves": "#b8b0a0",
   "amulet-of-rancour": "#c0392b",
+  "necklace-of-rupture": "#4a7a3a",
   "infernal-max-cape": "#d35400",
   "avernic-treads-max": "#7a3b2e",
   "ultor-ring": "#a04040",
+  "kebbit-claws": "#c8b89a",
+  "black-dhide-vambraces": "#2b2b2b",
+  tinderbox: "#7a7a7a",
+  "jogre-bones": "#e6dfc8",
 };

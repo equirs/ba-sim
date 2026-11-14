@@ -1,6 +1,6 @@
 import type { Preset } from "../sim/scripting/preset";
 import { SCROLL_ORDERS, type ScrollOrder } from "../sim/scroll-order";
-import { PRESETS } from "../strategies/catalog";
+import { PRESETS, presetKey } from "../strategies/catalog";
 import { option, required } from "./dom";
 
 /**
@@ -19,7 +19,7 @@ export class PresetSelect {
     this.scrollOrder = required<HTMLSelectElement>(root, "[data-setting=scroll-order]");
     this.summary = required(root, "[data-preset=summary]");
     // named rather than numbered, so a saved choice survives changes to the list
-    this.presets.append(...PRESETS.map((preset) => option(preset.name, `Wave ${preset.wave}: ${preset.name}`)));
+    this.presets.append(...PRESETS.map((preset) => option(presetKey(preset), `Wave ${preset.wave}: ${preset.name}`)));
     this.scrollOrder.append(...Object.keys(SCROLL_ORDERS).map((order) => option(order, order)));
     this.presets.addEventListener("change", () => {
       const preset = this.preset();
@@ -38,7 +38,7 @@ export class PresetSelect {
   }
 
   preset(): Preset | null {
-    return PRESETS.find((preset) => preset.name === this.presets.value) ?? null;
+    return PRESETS.find((preset) => presetKey(preset) === this.presets.value) ?? null;
   }
 
   order(): ScrollOrder {

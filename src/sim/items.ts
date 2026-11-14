@@ -34,11 +34,24 @@ export const ARMOUR = [
   "elite-void-robe",
   "void-knight-gloves",
   "amulet-of-rancour",
+  "necklace-of-rupture",
   "infernal-max-cape",
   "avernic-treads-max",
   "ultor-ring",
 ] as const;
 export type ArmourKind = (typeof ARMOUR)[number];
+
+/** The items a player brings for the jogre bones step, which burning the bones moves them a tile. */
+export const BONES_KIT = ["kebbit-claws", "black-dhide-vambraces", "tinderbox", "jogre-bones"] as const;
+export type BonesKitItem = (typeof BONES_KIT)[number];
+
+/** The inventory slot of each bones kit item, from 0 at the top left, 4 to a row (user's layout). */
+export const BONES_KIT_SLOTS: Readonly<Record<BonesKitItem, number>> = {
+  "kebbit-claws": 4,
+  "jogre-bones": 5,
+  "black-dhide-vambraces": 8,
+  tinderbox: 9,
+};
 
 /** Items worn in an equipment slot. */
 export type GearKind = WeaponKind | ArmourKind | Arrow;
@@ -55,7 +68,8 @@ export type ItemKind =
   | EggItem
   | "attacker-horn"
   | "collector-horn"
-  | "collection-bag";
+  | "collection-bag"
+  | BonesKitItem;
 
 export const ITEM_NAMES: Record<ItemKind, string> = {
   crackers: "Crackers",
@@ -90,10 +104,15 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "elite-void-robe": "Elite void robe",
   "void-knight-gloves": "Void knight gloves",
   "amulet-of-rancour": "Amulet of rancour",
+  "necklace-of-rupture": "Necklace of rupture",
   "infernal-max-cape": "Infernal max cape",
   "avernic-treads-max": "Avernic treads (max)",
   "ultor-ring": "Ultor ring",
   "collection-bag": "Collection bag",
+  "kebbit-claws": "Kebbit claws",
+  "black-dhide-vambraces": "Black d'hide vambraces",
+  tinderbox: "Tinderbox",
+  "jogre-bones": "Jogre bones",
 };
 
 /** Returns the called item to highlight in the inventory, which leaves out eggs since they are only taken off the floor. */

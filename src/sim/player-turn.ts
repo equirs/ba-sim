@@ -4,6 +4,7 @@ import { finishActivity } from "./defender-actions";
 import { finishDestroy } from "./destroy-confirm";
 import type { Game, Participant } from "./game";
 import { isLostWhileHeld, landsBeforeClicks, tryInteract } from "./interactions";
+import { tickBones } from "./jogre-bones";
 import type { Player } from "./player";
 
 const AT_ONCE: ReadonlySet<Command["type"]> = new Set([
@@ -38,6 +39,7 @@ export function readInput(game: Game, { player, controller, scroller }: Particip
 /** Takes the player's turn: their other clicks, then operating a target in range, then moving. */
 export function takePlayerTurn(game: Game, player: Player, commands: readonly Command[]): void {
   player.beginTick();
+  tickBones(game, player);
   player.spec.regenerate(game.ticks);
   if (player.activity === null && player.stallTicks === 0 && landsBeforeClicks(game, player)) {
     const pending = player.interaction;

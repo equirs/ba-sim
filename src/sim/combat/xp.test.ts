@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import { testGame } from "../test-game";
+import { FIRST_CALL_CHANGE } from "../schedule";
 import { tile } from "../tile";
 import { trainedSkills, xpOf } from "./xp";
 
@@ -50,5 +51,29 @@ describe("combat experience", () => {
     expect(gain).toMatchObject({ tick: game.ticks, player, skills: ["ranged", "hitpoints"] });
     expect(gain!.damage).toBeGreaterThanOrEqual(5);
     expect(fighter.hits).toEqual([]);
+  });
+
+  it("grants nothing for an attack whose hit lands after the call changes away from its style", () => {
+    const { game } = testGame({
+      spawnCombatNpcs: true,
+      spawnHealers: false,
+      spawnRunners: false,
+      forcedCalls: { attacker: ["controlled", "accurate"] },
+    });
+    while (game.combat.fighter.list.length === 0) {
+      game.tick();
+    }
+    const fighter = game.combat.fighter.list[0]!;
+    const input = new InputQueue();
+    const player = game.addPlayer(tile(fighter.position.x, fighter.position.y - 3), "attacker", input);
+    player.equipment.wear("bullet-arrow", 300);
+    // the bow's hit lands 2 ticks after the attack, past the call change on tick 51
+    while (game.ticks < FIRST_CALL_CHANGE - 2) {
+      game.tick();
+    }
+    input.push({ type: "interact", target: { kind: "attack", npc: "fighter", id: fighter.id } });
+    game.tick();
+    expect(player.animation?.tick).toBe(game.ticks);
+    expect(game.xpGains).toEqual([]);
   });
 });

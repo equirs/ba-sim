@@ -1,4 +1,6 @@
 import type { EggAim, EggColor, PlayerApi, ScriptSteps, Tile } from "../core/api";
+import { sameTile } from "../core/tile";
+import { WEST_CANNON } from "../tiles";
 
 /** Returns the color of egg to fire: red if any are loaded, else green, else none. */
 export function loadedEgg({ game }: PlayerApi): EggColor | null {
@@ -40,4 +42,13 @@ export function* fireWhenReady(p: PlayerApi, egg: EggColor, at: EggAim): ScriptS
   while (p.me.idle && p.me.launcherOpen) {
     yield* p.send(p.clicks.fire(egg, at));
   }
+}
+
+/**
+ * Returns whether the defender is off the west cannon tile, read at 34.8: one that reaches it later opens the launcher
+ * after 36.0 and shoots a tick late. Stands in for the defender calling it in chat.
+ */
+export function defenderLateToWestCannon({ game }: PlayerApi): boolean {
+  const [defender] = game.players("defender");
+  return defender !== undefined && !sameTile(defender.position, WEST_CANNON);
 }

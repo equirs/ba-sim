@@ -1,5 +1,5 @@
 import { healerScript, tile, type HealerApi, type ScriptSteps } from "ba-sim";
-import { feedOffRunnerPaths, feedUpTo } from "ba-sim/strats";
+import { feedOffRunnerPaths, feedUpTo, feedWarilyOffRunnerPaths } from "ba-sim/strats";
 import { RUNNER_SPAWN } from "ba-sim/tiles";
 
 const EAST_OF_RUNNER_SPAWN = tile(RUNNER_SPAWN.x + 1, RUNNER_SPAWN.y);
@@ -52,7 +52,7 @@ function* greenCode(h: HealerApi): ScriptSteps {
     yield* h.walkTo(NEAR_CAVE);
   }
   yield* h.waitUntilTime(18.0);
-  const eaten = yield* feedOffRunnerPaths(h, EIGHTEEN_SECOND, 4, () => leaveForBlock(h));
+  const eaten = yield* feedWarilyOffRunnerPaths(h, EIGHTEEN_SECOND, 4, () => leaveForBlock(h));
   yield* h.walkTo(EAST_OF_RUNNER_SPAWN);
   yield* h.waitUntilTime(FIRST_MOVEMENT);
   // a blocked runner keeps heading east until its movement ends

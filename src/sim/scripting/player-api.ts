@@ -47,7 +47,7 @@ export class PlayerApi implements BaSim.PlayerApi {
     this.#player = me.player;
     this.#role = me.role;
     this.game = new GameView(game, team);
-    this.me = new PlayerView(me.player, me.slot);
+    this.me = new PlayerView(game, me.player, me.slot);
     this.clicks = new Clicks(me.player);
   }
 

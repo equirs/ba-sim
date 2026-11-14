@@ -15,6 +15,7 @@ export interface PendingHit {
   readonly damage: number;
   /** The call the hit answers, from the arrows or the melee stance, or null for one that answers none (e.g. a dart). */
   readonly style: AttackStyle | null;
+  readonly attackedOn: number;
   readonly landsOn: number;
 }
 
@@ -47,7 +48,7 @@ export class AttackHits {
         continue;
       }
       this.wrongHits += hit.style === call ? 0 : 1;
-      hit.npc.takeHit(dealtDamage(hit, call), tick, damageBy(hit.by));
+      hit.npc.takeHit(dealtDamage(hit, call), tick, damageBy(hit.by, hit.attackedOn));
       hit.npc.retaliate(hit.by, tick);
     }
     this.pending = this.pending.filter((pending) => pending.landsOn > tick);

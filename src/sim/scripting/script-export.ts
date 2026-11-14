@@ -68,6 +68,10 @@ function clicksFor(game: Game, player: Player, defender: boolean, commands: read
   // drops of the same kind in a row join into one
   const parts: (string | Drops)[] = [];
   for (const command of kept) {
+    if (command.type === "use-item") {
+      parts.push(useSource(player, command));
+      continue;
+    }
     if (command.type !== "drop") {
       parts.push(clickSource(game, defender, command));
       continue;
@@ -83,6 +87,15 @@ function clicksFor(game: Game, player: Player, defender: boolean, commands: read
     }
   }
   return parts.map((part) => (typeof part === "string" ? part : dropSource(game, defender, part)));
+}
+
+// names the items, since slots shift as the inventory changes
+function useSource(player: Player, { from, to }: Extract<Command, { type: "use-item" }>): string {
+  const used = player.inventory.slots[from];
+  const on = player.inventory.slots[to];
+  return used && on
+    ? `...d.clicks.use(${JSON.stringify(used)}, ${JSON.stringify(on)})`
+    : literalSource({ type: "use-item", from, to });
 }
 
 function dropSource(game: Game, defender: boolean, { kind, count }: Drops): string {

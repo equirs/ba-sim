@@ -7,6 +7,8 @@ export type HitStyle = "poison" | "damage";
 export interface HitCause {
   readonly style: HitStyle;
   readonly by: Player | null;
+  /** The tick a player's attack on a fighter or ranger started. */
+  readonly attackedOn?: number;
 }
 
 /** A hit an NPC took, for hitsplats and its health bar. */
@@ -20,7 +22,8 @@ export interface Hit extends HitCause {
 export const POISON: HitCause = { style: "poison", by: null };
 
 /** Returns a hit for damage a player dealt. */
-export const damageBy = (player: Player): HitCause => ({ style: "damage", by: player });
+export const damageBy = (player: Player, attackedOn?: number): HitCause =>
+  attackedOn === undefined ? { style: "damage", by: player } : { style: "damage", by: player, attackedOn };
 
 /** The points of the health bar update the server sends, from the cache's health bar 0. */
 export const HEALTH_SCALE = 30;

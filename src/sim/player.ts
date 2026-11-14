@@ -5,6 +5,7 @@ import type { CollisionMap } from "./map/collision-map";
 import { findPath } from "./pathing";
 import { sameTile, type Tile } from "./tile";
 import type { Trap } from "./trap";
+import type { BonesState } from "./jogre-bones";
 import type { DestroyConfirm } from "./destroy-confirm";
 import { Equipment } from "./combat/equipment";
 import { SpecialAttack } from "./combat/special-attack";
@@ -25,6 +26,12 @@ export type Activity =
   | { readonly kind: "shoot"; readonly finishesOn: number }
   | { readonly kind: "convert"; readonly finishesOn: number };
 
+/** A splat on a player, shown from the tick it lands. */
+export interface PlayerHitsplat {
+  readonly damage: number;
+  readonly landsOn: number;
+}
+
 export class Player {
   running = true;
   /** The speed a ctrl-click set for the current path, which overrides `running` until the path ends. */
@@ -42,6 +49,9 @@ export class Player {
   /** Each tile entered this tick, in order. */
   stepsThisTick: Tile[] = [];
   movedLastTick = false;
+  bones: BonesState = { clawsOn: null, burn: null };
+  /** The splats the player took, e.g. the recoil of a wrong-style attack. Players have no hitpoints yet. */
+  readonly hitsplats: PlayerHitsplat[] = [];
   /** The tick the player last cast alchemy, which reopens the client's spellbook tab. */
   alchedOn: number | null = null;
   readonly inventory = new Inventory();

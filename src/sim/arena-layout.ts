@@ -2,7 +2,14 @@ import { EAST_CANNON, HORN_OF_GLORY, WEST_CANNON } from "./map/platforms";
 import { EAST_TRAP, WEST_LOGS, EAST_LOGS, RUNNER_SPAWN } from "./scripting/module/tiles";
 import { area, inArea, tile, type Area, type Tile } from "./tile";
 
-export { EAST_TRAP, HAMMER_SPAWN, WEST_TRAP } from "./scripting/module/tiles";
+export {
+  COLLECTOR_CONVERTER,
+  EAST_TRAP,
+  FIGHTER_SPAWN,
+  HAMMER_SPAWN,
+  RANGER_SPAWN,
+  WEST_TRAP,
+} from "./scripting/module/tiles";
 
 // in game coordinates from the plugin logs, the same in every wave unless the layout below says otherwise
 
@@ -11,13 +18,9 @@ export const DEFENDER_DISPENSER = tile(34, 15);
 export const DEFENDER_DISPENSER_OBJECT = tile(34, 14);
 /** The tile players stand on to use the healer dispenser, which is the object south of it. */
 export const HEALER_DISPENSER = tile(35, 15);
-export const COLLECTOR_CONVERTER = tile(36, 14);
 /** The tile players stand on to use the attacker dispenser, which is the object south of it. */
 export const ATTACKER_DISPENSER = tile(33, 15);
 export const ATTACKER_DISPENSER_OBJECT = tile(33, 14);
-/** Where fighters and rangers spawn (75 of 76 and 36 of 43 logged spawns). */
-export const FIGHTER_SPAWN = tile(24, 47);
-export const RANGER_SPAWN = tile(18, 45);
 export const HEALER_DISPENSER_OBJECT = tile(35, 14);
 /** The start room's ladder, from the scene dumps of both layouts. */
 export const LADDER = tile(21, 16);

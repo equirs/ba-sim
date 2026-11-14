@@ -49,6 +49,8 @@ export const GEAR: Record<GearKind, GearStats> = {
   "elite-void-robe": { slot: "legs" },
   "void-knight-gloves": { slot: "hands" },
   "amulet-of-rancour": { slot: "neck", bonuses: { ...MELEE_ALL(25), ranged: -8, strength: 12 } },
+  // its +3 prayer isn't modeled
+  "necklace-of-rupture": { slot: "neck", bonuses: { ranged: 20, rangedStrength: 8 } },
   "infernal-max-cape": { slot: "cape", bonuses: { ...MELEE_ALL(4), ranged: 1, strength: 8 } },
   "avernic-treads-max": { slot: "feet", bonuses: { ...MELEE_ALL(5), ranged: 15, strength: 6, rangedStrength: 3 } },
   "ultor-ring": { slot: "ring", bonuses: { strength: 12 } },

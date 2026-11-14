@@ -11,10 +11,29 @@ const ARROW_FOR_CALL: Record<AttackStyle, ItemKind> = {
 const RAPID = 1;
 const LONGRANGE = 3;
 const CLAW_SPEC_COST = 50;
-const WEAPONS: Record<Loadout, ItemKind> = { claws: "dragon-claws", bow: "3rd-age-bow" };
+// call changes from the wave's start, in ticks: the first at 30.6, then every 30 seconds
+const FIRST_CALL_CHANGE = 51;
+const CALL_INTERVAL = 50;
+/** Ticks from a swing to its last hit landing, at most: a claw spec's second pair, or an arrow from range. */
+export const LANDS_WITHIN: Record<Loadout, number> = { claws: 2, bow: 3, venator: 3 };
+// a claw swing's hit lands the tick after it
+const CLAW_HIT_LANDS = 1;
 
-/** What a player fights a fighter or ranger with: claws, or the 3rd age bow with the called arrows. */
-export type Loadout = "claws" | "bow";
+/** Returns the ticks from a swing at the npc to its last hit landing: 1 for a claw swing, 2 for a spec, else an arrow's. */
+export function landingTicks(a: PlayerApi, loadout: Loadout, npc: CombatNpcView, specLit: boolean): number {
+  if (loadout === "claws") {
+    return specLit ? LANDS_WITHIN.claws : CLAW_HIT_LANDS;
+  }
+  // a bow's hit delay is 1 + floor((3 + distance) / 6), and npcs take hits a tick after it
+  return 2 + Math.floor((3 + distanceTo(a, npc)) / 6);
+}
+const WEAPONS: Record<Loadout, ItemKind> = { claws: "dragon-claws", bow: "3rd-age-bow", venator: "venator-bow" };
+
+/**
+ * What a player fights a fighter or ranger with: claws with the melee helm and amulet, or a bow with the called arrows,
+ * the ranged helm and necklace. The venator bow's arrows bounce to npcs next to the target.
+ */
+export type Loadout = "claws" | "bow" | "venator";
 
 /** How a player fights fighters and rangers with real attacks. */
 export interface FightPlan {
@@ -28,19 +47,22 @@ export interface FightPlan {
   readonly spec?: (npc: CombatNpcView) => boolean;
   /** Walks to this tile while nothing is left to fight. */
   readonly home?: Tile;
+  /** Returns the style to attack in, the attack call by default. */
+  readonly call?: () => AttackStyle;
 }
 
 function wieldAll(a: PlayerApi, ...kinds: ItemKind[]): Command[] {
   return kinds.flatMap((kind) => a.clicks.wield(kind));
 }
 
-/** Returns the clicks that wield the loadout's gear still in the inventory and pick the called style. */
-export function switchTo(a: PlayerApi, loadout: Loadout): Command[] {
-  const call = a.game.attackCall;
+/** Returns the clicks that wield the loadout's gear still in the inventory and pick the style, the called one by default. */
+export function switchTo(a: PlayerApi, loadout: Loadout, call: AttackStyle = a.game.attackCall): Command[] {
   if (loadout === "claws") {
-    return [...wieldAll(a, "dragon-claws", "void-melee-helm"), a.clicks.attackStyle(CLAW_BUTTONS[call])];
+    const gear = wieldAll(a, "dragon-claws", "void-melee-helm", "amulet-of-rancour");
+    return [...gear, a.clicks.attackStyle(CLAW_BUTTONS[call])];
   }
-  return [...wieldAll(a, "3rd-age-bow", "void-ranger-helm", ARROW_FOR_CALL[call]), a.clicks.attackStyle(RAPID)];
+  const gear = wieldAll(a, WEAPONS[loadout], "void-ranger-helm", "necklace-of-rupture", ARROW_FOR_CALL[call]);
+  return [...gear, a.clicks.attackStyle(RAPID)];
 }
 
 /** Returns the clicks that wield the toxic blowpipe on longrange, for tagging. */
@@ -75,32 +97,67 @@ function nextTarget(a: PlayerApi, prefer: FightPlan["prefer"]): CombatNpcView | 
 }
 
 /**
- * Attacks the npc with the loadout until it dies or the plan is done, lighting the spec bar for its first attack.
- * Switches style or arrows again after a call change.
+ * Returns whether the player's next attack, with hits landing within the ticks after it starts, lands before the next
+ * call change. Calls change at 30.6 and every 30 seconds after; stalls aren't counted.
+ */
+export function landsBeforeCallChange(a: PlayerApi, landsWithin: number): boolean {
+  const nextChange =
+    FIRST_CALL_CHANGE + Math.max(0, Math.ceil((a.tick + 1 - FIRST_CALL_CHANGE) / CALL_INTERVAL)) * CALL_INTERVAL;
+  const swing = Math.max(a.tick + 1, a.me.attackReadyOn);
+  return swing + landsWithin < nextChange;
+}
+
+/**
+ * Attacks the npc with the loadout until it dies or the plan is done. Holds any attack whose hits would land after a
+ * call change, then attacks in the new call, since the collector calls it on time (user); a guess at the new call opts
+ * out. A spec lights the bar for the first attack that lands before a call change could make it wrong. Switches style
+ * or arrows again when the style to attack in changes.
  */
 export function* fightOne(
   a: PlayerApi,
   npc: CombatNpcView,
-  { loadout, spec = false, done = () => false }: { loadout: Loadout; spec?: boolean; done?: () => boolean },
+  {
+    loadout,
+    spec = false,
+    done = () => false,
+    call = () => a.game.attackCall,
+    holdOverCallChange = true,
+  }: {
+    loadout: Loadout;
+    spec?: boolean;
+    done?: () => boolean;
+    call?: () => AttackStyle;
+    holdOverCallChange?: boolean;
+  },
 ): ScriptSteps {
+  const energyBefore = a.me.specEnergy;
+  const specLeft = () => spec && a.me.specEnergy >= energyBefore && a.me.specEnergy >= CLAW_SPEC_COST;
   // a weapon switch unlights the bar
-  const unlit = a.me.weapon !== WEAPONS[loadout] || !a.me.specArmed;
-  const armSpec = spec && unlit && a.me.specEnergy >= CLAW_SPEC_COST ? [a.clicks.toggleSpec()] : [];
-  yield* a.send(...switchTo(a, loadout), ...armSpec, a.clicks.attack(npc, { standIn: false }));
-  let call = a.game.attackCall;
+  const lit = () => a.me.weapon === WEAPONS[loadout] && a.me.specArmed;
+  const armSpec = () =>
+    specLeft() && !lit() && landsBeforeCallChange(a, LANDS_WITHIN.claws) ? [a.clicks.toggleSpec()] : [];
+  const holding = () =>
+    holdOverCallChange && !landsBeforeCallChange(a, landingTicks(a, loadout, npc, lit() || specLeft()));
+  const attack = () => (holding() ? [] : [a.clicks.attack(npc, { standIn: false })]);
+  let style = call();
+  yield* a.send(...switchTo(a, loadout, style), ...armSpec(), ...attack());
   while (!isGone(a, npc) && !done()) {
-    if (a.game.attackCall !== call) {
-      call = a.game.attackCall;
-      yield* a.send(...switchTo(a, loadout), a.clicks.attack(npc, { standIn: false }));
+    if (call() !== style) {
+      style = call();
+      yield* a.send(...switchTo(a, loadout, style), ...armSpec(), ...attack());
+    } else if (holding() !== a.me.idle) {
+      // stops a swing that would land after the call change, or resumes once it can't
+      yield* a.send(holding() ? a.clicks.walk(a.me.position) : a.clicks.attack(npc, { standIn: false }));
     } else {
-      yield* a.wait();
+      const arm = a.me.weapon === WEAPONS[loadout] ? armSpec() : [];
+      yield* arm.length > 0 ? a.send(...arm) : a.wait();
     }
   }
 }
 
 /** Fights fighters and rangers with real attacks, by the plan. */
 export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptSteps {
-  const { done = () => false, prefer, loadout = () => "bow", spec = () => false, home } = plan;
+  const { done = () => false, prefer, loadout = () => "bow", spec = () => false, home, call } = plan;
   while (!done()) {
     const npc = nextTarget(a, prefer);
     if (npc === undefined) {
@@ -108,7 +165,8 @@ export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptStep
       yield* walkHome ? a.send(a.clicks.walk(home)) : a.wait();
     } else {
       const preferredUp = () => npc.kind !== prefer && nextTarget(a, prefer)?.kind === prefer;
-      yield* fightOne(a, npc, { loadout: loadout(npc), spec: spec(npc), done: () => done() || preferredUp() });
+      const fight = { loadout: loadout(npc), spec: spec(npc), done: () => done() || preferredUp() };
+      yield* fightOne(a, npc, call === undefined ? fight : { ...fight, call });
     }
   }
 }

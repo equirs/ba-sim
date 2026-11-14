@@ -165,6 +165,11 @@ export class Timeline {
    * Starts the wave over with no history, with the team and playing the seat given. A team with scripts plays out
    * first, so the timeline reaches the wave's end. Returns that playthrough's recording.
    */
+  /** The settings the wave plays with, e.g. to replay it in a dev tool. */
+  get settings(): GameOptions {
+    return this.options;
+  }
+
   restart(options: GameOptions, team: Team = {}, seat: Seat = "defender"): Recording | null {
     this.options = options;
     this.scrollOrder = team.scrollOrder ?? "AAHCD";

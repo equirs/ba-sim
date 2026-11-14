@@ -1,0 +1,185 @@
+import {
+  teammateScript,
+  tile,
+  type Command,
+  type EggColor,
+  type ItemKind,
+  type PlayerApi,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
+import { defenderLateToWestCannon, fireWhenReady } from "ba-sim/strats";
+import {
+  COLLECTOR_CONVERTER,
+  EAST_HOPPER,
+  EAST_LAUNCHER,
+  RUN_UP_WEST_START,
+  WEST_HOPPER,
+  WEST_LAUNCHER,
+  WEST_MOVEMENT_END,
+} from "ba-sim/tiles";
+
+const BY_FIGHTER_SPAWN = tile(25, 46);
+const SEARCH_RADIUS = 8;
+// leaves time to load and reach the launcher before the shot
+const GIVE_UP_ON_EGGS = 24.0;
+// the latest convert that still loads in time for the 36.0 shot (user)
+const CONVERT_BY = 26.4;
+const TICK = 0.6;
+// a spare tick on the run to the converter, whose path isn't straight
+const SPARE_TICKS = 1;
+// the tile beside a dying fighter where its eggs of the color most often drop, 2 times in 3 (user)
+const EGG_SIDES: Record<string, Tile> = { "red-egg": tile(1, 1), "green-egg": tile(0, -1), "blue-egg": tile(1, -1) };
+// both land on a runner spawning that tick
+const RED_SHOTS = [30.0, 36.0];
+const BLUE_SHOT = 27.0;
+const GREEN_SHOT = 36.0;
+// when the defender is on the west cannon tile if it shoots at 36.0
+const DEFENDER_CHECK = 34.8;
+
+const distanceFrom =
+  ({ x, y }: Tile) =>
+  (spot: Tile) =>
+    Math.max(Math.abs(spot.x - x), Math.abs(spot.y - y));
+
+function nearestCalledEgg(c: PlayerApi, color: string): Tile | undefined {
+  const { x, y } = c.me.position;
+  const spots: Tile[] = [];
+  for (let dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
+    for (let dy = -SEARCH_RADIUS; dy <= SEARCH_RADIUS; dy++) {
+      const spot = tile(x + dx, y + dy);
+      if (c.game.groundAt(spot).some(({ kind }) => kind === color)) {
+        spots.push(spot);
+      }
+    }
+  }
+  const distance = distanceFrom(c.me.position);
+  return spots.sort((p, q) => distance(p) - distance(q))[0];
+}
+
+// the tile beside the nearest dying fighter where its eggs of the color most often drop
+function eggSideOfDyingFighter(c: PlayerApi, color: string): Tile | undefined {
+  const distance = distanceFrom(c.me.position);
+  const dying = c.game.combatNpcs
+    .filter((npc) => npc.kind === "fighter" && npc.dying && distance(npc.position) <= SEARCH_RADIUS)
+    .sort((p, q) => distance(p.position) - distance(q.position))[0];
+  const side = EGG_SIDES[color]!;
+  return dying === undefined ? undefined : tile(dying.position.x + side.x, dying.position.y + side.y);
+}
+
+// the click that heads for an egg, or for the likeliest egg tile of a dying fighter, or null to wait
+function nextEggClick(c: PlayerApi, color: ItemKind, heading: Tile | undefined): { click: Command; to?: Tile } | null {
+  const spot = nearestCalledEgg(c, color);
+  const distance = distanceFrom(c.me.position);
+  if (spot !== undefined) {
+    return heading === undefined || distance(spot) < distance(heading)
+      ? { click: c.clicks.take(spot, color), to: spot }
+      : null;
+  }
+  const eggSide = heading === undefined ? eggSideOfDyingFighter(c, color) : undefined;
+  if (eggSide !== undefined && distance(eggSide) > 0 && c.game.isWalkable(eggSide)) {
+    return { click: c.clicks.walk(eggSide) };
+  }
+  return null;
+}
+
+// takes eggs of the first call dropped by dying fighters and rangers into the bag, turning to eggs that drop closer.
+// Waits for eggs beside a dying fighter, where they most likely drop.
+function* takeEggs(c: PlayerApi, wanted: number, done: () => boolean): ScriptSteps {
+  const color = c.game.eggCall;
+  let heading: Tile | undefined;
+  let bagged = c.me.bagEggs;
+  while (c.me.bagEggs < wanted && !done()) {
+    if (c.me.bagEggs > bagged || c.me.idle) {
+      heading = undefined;
+      bagged = c.me.bagEggs;
+    }
+    const next = nextEggClick(c, color, heading);
+    if (next === null) {
+      yield* c.wait();
+    } else {
+      heading = next.to ?? heading;
+      yield* c.send(next.click);
+    }
+  }
+}
+
+// leaves while a run to the converter still converts by 26.4
+function convertDeadline(c: PlayerApi): boolean {
+  const ticks = Math.ceil(distanceFrom(c.me.position)(COLLECTOR_CONVERTER) / 2) + 1 + SPARE_TICKS;
+  return c.time + ticks * TICK >= CONVERT_BY;
+}
+
+function* loadAndOpen(c: PlayerApi, hopper: Tile, launcher: Tile, color: EggColor): ScriptSteps {
+  yield* c.send(c.clicks.loadHopper(hopper));
+  yield* c.send(c.clicks.emptyBag());
+  yield* c.waitUntil(() => c.game.eggsLoaded(color) > 0 || c.me.idle);
+  yield* c.send(c.clicks.openLauncher(launcher));
+}
+
+// stops a west 6s runner a tile short of its west movement, then makes way at 10.8
+function* blockWestRunner(c: PlayerApi): ScriptSteps {
+  yield* c.waitUntilTime(3.0);
+  yield* c.send(c.clicks.walk(tile(25, 47)));
+  // known once it moves at 9.0, which still leaves time to reach the tile first
+  if ((yield* c.firstMovementOf(1)) === "west") {
+    yield* c.send(c.clicks.walk(WEST_MOVEMENT_END));
+    yield* c.waitUntilTime(10.8);
+  }
+  yield* c.send(c.clicks.walk(BY_FIGHTER_SPAWN));
+}
+
+// 4 reds into the west cannon, for the collector's and defender's shots at 30.0 and 36.0
+function* westCannonRed(c: PlayerApi): ScriptSteps {
+  yield* c.waitUntilTime(3.0);
+  yield* c.send(c.clicks.walk(BY_FIGHTER_SPAWN));
+  yield* takeEggs(c, 4, () => c.time >= GIVE_UP_ON_EGGS);
+  yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "red");
+  for (const shot of RED_SHOTS) {
+    yield* c.waitUntilTime(shot);
+    yield* fireWhenReady(c, "red", "runner");
+  }
+}
+
+// converts greens into reds by 26.4 and shoots one from the west cannon at 36.0
+function* convertedRed(c: PlayerApi): ScriptSteps {
+  yield* blockWestRunner(c);
+  yield* takeEggs(c, 8, () => convertDeadline(c));
+  yield* c.send(c.clicks.emptyBag());
+  yield* c.send(c.clicks.convertEggs());
+  yield* c.waitUntil(() => c.me.count("red-egg") > 0 || (c.me.idle && c.me.count("green-egg") === 0));
+  yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "red");
+  // a late defender shoots a tick late, so the shots land together (user)
+  yield* c.waitUntilTime(DEFENDER_CHECK);
+  const late = defenderLateToWestCannon(c);
+  yield* c.waitUntilTime(late ? GREEN_SHOT + TICK : GREEN_SHOT);
+  yield* fireWhenReady(c, "red", "runner");
+}
+
+// 1 blue from the east cannon at 27.0
+function* eastCannonBlue(c: PlayerApi): ScriptSteps {
+  yield* blockWestRunner(c);
+  yield* takeEggs(c, 1, () => c.time >= GIVE_UP_ON_EGGS);
+  yield* loadAndOpen(c, EAST_HOPPER, EAST_LAUNCHER, "blue");
+  yield* c.waitUntilTime(BLUE_SHOT);
+  yield* c.send(c.clicks.fire("blue", "runner"));
+}
+
+/**
+ * Runs up the west side and takes eggs from dying fighters and rangers. Red loads 4 into the west cannon and shoots
+ * runners spawning at 30.0 and 36.0 with the defender. Green and blue block a west 6s runner first. Green converts its
+ * eggs into reds by 26.4 and shoots a runner from the west cannon at 36.0. Blue loads 1 into the east cannon and shoots
+ * a runner at 27.0.
+ */
+export default teammateScript({
+  id: "w3-earlies-coll",
+  name: "W3 earlies coll",
+  role: "collector",
+  waves: [3],
+  *run(c) {
+    c.keepCalling();
+    yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
+    const methods = { "red-egg": westCannonRed, "green-egg": convertedRed, "blue-egg": eastCannonBlue };
+    yield* methods[c.game.eggCall](c);
+  },
+});

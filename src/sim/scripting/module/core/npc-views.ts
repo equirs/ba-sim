@@ -1,4 +1,4 @@
-import type { Direction, ItemView, Tile } from "./api";
+import type { Direction, ItemView, Slot, Tile } from "./api";
 
 export interface RunnerView {
   /** The spawn order, from 1. */
@@ -9,6 +9,11 @@ export interface RunnerView {
   readonly target: ItemView | null;
   /** The tick of the runner's 10-tick cycle, from 1 on the tick it spawns. */
   readonly cycleTick: number;
+  /**
+   * The count that sets the cycle ticks the runner searches for food on: 1 on tick 4, 2 on ticks 2 and 5, 3 on ticks 3
+   * and 6. It goes up by one at each cycle's start while a player renders the runner, back to 1 after 3.
+   */
+  readonly movementCount: number;
   readonly dying: boolean;
   /** Whether a blue egg's stun holds it this tick. */
   readonly stunned: boolean;
@@ -22,6 +27,16 @@ export interface RunnerView {
 
 export type CombatKind = "fighter" | "ranger";
 
+/** A hitsplat from a player's attack on a fighter or ranger. A wrong-style hit shows 0, and a right one never does. */
+export interface HitsplatView {
+  readonly damage: number;
+  readonly landedOn: number;
+  /** The attacker's slot. */
+  readonly by: Slot;
+  /** The tick the attack started, which the attacker's animation shows. */
+  readonly attackedOn: number;
+}
+
 /** A penance fighter or ranger. */
 export interface CombatNpcView {
   readonly kind: CombatKind;
@@ -32,6 +47,9 @@ export interface CombatNpcView {
   readonly dying: boolean;
   /** Whether a blue egg's stun holds it this tick. */
   readonly stunned: boolean;
+  /** The splats of players' attacks, oldest first. */
+  readonly hitsplats: readonly HitsplatView[];
+  readonly spawnedOn: number;
 }
 
 /** A penance healer's target: a player's tile, or a runner by its spawn order. */

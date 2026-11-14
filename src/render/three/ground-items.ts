@@ -37,6 +37,10 @@ const ITEM_MODELS: Partial<Record<ItemKind, CacheModelName>> = {
   worms: "worms",
   logs: "logs",
   hammer: "hammer",
+  "kebbit-claws": "kebbitClaws",
+  "black-dhide-vambraces": "blackDhideVambraces",
+  tinderbox: "tinderbox",
+  "jogre-bones": "jogreBones",
 };
 
 /**

@@ -5,6 +5,7 @@ import type { TrapName } from "../commands";
 import type { Game, Role } from "../game";
 import type { GroundItem } from "../ground-items";
 import type { Healer, HealerTarget } from "../healers/healer";
+import type { Hit } from "../hits";
 import { nextDestination } from "../healers/healer-ai";
 import type { AttackStyle } from "../calls";
 import type { EggItem, Food, ItemKind, PoisonFood, WeaponKind } from "../items";
@@ -16,7 +17,15 @@ import type { Slot } from "../scroll-order";
 import type { Trap } from "../trap";
 import { tile, type Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
-import type { HealerTargetView, HealerView, ItemView, RunnerView, TeammateView, TrapView } from "./module/core/api";
+import type {
+  HealerTargetView,
+  HealerView,
+  HitsplatView,
+  ItemView,
+  RunnerView,
+  TeammateView,
+  TrapView,
+} from "./module/core/api";
 
 /** A player in the scroll order. */
 export interface TeamMember {
@@ -87,14 +96,23 @@ export class GameView implements BaSim.GameView {
 
   get combatNpcs(): CombatNpcView[] {
     const { fighter, ranger } = this.#game.combat;
-    return [...fighter.list, ...ranger.list].map(({ kind, id, position, hitpoints, dying, stun }) => ({
+    return [...fighter.list, ...ranger.list].map(({ kind, id, position, hitpoints, dying, stun, hits, spawnedOn }) => ({
       kind,
       id,
       position,
       hitpoints,
       dying,
       stunned: stun.holds(this.#game.ticks),
+      hitsplats: hits.flatMap((hit) => this.#hitsplat(hit)),
+      spawnedOn,
     }));
+  }
+
+  #hitsplat({ amount, tick, by, attackedOn }: Hit): HitsplatView[] {
+    const member = this.#team.find(({ player }) => player === by);
+    return member === undefined || attackedOn === undefined
+      ? []
+      : [{ damage: amount, landedOn: tick, by: member.slot, attackedOn }];
   }
 
   get healersKilled(): number {
@@ -136,11 +154,11 @@ export class GameView implements BaSim.GameView {
     if (member === undefined) {
       throw new Error(`No player in slot ${slot}`);
     }
-    return viewTeammate(member);
+    return viewTeammate(member, this.#game.ticks);
   }
 
   players(role: Role): TeammateView[] {
-    return this.#team.filter((member) => member.role === role).map(viewTeammate);
+    return this.#team.filter((member) => member.role === role).map((member) => viewTeammate(member, this.#game.ticks));
   }
 
   isWalkable(at: Tile): boolean {
@@ -155,10 +173,16 @@ export class GameView implements BaSim.GameView {
 export class PlayerView implements BaSim.PlayerView {
   readonly #player: Player;
   readonly #slot: Slot;
+  readonly #game: Game;
 
-  constructor(player: Player, slot: Slot) {
+  constructor(game: Game, player: Player, slot: Slot) {
+    this.#game = game;
     this.#player = player;
     this.#slot = slot;
+  }
+
+  get hitsplats(): BaSim.PlayerHitsplatView[] {
+    return landedSplats(this.#player, this.#game.ticks);
   }
 
   get slot(): Slot {
@@ -215,7 +239,14 @@ export class PlayerView implements BaSim.PlayerView {
   }
 }
 
-function viewTeammate({ slot, role, name, player }: TeamMember): TeammateView {
+/** Returns the splats that landed by the tick. */
+export function landedSplats({ hitsplats }: Player, tick: number): BaSim.PlayerHitsplatView[] {
+  return hitsplats
+    .filter(({ landsOn }) => landsOn <= tick)
+    .map(({ damage, landsOn }) => ({ damage, landedOn: landsOn }));
+}
+
+function viewTeammate({ slot, role, name, player }: TeamMember, tick: number): TeammateView {
   const { destination } = player;
   return {
     slot,
@@ -224,6 +255,7 @@ function viewTeammate({ slot, role, name, player }: TeamMember): TeammateView {
     position: copyTile(player.position),
     destination: destination === null ? null : copyTile(destination),
     idle: isIdle(player),
+    hitsplats: landedSplats(player, tick),
   };
 }
 
@@ -238,6 +270,7 @@ function viewRunner(game: Game, runner: Runner): RunnerView {
     destination: copyTile(runner.destination),
     target: runner.target === null ? null : viewItem(runner.target),
     cycleTick: runner.cycleTick,
+    movementCount: runner.movementCount,
     ticksStandingStill: runner.ticksStandingStill,
     dying: runner.dying,
     stunned: runner.stun.holds(game.ticks),

@@ -36,7 +36,9 @@ export class TimelineControls {
     required(root, "[data-timeline=back]").addEventListener("click", () => this.step(-1));
     required(root, "[data-timeline=forward]").addEventListener("click", () => this.step(1));
     const copy = required<HTMLButtonElement>(root, "[data-timeline=copy-script]");
-    copy.addEventListener("click", () => void copyScript(copy, timeline));
+    copy.addEventListener("click", () => void copyText(copy, () => timeline.scriptSource()));
+    const copySettings = required<HTMLButtonElement>(root, "[data-timeline=copy-settings]");
+    copySettings.addEventListener("click", () => void copyText(copySettings, () => JSON.stringify(timeline.settings)));
     this.scrubber.addEventListener("input", () => {
       this.pause();
       timeline.seek(Number(this.scrubber.value));
@@ -117,14 +119,14 @@ export function tickLabel(tick: number, display: TickDisplay): string {
 // how long the copy button shows the result
 const COPIED_MS = 1500;
 
-async function copyScript(button: HTMLButtonElement, timeline: Timeline): Promise<void> {
+async function copyText(button: HTMLButtonElement, text: () => string): Promise<void> {
   const label = button.textContent;
   try {
-    await navigator.clipboard.writeText(timeline.scriptSource());
+    await navigator.clipboard.writeText(text());
     button.textContent = "Copied";
   } catch (error) {
     // e.g. a page served over plain HTTP from another machine, which has no clipboard access
-    console.error("Copying the script failed", error);
+    console.error("Copying failed", error);
     button.textContent = "Copy failed";
   }
   setTimeout(() => (button.textContent = label), COPIED_MS);

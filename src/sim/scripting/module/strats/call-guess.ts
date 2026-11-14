@@ -1,0 +1,51 @@
+import type { AttackStyle, PlayerApi, Slot } from "../core/api";
+
+const GUESS_ORDER: readonly AttackStyle[] = ["accurate", "aggressive", "defensive", "controlled"];
+const TICK_SECONDS = 0.6;
+
+/** An attacker's guess at a changed call, which it attacks in from its click on. */
+export interface CallGuess {
+  readonly by: Slot;
+  /** The wave time of the click, e.g. 30.0. */
+  readonly clickedAt: number;
+}
+
+/** Returns the styles a call can change to, in the order attackers guess them. */
+export function guessOrder(previous: AttackStyle): AttackStyle[] {
+  return GUESS_ORDER.filter((style) => style !== previous);
+}
+
+/**
+ * Returns a reader of the changed call, which finds it from the splats of the guesses without reading the call. The
+ * nth guess takes the nth style of {@link guessOrder}. A splat above 0 shows a right guess, and a 0 or the attacker's
+ * recoil a wrong one, so with every guess wrong the style none took is left. Read it every tick, since splats leave with their npc.
+ */
+export function readCallFromGuesses(
+  a: PlayerApi,
+  previous: AttackStyle,
+  guesses: readonly CallGuess[],
+): () => AttackStyle | null {
+  const styles = guessOrder(previous);
+  let known: AttackStyle | null = null;
+  return () => {
+    if (known !== null) {
+      return known;
+    }
+    const splats = a.game.combatNpcs.flatMap(({ hitsplats }) => hitsplats);
+    let left = styles;
+    guesses.forEach(({ by, clickedAt }, i) => {
+      // the click applies a tick later
+      const from = Math.round(clickedAt / TICK_SECONDS) + 1;
+      const results = splats.filter((splat) => splat.by === by && splat.attackedOn >= from);
+      // a wrong attack recoils on the attacker a tick after it starts, before its 0 lands
+      const recoiled = a.game.player(by).hitsplats.some(({ landedOn }) => landedOn > from);
+      if (results.some(({ damage }) => damage > 0)) {
+        left = [styles[i]!];
+      } else if (recoiled || results.length > 0) {
+        left = left.filter((style) => style !== styles[i]);
+      }
+    });
+    known = left.length === 1 ? left[0]! : null;
+    return known;
+  };
+}

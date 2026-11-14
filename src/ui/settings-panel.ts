@@ -208,6 +208,7 @@ export function readOptions(root: HTMLElement): GameOptions {
     wave: Number(required<HTMLSelectElement>(root, "[data-setting=wave]").value),
     seed: readSeed(required<HTMLInputElement>(root, "[data-setting=seed]")),
     hammerEquipped: required<HTMLInputElement>(root, "[data-setting=hammer]").checked,
+    bonesKit: required<HTMLInputElement>(root, "[data-setting=bones-kit]").checked,
     attackersPotted: required<HTMLInputElement>(root, "[data-setting=attackers-potted]").checked,
     alwaysMaxHit: required<HTMLInputElement>(root, "[data-setting=always-max-hit]").checked,
     defenderLevel: Number(required<HTMLSelectElement>(root, "[data-setting=level]").value),

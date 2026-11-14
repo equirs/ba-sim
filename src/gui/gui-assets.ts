@@ -1,4 +1,4 @@
-import { ARMOUR, ARROWS, WEAPONS, type ItemKind } from "../sim/items";
+import { ARMOUR, ARROWS, BONES_KIT, WEAPONS, type ItemKind } from "../sim/items";
 import { arenaRegion } from "../sim/map/arenas";
 import { BitmapFont, type FontExport } from "./bitmap-font";
 import { LAUNCHER_MODEL_LAYERS } from "./egg-launcher-layout";
@@ -28,6 +28,7 @@ const ITEMS: readonly ItemKind[] = [
   "collection-bag",
   ...WEAPONS,
   ...ARMOUR,
+  ...BONES_KIT,
 ];
 // the arenas of waves 1-9 and wave 10, whose minimaps the minimap export writes
 const MINIMAP_REGIONS = [arenaRegion(1), arenaRegion(10)];

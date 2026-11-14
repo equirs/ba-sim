@@ -1,5 +1,5 @@
 import type { ForcedCalls } from "../calls";
-import type { Game } from "../game";
+import type { Game, GameOptions } from "../game";
 import type { HealerControl } from "../healers/healer-control";
 import type { PidOrder } from "../pid";
 import { runnerCounts } from "../waves";
@@ -19,6 +19,11 @@ export interface SweepOptions extends Team {
   readonly pidOrder?: PidOrder;
   readonly spawnCombatNpcs?: boolean;
   readonly forcedCalls?: ForcedCalls;
+  readonly bonesKit?: boolean;
+  /** Whether the attackers start the wave potted. */
+  readonly attackersPotted?: boolean;
+  /** Game settings that override the rest, e.g. the UI's copied settings to replay its wave. */
+  readonly game?: Partial<GameOptions>;
 }
 
 export interface SweepResult {
@@ -100,6 +105,9 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
       ...(options.pidOrder === undefined ? {} : { pidOrder: options.pidOrder }),
       ...(options.spawnCombatNpcs === undefined ? {} : { spawnCombatNpcs: options.spawnCombatNpcs }),
       ...(options.forcedCalls === undefined ? {} : { forcedCalls: options.forcedCalls }),
+      ...(options.bonesKit === undefined ? {} : { bonesKit: options.bonesKit }),
+      ...(options.attackersPotted === undefined ? {} : { attackersPotted: options.attackersPotted }),
+      ...options.game,
     },
     teamPlays(options),
     options.scrollOrder,

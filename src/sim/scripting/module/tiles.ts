@@ -22,6 +22,10 @@ export const EAST_HOPPER = tile(41, 34);
 /** Where healers spawn on waves 1-9. */
 export const HEALER_SPAWN = tile(42, 45);
 /** Where the west and east logs spawn on waves 1-9. */
+export const COLLECTOR_CONVERTER = tile(36, 14);
+/** Where fighters and rangers spawn (75 of 76 and 36 of 43 logged spawns). */
+export const FIGHTER_SPAWN = tile(24, 47);
+export const RANGER_SPAWN = tile(18, 45);
 export const WEST_LOGS = tile(28, 47);
 export const EAST_LOGS = tile(29, 46);
 

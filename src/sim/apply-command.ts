@@ -9,6 +9,8 @@ import { answerDestroyConfirm, closeDestroyConfirm } from "./destroy-confirm";
 import type { Game } from "./game";
 import { alch } from "./healer-actions";
 import { NOTHING_INTERESTING, startInteraction } from "./interactions";
+import type { ItemKind } from "./items";
+import { burnBones, useClawsOnVambraces } from "./jogre-bones";
 import type { Player } from "./player";
 import { STALLS, stallTicks, type StallName } from "./stalls";
 import { EMOTE_STALL_TICKS } from "./timings";
@@ -128,7 +130,17 @@ function applyItemCommand(game: Game, player: Player, command: ItemCommand): voi
 }
 
 function useItemOnItem(game: Game, player: Player, { from, to }: Extract<Command, { type: "use-item" }>): void {
-  if (player.inventory.slots[from] && player.inventory.slots[to]) {
+  const used = player.inventory.slots[from];
+  const on = player.inventory.slots[to];
+  if (!used || !on) {
+    return;
+  }
+  const pair = (a: ItemKind, b: ItemKind) => (used === a && on === b) || (used === b && on === a);
+  if (pair("kebbit-claws", "black-dhide-vambraces")) {
+    useClawsOnVambraces(game, player);
+  } else if (pair("tinderbox", "jogre-bones")) {
+    burnBones(game, player);
+  } else {
     game.message(NOTHING_INTERESTING, player);
   }
 }

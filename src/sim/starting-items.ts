@@ -2,11 +2,11 @@ import type { GearKind } from "./items";
 import type { Role } from "./game";
 import type { Player } from "./player";
 
-// the user's attacker loadout for now: melee neck and ring worn with the ranged void set
+// the user's attacker loadout for now: the ranged neck and the melee ring worn with the ranged void set
 const ATTACKER_WORN: readonly GearKind[] = [
   "void-ranger-helm",
   "infernal-max-cape",
-  "amulet-of-rancour",
+  "necklace-of-rupture",
   "3rd-age-bow",
   "elite-void-top",
   "elite-void-robe",
@@ -22,6 +22,7 @@ const ATTACKER_CARRIED: readonly GearKind[] = [
   "venator-bow",
   "void-melee-helm",
   "toxic-blowpipe",
+  "amulet-of-rancour",
 ];
 
 /** Gives a teammate the items their role starts the wave with. */

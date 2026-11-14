@@ -21,6 +21,9 @@ import {
 } from "./rolls";
 import { attackSpeed, calledStyleOf, isRanged, styleOf, WEAPONS, type WeaponStyle } from "./weapons";
 
+// a wrong-style attack splats the attacker for 2 a tick after it starts, before its hit lands (wiki, user)
+const WRONG_STYLE_RECOIL = 2;
+
 const NO_AMMO = "There is no ammo left in your quiver.";
 // venator bounces reach this far from the npc they leave
 const BOUNCE_RANGE = 2;
@@ -68,9 +71,14 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
   const answers =
     ownAmmo === true ? null : ammo !== null && isRanged(weapon) ? ARROW_CALLS[ammo] : calledStyleOf(style.stance)!;
   for (const { npc: hit, damage, delay } of swings) {
-    game.attacks.add({ npc: hit, by: player, damage, style: answers, landsOn: game.ticks + delay + 1 });
-    // the experience follows the call as it stands now, though the hit reads the call as it lands
-    gainXp(game, player, Math.min(dealtDamage({ damage, style: answers }, game.attackCall), hit.hitpoints), style);
+    const landsOn = game.ticks + delay + 1;
+    game.attacks.add({ npc: hit, by: player, damage, style: answers, attackedOn: game.ticks, landsOn });
+    // the hit reads the call as it lands, so one landing after a call change grants nothing (user: no xp drop)
+    const dealt = dealtDamage({ damage, style: answers }, game.attackCallOn(landsOn));
+    gainXp(game, player, Math.min(dealt, hit.hitpoints), style);
+  }
+  if (answers !== game.attackCall) {
+    player.hitsplats.push({ damage: WRONG_STYLE_RECOIL, landsOn: game.ticks + 1 });
   }
   player.attackReadyOn = game.ticks + attackSpeed(weapon, style);
   player.animation = { kind: attack.spec ? "spec" : "attack", tick: game.ticks };

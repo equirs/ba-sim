@@ -84,6 +84,12 @@ export class Clicks implements BaSim.Clicks {
     return { type: "attack-style", button };
   }
 
+  use(item: ItemKind, on: ItemKind): Command[] {
+    const from = this.#player.inventory.slots.indexOf(item);
+    const to = this.#player.inventory.slots.indexOf(on);
+    return from === -1 || to === -1 ? [] : [{ type: "use-item", from, to }];
+  }
+
   toggleSpec(): Command {
     return { type: "toggle-spec" };
   }

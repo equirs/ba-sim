@@ -12,7 +12,7 @@ import { Healer } from "./healers/healer";
 import { tickHealer } from "./healers/healer-ai";
 import type { HealerControl } from "./healers/healer-control";
 import { Healers } from "./healers/healers";
-import { type EggItem, type Food, type PoisonFood } from "./items";
+import { BONES_KIT, BONES_KIT_SLOTS, type EggItem, type Food, type PoisonFood } from "./items";
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
 import { NpcView, ZoneEntries } from "./npc-view";
@@ -62,6 +62,8 @@ export interface GameOptions {
   readonly forcedCalls?: ForcedCalls;
   /** Whether the main started the wave within 4 ticks, which leaves tick 0 without a call. On by default. */
   readonly quickStart?: boolean;
+  /** Whether the defender brings the jogre bones step's items, which take inventory slots from food. */
+  readonly bonesKit?: boolean;
 }
 
 /** The roles a Barbarian Assault team plays. */
@@ -135,6 +137,8 @@ export class Game {
   eggCall: EggItem;
   /** The style called for the attackers. */
   attackCall: AttackStyle;
+  /** The tick the calls last changed, which the wave's start counts as. */
+  private callChangedOn = 0;
   /** The players' hits on their way to fighters and rangers. */
   readonly attacks: AttackHits;
   /** What players told their partners by horn since the call change. */
@@ -173,6 +177,9 @@ export class Game {
     // every scroll order lists the defender last
     const defender = new Player(this.layout.startSlots[4]);
     defender.inventory.add("horn");
+    if (options.bonesKit === true) {
+      BONES_KIT.forEach((kind) => defender.inventory.put(BONES_KIT_SLOTS[kind], kind));
+    }
     this.participants = [{ player: defender, role: "defender", controller, scroller: false, name: "Defender" }];
     this.runners = new Runners(options.spawnRunners === false ? NO_PENANCE : runnerCounts(options.wave));
     const healerTotals = healerCounts(options.wave);
@@ -180,6 +187,11 @@ export class Game {
     this.spawnLogs();
     this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
     this.announce(`---- Wave: ${options.wave} ----`);
+  }
+
+  /** Returns the attack call in force on a coming tick, e.g. when a hit lands, as far as the stalls so far tell. */
+  attackCallOn(tick: number): AttackStyle {
+    return this.schedule.callChangesBetween(this.callChangedOn, tick) ? this.calls.attacker.peek() : this.attackCall;
   }
 
   /** Whether the wave has a call yet. */
@@ -267,6 +279,7 @@ export class Game {
     }
     const { spawn, callChange } = this.schedule.advance(this.ticks);
     if (callChange) {
+      this.callChangedOn = this.ticks;
       this.call = this.calls.defender.next();
       this.poisonCall = this.calls.healer.next();
       this.eggCall = this.calls.collector.next();
