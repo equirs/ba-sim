@@ -194,6 +194,11 @@ body {
   background: var(--panel);
 }
 
+/* a double click toggles a section twice, and shouldn't also select its header */
+summary {
+  user-select: none;
+}
+
 .plugin summary {
   cursor: pointer;
 }
