@@ -68,7 +68,9 @@ export function drawOverheadChat(
   const font = assets.fonts.bold12;
   const players = [...anchors.keys()].sort((a, b) => Number(a === viewer) - Number(b === viewer));
   const shown = players.flatMap((player) => {
-    const said = messages.filter((message) => message.from === player && message.tick <= ticks).at(-1);
+    const said = messages
+      .filter(({ from, channel, tick }) => from === player && channel !== "friends" && tick <= ticks)
+      .at(-1);
     const anchor = anchors.get(player)!;
     const showing = said !== undefined && (ticks - said.tick) * CYCLES_PER_TICK < CHAT_CYCLES;
     // the client lays text out on whole pixels, and a fractional pen garbles the unsmoothed glyphs

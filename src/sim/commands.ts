@@ -1,3 +1,4 @@
+import type { ChatChannel } from "./chat";
 import type { CombatKind } from "./combat-npcs/combat-npc";
 import type { EggColor } from "./cannon/cannon";
 import type { EggAim } from "./cannon/egg-targets";
@@ -88,6 +89,7 @@ export type Command =
   | { readonly type: "attack-style"; readonly button: number }
   /** Tells the partner a call with the role's horn. */
   | { readonly type: "tell"; readonly call: HornCall }
+  | { readonly type: "chat"; readonly channel: ChatChannel; readonly text: string }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" }

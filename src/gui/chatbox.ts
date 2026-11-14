@@ -1,5 +1,7 @@
 import type { Point } from "../render/camera";
+import { FRIENDS_CHAT } from "../sim/chat";
 import type { GameMessage } from "../sim/game";
+import type { Player } from "../sim/player";
 import { waveStamp } from "../sim/schedule";
 import type { TextRun } from "./bitmap-font";
 import { chatRuns } from "./chat-text";
@@ -42,12 +44,14 @@ const DIVIDER_Y = FRAME.y + FRAME.height - 16;
 // the slot for interfaces opened in the chatbox (162.567), centered over the chat
 const MODAL = { width: 479, height: 96 };
 
-/** How the chat draws with and without the transparent chatbox setting, from client scripts 84 and 923. */
+/** How the chat draws with and without the transparent chatbox setting, from client scripts 84, 923 and rebuildchatbox. */
 const STYLES = {
   solid: {
     text: "#000000",
     input: "#0000ff",
     publicChat: "#0000ff",
+    friendsChannel: "#0000ff",
+    friendsChat: "#7f0000",
     shadow: false,
     tabBarAlpha: 1,
     scrollbar: { parts: SCROLLBAR_SPRITES.solid, partAlpha: 1, arrowAlpha: 1 },
@@ -55,8 +59,9 @@ const STYLES = {
   transparent: {
     text: "#ffffff",
     input: "#9070ff",
-    // RuneLite's default for public chat on a transparent chatbox
     publicChat: "#9090ff",
+    friendsChannel: "#9070ff",
+    friendsChat: "#ef5050",
     shadow: true,
     tabBarAlpha: opacity(155),
     scrollbar: { parts: SCROLLBAR_SPRITES.transparent, partAlpha: opacity(235), arrowAlpha: opacity(180) },
@@ -79,6 +84,10 @@ export interface ChatboxFrame {
   readonly messages: readonly GameMessage[];
   /** The name on the input line. */
   readonly name: string;
+  /** The players' names, which their chat shows. */
+  readonly names: ReadonlyMap<Player, string>;
+  /** The text typed so far, which the input line shows. */
+  readonly typed: string;
   readonly pointer: Point | null;
   readonly transparent: boolean;
   /** Whether each message starts with its wave time. */
@@ -136,7 +145,7 @@ export function drawChatbox(canvas: GuiCanvas, frame: ChatboxFrame): void {
 // the frame's messages, input line and scrollbar, with the divider over the input line on a solid chat
 function drawChat(
   canvas: GuiCanvas,
-  { messages, name, messageTimes, scrollbarLeft }: ChatboxFrame,
+  { messages, name, names, typed, messageTimes, scrollbarLeft }: ChatboxFrame,
   style: (typeof STYLES)[keyof typeof STYLES],
 ): void {
   const { ctx, assets, view } = canvas;
@@ -154,13 +163,15 @@ function drawChat(
     .forEach((message, i) => {
       const lineTop = top + LINES.bottom - (i + 1) * LINES.height;
       const runs =
-        message.from === undefined ? chatRuns(message.text, style.text, transparent) : publicRuns(message, name, style);
+        message.from === undefined
+          ? chatRuns(message.text, style.text, transparent)
+          : playerChatRuns(message, names.get(message.from) ?? name, style);
       const timed = messageTimes ? [{ text: `${waveStamp(message.tick)} `, color: style.text }, ...runs] : runs;
       font.draw(ctx, timed, { x: linesX, y: lineTop + font.ascent }, style.shadow);
     });
   const input: TextRun[] = [
     { text: `${name}: `, color: style.text },
-    { text: "*", color: style.input },
+    { text: `${typed}*`, color: style.input },
   ];
   font.draw(ctx, input, { x: FRAME.x, y: top + LINES.bottom + font.ascent }, style.shadow);
   // scrolled to the bottom
@@ -174,8 +185,20 @@ function drawChat(
   });
 }
 
-// the player's own public chat after their name, e.g. "Main attacker: Collector: Red eggs!"
-function publicRuns({ text }: GameMessage, name: string, style: (typeof STYLES)[keyof typeof STYLES]): TextRun[] {
+// a player's chat after their name, e.g. "Main attacker: Collector: Red eggs!" or "[Ba Sim] Healer: t"
+function playerChatRuns(
+  { text, channel }: GameMessage,
+  name: string,
+  style: (typeof STYLES)[keyof typeof STYLES],
+): TextRun[] {
+  if (channel === "friends") {
+    return [
+      { text: "[", color: style.text },
+      { text: FRIENDS_CHAT, color: style.friendsChannel },
+      { text: `] ${name}: `, color: style.text },
+      { text, color: style.friendsChat },
+    ];
+  }
   return [
     { text: `${name}: `, color: style.text },
     { text, color: style.publicChat },

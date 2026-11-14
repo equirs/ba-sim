@@ -71,6 +71,20 @@ export type AttackStyle = "accurate" | "aggressive" | "defensive" | "controlled"
 /** A call a horn tells a partner: the attacker's egg, the collector's style, the healer's food or the defender's poison. */
 export type HornCall = "red-egg" | "green-egg" | "blue-egg" | AttackStyle | Food | PoisonFood;
 
+/** A channel a player types in. Public chat reaches players in render range, and the team shares one friends chat. */
+export type ChatChannel = "public" | "friends";
+
+/** A message a player typed, as the reader's chatbox shows it. */
+export interface ChatMessageView {
+  /** The tick it was sent on. */
+  readonly tick: number;
+  readonly channel: ChatChannel;
+  /** The sender's slot in the scroll order. */
+  readonly from: Slot;
+  readonly role: Role;
+  readonly text: string;
+}
+
 /** The attacker's weapons. */
 export type WeaponKind =
   "3rd-age-bow" | "venator-bow" | "dark-bow" | "magic-shortbow-i" | "dragon-claws" | "toxic-blowpipe";
@@ -387,6 +401,8 @@ export interface Clicks {
   ctrl(click: Command): Command;
   /** Returns a horn call telling the partner the call, which is all the horn does. See {@link PlayerApi.keepCalling}. */
   tell(call: HornCall): Command;
+  /** Returns a typed message, sent to friends chat unless another channel is given. */
+  chat(text: string, channel?: ChatChannel): Command;
 }
 
 /**
@@ -413,9 +429,12 @@ export interface PlayerApi {
   /** The time the Ba Minigame wave timer shows, in seconds. */
   readonly time: number;
   readonly call: Food;
+  /** The typed messages the player's chatbox shows, oldest first: friends chat, and public chat from players in range. */
+  readonly chatMessages: readonly ChatMessageView[];
   /**
    * Tells the partner each call with the role's horn from now on, even after the script ends: at the start and a tick
-   * after each call change. Partners otherwise hear nothing, as with a player who never calls.
+   * after each call change. Partners otherwise hear nothing, as with a player who never calls. A healer who alched the
+   * horn types the call's first letter in friends chat instead (e.g. "t" for tofu, which shows as "T").
    *
    * @example
    * ```ts
@@ -603,6 +622,17 @@ export interface PlayerApi {
    * ```
    */
   emote(): ScriptSteps;
+  /**
+   * Types a message, to friends chat unless another channel is given.
+   *
+   * @example
+   * ```ts
+   * yield* d.chat("ok", "public");
+   * // waits for the healer's call in friends chat, e.g. "t" for tofu
+   * yield* d.waitUntil(() => d.chatMessages.some(({ role, channel }) => role === "healer" && channel === "friends"));
+   * ```
+   */
+  chat(text: string, channel?: ChatChannel): ScriptSteps;
   /**
    * Starts a stall, e.g. a skillcape emote.
    *

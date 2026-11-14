@@ -1,4 +1,5 @@
 import { applyCommand, applyStall } from "./apply-command";
+import { chat } from "./chat";
 import type { Command } from "./commands";
 import { finishActivity } from "./defender-actions";
 import { finishDestroy } from "./destroy-confirm";
@@ -15,18 +16,21 @@ const AT_ONCE: ReadonlySet<Command["type"]> = new Set([
   "swap",
   "stall",
   "empty-bag",
+  "chat",
 ]);
 
 /**
- * Reads the player's clicks. Inventory clicks and stalls apply at once, so drops land where the player stands, and the
- * rest wait for the player's turn.
+ * Reads the player's clicks. Inventory clicks, stalls and chat apply at once, so drops land where the player stands,
+ * and the rest wait for the player's turn. Chat goes out even while the player is busy.
  */
 export function readInput(game: Game, { player, controller, scroller }: Participant): Command[] {
   const commands = controller.takeCommands(game, player);
   finishDestroy(game, player);
   for (const command of commands.filter((each) => AT_ONCE.has(each.type))) {
-    // a stall freezes the player at once, so later clicks are dropped
-    if (player.activity === null) {
+    if (command.type === "chat") {
+      chat(game, player, command.channel, command.text);
+    } else if (player.activity === null) {
+      // a stall freezes the player at once, so later clicks are dropped
       if (command.type === "stall") {
         applyStall(game, player, command.stall, scroller);
       } else {

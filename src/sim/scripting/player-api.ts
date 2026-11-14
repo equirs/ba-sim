@@ -2,7 +2,8 @@ import type { EggColor } from "../cannon/cannon";
 import type { EggAim } from "../cannon/egg-targets";
 import type { Command, Target } from "../commands";
 import type { Game, Role } from "../game";
-import { callToTell } from "../horn-calls";
+import { showsInChatbox, type ChatChannel } from "../chat";
+import { callToTell, HORNS, type HornCall } from "../horn-calls";
 import type { Food, ItemKind } from "../items";
 import type { Player } from "../player";
 import { previewMovement } from "../prediction";
@@ -24,6 +25,8 @@ export interface ScriptNote {
 
 // how long a wait without a limit takes to fail the script, since what it waits for won't happen
 const WAIT_LIMIT = 300;
+// what a healer types in friends chat for the defender's call once the horn is alched (user)
+const CHAT_CALLS: Partial<Record<HornCall, string>> = { tofu: "t", crackers: "c", worms: "w" };
 
 export class PlayerApi implements BaSim.PlayerApi {
   /** Points the script recorded with `note`. */
@@ -39,13 +42,17 @@ export class PlayerApi implements BaSim.PlayerApi {
   readonly #game: Game;
   readonly #player: Player;
   readonly #role: Role;
+  readonly #team: readonly TeamMember[];
   #calling = false;
+  // the call change whose call the seat typed in friends chat, after alching its horn
+  #chattedOn: number | null = null;
 
   /** Takes the team in slot order. */
   constructor(game: Game, me: TeamMember, team: readonly TeamMember[]) {
     this.#game = game;
     this.#player = me.player;
     this.#role = me.role;
+    this.#team = team;
     this.game = new GameView(game, team);
     this.me = new PlayerView(game, me.player, me.slot);
     this.clicks = new Clicks(me.player);
@@ -75,12 +82,36 @@ export class PlayerApi implements BaSim.PlayerApi {
     this.#calling = true;
   }
 
-  /** Returns the horn call the seat owes, if it keeps calling and hasn't told the current call since the change. */
+  get chatMessages(): BaSim.ChatMessageView[] {
+    return this.#game.messages.flatMap((message) => {
+      const sender = this.#team.find(({ player }) => player === message.from);
+      if (message.channel === undefined || sender === undefined || !showsInChatbox(message, this.#player)) {
+        return [];
+      }
+      const { tick, channel, text } = message;
+      return [{ tick, channel, from: sender.slot, role: sender.role, text }];
+    });
+  }
+
+  /**
+   * Returns the call the seat owes, if it keeps calling and hasn't told the current call since the change: by horn, or
+   * in friends chat for a healer who alched the horn.
+   */
   dueCalls(): Command[] {
     const call = callToTell(this.#game, this.#role);
-    return this.#calling && call !== null && this.#game.horns.toldBy(this.#player) !== call
-      ? [this.clicks.tell(call)]
-      : [];
+    if (!this.#calling || call === null || this.#game.horns.toldBy(this.#player) === call) {
+      return [];
+    }
+    if (this.#player.inventory.count(HORNS[this.#role].horn) > 0) {
+      return [this.clicks.tell(call)];
+    }
+    const typed = CHAT_CALLS[call];
+    const changedOn = this.#game.callChangedOn;
+    if (this.#role !== "healer" || typed === undefined || this.#chattedOn === changedOn) {
+      return [];
+    }
+    this.#chattedOn = changedOn;
+    return [this.clicks.chat(typed)];
   }
 
   note(label: string): void {
@@ -171,6 +202,10 @@ export class PlayerApi implements BaSim.PlayerApi {
 
   *emote(): ScriptSteps {
     yield* this.send(this.clicks.emote());
+  }
+
+  *chat(text: string, channel: ChatChannel = "friends"): ScriptSteps {
+    yield* this.send(this.clicks.chat(text, channel));
   }
 
   *stall(name: StallName): ScriptSteps {

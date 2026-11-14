@@ -35,6 +35,7 @@ import { equipmentOptionsAt } from "./equipment-tab";
 import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./side-panel-layout";
 import type { GuiCanvas, Size } from "./gui-canvas";
 import type { GuiFrame, InterfaceClick } from "./gui-frame";
+import { showsInChatbox } from "../sim/chat";
 
 /**
  * Draws the client's interface over the game view in a resizable layout: the click cross, the defender's interface,
@@ -216,11 +217,10 @@ export class ClientGui {
     this.modal = chatModalOf(player);
     const livePointer = this.menu.isOpen ? null : pointer;
     drawChatbox(canvas, {
-      // others' public chat only shows over their heads
-      messages: game.messages.filter(({ to, from }) =>
-        from === undefined ? to === null || to === player : from === player,
-      ),
+      messages: game.messages.filter((message) => showsInChatbox(message, player)),
       name,
+      names: new Map(game.participants.map((seat) => [seat.player, seat.name])),
+      typed: frame.typed,
       pointer: livePointer,
       transparent: this.display.transparentChatbox,
       messageTimes: this.display.showMessageTimes,

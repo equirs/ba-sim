@@ -6,8 +6,8 @@ import { hasLineOfSight } from "../map/line-of-sight";
 import { chebyshev, tile, type Tile } from "../tile";
 import type { Runner } from "./runner";
 
-/** How far a player can be for a runner to still target food. */
-const RENDER_DISTANCE = 15;
+/** How far apart a player and another player or NPC can be for the player to render it, e.g. a runner to target food. */
+export const RENDER_DISTANCE = 15;
 
 // the 3x3 zones around the runner's own zone, in search order: NE, E, SE, N, self, S, NW, W, SW
 const ZONE_ORDER: readonly (readonly [number, number])[] = [

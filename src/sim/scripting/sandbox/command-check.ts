@@ -1,4 +1,5 @@
 import { EGG_COLORS } from "../../cannon/cannon";
+import { MAX_CHAT_LENGTH } from "../../chat";
 import { EQUIPMENT_SLOTS } from "../../combat/gear";
 import type { Command, Target, UseOn } from "../../commands";
 import { HORNS } from "../../horn-calls";
@@ -34,6 +35,10 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   "toggle-spec": () => true,
   "attack-style": (command) => Number.isInteger(command.button),
   tell: (command) => Object.values(HORNS).some(({ calls }) => (calls as readonly unknown[]).includes(command.call)),
+  chat: (command) =>
+    (command.channel === "public" || command.channel === "friends") &&
+    typeof command.text === "string" &&
+    command.text.length <= MAX_CHAT_LENGTH,
   emote: () => true,
   "toggle-run": () => true,
   examine: (command) => ["npc", "object", "item"].includes(command.kind as string) && typeof command.name === "string",

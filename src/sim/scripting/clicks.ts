@@ -1,3 +1,4 @@
+import type { ChatChannel } from "../chat";
 import type { CombatKind } from "../combat-npcs/combat-npc";
 import type { EggColor } from "../cannon/cannon";
 import type { EggAim } from "../cannon/egg-targets";
@@ -66,6 +67,10 @@ export class Clicks implements BaSim.Clicks {
 
   tell(call: HornCall): Command {
     return { type: "tell", call };
+  }
+
+  chat(text: string, channel: ChatChannel = "friends"): Command {
+    return { type: "chat", channel, text };
   }
 
   attack(

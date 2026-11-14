@@ -1,6 +1,7 @@
 // The clicks scripts send, as the "ba-sim" module types them.
 
 import type {
+  ChatChannel,
   EggAim,
   EggColor,
   EquipmentSlot,
@@ -90,6 +91,8 @@ export type Command =
   | { readonly type: "attack-style"; readonly button: number }
   /** Tells the partner a call with the role's horn. */
   | { readonly type: "tell"; readonly call: HornCall }
+  /** Types a message in the channel, applied at once even while the player is busy. */
+  | { readonly type: "chat"; readonly channel: ChatChannel; readonly text: string }
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" }

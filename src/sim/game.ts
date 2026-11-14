@@ -1,3 +1,4 @@
+import type { ChatChannel } from "./chat";
 import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
 import type { XpGain } from "./combat/xp";
 import { waveCalls, type AttackStyle, type ForcedCalls, type WaveCalls } from "./calls";
@@ -86,8 +87,12 @@ export interface GameMessage {
   readonly text: string;
   /** The only player who sees the message, if it isn't for everyone. */
   readonly to: Player | null;
-  /** The player who said it, for public chat, which shows over their head. */
+  /** The player who said it. Public chat and horn calls show over their head. */
   readonly from?: Player;
+  /** The channel a player typed it in. A horn call has none and shows in the caller's own chatbox only. */
+  readonly channel?: ChatChannel;
+  /** The players in render range of public chat when it was said, whose chatboxes show it. */
+  readonly nearby?: readonly Player[];
 }
 
 const NO_PENANCE = { cap: 0, total: 0 };
@@ -137,10 +142,14 @@ export class Game {
   eggCall: EggItem;
   /** The style called for the attackers. */
   attackCall: AttackStyle;
-  /** The tick the calls last changed, which the wave's start counts as. */
-  private callChangedOn = 0;
+  #callChangedOn = 0;
   /** The players' hits on their way to fighters and rangers. */
   readonly attacks: AttackHits;
+  /** The tick the calls last changed, which the wave's start counts as. */
+  get callChangedOn(): number {
+    return this.#callChangedOn;
+  }
+
   /** What players told their partners by horn since the call change. */
   readonly horns = new HornCalls();
   private readonly heldDeathMessages = new HeldDeathMessages();
@@ -191,7 +200,7 @@ export class Game {
 
   /** Returns the attack call in force on a coming tick, e.g. when a hit lands, as far as the stalls so far tell. */
   attackCallOn(tick: number): AttackStyle {
-    return this.schedule.callChangesBetween(this.callChangedOn, tick) ? this.calls.attacker.peek() : this.attackCall;
+    return this.schedule.callChangesBetween(this.#callChangedOn, tick) ? this.calls.attacker.peek() : this.attackCall;
   }
 
   /** Whether the wave has a call yet. */
@@ -279,7 +288,7 @@ export class Game {
     }
     const { spawn, callChange } = this.schedule.advance(this.ticks);
     if (callChange) {
-      this.callChangedOn = this.ticks;
+      this.#callChangedOn = this.ticks;
       this.call = this.calls.defender.next();
       this.poisonCall = this.calls.healer.next();
       this.eggCall = this.calls.collector.next();

@@ -33,6 +33,8 @@ export interface GuiFrame {
   readonly player: Player;
   /** The player's name on the chatbox's input line, which stands in for an account's. */
   readonly name: string;
+  /** The text typed in the chatbox so far. */
+  readonly typed: string;
   readonly seat: Seat;
   /** How far the current tick has advanced, from 0 to 1. */
   readonly progress: number;

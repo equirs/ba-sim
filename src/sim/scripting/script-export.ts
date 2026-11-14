@@ -128,8 +128,18 @@ function plainClickSource(game: Game, defender: boolean, command: Exclude<Comman
       return "d.clicks.toggleRun()";
     case "empty-bag":
       return "d.clicks.emptyBag()";
+    default:
+      return callSource(command);
+  }
+}
+
+// calls to teammates, by horn or in chat
+function callSource(command: Command): string {
+  switch (command.type) {
     case "tell":
       return `d.clicks.tell(${JSON.stringify(command.call)})`;
+    case "chat":
+      return `d.clicks.chat(${JSON.stringify(command.text)}${command.channel === "friends" ? "" : ', "public"'})`;
     default:
       return combatSource(command);
   }
