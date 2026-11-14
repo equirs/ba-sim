@@ -211,6 +211,9 @@ function* convertedRed(c: PlayerApi): ScriptSteps {
   yield* blockWestRunner(c);
   yield* takeGreens(c);
   yield* convert(c);
+  // tells the team how many reds came out, e.g. "2r", or that the green strat is off (user)
+  const reds = c.me.count("red-egg");
+  c.chat(reds === 0 ? "abort" : `${reds}r`);
   yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "red");
   // a late defender shoots a tick late, so the shots land together (user)
   yield* c.waitUntilTime(DEFENDER_CHECK);
@@ -242,7 +245,10 @@ export default teammateScript({
   *run(c) {
     c.keepCalling();
     yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
+    const egg = c.game.eggCall;
+    // the team's custom, e.g. "r" for red (user)
+    c.chat(egg.charAt(0));
     const methods = { "red-egg": westCannonRed, "green-egg": convertedRed, "blue-egg": eastCannonBlue };
-    yield* methods[c.game.eggCall](c);
+    yield* methods[egg](c);
   },
 });

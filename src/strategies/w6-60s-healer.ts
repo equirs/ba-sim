@@ -122,6 +122,16 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* feedTwentyFourSecond(h);
 }
 
+// tells the team the 18s or 24s missed its code's food, so the 42s or 48s comes late and the wave runs long (user)
+function callRp(h: HealerApi): void {
+  if (
+    foodsEaten(h, EIGHTEEN_SECOND) < EIGHTEEN_SECOND_FOODS ||
+    foodsEaten(h, TWENTY_FOUR_SECOND) < TWENTY_FOUR_SECOND_FOODS
+  ) {
+    h.chat("rp");
+  }
+}
+
 // the first food has to land in its window, and a last food at or after 21.0 kills it by 60.0 even if it wanders
 function* feedEighteenSecond(h: HealerApi): ScriptSteps {
   const leaveForTwentyFour = soonest(() => leaveForFreshSpawn(h, TWENTY_FOUR_SECOND, TWENTY_FOUR_SECOND_SPAWN));
@@ -225,6 +235,7 @@ export default healerScript({
     h.keepCalling();
     yield* stockFirstCall(h);
     yield* feedFirstCall(h);
+    callRp(h);
     yield* returnWithSecondCall(h);
     yield* killLastHealers(h);
     yield* killLeftovers(h);

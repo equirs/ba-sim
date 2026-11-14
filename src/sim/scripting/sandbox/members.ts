@@ -33,7 +33,7 @@ export const PLAYER_MEMBERS = {
   note: "act",
   keepCalling: "act",
   chatMessages: "get",
-  chat: "step",
+  chat: "act",
   mark: "act",
   unmark: "act",
   ticksToArrive: "read",

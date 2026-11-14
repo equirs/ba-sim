@@ -6,6 +6,7 @@ import {
   poisonEstimate,
   poisonHit,
   takeArrows,
+  typedTime,
   waitForHealerOut,
   type PoisonEstimate,
 } from "ba-sim/strats";
@@ -119,11 +120,12 @@ function capes(m: PlayerApi): readonly Stall[] {
 }
 
 /**
- * Returns the stall that ends the wave soonest, the longest among ties, so it dupes the most eggs. A rock pet stall only
- * wins when it ends the wave sooner than every cape. A stall pushes a check due during it to the tick it ends, and the
- * wave ends on a check with every healer dead. Stacked interfaces then hold the check for the last death.
+ * Returns the stall that ends the wave soonest, the longest among ties, so it dupes the most eggs, with the tick it ends
+ * the wave on. A rock pet stall only wins when it ends the wave sooner than every cape. A stall pushes a check due during
+ * it to the tick it ends, and the wave ends on a check with every healer dead. Stacked interfaces then hold the check
+ * for the last death.
  */
-function chooseStall(m: PlayerApi, lastSpawn: number): Stall {
+function chooseStall(m: PlayerApi, lastSpawn: number): { readonly stall: Stall; readonly end: number } {
   const start = m.game.tick + 1;
   const end = ([ticks]: Stall) => {
     const pushed = checkFrom(lastSpawn, start) < start + ticks;
@@ -132,14 +134,20 @@ function chooseStall(m: PlayerApi, lastSpawn: number): Stall {
   const best = (stalls: readonly Stall[]) => [...stalls].sort((a, b) => end(a) - end(b) || b[0] - a[0])[0]!;
   const cape = best(capes(m));
   const rock = best(ROCK_PETS);
-  return end(rock) < end(cape) ? rock : cape;
+  const stall = end(rock) < end(cape) ? rock : cape;
+  return { stall, end: end(stall) };
 }
 
 function* forceWaveEnd(m: PlayerApi): ScriptSteps {
   const lastSpawn = m.game.healers.find(({ id }) => id === SIXTY_SECOND)?.spawnedOn ?? m.game.tick;
-  const [ticks, name] = chooseStall(m, lastSpawn);
+  const {
+    stall: [ticks, name],
+    end,
+  } = chooseStall(m, lastSpawn);
   const start = m.game.tick + 1;
   m.note(`stalled ${ticks} ticks`);
+  // the end varies a lot on wave 10, so the main always calls it (user)
+  m.chat(typedTime(end));
   yield* m.stall(name);
   const due = checkFrom(lastSpawn, start);
   yield* holdWaveEndCheck(m, due < start + ticks ? start + ticks : due);

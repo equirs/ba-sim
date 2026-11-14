@@ -1,5 +1,5 @@
 import { sameTile, teammateScript, tile, type PlayerApi, type ScriptSteps, type StallName } from "ba-sim";
-import { dyingRunnersDieNextTick, holdWaveEndCheck } from "ba-sim/strats";
+import { dyingRunnersDieNextTick, holdWaveEndCheck, typedTime } from "ba-sim/strats";
 import { NEXT_TO_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const WEST_RUN = tile(24, 41);
@@ -108,7 +108,8 @@ function runnersDieNextTick(m: PlayerApi): boolean {
 
 /**
  * Picks one stall at 58.8 for a wave that won't end by 60.0, which has to be running at 60.0 to push back the check. A
- * cape takes a tick to equip, then the click lands at 60.0. Then the check is held for the last death.
+ * cape takes a tick to equip, then the click lands at 60.0. Then the check is held for the last death. The main calls
+ * the stall's end, when the wave ends at the earliest, e.g. "63" (user).
  */
 function* extendWave(m: PlayerApi): ScriptSteps {
   yield* m.waitUntilTime(ASSESS_TIME);
@@ -118,6 +119,7 @@ function* extendWave(m: PlayerApi): ScriptSteps {
     yield* holdWaveEndCheck(m, FIRST_CHECK_TICK, runnersDieNextTick);
   } else {
     m.note(`extended the wave by ${stall[0]} ticks`);
+    m.chat(typedTime(FIRST_CHECK_TICK + stall[0]));
     yield* m.stall(stall[1]);
     yield* holdWaveEndCheck(m, FIRST_CHECK_TICK + stall[0], runnersDieNextTick);
   }

@@ -1,5 +1,12 @@
 import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
-import { attackCombatNpcs, holdWaveEndCheck, penanceLeftToSpawn, takeArrows, waitForHealerOut } from "ba-sim/strats";
+import {
+  attackCombatNpcs,
+  holdWaveEndCheck,
+  penanceLeftToSpawn,
+  takeArrows,
+  typedTime,
+  waitForHealerOut,
+} from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // out of the healer spawn's sight, which keeps the 36s on the collector, and close enough to keep runners rendered
@@ -17,6 +24,8 @@ const LURE_DELAY_TICKS = 2;
 // from the last spawn, which is 46.8 when the 42s comes at 42.0
 const EMOTE_DELAY_TICKS = 8;
 const STRENGTH_CAPE_TICKS = 15;
+// 57.0, the end of a cape at 46.8
+const USUAL_END_TICK = 95;
 // the walk toward the runner spawn, a tick before the stall
 const TOWARD_THE_RUNNERS = 29.4;
 const FIRST_CALL_END = 30.0;
@@ -26,7 +35,8 @@ function* waitUntilTick(m: PlayerApi, tick: number): ScriptSteps {
 }
 
 // A strength cape over the next check moves it to the cape's end, and interfaces queued before the emote force it to the
-// last death. Real mains queue a note and a stone tablet just before the emote, then walk to dismiss what's left.
+// last death. Real mains queue a note and a stone tablet just before the emote, then walk to dismiss what's left. A cape
+// after 46.8 ends the wave late, so the main calls the end time, e.g. "66" for a cape at 57.0 (user).
 function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
   let check = lastSpawn;
   while (penanceLeftToSpawn(m)) {
@@ -35,6 +45,9 @@ function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
   }
   yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS);
   const firstCheck = m.game.tick + 1 + STRENGTH_CAPE_TICKS;
+  if (firstCheck > USUAL_END_TICK) {
+    m.chat(typedTime(firstCheck));
+  }
   yield* m.stall("strength-cape");
   yield* holdWaveEndCheck(m, firstCheck);
 }

@@ -26,6 +26,7 @@ import {
   destroyVial,
   restockCalledFood,
   restockNextCallFoods,
+  lateReserveCalls,
   spawnTicks,
   waitOffRunnerPaths,
   type Deadline,
@@ -260,6 +261,8 @@ function* feedSecondCall(h: HealerApi): ScriptSteps<PoisonFood> {
   // A reserve that comes after 48.0, e.g. a 48s at 54.0, gets its food in the last call. Waiting for it would make the
   // restock late, and leaves the healer player in sight of the 60s's spawn.
   yield* feedReserves(h);
+  // a heads up for reserves coming later than the code's (user)
+  lateReserveCalls(RESERVE_GOAL, (id) => Math.round(spawnTime(h, id) / TICK)).forEach((call) => h.chat(call));
   return secondCall;
 }
 

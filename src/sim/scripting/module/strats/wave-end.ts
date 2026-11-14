@@ -4,6 +4,22 @@ const SPAWN_INTERVAL = 10;
 // a dying runner dies once it has stood still this long
 const RUNNER_DEATH_STILL_TICKS = 3;
 
+const TICK = 0.6;
+
+/**
+ * Returns a tick's wave time as players type it in friends chat, whole seconds without the ".0".
+ *
+ * @example
+ * ```ts
+ * // "66" for tick 110, "62.4" for tick 104
+ * d.chat(typedTime(110));
+ * ```
+ */
+export function typedTime(tick: number): string {
+  const tenths = Math.round(tick * TICK * 10);
+  return tenths % 10 === 0 ? `${tenths / 10}` : (tenths / 10).toFixed(1);
+}
+
 /** Returns how many of the wave's healers have spawned so far, dead ones included. */
 export function healersOut(m: PlayerApi): number {
   return m.game.healersKilled + m.game.healers.filter((healer) => !healer.dying).length;

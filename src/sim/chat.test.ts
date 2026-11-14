@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { chat, FRIENDS_CHAT, MAX_CHAT_LENGTH, showsInChatbox, typedChat } from "./chat";
 import { InputQueue } from "./controller";
 import type { DefenderScript, HealerScript } from "./scripting/script";
+import { lateReserveCalls } from "./scripting/module/strats/reserves";
+import { typedTime } from "./scripting/module/strats/wave-end";
 import { ScriptedGame } from "./scripting/scripted-game";
 import { testGame } from "./test-game";
 import { tile } from "./tile";
@@ -74,7 +76,8 @@ describe("typed chat", () => {
 describe("chat in scripts", () => {
   it("reads teammates' friends chat by slot and role", () => {
     const healer: HealerScript = function* (h) {
-      yield* h.chat("t");
+      h.chat("t");
+      yield* h.wait();
     };
     const read: string[] = [];
     const defender: DefenderScript = function* (d) {
@@ -111,5 +114,31 @@ describe("chat in scripts", () => {
     expect(typed).toEqual([...calls].map((call) => `friends ${call[0]!.toUpperCase()}`));
     expect(scripted.game.horns.heardBy("defender")).toBeNull();
     scripted.dispose();
+  });
+
+  it("goes out with the script's next commands, costing no tick", () => {
+    const sent: string[][] = [];
+    const script: HealerScript = function* (h) {
+      h.chat("s");
+      yield* h.send(h.clicks.walk(tile(40, 30)));
+    };
+    const scripted = new ScriptedGame({ ...testGame().game.options }, [{ seat: "healer", script }]);
+    scripted.tick();
+    scripted.tick();
+    const healer = scripted.recording().seats.find(({ role }) => role === "healer")!;
+    sent.push(...[...healer.commands.values()].map((commands) => commands.map(({ type }) => type)));
+    expect(sent).toEqual([["walk", "chat"]]);
+    scripted.dispose();
+  });
+});
+
+describe("typed calls", () => {
+  it("types wave times without a trailing .0", () => {
+    expect([typedTime(110), typedTime(104), typedTime(63)]).toEqual(["66", "62.4", "37.8"]);
+  });
+
+  it("calls the reserves coming later than the code's", () => {
+    const goal = { cap: 4, spawnOn: { 5: 70, 6: 80, 7: 100 }, code: {} };
+    expect(lateReserveCalls(goal, (id) => ({ 5: 70, 6: 90, 7: Infinity })[id]!)).toEqual(["54sp"]);
   });
 });

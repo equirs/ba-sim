@@ -2,6 +2,7 @@ import type { GameView, HealerView, PlayerApi, Tile } from "../core/api";
 import { chebyshev } from "../core/tile";
 import { penanceStep } from "./moving";
 import { deathTick, feedEstimate, poisonEstimate } from "./poison";
+import { typedTime } from "./wave-end";
 
 const MOST_FOODS = 8;
 // poison.ts plays a healer forward this long
@@ -89,6 +90,23 @@ export interface ReserveGoal {
   readonly spawnOn: Readonly<Record<number, number>>;
   /** The healers the player may feed, with the foods the code gives each. Foods beyond those cost a little more. */
   readonly code: Readonly<Record<number, number>>;
+}
+
+/**
+ * Returns the friends chat calls a healer player makes for reserves coming later than the goal's ticks, e.g. "54sp" for
+ * a 48s at 54.0, which give the team a heads up.
+ *
+ * @example
+ * ```ts
+ * const goal = { cap: 4, spawnOn: { 5: 70, 6: 80 }, code: {} };
+ * lateReserveCalls(goal, (id) => (id === 6 ? 90 : 70)).forEach((call) => d.chat(call));
+ * ```
+ */
+export function lateReserveCalls(goal: ReserveGoal, spawnTick: (healerId: number) => number): string[] {
+  return Object.entries(goal.spawnOn).flatMap(([id, onTime]) => {
+    const spawn = spawnTick(Number(id));
+    return Number.isFinite(spawn) && spawn > onTime ? [`${typedTime(spawn)}sp`] : [];
+  });
 }
 
 /** Foods per healer id, with how many checks the reserves would spawn off the goal's ticks. */

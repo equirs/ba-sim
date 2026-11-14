@@ -46,6 +46,8 @@ export class PlayerApi implements BaSim.PlayerApi {
   #calling = false;
   // the call change whose call the seat typed in friends chat, after alching its horn
   #chattedOn: number | null = null;
+  // messages the script typed, which go out with its next commands
+  #typed: Command[] = [];
 
   /** Takes the team in slot order. */
   constructor(game: Game, me: TeamMember, team: readonly TeamMember[]) {
@@ -93,11 +95,18 @@ export class PlayerApi implements BaSim.PlayerApi {
     });
   }
 
+  /** Returns the messages the script typed since its last commands, and the call the seat owes. */
+  dueCalls(): Command[] {
+    const typed = this.#typed;
+    this.#typed = [];
+    return [...typed, ...this.#owedCall()];
+  }
+
   /**
    * Returns the call the seat owes, if it keeps calling and hasn't told the current call since the change: by horn, or
    * in friends chat for a healer who alched the horn.
    */
-  dueCalls(): Command[] {
+  #owedCall(): Command[] {
     const call = callToTell(this.#game, this.#role);
     if (!this.#calling || call === null || this.#game.horns.toldBy(this.#player) === call) {
       return [];
@@ -204,8 +213,8 @@ export class PlayerApi implements BaSim.PlayerApi {
     yield* this.send(this.clicks.emote());
   }
 
-  *chat(text: string, channel: ChatChannel = "friends"): ScriptSteps {
-    yield* this.send(this.clicks.chat(text, channel));
+  chat(text: string, channel: ChatChannel = "friends"): void {
+    this.#typed.push(this.clicks.chat(text, channel));
   }
 
   *stall(name: StallName): ScriptSteps {

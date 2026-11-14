@@ -180,6 +180,13 @@ function* guessCall(m: PlayerApi, fighters: Fighters, firstCall: AttackStyle): S
   );
 }
 
+// the collector's call after converting, e.g. "1r", since players can't see what's loaded in the cannon (user)
+function collectorCalledOneRed(m: PlayerApi): boolean {
+  return m.chatMessages.some(
+    ({ role, channel, text }) => role === "collector" && channel === "friends" && /^1r$/i.test(text),
+  );
+}
+
 // leaves the fight in time to stand on the end of a west 24s runner's movement at 28.8
 function* blockAndFight(m: PlayerApi, fighters: Fighters, green: boolean): ScriptSteps {
   const ticksToBlock = () => Math.ceil(distance(WEST_MOVEMENT_END, m.me.position) / 2);
@@ -202,7 +209,7 @@ function* blockAndFight(m: PlayerApi, fighters: Fighters, green: boolean): Scrip
   const shrinkAt = late ? SHRINK_AT + TICK : SHRINK_AT;
   yield* fightFighters(m, fighters, () => m.time >= shrinkAt);
   // a shot during the shrink leaves its egg loaded, which gives a lone red a second shot (user)
-  if (m.game.eggsLoaded("red") === 1) {
+  if (collectorCalledOneRed(m)) {
     yield* m.stall("shrink");
   }
   if (late) {
@@ -216,7 +223,7 @@ function* blockAndFight(m: PlayerApi, fighters: Fighters, green: boolean): Scrip
  * Skips arrows and runs up the west side. Tags the 6s fighter with the blowpipe, claws each later fighter on its spawn
  * tick and steps aside, and claw specs the 6s and 30s fighters, leaving rangers to the 2a. Red guesses the 30.0 call
  * with the 2a on the 30s fighter. Green and
- * blue stand on (31,47) at 28.8 to block a west 24s runner. Green shrinks at 36.0 when only 1 red is loaded.
+ * blue stand on (31,47) at 28.8 to block a west 24s runner. Green shrinks at 36.0 when the collector calls 1 red.
  */
 export default teammateScript({
   id: "w3-earlies-main",

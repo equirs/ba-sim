@@ -623,16 +623,18 @@ export interface PlayerApi {
    */
   emote(): ScriptSteps;
   /**
-   * Types a message, to friends chat unless another channel is given.
+   * Types a message, to friends chat unless another channel is given. It goes out with the script's next commands, so
+   * it costs no tick.
    *
    * @example
    * ```ts
-   * yield* d.chat("ok", "public");
-   * // waits for the healer's call in friends chat, e.g. "t" for tofu
+   * d.chat("s");
+   * yield* d.walkTo(tile(40, 33));
+   * // waits for the healer's call in friends chat, e.g. "T" for tofu
    * yield* d.waitUntil(() => d.chatMessages.some(({ role, channel }) => role === "healer" && channel === "friends"));
    * ```
    */
-  chat(text: string, channel?: ChatChannel): ScriptSteps;
+  chat(text: string, channel?: ChatChannel): void;
   /**
    * Starts a stall, e.g. a skillcape emote.
    *

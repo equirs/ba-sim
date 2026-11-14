@@ -111,6 +111,16 @@ function* joinRestockLane(h: HealerApi): ScriptSteps {
   }
 }
 
+// tells the team the 18s or 24s missed its code's food, so the 42s or 48s comes late and the wave runs long (user)
+function callRp(h: HealerApi): void {
+  if (
+    foodsEaten(h, EIGHTEEN_SECOND) < EIGHTEEN_SECOND_FOODS ||
+    foodsEaten(h, TWENTY_FOUR_SECOND) < TWENTY_FOUR_SECOND_FOODS
+  ) {
+    h.chat("rp");
+  }
+}
+
 // Runs to the dispenser, destroying the other food on the way, for four takes and no Stock-Up. Clicks on the dispenser
 // wait for each take, since a click on the tick one lands is lost.
 function* restock(h: HealerApi): ScriptSteps {
@@ -160,6 +170,7 @@ export default healerScript({
     h.keepCalling();
     yield* stockFirstCall(h);
     yield* feedFirstCall(h);
+    callRp(h);
     yield* restock(h);
     yield* h.waitUntilTime(LEAVE_THE_DISPENSER);
     yield* h.send(h.clicks.walk(NORTH_EAST_OF_DISPENSER));
