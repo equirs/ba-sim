@@ -1,5 +1,5 @@
 import type { Command } from "../sim/commands";
-import { menuLabel, type MenuText } from "./menu-options";
+import { menuLabel, type MenuOption, type MenuText } from "./menu-options";
 
 // how far the pointer can drift outside the menu before it closes, as in OSRS
 const CLOSE_MARGIN = 10;
@@ -10,6 +10,18 @@ export interface MenuEntry extends MenuText {
   readonly command?: Command;
   /** The lines that open beside this one on hover. */
   readonly submenu?: readonly MenuEntry[];
+}
+
+/** Returns the menu's lines for the options, each choosing its option when picked. */
+export function menuEntries(options: readonly MenuOption[], choose: (option: MenuOption) => void): MenuEntry[] {
+  return options.map((option) => ({
+    action: option.action,
+    ...(option.actionColor === undefined ? {} : { actionColor: option.actionColor }),
+    target: option.target,
+    ...(option.using === undefined ? {} : { using: option.using }),
+    ...(option.command === null ? {} : { command: option.command }),
+    select: () => choose(option),
+  }));
 }
 
 /** An OSRS-style right-click menu that closes when the pointer leaves it. */

@@ -243,6 +243,10 @@ export class PlayerView implements BaSim.PlayerView {
   count(kind: ItemKind): number {
     return this.#player.inventory.count(kind);
   }
+
+  styleFor(weapon: WeaponKind | null): number {
+    return this.#player.styleFor(weapon);
+  }
 }
 
 /** Returns the splats that landed by the tick. */

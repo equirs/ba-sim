@@ -91,6 +91,7 @@ export const PLAYER_MEMBERS = {
   "me.hitsplats": "get",
   "me.xpDrops": "get",
   "me.count": "read",
+  "me.styleFor": "read",
   "clicks.walk": "read",
   "clicks.take": "read",
   "clicks.stock": "read",

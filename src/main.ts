@@ -266,8 +266,9 @@ function frame(now: number): void {
   const { game, player } = timeline;
   const progress = clock.progress(now);
   selection.sync(timeline.shownInventory);
-  for (const command of replayed.update(game.ticks, progress, timeline.upcoming)) {
-    gui?.showReplayedClick(command, views.active.clickPoint(command, game), now);
+  for (const click of replayed.update(game.ticks, progress, timeline.upcoming, timeline.afterUpcoming)) {
+    const scene = { point: views.active.clickPoint(click.command, game), optionsAt: hover.optionsWith.bind(hover) };
+    gui?.showReplayedClick(click, scene, { game, slots: timeline.shownInventory, seat: timeline.seat, player }, now);
   }
   // recorded clicks show their destination as soon as they are made, as live ones do
   const clicks = [...timeline.pending, ...replayed.clicked];

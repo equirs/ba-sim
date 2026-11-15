@@ -130,6 +130,14 @@ export class Timeline {
     return yours.play === null ? (yours.log.get(next) ?? []) : this.frontier.scriptCommandsOf(this.you);
   }
 
+  /** Returns the recorded commands of the tick after the next, known only while replaying. */
+  get afterUpcoming(): readonly Command[] {
+    if (this.shown === this.frontier || this.track(this.you).input.peek().length > 0) {
+      return [];
+    }
+    return this.frontier.commandsOf(this.you).get(this.game.ticks + 2) ?? [];
+  }
+
   /** Advances a tick. A scripted seat with input stops its script, and keeps the commands it sent so far. */
   step(): void {
     const withInput = this.tracks.filter((seat) => seat.input.peek().length > 0);

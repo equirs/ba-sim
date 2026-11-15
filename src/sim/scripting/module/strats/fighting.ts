@@ -1,4 +1,13 @@
-import type { AttackStyle, CombatNpcView, Command, ItemKind, PlayerApi, ScriptSteps, Tile } from "../core/api";
+import type {
+  AttackStyle,
+  CombatNpcView,
+  Command,
+  ItemKind,
+  PlayerApi,
+  ScriptSteps,
+  Tile,
+  WeaponKind,
+} from "../core/api";
 import { sameTile } from "../core/tile";
 
 const CLAW_BUTTONS: Record<AttackStyle, number> = { accurate: 0, aggressive: 1, controlled: 2, defensive: 3 };
@@ -27,7 +36,7 @@ export function landingTicks(a: PlayerApi, loadout: Loadout, npc: CombatNpcView,
   // a bow's hit delay is 1 + floor((3 + distance) / 6), and npcs take hits a tick after it
   return 2 + Math.floor((3 + distanceTo(a, npc)) / 6);
 }
-const WEAPONS: Record<Loadout, ItemKind> = { claws: "dragon-claws", bow: "3rd-age-bow", venator: "venator-bow" };
+const WEAPONS: Record<Loadout, WeaponKind> = { claws: "dragon-claws", bow: "3rd-age-bow", venator: "venator-bow" };
 
 /**
  * What a player fights a fighter or ranger with: claws with the melee helm and amulet, or a bow with the called arrows,
@@ -59,15 +68,20 @@ function wieldAll(a: PlayerApi, ...kinds: ItemKind[]): Command[] {
 export function switchTo(a: PlayerApi, loadout: Loadout, call: AttackStyle = a.game.attackCall): Command[] {
   if (loadout === "claws") {
     const gear = wieldAll(a, "dragon-claws", "void-melee-helm", "amulet-of-rancour");
-    return [...gear, a.clicks.attackStyle(CLAW_BUTTONS[call])];
+    return [...gear, ...pickStyle(a, "dragon-claws", CLAW_BUTTONS[call])];
   }
   const gear = wieldAll(a, WEAPONS[loadout], "void-ranger-helm", "necklace-of-rupture", ARROW_FOR_CALL[call]);
-  return [...gear, a.clicks.attackStyle(RAPID)];
+  return [...gear, ...pickStyle(a, WEAPONS[loadout], RAPID)];
 }
 
 /** Returns the clicks that wield the toxic blowpipe on longrange, for tagging. */
 export function switchToBlowpipe(a: PlayerApi): Command[] {
-  return [...a.clicks.wield("toxic-blowpipe"), a.clicks.attackStyle(LONGRANGE)];
+  return [...a.clicks.wield("toxic-blowpipe"), ...pickStyle(a, "toxic-blowpipe", LONGRANGE)];
+}
+
+// the style click, unless the weapon is already on that style
+function pickStyle(a: PlayerApi, weapon: WeaponKind, button: number): Command[] {
+  return a.me.styleFor(weapon) === button ? [] : [a.clicks.attackStyle(button)];
 }
 
 /** Throws one dart at the npc with the blowpipe, and waits until it leaves the hand. */

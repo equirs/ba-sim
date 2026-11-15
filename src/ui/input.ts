@@ -5,17 +5,25 @@ import type { TileMarkers } from "../markers/tile-markers";
 import type { Point } from "../render/camera";
 import type { HealerInfoOptions } from "../render/healer-info";
 import type { DisplayOptions } from "../render/view";
-import type { UseOn } from "../sim/commands";
+import type { AlchSpell, UseOn } from "../sim/commands";
+import type { ItemKind } from "../sim/items";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import { SEAT_ROLES } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
-import { ContextMenu, type MenuEntry } from "./context-menu";
+import { ContextMenu, menuEntries, type MenuEntry } from "./context-menu";
 import { highlightedTarget } from "./interact-highlight";
 import type { ItemSelection } from "./item-selection";
 import { losEntry, markerEntries, markerScope } from "./marker-menu";
 import { attackOptionFor, roleOperates, shiftWalk, withCtrl } from "./click-options";
 import { menuOptions, type MenuOption } from "./menu-options";
+
+// the item or spell chosen to use, which limits the options to its uses
+interface Chosen {
+  readonly slot: number | null;
+  readonly item: ItemKind | null;
+  readonly spell: AlchSpell | null;
+}
 
 export interface ViewInputParts {
   readonly views: ViewSwitch;
@@ -243,16 +251,7 @@ export class ViewInput {
 
   // the client's menu once the interface has loaded, else the page's own
   private openMenu(point: Point, options: readonly MenuOption[], shift: boolean): void {
-    const entries: MenuEntry[] = options.map((option) => ({
-      action: option.action,
-      ...(option.actionColor === undefined ? {} : { actionColor: option.actionColor }),
-      target: option.target,
-      ...(option.using === undefined ? {} : { using: option.using }),
-      ...(option.command === null ? {} : { command: option.command }),
-      select: () => {
-        this.choose(option);
-      },
-    }));
+    const entries = menuEntries(options, (option) => this.choose(option));
     const t = this.tileAt(point);
     if (shift && t !== null) {
       entries.push(...this.markingEntries(t, point));
@@ -285,7 +284,16 @@ export class ViewInput {
     this.parts.views.active.zoom(-Math.sign(event.deltaY));
   }
 
-  private optionsAt(point: Point, shift: boolean): MenuOption[] {
+  /** Returns the options at a point with the item chosen to use, or none, e.g. where a replayed click lands. */
+  optionsWith(
+    point: Point,
+    used: { readonly slot: number; readonly item: ItemKind } | null,
+    shift: boolean,
+  ): MenuOption[] {
+    return this.optionsAt(point, shift, { slot: used?.slot ?? null, item: used?.item ?? null, spell: null });
+  }
+
+  private optionsAt(point: Point, shift: boolean, chosen: Chosen = this.chosen()): MenuOption[] {
     const { timeline, gui } = this.parts;
     const covering = gui();
     if (covering?.covers(point)) {
@@ -294,14 +302,14 @@ export class ViewInput {
         slots: timeline.shownInventory,
         shift,
         seat: timeline.seat,
-        selectedSlot: this.parts.selection.slot,
-        selectedSpell: this.parts.selection.spell,
+        selectedSlot: chosen.slot,
+        selectedSpell: chosen.spell,
         player: timeline.player,
         look: (yaw) => this.parts.views.active.faceYaw(yaw),
       });
       return options;
     }
-    const selected = this.parts.selection.current?.item ?? null;
+    const selected = chosen.item;
     const { display } = this.parts;
     const role = SEAT_ROLES[timeline.seat];
     // the client doesn't list the player's own model
@@ -322,10 +330,15 @@ export class ViewInput {
       canOperate: (target) => roleOperates(role, target),
     });
     // alchemy only targets items, so the game view just offers walking
-    if (this.parts.selection.spell !== null) {
+    if (chosen.spell !== null) {
       return options.filter((option) => option.command?.type === "walk");
     }
     return shift ? shiftWalk(options) : options;
+  }
+
+  private chosen(): Chosen {
+    const { current, spell } = this.parts.selection;
+    return { slot: current?.slot ?? null, item: current?.item ?? null, spell };
   }
 
   // the tile under the point, unless the client's interface covers it

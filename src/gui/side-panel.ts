@@ -16,7 +16,9 @@ import { TAB_SIZE, type SidePanelLayout, type SideTab } from "./side-panel-layou
 import type { SpellbookFrame, SpellbookTab } from "./spellbook-tab";
 import { SPRITES } from "./sprites";
 
-// the inventory's 4 by 7 slots inside the open tab's 190 by 261 content
+/** The open tab's size, under its top-left (`SidePanelLayout.content`). */
+export const TAB_CONTENT_SIZE = { width: 190, height: 261 } as const;
+// the inventory's 4 by 7 slots inside the open tab's content
 const SLOTS = { x: 16, y: 8, width: 36, height: 32, pitchX: 42, pitchY: 36, columns: 4, rows: 7 };
 // the baseline of text over an item, as RuneLite's item overlays (e.g. Item Charges) place it
 const BAG_TEXT = { x: -1, y: 15 };
@@ -158,6 +160,12 @@ function drawInventory(canvas: GuiCanvas, content: Point, frame: SidePanelFrame)
     drawItem(heldItem, { x: corner.x + held.offset.x, y: corner.y + held.offset.y }, held.slot);
     ctx.globalAlpha = 1;
   }
+}
+
+/** Returns the center of an inventory slot. */
+export function slotCenter({ content }: SidePanelLayout, slot: number): Point {
+  const corner = slotCorner(content, slot);
+  return { x: corner.x + SLOTS.width / 2, y: corner.y + SLOTS.height / 2 };
 }
 
 function slotCorner(content: Point, slot: number): Point {

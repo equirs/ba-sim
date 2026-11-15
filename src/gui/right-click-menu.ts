@@ -99,6 +99,15 @@ export class RightClickMenu {
     return line ?? menu?.entries.find((_, i) => hovers(menu, i, point)) ?? null;
   }
 
+  /** Returns a point on the line, e.g. where a replayed click hovers it, or null if the menu has no such line. */
+  pointOnLine(line: number): Point | null {
+    const menu = this.shown;
+    if (menu === null || line < 0 || line >= menu.entries.length) {
+      return null;
+    }
+    return { x: menu.x + menu.width / 2, y: menu.y + baseline(line) - (HOVER_ABOVE - HOVER_BELOW) / 2 };
+  }
+
   /** The menu's top line, which is its left-click option. */
   get topEntry(): MenuEntry | null {
     return this.shown?.entries[0] ?? null;

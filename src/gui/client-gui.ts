@@ -1,15 +1,15 @@
 import type { Point } from "../render/camera";
 import type { DisplayOptions } from "../render/view";
 import type { Command } from "../sim/commands";
-import type { Player } from "../sim/player";
 import { SEAT_ROLES, type Seat } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
 import { calledItem, calledStyle, highlightCallOption } from "../ui/call-highlights";
 import type { MenuEntry } from "../ui/context-menu";
+import type { ReplayedClick } from "../ui/replayed-clicks";
 import { ItemDrag } from "../ui/item-drag";
 import { dragDelay, HeldKeys } from "../ui/anti-drag";
 import { itemOptions } from "../ui/item-options";
-import { selectionText, type MenuOption, type MenuText } from "../ui/menu-options";
+import { selectionText, type MenuOption } from "../ui/menu-options";
 import { drawBaWidget } from "./ba-widget";
 import { drawChatbox, inChatbox } from "./chatbox";
 import { chatModalOf, chatModalOptions, drawChatModal, type ChatModal } from "./chat-modal";
@@ -17,24 +17,27 @@ import { ClickCross } from "./click-cross";
 import type { GuiAssets } from "./gui-assets";
 import { Minimap } from "./minimap";
 import { PluginOverlays } from "./plugin-overlays";
-import { ReplayedPress } from "./replayed-press";
 import { drawOrbs, orbOptionsAt, orbsCover, shownOrbs, type OrbName } from "./minimap-orbs";
 import { compassOptions } from "./compass";
 import { SpellFilters } from "./spell-filters";
 import type { BookOwner } from "./spellbook-layout";
 import { SpellbookTab } from "./spellbook-tab";
-import { drawCursorTooltip, drawMouseover } from "./mouseover";
+import { drawHoverText } from "./mouseover";
 import { drawPoisonInfo, drawNpcOverheads } from "./overheads";
 import { RightClickMenu } from "./right-click-menu";
-import { emoteAt, emoteOptions, inEmotesTab, scrollEmotes, scrollToEmote, type EmoteScrollMode } from "./emotes-tab";
+import { emoteAt, emoteOptions, inEmotesTab, type EmoteScrollMode } from "./emotes-tab";
+import { PanelTabs } from "./panel-tabs";
 import { bagEggRuns } from "../render/count-labels";
 import { drawSidePanel, inSidePanel, slotAt, tabAt, tabStoneOptions } from "./side-panel";
+import { ReplayPlayer } from "./replay-player";
+import { replaySteps, type ReplayScene } from "./replay-steps";
+import { replaySurface } from "./replay-surface";
 import { drawOverheadChat } from "./overhead-chat";
 import { combatOptionsAt } from "./combat-tab";
 import { equipmentOptionsAt } from "./equipment-tab";
 import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./side-panel-layout";
 import type { GuiCanvas, Size } from "./gui-canvas";
-import type { GuiFrame, InterfaceClick } from "./gui-frame";
+import type { GuiFrame, InterfaceClick, ReplayClick } from "./gui-frame";
 import { showsInChatbox } from "../sim/chat";
 
 /**
@@ -53,14 +56,11 @@ export class ClientGui {
   // the orbs the last frame drew, which take clicks
   private orbs: readonly OrbName[] = [];
   private readonly ctx: CanvasRenderingContext2D;
-  private readonly replayedPress = new ReplayedPress();
+  private readonly replay: ReplayPlayer;
   // the interface the last frame drew over the chat, if any
   private modal: ChatModal | null = null;
-  private pickedTab: SideTab | null = "inventory";
-  private emoteScroll = 0;
+  private readonly tabs = new PanelTabs();
   private readonly spellbook: SpellbookTab;
-  // the cast that last reopened the spellbook, so it only reopens once
-  private lastAlch: { readonly player: Player; readonly tick: number } | null = null;
 
   constructor(
     area: HTMLElement,
@@ -78,6 +78,12 @@ export class ClientGui {
     area.append(this.canvas);
     this.ctx = this.canvas.getContext("2d")!;
     this.menu = new RightClickMenu(assets.fonts.bold12);
+    this.replay = new ReplayPlayer(new RightClickMenu(assets.fonts.bold12), {
+      showTab: (tab) => this.showTab(tab),
+      showEmote: (index) => this.tabs.showEmote(this.panel().content, index),
+      showCross: (point, red, now) => this.cross.showAt(point, red, now),
+      size: () => this.size(),
+    });
   }
 
   /** Opens the right-click menu at the point. */
@@ -86,13 +92,18 @@ export class ClientGui {
   }
 
   /**
-   * Shows a recorded click as the client draws a live one: a cross where it lands in the view, if in sight, or the
-   * pressed inventory item.
+   * Shows a recorded click as the player would have made it: the tab it needs, the item chosen to use, a held item, the
+   * right-click menu with its line hovered, and a cross where it lands, interface clicks too.
    */
-  showReplayedClick(command: Command, point: Point | null, now: number): void {
-    if (!this.replayedPress.show(command, now) && point !== null && !this.covers(point)) {
-      this.cross.show(command, point, now);
-    }
+  showReplayedClick(replayed: ReplayedClick, scene: ReplayScene, click: ReplayClick, now: number): void {
+    const layout = {
+      panel: this.panel(),
+      view: this.size(),
+      covers: (point: Point) => this.covers(point),
+      tabOptionsAt: this.tabOptionsAt.bind(this),
+    };
+    const surface = replaySurface(scene, click, layout);
+    this.replay.show(replayed, (early) => replaySteps(replayed.command, surface, early), now);
   }
 
   /** Returns whether the interface covers the point, so clicks there don't reach the game view. */
@@ -134,19 +145,19 @@ export class ClientGui {
     const panel = this.panel();
     const tab = tabAt(panel, point);
     if (tab !== null) {
-      this.pickedTab = tab === this.openTab() && panel.tabsClose ? null : tab;
+      this.tabs.press(tab, panel);
     }
     return tab !== null;
   }
 
   /** Opens the tab for its function key, which acts like clicking the tab's icon. */
   pressTabKey(tab: SideTab): void {
-    this.pickedTab = tab === this.openTab() && this.panel().tabsClose ? null : tab;
+    this.tabs.press(tab, this.panel());
   }
 
   /** Opens the tab. */
   showTab(tab: SideTab): void {
-    this.pickedTab = tab;
+    this.tabs.show(tab);
   }
 
   /** Scrolls the minimap or list under the point by wheel notches, and returns whether there was one. */
@@ -157,13 +168,13 @@ export class ClientGui {
     if (this.openTab() !== "emotes" || !inEmotesTab(this.panel().content, point)) {
       return false;
     }
-    this.emoteScroll = scrollEmotes(this.emoteScroll, notches);
+    this.tabs.scrollEmotes(notches);
     return true;
   }
 
   /** Scrolls the emotes tab as it resets at the wave's start, to the emote if one is given, else to the top. */
   resetEmotes(scrollTo: { readonly emote: number; readonly mode: EmoteScrollMode } | null): void {
-    this.emoteScroll = scrollTo === null ? 0 : scrollToEmote(scrollTo.emote, scrollTo.mode);
+    this.tabs.resetEmotes(scrollTo);
   }
 
   /** Returns the options of the interface under the point. With an item selected, only other items take it. */
@@ -191,7 +202,7 @@ export class ClientGui {
   /** Draws the interface, with tooltips for the options under the pointer while the menu is closed. */
   render(frame: GuiFrame): void {
     const { game, player, name, progress, msSinceTick, pointer, yaw, destination, npcAnchors } = frame;
-    this.reopenSpellbook(player, game.ticks);
+    this.tabs.reopenSpellbook(player, game.ticks);
     const view = this.size();
     const ratio = this.fitCanvas(view);
     const canvas: GuiCanvas = { ctx: this.ctx, assets: this.assets, view };
@@ -200,6 +211,7 @@ export class ClientGui {
     this.ctx.imageSmoothingEnabled = false;
     this.ctx.clearRect(0, 0, view.width, view.height);
     const now = performance.now();
+    this.replay.update(now);
     // the client draws these with the game view, under its interfaces
     drawNpcOverheads(canvas, npcAnchors, { ticks: game.ticks + progress, viewer: player });
     drawPoisonInfo(canvas, npcAnchors, { npcOrder: game.npcOrder(player), ticks: game.ticks, options: this.display });
@@ -228,7 +240,7 @@ export class ClientGui {
       modalOpen: this.modal !== null,
     });
     if (this.modal !== null) {
-      drawChatModal(canvas, this.modal, game, livePointer);
+      drawChatModal(canvas, this.modal, game, this.replay.interfacePointer(now) ?? livePointer);
     }
     this.drawPanelTab(canvas, frame, now);
     const highlight = <T extends { readonly command?: Command | null }>(options: readonly T[]) =>
@@ -239,8 +251,10 @@ export class ClientGui {
       }
       this.menu.draw(canvas, pointer, highlight, this.display.menuAlpha);
     } else {
+      this.replay.drawOver(canvas, now, { style: highlight, alpha: this.display.menuAlpha });
       const { slots, selectedSlot, selectedSpell, options } = frame;
-      this.drawHoverText(canvas, highlight(options), pointer, selectionText(slots, selectedSlot, selectedSpell));
+      const selection = selectionText(slots, selectedSlot, selectedSpell);
+      drawHoverText(canvas, highlight(options), pointer, { selection, tooltips: this.display.mouseTooltips });
     }
   }
 
@@ -270,7 +284,7 @@ export class ClientGui {
       case "combat":
         return combatOptionsAt(content, point, player);
       case "emotes": {
-        const emote = emoteAt(content, point, this.emoteScroll);
+        const emote = emoteAt(content, point, this.tabs.emoteScroll);
         return emote === null ? [] : emoteOptions(emote, seat);
       }
     }
@@ -281,21 +295,21 @@ export class ClientGui {
     this.drag.check(now);
     drawSidePanel(canvas, this.panel(), {
       tab: this.openTab(),
-      emoteScroll: this.emoteScroll,
+      emoteScroll: this.tabs.emoteScroll,
       slots,
       quantityAt: (slot) => player.inventory.quantityAt(slot),
       player,
-      held: this.drag.held ?? this.replayedPress.held(now),
+      held: this.drag.held ?? this.replay.held(now),
       bagEggs: this.display.showBagEggs ? bagEggRuns(player.eggBag) : [],
-      selected: selectedSlot,
+      selected: selectedSlot ?? this.replay.selection.slot,
       highlighted: calledItem(game, player, this.display),
       calledStyle: calledStyle(game, player, this.display),
       transparent: this.display.transparentSidePanel,
       spellbook: this.spellbook,
       spellbookFrame: {
         owner: this.bookOwner(seat),
-        selected: selectedSpell,
-        pointer: this.menu.isOpen ? null : pointer,
+        selected: selectedSpell ?? this.replay.selection.spell,
+        pointer: this.menu.isOpen ? null : (this.replay.interfacePointer(now) ?? pointer),
       },
     });
   }
@@ -311,18 +325,6 @@ export class ClientGui {
     return ratio;
   }
 
-  private drawHoverText(
-    canvas: GuiCanvas,
-    options: readonly MenuOption[],
-    pointer: Point | null,
-    selection: MenuText | null,
-  ): void {
-    drawMouseover(canvas, options, selection);
-    if (pointer !== null && this.display.mouseTooltips) {
-      drawCursorTooltip(canvas, options, pointer);
-    }
-  }
-
   private size(): Size {
     return { width: this.canvas.clientWidth, height: this.canvas.clientHeight };
   }
@@ -332,16 +334,6 @@ export class ClientGui {
     return sidePanelLayout(this.display.clientLayout, this.size(), border);
   }
 
-  // a layout whose tabs can't close opens the inventory when switched to with the panel closed
-  // the server reopens the spellbook as a cast lands
-  private reopenSpellbook(player: Player, tick: number): void {
-    const seen = this.lastAlch?.player === player && this.lastAlch.tick === tick;
-    if (player.alchedOn === tick && !seen) {
-      this.lastAlch = { player, tick };
-      this.pickedTab = "spellbook";
-    }
-  }
-
   // the sim gives only healers the explorer's ring, and the order setting is theirs
   private bookOwner(seat: Seat): BookOwner {
     const healer = SEAT_ROLES[seat] === "healer";
@@ -349,6 +341,6 @@ export class ClientGui {
   }
 
   private openTab(): SideTab | null {
-    return this.pickedTab ?? (this.panel().tabsClose ? null : "inventory");
+    return this.tabs.open(this.panel());
   }
 }

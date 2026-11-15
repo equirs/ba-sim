@@ -313,6 +313,8 @@ export interface PlayerView {
    * ```
    */
   count(kind: ItemKind): number;
+  /** Returns the combat tab button picked for the weapon, which it starts on when wielded, from 0 at the top left. */
+  styleFor(weapon: WeaponKind | null): number;
 }
 
 /**

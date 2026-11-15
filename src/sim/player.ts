@@ -1,6 +1,6 @@
 import type { Target } from "./commands";
 import { Inventory } from "./inventory";
-import type { EggItem } from "./items";
+import type { EggItem, WeaponKind } from "./items";
 import type { CollisionMap } from "./map/collision-map";
 import { findPath } from "./pathing";
 import { sameTile, type Tile } from "./tile";
@@ -88,12 +88,17 @@ export class Player {
 
   /** The combat tab button picked for the worn weapon's category, from 0 at the top left. */
   get attackStyle(): number {
-    const category = categoryOf(this.equipment.weapon);
-    return this.stylesPicked.get(category) ?? defaultStyle(category);
+    return this.styleFor(this.equipment.weapon);
   }
 
   set attackStyle(button: number) {
     this.stylesPicked.set(categoryOf(this.equipment.weapon), button);
+  }
+
+  /** Returns the combat tab button picked for the weapon's category, which the weapon starts on when wielded. */
+  styleFor(weapon: WeaponKind | null): number {
+    const category = categoryOf(weapon);
+    return this.stylesPicked.get(category) ?? defaultStyle(category);
   }
 
   constructor(public position: Tile) {

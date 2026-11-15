@@ -33,6 +33,19 @@ export function drawMouseover(
   assets.fonts.bold12.draw(ctx, [...menuRuns(top), ...more], MOUSEOVER);
 }
 
+/** Draws the mouseover text, and the cursor's tooltip when that is on and the pointer is over the view. */
+export function drawHoverText(
+  canvas: GuiCanvas,
+  options: readonly MenuOption[],
+  pointer: Point | null,
+  { selection, tooltips }: { readonly selection: MenuText | null; readonly tooltips: boolean },
+): void {
+  drawMouseover(canvas, options, selection);
+  if (pointer !== null && tooltips) {
+    drawCursorTooltip(canvas, options, pointer);
+  }
+}
+
 /** Draws RuneLite's Mouse Tooltips box for the left-click option, under the cursor and kept inside the view. */
 export function drawCursorTooltip(
   { ctx, assets, view }: GuiCanvas,

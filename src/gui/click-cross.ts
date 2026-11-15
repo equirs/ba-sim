@@ -15,8 +15,13 @@ export class ClickCross {
   /** Shows the cross where a command was clicked, unless the command is an interface click. */
   show(command: Command, point: Point, now: number): void {
     if (command.type === "walk" || command.type === "interact") {
-      this.shown = { point, firstFrame: command.type === "walk" ? 0 : FRAMES, start: now };
+      this.showAt(point, command.type === "interact", now);
     }
+  }
+
+  /** Shows the cross at the point: red for acting on something, else yellow. */
+  showAt(point: Point, red: boolean, now: number): void {
+    this.shown = { point, firstFrame: red ? FRAMES : 0, start: now };
   }
 
   draw({ ctx, assets }: GuiCanvas, now: number): void {

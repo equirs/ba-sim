@@ -27,6 +27,9 @@ export interface InterfaceClick {
   readonly look: (yaw: number) => void;
 }
 
+/** The player a replayed click is shown for. */
+export type ReplayClick = Pick<InterfaceClick, "game" | "slots" | "seat" | "player">;
+
 /** What the interface shows this frame. */
 export interface GuiFrame {
   readonly game: Game;

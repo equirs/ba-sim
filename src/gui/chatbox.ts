@@ -41,8 +41,8 @@ const SIDES = {
 type Side = (typeof SIDES)[keyof typeof SIDES];
 // the line above the input line, 15 pixels up from the frame's bottom (script 923)
 const DIVIDER_Y = FRAME.y + FRAME.height - 16;
-// the slot for interfaces opened in the chatbox (162.567), centered over the chat
-const MODAL = { width: 479, height: 96 };
+/** The slot for interfaces opened in the chatbox (162.567), centered over the chat. */
+export const CHAT_MODAL_SIZE = { width: 479, height: 96 } as const;
 
 /** How the chat draws with and without the transparent chatbox setting, from client scripts 84, 923 and rebuildchatbox. */
 const STYLES = {
@@ -76,7 +76,7 @@ const LINE_TRANS = { left: 200, right: 253 };
 /** Returns the top-left of the slot for interfaces opened in the chatbox, e.g. the egg launcher's menu. */
 export function chatModalOrigin(view: Size): Point {
   const top = view.height - CHATBOX.height;
-  return { x: (CHATBOX.width - MODAL.width) >> 1, y: top + ((CHAT_HEIGHT - MODAL.height) >> 1) };
+  return { x: (CHATBOX.width - CHAT_MODAL_SIZE.width) >> 1, y: top + ((CHAT_HEIGHT - CHAT_MODAL_SIZE.height) >> 1) };
 }
 
 /** What the chatbox shows this frame. */

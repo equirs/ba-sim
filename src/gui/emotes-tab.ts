@@ -53,6 +53,16 @@ export function scrollEmotes(scrollY: number, notches: number): number {
   return Math.min(Math.max(scrollY + notches * WHEEL_STEP, 0), maxScroll());
 }
 
+/** Returns the center of the emote's icon at the scroll, or null when the icon isn't wholly in view. */
+export function emoteCenter(content: Point, index: number, scrollY: number): Point | null {
+  const y = iconTop(index) - scrollY;
+  if (y < 0 || y + ICON.size > LIST.height) {
+    return null;
+  }
+  const half = ICON.size / 2;
+  return { x: content.x + LIST.x + iconLeft(index) + half, y: content.y + LIST.y + y + half };
+}
+
 /** Where the Emotes plugin's scroll puts its emote in the list. */
 export type EmoteScrollMode = "top" | "middle" | "bottom";
 
