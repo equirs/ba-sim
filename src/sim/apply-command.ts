@@ -67,7 +67,7 @@ export function applyCommand(game: Game, player: Player, command: Command): void
       takeOff(game, player, command.slot);
       break;
     case "toggle-spec":
-      toggleSpec(game, player);
+      toggleSpec(player);
       break;
     case "attack-style":
       pickStyle(player, command.button);

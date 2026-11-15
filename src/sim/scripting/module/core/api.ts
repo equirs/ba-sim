@@ -87,7 +87,7 @@ export interface ChatMessageView {
 
 /** The attacker's weapons. */
 export type WeaponKind =
-  "3rd-age-bow" | "venator-bow" | "dark-bow" | "magic-shortbow-i" | "dragon-claws" | "toxic-blowpipe";
+  "3rd-age-bow" | "venator-bow" | "dark-bow" | "magic-shortbow-i" | "dragon-claws" | "toxic-blowpipe" | "scorching-bow";
 
 /** A direction a runner can move freely in, away from the trail. */
 export type Direction = "south" | "west" | "east";

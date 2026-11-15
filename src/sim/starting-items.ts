@@ -23,6 +23,7 @@ const ATTACKER_CARRIED: readonly GearKind[] = [
   "void-melee-helm",
   "toxic-blowpipe",
   "amulet-of-rancour",
+  "scorching-bow",
 ];
 
 /** Gives a teammate the items their role starts the wave with. */

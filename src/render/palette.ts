@@ -86,6 +86,7 @@ export const ITEM_COLORS: Record<ItemKind, string> = {
   "magic-shortbow-i": "#8a6a3a",
   "dragon-claws": "#b03a2e",
   "toxic-blowpipe": "#3f8f3a",
+  "scorching-bow": "#8e2a1c",
   "void-ranger-helm": "#5a8a3a",
   "void-melee-helm": "#8a3a3a",
   "elite-void-top": "#e0dccf",

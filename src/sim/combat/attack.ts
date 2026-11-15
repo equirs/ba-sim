@@ -25,6 +25,9 @@ import { attackSpeed, calledStyleOf, isRanged, styleOf, WEAPONS, type WeaponStyl
 const WRONG_STYLE_RECOIL = 2;
 
 const NO_AMMO = "There is no ammo left in your quiver.";
+const NON_DEMON = "Scorching shackles won't work against a non-demon enemy.";
+const NO_POWER = "You don't have enough power left.";
+const DARK_BOW_SPEC_MIN = 5;
 // venator bounces reach this far from the npc they leave
 const BOUNCE_RANGE = 2;
 
@@ -65,7 +68,7 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
     return;
   }
   const style = styleOf(weapon, player.attackStyle);
-  const attack = { game, player, npc, weapon, style, spec: player.spec.use(WEAPONS[weapon].specCost, game.ticks) };
+  const attack = { game, player, npc, weapon, style, spec: useSpec(game, player, weapon) };
   const swings = ownAmmo === true ? throwDart(attack) : isRanged(weapon) ? shoot(attack) : slash(attack);
   // a dart answers no call, so it always counts as a wrong hit
   const answers =
@@ -83,6 +86,26 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
   player.animation = { kind: attack.spec ? "spec" : "attack", tick: game.ticks };
 }
 
+/**
+ * Uses the energy for a spec if the bar is lit, which unlights it. A spec only for demons, or one short of energy,
+ * fails with a message and a normal attack that costs no energy (logs).
+ */
+function useSpec(game: Game, player: Player, weapon: WeaponKind): boolean {
+  const { specCost, specOnDemonsOnly } = WEAPONS[weapon];
+  const { spec } = player;
+  if (!spec.armed || specCost === null) {
+    return false;
+  }
+  spec.armed = false;
+  const failure = specOnDemonsOnly === true ? NON_DEMON : spec.energy < specCost ? NO_POWER : null;
+  if (failure !== null) {
+    game.message(failure, player);
+    return false;
+  }
+  spec.drain(specCost, game.ticks);
+  return true;
+}
+
 function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const { equipment } = player;
   const levels = levelsOf(game);
@@ -92,10 +115,10 @@ function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const delay = weapon === "venator-bow" ? 1 : bowDelay(distance);
   if (weapon === "dark-bow") {
     const delays = [delay, darkBowSecondDelay(distance)].slice(0, equipment.useAmmo(2));
-    return delays.map((arrowDelay) => ({ npc, damage: roll(game, rolls, npc), delay: arrowDelay }));
+    return delays.map((arrowDelay) => ({ npc, damage: darkBowRoll(game, rolls, npc, spec), delay: arrowDelay }));
   }
   if (spec) {
-    // both arrows are assumed to land together, which awaits logs
+    // both arrows land on the tick of a normal shot's hit (log: one spec, from 1 tile)
     const snapshot = snapshotRolls(rolls, GEAR[equipment.ammo!].bonuses?.rangedStrength ?? 0, levels.ranged);
     return [0, 1].slice(0, equipment.useAmmo(2)).map(() => ({ npc, damage: roll(game, snapshot, npc), delay }));
   }
@@ -135,6 +158,18 @@ function slash({ game, player, npc, style, spec }: Attack): Swing[] {
       ? maxClawSpecDamage(rolls.maxHit)
       : clawSpecDamage(game.attacks.rng, rolls.attackRoll, npcDefenceRoll(npc.defenceLevel), rolls.maxHit);
   return damage.map((hit, i) => ({ npc, damage: hit, delay: i < 2 ? 0 : 1 }));
+}
+
+/**
+ * Rolls a dark bow arrow. Descent of Darkness (wiki) raises the max hit by 30% and deals at least 5, even on a miss.
+ * When its arrows land is unlogged, so they keep a normal shot's delays.
+ */
+function darkBowRoll(game: Game, rolls: AttackRolls, npc: CombatNpc, spec: boolean): number {
+  if (!spec) {
+    return roll(game, rolls, npc);
+  }
+  const boosted = { attackRoll: rolls.attackRoll, maxHit: Math.floor((rolls.maxHit * 13) / 10) };
+  return Math.max(DARK_BOW_SPEC_MIN, roll(game, boosted, npc));
 }
 
 // with "Always max hit", every hit lands for the max

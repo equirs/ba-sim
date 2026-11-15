@@ -83,7 +83,7 @@ export function replaySteps(command: Command, surface: ReplaySurface, early = fa
       return sceneSteps(command, surface);
     case "attack-style":
     case "toggle-spec":
-      return tabSteps("combat", command, surface);
+      return combatSteps(command, surface);
     case "emote":
     case "stall":
       return emoteSteps(command);
@@ -91,7 +91,7 @@ export function replaySteps(command: Command, surface: ReplaySurface, early = fa
     case "close-launcher":
     case "confirm-destroy": {
       const point = surface.find("chatbox", matches(command));
-      return point === null ? [] : [at(0, { kind: "interface", point })];
+      return point === null ? [] : [at(0, { kind: "interface", point, cross: true })];
     }
     default:
       return inventorySteps(command, surface, early);
@@ -191,7 +191,7 @@ function alchSteps(spell: AlchSpell, slot: number, surface: ReplaySurface): Time
   const point = surface.find("spellbook", (option) => option.selectSpell === spell);
   return [
     at(0, { kind: "tab", tab: "spellbook" }),
-    ...(point === null ? [] : [at(STEP_MS, { kind: "interface", point })]),
+    ...(point === null ? [] : [at(STEP_MS, { kind: "interface", point, cross: true })]),
     at(STEP_MS, { kind: "select", slot: null, spell }),
     at(2 * STEP_MS, toInventory),
     at(3 * STEP_MS, { kind: "press", slot }),
@@ -200,9 +200,11 @@ function alchSteps(spell: AlchSpell, slot: number, surface: ReplaySurface): Time
   ];
 }
 
-function tabSteps(tab: Exclude<SideTab, "inventory">, command: Command, surface: ReplaySurface): TimedStep[] {
-  const point = surface.find(tab, matches(command));
-  return [at(0, { kind: "tab", tab }), ...(point === null ? [] : [at(STEP_MS, { kind: "interface", point })])];
+// the combat tab lights a clicked style button at once and the spec bar on the tick, so neither needs a cross
+function combatSteps(command: Command, surface: ReplaySurface): TimedStep[] {
+  const point = surface.find("combat", matches(command));
+  const click = point === null ? [] : [at(STEP_MS, { kind: "interface", point, cross: false } as const)];
+  return [at(0, { kind: "tab", tab: "combat" }), ...click];
 }
 
 // a skillcape stall is the Skill Cape emote, whichever cape the player wears

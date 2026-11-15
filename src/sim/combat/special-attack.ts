@@ -27,16 +27,11 @@ export class SpecialAttack {
     }
   }
 
-  /** Uses the energy for a spec of the cost if the bar is lit and there is enough. Returns whether it did. */
-  use(cost: number | null, tick: number): boolean {
-    if (!this.armed || cost === null || this.energy < cost) {
-      return false;
-    }
-    this.armed = false;
+  /** Uses the energy for a spec of the cost. */
+  drain(cost: number, tick: number): void {
     if (this.energy >= FULL) {
       this.drainedOn = tick;
     }
     this.energy -= cost;
-    return true;
   }
 }

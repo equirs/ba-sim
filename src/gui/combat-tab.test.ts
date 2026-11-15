@@ -3,7 +3,7 @@ import { pickStyle } from "../sim/combat/wield";
 import { InputQueue } from "../sim/controller";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
-import { combatOptionsAt } from "./combat-tab";
+import { combatOptionsAt, shownAttackStyle } from "./combat-tab";
 
 const ORIGIN = { x: 0, y: 0 };
 const actionAt = (point: { x: number; y: number }, player: Parameters<typeof combatOptionsAt>[2]) =>
@@ -64,5 +64,17 @@ describe("styles by weapon category", () => {
     expect(attacker.attackStyle).toBe(2);
     attacker.equipment.wear("venator-bow");
     expect(attacker.attackStyle).toBe(3);
+  });
+
+  it("lights the style button clicked last before the tick applies it", () => {
+    const { game } = testGame();
+    const attacker = game.addPlayer(tile(30, 30), "attacker", new InputQueue());
+    expect(shownAttackStyle(attacker, [])).toBe(attacker.attackStyle);
+    const clicks = [
+      { type: "attack-style", button: 0 },
+      { type: "toggle-spec" },
+      { type: "attack-style", button: 3 },
+    ] as const;
+    expect(shownAttackStyle(attacker, clicks)).toBe(3);
   });
 });

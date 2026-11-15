@@ -10,10 +10,8 @@ function regenerateThrough(spec: SpecialAttack, from: number, to: number): void 
 describe("spec energy", () => {
   it("comes back 50 ticks after it drops from full, then every 50, however many specs follow", () => {
     const spec = new SpecialAttack();
-    spec.armed = true;
-    spec.use(50, 57);
-    spec.armed = true;
-    spec.use(50, 61);
+    spec.drain(50, 57);
+    spec.drain(50, 61);
     regenerateThrough(spec, 58, 106);
     expect(spec.energy).toBe(0);
     spec.regenerate(107);
@@ -27,8 +25,7 @@ describe("spec energy", () => {
     spec.energy = 90;
     regenerateThrough(spec, 1, 51);
     expect(spec.energy).toBe(100);
-    spec.armed = true;
-    spec.use(50, 70);
+    spec.drain(50, 70);
     regenerateThrough(spec, 52, 119);
     expect(spec.energy).toBe(50);
     spec.regenerate(120);

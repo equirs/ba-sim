@@ -57,14 +57,26 @@ describe("attacks", () => {
     expect(game.attacks.wrongHits).toBe(1);
   });
 
-  it("use the weapon a switch clicked on the same tick puts on", () => {
+  it("use the weapon a switch clicked just before puts on", () => {
     const { game, input, player } = armed();
+    const darkBow = player.inventory.slots.indexOf("dark-bow");
+    input.push({ type: "wield", slot: darkBow });
+    input.push(ATTACK);
+    game.tick();
+    expect(player.equipment.ammoCount).toBe(298);
+    expect(player.inventory.slots[darkBow]).toBe("3rd-age-bow");
+  });
+
+  it("drop the target for a switch clicked just after, walking toward it instead", () => {
+    const { game, input, player } = armed(tile(24, 42));
     const darkBow = player.inventory.slots.indexOf("dark-bow");
     input.push(ATTACK);
     input.push({ type: "wield", slot: darkBow });
     game.tick();
-    expect(player.equipment.ammoCount).toBe(298);
-    expect(player.inventory.slots[darkBow]).toBe("3rd-age-bow");
+    expect(player.equipment.weapon).toBe("dark-bow");
+    expect(player.animation).toBeNull();
+    expect(player.interaction).toBeNull();
+    expect(player.position).toEqual(tile(24, 44));
   });
 
   it("fire two arrows from the dark bow", () => {
@@ -133,14 +145,18 @@ describe("attacks", () => {
     expect(fighter.target).toBe(other);
   });
 
-  it("keep the spec bar dark without the energy for it", () => {
+  it("light the spec bar short of energy, then shoot normally for none with a message", () => {
     const { game, input, player } = armed();
-    player.equipment.wear("magic-shortbow-i");
-    player.spec.energy = 40;
+    player.equipment.wear("dark-bow");
+    player.spec.energy = 45;
     input.push({ type: "toggle-spec" });
     game.tick();
-    expect(player.spec.armed).toBe(false);
-    expect(game.messages.at(-1)!.text).toBe("You do not have enough special attack energy left.");
+    expect(player.spec.armed).toBe(true);
+    input.push(ATTACK);
+    game.tick();
+    expect(game.messages.at(-1)!.text).toBe("You don't have enough power left.");
+    expect(player.spec).toMatchObject({ energy: 45, armed: false });
+    expect(player.equipment.ammoCount).toBe(298);
   });
 
   it("land every hit for its max, plus the level bonus, with Always max hit", () => {
@@ -154,6 +170,33 @@ describe("attacks", () => {
 
   it("split a max claw spec from the top of the first swing's range", () => {
     expect(maxClawSpecDamage(30)).toEqual([29, 14, 7, 8]);
+  });
+
+  it("spec the dark bow for 55% with two arrows of at least 5 each", () => {
+    const { game, input, player, fighter } = armed();
+    player.equipment.wear("dark-bow");
+    fighter.hitpoints = 1000;
+    input.push({ type: "toggle-spec" });
+    input.push(ATTACK);
+    game.tick();
+    expect(player.spec.energy).toBe(45);
+    expect(player.equipment.ammoCount).toBe(298);
+    while (fighter.hits.length < 2) {
+      game.tick();
+    }
+    expect(fighter.hits.map((hit) => hit.amount >= 5 + 5)).toEqual([true, true]);
+  });
+
+  it("refuse the scorching bow's spec on penance, shooting normally for no energy", () => {
+    const { game, input, player } = armed();
+    player.equipment.wear("scorching-bow");
+    input.push({ type: "toggle-spec" });
+    input.push(ATTACK);
+    game.tick();
+    expect(player.animation?.tick).toBe(game.ticks);
+    expect(game.messages.at(-1)!.text).toBe("Scorching shackles won't work against a non-demon enemy.");
+    expect(player.spec).toMatchObject({ energy: 100, armed: false });
+    expect(player.equipment.ammoCount).toBe(299);
   });
 
   it("land the venator's hit a tick after the attack from any distance", () => {

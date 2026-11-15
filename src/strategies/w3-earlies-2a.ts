@@ -1,13 +1,5 @@
 import { teammateScript, tile, type AttackStyle, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
-import {
-  fightOne,
-  guessOrder,
-  landingTicks,
-  landsBeforeCallChange,
-  readCallFromGuesses,
-  switchTo,
-  takeArrows,
-} from "ba-sim/strats";
+import { fightOne, guessOrder, swingsOffCallChange, readCallFromGuesses, switchTo, takeArrows } from "ba-sim/strats";
 import { RANGER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // east of the ranger spawn, where the 2a shoots rangers as they spawn
@@ -184,7 +176,7 @@ function* fightClosingIn(a: PlayerApi, done: () => boolean, call = () => a.game.
       yield* fightOne(a, target, { loadout: "claws", spec: true, call, done: stop });
     } else if (bouncesOffNextSpawn(a, kills)) {
       yield* a.send(...switchTo(a, "venator", call()));
-    } else if (a.me.attackReadyOn <= a.tick + 1 && landsBeforeCallChange(a, landingTicks(a, "bow", target, false))) {
+    } else if (a.me.attackReadyOn <= a.tick + 1 && swingsOffCallChange(a)) {
       yield* shoot(a, target, call(), { retags, kills });
     } else {
       yield* there ? a.wait() : a.send(a.clicks.walk(BESIDE_RANGER_SPAWN));

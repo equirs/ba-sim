@@ -5,14 +5,20 @@ import type { EquipmentSlot } from "./gear";
 import { stylesOf, WEAPONS } from "./weapons";
 
 const NO_SPACE = "You don't have enough free inventory space to do that.";
-const NO_ENERGY = "You do not have enough special attack energy left.";
 
-/** Wears the gear in the inventory slot, which takes the place of what was worn there. A weapon switch unlights the spec bar. */
+/**
+ * Wears the gear in the inventory slot, which takes the place of what was worn there. A weapon switch unlights the spec
+ * bar. It drops the player's attack target but keeps the path to it, so an attack clicked earlier in the tick only walks
+ * (log: attack then wield on one tick, twice).
+ */
 export function wield(player: Player, slot: number): void {
   const { inventory, equipment } = player;
   const kind = inventory.slots[slot];
   if (kind === null || kind === undefined || !isGear(kind)) {
     return;
+  }
+  if (player.interaction?.kind === "attack") {
+    player.interaction = null;
   }
   const replaced = equipment.wear(kind, inventory.quantityAt(slot));
   inventory.takeFrom(slot);
@@ -43,18 +49,12 @@ export function takeOff(game: Game, player: Player, slot: EquipmentSlot): void {
   }
 }
 
-/** Lights or unlights the spec bar of the weapon worn, if it has a special attack. */
-export function toggleSpec(game: Game, player: Player): void {
+/** Lights or unlights the spec bar of the weapon worn, if it has a special attack. It lights short of energy too (log). */
+export function toggleSpec(player: Player): void {
   const weapon = player.equipment.weapon;
-  const cost = weapon === null ? null : WEAPONS[weapon].specCost;
-  if (cost === null) {
-    return;
+  if (weapon !== null && WEAPONS[weapon].specCost !== null) {
+    player.spec.armed = !player.spec.armed;
   }
-  if (!player.spec.armed && player.spec.energy < cost) {
-    game.message(NO_ENERGY, player);
-    return;
-  }
-  player.spec.armed = !player.spec.armed;
 }
 
 /** Picks a combat tab button, which a weapon without that button ignores. */

@@ -1,5 +1,6 @@
 import type { Point } from "../render/camera";
 import type { AttackStyle } from "../sim/calls";
+import type { Command } from "../sim/commands";
 import { calledStyleOf, categoryOf, isRanged, stylesOf, WEAPONS, type WeaponStyle } from "../sim/combat/weapons";
 import { ITEM_NAMES, type WeaponKind } from "../sim/items";
 import type { Player } from "../sim/player";
@@ -44,6 +45,7 @@ const STYLE_ICONS: Record<WeaponKind, readonly (number | null)[]> = {
   "venator-bow": bowIcons(),
   "dark-bow": bowIcons(),
   "magic-shortbow-i": bowIcons(),
+  "scorching-bow": bowIcons(),
   "toxic-blowpipe": [COMBAT_SPRITES.thrownAccurate, COMBAT_SPRITES.thrownRapid, null, COMBAT_SPRITES.thrownLongrange],
   "dragon-claws": [
     COMBAT_SPRITES.clawsChop,
@@ -71,7 +73,12 @@ interface PlacedButton extends Rect {
  * buttons, auto retaliate, its spec bar and its category. A melee button that answers the called style has green text,
  * as BA Minigame draws it. Ranged buttons answer no call.
  */
-export function drawCombatTab(canvas: GuiCanvas, content: Point, player: Player, called: AttackStyle | null): void {
+export function drawCombatTab(
+  canvas: GuiCanvas,
+  content: Point,
+  player: Player,
+  { calledStyle: called, attackStyle }: { readonly calledStyle: AttackStyle | null; readonly attackStyle: number },
+): void {
   const { ctx, assets } = canvas;
   const weapon = player.equipment.weapon;
   const { plain11, plain12, quill8 } = assets.fonts;
@@ -79,7 +86,7 @@ export function drawCombatTab(canvas: GuiCanvas, content: Point, player: Player,
   drawCentered(ctx, weapon === null ? UNARMED : ITEM_NAMES[weapon], at(TITLE), { font: quill8 });
   drawCentered(ctx, `Combat Lvl: ${PLAYER_COMBAT_LEVEL}`, at(LEVEL), { font: plain11 });
   drawCentered(ctx, `Category: ${categoryOf(weapon)}`, at(CATEGORY), { font: plain11 });
-  const picked = stylesOf(weapon)[player.attackStyle] ?? null;
+  const picked = stylesOf(weapon)[attackStyle] ?? null;
   const melee = weapon === null || !isRanged(weapon);
   for (const placed of placedButtons(weapon)) {
     const box = at(placed);
@@ -101,6 +108,12 @@ export function drawCombatTab(canvas: GuiCanvas, content: Point, player: Player,
   if (cost !== null) {
     drawSpecBar(canvas, at(SPEC), player, cost);
   }
+}
+
+/** Returns the style button the latest click picked, else the player's style. */
+export function shownAttackStyle(player: Player, clicks: readonly Command[]): number {
+  const picks = clicks.flatMap((command) => (command.type === "attack-style" ? [command.button] : []));
+  return picks.at(-1) ?? player.attackStyle;
 }
 
 /** Returns the option of the style button, auto retaliate or spec bar under the point. Auto retaliate stays off. */

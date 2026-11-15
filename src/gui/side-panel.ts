@@ -46,6 +46,8 @@ export interface SidePanelFrame {
   readonly highlighted: ItemKind | null;
   /** The attack style whose combat tab text is highlighted, if any. */
   readonly calledStyle: AttackStyle | null;
+  /** The combat tab's lit style button, which a click lights at once though the game applies it on the next tick. */
+  readonly attackStyle: number;
   /** The slot of the item selected to use on something, which draws with the client's white outline. */
   readonly selected: number | null;
   /** Whether the background lets the game show through, as with the client's transparent side panel. */
@@ -127,7 +129,7 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
   } else if (tab === "equipment") {
     drawEquipmentTab(canvas, layout.content, frame.player.equipment, frame.highlighted);
   } else if (tab === "combat") {
-    drawCombatTab(canvas, layout.content, frame.player, frame.calledStyle);
+    drawCombatTab(canvas, layout.content, frame.player, frame);
   } else {
     drawInventory(canvas, layout.content, frame);
   }

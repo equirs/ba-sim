@@ -33,7 +33,7 @@ import { ReplayPlayer } from "./replay-player";
 import { replaySteps, type ReplayScene } from "./replay-steps";
 import { replaySurface } from "./replay-surface";
 import { drawOverheadChat } from "./overhead-chat";
-import { combatOptionsAt } from "./combat-tab";
+import { combatOptionsAt, shownAttackStyle } from "./combat-tab";
 import { equipmentOptionsAt } from "./equipment-tab";
 import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./side-panel-layout";
 import type { GuiCanvas, Size } from "./gui-canvas";
@@ -304,6 +304,7 @@ export class ClientGui {
       selected: selectedSlot ?? this.replay.selection.slot,
       highlighted: calledItem(game, player, this.display),
       calledStyle: calledStyle(game, player, this.display),
+      attackStyle: shownAttackStyle(player, frame.clicks),
       transparent: this.display.transparentSidePanel,
       spellbook: this.spellbook,
       spellbookFrame: {

@@ -23,6 +23,7 @@ export const WEAPONS = [
   "magic-shortbow-i",
   "dragon-claws",
   "toxic-blowpipe",
+  "scorching-bow",
 ] as const;
 export type WeaponKind = (typeof WEAPONS)[number];
 
@@ -98,6 +99,7 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "magic-shortbow-i": "Magic shortbow (i)",
   "dragon-claws": "Dragon claws",
   "toxic-blowpipe": "Toxic blowpipe",
+  "scorching-bow": "Scorching bow",
   "void-ranger-helm": "Void ranger helm",
   "void-melee-helm": "Void melee helm",
   "elite-void-top": "Elite void top",

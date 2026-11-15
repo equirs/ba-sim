@@ -4,8 +4,7 @@ import {
   fightCombatNpcs,
   fightOne,
   guessOrder,
-  landingTicks,
-  landsBeforeCallChange,
+  swingsOffCallChange,
   readCallFromGuesses,
   switchTo,
   tag,
@@ -95,12 +94,12 @@ function* hitAtSpawn(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style
   yield* stepAside(m);
 }
 
-// the 6s fighter gets the blowpipe tag; a later one a claw swing, unless it would land after a call change, which waits
-// for the new call (user)
+// the 6s fighter gets the blowpipe tag; a later one a claw swing, unless it would start on a call change tick, which
+// waits for the new call (user)
 function* hitFresh(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style: AttackStyle): ScriptSteps {
   if (npc.id === 1) {
     yield* tagSixes(m, npc, fighters);
-  } else if (landsBeforeCallChange(m, landingTicks(m, "claws", npc, isSpecced(npc)))) {
+  } else if (swingsOffCallChange(m)) {
     yield* hitAtSpawn(m, npc, fighters, style);
   } else {
     yield* m.wait();

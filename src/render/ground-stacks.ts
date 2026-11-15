@@ -33,6 +33,7 @@ export const QUARTERS: Record<ItemKind, readonly [number, number]> = {
   "magic-shortbow-i": [1, 1],
   "dragon-claws": [1, 1],
   "toxic-blowpipe": [1, 1],
+  "scorching-bow": [1, 1],
   "void-ranger-helm": [1, 1],
   "void-melee-helm": [1, 1],
   "elite-void-top": [1, 1],

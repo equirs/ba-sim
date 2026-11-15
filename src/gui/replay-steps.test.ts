@@ -92,12 +92,12 @@ describe("replay steps", () => {
     ]);
   });
 
-  it("pick a style on the combat tab", () => {
+  it("pick a style on the combat tab without a cross, since the button lights", () => {
     const style: Command = { type: "attack-style", button: 1 };
     const steps = replaySteps(style, surface([], { combat: [option("Lunge", style)] }));
     expect(steps.map(({ step }) => step)).toEqual([
       { kind: "tab", tab: "combat" },
-      { kind: "interface", point: { x: 10, y: 20 } },
+      { kind: "interface", point: { x: 10, y: 20 }, cross: false },
     ]);
   });
 
@@ -114,7 +114,7 @@ describe("replay steps", () => {
   it("click the launcher's line in the chatbox", () => {
     const fire: Command = { type: "fire", egg: "red", at: "runner" };
     const steps = replaySteps(fire, surface([], { chatbox: [option("Explosive egg", fire)] }));
-    expect(steps.map(({ step }) => step)).toEqual([{ kind: "interface", point: { x: 10, y: 20 } }]);
+    expect(steps.map(({ step }) => step)).toEqual([{ kind: "interface", point: { x: 10, y: 20 }, cross: true }]);
   });
 });
 

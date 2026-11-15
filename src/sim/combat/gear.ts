@@ -43,6 +43,7 @@ export const GEAR: Record<GearKind, GearStats> = {
   "magic-shortbow-i": { slot: "weapon", bonuses: { ranged: 75 } },
   "dragon-claws": { slot: "weapon", bonuses: { stab: 41, slash: 57, crush: -4, strength: 56 } },
   "toxic-blowpipe": { slot: "weapon", bonuses: { ranged: 30, rangedStrength: 20 } },
+  "scorching-bow": { slot: "weapon", bonuses: { ranged: 124, rangedStrength: 40 } },
   "void-ranger-helm": { slot: "head" },
   "void-melee-helm": { slot: "head" },
   "elite-void-top": { slot: "body" },

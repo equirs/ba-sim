@@ -302,6 +302,7 @@ function frame(now: number): void {
     slots: timeline.shownInventory,
     selectedSlot: selection.slot,
     selectedSpell: selection.spell,
+    clicks,
     pointer: hover.point,
     options: hover.options(),
     yaw: views.active.cameraYaw(),

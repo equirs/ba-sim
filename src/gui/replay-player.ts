@@ -20,8 +20,11 @@ export type ReplayStep =
   | { readonly kind: "menu"; readonly entries: readonly MenuEntry[]; readonly point: Point; readonly line: number }
   | { readonly kind: "close-menu" }
   | { readonly kind: "cross"; readonly point: Point; readonly red: boolean }
-  /** A click on an interface, which the client marks with nothing, so a replay shows a cross and the pointer there. */
-  | { readonly kind: "interface"; readonly point: Point }
+  /**
+   * A click on an interface, which the client marks with nothing, so a replay shows the pointer there, and a cross
+   * unless the interface lights what was clicked (e.g. a style button).
+   */
+  | { readonly kind: "interface"; readonly point: Point; readonly cross: boolean }
   /** A click on an emote, scrolled into view first. */
   | { readonly kind: "emote"; readonly index: number };
 
@@ -177,16 +180,18 @@ export class ReplayPlayer {
         this.host.showCross(step.point, step.red, now);
         break;
       case "interface":
-        this.clickInterface(step.point, now);
+        this.clickInterface(step.point, step.cross, now);
         break;
       case "emote":
-        this.clickInterface(this.host.showEmote(step.index), now);
+        this.clickInterface(this.host.showEmote(step.index), true, now);
         break;
     }
   }
 
-  private clickInterface(point: Point, now: number): void {
+  private clickInterface(point: Point, cross: boolean, now: number): void {
     this.pointer = { point, until: now + POINTER_MS };
-    this.interfaceCross.showAt(point, false, now);
+    if (cross) {
+      this.interfaceCross.showAt(point, false, now);
+    }
   }
 }

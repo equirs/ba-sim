@@ -23,19 +23,7 @@ const CLAW_SPEC_COST = 50;
 // call changes from the wave's start, in ticks: the first at 30.6, then every 30 seconds
 const FIRST_CALL_CHANGE = 51;
 const CALL_INTERVAL = 50;
-/** Ticks from a swing to its last hit landing, at most: a claw spec's second pair, or an arrow from range. */
-export const LANDS_WITHIN: Record<Loadout, number> = { claws: 2, bow: 3, venator: 3 };
-// a claw swing's hit lands the tick after it
-const CLAW_HIT_LANDS = 1;
 
-/** Returns the ticks from a swing at the npc to its last hit landing: 1 for a claw swing, 2 for a spec, else an arrow's. */
-export function landingTicks(a: PlayerApi, loadout: Loadout, npc: CombatNpcView, specLit: boolean): number {
-  if (loadout === "claws") {
-    return specLit ? LANDS_WITHIN.claws : CLAW_HIT_LANDS;
-  }
-  // a bow's hit delay is 1 + floor((3 + distance) / 6), and npcs take hits a tick after it
-  return 2 + Math.floor((3 + distanceTo(a, npc)) / 6);
-}
 const WEAPONS: Record<Loadout, WeaponKind> = { claws: "dragon-claws", bow: "3rd-age-bow", venator: "venator-bow" };
 
 /**
@@ -111,21 +99,20 @@ function nextTarget(a: PlayerApi, prefer: FightPlan["prefer"]): CombatNpcView | 
 }
 
 /**
- * Returns whether the player's next attack, with hits landing within the ticks after it starts, lands before the next
- * call change. Calls change at 30.6 and every 30 seconds after; stalls aren't counted.
+ * Returns whether the player's next attack starts off a call change tick. One on the tick answers the old call only
+ * when the player's turn comes before the scroller's, so it waits a tick. Calls change at 30.6 and every 30 seconds
+ * after; stalls aren't counted.
  */
-export function landsBeforeCallChange(a: PlayerApi, landsWithin: number): boolean {
-  const nextChange =
-    FIRST_CALL_CHANGE + Math.max(0, Math.ceil((a.tick + 1 - FIRST_CALL_CHANGE) / CALL_INTERVAL)) * CALL_INTERVAL;
+export function swingsOffCallChange(a: PlayerApi): boolean {
   const swing = Math.max(a.tick + 1, a.me.attackReadyOn);
-  return swing + landsWithin < nextChange;
+  return swing < FIRST_CALL_CHANGE || (swing - FIRST_CALL_CHANGE) % CALL_INTERVAL !== 0;
 }
 
 /**
- * Attacks the npc with the loadout until it dies or the plan is done. Holds any attack whose hits would land after a
- * call change, then attacks in the new call, since the collector calls it on time (user); a guess at the new call opts
- * out. A spec lights the bar for the first attack that lands before a call change could make it wrong. Switches style
- * or arrows again when the style to attack in changes.
+ * Attacks the npc with the loadout until it dies or the plan is done. Holds any attack that would start on a call
+ * change tick, then attacks in the new call, since the collector calls it on time (user); a guess at the new call opts
+ * out. A spec lights the bar for an attack off the change tick. Switches style or arrows again when the style to
+ * attack in changes.
  */
 export function* fightOne(
   a: PlayerApi,
@@ -148,10 +135,8 @@ export function* fightOne(
   const specLeft = () => spec && a.me.specEnergy >= energyBefore && a.me.specEnergy >= CLAW_SPEC_COST;
   // a weapon switch unlights the bar
   const lit = () => a.me.weapon === WEAPONS[loadout] && a.me.specArmed;
-  const armSpec = () =>
-    specLeft() && !lit() && landsBeforeCallChange(a, LANDS_WITHIN.claws) ? [a.clicks.toggleSpec()] : [];
-  const holding = () =>
-    holdOverCallChange && !landsBeforeCallChange(a, landingTicks(a, loadout, npc, lit() || specLeft()));
+  const armSpec = () => (specLeft() && !lit() && swingsOffCallChange(a) ? [a.clicks.toggleSpec()] : []);
+  const holding = () => holdOverCallChange && !swingsOffCallChange(a);
   const attack = () => (holding() ? [] : [a.clicks.attack(npc, { standIn: false })]);
   let style = call();
   yield* a.send(...switchTo(a, loadout, style), ...armSpec(), ...attack());
@@ -160,7 +145,7 @@ export function* fightOne(
       style = call();
       yield* a.send(...switchTo(a, loadout, style), ...armSpec(), ...attack());
     } else if (holding() !== a.me.idle) {
-      // stops a swing that would land after the call change, or resumes once it can't
+      // stops a swing that would start on the call change tick, or resumes once it can't
       yield* a.send(holding() ? a.clicks.walk(a.me.position) : a.clicks.attack(npc, { standIn: false }));
     } else {
       const arm = a.me.weapon === WEAPONS[loadout] ? armSpec() : [];
