@@ -198,11 +198,6 @@ export class Game {
     this.announce(`---- Wave: ${options.wave} ----`);
   }
 
-  /** Returns the attack call in force on a coming tick, e.g. when a hit lands, as far as the stalls so far tell. */
-  attackCallOn(tick: number): AttackStyle {
-    return this.schedule.callChangesBetween(this.#callChangedOn, tick) ? this.calls.attacker.peek() : this.attackCall;
-  }
-
   /** Whether the wave has a call yet. */
   get callsStarted(): boolean {
     return this.ticks > 0 || this.options.quickStart === false;
@@ -342,7 +337,7 @@ export class Game {
     this.eggDrops.tickDepartures(this);
     this.runners.removeDeparted(this);
     this.healers.removeDeparted();
-    this.attacks.land(this.ticks, this.attackCall);
+    this.attacks.land(this.ticks);
     for (const group of Object.values(this.combat)) {
       group.list.forEach((npc) => tickCombatNpc(this, group, npc));
       group.tickDeaths(this);

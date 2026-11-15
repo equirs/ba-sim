@@ -6,6 +6,7 @@ import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
 import { bowDelay } from "./attack";
 import type { GameOptions } from "../game";
+import { FIRST_CALL_CHANGE } from "../schedule";
 import { maxClawSpecDamage } from "./claw-spec";
 
 const ATTACK: Command = { type: "interact", target: { kind: "attack", npc: "fighter", id: 1 } };
@@ -153,5 +154,99 @@ describe("attacks", () => {
 
   it("split a max claw spec from the top of the first swing's range", () => {
     expect(maxClawSpecDamage(30)).toEqual([29, 14, 7, 8]);
+  });
+
+  it("land the venator's hit a tick after the attack from any distance", () => {
+    const { game, input, player, fighter } = armed(tile(24, 42));
+    player.equipment.wear("venator-bow");
+    input.push(ATTACK);
+    game.tick();
+    expect(player.animation?.tick).toBe(game.ticks);
+    game.tick();
+    expect(fighter.hits).toEqual([]);
+    game.tick();
+    expect(fighter.hits).toHaveLength(1);
+  });
+
+  it("shoot a bow on the tick a run brings the player into range", () => {
+    const { game, input, player, fighter } = armed(tile(24, 35));
+    input.push(ATTACK);
+    while (player.animation === null) {
+      game.tick();
+    }
+    expect(player.animation.tick).toBe(game.ticks);
+    expect(player.stepsThisTick).toHaveLength(2);
+    // both steps of the run, so the 3rd age bow fires from 8 tiles rather than its range of 9
+    expect(Math.abs(player.position.y - fighter.position.y)).toBe(8);
+  });
+
+  it("swing the claws on the tick the player steps beside the fighter", () => {
+    const { game, input, player } = armed(tile(24, 44));
+    player.equipment.wear("dragon-claws");
+    input.push(ATTACK);
+    game.tick();
+    expect(player.position).toEqual(tile(24, 46));
+    expect(player.animation?.tick).toBe(game.ticks);
+  });
+
+  it("show a 0 for a hit after the killing one on its tick, and lose the hits after it", () => {
+    const { game, input, player, fighter } = armed(tile(24, 46), "bullet-arrow", { alwaysMaxHit: true });
+    player.equipment.wear("dragon-claws");
+    player.attackStyle = 2;
+    fighter.hitpoints = 1;
+    input.push({ type: "toggle-spec" });
+    input.push(ATTACK);
+    for (let i = 0; i < 3; i++) {
+      game.tick();
+    }
+    expect(fighter.hits.map((hit) => hit.amount)).toEqual([1, 0]);
+  });
+});
+
+describe("the call an attack answers", () => {
+  // a player 3 tiles from the spawned fighter, attacking on the call change tick with arrows for the first call
+  function attackOnCallChange(scroller: boolean, options: Partial<GameOptions> = {}) {
+    const { game } = testGame({
+      spawnCombatNpcs: true,
+      spawnHealers: false,
+      spawnRunners: false,
+      forcedCalls: { attacker: ["controlled", "accurate"] },
+      ...options,
+    });
+    while (game.combat.fighter.list.length === 0) {
+      game.tick();
+    }
+    const fighter = game.combat.fighter.list[0]!;
+    const input = new InputQueue();
+    const player = game.addPlayer(tile(fighter.position.x, fighter.position.y - 3), "attacker", input, { scroller });
+    if (!scroller) {
+      // beside the attacker, so the fighter stays in range if it goes for the scroller
+      game.addPlayer(tile(fighter.position.x + 1, fighter.position.y - 3), "collector", new InputQueue(), {
+        scroller: true,
+      });
+    }
+    player.equipment.wear("bullet-arrow", 300);
+    while (game.ticks < FIRST_CALL_CHANGE - 1) {
+      game.tick();
+    }
+    input.push({ type: "interact", target: { kind: "attack", npc: "fighter", id: fighter.id } });
+    game.tick();
+    expect(player.animation?.tick).toBe(FIRST_CALL_CHANGE);
+    while (fighter.hits.length === 0) {
+      game.tick();
+    }
+    return fighter.hits[0]!.amount;
+  }
+
+  it("is the new one for the scroller on the call change tick", () => {
+    expect(attackOnCallChange(true)).toBe(0);
+  });
+
+  it("is the old one for a player whose turn comes before the scroller's", () => {
+    expect(attackOnCallChange(false, { pidOrder: "scroller-last" })).toBeGreaterThanOrEqual(5);
+  });
+
+  it("is the new one for a player whose turn comes after the scroller's", () => {
+    expect(attackOnCallChange(false, { pidOrder: "scroller-first" })).toBe(0);
   });
 });

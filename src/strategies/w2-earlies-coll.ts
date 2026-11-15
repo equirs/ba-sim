@@ -13,6 +13,7 @@ const BY_FIGHTER_SPAWN = tile(25, 46);
 const SEARCH_RADIUS = 4;
 // leaves time to load and reach the launcher before the shot
 const GIVE_UP_ON_EGGS = 18.0;
+const FIGHTER_SPAWN = 6.0;
 
 function nearestCalledEgg(c: PlayerApi): Tile | undefined {
   const { x, y } = c.me.position;
@@ -31,8 +32,9 @@ function nearestCalledEgg(c: PlayerApi): Tile | undefined {
 
 // takes called eggs dropped by the 6s fighter into the bag
 function* takeFighterEggs(c: PlayerApi, wanted: number): ScriptSteps {
+  // the fighter can die and despawn while the collector blocks a runner
   const firstFighter = () => c.game.combatNpcs.some(({ kind, id }) => kind === "fighter" && id === 1);
-  yield* c.waitUntil(firstFighter);
+  yield* c.waitUntil(() => firstFighter() || c.time > FIGHTER_SPAWN);
   yield* c.waitUntil(() => livingCombatNpc(c, "fighter", 1) === undefined);
   while (c.me.bagEggs < wanted && c.time < GIVE_UP_ON_EGGS) {
     const spot = nearestCalledEgg(c);

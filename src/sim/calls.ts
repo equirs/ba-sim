@@ -44,11 +44,6 @@ export class CallSequence<T> {
     return this.at(this.changes);
   }
 
-  /** Returns the call the next change brings, without changing to it. */
-  peek(): T {
-    return this.at(this.changes + 1);
-  }
-
   /** Returns the call after the given number of call changes. */
   at(changes: number): T {
     while (this.calls.length <= changes) {

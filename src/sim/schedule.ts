@@ -62,21 +62,6 @@ export class WaveSchedule {
     this.stalledThrough = Math.min(this.stalledThrough, held);
   }
 
-  /**
-   * Returns whether a call change comes after the tick `after` and by the tick `by`, as far as the stalls so far tell. A
-   * change due during a stall happens on the tick after it ends.
-   */
-  callChangesBetween(after: number, by: number): boolean {
-    if (this.callChangeOn !== null && this.callChangeOn > after && this.callChangeOn <= by) {
-      return true;
-    }
-    const usual = Math.max(
-      FIRST_CALL_CHANGE,
-      FIRST_CALL_CHANGE + Math.ceil((after + 1 - FIRST_CALL_CHANGE) / CALL_INTERVAL) * CALL_INTERVAL,
-    );
-    return Math.max(usual, this.stalledThrough + 1) <= by;
-  }
-
   /** Returns what happens on the tick, which follows the last one advanced. */
   advance(tick: number): ScheduledEvents {
     if (isUsualCallChange(tick)) {

@@ -1,5 +1,6 @@
 import { applyCommand, applyStall } from "./apply-command";
 import { chat } from "./chat";
+import { attackAfterMove } from "./combat/attack-target";
 import type { Command } from "./commands";
 import { finishActivity } from "./defender-actions";
 import { finishDestroy } from "./destroy-confirm";
@@ -76,5 +77,8 @@ export function takePlayerTurn(game: Game, player: Player, commands: readonly Co
     const earlier = player.stepsThisTick.length;
     player.move(game.map);
     notePhasing(game, player, from, player.stepsThisTick.slice(earlier));
+    if (player.stepsThisTick.length > earlier) {
+      attackAfterMove(game, player);
+    }
   }
 }

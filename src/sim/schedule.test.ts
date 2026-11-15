@@ -79,14 +79,4 @@ describe("schedule", () => {
   it("pushes nothing back when no spawn check falls in the stall", () => {
     expect(eventTicks(new WaveSchedule(), 40, { 15: 3 }).spawns).toEqual([10, 20, 30, 40]);
   });
-
-  it("tells whether a call change comes between two ticks", () => {
-    const schedule = new WaveSchedule();
-    expect(schedule.callChangesBetween(0, 50)).toBe(false);
-    expect(schedule.callChangesBetween(0, 51)).toBe(true);
-    expect(schedule.callChangesBetween(51, 100)).toBe(false);
-    schedule.stall(50, 3);
-    expect(schedule.callChangesBetween(0, 52)).toBe(false);
-    expect(schedule.callChangesBetween(0, 53)).toBe(true);
-  });
 });

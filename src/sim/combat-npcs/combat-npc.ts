@@ -89,9 +89,9 @@ export class CombatNpc {
     }
   }
 
-  /** Takes a hit, up to the hitpoints left. An egg's splash can hit for 0. */
+  /** Takes a hit, up to the hitpoints left. A hit after the killing one on the same tick shows a 0. */
   takeHit(amount: number, tick: number, cause: HitCause): void {
-    if (this.hitpoints > 0) {
+    if (this.hitpoints > 0 || this.hits.at(-1)?.tick === tick) {
       const dealt = Math.min(amount, this.hitpoints);
       this.hitpoints -= dealt;
       this.hits.push({ amount: dealt, tick, hitpoints: this.hitpoints, ...cause });

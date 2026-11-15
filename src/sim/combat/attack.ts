@@ -65,19 +65,18 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
     return;
   }
   const style = styleOf(weapon, player.attackStyle);
-  const attack = { game, player, npc, weapon, style, spec: player.spec.use(WEAPONS[weapon].specCost) };
+  const attack = { game, player, npc, weapon, style, spec: player.spec.use(WEAPONS[weapon].specCost, game.ticks) };
   const swings = ownAmmo === true ? throwDart(attack) : isRanged(weapon) ? shoot(attack) : slash(attack);
   // a dart answers no call, so it always counts as a wrong hit
   const answers =
     ownAmmo === true ? null : ammo !== null && isRanged(weapon) ? ARROW_CALLS[ammo] : calledStyleOf(style.stance)!;
+  const correct = answers === game.attackCall;
   for (const { npc: hit, damage, delay } of swings) {
     const landsOn = game.ticks + delay + 1;
-    game.attacks.add({ npc: hit, by: player, damage, style: answers, attackedOn: game.ticks, landsOn });
-    // the hit reads the call as it lands, so one landing after a call change grants nothing (user: no xp drop)
-    const dealt = dealtDamage({ damage, style: answers }, game.attackCallOn(landsOn));
-    gainXp(game, player, Math.min(dealt, hit.hitpoints), style);
+    game.attacks.add({ npc: hit, by: player, damage, correct, attackedOn: game.ticks, landsOn });
+    gainXp(game, player, Math.min(dealtDamage({ damage, correct }), hit.hitpoints), style);
   }
-  if (answers !== game.attackCall) {
+  if (!correct) {
     player.hitsplats.push({ damage: WRONG_STYLE_RECOIL, landsOn: game.ticks + 1 });
   }
   player.attackReadyOn = game.ticks + attackSpeed(weapon, style);
@@ -89,7 +88,8 @@ function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const levels = levelsOf(game);
   const rolls = rangedRolls(equipment.bonuses, style, equipment.voidSet, levels);
   const distance = chebyshev(player.position, npc.position);
-  const delay = bowDelay(distance);
+  // the venator's arrow takes a tick from any distance in its range (logs: about 150 shots)
+  const delay = weapon === "venator-bow" ? 1 : bowDelay(distance);
   if (weapon === "dark-bow") {
     const delays = [delay, darkBowSecondDelay(distance)].slice(0, equipment.useAmmo(2));
     return delays.map((arrowDelay) => ({ npc, damage: roll(game, rolls, npc), delay: arrowDelay }));
@@ -105,10 +105,14 @@ function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
     return [primary];
   }
   const bounce = { attackRoll: rolls.attackRoll, maxHit: Math.floor((rolls.maxHit * 2) / 3) };
-  // bounces are assumed to land with the first hit, which awaits logs
+  // the first bounce lands with the hit, and the second a tick later (logs: 8 of 8)
   return [
     primary,
-    ...bounceTargets(game, npc).map((target) => ({ npc: target, damage: roll(game, bounce, target), delay })),
+    ...bounceTargets(game, npc).map((target, i) => ({
+      npc: target,
+      damage: roll(game, bounce, target),
+      delay: delay + i,
+    })),
   ];
 }
 

@@ -53,7 +53,7 @@ describe("combat experience", () => {
     expect(fighter.hits).toEqual([]);
   });
 
-  it("grants nothing for an attack whose hit lands after the call changes away from its style", () => {
+  it("grants xp for an attack that answered the call, though its hit lands after the call changes", () => {
     const { game } = testGame({
       spawnCombatNpcs: true,
       spawnHealers: false,
@@ -74,6 +74,11 @@ describe("combat experience", () => {
     input.push({ type: "interact", target: { kind: "attack", npc: "fighter", id: fighter.id } });
     game.tick();
     expect(player.animation?.tick).toBe(game.ticks);
-    expect(game.xpGains).toEqual([]);
+    expect(game.xpGains).toHaveLength(1);
+    while (fighter.hits.length === 0) {
+      game.tick();
+    }
+    expect(fighter.hits[0]!.tick).toBeGreaterThan(FIRST_CALL_CHANGE);
+    expect(fighter.hits[0]!.amount).toBeGreaterThanOrEqual(5);
   });
 });
