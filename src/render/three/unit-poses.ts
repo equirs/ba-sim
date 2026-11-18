@@ -67,8 +67,8 @@ export class UnitPoses {
 
   private npc(ticks: number, npc: Runner | Healer, turn: ActorTurn): Pose {
     const now = ticks * TICK_SECONDS;
-    if (npc.diedOn !== null) {
-      return { clip: "death", seconds: now - npc.diedOn * TICK_SECONDS, loop: false };
+    if (npc.animatesOn !== null && now >= npc.animatesOn * TICK_SECONDS) {
+      return { clip: "death", seconds: now - npc.animatesOn * TICK_SECONDS, loop: false };
     }
     return this.moving(npc, npcClip(turn), now);
   }

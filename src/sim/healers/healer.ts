@@ -28,6 +28,10 @@ export class Healer {
   /** How much poisoned food of the called type the healer has eaten. */
   foodsEaten = 0;
   diedOn: number | null = null;
+  /** The tick its death animation starts, 2 ticks before it despawns. */
+  animatesOn: number | null = null;
+  /** The tick of its latest step. */
+  steppedOn: number | null = null;
   /** Ticks until a dead healer leaves the arena. */
   despawnIn: number | null = null;
   /** Whether a death already counted toward the wave's kills, which a zombie from a blue egg keeps. */
@@ -117,6 +121,7 @@ export class Healer {
     if (this.despawnIn !== null) {
       this.regenFrom += this.despawnIn === 1 ? 1 : 0;
       this.diedOn = null;
+      this.animatesOn = null;
       this.despawnIn = null;
       this.deathCounted = true;
       this.zombie = true;

@@ -65,6 +65,18 @@ describe("turning poses", () => {
     expect(new UnitPoses().healer(1, healer, turn(null)).clip).toBe("stand");
   });
 
+  it("stands a dead healer until it has stood still 3 ticks since its last step", () => {
+    const { game } = testGame();
+    game.healers.spawnIfRoom(game);
+    const healer = game.healers.list[0]!;
+    game.ticks = 10;
+    healer.steppedOn = 9;
+    game.healers.kill(game, healer);
+    expect(new UnitPoses().healer(11.5, healer).clip).toBe("stand");
+    expect(new UnitPoses().healer(12.5, healer)).toEqual({ clip: "death", seconds: expect.closeTo(0.3), loop: false });
+    expect(healer.despawnIn).toBe(4);
+  });
+
   it("holds a dead player in their death animation from the tick they died", () => {
     const player = new Player(tile(5, 5));
     player.health.diedOn = 10;

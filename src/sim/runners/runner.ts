@@ -35,6 +35,8 @@ export class Runner {
   readonly hits: Hit[] = [];
   spawnedOn = 0;
   diedOn: number | null = null;
+  /** The tick its death animation starts, which logs put 2 ticks before it despawns. */
+  animatesOn: number | null = null;
   diedThisTick = false;
   /** Ticks until the runner leaves the arena, once it has died or reached the cave. */
   despawnIn: number | null = null;
@@ -103,6 +105,7 @@ export class Runner {
     if (this.diedOn !== null) {
       this.deathCounted = true;
       this.diedOn = null;
+      this.animatesOn = null;
       this.despawnIn = null;
       this.destination = launcher;
     }

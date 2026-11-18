@@ -143,9 +143,10 @@ describe("a blue egg on a healer", () => {
 
   it("holds regeneration back a tick longer for a blue on its last tick before despawning", () => {
     const { game, healer: blued } = healer();
+    // it dies standing still, so it despawns 2 ticks later
     killOn(game, blued, 30);
-    landsOn(game, blued, 33);
-    tickUntil(game, 33);
+    landsOn(game, blued, 31);
+    tickUntil(game, 31);
     expect(blued.zombie).toBe(true);
     tickUntil(game, 121);
     expect(blued.hitpoints).toBe(0);

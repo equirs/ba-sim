@@ -4,6 +4,7 @@ import { chebyshev, sameTile, tile, type Tile } from "../tile";
 import { CYCLE_LENGTH, type Runner } from "./runner";
 import { freeMovementDestination, stepRunner } from "./runner-movement";
 import { isRendered, tryTarget } from "./targeting";
+import { DEATH_ANIMATION_TICKS } from "../npc-death";
 
 // ticks from reaching the cave to leaving the arena
 const ESCAPE_TICKS = 3;
@@ -39,6 +40,7 @@ export function tickRunner(game: Game, runner: Runner): void {
       runner.say("Urghhh!", game.ticks);
       // a runner that ate the tick it arrived dies a tick sooner, but takes a tick longer to leave
       runner.despawnIn = runner.diedThisTick ? 3 : 2;
+      runner.animatesOn = game.ticks + runner.despawnIn - DEATH_ANIMATION_TICKS;
     }
     runner.diedThisTick = false;
   }

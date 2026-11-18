@@ -2,7 +2,7 @@ import type { Game } from "../game";
 import { waveStamp } from "../schedule";
 import type { HealerCounts } from "../waves";
 import { Healer } from "./healer";
-import { DESPAWN_TICKS } from "./healer-ai";
+import { DEATH_ANIMATION_TICKS, deathAnimationTick } from "../npc-death";
 
 /** The wave's penance healers, with the spawn cap and the kill count. */
 export class Healers {
@@ -38,7 +38,8 @@ export class Healers {
 
   kill(game: Game, healer: Healer): void {
     healer.diedOn = game.ticks;
-    healer.despawnIn = DESPAWN_TICKS;
+    healer.animatesOn = deathAnimationTick(game.ticks, healer.steppedOn);
+    healer.despawnIn = healer.animatesOn + DEATH_ANIMATION_TICKS - game.ticks;
     healer.target = null;
     if (!healer.deathCounted) {
       this.alive--;

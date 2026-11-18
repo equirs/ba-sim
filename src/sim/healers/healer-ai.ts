@@ -16,8 +16,6 @@ const RUNNER_SEARCH_INTERVAL = 3;
 const RUNNER_SEARCH_RANGE = 5;
 const ROAM_ODDS = 8;
 const ROAM_RADIUS = 60;
-// the most common gap from a logged death to the despawn, which varies from 2 to 5 ticks
-export const DESPAWN_TICKS = 4;
 
 /** Advances a healer one tick: poison and death first, then its targets, as Healer Mechanics and Micro describes. */
 export function tickHealer(game: Game, healer: Healer): void {
@@ -175,5 +173,9 @@ function roam(game: Game, healer: Healer): void {
 }
 
 function step(game: Game, healer: Healer): void {
-  healer.position = penanceStep(game, healer.position, healer.destination);
+  const next = penanceStep(game, healer.position, healer.destination);
+  if (!sameTile(next, healer.position)) {
+    healer.steppedOn = game.ticks;
+  }
+  healer.position = next;
 }

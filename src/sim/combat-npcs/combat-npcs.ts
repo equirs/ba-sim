@@ -4,13 +4,9 @@ import { waveStamp } from "../schedule";
 import type { Tile } from "../tile";
 import { fighterCounts, rangerCounts, type CombatCounts } from "../waves";
 import { CombatNpc, type CombatKind } from "./combat-npc";
+import { DEATH_ANIMATION_TICKS, deathAnimationTick } from "../npc-death";
 
-// a dying npc stands still this long before its death animation starts (healer logs: 38 of 38 that last stepped a tick
-// before dying started it 2 ticks later). Fighter and ranger moves aren't logged yet.
-const STILL_TICKS = 3;
-// ticks of the death animation until the npc counts as dead, drops its eggs and despawns, all on one tick (logs, and the
-// "All of the Penance Fighters" message)
-const ANIMATION_TICKS = 2;
+// fighters and rangers start their death animations as healers do, since their moves aren't logged yet
 const NAMES: Record<CombatKind, string> = { fighter: "Fighters", ranger: "Rangers" };
 
 /** The wave's fighters or rangers, with the spawn cap and the kill count. */
@@ -53,13 +49,14 @@ export class CombatNpcs {
    */
   kill(npc: CombatNpc, tick: number): void {
     npc.diedOn = tick;
-    npc.animatesOn = Math.max(tick, (npc.steppedOn ?? -STILL_TICKS) + STILL_TICKS);
+    npc.animatesOn = deathAnimationTick(tick, npc.steppedOn);
     npc.target = null;
   }
 
   /** Finishes the deaths due this tick, which drop eggs and remove the npcs. */
   tickDeaths(game: Game): void {
-    const finished = (npc: CombatNpc) => npc.animatesOn !== null && game.ticks >= npc.animatesOn + ANIMATION_TICKS;
+    const finished = (npc: CombatNpc) =>
+      npc.animatesOn !== null && game.ticks >= npc.animatesOn + DEATH_ANIMATION_TICKS;
     for (const npc of this.list.filter(finished)) {
       this.markDead(game);
       game.eggDrops.drop(game, npc.position);
