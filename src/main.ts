@@ -41,6 +41,10 @@ import { ChatInput } from "./ui/chat-input";
 import { bindWaveConditions } from "./ui/wave-conditions";
 import { chatModalOf } from "./gui/chat-modal";
 import { TimelineControls } from "./ui/timeline-controls";
+import { MAX_VOLUME, Metronomes, TICK_SOUND, TOCK_SOUND } from "./metronome/metronomes";
+import { SoundEffects } from "./metronome/sound-effects";
+import { bindMetronomeSettings } from "./ui/metronome-settings";
+import { DEFAULT_DISPLAY } from "./ui/display-defaults";
 
 const view = required(document, "#view");
 const side = required(document, "#side");
@@ -90,73 +94,7 @@ const syncSeats = () => {
 seats.onChange(() => timeline.play(seats.seatIn(timeline.order)));
 const markers = new TileMarkers(storage);
 const los = new LosMarker(storage);
-const display: DisplayOptions = {
-  clientLayout: "classic",
-  steelPanelBorder: true,
-  labelDefenderFood: true,
-  labelCollectorEggs: true,
-  labelSingleItems: false,
-  highlightCalledFood: false,
-  highlightCallOption: false,
-  highlightAttackStyle: false,
-  showRunnerState: false,
-  showPathMarkers: true,
-  outlineDamagedTraps: true,
-  takeMeatBelowWorms: false,
-  npcAttackOptions: "role",
-  showMessageTimes: true,
-  lowAlchFirst: true,
-  showMarkedLos: true,
-  showHopperEggs: true,
-  showBagEggs: true,
-  showCannonShotTicks: false,
-  showOrbs: "attacker",
-  hideHitpointsOrb: true,
-  hidePrayerOrb: true,
-  hideRunOrb: true,
-  hideSpecOrb: true,
-  highlightCalledEgg: true,
-  collapseGroundItems: true,
-  showGroundMarkers: true,
-  showNpcTrueTiles: false,
-  highlightDestinationTile: true,
-  highlightHoveredTile: true,
-  highlightTrueTile: true,
-  highlightTeammateTiles: false,
-  healerLabel: "none",
-  chunkLines: "defender",
-  showPoisonCounts: false,
-  showHealerDeathTimes: false,
-  showHealerMenuInfo: false,
-  invertYaw: false,
-  invertPitch: false,
-  expandInnerZoom: false,
-  expandPitch: false,
-  cameraSpeed: 1,
-  zoomSpeed: 25,
-  transparentChatbox: true,
-  clickThroughChatbox: true,
-  transparentSidePanel: true,
-  chatScrollbarLeft: true,
-  mouseTooltips: true,
-  callAlwaysVisible: false,
-  xpBarRoom: false,
-  ctrlClickRun: true,
-  hideDeadNpcs: false,
-  showAttackTimer: false,
-  showLostAttackTicks: true,
-  showOpponentInfo: true,
-  showXpDrops: true,
-  showXpDropDamage: false,
-  opponentHitpointsStyle: "hitpoints",
-  menuAlpha: 255,
-  antiDrag: true,
-  dragDelay: 5,
-  ping: 20,
-  dragOnShiftOnly: false,
-  dragDisableOnCtrl: false,
-  losColor: "#4f7dff",
-};
+const display: DisplayOptions = { ...DEFAULT_DISPLAY };
 
 const views = new ViewSwitch(
   new CanvasRenderer(required<HTMLCanvasElement>(view, "#game"), display),
@@ -193,6 +131,8 @@ const selection = new ItemSelection();
 const inventory = new InventoryPanel(required(document, "#inventory"), timeline, display, selection);
 // the controls pause the clock at the wave's end
 const clock = new TickClock(() => controls.playTick());
+const metronomes = new Metronomes();
+const sounds = new SoundEffects([TICK_SOUND, TOCK_SOUND]);
 // the tick reaches the client a one-way trip late and the click takes another, so a whole ping counts against the tick
 timeline.clicksLate = () => clock.msSinceTick(performance.now()) + display.ping >= TICK_MS;
 const cameraKeys = new CameraKeys();
@@ -244,6 +184,7 @@ const restartWave = bindSettings(
   restarted,
 );
 bindWaveConditions(side, timeline, restartWave);
+bindMetronomeSettings(side, display);
 bindSideViews(side);
 bindMarkersPanel(required(document, "#markers"), markers);
 
@@ -267,6 +208,10 @@ async function loadClientGui(): Promise<void> {
 function frame(now: number): void {
   clock.update(now);
   const { game, player } = timeline;
+  metronomes.update(game.ticks, display.metronomes, {
+    playing: !clock.isPaused,
+    play: (sound, volume) => sounds.play(sound, volume, MAX_VOLUME),
+  });
   const progress = clock.progress(now);
   selection.sync(timeline.shownInventory);
   for (const click of replayed.update(game.ticks, progress, timeline.upcoming, timeline.afterUpcoming)) {
@@ -312,6 +257,7 @@ function frame(now: number): void {
     destination: preview.destination,
     npcAnchors: views.active.npcAnchors(game, player, progress),
     playerAnchors: views.active.playerAnchors(game, progress),
+    visualMetronome: metronomes.view(display.metronomes),
   });
   hud.update(views.hoveredTile);
   inventory.update();

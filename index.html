@@ -507,6 +507,57 @@
           </fieldset>
         </details>
         <details class="plugin">
+          <summary>Metronomes<input type="checkbox" role="switch" class="plugin__switch" data-setting="plugin-metronomes"
+              aria-label="Enable Metronomes" /></summary>
+          <fieldset class="plugin__settings" data-metronomes>
+            <span class="panel__heading">Metronome</span>
+            <label class="panel__check"><input type="checkbox" data-setting="metronome-sound" /> Metronome</label>
+            <label class="panel__row"><span class="panel__label">Tick count</span>
+              <input type="number" data-setting="metronome-tick-count" value="1" min="0" step="1"
+                title="The tick on which a sound plays. 0 plays none" /></label>
+            <label class="panel__row"><span class="panel__label">Tick volume</span>
+              <input type="number" data-setting="metronome-tick-volume" value="96" min="0" max="127" step="1"
+                title="0 leaves out tick sounds" /></label>
+            <label class="panel__row"><span class="panel__label">Tock volume</span>
+              <input type="number" data-setting="metronome-tock-volume" value="0" min="0" max="127" step="1"
+                title="0 leaves out tock sounds" /></label>
+            <span class="panel__heading">Visual Metronome</span>
+            <label class="panel__check"><input type="checkbox" data-setting="visual-metronome" checked /> Visual
+              metronome</label>
+            <label class="panel__row"><span class="panel__label">Tick count</span>
+              <input type="number" data-setting="visual-metronome-tick-count" value="1" min="1" step="1"
+                title="The tick on which the color changes" /></label>
+            <label class="panel__row"><span class="panel__label">Box size</span>
+              <input type="number" data-setting="visual-metronome-box-size" value="25" min="16" step="1" /></label>
+            <label class="panel__check"><input type="checkbox" data-setting="visual-metronome-show-tick" /> Show tick
+              number</label>
+            <label class="panel__row"><span class="panel__label">Tick number color</span>
+              <input type="color" data-setting="visual-metronome-number-color" value="#00ffff" /></label>
+            <label class="panel__row"><span class="panel__label">Number of colors</span>
+              <input type="number" data-setting="visual-metronome-colors" value="2" min="2" max="10" step="1" /></label>
+            <label class="panel__row" data-metronome-color="1"><span class="panel__label">Tick color</span>
+              <input type="color" data-setting="metronome-color-1" value="#ffffff" /></label>
+            <label class="panel__row" data-metronome-color="2"><span class="panel__label">Tock color</span>
+              <input type="color" data-setting="metronome-color-2" value="#808080" /></label>
+            <label class="panel__row" data-metronome-color="3"><span class="panel__label">3rd tick color</span>
+              <input type="color" data-setting="metronome-color-3" value="#404040" /></label>
+            <label class="panel__row" data-metronome-color="4"><span class="panel__label">4th tick color</span>
+              <input type="color" data-setting="metronome-color-4" value="#000000" /></label>
+            <label class="panel__row" data-metronome-color="5"><span class="panel__label">5th tick color</span>
+              <input type="color" data-setting="metronome-color-5" value="#7083ff" /></label>
+            <label class="panel__row" data-metronome-color="6"><span class="panel__label">6th tick color</span>
+              <input type="color" data-setting="metronome-color-6" value="#0017ab" /></label>
+            <label class="panel__row" data-metronome-color="7"><span class="panel__label">7th tick color</span>
+              <input type="color" data-setting="metronome-color-7" value="#6bff7c" /></label>
+            <label class="panel__row" data-metronome-color="8"><span class="panel__label">8th tick color</span>
+              <input type="color" data-setting="metronome-color-8" value="#00bf16" /></label>
+            <label class="panel__row" data-metronome-color="9"><span class="panel__label">9th tick color</span>
+              <input type="color" data-setting="metronome-color-9" value="#ff695e" /></label>
+            <label class="panel__row" data-metronome-color="10"><span class="panel__label">10th tick color</span>
+              <input type="color" data-setting="metronome-color-10" value="#ff1100" /></label>
+          </fieldset>
+        </details>
+        <details class="plugin">
           <summary>Mouse Tooltips<input type="checkbox" role="switch" class="plugin__switch"
               data-setting="mouse-tooltips" aria-label="Enable Mouse Tooltips" checked /></summary>
         </details>

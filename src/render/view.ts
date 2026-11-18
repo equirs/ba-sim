@@ -10,6 +10,7 @@ import type { TileMarker } from "../markers/tile-markers";
 import type { Tile } from "../sim/tile";
 import type { Point } from "./camera";
 import type { ChunkLines } from "./chunk-lines";
+import type { MetronomeOptions } from "../metronome/metronomes";
 
 /** What a healer's label shows: nothing, its spawn order, or its spawn time. */
 export type HealerLabel = "none" | "index" | "spawn";
@@ -114,6 +115,7 @@ export interface DisplayOptions {
   dragDelay: number;
   /** The round trip to the server in milliseconds, which makes clicks this close to the next tick apply a tick later. */
   ping: number;
+  metronomes: MetronomeOptions;
   /** Whether Anti Drag applies only while shift is held. */
   dragOnShiftOnly: boolean;
   /** Whether holding control drops the delay back to the client's, without "On shift only". */

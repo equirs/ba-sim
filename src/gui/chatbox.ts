@@ -11,7 +11,8 @@ import { SCROLLBAR_SPRITES, SPRITES } from "./sprites";
 
 // the chatbox of the resizable classic layout (161.96, holding interface 162) against the bottom-left corner: the chat
 // above a bar of tab buttons
-const CHATBOX: Size = { width: 519, height: 165 };
+/** The chatbox with its tab bar, against the bottom left of the view. */
+export const CHATBOX: Size = { width: 519, height: 165 };
 const TAB_BAR_HEIGHT = 23;
 const CHAT_HEIGHT = CHATBOX.height - TAB_BAR_HEIGHT;
 // the filter tabs (162.4 to 162.27), and the report button against the right edge (162.31)

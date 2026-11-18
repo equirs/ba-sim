@@ -18,6 +18,8 @@ export interface TextRun {
 
 const SHADOW = "#000000";
 
+type Glyph = FontExport["glyphs"][string];
+
 /** Draws text in one of the client's bitmap fonts, glyph by glyph, tinting the white glyph masks. */
 export class BitmapFont {
   // the atlas tinted in each color drawn so far, or null while it's made
@@ -52,12 +54,27 @@ export class BitmapFont {
     return this.ascent;
   }
 
+  /** Returns how far the text's tallest glyph reaches above the baseline and its lowest below it. */
+  textExtent(text: string): { maxAscent: number; maxDescent: number } {
+    const glyphs = [...text].map((char) => this.metrics.glyphs[char.charCodeAt(0)]);
+    return this.extentOf(glyphs.filter((glyph) => glyph !== undefined));
+  }
+
   // how far the tallest glyph reaches above the baseline and the lowest below it
   private extent(): { maxAscent: number; maxDescent: number } {
-    const glyphs = Object.values(this.metrics.glyphs);
+    return this.extentOf(Object.values(this.metrics.glyphs));
+  }
+
+  private extentOf(glyphs: readonly Glyph[]): { maxAscent: number; maxDescent: number } {
     const highest = Math.min(...glyphs.filter((glyph) => glyph[2] !== 0).map((glyph) => glyph[4]));
     const lowest = Math.max(...glyphs.map((glyph) => glyph[4] + glyph[2]));
     return { maxAscent: this.ascent - highest, maxDescent: lowest - this.ascent };
+  }
+
+  /** Returns the text's width from the pen to the right edge of its last glyph, leaving out the advance past it. */
+  inkWidth(text: string): number {
+    const last = this.metrics.glyphs[text.charCodeAt(text.length - 1)];
+    return last === undefined ? this.width(text) : this.width(text) - last[5] + last[3] + last[1];
   }
 
   width(text: string): number {

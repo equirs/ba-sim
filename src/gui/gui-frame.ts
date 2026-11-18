@@ -7,6 +7,7 @@ import type { Player } from "../sim/player";
 import type { Seat } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
 import type { MenuOption } from "../ui/menu-options";
+import type { VisualMetronomeView } from "../metronome/metronomes";
 
 type Slots = readonly (ItemKind | null)[];
 
@@ -59,4 +60,6 @@ export interface GuiFrame {
   readonly npcAnchors: ReadonlyMap<OverheadNpc, ActorAnchor>;
   /** Where the players draw their overhead chat. */
   readonly playerAnchors: ReadonlyMap<Player, PlayerAnchor>;
+  /** Visual Metronome's box, while it shows. */
+  readonly visualMetronome: VisualMetronomeView | null;
 }

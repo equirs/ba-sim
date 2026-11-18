@@ -39,6 +39,7 @@ import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./side-pane
 import type { GuiCanvas, Size } from "./gui-canvas";
 import type { GuiFrame, InterfaceClick, ReplayClick } from "./gui-frame";
 import { showsInChatbox } from "../sim/chat";
+import { drawVisualMetronome } from "./visual-metronome";
 
 /**
  * Draws the client's interface over the game view in a resizable layout: the click cross, the defender's interface,
@@ -222,6 +223,9 @@ export class ClientGui {
       ticks: game.ticks + progress,
     });
     this.overlays.draw(canvas, frame, this.display);
+    if (frame.visualMetronome !== null) {
+      drawVisualMetronome(canvas, frame.visualMetronome);
+    }
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, { game, player, msSinceTick }, this.display);
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });
