@@ -45,6 +45,7 @@ import { MAX_VOLUME, Metronomes, TICK_SOUND, TOCK_SOUND } from "./metronome/metr
 import { SoundEffects } from "./metronome/sound-effects";
 import { bindMetronomeSettings } from "./ui/metronome-settings";
 import { DEFAULT_DISPLAY } from "./ui/display-defaults";
+import { bindCrosshairCursor } from "./ui/crosshair-cursor";
 
 const view = required(document, "#view");
 const side = required(document, "#side");
@@ -185,6 +186,7 @@ const restartWave = bindSettings(
 );
 bindWaveConditions(side, timeline, restartWave);
 bindMetronomeSettings(side, display);
+bindCrosshairCursor(side, view);
 bindSideViews(side);
 bindMarkersPanel(required(document, "#markers"), markers);
 

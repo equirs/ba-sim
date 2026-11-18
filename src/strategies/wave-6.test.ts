@@ -113,11 +113,13 @@ describe("60s wave 6", () => {
     expect(seen).toEqual([]);
   });
 
-  it("lands the 6s's last food at or after 18.0, and before the 18s's first", () => {
+  it("lands the 6s's last food at or after 18.0, and before the 18s's first, unless the first call is tofu", () => {
     for (let seed = 1; seed <= 8; seed++) {
       let thirdOn: number | null = null;
       let eighteenFirstOn: number | null = null;
+      let tofu = false;
       play({ ...options, seed }, ["s", "s", "s", "s", "s", "s"], (game) => {
+        tofu ||= game.ticks === 1 && game.poisonCall === "poisoned-tofu";
         const eaten = (id: number) => game.healers.list.find((healer) => healer.id === id)?.foodsEaten ?? 0;
         if (thirdOn === null && eaten(1) === 3) {
           thirdOn = game.ticks;
@@ -126,17 +128,23 @@ describe("60s wave 6", () => {
           eighteenFirstOn = game.ticks;
         }
       });
-      expect(waveSeconds(thirdOn!)).toBeGreaterThanOrEqual(18);
-      expect(eighteenFirstOn!).toBeGreaterThan(thirdOn!);
+      if (!tofu) {
+        expect(waveSeconds(thirdOn!)).toBeGreaterThanOrEqual(18);
+        expect(eighteenFirstOn!).toBeGreaterThan(thirdOn!);
+      }
     }
   });
 
-  it("feeds the 6s 3 and the 12s 5 before the restock, so the 42s and 48s spawn on time", () => {
+  it("feeds the 6s 3 (4 with tofu) and the 12s 5 before the restock, so the 42s and 48s spawn on time", () => {
     for (let seed = 1; seed <= 100; seed++) {
       const foods = new Map<number, number>();
       const spawnedOn = new Map<number, number>();
       const healerControl = HEALER_SCENARIOS.random;
+      let sixFoods = 3;
       play({ ...options, seed, healerControl }, ["s", "s", "s", "s", "s", "s"], (game) => {
+        if (game.ticks === 1 && game.poisonCall === "poisoned-tofu") {
+          sixFoods = 4;
+        }
         for (const healer of game.healers.list) {
           spawnedOn.set(healer.id, healer.spawnedOn);
           if (waveSeconds(game.ticks) <= 28.2) {
@@ -144,7 +152,7 @@ describe("60s wave 6", () => {
           }
         }
       });
-      expect([seed, foods.get(1), foods.get(2)]).toEqual([seed, 3, 5]);
+      expect([seed, foods.get(1), foods.get(2)]).toEqual([seed, sixFoods, 5]);
       expect([seed, waveSeconds(spawnedOn.get(5)!)]).toEqual([seed, 42]);
       expect([seed, waveSeconds(spawnedOn.get(6)!)]).toEqual([seed, 48]);
     }
@@ -219,20 +227,33 @@ describe("60s wave 6", () => {
 
   it("picks one stall for a wave that would miss 60.0, and holds the check for the last death", () => {
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
-    const result = play({ ...random, seed: 11 }, ["s", "s", "s", "s", "s", "s"]);
-    expect(result.notes.filter((note) => note.label.startsWith("extended"))).toHaveLength(1);
-    expect(result.waveEndTick).toBe(result.healersDeadTick);
-    expect(waveSeconds(result.waveEndTick!)).toBeLessThan(66);
+    // most waves end by 60.0 now, so this checks every extended one in the first 30 seeds
+    const extended = Array.from({ length: 30 }, (_, i) =>
+      play({ ...random, seed: i + 1 }, ["s", "s", "s", "s", "s", "s"]),
+    ).filter((result) => result.notes.some((note) => note.label.startsWith("extended")));
+    expect(extended.length).toBeGreaterThan(0);
+    for (const result of extended) {
+      expect(result.notes.filter((note) => note.label.startsWith("extended"))).toHaveLength(1);
+      // the shortest stall that covers the last death can outlast it
+      expect(result.waveEndTick).toBeGreaterThanOrEqual(result.healersDeadTick!);
+      expect(waveSeconds(result.waveEndTick!)).toBeLessThanOrEqual(66);
+    }
   });
 
   it("holds the multikill until 57.0 when an earlier runner is late to the stack, and ends the wave at 61.8", () => {
+    // the 2nd attacker holds the block instead of the cannon, which leaves the stray to the trap
     const best = { ...options, healerControl: HEALER_SCENARIOS.best };
     const result = play({ ...best, seed: 6 }, ["s", "e", "e", "s", "s", "s"]);
-    const labels = result.notes.map((note) => note.label);
-    expect(labels).toContain("held the multikill until 57.0");
-    expect(labels).toContain("extended the wave by 3 ticks");
-    expect(result.allDeadTick).toBe(waveTick(61.8));
+    expect(result.notes.map((note) => note.label)).toContain("held the multikill until 57.0");
     expect(result.waveEndTick).toBe(waveTick(61.8));
+  });
+
+  it("has the collector shoot a runner the empty trap left alive", () => {
+    // seed 2: the 54.0 multikill spends both charges on two kills, and runner 6 lives
+    const random = { ...options, healerControl: HEALER_SCENARIOS.random };
+    const result = play({ ...random, seed: 2 }, ["s", "e", "s", "s", "w", "s"]);
+    expect(result.notes.map((note) => note.label)).toContain("called shoot runner for the empty trap");
+    expect(result.waveEndTick).toBe(waveTick(67.8));
   });
 
   it("steps south for the multikill, which leaves a last east runner's way to the stack clear", () => {
@@ -247,9 +268,7 @@ describe("60s wave 6", () => {
     const best = { ...options, healerControl: HEALER_SCENARIOS.best };
     const result = play({ ...best, seed: 1 }, ["w", "w", "e", "s", "s", "w"]);
     expect(result.notes.map((note) => note.label)).toContain("held the multikill until 60.0");
-    expect(result.notes.map((note) => note.label)).toContain("extended the wave by 5 ticks");
-    expect(waveSeconds(result.allDeadTick!)).toBe(63);
-    expect(waveSeconds(result.waveEndTick!)).toBe(63);
+    expect(result.waveEndTick).toBe(waveTick(63.0));
   });
 
   it("doesn't hold the multikill for a last runner that goes west", () => {

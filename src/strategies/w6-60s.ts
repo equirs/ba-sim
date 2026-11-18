@@ -1,5 +1,12 @@
 import { defenderScript, sameTile, tile, type DefenderApi, type Food, type RunnerView, type ScriptSteps } from "ba-sim";
-import { hideFromHealerSpawn, STOCK_CLICK } from "ba-sim/strats";
+import {
+  cannonReady,
+  hideFromHealerSpawn,
+  runnerShotCalled,
+  runnerTarget,
+  STOCK_CLICK,
+  strayToShoot,
+} from "ba-sim/strats";
 import {
   EAST_OF_TRAP,
   HAMMER_SPAWN,
@@ -11,6 +18,7 @@ import {
   SHIR_MAINSTACK,
   SOUTH_EAST_OF_TRAP,
   TRAIL,
+  EAST_LAUNCHER,
 } from "ba-sim/tiles";
 
 // the 60s strat's tiles, by the east wall, where the 6s healer aggros the defender
@@ -50,6 +58,9 @@ const LAST_LATE_REPAIR = 51.0;
 const LAST_RUNNER_ID = 6;
 // 42.0
 const LATE_RUNNER_SPAWN_TICK = 70;
+const MULTIKILL = 54.0;
+// the 54.0 multikill's runners die on 55.8, the first click whose shot passes them over for the stray
+const STACK_DIES_CLICK = 55.8;
 
 /**
  * Def strat for 60s w6. Healer can 1x or 2x OS for 42 and 48 reserve spawns.
@@ -159,10 +170,10 @@ function fortyTwoIsBlocked(d: DefenderApi): boolean {
 // if an early runner crashed beforehand and will eat later than other runners, it won't insta-retarget on the multi.
 // instead it'll just crash
 function earlierRunnerIsLate(d: DefenderApi): boolean {
-  const stacked = (runner: RunnerView) =>
-    Math.abs(runner.position.x - NEXT_TO_TRAP.x) + Math.abs(runner.position.y - NEXT_TO_TRAP.y) <= 1;
   const living = d.game.runners.filter((runner) => !runner.dying);
-  return living.some((runner) => !stacked(runner) && living.some((other) => stacked(other) && other.id > runner.id));
+  return living.some(
+    (runner) => !onTheStack(runner) && living.some((other) => onTheStack(other) && other.id > runner.id),
+  );
 }
 
 // this dude can't reach the trap in time for a 54.0 or 57.0 mk
@@ -212,13 +223,58 @@ function* executeSecondCall(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(RELURE_CLICK);
   yield* d.waitUntil(() => softCrashes() || d.time > RELURE_CLICK + TICK / 2);
   yield* d.time > RELURE_CLICK + TICK / 2 ? lateRelure(d) : relure(d);
-  yield* d.waitUntilTime(54.0);
-  if (lastRunnerIsLateAndWest(d)) {
+  // a late west last runner is known well before the multikill, so the call goes out once the cannon is ready (user)
+  const callsEarly = () => lastRunnerIsLateAndWest(d) && cannonReady(d, EAST_LAUNCHER);
+  yield* d.waitUntil(() => callsEarly() || d.time >= MULTIKILL - TICK / 2);
+  if (d.time < MULTIKILL - TICK / 2) {
+    callShootRunner(d, STACK_DIES_CLICK, "called shoot runner early");
+    yield* d.waitUntilTime(MULTIKILL);
+  } else {
+    yield* holdOrShootStray(d);
+  }
+  yield* d.startWalking(MULTI_STEP_OFF);
+  yield* callForEmptyTrap(d);
+}
+
+// a runner still alive once the trap is spent can be shot from the cannon instead (user). The defender waits for the
+// last runner to die, since the wave counts as lost once the defender is done with the trap empty
+function* callForEmptyTrap(d: DefenderApi): ScriptSteps {
+  const living = () => d.game.runners.filter(({ dying }) => !dying);
+  const spent = () => d.game.traps.east.charges === 0 && living().length > 0;
+  yield* d.waitUntil(() => living().length === 0 || spent());
+  if (spent() && !runnerShotCalled(d)) {
+    callShootRunner(d, d.time + TICK, "called shoot runner for the empty trap");
+  }
+  yield* d.waitUntil(() => living().length === 0);
+}
+
+// a stray the trap won't kill by 60.0 holds the multikill, unless the cannon can kill it instead (user)
+function* holdOrShootStray(d: DefenderApi): ScriptSteps {
+  const late = lastRunnerIsLateAndWest(d) || earlierRunnerIsLate(d);
+  if (late && strayCanBeShot(d)) {
+    // a stray nearer the launcher than the stack is already the target
+    const now = runnerTarget(d, EAST_LAUNCHER)?.id === strayToShoot(d, NEXT_TO_TRAP, EAST_LAUNCHER)?.id;
+    callShootRunner(d, now ? d.time + TICK : STACK_DIES_CLICK, "called shoot runner");
+  } else if (lastRunnerIsLateAndWest(d)) {
     d.note("held the multikill until 60.0");
     yield* d.waitUntilTime(60.0);
   } else if (earlierRunnerIsLate(d)) {
     d.note("held the multikill until 57.0");
     yield* d.waitUntilTime(57.0);
   }
-  yield* d.startWalking(MULTI_STEP_OFF);
+}
+
+// public chat, since a shooter with the launcher open still sees the overhead text (user). The time is the shooters'
+// first click, which reads a tick after the call
+function callShootRunner(d: DefenderApi, at: number, note: string): void {
+  d.note(note);
+  d.chat(`shoot runner at ${at.toFixed(1)}`, "public");
+}
+
+function strayCanBeShot(d: DefenderApi): boolean {
+  return strayToShoot(d, NEXT_TO_TRAP, EAST_LAUNCHER) !== null;
+}
+
+function onTheStack(runner: RunnerView): boolean {
+  return Math.abs(runner.position.x - NEXT_TO_TRAP.x) + Math.abs(runner.position.y - NEXT_TO_TRAP.y) <= 1;
 }

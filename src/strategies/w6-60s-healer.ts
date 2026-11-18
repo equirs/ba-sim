@@ -14,7 +14,8 @@ const BESIDE_NORTH_FOOD = tile(46, 36);
 // body blocks the 42s healer here, once the defender steps out to repair
 const BLOCK_TILE = tile(46, 39);
 const SPAWN_APPROACH = tile(45, 41);
-const AWAIT_TWENTY_FOUR = tile(43, 43);
+// 2 south of the healer spawn, where the healer waits for the 24s, and with tofu the 18s
+const AWAIT_SPAWN = tile(43, 43);
 const NORTH_OF_BLOCK = tile(46, 38);
 
 const SIX_SECOND = 1;
@@ -27,6 +28,8 @@ const TICK = 0.6;
 // the 6s's last food has to land at or after 18.0
 const SIX_SECOND_LAST_CLICK = 17.4;
 const SIX_SECOND_FOODS = 3;
+// with a tofu first call, 4 food on the 6s right away need no food at 18.0 (user)
+const TOFU_SIX_SECOND_FOODS = 4;
 const TWELVE_SECOND_FOODS = 5;
 const EIGHTEEN_SECOND_SPAWN = 18.0;
 const EIGHTEEN_SECOND_FOODS = 3;
@@ -100,26 +103,39 @@ function* stockFirstCall(h: HealerApi): ScriptSteps {
 }
 
 // Foods on the 6s and 12s bring out the 42s and 48s on time, so these come before the rest of the 18s's and 24s's.
-function* feedSixAndTwelve(h: HealerApi, leaveBy: () => number): ScriptSteps {
-  yield* feedUpTo(h, SIX_SECOND, SIX_SECOND_FOODS - foodsEaten(h, SIX_SECOND), leaveBy);
+function* feedSixAndTwelve(h: HealerApi, sixFoods: number, leaveBy: () => number): ScriptSteps {
+  yield* feedUpTo(h, SIX_SECOND, sixFoods - foodsEaten(h, SIX_SECOND), leaveBy);
   yield* feedUpTo(h, TWELVE_SECOND, TWELVE_SECOND_FOODS - foodsEaten(h, TWELVE_SECOND), leaveBy);
 }
 
 function* feedFirstCall(h: HealerApi): ScriptSteps {
+  const tofu = h.game.poisonCall === "poisoned-tofu";
+  const sixFoods = tofu ? TOFU_SIX_SECOND_FOODS : SIX_SECOND_FOODS;
   yield* h.send(h.clicks.walk(BESIDE_NORTH_FOOD));
   yield* h.waitUntilTime(9.0);
   yield* h.send(h.clicks.walk(BLOCK_TILE));
   yield* h.waitUntilTime(10.2);
-  yield* feedUpTo(h, SIX_SECOND, 2, 12.0);
-  yield* h.send(h.clicks.walk(SPAWN_APPROACH));
-  yield* h.waitUntilTime(13.2);
+  // with tofu all 4 go on at once, which still leaves time to reach the 12s for its 5 (user)
+  yield* feedUpTo(h, SIX_SECOND, tofu ? TOFU_SIX_SECOND_FOODS : 2, tofu ? SIX_SECOND_LAST_CLICK : 12.0);
+  // with tofu the 12s's first food is clicked straight after the 6s's last, since a walk first makes it late (user)
+  if (!tofu) {
+    yield* h.send(h.clicks.walk(SPAWN_APPROACH));
+    yield* h.waitUntilTime(13.2);
+  }
   const leaveForEighteen = soonest(() => leaveForFreshSpawn(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_SPAWN));
-  yield* feedUpTo(h, TWELVE_SECOND, TWELVE_SECOND_FOODS, () => Math.min(SIX_SECOND_LAST_CLICK, leaveForEighteen()));
-  yield* followUntil(h, SIX_SECOND, SIX_SECOND_LAST_CLICK, leaveForEighteen);
-  yield* feedSixAndTwelve(h, leaveForEighteen);
-  yield* feedEighteenSecond(h);
+  // the 6s's food at 18.0 caps the 12s's feeding, except with tofu
+  const twelveUntil = () => (tofu ? leaveForEighteen() : Math.min(SIX_SECOND_LAST_CLICK, leaveForEighteen()));
+  yield* feedUpTo(h, TWELVE_SECOND, TWELVE_SECOND_FOODS, twelveUntil);
+  if (tofu) {
+    // nothing is left to feed until the 18s, so the healer waits close to its spawn (user)
+    yield* h.send(h.clicks.walk(AWAIT_SPAWN));
+  } else {
+    yield* followUntil(h, SIX_SECOND, SIX_SECOND_LAST_CLICK, leaveForEighteen);
+  }
+  yield* feedSixAndTwelve(h, sixFoods, leaveForEighteen);
+  yield* feedEighteenSecond(h, sixFoods);
   yield* h.waitUntilTime(TWENTY_FOUR_SECOND_SPAWN);
-  yield* feedTwentyFourSecond(h);
+  yield* feedTwentyFourSecond(h, sixFoods);
 }
 
 // tells the team the 18s or 24s missed its code's food, so the 42s or 48s comes late and the wave runs long (user)
@@ -133,19 +149,19 @@ function callRp(h: HealerApi): void {
 }
 
 // the first food has to land in its window, and a last food at or after 21.0 kills it by 60.0 even if it wanders
-function* feedEighteenSecond(h: HealerApi): ScriptSteps {
+function* feedEighteenSecond(h: HealerApi, sixFoods: number): ScriptSteps {
   const leaveForTwentyFour = soonest(() => leaveForFreshSpawn(h, TWENTY_FOUR_SECOND, TWENTY_FOUR_SECOND_SPAWN));
   const first = yield* feedUpTo(h, EIGHTEEN_SECOND, 1, lastFreshSpawnClick(EIGHTEEN_SECOND_SPAWN));
-  yield* feedSixAndTwelve(h, leaveForTwentyFour);
+  yield* feedSixAndTwelve(h, sixFoods, leaveForTwentyFour);
   const second = yield* feedUpTo(h, EIGHTEEN_SECOND, 1, 21.0);
   yield* h.waitUntilTime(20.4);
   yield* feedUpTo(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS - first - second, leaveForTwentyFour);
   if (h.time < TWENTY_FOUR_SECOND_SPAWN - TICK) {
-    yield* h.send(h.clicks.walk(AWAIT_TWENTY_FOUR));
+    yield* h.send(h.clicks.walk(AWAIT_SPAWN));
   }
 }
 
-function* feedTwentyFourSecond(h: HealerApi): ScriptSteps {
+function* feedTwentyFourSecond(h: HealerApi, sixFoods: number): ScriptSteps {
   const leaveBy = () => leaveForRestockBy(h);
   const first = yield* feedUpTo(
     h,
@@ -153,7 +169,7 @@ function* feedTwentyFourSecond(h: HealerApi): ScriptSteps {
     1,
     Math.min(lastFreshSpawnClick(TWENTY_FOUR_SECOND_SPAWN), leaveBy()),
   );
-  yield* feedSixAndTwelve(h, leaveBy);
+  yield* feedSixAndTwelve(h, sixFoods, leaveBy);
   yield* feedUpTo(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS - foodsEaten(h, EIGHTEEN_SECOND), leaveBy);
   yield* feedUpTo(h, TWENTY_FOUR_SECOND, TWENTY_FOUR_SECOND_FOODS - first, leaveBy);
 }
@@ -222,7 +238,7 @@ function* killLastHealers(h: HealerApi): ScriptSteps {
 }
 
 /**
- * The healer's half of the 60s wave 6, with the code 3(18)-5-3-4 // 0-0-0-0-10-12. Two takes and a Stock-Up leave 15 of
+ * The healer's half of the 60s wave 6, with the code 3(18)-5-3-4 // 0-0-0-0-10-12, or 4-5-3-4 with a tofu first call. Two takes and a Stock-Up leave 15 of
  * the first call. Three takes and a Stock-Up leave at least 22 of the second, with other food for rps after the call
  * changes. A restock that gets back after 46.8 can't end the wave by 60.0.
  */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HEALER_SCENARIOS } from "../sim/healers/healer-control";
-import { waveTick } from "../sim/schedule";
+import { waveSeconds, waveTick } from "../sim/schedule";
 import { presetWave } from "../sim/scripting/preset";
 import { play } from "../sim/scripting/sweep";
 import type { Tile } from "../sim/tile";
@@ -155,8 +155,64 @@ describe("60s wave 6 timing", () => {
       }
     });
     expect(result.notes.map((note) => note.label)).toContain("late relure from next to the trap");
-    expect(at).toEqual({ x: 47, y: 39 });
+    // a tofu first call puts it a tile south, still in the healer player's reach on the block
+    expect(Math.max(Math.abs(at!.x - 47), Math.abs(at!.y - 39))).toBeLessThanOrEqual(1);
     expect(chargesAtMulti).toBe(2);
     expect(result.allDeadTick).not.toBeNull();
+  });
+});
+
+describe("60s wave 6 healer", () => {
+  it("with a tofu first call, feeds the 6s 4 at once and clicks the 12s straight after, in its first 5 ticks", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const landed = new Map<number, number[]>();
+      let tofu = false;
+      play({ ...options, seed, maxTicks: 30 }, ["s", "s", "s", "s", "s", "s"], (game) => {
+        tofu ||= game.ticks === 1 && game.poisonCall === "poisoned-tofu";
+        for (const healer of game.healers.list.filter(({ id }) => id <= 2)) {
+          const before = landed.get(healer.id) ?? [];
+          if (healer.foodsEaten > before.length) {
+            landed.set(healer.id, [...before, game.ticks]);
+          }
+        }
+      });
+      if (!tofu) {
+        continue;
+      }
+      checked++;
+      expect(landed.get(1)).toHaveLength(4);
+      expect(waveSeconds(landed.get(1)!.at(-1)!)).toBeLessThan(14.4);
+      expect(waveSeconds(landed.get(2)![0]!)).toBeLessThanOrEqual(15.0);
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+});
+
+describe("60s wave 6 2nd attacker", () => {
+  it("waits off the cannon platform on (36,31) for a 42s ranger that lived, through the 48s's spawn", () => {
+    // seed 45: the 42s ranger lives through both dark bows
+    const spots: Tile[] = [];
+    let fortyEightTookTheSecond = false;
+    play({ ...options, seed: 45 }, [], (game) => {
+      const second = game.participants.find(({ name }) => name === "2nd Attacker")!.player;
+      if (game.ticks >= waveTick(47.4) && game.ticks <= waveTick(48.6)) {
+        spots.push({ ...second.position });
+      }
+      const target = game.healers.list.find(({ id }) => id === 6)?.target;
+      fortyEightTookTheSecond ||= target?.kind === "player" && target.player === second;
+    });
+    expect(spots.every(({ x, y }) => x === 36 && y === 31)).toBe(true);
+    expect(fortyEightTookTheSecond).toBe(false);
+  });
+});
+
+describe("60s wave 6 main", () => {
+  it("pins a 48s lured onto the healer player that bounces off, instead of standing still", () => {
+    // seed 23: the 48s bounces off and roams south-west, which took the wave to 64.2 with the main on (46,38)
+    const random = { ...options, healerControl: HEALER_SCENARIOS.random };
+    const result = play({ ...random, seed: 23 }, ["s", "s", "s", "s", "s", "s"]);
+    expect(result.notes.map(({ label }) => label)).toContain("hemmed in the 48s");
+    expect(result.waveEndTick).toBe(waveTick(61.2));
   });
 });

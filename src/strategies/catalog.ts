@@ -38,6 +38,7 @@ import waveSixSixty from "./w6-60s";
 import sixtySecondCollector from "./w6-60s-collector";
 import sixtySecondHealer from "./w6-60s-healer";
 import sixtySecondMain from "./w6-60s-main";
+import sixtySecondSecondAttacker from "./w6-60s-second-attacker";
 import { COLLECTOR_TILE } from "./w9-75s";
 import multiLastWestRunner from "./w9-2a-last-west";
 import waveNineSeventyFive from "./w9-75s";
@@ -154,11 +155,11 @@ export const PRESETS: readonly Preset[] = [
     name: "60s",
     wave: 6,
     summary:
-      "2x OS. Def starts east and lures 6s, dips 4e after Shir ms (Henke if 1st runner sw/ws), steps out to repair once heal is on (46,39) to block 42s, multikill at 54, or 57 if an earlier runner is late to the stack. Coll idles at start. Main waits at (16,45), goes to (46,38) at 42 to hold the 48s, picks one stall at 58.8 if the wave won't end by 60, then holds the wave end check with interfaces. Heal 3(18)-5-3-4 // 0-0-0-0-10-12, destroys other food, 3x Take + Stock-Up, rps after the call change",
+      "2x OS. Def starts east and lures 6s, dips 4e after Shir ms (Henke if 1st runner sw/ws), steps out to repair once heal is on (46,39) to block 42s, multikill at 54, or 57 if an earlier runner is late to the stack and the cannon can't shoot it. Attackers take arrows, both tag the 6s ranger first (in range a tick before the fighter), attack the moment spawns appear, and walk to (16,45) between bow shots. Main tags every fighter as it spawns and kills fighters (claw specs the 30s and 36s), 2a rangers (claw specs the 30s and 36s), both with the venator when its arrows can bounce, and both dark bow the 42s ranger from (26,37-38). Both then walk (38,36) to (46,36) while the main watches the 48s: the main hems a 48s on the healer via (45,38) to (45,40) at 50.4 and pins it if it bounces, else takes (46,38); the 2a always ends on (46,38). If the 42s ranger lives, the 2a waits on (36,31) to dark bow it again, then shoots from the east cannon. Coll takes first call eggs with the attackers, converts to red, loads east and shoots all but 2 reds, never near the 6s or 12s before 36, and shoots during a stall. Def multikills at 54 and calls \"shoot runner at 55.8\" in public chat when one runner strays and both shooters are at the cannon, and calls it for a runner the empty trap leaves. Main picks one stall at 58.8 if the wave won't end by 60: a cape if healers outlive a shrink, else a mind shield, commorb or shrink, then holds the wave end check with stacked interfaces. Heal 3(18)-5-3-4 // 0-0-0-0-10-12 (4 at once on the 6s with tofu first, then straight to the 12s), destroys other food, 3x Take + Stock-Up, rps after the call change",
     scrollOrder: "AAHCD",
     seats: {
       "main attacker": { script: sixtySecondMain },
-      "2nd attacker": { script: standInAttacker },
+      "2nd attacker": { script: sixtySecondSecondAttacker },
       healer: { script: sixtySecondHealer },
       collector: { script: sixtySecondCollector },
       defender: { script: waveSixSixty },
