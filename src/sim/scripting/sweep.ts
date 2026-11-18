@@ -37,6 +37,8 @@ export interface SweepResult {
   readonly healersDeadTick: number | null;
   /** The tick every runner and healer was dead, or null if the wave didn't reach it. */
   readonly waveEndTick: number | null;
+  /** The tick a player died, which fails the wave. */
+  readonly failedOn: number | null;
   /** The tick each healer died on in spawn order, with null for ones that lived or never spawned. */
   readonly healerDeathTicks: readonly (number | null)[];
   readonly escapes: number;
@@ -121,6 +123,7 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
     allDeadTick: game.runners.allDeadTick,
     healersDeadTick: game.healers.allDeadTick,
     waveEndTick: game.waveEndTick,
+    failedOn: game.failedOn,
     healerDeathTicks: game.healers.deathTicks(),
     escapes: game.runners.escaped,
     deathTicks: game.runners.deathTicks(),

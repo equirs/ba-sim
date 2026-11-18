@@ -1,4 +1,5 @@
 import type { Game } from "../game";
+import { attackPlayer } from "../health/penance-attacks";
 import { penanceStep } from "../penance-step";
 import { chebyshev, sameTile } from "../tile";
 import type { CombatNpc } from "./combat-npc";
@@ -18,7 +19,7 @@ function pickTarget(game: Game, npc: CombatNpc): void {
   }
 }
 
-/** Runs one npc's turn. Attacks are only animations until players have hitpoints. */
+/** Runs one npc's turn. */
 export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): void {
   npc.previousPosition = npc.position;
   if (npc.dying) {
@@ -46,5 +47,6 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
   } else if (game.ticks >= npc.nextAttackOn) {
     npc.attackedOn = game.ticks;
     npc.nextAttackOn = game.ticks + ATTACK_INTERVAL;
+    attackPlayer(game, npc, npc.target);
   }
 }

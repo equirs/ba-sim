@@ -32,11 +32,15 @@ export class UnitPoses {
   private readonly movement = new WeakMap<object, { readonly clip: ClipName; readonly since: number }>();
 
   /**
-   * Returns the player's action animation at a time in ticks while it plays, else a pose for how far they moved this
-   * tick and the way they face. A player who runs forward runs, and any other step shows the walk's sidestep or backstep.
+   * Returns a dead player's death animation, or the player's action animation at a time in ticks while it plays, else a
+   * pose for how far they moved this tick and the way they face. A player who runs forward runs, and any other step shows the walk's sidestep or backstep.
    */
   player(ticks: number, player: Player, clips: Partial<Record<ClipName, Clip>>, turn: ActorTurn = STILL): Pose {
     const now = ticks * TICK_SECONDS;
+    const { diedOn } = player.health;
+    if (diedOn !== null) {
+      return { clip: "death", seconds: now - diedOn * TICK_SECONDS, loop: false };
+    }
     const action = player.animation;
     const clip = action === null ? undefined : clips[action.kind];
     const running = player.stepsThisTick.length > 1;

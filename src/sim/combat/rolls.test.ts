@@ -37,7 +37,7 @@ describe("attack rolls", () => {
   });
 
   it("boost the levels with divine super combat and divine ranging", () => {
-    expect(combatLevels(true)).toEqual({ attack: 118, strength: 118, ranged: 112 });
+    expect(combatLevels(true)).toEqual({ attack: 118, strength: 118, defence: 118, ranged: 112 });
     const { equipment } = attacker();
     const potted = rangedRolls(equipment.bonuses, styleOf("3rd-age-bow", 1), equipment.voidSet, combatLevels(true));
     expect(potted.maxHit).toBe(42);

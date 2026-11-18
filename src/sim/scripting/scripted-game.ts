@@ -220,9 +220,12 @@ export class ScriptedGame {
     return scriptHeals ? this.game.waveEndTick !== null : this.game.runners.allDeadTick !== null;
   }
 
-  /** Plays on until the penance are dead, the wave is lost, or time runs out, calling `onTick` after each tick. */
+  /**
+   * Plays on until the penance are dead, the wave is lost or failed by a death, or time runs out, calling `onTick` after
+   * each tick.
+   */
   finish(maxTicks = DEFAULT_MAX_TICKS, onTick?: (game: Game) => void): void {
-    while (!this.cleared && !this.isLost() && this.game.ticks < maxTicks) {
+    while (!this.cleared && !this.isLost() && this.game.failedOn === null && this.game.ticks < maxTicks) {
       this.tick();
       onTick?.(this.game);
     }

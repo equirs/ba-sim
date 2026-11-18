@@ -9,6 +9,7 @@ import type { BonesState } from "./jogre-bones";
 import type { DestroyConfirm } from "./destroy-confirm";
 import { Equipment } from "./combat/equipment";
 import { SpecialAttack } from "./combat/special-attack";
+import { PlayerHealth, REGEN_INTERVAL } from "./health/player-health";
 import { categoryOf, defaultStyle, type WeaponCategory } from "./combat/weapons";
 
 /** An action animation, which teammates see too. A reach is a pickup from an adjacent tile. */
@@ -26,12 +27,6 @@ export type Activity =
   | { readonly kind: "shoot"; readonly finishesOn: number }
   | { readonly kind: "convert"; readonly finishesOn: number };
 
-/** A splat on a player, shown from the tick it lands. */
-export interface PlayerHitsplat {
-  readonly damage: number;
-  readonly landsOn: number;
-}
-
 export class Player {
   running = true;
   /** The speed a ctrl-click set for the current path, which overrides `running` until the path ends. */
@@ -40,8 +35,6 @@ export class Player {
   previousPosition: Tile;
   /** The tile at the start of the last tick. */
   positionLastTick: Tile;
-  /** Whether a penance healer has poisoned the player. Nothing cures it yet, since the sim has no healing. */
-  poisoned = false;
   /** Whether penance walk through the player, since another player stepped off their tile after their last step. */
   phased = false;
   /** Whether the player spent this tick on an arrive delay, so their action comes before next tick's clicks. */
@@ -52,8 +45,6 @@ export class Player {
   stepsThisTick: Tile[] = [];
   movedLastTick = false;
   bones: BonesState = { clawsOn: null, burn: null };
-  /** The splats the player took, e.g. the recoil of a wrong-style attack. Players have no hitpoints yet. */
-  readonly hitsplats: PlayerHitsplat[] = [];
   /** The tick the player last cast alchemy, which reopens the client's spellbook tab. */
   alchedOn: number | null = null;
   readonly inventory = new Inventory();
@@ -101,7 +92,14 @@ export class Player {
     return this.stylesPicked.get(category) ?? defaultStyle(category);
   }
 
-  constructor(public position: Tile) {
+  readonly health: PlayerHealth;
+
+  /** Takes the start tile and the wave tick the player's regen timer first heals on. */
+  constructor(
+    public position: Tile,
+    firstRegenOn = REGEN_INTERVAL,
+  ) {
+    this.health = new PlayerHealth(firstRegenOn);
     this.previousPosition = position;
     this.positionLastTick = position;
   }

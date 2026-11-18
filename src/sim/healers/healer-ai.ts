@@ -1,5 +1,6 @@
 import type { Game } from "../game";
 import { npcCanSee } from "../map/line-of-sight";
+import { HEALER_POISON } from "../health/poison";
 import { penanceStep } from "../penance-step";
 import type { Rng } from "../rng";
 import type { Runner } from "../runners/runner";
@@ -133,9 +134,12 @@ function spray(game: Game, healer: Healer, target: HealerTarget): boolean {
   healer.lastSprayed = target.kind;
   healer.sprayedOn = game.ticks;
   healer.nextSearchOn = game.ticks + (target.kind === "player" ? RUNNER_SEARCH_DELAY : PLAYER_SEARCH_DELAY);
-  if (target.kind === "player" && !target.player.poisoned) {
-    target.player.poisoned = true;
-    game.message("You have been poisoned!", target.player);
+  if (target.kind === "player") {
+    const { poison } = target.player.health;
+    if (!poison.active) {
+      game.message("You have been poisoned!", target.player);
+    }
+    poison.poison(HEALER_POISON, game.ticks);
   }
   return true;
 }

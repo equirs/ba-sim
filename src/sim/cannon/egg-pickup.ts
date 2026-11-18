@@ -5,10 +5,12 @@ import type { Tile } from "../tile";
 
 /** The eggs the collection bag holds. The largest logged empty is 8, seen 3 times. */
 const BAG_CAPACITY = 8;
+// a wrong egg's splat lands a tick after the pickup (logs)
+const WRONG_EGG_DAMAGE = 5;
 
 /**
  * Takes an egg off the floor into the bag, or the inventory once the bag is full. An egg of another color than the call
- * explodes. Its 5 damage waits for player hitpoints.
+ * explodes.
  */
 export function takeEgg(game: Game, player: Player, at: Tile, kind: EggItem): void {
   const collector = game.participants.find((seat) => seat.player === player)?.role === "collector";
@@ -22,6 +24,7 @@ export function takeEgg(game: Game, player: Player, at: Tile, kind: EggItem): vo
   }
   if (kind !== game.eggCall) {
     game.message("The egg exploded.", player);
+    player.health.queue({ amount: WRONG_EGG_DAMAGE, landsOn: game.ticks + 1, style: "damage" });
   } else if (player.eggBag.length < BAG_CAPACITY) {
     player.eggBag.push(kind);
   } else if (!player.inventory.add(kind)) {

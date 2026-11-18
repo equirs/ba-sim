@@ -49,16 +49,15 @@ describe("shown hitsplats", () => {
 
 describe("splat sprites", () => {
   const viewer = new Player(tile(40, 33));
-  const teammate = new Player(tile(40, 33));
 
-  it("shows the viewer's own damage and blocks apart from a teammate's", () => {
-    expect(splatSprite(hit(0, 3, damageBy(viewer)), viewer)).toBe(SPRITES.damageHitsplat);
-    expect(splatSprite(hit(0, 0, damageBy(viewer)), viewer)).toBe(SPRITES.blockHitsplat);
-    expect(splatSprite(hit(0, 3, damageBy(teammate)), viewer)).toBe(SPRITES.othersDamageHitsplat);
-    expect(splatSprite(hit(0, 0, damageBy(teammate)), viewer)).toBe(SPRITES.othersBlockHitsplat);
+  it("shows the viewer's own damage and blocks apart from others'", () => {
+    expect(splatSprite(hit(0, 3, damageBy(viewer)), true)).toBe(SPRITES.damageHitsplat);
+    expect(splatSprite(hit(0, 0, damageBy(viewer)), true)).toBe(SPRITES.blockHitsplat);
+    expect(splatSprite(hit(0, 3, damageBy(viewer)), false)).toBe(SPRITES.othersDamageHitsplat);
+    expect(splatSprite(hit(0, 0, damageBy(viewer)), false)).toBe(SPRITES.othersBlockHitsplat);
   });
 
   it("shows poison whoever dealt it", () => {
-    expect(splatSprite(hit(0, 1), viewer)).toBe(SPRITES.poisonHitsplat);
+    expect(splatSprite(hit(0, 1), true)).toBe(SPRITES.poisonHitsplat);
   });
 });

@@ -97,13 +97,23 @@ describe("healer targets", () => {
     expect(game.messages.at(-1)!.to).toBe(game.defender);
   });
 
-  it("only messages the player the first time it is sprayed", () => {
+  it("only messages the player the first time it is sprayed while poisoned", () => {
     const { game } = testGame();
     game.defender.position = tile(43, 45);
     firstHealer(game);
     tickUntil(game, 40);
     const poisons = game.messages.filter(({ text }) => text === "You have been poisoned!");
     expect(poisons).toHaveLength(1);
+  });
+
+  it("poisons the player for 2, 31 ticks after the spray", () => {
+    const { game } = testGame();
+    game.defender.position = tile(43, 45);
+    firstHealer(game);
+    game.tick();
+    const sprayedOn = game.ticks;
+    tickUntil(game, sprayedOn + 31);
+    expect(game.defender.health.hits[0]).toMatchObject({ amount: 2, tick: sprayedOn + 31, style: "poison" });
   });
 
   it("stands at the spawn until it first has a target on every seed", () => {

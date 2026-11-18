@@ -73,7 +73,7 @@ describe("taking an egg", () => {
     expect(player.inventory.count("red-egg")).toBe(0);
   });
 
-  it("explodes on another color", () => {
+  it("explodes on another color, splatting the collector for 5 a tick later", () => {
     const { game, input, player, take } = onEgg("collector");
     game.eggCall = "green-egg";
     input.push(take);
@@ -81,6 +81,8 @@ describe("taking an egg", () => {
     expect(player.eggBag).toEqual([]);
     expect(game.ground.at(tile(29, 30)).some(({ kind }) => kind === "red-egg")).toBe(false);
     expect(game.messages.at(-1)!.text).toBe("The egg exploded.");
+    game.tick();
+    expect(player.health.hits).toMatchObject([{ amount: 5, tick: game.ticks }]);
   });
 
   it("is only for the collector", () => {

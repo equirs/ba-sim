@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { InputQueue } from "../controller";
+import type { Game } from "../game";
+import { testGame } from "../test-game";
+import { chebyshev, tile } from "../tile";
+import { DEATH_TICKS } from "./land-hits";
+
+const runTo = (game: Game, tick: number) => {
+  while (game.ticks < tick) {
+    game.tick();
+  }
+};
+
+// an attacker alone with the fighters and rangers, so they all target them
+function targeted() {
+  const { game } = testGame({ spawnCombatNpcs: true, spawnHealers: false, spawnRunners: false });
+  const player = game.addPlayer(tile(24, 42), "attacker", new InputQueue());
+  game.participants.splice(0, 1);
+  return { game, player };
+}
+
+describe("hits on players", () => {
+  it("land a fighter's hit on the tick it attacks", () => {
+    const { game, player } = targeted();
+    runTo(game, 10);
+    game.combat.ranger.list.length = 0;
+    const fighter = () => game.combat.fighter.list[0];
+    while (fighter()?.attackedOn == null) {
+      game.tick();
+    }
+    expect(player.health.hits.map(({ tick }) => tick)).toEqual([fighter()!.attackedOn]);
+  });
+
+  it("land a ranger's arrow after the bow delay for its distance", () => {
+    const { game, player } = targeted();
+    runTo(game, 10);
+    game.combat.fighter.list.length = 0;
+    const ranger = () => game.combat.ranger.list[0];
+    while (ranger()?.attackedOn == null) {
+      game.tick();
+    }
+    const distance = chebyshev(ranger()!.position, player.position);
+    const landsOn = game.ticks + 1 + Math.floor((3 + distance) / 6);
+    expect(player.health.hits).toEqual([]);
+    runTo(game, landsOn);
+    expect(player.health.hits.at(-1)!.tick).toBe(landsOn);
+  });
+
+  it("dismiss the scroller's open interface on any splat", () => {
+    const { game } = testGame({ spawnHealers: false, spawnRunners: false });
+    const scroller = game.addPlayer(tile(30, 30), "attacker", new InputQueue(), { scroller: true });
+    game.schedule.stall(1, 20, "open-interface");
+    scroller.health.queue({ amount: 0, landsOn: 5, style: "damage" });
+    runTo(game, 4);
+    expect(game.schedule.isStalled(5)).toBe(true);
+    game.tick();
+    expect(game.schedule.isStalled(5)).toBe(false);
+  });
+
+  it("fail the wave once a player's hitpoints run out, and the dead player no longer acts", () => {
+    const { game, input } = testGame({ spawnHealers: false, spawnRunners: false });
+    const { defender } = game;
+    defender.health.hitpoints = 2;
+    defender.health.queue({ amount: 2, landsOn: 3, style: "damage" });
+    runTo(game, 3);
+    expect(game.failedOn).toBe(3);
+    expect(game.messages.at(-1)).toMatchObject({ text: "Oh dear, you are dead!", to: defender });
+    const at = defender.position;
+    input.push({ type: "walk", target: tile(at.x, at.y + 3) });
+    runTo(game, 3 + DEATH_TICKS + 20);
+    expect(defender.position).toEqual(at);
+    expect(game.waveEndTick).toBeNull();
+  });
+});

@@ -64,6 +64,16 @@ describe("turning poses", () => {
     expect(new UnitPoses().healer(1, healer, turn(null, true)).clip).toBe("walk");
     expect(new UnitPoses().healer(1, healer, turn(null)).clip).toBe("stand");
   });
+
+  it("holds a dead player in their death animation from the tick they died", () => {
+    const player = new Player(tile(5, 5));
+    player.health.diedOn = 10;
+    expect(new UnitPoses().player(12, player, {})).toEqual({
+      clip: "death",
+      seconds: expect.closeTo(1.2),
+      loop: false,
+    });
+  });
 });
 
 describe("sequences played over movement", () => {

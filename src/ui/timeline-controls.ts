@@ -3,6 +3,7 @@ import { waveSeconds } from "../sim/schedule";
 import type { Timeline } from "../timeline";
 import { copyText } from "./clipboard";
 import { isTextField, required } from "./dom";
+import { DEATH_TICKS } from "../sim/health/land-hits";
 
 /** How the timeline shows ticks: as tick numbers or as wave time. */
 export type TickDisplay = "ticks" | "seconds";
@@ -59,7 +60,7 @@ export class TimelineControls {
     this.total.classList.toggle("timeline__total--cleared", this.timeline.cleared);
   }
 
-  /** Plays a tick, pausing on the wave's end tick if set to stop there. */
+  /** Plays a tick, pausing on the wave's end tick if set to stop there, or once a death fails the wave. */
   playTick(): void {
     this.timeline.step();
     if (this.atWaveEnd()) {
@@ -74,9 +75,13 @@ export class TimelineControls {
     this.clock.setPaused(!this.clock.isPaused, performance.now());
   }
 
-  // a shown tick past the end counts too, e.g. after stepping there by hand
+  // a shown tick past the end counts too, e.g. after stepping there by hand. A death stops the wave once its animation
+  // plays, whatever the setting
   private atWaveEnd(): boolean {
-    const { ticks, waveEndTick } = this.timeline.game;
+    const { ticks, waveEndTick, failedOn } = this.timeline.game;
+    if (failedOn !== null && ticks >= failedOn + DEATH_TICKS) {
+      return true;
+    }
     return this.stopAtWaveEnd.checked && waveEndTick !== null && ticks >= waveEndTick;
   }
 

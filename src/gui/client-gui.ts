@@ -23,7 +23,7 @@ import { SpellFilters } from "./spell-filters";
 import type { BookOwner } from "./spellbook-layout";
 import { SpellbookTab } from "./spellbook-tab";
 import { drawHoverText } from "./mouseover";
-import { drawPoisonInfo, drawNpcOverheads } from "./overheads";
+import { drawPoisonInfo, drawNpcOverheads, drawPlayerOverheads } from "./overheads";
 import { RightClickMenu } from "./right-click-menu";
 import { emoteAt, emoteOptions, inEmotesTab, type EmoteScrollMode } from "./emotes-tab";
 import { PanelTabs } from "./panel-tabs";
@@ -214,6 +214,7 @@ export class ClientGui {
     this.replay.update(now);
     // the client draws these with the game view, under its interfaces
     drawNpcOverheads(canvas, npcAnchors, { ticks: game.ticks + progress, viewer: player });
+    drawPlayerOverheads(canvas, frame.playerAnchors, { ticks: game.ticks + progress, viewer: player });
     drawPoisonInfo(canvas, npcAnchors, { npcOrder: game.npcOrder(player), ticks: game.ticks, options: this.display });
     drawOverheadChat(canvas, frame.playerAnchors, {
       messages: game.messages,

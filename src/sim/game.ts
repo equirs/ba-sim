@@ -34,6 +34,8 @@ import { HeldDeathMessages, type DeathMessage } from "./death-messages";
 import { npcsBySpawn } from "./npc-order";
 import type { StallName } from "./stalls";
 import { Trap } from "./trap";
+import { landPlayerHits } from "./health/land-hits";
+import { REGEN_INTERVAL } from "./health/player-health";
 import { healerCounts, runnerCounts } from "./waves";
 
 export interface GameOptions {
@@ -97,13 +99,15 @@ export interface GameMessage {
 
 const NO_PENANCE = { cap: 0, total: 0 };
 
-// keep healer, PID, cannon, combat and egg drop rolls from shifting each other
+// keep healer, PID, cannon, combat, egg drop, penance hit and regen rolls from shifting each other
 const HEALER_RNG_SALT = 0x484c52;
 const PID_RNG_SALT = 0x504944;
 const CANNON_RNG_SALT = 0x43414e;
 const COMBAT_RNG_SALT = 0x434f4d;
 const EGG_RNG_SALT = 0x454747;
 const ATTACK_RNG_SALT = 0x415452;
+const PENANCE_HIT_RNG_SALT = 0x504e48;
+const REGEN_RNG_SALT = 0x52474e;
 
 /** The state of one wave, advanced one 600ms game tick at a time. */
 export class Game {
@@ -138,6 +142,10 @@ export class Game {
   /** Rolls egg drops, apart from other streams so they can't change what else happens. */
   readonly eggRng: Rng;
   readonly eggDrops = new EggDrops();
+  /** Rolls fighters' and rangers' hits on players, apart from other streams so they can't change what else happens. */
+  readonly penanceHitRng: Rng;
+  // rolls each player's regen timer as they join
+  private readonly regenRng: Rng;
   /** The egg color called for the collector. */
   eggCall: EggItem;
   /** The style called for the attackers. */
@@ -161,6 +169,8 @@ export class Game {
   poisonCall: PoisonFood;
   /** The first spawn check with every runner and healer dead, which a scroller's stall can push back. */
   waveEndTick: number | null = null;
+  /** The tick a player died, which fails the wave. */
+  failedOn: number | null = null;
   ticks = 0;
 
   constructor(
@@ -181,10 +191,12 @@ export class Game {
     this.cannonRng = new Rng(options.seed ^ CANNON_RNG_SALT);
     this.combatRng = new Rng(options.seed ^ COMBAT_RNG_SALT);
     this.eggRng = new Rng(options.seed ^ EGG_RNG_SALT);
+    this.penanceHitRng = new Rng(options.seed ^ PENANCE_HIT_RNG_SALT);
+    this.regenRng = new Rng(options.seed ^ REGEN_RNG_SALT);
     this.combat = combatGroups(options.wave, options.spawnCombatNpcs === true);
     this.turns = new PlayerTurns(options.pidOrder ?? "rolled", new Rng(options.seed ^ PID_RNG_SALT));
     // every scroll order lists the defender last
-    const defender = new Player(this.layout.startSlots[4]);
+    const defender = this.newPlayer(this.layout.startSlots[4]);
     defender.inventory.add("horn");
     if (options.bonesKit === true) {
       BONES_KIT.forEach((kind) => defender.inventory.put(BONES_KIT_SLOTS[kind], kind));
@@ -221,10 +233,14 @@ export class Game {
       name = role.charAt(0).toUpperCase() + role.slice(1),
     }: { scroller?: boolean; name?: string } = {},
   ): Player {
-    const player = new Player(start);
+    const player = this.newPlayer(start);
     addStartingItems(player, role);
     this.participants.push({ player, role, controller, scroller, name });
     return player;
+  }
+
+  private newPlayer(start: Tile): Player {
+    return new Player(start, 1 + this.regenRng.nextInt(REGEN_INTERVAL));
   }
 
   /** Sends a game message to one player. */
@@ -255,13 +271,15 @@ export class Game {
    * Advances one tick in the game server's order. Players' input is read first, and inventory clicks such as drops take
    * effect at once, so runners see the food this tick. Stalls start at once too, before the wave's spawns. NPCs act
    * next, so they see players' movement a tick late. Then each player takes their turn in PID order, applying their other
-   * commands, operating a target in range, and moving. The wave's events run at the start of the scroller's turn.
+   * commands, operating a target in range, and moving. Hits on players land between the NPCs and the players. The wave's
+   * events run at the start of the scroller's turn.
    */
   tick(): void {
     this.ticks++;
     const commands = new Map(this.participants.map((seat) => [seat, readInput(this, seat)]));
     this.cannon.land(this);
     this.tickNpcs();
+    landPlayerHits(this);
     const turns = this.turns.sorted(this.participants, this.ticks);
     const scroller = turns.find((seat) => seat.scroller) ?? turns[0];
     for (const seat of turns) {
@@ -291,7 +309,7 @@ export class Game {
       this.horns.clear();
     }
     if (spawn) {
-      if (this.allPenanceDead()) {
+      if (this.allPenanceDead() && this.failedOn === null) {
         this.waveEndTick ??= this.ticks;
       }
       this.spawnLogs();

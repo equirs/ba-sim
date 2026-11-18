@@ -1,0 +1,64 @@
+import type { Hit, HitStyle } from "../hits";
+import { PlayerPoison } from "./poison";
+
+/** Every player's hitpoints level, which each wave starts full at (logs). */
+export const PLAYER_HITPOINTS = 99;
+// natural regen heals 1 every 100 ticks, on a timer each player brings into the wave (logs)
+export const REGEN_INTERVAL = 100;
+
+/** A hit on its way to a player, which shows on the tick it lands. */
+export interface PendingPlayerHit {
+  readonly amount: number;
+  readonly landsOn: number;
+  readonly style: HitStyle;
+}
+
+/** A player's hitpoints, poison and the splats they took. */
+export class PlayerHealth {
+  hitpoints = PLAYER_HITPOINTS;
+  readonly maxHitpoints = PLAYER_HITPOINTS;
+  readonly poison = new PlayerPoison();
+  /** The hits that landed, oldest first. */
+  readonly hits: Hit[] = [];
+  /** The tick the player's hitpoints ran out. */
+  diedOn: number | null = null;
+  private pending: PendingPlayerHit[] = [];
+
+  /** Takes the tick of the wave the regen timer first heals on, from 1 to 100. */
+  constructor(private readonly firstRegenOn: number) {}
+
+  get dead(): boolean {
+    return this.diedOn !== null;
+  }
+
+  queue(hit: PendingPlayerHit): void {
+    this.pending.push(hit);
+  }
+
+  /**
+   * Lands the tick's hits and poison, then heals by regen. Each splat caps at the hitpoints left. Returns whether any
+   * splat landed.
+   */
+  land(tick: number): boolean {
+    if (this.dead) {
+      return false;
+    }
+    const due = this.pending.filter(({ landsOn }) => landsOn === tick);
+    this.pending = this.pending.filter(({ landsOn }) => landsOn > tick);
+    const poison = this.poison.hitOn(tick);
+    if (poison !== null) {
+      due.push({ amount: poison, landsOn: tick, style: "poison" });
+    }
+    for (const { amount, style } of due) {
+      const dealt = Math.min(amount, this.hitpoints);
+      this.hitpoints -= dealt;
+      this.hits.push({ amount: dealt, tick, hitpoints: this.hitpoints, style, by: null });
+    }
+    if (this.hitpoints === 0) {
+      this.diedOn = tick;
+    } else if (tick >= this.firstRegenOn && (tick - this.firstRegenOn) % REGEN_INTERVAL === 0) {
+      this.hitpoints = Math.min(this.hitpoints + 1, this.maxHitpoints);
+    }
+    return due.length > 0;
+  }
+}

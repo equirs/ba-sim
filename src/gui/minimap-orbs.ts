@@ -28,8 +28,8 @@ const GLOBE = { x: 27, y: 4, size: 26 };
 // the fills' transparency out of 255, and the spec orb's without a special attack (script 2792)
 const FILL_TRANSPARENCY = 25;
 const DISABLED_TRANSPARENCY = 50;
-// the sim has no hitpoints, prayer or run energy, so those orbs show full
-const STAND_IN_VALUES = { hitpoints: 99, prayer: 99, run: 100 };
+// the sim has no prayer or run energy, so those orbs show full
+const STAND_IN_VALUES = { prayer: 99, run: 100 };
 const SPEC_NAME = { name: "Special Attack", kind: "spell", color: "#ff9040" } as const;
 const QUICK_PRAYERS = { name: "Quick-prayers", kind: "spell", color: "#ffffff" } as const;
 
@@ -98,17 +98,17 @@ export function orbOptionsAt(view: Size, point: Point, player: Player, shown: re
   }
 }
 
-// the hitpoints orb only takes clicks while poisoned, which players never are in the sim
+// the hitpoints orb only takes clicks while poisoned, and its Cure option isn't built
 function orbState(orb: OrbName, player: Player): OrbState {
   const full = { transparency: FILL_TRANSPARENCY, active: true };
   switch (orb) {
     case "hitpoints": {
-      const value = STAND_IN_VALUES.hitpoints;
+      const { hitpoints, maxHitpoints, poison } = player.health;
       return {
         ...full,
-        value,
-        max: value,
-        fill: ORB_SPRITES.hitpointsFill,
+        value: hitpoints,
+        max: maxHitpoints,
+        fill: poison.active ? ORB_SPRITES.poisonedHitpointsFill : ORB_SPRITES.hitpointsFill,
         icon: ORB_SPRITES.hitpoints,
         active: false,
       };

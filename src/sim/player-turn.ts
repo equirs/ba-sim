@@ -22,10 +22,13 @@ const AT_ONCE: ReadonlySet<Command["type"]> = new Set([
 
 /**
  * Reads the player's clicks. Inventory clicks, stalls and chat apply at once, so drops land where the player stands,
- * and the rest wait for the player's turn. Chat goes out even while the player is busy.
+ * and the rest wait for the player's turn. Chat goes out even while the player is busy. A dead player's clicks do nothing.
  */
 export function readInput(game: Game, { player, controller, scroller }: Participant): Command[] {
   const commands = controller.takeCommands(game, player);
+  if (player.health.dead) {
+    return [];
+  }
   finishDestroy(game, player);
   for (const command of commands.filter((each) => AT_ONCE.has(each.type))) {
     if (command.type === "chat") {
@@ -45,6 +48,9 @@ export function readInput(game: Game, { player, controller, scroller }: Particip
 /** Takes the player's turn: their other clicks, then operating a target in range, then moving. */
 export function takePlayerTurn(game: Game, player: Player, commands: readonly Command[]): void {
   player.beginTick();
+  if (player.health.dead) {
+    return;
+  }
   tickBones(game, player);
   player.spec.regenerate(game.ticks);
   if (player.activity === null && player.stallTicks === 0 && landsBeforeClicks(game, player)) {

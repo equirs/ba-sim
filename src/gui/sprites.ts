@@ -135,6 +135,7 @@ export const ORB_SPRITES = {
   frameHovered: 1072,
   empty: 1059,
   hitpointsFill: 1060,
+  poisonedHitpointsFill: 1061,
   prayerFill: 1063,
   walkFill: 1064,
   runFill: 1065,

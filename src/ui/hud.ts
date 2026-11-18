@@ -110,8 +110,11 @@ export function stallText(game: Game): string {
   return `${stallLabel(scrollerStall)}, ends ${waveSeconds(schedule.stallEndsOn).toFixed(1)}s`;
 }
 
-/** Returns the wave time of the next spawn check, or a dash once the wave has ended. */
+/** Returns the wave time of the next spawn check, a dash once the wave has ended, or when a death failed it. */
 export function nextCheckText(game: Game): string {
+  if (game.failedOn !== null) {
+    return `failed: death at ${waveSeconds(game.failedOn).toFixed(1)}s`;
+  }
   return game.waveEndTick === null ? `${waveSeconds(game.schedule.nextSpawnCheck).toFixed(1)}s` : NO_CALL;
 }
 

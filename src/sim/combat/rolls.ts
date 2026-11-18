@@ -10,6 +10,7 @@ export interface CombatLevels {
   readonly attack: number;
   readonly strength: number;
   readonly ranged: number;
+  readonly defence: number;
 }
 
 /**
@@ -18,10 +19,15 @@ export interface CombatLevels {
  */
 export function combatLevels(potted: boolean): CombatLevels {
   if (!potted) {
-    return { attack: LEVEL, strength: LEVEL, ranged: LEVEL };
+    return { attack: LEVEL, strength: LEVEL, ranged: LEVEL, defence: LEVEL };
   }
   const superCombat = LEVEL + 5 + Math.floor((LEVEL * 15) / 100);
-  return { attack: superCombat, strength: superCombat, ranged: LEVEL + 4 + Math.floor(LEVEL / 10) };
+  return {
+    attack: superCombat,
+    strength: superCombat,
+    ranged: LEVEL + 4 + Math.floor(LEVEL / 10),
+    defence: superCombat,
+  };
 }
 
 /** The void set worn, if any, by its helm. Elite pieces are assumed, since the sim has no others. */

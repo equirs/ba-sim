@@ -19,7 +19,9 @@ function playerSeeing(splats: HitsplatView[][], recoils: Record<number, number[]
       get combatNpcs() {
         return [{ hitsplats: shown.shift() ?? [] }];
       },
-      player: (slot: number) => ({ hitsplats: (recoils[slot] ?? []).map((landedOn) => ({ damage: 2, landedOn })) }),
+      player: (slot: number) => ({
+        hitsplats: (recoils[slot] ?? []).map((landedOn) => ({ damage: 2, landedOn, poison: false })),
+      }),
     },
   } as unknown as PlayerApi;
 }

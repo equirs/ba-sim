@@ -47,14 +47,17 @@ describe("attacks", () => {
     expect(fighter.hits[0]!.amount).toBeGreaterThanOrEqual(5);
   });
 
-  it("deal nothing with the wrong arrows, and count the wrong hit", () => {
-    const { game, input, fighter } = armed(tile(24, 44), "field-arrow");
+  it("deal nothing with the wrong arrows, count the wrong hit, and recoil 2 on the attacker a tick later", () => {
+    const { game, input, player, fighter } = armed(tile(24, 44), "field-arrow");
     input.push(ATTACK);
-    for (let i = 0; i < 4; i++) {
+    game.tick();
+    const shotOn = game.ticks;
+    for (let i = 0; i < 3; i++) {
       game.tick();
     }
     expect(fighter.hits.map((hit) => hit.amount)).toEqual([0]);
     expect(game.attacks.wrongHits).toBe(1);
+    expect(player.health.hits).toContainEqual(expect.objectContaining({ amount: 2, tick: shotOn + 1 }));
   });
 
   it("use the weapon a switch clicked just before puts on", () => {

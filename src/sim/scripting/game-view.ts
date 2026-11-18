@@ -154,11 +154,11 @@ export class GameView implements BaSim.GameView {
     if (member === undefined) {
       throw new Error(`No player in slot ${slot}`);
     }
-    return viewTeammate(member, this.#game.ticks);
+    return viewTeammate(member);
   }
 
   players(role: Role): TeammateView[] {
-    return this.#team.filter((member) => member.role === role).map((member) => viewTeammate(member, this.#game.ticks));
+    return this.#team.filter((member) => member.role === role).map(viewTeammate);
   }
 
   isWalkable(at: Tile): boolean {
@@ -182,7 +182,15 @@ export class PlayerView implements BaSim.PlayerView {
   }
 
   get hitsplats(): BaSim.PlayerHitsplatView[] {
-    return landedSplats(this.#player, this.#game.ticks);
+    return playerSplats(this.#player);
+  }
+
+  get hitpoints(): number {
+    return this.#player.health.hitpoints;
+  }
+
+  get poisoned(): boolean {
+    return this.#player.health.poison.active;
   }
 
   get slot(): Slot {
@@ -249,14 +257,11 @@ export class PlayerView implements BaSim.PlayerView {
   }
 }
 
-/** Returns the splats that landed by the tick. */
-export function landedSplats({ hitsplats }: Player, tick: number): BaSim.PlayerHitsplatView[] {
-  return hitsplats
-    .filter(({ landsOn }) => landsOn <= tick)
-    .map(({ damage, landsOn }) => ({ damage, landedOn: landsOn }));
+function playerSplats({ health }: Player): BaSim.PlayerHitsplatView[] {
+  return health.hits.map(({ amount, tick, style }) => ({ damage: amount, landedOn: tick, poison: style === "poison" }));
 }
 
-function viewTeammate({ slot, role, name, player }: TeamMember, tick: number): TeammateView {
+function viewTeammate({ slot, role, name, player }: TeamMember): TeammateView {
   const { destination } = player;
   return {
     slot,
@@ -265,7 +270,9 @@ function viewTeammate({ slot, role, name, player }: TeamMember, tick: number): T
     position: copyTile(player.position),
     destination: destination === null ? null : copyTile(destination),
     idle: isIdle(player),
-    hitsplats: landedSplats(player, tick),
+    hitsplats: playerSplats(player),
+    hitpoints: player.health.hitpoints,
+    poisoned: player.health.poison.active,
   };
 }
 

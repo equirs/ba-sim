@@ -157,12 +157,18 @@ export interface TeammateView {
   readonly idle: boolean;
   /** The splats the player took, oldest first. */
   readonly hitsplats: readonly PlayerHitsplatView[];
+  readonly hitpoints: number;
+  readonly poisoned: boolean;
 }
 
-/** A splat on a player, e.g. the 2 a wrong-style attack recoils a tick after it starts, before its hit lands. */
+/**
+ * A splat on a player, e.g. the 2 a wrong-style attack recoils a tick after it starts, before its hit lands. Fighters,
+ * rangers and wrong eggs splat damage too, and a healer's poison splats green.
+ */
 export interface PlayerHitsplatView {
   readonly damage: number;
   readonly landedOn: number;
+  readonly poison: boolean;
 }
 
 /** The experience of a tick's attacks, as damage, which a hit grants as it is rolled and caps at the target's hitpoints. */
@@ -302,6 +308,9 @@ export interface PlayerView {
   readonly attackReadyOn: number;
   /** The splats the player took, oldest first, e.g. the recoil of a wrong-style attack. */
   readonly hitsplats: readonly PlayerHitsplatView[];
+  readonly hitpoints: number;
+  /** Whether a penance healer's poison is still hitting the player. */
+  readonly poisoned: boolean;
   /** The player's XP drops, oldest first. A drop equal to the target's hitpoints means the hit kills it. */
   readonly xpDrops: readonly XpDropView[];
   /**

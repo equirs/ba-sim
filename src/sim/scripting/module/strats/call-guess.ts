@@ -2,6 +2,7 @@ import type { AttackStyle, PlayerApi, Slot } from "../core/api";
 
 const GUESS_ORDER: readonly AttackStyle[] = ["accurate", "aggressive", "defensive", "controlled"];
 const TICK_SECONDS = 0.6;
+const RECOIL = 2;
 
 /** An attacker's guess at a changed call, which it attacks in from its click on. */
 export interface CallGuess {
@@ -37,8 +38,11 @@ export function readCallFromGuesses(
       // the click applies a tick later
       const from = Math.round(clickedAt / TICK_SECONDS) + 1;
       const results = splats.filter((splat) => splat.by === by && splat.attackedOn >= from);
-      // a wrong attack recoils on the attacker a tick after it starts, before its 0 lands
-      const recoiled = a.game.player(by).hitsplats.some(({ landedOn }) => landedOn > from);
+      // a wrong attack recoils 2 on the attacker a tick after it starts, before its 0 lands. A penance hit of 2 reads
+      // the same, as it would in game
+      const recoiled = a.game
+        .player(by)
+        .hitsplats.some(({ landedOn, damage, poison }) => landedOn > from && damage === RECOIL && !poison);
       if (results.some(({ damage }) => damage > 0)) {
         left = [styles[i]!];
       } else if (recoiled || results.length > 0) {

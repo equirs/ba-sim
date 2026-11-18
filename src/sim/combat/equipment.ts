@@ -1,5 +1,5 @@
 import { isArrow, type Arrow, type GearKind, type WeaponKind } from "../items";
-import { GEAR, sumBonuses, type Bonuses, type EquipmentSlot } from "./gear";
+import { GEAR, sumBonuses, sumDefence, type Bonuses, type DefenceBonuses, type EquipmentSlot } from "./gear";
 import type { VoidSet } from "./rolls";
 
 /** An item in an equipment slot. Only ammo stacks above 1. */
@@ -33,6 +33,10 @@ export class Equipment {
 
   get bonuses(): Bonuses {
     return sumBonuses([...this.worn.values()].map((item) => item.kind));
+  }
+
+  get defence(): DefenceBonuses {
+    return sumDefence([...this.worn.values()].map((item) => item.kind));
   }
 
   /** Returns the void set worn, which needs the helm, top, robe and gloves. */
