@@ -1,8 +1,25 @@
 import type { Role } from "../game";
 import type { Seat } from "../scroll-order";
 
-/** A target to lure a healer onto: a player by seat, a runner by spawn order from 1, or null to leave it rolled. */
-export type LureTarget = Seat | number | null;
+/** A player to lure a healer onto, by their place on the team. */
+export type PlayerLure = "main" | "second" | "healer" | "collector" | "defender";
+
+/** A target to lure a healer onto: a player, a runner by spawn order from 1, or null to leave it rolled. */
+export type LureTarget = PlayerLure | number | null;
+
+// no scroll order seats both a 2nd attacker and a 2nd healer, so "second" means whichever it has
+const LURE_SEATS: Readonly<Record<PlayerLure, readonly Seat[]>> = {
+  main: ["main attacker"],
+  second: ["2nd attacker", "2nd healer"],
+  healer: ["healer"],
+  collector: ["collector"],
+  defender: ["defender"],
+};
+
+/** Returns whether the lure names the seat. */
+export function luresSeat(lure: LureTarget, seat: Seat | undefined): boolean {
+  return typeof lure === "string" && seat !== undefined && LURE_SEATS[lure].includes(seat);
+}
 
 /** How a healer picks a new destination once it has no target: as in game, never, or always far southeast. */
 export type HealerRoam = "random" | "stay" | "narnia";

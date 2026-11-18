@@ -24,6 +24,8 @@ interface SeatTrack {
   play: ScriptPlay | null;
   log: Map<number, readonly Command[]>;
   readonly input: InputQueue;
+  /** Input that reached the server after the next tick began, which joins `input` once that tick has run. */
+  readonly late: InputQueue;
 }
 
 /**
@@ -94,10 +96,18 @@ export class Timeline {
     return this.shown.playerOf(this.you)!;
   }
 
-  /** Queues the command for your seat's next tick. */
+  /** Returns whether a click made now reaches the server after the next tick begins, e.g. near a tick's end. */
+  clicksLate: () => boolean = () => false;
+
+  /** Queues the command for your seat's next tick, or the tick after when it arrives late. */
   push(command: Command): void {
+    const yours = this.track(this.you);
+    if (this.clicksLate()) {
+      yours.late.push(command);
+      return;
+    }
     this.inputTick = this.game.ticks + 1;
-    this.track(this.you).input.push(command);
+    yours.input.push(command);
   }
 
   /** Switches the seat you play, one of the scroll order's. */
@@ -113,15 +123,16 @@ export class Timeline {
     return this.player.inventory.slots;
   }
 
-  /** Returns your input waiting for the next tick. */
+  /** Returns your input waiting for the next tick, and any that arrived late for it. */
   get pending(): readonly Command[] {
-    return this.track(this.you).input.peek();
+    const yours = this.track(this.you);
+    return [...yours.input.peek(), ...yours.late.peek()];
   }
 
   /** Returns the recorded or scripted commands your seat's next tick plays, which live input replaces. */
   get upcoming(): readonly Command[] {
     const yours = this.track(this.you);
-    if (yours.input.peek().length > 0) {
+    if (yours.input.peek().length > 0 || yours.late.peek().length > 0) {
       return [];
     }
     const next = this.game.ticks + 1;
@@ -141,6 +152,11 @@ export class Timeline {
 
   /** Advances a tick. A scripted seat with input stops its script, and keeps the commands it sent so far. */
   step(): void {
+    this.tickWithInput();
+    this.takeLateInput();
+  }
+
+  private tickWithInput(): void {
     const withInput = this.tracks.filter((seat) => seat.input.peek().length > 0);
     if (this.shown !== this.frontier) {
       if (withInput.length === 0) {
@@ -164,9 +180,21 @@ export class Timeline {
     return scriptSource(this.replay(), this.you, this.frontier.commandsOf(this.you));
   }
 
+  // late input goes ahead of clicks made since, for the tick after the one that just ran
+  private takeLateInput(): void {
+    for (const seat of this.tracks.filter(({ late }) => late.peek().length > 0)) {
+      const clicked = seat.input.takeCommands();
+      [...seat.late.takeCommands(), ...clicked].forEach((command) => seat.input.push(command));
+      this.inputTick = this.game.ticks + 1;
+    }
+  }
+
   /** Rebuilds the wave at the given tick, between 0 and the latest tick reached. Unapplied input is dropped. */
   seek(tick: number): void {
-    this.tracks.forEach((seat) => seat.input.clear());
+    this.tracks.forEach((seat) => {
+      seat.input.clear();
+      seat.late.clear();
+    });
     this.show(Math.min(Math.max(tick, 0), this.latestTick));
   }
 
@@ -304,6 +332,7 @@ function tracksOf(team: Team): SeatTrack[] {
     play: playOf(team, seat),
     log: new Map(),
     input: new InputQueue(),
+    late: new InputQueue(),
   }));
 }
 

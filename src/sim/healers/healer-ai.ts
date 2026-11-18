@@ -6,7 +6,7 @@ import type { Rng } from "../rng";
 import type { Runner } from "../runners/runner";
 import { chebyshev, sameTile, tile, type Tile } from "../tile";
 import type { Healer, HealerTarget } from "./healer";
-import { healerRule, type LureTarget } from "./healer-control";
+import { healerRule, luresSeat, type LureTarget } from "./healer-control";
 
 // ticks after spraying a runner before searching for a player, every tick from then on
 const PLAYER_SEARCH_DELAY = 3;
@@ -79,7 +79,7 @@ function randomPlayer(game: Game, healer: Healer): HealerTarget | null {
   const role = prefer.find((wanted) => seen.some((seat) => seat.role === wanted));
   const rolled = pick(game.healerRng, role === undefined ? seen : seen.filter((each) => each.role === role));
   const lure = nextLure(game, healer);
-  const seat = seen.find((each) => typeof lure === "string" && each.seat === lure) ?? rolled;
+  const seat = seen.find((each) => luresSeat(lure, each.seat)) ?? rolled;
   return seat === null ? null : { kind: "player", player: seat.player };
 }
 

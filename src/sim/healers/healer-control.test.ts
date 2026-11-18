@@ -84,6 +84,22 @@ describe("healer control", () => {
     }
   });
 
+  it("lures a healer onto the 2nd attacker or, in a duo heal, the 2nd healer", () => {
+    for (const seat of ["2nd attacker", "2nd healer"] as const) {
+      const { game } = testGame({ healerControl: { byId: { 1: { lures: ["second"] } } } });
+      const spawn = game.layout.healerSpawn;
+      game.defender.position = tile(spawn.x + 1, spawn.y - 3);
+      const role = seat === "2nd healer" ? "healer" : "attacker";
+      const second = game.addPlayer(tile(spawn.x - 1, spawn.y - 3), role, new InputQueue(), { seat });
+      while (game.healers.list.length === 0) {
+        game.tick();
+      }
+      game.tick();
+      const { target } = game.healers.list[0]!;
+      expect(target?.kind === "player" && target.player).toBe(second);
+    }
+  });
+
   it("lures a healer onto the runner named for its second target, on every seed", () => {
     for (let seed = 1; seed <= 12; seed++) {
       const { game } = testGame({ wave: 3, seed, healerControl: { byId: { 1: { lures: [null, 2] } } } });

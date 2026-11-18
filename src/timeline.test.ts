@@ -65,6 +65,22 @@ describe("Timeline", () => {
     expect(timeline.game.ticks).toBe(6);
   });
 
+  it("applies a late click a tick later, ahead of clicks made after it", () => {
+    const timeline = new Timeline(OPTIONS);
+    stepTo(timeline, 3);
+    const start = timeline.player.position;
+    timeline.clicksLate = () => true;
+    timeline.push({ type: "walk", target: tile(start.x, start.y + 3) });
+    timeline.clicksLate = () => false;
+    expect(timeline.pending).toHaveLength(1);
+    timeline.step();
+    expect(timeline.player.position).toEqual(start);
+    timeline.push({ type: "walk", target: tile(start.x + 3, start.y) });
+    timeline.step();
+    expect(timeline.player.position).not.toEqual(start);
+    expect(timeline.player.destination).toEqual(tile(start.x + 3, start.y));
+  });
+
   it("starts over with no history on restart", () => {
     const timeline = new Timeline(OPTIONS);
     stepTo(timeline, 10);

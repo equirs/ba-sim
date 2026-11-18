@@ -1,5 +1,5 @@
 import "./style.css";
-import { TickClock } from "./engine/tick-clock";
+import { TICK_MS, TickClock } from "./engine/tick-clock";
 import type { ClientGui } from "./gui/client-gui";
 import { LosMarker } from "./markers/los-marker";
 import { scriptMarker, shownMarkers, TileMarkers } from "./markers/tile-markers";
@@ -152,6 +152,7 @@ const display: DisplayOptions = {
   menuAlpha: 255,
   antiDrag: true,
   dragDelay: 5,
+  ping: 20,
   dragOnShiftOnly: false,
   dragDisableOnCtrl: false,
   losColor: "#4f7dff",
@@ -192,6 +193,8 @@ const selection = new ItemSelection();
 const inventory = new InventoryPanel(required(document, "#inventory"), timeline, display, selection);
 // the controls pause the clock at the wave's end
 const clock = new TickClock(() => controls.playTick());
+// the tick reaches the client a one-way trip late and the click takes another, so a whole ping counts against the tick
+timeline.clicksLate = () => clock.msSinceTick(performance.now()) + display.ping >= TICK_MS;
 const cameraKeys = new CameraKeys();
 
 // waves start paused, so the first clicks can be lined up before any time passes

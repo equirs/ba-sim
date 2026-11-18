@@ -171,10 +171,11 @@ function displayFields(root: HTMLElement): {
   const zoomSpeed = required<HTMLInputElement>(root, "[data-setting=zoom-speed]");
   const menuAlpha = required<HTMLInputElement>(root, "[data-setting=menu-alpha]");
   const dragDelay = required<HTMLInputElement>(root, "[data-setting=drag-delay]");
+  const ping = required<HTMLInputElement>(root, "[data-setting=ping]");
   return {
     inputs: [
       ...[losColor, clientLayout, npcAttackOptions, healerLabel, chunkLines, showOrbs, hitpointsStyle],
-      ...[cameraSpeed, zoomSpeed, menuAlpha, dragDelay],
+      ...[cameraSpeed, zoomSpeed, menuAlpha, dragDelay, ping],
     ],
     sync: (display) => {
       display.losColor = losColor.value;
@@ -188,9 +189,13 @@ function displayFields(root: HTMLElement): {
       display.zoomSpeed = numberSetting(zoomSpeed, DEFAULT_CAMERA_OPTIONS.zoomSpeed);
       display.menuAlpha = Math.min(Math.max(numberSetting(menuAlpha, OPAQUE), 0), OPAQUE);
       display.dragDelay = Math.max(numberSetting(dragDelay, DEFAULT_DRAG_DELAY), 0);
+      display.ping = Math.min(Math.max(numberSetting(ping, DEFAULT_PING), 0), MAX_PING);
     },
   };
 }
+
+const DEFAULT_PING = 20;
+const MAX_PING = 200;
 
 function numberSetting(input: HTMLInputElement, fallback: number): number {
   const value = input.valueAsNumber;

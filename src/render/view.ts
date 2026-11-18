@@ -112,6 +112,8 @@ export interface DisplayOptions {
   antiDrag: boolean;
   /** The Anti Drag delay in client cycles of 20 ms. */
   dragDelay: number;
+  /** The round trip to the server in milliseconds, which makes clicks this close to the next tick apply a tick later. */
+  ping: number;
   /** Whether Anti Drag applies only while shift is held. */
   dragOnShiftOnly: boolean;
   /** Whether holding control drops the delay back to the client's, without "On shift only". */

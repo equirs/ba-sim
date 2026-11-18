@@ -1,10 +1,9 @@
-import type { HealerControl, HealerRule, LureTarget } from "../sim/healers/healer-control";
-import type { Seat } from "../sim/scroll-order";
+import type { HealerControl, HealerRule, LureTarget, PlayerLure } from "../sim/healers/healer-control";
 
-// the letters for the players a healer can be lured onto
-const SEAT_LETTERS: Readonly<Record<string, Seat>> = {
-  m: "main attacker",
-  "2": "2nd attacker",
+// the letters for the players a healer can be lured onto. 2 is the 2nd attacker, or the 2nd healer in a duo heal
+const PLAYER_LETTERS: Readonly<Record<string, PlayerLure>> = {
+  m: "main",
+  "2": "second",
   h: "healer",
   c: "collector",
   d: "defender",
@@ -13,7 +12,7 @@ const ANY = "x";
 
 /**
  * Parses healer lures like "c1d h": a word per healer in spawn order, whose letters alternate the players and runners it
- * targets, starting with a player. Players go by seat letter (m, 2, h, c, d) and runners by spawn order (1-9), and x
+ * targets, starting with a player. Players go by letter (m, 2, h, c, d) and runners by spawn order (1-9), and x
  * leaves a pick rolled. A healer whose word picks nothing gets no rule.
  */
 export function parseHealerLures(text: string): HealerControl | undefined {
@@ -42,7 +41,7 @@ export function formatHealerLures(control: HealerControl | undefined): string {
 }
 
 function playerLure(letter: string): LureTarget {
-  return SEAT_LETTERS[letter] ?? null;
+  return PLAYER_LETTERS[letter] ?? null;
 }
 
 function runnerLure(letter: string): LureTarget {
@@ -54,5 +53,5 @@ function letterOf(lure: LureTarget): string {
   if (typeof lure === "number") {
     return String(lure);
   }
-  return Object.entries(SEAT_LETTERS).find(([, seat]) => seat === lure)?.[0] ?? ANY;
+  return Object.entries(PLAYER_LETTERS).find(([, player]) => player === lure)?.[0] ?? ANY;
 }

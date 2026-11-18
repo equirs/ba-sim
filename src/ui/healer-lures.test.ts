@@ -8,8 +8,8 @@ describe("healer lures", () => {
     });
   });
 
-  it("reads 2 as the 2nd attacker in a player's place and the 2nd runner in a runner's", () => {
-    expect(parseHealerLures("22m")).toEqual({ byId: { 1: { lures: ["2nd attacker", 2, "main attacker"] } } });
+  it("reads 2 as the second player in a player's place and the 2nd runner in a runner's", () => {
+    expect(parseHealerLures("22m")).toEqual({ byId: { 1: { lures: ["second", 2, "main"] } } });
   });
 
   it("leaves x and unknown letters rolled, and skips healers with no picks", () => {
