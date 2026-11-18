@@ -1,7 +1,7 @@
 import type { ChatChannel } from "./chat";
 import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
 import type { XpGain } from "./combat/xp";
-import { waveCalls, type AttackStyle, type ForcedCalls, type WaveCalls } from "./calls";
+import { waveCalls, type AttackStyle, type WaveCalls } from "./calls";
 import { AttackHits } from "./combat/attack-hits";
 import { HornCalls } from "./horn-calls";
 import { readInput, takePlayerTurn } from "./player-turn";
@@ -11,13 +11,12 @@ import { InputQueue, type Controller } from "./controller";
 import { GroundItems } from "./ground-items";
 import { Healer } from "./healers/healer";
 import { tickHealer } from "./healers/healer-ai";
-import type { HealerControl } from "./healers/healer-control";
 import { Healers } from "./healers/healers";
 import { BONES_KIT, BONES_KIT_SLOTS, type EggItem, type Food, type PoisonFood } from "./items";
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
 import { NpcView, ZoneEntries } from "./npc-view";
-import { PlayerTurns, type PidOrder } from "./pid";
+import { PlayerTurns } from "./pid";
 import { Player } from "./player";
 import { Rng } from "./rng";
 import type { Tile } from "./tile";
@@ -32,42 +31,13 @@ import { addStartingItems } from "./starting-items";
 import { combatGroups, type CombatNpcs } from "./combat-npcs/combat-npcs";
 import { HeldDeathMessages, type DeathMessage } from "./death-messages";
 import { npcsBySpawn } from "./npc-order";
+import type { Seat } from "./scroll-order";
 import type { StallName } from "./stalls";
 import { Trap } from "./trap";
 import { landPlayerHits } from "./health/land-hits";
 import { REGEN_INTERVAL } from "./health/player-health";
 import { healerCounts, runnerCounts } from "./waves";
-
-export interface GameOptions {
-  readonly wave: number;
-  readonly seed: number;
-  /** Whether the defender wears the Imcando hammer, so they never need to pick one up. */
-  readonly hammerEquipped: boolean;
-  /** Whether attackers start the wave with divine super combat and divine ranging drunk. */
-  readonly attackersPotted?: boolean;
-  /** Whether every player hit lands for its max with the gear and levels it has. */
-  readonly alwaysMaxHit?: boolean;
-  /** From level 2, runners notice food 5 tiles away instead of 4. */
-  readonly defenderLevel: number;
-  /** Free movements to force per runner in spawn order, as letters (e.g. "ws" for west then south). */
-  readonly runnerMovements: readonly string[];
-  /** Forced healer choices, for tests. */
-  readonly healerControl?: HealerControl;
-  /** How PIDs order the players' turns, rolled by default. */
-  readonly pidOrder?: PidOrder;
-  /** Whether fighters and rangers spawn, which needs an attacker to kill them for the wave to end. */
-  readonly spawnCombatNpcs?: boolean;
-  /** Whether runners spawn, which they do by default. */
-  readonly spawnRunners?: boolean;
-  /** Whether healers spawn, which they do by default. */
-  readonly spawnHealers?: boolean;
-  /** Calls to force per role, from the first call on. */
-  readonly forcedCalls?: ForcedCalls;
-  /** Whether the main started the wave within 4 ticks, which leaves tick 0 without a call. On by default. */
-  readonly quickStart?: boolean;
-  /** Whether the defender brings the jogre bones step's items, which take inventory slots from food. */
-  readonly bonesKit?: boolean;
-}
+import type { GameOptions } from "./game-options";
 
 /** The roles a Barbarian Assault team plays. */
 export const ROLES = ["defender", "attacker", "healer", "collector"] as const;
@@ -81,6 +51,8 @@ export interface Participant {
   readonly scroller: boolean;
   /** The player's name in menus, which stands in for an account's (e.g. "Main Attacker"). */
   readonly name: string;
+  /** The player's place on the team, if seated by scroll order. */
+  readonly seat?: Seat;
 }
 
 export interface GameMessage {
@@ -201,7 +173,9 @@ export class Game {
     if (options.bonesKit === true) {
       BONES_KIT.forEach((kind) => defender.inventory.put(BONES_KIT_SLOTS[kind], kind));
     }
-    this.participants = [{ player: defender, role: "defender", controller, scroller: false, name: "Defender" }];
+    this.participants = [
+      { player: defender, role: "defender", controller, scroller: false, name: "Defender", seat: "defender" },
+    ];
     this.runners = new Runners(options.spawnRunners === false ? NO_PENANCE : runnerCounts(options.wave));
     const healerTotals = healerCounts(options.wave);
     this.healers = new Healers(options.spawnHealers === false ? { ...healerTotals, ...NO_PENANCE } : healerTotals);
@@ -231,11 +205,12 @@ export class Game {
     {
       scroller = false,
       name = role.charAt(0).toUpperCase() + role.slice(1),
-    }: { scroller?: boolean; name?: string } = {},
+      seat,
+    }: { scroller?: boolean; name?: string; seat?: Seat } = {},
   ): Player {
     const player = this.newPlayer(start);
     addStartingItems(player, role);
-    this.participants.push({ player, role, controller, scroller, name });
+    this.participants.push({ player, role, controller, scroller, name, ...(seat === undefined ? {} : { seat }) });
     return player;
   }
 

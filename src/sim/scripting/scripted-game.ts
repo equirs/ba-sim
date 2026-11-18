@@ -1,6 +1,7 @@
 import type { Command } from "../commands";
 import { InputQueue, type Controller } from "../controller";
-import { Game, type GameOptions, type Role } from "../game";
+import { Game, type Role } from "../game";
+import type { GameOptions } from "../game-options";
 import {
   displayName,
   isScroller,
@@ -238,7 +239,7 @@ export class ScriptedGame {
     const input = new InputQueue();
     const seatControl = control(play, input);
     const name = displayName(this.scrollOrder, seat);
-    const player = this.game.addPlayer(start, role, logged(seatControl), { scroller, name });
+    const player = this.game.addPlayer(start, role, logged(seatControl), { scroller, name, seat });
     return { seat, player, start, role, scroller, input, script: null, control: seatControl };
   }
 

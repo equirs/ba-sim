@@ -1,5 +1,6 @@
 import { InputQueue } from "./controller";
-import { Game, type GameOptions } from "./game";
+import { Game } from "./game";
+import type { GameOptions } from "./game-options";
 
 /** Builds a game driven by an input queue, for tests. */
 export function testGame(options: Partial<GameOptions> = {}): { game: Game; input: InputQueue } {

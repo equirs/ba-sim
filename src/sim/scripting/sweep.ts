@@ -1,5 +1,6 @@
 import type { ForcedCalls } from "../calls";
-import type { Game, GameOptions } from "../game";
+import type { Game } from "../game";
+import type { GameOptions } from "../game-options";
 import type { HealerControl } from "../healers/healer-control";
 import type { PidOrder } from "../pid";
 import { runnerCounts } from "../waves";

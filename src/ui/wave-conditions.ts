@@ -1,8 +1,10 @@
-import { ROLES, type GameOptions } from "../sim/game";
+import { ROLES } from "../sim/game";
+import type { GameOptions } from "../sim/game-options";
 import type { Timeline } from "../timeline";
 import { copyText, flashLabel, pastedText } from "./clipboard";
 import { required } from "./dom";
 import { formatCalls } from "./forced-calls";
+import { formatHealerLures } from "./healer-lures";
 import { formatMovements } from "./settings-panel";
 
 /**
@@ -65,6 +67,7 @@ function writeOptions(root: HTMLElement, options: GameOptions): void {
   set("wave", String(options.wave));
   set("seed", String(options.seed));
   set("movements", formatMovements(options.runnerMovements));
+  set("healer-lures", formatHealerLures(options.healerControl));
   for (const role of ROLES) {
     set(`calls-${role}`, formatCalls(options.forcedCalls?.[role] ?? []));
   }

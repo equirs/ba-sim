@@ -6,7 +6,7 @@ import type { Rng } from "../rng";
 import type { Runner } from "../runners/runner";
 import { chebyshev, sameTile, tile, type Tile } from "../tile";
 import type { Healer, HealerTarget } from "./healer";
-import { healerRule } from "./healer-control";
+import { healerRule, type LureTarget } from "./healer-control";
 
 // ticks after spraying a runner before searching for a player, every tick from then on
 const PLAYER_SEARCH_DELAY = 3;
@@ -37,7 +37,10 @@ export function tickHealer(game: Game, healer: Healer): void {
     return;
   }
   healer.target = validTarget(game, healer);
-  healer.target ??= search(game, healer);
+  if (healer.target === null) {
+    healer.target = search(game, healer);
+    healer.targetsTaken += healer.target === null ? 0 : 1;
+  }
   if (healer.target !== null) {
     pursue(game, healer, healer.target);
   } else if (healer.lastSprayed !== null) {
@@ -74,7 +77,9 @@ function randomPlayer(game: Game, healer: Healer): HealerTarget | null {
   const seen = game.participants.filter(({ player }) => npcCanSee(game.map, healer.position, player.position));
   const { prefer = [] } = healerRule(game.options.healerControl, healer.id);
   const role = prefer.find((wanted) => seen.some((seat) => seat.role === wanted));
-  const seat = pick(game.healerRng, role === undefined ? seen : seen.filter((each) => each.role === role));
+  const rolled = pick(game.healerRng, role === undefined ? seen : seen.filter((each) => each.role === role));
+  const lure = nextLure(game, healer);
+  const seat = seen.find((each) => typeof lure === "string" && each.seat === lure) ?? rolled;
   return seat === null ? null : { kind: "player", player: seat.player };
 }
 
@@ -92,10 +97,17 @@ function randomRunner(game: Game, healer: Healer): HealerTarget | null {
 
 function pickRunner(game: Game, healer: Healer, inRange: readonly Runner[]): Runner | null {
   const forced = healerRule(game.options.healerControl, healer.id).runner;
+  const lure = nextLure(game, healer);
+  const lured = inRange.find((runner) => runner.id === lure);
   if (forced === undefined || inRange.length === 0) {
-    return pick(game.healerRng, inRange);
+    const rolled = pick(game.healerRng, inRange);
+    return lured ?? rolled;
   }
-  return forced === "oldest" ? inRange[0]! : inRange.at(-1)!;
+  return lured ?? (forced === "oldest" ? inRange[0]! : inRange.at(-1)!);
+}
+
+function nextLure(game: Game, healer: Healer): LureTarget {
+  return healerRule(game.options.healerControl, healer.id).lures?.[healer.targetsTaken] ?? null;
 }
 
 function pick<T>(rng: Rng, from: readonly T[]): T | null {

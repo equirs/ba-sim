@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HAMMER_SPAWN, WAVES_ONE_TO_NINE } from "./arena-layout";
-import type { GameOptions } from "./game";
+import type { GameOptions } from "./game-options";
 import { findPath } from "./pathing";
 import { testGame } from "./test-game";
 import { tile } from "./tile";

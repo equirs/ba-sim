@@ -5,7 +5,7 @@ import type { Arrow } from "../items";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
 import { bowDelay } from "./attack";
-import type { GameOptions } from "../game";
+import type { GameOptions } from "../game-options";
 import { FIRST_CALL_CHANGE } from "../schedule";
 import { maxClawSpecDamage } from "./claw-spec";
 

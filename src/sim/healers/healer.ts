@@ -17,6 +17,8 @@ export class Healer {
   /** Where the healer last headed. Nothing clears it, so an idle healer keeps walking there. */
   destination: Tile;
   target: HealerTarget | null = null;
+  /** How many targets it has taken, which picks its next forced lure. */
+  targetsTaken = 0;
   /** The kind of target the healer last sprayed, which sets what it searches for next. */
   lastSprayed: HealerTarget["kind"] | null = null;
   /** The tick the healer last sprayed, for its spray effect. */

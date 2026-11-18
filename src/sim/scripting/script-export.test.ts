@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { GameOptions } from "../game";
+import type { GameOptions } from "../game-options";
 import { tile } from "../tile";
 import type { DefenderScript } from "./script";
 import { recordedCommands, recordWave, replaying, ScriptedGame, type Recording } from "./scripted-game";

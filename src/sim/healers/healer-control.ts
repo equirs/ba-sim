@@ -1,4 +1,8 @@
 import type { Role } from "../game";
+import type { Seat } from "../scroll-order";
+
+/** A target to lure a healer onto: a player by seat, a runner by spawn order from 1, or null to leave it rolled. */
+export type LureTarget = Seat | number | null;
 
 /** How a healer picks a new destination once it has no target: as in game, never, or always far southeast. */
 export type HealerRoam = "random" | "stay" | "narnia";
@@ -10,6 +14,11 @@ export interface HealerRule {
   readonly prefer?: readonly Role[];
   /** The runner it targets among those in range. */
   readonly runner?: "oldest" | "newest";
+  /**
+   * The targets it takes in order, which alternate players and runners from its first. Each one it has among its
+   * options replaces the roll, which still happens so other healers' rolls don't shift.
+   */
+  readonly lures?: readonly LureTarget[];
 }
 
 /** Forced healer choices for a whole wave, with rules by healer id that replace the rule for all of them. */

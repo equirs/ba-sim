@@ -69,6 +69,38 @@ describe("healer control", () => {
     }
   });
 
+  it("lures a healer onto the seat named for its first target, on every seed", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { game } = testGame({ seed, healerControl: { byId: { 1: { lures: ["defender"] } } } });
+      const spawn = game.layout.healerSpawn;
+      game.defender.position = tile(spawn.x + 1, spawn.y - 3);
+      game.addPlayer(tile(spawn.x - 1, spawn.y - 3), "collector", new InputQueue(), { seat: "collector" });
+      while (game.healers.list.length === 0) {
+        game.tick();
+      }
+      game.tick();
+      const { target } = game.healers.list[0]!;
+      expect(target?.kind === "player" && target.player).toBe(game.defender);
+    }
+  });
+
+  it("lures a healer onto the runner named for its second target, on every seed", () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const { game } = testGame({ wave: 3, seed, healerControl: { byId: { 1: { lures: [null, 2] } } } });
+      while (game.runners.list.length < 2 || game.healers.list.length === 0) {
+        game.tick();
+      }
+      // both runners in the healer's search range
+      const spawn = game.layout.runnerSpawn;
+      game.runners.list.forEach((runner, i) => (runner.position = tile(spawn.x + i, spawn.y)));
+      const healer = game.healers.list[0]!;
+      Object.assign(healer, { target: null, lastSprayed: "player", nextSearchOn: 0, targetsTaken: 1 });
+      healer.position = tile(spawn.x, spawn.y - 4);
+      game.tick();
+      expect(healer.target?.kind === "runner" && healer.target.runner.id).toBe(2);
+    }
+  });
+
   it("falls back on a roll when no preferred role is in sight", () => {
     const { game } = testGame({ healerControl: { all: { prefer: ["attacker"] } } });
     const spawn = game.layout.healerSpawn;

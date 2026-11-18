@@ -9,7 +9,7 @@ import type {
 } from "../render/view";
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
-import type { GameOptions } from "../sim/game";
+import type { GameOptions } from "../sim/game-options";
 import type { PidOrder } from "../sim/pid";
 import type { ScrollOrder, Seat } from "../sim/scroll-order";
 import type { Team } from "../sim/scripting/scripted-game";
@@ -17,6 +17,7 @@ import { DEFAULT_CAMERA_OPTIONS } from "../render/camera-options";
 import { DEFAULT_DRAG_DELAY } from "./anti-drag";
 import { required } from "./dom";
 import { bindCallTabs, readForcedCalls } from "./forced-calls";
+import { parseHealerLures } from "./healer-lures";
 
 // a runner without free movements, when listing each runner's
 const NONE = "-";
@@ -218,8 +219,14 @@ export function readOptions(root: HTMLElement): GameOptions {
     spawnCombatNpcs: required<HTMLInputElement>(root, "[data-setting=spawn-combat]").checked,
     pidOrder: required<HTMLSelectElement>(root, "[data-setting=pid-order]").value as PidOrder,
     forcedCalls: readForcedCalls(root),
+    ...healerLures(root),
     quickStart: required<HTMLInputElement>(root, "[data-setting=quick-start]").checked,
   };
+}
+
+function healerLures(root: HTMLElement): Pick<GameOptions, "healerControl"> {
+  const healerControl = parseHealerLures(required<HTMLInputElement>(root, "[data-setting=healer-lures]").value);
+  return healerControl === undefined ? {} : { healerControl };
 }
 
 // a blank seed rolls a new one, shown in the placeholder so the wave can be replayed
