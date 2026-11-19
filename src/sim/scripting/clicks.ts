@@ -101,6 +101,11 @@ export class Clicks implements BaSim.Clicks {
     return slot === -1 ? [] : [{ type: "read", slot }];
   }
 
+  feel(kind: ItemKind): Command[] {
+    const slot = this.#player.inventory.slots.indexOf(kind);
+    return slot === -1 ? [] : [{ type: "feel", slot }];
+  }
+
   closeInterface(): Command {
     return { type: "close-interface" };
   }

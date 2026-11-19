@@ -33,6 +33,7 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   "close-launcher": () => true,
   wield: (command) => isSlot(command.slot),
   read: (command) => isSlot(command.slot),
+  feel: (command) => isSlot(command.slot),
   "close-interface": () => true,
   remove: (command) => (EQUIPMENT_SLOTS as readonly unknown[]).includes(command.slot),
   "toggle-spec": () => true,

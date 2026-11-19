@@ -4,13 +4,13 @@ import type { Game } from "../game";
 export const DEATH_TICKS = 4;
 
 /**
- * Lands each player's hits for the tick. Any splat on the scroller breaks their open interface (user), and a player at 0
- * hitpoints dies, which fails the wave.
+ * Lands each player's hits for the tick. Any splat on the scroller breaks their open interface (user), but a locator orb's
+ * only closes the interface their queue opens next. A player at 0 hitpoints dies, which fails the wave.
  */
 export function landPlayerHits(game: Game): void {
   for (const { player, scroller } of game.participants) {
-    const splatted = player.health.land(game.ticks);
-    if (splatted && scroller) {
+    const landed = player.health.land(game.ticks);
+    if (scroller && landed.some(({ fromOrb }) => fromOrb !== true)) {
       game.schedule.breakInterface();
     }
     if (player.health.diedOn === game.ticks) {

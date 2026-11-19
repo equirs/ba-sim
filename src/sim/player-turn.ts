@@ -1,4 +1,4 @@
-import { applyCommand, applyStall, clickPrayer, readItem } from "./apply-command";
+import { applyCommand, applyStall, clickPrayer, feelOrb, readItem } from "./apply-command";
 import { chat } from "./chat";
 import { attackAfterMove } from "./combat/attack-target";
 import type { Command } from "./commands";
@@ -20,6 +20,7 @@ const AT_ONCE: ReadonlySet<Command["type"]> = new Set([
   "chat",
   "prayer",
   "read",
+  "feel",
   "close-interface",
 ]);
 
@@ -36,6 +37,7 @@ const CLOSES_INTERFACE: ReadonlySet<Command["type"]> = new Set([
   "tell",
   "empty-bag",
   "emote",
+  "feel",
   "close-interface",
 ]);
 
@@ -82,6 +84,8 @@ function readCommand(game: Game, player: Player, command: Command, scroller: boo
       applyStall(game, player, command.stall, scroller);
     } else if (command.type === "read") {
       readItem(game, player, command.slot, scroller);
+    } else if (command.type === "feel") {
+      feelOrb(game, player, command.slot, scroller);
     } else {
       applyCommand(game, player, command);
     }

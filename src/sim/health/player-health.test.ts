@@ -6,8 +6,8 @@ describe("player health", () => {
     const health = new PlayerHealth(100);
     health.hitpoints = 3;
     health.queue({ amount: 5, landsOn: 2, style: "damage" });
-    expect(health.land(1)).toBe(false);
-    expect(health.land(2)).toBe(true);
+    expect(health.land(1)).toEqual([]);
+    expect(health.land(2)).toHaveLength(1);
     expect(health.hits).toEqual([{ amount: 3, tick: 2, hitpoints: 0, style: "damage", by: null }]);
     expect(health.diedOn).toBe(2);
   });
@@ -15,7 +15,7 @@ describe("player health", () => {
   it("splats a miss as 0", () => {
     const health = new PlayerHealth(100);
     health.queue({ amount: 0, landsOn: 1, style: "damage" });
-    expect(health.land(1)).toBe(true);
+    expect(health.land(1)).toHaveLength(1);
     expect(health.hitpoints).toBe(99);
   });
 

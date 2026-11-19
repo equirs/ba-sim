@@ -123,6 +123,7 @@ export const PLAYER_MEMBERS = {
   "clicks.toggleRun": "read",
   "clicks.prayer": "read",
   "clicks.read": "read",
+  "clicks.feel": "read",
   "clicks.closeInterface": "read",
   "clicks.ctrl": "read",
   "clicks.tell": "read",

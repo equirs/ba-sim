@@ -96,6 +96,8 @@ export type Command =
   | { readonly type: "toggle-run" }
   /** Reads a forcing item, whose interface holds the wave when the scroller reads it. */
   | { readonly type: "read"; readonly slot: number }
+  /** Feels a locator orb, which splats the player for 0 in BA. */
+  | { readonly type: "feel"; readonly slot: number }
   /** Closes the open interface, as Escape or a click on a dialog's "Click here to continue" does. */
   | { readonly type: "close-interface" }
   /** Clicks a prayer. BA forbids prayer: the server turns off what the client lit and opens a message box instead. */

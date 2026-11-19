@@ -70,10 +70,12 @@ function eggDamage(hits: RunnerView["eggHits"], last: number): number {
 
 /**
  * Holds the wave end check with forcing items until the last penance dies, so the check runs on that tick. Each tick
- * reads the note, then the tablet twice, which leaves one interface open and another queued, so a single shot or splat
- * doesn't drop the check. When the last death looks two ticks off, it keeps only one up, which that death breaks. A check
- * can't wait while penance are left to spawn, since it spawns them too, and a call change breaks the interfaces. Any
- * left up once every penance is dead are closed with Escape.
+ * reads the note and the tablet and feels the locator orb, which closes the note's second as the queue opens it. That
+ * leaves one interface up, which a shot or splat earlier in the tick can't stop, and which the last death breaks. It also
+ * leaves little to dismiss once the wave ends. Without an orb it reads the tablet twice, which can leave two up, so
+ * it keeps one when the last death looks two ticks off. A check can't wait while penance are left to spawn, since it
+ * spawns them too, and a call change breaks the interfaces. Any left up once every penance is dead are closed with
+ * Escape.
  */
 export function* holdWaveEndCheck(
   m: PlayerApi,
@@ -108,18 +110,20 @@ function forceClicks(
     // the death breaks the one left up, unless another waits behind it
     return up > 1 ? close : [];
   }
-  if (dieWithin(2, drops)) {
+  if (m.clicks.feel("locator-orb").length === 0 && dieWithin(2, drops)) {
     return up === 1 ? [] : loneHold(m, up);
   }
   return up > 0 || m.game.nextSpawnCheck <= m.game.tick + 1 ? stackedHold(m) : [];
 }
 
-// a tick's reads that leave an interface open and another queued, or a lone prayer box without forcing items
+// a tick's clicks that leave the tablet's second up, or with no orb one open and another queued, or a lone prayer box
+// without forcing items
 function stackedHold(m: PlayerApi): Command[] {
   const note = m.clicks.read("scrawled-note");
   const tablet = m.clicks.read("stone-tablet");
+  const orb = m.clicks.feel("locator-orb");
   if (note.length > 0 && tablet.length > 0) {
-    return [...note, ...tablet, ...tablet];
+    return [...note, ...tablet, ...(orb.length > 0 ? orb : tablet)];
   }
   const notes = [...note, ...m.clicks.read("translated-note")];
   return notes.length > 0 ? notes : loneHold(m, 0);

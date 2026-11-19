@@ -46,10 +46,10 @@ describe("forcing kit", () => {
 
   it("goes in the scroller's inventory", () => {
     expect(main("stone-tablet").player.inventory.slots).toEqual(
-      expect.arrayContaining(["scrawled-note", "stone-tablet"]),
+      expect.arrayContaining(["scrawled-note", "stone-tablet", "locator-orb"]),
     );
     expect(main("translated-note").player.inventory.slots).toEqual(
-      expect.arrayContaining(["scrawled-note", "translated-note"]),
+      expect.arrayContaining(["scrawled-note", "translated-note", "locator-orb"]),
     );
   });
 
@@ -66,6 +66,17 @@ describe("forcing kit", () => {
     };
     expect(moved("stone-tablet")).toBe(false);
     expect(moved("scrawled-note")).toBe(true);
+  });
+
+  it("feels the locator orb for a 0 splat, which leaves only the tablet's second up", () => {
+    const { game, input, player, read } = main("stone-tablet");
+    input.push(read("scrawled-note"));
+    input.push(read("stone-tablet"));
+    input.push({ type: "feel", slot: player.inventory.slots.indexOf("locator-orb") });
+    game.tick();
+    expect(player.health.hits.map(({ amount }) => amount)).toEqual([0]);
+    expect(game.schedule.interfaces.open).toEqual({ kind: "second", item: "stone-tablet" });
+    expect(game.schedule.interfaces.queued).toEqual([]);
   });
 
   it("closes the tablet with an equip clicked after the reads, but not before them", () => {

@@ -96,13 +96,21 @@ export function replaySteps(command: Command, surface: ReplaySurface, early = fa
   }
 }
 
+// the clicks on an inventory item's own options
+type SlotClick = Extract<Command, { type: "drop" | "destroy" | "wield" | "read" | "feel" }>;
+const SLOT_CLICKS: ReadonlySet<Command["type"]> = new Set<SlotClick["type"]>([
+  "drop",
+  "destroy",
+  "wield",
+  "read",
+  "feel",
+]);
+
 function panelSteps(command: Command, surface: ReplaySurface, early: boolean): TimedStep[] {
+  if (SLOT_CLICKS.has(command.type)) {
+    return slotSteps(command, (command as SlotClick).slot, surface, false);
+  }
   switch (command.type) {
-    case "drop":
-    case "destroy":
-    case "wield":
-    case "read":
-      return slotSteps(command, command.slot, surface, false);
     case "tell":
       return slotSteps(command, surface.slots.indexOf(HORNS[surface.role].horn), surface, early);
     case "swap":

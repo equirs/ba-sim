@@ -104,4 +104,5 @@ export const ITEM_COLORS: Record<ItemKind, string> = {
   "scrawled-note": "#e8dcb0",
   "translated-note": "#efe6c4",
   "stone-tablet": "#8a8577",
+  "locator-orb": "#6fa8c8",
 };

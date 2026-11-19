@@ -137,6 +137,11 @@ export type Command =
    */
   | { readonly type: "read"; readonly slot: number }
   /**
+   * Feels a locator orb, which closes the open interface and splats the player for 0 in BA. On the scroller, it also
+   * closes the interface their queue opens next, so a first queues its second, and then the queue opens the one after.
+   */
+  | { readonly type: "feel"; readonly slot: number }
+  /**
    * Closes the scroller's open interface, as Escape or a click on "Click here to continue" does. A forcing item's first
    * interface queues its second when closed this way. Most other clicks close it too (e.g. a walk or an equip).
    */

@@ -55,6 +55,9 @@ function ownOptions(item: ItemKind, slot: number, shift: boolean): MenuOption[] 
   if (isForcingItem(item)) {
     return [{ action: "Read", target, command: { type: "read", slot } }, use, destroy];
   }
+  if (item === "locator-orb") {
+    return [{ action: "Feel", target, command: { type: "feel", slot } }, use, destroy];
+  }
   if (asksToDestroy(item)) {
     return [use, destroy];
   }

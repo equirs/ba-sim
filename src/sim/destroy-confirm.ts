@@ -10,7 +10,7 @@ export interface DestroyConfirm {
 }
 
 // items whose Destroy asks first, unlike food, which goes at once
-const CONFIRMED_ITEMS: readonly ItemKind[] = ["vial", ...FORCING_ITEMS];
+const CONFIRMED_ITEMS: readonly ItemKind[] = ["vial", ...FORCING_ITEMS, "locator-orb"];
 
 export function asksToDestroy(kind: ItemKind): boolean {
   return CONFIRMED_ITEMS.includes(kind);

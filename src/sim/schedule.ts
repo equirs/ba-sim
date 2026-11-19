@@ -70,6 +70,11 @@ export class WaveSchedule {
     this.interfaces.read(item);
   }
 
+  /** Feels a locator orb, which closes the interface the scroller's queue opens next. */
+  feelOrb(): void {
+    this.interfaces.feelOrb();
+  }
+
   /** Closes the open interface, as the scroller's own click does (e.g. a walk or the start of a stall). */
   closeInterface(): void {
     this.interfaces.close();
@@ -95,7 +100,11 @@ export class WaveSchedule {
     if (callChange) {
       this.interfaces.breakOpen();
     }
-    if (tick <= this.stalledThrough || this.interfaces.process()) {
+    if (tick <= this.stalledThrough) {
+      this.interfaces.clearOrbClose();
+      return { spawn: false, callChange };
+    }
+    if (this.interfaces.process()) {
       return { spawn: false, callChange };
     }
     const spawn = tick >= this.nextSpawn;

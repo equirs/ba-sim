@@ -11,6 +11,8 @@ export interface PendingPlayerHit {
   readonly amount: number;
   readonly landsOn: number;
   readonly style: HitStyle;
+  /** A locator orb's splat, which doesn't break the scroller's interface like other splats. */
+  readonly fromOrb?: true;
 }
 
 /** A player's hitpoints, poison and the splats they took. */
@@ -35,13 +37,10 @@ export class PlayerHealth {
     this.pending.push(hit);
   }
 
-  /**
-   * Lands the tick's hits and poison, then heals by regen. Each splat caps at the hitpoints left. Returns whether any
-   * splat landed.
-   */
-  land(tick: number): boolean {
+  /** Lands the tick's hits and poison, then heals by regen. Each splat caps at the hitpoints left. Returns those landed. */
+  land(tick: number): PendingPlayerHit[] {
     if (this.dead) {
-      return false;
+      return [];
     }
     const due = this.pending.filter(({ landsOn }) => landsOn === tick);
     this.pending = this.pending.filter(({ landsOn }) => landsOn > tick);
@@ -59,6 +58,6 @@ export class PlayerHealth {
     } else if (tick >= this.firstRegenOn && (tick - this.firstRegenOn) % REGEN_INTERVAL === 0) {
       this.hitpoints = Math.min(this.hitpoints + 1, this.maxHitpoints);
     }
-    return due.length > 0;
+    return due;
   }
 }

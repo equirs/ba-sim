@@ -63,7 +63,8 @@ export type ItemKind =
   | "jogre-bones"
   | "scrawled-note"
   | "translated-note"
-  | "stone-tablet";
+  | "stone-tablet"
+  | "locator-orb";
 
 export type EquipmentSlot =
   "head" | "cape" | "neck" | "weapon" | "body" | "shield" | "legs" | "hands" | "feet" | "ring" | "ammo";
@@ -405,6 +406,8 @@ export interface Clicks {
    * ```
    */
   read(item: ItemKind): Command[];
+  /** Returns a Feel of the first item of the kind, a locator orb, or nothing if the inventory holds none. See {@link Command}. */
+  feel(item: ItemKind): Command[];
   /** Returns Escape, which closes the open interface. See {@link Command}. */
   closeInterface(): Command;
   /** Returns a click on the spec bar, which lights or unlights it. */

@@ -47,6 +47,7 @@ export const QUARTERS: Record<ItemKind, readonly [number, number]> = {
   "scrawled-note": [1, 1],
   "translated-note": [1, 1],
   "stone-tablet": [1, 1],
+  "locator-orb": [1, 1],
   "amulet-of-rancour": [1, 1],
   "infernal-max-cape": [1, 1],
   "avernic-treads-max": [1, 1],

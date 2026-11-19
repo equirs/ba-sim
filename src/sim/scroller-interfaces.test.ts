@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ScrollerInterfaces } from "./scroller-interfaces";
 
 // a tick's clicks and events in order, after which the scroller's queue runs (RuneLite logs, 2026-11-19)
-type Step = "note" | "tablet" | "close" | "break";
+type Step = "note" | "tablet" | "orb" | "close" | "break";
 
 function label(interfaces: ScrollerInterfaces): string | null {
   const { open } = interfaces;
@@ -19,6 +19,9 @@ function tick(interfaces: ScrollerInterfaces, ...steps: Step[]): string | null {
       interfaces.read("scrawled-note");
     } else if (step === "tablet") {
       interfaces.read("stone-tablet");
+    } else if (step === "orb") {
+      interfaces.close();
+      interfaces.feelOrb();
     } else if (step === "close") {
       interfaces.close();
     } else {
@@ -64,6 +67,30 @@ describe("scroller interfaces", () => {
     const interfaces = new ScrollerInterfaces();
     const shown = Array.from({ length: 6 }, () => tick(interfaces, "note", "tablet"));
     expect(shown).toEqual(["tablet", "note 2", "tablet 2", "tablet", "note 2", "tablet 2"]);
+  });
+
+  it("leave only the tablet's second after a note, the tablet and a locator orb, even after an earlier break", () => {
+    const interfaces = new ScrollerInterfaces();
+    const shown = Array.from({ length: 3 }, () => tick(interfaces, "note", "tablet", "orb"));
+    expect(shown).toEqual(["tablet 2", "tablet 2", "tablet 2"]);
+    expect(tick(interfaces, "note", "tablet", "orb", "break")).toBe("tablet 2");
+    expect(interfaces.queued).toEqual([]);
+  });
+
+  it("queue a first's second when the orb closes the first, as the logged orb-first rhythm alternates", () => {
+    const interfaces = new ScrollerInterfaces();
+    tick(interfaces, "note");
+    tick(interfaces, "close");
+    expect(tick(interfaces, "orb", "note", "tablet")).toBe("note 2");
+    expect(interfaces.queued.map(({ item }) => item)).toEqual(["stone-tablet"]);
+    expect(tick(interfaces, "orb", "note", "tablet")).toBe("note 2");
+    expect(interfaces.queued).toEqual([]);
+  });
+
+  it("keep the note's second up when a tick has only the orb and the note", () => {
+    const interfaces = new ScrollerInterfaces();
+    tick(interfaces, "note", "tablet", "orb");
+    expect(tick(interfaces, "orb", "note")).toBe("note 2");
   });
 
   it("lose a first's second when a strong event breaks it", () => {

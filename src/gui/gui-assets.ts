@@ -30,6 +30,7 @@ const ITEMS: readonly ItemKind[] = [
   ...ARMOUR,
   ...BONES_KIT,
   ...FORCING_ITEMS,
+  "locator-orb",
 ];
 // the arenas of waves 1-9 and wave 10, whose minimaps the minimap export writes
 const MINIMAP_REGIONS = [arenaRegion(1), arenaRegion(10)];

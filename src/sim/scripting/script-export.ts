@@ -73,8 +73,8 @@ function clicksFor(game: Game, player: Player, defender: boolean, commands: read
       parts.push(useSource(player, command));
       continue;
     }
-    if (command.type === "read") {
-      parts.push(readSource(player, command.slot));
+    if (command.type === "read" || command.type === "feel") {
+      parts.push(itemOpSource(player, command));
       continue;
     }
     if (command.type !== "drop") {
@@ -103,9 +103,10 @@ function useSource(player: Player, { from, to }: Extract<Command, { type: "use-i
     : literalSource({ type: "use-item", from, to });
 }
 
-function readSource(player: Player, slot: number): string {
-  const item = player.inventory.slots[slot];
-  return item ? `...d.clicks.read(${JSON.stringify(item)})` : literalSource({ type: "read", slot });
+// names the item, since slots shift as the inventory changes
+function itemOpSource(player: Player, command: Extract<Command, { type: "read" | "feel" }>): string {
+  const item = player.inventory.slots[command.slot];
+  return item ? `...d.clicks.${command.type}(${JSON.stringify(item)})` : literalSource(command);
 }
 
 function dropSource(game: Game, defender: boolean, { kind, count }: Drops): string {

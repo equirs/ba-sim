@@ -20,6 +20,7 @@ const PRAYER_BOX: ScrollerInterface = { kind: "prayer", item: null };
 export class ScrollerInterfaces {
   private current: ScrollerInterface | null = null;
   private queue: ScrollerInterface[] = [];
+  private orbClose = false;
 
   get open(): ScrollerInterface | null {
     return this.current;
@@ -69,9 +70,30 @@ export class ScrollerInterfaces {
     }
   }
 
-  /** Opens the front of the queue if nothing is open, as the scroller's queue runs. Returns whether one is open. */
+  /**
+   * Feels a locator orb, which closes what the scroller's queue opens next, as their own click would, so a first still
+   * queues its second (RuneLite logs, 2026-11-06 and 2026-11-19).
+   */
+  feelOrb(): void {
+    this.orbClose = true;
+  }
+
+  /** Drops a locator orb's close that a stall cut off. */
+  clearOrbClose(): void {
+    this.orbClose = false;
+  }
+
+  /**
+   * Opens the front of the queue if nothing is open, as the scroller's queue runs. A locator orb then closes it, and the
+   * queue runs again. Returns whether one is open.
+   */
   process(): boolean {
     this.current ??= this.queue.shift() ?? null;
+    if (this.orbClose) {
+      this.orbClose = false;
+      this.close();
+      this.current = this.queue.shift() ?? null;
+    }
     return this.current !== null;
   }
 }

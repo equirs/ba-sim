@@ -58,11 +58,14 @@ export const BONES_KIT_SLOTS: Readonly<Record<BonesKitItem, number>> = {
 export const FORCING_ITEMS = ["scrawled-note", "translated-note", "stone-tablet"] as const;
 export type ForcingItem = (typeof FORCING_ITEMS)[number];
 
-/** The forcing item pairs an attacker can bring. */
+/**
+ * The forcing items an attacker can bring, each pair with a locator orb, whose Feel closes the interface the scroller's
+ * queue just opened.
+ */
 export const FORCING_KITS = {
-  "note-tablet": ["scrawled-note", "stone-tablet"],
-  "two-notes": ["scrawled-note", "translated-note"],
-} as const satisfies Record<string, readonly [ForcingItem, ForcingItem]>;
+  "note-tablet": ["scrawled-note", "stone-tablet", "locator-orb"],
+  "two-notes": ["scrawled-note", "translated-note", "locator-orb"],
+} as const satisfies Record<string, readonly (ForcingItem | "locator-orb")[]>;
 export type ForcingKit = keyof typeof FORCING_KITS;
 
 /** Items worn in an equipment slot. */
@@ -82,7 +85,8 @@ export type ItemKind =
   | "collector-horn"
   | "collection-bag"
   | BonesKitItem
-  | ForcingItem;
+  | ForcingItem
+  | "locator-orb";
 
 export const ITEM_NAMES: Record<ItemKind, string> = {
   crackers: "Crackers",
@@ -130,6 +134,7 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "scrawled-note": "Scrawled note",
   "translated-note": "Translated note",
   "stone-tablet": "Stone tablet",
+  "locator-orb": "Locator orb",
 };
 
 /** Returns the called item to highlight in the inventory, which leaves out eggs since they are only taken off the floor. */
