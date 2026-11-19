@@ -45,6 +45,7 @@ export class Healers {
       this.alive--;
     }
     this.killed++;
+    game.penanceDied();
     this.deaths.set(healer.id, game.ticks);
     if (this.killed >= this.counts.total && this.allDeadTick === null) {
       this.allDeadTick = game.ticks;

@@ -10,6 +10,7 @@ import type {
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { GameOptions } from "../sim/game-options";
+import { FORCING_KITS, type ForcingKit } from "../sim/items";
 import type { PidOrder } from "../sim/pid";
 import type { ScrollOrder, Seat } from "../sim/scroll-order";
 import type { Team } from "../sim/scripting/scripted-game";
@@ -215,6 +216,7 @@ export function readOptions(root: HTMLElement): GameOptions {
     seed: readSeed(required<HTMLInputElement>(root, "[data-setting=seed]")),
     hammerEquipped: required<HTMLInputElement>(root, "[data-setting=hammer]").checked,
     bonesKit: required<HTMLInputElement>(root, "[data-setting=bones-kit]").checked,
+    ...forcingKit(required<HTMLSelectElement>(root, "[data-setting=forcing-kit]").value),
     attackersPotted: required<HTMLInputElement>(root, "[data-setting=attackers-potted]").checked,
     alwaysMaxHit: required<HTMLInputElement>(root, "[data-setting=always-max-hit]").checked,
     defenderLevel: Number(required<HTMLSelectElement>(root, "[data-setting=level]").value),
@@ -227,6 +229,10 @@ export function readOptions(root: HTMLElement): GameOptions {
     ...healerLures(root),
     quickStart: required<HTMLInputElement>(root, "[data-setting=quick-start]").checked,
   };
+}
+
+function forcingKit(value: string): Pick<GameOptions, "forcingKit"> {
+  return value === "none" || Object.hasOwn(FORCING_KITS, value) ? { forcingKit: value as ForcingKit | "none" } : {};
 }
 
 function healerLures(root: HTMLElement): Pick<GameOptions, "healerControl"> {

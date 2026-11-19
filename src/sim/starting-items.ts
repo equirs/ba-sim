@@ -1,4 +1,4 @@
-import type { GearKind } from "./items";
+import { FORCING_KITS, type ForcingKit, type GearKind } from "./items";
 import type { Role } from "./game";
 import type { Player } from "./player";
 
@@ -26,12 +26,15 @@ const ATTACKER_CARRIED: readonly GearKind[] = [
   "scorching-bow",
 ];
 
-/** Gives a teammate the items their role starts the wave with. */
-export function addStartingItems(player: Player, role: Role): void {
+/** Gives a teammate the items their role starts the wave with, and an attacker the forcing items, if any. */
+export function addStartingItems(player: Player, role: Role, forcingKit?: ForcingKit): void {
   if (role === "attacker") {
     player.inventory.add("attacker-horn");
     ATTACKER_WORN.forEach((kind) => player.equipment.wear(kind));
     ATTACKER_CARRIED.forEach((kind) => player.inventory.add(kind));
+    if (forcingKit !== undefined) {
+      FORCING_KITS[forcingKit].forEach((kind) => player.inventory.add(kind));
+    }
   }
   if (role === "healer") {
     player.inventory.add("healer-horn");

@@ -72,6 +72,7 @@ export class CombatNpcs {
   private markDead(game: Game): void {
     this.alive--;
     this.killed++;
+    game.penanceDied();
     if (this.killed >= this.counts.total) {
       this.allDeadTick = game.ticks;
       const name = NAMES[this.kind];

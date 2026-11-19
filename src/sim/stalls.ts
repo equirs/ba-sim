@@ -1,18 +1,13 @@
 /**
- * How a stall holds up the scroller's queue. A running stall holds everything, and always runs its full length. An open
- * interface holds spawn checks and death messages, and a shot or hopper load dismisses it. A stack of interfaces holds the
- * same things, and has enough left that shots and loads never clear it.
+ * An action the scroller uses to stall the wave's spawn checks, call changes and cannon events. It always runs its full
+ * length, since nothing breaks it.
  */
-export type StallKind = "running" | "open-interface" | "stacked";
-
-/** An action the scroller uses to stall the wave's spawn checks and call changes. */
 export interface Stall {
   readonly ticks: number;
   /** A skillcape emote, which stalls a tick longer when started while moving. */
   readonly cape?: true;
   /** Whether the player walks on to their destination afterward. */
   readonly keepsDestination?: true;
-  readonly kind?: StallKind;
 }
 
 // "in combat" stalls work during combat, and "after the HP bar is gone" means 5s after combat
@@ -47,8 +42,6 @@ const STALL_TABLE = {
   "magic-cape": { ticks: 5, cape: true },
   "thieving-cape": { ticks: 5, cape: true },
   "mind-shield": { ticks: 1, keepsDestination: true }, // in combat
-  "stacked-interface": { ticks: 1, keepsDestination: true, kind: "stacked" }, // e.g. notes under a stone tablet
-  "scrawled-note": { ticks: 1, keepsDestination: true, kind: "open-interface" },
   commorb: { ticks: 2, keepsDestination: true },
   "nuffs-study": { ticks: 2, keepsDestination: true }, // in combat
   shrink: { ticks: 3, keepsDestination: true }, // in combat

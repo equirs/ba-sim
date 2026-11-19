@@ -54,7 +54,8 @@ interface Drops {
   count: number;
 }
 
-// leaves out clicks with no effect: examines, a busy player's but the run toggle, and walks a later click replaces
+// leaves out clicks with no effect: examines, a busy player's but the run toggle and prayers, and walks a later click
+// replaces
 function clicksFor(game: Game, player: Player, defender: boolean, commands: readonly Command[]): string[] {
   const moves = (command: Command) => command.type === "walk" || command.type === "interact";
   const lastMove = commands.map(moves).lastIndexOf(true);
@@ -63,13 +64,17 @@ function clicksFor(game: Game, player: Player, defender: boolean, commands: read
       ? false
       : player.activity === null
         ? command.type !== "walk" || i === lastMove
-        : command.type === "toggle-run",
+        : command.type === "toggle-run" || command.type === "prayer",
   );
   // drops of the same kind in a row join into one
   const parts: (string | Drops)[] = [];
   for (const command of kept) {
     if (command.type === "use-item") {
       parts.push(useSource(player, command));
+      continue;
+    }
+    if (command.type === "read") {
+      parts.push(readSource(player, command.slot));
       continue;
     }
     if (command.type !== "drop") {
@@ -98,6 +103,11 @@ function useSource(player: Player, { from, to }: Extract<Command, { type: "use-i
     : literalSource({ type: "use-item", from, to });
 }
 
+function readSource(player: Player, slot: number): string {
+  const item = player.inventory.slots[slot];
+  return item ? `...d.clicks.read(${JSON.stringify(item)})` : literalSource({ type: "read", slot });
+}
+
 function dropSource(game: Game, defender: boolean, { kind, count }: Drops): string {
   return `...d.clicks.drop(${kindSource(game, defender, kind)}${count === 1 ? "" : `, ${count}`})`;
 }
@@ -114,20 +124,32 @@ function plainClickSource(game: Game, defender: boolean, command: Exclude<Comman
       return `d.clicks.walk(${tileSource(command.target)})`;
     case "interact":
       return targetSource(game, defender, command.target);
-    case "fire":
-      return `d.clicks.fire("${command.egg}", "${command.at}")`;
-    case "close-launcher":
-      return "d.clicks.closeLauncher()";
-    case "confirm-destroy":
-      return `d.clicks.confirmDestroy(${command.yes ? "" : "false"})`;
     case "emote":
       return "d.clicks.emote()";
     case "stall":
       return `d.clicks.stall(${JSON.stringify(command.stall)})`;
     case "toggle-run":
       return "d.clicks.toggleRun()";
+    case "prayer":
+      return `d.clicks.prayer(${JSON.stringify(command.prayer)})`;
     case "empty-bag":
       return "d.clicks.emptyBag()";
+    default:
+      return interfaceSource(command);
+  }
+}
+
+// clicks on an open interface, e.g. the launcher's menu
+function interfaceSource(command: Command): string {
+  switch (command.type) {
+    case "fire":
+      return `d.clicks.fire("${command.egg}", "${command.at}")`;
+    case "close-launcher":
+      return "d.clicks.closeLauncher()";
+    case "confirm-destroy":
+      return `d.clicks.confirmDestroy(${command.yes ? "" : "false"})`;
+    case "close-interface":
+      return "d.clicks.closeInterface()";
     default:
       return callSource(command);
   }

@@ -1,5 +1,6 @@
 import type { ForcedCalls } from "./calls";
 import type { HealerControl } from "./healers/healer-control";
+import type { ForcingKit } from "./items";
 import type { PidOrder } from "./pid";
 
 export interface GameOptions {
@@ -31,4 +32,6 @@ export interface GameOptions {
   readonly quickStart?: boolean;
   /** Whether the defender brings the jogre bones step's items, which take inventory slots from food. */
   readonly bonesKit?: boolean;
+  /** The forcing items the scroller brings as an attacker, a scrawled note and a stone tablet by default. */
+  readonly forcingKit?: ForcingKit | "none";
 }

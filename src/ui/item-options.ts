@@ -1,5 +1,5 @@
 import { asksToDestroy } from "../sim/destroy-confirm";
-import { isArmour, isFood, isGear, isPoisonFood, ITEM_NAMES, type ItemKind } from "../sim/items";
+import { isArmour, isFood, isForcingItem, isGear, isPoisonFood, ITEM_NAMES, type ItemKind } from "../sim/items";
 import { hornOptions, isHorn } from "./horn-menu";
 import type { AlchSpell } from "../sim/commands";
 import { castOptions, examineOption, type MenuOption } from "./menu-options";
@@ -51,6 +51,9 @@ function ownOptions(item: ItemKind, slot: number, shift: boolean): MenuOption[] 
   }
   if (isPoisonFood(item)) {
     return shift ? [destroy, use] : [use, destroy];
+  }
+  if (isForcingItem(item)) {
+    return [{ action: "Read", target, command: { type: "read", slot } }, use, destroy];
   }
   if (asksToDestroy(item)) {
     return [use, destroy];

@@ -5,6 +5,7 @@ import type { Command, Target, UseOn } from "../../commands";
 import { HORNS } from "../../horn-calls";
 import { INVENTORY_SIZE } from "../../inventory";
 import { FOODS, ITEM_NAMES, POISON_FOODS } from "../../items";
+import { PRAYERS } from "../../prayers";
 import { STALLS } from "../../stalls";
 
 /** Returns the commands a sandboxed script yielded, or throws if any isn't a command the game can apply. */
@@ -31,6 +32,8 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   fire: (command) => isEggColor(command.egg) && (command.at === "runner" || command.at === "healer"),
   "close-launcher": () => true,
   wield: (command) => isSlot(command.slot),
+  read: (command) => isSlot(command.slot),
+  "close-interface": () => true,
   remove: (command) => (EQUIPMENT_SLOTS as readonly unknown[]).includes(command.slot),
   "toggle-spec": () => true,
   "attack-style": (command) => Number.isInteger(command.button),
@@ -41,6 +44,7 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
     command.text.length <= MAX_CHAT_LENGTH,
   emote: () => true,
   "toggle-run": () => true,
+  prayer: (command) => (PRAYERS as readonly unknown[]).includes(command.prayer),
   examine: (command) => ["npc", "object", "item"].includes(command.kind as string) && typeof command.name === "string",
 };
 

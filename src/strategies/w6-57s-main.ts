@@ -34,9 +34,9 @@ function* waitUntilTick(m: PlayerApi, tick: number): ScriptSteps {
   yield* m.waitUntil(() => m.game.tick >= tick, Infinity);
 }
 
-// A strength cape over the next check moves it to the cape's end, and interfaces queued before the emote force it to the
-// last death. Real mains queue a note and a stone tablet just before the emote, then walk to dismiss what's left. A cape
-// after 46.8 ends the wave late, so the main calls the end time, e.g. "66" for a cape at 57.0 (user).
+// A strength cape over the next check moves it to the cape's end, and the note and tablet read from its end force it to
+// the last death. A cape after 46.8 ends the wave late, so the main calls the end time, e.g. "66" for a cape at 57.0
+// (user).
 function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
   let check = lastSpawn;
   while (penanceLeftToSpawn(m)) {
@@ -49,7 +49,7 @@ function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
     m.chat(typedTime(firstCheck));
   }
   yield* m.stall("strength-cape");
-  yield* holdWaveEndCheck(m, firstCheck);
+  yield* holdWaveEndCheck(m);
 }
 
 // A shrink at 30.0 holds a first call of red or green eggs until 32.4, so the collector can take them. Blue eggs don't

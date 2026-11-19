@@ -6,6 +6,7 @@ import type { Command, TrapName } from "../commands";
 import type { Food, HealerStock, ItemKind, PoisonFood } from "../items";
 import type { Player } from "../player";
 import type { HornCall } from "../horn-calls";
+import type { PrayerName } from "../prayers";
 import type { StallName } from "../stalls";
 import type { Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
@@ -95,6 +96,15 @@ export class Clicks implements BaSim.Clicks {
     return from === -1 || to === -1 ? [] : [{ type: "use-item", from, to }];
   }
 
+  read(kind: ItemKind): Command[] {
+    const slot = this.#player.inventory.slots.indexOf(kind);
+    return slot === -1 ? [] : [{ type: "read", slot }];
+  }
+
+  closeInterface(): Command {
+    return { type: "close-interface" };
+  }
+
   toggleSpec(): Command {
     return { type: "toggle-spec" };
   }
@@ -130,6 +140,10 @@ export class Clicks implements BaSim.Clicks {
 
   toggleRun(): Command {
     return { type: "toggle-run" };
+  }
+
+  prayer(name: PrayerName): Command {
+    return { type: "prayer", prayer: name };
   }
 
   ctrl(click: Command): Command {

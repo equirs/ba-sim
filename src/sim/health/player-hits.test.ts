@@ -46,15 +46,15 @@ describe("hits on players", () => {
     expect(player.health.hits.at(-1)!.tick).toBe(landsOn);
   });
 
-  it("dismiss the scroller's open interface on any splat", () => {
+  it("break the scroller's open interface on any splat", () => {
     const { game } = testGame({ spawnHealers: false, spawnRunners: false });
     const scroller = game.addPlayer(tile(30, 30), "attacker", new InputQueue(), { scroller: true });
-    game.schedule.stall(1, 20, "open-interface");
+    game.schedule.clickPrayer(false);
     scroller.health.queue({ amount: 0, landsOn: 5, style: "damage" });
     runTo(game, 4);
-    expect(game.schedule.isStalled(5)).toBe(true);
+    expect(game.schedule.interfaces.open).not.toBeNull();
     game.tick();
-    expect(game.schedule.isStalled(5)).toBe(false);
+    expect(game.schedule.interfaces.open).toBeNull();
   });
 
   it("fail the wave once a player's hitpoints run out, and the dead player no longer acts", () => {

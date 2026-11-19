@@ -1,4 +1,4 @@
-import { ARMOUR, ARROWS, BONES_KIT, WEAPONS, type ItemKind } from "../sim/items";
+import { ARMOUR, ARROWS, BONES_KIT, FORCING_ITEMS, WEAPONS, type ItemKind } from "../sim/items";
 import { arenaRegion } from "../sim/map/arenas";
 import { BitmapFont, type FontExport } from "./bitmap-font";
 import { LAUNCHER_MODEL_LAYERS } from "./egg-launcher-layout";
@@ -29,13 +29,22 @@ const ITEMS: readonly ItemKind[] = [
   ...WEAPONS,
   ...ARMOUR,
   ...BONES_KIT,
+  ...FORCING_ITEMS,
 ];
 // the arenas of waves 1-9 and wave 10, whose minimaps the minimap export writes
 const MINIMAP_REGIONS = [arenaRegion(1), arenaRegion(10)];
 // cache font ids
 const FONT_IDS = { plain11: 494, plain12: 495, bold12: 496, quill8: 497, barbarian: 764 } as const;
-// model widgets as <group>-<child>: the egg launcher menu's (495) and the destroy confirm's Yes and No (584)
-const WIDGET_MODELS = [...LAUNCHER_MODEL_LAYERS.map((layer) => `495-${layer}`), "584-2", "584-4"];
+// model widgets as <group>-<child>: the egg launcher menu's (495), the destroy confirm's Yes and No (584),
+// and the forcing items' interfaces: the scrawled note's paper (222), the stone tablet (748) and the scroll on its item box
+const WIDGET_MODELS = [
+  ...LAUNCHER_MODEL_LAYERS.map((layer) => `495-${layer}`),
+  "584-2",
+  "584-4",
+  "222-0",
+  "748-1-46830",
+  "193-1-item-27513",
+];
 
 // arrows show one to five arrows by stack size (their count objects)
 const STACK_ICONS = 5;

@@ -1,4 +1,4 @@
-import type { PlayerApi, RunnerView, ScriptSteps } from "../core/api";
+import type { Command, PlayerApi, RunnerView, ScriptSteps } from "../core/api";
 
 const SPAWN_INTERVAL = 10;
 // a dying runner dies once it has stood still this long
@@ -40,44 +40,97 @@ export function* waitForHealerOut(m: PlayerApi, healer: number): ScriptSteps {
   }
 }
 
-function healersDieNextTick(m: PlayerApi): boolean {
-  const next = m.game.tick + 1;
+// with each healer's last drop in hitpoints, also counts that much a tick, as a main watching the hitsplats guesses
+function healersDieWithin(m: PlayerApi, ticks: number, drops: ReadonlyMap<number, number> = new Map()): boolean {
+  const last = m.game.tick + ticks;
   return m.game.healers
     .filter((healer) => !healer.dying)
     .every((healer) => {
-      const poisoned = healer.poisonDamage > 0 && healer.nextPoisonHit === next;
-      return healer.hitpoints - (poisoned ? healer.poisonDamage : 0) - healer.eggDamageNextTick <= 0;
+      const poisoned = healer.poisonDamage > 0 && healer.nextPoisonHit <= last;
+      const trend = ticks * (drops.get(healer.id) ?? 0);
+      return healer.hitpoints - (poisoned ? healer.poisonDamage : 0) - eggDamage(healer.eggHits, last) - trend <= 0;
     });
 }
 
-/** Returns whether the runners left are all dying and go down next tick. */
-export function dyingRunnersDieNextTick(m: PlayerApi): boolean {
-  const dieNextTick = ({ dying, ticksStandingStill }: RunnerView) =>
-    dying && ticksStandingStill + 1 >= RUNNER_DEATH_STILL_TICKS;
-  return m.game.runnersLeft === 0 && m.game.runners.every(dieNextTick);
+/** Returns whether the runners left are all dead, or go down within the ticks from food or the eggs flying at them. */
+export function dyingRunnersDieWithin(m: PlayerApi, ticks: number): boolean {
+  const last = m.game.tick + ticks;
+  const dies = ({ dying, deathCounted, ticksStandingStill, hitpoints, eggHits }: RunnerView) =>
+    deathCounted ||
+    (dying && ticksStandingStill + ticks >= RUNNER_DEATH_STILL_TICKS) ||
+    eggDamage(eggHits, last) >= hitpoints;
+  // the runners left to kill are all out, and every runner goes down
+  const unspawned = m.game.runnersLeft - m.game.runners.filter(({ dying }) => !dying).length;
+  return unspawned === 0 && m.game.runners.every(dies);
+}
+
+function eggDamage(hits: RunnerView["eggHits"], last: number): number {
+  return hits.filter(({ landsOn }) => landsOn <= last).reduce((sum, { damage }) => sum + damage, 0);
 }
 
 /**
- * Forces the wave end check with stacked interfaces until the last penance dies, so it runs on that tick. These don't hold
- * the call. A check can't wait while penance are left to spawn, since it spawns them too.
+ * Holds the wave end check with forcing items until the last penance dies, so the check runs on that tick. Each tick
+ * reads the note, then the tablet twice, which leaves one interface open and another queued, so a single shot or splat
+ * doesn't drop the check. When the last death looks two ticks off, it keeps only one up, which that death breaks. A check
+ * can't wait while penance are left to spawn, since it spawns them too, and a call change breaks the interfaces. Any
+ * left up once every penance is dead are closed with Escape.
  */
 export function* holdWaveEndCheck(
   m: PlayerApi,
-  firstCheck: number,
-  runnersDieNextTick: (m: PlayerApi) => boolean = dyingRunnersDieNextTick,
+  runnersDieWithin: (m: PlayerApi, ticks: number) => boolean = dyingRunnersDieWithin,
 ): ScriptSteps {
-  let check = firstCheck;
+  let seen = new Map<number, number>();
   while (m.game.healersKilled < m.game.healersTotal || m.game.runners.length > 0 || m.game.runnersLeft > 0) {
-    if (m.game.tick < check - 1) {
-      yield* m.wait();
-      continue;
-    }
-    if (penanceLeftToSpawn(m) || (runnersDieNextTick(m) && healersDieNextTick(m))) {
-      check += SPAWN_INTERVAL;
-      yield* m.wait();
-    } else {
-      check++;
-      yield* m.stall("stacked-interface");
-    }
+    const drops = new Map(m.game.healers.map(({ id, hitpoints }) => [id, (seen.get(id) ?? hitpoints) - hitpoints]));
+    seen = new Map(m.game.healers.map(({ id, hitpoints }) => [id, hitpoints]));
+    const dieWithin = (ticks: number, trends?: ReadonlyMap<number, number>) =>
+      runnersDieWithin(m, ticks) && healersDieWithin(m, ticks, trends);
+    const clicks = forceClicks(m, dieWithin, drops);
+    yield* clicks.length > 0 ? m.send(...clicks) : m.wait();
   }
+  while (m.me.interfacesUp > 0) {
+    yield* m.send(m.clicks.closeInterface());
+  }
+}
+
+// the tick's clicks that hold the check until the last death, or none to wait
+function forceClicks(
+  m: PlayerApi,
+  dieWithin: (ticks: number, trends?: ReadonlyMap<number, number>) => boolean,
+  drops: ReadonlyMap<number, number>,
+): Command[] {
+  const up = m.me.interfacesUp;
+  const close = [m.clicks.closeInterface()];
+  if (penanceLeftToSpawn(m)) {
+    return up > 0 ? close : [];
+  }
+  if (dieWithin(1)) {
+    // the death breaks the one left up, unless another waits behind it
+    return up > 1 ? close : [];
+  }
+  if (dieWithin(2, drops)) {
+    return up === 1 ? [] : loneHold(m, up);
+  }
+  return up > 0 || m.game.nextSpawnCheck <= m.game.tick + 1 ? stackedHold(m) : [];
+}
+
+// a tick's reads that leave an interface open and another queued, or a lone prayer box without forcing items
+function stackedHold(m: PlayerApi): Command[] {
+  const note = m.clicks.read("scrawled-note");
+  const tablet = m.clicks.read("stone-tablet");
+  if (note.length > 0 && tablet.length > 0) {
+    return [...note, ...tablet, ...tablet];
+  }
+  const notes = [...note, ...m.clicks.read("translated-note")];
+  return notes.length > 0 ? notes : loneHold(m, 0);
+}
+
+// a tick's clicks that leave one interface up for a death to break: Escape on a stack of two leaves the queued one, and
+// two tablet reads leave the tablet's second, or else a prayer leaves its box
+function loneHold(m: PlayerApi, up: number): Command[] {
+  const tablet = m.clicks.read("stone-tablet");
+  if (up >= 2) {
+    return [m.clicks.closeInterface()];
+  }
+  return tablet.length > 0 ? [...tablet, ...tablet] : [m.clicks.prayer("Smite")];
 }

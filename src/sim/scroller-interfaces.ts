@@ -1,0 +1,77 @@
+import type { ForcingItem } from "./items";
+
+/**
+ * An interface on the scroller: a forcing item's first (e.g. the note itself), the second it queues when the scroller
+ * closes the first (e.g. "The rest of the note has been destroyed by the fire."), or BA's prayer message box.
+ */
+export interface ScrollerInterface {
+  readonly kind: "first" | "second" | "prayer";
+  /** The forcing item that opened it, or null for a prayer's box. */
+  readonly item: ForcingItem | null;
+}
+
+const PRAYER_BOX: ScrollerInterface = { kind: "prayer", item: null };
+
+/**
+ * The scroller's open interface and the queue behind it, which holds the wave's spawn checks while either has one (RuneLite
+ * logs, 2026-11-19). An interface stays open until something closes it. When the scroller closes a forcing item's first,
+ * its second joins the queue, but a strong event (e.g. a shot) breaks the first without queueing it.
+ */
+export class ScrollerInterfaces {
+  private current: ScrollerInterface | null = null;
+  private queue: ScrollerInterface[] = [];
+
+  get open(): ScrollerInterface | null {
+    return this.current;
+  }
+
+  /** Returns the queued interfaces in the order they open. */
+  get queued(): readonly ScrollerInterface[] {
+    return this.queue;
+  }
+
+  /** Returns whether an interface is open or queued, which holds the wave's spawn checks and death messages. */
+  get holding(): boolean {
+    return this.current !== null || this.queue.length > 0;
+  }
+
+  /** Closes the open interface, as the scroller's own click does. A first queues its second, one per item. */
+  close(): void {
+    const closed = this.current;
+    this.current = null;
+    if (closed?.kind === "first" && !this.queue.some((each) => each.kind === "second" && each.item === closed.item)) {
+      this.queue.push({ kind: "second", item: closed.item });
+    }
+  }
+
+  /** Breaks the open interface, as a strong event does (e.g. a shot), along with a queued prayer box. */
+  breakOpen(): void {
+    this.current = null;
+    this.queue = this.queue.filter(({ kind }) => kind === "second");
+  }
+
+  /** Reads a forcing item. The tablet only closes the open interface while its own second waits. */
+  read(item: ForcingItem): void {
+    this.close();
+    if (item === "stone-tablet" && this.queue.some((each) => each.kind === "second" && each.item === item)) {
+      return;
+    }
+    this.current = { kind: "first", item };
+  }
+
+  /** Opens BA's prayer message box, or queues it while the scroller is busy, one at a time. */
+  clickPrayer(busy: boolean): void {
+    if (!busy) {
+      this.close();
+      this.current = PRAYER_BOX;
+    } else if (!this.queue.includes(PRAYER_BOX)) {
+      this.queue.push(PRAYER_BOX);
+    }
+  }
+
+  /** Opens the front of the queue if nothing is open, as the scroller's queue runs. Returns whether one is open. */
+  process(): boolean {
+    this.current ??= this.queue.shift() ?? null;
+    return this.current !== null;
+  }
+}

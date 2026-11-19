@@ -59,6 +59,10 @@ export class GameView implements BaSim.GameView {
     return this.#game.scrollerStall === null ? null : this.#game.schedule.stallEndsOn;
   }
 
+  get nextSpawnCheck(): number {
+    return this.#game.schedule.nextSpawnCheck;
+  }
+
   eggsLoaded(color: EggColor): number {
     return this.#game.cannon.count(color);
   }
@@ -218,6 +222,12 @@ export class PlayerView implements BaSim.PlayerView {
     return this.#player.destroyConfirm?.destroysOn === null;
   }
 
+  get interfacesUp(): number {
+    const scroller = this.#game.participants.some(({ player, scroller }) => player === this.#player && scroller);
+    const { open, queued } = this.#game.schedule.interfaces;
+    return scroller ? (open === null ? 0 : 1) + queued.length : 0;
+  }
+
   get bagEggs(): number {
     return this.#player.eggBag.length;
   }
@@ -289,6 +299,8 @@ function viewRunner(game: Game, runner: Runner): RunnerView {
     cycleTick: runner.cycleTick,
     movementCount: runner.movementCount,
     ticksStandingStill: runner.ticksStandingStill,
+    hitpoints: runner.hitpoints,
+    eggHits: game.cannon.hitsOn(runner),
     dying: runner.dying,
     stunned: runner.stun.holds(game.ticks),
     deathCounted: runner.deathCounted,
@@ -310,6 +322,7 @@ function viewHealer(game: Game, healer: Healer): HealerView {
     poisonDamage: healer.poisonDamage,
     nextPoisonHit: healer.nextPoisonOn,
     eggDamageNextTick: game.cannon.damageNextTick(healer, game.ticks),
+    eggHits: game.cannon.hitsOn(healer),
     foodsEaten: healer.foodsEaten,
     spawnedOn: healer.spawnedOn,
     dying: healer.dying,

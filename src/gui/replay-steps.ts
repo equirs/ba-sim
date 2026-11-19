@@ -81,28 +81,27 @@ export function replaySteps(command: Command, surface: ReplaySurface, early = fa
     case "walk":
     case "interact":
       return sceneSteps(command, surface);
-    case "attack-style":
-    case "toggle-spec":
-      return combatSteps(command, surface);
     case "emote":
     case "stall":
       return emoteSteps(command);
     case "fire":
     case "close-launcher":
-    case "confirm-destroy": {
+    case "confirm-destroy":
+    case "close-interface": {
       const point = surface.find("chatbox", matches(command));
       return point === null ? [] : [at(0, { kind: "interface", point, cross: true })];
     }
     default:
-      return inventorySteps(command, surface, early);
+      return panelSteps(command, surface, early);
   }
 }
 
-function inventorySteps(command: Command, surface: ReplaySurface, early: boolean): TimedStep[] {
+function panelSteps(command: Command, surface: ReplaySurface, early: boolean): TimedStep[] {
   switch (command.type) {
     case "drop":
     case "destroy":
     case "wield":
+    case "read":
       return slotSteps(command, command.slot, surface, false);
     case "tell":
       return slotSteps(command, surface.slots.indexOf(HORNS[surface.role].horn), surface, early);
@@ -112,6 +111,11 @@ function inventorySteps(command: Command, surface: ReplaySurface, early: boolean
       return useItemSteps(command.from, command.to);
     case "alch":
       return alchSteps(command.spell, command.slot, surface);
+    case "attack-style":
+    case "toggle-spec":
+      return litAtOnceSteps("combat", command, surface);
+    case "prayer":
+      return litAtOnceSteps("prayer", command, surface);
     default:
       return [];
   }
@@ -200,11 +204,12 @@ function alchSteps(spell: AlchSpell, slot: number, surface: ReplaySurface): Time
   ];
 }
 
-// the combat tab lights a clicked style button at once and the spec bar on the tick, so neither needs a cross
-function combatSteps(command: Command, surface: ReplaySurface): TimedStep[] {
-  const point = surface.find("combat", matches(command));
+// a click the tab shows lighting the button (e.g. a style button or prayer at once, the spec bar on the tick) needs no
+// cross
+function litAtOnceSteps(tab: "combat" | "prayer", command: Command, surface: ReplaySurface): TimedStep[] {
+  const point = surface.find(tab, matches(command));
   const click = point === null ? [] : [at(STEP_MS, { kind: "interface", point, cross: false } as const)];
-  return [at(0, { kind: "tab", tab: "combat" }), ...click];
+  return [at(0, { kind: "tab", tab }), ...click];
 }
 
 // a skillcape stall is the Skill Cape emote, whichever cape the player wears

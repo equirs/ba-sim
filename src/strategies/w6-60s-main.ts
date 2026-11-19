@@ -13,7 +13,7 @@ import {
   attackOnce,
   bowFor,
   darkBowLastRanger,
-  dyingRunnersDieNextTick,
+  dyingRunnersDieWithin,
   fightCombatNpcs,
   bowFromSpot,
   holdWaveEndCheck,
@@ -104,8 +104,8 @@ function multikillDeaths(m: PlayerApi): number {
   return lateAndWest ? LATE_RUNNER_MULTIKILL_DEATHS : HELD_MULTIKILL_DEATHS;
 }
 
-// Returns the stall that holds the call until the last food lands and the runners die, or none if stacked interfaces
-// will do. Those don't hold the call, which matters to neither a dead healer nor a shot runner. Healers that outlive a
+// Returns the stall that holds the call until the last food lands and the runners die, or none if the note and tablet
+// will do. A call change breaks those, which matters to neither a dead healer nor a shot runner. Healers that outlive a
 // shrink get a cape over the call change.
 function chooseStall(m: PlayerApi): TimedStall | undefined {
   const healersDie = m.game.healers.some((healer) => !healer.dying) ? m.game.tick + ticksToKillHealers(m) : 0;
@@ -121,14 +121,16 @@ function chooseStall(m: PlayerApi): TimedStall | undefined {
   return needed < 1 ? undefined : (SHORT_STALLS.find(([ticks]) => ticks >= needed) ?? shrink);
 }
 
-function runnersDieNextTick(m: PlayerApi): boolean {
+function runnersDieWithin(m: PlayerApi, ticks: number): boolean {
+  const ticksToMultikill = multikillDeaths(m) - m.game.tick;
   if (
-    m.game.tick + 1 === multikillDeaths(m) &&
+    ticksToMultikill >= 1 &&
+    ticksToMultikill <= ticks &&
     m.game.runners.every(({ position }) => sameTile(position, NEXT_TO_TRAP))
   ) {
     return true;
   }
-  return dyingRunnersDieNextTick(m);
+  return dyingRunnersDieWithin(m, ticks);
 }
 
 /**
@@ -147,12 +149,12 @@ function* extendWave(m: PlayerApi): ScriptSteps {
 
 function* stallAndHold(m: PlayerApi, stall: TimedStall | undefined): ScriptSteps {
   if (stall === undefined) {
-    yield* holdWaveEndCheck(m, FIRST_CHECK_TICK, runnersDieNextTick);
+    yield* holdWaveEndCheck(m, runnersDieWithin);
   } else {
     m.note(`extended the wave by ${stall[0]} ticks`);
     m.chat(typedTime(FIRST_CHECK_TICK + stall[0]));
     yield* m.stall(stall[1]);
-    yield* holdWaveEndCheck(m, FIRST_CHECK_TICK + stall[0], runnersDieNextTick);
+    yield* holdWaveEndCheck(m, runnersDieWithin);
   }
 }
 

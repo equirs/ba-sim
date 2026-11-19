@@ -83,6 +83,7 @@ export class Runners {
 
   kill(game: Game, runner: Runner): void {
     this.killed++;
+    game.penanceDied();
     if (!runner.deathCounted) {
       this.alive--;
     }

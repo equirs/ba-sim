@@ -144,13 +144,11 @@ function* forceWaveEnd(m: PlayerApi): ScriptSteps {
     stall: [ticks, name],
     end,
   } = chooseStall(m, lastSpawn);
-  const start = m.game.tick + 1;
   m.note(`stalled ${ticks} ticks`);
   // the end varies a lot on wave 10, so the main always calls it (user)
   m.chat(typedTime(end));
   yield* m.stall(name);
-  const due = checkFrom(lastSpawn, start);
-  yield* holdWaveEndCheck(m, due < start + ticks ? start + ticks : due);
+  yield* holdWaveEndCheck(m);
 }
 
 function fightersDone(m: PlayerApi): boolean {

@@ -20,6 +20,7 @@ const TABS = {
   combat: { row: 0, place: 0 },
   inventory: { row: 0, place: 3 },
   equipment: { row: 0, place: 4 },
+  prayer: { row: 0, place: 5 },
   spellbook: { row: 0, place: 6 },
   emotes: { row: 1, place: 5 },
 } as const;
@@ -195,6 +196,7 @@ function tabPoints(point: (row: 0 | 1, place: number) => Point): Record<SideTab,
     combat: at("combat"),
     inventory: at("inventory"),
     equipment: at("equipment"),
+    prayer: at("prayer"),
     spellbook: at("spellbook"),
     emotes: at("emotes"),
   };

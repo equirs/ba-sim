@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
-import type { StallKind } from "../stalls";
 import { flightTicks, MAX_LOADED_EGGS } from "./cannon";
 
 const EAST_LAUNCHER = tile(40, 34);
@@ -151,24 +150,24 @@ describe("the egg count", () => {
 });
 
 describe("a shot's effect on the scroller's stalls", () => {
-  const shotDuring = (kind: StallKind) => {
+  const shotDuringStall = () => {
     const { game, input } = atLauncher([tile(42, 31)]);
-    game.schedule.stall(game.ticks + 1, 5, kind);
+    game.schedule.stall(game.ticks + 1, 5);
     input.push({ type: "fire", egg: "red", at: "healer" });
     game.tick();
     return game.schedule.isStalled(game.ticks + 1);
   };
 
-  it("dismisses a lone open interface", () => {
-    expect(shotDuring("open-interface")).toBe(false);
+  it("breaks the scroller's open interface", () => {
+    const { game, input } = atLauncher([tile(42, 31)]);
+    game.schedule.clickPrayer(false);
+    input.push({ type: "fire", egg: "red", at: "healer" });
+    game.tick();
+    expect(game.schedule.interfaces.open).toBeNull();
   });
 
-  it("leaves a stack of interfaces up", () => {
-    expect(shotDuring("stacked")).toBe(true);
-  });
-
-  it("never cancels a running stall", () => {
-    expect(shotDuring("running")).toBe(true);
+  it("never cancels a stall", () => {
+    expect(shotDuringStall()).toBe(true);
   });
 });
 

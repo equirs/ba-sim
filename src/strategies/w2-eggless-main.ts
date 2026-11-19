@@ -9,7 +9,6 @@ const SHRINK_CHECK = 17.4;
 const LAST_FIGHTER_SPAWN = 30.0;
 // the 36.0 spawn check, which a shrink landing on it pushes back 3 ticks
 const WAVE_END_CHECK_TICK = 60;
-const SHRINK_TICKS = 3;
 
 /**
  * Takes arrows, moves up to kill fighters and help kill rangers.
@@ -46,7 +45,7 @@ export default teammateScript({
       // shrink over the 36.0 check, then hold it until the last death: 37.8 if last runner s, 40.2 otherwise
       yield* attackCombatNpcs(m, { prefer: "fighter", done: () => m.game.tick >= WAVE_END_CHECK_TICK - 1 });
       yield* m.stall("shrink");
-      yield* holdWaveEndCheck(m, WAVE_END_CHECK_TICK + SHRINK_TICKS);
+      yield* holdWaveEndCheck(m);
     }
   },
 });

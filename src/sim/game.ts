@@ -209,7 +209,8 @@ export class Game {
     }: { scroller?: boolean; name?: string; seat?: Seat } = {},
   ): Player {
     const player = this.newPlayer(start);
-    addStartingItems(player, role);
+    const kit = this.options.forcingKit ?? "note-tablet";
+    addStartingItems(player, role, scroller && kit !== "none" ? kit : undefined);
     this.participants.push({ player, role, controller, scroller, name, ...(seat === undefined ? {} : { seat }) });
     return player;
   }
@@ -233,9 +234,14 @@ export class Game {
     this.messages.push({ tick: this.ticks, text, to: null, from: player });
   }
 
-  /** Sends a penance death message written for the tick it shows on, which is the end of any stall. */
+  /** Breaks the scroller's open interface, as every penance death does (user). */
+  penanceDied(): void {
+    this.schedule.breakInterface();
+  }
+
+  /** Sends a penance death message written for the tick it shows on, which is the end of any stall or interface. */
   announceDeaths(text: DeathMessage): void {
-    if (this.schedule.isStalled(this.ticks)) {
+    if (this.schedule.holdsChecks(this.ticks)) {
       this.heldDeathMessages.add(text);
     } else {
       this.announce(text(this.ticks));
@@ -271,7 +277,7 @@ export class Game {
     if (!this.schedule.holdsCannonEvents(this.ticks)) {
       this.cannon.runQueued(this.ticks);
     }
-    if (!this.schedule.isStalled(this.ticks)) {
+    if (!this.schedule.holdsChecks(this.ticks)) {
       this.heldDeathMessages.release(this.ticks).forEach((text) => this.announce(text));
     }
     const { spawn, callChange } = this.schedule.advance(this.ticks);

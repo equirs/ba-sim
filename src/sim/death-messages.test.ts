@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { InputQueue } from "./controller";
 import { testGame } from "./test-game";
+import { tile } from "./tile";
 import { waveStamp } from "./schedule";
 
 const killAllRunners = (game: ReturnType<typeof testGame>["game"]) => {
@@ -13,14 +15,18 @@ const killMessage = (game: ReturnType<typeof testGame>["game"]) =>
   game.messages.find(({ text }) => text.includes("have been killed"));
 
 describe("penance death messages", () => {
-  it("show once the open interface holding them is dismissed", () => {
+  it("break the open interface, and wait behind a queued one until the scroller closes it", () => {
     const { game } = testGame({ spawnHealers: false });
+    game.addPlayer(tile(24, 46), "attacker", new InputQueue(), { scroller: true });
     game.tick();
-    game.schedule.stall(game.ticks, 5, "open-interface");
+    // the note's second queues as the tablet closes the note, and the tablet stays open
+    game.schedule.readForcingItem("scrawled-note");
+    game.schedule.readForcingItem("stone-tablet");
     killAllRunners(game);
+    expect(game.schedule.interfaces.open).toBeNull();
     game.tick();
     expect(killMessage(game)).toBeUndefined();
-    game.schedule.dismissOpenInterface(game.ticks);
+    game.schedule.closeInterface();
     game.tick();
     expect(killMessage(game)).toMatchObject({ tick: game.ticks });
   });

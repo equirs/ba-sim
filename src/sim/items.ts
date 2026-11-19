@@ -54,6 +54,17 @@ export const BONES_KIT_SLOTS: Readonly<Record<BonesKitItem, number>> = {
   tinderbox: 9,
 };
 
+/** The scroller's forcing items, whose interfaces hold the wave's checks. */
+export const FORCING_ITEMS = ["scrawled-note", "translated-note", "stone-tablet"] as const;
+export type ForcingItem = (typeof FORCING_ITEMS)[number];
+
+/** The forcing item pairs an attacker can bring. */
+export const FORCING_KITS = {
+  "note-tablet": ["scrawled-note", "stone-tablet"],
+  "two-notes": ["scrawled-note", "translated-note"],
+} as const satisfies Record<string, readonly [ForcingItem, ForcingItem]>;
+export type ForcingKit = keyof typeof FORCING_KITS;
+
 /** Items worn in an equipment slot. */
 export type GearKind = WeaponKind | ArmourKind | Arrow;
 
@@ -70,7 +81,8 @@ export type ItemKind =
   | "attacker-horn"
   | "collector-horn"
   | "collection-bag"
-  | BonesKitItem;
+  | BonesKitItem
+  | ForcingItem;
 
 export const ITEM_NAMES: Record<ItemKind, string> = {
   crackers: "Crackers",
@@ -115,6 +127,9 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "black-dhide-vambraces": "Black d'hide vambraces",
   tinderbox: "Tinderbox",
   "jogre-bones": "Jogre bones",
+  "scrawled-note": "Scrawled note",
+  "translated-note": "Translated note",
+  "stone-tablet": "Stone tablet",
 };
 
 /** Returns the called item to highlight in the inventory, which leaves out eggs since they are only taken off the floor. */
@@ -140,6 +155,10 @@ export function isArrow(kind: ItemKind): kind is Arrow {
 
 export function isGear(kind: ItemKind): kind is GearKind {
   return isArrow(kind) || [...WEAPONS, ...ARMOUR].some((gear) => gear === kind);
+}
+
+export function isForcingItem(kind: ItemKind): kind is ForcingItem {
+  return (FORCING_ITEMS as readonly string[]).includes(kind);
 }
 
 /** Returns whether the item stacks in one slot, as the attacker's arrows do. */

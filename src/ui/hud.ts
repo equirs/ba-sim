@@ -6,6 +6,7 @@ import type { Timeline } from "../timeline";
 import type { Game } from "../sim/game";
 import { ITEM_NAMES } from "../sim/items";
 import type { Player } from "../sim/player";
+import type { ScrollerInterfaces } from "../sim/scroller-interfaces";
 import type { StallName } from "../sim/stalls";
 import { waveSeconds } from "../sim/schedule";
 import { SEAT_ROLES } from "../sim/scroll-order";
@@ -24,6 +25,7 @@ export class Hud {
   private readonly clock: HTMLElement;
   private readonly call: HTMLElement;
   private readonly stall: HTMLElement;
+  private readonly interfaceDots: readonly HTMLElement[];
   private readonly nextCheck: HTMLElement;
   private readonly trap: HTMLElement;
   private readonly runners: HTMLElement;
@@ -46,6 +48,7 @@ export class Hud {
     this.clock = required(root, "[data-hud=clock]");
     this.call = required(root, "[data-hud=call]");
     this.stall = required(root, "[data-hud=stall]");
+    this.interfaceDots = [...required(root, "[data-hud=interfaces]").children] as HTMLElement[];
     this.nextCheck = required(root, "[data-hud=next-check]");
     this.trap = required(root, "[data-hud=trap]");
     this.runners = required(root, "[data-hud=runners]");
@@ -74,6 +77,12 @@ export class Hud {
     this.clock.textContent = `${waveSeconds(game.ticks).toFixed(1)}s · tick ${game.ticks}`;
     this.call.textContent = callText(game, player, this.display.callAlwaysVisible);
     this.stall.textContent = stallText(game);
+    const dots = interfaceDots(game.schedule.interfaces);
+    this.interfaceDots.forEach((dot, i) => {
+      const state = dots[i] ?? "empty";
+      dot.dataset.state = state;
+      dot.title = DOT_TITLES[state];
+    });
     this.nextCheck.textContent = nextCheckText(game);
     const repairing = player.activity?.kind === "repair";
     this.trap.textContent = repairing ? "repairing" : `${game.traps.east.charges} / 2`;
@@ -108,6 +117,22 @@ export function stallText(game: Game): string {
     return NO_CALL;
   }
   return `${stallLabel(scrollerStall)}, ends ${waveSeconds(schedule.stallEndsOn).toFixed(1)}s`;
+}
+
+/** How the Interfaces row draws one of the scroller's interfaces. */
+export type InterfaceDot = "empty" | "open" | "queued" | "guaranteed";
+
+const DOT_TITLES: Readonly<Record<InterfaceDot, string>> = {
+  empty: "No interface",
+  open: "Open, holding spawn checks until something closes it",
+  queued: "Queued prayer box, which a strong event (e.g. a shot or a penance death) drops",
+  guaranteed: "Queued second interface, which opens once the one before it closes",
+};
+
+/** Returns the dots for the scroller's first two interfaces, open or queued, in the order they open. */
+export function interfaceDots({ open, queued }: ScrollerInterfaces): InterfaceDot[] {
+  const waiting = queued.map(({ kind }): InterfaceDot => (kind === "second" ? "guaranteed" : "queued"));
+  return [...(open === null ? [] : ["open" as const]), ...waiting].slice(0, 2);
 }
 
 /** Returns the wave time of the next spawn check, a dash once the wave has ended, or when a death failed it. */

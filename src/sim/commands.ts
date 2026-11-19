@@ -6,6 +6,7 @@ import type { EquipmentSlot } from "./combat/gear";
 import type { ExamineKind } from "./examines";
 import type { Food, HealerStock, ItemKind, PoisonFood } from "./items";
 import type { HornCall } from "./horn-calls";
+import type { PrayerName } from "./prayers";
 import type { StallName } from "./stalls";
 import type { Tile } from "./tile";
 
@@ -93,5 +94,11 @@ export type Command =
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" }
+  /** Reads a forcing item, whose interface holds the wave when the scroller reads it. */
+  | { readonly type: "read"; readonly slot: number }
+  /** Closes the open interface, as Escape or a click on a dialog's "Click here to continue" does. */
+  | { readonly type: "close-interface" }
+  /** Clicks a prayer. BA forbids prayer: the server turns off what the client lit and opens a message box instead. */
+  | { readonly type: "prayer"; readonly prayer: PrayerName }
   /** Examines a thing by its menu name, which sends the viewer its examine text. */
   | { readonly type: "examine"; readonly kind: ExamineKind; readonly name: string };

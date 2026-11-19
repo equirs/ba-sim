@@ -37,6 +37,7 @@ import { bindSettings, readOptions } from "./ui/settings-panel";
 import { bindSideViews } from "./ui/side-views";
 import { TabKeys } from "./ui/tab-keys";
 import { bindDestroyConfirmKeys } from "./ui/destroy-confirm-keys";
+import { bindInterfaceKeys } from "./ui/interface-keys";
 import { ChatInput } from "./ui/chat-input";
 import { bindWaveConditions } from "./ui/wave-conditions";
 import { chatModalOf } from "./gui/chat-modal";
@@ -86,8 +87,9 @@ scriptStore.watch(() => void library.reload());
 new PickStore(storage).watch(() => team.restore());
 const timeline = new Timeline(readOptions(side));
 bindDestroyConfirmKeys(timeline);
+bindInterfaceKeys(timeline);
 // the chatbox only exists with the client interface, and an interface open in it takes the keys
-const chatInput = new ChatInput(timeline, () => gui === null || chatModalOf(timeline.player) !== null);
+const chatInput = new ChatInput(timeline, () => gui === null || chatModalOf(timeline.game, timeline.player) !== null);
 const syncSeats = () => {
   seats.show(timeline.order);
   timeline.play(seats.seatIn(timeline.order));

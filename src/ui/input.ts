@@ -305,6 +305,7 @@ export class ViewInput {
         selectedSlot: chosen.slot,
         selectedSpell: chosen.spell,
         player: timeline.player,
+        clicks: timeline.pending,
         look: (yaw) => this.parts.views.active.faceYaw(yaw),
       });
       return options;

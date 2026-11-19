@@ -9,7 +9,7 @@ import { answerDestroyConfirm, closeDestroyConfirm } from "./destroy-confirm";
 import type { Game } from "./game";
 import { alch } from "./healer-actions";
 import { NOTHING_INTERESTING, startInteraction } from "./interactions";
-import type { ItemKind } from "./items";
+import { isForcingItem, type ItemKind } from "./items";
 import { burnBones, useClawsOnVambraces } from "./jogre-bones";
 import type { Player } from "./player";
 import { STALLS, stallTicks, type StallName } from "./stalls";
@@ -25,7 +25,30 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
   player.activity = { kind: "stall", finishesOn: game.ticks + ticks - 1 };
   if (scroller) {
     game.scrollerStall = name;
-    game.schedule.stall(game.ticks, ticks, STALLS[name].kind);
+    game.schedule.closeInterface();
+    game.schedule.stall(game.ticks, ticks);
+  }
+}
+
+/** Opens the message box BA gives for a prayer click, which holds the wave when the scroller clicks, or queues it. */
+export function clickPrayer(game: Game, player: Player, scroller: boolean): void {
+  if (scroller) {
+    game.schedule.clickPrayer(player.activity !== null);
+  }
+}
+
+/** Reads the forcing item in the slot. The tablet stops the player, unlike the notes. */
+export function readItem(game: Game, player: Player, slot: number, scroller: boolean): void {
+  const item = player.inventory.slots[slot];
+  if (!item || !isForcingItem(item)) {
+    return;
+  }
+  if (item === "stone-tablet") {
+    player.stop();
+    player.interaction = null;
+  }
+  if (scroller) {
+    game.schedule.readForcingItem(item);
   }
 }
 

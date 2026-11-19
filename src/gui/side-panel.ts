@@ -12,6 +12,7 @@ import { itemIcon } from "./gui-assets";
 import { drawEmotesTab } from "./emotes-tab";
 import { fillTiled, type GuiCanvas } from "./gui-canvas";
 import { itemOutline } from "./item-outline";
+import type { PrayerFrame, PrayerTab } from "./prayer-tab";
 import { TAB_SIZE, type SidePanelLayout, type SideTab } from "./side-panel-layout";
 import type { SpellbookFrame, SpellbookTab } from "./spellbook-tab";
 import { SPRITES } from "./sprites";
@@ -54,6 +55,8 @@ export interface SidePanelFrame {
   readonly transparent: boolean;
   readonly spellbook: SpellbookTab;
   readonly spellbookFrame: SpellbookFrame;
+  readonly prayer: PrayerTab;
+  readonly prayerFrame: PrayerFrame;
 }
 
 /** Returns whether the side panel covers the point, where a closed tab leaves only the tab bars. */
@@ -63,12 +66,14 @@ export function inSidePanel({ panel, covered }: SidePanelLayout, point: Point, t
   );
 }
 
-// each tab stone's options, as action logs show them. Script 907 names the combat tab and adds the spellbook's filtering
-// option, which says Disable while filtering is on, as it is by default
+// each tab stone's options, as action logs and widget dumps show them. Script 907 names the combat tab and adds the
+// prayer and spellbook filtering
+// options, which say Disable while filtering is on, as it is by default
 const TAB_OPTIONS: Readonly<Record<SideTab, readonly string[]>> = {
   combat: ["Combat Options"],
   inventory: ["Inventory"],
   equipment: ["Worn Equipment"],
+  prayer: ["Prayer", "Disable prayer filtering"],
   spellbook: ["Magic", "Disable spell filtering"],
   emotes: ["Emotes"],
 };
@@ -126,6 +131,8 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
     drawEmotesTab(canvas, layout.content, emoteScroll);
   } else if (tab === "spellbook") {
     frame.spellbook.draw(canvas, layout.content, frame.spellbookFrame);
+  } else if (tab === "prayer") {
+    frame.prayer.draw(canvas, layout.content, frame.prayerFrame);
   } else if (tab === "equipment") {
     drawEquipmentTab(canvas, layout.content, frame.player.equipment, frame.highlighted);
   } else if (tab === "combat") {

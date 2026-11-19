@@ -103,14 +103,14 @@ describe("loaded eggs", () => {
 });
 
 describe("loading with an interface open", () => {
-  it("dismisses a lone interface", () => {
+  it("breaks the scroller's open interface", () => {
     const { game } = testGame();
     const input = new InputQueue();
     giveEggs(game.addPlayer(tile(41, 33), "collector", input));
-    game.schedule.stall(game.ticks + 1, 5, "open-interface");
+    game.schedule.clickPrayer(false);
     input.push({ type: "interact", target: { kind: "hopper", tile: tile(41, 34) } });
     game.tick();
-    expect(game.schedule.isStalled(game.ticks + 1)).toBe(false);
+    expect(game.schedule.interfaces.open).toBeNull();
   });
 });
 

@@ -249,11 +249,11 @@ describe("60s wave 6", () => {
   });
 
   it("has the collector shoot a runner the empty trap left alive", () => {
-    // seed 2: the 54.0 multikill spends both charges on two kills, and runner 6 lives
+    // seed 2: the 54.0 multikill spends both charges on two kills, and runner 6 lives until the egg in flight kills it
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
     const result = play({ ...random, seed: 2 }, ["s", "e", "s", "s", "w", "s"]);
     expect(result.notes.map((note) => note.label)).toContain("called shoot runner for the empty trap");
-    expect(result.waveEndTick).toBe(waveTick(67.8));
+    expect(result.waveEndTick).toBe(waveTick(67.2));
   });
 
   it("steps south for the multikill, which leaves a last east runner's way to the stack clear", () => {

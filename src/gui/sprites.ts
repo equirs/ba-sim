@@ -1,4 +1,5 @@
 import { EMOTES } from "./emote-list";
+import { PRAYER_INFO } from "./prayer-list";
 import { isAlchemy, SPELLS } from "./spell-list";
 
 // interface sprite ids in the game cache, which the GUI export writes as dev/cache-gui/sprite-<id>.png
@@ -164,6 +165,11 @@ export const COMBAT_SPRITES = {
   unarmedBlock: 249,
   autoRetaliate: 1748,
 } as const;
+/** The prayer tab's lit glow (the standard book's, client script 547) and its prayer points icon. */
+export const PRAYER_SPRITES = { glow: 4892, points: 651 } as const;
+/** The close buttons of the scrawled note (222.12, lit as 222.13) and the stone tablet's overlay (748.15). */
+export const CLOSE_BUTTON_SPRITES = { note: { off: 537, lit: 538 }, tablet: { off: 535, lit: 536 } } as const;
+
 /** The side panel's tab icons, left to right: combat to magic on top, then clan chat to music below. */
 export const TAB_ICONS = {
   top: [168, 898, 899, 900, 901, 902, 903],
@@ -188,6 +194,9 @@ export const ALL_SPRITES: readonly number[] = [
   ...Array.from({ length: 8 }, (_, i) => STONE_BUTTON_FIRST_SPRITE + i),
   ...Object.values(COMBAT_SPRITES),
   ...Object.values(ORB_SPRITES),
+  ...Object.values(PRAYER_SPRITES),
+  ...Object.values(CLOSE_BUTTON_SPRITES).flatMap((button) => Object.values(button)),
+  ...Object.values(PRAYER_INFO).map((prayer) => prayer.sprite),
   ...Object.values(SKILL_SPRITES),
   // the icons a spell can draw: the rest of the book is never castable, so its lit icons aren't exported
   ...SPELLS.flatMap((spell) =>

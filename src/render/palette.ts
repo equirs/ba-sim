@@ -101,4 +101,7 @@ export const ITEM_COLORS: Record<ItemKind, string> = {
   "black-dhide-vambraces": "#2b2b2b",
   tinderbox: "#7a7a7a",
   "jogre-bones": "#e6dfc8",
+  "scrawled-note": "#e8dcb0",
+  "translated-note": "#efe6c4",
+  "stone-tablet": "#8a8577",
 };

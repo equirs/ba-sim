@@ -101,6 +101,15 @@ describe("replay steps", () => {
     ]);
   });
 
+  it("click a prayer on the prayer tab without a cross, since it lights", () => {
+    const prayer: Command = { type: "prayer", prayer: "Smite" };
+    const steps = replaySteps(prayer, surface([], { prayer: [option("Activate", prayer)] }));
+    expect(steps.map(({ step }) => step)).toEqual([
+      { kind: "tab", tab: "prayer" },
+      { kind: "interface", point: { x: 10, y: 20 }, cross: false },
+    ]);
+  });
+
   it("play any skillcape stall as the Skill Cape emote", () => {
     const steps = replaySteps({ type: "stall", stall: "strength-cape" }, surface([]));
     const index = EMOTES.findIndex(({ name }) => name === "Skill Cape");

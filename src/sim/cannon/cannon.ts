@@ -104,8 +104,16 @@ export class Cannon {
 
   /** Returns the damage of the eggs that hit the target on the tick after this one. */
   damageNextTick(target: EggTarget, tick: number): number {
-    const flights = this.flights.filter((flight) => flight.target === target && hitTick(flight) === tick + 1);
-    return flights.reduce((damage, { color }) => damage + DAMAGE[color], 0);
+    return this.hitsOn(target)
+      .filter(({ landsOn }) => landsOn === tick + 1)
+      .reduce((total, { damage }) => total + damage, 0);
+  }
+
+  /** Returns the eggs flying at the target, with the tick each lands and its damage, not counting a red egg's splash. */
+  hitsOn(target: EggTarget): { readonly landsOn: number; readonly damage: number }[] {
+    return this.flights
+      .filter((flight) => flight.target === target)
+      .map((flight) => ({ landsOn: hitTick(flight), damage: DAMAGE[flight.color] }));
   }
 
   /**

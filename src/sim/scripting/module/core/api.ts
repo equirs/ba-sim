@@ -1,7 +1,7 @@
 // The types of the "ba-sim" module that scripts import, whose docs script authors see. The sim's own classes implement
 // them.
 
-import type { Command } from "./commands";
+import type { Command, PrayerName } from "./commands";
 import type { CombatNpcView, HealerView, RunnerView } from "./npc-views";
 
 export * from "./npc-views";
@@ -60,7 +60,10 @@ export type ItemKind =
   | "kebbit-claws"
   | "black-dhide-vambraces"
   | "tinderbox"
-  | "jogre-bones";
+  | "jogre-bones"
+  | "scrawled-note"
+  | "translated-note"
+  | "stone-tablet";
 
 export type EquipmentSlot =
   "head" | "cape" | "neck" | "weapon" | "body" | "shield" | "legs" | "hands" | "feet" | "ring" | "ammo";
@@ -125,8 +128,6 @@ export type StallName =
   | "magic-cape"
   | "thieving-cape"
   | "mind-shield"
-  | "stacked-interface"
-  | "scrawled-note"
   | "commorb"
   | "nuffs-study"
   | "shrink"
@@ -236,6 +237,11 @@ export interface GameView {
   readonly attackCall: AttackStyle;
   /** The tick after the scroller's latest stall, or null before their first. */
   readonly stallEndsOn: number | null;
+  /**
+   * The tick of the next spawn check, which also ends the wave once every penance is dead. A check the scroller's
+   * interfaces hold stays at the tick it came due.
+   */
+  readonly nextSpawnCheck: number;
   /** How many healers the wave has in all, reserves included. */
   readonly healersTotal: number;
   readonly traps: Record<TrapName, TrapView>;
@@ -294,6 +300,11 @@ export interface PlayerView {
   readonly launcherOpen: boolean;
   /** Whether the player has a destroy confirm open. */
   readonly destroyConfirmOpen: boolean;
+  /**
+   * How many interfaces the scroller has up, open and queued, which take a close each (e.g. Escape) to clear. Always 0
+   * for the other players.
+   */
+  readonly interfacesUp: number;
   /** Whether the player is neither walking to operate something nor busy with an activity, e.g. a repair. */
   readonly idle: boolean;
   /** The inventory's 28 slots, empty ones null. */
@@ -384,6 +395,18 @@ export interface Clicks {
    * ```
    */
   use(item: ItemKind, on: ItemKind): Command[];
+  /**
+   * Returns a read of the first forcing item of the kind, or nothing if the inventory holds none. See {@link Command}.
+   *
+   * @example
+   * ```ts
+   * // the note's second queues as the tablet closes the note, and the tablet's queues as its own second read closes it
+   * yield* d.send(...d.clicks.read("scrawled-note"), ...d.clicks.read("stone-tablet"), ...d.clicks.read("stone-tablet"));
+   * ```
+   */
+  read(item: ItemKind): Command[];
+  /** Returns Escape, which closes the open interface. See {@link Command}. */
+  closeInterface(): Command;
   /** Returns a click on the spec bar, which lights or unlights it. */
   toggleSpec(): Command;
   /** Returns a click that walks to the collector converter and converts the eggs held. */
@@ -400,6 +423,8 @@ export interface Clicks {
   emote(): Command;
   stall(name: StallName): Command;
   toggleRun(): Command;
+  /** Returns a click on the prayer, whose message box can hold the wave. See {@link Command}. */
+  prayer(name: PrayerName): Command;
   /**
    * Returns the click with ctrl held, if it walks or interacts. See {@link Command}.
    *

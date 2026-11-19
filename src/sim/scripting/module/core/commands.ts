@@ -16,6 +16,38 @@ import type {
 } from "./api";
 import type { CombatKind } from "./npc-views";
 
+/** A prayer in the prayer tab, with every prayer unlocked. */
+export type PrayerName =
+  | "Thick Skin"
+  | "Burst of Strength"
+  | "Clarity of Thought"
+  | "Sharp Eye"
+  | "Mystic Will"
+  | "Rock Skin"
+  | "Superhuman Strength"
+  | "Improved Reflexes"
+  | "Rapid Restore"
+  | "Rapid Heal"
+  | "Protect Item"
+  | "Hawk Eye"
+  | "Mystic Lore"
+  | "Steel Skin"
+  | "Ultimate Strength"
+  | "Incredible Reflexes"
+  | "Protect from Magic"
+  | "Protect from Missiles"
+  | "Protect from Melee"
+  | "Deadeye"
+  | "Mystic Vigour"
+  | "Retribution"
+  | "Redemption"
+  | "Smite"
+  | "Preserve"
+  | "Chivalry"
+  | "Zeal"
+  | "Rigour"
+  | "Augury";
+
 /** Something a player can walk to and operate. */
 export type Target =
   | { readonly kind: "ground-item"; readonly tile: Tile; readonly item: ItemKind }
@@ -96,5 +128,25 @@ export type Command =
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" }
+  /**
+   * Reads a forcing item (scrawled note, translated note or stone tablet), which closes the open interface and opens the
+   * item's first. The scroller's interfaces hold spawn checks and the wave end check until something closes them. When
+   * the scroller closes a first, its second joins a queue that opens as the open interface closes. A strong event (a
+   * shot, hopper load, splat, call change or penance death) breaks the open interface without queueing its second. The tablet only
+   * closes the open interface while its second waits, and stops the player.
+   */
+  | { readonly type: "read"; readonly slot: number }
+  /**
+   * Closes the scroller's open interface, as Escape or a click on "Click here to continue" does. A forcing item's first
+   * interface queues its second when closed this way. Most other clicks close it too (e.g. a walk or an equip).
+   */
+  | { readonly type: "close-interface" }
+  /**
+   * Clicks a prayer, which BA answers with a message box. The scroller's holds spawn checks and the wave end check until
+   * something closes it, and a strong event (a shot, hopper load, splat, call change or penance death) breaks it. A click while busy
+   * (e.g. a skillcape emote) queues the box for when the stall ends, one at a time, and strong events drop it from the
+   * queue.
+   */
+  | { readonly type: "prayer"; readonly prayer: PrayerName }
   /** Examines a thing by its menu name, which sends its examine text to the chatbox. */
   | { readonly type: "examine"; readonly kind: "npc" | "object" | "item"; readonly name: string };

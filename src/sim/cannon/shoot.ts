@@ -16,7 +16,7 @@ export function shootEgg(game: Game, player: Player, { egg, at }: Extract<Comman
   }
   const stall = game.cannon.fire(game, { by: player, from: player.launcher, color: egg, at });
   if (stall !== null) {
-    game.schedule.dismissOpenInterface(game.ticks);
+    game.schedule.breakInterface();
     player.stop();
     player.activity = { kind: "shoot", finishesOn: game.ticks + stall };
     player.animation = { kind: "shoot", tick: game.ticks };
@@ -43,7 +43,7 @@ export function loadHopper(game: Game, player: Player): void {
     }
   }
   if (loadedAny) {
-    game.schedule.dismissOpenInterface(game.ticks);
+    game.schedule.breakInterface();
     game.message("You load the hopper.", player);
     player.animation = { kind: "reach", tick: game.ticks };
   }

@@ -4,14 +4,14 @@ import type { Game } from "../game";
 export const DEATH_TICKS = 4;
 
 /**
- * Lands each player's hits for the tick. Any splat on the scroller dismisses a lone open interface (user), and a player
- * at 0 hitpoints dies, which fails the wave.
+ * Lands each player's hits for the tick. Any splat on the scroller breaks their open interface (user), and a player at 0
+ * hitpoints dies, which fails the wave.
  */
 export function landPlayerHits(game: Game): void {
   for (const { player, scroller } of game.participants) {
     const splatted = player.health.land(game.ticks);
     if (splatted && scroller) {
-      game.schedule.dismissOpenInterface(game.ticks);
+      game.schedule.breakInterface();
     }
     if (player.health.diedOn === game.ticks) {
       player.stop();

@@ -24,6 +24,8 @@ export interface InterfaceClick {
   readonly selectedSpell: AlchSpell | null;
   /** The player played, whose worn equipment and combat options the tabs show. */
   readonly player: Player;
+  /** The clicks made for the next tick so far, whose prayers show lit. */
+  readonly clicks: readonly Command[];
   /** Turns the camera to face the yaw, as the compass's options do. */
   readonly look: (yaw: number) => void;
 }

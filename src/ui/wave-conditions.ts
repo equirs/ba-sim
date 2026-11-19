@@ -74,6 +74,7 @@ function writeOptions(root: HTMLElement, options: GameOptions): void {
   set("level", String(options.defenderLevel));
   set("hammer", options.hammerEquipped);
   set("bones-kit", options.bonesKit);
+  set("forcing-kit", options.forcingKit);
   set("attackers-potted", options.attackersPotted);
   set("always-max-hit", options.alwaysMaxHit);
   set("spawn-runners", options.spawnRunners);

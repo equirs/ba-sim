@@ -13,28 +13,27 @@ import { selectionText, type MenuOption } from "../ui/menu-options";
 import { drawBaWidget } from "./ba-widget";
 import { drawChatbox, inChatbox } from "./chatbox";
 import { chatModalOf, chatModalOptions, drawChatModal, type ChatModal } from "./chat-modal";
+import { mainModalCovers, mainModalOptions, type MainModal } from "./main-modals";
+import { drawGameViewLayer } from "./game-view-layer";
 import { ClickCross } from "./click-cross";
 import type { GuiAssets } from "./gui-assets";
 import { Minimap } from "./minimap";
 import { PluginOverlays } from "./plugin-overlays";
 import { drawOrbs, orbOptionsAt, orbsCover, shownOrbs, type OrbName } from "./minimap-orbs";
 import { compassOptions } from "./compass";
-import { SpellFilters } from "./spell-filters";
 import type { BookOwner } from "./spellbook-layout";
-import { SpellbookTab } from "./spellbook-tab";
 import { drawHoverText } from "./mouseover";
-import { drawPoisonInfo, drawNpcOverheads, drawPlayerOverheads } from "./overheads";
 import { RightClickMenu } from "./right-click-menu";
-import { emoteAt, emoteOptions, inEmotesTab, type EmoteScrollMode } from "./emotes-tab";
+import { inEmotesTab, type EmoteScrollMode } from "./emotes-tab";
 import { PanelTabs } from "./panel-tabs";
+import { litPrayers } from "./prayer-tab";
+import { TabContents } from "./tab-contents";
 import { bagEggRuns } from "../render/count-labels";
 import { drawSidePanel, inSidePanel, slotAt, tabAt, tabStoneOptions } from "./side-panel";
 import { ReplayPlayer } from "./replay-player";
 import { replaySteps, type ReplayScene } from "./replay-steps";
 import { replaySurface } from "./replay-surface";
-import { drawOverheadChat } from "./overhead-chat";
-import { combatOptionsAt, shownAttackStyle } from "./combat-tab";
-import { equipmentOptionsAt } from "./equipment-tab";
+import { shownAttackStyle } from "./combat-tab";
 import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./side-panel-layout";
 import type { GuiCanvas, Size } from "./gui-canvas";
 import type { GuiFrame, InterfaceClick, ReplayClick } from "./gui-frame";
@@ -60,8 +59,9 @@ export class ClientGui {
   private readonly replay: ReplayPlayer;
   // the interface the last frame drew over the chat, if any
   private modal: ChatModal | null = null;
+  private mainModal: MainModal | null = null;
   private readonly tabs = new PanelTabs();
-  private readonly spellbook: SpellbookTab;
+  private readonly contents: TabContents;
 
   constructor(
     area: HTMLElement,
@@ -69,11 +69,7 @@ export class ClientGui {
     private readonly display: DisplayOptions,
     storage: Storage | null,
   ) {
-    const filterSets = {
-      healer: new SpellFilters(storage, "ba-sim.spell-filters.healer", ["combat", "teleport"]),
-      others: new SpellFilters(storage, "ba-sim.spell-filters.others"),
-    };
-    this.spellbook = new SpellbookTab(filterSets, assets.fonts.plain11);
+    this.contents = new TabContents(assets, storage);
     this.canvas = document.createElement("canvas");
     this.canvas.className = "view__gui";
     area.append(this.canvas);
@@ -118,6 +114,7 @@ export class ClientGui {
     return (
       inSidePanel(this.panel(), point, tabOpen) ||
       inChatbox(view, point, clicks) ||
+      this.mainModalCovers(view, point) ||
       this.minimap.covers(view, point) ||
       orbsCover(view, point, this.orbs)
     );
@@ -180,10 +177,11 @@ export class ClientGui {
 
   /** Returns the options of the interface under the point. With an item selected, only other items take it. */
   optionsAt(point: Point, click: InterfaceClick): MenuOption[] {
-    const { game, slots, shift, selectedSlot, selectedSpell } = click;
+    const { slots, shift, selectedSlot, selectedSpell } = click;
     const view = this.size();
-    if (this.modal !== null && inChatbox(view, point, { clickThrough: false, scrollbarLeft: false })) {
-      return selectedSlot === null ? chatModalOptions(this.modal, game, view, point) : [];
+    const modalOptions = this.modalOptionsAt(view, point, click);
+    if (modalOptions !== null) {
+      return selectedSlot === null ? modalOptions : [];
     }
     const fixedOptions = this.fixedOptionsAt(view, point, click);
     if (fixedOptions !== null) {
@@ -200,9 +198,25 @@ export class ClientGui {
     return itemOptions(slots, slot, shift, { slot: selectedSlot, spell: selectedSpell });
   }
 
+  private mainModalCovers(view: Size, point: Point): boolean {
+    const canvas = { assets: this.assets, view };
+    return this.mainModal !== null && mainModalCovers(canvas, this.mainModal, this.display.clientLayout, point);
+  }
+
+  // the options of a modal under the point: the game view's close button, or anything in the chatbox's modal
+  private modalOptionsAt(view: Size, point: Point, { game }: InterfaceClick): MenuOption[] | null {
+    if (this.mainModal !== null && this.mainModalCovers(view, point)) {
+      return mainModalOptions(view, this.mainModal, this.display.clientLayout, point);
+    }
+    if (this.modal !== null && inChatbox(view, point, { clickThrough: false, scrollbarLeft: false })) {
+      return chatModalOptions(this.modal, game, view, point);
+    }
+    return null;
+  }
+
   /** Draws the interface, with tooltips for the options under the pointer while the menu is closed. */
   render(frame: GuiFrame): void {
-    const { game, player, name, progress, msSinceTick, pointer, yaw, destination, npcAnchors } = frame;
+    const { game, player, name, progress, msSinceTick, pointer, yaw, destination } = frame;
     this.tabs.reopenSpellbook(player, game.ticks);
     const view = this.size();
     const ratio = this.fitCanvas(view);
@@ -213,15 +227,7 @@ export class ClientGui {
     this.ctx.clearRect(0, 0, view.width, view.height);
     const now = performance.now();
     this.replay.update(now);
-    // the client draws these with the game view, under its interfaces
-    drawNpcOverheads(canvas, npcAnchors, { ticks: game.ticks + progress, viewer: player });
-    drawPlayerOverheads(canvas, frame.playerAnchors, { ticks: game.ticks + progress, viewer: player });
-    drawPoisonInfo(canvas, npcAnchors, { npcOrder: game.npcOrder(player), ticks: game.ticks, options: this.display });
-    drawOverheadChat(canvas, frame.playerAnchors, {
-      messages: game.messages,
-      viewer: player,
-      ticks: game.ticks + progress,
-    });
+    this.mainModal = drawGameViewLayer(canvas, frame, this.display, this.menu.isOpen ? null : frame.pointer);
     this.overlays.draw(canvas, frame, this.display);
     if (frame.visualMetronome !== null) {
       drawVisualMetronome(canvas, frame.visualMetronome);
@@ -231,7 +237,7 @@ export class ClientGui {
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });
     this.orbs = shownOrbs(this.display, SEAT_ROLES[frame.seat]);
     drawOrbs(canvas, player, this.orbs, this.menu.isOpen ? null : pointer);
-    this.modal = chatModalOf(player);
+    this.modal = chatModalOf(game, player);
     const livePointer = this.menu.isOpen ? null : pointer;
     drawChatbox(canvas, {
       messages: game.messages.filter((message) => showsInChatbox(message, player)),
@@ -275,24 +281,13 @@ export class ClientGui {
     return tab === null ? null : tabStoneOptions(tab, () => this.pressTabKey(tab));
   }
 
-  private tabOptionsAt(
-    tab: Exclude<SideTab, "inventory">,
-    point: Point,
-    { seat, player }: InterfaceClick,
-  ): MenuOption[] {
-    const { content } = this.panel();
-    switch (tab) {
-      case "spellbook":
-        return this.spellbook.optionsAt(content, point, this.bookOwner(seat));
-      case "equipment":
-        return equipmentOptionsAt(content, point, player.equipment);
-      case "combat":
-        return combatOptionsAt(content, point, player);
-      case "emotes": {
-        const emote = emoteAt(content, point, this.tabs.emoteScroll);
-        return emote === null ? [] : emoteOptions(emote, seat);
-      }
-    }
+  private tabOptionsAt(tab: Exclude<SideTab, "inventory">, point: Point, click: InterfaceClick): MenuOption[] {
+    const context = {
+      content: this.panel().content,
+      owner: this.bookOwner(click.seat),
+      emoteScroll: this.tabs.emoteScroll,
+    };
+    return this.contents.optionsAt(tab, point, click, context);
   }
 
   private drawPanelTab(canvas: GuiCanvas, frame: GuiFrame, now: number): void {
@@ -311,13 +306,20 @@ export class ClientGui {
       calledStyle: calledStyle(game, player, this.display),
       attackStyle: shownAttackStyle(player, frame.clicks),
       transparent: this.display.transparentSidePanel,
-      spellbook: this.spellbook,
+      spellbook: this.contents.spellbook,
+      prayer: this.contents.prayer,
+      prayerFrame: { lit: litPrayers(frame.clicks), pointer: this.tabPointer(now, pointer), now },
       spellbookFrame: {
         owner: this.bookOwner(seat),
         selected: selectedSpell ?? this.replay.selection.spell,
-        pointer: this.menu.isOpen ? null : (this.replay.interfacePointer(now) ?? pointer),
+        pointer: this.tabPointer(now, pointer),
       },
     });
+  }
+
+  // the pointer the open tab shows hovering, which a replayed click moves
+  private tabPointer(now: number, pointer: Point | null): Point | null {
+    return this.menu.isOpen ? null : (this.replay.interfacePointer(now) ?? pointer);
   }
 
   // keeps the canvas at the view's size in device pixels, and returns the pixels per client pixel

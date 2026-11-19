@@ -1,4 +1,5 @@
-import type { StallKind } from "./stalls";
+import type { ForcingItem } from "./items";
+import { ScrollerInterfaces } from "./scroller-interfaces";
 
 // Tick numbers match the ba-achievements plugin logs, where the wave's first tick is 1.
 
@@ -18,27 +19,27 @@ export interface ScheduledEvents {
  * The wave's spawn checks (every 6s) and call changes (30.6s, then every 30s), which the scroller's stalls delay. A
  * check or change due during a stall happens on the tick after it ends. Later spawn checks keep the delay, but call
  * changes go back to their usual ticks. Chained stalls hold a spawn check, but not a call change, which happens once the
- * stall it came due in ends. See {@link StallKind} for how stalls treat the hopper and egg depletion.
+ * stall it came due in ends. The scroller's interfaces hold spawn checks too, but a call change breaks them. Stalls also
+ * hold the hopper and egg depletion.
  */
 export class WaveSchedule {
+  readonly interfaces = new ScrollerInterfaces();
   private stalledThrough = 0;
-  private runningThrough = 0;
-  private stackedThrough = 0;
   private nextSpawn = SPAWN_INTERVAL;
   private callChangeOn: number | null = null;
 
   /** Stalls the wave for the ticks from `from`, e.g. the main's skillcape emote. */
-  stall(from: number, ticks: number, kind: StallKind = "running"): void {
+  stall(from: number, ticks: number): void {
     this.stalledThrough = Math.max(this.stalledThrough, from + ticks - 1);
-    if (kind === "running") {
-      this.runningThrough = Math.max(this.runningThrough, from + ticks - 1);
-    } else if (kind === "stacked") {
-      this.stackedThrough = Math.max(this.stackedThrough, from + ticks - 1);
-    }
   }
 
   isStalled(tick: number): boolean {
     return tick <= this.stalledThrough;
+  }
+
+  /** Returns whether a stall or the scroller's interfaces hold spawn checks and death messages on the tick. */
+  holdsChecks(tick: number): boolean {
+    return this.isStalled(tick) || this.interfaces.holding;
   }
 
   /** Returns the first tick after the current stall. */
@@ -46,29 +47,55 @@ export class WaveSchedule {
     return this.stalledThrough + 1;
   }
 
-  /** Returns the tick of the next spawn check, which also ends the wave once every penance is dead. */
+  /**
+   * Returns the tick of the next spawn check, which also ends the wave once every penance is dead. An open interface
+   * holds it past this until something closes the interface.
+   */
   get nextSpawnCheck(): number {
     return Math.max(this.nextSpawn, this.stalledThrough + 1);
   }
 
   /** Returns whether cannon events wait on the tick. */
   holdsCannonEvents(tick: number): boolean {
-    return tick <= this.runningThrough;
+    return tick <= this.stalledThrough;
   }
 
-  /** Dismisses a lone open interface, so what it held happens from this tick unless another stall holds it. */
-  dismissOpenInterface(tick: number): void {
-    const held = Math.max(this.runningThrough, this.stackedThrough, tick - 1);
-    this.stalledThrough = Math.min(this.stalledThrough, held);
+  /** Clicks a prayer. A free scroller opens its message box, and a busy one queues it. */
+  clickPrayer(busy: boolean): void {
+    this.interfaces.clickPrayer(busy);
   }
 
-  /** Returns what happens on the tick, which follows the last one advanced. */
+  /** Reads a forcing item while the scroller is free. */
+  readForcingItem(item: ForcingItem): void {
+    this.interfaces.read(item);
+  }
+
+  /** Closes the open interface, as the scroller's own click does (e.g. a walk or the start of a stall). */
+  closeInterface(): void {
+    this.interfaces.close();
+  }
+
+  /**
+   * Breaks the open interface and a queued prayer box, as a strong event does (e.g. a shot, hopper load, splat or penance
+   * death).
+   */
+  breakInterface(): void {
+    this.interfaces.breakOpen();
+  }
+
+  /**
+   * Returns what happens on the tick, which follows the last one advanced. A call change breaks the scroller's open
+   * interface, and then the scroller's queue opens the next interface unless a stall holds it.
+   */
   advance(tick: number): ScheduledEvents {
     if (isUsualCallChange(tick)) {
       this.callChangeOn = Math.max(tick, this.stalledThrough + 1);
     }
     const callChange = this.callChangeOn === tick;
-    if (tick <= this.stalledThrough) {
+    if (callChange) {
+      this.interfaces.breakOpen();
+    }
+    if (tick <= this.stalledThrough || this.interfaces.process()) {
       return { spawn: false, callChange };
     }
     const spawn = tick >= this.nextSpawn;

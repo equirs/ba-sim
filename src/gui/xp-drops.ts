@@ -2,15 +2,11 @@ import type { ClientLayout } from "../render/view";
 import { xpOf, type CombatSkill } from "../sim/combat/xp";
 import type { Game } from "../sim/game";
 import type { Player } from "../sim/player";
-import type { GuiCanvas, Size } from "./gui-canvas";
+import type { GuiCanvas } from "./gui-canvas";
 import { SKILL_SPRITES } from "./sprites";
+import { viewportSize } from "./viewport";
 
 const CYCLES_PER_TICK = 30;
-// interface 122 mounts in a viewport container the canvas less these sizes (161.7 classic, 164.7 modern)
-const CONTAINER_MARGIN: Readonly<Record<ClientLayout, Size>> = {
-  classic: { width: 250, height: 165 },
-  modern: { width: 215, height: 165 },
-};
 // the drop area (122.17): 4 in from each side, below the counter and its progress bar (script 999), and 6531/16384 of
 // the container's height
 const AREA = { inset: 4, top: 38, heightShare: 6531 / 16384 };
@@ -44,12 +40,13 @@ export function drawXpDrops(
   { game, player, time }: { readonly game: Game; readonly player: Player; readonly time: number },
   options: XpDropOptions,
 ): void {
-  const margin = CONTAINER_MARGIN[options.layout];
+  // interface 122 mounts in the viewport container
+  const viewport = viewportSize(view, options.layout);
   const area = {
     x: AREA.inset,
     y: AREA.top,
-    width: view.width - margin.width - 2 * AREA.inset,
-    height: Math.trunc((view.height - margin.height) * AREA.heightShare),
+    width: viewport.width - 2 * AREA.inset,
+    height: Math.trunc(viewport.height * AREA.heightShare),
   };
   const now = Math.floor(time * CYCLES_PER_TICK);
   const shown = xpDropsOf(game, player, options.showDamage, area.height).filter(

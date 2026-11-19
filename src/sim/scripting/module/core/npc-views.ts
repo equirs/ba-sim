@@ -14,6 +14,9 @@ export interface RunnerView {
    * and 6. It goes up by one at each cycle's start while a player renders the runner, back to 1 after 3.
    */
   readonly movementCount: number;
+  readonly hitpoints: number;
+  /** The eggs flying at the runner, with the tick each lands and its damage, not counting a red egg's splash. */
+  readonly eggHits: readonly { readonly landsOn: number; readonly damage: number }[];
   readonly dying: boolean;
   /** Whether a blue egg's stun holds it this tick. */
   readonly stunned: boolean;
@@ -75,6 +78,8 @@ export interface HealerView {
   readonly nextPoisonHit: number;
   /** The damage of eggs that hit next tick, not counting a red egg's splash. */
   readonly eggDamageNextTick: number;
+  /** The eggs flying at the healer, with the tick each lands and its damage, not counting a red egg's splash. */
+  readonly eggHits: readonly { readonly landsOn: number; readonly damage: number }[];
   /** How many foods of the called type it has eaten. */
   readonly foodsEaten: number;
   readonly spawnedOn: number;

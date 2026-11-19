@@ -295,6 +295,33 @@ summary {
   display: none;
 }
 
+.interfaces {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.interfaces__dot {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+
+.interfaces__dot[data-state="open"] {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+.interfaces__dot[data-state="queued"] {
+  background: var(--muted);
+}
+
+.interfaces__dot[data-state="guaranteed"] {
+  border-color: var(--good-food);
+  background: var(--good-food);
+}
+
 .panel__label {
   color: var(--muted);
 }

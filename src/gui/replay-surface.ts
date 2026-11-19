@@ -27,6 +27,7 @@ export function replaySurface(scene: ReplayScene, click: ReplayClick, layout: Re
     shift: false,
     selectedSlot: null,
     selectedSpell: null,
+    clicks: [],
     look: () => {},
   };
   return {
@@ -41,7 +42,7 @@ export function replaySurface(scene: ReplayScene, click: ReplayClick, layout: Re
         const area = { ...panel.content, ...TAB_CONTENT_SIZE };
         return middleOf(area, (point) => layout.tabOptionsAt(where, point, interfaceClick).some(match));
       }
-      const modal = chatModalOf(player);
+      const modal = chatModalOf(game, player);
       const area = { ...chatModalOrigin(view), ...CHAT_MODAL_SIZE };
       return modal === null ? null : middleOf(area, (point) => chatModalOptions(modal, game, view, point).some(match));
     },
