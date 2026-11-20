@@ -135,7 +135,7 @@ export class SceneRenderer implements GameView {
     const stacks = new ActorStacks(game, player, this.options.hideDeadNpcs);
     const labels = [
       ...this.overlays.update(frame, terrain, this.options),
-      ...this.items.update(game.ground.all(), terrain, tileLabels(game, player, this.options)),
+      ...this.items.update(game.ground.seenBy(player, game.ticks), terrain, tileLabels(game, player, this.options)),
       ...(this.options.showHopperEggs
         ? hopperEggLabels(game).map(({ tile, runs }) => ({
             runs,

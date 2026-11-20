@@ -149,7 +149,9 @@ export class Minimap {
     }
     const dots = assets.frames.mapDots;
     const onMap = (at: Point, sprite: ImageBitmap) => drawOnMap(ctx, sprite, at, { center, yaw, zoom: this.zoom });
-    game.ground.all().forEach((item) => onMap({ x: item.tile.x + 0.5, y: item.tile.y + 0.5 }, dots[DOTS.item]!));
+    game.ground
+      .seenBy(you, game.ticks)
+      .forEach((item) => onMap({ x: item.tile.x + 0.5, y: item.tile.y + 0.5 }, dots[DOTS.item]!));
     placeRunners(game.runners.list, progress).forEach(({ center: at }) => onMap(at, dots[DOTS.npc]!));
     game.participants
       .filter(({ player }) => player !== you)

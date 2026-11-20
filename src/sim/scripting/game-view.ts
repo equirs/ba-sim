@@ -41,10 +41,13 @@ export class GameView implements BaSim.GameView {
   readonly #game: Game;
   readonly #team: readonly TeamMember[];
 
-  /** Takes the team in slot order. */
-  constructor(game: Game, team: readonly TeamMember[] = []) {
+  readonly #viewer: Player | null;
+
+  /** Takes the team in slot order, and the player whose eyes the view sees through, if any. */
+  constructor(game: Game, team: readonly TeamMember[] = [], viewer: Player | null = null) {
     this.#game = game;
     this.#team = team;
+    this.#viewer = viewer;
   }
 
   get eggCall(): EggItem {
@@ -150,7 +153,8 @@ export class GameView implements BaSim.GameView {
   }
 
   groundAt(at: Tile): ItemView[] {
-    return this.#game.ground.at(at).map(viewItem);
+    const { ground, ticks } = this.#game;
+    return (this.#viewer === null ? ground.at(at) : ground.seenAt(at, this.#viewer, ticks)).map(viewItem);
   }
 
   player(slot: Slot): TeammateView {

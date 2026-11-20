@@ -3,6 +3,7 @@ import type { AlchSpell, Command } from "../sim/commands";
 import type { ExamineKind } from "../sim/examines";
 import type { Game } from "../sim/game";
 import { ITEM_NAMES, type ItemKind } from "../sim/items";
+import type { Player } from "../sim/player";
 import type { Tile } from "../sim/tile";
 import type { HealerInfoOptions } from "../render/healer-info";
 import { playerTarget } from "./player-menu";
@@ -55,6 +56,8 @@ export interface MenuContext {
   readonly takeMeatBelowWorms?: boolean;
   /** The called egg, whose Take line takes its color. */
   readonly calledEgg?: ItemKind | null;
+  /** The player whose menu it is, who lists only the floor items they see (e.g. not a teammate's fresh drop). */
+  readonly viewer?: Player;
   /** Merges Take lines of one kind of item, e.g. "Take Red egg x 2". */
   readonly collapseGroundItems?: boolean;
   /** The healer info that lines on a healer show, or null to show only the name. */

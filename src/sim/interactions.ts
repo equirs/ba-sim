@@ -85,7 +85,8 @@ export function tryInteract(game: Game, player: Player): void {
 // walks to a moving target or operates a still one, and gives up if the item or the target is gone
 function tryUse(game: Game, player: Player, { item, on }: UseTarget): void {
   const actor = actorOf(game, on);
-  const gone = on.kind === "ground-item" && !game.ground.at(on.tile).some((stack) => stack.kind === on.item);
+  const gone =
+    on.kind === "ground-item" && !game.ground.seenAt(on.tile, player, game.ticks).some(({ kind }) => kind === on.item);
   if (player.inventory.count(item) === 0 || actor === undefined || gone) {
     player.interaction = null;
     player.stop();

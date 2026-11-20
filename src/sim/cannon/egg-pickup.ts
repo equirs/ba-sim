@@ -18,7 +18,7 @@ export function takeEgg(game: Game, player: Player, at: Tile, kind: EggItem): vo
     game.message("Only the Collector can pick up penance eggs.", player);
     return;
   }
-  const item = game.ground.takeOldest(at, kind);
+  const item = game.ground.takeOldest(at, kind, { player, tick: game.ticks });
   if (item === null) {
     return;
   }

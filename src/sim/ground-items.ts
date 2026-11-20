@@ -1,13 +1,23 @@
 import type { ItemKind } from "./items";
+import type { Player } from "./player";
 import { sameTile, type Tile } from "./tile";
 
 export const ZONE_SIZE = 8;
+// how long a dropped item shows only to the player who dropped it, as in OSRS (user)
+const PRIVATE_TICKS = 100;
 
 export interface GroundItem {
   readonly kind: ItemKind;
   readonly tile: Tile;
   /** Whether food matched the call when it was dropped. Always false for other items. */
   readonly good: boolean;
+  /** The player who dropped it and the tick they did, which hides it from the others for 100 ticks (60s). */
+  readonly dropped?: { readonly by: Player; readonly on: number };
+}
+
+/** Returns whether the player sees the item on the tick: anything not dropped, their own drops, and others' later. */
+export function seesItem(viewer: Player, tick: number, { dropped }: GroundItem): boolean {
+  return dropped === undefined || dropped.by === viewer || tick >= dropped.on + PRIVATE_TICKS;
 }
 
 /** Items on the floor, kept per 8x8 zone in the order they appeared, as runners search them. */
@@ -47,6 +57,16 @@ export class GroundItems {
     return [...this.zones.values()].flat();
   }
 
+  /** Returns the items the player sees on the tick. Runners see every item, as the server does. */
+  seenBy(viewer: Player, tick: number): GroundItem[] {
+    return this.all().filter((item) => seesItem(viewer, tick, item));
+  }
+
+  /** Returns the items on a tile that the player sees on the tick, newest first. */
+  seenAt(t: Tile, viewer: Player, tick: number): GroundItem[] {
+    return this.at(t).filter((item) => seesItem(viewer, tick, item));
+  }
+
   contains(item: GroundItem): boolean {
     return this.zones.get(zoneKey(item.tile))?.includes(item) ?? false;
   }
@@ -61,11 +81,12 @@ export class GroundItems {
 
   /**
    * Removes the oldest item of the given kind on the tile, and returns it. A player's "Take" works this way, so
-   * picking one food off a stack leaves the newest, which runners target.
+   * picking one food off a stack leaves the newest, which runners target. A taker only finds items they see.
    */
-  takeOldest(t: Tile, kind: ItemKind): GroundItem | null {
+  takeOldest(t: Tile, kind: ItemKind, taker?: { readonly player: Player; readonly tick: number }): GroundItem | null {
     const zone = this.zones.get(zoneKey(t)) ?? [];
-    const index = zone.findIndex((item) => item.kind === kind && sameTile(item.tile, t));
+    const seen = (item: GroundItem) => taker === undefined || seesItem(taker.player, taker.tick, item);
+    const index = zone.findIndex((item) => item.kind === kind && sameTile(item.tile, t) && seen(item));
     return index === -1 ? null : zone.splice(index, 1)[0]!;
   }
 }

@@ -69,7 +69,9 @@ describe("food", () => {
     input.push({ type: "drop", slot: 1 });
     game.tick();
     expect(game.defender.position).toEqual(tile(33, 18));
-    expect(game.ground.at(tile(33, 16))).toEqual([{ kind: game.call, tile: tile(33, 16), good: true }]);
+    expect(game.ground.at(tile(33, 16))).toEqual([
+      { kind: game.call, tile: tile(33, 16), good: true, dropped: { by: game.defender, on: 1 } },
+    ]);
   });
 
   it("is destroyed on the next tick from the first slot holding that food", () => {

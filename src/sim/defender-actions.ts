@@ -54,7 +54,8 @@ export function drop(game: Game, player: Player, slot: number): void {
     return;
   }
   player.inventory.takeFrom(slot);
-  game.ground.add({ kind, tile: player.position, good: isFood(kind) && kind === game.call });
+  const good = isFood(kind) && kind === game.call;
+  game.ground.add({ kind, tile: player.position, good, dropped: { by: player, on: game.ticks } });
 }
 
 /**
@@ -75,7 +76,7 @@ export function take(game: Game, player: Player, at: Tile, kind: ItemKind): void
     takeEgg(game, player, at, kind);
     return;
   }
-  const item = game.ground.takeOldest(at, kind);
+  const item = game.ground.takeOldest(at, kind, { player, tick: game.ticks });
   if (item === null) {
     return;
   }

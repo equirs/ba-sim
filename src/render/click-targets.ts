@@ -37,7 +37,7 @@ export function tileTargets(game: Game, t: Tile, player: Player): ClickTarget[] 
       targets.push({ kind: "player", index });
     }
   });
-  if (game.ground.at(t).length > 0) {
+  if (game.ground.seenAt(t, player, game.ticks).length > 0) {
     targets.push({ kind: "ground-items", tile: t });
   }
   if (sameTile(t, DEFENDER_DISPENSER_OBJECT)) {

@@ -192,8 +192,9 @@ const EGG_MENU_COLORS: Partial<Record<ItemKind, string>> = {
 };
 
 // Ground Items' collapsing merges the Examine lines along with the Take lines
-function takeLines(game: Game, at: Tile, { calledEgg = null, collapseGroundItems = false }: MenuContext): TargetLines {
-  const items = game.ground.at(at);
+function takeLines(game: Game, at: Tile, context: MenuContext): TargetLines {
+  const { calledEgg = null, collapseGroundItems = false, viewer } = context;
+  const items = viewer === undefined ? game.ground.at(at) : game.ground.seenAt(at, viewer, game.ticks);
   const shown = collapseGroundItems
     ? items.filter((item, i) => items.findIndex(({ kind }) => kind === item.kind) === i)
     : items;

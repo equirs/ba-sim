@@ -26,7 +26,7 @@ export interface TileLabels {
 /** Returns the food or egg labels the player sees, for the role they play. */
 export function tileLabels(game: Game, player: Player, options: CountLabelOptions): TileLabels {
   const role = game.roleOf(player);
-  const items = game.ground.all();
+  const items = game.ground.seenBy(player, game.ticks);
   const singles = options.labelSingleItems;
   if (role === "defender" && options.labelDefenderFood) {
     return { labels: foodLabels(items, singles), foodLabeled: true };

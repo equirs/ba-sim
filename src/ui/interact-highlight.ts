@@ -69,7 +69,7 @@ export class InteractedTarget {
     this.lastClick = click;
     const finished =
       this.current !== null && isActor(this.current) ? player.interaction === null : destination === null;
-    if ((game.ticks > this.clickTick && finished) || this.despawned(game)) {
+    if ((game.ticks > this.clickTick && finished) || this.despawned(game, player)) {
       this.current = null;
     }
   }
@@ -89,9 +89,12 @@ export class InteractedTarget {
     }
   }
 
-  private despawned(game: Game): boolean {
+  private despawned(game: Game, player: Player): boolean {
     const target = this.current;
-    return target?.kind === "ground-item" && !game.ground.at(target.tile).some((stack) => stack.kind === target.item);
+    if (target?.kind !== "ground-item") {
+      return false;
+    }
+    return !game.ground.seenAt(target.tile, player, game.ticks).some((stack) => stack.kind === target.item);
   }
 }
 

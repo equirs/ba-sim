@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { InputQueue } from "./controller";
 import { GroundItems } from "./ground-items";
+import { GameView } from "./scripting/game-view";
+import { testGame } from "./test-game";
 import { tile } from "./tile";
 
 describe("GroundItems", () => {
@@ -28,5 +31,27 @@ describe("GroundItems", () => {
       ["tofu", true],
       ["worms", true],
     ]);
+  });
+
+  it("shows a drop only to its dropper for 100 ticks, then to everyone", () => {
+    const { game } = testGame();
+    const healer = game.addPlayer(tile(30, 40), "healer", new InputQueue());
+    const at = tile(3, 3);
+    game.ground.add({ kind: "tofu", tile: at, good: true, dropped: { by: game.defender, on: 10 } });
+    game.ground.add({ kind: "hammer", tile: at, good: false });
+    expect(game.ground.seenAt(at, game.defender, 10).map(({ kind }) => kind)).toEqual(["hammer", "tofu"]);
+    expect(game.ground.seenAt(at, healer, 109).map(({ kind }) => kind)).toEqual(["hammer"]);
+    expect(game.ground.seenAt(at, healer, 110)).toHaveLength(2);
+    expect(game.ground.takeOldest(at, "tofu", { player: healer, tick: 109 })).toBeNull();
+    expect(game.ground.at(at)).toHaveLength(2);
+  });
+
+  it("keeps a teammate's fresh drop out of a script's view", () => {
+    const { game } = testGame();
+    const healer = game.addPlayer(tile(30, 40), "healer", new InputQueue());
+    const at = tile(3, 3);
+    game.ground.add({ kind: "tofu", tile: at, good: true, dropped: { by: game.defender, on: 0 } });
+    expect(new GameView(game, [], healer).groundAt(at)).toEqual([]);
+    expect(new GameView(game, [], game.defender).groundAt(at)).toHaveLength(1);
   });
 });

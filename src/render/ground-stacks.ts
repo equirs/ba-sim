@@ -122,7 +122,7 @@ export function pileLayers(stacks: readonly GroundStack[]): Map<GroundStack, num
 
 /** Returns the floor items to draw for the player. Eggs are the collector's concern, though others can still click them. */
 export function drawnGroundItems(game: Game, player: Player): readonly GroundItem[] {
-  const items = game.ground.all();
+  const items = game.ground.seenBy(player, game.ticks);
   return seesEggs(game, player) ? items : items.filter(({ kind }) => !isEgg(kind));
 }
 

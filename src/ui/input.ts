@@ -296,6 +296,7 @@ export class ViewInput {
         (target) => target.kind !== "player" || timeline.game.participants[target.index]?.player !== timeline.player,
       );
     const options = menuOptions(timeline.game, targets, this.tileAt(point), {
+      viewer: timeline.player,
       selected,
       takeMeatBelowWorms: display.takeMeatBelowWorms,
       collapseGroundItems: display.collapseGroundItems,
