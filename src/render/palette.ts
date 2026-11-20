@@ -39,6 +39,7 @@ export const PALETTE = {
   dispenser: "#4f7dff",
   hopper: "#8a6d3b",
   healerDispenser: "#3fb56b",
+  attackerDispenser: "#d14f4f",
   healer: "#2fa34d",
   healerDying: "#34493a",
   label: "#000000",

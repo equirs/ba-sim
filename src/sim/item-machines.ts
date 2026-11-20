@@ -8,12 +8,15 @@ import { refusesRole } from "./role-refusal";
 
 type MachineTarget = Extract<Target, { kind: "dispenser" | "healer-dispenser" | "attacker-dispenser" }>;
 
+/** An item machine, by its click target's kind. */
+export type ItemMachine = MachineTarget["kind"];
+
 /** Each item machine's role and name. */
 export const ITEM_MACHINES = {
   dispenser: { role: "defender", name: "Defender item machine" },
   "healer-dispenser": { role: "healer", name: "Healer item machine" },
   "attacker-dispenser": { role: "attacker", name: "Attacker item machine" },
-} as const satisfies Record<MachineTarget["kind"], { readonly role: Role; readonly name: string }>;
+} as const satisfies Record<ItemMachine, { readonly role: Role; readonly name: string }>;
 
 /** Operates an item machine. Every role sees its options, but the server refuses players without its role. */
 export function operateMachine(game: Game, player: Player, target: MachineTarget): void {
@@ -37,7 +40,10 @@ export function operateMachine(game: Game, player: Player, target: MachineTarget
       }
       break;
     case "attacker-dispenser":
-      takeArrows(game, player);
+      if (!takeArrows(game, player)) {
+        return;
+      }
       break;
   }
+  game.machineUsedOn[target.kind] = game.ticks;
 }

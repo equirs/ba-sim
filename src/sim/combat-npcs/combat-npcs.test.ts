@@ -151,6 +151,21 @@ describe("taking arrows", () => {
     ).toEqual([300, 300, 300, 300]);
     expect(game.messages.at(-1)!.text).toBe("You take a selection of arrows from the dispenser.");
   });
+
+  it("plays the stock animation and turns the machine's arm, only when arrows come out", () => {
+    const { game } = testGame();
+    const input = new InputQueue();
+    const player = game.addPlayer(tile(33, 15), "attacker", input);
+    input.push({ type: "interact", target: { kind: "attacker-dispenser" } });
+    game.tick();
+    const took = game.ticks;
+    expect(player.animation).toEqual({ kind: "stock", tick: took });
+    expect(game.machineUsedOn["attacker-dispenser"]).toBe(took);
+    input.push({ type: "interact", target: { kind: "attacker-dispenser" } });
+    game.tick();
+    expect(player.animation?.tick).toBe(took);
+    expect(game.machineUsedOn["attacker-dispenser"]).toBe(took);
+  });
 });
 
 describe("the wave end check", () => {

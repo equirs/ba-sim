@@ -34,6 +34,15 @@ export class GroundItems {
     return [...(this.zones.get(zoneKey(t)) ?? [])].reverse();
   }
 
+  /** Adds the item on each tile that lacks one, e.g. the logs on their spawns. */
+  restock(kind: ItemKind, tiles: readonly Tile[]): void {
+    for (const tile of tiles) {
+      if (!this.at(tile).some((item) => item.kind === kind)) {
+        this.add({ kind, tile, good: false });
+      }
+    }
+  }
+
   all(): GroundItem[] {
     return [...this.zones.values()].flat();
   }

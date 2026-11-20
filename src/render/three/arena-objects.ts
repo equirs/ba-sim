@@ -1,20 +1,5 @@
-import {
-  BoxGeometry,
-  FrontSide,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  MeshLambertMaterial,
-  type BufferGeometry,
-  type Material,
-} from "three";
-import {
-  ATTACKER_DISPENSER_OBJECT,
-  COLLECTOR_CONVERTER,
-  DEFENDER_DISPENSER_OBJECT,
-  HEALER_DISPENSER_OBJECT,
-  LADDER,
-} from "../../sim/arena-layout";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type BufferGeometry } from "three";
+import { COLLECTOR_CONVERTER, LADDER } from "../../sim/arena-layout";
 import type { TrapName } from "../../sim/commands";
 import type { Game } from "../../sim/game";
 import type { Tile } from "../../sim/tile";
@@ -25,18 +10,16 @@ import type { ClickTarget } from "../view";
 import type { Clickable } from "./clickbox";
 import type { SceneDump } from "./client-dump";
 import { objectGeometry } from "./client-scene";
+import { DISPENSER_IDS, Dispensers } from "./dispensers";
 import { EggHoppers } from "./egg-hoppers";
 import { EggLaunchers } from "./egg-launchers";
+import { objectMesh, place } from "./object-placing";
 import type { Terrain } from "./terrain";
 
-const DISPENSER_HEIGHT = 1.2;
 const STAND_IN_BOX_HEIGHT = 1;
-const DEFENDER_DISPENSER_ID = 20242;
-const HEALER_DISPENSER_ID = 20243;
 // the egg hopper's multiloc, which shows by the eggs loaded
 const EGG_HOPPER_ID = 20267;
 const LADDER_ID = 20194;
-const ATTACKER_DISPENSER_ID = 20241;
 const COLLECTOR_CONVERTER_ID = 21250;
 const EGG_LAUNCHER_ID = 20133;
 /**
@@ -47,8 +30,7 @@ export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([
   20231,
   20230,
   20135,
-  DEFENDER_DISPENSER_ID,
-  HEALER_DISPENSER_ID,
+  ...DISPENSER_IDS,
   EGG_HOPPER_ID,
   LADDER_ID,
 ]);
@@ -56,7 +38,6 @@ export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([
 /** The scene objects the sim lists as its own click targets, which scenery leaves out so they aren't listed twice. */
 export const TARGET_OBJECT_IDS: ReadonlySet<number> = new Set([
   ...OWN_OBJECT_IDS,
-  ATTACKER_DISPENSER_ID,
   COLLECTOR_CONVERTER_ID,
   EGG_LAUNCHER_ID,
 ]);
@@ -64,7 +45,6 @@ const TRAP_HEIGHT = 0.25;
 // the clickable objects the scene dump draws
 const DUMPED_TARGETS: readonly { readonly tile: Tile; readonly objectId: number; readonly target: ClickTarget }[] = [
   { tile: COLLECTOR_CONVERTER, objectId: COLLECTOR_CONVERTER_ID, target: { kind: "converter" } },
-  { tile: ATTACKER_DISPENSER_OBJECT, objectId: ATTACKER_DISPENSER_ID, target: { kind: "attacker-dispenser" } },
 ];
 
 /**
@@ -74,8 +54,7 @@ const DUMPED_TARGETS: readonly { readonly tile: Tile; readonly objectId: number;
 export class ArenaObjects {
   readonly group = new Group();
   private readonly traps = new Map<TrapName, Mesh>();
-  private readonly dispenser: DispenserMesh;
-  private readonly healerDispenser: DispenserMesh;
+  private readonly dispensers: Dispensers;
   private readonly launchers: EggLaunchers;
   private readonly hoppers: EggHoppers;
   // hidden meshes in the shape of the dumped objects, for clicks
@@ -87,15 +66,14 @@ export class ArenaObjects {
     private readonly models: CacheModels,
     private readonly animations: CacheAnimations,
   ) {
-    this.dispenser = dispenserMesh(models.dispenser, PALETTE.dispenser, DEFENDER_DISPENSER_ID);
-    this.healerDispenser = dispenserMesh(models.healerDispenser, PALETTE.healerDispenser, HEALER_DISPENSER_ID);
+    this.dispensers = new Dispensers(models, animations);
     this.launchers = new EggLaunchers(models, animations);
     this.hoppers = new EggHoppers(models);
     this.dumpedTargets = DUMPED_TARGETS.map((object) => ({
       ...object,
       mesh: new Mesh(standInBox(), new MeshBasicMaterial({ visible: false })),
     }));
-    this.group.add(this.dispenser.mesh, this.healerDispenser.mesh, this.launchers.group, this.hoppers.group);
+    this.group.add(this.dispensers.group, this.launchers.group, this.hoppers.group);
     this.group.add(...this.dumpedTargets.map(({ mesh }) => mesh));
     this.ladder = models.ladder === undefined ? null : modelMesh(models.ladder);
     if (this.ladder !== null) {
@@ -103,17 +81,9 @@ export class ArenaObjects {
     }
   }
 
-  /**
-   * Draws the dispensers in the client's own lit colors when the region's scene dump has them, to match the other
-   * dispensers, or else from the cache models.
-   */
+  /** Draws the dispensers in the client's own lit colors when the region's scene dump has them. */
   useSceneDump(dump: SceneDump | undefined): void {
-    for (const { mesh, objectId, cache } of [this.dispenser, this.healerDispenser]) {
-      const geometry = dump === undefined ? undefined : objectGeometry(dump, objectId);
-      mesh.geometry = geometry ?? cache.geometry;
-      mesh.material =
-        geometry === undefined ? cache.material : new MeshBasicMaterial({ vertexColors: true, side: FrontSide });
-    }
+    this.dispensers.useSceneDump(dump);
     for (const { mesh, objectId } of this.dumpedTargets) {
       mesh.geometry = (dump === undefined ? undefined : objectGeometry(dump, objectId)) ?? standInBox();
     }
@@ -122,8 +92,7 @@ export class ArenaObjects {
   get clickables(): Clickable[] {
     const traps = [...this.traps].map(([trap, mesh]): Clickable => ({ mesh, target: { kind: "trap", trap } }));
     return [
-      { mesh: this.dispenser.mesh, target: { kind: "dispenser" } },
-      { mesh: this.healerDispenser.mesh, target: { kind: "healer-dispenser" } },
+      ...this.dispensers.clickables,
       ...this.launchers.clickables,
       ...this.hoppers.clickables,
       ...this.dumpedTargets.map(({ mesh, target }) => ({ mesh, target })),
@@ -133,8 +102,7 @@ export class ArenaObjects {
 
   /** Places the objects on the ground and colors the traps. */
   update(game: Game, terrain: Terrain, progress: number): void {
-    place(this.dispenser.mesh, terrain, DEFENDER_DISPENSER_OBJECT);
-    place(this.healerDispenser.mesh, terrain, HEALER_DISPENSER_OBJECT);
+    this.dispensers.update(game, terrain, progress);
     if (this.ladder !== null) {
       place(this.ladder, terrain, LADDER);
     }
@@ -167,35 +135,9 @@ export class ArenaObjects {
   }
 }
 
-interface DispenserMesh {
-  readonly mesh: Mesh;
-  readonly objectId: number;
-  readonly cache: { readonly geometry: BufferGeometry; readonly material: Material };
-}
-
-function dispenserMesh(model: BufferGeometry | undefined, color: string, objectId: number): DispenserMesh {
-  const mesh = objectMesh(model, DISPENSER_HEIGHT, color);
-  return { mesh, objectId, cache: { geometry: mesh.geometry, material: mesh.material as Material } };
-}
-
-// a cache model, or a block of the stand-in color whose geometry rises from the ground
-function objectMesh(model: BufferGeometry | undefined, height: number, color: string): Mesh {
-  if (model !== undefined) {
-    return modelMesh(model);
-  }
-  const geometry = new BoxGeometry(0.8, height, 0.8);
-  geometry.translate(0, height / 2, 0);
-  return new Mesh(geometry, new MeshLambertMaterial({ color }));
-}
-
 // a block on the object's tile, for clicks when the scene dump has no model
 function standInBox(): BoxGeometry {
   const geometry = new BoxGeometry(1, STAND_IN_BOX_HEIGHT, 1);
   geometry.translate(0, STAND_IN_BOX_HEIGHT / 2, 0);
   return geometry;
-}
-
-function place(mesh: Mesh, terrain: Terrain, tile: Tile): void {
-  mesh.position.copy(terrain.tileCenter(tile));
-  (mesh.material as Material).clippingPlanes = [terrain.undergroundClip(tile)];
 }

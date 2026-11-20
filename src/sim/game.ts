@@ -1,4 +1,5 @@
 import type { ChatChannel } from "./chat";
+import type { ItemMachine } from "./item-machines";
 import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
 import type { XpGain } from "./combat/xp";
 import { waveCalls, type AttackStyle, type WaveCalls } from "./calls";
@@ -104,6 +105,8 @@ export class Game {
   readonly runners: Runners;
   readonly healers: Healers;
   readonly cannon = new Cannon();
+  /** The tick each item machine was last used, whose arm turns down from then (5420). */
+  readonly machineUsedOn: Partial<Record<ItemMachine, number>> = {};
   readonly messages: GameMessage[] = [];
   /** The players' combat experience by tick, which the client shows as XP drops. */
   readonly xpGains: XpGain[] = [];
@@ -185,7 +188,7 @@ export class Game {
     this.runners = new Runners(options.spawnRunners === false ? NO_PENANCE : runnerCounts(options.wave));
     const healerTotals = healerCounts(options.wave);
     this.healers = new Healers(options.spawnHealers === false ? { ...healerTotals, ...NO_PENANCE } : healerTotals);
-    this.spawnLogs();
+    this.ground.restock("logs", this.layout.logSpawns);
     this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
     this.announce(`---- Wave: ${options.wave} ----`);
   }
@@ -305,7 +308,7 @@ export class Game {
       if (this.allPenanceDead() && this.failedOn === null) {
         this.waveEndTick ??= this.ticks;
       }
-      this.spawnLogs();
+      this.ground.restock("logs", this.layout.logSpawns);
       this.runners.spawnIfRoom(this);
       this.healers.spawnIfRoom(this);
       this.combat.fighter.spawnIfRoom(this);
@@ -363,13 +366,5 @@ export class Game {
 
   private npcsBySpawn(): (Runner | Healer)[] {
     return npcsBySpawn(this.runners.list, this.healers.list);
-  }
-
-  private spawnLogs(): void {
-    for (const spawn of this.layout.logSpawns) {
-      if (!this.ground.at(spawn).some((item) => item.kind === "logs")) {
-        this.ground.add({ kind: "logs", tile: spawn, good: false });
-      }
-    }
   }
 }
