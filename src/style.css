@@ -295,6 +295,10 @@ summary {
   display: none;
 }
 
+.panel__check[hidden] {
+  display: none;
+}
+
 .interfaces {
   display: inline-flex;
   gap: 6px;

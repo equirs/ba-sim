@@ -154,6 +154,13 @@ describe("sandbox", () => {
     });
   });
 
+  it("reads whether a defender script uses the jogre bones kit", () => {
+    const kit = defenderOnly("yield* d.wait();").replace('waves: [1],', "waves: [1], bonesKit: true,");
+    expect(sandbox.script(kit)).toMatchObject({ bonesKit: true });
+    expect(sandbox.script(defenderOnly("yield* d.wait();"))).not.toHaveProperty("bonesKit");
+    expect(() => sandbox.script(kit.replace("bonesKit: true", 'bonesKit: "yes"'))).toThrow(/bonesKit/);
+  });
+
   it("bridges every member of the script API", () => {
     const hostOnly = ["constructor", "operate", "waitFor", "notes", "dueCalls"];
     const members = (type: { prototype: object }, prefix = "") =>

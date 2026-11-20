@@ -784,6 +784,8 @@ interface ScriptInfoBase<P extends Params> {
 
 export interface DefenderScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {
   readonly role: "defender";
+  /** Whether the script can use the jogre bones kit, which the team panel then offers to bring. */
+  readonly bonesKit?: boolean;
   /** Plays the wave with the API, given the parameter values. Write it as a generator method, e.g. `*run(d) {}`. */
   run(d: DefenderApi, values: ParamValues<P>): ScriptSteps;
 }

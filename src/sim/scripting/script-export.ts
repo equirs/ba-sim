@@ -41,6 +41,7 @@ export function scriptSource(replay: ScriptedGame, seat: Seat, log: CommandLog):
     `  name: ${JSON.stringify(`Recorded ${name}, seed ${options.seed}`)},`,
     `  role: ${JSON.stringify(SEAT_ROLES[seat])},`,
     `  waves: [${options.wave}],`,
+    ...(defender && options.bonesKit === true ? [`  bonesKit: true,`] : []),
     `  *run(d) {`,
     ...body.map((line) => `    ${line}`),
     `  },`,

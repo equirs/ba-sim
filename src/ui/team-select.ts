@@ -22,10 +22,11 @@ export interface TeamContext {
 /**
  * The script picker for each seat of the scroll order, which a preset fills in. A seat lists the scripts for its role,
  * the wave's first, and plays idle without one. Picking a script for another wave picks its wave. Picks are saved by
- * seat, and apply on restart.
+ * seat, and apply on restart. A defender script that uses the jogre bones kit shows the kit's checkbox under it.
  */
 export class TeamSelect {
   private readonly rows: HTMLElement;
+  private readonly bonesKit: HTMLElement;
   private readonly store: PickStore;
   private readonly params: ParamStore;
   private picks: Picks = {};
@@ -37,6 +38,7 @@ export class TeamSelect {
     storage: Storage | null,
   ) {
     this.rows = required(root, "[data-team=seats]");
+    this.bonesKit = required(root, "[data-team=bones-kit]");
     this.store = new PickStore(storage);
     this.params = new ParamStore(storage);
   }
@@ -70,7 +72,15 @@ export class TeamSelect {
   /** Lists the seats of the scroll order with the scripts that fit each. */
   show(): void {
     const order = this.context.order();
-    this.rows.replaceChildren(...seatsOf(order).flatMap((seat) => [this.row(order, seat), ...this.paramFields(seat)]));
+    const defender = this.pickedScript("defender");
+    // a hidden checkbox is disabled, so its check doesn't apply
+    const offersKit = defender?.role === "defender" && defender.bonesKit === true;
+    this.bonesKit.hidden = !offersKit;
+    required<HTMLInputElement>(this.bonesKit, "input").disabled = !offersKit;
+    const kit = (seat: Seat) => (seat === "defender" ? [this.bonesKit] : []);
+    this.rows.replaceChildren(
+      ...seatsOf(order).flatMap((seat) => [this.row(order, seat), ...this.paramFields(seat), ...kit(seat)]),
+    );
   }
 
   /** Picks the script with the id for the seat, or idle for an empty id. */

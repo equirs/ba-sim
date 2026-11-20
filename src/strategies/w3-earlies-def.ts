@@ -200,6 +200,7 @@ export default defenderScript({
   name: "W3 earlies def",
   role: "defender",
   waves: [3],
+  bonesKit: true,
   *run(d) {
     d.keepCalling();
     yield* d.stock();

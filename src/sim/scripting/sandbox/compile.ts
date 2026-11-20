@@ -9,6 +9,7 @@ export interface ScriptMetadata {
   readonly role: (typeof ROLES)[number];
   readonly waves: readonly number[];
   readonly params: Params;
+  readonly bonesKit?: boolean;
 }
 
 /** Compiles a TypeScript script module to CommonJS, which both the sandbox and the dev build's native loader run. */
@@ -25,6 +26,7 @@ const RULES: readonly (readonly [string, (info: Fields) => boolean])[] = [
   [`a role (${ROLES.join(", ")})`, (info) => ROLES.includes(info.role as ScriptMetadata["role"])],
   ["waves from 1 to 10", (info) => Array.isArray(info.waves) && info.waves.every((wave) => isInRange(wave, 1, 10))],
   ["params, if any", (info) => info.params === undefined || isParams(info.params)],
+  ["bonesKit true or false, if given", (info) => info.bonesKit === undefined || typeof info.bonesKit === "boolean"],
 ];
 
 /** Returns the metadata of a script's default export, or throws if it isn't a script info. */
@@ -40,8 +42,9 @@ export function checkMetadata(value: unknown): ScriptMetadata {
     role,
     waves,
     params = {},
+    bonesKit,
   } = info as unknown as Omit<ScriptMetadata, "params"> & { readonly params?: Params };
-  return { id, name, role, waves, params };
+  return { id, name, role, waves, params, ...(bonesKit === true ? { bonesKit } : {}) };
 }
 
 function isParams(value: unknown): value is Params {

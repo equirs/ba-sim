@@ -65,6 +65,7 @@ describe("scriptSource", () => {
       { ...OPTIONS, bonesKit: true },
     ).source.split("\n");
     expect(lines).toEqual(expect.arrayContaining(['    yield* d.send(...d.clicks.use("tinderbox", "jogre-bones"));']));
+    expect(lines).toContain("  bonesKit: true,");
   });
 
   it("exports a script the Scripts view can add, which clicks the same", () => {

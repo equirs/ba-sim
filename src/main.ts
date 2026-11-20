@@ -66,7 +66,6 @@ const interacted = new InteractedTarget();
 persistSettings(side, storage);
 bindClientSize(side, view);
 
-presets.showPreset();
 const team = new TeamSelect(
   side,
   library,

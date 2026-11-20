@@ -12,8 +12,6 @@ export interface SeatScript<Info> {
 export interface Preset {
   readonly name: string;
   readonly wave: number;
-  /** Tells the whole team what each player does. */
-  readonly summary: string;
   readonly scrollOrder: ScrollOrder;
   /** Seats left out stay empty. */
   readonly seats: Partial<Record<Seat, SeatScript<ScriptInfo>>>;

@@ -205,6 +205,11 @@ function numberSetting(input: HTMLInputElement, fallback: number): number {
   return input.matches(":disabled") || !Number.isFinite(value) ? fallback : value;
 }
 
+// a disabled checkbox's check doesn't apply, e.g. the bones kit's without a defender script that uses it
+function checkedIfEnabled(input: HTMLInputElement): boolean {
+  return input.checked && !input.disabled;
+}
+
 function syncPluginSettings(pluginSwitch: HTMLInputElement): void {
   const settings = pluginSwitch.closest(".plugin")?.querySelector("fieldset");
   if (settings) {
@@ -217,7 +222,7 @@ export function readOptions(root: HTMLElement): GameOptions {
     wave: Number(required<HTMLSelectElement>(root, "[data-setting=wave]").value),
     seed: readSeed(required<HTMLInputElement>(root, "[data-setting=seed]")),
     hammerEquipped: required<HTMLInputElement>(root, "[data-setting=hammer]").checked,
-    bonesKit: required<HTMLInputElement>(root, "[data-setting=bones-kit]").checked,
+    bonesKit: checkedIfEnabled(required<HTMLInputElement>(root, "[data-setting=bones-kit]")),
     ...forcingKit(required<HTMLSelectElement>(root, "[data-setting=forcing-kit]").value),
     ...attackerLoadouts(required<HTMLInputElement>(root, "[data-setting=attacker-loadouts]").value),
     attackersPotted: required<HTMLInputElement>(root, "[data-setting=attackers-potted]").checked,
