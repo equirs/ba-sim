@@ -39,10 +39,10 @@ describe("egg flight path", () => {
     expect(eggPlace(flight, atCycle(411), flat)).toBeNull();
   });
 
-  it("leaves the launcher climbing and comes down on the target", () => {
+  it("leaves half a tile toward the target, climbing, and comes down on the target", () => {
     const flight = shot(target(tile(40, 36)));
     const first = eggPlace(flight, atCycle(351), flat)!;
-    expect(first).toMatchObject({ x: 40.5, y: 34.5 });
+    expect(first).toMatchObject({ x: 40.5, y: 35 });
     expect(first.velocity.height).toBeGreaterThan(0);
     const last = eggPlace(flight, atCycle(410), flat)!;
     expect(last.x).toBeCloseTo(40.5, 1);

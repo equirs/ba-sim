@@ -32,6 +32,7 @@ import { capsule } from "./stand-ins";
 import { EggHits } from "./egg-hits";
 import { EggMeshes } from "./egg-meshes";
 import { SprayPuffs } from "./spray-puffs";
+import { ProjectileMeshes } from "./projectile-meshes";
 import type { Terrain } from "./terrain";
 import { UnitPoses } from "./unit-poses";
 
@@ -87,6 +88,7 @@ export class Units {
   private readonly turning = new ActorTurning();
   private readonly puffs: SprayPuffs;
   private readonly eggs: EggMeshes;
+  private readonly projectiles: ProjectileMeshes;
   private readonly eggHits: EggHits;
   private readonly combat: CombatNpcMeshes;
 
@@ -95,8 +97,9 @@ export class Units {
     this.puffs = new SprayPuffs(models, animations);
     this.combat = new CombatNpcMeshes(models, animations);
     this.eggs = new EggMeshes(models, animations);
+    this.projectiles = new ProjectileMeshes(models, animations);
     this.eggHits = new EggHits(models, animations);
-    this.group.add(this.puffs.group, this.eggs.group, this.eggHits.group, this.combat.group);
+    this.group.add(this.puffs.group, this.eggs.group, this.projectiles.group, this.eggHits.group, this.combat.group);
     this.healers = new Pool(this.group, () => {
       if (healer === undefined) {
         return capsule(0.3, HEALER_HEIGHT, PALETTE.healer);
@@ -164,6 +167,7 @@ export class Units {
       new Map(healers.filter(({ body }) => body.visible).map(({ healer, body }) => [healer, body])),
     );
     this.eggs.update(game, frame.progress, frame.terrain);
+    this.projectiles.update(game, frame.progress, frame.terrain);
     this.combat.update(game, frame.progress, frame.terrain, { stacks, hideDeadNpcs: frame.hideDeadNpcs });
     this.bodies = new Map<OverheadNpc, Mesh>([...bodies, ...this.combat.bodies]);
     this.bodies.forEach((body, npc) => {

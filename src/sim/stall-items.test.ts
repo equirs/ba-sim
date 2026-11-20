@@ -38,6 +38,7 @@ describe("stall items", () => {
     const preach = main();
     expect(preach.stallFrom({ type: "preach", slot: preach.slot("book-of-egg") })).toBe(6);
     expect(drink.player.inventory.count("shrink-me-quick")).toBe(1);
+    expect(drink.player.animation).toEqual({ kind: "shrink", tick: drink.game.ticks });
   });
 
   it("plays the worn cape's emote, with a cape worn on the same tick first", () => {

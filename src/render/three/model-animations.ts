@@ -14,6 +14,7 @@ export type ClipName =
   | "repair"
   | "stock"
   | "emote"
+  | "shrink"
   | "reach"
   | "low-alch"
   | "high-alch"

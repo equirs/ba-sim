@@ -1,3 +1,5 @@
+import type { ActionAnimation } from "./player";
+
 /**
  * An action the scroller uses to stall the wave's spawn checks, call changes and cannon events. It always runs its full
  * length, since nothing breaks it.
@@ -8,6 +10,8 @@ export interface Stall {
   readonly cape?: true;
   /** Whether the player walks on to their destination afterward. */
   readonly keepsDestination?: true;
+  /** The animation the player plays, where the sim draws one. */
+  readonly animation?: ActionAnimation;
 }
 
 // "in combat" stalls work during combat, and "after the HP bar is gone" means 5s after combat
@@ -44,7 +48,7 @@ const STALL_TABLE = {
   "mind-shield": { ticks: 1, keepsDestination: true }, // in combat
   commorb: { ticks: 2, keepsDestination: true },
   "nuffs-study": { ticks: 2, keepsDestination: true }, // in combat
-  shrink: { ticks: 3, keepsDestination: true }, // in combat
+  shrink: { ticks: 3, keepsDestination: true, animation: "shrink" }, // in combat
   "book-of-egg": { ticks: 6 }, // in combat
   "uri-emote": { ticks: 13 }, // unverified length
   "fetch-rock": { ticks: 18 }, // interface first; after the HP bar is gone

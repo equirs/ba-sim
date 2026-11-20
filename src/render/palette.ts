@@ -30,6 +30,7 @@ export const PALETTE = {
   eggRed: "#d8352a",
   eggGreen: "#58c23a",
   eggBlue: "#3a7fd8",
+  projectile: "#e8e4d0",
   goodFood: "#3fd46b",
   badFood: "#ff4d4d",
   trap: "#c9b48a",

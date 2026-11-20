@@ -15,7 +15,8 @@ import { categoryOf, defaultStyle, type WeaponCategory } from "./combat/weapons"
 /** An action animation, which teammates see too. A reach is a pickup from an adjacent tile. */
 export type PlayerAnimation = { readonly kind: ActionAnimation; readonly tick: number };
 
-type ActionAnimation = "stock" | "repair" | "emote" | "reach" | "low-alch" | "high-alch" | "shoot" | "attack" | "spec";
+export type ActionAnimation =
+  "stock" | "repair" | "emote" | "shrink" | "reach" | "low-alch" | "high-alch" | "shoot" | "attack" | "spec";
 
 // the client plays these over the player's movement, so a step doesn't end them
 const PLAYS_WHILE_MOVING: ReadonlySet<ActionAnimation> = new Set(["low-alch", "high-alch"]);

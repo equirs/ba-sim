@@ -28,6 +28,7 @@ import { tickCombatNpc } from "./combat-npcs/combat-ai";
 import type { CombatKind } from "./combat-npcs/combat-npc";
 import { EggDrops } from "./cannon/egg-drops";
 import { addStartingItems } from "./starting-items";
+import type { Projectile } from "./projectiles";
 import { combatGroups, type CombatNpcs } from "./combat-npcs/combat-npcs";
 import { HeldDeathMessages, type DeathMessage } from "./death-messages";
 import { npcsBySpawn } from "./npc-order";
@@ -125,6 +126,8 @@ export class Game {
   #callChangedOn = 0;
   /** The players' hits on their way to fighters and rangers. */
   readonly attacks: AttackHits;
+  /** The attacks' projectiles, which the views draw. */
+  readonly projectiles: Projectile[] = [];
   /** The tick the calls last changed, which the wave's start counts as. */
   get callChangedOn(): number {
     return this.#callChangedOn;

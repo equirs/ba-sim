@@ -9,6 +9,13 @@ import { GEAR } from "./gear";
 import { dealtDamage } from "./attack-hits";
 import { gainXp } from "./xp";
 import {
+  arrowProjectile,
+  darkBowProjectiles,
+  dartProjectile,
+  msbSpecProjectiles,
+  venatorProjectiles,
+} from "../projectiles";
+import {
   combatLevels,
   meleeRolls,
   npcDefenceRoll,
@@ -107,40 +114,45 @@ function useSpec(game: Game, player: Player, weapon: WeaponKind): boolean {
 
 function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const { equipment } = player;
+  const arrow = equipment.ammo!;
   const levels = combatLevels(player.drunk);
   const rolls = rangedRolls(equipment.bonuses, style, equipment.voidSet, levels);
   const distance = chebyshev(player.position, npc.position);
+  const shot = { from: player.position, target: npc, distance, tick: game.ticks };
   // the venator's arrow takes a tick from any distance in its range (logs: about 150 shots)
   const delay = weapon === "venator-bow" ? 1 : bowDelay(distance);
   if (weapon === "dark-bow") {
     const delays = [delay, darkBowSecondDelay(distance)].slice(0, equipment.useAmmo(2));
+    game.projectiles.push(...darkBowProjectiles(arrow, shot, delays.length));
     return delays.map((arrowDelay) => ({ npc, damage: darkBowRoll(game, rolls, npc, spec), delay: arrowDelay }));
   }
   if (spec) {
     // both arrows land on the tick of a normal shot's hit (log: one spec, from 1 tile)
-    const snapshot = snapshotRolls(rolls, GEAR[equipment.ammo!].bonuses?.rangedStrength ?? 0, levels.ranged);
-    return [0, 1].slice(0, equipment.useAmmo(2)).map(() => ({ npc, damage: roll(game, snapshot, npc), delay }));
+    const snapshot = snapshotRolls(rolls, GEAR[arrow].bonuses?.rangedStrength ?? 0, levels.ranged);
+    const arrows = equipment.useAmmo(2);
+    game.projectiles.push(...msbSpecProjectiles(shot, arrows));
+    return Array.from({ length: arrows }, () => ({ npc, damage: roll(game, snapshot, npc), delay }));
   }
   equipment.useAmmo(1);
   const primary = { npc, damage: roll(game, rolls, npc), delay };
   if (weapon !== "venator-bow") {
+    game.projectiles.push(arrowProjectile(arrow, shot));
     return [primary];
   }
   const bounce = { attackRoll: rolls.attackRoll, maxHit: Math.floor((rolls.maxHit * 2) / 3) };
+  const targets = bounceTargets(game, npc);
+  game.projectiles.push(...venatorProjectiles(shot, targets));
   // the first bounce lands with the hit, and the second a tick later (logs: 8 of 8)
   return [
     primary,
-    ...bounceTargets(game, npc).map((target, i) => ({
-      npc: target,
-      damage: roll(game, bounce, target),
-      delay: delay + i,
-    })),
+    ...targets.map((target, i) => ({ npc: target, damage: roll(game, bounce, target), delay: delay + i })),
   ];
 }
 
 // the blowpipe's dart, whose damage never lands since it answers no call. Its spec lands a tick later from 4 or 5 tiles.
-function throwDart({ player, npc, spec }: Attack): Swing[] {
+function throwDart({ game, player, npc, spec }: Attack): Swing[] {
   const distance = chebyshev(player.position, npc.position);
+  game.projectiles.push(dartProjectile({ from: player.position, target: npc, distance, tick: game.ticks }));
   const delay = spec && (distance === 4 || distance === 5) ? 2 : 1 + Math.floor(distance / 6);
   return [{ npc, damage: 0, delay }];
 }

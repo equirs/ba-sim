@@ -7,6 +7,7 @@ import { targetTile } from "../sim/interactions";
 import { Camera, type Point } from "./camera";
 import { tileTargets } from "./click-targets";
 import { eggPlace } from "./egg-flights";
+import { projectilePlace } from "./projectile-path";
 import { paintCombatNpcs } from "./combat-npc-painter";
 import { hidesDead } from "./entity-hider";
 import { paintHealers } from "./healer-painter";
@@ -37,6 +38,8 @@ import type {
 // how much each mouse wheel notch zooms the top-down view
 const ZOOM_STEP = 1.1;
 
+// a projectile's drawn length, in tiles
+const PROJECTILE_LENGTH = 0.4;
 // the size of an egg in flight, in tiles
 const EGG_RADIUS = 0.25;
 const EGG_FILLS: Record<EggColor, string> = { red: PALETTE.eggRed, green: PALETTE.eggGreen, blue: PALETTE.eggBlue };
@@ -104,6 +107,7 @@ export class CanvasRenderer implements GameView {
     paintHealers(ctx, camera, { ...frame, healerInfo: options });
     paintCombatNpcs(ctx, camera, game, { progress: frame.progress, hideDeadNpcs: options.hideDeadNpcs });
     this.drawEggs(game, frame.progress);
+    this.drawProjectiles(game, frame.progress);
   }
 
   private outlineTrueTiles(game: Game, player: Player): void {
@@ -130,6 +134,26 @@ export class CanvasRenderer implements GameView {
         ctx.beginPath();
         ctx.arc(x, y, camera.tileSize * EGG_RADIUS, 0, 2 * Math.PI);
         ctx.fill();
+      }
+    }
+  }
+
+  // a short line along each projectile's heading
+  private drawProjectiles(game: Game, progress: number): void {
+    const { ctx, camera } = this;
+    ctx.strokeStyle = PALETTE.projectile;
+    ctx.lineWidth = 2;
+    for (const projectile of game.projectiles) {
+      const place = projectilePlace(projectile, { tick: game.ticks, progress }, () => 0);
+      if (place !== null) {
+        const { x, y } = place.velocity;
+        const scale = PROJECTILE_LENGTH / (Math.hypot(x, y) || 1);
+        const head = camera.toScreen(place);
+        const tail = camera.toScreen({ x: place.x - x * scale, y: place.y - y * scale });
+        ctx.beginPath();
+        ctx.moveTo(tail.x, tail.y);
+        ctx.lineTo(head.x, head.y);
+        ctx.stroke();
       }
     }
   }

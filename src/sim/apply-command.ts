@@ -23,6 +23,10 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
     player.interaction = null;
   }
   player.activity = { kind: "stall", finishesOn: game.ticks + ticks - 1 };
+  const { animation } = STALLS[name];
+  if (animation !== undefined) {
+    player.animation = { kind: animation, tick: game.ticks };
+  }
   if (scroller) {
     game.scrollerStall = name;
     game.schedule.closeInterface();

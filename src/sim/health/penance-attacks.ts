@@ -4,6 +4,7 @@ import type { Game } from "../game";
 import type { Player } from "../player";
 import { chebyshev } from "../tile";
 import { playerDefenceRoll } from "./defence";
+import { arrowProjectile } from "../projectiles";
 
 interface PenanceStats {
   /** The attack level of fighters and the ranged level of rangers, by wave. */
@@ -28,6 +29,12 @@ export function attackPlayer(game: Game, npc: CombatNpc, player: Player): void {
   const defenceRoll = playerDefenceRoll(game, player, npc.kind === "fighter" ? "crush" : "ranged");
   const rng = game.penanceHitRng;
   const amount = rollsHit(rng, attackRoll, defenceRoll) ? rollDamage(rng, maxHit[wave]!) : 0;
-  const delay = npc.kind === "fighter" ? 0 : 1 + Math.floor((3 + chebyshev(npc.position, player.position)) / 6);
+  const distance = chebyshev(npc.position, player.position);
+  const delay = npc.kind === "fighter" ? 0 : 1 + Math.floor((3 + distance) / 6);
+  if (npc.kind === "ranger") {
+    game.projectiles.push(
+      arrowProjectile("ranger-arrow", { from: npc.position, target: player, distance, tick: game.ticks }),
+    );
+  }
   player.health.queue({ amount, landsOn: game.ticks + delay, style: "damage" });
 }
