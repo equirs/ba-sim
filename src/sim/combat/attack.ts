@@ -86,7 +86,7 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
     gainXp(game, player, Math.min(dealtDamage({ damage, correct }), hit.hitpoints), style);
   }
   if (!correct) {
-    player.health.queue({ amount: WRONG_STYLE_RECOIL, landsOn: game.ticks + 1, style: "damage" });
+    player.health.queue({ amount: WRONG_STYLE_RECOIL, landsOn: game.ticks + 1, style: "damage", combat: true });
   }
   player.attackReadyOn = game.ticks + attackSpeed(weapon, style);
   player.animation = { kind: attack.spec ? "spec" : "attack", tick: game.ticks };

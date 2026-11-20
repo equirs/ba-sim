@@ -5,6 +5,8 @@ import { PlayerPoison } from "./poison";
 export const PLAYER_HITPOINTS = 99;
 // natural regen heals 1 every 100 ticks, on a timer each player brings into the wave (logs)
 export const REGEN_INTERVAL = 100;
+// how long a combat hit keeps the player in combat, as OSRS's combat timer (user)
+const COMBAT_TICKS = 8;
 
 /** A hit on its way to a player, which shows on the tick it lands. */
 export interface PendingPlayerHit {
@@ -13,6 +15,8 @@ export interface PendingPlayerHit {
   readonly style: HitStyle;
   /** A locator orb's splat, which doesn't break the scroller's interface like other splats. */
   readonly fromOrb?: true;
+  /** A penance attack's or wrong-style recoil's hit, which puts the player in combat (logs, user). Poison doesn't. */
+  readonly combat?: true;
 }
 
 /** A player's hitpoints, poison and the splats they took. */
@@ -25,6 +29,8 @@ export class PlayerHealth {
   /** The tick the player's hitpoints ran out. */
   diedOn: number | null = null;
   private pending: PendingPlayerHit[] = [];
+  // the tick a combat hit last landed
+  private combatHitOn: number | null = null;
 
   /** Takes the tick of the wave the regen timer first heals on, from 1 to 100. */
   constructor(private readonly firstRegenOn: number) {}
@@ -35,6 +41,16 @@ export class PlayerHealth {
 
   queue(hit: PendingPlayerHit): void {
     this.pending.push(hit);
+  }
+
+  /** Returns whether a combat hit landed in the last 8 ticks, which blocks emotes and other peaceful stalls. */
+  inCombat(tick: number): boolean {
+    return this.combatHitOn !== null && tick < this.combatHitOn + COMBAT_TICKS;
+  }
+
+  /** Takes the player out of combat, as any penance death does in BA (user). */
+  leaveCombat(): void {
+    this.combatHitOn = null;
   }
 
   /** Lands the tick's hits and poison, then heals by regen. Each splat caps at the hitpoints left. Returns those landed. */
@@ -48,7 +64,10 @@ export class PlayerHealth {
     if (poison !== null) {
       due.push({ amount: poison, landsOn: tick, style: "poison" });
     }
-    for (const { amount, style } of due) {
+    for (const { amount, style, combat } of due) {
+      if (combat === true) {
+        this.combatHitOn = tick;
+      }
       const dealt = Math.min(amount, this.hitpoints);
       this.hitpoints -= dealt;
       this.hits.push({ amount: dealt, tick, hitpoints: this.hitpoints, style, by: null });

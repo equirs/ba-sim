@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { arenaLayout } from "../arena-layout";
-import { GameView } from "./game-view";
+import { GameView, PlayerView } from "./game-view";
 import type { DefenderScript, HealerScript } from "./script";
 import { ScriptedGame } from "./scripted-game";
 import waveOneDefBlock from "../../strategies/w1-def";
@@ -169,6 +169,22 @@ describe("GameView", () => {
     healer.target = { kind: "player", player: game.defender };
     game.defender.position = tile(46, 40);
     expect(new GameView(game).healers[0]!.nextPosition).toEqual(tile(44, 40));
+  });
+});
+
+describe("PlayerView", () => {
+  it("is in combat while a stall sent now would be refused, up to 8 ticks after a combat hit", () => {
+    const { game } = testGame();
+    const me = new PlayerView(game, game.defender, 5);
+    game.defender.health.queue({ amount: 0, landsOn: game.ticks + 1, style: "damage", combat: true });
+    game.tick();
+    expect(me.inCombat).toBe(true);
+    for (let i = 0; i < 6; i++) {
+      game.tick();
+    }
+    expect(me.inCombat).toBe(true);
+    game.tick();
+    expect(me.inCombat).toBe(false);
   });
 });
 

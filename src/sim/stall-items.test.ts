@@ -67,6 +67,19 @@ describe("stall items", () => {
     expect(player.animation?.kind).toBe("skillcape");
   });
 
+  it("refuses the Skill Cape emote in combat, clearing the destination, until a penance death", () => {
+    const { game, input, player, slot, stallFrom } = main();
+    input.push({ type: "wield", slot: slot("herblore-cape") });
+    player.health.queue({ amount: 0, landsOn: game.ticks + 1, style: "damage", combat: true });
+    input.push({ type: "walk", target: tile(30, 40) });
+    game.tick();
+    expect(stallFrom({ type: "cape-emote" })).toBeLessThan(0);
+    expect(game.messages.at(-1)).toMatchObject({ text: "You can't perform that emote now.", to: player });
+    expect(player.destination).toBeNull();
+    game.penanceDied();
+    expect(stallFrom({ type: "cape-emote" })).toBe(14);
+  });
+
   it("plays no emote for another cape's abstract stall", () => {
     const { player, stallFrom } = main();
     expect(stallFrom({ type: "stall", stall: "crafting-cape" })).toBe(13);

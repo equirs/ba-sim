@@ -158,11 +158,11 @@ export class GameView implements BaSim.GameView {
     if (member === undefined) {
       throw new Error(`No player in slot ${slot}`);
     }
-    return viewTeammate(member);
+    return viewTeammate(this.#game, member);
   }
 
   players(role: Role): TeammateView[] {
-    return this.#team.filter((member) => member.role === role).map(viewTeammate);
+    return this.#team.filter((member) => member.role === role).map((member) => viewTeammate(this.#game, member));
   }
 
   isWalkable(at: Tile): boolean {
@@ -195,6 +195,10 @@ export class PlayerView implements BaSim.PlayerView {
 
   get poisoned(): boolean {
     return this.#player.health.poison.active;
+  }
+
+  get inCombat(): boolean {
+    return inCombat(this.#game, this.#player);
   }
 
   get slot(): Slot {
@@ -271,7 +275,12 @@ function playerSplats({ health }: Player): BaSim.PlayerHitsplatView[] {
   return health.hits.map(({ amount, tick, style }) => ({ damage: amount, landedOn: tick, poison: style === "poison" }));
 }
 
-function viewTeammate({ slot, role, name, player }: TeamMember): TeammateView {
+// a stall sent now is checked as the next tick starts
+function inCombat(game: Game, player: Player): boolean {
+  return player.health.inCombat(game.ticks + 1);
+}
+
+function viewTeammate(game: Game, { slot, role, name, player }: TeamMember): TeammateView {
   const { destination } = player;
   return {
     slot,
@@ -283,6 +292,7 @@ function viewTeammate({ slot, role, name, player }: TeamMember): TeammateView {
     hitsplats: playerSplats(player),
     hitpoints: player.health.hitpoints,
     poisoned: player.health.poison.active,
+    inCombat: inCombat(game, player),
   };
 }
 

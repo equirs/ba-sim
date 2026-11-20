@@ -13,6 +13,10 @@ import { notePhasing } from "./phasing";
 import type { Player } from "./player";
 import { drinkPotion } from "./potions";
 import { NO_SKILLCAPE, stallOfClick } from "./stall-items";
+import { blockedInCombat } from "./stalls";
+
+// the refusal of an emote in combat (logs); the commorb's and pet rock's are assumed the same
+const IN_COMBAT = "You can't perform that emote now.";
 
 const AT_ONCE: ReadonlySet<Command["type"]> = new Set([
   "drop",
@@ -122,7 +126,12 @@ function readCommand(game: Game, player: Player, command: Command, scroller: boo
 // applies an at-once click of a player who isn't busy. A stall freezes the player at once, so later clicks are dropped.
 function applyFreeClick(game: Game, player: Player, command: Command, scroller: boolean): void {
   const stall = stallOfClick(player, command);
-  if (stall !== null) {
+  if (stall !== null && blockedInCombat(stall) && player.health.inCombat(game.ticks)) {
+    // refused, but the click still clears the destination
+    player.stop();
+    player.interaction = null;
+    game.message(IN_COMBAT, player);
+  } else if (stall !== null) {
     if (command.type === "wield") {
       applyCommand(game, player, command);
     }

@@ -93,6 +93,7 @@ export const PLAYER_MEMBERS = {
   "me.hitsplats": "get",
   "me.hitpoints": "get",
   "me.poisoned": "get",
+  "me.inCombat": "get",
   "me.xpDrops": "get",
   "me.count": "read",
   "me.styleFor": "read",

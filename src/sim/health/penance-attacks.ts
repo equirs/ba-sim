@@ -36,5 +36,5 @@ export function attackPlayer(game: Game, npc: CombatNpc, player: Player): void {
       arrowProjectile("ranger-arrow", { from: npc.position, target: player, distance, tick: game.ticks }),
     );
   }
-  player.health.queue({ amount, landsOn: game.ticks + delay, style: "damage" });
+  player.health.queue({ amount, landsOn: game.ticks + delay, style: "damage", combat: true });
 }

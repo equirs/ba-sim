@@ -70,6 +70,8 @@ export interface TeammateView {
   readonly hitsplats: readonly PlayerHitsplatView[];
   readonly hitpoints: number;
   readonly poisoned: boolean;
+  /** Whether combat refuses the player's skillcape emote or other peaceful stall sent now, as `me.inCombat`. */
+  readonly inCombat: boolean;
 }
 
 /**
@@ -232,6 +234,17 @@ export interface PlayerView {
   readonly hitpoints: number;
   /** Whether a penance healer's poison is still hitting the player. */
   readonly poisoned: boolean;
+  /**
+   * Whether combat refuses a skillcape emote, the Uri transform, the commorb or a pet rock stall sent now: a fighter's
+   * or ranger's hit, or a wrong-style recoil, landed in the last 8 ticks, and no penance has died since.
+   *
+   * @example
+   * ```ts
+   * yield* d.waitUntil(() => !d.me.inCombat);
+   * yield* d.stall("strength-cape");
+   * ```
+   */
+  readonly inCombat: boolean;
   /** The player's XP drops, oldest first. A drop equal to the target's hitpoints means the hit kills it. */
   readonly xpDrops: readonly XpDropView[];
   /**

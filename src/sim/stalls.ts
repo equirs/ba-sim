@@ -10,11 +10,13 @@ export interface Stall {
   readonly cape?: true;
   /** Whether the player walks on to their destination afterward. */
   readonly keepsDestination?: true;
+  /** Whether combat blocks it, as it does skillcape emotes (user). */
+  readonly outOfCombat?: true;
   /** The animation the player plays, where the sim draws one. */
   readonly animation?: ActionAnimation;
 }
 
-// "in combat" stalls work during combat, and "after the HP bar is gone" means 5s after combat
+// "in combat" marks stalls that work during combat
 // after a bank pin stall, enter the pin correctly and relog to reset the counter and avoid a 10 minute lock
 const STALL_TABLE = {
   "achievement-cape": { ticks: 32, cape: true }, // needs 2 clear tiles south of the player
@@ -47,14 +49,14 @@ const STALL_TABLE = {
   "thieving-cape": { ticks: 5, cape: true },
   "mind-shield": { ticks: 1, keepsDestination: true }, // in combat
   "elemental-shield": { ticks: 1, keepsDestination: true }, // in combat
-  commorb: { ticks: 2, keepsDestination: true },
+  commorb: { ticks: 2, keepsDestination: true, outOfCombat: true },
   "nuffs-study": { ticks: 2 }, // in combat
   shrink: { ticks: 3, keepsDestination: true, animation: "shrink" }, // in combat
   "book-of-egg": { ticks: 6, animation: "preach" }, // in combat
-  "uri-emote": { ticks: 13, animation: "uri" },
-  "fetch-rock": { ticks: 18 }, // interface first; after the HP bar is gone
-  "stay-rock": { ticks: 17 }, // interface first; after the HP bar is gone
-  "stroke-rock": { ticks: 5 }, // interface first; after the HP bar is gone
+  "uri-emote": { ticks: 13, animation: "uri", outOfCombat: true },
+  "fetch-rock": { ticks: 18, outOfCombat: true }, // interface first
+  "stay-rock": { ticks: 17, outOfCombat: true }, // interface first
+  "stroke-rock": { ticks: 5, outOfCombat: true }, // interface first
   "wrong-pin-2x": { ticks: 20, keepsDestination: true }, // interface first; in combat
   "wrong-pin-3x": { ticks: 30, keepsDestination: true }, // interface first; in combat
 } as const satisfies Record<string, Stall>;
@@ -62,6 +64,12 @@ const STALL_TABLE = {
 export type StallName = keyof typeof STALL_TABLE;
 
 export const STALLS: Readonly<Record<StallName, Stall>> = STALL_TABLE;
+
+/** Returns whether combat blocks the stall: every skillcape emote, and the others marked. */
+export function blockedInCombat(name: StallName): boolean {
+  const stall: Stall = STALLS[name];
+  return stall.cape === true || stall.outOfCombat === true;
+}
 
 /** Returns how many ticks the stall lasts for the player, who may be moving. */
 export function stallTicks(name: StallName, moving: boolean): number {

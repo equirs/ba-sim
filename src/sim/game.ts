@@ -245,9 +245,10 @@ export class Game {
     this.messages.push({ tick: this.ticks, text, to: null, from: player });
   }
 
-  /** Breaks the scroller's open interface, as every penance death does (user). */
+  /** Breaks the scroller's open interface and takes every player out of combat, as every penance death does (user). */
   penanceDied(): void {
     this.schedule.breakInterface();
+    this.participants.forEach(({ player }) => player.health.leaveCombat());
   }
 
   /** Sends a penance death message written for the tick it shows on, which is the end of any stall or interface. */

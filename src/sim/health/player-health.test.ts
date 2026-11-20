@@ -12,6 +12,21 @@ describe("player health", () => {
     expect(health.diedOn).toBe(2);
   });
 
+  it("stays in combat for 8 ticks after a combat hit, until a penance death, but not after other splats", () => {
+    const health = new PlayerHealth(100);
+    health.queue({ amount: 0, landsOn: 1, style: "damage", combat: true });
+    health.queue({ amount: 5, landsOn: 20, style: "damage" });
+    for (let tick = 1; tick <= 20; tick++) {
+      health.land(tick);
+    }
+    expect([health.inCombat(1), health.inCombat(8), health.inCombat(9)]).toEqual([true, true, false]);
+    expect(health.inCombat(20)).toBe(false);
+    health.queue({ amount: 0, landsOn: 21, style: "damage", combat: true });
+    health.land(21);
+    health.leaveCombat();
+    expect(health.inCombat(22)).toBe(false);
+  });
+
   it("splats a miss as 0", () => {
     const health = new PlayerHealth(100);
     health.queue({ amount: 0, landsOn: 1, style: "damage" });
