@@ -60,16 +60,18 @@ export class AttackerLoadouts {
     if (helm === null || body === null) {
       return null;
     }
-    const cape = capeName(equipment);
-    const neck = neckName(equipment);
-    if (cape !== null) {
+    if (capeName(equipment) !== null) {
       // so the emote shows from its first tick
       this.emoteFor(equipment);
       this.graphicFor(equipment);
     }
-    const head = neck === null ? `head-${helm}` : `head-${helm}-${neck}`;
-    const extras = [cape === null ? null : `cape-${cape}`, neck === null ? null : `neck-${neck}`];
-    return this.model([`attacker-${body}`, head, ...extras.filter((file) => file !== null)]);
+    return this.model([`attacker-${body}`, ...wornParts(helm, equipment)]);
+  }
+
+  /** Returns the model of the worn helm, neck and cape preaching from the Book of Egg, whose body holds the book. */
+  preachFor(equipment: Equipment): LoadState<GearModel> {
+    const helm = helmName(equipment);
+    return helm === null ? null : this.model(["attacker-book-of-egg", ...wornParts(helm, equipment)]);
   }
 
   /** Returns the model of the worn helm, neck and cape playing the cape's emote. */
@@ -101,6 +103,15 @@ export class AttackerLoadouts {
     const model = this.models.get(key)!;
     return model === null || model === "loading" ? model : { key, model };
   }
+}
+
+// the head, cape and neck files of the worn gear
+function wornParts(helm: string, equipment: Equipment): string[] {
+  const cape = capeName(equipment);
+  const neck = neckName(equipment);
+  const head = neck === null ? `head-${helm}` : `head-${helm}-${neck}`;
+  const extras = [cape === null ? null : `cape-${cape}`, neck === null ? null : `neck-${neck}`];
+  return [head, ...extras.filter((file) => file !== null)];
 }
 
 function helmName(equipment: Equipment): string | null {

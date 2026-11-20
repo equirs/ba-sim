@@ -15,6 +15,7 @@ export type ClipName =
   | "stock"
   | "emote"
   | "shrink"
+  | "preach"
   | "skillcape"
   | "reach"
   | "low-alch"

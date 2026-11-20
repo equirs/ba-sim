@@ -69,6 +69,8 @@ export interface GameMessage {
   readonly channel?: ChatChannel;
   /** The players in render range of public chat when it was said, whose chatboxes show it. */
   readonly nearby?: readonly Player[];
+  /** Whether the game forced it over the player's head (e.g. a preach line), which only that player's chatbox shows. */
+  readonly forced?: true;
 }
 
 const NO_PENANCE = { cap: 0, total: 0 };

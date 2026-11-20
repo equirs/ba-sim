@@ -1,4 +1,5 @@
 import { applyCommand, applyStall, clickPrayer, feelOrb, readItem } from "./apply-command";
+import { preach } from "./book-of-egg";
 import { closeNuffsInterface, studyCertificate } from "./nuffs-certificate";
 import { chat } from "./chat";
 import { attackAfterMove } from "./combat/attack-target";
@@ -149,6 +150,7 @@ export function takePlayerTurn(game: Game, player: Player, commands: readonly Co
     return;
   }
   tickBones(game, player);
+  preach(game, player);
   player.spec.regenerate(game.ticks);
   if (player.activity === null && player.stallTicks === 0 && landsBeforeClicks(game, player)) {
     const pending = player.interaction;

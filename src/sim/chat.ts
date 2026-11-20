@@ -37,9 +37,12 @@ export function chat(game: Game, player: Player, channel: ChatChannel, text: str
   }
 }
 
-/** Returns whether the viewer's chatbox shows the message. Others' horn calls only show over their heads. */
+/** Returns whether the viewer's chatbox shows the message. Others' horn calls and forced chat only show over their heads. */
 export function showsInChatbox(message: GameMessage, viewer: Player): boolean {
   const { to, from, channel } = message;
+  if (message.forced === true) {
+    return from === viewer;
+  }
   if (from === undefined) {
     return to === null || to === viewer;
   }

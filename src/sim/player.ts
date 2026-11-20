@@ -21,6 +21,7 @@ export type ActionAnimation =
   | "repair"
   | "emote"
   | "shrink"
+  | "preach"
   | "skillcape"
   | "reach"
   | "low-alch"

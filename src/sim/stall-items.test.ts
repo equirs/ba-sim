@@ -5,6 +5,8 @@ import type { ItemKind } from "./items";
 import { Clicks } from "./scripting/clicks";
 import { stallClicks } from "./scripting/stall-clicks";
 import { shownNuffsInterface, TURN_OVER } from "./nuffs-certificate";
+import { PREACH_LINES } from "./book-of-egg";
+import { showsInChatbox } from "./chat";
 import { testGame } from "./test-game";
 import { tile } from "./tile";
 
@@ -40,6 +42,21 @@ describe("stall items", () => {
     expect(preach.stallFrom({ type: "preach", slot: preach.slot("book-of-egg") })).toBe(6);
     expect(drink.player.inventory.count("shrink-me-quick")).toBe(1);
     expect(drink.player.animation).toEqual({ kind: "shrink", tick: drink.game.ticks });
+  });
+
+  it("preaches the book's lines every 2 ticks, which only the preacher's chatbox shows", () => {
+    const { game, player, slot, stallFrom } = main();
+    const teammate = game.addPlayer(tile(25, 46), "attacker", new InputQueue());
+    stallFrom({ type: "preach", slot: slot("book-of-egg") });
+    const start = game.ticks;
+    expect(player.animation).toEqual({ kind: "preach", tick: start });
+    for (let i = 0; i < 6; i++) {
+      game.tick();
+    }
+    const lines = game.messages.filter(({ from }) => from === player);
+    expect(lines.map(({ tick, text }) => [tick - start, text])).toEqual(PREACH_LINES.map((text, i) => [i * 2, text]));
+    expect(lines.every((line) => showsInChatbox(line, player))).toBe(true);
+    expect(lines.some((line) => showsInChatbox(line, teammate))).toBe(false);
   });
 
   it("plays the worn cape's emote, with a cape worn on the same tick first", () => {

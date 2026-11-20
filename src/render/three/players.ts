@@ -2,11 +2,11 @@ import { type BufferGeometry, Group, type Material, Matrix4, Mesh, MeshBasicMate
 import type { Game, Role } from "../../sim/game";
 import type { ActorStacks } from "../actor-stacks";
 import type { Point } from "../camera";
-import type { Player } from "../../sim/player";
+import type { ActionAnimation, Player } from "../../sim/player";
 import { interactionActor } from "../../sim/interactions";
 import { actorAlong, positionAlong } from "../interpolate";
 import { PALETTE } from "../palette";
-import { AttackerLoadouts, type GearModel } from "./attacker-loadouts";
+import { AttackerLoadouts, type GearModel, type LoadState } from "./attacker-loadouts";
 import { StallGraphics } from "./stall-graphics";
 import {
   animatedMesh,
@@ -140,14 +140,21 @@ export class Players {
     return { key: role, geometry: this.models[name], animations: this.animations[name], role };
   }
 
-  // the model of a Skill Cape emote while it plays
+  // the model of a Skill Cape emote or preach while it plays
   private emoteModel(player: Player, ticks: number): GearModel | null {
     const action = player.animation;
-    const loaded = action?.kind === "skillcape" ? this.loadouts.emoteFor(player.equipment) : null;
+    const loaded = action === null ? null : this.emoteLoad(action.kind, player);
     const emote = loaded === "loading" ? null : loaded;
-    const clip = emote?.model.animations?.clips.skillcape;
+    const clip = action === null ? undefined : emote?.model.animations?.clips[action.kind];
     const seconds = action === null ? 0 : (ticks - action.tick) * TICK_SECONDS;
     return clip !== undefined && seconds >= 0 && seconds < clip.seconds ? emote : null;
+  }
+
+  private emoteLoad(kind: ActionAnimation, player: Player): LoadState<GearModel> {
+    if (kind === "skillcape") {
+      return this.loadouts.emoteFor(player.equipment);
+    }
+    return kind === "preach" ? this.loadouts.preachFor(player.equipment) : null;
   }
 
   private pool(worn: WornModel): Pool<Group> {
