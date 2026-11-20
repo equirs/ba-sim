@@ -12,6 +12,7 @@ import { NOTHING_INTERESTING, startInteraction } from "./interactions";
 import { isForcingItem, type ItemKind } from "./items";
 import { burnBones, useClawsOnVambraces } from "./jogre-bones";
 import type { Player } from "./player";
+import { capeStall } from "./stall-items";
 import { STALLS, stallTicks, type StallName } from "./stalls";
 import { EMOTE_STALL_TICKS } from "./timings";
 
@@ -23,7 +24,8 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
     player.interaction = null;
   }
   player.activity = { kind: "stall", finishesOn: game.ticks + ticks - 1 };
-  const { animation } = STALLS[name];
+  // a worn cape's stall plays its Skill Cape emote
+  const animation = STALLS[name].animation ?? (capeStall(player) === name ? "skillcape" : undefined);
   if (animation !== undefined) {
     player.animation = { kind: animation, tick: game.ticks };
   }

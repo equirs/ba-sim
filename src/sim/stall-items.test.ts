@@ -46,6 +46,13 @@ describe("stall items", () => {
     expect(stallFrom({ type: "wield", slot: slot("herblore-cape") }, { type: "cape-emote" })).toBe(14);
     expect(player.equipment.get("cape")?.kind).toBe("herblore-cape");
     expect(player.inventory.count("infernal-max-cape")).toBe(1);
+    expect(player.animation?.kind).toBe("skillcape");
+  });
+
+  it("plays no emote for another cape's abstract stall", () => {
+    const { player, stallFrom } = main();
+    expect(stallFrom({ type: "stall", stall: "crafting-cape" })).toBe(13);
+    expect(player.animation).toBeNull();
   });
 
   it("refuses the Skill Cape emote without a cape worn", () => {

@@ -15,6 +15,7 @@ export type ClipName =
   | "stock"
   | "emote"
   | "shrink"
+  | "skillcape"
   | "reach"
   | "low-alch"
   | "high-alch"
@@ -31,6 +32,7 @@ export type ExportedAnimations = Partial<
   Record<
     ClipName,
     {
+      readonly sequence?: number;
       readonly lengths: number[];
       readonly frames: number[][];
       readonly blends?: Partial<Record<BlendPose, number[][][]>>;
@@ -43,6 +45,8 @@ export type ExportedAnimations = Partial<
 export type BlendPose = "stand" | "walk" | "run";
 
 export interface Clip {
+  /** The cache's sequence id, which matches a worn cape's clips to a loadout's. */
+  readonly sequence?: number;
   readonly lengths: readonly number[];
   readonly frames: readonly Float32Array[];
   readonly seconds: number;
@@ -60,9 +64,10 @@ export interface ModelAnimations {
 
 export function toClips(exported: ExportedAnimations): Partial<Record<ClipName, Clip>> {
   const clips: Partial<Record<ClipName, Clip>> = {};
-  for (const [name, { lengths, frames, blends, alphas }] of Object.entries(exported)) {
+  for (const [name, { sequence, lengths, frames, blends, alphas }] of Object.entries(exported)) {
     const cycles = lengths.reduce((sum, length) => sum + length, 0);
     clips[name as ClipName] = {
+      ...(sequence === undefined ? {} : { sequence }),
       lengths,
       frames: frames.map((frame) => new Float32Array(frame)),
       seconds: cycles * CYCLE_SECONDS,

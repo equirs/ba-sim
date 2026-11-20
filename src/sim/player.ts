@@ -16,7 +16,17 @@ import { categoryOf, defaultStyle, type WeaponCategory } from "./combat/weapons"
 export type PlayerAnimation = { readonly kind: ActionAnimation; readonly tick: number };
 
 export type ActionAnimation =
-  "stock" | "repair" | "emote" | "shrink" | "reach" | "low-alch" | "high-alch" | "shoot" | "attack" | "spec";
+  | "stock"
+  | "repair"
+  | "emote"
+  | "shrink"
+  | "skillcape"
+  | "reach"
+  | "low-alch"
+  | "high-alch"
+  | "shoot"
+  | "attack"
+  | "spec";
 
 // the client plays these over the player's movement, so a step doesn't end them
 const PLAYS_WHILE_MOVING: ReadonlySet<ActionAnimation> = new Set(["low-alch", "high-alch"]);

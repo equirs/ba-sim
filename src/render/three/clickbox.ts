@@ -1,4 +1,4 @@
-import { Box3, type Camera, type Mesh, Vector3 } from "three";
+import { Box3, type Camera, Mesh, Vector3 } from "three";
 import type { ItemKind } from "../../sim/items";
 import type { Point } from "../camera";
 import type { ClickTarget } from "../view";
@@ -37,7 +37,9 @@ export function inClickbox(mesh: Mesh, camera: Camera, size: ViewSize, point: Po
   if (corners.some((corner) => corner === null) || !inConvexHull(corners as Point[], point)) {
     return false;
   }
-  return inFaceBounds(mesh, project, point);
+  // the client tests the merged model, which holds the parts drawn as child meshes here (e.g. a worn cape)
+  const parts = [mesh, ...mesh.children.filter((child): child is Mesh => child instanceof Mesh && child.visible)];
+  return parts.some((part) => inFaceBounds(part, projector(part, camera, size), point));
 }
 
 /** Returns a world point's place in canvas pixels, or null when it is behind the camera. Changes the point. */

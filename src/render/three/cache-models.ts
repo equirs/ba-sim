@@ -8,6 +8,7 @@ import {
   type ModelTextures,
 } from "./model-textures";
 import { Animator, toClips, type ExportedAnimations, type ModelAnimations } from "./model-animations";
+import { mergeParts, type ExportedModel, type ExportedPart } from "./model-merge";
 
 // the cache export writes one file per model, named as the 3D view uses them
 const MODEL_FILES = {
@@ -101,25 +102,11 @@ export interface LoadedModel {
   readonly animations: ModelAnimations | undefined;
 }
 
-/** Loads a model file and its animations, or returns null when the export has no such file. */
-export type ModelLoader = (file: string) => Promise<LoadedModel | null>;
-
-interface ExportedModel {
-  /** Each vertex's x, y and z in tiles. */
-  readonly vertices: number[];
-  /** The vertex at each triangle corner. */
-  readonly indices: number[];
-  /** Packed HSL colors, lit as the client lights the model, one per triangle corner. */
-  readonly hsl: number[];
-  /** Opacities from 0 to 1, one per triangle corner, on models with translucent faces. */
-  readonly alphas?: number[];
-  /** The texture ids a textured model draws with. Its textured corners' hsl is only a light from 2 to 126. */
-  readonly textures?: number[];
-  /** Each triangle corner's index among the textures, or -1 for an untextured face. */
-  readonly layers?: number[];
-  /** Each triangle corner's texture u and v. */
-  readonly uvs?: number[];
-}
+/**
+ * Loads model files with their animations as one model (e.g. a loadout and its cape), or returns null when the export
+ * lacks any of them.
+ */
+export type ModelLoader = (files: readonly string[]) => Promise<LoadedModel | null>;
 
 // the light the client gives textured faces runs up to this
 const MAX_TEXTURE_LIGHT = 127;
@@ -153,7 +140,7 @@ export async function loadCacheModels(
       }
     }),
   );
-  return { models, animations, loadModel: (file) => loadModel(file, palette) };
+  return { models, animations, loadModel: (files) => loadModel(files, palette) };
 }
 
 // the textures exported once each, shared by the models that draw with them
@@ -177,17 +164,29 @@ async function texturesFor(model: ExportedModel, brightness: number): Promise<Mo
   return textures.length === loaded.length ? modelTextures(textures, brightness) : undefined;
 }
 
+// each file the view loaded on demand, shared by the models merged from it
+const loadedParts = new Map<string, Promise<ExportedPart | null>>();
+
 // a model the 3D view only needs sometimes (e.g. an attacker's loadout), loaded the first time it shows
-async function loadModel(file: string, palette: ClientColors): Promise<LoadedModel | null> {
-  const [model, clips] = await Promise.all([
-    fetchJson<ExportedModel>(file),
-    fetchJson<ExportedAnimations>(`${file}.anims`),
-  ]);
-  if (model === null) {
+async function loadModel(files: readonly string[], palette: ClientColors): Promise<LoadedModel | null> {
+  const parts = await Promise.all(files.map(loadPart));
+  if (parts.some((part) => part === null)) {
     return null;
   }
+  const { model, animations: clips } = mergeParts(parts as ExportedPart[]);
   const animations = clips === null ? undefined : { indices: model.indices, clips: toClips(clips) };
   return { geometry: toGeometry(model, palette, await texturesFor(model, palette.brightness)), animations };
+}
+
+function loadPart(file: string): Promise<ExportedPart | null> {
+  let part = loadedParts.get(file);
+  if (part === undefined) {
+    part = Promise.all([fetchJson<ExportedModel>(file), fetchJson<ExportedAnimations>(`${file}.anims`)]).then(
+      ([model, animations]) => (model === null ? null : { model, animations }),
+    );
+    loadedParts.set(file, part);
+  }
+  return part;
 }
 
 async function fetchJson<T>(file: string): Promise<T | null> {
@@ -218,6 +217,9 @@ function toGeometry(model: ExportedModel, palette: ClientColors, textures: Model
     geometry.setAttribute("texLayer", new Float32BufferAttribute(layers, 1));
     geometry.setAttribute("texUv", new Float32BufferAttribute(model.uvs, 2));
     geometry.userData.textures = textures;
+  }
+  if (model.priorities !== undefined) {
+    geometry.userData.priorities = Uint8Array.from(model.priorities);
   }
   return geometry;
 }
