@@ -14,6 +14,7 @@ import { sameTile, type Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
 import { Clicks } from "./clicks";
+import { stallClicks } from "./stall-clicks";
 import type { LineWait } from "./line-trace";
 import { markChange, type MarkChange } from "./script-marks";
 import { GameView, PlayerView, type TeamMember } from "./game-view";
@@ -218,7 +219,7 @@ export class PlayerApi implements BaSim.PlayerApi {
   }
 
   *stall(name: StallName): ScriptSteps {
-    yield* this.send(this.clicks.stall(name));
+    yield* this.send(...stallClicks(this.#player, this.clicks, name));
   }
 
   *firstMovementOf(n: number): ScriptSteps<Direction | null> {

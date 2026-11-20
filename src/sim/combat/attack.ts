@@ -17,7 +17,6 @@ import {
   rollsHit,
   snapshotRolls,
   type AttackRolls,
-  type CombatLevels,
 } from "./rolls";
 import { attackSpeed, calledStyleOf, isRanged, styleOf, WEAPONS, type WeaponStyle } from "./weapons";
 
@@ -108,7 +107,7 @@ function useSpec(game: Game, player: Player, weapon: WeaponKind): boolean {
 
 function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const { equipment } = player;
-  const levels = levelsOf(game);
+  const levels = combatLevels(player.drunk);
   const rolls = rangedRolls(equipment.bonuses, style, equipment.voidSet, levels);
   const distance = chebyshev(player.position, npc.position);
   // the venator's arrow takes a tick from any distance in its range (logs: about 150 shots)
@@ -148,7 +147,7 @@ function throwDart({ player, npc, spec }: Attack): Swing[] {
 
 function slash({ game, player, npc, style, spec }: Attack): Swing[] {
   const { equipment } = player;
-  const rolls = meleeRolls(equipment.bonuses, style, equipment.voidSet, levelsOf(game));
+  const rolls = meleeRolls(equipment.bonuses, style, equipment.voidSet, combatLevels(player.drunk));
   if (!spec) {
     return [{ npc, damage: roll(game, rolls, npc), delay: 0 }];
   }
@@ -179,10 +178,6 @@ function roll(game: Game, { attackRoll, maxHit }: AttackRolls, npc: CombatNpc): 
   }
   const { rng } = game.attacks;
   return rollsHit(rng, attackRoll, npcDefenceRoll(npc.defenceLevel)) ? rollDamage(rng, maxHit) : 0;
-}
-
-function levelsOf(game: Game): CombatLevels {
-  return combatLevels(game.options.attackersPotted === true);
 }
 
 // the next npc in reach of the last, twice, each different from the one it leaves

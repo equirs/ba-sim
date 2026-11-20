@@ -1,5 +1,5 @@
 import type { Game } from "./game";
-import { FORCING_ITEMS, type ItemKind } from "./items";
+import { FORCING_ITEMS, STALL_ITEMS, type ItemKind } from "./items";
 import type { Player } from "./player";
 
 /** An item's destroy confirm, which the client shows in the chatbox (interface 584). */
@@ -10,7 +10,7 @@ export interface DestroyConfirm {
 }
 
 // items whose Destroy asks first, unlike food, which goes at once
-const CONFIRMED_ITEMS: readonly ItemKind[] = ["vial", ...FORCING_ITEMS, "locator-orb"];
+const CONFIRMED_ITEMS: readonly ItemKind[] = ["vial", ...FORCING_ITEMS, "locator-orb", ...STALL_ITEMS, "ba-scroll"];
 
 export function asksToDestroy(kind: ItemKind): boolean {
   return CONFIRMED_ITEMS.includes(kind);

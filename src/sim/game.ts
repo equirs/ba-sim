@@ -210,7 +210,10 @@ export class Game {
   ): Player {
     const player = this.newPlayer(start);
     const kit = this.options.forcingKit ?? "note-tablet";
-    addStartingItems(player, role, scroller && kit !== "none" ? kit : undefined);
+    addStartingItems(player, role, scroller ? (kit === "none" ? {} : { forcingKit: kit }) : null);
+    if (role === "attacker" && this.options.attackersPotted === true) {
+      player.drunk.add("divine-super-combat").add("divine-ranging");
+    }
     this.participants.push({ player, role, controller, scroller, name, ...(seat === undefined ? {} : { seat }) });
     return player;
   }

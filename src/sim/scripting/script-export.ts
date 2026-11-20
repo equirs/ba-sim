@@ -73,7 +73,7 @@ function clicksFor(game: Game, player: Player, defender: boolean, commands: read
       parts.push(useSource(player, command));
       continue;
     }
-    if (command.type === "read" || command.type === "feel") {
+    if (isItemOp(command)) {
       parts.push(itemOpSource(player, command));
       continue;
     }
@@ -103,8 +103,15 @@ function useSource(player: Player, { from, to }: Extract<Command, { type: "use-i
     : literalSource({ type: "use-item", from, to });
 }
 
+type ItemOp = Extract<Command, { type: "read" | "feel" | "drink" | "study" | "preach" }>;
+const ITEM_OPS: ReadonlySet<Command["type"]> = new Set<ItemOp["type"]>(["read", "feel", "drink", "study", "preach"]);
+
+function isItemOp(command: Command): command is ItemOp {
+  return ITEM_OPS.has(command.type);
+}
+
 // names the item, since slots shift as the inventory changes
-function itemOpSource(player: Player, command: Extract<Command, { type: "read" | "feel" }>): string {
+function itemOpSource(player: Player, command: ItemOp): string {
   const item = player.inventory.slots[command.slot];
   return item ? `...d.clicks.${command.type}(${JSON.stringify(item)})` : literalSource(command);
 }
@@ -127,6 +134,8 @@ function plainClickSource(game: Game, defender: boolean, command: Exclude<Comman
       return targetSource(game, defender, command.target);
     case "emote":
       return "d.clicks.emote()";
+    case "cape-emote":
+      return "d.clicks.capeEmote()";
     case "stall":
       return `d.clicks.stall(${JSON.stringify(command.stall)})`;
     case "toggle-run":

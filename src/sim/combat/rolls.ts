@@ -1,3 +1,4 @@
+import type { PotionKind } from "../items";
 import type { Rng } from "../rng";
 import type { Bonuses } from "./gear";
 import type { WeaponStyle } from "./weapons";
@@ -14,20 +15,13 @@ export interface CombatLevels {
 }
 
 /**
- * Returns the levels at 99, or with divine super combat (5 + 15%) and divine ranging (4 + 10%) drunk, which hold the
- * boost without draining for longer than a wave.
+ * Returns the levels at 99, boosted by the potions drunk: divine super combat (5 + 15%) and divine ranging (4 + 10%).
+ * Divine potions hold the boost without draining for longer than a wave.
  */
-export function combatLevels(potted: boolean): CombatLevels {
-  if (!potted) {
-    return { attack: LEVEL, strength: LEVEL, ranged: LEVEL, defence: LEVEL };
-  }
-  const superCombat = LEVEL + 5 + Math.floor((LEVEL * 15) / 100);
-  return {
-    attack: superCombat,
-    strength: superCombat,
-    ranged: LEVEL + 4 + Math.floor(LEVEL / 10),
-    defence: superCombat,
-  };
+export function combatLevels(drunk: ReadonlySet<PotionKind>): CombatLevels {
+  const melee = drunk.has("divine-super-combat") ? LEVEL + 5 + Math.floor((LEVEL * 15) / 100) : LEVEL;
+  const ranged = drunk.has("divine-ranging") ? LEVEL + 4 + Math.floor(LEVEL / 10) : LEVEL;
+  return { attack: melee, strength: melee, ranged, defence: melee };
 }
 
 /** The void set worn, if any, by its helm. Elite pieces are assumed, since the sim has no others. */

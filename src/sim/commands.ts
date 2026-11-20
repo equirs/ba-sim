@@ -94,10 +94,18 @@ export type Command =
   | { readonly type: "emote" }
   | { readonly type: "stall"; readonly stall: StallName }
   | { readonly type: "toggle-run" }
-  /** Reads a forcing item, whose interface holds the wave when the scroller reads it. */
+  /** Reads a forcing item, whose interface holds the wave when the scroller reads it, or the scroll. */
   | { readonly type: "read"; readonly slot: number }
   /** Feels a locator orb, which splats the player for 0 in BA. */
   | { readonly type: "feel"; readonly slot: number }
+  /** Drinks a dose of a potion, or the shrink-me-quick, which stalls. */
+  | { readonly type: "drink"; readonly slot: number }
+  /** Studies Nuff's certificate, which stalls. */
+  | { readonly type: "study"; readonly slot: number }
+  /** Preaches from the Book of Egg, which stalls. */
+  | { readonly type: "preach"; readonly slot: number }
+  /** Performs the Skill Cape emote, which stalls with the worn cape's emote. */
+  | { readonly type: "cape-emote" }
   /** Closes the open interface, as Escape or a click on a dialog's "Click here to continue" does. */
   | { readonly type: "close-interface" }
   /** Clicks a prayer. BA forbids prayer: the server turns off what the client lit and opens a message box instead. */

@@ -243,6 +243,15 @@ describe("item options", () => {
     }
   });
 
+  it("left-clicks the stall items' stalls, drinks potions and wears skillcapes", () => {
+    expect(actions("shrink-me-quick")).toEqual(["Drink", "Use", "Destroy", "Examine"]);
+    expect(actions("nuffs-certificate")).toEqual(["Study", "Use", "Destroy", "Examine"]);
+    expect(actions("book-of-egg")).toEqual(["Preach", "Use", "Destroy", "Examine"]);
+    expect(actions("divine-ranging-3")).toEqual(["Drink", "Use", "Drop", "Examine"]);
+    expect(actions("herblore-cape")).toEqual(["Wear", "Use", "Drop", "Examine"]);
+    expect(actions("ba-scroll")).toEqual(["Read", "Use", "Destroy", "Examine"]);
+  });
+
   it("offers each horn's calls, then Medic and Drop, as the cache lists them", () => {
     expect(actions("horn")).toEqual(["Tell-tofu", "Tell-worms", "Tell-meat", "Medic", "Drop", "Examine"]);
     expect(actions("attacker-horn")).toEqual(["Tell-red", "Tell-green", "Tell-blue", "Medic", "Drop", "Examine"]);

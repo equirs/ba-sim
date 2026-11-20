@@ -1,5 +1,4 @@
 import type { Point } from "../render/camera";
-import type { Seat } from "../sim/scroll-order";
 import type { MenuOption } from "../ui/menu-options";
 import { EMOTES } from "./emote-list";
 import type { GuiCanvas } from "./gui-canvas";
@@ -96,15 +95,15 @@ function maxScroll(): number {
   return SCROLL_HEIGHT - LIST.height;
 }
 
-/** Returns the emote's options. The sim plays the zombie hand as a short stall, and the skill cape as a Herblore cape a teammate wears. */
-export function emoteOptions(index: number, seat: Seat): MenuOption[] {
+/** Returns the emote's options. The sim plays the zombie hand as a short stall, and the skill cape with the worn cape. */
+export function emoteOptions(index: number): MenuOption[] {
   const { name } = EMOTES[index]!;
   const target = { name, kind: "item" } as const;
   if (name === "Zombie Hand") {
     return [{ action: "Perform", target, command: { type: "emote" } }];
   }
-  if (name === "Skill Cape" && seat !== "defender") {
-    return [{ action: "Perform", target, command: { type: "stall", stall: "herblore-cape" } }];
+  if (name === "Skill Cape") {
+    return [{ action: "Perform", target, command: { type: "cape-emote" } }];
   }
   return [];
 }

@@ -1,6 +1,6 @@
 import type { Target } from "./commands";
 import { Inventory } from "./inventory";
-import type { EggItem, WeaponKind } from "./items";
+import type { EggItem, PotionKind, WeaponKind } from "./items";
 import type { CollisionMap } from "./map/collision-map";
 import { findPath } from "./pathing";
 import { sameTile, type Tile } from "./tile";
@@ -52,6 +52,10 @@ export class Player {
   // the combat tab button picked in each weapon category
   private readonly stylesPicked = new Map<WeaponCategory, number>();
   readonly spec = new SpecialAttack();
+  /** The boosting potions drunk, whose boosts last the wave. */
+  readonly drunk = new Set<PotionKind>();
+  /** The first tick the player can drink another potion. */
+  nextPotionOn = 0;
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
   /** The egg launcher whose menu the player has open, if any. */

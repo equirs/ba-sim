@@ -68,8 +68,37 @@ export const FORCING_KITS = {
 } as const satisfies Record<string, readonly (ForcingItem | "locator-orb")[]>;
 export type ForcingKit = keyof typeof FORCING_KITS;
 
+/** The skillcapes a main carries, trimmed since every player has 99s. Their emotes stall the scroller. */
+export const SKILLCAPES = [
+  "cooking-cape",
+  "smithing-cape",
+  "woodcutting-cape",
+  "strength-cape",
+  "herblore-cape",
+  "ranging-cape",
+] as const;
+export type Skillcape = (typeof SKILLCAPES)[number];
+
+/** The items whose own option starts a stall: Drink, Study and Preach. */
+export const STALL_ITEMS = ["shrink-me-quick", "nuffs-certificate", "book-of-egg"] as const;
+export type StallItem = (typeof STALL_ITEMS)[number];
+
+/** The boosting potions, each listed by dose from 4 down to 1. */
+export const POTIONS = {
+  "divine-super-combat": [
+    "divine-super-combat-4",
+    "divine-super-combat-3",
+    "divine-super-combat-2",
+    "divine-super-combat-1",
+  ],
+  "divine-ranging": ["divine-ranging-4", "divine-ranging-3", "divine-ranging-2", "divine-ranging-1"],
+} as const;
+export type PotionKind = keyof typeof POTIONS;
+export type PotionDose = (typeof POTIONS)[PotionKind][number];
+const POTION_DOSES: readonly ItemKind[] = Object.values(POTIONS).flat();
+
 /** Items worn in an equipment slot. */
-export type GearKind = WeaponKind | ArmourKind | Arrow;
+export type GearKind = WeaponKind | ArmourKind | Skillcape | Arrow;
 
 export type ItemKind =
   | GearKind
@@ -86,7 +115,11 @@ export type ItemKind =
   | "collection-bag"
   | BonesKitItem
   | ForcingItem
-  | "locator-orb";
+  | "locator-orb"
+  | StallItem
+  | PotionDose
+  | "empty-vial"
+  | "ba-scroll";
 
 export const ITEM_NAMES: Record<ItemKind, string> = {
   crackers: "Crackers",
@@ -135,6 +168,25 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "translated-note": "Translated note",
   "stone-tablet": "Stone tablet",
   "locator-orb": "Locator orb",
+  "cooking-cape": "Cooking cape(t)",
+  "smithing-cape": "Smithing cape(t)",
+  "woodcutting-cape": "Woodcut. cape(t)",
+  "strength-cape": "Strength cape(t)",
+  "herblore-cape": "Herblore cape(t)",
+  "ranging-cape": "Ranging cape(t)",
+  "shrink-me-quick": "Shrink-me-quick",
+  "nuffs-certificate": "Nuff's certificate",
+  "book-of-egg": "Book of Egg",
+  "divine-super-combat-4": "Divine super combat potion(4)",
+  "divine-super-combat-3": "Divine super combat potion(3)",
+  "divine-super-combat-2": "Divine super combat potion(2)",
+  "divine-super-combat-1": "Divine super combat potion(1)",
+  "divine-ranging-4": "Divine ranging potion(4)",
+  "divine-ranging-3": "Divine ranging potion(3)",
+  "divine-ranging-2": "Divine ranging potion(2)",
+  "divine-ranging-1": "Divine ranging potion(1)",
+  "empty-vial": "Vial",
+  "ba-scroll": "Scroll",
 };
 
 /** Returns the called item to highlight in the inventory, which leaves out eggs since they are only taken off the floor. */
@@ -159,7 +211,19 @@ export function isArrow(kind: ItemKind): kind is Arrow {
 }
 
 export function isGear(kind: ItemKind): kind is GearKind {
-  return isArrow(kind) || [...WEAPONS, ...ARMOUR].some((gear) => gear === kind);
+  return isArrow(kind) || [...WEAPONS, ...ARMOUR, ...SKILLCAPES].some((gear) => gear === kind);
+}
+
+export function isSkillcape(kind: ItemKind): kind is Skillcape {
+  return (SKILLCAPES as readonly string[]).includes(kind);
+}
+
+export function isStallItem(kind: ItemKind): kind is StallItem {
+  return (STALL_ITEMS as readonly string[]).includes(kind);
+}
+
+export function isPotion(kind: ItemKind): kind is PotionDose {
+  return POTION_DOSES.includes(kind);
 }
 
 export function isForcingItem(kind: ItemKind): kind is ForcingItem {
@@ -172,6 +236,6 @@ export function isStackable(kind: ItemKind): boolean {
 }
 
 /** Returns whether the item is worn rather than wielded, so its menu says Wear. */
-export function isArmour(kind: ItemKind): kind is ArmourKind {
-  return (ARMOUR as readonly string[]).includes(kind);
+export function isArmour(kind: ItemKind): kind is ArmourKind | Skillcape {
+  return (ARMOUR as readonly string[]).includes(kind) || isSkillcape(kind);
 }

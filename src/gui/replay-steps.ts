@@ -82,6 +82,7 @@ export function replaySteps(command: Command, surface: ReplaySurface, early = fa
     case "interact":
       return sceneSteps(command, surface);
     case "emote":
+    case "cape-emote":
     case "stall":
       return emoteSteps(command);
     case "fire":
@@ -97,13 +98,19 @@ export function replaySteps(command: Command, surface: ReplaySurface, early = fa
 }
 
 // the clicks on an inventory item's own options
-type SlotClick = Extract<Command, { type: "drop" | "destroy" | "wield" | "read" | "feel" }>;
+type SlotClick = Extract<
+  Command,
+  { type: "drop" | "destroy" | "wield" | "read" | "feel" | "drink" | "study" | "preach" }
+>;
 const SLOT_CLICKS: ReadonlySet<Command["type"]> = new Set<SlotClick["type"]>([
   "drop",
   "destroy",
   "wield",
   "read",
   "feel",
+  "drink",
+  "study",
+  "preach",
 ]);
 
 function panelSteps(command: Command, surface: ReplaySurface, early: boolean): TimedStep[] {
@@ -221,11 +228,11 @@ function litAtOnceSteps(tab: "combat" | "prayer", command: Command, surface: Rep
 }
 
 // a skillcape stall is the Skill Cape emote, whichever cape the player wears
-function emoteSteps(command: Extract<Command, { type: "emote" | "stall" }>): TimedStep[] {
+function emoteSteps(command: Extract<Command, { type: "emote" | "cape-emote" | "stall" }>): TimedStep[] {
   const name =
     command.type === "emote"
       ? "Zombie Hand"
-      : STALLS[command.stall].cape === true
+      : command.type === "cape-emote" || STALLS[command.stall].cape === true
         ? "Skill Cape"
         : command.stall === "uri-emote"
           ? "Uri transform"

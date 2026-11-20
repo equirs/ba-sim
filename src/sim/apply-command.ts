@@ -37,9 +37,16 @@ export function clickPrayer(game: Game, player: Player, scroller: boolean): void
   }
 }
 
-/** Reads the forcing item in the slot. The tablet stops the player, unlike the notes. */
+// the scroll's team interface isn't built
+const SCROLL_TEXT = "We're in a simulation.";
+
+/** Reads the forcing item or scroll in the slot. The tablet stops the player, unlike the notes. */
 export function readItem(game: Game, player: Player, slot: number, scroller: boolean): void {
   const item = player.inventory.slots[slot];
+  if (item === "ba-scroll") {
+    game.message(SCROLL_TEXT, player);
+    return;
+  }
   if (!item || !isForcingItem(item)) {
     return;
   }

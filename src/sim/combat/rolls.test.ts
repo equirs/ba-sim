@@ -5,7 +5,8 @@ import { tile } from "../tile";
 import { combatLevels, meleeRolls, rangedRolls, snapshotRolls } from "./rolls";
 import { styleOf } from "./weapons";
 
-const UNPOTTED = combatLevels(false);
+const UNPOTTED = combatLevels(new Set());
+const POTTED = combatLevels(new Set(["divine-super-combat", "divine-ranging"]));
 
 function attacker(): Player {
   const player = new Player(tile(0, 0));
@@ -37,9 +38,9 @@ describe("attack rolls", () => {
   });
 
   it("boost the levels with divine super combat and divine ranging", () => {
-    expect(combatLevels(true)).toEqual({ attack: 118, strength: 118, defence: 118, ranged: 112 });
+    expect(POTTED).toEqual({ attack: 118, strength: 118, defence: 118, ranged: 112 });
     const { equipment } = attacker();
-    const potted = rangedRolls(equipment.bonuses, styleOf("3rd-age-bow", 1), equipment.voidSet, combatLevels(true));
+    const potted = rangedRolls(equipment.bonuses, styleOf("3rd-age-bow", 1), equipment.voidSet, POTTED);
     expect(potted.maxHit).toBe(42);
   });
 });

@@ -102,8 +102,28 @@ export class Clicks implements BaSim.Clicks {
   }
 
   feel(kind: ItemKind): Command[] {
+    return this.#slotClick("feel", kind);
+  }
+
+  drink(kind: ItemKind): Command[] {
+    return this.#slotClick("drink", kind);
+  }
+
+  study(kind: ItemKind): Command[] {
+    return this.#slotClick("study", kind);
+  }
+
+  preach(kind: ItemKind): Command[] {
+    return this.#slotClick("preach", kind);
+  }
+
+  capeEmote(): Command {
+    return { type: "cape-emote" };
+  }
+
+  #slotClick(type: "feel" | "drink" | "study" | "preach", kind: ItemKind): Command[] {
     const slot = this.#player.inventory.slots.indexOf(kind);
-    return slot === -1 ? [] : [{ type: "feel", slot }];
+    return slot === -1 ? [] : [{ type, slot }];
   }
 
   closeInterface(): Command {

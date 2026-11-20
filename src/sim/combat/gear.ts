@@ -41,6 +41,8 @@ interface GearStats {
 
 const ARROW: GearStats = { slot: "ammo", bonuses: { ranged: 46, rangedStrength: 125 } };
 const MELEE_ALL = (bonus: number) => ({ stab: bonus, slash: bonus, crush: bonus });
+// every skillcape has +9 to each defence and no attack bonuses
+const SKILLCAPE: GearStats = { slot: "cape", defence: { crush: 9, ranged: 9 } };
 
 // from the OSRS Wiki's infoboxes
 export const GEAR: Record<GearKind, GearStats> = {
@@ -74,6 +76,12 @@ export const GEAR: Record<GearKind, GearStats> = {
     defence: { crush: 25, ranged: 10 },
   },
   "ultor-ring": { slot: "ring", bonuses: { strength: 12 } },
+  "cooking-cape": SKILLCAPE,
+  "smithing-cape": SKILLCAPE,
+  "woodcutting-cape": SKILLCAPE,
+  "strength-cape": SKILLCAPE,
+  "herblore-cape": SKILLCAPE,
+  "ranging-cape": SKILLCAPE,
   "bullet-arrow": ARROW,
   "field-arrow": ARROW,
   "blunt-arrow": ARROW,

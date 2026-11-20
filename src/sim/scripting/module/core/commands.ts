@@ -133,7 +133,7 @@ export type Command =
    * item's first. The scroller's interfaces hold spawn checks and the wave end check until something closes them. When
    * the scroller closes a first, its second joins a queue that opens as the open interface closes. A strong event (a
    * shot, hopper load, splat, call change or penance death) breaks the open interface without queueing its second. The tablet only
-   * closes the open interface while its second waits, and stops the player.
+   * closes the open interface while its second waits, and stops the player. Reading the scroll only sends a game message.
    */
   | { readonly type: "read"; readonly slot: number }
   /**
@@ -141,6 +141,21 @@ export type Command =
    * closes the interface their queue opens next, so a first queues its second, and then the queue opens the one after.
    */
   | { readonly type: "feel"; readonly slot: number }
+  /**
+   * Drinks a dose of a potion, or the shrink-me-quick. Divine super combat boosts attack, strength and defence, and
+   * divine ranging boosts ranged, each for the rest of the wave and for 10 hitpoints. The shrink-me-quick stalls for 3
+   * ticks and keeps the player's path.
+   */
+  | { readonly type: "drink"; readonly slot: number }
+  /** Studies Nuff's certificate, which stalls for 2 ticks and keeps the player's path. */
+  | { readonly type: "study"; readonly slot: number }
+  /** Preaches from the Book of Egg, which stalls for 6 ticks and stops the player. */
+  | { readonly type: "preach"; readonly slot: number }
+  /**
+   * Performs the Skill Cape emote, which stalls for the worn skillcape's emote (e.g. 14 ticks for Herblore), a tick
+   * longer when started while moving. It needs a skillcape worn, so wield one first, on the same tick or earlier.
+   */
+  | { readonly type: "cape-emote" }
   /**
    * Closes the scroller's open interface, as Escape or a click on "Click here to continue" does. A forcing item's first
    * interface queues its second when closed this way. Most other clicks close it too (e.g. a walk or an equip).

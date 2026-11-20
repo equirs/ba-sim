@@ -1,0 +1,57 @@
+import type { Command } from "./commands";
+import type { GearKind, ItemKind, StallItem } from "./items";
+import type { Player } from "./player";
+import type { StallName } from "./stalls";
+
+/** A stall item's own option and the stall it starts. */
+export interface ItemStall {
+  readonly option: "drink" | "study" | "preach";
+  readonly stall: StallName;
+}
+
+export const ITEM_STALLS: Readonly<Record<StallItem, ItemStall>> = {
+  "shrink-me-quick": { option: "drink", stall: "shrink" },
+  "nuffs-certificate": { option: "study", stall: "nuffs-study" },
+  "book-of-egg": { option: "preach", stall: "book-of-egg" },
+};
+
+/** The stall each cape's Skill Cape emote plays. The infernal max cape plays the max cape's. */
+export const CAPE_STALLS: Readonly<Partial<Record<GearKind, StallName>>> = {
+  "cooking-cape": "cooking-cape",
+  "smithing-cape": "smithing-cape",
+  "woodcutting-cape": "woodcutting-cape",
+  "strength-cape": "strength-cape",
+  "herblore-cape": "herblore-cape",
+  "ranging-cape": "ranged-cape",
+  "infernal-max-cape": "max-cape",
+};
+
+export const NO_SKILLCAPE = "You need to be wearing a skillcape in order to perform that emote.";
+
+/** Returns the stall a click starts, or null if it starts none (e.g. a potion's Drink). */
+export function stallOfClick(player: Player, command: Command): StallName | null {
+  switch (command.type) {
+    case "stall":
+      return command.stall;
+    case "cape-emote":
+      return capeStall(player);
+    case "drink":
+    case "study":
+    case "preach": {
+      const found = itemStall(player.inventory.slots[command.slot] ?? null);
+      return found?.option === command.type ? found.stall : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Returns the stall of the worn cape's emote, if it has one. */
+export function capeStall(player: Player): StallName | null {
+  const cape = player.equipment.get("cape")?.kind;
+  return cape === undefined ? null : (CAPE_STALLS[cape] ?? null);
+}
+
+function itemStall(item: ItemKind | null): ItemStall | null {
+  return item !== null && Object.hasOwn(ITEM_STALLS, item) ? ITEM_STALLS[item as StallItem] : null;
+}

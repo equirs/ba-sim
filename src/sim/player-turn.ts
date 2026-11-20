@@ -9,6 +9,8 @@ import { isLostWhileHeld, landsBeforeClicks, tryInteract } from "./interactions"
 import { tickBones } from "./jogre-bones";
 import { notePhasing } from "./phasing";
 import type { Player } from "./player";
+import { drinkPotion } from "./potions";
+import { NO_SKILLCAPE, stallOfClick } from "./stall-items";
 
 const AT_ONCE: ReadonlySet<Command["type"]> = new Set([
   "drop",
@@ -21,6 +23,10 @@ const AT_ONCE: ReadonlySet<Command["type"]> = new Set([
   "prayer",
   "read",
   "feel",
+  "drink",
+  "study",
+  "preach",
+  "cape-emote",
   "close-interface",
 ]);
 
@@ -40,6 +46,8 @@ const CLOSES_INTERFACE: ReadonlySet<Command["type"]> = new Set([
   "feel",
   "close-interface",
 ]);
+// item and emote clicks that close the open interface only when they don't start a stall, which closes it itself
+const CLOSES_UNLESS_STALL: ReadonlySet<Command["type"]> = new Set(["drink", "study", "preach", "cape-emote"]);
 
 /**
  * Reads the player's clicks. Inventory clicks, stalls, prayers and chat apply at once, so drops land where the player
@@ -52,12 +60,32 @@ export function readInput(game: Game, { player, controller, scroller }: Particip
     return [];
   }
   finishDestroy(game, player);
-  return commands.filter((command) => readCommand(game, player, command, scroller));
+  const turn: Command[] = [];
+  for (const command of commands) {
+    // packets apply in order, so a wield clicked before a stall (e.g. a skillcape, then its emote) applies first
+    const stalls = command.type === "cape-emote" || stallOfClick(player, command) !== null;
+    if (player.activity === null && stalls) {
+      applyWields(game, player, turn);
+    }
+    if (readCommand(game, player, command, scroller)) {
+      turn.push(command);
+    }
+  }
+  return turn;
+}
+
+// applies the wields read so far and takes them off the turn's list
+function applyWields(game: Game, player: Player, turn: Command[]): void {
+  turn.filter((command) => command.type === "wield").forEach((command) => applyCommand(game, player, command));
+  turn.splice(0, turn.length, ...turn.filter((command) => command.type !== "wield"));
 }
 
 // closes a free scroller's open interface for the click, and returns whether that's all the click does
 function closesOnly(game: Game, player: Player, command: Command): boolean {
-  if (player.activity !== null || !CLOSES_INTERFACE.has(command.type)) {
+  const closes =
+    CLOSES_INTERFACE.has(command.type) ||
+    (CLOSES_UNLESS_STALL.has(command.type) && stallOfClick(player, command) === null);
+  if (player.activity !== null || !closes) {
     return false;
   }
   // a walk with an interface queued only closes the open one (RuneLite logs, 2026-11-19)
@@ -79,18 +107,27 @@ function readCommand(game: Game, player: Player, command: Command, scroller: boo
   } else if (command.type === "prayer") {
     clickPrayer(game, player, scroller);
   } else if (player.activity === null) {
-    // a stall freezes the player at once, so later clicks are dropped
-    if (command.type === "stall") {
-      applyStall(game, player, command.stall, scroller);
-    } else if (command.type === "read") {
-      readItem(game, player, command.slot, scroller);
-    } else if (command.type === "feel") {
-      feelOrb(game, player, command.slot, scroller);
-    } else {
-      applyCommand(game, player, command);
-    }
+    applyFreeClick(game, player, command, scroller);
   }
   return false;
+}
+
+// applies an at-once click of a player who isn't busy. A stall freezes the player at once, so later clicks are dropped.
+function applyFreeClick(game: Game, player: Player, command: Command, scroller: boolean): void {
+  const stall = stallOfClick(player, command);
+  if (stall !== null) {
+    applyStall(game, player, stall, scroller);
+  } else if (command.type === "cape-emote") {
+    game.message(NO_SKILLCAPE, player);
+  } else if (command.type === "drink") {
+    drinkPotion(game, player, command.slot);
+  } else if (command.type === "read") {
+    readItem(game, player, command.slot, scroller);
+  } else if (command.type === "feel") {
+    feelOrb(game, player, command.slot, scroller);
+  } else {
+    applyCommand(game, player, command);
+  }
 }
 
 /** Takes the player's turn: their other clicks, then operating a target in range, then moving. */

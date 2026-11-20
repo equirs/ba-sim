@@ -13,7 +13,7 @@ const ASSUMED_BONUS = 10;
 /** Returns the player's defence roll against a penance attack, as the OSRS formula has it. */
 export function playerDefenceRoll(game: Game, player: Player, style: DefenceStyle): number {
   const attacker = game.roleOf(player) === "attacker";
-  const level = combatLevels(attacker && game.options.attackersPotted === true).defence;
+  const level = combatLevels(player.drunk).defence;
   const bonus = attacker ? player.equipment.defence[style] : ASSUMED_BONUS;
   return (level + stanceBonus(player) + 8) * (bonus + 64);
 }

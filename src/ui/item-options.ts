@@ -1,5 +1,16 @@
 import { asksToDestroy } from "../sim/destroy-confirm";
-import { isArmour, isFood, isForcingItem, isGear, isPoisonFood, ITEM_NAMES, type ItemKind } from "../sim/items";
+import {
+  isArmour,
+  isFood,
+  isForcingItem,
+  isGear,
+  isPoisonFood,
+  isPotion,
+  isStallItem,
+  ITEM_NAMES,
+  type ItemKind,
+} from "../sim/items";
+import { ITEM_STALLS } from "../sim/stall-items";
 import { hornOptions, isHorn } from "./horn-menu";
 import type { AlchSpell } from "../sim/commands";
 import { castOptions, examineOption, type MenuOption } from "./menu-options";
@@ -34,6 +45,10 @@ export function itemExamine(item: ItemKind): MenuOption {
   return examineOption("item", ITEM_NAMES[item]);
 }
 
+// the stall options left-click, as Menu Entry Swapper sets them (the cache lists Read before Study and Wield before
+// Preach). Read, Wield and Empty aren't built.
+const STALL_ACTIONS = { drink: "Drink", study: "Study", preach: "Preach" } as const;
+
 // an item's options above Examine, with shift putting Destroy first where it has one
 function ownOptions(item: ItemKind, slot: number, shift: boolean): MenuOption[] {
   const target = { name: ITEM_NAMES[item], kind: "item" } as const;
@@ -52,20 +67,35 @@ function ownOptions(item: ItemKind, slot: number, shift: boolean): MenuOption[] 
   if (isPoisonFood(item)) {
     return shift ? [destroy, use] : [use, destroy];
   }
-  if (isForcingItem(item)) {
-    return [{ action: "Read", target, command: { type: "read", slot } }, use, destroy];
-  }
-  if (item === "locator-orb") {
-    return [{ action: "Feel", target, command: { type: "feel", slot } }, use, destroy];
+  const own = ownOption(item, slot);
+  if (own !== null) {
+    return [{ ...own, target }, use, asksToDestroy(item) ? destroy : drop];
   }
   if (asksToDestroy(item)) {
     return [use, destroy];
   }
-  if (isGear(item)) {
-    const action = isArmour(item) ? "Wear" : "Wield";
-    return [{ action, target, command: { type: "wield", slot } }, use, drop];
-  }
   return [use, drop];
+}
+
+// the item's own left-click option above Use, if it has one
+function ownOption(item: ItemKind, slot: number): Omit<MenuOption, "target"> | null {
+  if (isForcingItem(item) || item === "ba-scroll") {
+    return { action: "Read", command: { type: "read", slot } };
+  }
+  if (isStallItem(item)) {
+    const { option } = ITEM_STALLS[item];
+    return { action: STALL_ACTIONS[option], command: { type: option, slot } };
+  }
+  if (isPotion(item)) {
+    return { action: "Drink", command: { type: "drink", slot } };
+  }
+  if (item === "locator-orb") {
+    return { action: "Feel", command: { type: "feel", slot } };
+  }
+  if (isGear(item)) {
+    return { action: isArmour(item) ? "Wear" : "Wield", command: { type: "wield", slot } };
+  }
+  return null;
 }
 
 function useOnItemOptions(slots: readonly (ItemKind | null)[], from: number, to: number): MenuOption[] {

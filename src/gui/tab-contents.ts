@@ -37,7 +37,7 @@ export class TabContents {
   optionsAt(
     tab: Exclude<SideTab, "inventory">,
     point: Point,
-    { seat, player, clicks }: InterfaceClick,
+    { player, clicks }: InterfaceClick,
     { content, owner, emoteScroll }: TabContext,
   ): MenuOption[] {
     switch (tab) {
@@ -51,7 +51,7 @@ export class TabContents {
         return combatOptionsAt(content, point, player);
       case "emotes": {
         const emote = emoteAt(content, point, emoteScroll);
-        return emote === null ? [] : emoteOptions(emote, seat);
+        return emote === null ? [] : emoteOptions(emote);
       }
     }
   }

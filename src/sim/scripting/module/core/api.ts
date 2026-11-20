@@ -3,8 +3,10 @@
 
 import type { Command, PrayerName } from "./commands";
 import type { CombatNpcView, HealerView, RunnerView } from "./npc-views";
+import type { Food, HealerStock, ItemKind, PoisonFood, StallName, WeaponKind } from "./items";
 
 export * from "./npc-views";
+export * from "./items";
 export * from "./commands";
 
 /** A tile in region-local coordinates, with y increasing to the north. */
@@ -18,56 +20,9 @@ export type Role = "defender" | "attacker" | "healer" | "collector";
 /** A place in the scroll order, from the scroller in slot 1 to the defender in slot 5. */
 export type Slot = 1 | 2 | 3 | 4 | 5;
 
-export type Food = "crackers" | "tofu" | "worms";
-
-export type PoisonFood = "poisoned-tofu" | "poisoned-worms" | "poisoned-meat";
 export type EggColor = "red" | "green" | "blue";
 /** The kind of penance a shot aims at. */
 export type EggAim = "runner" | "healer" | "fighter" | "ranger";
-
-/** What the healer dispenser's Take options hand out. */
-export type HealerStock = PoisonFood | "vial";
-
-export type ItemKind =
-  | Food
-  | PoisonFood
-  | "horn"
-  | "healer-horn"
-  | "vial"
-  | "logs"
-  | "hammer"
-  | "red-egg"
-  | "green-egg"
-  | "blue-egg"
-  | "bullet-arrow"
-  | "field-arrow"
-  | "blunt-arrow"
-  | "barbed-arrow"
-  | "attacker-horn"
-  | "collector-horn"
-  | "collection-bag"
-  | WeaponKind
-  | "void-ranger-helm"
-  | "void-melee-helm"
-  | "elite-void-top"
-  | "elite-void-robe"
-  | "void-knight-gloves"
-  | "amulet-of-rancour"
-  | "necklace-of-rupture"
-  | "infernal-max-cape"
-  | "avernic-treads-max"
-  | "ultor-ring"
-  | "kebbit-claws"
-  | "black-dhide-vambraces"
-  | "tinderbox"
-  | "jogre-bones"
-  | "scrawled-note"
-  | "translated-note"
-  | "stone-tablet"
-  | "locator-orb";
-
-export type EquipmentSlot =
-  "head" | "cape" | "neck" | "weapon" | "body" | "shield" | "legs" | "hands" | "feet" | "ring" | "ammo";
 
 /** The style an attacker is called, which the collector tells them. */
 export type AttackStyle = "accurate" | "aggressive" | "defensive" | "controlled";
@@ -89,56 +44,10 @@ export interface ChatMessageView {
   readonly text: string;
 }
 
-/** The attacker's weapons. */
-export type WeaponKind =
-  "3rd-age-bow" | "venator-bow" | "dark-bow" | "magic-shortbow-i" | "dragon-claws" | "toxic-blowpipe" | "scorching-bow";
-
 /** A direction a runner can move freely in, away from the trail. */
 export type Direction = "south" | "west" | "east";
 
 export type TrapName = "east" | "west";
-
-/** A skillcape emote or other action that freezes the player. A scroller's stall delays the wave's spawns and calls. */
-export type StallName =
-  | "achievement-cape"
-  | "cooking-cape"
-  | "smithing-cape"
-  | "woodcutting-cape"
-  | "quest-cape"
-  | "strength-cape"
-  | "sailing-cape"
-  | "herblore-cape"
-  | "crafting-cape"
-  | "fletching-cape"
-  | "construction-cape"
-  | "hunter-cape"
-  | "fishing-cape"
-  | "farming-cape"
-  | "prayer-cape"
-  | "runecrafting-cape"
-  | "ranged-cape"
-  | "banana-cape"
-  | "defence-cape"
-  | "max-cape"
-  | "mining-cape"
-  | "agility-cape"
-  | "firemaking-cape"
-  | "attack-cape"
-  | "hitpoints-cape"
-  | "slayer-cape"
-  | "magic-cape"
-  | "thieving-cape"
-  | "mind-shield"
-  | "commorb"
-  | "nuffs-study"
-  | "shrink"
-  | "book-of-egg"
-  | "uri-emote"
-  | "fetch-rock"
-  | "stay-rock"
-  | "stroke-rock"
-  | "wrong-pin-2x"
-  | "wrong-pin-3x";
 
 export interface ItemView {
   readonly kind: ItemKind;
@@ -408,6 +317,24 @@ export interface Clicks {
   read(item: ItemKind): Command[];
   /** Returns a Feel of the first item of the kind, a locator orb, or nothing if the inventory holds none. See {@link Command}. */
   feel(item: ItemKind): Command[];
+  /**
+   * Returns a Drink of the first item of the kind (a potion dose or the shrink-me-quick), or nothing if the inventory
+   * holds none. See {@link Command}.
+   */
+  drink(item: ItemKind): Command[];
+  /** Returns a Study of the first item of the kind, Nuff's certificate, or nothing if the inventory holds none. */
+  study(item: ItemKind): Command[];
+  /** Returns a Preach of the first item of the kind, the Book of Egg, or nothing if the inventory holds none. */
+  preach(item: ItemKind): Command[];
+  /**
+   * Returns the Skill Cape emote, which stalls with the worn skillcape's emote. See {@link Command}.
+   *
+   * @example
+   * ```ts
+   * yield* d.send(...d.clicks.wield("herblore-cape"), d.clicks.capeEmote());
+   * ```
+   */
+  capeEmote(): Command;
   /** Returns Escape, which closes the open interface. See {@link Command}. */
   closeInterface(): Command;
   /** Returns a click on the spec bar, which lights or unlights it. */
@@ -675,7 +602,8 @@ export interface PlayerApi {
    */
   chat(text: string, channel?: ChatChannel): void;
   /**
-   * Starts a stall, e.g. a skillcape emote.
+   * Starts a stall, e.g. a skillcape emote. A carried item's stall goes through the item: a stall item's option, or the
+   * Skill Cape emote, wearing the cape first. Stalls without an item (e.g. rock pets) go as is.
    *
    * @example
    * ```ts
