@@ -51,7 +51,7 @@ const STALL_TABLE = {
   "nuffs-study": { ticks: 2 }, // in combat
   shrink: { ticks: 3, keepsDestination: true, animation: "shrink" }, // in combat
   "book-of-egg": { ticks: 6, animation: "preach" }, // in combat
-  "uri-emote": { ticks: 13 }, // unverified length
+  "uri-emote": { ticks: 13, animation: "uri" },
   "fetch-rock": { ticks: 18 }, // interface first; after the HP bar is gone
   "stay-rock": { ticks: 17 }, // interface first; after the HP bar is gone
   "stroke-rock": { ticks: 5 }, // interface first; after the HP bar is gone

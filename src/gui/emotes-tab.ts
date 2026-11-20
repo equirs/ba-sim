@@ -1,4 +1,5 @@
 import type { Point } from "../render/camera";
+import type { Command } from "../sim/commands";
 import type { MenuOption } from "../ui/menu-options";
 import { EMOTES } from "./emote-list";
 import type { GuiCanvas } from "./gui-canvas";
@@ -13,6 +14,16 @@ const SCROLLBAR = { x: 173, y: 0, height: 261 };
 const SCROLL_HEIGHT = iconTop(EMOTES.length - 1) + ICON.size;
 // script 36 scrolls 45 pixels a wheel notch
 const WHEEL_STEP = 45;
+// the sim's own look for the emotes it doesn't play
+const UNSUPPORTED = { alpha: 0.4, filter: "grayscale(1)" };
+
+// the emotes the sim plays: the zombie hand as a short stall, the skill cape with the worn cape, and the Uri transform
+// as its stall
+const EMOTE_COMMANDS: Readonly<Partial<Record<string, Command>>> = {
+  "Zombie Hand": { type: "emote" },
+  "Skill Cape": { type: "cape-emote" },
+  "Uri transform": { type: "stall", stall: "uri-emote" },
+};
 const STYLE = { parts: SCROLLBAR_SPRITES.solid, partAlpha: 1, arrowAlpha: 1 };
 
 /** Draws the emotes tab at the content's top-left, scrolled down by `scrollY` pixels. */
@@ -25,6 +36,9 @@ export function drawEmotesTab(canvas: GuiCanvas, content: Point, scrollY: number
   ctx.rect(left, top, LIST.width, LIST.height);
   ctx.clip();
   EMOTES.forEach((emote, i) => {
+    const supported = EMOTE_COMMANDS[emote.name] !== undefined;
+    ctx.globalAlpha = supported ? 1 : UNSUPPORTED.alpha;
+    ctx.filter = supported ? "none" : UNSUPPORTED.filter;
     ctx.drawImage(assets.sprites.get(emote.sprite)!, left + iconLeft(i), top + iconTop(i) - scrollY);
   });
   ctx.restore();
@@ -95,15 +109,9 @@ function maxScroll(): number {
   return SCROLL_HEIGHT - LIST.height;
 }
 
-/** Returns the emote's options. The sim plays the zombie hand as a short stall, and the skill cape with the worn cape. */
+/** Returns the emote's options, which only the emotes the sim plays have. */
 export function emoteOptions(index: number): MenuOption[] {
   const { name } = EMOTES[index]!;
-  const target = { name, kind: "item" } as const;
-  if (name === "Zombie Hand") {
-    return [{ action: "Perform", target, command: { type: "emote" } }];
-  }
-  if (name === "Skill Cape") {
-    return [{ action: "Perform", target, command: { type: "cape-emote" } }];
-  }
-  return [];
+  const command = EMOTE_COMMANDS[name];
+  return command === undefined ? [] : [{ action: "Perform", target: { name, kind: "item" }, command }];
 }

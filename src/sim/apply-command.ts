@@ -106,6 +106,9 @@ export function applyCommand(game: Game, player: Player, command: Command): void
       player.launcher = null;
       break;
     case "emote":
+      // an emote clears the destination, as the stalls' emotes do (user)
+      player.stop();
+      player.interaction = null;
       player.stallTicks = EMOTE_STALL_TICKS;
       player.animation = { kind: "emote", tick: game.ticks };
       break;

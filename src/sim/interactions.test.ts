@@ -119,6 +119,19 @@ describe("food", () => {
     expect(game.defender.animation).toEqual({ kind: "reach", tick: 3 });
   });
 
+  it("is dropped with the walk to it by an emote", () => {
+    const { game, input } = testGame();
+    const food = tile(34, 18);
+    game.ground.add({ kind: "worms", tile: food, good: false });
+    input.push({ type: "interact", target: { kind: "ground-item", tile: food, item: "worms" } });
+    input.push({ type: "emote" });
+    for (let i = 0; i < 5; i++) {
+      game.tick();
+    }
+    expect(game.defender.position).toEqual(tile(33, 16));
+    expect(game.defender.inventory.count("worms")).toBe(0);
+  });
+
   it("is reached by walking once the emote stall is over", () => {
     const { game, input } = testGame();
     const food = tile(34, 16);

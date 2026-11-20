@@ -1,4 +1,4 @@
-import { type BufferGeometry, Group, type Material, Matrix4, Mesh, MeshBasicMaterial } from "three";
+import { type BufferGeometry, Group, Mesh } from "three";
 import type { Game, Role } from "../../sim/game";
 import type { ActorStacks } from "../actor-stacks";
 import type { Point } from "../camera";
@@ -6,7 +6,8 @@ import type { ActionAnimation, Player } from "../../sim/player";
 import { interactionActor } from "../../sim/interactions";
 import { actorAlong, positionAlong } from "../interpolate";
 import { PALETTE } from "../palette";
-import { AttackerLoadouts, type GearModel, type LoadState } from "./attacker-loadouts";
+import { AttackerLoadouts } from "./attacker-loadouts";
+import { LazyModels, type GearModel, type LoadState } from "./lazy-models";
 import { StallGraphics } from "./stall-graphics";
 import {
   animatedMesh,
@@ -18,7 +19,7 @@ import {
 import type { Clickable } from "./clickbox";
 import { ActorTurning, stepAt, type TurnGoal } from "./actor-turning";
 import { AlchGraphics } from "./alch-graphics";
-import { orderFaces, prioritiesOf } from "./face-order";
+import { drawInClientOrder, prioritiesOf } from "./face-order";
 import type { Animator, ModelAnimations } from "./model-animations";
 import { Pool } from "./pool";
 import { capsule } from "./stand-ins";
@@ -27,8 +28,8 @@ import { UnitPoses } from "./unit-poses";
 
 const PLAYER_HEIGHT = 1.6;
 const TICK_SECONDS = 0.6;
-const DEPTH_ONLY = new MeshBasicMaterial({ colorWrite: false });
-const modelView = new Matrix4();
+// the NPC model the Uri transform turns a player into
+const URI_MODEL = "uri-emote";
 
 // each role's player model, which wears the role's icon
 const ROLE_MODELS: Record<Role, CacheModelName> = {
@@ -43,7 +44,8 @@ interface WornModel {
   readonly key: string;
   readonly geometry: BufferGeometry | undefined;
   readonly animations: ModelAnimations | undefined;
-  readonly role: Role;
+  /** Whether the defender's Imcando hammer joins the model. */
+  readonly holdsHammer: boolean;
 }
 
 /** A player's drawn model: the body, which a group draws in turn with its depth and any held hammer. */
@@ -74,6 +76,7 @@ export class Players {
   private readonly alchGraphics: AlchGraphics;
   private readonly stallGraphics: StallGraphics;
   private readonly loadouts: AttackerLoadouts;
+  private readonly lazyModels: LazyModels;
 
   constructor(
     private readonly models: CacheModels,
@@ -83,7 +86,8 @@ export class Players {
     this.alchGraphics = new AlchGraphics(models, animations);
     this.group.add(this.alchGraphics.group);
     this.loadouts = new AttackerLoadouts(loadModel);
-    this.stallGraphics = new StallGraphics(this.loadouts);
+    this.lazyModels = new LazyModels(loadModel);
+    this.stallGraphics = new StallGraphics(this.loadouts, this.lazyModels);
     this.group.add(this.stallGraphics.group);
   }
 
@@ -122,35 +126,43 @@ export class Players {
   }
 
   private wornModel(player: Player, role: Role, ticks: number): WornModel {
-    const emote = role === "attacker" ? this.emoteModel(player, ticks) : null;
+    const emote = this.emoteModel(player, role, ticks);
     if (emote !== null) {
-      return { key: emote.key, ...emote.model, role };
+      return { key: emote.key, ...emote.model, holdsHammer: false };
     }
     const loadout = role === "attacker" ? this.loadouts.modelFor(player.equipment) : null;
     if (loadout === "loading") {
       return this.lastWorn.get(player) ?? this.roleModel(role);
     }
-    const worn = loadout === null ? this.roleModel(role) : { key: loadout.key, ...loadout.model, role };
+    const worn = loadout === null ? this.roleModel(role) : { key: loadout.key, ...loadout.model, holdsHammer: false };
     this.lastWorn.set(player, worn);
     return worn;
   }
 
   private roleModel(role: Role): WornModel {
     const name = ROLE_MODELS[role];
-    return { key: role, geometry: this.models[name], animations: this.animations[name], role };
+    const holdsHammer = role === "defender";
+    return { key: role, geometry: this.models[name], animations: this.animations[name], holdsHammer };
   }
 
-  // the model of a Skill Cape emote or preach while it plays
-  private emoteModel(player: Player, ticks: number): GearModel | null {
+  // the model of a Skill Cape emote, preach or Uri transform while it plays
+  private emoteModel(player: Player, role: Role, ticks: number): GearModel | null {
     const action = player.animation;
-    const loaded = action === null ? null : this.emoteLoad(action.kind, player);
+    const loaded = action === null ? null : this.emoteLoad(action.kind, player, role);
     const emote = loaded === "loading" ? null : loaded;
     const clip = action === null ? undefined : emote?.model.animations?.clips[action.kind];
     const seconds = action === null ? 0 : (ticks - action.tick) * TICK_SECONDS;
     return clip !== undefined && seconds >= 0 && seconds < clip.seconds ? emote : null;
   }
 
-  private emoteLoad(kind: ActionAnimation, player: Player): LoadState<GearModel> {
+  // the Uri transform turns any player into Uri, and the attacker's loadouts have the rest
+  private emoteLoad(kind: ActionAnimation, player: Player, role: Role): LoadState<GearModel> {
+    if (kind === "uri") {
+      return this.lazyModels.get([URI_MODEL]);
+    }
+    if (role !== "attacker") {
+      return null;
+    }
     if (kind === "skillcape") {
       return this.loadouts.emoteFor(player.equipment);
     }
@@ -166,7 +178,7 @@ export class Players {
     return pool;
   }
 
-  private create({ geometry, animations, role }: WornModel): Group {
+  private create({ geometry, animations, holdsHammer }: WornModel): Group {
     const group = new Group();
     const body =
       geometry === undefined ? capsule(0.3, PLAYER_HEIGHT, PALETTE.player) : this.animated(geometry, animations);
@@ -176,7 +188,7 @@ export class Players {
     }
     const hammerModel = this.models.imcandoHammer;
     let hammer: Mesh | null = null;
-    if (role === "defender" && geometry !== undefined && hammerModel !== undefined) {
+    if (holdsHammer && geometry !== undefined && hammerModel !== undefined) {
       hammer = this.animated(hammerModel, this.animations.imcandoHammer);
       // after the body's depth, so the body hides it where it stands in front
       hammer.renderOrder = 2;
@@ -193,19 +205,6 @@ export class Players {
     }
     return mesh;
   }
-}
-
-/**
- * Draws the body's faces in the client's order without writing depth, as the client draws players, so a cape's outer
- * faces cover the body under them. A depth-only copy drawn next keeps later models behind it hidden.
- */
-function drawInClientOrder(body: Mesh): void {
-  (body.material as Material).depthWrite = false;
-  const depth = new Mesh(body.geometry, DEPTH_ONLY);
-  depth.renderOrder = 1;
-  body.add(depth);
-  body.onBeforeRender = (_renderer, _scene, camera) =>
-    orderFaces(body.geometry, modelView.multiplyMatrices(camera.matrixWorldInverse, body.matrixWorld));
 }
 
 // the tile the player turned to face, else who they walk to use an item on, else the way they step

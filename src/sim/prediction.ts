@@ -57,6 +57,11 @@ function applyToGhost(game: Game, ghost: Player, command: Command, moving: boole
       break;
     case "emote":
       ghost.stallTicks = EMOTE_STALL_TICKS;
+      ghost.stop();
+      break;
+    case "cape-emote":
+      // with a cape worn or not
+      ghost.stop();
       break;
     case "stall":
       ghost.stallTicks = stallTicks(command.stall, moving);

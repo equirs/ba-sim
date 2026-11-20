@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMOTES } from "./emote-list";
-import { emoteAt, scrollEmotes, scrollToEmote } from "./emotes-tab";
+import { emoteAt, emoteOptions, scrollEmotes, scrollToEmote } from "./emotes-tab";
 
 const content = { x: 100, y: 200 };
 const SKILL_CAPE = EMOTES.findIndex((emote) => emote.name === "Skill Cape");
@@ -43,5 +43,14 @@ describe("emotes tab", () => {
     expect(scrollToEmote(0, "middle")).toBe(0);
     const sitDown = EMOTES.findIndex((emote) => emote.name === "Sit down");
     expect(scrollToEmote(sitDown, "middle")).toBe(scrollEmotes(0, 100));
+  });
+
+  it("performs the emotes the sim plays, and gives the rest no options", () => {
+    const commands = (name: string) =>
+      emoteOptions(EMOTES.findIndex((emote) => emote.name === name)).map(({ command }) => command);
+    expect(commands("Zombie Hand")).toEqual([{ type: "emote" }]);
+    expect(commands("Skill Cape")).toEqual([{ type: "cape-emote" }]);
+    expect(commands("Uri transform")).toEqual([{ type: "stall", stall: "uri-emote" }]);
+    expect(commands("Yes")).toEqual([]);
   });
 });

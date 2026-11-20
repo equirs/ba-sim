@@ -131,6 +131,9 @@ function applyFreeClick(game: Game, player: Player, command: Command, scroller: 
       studyCertificate(game, player);
     }
   } else if (command.type === "cape-emote") {
+    // the refused emote still clears the destination (user)
+    player.stop();
+    player.interaction = null;
     game.message(NO_SKILLCAPE, player);
   } else if (command.type === "drink") {
     drinkPotion(game, player, command.slot);

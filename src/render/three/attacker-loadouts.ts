@@ -1,6 +1,7 @@
 import type { Equipment } from "../../sim/combat/equipment";
 import type { GearKind, StallShield } from "../../sim/items";
-import type { LoadedModel, ModelLoader } from "./cache-models";
+import type { ModelLoader } from "./cache-models";
+import { LazyModels, type GearModel, type LoadState } from "./lazy-models";
 
 // the helms the cache export dresses attackers in, by the name in its files
 const HELMS: Readonly<Record<string, string>> = { "void-ranger-helm": "ranger", "void-melee-helm": "melee" };
@@ -34,24 +35,17 @@ const NECKS: Readonly<Partial<Record<GearKind, string>>> = {
   "necklace-of-rupture": "rupture",
 };
 
-/** A model the view loads on demand: null when the export has none, or "loading" until it arrives. */
-export type LoadState<T> = T | "loading" | null;
-
-/** A model of an attacker's gear, by the export files it merges. */
-export interface GearModel {
-  readonly key: string;
-  readonly model: LoadedModel;
-}
-
 /**
  * Loads the attacker's models the first time each is worn. The cache export splits the gear into parts that pose alike
  * whatever else is worn: the body by weapon or shield, the head by helm and neck, the neck and the cape. The view merges
  * the worn parts into one model, as the client does. Other gear changes (e.g. a removed glove) don't show.
  */
 export class AttackerLoadouts {
-  private readonly models = new Map<string, LoadState<LoadedModel>>();
+  private readonly models: LazyModels;
 
-  constructor(private readonly load: ModelLoader) {}
+  constructor(load: ModelLoader) {
+    this.models = new LazyModels(load);
+  }
 
   /** Returns the model of the worn helm, weapon or shield, cape and neck. */
   modelFor(equipment: Equipment): LoadState<GearModel> {
@@ -95,13 +89,7 @@ export class AttackerLoadouts {
   }
 
   private model(files: readonly string[]): LoadState<GearModel> {
-    const key = files.join("+");
-    if (!this.models.has(key)) {
-      this.models.set(key, "loading");
-      void this.load(files).then((model) => this.models.set(key, model));
-    }
-    const model = this.models.get(key)!;
-    return model === null || model === "loading" ? model : { key, model };
+    return this.models.get(files);
   }
 }
 

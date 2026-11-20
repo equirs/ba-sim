@@ -1,4 +1,4 @@
-import { Float32BufferAttribute, type BufferGeometry, type Material, type Mesh } from "three";
+import { CustomBlending, Float32BufferAttribute, type BufferGeometry, type Material, type Mesh } from "three";
 
 const CYCLE_SECONDS = 0.02;
 
@@ -16,6 +16,7 @@ export type ClipName =
   | "emote"
   | "shrink"
   | "preach"
+  | "uri"
   | "skillcape"
   | "reach"
   | "low-alch"
@@ -148,7 +149,7 @@ export class Animator {
     color.needsUpdate = true;
     const material = this.mesh.material as Material;
     const seeThrough = alphas.some((alpha) => alpha < 1);
-    if (seeThrough && !material.transparent) {
+    if (seeThrough && !blendsAlready(material)) {
       this.blending = true;
       material.transparent = true;
       material.needsUpdate = true;
@@ -226,4 +227,9 @@ function withAlpha(geometry: BufferGeometry): Float32Array {
   const opacities = new Float32Array(color.count / 3);
   opacities.forEach((_, face) => (opacities[face] = color.getW(face * 3)));
   return opacities;
+}
+
+// whether the material blends without the animator, e.g. one that blends in the opaque pass to draw under the actors
+function blendsAlready(material: Material): boolean {
+  return material.transparent || material.blending === CustomBlending;
 }

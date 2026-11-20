@@ -73,13 +73,17 @@ describe("stall items", () => {
     expect(player.animation).toBeNull();
   });
 
-  it("refuses the Skill Cape emote without a cape worn", () => {
+  it("refuses the Skill Cape emote without a cape worn, still clearing the destination", () => {
     const { game, input, player } = main();
     input.push({ type: "remove", slot: "cape" });
     game.tick();
+    input.push({ type: "walk", target: tile(30, 40) });
+    game.tick();
+    expect(player.destination).toEqual(tile(30, 40));
     input.push({ type: "cape-emote" });
     game.tick();
     expect(game.schedule.isStalled(game.ticks)).toBe(false);
+    expect(player.destination).toBeNull();
     expect(game.messages.filter(({ to }) => to === player).map(({ text }) => text)).toEqual([
       "You need to be wearing a skillcape in order to perform that emote.",
     ]);

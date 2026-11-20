@@ -1,4 +1,4 @@
-import { BufferAttribute, type BufferGeometry, type Matrix4, Vector3 } from "three";
+import { BufferAttribute, type BufferGeometry, type Material, Matrix4, Mesh, MeshBasicMaterial, Vector3 } from "three";
 
 // the client's units per tile, which its face distances count in
 const UNITS_PER_TILE = 128;
@@ -8,6 +8,27 @@ const DISTANCE_OFFSET = 1 << 16;
 const DYNAMIC = [10, 11] as const;
 // before priorities 0, 3 and 5, the client draws the dynamic faces farther than the mean of these priorities' faces
 const BREAKS: Readonly<Record<number, readonly number[]>> = { 0: [1, 2], 3: [3, 4], 5: [6, 8] };
+
+const DEPTH_ONLY = new MeshBasicMaterial({ colorWrite: false });
+const modelView = new Matrix4();
+
+/**
+ * Draws the actor's faces in the client's order without writing depth, as the client draws players, so a cape's outer
+ * faces cover the body under them. A depth-only copy drawn next keeps later models behind it hidden.
+ */
+export function drawInClientOrder(body: Mesh): void {
+  sortFacesEachFrame(body);
+  const depth = new Mesh(body.geometry, DEPTH_ONLY);
+  depth.renderOrder = 1;
+  body.add(depth);
+}
+
+/** Draws the model's faces in the client's order without writing depth, so its translucent faces all blend. */
+export function sortFacesEachFrame(model: Mesh): void {
+  (model.material as Material).depthWrite = false;
+  model.onBeforeRender = (_renderer, _scene, camera) =>
+    orderFaces(model.geometry, modelView.multiplyMatrices(camera.matrixWorldInverse, model.matrixWorld));
+}
 
 /** Returns the face render priorities the cache export gave the model, if any. */
 export function prioritiesOf(geometry: BufferGeometry): Uint8Array | undefined {
