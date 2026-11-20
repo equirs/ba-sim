@@ -66,6 +66,7 @@ export interface DisplayOptions {
   hidePrayerOrb: boolean;
   hideRunOrb: boolean;
   hideSpecOrb: boolean;
+  hideXpOrb: boolean;
   /** Whether a collector's Take line for the called egg takes the egg's color. */
   highlightCalledEgg: boolean;
   /** Whether Take lines of one kind of item merge, e.g. "Take Red egg x 2". */
@@ -126,8 +127,6 @@ export interface DisplayOptions {
   menuAlpha: number;
   /** Whether ctrl held on a click inverts run for that path, as in the client. Off keeps the timeline's ctrl keys safe. */
   ctrlClickRun: boolean;
-  /** Whether the BA widget leaves room above it for the XP bar, which shows above it in game. */
-  xpBarRoom: boolean;
   /** Whether the chatbox scrollbar is on its left, like the client's Chatbox scrollbar position setting. */
   chatScrollbarLeft: boolean;
   /** Whether a box under the cursor names the left-click option, like RuneLite's Mouse Tooltips plugin. */

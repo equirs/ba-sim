@@ -46,12 +46,12 @@ interface OrbState {
 /** The Orb Hider plugin's settings: when it hides orbs, and which ones. */
 export type OrbHiding = Pick<
   DisplayOptions,
-  "showOrbs" | "hideHitpointsOrb" | "hidePrayerOrb" | "hideRunOrb" | "hideSpecOrb"
+  "showOrbs" | "hideHitpointsOrb" | "hidePrayerOrb" | "hideRunOrb" | "hideSpecOrb" | "hideXpOrb"
 >;
 
 /** Returns the orbs shown for the role, as Orb Hider leaves them. */
 export function shownOrbs(hiding: OrbHiding, role: Role | null): OrbName[] {
-  const hides = hiding.showOrbs === "never" || (hiding.showOrbs === "attacker" && role !== "attacker");
+  const hides = hidesFor(hiding, role);
   const hidden: Readonly<Record<OrbName, boolean>> = {
     hitpoints: hiding.hideHitpointsOrb,
     prayer: hiding.hidePrayerOrb,
@@ -59,6 +59,26 @@ export function shownOrbs(hiding: OrbHiding, role: Role | null): OrbName[] {
     spec: hiding.hideSpecOrb,
   };
   return (Object.keys(CORNERS) as OrbName[]).filter((orb) => !hides || !hidden[orb]);
+}
+
+/** Returns whether Orb Hider leaves the XP orb shown for the role. */
+export function showsXpOrb(hiding: OrbHiding, role: Role | null): boolean {
+  return !hidesFor(hiding, role) || !hiding.hideXpOrb;
+}
+
+// whether Orb Hider hides its checked orbs from the role
+function hidesFor(hiding: OrbHiding, role: Role | null): boolean {
+  return hiding.showOrbs === "never" || (hiding.showOrbs === "attacker" && role !== "attacker");
+}
+
+/** Returns a rect of interface 160, given from its top-left, in the view. */
+export function orbsRect(view: Size, rect: Rect): Rect {
+  return { ...rect, x: view.width - ORIGIN.right + rect.x, y: ORIGIN.y + rect.y };
+}
+
+/** Returns whether the point is in the rect. */
+export function within(point: Point, rect: Rect): boolean {
+  return point.x >= rect.x && point.y >= rect.y && point.x < rect.x + rect.width && point.y < rect.y + rect.height;
 }
 
 /** Returns whether a shown orb's frame covers the point, which keeps clicks from the game view. */
@@ -180,9 +200,5 @@ function clickRect(view: Size, orb: OrbName): Rect {
 
 function orbRect(view: Size, orb: OrbName, part: Rect): Rect {
   const corner = CORNERS[orb];
-  return { ...part, x: view.width - ORIGIN.right + corner.x + part.x, y: ORIGIN.y + corner.y + part.y };
-}
-
-function within(point: Point, rect: Rect): boolean {
-  return point.x >= rect.x && point.y >= rect.y && point.x < rect.x + rect.width && point.y < rect.y + rect.height;
+  return orbsRect(view, { ...part, x: corner.x + part.x, y: corner.y + part.y });
 }

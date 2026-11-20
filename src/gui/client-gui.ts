@@ -20,7 +20,7 @@ import { ClickCross } from "./click-cross";
 import type { GuiAssets } from "./gui-assets";
 import { Minimap } from "./minimap";
 import { PluginOverlays } from "./plugin-overlays";
-import { drawOrbs, orbOptionsAt, orbsCover, shownOrbs, type OrbName } from "./minimap-orbs";
+import { Orbs } from "./orbs";
 import { compassOptions } from "./compass";
 import type { BookOwner } from "./spellbook-layout";
 import { drawHoverText } from "./mouseover";
@@ -55,8 +55,7 @@ export class ClientGui {
   readonly cross = new ClickCross();
   private readonly minimap = new Minimap();
   private readonly overlays = new PluginOverlays();
-  // the orbs the last frame drew, which take clicks
-  private orbs: readonly OrbName[] = [];
+  private readonly orbs: Orbs;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly replay: ReplayPlayer;
   // the interface the last frame drew over the chat, if any
@@ -74,6 +73,7 @@ export class ClientGui {
     storage: Storage | null,
   ) {
     this.contents = new TabContents(assets, storage);
+    this.orbs = new Orbs(storage);
     this.canvas = document.createElement("canvas");
     this.canvas.className = "view__gui";
     area.append(this.canvas);
@@ -121,7 +121,7 @@ export class ClientGui {
       inChatbox(view, point, clicks) ||
       this.mainModalCovers(view, point) ||
       this.minimap.covers(view, point) ||
-      orbsCover(view, point, this.orbs)
+      this.orbs.covers(view, point)
     );
   }
 
@@ -241,10 +241,10 @@ export class ClientGui {
       drawVisualMetronome(canvas, frame.visualMetronome);
     }
     this.cross.draw(canvas, now);
-    drawBaWidget(canvas, { game, player, msSinceTick }, this.display);
+    drawBaWidget(canvas, { game, player, msSinceTick }, { ...this.display, xpDrops: this.orbs.xpDrops.shown });
     this.minimap.draw(canvas, { game, player, progress, yaw, destination });
-    this.orbs = shownOrbs(this.display, SEAT_ROLES[frame.seat]);
-    drawOrbs(canvas, player, this.orbs, this.menu.isOpen ? null : pointer);
+    const orbs = { hiding: this.display, role: SEAT_ROLES[frame.seat] };
+    this.orbs.draw(canvas, player, orbs, this.menu.isOpen ? null : pointer);
     this.modal = chatModalOf(game, player);
     const livePointer = this.menu.isOpen ? null : pointer;
     drawChatbox(canvas, {
@@ -283,11 +283,9 @@ export class ClientGui {
     if (this.minimap.onCompass(view, point)) {
       return compassOptions(click.look);
     }
-    if (orbsCover(view, point, this.orbs)) {
-      return orbOptionsAt(view, point, click.player, this.orbs);
-    }
     const tab = tabAt(this.panel(), point);
-    return tab === null ? null : tabStoneOptions(tab, () => this.pressTabKey(tab));
+    const tabOptions = tab === null ? null : tabStoneOptions(tab, () => this.pressTabKey(tab));
+    return this.orbs.optionsAt(view, point, click.player) ?? tabOptions;
   }
 
   private tabOptionsAt(tab: Exclude<SideTab, "inventory">, point: Point, click: InterfaceClick): MenuOption[] {

@@ -148,6 +148,8 @@ export const ORB_SPRITES = {
   run: 1070,
   spec: 1610,
 } as const;
+/** The XP drops orb off and on, and each hovered (script 1042). */
+export const XP_ORB_SPRITES = { off: 1196, on: 1197, offHovered: 1198, onHovered: 1199 } as const;
 /** The combat options tab's style icons and the spec bar's icon in its frame. */
 export const COMBAT_SPRITES = {
   bowAccurate: 268,
@@ -205,6 +207,7 @@ export const ALL_SPRITES: readonly number[] = [
   ...Array.from({ length: 8 }, (_, i) => STONE_BUTTON_FIRST_SPRITE + i),
   ...Object.values(COMBAT_SPRITES),
   ...Object.values(ORB_SPRITES),
+  ...Object.values(XP_ORB_SPRITES),
   ...Object.values(PRAYER_SPRITES),
   ...Object.values(CLOSE_BUTTON_SPRITES).flatMap((button) => Object.values(button)),
   ...Object.values(PRAYER_INFO).map((prayer) => prayer.sprite),

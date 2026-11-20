@@ -53,15 +53,15 @@ const POISON_CALL_NAMES: Record<PoisonFood, string> = {
  * until the calls change. The wave timer and call countdown are what RuneLite's Barbarian Assault plugin adds. The own
  * call stays white until the player tells it, which is how players check they've called. The game's newer flash box
  * behind it isn't drawn, since many players hide it. With "Call always visible", the heard call shows the moment it
- * changes and the own call never whitens. With room for the XP bar, it sits lower, where the bar pushes it in game.
+ * changes and the own call never whitens. With XP drops on, it sits lower, where the XP bar pushes it in game.
  */
 export function drawBaWidget(
   { ctx, assets, view }: GuiCanvas,
   { game, player, msSinceTick }: { readonly game: Game; readonly player: Player; readonly msSinceTick: number },
-  { callAlwaysVisible, xpBarRoom }: { readonly callAlwaysVisible: boolean; readonly xpBarRoom: boolean },
+  { callAlwaysVisible, xpDrops }: { readonly callAlwaysVisible: boolean; readonly xpDrops: boolean },
 ): void {
   const right = view.width - MINIMAP_WIDTH;
-  const top = xpBarRoom ? XP_BAR_HEIGHT : 0;
+  const top = xpDrops ? XP_BAR_HEIGHT : 0;
   const font = assets.fonts.barbarian;
   const role = game.roleOf(player);
   const heard = heardCall(game, player, callAlwaysVisible);

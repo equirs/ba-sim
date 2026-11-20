@@ -11,6 +11,7 @@ const HIDE_ALL: OrbHiding = {
   hidePrayerOrb: true,
   hideRunOrb: true,
   hideSpecOrb: true,
+  hideXpOrb: true,
 };
 const VIEW = { width: 765, height: 503 };
 // a point on each orb's click box in a 765 pixel wide view
