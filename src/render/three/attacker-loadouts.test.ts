@@ -46,6 +46,19 @@ describe("attacker loadouts", () => {
     expect(loads).toEqual([["attacker-venator-bow", "head-ranger"]]);
   });
 
+  it("load a shield's body or the unarmed one without a weapon, and the shield's graphic", async () => {
+    const { loadouts, loads } = loaded();
+    loadouts.modelFor(worn("void-ranger-helm", "mind-shield"));
+    loadouts.modelFor(worn("void-ranger-helm"));
+    loadouts.shieldGraphic("elemental-shield");
+    await Promise.resolve();
+    expect(loads).toEqual([
+      ["attacker-mind-shield", "head-ranger"],
+      ["attacker-unarmed", "head-ranger"],
+      ["shield-graphic-elemental"],
+    ]);
+  });
+
   it("have none for gear the export lacks", async () => {
     const { loadouts } = loaded();
     const equipment = worn("void-ranger-helm", "scorching-bow");

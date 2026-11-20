@@ -79,6 +79,10 @@ export const SKILLCAPES = [
 ] as const;
 export type Skillcape = (typeof SKILLCAPES)[number];
 
+/** The shields whose Wield stalls the player a tick. */
+export const STALL_SHIELDS = ["mind-shield", "elemental-shield"] as const;
+export type StallShield = (typeof STALL_SHIELDS)[number];
+
 /** The items whose own option starts a stall: Drink, Study and Preach. */
 export const STALL_ITEMS = ["shrink-me-quick", "nuffs-certificate", "book-of-egg"] as const;
 export type StallItem = (typeof STALL_ITEMS)[number];
@@ -98,7 +102,7 @@ export type PotionDose = (typeof POTIONS)[PotionKind][number];
 const POTION_DOSES: readonly ItemKind[] = Object.values(POTIONS).flat();
 
 /** Items worn in an equipment slot. */
-export type GearKind = WeaponKind | ArmourKind | Skillcape | Arrow;
+export type GearKind = WeaponKind | ArmourKind | Skillcape | StallShield | Arrow;
 
 export type ItemKind =
   | GearKind
@@ -174,6 +178,8 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "strength-cape": "Strength cape(t)",
   "herblore-cape": "Herblore cape(t)",
   "ranging-cape": "Ranging cape(t)",
+  "mind-shield": "Mind shield",
+  "elemental-shield": "Elemental shield",
   "shrink-me-quick": "Shrink-me-quick",
   "nuffs-certificate": "Nuff's certificate",
   "book-of-egg": "Book of Egg",
@@ -211,7 +217,11 @@ export function isArrow(kind: ItemKind): kind is Arrow {
 }
 
 export function isGear(kind: ItemKind): kind is GearKind {
-  return isArrow(kind) || [...WEAPONS, ...ARMOUR, ...SKILLCAPES].some((gear) => gear === kind);
+  return isArrow(kind) || [...WEAPONS, ...ARMOUR, ...SKILLCAPES, ...STALL_SHIELDS].some((gear) => gear === kind);
+}
+
+export function isStallShield(kind: ItemKind): kind is StallShield {
+  return (STALL_SHIELDS as readonly string[]).includes(kind);
 }
 
 export function isSkillcape(kind: ItemKind): kind is Skillcape {

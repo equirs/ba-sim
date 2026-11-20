@@ -7,7 +7,7 @@ import { interactionActor } from "../../sim/interactions";
 import { actorAlong, positionAlong } from "../interpolate";
 import { PALETTE } from "../palette";
 import { AttackerLoadouts, type GearModel } from "./attacker-loadouts";
-import { CapeGraphics } from "./cape-graphics";
+import { StallGraphics } from "./stall-graphics";
 import {
   animatedMesh,
   type CacheAnimations,
@@ -72,7 +72,7 @@ export class Players {
   private readonly poses = new UnitPoses();
   private readonly turning = new ActorTurning();
   private readonly alchGraphics: AlchGraphics;
-  private readonly capeGraphics: CapeGraphics;
+  private readonly stallGraphics: StallGraphics;
   private readonly loadouts: AttackerLoadouts;
 
   constructor(
@@ -83,8 +83,8 @@ export class Players {
     this.alchGraphics = new AlchGraphics(models, animations);
     this.group.add(this.alchGraphics.group);
     this.loadouts = new AttackerLoadouts(loadModel);
-    this.capeGraphics = new CapeGraphics(this.loadouts);
-    this.group.add(this.capeGraphics.group);
+    this.stallGraphics = new StallGraphics(this.loadouts);
+    this.group.add(this.stallGraphics.group);
   }
 
   /** Moves each player to where they are partway through the tick, hiding those under another actor's still stack. */
@@ -116,7 +116,7 @@ export class Players {
     }
     this.pools.forEach((pool) => pool.finish());
     this.alchGraphics.update(bodies, game.ticks + progress);
-    this.capeGraphics.update(bodies, game.ticks + progress);
+    this.stallGraphics.update(bodies, game.ticks + progress);
     this.clickables = clickables;
     this.bodies = bodies;
   }

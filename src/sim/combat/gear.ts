@@ -37,6 +37,8 @@ interface GearStats {
   readonly slot: EquipmentSlot;
   readonly bonuses?: Partial<Bonuses>;
   readonly defence?: DefenceBonuses;
+  /** Whether the weapon also takes up the shield slot. */
+  readonly twoHanded?: true;
 }
 
 const ARROW: GearStats = { slot: "ammo", bonuses: { ranged: 46, rangedStrength: 125 } };
@@ -46,17 +48,18 @@ const SKILLCAPE: GearStats = { slot: "cape", defence: { crush: 9, ranged: 9 } };
 
 // from the OSRS Wiki's infoboxes
 export const GEAR: Record<GearKind, GearStats> = {
-  "3rd-age-bow": { slot: "weapon", bonuses: { ranged: 80 } },
-  "venator-bow": { slot: "weapon", bonuses: { ranged: 90, rangedStrength: 25 } },
-  "dark-bow": { slot: "weapon", bonuses: { ranged: 95 } },
-  "magic-shortbow-i": { slot: "weapon", bonuses: { ranged: 75 } },
+  "3rd-age-bow": { slot: "weapon", twoHanded: true, bonuses: { ranged: 80 } },
+  "venator-bow": { slot: "weapon", twoHanded: true, bonuses: { ranged: 90, rangedStrength: 25 } },
+  "dark-bow": { slot: "weapon", twoHanded: true, bonuses: { ranged: 95 } },
+  "magic-shortbow-i": { slot: "weapon", twoHanded: true, bonuses: { ranged: 75 } },
   "dragon-claws": {
     slot: "weapon",
+    twoHanded: true,
     bonuses: { stab: 41, slash: 57, crush: -4, strength: 56 },
     defence: { crush: 7, ranged: 0 },
   },
-  "toxic-blowpipe": { slot: "weapon", bonuses: { ranged: 30, rangedStrength: 20 } },
-  "scorching-bow": { slot: "weapon", bonuses: { ranged: 124, rangedStrength: 40 } },
+  "toxic-blowpipe": { slot: "weapon", twoHanded: true, bonuses: { ranged: 30, rangedStrength: 20 } },
+  "scorching-bow": { slot: "weapon", twoHanded: true, bonuses: { ranged: 124, rangedStrength: 40 } },
   "void-ranger-helm": { slot: "head", defence: { crush: 6, ranged: 6 } },
   "void-melee-helm": { slot: "head", defence: { crush: 6, ranged: 6 } },
   "elite-void-top": { slot: "body", defence: { crush: 45, ranged: 45 } },
@@ -82,11 +85,26 @@ export const GEAR: Record<GearKind, GearStats> = {
   "strength-cape": SKILLCAPE,
   "herblore-cape": SKILLCAPE,
   "ranging-cape": SKILLCAPE,
+  // both give only magic defence
+  "mind-shield": { slot: "shield" },
+  "elemental-shield": { slot: "shield" },
   "bullet-arrow": ARROW,
   "field-arrow": ARROW,
   "blunt-arrow": ARROW,
   "barbed-arrow": ARROW,
 };
+
+/**
+ * Returns the other slot that wearing the gear empties: a two-handed weapon takes off the shield, and a shield takes
+ * off a two-handed weapon.
+ */
+export function clashingSlot(kind: GearKind, wornWeapon: GearKind | null): EquipmentSlot | null {
+  if (GEAR[kind].twoHanded === true) {
+    return "shield";
+  }
+  const twoHanded = wornWeapon !== null && GEAR[wornWeapon].twoHanded === true;
+  return GEAR[kind].slot === "shield" && twoHanded ? "weapon" : null;
+}
 
 /** Returns the defence bonuses summed over the gear. */
 export function sumDefence(gear: readonly GearKind[]): DefenceBonuses {

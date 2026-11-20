@@ -39,7 +39,7 @@ interface Press {
 
 /**
  * The loadout window over the game view: a list of the items the seat can bring, which drag into the inventory and
- * equipment tabs, and back out to remove them. The tabs show the loadout while it is open.
+ * equipment tabs, and out of the side panel to remove them. The tabs show the loadout while it is open.
  */
 export class LoadoutWindow {
   private press: Press | null = null;
@@ -142,7 +142,7 @@ export class LoadoutWindow {
       const corner = cell(i);
       ctx.drawImage(itemIcon(assets, item, 1), origin.x + corner.x, origin.y + corner.y);
     });
-    const hint = "Drag items into the inventory or equipment, and back here to remove them.";
+    const hint = "Drag items into the inventory or equipment, and out of them to remove them.";
     const plain = assets.fonts.plain12;
     plain.draw(ctx, [{ text: hint, color: COLORS.text }], {
       x: centered(box, plain.width(hint)),

@@ -40,11 +40,12 @@ describe("attacker loadouts", () => {
       "divine-ranging-4",
       null,
     ]);
+    expect(parseLoadout({ worn: ["dark-bow", "mind-shield"], inventory: [] }, "main")?.worn).toEqual(["dark-bow"]);
     expect(parseLoadouts("{bad json")).toEqual({});
   });
 
   it("offer the main the scroller's items and the second attacker combat gear only", () => {
-    expect(loadoutItems("main")).toContain("stone-tablet");
+    expect(loadoutItems("main")).toEqual(expect.arrayContaining(["stone-tablet", "mind-shield", "elemental-shield"]));
     expect(loadoutItems("second")).not.toContain("stone-tablet");
     expect(loadoutItems("second")).toContain("scorching-bow");
   });

@@ -6,6 +6,7 @@ import {
   POTIONS,
   SKILLCAPES,
   STALL_ITEMS,
+  STALL_SHIELDS,
   WEAPONS,
   type ItemKind,
 } from "../sim/items";
@@ -43,6 +44,7 @@ const ITEMS: readonly ItemKind[] = [
   "locator-orb",
   ...SKILLCAPES,
   ...STALL_ITEMS,
+  ...STALL_SHIELDS,
   ...Object.values(POTIONS).flat(),
   "empty-vial",
   "ba-scroll",

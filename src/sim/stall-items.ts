@@ -1,5 +1,5 @@
 import type { Command } from "./commands";
-import type { GearKind, ItemKind, StallItem } from "./items";
+import { isStallShield, type GearKind, type ItemKind, type StallItem, type StallShield } from "./items";
 import type { Player } from "./player";
 import type { StallName } from "./stalls";
 
@@ -15,6 +15,12 @@ export const ITEM_STALLS: Readonly<Record<StallItem, ItemStall>> = {
   "book-of-egg": { option: "preach", stall: "book-of-egg" },
 };
 
+/** The stall each shield's Wield starts. */
+export const SHIELD_STALLS: Readonly<Record<StallShield, StallName>> = {
+  "mind-shield": "mind-shield",
+  "elemental-shield": "elemental-shield",
+};
+
 /** The stall each cape's Skill Cape emote plays. The infernal max cape plays the max cape's. */
 export const CAPE_STALLS: Readonly<Partial<Record<GearKind, StallName>>> = {
   "cooking-cape": "cooking-cape",
@@ -28,13 +34,15 @@ export const CAPE_STALLS: Readonly<Partial<Record<GearKind, StallName>>> = {
 
 export const NO_SKILLCAPE = "You need to be wearing a skillcape in order to perform that emote.";
 
-/** Returns the stall a click starts, or null if it starts none (e.g. a potion's Drink). */
+/** Returns the stall a click starts, or null if it starts none (e.g. a potion's Drink or a bow's Wield). */
 export function stallOfClick(player: Player, command: Command): StallName | null {
   switch (command.type) {
     case "stall":
       return command.stall;
     case "cape-emote":
       return capeStall(player);
+    case "wield":
+      return shieldStall(player.inventory.slots[command.slot] ?? null);
     case "drink":
     case "study":
     case "preach": {
@@ -50,6 +58,10 @@ export function stallOfClick(player: Player, command: Command): StallName | null
 export function capeStall(player: Player): StallName | null {
   const cape = player.equipment.get("cape")?.kind;
   return cape === undefined ? null : (CAPE_STALLS[cape] ?? null);
+}
+
+function shieldStall(item: ItemKind | null): StallName | null {
+  return item !== null && isStallShield(item) ? SHIELD_STALLS[item] : null;
 }
 
 function itemStall(item: ItemKind | null): ItemStall | null {

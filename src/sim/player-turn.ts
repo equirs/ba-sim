@@ -103,8 +103,10 @@ function readCommand(game: Game, player: Player, command: Command, scroller: boo
   if (scroller && closesOnly(game, player, command)) {
     return false;
   }
-  if (!AT_ONCE.has(command.type) || command.type === "close-interface") {
-    return !AT_ONCE.has(command.type);
+  // a shield's Wield stalls, so it applies at once like the other stall clicks
+  const atOnce = AT_ONCE.has(command.type) || (command.type === "wield" && stallOfClick(player, command) !== null);
+  if (!atOnce || command.type === "close-interface") {
+    return !atOnce;
   }
   if (command.type === "chat") {
     chat(game, player, command.channel, command.text);
@@ -120,6 +122,9 @@ function readCommand(game: Game, player: Player, command: Command, scroller: boo
 function applyFreeClick(game: Game, player: Player, command: Command, scroller: boolean): void {
   const stall = stallOfClick(player, command);
   if (stall !== null) {
+    if (command.type === "wield") {
+      applyCommand(game, player, command);
+    }
     applyStall(game, player, stall, scroller);
     if (command.type === "study") {
       studyCertificate(game, player);

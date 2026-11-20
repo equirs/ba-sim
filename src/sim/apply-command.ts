@@ -113,7 +113,7 @@ export function applyCommand(game: Game, player: Player, command: Command): void
       player.running = !player.running;
       break;
     case "wield":
-      wield(player, command.slot);
+      wield(game, player, command.slot);
       break;
     case "remove":
       takeOff(game, player, command.slot);

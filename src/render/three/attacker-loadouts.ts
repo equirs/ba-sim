@@ -1,5 +1,5 @@
 import type { Equipment } from "../../sim/combat/equipment";
-import type { GearKind } from "../../sim/items";
+import type { GearKind, StallShield } from "../../sim/items";
 import type { LoadedModel, ModelLoader } from "./cache-models";
 
 // the helms the cache export dresses attackers in, by the name in its files
@@ -14,6 +14,18 @@ const CAPES: Readonly<Partial<Record<GearKind, string>>> = {
   "strength-cape": "strength",
   "herblore-cape": "herblore",
   "ranging-cape": "ranging",
+};
+
+// the bodies the cache export has without a weapon, by the name in its files
+const SHIELDS: Readonly<Partial<Record<GearKind, string>>> = {
+  "mind-shield": "mind-shield",
+  "elemental-shield": "elemental-shield",
+};
+
+// the graphics a shield's Wield shows
+const SHIELD_GRAPHICS: Readonly<Record<StallShield, string>> = {
+  "mind-shield": "shield-graphic-mind",
+  "elemental-shield": "shield-graphic-elemental",
 };
 
 // the necks the cache export has, by the name in its files
@@ -33,19 +45,19 @@ export interface GearModel {
 
 /**
  * Loads the attacker's models the first time each is worn. The cache export splits the gear into parts that pose alike
- * whatever else is worn: the body by weapon, the head by helm and neck, the neck and the cape. The view merges the worn
- * parts into one model, as the client does. Other gear changes (e.g. a removed shield) don't show.
+ * whatever else is worn: the body by weapon or shield, the head by helm and neck, the neck and the cape. The view merges
+ * the worn parts into one model, as the client does. Other gear changes (e.g. a removed glove) don't show.
  */
 export class AttackerLoadouts {
   private readonly models = new Map<string, LoadState<LoadedModel>>();
 
   constructor(private readonly load: ModelLoader) {}
 
-  /** Returns the model of the worn helm, weapon, cape and neck. */
+  /** Returns the model of the worn helm, weapon or shield, cape and neck. */
   modelFor(equipment: Equipment): LoadState<GearModel> {
     const helm = helmName(equipment);
-    const weapon = equipment.weapon;
-    if (helm === null || weapon === null) {
+    const body = bodyName(equipment);
+    if (helm === null || body === null) {
       return null;
     }
     const cape = capeName(equipment);
@@ -57,7 +69,7 @@ export class AttackerLoadouts {
     }
     const head = neck === null ? `head-${helm}` : `head-${helm}-${neck}`;
     const extras = [cape === null ? null : `cape-${cape}`, neck === null ? null : `neck-${neck}`];
-    return this.model([`attacker-${weapon}`, head, ...extras.filter((file) => file !== null)]);
+    return this.model([`attacker-${body}`, head, ...extras.filter((file) => file !== null)]);
   }
 
   /** Returns the model of the worn helm, neck and cape playing the cape's emote. */
@@ -75,6 +87,11 @@ export class AttackerLoadouts {
     return cape === null ? null : this.model([`cape-graphic-${cape}`]);
   }
 
+  /** Returns the graphic the shield's Wield shows. */
+  shieldGraphic(shield: StallShield): LoadState<GearModel> {
+    return this.model([SHIELD_GRAPHICS[shield]]);
+  }
+
   private model(files: readonly string[]): LoadState<GearModel> {
     const key = files.join("+");
     if (!this.models.has(key)) {
@@ -89,6 +106,16 @@ export class AttackerLoadouts {
 function helmName(equipment: Equipment): string | null {
   const helm = equipment.get("head");
   return (helm === null ? undefined : HELMS[helm.kind]) ?? null;
+}
+
+// the worn weapon, else the worn shield, else "unarmed"
+function bodyName(equipment: Equipment): string | null {
+  const weapon = equipment.weapon;
+  if (weapon !== null) {
+    return weapon;
+  }
+  const shield = equipment.get("shield");
+  return shield === null ? "unarmed" : (SHIELDS[shield.kind] ?? null);
 }
 
 function capeName(equipment: Equipment): string | null {

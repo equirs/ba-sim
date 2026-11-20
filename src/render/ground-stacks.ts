@@ -61,6 +61,8 @@ export const QUARTERS: Record<ItemKind, readonly [number, number]> = {
   "shrink-me-quick": [1, 1],
   "nuffs-certificate": [1, 1],
   "book-of-egg": [1, 1],
+  "mind-shield": [1, 1],
+  "elemental-shield": [1, 1],
   "divine-super-combat-4": [1, 1],
   "divine-super-combat-3": [1, 1],
   "divine-super-combat-2": [1, 1],

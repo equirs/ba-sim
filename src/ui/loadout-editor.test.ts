@@ -70,4 +70,22 @@ describe("loadout editor", () => {
     loadout.click({ kind: "list", item: "dark-bow" });
     expect(loadout.loadout.inventory.filter((kind) => kind === "dark-bow")).toHaveLength(1);
   });
+
+  it("takes off a two-handed bow for a shield, into a free slot, or refuses without one", () => {
+    const loadout = new LoadoutEditor("main", defaultLoadout("main"));
+    const free = loadout.loadout.inventory.indexOf(null);
+    loadout.move({ kind: "list", item: "mind-shield" }, { kind: "worn", slot: "shield" });
+    expect(loadout.itemAt({ kind: "worn", slot: "shield" })).toBe("mind-shield");
+    expect(loadout.itemAt({ kind: "worn", slot: "weapon" })).toBeNull();
+    expect(loadout.loadout.inventory[free]).toBe("3rd-age-bow");
+    loadout.click(slot(free));
+    expect(loadout.itemAt({ kind: "worn", slot: "shield" })).toBeNull();
+    expect(loadout.loadout.inventory[free]).toBe("mind-shield");
+    const full = new LoadoutEditor("main", {
+      worn: ["dark-bow"],
+      inventory: ["attacker-horn", "ba-scroll", ...new Array<"dragon-claws">(26).fill("dragon-claws")],
+    });
+    full.move({ kind: "list", item: "mind-shield" }, { kind: "worn", slot: "shield" });
+    expect(full.itemAt({ kind: "worn", slot: "weapon" })).toBe("dark-bow");
+  });
 });

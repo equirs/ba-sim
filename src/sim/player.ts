@@ -1,6 +1,6 @@
 import type { Target } from "./commands";
 import { Inventory } from "./inventory";
-import type { EggItem, PotionKind, WeaponKind } from "./items";
+import type { EggItem, PotionKind, StallShield, WeaponKind } from "./items";
 import type { CollisionMap } from "./map/collision-map";
 import { findPath } from "./pathing";
 import { sameTile, type Tile } from "./tile";
@@ -86,6 +86,8 @@ export class Player {
   eggBag: EggItem[] = [];
   /** The action animation the player last started. */
   animation: PlayerAnimation | null = null;
+  /** The shield whose Wield graphic the player last showed, which plays over any animation. */
+  graphic: { readonly shield: StallShield; readonly tick: number } | null = null;
   /** Ticks left of the zombie hand emote's movement stall, which still allows other actions. */
   stallTicks = 0;
   stalledLastTick = false;

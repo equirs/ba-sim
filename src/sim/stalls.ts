@@ -46,6 +46,7 @@ const STALL_TABLE = {
   "magic-cape": { ticks: 5, cape: true },
   "thieving-cape": { ticks: 5, cape: true },
   "mind-shield": { ticks: 1, keepsDestination: true }, // in combat
+  "elemental-shield": { ticks: 1, keepsDestination: true }, // in combat
   commorb: { ticks: 2, keepsDestination: true },
   "nuffs-study": { ticks: 2 }, // in combat
   shrink: { ticks: 3, keepsDestination: true, animation: "shrink" }, // in combat

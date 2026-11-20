@@ -1,5 +1,13 @@
 import { isArrow, type Arrow, type GearKind, type WeaponKind } from "../items";
-import { GEAR, sumBonuses, sumDefence, type Bonuses, type DefenceBonuses, type EquipmentSlot } from "./gear";
+import {
+  clashingSlot,
+  GEAR,
+  sumBonuses,
+  sumDefence,
+  type Bonuses,
+  type DefenceBonuses,
+  type EquipmentSlot,
+} from "./gear";
 import type { VoidSet } from "./rolls";
 
 /** An item in an equipment slot. Only ammo stacks above 1. */
@@ -47,16 +55,34 @@ export class Equipment {
     return body && helm !== undefined ? (VOID_HELMS[helm] ?? null) : null;
   }
 
-  /** Wears the item in its slot and returns what it replaced. Ammo of the kind already worn adds to the stack. */
-  wear(kind: GearKind, quantity = 1): WornItem | null {
+  /**
+   * Wears the item in its slot and returns what it replaced, its own slot's item first. Ammo of the kind already worn
+   * adds to the stack.
+   */
+  wear(kind: GearKind, quantity = 1): WornItem[] {
     const { slot } = GEAR[kind];
     const replaced = this.get(slot);
     if (replaced?.kind === kind && slot === "ammo") {
       this.worn.set(slot, { kind, quantity: replaced.quantity + quantity });
-      return null;
+      return [];
+    }
+    const off = this.replacedBy(kind);
+    const clashing = clashingSlot(kind, this.weapon);
+    if (clashing !== null) {
+      this.worn.delete(clashing);
     }
     this.worn.set(slot, { kind, quantity });
-    return replaced;
+    return off;
+  }
+
+  /** Returns what wearing the item would take off, its own slot's item first. */
+  replacedBy(kind: GearKind): WornItem[] {
+    const own = this.get(GEAR[kind].slot);
+    if (own?.kind === kind && GEAR[kind].slot === "ammo") {
+      return [];
+    }
+    const clashing = clashingSlot(kind, this.weapon);
+    return [own, clashing === null ? null : this.get(clashing)].filter((item) => item !== null);
   }
 
   /** Empties the slot and returns what was in it. */

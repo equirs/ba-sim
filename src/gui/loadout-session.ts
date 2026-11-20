@@ -5,7 +5,7 @@ import type { MenuOption } from "../ui/menu-options";
 import { equipmentSlotAt } from "./equipment-tab";
 import type { Size } from "./gui-canvas";
 import type { LoadoutButton, LoadoutWindow } from "./loadout-window";
-import { slotAt } from "./side-panel";
+import { inSidePanel, slotAt } from "./side-panel";
 import type { SidePanelLayout, SideTab } from "./side-panel-layout";
 
 /** Where the interface lies this frame, which places the window's and the tabs' parts. */
@@ -48,8 +48,17 @@ export class LoadoutSession {
 
   /** Drops the held item where the pointer is, or clicks it. */
   release(point: Point, at: LoadoutView): void {
+    this.window.release(this.dropAt(point, at));
+  }
+
+  // the place a drop on the point moves an item to, where anywhere off the side panel's slots removes it
+  private dropAt(point: Point, at: LoadoutView): LoadoutPlace | null {
     const part = this.partAt(point, at);
-    this.window.release(typeof part === "string" ? null : part);
+    if (typeof part !== "string" && part !== null) {
+      return part;
+    }
+    const removes = typeof part === "string" || !inSidePanel(at.panel, point, at.tab !== null);
+    return removes ? { kind: "list", item: null } : null;
   }
 
   // the window's list item or button, or else the inventory or worn slot of the open tab

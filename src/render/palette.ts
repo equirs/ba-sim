@@ -115,6 +115,8 @@ export const ITEM_COLORS: Record<ItemKind, string> = {
   "shrink-me-quick": "#7d9fd1",
   "nuffs-certificate": "#e8dcb0",
   "book-of-egg": "#c79fd9",
+  "mind-shield": "#8a8f99",
+  "elemental-shield": "#8a8f99",
   "divine-super-combat-4": "#3f8f6a",
   "divine-super-combat-3": "#3f8f6a",
   "divine-super-combat-2": "#3f8f6a",

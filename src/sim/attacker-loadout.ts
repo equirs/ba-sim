@@ -1,4 +1,4 @@
-import { GEAR } from "./combat/gear";
+import { clashingSlot, GEAR } from "./combat/gear";
 import { INVENTORY_SIZE } from "./inventory";
 import {
   ARMOUR,
@@ -9,6 +9,7 @@ import {
   POTIONS,
   SKILLCAPES,
   STALL_ITEMS,
+  STALL_SHIELDS,
   WEAPONS,
   type ForcingKit,
   type GearKind,
@@ -65,6 +66,7 @@ const SCROLLER_ITEMS: readonly ItemKind[] = [
   ...FORCING_ITEMS,
   "locator-orb",
   ...STALL_ITEMS,
+  ...STALL_SHIELDS,
   ...SKILLCAPES,
   "ba-scroll",
 ];
@@ -103,7 +105,7 @@ export function defaultLoadout(seat: LoadoutSeat, forcingKit: ForcingKit | "none
 /**
  * Returns a loadout read from saved or imported JSON for the seat, keeping only the items the seat can hold, one per
  * worn slot and one of each but potions (the worn one, else the first), and putting a missing required item in the
- * first free slot. Returns null for anything that isn't one.
+ * first free slot. A worn shield goes when a two-handed weapon is worn. Returns null for anything that isn't one.
  */
 export function parseLoadout(value: unknown, seat: LoadoutSeat): AttackerLoadout | null {
   if (typeof value !== "object" || value === null) {
@@ -117,6 +119,10 @@ export function parseLoadout(value: unknown, seat: LoadoutSeat): AttackerLoadout
   const bySlot = new Map(
     worn.filter((kind): kind is GearKind => allowed.has(kind) && isGear(kind)).map((kind) => [GEAR[kind].slot, kind]),
   );
+  const shield = bySlot.get("shield");
+  if (shield !== undefined && clashingSlot(shield, bySlot.get("weapon") ?? null) !== null) {
+    bySlot.delete("shield");
+  }
   const seen = new Set<ItemKind>(bySlot.values());
   const slots = padded(
     inventory.map((kind) => {

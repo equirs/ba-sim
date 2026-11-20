@@ -1,5 +1,5 @@
 import type { Game } from "../game";
-import { isGear, isStackable } from "../items";
+import { isGear, isStackable, isStallShield } from "../items";
 import type { Player } from "../player";
 import type { EquipmentSlot } from "./gear";
 import { stylesOf, WEAPONS } from "./weapons";
@@ -7,26 +7,34 @@ import { stylesOf, WEAPONS } from "./weapons";
 const NO_SPACE = "You don't have enough free inventory space to do that.";
 
 /**
- * Wears the gear in the inventory slot, which takes the place of what was worn there. A weapon switch unlights the spec
- * bar. It drops the player's attack target but keeps the path to it, so an attack clicked earlier in the tick only walks
- * (log: attack then wield on one tick, twice).
+ * Wears the gear in the inventory slot. What it replaces takes its slot, and a two-handed clash's other item takes a
+ * free one. A weapon change unlights the spec bar, and a stall shield shows its graphic. It drops the player's attack target but keeps the path to it, so an
+ * attack clicked earlier in the tick only walks (log: attack then wield on one tick, twice).
  */
-export function wield(player: Player, slot: number): void {
+export function wield(game: Game, player: Player, slot: number): void {
   const { inventory, equipment } = player;
   const kind = inventory.slots[slot];
   if (kind === null || kind === undefined || !isGear(kind)) {
     return;
   }
+  if (equipment.replacedBy(kind).length > 1 && inventory.freeSlots === 0) {
+    game.message(NO_SPACE, player);
+    return;
+  }
   if (player.interaction?.kind === "attack") {
     player.interaction = null;
   }
+  const weapon = equipment.weapon;
   const replaced = equipment.wear(kind, inventory.quantityAt(slot));
   inventory.takeFrom(slot);
-  if (replaced !== null) {
-    inventory.put(slot, replaced.kind, replaced.quantity);
-  }
-  if (equipment.weapon === kind) {
+  replaced.forEach((item, i) =>
+    i === 0 ? inventory.put(slot, item.kind, item.quantity) : inventory.add(item.kind, item.quantity),
+  );
+  if (equipment.weapon !== weapon || equipment.weapon === kind) {
     player.spec.armed = false;
+  }
+  if (isStallShield(kind)) {
+    player.graphic = { shield: kind, tick: game.ticks };
   }
 }
 

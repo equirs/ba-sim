@@ -125,5 +125,28 @@ describe("stall items", () => {
     ]);
     expect(stallClicks(player, clicks, "shrink")).toEqual([{ type: "drink", slot: slot("shrink-me-quick") }]);
     expect(stallClicks(player, clicks, "crafting-cape")).toEqual([{ type: "stall", stall: "crafting-cape" }]);
+    expect(stallClicks(player, clicks, "mind-shield")).toEqual([{ type: "stall", stall: "mind-shield" }]);
+    player.inventory.put(player.inventory.slots.indexOf(null), "mind-shield");
+    expect(stallClicks(player, clicks, "mind-shield")).toEqual([{ type: "wield", slot: slot("mind-shield") }]);
+  });
+
+  it("stall a tick on a shield's Wield, which sends the two-handed bow to the shield's slot", () => {
+    const { game, player, stallFrom } = main();
+    const free = player.inventory.slots.indexOf(null);
+    player.inventory.put(free, "elemental-shield");
+    expect(stallFrom({ type: "wield", slot: free })).toBe(1);
+    expect(player.equipment.get("shield")?.kind).toBe("elemental-shield");
+    expect(player.equipment.weapon).toBeNull();
+    expect(player.inventory.slots[free]).toBe("3rd-age-bow");
+    expect(player.graphic).toEqual({ shield: "elemental-shield", tick: game.ticks });
+    expect(player.animation).toBeNull();
+  });
+
+  it("drop a shield's Wield clicked during another stall", () => {
+    const { player, slot, stallFrom } = main();
+    const free = player.inventory.slots.indexOf(null);
+    player.inventory.put(free, "mind-shield");
+    stallFrom({ type: "preach", slot: slot("book-of-egg") }, { type: "wield", slot: free });
+    expect(player.equipment.get("shield")).toBeNull();
   });
 });
