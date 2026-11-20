@@ -15,7 +15,7 @@ import { itemOutline } from "./item-outline";
 import type { PrayerFrame, PrayerTab } from "./prayer-tab";
 import { TAB_SIZE, type SidePanelLayout, type SideTab } from "./side-panel-layout";
 import type { SpellbookFrame, SpellbookTab } from "./spellbook-tab";
-import { SPRITES } from "./sprites";
+import { BUILT_TAB_ICONS, SPRITES } from "./sprites";
 
 /** The open tab's size, under its top-left (`SidePanelLayout.content`). */
 export const TAB_CONTENT_SIZE = { width: 190, height: 261 } as const;
@@ -65,6 +65,10 @@ export function inSidePanel({ panel, covered }: SidePanelLayout, point: Point, t
     ({ x, y, width, height }) => point.x >= x && point.y >= y && point.x < x + width && point.y < y + height,
   );
 }
+
+// the client's transparency for a button that can't be used (150 of 256, e.g. client script 2614), which greys the
+// icons of tabs the sim doesn't have, and the modern layout's logout button
+const DISABLED_ICON_ALPHA = (256 - 150) / 256;
 
 // each tab stone's options, as action logs and widget dumps show them. Script 907 names the combat tab and adds the
 // prayer and spellbook filtering
@@ -119,11 +123,19 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
     const background = transparent ? TRANSPARENT_BACKGROUND : { sprite: SPRITES.panelBackground, alpha: 1 };
     fillTiled(ctx, sprite(background.sprite), layout.background, background.alpha);
   }
-  layout.frame.forEach((piece) => ctx.drawImage(sprite(piece.sprite), piece.x, piece.y));
+  layout.frame.forEach((piece) => {
+    ctx.globalAlpha = piece.sprite === SPRITES.logoutButton ? DISABLED_ICON_ALPHA : 1;
+    ctx.drawImage(sprite(piece.sprite), piece.x, piece.y);
+  });
+  ctx.globalAlpha = 1;
   if (tab !== null) {
     drawClipped(ctx, sprite(layout.selectedStone), layout.tabs[tab]);
   }
-  layout.icons.forEach((icon) => ctx.drawImage(sprite(icon.sprite), icon.x, icon.y));
+  layout.icons.forEach((icon) => {
+    ctx.globalAlpha = BUILT_TAB_ICONS.has(icon.sprite) ? 1 : DISABLED_ICON_ALPHA;
+    ctx.drawImage(sprite(icon.sprite), icon.x, icon.y);
+  });
+  ctx.globalAlpha = 1;
   if (tab === null) {
     return;
   }

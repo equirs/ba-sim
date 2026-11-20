@@ -176,6 +176,9 @@ export const TAB_ICONS = {
   bottom: [904, 905, 1709, 907, 908, 909, 910],
 } as const;
 
+/** The icons of the tabs the sim has: combat, inventory, worn equipment, prayer, magic and emotes. Others draw greyed. */
+export const BUILT_TAB_ICONS: ReadonlySet<number> = new Set([168, 900, 901, 902, 903, 909]);
+
 /** The modern layout's bottom tab row, left to right. Its first stone has no icon, since logout moves to the minimap. */
 export const MODERN_BOTTOM_TAB_ICONS = [null, 905, 1709, 904, 908, 909, 910] as const;
 
