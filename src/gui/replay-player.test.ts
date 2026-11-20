@@ -61,7 +61,7 @@ describe("replay player", () => {
     player.play([{ afterMs: 0, step: { kind: "emote", index: 3 } }], 0);
     player.update(0);
     const drawn: { x: number; y: number }[] = [];
-    player.drawOver(canvas(drawn), 50, { style: (entries) => entries, alpha: 255 });
+    player.drawOver(canvas(drawn), 50, 255);
     expect(drawn).toEqual([{ x: 42, y: 52 }]);
     expect(player.interfacePointer(50)).toEqual({ x: 50, y: 60 });
     expect(player.interfacePointer(400)).toBeNull();

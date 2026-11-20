@@ -271,7 +271,7 @@ export class ClientGui {
       }
       this.menu.draw(canvas, pointer, highlight, this.display.menuAlpha);
     } else {
-      this.replay.drawOver(canvas, now, { style: highlight, alpha: this.display.menuAlpha });
+      this.replay.drawOver(canvas, now, this.display.menuAlpha);
       const { slots, selectedSlot, selectedSpell, options } = frame;
       const selection = selectionText(slots, selectedSlot, selectedSpell);
       drawHoverText(canvas, highlight(options), pointer, { selection, tooltips: this.display.mouseTooltips });

@@ -145,17 +145,13 @@ export class ReplayPlayer {
     return this.pointer !== null && now < this.pointer.until ? this.pointer.point : null;
   }
 
-  /** Draws what shows over the interface: the cross on an interface click, and the menu with its line hovered. */
-  drawOver(
-    canvas: GuiCanvas,
-    now: number,
-    {
-      style,
-      alpha,
-    }: { readonly style: (entries: readonly MenuEntry[]) => readonly MenuEntry[]; readonly alpha: number },
-  ): void {
+  /**
+   * Draws what shows over the interface: the cross on an interface click, and the menu with its line hovered, without
+   * the call highlight, which only helps a live player.
+   */
+  drawOver(canvas: GuiCanvas, now: number, alpha: number): void {
     this.interfaceCross.draw(canvas, now);
-    this.menu.draw(canvas, this.menu.pointOnLine(this.hoveredLine), style, alpha);
+    this.menu.draw(canvas, this.menu.pointOnLine(this.hoveredLine), undefined, alpha);
   }
 
   private run(step: ReplayStep, now: number): void {

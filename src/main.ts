@@ -216,6 +216,17 @@ async function loadClientGui(): Promise<void> {
   }
 }
 
+// shows the recorded clicks due by the progress. Menus open ahead of their clicks only while playing, so a scrub or a
+// pause doesn't leave one up
+function showReplayedClicks(progress: number, now: number): void {
+  const { game, player } = timeline;
+  const after = clock.isPaused ? [] : timeline.afterUpcoming;
+  for (const click of replayed.update(game.ticks, progress, timeline.upcoming, after)) {
+    const scene = { point: views.active.clickPoint(click.command, game), optionsAt: hover.optionsWith.bind(hover) };
+    gui?.showReplayedClick(click, scene, { game, slots: timeline.shownInventory, seat: timeline.seat, player }, now);
+  }
+}
+
 function frame(now: number): void {
   clock.update(now);
   const { game, player } = timeline;
@@ -225,10 +236,7 @@ function frame(now: number): void {
   });
   const progress = clock.progress(now);
   selection.sync(timeline.shownInventory);
-  for (const click of replayed.update(game.ticks, progress, timeline.upcoming, timeline.afterUpcoming)) {
-    const scene = { point: views.active.clickPoint(click.command, game), optionsAt: hover.optionsWith.bind(hover) };
-    gui?.showReplayedClick(click, scene, { game, slots: timeline.shownInventory, seat: timeline.seat, player }, now);
-  }
+  showReplayedClicks(progress, now);
   // recorded clicks show their destination as soon as they are made, as live ones do
   const clicks = [...timeline.pending, ...replayed.clicked];
   const preview = previewMovement(game, player, clicks);
