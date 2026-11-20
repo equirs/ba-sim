@@ -1,4 +1,6 @@
 import type { DisplayOptions } from "../render/view";
+import type { Game } from "../sim/game";
+import { stallEndText } from "../ui/hud";
 import { attackTimerText, cannonShotTimerText, drawAttackTimer } from "./attack-timer";
 import type { GuiCanvas } from "./gui-canvas";
 import type { GuiFrame } from "./gui-frame";
@@ -10,6 +12,7 @@ type OverlayOptions = Pick<
   | "showAttackTimer"
   | "showLostAttackTicks"
   | "showCannonShotTicks"
+  | "showStallEndTime"
   | "showOpponentInfo"
   | "opponentHitpointsStyle"
   | "showXpDrops"
@@ -18,8 +21,8 @@ type OverlayOptions = Pick<
 >;
 
 /**
- * Draws the RuneLite plugin overlays over the game view: Opponent Information's panel and the viewer's Attack Timer or
- * cannon shot timer, and the XP drops the XP Drop plugin's entry turns on.
+ * Draws the plugin overlays over the game view: Opponent Information's panel, the viewer's Attack Timer or cannon shot
+ * timer, the XP drops the XP Drop plugin's entry turns on, and BA Sim's stall end time over the scroller.
  */
 export class PluginOverlays {
   private readonly opponent = new OpponentInfo();
@@ -41,5 +44,27 @@ export class PluginOverlays {
     if (anchor !== undefined && timer !== null) {
       drawAttackTimer(canvas, anchor.aboveHead, timer);
     }
+    if (options.showStallEndTime) {
+      drawStallEnd(canvas, game, playerAnchors);
+    }
   }
+}
+
+// one line above Attack Timer's text, so the scroller's own timer stays clear
+const STALL_END_ABOVE = 14;
+const STALL_END_COLOR = "#ffffff";
+
+// draws the stall's end time centered over the scroller's head
+function drawStallEnd({ ctx, assets }: GuiCanvas, game: Game, anchors: GuiFrame["playerAnchors"]): void {
+  const scroller = game.participants.find(({ scroller }) => scroller)?.player;
+  const anchor = scroller === undefined ? undefined : anchors.get(scroller);
+  const text = stallEndText(game);
+  if (anchor === undefined || text === null) {
+    return;
+  }
+  const font = assets.fonts.plain12;
+  font.draw(ctx, [{ text, color: STALL_END_COLOR }], {
+    x: Math.round(anchor.aboveHead.x - font.width(text) / 2),
+    y: Math.round(anchor.aboveHead.y - STALL_END_ABOVE),
+  });
 }

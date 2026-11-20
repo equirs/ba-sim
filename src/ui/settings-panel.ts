@@ -46,6 +46,7 @@ const DISPLAY_TOGGLES = {
   "hopper-eggs": "showHopperEggs",
   "bag-eggs": "showBagEggs",
   "cannon-shot-ticks": "showCannonShotTicks",
+  "stall-end-time": "showStallEndTime",
   "hide-hitpoints-orb": "hideHitpointsOrb",
   "hide-prayer-orb": "hidePrayerOrb",
   "hide-run-orb": "hideRunOrb",

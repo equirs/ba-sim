@@ -22,6 +22,7 @@ export const DEFAULT_DISPLAY: Readonly<DisplayOptions> = {
   showHopperEggs: true,
   showBagEggs: true,
   showCannonShotTicks: false,
+  showStallEndTime: false,
   showOrbs: "attacker",
   hideHitpointsOrb: true,
   hidePrayerOrb: true,

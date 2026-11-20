@@ -112,11 +112,16 @@ export function callText(game: Game, player: Player, instant = false): string {
 
 /** Returns the scroller's current stall and the wave time it ends. */
 export function stallText(game: Game): string {
-  const { scrollerStall, schedule, ticks } = game;
+  const end = stallEndText(game);
+  return game.scrollerStall === null || end === null ? NO_CALL : `${stallLabel(game.scrollerStall)}, ends ${end}`;
+}
+
+/** Returns the wave time the scroller's current stall ends (e.g. "42.0s"), or null while they don't stall. */
+export function stallEndText({ scrollerStall, schedule, ticks }: Game): string | null {
   if (scrollerStall === null || !schedule.isStalled(ticks)) {
-    return NO_CALL;
+    return null;
   }
-  return `${stallLabel(scrollerStall)}, ends ${waveSeconds(schedule.stallEndsOn).toFixed(1)}s`;
+  return `${waveSeconds(schedule.stallEndsOn).toFixed(1)}s`;
 }
 
 /** How the Interfaces row draws one of the scroller's interfaces. */

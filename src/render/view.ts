@@ -58,6 +58,8 @@ export interface DisplayOptions {
   showBagEggs: boolean;
   /** Whether the viewer's head shows the ticks until they can fire another egg, like Attack Timer. */
   showCannonShotTicks: boolean;
+  /** Whether the scroller's head shows the wave time their stall ends, as the side panel writes it. */
+  showStallEndTime: boolean;
   /** When Orb Hider shows the orbs it hides, "always" with the plugin off. */
   showOrbs: ShowOrbs;
   hideHitpointsOrb: boolean;

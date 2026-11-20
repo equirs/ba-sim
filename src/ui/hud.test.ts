@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InputQueue } from "../sim/controller";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
-import { callText, healerSummary, nextCheckText, stallText } from "./hud";
+import { callText, healerSummary, nextCheckText, stallEndText, stallText } from "./hud";
 
 describe("side panel info", () => {
   const seated = (role: "healer" | "attacker" | "collector") => {
@@ -43,10 +43,12 @@ describe("side panel info", () => {
     game.tick();
     const endsOn = game.ticks + 5;
     expect(stallText(game)).toBe(`Slayer cape, ends ${(endsOn * 0.6).toFixed(1)}s`);
+    expect(stallEndText(game)).toBe(`${(endsOn * 0.6).toFixed(1)}s`);
     while (game.ticks < endsOn) {
       game.tick();
     }
     expect(stallText(game)).toBe("–");
+    expect(stallEndText(game)).toBeNull();
   });
 
   it("shows the next spawn check, pushed back by the scroller's stall", () => {
