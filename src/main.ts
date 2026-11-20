@@ -15,6 +15,7 @@ import { Hud } from "./ui/hud";
 import { CameraKeys } from "./ui/camera-keys";
 import { bindClientSize } from "./ui/client-size";
 import { ViewInput } from "./ui/input";
+import { bindLoadoutButton } from "./ui/loadout-button";
 import { InventoryPanel } from "./ui/inventory-panel";
 import { ItemSelection } from "./ui/item-selection";
 import { ReplayedClicks } from "./ui/replayed-clicks";
@@ -187,6 +188,12 @@ const restartWave = bindSettings(
   restarted,
 );
 bindWaveConditions(side, timeline, restartWave);
+const updateLoadoutButton = bindLoadoutButton(side, {
+  gui: () => gui,
+  seat: () => timeline.seat,
+  pause,
+  restart: restartWave,
+});
 bindMetronomeSettings(side, display);
 bindCrosshairCursor(side, view);
 bindSideViews(side);
@@ -266,6 +273,7 @@ function frame(now: number): void {
   hud.update(views.hoveredTile);
   inventory.update();
   controls.update();
+  updateLoadoutButton();
   editorLink.update();
   requestAnimationFrame(frame);
 }

@@ -1,54 +1,21 @@
 import { heardItem } from "../sim/horn-calls";
-import type { ClientGui } from "../gui/client-gui";
-import type { LosMarker } from "../markers/los-marker";
-import type { TileMarkers } from "../markers/tile-markers";
 import type { Point } from "../render/camera";
-import type { HealerInfoOptions } from "../render/healer-info";
-import type { DisplayOptions } from "../render/view";
 import type { AlchSpell, UseOn } from "../sim/commands";
 import type { ItemKind } from "../sim/items";
-import type { ViewSwitch } from "../render/view-switch";
-import type { Timeline } from "../timeline";
 import { SEAT_ROLES } from "../sim/scroll-order";
 import type { Tile } from "../sim/tile";
-import { ContextMenu, menuEntries, type MenuEntry } from "./context-menu";
+import { ContextMenu, menuEntries } from "./context-menu";
 import { highlightedTarget } from "./interact-highlight";
-import type { ItemSelection } from "./item-selection";
-import { losEntry, markerEntries, markerScope } from "./marker-menu";
+import { markingEntries } from "./marker-menu";
 import { attackOptionFor, roleOperates, shiftWalk, withCtrl } from "./click-options";
 import { menuOptions, type MenuOption } from "./menu-options";
+import type { ViewInputParts } from "./input-parts";
 
 // the item or spell chosen to use, which limits the options to its uses
 interface Chosen {
   readonly slot: number | null;
   readonly item: ItemKind | null;
   readonly spell: AlchSpell | null;
-}
-
-export interface ViewInputParts {
-  readonly views: ViewSwitch;
-  readonly timeline: Timeline;
-  readonly markers: TileMarkers;
-  readonly los: LosMarker;
-  readonly display: HealerInfoOptions &
-    Pick<
-      DisplayOptions,
-      | "showGroundMarkers"
-      | "showMarkedLos"
-      | "takeMeatBelowWorms"
-      | "ctrlClickRun"
-      | "highlightCalledFood"
-      | "highlightCallOption"
-      | "highlightAttackStyle"
-      | "npcAttackOptions"
-      | "collapseGroundItems"
-      | "highlightCalledEgg"
-      | "showHealerMenuInfo"
-      | "callAlwaysVisible"
-    >;
-  readonly selection: ItemSelection;
-  /** The client's interface, once loaded. */
-  readonly gui: () => ClientGui | null;
 }
 
 /**
@@ -120,6 +87,7 @@ export class ViewInput {
     this.parts.views.hoveredTile = this.tileAt(point);
     const gui = this.parts.gui();
     gui?.drag.move(point, event.timeStamp);
+    gui?.loadout?.move(point);
     if (gui?.menu.isOpen && !gui.menu.isNear(point)) {
       gui.menu.close();
     }
@@ -139,7 +107,7 @@ export class ViewInput {
 
   private press(event: PointerEvent): void {
     const point = this.pointIn(event);
-    if (this.pressInterface(event, point)) {
+    if (this.pressLoadout(event, point) || this.pressInterface(event, point)) {
       return;
     }
     const options = this.optionsAt(point, event.shiftKey);
@@ -156,6 +124,18 @@ export class ViewInput {
     } else if (event.button === 2) {
       this.openMenu(point, options, event.shiftKey);
     }
+  }
+
+  // the loadout window takes every press while it's open, where only the left button acts
+  private pressLoadout(event: PointerEvent, point: Point): boolean {
+    const gui = this.parts.gui();
+    if (!gui?.loadout) {
+      return false;
+    }
+    if (event.button === 0 && !gui.pressTab(point)) {
+      gui.loadout.press(point, gui.loadoutView());
+    }
+    return true;
   }
 
   // handles a press the client's interface takes itself, and returns whether it did
@@ -214,10 +194,17 @@ export class ViewInput {
 
   private release(event: PointerEvent): void {
     const gui = this.parts.gui();
-    if (event.button !== 0 || !gui?.drag.held) {
+    if (event.button !== 0 || gui === null) {
       return;
     }
     const point = this.pointIn(event);
+    if (gui.loadout !== null) {
+      gui.loadout.release(point, gui.loadoutView());
+      return;
+    }
+    if (!gui.drag.held) {
+      return;
+    }
     const result = gui.drag.release(gui.slotAt(point), point, event.timeStamp);
     if (result?.kind === "swap") {
       this.parts.timeline.push({ type: "swap", from: result.from, to: result.to });
@@ -254,7 +241,8 @@ export class ViewInput {
     const entries = menuEntries(options, (option) => this.choose(option));
     const t = this.tileAt(point);
     if (shift && t !== null) {
-      entries.push(...this.markingEntries(t, point));
+      const bounds = this.area.getBoundingClientRect();
+      entries.push(...markingEntries(this.parts, t, { x: bounds.left + point.x, y: bounds.top + point.y }));
     }
     const gui = this.parts.gui();
     if (gui === null) {
@@ -262,18 +250,6 @@ export class ViewInput {
     } else {
       gui.openMenu(entries, point);
     }
-  }
-
-  private markingEntries(t: Tile, point: Point): MenuEntry[] {
-    const { display, markers, los, timeline } = this.parts;
-    const { region } = timeline.game;
-    const place = { region, tile: t, ...markerScope(timeline) };
-    const bounds = this.area.getBoundingClientRect();
-    const pagePoint = { x: bounds.left + point.x, y: bounds.top + point.y };
-    return [
-      ...(display.showGroundMarkers ? markerEntries(markers, place, pagePoint) : []),
-      ...(display.showMarkedLos ? [losEntry(los, region, t)] : []),
-    ];
   }
 
   private zoom(event: WheelEvent): void {

@@ -45,7 +45,8 @@ const BUTTONS: readonly { readonly x: number; readonly icon: Point; readonly nam
   { x: 97, icon: { x: 99, y: 211 }, name: "View items kept on death" },
   { x: 142, icon: { x: 145, y: 211 }, name: "Call follower" },
 ];
-const BUTTON = { y: 208, size: 40, corner: 9 };
+const BUTTON = { y: 208, size: 40 };
+const STONE_CORNER = 9;
 
 /** Draws the worn equipment tab in the side panel's content area, outlining the highlighted item if worn. */
 export function drawEquipmentTab(
@@ -78,43 +79,54 @@ export function drawEquipmentTab(
     }
   }
   BUTTONS.forEach((button, i) => {
-    drawStoneButton(canvas, { x: content.x + button.x, y: content.y + BUTTON.y });
+    drawStoneButton(canvas, {
+      x: content.x + button.x,
+      y: content.y + BUTTON.y,
+      width: BUTTON.size,
+      height: BUTTON.size,
+    });
     ctx.drawImage(sprite(EQUIPMENT_SPRITES.buttonIcons[i]!), content.x + button.icon.x, content.y + button.icon.y);
   });
 }
 
 /** Returns the options of the slot or button under the point. A worn item's left click removes it. */
 export function equipmentOptionsAt(content: Point, point: Point, equipment: Equipment): MenuOption[] {
-  const [x, y] = [point.x - content.x, point.y - content.y];
-  const inBox = (corner: Point, size: number) =>
-    x >= corner.x && y >= corner.y && x < corner.x + size && y < corner.y + size;
-  const button = BUTTONS.find((each) => inBox({ x: each.x, y: BUTTON.y }, BUTTON.size));
+  const button = BUTTONS.find((each) => inBox(content, point, { x: each.x, y: BUTTON.y }, BUTTON.size));
   if (button !== undefined) {
     return [{ action: button.name, target: null, command: null }];
   }
-  const slot = (Object.keys(SLOTS) as EquipmentSlot[]).find((each) => inBox(SLOTS[each], SLOT_SIZE));
-  const worn = slot === undefined ? null : equipment.get(slot);
-  if (slot === undefined || worn === null) {
+  const slot = equipmentSlotAt(content, point);
+  const worn = slot === null ? null : equipment.get(slot);
+  if (slot === null || worn === null) {
     return [];
   }
   const target = { name: ITEM_NAMES[worn.kind], kind: "item" } as const;
   return [{ action: "Remove", target, command: { type: "remove", slot } }, itemExamine(worn.kind)];
 }
 
-// a stone button's four corners and its edges, with the center left open (client script 486)
-function drawStoneButton({ ctx, assets }: GuiCanvas, at: Point): void {
+/** Returns the equipment slot under the point in the tab, if any. */
+export function equipmentSlotAt(content: Point, point: Point): EquipmentSlot | null {
+  return (Object.keys(SLOTS) as EquipmentSlot[]).find((each) => inBox(content, point, SLOTS[each], SLOT_SIZE)) ?? null;
+}
+
+function inBox(content: Point, point: Point, corner: Point, size: number): boolean {
+  const [x, y] = [point.x - content.x, point.y - content.y];
+  return x >= corner.x && y >= corner.y && x < corner.x + size && y < corner.y + size;
+}
+
+/** Draws a stone button's four corners and its edges, with the center left open (client script 486). */
+export function drawStoneButton({ ctx, assets }: GuiCanvas, { x, y, width, height }: Rect): void {
   const piece = (i: number) => assets.sprites.get(STONE_BUTTON_FIRST_SPRITE + i)!;
-  const { size, corner: c } = BUTTON;
-  const far = size - c;
+  const c = STONE_CORNER;
+  const [farX, farY] = [width - c, height - c];
   [
     [0, 0],
-    [far, 0],
-    [0, far],
-    [far, far],
-  ].forEach(([dx, dy], i) => ctx.drawImage(piece(i), at.x + dx!, at.y + dy!));
-  const edge = size - 2 * c;
-  fillTiled(ctx, piece(4), { x: at.x, y: at.y + c, width: c, height: edge });
-  fillTiled(ctx, piece(5), { x: at.x + c, y: at.y, width: edge, height: c });
-  fillTiled(ctx, piece(6), { x: at.x + far, y: at.y + c, width: c, height: edge });
-  fillTiled(ctx, piece(7), { x: at.x + c, y: at.y + far, width: edge, height: c });
+    [farX, 0],
+    [0, farY],
+    [farX, farY],
+  ].forEach(([dx, dy], i) => ctx.drawImage(piece(i), x + dx!, y + dy!));
+  fillTiled(ctx, piece(4), { x, y: y + c, width: c, height: height - 2 * c });
+  fillTiled(ctx, piece(5), { x: x + c, y, width: width - 2 * c, height: c });
+  fillTiled(ctx, piece(6), { x: x + farX, y: y + c, width: c, height: height - 2 * c });
+  fillTiled(ctx, piece(7), { x: x + c, y: y + farY, width: width - 2 * c, height: c });
 }

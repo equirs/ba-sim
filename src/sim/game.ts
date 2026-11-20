@@ -28,6 +28,7 @@ import { tickCombatNpc } from "./combat-npcs/combat-ai";
 import type { CombatKind } from "./combat-npcs/combat-npc";
 import { EggDrops } from "./cannon/egg-drops";
 import { addStartingItems } from "./starting-items";
+import { seatLoadout } from "./attacker-loadout";
 import type { Projectile } from "./projectiles";
 import { combatGroups, type CombatNpcs } from "./combat-npcs/combat-npcs";
 import { HeldDeathMessages, type DeathMessage } from "./death-messages";
@@ -212,8 +213,7 @@ export class Game {
     }: { scroller?: boolean; name?: string; seat?: Seat } = {},
   ): Player {
     const player = this.newPlayer(start);
-    const kit = this.options.forcingKit ?? "note-tablet";
-    addStartingItems(player, role, scroller ? (kit === "none" ? {} : { forcingKit: kit }) : null);
+    addStartingItems(player, role, role === "attacker" ? seatLoadout(this.options, scroller) : null);
     if (role === "attacker" && this.options.attackersPotted === true) {
       player.drunk.add("divine-super-combat").add("divine-ranging");
     }

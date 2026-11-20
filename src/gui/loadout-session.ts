@@ -1,0 +1,68 @@
+import type { Point } from "../render/camera";
+import type { ClientLayout } from "../render/view";
+import type { LoadoutPlace } from "../ui/loadout-editor";
+import type { MenuOption } from "../ui/menu-options";
+import { equipmentSlotAt } from "./equipment-tab";
+import type { Size } from "./gui-canvas";
+import type { LoadoutButton, LoadoutWindow } from "./loadout-window";
+import { slotAt } from "./side-panel";
+import type { SidePanelLayout, SideTab } from "./side-panel-layout";
+
+/** Where the interface lies this frame, which places the window's and the tabs' parts. */
+export interface LoadoutView {
+  readonly view: Size;
+  readonly layout: ClientLayout;
+  readonly panel: SidePanelLayout;
+  readonly tab: SideTab | null;
+}
+
+/**
+ * The loadout window while it is open, which takes every click on the interface: items drag between its list and the
+ * open inventory or equipment tab, and its buttons act.
+ */
+export class LoadoutSession {
+  constructor(
+    readonly window: LoadoutWindow,
+    private readonly act: (button: LoadoutButton) => void,
+  ) {}
+
+  /** Returns the hover option at the point. */
+  optionsAt(point: Point, at: LoadoutView): MenuOption[] {
+    return this.window.optionsAt(this.partAt(point, at));
+  }
+
+  /** Presses a button, or starts holding the item at the point. */
+  press(point: Point, at: LoadoutView): boolean {
+    const part = this.partAt(point, at);
+    if (typeof part === "string") {
+      this.act(part);
+    } else {
+      this.window.pressAt(part, point);
+    }
+    return true;
+  }
+
+  move(point: Point): void {
+    this.window.movePointer(point);
+  }
+
+  /** Drops the held item where the pointer is, or clicks it. */
+  release(point: Point, at: LoadoutView): void {
+    const part = this.partAt(point, at);
+    this.window.release(typeof part === "string" ? null : part);
+  }
+
+  // the window's list item or button, or else the inventory or worn slot of the open tab
+  private partAt(point: Point, { view, layout, panel, tab }: LoadoutView): LoadoutPlace | LoadoutButton | null {
+    const part = this.window.partAt(view, layout, point);
+    if (part !== null) {
+      return part;
+    }
+    if (tab === "inventory") {
+      const slot = slotAt(panel, point);
+      return slot === null ? null : { kind: "inventory", slot };
+    }
+    const worn = tab === "equipment" ? equipmentSlotAt(panel.content, point) : null;
+    return worn === null ? null : { kind: "worn", slot: worn };
+  }
+}

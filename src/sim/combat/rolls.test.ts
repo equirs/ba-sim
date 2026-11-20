@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Player } from "../player";
+import { defaultLoadout } from "../attacker-loadout";
 import { addStartingItems } from "../starting-items";
 import { tile } from "../tile";
 import { combatLevels, meleeRolls, rangedRolls, snapshotRolls } from "./rolls";
@@ -10,7 +11,7 @@ const POTTED = combatLevels(new Set(["divine-super-combat", "divine-ranging"]));
 
 function attacker(): Player {
   const player = new Player(tile(0, 0));
-  addStartingItems(player, "attacker");
+  addStartingItems(player, "attacker", defaultLoadout("second"));
   player.equipment.wear("bullet-arrow", 300);
   return player;
 }

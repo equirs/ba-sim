@@ -36,7 +36,8 @@ import { replaySteps, type ReplayScene } from "./replay-steps";
 import { replaySurface } from "./replay-surface";
 import { shownAttackStyle } from "./combat-tab";
 import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./side-panel-layout";
-import type { GuiCanvas, Size } from "./gui-canvas";
+import { fitCanvas, type GuiCanvas, type Size } from "./gui-canvas";
+import type { LoadoutSession, LoadoutView } from "./loadout-session";
 import type { GuiFrame, InterfaceClick, ReplayClick } from "./gui-frame";
 import { showsInChatbox } from "../sim/chat";
 import { drawVisualMetronome } from "./visual-metronome";
@@ -63,6 +64,8 @@ export class ClientGui {
   private mainModal: MainModal | null = null;
   private readonly tabs = new PanelTabs();
   private readonly contents: TabContents;
+  /** The loadout window open over the game view, which takes every click on the interface. */
+  loadout: LoadoutSession | null = null;
 
   constructor(
     area: HTMLElement,
@@ -113,6 +116,7 @@ export class ClientGui {
     };
     const tabOpen = this.openTab() !== null;
     return (
+      this.loadout !== null ||
       inSidePanel(this.panel(), point, tabOpen) ||
       inChatbox(view, point, clicks) ||
       this.mainModalCovers(view, point) ||
@@ -179,6 +183,9 @@ export class ClientGui {
   /** Returns the options of the interface under the point. With an item selected, only other items take it. */
   optionsAt(point: Point, click: InterfaceClick): MenuOption[] {
     const { slots, shift, selectedSlot, selectedSpell } = click;
+    if (this.loadout !== null) {
+      return this.loadout.optionsAt(point, this.loadoutView());
+    }
     const view = this.size();
     const modalOptions = this.modalOptionsAt(view, point, click);
     if (modalOptions !== null) {
@@ -220,7 +227,7 @@ export class ClientGui {
     const { game, player, name, progress, msSinceTick, pointer, yaw, destination } = frame;
     this.tabs.reopenSpellbook(player, game.ticks);
     const view = this.size();
-    const ratio = this.fitCanvas(view);
+    const ratio = fitCanvas(this.canvas, view);
     const canvas: GuiCanvas = { ctx: this.ctx, assets: this.assets, view };
     this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     // the client's art is pixel art, so it scales without blurring
@@ -255,6 +262,7 @@ export class ClientGui {
       drawChatModal(canvas, this.modal, game, this.replay.interfacePointer(now) ?? livePointer);
     }
     this.drawPanelTab(canvas, frame, now);
+    this.loadout?.window.draw(canvas, this.display.clientLayout, this.menu.isOpen ? null : pointer);
     const highlight = <T extends { readonly command?: Command | null }>(options: readonly T[]) =>
       highlightCallOption(options, game, player, this.display);
     if (this.menu.isOpen) {
@@ -292,15 +300,17 @@ export class ClientGui {
   }
 
   private drawPanelTab(canvas: GuiCanvas, frame: GuiFrame, now: number): void {
-    const { game, player, seat, slots, selectedSlot, selectedSpell, pointer } = frame;
+    const { game, seat, selectedSlot, selectedSpell, pointer } = frame;
     this.drag.check(now);
+    // the loadout window's tabs show the loadout
+    const player = this.loadout?.window.player ?? frame.player;
     drawSidePanel(canvas, this.panel(), {
       tab: this.openTab(),
       emoteScroll: this.tabs.emoteScroll,
-      slots,
+      slots: this.loadout === null ? frame.slots : player.inventory.slots,
       quantityAt: (slot) => player.inventory.quantityAt(slot),
       player,
-      held: this.drag.held ?? this.replay.held(now),
+      held: this.loadout?.window.heldSlot ?? this.drag.held ?? this.replay.held(now),
       bagEggs: this.display.showBagEggs ? bagEggRuns(player.eggBag) : [],
       selected: selectedSlot ?? this.replay.selection.slot,
       highlighted: calledItem(game, player, this.display),
@@ -323,15 +333,9 @@ export class ClientGui {
     return this.menu.isOpen ? null : (this.replay.interfacePointer(now) ?? pointer);
   }
 
-  // keeps the canvas at the view's size in device pixels, and returns the pixels per client pixel
-  private fitCanvas(view: Size): number {
-    const ratio = window.devicePixelRatio || 1;
-    const [width, height] = [Math.round(view.width * ratio), Math.round(view.height * ratio)];
-    if (this.canvas.width !== width || this.canvas.height !== height) {
-      this.canvas.width = width;
-      this.canvas.height = height;
-    }
-    return ratio;
+  /** Where the interface lies, which the loadout window places its parts by. */
+  loadoutView(): LoadoutView {
+    return { view: this.size(), layout: this.display.clientLayout, panel: this.panel(), tab: this.openTab() };
   }
 
   private size(): Size {

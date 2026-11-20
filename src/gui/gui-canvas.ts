@@ -46,3 +46,14 @@ export function drawOptionsButton(
   fillTiled(ctx, piece(7), { x: box.x + c, y: bottom, width: middleWidth, height: c });
   ctx.drawImage(piece(8), right, bottom);
 }
+
+/** Keeps the canvas at the view's size in device pixels, and returns the pixels per client pixel. */
+export function fitCanvas(canvas: HTMLCanvasElement, view: Size): number {
+  const ratio = window.devicePixelRatio || 1;
+  const [width, height] = [Math.round(view.width * ratio), Math.round(view.height * ratio)];
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  return ratio;
+}

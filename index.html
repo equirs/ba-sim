@@ -39,6 +39,10 @@
           <label class="panel__row"><span class="panel__label">POV</span>
             <select data-setting="seat"></select>
           </label>
+          <div class="panel__row" hidden>
+            <button type="button" class="button" data-loadout="edit"
+              title="Opens this attacker's loadout over the game view. Saving restarts the wave">Edit loadout</button>
+          </div>
         </section>
         <section class="panel">
           <label class="panel__row"><span class="panel__label">Wave</span>
@@ -214,12 +218,13 @@
             (divine ranging and divine super combat)</label>
           <label class="panel__check"><input type="checkbox" data-setting="always-max-hit" /> Always max hit</label>
           <label class="panel__row"><span class="panel__label">Forcing items</span>
-            <select data-setting="forcing-kit" title="Carried by the scroller">
+            <select data-setting="forcing-kit" title="Carried in the main's default loadout">
               <option value="none">None</option>
               <option value="note-tablet" selected>Scrawled note, stone tablet</option>
               <option value="two-notes">Scrawled note, translated note</option>
             </select>
           </label>
+          <input type="hidden" data-setting="attacker-loadouts" value="{}" />
         </div>
         <div class="panel">
           <span class="panel__heading">Defender</span>

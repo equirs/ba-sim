@@ -75,6 +75,8 @@ function writeOptions(root: HTMLElement, options: GameOptions): void {
   set("hammer", options.hammerEquipped);
   set("bones-kit", options.bonesKit);
   set("forcing-kit", options.forcingKit);
+  // conditions without loadouts were played with the defaults
+  set("attacker-loadouts", JSON.stringify(options.attackerLoadouts ?? {}));
   set("attackers-potted", options.attackersPotted);
   set("always-max-hit", options.alwaysMaxHit);
   set("spawn-runners", options.spawnRunners);

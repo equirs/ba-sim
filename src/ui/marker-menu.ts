@@ -55,3 +55,27 @@ export function losEntry(los: LosMarker, region: number, t: Tile): MenuEntry {
   const action = los.isMarked(region, t) ? "Unmark LOS" : "Mark LOS";
   return { action, target: null, select: () => los.toggle(region, t) };
 }
+
+/** Returns the Mark Tile and Mark LOS lines for the tile, where their plugins are on, editing at the page point. */
+export function markingEntries(
+  {
+    display,
+    markers,
+    los,
+    timeline,
+  }: {
+    readonly display: { readonly showGroundMarkers: boolean; readonly showMarkedLos: boolean };
+    readonly markers: TileMarkers;
+    readonly los: LosMarker;
+    readonly timeline: Pick<Timeline, "seat" | "game">;
+  },
+  t: Tile,
+  pagePoint: Point,
+): MenuEntry[] {
+  const { region } = timeline.game;
+  const place = { region, tile: t, ...markerScope(timeline) };
+  return [
+    ...(display.showGroundMarkers ? markerEntries(markers, place, pagePoint) : []),
+    ...(display.showMarkedLos ? [losEntry(los, region, t)] : []),
+  ];
+}

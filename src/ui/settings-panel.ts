@@ -1,4 +1,5 @@
 import type { ChunkLines } from "../render/chunk-lines";
+import { parseLoadouts } from "../sim/attacker-loadout";
 import type {
   ClientLayout,
   DisplayOptions,
@@ -217,6 +218,7 @@ export function readOptions(root: HTMLElement): GameOptions {
     hammerEquipped: required<HTMLInputElement>(root, "[data-setting=hammer]").checked,
     bonesKit: required<HTMLInputElement>(root, "[data-setting=bones-kit]").checked,
     ...forcingKit(required<HTMLSelectElement>(root, "[data-setting=forcing-kit]").value),
+    ...attackerLoadouts(required<HTMLInputElement>(root, "[data-setting=attacker-loadouts]").value),
     attackersPotted: required<HTMLInputElement>(root, "[data-setting=attackers-potted]").checked,
     alwaysMaxHit: required<HTMLInputElement>(root, "[data-setting=always-max-hit]").checked,
     defenderLevel: Number(required<HTMLSelectElement>(root, "[data-setting=level]").value),
@@ -233,6 +235,12 @@ export function readOptions(root: HTMLElement): GameOptions {
 
 function forcingKit(value: string): Pick<GameOptions, "forcingKit"> {
   return value === "none" || Object.hasOwn(FORCING_KITS, value) ? { forcingKit: value as ForcingKit | "none" } : {};
+}
+
+// the attacker seats' own loadouts, left out when neither has one
+function attackerLoadouts(json: string): Pick<GameOptions, "attackerLoadouts"> {
+  const loadouts = parseLoadouts(json);
+  return Object.keys(loadouts).length === 0 ? {} : { attackerLoadouts: loadouts };
 }
 
 function healerLures(root: HTMLElement): Pick<GameOptions, "healerControl"> {
