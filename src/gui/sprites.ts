@@ -167,8 +167,16 @@ export const COMBAT_SPRITES = {
 } as const;
 /** The prayer tab's lit glow (the standard book's, client script 547) and its prayer points icon. */
 export const PRAYER_SPRITES = { glow: 4892, points: 651 } as const;
-/** The close buttons of the scrawled note (222.12, lit as 222.13) and the stone tablet's overlay (748.15). */
-export const CLOSE_BUTTON_SPRITES = { note: { off: 537, lit: 538 }, tablet: { off: 535, lit: 536 } } as const;
+/**
+ * The close buttons of the scrawled note (222.12, lit as 222.13), the stone tablet's overlay (748.15) and Nuff's
+ * certificate's front (123.1, lit as 123.5) and back (424.1, lit as 424.2).
+ */
+export const CLOSE_BUTTON_SPRITES = {
+  note: { off: 537, lit: 538 },
+  tablet: { off: 535, lit: 536 },
+  certificate: { off: 539, lit: 540 },
+  back: { off: 541, lit: 542 },
+} as const;
 
 /** The side panel's tab icons, left to right: combat to magic on top, then clan chat to music below. */
 export const TAB_ICONS = {

@@ -16,33 +16,34 @@ function loaded(): { loadouts: AttackerLoadouts; loads: string[][] } {
   const loads: string[][] = [];
   const loadouts = new AttackerLoadouts((files) => {
     loads.push([...files]);
-    return Promise.resolve(files[0] === "attacker-ranger-scorching-bow" ? null : model);
+    return Promise.resolve(files[0] === "attacker-scorching-bow" ? null : model);
   });
   return { loadouts, loads };
 }
 
 describe("attacker loadouts", () => {
-  it("merge the helm and weapon's body with the worn cape, loading the cape's emote and graphic too", async () => {
+  it("merge the weapon's body, the head for the helm and neck, the cape and the neck, loading the emote too", async () => {
     const { loadouts, loads } = loaded();
-    const equipment = worn("void-melee-helm", "dark-bow", "cooking-cape");
+    const equipment = worn("void-melee-helm", "dark-bow", "cooking-cape", "necklace-of-rupture");
     expect(loadouts.modelFor(equipment)).toBe("loading");
     await Promise.resolve();
-    expect(loadouts.modelFor(equipment)).toEqual({ key: "attacker-melee-dark-bow+cape-cooking", model });
+    const key = "attacker-dark-bow+head-melee-rupture+cape-cooking+neck-rupture";
+    expect(loadouts.modelFor(equipment)).toEqual({ key, model });
     expect(loads).toEqual([
-      ["cape-emote-melee-cooking"],
+      ["cape-emote-melee-rupture-cooking"],
       ["cape-graphic-cooking"],
-      ["attacker-melee-dark-bow", "cape-cooking"],
+      ["attacker-dark-bow", "head-melee-rupture", "cape-cooking", "neck-rupture"],
     ]);
   });
 
-  it("load a loadout without a cape alone, and have no emote for it", async () => {
+  it("load a loadout without a cape or neck as the body and bare head, with no emote", async () => {
     const { loadouts, loads } = loaded();
     const equipment = worn("void-ranger-helm", "venator-bow");
     loadouts.modelFor(equipment);
     await Promise.resolve();
-    expect(loadouts.modelFor(equipment)).toEqual({ key: "attacker-ranger-venator-bow", model });
+    expect(loadouts.modelFor(equipment)).toEqual({ key: "attacker-venator-bow+head-ranger", model });
     expect(loadouts.emoteFor(equipment)).toBeNull();
-    expect(loads).toEqual([["attacker-ranger-venator-bow"]]);
+    expect(loads).toEqual([["attacker-venator-bow", "head-ranger"]]);
   });
 
   it("have none for gear the export lacks", async () => {

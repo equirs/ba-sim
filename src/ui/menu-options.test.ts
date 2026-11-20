@@ -245,7 +245,7 @@ describe("item options", () => {
 
   it("left-clicks the stall items' stalls, drinks potions and wears skillcapes", () => {
     expect(actions("shrink-me-quick")).toEqual(["Drink", "Use", "Destroy", "Examine"]);
-    expect(actions("nuffs-certificate")).toEqual(["Study", "Use", "Destroy", "Examine"]);
+    expect(actions("nuffs-certificate")).toEqual(["Study", "Read", "Use", "Destroy", "Examine"]);
     expect(actions("book-of-egg")).toEqual(["Preach", "Use", "Destroy", "Examine"]);
     expect(actions("divine-ranging-3")).toEqual(["Drink", "Use", "Drop", "Examine"]);
     expect(actions("herblore-cape")).toEqual(["Wear", "Use", "Drop", "Examine"]);

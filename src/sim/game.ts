@@ -287,6 +287,10 @@ export class Game {
       this.heldDeathMessages.release(this.ticks).forEach((text) => this.announce(text));
     }
     const { spawn, callChange } = this.schedule.advance(this.ticks);
+    if (this.schedule.interfaces.open !== null) {
+      // an interface the scroller's queue opens takes the place of Nuff's
+      this.participants.filter(({ scroller }) => scroller).forEach(({ player }) => (player.nuffsInterface = null));
+    }
     if (callChange) {
       this.#callChangedOn = this.ticks;
       this.call = this.calls.defender.next();

@@ -7,6 +7,7 @@ import { sameTile, type Tile } from "./tile";
 import type { Trap } from "./trap";
 import type { BonesState } from "./jogre-bones";
 import type { DestroyConfirm } from "./destroy-confirm";
+import type { NuffsInterface } from "./nuffs-certificate";
 import { Equipment } from "./combat/equipment";
 import { SpecialAttack } from "./combat/special-attack";
 import { PlayerHealth, REGEN_INTERVAL } from "./health/player-health";
@@ -73,6 +74,8 @@ export class Player {
   launcher: Tile | null = null;
   /** The destroy confirm the player has open or has just answered Yes on, if any. */
   destroyConfirm: DestroyConfirm | null = null;
+  /** The Nuff's certificate interface open or about to open. A free player's clicks, other than chat, close it. */
+  nuffsInterface: NuffsInterface | null = null;
   /** Whether a click this tick set the interaction. */
   clickedThisTick = false;
   /** An activity in progress, which freezes the player until it finishes. */

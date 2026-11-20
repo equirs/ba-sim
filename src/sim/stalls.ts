@@ -47,7 +47,7 @@ const STALL_TABLE = {
   "thieving-cape": { ticks: 5, cape: true },
   "mind-shield": { ticks: 1, keepsDestination: true }, // in combat
   commorb: { ticks: 2, keepsDestination: true },
-  "nuffs-study": { ticks: 2, keepsDestination: true }, // in combat
+  "nuffs-study": { ticks: 2 }, // in combat
   shrink: { ticks: 3, keepsDestination: true, animation: "shrink" }, // in combat
   "book-of-egg": { ticks: 6 }, // in combat
   "uri-emote": { ticks: 13 }, // unverified length

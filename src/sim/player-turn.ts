@@ -1,4 +1,5 @@
 import { applyCommand, applyStall, clickPrayer, feelOrb, readItem } from "./apply-command";
+import { closeNuffsInterface, studyCertificate } from "./nuffs-certificate";
 import { chat } from "./chat";
 import { attackAfterMove } from "./combat/attack-target";
 import type { Command } from "./commands";
@@ -67,6 +68,9 @@ export function readInput(game: Game, { player, controller, scroller }: Particip
     if (player.activity === null && stalls) {
       applyWields(game, player, turn);
     }
+    if (command.type !== "chat") {
+      closeNuffsInterface(player);
+    }
     if (readCommand(game, player, command, scroller)) {
       turn.push(command);
     }
@@ -117,6 +121,9 @@ function applyFreeClick(game: Game, player: Player, command: Command, scroller: 
   const stall = stallOfClick(player, command);
   if (stall !== null) {
     applyStall(game, player, stall, scroller);
+    if (command.type === "study") {
+      studyCertificate(game, player);
+    }
   } else if (command.type === "cape-emote") {
     game.message(NO_SKILLCAPE, player);
   } else if (command.type === "drink") {

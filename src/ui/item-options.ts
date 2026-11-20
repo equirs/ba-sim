@@ -46,7 +46,7 @@ export function itemExamine(item: ItemKind): MenuOption {
 }
 
 // the stall options left-click, as Menu Entry Swapper sets them (the cache lists Read before Study and Wield before
-// Preach). Read, Wield and Empty aren't built.
+// Preach). Wield and Empty aren't built.
 const STALL_ACTIONS = { drink: "Drink", study: "Study", preach: "Preach" } as const;
 
 // an item's options above Examine, with shift putting Destroy first where it has one
@@ -69,7 +69,10 @@ function ownOptions(item: ItemKind, slot: number, shift: boolean): MenuOption[] 
   }
   const own = ownOption(item, slot);
   if (own !== null) {
-    return [{ ...own, target }, use, asksToDestroy(item) ? destroy : drop];
+    // the certificate's Read, which the swap moved below Study
+    const read: MenuOption[] =
+      item === "nuffs-certificate" ? [{ action: "Read", target, command: { type: "read", slot } }] : [];
+    return [{ ...own, target }, ...read, use, asksToDestroy(item) ? destroy : drop];
   }
   if (asksToDestroy(item)) {
     return [use, destroy];

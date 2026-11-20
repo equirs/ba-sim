@@ -4,6 +4,7 @@ import type { Command } from "./commands";
 import type { ItemKind } from "./items";
 import { Clicks } from "./scripting/clicks";
 import { stallClicks } from "./scripting/stall-clicks";
+import { shownNuffsInterface, TURN_OVER } from "./nuffs-certificate";
 import { testGame } from "./test-game";
 import { tile } from "./tile";
 
@@ -65,6 +66,47 @@ describe("stall items", () => {
     expect(game.messages.filter(({ to }) => to === player).map(({ text }) => text)).toEqual([
       "You need to be wearing a skillcape in order to perform that emote.",
     ]);
+  });
+
+  it("shows Nuff's certificate on Read, which any click but chat closes, without holding the wave", () => {
+    const { game, input, player, slot } = main();
+    input.push({ type: "read", slot: slot("nuffs-certificate") });
+    game.tick();
+    expect(shownNuffsInterface(player, game.ticks)).toBe("certificate");
+    expect(game.schedule.interfaces.holding).toBe(false);
+    input.push({ type: "chat", channel: "public", text: "hi" });
+    game.tick();
+    expect(shownNuffsInterface(player, game.ticks)).toBe("certificate");
+    input.push({ type: "close-interface" });
+    game.tick();
+    expect(player.nuffsInterface).toBeNull();
+  });
+
+  it("turns the certificate over on Study, showing its back a tick later until a free click", () => {
+    const { game, input, player, slot, stallFrom } = main();
+    expect(stallFrom({ type: "study", slot: slot("nuffs-certificate") })).toBe(2);
+    expect(game.messages.filter(({ to }) => to === player).map(({ text }) => text)).toEqual([TURN_OVER]);
+    expect(shownNuffsInterface(player, game.ticks)).toBeNull();
+    // a click during the stall is dropped
+    input.push({ type: "close-interface" });
+    game.tick();
+    expect(shownNuffsInterface(player, game.ticks)).toBe("back");
+    input.push({ type: "close-interface" });
+    game.tick();
+    expect(player.nuffsInterface).toBeNull();
+  });
+
+  it("stops a walking player on Study, unlike the shrink", () => {
+    const study = main();
+    study.input.push({ type: "walk", target: tile(24, 40) });
+    study.game.tick();
+    study.stallFrom({ type: "study", slot: study.slot("nuffs-certificate") });
+    expect(study.player.destination).toBeNull();
+    const drink = main();
+    drink.input.push({ type: "walk", target: tile(24, 40) });
+    drink.game.tick();
+    drink.stallFrom({ type: "drink", slot: drink.slot("shrink-me-quick") });
+    expect(drink.player.destination).toEqual(tile(24, 40));
   });
 
   it("answers a read of the scroll with a message", () => {

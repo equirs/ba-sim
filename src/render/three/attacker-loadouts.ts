@@ -16,6 +16,12 @@ const CAPES: Readonly<Partial<Record<GearKind, string>>> = {
   "ranging-cape": "ranging",
 };
 
+// the necks the cache export has, by the name in its files
+const NECKS: Readonly<Partial<Record<GearKind, string>>> = {
+  "amulet-of-rancour": "rancour",
+  "necklace-of-rupture": "rupture",
+};
+
 /** A model the view loads on demand: null when the export has none, or "loading" until it arrives. */
 export type LoadState<T> = T | "loading" | null;
 
@@ -26,35 +32,41 @@ export interface GearModel {
 }
 
 /**
- * Loads the attacker's models the first time each is worn. The cache export bakes every helm and weapon pair with the
- * rest of the attacker's gear, since animations pivot on the whole model, and each cape on its own. The view merges the
- * worn pair and cape into one model, as the client does. Other gear changes (e.g. a removed shield) don't show.
+ * Loads the attacker's models the first time each is worn. The cache export splits the gear into parts that pose alike
+ * whatever else is worn: the body by weapon, the head by helm and neck, the neck and the cape. The view merges the worn
+ * parts into one model, as the client does. Other gear changes (e.g. a removed shield) don't show.
  */
 export class AttackerLoadouts {
   private readonly models = new Map<string, LoadState<LoadedModel>>();
 
   constructor(private readonly load: ModelLoader) {}
 
-  /** Returns the model of the worn helm, weapon and cape. */
+  /** Returns the model of the worn helm, weapon, cape and neck. */
   modelFor(equipment: Equipment): LoadState<GearModel> {
-    const body = loadoutFile(equipment);
-    if (body === null) {
+    const helm = helmName(equipment);
+    const weapon = equipment.weapon;
+    if (helm === null || weapon === null) {
       return null;
     }
     const cape = capeName(equipment);
+    const neck = neckName(equipment);
     if (cape !== null) {
       // so the emote shows from its first tick
       this.emoteFor(equipment);
       this.graphicFor(equipment);
     }
-    return this.model(cape === null ? [body] : [body, `cape-${cape}`]);
+    const head = neck === null ? `head-${helm}` : `head-${helm}-${neck}`;
+    const extras = [cape === null ? null : `cape-${cape}`, neck === null ? null : `neck-${neck}`];
+    return this.model([`attacker-${weapon}`, head, ...extras.filter((file) => file !== null)]);
   }
 
-  /** Returns the model of the worn helm and cape playing the cape's emote. */
+  /** Returns the model of the worn helm, neck and cape playing the cape's emote. */
   emoteFor(equipment: Equipment): LoadState<GearModel> {
     const helm = helmName(equipment);
     const cape = capeName(equipment);
-    return helm === null || cape === null ? null : this.model([`cape-emote-${helm}-${cape}`]);
+    const neck = neckName(equipment);
+    const worn = neck === null ? helm : `${helm}-${neck}`;
+    return helm === null || cape === null ? null : this.model([`cape-emote-${worn}-${cape}`]);
   }
 
   /** Returns the worn cape's emote graphic. */
@@ -74,13 +86,6 @@ export class AttackerLoadouts {
   }
 }
 
-/** Returns the export's name for the helm and weapon worn, e.g. "attacker-ranger-dark-bow", or null without both. */
-export function loadoutFile(equipment: Equipment): string | null {
-  const helm = helmName(equipment);
-  const weapon = equipment.weapon;
-  return helm === null || weapon === null ? null : `attacker-${helm}-${weapon}`;
-}
-
 function helmName(equipment: Equipment): string | null {
   const helm = equipment.get("head");
   return (helm === null ? undefined : HELMS[helm.kind]) ?? null;
@@ -89,4 +94,9 @@ function helmName(equipment: Equipment): string | null {
 function capeName(equipment: Equipment): string | null {
   const cape = equipment.get("cape");
   return (cape === null ? undefined : CAPES[cape.kind]) ?? null;
+}
+
+function neckName(equipment: Equipment): string | null {
+  const neck = equipment.get("neck");
+  return (neck === null ? undefined : NECKS[neck.kind]) ?? null;
 }

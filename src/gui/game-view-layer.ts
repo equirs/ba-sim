@@ -2,7 +2,8 @@ import type { Point } from "../render/camera";
 import type { DisplayOptions } from "../render/view";
 import type { GuiCanvas } from "./gui-canvas";
 import type { GuiFrame } from "./gui-frame";
-import { drawMainModal, mainModalOf, type MainModal } from "./main-modals";
+import type { MainModal } from "./main-modal-layouts";
+import { drawMainModal, mainModalOf } from "./main-modals";
 import { drawOverheadChat } from "./overhead-chat";
 import { drawNpcOverheads, drawPlayerOverheads, drawPoisonInfo } from "./overheads";
 

@@ -11,6 +11,7 @@ import { alch } from "./healer-actions";
 import { NOTHING_INTERESTING, startInteraction } from "./interactions";
 import { isForcingItem, type ItemKind } from "./items";
 import { burnBones, useClawsOnVambraces } from "./jogre-bones";
+import { readCertificate } from "./nuffs-certificate";
 import type { Player } from "./player";
 import { capeStall } from "./stall-items";
 import { STALLS, stallTicks, type StallName } from "./stalls";
@@ -46,9 +47,13 @@ export function clickPrayer(game: Game, player: Player, scroller: boolean): void
 // the scroll's team interface isn't built
 const SCROLL_TEXT = "We're in a simulation.";
 
-/** Reads the forcing item or scroll in the slot. The tablet stops the player, unlike the notes. */
+/** Reads the item in the slot: a forcing item, the scroll or Nuff's certificate. The tablet stops the player, unlike the notes. */
 export function readItem(game: Game, player: Player, slot: number, scroller: boolean): void {
   const item = player.inventory.slots[slot];
+  if (item === "nuffs-certificate") {
+    readCertificate(game, player);
+    return;
+  }
   if (item === "ba-scroll") {
     game.message(SCROLL_TEXT, player);
     return;

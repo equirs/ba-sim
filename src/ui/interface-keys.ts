@@ -1,10 +1,11 @@
 import { chatModalOf } from "../gui/chat-modal";
-import { scrollerInterfaceOf } from "../gui/main-modals";
+import { mainModalOf, scrollerInterfaceOf } from "../gui/main-modals";
 import type { Timeline } from "../timeline";
 import { isTextField } from "./dom";
 
 /**
- * Closes the viewed scroller's open interface with Escape, or a dialog in the chatbox with Space, as the client does.
+ * Closes the viewed scroller's open interface or the modal over the game view with Escape, or a dialog in the chatbox
+ * with Space, as the client does.
  * Holding Escape repeats, which forcing mains use to close interfaces as they open.
  */
 export function bindInterfaceKeys(timeline: Timeline): void {
@@ -15,7 +16,7 @@ export function bindInterfaceKeys(timeline: Timeline): void {
     const { game, player } = timeline;
     const closes =
       event.key === "Escape"
-        ? scrollerInterfaceOf(game, player) !== null
+        ? scrollerInterfaceOf(game, player) !== null || mainModalOf(game, player) !== null
         : event.key === " " && chatModalOf(game, player)?.kind === "dialog";
     if (closes) {
       event.preventDefault();
