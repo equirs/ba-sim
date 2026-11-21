@@ -3,6 +3,7 @@ import { HEALER_SCENARIOS } from "../sim/healers/healer-control";
 import type { EggItem } from "../sim/items";
 import { waveTick } from "../sim/schedule";
 import { presetWave } from "../sim/scripting/preset";
+import { ScriptedGame, teamPlays } from "../sim/scripting/scripted-game";
 import { sweep } from "../sim/scripting/sweep";
 import { preset } from "./catalog";
 
@@ -21,5 +22,35 @@ describe("earlies wave 2", () => {
         expect(result.waveEndTick).toBe(waveTick(36.0));
       }
     }
+  });
+});
+
+// the claw specs of a W2 Eggless wave on the seed, as "<attacker> <kind> <spawn order>"
+function egglessSpecs(seed: number): string[] {
+  const team = presetWave(preset("Eggless", 2));
+  const options = { wave: 2, seed, hammerEquipped: true, defenderLevel: 5, runnerMovements: [], spawnCombatNpcs: true };
+  const scripted = new ScriptedGame(options, teamPlays(team), team.scrollOrder);
+  const attackers = [
+    ["main", scripted.playerOf("main attacker")!],
+    ["2a", scripted.playerOf("2nd attacker")!],
+  ] as const;
+  const specs: string[] = [];
+  while (scripted.game.waveEndTick === null && scripted.game.ticks < 100) {
+    scripted.tick();
+    for (const [name, { animation, interaction }] of attackers) {
+      const specced = animation?.kind === "spec" && animation.tick === scripted.game.ticks;
+      if (specced && interaction?.kind === "attack") {
+        specs.push(`${name} ${interaction.npc} ${interaction.id}`);
+      }
+    }
+  }
+  scripted.dispose();
+  return specs.sort();
+}
+
+describe("eggless wave 2", () => {
+  // seed 1's first runner goes south, which moves the later spawns
+  it.each([1, 2, 3])("claw specs the 18s, 24s and 30s fighters and the 24s ranger on seed %i", (seed) => {
+    expect(egglessSpecs(seed)).toEqual(["2a fighter 5", "2a ranger 4", "main fighter 3", "main fighter 4"]);
   });
 });

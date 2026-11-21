@@ -68,6 +68,8 @@ export interface FightPlan {
   readonly call?: () => AttackStyle;
   /** Walks toward this tile between bow attacks, so the npcs follow the player there. */
   readonly kiteTo?: Tile;
+  /** Leaves the npcs this holds for alone, e.g. one a teammate claw specs. */
+  readonly skip?: (npc: CombatNpcView) => boolean;
   /** Returns the loadout to wear while nothing is up to fight, so the next attack needs no switch (e.g. `clawsBefore`). */
   readonly ready?: () => Loadout;
 }
@@ -159,7 +161,8 @@ function nextTarget(a: PlayerApi, plan: FightPlan): CombatNpcView | undefined {
   const specFirst = (npc: CombatNpcView) => plan.specFirst === true && (plan.spec?.(npc) ?? false);
   const score = (npc: CombatNpcView) =>
     (specFirst(npc) ? 0 : 2000) + (npc.kind === prefer ? 0 : 1000) + distanceTo(a, npc);
-  const reachable = (npc: CombatNpcView) => !npc.dying && (chase || distanceTo(a, npc) <= BOW_RANGE);
+  const reachable = (npc: CombatNpcView) =>
+    !npc.dying && !(plan.skip?.(npc) ?? false) && (chase || distanceTo(a, npc) <= BOW_RANGE);
   return a.game.combatNpcs.filter(reachable).sort((p, q) => score(p) - score(q))[0];
 }
 
