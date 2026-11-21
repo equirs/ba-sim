@@ -1,0 +1,82 @@
+import { teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim";
+import { clawsBefore, fightCombatNpcs, holdWaveEndCheck, takeArrows, type FightPlan } from "ba-sim/strats";
+import { RUN_UP_WEST_START } from "ba-sim/tiles";
+
+const NEAR_FIGHTER_SPAWN = tile(26, 45);
+const FIGHTER_WAIT = tile(24, 44);
+// a shrink then pushes the 18s spawn check back, so the reserve runners spawn early, at 19.8 and 25.8
+const SHRINK_AT = 17.4;
+// a 1-tick stall then moves the 30.0 spawn to 30.6 (user)
+const MIND_SHIELD_AT = 29.4;
+// the 24s and 30s fighters, by spawn order, which the main claw specs
+const SPECCED_FIGHTERS = [4, 5];
+const LAST_FIGHTER = 5;
+// in render range of the trap, the runner spawn and the healers, west of the runners' way to the trap, so the main sees
+// when the last penance will die and stops forcing (user)
+const IN_RENDER_RANGE = tile(33, 41);
+// the specced fighters' usual spawn times. The claws go on between attacks from the spawn before, and the rangers are
+// left to the 2a from then
+const SPECCED_SPAWNS = [24.0, 30.0];
+const RANGERS_LEFT_FROM = 18.0;
+
+const isSpecced = ({ kind, id }: CombatNpcView) => kind === "fighter" && SPECCED_FIGHTERS.includes(id);
+
+// the first two runners' first movements, where known; a blocked west counts as east
+function firstTwoGo(m: PlayerApi, direction: "south" | "east"): boolean {
+  return [1, 2].every((id) => {
+    const first = m.game.runner(id)?.freeMovements[0];
+    return first !== undefined && (direction === "south" ? first === "south" : first !== "south");
+  });
+}
+
+// returns whether the last fighter has spawned and is dying or gone
+function lastFighterDead(m: PlayerApi): () => boolean {
+  let spawned = false;
+  return () => {
+    const last = m.game.combatNpcs.find(({ kind, id }) => kind === "fighter" && id === LAST_FIGHTER);
+    spawned ||= last !== undefined;
+    return spawned && (last === undefined || last.dying);
+  };
+}
+
+/**
+ * Takes arrows, moves up to bow fighters, and helps kill rangers until the 18s spawn. Claw specs the 24s and 30s
+ * fighters, with the claws on ahead of each. Shrinks at 17.4 when the first two runners went south, to force early
+ * reserve runners, and stalls a tick at 29.4 with the mind shield when both went east. Never shrinks at 30.0. Once the
+ * 30s fighter dies, moves in to render the healers and runners, and holds the wave end check with forcing items until
+ * the last death.
+ */
+export default teammateScript({
+  id: "w3-eggless-main",
+  name: "W3 eggless main",
+  role: "attacker",
+  waves: [3],
+  *run(m) {
+    m.keepCalling();
+    yield* takeArrows(m);
+    yield* m.startWalking(RUN_UP_WEST_START);
+    yield* m.waitUntil(() => m.me.position.x <= 26);
+    yield* m.startWalking(NEAR_FIGHTER_SPAWN);
+    const fighters: FightPlan = {
+      prefer: "fighter",
+      chase: true,
+      home: FIGHTER_WAIT,
+      loadout: (npc) => (isSpecced(npc) ? "claws" : "bow"),
+      spec: isSpecced,
+      specFirst: true,
+      ready: clawsBefore(m, SPECCED_SPAWNS),
+      skip: (npc) => npc.kind === "ranger" && m.time >= RANGERS_LEFT_FROM,
+    };
+    yield* fightCombatNpcs(m, { ...fighters, done: () => m.time >= SHRINK_AT });
+    if (firstTwoGo(m, "south")) {
+      yield* m.stall("shrink");
+    }
+    yield* fightCombatNpcs(m, { ...fighters, done: () => m.time >= MIND_SHIELD_AT });
+    if (firstTwoGo(m, "east") && m.me.canStall("mind-shield")) {
+      yield* m.stall("mind-shield");
+    }
+    yield* fightCombatNpcs(m, { ...fighters, done: lastFighterDead(m) });
+    yield* m.send(m.clicks.walk(IN_RENDER_RANGE));
+    yield* holdWaveEndCheck(m);
+  },
+});

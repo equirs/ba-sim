@@ -205,7 +205,9 @@ export function* fightOne(
   const specLeft = () => spec && a.me.specEnergy >= energyBefore && a.me.specEnergy >= CLAW_SPEC_COST;
   // a weapon switch unlights the bar
   const lit = () => a.me.weapon === WEAPONS[loadout] && a.me.specArmed;
-  const holding = () => holdOverCallChange && !swingsOffCallChange(a);
+  // the heard call blanks at a call change, and a swing then would still answer the old call
+  const awaitingCall = () => call === undefined && heardStyle(a) === null;
+  const holding = () => holdOverCallChange && (!swingsOffCallChange(a) || awaitingCall());
   const armSpec = () => (specLeft() && !lit() && !holding() ? [a.clicks.toggleSpec()] : []);
   const attack = () => (holding() ? [] : [a.clicks.attack(npc)]);
   const kiting = () => !holding() && kitesNow(a, loadout, kiteTo);

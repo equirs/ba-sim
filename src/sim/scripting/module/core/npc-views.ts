@@ -48,6 +48,8 @@ export interface CombatNpcView {
   readonly position: Tile;
   readonly hitpoints: number;
   readonly dying: boolean;
+  /** The tick a dying npc's death animation has played long enough to count it dead, or null while it lives. */
+  readonly deadOn: number | null;
   /** Whether a blue egg's stun holds it this tick. */
   readonly stunned: boolean;
   /** The splats of players' attacks, oldest first. */

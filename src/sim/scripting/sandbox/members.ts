@@ -60,6 +60,7 @@ export const PLAYER_MEMBERS = {
   "game.wave": "get",
   "game.healers": "get",
   "game.combatNpcs": "get",
+  "game.combatNpcsToSpawn": "get",
   "game.healersKilled": "get",
   "game.healersTotal": "get",
   "game.runners": "get",

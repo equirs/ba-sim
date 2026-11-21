@@ -137,6 +137,8 @@ export interface GameView {
   readonly healers: HealerView[];
   /** The fighters and rangers on the floor, dying ones included. */
   readonly combatNpcs: CombatNpcView[];
+  /** How many fighters and rangers are still to spawn. */
+  readonly combatNpcsToSpawn: number;
   readonly healersKilled: number;
   /** The eggs of a color both launchers share, which a shot takes out 4 ticks later unless the scroller is stalled. */
   eggsLoaded(color: EggColor): number;

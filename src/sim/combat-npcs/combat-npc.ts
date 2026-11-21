@@ -1,4 +1,5 @@
 import { Stun } from "../cannon/stun";
+import { DEATH_ANIMATION_TICKS } from "../npc-death";
 import type { Hit, HitCause } from "../hits";
 import type { Player } from "../player";
 import type { Tile } from "../tile";
@@ -55,6 +56,11 @@ export class CombatNpc {
 
   get dying(): boolean {
     return this.diedOn !== null;
+  }
+
+  /** Returns the tick its death animation has played long enough to count it dead, or null while it lives. */
+  get deadOn(): number | null {
+    return this.animatesOn === null ? null : this.animatesOn + DEATH_ANIMATION_TICKS;
   }
 
   /** Returns whether it has swung at its current target since taking it. */

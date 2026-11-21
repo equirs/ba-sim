@@ -25,10 +25,10 @@ export function healersOut(m: PlayerApi): number {
   return m.game.healersKilled + m.game.healers.filter((healer) => !healer.dying).length;
 }
 
-/** Returns whether a spawn check still has penance to bring out. */
+/** Returns whether a spawn check still has penance to bring out, fighters and rangers too. */
 export function penanceLeftToSpawn(m: PlayerApi): boolean {
   const runners = m.game.runners.filter((runner) => !runner.dying).length;
-  return healersOut(m) < m.game.healersTotal || runners < m.game.runnersLeft;
+  return healersOut(m) < m.game.healersTotal || runners < m.game.runnersLeft || m.game.combatNpcsToSpawn > 0;
 }
 
 /**
@@ -82,11 +82,21 @@ export function* holdWaveEndCheck(
   runnersDieWithin: (m: PlayerApi, ticks: number) => boolean = dyingRunnersDieWithin,
 ): ScriptSteps {
   let seen = new Map<number, number>();
-  while (m.game.healersKilled < m.game.healersTotal || m.game.runners.length > 0 || m.game.runnersLeft > 0) {
+  // a fighter or ranger counts as dead once its death animation ends, which breaks the interface left up
+  const combatLeft = () => m.game.combatNpcsToSpawn > 0 || m.game.combatNpcs.length > 0;
+  const combatDiesWithin = (ticks: number) =>
+    m.game.combatNpcsToSpawn === 0 &&
+    m.game.combatNpcs.every(({ deadOn }) => deadOn !== null && deadOn <= m.game.tick + ticks);
+  while (
+    m.game.healersKilled < m.game.healersTotal ||
+    m.game.runners.length > 0 ||
+    m.game.runnersLeft > 0 ||
+    combatLeft()
+  ) {
     const drops = new Map(m.game.healers.map(({ id, hitpoints }) => [id, (seen.get(id) ?? hitpoints) - hitpoints]));
     seen = new Map(m.game.healers.map(({ id, hitpoints }) => [id, hitpoints]));
     const dieWithin = (ticks: number, trends?: ReadonlyMap<number, number>) =>
-      runnersDieWithin(m, ticks) && healersDieWithin(m, ticks, trends);
+      combatDiesWithin(ticks) && runnersDieWithin(m, ticks) && healersDieWithin(m, ticks, trends);
     const clicks = forceClicks(m, dieWithin, drops);
     yield* clicks.length > 0 ? m.send(...clicks) : m.wait();
   }

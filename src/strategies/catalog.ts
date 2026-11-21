@@ -31,6 +31,10 @@ import waveThreeEarlies2a from "./w3-earlies-2a";
 import waveThreeEarliesColl from "./w3-earlies-coll";
 import waveThreeEarliesDef from "./w3-earlies-def";
 import waveThreeEarliesHeal from "./w3-earlies-healer";
+import waveThreeEgglessMain from "./w3-eggless-main";
+import waveThreeEggless2a from "./w3-eggless-2a";
+import waveThreeEgglessHeal from "./w3-eggless-healer";
+import waveThreeEgglessDef from "./w3-eggless-def";
 import soloWaveFour from "./w4-solo-42s";
 import attackerBlockingLastWest from "./w5-block-last-west";
 import capeWaveFive from "./w5-cape-45s";
@@ -103,6 +107,18 @@ export const PRESETS: readonly Preset[] = [
       collector: { script: waveThreeEarliesColl },
       healer: { script: waveThreeEarliesHeal },
       defender: { script: waveThreeEarliesDef },
+    },
+  },
+  {
+    name: "Eggless",
+    wave: 3,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: waveThreeEgglessMain },
+      "2nd attacker": { script: waveThreeEggless2a },
+      collector: { script: waveTwoEgglessColl },
+      healer: { script: waveThreeEgglessHeal },
+      defender: { script: waveThreeEgglessDef },
     },
   },
   {

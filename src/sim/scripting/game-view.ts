@@ -81,12 +81,14 @@ export class GameView implements BaSim.GameView {
 
   get combatNpcs(): CombatNpcView[] {
     const { fighter, ranger } = this.#game.combat;
-    return [...fighter.list, ...ranger.list].map(({ kind, id, position, hitpoints, dying, stun, hits, spawnedOn }) => ({
+    const npcs = [...fighter.list, ...ranger.list];
+    return npcs.map(({ kind, id, position, hitpoints, dying, deadOn, stun, hits, spawnedOn }) => ({
       kind,
       id,
       position,
       hitpoints,
       dying,
+      deadOn,
       stunned: stun.holds(this.#game.ticks),
       hitsplats: hits.flatMap((hit) => this.#hitsplat(hit)),
       spawnedOn,
@@ -119,6 +121,10 @@ export class GameView implements BaSim.GameView {
 
   get runnersKilled(): number {
     return this.#game.runners.killed;
+  }
+
+  get combatNpcsToSpawn(): number {
+    return this.#game.combat.fighter.unspawned + this.#game.combat.ranger.unspawned;
   }
 
   get runnersLeft(): number {

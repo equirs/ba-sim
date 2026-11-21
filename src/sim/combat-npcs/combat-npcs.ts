@@ -4,7 +4,7 @@ import { waveStamp } from "../schedule";
 import type { Tile } from "../tile";
 import { fighterCounts, rangerCounts, type CombatCounts } from "../waves";
 import { CombatNpc, type CombatKind } from "./combat-npc";
-import { DEATH_ANIMATION_TICKS, deathAnimationTick } from "../npc-death";
+import { deathAnimationTick } from "../npc-death";
 
 // fighters and rangers start their death animations as healers do, since their moves aren't logged yet
 const NAMES: Record<CombatKind, string> = { fighter: "Fighters", ranger: "Rangers" };
@@ -17,6 +17,11 @@ export class CombatNpcs {
   /** The tick the last npc counted as dead. */
   allDeadTick: number | null;
   private spawned = 0;
+
+  /** Returns how many npcs are still to spawn. */
+  get unspawned(): number {
+    return this.counts.total - this.spawned;
+  }
 
   constructor(
     readonly kind: CombatKind,
@@ -55,8 +60,7 @@ export class CombatNpcs {
 
   /** Finishes the deaths due this tick, which drop eggs and remove the npcs. */
   tickDeaths(game: Game): void {
-    const finished = (npc: CombatNpc) =>
-      npc.animatesOn !== null && game.ticks >= npc.animatesOn + DEATH_ANIMATION_TICKS;
+    const finished = (npc: CombatNpc) => npc.deadOn !== null && game.ticks >= npc.deadOn;
     for (const npc of this.list.filter(finished)) {
       this.markDead(game);
       game.eggDrops.drop(game, npc.position);
