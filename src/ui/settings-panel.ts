@@ -11,7 +11,6 @@ import type {
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { GameOptions } from "../sim/game-options";
-import { FORCING_KITS, type ForcingKit } from "../sim/items";
 import type { PidOrder } from "../sim/pid";
 import type { ScrollOrder, Seat } from "../sim/scroll-order";
 import type { Team } from "../sim/scripting/scripted-game";
@@ -104,6 +103,7 @@ export function bindSettings(
 ): () => void {
   const { display, views, selectedTeam, selectedSeat } = targets;
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
+  const steelBorder = required<HTMLInputElement>(root, "[data-setting=steel-panel-border]").closest("label")!;
   const fields = displayFields(root);
   const toggles = Object.entries(DISPLAY_TOGGLES).map(([setting, option]) => ({
     input: required<HTMLInputElement>(root, `[data-setting=${setting}]`),
@@ -122,6 +122,8 @@ export function bindSettings(
       display[option] = input.checked && !input.matches(":disabled");
     }
     fields.sync(display);
+    // the steel border is the modern layout's alone
+    steelBorder.hidden = display.clientLayout !== "modern";
   };
   const inputs = new Set([threeD, ...fields.inputs, ...pluginSwitches, ...toggles.map((toggle) => toggle.input)]);
   for (const input of inputs) {
@@ -223,7 +225,6 @@ export function readOptions(root: HTMLElement): GameOptions {
     seed: readSeed(required<HTMLInputElement>(root, "[data-setting=seed]")),
     hammerEquipped: required<HTMLInputElement>(root, "[data-setting=hammer]").checked,
     bonesKit: checkedIfEnabled(required<HTMLInputElement>(root, "[data-setting=bones-kit]")),
-    ...forcingKit(required<HTMLSelectElement>(root, "[data-setting=forcing-kit]").value),
     ...attackerLoadouts(required<HTMLInputElement>(root, "[data-setting=attacker-loadouts]").value),
     attackersPotted: required<HTMLInputElement>(root, "[data-setting=attackers-potted]").checked,
     alwaysMaxHit: required<HTMLInputElement>(root, "[data-setting=always-max-hit]").checked,
@@ -237,10 +238,6 @@ export function readOptions(root: HTMLElement): GameOptions {
     ...healerLures(root),
     quickStart: required<HTMLInputElement>(root, "[data-setting=quick-start]").checked,
   };
-}
-
-function forcingKit(value: string): Pick<GameOptions, "forcingKit"> {
-  return value === "none" || Object.hasOwn(FORCING_KITS, value) ? { forcingKit: value as ForcingKit | "none" } : {};
 }
 
 // the attacker seats' own loadouts, left out when neither has one

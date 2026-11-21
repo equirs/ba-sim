@@ -59,14 +59,12 @@ export const FORCING_ITEMS = ["scrawled-note", "translated-note", "stone-tablet"
 export type ForcingItem = (typeof FORCING_ITEMS)[number];
 
 /**
- * The forcing items an attacker can bring, each pair with a locator orb, whose Feel closes the interface the scroller's
- * queue just opened.
+ * The forcing items the main brings by default, with a locator orb, whose Feel closes the interface the scroller's queue
+ * just opened.
  */
-export const FORCING_KITS = {
-  "note-tablet": ["scrawled-note", "stone-tablet", "locator-orb"],
-  "two-notes": ["scrawled-note", "translated-note", "locator-orb"],
-} as const satisfies Record<string, readonly (ForcingItem | "locator-orb")[]>;
-export type ForcingKit = keyof typeof FORCING_KITS;
+export const DEFAULT_FORCING_KIT = ["scrawled-note", "stone-tablet", "locator-orb"] as const satisfies readonly (
+  ForcingItem | "locator-orb"
+)[];
 
 /** The skillcapes a main carries, trimmed since every player has 99s. Their emotes stall the scroller. */
 export const SKILLCAPES = [

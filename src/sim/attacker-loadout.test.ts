@@ -6,11 +6,9 @@ import { tile } from "./tile";
 
 describe("attacker loadouts", () => {
   it("default to the horn and switches, with the main's forcing kit and scroller items before the potions", () => {
-    const main = defaultLoadout("main", "two-notes").inventory;
+    const main = defaultLoadout("main").inventory;
     expect(main.slice(0, 2)).toEqual(["attacker-horn", "dragon-claws"]);
-    expect(main).toEqual(
-      expect.arrayContaining(["translated-note", "nuffs-certificate", "herblore-cape", "ba-scroll"]),
-    );
+    expect(main).toEqual(expect.arrayContaining(["stone-tablet", "nuffs-certificate", "herblore-cape", "ba-scroll"]));
     expect(defaultLoadout("second").inventory).not.toContain("ba-scroll");
     expect(defaultLoadout("main").worn).toContain("infernal-max-cape");
   });

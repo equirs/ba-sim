@@ -26,6 +26,11 @@ const TABS = {
 } as const;
 export type SideTab = keyof typeof TABS;
 
+/** A tab's stone: the area that takes the tab's clicks, and the sprite it shows while the tab is open (enum 1133). */
+export interface TabStone extends Rect {
+  readonly selected: number;
+}
+
 /** Where one of the client's layouts puts the side panel in a view. */
 export interface SidePanelLayout {
   /** The area that keeps clicks from reaching the game view while a tab is open. */
@@ -39,9 +44,7 @@ export interface SidePanelLayout {
   /** The tab bars and other fixed sprites, in drawing order. */
   readonly frame: readonly PlacedSprite[];
   readonly icons: readonly PlacedSprite[];
-  readonly tabs: Readonly<Record<SideTab, Point>>;
-  /** The stone behind the open tab's icon. */
-  readonly selectedStone: number;
+  readonly tabs: Readonly<Record<SideTab, TabStone>>;
   /** The areas that keep clicks from reaching the game view with or without a tab open. */
   readonly covered: readonly Rect[];
   /** Whether clicking the open tab closes it (enum 1134). */
@@ -63,7 +66,15 @@ const CLASSIC = {
     { bar: SPRITES.tabBarTop, y: 0, icons: TAB_ICONS.top },
     { bar: SPRITES.tabBarBottom, y: 298, icons: TAB_ICONS.bottom },
   ],
-  tabX: [4, 38, 71, 104, 137, 170, 204],
+  // each row's stones (e.g. 161.59 to 161.65) and icons (161.66 to 161.72). The end stones are wider and light with
+  // their own sprites
+  stoneX: [0, 38, 71, 104, 137, 170, 203],
+  iconX: [4, 38, 71, 104, 137, 170, 204],
+  endStoneWidth: 38,
+  selected: [
+    { first: SPRITES.selectedTopLeftTab, middle: SPRITES.selectedTab, last: SPRITES.selectedTopRightTab },
+    { first: SPRITES.selectedBottomLeftTab, middle: SPRITES.selectedTab, last: SPRITES.selectedBottomRightTab },
+  ],
 } as const;
 
 // interface 164
@@ -104,7 +115,7 @@ export function sidePanelLayout(layout: ClientLayout, view: Size, border: PanelB
 }
 
 function classicLayout(view: Size): SidePanelLayout {
-  const { panel, background, content, pillars, rows, tabX } = CLASSIC;
+  const { panel, background, content, pillars, rows, stoneX, iconX, endStoneWidth, selected } = CLASSIC;
   const x = view.width - panel.width;
   const y = view.height - panel.height;
   const shift = <T extends Point>(at: T): T => ({ ...at, x: at.x + x, y: at.y + y });
@@ -114,9 +125,18 @@ function classicLayout(view: Size): SidePanelLayout {
     content: shift(content),
     border: [],
     frame: [...pillars.map(shift), ...rows.map((row) => shift({ sprite: row.bar, x: 0, y: row.y }))],
-    icons: rows.flatMap((row) => row.icons.map((sprite, i) => shift({ sprite, x: tabX[i]!, y: row.y }))),
-    tabs: tabPoints((row, place) => shift({ x: tabX[place]!, y: rows[row].y })),
-    selectedStone: SPRITES.selectedTab,
+    icons: rows.flatMap((row) => row.icons.map((sprite, i) => shift({ sprite, x: iconX[i]!, y: row.y }))),
+    tabs: tabStones((row, place) => {
+      const [first, last] = [place === 0, place === stoneX.length - 1];
+      const sprites = selected[row];
+      return shift({
+        x: stoneX[place]!,
+        y: rows[row].y,
+        width: first || last ? endStoneWidth : TAB_SIZE.width,
+        height: TAB_SIZE.height,
+        selected: first ? sprites.first : last ? sprites.last : sprites.middle,
+      });
+    }),
     covered: [],
     tabsClose: false,
   };
@@ -160,8 +180,12 @@ function modernLayout(view: Size, border: PanelBorder): SidePanelLayout {
     icons: rows.flatMap(({ at, icons }) =>
       icons.flatMap((sprite, i) => (sprite === null ? [] : [{ sprite, x: at.x + i * TAB_SIZE.width, y: at.y }])),
     ),
-    tabs: tabPoints((r, place) => ({ x: rows[r].at.x + place * TAB_SIZE.width, y: rows[r].at.y })),
-    selectedStone: SPRITES.modernSelectedTab,
+    tabs: tabStones((r, place) => ({
+      x: rows[r].at.x + place * TAB_SIZE.width,
+      y: rows[r].at.y,
+      ...TAB_SIZE,
+      selected: SPRITES.modernSelectedTab,
+    })),
     covered: [
       { ...topRow, width: row.width, height: rowHeight },
       { ...rightRow, width: row.width, height: rowHeight },
@@ -190,8 +214,8 @@ function borderPieces({ x, y, width, height }: Rect, border: PanelBorder): Tiled
   ];
 }
 
-function tabPoints(point: (row: 0 | 1, place: number) => Point): Record<SideTab, Point> {
-  const at = (tab: SideTab) => point(TABS[tab].row, TABS[tab].place);
+function tabStones(stone: (row: 0 | 1, place: number) => TabStone): Record<SideTab, TabStone> {
+  const at = (tab: SideTab) => stone(TABS[tab].row, TABS[tab].place);
   return {
     combat: at("combat"),
     inventory: at("inventory"),

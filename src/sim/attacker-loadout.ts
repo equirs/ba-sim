@@ -3,7 +3,7 @@ import { INVENTORY_SIZE } from "./inventory";
 import {
   ARMOUR,
   FORCING_ITEMS,
-  FORCING_KITS,
+  DEFAULT_FORCING_KIT,
   isGear,
   isPotion,
   POTIONS,
@@ -11,7 +11,6 @@ import {
   STALL_ITEMS,
   STALL_SHIELDS,
   WEAPONS,
-  type ForcingKit,
   type GearKind,
   type ItemKind,
 } from "./items";
@@ -93,11 +92,9 @@ export function loadoutItems(seat: LoadoutSeat): readonly ItemKind[] {
  * Returns the seat's loadout when none is set: the horn, the switches, the main's forcing kit, stall items, skillcapes
  * and scroll, then the potions.
  */
-export function defaultLoadout(seat: LoadoutSeat, forcingKit: ForcingKit | "none" = "note-tablet"): AttackerLoadout {
+export function defaultLoadout(seat: LoadoutSeat): AttackerLoadout {
   const scrollerItems: readonly ItemKind[] =
-    seat === "main"
-      ? [...(forcingKit === "none" ? [] : FORCING_KITS[forcingKit]), ...STALL_ITEMS, ...SKILLCAPES, "ba-scroll"]
-      : [];
+    seat === "main" ? [...DEFAULT_FORCING_KIT, ...STALL_ITEMS, ...SKILLCAPES, "ba-scroll"] : [];
   const carried = [HORN, ...DEFAULT_CARRIED, ...scrollerItems, ...DEFAULT_POTIONS];
   return { worn: DEFAULT_WORN, inventory: padded(carried) };
 }
@@ -165,13 +162,10 @@ export function parseLoadouts(json: string): AttackerLoadouts {
   return loadouts;
 }
 
-/** Returns an attacker's loadout: their seat's own, or else its default, where the main brings the forcing kit picked. */
-export function seatLoadout(
-  options: Pick<GameOptions, "attackerLoadouts" | "forcingKit">,
-  scroller: boolean,
-): AttackerLoadout {
+/** Returns an attacker's loadout: their seat's own, or else its default. */
+export function seatLoadout(options: Pick<GameOptions, "attackerLoadouts">, scroller: boolean): AttackerLoadout {
   const seat = scroller ? "main" : "second";
-  return options.attackerLoadouts?.[seat] ?? defaultLoadout(seat, options.forcingKit);
+  return options.attackerLoadouts?.[seat] ?? defaultLoadout(seat);
 }
 
 /** Dresses the player in the loadout and fills their inventory slot by slot. */

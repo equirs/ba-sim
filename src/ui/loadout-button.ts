@@ -81,7 +81,7 @@ function loadoutSession(
   seat: LoadoutSeat,
 ): LoadoutSession {
   const options = readOptions(root);
-  const fallback = defaultLoadout(seat, options.forcingKit);
+  const fallback = defaultLoadout(seat);
   const editor = new LoadoutEditor(seat, seatLoadout(options, seat === "main"));
   const act = (action: LoadoutButton) => {
     if (action === "reset") {

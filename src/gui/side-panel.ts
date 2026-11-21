@@ -13,7 +13,7 @@ import { drawEmotesTab } from "./emotes-tab";
 import { fillTiled, type GuiCanvas } from "./gui-canvas";
 import { itemOutline } from "./item-outline";
 import type { PrayerFrame, PrayerTab } from "./prayer-tab";
-import { TAB_SIZE, type SidePanelLayout, type SideTab } from "./side-panel-layout";
+import type { Rect, SidePanelLayout, SideTab } from "./side-panel-layout";
 import type { SpellbookFrame, SpellbookTab } from "./spellbook-tab";
 import { BUILT_TAB_ICONS, SPRITES } from "./sprites";
 
@@ -92,12 +92,11 @@ export function tabStoneOptions(tab: SideTab, press: () => void): MenuOption[] {
   }));
 }
 
-/** Returns the tab whose icon is under the point, if any. */
+/** Returns the tab whose stone is under the point, if any. */
 export function tabAt({ tabs }: SidePanelLayout, point: Point): SideTab | null {
   const under = (Object.keys(tabs) as SideTab[]).find((tab) => {
-    const x = point.x - tabs[tab].x;
-    const y = point.y - tabs[tab].y;
-    return x >= 0 && y >= 0 && x < TAB_SIZE.width && y < TAB_SIZE.height;
+    const { x, y, width, height } = tabs[tab];
+    return point.x >= x && point.y >= y && point.x < x + width && point.y < y + height;
   });
   return under ?? null;
 }
@@ -129,7 +128,7 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
   });
   ctx.globalAlpha = 1;
   if (tab !== null) {
-    drawClipped(ctx, sprite(layout.selectedStone), layout.tabs[tab]);
+    drawClipped(ctx, sprite(layout.tabs[tab].selected), layout.tabs[tab]);
   }
   layout.icons.forEach((icon) => {
     ctx.globalAlpha = BUILT_TAB_ICONS.has(icon.sprite) ? 1 : DISABLED_ICON_ALPHA;
@@ -195,8 +194,7 @@ function slotCorner(content: Point, slot: number): Point {
   return { x: content.x + SLOTS.x + column * SLOTS.pitchX, y: content.y + SLOTS.y + row * SLOTS.pitchY };
 }
 
-// the selected tab's stone fills the tab's box, which can be narrower than the sprite
-function drawClipped(ctx: CanvasRenderingContext2D, image: ImageBitmap, { x, y }: Point): void {
-  const { width, height } = TAB_SIZE;
+// the selected tab's stone fills its box, which can be narrower than the sprite
+function drawClipped(ctx: CanvasRenderingContext2D, image: ImageBitmap, { x, y, width, height }: Rect): void {
   ctx.drawImage(image, 0, 0, width, height, x, y, width, height);
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defaultLoadout } from "./attacker-loadout";
 import { InputQueue } from "./controller";
 import type { Command } from "./commands";
 import type { ForcingItem } from "./items";
@@ -37,7 +38,11 @@ describe("forcing items on the wave schedule", () => {
 
 describe("forcing kit", () => {
   function main(item: ForcingItem) {
-    const { game } = testGame({ forcingKit: item === "translated-note" ? "two-notes" : "note-tablet" });
+    const loadout = defaultLoadout("main");
+    const inventory = loadout.inventory.map((slot) =>
+      item === "translated-note" && slot === "stone-tablet" ? "translated-note" : slot,
+    );
+    const { game } = testGame({ attackerLoadouts: { main: { ...loadout, inventory } } });
     const input = new InputQueue();
     const player = game.addPlayer(MAIN_START, "attacker", input, { scroller: true });
     const read = (kind: ForcingItem): Command => ({ type: "read", slot: player.inventory.slots.indexOf(kind) });

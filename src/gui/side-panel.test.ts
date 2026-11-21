@@ -37,6 +37,14 @@ describe("classic side panel", () => {
     expect(tabAt(layout, { x: x + 170, y: y + 298 + 35 })).toBe("emotes");
     expect(tabAt(layout, { x: x + 38, y })).toBeNull();
   });
+
+  it("takes clicks on the end tabs' wider stones, which light with their own sprites", () => {
+    expect(tabAt(layout, { x, y })).toBe("combat");
+    expect(tabAt(layout, { x: x + 240, y })).toBe("spellbook");
+    expect(layout.tabs.combat).toEqual({ x, y, width: 38, height: 36, selected: 1026 });
+    expect(layout.tabs.spellbook).toEqual({ x: x + 203, y, width: 38, height: 36, selected: 1027 });
+    expect(layout.tabs.emotes).toEqual({ x: x + 170, y: y + 298, width: 33, height: 36, selected: 1030 });
+  });
 });
 
 describe("modern side panel", () => {
@@ -45,15 +53,15 @@ describe("modern side panel", () => {
 
   it("joins the tabs in one row along the bottom in a wide view", () => {
     const layout = sidePanelLayout("modern", wide, "stone");
-    expect(layout.tabs.inventory).toEqual({ x: 948 - 429 + 99, y: 750 - 36 });
-    expect(layout.tabs.emotes).toEqual({ x: 948 - 66, y: 750 - 36 });
+    expect(layout.tabs.inventory).toMatchObject({ x: 948 - 429 + 99, y: 750 - 36 });
+    expect(layout.tabs.emotes).toMatchObject({ x: 948 - 66, y: 750 - 36 });
     expect(layout.content).toEqual({ x: 948 - 204 + 7, y: 750 - 36 - 275 + 7 });
   });
 
   it("stacks the tabs in two rows in a narrow view", () => {
     const layout = sidePanelLayout("modern", narrow, "stone");
-    expect(layout.tabs.inventory).toEqual({ x: 947 - 231 + 99, y: 750 - 72 });
-    expect(layout.tabs.emotes).toEqual({ x: 947 - 66, y: 750 - 36 });
+    expect(layout.tabs.inventory).toMatchObject({ x: 947 - 231 + 99, y: 750 - 72 });
+    expect(layout.tabs.emotes).toMatchObject({ x: 947 - 66, y: 750 - 36 });
     expect(layout.content).toEqual({ x: 947 - 204 + 7, y: 750 - 72 - 275 + 7 });
   });
 
@@ -111,8 +119,8 @@ describe("modern side panel", () => {
     const { icons, tabs } = sidePanelLayout("modern", narrow, "stone");
     expect(icons).toHaveLength(13);
     expect(icons).not.toContainEqual(expect.objectContaining({ x: 947 - 231, y: 750 - 36 }));
-    expect(icons).toContainEqual({ sprite: 900, ...tabs.inventory });
-    expect(icons).toContainEqual({ sprite: 909, ...tabs.emotes });
+    expect(icons).toContainEqual({ sprite: 900, x: tabs.inventory.x, y: tabs.inventory.y });
+    expect(icons).toContainEqual({ sprite: 909, x: tabs.emotes.x, y: tabs.emotes.y });
   });
 
   it("shrinks the panel for the steel border, with the content still centered", () => {
