@@ -49,7 +49,8 @@ describe("the 57s team", () => {
     expect(Math.max(...loads)).toBeLessThanOrEqual(2);
   });
 
-  it("keeps an egg loaded until the cape, which holds the count while all three shooters fire", () => {
+  // the 2a joins when its cleanup leaves time, which comes first when attacker rng is bad (user)
+  it("keeps an egg loaded until the cape, which holds the count while the collector and defender fire", () => {
     for (const seed of seeds) {
       const shooters = new Set<string>();
       let loadedAtCape = 0;
@@ -80,7 +81,7 @@ describe("the 57s team", () => {
       if (loadedBefore > 0) {
         expect(loadedAtCape).toBeGreaterThan(0);
         expect(early).toBeLessThan(loadedBefore);
-        expect([...shooters].sort()).toEqual(["attacker", "collector", "defender"]);
+        expect([...shooters]).toEqual(expect.arrayContaining(["collector", "defender"]));
       }
     }
   });

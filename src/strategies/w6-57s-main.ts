@@ -1,17 +1,26 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
+  bowFor,
   fightCombatNpcs,
+  guessOrder,
+  heardStyle,
   holdWaveEndCheck,
+  livingCombatNpc,
   penanceLeftToSpawn,
+  spawnedFrom,
+  tagWithBow,
   takeArrows,
   typedTime,
   waitForEggToTell,
   waitForHealerOut,
+  withinClickRange,
+  type FightPlan,
 } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
-// out of the healer spawn's sight, which keeps the 36s on the collector, and close enough to keep runners rendered
-const WEST_WAIT = tile(22, 44);
+// far west by the ranger spawn, where the main stands during the first call unless moving out to claw spec (user)
+const WEST_WAIT = tile(16, 44);
+// by the fighter cave, where the main shrinks and claw specs, close enough to keep runners rendered
 const NEAR_RUNNER_SPAWN = tile(24, 46);
 // in the 42s's sight at its spawn, so it targets the main
 const LURE_THE_42S = tile(36, 32);
@@ -27,9 +36,29 @@ const EMOTE_DELAY_TICKS = 8;
 const STRENGTH_CAPE_TICKS = 15;
 // 57.0, the end of a cape at 46.8
 const USUAL_END_TICK = 95;
-// the walk toward the runner spawn, a tick before the stall
+// the walk in toward the fighter cave, a tick before a shrink
 const TOWARD_THE_RUNNERS = 29.4;
 const FIRST_CALL_END = 30.0;
+// the run-up's turn north, which doesn't wait to reach the run-up tile
+const RUN_UP_TURN = 5.4;
+// the main claw specs the fighters spawning from then, the 30s and 36s (user)
+const SPECCED_FROM = 30.0;
+
+const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_FROM);
+
+// fighters first, back to the spot between bow attacks, and the melee switch for the specs
+function fightersFrom(m: PlayerApi, spot: Tile, done: () => boolean, chase = true): FightPlan {
+  return {
+    prefer: "fighter",
+    loadout: (npc) => (specced(npc) ? "claws" : bowFor(m, npc)),
+    spec: specced,
+    specFirst: true,
+    home: spot,
+    kiteTo: spot,
+    chase,
+    done,
+  };
+}
 
 function* waitUntilTick(m: PlayerApi, tick: number): ScriptSteps {
   yield* m.waitUntil(() => m.game.tick >= tick, Infinity);
@@ -53,17 +82,28 @@ function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
   yield* holdWaveEndCheck(m);
 }
 
-// A shrink at 30.0 holds a first call of red or green eggs until 32.4, so the collector can take them. Blue eggs don't
-// help this strat, so the collector waits for the next call instead.
+// A shrink at 30.0 holds a first call of red or green eggs until 32.4, so the collector can take them, and the 2a tags
+// the 30s fighter. Blue eggs don't help this strat, so the collector waits for the next call instead, and the main tags
+// the 30s fighter at 30.0 with the first guess at the new call. The scroller's attack then always answers the new call
+// (user).
 function* holdEggCall(m: PlayerApi): ScriptSteps {
+  const firstCall = heardStyle(m);
   yield* m.waitUntilTime(FIRST_CALL_END);
   if ((yield* waitForEggToTell(m)) !== "blue-egg") {
     yield* m.stall("shrink");
+    return;
+  }
+  const fighter = m.game.combatNpcs.find(
+    (npc) => npc.kind === "fighter" && !npc.dying && spawnedFrom(npc, FIRST_CALL_END),
+  );
+  if (fighter !== undefined) {
+    yield* tagWithBow(m, fighter, firstCall === null ? undefined : guessOrder(firstCall)[0]);
   }
 }
 
 /**
- * Helps kill fighters from out of the healer spawn's sight, then lures the 42s down the lane to where the healer player
+ * Helps kill fighters from out of the healer spawn's sight, claw speccing the 30s and 36s fighters, then lures the 42s
+ * down the lane to where the healer player
  * already stands to spam the 36s, and forces the wave end once every healer is out. If the 36s or 42s spawn late, each step
  * follows the actual spawn.
  */
@@ -75,15 +115,31 @@ export default teammateScript({
   *run(m) {
     m.keepCalling();
     yield* takeArrows(m);
-    yield* m.walkTo(RUN_UP_WEST_START);
-    yield* m.walkTo(WEST_WAIT);
-    yield* fightCombatNpcs(m, { prefer: "fighter", done: () => m.time >= TOWARD_THE_RUNNERS });
-    yield* m.send(m.clicks.walk(NEAR_RUNNER_SPAWN));
+    yield* m.startWalking(RUN_UP_WEST_START);
+    yield* m.waitUntilTime(RUN_UP_TURN);
+    yield* m.startWalking(WEST_WAIT);
+    yield* m.waitUntil(() => withinClickRange(m, livingCombatNpc(m, "fighter", 1)));
+    // only what's in bow range during the first call, so the main stays west
+    yield* fightCombatNpcs(
+      m,
+      fightersFrom(m, WEST_WAIT, () => m.time >= TOWARD_THE_RUNNERS, false),
+    );
+    // a main who shrinks moves in first; one who tags the 30s fighter from the spot moves in after (user)
+    const shrinks = (yield* waitForEggToTell(m)) !== "blue-egg";
+    if (shrinks) {
+      yield* m.send(m.clicks.walk(NEAR_RUNNER_SPAWN));
+    }
     yield* holdEggCall(m);
-    yield* fightCombatNpcs(m, { prefer: "fighter", done: () => m.time >= 36.0 });
+    yield* fightCombatNpcs(
+      m,
+      fightersFrom(m, NEAR_RUNNER_SPAWN, () => m.time >= 36.0),
+    );
     yield* waitForHealerOut(m, THIRTY_SIX_SECOND);
     const thirtySix = m.game.tick;
-    yield* fightCombatNpcs(m, { prefer: "fighter", done: () => m.game.tick >= thirtySix + LURE_DELAY_TICKS });
+    yield* fightCombatNpcs(
+      m,
+      fightersFrom(m, NEAR_RUNNER_SPAWN, () => m.game.tick >= thirtySix + LURE_DELAY_TICKS),
+    );
     yield* m.send(m.clicks.walk(LURE_THE_42S));
     yield* waitUntilTick(m, thirtySix + SPAWN_INTERVAL_TICKS);
     yield* waitForHealerOut(m, FORTY_TWO_SECOND);

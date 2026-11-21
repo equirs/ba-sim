@@ -53,7 +53,10 @@ describe("57s wave 6 lure", () => {
     });
     expect(fortyTwo).toEqual({ x: 37, y: 35 });
     expect(player).toEqual({ x: 37, y: 34 });
-    expect(result.healerDeathTicks.slice(4)).toEqual([52.8, 57.0].map(waveTick));
+    // the 36s needn't die by 52.8, as long as the wave ends by 57.0 (user)
+    expect(Math.max(...result.healerDeathTicks.slice(4).map((tick) => tick ?? Infinity))).toBeLessThanOrEqual(
+      waveTick(57.0),
+    );
   });
 
   it("ends at 57.0 with the main's stall and the team's eggs, on any healer scenario", () => {

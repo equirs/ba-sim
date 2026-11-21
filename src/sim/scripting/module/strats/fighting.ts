@@ -60,6 +60,8 @@ export interface FightPlan {
   readonly swingThroughCallChange?: (npc: CombatNpcView) => boolean;
   /** Walks to this tile while nothing is left to fight, or nothing is in range without `chase`. */
   readonly home?: Tile;
+  /** Fights the npcs it specs first, turning to one as it spawns, e.g. to spec a fresh 36s ranger. */
+  readonly specFirst?: boolean;
   /** Walks after npcs out of the bow's range, which leaves the player's tile. Defaults to true. */
   readonly chase?: boolean;
   /** Returns the style to attack in, the last heard style by default. */
@@ -118,8 +120,11 @@ function distanceTo(a: PlayerApi, { position }: CombatNpcView): number {
   return Math.max(Math.abs(position.x - x), Math.abs(position.y - y));
 }
 
-function nextTarget(a: PlayerApi, { prefer, chase = true }: FightPlan): CombatNpcView | undefined {
-  const score = (npc: CombatNpcView) => (npc.kind === prefer ? 0 : 1000) + distanceTo(a, npc);
+function nextTarget(a: PlayerApi, plan: FightPlan): CombatNpcView | undefined {
+  const { prefer, chase = true } = plan;
+  const specFirst = (npc: CombatNpcView) => plan.specFirst === true && (plan.spec?.(npc) ?? false);
+  const score = (npc: CombatNpcView) =>
+    (specFirst(npc) ? 0 : 2000) + (npc.kind === prefer ? 0 : 1000) + distanceTo(a, npc);
   const reachable = (npc: CombatNpcView) => !npc.dying && (chase || distanceTo(a, npc) <= BOW_RANGE);
   return a.game.combatNpcs.filter(reachable).sort((p, q) => score(p) - score(q))[0];
 }
@@ -235,6 +240,21 @@ export function spawnedFrom({ spawnedOn }: CombatNpcView, time: number): boolean
   return spawnedOn >= Math.round(time / TICK);
 }
 
+/**
+ * Attacks the npc once with the bow, in the style given (e.g. a guess at a changing call) or the heard one, and swings
+ * through a call change. A tag keeps a fresh spawn from wandering. Never claws, which take longer to swing again (user).
+ */
+export function* tagWithBow(a: PlayerApi, npc: CombatNpcView, style?: AttackStyle): ScriptSteps {
+  const readyBefore = a.me.attackReadyOn;
+  const done = () => a.me.attackReadyOn !== readyBefore;
+  yield* fightOne(a, npc, {
+    loadout: "bow",
+    holdOverCallChange: false,
+    done,
+    ...(style === undefined ? {} : { call: () => style }),
+  });
+}
+
 /** Tags the npc with one bow attack, then switches to claws alone and specs it, swiping until it dies. */
 export function* tagThenClawSpec(a: PlayerApi, npc: CombatNpcView): ScriptSteps {
   yield* attackOnce(a, npc, { loadout: "bow" });
@@ -281,7 +301,9 @@ export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptStep
 // how the plan fights the npc, until it's done or a preferred kind is up
 function fightFor(a: PlayerApi, npc: CombatNpcView, plan: FightPlan): Parameters<typeof fightOne>[2] {
   const { done = () => false, prefer, loadout = () => "bow", spec = () => false, call, kiteTo, chase = true } = plan;
-  const preferredUp = () => npc.kind !== prefer && nextTarget(a, plan)?.kind === prefer;
+  const next = () => nextTarget(a, plan);
+  const specUp = () => plan.specFirst === true && !spec(npc) && next() !== undefined && spec(next()!);
+  const preferredUp = () => specUp() || (npc.kind !== prefer && next()?.kind === prefer);
   const outOfRange = () => !chase && distanceTo(a, npc) > BOW_RANGE;
   return {
     loadout: loadout(npc),
