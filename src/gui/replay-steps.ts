@@ -14,8 +14,6 @@ import type { SideTab } from "./side-panel-layout";
 const STEP_MS = 150;
 // how long a right-click menu stays open before its line is picked
 const MENU_MS = 350;
-// how long the spellbook a cast reopens stays up before the player opens the inventory again
-const BACK_TO_INVENTORY_MS = 1200;
 
 /** An inventory item chosen to use on something. */
 export interface UsedItem {
@@ -137,6 +135,7 @@ function panelSteps(command: Command, surface: ReplaySurface, early: boolean): T
 }
 
 const toInventory: ReplayStep = { kind: "tab", tab: "inventory" };
+const back: ReplayStep = { kind: "return" };
 const noSelection: ReplayStep = { kind: "select", slot: null, spell: null };
 
 function at(afterMs: number, step: ReplayStep): TimedStep {
@@ -209,13 +208,13 @@ function useItemSteps(from: number, to: number): TimedStep[] {
 function alchSteps(spell: AlchSpell, slot: number, surface: ReplaySurface): TimedStep[] {
   const point = surface.find("spellbook", (option) => option.selectSpell === spell);
   return [
+    at(0, { kind: "cast" }),
     at(0, { kind: "tab", tab: "spellbook" }),
     ...(point === null ? [] : [at(STEP_MS, { kind: "interface", point, cross: true })]),
     at(STEP_MS, { kind: "select", slot: null, spell }),
     at(2 * STEP_MS, toInventory),
     at(3 * STEP_MS, { kind: "press", slot }),
     at(3 * STEP_MS, noSelection),
-    at(3 * STEP_MS + BACK_TO_INVENTORY_MS, toInventory),
   ];
 }
 
@@ -224,7 +223,7 @@ function alchSteps(spell: AlchSpell, slot: number, surface: ReplaySurface): Time
 function litAtOnceSteps(tab: "combat" | "prayer", command: Command, surface: ReplaySurface): TimedStep[] {
   const point = surface.find(tab, matches(command));
   const click = point === null ? [] : [at(STEP_MS, { kind: "interface", point, cross: false } as const)];
-  return [at(0, { kind: "tab", tab }), ...click];
+  return [at(0, { kind: "tab", tab }), ...click, at(2 * STEP_MS, back)];
 }
 
 // a skillcape stall is the Skill Cape emote, whichever cape the player wears
@@ -238,7 +237,9 @@ function emoteSteps(command: Extract<Command, { type: "emote" | "cape-emote" | "
           ? "Uri transform"
           : null;
   const index = EMOTES.findIndex((emote) => emote.name === name);
-  return index === -1 ? [] : [at(0, { kind: "tab", tab: "emotes" }), at(STEP_MS, { kind: "emote", index })];
+  return index === -1
+    ? []
+    : [at(0, { kind: "tab", tab: "emotes" }), at(STEP_MS, { kind: "emote", index }), at(2 * STEP_MS, back)];
 }
 
 // the command's line in the options, or the top line if shift-click puts it there (e.g. Walk here over an egg)

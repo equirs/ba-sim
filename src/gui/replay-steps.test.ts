@@ -77,18 +77,18 @@ describe("replay steps", () => {
     expect(early[1]!.step).toMatchObject({ kind: "menu", line: 0 });
   });
 
-  it("cast from the spellbook, then go back to the inventory after the cast reopens it", () => {
+  it("cast from the spellbook, back in the inventory for the item", () => {
     const cast = option("Cast", null);
     const spellbook = [{ ...cast, selectSpell: "low" } as const];
     const steps = replaySteps({ type: "alch", spell: "low", slot: 0 }, surface([], { spellbook }));
     expect(steps.map(({ afterMs, step }) => `${afterMs} ${step.kind === "tab" ? step.tab : step.kind}`)).toEqual([
+      "0 cast",
       "0 spellbook",
       "150 interface",
       "150 select",
       "300 inventory",
       "450 press",
       "450 select",
-      "1650 inventory",
     ]);
   });
 
@@ -98,6 +98,7 @@ describe("replay steps", () => {
     expect(steps.map(({ step }) => step)).toEqual([
       { kind: "tab", tab: "combat" },
       { kind: "interface", point: { x: 10, y: 20 }, cross: false },
+      { kind: "return" },
     ]);
   });
 
@@ -107,6 +108,7 @@ describe("replay steps", () => {
     expect(steps.map(({ step }) => step)).toEqual([
       { kind: "tab", tab: "prayer" },
       { kind: "interface", point: { x: 10, y: 20 }, cross: false },
+      { kind: "return" },
     ]);
   });
 
@@ -116,6 +118,7 @@ describe("replay steps", () => {
     expect(steps.map(({ step }) => step)).toEqual([
       { kind: "tab", tab: "emotes" },
       { kind: "emote", index },
+      { kind: "return" },
     ]);
     expect(replaySteps({ type: "stall", stall: "shrink" }, surface([]))).toEqual([]);
   });

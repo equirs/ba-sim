@@ -3,7 +3,7 @@ import { Clicks } from "../../clicks";
 import { Player } from "../../../player";
 import { tile } from "../../../tile";
 import type { AttackStyle, PlayerApi, WeaponKind } from "../core/api";
-import { switchTo, switchToBlowpipe } from "./fighting";
+import { clawsBefore, switchTo, switchToBlowpipe } from "./fighting";
 
 // an attacker wearing the weapon, with the claws on the style button given, who heard aggressive
 function attacker(weapon: WeaponKind, clawButton: number): PlayerApi {
@@ -35,5 +35,12 @@ describe("weapon switches", () => {
     expect(styleClicks(switchTo(attacker("3rd-age-bow", 0), "claws"))).toEqual([{ type: "attack-style", button: 1 }]);
     // the blowpipe starts on longrange
     expect(styleClicks(switchToBlowpipe(attacker("dragon-claws", 1)))).toEqual([]);
+  });
+});
+
+describe("ready loadouts", () => {
+  it("hold the claws from the spawn before a specced one until it's out, else the bow", () => {
+    const at = (time: number) => clawsBefore({ time } as PlayerApi, [24.0], "claws-only")();
+    expect([at(17.4), at(18.0), at(24.0), at(24.6)]).toEqual(["bow", "claws-only", "claws-only", "bow"]);
   });
 });

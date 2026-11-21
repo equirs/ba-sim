@@ -12,6 +12,7 @@ import {
 import {
   attackOnce,
   bowFor,
+  clawsBefore,
   darkBowLastRanger,
   dyingRunnersDieWithin,
   fightCombatNpcs,
@@ -20,6 +21,7 @@ import {
   pinningTile,
   runnerShotCalled,
   runUpWest,
+  switchTo,
   takeArrows,
   ticksToKillHealers,
   typedTime,
@@ -264,7 +266,8 @@ function* killFighters(m: PlayerApi): ScriptSteps {
         tagged.add(fresh.id);
         yield* tagFresh(m, fresh);
       } else {
-        const plan = { prefer: "fighter" as const, loadout: loadoutFor(m), spec: isSpecced, home };
+        const ready = clawsBefore(m, SPECCED_SPAWNS);
+        const plan = { prefer: "fighter" as const, loadout: loadoutFor(m), spec: isSpecced, ready, home };
         const done = () => m.time >= until || untagged() !== undefined;
         yield* fightCombatNpcs(m, kiteTo === undefined ? { ...plan, done } : { ...plan, kiteTo, done });
       }
@@ -272,7 +275,7 @@ function* killFighters(m: PlayerApi): ScriptSteps {
   };
   yield* fightUntil(TO_THE_CAVE, FIGHTER_SIDE, WEST_EDGE);
   // the 36s spawns beside the main at the cave, where the claw spec is its tag (user's recording)
-  yield* m.send(m.clicks.walk(FIGHTER_CAVE));
+  yield* m.send(...switchTo(m, "claws"), m.clicks.walk(FIGHTER_CAVE));
   yield* m.waitUntil(() => sameTile(m.me.position, FIGHTER_CAVE) || untagged() !== undefined);
   yield* fightUntil(LEAVE_THE_FIGHTERS, FIGHTER_CAVE);
 }

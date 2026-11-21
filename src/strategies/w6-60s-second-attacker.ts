@@ -12,6 +12,7 @@ import {
   attackOnce,
   bowFor,
   bowFromSpot,
+  clawsBefore,
   clickLandsInStall,
   darkBowLastRanger,
   fightCombatNpcs,
@@ -148,6 +149,7 @@ export default teammateScript({
       prefer: "ranger",
       loadout: (npc) => (isSpecced(npc) ? "claws" : bowFor(a, npc)),
       spec: isSpecced,
+      ready: clawsBefore(a, SPECCED_SPAWNS),
       kiteTo: WEST_EDGE,
       done: () => (a.time >= LEAVE_THE_RANGERS && !rangerAlive(a)) || a.time >= LATEST_LEAVE,
     });

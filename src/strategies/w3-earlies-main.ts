@@ -8,6 +8,7 @@ import {
   readCallFromGuesses,
   styleReader,
   swingsOffCallChange,
+  meleeThenBlowpipe,
   switchTo,
   tag,
   waitForEggToTell,
@@ -226,7 +227,7 @@ function* blockAndFight(m: PlayerApi, fighters: Fighters, green: boolean): Scrip
 }
 
 /**
- * Skips arrows and runs up the west side. Tags the 6s fighter with the blowpipe, claws each later fighter on its spawn
+ * Skips arrows and runs up the west side, readying the melee gear, then the blowpipe. Tags the 6s fighter with the blowpipe, claws each later fighter on its spawn
  * tick and steps aside, and claw specs the 6s and 30s fighters, leaving rangers to the 2a. Red guesses the 30.0 call
  * with the 2a on the 30s fighter. Green and
  * blue stand on (31,47) at 28.8 to block a west 24s runner. Green shrinks at 36.0 when the collector calls 1 red.
@@ -238,9 +239,10 @@ export default teammateScript({
   waves: [3],
   *run(m) {
     m.keepCalling();
-    yield* m.send(...m.clicks.wield("void-melee-helm"), m.clicks.walk(RUN_UP_WEST_START));
-    const egg = yield* waitForEggToTell(m);
+    yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
     const firstCall = yield* hearStyle(m);
+    yield* meleeThenBlowpipe(m, firstCall);
+    const egg = yield* waitForEggToTell(m);
     yield* m.waitUntil(() => m.me.position.x <= 26);
     yield* m.startWalking(SPAWN_SIDE);
     const fighters: Fighters = { hit: new Set(), spawned: 0 };

@@ -1,5 +1,14 @@
 import { teammateScript, tile } from "ba-sim";
-import { fightCombatNpcs, fightOne, livingCombatNpc, tag, type FightPlan } from "ba-sim/strats";
+import {
+  fightCombatNpcs,
+  fightOne,
+  hearStyle,
+  livingCombatNpc,
+  meleeThenBlowpipe,
+  switchTo,
+  tag,
+  type FightPlan,
+} from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_FIGHTER_SPAWN = tile(26, 45);
@@ -8,7 +17,7 @@ const SHRINK_AT = 30.0;
 const SPECCED_FIGHTERS = [1, 4];
 
 /**
- * Skips arrows and runs up the west side out of healer sight. Tags the 6s fighter with the blowpipe, then claw specs
+ * Skips arrows and runs up the west side out of healer sight, readying the melee gear, then the blowpipe. Tags the 6s fighter with the blowpipe, then claw specs
  * it. Kills the other fighters with claw swipes, specs the 24s fighter and shrinks at 30.0, so the call stays.
  */
 export default teammateScript({
@@ -18,7 +27,8 @@ export default teammateScript({
   waves: [2],
   *run(m) {
     m.keepCalling();
-    yield* m.send(...m.clicks.wield("void-melee-helm"), m.clicks.walk(RUN_UP_WEST_START));
+    yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
+    yield* meleeThenBlowpipe(m, yield* hearStyle(m));
     yield* m.waitUntil(() => m.me.position.x <= 26);
     yield* m.startWalking(NEAR_FIGHTER_SPAWN);
     yield* m.waitUntil(() => livingCombatNpc(m, "fighter", 1) !== undefined);

@@ -226,7 +226,6 @@ export class ClientGui {
   /** Draws the interface, with tooltips for the options under the pointer while the menu is closed. */
   render(frame: GuiFrame): void {
     const { game, player, name, progress, msSinceTick, pointer, yaw, destination } = frame;
-    this.tabs.reopenSpellbook(player, game.ticks);
     const view = this.size();
     const ratio = fitCanvas(this.canvas, view);
     const canvas: GuiCanvas = { ctx: this.ctx, assets: this.assets, view };
@@ -235,7 +234,7 @@ export class ClientGui {
     this.ctx.imageSmoothingEnabled = false;
     this.ctx.clearRect(0, 0, view.width, view.height);
     const now = performance.now();
-    this.replay.update(now);
+    this.replay.update(now, this.tabs.reopenSpellbook(player, game.ticks));
     this.mainModal = drawGameViewLayer(canvas, frame, this.display, this.menu.isOpen ? null : frame.pointer);
     this.overlays.draw(canvas, frame, this.display);
     if (frame.visualMetronome !== null) {

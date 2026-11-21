@@ -1,5 +1,6 @@
 import { teammateScript, type CombatNpcView } from "ba-sim";
 import {
+  clawsBefore,
   fightCombatNpcs,
   livingCombatNpc,
   spawnedFrom,
@@ -36,6 +37,7 @@ export default teammateScript({
       prefer: "fighter",
       loadout: (npc) => (lastFighter(npc) ? "claws-only" : "bow"),
       spec: lastFighter,
+      ready: clawsBefore(m, [LAST_SPAWN], "claws-only"),
       home: FIGHTER_CAVE,
     });
   },

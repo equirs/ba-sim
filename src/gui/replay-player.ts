@@ -10,6 +10,9 @@ import type { SideTab } from "./side-panel-layout";
 // how long a replayed press holds an item down, and how long an interface click shows its pointer
 const PRESS_MS = 100;
 const POINTER_MS = 300;
+// how long after a cast's click its landing can reopen the spellbook, and how soon the inventory shows again after
+const CAST_LANDS_WITHIN_MS = 1200;
+const RETURN_MS = 150;
 
 /** One thing a replayed click shows, as the player's hand would make it. */
 export type ReplayStep =
@@ -26,7 +29,11 @@ export type ReplayStep =
    */
   | { readonly kind: "interface"; readonly point: Point; readonly cross: boolean }
   /** A click on an emote, scrolled into view first. */
-  | { readonly kind: "emote"; readonly index: number };
+  | { readonly kind: "emote"; readonly index: number }
+  /** Shows the inventory again after a click on another tab, unless a later click has opened a tab since. */
+  | { readonly kind: "return" }
+  /** Starts a cast, whose landing reopens the spellbook, and the inventory shows again after it. */
+  | { readonly kind: "cast" };
 
 /** A step and how long after the click starts it comes. */
 export interface TimedStep {
@@ -57,6 +64,7 @@ export class ReplayPlayer {
   private press: { readonly slot: number; readonly until: number } | null = null;
   private pointer: { readonly point: Point; readonly until: number } | null = null;
   private hoveredLine = 0;
+  private castAt: number | null = null;
   // a menu opened ahead of its click: the steps that open it, and the steps after it, which wait for the click
   private waiting: { readonly opening: readonly QueuedStep[]; readonly rest: readonly TimedStep[] } | null = null;
   // the cross on interface clicks, which draws over the interface, unlike the game view's
@@ -139,8 +147,12 @@ export class ReplayPlayer {
     this.menu.close();
   }
 
-  /** Runs the steps that are due, in order. */
-  update(now: number): void {
+  /** Runs the steps that are due, in order. A replayed cast that reopened the spellbook shows the inventory again soon. */
+  update(now: number, spellbookReopened = false): void {
+    if (spellbookReopened && this.castAt !== null && now - this.castAt <= CAST_LANDS_WITHIN_MS) {
+      this.castAt = null;
+      this.play([{ afterMs: RETURN_MS, step: { kind: "return" } }], now);
+    }
     while (this.queue.length > 0 && this.queue[0]!.at <= now) {
       this.run(this.queue.shift()!.step, now);
     }
@@ -166,6 +178,9 @@ export class ReplayPlayer {
   }
 
   private enqueue(steps: readonly TimedStep[], now: number): QueuedStep[] {
+    if (steps.some(({ step }) => step.kind === "tab")) {
+      this.queue = this.queue.filter(({ step }) => step.kind !== "return");
+    }
     const queued = steps.map(({ afterMs, step }) => ({ at: now + afterMs, step }));
     this.queue.push(...queued);
     this.queue.sort((a, b) => a.at - b.at);
@@ -198,6 +213,12 @@ export class ReplayPlayer {
         break;
       case "emote":
         this.clickInterface(this.host.showEmote(step.index), true, now);
+        break;
+      case "return":
+        this.host.showTab("inventory");
+        break;
+      case "cast":
+        this.castAt = now;
         break;
     }
   }

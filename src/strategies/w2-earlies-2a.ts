@@ -1,9 +1,11 @@
 import { teammateScript, tile } from "ba-sim";
-import { fightCombatNpcs, takeArrows } from "ba-sim/strats";
+import { clawsBefore, fightCombatNpcs, takeArrows } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_RANGER_SPAWN = tile(26, 45);
 const THIRTY_SECOND_FIGHTER = 5;
+// the specced spawns: the 24s ranger and the 30s fighter, which spawns on 30.6
+const SPECCED_SPAWNS = [24.0, 30.6];
 const isClawSpecced = ({ kind, id }: { kind: string; id: number }) =>
   (kind === "ranger" && id === 4) || (kind === "fighter" && id === THIRTY_SECOND_FIGHTER);
 
@@ -27,6 +29,7 @@ export default teammateScript({
       prefer: "ranger",
       loadout: (npc) => (isClawSpecced(npc) ? "claws" : "bow"),
       spec: isClawSpecced,
+      ready: clawsBefore(m, SPECCED_SPAWNS),
       swingThroughCallChange: ({ kind, id }) => kind === "fighter" && id === THIRTY_SECOND_FIGHTER,
       home: tile(24, 44),
     });

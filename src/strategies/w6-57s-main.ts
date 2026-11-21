@@ -1,6 +1,7 @@
 import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   bowFor,
+  clawsBefore,
   fightCombatNpcs,
   guessOrder,
   heardStyle,
@@ -43,6 +44,7 @@ const FIRST_CALL_END = 30.0;
 const RUN_UP_TURN = 5.4;
 // the main claw specs the fighters spawning from then, the 30s and 36s (user)
 const SPECCED_FROM = 30.0;
+const THIRTY_SIX = 36.0;
 
 const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_FROM);
 
@@ -53,6 +55,8 @@ function fightersFrom(m: PlayerApi, spot: Tile, done: () => boolean, chase = tru
     loadout: (npc) => (specced(npc) ? "claws" : bowFor(m, npc)),
     spec: specced,
     specFirst: true,
+    // not ahead of the 30s, which a blue first call has the main tag with the bow
+    ready: clawsBefore(m, [THIRTY_SIX]),
     home: spot,
     kiteTo: spot,
     chase,

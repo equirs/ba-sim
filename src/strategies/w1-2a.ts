@@ -1,5 +1,6 @@
 import { teammateScript, tile, type CombatNpcView } from "ba-sim";
 import {
+  clawsBefore,
   fightCombatNpcs,
   livingCombatNpc,
   spawnedFrom,
@@ -40,6 +41,7 @@ export default teammateScript({
       prefer: "ranger",
       loadout: (npc) => (lastRanger(npc) ? "claws-only" : "bow"),
       spec: lastRanger,
+      ready: clawsBefore(m, [LAST_SPAWN], "claws-only"),
       home: BY_THE_RANGER_SPAWN,
     });
   },

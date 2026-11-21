@@ -68,6 +68,8 @@ export interface FightPlan {
   readonly call?: () => AttackStyle;
   /** Walks toward this tile between bow attacks, so the npcs follow the player there. */
   readonly kiteTo?: Tile;
+  /** Returns the loadout to wear while nothing is up to fight, so the next attack needs no switch (e.g. `clawsBefore`). */
+  readonly ready?: () => Loadout;
 }
 
 function wieldAll(a: PlayerApi, ...kinds: ItemKind[]): Command[] {
@@ -87,6 +89,38 @@ export function switchTo(a: PlayerApi, loadout: Loadout, call: AttackStyle | nul
   const arrows = call === null ? [] : [ARROW_FOR_CALL[call]];
   const gear = wieldAll(a, WEAPONS[loadout], "void-ranger-helm", "necklace-of-rupture", ...arrows);
   return [...gear, ...pickStyle(a, WEAPONS[loadout], RAPID)];
+}
+
+/** Wields the loadout ahead of the attack that needs it, e.g. the dark bow while waiting for a ranger to spawn. */
+export function* readyLoadout(a: PlayerApi, loadout: Loadout): ScriptSteps {
+  const clicks = switchTo(a, loadout);
+  if (clicks.length > 0) {
+    yield* a.send(...clicks);
+  }
+}
+
+// a fighter or ranger spawns every 6 seconds
+const SPAWN_INTERVAL = 6.0;
+
+/**
+ * Returns claws from the spawn before each of the spawns until it's out, else the bow, for `FightPlan.ready`. A player
+ * waiting on a spawn to claw spec has the claws on already, and goes back to the bow after the spec.
+ */
+export function clawsBefore(
+  a: PlayerApi,
+  spawns: readonly number[],
+  claws: "claws" | "claws-only" = "claws",
+): () => Loadout {
+  return () => (spawns.some((at) => a.time >= at - SPAWN_INTERVAL && a.time <= at) ? claws : "bow");
+}
+
+/**
+ * Puts on any melee gear still off, picks the style on the claws, then wields the blowpipe. Players ready a blowpipe tag
+ * before a claw spec in this order (user).
+ */
+export function* meleeThenBlowpipe(a: PlayerApi, style: AttackStyle): ScriptSteps {
+  yield* a.send(...switchTo(a, "claws", style));
+  yield* a.send(...switchToBlowpipe(a));
 }
 
 /** Returns the clicks that wield the toxic blowpipe on longrange, for tagging. */
@@ -273,10 +307,11 @@ export function* runUpWest(a: PlayerApi, then: Tile): ScriptSteps {
   }
 }
 
-/** Waits for the last ranger to spawn, from its usual spawn time, and fires one dark bow attack at it. */
+/** Wields the dark bow, waits for the last ranger to spawn from its usual spawn time, and fires one attack at it. */
 export function* darkBowLastRanger(a: PlayerApi, spawnTime: number): ScriptSteps {
   const spawn = Math.round(spawnTime / TICK);
   const last = () => a.game.combatNpcs.find((npc) => npc.kind === "ranger" && !npc.dying && npc.spawnedOn >= spawn);
+  yield* readyLoadout(a, "dark-bow");
   yield* a.waitUntil(() => last() !== undefined || a.time > spawnTime + TICK);
   const ranger = last();
   if (ranger !== undefined) {
@@ -291,7 +326,11 @@ export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptStep
     const npc = nextTarget(a, plan);
     if (npc === undefined) {
       const walkHome = home !== undefined && a.me.idle && !sameTile(a.me.position, home);
-      yield* walkHome ? a.send(a.clicks.walk(home)) : a.wait();
+      const clicks = [
+        ...(plan.ready === undefined ? [] : switchTo(a, plan.ready())),
+        ...(walkHome ? [a.clicks.walk(home!)] : []),
+      ];
+      yield* clicks.length > 0 ? a.send(...clicks) : a.wait();
     } else {
       yield* fightOne(a, npc, fightFor(a, npc, plan));
     }

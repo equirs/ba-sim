@@ -9,6 +9,7 @@ import {
 } from "ba-sim";
 import {
   bowFor,
+  clawsBefore,
   fightCombatNpcs,
   fightOne,
   guessOrder,
@@ -16,6 +17,7 @@ import {
   livingCombatNpc,
   shootDuringStall,
   spawnedFrom,
+  switchTo,
   tagWithBow,
   takeArrows,
   waitForEggToTell,
@@ -140,6 +142,7 @@ function rangersFirst(a: PlayerApi, done: () => boolean, chase = true): FightPla
     loadout: (npc) => (specced(npc) ? "claws" : bowFor(a, npc)),
     spec: specced,
     specFirst: true,
+    ready: clawsBefore(a, [SPECCED_FROM, LAST_SPAWN]),
     home: BY_THE_RANGERS,
     kiteTo: BY_THE_RANGERS,
     chase,
@@ -211,7 +214,7 @@ export default teammateScript({
     );
     // what's near the main still goes before the 42s ranger
     yield* protectTheMain(a, () => false);
-    yield* a.startWalking(EAST_OF_RANGER_SPAWN);
+    yield* a.send(...switchTo(a, "claws"), a.clicks.walk(EAST_OF_RANGER_SPAWN));
     // the 42s ranger, specced on its spawn, then whatever is left, near the main first
     yield* a.waitUntil(() => lastRanger(a) !== undefined || a.time >= LAST_SPAWN + TICK / 2, Infinity);
     const last = lastRanger(a);

@@ -42,12 +42,14 @@ export class PanelTabs {
     return emoteCenter(content, index, this.emoteScroll) ?? content;
   }
 
-  /** Reopens the spellbook as the player's cast lands, as the server does. */
-  reopenSpellbook(player: Player, tick: number): void {
+  /** Reopens the spellbook as the player's cast lands, as the server does, and returns whether it did. */
+  reopenSpellbook(player: Player, tick: number): boolean {
     const seen = this.lastAlch?.player === player && this.lastAlch.tick === tick;
-    if (player.alchedOn === tick && !seen) {
-      this.lastAlch = { player, tick };
-      this.picked = "spellbook";
+    if (player.alchedOn !== tick || seen) {
+      return false;
     }
+    this.lastAlch = { player, tick };
+    this.picked = "spellbook";
+    return true;
   }
 }

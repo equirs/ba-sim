@@ -130,6 +130,32 @@ describe("replay player", () => {
     expect(player.release(300)).toBe(false);
   });
 
+  it("shows the inventory again after another tab, unless a later click opens a tab first", () => {
+    const tabs: string[] = [];
+    const player = new ReplayPlayer(menu, host(tabs));
+    const combat: TimedStep[] = [
+      { afterMs: 0, step: { kind: "tab", tab: "combat" } },
+      { afterMs: 300, step: { kind: "return" } },
+    ];
+    player.play(combat, 0);
+    player.play(combat, 150);
+    player.update(1000);
+    expect(tabs).toEqual(["combat", "combat", "inventory"]);
+  });
+
+  it("shows the inventory again soon after a replayed cast reopens the spellbook", () => {
+    const tabs: string[] = [];
+    const player = new ReplayPlayer(menu, host(tabs));
+    player.update(0, true);
+    player.play([{ afterMs: 0, step: { kind: "cast" } }], 1000);
+    player.update(1000);
+    player.update(1500, true);
+    player.update(1600);
+    expect(tabs).toEqual([]);
+    player.update(1700);
+    expect(tabs).toEqual(["inventory"]);
+  });
+
   it("opens nothing ahead for steps without a menu", () => {
     const tabs: string[] = [];
     const player = new ReplayPlayer(menu, host(tabs));

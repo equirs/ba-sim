@@ -1,6 +1,7 @@
 import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
   bowFor,
+  clawsBefore,
   fightCombatNpcs,
   holdWaveEndCheck,
   livingCombatNpc,
@@ -67,6 +68,7 @@ export default teammateScript({
       prefer: "fighter",
       loadout: (npc: CombatNpcView) => (specced(npc) ? "claws" : bowFor(m, npc)),
       spec: specced,
+      ready: clawsBefore(m, [SPECCED_FROM, LAST_SPAWN]),
       home: WEST_OF_RANGER_SPAWN,
       // back to the spot between bow attacks, so the attackers never pull healers west (user)
       kiteTo: WEST_OF_RANGER_SPAWN,
