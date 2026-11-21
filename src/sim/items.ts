@@ -99,8 +99,8 @@ export type PotionKind = keyof typeof POTIONS;
 export type PotionDose = (typeof POTIONS)[PotionKind][number];
 const POTION_DOSES: readonly ItemKind[] = Object.values(POTIONS).flat();
 
-/** Items worn in an equipment slot. */
-export type GearKind = WeaponKind | ArmourKind | Skillcape | StallShield | Arrow;
+/** Items worn in an equipment slot. The Book of Egg is also a stall item, by its Preach. */
+export type GearKind = WeaponKind | ArmourKind | Skillcape | StallShield | Arrow | "book-of-egg";
 
 export type ItemKind =
   | GearKind
@@ -215,7 +215,10 @@ export function isArrow(kind: ItemKind): kind is Arrow {
 }
 
 export function isGear(kind: ItemKind): kind is GearKind {
-  return isArrow(kind) || [...WEAPONS, ...ARMOUR, ...SKILLCAPES, ...STALL_SHIELDS].some((gear) => gear === kind);
+  return (
+    isArrow(kind) ||
+    [...WEAPONS, ...ARMOUR, ...SKILLCAPES, ...STALL_SHIELDS, "book-of-egg"].some((gear) => gear === kind)
+  );
 }
 
 export function isStallShield(kind: ItemKind): kind is StallShield {

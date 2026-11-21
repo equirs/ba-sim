@@ -52,8 +52,6 @@ export interface MenuOption extends MenuText {
 export interface MenuContext {
   /** The inventory item selected to use on something, which limits the menu to its uses. */
   readonly selected?: ItemKind | null;
-  /** Whether the healer dispenser's Take-Meat sits below Take-Worms instead of last. */
-  readonly takeMeatBelowWorms?: boolean;
   /** The called egg, whose Take line takes its color. */
   readonly calledEgg?: ItemKind | null;
   /** The player whose menu it is, who lists only the floor items they see (e.g. not a teammate's fresh drop). */

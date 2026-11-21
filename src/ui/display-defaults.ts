@@ -5,6 +5,10 @@ import type { DisplayOptions } from "../render/view";
 export const DEFAULT_DISPLAY: Readonly<DisplayOptions> = {
   clientLayout: "classic",
   steelPanelBorder: true,
+  swapCollectorDefensive: true,
+  swapBagEmpty: true,
+  swapNuffsStudy: true,
+  swapBookPreach: true,
   labelDefenderFood: true,
   labelCollectorEggs: true,
   labelSingleItems: false,
@@ -14,7 +18,6 @@ export const DEFAULT_DISPLAY: Readonly<DisplayOptions> = {
   showRunnerState: false,
   showPathMarkers: true,
   outlineDamagedTraps: true,
-  takeMeatBelowWorms: false,
   npcAttackOptions: "role",
   showMessageTimes: true,
   lowAlchFirst: true,

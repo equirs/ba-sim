@@ -1,6 +1,6 @@
 import type { Point } from "../render/camera";
 import { SEAT_ROLES } from "../sim/scroll-order";
-import { itemOptions } from "../ui/item-options";
+import { itemOptions, type MenuSwaps } from "../ui/item-options";
 import type { MenuOption } from "../ui/menu-options";
 import { chatModalOf, chatModalOptions } from "./chat-modal";
 import { CHAT_MODAL_SIZE, chatModalOrigin } from "./chatbox";
@@ -16,6 +16,8 @@ export interface ReplayLayout {
   readonly view: Size;
   covers(point: Point): boolean;
   tabOptionsAt(tab: Exclude<SideTab, "inventory">, point: Point, click: InterfaceClick): MenuOption[];
+  /** The menu swaps, which order an item's options. */
+  readonly swaps: MenuSwaps;
 }
 
 /** Returns where the player's replayed clicks land, and the options they would see there. */
@@ -36,7 +38,7 @@ export function replaySurface(scene: ReplayScene, click: ReplayClick, layout: Re
     slots,
     role: SEAT_ROLES[seat],
     slotCenter: (slot) => slotCenter(panel, slot),
-    slotOptions: (slot, shift) => itemOptions(slots, slot, shift),
+    slotOptions: (slot, shift) => itemOptions(slots, slot, shift, { swaps: layout.swaps }),
     find: (where, match) => {
       if (where !== "chatbox") {
         const area = { ...panel.content, ...TAB_CONTENT_SIZE };

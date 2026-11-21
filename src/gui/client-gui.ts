@@ -102,6 +102,7 @@ export class ClientGui {
       view: this.size(),
       covers: (point: Point) => this.covers(point),
       tabOptionsAt: this.tabOptionsAt.bind(this),
+      swaps: this.display,
     };
     const surface = replaySurface(scene, click, layout);
     this.replay.show(replayed, (early) => replaySteps(replayed.command, surface, early), now);
@@ -203,7 +204,7 @@ export class ClientGui {
     if (slot === null) {
       return [];
     }
-    return itemOptions(slots, slot, shift, { slot: selectedSlot, spell: selectedSpell });
+    return itemOptions(slots, slot, shift, { slot: selectedSlot, spell: selectedSpell, swaps: this.display });
   }
 
   private mainModalCovers(view: Size, point: Point): boolean {

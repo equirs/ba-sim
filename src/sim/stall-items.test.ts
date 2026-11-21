@@ -164,6 +164,16 @@ describe("stall items", () => {
     expect(stallClicks(player, clicks, "mind-shield")).toEqual([{ type: "wield", slot: slot("mind-shield") }]);
   });
 
+  it("wear the Book of Egg as a shield without stalling, which sends the bow to its slot", () => {
+    const { player, slot, stallFrom } = main();
+    const book = slot("book-of-egg");
+    expect(stallFrom({ type: "wield", slot: book })).toBe(0);
+    expect(player.equipment.get("shield")?.kind).toBe("book-of-egg");
+    expect(player.equipment.weapon).toBeNull();
+    expect(player.inventory.slots[book]).toBe("3rd-age-bow");
+    expect(player.graphic).toBeNull();
+  });
+
   it("stall a tick on a shield's Wield, which sends the two-handed bow to the shield's slot", () => {
     const { game, player, stallFrom } = main();
     const free = player.inventory.slots.indexOf(null);

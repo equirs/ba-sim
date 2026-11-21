@@ -298,7 +298,6 @@ export class ViewInput {
     const options = menuOptions(timeline.game, targets, this.tileAt(point), {
       viewer: timeline.player,
       selected,
-      takeMeatBelowWorms: display.takeMeatBelowWorms,
       collapseGroundItems: display.collapseGroundItems,
       calledEgg: display.highlightCalledEgg
         ? heardItem(timeline.game, timeline.player, display.callAlwaysVisible)

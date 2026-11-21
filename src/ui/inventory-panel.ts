@@ -76,7 +76,10 @@ export class InventoryPanel {
 
   // any click ends a selection, which the item clicked may then take up
   private click(slot: number, shift: boolean): void {
-    const top = itemOptions(this.timeline.shownInventory, slot, shift, { slot: this.selection.slot })[0];
+    const top = itemOptions(this.timeline.shownInventory, slot, shift, {
+      slot: this.selection.slot,
+      swaps: this.display,
+    })[0];
     this.selection.current = null;
     if (top !== undefined) {
       this.selection.choose(top, this.timeline.shownInventory);

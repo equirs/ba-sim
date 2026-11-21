@@ -14,6 +14,22 @@ import { ITEM_STALLS } from "../sim/stall-items";
 import { hornOptions, isHorn } from "./horn-menu";
 import type { AlchSpell } from "../sim/commands";
 import { castOptions, examineOption, type MenuOption } from "./menu-options";
+import type { DisplayOptions } from "../render/view";
+import { DEFAULT_DISPLAY } from "./display-defaults";
+
+/** The Menu Entry Swaps plugin's settings. */
+export type MenuSwaps = Pick<
+  DisplayOptions,
+  "swapCollectorDefensive" | "swapBagEmpty" | "swapNuffsStudy" | "swapBookPreach"
+>;
+
+/** What an item's menu depends on besides the item: the item or spell selected, and the menu swaps. */
+export interface ItemMenuContext {
+  readonly slot?: number | null;
+  readonly spell?: AlchSpell | null;
+  /** The plugin's defaults when left out. */
+  readonly swaps?: MenuSwaps;
+}
 
 /**
  * Returns the options for an inventory item, top first. Defender food drops on left-click, as defenders set up with
@@ -24,9 +40,9 @@ export function itemOptions(
   slots: readonly (ItemKind | null)[],
   slot: number,
   shift: boolean,
-  selected: { readonly slot?: number | null; readonly spell?: AlchSpell | null } = {},
+  context: ItemMenuContext = {},
 ): MenuOption[] {
-  const { slot: selectedSlot = null, spell = null } = selected;
+  const { slot: selectedSlot = null, spell = null, swaps = DEFAULT_DISPLAY } = context;
   const item = slots[slot];
   if (spell !== null) {
     return castOptions(slots, slot, spell);
@@ -37,7 +53,7 @@ export function itemOptions(
   if (item === null || item === undefined) {
     return [];
   }
-  return [...ownOptions(item, slot, shift), itemExamine(item)];
+  return [...ownOptions(item, slot, shift, swaps), itemExamine(item)];
 }
 
 /** Returns the Examine line for an item, held, worn or on the ground. */
@@ -45,22 +61,22 @@ export function itemExamine(item: ItemKind): MenuOption {
   return examineOption("item", ITEM_NAMES[item]);
 }
 
-// the stall options left-click, as Menu Entry Swapper sets them (the cache lists Read before Study and Wield before
-// Preach). Wield and Empty aren't built.
 const STALL_ACTIONS = { drink: "Drink", study: "Study", preach: "Preach" } as const;
 
-// an item's options above Examine, with shift putting Destroy first where it has one
-function ownOptions(item: ItemKind, slot: number, shift: boolean): MenuOption[] {
+// an item's options above Examine, with shift putting Destroy first where it has one. Drop does nothing on a horn or
+// the bag, and Look-in and the shrink's Empty aren't built
+function ownOptions(item: ItemKind, slot: number, shift: boolean, swaps: MenuSwaps): MenuOption[] {
   const target = { name: ITEM_NAMES[item], kind: "item" } as const;
-  if (isHorn(item)) {
-    return hornOptions(item, slot);
-  }
-  if (item === "collection-bag") {
-    return [{ action: "Empty", target, command: { type: "empty-bag" } }];
-  }
   const use: MenuOption = { action: "Use", target, command: null, useSlot: slot };
   const drop: MenuOption = { action: "Drop", target, command: { type: "drop", slot } };
   const destroy: MenuOption = { action: "Destroy", target, command: { type: "destroy", slot } };
+  if (isHorn(item)) {
+    return hornOptions(item, { use, drop }, swaps.swapCollectorDefensive);
+  }
+  const swappable = swappableOptions(item, slot, swaps);
+  if (swappable !== null) {
+    return [...swappable.map((option) => ({ ...option, target })), use, asksToDestroy(item) ? destroy : drop];
+  }
   if (isFood(item)) {
     return shift ? [destroy, drop] : [drop, destroy];
   }
@@ -69,15 +85,32 @@ function ownOptions(item: ItemKind, slot: number, shift: boolean): MenuOption[] 
   }
   const own = ownOption(item, slot);
   if (own !== null) {
-    // the certificate's Read, which the swap moved below Study
-    const read: MenuOption[] =
-      item === "nuffs-certificate" ? [{ action: "Read", target, command: { type: "read", slot } }] : [];
-    return [{ ...own, target }, ...read, use, asksToDestroy(item) ? destroy : drop];
+    return [{ ...own, target }, use, asksToDestroy(item) ? destroy : drop];
   }
   if (asksToDestroy(item)) {
     return [use, destroy];
   }
   return [use, drop];
+}
+
+// the first two options of an item whose left-click Menu Entry Swaps can change, in the order the swap leaves them
+function swappableOptions(item: ItemKind, slot: number, swaps: MenuSwaps): Omit<MenuOption, "target">[] | null {
+  const pair = (first: Omit<MenuOption, "target">, second: Omit<MenuOption, "target">, swapped: boolean) =>
+    swapped ? [second, first] : [first, second];
+  switch (item) {
+    case "collection-bag":
+      return pair(
+        { action: "Look-in", command: null },
+        { action: "Empty", command: { type: "empty-bag" } },
+        swaps.swapBagEmpty,
+      );
+    case "nuffs-certificate":
+      return pair({ action: "Read", command: { type: "read", slot } }, ownOption(item, slot)!, swaps.swapNuffsStudy);
+    case "book-of-egg":
+      return pair({ action: "Wield", command: { type: "wield", slot } }, ownOption(item, slot)!, swaps.swapBookPreach);
+    default:
+      return null;
+  }
 }
 
 // the item's own left-click option above Use, if it has one

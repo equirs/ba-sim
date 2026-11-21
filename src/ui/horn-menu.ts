@@ -25,11 +25,19 @@ export function isHorn(item: ItemKind): boolean {
   return hornRole(item) !== undefined;
 }
 
+// the client puts Use after an item's third option
+const USE_PLACE = 3;
+
 /**
  * Returns a horn's options as the cache lists them: a Tell option per call, Medic, then Drop, which the collector's
- * horn lacks. Medic does nothing, as the sim has no player hitpoints.
+ * horn lacks, with Use after the third. That puts Use above the collector's Tell-defensive unless the swap moves it
+ * below. Medic does nothing.
  */
-export function hornOptions(item: ItemKind, slot: number): MenuOption[] {
+export function hornOptions(
+  item: ItemKind,
+  { use, drop }: { readonly use: MenuOption; readonly drop: MenuOption },
+  defensiveAboveUse: boolean,
+): MenuOption[] {
   const role = hornRole(item);
   if (role === undefined) {
     return [];
@@ -41,8 +49,9 @@ export function hornOptions(item: ItemKind, slot: number): MenuOption[] {
     command: { type: "tell", call },
   }));
   const medic: MenuOption = { action: "Medic", target, command: null };
-  const drop: MenuOption = { action: "Drop", target, command: { type: "drop", slot } };
-  return role === "collector" ? [...tells, medic] : [...tells, medic, drop];
+  const ops = role === "collector" ? [...tells, medic] : [...tells, medic, drop];
+  const place = role === "collector" && defensiveAboveUse ? USE_PLACE + 1 : USE_PLACE;
+  return [...ops.slice(0, place), use, ...ops.slice(place)];
 }
 
 function hornRole(item: ItemKind): Role | undefined {

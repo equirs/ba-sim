@@ -25,23 +25,21 @@ export function defenderDispenserLines(): TargetLines {
 }
 
 // the game deprioritizes Take-Meat, the object's fifth option
-export function healerDispenserLines(takeMeatBelowWorms: boolean): TargetLines {
+export function healerDispenserLines(): TargetLines {
   const target = { name: HEALER_MACHINE, kind: "object" } as const;
   const take = (item: HealerStock, action: string): MenuOption => ({
     action,
     target,
     command: { type: "interact", target: { kind: "healer-dispenser", take: item } },
   });
-  const meat = take("poisoned-meat", "Take-Meat");
   return {
     actions: [
       { action: "Stock-Up", target, command: { type: "interact", target: { kind: "healer-dispenser" } } },
       take("vial", "Take-Vial"),
       take("poisoned-tofu", "Take-Tofu"),
       take("poisoned-worms", "Take-Worms"),
-      ...(takeMeatBelowWorms ? [meat] : []),
     ],
     examines: [examineOption("object", target.name)],
-    lowered: takeMeatBelowWorms ? [] : [meat],
+    lowered: [take("poisoned-meat", "Take-Meat")],
   };
 }

@@ -88,6 +88,8 @@ export const GEAR: Record<GearKind, GearStats> = {
   // both give only magic defence
   "mind-shield": { slot: "shield" },
   "elemental-shield": { slot: "shield" },
+  // a shield without stats
+  "book-of-egg": { slot: "shield" },
   "bullet-arrow": ARROW,
   "field-arrow": ARROW,
   "blunt-arrow": ARROW,

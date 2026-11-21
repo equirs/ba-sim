@@ -17,10 +17,11 @@ const CAPES: Readonly<Partial<Record<GearKind, string>>> = {
   "ranging-cape": "ranging",
 };
 
-// the bodies the cache export has without a weapon, by the name in its files
+// the bodies the cache export has without a weapon, by the name in its files. The Book of Egg's is also its preach body
 const SHIELDS: Readonly<Partial<Record<GearKind, string>>> = {
   "mind-shield": "mind-shield",
   "elemental-shield": "elemental-shield",
+  "book-of-egg": "book-of-egg",
 };
 
 // the graphics a shield's Wield shows

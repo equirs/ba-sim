@@ -50,11 +50,13 @@ describe("attacker loadouts", () => {
     const { loadouts, loads } = loaded();
     loadouts.modelFor(worn("void-ranger-helm", "mind-shield"));
     loadouts.modelFor(worn("void-ranger-helm"));
+    loadouts.modelFor(worn("void-ranger-helm", "book-of-egg"));
     loadouts.shieldGraphic("elemental-shield");
     await Promise.resolve();
     expect(loads).toEqual([
       ["attacker-mind-shield", "head-ranger"],
       ["attacker-unarmed", "head-ranger"],
+      ["attacker-book-of-egg", "head-ranger"],
       ["shield-graphic-elemental"],
     ]);
   });

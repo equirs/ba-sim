@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { inventoryCall } from "../sim/items";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
-import { itemOptions } from "./item-options";
+import { itemOptions, type MenuSwaps } from "./item-options";
+
+const NO_SWAPS: MenuSwaps = {
+  swapCollectorDefensive: false,
+  swapBagEmpty: false,
+  swapNuffsStudy: false,
+  swapBookPreach: false,
+};
 import { castOptions, menuLabel, menuOptions, selectedItemText, selectedSpellText } from "./menu-options";
 
 describe("menu options", () => {
@@ -188,20 +195,6 @@ describe("dispenser menus", () => {
     ]);
   });
 
-  it("places Take-Meat below Take-Worms when asked", () => {
-    const { game } = testGame();
-    const options = menuOptions(game, [{ kind: "healer-dispenser" }], tile(35, 15), { takeMeatBelowWorms: true });
-    expect(options.map(({ action }) => action)).toEqual([
-      "Stock-Up",
-      "Take-Vial",
-      "Take-Tofu",
-      "Take-Worms",
-      "Take-Meat",
-      "Walk here",
-      "Examine",
-    ]);
-  });
-
   it("orders the defender dispenser as the game does", () => {
     const { game } = testGame();
     const options = menuOptions(game, [{ kind: "dispenser" }], tile(34, 15));
@@ -220,6 +213,8 @@ describe("dispenser menus", () => {
 describe("item options", () => {
   const actions = (item: Parameters<typeof itemOptions>[0][number], shift = false) =>
     itemOptions([item], 0, shift).map(({ action }) => action);
+  const unswapped = (item: Parameters<typeof itemOptions>[0][number]) =>
+    itemOptions([item], 0, false, { swaps: NO_SWAPS }).map(({ action }) => action);
 
   it("drops defender food on left-click and destroys it on shift-click", () => {
     expect(actions("tofu")).toEqual(["Drop", "Destroy", "Examine"]);
@@ -246,23 +241,44 @@ describe("item options", () => {
   it("left-clicks the stall items' stalls, drinks potions and wears skillcapes", () => {
     expect(actions("shrink-me-quick")).toEqual(["Drink", "Use", "Destroy", "Examine"]);
     expect(actions("nuffs-certificate")).toEqual(["Study", "Read", "Use", "Destroy", "Examine"]);
-    expect(actions("book-of-egg")).toEqual(["Preach", "Use", "Destroy", "Examine"]);
+    expect(actions("book-of-egg")).toEqual(["Preach", "Wield", "Use", "Destroy", "Examine"]);
     expect(actions("divine-ranging-3")).toEqual(["Drink", "Use", "Drop", "Examine"]);
     expect(actions("herblore-cape")).toEqual(["Wear", "Use", "Drop", "Examine"]);
     expect(actions("ba-scroll")).toEqual(["Read", "Use", "Destroy", "Examine"]);
   });
 
-  it("offers each horn's calls, then Medic and Drop, as the cache lists them", () => {
-    expect(actions("horn")).toEqual(["Tell-tofu", "Tell-worms", "Tell-meat", "Medic", "Drop", "Examine"]);
-    expect(actions("attacker-horn")).toEqual(["Tell-red", "Tell-green", "Tell-blue", "Medic", "Drop", "Examine"]);
-    expect(actions("collector-horn")).toEqual([
+  it("offers each horn's calls, then Medic and Drop, as the cache lists them, with Use fourth", () => {
+    expect(actions("horn")).toEqual(["Tell-tofu", "Tell-worms", "Tell-meat", "Use", "Medic", "Drop", "Examine"]);
+    expect(actions("attacker-horn")).toEqual([
+      "Tell-red",
+      "Tell-green",
+      "Tell-blue",
+      "Use",
+      "Medic",
+      "Drop",
+      "Examine",
+    ]);
+    expect(unswapped("collector-horn")).toEqual([
       "Tell-controlled",
       "Tell-accurate",
       "Tell-aggressive",
+      "Use",
       "Tell-defensive",
       "Medic",
       "Examine",
     ]);
+  });
+
+  it("moves the collector horn's Use below Tell-defensive with the swap on", () => {
+    expect(actions("collector-horn").slice(3, 5)).toEqual(["Tell-defensive", "Use"]);
+  });
+
+  it("left-clicks the cache's first option on swappable items with the swaps off", () => {
+    expect(unswapped("collection-bag")).toEqual(["Look-in", "Empty", "Use", "Drop", "Examine"]);
+    expect(unswapped("nuffs-certificate")).toEqual(["Read", "Study", "Use", "Destroy", "Examine"]);
+    expect(unswapped("book-of-egg")).toEqual(["Wield", "Preach", "Use", "Destroy", "Examine"]);
+    expect(itemOptions(["book-of-egg"], 0, false)[1]!.command).toEqual({ type: "wield", slot: 0 });
+    expect(actions("collection-bag")).toEqual(["Empty", "Look-in", "Use", "Drop", "Examine"]);
   });
 
   it("examines the item by name", () => {

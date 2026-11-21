@@ -18,7 +18,6 @@ export interface ViewInputParts {
       DisplayOptions,
       | "showGroundMarkers"
       | "showMarkedLos"
-      | "takeMeatBelowWorms"
       | "ctrlClickRun"
       | "highlightCalledFood"
       | "highlightCallOption"

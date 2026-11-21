@@ -44,9 +44,13 @@ export interface DisplayOptions {
   showPathMarkers: boolean;
   /** Whether a trap's tile is outlined once it has lost charges. */
   outlineDamagedTraps: boolean;
-  /** Whether the healer dispenser's Take-Meat sits below Take-Worms instead of last. */
-  takeMeatBelowWorms: boolean;
   npcAttackOptions: NpcAttackOptions;
+  /** Menu Entry Swaps: whether the collector horn's Tell-defensive sits above Use. */
+  swapCollectorDefensive: boolean;
+  /** Menu Entry Swaps: whether the collection bag's Empty, Nuff's Study and the Book of Egg's Preach left-click. */
+  swapBagEmpty: boolean;
+  swapNuffsStudy: boolean;
+  swapBookPreach: boolean;
   /** Whether the healer's spellbook lists Low Level Alchemy first. */
   lowAlchFirst: boolean;
   /** Whether game messages start with their wave time. */

@@ -56,7 +56,7 @@ const isMachine = (target: ClickTarget): target is Machine => MACHINES.has(targe
 /** Returns the lines for a target with no item selected. */
 export function targetLines(game: Game, target: ClickTarget, context: MenuContext): TargetLines {
   if (isMachine(target)) {
-    return machineLines(game, target, context);
+    return machineLines(game, target);
   }
   switch (target.kind) {
     case "ground-items":
@@ -77,7 +77,7 @@ export function targetLines(game: Game, target: ClickTarget, context: MenuContex
   }
 }
 
-function machineLines(game: Game, target: Machine, context: MenuContext): TargetLines {
+function machineLines(game: Game, target: Machine): TargetLines {
   const object = (action: string, name: string, command: InteractTarget): TargetLines => ({
     actions: [{ action, target: { name, kind: "object" }, command: { type: "interact", target: command } }],
     examines: [examineOption("object", name)],
@@ -86,7 +86,7 @@ function machineLines(game: Game, target: Machine, context: MenuContext): Target
     case "dispenser":
       return defenderDispenserLines();
     case "healer-dispenser":
-      return healerDispenserLines(context.takeMeatBelowWorms ?? false);
+      return healerDispenserLines();
     case "trap":
       return trapLines(game, target.trap);
     case "egg-launcher":
