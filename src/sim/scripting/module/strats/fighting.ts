@@ -219,6 +219,22 @@ export function* attackOnce(
   yield* fightOne(a, npc, { loadout, spec, done: () => a.me.attackReadyOn !== readyBefore });
 }
 
+// bow range, plus the 2 tiles a run covers while a click lands
+const CLICK_RANGE = BOW_RANGE + 2;
+
+/**
+ * Returns whether the npc is close enough that a bow attack clicked now goes off as the player runs into range, so the
+ * click barely changes their path.
+ */
+export function withinClickRange(a: PlayerApi, npc: CombatNpcView | undefined): boolean {
+  return npc !== undefined && chebyshev(a.me.position, npc.position) <= CLICK_RANGE;
+}
+
+/** Returns whether the npc spawned at the time or later, e.g. the 24s fighter or one held back by the cap. */
+export function spawnedFrom({ spawnedOn }: CombatNpcView, time: number): boolean {
+  return spawnedOn >= Math.round(time / TICK);
+}
+
 /** Tags the npc with one bow attack, then switches to claws alone and specs it, swiping until it dies. */
 export function* tagThenClawSpec(a: PlayerApi, npc: CombatNpcView): ScriptSteps {
   yield* attackOnce(a, npc, { loadout: "bow" });

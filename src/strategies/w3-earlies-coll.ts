@@ -1,14 +1,12 @@
+import { teammateScript, tile, type EggColor, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
-  teammateScript,
-  tile,
-  type Command,
-  type EggColor,
-  type ItemKind,
-  type PlayerApi,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
-import { defenderLateToWestCannon, fireWhenReady, hearEgg } from "ba-sim/strats";
+  defenderLateToWestCannon,
+  FIGHTER_EGG_SIDES,
+  fireWhenReady,
+  groundEggs,
+  hearEgg,
+  takeEggs,
+} from "ba-sim/strats";
 import {
   COLLECTOR_CONVERTER,
   EAST_HOPPER,
@@ -20,14 +18,11 @@ import {
 } from "ba-sim/tiles";
 
 const BY_FIGHTER_SPAWN = tile(25, 46);
-const SEARCH_RADIUS = 8;
 // leaves time to load and reach the launcher before the shot
 const GIVE_UP_ON_EGGS = 24.0;
 // the latest convert that still loads in time for the 36.0 shot (user)
 const CONVERT_BY = 26.4;
 const TICK = 0.6;
-// the tile beside a dying fighter where its eggs of the color most often drop, 2 times in 3 (user)
-const EGG_SIDES: Record<string, Tile> = { "red-egg": tile(1, 1), "green-egg": tile(0, -1), "blue-egg": tile(1, -1) };
 // both land on a runner spawning that tick
 const RED_SHOTS = [30.0, 36.0];
 const BLUE_SHOT = 27.0;
@@ -39,72 +34,6 @@ const distanceFrom =
   ({ x, y }: Tile) =>
   (spot: Tile) =>
     Math.max(Math.abs(spot.x - x), Math.abs(spot.y - y));
-
-function nearestCalledEgg(c: PlayerApi, color: string): Tile | undefined {
-  const distance = distanceFrom(c.me.position);
-  return groundEggs(c, color).sort((p, q) => distance(p) - distance(q))[0];
-}
-
-function groundEggs(c: PlayerApi, color: string): Tile[] {
-  const { x, y } = c.me.position;
-  const spots: Tile[] = [];
-  for (let dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
-    for (let dy = -SEARCH_RADIUS; dy <= SEARCH_RADIUS; dy++) {
-      const spot = tile(x + dx, y + dy);
-      if (c.game.groundAt(spot).some(({ kind }) => kind === color)) {
-        spots.push(spot);
-      }
-    }
-  }
-  return spots;
-}
-
-// the tile beside the nearest dying fighter where its eggs of the color most often drop
-function eggSideOfDyingFighter(c: PlayerApi, color: string): Tile | undefined {
-  const distance = distanceFrom(c.me.position);
-  const dying = c.game.combatNpcs
-    .filter((npc) => npc.kind === "fighter" && npc.dying && distance(npc.position) <= SEARCH_RADIUS)
-    .sort((p, q) => distance(p.position) - distance(q.position))[0];
-  const side = EGG_SIDES[color]!;
-  return dying === undefined ? undefined : tile(dying.position.x + side.x, dying.position.y + side.y);
-}
-
-// the click that heads for an egg, or for the likeliest egg tile of a dying fighter, or null to wait
-function nextEggClick(c: PlayerApi, color: ItemKind, heading: Tile | undefined): { click: Command; to?: Tile } | null {
-  const spot = nearestCalledEgg(c, color);
-  const distance = distanceFrom(c.me.position);
-  if (spot !== undefined) {
-    return heading === undefined || distance(spot) < distance(heading)
-      ? { click: c.clicks.take(spot, color), to: spot }
-      : null;
-  }
-  const eggSide = heading === undefined ? eggSideOfDyingFighter(c, color) : undefined;
-  if (eggSide !== undefined && distance(eggSide) > 0 && c.game.isWalkable(eggSide)) {
-    return { click: c.clicks.walk(eggSide) };
-  }
-  return null;
-}
-
-// takes eggs of the first call dropped by dying fighters and rangers into the bag, turning to eggs that drop closer.
-// Waits for eggs beside a dying fighter, where they most likely drop.
-function* takeEggs(c: PlayerApi, wanted: number, done: () => boolean): ScriptSteps {
-  const color = yield* hearEgg(c);
-  let heading: Tile | undefined;
-  let bagged = c.me.bagEggs;
-  while (c.me.bagEggs < wanted && !done()) {
-    if (c.me.bagEggs > bagged || c.me.idle) {
-      heading = undefined;
-      bagged = c.me.bagEggs;
-    }
-    const next = nextEggClick(c, color, heading);
-    if (next === null) {
-      yield* c.wait();
-    } else {
-      heading = next.to ?? heading;
-      yield* c.send(next.click);
-    }
-  }
-}
 
 // ticks until a fighter's eggs land after its death
 const EGGS_LAND_TICKS = 2;
@@ -131,7 +60,7 @@ function inTime(c: PlayerApi, spot: Tile, landsOn: number, pickups = 1): boolean
 // the tile where a fighter's greens most likely land, and the soonest they can: a dying fighter's 2 ticks after its
 // death, a living one's as if it died next tick
 function greensOf(c: PlayerApi): { spot: Tile; landsOn: number }[] {
-  const side = EGG_SIDES["green-egg"]!;
+  const side = FIGHTER_EGG_SIDES["green-egg"]!;
   return c.game.combatNpcs
     .filter((npc) => npc.kind === "fighter")
     .map((npc) => ({

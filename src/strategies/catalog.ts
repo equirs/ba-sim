@@ -7,6 +7,9 @@ import callerHealer from "./caller-healer";
 import collectorWaiting from "./collector-waiting";
 import standInAttacker from "./stand-in-attacker";
 import waveFiveOneOverstock from "./w5-1x-54s";
+import oneOverstockCollector from "./w5-1x-54s-collector";
+import oneOverstockMain from "./w5-1x-54s-main";
+import oneOverstockSecondAttacker from "./w5-1x-54s-2a";
 import oneOverstockHealer from "./w5-1x-54s-healer";
 import w1SecondAttacker from "./w1-2a";
 import w1Coll from "./w1-coll";
@@ -131,10 +134,10 @@ export const PRESETS: readonly Preset[] = [
     wave: 5,
     scrollOrder: "AAHCD",
     seats: {
-      "main attacker": { script: callerAttacker },
-      "2nd attacker": { script: standInAttacker },
+      "main attacker": { script: oneOverstockMain },
+      "2nd attacker": { script: oneOverstockSecondAttacker },
       healer: { script: oneOverstockHealer },
-      collector: { script: callerCollector },
+      collector: { script: oneOverstockCollector },
       defender: { script: waveFiveOneOverstock },
     },
   },

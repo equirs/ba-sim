@@ -1,17 +1,20 @@
-import { chebyshev, teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim";
-import { fightCombatNpcs, livingCombatNpc, takeArrows, tagThenClawSpec } from "ba-sim/strats";
+import { teammateScript, tile, type CombatNpcView } from "ba-sim";
+import {
+  fightCombatNpcs,
+  livingCombatNpc,
+  spawnedFrom,
+  takeArrows,
+  tagThenClawSpec,
+  withinClickRange,
+} from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // beside the ranger spawn (18, 45), where a claw spec reaches it
 const BY_THE_RANGER_SPAWN = tile(19, 45);
 
-// bow range, plus the 2 tiles a run covers while the click lands
-const CLICK_RANGE = 9 + 2;
-const inClickRange = (m: PlayerApi, npc: CombatNpcView | undefined) =>
-  npc !== undefined && chebyshev(m.me.position, npc.position) <= CLICK_RANGE;
-// the tick the last fighter and ranger spawn, which the attackers claw spec
-const LAST_SPAWN = Math.round(24.0 / 0.6);
-const lastRanger = ({ kind, spawnedOn }: CombatNpcView) => kind === "ranger" && spawnedOn >= LAST_SPAWN;
+// the last fighter and ranger spawn, which the attackers claw spec
+const LAST_SPAWN = 24.0;
+const lastRanger = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc, LAST_SPAWN);
 
 /**
  * Takes arrows and runs up out of the healers' sight. Tags the 6s ranger once it's in bow range, then claw specs it so
@@ -31,7 +34,7 @@ export default teammateScript({
     yield* m.waitUntilTime(6.0);
     yield* m.startWalking(BY_THE_RANGER_SPAWN);
     // clicks the ranger a tick before it's in bow range, so the attack's path barely leaves the run-up
-    yield* m.waitUntil(() => inClickRange(m, livingCombatNpc(m, "ranger", 1)));
+    yield* m.waitUntil(() => withinClickRange(m, livingCombatNpc(m, "ranger", 1)));
     yield* tagThenClawSpec(m, livingCombatNpc(m, "ranger", 1)!);
     yield* fightCombatNpcs(m, {
       prefer: "ranger",

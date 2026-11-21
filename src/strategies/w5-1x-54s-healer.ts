@@ -1,5 +1,14 @@
-import { healerScript, sameTile, tile, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { foodsEaten, isLiving, lastFreshSpawnClick, leaveForFreshSpawn, soonest } from "ba-sim/strats";
+import { chebyshev, healerScript, sameTile, tile, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
+import {
+  foodsEaten,
+  isLiving,
+  lastFreshSpawnClick,
+  leaveForFreshSpawn,
+  livingHealer,
+  soonest,
+  waitOffRunnerPaths,
+} from "ba-sim/strats";
+import { EAST_LAUNCHER } from "ba-sim/tiles";
 
 // where the healer stands to stock, and waits for each group of spawns
 const AT_DISPENSER = tile(35, 15);
@@ -50,6 +59,32 @@ const THIRTY_SIX_SECOND: readonly Food[] = [
   [41.4, 5],
   [42.0, 5],
 ];
+
+// the call that the 36s is on a shooter with reds loaded, so a 51.0 is possible
+function heardFiftyOne(h: HealerApi): boolean {
+  return h.chatMessages.some(({ text }) => /^51p$/i.test(text));
+}
+
+// of the 18s and 24s, the one farther from the east cannon, since its reds hit the nearest healer
+function fartherFromCannon(h: HealerApi): number | undefined {
+  const living = [EIGHTEEN_SECOND_ID, TWENTY_FOUR_SECOND_ID].flatMap((id) => livingHealer(h, id) ?? []);
+  const distance = (id: number) => chebyshev(livingHealer(h, id)!.position, EAST_LAUNCHER);
+  return living.map(({ id }) => id).sort((a, b) => distance(b) - distance(a))[0];
+}
+
+// After a 51p call, the 36s's last food goes to the 18s or 24s that the reds won't hit, while the reds speed up the 36s
+// (user).
+function* feedTheThirtySix(h: HealerApi): ScriptSteps {
+  const foods = THIRTY_SIX_SECOND.slice(0, h.me.count(yield* h.hearCall()));
+  for (const [index, [time, healer]] of foods.entries()) {
+    yield* h.waitUntilTime(time);
+    const diverted = index === foods.length - 1 && heardFiftyOne(h) ? fartherFromCannon(h) : undefined;
+    if (diverted !== undefined) {
+      h.note("gave the 36s's last food to the 18s or 24s for the 51p");
+    }
+    yield* h.feed(diverted ?? healer);
+  }
+}
 
 // each food chases its healer until it lands, since another click would cancel it
 function* feedInOrder(h: HealerApi, foods: readonly Food[]): ScriptSteps {
@@ -172,7 +207,7 @@ function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
 /**
  * The healer's half of the 1x 54s, with the code 2-5-2(21)-3(30) // 0-0-0-0-7. They take five of the call before
  * stocking, which leaves twelve of it for the first call, and seven of each other food for the second. Missing the 30.0
- * and 30.6 foods changes the code to 2-5-2-2 // 0-0-0-1-6.
+ * and 30.6 foods changes the code to 2-5-2-2 // 0-0-0-1-6. A 51p call moves the 36s's last food to the 18s or 24s.
  */
 export default healerScript({
   id: "w5-1x-54s-healer",
@@ -212,6 +247,8 @@ export default healerScript({
     yield* h.send(h.clicks.walk(EAST_OF_SPAWN));
     yield* h.waitUntilTime(33.0);
     yield* h.send(h.clicks.walk(NEXT_TO_SPAWN));
-    yield* feedInOrder(h, THIRTY_SIX_SECOND.slice(0, h.me.count(yield* h.hearCall())));
+    yield* feedTheThirtySix(h);
+    // a healer left standing between a runner and the trap food holds it off the food
+    yield* waitOffRunnerPaths(h, () => h.game.runnersLeft === 0);
   },
 });

@@ -1,5 +1,7 @@
 import { defenderScript, sameTile, tile, type DefenderApi, type RunnerView, type ScriptSteps, type Tile } from "ba-sim";
+import { eachTick, healerOnMe, nearsEastCannonWall, redStep, type RedPlan } from "ba-sim/strats";
 import {
+  EAST_LAUNCHER,
   EAST_LOGS,
   EAST_OF_TRAP,
   EAST_TRAP,
@@ -26,7 +28,8 @@ const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 const FIRST_SPAWN_CHECK = 30.0;
 const FAKE_MULTI = 36.0;
 const FAKE_MULTI_DROP = 37.2;
-const FAKE_MULTI_FOOD = 3;
+// 4 rather than 3 for the 51s, which may kill runners sooner (user)
+const FAKE_MULTI_FOOD = 4;
 // north of the cannon, on the row where the common ss s crash stops the second runner
 const NORTH_OF_CANNON = tile(38, 36);
 // where a dropped food relures a runner that went west twice
@@ -41,12 +44,15 @@ const LATE_MULTI = 48.0;
 const LAST_MULTI = 54.0;
 // a runner this far from the food at 48.0 can't die by 54.0 after the stack, so the stack waits for it
 const FAR_FROM_FOOD = 8;
+const THIRTY_SIX_SECOND = 5;
+// 1 red for the 18s or 24s, and 1 left loaded for the shots during the main's cape, which keeps the egg count (user)
+const FIFTY_ONE_REDS = 2;
 
 /**
  * The defender's half of the 1x 54s, an east start for teaching. The mid start cape strat is strictly better, but harder
  * to execute. They dip east to lose the 18s healer without waiting for its residual path to clear, then hold the trap
- * food. A fake multi at 36.0 or a multikill later frees them to go to the egg launcher, which also lures the 36s healer.
- * Shots aren't simulated yet.
+ * food. A fake multi at 36.0 or a multikill later frees them to go to the egg launcher, which also lures the 36s healer,
+ * and they shoot reds as it arrives.
  */
 export default defenderScript({
   id: "w5-1x-54s",
@@ -55,67 +61,76 @@ export default defenderScript({
   waves: [5],
   *run(d) {
     d.keepCalling();
-    yield* d.waitUntilTime(0.6);
-    yield* d.send(d.clicks.stock());
-    yield* d.waitUntilTime(2.4);
-    yield* d.send(d.clicks.walk(tile(44, 29)));
-    yield* d.waitUntilTime(6.6);
-    yield* d.send(...d.clicks.drop(d.badFood), d.clicks.walk(tile(42, 29)));
-    yield* d.waitUntilTime(7.2);
-    yield* d.send(d.clicks.walk(tile(42, 31)));
-    yield* d.waitUntilTime(12.0);
-    yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
-    yield* d.waitUntilTime(13.8);
-    yield* d.send(...d.clicks.drop(yield* d.hearCall(), MAINSTACK_FOOD), d.clicks.walk(SHIR_MAINSTACK));
-    yield* d.waitUntilTime(15.6);
-    yield* d.send(...d.clicks.drop(d.badFood));
-    yield* d.waitUntilTime(16.2);
-    if (wentWestAndSouth(d)) {
-      yield* d.send(d.clicks.walk(HENKE_MAINSTACK));
-    }
-    yield* d.waitUntilTime(16.8);
-    if (wentWestTwice(d)) {
-      yield* relureWestRunner(d);
-    } else {
-      yield* d.send(...d.clicks.drop(yield* d.hearCall(), MAINSTACK_FOOD));
-      yield* d.waitUntilTime(17.4);
-      yield* d.send(d.clicks.walk(tile(39, 43)));
-      yield* d.waitUntilTime(19.2);
-    }
-    yield* grabLogs(d, EAST_LOGS);
-    yield* d.send(d.clicks.walk(NORTH_OF_CANNON));
-    yield* d.waitUntilTime(26.4);
-    yield* letFirstRunnerEat(d);
-    yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
-    yield* blockWestRunner(d);
-    yield* d.waitUntilTime(28.8);
-    yield* repairIfBroken(d);
-    yield* d.send(...d.clicks.drop(yield* d.hearCall()));
-    yield* holdFood(d, FIRST_SPAWN_CHECK);
-    // the last runner spawns at 30.0 only if a runner died before then
-    const lastSpawned = d.game.runner(RUNNERS) !== undefined;
-    if (lastSpawned) {
-      yield* repairIfDamaged(d);
-    }
-    yield* holdFood(d, FAKE_MULTI);
-    if (lastSpawned && canFakeMulti(d)) {
-      yield* fakeMultiToLauncher(d);
-      return;
-    }
-    yield* holdFood(d, MULTI);
-    if (!everyRunnerStacked(d)) {
-      yield* holdForLateRunner(d);
-    }
-    if (everyRunnerStacked(d) && d.time < LAST_MULTI) {
-      // leaving for the launcher steps off the food too, and lures the 36s healer there
-      yield* d.send(d.clicks.walk(BY_EGG_LAUNCHER));
-      d.note("went to the egg launcher");
-    } else {
-      yield* d.send(d.clicks.walk(EAST_OF_TRAP));
-    }
-    yield* killLeftovers(d);
+    yield* eachTick(() => callFiftyOne(d), defend(d));
   },
 });
+
+function* defend(d: DefenderApi): ScriptSteps {
+  yield* d.waitUntilTime(0.6);
+  yield* d.send(d.clicks.stock());
+  yield* d.waitUntilTime(2.4);
+  yield* d.send(d.clicks.walk(tile(44, 29)));
+  yield* d.waitUntilTime(6.6);
+  yield* d.send(...d.clicks.drop(d.badFood), d.clicks.walk(tile(42, 29)));
+  yield* d.waitUntilTime(7.2);
+  yield* d.send(d.clicks.walk(tile(42, 31)));
+  yield* d.waitUntilTime(12.0);
+  yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
+  yield* d.waitUntilTime(13.8);
+  yield* d.send(...d.clicks.drop(yield* d.hearCall(), MAINSTACK_FOOD), d.clicks.walk(SHIR_MAINSTACK));
+  yield* d.waitUntilTime(15.6);
+  yield* d.send(...d.clicks.drop(d.badFood));
+  yield* d.waitUntilTime(16.2);
+  if (wentWestAndSouth(d)) {
+    yield* d.send(d.clicks.walk(HENKE_MAINSTACK));
+  }
+  yield* d.waitUntilTime(16.8);
+  if (wentWestTwice(d)) {
+    yield* relureWestRunner(d);
+  } else {
+    yield* d.send(...d.clicks.drop(yield* d.hearCall(), MAINSTACK_FOOD));
+    yield* d.waitUntilTime(17.4);
+    yield* d.send(d.clicks.walk(tile(39, 43)));
+    yield* d.waitUntilTime(19.2);
+  }
+  yield* grabLogs(d, EAST_LOGS);
+  yield* d.send(d.clicks.walk(NORTH_OF_CANNON));
+  yield* d.waitUntilTime(26.4);
+  yield* letFirstRunnerEat(d);
+  yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
+  yield* blockWestRunner(d);
+  yield* d.waitUntilTime(28.8);
+  yield* repairIfBroken(d);
+  yield* d.send(...d.clicks.drop(yield* d.hearCall()));
+  yield* holdFood(d, FIRST_SPAWN_CHECK);
+  // the last runner spawns at 30.0 only if a runner died before then
+  const lastSpawned = d.game.runner(RUNNERS) !== undefined;
+  if (lastSpawned) {
+    yield* repairIfDamaged(d);
+  }
+  yield* holdFood(d, FAKE_MULTI);
+  if (lastSpawned && canFakeMulti(d)) {
+    yield* fakeMultiToLauncher(d);
+    return;
+  }
+  yield* holdFood(d, MULTI);
+  if (!everyRunnerStacked(d)) {
+    yield* holdForLateRunner(d);
+  }
+  yield* stepOffForTheMultikill(d);
+  yield* killLeftovers(d);
+}
+
+function* stepOffForTheMultikill(d: DefenderApi): ScriptSteps {
+  if (everyRunnerStacked(d) && d.time < LAST_MULTI) {
+    // leaving for the launcher steps off the food too, and lures the 36s healer there
+    yield* d.send(d.clicks.walk(BY_EGG_LAUNCHER));
+    d.note("went to the egg launcher");
+    yield* atTheLauncher(d);
+  } else {
+    yield* d.send(d.clicks.walk(EAST_OF_TRAP));
+  }
+}
 
 // only 4 runners fit at once, so holding the food before any has died keeps the last one from spawning
 function* letFirstRunnerEat(d: DefenderApi): ScriptSteps {
@@ -181,7 +196,47 @@ function* fakeMultiToLauncher(d: DefenderApi): ScriptSteps {
   yield* d.dropOnArrival(FAKE_MULTI_FOOD);
   yield* d.send(d.clicks.walk(BY_EGG_LAUNCHER));
   d.note("fake multi, then the egg launcher");
+  yield* atTheLauncher(d);
   yield* killLeftovers(d);
+}
+
+// the 36s on the defender with enough reds loaded means a 51.0 is possible, unless the collector called it (user)
+function callFiftyOne(d: DefenderApi): void {
+  const called = d.chatMessages.some(({ text }) => /^51p$/i.test(text));
+  if (!called && healerOnMe(d, THIRTY_SIX_SECOND) && d.game.eggsLoaded("red") >= FIFTY_ONE_REDS) {
+    d.chat("51p");
+  }
+}
+
+// 2 reds saved for the 36s as it reaches the cannon, or 1 after a 51p, left loaded for the shots during the main's
+// cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p (user).
+function heardFiftyOne(p: DefenderApi): boolean {
+  return p.chatMessages.some(({ text }) => /^51p$/i.test(text));
+}
+
+function redPlan(d: DefenderApi): RedPlan {
+  return {
+    savedFor: THIRTY_SIX_SECOND,
+    saved: heardFiftyOne(d) ? 1 : 2,
+    spareAt: [3, 4],
+    cue: () => nearsEastCannonWall(d, THIRTY_SIX_SECOND),
+  };
+}
+
+function healersLeft(d: DefenderApi): boolean {
+  return d.game.healers.some(({ dying }) => !dying);
+}
+
+// Shoots reds from the launcher while the runners die on the stack. A crash that empties the trap sends the defender back
+// to it, and other leftovers wait for the reds.
+function* atTheLauncher(d: DefenderApi): ScriptSteps {
+  while (d.game.eggsLoaded("red") > 0 && healersLeft(d)) {
+    if (d.game.runnersLeft > 0 && d.game.traps.east.charges === 0) {
+      yield* killLeftovers(d);
+    } else {
+      yield* redStep(d, EAST_LAUNCHER, redPlan(d));
+    }
+  }
 }
 
 function* relureWestRunner(d: DefenderApi): ScriptSteps {
@@ -258,7 +313,8 @@ function* killLeftovers(d: DefenderApi): ScriptSteps {
         yield* d.stock();
       }
       yield* d.walkTo(NORTH_OF_TRAP);
-      yield* d.send(...d.clicks.drop(yield* d.hearCall()));
+      // stepping off lets the runners reach the food
+      yield* d.send(...d.clicks.drop(yield* d.hearCall()), d.clicks.walk(EAST_OF_TRAP));
     }
   }
 }

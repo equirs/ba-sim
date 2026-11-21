@@ -1,0 +1,147 @@
+import { sameTile, teammateScript, tile, type ItemKind, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import {
+  eachTick,
+  healerOnMe,
+  hearEgg,
+  livingHealer,
+  nearsEastCannonWall,
+  redStep,
+  takeEggs,
+  type RedPlan,
+} from "ba-sim/strats";
+import { EAST_HOPPER, EAST_LAUNCHER, RUN_UP_WEST_START } from "ba-sim/tiles";
+
+const TICK = 0.6;
+const BY_THE_RANGERS = tile(19, 45);
+const TO_THE_RANGERS = 3.0;
+// at least 4 reds, and more while time allows (user), up to the 5 the cannon holds, which won't need a reload (user)
+const CANNON_HOLDS = 5;
+// the collector stays out of the healer spawn's sight until the 24s spawns, then may go straight to the cannon (user)
+const FREE_TO_LEAVE = 24.0;
+// the latest a red pickup starts and still loads the cannon well before the 36s arrives
+const GIVE_UP_ON_REDS = 27.0;
+// the latest greens or blues leave and still convert and load in time
+const LEAVE_TO_CONVERT = 21.0;
+// down the west side, out of the healer spawn's sight, on the way to the converter
+const WEST_SIDE_SOUTH = tile(22, 28);
+// the bag is emptied this many ticks before the converter, since an egg taken after the empty stays in the bag (user)
+const EMPTY_BAG_TICKS_OUT = 3;
+// where the collector waits for the 36s healer, out of the healer spawn's sight
+const NORTH_EAST_OF_CANNON = tile(43, 30);
+const OPEN_LAUNCHER = 36.0;
+const THIRTY_SIX_SECOND = 5;
+// 1 red for the 18s or 24s, and 1 left loaded for the shots during the main's cape, which keeps the egg count (user)
+const FIFTY_ONE_REDS = 2;
+
+// The 36s on the collector, or on another player off the healer player (e.g. relured onto the main, who brings it to the
+// cannon), with enough reds loaded means a 51.0 is possible, which the main and healer react to (user). The main's cape
+// then moves the check to 51.0.
+function fiftyOnePossible(c: PlayerApi): boolean {
+  const target = livingHealer(c, THIRTY_SIX_SECOND)?.target;
+  const [healer] = c.game.players("healer");
+  const offTheHealer =
+    target?.kind === "player" && (healer === undefined || !sameTile(target.position, healer.position));
+  return (healerOnMe(c, THIRTY_SIX_SECOND) || offTheHealer) && c.game.eggsLoaded("red") >= FIFTY_ONE_REDS;
+}
+
+// first call eggs only from tiles the healer spawn can't see
+function outOfSpawnSight(c: PlayerApi): (spot: Tile) => boolean {
+  return (spot) => !c.game.healerSpawnCanSee(spot);
+}
+
+function* loadTheHopper(c: PlayerApi): ScriptSteps {
+  yield* c.send(c.clicks.loadHopper(EAST_HOPPER));
+  yield* c.send(c.clicks.emptyBag());
+  yield* c.waitUntil(() => c.me.idle, Infinity);
+}
+
+// reds from the first call, then straight to the hopper once the 24s is out
+function* firstCallReds(c: PlayerApi): ScriptSteps {
+  yield* takeEggs(c, CANNON_HOLDS, () => c.time >= GIVE_UP_ON_REDS - TICK / 2, outOfSpawnSight(c));
+  yield* c.waitUntilTime(FREE_TO_LEAVE);
+  yield* loadTheHopper(c);
+}
+
+// waits for the converter to turn the eggs of one color into the next, or lose them all
+function* converted(c: PlayerApi, from: ItemKind, to: ItemKind): ScriptSteps {
+  yield* c.waitUntil(() => c.me.count(to) > 0 || (c.me.idle && c.me.count(from) === 0), Infinity);
+}
+
+// Greens or blues from the first call, converted into reds by a way out of the healer spawn's sight. Blues convert twice,
+// into greens and then reds (user). Each pass converts every egg held, so each holds one color.
+function* convertedEggs(c: PlayerApi): ScriptSteps {
+  const color = yield* hearEgg(c);
+  yield* takeEggs(c, CANNON_HOLDS, () => c.time >= LEAVE_TO_CONVERT - TICK / 2, outOfSpawnSight(c));
+  yield* c.walkTo(WEST_SIDE_SOUTH);
+  yield* c.send(c.clicks.convertEggs());
+  yield* c.waitUntil(() => c.ticksToArrive() <= EMPTY_BAG_TICKS_OUT, Infinity);
+  yield* c.send(c.clicks.emptyBag());
+  if (color === "blue-egg") {
+    yield* converted(c, "blue-egg", "green-egg");
+    if (c.me.count("green-egg") > 0) {
+      yield* c.send(c.clicks.convertEggs());
+    }
+  }
+  yield* converted(c, "green-egg", "red-egg");
+  if (c.me.count("red-egg") > 0) {
+    yield* c.waitUntilTime(FREE_TO_LEAVE);
+    yield* loadTheHopper(c);
+  }
+}
+
+// the 36s on the collector with enough reds loaded, unless the defender called it first
+function callFiftyOne(c: PlayerApi): void {
+  const called = c.chatMessages.some(({ text }) => /^51p$/i.test(text));
+  if (!called && fiftyOnePossible(c)) {
+    c.chat("51p");
+  }
+}
+
+// 2 reds saved for the 36s as it reaches the cannon, or 1 after a 51p, left loaded for the shots during the main's
+// cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p (user).
+function heardFiftyOne(p: PlayerApi): boolean {
+  return p.chatMessages.some(({ text }) => /^51p$/i.test(text));
+}
+
+function redPlan(c: PlayerApi): RedPlan {
+  return {
+    savedFor: THIRTY_SIX_SECOND,
+    saved: heardFiftyOne(c) ? 1 : 2,
+    spareAt: [3, 4],
+    cue: () => nearsEastCannonWall(c, THIRTY_SIX_SECOND),
+  };
+}
+
+// shoots the reds from the launcher from 36.0
+function* shootReds(c: PlayerApi): ScriptSteps {
+  yield* c.waitUntilTime(OPEN_LAUNCHER);
+  while (c.game.eggsLoaded("red") > 0 && c.game.healers.some(({ dying }) => !dying)) {
+    yield* redStep(c, EAST_LAUNCHER, redPlan(c));
+  }
+}
+
+function* collect(c: PlayerApi): ScriptSteps {
+  yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
+  yield* c.waitUntilTime(TO_THE_RANGERS);
+  yield* c.send(c.clicks.walk(BY_THE_RANGERS));
+  const methods = { "red-egg": firstCallReds, "green-egg": convertedEggs, "blue-egg": convertedEggs };
+  yield* methods[yield* hearEgg(c)](c);
+  yield* c.send(c.clicks.walk(NORTH_EAST_OF_CANNON));
+  yield* shootReds(c);
+}
+
+/**
+ * Runs up the west side and takes 4 or 5 reds by the ranger spawn, out of the healer spawn's sight, then loads the
+ * east hopper once the 24s is out. Greens or blues of the first call are converted into reds instead. Then waits north-east of the cannon for the 36s, shoots spare reds at the 18s and 24s from 36.0, and saves 2 for
+ * the 36s as it reaches the platform.
+ */
+export default teammateScript({
+  id: "w5-1x-54s-collector",
+  name: "1x 54s collector",
+  role: "collector",
+  waves: [5],
+  *run(c) {
+    c.keepCalling();
+    yield* eachTick(() => callFiftyOne(c), collect(c));
+  },
+});
