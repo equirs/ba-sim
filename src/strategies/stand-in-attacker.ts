@@ -1,8 +1,8 @@
 import { teammateScript } from "ba-sim";
-import { attackCombatNpcs, takeArrows } from "ba-sim/strats";
+import { fightCombatNpcs, takeArrows } from "ba-sim/strats";
 import { FIGHTER_CAVE, HIDDEN_RUN } from "ba-sim/tiles";
 
-/** An attacker who takes arrows, then kills fighters and rangers from beside their spawns, until combat is built. */
+/** An attacker who takes arrows, then kills fighters and rangers from beside their spawns. */
 export default teammateScript({
   id: "stand-in-attacker",
   name: "Stand-in attacker",
@@ -13,6 +13,6 @@ export default teammateScript({
     yield* takeArrows(a);
     yield* a.walkTo(HIDDEN_RUN);
     yield* a.walkTo(FIGHTER_CAVE);
-    yield* attackCombatNpcs(a, { chase: true });
+    yield* fightCombatNpcs(a, { chase: true });
   },
 });

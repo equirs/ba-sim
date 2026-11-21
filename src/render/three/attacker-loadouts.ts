@@ -9,6 +9,7 @@ const HELMS: Readonly<Record<string, string>> = { "void-ranger-helm": "ranger", 
 // the capes the cache export has, by the name in its files
 const CAPES: Readonly<Partial<Record<GearKind, string>>> = {
   "infernal-max-cape": "infernal-max",
+  "achievement-cape": "achievement",
   "cooking-cape": "cooking",
   "smithing-cape": "smithing",
   "woodcutting-cape": "woodcutting",

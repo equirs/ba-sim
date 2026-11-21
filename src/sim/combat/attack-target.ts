@@ -8,7 +8,6 @@ import type { Player } from "../player";
 import { tilesNextTo } from "../reach";
 import { chebyshev, sameTile } from "../tile";
 import { attackNpc } from "./attack";
-import { tryStandInAttack } from "./stand-in-attack";
 import { attackRange, isRanged, styleOf } from "./weapons";
 
 type AttackTarget = Extract<Target, { kind: "attack" }>;
@@ -18,10 +17,6 @@ type AttackTarget = Extract<Target, { kind: "attack" }>;
  * of sight, and claws a tile beside it.
  */
 export function tryAttack(game: Game, player: Player, target: AttackTarget): void {
-  if (target.standIn === true) {
-    tryStandInAttack(game, player, target);
-    return;
-  }
   const npc = game.combat[target.npc].living(target.id);
   const weapon = player.equipment.weapon;
   if (npc === undefined || weapon === null) {
@@ -40,7 +35,7 @@ export function tryAttack(game: Game, player: Player, target: AttackTarget): voi
  */
 export function attackAfterMove(game: Game, player: Player): void {
   const target = player.interaction;
-  if (target?.kind !== "attack" || target.standIn === true) {
+  if (target?.kind !== "attack") {
     return;
   }
   const npc = game.combat[target.npc].living(target.id);

@@ -1,5 +1,5 @@
 import { teammateScript, tile, type PlayerApi } from "ba-sim";
-import { attackCombatNpcs, shootDuringStall, takeArrows } from "ba-sim/strats";
+import { fightCombatNpcs, shootDuringStall, takeArrows } from "ba-sim/strats";
 import { WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 
 const WEST_RUN = tile(17, 31);
@@ -29,12 +29,12 @@ export default teammateScript({
     yield* takeArrows(a);
     yield* a.walkTo(WEST_RUN);
     yield* a.walkTo(RANGER_WAIT);
-    yield* attackCombatNpcs(a, { prefer: "ranger", done: () => rangersDone(a) });
-    yield* attackCombatNpcs(a, { chase: true, done: () => combatDone(a) });
+    yield* fightCombatNpcs(a, { prefer: "ranger", done: () => rangersDone(a) });
+    yield* fightCombatNpcs(a, { chase: true, done: () => combatDone(a) });
     yield* a.walkTo(WEST_CANNON);
     yield* a.send(a.clicks.openLauncher(WEST_LAUNCHER));
     yield* shootDuringStall(a, WEST_LAUNCHER);
     // anything spawned late still has to die for the wave to end
-    yield* attackCombatNpcs(a, { chase: true });
+    yield* fightCombatNpcs(a, { chase: true });
   },
 });

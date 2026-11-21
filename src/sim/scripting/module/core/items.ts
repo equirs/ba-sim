@@ -43,6 +43,7 @@ export type ItemKind =
   | "translated-note"
   | "stone-tablet"
   | "locator-orb"
+  | "achievement-cape"
   | "cooking-cape"
   | "smithing-cape"
   | "woodcutting-cape"

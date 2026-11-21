@@ -1,6 +1,6 @@
 import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
-  attackCombatNpcs,
+  fightCombatNpcs,
   holdWaveEndCheck,
   penanceLeftToSpawn,
   takeArrows,
@@ -77,13 +77,13 @@ export default teammateScript({
     yield* takeArrows(m);
     yield* m.walkTo(RUN_UP_WEST_START);
     yield* m.walkTo(WEST_WAIT);
-    yield* attackCombatNpcs(m, { prefer: "fighter", done: () => m.time >= TOWARD_THE_RUNNERS });
+    yield* fightCombatNpcs(m, { prefer: "fighter", done: () => m.time >= TOWARD_THE_RUNNERS });
     yield* m.send(m.clicks.walk(NEAR_RUNNER_SPAWN));
     yield* holdEggCall(m);
-    yield* attackCombatNpcs(m, { prefer: "fighter", done: () => m.time >= 36.0 });
+    yield* fightCombatNpcs(m, { prefer: "fighter", done: () => m.time >= 36.0 });
     yield* waitForHealerOut(m, THIRTY_SIX_SECOND);
     const thirtySix = m.game.tick;
-    yield* attackCombatNpcs(m, { prefer: "fighter", done: () => m.game.tick >= thirtySix + LURE_DELAY_TICKS });
+    yield* fightCombatNpcs(m, { prefer: "fighter", done: () => m.game.tick >= thirtySix + LURE_DELAY_TICKS });
     yield* m.send(m.clicks.walk(LURE_THE_42S));
     yield* waitUntilTick(m, thirtySix + SPAWN_INTERVAL_TICKS);
     yield* waitForHealerOut(m, FORTY_TWO_SECOND);

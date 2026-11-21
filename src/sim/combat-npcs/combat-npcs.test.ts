@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
+import { damageBy } from "../hits";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
 
@@ -53,69 +54,21 @@ describe("fighters and rangers", () => {
   });
 });
 
-describe("the stand-in attack", () => {
-  const armed = () => {
-    const { game, input, player } = waveWithFighters();
-    player.inventory.add("bullet-arrow");
+describe("a fighter's death", () => {
+  const killed = () => {
+    const { game, player } = waveWithFighters();
     runTo(game, 10);
-    return {
-      game,
-      input,
-      player,
-      fighter: game.combat.fighter.list[0]!,
-      click: { type: "interact", target: { kind: "attack", npc: "fighter", id: 1, standIn: true } } as const,
+    const fighter = game.combat.fighter.list[0]!;
+    const kill = () => {
+      fighter.takeHit(fighter.hitpoints, game.ticks, damageBy(player));
+      game.combat.fighter.kill(fighter, game.ticks);
     };
+    return { game, fighter, kill };
   };
 
-  it("kills from 9 tiles without moving", () => {
-    const { game, input, player, fighter } = armed();
-    player.position = tile(24, 38);
-    input.push({ type: "interact", target: { kind: "attack", npc: "fighter", id: 1, standIn: true } });
-    game.tick();
-    expect(player.position).toEqual(tile(24, 38));
-    expect(fighter.hitpoints).toBe(0);
-    expect(fighter.dying).toBe(true);
-  });
-
-  it("walks into range from farther away", () => {
-    const { game, input, player, fighter, click } = armed();
-    player.position = tile(24, 36);
-    input.push(click);
-    game.tick();
-    expect(player.position.y).toBeGreaterThan(36);
-    expect(fighter.dying).toBe(false);
-  });
-
-  it("does nothing without arrows", () => {
-    const { game, input, player, fighter, click } = armed();
-    player.inventory.remove("bullet-arrow");
-    input.push(click);
-    game.tick();
-    expect(fighter.dying).toBe(false);
-    expect(player.interaction).toBeNull();
-  });
-
-  it("waits out a 3 tick cooldown", () => {
-    const { game, input, player } = armed();
-    runTo(game, 20);
-    input.push({ type: "interact", target: { kind: "attack", npc: "fighter", id: 1, standIn: true } });
-    game.tick();
-    const firstShot = game.ticks;
-    input.push({ type: "interact", target: { kind: "attack", npc: "ranger", id: 1, standIn: true } });
-    player.position = tile(20, 44);
-    game.tick();
-    expect(game.combat.ranger.list[0]!.dying).toBe(false);
-    game.tick();
-    expect(game.combat.ranger.list[0]!.dying).toBe(false);
-    game.tick();
-    expect(game.ticks).toBe(firstShot + 3);
-    expect(game.combat.ranger.list[0]!.dying).toBe(true);
-  });
-
   it("counts as dead 2 ticks into its death animation, and leaves with its eggs then", () => {
-    const { game, input, fighter, click } = armed();
-    input.push(click);
-    game.tick();
+    const { game, fighter, kill } = killed();
+    kill();
     const died = game.ticks;
     expect(fighter.animatesOn).toBe(died);
     runTo(game, died + 1);
@@ -127,10 +80,9 @@ describe("the stand-in attack", () => {
   });
 
   it("stands still 3 ticks after its last step before its death animation starts", () => {
-    const { game, input, fighter, click } = armed();
+    const { game, fighter, kill } = killed();
     fighter.steppedOn = game.ticks;
-    input.push(click);
-    game.tick();
+    kill();
     expect(fighter.animatesOn).toBe(fighter.steppedOn + 3);
     runTo(game, fighter.animatesOn! + 1);
     expect(game.combat.fighter.killed).toBe(0);

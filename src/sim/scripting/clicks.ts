@@ -73,11 +73,8 @@ export class Clicks implements BaSim.Clicks {
     return { type: "chat", channel, text };
   }
 
-  attack(
-    { kind, id }: { readonly kind: CombatKind; readonly id: number },
-    { standIn = true }: { readonly standIn?: boolean } = {},
-  ): Command {
-    return { type: "interact", target: { kind: "attack", npc: kind, id, ...(standIn ? { standIn } : {}) } };
+  attack({ kind, id }: { readonly kind: CombatKind; readonly id: number }): Command {
+    return { type: "interact", target: { kind: "attack", npc: kind, id } };
   }
 
   wield(kind: ItemKind): Command[] {

@@ -58,8 +58,12 @@ export const BONES_KIT_SLOTS: Readonly<Record<BonesKitItem, number>> = {
 export const FORCING_ITEMS = ["scrawled-note", "translated-note", "stone-tablet"] as const;
 export type ForcingItem = (typeof FORCING_ITEMS)[number];
 
-/** The skillcapes a main carries, trimmed since every player has 99s. Their emotes stall the scroller. */
+/**
+ * The skillcapes a main carries, trimmed since every player has 99s, and the achievement diary cape, whose Skill Cape
+ * emote also stalls the scroller.
+ */
 export const SKILLCAPES = [
+  "achievement-cape",
   "cooking-cape",
   "smithing-cape",
   "woodcutting-cape",
@@ -162,6 +166,7 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "translated-note": "Translated note",
   "stone-tablet": "Stone tablet",
   "locator-orb": "Locator orb",
+  "achievement-cape": "Achievement diary cape (t)",
   "cooking-cape": "Cooking cape(t)",
   "smithing-cape": "Smithing cape(t)",
   "woodcutting-cape": "Woodcut. cape(t)",

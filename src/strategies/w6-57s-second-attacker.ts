@@ -1,5 +1,5 @@
 import { teammateScript, tile, type PlayerApi } from "ba-sim";
-import { attackCombatNpcs, shootDuringStall, takeArrows } from "ba-sim/strats";
+import { fightCombatNpcs, shootDuringStall, takeArrows } from "ba-sim/strats";
 import { EAST_LAUNCHER, FIGHTER_CAVE, HIDDEN_RUN } from "ba-sim/tiles";
 
 // in range of the rangers' spawn, for the wave's last ranger at 42.0
@@ -22,12 +22,12 @@ export default teammateScript({
     yield* takeArrows(a);
     yield* a.walkTo(HIDDEN_RUN);
     yield* a.walkTo(FIGHTER_CAVE);
-    yield* attackCombatNpcs(a, { prefer: "ranger", done: () => a.time >= LEAVE_THE_CAVE });
+    yield* fightCombatNpcs(a, { prefer: "ranger", done: () => a.time >= LEAVE_THE_CAVE });
     yield* a.walkTo(LAST_RANGER_TILE);
-    yield* attackCombatNpcs(a, { prefer: "ranger", chase: true, done: () => nothingLeftToKill(a) });
+    yield* fightCombatNpcs(a, { prefer: "ranger", chase: true, done: () => nothingLeftToKill(a) });
     yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
     yield* shootDuringStall(a, EAST_LAUNCHER);
     // anything spawned late still has to die for the wave to end
-    yield* attackCombatNpcs(a, { chase: true });
+    yield* fightCombatNpcs(a, { chase: true });
   },
 });

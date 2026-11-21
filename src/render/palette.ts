@@ -107,6 +107,7 @@ export const ITEM_COLORS: Record<ItemKind, string> = {
   "translated-note": "#efe6c4",
   "stone-tablet": "#8a8577",
   "locator-orb": "#6fa8c8",
+  "achievement-cape": "#3a6fb0",
   "cooking-cape": "#f5f5f5",
   "smithing-cape": "#c27c2c",
   "woodcutting-cape": "#6f9a4f",

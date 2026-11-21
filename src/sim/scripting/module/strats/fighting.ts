@@ -20,6 +20,8 @@ const ARROW_FOR_CALL: Record<AttackStyle, ItemKind> = {
   defensive: "barbed-arrow",
 };
 const RAPID = 1;
+// the 3rd age bow's range
+const BOW_RANGE = 9;
 const LONGRANGE = 3;
 const CLAW_SPEC_COST = 50;
 // call changes from the wave's start, in ticks: the first at 30.6, then every 30 seconds
@@ -29,16 +31,18 @@ const TICK = 0.6;
 
 const WEAPONS: Record<Loadout, WeaponKind> = {
   claws: "dragon-claws",
+  "claws-only": "dragon-claws",
   bow: "3rd-age-bow",
   venator: "venator-bow",
   "dark-bow": "dark-bow",
 };
 
 /**
- * What a player fights a fighter or ranger with: claws with the melee helm and amulet, or a bow with the called arrows,
- * the ranged helm and necklace. The venator bow's arrows bounce to npcs next to the target, and the dark bow fires two.
+ * What a player fights a fighter or ranger with: claws with the melee helm and amulet, claws alone (a quick switch for a
+ * spec), or a bow with the called arrows, the ranged helm and necklace. The venator bow's arrows bounce to npcs next to
+ * the target, and the dark bow fires two.
  */
-export type Loadout = "claws" | "bow" | "venator" | "dark-bow";
+export type Loadout = "claws" | "claws-only" | "bow" | "venator" | "dark-bow";
 
 /** How a player fights fighters and rangers with real attacks. */
 export interface FightPlan {
@@ -54,8 +58,10 @@ export interface FightPlan {
    * Attacks the npc on call change ticks too, e.g. while a teammate's stall holds the call. Holds them by default.
    */
   readonly swingThroughCallChange?: (npc: CombatNpcView) => boolean;
-  /** Walks to this tile while nothing is left to fight. */
+  /** Walks to this tile while nothing is left to fight, or nothing is in range without `chase`. */
   readonly home?: Tile;
+  /** Walks after npcs out of the bow's range, which leaves the player's tile. Defaults to true. */
+  readonly chase?: boolean;
   /** Returns the style to attack in, the last heard style by default. */
   readonly call?: () => AttackStyle;
   /** Walks toward this tile between bow attacks, so the npcs follow the player there. */
@@ -71,8 +77,9 @@ function wieldAll(a: PlayerApi, ...kinds: ItemKind[]): Command[] {
  * Without a style, the claws keep theirs and a bow its arrows.
  */
 export function switchTo(a: PlayerApi, loadout: Loadout, call: AttackStyle | null = heardStyle(a)): Command[] {
-  if (loadout === "claws") {
-    const gear = wieldAll(a, "dragon-claws", "void-melee-helm", "amulet-of-rancour");
+  if (loadout === "claws" || loadout === "claws-only") {
+    const melee: ItemKind[] = loadout === "claws" ? ["void-melee-helm", "amulet-of-rancour"] : [];
+    const gear = wieldAll(a, "dragon-claws", ...melee);
     return [...gear, ...(call === null ? [] : pickStyle(a, "dragon-claws", CLAW_BUTTONS[call]))];
   }
   const arrows = call === null ? [] : [ARROW_FOR_CALL[call]];
@@ -93,7 +100,7 @@ function pickStyle(a: PlayerApi, weapon: WeaponKind, button: number): Command[] 
 /** Throws one dart at the npc with the blowpipe, and waits until it leaves the hand. */
 export function* tag(a: PlayerApi, npc: CombatNpcView): ScriptSteps {
   const readyBefore = a.me.attackReadyOn;
-  yield* a.send(...switchToBlowpipe(a), a.clicks.attack(npc, { standIn: false }));
+  yield* a.send(...switchToBlowpipe(a), a.clicks.attack(npc));
   yield* a.waitUntil(() => a.me.attackReadyOn !== readyBefore || isGone(a, npc), Infinity);
 }
 
@@ -111,9 +118,10 @@ function distanceTo(a: PlayerApi, { position }: CombatNpcView): number {
   return Math.max(Math.abs(position.x - x), Math.abs(position.y - y));
 }
 
-function nextTarget(a: PlayerApi, prefer: FightPlan["prefer"]): CombatNpcView | undefined {
+function nextTarget(a: PlayerApi, { prefer, chase = true }: FightPlan): CombatNpcView | undefined {
   const score = (npc: CombatNpcView) => (npc.kind === prefer ? 0 : 1000) + distanceTo(a, npc);
-  return a.game.combatNpcs.filter(({ dying }) => !dying).sort((p, q) => score(p) - score(q))[0];
+  const reachable = (npc: CombatNpcView) => !npc.dying && (chase || distanceTo(a, npc) <= BOW_RANGE);
+  return a.game.combatNpcs.filter(reachable).sort((p, q) => score(p) - score(q))[0];
 }
 
 /**
@@ -157,7 +165,7 @@ export function* fightOne(
   const lit = () => a.me.weapon === WEAPONS[loadout] && a.me.specArmed;
   const holding = () => holdOverCallChange && !swingsOffCallChange(a);
   const armSpec = () => (specLeft() && !lit() && !holding() ? [a.clicks.toggleSpec()] : []);
-  const attack = () => (holding() ? [] : [a.clicks.attack(npc, { standIn: false })]);
+  const attack = () => (holding() ? [] : [a.clicks.attack(npc)]);
   const kiting = () => !holding() && kitesNow(a, loadout, kiteTo);
   const armWielded = () => (a.me.weapon === WEAPONS[loadout] ? armSpec() : []);
   const styleNow = yield* styleReader(a, call);
@@ -171,7 +179,7 @@ export function* fightOne(
       yield* kiteStep(a, kiteTo!);
     } else if (holding() !== a.me.idle) {
       // stops a swing that would start on the call change tick, or resumes once it can't
-      yield* a.send(holding() ? a.clicks.walk(a.me.position) : a.clicks.attack(npc, { standIn: false }));
+      yield* a.send(holding() ? a.clicks.walk(a.me.position) : a.clicks.attack(npc));
     } else {
       const arm = armWielded();
       yield* arm.length > 0 ? a.send(...arm) : a.wait();
@@ -181,7 +189,7 @@ export function* fightOne(
 
 // a bow user walks between attacks until the tick before the next one is ready, then clicks the npc again for it
 function kitesNow(a: PlayerApi, loadout: Loadout, kiteTo: Tile | undefined): boolean {
-  return kiteTo !== undefined && loadout !== "claws" && a.me.attackReadyOn - a.tick >= 2;
+  return kiteTo !== undefined && WEAPONS[loadout] !== "dragon-claws" && a.me.attackReadyOn - a.tick >= 2;
 }
 
 function* kiteStep(a: PlayerApi, kiteTo: Tile): ScriptSteps {
@@ -211,6 +219,12 @@ export function* attackOnce(
   yield* fightOne(a, npc, { loadout, spec, done: () => a.me.attackReadyOn !== readyBefore });
 }
 
+/** Tags the npc with one bow attack, then switches to claws alone and specs it, swiping until it dies. */
+export function* tagThenClawSpec(a: PlayerApi, npc: CombatNpcView): ScriptSteps {
+  yield* attackOnce(a, npc, { loadout: "bow" });
+  yield* fightOne(a, npc, { loadout: "claws-only", spec: true });
+}
+
 /**
  * Runs up the west side to the run-up tile, then on to the tile given, but breaks off the moment the first fighter or
  * ranger spawns, so the first attack goes off as soon as it can.
@@ -236,9 +250,9 @@ export function* darkBowLastRanger(a: PlayerApi, spawnTime: number): ScriptSteps
 
 /** Fights fighters and rangers with real attacks, by the plan. */
 export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptSteps {
-  const { done = () => false, prefer, home } = plan;
+  const { done = () => false, home } = plan;
   while (!done()) {
-    const npc = nextTarget(a, prefer);
+    const npc = nextTarget(a, plan);
     if (npc === undefined) {
       const walkHome = home !== undefined && a.me.idle && !sameTile(a.me.position, home);
       yield* walkHome ? a.send(a.clicks.walk(home)) : a.wait();
@@ -250,20 +264,18 @@ export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptStep
 
 // how the plan fights the npc, until it's done or a preferred kind is up
 function fightFor(a: PlayerApi, npc: CombatNpcView, plan: FightPlan): Parameters<typeof fightOne>[2] {
-  const { done = () => false, prefer, loadout = () => "bow", spec = () => false, call, kiteTo } = plan;
-  const preferredUp = () => npc.kind !== prefer && nextTarget(a, prefer)?.kind === prefer;
+  const { done = () => false, prefer, loadout = () => "bow", spec = () => false, call, kiteTo, chase = true } = plan;
+  const preferredUp = () => npc.kind !== prefer && nextTarget(a, plan)?.kind === prefer;
+  const outOfRange = () => !chase && distanceTo(a, npc) > BOW_RANGE;
   return {
     loadout: loadout(npc),
     spec: spec(npc),
     holdOverCallChange: !(plan.swingThroughCallChange?.(npc) ?? false),
-    done: () => done() || preferredUp(),
+    done: () => done() || preferredUp() || outOfRange(),
     ...(kiteTo === undefined ? {} : { kiteTo }),
     ...(call === undefined ? {} : { call }),
   };
 }
-
-// the 3rd age bow's range
-const BOW_RANGE = 9;
 
 /**
  * Bows a fighter or ranger within the bow's range once an attack is ready, then walks back onto the spot, and returns

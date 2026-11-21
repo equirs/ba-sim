@@ -79,6 +79,7 @@ export const GEAR: Record<GearKind, GearStats> = {
     defence: { crush: 25, ranged: 10 },
   },
   "ultor-ring": { slot: "ring", bonuses: { strength: 12 } },
+  "achievement-cape": SKILLCAPE,
   "cooking-cape": SKILLCAPE,
   "smithing-cape": SKILLCAPE,
   "woodcutting-cape": SKILLCAPE,

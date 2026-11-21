@@ -12,8 +12,8 @@ import { tickBones } from "./jogre-bones";
 import { notePhasing } from "./phasing";
 import type { Player } from "./player";
 import { drinkPotion } from "./potions";
-import { NO_SKILLCAPE, stallOfClick } from "./stall-items";
-import { blockedInCombat } from "./stalls";
+import { hasDiaryEmoteRoom, NO_DIARY_EMOTE_ROOM, NO_SKILLCAPE, stallOfClick } from "./stall-items";
+import { blockedInCombat, type StallName } from "./stalls";
 
 // the refusal of an emote in combat (logs); the commorb's and pet rock's are assumed the same
 const IN_COMBAT = "You can't perform that emote now.";
@@ -126,11 +126,12 @@ function readCommand(game: Game, player: Player, command: Command, scroller: boo
 // applies an at-once click of a player who isn't busy. A stall freezes the player at once, so later clicks are dropped.
 function applyFreeClick(game: Game, player: Player, command: Command, scroller: boolean): void {
   const stall = stallOfClick(player, command);
-  if (stall !== null && blockedInCombat(stall) && player.health.inCombat(game.ticks)) {
-    // refused, but the click still clears the destination
+  const refusal = refusalOf(game, player, command, stall);
+  if (refusal !== null) {
+    // refused, but the click still clears the destination (user)
     player.stop();
     player.interaction = null;
-    game.message(IN_COMBAT, player);
+    game.message(refusal, player);
   } else if (stall !== null) {
     if (command.type === "wield") {
       applyCommand(game, player, command);
@@ -139,11 +140,6 @@ function applyFreeClick(game: Game, player: Player, command: Command, scroller: 
     if (command.type === "study") {
       studyCertificate(game, player);
     }
-  } else if (command.type === "cape-emote") {
-    // the refused emote still clears the destination (user)
-    player.stop();
-    player.interaction = null;
-    game.message(NO_SKILLCAPE, player);
   } else if (command.type === "drink") {
     drinkPotion(game, player, command.slot);
   } else if (command.type === "read") {
@@ -153,6 +149,17 @@ function applyFreeClick(game: Game, player: Player, command: Command, scroller: 
   } else {
     applyCommand(game, player, command);
   }
+}
+
+// the message refusing a stall click, or null if it isn't refused
+function refusalOf(game: Game, player: Player, command: Command, stall: StallName | null): string | null {
+  if (stall === null) {
+    return command.type === "cape-emote" ? NO_SKILLCAPE : null;
+  }
+  if (blockedInCombat(stall) && player.health.inCombat(game.ticks)) {
+    return IN_COMBAT;
+  }
+  return stall === "achievement-cape" && !hasDiaryEmoteRoom(game.map, player) ? NO_DIARY_EMOTE_ROOM : null;
 }
 
 /** Takes the player's turn: their other clicks, then operating a target in range, then moving. */

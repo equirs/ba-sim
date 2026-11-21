@@ -6,12 +6,12 @@ import callerCollector from "./caller-collector";
 import callerHealer from "./caller-healer";
 import collectorWaiting from "./collector-waiting";
 import standInAttacker from "./stand-in-attacker";
-import standInFighters from "./stand-in-fighters";
-import standInRangers from "./stand-in-rangers";
 import waveFiveOneOverstock from "./w5-1x-54s";
 import oneOverstockHealer from "./w5-1x-54s-healer";
+import w1SecondAttacker from "./w1-2a";
 import w1Coll from "./w1-coll";
 import w1Healer from "./w1-healer";
+import w1Main from "./w1-main";
 import w1Def from "./w1-def";
 import waveTwoEgglessMain from "./w2-eggless-main";
 import waveTwoEgglessDef from "./w2-eggless-def";
@@ -59,8 +59,8 @@ export const PRESETS: readonly Preset[] = [
     wave: 1,
     scrollOrder: "AAHCD",
     seats: {
-      "main attacker": { script: standInFighters },
-      "2nd attacker": { script: standInRangers },
+      "main attacker": { script: w1Main },
+      "2nd attacker": { script: w1SecondAttacker },
       healer: { script: w1Healer },
       collector: { script: w1Coll },
       defender: { script: w1Def },

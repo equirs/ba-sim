@@ -1,6 +1,6 @@
 import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps, type StallName } from "ba-sim";
 import {
-  attackCombatNpcs,
+  fightCombatNpcs,
   feedEstimate,
   holdWaveEndCheck,
   poisonEstimate,
@@ -183,7 +183,7 @@ export default teammateScript({
     yield* takeArrows(m);
     yield* m.walkTo(WEST_RUN);
     // fighters stand on their spawn until they first pick a target, so the early ones die before they can wander off
-    yield* attackCombatNpcs(m, { prefer: "fighter", home: FIGHTER_WAIT, done: () => fightersDone(m) });
+    yield* fightCombatNpcs(m, { prefer: "fighter", home: FIGHTER_WAIT, done: () => fightersDone(m) });
     yield* m.send(m.clicks.walk(LURE_THE_48S));
     yield* m.waitUntilTime(48.0);
     yield* waitForHealerOut(m, FORTY_EIGHT_SECOND);

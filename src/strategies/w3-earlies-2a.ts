@@ -152,7 +152,7 @@ function* shoot(
     // walks into range if it must, and counts the re-tag once the shot leaves
     const readyBefore = a.me.attackReadyOn;
     kills.aim(wanderer);
-    yield* a.send(...switchTo(a, "bow", call), a.clicks.attack(wanderer, { standIn: false }));
+    yield* a.send(...switchTo(a, "bow", call), a.clicks.attack(wanderer));
     const gone = () => !a.game.combatNpcs.some((npc) => sameNpc(npc, wanderer) && !npc.dying);
     yield* a.waitUntil(() => a.me.attackReadyOn !== readyBefore || gone(), RETAG_WALK_TICKS);
     retags.on.set(wanderer.id, a.tick);
@@ -161,7 +161,7 @@ function* shoot(
   const grouped = venatorTarget(a, kills);
   const [loadout, npc] = grouped === undefined ? (["bow", target] as const) : (["venator", grouped] as const);
   kills.aim(grouped === undefined ? target : null);
-  yield* a.send(...switchTo(a, loadout, call), a.clicks.attack(npc, { standIn: false }));
+  yield* a.send(...switchTo(a, loadout, call), a.clicks.attack(npc));
 }
 
 /**
@@ -216,7 +216,7 @@ function* guessCall(a: PlayerApi, firstCall: AttackStyle): ScriptSteps {
   yield* a.send(...switchTo(a, "bow", guess));
   const target = a.game.combatNpcs.find((npc) => !npc.dying && isClawSpecced(npc)) ?? nextTarget(a);
   if (target !== undefined) {
-    yield* a.send(a.clicks.attack(target, { standIn: false }));
+    yield* a.send(a.clicks.attack(target));
   }
   yield* a.waitUntil(() => call() !== null, Infinity);
   a.note(`call ${call()}`);

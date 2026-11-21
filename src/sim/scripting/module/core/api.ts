@@ -295,18 +295,17 @@ export interface Clicks {
   /** Returns a click that walks to the attacker item machine and takes arrows. */
   takeArrows(): Command;
   /**
-   * Returns an attack on a fighter or ranger. A stand-in attack, the default, walks into range and kills it with one
-   * shot, given arrows. A real one attacks with the worn weapon until it dies.
+   * Returns an attack on a fighter or ranger, which walks into range and attacks with the worn weapon until it dies.
    *
    * @example
    * ```ts
    * const fighter = d.game.combatNpcs.find((npc) => npc.kind === "fighter" && !npc.dying);
    * if (fighter !== undefined) {
-   *   yield* d.send(...d.clicks.wield("dragon-claws"), d.clicks.attack(fighter, { standIn: false }));
+   *   yield* d.send(...d.clicks.wield("dragon-claws"), d.clicks.attack(fighter));
    * }
    * ```
    */
-  attack(npc: CombatNpcView, options?: { readonly standIn?: boolean }): Command;
+  attack(npc: CombatNpcView): Command;
   /** Returns a wield of the first item of the kind in the inventory, or nothing if it holds none. */
   wield(kind: ItemKind): Command[];
   /** Returns a click on the combat tab button, from 0 at the top left. */

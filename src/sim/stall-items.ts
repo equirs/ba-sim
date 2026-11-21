@@ -1,7 +1,9 @@
 import type { Command } from "./commands";
 import { isStallShield, type GearKind, type ItemKind, type StallItem, type StallShield } from "./items";
+import type { CollisionMap } from "./map/collision-map";
 import type { Player } from "./player";
 import type { StallName } from "./stalls";
+import { tile } from "./tile";
 
 /** A stall item's own option and the stall it starts. */
 export interface ItemStall {
@@ -23,6 +25,7 @@ export const SHIELD_STALLS: Readonly<Record<StallShield, StallName>> = {
 
 /** The stall each cape's Skill Cape emote plays. The infernal max cape plays the max cape's. */
 export const CAPE_STALLS: Readonly<Partial<Record<GearKind, StallName>>> = {
+  "achievement-cape": "achievement-cape",
   "cooking-cape": "cooking-cape",
   "smithing-cape": "smithing-cape",
   "woodcutting-cape": "woodcutting-cape",
@@ -33,6 +36,14 @@ export const CAPE_STALLS: Readonly<Partial<Record<GearKind, StallName>>> = {
 };
 
 export const NO_SKILLCAPE = "You need to be wearing a skillcape in order to perform that emote.";
+// stand-in text, not logged
+export const NO_DIARY_EMOTE_ROOM = "You need a clear area to perform this emote.";
+
+/** Returns whether the achievement cape's emote has the 2 walkable tiles south of the player it needs. */
+export function hasDiaryEmoteRoom(map: CollisionMap, player: Player): boolean {
+  const { x, y } = player.position;
+  return map.isWalkable(tile(x, y - 1)) && map.isWalkable(tile(x, y - 2));
+}
 
 /** Returns the stall a click starts, or null if it starts none (e.g. a potion's Drink or a bow's Wield). */
 export function stallOfClick(player: Player, command: Command): StallName | null {

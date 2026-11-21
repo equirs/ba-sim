@@ -46,8 +46,8 @@ const DEFAULT_WORN: readonly GearKind[] = [
   "avernic-treads-max",
   "ultor-ring",
 ];
-// the user's saved main loadout (2026-11-20), slot by slot: slots 8, 9, 12 and 13 stay free for the four arrows, as in
-// their logs
+// the user's saved main loadout (2026-11-20), slot by slot, with the achievement cape in its slot from their 11-19 log.
+// Slots 8, 9, 12 and 13 stay free for the four arrows, as in their logs.
 const DEFAULT_MAIN_INVENTORY: readonly (ItemKind | null)[] = [
   HORN,
   "amulet-of-rancour",
@@ -70,7 +70,7 @@ const DEFAULT_MAIN_INVENTORY: readonly (ItemKind | null)[] = [
   "magic-shortbow-i",
   SCROLL,
   "divine-ranging-4",
-  null,
+  "achievement-cape",
   "ranging-cape",
   "herblore-cape",
   "divine-super-combat-4",

@@ -92,7 +92,7 @@ function* tagSixes(m: PlayerApi, npc: CombatNpcView, fighters: Fighters): Script
 function* hitAtSpawn(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style: AttackStyle): ScriptSteps {
   fighters.hit.add(npc.id);
   const readyBefore = m.me.attackReadyOn;
-  yield* m.send(...switchTo(m, "claws", style), m.clicks.attack(npc, { standIn: false }));
+  yield* m.send(...switchTo(m, "claws", style), m.clicks.attack(npc));
   yield* m.waitUntil(() => m.me.attackReadyOn !== readyBefore, SWING_WAIT);
   yield* stepAside(m);
 }

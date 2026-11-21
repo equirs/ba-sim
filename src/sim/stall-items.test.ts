@@ -102,6 +102,26 @@ describe("stall items", () => {
     ]);
   });
 
+  it("plays the achievement cape's emote only with 2 walkable tiles south", () => {
+    const { game } = testGame();
+    const input = new InputQueue();
+    // the arena's south wall is 2 tiles south of (28, 15)
+    const player = game.addPlayer(tile(28, 15), "attacker", input, { scroller: true });
+    input.push({ type: "wield", slot: player.inventory.slots.indexOf("achievement-cape") });
+    input.push({ type: "cape-emote" });
+    game.tick();
+    expect(game.schedule.isStalled(game.ticks)).toBe(false);
+    expect(game.messages.at(-1)).toMatchObject({ text: "You need a clear area to perform this emote.", to: player });
+    input.push({ type: "walk", target: tile(28, 16) });
+    game.tick();
+    // a tick still, since a cape emote started while moving stalls a tick longer
+    game.tick();
+    input.push({ type: "cape-emote" });
+    game.tick();
+    expect(game.schedule.stallEndsOn - game.ticks).toBe(32);
+    expect(player.animation?.kind).toBe("skillcape");
+  });
+
   it("shows Nuff's certificate on Read, which any click but chat closes, without holding the wave", () => {
     const { game, input, player, slot } = main();
     input.push({ type: "read", slot: slot("nuffs-certificate") });

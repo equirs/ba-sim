@@ -1,5 +1,5 @@
 import { teammateScript, tile } from "ba-sim";
-import { attackCombatNpcs, takeArrows } from "ba-sim/strats";
+import { fightCombatNpcs, takeArrows } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_RANGER_SPAWN = tile(26, 45);
@@ -22,7 +22,7 @@ export default teammateScript({
     yield* m.startWalking(RUN_UP_WEST_START);
     yield* m.waitUntil(() => m.me.position.x <= 26);
     yield* m.startWalking(NEAR_RANGER_SPAWN);
-    yield* attackCombatNpcs(m, {
+    yield* fightCombatNpcs(m, {
       prefer: "ranger",
       chase: true,
       home: tile(24, 44),

@@ -63,7 +63,7 @@ export type Target =
   | { readonly kind: "converter" }
   | { readonly kind: "attacker-dispenser" }
   /** Attacks a fighter or ranger until it dies. A stand-in attack kills it with one shot, given arrows. */
-  | { readonly kind: "attack"; readonly npc: CombatKind; readonly id: number; readonly standIn?: boolean }
+  | { readonly kind: "attack"; readonly npc: CombatKind; readonly id: number }
   /** Using an item that has no effect on the target, e.g. worms on a teammate. */
   | { readonly kind: "use"; readonly item: ItemKind; readonly on: UseOn };
 

@@ -52,6 +52,7 @@ export const QUARTERS: Record<ItemKind, readonly [number, number]> = {
   "infernal-max-cape": [1, 1],
   "avernic-treads-max": [1, 1],
   "ultor-ring": [1, 1],
+  "achievement-cape": [1, 1],
   "cooking-cape": [1, 1],
   "smithing-cape": [1, 1],
   "woodcutting-cape": [1, 1],

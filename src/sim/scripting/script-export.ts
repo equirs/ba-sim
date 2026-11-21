@@ -230,7 +230,7 @@ function collectorObjectSource(
     case "attacker-dispenser":
       return "d.clicks.takeArrows()";
     case "attack":
-      return `d.clicks.attack(${JSON.stringify({ kind: target.npc, id: target.id })}${target.standIn === true ? "" : ", { standIn: false }"})`;
+      return `d.clicks.attack(${JSON.stringify({ kind: target.npc, id: target.id })})`;
   }
 }
 
