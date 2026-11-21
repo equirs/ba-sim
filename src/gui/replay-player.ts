@@ -34,6 +34,11 @@ export interface TimedStep {
   readonly step: ReplayStep;
 }
 
+interface QueuedStep {
+  readonly at: number;
+  readonly step: ReplayStep;
+}
+
 /** What the steps act on in the interface. */
 export interface ReplayHost {
   showTab(tab: SideTab): void;
@@ -48,12 +53,12 @@ export interface ReplayHost {
  * hovered, and crosses. It keeps its own menu, apart from the one the viewer opens.
  */
 export class ReplayPlayer {
-  private queue: { readonly at: number; readonly step: ReplayStep }[] = [];
+  private queue: QueuedStep[] = [];
   private press: { readonly slot: number; readonly until: number } | null = null;
   private pointer: { readonly point: Point; readonly until: number } | null = null;
   private hoveredLine = 0;
   // a menu opened ahead of its click: the steps that open it, and the steps after it, which wait for the click
-  private waiting: { readonly opening: readonly ReplayStep[]; readonly rest: readonly TimedStep[] } | null = null;
+  private waiting: { readonly opening: readonly QueuedStep[]; readonly rest: readonly TimedStep[] } | null = null;
   // the cross on interface clicks, which draws over the interface, unlike the game view's
   private readonly interfaceCross = new ClickCross();
   /** The slot or spell a replayed click has chosen to use. */
@@ -65,8 +70,7 @@ export class ReplayPlayer {
   ) {}
 
   play(steps: readonly TimedStep[], now: number): void {
-    this.queue.push(...steps.map(({ afterMs, step }) => ({ at: now + afterMs, step })));
-    this.queue.sort((a, b) => a.at - b.at);
+    this.enqueue(steps, now);
   }
 
   /** Shows a replayed click with the steps it makes, opened early or not. */
@@ -96,25 +100,26 @@ export class ReplayPlayer {
       return false;
     }
     this.cancel();
-    const opening = steps.slice(0, menu + 1);
-    this.play(opening, now);
+    const opening = this.enqueue(steps.slice(0, menu + 1), now);
     const rest = steps.slice(menu + 1);
     const start = rest[0]?.afterMs ?? 0;
-    this.waiting = {
-      opening: opening.map(({ step }) => step),
-      rest: rest.map(({ afterMs, step }) => ({ afterMs: afterMs - start, step })),
-    };
+    this.waiting = { opening, rest: rest.map(({ afterMs, step }) => ({ afterMs: afterMs - start, step })) };
     return true;
   }
 
-  /** Plays the steps waiting on a menu opened ahead from now on, and returns whether there were any. */
+  /**
+   * Plays the steps waiting on a menu opened ahead from now on, and returns whether there were any. A menu that hasn't
+   * opened yet (e.g. after a slow frame) is cancelled instead, since its close would run before it opens.
+   */
   release(now: number): boolean {
     const waiting = this.waiting;
-    this.waiting = null;
-    if (waiting !== null) {
-      this.play(waiting.rest, now);
+    if (waiting === null || waiting.opening.some((queued) => this.queue.includes(queued))) {
+      this.cancel();
+      return false;
     }
-    return waiting !== null;
+    this.waiting = null;
+    this.play(waiting.rest, now);
+    return true;
   }
 
   /** Closes a menu held open for a click that doesn't come, and ends its selection. */
@@ -122,10 +127,16 @@ export class ReplayPlayer {
     const waiting = this.waiting;
     if (waiting !== null) {
       this.waiting = null;
-      this.queue = this.queue.filter(({ step }) => !waiting.opening.includes(step));
+      this.queue = this.queue.filter((queued) => !waiting.opening.includes(queued));
       this.menu.close();
       this.selection = { slot: null, spell: null };
     }
+  }
+
+  /** Closes the replay's menu, including one held open for its click. */
+  closeMenu(): void {
+    this.cancel();
+    this.menu.close();
   }
 
   /** Runs the steps that are due, in order. */
@@ -152,6 +163,13 @@ export class ReplayPlayer {
   drawOver(canvas: GuiCanvas, now: number, alpha: number): void {
     this.interfaceCross.draw(canvas, now);
     this.menu.draw(canvas, this.menu.pointOnLine(this.hoveredLine), undefined, alpha);
+  }
+
+  private enqueue(steps: readonly TimedStep[], now: number): QueuedStep[] {
+    const queued = steps.map(({ afterMs, step }) => ({ at: now + afterMs, step }));
+    this.queue.push(...queued);
+    this.queue.sort((a, b) => a.at - b.at);
+    return queued;
   }
 
   private run(step: ReplayStep, now: number): void {

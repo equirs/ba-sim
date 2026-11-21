@@ -97,6 +97,39 @@ describe("replay player", () => {
     expect(player.release(300)).toBe(false);
   });
 
+  it("shows a click that comes before its menu opened ahead as a plain click", () => {
+    const { menu: opened, isOpen } = trackedMenu();
+    const player = new ReplayPlayer(opened, host([]));
+    player.open(MENU_STEPS, 0);
+    player.update(100);
+    player.show({ kind: "click", command: { type: "tell", call: "worms" }, opened: true }, () => MENU_STEPS, 100);
+    player.update(300);
+    expect(isOpen()).toBe(true);
+    player.update(700);
+    expect(isOpen()).toBe(false);
+  });
+
+  it("keeps other clicks' steps when a menu opened ahead is cancelled", () => {
+    const tabs: string[] = [];
+    const player = new ReplayPlayer(menu, host(tabs));
+    const tab = MENU_STEPS[0]!.step;
+    player.play([{ afterMs: 500, step: tab }], 0);
+    player.open([{ afterMs: 0, step: tab }, MENU_STEPS[1]!], 400);
+    player.cancel();
+    player.update(600);
+    expect(tabs).toEqual(["inventory"]);
+  });
+
+  it("closes its menu on request, and drops the steps held for an early menu's click", () => {
+    const { menu: opened, isOpen } = trackedMenu();
+    const player = new ReplayPlayer(opened, host([]));
+    player.open(MENU_STEPS, 0);
+    player.update(200);
+    player.closeMenu();
+    expect(isOpen()).toBe(false);
+    expect(player.release(300)).toBe(false);
+  });
+
   it("opens nothing ahead for steps without a menu", () => {
     const tabs: string[] = [];
     const player = new ReplayPlayer(menu, host(tabs));

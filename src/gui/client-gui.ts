@@ -57,7 +57,7 @@ export class ClientGui {
   private readonly overlays = new PluginOverlays();
   private readonly orbs: Orbs;
   private readonly ctx: CanvasRenderingContext2D;
-  private readonly replay: ReplayPlayer;
+  readonly replay: ReplayPlayer;
   // the interface the last frame drew over the chat, if any
   private modal: ChatModal | null = null;
   private mainModal: MainModal | null = null;

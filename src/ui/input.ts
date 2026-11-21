@@ -107,6 +107,8 @@ export class ViewInput {
 
   private press(event: PointerEvent): void {
     const point = this.pointIn(event);
+    // a replayed click's menu ignores the pointer, so any press closes it
+    this.parts.gui()?.replay.closeMenu();
     if (this.pressLoadout(event, point) || this.pressInterface(event, point)) {
       return;
     }
