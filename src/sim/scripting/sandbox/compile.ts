@@ -53,7 +53,9 @@ function isParams(value: unknown): value is Params {
 
 function isParam(param: Fields): boolean {
   const fitsKind =
-    param.kind === "seconds" ? typeof param.default === "number" : param.kind === "tile" && isTile(param.default);
+    (param.kind === "seconds" && typeof param.default === "number") ||
+    (param.kind === "tile" && isTile(param.default)) ||
+    (param.kind === "toggle" && typeof param.default === "boolean");
   return typeof param.label === "string" && fitsKind;
 }
 

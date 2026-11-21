@@ -790,7 +790,14 @@ export interface TileParam {
   readonly default: Tile;
 }
 
-export type Param = SecondsParam | TileParam;
+/** An option that is on or off, e.g. a teammate that stays put. */
+export interface ToggleParam {
+  readonly kind: "toggle";
+  readonly label: string;
+  readonly default: boolean;
+}
+
+export type Param = SecondsParam | TileParam | ToggleParam;
 export type Params = Readonly<Record<string, Param>>;
 export type ParamValues<P extends Params = Params> = { readonly [K in keyof P]: P[K]["default"] };
 

@@ -17,6 +17,7 @@ export type {
   SecondsParam,
   TeammateScriptInfo,
   TileParam,
+  ToggleParam,
 } from "./module/core/api";
 
 export { defenderScript, healerScript, teammateScript } from "./module/core/scripts";

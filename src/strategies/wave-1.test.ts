@@ -41,3 +41,25 @@ describe("standard wave 1", () => {
     },
   );
 });
+
+describe("standard wave 1 with an idle collector", () => {
+  const preset = PRESETS.find(({ name }) => name === "Standard")!;
+  const options = { ...presetWave(preset, { params: { collector: { idle: true } } }), depth: 2 };
+
+  it("has the defender block west of the runner spawn at 13.2", () => {
+    const { notes } = play(options, ["s", "s"]);
+    expect(notes.find((note) => note.label === "west of the runner spawn")?.tick).toBe(waveTick(13.2));
+  });
+
+  it.each(Object.entries(HEALER_SCENARIOS))(
+    "ends at 30.0 on every seed and movement, with %s healers",
+    (_, healerControl) => {
+      for (let seed = 1; seed <= 12; seed++) {
+        for (const result of sweep({ ...options, seed, healerControl })) {
+          expect(result.failures).toEqual([]);
+          expect(result.waveEndTick).toBe(waveTick(30.0));
+        }
+      }
+    },
+  );
+});

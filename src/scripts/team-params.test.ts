@@ -6,7 +6,8 @@ import { formatParam, ParamStore, parseParam } from "./team-params";
 
 const SECONDS = { kind: "seconds", label: "Stock click", default: 0.6 } as const;
 const TILE = { kind: "tile", label: "Waiting tile", default: tile(30, 48) } as const;
-const script = (id: string) => ({ id, params: { at: TILE, click: SECONDS } }) as unknown as ScriptInfo;
+const TOGGLE = { kind: "toggle", label: "Idle", default: false } as const;
+const script = (id: string) => ({ id, params: { at: TILE, click: SECONDS, idle: TOGGLE } }) as unknown as ScriptInfo;
 
 describe("parameter text", () => {
   it("parses times and tiles as typed", () => {
@@ -32,6 +33,13 @@ describe("ParamStore", () => {
     const storage = new MemoryStorage();
     new ParamStore(storage).set("collector", script("a"), "at", tile(1, 2));
     expect(new ParamStore(storage).load("collector", script("a"))).toEqual({ at: tile(1, 2) });
+  });
+
+  it("keeps a toggle, and drops a value that doesn't fit its kind", () => {
+    const store = new ParamStore(new MemoryStorage());
+    store.set("collector", script("a"), "idle", true);
+    store.set("collector", script("a"), "click", true);
+    expect(store.load("collector", script("a"))).toEqual({ idle: true });
   });
 
   it("keeps values to the seat and script they were typed for", () => {

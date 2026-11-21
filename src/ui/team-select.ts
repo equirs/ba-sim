@@ -2,7 +2,14 @@ import type { ScriptLibrary } from "../scripts/script-library";
 import { formatParam, ParamStore, parseParam } from "../scripts/team-params";
 import { fittingScripts, PickStore, seatScripts, type Picks } from "../scripts/team-picks";
 import type { Preset } from "../sim/scripting/preset";
-import { scriptOf, type Param, type ParamValues, type ScriptInfo } from "../sim/scripting/script-info";
+import {
+  scriptOf,
+  type ParamValues,
+  type ScriptInfo,
+  type SecondsParam,
+  type TileParam,
+  type ToggleParam,
+} from "../sim/scripting/script-info";
 import type { Team } from "../sim/scripting/scripted-game";
 import { seatLabel, seatsOf, type ScrollOrder, type Seat } from "../sim/scroll-order";
 import standInAttacker from "../strategies/stand-in-attacker";
@@ -133,11 +140,15 @@ export class TeamSelect {
       return [];
     }
     const values = this.paramsOf(seat, info);
-    return Object.entries(info.params ?? {}).map(([name, param]) =>
-      paramField(param, formatParam(values[name] ?? param.default), (value) => {
-        this.params.set(seat, info, name, value);
-      }),
-    );
+    return Object.entries(info.params ?? {}).map(([name, param]) => {
+      const value = values[name];
+      const onValue = (picked: number | Tile | boolean | null) => this.params.set(seat, info, name, picked);
+      if (param.kind === "toggle") {
+        return toggleField(param, typeof value === "boolean" ? value : param.default, onValue);
+      }
+      const shown = value === undefined || typeof value === "boolean" ? param.default : value;
+      return paramField(param, formatParam(shown), onValue);
+    });
   }
 
   private paramsOf(seat: Seat, info: ScriptInfo): Partial<ParamValues> {
@@ -161,8 +172,24 @@ export class TeamSelect {
   }
 }
 
+function toggleField(param: ToggleParam, shown: boolean, onValue: (value: boolean) => void): HTMLElement {
+  const field = document.createElement("label");
+  field.className = "panel__check";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.checked = shown;
+  input.addEventListener("change", () => onValue(input.checked));
+  // script text comes from script authors, so it only ever goes in as text
+  field.append(input, ` ${param.label}`);
+  return field;
+}
+
 // a blank field goes back to the script's value, and text that doesn't parse is flagged and ignored
-function paramField(param: Param, shown: string, onValue: (value: number | Tile | null) => void): HTMLElement {
+function paramField(
+  param: SecondsParam | TileParam,
+  shown: string,
+  onValue: (value: number | Tile | null) => void,
+): HTMLElement {
   const field = document.createElement("label");
   field.className = "panel__row";
   const name = document.createElement("span");

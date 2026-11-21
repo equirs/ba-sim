@@ -1,10 +1,10 @@
-import type { Param, ParamValues, ScriptInfo } from "../sim/scripting/script-info";
+import type { Param, ParamValues, ScriptInfo, SecondsParam, TileParam } from "../sim/scripting/script-info";
 import type { Seat } from "../sim/scroll-order";
 import { tile, type Tile } from "../sim/tile";
 
 const STORAGE_KEY = "ba-sim.team-params";
 
-type ParamValue = number | Tile;
+type ParamValue = number | Tile | boolean;
 
 // values typed for a seat, kept with the script they belong to so they don't carry over to another
 interface SeatParams {
@@ -59,6 +59,9 @@ export class ParamStore {
 }
 
 function fits(param: Param | undefined, value: unknown): boolean {
+  if (param?.kind === "toggle") {
+    return typeof value === "boolean";
+  }
   if (param?.kind === "seconds") {
     return typeof value === "number" && Number.isFinite(value) && value >= 0;
   }
@@ -67,7 +70,7 @@ function fits(param: Param | undefined, value: unknown): boolean {
 }
 
 /** Parses a parameter typed as text, or returns null if it isn't valid. */
-export function parseParam(param: Param, text: string): ParamValue | null {
+export function parseParam(param: SecondsParam | TileParam, text: string): number | Tile | null {
   if (param.kind === "seconds") {
     const seconds = Number(text.trim());
     return text.trim() !== "" && Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
@@ -77,6 +80,6 @@ export function parseParam(param: Param, text: string): ParamValue | null {
 }
 
 /** Writes a value the way {@link parseParam} reads it. */
-export function formatParam(value: ParamValue): string {
+export function formatParam(value: number | Tile): string {
   return typeof value === "number" ? value.toFixed(1) : `${value.x}, ${value.y}`;
 }
