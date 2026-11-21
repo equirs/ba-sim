@@ -5,7 +5,7 @@ import { tile } from "../../../tile";
 import type { AttackStyle, PlayerApi, WeaponKind } from "../core/api";
 import { switchTo, switchToBlowpipe } from "./fighting";
 
-// an attacker wearing the weapon, with the claws on the style button given
+// an attacker wearing the weapon, with the claws on the style button given, who heard aggressive
 function attacker(weapon: WeaponKind, clawButton: number): PlayerApi {
   const player = new Player(tile(0, 0));
   player.equipment.wear("dragon-claws");
@@ -14,7 +14,7 @@ function attacker(weapon: WeaponKind, clawButton: number): PlayerApi {
   return {
     clicks: new Clicks(player),
     me: { styleFor: (kind: WeaponKind | null) => player.styleFor(kind) },
-    game: { attackCall: "aggressive" satisfies AttackStyle },
+    heard: "aggressive" satisfies AttackStyle,
   } as unknown as PlayerApi;
 }
 
@@ -26,7 +26,7 @@ describe("weapon switches", () => {
     expect(styleClicks(switchTo(attacker("dragon-claws", 1), "claws"))).toEqual([]);
   });
 
-  it("pick the style the call needs", () => {
+  it("pick the style the heard call needs", () => {
     expect(styleClicks(switchTo(attacker("dragon-claws", 0), "claws"))).toEqual([{ type: "attack-style", button: 1 }]);
   });
 

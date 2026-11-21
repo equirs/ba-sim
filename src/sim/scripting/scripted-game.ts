@@ -13,6 +13,7 @@ import {
   type ScrollOrder,
   type Seat,
 } from "../scroll-order";
+import { POISON_FOODS } from "../items";
 import type { Player } from "../player";
 import type { Tile } from "../tile";
 import { DefenderApi } from "./defender-api";
@@ -27,7 +28,7 @@ import type { ScriptMark } from "./script-marks";
 /** A script per seat, each written for the seat's role. */
 export type SeatScripts = { readonly [S in Seat]?: RoleScript | undefined };
 
-/** A team's scroll order and the scripts that play its seats. Seats without a script play idle. */
+/** A team's scroll order and the scripts that play its seats. Seats without a script stand still and call. */
 export interface Team {
   /** AAHCD by default. */
   readonly scrollOrder?: ScrollOrder;
@@ -112,6 +113,8 @@ export class ScriptedGame {
   private readonly players: SeatedPlayer[] = [];
   /** Scripts stopped when their seat was taken over, kept for their marks. */
   private readonly stopped: { readonly seat: Seat; readonly script: ScriptRunner }[] = [];
+  // whether a script in a healer seat has held poison, from when the penance healers count toward clearing the wave
+  private poisoning = false;
 
   /** Seats a player in every seat of the scroll order, the defender first, then the rest in slot order. */
   constructor(
@@ -210,15 +213,18 @@ export class ScriptedGame {
   tick(): void {
     this.game.tick();
     this.runScripts();
+    this.poisoning ||= this.players.some(
+      ({ role, script, player }) =>
+        role === "healer" && script !== null && POISON_FOODS.some((food) => player.inventory.count(food) > 0),
+    );
   }
 
   /**
-   * Returns whether the penance are dead, as far as the team deals with them. Healers only count with a script in a
-   * healer seat, since no other script poisons them.
+   * Returns whether the penance are dead, as far as the team deals with them. Healers only count once a script in a
+   * healer seat has held poison, since no other script poisons them (e.g. a stand-in healer who only calls).
    */
   get cleared(): boolean {
-    const scriptHeals = this.players.some(({ role, script }) => role === "healer" && script !== null);
-    return scriptHeals ? this.game.waveEndTick !== null : this.game.runners.allDeadTick !== null;
+    return this.poisoning ? this.game.waveEndTick !== null : this.game.runners.allDeadTick !== null;
   }
 
   /**
@@ -301,8 +307,17 @@ function apiFor(game: Game, me: TeamMember, team: readonly TeamMember[]): Player
   return me.role === "healer" ? new HealerApi(game, me, team) : new PlayerApi(game, me, team);
 }
 
+// a seat without a script or a controller stands still and calls, as any teammate would
+function* callOnly(api: PlayerApi): ScriptSteps {
+  api.keepCalling();
+  yield* api.wait();
+}
+
 function startScript(play: SeatPlay | undefined, api: PlayerApi): ScriptRunner | null {
-  if (play === undefined || !("script" in play)) {
+  if (play === undefined) {
+    return new ScriptRunner(api, callOnly(api));
+  }
+  if (!("script" in play)) {
     return null;
   }
   // a seat's play always holds a script for its role, whose API the seat gets

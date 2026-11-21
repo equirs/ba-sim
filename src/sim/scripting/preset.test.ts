@@ -15,9 +15,16 @@ describe("presets", () => {
   });
 
   it("leave out seats the chosen scroll order lacks", () => {
-    expect(Object.keys(presetWave(CAPE).scripts)).toEqual(["main attacker", "2nd attacker", "collector", "defender"]);
+    expect(Object.keys(presetWave(CAPE).scripts)).toEqual([
+      "main attacker",
+      "2nd attacker",
+      "healer",
+      "collector",
+      "defender",
+    ]);
     expect(Object.keys(presetWave(CAPE, { scrollOrder: "AHHCD" }).scripts)).toEqual([
       "main attacker",
+      "healer",
       "collector",
       "defender",
     ]);

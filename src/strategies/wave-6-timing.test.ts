@@ -53,7 +53,7 @@ describe("57s wave 6 lure", () => {
     });
     expect(fortyTwo).toEqual({ x: 37, y: 35 });
     expect(player).toEqual({ x: 37, y: 34 });
-    expect(result.healerDeathTicks.slice(4)).toEqual([54.0, 57.0].map(waveTick));
+    expect(result.healerDeathTicks.slice(4)).toEqual([52.8, 57.0].map(waveTick));
   });
 
   it("ends at 57.0 with the main's stall and the team's eggs, on any healer scenario", () => {
@@ -191,10 +191,10 @@ describe("60s wave 6 healer", () => {
 
 describe("60s wave 6 2nd attacker", () => {
   it("waits off the cannon platform on (36,31) for a 42s ranger that lived, through the 48s's spawn", () => {
-    // seed 45: the 42s ranger lives through both dark bows
+    // seed 60: the 42s ranger lives through both dark bows
     const spots: Tile[] = [];
     let fortyEightTookTheSecond = false;
-    play({ ...options, seed: 45 }, [], (game) => {
+    play({ ...options, seed: 60 }, [], (game) => {
       const second = game.participants.find(({ name }) => name === "2nd Attacker")!.player;
       if (game.ticks >= waveTick(47.4) && game.ticks <= waveTick(48.6)) {
         spots.push({ ...second.position });

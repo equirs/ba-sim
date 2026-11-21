@@ -43,7 +43,7 @@ export function* midStart(
   yield* dropHenkeMainstack(d, mainstackFood);
   yield* d.startWalking(NORTH_OF_TRAP);
   yield* d.waitUntilOn(PICKUP_FOOD_TILE);
-  const food = d.call;
+  const food = yield* d.hearCall();
   // a tick before reaching the trap, so the food lands next to it
   yield* d.dropAndWalk(1, LURE, food);
   yield* d.dropOnArrival(1, afterLure, d.badFood);
@@ -69,5 +69,5 @@ function* dropHenkeMainstack(d: DefenderApi, food: number): ScriptSteps {
   yield* d.waitUntilOn(tile(34, 44));
   yield* d.drop(1, d.badFood);
   yield* d.waitUntilOn(HENKE_MAINSTACK);
-  yield* d.drop(food, d.call, food);
+  yield* d.drop(food, undefined, food);
 }

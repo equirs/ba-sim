@@ -1,5 +1,5 @@
 import { teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { clickLandsInStall, loadedEgg, shootDuringStall, waitForHealerOut } from "ba-sim/strats";
+import { clickLandsInStall, hearEgg, heardEgg, loadedEgg, shootDuringStall, waitForHealerOut } from "ba-sim/strats";
 import { EAST_HOPPER, EAST_LAUNCHER, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
 
 const EAST_WALL = tile(47, 34);
@@ -33,7 +33,7 @@ function nearestCalledEgg(c: PlayerApi): Tile | undefined {
   for (let dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
     for (let dy = -SEARCH_RADIUS; dy <= SEARCH_RADIUS; dy++) {
       const spot = tile(x + dx, y + dy);
-      if (clearOfDefender(spot) && c.game.groundAt(spot).some(({ kind }) => kind === c.game.eggCall)) {
+      if (clearOfDefender(spot) && c.game.groundAt(spot).some(({ kind }) => kind === heardEgg(c))) {
         spots.push(spot);
       }
     }
@@ -52,7 +52,7 @@ function pickupLandsOn(c: PlayerApi, spot: Tile): number {
 // leave.
 // A red or green first call holds until the main's shrink ends, and an egg landing after that would explode.
 function* grabEggs(c: PlayerApi): ScriptSteps {
-  const blueFirst = c.game.eggCall === "blue-egg";
+  const blueFirst = (yield* hearEgg(c)) === "blue-egg";
   const lastLanding = blueFirst ? LAST_LANDING_AFTER_BLUE : LAST_LANDING_ON_THE_HELD_CALL;
   yield* c.waitUntilTime(blueFirst ? CALL_CHANGE : STEP_OUT);
   while (c.me.bagEggs < WANTED_EGGS && c.game.tick < lastLanding) {
@@ -64,7 +64,7 @@ function* grabEggs(c: PlayerApi): ScriptSteps {
     } else {
       const landsOn = pickupLandsOn(c, spot);
       const before = c.me.bagEggs;
-      yield* c.send(c.clicks.take(spot, c.game.eggCall));
+      yield* c.send(c.clicks.take(spot, heardEgg(c)!));
       yield* c.waitUntil(() => c.me.bagEggs > before || c.game.tick >= landsOn, Infinity);
     }
   }

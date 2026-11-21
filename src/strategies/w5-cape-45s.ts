@@ -38,7 +38,8 @@ export default defenderScript({
     const lastUnblockedWest =
       lastWentWest && sameTile(d.game.runner(LAST_RUNNER)?.position ?? RUNNER_SPAWN, WEST_MOVEMENT_END);
     if (missing > 0) {
-      yield* d.waitUntil(() => d.call !== firstCall);
+      // the heard call blanks when the call changes
+      yield* d.waitUntil(() => d.heard !== firstCall);
       yield* d.drop(missing);
     }
     d.note("restocked the trap food");
@@ -71,13 +72,13 @@ function* holdTrapFood(d: DefenderApi): ScriptSteps<{ lastWentWest: boolean; fir
   yield* d.startWalking(NORTH_OF_TRAP);
   yield* d.dropOnArrival(1);
   yield* d.waitUntilTime(27.0);
-  const decoy = d.call;
+  const decoy = yield* d.hearCall();
   yield* d.startWalking(DECOY);
   yield* d.dropOnArrival(1);
   yield* d.waitUntilTime(32.4);
   yield* d.take(DECOY, decoy);
   const lastWentWest = (yield* d.firstMovementOf(LAST_RUNNER)) === "west";
-  const firstCall = d.call;
+  const firstCall = yield* d.hearCall();
   if (lastWentWest) {
     yield* d.startWalking(NORTH_WEST_OF_TRAP);
     yield* d.dropOnArrival(1);

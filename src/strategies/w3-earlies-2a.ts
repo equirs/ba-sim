@@ -1,5 +1,15 @@
 import { teammateScript, tile, type AttackStyle, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
-import { fightOne, guessOrder, swingsOffCallChange, readCallFromGuesses, switchTo, takeArrows } from "ba-sim/strats";
+import {
+  fightOne,
+  guessOrder,
+  hearStyle,
+  readCallFromGuesses,
+  styleReader,
+  swingsOffCallChange,
+  switchTo,
+  takeArrows,
+  waitForEggToTell,
+} from "ba-sim/strats";
 import { RANGER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // east of the ranger spawn, where the 2a shoots rangers as they spawn
@@ -158,7 +168,8 @@ function* shoot(
  * Shoots rangers, then fighters, walking toward the ranger spawn between shots. Re-tags fighters that wander off and
  * uses the venator bow on groups. Claw specs the 30s and 36s rangers.
  */
-function* fightClosingIn(a: PlayerApi, done: () => boolean, call = () => a.game.attackCall): ScriptSteps {
+function* fightClosingIn(a: PlayerApi, done: () => boolean, given?: () => AttackStyle): ScriptSteps {
+  const call = yield* styleReader(a, given);
   const retags: Retags = { on: new Map(), lastX: new Map() };
   const kills = new KillShots();
   const fighterXs = () =>
@@ -229,8 +240,8 @@ export default teammateScript({
   *run(a) {
     a.keepCalling();
     yield* takeArrows(a);
-    const red = a.game.eggCall === "red-egg";
-    const firstCall = a.game.attackCall;
+    const red = (yield* waitForEggToTell(a)) === "red-egg";
+    const firstCall = yield* hearStyle(a);
     yield* a.startWalking(RUN_UP_WEST_START);
     yield* a.waitUntil(() => a.me.position.x <= 26);
     yield* a.startWalking(BESIDE_RANGER_SPAWN);

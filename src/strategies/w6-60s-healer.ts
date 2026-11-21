@@ -84,7 +84,7 @@ function besideOf(h: HealerApi, target: Tile): Tile {
 // Three takes and a Stock-Up, with the first clicked on the way. A click on the tick the first take lands is lost, so
 // the next click waits for the food.
 function* restock(h: HealerApi): ScriptSteps {
-  const food = h.game.poisonCall;
+  const food = yield* h.hearCall();
   yield* h.send(h.clicks.takePoison(food));
   yield* h.waitUntilOn(AT_DISPENSER);
   yield* h.wait();
@@ -97,8 +97,8 @@ function* restock(h: HealerApi): ScriptSteps {
 function* stockFirstCall(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.walk(AT_DISPENSER));
   yield* h.waitUntilTime(1.2);
-  yield* h.takePoison(h.game.poisonCall);
-  yield* h.takePoison(h.game.poisonCall);
+  yield* h.takePoison(yield* h.hearCall());
+  yield* h.takePoison(yield* h.hearCall());
   yield* h.stockPoison();
 }
 
@@ -109,7 +109,7 @@ function* feedSixAndTwelve(h: HealerApi, sixFoods: number, leaveBy: () => number
 }
 
 function* feedFirstCall(h: HealerApi): ScriptSteps {
-  const tofu = h.game.poisonCall === "poisoned-tofu";
+  const tofu = (yield* h.hearCall()) === "poisoned-tofu";
   const sixFoods = tofu ? TOFU_SIX_SECOND_FOODS : SIX_SECOND_FOODS;
   yield* h.send(h.clicks.walk(BESIDE_NORTH_FOOD));
   yield* h.waitUntilTime(9.0);

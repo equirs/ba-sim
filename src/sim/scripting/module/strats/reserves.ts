@@ -1,4 +1,4 @@
-import type { GameView, HealerView, PlayerApi, Tile } from "../core/api";
+import type { GameView, HealerView, ItemKind, PlayerApi, Tile } from "../core/api";
 import { chebyshev } from "../core/tile";
 import { penanceStep } from "./moving";
 import { deathTick, feedEstimate, poisonEstimate } from "./poison";
@@ -189,7 +189,9 @@ export function planReserves(p: PlayerApi, goal: ReserveGoal, ticks: number, end
   const deathsByFoods = candidates.map((healer) =>
     Array.from({ length: MOST_PLANNED_FOODS + 1 }, (_, foods) => deathAfter(healer, foods, p.game.tick)),
   );
-  const foodsLeft = p.me.count(p.game.poisonCall);
+  // the heard poison, which is none during the blank after a call change
+  const heard = p.heard;
+  const foodsLeft = heard === null ? 0 : p.me.count(heard as ItemKind);
   const walk = (healer: HealerView) => ticksToReach(p, healer);
   let best: ReservePlan & { readonly cost: number } = { foods: new Map(), checksOff: Infinity, cost: Infinity };
   for (const split of foodSplits(candidates.length)) {

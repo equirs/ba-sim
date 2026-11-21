@@ -9,6 +9,8 @@ export type Deadline = number | (() => number);
 interface FoodPlan {
   readonly foods: number;
   readonly deadline: Deadline;
+  /** Reads the food to feed each tick, e.g. a guess; the heard call by default. */
+  readonly food?: () => PoisonFood;
 }
 
 const TICK = 0.6;
@@ -89,22 +91,81 @@ function hasDied(h: PlayerApi, healerId: number): boolean {
 }
 
 // feeds until the foods land or it can't, clicking when `shouldClick` says, and returns how many the healer ate
+// feeds until the foods land or it can't, clicking when `shouldClick` says, and returns how many the healer ate. A food
+// reader is followed as it changes, while the heard call stops the feeding when it changes (it blanks then)
 function* feedWhile(
   h: HealerApi,
   healerId: number,
-  { foods, deadline }: FoodPlan,
+  { foods, deadline, food: reader }: FoodPlan,
   nextStep: (feed: Command) => ScriptSteps,
 ): ScriptSteps<number> {
-  const food = h.game.poisonCall;
+  let food = reader === undefined ? yield* h.hearCall() : reader();
   const start = foodsEaten(h, healerId);
   const landed = () => foodsEaten(h, healerId) - start;
   // half a tick of margin, since times are floats and the deadline falls on a tick
   const open = () => h.time < (typeof deadline === "number" ? deadline : deadline() - TICK / 2);
-  const going = () => h.game.poisonCall === food && h.me.count(food) > 0 && !hasDied(h, healerId);
-  while (landed() < foods && open() && going()) {
+  const going = () => h.me.count(food) > 0 && !hasDied(h, healerId);
+  while (landed() < foods && open()) {
+    const now = reader === undefined ? h.heard : reader();
+    if (reader !== undefined) {
+      food = now!;
+    }
+    if (now !== food || !going()) {
+      break;
+    }
     yield* isLiving(h, healerId) ? nextStep(h.clicks.feed(healerId, food)) : h.wait();
   }
   return Math.max(landed(), 0);
+}
+
+/**
+ * Returns a reader of the poison to feed after a call change: the heard call once the defender tells it, and before
+ * that a guess at one of the other two, the one the player holds most of first. A guess the penance don't eat (a fed
+ * food that left the inventory while none ate) is wrong, which leaves the other. Read it every tick.
+ *
+ * @example
+ * ```ts
+ * import { healerScript } from "ba-sim";
+ * import { feedAroundRunners, guessPoison } from "ba-sim/strats";
+ *
+ * export default healerScript({
+ *   id: "guess",
+ *   name: "Guess",
+ *   role: "healer",
+ *   waves: [3],
+ *   *run(h) {
+ *     yield* h.stockPoison();
+ *     const firstCall = yield* h.hearCall();
+ *     // the heard call blanks at the call change
+ *     yield* h.waitUntil(() => h.heard !== firstCall, Infinity);
+ *     yield* feedAroundRunners(h, 3, 2, { food: guessPoison(h, firstCall) });
+ *   },
+ * });
+ * ```
+ */
+export function guessPoison(h: HealerApi, previous: PoisonFood): () => PoisonFood {
+  const [first, second] = POISON_FOODS.filter((food) => food !== previous).sort(
+    (a, b) => h.me.count(b) - h.me.count(a),
+  );
+  let guess = first!;
+  let held = h.me.count(guess);
+  let eaten = totalEaten(h);
+  return () => {
+    const heard = h.heard;
+    if (heard !== null) {
+      return heard;
+    }
+    const [nowHeld, nowEaten] = [h.me.count(guess), totalEaten(h)];
+    if (nowHeld < held && nowEaten === eaten) {
+      guess = guess === first ? second! : first!;
+    }
+    [held, eaten] = [h.me.count(guess), nowEaten];
+    return guess;
+  };
+}
+
+function totalEaten(h: PlayerApi): number {
+  return h.game.healers.reduce((sum, healer) => sum + healer.foodsEaten, 0);
 }
 
 /**
@@ -141,9 +202,10 @@ export function feedWithOneClick(
   });
 }
 
-/** Where a feed avoids runners, and until when it keeps feeding. */
+/** Where a feed avoids runners, until when it keeps feeding, and the food it feeds if not the heard call. */
 export interface RunnerSafeFeed extends RunnerGuard {
   readonly deadline?: Deadline;
+  readonly food?: () => PoisonFood;
 }
 
 /**
@@ -155,9 +217,9 @@ export function feedAroundRunners(
   h: HealerApi,
   healerId: number,
   foods: number,
-  { deadline = Infinity, ...guard }: RunnerSafeFeed = {},
+  { deadline = Infinity, food, ...guard }: RunnerSafeFeed = {},
 ): ScriptSteps<number> {
-  return feedWhile(h, healerId, { foods, deadline }, (feed) => {
+  return feedWhile(h, healerId, { foods, deadline, ...(food === undefined ? {} : { food }) }, (feed) => {
     const aside = stepAsideFromRunners(h, [feed], guard);
     if (aside !== null) {
       return h.send(aside);
@@ -189,20 +251,21 @@ export function feedWarilyOffRunnerPaths(
   return feedAroundRunners(h, healerId, foods, { deadline, wary: true });
 }
 
-/** Feeds whoever is left, while the player holds the called food. */
+/** Feeds whoever is left, while the player holds the heard food. */
 export function* killLeftovers(h: HealerApi): ScriptSteps {
   for (;;) {
     const [healer] = h.game.healers.filter((candidate) => !candidate.dying);
-    if (healer === undefined || h.me.count(h.game.poisonCall) === 0) {
+    if (healer === undefined || h.me.count(yield* h.hearCall()) === 0) {
       return;
     }
     yield* feedUpTo(h, healer.id, 1, Infinity);
   }
 }
 
-/** Destroys all food but the called kind, which frees slots for a restock. */
+/** Destroys all food but the heard kind, which frees slots for a restock. */
 export function* destroyOtherFood(h: HealerApi): ScriptSteps {
-  for (const food of POISON_FOODS.filter((kind) => kind !== h.game.poisonCall)) {
+  const heard = yield* h.hearCall();
+  for (const food of POISON_FOODS.filter((kind) => kind !== heard)) {
     // destroying deletes the first food of the kind, so clicks on the last slot keep landing
     const slot = h.me.inventory.lastIndexOf(food);
     if (slot !== -1) {

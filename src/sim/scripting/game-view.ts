@@ -7,8 +7,7 @@ import type { GroundItem } from "../ground-items";
 import type { Healer, HealerTarget } from "../healers/healer";
 import type { Hit } from "../hits";
 import { nextDestination } from "../healers/healer-ai";
-import type { AttackStyle } from "../calls";
-import type { EggItem, Food, ItemKind, PoisonFood, WeaponKind } from "../items";
+import type { ItemKind, WeaponKind } from "../items";
 import { npcCanSee } from "../map/line-of-sight";
 import type { Player } from "../player";
 import type { Runner } from "../runners/runner";
@@ -50,14 +49,6 @@ export class GameView implements BaSim.GameView {
     this.#viewer = viewer;
   }
 
-  get eggCall(): EggItem {
-    return this.#started(this.#game.eggCall);
-  }
-
-  get attackCall(): AttackStyle {
-    return this.#started(this.#game.attackCall);
-  }
-
   get stallEndsOn(): number | null {
     return this.#game.scrollerStall === null ? null : this.#game.schedule.stallEndsOn;
   }
@@ -80,21 +71,6 @@ export class GameView implements BaSim.GameView {
 
   get wave(): number {
     return this.#game.options.wave;
-  }
-
-  get call(): Food {
-    return this.#started(this.#game.call);
-  }
-
-  get poisonCall(): PoisonFood {
-    return this.#started(this.#game.poisonCall);
-  }
-
-  #started<T>(call: T): T {
-    if (!this.#game.callsStarted) {
-      throw new Error("There is no call until tick 1 of a quick-started wave");
-    }
-    return call;
   }
 
   get healers(): HealerView[] {

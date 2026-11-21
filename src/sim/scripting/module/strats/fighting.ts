@@ -10,6 +10,7 @@ import type {
 } from "../core/api";
 import { chebyshev, sameTile } from "../core/tile";
 import { RUN_UP_WEST_START } from "../tiles";
+import { heardStyle, styleReader } from "./heard-calls";
 
 const CLAW_BUTTONS: Record<AttackStyle, number> = { accurate: 0, aggressive: 1, controlled: 2, defensive: 3 };
 const ARROW_FOR_CALL: Record<AttackStyle, ItemKind> = {
@@ -49,9 +50,13 @@ export interface FightPlan {
   readonly loadout?: (npc: CombatNpcView) => Loadout;
   /** Lights the spec bar for the npc's first attack. */
   readonly spec?: (npc: CombatNpcView) => boolean;
+  /**
+   * Attacks the npc on call change ticks too, e.g. while a teammate's stall holds the call. Holds them by default.
+   */
+  readonly swingThroughCallChange?: (npc: CombatNpcView) => boolean;
   /** Walks to this tile while nothing is left to fight. */
   readonly home?: Tile;
-  /** Returns the style to attack in, the attack call by default. */
+  /** Returns the style to attack in, the last heard style by default. */
   readonly call?: () => AttackStyle;
   /** Walks toward this tile between bow attacks, so the npcs follow the player there. */
   readonly kiteTo?: Tile;
@@ -61,13 +66,17 @@ function wieldAll(a: PlayerApi, ...kinds: ItemKind[]): Command[] {
   return kinds.flatMap((kind) => a.clicks.wield(kind));
 }
 
-/** Returns the clicks that wield the loadout's gear still in the inventory and pick the style, the called one by default. */
-export function switchTo(a: PlayerApi, loadout: Loadout, call: AttackStyle = a.game.attackCall): Command[] {
+/**
+ * Returns the clicks that wield the loadout's gear still in the inventory and pick the style, the heard one by default.
+ * Without a style, the claws keep theirs and a bow its arrows.
+ */
+export function switchTo(a: PlayerApi, loadout: Loadout, call: AttackStyle | null = heardStyle(a)): Command[] {
   if (loadout === "claws") {
     const gear = wieldAll(a, "dragon-claws", "void-melee-helm", "amulet-of-rancour");
-    return [...gear, ...pickStyle(a, "dragon-claws", CLAW_BUTTONS[call])];
+    return [...gear, ...(call === null ? [] : pickStyle(a, "dragon-claws", CLAW_BUTTONS[call]))];
   }
-  const gear = wieldAll(a, WEAPONS[loadout], "void-ranger-helm", "necklace-of-rupture", ARROW_FOR_CALL[call]);
+  const arrows = call === null ? [] : [ARROW_FOR_CALL[call]];
+  const gear = wieldAll(a, WEAPONS[loadout], "void-ranger-helm", "necklace-of-rupture", ...arrows);
   return [...gear, ...pickStyle(a, WEAPONS[loadout], RAPID)];
 }
 
@@ -118,9 +127,9 @@ export function swingsOffCallChange(a: PlayerApi): boolean {
 }
 
 /**
- * Attacks the npc with the loadout until it dies or the plan is done. Holds any attack that would start on a call
- * change tick, then attacks in the new call, since the collector calls it on time (user); a guess at the new call opts
- * out. A spec lights the bar for an attack off the change tick. Switches style or arrows again when the style to
+ * Attacks the npc with the loadout until it dies or the plan is done, in the heard style, which it first waits for.
+ * Holds any attack that would start on a call change tick, then attacks in the new call once heard; a guess at the new
+ * call opts out. A spec lights the bar for an attack off the change tick. Switches style or arrows again when the style to
  * attack in changes.
  */
 export function* fightOne(
@@ -130,7 +139,7 @@ export function* fightOne(
     loadout,
     spec = false,
     done = () => false,
-    call = () => a.game.attackCall,
+    call,
     holdOverCallChange = true,
     kiteTo,
   }: {
@@ -146,16 +155,17 @@ export function* fightOne(
   const specLeft = () => spec && a.me.specEnergy >= energyBefore && a.me.specEnergy >= CLAW_SPEC_COST;
   // a weapon switch unlights the bar
   const lit = () => a.me.weapon === WEAPONS[loadout] && a.me.specArmed;
-  const armSpec = () => (specLeft() && !lit() && swingsOffCallChange(a) ? [a.clicks.toggleSpec()] : []);
   const holding = () => holdOverCallChange && !swingsOffCallChange(a);
+  const armSpec = () => (specLeft() && !lit() && !holding() ? [a.clicks.toggleSpec()] : []);
   const attack = () => (holding() ? [] : [a.clicks.attack(npc, { standIn: false })]);
   const kiting = () => !holding() && kitesNow(a, loadout, kiteTo);
   const armWielded = () => (a.me.weapon === WEAPONS[loadout] ? armSpec() : []);
-  let style = call();
+  const styleNow = yield* styleReader(a, call);
+  let style = styleNow();
   yield* a.send(...switchTo(a, loadout, style), ...armSpec(), ...attack());
   while (!isGone(a, npc) && !done()) {
-    if (call() !== style) {
-      style = call();
+    if (styleNow() !== style) {
+      style = styleNow();
       yield* a.send(...switchTo(a, loadout, style), ...armSpec(), ...attack());
     } else if (kiting()) {
       yield* kiteStep(a, kiteTo!);
@@ -226,23 +236,30 @@ export function* darkBowLastRanger(a: PlayerApi, spawnTime: number): ScriptSteps
 
 /** Fights fighters and rangers with real attacks, by the plan. */
 export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptSteps {
-  const { done = () => false, prefer, loadout = () => "bow", spec = () => false, home, call, kiteTo } = plan;
+  const { done = () => false, prefer, home } = plan;
   while (!done()) {
     const npc = nextTarget(a, prefer);
     if (npc === undefined) {
       const walkHome = home !== undefined && a.me.idle && !sameTile(a.me.position, home);
       yield* walkHome ? a.send(a.clicks.walk(home)) : a.wait();
     } else {
-      const preferredUp = () => npc.kind !== prefer && nextTarget(a, prefer)?.kind === prefer;
-      const fight = {
-        loadout: loadout(npc),
-        spec: spec(npc),
-        done: () => done() || preferredUp(),
-        ...(kiteTo === undefined ? {} : { kiteTo }),
-      };
-      yield* fightOne(a, npc, call === undefined ? fight : { ...fight, call });
+      yield* fightOne(a, npc, fightFor(a, npc, plan));
     }
   }
+}
+
+// how the plan fights the npc, until it's done or a preferred kind is up
+function fightFor(a: PlayerApi, npc: CombatNpcView, plan: FightPlan): Parameters<typeof fightOne>[2] {
+  const { done = () => false, prefer, loadout = () => "bow", spec = () => false, call, kiteTo } = plan;
+  const preferredUp = () => npc.kind !== prefer && nextTarget(a, prefer)?.kind === prefer;
+  return {
+    loadout: loadout(npc),
+    spec: spec(npc),
+    holdOverCallChange: !(plan.swingThroughCallChange?.(npc) ?? false),
+    done: () => done() || preferredUp(),
+    ...(kiteTo === undefined ? {} : { kiteTo }),
+    ...(call === undefined ? {} : { call }),
+  };
 }
 
 // the 3rd age bow's range

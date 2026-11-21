@@ -1,6 +1,7 @@
 import type { Command, Target } from "../commands";
 import type { Game } from "../game";
 import { FOODS, isFood, type ItemKind } from "../items";
+import { knownCall, type HornCall } from "../horn-calls";
 import type { Player } from "../player";
 import { waveSeconds } from "../schedule";
 import { SEAT_ROLES, seatName, type Seat } from "../scroll-order";
@@ -58,6 +59,7 @@ interface Drops {
 // leaves out clicks with no effect: examines, a busy player's but the run toggle and prayers, and walks a later click
 // replaces
 function clicksFor(game: Game, player: Player, defender: boolean, commands: readonly Command[]): string[] {
+  const naming: Naming = { defender, heard: knownCall(game, player) };
   const moves = (command: Command) => command.type === "walk" || command.type === "interact";
   const lastMove = commands.map(moves).lastIndexOf(true);
   const kept = commands.filter((command, i) =>
@@ -79,7 +81,7 @@ function clicksFor(game: Game, player: Player, defender: boolean, commands: read
       continue;
     }
     if (command.type !== "drop") {
-      parts.push(clickSource(game, defender, command));
+      parts.push(clickSource(game, naming, command));
       continue;
     }
     const kind = player.inventory.slots[command.slot] ?? null;
@@ -92,7 +94,7 @@ function clicksFor(game: Game, player: Player, defender: boolean, commands: read
       parts.push({ kind, count: 1 });
     }
   }
-  return parts.map((part) => (typeof part === "string" ? part : dropSource(game, defender, part)));
+  return parts.map((part) => (typeof part === "string" ? part : dropSource(naming, part)));
 }
 
 // names the items, since slots shift as the inventory changes
@@ -117,22 +119,22 @@ function itemOpSource(player: Player, command: ItemOp): string {
   return item ? `...d.clicks.${command.type}(${JSON.stringify(item)})` : literalSource(command);
 }
 
-function dropSource(game: Game, defender: boolean, { kind, count }: Drops): string {
-  return `...d.clicks.drop(${kindSource(game, defender, kind)}${count === 1 ? "" : `, ${count}`})`;
+function dropSource(naming: Naming, { kind, count }: Drops): string {
+  return `...d.clicks.drop(${kindSource(naming, kind)}${count === 1 ? "" : `, ${count}`})`;
 }
 
 // a ctrl-click wraps the plain one, e.g. d.clicks.ctrl(d.clicks.walk(tile(40, 33)))
-function clickSource(game: Game, defender: boolean, command: Exclude<Command, { type: "drop" }>): string {
-  const source = plainClickSource(game, defender, command);
+function clickSource(game: Game, naming: Naming, command: Exclude<Command, { type: "drop" }>): string {
+  const source = plainClickSource(game, naming, command);
   return "ctrl" in command && command.ctrl ? `d.clicks.ctrl(${source})` : source;
 }
 
-function plainClickSource(game: Game, defender: boolean, command: Exclude<Command, { type: "drop" }>): string {
+function plainClickSource(game: Game, naming: Naming, command: Exclude<Command, { type: "drop" }>): string {
   switch (command.type) {
     case "walk":
       return `d.clicks.walk(${tileSource(command.target)})`;
     case "interact":
-      return targetSource(game, defender, command.target);
+      return targetSource(naming, command.target);
     case "emote":
       return "d.clicks.emote()";
     case "cape-emote":
@@ -195,10 +197,10 @@ function literalSource(command: Command): string {
   return `{ ${fields.join(", ")} }`;
 }
 
-function targetSource(game: Game, defender: boolean, target: Target): string {
+function targetSource(naming: Naming, target: Target): string {
   switch (target.kind) {
     case "ground-item":
-      return `d.clicks.take(${tileSource(target.tile)}, ${kindSource(game, defender, target.item)})`;
+      return `d.clicks.take(${tileSource(target.tile)}, ${kindSource(naming, target.item)})`;
     case "dispenser":
       return target.take === undefined ? "d.clicks.stock()" : `d.clicks.takeFood("${target.take}")`;
     case "healer-dispenser":
@@ -231,18 +233,22 @@ function collectorObjectSource(
   }
 }
 
-// names food by the call when it matches the call or the defender API's bad food, so the script works for other calls
-function kindSource(game: Game, defender: boolean, kind: ItemKind): string {
-  if (!game.callsStarted) {
+/** What names a defender's food: the call they know from the healer, if any. */
+interface Naming {
+  readonly defender: boolean;
+  readonly heard: HornCall | null;
+}
+
+// names a defender's food by the heard call when it matches it or the defender API's bad food, so the script works for
+// other calls
+function kindSource({ defender, heard }: Naming, kind: ItemKind): string {
+  if (!defender || heard === null || !isFood(kind)) {
     return JSON.stringify(kind);
   }
-  if (kind === game.call) {
-    return "d.call";
+  if (kind === heard) {
+    return "(yield* d.hearCall())";
   }
-  if (defender && isFood(kind) && kind === FOODS.find((food) => food !== game.call)) {
-    return "d.badFood";
-  }
-  return JSON.stringify(kind);
+  return kind === FOODS.find((food) => food !== heard) ? "d.badFood" : JSON.stringify(kind);
 }
 
 function tileSource({ x, y }: Tile): string {

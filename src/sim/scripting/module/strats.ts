@@ -19,3 +19,4 @@ export * from "./strats/restocking";
 export * from "./strats/fighting";
 export * from "./strats/healer-deaths";
 export * from "./strats/call-guess";
+export * from "./strats/heard-calls";

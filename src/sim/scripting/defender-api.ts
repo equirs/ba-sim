@@ -1,13 +1,17 @@
 import type { TrapName } from "../commands";
-import { FOODS, isFood, type Food } from "../items";
+import { FOODS, isFood, type Food, type PoisonFood } from "../items";
 import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
 import type { PlayerView } from "./game-view";
 import { PlayerApi } from "./player-api";
 
-export class DefenderApi extends PlayerApi implements BaSim.DefenderApi {
+export class DefenderApi extends PlayerApi<Food, PoisonFood> implements BaSim.DefenderApi {
   get badFood(): Food {
-    return FOODS.find((food) => food !== this.call)!;
+    const heard = this.heard;
+    if (heard === null) {
+      throw new Error("There is no bad food before a call is heard; wait with hearCall()");
+    }
+    return FOODS.find((food) => food !== heard)!;
   }
 
   *stock(): ScriptSteps {

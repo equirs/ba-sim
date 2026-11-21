@@ -3,12 +3,14 @@ import { fightCombatNpcs, takeArrows } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_RANGER_SPAWN = tile(26, 45);
+const THIRTY_SECOND_FIGHTER = 5;
 const isClawSpecced = ({ kind, id }: { kind: string; id: number }) =>
-  (kind === "ranger" && id === 4) || (kind === "fighter" && id === 5);
+  (kind === "ranger" && id === 4) || (kind === "fighter" && id === THIRTY_SECOND_FIGHTER);
 
 /**
- * Takes arrows, kills rangers and helps the main finish the 12s and 18s fighters. Claw specs the 24s ranger and the 30s
- * fighter, whose call stays since the main shrinks at 30.0.
+ * Takes arrows, kills rangers and helps the main finish the 12s and 18s fighters. Claw specs the 24s ranger, and the 30s
+ * fighter on its spawn, whose call stays until 32.4 since the main shrinks at 30.0. So the attackers never need the
+ * second call.
  */
 export default teammateScript({
   id: "w2-earlies-2a",
@@ -25,6 +27,7 @@ export default teammateScript({
       prefer: "ranger",
       loadout: (npc) => (isClawSpecced(npc) ? "claws" : "bow"),
       spec: isClawSpecced,
+      swingThroughCallChange: ({ kind, id }) => kind === "fighter" && id === THIRTY_SECOND_FIGHTER,
       home: tile(24, 44),
     });
   },

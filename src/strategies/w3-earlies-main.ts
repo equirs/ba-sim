@@ -4,10 +4,13 @@ import {
   fightCombatNpcs,
   fightOne,
   guessOrder,
-  swingsOffCallChange,
+  hearStyle,
   readCallFromGuesses,
+  styleReader,
+  swingsOffCallChange,
   switchTo,
   tag,
+  waitForEggToTell,
 } from "ba-sim/strats";
 import { RUN_UP_WEST_START, WEST_MOVEMENT_END } from "ba-sim/tiles";
 
@@ -113,7 +116,7 @@ function* hitFresh(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style: 
  */
 function* fightFighters(m: PlayerApi, fighters: Fighters, done: () => boolean, call?: () => AttackStyle): ScriptSteps {
   const style = call === undefined ? {} : { call };
-  const callNow = () => call?.() ?? m.game.attackCall;
+  const callNow = yield* styleReader(m, call);
   while (!done()) {
     const fresh = unhit(m, fighters);
     if (fresh !== undefined) {
@@ -232,8 +235,8 @@ export default teammateScript({
   *run(m) {
     m.keepCalling();
     yield* m.send(...m.clicks.wield("void-melee-helm"), m.clicks.walk(RUN_UP_WEST_START));
-    const egg = m.game.eggCall;
-    const firstCall = m.game.attackCall;
+    const egg = yield* waitForEggToTell(m);
+    const firstCall = yield* hearStyle(m);
     yield* m.waitUntil(() => m.me.position.x <= 26);
     yield* m.startWalking(SPAWN_SIDE);
     const fighters: Fighters = { hit: new Set(), spawned: 0 };

@@ -8,7 +8,7 @@ import {
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
-import { defenderLateToWestCannon, fireWhenReady } from "ba-sim/strats";
+import { defenderLateToWestCannon, fireWhenReady, hearEgg } from "ba-sim/strats";
 import {
   COLLECTOR_CONVERTER,
   EAST_HOPPER,
@@ -88,7 +88,7 @@ function nextEggClick(c: PlayerApi, color: ItemKind, heading: Tile | undefined):
 // takes eggs of the first call dropped by dying fighters and rangers into the bag, turning to eggs that drop closer.
 // Waits for eggs beside a dying fighter, where they most likely drop.
 function* takeEggs(c: PlayerApi, wanted: number, done: () => boolean): ScriptSteps {
-  const color = c.game.eggCall;
+  const color = yield* hearEgg(c);
   let heading: Tile | undefined;
   let bagged = c.me.bagEggs;
   while (c.me.bagEggs < wanted && !done()) {
@@ -144,7 +144,7 @@ function greensOf(c: PlayerApi): { spot: Tile; landsOn: number }[] {
 // takes greens off the floor while each still reaches the converter by 26.4, and waits on the likeliest tile of a
 // fighter's greens while they could. With neither, it heads for the converter, watching for greens that land in time.
 function* takeGreens(c: PlayerApi): ScriptSteps {
-  const color = c.game.eggCall;
+  const color = yield* hearEgg(c);
   let converting = false;
   while (canStay(c) && !(converting && c.ticksToArrive() <= EMPTY_BAG_TICKS_OUT)) {
     const distance = distanceFrom(c.me.position);
@@ -245,7 +245,7 @@ export default teammateScript({
   *run(c) {
     c.keepCalling();
     yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
-    const egg = c.game.eggCall;
+    const egg = yield* hearEgg(c);
     // the team's custom, e.g. "r" for red (user)
     c.chat(egg.charAt(0));
     const methods = { "red-egg": westCannonRed, "green-egg": convertedRed, "blue-egg": eastCannonBlue };

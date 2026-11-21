@@ -24,10 +24,10 @@ export function* destroyVial(h: HealerApi): ScriptSteps {
   }
 }
 
-/** Destroys all but the called food, then takes it until the player holds `full`. */
+/** Destroys all but the heard food, then takes it until the player holds `full`. */
 export function* restockCalledFood(h: HealerApi, full: number): ScriptSteps {
   yield* destroyOtherFood(h);
-  const call = h.game.poisonCall;
+  const call = yield* h.hearCall();
   while (h.me.count(call) < full) {
     yield* h.takePoison(call);
   }
@@ -58,7 +58,7 @@ export function* restockCalledFood(h: HealerApi, full: number): ScriptSteps {
  * ```
  */
 export function* restockNextCallFoods(h: HealerApi, full: number, kept: number): ScriptSteps {
-  const call = h.game.poisonCall;
+  const call = yield* h.hearCall();
   const [most, other] = POISON_FOODS.filter((food) => food !== call).sort((a, b) => h.me.count(b) - h.me.count(a)) as [
     PoisonFood,
     PoisonFood,
@@ -66,7 +66,10 @@ export function* restockNextCallFoods(h: HealerApi, full: number, kept: number):
   yield* destroyDownTo(h, call, 0);
   yield* destroyDownTo(h, other, 0);
   yield* destroyDownTo(h, most, kept);
-  const restocked = () => h.game.poisonCall !== call && h.me.count(h.game.poisonCall) >= full;
+  const restocked = () => {
+    const heard = h.heard;
+    return heard !== null && heard !== call && h.me.count(heard) >= full;
+  };
   const takes: [PoisonFood, number][] = [
     [most, Math.ceil((full - kept) / TAKE_FOODS)],
     [other, Math.ceil(full / TAKE_FOODS)],

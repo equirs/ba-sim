@@ -1,0 +1,13 @@
+import { teammateScript } from "ba-sim";
+
+/** A stand-in collector who stays where they start and calls with their horn, so their partner hears the calls. */
+export default teammateScript({
+  id: "caller-collector",
+  name: "Caller",
+  role: "collector",
+  waves: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  *run(p) {
+    p.keepCalling();
+    yield* p.wait();
+  },
+});

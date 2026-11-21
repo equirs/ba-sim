@@ -148,7 +148,7 @@ function spawnsBeforeRestock(h: HealerApi, healerId: number): boolean {
  * by then is kept. A first reserve that comes with none due after it takes up to 5 of the food left.
  */
 function* feedReserves(h: HealerApi): ScriptSteps {
-  const call = h.game.poisonCall;
+  const call = yield* h.hearCall();
   for (const [i, planned] of RESERVE_FOODS.entries()) {
     const id = FORTY_TWO + i;
     const following = RESERVE_FOODS[i + 1];
@@ -248,10 +248,10 @@ function* moveRpOffWanderingSix(h: HealerApi): ScriptSteps {
 
 // 1(33) - 0 - 1(33) - 1 - 5 - 1, with the 42s's and 48s's first foods in their windows
 function* feedSecondCall(h: HealerApi): ScriptSteps<PoisonFood> {
-  const call = h.game.poisonCall;
-  yield* approach(h, TWENTY_FOUR, () => h.game.poisonCall !== call);
-  yield* waitOffRunnerPaths(h, () => h.game.poisonCall !== call);
-  const secondCall = h.game.poisonCall;
+  const call = yield* h.hearCall();
+  yield* approach(h, TWENTY_FOUR, () => h.heard !== call);
+  yield* waitOffRunnerPaths(h, () => h.heard !== call);
+  const secondCall = yield* h.hearCall();
   const leaveForFortyTwo = () => leaveForFreshSpawn(h, FORTY_TWO, 42.0);
   // the 24s's food isn't timed, so it fills the wait for 33.0
   yield* feed(h, TWENTY_FOUR, 1, 33.0 - TICK);
@@ -275,7 +275,7 @@ function* restock(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
     yield* h.walkTo(WEST_OF_THE_LOOP);
   }
   yield* h.send(h.clicks.walk(AT_DISPENSER));
-  if (h.game.poisonCall !== secondCall) {
+  if (h.heard !== secondCall) {
     yield* h.walkTo(AT_DISPENSER);
     yield* restockCalledFood(h, RESTOCKED);
   } else {
@@ -362,7 +362,8 @@ function* feedThirdCall(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.walk(NORTH_OF_THE_CANNON));
   yield* h.walkTo(BY_THE_CANNON);
   yield* h.waitUntilTime(60.6);
-  const done = () => h.me.count(h.game.poisonCall) === 0 || h.game.healers.every(({ dying }) => dying);
+  const outOfFood = () => h.heard !== null && h.me.count(h.heard) === 0;
+  const done = () => outOfFood() || h.game.healers.every(({ dying }) => dying);
   while (!done()) {
     const target = nextToFeed(h);
     yield* target === undefined ? h.wait() : feedWithOneClick(h, target.id, 1, Infinity);

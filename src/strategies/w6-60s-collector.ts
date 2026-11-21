@@ -1,5 +1,5 @@
 import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { shootAtTheCannon } from "ba-sim/strats";
+import { heardEgg, shootAtTheCannon } from "ba-sim/strats";
 import {
   COLLECTOR_CONVERTER,
   EAST_HOPPER,
@@ -44,7 +44,7 @@ function nearestCalledEgg(c: PlayerApi): Tile | undefined {
   for (let dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
     for (let dy = -SEARCH_RADIUS; dy <= SEARCH_RADIUS; dy++) {
       const spot = tile(x + dx, y + dy);
-      if (spot.x <= EAST_EDGE && c.game.groundAt(spot).some(({ kind }) => kind === c.game.eggCall)) {
+      if (spot.x <= EAST_EDGE && c.game.groundAt(spot).some(({ kind }) => kind === heardEgg(c))) {
         spots.push(spot);
       }
     }
@@ -62,7 +62,7 @@ function* gatherEggs(c: PlayerApi): ScriptSteps {
     }
     const landsOn = pickupLandsOn(c, spot);
     const before = c.me.bagEggs + inInventory(c);
-    yield* c.send(c.clicks.take(spot, c.game.eggCall));
+    yield* c.send(c.clicks.take(spot, heardEgg(c)!));
     yield* c.waitUntil(() => c.me.bagEggs + inInventory(c) > before || c.game.tick >= landsOn);
   }
 }

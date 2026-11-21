@@ -82,8 +82,8 @@ export default defenderScript({
   *run(d, { stockClick }) {
     d.keepCalling();
     yield* d.waitUntilTime(stockClick);
-    const firstCall = d.call;
     yield* d.stock();
+    const firstCall = yield* d.hearCall();
     yield* d.walkTo(WALL_APPROACH);
     yield* d.startWalking(EAST_WALL);
     yield* d.waitUntilOn(EAST_WALL);
@@ -147,7 +147,8 @@ function* waitAndRepairNorth(d: DefenderApi, firstCall: Food): ScriptSteps {
   yield* d.walkTo(BESIDE_NORTH_FOOD);
   yield* d.waitUntil(() => lastKill() || d.game.runners.some((runner) => sameTile(runner.position, NORTH_OF_TRAP)));
   yield* d.walkTo(NORTH_OF_TRAP);
-  if (d.call !== firstCall) {
+  // the heard call blanks when the call changes
+  if (d.heard !== firstCall) {
     yield* d.drop(1);
   }
   yield* d.waitUntil(lastKill);

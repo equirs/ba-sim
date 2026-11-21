@@ -96,8 +96,8 @@ export interface TrapView {
 }
 
 /**
- * What a script sees of the game. Reads return copies. Ticks are numbered as the plugin logs number them. Reading a call
- * on tick 0 of a quick-started wave throws, since the first call comes on tick 1.
+ * What a script sees of the game. Reads return copies. Ticks are numbered as the plugin logs number them. The calls
+ * aren't here: a player knows only their own call to tell and what their partner tells them (see {@link PlayerApi.heard}).
  */
 export interface GameView {
   /** The last tick that finished. Commands sent now apply on the next one. */
@@ -105,9 +105,6 @@ export interface GameView {
   /** The time the Ba Minigame wave timer shows, in seconds. */
   readonly time: number;
   readonly wave: number;
-  readonly call: Food;
-  /** The food that poisons penance healers now. */
-  readonly poisonCall: PoisonFood;
   /**
    * The runners in the arena, in spawn order.
    *
@@ -143,10 +140,6 @@ export interface GameView {
   readonly healersKilled: number;
   /** The eggs of a color both launchers share, which a shot takes out 4 ticks later unless the scroller is stalled. */
   eggsLoaded(color: EggColor): number;
-  /** The egg color called for the collector. An egg of another color explodes when taken. */
-  readonly eggCall: "red-egg" | "green-egg" | "blue-egg";
-  /** The style called for the attackers. Hits in another style deal no damage. */
-  readonly attackCall: AttackStyle;
   /** The tick after the scroller's latest stall, or null before their first. */
   readonly stallEndsOn: number | null;
   /**
@@ -162,7 +155,7 @@ export interface GameView {
    *
    * @example
    * ```ts
-   * const trapFood = d.game.groundAt(NORTH_OF_TRAP).filter((item) => item.kind === d.call).length;
+   * const trapFood = d.game.groundAt(NORTH_OF_TRAP).filter((item) => item.kind === d.heard).length;
    * ```
    */
   groundAt(at: Tile): ItemView[];
@@ -250,7 +243,7 @@ export interface PlayerView {
   /**
    * @example
    * ```ts
-   * if (d.me.count(d.call) < 2) {
+   * if (d.me.count(yield* d.hearCall()) < 2) {
    *   yield* d.stock();
    * }
    * ```
@@ -407,7 +400,24 @@ export interface PlayerApi {
   readonly tick: number;
   /** The time the Ba Minigame wave timer shows, in seconds. */
   readonly time: number;
-  readonly call: Food;
+  /**
+   * The call the partner told by horn since the call change, as the role's interface shows it, or null until they tell
+   * it: an attack style for an attacker, an egg for a collector, poison for a healer and food for a defender. A defender
+   * also reads the healer's food letter in friends chat (e.g. "T"), which a healer without a horn types.
+   */
+  readonly heard: HornCall | null;
+  /** The call the role tells its partner, which its interface shows, or null before the first call. */
+  readonly toTell: HornCall | null;
+  /**
+   * Waits until a call is heard and returns it.
+   *
+   * @example
+   * ```ts
+   * const food = yield* d.hearCall();
+   * yield* d.drop(3, food);
+   * ```
+   */
+  hearCall(): ScriptSteps<HornCall>;
   /** The typed messages the player's chatbox shows, oldest first: friends chat, and public chat from players in range. */
   readonly chatMessages: readonly ChatMessageView[];
   /**
@@ -547,21 +557,20 @@ export interface PlayerApi {
    */
   walkTo(to: Tile): ScriptSteps;
   /**
-   * Drops the first `count` items of the kind, `perTick` per tick, and waits for the last to land. Drops food matching
-   * the call unless given another kind, e.g. `d.drop(1, d.badFood)`.
+   * Drops the first `count` items of the kind, `perTick` per tick, and waits for the last to land. Drops the heard food
+   * unless given another kind (e.g. `d.drop(1, d.badFood)`), waiting to hear it first.
    *
    * @example
    * ```ts
    * yield* d.drop(3);
    * yield* d.drop(1, d.badFood);
    * // five in one tick
-   * yield* d.drop(5, d.call, 5);
+   * yield* d.drop(5, yield* d.hearCall(), 5);
    * ```
    */
   drop(count: number, kind?: ItemKind, perTick?: number): ScriptSteps;
   /**
-   * Drops items on the destination all at once when the player arrives, food matching the call unless given another
-   * kind. Given a next tile, walks on in the same tick, as fast players click both while standing there: the drop lands
+   * Drops items on the destination all at once when the player arrives, the heard food unless given another kind. Given a next tile, walks on in the same tick, as fast players click both while standing there: the drop lands
    * before that tick's movement. A function picks the next tile on arrival, or none by returning null.
    *
    * @example
@@ -588,7 +597,7 @@ export interface PlayerApi {
    *
    * @example
    * ```ts
-   * yield* d.take(NEXT_TO_TRAP, d.call);
+   * yield* d.take(NEXT_TO_TRAP, yield* d.hearCall());
    * ```
    */
   take(at: Tile, kind: ItemKind): ScriptSteps;
@@ -639,7 +648,10 @@ export interface PlayerApi {
 
 /** What a defender script can see and do: the player API, plus food and trap actions. */
 export interface DefenderApi extends PlayerApi {
-  /** The food that doesn't match the call, e.g. for a trail nothing should eat. */
+  readonly heard: Food | null;
+  readonly toTell: PoisonFood | null;
+  hearCall(): ScriptSteps<Food>;
+  /** The food that doesn't match the heard call, e.g. for a trail nothing should eat. Throws before a call is heard. */
   readonly badFood: Food;
   /**
    * Stocks up and waits until the food is in the inventory.
@@ -666,6 +678,9 @@ export interface DefenderApi extends PlayerApi {
 
 /** The API for scripts in the healer role. */
 export interface HealerApi extends PlayerApi {
+  readonly heard: PoisonFood | null;
+  readonly toTell: Food | null;
+  hearCall(): ScriptSteps<PoisonFood>;
   /**
    * Stocks up from the healer dispenser and waits until the food is in the inventory.
    *
@@ -698,7 +713,7 @@ export interface HealerApi extends PlayerApi {
    *   role: "healer",
    *   waves: [6],
    *   *run(h) {
-   *     yield* h.takePoison(h.game.poisonCall);
+   *     yield* h.takePoison(yield* h.hearCall());
    *     yield* h.stockPoison();
    *   },
    * });

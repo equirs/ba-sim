@@ -1,5 +1,5 @@
 import { teammateScript, tile, type EggColor, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { fireWhenReady, livingCombatNpc } from "ba-sim/strats";
+import { fireWhenReady, hearEgg, heardEgg, livingCombatNpc } from "ba-sim/strats";
 import {
   EAST_HOPPER,
   EAST_LAUNCHER,
@@ -21,7 +21,7 @@ function nearestCalledEgg(c: PlayerApi): Tile | undefined {
   for (let dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
     for (let dy = -SEARCH_RADIUS; dy <= SEARCH_RADIUS; dy++) {
       const spot = tile(x + dx, y + dy);
-      if (c.game.groundAt(spot).some(({ kind }) => kind === c.game.eggCall)) {
+      if (c.game.groundAt(spot).some(({ kind }) => kind === heardEgg(c))) {
         spots.push(spot);
       }
     }
@@ -42,7 +42,7 @@ function* takeFighterEggs(c: PlayerApi, wanted: number): ScriptSteps {
       yield* c.wait();
     } else {
       const before = c.me.bagEggs;
-      yield* c.send(c.clicks.take(spot, c.game.eggCall));
+      yield* c.send(c.clicks.take(spot, heardEgg(c)!));
       yield* c.waitUntil(() => c.me.bagEggs > before || c.me.idle, Infinity);
     }
   }
@@ -115,7 +115,7 @@ export default teammateScript({
   *run(c) {
     c.keepCalling();
     yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
-    const egg = c.game.eggCall;
+    const egg = yield* hearEgg(c);
     // the team's custom, e.g. "r" for red (user)
     c.chat(egg.charAt(0));
     const methods = { "red-egg": westCannonRed, "green-egg": westCannonGreen, "blue-egg": eastCannonBlue };

@@ -48,7 +48,7 @@ function leaveForRestockBy(h: HealerApi): number {
 function* stockFirstCall(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.walk(AT_DISPENSER));
   yield* h.waitUntilTime(1.2);
-  const food = h.game.poisonCall;
+  const food = yield* h.hearCall();
   yield* h.send(h.clicks.takePoison(food));
   yield* h.waitUntilTime(2.4);
   yield* h.send(h.clicks.takePoison(food));
@@ -129,9 +129,9 @@ function* restock(h: HealerApi): ScriptSteps {
   yield* h.waitUntilTime(31.8);
   yield* destroyOtherFood(h);
   yield* h.waitUntilTime(FIRST_RESTOCK_CLICK);
-  yield* h.takePoison(h.game.poisonCall);
+  yield* h.takePoison(yield* h.hearCall());
   for (let take = 0; take < 3; take++) {
-    yield* h.send(h.clicks.takePoison(h.game.poisonCall));
+    yield* h.send(h.clicks.takePoison(yield* h.hearCall()));
   }
 }
 

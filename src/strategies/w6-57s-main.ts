@@ -5,6 +5,7 @@ import {
   penanceLeftToSpawn,
   takeArrows,
   typedTime,
+  waitForEggToTell,
   waitForHealerOut,
 } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
@@ -56,7 +57,7 @@ function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
 // help this strat, so the collector waits for the next call instead.
 function* holdEggCall(m: PlayerApi): ScriptSteps {
   yield* m.waitUntilTime(FIRST_CALL_END);
-  if (m.game.eggCall !== "blue-egg") {
+  if ((yield* waitForEggToTell(m)) !== "blue-egg") {
     yield* m.stall("shrink");
   }
 }

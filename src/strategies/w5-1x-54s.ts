@@ -66,7 +66,7 @@ export default defenderScript({
     yield* d.waitUntilTime(12.0);
     yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
     yield* d.waitUntilTime(13.8);
-    yield* d.send(...d.clicks.drop(d.call, MAINSTACK_FOOD), d.clicks.walk(SHIR_MAINSTACK));
+    yield* d.send(...d.clicks.drop(yield* d.hearCall(), MAINSTACK_FOOD), d.clicks.walk(SHIR_MAINSTACK));
     yield* d.waitUntilTime(15.6);
     yield* d.send(...d.clicks.drop(d.badFood));
     yield* d.waitUntilTime(16.2);
@@ -77,7 +77,7 @@ export default defenderScript({
     if (wentWestTwice(d)) {
       yield* relureWestRunner(d);
     } else {
-      yield* d.send(...d.clicks.drop(d.call, MAINSTACK_FOOD));
+      yield* d.send(...d.clicks.drop(yield* d.hearCall(), MAINSTACK_FOOD));
       yield* d.waitUntilTime(17.4);
       yield* d.send(d.clicks.walk(tile(39, 43)));
       yield* d.waitUntilTime(19.2);
@@ -90,7 +90,7 @@ export default defenderScript({
     yield* blockWestRunner(d);
     yield* d.waitUntilTime(28.8);
     yield* repairIfBroken(d);
-    yield* d.send(...d.clicks.drop(d.call));
+    yield* d.send(...d.clicks.drop(yield* d.hearCall()));
     yield* holdFood(d, FIRST_SPAWN_CHECK);
     // the last runner spawns at 30.0 only if a runner died before then
     const lastSpawned = d.game.runner(RUNNERS) !== undefined;
@@ -176,7 +176,7 @@ function canFakeMulti(d: DefenderApi): boolean {
 function* fakeMultiToLauncher(d: DefenderApi): ScriptSteps {
   yield* d.send(d.clicks.walk(NORTH_OF_STACK));
   yield* d.waitUntilTime(FAKE_MULTI_DROP);
-  yield* d.send(...d.clicks.drop(d.call));
+  yield* d.send(...d.clicks.drop(yield* d.hearCall()));
   yield* d.startWalking(WEST_OF_TRAP);
   yield* d.dropOnArrival(FAKE_MULTI_FOOD);
   yield* d.send(d.clicks.walk(BY_EGG_LAUNCHER));
@@ -185,7 +185,7 @@ function* fakeMultiToLauncher(d: DefenderApi): ScriptSteps {
 }
 
 function* relureWestRunner(d: DefenderApi): ScriptSteps {
-  yield* d.send(...d.clicks.drop(d.call, MAINSTACK_FOOD - 1), d.clicks.walk(WEST_OF_HAMMER));
+  yield* d.send(...d.clicks.drop(yield* d.hearCall(), MAINSTACK_FOOD - 1), d.clicks.walk(WEST_OF_HAMMER));
   yield* d.dropOnArrival(1);
   d.note("recovered a ww first runner");
 }
@@ -254,11 +254,11 @@ function* killLeftovers(d: DefenderApi): ScriptSteps {
     yield* d.waitUntil(() => d.game.runnersLeft === 0 || d.game.traps.east.charges === 0, RECOVERY_TICKS);
     if (d.game.runnersLeft > 0) {
       yield* repairIfBroken(d);
-      if (d.me.count(d.call) === 0) {
+      if (d.me.count(yield* d.hearCall()) === 0) {
         yield* d.stock();
       }
       yield* d.walkTo(NORTH_OF_TRAP);
-      yield* d.send(...d.clicks.drop(d.call));
+      yield* d.send(...d.clicks.drop(yield* d.hearCall()));
     }
   }
 }

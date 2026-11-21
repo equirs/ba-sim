@@ -118,6 +118,29 @@ export function heardCall(game: Game, player: Player, instant = false): HornCall
   return instant ? callToTell(game, callerOf(role)) : game.horns.heardBy(role);
 }
 
+/** The letter a healer without a horn types in friends chat for each food call (user), e.g. "t" for tofu. */
+export const CHAT_CALL_LETTERS: Readonly<Partial<Record<HornCall, string>>> = { tofu: "t", crackers: "c", worms: "w" };
+const LETTER_FOODS: ReadonlyMap<string, Food> = new Map(
+  Object.entries(CHAT_CALL_LETTERS).map(([food, letter]) => [letter, food as Food]),
+);
+
+/**
+ * Returns the call the player knows from their partner since the call change: what the horn told them, or for a
+ * defender, the last food letter the healer typed in friends chat (e.g. "T").
+ */
+export function knownCall(game: Game, player: Player): HornCall | null {
+  const heard = heardCall(game, player);
+  if (heard !== null || game.roleOf(player) !== "defender") {
+    return heard;
+  }
+  const letters = game.messages.flatMap(({ tick, from, channel, text }) => {
+    const food = LETTER_FOODS.get(text.toLowerCase());
+    const fromHealer = from !== undefined && game.roleOf(from) === "healer";
+    return fromHealer && channel === "friends" && tick >= game.callChangedOn && food !== undefined ? [food] : [];
+  });
+  return letters.at(-1) ?? null;
+}
+
 /** Returns the item the player hears called (e.g. poison for a healer), or null for an attacker, who hears a style. */
 export function heardItem(game: Game, player: Player, instant = false): Exclude<HornCall, AttackStyle> | null {
   const heard = heardCall(game, player, instant);

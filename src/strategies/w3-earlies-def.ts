@@ -1,5 +1,5 @@
 import { defenderScript, tile, type DefenderApi, type Direction, type ScriptSteps } from "ba-sim";
-import { fireWhenReady } from "ba-sim/strats";
+import { fireWhenReady, waitForChattedEgg } from "ba-sim/strats";
 import {
   EAST_LOGS,
   EAST_TRAP,
@@ -81,22 +81,25 @@ function* blueMainstack(d: DefenderApi): ScriptSteps {
   // again once the first lure is eaten and the 6s runner heads for the trap food
   yield* d.waitUntil(() => {
     const target = d.game.runner(1)?.target?.tile;
-    const lureEaten = !d.game.groundAt(BLUE_LURE).some(({ kind }) => kind === d.call);
+    const lureEaten = !d.game.groundAt(BLUE_LURE).some(({ kind }) => kind === d.heard);
     return (
       lureEaten &&
       target !== undefined &&
       Math.max(Math.abs(target.x - EAST_TRAP.x), Math.abs(target.y - EAST_TRAP.y)) <= 1
     );
   }, Infinity);
-  yield* d.send(...d.clicks.drop(d.call));
+  yield* d.send(...d.clicks.drop(yield* d.hearCall()));
   yield* d.send(d.clicks.walk(NORTH_EAST_OF_TRAP));
   yield* d.waitUntilTime(NORTH_EAST_DROP);
-  yield* d.send(...d.clicks.drop(d.call));
+  yield* d.send(...d.clicks.drop(yield* d.hearCall()));
   yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
   yield* d.waitUntilTime(BLUE_TO_TRAP);
   yield* d.send(d.clicks.walk(SOUTH_WEST_OF_TRAP));
   yield* d.waitUntilTime(BLUE_LAST_DROP);
-  yield* d.send(...d.clicks.drop(d.call), d.clicks.walk(tile(SOUTH_WEST_OF_TRAP.x, SOUTH_WEST_OF_TRAP.y - 1)));
+  yield* d.send(
+    ...d.clicks.drop(yield* d.hearCall()),
+    d.clicks.walk(tile(SOUTH_WEST_OF_TRAP.x, SOUTH_WEST_OF_TRAP.y - 1)),
+  );
 }
 
 // repairs once the trap loses a charge, then heads for the west launcher
@@ -133,7 +136,7 @@ function* repairFromNorth(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(16.8);
   yield* d.send(d.clicks.walk(NORTH_EAST_OF_TRAP));
   yield* d.waitUntilTime(22.2);
-  yield* d.send(...d.clicks.drop(d.call), d.clicks.walk(NORTH_OF_TRAP));
+  yield* d.send(...d.clicks.drop(yield* d.hearCall()), d.clicks.walk(NORTH_OF_TRAP));
   yield* repairThenLauncher(d, true);
 }
 
@@ -149,7 +152,7 @@ function* southFirst(d: DefenderApi): ScriptSteps {
   yield* d.send(d.clicks.walk(SOUTH_WEST_OF_HEALER_SPAWN));
   yield* d.waitUntilOn(SOUTH_WEST_OF_HEALER_SPAWN);
   yield* d.waitUntilTime(17.4);
-  yield* d.send(...d.clicks.drop(d.call), d.clicks.walk(WEST_OF_TRAP));
+  yield* d.send(...d.clicks.drop(yield* d.hearCall()), d.clicks.walk(WEST_OF_TRAP));
   yield* repairThenLauncher(d, false);
 }
 
@@ -163,17 +166,17 @@ function pickRepair(second: Direction | null): (d: DefenderApi) => ScriptSteps {
 function* convertedReds(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(NORTH_OF_TRAP);
   yield* d.waitUntilTime(7.8);
-  yield* d.send(...d.clicks.drop(d.call, 3), d.clicks.walk(SHIR_MAINSTACK));
+  yield* d.send(...d.clicks.drop(yield* d.hearCall(), 3), d.clicks.walk(SHIR_MAINSTACK));
   yield* d.waitUntilTime(9.6);
   yield* d.send(...d.clicks.drop(d.badFood));
   yield* d.waitUntilTime(10.8);
   // the collector blocks a west 6s runner, which then counts as an east one (user)
   const moved = yield* d.firstMovementOf(1);
   if (moved === "east") {
-    yield* d.send(...d.clicks.drop(d.call, 3), d.clicks.walk(BUMP_EAST_6S));
+    yield* d.send(...d.clicks.drop(yield* d.hearCall(), 3), d.clicks.walk(BUMP_EAST_6S));
     yield* d.waitUntilTime(13.8);
   } else {
-    yield* d.send(...d.clicks.drop(d.call, 3));
+    yield* d.send(...d.clicks.drop(yield* d.hearCall(), 3));
     yield* d.wait();
   }
   yield* d.take(EAST_LOGS, "logs");
@@ -205,6 +208,6 @@ export default defenderScript({
     d.keepCalling();
     yield* d.stock();
     const methods = { "red-egg": westCannonRed, "green-egg": convertedReds, "blue-egg": blueMainstack };
-    yield* methods[d.game.eggCall](d);
+    yield* methods[yield* waitForChattedEgg(d)](d);
   },
 });

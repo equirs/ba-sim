@@ -92,7 +92,7 @@ function besideOf(h: HealerApi, target: Tile): Tile {
 
 // chases the healer until the food leaves the inventory or it's time to leave
 function* feedBy(h: HealerApi, id: number, leaveBy: LeaveBy): ScriptSteps {
-  const food = h.game.poisonCall;
+  const food = yield* h.hearCall();
   const before = h.me.count(food);
   yield* h.send(h.clicks.feed(id, food));
   // half a tick of margin, since times are floats
@@ -146,7 +146,7 @@ function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
     yield* h.feed(TWENTY_FOUR_SECOND_ID);
     return;
   }
-  const call = h.game.poisonCall;
+  const call = yield* h.hearCall();
   const before = h.me.count(call);
   yield* h.send(h.clicks.feed(TWENTY_FOUR_SECOND_ID, call));
   yield* h.wait();
@@ -183,7 +183,7 @@ export default healerScript({
     h.keepCalling();
     yield* h.send(h.clicks.walk(AT_DISPENSER));
     yield* h.waitUntilTime(1.2);
-    yield* h.send(h.clicks.takePoison(h.game.poisonCall));
+    yield* h.send(h.clicks.takePoison(yield* h.hearCall()));
     yield* h.waitUntilTime(2.4);
     yield* h.send(h.clicks.stockPoison());
     yield* h.waitUntilTime(3.0);
@@ -212,6 +212,6 @@ export default healerScript({
     yield* h.send(h.clicks.walk(EAST_OF_SPAWN));
     yield* h.waitUntilTime(33.0);
     yield* h.send(h.clicks.walk(NEXT_TO_SPAWN));
-    yield* feedInOrder(h, THIRTY_SIX_SECOND.slice(0, h.me.count(h.game.poisonCall)));
+    yield* feedInOrder(h, THIRTY_SIX_SECOND.slice(0, h.me.count(yield* h.hearCall())));
   },
 });

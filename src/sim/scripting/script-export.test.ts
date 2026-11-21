@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameOptions } from "../game-options";
 import { tile } from "../tile";
-import type { DefenderScript } from "./script";
+import type { DefenderScript, HealerScript } from "./script";
 import { recordedCommands, recordWave, replaying, ScriptedGame, type Recording } from "./scripted-game";
 import { scriptSource } from "./script-export";
 import { loadNativeScript } from "./sandbox/native-script";
@@ -9,10 +9,19 @@ import { scriptOf, type DefenderScriptInfo } from "./script-info";
 
 const OPTIONS = { wave: 2, seed: 7, hammerEquipped: true, defenderLevel: 5, runnerMovements: [] };
 
+// a healer who calls the defender's food, which the defender hears and the export names food by
+const callingHealer: HealerScript = function* (h) {
+  h.keepCalling();
+  yield* h.wait();
+};
+
 function exported(script: DefenderScript, options: GameOptions = OPTIONS): { recorded: Recording; source: string } {
-  const recorded = recordWave(options, { scripts: { defender: script } });
+  const recorded = recordWave(options, { scripts: { defender: script, healer: callingHealer } });
   const commands = recordedCommands(recorded, "defender");
-  const replay = new ScriptedGame(recorded.options, [{ seat: "defender", controller: replaying(commands) }]);
+  const replay = new ScriptedGame(recorded.options, [
+    { seat: "defender", controller: replaying(commands) },
+    { seat: "healer", script: callingHealer },
+  ]);
   return { recorded, source: scriptSource(replay, "defender", commands) };
 }
 
@@ -77,7 +86,7 @@ describe("scriptSource", () => {
     });
     const info = loadNativeScript(source) as DefenderScriptInfo;
     expect(info).toMatchObject({ id: "recorded-w2-7-defender", role: "defender", waves: [2] });
-    const replayed = recordWave(OPTIONS, { scripts: { defender: scriptOf(info) } });
+    const replayed = recordWave(OPTIONS, { scripts: { defender: scriptOf(info), healer: callingHealer } });
     expect(recordedCommands(replayed, "defender")).toEqual(recordedCommands(recorded, "defender"));
   });
 });

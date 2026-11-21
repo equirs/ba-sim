@@ -1,5 +1,12 @@
 import { healerScript, sameTile, tile, type HealerApi, type Tile } from "ba-sim";
-import { deathAfter, feedAroundRunners, walkOffRunnerPaths, type RunnerGuard } from "ba-sim/strats";
+import {
+  deathAfter,
+  feedAroundRunners,
+  guessPoison,
+  type RunnerGuard,
+  waitForChattedEgg,
+  walkOffRunnerPaths,
+} from "ba-sim/strats";
 
 // the user's recorded spots: the 6s healer's path, then the 12s's, then near the runner cave, which keeps the red
 // trap food 2 west of the hammer within render distance of runners
@@ -33,8 +40,8 @@ export default healerScript({
     h.keepCalling();
     yield* h.stockPoison();
     // the first egg and poison calls set the strat, and the calls change at 30.6
-    const guard = guardFor(h.game.eggCall);
-    const firstCall = h.game.poisonCall;
+    const guard = guardFor(yield* waitForChattedEgg(h));
+    const firstCall = yield* h.hearCall();
     // the dispenser stocks 9 tofu, 9 worms and 8 meat, so tofu and worms leave a spare for the 24s healer (user)
     const spare = Math.max(0, h.me.count(firstCall) - FIRST_CALL.reduce((sum, foods) => sum + foods, 0));
     const feed = (healerId: number, foods: number, deadline: number) =>
@@ -61,9 +68,10 @@ export default healerScript({
     const thirdFed = yield* feed(3, FIRST_CALL[2]! + spare, CALL_CHANGE);
     const secondCall = [...SECOND_CALL];
     secondCall[2] = Math.max(0, secondCall[2]! - Math.max(0, thirdFed - FIRST_CALL[2]!));
-    yield* h.waitUntil(() => h.game.poisonCall !== firstCall, Infinity);
-    // blue's lures are eaten by now, so wariness only slows the chase
-    const lateGuard = { ...guard, wary: false };
+    // the heard call blanks when the call changes
+    yield* h.waitUntil(() => h.heard !== firstCall, Infinity);
+    // blue's lures are eaten by now, so wariness only slows the chase. The food is a guess until the defender calls
+    const lateGuard = { ...guard, wary: false, food: guessPoison(h, firstCall) };
     for (const [i, foods] of secondCall.entries()) {
       // a healer that spawned at the call change missed its first call food, so it's fed until it dies (user)
       const late = (h.game.healers.find(({ id }) => id === i + 1)?.spawnedOn ?? 0) >= Math.round(CALL_CHANGE / TICK);
@@ -94,7 +102,10 @@ function guardFor(egg: string): RunnerGuard {
 // a healer whose first food came late (e.g. at 27.6) outlives the 42.0 check on the planned foods
 function outlivesWaveEnd(h: HealerApi, healerId: number): boolean {
   const healer = h.game.healers.find(({ id, dying }) => id === healerId && !dying);
-  return healer !== undefined && h.me.count(h.game.poisonCall) > 0 && deathAfter(healer, 0, h.game.tick) > WAVE_END;
+  const heard = h.heard;
+  return (
+    healer !== undefined && heard !== null && h.me.count(heard) > 0 && deathAfter(healer, 0, h.game.tick) > WAVE_END
+  );
 }
 
 function targetsDefender(h: HealerApi, healerId: number): boolean {

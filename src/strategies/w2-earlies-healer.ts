@@ -1,5 +1,5 @@
 import { healerScript, tile, type HealerApi, type ScriptSteps } from "ba-sim";
-import { feedOffRunnerPaths, feedUpTo, feedWarilyOffRunnerPaths } from "ba-sim/strats";
+import { feedOffRunnerPaths, feedUpTo, feedWarilyOffRunnerPaths, waitForChattedEgg } from "ba-sim/strats";
 import { RUNNER_SPAWN } from "ba-sim/tiles";
 
 const EAST_OF_RUNNER_SPAWN = tile(RUNNER_SPAWN.x + 1, RUNNER_SPAWN.y);
@@ -78,6 +78,6 @@ export default healerScript({
     yield* h.waitUntilTime(2.4);
     yield* h.send(h.clicks.walk(tile(46, 36)));
     yield* h.waitUntilTime(6.6);
-    yield* h.game.eggCall === "green-egg" ? greenCode(h) : twoTwoFour(h);
+    yield* (yield* waitForChattedEgg(h)) === "green-egg" ? greenCode(h) : twoTwoFour(h);
   },
 });

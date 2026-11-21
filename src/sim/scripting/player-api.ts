@@ -3,8 +3,8 @@ import type { EggAim } from "../cannon/egg-targets";
 import type { Command, Target } from "../commands";
 import type { Game, Role } from "../game";
 import { showsInChatbox, type ChatChannel } from "../chat";
-import { callToTell, HORNS, type HornCall } from "../horn-calls";
-import type { Food, ItemKind } from "../items";
+import { callToTell, CHAT_CALL_LETTERS, HORNS, isAttackStyle, knownCall, type HornCall } from "../horn-calls";
+import type { ItemKind } from "../items";
 import type { Player } from "../player";
 import { previewMovement } from "../prediction";
 import type { Direction } from "../runners/runner";
@@ -26,10 +26,14 @@ export interface ScriptNote {
 
 // how long a wait without a limit takes to fail the script, since what it waits for won't happen
 const WAIT_LIMIT = 300;
-// what a healer types in friends chat for the defender's call once the horn is alched (user)
-const CHAT_CALLS: Partial<Record<HornCall, string>> = { tofu: "t", crackers: "c", worms: "w" };
 
-export class PlayerApi implements BaSim.PlayerApi {
+/**
+ * The script API of one player. `Heard` is the kind of call the role hears, e.g. food for a defender, and `ToTell` the
+ * kind it tells.
+ */
+export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCall = HornCall>
+  implements BaSim.PlayerApi
+{
   /** Points the script recorded with `note`. */
   readonly notes: ScriptNote[] = [];
   /** The tiles the script marked and unmarked. */
@@ -69,8 +73,26 @@ export class PlayerApi implements BaSim.PlayerApi {
     return this.game.time;
   }
 
-  get call(): Food {
-    return this.game.call;
+  get heard(): Heard | null {
+    return knownCall(this.#game, this.#player) as Heard | null;
+  }
+
+  get toTell(): ToTell | null {
+    return callToTell(this.#game, this.#role) as ToTell | null;
+  }
+
+  *hearCall(): ScriptSteps<Heard> {
+    yield* this.waitFor(() => this.heard !== null, "to hear a call");
+    return this.heard!;
+  }
+
+  // the heard item, for drops that don't name one
+  *#hearItem(): ScriptSteps<ItemKind> {
+    const call = yield* this.hearCall();
+    if (isAttackStyle(call)) {
+      throw new Error("An attacker hears a style, so a drop must name its item");
+    }
+    return call;
   }
 
   mark(at: Tile, label?: string, color?: string): void {
@@ -115,7 +137,7 @@ export class PlayerApi implements BaSim.PlayerApi {
     if (this.#player.inventory.count(HORNS[this.#role].horn) > 0) {
       return [this.clicks.tell(call)];
     }
-    const typed = CHAT_CALLS[call];
+    const typed = CHAT_CALL_LETTERS[call];
     const changedOn = this.#game.callChangedOn;
     if (this.#role !== "healer" || typed === undefined || this.#chattedOn === changedOn) {
       return [];
@@ -184,25 +206,22 @@ export class PlayerApi implements BaSim.PlayerApi {
     return previewMovement(this.#game, this.#player, commands).landings.map(({ x, y }) => ({ x, y }));
   }
 
-  *drop(count: number, kind: ItemKind = this.call, perTick = 1): ScriptSteps {
-    const commands = this.clicks.drop(kind, count);
+  *drop(count: number, kind?: ItemKind, perTick = 1): ScriptSteps {
+    const commands = this.clicks.drop(kind ?? (yield* this.#hearItem()), count);
     for (let i = 0; i < commands.length; i += perTick) {
       yield commands.slice(i, i + perTick);
     }
   }
 
-  *dropOnArrival(
-    count: number,
-    thenWalkTo: Tile | (() => Tile | null) | null = null,
-    kind: ItemKind = this.call,
-  ): ScriptSteps {
+  *dropOnArrival(count: number, thenWalkTo: Tile | (() => Tile | null) | null = null, kind?: ItemKind): ScriptSteps {
     yield* this.waitFor(() => this.ticksToArrive() === 0, "to arrive");
+    const dropped = kind ?? (yield* this.#hearItem());
     const next = typeof thenWalkTo === "function" ? thenWalkTo() : thenWalkTo;
-    yield [...this.clicks.drop(kind, count), ...(next === null ? [] : [this.clicks.walk(next)])];
+    yield [...this.clicks.drop(dropped, count), ...(next === null ? [] : [this.clicks.walk(next)])];
   }
 
-  *dropAndWalk(count: number, to: Tile, kind: ItemKind = this.call): ScriptSteps {
-    yield [...this.clicks.drop(kind, count), this.clicks.walk(to)];
+  *dropAndWalk(count: number, to: Tile, kind?: ItemKind): ScriptSteps {
+    yield [...this.clicks.drop(kind ?? (yield* this.#hearItem()), count), this.clicks.walk(to)];
   }
 
   *take(at: Tile, kind: ItemKind): ScriptSteps {

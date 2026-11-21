@@ -1,5 +1,5 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
-import { fireWhenReady } from "ba-sim/strats";
+import { fireWhenReady, waitForChattedEgg } from "ba-sim/strats";
 import {
   EAST_TRAP,
   HAMMER_SPAWN,
@@ -86,6 +86,6 @@ export default defenderScript({
     d.keepCalling();
     yield* d.stock();
     const methods = { "red-egg": westCannonRed, "green-egg": westCannonGreen, "blue-egg": blueMainstack };
-    yield* methods[d.game.eggCall](d);
+    yield* methods[yield* waitForChattedEgg(d)](d);
   },
 });

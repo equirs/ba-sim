@@ -81,8 +81,9 @@ function* repairAgain(d: DefenderApi): ScriptSteps {
 
 function* dropLastFood(d: DefenderApi): ScriptSteps {
   // when call 2 is the bad food dropped under the trap food, the defender is 1 short of it
-  if (d.me.count(d.call) === 0 && d.game.groundAt(NEXT_TO_TRAP).some((item) => item.kind === d.call)) {
-    yield* d.take(NEXT_TO_TRAP, d.call);
+  const food = yield* d.hearCall();
+  if (d.me.count(food) === 0 && d.game.groundAt(NEXT_TO_TRAP).some((item) => item.kind === food)) {
+    yield* d.take(NEXT_TO_TRAP, food);
     d.note("took back the old bad food next to the trap");
   }
   yield* d.waitUntilTime(48.0);
@@ -98,14 +99,16 @@ function* dropLastFood(d: DefenderApi): ScriptSteps {
 function* setUpFood(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(NEXT_TO_TRAP);
   yield* d.waitUntil(() => d.ticksToArrive() === 0);
-  yield* d.send(...d.clicks.drop(otherBadFood(d)), ...d.clicks.drop(d.call, 2), d.clicks.walk(HENKE_TRAIL));
+  const food = yield* d.hearCall();
+  yield* d.send(...d.clicks.drop(otherBadFood(d)), ...d.clicks.drop(food, 2), d.clicks.walk(HENKE_TRAIL));
   yield* d.dropOnArrival(1, HENKE_MAINSTACK);
   yield* d.dropOnArrival(5);
 }
 
-// a different bad food from the relure's, which is taken back, so the next call's food runs short by at most one
+// a different bad food from the relure's, which is taken back, so the next call's food runs short by at most one. Call it
+// once a call is heard
 function otherBadFood(d: DefenderApi): Food {
-  return FOODS.find((food) => food !== d.call && food !== d.badFood)!;
+  return FOODS.find((food) => food !== d.heard && food !== d.badFood)!;
 }
 
 function* takeLogs(d: DefenderApi): ScriptSteps {

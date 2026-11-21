@@ -1,6 +1,9 @@
 import type { Preset } from "../sim/scripting/preset";
 import { EAST_OF_TRAP } from "../sim/scripting/module/tiles";
 import type { ScriptInfo } from "../sim/scripting/script-info";
+import callerAttacker from "./caller-attacker";
+import callerCollector from "./caller-collector";
+import callerHealer from "./caller-healer";
 import collectorWaiting from "./collector-waiting";
 import standInAttacker from "./stand-in-attacker";
 import standInFighters from "./stand-in-fighters";
@@ -103,7 +106,13 @@ export const PRESETS: readonly Preset[] = [
     name: "Solo 42s",
     wave: 4,
     scrollOrder: "AAHCD",
-    seats: { "2nd attacker": { script: standInAttacker }, defender: { script: soloWaveFour } },
+    seats: {
+      "main attacker": { script: callerAttacker },
+      "2nd attacker": { script: standInAttacker },
+      healer: { script: callerHealer },
+      collector: { script: callerCollector },
+      defender: { script: soloWaveFour },
+    },
   },
   {
     name: "Cape 45s",
@@ -112,6 +121,7 @@ export const PRESETS: readonly Preset[] = [
     seats: {
       "main attacker": { script: mainStallingWithCape },
       "2nd attacker": { script: attackerBlockingLastWest },
+      healer: { script: callerHealer },
       collector: { script: collectorWaiting, params: { at: EAST_OF_TRAP } },
       defender: { script: capeWaveFive },
     },
@@ -121,8 +131,10 @@ export const PRESETS: readonly Preset[] = [
     wave: 5,
     scrollOrder: "AAHCD",
     seats: {
+      "main attacker": { script: callerAttacker },
       "2nd attacker": { script: standInAttacker },
       healer: { script: oneOverstockHealer },
+      collector: { script: callerCollector },
       defender: { script: waveFiveOneOverstock },
     },
   },
@@ -158,6 +170,7 @@ export const PRESETS: readonly Preset[] = [
       "main attacker": { script: standInAttacker },
       collector: { script: collectorWaiting, params: { at: COLLECTOR_TILE } },
       "2nd attacker": { script: multiLastWestRunner },
+      healer: { script: callerHealer },
       defender: { script: waveNineSeventyFive },
     },
   },
@@ -177,7 +190,13 @@ export const PRESETS: readonly Preset[] = [
     name: "Tordont dbl",
     wave: 10,
     scrollOrder: "AAHCD",
-    seats: { "2nd attacker": { script: standInAttacker }, defender: { script: tordontDoubleTen } },
+    seats: {
+      "main attacker": { script: callerAttacker },
+      "2nd attacker": { script: standInAttacker },
+      healer: { script: callerHealer },
+      collector: { script: callerCollector },
+      defender: { script: tordontDoubleTen },
+    },
   },
 ];
 

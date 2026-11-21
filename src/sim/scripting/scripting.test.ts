@@ -84,17 +84,26 @@ describe("scripts", () => {
     scripted.dispose();
   });
 
-  it("throw on reading a call on tick 0 of a quick-started wave", () => {
-    const script: HealerScript = function* (h) {
-      h.note(h.game.poisonCall);
-      yield* h.wait();
+  it("hear the partner's call only once they tell it, and wait for it with hearCall", () => {
+    const healer: HealerScript = function* (h) {
+      h.keepCalling();
+      yield* h.wait(5);
     };
-    const scripted = new ScriptedGame({ ...testGame().game.options }, [{ seat: "healer", script }]);
-    scripted.tick();
-    expect(scripted.failures[0]?.failure).toMatchObject({
-      message: expect.stringContaining("There is no call until tick 1 of a quick-started wave"),
-      tick: 0,
-    });
+    const defender: DefenderScript = function* (d) {
+      d.note(`heard ${d.heard} told ${d.toTell}`);
+      d.note(`heard ${yield* d.hearCall()}`);
+    };
+    const scripted = new ScriptedGame({ ...testGame().game.options }, [
+      { seat: "healer", script: healer },
+      { seat: "defender", script: defender },
+    ]);
+    for (let i = 0; i < 4; i++) {
+      scripted.tick();
+    }
+    const [before, after] = scripted.notes;
+    expect(before).toEqual({ label: "heard null told null", tick: 0 });
+    expect(after!.label).toBe(`heard ${scripted.game.call}`);
+    expect(after!.tick).toBeGreaterThan(1);
     scripted.dispose();
   });
 
