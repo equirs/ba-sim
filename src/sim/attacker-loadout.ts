@@ -3,7 +3,6 @@ import { INVENTORY_SIZE } from "./inventory";
 import {
   ARMOUR,
   FORCING_ITEMS,
-  DEFAULT_FORCING_KIT,
   isGear,
   isPotion,
   POTIONS,
@@ -47,7 +46,39 @@ const DEFAULT_WORN: readonly GearKind[] = [
   "avernic-treads-max",
   "ultor-ring",
 ];
-// switches carried in the inventory, whose slots are a stand-in
+// the user's saved main loadout (2026-11-20), slot by slot: slots 8, 9, 12 and 13 stay free for the four arrows, as in
+// their logs
+const DEFAULT_MAIN_INVENTORY: readonly (ItemKind | null)[] = [
+  HORN,
+  "amulet-of-rancour",
+  "nuffs-certificate",
+  "shrink-me-quick",
+  "dragon-claws",
+  "void-melee-helm",
+  "book-of-egg",
+  "scrawled-note",
+  null,
+  null,
+  "locator-orb",
+  "stone-tablet",
+  null,
+  null,
+  "toxic-blowpipe",
+  "mind-shield",
+  "venator-bow",
+  "dark-bow",
+  "magic-shortbow-i",
+  SCROLL,
+  "divine-ranging-4",
+  null,
+  "ranging-cape",
+  "herblore-cape",
+  "divine-super-combat-4",
+  "woodcutting-cape",
+  "strength-cape",
+  "cooking-cape",
+];
+// the 2nd attacker's switches, whose slots are a stand-in
 const DEFAULT_CARRIED: readonly ItemKind[] = [
   "dragon-claws",
   "magic-shortbow-i",
@@ -89,14 +120,12 @@ export function loadoutItems(seat: LoadoutSeat): readonly ItemKind[] {
 }
 
 /**
- * Returns the seat's loadout when none is set: the horn, the switches, the main's forcing kit, stall items, skillcapes
- * and scroll, then the potions.
+ * Returns the seat's loadout when none is set: the user's for the main, and the horn, switches and potions for the 2nd
+ * attacker.
  */
 export function defaultLoadout(seat: LoadoutSeat): AttackerLoadout {
-  const scrollerItems: readonly ItemKind[] =
-    seat === "main" ? [...DEFAULT_FORCING_KIT, ...STALL_ITEMS, ...SKILLCAPES, "ba-scroll"] : [];
-  const carried = [HORN, ...DEFAULT_CARRIED, ...scrollerItems, ...DEFAULT_POTIONS];
-  return { worn: DEFAULT_WORN, inventory: padded(carried) };
+  const inventory = seat === "main" ? DEFAULT_MAIN_INVENTORY : padded([HORN, ...DEFAULT_CARRIED, ...DEFAULT_POTIONS]);
+  return { worn: DEFAULT_WORN, inventory };
 }
 
 /**

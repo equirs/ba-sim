@@ -249,6 +249,18 @@ export interface PlayerView {
    * ```
    */
   count(kind: ItemKind): number;
+  /**
+   * Returns whether the player has what the stall needs: its item carried or worn, or an emote that needs none (the Uri
+   * transform).
+   *
+   * @example
+   * ```ts
+   * if (d.me.canStall("herblore-cape")) {
+   *   yield* d.stall("herblore-cape");
+   * }
+   * ```
+   */
+  canStall(name: StallName): boolean;
   /** Returns the combat tab button picked for the weapon, which it starts on when wielded, from 0 at the top left. */
   styleFor(weapon: WeaponKind | null): number;
 }
@@ -357,7 +369,8 @@ export interface Clicks {
   confirmDestroy(yes?: boolean): Command;
   /** Returns the zombie hand emote, which stalls movement. */
   emote(): Command;
-  stall(name: StallName): Command;
+  /** Returns a click on the Uri transform emote, a stall that needs no item. */
+  uriTransform(): Command;
   toggleRun(): Command;
   /** Returns a click on the prayer, whose message box can hold the wave. See {@link Command}. */
   prayer(name: PrayerName): Command;

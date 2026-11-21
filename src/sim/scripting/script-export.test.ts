@@ -58,12 +58,10 @@ describe("scriptSource", () => {
 
   it("leaves out clicks the player made while stalled", () => {
     const lines = exportedLines(function* (d) {
-      yield* d.stall("herblore-cape");
+      yield* d.stall("uri-emote");
       yield* d.startWalking(tile(40, 33));
     });
-    expect(lines.filter((line) => line.includes("d.send("))).toEqual([
-      '    yield* d.send(d.clicks.stall("herblore-cape"));',
-    ]);
+    expect(lines.filter((line) => line.includes("d.send("))).toEqual(["    yield* d.send(d.clicks.uriTransform());"]);
   });
 
   it("names the items of a use", () => {

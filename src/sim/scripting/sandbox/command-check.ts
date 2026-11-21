@@ -6,7 +6,6 @@ import { HORNS } from "../../horn-calls";
 import { INVENTORY_SIZE } from "../../inventory";
 import { FOODS, ITEM_NAMES, POISON_FOODS } from "../../items";
 import { PRAYERS } from "../../prayers";
-import { STALLS } from "../../stalls";
 
 /** Returns the commands a sandboxed script yielded, or throws if any isn't a command the game can apply. */
 export function checkCommands(value: unknown): Command[] {
@@ -28,7 +27,8 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   "empty-bag": () => true,
   "use-item": (command) => isSlot(command.from) && isSlot(command.to),
   alch: (command) => (command.spell === "low" || command.spell === "high") && isSlot(command.slot),
-  stall: (command) => typeof command.stall === "string" && Object.hasOwn(STALLS, command.stall),
+  // the Uri transform emote is the only stall without an item, which the others' own clicks start
+  stall: (command) => command.stall === "uri-emote",
   fire: (command) => isEggColor(command.egg) && (command.at === "runner" || command.at === "healer"),
   "close-launcher": () => true,
   wield: (command) => isSlot(command.slot),

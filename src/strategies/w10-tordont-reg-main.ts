@@ -43,7 +43,9 @@ const CAPES: readonly Stall[] = [
   [13, "crafting-cape"],
   [14, "herblore-cape"],
   [15, "quest-cape"],
+  [15, "strength-cape"],
   [20, "smithing-cape"],
+  [20, "woodcutting-cape"],
   [25, "cooking-cape"],
 ];
 // the achievement cape's emote needs 2 clear tiles south of the player
@@ -113,37 +115,48 @@ function checkFrom(lastSpawn: number, tick: number): number {
   return lastSpawn + Math.ceil(Math.max(tick - lastSpawn, 0) / SPAWN_INTERVAL) * SPAWN_INTERVAL;
 }
 
+// the capes the main has, with the achievement cape where its emote has room
 function capes(m: PlayerApi): readonly Stall[] {
   const { x, y } = m.me.position;
   const clearSouth = m.game.isWalkable(tile(x, y - 1)) && m.game.isWalkable(tile(x, y - 2));
-  return clearSouth ? [...CAPES, ACHIEVEMENT_CAPE] : CAPES;
+  return held(m, clearSouth ? [...CAPES, ACHIEVEMENT_CAPE] : CAPES);
+}
+
+function held(m: PlayerApi, stalls: readonly Stall[]): readonly Stall[] {
+  return stalls.filter(([, name]) => m.me.canStall(name));
 }
 
 /**
  * Returns the stall that ends the wave soonest, the longest among ties, so it dupes the most eggs, with the tick it ends
- * the wave on. A rock pet stall only wins when it ends the wave sooner than every cape. A stall pushes a check due during
- * it to the tick it ends, and the wave ends on a check with every healer dead. Stacked interfaces then hold the check
- * for the last death.
+ * the wave on, or null without any. A rock pet stall only wins when it ends the wave sooner than every cape. A stall
+ * pushes a check due during it to the tick it ends, and the wave ends on a check with every healer dead. Stacked
+ * interfaces then hold the check for the last death.
  */
-function chooseStall(m: PlayerApi, lastSpawn: number): { readonly stall: Stall; readonly end: number } {
+function chooseStall(m: PlayerApi, lastSpawn: number): { readonly stall: Stall; readonly end: number } | null {
   const start = m.game.tick + 1;
   const end = ([ticks]: Stall) => {
     const pushed = checkFrom(lastSpawn, start) < start + ticks;
     return Math.max(pushed ? start + ticks : 0, lastDeath(m, start, ticks));
   };
-  const best = (stalls: readonly Stall[]) => [...stalls].sort((a, b) => end(a) - end(b) || b[0] - a[0])[0]!;
+  const best = (stalls: readonly Stall[]) => [...stalls].sort((a, b) => end(a) - end(b) || b[0] - a[0])[0];
   const cape = best(capes(m));
-  const rock = best(ROCK_PETS);
-  const stall = end(rock) < end(cape) ? rock : cape;
-  return { stall, end: end(stall) };
+  const rock = best(held(m, ROCK_PETS));
+  const stall = cape === undefined || (rock !== undefined && end(rock) < end(cape)) ? rock : cape;
+  return stall === undefined ? null : { stall, end: end(stall) };
 }
 
 function* forceWaveEnd(m: PlayerApi): ScriptSteps {
   const lastSpawn = m.game.healers.find(({ id }) => id === SIXTY_SECOND)?.spawnedOn ?? m.game.tick;
+  const chosen = chooseStall(m, lastSpawn);
+  if (chosen === null) {
+    m.note("no stall item to force the wave end with");
+    yield* holdWaveEndCheck(m);
+    return;
+  }
   const {
     stall: [ticks, name],
     end,
-  } = chooseStall(m, lastSpawn);
+  } = chosen;
   m.note(`stalled ${ticks} ticks`);
   // the end varies a lot on wave 10, so the main always calls it (user)
   m.chat(typedTime(end));

@@ -150,7 +150,7 @@ describe("stall items", () => {
     expect(game.messages.filter(({ to }) => to === player).map(({ text }) => text)).toEqual(["We're in a simulation."]);
   });
 
-  it("go through the carried item for a script's stall, and as is without one", () => {
+  it("go through the carried item for a script's stall, the Uri emote without one, and not at all for others", () => {
     const { player, slot } = main();
     const clicks = new Clicks(player);
     expect(stallClicks(player, clicks, "herblore-cape")).toEqual([
@@ -158,10 +158,11 @@ describe("stall items", () => {
       { type: "cape-emote" },
     ]);
     expect(stallClicks(player, clicks, "shrink")).toEqual([{ type: "drink", slot: slot("shrink-me-quick") }]);
-    expect(stallClicks(player, clicks, "crafting-cape")).toEqual([{ type: "stall", stall: "crafting-cape" }]);
-    expect(stallClicks(player, clicks, "mind-shield")).toEqual([{ type: "stall", stall: "mind-shield" }]);
-    player.inventory.put(player.inventory.slots.indexOf(null), "mind-shield");
+    expect(stallClicks(player, clicks, "crafting-cape")).toBeNull();
+    expect(stallClicks(player, clicks, "uri-emote")).toEqual([{ type: "stall", stall: "uri-emote" }]);
     expect(stallClicks(player, clicks, "mind-shield")).toEqual([{ type: "wield", slot: slot("mind-shield") }]);
+    player.inventory.takeFrom(slot("mind-shield"));
+    expect(stallClicks(player, clicks, "mind-shield")).toBeNull();
   });
 
   it("wear the Book of Egg as a shield without stalling, which sends the bow to its slot", () => {

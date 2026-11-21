@@ -216,7 +216,11 @@ function* blockAndFight(m: PlayerApi, fighters: Fighters, green: boolean): Scrip
   }
   if (late) {
     yield* fightFighters(m, fighters, () => m.time >= END_CHECK - TICK);
-    yield* m.stall("mind-shield");
+    if (m.me.canStall("mind-shield")) {
+      yield* m.stall("mind-shield");
+    } else {
+      m.note("no mind shield for the late defender's stall");
+    }
   }
   yield* fightFighters(m, fighters, () => false);
 }

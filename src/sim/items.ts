@@ -58,14 +58,6 @@ export const BONES_KIT_SLOTS: Readonly<Record<BonesKitItem, number>> = {
 export const FORCING_ITEMS = ["scrawled-note", "translated-note", "stone-tablet"] as const;
 export type ForcingItem = (typeof FORCING_ITEMS)[number];
 
-/**
- * The forcing items the main brings by default, with a locator orb, whose Feel closes the interface the scroller's queue
- * just opened.
- */
-export const DEFAULT_FORCING_KIT = ["scrawled-note", "stone-tablet", "locator-orb"] as const satisfies readonly (
-  ForcingItem | "locator-orb"
-)[];
-
 /** The skillcapes a main carries, trimmed since every player has 99s. Their emotes stall the scroller. */
 export const SKILLCAPES = [
   "cooking-cape",

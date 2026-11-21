@@ -12,6 +12,8 @@ import { npcCanSee } from "../map/line-of-sight";
 import type { Player } from "../player";
 import type { Runner } from "../runners/runner";
 import { waveSeconds } from "../schedule";
+import type { StallName } from "../stalls";
+import { canStall } from "./stall-clicks";
 import type { Slot } from "../scroll-order";
 import type { Trap } from "../trap";
 import { tile, type Tile } from "../tile";
@@ -244,6 +246,10 @@ export class PlayerView implements BaSim.PlayerView {
 
   count(kind: ItemKind): number {
     return this.#player.inventory.count(kind);
+  }
+
+  canStall(name: StallName): boolean {
+    return canStall(this.#player, name);
   }
 
   styleFor(weapon: WeaponKind | null): number {

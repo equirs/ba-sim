@@ -7,7 +7,6 @@ import type { Food, HealerStock, ItemKind, PoisonFood } from "../items";
 import type { Player } from "../player";
 import type { HornCall } from "../horn-calls";
 import type { PrayerName } from "../prayers";
-import type { StallName } from "../stalls";
 import type { Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
 
@@ -159,8 +158,8 @@ export class Clicks implements BaSim.Clicks {
     return { type: "emote" };
   }
 
-  stall(name: StallName): Command {
-    return { type: "stall", stall: name };
+  uriTransform(): Command {
+    return { type: "stall", stall: "uri-emote" };
   }
 
   toggleRun(): Command {

@@ -140,7 +140,8 @@ function plainClickSource(game: Game, naming: Naming, command: Exclude<Command, 
     case "cape-emote":
       return "d.clicks.capeEmote()";
     case "stall":
-      return `d.clicks.stall(${JSON.stringify(command.stall)})`;
+      // a stall without its item (e.g. from the page's stall picker) has no click a script can send
+      return command.stall === "uri-emote" ? "d.clicks.uriTransform()" : literalSource(command);
     case "toggle-run":
       return "d.clicks.toggleRun()";
     case "prayer":

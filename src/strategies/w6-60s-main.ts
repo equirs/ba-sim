@@ -87,6 +87,7 @@ const CAPES: readonly TimedStall[] = [
   [13, "crafting-cape"],
   [14, "herblore-cape"],
   [15, "quest-cape"],
+  [15, "strength-cape"],
 ];
 
 const spawnedAt = (seconds: number) => (npc: CombatNpcView) => npc.spawnedOn === Math.round(seconds / TICK);
@@ -113,12 +114,23 @@ function chooseStall(m: PlayerApi): TimedStall | undefined {
     return undefined;
   }
   const runnersDie = m.game.runnersLeft > 0 ? multikillDeaths(m) : 0;
-  const shrink = SHORT_STALLS.at(-1)!;
-  if (healersDie - FIRST_CHECK_TICK > shrink[0]) {
-    return CAPES.find(([ticks]) => ticks >= healersDie - FIRST_CHECK_TICK) ?? CAPES.at(-1);
+  const [short, capes] = [held(m, SHORT_STALLS), held(m, CAPES)];
+  const longestShort = short.at(-1)?.[0] ?? 0;
+  if (healersDie - FIRST_CHECK_TICK > longestShort && capes.length > 0) {
+    return covering(capes, healersDie - FIRST_CHECK_TICK);
   }
   const needed = Math.max(healersDie, runnersDie) - FIRST_CHECK_TICK;
-  return needed < 1 ? undefined : (SHORT_STALLS.find(([ticks]) => ticks >= needed) ?? shrink);
+  return needed < 1 ? undefined : (covering(short, needed) ?? capes[0]);
+}
+
+// the shortest stall that lasts the ticks, else the longest
+function covering(stalls: readonly TimedStall[], ticks: number): TimedStall | undefined {
+  return stalls.find(([length]) => length >= ticks) ?? stalls.at(-1);
+}
+
+// the stalls the main has the items for, e.g. no commorb in the default loadout
+function held(m: PlayerApi, stalls: readonly TimedStall[]): readonly TimedStall[] {
+  return stalls.filter(([, name]) => m.me.canStall(name));
 }
 
 function runnersDieWithin(m: PlayerApi, ticks: number): boolean {

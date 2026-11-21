@@ -5,9 +5,10 @@ import { testGame } from "./test-game";
 import { tile } from "./tile";
 
 describe("attacker loadouts", () => {
-  it("default to the horn and switches, with the main's forcing kit and scroller items before the potions", () => {
+  it("default to the user's saved main loadout, with free slots for the arrows", () => {
     const main = defaultLoadout("main").inventory;
-    expect(main.slice(0, 2)).toEqual(["attacker-horn", "dragon-claws"]);
+    expect(main.slice(0, 2)).toEqual(["attacker-horn", "amulet-of-rancour"]);
+    expect([8, 9, 12, 13].map((slot) => main[slot])).toEqual([null, null, null, null]);
     expect(main).toEqual(expect.arrayContaining(["stone-tablet", "nuffs-certificate", "herblore-cape", "ba-scroll"]));
     expect(defaultLoadout("second").inventory).not.toContain("ba-scroll");
     expect(defaultLoadout("main").worn).toContain("infernal-max-cape");

@@ -213,6 +213,7 @@ describe("60s wave 6 main", () => {
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
     const result = play({ ...random, seed: 23 }, ["s", "s", "s", "s", "s", "s"]);
     expect(result.notes.map(({ label }) => label)).toContain("hemmed in the 48s");
-    expect(result.waveEndTick).toBe(waveTick(61.2));
+    // a 3-tick shrink, without the commorb's 2 ticks, which isn't modeled
+    expect(result.waveEndTick).toBe(waveTick(61.8));
   });
 });

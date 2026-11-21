@@ -1,29 +1,63 @@
 import type { Command } from "../commands";
-import { STALL_ITEMS, STALL_SHIELDS, type GearKind } from "../items";
+import { STALL_ITEMS, STALL_SHIELDS, type GearKind, type StallItem, type StallShield } from "../items";
 import type { Player } from "../player";
 import { CAPE_STALLS, ITEM_STALLS, SHIELD_STALLS } from "../stall-items";
 import type { StallName } from "../stalls";
 import type { Clicks } from "./clicks";
 
-/**
- * Returns the clicks that start the stall with the player's own item: a stall item's option, a shield's Wield, or a
- * cape's emote, wearing the cape first if it's carried. Without the item, the stall goes as is.
- */
-export function stallClicks(player: Player, clicks: Clicks, name: StallName): Command[] {
+/** What the player starts a stall with, or null if they have nothing for it. */
+type StallSource =
+  | { readonly kind: "item"; readonly item: StallItem }
+  | { readonly kind: "shield"; readonly shield: StallShield }
+  | { readonly kind: "worn-cape" }
+  | { readonly kind: "carried-cape"; readonly cape: GearKind }
+  | { readonly kind: "emote" };
+
+// the stalls the emotes tab plays without an item
+const EMOTE_STALLS: ReadonlySet<StallName> = new Set(["uri-emote"]);
+
+function stallSource(player: Player, name: StallName): StallSource | null {
   const item = STALL_ITEMS.find((kind) => ITEM_STALLS[kind].stall === name);
   if (item !== undefined && player.inventory.count(item) > 0) {
-    return clicks[ITEM_STALLS[item].option](item);
+    return { kind: "item", item };
   }
   const shield = STALL_SHIELDS.find((kind) => SHIELD_STALLS[kind] === name);
   if (shield !== undefined && player.inventory.count(shield) > 0) {
-    return clicks.wield(shield);
+    return { kind: "shield", shield };
   }
   const cape = Object.entries(CAPE_STALLS).find(([, stall]) => stall === name)?.[0] as GearKind | undefined;
   if (cape !== undefined && player.equipment.get("cape")?.kind === cape) {
-    return [clicks.capeEmote()];
+    return { kind: "worn-cape" };
   }
   if (cape !== undefined && player.inventory.count(cape) > 0) {
-    return [...clicks.wield(cape), clicks.capeEmote()];
+    return { kind: "carried-cape", cape };
   }
-  return [clicks.stall(name)];
+  return EMOTE_STALLS.has(name) ? { kind: "emote" } : null;
+}
+
+/** Returns whether the player has what the stall needs: its item carried or worn, or an emote that needs none. */
+export function canStall(player: Player, name: StallName): boolean {
+  return stallSource(player, name) !== null;
+}
+
+/**
+ * Returns the clicks that start the stall with the player's own item: a stall item's option, a shield's Wield, or a
+ * cape's emote, wearing the cape first if it's carried. An emote stall clicks its emote. Returns null without the item.
+ */
+export function stallClicks(player: Player, clicks: Clicks, name: StallName): Command[] | null {
+  const source = stallSource(player, name);
+  switch (source?.kind) {
+    case "item":
+      return clicks[ITEM_STALLS[source.item].option](source.item);
+    case "shield":
+      return clicks.wield(source.shield);
+    case "worn-cape":
+      return [clicks.capeEmote()];
+    case "carried-cape":
+      return [...clicks.wield(source.cape), clicks.capeEmote()];
+    case "emote":
+      return [clicks.uriTransform()];
+    default:
+      return null;
+  }
 }
