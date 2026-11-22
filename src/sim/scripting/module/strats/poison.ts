@@ -174,3 +174,13 @@ function countHits(count: Counted, view: HealerView, tick: number): void {
   count.view = view;
   count.tick = tick;
 }
+
+/** Returns whether the healer outlives the tick on its poison alone, with regeneration, from the health bar by default. */
+export function outlivesPoison(
+  healer: HealerView,
+  now: number,
+  tick: number,
+  estimate: PoisonEstimate = poisonEstimate(healer),
+): boolean {
+  return !healer.dying && deathTick(estimate, now, (t) => regenOn(healer, t)) > tick;
+}

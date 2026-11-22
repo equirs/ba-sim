@@ -42,10 +42,10 @@ describe("presets", () => {
   });
 
   it("play chosen parameters over the defaults", () => {
-    const sixty = preset("60s", 6);
+    const fiftySeven = preset("57s", 6);
     const options = { ...OPTIONS, wave: 6 };
-    const perfect = recordWave(options, presetWave(sixty));
-    const late = recordWave(options, presetWave(sixty, { params: { defender: { stockClick: 1.2 } } }));
+    const perfect = recordWave(options, presetWave(fiftySeven));
+    const late = recordWave(options, presetWave(fiftySeven, { params: { defender: { stockClick: 1.2 } } }));
     // the first click other than the horn's call is the stock
     const firstClick = (recording: typeof perfect) =>
       Math.min(

@@ -1,16 +1,30 @@
-import { chebyshev, healerScript, sameTile, tile, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
+import {
+  chebyshev,
+  healerScript,
+  sameTile,
+  tile,
+  type HealerApi,
+  type HealerView,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
 import {
   destroyOtherFood,
+  eachTick,
   feedUpTo,
   foodsEaten,
   killLeftovers,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
+  outlivesPoison,
+  poisonTracker,
   soonest,
+  type PoisonTracker,
 } from "ba-sim/strats";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 
-const BESIDE_NORTH_FOOD = tile(46, 36);
+// after the first stock. The 6s takes several foods here even when the defender lures it a tick late (user)
+const RUN_UP = tile(46, 37);
 // body blocks the 42s healer here, once the defender steps out to repair
 const BLOCK_TILE = tile(46, 39);
 const SPAWN_APPROACH = tile(45, 41);
@@ -46,6 +60,13 @@ const LATE_SPAWN_REACH = 2;
 const LATE_SPAWN_STEP_CLICK = 53.4;
 const LATE_SPAWN_SECOND_CLICK = 55.2;
 const LATE_SPAWN_SPAM_TILE = tile(45, 42);
+const RP_HEALERS = [EIGHTEEN_SECOND, TWENTY_FOUR_SECOND];
+// a poison hit past 60.0, since one red usually kills a healer that only just outlives it
+const RP_DEATH_AFTER = Math.round(60.0 / TICK) + 5;
+// how many tiles an rp may add to the run to the block
+const RP_DETOUR = 1;
+// the last rp click, which leaves time to reach the block for the 42s
+const RP_CUTOFF = 44.4;
 
 // the last time the player can click to leave and still reach the dispenser by the latest arrival, at 2 tiles a tick
 function leaveForRestockBy(h: HealerApi): number {
@@ -111,9 +132,7 @@ function* feedSixAndTwelve(h: HealerApi, sixFoods: number, leaveBy: () => number
 function* feedFirstCall(h: HealerApi): ScriptSteps {
   const tofu = (yield* h.hearCall()) === "poisoned-tofu";
   const sixFoods = tofu ? TOFU_SIX_SECOND_FOODS : SIX_SECOND_FOODS;
-  yield* h.send(h.clicks.walk(BESIDE_NORTH_FOOD));
-  yield* h.waitUntilTime(9.0);
-  yield* h.send(h.clicks.walk(BLOCK_TILE));
+  yield* h.send(h.clicks.walk(RUN_UP));
   yield* h.waitUntilTime(10.2);
   // with tofu all 4 go on at once, which still leaves time to reach the 12s for its 5 (user)
   yield* feedUpTo(h, SIX_SECOND, tofu ? TOFU_SIX_SECOND_FOODS : 2, tofu ? SIX_SECOND_LAST_CLICK : 12.0);
@@ -174,7 +193,35 @@ function* feedTwentyFourSecond(h: HealerApi, sixFoods: number): ScriptSteps {
   yield* feedUpTo(h, TWENTY_FOUR_SECOND, TWENTY_FOUR_SECOND_FOODS - first, leaveBy);
 }
 
-function* returnWithSecondCall(h: HealerApi): ScriptSteps {
+// an 18s or 24s that outlives RP_DEATH_AFTER on its poison and adds at most RP_DETOUR tiles to the run to the block
+function rpInReach(h: HealerApi, tracker: PoisonTracker): HealerView | undefined {
+  // eachTick updates the tracker after the steps, so it lags a tick here
+  tracker.update(h.game.tick, h.game.healers);
+  const me = h.me.position;
+  const direct = chebyshev(me, BLOCK_TILE);
+  return h.game.healers.find(
+    (healer) =>
+      RP_HEALERS.includes(healer.id) &&
+      outlivesPoison(healer, h.game.tick, RP_DEATH_AFTER, tracker.estimate(healer)) &&
+      chebyshev(me, healer.position) + chebyshev(healer.position, BLOCK_TILE) - direct <= RP_DETOUR,
+  );
+}
+
+// feeds an rp close to the run to the block, then runs on
+function* rpOnTheWay(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
+  while (h.time < RP_CUTOFF - TICK / 2 && h.ticksToArrive() > 0) {
+    const rp = rpInReach(h, tracker);
+    if (rp === undefined) {
+      yield* h.wait();
+      continue;
+    }
+    h.note("rp on the way to the block");
+    yield* feedUpTo(h, rp.id, 1, RP_CUTOFF);
+    yield* h.send(h.clicks.walk(BLOCK_TILE));
+  }
+}
+
+function* returnWithSecondCall(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   yield* h.waitUntilTime(30.6);
   yield* destroyOtherFood(h);
@@ -182,6 +229,7 @@ function* returnWithSecondCall(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.walk(NORTH_OF_BLOCK));
   yield* h.waitUntilTime(40.2);
   yield* h.send(h.clicks.walk(BLOCK_TILE));
+  yield* rpOnTheWay(h, tracker);
 }
 
 // Keeps walking to the block, since an earlier click would aim at the 42s's tile and arrive later. A click with a tick of
@@ -237,6 +285,15 @@ function* killLastHealers(h: HealerApi): ScriptSteps {
   yield* onTime ? spamLastHealers(h) : spamLateHealers(h);
 }
 
+function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
+  yield* stockFirstCall(h);
+  yield* feedFirstCall(h);
+  callRp(h);
+  yield* returnWithSecondCall(h, tracker);
+  yield* killLastHealers(h);
+  yield* killLeftovers(h);
+}
+
 /**
  * The healer's half of the 60s wave 6, with the code 3(18)-5-3-4 // 0-0-0-0-10-12, or 4-5-3-4 with a tofu first call. Two takes and a Stock-Up leave 15 of
  * the first call. Three takes and a Stock-Up leave at least 22 of the second, with other food for rps after the call
@@ -249,11 +306,7 @@ export default healerScript({
   waves: [6],
   *run(h) {
     h.keepCalling();
-    yield* stockFirstCall(h);
-    yield* feedFirstCall(h);
-    callRp(h);
-    yield* returnWithSecondCall(h);
-    yield* killLastHealers(h);
-    yield* killLeftovers(h);
+    const tracker = poisonTracker();
+    yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), playWave(h, tracker));
   },
 });

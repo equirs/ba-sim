@@ -2,9 +2,9 @@ import { defenderScript, sameTile, tile, type DefenderApi, type Food, type Runne
 import {
   cannonReady,
   hideFromHealerSpawn,
+  PERFECT_STOCK_CLICK,
   runnerShotCalled,
   runnerTarget,
-  STOCK_CLICK,
   strayToShoot,
 } from "ba-sim/strats";
 import {
@@ -78,10 +78,9 @@ export default defenderScript({
   name: "60s",
   role: "defender",
   waves: [6],
-  params: { stockClick: STOCK_CLICK },
-  *run(d, { stockClick }) {
+  *run(d) {
     d.keepCalling();
-    yield* d.waitUntilTime(stockClick);
+    yield* d.waitUntilTime(PERFECT_STOCK_CLICK);
     yield* d.stock();
     const firstCall = yield* d.hearCall();
     yield* d.walkTo(WALL_APPROACH);
@@ -156,7 +155,8 @@ function* waitAndRepairNorth(d: DefenderApi, firstCall: Food): ScriptSteps {
   d.note("repaired on the north food");
 }
 
-// wait for the player healer to get into position next to the 42. Only then can you step out.
+// wait for the player healer to get into position next to the 42 and land a food on it. Only then can you step out.
+// a human healer clicks the 42 after arriving, so their arrival is too early
 // if no 42, then it doesn't matter, just step out.
 function fortyTwoIsBlocked(d: DefenderApi): boolean {
   const healer = d.game.healers.find(({ id }) => id === FORTY_TWO_SECOND_ID);
@@ -165,7 +165,7 @@ function fortyTwoIsBlocked(d: DefenderApi): boolean {
   }
   const onBlock = d.game.players("healer").some(({ position }) => sameTile(position, HEALER_BLOCK));
   const chasing = healer.target?.kind === "player" && sameTile(healer.target.position, d.me.position);
-  return onBlock && (!chasing || sameTile(healer.position, BLOCKED_SPOT));
+  return onBlock && healer.foodsEaten > 0 && (!chasing || sameTile(healer.position, BLOCKED_SPOT));
 }
 
 // if an early runner crashed beforehand and will eat later than other runners, it won't insta-retarget on the multi.
