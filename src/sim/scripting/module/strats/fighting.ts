@@ -72,6 +72,11 @@ export interface FightPlan {
   readonly skip?: (npc: CombatNpcView) => boolean;
   /** Returns the loadout to wear while nothing is up to fight, so the next attack needs no switch (e.g. `clawsBefore`). */
   readonly ready?: () => Loadout;
+  /**
+   * Tags the npcs this holds for with one bow attack each before anything else, while no player has hit them, e.g.
+   * fresh fighters, so they come to the player.
+   */
+  readonly tagFresh?: (npc: CombatNpcView) => boolean;
 }
 
 function wieldAll(a: PlayerApi, ...kinds: ItemKind[]): Command[] {
@@ -99,6 +104,15 @@ export function* readyLoadout(a: PlayerApi, loadout: Loadout): ScriptSteps {
   if (clicks.length > 0) {
     yield* a.send(...clicks);
   }
+}
+
+/**
+ * Wields the bow loadout with the called arrows once a style is heard, or with none by the time given, e.g. on the run-up
+ * so the first attack needs no switch.
+ */
+export function* readyArrows(a: PlayerApi, by: number): ScriptSteps {
+  yield* a.waitUntil(() => heardStyle(a) !== null || a.time >= by, Infinity);
+  yield* readyLoadout(a, "bow");
 }
 
 // a fighter or ranger spawns every 6 seconds
@@ -327,9 +341,15 @@ export function* darkBowLastRanger(a: PlayerApi, spawnTime: number): ScriptSteps
 /** Fights fighters and rangers with real attacks, by the plan. */
 export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptSteps {
   const { done = () => false, home } = plan;
+  const tagged = new Set<string>();
+  const fresh = () => freshToTag(a, plan, tagged);
   while (!done()) {
+    const toTag = fresh();
     const npc = nextTarget(a, plan);
-    if (npc === undefined) {
+    if (toTag !== undefined) {
+      tagged.add(npcKey(toTag));
+      yield* attackOnce(a, toTag, { loadout: bowFor(a, toTag) });
+    } else if (npc === undefined) {
       const walkHome = home !== undefined && a.me.idle && !sameTile(a.me.position, home);
       const clicks = [
         ...(plan.ready === undefined ? [] : switchTo(a, plan.ready())),
@@ -337,9 +357,27 @@ export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptStep
       ];
       yield* clicks.length > 0 ? a.send(...clicks) : a.wait();
     } else {
-      yield* fightOne(a, npc, fightFor(a, npc, plan));
+      const fight = fightFor(a, npc, plan);
+      yield* fightOne(a, npc, { ...fight, done: () => fight.done!() || fresh() !== undefined });
     }
   }
+}
+
+function npcKey({ kind, id }: CombatNpcView): string {
+  return `${kind} ${id}`;
+}
+
+// a fresh npc the plan tags that no player has hit and this fight hasn't tagged, within reach
+function freshToTag(a: PlayerApi, plan: FightPlan, tagged: ReadonlySet<string>): CombatNpcView | undefined {
+  const { tagFresh, chase = true } = plan;
+  return a.game.combatNpcs.find(
+    (npc) =>
+      !npc.dying &&
+      (tagFresh?.(npc) ?? false) &&
+      npc.hitsplats.length === 0 &&
+      !tagged.has(npcKey(npc)) &&
+      (chase || distanceTo(a, npc) <= BOW_RANGE),
+  );
 }
 
 // how the plan fights the npc, until it's done or a preferred kind is up

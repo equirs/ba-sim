@@ -1,5 +1,4 @@
 import type { Preset } from "../sim/scripting/preset";
-import { EAST_OF_TRAP } from "../sim/scripting/module/tiles";
 import type { ScriptInfo } from "../sim/scripting/script-info";
 import callerAttacker from "./caller-attacker";
 import callerCollector from "./caller-collector";
@@ -40,9 +39,11 @@ import waveFour2a from "./w4-2a";
 import waveFourColl from "./w4-coll";
 import waveFourHealer from "./w4-healer";
 import waveFourDef from "./w4-def";
-import attackerBlockingLastWest from "./w5-block-last-west";
-import capeWaveFive from "./w5-cape-45s";
-import mainStallingWithCape from "./w5-cape-main";
+import capeSecondAttacker from "./w5-cape-2a";
+import capeCollector from "./w5-cape-coll";
+import capeWaveFive from "./w5-cape-def";
+import capeHealer from "./w5-cape-healer";
+import capeMain from "./w5-cape-main";
 import waveSixFiftySeven from "./w6-57s";
 import fiftySevenCollector from "./w6-57s-collector";
 import fiftySevenHealer from "./w6-57s-healer";
@@ -150,14 +151,14 @@ export const PRESETS: readonly Preset[] = [
     },
   },
   {
-    name: "Cape 45s",
+    name: "Cape",
     wave: 5,
     scrollOrder: "AAHCD",
     seats: {
-      "main attacker": { script: mainStallingWithCape },
-      "2nd attacker": { script: attackerBlockingLastWest },
-      healer: { script: callerHealer },
-      collector: { script: collectorWaiting, params: { at: EAST_OF_TRAP } },
+      "main attacker": { script: capeMain },
+      "2nd attacker": { script: capeSecondAttacker },
+      healer: { script: capeHealer },
+      collector: { script: capeCollector },
       defender: { script: capeWaveFive },
     },
   },

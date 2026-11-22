@@ -17,6 +17,8 @@ const SOUTH_FOOD = tile(40, 44);
 const NORTH_FOOD = tile(40, 41);
 // the latest click onto the trap food depends on how far this is from it
 const WAITING_TILE = tile(EAST_TRAP.x - 1, 41);
+// clicking from the waiting tile onto the trap food any later lets a second east runner eat it first
+const TRAP_FOOD_CLICK = 31.2;
 
 // beside the trap food, where a first east or west runner gets bumped instead of crashing (user)
 const BESIDE_TRAP_FOOD = tile(NORTH_WEST_OF_TRAP.x - 1, NORTH_WEST_OF_TRAP.y);
@@ -32,15 +34,14 @@ const COLLECTOR_BLOCKING = 15;
  * bad trail and the Henke mainstack. With the collector blocking west runners, it waits beside the trap food, stands on
  * it once a runner dies, and steps off for a multikill at 36.0. Without one, it plays the solo strat used in leeches:
  * a reaction to the first runner, food for the next two, a spawn block until 26.4, then the trap food until the
- * multikill. Clicking from the waiting tile onto the trap food later than 31.2 lets a second east runner eat it first.
+ * multikill.
  */
 export default defenderScript({
   id: "w4-def",
   name: "Standard",
   role: "defender",
   waves: [4],
-  params: { trapFoodClick: { kind: "seconds", label: "Solo trap food click", default: 31.2 } },
-  *run(d, { trapFoodClick }) {
+  *run(d) {
     d.keepCalling();
     yield* trapFoodSetUp(d);
     if (collectorBlocks(d)) {
@@ -48,7 +49,7 @@ export default defenderScript({
       yield* withCollector(d);
     } else {
       yield* henkeMainstack(d, () => firstReaction(d));
-      yield* solo(d, trapFoodClick);
+      yield* solo(d);
     }
   },
 });
@@ -68,7 +69,7 @@ function* withCollector(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(EAST_OF_TRAP);
 }
 
-function* solo(d: DefenderApi, trapFoodClick: number): ScriptSteps {
+function* solo(d: DefenderApi): ScriptSteps {
   const first = yield* d.firstMovementOf(1);
   if (first === "west") {
     yield* recoverWestRunner(d);
@@ -81,7 +82,7 @@ function* solo(d: DefenderApi, trapFoodClick: number): ScriptSteps {
   d.note("blocking the spawn");
   yield* d.waitUntilTime(26.4);
   yield* d.walkTo(WAITING_TILE);
-  yield* d.waitUntilTime(trapFoodClick);
+  yield* d.waitUntilTime(TRAP_FOOD_CLICK);
   // a walk, as with shift-click, since a left-click on the food would take it
   yield* d.walkTo(NORTH_WEST_OF_TRAP);
   yield* d.waitUntilTime(MULTIKILL);

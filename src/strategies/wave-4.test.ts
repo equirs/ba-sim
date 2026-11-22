@@ -51,19 +51,6 @@ describe("solo wave 4", () => {
       42,
     );
   });
-
-  it("lets a second east runner eat the trap food first when clicking onto it at 32.4", () => {
-    expect(
-      seconds(
-        play({ wave: 4, scripts: { defender: scriptOf(soloWaveFour, { trapFoodClick: 32.4 }) }, depth: 1 }, [
-          "e",
-          "e",
-          "s",
-          "s",
-        ]).allDeadTick,
-      ),
-    ).toBeGreaterThan(42);
-  });
 });
 
 describe("standard wave 4", () => {

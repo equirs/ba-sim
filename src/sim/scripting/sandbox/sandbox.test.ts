@@ -210,7 +210,7 @@ describe("sandbox", () => {
   });
 
   it.each([
-    ["w5-cape-45s", 5],
+    ["w5-cape-def", 5],
     ["w6-60s", 6],
     ["w10-tordont-reg", 10],
   ] as const)("plays a copy of %s, helpers and all, as the built-in script does", async (id, wave) => {

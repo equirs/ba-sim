@@ -5,6 +5,7 @@
  */
 
 export * from "./strats/healers";
+export * from "./strats/healer-codes";
 export * from "./strats/mid-start";
 export * from "./strats/tordont";
 export * from "./strats/attacking";

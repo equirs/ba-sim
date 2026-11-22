@@ -5,7 +5,7 @@ import { presetWave } from "./preset";
 import { recordedCommands, recordWave } from "./scripted-game";
 
 const OPTIONS = { wave: 5, seed: 1, hammerEquipped: true, defenderLevel: 5, runnerMovements: [] };
-const CAPE = preset("Cape 45s");
+const CAPE = preset("Cape");
 
 describe("presets", () => {
   it.each(PRESETS.map((p) => [p.name, p] as const))("fill each seat with a script for its role (%s)", (_, p) => {
@@ -42,8 +42,10 @@ describe("presets", () => {
   });
 
   it("play chosen parameters over the defaults", () => {
-    const perfect = recordWave(OPTIONS, presetWave(CAPE));
-    const late = recordWave(OPTIONS, presetWave(CAPE, { params: { defender: { stockClick: 1.2 } } }));
+    const sixty = preset("60s", 6);
+    const options = { ...OPTIONS, wave: 6 };
+    const perfect = recordWave(options, presetWave(sixty));
+    const late = recordWave(options, presetWave(sixty, { params: { defender: { stockClick: 1.2 } } }));
     // the first click other than the horn's call is the stock
     const firstClick = (recording: typeof perfect) =>
       Math.min(

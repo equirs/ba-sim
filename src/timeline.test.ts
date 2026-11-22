@@ -10,6 +10,8 @@ import { preset } from "./strategies/catalog";
 import { Timeline } from "./timeline";
 
 const OPTIONS = { wave: 2, seed: 7, hammerEquipped: true, defenderLevel: 5, runnerMovements: [] };
+// the cape's attackers fight, and the wave ends once its healers die
+const CAPE_OPTIONS = { ...OPTIONS, wave: 5, runnerMovements: ["s", "s", "s", "s", "w"], spawnCombatNpcs: true };
 
 function stepTo(timeline: Timeline, tick: number): void {
   while (timeline.game.ticks < tick) {
@@ -90,14 +92,14 @@ describe("Timeline", () => {
   });
 
   it("plays a script's recording as the recorded future, teammates included", () => {
-    const options = { ...OPTIONS, wave: 5, runnerMovements: ["s", "s", "s", "s", "w"] };
-    const wave = presetWave(preset("Cape 45s"));
+    const options = { ...CAPE_OPTIONS };
+    const wave = presetWave(preset("Cape"));
     const recording = recordWave(options, wave);
     const timeline = new Timeline(options);
     expect(timeline.restart(options, wave)).toEqual(recording);
     expect(timeline.latestTick).toBe(recording.ticks);
     timeline.seek(recording.ticks);
-    expect(timeline.game.runners.allDeadTick).toBe(recording.ticks);
+    expect(timeline.game.waveEndTick).toBe(recording.ticks);
     expect(timeline.game.participants.map(({ role, scroller }) => [role, scroller])).toEqual([
       ["defender", false],
       ["attacker", true],
@@ -111,7 +113,7 @@ describe("Timeline", () => {
     const options = { ...OPTIONS, wave: 5, runnerMovements: ["s", "s", "s", "s", "w"] };
     const timeline = new Timeline(options);
     expect(timeline.allRunnersDead).toBe(false);
-    timeline.restart(options, presetWave(preset("Cape 45s")));
+    timeline.restart(options, presetWave(preset("Cape")));
     expect(timeline.allRunnersDead).toBe(true);
     timeline.seek(0);
     expect(timeline.allRunnersDead).toBe(true);
@@ -150,7 +152,7 @@ describe("Timeline", () => {
   it("keeps a script's clicks from before you take over its seat", () => {
     const options = { ...OPTIONS, wave: 5, runnerMovements: ["s", "s", "s", "s", "w"] };
     const timeline = new Timeline(options);
-    timeline.restart(options, presetWave(preset("Cape 45s")));
+    timeline.restart(options, presetWave(preset("Cape")));
     stepTo(timeline, 30);
     const before = snapshot(timeline.game);
     timeline.push({ type: "walk", target: tile(36, 30) });
@@ -176,14 +178,13 @@ describe("Timeline", () => {
   });
 
   it("keeps a seat's script when its input is dropped by a rewind", () => {
-    const options = { ...OPTIONS, wave: 5, runnerMovements: ["s", "s", "s", "s", "w"] };
-    const timeline = new Timeline(options);
-    const recording = timeline.restart(options, presetWave(preset("Cape 45s")))!;
+    const timeline = new Timeline(CAPE_OPTIONS);
+    const recording = timeline.restart(CAPE_OPTIONS, presetWave(preset("Cape")))!;
     stepTo(timeline, 30);
     timeline.push({ type: "walk", target: tile(36, 30) });
     timeline.seek(0);
     timeline.seek(recording.ticks);
-    expect(timeline.game.runners.allDeadTick).toBe(recording.ticks);
+    expect(timeline.game.waveEndTick).toBe(recording.ticks);
   });
 
   it("seats an idle player in every slot of the scroll order", () => {
