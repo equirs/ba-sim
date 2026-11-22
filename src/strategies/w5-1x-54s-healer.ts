@@ -1,14 +1,26 @@
-import { chebyshev, healerScript, sameTile, tile, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
+  chebyshev,
+  healerScript,
+  sameTile,
+  tile,
+  type HealerApi,
+  type HealerView,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
+import {
+  feedEstimate,
   foodsEaten,
   isLiving,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
   livingHealer,
+  poisonEstimate,
+  poisonHit,
   soonest,
   waitOffRunnerPaths,
 } from "ba-sim/strats";
-import { EAST_LAUNCHER, HEALER_DISPENSER } from "ba-sim/tiles";
+import { HEALER_DISPENSER } from "ba-sim/tiles";
 
 const NORTH_EAST_OF_TRAP = tile(46, 36);
 const SPAWN_APPROACH = tile(45, 41);
@@ -28,6 +40,14 @@ interface Schedule {
   readonly times: readonly number[];
   readonly deadline: number;
 }
+
+const FIFTY_ONE = Math.round(51.0 / TICK);
+// the health bar only estimates hitpoints, so a death predicted this close to 51.0 might come after it
+const DEATH_MARGIN = 2;
+// ticks before the last click to decide, since a healer walking away can push the click back fast
+const DECIDE_EARLY = 3;
+// how far ahead a healer's death is played out
+const MOST_TICKS = 100;
 
 const SIX_SECOND_ID = 1;
 const SIX_SECOND_TIMES = [10.2, 11.4];
@@ -63,24 +83,75 @@ function heardFiftyOne(h: HealerApi): boolean {
   return h.chatMessages.some(({ text }) => /^51p$/i.test(text));
 }
 
-// of the 18s and 24s, the one farther from the east cannon, since its reds hit the nearest healer
-function fartherFromCannon(h: HealerApi): number | undefined {
-  const living = [EIGHTEEN_SECOND_ID, TWENTY_FOUR_SECOND_ID].flatMap((id) => livingHealer(h, id) ?? []);
-  const distance = (id: number) => chebyshev(livingHealer(h, id)!.position, EAST_LAUNCHER);
-  return living.map(({ id }) => id).sort((a, b) => distance(b) - distance(a))[0];
+// the healer's death tick, played from its health bar with its poison, the eggs flying at it, and a food landing on
+// `fedOn` if given
+function deathOf(healer: HealerView, now: number, fedOn?: number): number {
+  const played = poisonEstimate(healer);
+  for (let tick = now + 1; tick <= now + MOST_TICKS; tick++) {
+    if (tick === fedOn) {
+      feedEstimate(played, tick);
+    }
+    poisonHit(played, tick);
+    played.hitpoints -= healer.eggHits
+      .filter(({ landsOn }) => landsOn === tick)
+      .reduce((sum, { damage }) => sum + damage, 0);
+    if (played.hitpoints <= 0) {
+      return tick;
+    }
+  }
+  return Infinity;
 }
 
-// After a 51p call, the 36s's last food goes to the 18s or 24s that the reds won't hit, while the reds speed up the 36s
-// (user).
+// the last tick to click a food on the healer that still kills it by 51.0, allowing for the run to it, or null
+function lastClickForFiftyOne(h: HealerApi, healer: HealerView, now: number): number | null {
+  const run = Math.ceil(chebyshev(h.me.position, healer.position) / 2) + 1;
+  for (let fedOn = FIFTY_ONE; fedOn > now + run; fedOn--) {
+    if (deathOf(healer, now, fedOn) <= FIFTY_ONE) {
+      return fedOn - run;
+    }
+  }
+  return null;
+}
+
+// After a 51p, the 36s's last food goes to the 18s or 24s that would otherwise outlive 51.0, while the reds speed up
+// the 36s. The reds can still hit either, so it waits until shortly before the latest click that still works, or for
+// the reds to run out, and the eggs in flight by then show which one needs it (user). When no food can make 51.0, the
+// one living longest gets it for the 54.0, and with neither outliving 51.0, the 36s does.
+function* lastFoodForFiftyOne(h: HealerApi, thirtySix: number): ScriptSteps {
+  for (;;) {
+    const now = h.game.tick;
+    const deaths = [EIGHTEEN_SECOND_ID, TWENTY_FOUR_SECOND_ID]
+      .flatMap((id) => livingHealer(h, id) ?? [])
+      .map((healer) => ({ healer, death: deathOf(healer, now) }));
+    const needing = deaths
+      .filter(({ death }) => death > FIFTY_ONE - DEATH_MARGIN)
+      .flatMap(({ healer, death }) => {
+        const lastClick = lastClickForFiftyOne(h, healer, now);
+        return lastClick === null ? [] : [{ healer, death, lastClick }];
+      })
+      // the one that would live longest needs it most, since one only just within the margin likely dies in time
+      .sort((a, b) => b.death - a.death);
+    const first = needing[0];
+    if (first === undefined) {
+      // no food makes 51.0 now, so it goes to the one that would live longest, for the 54.0, if either outlives 51.0
+      const latest = deaths.filter(({ death }) => death > FIFTY_ONE).sort((a, b) => b.death - a.death)[0];
+      yield* h.feed(latest?.healer.id ?? thirtySix);
+      return;
+    }
+    if (h.game.eggsLoaded("red") === 0 || now >= first.lastClick - DECIDE_EARLY) {
+      h.note("gave the 36s's last food to the 18s or 24s for the 51p");
+      yield* h.feed(first.healer.id);
+      return;
+    }
+    yield* h.wait();
+  }
+}
+
 function* feedTheThirtySix(h: HealerApi): ScriptSteps {
   const foods = THIRTY_SIX_SECOND.slice(0, h.me.count(yield* h.hearCall()));
   for (const [index, [time, healer]] of foods.entries()) {
     yield* h.waitUntilTime(time);
-    const diverted = index === foods.length - 1 && heardFiftyOne(h) ? fartherFromCannon(h) : undefined;
-    if (diverted !== undefined) {
-      h.note("gave the 36s's last food to the 18s or 24s for the 51p");
-    }
-    yield* h.feed(diverted ?? healer);
+    yield* index === foods.length - 1 && heardFiftyOne(h) ? lastFoodForFiftyOne(h, healer) : h.feed(healer);
   }
 }
 
