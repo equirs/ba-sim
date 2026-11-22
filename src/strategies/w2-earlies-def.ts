@@ -15,7 +15,7 @@ const HIDE_FROM_THE_6S = tile(37, 29);
 const LEAVE_HIDING = tile(37, 33);
 const NORTH_OF_HAMMER = tile(HAMMER_SPAWN.x, HAMMER_SPAWN.y + 2);
 const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
-const SOUTH_OF_CANNON_PLATFORM = tile(36, 29);
+const SOUTH_OF_CANNON_PLATFORM = tile(37, 29);
 const EAST_OF_SHIR_MAINSTACK = tile(SHIR_MAINSTACK.x + 1, SHIR_MAINSTACK.y);
 // 2 south of the trap food, in the way of runners crashing north
 const CRASH_BLOCK = tile(44, 32);
