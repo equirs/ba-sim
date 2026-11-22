@@ -20,6 +20,7 @@ import { DefenderApi } from "./defender-api";
 import type { TeamMember } from "./game-view";
 import { HealerApi } from "./healer-api";
 import { PlayerApi, type ScriptNote } from "./player-api";
+import { PenanceViews } from "./penance-views";
 import { ScriptRunner, type RoleScript, type ScriptSteps } from "./script";
 import type { LineTrace } from "./line-trace";
 import type { ScriptFailure } from "./script-failure";
@@ -115,6 +116,8 @@ export class ScriptedGame {
   private readonly stopped: { readonly seat: Seat; readonly script: ScriptRunner }[] = [];
   // whether a script in a healer seat has held poison, from when the penance healers count toward clearing the wave
   private poisoning = false;
+  // the penance views the scripts share between two ticks
+  private readonly penance = new PenanceViews();
 
   /** Seats a player in every seat of the scroll order, the defender first, then the rest in slot order. */
   constructor(
@@ -148,7 +151,7 @@ export class ScriptedGame {
     const team = seats.map((seat) => this.teamMember(seat));
     for (const seated of this.players) {
       const me = team.find(({ player }) => player === seated.player)!;
-      seated.script = startScript(playOf(seated.seat), apiFor(this.game, me, team));
+      seated.script = startScript(playOf(seated.seat), apiFor(this.game, me, team, this.penance));
     }
     this.runScripts();
   }
@@ -256,6 +259,7 @@ export class ScriptedGame {
 
   // scripts see the game between ticks, as a person would before clicking
   private runScripts(): void {
+    this.penance.clear();
     for (const { input, script } of this.players) {
       script?.next().forEach((command) => input.push(command));
     }
@@ -300,11 +304,11 @@ export class ScriptedGame {
   }
 }
 
-function apiFor(game: Game, me: TeamMember, team: readonly TeamMember[]): PlayerApi {
+function apiFor(game: Game, me: TeamMember, team: readonly TeamMember[], penance: PenanceViews): PlayerApi {
   if (me.role === "defender") {
-    return new DefenderApi(game, me, team);
+    return new DefenderApi(game, me, team, penance);
   }
-  return me.role === "healer" ? new HealerApi(game, me, team) : new PlayerApi(game, me, team);
+  return me.role === "healer" ? new HealerApi(game, me, team, penance) : new PlayerApi(game, me, team, penance);
 }
 
 // a seat without a script or a controller stands still and calls, as any teammate would

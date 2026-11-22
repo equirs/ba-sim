@@ -33,6 +33,12 @@ describe("sweep", () => {
     expect(results).toEqual(results.map(({ movements }) => play(options, movements)));
     expect(new Set(results.map(({ usedMovements }) => usedMovements.join())).size).toBeLessThan(results.length);
   });
+
+  it("splits into the permutations each prefix starts, in the same order", () => {
+    const options = { wave: 1, scripts: { defender: scriptOf(waveOneDefBlock) }, depth: 1 };
+    const parts = permutations(1, 1).flatMap((prefix) => sweep({ ...options, prefix }));
+    expect(parts).toEqual(sweep(options));
+  });
 });
 
 describe("scripts", () => {

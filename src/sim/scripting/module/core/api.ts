@@ -113,7 +113,7 @@ export interface GameView {
    * const westRunners = d.game.runners.filter((runner) => runner.freeMovements[0] === "west");
    * ```
    */
-  readonly runners: RunnerView[];
+  readonly runners: readonly RunnerView[];
   /**
    * Returns the runner that spawned nth, from 1, even after it has left the arena.
    *
@@ -134,9 +134,9 @@ export interface GameView {
    * const unpoisoned = d.game.healers.filter((healer) => healer.poisonDamage === 0);
    * ```
    */
-  readonly healers: HealerView[];
+  readonly healers: readonly HealerView[];
   /** The fighters and rangers on the floor, dying ones included. */
-  readonly combatNpcs: CombatNpcView[];
+  readonly combatNpcs: readonly CombatNpcView[];
   /** How many fighters and rangers are still to spawn. */
   readonly combatNpcsToSpawn: number;
   readonly healersKilled: number;

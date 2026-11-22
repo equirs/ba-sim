@@ -18,6 +18,7 @@ import { stallClicks } from "./stall-clicks";
 import type { LineWait } from "./line-trace";
 import { markChange, type MarkChange } from "./script-marks";
 import { GameView, PlayerView, type TeamMember } from "./game-view";
+import type { PenanceViews } from "./penance-views";
 
 export interface ScriptNote {
   readonly label: string;
@@ -54,13 +55,13 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   // messages the script typed, which go out with its next commands
   #typed: Command[] = [];
 
-  /** Takes the team in slot order. */
-  constructor(game: Game, me: TeamMember, team: readonly TeamMember[]) {
+  /** Takes the team in slot order, and penance views shared with the other seats' scripts, if any. */
+  constructor(game: Game, me: TeamMember, team: readonly TeamMember[], penance: PenanceViews | null = null) {
     this.#game = game;
     this.#player = me.player;
     this.#role = me.role;
     this.#team = team;
-    this.game = new GameView(game, team, me.player);
+    this.game = new GameView(game, team, me.player, penance);
     this.me = new PlayerView(game, me.player, me.slot);
     this.clicks = new Clicks(me.player);
   }

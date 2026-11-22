@@ -1,32 +1,21 @@
-import { penanceStep } from "../penance-step";
 import type { EggColor } from "../cannon/cannon";
 import type { CombatNpcView } from "./module/core/api";
 import type { TrapName } from "../commands";
 import type { Game, Role } from "../game";
-import type { GroundItem } from "../ground-items";
-import type { Healer, HealerTarget } from "../healers/healer";
 import type { Hit } from "../hits";
-import { nextDestination } from "../healers/healer-ai";
 import type { ItemKind, WeaponKind } from "../items";
 import { npcCanSee } from "../map/line-of-sight";
 import type { Player } from "../player";
-import type { Runner } from "../runners/runner";
 import { waveSeconds } from "../schedule";
 import type { StallName } from "../stalls";
 import { canStall } from "./stall-clicks";
 import type { Slot } from "../scroll-order";
 import type { Trap } from "../trap";
-import { tile, type Tile } from "../tile";
+import type { Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
-import type {
-  HealerTargetView,
-  HealerView,
-  HitsplatView,
-  ItemView,
-  RunnerView,
-  TeammateView,
-  TrapView,
-} from "./module/core/api";
+import type { PenanceViews, Views } from "./penance-views";
+import { copyTile, viewHealer, viewItem, viewRunner } from "./penance-view-builders";
+import type { HealerView, HitsplatView, ItemView, RunnerView, TeammateView, TrapView } from "./module/core/api";
 
 /** A player in the scroll order. */
 export interface TeamMember {
@@ -43,12 +32,27 @@ export class GameView implements BaSim.GameView {
   readonly #team: readonly TeamMember[];
 
   readonly #viewer: Player | null;
+  readonly #penance: PenanceViews | null;
 
-  /** Takes the team in slot order, and the player whose eyes the view sees through, if any. */
-  constructor(game: Game, team: readonly TeamMember[] = [], viewer: Player | null = null) {
+  /**
+   * Takes the team in slot order, the player whose eyes the view sees through, if any, and penance views shared with
+   * the other seats, if any.
+   */
+  constructor(
+    game: Game,
+    team: readonly TeamMember[] = [],
+    viewer: Player | null = null,
+    penance: PenanceViews | null = null,
+  ) {
     this.#game = game;
     this.#team = team;
     this.#viewer = viewer;
+    this.#penance = penance;
+  }
+
+  // the views as the seats share them, or freshly built without sharing
+  #shared<K extends keyof Views>(key: K, build: () => Views[K]): Views[K] {
+    return this.#penance === null ? build() : this.#penance.get(key, build);
   }
 
   get stallEndsOn(): number | null {
@@ -75,24 +79,26 @@ export class GameView implements BaSim.GameView {
     return this.#game.options.wave;
   }
 
-  get healers(): HealerView[] {
-    return this.#game.healers.list.map((healer) => viewHealer(this.#game, healer));
+  get healers(): readonly HealerView[] {
+    return this.#shared("healers", () => this.#game.healers.list.map((healer) => viewHealer(this.#game, healer)));
   }
 
-  get combatNpcs(): CombatNpcView[] {
+  get combatNpcs(): readonly CombatNpcView[] {
     const { fighter, ranger } = this.#game.combat;
-    const npcs = [...fighter.list, ...ranger.list];
-    return npcs.map(({ kind, id, position, hitpoints, dying, deadOn, stun, hits, spawnedOn }) => ({
-      kind,
-      id,
-      position,
-      hitpoints,
-      dying,
-      deadOn,
-      stunned: stun.holds(this.#game.ticks),
-      hitsplats: hits.flatMap((hit) => this.#hitsplat(hit)),
-      spawnedOn,
-    }));
+    const npcs = () => [...fighter.list, ...ranger.list];
+    return this.#shared("combatNpcs", () =>
+      npcs().map(({ kind, id, position, hitpoints, dying, deadOn, stun, hits, spawnedOn }) => ({
+        kind,
+        id,
+        position,
+        hitpoints,
+        dying,
+        deadOn,
+        stunned: stun.holds(this.#game.ticks),
+        hitsplats: hits.flatMap((hit) => this.#hitsplat(hit)),
+        spawnedOn,
+      })),
+    );
   }
 
   #hitsplat({ amount, tick, by, attackedOn }: Hit): HitsplatView[] {
@@ -110,8 +116,8 @@ export class GameView implements BaSim.GameView {
     return this.#game.healers.counts.total;
   }
 
-  get runners(): RunnerView[] {
-    return this.#game.runners.list.map((runner) => viewRunner(this.#game, runner));
+  get runners(): readonly RunnerView[] {
+    return this.#shared("runners", () => this.#game.runners.list.map((runner) => viewRunner(this.#game, runner)));
   }
 
   runner(n: number): RunnerView | undefined {
@@ -292,62 +298,6 @@ function isIdle(player: Player): boolean {
   return player.interaction === null && player.activity === null;
 }
 
-function viewRunner(game: Game, runner: Runner): RunnerView {
-  return {
-    id: runner.id,
-    position: copyTile(runner.position),
-    destination: copyTile(runner.destination),
-    target: runner.target === null ? null : viewItem(runner.target),
-    cycleTick: runner.cycleTick,
-    movementCount: runner.movementCount,
-    ticksStandingStill: runner.ticksStandingStill,
-    hitpoints: runner.hitpoints,
-    eggHits: game.cannon.hitsOn(runner),
-    dying: runner.dying,
-    stunned: runner.stun.holds(game.ticks),
-    deathCounted: runner.deathCounted,
-    freeMovements: [...runner.freeMovements],
-    spawnedOn: runner.spawnedOn,
-  };
-}
-
-function viewHealer(game: Game, healer: Healer): HealerView {
-  return {
-    id: healer.id,
-    position: copyTile(healer.position),
-    destination: copyTile(healer.destination),
-    nextPosition: penanceStep(game, healer.position, nextDestination(game, healer)),
-    target: healer.target === null ? null : viewHealerTarget(healer.target),
-    hitpoints: healer.hitpoints,
-    estimatedHitpoints: healer.estimatedHitpoints,
-    maxHitpoints: healer.maxHitpoints,
-    poisonDamage: healer.poisonDamage,
-    nextPoisonHit: healer.nextPoisonOn,
-    eggDamageNextTick: game.cannon.damageNextTick(healer, game.ticks),
-    eggHits: game.cannon.hitsOn(healer),
-    foodsEaten: healer.foodsEaten,
-    spawnedOn: healer.spawnedOn,
-    dying: healer.dying,
-    stunned: healer.stun.holds(game.ticks),
-    deathCounted: healer.deathCounted,
-    zombie: healer.zombie,
-  };
-}
-
-function viewHealerTarget(target: HealerTarget): HealerTargetView {
-  return target.kind === "player"
-    ? { kind: "player", position: copyTile(target.player.position) }
-    : { kind: "runner", id: target.runner.id };
-}
-
 function viewTrap(trap: Trap): TrapView {
   return { charges: trap.charges, needsRepair: trap.needsRepair };
-}
-
-function viewItem(item: GroundItem): ItemView {
-  return { kind: item.kind, tile: copyTile(item.tile) };
-}
-
-function copyTile(t: Tile): Tile {
-  return tile(t.x, t.y);
 }

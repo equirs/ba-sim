@@ -13,6 +13,8 @@ export interface SweepOptions extends Team {
   readonly depth: number;
   /** How many runners, in spawn order, to try every permutation for. The rest roll their movements. */
   readonly runners?: number;
+  /** Plays only the permutations that start with these movements, e.g. ["w"] to split a sweep across workers. */
+  readonly prefix?: readonly string[];
   readonly seed?: number;
   readonly maxTicks?: number;
   /** Forced healer choices, e.g. one of HEALER_SCENARIOS. */
@@ -81,7 +83,11 @@ function sequences(depth: number): string[] {
 export function sweep(options: SweepOptions): SweepResult[] {
   const runners = options.runners ?? runnerCounts(options.wave).total;
   const played: SweepResult[] = [];
-  return permutations(runners, options.depth).map((movements) => {
+  const prefix = options.prefix ?? [];
+  const chosen = permutations(runners, options.depth).filter((movements) =>
+    prefix.every((start, i) => movements[i]!.startsWith(start)),
+  );
+  return chosen.map((movements) => {
     const same = played.find(({ usedMovements }) => usedMovements.every((used, i) => movements[i]!.startsWith(used)));
     if (same !== undefined) {
       return { ...same, movements };
