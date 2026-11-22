@@ -17,6 +17,7 @@ export * from "./strats/shooting";
 export * from "./strats/wave-end";
 export * from "./strats/poison";
 export * from "./strats/moving";
+export * from "./strats/phasing";
 export * from "./strats/reserves";
 export * from "./strats/restocking";
 export * from "./strats/fighting";

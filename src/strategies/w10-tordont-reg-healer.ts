@@ -33,9 +33,8 @@ import {
   type DeathWindow,
   type ReserveGoal,
 } from "ba-sim/strats";
-import { HEALER_SPAWN, WEST_LAUNCHER } from "ba-sim/tiles";
+import { HEALER_DISPENSER, HEALER_SPAWN, WEST_LAUNCHER } from "ba-sim/tiles";
 
-const AT_DISPENSER = tile(35, 15);
 const BY_THE_TRAP = tile(44, 38);
 const NEAR_SPAWN = tile(39, 46);
 // beside the healer spawn, for the 42s's and 48s's first foods
@@ -274,9 +273,9 @@ function* restock(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
   if (h.me.position.y >= WEST_OF_THE_LOOP.y) {
     yield* h.walkTo(WEST_OF_THE_LOOP);
   }
-  yield* h.send(h.clicks.walk(AT_DISPENSER));
+  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   if (h.heard !== secondCall) {
-    yield* h.walkTo(AT_DISPENSER);
+    yield* h.walkTo(HEALER_DISPENSER);
     yield* restockCalledFood(h, RESTOCKED);
   } else {
     // with the horn alched, the vial's slot is the last one 14 of each food needs
@@ -381,7 +380,7 @@ export default healerScript({
   waves: [10],
   *run(h) {
     h.keepCalling();
-    yield* h.send(h.clicks.walk(AT_DISPENSER));
+    yield* h.send(h.clicks.walk(HEALER_DISPENSER));
     yield* h.alchHorn();
     yield* h.waitUntilTime(1.2);
     yield* h.stockPoison();

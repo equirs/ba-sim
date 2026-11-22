@@ -8,8 +8,8 @@ import {
   leaveForFreshSpawn,
   soonest,
 } from "ba-sim/strats";
+import { HEALER_DISPENSER } from "ba-sim/tiles";
 
-const AT_DISPENSER = tile(35, 15);
 const BESIDE_NORTH_FOOD = tile(46, 36);
 // body blocks the 42s healer here, once the defender steps out to repair
 const BLOCK_TILE = tile(46, 39);
@@ -49,7 +49,7 @@ const LATE_SPAWN_SPAM_TILE = tile(45, 42);
 
 // the last time the player can click to leave and still reach the dispenser by the latest arrival, at 2 tiles a tick
 function leaveForRestockBy(h: HealerApi): number {
-  const runTicks = Math.ceil(chebyshev(h.me.position, AT_DISPENSER) / 2);
+  const runTicks = Math.ceil(chebyshev(h.me.position, HEALER_DISPENSER) / 2);
   return LATEST_DISPENSER_ARRIVAL - runTicks * TICK;
 }
 
@@ -86,7 +86,7 @@ function besideOf(h: HealerApi, target: Tile): Tile {
 function* restock(h: HealerApi): ScriptSteps {
   const food = yield* h.hearCall();
   yield* h.send(h.clicks.takePoison(food));
-  yield* h.waitUntilOn(AT_DISPENSER);
+  yield* h.waitUntilOn(HEALER_DISPENSER);
   yield* h.wait();
   yield* h.wait();
   yield* h.send(h.clicks.takePoison(food));
@@ -95,7 +95,7 @@ function* restock(h: HealerApi): ScriptSteps {
 }
 
 function* stockFirstCall(h: HealerApi): ScriptSteps {
-  yield* h.send(h.clicks.walk(AT_DISPENSER));
+  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   yield* h.waitUntilTime(1.2);
   yield* h.takePoison(yield* h.hearCall());
   yield* h.takePoison(yield* h.hearCall());
@@ -175,7 +175,7 @@ function* feedTwentyFourSecond(h: HealerApi, sixFoods: number): ScriptSteps {
 }
 
 function* returnWithSecondCall(h: HealerApi): ScriptSteps {
-  yield* h.send(h.clicks.walk(AT_DISPENSER));
+  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   yield* h.waitUntilTime(30.6);
   yield* destroyOtherFood(h);
   yield* restock(h);

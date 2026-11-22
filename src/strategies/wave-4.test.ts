@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { waveSeconds } from "../sim/schedule";
+import { waveSeconds, waveTick } from "../sim/schedule";
 import type { DefenderScript } from "../sim/scripting/script";
 import { scriptOf } from "../sim/scripting/script-info";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
 import { tile } from "../sim/tile";
-import soloWaveFour, { henkeSetUp, RECOVERY_FOOD, recoverWestRunner } from "./w4-solo-42s";
+import { presetWave } from "../sim/scripting/preset";
+import { preset } from "./catalog";
+import soloWaveFour, { henkeSetUp, RECOVERY_FOOD, recoverWestRunner } from "./w4-def";
 
 function seconds(tick: number | null | undefined): number {
   return tick === null || tick === undefined ? Infinity : waveSeconds(tick);
@@ -61,5 +63,16 @@ describe("solo wave 4", () => {
         ]).allDeadTick,
       ),
     ).toBeGreaterThan(42);
+  });
+});
+
+describe("standard wave 4", () => {
+  const options = { ...presetWave(preset("Standard", 4)), depth: 1 };
+
+  it.each([1, 2])("ends at 42.0 for every first movement on seed %i", (seed) => {
+    for (const result of sweep({ ...options, seed })) {
+      expect(result.failures).toEqual([]);
+      expect(result.waveEndTick).toBe(waveTick(42.0));
+    }
   });
 });

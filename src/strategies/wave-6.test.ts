@@ -33,7 +33,8 @@ describe("57s wave 6", () => {
       depth: 1,
     });
     expect(late.map((result) => result.allDeadTick)).toEqual(results.map((result) => result.allDeadTick));
-  });
+    // a 729-wave sweep, which can pass the default 5 seconds while the whole suite runs
+  }, 20_000);
 
   it("stays out of sight of the healers spawning at 12.0, 36.0 and 42.0", () => {
     expect(results.flatMap((result) => result.notes).filter((note) => note.label.startsWith("seen"))).toEqual([]);

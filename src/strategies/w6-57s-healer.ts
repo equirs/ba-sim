@@ -8,8 +8,8 @@ import {
   leaveForFreshSpawn,
   soonest,
 } from "ba-sim/strats";
+import { HEALER_DISPENSER } from "ba-sim/tiles";
 
-const AT_DISPENSER = tile(35, 15);
 // the column has no trap tiles, so the run north to restock passes the defender at the trap (user)
 const RESTOCK_LANE_X = 43;
 const NORTH_EAST_OF_DISPENSER = tile(36, 16);
@@ -42,11 +42,11 @@ const SPAWN_WALKS_UP = 2 * TICK;
 
 // the last time the player can click to leave and still reach the dispenser by the latest arrival, at 2 tiles a tick
 function leaveForRestockBy(h: HealerApi): number {
-  return LATEST_DISPENSER_ARRIVAL - Math.ceil(chebyshev(h.me.position, AT_DISPENSER) / 2) * TICK;
+  return LATEST_DISPENSER_ARRIVAL - Math.ceil(chebyshev(h.me.position, HEALER_DISPENSER) / 2) * TICK;
 }
 
 function* stockFirstCall(h: HealerApi): ScriptSteps {
-  yield* h.send(h.clicks.walk(AT_DISPENSER));
+  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   yield* h.waitUntilTime(1.2);
   const food = yield* h.hearCall();
   yield* h.send(h.clicks.takePoison(food));
@@ -125,7 +125,7 @@ function callRp(h: HealerApi): void {
 // wait for each take, since a click on the tick one lands is lost.
 function* restock(h: HealerApi): ScriptSteps {
   yield* joinRestockLane(h);
-  yield* h.send(h.clicks.walk(AT_DISPENSER));
+  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   yield* h.waitUntilTime(31.8);
   yield* destroyOtherFood(h);
   yield* h.waitUntilTime(FIRST_RESTOCK_CLICK);

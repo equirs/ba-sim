@@ -8,10 +8,8 @@ import {
   soonest,
   waitOffRunnerPaths,
 } from "ba-sim/strats";
-import { EAST_LAUNCHER } from "ba-sim/tiles";
+import { EAST_LAUNCHER, HEALER_DISPENSER } from "ba-sim/tiles";
 
-// where the healer stands to stock, and waits for each group of spawns
-const AT_DISPENSER = tile(35, 15);
 const NORTH_EAST_OF_TRAP = tile(46, 36);
 const SPAWN_APPROACH = tile(45, 41);
 // a food clicked at 36.6 finds the 36s stepped to a diagonal, so the player steps east and traps it against the wall
@@ -216,7 +214,7 @@ export default healerScript({
   waves: [5],
   *run(h) {
     h.keepCalling();
-    yield* h.send(h.clicks.walk(AT_DISPENSER));
+    yield* h.send(h.clicks.walk(HEALER_DISPENSER));
     yield* h.waitUntilTime(1.2);
     yield* h.send(h.clicks.takePoison(yield* h.hearCall()));
     yield* h.waitUntilTime(2.4);

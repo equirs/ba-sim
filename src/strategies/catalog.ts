@@ -35,7 +35,11 @@ import waveThreeEgglessMain from "./w3-eggless-main";
 import waveThreeEggless2a from "./w3-eggless-2a";
 import waveThreeEgglessHeal from "./w3-eggless-healer";
 import waveThreeEgglessDef from "./w3-eggless-def";
-import soloWaveFour from "./w4-solo-42s";
+import waveFourMain from "./w4-main";
+import waveFour2a from "./w4-2a";
+import waveFourColl from "./w4-coll";
+import waveFourHealer from "./w4-healer";
+import waveFourDef from "./w4-def";
 import attackerBlockingLastWest from "./w5-block-last-west";
 import capeWaveFive from "./w5-cape-45s";
 import mainStallingWithCape from "./w5-cape-main";
@@ -59,7 +63,7 @@ import tordontRegHealer from "./w10-tordont-reg-healer";
 import tordontRegMain from "./w10-tordont-reg-main";
 import tordontRegSecondAttacker from "./w10-tordont-reg-second-attacker";
 
-/** The presets the UI can play, by wave. */
+/** The presets the UI can play, by wave, then from the easiest (slowest) strat to the hardest. */
 export const PRESETS: readonly Preset[] = [
   {
     name: "Standard",
@@ -98,18 +102,6 @@ export const PRESETS: readonly Preset[] = [
     },
   },
   {
-    name: "Earlies",
-    wave: 3,
-    scrollOrder: "AAHCD",
-    seats: {
-      "main attacker": { script: waveThreeEarliesMain },
-      "2nd attacker": { script: waveThreeEarlies2a },
-      collector: { script: waveThreeEarliesColl },
-      healer: { script: waveThreeEarliesHeal },
-      defender: { script: waveThreeEarliesDef },
-    },
-  },
-  {
     name: "Eggless",
     wave: 3,
     scrollOrder: "AAHCD",
@@ -122,27 +114,27 @@ export const PRESETS: readonly Preset[] = [
     },
   },
   {
-    name: "Solo 42s",
-    wave: 4,
+    name: "Earlies",
+    wave: 3,
     scrollOrder: "AAHCD",
     seats: {
-      "main attacker": { script: callerAttacker },
-      "2nd attacker": { script: standInAttacker },
-      healer: { script: callerHealer },
-      collector: { script: callerCollector },
-      defender: { script: soloWaveFour },
+      "main attacker": { script: waveThreeEarliesMain },
+      "2nd attacker": { script: waveThreeEarlies2a },
+      collector: { script: waveThreeEarliesColl },
+      healer: { script: waveThreeEarliesHeal },
+      defender: { script: waveThreeEarliesDef },
     },
   },
   {
-    name: "Cape 45s",
-    wave: 5,
+    name: "Standard",
+    wave: 4,
     scrollOrder: "AAHCD",
     seats: {
-      "main attacker": { script: mainStallingWithCape },
-      "2nd attacker": { script: attackerBlockingLastWest },
-      healer: { script: callerHealer },
-      collector: { script: collectorWaiting, params: { at: EAST_OF_TRAP } },
-      defender: { script: capeWaveFive },
+      "main attacker": { script: waveFourMain },
+      "2nd attacker": { script: waveFour2a },
+      healer: { script: waveFourHealer },
+      collector: { script: waveFourColl },
+      defender: { script: waveFourDef },
     },
   },
   {
@@ -158,15 +150,15 @@ export const PRESETS: readonly Preset[] = [
     },
   },
   {
-    name: "57s",
-    wave: 6,
+    name: "Cape 45s",
+    wave: 5,
     scrollOrder: "AAHCD",
     seats: {
-      "main attacker": { script: fiftySevenMain },
-      "2nd attacker": { script: fiftySevenSecondAttacker },
-      collector: { script: fiftySevenCollector },
-      healer: { script: fiftySevenHealer },
-      defender: { script: waveSixFiftySeven },
+      "main attacker": { script: mainStallingWithCape },
+      "2nd attacker": { script: attackerBlockingLastWest },
+      healer: { script: callerHealer },
+      collector: { script: collectorWaiting, params: { at: EAST_OF_TRAP } },
+      defender: { script: capeWaveFive },
     },
   },
   {
@@ -179,6 +171,18 @@ export const PRESETS: readonly Preset[] = [
       healer: { script: sixtySecondHealer },
       collector: { script: sixtySecondCollector },
       defender: { script: waveSixSixty },
+    },
+  },
+  {
+    name: "57s",
+    wave: 6,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: fiftySevenMain },
+      "2nd attacker": { script: fiftySevenSecondAttacker },
+      collector: { script: fiftySevenCollector },
+      healer: { script: fiftySevenHealer },
+      defender: { script: waveSixFiftySeven },
     },
   },
   {
