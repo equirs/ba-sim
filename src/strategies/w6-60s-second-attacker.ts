@@ -14,7 +14,7 @@ import {
   bowFromSpot,
   clawsBefore,
   clickLandsInStall,
-  darkBowLastRanger,
+  darkBowLast,
   fightCombatNpcs,
   runUpWest,
   shootAtTheCannon,
@@ -154,7 +154,7 @@ export default teammateScript({
       done: () => (a.time >= LEAVE_THE_RANGERS && !rangerAlive(a)) || a.time >= LATEST_LEAVE,
     });
     yield* a.send(a.clicks.walk(DARK_BOW_TILE));
-    yield* darkBowLastRanger(a, LAST_RANGER_SPAWN);
+    yield* darkBowLast(a, "ranger", LAST_RANGER_SPAWN);
     yield* a.send(a.clicks.walk(ROUTE_START));
     if (yield* lastRangerLived(a)) {
       yield* finishLeftovers(a, RANGER_WAIT);

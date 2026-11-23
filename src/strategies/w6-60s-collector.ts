@@ -1,5 +1,5 @@
 import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { heardEgg, shootAtTheCannon } from "ba-sim/strats";
+import { convertToRed, eggsHeld, heardEgg, loadReds, shootAtTheCannon } from "ba-sim/strats";
 import {
   COLLECTOR_CONVERTER,
   EAST_HOPPER,
@@ -14,7 +14,6 @@ const EGG_WAIT = tile(19, 45);
 const SEARCH_RADIUS = 6;
 // the eggs west of this stay out of the healers' sight
 const EAST_EDGE = 25;
-const EGG_ITEMS = ["red-egg", "green-egg", "blue-egg"] as const;
 // leaves the eggs in time to convert before the call changes, as the recording does
 const LAST_PICKUP_LANDING = 45;
 // north of the cannon, from where the way down to the hopper stays out of the healer spawn's sight
@@ -28,10 +27,6 @@ const SPLASH_RADIUS = 3;
 // the defender calls "shoot runner" by its multikill at 54.0, a tick before this
 const RUNNER_CALL_BY = 54.6;
 const RESERVED_REDS = 2;
-
-function inInventory(c: PlayerApi): number {
-  return EGG_ITEMS.reduce((sum, egg) => sum + c.me.count(egg), 0);
-}
 
 // the tick a pickup clicked now lands, a tick after the player arrives at 2 tiles a tick
 function pickupLandsOn(c: PlayerApi, spot: Tile): number {
@@ -61,29 +56,10 @@ function* gatherEggs(c: PlayerApi): ScriptSteps {
       continue;
     }
     const landsOn = pickupLandsOn(c, spot);
-    const before = c.me.bagEggs + inInventory(c);
+    const before = c.me.bagEggs + eggsHeld(c);
     yield* c.send(c.clicks.take(spot, heardEgg(c)!));
-    yield* c.waitUntil(() => c.me.bagEggs + inInventory(c) > before || c.game.tick >= landsOn);
+    yield* c.waitUntil(() => c.me.bagEggs + eggsHeld(c) > before || c.game.tick >= landsOn);
   }
-}
-
-// blue converts to green and green to red, so blue takes two rounds
-function* convertToRed(c: PlayerApi): ScriptSteps {
-  while (c.me.count("blue-egg") + c.me.count("green-egg") > 0) {
-    const before = inInventory(c);
-    const blue = c.me.count("blue-egg");
-    yield* c.send(c.clicks.convertEggs());
-    yield* c.waitUntil(() => c.me.count("blue-egg") < blue || c.me.count("green-egg") === 0 || inInventory(c) < before);
-  }
-}
-
-function* loadReds(c: PlayerApi): ScriptSteps {
-  const reds = c.me.count("red-egg");
-  if (reds === 0) {
-    return;
-  }
-  yield* c.send(c.clicks.loadHopper(EAST_HOPPER));
-  yield* c.waitUntil(() => c.me.count("red-egg") < reds);
 }
 
 // a red hits the healer nearest the launcher, and may splash the healers within 3 tiles of it
@@ -138,7 +114,7 @@ export default teammateScript({
       yield* c.walkTo(HIDDEN_RUN);
       yield* c.walkTo(EAST_CANNON_APPROACH);
     }
-    yield* loadReds(c);
+    yield* loadReds(c, EAST_HOPPER);
     yield* shootReds(c);
   },
 });

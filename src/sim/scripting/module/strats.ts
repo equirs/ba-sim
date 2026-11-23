@@ -21,6 +21,7 @@ export * from "./strats/poison";
 export * from "./strats/moving";
 export * from "./strats/phasing";
 export * from "./strats/reserves";
+export * from "./strats/reg-healer";
 export * from "./strats/restocking";
 export * from "./strats/fighting";
 export * from "./strats/venator";

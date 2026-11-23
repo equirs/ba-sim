@@ -1,6 +1,7 @@
 import type { Command, PlayerApi, RunnerView, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
 import { EAST_TRAP } from "../tiles";
+import { crossesDefender, keepOffDefender } from "./phasing";
 
 // how close the player gets to a healer it waits to feed
 const APPROACH_RANGE = 2;
@@ -175,7 +176,8 @@ function tileClearFor(p: PlayerApi, steps: number, guard: RunnerGuard): Tile | n
     for (let dy = -STEP_ASIDE_RANGE; dy <= STEP_ASIDE_RANGE; dy++) {
       const spot = tile(x + dx, y + dy);
       const penance = [...p.game.runners, ...p.game.healers].some(({ position }) => sameTile(position, spot));
-      if (p.game.isWalkable(spot) && !penance && !onRunnerPath(p, spot, steps, guard)) {
+      const clear = !onRunnerPath(p, spot, steps, guard) && !crossesDefender(p, p.clicks.walk(spot));
+      if (p.game.isWalkable(spot) && !penance && clear) {
         around.push(spot);
       }
     }
@@ -220,13 +222,13 @@ export function* waitOffRunnerPaths(p: PlayerApi, done: () => boolean): ScriptSt
 
 /** Walks toward the healer until it is close or the condition holds, e.g. to feed it as soon as the call changes. */
 export function* approach(p: PlayerApi, healerId: number, done: () => boolean): ScriptSteps {
-  const position = () => p.game.healers.find(({ id, dying }) => id === healerId && !dying)?.position;
+  const healer = () => p.game.healers.find(({ id, dying }) => id === healerId && !dying);
   while (!done()) {
-    const at = position();
-    if (at === undefined || chebyshev(at, p.me.position) <= APPROACH_RANGE) {
+    const target = healer();
+    if (target === undefined || chebyshev(target.position, p.me.position) <= APPROACH_RANGE) {
       return;
     }
-    yield* p.send(p.clicks.walk(at));
+    yield* p.send(keepOffDefender(p, p.clicks.walk(target.position), target));
   }
 }
 

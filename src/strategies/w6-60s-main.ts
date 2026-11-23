@@ -13,7 +13,7 @@ import {
   attackOnce,
   bowFor,
   clawsBefore,
-  darkBowLastRanger,
+  darkBowLast,
   dyingRunnersDieWithin,
   fightCombatNpcs,
   bowFromSpot,
@@ -296,7 +296,7 @@ export default teammateScript({
     yield* tagSixesRanger(m);
     yield* killFighters(m);
     yield* m.send(m.clicks.walk(WAITING_TILE));
-    yield* darkBowLastRanger(m, LAST_RANGER_SPAWN);
+    yield* darkBowLast(m, "ranger", LAST_RANGER_SPAWN);
     yield* finishWave(m);
   },
 });

@@ -19,15 +19,19 @@ function ticksOf(seat: Seat, script: RoleScript, type: Command["type"], options:
 }
 
 describe("the first call", () => {
-  it("goes before any other click from a wave 4 defender, which clicks a tick later", () => {
-    const stockAtOnce: DefenderScript = function* (d) {
-      d.keepCalling();
-      yield* d.send(d.clicks.stock());
-      yield* d.wait(20);
-    };
-    const [told] = ticksOf("defender", stockAtOnce, "tell", { wave: 4 });
+  it("goes before any other click from a wave 4 defender once the call shows, which clicks a tick later", () => {
+    const stockAt = (time: number): DefenderScript =>
+      function* (d) {
+        d.keepCalling();
+        yield* d.waitUntilTime(time);
+        yield* d.send(d.clicks.stock());
+        yield* d.wait(20);
+      };
+    const [told] = ticksOf("defender", stockAt(0.6), "tell", { wave: 4 });
     expect(told).toBe(2);
-    expect(ticksOf("defender", stockAtOnce, "interact", { wave: 4 })).toEqual([told! + 1]);
+    expect(ticksOf("defender", stockAt(0.6), "interact", { wave: 4 })).toEqual([told! + 1]);
+    // a quick start's tick 0 has no call to make yet
+    expect(ticksOf("defender", stockAt(0), "interact", { wave: 4 })).toEqual([1]);
   });
 
   it("comes once a wave 1 defender holds food", () => {

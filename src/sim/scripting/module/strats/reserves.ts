@@ -125,20 +125,26 @@ const MOST_PLANNED_FOODS = 5;
  */
 export function checksOff(p: PlayerApi, goal: ReserveGoal, foods: ReadonlyMap<number, number>): number {
   const living = p.game.healers.filter(({ dying }) => !dying);
-  return checksOffFor(
+  const offs = checksOffFor(
     p.game,
     goal,
     living.map((healer) => deathAfter(healer, foods.get(healer.id) ?? 0, p.game.tick)),
   );
+  return sum(offs);
 }
 
-function checksOffFor(game: GameView, goal: ReserveGoal, deaths: readonly number[]): number {
+// the checks each of the goal's reserves yet to spawn comes off its tick, by spawn order
+function checksOffFor(game: GameView, goal: ReserveGoal, deaths: readonly number[]): number[] {
   const spawns = spawnTicks(game, deaths, goal.cap);
   const firstId = game.healersTotal - spawns.length + 1;
-  return spawns.reduce((sum, at, i) => {
+  return spawns.flatMap((at, i) => {
     const target = goal.spawnOn[firstId + i];
-    return target === undefined ? sum : sum + Math.min(Math.abs(at - target) / SPAWN_INTERVAL, NEVER_CHECKS);
-  }, 0);
+    return target === undefined ? [] : [Math.min(Math.abs(at - target) / SPAWN_INTERVAL, NEVER_CHECKS)];
+  });
+}
+
+function sum(values: readonly number[]): number {
+  return values.reduce((total, value) => total + value, 0);
 }
 
 // the most ticks a chase looks ahead
@@ -203,10 +209,12 @@ export function planReserves(p: PlayerApi, goal: ReserveGoal, ticks: number, end
       continue;
     }
     const foods = new Map(candidates.map((healer, i) => [healer.id, split[i]!]));
-    const off = checksOffFor(p.game, goal, [...others, ...split.map((foods, i) => deathsByFoods[i]![foods]!)]);
-    const strays = candidates.reduce((sum, healer, i) => sum + Math.max(split[i]! - goal.code[healer.id]!, 0), 0);
-    // checks off matter most, then the foods, then foods beyond the code
-    const cost = off * 1000 + total * 10 + strays;
+    const offs = checksOffFor(p.game, goal, [...others, ...split.map((foods, i) => deathsByFoods[i]![foods]!)]);
+    const off = sum(offs);
+    const strays = candidates.reduce((count, healer, i) => count + Math.max(split[i]! - goal.code[healer.id]!, 0), 0);
+    // Checks off matter most, then the last reserve's, then the foods, then foods beyond the code. A late last reserve
+    // holds up the wave's end, so e.g. a 54s and 60s beat a 48s and 66s (user).
+    const cost = off * 1000 + (offs.at(-1) ?? 0) * 100 + total * 10 + strays;
     if (cost < best.cost) {
       best = { foods, checksOff: off, cost };
     }

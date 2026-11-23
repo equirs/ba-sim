@@ -497,6 +497,16 @@ export interface PlayerApi {
    */
   previewLandings(...commands: Command[]): Tile[];
   /**
+   * Returns every tile the player would enter if it sent the commands now, with the ones a run passes through, e.g. to
+   * keep a path off a teammate's tile.
+   *
+   * @example
+   * ```ts
+   * const crosses = d.previewSteps(d.clicks.walk(tile(40, 33))).some((t) => sameTile(t, tile(45, 35)));
+   * ```
+   */
+  previewSteps(...commands: Command[]): Tile[];
+  /**
    * Sends commands and waits one tick, while they apply.
    *
    * @example

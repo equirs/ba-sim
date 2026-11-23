@@ -217,6 +217,10 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     return previewMovement(this.#game, this.#player, commands).landings.map(({ x, y }) => ({ x, y }));
   }
 
+  previewSteps(...commands: Command[]): Tile[] {
+    return previewMovement(this.#game, this.#player, commands).steps.map(({ x, y }) => ({ x, y }));
+  }
+
   *drop(count: number, kind?: ItemKind, perTick = 1): ScriptSteps {
     // the sandbox passes a missing kind as null
     const named = kind ?? null;

@@ -10,6 +10,8 @@ export interface MovementPreview {
   readonly destination: Tile | null;
   /** The tile the player stands on at the end of each coming tick, so running skips every other tile. */
   readonly landings: readonly Tile[];
+  /** Every tile the player enters, with the ones a run passes through. */
+  readonly steps: readonly Tile[];
 }
 
 // a path in a 64x64 region can't take longer than this
@@ -33,13 +35,16 @@ export function previewMovement(game: Game, player: Player, pending: readonly Co
   }
   const destination = ghost.destination;
   const landings: Tile[] = [];
+  const steps: Tile[] = [];
   for (let tick = 0; tick < MAX_TICKS && ghost.destination !== null; tick++) {
+    ghost.stepsThisTick = [];
     if (!ghost.holdForStall()) {
       ghost.move(game.map);
     }
     landings.push(ghost.position);
+    steps.push(...ghost.stepsThisTick);
   }
-  return { destination, landings };
+  return { destination, landings, steps };
 }
 
 function applyToGhost(game: Game, ghost: Player, command: Command, moving: boolean): void {

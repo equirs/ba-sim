@@ -57,6 +57,11 @@ import sixtySecondSecondAttacker from "./w6-60s-second-attacker";
 import { COLLECTOR_TILE } from "./w9-75s";
 import multiLastWestRunner from "./w9-2a-last-west";
 import waveNineSeventyFive from "./w9-75s";
+import regSevenTwo from "./w7-reg-2a";
+import regSevenColl from "./w7-reg-coll";
+import regSevenDef from "./w7-reg-def";
+import regSevenHealer from "./w7-reg-healer";
+import regSevenMain from "./w7-reg-main";
 import tordontDoubleTen from "./w10-tordont-dbl";
 import tordontRegTen from "./w10-tordont-reg";
 import tordontRegCollector from "./w10-tordont-reg-collector";
@@ -184,6 +189,18 @@ export const PRESETS: readonly Preset[] = [
       collector: { script: fiftySevenCollector },
       healer: { script: fiftySevenHealer },
       defender: { script: waveSixFiftySeven },
+    },
+  },
+  {
+    name: "Reg",
+    wave: 7,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: regSevenMain },
+      "2nd attacker": { script: regSevenTwo },
+      healer: { script: regSevenHealer },
+      collector: { script: regSevenColl },
+      defender: { script: regSevenDef },
     },
   },
   {

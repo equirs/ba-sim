@@ -153,3 +153,11 @@ export function* shootAtTheCannon(p: PlayerApi, launcher: Tile, plan: CannonPlan
     stalled = clickLandsInStall(p);
   }
 }
+
+/** Fires reds at the nearest healer whenever the cannon holds one and a healer lives, until the wave's healers are dead. */
+export function* shootHealers(p: PlayerApi, launcher: Tile): ScriptSteps {
+  const living = () => p.game.healers.some(({ dying }) => !dying);
+  while (p.game.healersKilled < p.game.healersTotal) {
+    yield* living() && p.game.eggsLoaded("red") > 0 ? p.shoot(launcher, "red", "healer") : p.wait();
+  }
+}

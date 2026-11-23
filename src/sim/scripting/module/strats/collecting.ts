@@ -100,3 +100,29 @@ export function* takeEggs(
     }
   }
 }
+
+const EGG_ITEMS = ["red-egg", "green-egg", "blue-egg"] as const;
+
+/** Returns the eggs in the inventory, of any color. */
+export function eggsHeld(c: PlayerApi): number {
+  return EGG_ITEMS.reduce((sum, egg) => sum + c.me.count(egg), 0);
+}
+
+/** Converts the inventory's blue and green eggs at the converter until all are red. Blue takes two rounds. */
+export function* convertToRed(c: PlayerApi): ScriptSteps {
+  while (c.me.count("blue-egg") + c.me.count("green-egg") > 0) {
+    const before = eggsHeld(c);
+    const blue = c.me.count("blue-egg");
+    yield* c.send(c.clicks.convertEggs());
+    yield* c.waitUntil(() => c.me.count("blue-egg") < blue || c.me.count("green-egg") === 0 || eggsHeld(c) < before);
+  }
+}
+
+/** Loads the inventory's reds into the hopper, if there are any. */
+export function* loadReds(c: PlayerApi, hopper: Tile): ScriptSteps {
+  const reds = c.me.count("red-egg");
+  if (reds > 0) {
+    yield* c.send(c.clicks.loadHopper(hopper));
+    yield* c.waitUntil(() => c.me.count("red-egg") < reds);
+  }
+}

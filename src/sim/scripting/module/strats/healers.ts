@@ -2,6 +2,7 @@ import type { Command, HealerApi, PlayerApi, PoisonFood, ScriptSteps } from "../
 import { chebyshev } from "../core/tile";
 import { HEALER_SPAWN } from "../tiles";
 import { stepAsideFromRunners, wouldBlockRunner, type RunnerGuard } from "./moving";
+import { crossesDefender, keepOffDefender } from "./phasing";
 
 /** A wave time in seconds, or a function that returns one each tick (e.g. the next call change). */
 export type Deadline = number | (() => number);
@@ -113,9 +114,21 @@ function* feedWhile(
     if (now !== food || !going()) {
       break;
     }
-    yield* isLiving(h, healerId) ? nextStep(h.clicks.feed(healerId, food)) : h.wait();
+    if (!isLiving(h, healerId)) {
+      yield* h.wait();
+      continue;
+    }
+    // a click that waits on the current path still checks it each tick, since the path follows a moving healer
+    const feed = feedOffDefender(h, healerId, food);
+    yield* feed.type === "interact" && !crossesDefender(h) ? nextStep(feed) : h.send(feed);
   }
   return Math.max(landed(), 0);
+}
+
+// the feed, or a walk beside the healer that keeps off the defender standing on the trap food
+function feedOffDefender(h: HealerApi, healerId: number, food: PoisonFood): Command {
+  const healer = h.game.healers.find(({ id }) => id === healerId);
+  return keepOffDefender(h, h.clicks.feed(healerId, food), healer);
 }
 
 /**

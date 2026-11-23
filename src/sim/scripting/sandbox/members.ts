@@ -40,6 +40,7 @@ export const PLAYER_MEMBERS = {
   unmark: "act",
   ticksToArrive: "read",
   previewLandings: "read",
+  previewSteps: "read",
   send: "step",
   wait: "step",
   waitUntil: "step",

@@ -9,11 +9,15 @@ export type FirstCall = "role" | "asap";
 // from wave 4 on, the defender holds the horn's menu open from the last wave, so the healer can stock for two calls
 const DEFENDER_CALLS_FIRST_FROM = 4;
 
-/** Returns whether the seat is still to make the wave's first call before any other click. */
+/**
+ * Returns whether the seat is still to make the wave's first call before any other click. A quick start's tick 0 has no
+ * call yet, so a defender can click then (recording: a step toward the dispenser).
+ */
 export function holdsForFirstCall(game: Game, player: Player, role: Role): boolean {
   return (
     role === "defender" &&
     game.options.wave >= DEFENDER_CALLS_FIRST_FROM &&
+    game.callsStarted &&
     game.callChangedOn === 0 &&
     game.horns.toldBy(player) === null
   );
