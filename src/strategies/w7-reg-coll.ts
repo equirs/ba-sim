@@ -1,5 +1,5 @@
-import { teammateScript, tile } from "ba-sim";
-import { convertToRed, loadReds, shootHealers, takeEggs } from "ba-sim/strats";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { convertToRed, dodgeRpHealers, loadReds, shootHealers, takeEggs } from "ba-sim/strats";
 import { COLLECTOR_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, HIDDEN_RUN, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // with the attackers, out of the healers' sight (recording)
@@ -15,6 +15,7 @@ const AT_CONVERTER = tile(COLLECTOR_CONVERTER.x, COLLECTOR_CONVERTER.y + 1);
 const EAST_CANNON_APPROACH = tile(37, 29);
 // the collector shoots reds at the healers from then (recording)
 const SHOOT_FROM = 59.4;
+const GOAL_END = Math.round(75.0 / 0.6);
 
 /**
  * Wave 7 reg. Runs up the west side with the attackers and takes 6 of the first call's eggs out of the healers' sight,
@@ -28,25 +29,31 @@ export default teammateScript({
   waves: [7],
   *run(c) {
     c.keepCalling();
-    yield* c.walkTo(RUN_UP_WEST_START);
-    yield* c.send(c.clicks.walk(EGG_WAIT));
-    yield* takeEggs(
-      c,
-      EGGS_WANTED,
-      () => false,
-      (spot) => spot.x <= EAST_EDGE,
-    );
-    yield* c.send(c.clicks.emptyBag());
-    if (c.me.count("blue-egg") + c.me.count("green-egg") === 0) {
-      yield* c.walkTo(HIDDEN_RUN);
-      yield* c.walkTo(EAST_CANNON_APPROACH);
-    } else {
-      yield* c.walkTo(WEST_SIDE_NORTH);
-      yield* c.walkTo(AT_CONVERTER);
-      yield* convertToRed(c);
-    }
-    yield* loadReds(c, EAST_HOPPER);
+    // an rp healer that follows the collector comes along to the cannon, where penance can't reach the hopper's tile
+    yield* dodgeRpHealers(c, GOAL_END, toTheHopper(c));
     yield* c.waitUntilTime(SHOOT_FROM);
     yield* shootHealers(c, EAST_LAUNCHER);
   },
 });
+
+// takes eggs on the west side, converts them, and loads the east hopper
+function* toTheHopper(c: PlayerApi): ScriptSteps {
+  yield* c.walkTo(RUN_UP_WEST_START);
+  yield* c.send(c.clicks.walk(EGG_WAIT));
+  yield* takeEggs(
+    c,
+    EGGS_WANTED,
+    () => false,
+    (spot) => spot.x <= EAST_EDGE,
+  );
+  yield* c.send(c.clicks.emptyBag());
+  if (c.me.count("blue-egg") + c.me.count("green-egg") === 0) {
+    yield* c.walkTo(HIDDEN_RUN);
+    yield* c.walkTo(EAST_CANNON_APPROACH);
+  } else {
+    yield* c.walkTo(WEST_SIDE_NORTH);
+    yield* c.walkTo(AT_CONVERTER);
+    yield* convertToRed(c);
+  }
+  yield* loadReds(c, EAST_HOPPER);
+}

@@ -6,10 +6,12 @@ import {
   runnerShotCalled,
   runnerTarget,
   strayToShoot,
+  wentWestAndSouth,
+  wentWestTwice,
 } from "ba-sim/strats";
 import {
   EAST_OF_TRAP,
-  HAMMER_SPAWN,
+  WEST_OF_HAMMER,
   HENKE_MAINSTACK,
   WEST_LOGS,
   EAST_LOGS,
@@ -28,8 +30,6 @@ const EAST_WALL = tile(47, 29);
 const SHIR_MAINSTACK_FOOD = 5;
 // 4 east of shir mainstack
 const DELAY_18_HEALER = tile(SHIR_MAINSTACK.x + 4, SHIR_MAINSTACK.y);
-// hide from 24 healer
-const WEST_OF_HAMMER = tile(HAMMER_SPAWN.x - 1, HAMMER_SPAWN.y);
 // two tiles west of the west logs, out of sight of the 24s
 const LOGS_HIDING_TILE = tile(26, 45);
 // 1 ne of the n trap food
@@ -107,8 +107,8 @@ function* dropTrailAndMs(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(SHIR_MAINSTACK);
   yield* d.waitUntilOn(TRAIL);
   yield* d.drop(1, d.badFood);
-  const recover = isDoubleWestie(d, 1);
-  if (wentWsOrSw(d, 1)) {
+  const recover = wentWestTwice(d, 1);
+  if (wentWestAndSouth(d, 1)) {
     yield* d.startWalking(HENKE_MAINSTACK);
   }
   yield* d.dropOnArrival(recover ? SHIR_MAINSTACK_FOOD - 1 : SHIR_MAINSTACK_FOOD);
@@ -121,17 +121,6 @@ function* dropTrailAndMs(d: DefenderApi): ScriptSteps {
     // where the 18s healer loses track of the defender
     yield* d.walkTo(DELAY_18_HEALER);
   }
-}
-
-function isDoubleWestie(d: DefenderApi, n: number): boolean {
-  const [first, second] = d.game.runner(n)?.freeMovements ?? [];
-  return first === "west" && second === "west";
-}
-
-// hard crashes if it eats at Shir mainstack, but soft crashes at Henke ms
-function wentWsOrSw(d: DefenderApi, n: number): boolean {
-  const [first, second] = d.game.runner(n)?.freeMovements ?? [];
-  return (first === "west" && second === "south") || (first === "south" && second === "west");
 }
 
 function targetsNorthFood(runner: RunnerView): boolean {

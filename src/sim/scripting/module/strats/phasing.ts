@@ -162,10 +162,10 @@ const WALK_LIMIT = 60;
 
 /**
  * Walks to the tile like `walkTo`, around the defender while they stand on the trap food, and waits there while no way
- * around is open. Gives up after 60 ticks.
+ * around is open. Stops once `done` holds, and gives up after 60 ticks.
  */
-export function* walkOffDefender(p: PlayerApi, to: Tile): ScriptSteps {
-  for (let tick = 0; tick < WALK_LIMIT && !sameTile(p.me.position, to); tick++) {
+export function* walkOffDefender(p: PlayerApi, to: Tile, done: () => boolean = () => false): ScriptSteps {
+  for (let tick = 0; tick < WALK_LIMIT && !sameTile(p.me.position, to) && !done(); tick++) {
     const command = keepOffDefender(p, p.clicks.walk(to));
     const heading = command.type === "walk" ? command.target : to;
     const onTheWay = p.me.destination !== null && sameTile(p.me.destination, heading);

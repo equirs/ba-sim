@@ -3,18 +3,20 @@ import {
   healerScript,
   sameTile,
   tile,
+  type Command,
   type HealerApi,
   type HealerView,
   type PoisonFood,
   type ScriptSteps,
+  type Tile,
 } from "ba-sim";
 import {
+  deathAfter,
   deathTick,
   eachTick,
   feedRegFirstCall,
   feedRegSecondCall,
   feedUpTo,
-  feedWithOneClick,
   healersOut,
   poisonEstimate,
   restockCalledFood,
@@ -25,21 +27,40 @@ import { HEALER_DISPENSER } from "ba-sim/tiles";
 
 // from the user's recording
 const BY_THE_TRAP = tile(46, 36);
+// Closer to the healer spawn for its first foods, east of the arena's middle (user). A healer spawning beside the player
+// sprays them at once, and a 48s then has no runner in range to relure from: from here it stayed on the defender in 69
+// of 100 seeds (60 from beside the spawn).
+const OFF_THE_SPAWN = tile(45, 42);
 const REG_CODE: RegCode = {
   nearSpawn: BY_THE_TRAP,
+  // the 12s comes to the player here (user)
   twelveFrom: tile(45, 41),
-  // A 48s that targets a player beside the spawn sprays them at once, then has no runner in range to relure from.
-  // Waiting off the spawn left the 48s on the defender more often (69 vs 60 of 100 seeds).
-  atSpawn: tile(45, 42),
+  spawnSide: OFF_THE_SPAWN,
+  atSpawn: OFF_THE_SPAWN,
   fortyTwoRp: 48.0,
+  // a 48s at 54.0 gets its food before a late restock (user)
+  waitForReserveBy: 54.0,
+  rpCallsBy: 75.0,
 };
 // where the 48s sticks while it follows the defender on (40,33), which penance can't reach (user)
 const FORTY_EIGHT_SPOT = tile(43, 33);
 const BY_THE_CUBBY = tile(45, 33);
 const LURED_REACH = 3;
 const RESTOCKED = 14;
+const FORTY_TWO = 5;
 const FORTY_EIGHT = 6;
 const SIXTY = 7;
+// how many ticks later than the 60s a 42s or 48s may die before the spam stops for it
+const LATE_BY = 3;
+// how far off the run back the player goes for a stray
+const DETOUR_REACH = 4;
+// how long the player goes after one before running on
+const DETOUR_SECONDS = 3.0;
+const RUN_BACK_LIMIT = 60;
+// the run back goes up the east side of the east cannon (40,34), not past its west side (user)
+const EAST_OF_CANNON = tile(43, 31);
+const WEST_OF_CANNON_X = 40;
+const CANNON_ROWS = { from: 26, to: 38 };
 // the end the main stalls for, unless the healer player warns them it's late (user)
 const GOAL_END = Math.round(75.0 / 0.6);
 // a rough estimate of a late end, typical for this code (user)
@@ -56,6 +77,14 @@ function lastToDie(h: HealerApi): HealerView | undefined {
       .map((healer) => [healer, deathTick(poisonEstimate(healer), h.game.tick)]),
   );
   return [...deaths.keys()].sort((a, b) => deaths.get(b)! - deaths.get(a)!)[0];
+}
+
+// a 48s this far north is past the east cannon, not on its spot east of it
+const NORTH_OF_CANNON_Y = 36;
+
+function northOfTheCannon(h: HealerApi): boolean {
+  const fortyEight = h.game.healers.find(({ id, dying }) => id === FORTY_EIGHT && !dying);
+  return fortyEight !== undefined && fortyEight.position.y >= NORTH_OF_CANNON_Y;
 }
 
 function lured(h: HealerApi): boolean {
@@ -102,11 +131,96 @@ function* restockThenFeed(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
  * didn't relure waits until then, since chasing it costs the 60s's spam.
  */
 function* feedLastCall(h: HealerApi): ScriptSteps {
-  yield* h.send(h.clicks.walk(BY_THE_CUBBY));
-  yield* feedWithOneClick(h, FORTY_EIGHT, 1, () => (lured(h) ? Infinity : -Infinity));
+  yield* runBackToTheFortyEight(h);
   const call = yield* h.hearCall();
-  yield* feedUpTo(h, SIXTY, h.me.count(call));
+  // The spam stops early for an earlier healer that poison kills well after the 60s, e.g. a wandered 6s, unless 75.0 is
+  // still on: then red splash may finish the 48s (user).
+  const cutShort = () => outlivesSixty(h) && !seventyFiveOn(h);
+  yield* feedUpTo(h, SIXTY, h.me.count(call), () => (cutShort() ? -Infinity : Infinity));
   yield* killLateHealers(h);
+}
+
+// whether the 60s, with the rest of the food, and the 42s, by poison, can die by 75.0
+function seventyFiveOn(h: HealerApi): boolean {
+  const sixty = h.game.healers.find(({ id, dying }) => id === SIXTY && !dying);
+  const call = h.heard;
+  const foods = call === null ? 0 : h.me.count(call);
+  const sixtyDies = sixty === undefined || deathAfter(sixty, foods, h.game.tick) <= GOAL_END;
+  return sixtyDies && (deathsOf(h).get(FORTY_TWO) ?? 0) <= GOAL_END;
+}
+
+function deathsOf(h: HealerApi): Map<number, number> {
+  const living = h.game.healers.filter(({ dying }) => !dying);
+  return new Map(living.map((healer) => [healer.id, deathTick(poisonEstimate(healer), h.game.tick)]));
+}
+
+function outlivesSixty(h: HealerApi): boolean {
+  const deaths = deathsOf(h);
+  const sixty = deaths.get(SIXTY);
+  return sixty !== undefined && [...deaths].some(([id, death]) => id !== SIXTY && death > sixty + LATE_BY);
+}
+
+// an earlier healer near the player that poison won't kill by 75.0, e.g. one that wandered off, not rp'd on this run
+function strayNearby(h: HealerApi, rpd: ReadonlySet<number>): HealerView | undefined {
+  const deaths = deathsOf(h);
+  return h.game.healers.find(
+    ({ id, dying, position }) =>
+      !dying &&
+      id <= FORTY_TWO &&
+      !rpd.has(id) &&
+      chebyshev(position, h.me.position) <= DETOUR_REACH &&
+      (deaths.get(id) ?? 0) > GOAL_END,
+  );
+}
+
+/**
+ * Runs from the dispenser to the 48s for its food, or to the cubby without a lured 48s. A stray healer near the way gets
+ * its rp first, since it may have wandered somewhere far by the time the 48s and 60s are dead (user). One rp each, so
+ * the 60s's spam isn't spent on them (user). A 48s lured north of the cannon takes red eggs instead, so it gets no food
+ * (user).
+ */
+function* runBackToTheFortyEight(h: HealerApi): ScriptSteps {
+  const foodsOnIt = () => h.game.healers.find(({ id }) => id === FORTY_EIGHT)?.foodsEaten ?? 0;
+  const before = foodsOnIt();
+  const feedsIt = () => lured(h) && !northOfTheCannon(h);
+  const done = () => foodsOnIt() > before || (!feedsIt() && sameTile(h.me.position, BY_THE_CUBBY));
+  const rpd = new Set<number>();
+  let clicked = false;
+  for (let tick = 0; tick < RUN_BACK_LIMIT && !done(); tick++) {
+    const stray = strayNearby(h, rpd);
+    if (stray === undefined) {
+      clicked = yield* towardTheFortyEight(h, clicked, feedsIt());
+    } else {
+      h.note("rp'd a stray on the run back");
+      rpd.add(stray.id);
+      yield* feedUpTo(h, stray.id, 1, h.time + DETOUR_SECONDS);
+      clicked = false;
+    }
+  }
+}
+
+// A tick toward a lured 48s's food, clicked once since the path follows a moving healer, or toward the cubby. Returns
+// whether the feed was clicked.
+function* towardTheFortyEight(h: HealerApi, clicked: boolean, feedsIt: boolean): ScriptSteps<boolean> {
+  const goal = feedsIt ? h.clicks.feed(FORTY_EIGHT, yield* h.hearCall()) : h.clicks.walk(BY_THE_CUBBY);
+  const command = viaTheEastSide(h, goal);
+  if (command.type === "interact") {
+    yield* clicked && !h.me.idle ? h.wait() : h.send(command);
+    return true;
+  }
+  const heading = h.me.destination !== null && command.type === "walk" && sameTile(h.me.destination, command.target);
+  yield* heading ? h.wait() : h.send(command);
+  return false;
+}
+
+function westOfTheCannon({ x, y }: Tile): boolean {
+  return x < WEST_OF_CANNON_X && y >= CANNON_ROWS.from && y <= CANNON_ROWS.to;
+}
+
+// the command, or a walk to the east side of the east cannon while the command's path runs up its west side (user)
+function viaTheEastSide(h: HealerApi, command: Command): Command {
+  const south = h.me.position.y < EAST_OF_CANNON.y;
+  return south && h.previewSteps(command).some(westOfTheCannon) ? h.clicks.walk(EAST_OF_CANNON) : command;
 }
 
 /**

@@ -1,8 +1,7 @@
 import type { HealerApi, PoisonFood, ScriptSteps, Tile } from "../core/api";
-import { chebyshev } from "../core/tile";
-import { HEALER_DISPENSER, HEALER_SPAWN } from "../tiles";
+import { chebyshev, sameTile } from "../core/tile";
+import { HEALER_SPAWN } from "../tiles";
 import {
-  destroyOtherFood,
   feedUpTo,
   feedWithOneClick,
   foodsEaten,
@@ -11,7 +10,8 @@ import {
   type Deadline,
 } from "./healers";
 import { approach, waitOffRunnerPaths } from "./moving";
-import { walkOffDefender } from "./phasing";
+import { keepOffDefender, walkOffDefender } from "./phasing";
+import { calledRps } from "./rp-lures";
 import {
   checksOff,
   deathAfter,
@@ -22,26 +22,35 @@ import {
   type DeathWindow,
   type ReserveGoal,
 } from "./reserves";
-import { destroyVial, restockNextCallFoods } from "./restocking";
 import { healersOut } from "./wave-end";
 
 /** How a team plays the reg code's first two calls, 2 - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5 - 1. */
 export interface RegCode {
   /** The tile to feed the 6s and 12s from. */
   readonly nearSpawn: Tile;
-  /** A tile to walk to after the 6s's first food, where the player waits for the 12s to come up. */
+  /** A tile to walk to after the 6s's first food, where the player feeds the 12s as it comes up. */
   readonly twelveFrom?: Tile;
+  /** A tile closer to the healer spawn to wait on for the 18s's and 24s's first foods. */
+  readonly spawnSide?: Tile;
+  /**
+   * The latest reserve spawn the player saves food for and waits on before restocking, if later than 48.0, e.g. a 48s at
+   * 54.0. The restock is late then.
+   */
+  readonly waitForReserveBy?: number;
   /** The tile to wait on for the 42s's and 48s's first foods. */
   readonly atSpawn: Tile;
   /** The time the 42s's 5th food lands at or after. */
   readonly fortyTwoRp?: number;
   /** A tile to walk through on the way to the dispenser, when the player starts south of it. */
   readonly restockVia?: Tile;
+  /**
+   * The end a healer that a teammate called "rp me" for must die by, which puts it first among the second call's rps.
+   * Without it, calls are ignored.
+   */
+  readonly rpCallsBy?: number;
 }
 
 const TICK = 0.6;
-const RESTOCKED = 14;
-const KEPT_FOR_RESTOCK = 4;
 
 const SIX = 1;
 const TWELVE = 2;
@@ -87,14 +96,17 @@ function worthWaiting(h: HealerApi): boolean {
  * Feeds the healers whose deaths bring out the 42s, 48s and 60s on time, by the code the 6s and 18s. A healer that
  * wanders off can come back, or another of the four takes more food instead.
  */
-function* bringOutReserves(h: HealerApi, deadline: Deadline): ScriptSteps {
+function* bringOutReserves(h: HealerApi, deadline: Deadline, { rpCallsBy }: RegCode): ScriptSteps {
   let feeding: number | undefined;
   while (!deadlinePassed(h, deadline)) {
     const plan = reservePlan(h);
-    const needed = [...plan.foods]
+    const called = rpCallsBy === undefined ? [] : calledRps(h, Math.round(rpCallsBy / TICK)).map(({ id }) => id);
+    const planned = [...plan.foods]
       .filter(([, foods]) => foods > 0)
       .map(([id]) => id)
       .sort((a, b) => distanceTo(h, a) - distanceTo(h, b));
+    // a teammate's "rp me" comes first (user)
+    const needed = [...called, ...planned];
     if (needed.length === 0) {
       if (!worthWaiting(h)) {
         return;
@@ -103,7 +115,7 @@ function* bringOutReserves(h: HealerApi, deadline: Deadline): ScriptSteps {
       continue;
     }
     // sticks with one healer, since switching wastes the walks between them
-    feeding = needed.find((id) => id === feeding) ?? needed[0]!;
+    feeding = called[0] ?? needed.find((id) => id === feeding) ?? needed[0]!;
     // clicking each tick closes on a healer that walks off
     yield* feedUpTo(h, feeding, 1, deadline);
   }
@@ -133,39 +145,39 @@ function spawnTime(h: HealerApi, healerId: number): number {
   return (spawns[healerId - out - 1] ?? Infinity) * TICK;
 }
 
-function spawnsBeforeRestock(h: HealerApi, healerId: number): boolean {
-  return spawnTime(h, healerId) <= LEAVE_FOR_RESTOCK + TICK / 2;
+function spawnsBeforeRestock(h: HealerApi, healerId: number, latest = LEAVE_FOR_RESTOCK): boolean {
+  return spawnTime(h, healerId) <= latest + TICK / 2;
 }
 
 /**
- * Feeds the reserves that spawn by 48.0, by the code 5 foods on the 42s and 1 on the 48s. Food for a second reserve due
- * by then is kept. A first reserve that comes with none due after it takes up to 5 of the food left. With an rp time,
- * the 42s's 5th food lands at or after it.
+ * Feeds the reserves that spawn by 48.0, or the code's later time, by the code 5 foods on the 42s and 1 on the 48s.
+ * Food for a second reserve due by then is kept. A first reserve that comes with none due after it takes up to 5 of the
+ * food left. With an rp time, the 42s's 5th food lands at or after it.
  */
-function* feedReserves(h: HealerApi, { atSpawn, fortyTwoRp }: RegCode): ScriptSteps {
+function* feedReserves(h: HealerApi, { atSpawn, fortyTwoRp, waitForReserveBy }: RegCode): ScriptSteps {
+  const spawnsInTime = (id: number) => spawnsBeforeRestock(h, id, waitForReserveBy);
   const call = yield* h.hearCall();
   for (const [i, planned] of RESERVE_FOODS.entries()) {
     const id = FORTY_TWO + i;
     const following = RESERVE_FOODS[i + 1];
-    const nextDue = () => following !== undefined && spawnsBeforeRestock(h, id + 1);
+    const nextDue = () => following !== undefined && spawnsInTime(id + 1);
     const deadline = () => {
       if (nextDue()) {
         return leaveForFreshSpawn(h, id + 1, spawnTime(h, id + 1));
       }
       return i === 0 ? LATE_RESERVE_FOODS_BY : lastFreshSpawnClick(spawnTime(h, id));
     };
-    if (!spawnsBeforeRestock(h, id) || h.me.count(call) === 0) {
+    if (!spawnsInTime(id) || h.me.count(call) === 0) {
       return;
     }
     if (healersOut(h) < id) {
-      yield* walkOffDefender(h, atSpawn);
+      // a reserve that spawns on the way gets chased at once
+      yield* walkOffDefender(h, atSpawn, () => healersOut(h) >= id);
     }
-    yield* waitOffRunnerPaths(
-      h,
-      () => healersOut(h) >= id || !spawnsBeforeRestock(h, id) || deadlinePassed(h, deadline),
-    );
+    yield* waitOffRunnerPaths(h, () => healersOut(h) >= id || !spawnsInTime(id) || deadlinePassed(h, deadline));
     const foods = () => Math.min(planned - foodsEaten(h, id), h.me.count(call) - (nextDue() ? following! : 0));
-    if (i === 0 && fortyTwoRp !== undefined) {
+    // a 42s with only 1 food to get, e.g. after food went on the 24s for a 48s, gets it on time, not at the rp time (user)
+    if (i === 0 && fortyTwoRp !== undefined && foods() > 1) {
       yield* feedWithOneClick(h, id, foods() - 1, deadline);
       yield* landAtOrAfter(h, fortyTwoRp);
     }
@@ -198,28 +210,64 @@ function* landAtOrAfter(h: HealerApi, seconds: number): ScriptSteps {
   yield* waitOffRunnerPaths(h, () => h.time >= seconds - TICK - TICK / 2);
 }
 
-// waits on the tile until the 12s comes beside the player, or the last chance to land its first food in its window
-function* waitForTwelve(h: HealerApi, at: Tile): ScriptSteps {
-  yield* h.walkTo(at);
-  const lastChance = () => leaveForFreshSpawn(h, TWELVE, 12.0);
-  yield* h.waitUntil(() => distanceTo(h, TWELVE) <= 1 || deadlinePassed(h, lastChance, 1));
+// Waits on the tile for the healer to come up rather than moving in (user), then feeds it the foods, clicking each tick
+// to follow it when it walks off, e.g. after spraying the player. The first click goes once its next step is beside the
+// player, so the food lands as it arrives.
+function* feedFromTile(
+  h: HealerApi,
+  healerId: number,
+  { foods, at, deadline }: { foods: number; at: Tile; deadline: Deadline },
+): ScriptSteps {
+  const dead = () => healersOut(h) >= healerId && !isLiving(h, healerId);
+  while (!comesBeside(h, healerId) && !dead() && !deadlinePassed(h, deadline)) {
+    yield* sameTile(h.me.position, at) ? h.wait() : h.send(keepOffDefender(h, h.clicks.walk(at)));
+  }
+  if (comesBeside(h, healerId)) {
+    yield* feedUpTo(h, healerId, foods, deadline);
+  }
 }
 
+function comesBeside(h: HealerApi, healerId: number): boolean {
+  const healer = h.game.healers.find(({ id, dying }) => id === healerId && !dying);
+  const { x, y } = h.me.position;
+  return healer !== undefined && Math.abs(healer.nextPosition.x - x) + Math.abs(healer.nextPosition.y - y) === 1;
+}
+
+function isLiving(h: HealerApi, healerId: number): boolean {
+  return h.game.healers.some(({ id, dying }) => id === healerId && !dying);
+}
+
+// waits on the tile, if given, for a spawn's first food
+function* toSpawnSide(h: HealerApi, at: Tile | undefined, healerId: number): ScriptSteps {
+  if (at !== undefined && healersOut(h) < healerId) {
+    yield* h.send(keepOffDefender(h, h.clicks.walk(at)));
+  }
+}
+
+const TWELVE_RP = 27.0;
+
 /** Feeds the first call, 2 - 5(27) - 1 - 1, from 7.8. */
-export function* feedRegFirstCall(h: HealerApi, { nearSpawn, twelveFrom }: RegCode): ScriptSteps {
+export function* feedRegFirstCall(h: HealerApi, { nearSpawn, twelveFrom, spawnSide }: RegCode): ScriptSteps {
   yield* h.waitUntilTime(7.8);
   yield* h.send(h.clicks.walk(nearSpawn));
   yield* feed(h, SIX, 1, () => leaveForFreshSpawn(h, TWELVE, 12.0));
   if (twelveFrom !== undefined) {
-    yield* waitForTwelve(h, twelveFrom);
+    yield* feedFromTile(h, TWELVE, { foods: 4, at: twelveFrom, deadline: () => leaveForFreshSpawn(h, EIGHTEEN, 18.0) });
   }
-  yield* feed(h, TWELVE, 4, () => leaveForFreshSpawn(h, EIGHTEEN, 18.0));
+  yield* feed(h, TWELVE, 4 - foodsEaten(h, TWELVE), () => leaveForFreshSpawn(h, EIGHTEEN, 18.0));
+  yield* toSpawnSide(h, spawnSide, EIGHTEEN);
   yield* feed(h, EIGHTEEN, 1, lastFreshSpawnClick(18.0));
   // a 6s far off isn't chased, and the code adapts instead (user)
   const sixDeadline = () => (wanderedOff(h, SIX) ? -Infinity : leaveForFreshSpawn(h, TWENTY_FOUR, 24.0));
   yield* feed(h, SIX, 2 - foodsEaten(h, SIX), sixDeadline);
+  yield* toSpawnSide(h, spawnSide, TWENTY_FOUR);
   yield* feed(h, TWENTY_FOUR, 1, lastFreshSpawnClick(24.0));
-  yield* landAtOrAfter(h, 27.0);
+  // the food a far 6s skipped goes on the 18s before the 12s's rp, keeping what the 12s and 24s still need (user)
+  const owed = (id: number, foods: number) => (isLiving(h, id) ? Math.max(foods - foodsEaten(h, id), 0) : 0);
+  const left = () => (h.heard === null ? 0 : h.me.count(h.heard)) - owed(TWELVE, 5) - owed(TWENTY_FOUR, 1);
+  const spare = () => Math.min(left(), owed(SIX, 2));
+  yield* feed(h, EIGHTEEN, spare(), TWELVE_RP - TICK);
+  yield* landAtOrAfter(h, TWELVE_RP);
   yield* feed(h, TWELVE, 5 - foodsEaten(h, TWELVE), 30.0);
   yield* moveRpOffWanderingSix(h);
 }
@@ -268,7 +316,7 @@ export function* feedRegSecondCall(h: HealerApi, code: RegCode): ScriptSteps<Poi
   // the 24s's food isn't timed, so it fills the wait for 33.0
   yield* feed(h, TWENTY_FOUR, 1, 33.0 - TICK);
   yield* landAtOrAfter(h, 33.0);
-  yield* bringOutReserves(h, leaveForFortyTwo);
+  yield* bringOutReserves(h, leaveForFortyTwo, code);
   yield* feedTwentyFour(h, leaveForFortyTwo);
   // A reserve that comes after 48.0, e.g. a 48s at 54.0, gets its food in the last call. Waiting for it would make the
   // restock late, and leaves the healer player in sight of the 60s's spawn.
@@ -276,45 +324,4 @@ export function* feedRegSecondCall(h: HealerApi, code: RegCode): ScriptSteps<Poi
   // a heads up for reserves coming later than the code's (user)
   lateReserveCalls(RESERVE_GOAL, (id) => Math.round(spawnTime(h, id) / TICK)).forEach((late) => h.chat(late));
   return secondCall;
-}
-
-// the last call's change, as the healer player hears it
-const LAST_CALL_CHANGE = 60.6;
-// the takes of the called food before a Stock-Up fills the rest
-const LATE_TAKES = 2;
-
-// whether the run to the dispenser, 2 tiles a tick, ends after the last call comes
-function arrivesAfterCallChange(h: HealerApi): boolean {
-  const ticks = Math.ceil(chebyshev(h.me.position, HEALER_DISPENSER) / 2);
-  return h.time + ticks * TICK > LAST_CALL_CHANGE + TICK / 2;
-}
-
-// Destroys the food left once the last call comes, takes its food twice and stocks up (user)
-function* restockLate(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
-  yield* h.waitUntil(() => h.heard !== null && h.heard !== secondCall, Infinity);
-  const call = yield* h.hearCall();
-  yield* destroyOtherFood(h);
-  for (let take = 0; take < LATE_TAKES; take++) {
-    yield* h.takePoison(call);
-  }
-  yield* h.stockPoison();
-}
-
-/**
- * Restocks 14 of each food the last call can be. A healer player who reaches the dispenser after the last call came only
- * keeps that call's food, takes it twice and stocks up.
- */
-export function* restockRegLastCall(h: HealerApi, secondCall: PoisonFood, { restockVia }: RegCode): ScriptSteps {
-  if (restockVia !== undefined && h.me.position.y >= restockVia.y) {
-    yield* h.walkTo(restockVia);
-  }
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  if (h.heard !== secondCall || arrivesAfterCallChange(h)) {
-    yield* h.walkTo(HEALER_DISPENSER);
-    yield* restockLate(h, secondCall);
-    return;
-  }
-  // with the horn alched, the vial's slot is the last one 14 of each food needs
-  yield* destroyVial(h);
-  yield* restockNextCallFoods(h, RESTOCKED, KEPT_FOR_RESTOCK);
 }

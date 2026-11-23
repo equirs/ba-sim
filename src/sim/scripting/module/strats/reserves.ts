@@ -1,7 +1,7 @@
 import type { GameView, HealerView, ItemKind, PlayerApi, Tile } from "../core/api";
 import { chebyshev } from "../core/tile";
 import { penanceStep } from "./moving";
-import { deathTick, feedEstimate, poisonEstimate } from "./poison";
+import { deathTick, feedEstimate, poisonEstimate, poisonHit } from "./poison";
 import { typedTime } from "./wave-end";
 
 const MOST_FOODS = 8;
@@ -14,13 +14,19 @@ export interface DeathWindow {
   readonly by: number;
 }
 
-// the healer's death after `foods` foods, one a tick from the next tick
-function deathAfterFoods(healer: HealerView, foods: number, now: number): number {
+// the healer's death after `foods` foods, one a tick from the tick after the delay, with the poison hits before them
+function deathAfterFoods(healer: HealerView, foods: number, now: number, delay = 0): number {
   const played = poisonEstimate(healer);
-  for (let food = 1; food <= foods; food++) {
-    feedEstimate(played, now + food);
+  for (let tick = now + 1; tick <= now + delay; tick++) {
+    poisonHit(played, tick);
+    if (played.hitpoints <= 0) {
+      return tick;
+    }
   }
-  return deathTick(played, now + foods);
+  for (let food = 1; food <= foods; food++) {
+    feedEstimate(played, now + delay + food);
+  }
+  return deathTick(played, now + delay + foods);
 }
 
 /**
@@ -49,10 +55,13 @@ export function foodsToDieIn(healer: HealerView, window: DeathWindow, now: numbe
 
 const SPAWN_INTERVAL = 10;
 
-/** Returns the healer's death tick after `foods` foods, one a tick from the next tick, or Infinity if it lives on. */
-export function deathAfter(healer: HealerView, foods: number, now: number): number {
-  const death = deathAfterFoods(healer, foods, now);
-  return death >= now + foods + MOST_TICKS ? Infinity : death;
+/**
+ * Returns the healer's death tick after `foods` foods, one a tick from the tick after `delay` ticks (e.g. a chase), or
+ * Infinity if it lives on.
+ */
+export function deathAfter(healer: HealerView, foods: number, now: number, delay = 0): number {
+  const death = deathAfterFoods(healer, foods, now, delay);
+  return death >= now + delay + foods + MOST_TICKS ? Infinity : death;
 }
 
 /**
@@ -192,9 +201,14 @@ export function planReserves(p: PlayerApi, goal: ReserveGoal, ticks: number, end
   const living = p.game.healers.filter(({ dying }) => !dying);
   const candidates = living.filter(({ id }) => goal.code[id] !== undefined);
   const others = living.filter((healer) => !candidates.includes(healer)).map((h) => deathAfter(h, 0, p.game.tick));
-  const deathsByFoods = candidates.map((healer) =>
-    Array.from({ length: MOST_PLANNED_FOODS + 1 }, (_, foods) => deathAfter(healer, foods, p.game.tick)),
-  );
+  // a food lands once the player reaches the healer, so the poison hits on the way still count
+  const deathsByFoods = candidates.map((healer) => {
+    const reach = ticksToReach(p, healer);
+    const chase = Number.isFinite(reach) ? reach : 0;
+    return Array.from({ length: MOST_PLANNED_FOODS + 1 }, (_, foods) =>
+      deathAfter(healer, foods, p.game.tick, foods > 0 ? chase : 0),
+    );
+  });
   // the heard poison, which is none during the blank after a call change
   const heard = p.heard;
   const foodsLeft = heard === null ? 0 : p.me.count(heard as ItemKind);

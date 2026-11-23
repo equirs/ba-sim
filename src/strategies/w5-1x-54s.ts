@@ -1,11 +1,19 @@
 import { defenderScript, sameTile, tile, type DefenderApi, type RunnerView, type ScriptSteps, type Tile } from "ba-sim";
-import { eachTick, healerOnMe, nearsEastCannonWall, redStep, type RedPlan } from "ba-sim/strats";
+import {
+  eachTick,
+  healerOnMe,
+  nearsEastCannonWall,
+  redStep,
+  wentWestAndSouth,
+  wentWestTwice,
+  type RedPlan,
+} from "ba-sim/strats";
 import {
   EAST_LAUNCHER,
   EAST_LOGS,
   EAST_OF_TRAP,
   EAST_TRAP,
-  HAMMER_SPAWN,
+  WEST_OF_HAMMER,
   HENKE_MAINSTACK,
   NORTH_OF_TRAP,
   SHIR_MAINSTACK,
@@ -33,7 +41,6 @@ const FAKE_MULTI_FOOD = 4;
 // north of the cannon, on the row where the common ss s crash stops the second runner
 const NORTH_OF_CANNON = tile(38, 36);
 // where a dropped food relures a runner that went west twice
-const WEST_OF_HAMMER = tile(HAMMER_SPAWN.x - 1, HAMMER_SPAWN.y);
 // off the trap food, for a runner to eat and make room for the last spawn
 const BESIDE_NORTH_FOOD = tile(46, 36);
 // the last spawn check that leaves the last runner time to reach the stack
@@ -81,11 +88,11 @@ function* defend(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(15.6);
   yield* d.send(...d.clicks.drop(d.badFood));
   yield* d.waitUntilTime(16.2);
-  if (wentWestAndSouth(d)) {
+  if (wentWestAndSouth(d, 1)) {
     yield* d.send(d.clicks.walk(HENKE_MAINSTACK));
   }
   yield* d.waitUntilTime(16.8);
-  if (wentWestTwice(d)) {
+  if (wentWestTwice(d, 1)) {
     yield* relureWestRunner(d);
   } else {
     yield* d.send(...d.clicks.drop(yield* d.hearCall(), MAINSTACK_FOOD));
@@ -156,17 +163,6 @@ function* blockWestRunner(d: DefenderApi): ScriptSteps {
     yield* d.walkTo(NORTH_OF_TRAP);
     d.note("blocked the second runner's west crash");
   }
-}
-
-function wentWestTwice(d: DefenderApi): boolean {
-  const [first, second] = d.game.runner(1)?.freeMovements ?? [];
-  return first === "west" && second === "west";
-}
-
-// this runner hard crashes when it eats a Shir mainstack, but soft crashes on a Henke one
-function wentWestAndSouth(d: DefenderApi): boolean {
-  const [first, second] = d.game.runner(1)?.freeMovements ?? [];
-  return (first === "west" && second === "south") || (first === "south" && second === "west");
 }
 
 function* repairIfDamaged(d: DefenderApi): ScriptSteps {

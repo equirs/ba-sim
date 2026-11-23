@@ -1,9 +1,16 @@
 import type { HealerApi, PoisonFood, ScriptSteps } from "../core/api";
+import { chebyshev } from "../core/tile";
+import { HEALER_DISPENSER } from "../tiles";
 import { destroyOtherFood } from "./healers";
+import type { RegCode } from "./reg-healer";
 
 const POISON_FOODS: readonly PoisonFood[] = ["poisoned-tofu", "poisoned-worms", "poisoned-meat"];
 // a Take-X click on the healer machine gives this many
 const TAKE_FOODS = 5;
+const TICK = 0.6;
+// the reg code's restock, keeping 4 of one food
+const RESTOCKED = 14;
+const KEPT_FOR_RESTOCK = 4;
 
 /** Destroys food of the kind until the player holds `kept`. */
 export function* destroyDownTo(h: HealerApi, food: PoisonFood, kept: number): ScriptSteps {
@@ -79,4 +86,45 @@ export function* restockNextCallFoods(h: HealerApi, full: number, kept: number):
       yield* h.takePoison(food);
     }
   }
+}
+
+// the last call's change, as the healer player hears it
+const LAST_CALL_CHANGE = 60.6;
+// the takes of the called food before a Stock-Up fills the rest
+const LATE_TAKES = 2;
+
+// whether the run to the dispenser, 2 tiles a tick, ends after the last call comes
+function arrivesAfterCallChange(h: HealerApi): boolean {
+  const ticks = Math.ceil(chebyshev(h.me.position, HEALER_DISPENSER) / 2);
+  return h.time + ticks * TICK > LAST_CALL_CHANGE + TICK / 2;
+}
+
+// Destroys the food left once the last call comes, takes its food twice and stocks up (user)
+function* restockLate(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
+  yield* h.waitUntil(() => h.heard !== null && h.heard !== secondCall, Infinity);
+  const call = yield* h.hearCall();
+  yield* destroyOtherFood(h);
+  for (let take = 0; take < LATE_TAKES; take++) {
+    yield* h.takePoison(call);
+  }
+  yield* h.stockPoison();
+}
+
+/**
+ * Restocks 14 of each food the last call can be. A healer player who reaches the dispenser after the last call came only
+ * keeps that call's food, takes it twice and stocks up.
+ */
+export function* restockRegLastCall(h: HealerApi, secondCall: PoisonFood, { restockVia }: RegCode): ScriptSteps {
+  if (restockVia !== undefined && h.me.position.y >= restockVia.y) {
+    yield* h.walkTo(restockVia);
+  }
+  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
+  if (h.heard !== secondCall || arrivesAfterCallChange(h)) {
+    yield* h.walkTo(HEALER_DISPENSER);
+    yield* restockLate(h, secondCall);
+    return;
+  }
+  // with the horn alched, the vial's slot is the last one 14 of each food needs
+  yield* destroyVial(h);
+  yield* restockNextCallFoods(h, RESTOCKED, KEPT_FOR_RESTOCK);
 }

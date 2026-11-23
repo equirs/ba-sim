@@ -48,6 +48,8 @@ export const TRAIL = tile(39, 39);
 export const HENKE_MAINSTACK = tile(36, 42);
 /** A tile the defender runs over on the way from the trap food to the Henke mainstack. */
 export const HENKE_TRAIL = tile(38, 40);
+/** West of the hammer spawn, where a single food draws a first runner that went west twice back to the mainstack. */
+export const WEST_OF_HAMMER = tile(HAMMER_SPAWN.x - 1, HAMMER_SPAWN.y);
 /** 4 east of the Shir mainstack, used to keep the 18s healer farther east, can also bump east runners */
 export const DELAY_POST_MAINSTACK = tile(39, 43);
 /** One tile west of the runner spawn, where standing stops a new runner's west movement. */

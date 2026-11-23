@@ -4,10 +4,13 @@ import {
   clawsBefore,
   darkBowLast,
   fightCombatNpcs,
+  fightOrBringRps,
   holdWaveEndCheck,
+  rpCalledBy,
   spawnedFrom,
   takeArrows,
   type FightPlan,
+  type RpLures,
 } from "ba-sim/strats";
 
 // west of the ranger spawn, headed for at once, so first call healers don't relure onto the main (user)
@@ -35,6 +38,8 @@ const STEP_TO_SIXTY_WAIT = 58.8;
 const SIXTY_HEALER = 7;
 // after the 60s spawn, from the user's recording
 const STALL_TILE = tile(42, 29);
+// an rp healer that follows the main from then gets brought to the cannon (user)
+const RP_LURES: RpLures = { from: 30.0, byTick: Math.round(75.0 / 0.6), until: TO_SIXTY_WAIT };
 type Cape = "woodcutting-cape" | "cooking-cape";
 const ON_TIME_CAPE: Cape = "woodcutting-cape";
 const LATE_SPAWN_CAPE: Cape = "cooking-cape";
@@ -46,7 +51,8 @@ const specced = (npc: CombatNpcView) =>
  * Wave 7 reg. Takes arrows and runs up the west side, killing fighters and helping with rangers, out of the healers'
  * sight in the first call. Claw specs the 30s and 36s fighters and dark bows the 42s fighter, which the 2nd attacker
  * finishes if it lives. Then waits by the cannon for the 60.0 healer spawn, stalls with the woodcutting cape and forces
- * the wave end on the last death.
+ * the wave end on the last death. An rp healer that follows the main from 30.0 gets pulled to the cannon instead, and the
+ * 2nd attacker fights the rest (user).
  */
 export default teammateScript({
   id: "w7-reg-main",
@@ -55,30 +61,11 @@ export default teammateScript({
   waves: [7],
   *run(m) {
     m.keepCalling();
-    yield* takeArrows(m, RUN_UP_TURN);
-    yield* m.waitUntilOn(RUN_UP_TURN);
-    yield* m.startWalking(WEST_HOME);
-    const plan: FightPlan = {
-      prefer: "fighter",
-      loadout: (npc) => (specced(npc) ? "claws" : bowFor(m, npc)),
-      spec: specced,
-      specFirst: true,
-      ready: clawsBefore(m, SPECCED_SPAWNS),
-      home: WEST_HOME,
-    };
-    // Only what's in bow range during the first call, walking on toward home between attacks, so the main gets
-    // west soon and keeps hitting (user). Combat npcs left alone would wander the arena.
-    yield* fightCombatNpcs(m, { ...plan, chase: false, kiteTo: WEST_HOME, done: () => m.time >= FIRST_CALL_END });
-    const fighterAlive = () => m.game.combatNpcs.some(({ kind, dying }) => kind === "fighter" && !dying);
-    yield* fightCombatNpcs(m, {
-      ...plan,
-      done: () => (m.time >= LEAVE_FOR_DARK_BOW && !fighterAlive()) || m.time >= LATEST_LEAVE,
-    });
-    yield* m.send(m.clicks.walk(DARK_BOW_TILE));
-    yield* darkBowLast(m, "fighter", LAST_SPAWN);
-    yield* m.walkTo(CANNON_SIDE);
-    yield* m.waitUntilTime(TO_SIXTY_WAIT);
-    yield* m.walkTo(TOWARD_SIXTY_WAIT);
+    if (!(yield* fightOrBringRps(m, RP_LURES, (resumed) => fight(m, resumed)))) {
+      yield* m.walkTo(CANNON_SIDE);
+      yield* m.waitUntilTime(TO_SIXTY_WAIT);
+      yield* m.walkTo(TOWARD_SIXTY_WAIT);
+    }
     yield* m.walkTo(OUT_OF_RELURE_RANGE);
     yield* m.waitUntilTime(STEP_TO_SIXTY_WAIT);
     yield* m.walkTo(SIXTY_WAIT);
@@ -92,6 +79,42 @@ export default teammateScript({
     yield* holdWaveEndCheck(m);
   },
 });
+
+/**
+ * Takes arrows, fights in the first call from the west and after it anywhere, then dark bows the 42s fighter. With the
+ * 2nd attacker gone with an rp healer, it fights every fighter and ranger left instead (user).
+ */
+function* fight(m: PlayerApi, resumed: boolean): ScriptSteps {
+  const plan: FightPlan = {
+    prefer: "fighter",
+    loadout: (npc) => (specced(npc) ? "claws" : bowFor(m, npc)),
+    spec: specced,
+    specFirst: true,
+    ready: clawsBefore(m, SPECCED_SPAWNS),
+    home: WEST_HOME,
+  };
+  // Only what's in bow range during the first call, walking on toward home between attacks, so the main gets
+  // west soon and keeps hitting (user). Combat npcs left alone would wander the arena.
+  if (!resumed) {
+    yield* takeArrows(m, RUN_UP_TURN);
+    yield* m.waitUntilOn(RUN_UP_TURN);
+    yield* m.startWalking(WEST_HOME);
+    yield* fightCombatNpcs(m, { ...plan, chase: false, kiteTo: WEST_HOME, done: () => m.time >= FIRST_CALL_END });
+  }
+  const fighterAlive = () => m.game.combatNpcs.some(({ kind, dying }) => kind === "fighter" && !dying);
+  const alone = () => rpCalledBy(m, "attacker");
+  yield* fightCombatNpcs(m, {
+    ...plan,
+    done: () =>
+      alone()
+        ? m.game.combatNpcsToSpawn === 0 && m.game.combatNpcs.every(({ dying }) => dying)
+        : (m.time >= LEAVE_FOR_DARK_BOW && !fighterAlive()) || m.time >= LATEST_LEAVE,
+  });
+  if (!alone()) {
+    yield* m.send(m.clicks.walk(DARK_BOW_TILE));
+    yield* darkBowLast(m, "fighter", LAST_SPAWN);
+  }
+}
 
 type Late = "spawn" | "end" | null;
 
