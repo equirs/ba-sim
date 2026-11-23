@@ -26,8 +26,8 @@ export default teammateScript({
   waves: [10],
   *run(a) {
     a.keepCalling();
-    yield* takeArrows(a);
-    yield* a.walkTo(WEST_RUN);
+    yield* takeArrows(a, WEST_RUN);
+    yield* a.waitUntil(() => a.me.destination === null);
     yield* a.walkTo(RANGER_WAIT);
     yield* fightCombatNpcs(a, { prefer: "ranger", done: () => rangersDone(a) });
     yield* fightCombatNpcs(a, { chase: true, done: () => combatDone(a) });

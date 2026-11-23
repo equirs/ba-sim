@@ -20,7 +20,7 @@ import {
   shootAtTheCannon,
   takeArrows,
 } from "ba-sim/strats";
-import { EAST_LAUNCHER, NEXT_TO_TRAP } from "ba-sim/tiles";
+import { EAST_LAUNCHER, NEXT_TO_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // by the ranger spawn, where the rangers come to the attackers out of the healers' sight
 const RANGER_SIDE = tile(23, 45);
@@ -143,7 +143,7 @@ export default teammateScript({
   waves: [6],
   *run(a) {
     a.keepCalling();
-    yield* takeArrows(a);
+    yield* takeArrows(a, RUN_UP_WEST_START);
     yield* runUpWest(a, RANGER_SIDE);
     yield* fightCombatNpcs(a, {
       prefer: "ranger",

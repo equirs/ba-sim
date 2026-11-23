@@ -10,8 +10,8 @@ export default teammateScript({
   waves: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
   *run(a) {
     a.keepCalling();
-    yield* takeArrows(a);
-    yield* a.walkTo(HIDDEN_RUN);
+    yield* takeArrows(a, HIDDEN_RUN);
+    yield* a.waitUntil(() => a.me.destination === null);
     yield* a.walkTo(FIGHTER_CAVE);
     yield* fightCombatNpcs(a, { chase: true });
   },

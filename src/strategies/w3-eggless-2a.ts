@@ -21,8 +21,7 @@ export default teammateScript({
   waves: [3],
   *run(a) {
     a.keepCalling();
-    yield* takeArrows(a);
-    yield* a.startWalking(RUN_UP_WEST_START);
+    yield* takeArrows(a, RUN_UP_WEST_START);
     yield* a.waitUntil(() => a.me.position.x <= 26);
     yield* a.startWalking(BY_THE_RANGER_SPAWN);
     yield* fightCombatNpcs(a, {

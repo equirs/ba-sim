@@ -29,9 +29,8 @@ export default teammateScript({
   waves: [1],
   *run(m) {
     m.keepCalling();
-    yield* takeArrows(m);
     // the recorded run-up, west then up the middle, out of the healers' sight
-    yield* m.startWalking(RUN_UP_WEST_START);
+    yield* takeArrows(m, RUN_UP_WEST_START);
     yield* m.waitUntilTime(6.0);
     yield* m.startWalking(BY_THE_RANGER_SPAWN);
     // clicks the ranger a tick before it's in bow range, so the attack's path barely leaves the run-up

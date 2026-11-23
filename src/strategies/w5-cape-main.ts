@@ -5,7 +5,6 @@ import {
   fightCombatNpcs,
   holdWaveEndCheck,
   livingCombatNpc,
-  readyArrows,
   spawnedFrom,
   takeArrows,
   withinClickRange,
@@ -77,9 +76,7 @@ export default teammateScript({
   waves: [5],
   *run(m) {
     m.keepCalling();
-    yield* takeArrows(m);
-    yield* m.startWalking(RUN_UP_WEST_START);
-    yield* readyArrows(m, RUN_UP_TURN);
+    yield* takeArrows(m, RUN_UP_WEST_START);
     yield* m.waitUntilTime(RUN_UP_TURN);
     yield* m.startWalking(BY_THE_RANGERS);
     yield* m.waitUntil(() => withinClickRange(m, livingCombatNpc(m, "fighter", 1)));

@@ -26,7 +26,7 @@ import {
   ticksToKillHealers,
   typedTime,
 } from "ba-sim/strats";
-import { FIGHTER_CAVE, NEXT_TO_TRAP } from "ba-sim/tiles";
+import { FIGHTER_CAVE, NEXT_TO_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // by the fighter spawn, out of the healers' sight
 const FIGHTER_SIDE = tile(18, 44);
@@ -291,7 +291,7 @@ export default teammateScript({
   waves: [6],
   *run(m) {
     m.keepCalling();
-    yield* takeArrows(m);
+    yield* takeArrows(m, RUN_UP_WEST_START);
     yield* runUpWest(m, FIGHTER_SIDE);
     yield* tagSixesRanger(m);
     yield* killFighters(m);

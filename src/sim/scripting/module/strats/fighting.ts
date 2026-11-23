@@ -93,7 +93,7 @@ export function switchTo(a: PlayerApi, loadout: Loadout, call: AttackStyle | nul
     const gear = wieldAll(a, "dragon-claws", ...melee);
     return [...gear, ...(call === null ? [] : pickStyle(a, "dragon-claws", CLAW_BUTTONS[call]))];
   }
-  const arrows = call === null ? [] : [ARROW_FOR_CALL[call]];
+  const arrows = call === null ? [] : [arrowsFor(call)];
   const gear = wieldAll(a, WEAPONS[loadout], "void-ranger-helm", "necklace-of-rupture", ...arrows);
   return [...gear, ...pickStyle(a, WEAPONS[loadout], RAPID)];
 }
@@ -106,13 +106,9 @@ export function* readyLoadout(a: PlayerApi, loadout: Loadout): ScriptSteps {
   }
 }
 
-/**
- * Wields the bow loadout with the called arrows once a style is heard, or with none by the time given, e.g. on the run-up
- * so the first attack needs no switch.
- */
-export function* readyArrows(a: PlayerApi, by: number): ScriptSteps {
-  yield* a.waitUntil(() => heardStyle(a) !== null || a.time >= by, Infinity);
-  yield* readyLoadout(a, "bow");
+/** Returns the arrows that hit in the style. */
+export function arrowsFor(style: AttackStyle): ItemKind {
+  return ARROW_FOR_CALL[style];
 }
 
 // a fighter or ranger spawns every 6 seconds
@@ -319,7 +315,10 @@ export function* tagThenClawSpec(a: PlayerApi, npc: CombatNpcView): ScriptSteps 
  * ranger spawns, so the first attack goes off as soon as it can.
  */
 export function* runUpWest(a: PlayerApi, then: Tile): ScriptSteps {
-  yield* a.send(a.clicks.walk(RUN_UP_WEST_START));
+  const heading = a.me.destination !== null && sameTile(a.me.destination, RUN_UP_WEST_START);
+  if (!heading) {
+    yield* a.send(a.clicks.walk(RUN_UP_WEST_START));
+  }
   yield* a.waitUntil(() => sameTile(a.me.position, RUN_UP_WEST_START) || a.game.combatNpcs.length > 0);
   if (a.game.combatNpcs.length === 0) {
     yield* a.send(a.clicks.walk(then));

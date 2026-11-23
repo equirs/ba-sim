@@ -180,8 +180,8 @@ export default teammateScript({
   waves: [10],
   *run(m) {
     m.keepCalling();
-    yield* takeArrows(m);
-    yield* m.walkTo(WEST_RUN);
+    yield* takeArrows(m, WEST_RUN);
+    yield* m.waitUntil(() => m.me.destination === null);
     // fighters stand on their spawn until they first pick a target, so the early ones die before they can wander off
     yield* fightCombatNpcs(m, { prefer: "fighter", home: FIGHTER_WAIT, done: () => fightersDone(m) });
     yield* m.send(m.clicks.walk(LURE_THE_48S));

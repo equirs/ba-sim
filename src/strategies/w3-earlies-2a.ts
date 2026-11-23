@@ -239,10 +239,9 @@ export default teammateScript({
   waves: [3],
   *run(a) {
     a.keepCalling();
-    yield* takeArrows(a);
+    yield* takeArrows(a, RUN_UP_WEST_START);
     const red = (yield* waitForEggToTell(a)) === "red-egg";
     const firstCall = yield* hearStyle(a);
-    yield* a.startWalking(RUN_UP_WEST_START);
     yield* a.waitUntil(() => a.me.position.x <= 26);
     yield* a.startWalking(BESIDE_RANGER_SPAWN);
     yield* red ? guessCall(a, firstCall) : fightClosingIn(a, () => false);

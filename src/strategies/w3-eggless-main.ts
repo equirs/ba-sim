@@ -53,8 +53,7 @@ export default teammateScript({
   waves: [3],
   *run(m) {
     m.keepCalling();
-    yield* takeArrows(m);
-    yield* m.startWalking(RUN_UP_WEST_START);
+    yield* takeArrows(m, RUN_UP_WEST_START);
     yield* m.waitUntil(() => m.me.position.x <= 26);
     yield* m.startWalking(NEAR_FIGHTER_SPAWN);
     const fighters: FightPlan = {

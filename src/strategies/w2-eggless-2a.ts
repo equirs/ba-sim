@@ -37,8 +37,7 @@ export default teammateScript({
   waves: [2],
   *run(m) {
     m.keepCalling();
-    yield* takeArrows(m);
-    yield* m.startWalking(RUN_UP_WEST_START);
+    yield* takeArrows(m, RUN_UP_WEST_START);
     yield* m.waitUntil(() => m.me.position.x <= 26);
     yield* m.startWalking(BY_THE_RANGER_SPAWN);
     // the main forces an early runner when the first runner goes south, and shrinks at 30.0 otherwise

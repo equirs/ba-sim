@@ -196,8 +196,7 @@ export default teammateScript({
   waves: [6],
   *run(a) {
     a.keepCalling();
-    yield* takeArrows(a);
-    yield* a.startWalking(RUN_UP_WEST_START);
+    yield* takeArrows(a, RUN_UP_WEST_START);
     yield* a.waitUntilTime(RUN_UP_TURN);
     yield* a.startWalking(BY_THE_RANGERS);
     yield* a.waitUntil(() => withinClickRange(a, livingCombatNpc(a, "ranger", 1)));
