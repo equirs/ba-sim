@@ -11,7 +11,7 @@ import type { CombatKind } from "./combat-npcs/combat-npc";
 import type { Target, UseOn } from "./commands";
 import { startConverting } from "./cannon/converter";
 import { tryAttack } from "./combat/attack-target";
-import { loadHopper } from "./cannon/shoot";
+import { isEggItem, loadHopper, loadOneEgg } from "./cannon/shoot";
 import { startRepair, take } from "./defender-actions";
 import type { Game } from "./game";
 import { tryFeed } from "./healer-actions";
@@ -93,6 +93,17 @@ function tryUse(game: Game, player: Player, { item, on }: UseTarget): void {
   } else if (actor !== null) {
     reachActor(game, player, actor, () => finishUse(game, player, useReply(item, on)));
   } else if (readyToOperate(game, player, on)) {
+    useOnObject(game, player, item, on);
+  }
+}
+
+// an egg used on the hopper loads just that egg (user); anything else does nothing
+function useOnObject(game: Game, player: Player, item: ItemKind, on: UseOn): void {
+  if (on.kind === "egg-hopper" && isEggItem(item)) {
+    player.interaction = null;
+    player.stop();
+    loadOneEgg(game, player, item);
+  } else {
     finishUse(game, player, NOTHING_INTERESTING);
   }
 }

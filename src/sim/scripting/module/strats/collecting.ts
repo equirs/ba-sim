@@ -118,6 +118,25 @@ export function* convertToRed(c: PlayerApi): ScriptSteps {
   }
 }
 
+// the reds a hopper holds
+const HOPPER_REDS = 5;
+
+/**
+ * Loads the inventory's reds into the hopper, keeping one back for a reload after the scroller's stall: more than fit
+ * keep their own, and 5 or fewer go in one at a time (user).
+ */
+export function* loadRedsSavingOne(c: PlayerApi, hopper: Tile): ScriptSteps {
+  const reds = c.me.count("red-egg");
+  if (reds > HOPPER_REDS) {
+    yield* loadReds(c, hopper);
+    return;
+  }
+  for (let left = reds; left > 1; left--) {
+    yield* c.send(c.clicks.loadOneEgg(hopper, "red-egg"));
+    yield* c.waitUntil(() => c.me.count("red-egg") < left);
+  }
+}
+
 /** Loads the inventory's reds into the hopper, if there are any. */
 export function* loadReds(c: PlayerApi, hopper: Tile): ScriptSteps {
   const reds = c.me.count("red-egg");

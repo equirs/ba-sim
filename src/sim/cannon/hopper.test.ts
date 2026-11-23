@@ -38,6 +38,21 @@ describe("the egg hopper", () => {
     expect(game.messages.at(-1)!.text).toBe("You load the hopper.");
   });
 
+  it("loads just the egg used on it", () => {
+    const { game, input, player } = atHopper();
+    input.push({
+      type: "interact",
+      target: { kind: "use", item: "red-egg", on: { kind: "egg-hopper", tile: EAST_HOPPER } },
+    });
+    game.tick();
+    for (let tick = 0; tick < 10 && player.interaction !== null; tick++) {
+      game.tick();
+    }
+    expect(["red", "green", "blue"].map((egg) => game.cannon.count(egg as "red"))).toEqual([1, 0, 0]);
+    expect(player.inventory.count("red-egg")).toBe(4);
+    expect(game.messages.at(-1)!.text).toBe("You load the hopper.");
+  });
+
   it("keeps what doesn't fit, and says so", () => {
     const { game, input, player, load } = atHopper();
     game.cannon.load("red", 3);

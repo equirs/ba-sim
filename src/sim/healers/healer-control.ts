@@ -21,7 +21,7 @@ export function luresSeat(lure: LureTarget, seat: Seat | undefined): boolean {
   return typeof lure === "string" && seat !== undefined && LURE_SEATS[lure].includes(seat);
 }
 
-/** How a healer picks a new destination once it has no target: as in game, never, or always far southeast. */
+/** How a healer picks a new destination once it has no target: as in game, never, or far from the healer players. */
 export type HealerRoam = "random" | "stay" | "narnia";
 
 /** Forced choices for a healer, which tests use to reach best and worst cases. Unset choices are rolled as in game. */
@@ -44,7 +44,10 @@ export interface HealerControl {
   readonly byId?: Readonly<Record<number, HealerRule>>;
 }
 
-/** The roaming extremes for testing a strat: healers that wait where their last spray left them, and narnias. */
+/**
+ * The roaming extremes for testing a strat: healers that wait where their last spray left them, and narnias that walk
+ * far from the healer players (user).
+ */
 export const HEALER_SCENARIOS = {
   best: { all: { roam: "stay" } },
   random: {},

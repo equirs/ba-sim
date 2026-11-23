@@ -49,6 +49,27 @@ export function loadHopper(game: Game, player: Player): void {
   }
 }
 
+/** Loads one egg from the inventory, as using it on the hopper does (user). Returns whether it fit. */
+export function loadOneEgg(game: Game, player: Player, item: EggItem): boolean {
+  if (player.inventory.count(item) === 0) {
+    return false;
+  }
+  if (game.cannon.load(LOADED_AS[item], 1, game.schedule.holdsCannonEvents(game.ticks)) === 0) {
+    game.message(`You can't load any more ${FULL_NAMES[item]} eggs.`, player);
+    return false;
+  }
+  player.inventory.remove(item);
+  game.schedule.breakInterface();
+  game.message("You load the hopper.", player);
+  player.animation = { kind: "reach", tick: game.ticks };
+  return true;
+}
+
+/** Returns whether the item is an egg the hopper takes. */
+export function isEggItem(item: string): item is EggItem {
+  return item in LOADED_AS;
+}
+
 function takeFromBag(player: Player, item: EggItem, count: number): void {
   let left = count;
   player.eggBag = player.eggBag.filter((egg) => egg !== item || left-- <= 0);

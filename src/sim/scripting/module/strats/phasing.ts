@@ -1,6 +1,6 @@
 import type { Command, HealerView, PlayerApi, Role, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
-import { NORTH_OF_TRAP } from "../tiles";
+import { DISTRACTION_FOOD, NORTH_OF_TRAP } from "../tiles";
 
 const ROLES: readonly Role[] = ["attacker", "collector", "healer", "defender"];
 
@@ -66,18 +66,35 @@ export function* holdTile(p: PlayerApi, at: Tile, aside: Tile, done: () => boole
   }
 }
 
+// the tiles a defender holds runners off from, where a teammate's step through would phase them
+const HELD_TILES = [NORTH_OF_TRAP, DISTRACTION_FOOD];
+
 /**
- * Returns the trap food tile while the defender stands on it or walks to it, where a teammate's step through would phase
- * them.
+ * Returns the tiles a teammate's step through would phase the defender on: the trap food tile while the defender stands
+ * on it or walks to it, and the distraction food tile while they stand on it, with the trap food tile they go back to.
+ * The walk to the distraction tile doesn't count, since the Hendi triangle ends there too.
  */
-export function defenderOnTrapFood(p: PlayerApi): Tile | null {
+function defendersHeldTiles(p: PlayerApi): Tile[] {
   const [defender] = p.game.players("defender");
   if (defender === undefined) {
-    return null;
+    return [];
   }
   const { position, destination } = defender;
-  const there = destination === null ? sameTile(position, NORTH_OF_TRAP) : sameTile(destination, NORTH_OF_TRAP);
-  return there ? NORTH_OF_TRAP : null;
+  if (sameTile(destination ?? position, NORTH_OF_TRAP)) {
+    return [NORTH_OF_TRAP];
+  }
+  return destination === null && sameTile(position, DISTRACTION_FOOD) ? [DISTRACTION_FOOD, NORTH_OF_TRAP] : [];
+}
+
+// Whether the player shares a held tile with the defender, who may have clicked away already. Their walk starts a tick
+// later, so a step off now would still phase them (user).
+function onDefendersTile(p: PlayerApi): boolean {
+  const [defender] = p.game.players("defender");
+  return (
+    defender !== undefined &&
+    sameTile(defender.position, p.me.position) &&
+    HELD_TILES.some((held) => sameTile(held, p.me.position))
+  );
 }
 
 function crosses(p: PlayerApi, commands: Command[], at: Tile): boolean {
@@ -86,8 +103,7 @@ function crosses(p: PlayerApi, commands: Command[], at: Tile): boolean {
 
 /** Returns whether the commands, or the player's current path without any, walk onto or through the defender's tile. */
 export function crossesDefender(p: PlayerApi, ...commands: Command[]): boolean {
-  const kept = defenderOnTrapFood(p);
-  return kept !== null && crosses(p, commands, kept);
+  return defendersHeldTiles(p).some((held) => crosses(p, commands, held));
 }
 
 function besideOf({ x, y }: Tile): Tile[] {
@@ -111,19 +127,22 @@ function waypointsAround(kept: Tile): Tile[] {
 }
 
 /**
- * Returns the command, unless it could walk the player onto or through the defender's tile while the defender stands on
- * the trap food or heads there (user). A feed that could walks to the closest tile north, south, east or west of the
- * healer's next step instead, and feeds once beside the healer. A walk goes by the waypoint around the defender that
- * leaves the least way to go. With no way around, or on the defender's tile already, the player stops where they stand.
+ * Returns the command, unless it could walk the player onto or through a tile the defender holds runners off from
+ * (user). A feed that could walks to the closest tile north, south, east or west of the healer's next step instead, or
+ * around the held tile when none is open, and feeds once beside the healer. A walk goes by the waypoint around the
+ * defender that leaves the least way to go. With no way around, or on the defender's tile already, the player stops
+ * where they stand.
  */
 export function keepOffDefender(p: PlayerApi, command: Command, target?: HealerView): Command {
-  const kept = defenderOnTrapFood(p);
-  if (kept === null || !mayCross(p, command, kept, target)) {
+  if (onDefendersTile(p)) {
+    return p.clicks.walk(p.me.position);
+  }
+  const held = defendersHeldTiles(p);
+  const kept = held.find((at) => mayCross(p, command, at, target));
+  if (kept === undefined) {
     return command;
   }
-  // a step off the defender's tile phases them too, so the player stays until they leave
-  const stay = sameTile(p.me.position, kept);
-  return p.clicks.walk((stay ? undefined : detour(p, command, kept, target)) ?? p.me.position);
+  return p.clicks.walk(detour(p, command, { kept, held }, target) ?? p.me.position);
 }
 
 // Whether the command walks onto or through the tile. A feed's path re-aims as its healer moves, which a preview misses,
@@ -133,11 +152,23 @@ function mayCross(p: PlayerApi, command: Command, kept: Tile, target?: HealerVie
   if (command.type !== "interact" || target === undefined) {
     return crosses(p, [command], kept);
   }
-  const feedsInPlace = besideOf(target.position).some((at) => sameTile(at, p.me.position));
+  const feedsInPlace =
+    besideOf(target.position).some((at) => sameTile(at, p.me.position)) && !reaimCrosses(p, target, kept);
   if (sameTile(p.me.position, kept)) {
     return !feedsInPlace || !sameTile(target.nextPosition, target.position);
   }
   return between(kept, p.me.position, target.nextPosition) && !feedsInPlace;
+}
+
+// whether a feed re-aims across the tile as the healer steps away, e.g. onto the trap, to the tile beside its next step
+// closest to the player
+function reaimCrosses(p: PlayerApi, { position, nextPosition }: HealerView, kept: Tile): boolean {
+  if (sameTile(position, nextPosition)) {
+    return false;
+  }
+  const distance = (at: Tile) => (at.x - p.me.position.x) ** 2 + (at.y - p.me.position.y) ** 2;
+  const reaim = besideOf(nextPosition).reduce((best, at) => (distance(at) < distance(best) ? at : best));
+  return sameTile(reaim, kept) || crosses(p, [p.clicks.walk(reaim)], kept);
 }
 
 // whether the tile lies within a tile of the box the two tiles span
@@ -147,14 +178,23 @@ function between(at: Tile, a: Tile, b: Tile): boolean {
   return within(at.x, a.x, b.x) && within(at.y, a.y, b.y);
 }
 
-// the tile to walk to instead, which keeps off the kept tile and leaves the least way to go
-function detour(p: PlayerApi, command: Command, kept: Tile, target?: HealerView): Tile | undefined {
+// The tile to walk to instead, off every held tile, which leaves the least way to go: beside the healer for a feed, or
+// else around the kept tile, e.g. from the trap's tile, where every way beside the healer crosses the defender.
+function detour(
+  p: PlayerApi,
+  command: Command,
+  { kept, held }: { kept: Tile; held: readonly Tile[] },
+  target?: HealerView,
+): Tile | undefined {
   const goal = target?.nextPosition ?? (command.type === "walk" ? command.target : p.me.position);
-  const options = target === undefined ? waypointsAround(kept) : besideOf(target.nextPosition);
   const cost = (to: Tile) => p.previewSteps(p.clicks.walk(to)).length + chebyshev(to, goal);
-  return options
-    .filter((to) => p.game.isWalkable(to) && !sameTile(to, kept) && !crosses(p, [p.clicks.walk(to)], kept))
-    .sort((a, b) => cost(a) - cost(b))[0];
+  const best = (options: Tile[]) =>
+    options
+      .filter(
+        (to) => p.game.isWalkable(to) && held.every((at) => !sameTile(to, at) && !crosses(p, [p.clicks.walk(to)], at)),
+      )
+      .sort((a, b) => cost(a) - cost(b))[0];
+  return (target === undefined ? undefined : best(besideOf(target.nextPosition))) ?? best(waypointsAround(kept));
 }
 
 // the most ticks a walk around the defender takes before it gives up

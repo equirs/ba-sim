@@ -1,9 +1,7 @@
 import type { DefenderApi, Food, RunnerView, ScriptSteps } from "../core/api";
-import { chebyshev, sameTile, tile } from "../core/tile";
-import { NORTH_OF_TRAP } from "../tiles";
+import { chebyshev, sameTile } from "../core/tile";
+import { DISTRACTION_FOOD, NORTH_OF_TRAP } from "../tiles";
 
-// where the defender drops a food that draws runners crashed on the trap food off it (user)
-const DISTRACTION = tile(42, 38);
 const CYCLE_TICKS = 10;
 // the cycle ticks the rest of a stack multis and soft crashes on when its lowest id runner dies eating (defender guide)
 const STACK_MULTI_TICK = 4;
@@ -59,7 +57,7 @@ function cycleTick(d: DefenderApi): number {
  */
 export function* distractCrashedRunners(d: DefenderApi): ScriptSteps<boolean> {
   d.note("distracted runners crashed on the trap food");
-  yield* d.walkTo(DISTRACTION);
+  yield* d.walkTo(DISTRACTION_FOOD);
   // the drop goes out as the lead starts dying on the trap, which leaves the rest crashed there
   yield* d.waitUntil(
     () => d.game.runners.some(({ dying, position }) => dying && sameTile(position, NORTH_OF_TRAP)),
@@ -71,13 +69,13 @@ export function* distractCrashedRunners(d: DefenderApi): ScriptSteps<boolean> {
   // crashed runners that walk off on their free movement leave the tile for the defender to block
   yield* d.waitUntil(() => cycleTick(d) === AFTER_FREE_MOVEMENT_TICK, CYCLE_TICKS);
   if (crashed().length === 0) {
-    yield* d.take(DISTRACTION, food);
+    yield* d.take(DISTRACTION_FOOD, food);
     return false;
   }
-  const drawn = ({ target }: RunnerView) => target !== null && sameTile(target.tile, DISTRACTION);
+  const drawn = ({ target }: RunnerView) => target !== null && sameTile(target.tile, DISTRACTION_FOOD);
   yield* d.waitUntil(() => crashed().every(drawn), RETARGET_LIMIT);
   yield* d.waitUntil(() => cycleTick(d) === TAKE_CLICK_TICK, CYCLE_TICKS);
-  yield* d.take(DISTRACTION, food);
+  yield* d.take(DISTRACTION_FOOD, food);
   yield* d.walkTo(NORTH_OF_TRAP);
   yield* d.waitUntil(() => cycleTick(d) === RESTOCK_CLICK_TICK, CYCLE_TICKS);
   const call = yield* d.hearCall();

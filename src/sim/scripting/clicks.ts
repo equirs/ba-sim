@@ -3,7 +3,7 @@ import type { CombatKind } from "../combat-npcs/combat-npc";
 import type { EggColor } from "../cannon/cannon";
 import type { EggAim } from "../cannon/egg-targets";
 import type { Command, TrapName } from "../commands";
-import type { Food, HealerStock, ItemKind, PoisonFood } from "../items";
+import type { EggItem, Food, HealerStock, ItemKind, PoisonFood } from "../items";
 import type { Player } from "../player";
 import type { HornCall } from "../horn-calls";
 import type { PrayerName } from "../prayers";
@@ -55,6 +55,10 @@ export class Clicks implements BaSim.Clicks {
 
   loadHopper(at: Tile): Command {
     return { type: "interact", target: { kind: "hopper", tile: at } };
+  }
+
+  loadOneEgg(at: Tile, egg: EggItem): Command {
+    return { type: "interact", target: { kind: "use", item: egg, on: { kind: "egg-hopper", tile: at } } };
   }
 
   emptyBag(): Command {

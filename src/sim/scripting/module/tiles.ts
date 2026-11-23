@@ -35,6 +35,8 @@ export const EAST_LOGS = tile(29, 46);
 
 /** The trap food tile north of the east trap. */
 export const NORTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y + 1);
+/** Where a defender drops food that draws runners crashed on the trap food off it (user). */
+export const DISTRACTION_FOOD = tile(42, 38);
 /** The trap food tile north-west of the east trap. */
 export const NORTH_WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y + 1);
 export const NEXT_TO_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y);

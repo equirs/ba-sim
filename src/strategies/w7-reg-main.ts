@@ -1,20 +1,35 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import {
+  chebyshev,
+  teammateScript,
+  tile,
+  type CombatNpcView,
+  type HealerView,
+  type PlayerApi,
+  type ScriptSteps,
+  type ItemKind,
+  type Tile,
+} from "ba-sim";
 import {
   bowFor,
   clawsBefore,
+  cleanUpFrom,
   darkBowLast,
+  deathAfter,
   fightCombatNpcs,
   fightOrBringRps,
   holdWaveEndCheck,
+  narniaCalled,
+  narniaRps,
   rpCalledBy,
   spawnedFrom,
+  stopWhen,
   takeArrows,
   type FightPlan,
   type RpLures,
 } from "ba-sim/strats";
 
 // west of the ranger spawn, headed for at once, so first call healers don't relure onto the main (user)
-const WEST_HOME = tile(17, 44);
+const WEST_HOME = tile(16, 44);
 // the run-up's turn south, which reaches it soonest without the healer spawn's sight (recording)
 const RUN_UP_TURN = tile(26, 25);
 const FIRST_CALL_END = 30.6;
@@ -39,7 +54,8 @@ const SIXTY_HEALER = 7;
 // after the 60s spawn, from the user's recording
 const STALL_TILE = tile(42, 29);
 // an rp healer that follows the main from then gets brought to the cannon (user)
-const RP_LURES: RpLures = { from: 30.0, byTick: Math.round(75.0 / 0.6), until: TO_SIXTY_WAIT };
+const GOAL_END = Math.round(75.0 / 0.6);
+const RP_LURES: RpLures = { from: 30.0, byTick: GOAL_END, until: TO_SIXTY_WAIT };
 type Cape = "woodcutting-cape" | "cooking-cape";
 const ON_TIME_CAPE: Cape = "woodcutting-cape";
 const LATE_SPAWN_CAPE: Cape = "cooking-cape";
@@ -63,6 +79,8 @@ export default teammateScript({
     m.keepCalling();
     if (!(yield* fightOrBringRps(m, RP_LURES, (resumed) => fight(m, resumed)))) {
       yield* m.walkTo(CANNON_SIDE);
+      // the cannon side reaches combat npcs that wander up from the south (user)
+      yield* cleanUpFrom(m, CANNON_SIDE, TO_SIXTY_WAIT);
       yield* m.waitUntilTime(TO_SIXTY_WAIT);
       yield* m.walkTo(TOWARD_SIXTY_WAIT);
     }
@@ -76,7 +94,7 @@ export default teammateScript({
     // The main waits for the 60s, so the cape can't hold back a spawn. It capes even after a late spawn call, since
     // skipping the cape then ended waves later (69 vs 71% by 81.0 over 200 seeds).
     yield* capeWithGuaranteedInterface(m);
-    yield* holdWaveEndCheck(m);
+    yield* holdWithSecondCape(m);
   },
 });
 
@@ -92,6 +110,9 @@ function* fight(m: PlayerApi, resumed: boolean): ScriptSteps {
     specFirst: true,
     ready: clawsBefore(m, SPECCED_SPAWNS),
     home: WEST_HOME,
+    // a bow shot brings the 30s fighter closer before its spec (user)
+    tagFresh: (npc) =>
+      npc.kind === "fighter" && spawnedFrom(npc, SPECCED_SPAWNS[0]!) && !spawnedFrom(npc, SPECCED_SPAWNS[1]!),
   };
   // Only what's in bow range during the first call, walking on toward home between attacks, so the main gets
   // west soon and keeps hitting (user). Combat npcs left alone would wander the arena.
@@ -133,7 +154,70 @@ function lateCall(m: PlayerApi): Late {
  * cape after a late spawn, ended fewer waves by 78.0 or 81.0 over 200 seeds.
  */
 function capeFor(m: PlayerApi, late: Late): Cape {
-  return late === "spawn" && m.me.canStall(LATE_SPAWN_CAPE) ? LATE_SPAWN_CAPE : ON_TIME_CAPE;
+  // a narnia rp means a late end, with time for the reds (user)
+  const longer = late === "spawn" || narniaCalled(m);
+  return longer && m.me.canStall(LATE_SPAWN_CAPE) ? LATE_SPAWN_CAPE : ON_TIME_CAPE;
+}
+
+type CapeItem = Extract<ItemKind, `${string}-cape`>;
+
+// the food counts the healer player's spam on a narnia rp may take
+const SPAM_FOODS = [1, 2, 3, 4, 5, 6, 7, 8];
+
+// the stalls of the main's capes, in ticks
+const CAPE_STALLS: Partial<Record<CapeItem, number>> = {
+  "achievement-cape": 32,
+  "cooking-cape": 25,
+  "woodcutting-cape": 20,
+  "strength-cape": 15,
+  "herblore-cape": 14,
+  "ranging-cape": 9,
+};
+
+/**
+ * Holds the wave end check, and capes again once the collector reloads the hopper after the first stall while a narnia
+ * rp lives. The stall keeps the reds from running out, so the 60s takes them while the healer player goes for the narnia rp
+ * (user).
+ */
+function* holdWithSecondCape(m: PlayerApi): ScriptSteps {
+  let emptied = false;
+  const reloaded = () => {
+    const stalled = m.game.stallEndsOn !== null && m.game.stallEndsOn > m.game.tick;
+    emptied ||= !stalled && m.game.eggsLoaded("red") === 0;
+    return emptied && m.game.eggsLoaded("red") > 0 && narniaRps(m, GOAL_END).length > 0;
+  };
+  if (!(yield* stopWhen(reloaded, holdWaveEndCheck(m)))) {
+    return;
+  }
+  const cape = secondCape(m);
+  if (cape !== undefined) {
+    m.note(`second cape: ${cape}`);
+    while (m.me.interfacesUp > 0) {
+      yield* m.send(m.clicks.closeInterface());
+    }
+    yield* m.send(...m.clicks.wield(cape), m.clicks.capeEmote());
+    yield* m.waitUntil(() => m.me.idle, Infinity);
+  }
+  yield* holdWaveEndCheck(m);
+}
+
+// The longest carried cape whose stall ends by the rough wave end, since a stall past the last death holds the end back.
+// None when the end is too close.
+function secondCape(m: PlayerApi): CapeItem | undefined {
+  const ticks = roughEnd(m) - m.game.tick;
+  return (Object.entries(CAPE_STALLS) as [CapeItem, number][])
+    .filter(([cape, stall]) => m.me.inventory.includes(cape) && stall <= ticks)
+    .sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+// The main's guess at the wave end: the healer player runs to each narnia rp and feeds it a food a tick until it dies.
+// A guess on the early side, since a stall past the last death holds the end back.
+function roughEnd(m: PlayerApi): number {
+  const healerPlayer = m.game.players("healer")[0]?.position ?? m.me.position;
+  const run = (at: Tile) => Math.ceil(chebyshev(healerPlayer, at) / 2);
+  const spammed = (healer: HealerView) =>
+    Math.min(...SPAM_FOODS.map((foods) => deathAfter(healer, foods, m.game.tick, run(healer.position))));
+  return Math.max(m.game.tick, ...narniaRps(m, GOAL_END).map(spammed));
 }
 
 /**

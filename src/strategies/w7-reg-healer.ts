@@ -13,6 +13,8 @@ import {
 import {
   deathAfter,
   deathTick,
+  callNarnias,
+  narniaRps,
   eachTick,
   feedRegFirstCall,
   feedRegSecondCall,
@@ -136,8 +138,19 @@ function* feedLastCall(h: HealerApi): ScriptSteps {
   // The spam stops early for an earlier healer that poison kills well after the 60s, e.g. a wandered 6s, unless 75.0 is
   // still on: then red splash may finish the 48s (user).
   const cutShort = () => outlivesSixty(h) && !seventyFiveOn(h);
-  yield* feedUpTo(h, SIXTY, h.me.count(call), () => (cutShort() ? -Infinity : Infinity));
+  // With a narnia rp, the 60s gets only what it needs to die as late as the narnia rp will, since more reds come (user)
+  const done = () => (narniaRps(h, GOAL_END).length > 0 ? sixtyDiesBeforeNarnia(h) : cutShort());
+  yield* feedUpTo(h, SIXTY, h.me.count(call), () => (done() ? -Infinity : Infinity));
   yield* killLateHealers(h);
+}
+
+// whether poison kills the 60s by the time the narnia rps die once the player runs to them and feeds them
+function sixtyDiesBeforeNarnia(h: HealerApi): boolean {
+  const run = (at: Tile) => Math.ceil(chebyshev(h.me.position, at) / 2);
+  const narniaEnd = Math.max(
+    ...narniaRps(h, GOAL_END).map((healer) => deathAfter(healer, 1, h.game.tick, run(healer.position))),
+  );
+  return (deathsOf(h).get(SIXTY) ?? -Infinity) <= narniaEnd;
 }
 
 // whether the 60s, with the rest of the food, and the 42s, by poison, can die by 75.0
@@ -176,13 +189,13 @@ function strayNearby(h: HealerApi, rpd: ReadonlySet<number>): HealerView | undef
 /**
  * Runs from the dispenser to the 48s for its food, or to the cubby without a lured 48s. A stray healer near the way gets
  * its rp first, since it may have wandered somewhere far by the time the 48s and 60s are dead (user). One rp each, so
- * the 60s's spam isn't spent on them (user). A 48s lured north of the cannon takes red eggs instead, so it gets no food
- * (user).
+ * the 60s's spam isn't spent on them (user). A 48s lured north of the cannon takes red eggs instead, so it gets no food,
+ * as in a narnia wave, where the food goes to the narnia rp (user).
  */
 function* runBackToTheFortyEight(h: HealerApi): ScriptSteps {
   const foodsOnIt = () => h.game.healers.find(({ id }) => id === FORTY_EIGHT)?.foodsEaten ?? 0;
   const before = foodsOnIt();
-  const feedsIt = () => lured(h) && !northOfTheCannon(h);
+  const feedsIt = () => lured(h) && !northOfTheCannon(h) && narniaRps(h, GOAL_END).length === 0;
   const done = () => foodsOnIt() > before || (!feedsIt() && sameTile(h.me.position, BY_THE_CUBBY));
   const rpd = new Set<number>();
   let clicked = false;
@@ -245,6 +258,11 @@ function* killLateHealers(h: HealerApi): ScriptSteps {
   }
 }
 
+function* secondAndLastCalls(h: HealerApi): ScriptSteps {
+  const secondCall = yield* feedRegSecondCall(h, REG_CODE);
+  yield* playLastCall(h, secondCall);
+}
+
 /**
  * The healer's half of W7 reg, with the code 2(18) - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5(48) - 1 // 0-0-0-0-0 -
  * 1 - spam. It alchs the horn before stocking, which leaves room for 14 of the last call's food after the restock.
@@ -262,7 +280,8 @@ export default healerScript({
     yield* h.stockPoison();
     yield* h.send(h.clicks.walk(BY_THE_TRAP));
     yield* feedRegFirstCall(h, REG_CODE);
-    const secondCall = yield* feedRegSecondCall(h, REG_CODE);
-    yield* playLastCall(h, secondCall);
+    // a heads up for the team once an rp goes narnia, e.g. "6s narnia" (user)
+    const callNarnia = callNarnias(h, GOAL_END);
+    yield* eachTick(callNarnia, secondAndLastCalls(h));
   },
 });

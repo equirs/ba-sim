@@ -7,6 +7,7 @@ import type { Runner } from "../runners/runner";
 import { chebyshev, sameTile, tile, type Tile } from "../tile";
 import type { Healer, HealerTarget } from "./healer";
 import { healerRule, luresSeat, type LureTarget } from "./healer-control";
+import { narniaDestination } from "./narnia-roam";
 
 // ticks after spraying a runner before searching for a player, every tick from then on
 const PLAYER_SEARCH_DELAY = 3;
@@ -40,6 +41,7 @@ export function tickHealer(game: Game, healer: Healer): void {
   if (healer.target === null) {
     healer.target = search(game, healer);
     healer.targetsTaken += healer.target === null ? 0 : 1;
+    healer.narniaPicked &&= healer.target === null;
   }
   if (healer.target !== null) {
     pursue(game, healer, healer.target);
@@ -176,7 +178,11 @@ function roam(game: Game, healer: Healer): void {
   const { roam: mode = "random" } = healerRule(game.options.healerControl, healer.id);
   const { x, y } = game.layout.healerSpawn;
   if (mode === "narnia") {
-    healer.destination = tile(x + ROAM_RADIUS, y - ROAM_RADIUS);
+    // once per roam, so the healer walks to one far tile rather than away from the healer player's every step
+    if (!healer.narniaPicked) {
+      healer.narniaPicked = true;
+      healer.destination = narniaDestination(game);
+    }
   } else if (mode === "random" && game.healerRng.nextInt(ROAM_ODDS) === 0) {
     const offset = () => game.healerRng.nextInt(2 * ROAM_RADIUS + 1) - ROAM_RADIUS;
     healer.destination = tile(x + offset(), y + offset());

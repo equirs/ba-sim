@@ -6,6 +6,9 @@ export type PoisonFood = "poisoned-tofu" | "poisoned-worms" | "poisoned-meat";
 /** What the healer dispenser's Take options hand out. */
 export type HealerStock = PoisonFood | "vial";
 
+/** An egg a collector carries and loads. */
+export type EggItem = "red-egg" | "green-egg" | "blue-egg";
+
 export type ItemKind =
   | Food
   | PoisonFood
@@ -14,9 +17,7 @@ export type ItemKind =
   | "vial"
   | "logs"
   | "hammer"
-  | "red-egg"
-  | "green-egg"
-  | "blue-egg"
+  | EggItem
   | "bullet-arrow"
   | "field-arrow"
   | "blunt-arrow"

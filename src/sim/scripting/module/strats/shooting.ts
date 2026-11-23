@@ -1,5 +1,6 @@
 import type { EggAim, EggColor, PlayerApi, ScriptSteps, Tile } from "../core/api";
-import { sameTile } from "../core/tile";
+import { chebyshev, sameTile } from "../core/tile";
+import { outlivesPoison } from "./poison";
 import { WEST_CANNON } from "../tiles";
 import { runnerShotsEach, runnerShotTime, runnerTarget, strayId } from "./runner-shot";
 
@@ -159,5 +160,45 @@ export function* shootHealers(p: PlayerApi, launcher: Tile): ScriptSteps {
   const living = () => p.game.healers.some(({ dying }) => !dying);
   while (p.game.healersKilled < p.game.healersTotal) {
     yield* living() && p.game.eggsLoaded("red") > 0 ? p.shoot(launcher, "red", "healer") : p.wait();
+  }
+}
+
+/**
+ * Fires reds like {@link shootHealers}, and loads the reds still carried once the hopper runs empty, e.g. a 6th red that
+ * didn't fit. The scroller's stall keeps the hopper's reds from running out, so a reload comes after their stall.
+ */
+export function* shootAndReload(c: PlayerApi, launcher: Tile, hopper: Tile): ScriptSteps {
+  while (c.game.healersKilled < c.game.healersTotal) {
+    if (c.game.eggsLoaded("red") === 0 && c.me.count("red-egg") > 0) {
+      const reds = c.me.count("red-egg");
+      yield* c.send(c.clicks.loadHopper(hopper));
+      yield* c.waitUntil(() => c.me.count("red-egg") < reds || c.game.healersKilled >= c.game.healersTotal);
+    } else {
+      const living = c.game.healers.some(({ dying }) => !dying);
+      yield* living && c.game.eggsLoaded("red") > 0 ? c.shoot(launcher, "red", "healer") : c.wait();
+    }
+  }
+}
+
+/**
+ * Fires reds until the scroller's next stall while the nearest healer is one poison won't kill by the tick, e.g. the
+ * 48s, until the time comes. It leaves one egg in the hopper, which the stall keeps from running out (user). Only one
+ * player should fire these, since a shot takes its egg out of the hopper 4 ticks later.
+ */
+export function* shootRpsEarly(p: PlayerApi, launcher: Tile, byTick: number, until: number): ScriptSteps {
+  let spare = p.game.eggsLoaded("red") - 1;
+  const stallBefore = p.game.stallEndsOn;
+  const nearest = () =>
+    p.game.healers
+      .filter(({ dying }) => !dying)
+      .sort((a, b) => chebyshev(a.position, launcher) - chebyshev(b.position, launcher))[0];
+  while (spare > 0 && p.game.stallEndsOn === stallBefore && p.time < until) {
+    const healer = nearest();
+    if (healer !== undefined && outlivesPoison(healer, p.game.tick, byTick)) {
+      yield* p.shoot(launcher, "red", "healer");
+      spare--;
+    } else {
+      yield* p.wait();
+    }
   }
 }

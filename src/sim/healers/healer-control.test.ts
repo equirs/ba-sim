@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import { testGame } from "../test-game";
-import { tile } from "../tile";
+import { chebyshev, tile } from "../tile";
 import { HEALER_SCENARIOS, healerRule, type HealerControl } from "./healer-control";
 
 // a healer past its first spray with nothing to target, which roams
@@ -34,15 +34,16 @@ describe("healer control", () => {
     expect(healer.position).toEqual(start);
   });
 
-  it("sends a healer far southeast in a narnia", () => {
+  it("sends a healer to a floor tile far from the healer player in a narnia", () => {
     const { game, healer } = roaming(HEALER_SCENARIOS.worst);
-    const start = healer.position;
+    const healerPlayer = game.addPlayer(tile(43, 33), "healer", new InputQueue());
+    const start = chebyshev(healer.position, healerPlayer.position);
     for (let i = 0; i < 40; i++) {
       game.tick();
     }
-    expect(healer.destination).toEqual(tile(start.x + 60, start.y - 60));
-    expect(healer.position.x).toBeGreaterThan(start.x);
-    expect(healer.position.y).toBeLessThan(start.y);
+    expect(game.map.isWalkable(healer.destination)).toBe(true);
+    expect(chebyshev(healer.destination, healerPlayer.position)).toBeGreaterThan(20);
+    expect(chebyshev(healer.position, healerPlayer.position)).toBeGreaterThan(start);
   });
 
   it("rolls destinations without a rule", () => {

@@ -1,7 +1,7 @@
 import type { Command, HealerView, PlayerApi, Role, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
 import { eachTick } from "./each-tick";
-import { deathTick, poisonEstimate, regenOn } from "./poison";
+import { outlivesPoison } from "./poison";
 
 /** What a player types after taking an rp healer's aggro, so the healer player comes to repoison it (user). */
 export const RP_ME = "rp me";
@@ -10,13 +10,11 @@ function follows(p: PlayerApi, { target }: HealerView): boolean {
   return target?.kind === "player" && sameTile(target.position, p.me.position);
 }
 
-function outlives(p: PlayerApi, healer: HealerView, byTick: number): boolean {
-  return deathTick(poisonEstimate(healer), p.game.tick, (tick) => regenOn(healer, tick)) > byTick;
-}
-
 /** Returns the healer following the player that poison won't kill by the tick, from its health bar. */
 export function rpHealerOn(p: PlayerApi, byTick: number): HealerView | undefined {
-  return p.game.healers.find((healer) => !healer.dying && follows(p, healer) && outlives(p, healer, byTick));
+  return p.game.healers.find(
+    (healer) => !healer.dying && follows(p, healer) && outlivesPoison(healer, p.game.tick, byTick),
+  );
 }
 
 // how long the healer player answers an "rp me" call
@@ -32,7 +30,7 @@ export function calledRps(p: PlayerApi, byTick: number): HealerView[] {
   const calls = p.chatMessages.filter(
     ({ text, tick, from }) => text.toLowerCase() === RP_ME && from !== p.me.slot && p.game.tick - tick <= CALL_TICKS,
   );
-  const living = p.game.healers.filter((healer) => !healer.dying && outlives(p, healer, byTick));
+  const living = p.game.healers.filter((healer) => !healer.dying && outlivesPoison(healer, p.game.tick, byTick));
   return calls.flatMap(({ from }) => {
     const caller = p.game.player(from).position;
     const near = living

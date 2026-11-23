@@ -109,6 +109,7 @@ export const PLAYER_MEMBERS = {
   "clicks.drop": "read",
   "clicks.emote": "read",
   "clicks.loadHopper": "read",
+  "clicks.loadOneEgg": "read",
   "clicks.convertEggs": "read",
   "clicks.takeArrows": "read",
   "clicks.emptyBag": "read",

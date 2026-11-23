@@ -1,16 +1,8 @@
+import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
-  chebyshev,
-  sameTile,
-  teammateScript,
-  tile,
-  type CombatNpcView,
-  type PlayerApi,
-  type ScriptSteps,
-} from "ba-sim";
-import {
-  attackOnce,
   bowFor,
   clawsBefore,
+  cleanUpFrom,
   darkBowLast,
   fightCombatNpcs,
   fightOrBringRps,
@@ -24,7 +16,7 @@ import {
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 
 // west of the ranger spawn, headed for at once, so first call healers don't relure onto the 2a (user)
-const RANGER_HOME = tile(17, 44);
+const RANGER_HOME = tile(16, 45);
 // the run-up's turn south, which reaches it soonest without the healer spawn's sight (recording)
 const RUN_UP_TURN = tile(26, 25);
 const FIRST_CALL_END = 30.6;
@@ -37,8 +29,6 @@ const LATEST_LEAVE = 39.6;
 const TOWARD_SAFE_ZONE = tile(38, 30);
 // south-west of the cannon, out of the 42s and 48s healers' sight (user)
 const SAFE_ZONE = tile(36, 31);
-// a tile short of the dark bow's 10, so an npc stepping away can't pull the 2nd attacker off the tile
-const SAFE_DARK_BOW_RANGE = 9;
 // the 2nd attacker shoots reds at the healers from then (recording)
 const SHOOT_FROM = 59.4;
 
@@ -51,8 +41,8 @@ const specced = (npc: CombatNpcView) =>
 /**
  * Wave 7 reg. Takes arrows and runs up the west side, killing rangers and helping with fighters, out of the healers'
  * sight in the first call. Claw specs the 30s and 36s rangers and dark bows the 42s ranger, then waits in the safe zone
- * south-west of the cannon, out of the 42s and 48s healers' sight. Finishes any fighter or ranger left from there, then
- * shoots reds at the healers. An rp healer that follows the 2nd attacker from 30.0 gets pulled to the cannon instead,
+ * south-west of the cannon, out of the 42s and 48s healers' sight. Finishes any fighter or ranger left, from there while
+ * it can, then shoots reds at the healers. An rp healer that follows the 2nd attacker from 30.0 gets pulled to the cannon instead,
  * and the main fights the rest (user).
  */
 export default teammateScript({
@@ -66,7 +56,12 @@ export default teammateScript({
       yield* a.walkTo(TOWARD_SAFE_ZONE);
       yield* a.walkTo(SAFE_ZONE);
     }
-    yield* cleanUp(a);
+    yield* cleanUpFrom(a, SAFE_ZONE, SHOOT_FROM);
+    // whatever is left gets chased down before the shots, or the wave can't end (user)
+    yield* fightCombatNpcs(a, {
+      loadout: (npc) => bowFor(a, npc),
+      done: () => a.game.combatNpcsToSpawn === 0 && a.game.combatNpcs.every(({ dying }) => dying),
+    });
     yield* a.waitUntilTime(SHOOT_FROM);
     yield* shootHealers(a, EAST_LAUNCHER);
   },
@@ -105,22 +100,5 @@ function* fight(a: PlayerApi, resumed: boolean): ScriptSteps {
   if (!alone()) {
     yield* a.send(a.clicks.walk(DARK_BOW_TILE));
     yield* darkBowLast(a, "ranger", LAST_SPAWN);
-  }
-}
-
-// dark bows any fighter or ranger in range from the safe zone, walking back onto it after each shot, until none is left
-// or the cannon is due
-function* cleanUp(a: PlayerApi): ScriptSteps {
-  const inRange = () =>
-    a.game.combatNpcs.find((npc) => !npc.dying && chebyshev(npc.position, a.me.position) <= SAFE_DARK_BOW_RANGE);
-  const left = () => a.game.combatNpcs.some(({ dying }) => !dying);
-  while (left() && a.time < SHOOT_FROM) {
-    const target = inRange();
-    if (target !== undefined && sameTile(a.me.position, SAFE_ZONE)) {
-      yield* attackOnce(a, target, { loadout: "dark-bow" });
-      yield* a.send(a.clicks.walk(SAFE_ZONE));
-    } else {
-      yield* a.wait();
-    }
   }
 }

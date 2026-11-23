@@ -23,6 +23,8 @@ export class Healer {
   lastSprayed: HealerTarget["kind"] | null = null;
   /** The tick the healer last sprayed, for its spray effect. */
   sprayedOn: number | null = null;
+  /** Whether a worst-case roam picked its far destination since the healer last took a target. */
+  narniaPicked = false;
   /** The next tick the healer searches for a target after spraying. */
   nextSearchOn = 0;
   hitpoints: number;

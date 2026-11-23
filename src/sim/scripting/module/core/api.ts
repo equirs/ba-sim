@@ -3,7 +3,7 @@
 
 import type { Command, PrayerName } from "./commands";
 import type { CombatKind, CombatNpcView, HealerView, RunnerView } from "./npc-views";
-import type { Food, HealerStock, ItemKind, PoisonFood, StallName, WeaponKind } from "./items";
+import type { EggItem, Food, HealerStock, ItemKind, PoisonFood, StallName, WeaponKind } from "./items";
 
 export * from "./npc-views";
 export * from "./items";
@@ -294,6 +294,15 @@ export interface Clicks {
   drop(kind: ItemKind, count?: number): Command[];
   /** Returns a click that walks to an egg hopper and loads every egg that fits. */
   loadHopper(at: Tile): Command;
+  /**
+   * Returns a use of an egg on an egg hopper, which walks there and loads just that egg, e.g. to keep the last red.
+   *
+   * @example
+   * ```ts
+   * yield* d.send(d.clicks.loadOneEgg(tile(41, 34), "red-egg"));
+   * ```
+   */
+  loadOneEgg(at: Tile, egg: EggItem): Command;
   /** Returns a click on the collection bag, which moves its eggs into the inventory. */
   emptyBag(): Command;
   /** Returns a click that walks to the attacker item machine and takes arrows. */
