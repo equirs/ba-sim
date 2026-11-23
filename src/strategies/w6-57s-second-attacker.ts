@@ -116,7 +116,7 @@ function* protectTheMain(a: PlayerApi, done: () => boolean): ScriptSteps {
     }
     const target = npc;
     yield* fightOne(a, target, {
-      loadout: bowFor(a, target),
+      loadout: () => bowFor(a, target),
       done: () => done() || !stillOnTheMain(a, target),
       ...(spot === undefined ? {} : { kiteTo: spot }),
     });

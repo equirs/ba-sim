@@ -2,7 +2,7 @@
 // them.
 
 import type { Command, PrayerName } from "./commands";
-import type { CombatNpcView, HealerView, RunnerView } from "./npc-views";
+import type { CombatKind, CombatNpcView, HealerView, RunnerView } from "./npc-views";
 import type { Food, HealerStock, ItemKind, PoisonFood, StallName, WeaponKind } from "./items";
 
 export * from "./npc-views";
@@ -88,6 +88,8 @@ export interface PlayerHitsplatView {
 export interface XpDropView {
   readonly tick: number;
   readonly damage: number;
+  /** The npc the hits went to, or null when they spread over several (e.g. venator bounces). */
+  readonly target: { readonly kind: CombatKind; readonly id: number } | null;
 }
 
 export interface TrapView {

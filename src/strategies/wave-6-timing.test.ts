@@ -6,10 +6,10 @@ import { play } from "../sim/scripting/sweep";
 import type { Tile } from "../sim/tile";
 import { preset } from "./catalog";
 
-const options = { ...presetWave(preset("60s")), depth: 1, maxTicks: 220 };
+const options = { ...presetWave(preset("60s")), depth: 1, maxTicks: 220, attackersPotted: true };
 
 describe("57s wave 6 lure", () => {
-  const fiftySeven = { ...presetWave(preset("57s")), depth: 1, maxTicks: 220 };
+  const fiftySeven = { ...presetWave(preset("57s")), depth: 1, maxTicks: 220, attackersPotted: true };
   // the recording's seed, movements and calls
   const recorded = {
     ...fiftySeven,
@@ -70,7 +70,7 @@ describe("57s wave 6 lure", () => {
     // seeds with the 42s at 48.0 alone, and with the 36s at 42.0 and the 42s at 48.0
     for (const [seed, thirtySixSpawn] of [
       [25, 36.0],
-      [69, 42.0],
+      [102, 42.0],
     ] as const) {
       let firstStall: number | null = null;
       const spawns = new Map<number, number>();
@@ -194,10 +194,10 @@ describe("60s wave 6 healer", () => {
 
 describe("60s wave 6 2nd attacker", () => {
   it("waits off the cannon platform on (36,31) for a 42s ranger that lived, through the 48s's spawn", () => {
-    // seed 60: the 42s ranger lives through both dark bows
+    // seed 14: the 42s ranger lives through both dark bows
     const spots: Tile[] = [];
     let fortyEightTookTheSecond = false;
-    play({ ...options, seed: 60 }, [], (game) => {
+    play({ ...options, seed: 14 }, [], (game) => {
       const second = game.participants.find(({ name }) => name === "2nd Attacker")!.player;
       if (game.ticks >= waveTick(47.4) && game.ticks <= waveTick(48.6)) {
         spots.push({ ...second.position });

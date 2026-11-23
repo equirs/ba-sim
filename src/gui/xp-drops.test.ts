@@ -7,7 +7,7 @@ describe("XP drops", () => {
     const { game } = testGame();
     const player = game.defender;
     damages.forEach((damage, tick) =>
-      game.xpGains.push({ tick: tick * 2, player, damage, skills: ["ranged", "hitpoints"] }),
+      game.xpGains.push({ tick: tick * 2, player, damage, skills: ["ranged", "hitpoints"], targets: [] }),
     );
     return { game, player };
   };

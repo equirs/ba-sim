@@ -8,7 +8,13 @@ import { preset } from "./catalog";
 
 const SOUTH = ["s", "s", "s", "s", "s", "s"];
 const CAPE_START = waveTick(47.4);
-const team = { ...presetWave(preset("57s")), depth: 1, maxTicks: 220, healerControl: HEALER_SCENARIOS.best };
+const team = {
+  ...presetWave(preset("57s")),
+  depth: 1,
+  maxTicks: 220,
+  healerControl: HEALER_SCENARIOS.best,
+  attackersPotted: true,
+};
 const seeds = Array.from({ length: 24 }, (_, i) => i + 1);
 
 function watch(seed: number, onTick: (game: Game) => void) {

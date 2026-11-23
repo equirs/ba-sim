@@ -5,7 +5,7 @@ import { presetWave } from "../sim/scripting/preset";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
 import { preset } from "./catalog";
 
-const options = { ...presetWave(preset("75s")), depth: 1 };
+const options = { ...presetWave(preset("75s")), depth: 1, attackersPotted: true };
 const end = ({ allDeadTick }: SweepResult) => (allDeadTick === null ? null : waveSeconds(allDeadTick));
 const playMovements = (movements: string) => play(options, movements.split(" "));
 const noted = (result: SweepResult, label: string) => result.notes.some((note) => note.label === label);
@@ -48,7 +48,7 @@ describe("75s wave 9", () => {
   it("ends a failed wave when the trap breaks after the defender's script has ended", () => {
     const runnerMovements = "s s w s w w w w w".split(" ");
     const recording = recordWave(
-      { wave: 9, seed: 1, hammerEquipped: true, defenderLevel: 5, runnerMovements },
+      { wave: 9, seed: 1, hammerEquipped: true, defenderLevel: 5, runnerMovements, attackersPotted: true },
       options,
     );
     expect(recording.allRunnersDead).toBe(false);

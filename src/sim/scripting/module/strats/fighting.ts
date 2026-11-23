@@ -10,7 +10,9 @@ import type {
 } from "../core/api";
 import { chebyshev, sameTile } from "../core/tile";
 import { RUN_UP_WEST_START } from "../tiles";
+import { livingCombatNpc } from "./combat-npcs";
 import { heardStyle, styleReader } from "./heard-calls";
+import { bowFor } from "./venator";
 
 const CLAW_BUTTONS: Record<AttackStyle, number> = { accurate: 0, aggressive: 1, controlled: 2, defensive: 3 };
 const ARROW_FOR_CALL: Record<AttackStyle, ItemKind> = {
@@ -152,11 +154,6 @@ export function* tag(a: PlayerApi, npc: CombatNpcView): ScriptSteps {
   yield* a.waitUntil(() => a.me.attackReadyOn !== readyBefore || isGone(a, npc), Infinity);
 }
 
-/** Returns the spawned combat npc of the kind with the spawn order, if it is still alive. */
-export function livingCombatNpc(a: PlayerApi, kind: "fighter" | "ranger", id: number): CombatNpcView | undefined {
-  return a.game.combatNpcs.find((npc) => npc.kind === kind && npc.id === id && !npc.dying);
-}
-
 function isGone(a: PlayerApi, { kind, id }: CombatNpcView): boolean {
   return livingCombatNpc(a, kind, id) === undefined;
 }
@@ -190,7 +187,7 @@ export function swingsOffCallChange(a: PlayerApi): boolean {
  * Attacks the npc with the loadout until it dies or the plan is done, in the heard style, which it first waits for.
  * Holds any attack that would start on a call change tick, then attacks in the new call once heard; a guess at the new
  * call opts out. A spec lights the bar for an attack off the change tick. Switches style or arrows again when the style to
- * attack in changes.
+ * attack in changes. A loadout function is read again on the tick before each attack, which switches gear if it changed.
  */
 export function* fightOne(
   a: PlayerApi,
@@ -203,7 +200,7 @@ export function* fightOne(
     holdOverCallChange = true,
     kiteTo,
   }: {
-    loadout: Loadout;
+    loadout: Loadout | (() => Loadout);
     spec?: boolean;
     done?: () => boolean;
     call?: () => AttackStyle;
@@ -211,24 +208,28 @@ export function* fightOne(
     kiteTo?: Tile;
   },
 ): ScriptSteps {
+  const loadoutNow = readerOf(loadout);
+  let worn = loadoutNow();
+  const switchDue = () => a.me.attackReadyOn - a.tick <= 1 && loadoutNow() !== worn;
   const energyBefore = a.me.specEnergy;
   const specLeft = () => spec && a.me.specEnergy >= energyBefore && a.me.specEnergy >= CLAW_SPEC_COST;
   // a weapon switch unlights the bar
-  const lit = () => a.me.weapon === WEAPONS[loadout] && a.me.specArmed;
+  const lit = () => a.me.weapon === WEAPONS[worn] && a.me.specArmed;
   // the heard call blanks at a call change, and a swing then would still answer the old call
   const awaitingCall = () => call === undefined && heardStyle(a) === null;
   const holding = () => holdOverCallChange && (!swingsOffCallChange(a) || awaitingCall());
   const armSpec = () => (specLeft() && !lit() && !holding() ? [a.clicks.toggleSpec()] : []);
   const attack = () => (holding() ? [] : [a.clicks.attack(npc)]);
-  const kiting = () => !holding() && kitesNow(a, loadout, kiteTo);
-  const armWielded = () => (a.me.weapon === WEAPONS[loadout] ? armSpec() : []);
+  const kiting = () => !holding() && kitesNow(a, worn, kiteTo);
+  const armWielded = () => (a.me.weapon === WEAPONS[worn] ? armSpec() : []);
   const styleNow = yield* styleReader(a, call);
   let style = styleNow();
-  yield* a.send(...switchTo(a, loadout, style), ...armSpec(), ...attack());
+  yield* a.send(...switchTo(a, worn, style), ...armSpec(), ...attack());
   while (!isGone(a, npc) && !done()) {
-    if (styleNow() !== style) {
+    if (styleNow() !== style || switchDue()) {
       style = styleNow();
-      yield* a.send(...switchTo(a, loadout, style), ...armSpec(), ...attack());
+      worn = loadoutNow();
+      yield* a.send(...switchTo(a, worn, style), ...armSpec(), ...attack());
     } else if (kiting()) {
       yield* kiteStep(a, kiteTo!);
     } else if (holding() !== a.me.idle) {
@@ -241,6 +242,10 @@ export function* fightOne(
   }
 }
 
+function readerOf(loadout: Loadout | (() => Loadout)): () => Loadout {
+  return typeof loadout === "function" ? loadout : () => loadout;
+}
+
 // a bow user walks between attacks until the tick before the next one is ready, then clicks the npc again for it
 function kitesNow(a: PlayerApi, loadout: Loadout, kiteTo: Tile | undefined): boolean {
   return kiteTo !== undefined && WEAPONS[loadout] !== "dragon-claws" && a.me.attackReadyOn - a.tick >= 2;
@@ -251,23 +256,11 @@ function* kiteStep(a: PlayerApi, kiteTo: Tile): ScriptSteps {
   yield* walking || sameTile(a.me.position, kiteTo) ? a.wait() : a.send(a.clicks.walk(kiteTo));
 }
 
-// how far the venator bow's arrows bounce from the npc they hit
-const BOUNCE_RANGE = 2;
-
-/** Returns the venator bow when another fighter or ranger stands close enough to the npc for its bounces, else the bow. */
-export function bowFor(a: PlayerApi, npc: CombatNpcView): "venator" | "bow" {
-  const near = (other: CombatNpcView) =>
-    !other.dying &&
-    !(other.kind === npc.kind && other.id === npc.id) &&
-    Math.max(Math.abs(other.position.x - npc.position.x), Math.abs(other.position.y - npc.position.y)) <= BOUNCE_RANGE;
-  return a.game.combatNpcs.some(near) ? "venator" : "bow";
-}
-
 /** Attacks the npc once with the loadout, the spec too if asked, and returns once the attack goes off or it dies. */
 export function* attackOnce(
   a: PlayerApi,
   npc: CombatNpcView,
-  { loadout, spec = false }: { loadout: Loadout; spec?: boolean },
+  { loadout, spec = false }: { loadout: Loadout | (() => Loadout); spec?: boolean },
 ): ScriptSteps {
   const readyBefore = a.me.attackReadyOn;
   yield* fightOne(a, npc, { loadout, spec, done: () => a.me.attackReadyOn !== readyBefore });
@@ -347,7 +340,7 @@ export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptStep
     const npc = nextTarget(a, plan);
     if (toTag !== undefined) {
       tagged.add(npcKey(toTag));
-      yield* attackOnce(a, toTag, { loadout: bowFor(a, toTag) });
+      yield* attackOnce(a, toTag, { loadout: () => bowFor(a, toTag) });
     } else if (npc === undefined) {
       const walkHome = home !== undefined && a.me.idle && !sameTile(a.me.position, home);
       const clicks = [
@@ -387,7 +380,7 @@ function fightFor(a: PlayerApi, npc: CombatNpcView, plan: FightPlan): Parameters
   const preferredUp = () => specUp() || (npc.kind !== prefer && next()?.kind === prefer);
   const outOfRange = () => !chase && distanceTo(a, npc) > BOW_RANGE;
   return {
-    loadout: loadout(npc),
+    loadout: () => loadout(npc),
     spec: spec(npc),
     holdOverCallChange: !(plan.swingThroughCallChange?.(npc) ?? false),
     done: () => done() || preferredUp() || outOfRange(),

@@ -1,3 +1,4 @@
+import type { CombatNpc } from "../combat-npcs/combat-npc";
 import type { Game } from "../game";
 import type { Player } from "../player";
 import type { WeaponStyle } from "./weapons";
@@ -12,6 +13,8 @@ export interface XpGain {
   readonly damage: number;
   /** The skills it trains, hitpoints last, in the order the client queues their drops. */
   readonly skills: readonly CombatSkill[];
+  /** The npcs the tick's hits went to. */
+  readonly targets: readonly CombatNpc[];
 }
 
 // a style's 4 experience per damage is shared by the skills it trains, and hitpoints gets a third of that on top
@@ -47,15 +50,21 @@ export function xpOf({ damage, skills }: XpGain, skill: CombatSkill): number {
  * Grants the experience of a hit as the attack is rolled, as the game does, merging it with the player's other hits
  * that tick. Hits that deal nothing grant nothing.
  */
-export function gainXp(game: Game, player: Player, damage: number, style: WeaponStyle): void {
+export function gainXp(
+  game: Game,
+  player: Player,
+  { npc, damage }: { readonly npc: CombatNpc; readonly damage: number },
+  style: WeaponStyle,
+): void {
   if (damage <= 0) {
     return;
   }
   const skills = trainedSkills(style);
   const last = game.xpGains.at(-1);
   if (last?.tick === game.ticks && last.player === player && last.skills.join() === skills.join()) {
-    game.xpGains[game.xpGains.length - 1] = { ...last, damage: last.damage + damage };
+    const targets = last.targets.includes(npc) ? last.targets : [...last.targets, npc];
+    game.xpGains[game.xpGains.length - 1] = { ...last, damage: last.damage + damage, targets };
     return;
   }
-  game.xpGains.push({ tick: game.ticks, player, damage, skills });
+  game.xpGains.push({ tick: game.ticks, player, damage, skills, targets: [npc] });
 }

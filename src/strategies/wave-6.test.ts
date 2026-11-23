@@ -64,7 +64,7 @@ describe("57s wave 6", () => {
 });
 
 describe("60s wave 6", () => {
-  const options = { ...presetWave(preset("60s")), depth: 1 };
+  const options = { ...presetWave(preset("60s")), depth: 1, attackersPotted: true };
   const end = (seed: number, movements: string) =>
     waveSeconds(play({ ...options, seed }, movements.split(" ")).allDeadTick!);
 

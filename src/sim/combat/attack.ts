@@ -83,7 +83,7 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
   for (const { npc: hit, damage, delay } of swings) {
     const landsOn = game.ticks + delay + 1;
     game.attacks.add({ npc: hit, by: player, damage, correct, attackedOn: game.ticks, landsOn });
-    gainXp(game, player, Math.min(dealtDamage({ damage, correct }), hit.hitpoints), style);
+    gainXp(game, player, { npc: hit, damage: Math.min(dealtDamage({ damage, correct }), hit.hitpoints) }, style);
   }
   if (!correct) {
     player.health.queue({ amount: WRONG_STYLE_RECOIL, landsOn: game.ticks + 1, style: "damage", combat: true });

@@ -248,7 +248,7 @@ function* tagFresh(m: PlayerApi, fresh: CombatNpcView): ScriptSteps {
   const beside = chebyshev(m.me.position, fresh.position) <= SPEC_REACH;
   yield* isSpecced(fresh) && beside
     ? attackOnce(m, fresh, { loadout: "claws", spec: true })
-    : attackOnce(m, fresh, { loadout: bowFor(m, fresh) });
+    : attackOnce(m, fresh, { loadout: () => bowFor(m, fresh) });
 }
 
 /**

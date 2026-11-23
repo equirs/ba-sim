@@ -8,7 +8,7 @@ import { sweep } from "../sim/scripting/sweep";
 import { preset } from "./catalog";
 
 describe("earlies wave 2", () => {
-  const options = { ...presetWave(preset("Earlies")), depth: 1, maxTicks: 100 };
+  const options = { ...presetWave(preset("Earlies")), depth: 1, maxTicks: 100, attackersPotted: true };
 
   const eggs = ["red-egg", "green-egg", "blue-egg"] as const satisfies readonly EggItem[];
   const cases = eggs.flatMap((egg) =>
@@ -28,7 +28,15 @@ describe("earlies wave 2", () => {
 // the claw specs of a W2 Eggless wave on the seed, as "<attacker> <kind> <spawn order>"
 function egglessSpecs(seed: number): string[] {
   const team = presetWave(preset("Eggless", 2));
-  const options = { wave: 2, seed, hammerEquipped: true, defenderLevel: 5, runnerMovements: [], spawnCombatNpcs: true };
+  const options = {
+    wave: 2,
+    seed,
+    hammerEquipped: true,
+    defenderLevel: 5,
+    runnerMovements: [],
+    spawnCombatNpcs: true,
+    attackersPotted: true,
+  };
   const scripted = new ScriptedGame(options, teamPlays(team), team.scrollOrder);
   const attackers = [
     ["main", scripted.playerOf("main attacker")!],

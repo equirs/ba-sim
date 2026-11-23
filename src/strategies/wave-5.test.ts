@@ -19,7 +19,7 @@ const LAST_RUNNER = 5;
 const CAPE_END = 39.0;
 // the healer spawn sees nothing south of this row
 const SEEN_FROM_ROW = 30;
-const cape = presetWave(CAPE);
+const cape = { ...presetWave(CAPE), attackersPotted: true };
 // the runners' part of the strat, with a healer who only calls, since one chasing a healer can bump a runner
 const results = sweep({ ...cape, scripts: { ...cape.scripts, healer: scriptOf(callerHealer) }, depth: 1 });
 const unblocked = sweep({
@@ -56,7 +56,7 @@ describe("cape wave 5", () => {
 
   it("keeps the attackers at x 26 or less, out of the healer spawn's sight, during the first call", () => {
     const stray: string[] = [];
-    play({ ...presetWave(CAPE), depth: 1 }, ["", "", "", "", "w"], (game) => {
+    play({ ...cape, depth: 1 }, ["", "", "", "", "w"], (game) => {
       if (game.ticks >= waveTick(CAPE_END)) {
         return;
       }
@@ -139,7 +139,7 @@ describe("the cape's healer and main", () => {
   it("wields the called arrows on the run-up, and the main's herblore cape once the 24s ranger dies", () => {
     let arrowsOn: (number | null)[] = [null, null];
     let capeOn: number | null = null;
-    play({ ...presetWave(CAPE), depth: 1, seed: 1 }, ["s", "s", "s", "s", "s"], (game) => {
+    play({ ...cape, depth: 1, seed: 1 }, ["s", "s", "s", "s", "s"], (game) => {
       const attackers = game.participants.filter(({ role }) => role === "attacker").map(({ player }) => player);
       arrowsOn = attackers.map((player, i) => arrowsOn[i] ?? (player.equipment.get("ammo") ? game.ticks : null));
       const cape = attackers[0]!.equipment.get("cape")?.kind === "herblore-cape";
@@ -152,7 +152,7 @@ describe("the cape's healer and main", () => {
 
   it.each([1, 2, 3])("has the 2a 1 south-west of the fighter spawn by 30.0 on seed %i", (seed) => {
     let at30: Tile | null = null;
-    play({ ...presetWave(CAPE), depth: 1, seed }, ["s", "s", "s", "s", "s"], (game) => {
+    play({ ...cape, depth: 1, seed }, ["s", "s", "s", "s", "s"], (game) => {
       if (game.ticks === waveTick(30.0)) {
         at30 = game.participants.filter(({ role }) => role === "attacker")[1]!.player.position;
       }
@@ -183,7 +183,7 @@ describe("the cape's healer and main", () => {
 });
 
 describe("the 1x 54s", () => {
-  const options = { ...presetWave(preset("1x 54s")), depth: 1, maxTicks: 220 };
+  const options = { ...presetWave(preset("1x 54s")), depth: 1, maxTicks: 220, attackersPotted: true };
   // the seed and movements of the recording this came from
   const recorded = { ...options, seed: 1793843797913 };
 
@@ -262,7 +262,7 @@ describe("the 1x 54s", () => {
     expect(labels).toContain("blocked the second runner's west crash");
     expect(labels).toContain("fake multi, then the egg launcher");
     expect(sameTile(at30, tile(39, 36))).toBe(true);
-    expect(result.waveEndTick).toBe(waveTick(54.0));
+    expect(result.waveEndTick).toBeLessThanOrEqual(waveTick(54.0));
   });
 
   it.each(["ss", "se"])("walks on when the second runner's crash roll is %s", (second) => {

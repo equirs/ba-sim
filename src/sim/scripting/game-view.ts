@@ -87,10 +87,11 @@ export class GameView implements BaSim.GameView {
     const { fighter, ranger } = this.#game.combat;
     const npcs = () => [...fighter.list, ...ranger.list];
     return this.#shared("combatNpcs", () =>
-      npcs().map(({ kind, id, position, hitpoints, dying, deadOn, stun, hits, spawnedOn }) => ({
+      npcs().map(({ kind, id, position, steppedOn, hitpoints, dying, deadOn, stun, hits, spawnedOn }) => ({
         kind,
         id,
         position,
+        moving: steppedOn === this.#game.ticks,
         hitpoints,
         dying,
         deadOn,
@@ -253,7 +254,11 @@ export class PlayerView implements BaSim.PlayerView {
   get xpDrops(): BaSim.XpDropView[] {
     return this.#game.xpGains
       .filter(({ player }) => player === this.#player)
-      .map(({ tick, damage }) => ({ tick, damage }));
+      .map(({ tick, damage, targets }) => ({
+        tick,
+        damage,
+        target: targets.length === 1 ? { kind: targets[0]!.kind, id: targets[0]!.id } : null,
+      }));
   }
 
   count(kind: ItemKind): number {

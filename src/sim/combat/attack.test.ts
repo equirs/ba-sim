@@ -247,6 +247,24 @@ describe("attacks", () => {
     }
     expect(fighter.hits.map((hit) => hit.amount)).toEqual([1, 0]);
   });
+
+  it("deal more damage potted than unpotted", () => {
+    // wave 10's fighters have the most hitpoints, so few first shots kill
+    const firstShots = (attackersPotted: boolean) =>
+      Array.from({ length: 60 }, (_, i) => {
+        const { game, input, fighter } = armed(tile(24, 44), "bullet-arrow", {
+          wave: 10,
+          seed: i + 1,
+          attackersPotted,
+        });
+        input.push(ATTACK);
+        while (fighter.hits.length === 0) {
+          game.tick();
+        }
+        return fighter.hits[0]!.amount;
+      }).reduce((sum, damage) => sum + damage, 0);
+    expect(firstShots(true)).toBeGreaterThan(firstShots(false) * 1.05);
+  });
 });
 
 describe("the call an attack answers", () => {

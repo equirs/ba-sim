@@ -25,7 +25,7 @@ describe("wave 1 defender without a collector", () => {
 
 describe("standard wave 1", () => {
   const preset = PRESETS.find(({ name }) => name === "Standard")!;
-  const options = { ...presetWave(preset), depth: 2 };
+  const options = { ...presetWave(preset), depth: 2, attackersPotted: true };
 
   // a run of seeds covers every first call and first poison call
   it.each(Object.entries(HEALER_SCENARIOS))(
@@ -44,7 +44,7 @@ describe("standard wave 1", () => {
 
 describe("standard wave 1 with an idle collector", () => {
   const preset = PRESETS.find(({ name }) => name === "Standard")!;
-  const options = { ...presetWave(preset, { params: { collector: { idle: true } } }), depth: 2 };
+  const options = { ...presetWave(preset, { params: { collector: { idle: true } } }), depth: 2, attackersPotted: true };
 
   it("has the defender block west of the runner spawn at 13.2", () => {
     const { notes } = play(options, ["s", "s"]);

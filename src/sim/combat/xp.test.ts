@@ -22,7 +22,13 @@ describe("combat experience", () => {
   });
 
   it("gives 4 a damage to the style, shared, and 4/3 to hitpoints", () => {
-    const gain = { tick: 0, player: null as never, damage: 12, skills: ["ranged", "defence", "hitpoints"] as const };
+    const gain = {
+      tick: 0,
+      player: null as never,
+      damage: 12,
+      skills: ["ranged", "defence", "hitpoints"] as const,
+      targets: [],
+    };
     expect(xpOf(gain, "ranged")).toBe(24);
     expect(xpOf(gain, "defence")).toBe(24);
     expect(xpOf(gain, "hitpoints")).toBe(16);

@@ -46,6 +46,8 @@ export interface CombatNpcView {
   /** The spawn order among its kind, from 1. */
   readonly id: number;
   readonly position: Tile;
+  /** Whether it stepped on the latest tick. */
+  readonly moving: boolean;
   readonly hitpoints: number;
   readonly dying: boolean;
   /** The tick a dying npc's death animation has played long enough to count it dead, or null while it lives. */

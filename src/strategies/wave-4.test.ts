@@ -54,7 +54,7 @@ describe("solo wave 4", () => {
 });
 
 describe("standard wave 4", () => {
-  const options = { ...presetWave(preset("Standard", 4)), depth: 1 };
+  const options = { ...presetWave(preset("Standard", 4)), depth: 1, attackersPotted: true };
 
   it.each([1, 2])("ends at 42.0 for every first movement on seed %i", (seed) => {
     for (const result of sweep({ ...options, seed })) {
