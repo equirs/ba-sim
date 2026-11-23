@@ -11,7 +11,7 @@ const OPTIONS = { wave: 2, seed: 7, hammerEquipped: true, defenderLevel: 5, runn
 
 // a healer who calls the defender's food, which the defender hears and the export names food by
 const callingHealer: HealerScript = function* (h) {
-  h.keepCalling();
+  h.keepCalling({ firstCall: "asap" });
   yield* h.wait();
 };
 

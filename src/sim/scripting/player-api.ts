@@ -13,6 +13,7 @@ import type { StallName } from "../stalls";
 import { sameTile, type Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
+import { callGoesOut, holdsForFirstCall, type FirstCall } from "./call-timing";
 import { Clicks } from "./clicks";
 import { stallClicks } from "./stall-clicks";
 import type { LineWait } from "./line-trace";
@@ -50,6 +51,7 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   readonly #role: Role;
   readonly #team: readonly TeamMember[];
   #calling = false;
+  #firstCall: FirstCall = "role";
   // the call change whose call the seat typed in friends chat, after alching its horn
   #chattedOn: number | null = null;
   // messages the script typed, which go out with its next commands
@@ -104,8 +106,14 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     this.markChanges.push(markChange(this.tick, at, null));
   }
 
-  keepCalling(): void {
+  keepCalling({ firstCall = "role" }: { readonly firstCall?: FirstCall } = {}): void {
     this.#calling = true;
+    this.#firstCall = firstCall;
+  }
+
+  /** Returns whether the seat must make the wave's first call before its script's next clicks go out. */
+  get holdsForFirstCall(): boolean {
+    return this.#calling && holdsForFirstCall(this.#game, this.#player, this.#role);
   }
 
   get chatMessages(): BaSim.ChatMessageView[] {
@@ -119,11 +127,13 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     });
   }
 
-  /** Returns the messages the script typed since its last commands, and the call the seat owes. */
-  dueCalls(): Command[] {
+  /** Returns the messages the script typed since its last commands, and the call the seat owes if it goes out now. */
+  dueCalls(sent: readonly Command[]): Command[] {
     const typed = this.#typed;
     this.#typed = [];
-    return [...typed, ...this.#owedCall()];
+    const caller = { player: this.#player, role: this.#role, sent, first: this.#firstCall };
+    const calls = callGoesOut(this.#game, caller) ? this.#owedCall() : [];
+    return [...typed, ...calls];
   }
 
   /**
@@ -208,10 +218,23 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   }
 
   *drop(count: number, kind?: ItemKind, perTick = 1): ScriptSteps {
-    const commands = this.clicks.drop(kind ?? (yield* this.#hearItem()), count);
+    // the sandbox passes a missing kind as null
+    const named = kind ?? null;
+    const { item, walkOn } = named === null ? yield* this.#hearItemHere() : { item: named, walkOn: null };
+    const commands = this.clicks.drop(item, count);
     for (let i = 0; i < commands.length; i += perTick) {
-      yield commands.slice(i, i + perTick);
+      const last = i + perTick >= commands.length;
+      yield [...commands.slice(i, i + perTick), ...(last && walkOn !== null ? [this.clicks.walk(walkOn)] : [])];
     }
+  }
+
+  // the heard item, stopped on the player's tile until it's heard, and the destination to walk on to after the drop
+  *#hearItemHere(): ScriptSteps<{ item: ItemKind; walkOn: Tile | null }> {
+    const walkOn = this.heard === null ? this.me.destination : null;
+    if (walkOn !== null) {
+      yield [this.clicks.walk(this.me.position)];
+    }
+    return { item: yield* this.#hearItem(), walkOn };
   }
 
   *dropOnArrival(count: number, thenWalkTo: Tile | (() => Tile | null) | null = null, kind?: ItemKind): ScriptSteps {
@@ -222,7 +245,8 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   }
 
   *dropAndWalk(count: number, to: Tile, kind?: ItemKind): ScriptSteps {
-    yield [...this.clicks.drop(kind ?? (yield* this.#hearItem()), count), this.clicks.walk(to)];
+    const item = kind ?? (yield* this.#hearItemHere()).item;
+    yield [...this.clicks.drop(item, count), this.clicks.walk(to)];
   }
 
   *take(at: Tile, kind: ItemKind): ScriptSteps {

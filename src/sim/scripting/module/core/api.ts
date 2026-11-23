@@ -437,9 +437,15 @@ export interface PlayerApi {
   /** The typed messages the player's chatbox shows, oldest first: friends chat, and public chat from players in range. */
   readonly chatMessages: readonly ChatMessageView[];
   /**
-   * Tells the partner each call with the role's horn from now on, even after the script ends: at the start and a tick
-   * after each call change. Partners otherwise hear nothing, as with a player who never calls. A healer who alched the
-   * horn types the call's first letter in friends chat instead (e.g. "t" for tofu, which shows as "T").
+   * Tells the partner each call with the role's horn from now on, even after the script ends. Partners otherwise hear
+   * nothing, as with a player who never calls. A healer who alched the horn types the call's first letter in friends
+   * chat instead (e.g. "t" for tofu, which shows as "T").
+   *
+   * Calls go out when the role's players make them. The first comes after stocking (healers, and defenders on waves
+   * 1-3), after taking arrows (attackers) or right after the first click (collectors). From wave 4 a defender calls
+   * before anything else, so its other clicks wait a tick. After a call change, collectors and defenders call at once,
+   * healers once they aren't feeding, and attackers on a tick with no click and no attack due. `firstCall: "asap"` makes
+   * the first call as soon as the call shows, e.g. an attacker who calls before taking arrows.
    *
    * @example
    * ```ts
@@ -447,7 +453,7 @@ export interface PlayerApi {
    * d.keepCalling();
    * ```
    */
-  keepCalling(): void;
+  keepCalling(options?: { readonly firstCall?: "role" | "asap" }): void;
   /**
    * Records that the script reached a point, with the last finished tick, for sweep reports.
    *
@@ -574,7 +580,8 @@ export interface PlayerApi {
   walkTo(to: Tile): ScriptSteps;
   /**
    * Drops the first `count` items of the kind, `perTick` per tick, and waits for the last to land. Drops the heard food
-   * unless given another kind (e.g. `d.drop(1, d.badFood)`), waiting to hear it first.
+   * unless given another kind (e.g. `d.drop(1, d.badFood)`). A player walking before the food is heard stops on their
+   * tile to wait for it, then walks on with the last drop.
    *
    * @example
    * ```ts
@@ -600,7 +607,8 @@ export interface PlayerApi {
    */
   dropOnArrival(count: number, thenWalkTo?: Tile | (() => Tile | null) | null, kind?: ItemKind): ScriptSteps;
   /**
-   * Drops items and walks on in the same tick, so they land on the player's tile before they move.
+   * Drops items and walks on in the same tick, so they land on the player's tile before they move. Without a heard food
+   * to drop, the player stops on their tile until they hear one.
    *
    * @example
    * ```ts

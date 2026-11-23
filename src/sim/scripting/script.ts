@@ -22,6 +22,8 @@ export type RoleScript = Script | DefenderScript | HealerScript;
  */
 export class ScriptRunner {
   private finished = false;
+  // clicks the script sent before the seat's first call, which go out once it's made
+  private held: readonly Command[] | null = null;
   private error: ScriptFailure | null = null;
   /** How the script ended, whose tick clears its marks. */
   private ended: ScriptEnd | null = null;
@@ -62,9 +64,25 @@ export class ScriptRunner {
     }
   }
 
-  /** Runs the script to its next wait and returns the commands it sent, for the coming tick, with any horn call it owes. */
+  /**
+   * Runs the script to its next wait and returns the commands it sent, for the coming tick, with any horn call it owes.
+   * Clicks sent before a first call the seat must make first wait until a tick after it.
+   */
   next(): readonly Command[] {
-    return [...this.step(), ...this.api.dueCalls()];
+    if (this.held === null) {
+      const sent = this.step();
+      if (sent.length > 0 && this.api.holdsForFirstCall) {
+        this.held = sent;
+        return this.api.dueCalls([]);
+      }
+      return [...sent, ...this.api.dueCalls(sent)];
+    }
+    if (this.api.holdsForFirstCall) {
+      return this.api.dueCalls([]);
+    }
+    const held = this.held;
+    this.held = null;
+    return [...held, ...this.api.dueCalls(held)];
   }
 
   private step(): readonly Command[] {

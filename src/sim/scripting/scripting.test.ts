@@ -56,7 +56,7 @@ describe("scripts", () => {
 
   it("tell each call with keepCalling, a tick after the first call and each change, after they end too", () => {
     const script: HealerScript = function* (h) {
-      h.keepCalling();
+      h.keepCalling({ firstCall: "asap" });
       yield* h.wait();
     };
     const scripted = new ScriptedGame({ ...testGame().game.options }, [{ seat: "healer", script }]);
@@ -79,7 +79,7 @@ describe("scripts", () => {
 
   it("tell the first call on tick 1 without a quick start", () => {
     const script: HealerScript = function* (h) {
-      h.keepCalling();
+      h.keepCalling({ firstCall: "asap" });
       yield* h.wait();
     };
     const scripted = new ScriptedGame({ ...testGame({ quickStart: false }).game.options }, [
@@ -92,7 +92,7 @@ describe("scripts", () => {
 
   it("hear the partner's call only once they tell it, and wait for it with hearCall", () => {
     const healer: HealerScript = function* (h) {
-      h.keepCalling();
+      h.keepCalling({ firstCall: "asap" });
       yield* h.wait(5);
     };
     const defender: DefenderScript = function* (d) {

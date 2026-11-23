@@ -82,10 +82,10 @@ export default defenderScript({
     d.keepCalling();
     yield* d.waitUntilTime(PERFECT_STOCK_CLICK);
     yield* d.stock();
-    const firstCall = yield* d.hearCall();
     yield* d.walkTo(WALL_APPROACH);
     yield* d.startWalking(EAST_WALL);
     yield* d.waitUntilOn(EAST_WALL);
+    const firstCall = yield* d.hearCall();
     // safety food to bring back runners that crash s
     yield* d.drop(1, d.badFood);
     yield* hideFromHealerSpawn(d, 12.0);

@@ -43,10 +43,10 @@ export default defenderScript({
   *run(d) {
     d.keepCalling();
     yield* d.stock();
-    const firstCall = yield* d.hearCall();
     yield* d.startWalking(NORTH_WEST_OF_TRAP);
     // runner 1 is blocked if the defender stands on Henke's mainstack too early (user)
     yield* d.waitUntilTime(TRAP_FOOD_DROP);
+    const firstCall = yield* d.hearCall();
     yield* d.send(...d.clicks.drop(firstCall, TRAP_FOOD));
     yield* d.waitUntilTime(TO_MAINSTACK);
     yield* d.send(d.clicks.walk(HENKE_MAINSTACK));

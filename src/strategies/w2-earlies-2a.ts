@@ -20,7 +20,8 @@ export default teammateScript({
   role: "attacker",
   waves: [2],
   *run(m) {
-    m.keepCalling();
+    // the 2a calls before taking arrows in earlies (user)
+    m.keepCalling({ firstCall: "asap" });
     yield* takeArrows(m, RUN_UP_WEST_START);
     yield* m.waitUntil(() => m.me.position.x <= 26);
     yield* m.startWalking(NEAR_RANGER_SPAWN);

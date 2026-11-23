@@ -97,7 +97,7 @@ describe("chat in scripts", () => {
 
   it("types the defender's call in friends chat once a calling healer has alched the horn", () => {
     const script: HealerScript = function* (h) {
-      h.keepCalling();
+      h.keepCalling({ firstCall: "asap" });
       yield* h.alchHorn();
       yield* h.wait(Infinity);
     };

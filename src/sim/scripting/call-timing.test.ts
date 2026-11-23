@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import type { Command } from "../commands";
+import type { GameOptions } from "../game-options";
+import type { Seat } from "../scroll-order";
+import { testGame } from "../test-game";
+import { tile, type Tile } from "../tile";
+import type { DefenderScript, HealerScript, RoleScript, Script } from "./script";
+import { recordedCommands, ScriptedGame } from "./scripted-game";
+
+// the ticks a seat's commands of the type applied on, over the wave's first ticks
+function ticksOf(seat: Seat, script: RoleScript, type: Command["type"], options: Partial<GameOptions> = {}): number[] {
+  const scripted = new ScriptedGame({ ...testGame(options).game.options }, [{ seat, script }]);
+  for (let i = 0; i < 12; i++) {
+    scripted.tick();
+  }
+  scripted.dispose();
+  const commands = [...recordedCommands(scripted.recording(), seat)];
+  return commands.filter(([, sent]) => sent.some((command) => command.type === type)).map(([tick]) => tick);
+}
+
+describe("the first call", () => {
+  it("goes before any other click from a wave 4 defender, which clicks a tick later", () => {
+    const stockAtOnce: DefenderScript = function* (d) {
+      d.keepCalling();
+      yield* d.send(d.clicks.stock());
+      yield* d.wait(20);
+    };
+    const [told] = ticksOf("defender", stockAtOnce, "tell", { wave: 4 });
+    expect(told).toBe(2);
+    expect(ticksOf("defender", stockAtOnce, "interact", { wave: 4 })).toEqual([told! + 1]);
+  });
+
+  it("comes once a wave 1 defender holds food", () => {
+    const stock: DefenderScript = function* (d) {
+      d.keepCalling();
+      yield* d.send(d.clicks.stock());
+      yield* d.wait(20);
+    };
+    const [stocked] = ticksOf("defender", stock, "interact");
+    const [told] = ticksOf("defender", stock, "tell");
+    expect(stocked).toBe(1);
+    expect(told).toBeGreaterThan(stocked! + 1);
+  });
+
+  it("comes from a collector the tick after its first click", () => {
+    const walk: Script = function* (c) {
+      c.keepCalling();
+      yield* c.send(c.clicks.walk(c.me.position));
+      yield* c.wait(20);
+    };
+    expect(ticksOf("collector", walk, "tell", { quickStart: false })).toEqual([2]);
+  });
+
+  it("comes from an attacker once it holds arrows, or at once when it calls first", () => {
+    const arrows = (firstCall: "role" | "asap"): Script =>
+      function* (a) {
+        a.keepCalling({ firstCall });
+        yield* a.send(a.clicks.takeArrows());
+        yield* a.wait(20);
+      };
+    const [took] = ticksOf("main attacker", arrows("role"), "interact");
+    expect(ticksOf("main attacker", arrows("role"), "tell")[0]).toBeGreaterThan(took! + 1);
+    expect(ticksOf("main attacker", arrows("asap"), "tell")).toEqual([2]);
+  });
+});
+
+describe("a drop before the call is heard", () => {
+  it("stops the player on a tile until the call comes, then drops and walks on", () => {
+    const to = tile(40, 33);
+    const defender: DefenderScript = function* (d) {
+      yield* d.stock();
+      yield* d.startWalking(to);
+      yield* d.wait(2);
+      yield* d.drop(1);
+    };
+    // a healer who calls late
+    const healer: HealerScript = function* (h) {
+      yield* h.wait(8);
+      h.keepCalling({ firstCall: "asap" });
+      yield* h.wait(20);
+    };
+    const scripted = new ScriptedGame({ ...testGame().game.options }, [
+      { seat: "defender", script: defender },
+      { seat: "healer", script: healer },
+    ]);
+    const positions: Tile[] = [{ ...scripted.playerOf("defender")!.position }];
+    for (let i = 0; i < 20; i++) {
+      scripted.tick();
+      positions.push({ ...scripted.playerOf("defender")!.position });
+    }
+    scripted.dispose();
+    const commands = [...recordedCommands(scripted.recording(), "defender")];
+    const [dropOn, dropped] = commands.find(([, sent]) => sent.some(({ type }) => type === "drop"))!;
+    expect(dropped).toEqual([expect.objectContaining({ type: "drop" }), { type: "walk", target: to }]);
+    // it stood still for the ticks before the drop
+    expect(new Set(positions.slice(dropOn - 3, dropOn).map(({ x, y }) => `${x},${y}`)).size).toBe(1);
+  });
+});

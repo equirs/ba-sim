@@ -200,7 +200,8 @@ export default teammateScript({
   role: "attacker",
   waves: [3],
   *run(a) {
-    a.keepCalling();
+    // the 2a calls before taking arrows in earlies (user)
+    a.keepCalling({ firstCall: "asap" });
     yield* takeArrows(a, RUN_UP_WEST_START);
     const red = (yield* waitForEggToTell(a)) === "red-egg";
     const firstCall = yield* hearStyle(a);

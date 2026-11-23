@@ -311,9 +311,9 @@ function apiFor(game: Game, me: TeamMember, team: readonly TeamMember[], penance
   return me.role === "healer" ? new HealerApi(game, me, team, penance) : new PlayerApi(game, me, team, penance);
 }
 
-// a seat without a script or a controller stands still and calls, as any teammate would
+// a seat without a script or a controller stands still and calls, as any teammate would, never stocking first
 function* callOnly(api: PlayerApi): ScriptSteps {
-  api.keepCalling();
+  api.keepCalling({ firstCall: "asap" });
   yield* api.wait();
 }
 

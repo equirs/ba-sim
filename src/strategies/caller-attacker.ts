@@ -7,7 +7,7 @@ export default teammateScript({
   role: "attacker",
   waves: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
   *run(p) {
-    p.keepCalling();
+    p.keepCalling({ firstCall: "asap" });
     yield* p.wait();
   },
 });
