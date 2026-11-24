@@ -28,12 +28,22 @@ export function penanceStep(p: PlayerApi, at: Tile, destination: Tile): Tile {
   return tile(x, y);
 }
 
+/**
+ * Which of a runner's step tiles a player keeps off: every one, the ones that hold the runner back a tick, or only the
+ * side tile of a diagonal step. A player on the side tile doesn't hold the runner back, but it steps straight instead,
+ * which shifts its path a column.
+ */
+export type KeepOff = "every" | "holding" | "side";
+
 // the tiles a penance step from one tile to the next crosses, any of which a player blocks it on. A player on the start
 // tile doesn't block it.
-function crossedTiles(at: Tile, next: Tile, heading: Tile): Tile[] {
+function crossedTiles(at: Tile, next: Tile, heading: Tile, keepOff: KeepOff = "every"): Tile[] {
   const dy = Math.sign(heading.y - at.y);
-  const crossed = [tile(next.x, at.y), ...(dy === 0 ? [] : [tile(at.x, at.y + dy), next])];
-  return crossed.filter((t) => !sameTile(t, at));
+  const side = tile(next.x, at.y);
+  const diagonal = next.x !== at.x && next.y !== at.y;
+  const holding = [...(diagonal ? [] : [side]), ...(dy === 0 ? [] : [tile(at.x, at.y + dy), next])];
+  const crossed = keepOff === "every" ? [side, ...holding] : keepOff === "holding" ? holding : diagonal ? [side] : [];
+  return crossed.filter((t, i) => !sameTile(t, at) && crossed.findIndex((other) => sameTile(other, t)) === i);
 }
 
 function tilesAround({ x, y }: Tile): Tile[] {
@@ -74,14 +84,14 @@ function setsOffIn({ cycleTick, movementCount }: RunnerView, within: number): nu
  * A player on any of them blocks the runner. A runner that stops within the steps heads off in an unknown direction
  * next, so the tiles around that stop count too.
  */
-function runnerStepTiles(p: PlayerApi, runner: RunnerView, steps: number, wary = false): Tile[] {
+function runnerStepTiles(p: PlayerApi, runner: RunnerView, steps: number, guard: RunnerGuard): Tile[] {
   const { position, destination } = runner;
   const standing = standsStill(p, runner);
   // a standing runner only matters once it can set off; a wary player also counts its steps toward the trap food
   if (standing && setsOffIn(runner, steps) === null) {
     return [];
   }
-  const toTrap = wary && standing;
+  const toTrap = (guard.wary ?? false) && standing;
   const tiles: Tile[] = toTrap ? tilesAround(position) : [];
   const heading = toTrap ? EAST_TRAP : destination;
   let at = position;
@@ -90,7 +100,7 @@ function runnerStepTiles(p: PlayerApi, runner: RunnerView, steps: number, wary =
     if (sameTile(next, at)) {
       return [...tiles, ...tilesAround(at)];
     }
-    tiles.push(...crossedTiles(at, next, heading));
+    tiles.push(...crossedTiles(at, next, heading, keptOff(guard, runner)));
     at = next;
   }
   return tiles;
@@ -102,6 +112,12 @@ export interface RunnerGuard {
   readonly wary?: boolean;
   /** Leaves out runners whose way doesn't matter, e.g. ones the cannon kills at spawn. */
   readonly ignore?: (runner: RunnerView) => boolean;
+  /** Which of the runner's step tiles to keep off, every one by default. */
+  readonly keepOff?: (runner: RunnerView) => KeepOff;
+}
+
+function keptOff({ keepOff }: RunnerGuard, runner: RunnerView): KeepOff {
+  return keepOff?.(runner) ?? "every";
 }
 
 function guardedRunners(p: PlayerApi, { ignore }: RunnerGuard): RunnerView[] {
@@ -110,13 +126,13 @@ function guardedRunners(p: PlayerApi, { ignore }: RunnerGuard): RunnerView[] {
 
 function onRunnerPath(p: PlayerApi, spot: Tile, steps: number, guard: RunnerGuard = {}): boolean {
   return guardedRunners(p, guard).some((runner) =>
-    runnerStepTiles(p, runner, steps, guard.wary ?? false).some((t) => sameTile(t, spot)),
+    runnerStepTiles(p, runner, steps, guard).some((t) => sameTile(t, spot)),
   );
 }
 
 // the tiles a runner crosses on its nth step from now. A runner standing still counts from the tick it may set off, with
 // its steps toward the trap food, which it heads for once it sees food there.
-function tilesOfStep(p: PlayerApi, runner: RunnerView, n: number): Tile[] {
+function tilesOfStep(p: PlayerApi, runner: RunnerView, n: number, keepOff: KeepOff): Tile[] {
   const { position, destination } = runner;
   const standing = standsStill(p, runner);
   const setsOff = standing ? setsOffIn(runner, n) : 1;
@@ -128,10 +144,10 @@ function tilesOfStep(p: PlayerApi, runner: RunnerView, n: number): Tile[] {
   for (let step = 1; step <= n - setsOff + 1; step++) {
     const next = penanceStep(p, at, heading);
     if (sameTile(next, at)) {
-      return crossedTiles(at, penanceStep(p, at, EAST_TRAP), EAST_TRAP);
+      return crossedTiles(at, penanceStep(p, at, EAST_TRAP), EAST_TRAP, keepOff);
     }
     if (step === n - setsOff + 1) {
-      return crossedTiles(at, next, heading);
+      return crossedTiles(at, next, heading, keepOff);
     }
     at = next;
   }
@@ -143,7 +159,9 @@ const FEED_REACH = 2;
 
 // a player still on the tile after this tick blocks a runner's step on the tick after
 function blocksStepAfterNext(p: PlayerApi, spot: Tile, guard: RunnerGuard): boolean {
-  return guardedRunners(p, guard).some((runner) => tilesOfStep(p, runner, 2).some((t) => sameTile(t, spot)));
+  return guardedRunners(p, guard).some((runner) =>
+    tilesOfStep(p, runner, 2, keptOff(guard, runner)).some((t) => sameTile(t, spot)),
+  );
 }
 
 function feedsNearby(p: PlayerApi, commands: Command[]): boolean {
@@ -178,7 +196,7 @@ export interface GuardedTile {
 export function runnerGuardTiles(p: PlayerApi, guard: RunnerGuard = {}): GuardedTile[] {
   return Array.from({ length: PATH_CHECK_TICKS }, (_, landing) =>
     guardedRunners(p, guard).flatMap((runner) =>
-      tilesOfStep(p, runner, landing + 2).map((at) => ({ at, runner: runner.id, landing })),
+      tilesOfStep(p, runner, landing + 2, keptOff(guard, runner)).map((at) => ({ at, runner: runner.id, landing })),
     ),
   ).flat();
 }
@@ -190,7 +208,9 @@ export function runnerGuardTiles(p: PlayerApi, guard: RunnerGuard = {}): Guarded
 export function wouldBlockRunner(p: PlayerApi, commands: Command[] = [], guard: RunnerGuard = {}): boolean {
   const landings = p.previewLandings(...commands).slice(0, PATH_CHECK_TICKS);
   return landings.some((spot, tick) =>
-    guardedRunners(p, guard).some((runner) => tilesOfStep(p, runner, tick + 2).some((t) => sameTile(t, spot))),
+    guardedRunners(p, guard).some((runner) =>
+      tilesOfStep(p, runner, tick + 2, keptOff(guard, runner)).some((t) => sameTile(t, spot)),
+    ),
   );
 }
 

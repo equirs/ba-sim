@@ -1,4 +1,4 @@
-import { chebyshev, healerScript, tile, type HealerApi, type HealerView, type ScriptSteps } from "ba-sim";
+import { chebyshev, healerScript, tile, type HealerApi, type HealerView, type ScriptSteps, type Tile } from "ba-sim";
 import {
   feedAroundRunners,
   feedUpTo,
@@ -6,13 +6,19 @@ import {
   stopWhen,
   waitForChattedEgg,
   walkOffRunnerPaths,
+  type KeepOff,
   type RunnerGuard,
 } from "ba-sim/strats";
 import { RUNNER_SPAWN } from "ba-sim/tiles";
 
 const EAST_OF_RUNNER_SPAWN = tile(RUNNER_SPAWN.x + 1, RUNNER_SPAWN.y);
-// near the runner cave, where the 18s comes to the player and the block is a step away
+// The pocket by the runner cave, off the runners' ways to the trap food, where the healers come to the player (user's
+// recording). The player waits for the 12s and the 18s on its east side, and for the 6s's 2nd beside the cave.
+const POCKET = tile(37, 45);
+const EAST_POCKET = tile(39, 46);
 const NEAR_CAVE = tile(37, 46);
+// a healer this close gets fed from the pocket without a walk onto runner paths
+const POCKET_REACH = 2;
 const SIX_SECOND = 1;
 const EIGHTEEN_SECOND = 3;
 // The healers should die by 30.0, before they can heal runners hit by greens, and must die by the 36.0 end check.
@@ -24,24 +30,32 @@ const END_BY = Math.round(36.0 / 0.6) - 1 - POISON_INTERVAL;
 // runner's way doesn't matter once the block stops its first move east (user).
 type Bump = "always" | "feeding the 18s";
 const BUMPABLE: Readonly<Record<number, Bump>> = { 2: "feeding the 18s", 3: "always" };
+// The step tiles the healer keeps off, by spawn order. Runner 1 must die by 24.0 for the 24s spawn, and a side step
+// costs it no time. Runner 2 loses its trap food when runner 1 eats it, and a column off it searches into west food.
+const KEEP_OFF: Readonly<Record<number, KeepOff>> = { 1: "holding", 2: "side" };
 
 function runnerGuard(wary: boolean, eighteen = false): RunnerGuard {
   const bumps = (bump: Bump | undefined) => bump === "always" || (eighteen && bump === "feeding the 18s");
-  return { wary, ignore: ({ id }) => bumps(BUMPABLE[id]) };
+  return { wary, ignore: ({ id }) => bumps(BUMPABLE[id]), keepOff: ({ id }) => KEEP_OFF[id] ?? "every" };
 }
 
 // a healer this far from every runner can't target one, since healers only see runners within 5
 const FAR_FROM_RUNNERS = 8;
 // the 24s runner's first movement
 const FIRST_MOVEMENT = 27.0;
+const EIGHTEEN_SPAWN = 18.0;
 const TICK = 0.6;
 
+// the last click on a healer that still runs the player to the tile by the time. A spare tick covers the click
+// carrying the player 2 tiles further away.
+function leaveFor(h: HealerApi, to: Tile, by: number): number {
+  return by - (Math.ceil(chebyshev(to, h.me.position) / 2) + 1) * TICK;
+}
+
 // the last click on a healer that still reaches the block the tick before the 24s runner's first movement, since
-// runners move before players. A spare tick covers the click carrying the player 2 tiles further away.
+// runners move before players
 function leaveForBlock(h: HealerApi): number {
-  const { x, y } = h.me.position;
-  const distance = Math.max(Math.abs(EAST_OF_RUNNER_SPAWN.x - x), Math.abs(EAST_OF_RUNNER_SPAWN.y - y));
-  return FIRST_MOVEMENT - 2 * TICK - (Math.ceil(distance / 2) + 1) * TICK;
+  return leaveFor(h, EAST_OF_RUNNER_SPAWN, FIRST_MOVEMENT - 2 * TICK);
 }
 
 // 2-2-4, then out of the runners' way
@@ -81,28 +95,43 @@ function needsFood(h: HealerApi, healerId: number): boolean {
   );
 }
 
+// waits in the pocket until the healer comes within reach, or the time
+function* waitForHealer(h: HealerApi, healerId: number, by: number): ScriptSteps {
+  const near = () => {
+    const healer = livingHealer(h, healerId);
+    return healer === undefined || chebyshev(healer.position, h.me.position) <= POCKET_REACH;
+  };
+  yield* h.waitUntil(() => near() || h.time >= by - TICK / 2);
+}
+
 // a deadline that passes at once while the healer needs no food
 function whileNeeded(h: HealerApi, healerId: number, by: number | (() => number)): () => number {
   return () => (needsFood(h, healerId) ? (typeof by === "number" ? by : by()) : -Infinity);
 }
 
-// 2(14.4)-2(15)-4, so the healers die by 30.0 and can't heal runners hit by greens. Waits near the runner cave for the
-// 18s, and leaves it in time to block the 24s runner's east movement. Feeds off runner paths, since a bumped runner can
-// lose sight of the trap food.
+// 2(14.4)-2(15)-4, so the healers die by 30.0 and can't heal runners hit by greens. After the 6s's first food, feeds
+// from the pocket by the runner cave, and leaves the 18s in time to block the 24s runner's east movement. Feeds off
+// runner paths, since a bumped runner can lose sight of the trap food.
 function* greenCode(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.walk(tile(42, 42)));
   yield* h.waitUntilTime(9.0);
   yield* feedUpTo(h, 1, 1);
-  yield* h.send(h.clicks.walk(tile(40, 42)));
+  yield* h.send(h.clicks.walk(POCKET));
   yield* h.waitUntilTime(12.0);
-  yield* feedAroundRunners(h, 2, 1, runnerGuard(false));
-  yield* h.waitUntilTime(14.4);
-  // the 12s follows the defender west from 15.0, so it can't wait for a 6s that wanders
-  const sixBy = (by: number) => ({ ...runnerGuard(false), deadline: whileNeeded(h, SIX_SECOND, by) });
-  let sixSecondFed = yield* feedAroundRunners(h, SIX_SECOND, 1, sixBy(15.0));
-  yield* feedAroundRunners(h, 2, 1, runnerGuard(false));
-  if (sixSecondFed === 0) {
-    sixSecondFed = yield* feedAroundRunners(h, SIX_SECOND, 1, sixBy(18.0));
+  yield* h.send(h.clicks.walk(EAST_POCKET));
+  // the 12s follows the defender west from 15.0, so both its foods go first
+  yield* waitForHealer(h, 2, 13.8);
+  const twelveFed = yield* feedAroundRunners(h, 2, 2, { ...runnerGuard(false), deadline: 15.0 });
+  // the 18s must eat early to die by 36.0, so the player is back in the pocket by its spawn (user)
+  const backForEighteen = () => leaveFor(h, EAST_POCKET, EIGHTEEN_SPAWN);
+  yield* walkOffRunnerPaths(h, NEAR_CAVE, 3, runnerGuard(false));
+  yield* waitForHealer(h, SIX_SECOND, 16.8);
+  const sixSecondFed = yield* feedAroundRunners(h, SIX_SECOND, 1, {
+    ...runnerGuard(false),
+    deadline: whileNeeded(h, SIX_SECOND, backForEighteen),
+  });
+  if (twelveFed < 2) {
+    yield* feedAroundRunners(h, 2, 2 - twelveFed, { ...runnerGuard(false), deadline: backForEighteen });
   }
   // Close to the block after the 2-2 even when late, so the 18s comes to the player there. An 18s fed away from the
   // block can roam too far by the time the player stands on it (user).
@@ -110,7 +139,7 @@ function* greenCode(h: HealerApi): ScriptSteps {
     h.game.healers.some(
       ({ id, dying, position }) => id === EIGHTEEN_SECOND && !dying && chebyshev(position, h.me.position) <= 1,
     );
-  yield* stopWhen(eighteenBeside, walkOffRunnerPaths(h, NEAR_CAVE, undefined, runnerGuard(false)));
+  yield* stopWhen(eighteenBeside, walkOffRunnerPaths(h, EAST_POCKET, undefined, runnerGuard(false)));
   yield* h.waitUntilTime(18.0);
   const eaten = yield* feedAroundRunners(h, EIGHTEEN_SECOND, 4, {
     ...runnerGuard(true, true),
