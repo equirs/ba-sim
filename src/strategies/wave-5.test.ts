@@ -235,7 +235,8 @@ describe("the 1x 54s", () => {
     const result = play({ ...options, seed: 1 }, ["sw", "ws", "s", "s", "w"]);
     expect(result.notes.map((note) => note.label)).toContain("multikilled at 54.0 for a runner that came late");
     expect(result.allDeadTick).toBe(waveTick(57.0));
-    expect(result.waveEndTick).toBe(waveTick(57.0));
+    // no "51p" while the multikill waits, so no max cape moves the check to 57.0 (user)
+    expect(result.waveEndTick).toBe(waveTick(60.0));
   });
 
   it("drops a Henke mainstack for a first runner that goes west and south", () => {

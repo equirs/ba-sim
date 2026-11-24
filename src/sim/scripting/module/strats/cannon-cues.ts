@@ -1,6 +1,8 @@
 import type { HealerView, PlayerApi, ScriptSteps, Tile } from "../core/api";
-import { sameTile } from "../core/tile";
+import { chebyshev, sameTile } from "../core/tile";
+import { penanceStep } from "./moving";
 import { clickLandsInStall, fireWhenReady } from "./shooting";
+import { healersOut } from "./wave-end";
 
 const CANNON_RANGE = 15;
 
@@ -65,14 +67,52 @@ export function scrollerStallOver(p: PlayerApi): boolean {
  */
 export function redShotDue(p: PlayerApi, launcher: Tile, plan: RedPlan): boolean {
   const loaded = p.game.eggsLoaded("red");
-  if (loaded === 0 || scrollerStallOver(p)) {
+  const target = launcherTarget(p, launcher);
+  if (loaded === 0 || scrollerStallOver(p) || target === undefined) {
     return false;
   }
-  if (clickLandsInStall(p) || livingHealer(p, plan.savedFor) === undefined || plan.cue()) {
-    return launcherTarget(p, launcher) !== undefined;
+  // every red is free during the stall or once the healer they're saved for is dead
+  const savedForDead = healersOut(p) >= plan.savedFor && livingHealer(p, plan.savedFor) === undefined;
+  if (clickLandsInStall(p) || savedForDead || (loaded > plan.saved && plan.spareAt.includes(target.id))) {
+    return true;
   }
-  const target = launcherTarget(p, launcher)?.id;
-  return loaded > plan.saved && target !== undefined && plan.spareAt.includes(target);
+  // A saved red goes on its cue, and only if it hits the healer it's saved for or splashes it as it lands. A red on
+  // another healer without it would leave that healer a food short (user).
+  return plan.cue() && reachesOnLanding(p, launcher, target, plan.savedFor);
+}
+
+// The cannon's flight time (cannon.ts flightTicks): the egg lands on the first tick after 100 + 5 * distance client
+// cycles, and a red hits the tick after it lands.
+const FLIGHT_CYCLES = 100;
+const FLIGHT_CYCLES_PER_TILE = 5;
+const CYCLES_PER_TICK = 30;
+const SPLASH_RADIUS = 3;
+
+function redHitTicks(launcher: Tile, target: Tile): number {
+  const distance = chebyshev(launcher, target);
+  return Math.floor((FLIGHT_CYCLES + FLIGHT_CYCLES_PER_TILE * distance) / CYCLES_PER_TICK) + 2;
+}
+
+// whether a red fired at the target now hits the healer with the spawn order, or lands within splash of it
+function reachesOnLanding(p: PlayerApi, launcher: Tile, target: HealerView, id: number): boolean {
+  if (target.id === id) {
+    return true;
+  }
+  const healer = livingHealer(p, id);
+  if (healer === undefined) {
+    return false;
+  }
+  const ticks = redHitTicks(launcher, target.position);
+  return chebyshev(stepsAhead(p, healer, ticks), stepsAhead(p, target, ticks)) <= SPLASH_RADIUS;
+}
+
+// the healer's tile after its coming steps toward its destination
+function stepsAhead(p: PlayerApi, healer: HealerView, ticks: number): Tile {
+  let at = healer.position;
+  for (let i = 0; i < ticks; i++) {
+    at = penanceStep(p, at, healer.destination);
+  }
+  return at;
 }
 
 /** Takes one tick at the launcher: opens it while reds are loaded, and fires one when the plan wants it. */

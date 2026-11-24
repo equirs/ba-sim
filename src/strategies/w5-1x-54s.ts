@@ -24,6 +24,8 @@ const RUNNERS = 5;
 const SECOND_RUNNER = 2;
 const FOURTH_RUNNER = 4;
 const TRAP_CHARGES = 2;
+// bad food north of the trap, which brings back runners that crash
+const SAFETY_FOOD = tile(44, 29);
 // how long to wait for a dropped food to kill before dropping another
 const RECOVERY_TICKS = 25;
 // the longest a run to the logs takes
@@ -68,18 +70,23 @@ export default defenderScript({
   waves: [5],
   *run(d) {
     d.keepCalling();
-    yield* eachTick(() => callFiftyOne(d), defend(d));
+    const choice = { fakeMulti: false };
+    yield* eachTick(() => callFiftyOne(d, choice), defend(d, choice));
   },
 });
 
-function* defend(d: DefenderApi): ScriptSteps {
+interface MultiChoice {
+  fakeMulti: boolean;
+}
+
+function* defend(d: DefenderApi, choice: MultiChoice): ScriptSteps {
   yield* d.waitUntilTime(0.6);
   yield* d.send(d.clicks.stock());
   yield* d.waitUntilTime(2.4);
-  yield* d.send(d.clicks.walk(tile(44, 29)));
-  yield* d.waitUntilTime(6.6);
+  yield* d.send(d.clicks.walk(SAFETY_FOOD));
+  // on arrival, since the wave's first call holds the stock a tick and the walk starts late (user)
+  yield* d.waitUntilOn(SAFETY_FOOD);
   yield* d.send(...d.clicks.drop(d.badFood), d.clicks.walk(tile(42, 29)));
-  yield* d.waitUntilTime(7.2);
   yield* d.send(d.clicks.walk(tile(42, 31)));
   yield* d.waitUntilTime(12.0);
   yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
@@ -117,6 +124,7 @@ function* defend(d: DefenderApi): ScriptSteps {
   }
   yield* holdFood(d, FAKE_MULTI);
   if (lastSpawned && canFakeMulti(d)) {
+    choice.fakeMulti = true;
     yield* fakeMultiToLauncher(d);
     return;
   }
@@ -196,10 +204,11 @@ function* fakeMultiToLauncher(d: DefenderApi): ScriptSteps {
   yield* killLeftovers(d);
 }
 
-// the 36s on the defender with enough reds loaded means a 51.0 is possible, unless the collector called it (user)
-function callFiftyOne(d: DefenderApi): void {
+// The 36s on the defender with enough reds loaded means a 51.0 is possible after a fake multi, unless the collector
+// called it (user). A multikill held until 42.0 leaves the 36s out of cannon range until too late, so it's a 54 (user).
+function callFiftyOne(d: DefenderApi, { fakeMulti }: MultiChoice): void {
   const called = d.chatMessages.some(({ text }) => /^51p$/i.test(text));
-  if (!called && healerOnMe(d, THIRTY_SIX_SECOND) && d.game.eggsLoaded("red") >= FIFTY_ONE_REDS) {
+  if (!called && fakeMulti && healerOnMe(d, THIRTY_SIX_SECOND) && d.game.eggsLoaded("red") >= FIFTY_ONE_REDS) {
     d.chat("51p");
   }
 }

@@ -33,14 +33,15 @@ const THIRTY_SIX_SECOND = 5;
 // 1 red for the 18s or 24s, and 1 left loaded for the shots during the main's cape, which keeps the egg count (user)
 const FIFTY_ONE_REDS = 2;
 
-// The 36s on the collector, or on another player off the healer player (e.g. relured onto the main, who brings it to the
+// The 36s on the collector, or on another player but the healer (e.g. relured onto the main, who brings it to the
 // cannon), with enough reds loaded means a 51.0 is possible, which the main and healer react to (user). The main's cape
-// then moves the check to 51.0.
+// then moves the check to 51.0. The defender calls it for a 36s on them, since only they know whether their multikill
+// waits until 42.0, which makes it a 54 (user).
 function fiftyOnePossible(c: PlayerApi): boolean {
   const target = livingHealer(c, THIRTY_SIX_SECOND)?.target;
-  const [healer] = c.game.players("healer");
-  const offTheHealer =
-    target?.kind === "player" && (healer === undefined || !sameTile(target.position, healer.position));
+  const onRole = (role: "healer" | "defender") =>
+    c.game.players(role).some(({ position }) => target?.kind === "player" && sameTile(target.position, position));
+  const offTheHealer = target?.kind === "player" && !onRole("healer") && !onRole("defender");
   return (healerOnMe(c, THIRTY_SIX_SECOND) || offTheHealer) && c.game.eggsLoaded("red") >= FIFTY_ONE_REDS;
 }
 
