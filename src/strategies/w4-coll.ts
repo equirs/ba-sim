@@ -15,7 +15,7 @@ const THIRTY_SECOND_LURE = tile(46, 41);
 
 /**
  * Moves up out of the healer spawn's sight and blocks a west first runner for a tile, then waits 4 east of Shir's
- * mainstack to help spread healers. Blocks the last runner west for a tick, then lures the 30s healer. Idle, it only
+ * mainstack (the delay tile) to help spread healers. Blocks the last runner west for a tick, then lures the 30s healer. Idle, it only
  * calls from the spawn, so the defender plays its solo strat.
  */
 export default teammateScript({
@@ -34,9 +34,12 @@ export default teammateScript({
     yield* c.send(c.clicks.walk(BESIDE_FIGHTER_CAVE));
     yield* c.waitUntilTime(TO_WEST_BLOCK);
     yield* c.send(c.clicks.walk(WEST_MOVEMENT_END));
-    yield* c.waitUntilTime(TO_HEALER_SPREADS);
-    // by way of Shir's mainstack, so the 12s healer lures onto the collector from the east rather than the north (user)
-    yield* c.walkTo(SHIR_MAINSTACK);
+    // only a west first runner needs the block, so a south or east one sends the collector straight on (user)
+    if ((yield* c.firstMovementOf(1)) === "west") {
+      yield* c.waitUntilTime(TO_HEALER_SPREADS);
+      // by way of Shir's mainstack, so the 12s healer lures onto the collector from the east rather than the north (user)
+      yield* c.walkTo(SHIR_MAINSTACK);
+    }
     yield* c.send(c.clicks.walk(EAST_OF_SHIR_MAINSTACK));
     yield* c.waitUntilTime(TO_LAST_BLOCK);
     yield* c.send(c.clicks.walk(WEST_OF_RUNNER_SPAWN));

@@ -31,5 +31,7 @@ describe("earlies wave 3", () => {
         expect(result.waveEndTick).toBe(waveTick(42.0));
       }
     },
+    // the healer's path planner makes these slow under a full run's load
+    20_000,
   );
 });

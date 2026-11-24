@@ -28,6 +28,13 @@ const MULTIKILL = 36.0;
 const TEAM_MAINSTACK_FOOD = 4;
 // a collector this close to the runner spawn once the trap food is down blocks the west runners
 const COLLECTOR_BLOCKING = 15;
+// The collector waits on the delay tile, so the defender waits south of it, which still blocks (user). Sharing it gains
+// nothing, and either player leaving would phase the other and free the 12s healer.
+const SOUTH_OF_DELAY_TILE = tile(DELAY_POST_MAINSTACK.x, DELAY_POST_MAINSTACK.y - 1);
+// The 6s healer stands there while the healer feeds it, so the defender waits a tile west until it has its 2 foods,
+// which keeps players from standing on top of it (user)
+const WEST_OF_WAIT = tile(SOUTH_OF_DELAY_TILE.x - 1, SOUTH_OF_DELAY_TILE.y);
+const SIXES_FOODS = 2;
 
 /**
  * Standard wave 4, which kills every runner by 42.0 without logs or repairs. Drops trap food north-west of the trap, a
@@ -45,7 +52,7 @@ export default defenderScript({
     d.keepCalling();
     yield* trapFoodSetUp(d);
     if (collectorBlocks(d)) {
-      yield* henkeMainstack(d, () => DELAY_POST_MAINSTACK, TEAM_MAINSTACK_FOOD);
+      yield* henkeMainstack(d, () => WEST_OF_WAIT, TEAM_MAINSTACK_FOOD);
       yield* withCollector(d);
     } else {
       yield* henkeMainstack(d, () => firstReaction(d));
@@ -60,6 +67,11 @@ function collectorBlocks(d: DefenderApi): boolean {
 }
 
 function* withCollector(d: DefenderApi): ScriptSteps {
+  const sixesFed = () => (d.game.healers.find(({ id }) => id === 1)?.foodsEaten ?? 0) >= SIXES_FOODS;
+  yield* d.waitUntil(() => sixesFed() || d.time >= TO_TRAP_FOOD, Infinity);
+  if (d.time < TO_TRAP_FOOD) {
+    yield* d.send(d.clicks.walk(SOUTH_OF_DELAY_TILE));
+  }
   yield* d.waitUntilTime(TO_TRAP_FOOD);
   yield* d.walkTo(BESIDE_TRAP_FOOD);
   yield* d.waitUntil(() => d.game.runners.some(({ dying }) => dying), Infinity);
