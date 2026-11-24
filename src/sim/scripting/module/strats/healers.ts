@@ -1,8 +1,10 @@
-import type { Command, HealerApi, PlayerApi, PoisonFood, ScriptSteps } from "../core/api";
-import { chebyshev } from "../core/tile";
+import type { Command, HealerApi, HealerView, PlayerApi, PoisonFood, ScriptSteps, Tile } from "../core/api";
+import { chebyshev, sameTile } from "../core/tile";
 import { HEALER_SPAWN } from "../tiles";
-import { stepAsideFromRunners, wouldBlockRunner, type RunnerGuard } from "./moving";
-import { crossesDefender, keepOffDefender } from "./phasing";
+import { blocksRunnerOnArrival, penanceStep, stepAsideFromRunners, wouldBlockRunner, type RunnerGuard } from "./moving";
+import { crossesDefender, feedReaimTile, feedReaimTiles, keepOffDefender, nearestBeside } from "./phasing";
+import { blockingTile } from "./pinning";
+import { stepAroundRunners } from "./planning";
 
 /** A wave time in seconds, or a function that returns one each tick (e.g. the next call change). */
 export type Deadline = number | (() => number);
@@ -232,16 +234,155 @@ export function feedAroundRunners(
   foods: number,
   { deadline = Infinity, food, ...guard }: RunnerSafeFeed = {},
 ): ScriptSteps<number> {
+  return feedWhile(h, healerId, { foods, deadline, ...(food === undefined ? {} : { food }) }, (feed) =>
+    feedStepAroundRunners(h, healerId, feed, guard),
+  );
+}
+
+function feedStepAroundRunners(h: HealerApi, healerId: number, feed: Command, guard: RunnerGuard): ScriptSteps {
+  const aside = stepAsideFromRunners(h, [feed], guard);
+  // standing still while the healer walks off loses it, so a path around the runners wins over stepping onto the
+  // player's own tile
+  const holds = aside === null ? !feedIsSafe(h, healerId, feed, guard) : isWalkTo(aside, h.me.position);
+  const around = holds && guard.plan === true ? pathToHealer(h, healerId, guard) : null;
+  if (around !== null || aside !== null) {
+    return h.send((around ?? aside)!);
+  }
+  if (!holds) {
+    return h.send(feed);
+  }
+  return wouldBlockRunner(h, [], guard) ? h.send(h.clicks.walk(h.me.position)) : h.wait();
+}
+
+function feedIsSafe(h: HealerApi, healerId: number, feed: Command, guard: RunnerGuard): boolean {
+  const reaims = guard.timed === true && reaimBlocksRunner(h, healerId, guard);
+  const anyReaims = guard.anyReaim === true && anyReaimBlocksRunner(h, healerId, guard);
+  return !wouldBlockRunner(h, [feed], guard) && !reaims && !anyReaims;
+}
+
+function isWalkTo(command: Command, at: Tile): boolean {
+  return command.type === "walk" && sameTile(command.target, at);
+}
+
+// a walk around runners to beside the healer, or null to hold
+function pathToHealer(h: HealerApi, healerId: number, guard: RunnerGuard): Command | null {
+  const healer = h.game.healers.find(({ id }) => id === healerId);
+  if (healer === undefined || chebyshev(healer.position, h.me.position) <= 1) {
+    return null;
+  }
+  const ahead = healerSteps(h, healer);
+  // healers step before players, so a landing meets the healer after its step that tick
+  const accepts = (at: Tile, landing: number) => chebyshev(at, ahead[Math.min(landing + 1, ahead.length - 1)]!) <= 1;
+  return stepAroundRunners(h, { aim: nearestBeside(h, ahead[1]!), accepts }, guard);
+}
+
+// how many of a healer's steps a path to it looks ahead
+const HEALER_LOOKAHEAD = 13;
+
+// the healer's tile now and after each of its coming steps toward its destination, which a roaming healer may change
+function healerSteps(h: HealerApi, healer: HealerView): Tile[] {
+  const tiles = [healer.position];
+  for (let i = 0; i < HEALER_LOOKAHEAD; i++) {
+    tiles.push(penanceStep(h, tiles.at(-1)!, healer.destination));
+  }
+  return tiles;
+}
+
+/**
+ * Feeds like {@link feedAroundRunners}, but while the healer heads for a teammate (e.g. the defender), the player first
+ * stands in its way and feeds it once it's stuck beside them, which keeps it from walking off.
+ */
+export function feedBlocking(
+  h: HealerApi,
+  healerId: number,
+  foods: number,
+  { deadline = Infinity, food, ...guard }: RunnerSafeFeed = {},
+): ScriptSteps<number> {
   return feedWhile(h, healerId, { foods, deadline, ...(food === undefined ? {} : { food }) }, (feed) => {
-    const aside = stepAsideFromRunners(h, [feed], guard);
-    if (aside !== null) {
-      return h.send(aside);
+    const healer = h.game.healers.find(({ id }) => id === healerId);
+    const spot = healer === undefined ? null : blockingSpot(h, healer, guard);
+    if (spot === null) {
+      return feedStepAroundRunners(h, healerId, feed, guard);
     }
-    if (!wouldBlockRunner(h, [feed], guard)) {
-      return h.send(feed);
+    if (!sameTile(spot, h.me.position)) {
+      return h.send(h.clicks.walk(spot));
     }
-    return wouldBlockRunner(h, [], guard) ? h.send(h.clicks.walk(h.me.position)) : h.wait();
+    // a feed on a healer not yet stuck beside the player would walk off the block
+    return isBesideStraight(h.me.position, healer!.position) ? h.send(feed) : h.wait();
   });
+}
+
+/**
+ * Keeps near the healer until the condition holds, e.g. to feed it in the next call: in its way while it heads for a
+ * teammate, else within feeding reach. Never steps into a guarded runner's way.
+ */
+export function* followHealer(
+  h: HealerApi,
+  healerId: number,
+  done: () => boolean,
+  guard: RunnerGuard = {},
+): ScriptSteps {
+  while (!done()) {
+    const healer = h.game.healers.find(({ id, dying }) => id === healerId && !dying);
+    if (healer === undefined) {
+      return;
+    }
+    const aside = stepAsideFromRunners(h, [], guard);
+    const to = followTile(h, healer, guard);
+    const walk = to === null || sameTile(to, h.me.position) ? null : h.clicks.walk(to);
+    if (aside !== null) {
+      yield* h.send(aside);
+    } else if (walk !== null && !blocksRunnerOnArrival(h, [walk], guard)) {
+      yield* h.send(walk);
+    } else {
+      const around = walk !== null && guard.plan === true ? stepAroundRunners(h, { aim: to! }, guard) : null;
+      yield* around === null ? h.wait() : h.send(around);
+    }
+  }
+}
+
+// in the healer's way to the defender, else beside it once it gets out of reach
+function followTile(h: HealerApi, healer: HealerView, guard: RunnerGuard): Tile | null {
+  const spot = blockingSpot(h, healer, guard);
+  if (spot !== null || chebyshev(healer.position, h.me.position) <= FOLLOW_REACH) {
+    return spot;
+  }
+  return nearestBeside(h, healer.position);
+}
+
+// how far from a followed healer the player lets it get
+const FOLLOW_REACH = 2;
+
+// the tile that blocks a healer heading for a teammate, off guarded runners' ways, or null when it heads elsewhere
+function blockingSpot(h: HealerApi, healer: HealerView, feedGuard: RunnerGuard): Tile | null {
+  const guard: RunnerGuard = { ...feedGuard, keepOff: () => "holding" };
+  const { target } = healer;
+  const defenders = h.game.players("defender");
+  if (target?.kind !== "player" || !defenders.some(({ position }) => sameTile(position, target.position))) {
+    return null;
+  }
+  const clear = (at: Tile) =>
+    sameTile(at, h.me.position)
+      ? !wouldBlockRunner(h, [], guard)
+      : !blocksRunnerOnArrival(h, [h.clicks.walk(at)], guard);
+  return blockingTile(h, healer, clear);
+}
+
+function isBesideStraight(a: Tile, b: Tile): boolean {
+  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
+}
+
+// a feed on a healer that steps away re-aims beside its next tile, which the feed's preview misses
+function reaimBlocksRunner(h: HealerApi, healerId: number, guard: RunnerGuard): boolean {
+  const healer = h.game.healers.find(({ id }) => id === healerId);
+  const reaim = healer === undefined ? null : feedReaimTile(h, healer);
+  return reaim !== null && blocksRunnerOnArrival(h, [h.clicks.walk(reaim)], guard);
+}
+
+function anyReaimBlocksRunner(h: HealerApi, healerId: number, guard: RunnerGuard): boolean {
+  const healer = h.game.healers.find(({ id }) => id === healerId);
+  const tiles = healer === undefined ? [] : feedReaimTiles(h, healer);
+  return tiles.some((reaim) => wouldBlockRunner(h, [h.clicks.walk(reaim)], guard));
 }
 
 /** Feeds like {@link feedAroundRunners}, keeping out of every runner's way. */

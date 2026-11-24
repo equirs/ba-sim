@@ -14,6 +14,7 @@ export * from "./strats/cannon-cues";
 export * from "./strats/collecting";
 export * from "./strats/each-tick";
 export * from "./strats/pinning";
+export * from "./strats/planning";
 export * from "./strats/runner-shot";
 export * from "./strats/shooting";
 export * from "./strats/wave-end";

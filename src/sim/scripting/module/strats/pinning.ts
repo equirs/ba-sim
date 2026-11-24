@@ -50,3 +50,38 @@ export function pinningTile(p: PlayerApi, healer: HealerView): Tile {
   const tiles = reachable(p, others).filter((t) => !sameTile(t, next));
   return tiles.reduce((best, t) => (score(t) < score(best) ? t : best), me);
 }
+
+// how many of the healer's steps ahead a block may stand
+const BLOCK_LOOKAHEAD = 3;
+
+/**
+ * Returns the first tile on the healer's way to its destination (e.g. a teammate it targets) that stops it there and
+ * that the player reaches in time, or null if none does. A click moves the player from the next tick, and healers step
+ * before players, so the player must land there by the tick before the healer would step onto it. Only straight steps stop, since a diagonal step slides along the other
+ * axis. `accept` leaves out tiles, e.g. ones in a runner's way.
+ */
+export function blockingTile(
+  p: PlayerApi,
+  healer: HealerView,
+  accept: (at: Tile) => boolean = () => true,
+): Tile | null {
+  const me = p.me.position;
+  const others = p.game
+    .players("healer")
+    .map(({ position }) => position)
+    .filter((at) => !sameTile(at, me));
+  let at = healer.position;
+  for (let k = 1; k <= BLOCK_LOOKAHEAD; k++) {
+    const next = stepPast(p, at, healer.destination, others);
+    if (sameTile(next, at)) {
+      return null;
+    }
+    const stops = sameTile(stepPast(p, at, healer.destination, [...others, next]), at);
+    const arrival = sameTile(next, me) ? 0 : p.previewLandings(p.clicks.walk(next)).length;
+    if (stops && arrival < k && accept(next)) {
+      return next;
+    }
+    at = next;
+  }
+  return null;
+}

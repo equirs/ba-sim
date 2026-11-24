@@ -30,6 +30,8 @@ export default healerScript({
   *run(h) {
     h.keepCalling();
     yield* h.stockPoison();
+    // walks off as soon as it stocks and calls on the way, as in other waves; no runner is out before 6.0
+    yield* h.send(h.clicks.walk(BY_TRAP));
     const firstCall = yield* h.hearCall();
     // the dispenser stocks 9 tofu, 9 worms and 8 meat, so tofu and worms leave a spare for the 3rd healer
     const spare = Math.max(0, h.me.count(firstCall) - FIRST_CALL.reduce((sum, foods) => sum + foods, 0));

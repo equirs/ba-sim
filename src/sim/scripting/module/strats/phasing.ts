@@ -165,11 +165,22 @@ function mayCross(p: PlayerApi, command: Command, kept: Tile, target?: HealerVie
  * south, east or west of the healer's next step closest to the player. Null while the healer stands still.
  */
 export function feedReaimTile(p: PlayerApi, { position, nextPosition }: HealerView): Tile | null {
-  if (sameTile(position, nextPosition)) {
-    return null;
-  }
+  return sameTile(position, nextPosition) ? null : nearestBeside(p, nextPosition);
+}
+
+/**
+ * Returns the tiles a feed may re-aim at for each step the healer could take, e.g. when a roaming healer picks a new
+ * destination or a healer follows a runner that steps first.
+ */
+export function feedReaimTiles(p: PlayerApi, { position }: HealerView): Tile[] {
+  const steps = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => tile(position.x + dx, position.y + dy)));
+  return steps.filter((at) => !sameTile(at, position) && p.game.isWalkable(at)).map((at) => nearestBeside(p, at));
+}
+
+/** Returns the tile north, south, east or west of the given one closest to the player, where a feed on a healer there ends. */
+export function nearestBeside(p: PlayerApi, healerAt: Tile): Tile {
   const distance = (at: Tile) => (at.x - p.me.position.x) ** 2 + (at.y - p.me.position.y) ** 2;
-  return besideOf(nextPosition).reduce((best, at) => (distance(at) < distance(best) ? at : best));
+  return besideOf(healerAt).reduce((best, at) => (distance(at) < distance(best) ? at : best));
 }
 
 // whether a feed re-aims across the tile as the healer steps away, e.g. onto the trap

@@ -2,6 +2,7 @@ import type { Command, PlayerApi, RunnerView, ScriptSteps, Tile } from "../core/
 import { chebyshev, sameTile, tile } from "../core/tile";
 import { EAST_TRAP } from "../tiles";
 import { crossesDefender, keepOffDefender } from "./phasing";
+import { stepAroundRunners } from "./planning";
 
 // how close the player gets to a healer it waits to feed
 const APPROACH_RANGE = 2;
@@ -39,11 +40,26 @@ export type KeepOff = "every" | "holding" | "side";
 // tile doesn't block it.
 function crossedTiles(at: Tile, next: Tile, heading: Tile, keepOff: KeepOff = "every"): Tile[] {
   const dy = Math.sign(heading.y - at.y);
-  const side = tile(next.x, at.y);
+  const across = [tile(next.x, at.y)];
+  const upOrDown = dy === 0 ? [] : [tile(at.x, at.y + dy), next];
   const diagonal = next.x !== at.x && next.y !== at.y;
-  const holding = [...(diagonal ? [] : [side]), ...(dy === 0 ? [] : [tile(at.x, at.y + dy), next])];
-  const crossed = keepOff === "every" ? [side, ...holding] : keepOff === "holding" ? holding : diagonal ? [side] : [];
+  const crossed = diagonal
+    ? diagonalTiles(keepOff, across, upOrDown)
+    : keepOff === "side"
+      ? []
+      : [...across, ...upOrDown];
   return crossed.filter((t, i) => !sameTile(t, at) && crossed.findIndex((other) => sameTile(other, t)) === i);
+}
+
+function diagonalTiles(keepOff: KeepOff, across: Tile[], upOrDown: Tile[]): Tile[] {
+  switch (keepOff) {
+    case "every":
+      return [...across, ...upOrDown];
+    case "holding":
+      return upOrDown;
+    case "side":
+      return across;
+  }
 }
 
 function tilesAround({ x, y }: Tile): Tile[] {
@@ -114,14 +130,28 @@ export interface RunnerGuard {
   readonly ignore?: (runner: RunnerView) => boolean;
   /** Which of the runner's step tiles to keep off, every one by default. */
   readonly keepOff?: (runner: RunnerView) => KeepOff;
+  /**
+   * Holds the player off a tile only for the tick a runner steps onto it, e.g. to follow a healer right behind a
+   * runner. Otherwise the tile the player stops on stays off every tile of the runners' next steps. Feeds then also
+   * check the tile they re-aim at as their healer steps away.
+   */
+  readonly timed?: boolean;
+  /** Holds a feed while any step its healer could take would re-aim the player into a runner's way. */
+  readonly anyReaim?: boolean;
+  /** Walks around runners on a path planned tick by tick, instead of standing until their way clears. */
+  readonly plan?: boolean;
+  /** The tile a standing runner sets off toward, the east trap by default, e.g. food the defender dropped as a lure. */
+  readonly lure?: (runner: RunnerView) => Tile;
 }
 
 function keptOff({ keepOff }: RunnerGuard, runner: RunnerView): KeepOff {
   return keepOff?.(runner) ?? "every";
 }
 
+// A zombie's death already counted for the spawns. It still has to die by the end check, but guarding its way kept
+// the player off healers that went to heal it by the trap (user, W3 blue).
 function guardedRunners(p: PlayerApi, { ignore }: RunnerGuard): RunnerView[] {
-  return p.game.runners.filter((runner) => !runner.dying && !(ignore?.(runner) ?? false));
+  return p.game.runners.filter((runner) => !runner.dying && !runner.deathCounted && !(ignore?.(runner) ?? false));
 }
 
 function onRunnerPath(p: PlayerApi, spot: Tile, steps: number, guard: RunnerGuard = {}): boolean {
@@ -132,19 +162,21 @@ function onRunnerPath(p: PlayerApi, spot: Tile, steps: number, guard: RunnerGuar
 
 // the tiles a runner crosses on its nth step from now. A runner standing still counts from the tick it may set off, with
 // its steps toward the trap food, which it heads for once it sees food there.
-function tilesOfStep(p: PlayerApi, runner: RunnerView, n: number, keepOff: KeepOff): Tile[] {
+function tilesOfStep(p: PlayerApi, runner: RunnerView, n: number, guard: RunnerGuard): Tile[] {
   const { position, destination } = runner;
   const standing = standsStill(p, runner);
   const setsOff = standing ? setsOffIn(runner, n) : 1;
   if (setsOff === null) {
     return [];
   }
-  const heading = standing ? EAST_TRAP : destination;
+  const keepOff = keptOff(guard, runner);
+  const lure = guard.lure?.(runner) ?? EAST_TRAP;
+  const heading = standing ? lure : destination;
   let at = position;
   for (let step = 1; step <= n - setsOff + 1; step++) {
     const next = penanceStep(p, at, heading);
     if (sameTile(next, at)) {
-      return crossedTiles(at, penanceStep(p, at, EAST_TRAP), EAST_TRAP, keepOff);
+      return crossedTiles(at, penanceStep(p, at, lure), lure, keepOff);
     }
     if (step === n - setsOff + 1) {
       return crossedTiles(at, next, heading, keepOff);
@@ -159,9 +191,7 @@ const FEED_REACH = 2;
 
 // a player still on the tile after this tick blocks a runner's step on the tick after
 function blocksStepAfterNext(p: PlayerApi, spot: Tile, guard: RunnerGuard): boolean {
-  return guardedRunners(p, guard).some((runner) =>
-    tilesOfStep(p, runner, 2, keptOff(guard, runner)).some((t) => sameTile(t, spot)),
-  );
+  return guardedRunners(p, guard).some((runner) => tilesOfStep(p, runner, 2, guard).some((t) => sameTile(t, spot)));
 }
 
 function feedsNearby(p: PlayerApi, commands: Command[]): boolean {
@@ -196,7 +226,7 @@ export interface GuardedTile {
 export function runnerGuardTiles(p: PlayerApi, guard: RunnerGuard = {}): GuardedTile[] {
   return Array.from({ length: PATH_CHECK_TICKS }, (_, landing) =>
     guardedRunners(p, guard).flatMap((runner) =>
-      tilesOfStep(p, runner, landing + 2, keptOff(guard, runner)).map((at) => ({ at, runner: runner.id, landing })),
+      tilesOfStep(p, runner, landing + 2, guard).map((at) => ({ at, runner: runner.id, landing })),
     ),
   ).flat();
 }
@@ -207,33 +237,93 @@ export function runnerGuardTiles(p: PlayerApi, guard: RunnerGuard = {}): Guarded
  */
 export function wouldBlockRunner(p: PlayerApi, commands: Command[] = [], guard: RunnerGuard = {}): boolean {
   const landings = p.previewLandings(...commands).slice(0, PATH_CHECK_TICKS);
-  return landings.some((spot, tick) =>
-    guardedRunners(p, guard).some((runner) =>
-      tilesOfStep(p, runner, tick + 2, keptOff(guard, runner)).some((t) => sameTile(t, spot)),
-    ),
+  return landings.some((spot, tick) => blockedAtLanding(p, tick, guard).some((t) => sameTile(t, spot)));
+}
+
+/**
+ * Returns the tiles where a player standing at the end of the landing's tick (0 for this tick) would block a guarded
+ * runner's step.
+ */
+export function blockedAtLanding(p: PlayerApi, landing: number, guard: RunnerGuard = {}): Tile[] {
+  return guardedRunners(p, guard).flatMap((runner) =>
+    stepsAfterLanding(p, runner, landing).flatMap((n) => tilesOfStep(p, runner, n, guard)),
   );
 }
 
-// the nearest tile off every runner's way for the steps, or null if none is close
-function tileClearFor(p: PlayerApi, steps: number, guard: RunnerGuard): Tile | null {
+// The runner's step the landing can block, and the one before it while another runner stands on its target food: that
+// runner eats it, so this one loses its target and stands a tick
+function stepsAfterLanding(p: PlayerApi, runner: RunnerView, landing: number): number[] {
+  const food = runner.target?.tile;
+  const eaten =
+    food !== undefined && p.game.runners.some((other) => other.id !== runner.id && sameTile(other.position, food));
+  return eaten ? [landing + 1, landing + 2] : [landing + 2];
+}
+
+// The nearest tile off every runner's way for the steps, or null if none is close. With a timed guard, a tile beside
+// the fed healer wins, so the player keeps feeding from where it steps.
+function tileClearFor(p: PlayerApi, steps: number, guard: RunnerGuard, fed: Tile | null): Tile | null {
   const { x, y } = p.me.position;
   const around: Tile[] = [];
   for (let dx = -STEP_ASIDE_RANGE; dx <= STEP_ASIDE_RANGE; dx++) {
     for (let dy = -STEP_ASIDE_RANGE; dy <= STEP_ASIDE_RANGE; dy++) {
       const spot = tile(x + dx, y + dy);
       const penance = [...p.game.runners, ...p.game.healers].some(({ position }) => sameTile(position, spot));
-      const clear = !onRunnerPath(p, spot, steps, guard) && !crossesDefender(p, p.clicks.walk(spot));
+      const walk = p.clicks.walk(spot);
+      const offPath = guard.timed === true ? !stopsInWay(p, [walk], guard) : !onRunnerPath(p, spot, steps, guard);
+      const clear = offPath && !crossesDefender(p, walk);
       if (p.game.isWalkable(spot) && !penance && clear) {
         around.push(spot);
       }
     }
   }
-  return around.sort((a, b) => chebyshev(a, p.me.position) - chebyshev(b, p.me.position))[0] ?? null;
+  const beside = (at: Tile) => guard.timed === true && fed !== null && isBeside(at, fed);
+  const cost = (at: Tile) => chebyshev(at, p.me.position) - (beside(at) ? STEP_ASIDE_RANGE + 1 : 0);
+  return around.sort((a, b) => cost(a) - cost(b))[0] ?? null;
+}
+
+// north, south, east or west of the tile, where a player feeds a healer from
+function isBeside(at: Tile, healer: Tile): boolean {
+  return Math.abs(at.x - healer.x) + Math.abs(at.y - healer.y) === 1;
 }
 
 // a tile clear of runners for long, else one clear of their next steps
-function tileAside(p: PlayerApi, guard: RunnerGuard = {}): Tile | null {
-  return tileClearFor(p, CLEAR_STEPS, guard) ?? tileClearFor(p, BLOCK_STEPS, guard);
+function tileAside(p: PlayerApi, guard: RunnerGuard = {}, fed: Tile | null = null): Tile | null {
+  return tileClearFor(p, CLEAR_STEPS, guard, fed) ?? tileClearFor(p, BLOCK_STEPS, guard, fed);
+}
+
+// the tile of the healer the commands feed, if any
+function fedHealerTile(p: PlayerApi, commands: Command[]): Tile | null {
+  for (const command of commands) {
+    if (command.type === "interact" && command.target.kind === "healer") {
+      const { id } = command.target;
+      return p.game.healers.find((healer) => healer.id === id)?.position ?? null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Returns whether the player would block a runner after sending the commands: on the way, or standing where they stop
+ * it for a few ticks after, e.g. while its foods land.
+ */
+export function blocksRunnerOnArrival(p: PlayerApi, commands: Command[], guard: RunnerGuard = {}): boolean {
+  return wouldBlockRunner(p, commands, guard) || stopsInWay(p, commands, guard);
+}
+
+// whether the player, standing where the commands stop it, would block a guarded runner's step within a few ticks
+function stopsInWay(p: PlayerApi, commands: Command[], guard: RunnerGuard): boolean {
+  const landings = p.previewLandings(...commands);
+  if (guard.timed !== true || guard.wary === true) {
+    return onRunnerPath(p, landings[0] ?? p.me.position, BLOCK_STEPS, guard);
+  }
+  const stop = landings.at(-1) ?? p.me.position;
+  // the runner's step the tick after the player arrives is the first the stop can block
+  const first = landings.length + 1;
+  return guardedRunners(p, guard).some((runner) =>
+    Array.from({ length: BLOCK_STEPS }, (_, i) => tilesOfStep(p, runner, first + i, guard)).some((tiles) =>
+      tiles.some((t) => sameTile(t, stop)),
+    ),
+  );
 }
 
 /**
@@ -241,13 +331,12 @@ function tileAside(p: PlayerApi, guard: RunnerGuard = {}): Tile | null {
  * Runners move before players, so a player standing in a runner's next step blocks it unless they leave in time.
  */
 export function stepAsideFromRunners(p: PlayerApi, commands: Command[] = [], guard: RunnerGuard = {}): Command | null {
-  const spot = p.previewLandings(...commands)[0] ?? p.me.position;
-  const movesOntoPath = onRunnerPath(p, spot, BLOCK_STEPS, guard);
+  const movesOntoPath = stopsInWay(p, commands, guard);
   const stays = !movesOntoPath && feedsNearby(p, commands) && blocksStepAfterNext(p, p.me.position, guard);
   if (!movesOntoPath && !stays) {
     return null;
   }
-  const aside = tileAside(p, guard);
+  const aside = tileAside(p, guard, fedHealerTile(p, commands));
   // the player's own tile is what blocks, so a walk onto it would only cancel the feed
   if (aside === null || (stays && sameTile(aside, p.me.position))) {
     return null;
@@ -285,10 +374,16 @@ export function* approach(p: PlayerApi, healerId: number, done: () => boolean): 
 export function* walkOffRunnerPaths(p: PlayerApi, to: Tile, limit = WALK_LIMIT, guard: RunnerGuard = {}): ScriptSteps {
   for (let ticks = 0; ticks < limit && !sameTile(p.me.position, to); ticks++) {
     const heading = p.me.destination !== null && sameTile(p.me.destination, to);
-    if (heading) {
-      yield* wouldBlockRunner(p, [], guard) ? p.send(p.clicks.walk(p.me.position)) : p.wait();
+    const walk = heading ? [] : [p.clicks.walk(to)];
+    if (!wouldBlockRunner(p, walk, guard)) {
+      yield* p.send(...walk);
+      continue;
+    }
+    const around = guard.plan === true ? stepAroundRunners(p, { aim: to }, guard) : null;
+    if (around !== null) {
+      yield* p.send(around);
     } else {
-      yield* wouldBlockRunner(p, [p.clicks.walk(to)], guard) ? p.wait() : p.send(p.clicks.walk(to));
+      yield* heading && wouldBlockRunner(p, [], guard) ? p.send(p.clicks.walk(p.me.position)) : p.wait();
     }
   }
 }
