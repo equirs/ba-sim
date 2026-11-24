@@ -157,6 +157,32 @@ function feedsNearby(p: PlayerApi, commands: Command[]): boolean {
   });
 }
 
+/** A tile {@link wouldBlockRunner} keeps one of the player's coming landings off: the runner's step that tick after. */
+export interface GuardedTile {
+  readonly at: Tile;
+  readonly runner: number;
+  /** The landing it counts for, 0 for the next one. */
+  readonly landing: number;
+}
+
+/**
+ * Returns the tiles {@link wouldBlockRunner} keeps each of the player's next landings off, e.g. to draw what it avoids.
+ *
+ * @example
+ * ```ts
+ * for (const { at, runner, landing } of runnerGuardTiles(d)) {
+ *   d.mark(at, `#${runner} +${landing}`, "#ff4d4d");
+ * }
+ * ```
+ */
+export function runnerGuardTiles(p: PlayerApi, guard: RunnerGuard = {}): GuardedTile[] {
+  return Array.from({ length: PATH_CHECK_TICKS }, (_, landing) =>
+    guardedRunners(p, guard).flatMap((runner) =>
+      tilesOfStep(p, runner, landing + 2).map((at) => ({ at, runner: runner.id, landing })),
+    ),
+  ).flat();
+}
+
 /**
  * Returns whether the player, after sending the commands, would block a runner's step within a few ticks. Runners move
  * before players, so where the player stands at the end of a tick blocks the runner's step on the next.

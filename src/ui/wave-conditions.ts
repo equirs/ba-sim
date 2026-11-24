@@ -68,6 +68,7 @@ function writeOptions(root: HTMLElement, options: GameOptions): void {
   set("seed", String(options.seed));
   set("movements", formatMovements(options.runnerMovements));
   set("healer-lures", formatHealerLures(options.healerControl));
+  set("healer-roam", options.healerControl?.all?.roam ?? "random");
   for (const role of ROLES) {
     set(`calls-${role}`, formatCalls(options.forcedCalls?.[role] ?? []));
   }

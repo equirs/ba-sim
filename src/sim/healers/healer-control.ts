@@ -38,7 +38,7 @@ export interface HealerRule {
   readonly lures?: readonly LureTarget[];
 }
 
-/** Forced healer choices for a whole wave, with rules by healer id that replace the rule for all of them. */
+/** Forced healer choices for a whole wave, with rules by healer id whose choices replace the rule for all of them. */
 export interface HealerControl {
   readonly all?: HealerRule;
   readonly byId?: Readonly<Record<number, HealerRule>>;
@@ -54,7 +54,10 @@ export const HEALER_SCENARIOS = {
   worst: { all: { roam: "narnia" } },
 } as const satisfies Record<string, HealerControl>;
 
-/** Returns the rule the control gives the healer, which is empty without one. */
+/**
+ * Returns the rule the control gives the healer: the rule for all, with the healer's own choices over it, e.g. lures
+ * for one healer on top of the roam for every healer.
+ */
 export function healerRule(control: HealerControl | undefined, id: number): HealerRule {
-  return control?.byId?.[id] ?? control?.all ?? {};
+  return { ...control?.all, ...control?.byId?.[id] };
 }

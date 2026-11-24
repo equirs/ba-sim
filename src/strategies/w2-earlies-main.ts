@@ -2,6 +2,7 @@ import { teammateScript, tile } from "ba-sim";
 import {
   fightCombatNpcs,
   fightOne,
+  guessedCall,
   hearStyle,
   livingCombatNpc,
   meleeThenBlowpipe,
@@ -18,7 +19,8 @@ const SPECCED_FIGHTERS = [1, 4];
 
 /**
  * Skips arrows and runs up the west side out of healer sight, readying the melee gear, then the blowpipe. Tags the 6s fighter with the blowpipe, then claw specs
- * it. Kills the other fighters with claw swipes, specs the 24s fighter and shrinks at 30.0, so the call stays.
+ * it. Kills the other fighters with claw swipes, specs the 24s fighter as it spawns and shrinks at 30.0, so the call
+ * stays. Guesses the next call with the 2a, since the coll is shooting then.
  */
 export default teammateScript({
   id: "w2-earlies-main",
@@ -28,7 +30,10 @@ export default teammateScript({
   *run(m) {
     m.keepCalling();
     yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
-    yield* meleeThenBlowpipe(m, yield* hearStyle(m));
+    const firstCall = yield* hearStyle(m);
+    yield* meleeThenBlowpipe(m, firstCall);
+    // the coll can't tell the next call while shooting, so the attackers guess it (user)
+    const call = guessedCall(m, firstCall);
     yield* m.waitUntil(() => m.me.position.x <= 26);
     yield* m.startWalking(NEAR_FIGHTER_SPAWN);
     yield* m.waitUntil(() => livingCombatNpc(m, "fighter", 1) !== undefined);
@@ -39,6 +44,9 @@ export default teammateScript({
       prefer: "fighter",
       loadout: () => "claws",
       spec: (npc) => npc.kind === "fighter" && SPECCED_FIGHTERS.includes(npc.id),
+      // the 24s fighter's spec comes before lingering fighters (user)
+      specFirst: true,
+      call,
       home: NEAR_FIGHTER_SPAWN,
     };
     yield* fightCombatNpcs(m, { ...clawFighters, done: () => m.time >= SHRINK_AT });

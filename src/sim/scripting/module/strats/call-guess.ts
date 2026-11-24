@@ -1,4 +1,5 @@
 import type { AttackStyle, PlayerApi, Slot } from "../core/api";
+import { heardStyle } from "./heard-calls";
 
 const GUESS_ORDER: readonly AttackStyle[] = ["accurate", "aggressive", "defensive", "controlled"];
 const TICK_SECONDS = 0.6;
@@ -51,5 +52,47 @@ export function readCallFromGuesses(
     });
     known = left.length === 1 ? left[0]! : null;
     return known;
+  };
+}
+
+// how long attackers wait for the collector to tell a changed call before guessing it
+const UNTOLD_TICKS = 2;
+
+/**
+ * Returns a reader of the style to attack in: the one heard, or after a call change the collector doesn't tell, e.g.
+ * while they shoot, a guess (user). The main guesses the first style of {@link guessOrder} and the 2nd attacker the
+ * second, until the splats show the call. Start it once a style is heard.
+ *
+ * @example
+ * ```ts
+ * const call = guessedCall(d, "accurate");
+ * d.note(`attacking in ${call()}`);
+ * ```
+ */
+export function guessedCall(a: PlayerApi, first: AttackStyle): () => AttackStyle {
+  let previous = first;
+  let untoldSince: number | null = null;
+  let guess: { mine: AttackStyle; read: () => AttackStyle | null } | null = null;
+  return () => {
+    const heard = heardStyle(a);
+    if (heard !== null) {
+      previous = heard;
+      untoldSince = null;
+      guess = null;
+      return heard;
+    }
+    untoldSince ??= a.game.tick;
+    if (a.game.tick - untoldSince < UNTOLD_TICKS) {
+      return previous;
+    }
+    if (guess === null) {
+      const [main, second] = a.game.players("attacker");
+      const guesses = [main, second].flatMap((attacker, i) =>
+        attacker === undefined ? [] : [{ by: attacker.slot, clickedAt: a.time + i * TICK_SECONDS }],
+      );
+      const nth = second !== undefined && second.slot === a.me.slot ? 1 : 0;
+      guess = { mine: guessOrder(previous)[nth]!, read: readCallFromGuesses(a, previous, guesses) };
+    }
+    return guess.read() ?? guess.mine;
   };
 }

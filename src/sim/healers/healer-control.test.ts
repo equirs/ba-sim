@@ -25,6 +25,12 @@ describe("healer control", () => {
     expect(healerRule(undefined, 1)).toEqual({});
   });
 
+  it("adds a healer's own lures on top of the roam for all", () => {
+    const control: HealerControl = { all: { roam: "narnia" }, byId: { 1: { lures: ["collector"] } } };
+    expect(healerRule(control, 1)).toEqual({ roam: "narnia", lures: ["collector"] });
+    expect(healerRule(control, 2)).toEqual({ roam: "narnia" });
+  });
+
   it("keeps a healer in place when it stays", () => {
     const { game, healer } = roaming(HEALER_SCENARIOS.best);
     const start = healer.position;

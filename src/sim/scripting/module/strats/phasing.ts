@@ -160,15 +160,22 @@ function mayCross(p: PlayerApi, command: Command, kept: Tile, target?: HealerVie
   return between(kept, p.me.position, target.nextPosition) && !feedsInPlace;
 }
 
-// whether a feed re-aims across the tile as the healer steps away, e.g. onto the trap, to the tile beside its next step
-// closest to the player
-function reaimCrosses(p: PlayerApi, { position, nextPosition }: HealerView, kept: Tile): boolean {
+/**
+ * Returns the tile a feed re-aims at as its healer steps away, which a preview of the feed misses: the tile north,
+ * south, east or west of the healer's next step closest to the player. Null while the healer stands still.
+ */
+export function feedReaimTile(p: PlayerApi, { position, nextPosition }: HealerView): Tile | null {
   if (sameTile(position, nextPosition)) {
-    return false;
+    return null;
   }
   const distance = (at: Tile) => (at.x - p.me.position.x) ** 2 + (at.y - p.me.position.y) ** 2;
-  const reaim = besideOf(nextPosition).reduce((best, at) => (distance(at) < distance(best) ? at : best));
-  return sameTile(reaim, kept) || crosses(p, [p.clicks.walk(reaim)], kept);
+  return besideOf(nextPosition).reduce((best, at) => (distance(at) < distance(best) ? at : best));
+}
+
+// whether a feed re-aims across the tile as the healer steps away, e.g. onto the trap
+function reaimCrosses(p: PlayerApi, healer: HealerView, kept: Tile): boolean {
+  const reaim = feedReaimTile(p, healer);
+  return reaim !== null && (sameTile(reaim, kept) || crosses(p, [p.clicks.walk(reaim)], kept));
 }
 
 // whether the tile lies within a tile of the box the two tiles span

@@ -69,6 +69,14 @@
                 <input type="text" data-setting="healer-lures" placeholder="e.g. c1d h" spellcheck="false"
                   title="A word per healer in spawn order. Letters alternate the players and runners it targets, starting with a player: m, 2, h, c, d for players, 1-9 for runners by spawn order, x for any" />
               </label>
+              <label class="panel__field"><span class="panel__label">Healer roam</span>
+                <select data-setting="healer-roam"
+                  title="Where healers walk once they have no target: rolled as in game, staying where their last spray left them, or to a tile far from the healer player">
+                  <option value="random" selected>Random</option>
+                  <option value="stay">Stay (best case)</option>
+                  <option value="narnia">Far from the healer (worst case)</option>
+                </select>
+              </label>
               <div class="panel__field"><span class="panel__label">Forced calls</span>
                 <div class="tabs" role="tablist" aria-label="Role">
                   <button type="button" class="tabs__tab" role="tab" data-call-tab="attacker"

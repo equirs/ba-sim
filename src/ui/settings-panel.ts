@@ -11,6 +11,7 @@ import type {
 import type { ViewSwitch } from "../render/view-switch";
 import type { Timeline } from "../timeline";
 import type { GameOptions } from "../sim/game-options";
+import type { HealerRoam } from "../sim/healers/healer-control";
 import type { PidOrder } from "../sim/pid";
 import type { ScrollOrder, Seat } from "../sim/scroll-order";
 import type { Team } from "../sim/scripting/scripted-game";
@@ -238,7 +239,7 @@ export function readOptions(root: HTMLElement): GameOptions {
     spawnCombatNpcs: required<HTMLInputElement>(root, "[data-setting=spawn-combat]").checked,
     pidOrder: required<HTMLSelectElement>(root, "[data-setting=pid-order]").value as PidOrder,
     forcedCalls: readForcedCalls(root),
-    ...healerLures(root),
+    ...healerControl(root),
     quickStart: required<HTMLInputElement>(root, "[data-setting=quick-start]").checked,
   };
 }
@@ -249,9 +250,14 @@ function attackerLoadouts(json: string): Pick<GameOptions, "attackerLoadouts"> {
   return Object.keys(loadouts).length === 0 ? {} : { attackerLoadouts: loadouts };
 }
 
-function healerLures(root: HTMLElement): Pick<GameOptions, "healerControl"> {
-  const healerControl = parseHealerLures(required<HTMLInputElement>(root, "[data-setting=healer-lures]").value);
-  return healerControl === undefined ? {} : { healerControl };
+// the lures typed for each healer, with the roam picked for all of them, left out when neither forces anything
+function healerControl(root: HTMLElement): Pick<GameOptions, "healerControl"> {
+  const lures = parseHealerLures(required<HTMLInputElement>(root, "[data-setting=healer-lures]").value);
+  const roam = required<HTMLSelectElement>(root, "[data-setting=healer-roam]").value as HealerRoam;
+  if (roam === "random") {
+    return lures === undefined ? {} : { healerControl: lures };
+  }
+  return { healerControl: { ...lures, all: { roam } } };
 }
 
 // a blank seed rolls a new one, shown in the placeholder so the wave can be replayed
