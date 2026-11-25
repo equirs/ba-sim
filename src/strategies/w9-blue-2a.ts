@@ -41,11 +41,12 @@ const LAST_RUNNER = 9;
 // render distance of the runner spawn and the trap (user, recording)
 const RENDER_TILE = tile(37, 32);
 // the 2a waits here, or steps back here, when a healer lured onto a teammate, often the main, would walk through the
-// render tile (user)
+// render tile (user). The others are for when it would walk through that too, all on y=32 or higher for the render.
 const OUT_OF_THE_WAY = tile(36, 32);
+const ASIDE = [OUT_OF_THE_WAY, tile(35, 32), tile(35, 33)];
 const TO_RENDER_TILE = [tile(23, 37), tile(24, 36), tile(26, 32), OUT_OF_THE_WAY];
-// how many of a lured healer's steps the 2a looks ahead, which leaves a tick to step aside
-const HEALER_LOOKAHEAD = 3;
+// how many of a lured healer's steps the 2a looks ahead, which leaves time to step aside before it comes
+const HEALER_LOOKAHEAD = 6;
 // the 2a steps off the trap food then, for the last runner's multikill
 const STEP_OFF = 72.0;
 // the last runner back from the west nears the trap at 70.2, and the 2a needs to be on the food by 69.0
@@ -143,7 +144,7 @@ function* renderAndCleanUp(a: PlayerApi): ScriptSteps {
   }
 }
 
-// the render tile, or the tile beside it while a healer lured onto a teammate would walk through it
+// the render tile, or the first tile beside it that no healer lured onto a teammate would walk through
 function renderSpot(a: PlayerApi): Tile {
   const inTheWay = (on: Tile) =>
     a.game.healers.some(
@@ -154,11 +155,11 @@ function renderSpot(a: PlayerApi): Tile {
         !sameTile(healer.target.position, a.me.position) &&
         holdsUpHealer(a, healer, on, HEALER_LOOKAHEAD),
     );
-  const aside = inTheWay(RENDER_TILE) && !inTheWay(OUT_OF_THE_WAY);
-  if (aside && sameTile(a.me.position, RENDER_TILE)) {
+  const spot = [RENDER_TILE, ...ASIDE].find((on) => !inTheWay(on)) ?? RENDER_TILE;
+  if (!sameTile(spot, RENDER_TILE) && sameTile(a.me.position, RENDER_TILE)) {
     a.note("2a stepped out of a lured healer's way");
   }
-  return aside ? OUT_OF_THE_WAY : RENDER_TILE;
+  return spot;
 }
 
 function* holdRenderSpot(a: PlayerApi, done: () => boolean): ScriptSteps {

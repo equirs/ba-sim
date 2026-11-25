@@ -4,6 +4,7 @@ import type { TrapName } from "../commands";
 import type { Game, Role } from "../game";
 import type { Hit } from "../hits";
 import type { ItemKind, WeaponKind } from "../items";
+import { blocksPenance } from "../arena-layout";
 import { npcCanSee } from "../map/line-of-sight";
 import type { Player } from "../player";
 import { waveSeconds } from "../schedule";
@@ -167,6 +168,14 @@ export class GameView implements BaSim.GameView {
 
   healerSpawnCanSee(at: Tile): boolean {
     return npcCanSee(this.#game.map, this.#game.layout.healerSpawn, at);
+  }
+
+  npcCanSee(from: Tile, to: Tile): boolean {
+    return npcCanSee(this.#game.map, from, to);
+  }
+
+  blocksPenance(at: Tile): boolean {
+    return blocksPenance(this.#game.layout, at);
   }
 }
 

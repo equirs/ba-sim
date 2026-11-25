@@ -1,5 +1,5 @@
-import type { PlayerApi, Tile } from "../core/api";
-import { sameTile, tile } from "../core/tile";
+import type { HealerView, PlayerApi, Tile } from "../core/api";
+import { chebyshev, sameTile, tile } from "../core/tile";
 
 // W9 blue. Runners only target food with a player within render distance, so someone stays by the east cannon while
 // the others lead rps to the horn of glory platform (user).
@@ -44,4 +44,22 @@ function needsRender(p: PlayerApi, name: string, call: string): boolean {
         RPS.includes(id) && !dying && target?.kind === "player" && sameTile(target.position, at),
     );
   return p.chatMessages.some(({ text }) => text === call) || (seat !== undefined && luredOnto(seat.position));
+}
+
+// a healer on a teammate this far from the platform stays there for its rps
+const HELD_AWAY = 10;
+
+/**
+ * Returns whether the healer is lured onto a teammate who doesn't bring it to the platform tile: whoever renders by the
+ * cannon. The defender takes its healers to the platform, as does the main unless it renders.
+ */
+export function heldAwayFrom(p: PlayerApi, { target }: HealerView, platform: Tile): boolean {
+  if (target?.kind !== "player") {
+    return false;
+  }
+  const holder = [...p.game.players("attacker"), ...p.game.players("collector")].find(
+    ({ position, name }) => sameTile(position, target.position) && (name !== "main attacker" || mainRenders(p)),
+  );
+  const toPlatform = (at: Tile | null) => at !== null && chebyshev(at, platform) <= HELD_AWAY;
+  return holder !== undefined && !toPlatform(holder.position) && !toPlatform(holder.destination);
 }

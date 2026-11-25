@@ -18,14 +18,15 @@ const WALK_LIMIT = 30;
 
 /**
  * Returns the tile a runner or healer steps to next toward the destination: across first, then up or down, with the
- * vertical step needing both columns clear. It ignores players, who block penance too.
+ * vertical step needing both columns clear, e.g. of a cannon platform. It ignores players, who block penance too.
  */
 export function penanceStep(p: PlayerApi, at: Tile, destination: Tile): Tile {
+  const open = (t: Tile) => p.game.isWalkable(t) && !p.game.blocksPenance(t);
   const dx = Math.sign(destination.x - at.x);
   const dy = Math.sign(destination.y - at.y);
-  const x = dx !== 0 && p.game.isWalkable(tile(at.x + dx, at.y)) ? at.x + dx : at.x;
+  const x = dx !== 0 && open(tile(at.x + dx, at.y)) ? at.x + dx : at.x;
   const up = [tile(at.x, at.y + dy), tile(x, at.y + dy)];
-  const y = dy !== 0 && up.every((t) => p.game.isWalkable(t)) ? at.y + dy : at.y;
+  const y = dy !== 0 && up.every(open) ? at.y + dy : at.y;
   return tile(x, y);
 }
 

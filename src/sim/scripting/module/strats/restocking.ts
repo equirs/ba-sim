@@ -1,5 +1,5 @@
-import type { HealerApi, PoisonFood, ScriptSteps } from "../core/api";
-import { chebyshev } from "../core/tile";
+import type { HealerApi, HealerView, PoisonFood, ScriptSteps, Tile } from "../core/api";
+import { chebyshev, sameTile, tile } from "../core/tile";
 import { HEALER_DISPENSER } from "../tiles";
 import { destroyOtherFood } from "./healers";
 import type { RegCode } from "./reg-healer";
@@ -127,4 +127,42 @@ export function* restockRegLastCall(h: HealerApi, secondCall: PoisonFood, { rest
   // with the horn alched, the vial's slot is the last one 14 of each food needs
   yield* destroyVial(h);
   yield* restockNextCallFoods(h, RESTOCKED, KEPT_FOR_RESTOCK);
+}
+
+// the east cannon's east wall and south edge
+const CANNON_EAST_X = 42;
+const CANNON_SOUTH_Y = 30;
+// the player heads west no further than this before the dispenser
+const WEST_TO_X = 39;
+
+/**
+ * Returns the next tile on the way to the dispenser from by the east trap: 2 tiles south a tick, and as far west as the
+ * run allows, down the east cannon's east side and then to x=39, out of sight of the healers by the trap (user). From
+ * there, it's the dispenser.
+ */
+export function restockStep(h: HealerApi): Tile {
+  const { x, y } = h.me.position;
+  if (x <= WEST_TO_X || y - 2 <= HEALER_DISPENSER.y) {
+    return HEALER_DISPENSER;
+  }
+  const besideCannon = x > CANNON_EAST_X && y - 2 >= CANNON_SOUTH_Y;
+  const westmost = besideCannon ? CANNON_EAST_X + 1 : WEST_TO_X;
+  for (const dx of [2, 1, 0]) {
+    const to = tile(Math.min(x, Math.max(x - dx, westmost)), y - 2);
+    const [landing] = h.previewLandings(h.clicks.walk(to));
+    if (landing !== undefined && sameTile(landing, to)) {
+      return to;
+    }
+  }
+  return HEALER_DISPENSER;
+}
+
+// how many ticks of the walk to the dispenser the healers' sight is checked on
+const SIGHT_TICKS = 6;
+
+/** Returns whether any of the watched healers sees the coming ticks of a straight walk to the dispenser. */
+export function seenOnTheWay(h: HealerApi, watched: (healer: HealerView) => boolean): boolean {
+  const watching = h.game.healers.filter((healer) => !healer.dying && !healer.zombie && watched(healer));
+  const landings = h.previewLandings(h.clicks.walk(HEALER_DISPENSER)).slice(0, SIGHT_TICKS);
+  return landings.some((at) => watching.some(({ position }) => h.game.npcCanSee(position, at)));
 }

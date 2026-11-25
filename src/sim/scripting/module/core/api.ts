@@ -194,6 +194,25 @@ export interface GameView {
    * ```
    */
   healerSpawnCanSee(at: Tile): boolean;
+  /**
+   * Returns whether an NPC on the first tile sees the second, as a healer checks before it targets a player.
+   *
+   * @example
+   * ```ts
+   * const seen = d.game.healers.filter(({ position }) => d.game.npcCanSee(position, d.me.position));
+   * ```
+   */
+  npcCanSee(from: Tile, to: Tile): boolean;
+  /**
+   * Returns whether runners and healers can't step onto the tile, e.g. a cannon platform, which players can walk on.
+   *
+   * @example
+   * ```ts
+   * const ahead = tile(40, 33);
+   * const healerCanStep = d.game.isWalkable(ahead) && !d.game.blocksPenance(ahead);
+   * ```
+   */
+  blocksPenance(at: Tile): boolean;
 }
 
 /** What a script sees of its own player. */

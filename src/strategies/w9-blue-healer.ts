@@ -7,10 +7,10 @@ import {
   type HealerView,
   type PoisonFood,
   type ScriptSteps,
-  type Tile,
 } from "ba-sim";
 import {
   destroyOtherFood,
+  endsLate,
   eachTick,
   feedAroundRunners,
   feedUpTo,
@@ -21,13 +21,14 @@ import {
   healersOut,
   isNarnia,
   poisonTracker,
-  rpOnTheWay,
+  seenOnTheWay,
+  rpToTheDispenser,
   spamEnd,
   spamToTheEnd,
   typedTime,
   waitOffRunnerPaths,
   type Catch,
-  mainRenders,
+  heldAwayFrom,
   type PoisonTracker,
   type Spam,
   type Deadline,
@@ -324,33 +325,24 @@ function* restock(h: HealerApi, spam: Spam): ScriptSteps {
     healer.id < THIRTY && (h.time < RPS_ON_THE_WAY_BY || (h.time < COLLECTOR_RPS_BY && onCollector(h, healer)));
   const only = (healer: HealerView) => narnia(healer) || early(healer);
   const reach = (healer: HealerView) => (narnia(healer) ? NARNIA_REACH : ON_THE_WAY);
-  yield* rpOnTheWay(h, spam, { to: HEALER_DISPENSER, until: NARNIA_RPS_BY, only, reach });
+  // the way down keeps the player out of sight of the 30s, 36s and 42s with no target, which may relure onto it (user)
+  const around = seenOnTheWay(h, ({ id, target }) => id >= THIRTY && target === null);
+  yield* rpToTheDispenser(h, spam, { around, until: NARNIA_RPS_BY, only, reach });
   const call = yield* h.hearCall();
-  for (let take = 0; take < RESTOCK_TAKES; take++) {
+  // a wave sure to end late takes one less, so the stock-up leaves food for the calls after 75.0 (user)
+  const takes = endsLate(h, [THIRTY, THIRTY_SIX, FORTY_TWO], SPAM_TILE) ? RESTOCK_TAKES - 1 : RESTOCK_TAKES;
+  for (let take = 0; take < takes; take++) {
     yield* h.takePoison(call);
   }
   yield* h.stockPoison();
 }
 
-// a healer on a teammate this far from the platform stays there for its rps
-const HELD_AWAY = 10;
 // the healer player calls the end as it leaves for the restock, and again when it knows more by then, before the
 // main's cape (user)
 const RECALL_BY = 57.6;
 const SPAM_FROM = Math.round(57.6 / TICK);
-
-// A healer on a teammate who doesn't bring it to the platform: whoever renders by the cannon. The defender takes its
-// healers to the platform, as does the main unless it renders.
-function heldAway(h: HealerApi, { target }: HealerView): boolean {
-  if (target?.kind !== "player") {
-    return false;
-  }
-  const holder = [...h.game.players("attacker"), ...h.game.players("collector")].find(
-    ({ position, name }) => sameTile(position, target.position) && (name !== "main attacker" || mainRenders(h)),
-  );
-  const toPlatform = (at: Tile | null) => at !== null && chebyshev(at, SPAM_TILE) <= HELD_AWAY;
-  return holder !== undefined && !toPlatform(holder.position) && !toPlatform(holder.destination);
-}
+// the restock clicks left, about, when the end is called during the restock
+const RESTOCK_LEFT = 1;
 
 /**
  * Sets the goal to the soonest natural end the spam can make, and types it when it changes, so the main picks a longer
@@ -378,13 +370,25 @@ function* restockAndSpam(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
     lastCheck: LAST_CHECK,
     at: SPAM_TILE,
     group: (healer) => spamGroup(h, healer),
-    heldAway: (healer) => heldAway(h, healer),
+    heldAway: (healer) => heldAwayFrom(h, healer, SPAM_TILE),
     catches: CATCHES,
   };
   callEnd(h, spam, SPAM_FROM);
-  yield* restock(h, spam);
-  if (h.time <= RECALL_BY + TICK / 2) {
-    callEnd(h, spam, Math.max(h.game.tick + Math.ceil(chebyshev(h.me.position, SPAM_TILE) / 2), SPAM_FROM));
+  // the end is called again by the main's read, even with the restock still going (user)
+  let recalled = false;
+  const recall = (extra: number) => {
+    recalled = true;
+    const arrives = h.game.tick + Math.ceil(chebyshev(h.me.position, SPAM_TILE) / 2) + extra;
+    callEnd(h, spam, Math.max(arrives, SPAM_FROM));
+  };
+  const recallOnTime = () => {
+    if (!recalled && h.time >= RECALL_BY - TICK / 2) {
+      recall(RESTOCK_LEFT);
+    }
+  };
+  yield* eachTick(recallOnTime, restock(h, spam));
+  if (!recalled) {
+    recall(0);
   }
   yield* spamToTheEnd(h, spam);
 }
