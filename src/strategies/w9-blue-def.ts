@@ -1,5 +1,14 @@
-import { defenderScript, sameTile, tile, type DefenderApi, type Food, type ScriptSteps } from "ba-sim";
-import { hideFromHealerSpawn, STOCK_CLICK } from "ba-sim/strats";
+import {
+  defenderScript,
+  sameTile,
+  tile,
+  type DefenderApi,
+  type Food,
+  type HealerView,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
+import { hideFromHealerSpawn, holdsUpHealer, STOCK_CLICK } from "ba-sim/strats";
 import {
   EAST_OF_TRAP,
   HENKE_MAINSTACK,
@@ -49,9 +58,50 @@ export default defenderScript({
     yield* d.walkTo(NEXT_TO_TRAP);
     yield* repairAgain(d);
     yield* dropLastFood(d);
+    yield* waitForRps(d);
     yield* staggerLures(d);
   },
 });
+
+// south of the ramp up to the horn of glory platform (recording), and the tile beside it out of the ramp's column
+const RP_WAIT_TILE = tile(46, 26);
+const OUT_OF_THE_WAY = tile(45, 26);
+// the 30s, 36s and 42s, which the team relures to the platform for the healer player's spam (user)
+const RPS = [5, 6, 7];
+// how many of a lured healer's steps the defender looks ahead, which leaves a tick to step aside
+const HEALER_LOOKAHEAD = 3;
+
+/**
+ * Waits south of the ramp until a 30s, 36s or 42s lures onto the defender, for as long as any is alive (user). Earlier
+ * healers lured onto it don't count, since their poison mostly kills them on time.
+ */
+function* waitForRps(d: DefenderApi): ScriptSteps {
+  const onMe = ({ dying, zombie, target }: HealerView) =>
+    !dying && !zombie && target?.kind === "player" && sameTile(target.position, d.me.position);
+  const rpOnMe = () => d.game.healers.some((healer) => RPS.includes(healer.id) && onMe(healer));
+  const rpsLeft = () => d.game.healers.some(({ id, dying }) => RPS.includes(id) && !dying);
+  while (!rpOnMe() && rpsLeft()) {
+    const spot = waitSpot(d);
+    const heading = d.me.destination !== null && sameTile(d.me.destination, spot);
+    yield* sameTile(d.me.position, spot) || heading ? d.wait() : d.send(d.clicks.walk(spot));
+  }
+  if (rpOnMe()) {
+    d.note("def caught an rp south of the ramp");
+  }
+}
+
+// the wait tile, or the one beside it while a healer lured onto a teammate would walk through it
+function waitSpot(d: DefenderApi): Tile {
+  const inTheWay = (on: Tile) =>
+    d.game.healers.some(
+      (healer) =>
+        !healer.dying &&
+        healer.target?.kind === "player" &&
+        !sameTile(healer.target.position, d.me.position) &&
+        holdsUpHealer(d, healer, on, HEALER_LOOKAHEAD),
+    );
+  return inTheWay(RP_WAIT_TILE) && !inTheWay(OUT_OF_THE_WAY) ? OUT_OF_THE_WAY : RP_WAIT_TILE;
+}
 
 /**
  * Stands on the platform in the column of the first lure tile no healer is on, so the 30s, 36s and 42s following the

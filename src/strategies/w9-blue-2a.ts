@@ -14,10 +14,13 @@ import {
   cleanUpFrom,
   fightCombatNpcs,
   holdsUpHealer,
+  mayLeaveCannon,
   ownHitsKill,
+  RP_ME_NEED_RENDER,
   spawnedFrom,
   stopWhen,
   takeArrows,
+  TWO_A_RENDER,
   type FightPlan,
 } from "ba-sim/strats";
 import { NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
@@ -39,12 +42,16 @@ const LAST_RUNNER = 9;
 const RENDER_TILE = tile(37, 32);
 // the 2a waits here, or steps back here, when a healer lured onto a teammate, often the main, would walk through the
 // render tile (user)
-const OUT_OF_THE_WAY = tile(36, 31);
+const OUT_OF_THE_WAY = tile(36, 32);
 const TO_RENDER_TILE = [tile(23, 37), tile(24, 36), tile(26, 32), OUT_OF_THE_WAY];
 // how many of a lured healer's steps the 2a looks ahead, which leaves a tick to step aside
 const HEALER_LOOKAHEAD = 3;
 // the 2a steps off the trap food then, for the last runner's multikill
 const STEP_OFF = 72.0;
+// the last runner back from the west nears the trap at 70.2, and the 2a needs to be on the food by 69.0
+const LEAVE_FOR_MULTI_BY = 63.6;
+// north-east of the trap food, out of the way of the last runner coming back from the west, which a step west blocks
+const STEP_OFF_TILE = tile(NORTH_WEST_OF_TRAP.x + 1, NORTH_WEST_OF_TRAP.y + 1);
 
 const specced = (npc: CombatNpcView) =>
   npc.kind === "ranger" && SPECCED_SPAWNS.some((at) => spawnedFrom(npc, at) && !spawnedFrom(npc, at + 6));
@@ -70,10 +77,14 @@ export default teammateScript({
       yield* hold(() => false);
       return;
     }
+    if (led) {
+      // the healer player feeds the rp on the platform first (user)
+      yield* a.waitUntil(() => rpOnMe(a) === undefined || a.time >= LEAVE_FOR_MULTI_BY);
+    }
     yield* a.walkTo(NORTH_WEST_OF_TRAP);
     a.note("2a holding the trap food");
     yield* a.waitUntilTime(STEP_OFF);
-    yield* a.startWalking(tile(NORTH_WEST_OF_TRAP.x - 1, NORTH_WEST_OF_TRAP.y + 1));
+    yield* a.startWalking(STEP_OFF_TILE);
   },
 });
 
@@ -102,8 +113,10 @@ function* fight(a: PlayerApi): ScriptSteps<boolean> {
     skip: (npc) => !onMain(a, npc),
     done: () => !a.game.combatNpcs.some((npc) => onMain(a, npc)),
   });
-  const lure = yield* stopWhen(() => rpOnMe(a) !== undefined && a.time < WATCH_UNTIL, renderAndCleanUp(a));
+  const leads = () => rpOnMe(a) !== undefined && a.time < WATCH_UNTIL && mayLeaveCannon(a, TWO_A_RENDER);
+  const lure = yield* stopWhen(leads, renderAndCleanUp(a));
   if (lure) {
+    a.chat(RP_ME_NEED_RENDER);
     yield* leadToPlatform(a);
   }
   // whatever is left gets chased down, or the wave can't end (user)
@@ -170,10 +183,12 @@ function onMain(a: PlayerApi, { target, dying }: CombatNpcView): boolean {
 const RPS = [5, 6, 7];
 // a lure later than this stays where it is, as the healer player's spam is on by then
 const WATCH_UNTIL = 57.0;
-// south of the horn of glory platform, where a healer following the 2a stops on (47,23), with the cannon's east side on
-// the way
-const TO_PLATFORM = [tile(40, 30), tile(46, 26)];
-const PLATFORM = tile(47, 19);
+// south from west of the cannon, away from an rp coming from the east, so it follows rather than reaching the 2a and
+// spraying it (recording)
+const TO_PLATFORM = [tile(36, 23), tile(46, 18)];
+// onto the column of lure tile (47,23), once the main and defender stand on the platform (recording)
+const PLATFORM = tile(47, 18);
+const ONTO_COLUMN_AT = 58.8;
 
 function rpOnMe(a: PlayerApi): HealerView | undefined {
   return a.game.healers.find(
@@ -184,11 +199,13 @@ function rpOnMe(a: PlayerApi): HealerView | undefined {
 
 /**
  * Leads a 30s, 36s or 42s that lured onto the 2a on its way to render to the horn of glory platform, for the healer
- * player's spam, while the collector renders the runners from the cannon (user).
+ * player's spam, while the collector or main renders the runners from the cannon (user).
  */
 function* leadToPlatform(a: PlayerApi): ScriptSteps {
-  a.note(`led the ${rpOnMe(a)?.id} to the platform`);
-  for (const spot of [...TO_PLATFORM, PLATFORM]) {
+  a.note(`2a led the ${(rpOnMe(a)?.id ?? 0) * 6}s to the platform`);
+  for (const spot of TO_PLATFORM) {
     yield* a.walkTo(spot);
   }
+  yield* a.waitUntilTime(ONTO_COLUMN_AT);
+  yield* a.walkTo(PLATFORM);
 }

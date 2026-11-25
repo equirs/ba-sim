@@ -36,3 +36,4 @@ export * from "./strats/rp-lures";
 export * from "./strats/cleanup";
 export * from "./strats/narnia";
 export * from "./strats/natural-ends";
+export * from "./strats/cannon-render";

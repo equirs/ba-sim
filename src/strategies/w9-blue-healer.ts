@@ -19,6 +19,7 @@ import {
   lastFreshSpawnClick,
   leaveForFreshSpawn,
   healersOut,
+  isNarnia,
   poisonTracker,
   rpOnTheWay,
   spamEnd,
@@ -26,6 +27,7 @@ import {
   typedTime,
   waitOffRunnerPaths,
   type Catch,
+  mainRenders,
   type PoisonTracker,
   type Spam,
   type Deadline,
@@ -59,6 +61,12 @@ const RESTOCK_TAKES = 4;
 const LEAVE_FOR_RESTOCK = 45.0;
 // rps on the way to the dispenser go in until then (recording: the 12s's at 46.2)
 const RPS_ON_THE_WAY_BY = 48.0;
+// and until then for healers lured onto the collector, about when the player passes the cannon's south side
+const COLLECTOR_RPS_BY = 51.0;
+// and until then for narnias, e.g. one passing the dispenser (user)
+const NARNIA_RPS_BY = 54.0;
+const ON_THE_WAY = 3;
+const NARNIA_REACH = 6;
 // the 30s and 36s come first in the spam until then, and the 42s after (code)
 const FORTY_TWO_FROM = 66.0;
 // the main's cooking cape holds the wave end check until then
@@ -242,12 +250,13 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
     yield* feed(h, THIRTY, 1, lastFreshSpawnClick(30.0) + TICK);
   }
   yield* landAtOrAfter(h, TWELVE_RP);
-  yield* feed(h, TWELVE, 1, () => leaveForFreshSpawn(h, THIRTY_SIX, 36.0));
+  // a far rp, e.g. a narnia, waits for the run to the dispenser rather than cost the fresh spawns' foods (user)
+  yield* feedNear(h, TWELVE, { foods: 1, deadline: () => leaveForFreshSpawn(h, THIRTY_SIX, 36.0), reach: FAR_REACH });
   yield* feed(h, THIRTY_SIX, 1, lastFreshSpawnClick(36.0));
   yield* landAtOrAfter(h, EIGHTEEN_RP);
-  yield* feed(h, EIGHTEEN, 1, () => leaveForFreshSpawn(h, FORTY_TWO, 42.0));
+  yield* feedNear(h, EIGHTEEN, { foods: 1, deadline: () => leaveForFreshSpawn(h, FORTY_TWO, 42.0), reach: FAR_REACH });
   // a 42s missed in its window still gets its food before the restock, since the code's 8 more can't kill it alone
-  yield* waitOffRunnerPaths(h, () => h.game.healers.some(({ id }) => id === FORTY_TWO) || passed(h, LEAVE_FOR_RESTOCK));
+  yield* waitFeedingMissed(h, () => h.game.healers.some(({ id }) => id === FORTY_TWO) || passed(h, LEAVE_FOR_RESTOCK));
   yield* feedAroundRunners(h, FORTY_TWO, 1, { deadline: LEAVE_FOR_RESTOCK, plan: true });
   yield* landAtOrAfter(h, TWENTY_FOUR_RP);
   // a 24s far from the healer player gets its rp in the spam, since a later restock leaves less time for it
@@ -258,11 +267,35 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
   }
 }
 
-// the 12s's, 18s's and 24s's foods with their rps
+/**
+ * Waits off runner paths, feeding a 30s or 36s that missed its first food in its window when it comes within reach,
+ * e.g. one that walks up while the player waits for the 42s (user).
+ */
+function* waitFeedingMissed(h: HealerApi, done: () => boolean): ScriptSteps {
+  const missed = () => [THIRTY, THIRTY_SIX].find((id) => owed(h, id, 1) > 0 && near(h, id));
+  while (!done()) {
+    const id = missed();
+    if (id === undefined) {
+      yield* waitOffRunnerPaths(h, () => done() || missed() !== undefined);
+      continue;
+    }
+    const tick = h.game.tick;
+    yield* feedNear(h, id, { foods: 1, deadline: () => (done() ? -Infinity : Infinity) });
+    // a feed that can't start returns at once
+    if (h.game.tick === tick) {
+      yield* h.wait();
+    }
+  }
+}
+
+// the 12s's, 18s's and 24s's foods with their rps, and the 30s's, 36s's and 42s's first
 const WITH_RPS: readonly (readonly [number, number])[] = [
   [TWELVE, 2],
   [EIGHTEEN, 3],
   [TWENTY_FOUR, 4],
+  [THIRTY, 1],
+  [THIRTY_SIX, 1],
+  [FORTY_TWO, 1],
 ];
 
 // waits for the call to change from the first, and returns the new one
@@ -271,12 +304,27 @@ function* waitForNewCall(h: HealerApi, first: PoisonFood): ScriptSteps<PoisonFoo
   return yield* h.hearCall();
 }
 
+function onCollector(h: HealerApi, { dying, target }: HealerView): boolean {
+  const collector = h.game.players("collector")[0];
+  return (
+    !dying && target?.kind === "player" && collector !== undefined && sameTile(target.position, collector.position)
+  );
+}
+
 /** Destroys the food the call doesn't need, then takes the call 4 times and stocks up (user). */
 function* restock(h: HealerApi, spam: Spam): ScriptSteps {
   yield* destroyOtherFood(h);
   // rps passed on the way, e.g. those the collector holds at the cannon, beat a dash to the dispenser (user)
   // only the 12s, 18s and 24s, since a food on a lured 30s, 36s or 42s pulls it off its lure to the platform
-  yield* rpOnTheWay(h, spam, { to: HEALER_DISPENSER, until: RPS_ON_THE_WAY_BY, only: ({ id }) => id < THIRTY });
+  // the collector's healers get theirs a little later, since a trip back to the cannon after the restock costs more (user)
+  // a narnia passed on the way gets food until the restock, as no one brings it to the platform, and the player goes
+  // further for it (user)
+  const narnia = (healer: HealerView) => isNarnia(h, healer);
+  const early = (healer: HealerView) =>
+    healer.id < THIRTY && (h.time < RPS_ON_THE_WAY_BY || (h.time < COLLECTOR_RPS_BY && onCollector(h, healer)));
+  const only = (healer: HealerView) => narnia(healer) || early(healer);
+  const reach = (healer: HealerView) => (narnia(healer) ? NARNIA_REACH : ON_THE_WAY);
+  yield* rpOnTheWay(h, spam, { to: HEALER_DISPENSER, until: NARNIA_RPS_BY, only, reach });
   const call = yield* h.hearCall();
   for (let take = 0; take < RESTOCK_TAKES; take++) {
     yield* h.takePoison(call);
@@ -291,14 +339,14 @@ const HELD_AWAY = 10;
 const RECALL_BY = 57.6;
 const SPAM_FROM = Math.round(57.6 / TICK);
 
-// A healer on a teammate who doesn't bring it to the platform: the 2nd attacker rendering by the cannon, or the
-// collector there. The defender and main take theirs to the platform, as does the collector when it fetches rps.
+// A healer on a teammate who doesn't bring it to the platform: whoever renders by the cannon. The defender takes its
+// healers to the platform, as does the main unless it renders.
 function heldAway(h: HealerApi, { target }: HealerView): boolean {
   if (target?.kind !== "player") {
     return false;
   }
   const holder = [...h.game.players("attacker"), ...h.game.players("collector")].find(
-    ({ position, name }) => sameTile(position, target.position) && name !== "main attacker",
+    ({ position, name }) => sameTile(position, target.position) && (name !== "main attacker" || mainRenders(h)),
   );
   const toPlatform = (at: Tile | null) => at !== null && chebyshev(at, SPAM_TILE) <= HELD_AWAY;
   return holder !== undefined && !toPlatform(holder.position) && !toPlatform(holder.destination);
@@ -326,6 +374,7 @@ function* restockAndSpam(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   const spam: Spam = {
     tracker,
     goal: GOAL_END,
+    best: GOAL_END,
     lastCheck: LAST_CHECK,
     at: SPAM_TILE,
     group: (healer) => spamGroup(h, healer),
@@ -334,7 +383,7 @@ function* restockAndSpam(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   };
   callEnd(h, spam, SPAM_FROM);
   yield* restock(h, spam);
-  if (h.time < RECALL_BY) {
+  if (h.time <= RECALL_BY + TICK / 2) {
     callEnd(h, spam, Math.max(h.game.tick + Math.ceil(chebyshev(h.me.position, SPAM_TILE) / 2), SPAM_FROM));
   }
   yield* spamToTheEnd(h, spam);

@@ -1,9 +1,19 @@
-import { sameTile, teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import {
+  sameTile,
+  teammateScript,
+  tile,
+  type CombatNpcView,
+  type PlayerApi,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
 import {
   bowFor,
   clawsBefore,
   fightCombatNpcs,
   holdWaveEndCheck,
+  MAIN_RENDER_TILE,
+  bothLeadRps,
   spawnedFrom,
   takeArrows,
   type FightPlan,
@@ -28,6 +38,8 @@ const CAVE_SIDE = tile(23, 46);
 // the route to the horn of glory platform, as recorded, with the cooking cape worn from its second leg
 const TO_MIDDLE = [tile(28, 37), tile(32, 33)];
 const PLATFORM = tile(46, 20);
+// the latest the main turns back from the platform and still stands on its render tile for the 58.8 cape
+const RENDER_BY = 55.2;
 // the note, tablet and cooking cape emote clicked then hold the call and spawn checks until 75.0 (recording)
 const CAPE_CLICK = 58.8;
 // the healer player's later end is read then, which the achievement cape's stall holds up to 79.2 (user)
@@ -44,8 +56,9 @@ const specced = (npc: CombatNpcView) =>
 /**
  * Wave 9 blue. Takes arrows and runs up the west side, killing fighters and helping with rangers, and studies Nuff's
  * at 30.0 when the healer player calls for it, so the first call's spare food lands on the 30s. Claw specs the 42s and
- * 48s fighters, then walks to the horn of glory platform, where it capes so the stall holds until the healer player's
- * called end, 75.0 unless it calls later.
+ * 48s fighters, then walks to the horn of glory platform with the healers lured onto it, or else renders by the
+ * cannon, so the 2nd attacker and collector can both lead rps to the platform (user). Capes there so the stall holds
+ * until the healer player's called end, 75.0 unless it calls later.
  */
 export default teammateScript({
   id: "w9-blue-main",
@@ -58,8 +71,8 @@ export default teammateScript({
     for (const spot of TO_MIDDLE) {
       yield* m.walkTo(spot);
     }
-    yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(PLATFORM));
-    yield* cape(m);
+    const stand = yield* platformUnlessBothLead(m);
+    yield* cape(m, stand);
     yield* holdWaveEndCheck(m);
   },
 });
@@ -102,6 +115,22 @@ function* fight(m: PlayerApi): ScriptSteps {
   yield* fightCombatNpcs(m, { ...plan, home: CAVE_SIDE, done: () => specDone() || m.time >= LATEST_LEAVE });
 }
 
+/**
+ * Walks to the platform with the cooking cape worn, and turns back to render by the cannon when the 2nd attacker and
+ * collector both need to lead rps away and no healer is lured onto the main (user). Returns the tile the main capes on.
+ */
+function* platformUnlessBothLead(m: PlayerApi): ScriptSteps<Tile> {
+  yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(PLATFORM));
+  const renders = () => !healerOnMe(m) && bothLeadRps(m);
+  yield* m.waitUntil(() => renders() || m.time >= RENDER_BY);
+  if (!renders()) {
+    return PLATFORM;
+  }
+  m.note("main renders by the cannon");
+  yield* m.send(m.clicks.walk(MAIN_RENDER_TILE));
+  return MAIN_RENDER_TILE;
+}
+
 // the last end the healer player typed in friends chat, e.g. "78"
 function calledEnd(m: PlayerApi): number | null {
   const typed = m.chatMessages.filter(({ role, text }) => role === "healer" && /^\d+(\.\d)?$/.test(text)).at(-1);
@@ -112,19 +141,19 @@ function calledEnd(m: PlayerApi): number | null {
  * Capes so the stall holds the call and spawn checks until the healer player's called end: the cooking cape with the
  * note and tablet for 75.0, else the achievement cape, whose stall ends 19.8s after its click, up to 79.2 (user).
  */
-function* cape(m: PlayerApi): ScriptSteps {
+function* cape(m: PlayerApi, stand: Tile): ScriptSteps {
   yield* m.waitUntilTime(LATE_CAPE_FROM);
   const end = calledEnd(m);
   const late = end !== null && end > ON_TIME && m.me.canStall("achievement-cape");
   const click = late ? Math.min(Math.max(end - ACHIEVEMENT_STALL, LATE_CAPE_FROM), LATEST_CAPE) : CAPE_CLICK;
-  // a cape from off the platform lets healers bounce off the main, so it waits to stand there, until the last click that
-  // still holds 60.0 (user)
+  // a cape on the way lets healers bounce off the main, so it waits to stand there, until the last click that still
+  // holds 60.0 (user)
   yield* m.waitUntil(
-    () => (m.time >= click - TICK / 2 && sameTile(m.me.position, PLATFORM)) || m.time >= LATEST_CAPE - TICK / 2,
+    () => (m.time >= click - TICK / 2 && sameTile(m.me.position, stand)) || m.time >= LATEST_CAPE - TICK / 2,
     Infinity,
   );
-  if (!sameTile(m.me.position, PLATFORM)) {
-    m.note("caped off the platform");
+  if (!sameTile(m.me.position, stand)) {
+    m.note("caped on the way");
   }
   if (late) {
     m.note(`achievement cape for ${end}`);
@@ -134,6 +163,13 @@ function* cape(m: PlayerApi): ScriptSteps {
     yield* m.send(...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"), m.clicks.capeEmote());
   }
   yield* m.waitUntil(() => m.me.idle, Infinity);
+}
+
+function healerOnMe(m: PlayerApi): boolean {
+  return m.game.healers.some(
+    ({ dying, zombie, target }) =>
+      !dying && !zombie && target?.kind === "player" && sameTile(target.position, m.me.position),
+  );
 }
 
 function nuffCalled(m: PlayerApi): boolean {

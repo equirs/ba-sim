@@ -9,6 +9,11 @@ import {
   poisonTracker,
   regenOn,
   groundEggs,
+  healerOnMe,
+  mainRenders,
+  mayLeaveCannon,
+  RP_ME_NEED_RENDER,
+  TWO_A_RENDER,
   type CalledEgg,
   type PoisonTracker,
 } from "ba-sim/strats";
@@ -137,7 +142,7 @@ function* play(c: PlayerApi, tracker: PoisonTracker, chat: EggChat): ScriptSteps
     if (firstEgg === "blue-egg" || heardEgg(c) === "blue-egg") {
       chat.expectZombie();
     }
-    yield* c.walkTo(RENDER_TILE);
+    yield* renderAndLead(c);
     return;
   }
   // the hopper takes the bag's eggs first, so the blue needs no emptying
@@ -147,8 +152,43 @@ function* play(c: PlayerApi, tracker: PoisonTracker, chat: EggChat): ScriptSteps
   yield* c.waitUntil(() => c.me.launcherOpen || c.me.idle);
   yield* shootSix(c, tracker);
   chat.expectZombie();
-  // the 2nd attacker leads an rp it lures to the platform, so the collector stays to render the runners (user)
+  yield* renderAndLead(c);
+}
+
+// the 30s, 36s and 42s, which the healer player rps after the restock
+const RPS = [5, 6, 7];
+// the collector leaves with the defender, once it drops its last food (recording)
+const LEAD_FROM = 50.4;
+// a lure later than this stays where it is, as the healer player's spam is on by then
+const LEAD_UNTIL = 57.0;
+// north up the cannon's east side to the horn of glory platform (recording)
+const TO_PLATFORM = [tile(43, 26), tile(45, 18)];
+// onto the main's column, once the main stands on the platform, so followers come down onto lure tile (46,22)
+const PLATFORM = tile(46, 17);
+const ONTO_COLUMN_AT = 58.2;
+
+/**
+ * Renders the runners from the cannon. An rp lured onto the collector there gets led to the platform for the healer
+ * player's spam, unless the 2nd attacker called first for a render (user).
+ */
+function* renderAndLead(c: PlayerApi): ScriptSteps {
+  const rpOnMe = () => RPS.find((id) => healerOnMe(c, id));
+  const leads = () => c.time >= LEAD_FROM && rpOnMe() !== undefined && mayLeaveCannon(c, RP_ME_NEED_RENDER);
   yield* c.walkTo(RENDER_TILE);
+  yield* c.waitUntil(() => c.time >= LEAD_UNTIL || leads());
+  const rp = rpOnMe();
+  if (rp === undefined || c.time >= LEAD_UNTIL) {
+    return;
+  }
+  if (!mainRenders(c)) {
+    c.chat(TWO_A_RENDER);
+  }
+  c.note(`coll led the ${rp * 6}s to the platform`);
+  for (const spot of TO_PLATFORM) {
+    yield* c.walkTo(spot);
+  }
+  yield* c.waitUntilTime(ONTO_COLUMN_AT);
+  yield* c.walkTo(PLATFORM);
 }
 
 // the latest a blue taken in the second call still reaches the 6s's death
