@@ -1,4 +1,4 @@
-import type { Command, PlayerApi, RunnerView, ScriptSteps, Tile } from "../core/api";
+import type { Command, HealerView, PlayerApi, RunnerView, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
 import { EAST_TRAP } from "../tiles";
 import { crossesDefender, keepOffDefender } from "./phasing";
@@ -49,6 +49,28 @@ function crossedTiles(at: Tile, next: Tile, heading: Tile, keepOff: KeepOff = "e
       ? []
       : [...across, ...upOrDown];
   return crossed.filter((t, i) => !sameTile(t, at) && crossed.findIndex((other) => sameTile(other, t)) === i);
+}
+
+/**
+ * Returns whether a player standing on the tile would hold up the healer within its next steps toward the player it
+ * follows, e.g. a teammate in the way of an rp following the main.
+ */
+export function holdsUpHealer(p: PlayerApi, { position, target }: HealerView, on: Tile, steps: number): boolean {
+  if (target?.kind !== "player") {
+    return false;
+  }
+  let at = position;
+  for (let i = 0; i < steps; i++) {
+    const next = penanceStep(p, at, target.position);
+    if (sameTile(next, at)) {
+      return false;
+    }
+    if (crossedTiles(at, next, target.position).some((t) => sameTile(t, on))) {
+      return true;
+    }
+    at = next;
+  }
+  return false;
 }
 
 function diagonalTiles(keepOff: KeepOff, across: Tile[], upOrDown: Tile[]): Tile[] {
@@ -373,17 +395,22 @@ export function* approach(p: PlayerApi, healerId: number, done: () => boolean): 
  */
 export function* walkOffRunnerPaths(p: PlayerApi, to: Tile, limit = WALK_LIMIT, guard: RunnerGuard = {}): ScriptSteps {
   for (let ticks = 0; ticks < limit && !sameTile(p.me.position, to); ticks++) {
-    const heading = p.me.destination !== null && sameTile(p.me.destination, to);
-    const walk = heading ? [] : [p.clicks.walk(to)];
-    if (!wouldBlockRunner(p, walk, guard)) {
-      yield* p.send(...walk);
-      continue;
-    }
-    const around = guard.plan === true ? stepAroundRunners(p, { aim: to }, guard) : null;
-    if (around !== null) {
-      yield* p.send(around);
-    } else {
-      yield* heading && wouldBlockRunner(p, [], guard) ? p.send(p.clicks.walk(p.me.position)) : p.wait();
-    }
+    yield* stepOffRunnerPaths(p, to, guard);
+  }
+}
+
+/** Takes one tick of {@link walkOffRunnerPaths}, e.g. inside a loop that also feeds healers on the way. */
+export function* stepOffRunnerPaths(p: PlayerApi, to: Tile, guard: RunnerGuard = {}): ScriptSteps {
+  const heading = p.me.destination !== null && sameTile(p.me.destination, to);
+  const walk = heading ? [] : [p.clicks.walk(to)];
+  if (!wouldBlockRunner(p, walk, guard)) {
+    yield* p.send(...walk);
+    return;
+  }
+  const around = guard.plan === true ? stepAroundRunners(p, { aim: to }, guard) : null;
+  if (around !== null) {
+    yield* p.send(around);
+  } else {
+    yield* heading && wouldBlockRunner(p, [], guard) ? p.send(p.clicks.walk(p.me.position)) : p.wait();
   }
 }

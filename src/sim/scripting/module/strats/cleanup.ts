@@ -8,15 +8,17 @@ const SAFE_RANGE = 9;
 /**
  * Shoots any fighter or ranger in range from the tile, walking back onto it after each shot, until none is left or the
  * time comes. Only the last one alive gets the dark bow, since its attacks are slow, and the rest the 3rd age bow (user).
+ * The tile may change each tick, e.g. to keep out of a healer's way.
  *
  * @example
  * ```ts
  * yield* cleanUpFrom(d, tile(36, 31), 59.4);
  * ```
  */
-export function* cleanUpFrom(a: PlayerApi, spot: Tile, until: number): ScriptSteps {
+export function* cleanUpFrom(a: PlayerApi, spotNow: Tile | (() => Tile), until: number): ScriptSteps {
   const living = () => a.game.combatNpcs.filter(({ dying }) => !dying);
   while (living().length > 0 && a.time < until) {
+    const spot = typeof spotNow === "function" ? spotNow() : spotNow;
     const target = living().find(({ position }) => chebyshev(position, a.me.position) <= SAFE_RANGE);
     const last = living().length === 1 && a.game.combatNpcsToSpawn === 0;
     if (target !== undefined && sameTile(a.me.position, spot)) {

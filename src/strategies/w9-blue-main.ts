@@ -72,6 +72,8 @@ function* fight(m: PlayerApi): ScriptSteps {
     specFirst: true,
     ready: clawsBefore(m, SPECCED_SPAWNS),
     home: WEST_HOME,
+    // a tagged fighter comes to the main, often into the 2nd attacker's venator bounces (user)
+    tagFresh: (npc) => npc.kind === "fighter" && !specced(npc),
   };
   yield* takeArrows(m, RUN_UP_TURN);
   yield* m.waitUntilOn(RUN_UP_TURN);

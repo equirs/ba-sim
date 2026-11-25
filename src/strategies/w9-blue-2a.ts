@@ -6,12 +6,14 @@ import {
   type HealerView,
   type PlayerApi,
   type ScriptSteps,
+  type Tile,
 } from "ba-sim";
 import {
   bowFor,
   clawsBefore,
   cleanUpFrom,
   fightCombatNpcs,
+  holdsUpHealer,
   ownHitsKill,
   spawnedFrom,
   stopWhen,
@@ -35,7 +37,12 @@ const LAST_RUNNER = 9;
 // west of the east cannon, which keeps the important healers out of sight, so the 2a doesn't pull an rp, and within
 // render distance of the runner spawn and the trap (user, recording)
 const RENDER_TILE = tile(37, 32);
-const TO_RENDER_TILE = [tile(23, 37), tile(24, 36), tile(26, 32), tile(36, 31), RENDER_TILE];
+// the 2a waits here, or steps back here, when a healer lured onto a teammate, often the main, would walk through the
+// render tile (user)
+const OUT_OF_THE_WAY = tile(36, 31);
+const TO_RENDER_TILE = [tile(23, 37), tile(24, 36), tile(26, 32), OUT_OF_THE_WAY];
+// how many of a lured healer's steps the 2a looks ahead, which leaves a tick to step aside
+const HEALER_LOOKAHEAD = 3;
 // the 2a steps off the trap food then, for the last runner's multikill
 const STEP_OFF = 72.0;
 
@@ -54,9 +61,13 @@ export default teammateScript({
   role: "attacker",
   waves: [9],
   *run(a) {
-    a.keepCalling();
-    yield* fight(a);
-    if ((yield* a.firstMovementOf(LAST_RUNNER)) !== "west") {
+    // the 2a calls before taking arrows (user)
+    a.keepCalling({ firstCall: "asap" });
+    const led = yield* fight(a);
+    const hold = (done: () => boolean) => (led ? a.waitUntil(done, Infinity) : holdRenderSpot(a, done));
+    yield* hold(() => (a.game.runner(LAST_RUNNER)?.freeMovements.length ?? 0) > 0);
+    if (a.game.runner(LAST_RUNNER)?.freeMovements[0] !== "west") {
+      yield* hold(() => false);
       return;
     }
     yield* a.walkTo(NORTH_WEST_OF_TRAP);
@@ -66,7 +77,8 @@ export default teammateScript({
   },
 });
 
-function* fight(a: PlayerApi): ScriptSteps {
+// returns whether the 2a led a lured rp to the platform
+function* fight(a: PlayerApi): ScriptSteps<boolean> {
   const plan: FightPlan = {
     prefer: "ranger",
     loadout: (npc) => (specced(npc) ? "claws" : bowFor(a, npc)),
@@ -99,7 +111,10 @@ function* fight(a: PlayerApi): ScriptSteps {
     ...plan,
     done: () => a.game.combatNpcsToSpawn === 0 && a.game.combatNpcs.every(({ dying }) => dying),
   });
-  yield* a.walkTo(lure ? PLATFORM : RENDER_TILE);
+  if (lure) {
+    yield* a.walkTo(PLATFORM);
+  }
+  return lure;
 }
 
 // renders the runners from west of the cannon and cleans up from there, as the collector may leave the cannon (user)
@@ -107,11 +122,43 @@ function* renderAndCleanUp(a: PlayerApi): ScriptSteps {
   for (const spot of TO_RENDER_TILE) {
     yield* a.walkTo(spot);
   }
-  yield* cleanUpFrom(a, RENDER_TILE, CHASE_FROM);
+  yield* holdRenderSpot(a, () => sameTile(a.me.position, renderSpot(a)));
+  yield* cleanUpFrom(a, () => renderSpot(a), CHASE_FROM);
   while (a.game.combatNpcsToSpawn > 0 && a.time < CHASE_FROM) {
-    yield* a.wait();
-    yield* cleanUpFrom(a, RENDER_TILE, CHASE_FROM);
+    yield* stepOnto(a, renderSpot(a));
+    yield* cleanUpFrom(a, () => renderSpot(a), CHASE_FROM);
   }
+}
+
+// the render tile, or the tile beside it while a healer lured onto a teammate would walk through it
+function renderSpot(a: PlayerApi): Tile {
+  const inTheWay = (on: Tile) =>
+    a.game.healers.some(
+      (healer) =>
+        !healer.dying &&
+        !healer.zombie &&
+        healer.target?.kind === "player" &&
+        !sameTile(healer.target.position, a.me.position) &&
+        holdsUpHealer(a, healer, on, HEALER_LOOKAHEAD),
+    );
+  const aside = inTheWay(RENDER_TILE) && !inTheWay(OUT_OF_THE_WAY);
+  if (aside && sameTile(a.me.position, RENDER_TILE)) {
+    a.note("2a stepped out of a lured healer's way");
+  }
+  return aside ? OUT_OF_THE_WAY : RENDER_TILE;
+}
+
+function* holdRenderSpot(a: PlayerApi, done: () => boolean): ScriptSteps {
+  while (!done()) {
+    yield* stepOnto(a, renderSpot(a));
+  }
+}
+
+// one tick toward the tile, or a wait on it
+function stepOnto(a: PlayerApi, spot: Tile): ScriptSteps {
+  const heading = a.me.destination !== null && sameTile(a.me.destination, spot);
+
+  return sameTile(a.me.position, spot) || heading ? a.wait() : a.send(a.clicks.walk(spot));
 }
 
 function onMain(a: PlayerApi, { target, dying }: CombatNpcView): boolean {

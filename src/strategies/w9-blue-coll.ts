@@ -9,6 +9,7 @@ import {
   poisonTracker,
   regenOn,
   groundEggs,
+  type CalledEgg,
   type PoisonTracker,
 } from "ba-sim/strats";
 import { EAST_HOPPER, EAST_LAUNCHER } from "ba-sim/tiles";
@@ -43,11 +44,74 @@ export default teammateScript({
     c.keepCalling();
     // counts the healers' hitsplats, as a player reads when the 6s dies
     const tracker = poisonTracker();
-    yield* eachTick(() => tracker.update(c.game.tick, c.game.healers), play(c, tracker));
+    const chat = eggChat(c);
+    yield* eachTick(
+      () => {
+        tracker.update(c.game.tick, c.game.healers);
+        chat.check();
+      },
+      play(c, tracker, chat),
+    );
+    // the chat calls outlast the clicks, e.g. the zombie check after the shot
+    yield* eachTick(chat.check, c.waitUntil(chat.settled, Infinity));
   },
 });
 
-function* play(c: PlayerApi, tracker: PoisonTracker): ScriptSteps {
+// how long after the blue's shot the zombie shows
+const ZOMBIE_WITHIN = 3;
+
+/** The collector's calls in friends chat (user). */
+interface EggChat {
+  /** Types the first call's egg (e.g. "b1"), and "no b" when neither of the first two calls is blue. */
+  readonly check: () => void;
+  /** Types "bad" unless a zombie shows within a few ticks, as after the blue's shot. */
+  readonly expectZombie: () => void;
+  /** Returns whether no call is left to type. */
+  readonly settled: () => boolean;
+}
+
+function eggChat(c: PlayerApi): EggChat {
+  let first: CalledEgg | null = null;
+  let changed = false;
+  let secondHeard = false;
+  let zombieBy: number | null = null;
+  // the heard call clears on the call change, which a stall (e.g. the main's Nuff's) holds past 30.6
+  const typeCalls = () => {
+    const egg = heardEgg(c);
+    if (first === null && egg !== null) {
+      first = egg;
+      c.chat(`${egg[0]}1`);
+    } else if (first !== null && egg === null) {
+      changed = true;
+    } else if (changed && !secondHeard && egg !== null) {
+      secondHeard = true;
+      if (first !== "blue-egg" && egg !== "blue-egg") {
+        c.chat("no b");
+      }
+    }
+  };
+  const watchZombie = () => {
+    const zombie = c.game.healers.some(({ zombie }) => zombie);
+    if (zombieBy !== null && (zombie || c.game.tick >= zombieBy)) {
+      zombieBy = null;
+      if (!zombie) {
+        c.chat("bad");
+      }
+    }
+  };
+  return {
+    check: () => {
+      typeCalls();
+      watchZombie();
+    },
+    expectZombie: () => {
+      zombieBy = c.game.tick + ZOMBIE_WITHIN;
+    },
+    settled: () => secondHeard && zombieBy === null,
+  };
+}
+
+function* play(c: PlayerApi, tracker: PoisonTracker, chat: EggChat): ScriptSteps {
   yield* c.send(c.clicks.walk(LURE_TILE));
   yield* c.waitUntilTime(HIDE_AT);
   yield* c.send(c.clicks.walk(HIDE_TILE));
@@ -70,6 +134,9 @@ function* play(c: PlayerApi, tracker: PoisonTracker): ScriptSteps {
   }
   if (c.me.bagEggs + c.me.count("blue-egg") === 0) {
     c.note("no blue egg");
+    if (firstEgg === "blue-egg" || heardEgg(c) === "blue-egg") {
+      chat.expectZombie();
+    }
     yield* c.walkTo(RENDER_TILE);
     return;
   }
@@ -79,6 +146,7 @@ function* play(c: PlayerApi, tracker: PoisonTracker): ScriptSteps {
   yield* c.send(c.clicks.openLauncher(EAST_LAUNCHER));
   yield* c.waitUntil(() => c.me.launcherOpen || c.me.idle);
   yield* shootSix(c, tracker);
+  chat.expectZombie();
   // the 2nd attacker leads an rp it lures to the platform, so the collector stays to render the runners (user)
   yield* c.walkTo(RENDER_TILE);
 }

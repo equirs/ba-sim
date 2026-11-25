@@ -25,6 +25,7 @@ import {
   spamToTheEnd,
   typedTime,
   waitOffRunnerPaths,
+  type Catch,
   type PoisonTracker,
   type Spam,
   type Deadline,
@@ -246,7 +247,8 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
   yield* landAtOrAfter(h, EIGHTEEN_RP);
   yield* feed(h, EIGHTEEN, 1, () => leaveForFreshSpawn(h, FORTY_TWO, 42.0));
   // a 42s missed in its window still gets its food before the restock, since the code's 8 more can't kill it alone
-  yield* feed(h, FORTY_TWO, 1, LEAVE_FOR_RESTOCK);
+  yield* waitOffRunnerPaths(h, () => h.game.healers.some(({ id }) => id === FORTY_TWO) || passed(h, LEAVE_FOR_RESTOCK));
+  yield* feedAroundRunners(h, FORTY_TWO, 1, { deadline: LEAVE_FOR_RESTOCK, plan: true });
   yield* landAtOrAfter(h, TWENTY_FOUR_RP);
   // a 24s far from the healer player gets its rp in the spam, since a later restock leaves less time for it
   yield* feedNear(h, TWENTY_FOUR, { foods: 1, deadline: LEAVE_FOR_RESTOCK, reach: FAR_REACH });
@@ -303,12 +305,13 @@ function heldAway(h: HealerApi, { target }: HealerView): boolean {
 }
 
 /**
- * Pushes the goal to the soonest natural end the spam can make, and types it when it's past 75.0, so the main picks a
- * longer cape (user). 78.0, 81.0 and 84.0 are fine ends; later ones are bad.
+ * Sets the goal to the soonest natural end the spam can make, and types it when it changes, so the main picks a longer
+ * cape (user). 78.0, 81.0 and 84.0 are fine ends; later ones are bad. Each estimate starts over from 75.0, so a later one
+ * can take back an early call.
  */
 function callEnd(h: HealerApi, spam: Spam, from: number): void {
-  const end = spamEnd(h, spam, from);
-  if (end > spam.goal) {
+  const end = spamEnd(h, { ...spam, goal: GOAL_END }, from);
+  if (end !== spam.goal) {
     spam.goal = end;
     h.chat(typedTime(end));
     h.note(`called ${typedTime(end)}`);
@@ -327,6 +330,7 @@ function* restockAndSpam(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
     at: SPAM_TILE,
     group: (healer) => spamGroup(h, healer),
     heldAway: (healer) => heldAway(h, healer),
+    catches: CATCHES,
   };
   callEnd(h, spam, SPAM_FROM);
   yield* restock(h, spam);
@@ -336,8 +340,15 @@ function* restockAndSpam(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* spamToTheEnd(h, spam);
 }
 
-// beside the horn of glory platform's healer tiles, (46,22), (47,23) and (48,24)
-const SPAM_TILE = tile(46, 24);
+// the horn of glory platform's lure tiles, west to east, where healers following a player on the platform land
+const LURES = [tile(46, 22), tile(47, 23), tile(48, 24)];
+// the player waits and feeds from these, each beside two lure tiles, so it doesn't body block healers on their way down
+// (user)
+const CATCHES: readonly Catch[] = [
+  { at: tile(46, 23), lures: [LURES[0]!, LURES[1]!] },
+  { at: tile(47, 24), lures: [LURES[1]!, LURES[2]!] },
+];
+const SPAM_TILE = CATCHES[0]!.at;
 
 function spamGroup(h: HealerApi, { id }: HealerView): number {
   if (id === FORTY_TWO && h.time >= FORTY_TWO_FROM - TICK / 2) {

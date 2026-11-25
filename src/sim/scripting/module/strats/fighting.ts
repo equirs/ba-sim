@@ -12,7 +12,7 @@ import { chebyshev, sameTile } from "../core/tile";
 import { RUN_UP_WEST_START } from "../tiles";
 import { livingCombatNpc } from "./combat-npcs";
 import { heardStyle, styleReader } from "./heard-calls";
-import { bowFor } from "./venator";
+import { bowFor, venatorTarget } from "./venator";
 
 const CLAW_BUTTONS: Record<AttackStyle, number> = { accurate: 0, aggressive: 1, controlled: 2, defensive: 3 };
 const ARROW_FOR_CALL: Record<AttackStyle, ItemKind> = {
@@ -337,7 +337,7 @@ export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptStep
   const fresh = () => freshToTag(a, plan, tagged);
   while (!done()) {
     const toTag = fresh();
-    const npc = nextTarget(a, plan);
+    const npc = aimedAt(a, plan, nextTarget(a, plan));
     if (toTag !== undefined) {
       tagged.add(npcKey(toTag));
       yield* attackOnce(a, toTag, { loadout: () => bowFor(a, toTag) });
@@ -353,6 +353,15 @@ export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptStep
       yield* fightOne(a, npc, { ...fight, done: () => fight.done!() || fresh() !== undefined });
     }
   }
+}
+
+// a venator shot aims at the npc with the most hitpoints that it bounces to, the plan's other picks at the npc itself
+function aimedAt(a: PlayerApi, plan: FightPlan, npc: CombatNpcView | undefined): CombatNpcView | undefined {
+  const venator = (each: CombatNpcView) => (plan.loadout?.(each) ?? "bow") === "venator";
+  if (npc === undefined || !venator(npc)) {
+    return npc;
+  }
+  return venatorTarget(a, npc, (other) => !(plan.skip?.(other) ?? false) && venator(other));
 }
 
 function npcKey({ kind, id }: CombatNpcView): string {

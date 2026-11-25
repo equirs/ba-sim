@@ -20,6 +20,7 @@ export * from "./strats/shooting";
 export * from "./strats/wave-end";
 export * from "./strats/poison";
 export * from "./strats/moving";
+export * from "./strats/lure-catching";
 export * from "./strats/phasing";
 export * from "./strats/reserves";
 export * from "./strats/reg-healer";
