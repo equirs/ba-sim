@@ -5,12 +5,12 @@ import { presetWave } from "../sim/scripting/preset";
 import { play, sweep, type SweepResult } from "../sim/scripting/sweep";
 import { preset } from "./catalog";
 
-const options = { ...presetWave(preset("75s")), depth: 1, attackersPotted: true };
+const options = { ...presetWave(preset("Blue")), depth: 1, attackersPotted: true };
 const end = ({ allDeadTick }: SweepResult) => (allDeadTick === null ? null : waveSeconds(allDeadTick));
 const playMovements = (movements: string) => play(options, movements.split(" "));
 const noted = (result: SweepResult, label: string) => result.notes.some((note) => note.label === label);
 
-describe("75s wave 9", () => {
+describe("Blue wave 9", () => {
   it("kills every runner by 73.8 when they all go south", () => {
     expect(end(playMovements("s s s s s s s s s"))).toBeCloseTo(73.8);
   });
@@ -45,6 +45,7 @@ describe("75s wave 9", () => {
     expect(end(result)).toBeCloseTo(73.8);
   });
 
+  // the defender's script ends once the 30s, 36s and 42s it staggers on the platform are dead, at 78.0 here
   it("ends a failed wave when the trap breaks after the defender's script has ended", () => {
     const runnerMovements = "s s w s w w w w w".split(" ");
     const recording = recordWave(
@@ -52,7 +53,7 @@ describe("75s wave 9", () => {
       options,
     );
     expect(recording.allRunnersDead).toBe(false);
-    expect(waveSeconds(recording.ticks)).toBeCloseTo(76.2);
+    expect(waveSeconds(recording.ticks)).toBeCloseTo(78.0);
   });
 
   // the main stalls just before the 60.0 spawn check
@@ -61,6 +62,6 @@ describe("75s wave 9", () => {
     expect(results.flatMap((result) => result.notes).filter((note) => note.label.startsWith("seen"))).toEqual([]);
     const finished = results.filter((result) => result.allDeadTick !== null);
     expect(Math.max(...finished.map((result) => waveSeconds(result.spawnTicks[8]!)))).toBeCloseTo(54.0);
-    // the sweep takes about 2s alone, and passes the default 5s under the full suite's load
-  }, 15_000);
+    // the sweep takes about 9s alone, and about 20s under the full suite's load
+  }, 60_000);
 });

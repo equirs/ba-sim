@@ -63,3 +63,11 @@ export function heldAwayFrom(p: PlayerApi, { target }: HealerView, platform: Til
   const toPlatform = (at: Tile | null) => at !== null && chebyshev(at, platform) <= HELD_AWAY;
   return holder !== undefined && !toPlatform(holder.position) && !toPlatform(holder.destination);
 }
+
+/** Returns whether the healer is lured onto the collector, e.g. one it holds at the cannon. */
+export function onCollector(p: PlayerApi, { dying, target }: HealerView): boolean {
+  const collector = p.game.players("collector")[0];
+  return (
+    !dying && target?.kind === "player" && collector !== undefined && sameTile(target.position, collector.position)
+  );
+}

@@ -36,7 +36,7 @@ const RELURE_FOOD = 2;
 const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
 
 /**
- * The 75s wave 9 strat. The defender hides from the 18s and 24s healers, sets up trap food and stall food, and repairs
+ * The Blue wave 9 strat. The defender hides from the 18s and 24s healers, sets up trap food and stall food, and repairs
  * twice before leaving around 49.8 to relure healers, while a collector renders the runners. The last 5 runners eat the
  * stall food, then multikill on the trap food. Fails to kill every runner by 75.0 in about 1 in 700 waves, all when 5
  * or more runners go west.
@@ -110,7 +110,8 @@ function waitSpot(d: DefenderApi): Tile {
  */
 function* staggerLures(d: DefenderApi): ScriptSteps {
   let column = LURE_TILES[0]!.x;
-  for (;;) {
+  // once the 30s, 36s and 42s are dead, there's nothing left to stagger
+  while (d.game.healers.some(({ id, dying }) => RPS.includes(id) && !dying)) {
     const open = LURE_TILES.find(
       (lure) => !d.game.healers.some(({ position, dying }) => !dying && sameTile(position, lure)),
     );

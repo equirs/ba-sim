@@ -1,4 +1,5 @@
 import {
+  chebyshev,
   sameTile,
   teammateScript,
   tile,
@@ -71,10 +72,22 @@ export default teammateScript({
   *run(a) {
     // the 2a calls before taking arrows (user)
     a.keepCalling({ firstCall: "asap" });
-    const led = yield* fight(a);
+    let led = yield* fight(a);
     const hold = (done: () => boolean) => (led ? a.waitUntil(done, Infinity) : holdRenderSpot(a, done));
     yield* hold(() => (a.game.runner(LAST_RUNNER)?.freeMovements.length ?? 0) > 0);
     if (a.game.runner(LAST_RUNNER)?.freeMovements[0] !== "west") {
+      // a late rp lured onto the 2a still goes to the horn while the collector renders (user)
+      if (
+        !led &&
+        (yield* stopWhen(
+          () => lateLead(a),
+          holdRenderSpot(a, () => false),
+        ))
+      ) {
+        led = true;
+        a.chat(RP_ME_NEED_RENDER);
+        yield* leadToPlatform(a);
+      }
       yield* hold(() => false);
       return;
     }
@@ -114,7 +127,8 @@ function* fight(a: PlayerApi): ScriptSteps<boolean> {
     skip: (npc) => !onMain(a, npc),
     done: () => !a.game.combatNpcs.some((npc) => onMain(a, npc)),
   });
-  const leads = () => rpOnMe(a) !== undefined && a.time < WATCH_UNTIL && mayLeaveCannon(a, TWO_A_RENDER);
+  const leads = () =>
+    rpOnMe(a) !== undefined && mayLeaveCannon(a, TWO_A_RENDER) && (a.time < WATCH_UNTIL || lateLead(a));
   const lure = yield* stopWhen(leads, renderAndCleanUp(a));
   if (lure) {
     a.chat(RP_ME_NEED_RENDER);
@@ -190,6 +204,22 @@ const TO_PLATFORM = [tile(36, 23), tile(46, 18)];
 // onto the column of lure tile (47,23), once the main and defender stand on the platform (recording)
 const PLATFORM = tile(47, 18);
 const ONTO_COLUMN_AT = 58.8;
+
+// a close lure until then still gets led to the horn, while the collector renders by the cannon
+const LATE_WATCH_UNTIL = 66.0;
+const COLLECTOR_RENDER = tile(42, 33);
+// a late lure that far off takes too long to follow the 2a around the cannon, so the healer player feeds it there
+const CLOSE = 4;
+
+function lateLead(a: PlayerApi): boolean {
+  const collector = a.game.players("collector")[0];
+  const renders = (at: Tile | null) => at === null || chebyshev(at, COLLECTOR_RENDER) <= 2;
+  const collectorRenders = collector !== undefined && renders(collector.position) && renders(collector.destination);
+  const rp = rpOnMe(a);
+  return (
+    a.time < LATE_WATCH_UNTIL && collectorRenders && rp !== undefined && chebyshev(rp.position, a.me.position) <= CLOSE
+  );
+}
 
 function rpOnMe(a: PlayerApi): HealerView | undefined {
   return a.game.healers.find(
