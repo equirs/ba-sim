@@ -18,10 +18,8 @@ const CANNON_TURN_X = 38;
 // out of sight of the 24s healer spawn
 const CANNON_HIDING_TILE = tile(42, 31);
 const RELURE_TILE = tile(46, 38);
-// where the defender relures healers to, out of render distance of the runners
+// south of the horn of glory platform, where healers following the defender stop on (48,24)
 const HEALER_TRAPS = tile(48, 19);
-/** Where the collector stands to render the runners. */
-export const COLLECTOR_TILE = tile(40, 33);
 const RELURE_FOOD = 2;
 const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
 
@@ -32,8 +30,8 @@ const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
  * or more runners go west.
  */
 export default defenderScript({
-  id: "w9-75s",
-  name: "75s",
+  id: "w9-blue-def",
+  name: "W9 blue def",
   role: "defender",
   waves: [9],
   params: { stockClick: STOCK_CLICK },
@@ -48,6 +46,7 @@ export default defenderScript({
     yield* d.walkTo(NEXT_TO_TRAP);
     yield* repairAgain(d);
     yield* dropLastFood(d);
+    // the 30s, 36s and 42s following the defender stop on (48,24), where the healer player spams them (user)
     yield* d.walkTo(HEALER_TRAPS);
   },
 });

@@ -75,7 +75,7 @@ function eggDamage(hits: RunnerView["eggHits"], last: number): number {
  * leaves little to dismiss once the wave ends. Without an orb it reads the tablet twice, which can leave two up, so
  * it keeps one when the last death looks two ticks off. A check can't wait while penance are left to spawn, since it
  * spawns them too, and a call change breaks the interfaces. Any left up once every penance is dead are closed with
- * Escape.
+ * Escape, or the orb when two are up.
  */
 export function* holdWaveEndCheck(
   m: PlayerApi,
@@ -101,7 +101,9 @@ export function* holdWaveEndCheck(
     yield* clicks.length > 0 ? m.send(...clicks) : m.wait();
   }
   while (m.me.interfacesUp > 0) {
-    yield* m.send(m.clicks.closeInterface());
+    // the orb closes the open interface and then the one the queue opens behind it, in one tick
+    const orb = m.clicks.feel("locator-orb");
+    yield* m.send(...(m.me.interfacesUp > 1 && orb.length > 0 ? orb : [m.clicks.closeInterface()]));
   }
 }
 
@@ -117,8 +119,10 @@ function forceClicks(
     return up > 0 ? close : [];
   }
   if (dieWithin(1)) {
-    // the death breaks the one left up, unless another waits behind it
-    return up > 1 ? close : [];
+    // The death breaks the one left up, unless another waits behind it. Escape can't reach seconds still queued behind a
+    // stall, which the orb clears (recording: Feel on the cape stall's last tick ended on 75.0).
+    const orb = m.clicks.feel("locator-orb");
+    return up > 1 ? (orb.length > 0 ? orb : close) : [];
   }
   if (m.clicks.feel("locator-orb").length === 0 && dieWithin(2, drops)) {
     return up === 1 ? [] : loneHold(m, up);

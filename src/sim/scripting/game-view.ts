@@ -87,10 +87,11 @@ export class GameView implements BaSim.GameView {
     const { fighter, ranger } = this.#game.combat;
     const npcs = () => [...fighter.list, ...ranger.list];
     return this.#shared("combatNpcs", () =>
-      npcs().map(({ kind, id, position, steppedOn, hitpoints, dying, deadOn, stun, hits, spawnedOn }) => ({
+      npcs().map(({ kind, id, position, steppedOn, hitpoints, dying, deadOn, stun, hits, spawnedOn, target }) => ({
         kind,
         id,
         position,
+        target: this.#team.find(({ player }) => player === target)?.slot ?? null,
         moving: steppedOn === this.#game.ticks,
         hitpoints,
         dying,

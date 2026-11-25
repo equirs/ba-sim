@@ -1,0 +1,139 @@
+import { sameTile, teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import {
+  bowFor,
+  clawsBefore,
+  fightCombatNpcs,
+  holdWaveEndCheck,
+  spawnedFrom,
+  takeArrows,
+  type FightPlan,
+} from "ba-sim/strats";
+
+// west of the ranger spawn, headed for at once, so first call healers don't relure onto the main (user)
+const WEST_HOME = tile(16, 44);
+// the run-up's turn south, which reaches it soonest without the healer spawn's sight (recording)
+const RUN_UP_TURN = tile(26, 25);
+const FIRST_CALL_END = 30.6;
+// the healer player's call for Nuff's, when the first call's spare food goes on the 30s (user)
+const NUFF_CALL = "nuff";
+const NUFF_CLICK = 30.0;
+// Nuff's holds the call change until then at the latest
+const TELL_BY = 32.4;
+// the main claw specs the fighters that spawn then, the reserves (user)
+const SPECCED_SPAWNS = [42.0, 48.0];
+// the 2nd attacker cleans up a fighter still alive then (recording: the main left at 48.6)
+const LATEST_LEAVE = 51.0;
+const TO_CAVE = 41.4;
+const CAVE_SIDE = tile(23, 46);
+// the route to the horn of glory platform, as recorded, with the cooking cape worn from its second leg
+const TO_MIDDLE = [tile(28, 37), tile(32, 33)];
+const PLATFORM = tile(46, 20);
+// the note, tablet and cooking cape emote clicked then hold the call and spawn checks until 75.0 (recording)
+const CAPE_CLICK = 58.8;
+// the healer player's later end is read then, which the achievement cape's stall holds up to 79.2 (user)
+const LATE_CAPE_FROM = 58.2;
+const LATEST_CAPE = 59.4;
+// the achievement cape's stall ends this long after its click
+const ACHIEVEMENT_STALL = 19.8;
+const ON_TIME = 75.0;
+const TICK = 0.6;
+
+const specced = (npc: CombatNpcView) =>
+  npc.kind === "fighter" && SPECCED_SPAWNS.some((at) => spawnedFrom(npc, at) && !spawnedFrom(npc, at + 6));
+
+/**
+ * Wave 9 blue. Takes arrows and runs up the west side, killing fighters and helping with rangers, and studies Nuff's
+ * at 30.0 when the healer player calls for it, so the first call's spare food lands on the 30s. Claw specs the 42s and
+ * 48s fighters, then walks to the horn of glory platform, where it capes so the stall holds until the healer player's
+ * called end, 75.0 unless it calls later.
+ */
+export default teammateScript({
+  id: "w9-blue-main",
+  name: "W9 blue main",
+  role: "attacker",
+  waves: [9],
+  *run(m) {
+    m.keepCalling();
+    yield* fight(m);
+    for (const spot of TO_MIDDLE) {
+      yield* m.walkTo(spot);
+    }
+    yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(PLATFORM));
+    yield* cape(m);
+    yield* holdWaveEndCheck(m);
+  },
+});
+
+function* fight(m: PlayerApi): ScriptSteps {
+  const plan: FightPlan = {
+    prefer: "fighter",
+    loadout: (npc) => (specced(npc) ? "claws" : bowFor(m, npc)),
+    spec: specced,
+    specFirst: true,
+    ready: clawsBefore(m, SPECCED_SPAWNS),
+    home: WEST_HOME,
+  };
+  yield* takeArrows(m, RUN_UP_TURN);
+  yield* m.waitUntilOn(RUN_UP_TURN);
+  yield* m.startWalking(WEST_HOME);
+  const firstCall = { ...plan, chase: false, kiteTo: WEST_HOME };
+  yield* fightCombatNpcs(m, { ...firstCall, done: () => m.time >= NUFF_CLICK - 0.3 });
+  if (nuffCalled(m) && m.me.canStall("nuffs-study")) {
+    yield* m.stall("nuffs-study");
+    m.note("studied Nuff's");
+  }
+  yield* fightCombatNpcs(m, { ...firstCall, done: () => m.time >= FIRST_CALL_END });
+  // the collector needs the second egg call at once, in case it's blue
+  yield* m.waitUntil(() => m.toTell !== null || m.time >= TELL_BY);
+  if (m.toTell !== null) {
+    yield* m.send(m.clicks.tell(m.toTell));
+  }
+  // After its 48s claw spec, the main leaves all combat to the 2nd attacker (user). A spec on the way shows as its XP drop.
+  const specDone = () => {
+    const last = m.game.combatNpcs.find((npc) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_SPAWNS[1]!));
+    const hit = ({ target }: { target: { kind: string; id: number } | null }) =>
+      target?.kind === "fighter" && target.id === last?.id;
+    return last !== undefined && (last.dying || m.me.xpDrops.some(hit));
+  };
+  yield* fightCombatNpcs(m, { ...plan, done: () => m.time >= TO_CAVE });
+  // the reserve fighters spawn in the cave, so the main specs them from beside it (recording)
+  yield* fightCombatNpcs(m, { ...plan, home: CAVE_SIDE, done: () => specDone() || m.time >= LATEST_LEAVE });
+}
+
+// the last end the healer player typed in friends chat, e.g. "78"
+function calledEnd(m: PlayerApi): number | null {
+  const typed = m.chatMessages.filter(({ role, text }) => role === "healer" && /^\d+(\.\d)?$/.test(text)).at(-1);
+  return typed === undefined ? null : Number(typed.text);
+}
+
+/**
+ * Capes so the stall holds the call and spawn checks until the healer player's called end: the cooking cape with the
+ * note and tablet for 75.0, else the achievement cape, whose stall ends 19.8s after its click, up to 79.2 (user).
+ */
+function* cape(m: PlayerApi): ScriptSteps {
+  yield* m.waitUntilTime(LATE_CAPE_FROM);
+  const end = calledEnd(m);
+  const late = end !== null && end > ON_TIME && m.me.canStall("achievement-cape");
+  const click = late ? Math.min(Math.max(end - ACHIEVEMENT_STALL, LATE_CAPE_FROM), LATEST_CAPE) : CAPE_CLICK;
+  // a cape from off the platform lets healers bounce off the main, so it waits to stand there, until the last click that
+  // still holds 60.0 (user)
+  yield* m.waitUntil(
+    () => (m.time >= click - TICK / 2 && sameTile(m.me.position, PLATFORM)) || m.time >= LATEST_CAPE - TICK / 2,
+    Infinity,
+  );
+  if (!sameTile(m.me.position, PLATFORM)) {
+    m.note("caped off the platform");
+  }
+  if (late) {
+    m.note(`achievement cape for ${end}`);
+    yield* m.stall("achievement-cape");
+  } else {
+    // the tablet's second interface comes up after the stall and holds the check (W7 reg)
+    yield* m.send(...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"), m.clicks.capeEmote());
+  }
+  yield* m.waitUntil(() => m.me.idle, Infinity);
+}
+
+function nuffCalled(m: PlayerApi): boolean {
+  return m.chatMessages.some(({ role, text }) => role === "healer" && text.toLowerCase() === NUFF_CALL);
+}

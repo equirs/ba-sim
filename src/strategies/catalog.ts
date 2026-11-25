@@ -3,7 +3,6 @@ import type { ScriptInfo } from "../sim/scripting/script-info";
 import callerAttacker from "./caller-attacker";
 import callerCollector from "./caller-collector";
 import callerHealer from "./caller-healer";
-import collectorWaiting from "./collector-waiting";
 import standInAttacker from "./stand-in-attacker";
 import waveFiveOneOverstock from "./w5-1x-54s";
 import oneOverstockCollector from "./w5-1x-54s-collector";
@@ -54,9 +53,11 @@ import sixtySecondCollector from "./w6-60s-collector";
 import sixtySecondHealer from "./w6-60s-healer";
 import sixtySecondMain from "./w6-60s-main";
 import sixtySecondSecondAttacker from "./w6-60s-second-attacker";
-import { COLLECTOR_TILE } from "./w9-75s";
-import multiLastWestRunner from "./w9-2a-last-west";
-import waveNineSeventyFive from "./w9-75s";
+import blueNineTwo from "./w9-blue-2a";
+import blueNineColl from "./w9-blue-coll";
+import blueNineDef from "./w9-blue-def";
+import blueNineHealer from "./w9-blue-healer";
+import blueNineMain from "./w9-blue-main";
 import regSevenTwo from "./w7-reg-2a";
 import regSevenColl from "./w7-reg-coll";
 import regSevenDef from "./w7-reg-def";
@@ -204,15 +205,15 @@ export const PRESETS: readonly Preset[] = [
     },
   },
   {
-    name: "75s",
+    name: "Blue",
     wave: 9,
     scrollOrder: "AAHCD",
     seats: {
-      "main attacker": { script: standInAttacker },
-      collector: { script: collectorWaiting, params: { at: COLLECTOR_TILE } },
-      "2nd attacker": { script: multiLastWestRunner },
-      healer: { script: callerHealer },
-      defender: { script: waveNineSeventyFive },
+      "main attacker": { script: blueNineMain },
+      "2nd attacker": { script: blueNineTwo },
+      healer: { script: blueNineHealer },
+      collector: { script: blueNineColl },
+      defender: { script: blueNineDef },
     },
   },
   {

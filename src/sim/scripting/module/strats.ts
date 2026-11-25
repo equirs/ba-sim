@@ -34,3 +34,4 @@ export * from "./strats/heard-calls";
 export * from "./strats/rp-lures";
 export * from "./strats/cleanup";
 export * from "./strats/narnia";
+export * from "./strats/natural-ends";

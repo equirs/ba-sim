@@ -46,6 +46,8 @@ export interface CombatNpcView {
   /** The spawn order among its kind, from 1. */
   readonly id: number;
   readonly position: Tile;
+  /** The seat of the player it attacks, if any, as its facing shows in game. */
+  readonly target: Slot | null;
   /** Whether it stepped on the latest tick. */
   readonly moving: boolean;
   readonly hitpoints: number;

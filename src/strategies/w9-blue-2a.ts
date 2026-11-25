@@ -1,0 +1,147 @@
+import {
+  sameTile,
+  teammateScript,
+  tile,
+  type CombatNpcView,
+  type HealerView,
+  type PlayerApi,
+  type ScriptSteps,
+} from "ba-sim";
+import {
+  bowFor,
+  clawsBefore,
+  cleanUpFrom,
+  fightCombatNpcs,
+  ownHitsKill,
+  spawnedFrom,
+  stopWhen,
+  takeArrows,
+  type FightPlan,
+} from "ba-sim/strats";
+import { NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
+
+// west of the ranger spawn, headed for at once, so first call healers don't relure onto the 2a (user)
+const RANGER_HOME = tile(16, 45);
+// the run-up's turn south, which reaches it soonest without the healer spawn's sight (recording)
+const RUN_UP_TURN = tile(26, 25);
+const FIRST_CALL_END = 30.6;
+// the 2a claw specs the rangers that spawn then, the reserves (user)
+const SPECCED_SPAWNS = [42.0, 48.0];
+// the 2a leaves a ranger still alive then for its cleanup
+const LATEST_LEAVE = 51.0;
+// the 2a chases what's left from then, once the runners have their food
+const CHASE_FROM = 63.0;
+const LAST_RUNNER = 9;
+// west of the east cannon, which keeps the important healers out of sight, so the 2a doesn't pull an rp, and within
+// render distance of the runner spawn and the trap (user, recording)
+const RENDER_TILE = tile(37, 32);
+const TO_RENDER_TILE = [tile(23, 37), tile(24, 36), tile(26, 32), tile(36, 31), RENDER_TILE];
+// the 2a steps off the trap food then, for the last runner's multikill
+const STEP_OFF = 72.0;
+
+const specced = (npc: CombatNpcView) =>
+  npc.kind === "ranger" && SPECCED_SPAWNS.some((at) => spawnedFrom(npc, at) && !spawnedFrom(npc, at + 6));
+
+/**
+ * Wave 9 blue. Takes arrows and runs up the west side, killing rangers and helping with fighters, and claw specs the 42s
+ * and 48s rangers. Then renders the runners and cleans up every fighter and ranger left from west of the cannon, which
+ * keeps the important healers out of sight, so the collector can fetch them instead (user). Stands on the north-west trap food when the last runner goes west, and steps off at 72.0 to
+ * multikill it.
+ */
+export default teammateScript({
+  id: "w9-blue-2a",
+  name: "W9 blue 2a",
+  role: "attacker",
+  waves: [9],
+  *run(a) {
+    a.keepCalling();
+    yield* fight(a);
+    if ((yield* a.firstMovementOf(LAST_RUNNER)) !== "west") {
+      return;
+    }
+    yield* a.walkTo(NORTH_WEST_OF_TRAP);
+    a.note("2a holding the trap food");
+    yield* a.waitUntilTime(STEP_OFF);
+    yield* a.startWalking(tile(NORTH_WEST_OF_TRAP.x - 1, NORTH_WEST_OF_TRAP.y + 1));
+  },
+});
+
+function* fight(a: PlayerApi): ScriptSteps {
+  const plan: FightPlan = {
+    prefer: "ranger",
+    loadout: (npc) => (specced(npc) ? "claws" : bowFor(a, npc)),
+    spec: specced,
+    specFirst: true,
+    ready: clawsBefore(a, SPECCED_SPAWNS),
+    home: RANGER_HOME,
+  };
+  yield* takeArrows(a, RUN_UP_TURN);
+  yield* a.waitUntilOn(RUN_UP_TURN);
+  yield* a.startWalking(RANGER_HOME);
+  yield* fightCombatNpcs(a, { ...plan, chase: false, kiteTo: RANGER_HOME, done: () => a.time >= FIRST_CALL_END });
+  // the player leaves once its own hits in flight kill the last one (recording)
+  const lastRangerDead = () =>
+    a.game.combatNpcsToSpawn === 0 &&
+    !a.game.combatNpcs.some((npc) => npc.kind === "ranger" && !npc.dying && !ownHitsKill(a, npc));
+  yield* fightCombatNpcs(a, { ...plan, done: () => lastRangerDead() || a.time >= LATEST_LEAVE });
+  // the main leaves combat to the 2a after its 48s spec, so whatever attacks the main goes first (user)
+  yield* fightCombatNpcs(a, {
+    ...plan,
+    skip: (npc) => !onMain(a, npc),
+    done: () => !a.game.combatNpcs.some((npc) => onMain(a, npc)),
+  });
+  const lure = yield* stopWhen(() => rpOnMe(a) !== undefined && a.time < WATCH_UNTIL, renderAndCleanUp(a));
+  if (lure) {
+    yield* leadToPlatform(a);
+  }
+  // whatever is left gets chased down, or the wave can't end (user)
+  yield* fightCombatNpcs(a, {
+    ...plan,
+    done: () => a.game.combatNpcsToSpawn === 0 && a.game.combatNpcs.every(({ dying }) => dying),
+  });
+  yield* a.walkTo(lure ? PLATFORM : RENDER_TILE);
+}
+
+// renders the runners from west of the cannon and cleans up from there, as the collector may leave the cannon (user)
+function* renderAndCleanUp(a: PlayerApi): ScriptSteps {
+  for (const spot of TO_RENDER_TILE) {
+    yield* a.walkTo(spot);
+  }
+  yield* cleanUpFrom(a, RENDER_TILE, CHASE_FROM);
+  while (a.game.combatNpcsToSpawn > 0 && a.time < CHASE_FROM) {
+    yield* a.wait();
+    yield* cleanUpFrom(a, RENDER_TILE, CHASE_FROM);
+  }
+}
+
+function onMain(a: PlayerApi, { target, dying }: CombatNpcView): boolean {
+  const main = a.game.players("attacker").find(({ name }) => name === "main attacker");
+  return !dying && main !== undefined && target === main.slot;
+}
+
+// the healers the healer player rps after the restock, the 30s, 36s and 42s (user)
+const RPS = [5, 6, 7];
+// a lure later than this stays where it is, as the healer player's spam is on by then
+const WATCH_UNTIL = 57.0;
+// south of the horn of glory platform, where a healer following the 2a stops on (47,23), with the cannon's east side on
+// the way
+const TO_PLATFORM = [tile(40, 30), tile(46, 26)];
+const PLATFORM = tile(47, 19);
+
+function rpOnMe(a: PlayerApi): HealerView | undefined {
+  return a.game.healers.find(
+    ({ id, dying, target }) =>
+      RPS.includes(id) && !dying && target?.kind === "player" && sameTile(target.position, a.me.position),
+  );
+}
+
+/**
+ * Leads a 30s, 36s or 42s that lured onto the 2a on its way to render to the horn of glory platform, for the healer
+ * player's spam, while the collector renders the runners from the cannon (user).
+ */
+function* leadToPlatform(a: PlayerApi): ScriptSteps {
+  a.note(`led the ${rpOnMe(a)?.id} to the platform`);
+  for (const spot of [...TO_PLATFORM, PLATFORM]) {
+    yield* a.walkTo(spot);
+  }
+}
