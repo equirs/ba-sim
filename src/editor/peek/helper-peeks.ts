@@ -7,7 +7,7 @@ import { statementAt, type StatementBlock } from "../progress/statement-tree";
 import { calledScope, scopedTrace, SCRIPT_SCOPE, type Lines, type TraceScope } from "../progress/trace-scope";
 import type { EditorParts } from "../script-editor";
 import { scriptAnalysis } from "../worker/script-analysis";
-import { PeekZone } from "./peek-zone";
+import { PeekZone, type PeekHeights } from "./peek-zone";
 
 /** A "ba-sim" definition shown in the peek. */
 interface PeekView {
@@ -40,6 +40,7 @@ export class HelperPeeks {
   constructor(
     private readonly parts: EditorParts,
     private readonly progress: LineProgress,
+    private readonly heights: PeekHeights,
   ) {
     const { monaco, editor } = parts;
     monaco.editor.registerEditorOpener({ openCodeEditor: (source, resource, at) => this.goTo(source, resource, at) });
@@ -108,7 +109,7 @@ export class HelperPeeks {
       this.path.push(view);
     } else {
       this.remove();
-      this.peek = new PeekZone(this.parts.monaco, this.parts.editor, from);
+      this.peek = new PeekZone(this.parts.monaco, this.parts.editor, from, this.heights);
       this.peek.editor.addCommand(this.parts.monaco.KeyCode.Escape, () => this.close());
       this.marks = this.peek.editor.createDecorationsCollection();
       this.path = [view];
@@ -154,6 +155,7 @@ export class HelperPeeks {
         return text("span", "helper-peek__name", step.name);
       }
       const back = text("button", "helper-peek__crumb", step.name);
+      back.title = moduleFileOf(step.model.uri) ?? "";
       back.addEventListener("click", () => {
         this.path = this.path.slice(0, i + 1);
         this.showView();
@@ -163,10 +165,11 @@ export class HelperPeeks {
     const parts = crumbs.flatMap((crumb, i) =>
       i === 0 ? [crumb] : [text("span", "helper-peek__separator", "›"), crumb],
     );
+    const file = text("span", "helper-peek__file", moduleFileOf(view.model.uri) ?? "");
     const close = text("button", "helper-peek__close", "✕");
     close.title = "Close (Escape)";
     close.addEventListener("click", () => this.close());
-    peek.header.replaceChildren(...parts, close);
+    peek.header.replaceChildren(...parts, file, close);
   }
 
   private render(): void {

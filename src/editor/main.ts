@@ -14,6 +14,7 @@ import { ScriptModels } from "./script-models";
 import { ScriptFiles } from "./script-files";
 import { ScriptSaver } from "./script-saver";
 import { HelperPeeks } from "./peek/helper-peeks";
+import { storedPeekHeights } from "./peek/peek-zone";
 import { LineProgress } from "./progress/line-progress";
 import { TileHighlighter } from "./tiles/tile-highlighter";
 
@@ -40,7 +41,7 @@ const saver = new ScriptSaver(
 
 const progress = new LineProgress({ monaco, editor, models }, () => scriptEditor.selection);
 scriptEditor.onShow(() => void progress.refresh());
-new HelperPeeks({ monaco, editor, models }, progress);
+new HelperPeeks({ monaco, editor, models }, progress, storedPeekHeights(storage));
 
 // the game window saves scripts, picks and settings too
 scriptStore.watch(() => void library.reload());

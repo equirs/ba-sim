@@ -138,10 +138,22 @@
   background: rgba(255, 152, 31, 0.12);
 }
 
-/* a "ba-sim" helper's code under the call that opened it */
+/* a "ba-sim" helper's code under the call that opened it, tinted and edged apart from the script around it */
 .helper-peek {
-  border-top: 1px solid var(--panel-border);
-  border-bottom: 1px solid var(--panel-border);
+  border-top: 1px solid rgba(255, 152, 31, 0.35);
+  border-bottom: 1px solid rgba(255, 152, 31, 0.35);
+}
+
+.helper-peek__body {
+  box-sizing: border-box;
+  border-left: 3px solid rgba(255, 152, 31, 0.45);
+}
+
+/* Monaco's theme applies to every editor, so the peek's own colors override its variables */
+.helper-peek .monaco-editor {
+  --vscode-editor-background: #211c15;
+  --vscode-editorGutter-background: #211c15;
+  --vscode-editor-lineHighlightBackground: #342d23;
 }
 
 .helper-peek__header {
@@ -168,6 +180,23 @@
 .helper-peek__crumb:hover,
 .helper-peek__close:hover {
   color: var(--text);
+}
+
+/* drags the peek's height, 5px as peek-zone.ts counts it */
+.helper-peek__grip {
+  height: 5px;
+  background: var(--panel);
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.helper-peek__grip:hover {
+  background: var(--panel-border);
+}
+
+.helper-peek__file {
+  margin-left: 6px;
+  color: var(--muted);
 }
 
 .helper-peek__separator {
