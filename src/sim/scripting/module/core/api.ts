@@ -483,6 +483,18 @@ export interface PlayerApi {
    */
   keepCalling(options?: { readonly firstCall?: "role" | "asap" }): void;
   /**
+   * Stops calling until {@link PlayerApi.keepCalling} again, e.g. a collector who picks up an egg on the call change and
+   * calls on the way to load it.
+   *
+   * @example
+   * ```ts
+   * d.holdCalls();
+   * yield* d.waitUntilTime(31.8);
+   * d.keepCalling();
+   * ```
+   */
+  holdCalls(): void;
+  /**
    * Records that the script reached a point, with the last finished tick, for sweep reports.
    *
    * @example

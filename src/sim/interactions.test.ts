@@ -121,6 +121,20 @@ describe("food", () => {
     expect(game.defender.animation).toEqual({ kind: "reach", tick: 3 });
   });
 
+  it("can't be reached diagonally after an emote stall", () => {
+    const { game, input } = testGame();
+    game.ground.add({ kind: "worms", tile: tile(34, 17), good: false });
+    input.push({ type: "emote" });
+    game.tick();
+    input.push({ type: "interact", target: { kind: "ground-item", tile: tile(34, 17), item: "worms" } });
+    for (let i = 0; i < 4; i++) {
+      game.tick();
+    }
+    expect(game.defender.inventory.count("worms")).toBe(0);
+    expect(game.defender.position).toEqual(tile(33, 16));
+    expect(game.messages.at(-1)).toMatchObject({ text: "I can't reach that!", to: game.defender });
+  });
+
   it("is dropped with the walk to it by an emote", () => {
     const { game, input } = testGame();
     const food = tile(34, 18);

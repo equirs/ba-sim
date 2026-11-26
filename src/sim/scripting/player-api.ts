@@ -111,6 +111,10 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     this.#firstCall = firstCall;
   }
 
+  holdCalls(): void {
+    this.#calling = false;
+  }
+
   /** Returns whether the seat must make the wave's first call before its script's next clicks go out. */
   get holdsForFirstCall(): boolean {
     return this.#calling && holdsForFirstCall(this.#game, this.#player, this.#role);

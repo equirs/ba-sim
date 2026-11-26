@@ -20,7 +20,7 @@ import { isPoisonFood, type ItemKind } from "./items";
 import { findPath, pathToClosest } from "./pathing";
 import type { Player } from "./player";
 import { canReach, reachActor, tilesAroundObject, tilesNextTo, type Actor } from "./reach";
-import { chebyshev, sameTile, tile, type Tile } from "./tile";
+import { sameTile, tile, type Tile } from "./tile";
 import { closeDestroyConfirm } from "./destroy-confirm";
 
 /** The client's reply to using an item on something with no use for it. */
@@ -173,7 +173,12 @@ export function interactionActor(game: Game, target: Target): Actor | null {
 // returns whether the player can operate the target this tick, once in range and past the arrive delay
 function readyToOperate(game: Game, player: Player, target: Placed): boolean {
   if (!inRange(game, player, target)) {
-    if (player.destination === null) {
+    // a pickup after an emote stall from anywhere but beside the item doesn't walk on, as seen in game (user)
+    const stalledPickup = target.kind === "ground-item" && player.stalledLastTick;
+    if (stalledPickup) {
+      player.stop();
+    }
+    if (stalledPickup || player.destination === null) {
       player.interaction = null;
       game.message("I can't reach that!", player);
     }
@@ -219,10 +224,15 @@ function inRange(game: Game, player: Player, target: Placed): boolean {
   if (sameTile(player.position, target.tile)) {
     return true;
   }
-  // a pickup that waited out an emote stall lands from an adjacent tile, which defenders use to avoid stepping on food
+  // a pickup that waited out an emote stall lands from a tile beside the item, not diagonal to it (user), which defenders
+  // use to avoid stepping on food
+  return player.stalledLastTick && besideItem(game, player, target.tile);
+}
+
+function besideItem(game: Game, player: Player, item: Tile): boolean {
   const { x, y } = player.position;
-  const adjacent = chebyshev(player.position, target.tile) === 1;
-  return player.stalledLastTick && adjacent && game.map.canStep(player.position, target.tile.x - x, target.tile.y - y);
+  const beside = Math.abs(item.x - x) + Math.abs(item.y - y) === 1;
+  return beside && game.map.canStep(player.position, item.x - x, item.y - y);
 }
 
 /** Returns the tile a target stands on, which for a bigger object is its south-west corner's. */

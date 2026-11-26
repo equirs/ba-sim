@@ -34,6 +34,7 @@ export const PLAYER_MEMBERS = {
   hearCall: "step",
   note: "act",
   keepCalling: "act",
+  holdCalls: "act",
   chatMessages: "get",
   chat: "act",
   mark: "act",
