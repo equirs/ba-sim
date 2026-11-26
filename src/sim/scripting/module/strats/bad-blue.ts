@@ -1,10 +1,11 @@
-import type { EggColor, HealerView, PlayerApi, ScriptSteps } from "../core/api";
+import type { EggColor, HealerView, PlayerApi, ScriptSteps, Tile } from "../core/api";
 import { sameTile, tile } from "../core/tile";
 import { EAST_LAUNCHER } from "../tiles";
 import { healersOut } from "./wave-end";
 import { launcherTarget } from "./cannon-cues";
-import { outlivesPoison } from "./poison";
 import { followsMe } from "./natural-ends";
+import { stepOffRunnerPaths } from "./moving";
+import { keepOffDefender, keepOffDefendersTile } from "./phasing";
 
 // W9 bad blue: neither of the first two egg calls is blue, or the blue makes no zombie. The 8th healer spawns, so the
 // team brings healers to the east cannon instead of the horn, the 12s dies before the 66.0 spawn check, and the wave
@@ -34,7 +35,7 @@ const PULL_WAIT = 8;
 // whether the healer lured onto the player would stop north of the cannon, where the reds meant for the 8th hit it
 function inTheEighthsWay(p: PlayerApi, healer: HealerView): boolean {
   const eighth = healer.id === p.game.healersTotal;
-  return !healer.dying && !healer.zombie && !eighth && followsMe(p, healer) && healer.position.y >= NORTH_OF_CANNON;
+  return !healer.zombie && !eighth && followsMe(p, healer) && northOfCannon(healer);
 }
 
 /**
@@ -45,27 +46,56 @@ export function* toTheLauncherStand(p: PlayerApi): ScriptSteps {
   const inTheWay = () => p.game.healers.some((healer) => inTheEighthsWay(p, healer));
   if (inTheWay()) {
     p.note("pulls healers east");
-    yield* p.walkTo(EAST_PULL);
+    yield* walkGuarded(p, EAST_PULL);
     const until = p.game.tick + PULL_WAIT;
-    yield* p.waitUntil(() => !inTheWay() || p.game.tick >= until);
+    // the player leaves as they come down to the cannon's north-east corner, a tick ahead of reacting, so they stop
+    // on the east side (43,33) rather than follow into the pocket (user)
+    const coming = () =>
+      p.game.healers.some((healer) => inTheEighthsWay(p, healer) && healer.position.y > NORTH_OF_CANNON);
+    yield* p.waitUntil(() => !coming() || p.game.tick >= until);
   }
-  yield* p.walkTo(LAUNCHER_STAND);
+  yield* walkGuarded(p, LAUNCHER_STAND);
 }
 
-/** Holds the launcher stand until the time, pulling healers that come onto the player north of the cannon east again. */
+// the most ticks a guarded walk takes
+const WALK_LIMIT = 60;
+
+/**
+ * Walks to the tile around the runners' ways, and for a teammate also around the defender's tile, e.g. on the run back
+ * from the trap spot to the launcher, since a bumped runner or a phased defender loses runners (user).
+ */
+export function* walkGuarded(p: PlayerApi, to: Tile): ScriptSteps {
+  const defender = p.game.players("defender").some(({ slot }) => slot === p.me.slot);
+  if (!p.game.players("collector").some(({ slot }) => slot === p.me.slot)) {
+    yield* p.walkTo(to);
+    return;
+  }
+  const arrived = () => sameTile(p.me.position, to) && p.me.destination === null;
+  for (let tick = 0; tick < WALK_LIMIT && !arrived(); tick++) {
+    const walk = defender ? p.clicks.walk(to) : keepOffDefendersTile(p, keepOffDefender(p, p.clicks.walk(to)));
+    yield* stepOffRunnerPaths(p, walk.type === "walk" ? walk.target : to, { plan: true });
+  }
+}
+
+/**
+ * Holds the launcher stand until the time or the main's cape, pulling healers that come onto the player north of the
+ * cannon east again.
+ */
 export function* holdTheStand(p: PlayerApi, until: number): ScriptSteps {
+  const over = () => p.time >= until || capeStarted(p);
   for (;;) {
-    const done = () => p.time >= until || p.game.healers.some((healer) => inTheEighthsWay(p, healer));
-    yield* p.waitUntil(done, Infinity);
-    if (p.time >= until) {
+    yield* p.waitUntil(() => over() || p.game.healers.some((healer) => inTheEighthsWay(p, healer)), Infinity);
+    if (over()) {
       return;
     }
     yield* toTheLauncherStand(p);
   }
 }
 
-/** The main capes once the 8th healer spawns at 66.0, and the reds fire during its stall. */
+/** The main capes once the 8th healer spawns, at 66.0 or a check sooner, and the reds fire during its stall. */
 export const CAPE_FROM = 66.6;
+/** The shooters stop holding the stand then, to open the launcher's menu ahead of the cape. */
+export const OPEN_LAUNCHER_AT = CAPE_FROM - 1.2;
 /** The end the reds aim for, 84.0 (tick 140). */
 export const BAD_BLUE_END = 140;
 
@@ -83,26 +113,64 @@ export function mainOn(p: PlayerApi, tiles: readonly { x: number; y: number }[])
 
 const DAMAGING_EGGS: readonly EggColor[] = ["red", "green"];
 
+// a click sent now lands during the main's stall, which holds the egg count, so shots then cost no eggs
+function stalled(p: PlayerApi): boolean {
+  return (p.game.stallEndsOn ?? 0) > p.game.tick + 1;
+}
+
+// whether the main's cape, which waits for the 8th healer, has started its stall
+function capeStarted(p: PlayerApi): boolean {
+  return lastHealerOut(p) && stalled(p);
+}
+
+function healersLeft(p: PlayerApi): boolean {
+  return p.game.healers.some(({ dying }) => !dying);
+}
+
 /**
- * Fires the loaded eggs at the healer nearest the east launcher during the main's cape stall, which no shot can break
- * (recordings: from 67.2), while that healer's poison won't kill it by the goal tick. With the other healers pulled off
- * the cannon's north side, that's the 8th once it comes (user). A shot during the forcing after the stall would break
- * the interface holding the wave end check.
+ * Opens the launcher's menu and keeps it open, then fires the loaded eggs from the first tick of the main's next stall
+ * from the cape on, once the 8th is out (user). Each goes at the healer nearest the east launcher: with the other
+ * healers pulled off the cannon's north side, that's the 8th once it comes (user). A shot during the forcing after the stall would break the interface holding the wave end check.
  */
-export function* shootDuringCape(p: PlayerApi, goal: number): ScriptSteps {
+export function* shootDuringCape(p: PlayerApi): ScriptSteps {
   const loaded = () => DAMAGING_EGGS.find((color) => p.game.eggsLoaded(color) > 0);
-  // a shot clicked now fires next tick
-  const stalled = () => (p.game.stallEndsOn ?? 0) > p.game.tick + 1;
-  yield* p.waitUntil(() => p.time >= CAPE_FROM && stalled(), Infinity);
+  while (!capeStarted(p) && healersLeft(p)) {
+    yield* !p.me.launcherOpen && p.me.idle ? p.send(p.clicks.openLauncher(EAST_LAUNCHER)) : p.wait();
+  }
   for (;;) {
     const color = loaded();
-    const living = p.game.healers.some(({ dying }) => !dying);
-    if (color === undefined || !living || !stalled()) {
+    if (color === undefined || !healersLeft(p) || !stalled(p)) {
       return;
     }
-    // an egg on a healer that dies by the goal anyway is wasted
-    const target = launcherTarget(p, EAST_LAUNCHER);
-    const needs = target !== undefined && outlivesPoison(target, p.game.tick, goal);
-    yield* needs ? p.shoot(EAST_LAUNCHER, color, "healer") : p.wait();
+    // the stall holds the count, so every shot is free, even at a healer dying soon anyway
+    yield* launcherTarget(p, EAST_LAUNCHER) === undefined ? p.wait() : p.shoot(EAST_LAUNCHER, color, "healer");
   }
+}
+
+/** Fires during each of the main's stalls from the cape on, e.g. a herblore cape after a reload, until the healers die. */
+export function* shootDuringCapes(p: PlayerApi): ScriptSteps {
+  while (healersLeft(p)) {
+    yield* shootDuringCape(p);
+    yield* p.waitUntil(() => !stalled(p) || !healersLeft(p), Infinity);
+  }
+}
+
+// A wave looks really bad after the cooking cape with a healer but the 8th still on this much HP, or the 8th on this
+// much. Fit to 40 sims: it flags 14 of the 17 waves that end past 94.0, and 3 that end by 93.0.
+const BAD_HEALER_HP = 15;
+const BAD_EIGHTH_HP = 70;
+
+/**
+ * Returns whether the wave looks about to end after the main's cape, rather than really bad, so it needs no reload and
+ * no second cape (user). The healer player's spam kills the rest soon, which their poison alone doesn't show.
+ */
+export function endsSoon(p: PlayerApi): boolean {
+  const eighth = p.game.healersTotal;
+  const bad = ({ id, hitpoints }: HealerView) => hitpoints >= (id === eighth ? BAD_EIGHTH_HP : BAD_HEALER_HP);
+  return !p.game.healers.some((healer) => !healer.dying && !healer.zombie && bad(healer));
+}
+
+/** Returns whether the living healer stops north of the cannon, e.g. lured onto a player south of it. */
+export function northOfCannon(healer: HealerView): boolean {
+  return !healer.dying && healer.position.y >= NORTH_OF_CANNON;
 }

@@ -1,8 +1,16 @@
 import type { HealerApi, HealerView, PoisonFood, ScriptSteps } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
 import { HEALER_DISPENSER } from "../tiles";
-import { deadlinePassed, feedNear, feedOnceOut, foodsOwed, healerNear, landAtOrAfter } from "./blue-feeding";
-import { destroyOtherFood, lastFreshSpawnClick, leaveForFreshSpawn } from "./healers";
+import {
+  deadlinePassed,
+  deadlineTime,
+  feedNear,
+  feedOnceOut,
+  foodsOwed,
+  healerNear,
+  landAtOrAfter,
+} from "./blue-feeding";
+import { destroyOtherFood, lastFreshSpawnClick, leaveForFreshSpawn, type Deadline } from "./healers";
 import { stepOffRunnerPaths } from "./moving";
 import { followsMe, rpOnTheWay, spamEnd, spamToTheEnd, type Spam } from "./natural-ends";
 import { eachTick } from "./each-tick";
@@ -22,6 +30,10 @@ const TWELVE_RP = 33.0;
 const EIGHTEEN_RP = 36.0;
 // the 12s dies before this spawn check, which brings out the 8th healer (user)
 const EIGHTH_SPAWN = 66.0;
+// the 12s's first rp of the second call lands before its poison ticks a 2, which is by then, and its second on or after
+// 36.0 (user)
+const TWELVE_FIRST_RP_BY = 45.0;
+const TWELVE_SECOND_RP_FROM = 36.0;
 // the latest the healer player leaves for the restock (recording 3: 48.6)
 const LEAVE_BY = 49.2;
 const FAR_REACH = 8;
@@ -75,14 +87,17 @@ function* feedBadSecondCall(h: HealerApi, tracker: PoisonTracker): ScriptSteps<P
   yield* feedOnceOut(h, THIRTY, foodsOwed(h, THIRTY, 1), lastFreshSpawnClick(30.0) + TICK);
   yield* landAtOrAfter(h, TWELVE_RP);
   const toThirtySix = () => leaveForFreshSpawn(h, THIRTY_SIX, 36.0);
+  // foods owed count the whole wave's: the first call's 1, then the first rp, as the second lands from 36.0
   yield* feedNear(h, TWELVE, { foods: foodsOwed(h, TWELVE, 2), deadline: toThirtySix, reach: FAR_REACH });
   yield* feedOnceOut(h, THIRTY_SIX, foodsOwed(h, THIRTY_SIX, 1), lastFreshSpawnClick(36.0));
   yield* landAtOrAfter(h, EIGHTEEN_RP);
   const toFortyTwo = () => leaveForFreshSpawn(h, FORTY_TWO, 42.0);
   yield* feedNear(h, EIGHTEEN, { foods: foodsOwed(h, EIGHTEEN, 3), deadline: toFortyTwo, reach: FAR_REACH });
-  yield* feedOnceOut(h, FORTY_TWO, foodsOwed(h, FORTY_TWO, 1), LEAVE_BY);
   const needs = twelveNeeds(h, tracker);
-  yield* killTwelveForTheEighth(h, call, needs);
+  // the player fetches the 12s for its rps before the 42s's spawn, and after if it must (user)
+  yield* rpTwelve(h, call, needs, toFortyTwo);
+  yield* feedOnceOut(h, FORTY_TWO, foodsOwed(h, FORTY_TWO, 1), LEAVE_BY);
+  yield* rpTwelve(h, call, needs, LEAVE_BY);
   // the 66.0 spawn beats the 24s's rp when the food runs short (user)
   const twelve = livingTwelve(h);
   const forTwelve = twelve !== undefined && !needs.dies(twelve) ? 1 : 0;
@@ -129,17 +144,26 @@ function livingTwelve(h: HealerApi): HealerView | undefined {
   return h.game.healers.find(({ id, dying }) => id === TWELVE && !dying);
 }
 
-/** Feeds the 12s for the 8th's spawn while it stays near, until the player leaves (user's code: its second rp). */
-function* killTwelveForTheEighth(h: HealerApi, call: PoisonFood, needs: TwelveNeeds): ScriptSteps {
+/**
+ * Feeds the 12s its first rp of the second call by 45.0, walking to it if out of reach, then from 36.0 more rps while
+ * it stays near, until its poison kills it before the 66.0 check (user).
+ */
+function* rpTwelve(h: HealerApi, call: PoisonFood, needs: TwelveNeeds, deadline: Deadline): ScriptSteps {
   for (;;) {
     const twelve = livingTwelve(h);
+    const firstRp = foodsOwed(h, TWELVE, 2) > 0;
+    const by = firstRp ? Math.min(deadlineTime(deadline), TWELVE_FIRST_RP_BY) : deadline;
     const near = healerNear(h, TWELVE, FAR_REACH);
-    if (twelve === undefined || needs.dies(twelve) || !near || h.me.count(call) === 0 || deadlinePassed(h, LEAVE_BY)) {
+    // the player only fetches the 12s for its first rp
+    const done = !firstRp && (!near || needs.dies(twelve!));
+    if (twelve === undefined || h.me.count(call) === 0 || deadlinePassed(h, by) || done) {
       return;
     }
     const tick = h.game.tick;
-    if (needs.foodNow(twelve)) {
-      yield* feedNear(h, TWELVE, { foods: 1, deadline: LEAVE_BY, reach: FAR_REACH });
+    if (!near) {
+      yield* stepOffRunnerPaths(h, twelve.position, { plan: true });
+    } else if (twelveFeedNow(h, twelve, needs)) {
+      yield* feedNear(h, TWELVE, { foods: 1, deadline: by, reach: FAR_REACH });
     }
     // a feed that can't start returns at once
     if (h.game.tick === tick) {
@@ -207,13 +231,27 @@ function* toTheDispenser(h: HealerApi, second: PoisonFood, needs: TwelveNeeds): 
       yield* loseAggro(h);
       continue;
     }
-    // a 12s still short of its food for the 8th's spawn gets it on the way (recording 1: at 45.6)
-    const twelve = livingTwelve(h);
-    const feeds = twelve !== undefined && !needs.dies(twelve) && needs.foodNow(twelve) && h.me.count(second) > 0;
-    yield* feeds && healerNear(h, TWELVE, ON_THE_WAY)
+    yield* twelveOnTheWay(h, second, needs)
       ? feedNear(h, TWELVE, { foods: 1, deadline: Infinity, reach: ON_THE_WAY })
       : stepOffRunnerPaths(h, around ? restockStep(h) : HEALER_DISPENSER, { plan: true });
   }
+}
+
+// whether a 12s still short of its food for the 8th's spawn gets it on the way (recording 1: at 45.6)
+function twelveOnTheWay(h: HealerApi, second: PoisonFood, needs: TwelveNeeds): boolean {
+  const twelve = livingTwelve(h);
+  const short = twelve !== undefined && !needs.dies(twelve) && needs.foodNow(twelve);
+  return short && h.me.count(second) > 0 && healerNear(h, TWELVE, ON_THE_WAY);
+}
+
+// whether the 12s takes a food now: its first rp, or from 36.0 one more it needs for the 8th's spawn
+function twelveFeedNow(h: HealerApi, twelve: HealerView, needs: TwelveNeeds): boolean {
+  return foodsOwed(h, TWELVE, 2) > 0 || (landsFrom(h, TWELVE_SECOND_RP_FROM) && needs.foodNow(twelve));
+}
+
+// whether a food clicked now lands at or after the time, a tick after the click
+function landsFrom(h: HealerApi, seconds: number): boolean {
+  return h.time + TICK >= seconds - TICK / 2;
 }
 
 /**

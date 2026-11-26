@@ -10,12 +10,11 @@ import {
 } from "ba-sim";
 import {
   badBlue,
-  BAD_BLUE_END,
-  CAPE_FROM,
+  OPEN_LAUNCHER_AT,
   hideFromHealerSpawn,
   holdsUpHealer,
   holdTheStand,
-  shootDuringCape,
+  shootDuringCapes,
   STOCK_CLICK,
   toTheLauncherStand,
 } from "ba-sim/strats";
@@ -87,8 +86,8 @@ const TO_LAUNCHER = tile(45, 28);
 function* toTheLauncher(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(TO_LAUNCHER);
   yield* toTheLauncherStand(d);
-  yield* holdTheStand(d, CAPE_FROM);
-  yield* shootDuringCape(d, BAD_BLUE_END);
+  yield* holdTheStand(d, OPEN_LAUNCHER_AT);
+  yield* shootDuringCapes(d);
   yield* d.waitUntil(() => d.game.runnersLeft === 0 && d.game.runners.every(({ dying }) => dying), Infinity);
 }
 

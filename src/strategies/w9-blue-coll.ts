@@ -1,11 +1,7 @@
 import { chebyshev, sameTile, teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   badBlue,
-  BAD_BLUE_END,
-  CAPE_FROM,
-  holdTheStand,
-  shootDuringCape,
-  toTheLauncherStand,
+  playBadBlueColl,
   deathTick,
   eachTick,
   heardEgg,
@@ -141,7 +137,7 @@ function* play(c: PlayerApi, tracker: PoisonTracker, chat: EggChat): ScriptSteps
   }
   const noBlue = firstEgg !== "blue-egg" && heardEgg(c) !== null && heardEgg(c) !== "blue-egg";
   if (noBlue || badBlue(c)) {
-    yield* toTheLauncher(c);
+    yield* playBadBlueColl(c);
     return;
   }
   if (c.me.bagEggs + c.me.count("blue-egg") === 0) {
@@ -187,7 +183,7 @@ function* renderAndLead(c: PlayerApi): ScriptSteps {
   yield* c.walkTo(RENDER_TILE);
   yield* c.waitUntil(() => c.time >= LEAD_UNTIL || leads() || badBlue(c));
   if (badBlue(c)) {
-    yield* toTheLauncher(c);
+    yield* playBadBlueColl(c);
     return;
   }
   const rp = rpOnMe();
@@ -203,20 +199,6 @@ function* renderAndLead(c: PlayerApi): ScriptSteps {
   }
   yield* c.waitUntilTime(ONTO_COLUMN_AT);
   yield* c.walkTo(PLATFORM);
-}
-
-/**
- * Bad blue (user): loads the first call's eggs, renders from beside the east launcher so healers lured onto the
- * collector gather at the cannon, and fires the eggs at healers during the main's cape.
- */
-function* toTheLauncher(c: PlayerApi): ScriptSteps {
-  if (c.me.bagEggs > 0) {
-    yield* c.send(c.clicks.loadHopper(EAST_HOPPER));
-    yield* c.waitUntil(() => c.me.bagEggs === 0);
-  }
-  yield* toTheLauncherStand(c);
-  yield* holdTheStand(c, CAPE_FROM);
-  yield* shootDuringCape(c, BAD_BLUE_END);
 }
 
 // the latest a blue taken in the second call still reaches the 6s's death
@@ -278,9 +260,14 @@ function* waitForSecondBlue(c: PlayerApi, firstEgg: CalledEgg): ScriptSteps {
   c.keepCalling();
 }
 
-// zombie hands each egg of the kind that lies west beside the collector, starting by the time, and never steps out
+// the eggs of the first call the collector zombie hands from any side, in case no blue comes (user: "try to get 2 reds")
+const FIRST_CALL_EGGS = 2;
+
+// zombie hands each egg of the kind that lies west beside the collector, or on any side until it holds 2, starting by
+// the time, and never steps out
 function* zombieHandWest(c: PlayerApi, kind: CalledEgg, startBy: () => number): ScriptSteps {
-  const west = () => groundEggs(c, kind).find((at) => at.x < c.me.position.x && besideMe(c, at));
+  const few = () => c.me.bagEggs + c.me.count(kind) < FIRST_CALL_EGGS;
+  const west = () => groundEggs(c, kind).find((at) => (few() || at.x < c.me.position.x) && besideMe(c, at));
   while (c.time <= startBy() + TICK / 2) {
     const spot = west();
     if (spot === undefined || !c.me.idle) {

@@ -1,6 +1,6 @@
 import type { Command, HealerView, PlayerApi, Role, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
-import { DISTRACTION_FOOD, NORTH_OF_TRAP } from "../tiles";
+import { DISTRACTION_FOOD, EAST_TRAP, NORTH_OF_TRAP } from "../tiles";
 
 const ROLES: readonly Role[] = ["attacker", "collector", "healer", "defender"];
 
@@ -213,6 +213,25 @@ function detour(
       )
       .sort((a, b) => cost(a) - cost(b))[0];
   return (target === undefined ? undefined : best(besideOf(target.nextPosition))) ?? best(waypointsAround(kept));
+}
+
+// how far from the east trap a defender's tile is one runners pass, where a phase lets them through
+const BY_THE_TRAP = 2;
+
+/**
+ * Returns the walk, unless it would take the player through the tile the defender stands on or walks to by the trap
+ * with runners left (e.g. east of it on a run past), which would phase them (user). It then goes by the waypoint around
+ * that tile that leaves the least way to go, or stops where it stands without one. Elsewhere, e.g. on the launcher
+ * stand, teammates share the defender's tile.
+ */
+export function keepOffDefendersTile(p: PlayerApi, command: Command): Command {
+  const [defender] = p.game.players("defender");
+  const kept = defender === undefined ? null : (defender.destination ?? defender.position);
+  const byTheTrap = kept !== null && p.game.runnersLeft > 0 && chebyshev(kept, EAST_TRAP) <= BY_THE_TRAP;
+  if (kept === null || !byTheTrap || !crosses(p, [command], kept)) {
+    return command;
+  }
+  return p.clicks.walk(detour(p, command, { kept, held: [kept] }) ?? p.me.position);
 }
 
 // the most ticks a walk around the defender takes before it gives up

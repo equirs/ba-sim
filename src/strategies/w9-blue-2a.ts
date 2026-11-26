@@ -11,11 +11,10 @@ import {
 } from "ba-sim";
 import {
   badBlue,
-  BAD_BLUE_END,
-  CAPE_FROM,
+  OPEN_LAUNCHER_AT,
   holdTheStand,
   mainOn,
-  shootDuringCape,
+  shootDuringCapes,
   toTheLauncherStand,
   bowFor,
   clawsBefore,
@@ -280,6 +279,6 @@ function* standByTheLauncher(a: PlayerApi): ScriptSteps {
     }
   }
   yield* toTheLauncherStand(a);
-  yield* holdTheStand(a, CAPE_FROM);
-  yield* shootDuringCape(a, BAD_BLUE_END);
+  yield* holdTheStand(a, OPEN_LAUNCHER_AT);
+  yield* shootDuringCapes(a);
 }

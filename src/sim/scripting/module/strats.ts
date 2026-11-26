@@ -40,3 +40,4 @@ export * from "./strats/cannon-render";
 export * from "./strats/blue-feeding";
 export * from "./strats/bad-blue";
 export * from "./strats/bad-blue-healer";
+export * from "./strats/bad-blue-coll";

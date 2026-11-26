@@ -10,6 +10,8 @@ import {
 import {
   badBlue,
   lastHealerOut,
+  CAPE_FROM,
+  endsSoon,
   bowFor,
   clawsBefore,
   fightCombatNpcs,
@@ -201,11 +203,43 @@ function* capeAfterTheEighth(m: PlayerApi): ScriptSteps {
   const takesTheEighth = !healerOnMe(m, RPS);
   m.note(takesTheEighth ? "main takes the 8th" : "main holds its rps");
   yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(takesTheEighth ? EIGHTH_LURE : RP_HOLD));
-  yield* m.waitUntil(() => lastHealerOut(m), Infinity);
+  // the cape holds the checks for an 84.0-87.0 end, so a sooner 8th still waits for it, and the step south-west goes
+  // on the 66.0 spawn, a tick ahead of the cape (recording 1)
+  yield* m.waitUntil(() => lastHealerOut(m) && m.time >= CAPE_FROM - TICK, Infinity);
   if (takesTheEighth) {
-    yield* m.walkTo(EIGHTH_CAPE);
+    yield* m.send(m.clicks.walk(EIGHTH_CAPE));
   }
+  yield* m.waitUntilTime(CAPE_FROM);
   yield* m.send(...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"), m.clicks.capeEmote());
+  yield* m.waitUntil(() => m.me.idle, Infinity);
+  yield* herbloreAfterReload(m);
+}
+
+// the ticks the main gives the collector to reload once the cooking cape's stall ends
+const RELOAD_WAIT = 4;
+
+/**
+ * Bad blue, a wave not about to end (user): once the collector reloads the cannon after the cooking cape, capes again
+ * with the short herblore cape, whose stall dupes the reloaded reds and takes the wave a little past 90.0.
+ */
+function* herbloreAfterReload(m: PlayerApi): ScriptSteps {
+  // the collector only reloads when the wave looks really bad, so the main holds the check at once otherwise
+  if (!m.me.canStall("herblore-cape") || endsSoon(m)) {
+    return;
+  }
+  // the stall's shots leave the count once it ends, so a reload shows after that
+  yield* m.waitUntil(() => (m.game.stallEndsOn ?? 0) <= m.game.tick, Infinity);
+  const reloaded = yield* m.waitUntil(() => m.game.eggsLoaded("red") > 0, RELOAD_WAIT);
+  if (!reloaded) {
+    return;
+  }
+  m.note("herblore cape after the reload");
+  yield* m.send(
+    ...m.clicks.wield("herblore-cape"),
+    ...m.clicks.read("scrawled-note"),
+    ...m.clicks.read("stone-tablet"),
+    m.clicks.capeEmote(),
+  );
   yield* m.waitUntil(() => m.me.idle, Infinity);
 }
 
