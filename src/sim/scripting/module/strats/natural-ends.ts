@@ -48,13 +48,16 @@ export interface Spam {
   readonly catches?: readonly Catch[];
   /** The most foods in a row the estimate gives a healer, 12 by default. A fresh healer can need more (e.g. W9's 8th). */
   readonly mostFoods?: number;
+  /** Damage the healer takes on the tick besides poison, e.g. from reds fired during a stall. None by default. */
+  readonly eggDamage?: (healer: HealerView, tick: number) => number;
 }
 
 // the healer's death on its counted poison after the foods, one a tick from the tick after `from` (now by default)
 function deathAfter(p: PlayerApi, spam: Spam, healer: HealerView, { foods, from = p.game.tick }: Feeding): number {
   spam.tracker.update(p.game.tick, p.game.healers);
   const fedOn = Array.from({ length: foods }, (_, i) => from + 1 + i);
-  return deathTick(spam.tracker.estimate(healer), p.game.tick, (tick) => regenOn(healer, tick), fedOn);
+  const damage = (tick: number) => regenOn(healer, tick) + (spam.eggDamage?.(healer, tick) ?? 0);
+  return deathTick(spam.tracker.estimate(healer), p.game.tick, damage, fedOn);
 }
 
 interface Feeding {

@@ -77,6 +77,11 @@ export function* walkGuarded(p: PlayerApi, to: Tile): ScriptSteps {
   }
 }
 
+/** Returns whether a healer lured onto the player stops north of the cannon, where the reds meant for the 8th hit it. */
+export function pullNeeded(p: PlayerApi): boolean {
+  return p.game.healers.some((healer) => inTheEighthsWay(p, healer));
+}
+
 /**
  * Holds the launcher stand until the time or the main's cape, pulling healers that come onto the player north of the
  * cannon east again.
@@ -84,7 +89,7 @@ export function* walkGuarded(p: PlayerApi, to: Tile): ScriptSteps {
 export function* holdTheStand(p: PlayerApi, until: number): ScriptSteps {
   const over = () => p.time >= until || capeStarted(p);
   for (;;) {
-    yield* p.waitUntil(() => over() || p.game.healers.some((healer) => inTheEighthsWay(p, healer)), Infinity);
+    yield* p.waitUntil(() => over() || pullNeeded(p), Infinity);
     if (over()) {
       return;
     }

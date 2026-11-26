@@ -57,7 +57,7 @@ export function* playBadBlue(h: HealerApi, tracker: PoisonTracker): ScriptSteps 
   h.note("bad blue");
   const second = yield* feedBadSecondCall(h, tracker);
   yield* restockOnCallChange(h, second, twelveNeeds(h, tracker));
-  const spam = cannonSpam(tracker);
+  const spam = cannonSpam(h, tracker);
   // a healer that followed the player to the dispenser, or lies on the way back, gets fed on the way (user)
   yield* rpOnTheWay(h, spam, { to: CREVICE, until: Infinity });
   yield* eachTick(() => aimForSoonestEnd(h, spam), spamToTheEnd(h, spam));
@@ -271,9 +271,25 @@ function* restockOnCallChange(h: HealerApi, second: PoisonFood, needs: TwelveNee
   yield* h.stockPoison();
 }
 
-function cannonSpam(tracker: PoisonTracker): Spam {
+// the reds the 3 shooters fire through the cape's stall, a red of 3 each every 5 ticks, as damage a tick on the 8th once
+// it stops north of the cannon, where it's nearest the launcher (recordings). Half of what the shots could do fit the
+// sims best.
+const STALL_RED_DAMAGE = 0.9;
+const EIGHTH_STOP = tile(42, 36);
+
+// the stall's reds on the 8th, from when it walks up to its stop, a tile a tick, until the stall ends
+function stallReds(h: HealerApi): (healer: HealerView, tick: number) => number {
+  return (healer, tick) => {
+    const stallEnd = h.game.stallEndsOn ?? 0;
+    const arrives = h.game.tick + chebyshev(healer.position, EIGHTH_STOP);
+    return healer.id === h.game.healersTotal && tick >= arrives && tick < stallEnd ? STALL_RED_DAMAGE : 0;
+  };
+}
+
+function cannonSpam(h: HealerApi, tracker: PoisonTracker): Spam {
   return {
     tracker,
+    eggDamage: stallReds(h),
     goal: GOAL_END,
     best: GOAL_END,
     // every healer has a reserve to bring out until the 8th, which the 12s's death brings

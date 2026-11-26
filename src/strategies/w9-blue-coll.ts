@@ -260,13 +260,15 @@ function* waitForSecondBlue(c: PlayerApi, firstEgg: CalledEgg): ScriptSteps {
   c.keepCalling();
 }
 
-// the eggs of the first call the collector zombie hands from any side, in case no blue comes (user: "try to get 2 reds")
+// the reds of a red first call the collector zombie hands from any side, in case no blue comes (user: "try to get 2
+// reds")
 const FIRST_CALL_EGGS = 2;
 
 // zombie hands each egg of the kind that lies west beside the collector, or on any side until it holds 2, starting by
 // the time, and never steps out
 function* zombieHandWest(c: PlayerApi, kind: CalledEgg, startBy: () => number): ScriptSteps {
-  const few = () => c.me.bagEggs + c.me.count(kind) < FIRST_CALL_EGGS;
+  // greens can wait, since the collector always takes reds in a red second call (user)
+  const few = () => kind === "red-egg" && c.me.bagEggs + c.me.count(kind) < FIRST_CALL_EGGS;
   const west = () => groundEggs(c, kind).find((at) => (few() || at.x < c.me.position.x) && besideMe(c, at));
   while (c.time <= startBy() + TICK / 2) {
     const spot = west();
