@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../sim/schedule";
 import { play, sweep } from "../sim/scripting/sweep";
 import { scriptOf } from "../sim/scripting/script-info";
-import tordontDoubleTen from "./w10-tordont-dbl";
-import tordontRegTen from "./w10-tordont-reg";
+import tordontDoubleTen from "./w10-x-def";
+import tordontRegTen from "./w10-reg-def";
 
 const options = { wave: 10, scripts: { defender: scriptOf(tordontRegTen) }, depth: 1 };
 
-describe("Tordont reg 10", () => {
+describe("W10 Reg", () => {
   const results = sweep(options);
 
   it("kills every runner at 63.0 whatever their first movements", () => {
@@ -33,7 +33,7 @@ describe("Tordont reg 10", () => {
   });
 });
 
-describe("Tordont dbl 10", () => {
+describe("W10 X", () => {
   const dblOptions = { wave: 10, scripts: { defender: scriptOf(tordontDoubleTen) }, depth: 1 };
   const results = sweep(dblOptions);
 

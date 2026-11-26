@@ -1,4 +1,4 @@
-import type { DefenderApi, Food, ScriptSteps, SecondsParam, Tile } from "../core/api";
+import type { DefenderApi, Food, ScriptSteps, Tile } from "../core/api";
 import { tile } from "../core/tile";
 import { EAST_TRAP, HENKE_MAINSTACK, WEST_LOGS, NORTH_OF_TRAP, TRAIL } from "../tiles";
 import { hideFromHealerSpawn } from "./healers";
@@ -13,13 +13,6 @@ export const PICKUP_FOOD_TILE = tile(44, 36);
 /** The earliest stock click after calling for the healer, which has the food in the inventory at 2.4. */
 export const PERFECT_STOCK_CLICK = 0.6;
 
-export const STOCK_CLICK: SecondsParam = { kind: "seconds", label: "Stock click", default: PERFECT_STOCK_CLICK };
-
-export interface MidStart {
-  readonly stockClick: number;
-  readonly mainstackFood: number;
-}
-
 /**
  * Plays the mid start, which runs up the middle of the arena while the collector lures the 6s healer. Stocks after
  * calling, drops food on the way to the logs, hiding from the 12s healer by them, and the Henke mainstack. Then drops
@@ -28,15 +21,11 @@ export interface MidStart {
  *
  * @example
  * ```ts
- * const trapFood = yield* midStart(d, { stockClick: PERFECT_STOCK_CLICK, mainstackFood: 3 }, () => null);
+ * const trapFood = yield* midStart(d, 3, () => null);
  * ```
  */
-export function* midStart(
-  d: DefenderApi,
-  { stockClick, mainstackFood }: MidStart,
-  afterLure: () => Tile | null,
-): ScriptSteps<Food> {
-  yield* d.waitUntilTime(stockClick);
+export function* midStart(d: DefenderApi, mainstackFood: number, afterLure: () => Tile | null): ScriptSteps<Food> {
+  yield* d.waitUntilTime(PERFECT_STOCK_CLICK);
   yield* d.stock();
   yield* dropOnTheWayToLogs(d);
   yield* d.take(WEST_LOGS, "logs");

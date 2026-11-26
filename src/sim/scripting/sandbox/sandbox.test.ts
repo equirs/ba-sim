@@ -212,7 +212,7 @@ describe("sandbox", () => {
   it.each([
     ["w5-cape-def", 5],
     ["w6-60s", 6],
-    ["w10-tordont-reg", 10],
+    ["w10-reg-def", 10],
   ] as const)("plays a copy of %s, helpers and all, as the built-in script does", async (id, wave) => {
     const builtIn = SCRIPTS.find((info) => info.id === id)!;
     const copy = (await builtInSource(id)).replace(`id: "${id}"`, `id: "copy"`);

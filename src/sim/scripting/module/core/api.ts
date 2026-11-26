@@ -873,17 +873,18 @@ interface ScriptInfoBase<P extends Params> {
    *
    * @example
    * ```ts
-   * import { defenderScript } from "ba-sim";
+   * import { defenderScript, tile } from "ba-sim";
    *
    * export default defenderScript({
    *   id: "my-defender",
    *   name: "My defender",
    *   role: "defender",
    *   waves: [1],
-   *   params: { stockClick: { kind: "seconds", label: "Stock click", default: 0.6 } },
-   *   *run(d, { stockClick }) {
-   *     yield* d.waitUntilTime(stockClick);
+   *   params: { mainstack: { kind: "tile", label: "Mainstack", default: tile(36, 40) } },
+   *   *run(d, { mainstack }) {
    *     yield* d.stock();
+   *     yield* d.walkTo(mainstack);
+   *     yield* d.drop(3);
    *   },
    * });
    * ```

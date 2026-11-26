@@ -24,14 +24,14 @@ const SIXTY_SECOND = 7;
 const LAST_LATE_LURE = 84.0;
 
 /**
- * The Tordont reg 10 strat. Food north-west of the trap kills the first runner, and food in a loop west of the trap
+ * The W10 Reg strat. Food north-west of the trap kills the first runner, and food in a loop west of the trap
  * stacks up the other five. Once the loop runs out they all walk to the food south of the trap and die together at
  * 63.0. Meanwhile the defender keeps the healers that target them north of the trap, then brings them and the 60s
  * healer to the west cannon, and shoots during the main's stall.
  */
 export default defenderScript({
-  id: "w10-tordont-reg",
-  name: "Tordont reg",
+  id: "w10-reg-def",
+  name: "W10 reg def",
   role: "defender",
   waves: [10],
   *run(d) {

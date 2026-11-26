@@ -75,7 +75,8 @@ describe("cape wave 5", () => {
   it("has the collector wait east of the trap, then move up to (46,41): at 19.8 for a swap, else at 23.4", () => {
     const check = (seed: number, movements: string[], moveUp: number) => {
       const tiles: Tile[] = [];
-      play({ ...cape, depth: 1, seed, attackersPotted: true }, movements, (game) => {
+      const fortyFive = { ...presetWave(CAPE, { params: { healer: { fortyFive: true } } }), attackersPotted: true };
+      play({ ...fortyFive, depth: 1, seed }, movements, (game) => {
         tiles.push(game.participants.find(({ role }) => role === "collector")!.player.position);
       });
       const arrival = tiles.findIndex((at) => sameTile(at, EAST_OF_TRAP));
@@ -97,8 +98,13 @@ describe("cape wave 5", () => {
 
 describe("the cape's healer and main", () => {
   // the user's recordings, with potted attackers so the last fighters and rangers die by 45.0
-  function recorded(seed: number, movements: string[], easy = false) {
-    const options = { ...presetWave(CAPE, { params: { healer: { easy } } }), depth: 1, seed, attackersPotted: true };
+  function recorded(seed: number, movements: string[], fortyFive = true) {
+    const options = {
+      ...presetWave(CAPE, { params: { healer: { fortyFive } } }),
+      depth: 1,
+      seed,
+      attackersPotted: true,
+    };
     const typedBy: Record<string, string[]> = {};
     const result = play(options, movements, (game) => {
       for (const { tick, from, channel, text } of game.messages) {
@@ -176,14 +182,14 @@ describe("the cape's healer and main", () => {
   });
 
   it("ends the wave at 48.0 with the 48 code, as the main forces the check on the healer's call", () => {
-    const result = recorded(1794794312840, ["w", "s", "s", "s", "s"], true);
+    const result = recorded(1794794312840, ["w", "s", "s", "s", "s"], false);
     expect(result.typed).toContain("39.6 48");
     expect(result.waveEndTick).toBe(waveTick(48.0));
   });
 });
 
-describe("the 1x 54s", () => {
-  const options = { ...presetWave(preset("1x 54s")), depth: 1, maxTicks: 220, attackersPotted: true };
+describe("W5 No X", () => {
+  const options = { ...presetWave(preset("No X", 5)), depth: 1, maxTicks: 220, attackersPotted: true };
   // the seed and movements of the recording this came from
   const recorded = { ...options, seed: 1793843797913 };
 

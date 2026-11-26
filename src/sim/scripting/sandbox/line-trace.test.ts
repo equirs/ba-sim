@@ -69,9 +69,9 @@ describe("line traces", () => {
     ["natively", (id: string) => loadBuiltInScript(id)],
     ["in the sandbox", async (id: string) => sandbox.script(await builtInSource(id))],
   ])("trace a built-in through helpers that call helpers, %s", async (_, load) => {
-    const source = await builtInSource("w10-tordont-dbl");
+    const source = await builtInSource("w10-x-def");
     const call = { file: null, line: source.split("\n").findIndex((text) => text.includes("stackInLoop(d,")) + 1 };
-    const trace = traceOf(await load("w10-tordont-dbl"));
+    const trace = traceOf(await load("w10-x-def"));
     expect(trace.waits.map((wait) => wait.frames)).toContainEqual([
       call,
       helperLine("strats/tordont.ts", "hideFromHealerSpawn(d, 12.0)"),

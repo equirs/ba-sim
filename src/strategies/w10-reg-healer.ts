@@ -109,12 +109,12 @@ function* feedThirdCall(h: HealerApi): ScriptSteps {
 }
 
 /**
- * The healer's half of Tordont reg 10, with the code 2 - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5 - 1 // 0/1 - 3 - 7.
+ * The healer's half of W10 Reg, with the code 2 - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5 - 1 // 0/1 - 3 - 7.
  * It alchs the horn before stocking, which leaves room for 14 of the last call's food after the restock.
  */
 export default healerScript({
-  id: "w10-tordont-reg-healer",
-  name: "Tordont reg healer",
+  id: "w10-reg-healer",
+  name: "W10 reg healer",
   role: "healer",
   waves: [10],
   *run(h) {

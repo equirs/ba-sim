@@ -1,5 +1,5 @@
 import { defenderScript, sameTile, tile, type DefenderApi, type Food, type ScriptSteps } from "ba-sim";
-import { midStart, PERFECT_STOCK_CLICK, PICKUP_FOOD_TILE } from "ba-sim/strats";
+import { midStart, PICKUP_FOOD_TILE } from "ba-sim/strats";
 import {
   EAST_OF_TRAP,
   EAST_TRAP,
@@ -29,11 +29,7 @@ export default defenderScript({
   waves: [5],
   *run(d) {
     d.keepCalling();
-    const pickupFood = yield* midStart(
-      d,
-      { stockClick: PERFECT_STOCK_CLICK, mainstackFood: MAINSTACK_FOOD },
-      () => EMOTE_TILE,
-    );
+    const pickupFood = yield* midStart(d, MAINSTACK_FOOD, () => EMOTE_TILE);
     yield* pickUpFood(d, pickupFood);
     const { lastWentWest, firstCall, missing } = yield* holdTrapFood(d);
     // a free movement ends by the cycle start, so a blocked west runner is a tile short by now

@@ -127,7 +127,7 @@ function* stockForFortyEight(h: HealerApi): ScriptSteps {
   yield* h.waitUntilTime(4.8);
 }
 
-function* fortyFive(h: HealerApi, play: CodePlay): ScriptSteps {
+function* playFortyFive(h: HealerApi, play: CodePlay): ScriptSteps {
   let swap = false;
   yield* eachTick(() => (swap ||= twelveOnMe(h)), playCode(h, play, FIRST_FOODS));
   if (swap) {
@@ -138,7 +138,7 @@ function* fortyFive(h: HealerApi, play: CodePlay): ScriptSteps {
   callWaveEnd(h, play, []);
 }
 
-function* fortyEight(h: HealerApi, play: CodePlay): ScriptSteps {
+function* playFortyEight(h: HealerApi, play: CodePlay): ScriptSteps {
   yield* playCode(h, play, EASY_FIRST_CALL);
   yield* h.waitUntilTime(CAPE_END);
   callWaveEnd(h, play, EASY_SECOND_CALL);
@@ -156,17 +156,17 @@ export default healerScript({
   name: "Cape",
   role: "healer",
   waves: [5],
-  params: { easy: { kind: "toggle", label: "48 code", default: false } },
-  *run(h, { easy }) {
+  params: { fortyFive: { kind: "toggle", label: "45 code", default: false } },
+  *run(h, { fortyFive }) {
     h.keepCalling();
     // the healer heads for the dispenser at once and calls on the way (user)
     yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-    yield* easy ? stockForFortyEight(h) : stockForFortyFive(h);
+    yield* fortyFive ? stockForFortyFive(h) : stockForFortyEight(h);
     yield* h.send(h.clicks.walk(BY_TRAP));
-    const end = Math.round((easy ? EASY_END : FORTY_FIVE_END) / TICK);
+    const end = Math.round((fortyFive ? FORTY_FIVE_END : EASY_END) / TICK);
     const play: CodePlay = { foods: new Map(), end, tracker: poisonTracker(), hold: () => holdSpot(h) };
     const count = () => play.tracker.update(h.game.tick, h.game.healers);
-    yield* eachTick(count, easy ? fortyEight(h, play) : fortyFive(h, play));
+    yield* eachTick(count, fortyFive ? playFortyFive(h, play) : playFortyEight(h, play));
     // a healer left standing between a runner and the trap food holds it off the food
     yield* waitOffRunnerPaths(h, () => h.game.runnersLeft === 0);
   },

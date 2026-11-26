@@ -14,8 +14,8 @@ import {
   hideFromHealerSpawn,
   holdsUpHealer,
   holdTheStand,
+  PERFECT_STOCK_CLICK,
   shootDuringCapes,
-  STOCK_CLICK,
   toTheLauncherStand,
 } from "ba-sim/strats";
 import {
@@ -55,10 +55,9 @@ export default defenderScript({
   name: "W9 blue def",
   role: "defender",
   waves: [9],
-  params: { stockClick: STOCK_CLICK },
-  *run(d, { stockClick }) {
+  *run(d) {
     d.keepCalling();
-    yield* setUpAndRepair(d, stockClick);
+    yield* setUpAndRepair(d);
     yield* restockTrapFood(d);
     // the POV's drop click on the north food
     yield* d.waitUntilTime(41.4);
@@ -155,8 +154,8 @@ function* staggerLures(d: DefenderApi): ScriptSteps {
 }
 
 // stocks, sets up food, hides from the 18s and 24s healers, relures and repairs the trap
-function* setUpAndRepair(d: DefenderApi, stockClick: number): ScriptSteps {
-  yield* d.waitUntilTime(stockClick);
+function* setUpAndRepair(d: DefenderApi): ScriptSteps {
+  yield* d.waitUntilTime(PERFECT_STOCK_CLICK);
   yield* d.stock();
   yield* setUpFood(d);
   yield* takeLogs(d);

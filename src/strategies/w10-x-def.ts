@@ -5,13 +5,13 @@ import { NORTH_WEST_OF_TRAP, SOUTH_EAST_OF_TRAP, WEST_CANNON } from "ba-sim/tile
 const TRAP_FOOD = 5;
 
 /**
- * The Tordont dbl 10 strat, for when the healer double overstocks. It stacks the runners like the reg strat, but
+ * The W10 X strat, for when the healer double overstocks. It stacks the runners like the reg strat, but
  * leaves the loop early so the stack dies together at 49.8 on food south-east of the trap. The defender hides from
  * the 12s, 42s and 48s healers and lures the 54s healer to the west cannon.
  */
 export default defenderScript({
-  id: "w10-tordont-dbl",
-  name: "Tordont dbl",
+  id: "w10-x-def",
+  name: "W10 X def",
   role: "defender",
   waves: [10],
   *run(d) {

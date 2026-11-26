@@ -4,11 +4,11 @@ import callerAttacker from "./caller-attacker";
 import callerCollector from "./caller-collector";
 import callerHealer from "./caller-healer";
 import standInAttacker from "./stand-in-attacker";
-import waveFiveOneOverstock from "./w5-1x-54s";
-import oneOverstockCollector from "./w5-1x-54s-collector";
-import oneOverstockMain from "./w5-1x-54s-main";
-import oneOverstockSecondAttacker from "./w5-1x-54s-2a";
-import oneOverstockHealer from "./w5-1x-54s-healer";
+import waveFiveOneOverstock from "./w5-no-x-def";
+import oneOverstockCollector from "./w5-no-x-coll";
+import oneOverstockMain from "./w5-no-x-main";
+import oneOverstockSecondAttacker from "./w5-no-x-2a";
+import oneOverstockHealer from "./w5-no-x-healer";
 import w1SecondAttacker from "./w1-2a";
 import w1Coll from "./w1-coll";
 import w1Healer from "./w1-healer";
@@ -63,12 +63,12 @@ import regSevenColl from "./w7-reg-coll";
 import regSevenDef from "./w7-reg-def";
 import regSevenHealer from "./w7-reg-healer";
 import regSevenMain from "./w7-reg-main";
-import tordontDoubleTen from "./w10-tordont-dbl";
-import tordontRegTen from "./w10-tordont-reg";
-import tordontRegCollector from "./w10-tordont-reg-collector";
-import tordontRegHealer from "./w10-tordont-reg-healer";
-import tordontRegMain from "./w10-tordont-reg-main";
-import tordontRegSecondAttacker from "./w10-tordont-reg-second-attacker";
+import tordontDoubleTen from "./w10-x-def";
+import tordontRegTen from "./w10-reg-def";
+import tordontRegCollector from "./w10-reg-coll";
+import tordontRegHealer from "./w10-reg-healer";
+import tordontRegMain from "./w10-reg-main";
+import tordontRegSecondAttacker from "./w10-reg-2a";
 
 /** The presets the UI can play, by wave, then from the easiest (slowest) strat to the hardest. */
 export const PRESETS: readonly Preset[] = [
@@ -145,7 +145,7 @@ export const PRESETS: readonly Preset[] = [
     },
   },
   {
-    name: "1x 54s",
+    name: "No X",
     wave: 5,
     scrollOrder: "AAHCD",
     seats: {
@@ -217,7 +217,7 @@ export const PRESETS: readonly Preset[] = [
     },
   },
   {
-    name: "Tordont reg",
+    name: "Reg",
     wave: 10,
     scrollOrder: "AAHCD",
     seats: {
@@ -229,7 +229,7 @@ export const PRESETS: readonly Preset[] = [
     },
   },
   {
-    name: "Tordont dbl",
+    name: "X",
     wave: 10,
     scrollOrder: "AAHCD",
     seats: {

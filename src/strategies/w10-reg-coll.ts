@@ -101,8 +101,8 @@ function* shootExcessReds(c: PlayerApi): ScriptSteps {
  * shoots the spare ones at the healers brought to the cannon. During the main's stall it dupes reds.
  */
 export default teammateScript({
-  id: "w10-tordont-reg-collector",
-  name: "Tordont reg collector",
+  id: "w10-reg-coll",
+  name: "W10 reg coll",
   role: "collector",
   waves: [10],
   *run(c) {

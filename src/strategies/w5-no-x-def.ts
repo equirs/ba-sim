@@ -58,14 +58,14 @@ const THIRTY_SIX_SECOND = 5;
 const FIFTY_ONE_REDS = 2;
 
 /**
- * The defender's half of the 1x 54s, an east start for teaching. The mid start cape strat is strictly better, but harder
+ * The defender's half of W5 No X, an east start for teaching. The mid start cape strat is strictly better, but harder
  * to execute. They dip east to lose the 18s healer without waiting for its residual path to clear, then hold the trap
  * food. A fake multi at 36.0 or a multikill later frees them to go to the egg launcher, which also lures the 36s healer,
  * and they shoot reds as it arrives.
  */
 export default defenderScript({
-  id: "w5-1x-54s",
-  name: "1x 54s",
+  id: "w5-no-x-def",
+  name: "W5 no X def",
   role: "defender",
   waves: [5],
   *run(d) {

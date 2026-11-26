@@ -53,8 +53,8 @@ function heardFiftyOne(m: PlayerApi): boolean {
  * range. On a "51p" call it max capes at 45.6 and holds the check with forcing items until the last death.
  */
 export default teammateScript({
-  id: "w5-1x-54s-main",
-  name: "1x 54s main",
+  id: "w5-no-x-main",
+  name: "W5 no X main",
   role: "attacker",
   waves: [5],
   *run(m) {

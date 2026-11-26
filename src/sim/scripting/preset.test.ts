@@ -42,18 +42,14 @@ describe("presets", () => {
   });
 
   it("play chosen parameters over the defaults", () => {
-    const fiftySeven = preset("57s", 6);
-    const options = { ...OPTIONS, wave: 6 };
-    const perfect = recordWave(options, presetWave(fiftySeven));
-    const late = recordWave(options, presetWave(fiftySeven, { params: { defender: { stockClick: 1.8 } } }));
-    // the first click other than the horn's call is the stock, whose default 0.6 waits a tick for the call
-    const firstClick = (recording: typeof perfect) =>
-      Math.min(
-        ...[...recordedCommands(recording, "defender")]
-          .filter(([, commands]) => commands.some((command) => command.type !== "tell"))
-          .map(([tick]) => tick),
+    const standard = preset("Standard", 1);
+    const options = { ...OPTIONS, wave: 1 };
+    // an idle collector only calls with the horn
+    const clicks = (recording: ReturnType<typeof recordWave>) =>
+      [...recordedCommands(recording, "collector")].some(([, commands]) =>
+        commands.some((command) => command.type !== "tell"),
       );
-    expect(firstClick(perfect)).toBe(3);
-    expect(firstClick(late)).toBe(4);
+    expect(clicks(recordWave(options, presetWave(standard)))).toBe(true);
+    expect(clicks(recordWave(options, presetWave(standard, { params: { collector: { idle: true } } })))).toBe(false);
   });
 });

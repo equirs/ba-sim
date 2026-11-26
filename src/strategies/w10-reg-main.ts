@@ -174,8 +174,8 @@ function fightersDone(m: PlayerApi): boolean {
  * the last healer is out and the call changes, it picks a stall that dupes red eggs until about when the healers die.
  */
 export default teammateScript({
-  id: "w10-tordont-reg-main",
-  name: "Tordont reg main",
+  id: "w10-reg-main",
+  name: "W10 reg main",
   role: "attacker",
   waves: [10],
   *run(m) {

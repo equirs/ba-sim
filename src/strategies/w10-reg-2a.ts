@@ -20,8 +20,8 @@ function combatDone(a: PlayerApi): boolean {
  * wave end. Then it runs up the west side to the cannon and shoots during the stall.
  */
 export default teammateScript({
-  id: "w10-tordont-reg-second-attacker",
-  name: "Tordont reg 2nd attacker",
+  id: "w10-reg-2a",
+  name: "W10 reg 2a",
   role: "attacker",
   waves: [10],
   *run(a) {

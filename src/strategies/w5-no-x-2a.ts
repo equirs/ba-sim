@@ -53,8 +53,8 @@ function combatDone(a: PlayerApi): boolean {
  * to the east cannon, shoots spare reds at the 18s and 24s, and saves 2 for the 36s as it reaches the platform.
  */
 export default teammateScript({
-  id: "w5-1x-54s-2a",
-  name: "1x 54s 2a",
+  id: "w5-no-x-2a",
+  name: "W5 no X 2a",
   role: "attacker",
   waves: [5],
   *run(a) {

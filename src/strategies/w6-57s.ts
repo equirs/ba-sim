@@ -1,5 +1,5 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
-import { hideFromHealerSpawn, LURE, midStart, shootDuringStall, STOCK_CLICK } from "ba-sim/strats";
+import { hideFromHealerSpawn, LURE, midStart, shootDuringStall } from "ba-sim/strats";
 import { EAST_LAUNCHER, EAST_OF_TRAP, EAST_TRAP, NEXT_TO_TRAP, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
 
 const NORTH_OF_LURE = tile(LURE.x, LURE.y + 2);
@@ -21,10 +21,9 @@ export default defenderScript({
   name: "57s",
   role: "defender",
   waves: [6],
-  params: { stockClick: STOCK_CLICK },
-  *run(d, { stockClick }) {
+  *run(d) {
     d.keepCalling();
-    yield* midStart(d, { stockClick, mainstackFood: MAINSTACK_FOOD }, () => NORTH_OF_LURE);
+    yield* midStart(d, MAINSTACK_FOOD, () => NORTH_OF_LURE);
     yield* d.dropOnArrival(1, NEXT_TO_TRAP);
     yield* d.dropOnArrival(1);
     yield* d.waitUntilTime(25.8);

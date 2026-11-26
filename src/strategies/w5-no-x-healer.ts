@@ -274,13 +274,13 @@ function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
 }
 
 /**
- * The healer's half of the 1x 54s, with the code 2-5-2(21)-3(30) // 0-0-0-0-7. They take five of the call before
+ * The healer's half of W5 No X, with the code 2-5-2(21)-3(30) // 0-0-0-0-7. They take five of the call before
  * stocking, which leaves twelve of it for the first call, and seven of each other food for the second. Missing the 30.0
  * and 30.6 foods changes the code to 2-5-2-2 // 0-0-0-1-6. A 51p call moves the 36s's last food to the 18s or 24s.
  */
 export default healerScript({
-  id: "w5-1x-54s-healer",
-  name: "1x 54s healer",
+  id: "w5-no-x-healer",
+  name: "W5 no X healer",
   role: "healer",
   waves: [5],
   *run(h) {
