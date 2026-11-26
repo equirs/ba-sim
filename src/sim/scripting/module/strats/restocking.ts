@@ -22,6 +22,13 @@ export function* destroyDownTo(h: HealerApi, food: PoisonFood, kept: number): Sc
   }
 }
 
+/** Destroys every food, so a restock before a call change leaves only the new call's takes and a Stock-Up mix. */
+export function* destroyAllFood(h: HealerApi): ScriptSteps {
+  for (const food of POISON_FOODS) {
+    yield* destroyDownTo(h, food, 0);
+  }
+}
+
 /** Destroys the healer's vial to free its slot. Destroy opens a confirm, and Yes destroys the vial on the next tick. */
 export function* destroyVial(h: HealerApi): ScriptSteps {
   const slot = h.me.inventory.indexOf("vial");

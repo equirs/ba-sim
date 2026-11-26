@@ -1,5 +1,11 @@
 import { chebyshev, sameTile, teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
+  badBlue,
+  BAD_BLUE_END,
+  CAPE_FROM,
+  holdTheStand,
+  shootDuringCape,
+  toTheLauncherStand,
   deathTick,
   eachTick,
   heardEgg,
@@ -133,6 +139,11 @@ function* play(c: PlayerApi, tracker: PoisonTracker, chat: EggChat): ScriptSteps
   } else {
     yield* waitForSecondBlue(c, firstEgg);
   }
+  const noBlue = firstEgg !== "blue-egg" && heardEgg(c) !== null && heardEgg(c) !== "blue-egg";
+  if (noBlue || badBlue(c)) {
+    yield* toTheLauncher(c);
+    return;
+  }
   if (c.me.bagEggs + c.me.count("blue-egg") === 0) {
     c.note("no blue egg");
     if (firstEgg === "blue-egg" || heardEgg(c) === "blue-egg") {
@@ -174,7 +185,11 @@ function* renderAndLead(c: PlayerApi): ScriptSteps {
   const rpOnMe = () => RPS.find((id) => healerOnMe(c, id));
   const leads = () => c.time >= LEAD_FROM && rpOnMe() !== undefined && mayLeaveCannon(c, RP_ME_NEED_RENDER);
   yield* c.walkTo(RENDER_TILE);
-  yield* c.waitUntil(() => c.time >= LEAD_UNTIL || leads());
+  yield* c.waitUntil(() => c.time >= LEAD_UNTIL || leads() || badBlue(c));
+  if (badBlue(c)) {
+    yield* toTheLauncher(c);
+    return;
+  }
   const rp = rpOnMe();
   if (rp === undefined || c.time >= LEAD_UNTIL) {
     return;
@@ -188,6 +203,20 @@ function* renderAndLead(c: PlayerApi): ScriptSteps {
   }
   yield* c.waitUntilTime(ONTO_COLUMN_AT);
   yield* c.walkTo(PLATFORM);
+}
+
+/**
+ * Bad blue (user): loads the first call's eggs, renders from beside the east launcher so healers lured onto the
+ * collector gather at the cannon, and fires the eggs at healers during the main's cape.
+ */
+function* toTheLauncher(c: PlayerApi): ScriptSteps {
+  if (c.me.bagEggs > 0) {
+    yield* c.send(c.clicks.loadHopper(EAST_HOPPER));
+    yield* c.waitUntil(() => c.me.bagEggs === 0);
+  }
+  yield* toTheLauncherStand(c);
+  yield* holdTheStand(c, CAPE_FROM);
+  yield* shootDuringCape(c, BAD_BLUE_END);
 }
 
 // the latest a blue taken in the second call still reaches the 6s's death

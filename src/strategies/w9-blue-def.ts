@@ -8,7 +8,17 @@ import {
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
-import { hideFromHealerSpawn, holdsUpHealer, STOCK_CLICK } from "ba-sim/strats";
+import {
+  badBlue,
+  BAD_BLUE_END,
+  CAPE_FROM,
+  hideFromHealerSpawn,
+  holdsUpHealer,
+  holdTheStand,
+  shootDuringCape,
+  STOCK_CLICK,
+  toTheLauncherStand,
+} from "ba-sim/strats";
 import {
   EAST_OF_TRAP,
   HENKE_MAINSTACK,
@@ -58,10 +68,29 @@ export default defenderScript({
     yield* d.walkTo(NEXT_TO_TRAP);
     yield* repairAgain(d);
     yield* dropLastFood(d);
+    if (badBlue(d)) {
+      yield* toTheLauncher(d);
+      return;
+    }
     yield* waitForRps(d);
     yield* staggerLures(d);
   },
 });
+
+// past the trap's healers on the way to the launcher, which they may relure onto (recordings)
+const TO_LAUNCHER = tile(45, 28);
+
+/**
+ * Bad blue: takes the healers lured onto the defender to the east cannon, stands by the launcher with the collector and
+ * fires reds during the cape, as in the recordings, then waits there until the runners are dead (user).
+ */
+function* toTheLauncher(d: DefenderApi): ScriptSteps {
+  yield* d.walkTo(TO_LAUNCHER);
+  yield* toTheLauncherStand(d);
+  yield* holdTheStand(d, CAPE_FROM);
+  yield* shootDuringCape(d, BAD_BLUE_END);
+  yield* d.waitUntil(() => d.game.runnersLeft === 0 && d.game.runners.every(({ dying }) => dying), Infinity);
+}
 
 // south of the ramp up to the horn of glory platform (recording), and the tile beside it out of the ramp's column
 const RP_WAIT_TILE = tile(46, 26);

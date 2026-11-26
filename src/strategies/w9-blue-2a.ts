@@ -10,6 +10,13 @@ import {
   type Tile,
 } from "ba-sim";
 import {
+  badBlue,
+  BAD_BLUE_END,
+  CAPE_FROM,
+  holdTheStand,
+  mainOn,
+  shootDuringCape,
+  toTheLauncherStand,
   bowFor,
   clawsBefore,
   cleanUpFrom,
@@ -73,6 +80,10 @@ export default teammateScript({
     // the 2a calls before taking arrows (user)
     a.keepCalling({ firstCall: "asap" });
     let led = yield* fight(a);
+    if (badBlue(a)) {
+      yield* standByTheLauncher(a);
+      return;
+    }
     const hold = (done: () => boolean) => (led ? a.waitUntil(done, Infinity) : holdRenderSpot(a, done));
     yield* hold(() => (a.game.runner(LAST_RUNNER)?.freeMovements.length ?? 0) > 0);
     if (a.game.runner(LAST_RUNNER)?.freeMovements[0] !== "west") {
@@ -128,7 +139,7 @@ function* fight(a: PlayerApi): ScriptSteps<boolean> {
     done: () => !a.game.combatNpcs.some((npc) => onMain(a, npc)),
   });
   const leads = () =>
-    rpOnMe(a) !== undefined && mayLeaveCannon(a, TWO_A_RENDER) && (a.time < WATCH_UNTIL || lateLead(a));
+    !badBlue(a) && rpOnMe(a) !== undefined && mayLeaveCannon(a, TWO_A_RENDER) && (a.time < WATCH_UNTIL || lateLead(a));
   const lure = yield* stopWhen(leads, renderAndCleanUp(a));
   if (lure) {
     a.chat(RP_ME_NEED_RENDER);
@@ -239,4 +250,36 @@ function* leadToPlatform(a: PlayerApi): ScriptSteps {
   }
   yield* a.waitUntilTime(ONTO_COLUMN_AT);
   yield* a.walkTo(PLATFORM);
+}
+
+// the main takes the 8th healer from these, or holds its rps on the other, and the 2a takes it otherwise (user)
+const MAIN_EIGHTH_TILES = [tile(43, 30), tile(42, 29)];
+const MAIN_RP_HOLD = tile(40, 31);
+// the main picks by then, on its way from (32,33)
+const MAIN_PICKS_BY = 57.0;
+// the 2a walks to the launcher once the 8th targets someone, or this many ticks after it spawns (recording 3)
+const EIGHTH_WAIT = 2;
+
+/**
+ * Bad blue: renders until the main picks its tile by the cannon, then stands by the east launcher with the defender and
+ * collector, so healers lured onto them gather at the cannon (user). With the main holding rps west of the 8th's lure
+ * tile, it first waits on (36,32) for the 8th healer, which follows it to the launcher. It fires reds during the cape,
+ * as in the recordings.
+ */
+function* standByTheLauncher(a: PlayerApi): ScriptSteps {
+  yield* holdRenderSpot(a, () => mainOn(a, [...MAIN_EIGHTH_TILES, MAIN_RP_HOLD]) || a.time >= MAIN_PICKS_BY);
+  if (!mainOn(a, MAIN_EIGHTH_TILES)) {
+    a.note("2a takes the 8th");
+    const eighth = () => a.game.healers.find(({ id }) => id === a.game.healersTotal);
+    const taken = () => {
+      const healer = eighth();
+      return healer !== undefined && (healer.target !== null || a.game.tick >= healer.spawnedOn + EIGHTH_WAIT);
+    };
+    while (!taken()) {
+      yield* stepOnto(a, OUT_OF_THE_WAY);
+    }
+  }
+  yield* toTheLauncherStand(a);
+  yield* holdTheStand(a, CAPE_FROM);
+  yield* shootDuringCape(a, BAD_BLUE_END);
 }

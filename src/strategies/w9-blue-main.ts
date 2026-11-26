@@ -8,6 +8,8 @@ import {
   type Tile,
 } from "ba-sim";
 import {
+  badBlue,
+  lastHealerOut,
   bowFor,
   clawsBefore,
   fightCombatNpcs,
@@ -70,6 +72,11 @@ export default teammateScript({
     yield* fight(m);
     for (const spot of TO_MIDDLE) {
       yield* m.walkTo(spot);
+    }
+    if (badBlue(m)) {
+      yield* capeAfterTheEighth(m);
+      yield* holdWaveEndCheck(m);
+      return;
     }
     const stand = yield* platformUnlessBothLead(m);
     yield* cape(m, stand);
@@ -165,11 +172,41 @@ function* cape(m: PlayerApi, stand: Tile): ScriptSteps {
   yield* m.waitUntil(() => m.me.idle, Infinity);
 }
 
-function healerOnMe(m: PlayerApi): boolean {
+function healerOnMe(m: PlayerApi, ids?: readonly number[]): boolean {
   return m.game.healers.some(
-    ({ dying, zombie, target }) =>
-      !dying && !zombie && target?.kind === "player" && sameTile(target.position, m.me.position),
+    ({ id, dying, zombie, target }) =>
+      (ids === undefined || ids.includes(id)) &&
+      !dying &&
+      !zombie &&
+      target?.kind === "player" &&
+      sameTile(target.position, m.me.position),
   );
+}
+
+// a bad blue's 8th healer spawns at 66.0, and the main takes it from here unless rps lured onto it keep it west (user)
+const EIGHTH_LURE = tile(43, 30);
+// a tile south-west of the lure tile, where the main capes once the 8th is out (user)
+const EIGHTH_CAPE = tile(42, 29);
+// where the main holds its rps by the cannon, with the 2nd attacker taking the 8th (recording)
+const RP_HOLD = tile(40, 31);
+// the 30s, 36s and 42s
+const RPS = [5, 6, 7];
+
+/**
+ * Bad blue (user): walks to the east cannon with the cooking cape worn, and waits there until the 8th healer spawns,
+ * since the cape's stall would hold its spawn check. It waits on (43,30) to take the 8th, or on (40,31) with an rp lured
+ * onto it. Then it capes with the note and tablet, whose second interface holds the check after the stall.
+ */
+function* capeAfterTheEighth(m: PlayerApi): ScriptSteps {
+  const takesTheEighth = !healerOnMe(m, RPS);
+  m.note(takesTheEighth ? "main takes the 8th" : "main holds its rps");
+  yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(takesTheEighth ? EIGHTH_LURE : RP_HOLD));
+  yield* m.waitUntil(() => lastHealerOut(m), Infinity);
+  if (takesTheEighth) {
+    yield* m.walkTo(EIGHTH_CAPE);
+  }
+  yield* m.send(...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"), m.clicks.capeEmote());
+  yield* m.waitUntil(() => m.me.idle, Infinity);
 }
 
 function nuffCalled(m: PlayerApi): boolean {

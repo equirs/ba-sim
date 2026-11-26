@@ -46,6 +46,8 @@ export interface Spam {
    * by the horn of glory platform. A healer on its way to a lure tile gets no food until it lands (user).
    */
   readonly catches?: readonly Catch[];
+  /** The most foods in a row the estimate gives a healer, 12 by default. A fresh healer can need more (e.g. W9's 8th). */
+  readonly mostFoods?: number;
 }
 
 // the healer's death on its counted poison after the foods, one a tick from the tick after `from` (now by default)
@@ -71,7 +73,7 @@ function soonerEnd(p: PlayerApi, spam: Spam, healer: HealerView): boolean {
     return false;
   }
   const now = naturalEndFrom(spam.best, deathAfter(p, spam, healer, { foods: 0 }));
-  for (let foods = 1; foods <= MOST_FOODS; foods++) {
+  for (let foods = 1; foods <= (spam.mostFoods ?? MOST_FOODS); foods++) {
     if (naturalEndFrom(spam.best, deathAfter(p, spam, healer, { foods })) < now) {
       return true;
     }
@@ -94,7 +96,7 @@ function spamLeft(p: PlayerApi, spam: Spam): HealerView[] {
 // the fewest foods, one a tick from the tick after `from`, that kill the healer at its soonest natural end, and that end
 function soonestEnd(p: PlayerApi, spam: Spam, healer: HealerView, from: number): { foods: number; end: number } {
   let best = { foods: 0, end: Infinity };
-  for (let foods = 0; foods <= MOST_FOODS; foods++) {
+  for (let foods = 0; foods <= (spam.mostFoods ?? MOST_FOODS); foods++) {
     const end = naturalEndFrom(spam.goal, deathAfter(p, spam, healer, { foods, from }));
     if (end < best.end) {
       best = { foods, end };
@@ -205,8 +207,10 @@ function spamTarget(p: PlayerApi, spam: Spam, left: readonly HealerView[], rps: 
   if (spammed !== undefined) {
     return spammed;
   }
-  // a follower comes along to the spam tile and gets no food until it reaches the player (user)
-  const coming = (healer: HealerView) => followsMe(p, healer) && distance(healer) > 1;
+  // a follower comes along to the spam tile and gets no food until it reaches the player (user). One a wall stops
+  // (e.g. west of W9's crevice) never reaches it.
+  const stuck = (healer: HealerView) => sameTile(healer.nextPosition, healer.position);
+  const coming = (healer: HealerView) => followsMe(p, healer) && distance(healer) > 1 && !stuck(healer);
   const awayWithMe = (healer: HealerView) => coming(healer) && chebyshev(healer.position, spam.at) > SPAM_REACH;
   if (left.some(awayWithMe) && !onWaitTile(p, spam)) {
     return null;
@@ -385,6 +389,11 @@ export function* spamToTheEnd(h: HealerApi, spam: Spam): ScriptSteps {
       yield* sameTile(h.me.destination ?? h.me.position, at) ? h.wait() : h.send(h.clicks.walk(at));
       continue;
     }
+    const tick = h.game.tick;
     yield* feedUpTo(h, target.id, 1);
+    // a feed that can't start returns at once
+    if (h.game.tick === tick) {
+      yield* h.wait();
+    }
   }
 }

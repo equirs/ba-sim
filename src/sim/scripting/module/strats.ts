@@ -37,3 +37,6 @@ export * from "./strats/cleanup";
 export * from "./strats/narnia";
 export * from "./strats/natural-ends";
 export * from "./strats/cannon-render";
+export * from "./strats/blue-feeding";
+export * from "./strats/bad-blue";
+export * from "./strats/bad-blue-healer";

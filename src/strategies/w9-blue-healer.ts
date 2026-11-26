@@ -8,6 +8,15 @@ import {
   type ScriptSteps,
 } from "ba-sim";
 import {
+  badBlue,
+  deadlinePassed,
+  feedNear,
+  feedOnceOut,
+  foodsOwed,
+  healerNear,
+  landAtOrAfter,
+  playBadBlue,
+  stopWhen,
   destroyOtherFood,
   endsLate,
   eachTick,
@@ -15,7 +24,6 @@ import {
   feedUpTo,
   followsMe,
   foodsEaten,
-  isLiving,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
   healersOut,
@@ -80,7 +88,7 @@ const LAST_CHECK = Math.round(54.0 / TICK);
  * Wave 9 blue. Stocks 15 of the first call (16 for tofu or worms), then feeds the code 9(27) - 1 - 2 - 3 - 1/0 so the 6s
  * dies around 40.8 for the collector's blue egg, whose zombie dies again with the rest at 75.0. The second call rps the
  * 12s, 18s and 24s at 33, 36 and 42 and gives the 30s, 36s and 42s their first foods. After a 4 take restock, it spams
- * the 30s and 36s, then the 42s, until each dies by 75.0.
+ * the 30s and 36s, then the 42s, until each dies by 75.0. A bad blue switches to {@link playBadBlue}.
  */
 export default healerScript({
   id: "w9-blue-healer",
@@ -108,7 +116,11 @@ function* play(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
     h.chat(NUFF_CALL);
   }
   yield* feedThirtyOnSpawn(h, spare);
-  yield* feedSecondCall(h, firstCall);
+  // the collector calls a bad blue once the second egg call comes, or once the blue makes no zombie (user)
+  if ((yield* stopWhen(() => badBlue(h), feedSecondCall(h, firstCall))) || badBlue(h)) {
+    yield* playBadBlue(h, tracker);
+    return;
+  }
   yield* restockAndSpam(h, tracker);
 }
 
@@ -127,55 +139,31 @@ function* stock(h: HealerApi): ScriptSteps<PoisonFood> {
   return call;
 }
 
-// whether the deadline passed, with half a tick of margin
-function passed(h: HealerApi, deadline: Deadline): boolean {
-  return h.time >= time(deadline) - TICK / 2;
-}
-
-// Waits off runner paths for the healer to spawn, then feeds it up to the foods. The spawn count can't tell, since it
-// counts the 6s's zombie as alive.
-function* feed(h: HealerApi, healerId: number, foods: number, deadline: Deadline): ScriptSteps {
-  if (foods <= 0) {
-    return;
-  }
-  const spawned = () => h.game.healers.some(({ id }) => id === healerId);
-  yield* waitOffRunnerPaths(h, () => spawned() || passed(h, deadline));
-  yield* feedAroundRunners(h, healerId, foods, { deadline });
-}
-
-// paces so the next food lands at or after the time, as a code's (t) asks
-function* landAtOrAfter(h: HealerApi, seconds: number): ScriptSteps {
-  yield* waitOffRunnerPaths(h, () => h.time >= seconds - TICK - TICK / 2);
-}
-
-const owed = (h: HealerApi, healerId: number, foods: number) =>
-  isLiving(h, healerId) ? Math.max(foods - foodsEaten(h, healerId), 0) : 0;
-
 /**
  * Feeds the first call, 9(27) - 1 - 2 - 3. Each spawn gets its foods as it comes to the player, and one that wanders off
  * is caught up on later, since the 6s's 8 foods before its rp time the blue.
  */
 function* feedFirstCall(h: HealerApi): ScriptSteps {
   // one food on the 6s, then up to the 12s, which may lure onto the defender, so its first food lands on time (user)
-  yield* feed(h, SIX, 1, TO_TWELVE);
+  yield* feedOnceOut(h, SIX, 1, TO_TWELVE);
   yield* h.send(h.clicks.walk(TWELVE_SIDE));
   yield* h.waitUntil(() => healersOut(h) >= TWELVE || h.time >= TWELVE_BY);
   yield* feedUpTo(h, TWELVE, 1, TWELVE_BY);
   // the 18s walks up to the healer, so the 6s takes food until its first food's last click (recording)
-  yield* feed(h, SIX, owed(h, SIX, SIX_FOODS), lastFreshSpawnClick(18.0) - TICK);
-  yield* feed(h, EIGHTEEN, 2, () => leaveForFreshSpawn(h, TWENTY_FOUR, 24.0));
-  yield* feed(h, SIX, owed(h, SIX, SIX_FOODS), () => leaveForFreshSpawn(h, TWENTY_FOUR, 24.0));
+  yield* feedOnceOut(h, SIX, foodsOwed(h, SIX, SIX_FOODS), lastFreshSpawnClick(18.0) - TICK);
+  yield* feedOnceOut(h, EIGHTEEN, 2, () => leaveForFreshSpawn(h, TWENTY_FOUR, 24.0));
+  yield* feedOnceOut(h, SIX, foodsOwed(h, SIX, SIX_FOODS), () => leaveForFreshSpawn(h, TWENTY_FOUR, 24.0));
   // the 24s's 3rd food lands by 27.0, before the 6s's rp (recording)
   yield* feedComing(h, TWENTY_FOUR, 3, SIX_RP);
   for (const [id, foods] of FIRST_CALL_FOODS) {
-    yield* feedNear(h, id, { foods: owed(h, id, foods), deadline: SIX_RP });
+    yield* feedNear(h, id, { foods: foodsOwed(h, id, foods), deadline: SIX_RP });
   }
   yield* landAtOrAfter(h, SIX_RP);
-  yield* feed(h, SIX, owed(h, SIX, SIX_FOODS + 1), 30.0 - TICK);
+  yield* feedOnceOut(h, SIX, foodsOwed(h, SIX, SIX_FOODS + 1), 30.0 - TICK);
   // a 12s that followed the defender west comes back with it, and needs its food most (user's code)
-  yield* feedNear(h, TWELVE, { foods: owed(h, TWELVE, 1), deadline: TO_THIRTY, reach: FAR_REACH });
+  yield* feedNear(h, TWELVE, { foods: foodsOwed(h, TWELVE, 1), deadline: TO_THIRTY, reach: FAR_REACH });
   for (const [id, foods] of FIRST_CALL_FOODS) {
-    yield* feedNear(h, id, { foods: owed(h, id, foods), deadline: TO_THIRTY });
+    yield* feedNear(h, id, { foods: foodsOwed(h, id, foods), deadline: TO_THIRTY });
   }
 }
 
@@ -200,30 +188,13 @@ const FIRST_CALL_FOODS: readonly (readonly [number, number])[] = [
 // how far the player goes for a healer that isn't the 6s
 const REACH = 4;
 
-function near(h: HealerApi, healerId: number, reach = REACH): boolean {
-  const healer = h.game.healers.find(({ id, dying }) => id === healerId && !dying);
-  return healer !== undefined && chebyshev(healer.position, h.me.position) <= reach;
-}
-
-// feeds the healer while it's within reach
-function* feedNear(
-  h: HealerApi,
-  healerId: number,
-  { foods, deadline, reach = REACH }: { foods: number; deadline: Deadline; reach?: number },
-): ScriptSteps {
-  if (foods > 0 && near(h, healerId, reach)) {
-    const within = () => (near(h, healerId, reach) ? time(deadline) : -Infinity);
-    yield* feedAroundRunners(h, healerId, foods, { deadline: within });
-  }
-}
-
 /**
  * Waits on the spawn side for a fresh healer to come up rather than moving in (user), then feeds it while it stays
  * within reach. The first click goes once its next step is beside the player, so the food lands as it arrives.
  */
 function* feedComing(h: HealerApi, healerId: number, foods: number, deadline: Deadline): ScriptSteps {
   yield* h.send(h.clicks.walk(SPAWN_WAIT));
-  yield* waitOffRunnerPaths(h, () => comesBeside(h, healerId) || passed(h, deadline));
+  yield* waitOffRunnerPaths(h, () => comesBeside(h, healerId) || deadlinePassed(h, deadline));
   yield* feedNear(h, healerId, { foods, deadline });
 }
 
@@ -232,15 +203,11 @@ function comesBeside(h: HealerApi, healerId: number): boolean {
   return healer !== undefined && chebyshev(healer.nextPosition, h.me.position) <= 1;
 }
 
-function time(deadline: Deadline): number {
-  return typeof deadline === "number" ? deadline : deadline();
-}
-
 /** Feeds the 30s its first food on spawn: the first call's spare food during the main's Nuff's, else the second's. */
 function* feedThirtyOnSpawn(h: HealerApi, spare: boolean): ScriptSteps {
   yield* h.send(h.clicks.walk(SPAWN_SIDE));
   if (spare) {
-    yield* feed(h, THIRTY, 1, lastFreshSpawnClick(30.0));
+    yield* feedOnceOut(h, THIRTY, 1, lastFreshSpawnClick(30.0));
   }
 }
 
@@ -250,28 +217,35 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
   h.note(`second call ${call}`);
   // the 30s takes the second call's food when the first call's spare went on the 12s
   if (foodsEaten(h, THIRTY) === 0) {
-    yield* feed(h, THIRTY, 1, lastFreshSpawnClick(30.0) + TICK);
+    yield* feedOnceOut(h, THIRTY, 1, lastFreshSpawnClick(30.0) + TICK);
   }
   yield* landAtOrAfter(h, TWELVE_RP);
   // a far rp, e.g. a narnia, waits for the run to the dispenser rather than cost the fresh spawns' foods (user)
   yield* feedNear(h, TWELVE, { foods: 1, deadline: () => leaveForFreshSpawn(h, THIRTY_SIX, 36.0), reach: FAR_REACH });
-  yield* feed(h, THIRTY_SIX, 1, lastFreshSpawnClick(36.0));
+  yield* feedOnceOut(h, THIRTY_SIX, 1, lastFreshSpawnClick(36.0));
   yield* landAtOrAfter(h, EIGHTEEN_RP);
   yield* feedNear(h, EIGHTEEN, { foods: 1, deadline: () => leaveForFreshSpawn(h, FORTY_TWO, 42.0), reach: FAR_REACH });
   // a 42s missed in its window still gets its food before the restock, since the code's 8 more can't kill it alone
-  yield* waitFeedingMissed(h, () => h.game.healers.some(({ id }) => id === FORTY_TWO) || passed(h, LEAVE_FOR_RESTOCK));
+  yield* waitFeedingMissed(
+    h,
+    () => h.game.healers.some(({ id }) => id === FORTY_TWO) || deadlinePassed(h, LEAVE_FOR_RESTOCK),
+  );
   yield* feedAroundRunners(h, FORTY_TWO, 1, { deadline: LEAVE_FOR_RESTOCK, plan: true });
   // an owed rp beside the player, or following it, goes in before the player walks off for another (user)
   for (const [id, foods] of WITH_RPS) {
     const reach = h.game.healers.some((healer) => healer.id === id && followsMe(h, healer)) ? REACH : BESIDE;
-    yield* feedNear(h, id, { foods: owed(h, id, foods), deadline: LEAVE_FOR_RESTOCK, reach });
+    yield* feedNear(h, id, { foods: foodsOwed(h, id, foods), deadline: LEAVE_FOR_RESTOCK, reach });
   }
   yield* landAtOrAfter(h, TWENTY_FOUR_RP);
   // a 24s far from the healer player gets its rp in the spam, since a later restock leaves less time for it
-  yield* feedNear(h, TWENTY_FOUR, { foods: owed(h, TWENTY_FOUR, 4), deadline: LEAVE_FOR_RESTOCK, reach: FAR_REACH });
+  yield* feedNear(h, TWENTY_FOUR, {
+    foods: foodsOwed(h, TWENTY_FOUR, 4),
+    deadline: LEAVE_FOR_RESTOCK,
+    reach: FAR_REACH,
+  });
   // a missed rp nearby goes in before the restock, the 12s's and 18s's first, as the first two rps (user)
   for (const [id, foods] of WITH_RPS) {
-    yield* feedNear(h, id, { foods: owed(h, id, foods), deadline: LEAVE_FOR_RESTOCK, reach: FAR_REACH });
+    yield* feedNear(h, id, { foods: foodsOwed(h, id, foods), deadline: LEAVE_FOR_RESTOCK, reach: FAR_REACH });
   }
 }
 
@@ -280,7 +254,7 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
  * e.g. one that walks up while the player waits for the 42s (user).
  */
 function* waitFeedingMissed(h: HealerApi, done: () => boolean): ScriptSteps {
-  const missed = () => [THIRTY, THIRTY_SIX].find((id) => owed(h, id, 1) > 0 && near(h, id));
+  const missed = () => [THIRTY, THIRTY_SIX].find((id) => foodsOwed(h, id, 1) > 0 && healerNear(h, id));
   while (!done()) {
     const id = missed();
     if (id === undefined) {
