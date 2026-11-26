@@ -85,10 +85,14 @@ const TO_LAUNCHER = tile(45, 28);
  */
 function* toTheLauncher(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(TO_LAUNCHER);
+  yield* shootFromTheStand(d);
+  yield* d.waitUntil(() => d.game.runnersLeft === 0 && d.game.runners.every(({ dying }) => dying), Infinity);
+}
+
+function* shootFromTheStand(d: DefenderApi): ScriptSteps {
   yield* toTheLauncherStand(d);
   yield* holdTheStand(d, OPEN_LAUNCHER_AT);
   yield* shootDuringCapes(d);
-  yield* d.waitUntil(() => d.game.runnersLeft === 0 && d.game.runners.every(({ dying }) => dying), Infinity);
 }
 
 // south of the ramp up to the horn of glory platform (recording), and the tile beside it out of the ramp's column

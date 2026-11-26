@@ -45,15 +45,24 @@ describe("Blue wave 9", () => {
     expect(end(result)).toBeCloseTo(73.8);
   });
 
-  // the defender's script ends once the 30s, 36s and 42s it staggers on the platform are dead, at 78.0 here
+  // the defender's script ends once the 30s, 36s and 42s it staggers on the platform are dead, and the wave with it at
+  // 76.2 here. Without fighters, the collector gets no blue and the team plays a bad blue, where the defender stays.
   it("ends a failed wave when the trap breaks after the defender's script has ended", () => {
     const runnerMovements = "s s w s w w w w w".split(" ");
     const recording = recordWave(
-      { wave: 9, seed: 1, hammerEquipped: true, defenderLevel: 5, runnerMovements, attackersPotted: true },
+      {
+        wave: 9,
+        seed: 1,
+        hammerEquipped: true,
+        defenderLevel: 5,
+        runnerMovements,
+        attackersPotted: true,
+        spawnCombatNpcs: true,
+      },
       options,
     );
     expect(recording.allRunnersDead).toBe(false);
-    expect(waveSeconds(recording.ticks)).toBeCloseTo(78.0);
+    expect(waveSeconds(recording.ticks)).toBeCloseTo(76.2);
   });
 
   // the main stalls just before the 60.0 spawn check
