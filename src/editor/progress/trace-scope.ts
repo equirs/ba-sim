@@ -55,10 +55,10 @@ export function calledScope(trace: LineTrace, scope: TraceScope, from: Lines, fi
     if (linesIn(frames, scope) === null) {
       continue;
     }
-    // the scope's file can call itself before calling out, e.g. a helper calling a function in the same file
-    for (let i = scope.calls.length; i + 1 < frames.length && frames[i]!.file === scope.file; i++) {
-      const { line } = frames[i]!;
-      if (frames[i + 1]!.file === file && from.start <= line && line <= from.end) {
+    // the scope's file can call itself before calling out, directly or through a helper that runs its steps
+    for (let i = scope.calls.length; i + 1 < frames.length; i++) {
+      const { file: at, line } = frames[i]!;
+      if (at === scope.file && frames[i + 1]!.file === file && from.start <= line && line <= from.end) {
         return { calls: frames.slice(0, i + 1), file };
       }
     }
@@ -72,13 +72,15 @@ export interface Lines {
   readonly end: number;
 }
 
-// returns the lines of the scope's file below its calls, or null if the stack isn't in the scope
+// Returns the lines of the scope's file below its calls, or null if the stack isn't in the scope. A helper that runs
+// steps of the scope's file (e.g. eachTick) leaves those frames under its own.
 function linesIn(frames: readonly Frame[], { calls, file }: TraceScope): number[] | null {
   const called = calls.every((call, i) => frames[i]?.file === call.file && frames[i].line === call.line);
   if (!called || frames[calls.length]?.file !== file) {
     return null;
   }
-  const below = frames.slice(calls.length);
-  const other = below.findIndex((frame) => frame.file !== file);
-  return (other < 0 ? below : below.slice(0, other)).map((frame) => frame.line);
+  return frames
+    .slice(calls.length)
+    .filter((frame) => frame.file === file)
+    .map((frame) => frame.line);
 }
