@@ -20,7 +20,7 @@ export interface EditorTargets {
   /** Picks the wave in the settings. */
   readonly setWave: (wave: number) => void;
   /** Restarts the wave with the settings. */
-  readonly restart: () => void;
+  readonly restart: () => Promise<void>;
   /** Called after a script from the editor replaced one in the wave, e.g. to pause it. */
   readonly onApply: () => void;
   /** Outlines the tiles the editor points at. */
@@ -118,7 +118,7 @@ export class EditorLink {
     team.choose(seat, id);
     // a wave or scroll order picked since the last restart, e.g. in the editor, takes a restart
     if (timeline.wave !== wave() || timeline.order !== team.team().scrollOrder) {
-      restart();
+      await restart();
       this.channel.post({ type: "applied", seat, time: 0, restarted: true });
       return;
     }

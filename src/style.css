@@ -591,3 +591,9 @@ summary {
   background: var(--panel);
   border: 1px solid #000;
 }
+
+/* a restart playing the wave out in the worker */
+.button--busy {
+  color: var(--muted);
+  cursor: progress;
+}

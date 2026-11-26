@@ -11,6 +11,7 @@ import {
   type ToggleParam,
 } from "../sim/scripting/script-info";
 import type { Team } from "../sim/scripting/scripted-game";
+import type { TeamSpec } from "../scripts/team-spec";
 import { seatLabel, seatsOf, type ScrollOrder, type Seat } from "../sim/scroll-order";
 import standInAttacker from "../strategies/stand-in-attacker";
 import type { Tile } from "../sim/tile";
@@ -107,6 +108,17 @@ export class TeamSelect {
     const scripts = seatsOf(scrollOrder).flatMap((seat) => {
       const info = this.pickedScript(seat);
       return info === null ? [] : [[seat, scriptOf(info, this.paramsOf(seat, info))] as const];
+    });
+    return { scrollOrder, scripts: Object.fromEntries(scripts) };
+  }
+
+  /** Returns the team the picks make as plain data, e.g. for a worker to load. */
+  spec(): TeamSpec {
+    const scrollOrder = this.context.order();
+    const scripts = seatsOf(scrollOrder).flatMap((seat) => {
+      const info = this.pickedScript(seat);
+      const source = info === null ? null : (this.library.userScript(info)?.source ?? null);
+      return info === null ? [] : [[seat, { id: info.id, source, params: this.paramsOf(seat, info) }] as const];
     });
     return { scrollOrder, scripts: Object.fromEntries(scripts) };
   }

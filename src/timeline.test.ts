@@ -6,6 +6,7 @@ import type { Script } from "./sim/scripting/script";
 import { recordWave, type Team } from "./sim/scripting/scripted-game";
 import { tile, type Tile } from "./sim/tile";
 import { presetWave } from "./sim/scripting/preset";
+import { playOut } from "./sim/scripting/wave-run";
 import { preset } from "./strategies/catalog";
 import { Timeline } from "./timeline";
 
@@ -291,5 +292,34 @@ describe("Timeline", () => {
     timeline.seek(last - 1);
     const replayed = timeline.game.healers.deathTicks();
     expect(replayed).toEqual(played.map((tick) => (tick !== null && tick <= last - 1 ? tick : null)));
+  });
+
+  it("adopts a run played out elsewhere as the same wave a restart plays", () => {
+    const options = { ...CAPE_OPTIONS, seed: 4 };
+    const team = presetWave(preset("Cape"));
+    const restarted = new Timeline(options);
+    const recording = restarted.restart(options, team, "healer")!;
+    const adopted = new Timeline(options);
+    // a worker's run arrives as a structured clone
+    const run = structuredClone(playOut(options, team));
+    expect(adopted.adopt(options, team, "healer", run)).toEqual(recording);
+    expect(adopted.latestTick).toBe(restarted.latestTick);
+    expect(adopted.traces).toEqual(restarted.traces);
+    for (const tick of [0, 20, recording.ticks]) {
+      restarted.seek(tick);
+      adopted.seek(tick);
+      expect(snapshot(adopted.game)).toEqual(snapshot(restarted.game));
+      expect(adopted.scriptMarks).toEqual(restarted.scriptMarks);
+    }
+  });
+
+  it("takes the live scripts back for a tick past an adopted run's end", () => {
+    const options = { ...CAPE_OPTIONS, seed: 4 };
+    const team = presetWave(preset("Cape"));
+    const timeline = new Timeline(options);
+    const { ticks } = timeline.adopt(options, team, "healer", playOut(options, team));
+    timeline.seek(ticks);
+    timeline.step();
+    expect(timeline.latestTick).toBe(ticks + 1);
   });
 });

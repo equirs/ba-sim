@@ -24,7 +24,7 @@ import { PenanceViews } from "./penance-views";
 import { ScriptRunner, type RoleScript, type ScriptSteps } from "./script";
 import type { LineTrace } from "./line-trace";
 import type { ScriptFailure } from "./script-failure";
-import type { ScriptMark } from "./script-marks";
+import type { MarkChange, ScriptMark } from "./script-marks";
 
 /** A script per seat, each written for the seat's role. */
 export type SeatScripts = { readonly [S in Seat]?: RoleScript | undefined };
@@ -65,6 +65,13 @@ export interface Recording {
 /** A tile a seat's script marked. */
 export interface SeatMark extends ScriptMark {
   readonly seat: Seat;
+}
+
+/** A seat's script's mark calls and the tick it ended on. */
+export interface SeatMarkLog {
+  readonly seat: Seat;
+  readonly changes: readonly MarkChange[];
+  readonly endTick: number | null;
 }
 
 /** Where a seat's script waited. */
@@ -163,6 +170,11 @@ export class ScriptedGame {
   /** Returns the tiles scripts have marked once the tick has finished, those of scripts taken over included. */
   marksAt(tick: number): SeatMark[] {
     return this.scripts().flatMap(({ seat, script }) => script.marksAt(tick).map((mark) => ({ seat, ...mark })));
+  }
+
+  /** Returns each seat's script's mark calls, those of scripts taken over included. */
+  get markLogs(): SeatMarkLog[] {
+    return this.scripts().map(({ seat, script }) => ({ seat, ...script.markLog }));
   }
 
   /** Returns where each seat's script waited, those of scripts taken over included. */

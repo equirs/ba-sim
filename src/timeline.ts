@@ -6,7 +6,9 @@ import type { ItemKind } from "./sim/items";
 import type { Player } from "./sim/player";
 import { seatsOf, type ScrollOrder, type Seat } from "./sim/scroll-order";
 import { scriptSource } from "./sim/scripting/script-export";
+import { runMarksAt, type WaveRun } from "./sim/scripting/wave-run";
 import {
+  recordedCommands,
   replaying,
   ScriptedGame,
   type Recording,
@@ -35,7 +37,8 @@ interface SeatTrack {
  *
  * Scripted seats play live in the frontier, the game at the latest tick. A rewind replays every seat's logged commands
  * instead, so scrubbing never runs scripts. They re-run from tick 0 only when new input while rewound changes the
- * branch, so they react to it.
+ * branch, so they react to it. A run played out elsewhere (e.g. in a worker) is adopted as a replay instead, until a
+ * tick at its end takes the live scripts.
  */
 export class Timeline {
   private frontier: ScriptedGame;
@@ -48,6 +51,8 @@ export class Timeline {
   private inputTick = 1;
   /** Counts the frontiers built, since a new one re-runs the scripts. */
   private frontiers = 0;
+  /** The adopted run the frontier replays, which holds its scripts' marks, traces and failures. */
+  private run: WaveRun | null = null;
 
   constructor(private options: GameOptions) {
     this.frontier = this.build();
@@ -157,6 +162,10 @@ export class Timeline {
   }
 
   private tickWithInput(): void {
+    // an adopted run has no live scripts to play on with
+    if (this.run !== null && this.shown === this.frontier) {
+      this.replaceFrontier(this.latestTick);
+    }
     const withInput = this.tracks.filter((seat) => seat.input.peek().length > 0);
     if (this.shown !== this.frontier) {
       if (withInput.length === 0) {
@@ -198,15 +207,15 @@ export class Timeline {
     this.show(Math.min(Math.max(tick, 0), this.latestTick));
   }
 
-  /**
-   * Starts the wave over with no history, with the team and playing the seat given. A team with scripts plays out
-   * first, so the timeline reaches the wave's end. Returns that playthrough's recording.
-   */
   /** The settings the wave plays with, e.g. to replay it in a dev tool. */
   get settings(): GameOptions {
     return this.options;
   }
 
+  /**
+   * Starts the wave over with no history, with the team and playing the seat given. A team with scripts plays out
+   * first, so the timeline reaches the wave's end. Returns that playthrough's recording.
+   */
   restart(options: GameOptions, team: Team = {}, seat: Seat = "defender"): Recording | null {
     this.options = options;
     this.scrollOrder = team.scrollOrder ?? "AAHCD";
@@ -220,6 +229,31 @@ export class Timeline {
     this.frontier.finish();
     this.show(0);
     return this.frontier.recording();
+  }
+
+  /**
+   * Starts the wave over as {@link restart} does, with the team's run already played out (e.g. by {@link playOut} in a
+   * worker). The frontier replays the run's commands, which costs less than running the scripts. Returns its recording.
+   */
+  adopt(options: GameOptions, team: Team, seat: Seat, run: WaveRun): Recording {
+    this.options = options;
+    this.scrollOrder = team.scrollOrder ?? "AAHCD";
+    this.tracks = tracksOf(team);
+    this.you = this.seats.includes(seat) ? seat : "defender";
+    this.inputTick = 1;
+    this.frontier.dispose();
+    this.frontiers++;
+    const plays = this.tracks.map(({ seat: each }) => ({
+      seat: each,
+      controller: replaying(recordedCommands(run.recording, each)),
+    }));
+    this.frontier = new ScriptedGame(options, plays, this.scrollOrder);
+    while (this.frontier.game.ticks < run.recording.ticks) {
+      this.frontier.tick();
+    }
+    this.run = run;
+    this.show(0);
+    return run.recording;
   }
 
   /**
@@ -243,12 +277,12 @@ export class Timeline {
 
   /** The tiles scripts have marked by the shown tick, which scrubbing reads from the scripts' last run. */
   get scriptMarks(): readonly SeatMark[] {
-    return this.frontier.marksAt(this.game.ticks);
+    return this.run === null ? this.frontier.marksAt(this.game.ticks) : runMarksAt(this.run, this.game.ticks);
   }
 
   /** Where the scripts waited on the current branch, which grows as the frontier plays on. */
   get traces(): readonly SeatTrace[] {
-    return this.frontier.traces;
+    return this.run?.traces ?? this.frontier.traces;
   }
 
   /** Changes when the scripts' run changes: when the frontier is rebuilt or plays on. */
@@ -258,7 +292,7 @@ export class Timeline {
 
   /** The errors that stopped scripts on the current branch. */
   get failures(): readonly SeatFailure[] {
-    return this.frontier.failures;
+    return this.run?.recording.failures ?? this.frontier.failures;
   }
 
   // shows the frontier at its tick, or a replay of it at an earlier one
@@ -282,6 +316,7 @@ export class Timeline {
   // plays the wave live to the tick, with the scripts re-run from the start
   private replaceFrontier(tick: number): void {
     this.frontier.dispose();
+    this.run = null;
     this.frontier = this.build();
     while (this.frontier.game.ticks < tick) {
       this.frontier.tick();

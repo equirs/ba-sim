@@ -9,7 +9,8 @@ export interface UserScript {
   readonly error: string | null;
 }
 
-type Loader = (source: string) => ScriptInfo;
+/** Loads one of your scripts from its source. Throws if it doesn't load. */
+export type Loader = (source: string) => ScriptInfo;
 
 /**
  * The built-in scripts and yours. Yours run natively in dev builds and in the sandbox otherwise, which loads only once
@@ -28,7 +29,7 @@ export class ScriptLibrary {
   /** Loads your saved scripts, alongside the built-in ones given (e.g. loaded from their sources). */
   static async load(store: ScriptStore, builtIns: readonly ScriptInfo[] = SCRIPTS): Promise<ScriptLibrary> {
     const sources = store.sources();
-    const library = new ScriptLibrary(store, builtIns, sources.length > 0 ? await loader() : null);
+    const library = new ScriptLibrary(store, builtIns, sources.length > 0 ? await userScriptLoader() : null);
     library.scripts = sources.map((source) => library.compile(source));
     return library;
   }
@@ -81,7 +82,7 @@ export class ScriptLibrary {
       return;
     }
     if (sources.length > 0) {
-      this.loader ??= await loader();
+      this.loader ??= await userScriptLoader();
     }
     const known = new Map(this.scripts.map((script) => [script.source, script]));
     this.scripts = sources.map((source) => known.get(source) ?? this.compile(source));
@@ -98,7 +99,7 @@ export class ScriptLibrary {
 
   // returns your scripts with the source added, in place of yours with the same id
   private async with(source: string): Promise<{ info: ScriptInfo; scripts: UserScript[] }> {
-    this.loader ??= await loader();
+    this.loader ??= await userScriptLoader();
     const { info, error } = this.compile(source);
     if (info === null) {
       throw new Error(error!);
@@ -127,8 +128,8 @@ export class ScriptLibrary {
   }
 }
 
-// only dev builds include the native loader
-async function loader(): Promise<Loader> {
+/** Returns the loader for your scripts: native in dev builds, which alone include it, and the sandbox otherwise. */
+export async function userScriptLoader(): Promise<Loader> {
   if (import.meta.env.DEV) {
     const { loadNativeScript } = await import("../sim/scripting/sandbox/native-script");
     return loadNativeScript;

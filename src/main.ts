@@ -183,7 +183,13 @@ const restarted = () => {
 const restartWave = bindSettings(
   side,
   timeline,
-  { display, views, selectedTeam: () => team.team(), selectedSeat: (order) => seats.seatIn(order) },
+  {
+    display,
+    views,
+    selectedTeam: () => team.team(),
+    selectedTeamSpec: () => team.spec(),
+    selectedSeat: (order) => seats.seatIn(order),
+  },
   restarted,
 );
 bindWaveConditions(side, timeline, restartWave);

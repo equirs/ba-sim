@@ -4,7 +4,7 @@ import type { ScriptSteps } from "./module/core/api";
 import type { PlayerApi, ScriptNote } from "./player-api";
 import type { LineTrace, ScriptEnd } from "./line-trace";
 import { scriptFailure, type ScriptFailure } from "./script-failure";
-import { marksAt, type ScriptMark } from "./script-marks";
+import { marksAt, type MarkChange, type ScriptMark } from "./script-marks";
 
 export type { ScriptSteps };
 
@@ -45,6 +45,11 @@ export class ScriptRunner {
   /** Returns the tiles the script has marked once the tick has finished. */
   marksAt(tick: number): ScriptMark[] {
     return marksAt(this.api.markChanges, tick, this.ended?.tick ?? null);
+  }
+
+  /** Returns the script's mark calls and the tick it ended on, which {@link marksAt} reads. */
+  get markLog(): { readonly changes: readonly MarkChange[]; readonly endTick: number | null } {
+    return { changes: this.api.markChanges, endTick: this.ended?.tick ?? null };
   }
 
   get trace(): LineTrace {

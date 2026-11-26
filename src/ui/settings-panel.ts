@@ -15,11 +15,13 @@ import type { HealerRoam } from "../sim/healers/healer-control";
 import type { PidOrder } from "../sim/pid";
 import type { ScrollOrder, Seat } from "../sim/scroll-order";
 import type { Team } from "../sim/scripting/scripted-game";
+import type { TeamSpec } from "../scripts/team-spec";
 import { DEFAULT_CAMERA_OPTIONS } from "../render/camera-options";
 import { DEFAULT_DRAG_DELAY } from "./anti-drag";
 import { required } from "./dom";
 import { bindCallTabs, readForcedCalls } from "./forced-calls";
 import { parseHealerLures } from "./healer-lures";
+import { waveRestarter } from "./wave-restart";
 
 // a runner without free movements, when listing each runner's
 const NONE = "-";
@@ -90,13 +92,16 @@ export interface SettingsTargets {
   readonly display: DisplayOptions;
   readonly views: ViewSwitch;
   readonly selectedTeam: () => Team;
+  /** Returns the same team as plain data, which a worker plays out. */
+  readonly selectedTeamSpec: () => TeamSpec;
   /** Returns the seat you play in the scroll order. */
   readonly selectedSeat: (order: ScrollOrder) => Seat;
 }
 
 /**
  * Binds the wave settings, which apply on restart, and the view and overlay options, which apply at once. A restart with
- * a preset picked plays the wave with it first, so the timeline can scrub through the whole wave. The settings restored
+ * a preset picked plays the wave with it first, off the page's thread, so the timeline can scrub through the whole wave
+ * once it's done. The settings restored
  * from the last visit start a wave at once. Ctrl+Enter restarts from anywhere on the page. Returns the restart.
  */
 export function bindSettings(
@@ -104,8 +109,8 @@ export function bindSettings(
   timeline: Timeline,
   targets: SettingsTargets,
   onRestart: () => void,
-): () => void {
-  const { display, views, selectedTeam, selectedSeat } = targets;
+): () => Promise<void> {
+  const { display, views } = targets;
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
   const steelBorder = required<HTMLInputElement>(root, "[data-setting=steel-panel-border]").closest("label")!;
   const fields = displayFields(root);
@@ -135,13 +140,30 @@ export function bindSettings(
   }
   syncView();
   bindCallTabs(root);
+  return bindRestart(root, timeline, targets, onRestart);
+}
+
+// binds the restart buttons and Ctrl+Enter, restarts once, and returns the restart
+function bindRestart(
+  root: HTMLElement,
+  timeline: Timeline,
+  { selectedTeam, selectedTeamSpec, selectedSeat }: SettingsTargets,
+  onRestart: () => void,
+): () => Promise<void> {
   const movements = required<HTMLInputElement>(root, "[data-setting=movements]");
   const movementsHint = movements.placeholder;
   const syncSeedReuse = bindSeedReuse(root);
-  const restart = () => {
+  const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-setting=restart]")];
+  const restartWave = waveRestarter(buttons, timeline);
+  const restart = async () => {
     const options = readOptions(root);
     const team = selectedTeam();
-    const recording = timeline.restart(options, team, selectedSeat(team.scrollOrder ?? "AAHCD"));
+    const seat = selectedSeat(team.scrollOrder ?? "AAHCD");
+    const restarted = await restartWave({ options, team, spec: selectedTeamSpec(), seat });
+    if (restarted === null) {
+      return;
+    }
+    const { recording } = restarted;
     // a played-out wave shows the movements it rolled, so they can be typed back in
     movements.placeholder =
       recording?.allRunnersDead && options.spawnRunners
@@ -150,16 +172,16 @@ export function bindSettings(
     syncSeedReuse();
     onRestart();
   };
-  for (const button of root.querySelectorAll("[data-setting=restart]")) {
-    button.addEventListener("click", restart);
+  for (const button of buttons) {
+    button.addEventListener("click", () => void restart());
   }
   window.addEventListener("keydown", (event) => {
     if (event.ctrlKey && event.key === "Enter" && !event.repeat) {
       event.preventDefault();
-      restart();
+      void restart();
     }
   });
-  restart();
+  void restart();
   return restart;
 }
 
