@@ -63,6 +63,11 @@ import regSevenColl from "./w7-reg-coll";
 import regSevenDef from "./w7-reg-def";
 import regSevenHealer from "./w7-reg-healer";
 import regSevenMain from "./w7-reg-main";
+import xSevenTwo from "./w7-x-2a";
+import xSevenColl from "./w7-x-coll";
+import xSevenDef from "./w7-x-def";
+import xSevenHealer from "./w7-x-healer";
+import xSevenMain from "./w7-x-main";
 import tordontDoubleTen from "./w10-x-def";
 import tordontRegTen from "./w10-reg-def";
 import tordontRegCollector from "./w10-reg-coll";
@@ -202,6 +207,18 @@ export const PRESETS: readonly Preset[] = [
       healer: { script: regSevenHealer },
       collector: { script: regSevenColl },
       defender: { script: regSevenDef },
+    },
+  },
+  {
+    name: "X",
+    wave: 7,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: xSevenMain },
+      "2nd attacker": { script: xSevenTwo },
+      healer: { script: xSevenHealer },
+      collector: { script: xSevenColl },
+      defender: { script: xSevenDef },
     },
   },
   {

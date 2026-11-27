@@ -1,4 +1,4 @@
-import type { EggAim, EggColor, PlayerApi, ScriptSteps, Tile } from "../core/api";
+import type { EggAim, EggColor, HealerView, PlayerApi, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile } from "../core/tile";
 import { outlivesPoison } from "./poison";
 import { WEST_CANNON } from "../tiles";
@@ -14,6 +14,23 @@ export function loadedEgg({ game }: PlayerApi): EggColor | null {
     return "red";
   }
   return game.eggsLoaded("green") > 0 ? "green" : null;
+}
+
+/** Returns the living healer a red fired from the launcher now hits: the nearest to it. */
+export function healerInLine({ game }: PlayerApi, launcher: Tile): HealerView | undefined {
+  const distance = ({ position }: HealerView) => Math.hypot(position.x - launcher.x, position.y - launcher.y);
+  return game.healers.filter(({ dying }) => !dying).sort((a, b) => distance(a) - distance(b))[0];
+}
+
+/**
+ * Returns the reds the cannon will hold once the shots in flight take theirs: one for each teammate beside the launcher
+ * who is busy, as shooters are during a shot's flight.
+ */
+export function redsAfterShotsInFlight(p: PlayerApi, launcher: Tile): number {
+  const shooting = (["attacker", "collector", "defender", "healer"] as const)
+    .flatMap((role) => p.game.players(role))
+    .filter(({ slot, idle, position }) => slot !== p.me.slot && !idle && chebyshev(position, launcher) <= 1);
+  return p.game.eggsLoaded("red") - shooting.length;
 }
 
 /**
@@ -82,6 +99,20 @@ export interface CannonPlan {
   readonly runnerCallBy: number;
   /** The tile beside the trap the runners stack on. A "shoot runner" call means the one runner off it. */
   readonly stack: Tile;
+}
+
+/**
+ * Returns a plan that shoots the healer with the spawn order as many reds as it can before the scroller's stall, while
+ * it's the one in line and a red stays loaded for the stall after shots in flight (user). Then any healer during the
+ * stall.
+ */
+export function shotsAtHealer(p: PlayerApi, launcher: Tile, healer: number): CannonPlan {
+  return {
+    healerShots: Infinity,
+    holdFire: () => healerInLine(p, launcher)?.id !== healer || redsAfterShotsInFlight(p, launcher) <= 1,
+    runnerCallBy: 0,
+    stack: launcher,
+  };
 }
 
 interface CannonState {

@@ -19,9 +19,8 @@ import {
   feedRegFirstCall,
   feedRegSecondCall,
   feedUpTo,
-  healersOut,
+  killLateHealers,
   poisonEstimate,
-  restockCalledFood,
   restockRegLastCall,
   type RegCode,
 } from "ba-sim/strats";
@@ -70,16 +69,6 @@ const LATE_CALL = "81+";
 // when the healer player judges the end, which the main reads before its cape on 61.8
 const LATE_CALL_AT = 60.6;
 const TICK = 0.6;
-
-// the living healer that poison kills last, from health bars
-function lastToDie(h: HealerApi): HealerView | undefined {
-  const deaths = new Map(
-    h.game.healers
-      .filter(({ dying }) => !dying)
-      .map((healer) => [healer, deathTick(poisonEstimate(healer), h.game.tick)]),
-  );
-  return [...deaths.keys()].sort((a, b) => deaths.get(b)! - deaths.get(a)!)[0];
-}
 
 // a 48s this far north is past the east cannon, not on its spot east of it
 const NORTH_OF_CANNON_Y = 36;
@@ -141,7 +130,7 @@ function* feedLastCall(h: HealerApi): ScriptSteps {
   // With a narnia rp, the 60s gets only what it needs to die as late as the narnia rp will, since more reds come (user)
   const done = () => (narniaRps(h, GOAL_END).length > 0 ? sixtyDiesBeforeNarnia(h) : cutShort());
   yield* feedUpTo(h, SIXTY, h.me.count(call), () => (done() ? -Infinity : Infinity));
-  yield* killLateHealers(h);
+  yield* killLateHealers(h, RESTOCKED);
 }
 
 // whether poison kills the 60s by the time the narnia rps die once the player runs to them and feeds them
@@ -234,28 +223,6 @@ function westOfTheCannon({ x, y }: Tile): boolean {
 function viaTheEastSide(h: HealerApi, command: Command): Command {
   const south = h.me.position.y < EAST_OF_CANNON.y;
   return south && h.previewSteps(command).some(westOfTheCannon) ? h.clicks.walk(EAST_OF_CANNON) : command;
-}
-
-/**
- * Feeds a food at a time to the healer that poison kills last, until every healer is dead. With none of the call's food
- * left, e.g. in a late wave's next call, the player restocks it.
- */
-function* killLateHealers(h: HealerApi): ScriptSteps {
-  while (healersOut(h) < h.game.healersTotal || h.game.healers.some(({ dying }) => !dying)) {
-    const call = yield* h.hearCall();
-    const target = lastToDie(h);
-    const tick = h.game.tick;
-    if (h.me.count(call) === 0) {
-      yield* h.walkTo(HEALER_DISPENSER);
-      yield* restockCalledFood(h, RESTOCKED);
-    } else if (target !== undefined) {
-      yield* feedUpTo(h, target.id, 1);
-    }
-    // e.g. a call change ends the feed at once
-    if (h.game.tick === tick) {
-      yield* h.wait();
-    }
-  }
 }
 
 function* secondAndLastCalls(h: HealerApi): ScriptSteps {

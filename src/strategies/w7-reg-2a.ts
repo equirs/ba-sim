@@ -1,31 +1,26 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { teammateScript, tile } from "ba-sim";
 import {
   bowFor,
-  clawsBefore,
   cleanUpFrom,
-  darkBowLast,
   fightCombatNpcs,
   fightOrBringRps,
-  rpCalledBy,
+  fightWestThenDarkBow,
   shootHealers,
-  spawnedFrom,
-  takeArrows,
-  type FightPlan,
   type RpLures,
+  type WestFight,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 
-// west of the ranger spawn, headed for at once, so first call healers don't relure onto the 2a (user)
-const RANGER_HOME = tile(16, 45);
-// the run-up's turn south, which reaches it soonest without the healer spawn's sight (recording)
-const RUN_UP_TURN = tile(26, 25);
-const FIRST_CALL_END = 30.6;
-// the rangers the 2nd attacker claw specs spawn then (user)
-const SPECCED_SPAWNS = [30.0, 36.0];
-const LAST_SPAWN = 42.0;
-const DARK_BOW_TILE = tile(26, 36);
-const LEAVE_FOR_DARK_BOW = 37.8;
-const LATEST_LEAVE = 39.6;
+const FIGHT: WestFight = {
+  kind: "ranger",
+  home: tile(16, 45),
+  // the rangers the 2nd attacker claw specs spawn then (user)
+  specs: [30.0, 36.0],
+  lastSpawn: 42.0,
+  darkBowTile: tile(26, 36),
+  leaveForDarkBow: 37.8,
+  latestLeave: 39.6,
+};
 const TOWARD_SAFE_ZONE = tile(38, 30);
 // south-west of the cannon, out of the 42s and 48s healers' sight (user)
 const SAFE_ZONE = tile(36, 31);
@@ -34,9 +29,6 @@ const SHOOT_FROM = 59.4;
 
 // an rp healer that follows the 2nd attacker from then gets brought to the cannon (user)
 const RP_LURES: RpLures = { from: 30.0, byTick: Math.round(75.0 / 0.6), until: SHOOT_FROM };
-
-const specced = (npc: CombatNpcView) =>
-  npc.kind === "ranger" && SPECCED_SPAWNS.some((at) => spawnedFrom(npc, at) && !spawnedFrom(npc, at + 6));
 
 /**
  * Wave 7 reg. Takes arrows and runs up the west side, killing rangers and helping with fighters, out of the healers'
@@ -52,7 +44,7 @@ export default teammateScript({
   waves: [7],
   *run(a) {
     a.keepCalling();
-    if (!(yield* fightOrBringRps(a, RP_LURES, (resumed) => fight(a, resumed)))) {
+    if (!(yield* fightOrBringRps(a, RP_LURES, (resumed) => fightWestThenDarkBow(a, FIGHT, resumed)))) {
       yield* a.walkTo(TOWARD_SAFE_ZONE);
       yield* a.walkTo(SAFE_ZONE);
     }
@@ -66,39 +58,3 @@ export default teammateScript({
     yield* shootHealers(a, EAST_LAUNCHER);
   },
 });
-
-/**
- * Takes arrows, fights in the first call from the west and after it anywhere, then dark bows the 42s ranger. With the
- * main gone with an rp healer, it fights every fighter and ranger left instead (user).
- */
-function* fight(a: PlayerApi, resumed: boolean): ScriptSteps {
-  const plan: FightPlan = {
-    prefer: "ranger",
-    loadout: (npc) => (specced(npc) ? "claws" : bowFor(a, npc)),
-    spec: specced,
-    specFirst: true,
-    ready: clawsBefore(a, SPECCED_SPAWNS),
-    home: RANGER_HOME,
-  };
-  // Only what's in bow range during the first call, walking on toward home between attacks, so the 2nd attacker gets
-  // west soon and keeps hitting (user). Combat npcs left alone would wander the arena.
-  if (!resumed) {
-    yield* takeArrows(a, RUN_UP_TURN);
-    yield* a.waitUntilOn(RUN_UP_TURN);
-    yield* a.startWalking(RANGER_HOME);
-    yield* fightCombatNpcs(a, { ...plan, chase: false, kiteTo: RANGER_HOME, done: () => a.time >= FIRST_CALL_END });
-  }
-  const rangerAlive = () => a.game.combatNpcs.some(({ kind, dying }) => kind === "ranger" && !dying);
-  const alone = () => rpCalledBy(a, "attacker");
-  yield* fightCombatNpcs(a, {
-    ...plan,
-    done: () =>
-      alone()
-        ? a.game.combatNpcsToSpawn === 0 && a.game.combatNpcs.every(({ dying }) => dying)
-        : (a.time >= LEAVE_FOR_DARK_BOW && !rangerAlive()) || a.time >= LATEST_LEAVE,
-  });
-  if (!alone()) {
-    yield* a.send(a.clicks.walk(DARK_BOW_TILE));
-    yield* darkBowLast(a, "ranger", LAST_SPAWN);
-  }
-}

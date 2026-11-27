@@ -43,9 +43,9 @@ const NO_SWAP: readonly CodeStep[] = [
   { healer: 3, foods: 4, from: 18.0, until: 22.8 },
   { healer: 1, foods: 1, from: 22.2, until: TO_TWENTY_FOUR },
   { owed: true, from: 22.2, until: TO_TWENTY_FOUR, toHold: true },
-  { healer: 4, foods: 6, from: 24.0, until: TO_THIRTY, hold: true },
+  { healer: 4, foods: 6, from: 24.0, until: TO_THIRTY, hold: true, meet: true },
   { owed: true, from: 24.0, until: TO_THIRTY, toHold: true },
-  { healer: 5, foods: 8, from: 30.0, until: CAPE_END, hold: true },
+  { healer: 5, foods: 8, from: 30.0, until: CAPE_END, hold: true, meet: true },
   { owed: true, from: 30.0, until: CAPE_END, reach: Infinity, extra: true },
 ];
 // 8-2-4-6-8 when the 12s is on the healer: 7 more on the 6s, 4 on the 18s, then the 12s's rp (user)
@@ -56,24 +56,24 @@ const SWAP: readonly CodeStep[] = [
   // tagging a runner (user)
   { healer: 2, foods: 1, from: 18.0, until: TO_TWENTY_FOUR, hold: true, reach: REACH },
   { owed: true, from: 21.6, until: TO_TWENTY_FOUR, toHold: true },
-  { healer: 4, foods: 6, from: 24.0, until: TO_THIRTY, hold: true },
+  { healer: 4, foods: 6, from: 24.0, until: TO_THIRTY, hold: true, meet: true },
   { owed: true, from: 24.0, until: TO_THIRTY, toHold: true },
-  { healer: 5, foods: 8, from: 30.0, until: CAPE_END, hold: true },
+  { healer: 5, foods: 8, from: 30.0, until: CAPE_END, hold: true, meet: true },
   { owed: true, from: 30.0, until: CAPE_END, reach: Infinity, extra: true },
 ];
 // The 48 code, 2-7-3-3-7 // 0-0-0-2-0: the 6s's rp after the 18s's first 2, and the 18s's rp at 24 (user)
 const EASY_FIRST_CALL: readonly CodeStep[] = [
   { healer: 1, foods: 1, from: 11.4, until: 13.2 },
   { healer: 2, foods: 7, from: 13.2, until: 19.2 },
-  { healer: 3, foods: 2, from: 18.0, until: 21.6, hold: true },
+  { healer: 3, foods: 2, from: 18.0, until: 21.6, hold: true, meet: true },
   { healer: 1, foods: 1, from: 21.6, until: 23.4 },
   { owed: true, from: 21.6, until: 23.4 },
   // the 18s's rp clicked at 23.4 lands at 24.0, the first tick it still brings a 48.0, which leaves time to block the
   // 24s (user)
   { healer: 3, foods: 1, from: 23.4, until: 24.0, reach: REACH, toHold: true },
-  { healer: 4, foods: 3, from: 24.0, until: TO_THIRTY, hold: true },
+  { healer: 4, foods: 3, from: 24.0, until: TO_THIRTY, hold: true, meet: true },
   { owed: true, from: 24.0, until: TO_THIRTY, toHold: true },
-  { healer: 5, foods: 7, from: 30.0, until: CAPE_END, hold: true },
+  { healer: 5, foods: 7, from: 30.0, until: CAPE_END, hold: true, meet: true },
   { owed: true, from: 30.0, until: CAPE_END, reach: Infinity, extra: true },
 ];
 const EASY_SECOND_CALL: readonly CodeStep[] = [

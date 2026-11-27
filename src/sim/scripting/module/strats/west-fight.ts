@@ -1,0 +1,89 @@
+import type { CombatKind, CombatNpcView, PlayerApi, ScriptSteps, Tile } from "../core/api";
+import { tile } from "../core/tile";
+import { takeArrows } from "./attacking";
+import { clawsBefore, darkBowLast, fightCombatNpcs, spawnedFrom, type FightPlan } from "./fighting";
+import { rpCalledBy } from "./rp-lures";
+import { bowFor } from "./venator";
+
+const FIRST_CALL_END = 30.6;
+// the run-up's turn south, which reaches the west side soonest without the healer spawn's sight (recording)
+const RUN_UP_TURN = tile(26, 25);
+
+/** An attacker's fight on wave 7, from the west side in the first call to the dark bow on the last spawn. */
+export interface WestFight {
+  readonly kind: CombatKind;
+  /** West of the ranger spawn, headed for at once, so first call healers don't relure onto the attacker (user). */
+  readonly home: Tile;
+  /** The spawn times of the npcs the attacker claw specs. */
+  readonly specs: readonly number[];
+  readonly lastSpawn: number;
+  readonly darkBowTile: Tile;
+  readonly leaveForDarkBow: number;
+  /** A last npc of the kind still alive at the leave time gets finished until this. */
+  readonly latestLeave: number;
+  readonly tagFresh?: (npc: CombatNpcView) => boolean;
+}
+
+/**
+ * Takes arrows, fights in the first call from the west and after it anywhere, then dark bows the last spawn of its kind.
+ * With the other attacker gone with an rp healer, it fights every fighter and ranger left instead (user).
+ *
+ * @example
+ * ```ts
+ * import { teammateScript, tile } from "ba-sim";
+ * import { fightWestThenDarkBow } from "ba-sim/strats";
+ *
+ * export default teammateScript({
+ *   id: "rangers",
+ *   name: "Rangers",
+ *   role: "attacker",
+ *   waves: [7],
+ *   *run(a) {
+ *     yield* fightWestThenDarkBow(a, {
+ *       kind: "ranger",
+ *       home: tile(16, 45),
+ *       specs: [30.0, 36.0],
+ *       lastSpawn: 42.0,
+ *       darkBowTile: tile(26, 36),
+ *       leaveForDarkBow: 37.8,
+ *       latestLeave: 39.6,
+ *     });
+ *   },
+ * });
+ * ```
+ */
+export function* fightWestThenDarkBow(a: PlayerApi, fight: WestFight, resumed = false): ScriptSteps {
+  const { kind, home, specs } = fight;
+  const specced = (npc: CombatNpcView) =>
+    npc.kind === kind && specs.some((at) => spawnedFrom(npc, at) && !spawnedFrom(npc, at + 6));
+  const plan: FightPlan = {
+    prefer: kind,
+    loadout: (npc) => (specced(npc) ? "claws" : bowFor(a, npc)),
+    spec: specced,
+    specFirst: true,
+    ready: clawsBefore(a, specs),
+    home,
+    ...(fight.tagFresh === undefined ? {} : { tagFresh: fight.tagFresh }),
+  };
+  // Only what's in bow range during the first call, walking on toward home between attacks, so the attacker gets west
+  // soon and keeps hitting (user). Combat npcs left alone would wander the arena.
+  if (!resumed) {
+    yield* takeArrows(a, RUN_UP_TURN);
+    yield* a.waitUntilOn(RUN_UP_TURN);
+    yield* a.startWalking(home);
+    yield* fightCombatNpcs(a, { ...plan, chase: false, kiteTo: home, done: () => a.time >= FIRST_CALL_END });
+  }
+  const kindAlive = () => a.game.combatNpcs.some((npc) => npc.kind === kind && !npc.dying);
+  const alone = () => rpCalledBy(a, "attacker");
+  yield* fightCombatNpcs(a, {
+    ...plan,
+    done: () =>
+      alone()
+        ? a.game.combatNpcsToSpawn === 0 && a.game.combatNpcs.every(({ dying }) => dying)
+        : (a.time >= fight.leaveForDarkBow && !kindAlive()) || a.time >= fight.latestLeave,
+  });
+  if (!alone()) {
+    yield* a.send(a.clicks.walk(fight.darkBowTile));
+    yield* darkBowLast(a, kind, fight.lastSpawn);
+  }
+}
