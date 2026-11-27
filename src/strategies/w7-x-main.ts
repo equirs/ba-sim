@@ -2,6 +2,7 @@ import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
   fightWestThenDarkBow,
   guaranteedInterface,
+  healersOut,
   holdWaveEndCheck,
   spawnedFrom,
   type WestFight,
@@ -26,19 +27,21 @@ const FIGHT: WestFight = {
 const BY_THE_HEALER = tile(46, 41);
 // the strength cape's stall, clicked then, holds the wave for a 66.0 end (user)
 const CAPE_AT = 56.4;
-// the later cape, once the call has changed, which leaves the interfaces it puts up standing
-const LATE_CAPE_AT = 60.0;
-const CAPE = "strength-cape";
+// the last click that still holds the 60.6 call change (user)
+const LATEST_CAPE = 60.0;
+const ON_TIME = 66.0;
+// a 54s lured onto the healer player usually means the wave runs past 66.0 (user)
+const LURED_FIFTY_FOUR_END = 69.0;
+const FIFTY_FOUR = 54.0;
 const TICK = 0.6;
 
-type Cape = "strength-cape" | "woodcutting-cape";
-// the stalls of the capes clicked at 56.4 end then: 15 and 20 ticks
-const CAPE_ENDS: readonly [Cape, number][] = [
-  ["strength-cape", 66.0],
-  ["woodcutting-cape", 69.0],
+type Cape = "strength-cape" | "woodcutting-cape" | "cooking-cape";
+// the capes' stalls in ticks, longest first, since a longer stall dupes more reds and holds the call longer
+const CAPES: readonly [Cape, number][] = [
+  ["cooking-cape", 25],
+  ["woodcutting-cape", 20],
+  ["strength-cape", 15],
 ];
-// a later end gets the strength cape after the call change instead, which ended more waves by 72.0 (200 seeds)
-const LONGEST_CAPE_END = 69.0;
 
 // the latest end the healer player called, e.g. 69 for "69+", or 0
 function calledEnd(m: PlayerApi): number {
@@ -52,52 +55,80 @@ function healerCalls(m: PlayerApi): string[] {
   return m.chatMessages.filter(({ role }) => role === "healer").map(({ text }) => text);
 }
 
-/**
- * Returns when to cape late, or null to cape at 56.4: on the last spawn the healer player called (e.g. "60sp"), or on the
- * call change for an end they called past the woodcutting cape's (e.g. "72+") (user).
- */
-function lateCape(m: PlayerApi): number | null {
+// the last spawn the healer player called (e.g. "60sp"), on which the main capes, so the stall doesn't hold it back
+function calledSpawn(m: PlayerApi): number | null {
   const spawn = healerCalls(m).find((text) => text.endsWith("sp"));
-  if (spawn !== undefined) {
-    return Math.max(LATE_CAPE_AT, Number(spawn.slice(0, -2)));
-  }
-  return calledEnd(m) > LONGEST_CAPE_END + TICK / 2 ? LATE_CAPE_AT : null;
+  return spawn === undefined ? null : Math.max(LATEST_CAPE, Number(spawn.slice(0, -2)));
+}
+
+function fiftyFourOnHealer(m: PlayerApi): boolean {
+  const player = m.game.players("healer")[0]?.position;
+  return m.game.healers.some(
+    ({ spawnedOn, dying, target }) =>
+      !dying &&
+      spawnedOn >= Math.round(FIFTY_FOUR / TICK) &&
+      target?.kind === "player" &&
+      player !== undefined &&
+      target.position.x === player.x &&
+      target.position.y === player.y,
+  );
+}
+
+/** Returns the end the main expects from what it sees: the healer player's late call, and a 54s lured onto them. */
+function expectedEnd(m: PlayerApi): number {
+  return Math.max(ON_TIME, calledEnd(m), fiftyFourOnHealer(m) ? LURED_FIFTY_FOUR_END : 0);
+}
+
+interface CapePlan {
+  readonly cape: Cape;
+  readonly click: number;
+  readonly forced: boolean;
 }
 
 /**
- * Returns the cape whose stall ends nearest after the end the healer player called (e.g. "69+"), so the reds go on
- * through it, or the strength cape (user).
+ * Picks the longest cape whose stall doesn't pass the expected end, clicked so the check it holds comes on that end,
+ * from 56.4 up to 60.0, the last click that extends the call (user). E.g. strength at 56.4 for 66.0, woodcutting for
+ * 69.0, cooking for 72.0 and cooking at 59.4 for 75.0. While a healer is still to spawn, a stall over the 60.0 check would
+ * hold it back, so the click waits for 60.0, and a called last spawn (e.g. "60sp") gets it on the spawn. A wave that looks
+ * to outlast the stall, or fighters or rangers still alive, put up the guaranteed interface too.
  */
-function capeFor(m: PlayerApi): Cape {
-  const end = calledEnd(m);
-  const fits = CAPE_ENDS.filter(([cape, at]) => at >= end - TICK / 2 && m.me.canStall(cape));
-  return (fits[0] ?? CAPE_ENDS.filter(([cape]) => m.me.canStall(cape)).at(-1)!)[0];
+function capePlan(m: PlayerApi): CapePlan {
+  const cleaningUp = m.game.combatNpcs.some(({ dying }) => !dying);
+  const end = expectedEnd(m);
+  const spawn = calledSpawn(m) ?? (healersOut(m) < m.game.healersTotal ? LATEST_CAPE : null);
+  const earliest = spawn ?? CAPE_AT;
+  const held = CAPES.filter(([cape]) => m.me.canStall(cape));
+  const clickFor = ([, ticks]: [Cape, number]) => end - TICK * (ticks + 1);
+  const [cape, ticks] = held.find((each) => clickFor(each) >= earliest - TICK / 2) ?? held.at(-1)!;
+  const click = Math.min(Math.max(clickFor([cape, ticks]), earliest), Math.max(LATEST_CAPE, earliest));
+  return { cape, click, forced: cleaningUp || spawn !== null || end > ON_TIME + TICK / 2 };
 }
 
 /**
- * Stalls with the strength cape, or a longer one when the healer player called a late end. A late or longer cape, or one
- * while fighters or rangers keep the 2nd attacker off the cannon, expects the wave to outlast it, so it goes with the
- * guaranteed interface (user). A late spawn's call capes on the spawn instead.
+ * Capes by the plan, which it reads again each tick until the click is a tick off, wearing the cape a tick ahead of the
+ * emote (user).
  */
 function* cape(m: PlayerApi): ScriptSteps {
-  // mains wear the cape at least a tick ahead of the emote (user)
   yield* m.waitUntilTime(CAPE_AT - TICK);
-  const late = lateCape(m);
-  if (late === null) {
-    const cape = capeFor(m);
-    yield* m.send(...m.clicks.wield(cape));
-    const cleaningUp = m.game.combatNpcs.some(({ dying }) => !dying);
-    const outlasts = cleaningUp || cape !== CAPE;
-    if (outlasts) {
-      m.note(`${cape} with the guaranteed interface`);
+  let locked: CapePlan | null = null;
+  for (;;) {
+    const plan: CapePlan = locked ?? capePlan(m);
+    if (plan.click <= m.time + TICK + TICK / 2) {
+      locked = plan;
     }
-    yield* m.send(...(outlasts ? guaranteedInterface(m) : []), m.clicks.capeEmote());
-  } else {
-    m.note(`late cape at ${late.toFixed(1)}`);
-    yield* m.waitUntilTime(late - TICK);
-    const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
-    yield* m.send(...tell, ...m.clicks.wield(CAPE));
-    yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
+    if (m.me.inventory.includes(plan.cape)) {
+      const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
+      yield* m.send(...tell, ...m.clicks.wield(plan.cape));
+      continue;
+    }
+    if (m.time >= plan.click - TICK / 2) {
+      // read on the emote's tick, e.g. a fighter dead by then
+      const forced = capePlan(m).forced;
+      m.note(`${plan.cape} at ${m.time.toFixed(1)}${forced ? " with the guaranteed interface" : ""}`);
+      yield* m.send(...(forced ? guaranteedInterface(m) : []), m.clicks.capeEmote());
+      break;
+    }
+    yield* m.wait();
   }
   yield* m.waitUntil(() => m.me.idle, Infinity);
 }

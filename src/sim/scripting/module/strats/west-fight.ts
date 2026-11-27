@@ -6,6 +6,9 @@ import { rpCalledBy } from "./rp-lures";
 import { bowFor } from "./venator";
 
 const FIRST_CALL_END = 30.6;
+const TICK = 0.6;
+// the rapid 3rd age bow's ticks between attacks
+const BOW_TICKS = 3;
 // the run-up's turn south, which reaches the west side soonest without the healer spawn's sight (recording)
 const RUN_UP_TURN = tile(26, 25);
 
@@ -26,6 +29,7 @@ export interface WestFight {
 
 /**
  * Takes arrows, fights in the first call from the west and after it anywhere, then dark bows the last spawn of its kind.
+ * Fresh or wandering npcs of its kind get a bow tag at once, except the ones it claw specs, so they don't stray east.
  * With the other attacker gone with an rp healer, it fights every fighter and ranger left instead (user).
  *
  * @example
@@ -63,6 +67,7 @@ export function* fightWestThenDarkBow(a: PlayerApi, fight: WestFight, resumed = 
     specFirst: true,
     ready: clawsBefore(a, specs),
     home,
+    tagWandering: (npc) => npc.kind === kind && !specced(npc),
     ...(fight.tagFresh === undefined ? {} : { tagFresh: fight.tagFresh }),
   };
   // Only what's in bow range during the first call, walking on toward home between attacks, so the attacker gets west
@@ -83,7 +88,20 @@ export function* fightWestThenDarkBow(a: PlayerApi, fight: WestFight, resumed = 
         : (a.time >= fight.leaveForDarkBow && !kindAlive()) || a.time >= fight.latestLeave,
   });
   if (!alone()) {
-    yield* a.send(a.clicks.walk(fight.darkBowTile));
+    yield* bowBeforeDarkBow(a, fight);
     yield* darkBowLast(a, kind, fight.lastSpawn);
   }
+}
+
+// bows any npc in range on the way to the dark bow tile while the bow is ready again by the last spawn (user)
+function* bowBeforeDarkBow(a: PlayerApi, { darkBowTile, lastSpawn }: WestFight): ScriptSteps {
+  const spawn = Math.round(lastSpawn / TICK);
+  yield* a.send(a.clicks.walk(darkBowTile));
+  yield* fightCombatNpcs(a, {
+    loadout: () => "bow",
+    chase: false,
+    home: darkBowTile,
+    kiteTo: darkBowTile,
+    done: () => Math.max(a.tick + 1, a.me.attackReadyOn) + BOW_TICKS > spawn,
+  });
 }
