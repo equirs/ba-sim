@@ -71,8 +71,16 @@ export function blockedInCombat(name: StallName): boolean {
   return stall.cape === true || stall.outOfCombat === true;
 }
 
-/** Returns how many ticks the stall lasts for the player, who may be moving. */
+/** Returns how many ticks the stall holds the wave when the player starts it, maybe while moving. */
 export function stallTicks(name: StallName, moving: boolean): number {
   const stall = STALLS[name];
   return stall.ticks + (stall.cape === true && moving ? 1 : 0);
+}
+
+/**
+ * Returns how many ticks the stall freezes the player. It's a tick past the wave's stall, when the events it held run, so
+ * the scroller can't hold them again (logs, 2026-11-27).
+ */
+export function freezeTicks(name: StallName, moving: boolean): number {
+  return stallTicks(name, moving) + 1;
 }

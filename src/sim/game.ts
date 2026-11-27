@@ -247,7 +247,7 @@ export class Game {
 
   /** Breaks the scroller's open interface and takes every player out of combat, as every penance death does (user). */
   penanceDied(): void {
-    this.schedule.breakInterface();
+    this.schedule.breakInterface(this.ticks);
     this.participants.forEach(({ player }) => player.health.leaveCombat());
   }
 
@@ -289,10 +289,11 @@ export class Game {
     if (!this.schedule.holdsCannonEvents(this.ticks)) {
       this.cannon.runQueued(this.ticks);
     }
+    const { spawn, callChange } = this.schedule.advance(this.ticks);
+    // after the queue runs, so a locator orb's close of the last interface shows them this tick
     if (!this.schedule.holdsChecks(this.ticks)) {
       this.heldDeathMessages.release(this.ticks).forEach((text) => this.announce(text));
     }
-    const { spawn, callChange } = this.schedule.advance(this.ticks);
     if (this.schedule.interfaces.open !== null) {
       // an interface the scroller's queue opens takes the place of Nuff's
       this.participants.filter(({ scroller }) => scroller).forEach(({ player }) => (player.nuffsInterface = null));

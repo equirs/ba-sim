@@ -37,7 +37,7 @@ function spawnCheckAfterCape(clicks: CapeClicks) {
     }
     game.tick();
     if (game.ticks === clicks.breakOn) {
-      game.schedule.breakInterface();
+      game.schedule.breakInterface(game.ticks);
     }
   }
   // the next check is 10 ticks after the one held
@@ -77,6 +77,11 @@ describe("prayer interface", () => {
     expect(spawnCheckAfterCape({ prayerOn: waveTick(21.0), walkOn: waveTick(27.6) })).toBe(waveTick(28.2));
   });
 
+  it("holds the check when it lands while the main is frozen, which lasts through the check", () => {
+    expect(spawnCheckAfterCape({ prayerOn: waveTick(26.4), walkOn: waveTick(27.6) })).toBe(waveTick(28.2));
+    expect(spawnCheckAfterCape({ prayerOn: waveTick(27.0), walkOn: waveTick(27.6) })).toBe(waveTick(27.0));
+  });
+
   it("leaves the queue when something breaks an interface", () => {
     const broken = { prayerOn: waveTick(21.0), breakOn: waveTick(24.0), walkOn: waveTick(27.6) };
     expect(spawnCheckAfterCape(broken)).toBe(waveTick(27.0));
@@ -84,7 +89,7 @@ describe("prayer interface", () => {
     expect(spawnCheckAfterCape(requeued)).toBe(waveTick(28.2));
   });
 
-  it("leaves the queue when a call change held by the cape breaks it", () => {
+  it("stays queued through the call change the cape held, and holds the check after it", () => {
     const { game } = testGame();
     const input = new InputQueue();
     game.addPlayer(MAIN_START, "attacker", input, { scroller: true });
@@ -93,8 +98,10 @@ describe("prayer interface", () => {
     input.push({ type: "stall", stall: "herblore-cape" });
     tickTo(game, waveTick(28.2));
     input.push(PRAYER);
+    const first = game.call;
     tickTo(game, waveTick(35.4));
-    expect(game.schedule.interfaces.holding).toBe(false);
-    expect(game.schedule.nextSpawnCheck).toBe(waveTick(41.4));
+    expect(game.call).not.toBe(first);
+    expect(game.schedule.interfaces.open).toEqual({ kind: "prayer", item: null });
+    expect(game.schedule.nextSpawnCheck).toBe(waveTick(35.4));
   });
 });

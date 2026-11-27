@@ -15,7 +15,7 @@ import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
 import { callGoesOut, holdsForFirstCall, type FirstCall } from "./call-timing";
 import { Clicks } from "./clicks";
-import { stallClicks } from "./stall-clicks";
+import { stallCapeWield, stallClicks } from "./stall-clicks";
 import type { LineWait } from "./line-trace";
 import { markChange, type MarkChange } from "./script-marks";
 import { GameView, PlayerView, type TeamMember } from "./game-view";
@@ -270,12 +270,19 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     this.#typed.push(this.clicks.chat(text, channel));
   }
 
-  *stall(name: StallName): ScriptSteps {
+  *wearForStall(name: StallName): ScriptSteps {
+    const wield = stallCapeWield(this.#player, this.clicks, name);
+    if (wield.length > 0) {
+      yield* this.send(...wield);
+    }
+  }
+
+  *stall(name: StallName, ...first: Command[]): ScriptSteps {
     const clicks = stallClicks(this.#player, this.clicks, name);
     if (clicks === null) {
       throw new Error(`Nothing to start the ${name} stall with: its item must be carried or worn`);
     }
-    yield* this.send(...clicks);
+    yield* this.send(...first, ...clicks);
   }
 
   *firstMovementOf(n: number): ScriptSteps<Direction | null> {

@@ -40,6 +40,12 @@ export function canStall(player: Player, name: StallName): boolean {
   return stallSource(player, name) !== null;
 }
 
+/** Returns the click that wears the stall's skillcape if it's carried, or none when it's worn or the stall needs none. */
+export function stallCapeWield(player: Player, clicks: Clicks, name: StallName): Command[] {
+  const source = stallSource(player, name);
+  return source?.kind === "carried-cape" ? clicks.wield(source.cape) : [];
+}
+
 /**
  * Returns the clicks that start the stall with the player's own item: a stall item's option, a shield's Wield, or a
  * cape's emote, wearing the cape first if it's carried. An emote stall clicks its emote. Returns null without the item.

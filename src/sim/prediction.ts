@@ -3,7 +3,7 @@ import type { Game } from "./game";
 import { interactionPath } from "./interactions";
 import { Player } from "./player";
 import type { Tile } from "./tile";
-import { STALLS, stallTicks } from "./stalls";
+import { freezeTicks, STALLS } from "./stalls";
 import { EMOTE_STALL_TICKS } from "./timings";
 
 export interface MovementPreview {
@@ -69,7 +69,7 @@ function applyToGhost(game: Game, ghost: Player, command: Command, moving: boole
       ghost.stop();
       break;
     case "stall":
-      ghost.stallTicks = stallTicks(command.stall, moving);
+      ghost.stallTicks = freezeTicks(command.stall, moving);
       if (!STALLS[command.stall].keepsDestination) {
         ghost.stop();
       }

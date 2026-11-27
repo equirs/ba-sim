@@ -13,12 +13,13 @@ import {
   deathAfter,
   fightOrBringRps,
   fightWestThenDarkBow,
+  guaranteedInterface,
   holdWaveEndCheck,
   narniaCalled,
   narniaRps,
+  type RpLures,
   spawnedFrom,
   stopWhen,
-  type RpLures,
   type WestFight,
 } from "ba-sim/strats";
 
@@ -147,10 +148,13 @@ function* holdWithSecondCape(m: PlayerApi): ScriptSteps {
   const cape = secondCape(m);
   if (cape !== undefined) {
     m.note(`second cape: ${cape}`);
+    // the cape goes on a tick ahead of the emote (user)
+    yield* m.send(m.clicks.closeInterface(), ...m.clicks.wield(cape));
     while (m.me.interfacesUp > 0) {
       yield* m.send(m.clicks.closeInterface());
     }
-    yield* m.send(...m.clicks.wield(cape), m.clicks.capeEmote());
+    // the cape ends before the last death, so the guaranteed interface goes with it
+    yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
     yield* m.waitUntil(() => m.me.idle, Infinity);
   }
   yield* holdWaveEndCheck(m);
@@ -176,21 +180,18 @@ function roughEnd(m: PlayerApi): number {
 }
 
 /**
- * Tells the new call, then wears the cape with the note and the tablet read and the emote. Their second interface comes
- * after the cape's stall and holds the check, so the emote goes a tick sooner than the recording's 62.4 for 75.0 (user).
+ * Tells the new call and wears the cape, a tick ahead of the emote as mains do, then reads the note and the tablet with
+ * the emote. Their second interface comes after the cape's stall and holds the check, so the emote goes a tick sooner
+ * than the recording's 62.4 for 75.0 (user).
  */
 function* capeWithGuaranteedInterface(m: PlayerApi): ScriptSteps {
-  if (m.toTell !== null) {
-    yield* m.send(m.clicks.tell(m.toTell));
-  } else {
-    yield* m.wait();
-  }
   const late = lateCall(m);
   const cape = capeFor(m, late);
   if (late !== null) {
     m.note(`late ${late}: ${cape}`);
   }
-  const wear = m.me.inventory.includes(cape) ? m.clicks.wield(cape) : [];
-  yield* m.send(...wear, ...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"), m.clicks.capeEmote());
+  const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
+  yield* m.send(...tell, ...m.clicks.wield(cape));
+  yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
   yield* m.waitUntil(() => m.me.idle, Infinity);
 }

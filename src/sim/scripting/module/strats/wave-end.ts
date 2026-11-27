@@ -3,6 +3,8 @@ import type { Command, PlayerApi, RunnerView, ScriptSteps } from "../core/api";
 const SPAWN_INTERVAL = 10;
 // a dying runner dies once it has stood still this long
 const RUNNER_DEATH_STILL_TICKS = 3;
+// the freeze's last ticks, when a main with nothing queued spams a prayer, since breaks drop the one it queues
+const PRAYER_SPAM_TICKS = 3;
 
 const TICK = 0.6;
 
@@ -64,6 +66,17 @@ export function dyingRunnersDieWithin(m: PlayerApi, ticks: number): boolean {
   return unspawned === 0 && m.game.runners.every(dies);
 }
 
+/**
+ * Returns whether the fighters and rangers are all out and count as dead within the ticks. One counts once its death
+ * animation ends, which breaks the scroller's open interface.
+ */
+export function combatDiesWithin(m: PlayerApi, ticks: number): boolean {
+  return (
+    m.game.combatNpcsToSpawn === 0 &&
+    m.game.combatNpcs.every(({ deadOn }) => deadOn !== null && deadOn <= m.game.tick + ticks)
+  );
+}
+
 function eggDamage(hits: RunnerView["eggHits"], last: number): number {
   return hits.filter(({ landsOn }) => landsOn <= last).reduce((sum, { damage }) => sum + damage, 0);
 }
@@ -75,18 +88,16 @@ function eggDamage(hits: RunnerView["eggHits"], last: number): number {
  * leaves little to dismiss once the wave ends. Without an orb it reads the tablet twice, which can leave two up, so
  * it keeps one when the last death looks two ticks off. A check can't wait while penance are left to spawn, since it
  * spawns them too, and a call change breaks the interfaces. Any left up once every penance is dead are closed with
- * Escape, or the orb when two are up.
+ * Escape, or the orb when two are up. Reads do nothing while the scroller is frozen, which lasts through the check
+ * their stall held, so only interfaces queued before it carry the force through. Without those, it spams a prayer over
+ * the freeze's last ticks when the wave won't end on that check.
  */
 export function* holdWaveEndCheck(
   m: PlayerApi,
   runnersDieWithin: (m: PlayerApi, ticks: number) => boolean = dyingRunnersDieWithin,
 ): ScriptSteps {
   let seen = new Map<number, number>();
-  // a fighter or ranger counts as dead once its death animation ends, which breaks the interface left up
   const combatLeft = () => m.game.combatNpcsToSpawn > 0 || m.game.combatNpcs.length > 0;
-  const combatDiesWithin = (ticks: number) =>
-    m.game.combatNpcsToSpawn === 0 &&
-    m.game.combatNpcs.every(({ deadOn }) => deadOn !== null && deadOn <= m.game.tick + ticks);
   while (
     m.game.healersKilled < m.game.healersTotal ||
     m.game.runners.length > 0 ||
@@ -96,7 +107,7 @@ export function* holdWaveEndCheck(
     const drops = new Map(m.game.healers.map(({ id, hitpoints }) => [id, (seen.get(id) ?? hitpoints) - hitpoints]));
     seen = new Map(m.game.healers.map(({ id, hitpoints }) => [id, hitpoints]));
     const dieWithin = (ticks: number, trends?: ReadonlyMap<number, number>) =>
-      combatDiesWithin(ticks) && runnersDieWithin(m, ticks) && healersDieWithin(m, ticks, trends);
+      combatDiesWithin(m, ticks) && runnersDieWithin(m, ticks) && healersDieWithin(m, ticks, trends);
     const clicks = forceClicks(m, dieWithin, drops);
     yield* clicks.length > 0 ? m.send(...clicks) : m.wait();
   }
@@ -114,20 +125,44 @@ function forceClicks(
   drops: ReadonlyMap<number, number>,
 ): Command[] {
   const up = m.me.interfacesUp;
-  const close = [m.clicks.closeInterface()];
-  if (penanceLeftToSpawn(m)) {
-    return up > 0 ? close : [];
+  if (clickLandsFrozen(m) || penanceLeftToSpawn(m)) {
+    return heldClicks(m, dieWithin);
   }
   if (dieWithin(1)) {
-    // The death breaks the one left up, unless another waits behind it. Escape can't reach seconds still queued behind a
-    // stall, which the orb clears (recording: Feel on the cape stall's last tick ended on 75.0).
-    const orb = m.clicks.feel("locator-orb");
-    return up > 1 ? (orb.length > 0 ? orb : close) : [];
+    return deathTickClicks(m, up, dieWithin(0));
   }
   if (m.clicks.feel("locator-orb").length === 0 && dieWithin(2, drops)) {
     return up === 1 ? [] : loneHold(m, up);
   }
   return up > 0 || m.game.nextSpawnCheck <= m.game.tick + 1 ? stackedHold(m) : [];
+}
+
+// the scroller stays frozen through the tick the checks their stall held run
+function clickLandsFrozen({ game }: PlayerApi): boolean {
+  return game.stallEndsOn !== null && game.tick + 1 <= game.stallEndsOn;
+}
+
+// The death breaks the one left up, unless another waits behind it or the deaths came before the queue opened it (e.g.
+// on a stall's last tick). Escape can't reach seconds still queued behind a stall, which the orb clears (recording: Feel
+// on the cape stall's last tick ended on 75.0).
+function deathTickClicks(m: PlayerApi, up: number, allDead: boolean): Command[] {
+  const orb = m.clicks.feel("locator-orb");
+  if (up > 1) {
+    return orb.length > 0 ? orb : [m.clicks.closeInterface()];
+  }
+  return up === 1 && allDead ? [m.clicks.closeInterface()] : [];
+}
+
+// The clicks while a stall runs or penance are left to spawn, which the check has to bring out. During a stall, a prayer
+// near its end when nothing is queued holds the check it delays past a death after it.
+function heldClicks(m: PlayerApi, dieWithin: (ticks: number) => boolean): Command[] {
+  const toSpawn = penanceLeftToSpawn(m);
+  if (!clickLandsFrozen(m)) {
+    return m.me.interfacesUp > 0 ? [m.clicks.closeInterface()] : [];
+  }
+  const checkIn = (m.game.stallEndsOn ?? m.game.tick) - m.game.tick;
+  const queues = m.me.interfacesUp === 0 && checkIn <= PRAYER_SPAM_TICKS && !toSpawn;
+  return queues && !dieWithin(checkIn) ? [m.clicks.prayer("Smite")] : [];
 }
 
 // a tick's clicks that leave the tablet's second up, or with no orb one open and another queued, or a lone prayer box

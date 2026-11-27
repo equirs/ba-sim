@@ -12,11 +12,12 @@ import {
 import {
   attackOnce,
   bowFor,
+  bowFromSpot,
   clawsBefore,
   darkBowLast,
   dyingRunnersDieWithin,
   fightCombatNpcs,
-  bowFromSpot,
+  guaranteedInterface,
   holdWaveEndCheck,
   pinningTile,
   runnerShotCalled,
@@ -111,11 +112,11 @@ function multikillDeaths(m: PlayerApi): number {
 // will do. A call change breaks those, which matters to neither a dead healer nor a shot runner. Healers that outlive a
 // shrink get a cape over the call change.
 function chooseStall(m: PlayerApi): TimedStall | undefined {
-  const healersDie = m.game.healers.some((healer) => !healer.dying) ? m.game.tick + ticksToKillHealers(m) : 0;
+  const healersDie = healerDeaths(m);
   if (healersDie <= FIRST_CHECK_TICK && runnerShotCalled(m)) {
     return undefined;
   }
-  const runnersDie = m.game.runnersLeft > 0 ? multikillDeaths(m) : 0;
+  const runnersDie = runnerDeaths(m);
   const [short, capes] = [held(m, SHORT_STALLS), held(m, CAPES)];
   const longestShort = short.at(-1)?.[0] ?? 0;
   if (healersDie - FIRST_CHECK_TICK > longestShort && capes.length > 0) {
@@ -123,6 +124,15 @@ function chooseStall(m: PlayerApi): TimedStall | undefined {
   }
   const needed = Math.max(healersDie, runnersDie) - FIRST_CHECK_TICK;
   return needed < 1 ? undefined : (covering(short, needed) ?? capes[0]);
+}
+
+// the tick the main expects the last healer to die on, or 0 with none left
+function healerDeaths(m: PlayerApi): number {
+  return m.game.healers.some((healer) => !healer.dying) ? m.game.tick + ticksToKillHealers(m) : 0;
+}
+
+function runnerDeaths(m: PlayerApi): number {
+  return m.game.runnersLeft > 0 ? multikillDeaths(m) : 0;
 }
 
 // the shortest stall that lasts the ticks, else the longest
@@ -149,15 +159,21 @@ function runnersDieWithin(m: PlayerApi, ticks: number): boolean {
 
 /**
  * Picks a stall at 58.8 for a wave that won't end by 60.0, which has to be running at 60.0 to push back the check. A
- * cape takes a tick to equip, then the click lands at 60.0. Then the check is held for the last death. The main calls
- * the stall's end, when the wave ends at the earliest, e.g. "61.8" (user).
+ * cape is worn on the tick between, as mains wear it at least a tick ahead of the emote, so the click lands at 60.0.
+ * Then the check is held for the last death. The main calls the stall's end, when the wave ends at the earliest, e.g.
+ * "61.8" (user).
  */
 function* extendWave(m: PlayerApi): ScriptSteps {
   yield* m.waitUntilTime(ASSESS_TIME);
   const stall = chooseStall(m);
-  yield* m.wait();
-  // a short stall needs no equip tick, so it goes by a tick fresher look
+  // a short stall needs no cape, so it goes by a tick fresher look
   const short = stall === undefined || SHORT_STALLS.includes(stall);
+  if (short) {
+    yield* m.wait();
+  } else {
+    yield* m.wearForStall(stall[1]);
+    yield* m.waitUntilTime(ASSESS_TIME + TICK);
+  }
   yield* stallAndHold(m, short ? chooseStall(m) : stall);
 }
 
@@ -167,7 +183,9 @@ function* stallAndHold(m: PlayerApi, stall: TimedStall | undefined): ScriptSteps
   } else {
     m.note(`extended the wave by ${stall[0]} ticks`);
     m.chat(typedTime(FIRST_CHECK_TICK + stall[0]));
-    yield* m.stall(stall[1]);
+    // the guaranteed interface goes with a stall the last death looks set to outlast
+    const outlasts = Math.max(healerDeaths(m), runnerDeaths(m)) > FIRST_CHECK_TICK + stall[0];
+    yield* m.stall(stall[1], ...(outlasts ? guaranteedInterface(m) : []));
     yield* holdWaveEndCheck(m, runnersDieWithin);
   }
 }

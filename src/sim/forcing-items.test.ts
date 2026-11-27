@@ -3,12 +3,13 @@ import { defaultLoadout } from "./attacker-loadout";
 import { InputQueue } from "./controller";
 import type { Command } from "./commands";
 import type { ForcingItem } from "./items";
-import { FIRST_CALL_CHANGE, WaveSchedule } from "./schedule";
+import { FIRST_CALL_CHANGE, WaveSchedule, waveTick } from "./schedule";
 import { testGame } from "./test-game";
 import { tile } from "./tile";
 
 // the first spawn check is due on tick 10
 const CHECK = 10;
+const SPAWN_INTERVAL = 10;
 const MAIN_START = tile(24, 46);
 
 function advanceTo(schedule: WaveSchedule, from: number, to: number): boolean[] {
@@ -25,6 +26,20 @@ describe("forcing items on the wave schedule", () => {
     expect(schedule.advance(CHECK + 5).spawn).toBe(false);
     schedule.closeInterface();
     expect(schedule.advance(CHECK + 6).spawn).toBe(true);
+  });
+
+  it("lose at most one queued second to breaks during a stall", () => {
+    const schedule = new WaveSchedule();
+    schedule.readForcingItem("scrawled-note");
+    schedule.readForcingItem("stone-tablet");
+    // the stall closes the tablet, which queues its second behind the note's
+    schedule.stall(1, 5);
+    schedule.closeInterface();
+    schedule.breakInterface(2);
+    schedule.breakInterface(3);
+    expect(schedule.interfaces.queued).toEqual([{ kind: "second", item: "stone-tablet" }]);
+    schedule.breakInterface(6);
+    expect(schedule.interfaces.queued).toEqual([{ kind: "second", item: "stone-tablet" }]);
   });
 
   it("break on a call change", () => {
@@ -82,6 +97,28 @@ describe("forcing kit", () => {
     expect(player.health.hits.map(({ amount }) => amount)).toEqual([0]);
     expect(game.schedule.interfaces.open).toEqual({ kind: "second", item: "stone-tablet" });
     expect(game.schedule.interfaces.queued).toEqual([]);
+  });
+
+  it("hold a check past a stall only when read before it", () => {
+    // a Herblore cape clicked at 18.0 holds the 24.0 check through 26.4
+    const checkAfterCape = (readAt: number) => {
+      const { game, input, read } = main("stone-tablet");
+      while (game.ticks < waveTick(26.4)) {
+        if (game.ticks === waveTick(readAt)) {
+          input.push(read("scrawled-note"));
+          input.push(read("stone-tablet"));
+        }
+        if (game.ticks === waveTick(18.0)) {
+          input.push({ type: "stall", stall: "herblore-cape" });
+        }
+        game.tick();
+      }
+      game.tick();
+      return game.schedule.interfaces.holding ? null : game.schedule.nextSpawnCheck - SPAWN_INTERVAL;
+    };
+    expect(checkAfterCape(18.0)).toBeNull();
+    expect(checkAfterCape(25.8)).toBe(waveTick(27.0));
+    expect(checkAfterCape(26.4)).toBe(waveTick(27.0));
   });
 
   it("closes the tablet with an equip clicked after the reads, but not before them", () => {

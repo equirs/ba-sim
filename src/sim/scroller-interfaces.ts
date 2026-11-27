@@ -51,6 +51,11 @@ export class ScrollerInterfaces {
     this.queue = this.queue.filter(({ kind }) => kind === "second");
   }
 
+  /** Breaks the front of the queue, as a strong event does during a stall. Returns whether there was one. */
+  breakQueued(): boolean {
+    return this.queue.shift() !== undefined;
+  }
+
   /** Reads a forcing item. The tablet only closes the open interface while its own second waits. */
   read(item: ForcingItem): void {
     this.close();

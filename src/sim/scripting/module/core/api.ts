@@ -698,15 +698,30 @@ export interface PlayerApi {
    */
   chat(text: string, channel?: ChatChannel): void;
   /**
+   * Wears the stall's skillcape if it's carried, which takes a tick, or does nothing when it's worn or the stall needs no
+   * cape. Mains wear the cape at least a tick ahead of the emote.
+   *
+   * @example
+   * ```ts
+   * yield* d.wearForStall("herblore-cape");
+   * yield* d.waitUntilTime(30.0);
+   * yield* d.stall("herblore-cape");
+   * ```
+   */
+  wearForStall(name: StallName): ScriptSteps;
+  /**
    * Starts a stall, e.g. a skillcape emote. A carried item's stall goes through the item: a stall item's option, or the
-   * Skill Cape emote, wearing the cape first. Stalls without an item (e.g. rock pets) go as is.
+   * Skill Cape emote, wearing the cape on the same tick if it's still carried. Stalls without an item (e.g. rock pets) go as is. The `first` clicks go out
+   * on the same tick ahead of the stall's.
    *
    * @example
    * ```ts
    * yield* d.stall("herblore-cape");
+   * // queues the note's and tablet's seconds, which hold the check the stall delays
+   * yield* d.stall("herblore-cape", ...d.clicks.read("scrawled-note"), ...d.clicks.read("stone-tablet"));
    * ```
    */
-  stall(name: StallName): ScriptSteps;
+  stall(name: StallName, ...first: Command[]): ScriptSteps;
   /**
    * Waits for runner n's first free movement and returns its direction, or null if it never makes one.
    *

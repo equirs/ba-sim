@@ -27,9 +27,13 @@ export class WaveSchedule {
   private stalledThrough = 0;
   private nextSpawn = SPAWN_INTERVAL;
   private callChangeOn: number | null = null;
+  private brokeInStall = false;
 
   /** Stalls the wave for the ticks from `from`, e.g. the main's skillcape emote. */
   stall(from: number, ticks: number): void {
+    if (from > this.stalledThrough) {
+      this.brokeInStall = false;
+    }
     this.stalledThrough = Math.max(this.stalledThrough, from + ticks - 1);
   }
 
@@ -82,22 +86,33 @@ export class WaveSchedule {
 
   /**
    * Breaks the open interface and a queued prayer box, as a strong event does (e.g. a shot, hopper load, splat or penance
-   * death).
+   * death). While the scroller is frozen it breaks the front of the queue instead, but only once, so the note's and
+   * tablet's two seconds always leave one (user, 2026-11-27). The freeze lasts through the tick after the stall, until the
+   * queue opens one.
    */
-  breakInterface(): void {
-    this.interfaces.breakOpen();
+  breakInterface(tick: number): void {
+    if (!this.frozen(tick)) {
+      this.interfaces.breakOpen();
+    } else if (!this.brokeInStall) {
+      this.brokeInStall = this.interfaces.breakQueued();
+    }
+  }
+
+  private frozen(tick: number): boolean {
+    return this.stalledThrough > 0 && tick <= this.stalledThrough + 1 && this.interfaces.open === null;
   }
 
   /**
    * Returns what happens on the tick, which follows the last one advanced. A call change breaks the scroller's open
-   * interface, and then the scroller's queue opens the next interface unless a stall holds it.
+   * interface, but not the queue of a frozen scroller (user, 2026-11-27: a prayer clicked during a shrink over the call
+   * change shows once it ends). Then the scroller's queue opens the next interface unless a stall holds it.
    */
   advance(tick: number): ScheduledEvents {
     if (isUsualCallChange(tick)) {
       this.callChangeOn = Math.max(tick, this.stalledThrough + 1);
     }
     const callChange = this.callChangeOn === tick;
-    if (callChange) {
+    if (callChange && !this.frozen(tick)) {
       this.interfaces.breakOpen();
     }
     if (tick <= this.stalledThrough) {

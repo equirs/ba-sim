@@ -3,6 +3,7 @@ import {
   bowFor,
   clawsBefore,
   fightCombatNpcs,
+  guaranteedInterface,
   guessOrder,
   heardStyle,
   holdWaveEndCheck,
@@ -68,21 +69,24 @@ function* waitUntilTick(m: PlayerApi, tick: number): ScriptSteps {
   yield* m.waitUntil(() => m.game.tick >= tick, Infinity);
 }
 
-// A strength cape over the next check moves it to the cape's end, and the note and tablet read from its end force it to
-// the last death. A cape after 46.8 ends the wave late, so the main calls the end time, e.g. "66" for a cape at 57.0
-// (user).
+// A strength cape over the next check moves it to the cape's end. The note and tablet read just before it queue their
+// seconds, which force the check from the cape's end to the last death. A cape after 46.8 ends the wave late, so the
+// main calls the end time, e.g. "66" for a cape at 57.0 (user).
 function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
   let check = lastSpawn;
   while (penanceLeftToSpawn(m)) {
     check += SPAWN_INTERVAL_TICKS;
     yield* waitUntilTick(m, check);
   }
+  // mains wear the cape at least a tick ahead of the emote (user)
+  yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS - 1);
+  yield* m.wearForStall("strength-cape");
   yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS);
   const firstCheck = m.game.tick + 1 + STRENGTH_CAPE_TICKS;
   if (firstCheck > USUAL_END_TICK) {
     m.chat(typedTime(firstCheck));
   }
-  yield* m.stall("strength-cape");
+  yield* m.stall("strength-cape", ...guaranteedInterface(m));
   yield* holdWaveEndCheck(m);
 }
 

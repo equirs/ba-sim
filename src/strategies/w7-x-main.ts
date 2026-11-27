@@ -1,5 +1,11 @@
 import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
-import { fightWestThenDarkBow, holdWaveEndCheck, spawnedFrom, type WestFight } from "ba-sim/strats";
+import {
+  fightWestThenDarkBow,
+  guaranteedInterface,
+  holdWaveEndCheck,
+  spawnedFrom,
+  type WestFight,
+} from "ba-sim/strats";
 
 // the fighters the main claw specs spawn then
 const SPECCED_SPAWNS = [30.0, 36.0];
@@ -68,33 +74,30 @@ function capeFor(m: PlayerApi): Cape {
   return (fits[0] ?? CAPE_ENDS.filter(([cape]) => m.me.canStall(cape)).at(-1)!)[0];
 }
 
-// the note and the tablet, whose second interface comes after a stall and holds the check (user)
-function guaranteedInterface(m: PlayerApi) {
-  return [...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet")];
-}
-
 /**
  * Stalls with the strength cape, or a longer one when the healer player called a late end. A late or longer cape, or one
- * while fighters or rangers keep the 2nd attacker off the cannon, also puts up the guaranteed interface after the call
- * change, which would break it (user). A late spawn's call capes on the spawn instead.
+ * while fighters or rangers keep the 2nd attacker off the cannon, expects the wave to outlast it, so it goes with the
+ * guaranteed interface (user). A late spawn's call capes on the spawn instead.
  */
 function* cape(m: PlayerApi): ScriptSteps {
-  yield* m.waitUntilTime(CAPE_AT);
+  // mains wear the cape at least a tick ahead of the emote (user)
+  yield* m.waitUntilTime(CAPE_AT - TICK);
   const late = lateCape(m);
   if (late === null) {
     const cape = capeFor(m);
+    yield* m.send(...m.clicks.wield(cape));
     const cleaningUp = m.game.combatNpcs.some(({ dying }) => !dying);
-    yield* m.send(...m.clicks.wield(cape), m.clicks.capeEmote());
-    if (cleaningUp || cape !== CAPE) {
+    const outlasts = cleaningUp || cape !== CAPE;
+    if (outlasts) {
       m.note(`${cape} with the guaranteed interface`);
-      yield* m.waitUntilTime(LATE_CAPE_AT);
-      yield* m.send(...guaranteedInterface(m));
     }
+    yield* m.send(...(outlasts ? guaranteedInterface(m) : []), m.clicks.capeEmote());
   } else {
     m.note(`late cape at ${late.toFixed(1)}`);
-    yield* m.waitUntilTime(late);
+    yield* m.waitUntilTime(late - TICK);
     const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
-    yield* m.send(...tell, ...m.clicks.wield(CAPE), ...guaranteedInterface(m), m.clicks.capeEmote());
+    yield* m.send(...tell, ...m.clicks.wield(CAPE));
+    yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
   }
   yield* m.waitUntil(() => m.me.idle, Infinity);
 }

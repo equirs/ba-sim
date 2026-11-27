@@ -56,6 +56,7 @@ export const PLAYER_MEMBERS = {
   take: "step",
   emote: "step",
   stall: "step",
+  wearForStall: "step",
   firstMovementOf: "step",
   "game.tick": "get",
   "game.time": "get",

@@ -11,7 +11,7 @@ export function landPlayerHits(game: Game): void {
   for (const { player, scroller } of game.participants) {
     const landed = player.health.land(game.ticks);
     if (scroller && landed.some(({ fromOrb }) => fromOrb !== true)) {
-      game.schedule.breakInterface();
+      game.schedule.breakInterface(game.ticks);
     }
     if (player.health.diedOn === game.ticks) {
       player.stop();

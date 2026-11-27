@@ -31,6 +31,22 @@ describe("penance death messages", () => {
     expect(killMessage(game)).toMatchObject({ tick: game.ticks });
   });
 
+  it("show on the tick a locator orb closes the last queued interface", () => {
+    const { game } = testGame({ spawnHealers: false });
+    game.addPlayer(tile(24, 46), "attacker", new InputQueue(), { scroller: true });
+    game.tick();
+    game.schedule.readForcingItem("scrawled-note");
+    game.schedule.readForcingItem("stone-tablet");
+    game.schedule.closeInterface();
+    killAllRunners(game);
+    game.tick();
+    // Feel closes the note's second, then the orb closes the tablet's as the queue opens it
+    game.schedule.closeInterface();
+    game.schedule.feelOrb();
+    game.tick();
+    expect(killMessage(game)).toMatchObject({ tick: game.ticks });
+  });
+
   it("show on the tick of the death with no stall", () => {
     const { game } = testGame({ spawnHealers: false });
     game.tick();

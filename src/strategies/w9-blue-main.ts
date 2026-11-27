@@ -9,18 +9,19 @@ import {
 } from "ba-sim";
 import {
   badBlue,
-  lastHealerOut,
-  CAPE_FROM,
-  endsSoon,
-  bowFor,
-  clawsBefore,
-  fightCombatNpcs,
-  holdWaveEndCheck,
-  MAIN_RENDER_TILE,
   bothLeadRps,
+  bowFor,
+  CAPE_FROM,
+  clawsBefore,
+  endsSoon,
+  fightCombatNpcs,
+  type FightPlan,
+  guaranteedInterface,
+  holdWaveEndCheck,
+  lastHealerOut,
+  MAIN_RENDER_TILE,
   spawnedFrom,
   takeArrows,
-  type FightPlan,
 } from "ba-sim/strats";
 
 // west of the ranger spawn, headed for at once, so first call healers don't relure onto the main (user)
@@ -46,7 +47,10 @@ const PLATFORM = tile(46, 20);
 const RENDER_BY = 55.2;
 // the note, tablet and cooking cape emote clicked then hold the call and spawn checks until 75.0 (recording)
 const CAPE_CLICK = 58.8;
-// the healer player's later end is read then, which the achievement cape's stall holds up to 79.2 (user)
+// the soonest the main stands on the platform after the 48s claw spec (user), when it starts wearing the cape for the
+// healer player's called end so far
+const WEAR_FROM = 57.0;
+// the healer player's last recheck of the end shows then, which the achievement cape's stall holds up to 79.2 (user)
 const LATE_CAPE_FROM = 58.2;
 const LATEST_CAPE = 59.4;
 // the achievement cape's stall ends this long after its click
@@ -148,30 +152,47 @@ function calledEnd(m: PlayerApi): number | null {
 
 /**
  * Capes so the stall holds the call and spawn checks until the healer player's called end: the cooking cape with the
- * note and tablet for 75.0, else the achievement cape, whose stall ends 19.8s after its click, up to 79.2 (user).
+ * note and tablet for 75.0, else the achievement cape, whose stall ends 19.8s after its click, up to 79.2 (user). It
+ * wears the cape for the latest call a tick ahead of the emote.
  */
 function* cape(m: PlayerApi, stand: Tile): ScriptSteps {
-  yield* m.waitUntilTime(LATE_CAPE_FROM);
-  const end = calledEnd(m);
-  const late = end !== null && end > ON_TIME && m.me.canStall("achievement-cape");
-  const click = late ? Math.min(Math.max(end - ACHIEVEMENT_STALL, LATE_CAPE_FROM), LATEST_CAPE) : CAPE_CLICK;
-  // a cape on the way lets healers bounce off the main, so it waits to stand there, until the last click that still
-  // holds 60.0 (user)
-  yield* m.waitUntil(
-    () => (m.time >= click - TICK / 2 && sameTile(m.me.position, stand)) || m.time >= LATEST_CAPE - TICK / 2,
-    Infinity,
-  );
-  if (!sameTile(m.me.position, stand)) {
-    m.note("caped on the way");
-  }
-  if (late) {
-    m.note(`achievement cape for ${end}`);
-    yield* m.stall("achievement-cape");
-  } else {
-    // the tablet's second interface comes up after the stall and holds the check (W7 reg)
-    yield* m.send(...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"), m.clicks.capeEmote());
+  yield* m.waitUntilTime(WEAR_FROM);
+  for (;;) {
+    const { cape, click, end, forced } = capeForCall(m);
+    if (m.me.inventory.includes(cape)) {
+      yield* m.send(...m.clicks.wield(cape));
+      continue;
+    }
+    // a cape on the way lets healers bounce off the main, so it waits to stand there, until the last click that still
+    // holds 60.0 (user)
+    const standing = sameTile(m.me.position, stand);
+    if ((m.time >= click - TICK / 2 && standing) || m.time >= LATEST_CAPE - TICK / 2) {
+      if (!standing) {
+        m.note("caped on the way");
+      }
+      if (cape === "achievement-cape") {
+        m.note(`achievement cape for ${end}${forced ? " with the guaranteed interface" : ""}`);
+      }
+      yield* m.send(...(forced ? guaranteedInterface(m) : []), m.clicks.capeEmote());
+      break;
+    }
+    yield* m.wait();
   }
   yield* m.waitUntil(() => m.me.idle, Infinity);
+}
+
+// The cape for the healer player's called end so far, when to click its emote, and whether the note and tablet go with
+// it. Their second holds the check a tick past the stall, so a forced achievement cape goes a tick sooner, which only
+// fits ends after 78.0 since the call is final at 58.2. A 78.0 cape goes without them, its last deaths due on its check.
+function capeForCall(m: PlayerApi) {
+  const end = calledEnd(m);
+  if (end === null || end <= ON_TIME || !m.me.canStall("achievement-cape")) {
+    return { cape: "cooking-cape", click: CAPE_CLICK, end, forced: true } as const;
+  }
+  const forced = end - ACHIEVEMENT_STALL - TICK >= LATE_CAPE_FROM - TICK / 2;
+  const unforced = Math.max(end - ACHIEVEMENT_STALL, LATE_CAPE_FROM);
+  const click = Math.min(forced ? end - ACHIEVEMENT_STALL - TICK : unforced, LATEST_CAPE);
+  return { cape: "achievement-cape", click, end, forced } as const;
 }
 
 function healerOnMe(m: PlayerApi, ids?: readonly number[]): boolean {
@@ -234,12 +255,8 @@ function* herbloreAfterReload(m: PlayerApi): ScriptSteps {
     return;
   }
   m.note("herblore cape after the reload");
-  yield* m.send(
-    ...m.clicks.wield("herblore-cape"),
-    ...m.clicks.read("scrawled-note"),
-    ...m.clicks.read("stone-tablet"),
-    m.clicks.capeEmote(),
-  );
+  yield* m.wearForStall("herblore-cape");
+  yield* m.stall("herblore-cape", ...guaranteedInterface(m));
   yield* m.waitUntil(() => m.me.idle, Infinity);
 }
 

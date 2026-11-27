@@ -14,17 +14,18 @@ import { burnBones, useClawsOnVambraces } from "./jogre-bones";
 import { readCertificate } from "./nuffs-certificate";
 import type { Player } from "./player";
 import { capeStall } from "./stall-items";
-import { STALLS, stallTicks, type StallName } from "./stalls";
+import { freezeTicks, STALLS, stallTicks, type StallName } from "./stalls";
 import { EMOTE_STALL_TICKS } from "./timings";
 
 /** Starts a stall. The player's steps are still last tick's here, which tells whether they started it while moving. */
 export function applyStall(game: Game, player: Player, name: StallName, scroller: boolean): void {
-  const ticks = stallTicks(name, player.stepsThisTick.length > 0);
+  const moving = player.stepsThisTick.length > 0;
+  const ticks = stallTicks(name, moving);
   if (!STALLS[name].keepsDestination) {
     player.stop();
     player.interaction = null;
   }
-  player.activity = { kind: "stall", finishesOn: game.ticks + ticks - 1 };
+  player.activity = { kind: "stall", finishesOn: game.ticks + freezeTicks(name, moving) - 1 };
   // a worn cape's stall plays its Skill Cape emote
   const animation = STALLS[name].animation ?? (capeStall(player) === name ? "skillcape" : undefined);
   if (animation !== undefined) {

@@ -18,6 +18,7 @@ export * from "./strats/planning";
 export * from "./strats/runner-shot";
 export * from "./strats/shooting";
 export * from "./strats/wave-end";
+export * from "./strats/stall-forcing";
 export * from "./strats/poison";
 export * from "./strats/moving";
 export * from "./strats/lure-catching";

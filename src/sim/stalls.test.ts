@@ -80,14 +80,26 @@ describe("stalls", () => {
     expect(main.position).toEqual(MAIN_START);
   });
 
-  it("free the player on the tick after the stall", () => {
-    const { game } = testGame();
-    const input = new InputQueue();
-    const main = game.addPlayer(MAIN_START, "attacker", input);
-    input.push({ type: "stall", stall: "mind-shield" });
-    game.tick();
-    input.push({ type: "walk", target: WALK_TARGET });
-    game.tick();
-    expect(main.position).toEqual(tile(26, 46));
+  it("free the player once the ticks after the click are over", () => {
+    // a max cape clicked on tick 1 drops clicks on ticks 2 to 9 (user, logs 2026-11-27)
+    const firstWalkingTick = (walkFrom: number) => {
+      const { game } = testGame();
+      const input = new InputQueue();
+      const main = game.addPlayer(MAIN_START, "attacker", input);
+      tickTo(game, 1);
+      input.push({ type: "stall", stall: "max-cape" });
+      while (main.position === MAIN_START || game.ticks < walkFrom) {
+        if (game.ticks >= walkFrom && main.destination === null) {
+          input.push({ type: "walk", target: WALK_TARGET });
+        }
+        game.tick();
+        if (game.ticks > 30) {
+          return null;
+        }
+      }
+      return game.ticks;
+    };
+    expect(firstWalkingTick(9)).toBe(11);
+    expect(firstWalkingTick(10)).toBe(11);
   });
 });

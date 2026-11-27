@@ -1,14 +1,15 @@
 import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps, type StallName } from "ba-sim";
 import {
-  fightCombatNpcs,
   feedEstimate,
+  fightCombatNpcs,
+  guaranteedInterface,
   holdWaveEndCheck,
   poisonEstimate,
+  type PoisonEstimate,
   poisonHit,
   takeArrows,
   typedTime,
   waitForHealerOut,
-  type PoisonEstimate,
 } from "ba-sim/strats";
 import { WEST_LAUNCHER } from "ba-sim/tiles";
 
@@ -158,9 +159,15 @@ function* forceWaveEnd(m: PlayerApi): ScriptSteps {
     end,
   } = chosen;
   m.note(`stalled ${ticks} ticks`);
+  // mains wear a cape at least a tick ahead of its emote (user), which puts the stall off by that tick
+  const chosenOn = m.game.tick;
+  yield* m.wearForStall(name);
   // the end varies a lot on wave 10, so the main always calls it (user)
-  m.chat(typedTime(end));
-  yield* m.stall(name);
+  m.chat(typedTime(end + m.game.tick - chosenOn));
+  // the guaranteed interface goes with a stall the last healer looks set to outlive
+  const start = m.game.tick + 1;
+  const outlasts = lastDeath(m, start, ticks) > start + ticks;
+  yield* m.stall(name, ...(outlasts ? guaranteedInterface(m) : []));
   yield* holdWaveEndCheck(m);
 }
 

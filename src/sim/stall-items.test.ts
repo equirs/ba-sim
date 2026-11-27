@@ -141,10 +141,12 @@ describe("stall items", () => {
     expect(stallFrom({ type: "study", slot: slot("nuffs-certificate") })).toBe(2);
     expect(game.messages.filter(({ to }) => to === player).map(({ text }) => text)).toEqual([TURN_OVER]);
     expect(shownNuffsInterface(player, game.ticks)).toBeNull();
-    // a click during the stall is dropped
-    input.push({ type: "close-interface" });
-    game.tick();
-    expect(shownNuffsInterface(player, game.ticks)).toBe("back");
+    // clicks on the stall's 2 ticks are dropped
+    for (let i = 0; i < 2; i++) {
+      input.push({ type: "close-interface" });
+      game.tick();
+      expect(shownNuffsInterface(player, game.ticks)).toBe("back");
+    }
     input.push({ type: "close-interface" });
     game.tick();
     expect(player.nuffsInterface).toBeNull();
