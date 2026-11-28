@@ -166,9 +166,13 @@ function countHits(count: Counted, view: HealerView, tick: number): void {
   for (let at = count.tick + 1; at <= tick; at++) {
     count.hitpoints -= regenOn(view, at);
   }
-  if (last.poisonDamage > 0 && last.nextPoisonHit <= tick) {
-    count.hitpoints -= last.poisonDamage;
-    count.hitsSinceFood++;
+  // hits land every interval, more than one since a healer was last seen, and the level drops as they count
+  let poison = last.poisonDamage;
+  for (let at = last.nextPoisonHit; poison > 0 && at <= tick; at += POISON_INTERVAL) {
+    count.hitpoints -= poison;
+    if (++count.hitsSinceFood % HITS_PER_POISON_LEVEL === 0) {
+      poison--;
+    }
   }
   if (view.foodsEaten > count.foodsEaten) {
     count.hitpoints -= FOOD_DAMAGE * (view.foodsEaten - count.foodsEaten);

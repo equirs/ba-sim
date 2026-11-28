@@ -1,7 +1,7 @@
 import type { GameView, HealerView, ItemKind, PlayerApi, Tile } from "../core/api";
 import { chebyshev } from "../core/tile";
 import { penanceStep } from "./moving";
-import { deathTick, feedEstimate, poisonEstimate, poisonHit } from "./poison";
+import { deathTick, feedEstimate, poisonEstimate, poisonHit, type PoisonEstimate, type PoisonTracker } from "./poison";
 import { healersOut, typedTime } from "./wave-end";
 
 const MOST_FOODS = 8;
@@ -15,8 +15,8 @@ export interface DeathWindow {
 }
 
 // the healer's death after `foods` foods, one a tick from the tick after the delay, with the poison hits before them
-function deathAfterFoods(healer: HealerView, foods: number, now: number, delay = 0): number {
-  const played = poisonEstimate(healer);
+function deathAfterFoods(start: PoisonEstimate, foods: number, now: number, delay = 0): number {
+  const played = { ...start };
   for (let tick = now + 1; tick <= now + delay; tick++) {
     poisonHit(played, tick);
     if (played.hitpoints <= 0) {
@@ -42,7 +42,7 @@ function deathAfterFoods(healer: HealerView, foods: number, now: number, delay =
  */
 export function foodsToDieIn(healer: HealerView, window: DeathWindow, now: number): number | null {
   for (let foods = 0; foods <= MOST_FOODS; foods++) {
-    const death = deathAfterFoods(healer, foods, now);
+    const death = deathAfterFoods(poisonEstimate(healer), foods, now);
     if (death <= window.after) {
       return null;
     }
@@ -57,17 +57,32 @@ const SPAWN_INTERVAL = 10;
 
 /**
  * Returns the healer's death tick after `foods` foods, one a tick from the tick after `delay` ticks (e.g. a chase), or
- * Infinity if it lives on.
+ * Infinity if it lives on. It plays out the poison from the health bar.
  */
 export function deathAfter(healer: HealerView, foods: number, now: number, delay = 0): number {
-  const death = deathAfterFoods(healer, foods, now, delay);
+  return deathAfterEstimate(poisonEstimate(healer), foods, now, delay);
+}
+
+/**
+ * Returns the death tick like {@link deathAfter}, playing out the poison from an estimate, e.g. a tracker's.
+ *
+ * @example
+ * ```ts
+ * const tracker = poisonTracker();
+ * const estimate = estimates(d, tracker);
+ * const deaths = d.game.healers.map((healer) => deathAfterEstimate(estimate(healer), 0, d.game.tick));
+ * ```
+ */
+export function deathAfterEstimate(start: PoisonEstimate, foods: number, now: number, delay = 0): number {
+  const death = deathAfterFoods(start, foods, now, delay);
   return death >= now + delay + foods + MOST_TICKS ? Infinity : death;
 }
 
 /**
  * Returns the ticks the healers yet to spawn come out on, in spawn order, if the living ones die on the ticks given
- * (Infinity for one that lives), out of view ones too. A spawn check brings out one healer while fewer than `cap` are alive. It assumes the
- * checks stay 10 ticks apart, so a stall throws it off. Infinity marks a healer that doesn't come out within 100 ticks.
+ * (Infinity for one that lives), out of view ones too. A spawn check brings out one healer while fewer than `cap` are
+ * alive. It assumes the checks stay 10 ticks apart, so a stall throws it off. Infinity marks a healer that doesn't come
+ * out within 100 ticks.
  *
  * @example
  * ```ts
@@ -101,7 +116,8 @@ export function spawnTicks(game: GameView, deaths: readonly number[], cap: numbe
  * const outOfView = unseenDeaths(d).length;
  * ```
  */
-export function unseenDeaths(p: PlayerApi): number[] {
+export function unseenDeaths(p: PlayerApi, tracker?: PoisonTracker): number[] {
+  const estimate = estimates(p, tracker);
   const visible = new Set(p.game.healers.map(({ id }) => id));
   const living = p.game.healers.filter(({ dying }) => !dying).length;
   const count = healersOut(p) - p.game.healersKilled - living;
@@ -111,10 +127,29 @@ export function unseenDeaths(p: PlayerApi): number[] {
     if (!visible.has(id) && seen === undefined) {
       deaths.push(Infinity);
     } else if (seen !== undefined && !seen.healer.dying) {
-      deaths.push(deathAfter(seen.healer, 0, seen.seenOn));
+      deaths.push(deathAfterEstimate(estimate(seen.healer), 0, seen.seenOn));
     }
   }
   return deaths.sort((a, b) => b - a).slice(0, Math.max(count, 0));
+}
+
+/**
+ * Returns the estimates to play healers forward from: the tracker's, counted up to the tick, or the health bars'.
+ *
+ * @example
+ * ```ts
+ * const tracker = poisonTracker();
+ * const estimate = estimates(d, tracker);
+ * const deaths = d.game.healers.map((healer) => deathAfterEstimate(estimate(healer), 0, d.game.tick));
+ * ```
+ */
+export function estimates(p: PlayerApi, tracker?: PoisonTracker): (healer: HealerView) => PoisonEstimate {
+  if (tracker === undefined) {
+    return poisonEstimate;
+  }
+  // an update from the tick's checks comes after the steps read it
+  tracker.update(p.game.tick, p.game.healers);
+  return (healer) => tracker.estimate(healer);
 }
 
 /** The reserve spawns a strat aims for, and the foods its code gives in the current call. */
@@ -156,13 +191,19 @@ const MOST_PLANNED_FOODS = 5;
 
 /**
  * Returns how many checks the reserves would spawn off the goal's ticks, summed, if each living healer eats the foods
- * given, one a tick from the next tick.
+ * given, one a tick from the next tick. A tracker's counts beat the health bars.
  */
-export function checksOff(p: PlayerApi, goal: ReserveGoal, foods: ReadonlyMap<number, number>): number {
+export function checksOff(
+  p: PlayerApi,
+  goal: ReserveGoal,
+  foods: ReadonlyMap<number, number>,
+  tracker?: PoisonTracker,
+): number {
+  const estimate = estimates(p, tracker);
   const living = p.game.healers.filter(({ dying }) => !dying);
   const offs = checksOffFor(p.game, goal, [
-    ...living.map((healer) => deathAfter(healer, foods.get(healer.id) ?? 0, p.game.tick)),
-    ...unseenDeaths(p),
+    ...living.map((healer) => deathAfterEstimate(estimate(healer), foods.get(healer.id) ?? 0, p.game.tick)),
+    ...unseenDeaths(p, tracker),
   ]);
   return sum(offs);
 }
@@ -213,28 +254,36 @@ function foodSplits(healers: number): number[][] {
 /**
  * Returns the foods on the goal's healers that bring the reserves out nearest its ticks, with the fewest foods among
  * ties. The plan fits the player's called food, and the walks and foods fit in `ticks` (Infinity to ignore reach), with
- * the run from the last healer to `endAt` if given.
+ * the run from the last healer to `endAt` if given. A tracker's counts beat the health bars.
  *
  * @example
  * ```ts
  * // the 6s and 18s each take a food in wave 10's second call so the 48s and 60s spawn on time
  * const goal = { cap: 4, spawnOn: { 5: 70, 6: 80, 7: 100 }, code: { 1: 1, 2: 0, 3: 1, 4: 0 } };
- * const plan = planReserves(d, goal, 12);
+ * const plan = planReserves(d, goal, 12, { tracker: poisonTracker() });
  * ```
  */
-export function planReserves(p: PlayerApi, goal: ReserveGoal, ticks: number, endAt?: Tile): ReservePlan {
+export function planReserves(
+  p: PlayerApi,
+  goal: ReserveGoal,
+  ticks: number,
+  { endAt, tracker }: { endAt?: Tile; tracker?: PoisonTracker | undefined } = {},
+): ReservePlan {
+  const estimate = estimates(p, tracker);
   const living = p.game.healers.filter(({ dying }) => !dying);
   const candidates = living.filter(({ id }) => goal.code[id] !== undefined);
   const others = [
-    ...living.filter((healer) => !candidates.includes(healer)).map((h) => deathAfter(h, 0, p.game.tick)),
-    ...unseenDeaths(p),
+    ...living
+      .filter((healer) => !candidates.includes(healer))
+      .map((healer) => deathAfterEstimate(estimate(healer), 0, p.game.tick)),
+    ...unseenDeaths(p, tracker),
   ];
   // a food lands once the player reaches the healer, so the poison hits on the way still count
   const deathsByFoods = candidates.map((healer) => {
     const reach = ticksToReach(p, healer);
     const chase = Number.isFinite(reach) ? reach : 0;
     return Array.from({ length: MOST_PLANNED_FOODS + 1 }, (_, foods) =>
-      deathAfter(healer, foods, p.game.tick, foods > 0 ? chase : 0),
+      deathAfterEstimate(estimate(healer), foods, p.game.tick, foods > 0 ? chase : 0),
     );
   });
   // the heard poison, which is none during the blank after a call change

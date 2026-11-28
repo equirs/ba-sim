@@ -14,7 +14,8 @@ import { keepOffDefender, walkOffDefender } from "./phasing";
 import { calledRps } from "./rp-lures";
 import {
   checksOff,
-  deathAfter,
+  deathAfterEstimate,
+  estimates,
   foodsToDieIn,
   lateReserveCalls,
   planReserves,
@@ -23,6 +24,7 @@ import {
   type DeathWindow,
   type ReserveGoal,
 } from "./reserves";
+import type { PoisonTracker } from "./poison";
 import { healersOut } from "./wave-end";
 
 /** How a team plays the reg code's first two calls, 2 - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5 - 1. */
@@ -82,25 +84,33 @@ const RESERVE_GOAL: ReserveGoal = {
 const LAST_FORTY_TWO_CLICK = lastFreshSpawnClick(42.0) - TICK;
 
 // plans the reserves' foods so the healer player is back at the spawn for the 42s, or ignoring reach
-function reservePlan(h: HealerApi, reach = true) {
+function reservePlan(h: HealerApi, tracker: PoisonTracker | undefined, reach = true) {
   const ticks = Math.floor((LAST_FORTY_TWO_CLICK - h.time + TICK / 2) / TICK);
-  return reach ? planReserves(h, RESERVE_GOAL, ticks, HEALER_SPAWN) : planReserves(h, RESERVE_GOAL, Infinity);
+  return reach
+    ? planReserves(h, RESERVE_GOAL, ticks, { endAt: HEALER_SPAWN, tracker })
+    : planReserves(h, RESERVE_GOAL, Infinity, { tracker });
 }
 
 // whether a healer out of reach might come back in time for a better plan
-function worthWaiting(h: HealerApi): boolean {
-  const plan = reservePlan(h);
-  return [...plan.foods.values()].every((foods) => foods === 0) && reservePlan(h, false).checksOff < plan.checksOff;
+function worthWaiting(h: HealerApi, tracker: PoisonTracker | undefined): boolean {
+  const plan = reservePlan(h, tracker);
+  const unreached = reservePlan(h, tracker, false);
+  return [...plan.foods.values()].every((foods) => foods === 0) && unreached.checksOff < plan.checksOff;
 }
 
 /**
  * Feeds the healers whose deaths bring out the 42s, 48s and 60s on time, by the code the 6s and 18s. A healer that
  * wanders off can come back, or another of the four takes more food instead.
  */
-function* bringOutReserves(h: HealerApi, deadline: Deadline, { rpCallsBy }: RegCode): ScriptSteps {
+function* bringOutReserves(
+  h: HealerApi,
+  deadline: Deadline,
+  { rpCallsBy }: RegCode,
+  tracker: PoisonTracker | undefined,
+): ScriptSteps {
   let feeding: number | undefined;
   while (!deadlinePassed(h, deadline)) {
-    const plan = reservePlan(h);
+    const plan = reservePlan(h, tracker);
     const called = rpCallsBy === undefined ? [] : calledRps(h, Math.round(rpCallsBy / TICK)).map(({ id }) => id);
     const planned = [...plan.foods]
       .filter(([, foods]) => foods > 0)
@@ -109,10 +119,10 @@ function* bringOutReserves(h: HealerApi, deadline: Deadline, { rpCallsBy }: RegC
     // a teammate's "rp me" comes first (user)
     const needed = [...called, ...planned];
     if (needed.length === 0) {
-      if (!worthWaiting(h)) {
+      if (!worthWaiting(h, tracker)) {
         return;
       }
-      yield* waitOffRunnerPaths(h, () => !worthWaiting(h) || deadlinePassed(h, deadline));
+      yield* waitOffRunnerPaths(h, () => !worthWaiting(h, tracker) || deadlinePassed(h, deadline));
       continue;
     }
     // sticks with one healer, since switching wastes the walks between them
@@ -123,28 +133,37 @@ function* bringOutReserves(h: HealerApi, deadline: Deadline, { rpCallsBy }: RegC
 }
 
 // the 24s's code food, unless it would push a reserve's spawn off by keeping the 24s alive
-function* feedTwentyFour(h: HealerApi, deadline: Deadline): ScriptSteps {
+function* feedTwentyFour(h: HealerApi, deadline: Deadline, tracker: PoisonTracker | undefined): ScriptSteps {
   const foods = 2 - foodsEaten(h, TWENTY_FOUR);
   const fed = new Map([[TWENTY_FOUR, foods]]);
-  if (foods > 0 && checksOff(h, RESERVE_GOAL, fed) <= checksOff(h, RESERVE_GOAL, new Map())) {
+  if (foods > 0 && checksOff(h, RESERVE_GOAL, fed, tracker) <= checksOff(h, RESERVE_GOAL, new Map(), tracker)) {
     yield* feed(h, TWENTY_FOUR, foods, deadline);
   }
 }
 
-// Returns when the healer spawned, or will spawn if no healer eats more, from health bars.
-function spawnTime(h: HealerApi, healerId: number): number {
+// Returns when the healer spawned, or will spawn if no healer eats more, from the tracker or health bars.
+function spawnTime(h: HealerApi, healerId: number, tracker: PoisonTracker | undefined): number {
   const out = healersOut(h);
   if (healerId <= out) {
     return (h.game.healers.find(({ id }) => id === healerId)?.spawnedOn ?? -Infinity) * TICK;
   }
+  const estimate = estimates(h, tracker);
   const living = h.game.healers.filter(({ dying }) => !dying);
-  const deaths = [...living.map((healer) => deathAfter(healer, 0, h.game.tick)), ...unseenDeaths(h)];
+  const deaths = [
+    ...living.map((healer) => deathAfterEstimate(estimate(healer), 0, h.game.tick)),
+    ...unseenDeaths(h, tracker),
+  ];
   const spawns = spawnTicks(h.game, deaths, RESERVE_GOAL.cap);
   return (spawns[healerId - out - 1] ?? Infinity) * TICK;
 }
 
-function spawnsBeforeRestock(h: HealerApi, healerId: number, latest = LEAVE_FOR_RESTOCK): boolean {
-  return spawnTime(h, healerId) <= latest + TICK / 2;
+function spawnsBeforeRestock(
+  h: HealerApi,
+  healerId: number,
+  tracker: PoisonTracker | undefined,
+  latest = LEAVE_FOR_RESTOCK,
+): boolean {
+  return spawnTime(h, healerId, tracker) <= latest + TICK / 2;
 }
 
 /**
@@ -152,8 +171,12 @@ function spawnsBeforeRestock(h: HealerApi, healerId: number, latest = LEAVE_FOR_
  * Food for a second reserve due by then is kept. A first reserve that comes with none due after it takes up to 5 of the
  * food left. With an rp time, the 42s's 5th food lands at or after it.
  */
-function* feedReserves(h: HealerApi, { atSpawn, fortyTwoRp, waitForReserveBy }: RegCode): ScriptSteps {
-  const spawnsInTime = (id: number) => spawnsBeforeRestock(h, id, waitForReserveBy);
+function* feedReserves(
+  h: HealerApi,
+  { atSpawn, fortyTwoRp, waitForReserveBy }: RegCode,
+  tracker: PoisonTracker | undefined,
+): ScriptSteps {
+  const spawnsInTime = (id: number) => spawnsBeforeRestock(h, id, tracker, waitForReserveBy);
   const call = yield* h.hearCall();
   for (const [i, planned] of RESERVE_FOODS.entries()) {
     const id = FORTY_TWO + i;
@@ -161,9 +184,9 @@ function* feedReserves(h: HealerApi, { atSpawn, fortyTwoRp, waitForReserveBy }: 
     const nextDue = () => following !== undefined && spawnsInTime(id + 1);
     const deadline = () => {
       if (nextDue()) {
-        return leaveForFreshSpawn(h, id + 1, spawnTime(h, id + 1));
+        return leaveForFreshSpawn(h, id + 1, spawnTime(h, id + 1, tracker));
       }
-      return i === 0 ? LATE_RESERVE_FOODS_BY : lastFreshSpawnClick(spawnTime(h, id));
+      return i === 0 ? LATE_RESERVE_FOODS_BY : lastFreshSpawnClick(spawnTime(h, id, tracker));
     };
     if (!spawnsInTime(id) || h.me.count(call) === 0) {
       return;
@@ -303,9 +326,9 @@ function* moveRpOffWanderingSix(h: HealerApi): ScriptSteps {
 
 /**
  * Feeds the second call, 1(33) - 0 - 1(33) - 1 - 5 - 1, with the 42s's and 48s's first foods in their windows, and
- * returns its food.
+ * returns its food. A tracker updated each tick from the first spawn plans the reserves better than health bars.
  */
-export function* feedRegSecondCall(h: HealerApi, code: RegCode): ScriptSteps<PoisonFood> {
+export function* feedRegSecondCall(h: HealerApi, code: RegCode, tracker?: PoisonTracker): ScriptSteps<PoisonFood> {
   const call = yield* h.hearCall();
   yield* approach(h, TWENTY_FOUR, () => h.heard !== call);
   yield* waitOffRunnerPaths(h, () => h.heard !== call);
@@ -314,12 +337,13 @@ export function* feedRegSecondCall(h: HealerApi, code: RegCode): ScriptSteps<Poi
   // the 24s's food isn't timed, so it fills the wait for 33.0
   yield* feed(h, TWENTY_FOUR, 1, 33.0 - TICK);
   yield* landAtOrAfter(h, 33.0);
-  yield* bringOutReserves(h, leaveForFortyTwo, code);
-  yield* feedTwentyFour(h, leaveForFortyTwo);
+  yield* bringOutReserves(h, leaveForFortyTwo, code, tracker);
+  yield* feedTwentyFour(h, leaveForFortyTwo, tracker);
   // A reserve that comes after 48.0, e.g. a 48s at 54.0, gets its food in the last call. Waiting for it would make the
   // restock late, and leaves the healer player in sight of the 60s's spawn.
-  yield* feedReserves(h, code);
+  yield* feedReserves(h, code, tracker);
   // a heads up for reserves coming later than the code's (user)
-  lateReserveCalls(RESERVE_GOAL, (id) => Math.round(spawnTime(h, id) / TICK)).forEach((late) => h.chat(late));
+  const spawnTick = (id: number) => Math.round(spawnTime(h, id, tracker) / TICK);
+  lateReserveCalls(RESERVE_GOAL, spawnTick).forEach((late) => h.chat(late));
   return secondCall;
 }

@@ -22,7 +22,9 @@ import {
   foodsEaten,
   killLateHealers,
   poisonEstimate,
+  poisonTracker,
   restockRegLastCall,
+  type PoisonTracker,
   type RegCode,
 } from "ba-sim/strats";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
@@ -227,9 +229,21 @@ function viaTheEastSide(h: HealerApi, command: Command): Command {
   return south && h.previewSteps(command).some(westOfTheCannon) ? h.clicks.walk(EAST_OF_CANNON) : command;
 }
 
-function* secondAndLastCalls(h: HealerApi): ScriptSteps {
-  const secondCall = yield* feedRegSecondCall(h, REG_CODE);
+function* secondAndLastCalls(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
+  const secondCall = yield* feedRegSecondCall(h, REG_CODE, tracker);
   yield* playLastCall(h, secondCall);
+}
+
+function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
+  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
+  yield* h.alchHorn();
+  yield* h.waitUntilTime(1.2);
+  yield* h.stockPoison();
+  yield* h.send(h.clicks.walk(BY_THE_TRAP));
+  yield* feedRegFirstCall(h, REG_CODE);
+  // a heads up for the team once an rp goes narnia, e.g. "6s narnia" (user)
+  const callNarnia = callNarnias(h, GOAL_END);
+  yield* eachTick(callNarnia, secondAndLastCalls(h, tracker));
 }
 
 /**
@@ -243,14 +257,7 @@ export default healerScript({
   waves: [7],
   *run(h) {
     h.keepCalling();
-    yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-    yield* h.alchHorn();
-    yield* h.waitUntilTime(1.2);
-    yield* h.stockPoison();
-    yield* h.send(h.clicks.walk(BY_THE_TRAP));
-    yield* feedRegFirstCall(h, REG_CODE);
-    // a heads up for the team once an rp goes narnia, e.g. "6s narnia" (user)
-    const callNarnia = callNarnias(h, GOAL_END);
-    yield* eachTick(callNarnia, secondAndLastCalls(h));
+    const tracker = poisonTracker();
+    yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), playWave(h, tracker));
   },
 });
