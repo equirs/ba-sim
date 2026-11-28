@@ -184,3 +184,22 @@ export function outlivesPoison(
 ): boolean {
   return !healer.dying && deathTick(estimate, now, (t) => regenOn(healer, t)) > tick;
 }
+
+/**
+ * Returns the tick the healer dies on, played from its spawn with a food landing on each tick of `fedOn`, as a healer
+ * player who counts their own foods knows it. It beats the health bar, e.g. it tells a 12s rp'd on 27.6 after 4 foods
+ * dies on 42.0 (user). Eggs aren't counted.
+ *
+ * @example
+ * ```ts
+ * const twelve = d.game.healers.find(({ id }) => id === 2);
+ * if (twelve !== undefined) {
+ *   d.note(`dies on ${deathFromFoods(twelve, [23, 24, 25, 26, 46])}`);
+ * }
+ * ```
+ */
+export function deathFromFoods(healer: HealerView, fedOn: readonly number[]): number {
+  const { spawnedOn, maxHitpoints } = healer;
+  const fresh = { hitpoints: maxHitpoints, poison: 0, nextHit: spawnedOn + POISON_INTERVAL, hitsAtLevel: 0 };
+  return deathTick(fresh, spawnedOn, (tick) => regenOn(healer, tick), fedOn);
+}

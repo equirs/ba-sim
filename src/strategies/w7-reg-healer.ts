@@ -47,7 +47,6 @@ const REG_CODE: RegCode = {
 const FORTY_EIGHT_SPOT = tile(43, 33);
 const BY_THE_CUBBY = tile(45, 33);
 const LURED_REACH = 3;
-const RESTOCKED = 14;
 const FORTY_TWO = 5;
 const FORTY_EIGHT = 6;
 const SIXTY = 7;
@@ -130,7 +129,7 @@ function* feedLastCall(h: HealerApi): ScriptSteps {
   // With a narnia rp, the 60s gets only what it needs to die as late as the narnia rp will, since more reds come (user)
   const done = () => (narniaRps(h, GOAL_END).length > 0 ? sixtyDiesBeforeNarnia(h) : cutShort());
   yield* feedUpTo(h, SIXTY, h.me.count(call), () => (done() ? -Infinity : Infinity));
-  yield* killLateHealers(h, RESTOCKED);
+  yield* killLateHealers(h);
 }
 
 // whether poison kills the 60s by the time the narnia rps die once the player runs to them and feeds them

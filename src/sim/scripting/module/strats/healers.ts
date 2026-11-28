@@ -62,6 +62,31 @@ export function* hideFromHealerSpawn(d: PlayerApi, spawnTime: number): ScriptSte
 }
 
 /**
+ * Returns whether a player in the healer spawn's sight, or headed into it, has to leave for the tile now to be out of it
+ * by the spawn time, running there.
+ *
+ * @example
+ * ```ts
+ * if (spawnHideDue(d, 42.0, tile(42, 31))) {
+ *   yield* hideForSpawn(d, 42.0, tile(42, 31));
+ * }
+ * ```
+ */
+export function spawnHideDue(p: PlayerApi, spawnTime: number, spot: Tile): boolean {
+  const seen = (at: Tile | null) => at !== null && p.game.healerSpawnCanSee(at);
+  const ticks = Math.ceil(chebyshev(p.me.position, spot) / 2);
+  return (seen(p.me.position) || seen(p.me.destination)) && p.time + TICK * (ticks + 1) >= spawnTime - TICK / 2;
+}
+
+/** Walks to the tile, unless already headed there, and waits for the healer spawn. */
+export function* hideForSpawn(p: PlayerApi, spawnTime: number, spot: Tile): ScriptSteps {
+  if (!sameTile(p.me.destination ?? p.me.position, spot)) {
+    yield* p.send(p.clicks.walk(spot));
+  }
+  yield* p.waitUntilTime(spawnTime);
+}
+
+/**
  * Waits until a healer spawns, and notes if it can't see the player then, e.g. to lure it to a cannon.
  *
  * @example

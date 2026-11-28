@@ -155,7 +155,6 @@ function* holdWithSecondCape(m: PlayerApi): ScriptSteps {
     }
     // the cape ends before the last death, so the guaranteed interface goes with it
     yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
-    yield* m.waitUntil(() => m.me.idle, Infinity);
   }
   yield* holdWaveEndCheck(m);
 }
@@ -193,5 +192,4 @@ function* capeWithGuaranteedInterface(m: PlayerApi): ScriptSteps {
   const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
   yield* m.send(...tell, ...m.clicks.wield(cape));
   yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
-  yield* m.waitUntil(() => m.me.idle, Infinity);
 }

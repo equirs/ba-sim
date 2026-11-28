@@ -2,6 +2,7 @@ import type { HealerApi, HealerView, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
 import { NORTH_OF_TRAP } from "../tiles";
 import { feedAroundRunners, feedUpTo } from "./healers";
+import { keepOffDefender } from "./phasing";
 import { deathTick, regenOn, type PoisonEstimate, type PoisonTracker } from "./poison";
 import { healersOut } from "./wave-end";
 
@@ -23,6 +24,13 @@ export type CodeStep = (
       readonly alone?: true;
       /** Whether the player clicks a coming healer once its next step is right beside them, so the food lands as it arrives. */
       readonly meet?: true;
+      /**
+       * Whether the player stops on the way to the hold tile while the fresh healer chases them, so walking away doesn't
+       * make its first food late (user).
+       */
+      readonly waitFirst?: true;
+      /** Whether a following player chases a fresh healer that walks off the hold after a teammate, since it won't come back. */
+      readonly chaseLured?: true;
     }
   | { readonly owed: true }
 ) & {
@@ -37,6 +45,8 @@ export type CodeStep = (
   /** Whether a chase goes straight for the healer, even through a runner's way, e.g. where bumps do little harm. */
   readonly direct?: true;
   readonly toHold?: true;
+  /** Whether `toHold` skips the walk when the time runs out with the step's healer beside the player, who keeps feeding it. */
+  readonly stay?: true;
 };
 
 /** A code being played: the foods each healer gets in the steps so far, by spawn order, and how to play the rest. */
@@ -95,7 +105,9 @@ function* playStep(h: HealerApi, play: CodePlay, step: CodeStep): ScriptSteps {
     play.foods.set(step.healer, (play.foods.get(step.healer) ?? 0) + step.foods);
     if (step.hold === true) {
       const [follow, alone, meet] = [step.follow === true, step.alone === true, step.meet === true];
-      yield* feedFrom(h, play, { id: step.healer, until, reach: step.reach ?? 1, follow, alone, meet });
+      const [waitFirst, chaseLured] = [step.waitFirst === true, step.chaseLured === true];
+      const hold = { id: step.healer, until, reach: step.reach ?? 1, follow, alone, meet, waitFirst, chaseLured };
+      yield* feedFrom(h, play, hold);
     } else if (withinReach(h, step.healer, step.reach ?? Infinity)) {
       const foods = owed(h, play, step.healer);
       yield* step.direct === true
@@ -104,9 +116,20 @@ function* playStep(h: HealerApi, play: CodePlay, step: CodeStep): ScriptSteps {
     }
   }
   const spot = play.hold();
-  if (step.toHold === true && !sameTile(h.me.position, spot)) {
-    yield* h.send(h.clicks.walk(spot));
+  if (step.toHold === true && !sameTile(h.me.position, spot) && !stillFeeding(h, step)) {
+    yield* h.send(keepOffDefender(h, h.clicks.walk(spot)));
   }
+}
+
+// a step out of time with its healer alive beside the player, who keeps feeding it from here
+function stillFeeding(h: HealerApi, step: CodeStep): boolean {
+  const healer = "owed" in step || step.stay !== true ? undefined : h.game.healers.find(({ id }) => id === step.healer);
+  return (
+    healer !== undefined &&
+    !healer.dying &&
+    h.time >= step.until - TICK / 2 &&
+    chebyshev(healer.position, h.me.position) <= 1
+  );
 }
 
 // the planned foods the healer hasn't eaten, with all of them for one not out yet and none for one that died
@@ -201,7 +224,7 @@ function diesAfter(h: HealerApi, play: CodePlay, id: number): boolean {
   return healer !== undefined && deathTick(estimateOf(h, play, healer), h.game.tick) > play.end;
 }
 
-type HoldAction = { readonly feed: number } | "walk" | "leave";
+type HoldAction = { readonly feed: number } | "walk" | "stop" | "leave";
 
 // a hold step being played, for the healer with the spawn order
 interface Hold {
@@ -211,6 +234,8 @@ interface Hold {
   readonly follow: boolean;
   readonly alone: boolean;
   readonly meet: boolean;
+  readonly waitFirst: boolean;
+  readonly chaseLured: boolean;
 }
 
 // Feeds an owed healer within reach, or the step's healer where it stands still, or holds the tile while it comes. One
@@ -230,8 +255,23 @@ function holdAction(h: HealerApi, play: CodePlay, hold: Hold): HoldAction {
   if (feedsNow(h, healer, hold, coming)) {
     return { feed: id };
   }
-  const leaving = healer.foodsEaten > 0 && chebyshev(healer.nextPosition, spot) > chebyshev(healer.position, spot);
+  const away = chebyshev(healer.nextPosition, spot) > chebyshev(healer.position, spot);
+  if (hold.chaseLured && healer.foodsEaten === 0 && away && chasesTeammate(h, healer)) {
+    return "leave";
+  }
+  const leaving = healer.foodsEaten > 0 && away;
+  if (hold.waitFirst && healer.foodsEaten === 0 && chasesPlayer(h, healer)) {
+    return "stop";
+  }
   return coming && !leaving ? "walk" : "leave";
+}
+
+function chasesPlayer(h: HealerApi, { target }: HealerView): boolean {
+  return target?.kind === "player" && sameTile(target.position, h.me.position);
+}
+
+function chasesTeammate(h: HealerApi, { target }: HealerView): boolean {
+  return target?.kind === "player" && !sameTile(target.position, h.me.position);
 }
 
 // Whether the healer is ready for its food: settled and standing still near the hold, or with `meet`, a fresh one on or
@@ -258,9 +298,12 @@ function* feedFrom(h: HealerApi, play: CodePlay, hold: Hold): ScriptSteps {
     }
     if (action === "walk") {
       const spot = play.hold();
-      yield* sameTile(h.me.position, spot) ? h.wait() : h.send(h.clicks.walk(spot));
+      yield* sameTile(h.me.position, spot) ? h.wait() : h.send(keepOffDefender(h, h.clicks.walk(spot)));
+    } else if (action === "stop") {
+      yield* h.me.destination === null ? h.wait() : h.send(h.clicks.walk(h.me.position));
     } else {
-      yield* h.send(h.clicks.feed(action.feed, yield* h.hearCall()));
+      const target = h.game.healers.find((healer) => healer.id === action.feed);
+      yield* h.send(keepOffDefender(h, h.clicks.feed(action.feed, yield* h.hearCall()), target));
     }
   }
 }

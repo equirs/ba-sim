@@ -38,6 +38,31 @@ export function* destroyVial(h: HealerApi): ScriptSteps {
   }
 }
 
+/**
+ * Takes the food in fives until `stocked` slots are left, then stocks those, which fills them with each food in turn,
+ * e.g. for food after the next call change.
+ */
+export function* takeThenStock(h: HealerApi, food: PoisonFood, stocked = 0): ScriptSteps {
+  const free = () => h.me.inventory.filter((slot) => slot === null).length;
+  while (free() > stocked) {
+    yield* h.takePoison(food);
+  }
+  if (free() > 0) {
+    yield* h.stockPoison();
+  }
+}
+
+/** Takes 10 of the first call's food on 1.2 and 2.4, then stocks on 3.0, a double overstock. */
+export function* doubleOverstock(h: HealerApi): ScriptSteps {
+  const call = yield* h.hearCall();
+  for (const time of [1.2, 2.4]) {
+    yield* h.waitUntilTime(time);
+    yield* h.takePoison(call);
+  }
+  yield* h.waitUntilTime(3.0);
+  yield* h.stockPoison();
+}
+
 /** Destroys all but the heard food, then takes it until the player holds `full`. */
 export function* restockCalledFood(h: HealerApi, full: number): ScriptSteps {
   yield* destroyOtherFood(h);

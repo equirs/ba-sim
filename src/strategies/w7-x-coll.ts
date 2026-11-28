@@ -19,7 +19,8 @@ const POCKET = tile(38, 30);
 const SIX = 1;
 const FORTY_TWO = 5;
 const TO_POCKET_BY = 12.0;
-// from the pocket, straight north-west reaches the eggs out of the 18s's sight (user)
+// from the pocket to here, then on x <= 26 to the eggs, out of the 18s's sight (user)
+const OUT_OF_EIGHTEEN_SIGHT = tile(26, 38);
 const EGG_WAIT = tile(18, 46);
 // the eggs west of this stay out of the healers' sight
 const EAST_EDGE = 23;
@@ -84,6 +85,7 @@ function* lureTheSix(c: PlayerApi): ScriptSteps {
 
 // takes eggs on the west side, converts them, and loads the east hopper
 function* toTheHopper(c: PlayerApi): ScriptSteps {
+  yield* c.walkTo(OUT_OF_EIGHTEEN_SIGHT);
   yield* c.send(c.clicks.walk(EGG_WAIT));
   const wanted = (yield* hearEgg(c)) === "red-egg" ? REDS_WANTED : OTHERS_WANTED;
   yield* takeEggs(

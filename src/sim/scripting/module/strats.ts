@@ -44,3 +44,4 @@ export * from "./strats/bad-blue-healer";
 export * from "./strats/bad-blue-coll";
 export * from "./strats/west-fight";
 export * from "./strats/late-healers";
+export * from "./strats/leftovers";

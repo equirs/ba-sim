@@ -235,3 +235,23 @@ export function planReserves(p: PlayerApi, goal: ReserveGoal, ticks: number, end
   }
   return best;
 }
+
+/** Returns the spawn check on or after the time, in seconds, with checks every `interval`. */
+export function spawnCheckAfter(time: number, interval = 6.0): number {
+  return Math.ceil(time / interval - 1e-6) * interval;
+}
+
+/**
+ * Returns the reserves' spawn times, in seconds, from the deaths before them. Each comes on the first spawn check after a
+ * death, one a check, and none before the code's spawn for it.
+ */
+export function reserveSpawnTimes(deaths: readonly number[], codeSpawns: readonly number[], interval = 6.0): number[] {
+  const spawns: number[] = [];
+  [...deaths]
+    .sort((a, b) => a - b)
+    .forEach((death, i) => {
+      const previous = spawns.at(-1) ?? -Infinity;
+      spawns.push(Math.max(spawnCheckAfter(death, interval), previous + interval, codeSpawns[i] ?? -Infinity));
+    });
+  return spawns;
+}

@@ -178,7 +178,6 @@ function* cape(m: PlayerApi, stand: Tile): ScriptSteps {
     }
     yield* m.wait();
   }
-  yield* m.waitUntil(() => m.me.idle, Infinity);
 }
 
 // The cape for the healer player's called end so far, when to click its emote, and whether the note and tablet go with
@@ -232,7 +231,6 @@ function* capeAfterTheEighth(m: PlayerApi): ScriptSteps {
   }
   yield* m.waitUntilTime(CAPE_FROM);
   yield* m.send(...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"), m.clicks.capeEmote());
-  yield* m.waitUntil(() => m.me.idle, Infinity);
   yield* herbloreAfterReload(m);
 }
 
@@ -257,7 +255,6 @@ function* herbloreAfterReload(m: PlayerApi): ScriptSteps {
   m.note("herblore cape after the reload");
   yield* m.wearForStall("herblore-cape");
   yield* m.stall("herblore-cape", ...guaranteedInterface(m));
-  yield* m.waitUntil(() => m.me.idle, Infinity);
 }
 
 function nuffCalled(m: PlayerApi): boolean {

@@ -1,5 +1,6 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { sameTile, teammateScript, tile, type PlayerApi, type HealerView, type ScriptSteps, type Tile } from "ba-sim";
 import {
+  eachTick,
   fightWestThenDarkBow,
   guaranteedInterface,
   healersOut,
@@ -33,6 +34,16 @@ const ON_TIME = 66.0;
 // a 54s lured onto the healer player usually means the wave runs past 66.0 (user)
 const LURED_FIFTY_FOUR_END = 69.0;
 const FIFTY_FOUR = 54.0;
+// with no 42 spawn, a 48s that doesn't lure onto the defender gets no reds, so the main capes cooking on 60.0 (user)
+const UNLURED_FORTY_EIGHT_END = 75.6;
+const FIFTH = 5;
+// a 48s or 54s that targets the healer player in its first ticks and walks on most of the ticks after (user)
+const SPRAY_TICKS = 3;
+const ROAM_TICKS = 8;
+const ROAM_MOVES = 4;
+// 69.0 beat 72.0 and 75.0 by 72.0, and lost little after (200 seeds)
+const ROAMING_END = 69.0;
+const FORTY_EIGHT = 48.0;
 const TICK = 0.6;
 
 type Cape = "strength-cape" | "woodcutting-cape" | "cooking-cape";
@@ -61,6 +72,51 @@ function calledSpawn(m: PlayerApi): number | null {
   return spawn === undefined ? null : Math.max(LATEST_CAPE, Number(spawn.slice(0, -2)));
 }
 
+function unluredFortyEight(m: PlayerApi): boolean {
+  const defender = m.game.players("defender")[0]?.position;
+  const fifth = m.game.healers.find(({ id }) => id === FIFTH);
+  const target = fifth?.target ?? null;
+  if (fifth === undefined || fifth.spawnedOn < Math.round(FORTY_EIGHT / TICK) || target === null) {
+    return false;
+  }
+  return target.kind !== "player" || defender === undefined || !sameTile(target.position, defender);
+}
+
+interface Watched {
+  onHealer: boolean;
+  moves: number;
+  last: Tile;
+}
+
+function onHealerPlayer(m: PlayerApi, { target }: HealerView): boolean {
+  const player = m.game.players("healer")[0]?.position;
+  return target?.kind === "player" && player !== undefined && sameTile(target.position, player);
+}
+
+/**
+ * Watches the 48s and 54s spawns for one that goes for the healer player and keeps walking about, which rarely leaves a
+ * 66.0 end (200 seeds: 8 of 61), so the main capes longer (user). A 54s's walk shows too late for a 66.0 cape's click.
+ */
+function roamingOnHealer(m: PlayerApi): { update: () => void; seen: () => boolean } {
+  const watched = new Map<number, Watched>();
+  let seen = false;
+  const update = () => {
+    for (const healer of m.game.healers) {
+      const age = m.game.tick - healer.spawnedOn;
+      if (healer.spawnedOn < Math.round(FORTY_EIGHT / TICK) || age < 1 || age > ROAM_TICKS) {
+        continue;
+      }
+      const entry = watched.get(healer.id) ?? { onHealer: false, moves: 0, last: healer.position };
+      entry.onHealer ||= age <= SPRAY_TICKS && onHealerPlayer(m, healer);
+      entry.moves += sameTile(entry.last, healer.position) ? 0 : 1;
+      entry.last = healer.position;
+      watched.set(healer.id, entry);
+      seen ||= entry.onHealer && entry.moves >= ROAM_MOVES;
+    }
+  };
+  return { update, seen: () => seen };
+}
+
 function fiftyFourOnHealer(m: PlayerApi): boolean {
   const player = m.game.players("healer")[0]?.position;
   return m.game.healers.some(
@@ -76,7 +132,8 @@ function fiftyFourOnHealer(m: PlayerApi): boolean {
 
 /** Returns the end the main expects from what it sees: the healer player's late call, and a 54s lured onto them. */
 function expectedEnd(m: PlayerApi): number {
-  return Math.max(ON_TIME, calledEnd(m), fiftyFourOnHealer(m) ? LURED_FIFTY_FOUR_END : 0);
+  const lured = fiftyFourOnHealer(m) ? LURED_FIFTY_FOUR_END : 0;
+  return Math.max(ON_TIME, calledEnd(m), lured, unluredFortyEight(m) ? UNLURED_FORTY_EIGHT_END : 0);
 }
 
 interface CapePlan {
@@ -92,9 +149,9 @@ interface CapePlan {
  * hold it back, so the click waits for 60.0, and a called last spawn (e.g. "60sp") gets it on the spawn. A wave that looks
  * to outlast the stall, or fighters or rangers still alive, put up the guaranteed interface too.
  */
-function capePlan(m: PlayerApi): CapePlan {
+function capePlan(m: PlayerApi, roaming: () => boolean): CapePlan {
   const cleaningUp = m.game.combatNpcs.some(({ dying }) => !dying);
-  const end = expectedEnd(m);
+  const end = Math.max(expectedEnd(m), roaming() ? ROAMING_END : 0);
   const spawn = calledSpawn(m) ?? (healersOut(m) < m.game.healersTotal ? LATEST_CAPE : null);
   const earliest = spawn ?? CAPE_AT;
   const held = CAPES.filter(([cape]) => m.me.canStall(cape));
@@ -108,11 +165,11 @@ function capePlan(m: PlayerApi): CapePlan {
  * Capes by the plan, which it reads again each tick until the click is a tick off, wearing the cape a tick ahead of the
  * emote (user).
  */
-function* cape(m: PlayerApi): ScriptSteps {
+function* cape(m: PlayerApi, roaming: () => boolean): ScriptSteps {
   yield* m.waitUntilTime(CAPE_AT - TICK);
   let locked: CapePlan | null = null;
   for (;;) {
-    const plan: CapePlan = locked ?? capePlan(m);
+    const plan: CapePlan = locked ?? capePlan(m, roaming);
     if (plan.click <= m.time + TICK + TICK / 2) {
       locked = plan;
     }
@@ -123,14 +180,13 @@ function* cape(m: PlayerApi): ScriptSteps {
     }
     if (m.time >= plan.click - TICK / 2) {
       // read on the emote's tick, e.g. a fighter dead by then
-      const forced = capePlan(m).forced;
+      const forced = capePlan(m, roaming).forced;
       m.note(`${plan.cape} at ${m.time.toFixed(1)}${forced ? " with the guaranteed interface" : ""}`);
       yield* m.send(...(forced ? guaranteedInterface(m) : []), m.clicks.capeEmote());
       break;
     }
     yield* m.wait();
   }
-  yield* m.waitUntil(() => m.me.idle, Infinity);
 }
 
 /**
@@ -146,8 +202,9 @@ export default teammateScript({
   *run(m) {
     m.keepCalling();
     yield* fightWestThenDarkBow(m, FIGHT);
-    yield* m.walkTo(BY_THE_HEALER);
-    yield* cape(m);
+    const watch = roamingOnHealer(m);
+    yield* eachTick(watch.update, m.walkTo(BY_THE_HEALER));
+    yield* eachTick(watch.update, cape(m, watch.seen));
     yield* holdWaveEndCheck(m);
   },
 });

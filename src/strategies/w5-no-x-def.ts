@@ -1,9 +1,12 @@
 import { defenderScript, sameTile, tile, type DefenderApi, type RunnerView, type ScriptSteps, type Tile } from "ba-sim";
 import {
   eachTick,
+  grabLogs,
   healerOnMe,
+  killLeftoverRunners,
   nearsEastCannonWall,
   redStep,
+  repairIfBroken,
   wentWestAndSouth,
   wentWestTwice,
   type RedPlan,
@@ -26,8 +29,6 @@ const FOURTH_RUNNER = 4;
 const TRAP_CHARGES = 2;
 // bad food north of the trap, which brings back runners that crash
 const SAFETY_FOOD = tile(44, 29);
-// how long to wait for a dropped food to kill before dropping another
-const RECOVERY_TICKS = 25;
 // the longest a run to the logs takes
 const LOGS_TICKS = 30;
 // where the defender stands to shoot
@@ -133,7 +134,7 @@ function* defend(d: DefenderApi, choice: MultiChoice): ScriptSteps {
     yield* holdForLateRunner(d);
   }
   yield* stepOffForTheMultikill(d);
-  yield* killLeftovers(d);
+  yield* killLeftoverRunners(d);
 }
 
 function* stepOffForTheMultikill(d: DefenderApi): ScriptSteps {
@@ -201,7 +202,7 @@ function* fakeMultiToLauncher(d: DefenderApi): ScriptSteps {
   yield* d.send(d.clicks.walk(BY_EGG_LAUNCHER));
   d.note("fake multi, then the egg launcher");
   yield* atTheLauncher(d);
-  yield* killLeftovers(d);
+  yield* killLeftoverRunners(d);
 }
 
 // The 36s on the defender with enough reds loaded means a 51.0 is possible after a fake multi, unless the collector
@@ -237,7 +238,7 @@ function healersLeft(d: DefenderApi): boolean {
 function* atTheLauncher(d: DefenderApi): ScriptSteps {
   while (d.game.eggsLoaded("red") > 0 && healersLeft(d)) {
     if (d.game.runnersLeft > 0 && d.game.traps.east.charges === 0) {
-      yield* killLeftovers(d);
+      yield* killLeftoverRunners(d);
     } else {
       yield* redStep(d, EAST_LAUNCHER, redPlan(d));
     }
@@ -289,37 +290,4 @@ function stackedRunners(d: DefenderApi): number {
 
 function everyRunnerStacked(d: DefenderApi): boolean {
   return stackedRunners(d) === d.game.runnersLeft;
-}
-
-// another click on the tick the logs land would cancel them, so this waits for them
-function* grabLogs(d: DefenderApi, at: Tile): ScriptSteps {
-  yield* d.send(d.clicks.take(at, "logs"));
-  yield* d.waitUntil(() => d.me.count("logs") > 0 || d.me.idle, LOGS_TICKS);
-}
-
-function* repairIfBroken(d: DefenderApi): ScriptSteps {
-  if (d.game.traps.east.charges > 0) {
-    return;
-  }
-  if (d.me.count("logs") === 0) {
-    yield* grabLogs(d, EAST_LOGS);
-  }
-  yield* d.repair();
-  d.note(d.game.traps.east.charges > 0 ? "repaired the trap" : "couldn't repair the trap");
-}
-
-// a crash can leave runners after the multikill breaks the trap, which need it repaired and fed again
-function* killLeftovers(d: DefenderApi): ScriptSteps {
-  while (d.game.runnersLeft > 0) {
-    yield* d.waitUntil(() => d.game.runnersLeft === 0 || d.game.traps.east.charges === 0, RECOVERY_TICKS);
-    if (d.game.runnersLeft > 0) {
-      yield* repairIfBroken(d);
-      if (d.me.count(yield* d.hearCall()) === 0) {
-        yield* d.stock();
-      }
-      yield* d.walkTo(NORTH_OF_TRAP);
-      // stepping off lets the runners reach the food
-      yield* d.send(...d.clicks.drop(yield* d.hearCall()), d.clicks.walk(EAST_OF_TRAP));
-    }
-  }
 }

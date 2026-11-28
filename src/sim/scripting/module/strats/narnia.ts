@@ -9,6 +9,15 @@ const EAST_SIDE = tile(43, 36);
 const TICK = 0.6;
 const NARNIA = "narnia";
 
+// x=30 and west, far off from the east side where the healer player works
+const NARNIA_X = 30;
+
+/** Returns whether the living healer with the spawn order roamed far off west, e.g. a 24s gone to narnia. */
+export function inNarnia(p: PlayerApi, id: number): boolean {
+  const healer = p.game.healers.find((candidate) => candidate.id === id && !candidate.dying);
+  return healer !== undefined && healer.position.x <= NARNIA_X;
+}
+
 /** Returns the healer's name in calls, its spawn time, e.g. "6s". */
 export function spawnName({ spawnedOn }: HealerView): string {
   return `${Math.round(spawnedOn * TICK)}s`;

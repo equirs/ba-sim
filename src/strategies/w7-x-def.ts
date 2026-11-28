@@ -1,5 +1,13 @@
 import { defenderScript, tile, type DefenderApi, type Food, type ScriptSteps } from "ba-sim";
-import { midStart, PICKUP_FOOD_TILE, shootAtTheCannon, shotsAtHealer, spareBadFood } from "ba-sim/strats";
+import {
+  killLeftoverRunners,
+  midStart,
+  PICKUP_FOOD_TILE,
+  shootAtTheCannon,
+  shotsAtHealer,
+  spareBadFood,
+  stopWhen,
+} from "ba-sim/strats";
 import { EAST_LAUNCHER, EAST_TRAP, NORTH_OF_TRAP } from "ba-sim/tiles";
 
 const EMOTE_TILE = tile(EAST_TRAP.x, EAST_TRAP.y + 2);
@@ -18,15 +26,19 @@ const SECOND_MULTI_FOOD = { at: 38.4, to: tile(46, 36), foods: 2 };
 const TOWARD_LURE = tile(43, 32);
 const LURE = tile(43, 30);
 const FORTY_TWO = 5;
-// the latest the defender waits there for the healer player's food on the 42s (recording)
-const LEAVE_LURE = 46.8;
+// The latest the defender waits there for the healer player's food on the 42s, so a 48s doesn't see them (user). With no
+// 42 spawn, they stay for the 48s, the code's 5th, so it doesn't lure onto the healer player (user).
+const LEAVE_BEFORE_FORTY_EIGHT = 46.8;
+const FORTY_EIGHT = 48.0;
+const SPAWN_CHECKS = 6.0;
 // beside the east launcher, where penance can't reach, so the 42s stays lured onto the defender by the cannon (user)
 const BY_THE_CANNON = tile(40, 33);
 
 /**
  * Wave 7 X. Plays the mid start, picks up the food next to the trap during the zombie hand emote, and holds the trap
  * food. Lays bad food off the trap, repairs after the first call, then sets up the multikill's food east of the trap.
- * Lures the 42s down the x=43 column to the healer player, then shoots reds from the east cannon.
+ * Lures the 42s down the x=43 column to the healer player, then shoots reds from the east cannon until runners are left
+ * on a broken trap.
  */
 export default defenderScript({
   id: "w7-x-def",
@@ -60,7 +72,10 @@ export default defenderScript({
       yield* d.dropOnArrival(foods);
     }
     yield* lureFortyTwo(d);
-    yield* shootAtTheCannon(d, EAST_LAUNCHER, shotsAtHealer(d, EAST_LAUNCHER, FORTY_TWO));
+    // a multikill can break the trap with runners still alive
+    const stranded = () => d.game.traps.east.charges === 0 && d.game.runners.some(({ dying }) => !dying);
+    yield* stopWhen(stranded, shootAtTheCannon(d, EAST_LAUNCHER, shotsAtHealer(d, EAST_LAUNCHER, FORTY_TWO)));
+    yield* killLeftoverRunners(d);
   },
 });
 
@@ -71,11 +86,15 @@ function* pickUpFood(d: DefenderApi, food: Food): ScriptSteps {
   yield* d.take(PICKUP_FOOD_TILE, food);
 }
 
-// stays on the x=43 column until the healer player poisons the 42s (user), then takes it to the cannon
+// stays on the x=43 column until the healer player poisons the 42s at least once (user), then takes it to the cannon
 function* lureFortyTwo(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(TOWARD_LURE);
   yield* d.walkTo(LURE);
-  const fed = () => d.game.healers.some(({ id, foodsEaten }) => id === FORTY_TWO && foodsEaten > 0);
-  yield* d.waitUntil(() => fed() || d.time >= LEAVE_LURE, Infinity);
+  const fortyTwo = () => d.game.healers.find(({ id }) => id === FORTY_TWO);
+  const done = () => fortyTwo() !== undefined && (fortyTwo()!.foodsEaten > 0 || fortyTwo()!.dying);
+  // the 5th is out by 42.6 when it spawned at 42.0
+  const leave = () =>
+    d.time < FORTY_EIGHT - SPAWN_CHECKS || fortyTwo() !== undefined ? LEAVE_BEFORE_FORTY_EIGHT : FORTY_EIGHT;
+  yield* d.waitUntil(() => done() || d.time >= leave(), Infinity);
   yield* d.walkTo(BY_THE_CANNON);
 }
