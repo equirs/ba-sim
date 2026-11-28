@@ -4,6 +4,10 @@ import { feedUpTo } from "./healers";
 import { deathTick, poisonEstimate, regenOn } from "./poison";
 import { destroyAllFood } from "./restocking";
 import { healersOut } from "./wave-end";
+import { sameTile, tile } from "../core/tile";
+
+// most of the arena is within 15 tiles of here, so healers out of view show up
+const ARENA_MIDDLE = tile(32, 33);
 
 /** Returns the living healer that poison kills last, from health bars. */
 export function lastToDie(h: HealerApi): HealerView | undefined {
@@ -35,7 +39,8 @@ export function lastDeathWithFoods(
 }
 
 /**
- * Feeds a food at a time to the healer that poison kills last, until every healer is dead. With none of the call's food
+ * Feeds a food at a time to the healer that poison kills last, until every healer is dead, looking for them from the
+ * arena's middle while none are in view. With none of the call's food
  * left, e.g. in a late wave's next call, the player destroys their food and stocks up for a mix, since the call is likely
  * to change again before they catch up with the healers (user).
  *
@@ -57,7 +62,7 @@ export function lastDeathWithFoods(
  * ```
  */
 export function* killLateHealers(h: HealerApi): ScriptSteps {
-  while (healersOut(h) < h.game.healersTotal || h.game.healers.some(({ dying }) => !dying)) {
+  while (h.game.healersKilled < h.game.healersTotal) {
     const call = yield* h.hearCall();
     const target = lastToDie(h);
     const tick = h.game.tick;
@@ -67,6 +72,9 @@ export function* killLateHealers(h: HealerApi): ScriptSteps {
       yield* h.stockPoison();
     } else if (target !== undefined) {
       yield* feedUpTo(h, target.id, 1);
+    } else if (healersOut(h) > h.game.healersKilled && !sameTile(h.me.destination ?? h.me.position, ARENA_MIDDLE)) {
+      // healers are left out of view
+      yield* h.send(h.clicks.walk(ARENA_MIDDLE));
     }
     // e.g. a call change ends the feed at once
     if (h.game.tick === tick) {

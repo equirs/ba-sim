@@ -2,6 +2,7 @@ import { teammateScript, tile } from "ba-sim";
 import {
   bowFor,
   cleanUpFrom,
+  combatCleared,
   fightCombatNpcs,
   fightWestThenDarkBow,
   shootAtTheCannon,
@@ -45,7 +46,7 @@ export default teammateScript({
     // whatever is left gets chased down before the shots, or the wave can't end
     yield* fightCombatNpcs(a, {
       loadout: (npc) => bowFor(a, npc),
-      done: () => a.game.combatNpcsToSpawn === 0 && a.game.combatNpcs.every(({ dying }) => dying),
+      done: () => combatCleared(a),
     });
     // at the launcher before the stall, so the first red goes off as it starts (recording)
     yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));

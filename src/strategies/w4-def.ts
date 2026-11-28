@@ -1,5 +1,5 @@
 import { chebyshev, defenderScript, tile, type DefenderApi, type ScriptSteps, type Tile } from "ba-sim";
-import { holdTile } from "ba-sim/strats";
+import { holdTile, seenMoves } from "ba-sim/strats";
 import {
   DELAY_POST_MAINSTACK,
   EAST_OF_TRAP,
@@ -104,7 +104,7 @@ function* solo(d: DefenderApi): ScriptSteps {
 // where to head after the mainstack, once the first runner's direction is known
 function firstReaction(d: DefenderApi): Tile | null {
   const reactions = { west: RECOVERY_FOOD, east: EAST_RUNNER_BLOCK, south: DELAY_POST_MAINSTACK } as const;
-  const first = d.game.runner(1)?.freeMovements[0];
+  const first = seenMoves(d, 1)[0];
   return first === undefined ? null : reactions[first];
 }
 

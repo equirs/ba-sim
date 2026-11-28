@@ -35,7 +35,7 @@ const TO_THE_BLOCK = 32.4;
 const BY_THE_FIGHTERS = tile(25, 47);
 // a west movement ends by then, so a blocked runner has stopped short
 const BLOCK_ENDS = 36.0;
-// when a blocked last runner dies, which the main forces the check to with Nuff's certificate
+// when a blocked or east last runner dies, which the main forces the check to with Nuff's certificate
 const BLOCKED_END = "46.2";
 const LAST_RUNNER = 5;
 // the main's cape holds the last spawns until then
@@ -68,10 +68,15 @@ function* thirtySeconds(a: PlayerApi): ScriptSteps {
   }
 }
 
-// Blocks a last runner that goes west and calls its end, or heads back to the fighters
+// Blocks a last runner that goes west and calls its end, or heads back to the fighters. One that goes east dies then
+// too, which the 2a calls for the main, who can't see it (user).
 function* blockLastWest(a: PlayerApi): ScriptSteps {
   yield* a.send(a.clicks.walk(WEST_MOVEMENT_END));
-  if ((yield* a.firstMovementOf(LAST_RUNNER)) !== "west") {
+  const first = yield* a.firstMovementOf(LAST_RUNNER);
+  if (first !== "west") {
+    if (first === "east") {
+      a.chat(BLOCKED_END);
+    }
     yield* a.send(a.clicks.walk(BY_THE_FIGHTERS));
     return;
   }
@@ -86,7 +91,7 @@ function* blockLastWest(a: PlayerApi): ScriptSteps {
 /**
  * Tags fresh rangers and bows them from beside the ranger spawn until 24.0, then fighters, leaving the 24s ranger to
  * the main. Is 1 south-west of the fighter spawn by 30.0, bow tags the 30s ranger and claw specs the 30s fighter, then
- * blocks a last runner that goes west and calls "46.2". Claw specs the last fighter, which the cape holds until 39.0.
+ * blocks a last runner that goes west and calls "46.2", which it also calls for one that goes east. Claw specs the last fighter, which the cape holds until 39.0.
  */
 export default teammateScript({
   id: "w5-cape-2a",

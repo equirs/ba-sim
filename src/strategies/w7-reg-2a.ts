@@ -2,6 +2,7 @@ import { teammateScript, tile } from "ba-sim";
 import {
   bowFor,
   cleanUpFrom,
+  combatCleared,
   fightCombatNpcs,
   fightOrBringRps,
   fightWestThenDarkBow,
@@ -52,7 +53,7 @@ export default teammateScript({
     // whatever is left gets chased down before the shots, or the wave can't end (user)
     yield* fightCombatNpcs(a, {
       loadout: (npc) => bowFor(a, npc),
-      done: () => a.game.combatNpcsToSpawn === 0 && a.game.combatNpcs.every(({ dying }) => dying),
+      done: () => combatCleared(a),
     });
     yield* a.waitUntilTime(SHOOT_FROM);
     yield* shootHealers(a, EAST_LAUNCHER);

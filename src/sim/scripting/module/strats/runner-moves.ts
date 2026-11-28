@@ -1,7 +1,12 @@
-import type { PlayerApi } from "../core/api";
+import type { Direction, PlayerApi } from "../core/api";
+
+/** Returns the runner's free movements as the player saw them, which stay known once it's out of view. */
+export function seenMoves(p: PlayerApi, runner: number): readonly Direction[] {
+  return (p.game.runner(runner) ?? p.game.lastSeenRunner(runner)?.runner)?.freeMovements ?? [];
+}
 
 function firstTwo(p: PlayerApi, runner: number) {
-  const [first, second] = p.game.runner(runner)?.freeMovements ?? [];
+  const [first, second] = seenMoves(p, runner);
   return { first, second };
 }
 

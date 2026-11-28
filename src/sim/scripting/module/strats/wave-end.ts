@@ -1,4 +1,5 @@
 import type { Command, PlayerApi, RunnerView, ScriptSteps } from "../core/api";
+import { deathTick, poisonEstimate, regenOn } from "./poison";
 
 const SPAWN_INTERVAL = 10;
 // a dying runner dies once it has stood still this long
@@ -24,13 +25,12 @@ export function typedTime(tick: number): string {
 
 /** Returns how many of the wave's healers have spawned so far, dead ones included. */
 export function healersOut(m: PlayerApi): number {
-  return m.game.healersKilled + m.game.healers.filter((healer) => !healer.dying).length;
+  return m.game.healersTotal - m.game.healersToSpawn;
 }
 
 /** Returns whether a spawn check still has penance to bring out, fighters and rangers too. */
 export function penanceLeftToSpawn(m: PlayerApi): boolean {
-  const runners = m.game.runners.filter((runner) => !runner.dying).length;
-  return healersOut(m) < m.game.healersTotal || runners < m.game.runnersLeft || m.game.combatNpcsToSpawn > 0;
+  return m.game.healersToSpawn > 0 || m.game.runnersToSpawn > 0 || m.game.combatNpcsToSpawn > 0;
 }
 
 /**
@@ -62,8 +62,7 @@ export function dyingRunnersDieWithin(m: PlayerApi, ticks: number): boolean {
     (dying && ticksStandingStill + ticks >= RUNNER_DEATH_STILL_TICKS) ||
     eggDamage(eggHits, last) >= hitpoints;
   // the runners left to kill are all out, and every runner goes down
-  const unspawned = m.game.runnersLeft - m.game.runners.filter(({ dying }) => !dying).length;
-  return unspawned === 0 && m.game.runners.every(dies);
+  return m.game.runnersToSpawn === 0 && m.game.runners.every(dies);
 }
 
 /**
@@ -72,7 +71,7 @@ export function dyingRunnersDieWithin(m: PlayerApi, ticks: number): boolean {
  */
 export function combatDiesWithin(m: PlayerApi, ticks: number): boolean {
   return (
-    m.game.combatNpcsToSpawn === 0 &&
+    m.game.combatNpcsLeft === m.game.combatNpcs.length &&
     m.game.combatNpcs.every(({ deadOn }) => deadOn !== null && deadOn <= m.game.tick + ticks)
   );
 }
@@ -90,14 +89,16 @@ function eggDamage(hits: RunnerView["eggHits"], last: number): number {
  * spawns them too, and a call change breaks the interfaces. Any left up once every penance is dead are closed with
  * Escape, or the orb when two are up. Reads do nothing while the scroller is frozen, which lasts through the check
  * their stall held, so only interfaces queued before it carry the force through. Without those, it spams a prayer over
- * the freeze's last ticks when the wave won't end on that check.
+ * the freeze's last ticks when the wave won't end on that check. Penance alive out of view hold it until they die, or
+ * until `calledEnd`, the tick a teammate called for the last death.
  */
 export function* holdWaveEndCheck(
   m: PlayerApi,
   runnersDieWithin: (m: PlayerApi, ticks: number) => boolean = dyingRunnersDieWithin,
+  calledEnd: () => number | null = () => null,
 ): ScriptSteps {
   let seen = new Map<number, number>();
-  const combatLeft = () => m.game.combatNpcsToSpawn > 0 || m.game.combatNpcs.length > 0;
+  const combatLeft = () => m.game.combatNpcsLeft > 0;
   while (
     m.game.healersKilled < m.game.healersTotal ||
     m.game.runners.length > 0 ||
@@ -107,7 +108,10 @@ export function* holdWaveEndCheck(
     const drops = new Map(m.game.healers.map(({ id, hitpoints }) => [id, (seen.get(id) ?? hitpoints) - hitpoints]));
     seen = new Map(m.game.healers.map(({ id, hitpoints }) => [id, hitpoints]));
     const dieWithin = (ticks: number, trends?: ReadonlyMap<number, number>) =>
-      combatDiesWithin(m, ticks) && runnersDieWithin(m, ticks) && healersDieWithin(m, ticks, trends);
+      unseenDieWithin(m, ticks, calledEnd()) &&
+      combatDiesWithin(m, ticks) &&
+      runnersDieWithin(m, ticks) &&
+      healersDieWithin(m, ticks, trends);
     const clicks = forceClicks(m, dieWithin, drops);
     yield* clicks.length > 0 ? m.send(...clicks) : m.wait();
   }
@@ -116,6 +120,35 @@ export function* holdWaveEndCheck(
     const orb = m.clicks.feel("locator-orb");
     yield* m.send(...(m.me.interfacesUp > 1 && orb.length > 0 ? orb : [m.clicks.closeInterface()]));
   }
+}
+
+// Whether the healers and runners alive out of view, from the spawn and kill counts, die within the ticks: only by a
+// teammate's called end tick, since the player can't see them
+function unseenDieWithin(m: PlayerApi, ticks: number, calledEnd: number | null): boolean {
+  const living = <T extends { dying: boolean }>(views: readonly T[]) => views.filter(({ dying }) => !dying).length;
+  const healers = healersOut(m) - m.game.healersKilled > living(m.game.healers);
+  const runners = m.game.runnersLeft - m.game.runnersToSpawn > living(m.game.runners);
+  const last = m.game.tick + ticks;
+  return (!(healers && !unseenHealersDie(m, last)) && !runners) || (calledEnd !== null && last >= calledEnd);
+}
+
+// Whether every healer out of view dies by the tick to its poison as last seen, which food and eggs since only bring
+// sooner. A healer the player never saw might live.
+function unseenHealersDie(m: PlayerApi, last: number): boolean {
+  const visible = new Set(m.game.healers.map(({ id }) => id));
+  for (let id = 1; id <= healersOut(m); id++) {
+    const seen = visible.has(id) ? undefined : m.game.lastSeenHealer(id);
+    if (!visible.has(id) && seen === undefined) {
+      return false;
+    }
+    if (seen !== undefined && !seen.healer.dying) {
+      const dies = deathTick(poisonEstimate(seen.healer), seen.seenOn, (tick) => regenOn(seen.healer, tick));
+      if (dies > last) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 // the tick's clicks that hold the check until the last death, or none to wait

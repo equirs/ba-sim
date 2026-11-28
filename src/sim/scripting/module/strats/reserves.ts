@@ -2,7 +2,7 @@ import type { GameView, HealerView, ItemKind, PlayerApi, Tile } from "../core/ap
 import { chebyshev } from "../core/tile";
 import { penanceStep } from "./moving";
 import { deathTick, feedEstimate, poisonEstimate, poisonHit } from "./poison";
-import { typedTime } from "./wave-end";
+import { healersOut, typedTime } from "./wave-end";
 
 const MOST_FOODS = 8;
 // poison.ts plays a healer forward this long
@@ -66,19 +66,20 @@ export function deathAfter(healer: HealerView, foods: number, now: number, delay
 
 /**
  * Returns the ticks the healers yet to spawn come out on, in spawn order, if the living ones die on the ticks given
- * (Infinity for one that lives). A spawn check brings out one healer while fewer than `cap` are alive. It assumes the
+ * (Infinity for one that lives), out of view ones too. A spawn check brings out one healer while fewer than `cap` are alive. It assumes the
  * checks stay 10 ticks apart, so a stall throws it off. Infinity marks a healer that doesn't come out within 100 ticks.
  *
  * @example
  * ```ts
  * const living = d.game.healers.filter(({ dying }) => !dying);
- * const [next] = spawnTicks(d.game, living.map((healer) => deathAfter(healer, 0, d.game.tick)), 4);
+ * const deaths = [...living.map((healer) => deathAfter(healer, 0, d.game.tick)), ...unseenDeaths(d)];
+ * const [next] = spawnTicks(d.game, deaths, 4);
  * ```
  */
 export function spawnTicks(game: GameView, deaths: readonly number[], cap: number): number[] {
-  const left = game.healersTotal - game.healersKilled - deaths.length;
+  const left = game.healersToSpawn;
   // every healer spawned on a check
-  const phase = game.healers[0]?.spawnedOn ?? 0;
+  const phase = game.healers[0]?.spawnedOn ?? game.lastSeenHealer(1)?.healer.spawnedOn ?? 0;
   const untilCheck = (((phase - game.tick) % SPAWN_INTERVAL) + SPAWN_INTERVAL) % SPAWN_INTERVAL;
   const spawns: number[] = [];
   let check = game.tick + (untilCheck === 0 ? SPAWN_INTERVAL : untilCheck);
@@ -89,6 +90,31 @@ export function spawnTicks(game: GameView, deaths: readonly number[], cap: numbe
     }
   }
   return [...spawns, ...Array.from({ length: left - spawns.length }, () => Infinity)];
+}
+
+/**
+ * Returns the death ticks, with no more food, of the healers alive out of view, played from their poison as last seen.
+ * One never seen lives. With more last seen alive than are, the ones that die soonest count as dead.
+ *
+ * @example
+ * ```ts
+ * const outOfView = unseenDeaths(d).length;
+ * ```
+ */
+export function unseenDeaths(p: PlayerApi): number[] {
+  const visible = new Set(p.game.healers.map(({ id }) => id));
+  const living = p.game.healers.filter(({ dying }) => !dying).length;
+  const count = healersOut(p) - p.game.healersKilled - living;
+  const deaths: number[] = [];
+  for (let id = 1; id <= healersOut(p) && count > 0; id++) {
+    const seen = visible.has(id) ? undefined : p.game.lastSeenHealer(id);
+    if (!visible.has(id) && seen === undefined) {
+      deaths.push(Infinity);
+    } else if (seen !== undefined && !seen.healer.dying) {
+      deaths.push(deathAfter(seen.healer, 0, seen.seenOn));
+    }
+  }
+  return deaths.sort((a, b) => b - a).slice(0, Math.max(count, 0));
 }
 
 /** The reserve spawns a strat aims for, and the foods its code gives in the current call. */
@@ -134,11 +160,10 @@ const MOST_PLANNED_FOODS = 5;
  */
 export function checksOff(p: PlayerApi, goal: ReserveGoal, foods: ReadonlyMap<number, number>): number {
   const living = p.game.healers.filter(({ dying }) => !dying);
-  const offs = checksOffFor(
-    p.game,
-    goal,
-    living.map((healer) => deathAfter(healer, foods.get(healer.id) ?? 0, p.game.tick)),
-  );
+  const offs = checksOffFor(p.game, goal, [
+    ...living.map((healer) => deathAfter(healer, foods.get(healer.id) ?? 0, p.game.tick)),
+    ...unseenDeaths(p),
+  ]);
   return sum(offs);
 }
 
@@ -200,7 +225,10 @@ function foodSplits(healers: number): number[][] {
 export function planReserves(p: PlayerApi, goal: ReserveGoal, ticks: number, endAt?: Tile): ReservePlan {
   const living = p.game.healers.filter(({ dying }) => !dying);
   const candidates = living.filter(({ id }) => goal.code[id] !== undefined);
-  const others = living.filter((healer) => !candidates.includes(healer)).map((h) => deathAfter(h, 0, p.game.tick));
+  const others = [
+    ...living.filter((healer) => !candidates.includes(healer)).map((h) => deathAfter(h, 0, p.game.tick)),
+    ...unseenDeaths(p),
+  ];
   // a food lands once the player reaches the healer, so the poison hits on the way still count
   const deathsByFoods = candidates.map((healer) => {
     const reach = ticksToReach(p, healer);

@@ -5,6 +5,11 @@ export function livingCombatNpc(a: PlayerApi, kind: "fighter" | "ranger", id: nu
   return a.game.combatNpcs.find((npc) => npc.kind === kind && npc.id === id && !npc.dying);
 }
 
+/** Returns whether every fighter and ranger left is dying in view, so none is left to fight. */
+export function combatCleared(a: PlayerApi): boolean {
+  return a.game.combatNpcsLeft === a.game.combatNpcs.filter(({ dying }) => dying).length;
+}
+
 /**
  * Returns whether the player's own hits still in flight will kill the npc, from XP drops whose splats haven't shown yet.
  * A drop spread over several npcs (e.g. venator bounces) can't tell, so it counts for none.

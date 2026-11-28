@@ -17,7 +17,7 @@ import { POISON_FOODS } from "../items";
 import type { Player } from "../player";
 import type { Tile } from "../tile";
 import { DefenderApi } from "./defender-api";
-import type { TeamMember } from "./game-view";
+import type { GameView, TeamMember } from "./game-view";
 import { HealerApi } from "./healer-api";
 import { PlayerApi, type ScriptNote } from "./player-api";
 import { PenanceViews } from "./penance-views";
@@ -125,6 +125,8 @@ export class ScriptedGame {
   private poisoning = false;
   // the penance views the scripts share between two ticks
   private readonly penance = new PenanceViews();
+  // each script's view, which remembers what its player saw
+  private readonly views: GameView[] = [];
 
   /** Seats a player in every seat of the scroll order, the defender first, then the rest in slot order. */
   constructor(
@@ -158,7 +160,9 @@ export class ScriptedGame {
     const team = seats.map((seat) => this.teamMember(seat));
     for (const seated of this.players) {
       const me = team.find(({ player }) => player === seated.player)!;
-      seated.script = startScript(playOf(seated.seat), apiFor(this.game, me, team, this.penance));
+      const api = apiFor(this.game, me, team, this.penance);
+      this.views.push(api.game);
+      seated.script = startScript(playOf(seated.seat), api);
     }
     this.runScripts();
   }
@@ -272,6 +276,7 @@ export class ScriptedGame {
   // scripts see the game between ticks, as a person would before clicking
   private runScripts(): void {
     this.penance.clear();
+    this.views.forEach((view) => view.observe());
     for (const { input, script } of this.players) {
       script?.next().forEach((command) => input.push(command));
     }

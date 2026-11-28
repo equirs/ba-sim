@@ -91,6 +91,8 @@ export interface PoisonTracker {
   update(tick: number, healers: readonly HealerView[]): void;
   /** Returns the healer's counted hitpoints and poison, or its health bar's if it wasn't counted from its spawn. */
   estimate(healer: HealerView): PoisonEstimate;
+  /** Returns the healer as the player last saw it, e.g. once it walks out of view. */
+  lastSeen(id: number): HealerView | undefined;
 }
 
 /**
@@ -134,6 +136,9 @@ export function poisonTracker(): PoisonTracker {
         countHits(count, view, tick);
         counted.set(view.id, count);
       }
+    },
+    lastSeen(id) {
+      return counted.get(id)?.view;
     },
     estimate(healer) {
       const count = counted.get(healer.id);

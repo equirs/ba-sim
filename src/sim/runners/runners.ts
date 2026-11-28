@@ -18,6 +18,11 @@ export class Runners {
   // every runner that entered the arena, including ones that have left
   private readonly everyRunner: Runner[] = [];
 
+  /** How many have spawned so far, dead ones included. */
+  get out(): number {
+    return this.spawned;
+  }
+
   constructor(counts: RunnerCounts) {
     this.counts = counts;
     // a wave with no runners has none left to kill

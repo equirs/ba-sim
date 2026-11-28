@@ -92,16 +92,17 @@ describe("the 57s team", () => {
     }
   });
 
-  it("gives the 36s 9 foods with eggs loaded, which ends at 57.0 unless another healer takes the shots", () => {
+  it("gives the 36s 9 foods with eggs loaded, so the healers die by 57.0 unless another healer takes the shots", () => {
     const ends = seeds.map((seed) => {
       let foods = 0;
       const result = watch(seed, (game) => {
         foods = game.healers.list.find(({ id }) => id === 5)?.foodsEaten ?? foods;
       });
       expect(foods).toBeLessThanOrEqual(9);
-      return result.waveEndTick;
+      return result.healersDeadTick;
     });
-    // the cannon hits the nearest healer, so a healer closer to the launcher than the 36s takes its eggs
+    // the cannon hits the nearest healer, so a healer closer to the launcher than the 36s takes its eggs. The main
+    // can hold the check a few ticks past the last death when the healers are out of view.
     expect(ends.filter((tick) => tick === waveTick(57.0)).length).toBeGreaterThanOrEqual(seeds.length * 0.9);
   });
 });

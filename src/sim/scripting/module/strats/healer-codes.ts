@@ -132,9 +132,10 @@ function stillFeeding(h: HealerApi, step: CodeStep): boolean {
   );
 }
 
-// the planned foods the healer hasn't eaten, with all of them for one not out yet and none for one that died
+// The planned foods the healer hasn't eaten, with all of them for one not out yet and none for one that died. One out of
+// view counts as it was last seen.
 function owed(h: HealerApi, play: CodePlay, id: number): number {
-  const healer = h.game.healers.find((candidate) => candidate.id === id);
+  const healer = h.game.healers.find((candidate) => candidate.id === id) ?? play.tracker.lastSeen(id);
   if (healer === undefined) {
     return id > healersOut(h) ? (play.foods.get(id) ?? 0) : 0;
   }
@@ -241,29 +242,29 @@ interface Hold {
 // Feeds an owed healer within reach, or the step's healer where it stands still, or holds the tile while it comes. One
 // fed already that walks off is left to a catch-up.
 function holdAction(h: HealerApi, play: CodePlay, hold: Hold): HoldAction {
-  const { id } = hold;
-  const healer = h.game.healers.find((candidate) => candidate.id === id && !candidate.dying);
   const near = nearOwed(h, play, hold);
   if (near !== undefined) {
     return { feed: near };
   }
-  if (healer === undefined) {
-    return "walk";
-  }
-  const spot = play.hold();
+  const healer = h.game.healers.find((candidate) => candidate.id === hold.id && !candidate.dying);
+  return healer === undefined ? "walk" : heldHealerAction(h, healer, hold, play.hold());
+}
+
+// feeds the step's healer, waits for it while it comes, or leaves it walking away
+function heldHealerAction(h: HealerApi, healer: HealerView, hold: Hold, spot: Tile): HoldAction {
   const coming = chebyshev(healer.nextPosition, spot) <= COMING;
   if (feedsNow(h, healer, hold, coming)) {
-    return { feed: id };
+    return { feed: healer.id };
   }
+  const fresh = healer.foodsEaten === 0;
   const away = chebyshev(healer.nextPosition, spot) > chebyshev(healer.position, spot);
-  if (hold.chaseLured && healer.foodsEaten === 0 && away && chasesTeammate(h, healer)) {
+  if (hold.chaseLured && fresh && away && chasesTeammate(h, healer)) {
     return "leave";
   }
-  const leaving = healer.foodsEaten > 0 && away;
-  if (hold.waitFirst && healer.foodsEaten === 0 && chasesPlayer(h, healer)) {
+  if (hold.waitFirst && fresh && chasesPlayer(h, healer)) {
     return "stop";
   }
-  return coming && !leaving ? "walk" : "leave";
+  return coming && (fresh || !away) ? "walk" : "leave";
 }
 
 function chasesPlayer(h: HealerApi, { target }: HealerView): boolean {

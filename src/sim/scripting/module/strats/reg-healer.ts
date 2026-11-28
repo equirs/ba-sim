@@ -19,6 +19,7 @@ import {
   lateReserveCalls,
   planReserves,
   spawnTicks,
+  unseenDeaths,
   type DeathWindow,
   type ReserveGoal,
 } from "./reserves";
@@ -137,11 +138,8 @@ function spawnTime(h: HealerApi, healerId: number): number {
     return (h.game.healers.find(({ id }) => id === healerId)?.spawnedOn ?? -Infinity) * TICK;
   }
   const living = h.game.healers.filter(({ dying }) => !dying);
-  const spawns = spawnTicks(
-    h.game,
-    living.map((healer) => deathAfter(healer, 0, h.game.tick)),
-    RESERVE_GOAL.cap,
-  );
+  const deaths = [...living.map((healer) => deathAfter(healer, 0, h.game.tick)), ...unseenDeaths(h)];
+  const spawns = spawnTicks(h.game, deaths, RESERVE_GOAL.cap);
   return (spawns[healerId - out - 1] ?? Infinity) * TICK;
 }
 

@@ -19,6 +19,7 @@ import {
   feedRegFirstCall,
   feedRegSecondCall,
   feedUpTo,
+  foodsEaten,
   killLateHealers,
   poisonEstimate,
   restockRegLastCall,
@@ -84,15 +85,17 @@ function lured(h: HealerApi): boolean {
 }
 
 /**
- * Types a rough late end for the main as the last call comes: when the restock is late, the 48s unlured, or an earlier
- * healer won't die to poison by 75.0. A late spawn's call already told them (user).
+ * Types a rough late end for the main as the last call comes: when the restock is late, the 48s in view and unlured, or
+ * an earlier healer won't die to poison by 75.0. A late spawn's call already told them (user).
  */
 function callIfLate(h: HealerApi): void {
   const warned = h.chatMessages.some(({ role, text }) => role === "healer" && text.endsWith("sp"));
   const outlives = (healer: HealerView) =>
     healer.id < FORTY_EIGHT && deathTick(poisonEstimate(healer), h.game.tick) > GOAL_END;
   const restockLate = !sameTile(h.me.position, HEALER_DISPENSER);
-  const late = restockLate || !lured(h) || h.game.healers.some((healer) => !healer.dying && outlives(healer));
+  // the dispenser is out of the 48s's spot's render distance
+  const unlured = h.game.healers.some(({ id, dying }) => id === FORTY_EIGHT && !dying) && !lured(h);
+  const late = restockLate || unlured || h.game.healers.some((healer) => !healer.dying && outlives(healer));
   if (late && !warned) {
     h.chat(LATE_CALL);
   }
@@ -181,7 +184,7 @@ function strayNearby(h: HealerApi, rpd: ReadonlySet<number>): HealerView | undef
  * as in a narnia wave, where the food goes to the narnia rp (user).
  */
 function* runBackToTheFortyEight(h: HealerApi): ScriptSteps {
-  const foodsOnIt = () => h.game.healers.find(({ id }) => id === FORTY_EIGHT)?.foodsEaten ?? 0;
+  const foodsOnIt = () => foodsEaten(h, FORTY_EIGHT);
   const before = foodsOnIt();
   const feedsIt = () => lured(h) && !northOfTheCannon(h) && narniaRps(h, GOAL_END).length === 0;
   const done = () => foodsOnIt() > before || (!feedsIt() && sameTile(h.me.position, BY_THE_CUBBY));

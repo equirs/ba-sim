@@ -116,11 +116,25 @@ describe("scripts", () => {
   it("see a runner's first free movement even long after it happened", () => {
     let seen: string | null = null;
     const script: DefenderScript = function* (d) {
+      yield* d.walkTo(tile(36, 40));
       yield* d.wait(40);
       seen = yield* d.firstMovementOf(1);
     };
-    play({ wave: 1, scripts: { defender: script }, depth: 1, maxTicks: 45 }, ["e", "s"]);
+    play({ wave: 1, scripts: { defender: script }, depth: 1, maxTicks: 80 }, ["e", "s"]);
     expect(seen).toBe("east");
+  });
+
+  it("don't see penance more than 15 tiles away", () => {
+    const seen: boolean[] = [];
+    const script: DefenderScript = function* (d) {
+      // the defender starts north of the arena, far from the runner spawn
+      yield* d.waitUntilTime(3.0);
+      seen.push(d.game.runners.length > 0, d.game.runner(1) !== undefined);
+      yield* d.walkTo(tile(36, 40));
+      seen.push(d.game.runners.length > 0, d.game.runner(1) !== undefined);
+    };
+    play({ wave: 1, scripts: { defender: script }, depth: 1, maxTicks: 60 }, ["s", "s"]);
+    expect(seen).toEqual([false, false, true, true]);
   });
 
   it("can't change the game through what they read", () => {

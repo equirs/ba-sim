@@ -15,6 +15,11 @@ export class Healers {
   private spawned = 0;
   private readonly deaths = new Map<number, number>();
 
+  /** How many have spawned so far, dead ones included. */
+  get out(): number {
+    return this.spawned;
+  }
+
   constructor(counts: HealerCounts) {
     this.counts = counts;
     // a wave with no healers has none left to kill

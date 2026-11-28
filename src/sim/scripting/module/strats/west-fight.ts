@@ -1,6 +1,7 @@
 import type { CombatKind, CombatNpcView, PlayerApi, ScriptSteps, Tile } from "../core/api";
 import { tile } from "../core/tile";
 import { takeArrows } from "./attacking";
+import { combatCleared } from "./combat-npcs";
 import { clawsBefore, darkBowLast, fightCombatNpcs, spawnedFrom, type FightPlan } from "./fighting";
 import { rpCalledBy } from "./rp-lures";
 import { bowFor } from "./venator";
@@ -83,9 +84,7 @@ export function* fightWestThenDarkBow(a: PlayerApi, fight: WestFight, resumed = 
   yield* fightCombatNpcs(a, {
     ...plan,
     done: () =>
-      alone()
-        ? a.game.combatNpcsToSpawn === 0 && a.game.combatNpcs.every(({ dying }) => dying)
-        : (a.time >= fight.leaveForDarkBow && !kindAlive()) || a.time >= fight.latestLeave,
+      alone() ? combatCleared(a) : (a.time >= fight.leaveForDarkBow && !kindAlive()) || a.time >= fight.latestLeave,
   });
   if (!alone()) {
     yield* bowBeforeDarkBow(a, fight);

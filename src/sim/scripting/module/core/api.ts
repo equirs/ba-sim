@@ -97,9 +97,22 @@ export interface TrapView {
   readonly needsRepair: boolean;
 }
 
+/** A healer as the player last saw it. */
+export interface SeenHealer {
+  readonly healer: HealerView;
+  readonly seenOn: number;
+}
+
+/** A runner as the player last saw it. */
+export interface SeenRunner {
+  readonly runner: RunnerView;
+  readonly seenOn: number;
+}
+
 /**
  * What a script sees of the game. Reads return copies. Ticks are numbered as the plugin logs number them. The calls
  * aren't here: a player knows only their own call to tell and what their partner tells them (see {@link PlayerApi.heard}).
+ * Penance show only within 15 tiles of the player, as the client draws them.
  */
 export interface GameView {
   /** The last tick that finished. Commands sent now apply on the next one. */
@@ -125,6 +138,15 @@ export interface GameView {
    * ```
    */
   runner(n: number): RunnerView | undefined;
+  /**
+   * Returns the runner that spawned nth as the player last saw it, like {@link GameView.lastSeenHealer}.
+   *
+   * @example
+   * ```ts
+   * const firstMove = d.game.lastSeenRunner(1)?.runner.freeMovements[0];
+   * ```
+   */
+  lastSeenRunner(n: number): SeenRunner | undefined;
   readonly runnersKilled: number;
   /** How many runners are still to kill, counting ones not spawned yet but not ones dying. */
   readonly runnersLeft: number;
@@ -137,10 +159,29 @@ export interface GameView {
    * ```
    */
   readonly healers: readonly HealerView[];
+  /**
+   * Returns the healer as the player last saw it and the tick they saw it on, e.g. once it walks out of view, or
+   * undefined if they never saw it.
+   *
+   * @example
+   * ```ts
+   * const lastTile = d.game.lastSeenHealer(3)?.healer.position;
+   * ```
+   */
+  lastSeenHealer(id: number): SeenHealer | undefined;
   /** The fighters and rangers on the floor, dying ones included. */
   readonly combatNpcs: readonly CombatNpcView[];
   /** How many fighters and rangers are still to spawn. */
   readonly combatNpcsToSpawn: number;
+  /**
+   * How many fighters and rangers are still to kill, counting ones not spawned yet and dying ones. Players count them
+   * from the spawns and the "All of the Penance Fighters have been killed!" messages.
+   */
+  readonly combatNpcsLeft: number;
+  /** How many healers are still to spawn, as players work it out from the reserves' spawn times and health bars. */
+  readonly healersToSpawn: number;
+  /** How many runners are still to spawn, as players work it out like {@link GameView.healersToSpawn}. */
+  readonly runnersToSpawn: number;
   readonly healersKilled: number;
   /** The eggs of a color both launchers share, which a shot takes out 4 ticks later unless the scroller is stalled. */
   eggsLoaded(color: EggColor): number;

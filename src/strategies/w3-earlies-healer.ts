@@ -15,6 +15,7 @@ import {
   followHealer,
   guessPoison,
   type RunnerGuard,
+  seenMoves,
   waitForChattedEgg,
   walkOffRunnerPaths,
 } from "ba-sim/strats";
@@ -150,7 +151,7 @@ function greenLure(h: HealerApi): (runner: RunnerView) => Tile {
   let reached = false;
   return ({ id, position, freeMovements }) => {
     reached ||= id === TWELVE_SECOND && sameTile(position, SOUTH_WEST_OF_HEALER_SPAWN);
-    const [sixFirst] = h.game.runner(1)?.freeMovements ?? [];
+    const [sixFirst] = seenMoves(h, 1);
     const dropped = sixFirst === "south" && h.time >= LURE_DROP && freeMovements[0] !== "west";
     return id === TWELVE_SECOND && dropped && !reached ? SOUTH_WEST_OF_HEALER_SPAWN : EAST_TRAP;
   };

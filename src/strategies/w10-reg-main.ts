@@ -69,10 +69,13 @@ interface Estimate extends PoisonEstimate {
   readonly cannonDistance: number;
 }
 
+// the living healers' health bars, as last seen for those out of view
 function estimates(m: PlayerApi): Estimate[] {
-  return m.game.healers
-    .filter(({ dying }) => !dying)
-    .map((healer) => ({ ...poisonEstimate(healer), cannonDistance: chebyshev(healer.position, WEST_LAUNCHER) }));
+  const seen = (id: number) => m.game.healers.find((healer) => healer.id === id) ?? m.game.lastSeenHealer(id)?.healer;
+  const out = m.game.healersTotal - m.game.healersToSpawn;
+  return Array.from({ length: out }, (_, i) => seen(i + 1))
+    .filter((healer) => healer !== undefined && !healer.dying)
+    .map((healer) => ({ ...poisonEstimate(healer!), cannonDistance: chebyshev(healer!.position, WEST_LAUNCHER) }));
 }
 
 // the tick the healer player starts feeding at the cannon, running 2 tiles a tick
@@ -147,7 +150,7 @@ function chooseStall(m: PlayerApi, lastSpawn: number): { readonly stall: Stall; 
 }
 
 function* forceWaveEnd(m: PlayerApi): ScriptSteps {
-  const lastSpawn = m.game.healers.find(({ id }) => id === SIXTY_SECOND)?.spawnedOn ?? m.game.tick;
+  const lastSpawn = m.game.lastSeenHealer(SIXTY_SECOND)?.healer.spawnedOn ?? m.game.tick;
   const chosen = chooseStall(m, lastSpawn);
   if (chosen === null) {
     m.note("no stall item to force the wave end with");

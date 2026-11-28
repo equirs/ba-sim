@@ -1,7 +1,9 @@
 import type { HealerApi, ScriptSteps } from "../core/api";
 import { chebyshev } from "../core/tile";
-import { feedAroundRunners, foodsEaten, isLiving, type Deadline } from "./healers";
+import { feedAroundRunners, type Deadline } from "./healers";
+import { foodsEaten, isLiving } from "./last-seen";
 import { waitOffRunnerPaths } from "./moving";
+import { healersOut } from "./wave-end";
 
 // W9 blue. The healer player's feeds by its code, shared by the blue and bad blue plans.
 
@@ -21,9 +23,8 @@ export function deadlinePassed(h: HealerApi, deadline: Deadline): boolean {
 
 /** Returns how many of the foods the healer still needs, from the foods it ate all wave: all for one yet to spawn. */
 export function foodsOwed(h: HealerApi, healerId: number, foods: number): number {
-  const living = h.game.healers.filter((healer) => !healer.dying).length;
   // healers spawn in id order, so a missing id above the spawn count hasn't spawned yet
-  const unspawned = healerId > h.game.healersKilled + living;
+  const unspawned = healerId > healersOut(h);
   return isLiving(h, healerId) || unspawned ? Math.max(foods - foodsEaten(h, healerId), 0) : 0;
 }
 

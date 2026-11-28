@@ -1,5 +1,5 @@
 import { teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim";
-import { clawsBefore, fightCombatNpcs, holdWaveEndCheck, takeArrows, type FightPlan } from "ba-sim/strats";
+import { clawsBefore, fightCombatNpcs, type FightPlan, holdWaveEndCheck, seenMoves, takeArrows } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_FIGHTER_SPAWN = tile(26, 45);
@@ -24,7 +24,7 @@ const isSpecced = ({ kind, id }: CombatNpcView) => kind === "fighter" && SPECCED
 // the first two runners' first movements, where known; a blocked west counts as east
 function firstTwoGo(m: PlayerApi, direction: "south" | "east"): boolean {
   return [1, 2].every((id) => {
-    const first = m.game.runner(id)?.freeMovements[0];
+    const first = seenMoves(m, id)[0];
     return first !== undefined && (direction === "south" ? first === "south" : first !== "south");
   });
 }

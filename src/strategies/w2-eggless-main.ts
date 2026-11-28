@@ -1,5 +1,5 @@
 import { teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim";
-import { fightCombatNpcs, holdWaveEndCheck, spawnedFrom, takeArrows, type FightPlan } from "ba-sim/strats";
+import { fightCombatNpcs, type FightPlan, holdWaveEndCheck, seenMoves, spawnedFrom, takeArrows } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_FIGHTER_SPAWN = tile(26, 45);
@@ -52,7 +52,7 @@ export default teammateScript({
     yield* fightCombatNpcs(m, { ...fighters, chase: true, home: tile(24, 44), done: () => m.time >= SHRINK_CHECK });
     // first runner s will die 19.8 on nw food. perform shrink at 17.4 to push 18s spawn check back.
     // if done correctly, last runner spawns 19.8 instead of 24
-    if (m.game.runner(1)?.freeMovements[0] === "south") {
+    if (seenMoves(m, 1)[0] === "south") {
       yield* m.stall("shrink");
       yield* fightCombatNpcs(m, fighters);
       // let wave end naturally

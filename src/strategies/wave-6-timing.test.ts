@@ -99,7 +99,7 @@ describe("57s wave 6 lure", () => {
 describe("60s wave 6 timing", () => {
   it("lands the 42s's first food at 46.2 from the block, whenever the player arrives", () => {
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
-    for (const seed of [3, 4]) {
+    for (const seed of [3, 6]) {
       let firstFood: number | null = null;
       let player: Tile | undefined;
       play({ ...random, seed }, ["s", "s", "s", "s", "s", "s"], (game) => {
@@ -194,10 +194,10 @@ describe("60s wave 6 healer", () => {
 
 describe("60s wave 6 2nd attacker", () => {
   it("waits off the cannon platform on (36,31) for a 42s ranger that lived, through the 48s's spawn", () => {
-    // seed 14: the 42s ranger lives through both dark bows
+    // seed 69: the 42s ranger lives through both dark bows
     const spots: Tile[] = [];
     let fortyEightTookTheSecond = false;
-    play({ ...options, seed: 14 }, [], (game) => {
+    play({ ...options, seed: 69 }, [], (game) => {
       const second = game.participants.find(({ name }) => name === "2nd Attacker")!.player;
       if (game.ticks >= waveTick(47.4) && game.ticks <= waveTick(48.6)) {
         spots.push({ ...second.position });
@@ -212,11 +212,17 @@ describe("60s wave 6 2nd attacker", () => {
 
 describe("60s wave 6 main", () => {
   it("pins a 48s lured onto the healer player that bounces off, instead of standing still", () => {
-    // seed 23: the 48s bounces off and roams south-west, which took the wave to 64.2 with the main on (46,38)
+    // seed 112: the 48s bounces off and roams south-west until it dies at 62.4
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
-    const result = play({ ...random, seed: 23 }, ["s", "s", "s", "s", "s", "s"]);
+    const spots = new Set<string>();
+    const result = play({ ...random, seed: 112 }, ["s", "s", "s", "s", "s", "s"], (game) => {
+      const main = game.participants.find(({ name }) => name === "Main Attacker")!.player;
+      if (game.ticks >= waveTick(51.0)) {
+        spots.add(`${main.position.x},${main.position.y}`);
+      }
+    });
     expect(result.notes.map(({ label }) => label)).toContain("hemmed in the 48s");
-    // a 3-tick shrink, without the commorb's 2 ticks, which isn't modeled
-    expect(result.waveEndTick).toBe(waveTick(61.8));
+    expect(spots.size).toBeGreaterThan(1);
+    expect(result.waveEndTick).toBe(waveTick(65.4));
   });
 });

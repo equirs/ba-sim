@@ -1,10 +1,13 @@
 import type { Command, HealerApi, HealerView, PlayerApi, PoisonFood, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile } from "../core/tile";
 import { HEALER_SPAWN } from "../tiles";
+import { foodsEaten, hasDied, isLiving, lookWhereLastSeen } from "./last-seen";
 import { blocksRunnerOnArrival, penanceStep, stepAsideFromRunners, wouldBlockRunner, type RunnerGuard } from "./moving";
 import { crossesDefender, feedReaimTile, feedReaimTiles, keepOffDefender, nearestBeside } from "./phasing";
 import { blockingTile } from "./pinning";
 import { stepAroundRunners } from "./planning";
+
+export { foodsEaten, isLiving } from "./last-seen";
 
 /** A wave time in seconds, or a function that returns one each tick (e.g. the next call change). */
 export type Deadline = number | (() => number);
@@ -103,22 +106,6 @@ export function* lureHealerSpawn(d: PlayerApi, spawnTime: number): ScriptSteps {
   }
 }
 
-/** Returns how much of the called food a healer has eaten, or 0 if it isn't in the arena. */
-export function foodsEaten(h: PlayerApi, healerId: number): number {
-  return h.game.healers.find((healer) => healer.id === healerId)?.foodsEaten ?? 0;
-}
-
-export function isLiving(h: PlayerApi, healerId: number): boolean {
-  return h.game.healers.some((healer) => healer.id === healerId && !healer.dying);
-}
-
-// healers spawn in id order, so a missing id above the spawn count hasn't spawned yet
-function hasDied(h: PlayerApi, healerId: number): boolean {
-  const living = h.game.healers.filter((healer) => !healer.dying).length;
-  return healerId <= h.game.healersKilled + living && !isLiving(h, healerId);
-}
-
-// feeds until the foods land or it can't, clicking when `shouldClick` says, and returns how many the healer ate
 // feeds until the foods land or it can't, clicking when `shouldClick` says, and returns how many the healer ate. A food
 // reader is followed as it changes, while the heard call stops the feeding when it changes (it blanks then)
 function* feedWhile(
@@ -142,7 +129,7 @@ function* feedWhile(
       break;
     }
     if (!isLiving(h, healerId)) {
-      yield* h.wait();
+      yield* lookWhereLastSeen(h, healerId);
       continue;
     }
     // a click that waits on the current path still checks it each tick, since the path follows a moving healer

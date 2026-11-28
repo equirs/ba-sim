@@ -11,24 +11,26 @@ import {
 } from "ba-sim";
 import {
   badBlue,
-  OPEN_LAUNCHER_AT,
-  holdTheStand,
-  mainOn,
-  shootDuringCapes,
-  toTheLauncherStand,
   bowFor,
   clawsBefore,
   cleanUpFrom,
+  combatCleared,
   fightCombatNpcs,
+  type FightPlan,
   holdsUpHealer,
+  holdTheStand,
+  mainOn,
   mayLeaveCannon,
+  OPEN_LAUNCHER_AT,
   ownHitsKill,
   RP_ME_NEED_RENDER,
+  seenMoves,
+  shootDuringCapes,
   spawnedFrom,
   stopWhen,
   takeArrows,
+  toTheLauncherStand,
   TWO_A_RENDER,
-  type FightPlan,
 } from "ba-sim/strats";
 import { NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
 
@@ -84,8 +86,8 @@ export default teammateScript({
       return;
     }
     const hold = (done: () => boolean) => (led ? a.waitUntil(done, Infinity) : holdRenderSpot(a, done));
-    yield* hold(() => (a.game.runner(LAST_RUNNER)?.freeMovements.length ?? 0) > 0);
-    if (a.game.runner(LAST_RUNNER)?.freeMovements[0] !== "west") {
+    yield* hold(() => seenMoves(a, LAST_RUNNER).length > 0);
+    if (seenMoves(a, LAST_RUNNER)[0] !== "west") {
       // a late rp lured onto the 2a still goes to the horn while the collector renders (user)
       if (
         !led &&
@@ -147,7 +149,7 @@ function* fight(a: PlayerApi): ScriptSteps<boolean> {
   // whatever is left gets chased down, or the wave can't end (user)
   yield* fightCombatNpcs(a, {
     ...plan,
-    done: () => a.game.combatNpcsToSpawn === 0 && a.game.combatNpcs.every(({ dying }) => dying),
+    done: () => combatCleared(a),
   });
   if (lure) {
     yield* a.walkTo(PLATFORM);

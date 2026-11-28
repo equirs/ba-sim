@@ -12,7 +12,7 @@ import type { StallName } from "../stalls";
 import { canStall } from "./stall-clicks";
 import type { Slot } from "../scroll-order";
 import type { Trap } from "../trap";
-import type { Tile } from "../tile";
+import { chebyshev, type Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
 import type { PenanceViews, Views } from "./penance-views";
 import { copyTile, viewHealer, viewItem, viewRunner } from "./penance-view-builders";
@@ -26,6 +26,9 @@ export interface TeamMember {
   readonly name: string;
   readonly player: Player;
 }
+
+// how far from the player the client draws other actors, as the server sends them
+const RENDER_DISTANCE = 15;
 
 export class GameView implements BaSim.GameView {
   // # fields, unlike TypeScript's private ones, are out of a script's reach at runtime
@@ -51,9 +54,32 @@ export class GameView implements BaSim.GameView {
     this.#penance = penance;
   }
 
+  readonly #seen = new Map<keyof Views, { all: readonly unknown[]; seen: readonly unknown[] }>();
+  readonly #lastSeen = new Map<number, BaSim.SeenHealer>();
+  readonly #lastSeenRunners = new Map<number, BaSim.SeenRunner>();
+
   // the views as the seats share them, or freshly built without sharing
   #shared<K extends keyof Views>(key: K, build: () => Views[K]): Views[K] {
     return this.#penance === null ? build() : this.#penance.get(key, build);
+  }
+
+  // the shared views of the penance within the viewer's render distance, kept while the shared views stay the same
+  #inView<K extends keyof Views>(key: K, build: () => Views[K]): Views[K] {
+    const all = this.#shared(key, build);
+    if (this.#viewer === null) {
+      return all;
+    }
+    const last = this.#seen.get(key);
+    if (last?.all === all) {
+      return last.seen as Views[K];
+    }
+    const seen = Object.freeze(all.filter(({ position }) => this.#inRender(position))) as Views[K];
+    this.#seen.set(key, { all, seen });
+    return seen;
+  }
+
+  #inRender(at: Tile): boolean {
+    return this.#viewer === null || chebyshev(at, this.#viewer.position) <= RENDER_DISTANCE;
   }
 
   get stallEndsOn(): number | null {
@@ -80,14 +106,32 @@ export class GameView implements BaSim.GameView {
     return this.#game.options.wave;
   }
 
+  /** Remembers the healers and runners in view. The game calls it once a tick, before the scripts read. */
+  observe(): void {
+    for (const healer of this.healers) {
+      this.#lastSeen.set(healer.id, { healer, seenOn: this.tick });
+    }
+    for (const runner of this.runners) {
+      this.#lastSeenRunners.set(runner.id, { runner, seenOn: this.tick });
+    }
+  }
+
+  lastSeenRunner(n: number): BaSim.SeenRunner | undefined {
+    return this.#lastSeenRunners.get(n);
+  }
+
+  lastSeenHealer(id: number): BaSim.SeenHealer | undefined {
+    return this.#lastSeen.get(id);
+  }
+
   get healers(): readonly HealerView[] {
-    return this.#shared("healers", () => this.#game.healers.list.map((healer) => viewHealer(this.#game, healer)));
+    return this.#inView("healers", () => this.#game.healers.list.map((healer) => viewHealer(this.#game, healer)));
   }
 
   get combatNpcs(): readonly CombatNpcView[] {
     const { fighter, ranger } = this.#game.combat;
     const npcs = () => [...fighter.list, ...ranger.list];
-    return this.#shared("combatNpcs", () =>
+    return this.#inView("combatNpcs", () =>
       npcs().map(({ kind, id, position, steppedOn, hitpoints, dying, deadOn, stun, hits, spawnedOn, target }) => ({
         kind,
         id,
@@ -120,20 +164,33 @@ export class GameView implements BaSim.GameView {
   }
 
   get runners(): readonly RunnerView[] {
-    return this.#shared("runners", () => this.#game.runners.list.map((runner) => viewRunner(this.#game, runner)));
+    return this.#inView("runners", () => this.#game.runners.list.map((runner) => viewRunner(this.#game, runner)));
   }
 
   runner(n: number): RunnerView | undefined {
     const runner = this.#game.runners.byId(n);
-    return runner === undefined ? undefined : viewRunner(this.#game, runner);
+    return runner === undefined || !this.#inRender(runner.position) ? undefined : viewRunner(this.#game, runner);
   }
 
   get runnersKilled(): number {
     return this.#game.runners.killed;
   }
 
+  get healersToSpawn(): number {
+    return this.#game.healers.counts.total - this.#game.healers.out;
+  }
+
+  get runnersToSpawn(): number {
+    return this.#game.runners.counts.total - this.#game.runners.out;
+  }
+
   get combatNpcsToSpawn(): number {
     return this.#game.combat.fighter.unspawned + this.#game.combat.ranger.unspawned;
+  }
+
+  get combatNpcsLeft(): number {
+    const { fighter, ranger } = this.#game.combat;
+    return fighter.counts.total - fighter.killed + ranger.counts.total - ranger.killed;
   }
 
   get runnersLeft(): number {

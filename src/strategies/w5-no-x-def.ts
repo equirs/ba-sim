@@ -1,15 +1,16 @@
-import { defenderScript, sameTile, tile, type DefenderApi, type RunnerView, type ScriptSteps, type Tile } from "ba-sim";
+import { defenderScript, sameTile, tile, type DefenderApi, type RunnerView, type ScriptSteps } from "ba-sim";
 import {
   eachTick,
   grabLogs,
   healerOnMe,
   killLeftoverRunners,
   nearsEastCannonWall,
+  type RedPlan,
   redStep,
   repairIfBroken,
+  seenMoves,
   wentWestAndSouth,
   wentWestTwice,
-  type RedPlan,
 } from "ba-sim/strats";
 import {
   EAST_LAUNCHER,
@@ -183,7 +184,7 @@ function* repairIfDamaged(d: DefenderApi): ScriptSteps {
 // An east fourth runner eats the north food as soon as it lands, which crashes the others heading there. An earlier runner
 // not bound for the trap arrives after the others spend its charges. A repair that ran past 36.0 is too late.
 function canFakeMulti(d: DefenderApi): boolean {
-  const [fourthMovement] = d.game.runner(FOURTH_RUNNER)?.freeMovements ?? [];
+  const [fourthMovement] = seenMoves(d, FOURTH_RUNNER);
   const earlier = d.game.runners.filter(({ id }) => id < FOURTH_RUNNER);
   return (
     d.time === FAKE_MULTI &&
