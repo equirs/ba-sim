@@ -15,6 +15,9 @@ const RETARGET_LIMIT = 20;
 // the cycle tick after the one a crashed runner starts its free movement on
 const AFTER_FREE_MOVEMENT_TICK = 7;
 const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
+const TICK = 0.6;
+// the stack's lead eats this long after the step-off click: the defender steps off, then the lead steps on and eats
+const STEP_OFF_EAT_TICKS = 3;
 
 // the runners walking to the trap food together with its lowest id one, which eats first
 function trapFoodStack(d: DefenderApi): RunnerView[] {
@@ -47,6 +50,31 @@ function heldFood(d: DefenderApi, call: Food): Food {
 
 function cycleTick(d: DefenderApi): number {
   return d.game.runners.find(({ dying }) => !dying)?.cycleTick ?? 0;
+}
+
+// the multikill after the lead eats on the cycle tick, or null for a tick that hard crashes the rest
+function multiAfterEat(eatsOn: number): number | null {
+  if (eatsOn === STACK_MULTI_TICK) {
+    return 0;
+  }
+  return STACK_SOFT_TICKS.includes(eatsOn) ? CYCLE_TICKS + STACK_MULTI_TICK - eatsOn : null;
+}
+
+/**
+ * Returns the earliest step-off click whose multikill comes once the last runner is on the stack, by the latest time, or
+ * null. A lead that eats on a soft tick leaves the rest to multi on the next cycle's tick 4, a slow multi.
+ */
+export function slowMultiClick(d: DefenderApi, onTheStackBy: number, latest: number): number | null {
+  const now = cycleTick(d);
+  for (let ticks = 0; d.time + (ticks + STEP_OFF_EAT_TICKS) * TICK <= latest + TICK / 2; ticks++) {
+    const eatsOn = ((now - 1 + ticks + STEP_OFF_EAT_TICKS) % CYCLE_TICKS) + 1;
+    const after = multiAfterEat(eatsOn);
+    const multi = after === null ? null : d.time + (ticks + STEP_OFF_EAT_TICKS + after) * TICK;
+    if (multi !== null && multi >= onTheStackBy - TICK / 2 && multi <= latest + TICK / 2) {
+      return Math.round((d.time + ticks * TICK) * 10) / 10;
+    }
+  }
+  return null;
 }
 
 /**

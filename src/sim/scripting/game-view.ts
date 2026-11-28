@@ -174,6 +174,10 @@ export class GameView implements BaSim.GameView {
     return this.#game.runners.killed;
   }
 
+  get runnersTotal(): number {
+    return this.#game.runners.counts.total;
+  }
+
   get healersToSpawn(): number {
     return this.#game.healers.counts.total - this.#game.healers.out;
   }

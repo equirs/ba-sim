@@ -99,12 +99,7 @@ export function* holdWaveEndCheck(
 ): ScriptSteps {
   let seen = new Map<number, number>();
   const combatLeft = () => m.game.combatNpcsLeft > 0;
-  while (
-    m.game.healersKilled < m.game.healersTotal ||
-    m.game.runners.length > 0 ||
-    m.game.runnersLeft > 0 ||
-    combatLeft()
-  ) {
+  while (m.game.healersKilled < m.game.healersTotal || m.game.runnersKilled < m.game.runnersTotal || combatLeft()) {
     const drops = new Map(m.game.healers.map(({ id, hitpoints }) => [id, (seen.get(id) ?? hitpoints) - hitpoints]));
     seen = new Map(m.game.healers.map(({ id, hitpoints }) => [id, hitpoints]));
     const dieWithin = (ticks: number, trends?: ReadonlyMap<number, number>) =>
@@ -127,9 +122,15 @@ export function* holdWaveEndCheck(
 function unseenDieWithin(m: PlayerApi, ticks: number, calledEnd: number | null): boolean {
   const living = <T extends { dying: boolean }>(views: readonly T[]) => views.filter(({ dying }) => !dying).length;
   const healers = healersOut(m) - m.game.healersKilled > living(m.game.healers);
-  const runners = m.game.runnersLeft - m.game.runnersToSpawn > living(m.game.runners);
+  const runners =
+    m.game.runnersTotal - m.game.runnersKilled - m.game.runnersToSpawn > m.game.runners.filter(unkilled).length;
   const last = m.game.tick + ticks;
   return (!(healers && !unseenHealersDie(m, last)) && !runners) || (calledEnd !== null && last >= calledEnd);
+}
+
+// a dying runner counts until it dies, since one that ate out of view still holds the check
+function unkilled({ dying, deathCounted, ticksStandingStill }: RunnerView): boolean {
+  return !deathCounted && !(dying && ticksStandingStill >= RUNNER_DEATH_STILL_TICKS);
 }
 
 // Whether every healer out of view dies by the tick to its poison as last seen, which food and eggs since only bring

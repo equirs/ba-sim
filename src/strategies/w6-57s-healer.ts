@@ -1,4 +1,4 @@
-import { chebyshev, healerScript, tile, type HealerApi, type ScriptSteps } from "ba-sim";
+import { chebyshev, healerScript, tile, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
 import {
   destroyOtherFood,
   feedWithOneClick,
@@ -45,7 +45,7 @@ function leaveForRestockBy(h: HealerApi): number {
   return LATEST_DISPENSER_ARRIVAL - Math.ceil(chebyshev(h.me.position, HEALER_DISPENSER) / 2) * TICK;
 }
 
-function* stockFirstCall(h: HealerApi): ScriptSteps {
+function* stockFirstCall(h: HealerApi): ScriptSteps<PoisonFood> {
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   yield* h.waitUntilTime(1.2);
   const food = yield* h.hearCall();
@@ -55,6 +55,7 @@ function* stockFirstCall(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.takePoison(food));
   yield* h.send(h.clicks.stockPoison());
   yield* h.send(h.clicks.walk(AWAIT_SIX_SECOND));
+  return food;
 }
 
 // Food on the 6s and 12s kills them by 36.0 and 42.0, which brings out the 36s and 42s on time, so these come before the
@@ -121,12 +122,14 @@ function callRp(h: HealerApi): void {
   }
 }
 
-// Runs to the dispenser, destroying the other food on the way, for four takes and no Stock-Up. Clicks on the dispenser
-// wait for each take, since a click on the tick one lands is lost.
-function* restock(h: HealerApi): ScriptSteps {
+// Runs to the dispenser, destroying the other food on the way, for four takes and no Stock-Up. The destroy waits for the
+// new call, since a main's shrink can hold the first call to 32.4. Clicks on the dispenser wait for each take, since a
+// click on the tick one lands is lost.
+function* restock(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
   yield* joinRestockLane(h);
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   yield* h.waitUntilTime(31.8);
+  yield* h.waitUntil(() => h.heard !== null && h.heard !== firstCall, Infinity);
   yield* destroyOtherFood(h);
   yield* h.waitUntilTime(FIRST_RESTOCK_CLICK);
   yield* h.takePoison(yield* h.hearCall());
@@ -168,10 +171,10 @@ export default healerScript({
   waves: [6],
   *run(h) {
     h.keepCalling();
-    yield* stockFirstCall(h);
+    const firstCall = yield* stockFirstCall(h);
     yield* feedFirstCall(h);
     callRp(h);
-    yield* restock(h);
+    yield* restock(h, firstCall);
     yield* h.waitUntilTime(LEAVE_THE_DISPENSER);
     yield* h.send(h.clicks.walk(NORTH_EAST_OF_DISPENSER));
     yield* h.send(h.clicks.walk(NORTH_ALONG_THE_LANE));

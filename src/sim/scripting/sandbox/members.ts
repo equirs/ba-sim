@@ -71,6 +71,7 @@ export const PLAYER_MEMBERS = {
   "game.healersTotal": "get",
   "game.runners": "get",
   "game.runnersKilled": "get",
+  "game.runnersTotal": "get",
   "game.runnersLeft": "get",
   "game.traps": "get",
   "game.runner": "read",

@@ -231,20 +231,20 @@ describe("60s wave 6", () => {
     }
   });
 
-  it("holds the multikill until 57.0 when an earlier runner is late to the stack, and ends the wave at 61.8", () => {
+  it("holds the multikill for a slow multi when an earlier runner is late to the stack, and ends the wave at 61.8", () => {
     // the 2nd attacker holds the block instead of the cannon, which leaves the stray to the trap
     const best = { ...options, healerControl: HEALER_SCENARIOS.best };
     const result = play({ ...best, seed: 6 }, ["s", "e", "e", "s", "s", "s"]);
-    expect(result.notes.map((note) => note.label)).toContain("held the multikill until 57.0");
+    expect(result.notes.map((note) => note.label)).toContain("held the multikill until 55.8");
     expect(result.waveEndTick).toBe(waveTick(61.8));
   });
 
   it("has the collector shoot a runner the empty trap left alive", () => {
-    // seed 2: the 54.0 multikill spends both charges on two kills, and runner 6 lives until the egg in flight kills it
+    // the 54.0 multikill spends both charges on two kills, with runner 6 far west
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
-    const result = play({ ...random, seed: 2 }, ["s", "e", "s", "s", "w", "s"]);
+    const result = play({ ...random, seed: 1 }, ["s", "e", "w", "s", "s", "s"]);
     expect(result.notes.map((note) => note.label)).toContain("called shoot runner for the empty trap");
-    expect(result.waveEndTick).toBe(waveTick(67.2));
+    expect(result.waveEndTick).toBe(waveTick(66.6));
   });
 
   it("steps south for the multikill, which leaves a last east runner's way to the stack clear", () => {

@@ -148,6 +148,8 @@ export interface GameView {
    */
   lastSeenRunner(n: number): SeenRunner | undefined;
   readonly runnersKilled: number;
+  /** How many runners the wave has in all, reserves included. */
+  readonly runnersTotal: number;
   /** How many runners are still to kill, counting ones not spawned yet but not ones dying. */
   readonly runnersLeft: number;
   /**

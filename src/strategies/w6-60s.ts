@@ -1,16 +1,29 @@
-import { defenderScript, sameTile, tile, type DefenderApi, type Food, type RunnerView, type ScriptSteps } from "ba-sim";
+import {
+  chebyshev,
+  defenderScript,
+  sameTile,
+  tile,
+  type DefenderApi,
+  type Food,
+  type RunnerView,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
 import {
   cannonReady,
+  canShootRunner,
   hideFromHealerSpawn,
   PERFECT_STOCK_CLICK,
   runnerShotCalled,
   runnerTarget,
-  strayToShoot,
+  slowMultiClick,
+  stackArrival,
   wentWestAndSouth,
   wentWestTwice,
 } from "ba-sim/strats";
 import {
   EAST_OF_TRAP,
+  EAST_TRAP,
   WEST_OF_HAMMER,
   HENKE_MAINSTACK,
   WEST_LOGS,
@@ -36,8 +49,9 @@ const LOGS_HIDING_TILE = tile(26, 45);
 const BESIDE_NORTH_FOOD = tile(46, 36);
 // keeps runners from dying and allows them to stack n of the e trap food
 const RELURE_TILE = tile(45, 38);
-// step south. stepping north can block an east last runner
+// step south, since stepping north can block an east last runner, unless that blocks one coming from the south
 const MULTI_STEP_OFF = tile(NEXT_TO_TRAP.x, NEXT_TO_TRAP.y - 2);
+const NORTH_MULTI_STEP_OFF = tile(NEXT_TO_TRAP.x, NEXT_TO_TRAP.y + 2);
 // ensures stepping off n food soft crashes
 const STEP_OFF_CYCLE_TICK = 4;
 // where the player healer body blocks the 42 and 48
@@ -59,6 +73,10 @@ const LAST_RUNNER_ID = 6;
 // 42.0
 const LATE_RUNNER_SPAWN_TICK = 70;
 const MULTIKILL = 54.0;
+// a later multikill that kills every runner beats a shot at a stray (user)
+const LATEST_HELD_MULTIKILL = 63.0;
+// runners stand on the stack before the lead steps onto the food, or they crash on it
+const STACK_MARGIN = 2 * TICK;
 // the 54.0 multikill's runners die on 55.8, the first click whose shot passes them over for the stray
 const STACK_DIES_CLICK = 55.8;
 
@@ -159,11 +177,26 @@ function fortyTwoIsBlocked(d: DefenderApi): boolean {
 
 // if an early runner crashed beforehand and will eat later than other runners, it won't insta-retarget on the multi.
 // instead it'll just crash
-function earlierRunnerIsLate(d: DefenderApi): boolean {
-  const living = d.game.runners.filter((runner) => !runner.dying);
+function earlierRunnerIsLate(living: readonly RunnerView[]): boolean {
   return living.some(
     (runner) => !onTheStack(runner) && living.some((other) => onTheStack(other) && other.id > runner.id),
   );
+}
+
+// A hard crashed runner searches again on its next cycle and targets the food item another runner is about to eat, so it
+// crashes again. The hold lets it retarget first (user).
+function crashedRunnerSharesFood(living: readonly RunnerView[]): boolean {
+  const crashed = living.filter((runner) => runner.target === null && !onTheStack(runner));
+  // an earlier runner on the stack eats on the step-off, before the crashed runner searches
+  const eatsLater = (runner: RunnerView, other: RunnerView) =>
+    targetsTrapFood(other) && (other.id > runner.id || !onTheStack(other));
+  return (
+    crashed.length > 1 || crashed.some((runner) => living.some((other) => other !== runner && eatsLater(runner, other)))
+  );
+}
+
+function targetsTrapFood(runner: RunnerView): boolean {
+  return runner.target !== null && chebyshev(runner.target.tile, EAST_TRAP) <= 1;
 }
 
 // this dude can't reach the trap in time for a 54.0 or 57.0 mk
@@ -222,7 +255,7 @@ function* executeSecondCall(d: DefenderApi): ScriptSteps {
   } else {
     yield* holdOrShootStray(d);
   }
-  yield* d.startWalking(MULTI_STEP_OFF);
+  yield* d.startWalking(multiStepOff(d));
   yield* callForEmptyTrap(d);
 }
 
@@ -238,19 +271,33 @@ function* callForEmptyTrap(d: DefenderApi): ScriptSteps {
   yield* d.waitUntil(() => living().length === 0);
 }
 
-// a stray the trap won't kill by 60.0 holds the multikill, unless the cannon can kill it instead (user)
+/**
+ * Holds the multikill when runners would share food, for a slow multi once the last of them reaches the stack, by 63.0.
+ * A lone stray that won't reach it by then gets a shot from the cannon instead (user).
+ */
 function* holdOrShootStray(d: DefenderApi): ScriptSteps {
-  const late = lastRunnerIsLateAndWest(d) || earlierRunnerIsLate(d);
-  if (late && strayCanBeShot(d)) {
+  const living = d.game.runners.filter(({ dying }) => !dying);
+  const arrivals = new Map(living.map((runner) => [runner, stackArrival(d, runner, EAST_TRAP) ?? Infinity]));
+  const strays = living.filter((runner) => arrivals.get(runner)! > LATEST_HELD_MULTIKILL);
+  const [stray] = strays;
+  if (strays.length === 1 && canShootRunner(d, stray!, EAST_LAUNCHER)) {
     // a stray nearer the launcher than the stack is already the target
-    const now = runnerTarget(d, EAST_LAUNCHER)?.id === strayToShoot(d, NEXT_TO_TRAP, EAST_LAUNCHER)?.id;
+    const now = runnerTarget(d, EAST_LAUNCHER)?.id === stray!.id;
     callShootRunner(d, now ? d.time + TICK : STACK_DIES_CLICK, "called shoot runner");
   } else if (lastRunnerIsLateAndWest(d)) {
     d.note("held the multikill until 60.0");
     yield* d.waitUntilTime(60.0);
-  } else if (earlierRunnerIsLate(d)) {
-    d.note("held the multikill until 57.0");
-    yield* d.waitUntilTime(57.0);
+    return;
+  }
+  const stack = living.filter((runner) => !strays.includes(runner));
+  if (!earlierRunnerIsLate(stack) && !crashedRunnerSharesFood(stack)) {
+    return;
+  }
+  const lastArrival = Math.max(...stack.map((runner) => arrivals.get(runner)!));
+  const at = slowMultiClick(d, lastArrival + STACK_MARGIN, LATEST_HELD_MULTIKILL);
+  if (at !== null && at > d.time + TICK / 2) {
+    d.note(`held the multikill until ${at.toFixed(1)}`);
+    yield* d.waitUntilTime(at);
   }
 }
 
@@ -261,8 +308,11 @@ function callShootRunner(d: DefenderApi, at: number, note: string): void {
   d.chat(`shoot runner at ${at.toFixed(1)}`, "public");
 }
 
-function strayCanBeShot(d: DefenderApi): boolean {
-  return strayToShoot(d, NEXT_TO_TRAP, EAST_LAUNCHER) !== null;
+function multiStepOff(d: DefenderApi): Tile {
+  const fromTheSouth = d.game.runners.some(
+    (runner) => !runner.dying && !onTheStack(runner) && runner.position.y < NEXT_TO_TRAP.y,
+  );
+  return fromTheSouth ? NORTH_MULTI_STEP_OFF : MULTI_STEP_OFF;
 }
 
 function onTheStack(runner: RunnerView): boolean {

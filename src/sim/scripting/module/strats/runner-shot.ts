@@ -30,6 +30,46 @@ export function runnerTarget(p: PlayerApi, launcher: Tile): RunnerView | null {
   return targets.sort((a, b) => reach(a) - reach(b))[0] ?? null;
 }
 
+const TICK = 0.6;
+const CYCLE_TICKS = 10;
+// the movement count a runner searches with on each cycle tick
+const SEARCH_COUNTS: Partial<Record<number, number>> = { 2: 2, 3: 3, 4: 1, 5: 2, 6: 3 };
+// at defender level 2 and up
+const SNIFF_DISTANCE = 5;
+
+/** Returns the ticks until the runner's next search, if a player keeps rendering it. */
+export function ticksToSearch(runner: RunnerView): number {
+  let { cycleTick, movementCount } = runner;
+  for (let ticks = 1; ticks <= 3 * CYCLE_TICKS; ticks++) {
+    cycleTick = (cycleTick % CYCLE_TICKS) + 1;
+    if (cycleTick === 1) {
+      movementCount = (movementCount % 3) + 1;
+    }
+    if (SEARCH_COUNTS[cycleTick] === movementCount) {
+      return ticks;
+    }
+  }
+  return Infinity;
+}
+
+/**
+ * Returns the time a runner reaches the trap's stack, for food beside the trap. Other runners come after their next
+ * search if the trap is in sniff distance, though they may move out of it first. Null for a runner out of reach.
+ */
+export function stackArrival(p: PlayerApi, runner: RunnerView, trap: Tile): number | null {
+  const { target } = runner;
+  if (target !== null && chebyshev(target.tile, trap) <= 1) {
+    return p.time + chebyshev(runner.position, target.tile) * TICK;
+  }
+  const distance = chebyshev(runner.position, trap);
+  return distance <= SNIFF_DISTANCE ? p.time + (ticksToSearch(runner) + distance - 1) * TICK : null;
+}
+
+/** Returns whether the cannon is ready and the runner in its reach. */
+export function canShootRunner(p: PlayerApi, runner: RunnerView, launcher: Tile): boolean {
+  return cannonReady(p, launcher) && chebyshev(runner.position, launcher) <= CANNON_RANGE;
+}
+
 const stepsFrom = (stack: Tile, { position }: RunnerView) =>
   Math.abs(position.x - stack.x) + Math.abs(position.y - stack.y);
 
