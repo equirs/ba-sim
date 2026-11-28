@@ -2,6 +2,7 @@ import { hidesDead } from "./entity-hider";
 import type { CombatNpc } from "../sim/combat-npcs/combat-npc";
 import type { Game } from "../sim/game";
 import { PALETTE } from "./palette";
+import type { ActorOpacity } from "./render-fade";
 
 const RADIUS = 0.38;
 
@@ -27,9 +28,17 @@ export function paintCombatNpcs(
   ctx: CanvasRenderingContext2D,
   camera: CombatPaintCamera,
   game: Game,
-  { progress, hideDeadNpcs }: { readonly progress: number; readonly hideDeadNpcs: boolean },
+  {
+    progress,
+    hideDeadNpcs,
+    opacity,
+  }: { readonly progress: number; readonly hideDeadNpcs: boolean; opacity: ActorOpacity },
 ): void {
   for (const group of Object.values(game.combat)) {
-    group.list.filter((npc) => !hidesDead(npc, hideDeadNpcs)).forEach((npc) => paintOne(ctx, camera, npc, progress));
+    for (const npc of group.list.filter((each) => !hidesDead(each, hideDeadNpcs))) {
+      ctx.globalAlpha = opacity(npc.position);
+      paintOne(ctx, camera, npc, progress);
+    }
   }
+  ctx.globalAlpha = 1;
 }

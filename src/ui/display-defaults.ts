@@ -59,6 +59,8 @@ export const DEFAULT_DISPLAY: Readonly<DisplayOptions> = {
   callAlwaysVisible: false,
   ctrlClickRun: true,
   hideDeadNpcs: false,
+  showOutOfRender: true,
+  fadeOutOfRender: true,
   showAttackTimer: false,
   showLostAttackTicks: true,
   showOpponentInfo: true,

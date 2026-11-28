@@ -132,7 +132,7 @@ export class SceneRenderer implements GameView {
     this.camera.fov = this.orbit.fieldOfView();
     this.camera.updateProjectionMatrix();
     this.objects.update(game, terrain, progress);
-    const stacks = new ActorStacks(game, player, this.options.hideDeadNpcs);
+    const stacks = new ActorStacks(game, player, this.options);
     const labels = [
       ...this.overlays.update(frame, terrain, this.options),
       ...this.items.update(game.ground.seenBy(player, game.ticks), terrain, tileLabels(game, player, this.options)),
@@ -149,10 +149,8 @@ export class SceneRenderer implements GameView {
         progress,
         player,
         stacks,
-        showState: this.options.showRunnerState,
-        healerInfo: this.options,
+        options: this.options,
         clientOverheads: frame.clientOverheads,
-        hideDeadNpcs: this.options.hideDeadNpcs,
       }),
     ];
     this.players.update(game, terrain, progress, stacks);

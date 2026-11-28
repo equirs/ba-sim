@@ -23,10 +23,11 @@ import { modelHeight } from "./actor-anchor";
 import { ActorTurning, stepAt, type TurnGoal } from "./actor-turning";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "./cache-models";
 import type { Clickable } from "./clickbox";
-import type { OverheadNpc } from "../view";
+import type { DisplayOptions, OverheadNpc } from "../view";
 import type { Label } from "./labels";
 import type { Animator } from "./model-animations";
 import { CombatNpcMeshes } from "./combat-npc-meshes";
+import { setOpacity } from "./fade";
 import { Pool } from "./pool";
 import { capsule } from "./stand-ins";
 import { EggHits } from "./egg-hits";
@@ -51,19 +52,20 @@ const LINE_SPACING = 0.35;
 // points a runner's path line can hold, more than any path across the arena
 const PATH_POINTS = 80;
 
+// the display options units follow
+type UnitOptions = HealerInfoOptions & Pick<DisplayOptions, "showRunnerState" | "hideDeadNpcs">;
+
 // what a frame draws units for
 interface UnitFrame {
   readonly game: Game;
   readonly terrain: Terrain;
   readonly progress: number;
-  readonly showState: boolean;
-  readonly healerInfo: HealerInfoOptions;
+  readonly options: UnitOptions;
   readonly clientOverheads: boolean;
   /** The player whose client draws this view. */
   readonly player: Player;
   /** Who the viewer's client draws, which decides who a stack hides. */
   readonly stacks: ActorStacks;
-  readonly hideDeadNpcs: boolean;
 }
 
 /**
@@ -168,7 +170,10 @@ export class Units {
     );
     this.eggs.update(game, frame.progress, frame.terrain);
     this.projectiles.update(game, frame.progress, frame.terrain);
-    this.combat.update(game, frame.progress, frame.terrain, { stacks, hideDeadNpcs: frame.hideDeadNpcs });
+    this.combat.update(game, frame.progress, frame.terrain, {
+      stacks,
+      hideDeadNpcs: frame.options.hideDeadNpcs,
+    });
     this.bodies = new Map<OverheadNpc, Mesh>([...bodies, ...this.combat.bodies]);
     this.bodies.forEach((body, npc) => {
       if (body.visible) {
@@ -197,12 +202,14 @@ export class Units {
     body.rotation.y = turn.radians;
     body.renderOrder = game.npcOrder(player).indexOf(healer);
     this.animators.get(body)?.show(this.poses.healer(game.ticks + progress, healer, turn));
-    return { body, labels: healerLabels(frame, healer, center) };
+    const opacity = frame.stacks.opacity(healer);
+    setOpacity(body, opacity);
+    return { body, labels: healerLabels(frame, healer, center).map((label) => ({ ...label, opacity })) };
   }
 
   // runners moving in a stack overlap as in the client, which draws them in its list's order, so the last shows on top
   private placeRunner(
-    { game, player, terrain, progress, showState }: UnitFrame,
+    { game, player, terrain, progress, options, stacks }: UnitFrame,
     { runner, center, slot }: RunnerPlacement,
   ): { readonly body: Mesh; readonly labels: Label[] } {
     const body = this.runners.take();
@@ -213,16 +220,18 @@ export class Units {
     body.renderOrder = game.npcOrder(player).indexOf(runner);
     this.animators.get(body)?.show(this.poses.runner(game.ticks + progress, runner, turn));
     (body.material as MeshLambertMaterial).color.set(runner.dying ? this.runnerColors.dying : this.runnerColors.alive);
+    const opacity = stacks.opacity(runner);
+    setOpacity(body, opacity);
     const line = (n: number) => terrain.at(center, RUNNER_HEIGHT + 0.35 + (slot.index + n) * LINE_SPACING);
     const labels: Label[] = [];
     if (runner.speech !== null && game.ticks - runner.speech.tick < SPEECH_TICKS) {
       labels.push({ text: runner.speech.text, at: line(0), color: PALETTE.speech });
     }
-    if (showState) {
+    if (options.showRunnerState && opacity > 0) {
       this.drawPath(game, terrain, center, runner);
       labels.push({ runs: runnerStateRuns(game, runner), at: line(1) });
     }
-    return { body, labels };
+    return { body, labels: labels.map((label) => ({ ...label, opacity })) };
   }
 
   // the runner's path to its destination, green when it is heading for food
@@ -248,7 +257,7 @@ export class Units {
 // where a healer's target is drawn, which the healer keeps facing
 // the client's interface draws hitpoints, hits and poison info when it's loaded, so only the number shows here
 function healerLabels(
-  { game, terrain, clientOverheads, healerInfo }: UnitFrame,
+  { game, terrain, clientOverheads, options: healerInfo }: UnitFrame,
   healer: Healer,
   center: Point,
 ): Label[] {

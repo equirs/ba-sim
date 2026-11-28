@@ -6,21 +6,24 @@ import type { Healer } from "../sim/healers/healer";
 import { npcMenuOrder } from "../sim/npc-stacks";
 import { actorAlong } from "./interpolate";
 import { PALETTE } from "./palette";
+import type { ActorOpacity } from "./render-fade";
 
 // ticks a healer's last hit stays up
 const EFFECT_TICKS = 2;
 
 interface HealerFrame extends Pick<Frame, "game" | "player" | "progress" | "clientOverheads"> {
   readonly healerInfo: HealerInfoOptions;
+  readonly opacity: ActorOpacity;
 }
 
 /** Draws penance healers. Their hitpoints, last hit and poison info show too, unless the client draws those. */
 export function paintHealers(ctx: CanvasRenderingContext2D, camera: Camera, frame: HealerFrame): void {
-  const { game, player, progress, healerInfo } = frame;
+  const { game, player, progress, healerInfo, opacity } = frame;
   // the top of a stack's menu paints last, so it shows on top as in the client
   const menu = npcMenuOrder(game.npcOrder(player));
   const paintOrder = [...game.healers.list].sort((a, b) => menu.indexOf(b) - menu.indexOf(a));
   for (const healer of paintOrder) {
+    ctx.globalAlpha = opacity(healer.position);
     const at = actorAlong(healer, progress);
     const center = camera.toScreen(at);
     const radius = camera.tileSize * 0.34;
@@ -42,6 +45,7 @@ export function paintHealers(ctx: CanvasRenderingContext2D, camera: Camera, fram
     }
     paintHealerText(ctx, camera, frame, healer);
   }
+  ctx.globalAlpha = 1;
 }
 
 function paintHealerText(

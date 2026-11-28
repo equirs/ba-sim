@@ -12,7 +12,8 @@ import type { StallName } from "../stalls";
 import { canStall } from "./stall-clicks";
 import type { Slot } from "../scroll-order";
 import type { Trap } from "../trap";
-import { chebyshev, type Tile } from "../tile";
+import type { Tile } from "../tile";
+import { inRenderDistance } from "../render-distance";
 import type * as BaSim from "./module/core/api";
 import type { PenanceViews, Views } from "./penance-views";
 import { copyTile, viewHealer, viewItem, viewRunner } from "./penance-view-builders";
@@ -26,9 +27,6 @@ export interface TeamMember {
   readonly name: string;
   readonly player: Player;
 }
-
-// how far from the player the client draws other actors, as the server sends them
-const RENDER_DISTANCE = 15;
 
 export class GameView implements BaSim.GameView {
   // # fields, unlike TypeScript's private ones, are out of a script's reach at runtime
@@ -79,7 +77,7 @@ export class GameView implements BaSim.GameView {
   }
 
   #inRender(at: Tile): boolean {
-    return this.#viewer === null || chebyshev(at, this.#viewer.position) <= RENDER_DISTANCE;
+    return this.#viewer === null || inRenderDistance(this.#viewer.position, at);
   }
 
   get stallEndsOn(): number | null {

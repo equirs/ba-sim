@@ -25,6 +25,7 @@ import { Pool } from "./pool";
 import { capsule } from "./stand-ins";
 import type { Terrain } from "./terrain";
 import { UnitPoses } from "./unit-poses";
+import { setOpacity } from "./fade";
 
 const PLAYER_HEIGHT = 1.6;
 const TICK_SECONDS = 0.6;
@@ -102,6 +103,7 @@ export class Players {
       group.renderOrder = 1 + index;
       const { body: mesh, hammer } = this.drawn.get(group)!;
       mesh.visible = stacks.drawn.has(player);
+      [mesh, hammer].forEach((part) => part !== null && setOpacity(part, stacks.opacity(player)));
       bodies.set(player, mesh);
       clickables.push({ mesh, target: { kind: "player", index }, lines: stacks.lines(player) });
       const steps = player.stepsThisTick;

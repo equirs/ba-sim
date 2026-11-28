@@ -8,6 +8,7 @@ import { ActorTurning, type TurnGoal } from "./actor-turning";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "./cache-models";
 import type { Clickable } from "./clickbox";
 import type { Animator } from "./model-animations";
+import { setOpacity } from "./fade";
 import { Pool } from "./pool";
 import { hidesDead } from "../entity-hider";
 import { capsule } from "./stand-ins";
@@ -57,6 +58,7 @@ export class CombatNpcMeshes {
     for (const group of Object.values(game.combat)) {
       for (const npc of group.list) {
         const body = this.place(game, npc, progress, terrain);
+        setOpacity(body, stacks.opacity(npc));
         const hidden = hidesDead(npc, hideDeadNpcs);
         body.visible = stacks.drawn.has(npc) && !hidden;
         bodies.set(npc, body);

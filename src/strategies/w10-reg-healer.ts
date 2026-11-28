@@ -1,12 +1,15 @@
 import { chebyshev, healerScript, sameTile, tile, type HealerApi, type HealerView, type ScriptSteps } from "ba-sim";
 import {
   deathTick,
+  eachTick,
   feedRegFirstCall,
   feedRegSecondCall,
   feedWithOneClick,
   killLeftovers,
   poisonEstimate,
+  poisonTracker,
   restockRegLastCall,
+  type PoisonTracker,
   type RegCode,
 } from "ba-sim/strats";
 import { HEALER_DISPENSER, WEST_LAUNCHER } from "ba-sim/tiles";
@@ -119,15 +122,20 @@ export default healerScript({
   waves: [10],
   *run(h) {
     h.keepCalling();
-    yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-    yield* h.alchHorn();
-    yield* h.waitUntilTime(1.2);
-    yield* h.stockPoison();
-    yield* h.send(h.clicks.walk(BY_THE_TRAP));
-    yield* feedRegFirstCall(h, REG_CODE);
-    const secondCall = yield* feedRegSecondCall(h, REG_CODE);
-    yield* restockRegLastCall(h, secondCall, REG_CODE);
-    yield* feedThirdCall(h);
-    yield* killLeftovers(h);
+    const tracker = poisonTracker();
+    yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), playWave(h, tracker));
   },
 });
+
+function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
+  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
+  yield* h.alchHorn();
+  yield* h.waitUntilTime(1.2);
+  yield* h.stockPoison();
+  yield* h.send(h.clicks.walk(BY_THE_TRAP));
+  yield* feedRegFirstCall(h, REG_CODE);
+  const secondCall = yield* feedRegSecondCall(h, REG_CODE, tracker);
+  yield* restockRegLastCall(h, secondCall, REG_CODE);
+  yield* feedThirdCall(h);
+  yield* killLeftovers(h);
+}

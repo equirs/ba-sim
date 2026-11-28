@@ -242,7 +242,7 @@ export class ClientGui {
     }
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, { game, player, msSinceTick }, { ...this.display, xpDrops: this.orbs.xpDrops.shown });
-    this.minimap.draw(canvas, { game, player, progress, yaw, destination });
+    this.minimap.draw(canvas, { game, player, progress, yaw, destination, range: this.display });
     const orbs = { hiding: this.display, role: SEAT_ROLES[frame.seat] };
     this.orbs.draw(canvas, player, orbs, this.menu.isOpen ? null : pointer);
     this.modal = chatModalOf(game, player);

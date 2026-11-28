@@ -22,6 +22,7 @@ import { showsChunkLines } from "./chunk-lines";
 import { paintMarkers } from "./marker-painter";
 import { paintObjects } from "./object-painter";
 import { LOS_OPACITY, PALETTE } from "./palette";
+import { actorOpacity } from "./render-fade";
 import { paintRunners } from "./runner-painter";
 import { trapOutlines } from "./trap-outlines";
 import type {
@@ -34,6 +35,9 @@ import type {
   PlayerAnchor,
   TargetQuery,
 } from "./view";
+
+// the click targets that are players or npcs
+const ACTOR_TARGETS = new Set<ClickTarget["kind"]>(["player", "runner", "healer", "fighter", "ranger"]);
 
 // how much each mouse wheel notch zooms the top-down view
 const ZOOM_STEP = 1.1;
@@ -99,13 +103,16 @@ export class CanvasRenderer implements GameView {
       this.fillTile(preview.destination, PALETTE.destination, 0.35);
     }
     this.outlineTrueTiles(game, player);
+    const opacity = actorOpacity(player, options);
     for (const { player: teammate } of game.participants.filter((participant) => participant.player !== player)) {
+      ctx.globalAlpha = opacity(teammate.position);
       this.drawPlayer(positionAlong(teammate.previousPosition, teammate.stepsThisTick, progress), PALETTE.teammate);
     }
+    ctx.globalAlpha = 1;
     this.drawPlayer(playerAt, PALETTE.player);
-    paintRunners(ctx, camera, game, { progress, showState: options.showRunnerState });
-    paintHealers(ctx, camera, { ...frame, healerInfo: options });
-    paintCombatNpcs(ctx, camera, game, { progress: frame.progress, hideDeadNpcs: options.hideDeadNpcs });
+    paintRunners(ctx, camera, game, { progress, showState: options.showRunnerState, opacity });
+    paintHealers(ctx, camera, { ...frame, healerInfo: options, opacity });
+    paintCombatNpcs(ctx, camera, game, { progress, hideDeadNpcs: options.hideDeadNpcs, opacity });
     this.drawEggs(game, frame.progress);
     this.drawProjectiles(game, frame.progress);
   }
@@ -163,7 +170,11 @@ export class CanvasRenderer implements GameView {
   }
 
   targetsAt(point: Point, game: Game, { player }: TargetQuery): ClickTarget[] {
-    return tileTargets(game, this.tileAt(point), player);
+    const tile = this.tileAt(point);
+    const targets = tileTargets(game, tile, player);
+    // an actor the view hides beyond the render distance takes no clicks, as the client never drew it
+    const hidden = actorOpacity(player, this.options)(tile) === 0;
+    return hidden ? targets.filter(({ kind }) => !ACTOR_TARGETS.has(kind)) : targets;
   }
 
   // the top-down view has no heights, so overheads go above and on the npc's square

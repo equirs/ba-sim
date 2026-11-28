@@ -78,6 +78,8 @@ const DISPLAY_TOGGLES = {
   "call-always-visible": "callAlwaysVisible",
   "ctrl-click-run": "ctrlClickRun",
   "hide-dead-npcs": "hideDeadNpcs",
+  "show-out-of-render": "showOutOfRender",
+  "fade-out-of-render": "fadeOutOfRender",
   "plugin-attack-timer": "showAttackTimer",
   "attack-timer-lost-ticks": "showLostAttackTicks",
   "plugin-opponent-info": "showOpponentInfo",

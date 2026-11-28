@@ -6,6 +6,7 @@ import type { Player } from "../sim/player";
 import { tile, type Tile } from "../sim/tile";
 import type { GuiCanvas, Size } from "./gui-canvas";
 import { SPRITES } from "./sprites";
+import { actorOpacity, type RenderRangeOptions } from "../render/render-fade";
 
 // the minimap of the resizable classic layout (interface 161): a container against the top-right corner holding the
 // compass (161.29), the map (161.30) and the frame (161.32), each drawn through its sprite as a mask
@@ -45,6 +46,8 @@ export interface MinimapFrame {
   readonly yaw: number;
   /** Where the player is walking to, which the minimap flags. */
   readonly destination: Tile | null;
+  /** How the dots of actors beyond the render distance show, as the view draws those actors. */
+  readonly range: RenderRangeOptions;
 }
 
 /**
@@ -128,7 +131,7 @@ export class Minimap {
 
   private drawMap(
     { assets }: GuiCanvas,
-    { game, player: you, progress, yaw, destination }: MinimapFrame,
+    { game, player: you, progress, yaw, destination, range }: MinimapFrame,
     center: Point,
   ): void {
     const ctx = this.map;
@@ -149,15 +152,21 @@ export class Minimap {
     }
     const dots = assets.frames.mapDots;
     const onMap = (at: Point, sprite: ImageBitmap) => drawOnMap(ctx, sprite, at, { center, yaw, zoom: this.zoom });
+    const opacity = actorOpacity(you, range);
     game.ground
       .seenBy(you, game.ticks)
       .forEach((item) => onMap({ x: item.tile.x + 0.5, y: item.tile.y + 0.5 }, dots[DOTS.item]!));
-    placeRunners(game.runners.list, progress).forEach(({ center: at }) => onMap(at, dots[DOTS.npc]!));
+    placeRunners(game.runners.list, progress).forEach(({ runner, center: at }) => {
+      ctx.globalAlpha = opacity(runner.position);
+      onMap(at, dots[DOTS.npc]!);
+    });
     game.participants
       .filter(({ player }) => player !== you)
       .forEach(({ player }) => {
+        ctx.globalAlpha = opacity(player.position);
         onMap(positionAlong(player.previousPosition, player.stepsThisTick, progress), dots[DOTS.player]!);
       });
+    ctx.globalAlpha = 1;
     if (destination !== null) {
       onMap({ x: destination.x + 0.5, y: destination.y + 0.5 }, assets.frames.mapMarker[0]!);
     }

@@ -48,6 +48,7 @@ import { SoundEffects } from "./metronome/sound-effects";
 import { bindMetronomeSettings } from "./ui/metronome-settings";
 import { DEFAULT_DISPLAY } from "./ui/display-defaults";
 import { bindCrosshairCursor } from "./ui/crosshair-cursor";
+import { shownAnchors } from "./render/render-fade";
 
 const view = required(document, "#view");
 const side = required(document, "#side");
@@ -279,8 +280,8 @@ function frame(now: number): void {
     options: hover.options(),
     yaw: views.active.cameraYaw(),
     destination: preview.destination,
-    npcAnchors: views.active.npcAnchors(game, player, progress),
-    playerAnchors: views.active.playerAnchors(game, progress),
+    npcAnchors: shownAnchors(views.active.npcAnchors(game, player, progress), player, display),
+    playerAnchors: shownAnchors(views.active.playerAnchors(game, progress), player, display),
     visualMetronome: metronomes.view(display.metronomes),
   });
   hud.update(views.hoveredTile);

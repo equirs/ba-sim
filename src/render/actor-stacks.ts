@@ -7,7 +7,11 @@ import type { Runner } from "../sim/runners/runner";
 import { sameTile } from "../sim/tile";
 import { npcTargets } from "./click-targets";
 import { hidesDead } from "./entity-hider";
-import type { ClickTarget } from "./view";
+import { actorOpacity, type ActorOpacity, type RenderRangeOptions } from "./render-fade";
+import type { ClickTarget, DisplayOptions } from "./view";
+
+/** Whether Entity Hider hides dying npcs, and how actors beyond the viewer's render distance show. */
+type StackOptions = Partial<Pick<DisplayOptions, "hideDeadNpcs"> & RenderRangeOptions>;
 
 /** A player or NPC, which can stand in a stack. */
 export type StackedActor = Player | Runner | Healer | CombatNpc;
@@ -17,24 +21,33 @@ export type StackedActor = Player | Runner | Healer | CombatNpc;
  * first, then the other players, then the NPCs in its list. Of the actors standing still on a tile, it draws only the
  * first added, and a click on it also lists the others (client `ou`, `kn.cu`, `om` and `aw` menus). Fighters and rangers
  * go after the runners and healers, which only approximates the client's list. An NPC Entity Hider hides isn't added,
- * so it leaves its tile to the next one, as RuneLite's draw hook clears the tile for it.
+ * so it leaves its tile to the next one, as RuneLite's draw hook clears the tile for it. Nor is an actor beyond the
+ * viewer's render distance, unless the sim shows those.
  */
 export class ActorStacks {
   readonly drawn: ReadonlySet<StackedActor>;
   private readonly players: readonly Player[];
   private readonly npcs: readonly (Runner | Healer | CombatNpc)[];
+  private readonly opacityAt: ActorOpacity;
 
   constructor(
     private readonly game: Game,
     viewer: Player,
-    hideDeadNpcs = false,
+    { hideDeadNpcs = false, showOutOfRender = true, fadeOutOfRender = false }: StackOptions = {},
   ) {
+    this.opacityAt = actorOpacity(viewer, { showOutOfRender, fadeOutOfRender });
+    const shown = (actor: StackedActor) => this.opacity(actor) > 0;
     const others = game.participants.map(({ player }) => player).filter((player) => player !== viewer);
-    this.players = [viewer, ...others];
+    this.players = [viewer, ...others.filter(shown)];
     this.npcs = [...game.npcOrder(viewer), ...game.combat.fighter.list, ...game.combat.ranger.list].filter(
-      (npc) => !hidesDead(npc, hideDeadNpcs),
+      (npc) => !hidesDead(npc, hideDeadNpcs) && shown(npc),
     );
     this.drawn = new Set(drawnNpcs<StackedActor>([...this.players, ...this.npcs]));
+  }
+
+  /** Returns how opaque the view draws the actor, 0 when the viewer's client wouldn't and the sim hides it. */
+  opacity(actor: StackedActor): number {
+    return this.opacityAt(actor.position);
   }
 
   /**

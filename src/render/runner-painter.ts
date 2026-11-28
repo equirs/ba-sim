@@ -3,6 +3,7 @@ import type { Runner } from "../sim/runners/runner";
 import { runnerPath } from "../sim/runners/runner-movement";
 import type { Camera, Point } from "./camera";
 import { PALETTE } from "./palette";
+import type { ActorOpacity } from "./render-fade";
 import { placeRunners } from "./runner-placement";
 import { runnerStateRuns, type TextRun } from "./runner-state";
 import type { StackSlot } from "./stack-layout";
@@ -20,9 +21,10 @@ export function paintRunners(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
   game: Game,
-  { progress, showState }: { progress: number; showState: boolean },
+  { progress, showState, opacity }: { progress: number; showState: boolean; opacity: ActorOpacity },
 ): void {
   for (const { runner, center, at, slot } of placeRunners(game.runners.list, progress)) {
+    ctx.globalAlpha = opacity(runner.position);
     if (showState) {
       paintState(ctx, camera, { game, runner, at, line: center.y - 0.75 - slot.index * LINE_SPACING });
     }
@@ -32,6 +34,7 @@ export function paintRunners(
       paintText(ctx, camera.toScreen(line), runner.speech.text, PALETTE.speech);
     }
   }
+  ctx.globalAlpha = 1;
 }
 
 function paintBody(

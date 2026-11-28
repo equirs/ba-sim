@@ -108,6 +108,10 @@ export interface DisplayOptions {
   transparentSidePanel: boolean;
   /** Whether Entity Hider hides dying fighters and rangers. */
   hideDeadNpcs: boolean;
+  /** Whether npcs and players beyond your render distance show, which the client wouldn't draw. */
+  showOutOfRender: boolean;
+  /** Whether those show faded. */
+  fadeOutOfRender: boolean;
   showAttackTimer: boolean;
   /** Whether Attack Timer counts the ticks lost once the weapon was ready. */
   showLostAttackTicks: boolean;
