@@ -8,6 +8,7 @@ import {
   livingCombatNpc,
   outlastsStall,
   spawnedFrom,
+  SpecLures,
   takeArrows,
   withinClickRange,
 } from "ba-sim/strats";
@@ -76,6 +77,7 @@ export default teammateScript({
       loadout: (npc: CombatNpcView) => (specced(npc) ? "claws" : bowFor(m, npc)),
       spec: specced,
       ready: clawsBefore(m, [SPECCED_FROM, LAST_SPAWN]),
+      lures: new SpecLures([SPECCED_FROM, LAST_SPAWN]),
       home: WEST_OF_RANGER_SPAWN,
       // back to the spot between bow attacks, so the attackers never pull healers west (user)
       kiteTo: WEST_OF_RANGER_SPAWN,

@@ -29,6 +29,8 @@ export * from "./strats/runner-moves";
 export * from "./strats/trap-crash";
 export * from "./strats/restocking";
 export * from "./strats/fighting";
+export * from "./strats/fight-loop";
+export * from "./strats/spec-lures";
 export * from "./strats/venator";
 export * from "./strats/healer-deaths";
 export * from "./strats/call-guess";

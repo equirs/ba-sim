@@ -1,6 +1,7 @@
 import type { Game } from "../game";
 import { npcCanSee } from "../map/line-of-sight";
 import { HEALER_POISON } from "../health/poison";
+import { deathTick } from "../npc-death";
 import { penanceStep } from "../penance-step";
 import type { Rng } from "../rng";
 import type { Runner } from "../runners/runner";
@@ -26,8 +27,7 @@ export function tickHealer(game: Game, healer: Healer): void {
     return;
   }
   healer.tickPoisonAndRegen(game.ticks);
-  if (healer.hitpoints === 0 && !healer.zombie) {
-    game.healers.kill(game, healer);
+  if (dies(game, healer)) {
     return;
   }
   if (healer.stun.holds(game.ticks)) {
@@ -48,6 +48,19 @@ export function tickHealer(game: Game, healer: Healer): void {
   } else if (healer.lastSprayed !== null) {
     roam(game, healer);
   }
+}
+
+// kills a healer out of hitpoints once its death takes effect, and returns whether it did
+function dies(game: Game, healer: Healer): boolean {
+  if (healer.hitpoints > 0 || healer.zombie) {
+    return false;
+  }
+  const diedOn = deathTick(healer.hits, () => false) ?? game.ticks;
+  if (diedOn > game.ticks) {
+    return false;
+  }
+  game.healers.kill(game, healer, diedOn);
+  return true;
 }
 
 // a target runner that left the arena sends the healer to the players at once

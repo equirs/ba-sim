@@ -137,7 +137,8 @@ export class GameView implements BaSim.GameView {
         target: this.#team.find(({ player }) => player === target)?.slot ?? null,
         moving: steppedOn === this.#game.ticks,
         hitpoints,
-        dying,
+        // a player's kill takes effect a tick later, but the empty health bar shows at once
+        dying: dying || hitpoints === 0,
         deadOn,
         stunned: stun.holds(this.#game.ticks),
         hitsplats: hits.flatMap((hit) => this.#hitsplat(hit)),

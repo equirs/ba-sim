@@ -86,9 +86,12 @@ function defendersHeldTiles(p: PlayerApi): Tile[] {
   return destination === null && sameTile(position, DISTRACTION_FOOD) ? [DISTRACTION_FOOD, NORTH_OF_TRAP] : [];
 }
 
-// Whether the player shares a held tile with the defender, who may have clicked away already. Their walk starts a tick
-// later, so a step off now would still phase them (user).
-function onDefendersTile(p: PlayerApi): boolean {
+/**
+ * Returns whether the player shares a tile the defender holds runners off from (e.g. the trap food), where a step off
+ * would phase the defender. A defender who clicked away still counts until they move, since their walk starts a tick
+ * later (user).
+ */
+export function onDefendersTile(p: PlayerApi): boolean {
   const [defender] = p.game.players("defender");
   return (
     defender !== undefined &&

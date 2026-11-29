@@ -98,7 +98,8 @@ describe("the 57s team", () => {
       const result = watch(seed, (game) => {
         foods = game.healers.list.find(({ id }) => id === 5)?.foodsEaten ?? foods;
       });
-      expect(foods).toBeLessThanOrEqual(9);
+      // a healer taking the 36s's eggs leaves it alive past 57.0, and it gets another food
+      expect(foods).toBeLessThanOrEqual(result.healersDeadTick === waveTick(57.0) ? 9 : 10);
       return result.healersDeadTick;
     });
     // the cannon hits the nearest healer, so a healer closer to the launcher than the 36s takes its eggs. The main

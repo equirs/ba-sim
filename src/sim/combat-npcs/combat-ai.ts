@@ -1,5 +1,6 @@
 import type { Game } from "../game";
 import { attackPlayer } from "../health/penance-attacks";
+import { deathTick } from "../npc-death";
 import { penanceStep } from "../penance-step";
 import { chebyshev, sameTile } from "../tile";
 import type { CombatNpc } from "./combat-npc";
@@ -26,9 +27,11 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
     return;
   }
   if (npc.hitpoints === 0) {
-    // its hitpoints ran out on the tick of the hit, e.g. from an egg landing after its last turn
-    group.kill(npc, npc.hits.at(-1)?.tick ?? game.ticks);
-    return;
+    const diedOn = deathTick(npc.hits, (tick) => game.attacks.isDue(npc, tick)) ?? game.ticks;
+    if (diedOn <= game.ticks) {
+      group.kill(npc, diedOn);
+      return;
+    }
   }
   if (npc.stun.holds(game.ticks)) {
     return;

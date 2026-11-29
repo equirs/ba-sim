@@ -1,7 +1,7 @@
 import type { Command, HealerView, PlayerApi, RunnerView, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
 import { EAST_TRAP } from "../tiles";
-import { crossesDefender, keepOffDefender } from "./phasing";
+import { crossesDefender, keepOffDefender, onDefendersTile } from "./phasing";
 import { stepAroundRunners } from "./planning";
 
 // how close the player gets to a healer it waits to feed
@@ -369,11 +369,13 @@ export function stepAsideFromRunners(p: PlayerApi, commands: Command[] = [], gua
 
 /**
  * Stands still until the condition holds, stepping aside when a runner is about to walk into the player's tile. A
- * standing player blocks penance, which can split a stack the defender built.
+ * standing player blocks penance, which can split a stack the defender built. A player who ended up on the defender's
+ * trap food tile stays until the defender steps off, since stepping off would phase them (user).
  */
 export function* waitOffRunnerPaths(p: PlayerApi, done: () => boolean): ScriptSteps {
   while (!done()) {
-    const aside = p.me.idle && onRunnerPath(p, p.me.position, BLOCK_STEPS) ? tileAside(p) : null;
+    const stepsAside = p.me.idle && !onDefendersTile(p) && onRunnerPath(p, p.me.position, BLOCK_STEPS);
+    const aside = stepsAside ? tileAside(p) : null;
     yield* aside === null ? p.wait() : p.send(p.clicks.walk(aside));
   }
 }

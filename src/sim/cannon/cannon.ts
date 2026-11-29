@@ -1,5 +1,5 @@
 import type { Game } from "../game";
-import { damageBy, POISON } from "../hits";
+import { DEALT_POISON, damageBy, POISON } from "../hits";
 import type { Player } from "../player";
 import { chebyshev, type Tile } from "../tile";
 import { pickEggTarget, splashOrder, type EggAim, type EggTarget } from "./egg-targets";
@@ -169,7 +169,7 @@ export class Cannon {
   }
 
   private landGreen(game: Game, target: EggTarget): void {
-    target.takeHit(DAMAGE.green, game.ticks, POISON);
+    target.takeHit(DAMAGE.green, game.ticks, DEALT_POISON);
     // only runners and healers have logged or documented rates, so fighters and rangers use the healers'
     const isRunner = game.runners.list.some((runner) => runner === target);
     const interval = GREEN_POISON_INTERVAL[isRunner ? "runner" : "healer"];

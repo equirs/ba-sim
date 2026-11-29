@@ -39,6 +39,11 @@ export class AttackHits {
     this.pending.push(hit);
   }
 
+  /** Returns whether a hit on the npc is due on the tick. */
+  isDue(npc: CombatNpc, tick: number): boolean {
+    return this.pending.some((hit) => hit.npc === npc && hit.landsOn === tick);
+  }
+
   /**
    * Lands the hits due this tick. A hit on an npc killed this tick shows a 0, and one on an npc killed earlier is lost.
    * The npc may turn on the hitter (logs: 119 of 138 hits on idle fighters and rangers did).

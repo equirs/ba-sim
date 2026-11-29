@@ -6,9 +6,16 @@ const STUN_TICKS = 10;
  */
 export class Stun {
   private lastTick = -1;
+  private landed = -1;
+
+  /** The tick the stunning egg landed, or -1 before any stun. */
+  get landedOn(): number {
+    return this.landed;
+  }
 
   /** Starts a stun for an egg that landed on the tick, and returns how many ticks it lasts. */
   start(landedOn: number): number {
+    this.landed = landedOn;
     this.lastTick = landedOn + STUN_TICKS;
     return STUN_TICKS;
   }

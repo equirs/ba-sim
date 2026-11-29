@@ -1,5 +1,5 @@
 import { Stun } from "../cannon/stun";
-import { POISON, type Hit, type HitCause } from "../hits";
+import { DEALT_POISON, POISON, type Hit, type HitCause } from "../hits";
 import type { Player } from "../player";
 import type { Runner } from "../runners/runner";
 import type { Tile } from "../tile";
@@ -101,7 +101,7 @@ export class Healer {
     this.foodsEaten++;
     this.poisonDamage = FOOD_DAMAGE;
     this.poisonHits = 0;
-    this.takeHit(FOOD_DAMAGE, tick, POISON);
+    this.takeHit(FOOD_DAMAGE, tick, DEALT_POISON);
   }
 
   /** Applies a due poison hit, which weakens after every fifth hit, and the natural regeneration. */
@@ -165,9 +165,9 @@ export class Healer {
     return { hitpoints, poisonDamage, poisonHits, nextPoisonOn };
   }
 
-  /** Takes a hit, up to the hitpoints left. An egg's splash can hit for 0. */
+  /** Takes a hit, up to the hitpoints left. An egg's splash can hit for 0, and so does a hit after the killing one. */
   takeHit(amount: number, tick: number, cause: HitCause): void {
-    if (this.hitpoints === 0) {
+    if (this.hitpoints === 0 && this.hits.at(-1)?.tick !== tick) {
       return;
     }
     const dealt = Math.min(amount, this.hitpoints);
@@ -186,11 +186,14 @@ interface PoisonState {
 interface Regen {
   readonly regenFrom: number;
   readonly maxHitpoints: number;
+  readonly zombie: boolean;
 }
 
-// regenerates and advances the poison a tick, and returns the damage of a poison hit due on it
-function stepPoison(state: PoisonState, tick: number, { regenFrom, maxHitpoints }: Regen): number {
-  if (tick > regenFrom && (tick - regenFrom) % REGEN_INTERVAL === 0 && state.hitpoints < maxHitpoints) {
+// regenerates and advances the poison a tick, and returns the damage of a poison hit due on it. A healer a player
+// brought to 0 hitpoints doesn't regenerate in the tick before it dies; a zombie does
+function stepPoison(state: PoisonState, tick: number, { regenFrom, maxHitpoints, zombie }: Regen): number {
+  const regenerates = state.hitpoints < maxHitpoints && (state.hitpoints > 0 || zombie);
+  if (tick > regenFrom && (tick - regenFrom) % REGEN_INTERVAL === 0 && regenerates) {
     state.hitpoints++;
   }
   if (state.poisonDamage === 0 || tick < state.nextPoisonOn) {

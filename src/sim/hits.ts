@@ -9,6 +9,8 @@ export interface HitCause {
   readonly by: Player | null;
   /** The tick a player's attack on a fighter or ranger started. */
   readonly attackedOn?: number;
+  /** Whether the hit lands in the NPC's own turn (e.g. its poison), so a kill takes effect that tick. */
+  readonly npcTurn?: boolean;
 }
 
 /** A hit an NPC took, for hitsplats and its health bar. */
@@ -19,7 +21,11 @@ export interface Hit extends HitCause {
   readonly hitpoints: number;
 }
 
-export const POISON: HitCause = { style: "poison", by: null };
+/** A poison tick, which lands in the NPC's own turn. */
+export const POISON: HitCause = { style: "poison", by: null, npcTurn: true };
+
+/** Poison a player dealt at once (e.g. food, a green egg's landing). */
+export const DEALT_POISON: HitCause = { style: "poison", by: null };
 
 /** Returns a hit for damage a player dealt. */
 export const damageBy = (player: Player, attackedOn?: number): HitCause =>

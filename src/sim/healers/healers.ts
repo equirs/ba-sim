@@ -41,9 +41,10 @@ export class Healers {
     this.alive++;
   }
 
-  kill(game: Game, healer: Healer): void {
-    healer.diedOn = game.ticks;
-    healer.animatesOn = deathAnimationTick(game.ticks, healer.steppedOn);
+  /** Kills the healer, whose death took effect on the tick given (e.g. a tick back for an overkill). */
+  kill(game: Game, healer: Healer, diedOn = game.ticks): void {
+    healer.diedOn = diedOn;
+    healer.animatesOn = deathAnimationTick(diedOn, healer.steppedOn);
     healer.despawnIn = healer.animatesOn + DEATH_ANIMATION_TICKS - game.ticks;
     healer.target = null;
     if (!healer.deathCounted) {

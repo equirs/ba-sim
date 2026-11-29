@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import { damageBy } from "../hits";
+import type { Player } from "../player";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
 
@@ -77,6 +78,50 @@ describe("a fighter's death", () => {
     game.tick();
     expect(game.combat.fighter.killed).toBe(1);
     expect(game.combat.fighter.list).not.toContain(fighter);
+  });
+
+  describe("from players' hits", () => {
+    const hitOn = (game: ReturnType<typeof testGame>["game"], player: Player, landsOn: number, damage: number) =>
+      game.attacks.add({
+        npc: game.combat.fighter.list[0]!,
+        by: player,
+        damage,
+        correct: true,
+        attackedOn: 10,
+        landsOn,
+      });
+
+    it("dies a tick after the killing hit", () => {
+      const { game, player } = waveWithFighters();
+      runTo(game, 10);
+      hitOn(game, player, 12, 100);
+      runTo(game, 12);
+      expect(game.combat.fighter.list[0]).toMatchObject({ hitpoints: 0, diedOn: null });
+      game.tick();
+      expect(game.combat.fighter.list[0]!.diedOn).toBe(13);
+    });
+
+    it("dies on the hit's tick when another hit lands at 0 hitpoints then", () => {
+      const { game, player } = waveWithFighters();
+      runTo(game, 10);
+      hitOn(game, player, 12, 100);
+      hitOn(game, player, 12, 1);
+      runTo(game, 12);
+      expect(game.combat.fighter.list[0]!.hits.map(({ amount }) => amount)).toEqual([
+        game.combat.fighter.counts.hitpoints,
+        0,
+      ]);
+      expect(game.combat.fighter.list[0]!.diedOn).toBe(12);
+    });
+
+    it("dies on the hit's tick when another hit is due the next", () => {
+      const { game, player } = waveWithFighters();
+      runTo(game, 10);
+      hitOn(game, player, 12, 100);
+      hitOn(game, player, 13, 1);
+      runTo(game, 12);
+      expect(game.combat.fighter.list[0]!.diedOn).toBe(12);
+    });
   });
 
   it("stands still 3 ticks after its last step before its death animation starts", () => {

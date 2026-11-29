@@ -68,9 +68,12 @@ export class CombatNpcs {
     this.list = this.list.filter((npc) => !finished(npc));
   }
 
-  /** Returns the npc that spawned with the id, unless it is dying. */
+  /**
+   * Returns the npc that spawned with the id, unless it is dying or out of hitpoints. Players can't attack one whose
+   * death hasn't taken effect yet (logs 2026-11-29: no attack on the kill tick or the next).
+   */
   living(id: number): CombatNpc | undefined {
-    return this.list.find((npc) => npc.id === id && !npc.dying);
+    return this.list.find((npc) => npc.id === id && !npc.dying && npc.hitpoints > 0);
   }
 
   private markDead(game: Game): void {

@@ -5,6 +5,7 @@ import {
   fightCombatNpcs,
   livingCombatNpc,
   spawnedFrom,
+  SpecLures,
   takeArrows,
   withinClickRange,
   type FightPlan,
@@ -14,6 +15,8 @@ import { RUN_UP_WEST_START } from "ba-sim/tiles";
 // the recorded run-up's turn north, to the far west, out of the healer spawn's sight (user)
 const RUN_UP_TURN = 5.4;
 const WEST_OF_RANGER_SPAWN = tile(16, 44);
+// beside the fighter spawn, out of the healer spawn's sight, where the main shields and waits for the 30s fighter
+const BY_THE_FIGHTERS = tile(25, 46);
 // the last healer spawns then, and the last call change follows
 const LAST_HEALER_SPAWN = 30.0;
 const CALL_CHANGE = 30.6;
@@ -29,7 +32,8 @@ function healerAskedForShield(m: PlayerApi): boolean {
 
 /**
  * Takes arrows and kills fighters from the far west, out of the healer spawn's sight, bowing them and claw speccing the
- * 30s and 36s fighters. Clicks the mind shield at 30.0 when the healer calls "sh".
+ * 30s and 36s fighters. When the healer calls "sh", walks in beside the fighter spawn and clicks the mind shield at 30.0.
+ * Otherwise lures the 30s fighter with a bow tag from afar.
  */
 export default teammateScript({
   id: "w4-main",
@@ -48,16 +52,23 @@ export default teammateScript({
       spec: specced,
       specFirst: true,
       ready: clawsBefore(m, SPECCED_SPAWNS),
+      // a main who shields at 30.0 moves in for the spec instead (user)
+      lures: new SpecLures(SPECCED_SPAWNS, () => healerAskedForShield(m)),
       home: WEST_OF_RANGER_SPAWN,
       // back to the spot between bow attacks, so the attackers never pull healers west
       kiteTo: WEST_OF_RANGER_SPAWN,
     };
     // only what's in bow range during the first call, so the main stays west
-    yield* fightCombatNpcs(m, { ...plan, chase: false, done: () => m.time >= LAST_HEALER_SPAWN });
-    if (healerAskedForShield(m) && m.me.canStall("mind-shield")) {
+    const shieldAt = () => m.time >= LAST_HEALER_SPAWN || healerAskedForShield(m);
+    yield* fightCombatNpcs(m, { ...plan, chase: false, done: shieldAt });
+    const shields = healerAskedForShield(m) && m.me.canStall("mind-shield");
+    // a main who shields fights from beside the fighter spawn from then on, for the claw specs (user)
+    const rest = shields ? { ...plan, home: BY_THE_FIGHTERS, kiteTo: BY_THE_FIGHTERS } : plan;
+    if (shields) {
+      yield* fightCombatNpcs(m, { ...rest, done: () => m.time >= LAST_HEALER_SPAWN });
       yield* m.stall("mind-shield");
     }
-    yield* fightCombatNpcs(m, { ...plan, chase: false, done: () => m.time >= CALL_CHANGE });
-    yield* fightCombatNpcs(m, plan);
+    yield* fightCombatNpcs(m, { ...rest, chase: false, done: () => m.time >= CALL_CHANGE });
+    yield* fightCombatNpcs(m, rest);
   },
 });

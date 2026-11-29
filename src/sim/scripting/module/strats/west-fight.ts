@@ -2,11 +2,16 @@ import type { CombatKind, CombatNpcView, PlayerApi, ScriptSteps, Tile } from "..
 import { tile } from "../core/tile";
 import { takeArrows } from "./attacking";
 import { combatCleared } from "./combat-npcs";
-import { clawsBefore, darkBowLast, fightCombatNpcs, spawnedFrom, type FightPlan } from "./fighting";
+import { fightCombatNpcs } from "./fight-loop";
+import { clawsBefore, darkBowLast, spawnedFrom, type FightPlan } from "./fighting";
 import { rpCalledBy } from "./rp-lures";
+import { SpecLures } from "./spec-lures";
 import { bowFor } from "./venator";
 
 const FIRST_CALL_END = 30.6;
+// the spawns of the second call
+const SECOND_CALL = 30.0;
+const THIRD_CALL = 60.0;
 const TICK = 0.6;
 // the rapid 3rd age bow's ticks between attacks
 const BOW_TICKS = 3;
@@ -69,6 +74,8 @@ export function* fightWestThenDarkBow(a: PlayerApi, fight: WestFight, resumed = 
     ready: clawsBefore(a, specs),
     home,
     tagWandering: (npc) => npc.kind === kind && !specced(npc),
+    // the second call's fighters, which a main far from their spawn tags to bring in (user)
+    ...(kind === "fighter" ? { lures: new SpecLures(specs.filter((at) => at >= SECOND_CALL && at < THIRD_CALL)) } : {}),
     ...(fight.tagFresh === undefined ? {} : { tagFresh: fight.tagFresh }),
   };
   // Only what's in bow range during the first call, walking on toward home between attacks, so the attacker gets west

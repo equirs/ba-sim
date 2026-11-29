@@ -11,9 +11,8 @@ import type {
 import { chebyshev, sameTile } from "../core/tile";
 import { RUN_UP_WEST_START } from "../tiles";
 import { livingCombatNpc } from "./combat-npcs";
+import type { SpecLures } from "./spec-lures";
 import { heardStyle, styleReader } from "./heard-calls";
-import { freshToTag, npcKey } from "./combat-tags";
-import { bowFor, venatorTarget } from "./venator";
 
 const CLAW_BUTTONS: Record<AttackStyle, number> = { accurate: 0, aggressive: 1, controlled: 2, defensive: 3 };
 const ARROW_FOR_CALL: Record<AttackStyle, ItemKind> = {
@@ -23,8 +22,8 @@ const ARROW_FOR_CALL: Record<AttackStyle, ItemKind> = {
   defensive: "barbed-arrow",
 };
 const RAPID = 1;
-// the 3rd age bow's range
-const BOW_RANGE = 9;
+/** The 3rd age bow's range. */
+export const BOW_RANGE = 9;
 const LONGRANGE = 3;
 const CLAW_SPEC_COST = 50;
 // call changes from the wave's start, in ticks: the first at 30.6, then every 30 seconds
@@ -85,6 +84,8 @@ export interface FightPlan {
    * wandering after the defender, and again if one is still free a few ticks later.
    */
   readonly tagWandering?: (npc: CombatNpcView) => boolean;
+  /** Lures fighters the player claw specs from afar, ahead of fighting anything else. */
+  readonly lures?: SpecLures;
 }
 
 function wieldAll(a: PlayerApi, ...kinds: ItemKind[]): Command[] {
@@ -164,21 +165,6 @@ function isGone(a: PlayerApi, { kind, id }: CombatNpcView): boolean {
   return livingCombatNpc(a, kind, id) === undefined;
 }
 
-function distanceTo(a: PlayerApi, { position }: CombatNpcView): number {
-  const { x, y } = a.me.position;
-  return Math.max(Math.abs(position.x - x), Math.abs(position.y - y));
-}
-
-function nextTarget(a: PlayerApi, plan: FightPlan): CombatNpcView | undefined {
-  const { prefer, chase = true } = plan;
-  const specFirst = (npc: CombatNpcView) => plan.specFirst === true && (plan.spec?.(npc) ?? false);
-  const score = (npc: CombatNpcView) =>
-    (specFirst(npc) ? 0 : 2000) + (npc.kind === prefer ? 0 : 1000) + distanceTo(a, npc);
-  const reachable = (npc: CombatNpcView) =>
-    !npc.dying && !(plan.skip?.(npc) ?? false) && (chase || distanceTo(a, npc) <= BOW_RANGE);
-  return a.game.combatNpcs.filter(reachable).sort((p, q) => score(p) - score(q))[0];
-}
-
 /**
  * Returns whether the player's next attack starts off a call change tick. One on the tick answers the old call only
  * when the player's turn comes before the scroller's, so it waits a tick. Calls change at 30.6 and every 30 seconds
@@ -193,7 +179,8 @@ export function swingsOffCallChange(a: PlayerApi): boolean {
  * Attacks the npc with the loadout until it dies or the plan is done, in the heard style, which it first waits for.
  * Holds any attack that would start on a call change tick, then attacks in the new call once heard; a guess at the new
  * call opts out. A spec lights the bar for an attack off the change tick. Switches style or arrows again when the style to
- * attack in changes. A loadout function is read again on the tick before each attack, which switches gear if it changed.
+ * attack in changes, or its weapon came off. A loadout function is read again on the tick before each attack, which
+ * switches gear if it changed.
  */
 export function* fightOne(
   a: PlayerApi,
@@ -217,6 +204,8 @@ export function* fightOne(
   const loadoutNow = readerOf(loadout);
   let worn = loadoutNow();
   const switchDue = () => a.me.attackReadyOn - a.tick <= 1 && loadoutNow() !== worn;
+  // e.g. a stall shield took a two-handed bow off
+  const weaponOff = () => a.me.weapon !== WEAPONS[worn] && a.me.count(WEAPONS[worn]) > 0;
   const energyBefore = a.me.specEnergy;
   const specLeft = () => spec && a.me.specEnergy >= energyBefore && a.me.specEnergy >= CLAW_SPEC_COST;
   // a weapon switch unlights the bar
@@ -230,9 +219,10 @@ export function* fightOne(
   const armWielded = () => (a.me.weapon === WEAPONS[worn] ? armSpec() : []);
   const styleNow = yield* styleReader(a, call);
   let style = styleNow();
+  const regear = () => styleNow() !== style || switchDue() || weaponOff();
   yield* a.send(...switchTo(a, worn, style), ...armSpec(), ...attack());
   while (!isGone(a, npc) && !done()) {
-    if (styleNow() !== style || switchDue()) {
+    if (regear()) {
       style = styleNow();
       worn = loadoutNow();
       yield* a.send(...switchTo(a, worn, style), ...armSpec(), ...attack());
@@ -338,59 +328,6 @@ export function* darkBowLast(a: PlayerApi, kind: "fighter" | "ranger", spawnTime
   if (npc !== undefined) {
     yield* attackOnce(a, npc, { loadout: "dark-bow" });
   }
-}
-
-/** Fights fighters and rangers with real attacks, by the plan. */
-export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptSteps {
-  const { done = () => false, home } = plan;
-  const tagged = new Map<string, number>();
-  // the npc being fought needs no tag
-  const fresh = (fought?: CombatNpcView) => freshToTag(a, plan, tagged, fought);
-  while (!done()) {
-    const npc = aimedAt(a, plan, nextTarget(a, plan));
-    const toTag = fresh(npc);
-    if (toTag !== undefined) {
-      tagged.set(npcKey(toTag), a.tick);
-      const kite = plan.kiteTo === undefined ? {} : { kiteTo: plan.kiteTo };
-      yield* attackOnce(a, toTag, { loadout: () => bowFor(a, toTag), ...kite });
-    } else if (npc === undefined) {
-      const walkHome = home !== undefined && a.me.idle && !sameTile(a.me.position, home);
-      const clicks = [
-        ...(plan.ready === undefined ? [] : switchTo(a, plan.ready())),
-        ...(walkHome ? [a.clicks.walk(home!)] : []),
-      ];
-      yield* clicks.length > 0 ? a.send(...clicks) : a.wait();
-    } else {
-      const fight = fightFor(a, npc, plan);
-      yield* fightOne(a, npc, { ...fight, done: () => fight.done!() || fresh(npc) !== undefined });
-    }
-  }
-}
-
-// a venator shot aims at the npc with the most hitpoints that it bounces to, the plan's other picks at the npc itself
-function aimedAt(a: PlayerApi, plan: FightPlan, npc: CombatNpcView | undefined): CombatNpcView | undefined {
-  const venator = (each: CombatNpcView) => (plan.loadout?.(each) ?? "bow") === "venator";
-  if (npc === undefined || !venator(npc)) {
-    return npc;
-  }
-  return venatorTarget(a, npc, (other) => !(plan.skip?.(other) ?? false) && venator(other));
-}
-
-// how the plan fights the npc, until it's done or a preferred kind is up
-function fightFor(a: PlayerApi, npc: CombatNpcView, plan: FightPlan): Parameters<typeof fightOne>[2] {
-  const { done = () => false, prefer, loadout = () => "bow", spec = () => false, call, kiteTo, chase = true } = plan;
-  const next = () => nextTarget(a, plan);
-  const specUp = () => plan.specFirst === true && !spec(npc) && next() !== undefined && spec(next()!);
-  const preferredUp = () => specUp() || (npc.kind !== prefer && next()?.kind === prefer);
-  const outOfRange = () => !chase && distanceTo(a, npc) > BOW_RANGE;
-  return {
-    loadout: () => loadout(npc),
-    spec: spec(npc),
-    holdOverCallChange: !(plan.swingThroughCallChange?.(npc) ?? false),
-    done: () => done() || preferredUp() || outOfRange(),
-    ...(kiteTo === undefined ? {} : { kiteTo }),
-    ...(call === undefined ? {} : { call }),
-  };
 }
 
 /**

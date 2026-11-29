@@ -134,10 +134,11 @@ describe("a blue egg on a healer", () => {
     tickUntil(game, 121);
     expect(blued).toMatchObject({ hitpoints: 1, zombie: false, dying: false, hits: [] });
     landsOn(game, blued, 125, "green");
-    tickUntil(game, 124);
+    tickUntil(game, 125);
     const { alive } = game.healers;
     game.tick();
-    expect(blued.diedOn).toBe(125);
+    // a player's egg kills a tick after it lands
+    expect(blued.diedOn).toBe(126);
     expect(game.healers).toMatchObject({ killed: 2, alive });
   });
 

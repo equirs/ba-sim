@@ -51,6 +51,7 @@ export interface CombatNpcView {
   /** Whether it stepped on the latest tick. */
   readonly moving: boolean;
   readonly hitpoints: number;
+  /** Whether it is dying, or its health bar shows empty. */
   readonly dying: boolean;
   /** The tick a dying npc's death animation has played long enough to count it dead, or null while it lives. */
   readonly deadOn: number | null;
