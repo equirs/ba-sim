@@ -180,8 +180,13 @@ export interface GameView {
    * from the spawns and the "All of the Penance Fighters have been killed!" messages.
    */
   readonly combatNpcsLeft: number;
-  /** How many healers are still to spawn, as players work it out from the reserves' spawn times and health bars. */
+  /**
+   * How many healers are still to spawn, as players work it out from the reserves' spawn times and health bars. A blue
+   * zombie's second death counts as a kill, so it can leave the last healer never to spawn.
+   */
   readonly healersToSpawn: number;
+  /** How many healers have spawned so far, dead ones included. */
+  readonly healersOut: number;
   /** How many runners are still to spawn, as players work it out like {@link GameView.healersToSpawn}. */
   readonly runnersToSpawn: number;
   readonly healersKilled: number;

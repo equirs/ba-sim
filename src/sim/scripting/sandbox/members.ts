@@ -66,6 +66,7 @@ export const PLAYER_MEMBERS = {
   "game.combatNpcsToSpawn": "get",
   "game.combatNpcsLeft": "get",
   "game.healersToSpawn": "get",
+  "game.healersOut": "get",
   "game.runnersToSpawn": "get",
   "game.healersKilled": "get",
   "game.healersTotal": "get",

@@ -3,6 +3,7 @@ import {
   feedEstimate,
   fightCombatNpcs,
   guaranteedInterface,
+  healersOut,
   holdWaveEndCheck,
   poisonEstimate,
   type PoisonEstimate,
@@ -72,7 +73,7 @@ interface Estimate extends PoisonEstimate {
 // the living healers' health bars, as last seen for those out of view
 function estimates(m: PlayerApi): Estimate[] {
   const seen = (id: number) => m.game.healers.find((healer) => healer.id === id) ?? m.game.lastSeenHealer(id)?.healer;
-  const out = m.game.healersTotal - m.game.healersToSpawn;
+  const out = healersOut(m);
   return Array.from({ length: out }, (_, i) => seen(i + 1))
     .filter((healer) => healer !== undefined && !healer.dying)
     .map((healer) => ({ ...poisonEstimate(healer!), cannonDistance: chebyshev(healer!.position, WEST_LAUNCHER) }));

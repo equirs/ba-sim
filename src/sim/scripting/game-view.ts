@@ -180,7 +180,12 @@ export class GameView implements BaSim.GameView {
   }
 
   get healersToSpawn(): number {
-    return this.#game.healers.counts.total - this.#game.healers.out;
+    const { counts, out, killed, alive } = this.#game.healers;
+    return Math.max(0, Math.min(counts.total - out, counts.total - killed - alive));
+  }
+
+  get healersOut(): number {
+    return this.#game.healers.out;
   }
 
   get runnersToSpawn(): number {

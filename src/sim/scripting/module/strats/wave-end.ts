@@ -25,7 +25,7 @@ export function typedTime(tick: number): string {
 
 /** Returns how many of the wave's healers have spawned so far, dead ones included. */
 export function healersOut(m: PlayerApi): number {
-  return m.game.healersTotal - m.game.healersToSpawn;
+  return m.game.healersOut;
 }
 
 /** Returns whether a spawn check still has penance to bring out, fighters and rangers too. */
