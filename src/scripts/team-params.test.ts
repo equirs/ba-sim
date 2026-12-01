@@ -49,22 +49,24 @@ describe("ParamStore", () => {
     expect(store.load("collector", script("b"))).toEqual({});
   });
 
-  it("forgets a value set to null, and all of them on clear", () => {
+  it("keeps a script's values after the seat switches scripts", () => {
+    const store = new ParamStore(new MemoryStorage());
+    store.set("collector", script("a"), "idle", true);
+    store.set("collector", script("b"), "idle", false);
+    expect(store.load("collector", script("a"))).toEqual({ idle: true });
+  });
+
+  it("forgets a value set to null", () => {
     const store = new ParamStore(new MemoryStorage());
     store.set("collector", script("a"), "at", tile(1, 2));
     store.set("collector", script("a"), "click", 2.4);
     store.set("collector", script("a"), "at", null);
     expect(store.load("collector", script("a"))).toEqual({ click: 2.4 });
-    store.clear();
-    expect(store.load("collector", script("a"))).toEqual({});
   });
 
   it("drops saved values that no longer fit the script", () => {
     const storage = new MemoryStorage();
-    storage.setItem(
-      "ba-sim.team-params",
-      JSON.stringify({ collector: { id: "a", values: { at: 5, click: 1.2, gone: 3 } } }),
-    );
+    storage.setItem("ba-sim.script-params", JSON.stringify({ collector: { a: { at: 5, click: 1.2, gone: 3 } } }));
     expect(new ParamStore(storage).load("collector", script("a"))).toEqual({ click: 1.2 });
   });
 

@@ -2,45 +2,34 @@ import type { Param, ParamValues, ScriptInfo, SecondsParam, TileParam } from "..
 import type { Seat } from "../sim/scroll-order";
 import { tile, type Tile } from "../sim/tile";
 
-const STORAGE_KEY = "ba-sim.team-params";
+const STORAGE_KEY = "ba-sim.script-params";
 
 type ParamValue = number | Tile | boolean;
 
-// values typed for a seat, kept with the script they belong to so they don't carry over to another
-interface SeatParams {
-  readonly id: string;
-  readonly values: Readonly<Record<string, ParamValue>>;
-}
+// values typed for each seat, by script id, so switching presets or scripts keeps them
+type SavedParams = Partial<Record<Seat, Record<string, Record<string, ParamValue>>>>;
 
-/** The parameter values typed for each seat's script, saved in this browser. */
+/** The parameter values typed for each seat's scripts, saved in this browser. */
 export class ParamStore {
   constructor(private readonly storage: Storage | null) {}
 
   /** Returns the values typed for the seat's script that still fit the script's parameters. */
   load(seat: Seat, info: ScriptInfo): Partial<ParamValues> {
-    const saved = this.all()[seat];
-    if (saved?.id !== info.id) {
-      return {};
-    }
-    const fitting = Object.entries(saved.values).filter(([name, value]) => fits(info.params?.[name], value));
+    const saved = this.all()[seat]?.[info.id] ?? {};
+    const fitting = Object.entries(saved).filter(([name, value]) => fits(info.params?.[name], value));
     return Object.fromEntries(fitting);
   }
 
   /** Saves a value for the seat's script, or forgets it when null. */
   set(seat: Seat, info: ScriptInfo, name: string, value: ParamValue | null): void {
     const all = this.all();
-    const kept = all[seat]?.id === info.id ? { ...all[seat].values } : {};
+    const kept = { ...all[seat]?.[info.id] };
     delete kept[name];
     const values = value === null ? kept : { ...kept, [name]: value };
-    this.write({ ...all, [seat]: { id: info.id, values } });
+    this.write({ ...all, [seat]: { ...all[seat], [info.id]: values } });
   }
 
-  /** Forgets every seat's values, as a preset's pick does. */
-  clear(): void {
-    this.write({});
-  }
-
-  private all(): Partial<Record<Seat, SeatParams>> {
+  private all(): SavedParams {
     try {
       const saved: unknown = JSON.parse(this.storage?.getItem(STORAGE_KEY) ?? "{}");
       return typeof saved === "object" && saved !== null && !Array.isArray(saved) ? saved : {};
@@ -49,7 +38,7 @@ export class ParamStore {
     }
   }
 
-  private write(all: Partial<Record<Seat, SeatParams>>): void {
+  private write(all: SavedParams): void {
     try {
       this.storage?.setItem(STORAGE_KEY, JSON.stringify(all));
     } catch {

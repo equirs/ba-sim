@@ -64,7 +64,6 @@ export class TeamSelect {
 
   /** Fills each seat with the preset's script. Without a preset, only a stand-in 2nd attacker plays. */
   fill(preset: Preset | null): void {
-    this.params.clear();
     if (preset === null) {
       // without an attacker, fighters and rangers would keep the wave from ending
       this.picks = { "2nd attacker": standInAttacker.id };
