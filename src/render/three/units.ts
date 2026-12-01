@@ -14,10 +14,9 @@ import type { Runner } from "../../sim/runners/runner";
 import type { ActorStacks } from "../actor-stacks";
 import type { Point } from "../camera";
 import { Healer } from "../../sim/healers/healer";
-import { runnerPath } from "../../sim/runners/runner-movement";
 import { actorAlong, actorSteps } from "../interpolate";
 import { PALETTE } from "../palette";
-import { placeRunners, type RunnerPlacement } from "../runner-placement";
+import { placeRunners, runnerPathLine, type RunnerPlacement } from "../runner-placement";
 import { runnerStateRuns } from "../runner-state";
 import { modelHeight } from "./actor-anchor";
 import { ActorTurning, stepAt, type TurnGoal } from "./actor-turning";
@@ -234,7 +233,7 @@ export class Units {
     return { body, labels: labels.map((label) => ({ ...label, opacity })) };
   }
 
-  // the runner's path to its destination, green when it is heading for food
+  // the runner's path to its destination, blue when it is heading for food
   private drawPath(
     game: Game,
     terrain: Terrain,
@@ -242,10 +241,9 @@ export class Units {
     runner: RunnerPlacement["runner"],
   ): void {
     const line = this.paths.take();
-    const points = [
-      terrain.at(at, 0.05),
-      ...runnerPath(game, runner).map((step) => terrain.tileCenter(step, 0.05)),
-    ].slice(0, PATH_POINTS);
+    const points = runnerPathLine(game, runner, at)
+      .slice(0, PATH_POINTS)
+      .map((point) => terrain.at(point, 0.05));
     const position = line.geometry.getAttribute("position");
     points.forEach((point, i) => position.setXYZ(i, point.x, point.y, point.z));
     position.needsUpdate = true;

@@ -1,10 +1,9 @@
 import type { Game } from "../sim/game";
 import type { Runner } from "../sim/runners/runner";
-import { runnerPath } from "../sim/runners/runner-movement";
 import type { Camera, Point } from "./camera";
 import { PALETTE } from "./palette";
 import type { ActorOpacity } from "./render-fade";
-import { placeRunners } from "./runner-placement";
+import { placeRunners, runnerPathLine } from "./runner-placement";
 import { runnerStateRuns, type TextRun } from "./runner-state";
 import type { StackSlot } from "./stack-layout";
 
@@ -26,7 +25,7 @@ export function paintRunners(
   for (const { runner, center, at, slot } of placeRunners(game.runners.list, progress)) {
     ctx.globalAlpha = opacity(runner.position);
     if (showState) {
-      paintState(ctx, camera, { game, runner, at, line: center.y - 0.75 - slot.index * LINE_SPACING });
+      paintState(ctx, camera, { game, runner, center, at, line: center.y - 0.75 - slot.index * LINE_SPACING });
     }
     paintBody(ctx, camera, runner, { at, slot });
     if (runner.speech !== null && game.ticks - runner.speech.tick < SPEECH_TICKS) {
@@ -58,16 +57,14 @@ function paintBody(
 function paintState(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
-  { game, runner, at, line }: { game: Game; runner: Runner; at: Point; line: number },
+  { game, runner, center, at, line }: { game: Game; runner: Runner; center: Point; at: Point; line: number },
 ): void {
-  const from = camera.toScreen(at);
   ctx.strokeStyle = runner.target === null ? PALETTE.runnerPath : PALETTE.runnerTarget;
   ctx.lineWidth = 2;
   ctx.setLineDash(runner.target === null ? [4, 4] : []);
   ctx.beginPath();
-  ctx.moveTo(from.x, from.y);
-  for (const step of runnerPath(game, runner)) {
-    const to = camera.toScreen({ x: step.x + 0.5, y: step.y + 0.5 });
+  for (const point of runnerPathLine(game, runner, center)) {
+    const to = camera.toScreen(point);
     ctx.lineTo(to.x, to.y);
   }
   ctx.stroke();

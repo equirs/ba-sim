@@ -1,4 +1,6 @@
+import type { Game } from "../sim/game";
 import type { Runner } from "../sim/runners/runner";
+import { runnerPath } from "../sim/runners/runner-movement";
 import type { Point } from "./camera";
 import { positionAlong } from "./interpolate";
 import { stackOffset, stackSlots, type StackSlot } from "./stack-layout";
@@ -21,4 +23,14 @@ export function placeRunners(runners: readonly Runner[], progress: number): Runn
     const center = positionAlong(runner.previousPosition, moved ? [runner.position] : [], progress);
     return { runner, center, at: { x: center.x + stackOffset(slot), y: center.y }, slot };
   });
+}
+
+/**
+ * Returns the points of the runner's path line, from its center through its tile to its destination. Passing through
+ * its tile keeps every segment straight or diagonal while it moves.
+ */
+export function runnerPathLine(game: Game, runner: Runner, center: Point): Point[] {
+  return [center, runner.position, ...runnerPath(game, runner)].map((point, i) =>
+    i === 0 ? point : { x: point.x + 0.5, y: point.y + 0.5 },
+  );
 }
