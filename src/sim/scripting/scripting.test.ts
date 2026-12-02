@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { arenaLayout } from "../arena-layout";
-import { GameView, PlayerView } from "./game-view";
+import { GameView } from "./game-view";
+import { PlayerView } from "./player-view";
 import type { DefenderScript, HealerScript } from "./script";
 import { ScriptedGame } from "./scripted-game";
 import waveOneDefBlock from "../../strategies/w1-def";

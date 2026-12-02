@@ -25,11 +25,15 @@ function stallSource(player: Player, name: StallName): StallSource | null {
   if (shield !== undefined && player.inventory.count(shield) > 0) {
     return { kind: "shield", shield };
   }
-  const cape = Object.entries(CAPE_STALLS).find(([, stall]) => stall === name)?.[0] as GearKind | undefined;
-  if (cape !== undefined && player.equipment.get("cape")?.kind === cape) {
+  const capes = Object.entries(CAPE_STALLS)
+    .filter(([, stall]) => stall === name)
+    .map(([cape]) => cape as GearKind);
+  const worn = player.equipment.get("cape")?.kind;
+  if (worn !== undefined && capes.includes(worn)) {
     return { kind: "worn-cape" };
   }
-  if (cape !== undefined && player.inventory.count(cape) > 0) {
+  const cape = capes.find((kind) => player.inventory.count(kind) > 0);
+  if (cape !== undefined) {
     return { kind: "carried-cape", cape };
   }
   return EMOTE_STALLS.has(name) ? { kind: "emote" } : null;

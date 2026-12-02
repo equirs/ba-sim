@@ -39,10 +39,11 @@ describe("loadout editor", () => {
 
   it("takes worn gear into an empty slot or swaps it with gear for its slot, and clicks like Wield and Remove", () => {
     const loadout = editor();
-    loadout.move({ kind: "worn", slot: "neck" }, slot(27));
-    expect(loadout.loadout.inventory[27]).toBe("necklace-of-rupture");
+    const free = loadout.loadout.inventory.indexOf(null);
+    loadout.move({ kind: "worn", slot: "neck" }, slot(free));
+    expect(loadout.loadout.inventory[free]).toBe("necklace-of-rupture");
     expect(loadout.itemAt({ kind: "worn", slot: "neck" })).toBeNull();
-    loadout.click(slot(27));
+    loadout.click(slot(free));
     expect(loadout.itemAt({ kind: "worn", slot: "neck" })).toBe("necklace-of-rupture");
     loadout.click({ kind: "worn", slot: "neck" });
     expect(loadout.loadout.inventory).toContain("necklace-of-rupture");
@@ -58,15 +59,18 @@ describe("loadout editor", () => {
 
   it("moves an item's old copy when the list adds it again, except potions", () => {
     const loadout = editor();
+    const free = loadout.loadout.inventory.flatMap((kind, i) => (kind === null ? [i] : []));
+    const rangings = () => loadout.loadout.inventory.filter((kind) => kind === "divine-ranging-4").length;
     const before = loadout.loadout.inventory.indexOf("dark-bow");
-    loadout.move({ kind: "list", item: "dark-bow" }, slot(27));
-    expect(loadout.loadout.inventory.indexOf("dark-bow")).toBe(27);
+    loadout.move({ kind: "list", item: "dark-bow" }, slot(free[0]!));
+    expect(loadout.loadout.inventory.indexOf("dark-bow")).toBe(free[0]);
     expect(loadout.loadout.inventory[before]).toBeNull();
     loadout.move({ kind: "list", item: "3rd-age-bow" }, slot(before));
     expect(loadout.itemAt({ kind: "worn", slot: "weapon" })).toBeNull();
-    loadout.move({ kind: "list", item: "divine-ranging-4" }, slot(26));
+    const potions = rangings();
+    loadout.move({ kind: "list", item: "divine-ranging-4" }, slot(free[1]!));
     loadout.click({ kind: "list", item: "divine-ranging-4" });
-    expect(loadout.loadout.inventory.filter((kind) => kind === "divine-ranging-4")).toHaveLength(3);
+    expect(rangings()).toBe(potions + 2);
     loadout.click({ kind: "list", item: "dark-bow" });
     expect(loadout.loadout.inventory.filter((kind) => kind === "dark-bow")).toHaveLength(1);
   });

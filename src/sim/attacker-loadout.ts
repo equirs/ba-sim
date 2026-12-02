@@ -34,8 +34,8 @@ export type AttackerLoadouts = Partial<Record<LoadoutSeat, AttackerLoadout>>;
 const HORN: ItemKind = "attacker-horn";
 const SCROLL: ItemKind = "ba-scroll";
 
-// the user's attacker kit for now: the ranged neck and the melee ring worn with the ranged void set
-const DEFAULT_WORN: readonly GearKind[] = [
+// the user's main kit: the ranged neck and the melee ring worn with the ranged void set
+const DEFAULT_MAIN_WORN: readonly GearKind[] = [
   "void-ranger-helm",
   "infernal-max-cape",
   "necklace-of-rupture",
@@ -78,20 +78,54 @@ const DEFAULT_MAIN_INVENTORY: readonly (ItemKind | null)[] = [
   "strength-cape",
   "cooking-cape",
 ];
-// the 2nd attacker's switches, whose slots are a stand-in
-const DEFAULT_CARRIED: readonly ItemKind[] = [
+// the user's 2nd attacker kit (2026-12-02): full ranged gear worn, and a 5-way melee switch, since the 2nd attacker
+// needs no room for forcing or stall items
+const DEFAULT_SECOND_WORN: readonly GearKind[] = [
+  "void-ranger-helm",
+  "dizanas-max-cape",
+  "necklace-of-rupture",
+  "3rd-age-bow",
+  "elite-void-top",
+  "elite-void-robe",
+  "void-knight-gloves",
+  "avernic-treads-max",
+  "venator-ring",
+];
+const SUPER_COMBAT = POTIONS["divine-super-combat"][0];
+const RANGING = POTIONS["divine-ranging"][0];
+// the user's saved slots, with 8, 9, 12 and 13 free for the arrows
+const DEFAULT_SECOND_INVENTORY: readonly (ItemKind | null)[] = [
+  HORN,
+  "amulet-of-rancour",
+  "infernal-max-cape",
+  SUPER_COMBAT,
   "dragon-claws",
-  "magic-shortbow-i",
+  "void-melee-helm",
+  "ultor-ring",
+  SUPER_COMBAT,
+  null,
+  null,
+  SUPER_COMBAT,
+  SUPER_COMBAT,
+  null,
+  null,
+  RANGING,
+  RANGING,
   "dark-bow",
   "venator-bow",
-  "void-melee-helm",
-  "toxic-blowpipe",
-  "amulet-of-rancour",
-  "scorching-bow",
+  "magic-shortbow-i",
+  RANGING,
+  null,
+  null,
+  null,
+  RANGING,
+  null,
+  null,
+  null,
+  RANGING,
 ];
-const DEFAULT_POTIONS: readonly ItemKind[] = [POTIONS["divine-super-combat"][0], POTIONS["divine-ranging"][0]];
 
-const COMBAT_ITEMS: readonly ItemKind[] = [...WEAPONS, ...ARMOUR, ...DEFAULT_POTIONS];
+const COMBAT_ITEMS: readonly ItemKind[] = [...WEAPONS, ...ARMOUR, SUPER_COMBAT, RANGING];
 const SCROLLER_ITEMS: readonly ItemKind[] = [
   ...FORCING_ITEMS,
   "locator-orb",
@@ -119,13 +153,11 @@ export function loadoutItems(seat: LoadoutSeat): readonly ItemKind[] {
   return seat === "main" ? [...COMBAT_ITEMS, ...SCROLLER_ITEMS] : COMBAT_ITEMS;
 }
 
-/**
- * Returns the seat's loadout when none is set: the user's for the main, and the horn, switches and potions for the 2nd
- * attacker.
- */
+/** Returns the user's loadout for the seat, which it has when none is set. */
 export function defaultLoadout(seat: LoadoutSeat): AttackerLoadout {
-  const inventory = seat === "main" ? DEFAULT_MAIN_INVENTORY : padded([HORN, ...DEFAULT_CARRIED, ...DEFAULT_POTIONS]);
-  return { worn: DEFAULT_WORN, inventory };
+  return seat === "main"
+    ? { worn: DEFAULT_MAIN_WORN, inventory: DEFAULT_MAIN_INVENTORY }
+    : { worn: DEFAULT_SECOND_WORN, inventory: DEFAULT_SECOND_INVENTORY };
 }
 
 /**

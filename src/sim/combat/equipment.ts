@@ -1,4 +1,4 @@
-import { isArrow, type Arrow, type GearKind, type WeaponKind } from "../items";
+import { isArrow, type Arrow, type GearKind, type ItemKind, type WeaponKind } from "../items";
 import {
   clashingSlot,
   GEAR,
@@ -8,7 +8,8 @@ import {
   type DefenceBonuses,
   type EquipmentSlot,
 } from "./gear";
-import type { VoidSet } from "./rolls";
+import type { VoidSet, VoidStyle } from "./rolls";
+import { WEAPONS } from "./weapons";
 
 /** An item in an equipment slot. Only ammo stacks above 1. */
 export interface WornItem {
@@ -16,7 +17,7 @@ export interface WornItem {
   readonly quantity: number;
 }
 
-const VOID_HELMS: Partial<Record<GearKind, VoidSet>> = { "void-ranger-helm": "ranged", "void-melee-helm": "melee" };
+const VOID_HELMS: Partial<Record<GearKind, VoidStyle>> = { "void-ranger-helm": "ranged", "void-melee-helm": "melee" };
 
 /** A player's worn equipment. */
 export class Equipment {
@@ -24,6 +25,10 @@ export class Equipment {
 
   get(slot: EquipmentSlot): WornItem | null {
     return this.worn.get(slot) ?? null;
+  }
+
+  wears(kind: ItemKind): boolean {
+    return [...this.worn.values()].some((item) => item.kind === kind);
   }
 
   get weapon(): WeaponKind | null {
@@ -40,19 +45,25 @@ export class Equipment {
   }
 
   get bonuses(): Bonuses {
-    return sumBonuses([...this.worn.values()].map((item) => item.kind));
+    const weapon = this.weapon;
+    const shootsArrows = weapon !== null && WEAPONS[weapon].category === "Bow" && this.ammo !== null;
+    const kinds = [...this.worn.values()].map((item) => item.kind);
+    return sumBonuses(kinds, shootsArrows);
   }
 
   get defence(): DefenceBonuses {
     return sumDefence([...this.worn.values()].map((item) => item.kind));
   }
 
-  /** Returns the void set worn, which needs the helm, top, robe and gloves. */
+  /** Returns the void set worn, which needs the helm, top, robe and gloves. It's elite with both elite pieces. */
   get voidSet(): VoidSet {
-    const has = (slot: EquipmentSlot, kind: GearKind) => this.worn.get(slot)?.kind === kind;
-    const body = has("body", "elite-void-top") && has("legs", "elite-void-robe") && has("hands", "void-knight-gloves");
+    const has = (slot: EquipmentSlot, ...kinds: GearKind[]) => kinds.some((kind) => this.worn.get(slot)?.kind === kind);
+    const elite = has("body", "elite-void-top") && has("legs", "elite-void-robe");
+    const top = has("body", "elite-void-top", "void-knight-top");
+    const body = top && has("legs", "elite-void-robe", "void-knight-robe") && has("hands", "void-knight-gloves");
     const helm = this.worn.get("head")?.kind;
-    return body && helm !== undefined ? (VOID_HELMS[helm] ?? null) : null;
+    const style = body && helm !== undefined ? VOID_HELMS[helm] : undefined;
+    return style === undefined ? null : { style, elite };
   }
 
   /**

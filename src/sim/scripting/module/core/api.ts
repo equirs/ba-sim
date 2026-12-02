@@ -320,6 +320,8 @@ export interface PlayerView {
    * ```
    */
   count(kind: ItemKind): number;
+  /** Returns whether the player wears the item. */
+  wears(kind: ItemKind): boolean;
   /**
    * Returns whether the player has what the stall needs: its item carried or worn, or an emote that needs none (the Uri
    * transform).

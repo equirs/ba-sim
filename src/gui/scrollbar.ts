@@ -1,7 +1,9 @@
 import type { GuiCanvas } from "./gui-canvas";
 import type { SCROLLBAR_SPRITES } from "./sprites";
 
-const WIDTH = 16;
+/** The width of the scrollbar, and the height of each arrow. */
+export const SCROLLBAR_WIDTH = 16;
+const WIDTH = SCROLLBAR_WIDTH;
 const THUMB_END = 5;
 
 export interface ScrollbarStyle {
@@ -20,14 +22,20 @@ export interface ScrollbarPlace {
   readonly position: number;
 }
 
+/** Returns the thumb's top and height, sized to the part shown and placed by the position along the track. */
+export function scrollbarThumb({ y, height, scrollHeight, position }: ScrollbarPlace): { y: number; height: number } {
+  const track = height - 2 * WIDTH;
+  const thumb = Math.max(2 * THUMB_END, Math.floor((height * track) / scrollHeight));
+  return { y: y + WIDTH + Math.floor((track - thumb) * position), height: thumb };
+}
+
 /** Draws a vertical scrollbar: arrows at the ends, and a thumb with rounded ends sized to the part shown. */
 export function drawScrollbar({ ctx, assets }: GuiCanvas, style: ScrollbarStyle, place: ScrollbarPlace): void {
   const sprite = (id: number) => assets.sprites.get(id)!;
   const { parts } = style;
-  const { x, y, height, scrollHeight, position } = place;
+  const { x, y, height } = place;
   const track = height - 2 * WIDTH;
-  const thumb = Math.max(2 * THUMB_END, Math.floor((height * track) / scrollHeight));
-  const thumbY = y + WIDTH + Math.floor((track - thumb) * position);
+  const { y: thumbY, height: thumb } = scrollbarThumb(place);
   ctx.globalAlpha = style.partAlpha;
   tileDown(ctx, sprite(parts.track), x, [y + WIDTH, y + WIDTH + track]);
   tileDown(ctx, sprite(parts.thumbMiddle), x, [thumbY + THUMB_END, thumbY + thumb - THUMB_END]);

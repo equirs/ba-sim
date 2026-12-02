@@ -69,7 +69,7 @@ describe("the collector converter", () => {
   });
 
   it("refuses other roles", () => {
-    const { game, input, player } = nextToConverter(true, "attacker");
+    const { game, input, player } = nextToConverter(true, "healer");
     input.push(CONVERT);
     game.tick();
     game.tick();

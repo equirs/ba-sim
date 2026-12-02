@@ -1,5 +1,6 @@
 import type { Equipment } from "../../sim/combat/equipment";
 import type { GearKind, StallShield } from "../../sim/items";
+import { CAPE_STALLS } from "../../sim/stall-items";
 import type { ModelLoader } from "./cache-models";
 import { LazyModels, type GearModel, type LoadState } from "./lazy-models";
 
@@ -9,6 +10,8 @@ const HELMS: Readonly<Record<string, string>> = { "void-ranger-helm": "ranger", 
 // the capes the cache export has, by the name in its files
 const CAPES: Readonly<Partial<Record<GearKind, string>>> = {
   "infernal-max-cape": "infernal-max",
+  "fire-max-cape": "fire-max",
+  "dizanas-max-cape": "dizana-max",
   "achievement-cape": "achievement",
   "cooking-cape": "cooking",
   "smithing-cape": "smithing",
@@ -16,7 +19,12 @@ const CAPES: Readonly<Partial<Record<GearKind, string>>> = {
   "strength-cape": "strength",
   "herblore-cape": "herblore",
   "ranging-cape": "ranging",
+  "magic-cape": "magic",
+  "avas-assembler": "avas-assembler",
 };
+
+// the max cape variants share the max cape's emote graphic, which the export names after the infernal max cape
+const CAPE_GRAPHICS: Readonly<Record<string, string>> = { "fire-max": "infernal-max", "dizana-max": "infernal-max" };
 
 // the bodies the cache export has without a weapon, by the name in its files. The Book of Egg's is also its preach body
 const SHIELDS: Readonly<Partial<Record<GearKind, string>>> = {
@@ -35,6 +43,9 @@ const SHIELD_GRAPHICS: Readonly<Record<StallShield, string>> = {
 const NECKS: Readonly<Partial<Record<GearKind, string>>> = {
   "amulet-of-rancour": "rancour",
   "necklace-of-rupture": "rupture",
+  "amulet-of-torture": "torture",
+  "necklace-of-anguish": "anguish",
+  "amulet-of-fury": "fury",
 };
 
 /**
@@ -56,7 +67,7 @@ export class AttackerLoadouts {
     if (helm === null || body === null) {
       return null;
     }
-    if (capeName(equipment) !== null) {
+    if (emoteCapeName(equipment) !== null) {
       // so the emote shows from its first tick
       this.emoteFor(equipment);
       this.graphicFor(equipment);
@@ -73,7 +84,7 @@ export class AttackerLoadouts {
   /** Returns the model of the worn helm, neck and cape playing the cape's emote. */
   emoteFor(equipment: Equipment): LoadState<GearModel> {
     const helm = helmName(equipment);
-    const cape = capeName(equipment);
+    const cape = emoteCapeName(equipment);
     const neck = neckName(equipment);
     const worn = neck === null ? helm : `${helm}-${neck}`;
     return helm === null || cape === null ? null : this.model([`cape-emote-${worn}-${cape}`]);
@@ -81,8 +92,8 @@ export class AttackerLoadouts {
 
   /** Returns the worn cape's emote graphic. */
   graphicFor(equipment: Equipment): LoadState<GearModel> {
-    const cape = capeName(equipment);
-    return cape === null ? null : this.model([`cape-graphic-${cape}`]);
+    const cape = emoteCapeName(equipment);
+    return cape === null ? null : this.model([`cape-graphic-${CAPE_GRAPHICS[cape] ?? cape}`]);
   }
 
   /** Returns the graphic the shield's Wield shows. */
@@ -122,6 +133,12 @@ function bodyName(equipment: Equipment): string | null {
 function capeName(equipment: Equipment): string | null {
   const cape = equipment.get("cape");
   return (cape === null ? undefined : CAPES[cape.kind]) ?? null;
+}
+
+// the worn cape's name if it has a Skill Cape emote
+function emoteCapeName(equipment: Equipment): string | null {
+  const cape = equipment.get("cape");
+  return cape !== null && CAPE_STALLS[cape.kind] !== undefined ? capeName(equipment) : null;
 }
 
 function neckName(equipment: Equipment): string | null {

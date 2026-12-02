@@ -61,6 +61,24 @@ describe("attacker loadouts", () => {
     ]);
   });
 
+  it("load the max cape's emote graphic for each max cape", async () => {
+    const { loadouts, loads } = loaded();
+    loadouts.graphicFor(worn("fire-max-cape"));
+    loadouts.graphicFor(worn("dizanas-max-cape"));
+    loadouts.graphicFor(worn("magic-cape"));
+    await Promise.resolve();
+    expect(loads).toEqual([["cape-graphic-infernal-max"], ["cape-graphic-magic"]]);
+  });
+
+  it("load no emote for a cape without one", async () => {
+    const { loadouts, loads } = loaded();
+    const equipment = worn("void-ranger-helm", "dark-bow", "avas-assembler", "amulet-of-fury");
+    loadouts.modelFor(equipment);
+    await Promise.resolve();
+    expect(loadouts.emoteFor(equipment)).toBeNull();
+    expect(loads).toEqual([["attacker-dark-bow", "head-ranger-fury", "cape-avas-assembler", "neck-fury"]]);
+  });
+
   it("have none for gear the export lacks", async () => {
     const { loadouts } = loaded();
     const equipment = worn("void-ranger-helm", "scorching-bow");

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { Clicks } from "../../clicks";
 import { Player } from "../../../player";
 import { tile } from "../../../tile";
-import type { AttackStyle, PlayerApi, WeaponKind } from "../core/api";
+import type { AttackStyle, ItemKind, PlayerApi, WeaponKind } from "../core/api";
+import { addStartingItems } from "../../../starting-items";
+import { defaultLoadout, type LoadoutSeat } from "../../../attacker-loadout";
 import { clawsBefore, switchTo, switchToBlowpipe } from "./fighting";
 
 // an attacker wearing the weapon, with the claws on the style button given, who heard aggressive
@@ -13,15 +15,33 @@ function attacker(weapon: WeaponKind, clawButton: number): PlayerApi {
   player.equipment.wear(weapon);
   return {
     clicks: new Clicks(player),
-    me: { styleFor: (kind: WeaponKind | null) => player.styleFor(kind) },
+    me: {
+      styleFor: (kind: WeaponKind | null) => player.styleFor(kind),
+      wears: (kind: ItemKind) => player.equipment.wears(kind),
+    },
     heard: "aggressive" satisfies AttackStyle,
   } as unknown as PlayerApi;
+}
+
+// the items the seat's default loadout wields for the claws
+function clawSwitch(seat: LoadoutSeat): unknown[] {
+  const player = new Player(tile(0, 0));
+  addStartingItems(player, "attacker", defaultLoadout(seat));
+  const me = { styleFor: () => 1, wears: (kind: ItemKind) => player.equipment.wears(kind) };
+  const commands = switchTo({ clicks: new Clicks(player), me } as unknown as PlayerApi, "claws", null);
+  return commands.flatMap((command) => (command.type === "wield" ? [player.inventory.slots[command.slot]] : []));
 }
 
 const styleClicks = (commands: readonly { readonly type: string }[]) =>
   commands.filter(({ type }) => type === "attack-style");
 
 describe("weapon switches", () => {
+  it("swap the cape and ring too for the 2nd attacker, but leave the main's worn ones alone", () => {
+    const melee = ["dragon-claws", "void-melee-helm", "amulet-of-rancour", "infernal-max-cape", "ultor-ring"];
+    expect(clawSwitch("second")).toEqual(melee);
+    expect(clawSwitch("main")).toEqual(melee.slice(0, 3));
+  });
+
   it("skip the style click when the weapon is already on the style", () => {
     expect(styleClicks(switchTo(attacker("dragon-claws", 1), "claws"))).toEqual([]);
   });

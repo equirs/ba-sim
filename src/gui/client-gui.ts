@@ -164,9 +164,10 @@ export class ClientGui {
     this.tabs.show(tab);
   }
 
-  /** Scrolls the minimap or list under the point by wheel notches, and returns whether there was one. */
+  /** Scrolls the loadout list, minimap or emotes under the point by wheel notches, and returns whether there was one. */
   scroll(point: Point, notches: number): boolean {
-    if (this.minimap.scroll(this.size(), point, notches)) {
+    const list = this.loadout?.window.scroll(this.size(), this.display.clientLayout, point, notches) === true;
+    if (list || this.minimap.scroll(this.size(), point, notches)) {
       return true;
     }
     if (this.openTab() !== "emotes" || !inEmotesTab(this.panel().content, point)) {

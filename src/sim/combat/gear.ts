@@ -43,10 +43,12 @@ interface GearStats {
 
 const ARROW: GearStats = { slot: "ammo", bonuses: { ranged: 46, rangedStrength: 125 } };
 const MELEE_ALL = (bonus: number) => ({ stab: bonus, slash: bonus, crush: bonus });
+// Dizana's quiver's passive, which its max cape keeps, for arrows shot from the ammo slot (wiki)
+const DIZANA_ARROW_BONUSES: Partial<Bonuses> = { ranged: 10, rangedStrength: 1 };
 // every skillcape has +9 to each defence and no attack bonuses
 const SKILLCAPE: GearStats = { slot: "cape", defence: { crush: 9, ranged: 9 } };
 
-// from the OSRS Wiki's infoboxes
+// from the OSRS Wiki's infoboxes, without prayer bonuses
 export const GEAR: Record<GearKind, GearStats> = {
   "3rd-age-bow": { slot: "weapon", twoHanded: true, bonuses: { ranged: 80 } },
   "venator-bow": { slot: "weapon", twoHanded: true, bonuses: { ranged: 90, rangedStrength: 25 } },
@@ -64,21 +66,47 @@ export const GEAR: Record<GearKind, GearStats> = {
   "void-melee-helm": { slot: "head", defence: { crush: 6, ranged: 6 } },
   "elite-void-top": { slot: "body", defence: { crush: 45, ranged: 45 } },
   "elite-void-robe": { slot: "legs", defence: { crush: 30, ranged: 30 } },
+  "void-knight-top": { slot: "body", defence: { crush: 45, ranged: 45 } },
+  "void-knight-robe": { slot: "legs", defence: { crush: 30, ranged: 30 } },
   "void-knight-gloves": { slot: "hands", defence: { crush: 6, ranged: 6 } },
+  "ferocious-gloves": { slot: "hands", bonuses: { ...MELEE_ALL(16), ranged: -16, strength: 14 } },
   "amulet-of-rancour": { slot: "neck", bonuses: { ...MELEE_ALL(25), ranged: -8, strength: 12 } },
-  // its +3 prayer isn't modeled
   "necklace-of-rupture": { slot: "neck", bonuses: { ranged: 20, rangedStrength: 8 } },
+  "amulet-of-torture": { slot: "neck", bonuses: { ...MELEE_ALL(15), strength: 10 } },
+  "necklace-of-anguish": { slot: "neck", bonuses: { ranged: 15, rangedStrength: 5 } },
+  "amulet-of-fury": {
+    slot: "neck",
+    bonuses: { ...MELEE_ALL(10), ranged: 10, strength: 8 },
+    defence: { crush: 15, ranged: 15 },
+  },
   "infernal-max-cape": {
     slot: "cape",
     bonuses: { ...MELEE_ALL(4), ranged: 1, strength: 8 },
     defence: { crush: 12, ranged: 12 },
   },
+  "fire-max-cape": {
+    slot: "cape",
+    bonuses: { ...MELEE_ALL(1), ranged: 1, strength: 4 },
+    defence: { crush: 11, ranged: 11 },
+  },
+  "dizanas-max-cape": { slot: "cape", bonuses: { ranged: 18, rangedStrength: 3 } },
+  "avas-assembler": { slot: "cape", bonuses: { ranged: 8, rangedStrength: 2 }, defence: { crush: 1, ranged: 2 } },
   "avernic-treads-max": {
     slot: "feet",
     bonuses: { ...MELEE_ALL(5), ranged: 15, strength: 6, rangedStrength: 3 },
     defence: { crush: 25, ranged: 10 },
   },
+  "primordial-boots": {
+    slot: "feet",
+    bonuses: { ...MELEE_ALL(2), ranged: -1, strength: 5 },
+    defence: { crush: 22, ranged: 0 },
+  },
+  "pegasian-boots": { slot: "feet", bonuses: { ranged: 12, rangedStrength: 1 }, defence: { crush: 5, ranged: 5 } },
+  "dragon-boots": { slot: "feet", bonuses: { ranged: -1, strength: 4 }, defence: { crush: 18, ranged: 0 } },
+  "ranger-boots": { slot: "feet", bonuses: { ranged: 8 }, defence: { crush: 4, ranged: 0 } },
   "ultor-ring": { slot: "ring", bonuses: { strength: 12 } },
+  "venator-ring": { slot: "ring", bonuses: { ranged: 10, rangedStrength: 2 } },
+  "archers-ring-i": { slot: "ring", bonuses: { ranged: 8 }, defence: { crush: 0, ranged: 8 } },
   "achievement-cape": SKILLCAPE,
   "cooking-cape": SKILLCAPE,
   "smithing-cape": SKILLCAPE,
@@ -86,6 +114,7 @@ export const GEAR: Record<GearKind, GearStats> = {
   "strength-cape": SKILLCAPE,
   "herblore-cape": SKILLCAPE,
   "ranging-cape": SKILLCAPE,
+  "magic-cape": SKILLCAPE,
   // both give only magic defence
   "mind-shield": { slot: "shield" },
   "elemental-shield": { slot: "shield" },
@@ -120,12 +149,18 @@ export function sumDefence(gear: readonly GearKind[]): DefenceBonuses {
   );
 }
 
-/** Returns the bonuses summed over the gear. */
-export function sumBonuses(gear: readonly GearKind[]): Bonuses {
+/** Returns the bonuses summed over the gear, with Dizana's arrow bonuses when the player shoots arrows. */
+export function sumBonuses(gear: readonly GearKind[], shootsArrows = false): Bonuses {
   const sum = { ...NO_BONUSES };
-  for (const kind of gear) {
-    for (const [name, value] of Object.entries(GEAR[kind].bonuses ?? {}) as [keyof Bonuses, number][]) {
+  const add = (bonuses: Partial<Bonuses>) => {
+    for (const [name, value] of Object.entries(bonuses) as [keyof Bonuses, number][]) {
       sum[name] += value;
+    }
+  };
+  for (const kind of gear) {
+    add(GEAR[kind].bonuses ?? {});
+    if (shootsArrows && kind === "dizanas-max-cape") {
+      add(DIZANA_ARROW_BONUSES);
     }
   }
   return sum;

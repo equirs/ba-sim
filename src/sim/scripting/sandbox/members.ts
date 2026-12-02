@@ -107,6 +107,7 @@ export const PLAYER_MEMBERS = {
   "me.inCombat": "get",
   "me.xpDrops": "get",
   "me.count": "read",
+  "me.wears": "read",
   "me.canStall": "read",
   "me.styleFor": "read",
   "clicks.walk": "read",

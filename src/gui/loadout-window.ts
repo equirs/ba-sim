@@ -9,22 +9,25 @@ import type { MenuOption } from "../ui/menu-options";
 import { drawStoneButton } from "./equipment-tab";
 import { itemIcon } from "./gui-assets";
 import type { GuiCanvas, Size } from "./gui-canvas";
+import { ICON, inRect, LoadoutList } from "./loadout-list";
 import type { Rect } from "./side-panel-layout";
+import { CLOSE_BUTTON_SPRITES } from "./sprites";
 import { mainModalOrigin } from "./viewport";
 
 /** What the loadout window's buttons do. */
-export type LoadoutButton = "save" | "reset" | "cancel";
+export type LoadoutButton = "save" | "reset" | "close";
 
-// the window in the main modal slot, its item list, and its buttons along the bottom
+// the window in the main modal slot, and its buttons along the bottom
 const BOX: Rect = { x: 16, y: 16, width: 480, height: 302 };
-const LIST = { x: 31, y: 48, columns: 10, pitchX: 46, pitchY: 40 };
-const ICON: Size = { width: 36, height: 32 };
-const HINT_Y = 230;
-const BUTTONS: readonly { readonly name: LoadoutButton; readonly label: string; readonly rect: Rect }[] = [
-  { name: "save", label: "Save", rect: { x: 106, y: 262, width: 90, height: 36 } },
-  { name: "reset", label: "Reset", rect: { x: 211, y: 262, width: 90, height: 36 } },
-  { name: "cancel", label: "Cancel", rect: { x: 316, y: 262, width: 90, height: 36 } },
+const HINT_Y = 264;
+const BUTTONS: readonly { readonly name: LoadoutButton; readonly rect: Rect }[] = [
+  { name: "save", rect: { x: 158, y: 276, width: 90, height: 26 } },
+  { name: "reset", rect: { x: 263, y: 276, width: 90, height: 26 } },
 ];
+// the client's square close button, as the stone tablet's, in the top-right corner
+const CLOSE: Rect = { x: BOX.x + BOX.width - 30, y: BOX.y + 4, width: 26, height: 23 };
+const CLOSE_SPRITES = CLOSE_BUTTON_SPRITES.tablet;
+const LABELS: Readonly<Record<LoadoutButton, string>> = { save: "Save", reset: "Reset", close: "Close" };
 const COLORS = { background: "rgba(62, 53, 41, 0.92)", border: "#000000", title: "#ff981f", text: "#ffffff" };
 // a press moves this far before it drags, as in the client
 const DRAG_DISTANCE = 5;
@@ -45,8 +48,13 @@ export class LoadoutWindow {
   private press: Press | null = null;
   private previewOf: AttackerLoadout | null = null;
   private preview: Player | null = null;
+  private readonly list: LoadoutList;
+  // the main modal slot's corner at the last scrollbar press, which places a dragged thumb
+  private origin: Point = { x: 0, y: 0 };
 
-  constructor(readonly editor: LoadoutEditor) {}
+  constructor(readonly editor: LoadoutEditor) {
+    this.list = new LoadoutList(editor.items);
+  }
 
   /** A player dressed in the loadout, whose inventory and equipment the tabs show. */
   get player(): Player {
@@ -73,19 +81,36 @@ export class LoadoutWindow {
     return inRect(local(view, layout, point), BOX);
   }
 
+  /** Scrolls the item list by wheel notches if the window covers the point, and returns whether it does. */
+  scroll(view: Size, layout: ClientLayout, point: Point, notches: number): boolean {
+    const over = this.covers(view, layout, point);
+    if (over) {
+      this.list.scroll(notches);
+    }
+    return over;
+  }
+
+  /** Presses the list's scrollbar at the point, if it covers it, and returns whether it does. */
+  pressScrollbar(view: Size, layout: ClientLayout, point: Point): boolean {
+    this.origin = mainModalOrigin(view, layout);
+    return this.list.pressScrollbar(local(view, layout, point));
+  }
+
   /** Starts holding the item at the place, if there is one. */
   pressAt(place: LoadoutPlace | null, point: Point): void {
     this.press = place !== null && this.editor.itemAt(place) !== null ? { place, from: point, at: point } : null;
   }
 
   movePointer(point: Point): void {
+    this.list.dragThumb({ x: point.x - this.origin.x, y: point.y - this.origin.y });
     if (this.press !== null) {
       this.press.at = point;
     }
   }
 
-  /** Drops the held item on the place, or clicks it if the pointer barely moved. */
+  /** Drops the held item on the place, or clicks it if the pointer barely moved. Lets go of the scrollbar's thumb. */
   release(place: LoadoutPlace | null): void {
+    this.list.releaseThumb();
     const press = this.press;
     this.press = null;
     if (press === null) {
@@ -101,13 +126,14 @@ export class LoadoutWindow {
   /** Returns the list item or button under the point. */
   partAt(view: Size, layout: ClientLayout, point: Point): LoadoutPlace | LoadoutButton | null {
     const at = local(view, layout, point);
+    if (inRect(at, CLOSE)) {
+      return "close";
+    }
     const button = BUTTONS.find(({ rect }) => inRect(at, rect));
     if (button !== undefined) {
       return button.name;
     }
-    const index = this.editor.items.findIndex((_, i) => inRect(at, { ...cell(i), ...ICON }));
-    const item = this.editor.items[index];
-    return inRect(at, BOX) ? { kind: "list", item: item ?? null } : null;
+    return inRect(at, BOX) ? { kind: "list", item: this.list.itemAt(at) } : null;
   }
 
   /** Returns the hover option for a part of the window or a held place in the tabs. */
@@ -116,7 +142,7 @@ export class LoadoutWindow {
       return [];
     }
     if (typeof part === "string") {
-      return [{ action: BUTTONS.find(({ name }) => name === part)!.label, target: null, command: null }];
+      return [{ action: LABELS[part], target: null, command: null }];
     }
     const item = this.editor.itemAt(part);
     if (item === null) {
@@ -138,22 +164,22 @@ export class LoadoutWindow {
     const title = TITLES[this.editor.seat];
     const bold = assets.fonts.bold12;
     bold.draw(ctx, [{ text: title, color: COLORS.title }], { x: centered(box, bold.width(title)), y: box.y + 20 });
-    this.editor.items.forEach((item, i) => {
-      const corner = cell(i);
-      ctx.drawImage(itemIcon(assets, item, 1), origin.x + corner.x, origin.y + corner.y);
-    });
+    this.list.draw(canvas, origin);
     const hint = "Drag items into the inventory or equipment, and out of them to remove them.";
     const plain = assets.fonts.plain12;
     plain.draw(ctx, [{ text: hint, color: COLORS.text }], {
       x: centered(box, plain.width(hint)),
       y: origin.y + HINT_Y,
     });
-    for (const { label, rect } of BUTTONS) {
+    for (const { name, rect } of BUTTONS) {
       const at = { ...rect, x: origin.x + rect.x, y: origin.y + rect.y };
       drawStoneButton(canvas, at);
       const y = at.y + Math.trunc((rect.height + plain.ascent) / 2) - 1;
-      plain.draw(ctx, [{ text: label, color: COLORS.title }], { x: centered(at, plain.width(label)), y });
+      plain.draw(ctx, [{ text: LABELS[name], color: COLORS.title }], { x: centered(at, plain.width(LABELS[name])), y });
     }
+    const lit = pointer !== null && inRect(local(view, layout, pointer), CLOSE);
+    const close = assets.sprites.get(lit ? CLOSE_SPRITES.lit : CLOSE_SPRITES.off)!;
+    ctx.drawImage(close, origin.x + CLOSE.x, origin.y + CLOSE.y);
     this.drawHeld(canvas, pointer);
   }
 
@@ -186,20 +212,9 @@ function dragging({ from, at }: Press): boolean {
   return Math.abs(at.x - from.x) >= DRAG_DISTANCE || Math.abs(at.y - from.y) >= DRAG_DISTANCE;
 }
 
-function cell(index: number): Point {
-  return {
-    x: LIST.x + (index % LIST.columns) * LIST.pitchX,
-    y: LIST.y + Math.floor(index / LIST.columns) * LIST.pitchY,
-  };
-}
-
 function local(view: Size, layout: ClientLayout, point: Point): Point {
   const origin = mainModalOrigin(view, layout);
   return { x: point.x - origin.x, y: point.y - origin.y };
-}
-
-function inRect(point: Point, { x, y, width, height }: Rect): boolean {
-  return point.x >= x && point.y >= y && point.x < x + width && point.y < y + height;
 }
 
 function centered({ x, width }: Rect, textWidth: number): number {

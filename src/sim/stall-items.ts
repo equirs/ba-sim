@@ -23,7 +23,7 @@ export const SHIELD_STALLS: Readonly<Record<StallShield, StallName>> = {
   "elemental-shield": "elemental-shield",
 };
 
-/** The stall each cape's Skill Cape emote plays. The infernal max cape plays the max cape's. */
+/** The stall each cape's Skill Cape emote plays. Max cape variants play the max cape's. */
 export const CAPE_STALLS: Readonly<Partial<Record<GearKind, StallName>>> = {
   "achievement-cape": "achievement-cape",
   "cooking-cape": "cooking-cape",
@@ -32,7 +32,10 @@ export const CAPE_STALLS: Readonly<Partial<Record<GearKind, StallName>>> = {
   "strength-cape": "strength-cape",
   "herblore-cape": "herblore-cape",
   "ranging-cape": "ranged-cape",
+  "magic-cape": "magic-cape",
   "infernal-max-cape": "max-cape",
+  "fire-max-cape": "max-cape",
+  "dizanas-max-cape": "max-cape",
 };
 
 export const NO_SKILLCAPE = "You need to be wearing a skillcape in order to perform that emote.";

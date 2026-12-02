@@ -188,6 +188,19 @@ describe("stall items", () => {
     expect(stallClicks(player, clicks, "mind-shield")).toBeNull();
   });
 
+  it("play the max cape's emote with any max cape, wearing a carried one first", () => {
+    const { player, slot } = main();
+    const clicks = new Clicks(player);
+    player.equipment.wear("fire-max-cape");
+    expect(stallClicks(player, clicks, "max-cape")).toEqual([{ type: "cape-emote" }]);
+    player.equipment.wear("herblore-cape");
+    player.inventory.put(player.inventory.slots.indexOf(null), "dizanas-max-cape");
+    expect(stallClicks(player, clicks, "max-cape")).toEqual([
+      { type: "wield", slot: slot("dizanas-max-cape") },
+      { type: "cape-emote" },
+    ]);
+  });
+
   it("wear the Book of Egg as a shield without stalling, which sends the bow to its slot", () => {
     const { player, slot, stallFrom } = main();
     const book = slot("book-of-egg");

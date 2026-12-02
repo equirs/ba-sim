@@ -31,8 +31,11 @@ export class LoadoutSession {
     return this.window.optionsAt(this.partAt(point, at));
   }
 
-  /** Presses a button, or starts holding the item at the point. */
+  /** Presses the scrollbar or a button, or starts holding the item at the point. */
   press(point: Point, at: LoadoutView): boolean {
+    if (this.window.pressScrollbar(at.view, at.layout, point)) {
+      return true;
+    }
     const part = this.partAt(point, at);
     if (typeof part === "string") {
       this.act(part);

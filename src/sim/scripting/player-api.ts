@@ -18,7 +18,8 @@ import { Clicks } from "./clicks";
 import { stallCapeWield, stallClicks } from "./stall-clicks";
 import type { LineWait } from "./line-trace";
 import { markChange, type MarkChange } from "./script-marks";
-import { GameView, PlayerView, type TeamMember } from "./game-view";
+import { GameView, type TeamMember } from "./game-view";
+import { PlayerView } from "./player-view";
 import type { PenanceViews } from "./penance-views";
 
 export interface ScriptNote {

@@ -41,8 +41,9 @@ const WEAPONS: Record<Loadout, WeaponKind> = {
 
 /**
  * What a player fights a fighter or ranger with: claws with the melee helm and amulet, claws alone (a quick switch for a
- * spec), or a bow with the called arrows, the ranged helm and necklace. The venator bow's arrows bounce to npcs next to
- * the target, and the dark bow fires two.
+ * spec), or a bow with the called arrows, the ranged helm and necklace. A player who swaps their cape and ring too (e.g.
+ * the 2nd attacker's 5-way switch) also swaps those. The venator bow's arrows bounce to npcs next to the target, and the
+ * dark bow fires two.
  */
 export type Loadout = "claws" | "claws-only" | "bow" | "venator" | "dark-bow";
 
@@ -88,8 +89,21 @@ export interface FightPlan {
   readonly lures?: SpecLures;
 }
 
+// the melee and ranged piece of each slot the 5-way switch swaps beyond the helm and neck
+const SWAPPED_PIECES: readonly (readonly [melee: ItemKind, ranged: ItemKind])[] = [
+  ["infernal-max-cape", "dizanas-max-cape"],
+  ["ultor-ring", "venator-ring"],
+];
+
 function wieldAll(a: PlayerApi, ...kinds: ItemKind[]): Command[] {
   return kinds.flatMap((kind) => a.clicks.wield(kind));
+}
+
+// the pieces for the style whose counterparts are worn, which leaves alone e.g. a main's worn skillcape
+function swappedPieces(a: PlayerApi, style: "melee" | "ranged"): ItemKind[] {
+  return SWAPPED_PIECES.filter(([melee, ranged]) => a.me.wears(style === "melee" ? ranged : melee)).map(
+    ([melee, ranged]) => (style === "melee" ? melee : ranged),
+  );
 }
 
 /**
@@ -98,12 +112,14 @@ function wieldAll(a: PlayerApi, ...kinds: ItemKind[]): Command[] {
  */
 export function switchTo(a: PlayerApi, loadout: Loadout, call: AttackStyle | null = heardStyle(a)): Command[] {
   if (loadout === "claws" || loadout === "claws-only") {
-    const melee: ItemKind[] = loadout === "claws" ? ["void-melee-helm", "amulet-of-rancour"] : [];
+    const melee: ItemKind[] =
+      loadout === "claws" ? ["void-melee-helm", "amulet-of-rancour", ...swappedPieces(a, "melee")] : [];
     const gear = wieldAll(a, "dragon-claws", ...melee);
     return [...gear, ...(call === null ? [] : pickStyle(a, "dragon-claws", CLAW_BUTTONS[call]))];
   }
   const arrows = call === null ? [] : [arrowsFor(call)];
-  const gear = wieldAll(a, WEAPONS[loadout], "void-ranger-helm", "necklace-of-rupture", ...arrows);
+  const ranged: ItemKind[] = ["void-ranger-helm", "necklace-of-rupture", ...swappedPieces(a, "ranged")];
+  const gear = wieldAll(a, WEAPONS[loadout], ...ranged, ...arrows);
   return [...gear, ...pickStyle(a, WEAPONS[loadout], RAPID)];
 }
 
