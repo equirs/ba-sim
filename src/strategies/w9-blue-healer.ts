@@ -8,6 +8,7 @@ import {
   type ScriptSteps,
 } from "ba-sim";
 import {
+  BAD_BLUE,
   badBlue,
   deadlinePassed,
   feedNear,
@@ -15,6 +16,7 @@ import {
   foodsOwed,
   healerNear,
   landAtOrAfter,
+  NO_BLUE,
   playBadBlue,
   stopWhen,
   destroyOtherFood,
@@ -95,6 +97,20 @@ export default healerScript({
   name: "W9 blue healer",
   role: "healer",
   waves: [9],
+  codes: [
+    {
+      text: "W9 alch 2x (42)\n9(27) 1 2 3 1/0\n0 1(33) 1(36) 1(42) 0/1 1 1\n4x left click restock\n+0 0 0 0 5[66] 6[66] 8[72]",
+      end: 75.0,
+      // the collector's call once neither of the first two egg calls is blue, or the blue makes no zombie
+      swaps: [
+        {
+          text: "W9 alch 2x (42 66)\n9(27) 1 2 3 1/0\n0 2(36) 1(36) 1(48)/0 0/1 1 1\n4x left click restock\n0 0 0 0/1[63] 2[63]/3[72] 4[72] 5[72]",
+          chat: [NO_BLUE, BAD_BLUE],
+          end: 87.0,
+        },
+      ],
+    },
+  ],
   *run(h) {
     h.keepCalling();
     // counts the healers' hitsplats from the start, as a healer player does

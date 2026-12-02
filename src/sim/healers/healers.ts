@@ -1,8 +1,23 @@
 import type { Game } from "../game";
+import type { Player } from "../player";
 import { waveStamp } from "../schedule";
 import type { HealerCounts } from "../waves";
 import { Healer } from "./healer";
 import { DEATH_ANIMATION_TICKS, deathAnimationTick } from "../npc-death";
+
+/** A food a healer ate, by the healer's spawn order and the call's index. */
+export interface HealerFood {
+  readonly healer: number;
+  readonly tick: number;
+  readonly call: number;
+}
+
+/** A healer's spray on a player, by the healer's spawn order. */
+export interface PlayerSpray {
+  readonly healer: number;
+  readonly player: Player;
+  readonly tick: number;
+}
 
 /** The wave's penance healers, with the spawn cap and the kill count. */
 export class Healers {
@@ -12,6 +27,10 @@ export class Healers {
   killed = 0;
   /** The tick the last healer died. */
   allDeadTick: number | null = null;
+  /** Every food the healers ate, in order. */
+  readonly foods: HealerFood[] = [];
+  /** Every spray on a player, in order. */
+  readonly playerSprays: PlayerSpray[] = [];
   private spawned = 0;
   private readonly deaths = new Map<number, number>();
 
@@ -39,6 +58,12 @@ export class Healers {
     this.spawned++;
     this.list.push(new Healer(this.spawned, game.layout.healerSpawn, this.counts.hitpoints, game.ticks));
     this.alive++;
+  }
+
+  /** Feeds the healer the called food, and logs it under the current call. */
+  feed(game: Game, healer: Healer): void {
+    healer.eatFood(game.ticks);
+    this.foods.push({ healer: healer.id, tick: game.ticks, call: game.callStarts.length - 1 });
   }
 
   /** Kills the healer, whose death took effect on the tick given (e.g. a tick back for an overkill). */

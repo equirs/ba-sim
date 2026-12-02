@@ -39,6 +39,7 @@ const DISPLAY_TOGGLES = {
   "poison-counts": "showPoisonCounts",
   "healer-death-times": "showHealerDeathTimes",
   "healer-menu-info": "showHealerMenuInfo",
+  "healer-codes": "showHealerCodes",
   "plugin-path-markers": "showPathMarkers",
   "damaged-traps": "outlineDamagedTraps",
   "message-times": "showMessageTimes",
@@ -190,7 +191,7 @@ function bindRestart(
 // the display options set by a field's value rather than a checkbox. A switched-off plugin's fields, or a blank number,
 // give the default.
 function displayFields(root: HTMLElement): {
-  readonly inputs: readonly (HTMLInputElement | HTMLSelectElement)[];
+  readonly inputs: readonly (HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)[];
   readonly sync: (display: DisplayOptions) => void;
 } {
   const losColor = required<HTMLInputElement>(root, "[data-setting=los-color]");
@@ -205,10 +206,11 @@ function displayFields(root: HTMLElement): {
   const menuAlpha = required<HTMLInputElement>(root, "[data-setting=menu-alpha]");
   const dragDelay = required<HTMLInputElement>(root, "[data-setting=drag-delay]");
   const ping = required<HTMLInputElement>(root, "[data-setting=ping]");
+  const healerCode = required<HTMLTextAreaElement>(root, "[data-setting=healer-code]");
   return {
     inputs: [
       ...[losColor, clientLayout, npcAttackOptions, healerLabel, chunkLines, showOrbs, hitpointsStyle],
-      ...[cameraSpeed, zoomSpeed, menuAlpha, dragDelay, ping],
+      ...[cameraSpeed, zoomSpeed, menuAlpha, dragDelay, ping, healerCode],
     ],
     sync: (display) => {
       display.losColor = losColor.value;
@@ -223,6 +225,7 @@ function displayFields(root: HTMLElement): {
       display.menuAlpha = Math.min(Math.max(numberSetting(menuAlpha, OPAQUE), 0), OPAQUE);
       display.dragDelay = Math.max(numberSetting(dragDelay, DEFAULT_DRAG_DELAY), 0);
       display.ping = Math.min(Math.max(numberSetting(ping, DEFAULT_PING), 0), MAX_PING);
+      display.healerCodeText = healerCode.value;
     },
   };
 }

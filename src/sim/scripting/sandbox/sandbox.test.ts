@@ -155,10 +155,20 @@ describe("sandbox", () => {
   });
 
   it("reads whether a defender script uses the jogre bones kit", () => {
-    const kit = defenderOnly("yield* d.wait();").replace('waves: [1],', "waves: [1], bonesKit: true,");
+    const kit = defenderOnly("yield* d.wait();").replace("waves: [1],", "waves: [1], bonesKit: true,");
     expect(sandbox.script(kit)).toMatchObject({ bonesKit: true });
     expect(sandbox.script(defenderOnly("yield* d.wait();"))).not.toHaveProperty("bonesKit");
     expect(() => sandbox.script(kit.replace("bonesKit: true", 'bonesKit: "yes"'))).toThrow(/bonesKit/);
+  });
+
+  it("reads a script's healer codes, and refuses a swap without a spray or an egg", () => {
+    const swap = '{ text: "2(14) 2(15) 4", firstEgg: "green-egg" }';
+    const codes = defenderOnly("yield* d.wait();").replace(
+      "waves: [1],",
+      `waves: [1], codes: [{ text: "2 2 4", swaps: [${swap}] }],`,
+    );
+    expect(sandbox.script(codes)).toMatchObject({ codes: [{ text: "2 2 4", swaps: [{ firstEgg: "green-egg" }] }] });
+    expect(() => sandbox.script(codes.replace('firstEgg: "green-egg"', 'firstEgg: "green"'))).toThrow(/codes/);
   });
 
   it("bridges every member of the script API", () => {

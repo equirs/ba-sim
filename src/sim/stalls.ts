@@ -12,6 +12,8 @@ export interface Stall {
   readonly keepsDestination?: true;
   /** Whether combat blocks it, as it does skillcape emotes (user). */
   readonly outOfCombat?: true;
+  /** Whether the player turns to face south, as the diary cape's emote makes them. */
+  readonly facesSouth?: true;
   /** The animation the player plays, where the sim draws one. */
   readonly animation?: ActionAnimation;
 }
@@ -19,7 +21,7 @@ export interface Stall {
 // "in combat" marks stalls that work during combat
 // after a bank pin stall, enter the pin correctly and relog to reset the counter and avoid a 10 minute lock
 const STALL_TABLE = {
-  "achievement-cape": { ticks: 32, cape: true }, // needs 2 clear tiles south of the player
+  "achievement-cape": { ticks: 32, cape: true, facesSouth: true }, // needs 2 clear tiles south of the player
   "cooking-cape": { ticks: 25, cape: true },
   "smithing-cape": { ticks: 20, cape: true },
   "woodcutting-cape": { ticks: 20, cape: true },

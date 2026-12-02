@@ -2,6 +2,8 @@ import type { CombatNpc } from "../sim/combat-npcs/combat-npc";
 import type { Command, SceneObject, TrapName, UseOn } from "../sim/commands";
 import type { Game } from "../sim/game";
 import type { Healer } from "../sim/healers/healer";
+import type { HealerCode } from "../sim/scripting/script-info";
+import type { Seat } from "../sim/scroll-order";
 import type { Player } from "../sim/player";
 import type { Runner } from "../sim/runners/runner";
 import type { MovementPreview } from "../sim/prediction";
@@ -101,6 +103,12 @@ export interface DisplayOptions {
   showHealerDeathTimes: boolean;
   /** Whether menu lines on a healer show its health as the name's color, and the other healer toggles' info. */
   showHealerMenuInfo: boolean;
+  /** Whether a player in the healer seat sees the healer code overlay. */
+  showHealerCodes: boolean;
+  /** A healer code typed in the settings, which the overlay shows over the script's when it isn't blank. */
+  healerCodeText: string;
+  /** The codes of the healer scripts the wave plays with, by seat. */
+  scriptHealerCodes: Partial<Record<Seat, HealerCode>>;
   /** Whether the chatbox and side panel let the game show through, like the client's settings of those names. */
   transparentChatbox: boolean;
   /** Whether clicks on a transparent chatbox's messages reach the game, which the client also offers. */

@@ -156,6 +156,16 @@ export default healerScript({
   name: "Cape",
   role: "healer",
   waves: [5],
+  codes: [
+    { text: "W5 4x (30)\n2(22.2) 7 3 3 7\n0 0 0 2 0", end: EASY_END },
+    // the 12s on the healer sprays them within a few seconds of spawning
+    {
+      text: "W5 alch 6x (30)\n3 7 4 6 8",
+      end: FORTY_FIVE_END,
+      toggle: "fortyFive",
+      swaps: [{ text: "W5 alch 6x (30)\n8 2 4 6 8", sprayedBy: TWELVE_SECOND, before: 18.0 }],
+    },
+  ],
   params: { fortyFive: { kind: "toggle", label: "45 code", default: false } },
   *run(h, { fortyFive }) {
     h.keepCalling();

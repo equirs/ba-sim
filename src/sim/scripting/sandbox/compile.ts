@@ -1,6 +1,6 @@
 import { transform } from "sucrase";
 import { ROLES } from "../../game";
-import type { Params } from "../script-info";
+import type { HealerCode, Params } from "../script-info";
 
 /** A script's info without `run`, as a sandbox reports it. */
 export interface ScriptMetadata {
@@ -10,6 +10,7 @@ export interface ScriptMetadata {
   readonly waves: readonly number[];
   readonly params: Params;
   readonly bonesKit?: boolean;
+  readonly codes?: readonly HealerCode[];
 }
 
 /** Compiles a TypeScript script module to CommonJS, which both the sandbox and the dev build's native loader run. */
@@ -27,6 +28,7 @@ const RULES: readonly (readonly [string, (info: Fields) => boolean])[] = [
   ["waves from 1 to 10", (info) => Array.isArray(info.waves) && info.waves.every((wave) => isInRange(wave, 1, 10))],
   ["params, if any", (info) => info.params === undefined || isParams(info.params)],
   ["bonesKit true or false, if given", (info) => info.bonesKit === undefined || typeof info.bonesKit === "boolean"],
+  ["codes, if any", (info) => info.codes === undefined || (Array.isArray(info.codes) && info.codes.every(isCode))],
 ];
 
 /** Returns the metadata of a script's default export, or throws if it isn't a script info. */
@@ -43,8 +45,37 @@ export function checkMetadata(value: unknown): ScriptMetadata {
     waves,
     params = {},
     bonesKit,
+    codes,
   } = info as unknown as Omit<ScriptMetadata, "params"> & { readonly params?: Params };
-  return { id, name, role, waves, params, ...(bonesKit === true ? { bonesKit } : {}) };
+  return { id, name, role, waves, params, ...(bonesKit === true ? { bonesKit } : {}), ...(codes ? { codes } : {}) };
+}
+
+function isCode(code: Fields): boolean {
+  const swaps = code.swaps ?? [];
+  return (
+    typeof code.text === "string" &&
+    (code.toggle === undefined || typeof code.toggle === "string") &&
+    (code.end === undefined || typeof code.end === "number") &&
+    Array.isArray(swaps) &&
+    swaps.every(
+      (swap: Fields) =>
+        typeof swap.text === "string" &&
+        (swap.end === undefined || typeof swap.end === "number") &&
+        (isSpraySwap(swap) || isEggSwap(swap) || isChatSwap(swap)),
+    )
+  );
+}
+
+function isSpraySwap(swap: Fields): boolean {
+  return Number.isInteger(swap.sprayedBy) && typeof swap.before === "number";
+}
+
+function isEggSwap(swap: Fields): boolean {
+  return ["red-egg", "green-egg", "blue-egg"].includes(swap.firstEgg as string);
+}
+
+function isChatSwap(swap: Fields): boolean {
+  return Array.isArray(swap.chat) && swap.chat.every((call) => typeof call === "string");
 }
 
 function isParams(value: unknown): value is Params {

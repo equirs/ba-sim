@@ -3,18 +3,8 @@ import type { CombatNpc } from "../sim/combat-npcs/combat-npc";
 import type { Game } from "../sim/game";
 import type { Player } from "../sim/player";
 import type { GuiCanvas } from "./gui-canvas";
+import { BORDER, CORNER, drawPanel, LINE_HEIGHT, MIN_WIDTH } from "./overlay-panel";
 
-// RuneLite's top-left overlay corner and its panel: border, least width, line height, and colors
-const CORNER = { x: 5, y: 20 };
-const BORDER = 4;
-const MIN_WIDTH = 129;
-// the RuneScape font's line height in RuneLite overlays, which the client's 12 point font stands in for
-const LINE_HEIGHT = 16;
-const BACKGROUND = {
-  fill: "rgba(70, 61, 50, 0.612)",
-  outside: "rgba(56, 48, 40, 0.855)",
-  inside: "rgba(84, 73, 60, 0.855)",
-};
 const HP_COLORS = { left: "rgba(0, 146, 54, 0.902)", lost: "rgba(102, 15, 16, 0.902)" };
 const WHITE = "#ffffff";
 // the plugin forgets the opponent this long after the player stops interacting
@@ -50,17 +40,20 @@ export class OpponentInfo {
     }
   }
 
-  /** Draws the opponent's name and exact hitpoints, once a hit has shown its health bar. */
-  draw({ ctx, assets }: GuiCanvas, ticks: number, style: OpponentHitpointsStyle): void {
+  /**
+   * Draws the opponent's name and exact hitpoints, once a hit has shown its health bar. Returns the panel's height, or 0
+   * when it isn't drawn.
+   */
+  draw({ ctx, assets }: GuiCanvas, ticks: number, style: OpponentHitpointsStyle): number {
     const npc = this.opponent;
     if (npc === null || !npc.hits.some((hit) => hit.tick <= ticks)) {
-      return;
+      return 0;
     }
     const font = assets.fonts.plain12;
     const name = NAMES[npc.kind];
     const width = Math.max(MIN_WIDTH, font.width(name) + 2 * BORDER);
     const height = 2 * BORDER + 2 * LINE_HEIGHT;
-    drawBackground(ctx, { ...CORNER, width, height });
+    drawPanel(ctx, { ...CORNER, width, height });
     const inner = { x: CORNER.x + BORDER, width: width - 2 * BORDER };
     const title = { y: CORNER.y + BORDER };
     font.draw(ctx, [{ text: name, color: WHITE }], {
@@ -79,6 +72,7 @@ export class OpponentInfo {
       x: bar.x + Math.trunc((bar.width - font.width(label)) / 2),
       y: bar.y + LINE_HEIGHT,
     });
+    return height;
   }
 }
 
@@ -87,17 +81,4 @@ export function hitpointsLabel(hitpoints: number, max: number, style: OpponentHi
   const percent = `${((100 * hitpoints) / max).toFixed(1)}%`;
   const full = `${hitpoints}/${max}`;
   return style === "percentage" ? percent : style === "both" ? `${full} (${percent})` : full;
-}
-
-// RuneLite's panel background: a fill, a darker outer edge and a lighter inner one
-function drawBackground(
-  ctx: CanvasRenderingContext2D,
-  { x, y, width, height }: { x: number; y: number; width: number; height: number },
-): void {
-  ctx.fillStyle = BACKGROUND.fill;
-  ctx.fillRect(x, y, width, height);
-  ctx.strokeStyle = BACKGROUND.outside;
-  ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
-  ctx.strokeStyle = BACKGROUND.inside;
-  ctx.strokeRect(x + 1.5, y + 1.5, width - 3, height - 3);
 }

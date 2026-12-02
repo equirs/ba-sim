@@ -16,6 +16,7 @@ import type { Player } from "./player";
 import { capeStall } from "./stall-items";
 import { freezeTicks, STALLS, stallTicks, type StallName } from "./stalls";
 import { EMOTE_STALL_TICKS } from "./timings";
+import { tile } from "./tile";
 
 /** Starts a stall. The player's steps are still last tick's here, which tells whether they started it while moving. */
 export function applyStall(game: Game, player: Player, name: StallName, scroller: boolean): void {
@@ -26,6 +27,9 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
     player.interaction = null;
   }
   player.activity = { kind: "stall", finishesOn: game.ticks + freezeTicks(name, moving) - 1 };
+  if (STALLS[name].facesSouth) {
+    player.requestFace(tile(player.position.x, player.position.y - 1));
+  }
   // a worn cape's stall plays its Skill Cape emote
   const animation = STALLS[name].animation ?? (capeStall(player) === name ? "skillcape" : undefined);
   if (animation !== undefined) {

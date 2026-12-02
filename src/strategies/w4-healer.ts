@@ -51,6 +51,7 @@ export default healerScript({
   name: "Standard",
   role: "healer",
   waves: [4],
+  codes: [{ text: "W4 1x (30)\n2 5 4 0/1\n0 0 0 7/6", end: 42.0 }],
   *run(h) {
     h.keepCalling();
     // the healer heads for the dispenser at once and calls on the way (user)

@@ -32,6 +32,18 @@ describe("healer spawns", () => {
     expect(game.healers.list.at(-1)!.spawnedOn).toBe(50);
   });
 
+  it("logs each food under the call it was eaten in", () => {
+    const game = hiddenDefender(3);
+    tickUntil(game, 49);
+    game.healers.feed(game, firstHealer(game));
+    tickUntil(game, 51);
+    game.healers.feed(game, firstHealer(game));
+    expect(game.healers.foods).toEqual([
+      { healer: 1, tick: 49, call: 0 },
+      { healer: 1, tick: 51, call: 1 },
+    ]);
+  });
+
   it("uses the wave ten spawn", () => {
     const game = hiddenDefender(10);
     expect(firstHealer(game).position).toEqual(tile(36, 47));

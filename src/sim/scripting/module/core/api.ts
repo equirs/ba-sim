@@ -963,8 +963,41 @@ export interface DefenderScriptInfo<P extends Params = Params> extends ScriptInf
   run(d: DefenderApi, values: ParamValues<P>): ScriptSteps;
 }
 
+/**
+ * A healer code as players write it, which the healer codes overlay shows. Each line is a call, with the healers' foods
+ * in spawn order split by spaces. "(t)" means the last food lands at or after t seconds, and "[t]" that the rp lands
+ * strictly before t. A line starting with "+" continues the call above. Other lines show as text, the first as a name.
+ *
+ * @example
+ * ```ts
+ * { text: "57s\n6 5 3(21) 4(27)\n0 0 0 0 spam spam" }
+ * ```
+ */
+export interface HealerCode {
+  readonly text: string;
+  /** The toggle param that picks this code. A code without one plays while no other code's toggle is on. */
+  readonly toggle?: string;
+  /** The wave end the code aims for, in seconds. The last call shows healers whose poison kills them by then as done. */
+  readonly end?: number;
+  /** Codes played instead on a call or event, e.g. a 12s spraying the player, which swaps the 6s's and 12s's foods. */
+  readonly swaps?: readonly CodeSwap[];
+}
+
+/**
+ * A code played instead once the healer with the spawn order sprays the player before the time, in seconds, when the
+ * first call's egg for the collector is the one given, or once a teammate says one of the calls in chat (e.g. "no b"),
+ * ignoring case. Without an end of its own, it aims for the code's.
+ */
+export type CodeSwap = { readonly text: string; readonly end?: number } & (
+  | { readonly sprayedBy: number; readonly before: number }
+  | { readonly firstEgg: EggItem }
+  | { readonly chat: readonly string[] }
+);
+
 export interface HealerScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {
   readonly role: "healer";
+  /** The codes the script plays, for the healer codes overlay. */
+  readonly codes?: readonly HealerCode[];
   /** Plays the wave with the API, given the parameter values. Write it as a generator method, e.g. `*run(h) {}`. */
   run(h: HealerApi, values: ParamValues<P>): ScriptSteps;
 }

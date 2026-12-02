@@ -358,7 +358,12 @@ summary {
   width: 5em;
 }
 
+.panel__field textarea {
+  resize: vertical;
+}
+
 .panel__field input,
+.panel__field textarea,
 .panel__row input[type="number"],
 .panel__field select {
   font: inherit;

@@ -304,6 +304,7 @@ export default healerScript({
   name: "60s healer",
   role: "healer",
   waves: [6],
+  codes: [{ text: "W6 2x (42 48)\n3(18) 5 3 4\n3x left click restock\n0 0 0 0 10 12", end: 60.0 }],
   *run(h) {
     h.keepCalling();
     const tracker = poisonTracker();

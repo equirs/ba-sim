@@ -283,6 +283,7 @@ export default healerScript({
   name: "W5 no X healer",
   role: "healer",
   waves: [5],
+  codes: [{ text: "W5 1x (36)\n2 5 2(21) 3(30)\n0 0 0 0 7", end: 54.0 }],
   *run(h) {
     h.keepCalling();
     yield* h.send(h.clicks.walk(HEALER_DISPENSER));

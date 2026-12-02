@@ -27,6 +27,7 @@ export default healerScript({
   name: "W3 eggless healer",
   role: "healer",
   waves: [3],
+  codes: [{ text: "W3 (24)\n1 6 1\n0 0 3", end: 43.8 }],
   *run(h) {
     h.keepCalling();
     yield* h.stockPoison();

@@ -120,6 +120,7 @@ describe("stall items", () => {
     game.tick();
     expect(game.schedule.stallEndsOn - game.ticks).toBe(32);
     expect(player.animation?.kind).toBe("skillcape");
+    expect(player.facing).toEqual(tile(28, 15));
   });
 
   it("shows Nuff's certificate on Read, which any click but chat closes, without holding the wave", () => {

@@ -176,6 +176,7 @@ persistOpen(required<HTMLDetailsElement>(side, "[data-team=section]"), storage, 
 persistOpen(required<HTMLDetailsElement>(side, "[data-conditions=section]"), storage, "ba-sim.conditions-open");
 required(side, "[data-team=open-editor]").addEventListener("click", () => editorLink.open(seats.slot));
 const restarted = () => {
+  display.scriptHealerCodes = team.healerCodes();
   syncSeats();
   resetEmotes();
   pause();

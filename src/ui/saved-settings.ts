@@ -5,14 +5,16 @@ const STORAGE_KEY = "ba-sim.settings";
 /** A checkbox's checked state, or a text field's or picker's value. */
 type SavedValue = string | boolean;
 
-type SettingField = HTMLInputElement | HTMLSelectElement;
+type SettingField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 /**
  * Restores the setting fields under the root from storage, then saves them all whenever one changes. Settings another
  * window saves (e.g. the script editor's wave) apply as if picked here.
  */
 export function persistSettings(root: HTMLElement, storage: Storage | null): void {
-  const fields = [...root.querySelectorAll<SettingField>("input[data-setting], select[data-setting]")];
+  const fields = [
+    ...root.querySelectorAll<SettingField>("input[data-setting], select[data-setting], textarea[data-setting]"),
+  ];
   restoreFields(fields, savedSettings(storage));
   const save = () =>
     write(storage, JSON.stringify(Object.fromEntries(fields.map((f) => [f.dataset.setting, valueOf(f)]))));

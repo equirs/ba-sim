@@ -62,6 +62,7 @@ export default healerScript({
   name: "W3 earlies healer",
   role: "healer",
   waves: [3],
+  codes: [{ text: "W3 (24)\n1 6 1", end: 42.0 }],
   *run(h) {
     h.keepCalling();
     yield* h.stockPoison();

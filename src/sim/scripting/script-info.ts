@@ -9,7 +9,9 @@ import type {
 import type { DefenderScript, HealerScript, RoleScript, Script, ScriptSteps } from "./script";
 
 export type {
+  CodeSwap,
   DefenderScriptInfo,
+  HealerCode,
   HealerScriptInfo,
   Param,
   Params,

@@ -7,6 +7,7 @@ export default healerScript({
   name: "W2 eggless healer",
   role: "healer",
   waves: [2],
+  codes: [{ text: "W2\n2 2 4", end: 36.0 }],
   *run(h) {
     h.keepCalling();
     yield* h.send(h.clicks.stockPoison());

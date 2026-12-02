@@ -130,6 +130,10 @@ export class Game {
   /** The style called for the attackers. */
   attackCall: AttackStyle;
   #callChangedOn = 0;
+  /** The tick each call started, the wave's start first. */
+  readonly callStarts: number[] = [0];
+  /** The egg each call called for the collector, the wave's first call first. */
+  readonly eggCalls: EggItem[] = [];
   /** The players' hits on their way to fighters and rangers. */
   readonly attacks: AttackHits;
   /** The attacks' projectiles, which the views draw. */
@@ -166,6 +170,7 @@ export class Game {
     this.call = this.calls.defender.next();
     this.poisonCall = this.calls.healer.next();
     this.eggCall = this.calls.collector.next();
+    this.eggCalls.push(this.eggCall);
     this.attackCall = this.calls.attacker.next();
     this.attacks = new AttackHits(new Rng(options.seed ^ ATTACK_RNG_SALT));
     this.healerRng = new Rng(options.seed ^ HEALER_RNG_SALT);
@@ -300,9 +305,11 @@ export class Game {
     }
     if (callChange) {
       this.#callChangedOn = this.ticks;
+      this.callStarts.push(this.ticks);
       this.call = this.calls.defender.next();
       this.poisonCall = this.calls.healer.next();
       this.eggCall = this.calls.collector.next();
+      this.eggCalls.push(this.eggCall);
       this.attackCall = this.calls.attacker.next();
       this.horns.clear();
     }

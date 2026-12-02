@@ -120,6 +120,9 @@ export default healerScript({
   name: "W10 reg healer",
   role: "healer",
   waves: [10],
+  codes: [
+    { text: "W10 alch reg (42 48 60)\n2 5(27) 1 1\n1(33) 0 1(33) 1 5 1\n14-14 restock\n0 0 0 0 0/1 3 7", end: 78.0 },
+  ],
   *run(h) {
     h.keepCalling();
     const tracker = poisonTracker();

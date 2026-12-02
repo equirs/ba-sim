@@ -1,9 +1,11 @@
 import type { ScriptLibrary } from "../scripts/script-library";
+import { pickCode } from "../scripts/healer-codes";
 import { formatParam, ParamStore, parseParam } from "../scripts/team-params";
 import { fittingScripts, PickStore, seatScripts, type Picks } from "../scripts/team-picks";
 import type { Preset } from "../sim/scripting/preset";
 import {
   scriptOf,
+  type HealerCode,
   type ParamValues,
   type ScriptInfo,
   type SecondsParam,
@@ -120,6 +122,16 @@ export class TeamSelect {
       return info === null ? [] : [[seat, { id: info.id, source, params: this.paramsOf(seat, info) }] as const];
     });
     return { scrollOrder, scripts: Object.fromEntries(scripts) };
+  }
+
+  /** Returns the healer code each seat's script plays with its parameters, for the scripts that have one. */
+  healerCodes(): Partial<Record<Seat, HealerCode>> {
+    const codes = seatsOf(this.context.order()).flatMap((seat) => {
+      const info = this.pickedScript(seat);
+      const code = info !== null && "codes" in info ? pickCode(info.codes ?? [], this.paramsOf(seat, info)) : null;
+      return code === null ? [] : [[seat, code] as const];
+    });
+    return Object.fromEntries(codes);
   }
 
   private row(order: ScrollOrder, seat: Seat): HTMLElement {

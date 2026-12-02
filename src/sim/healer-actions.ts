@@ -51,7 +51,7 @@ function feed(game: Game, player: Player, healer: Healer, food: PoisonFood): voi
   player.stop();
   player.inventory.remove(food);
   if (food === game.poisonCall) {
-    healer.eatFood(game.ticks);
+    game.healers.feed(game, healer);
   } else {
     game.message("<col=ef1020>That's the wrong type of poisoned food to use! Penalty!</col>", player);
   }

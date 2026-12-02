@@ -373,6 +373,7 @@ export default healerScript({
   name: "W7 X healer",
   role: "healer",
   waves: [7],
+  codes: [{ text: "W7 2x (42 48 54)\n2(27) 6 6 1\n5x restock\n0 0 0 1 1-3 9 11", end: 66.0 }],
   *run(h) {
     h.keepCalling();
     yield* h.send(h.clicks.walk(HEALER_DISPENSER));
