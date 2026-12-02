@@ -56,6 +56,7 @@ function isCode(code: Fields): boolean {
     typeof code.text === "string" &&
     (code.toggle === undefined || typeof code.toggle === "string") &&
     (code.end === undefined || typeof code.end === "number") &&
+    (code.latePoison === undefined || (Array.isArray(code.latePoison) && code.latePoison.every(Number.isInteger))) &&
     Array.isArray(swaps) &&
     swaps.every(
       (swap: Fields) =>

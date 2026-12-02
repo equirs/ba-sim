@@ -64,7 +64,7 @@ export function drawHealerCode(
   const played = script === undefined ? null : playedCode(script, swapState(game, player), player);
   const { header, rows } = parseCode(typed !== "" ? typed : played!.text);
   const { plain12 } = assets.fonts;
-  const lines = panelLines(rows, assets.fonts, codeStatuses(rows, codeState(game), played?.end ?? null));
+  const lines = panelLines(rows, assets.fonts, codeStatuses(rows, codeState(game), played ?? undefined));
   const columns = columnWidths(lines);
   const width = Math.max(
     MIN_WIDTH,

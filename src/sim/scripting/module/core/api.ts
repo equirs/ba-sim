@@ -979,6 +979,11 @@ export interface HealerCode {
   readonly toggle?: string;
   /** The wave end the code aims for, in seconds. The last call shows healers whose poison kills them by then as done. */
   readonly end?: number;
+  /**
+   * The healers by spawn order whose first food the code lands after their spawn's poison timer, e.g. the 6s in W5 Cape.
+   * The first call shows other healers poisoned late as missed.
+   */
+  readonly latePoison?: readonly number[];
   /** Codes played instead on a call or event, e.g. a 12s spraying the player, which swaps the 6s's and 12s's foods. */
   readonly swaps?: readonly CodeSwap[];
 }

@@ -36,7 +36,7 @@ describe("playedText", () => {
     const me = new Player(tile(1, 1));
     const code = { text: "2 2 4", end: 36, swaps: [{ text: "2 3 4", firstEgg: "green-egg" } as const] };
     const swaps: SwapState = { sprays: [], firstEgg: "green-egg", chat: [] };
-    expect(playedCode(code, swaps, me)).toEqual({ text: "2 3 4", end: 36 });
+    expect(playedCode(code, swaps, me)).toEqual({ text: "2 3 4", end: 36, latePoison: [] });
     const ownEnd = { ...code, swaps: [{ ...code.swaps[0]!, end: 42 }] };
     expect(playedCode(ownEnd, swaps, me).end).toBe(42);
   });

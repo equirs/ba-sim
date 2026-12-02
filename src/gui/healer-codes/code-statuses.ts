@@ -1,6 +1,14 @@
 import { entryStatus, partStatus, tickAtOrAfter, type CodeState, type CodeStatus, type Slot } from "./code-status";
 import { entriesOf, type CodeCell, type CodeEntry, type CodeRow } from "./code-text";
 
+/** What a code aims for: the wave end in seconds, and the healers by spawn order it poisons late on purpose. */
+export interface CodeAims {
+  readonly end: number | null;
+  readonly latePoison: readonly number[];
+}
+
+const NO_AIMS: CodeAims = { end: null, latePoison: [] };
+
 // the order alternatives rank in, the best first
 const RANK: readonly CodeStatus[] = ["done", "none", "pending", "missed"];
 
@@ -8,15 +16,16 @@ const RANK: readonly CodeStatus[] = ["done", "none", "pending", "missed"];
  * Returns the status of each piece of the code, by row and cell. A healer's cell with alternatives shows one status
  * throughout: the alternative it took in its first such cell, e.g. "1" of "1/0", sets the one it takes later, e.g. "0"
  * of "0/1". Until then, the best alternative's. A line continuing a call counts the foods after the ones the lines above
- * took. On the last call, a healer whose poison kills it by the end, in seconds, shows as done, since extra food and
- * eggs often make up for a missed code.
+ * took. A healer poisoned late shows as missed on the first call, unless the code poisons it late. On the last call, a
+ * healer whose poison kills it by the end shows as done, since extra food and eggs often make up for a missed code.
  */
-export function codeStatuses(rows: readonly CodeRow[], state: CodeState, end: number | null = null): CodeStatus[][][] {
+export function codeStatuses(rows: readonly CodeRow[], state: CodeState, aims: CodeAims = NO_AIMS): CodeStatus[][][] {
   const lastCall = Math.max(...rows.map((row) => (row.kind === "call" ? row.call : -1)));
   const diesInTime = (healer: number) => {
     const tick = state.poisonDeaths[healer - 1];
-    return end !== null && tick !== null && tick !== undefined && tick <= tickAtOrAfter(end);
+    return aims.end !== null && tick !== null && tick !== undefined && tick <= tickAtOrAfter(aims.end);
   };
+  const late = (healer: number) => state.poisonedLate[healer - 1] === true && !aims.latePoison.includes(healer);
   // the alternative each healer took, by position
   const taken = new Map<number, number>();
   // the foods the current call's lines so far took, by healer
@@ -33,7 +42,12 @@ export function codeStatuses(rows: readonly CodeRow[], state: CodeState, end: nu
     return row.cells.map((cell) => {
       const entries = entriesOf(cell);
       const healer = entries[0]!.healer;
-      const slot: Slot = { call, earlier: took.get(healer) ?? 0, later: laterFoods(rows, r, healer) };
+      const slot: Slot = {
+        call,
+        earlier: took.get(healer) ?? 0,
+        later: laterFoods(rows, r, healer),
+        last: call === lastCall,
+      };
       const statuses = entries.map((entry) => entryStatus(entry, slot, state));
       if (entries.length > 1 && !taken.has(healer)) {
         const index = takenAlternative(statuses, call < state.call);
@@ -46,9 +60,11 @@ export function codeStatuses(rows: readonly CodeRow[], state: CodeState, end: nu
       if (call === lastCall && call <= state.call && diesInTime(healer)) {
         return cell.map((): CodeStatus => "done");
       }
-      return entries.length === 1
-        ? cell.map((part) => partStatus(part, slot, state))
-        : cell.map(() => statuses[shown]!);
+      const shownStatuses =
+        entries.length === 1 ? cell.map((part) => partStatus(part, slot, state)) : cell.map(() => statuses[shown]!);
+      return call === 0 && late(healer)
+        ? shownStatuses.map((status) => (status === "none" ? status : "missed"))
+        : shownStatuses;
     });
   });
 }

@@ -157,11 +157,13 @@ export default healerScript({
   role: "healer",
   waves: [5],
   codes: [
-    { text: "W5 4x (30)\n2(22.2) 7 3 3 7\n0 0 0 2 0", end: EASY_END },
+    // the 6s's first food lands from 12.6 in both codes, since the healer stocks for longer (user)
+    { text: "W5 4x (30)\n2(22.2) 7 3(24) 3 7\n0 0 0 2 0", end: EASY_END, latePoison: [1] },
     // the 12s on the healer sprays them within a few seconds of spawning
     {
       text: "W5 alch 6x (30)\n3 7 4 6 8",
       end: FORTY_FIVE_END,
+      latePoison: [1],
       toggle: "fortyFive",
       swaps: [{ text: "W5 alch 6x (30)\n8 2 4 6 8", sprayedBy: TWELVE_SECOND, before: 18.0 }],
     },

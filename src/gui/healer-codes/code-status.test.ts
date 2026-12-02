@@ -1,23 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { tickAtOrAfter, type CodeState, type CodeStatus } from "./code-status";
-import { codeStatuses } from "./code-statuses";
+import { codeStatuses, type CodeAims } from "./code-statuses";
 import { parseCode } from "./code-text";
 
 const state = (changes: Partial<CodeState> = {}): CodeState => ({
   call: 0,
+  callStarts: [0, 50, 100],
   tick: 20,
   spawned: 2,
   deaths: [null, null],
   poisonDeaths: [null, null],
+  poisonedLate: [false, false],
   foods: [],
   ...changes,
 });
 const food = (healer: number, tick: number, call = 0) => ({ healer, tick, call });
 
 // the statuses of the healer's cell on each call's line, by piece
-const statusesOf = (text: string, healer: number, changes: Partial<CodeState> = {}, end?: number): CodeStatus[][] => {
+const statusesOf = (
+  text: string,
+  healer: number,
+  changes: Partial<CodeState> = {},
+  aims: Partial<CodeAims> = {},
+): CodeStatus[][] => {
   const { rows } = parseCode(text);
-  const statuses = codeStatuses(rows, state(changes), end);
+  const statuses = codeStatuses(rows, state(changes), { end: null, latePoison: [], ...aims });
   return rows.flatMap((row, r) => (row.kind === "call" ? [statuses[r]![healer - 1]!] : []));
 };
 
@@ -51,6 +58,12 @@ describe("codeStatuses", () => {
     expect(statusesOf("2[18]", 1, { foods: [food(1, 30)] })).toEqual([["pending", "missed"]]);
     expect(statusesOf("2[18]", 1, { tick: 29 })).toEqual([["pending", "pending"]]);
     expect(statusesOf("2[18]", 1, { tick: 30 })).toEqual([["pending", "missed"]]);
+  });
+
+  it("misses a healer that died short before the last call, unless it died before the call", () => {
+    const short = { call: 1, foods: [food(1, 10)], deaths: [45, null] };
+    expect(statusesOf("2\n1\n0", 1, short)).toEqual([["missed"], ["none"], ["none"]]);
+    expect(statusesOf("spam\n0", 1, short)).toEqual([["done"], ["none"]]);
   });
 
   it("needs no more food for a dead healer, and spam until it dies", () => {
@@ -113,12 +126,25 @@ describe("codeStatuses with an end", () => {
   it("shows a last call healer whose poison kills it by the end as done", () => {
     // poison kills the 6s at 36.0 (tick 60), short of its 2 foods
     const short = { call: 1, foods: [food(1, 40, 1)], poisonDeaths: [60, null] };
-    expect(statusesOf("1\n2(30)", 1, short, 36)[1]).toEqual(["done", "done"]);
-    expect(statusesOf("1\n2(30)", 1, short, 35.4)[1]).toEqual(["pending", "pending"]);
+    expect(statusesOf("1\n2(30)", 1, short, { end: 36 })[1]).toEqual(["done", "done"]);
+    expect(statusesOf("1\n2(30)", 1, short, { end: 35.4 })[1]).toEqual(["pending", "pending"]);
   });
 
   it("leaves earlier calls to the code", () => {
-    expect(statusesOf("2\n1", 1, { poisonDeaths: [30, null] }, 36)[0]).toEqual(["pending"]);
+    expect(statusesOf("2\n1", 1, { poisonDeaths: [30, null] }, { end: 36 })[0]).toEqual(["pending"]);
+  });
+});
+
+describe("codeStatuses with late poison", () => {
+  it("shows a healer poisoned late as missed on the first call, unless the code poisons it late", () => {
+    const late = { foods: [food(1, 10), food(1, 12)], poisonedLate: [true, false] };
+    expect(statusesOf("2", 1, late)).toEqual([["missed"]]);
+    expect(statusesOf("2", 1, late, { latePoison: [1] })).toEqual([["done"]]);
+  });
+
+  it("leaves later calls and healers the code doesn't feed", () => {
+    const late = { call: 1, foods: [food(1, 60, 1)], poisonedLate: [true, false] };
+    expect(statusesOf("0\n1", 1, late)).toEqual([["none"], ["done"]]);
   });
 });
 

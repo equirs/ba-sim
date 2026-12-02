@@ -3,6 +3,7 @@ import type { PlayerSpray } from "../../sim/healers/healers";
 import type { Player } from "../../sim/player";
 import type { CodeSwap, HealerCode } from "../../sim/scripting/script-info";
 import { tickAtOrAfter } from "./code-status";
+import type { CodeAims } from "./code-statuses";
 
 /** What a code's swaps read from the wave. */
 export interface SwapState {
@@ -12,16 +13,18 @@ export interface SwapState {
   readonly chat: readonly string[];
 }
 
-/** The code being played: its text, and the wave end it aims for in seconds. */
-export interface PlayedCode {
+/** The code being played: its text and aims. */
+export interface PlayedCode extends CodeAims {
   readonly text: string;
-  readonly end: number | null;
 }
 
-/** Returns the code being played: the first swap whose call or event happened, with the code's end unless its own. */
+/**
+ * Returns the code being played: the first swap whose call or event happened, with the code's end unless its own, and
+ * the code's late poisons.
+ */
 export function playedCode(code: HealerCode, state: SwapState, player: Player): PlayedCode {
   const swap = code.swaps?.find((each) => swapped(each, state, player));
-  return { text: (swap ?? code).text, end: swap?.end ?? code.end ?? null };
+  return { text: (swap ?? code).text, end: swap?.end ?? code.end ?? null, latePoison: code.latePoison ?? [] };
 }
 
 function swapped(swap: CodeSwap, { sprays, firstEgg, chat }: SwapState, player: Player): boolean {
