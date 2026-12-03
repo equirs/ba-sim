@@ -158,6 +158,7 @@ function eatGood(game: Game, runner: Runner): void {
   runner.say("Chomp, chomp.", game.ticks);
   if (killsRunner(game, runner.position)) {
     runner.dying = true;
+    runner.trapKill = true;
     runner.diedThisTick = true;
   }
 }

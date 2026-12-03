@@ -4,13 +4,17 @@ import {
   sameTile,
   tile,
   type DefenderApi,
+  type HealerView,
   type ItemKind,
+  type RunnerView,
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
 import {
+  deathTick,
   drawOffTheTrapFood,
   killLeftoverRunners,
+  poisonEstimate,
   seenMoves,
   shootHealers,
   stopWhen,
@@ -21,6 +25,7 @@ import {
   DELAY_POST_MAINSTACK,
   EAST_LAUNCHER,
   EAST_LOGS,
+  EAST_TRAP,
   HENKE_MAINSTACK,
   NORTH_OF_TRAP,
   SHIR_MAINSTACK,
@@ -40,6 +45,8 @@ const TO_LOGS = 19.8;
 const NORTH_OF_CANNON = tile(38, 36);
 const WEST_ROLL_DONE = 27.6;
 const BY_THE_TRAP = tile(46, 36);
+// the step off the trap food that lets runners aligned on the Henke mainstack eat together (user)
+const ALIGNED_MULTIKILL = 30.0;
 // the most a dying runner takes for its death to count
 const DEATH_COUNT_TICKS = 10;
 // wave 8's runners beyond the 5 out at once
@@ -50,15 +57,34 @@ const FOODS: readonly ItemKind[] = ["crackers", "tofu", "worms"];
 const FEWEST_TRIANGLE_FOODS = 3;
 // the triangle starts on moving off the trap at the first of these times (user: runners die 73.8 from 42.0)
 const LEAVE_TRAP_TIMES = [42.0, 48.0];
+// how far south of the trap a crashed runner still goes back for its food
+const CRASH_REACH = 6;
+// how far from the trap food a runner off tick from those beside it can still reach the trap during the triangle
+const COMING_REACH = 8;
 // the Hendi triangle's single good foods, which slow the runners into an automatic multikill (user: all four)
 const TRIANGLE = [tile(41, 39), tile(44, 41), tile(46, 38), tile(42, 38)];
-// East of the trap, where the defender loses healers it doesn't need and waits for the 30s and 36s (user). Then it walks
-// north around the cannon, so they follow onto its east side (43,33) or into the cubby (42,31).
+// East of the trap, where the defender waits for the 30s and 36s and loses healers it doesn't need (user)
 const RELURE_WAIT = tile(47, 34);
 const TO_CANNON = 55.8;
-const AROUND_CANNON = tile(47, 28);
-// the defender turns for the launcher partway, which brings the healers following it around onto the cannon's east side
-const OPEN_LAUNCHER = 57.0;
+// South of the trap and east of the cannon, out of the healer spawn's sight. Healers following the defender here come down east of the trap, so they
+// follow it onto the cannon's east side (43,33) or into the cubby (42,31), not north of it (user).
+const PULL_SOUTH = tile(46, 30);
+// followers this far south come around the cannon from the south
+const SOUTH_ENOUGH = 33;
+// the healers the reds after the code need (user)
+const IMPORTANT = [5, 6];
+// the 60s, the last healer
+const SIXTY = 7;
+const HEALERS_AT_ONCE = 5;
+// Out of the healer spawn's sight all the way to the launcher, which the launcher's own path from the east isn't. The
+// run south from the relure wait takes 3 ticks.
+const HIDDEN_ROUTE = [tile(47, 28), tile(41, 28)];
+const TICKS_TO_HIDE = 3;
+// a healer this close can reach the defender and spray it before a step lands, which loses it
+const SPRAY_REACH = 3;
+// still on the launcher by the 60s's spawn on 60.0, out of its sight (user)
+const LATEST_LEAVE = 57.6;
+const TICK = 0.6;
 const FIRE_FROM = 61.2;
 // the multikill is over by then (user: runners die 73.8)
 const LEFTOVERS_FROM = 75.0;
@@ -90,14 +116,15 @@ export default defenderScript({
     yield* d.waitUntilTime(TO_LOGS);
     yield* d.take(EAST_LOGS, "logs");
     yield* blockWestCrash(d);
+    yield* multikillAlignedRunners(d);
     yield* holdTheTrap(d);
     yield* d.waitUntilTime(RESTOCK);
     const triangleFoods = yield* restockTheTrap(d);
-    yield* d.waitUntilTime(LEAVE_TRAP_TIMES.find((time) => time >= d.time) ?? d.time);
-    yield* triangle(d, TRIANGLE.slice(0, triangleFoods));
-    yield* d.waitUntilTime(TO_CANNON);
-    yield* d.send(d.clicks.walk(AROUND_CANNON));
-    yield* d.waitUntilTime(OPEN_LAUNCHER);
+    const leave = yield* leaveTheTrap(d);
+    // a late triangle skips its last tile, or the runners die after 78.0 (user)
+    const late = leave > LEAVE_TRAP_TIMES[0]!;
+    yield* triangle(d, TRIANGLE.slice(0, late ? Math.min(triangleFoods, FEWEST_TRIANGLE_FOODS) : triangleFoods));
+    yield* relure(d);
     yield* d.send(d.clicks.openLauncher(EAST_LAUNCHER));
     yield* d.waitUntilTime(FIRE_FROM);
     if (yield* stopWhen(() => stranded(d), shootHealers(d, EAST_LAUNCHER))) {
@@ -123,6 +150,9 @@ function* holdTheTrap(d: DefenderApi): ScriptSteps {
     d.note("drew a runner off the trap food");
     yield* drawOffTheTrapFood(d);
   }
+  // a dead runner spends its charge as it leaves, a few ticks after it dies
+  const leaving = () => d.game.runners.some(({ dying, position }) => dying && chebyshev(position, EAST_TRAP) <= 1);
+  yield* d.waitUntil(() => !leaving(), DEATH_COUNT_TICKS);
   if (d.game.traps.east.needsRepair) {
     yield* d.repair("east");
   }
@@ -148,6 +178,42 @@ function secondArrivesAlone(d: DefenderApi): () => boolean {
   };
 }
 
+// Returns whether a runner coming to the trap searches on other ticks than those beside the trap food, so it can eat the
+// trap food alone during the triangle (user, seed 480)
+function offTick(living: readonly RunnerView[]): boolean {
+  const beside = living.filter(({ position }) => chebyshev(position, NORTH_OF_TRAP) <= 1);
+  const counts = new Set(beside.map(({ movementCount }) => movementCount));
+  return living.some(
+    ({ position, movementCount }) =>
+      chebyshev(position, NORTH_OF_TRAP) > 1 &&
+      chebyshev(position, NORTH_OF_TRAP) <= COMING_REACH &&
+      counts.size > 0 &&
+      !counts.has(movementCount),
+  );
+}
+
+/**
+ * Waits for the first leave time, or the second when a runner crashed south of the trap or one off tick comes then. That runner would go back
+ * for the trap food instead of the triangle and spend a charge the slow multi needs (user). Returns the time it left.
+ */
+function* leaveTheTrap(d: DefenderApi): ScriptSteps<number> {
+  const [first, ...later] = LEAVE_TRAP_TIMES.filter((time) => time >= d.time);
+  if (first === undefined) {
+    return d.time;
+  }
+  yield* d.waitUntilTime(first);
+  const living = d.game.runners.filter(({ dying }) => !dying);
+  const crashed = living.some(
+    ({ position }) => position.y < EAST_TRAP.y && chebyshev(position, EAST_TRAP) <= CRASH_REACH,
+  );
+  if ((!crashed && !offTick(living)) || later.length === 0) {
+    return first;
+  }
+  d.note(crashed ? "waited for a runner crashed south of the trap" : "waited for an off-tick runner");
+  yield* d.waitUntilTime(later[0]!);
+  return later[0]!;
+}
+
 /**
  * Drops enough trap food to kill every runner left, keeping 4 of the call for the triangle, or 3 when the trap needs
  * more (user). Returns how many triangle foods are left.
@@ -163,6 +229,64 @@ function* restockTheTrap(d: DefenderApi): ScriptSteps<number> {
     yield* d.drop(drop, call, drop);
   }
   return Math.min(TRIANGLE.length, held - drop);
+}
+
+/**
+ * Waits east of the trap, then pulls the 30s and 36s following it south until they come around the cannon from the
+ * south. Leaves for the cannon then, before one sprays it, which loses it, or once the 60s is out or time runs short, so
+ * the 60s never sees it (user).
+ */
+function* relure(d: DefenderApi): ScriptSteps {
+  const sixtyOut = () => d.game.healersOut >= SIXTY;
+  yield* d.waitUntil(() => d.time >= TO_CANNON - TICK / 2 || sixtyOut() || sixtyDue(d), Infinity);
+  if (sixtyOut() || sixtyDue(d)) {
+    d.note("hid from an early 60s");
+    for (const at of HIDDEN_ROUTE) {
+      yield* d.walkTo(at);
+    }
+    return;
+  }
+  yield* d.send(d.clicks.walk(PULL_SOUTH));
+  yield* d.waitUntil(() => {
+    const following = d.game.healers.filter(
+      (healer) => IMPORTANT.includes(healer.id) && !healer.dying && follows(d, healer),
+    );
+    const ready = following.every(({ position }) => position.y <= SOUTH_ENOUGH);
+    const close = following.some(({ position }) => chebyshev(position, d.me.position) <= SPRAY_REACH);
+    // the launcher's path from further north goes around the north of the cannon
+    const south = d.me.position.y <= PULL_SOUTH.y + 1;
+    return (south && (ready || close)) || sixtyOut() || d.time >= LATEST_LEAVE - TICK / 2;
+  }, Infinity);
+}
+
+// whether the 60s spawns on the next spawn check, which the defender must be out of its sight for (user)
+function sixtyDue(d: DefenderApi): boolean {
+  const check = d.game.nextSpawnCheck;
+  // a healer dying on the check's tick dies before it
+  const dead = d.game.healers.filter(
+    (healer) => !healer.dying && deathTick(poisonEstimate(healer), d.game.tick) <= check,
+  ).length;
+  const living = d.game.healersOut - d.game.healersKilled - dead;
+  return living < HEALERS_AT_ONCE && check - d.game.tick <= TICKS_TO_HIDE;
+}
+
+// whether the healer targets the defender
+function follows(d: DefenderApi, { target }: HealerView): boolean {
+  return target?.kind === "player" && chebyshev(target.position, d.me.position) <= 1;
+}
+
+/**
+ * On a Henke mainstack, holds the trap food until 30.0. The runners align there and would hard crash on the trap food,
+ * so blocking it then stepping off lets them eat together for a multikill, sometimes of three (user).
+ */
+function* multikillAlignedRunners(d: DefenderApi): ScriptSteps {
+  if (!wentWestAndSouth(d, 1)) {
+    return;
+  }
+  yield* d.walkTo(NORTH_OF_TRAP);
+  yield* d.waitUntilTime(ALIGNED_MULTIKILL);
+  d.note("held the trap food for aligned runners");
+  yield* d.send(d.clicks.walk(BY_THE_TRAP));
 }
 
 // On ss s, blocks the second runner's crash west from north of the cannon, so it stays in sight of the trap food (user)
@@ -196,7 +320,7 @@ function* dropMainstack(d: DefenderApi): ScriptSteps {
   d.note("recovered a ww first runner");
 }
 
-// drops a single good food on each of the triangle's tiles, then heads east of the trap to relure
+// drops a single good food on each of the triangle's tiles, then heads south of the trap to relure
 function* triangle(d: DefenderApi, tiles: readonly Tile[]): ScriptSteps {
   const [first = RELURE_WAIT, ...rest] = tiles;
   yield* d.startWalking(first);

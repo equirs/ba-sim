@@ -16,6 +16,7 @@ import {
   deathTick,
   eachTick,
   feedFromTile,
+  feedOnceOut,
   feedOnSpawn,
   feedWithin,
   feedReading,
@@ -34,6 +35,7 @@ import {
   restockLastCall,
   restockStep,
   seenOnTheWay,
+  settleUntil,
   stopWhen,
   spawnCheckAfter,
   type Deadline,
@@ -76,6 +78,8 @@ const THIRTY_FOODS = 2;
 // the second call's rps land at or after these times (code)
 const TWENTY_FOUR_RP = 36.0;
 const THIRTY_RP = 48.0;
+// where the player waits out the second call's downtime, so healers relure onto it away from the trap (user)
+const SETTLE = tile(45, 41);
 // the restock: 13 of the two other foods, keeping 3 of the one held most (recording)
 const RESTOCK = { full: 13, kept: 3 };
 // the cannon's cubby, from where the player feeds the 36s lured beside it and the 60s coming down (recording)
@@ -267,7 +271,7 @@ function* feedCodeFoods(
   const off = () => checksOff(h, RESERVE_GOAL, new Map([[healerId, owed]]), tracker);
   const fits = () => off() <= checksOff(h, RESERVE_GOAL, new Map(), tracker);
   if (owed > 0 && distanceTo(h, healerId) <= reach && fits()) {
-    yield* feedOnSpawn(h, healerId, owed, deadline);
+    yield* feedOnceOut(h, healerId, owed, deadline);
   }
 }
 
@@ -291,7 +295,7 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   // a far healer, e.g. one relured onto the collector, waits until the others are done (user)
   const near = { deadline: SIXTY_FOODS_BY, tracker, reach: NEAR_REACH };
   yield* feedCodeFoods(h, [EIGHTEEN, EIGHTEEN_FOODS], near);
-  yield* landAtOrAfter(h, TWENTY_FOUR_RP);
+  yield* settleUntil(h, [SETTLE, TWENTY_FOUR], TWENTY_FOUR_RP);
   yield* feedCodeFoods(h, [TWENTY_FOUR, TWENTY_FOUR_FOODS], near);
   // a 36s missed in its window still gets its food before the 30s's rp
   yield* feedWithin(h, THIRTY_SIX, {
@@ -299,7 +303,7 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
     deadline: THIRTY_RP - 2 * TICK,
     reach: REACH,
   });
-  yield* landAtOrAfter(h, THIRTY_RP);
+  yield* settleUntil(h, [SETTLE, THIRTY], THIRTY_RP);
   yield* feedOnSpawn(h, THIRTY, foodsOwed(h, THIRTY, THIRTY_FOODS), 51.0);
   for (const code of [
     [EIGHTEEN, EIGHTEEN_FOODS],

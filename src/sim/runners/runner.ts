@@ -26,6 +26,8 @@ export class Runner {
   blughCooldown = 0;
   ticksStandingStill = 0;
   dying = false;
+  /** Whether it dies from eating beside a charged trap, which spends a charge when it leaves. Egg kills don't. */
+  trapKill = false;
   /** Whether a death already counted toward the wave's kills, which a zombie from a blue egg keeps. */
   deathCounted = false;
   readonly stun = new Stun();
@@ -110,6 +112,7 @@ export class Runner {
       this.destination = launcher;
     }
     this.dying = false;
+    this.trapKill = false;
     this.diedThisTick = false;
     this.target = null;
     this.stun.start(tick);

@@ -225,15 +225,28 @@ describe("runner eating", () => {
       `All of the Penance @mes_hl_blu@Runners</col> have been killed! @mes_hl_blu@${stamp}</col>`;
     const brokeMessages = (game: Game) => game.messages.filter(({ text }) => text === BROKE);
 
-    // kills a runner at the trap, and returns the tick it died
-    function killAtTrap(game: Game): number {
+    // kills a runner at the trap, by the trap unless an egg kills it, and returns the tick it died
+    function killAtTrap(game: Game, { byTrap = true } = {}): number {
       const food = placeFood(game, tile(EAST_TRAP.x, EAST_TRAP.y + 1), true);
       const runner = runnerHeadingFor(game, food.tile, food);
       runner.ticksStandingStill = 2;
       runner.dying = true;
+      runner.trapKill = byTrap;
       game.tick();
       return runner.diedOn!;
     }
+
+    it("keeps the trap's charges when an egg kills a runner beside it", () => {
+      const { game } = testGame();
+      game.traps.east.charges = 1;
+      killAtTrap(game, { byTrap: false });
+      for (let i = 0; i < 5; i++) {
+        game.tick();
+      }
+      expect(game.runners.list).toEqual([]);
+      expect(game.traps.east.charges).toBe(1);
+      expect(brokeMessages(game)).toEqual([]);
+    });
 
     it("tells only the defender when a runner takes the trap's last charge, as it dies", () => {
       const { game } = testGame();

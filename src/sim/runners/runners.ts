@@ -106,15 +106,15 @@ export class Runners {
   private reportBrokenTrap(game: Game, runner: Runner): void {
     for (const [name, trap] of Object.entries(game.traps)) {
       const leaving = this.list.filter(
-        (other) => other !== runner && other.dying && other.despawnIn !== null && isAtTrap(trap, other),
+        (other) => other !== runner && other.trapKill && other.despawnIn !== null && isAtTrap(trap, other),
       );
-      if (isAtTrap(trap, runner) && trap.charges - leaving.length === 1) {
+      if (runner.trapKill && isAtTrap(trap, runner) && trap.charges - leaving.length === 1) {
         game.message(`A Penance Runner broke the trap to the ${name}!`, game.defender);
       }
     }
   }
 
-  // a dead runner breaks a charge of the trap it died at; an escaped one may spawn again later
+  // a runner the trap killed breaks a charge of it; an escaped one may spawn again later
   private despawn(game: Game, runner: Runner): void {
     this.list = this.list.filter((r) => r !== runner);
     if (!runner.dying) {
@@ -125,7 +125,7 @@ export class Runners {
       return;
     }
     for (const trap of Object.values(game.traps)) {
-      if (trap.charges > 0 && isAtTrap(trap, runner)) {
+      if (runner.trapKill && trap.charges > 0 && isAtTrap(trap, runner)) {
         trap.spendCharge(game.ticks);
       }
     }
