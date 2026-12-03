@@ -139,7 +139,8 @@ export function bindSettings(
   };
   const inputs = new Set([threeD, ...fields.inputs, ...pluginSwitches, ...toggles.map((toggle) => toggle.input)]);
   for (const input of inputs) {
-    input.addEventListener("change", syncView);
+    // a text area fires change only on blur, so the healer code overlay would lag behind typing
+    input.addEventListener(input instanceof HTMLTextAreaElement ? "input" : "change", syncView);
   }
   syncView();
   bindCallTabs(root);

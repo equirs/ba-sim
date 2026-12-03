@@ -1,6 +1,6 @@
 import type { HealerApi, ScriptSteps } from "../core/api";
 import { chebyshev } from "../core/tile";
-import { feedAroundRunners, type Deadline } from "./healers";
+import { feedAroundRunners, feedUpTo, type Deadline } from "./healers";
 import { foodsEaten, isLiving } from "./last-seen";
 import { waitOffRunnerPaths } from "./moving";
 import { healersOut } from "./wave-end";
@@ -34,17 +34,34 @@ export function healerNear(h: HealerApi, healerId: number, reach = REACH): boole
   return healer !== undefined && chebyshev(healer.position, h.me.position) <= reach;
 }
 
+type Feeding = (h: HealerApi, healerId: number, foods: number, deadline: Deadline) => ScriptSteps<number>;
+const AROUND_RUNNERS: Feeding = (h, healerId, foods, deadline) => feedAroundRunners(h, healerId, foods, { deadline });
+
 /**
  * Waits off runner paths for the healer to spawn, then feeds it up to the foods. The spawn count can't tell, since it
  * counts the 6s's zombie as alive.
  */
-export function* feedOnceOut(h: HealerApi, healerId: number, foods: number, deadline: Deadline): ScriptSteps {
+export function feedOnceOut(h: HealerApi, healerId: number, foods: number, deadline: Deadline): ScriptSteps {
+  return onceOut(h, [healerId, foods], deadline, AROUND_RUNNERS);
+}
+
+/** Feeds like {@link feedOnceOut}, but walks straight at the healer, bumping runners on the way. */
+export function feedOnSpawn(h: HealerApi, healerId: number, foods: number, deadline: Deadline): ScriptSteps {
+  return onceOut(h, [healerId, foods], deadline, feedUpTo);
+}
+
+function* onceOut(
+  h: HealerApi,
+  [healerId, foods]: readonly [number, number],
+  deadline: Deadline,
+  feeding: Feeding,
+): ScriptSteps {
   if (foods <= 0) {
     return;
   }
   const spawned = () => h.game.healers.some(({ id }) => id === healerId);
   yield* waitOffRunnerPaths(h, () => spawned() || deadlinePassed(h, deadline));
-  yield* feedAroundRunners(h, healerId, foods, { deadline });
+  yield* feeding(h, healerId, foods, deadline);
 }
 
 /** Paces so the next food lands at or after the time, as a code's (t) asks. */
@@ -52,14 +69,29 @@ export function* landAtOrAfter(h: HealerApi, seconds: number): ScriptSteps {
   yield* waitOffRunnerPaths(h, () => h.time >= seconds - TICK - TICK / 2);
 }
 
+interface NearPlan {
+  readonly foods: number;
+  readonly deadline: Deadline;
+  readonly reach?: number;
+}
+
 /** Feeds the healer while it's within reach. */
-export function* feedNear(
+export function feedNear(h: HealerApi, healerId: number, plan: NearPlan): ScriptSteps {
+  return near(h, healerId, plan, AROUND_RUNNERS);
+}
+
+/** Feeds like {@link feedNear}, but walks straight at the healer, bumping runners on the way. */
+export function feedWithin(h: HealerApi, healerId: number, plan: NearPlan): ScriptSteps {
+  return near(h, healerId, plan, feedUpTo);
+}
+
+function* near(
   h: HealerApi,
   healerId: number,
-  { foods, deadline, reach = REACH }: { foods: number; deadline: Deadline; reach?: number },
+  { foods, deadline, reach = REACH }: NearPlan,
+  feeding: Feeding,
 ): ScriptSteps {
   if (foods > 0 && healerNear(h, healerId, reach)) {
-    const within = () => (healerNear(h, healerId, reach) ? deadlineTime(deadline) : -Infinity);
-    yield* feedAroundRunners(h, healerId, foods, { deadline: within });
+    yield* feeding(h, healerId, foods, () => (healerNear(h, healerId, reach) ? deadlineTime(deadline) : -Infinity));
   }
 }

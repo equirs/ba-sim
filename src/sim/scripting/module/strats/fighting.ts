@@ -334,12 +334,23 @@ export function* runUpWest(a: PlayerApi, then: Tile): ScriptSteps {
   }
 }
 
-/** Wields the dark bow, waits for the kind's last npc to spawn from its usual spawn time, and fires one attack at it. */
-export function* darkBowLast(a: PlayerApi, kind: "fighter" | "ranger", spawnTime: number): ScriptSteps {
+/**
+ * Wields the dark bow, waits for the kind's last npc to spawn from its usual spawn time, and fires one attack at it. With
+ * `tag`, a 3rd age bow shot goes first.
+ */
+export function* darkBowLast(
+  a: PlayerApi,
+  kind: "fighter" | "ranger",
+  spawnTime: number,
+  { tag = false }: { tag?: boolean } = {},
+): ScriptSteps {
   const spawn = Math.round(spawnTime / TICK);
   const last = () => a.game.combatNpcs.find((npc) => npc.kind === kind && !npc.dying && npc.spawnedOn >= spawn);
-  yield* readyLoadout(a, "dark-bow");
+  yield* readyLoadout(a, tag ? "bow" : "dark-bow");
   yield* a.waitUntil(() => last() !== undefined || a.time > spawnTime + TICK);
+  if (tag && last() !== undefined) {
+    yield* attackOnce(a, last()!, { loadout: "bow" });
+  }
   const npc = last();
   if (npc !== undefined) {
     yield* attackOnce(a, npc, { loadout: "dark-bow" });

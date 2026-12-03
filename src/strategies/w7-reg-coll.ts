@@ -47,7 +47,7 @@ export default teammateScript({
     // an rp healer that follows the collector comes along to the cannon, where penance can't reach the hopper's tile
     yield* dodgeRpHealers(c, GOAL_END, toTheHopper(c));
     // reds on the rps, ideally the 48s, before the main's cape, which keeps the hopper's last egg from running out (user)
-    yield* shootRpsEarly(c, EAST_LAUNCHER, GOAL_END, SHOOT_FROM);
+    yield* shootRpsEarly(c, EAST_LAUNCHER, GOAL_END, { until: SHOOT_FROM });
     yield* c.waitUntilTime(SHOOT_FROM);
     // a red left over goes in once the hopper runs empty, e.g. for the main's second cape in a narnia wave (user)
     yield* shootAndReload(c, EAST_LAUNCHER, EAST_HOPPER);

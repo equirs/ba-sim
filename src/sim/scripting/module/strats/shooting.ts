@@ -214,9 +214,14 @@ export function* shootAndReload(c: PlayerApi, launcher: Tile, hopper: Tile): Scr
 /**
  * Fires reds until the scroller's next stall while the nearest healer is one poison won't kill by the tick, e.g. the
  * 48s, until the time comes. It leaves one egg in the hopper, which the stall keeps from running out (user). Only one
- * player should fire these, since a shot takes its egg out of the hopper 4 ticks later.
+ * player should fire these, since a shot takes its egg out of the hopper 4 ticks later. Shots wait while `hold` is true.
  */
-export function* shootRpsEarly(p: PlayerApi, launcher: Tile, byTick: number, until: number): ScriptSteps {
+export function* shootRpsEarly(
+  p: PlayerApi,
+  launcher: Tile,
+  byTick: number,
+  { until, hold = () => false }: { readonly until: number; readonly hold?: () => boolean },
+): ScriptSteps {
   let spare = p.game.eggsLoaded("red") - 1;
   const stallBefore = p.game.stallEndsOn;
   const nearest = () =>
@@ -225,7 +230,7 @@ export function* shootRpsEarly(p: PlayerApi, launcher: Tile, byTick: number, unt
       .sort((a, b) => chebyshev(a.position, launcher) - chebyshev(b.position, launcher))[0];
   while (spare > 0 && p.game.stallEndsOn === stallBefore && p.time < until) {
     const healer = nearest();
-    if (healer !== undefined && outlivesPoison(healer, p.game.tick, byTick)) {
+    if (healer !== undefined && outlivesPoison(healer, p.game.tick, byTick) && !hold()) {
       yield* p.shoot(launcher, "red", "healer");
       spare--;
     } else {

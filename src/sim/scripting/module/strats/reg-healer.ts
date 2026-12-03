@@ -231,10 +231,12 @@ function* landAtOrAfter(h: HealerApi, seconds: number): ScriptSteps {
   yield* waitOffRunnerPaths(h, () => h.time >= seconds - TICK - TICK / 2);
 }
 
-// Waits on the tile for the healer to come up rather than moving in (user), then feeds it the foods, clicking each tick
-// to follow it when it walks off, e.g. after spraying the player. The first click goes once its next step is beside the
-// player, so the food lands as it arrives.
-function* feedFromTile(
+/**
+ * Waits on the tile for the healer to come up rather than moving in (user), then feeds it the foods, clicking each tick
+ * to follow it when it walks off, e.g. after spraying the player. The first click goes once its next step is beside the
+ * player, so the food lands as it arrives.
+ */
+export function* feedFromTile(
   h: HealerApi,
   healerId: number,
   { foods, at, deadline }: { foods: number; at: Tile; deadline: Deadline },

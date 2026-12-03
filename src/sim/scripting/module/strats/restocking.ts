@@ -142,13 +142,35 @@ function* restockLate(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
   yield* h.stockPoison();
 }
 
-/**
- * Restocks 14 of each food the last call can be. A healer player who reaches the dispenser after the last call came only
- * keeps that call's food, takes it twice and stocks up.
- */
+/** Restocks 14 of each food the last call can be, as {@link restockLastCall} does. */
 export function* restockRegLastCall(h: HealerApi, secondCall: PoisonFood, { restockVia }: RegCode): ScriptSteps {
-  if (restockVia !== undefined && h.me.position.y >= restockVia.y) {
-    yield* h.walkTo(restockVia);
+  // with the horn alched, the vial's slot is the last one 14 of each food needs
+  yield* restockLastCall(h, secondCall, { full: RESTOCKED, kept: KEPT_FOR_RESTOCK, via: restockVia, alched: true });
+}
+
+/** How a healer player restocks for the last call. */
+export interface LastCallRestock {
+  /** How many of each food the last call can be the player takes. */
+  readonly full: number;
+  /** How many of the uncalled food the player has most of it keeps. */
+  readonly kept: number;
+  /** A tile to walk through on the way to the dispenser, when the player starts south of it. */
+  readonly via?: Tile | undefined;
+  /** Whether the horn was alched, which frees the vial's slot to destroy. */
+  readonly alched?: boolean;
+}
+
+/**
+ * Restocks `full` of each food the last call can be. A healer player who reaches the dispenser after the last call came
+ * only keeps that call's food, takes it twice and stocks up.
+ */
+export function* restockLastCall(
+  h: HealerApi,
+  secondCall: PoisonFood,
+  { full, kept, via, alched = false }: LastCallRestock,
+): ScriptSteps {
+  if (via !== undefined && h.me.position.y >= via.y) {
+    yield* h.walkTo(via);
   }
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   if (h.heard !== secondCall || arrivesAfterCallChange(h)) {
@@ -156,9 +178,10 @@ export function* restockRegLastCall(h: HealerApi, secondCall: PoisonFood, { rest
     yield* restockLate(h, secondCall);
     return;
   }
-  // with the horn alched, the vial's slot is the last one 14 of each food needs
-  yield* destroyVial(h);
-  yield* restockNextCallFoods(h, RESTOCKED, KEPT_FOR_RESTOCK);
+  if (alched) {
+    yield* destroyVial(h);
+  }
+  yield* restockNextCallFoods(h, full, kept);
 }
 
 // the east cannon's east wall and south edge

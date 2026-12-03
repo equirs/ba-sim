@@ -7,7 +7,7 @@ import { crossesDefender, feedReaimTile, feedReaimTiles, keepOffDefender, neares
 import { blockingTile } from "./pinning";
 import { stepAroundRunners } from "./planning";
 
-export { foodsEaten, isLiving } from "./last-seen";
+export { foodsEaten, hasDied, isLiving } from "./last-seen";
 
 /** A wave time in seconds, or a function that returns one each tick (e.g. the next call change). */
 export type Deadline = number | (() => number);
@@ -209,6 +209,16 @@ export function feedUpTo(
   deadline: Deadline = Infinity,
 ): ScriptSteps<number> {
   return feedWhile(h, healerId, { foods, deadline }, (feed) => h.send(feed));
+}
+
+/** Feeds like {@link feedUpTo}, with the food read each tick, e.g. {@link guessPoison}'s guess after a call change. */
+export function feedReading(
+  h: HealerApi,
+  healerId: number,
+  foods: number,
+  { deadline = Infinity, food }: { readonly deadline?: Deadline; readonly food: () => PoisonFood },
+): ScriptSteps<number> {
+  return feedWhile(h, healerId, { foods, deadline, food }, (feed) => h.send(feed));
 }
 
 /**

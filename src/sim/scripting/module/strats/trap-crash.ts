@@ -43,6 +43,32 @@ export function stackHardCrashes(d: DefenderApi): boolean {
   return eatsOn !== STACK_MULTI_TICK && !STACK_SOFT_TICKS.includes(eatsOn);
 }
 
+/**
+ * Draws runners crashed on the trap food off it from the distraction food tile: drops a food there, takes it back on a
+ * soft tick once the crashed runners went for it, and walks back onto the trap food. Returns false, with the food taken
+ * back at once, when every crashed runner walks off the tile on its free movement instead.
+ */
+export function* drawOffTheTrapFood(d: DefenderApi): ScriptSteps<boolean> {
+  if (!sameTile(d.me.position, DISTRACTION_FOOD)) {
+    yield* d.walkTo(DISTRACTION_FOOD);
+  }
+  const food = heldFood(d, yield* d.hearCall());
+  yield* d.drop(1, food);
+  const crashed = () => d.game.runners.filter(({ dying, position }) => !dying && sameTile(position, NORTH_OF_TRAP));
+  // crashed runners that walk off on their free movement leave the tile for the defender to block
+  yield* d.waitUntil(() => cycleTick(d) === AFTER_FREE_MOVEMENT_TICK, CYCLE_TICKS);
+  if (crashed().length === 0) {
+    yield* d.take(DISTRACTION_FOOD, food);
+    return false;
+  }
+  const drawn = ({ target }: RunnerView) => target !== null && sameTile(target.tile, DISTRACTION_FOOD);
+  yield* d.waitUntil(() => crashed().every(drawn), RETARGET_LIMIT);
+  yield* d.waitUntil(() => cycleTick(d) === TAKE_CLICK_TICK, CYCLE_TICKS);
+  yield* d.take(DISTRACTION_FOOD, food);
+  yield* d.walkTo(NORTH_OF_TRAP);
+  return true;
+}
+
 // a carried food other than the call, e.g. the last call's, which keeps the call's food for the trap (recording)
 function heldFood(d: DefenderApi, call: Food): Food {
   return FOODS.find((food) => food !== call && d.me.inventory.includes(food)) ?? call;
@@ -91,20 +117,9 @@ export function* distractCrashedRunners(d: DefenderApi): ScriptSteps<boolean> {
     () => d.game.runners.some(({ dying, position }) => dying && sameTile(position, NORTH_OF_TRAP)),
     Infinity,
   );
-  const food = heldFood(d, yield* d.hearCall());
-  yield* d.drop(1, food);
-  const crashed = () => d.game.runners.filter(({ dying, position }) => !dying && sameTile(position, NORTH_OF_TRAP));
-  // crashed runners that walk off on their free movement leave the tile for the defender to block
-  yield* d.waitUntil(() => cycleTick(d) === AFTER_FREE_MOVEMENT_TICK, CYCLE_TICKS);
-  if (crashed().length === 0) {
-    yield* d.take(DISTRACTION_FOOD, food);
+  if (!(yield* drawOffTheTrapFood(d))) {
     return false;
   }
-  const drawn = ({ target }: RunnerView) => target !== null && sameTile(target.tile, DISTRACTION_FOOD);
-  yield* d.waitUntil(() => crashed().every(drawn), RETARGET_LIMIT);
-  yield* d.waitUntil(() => cycleTick(d) === TAKE_CLICK_TICK, CYCLE_TICKS);
-  yield* d.take(DISTRACTION_FOOD, food);
-  yield* d.walkTo(NORTH_OF_TRAP);
   yield* d.waitUntil(() => cycleTick(d) === RESTOCK_CLICK_TICK, CYCLE_TICKS);
   const call = yield* d.hearCall();
   const repair = d.game.traps.east.needsRepair ? [d.clicks.repair()] : [];

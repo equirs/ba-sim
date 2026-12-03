@@ -18,7 +18,7 @@ const BOW_TICKS = 3;
 // the run-up's turn south, which reaches the west side soonest without the healer spawn's sight (recording)
 const RUN_UP_TURN = tile(26, 25);
 
-/** An attacker's fight on wave 7, from the west side in the first call to the dark bow on the last spawn. */
+/** An attacker's fight on waves 7 and 8, from the west side in the first call to the dark bow on the last spawn. */
 export interface WestFight {
   readonly kind: CombatKind;
   /** West of the ranger spawn, headed for at once, so first call healers don't relure onto the attacker (user). */
@@ -31,6 +31,8 @@ export interface WestFight {
   /** A last npc of the kind still alive at the leave time gets finished until this. */
   readonly latestLeave: number;
   readonly tagFresh?: (npc: CombatNpcView) => boolean;
+  /** Whether a 3rd age bow shot tags the last spawn before the dark bow (user, wave 8's 48s ranger). */
+  readonly tagBeforeDarkBow?: true;
 }
 
 /**
@@ -95,7 +97,7 @@ export function* fightWestThenDarkBow(a: PlayerApi, fight: WestFight, resumed = 
   });
   if (!alone()) {
     yield* bowBeforeDarkBow(a, fight);
-    yield* darkBowLast(a, kind, fight.lastSpawn);
+    yield* darkBowLast(a, kind, fight.lastSpawn, { tag: fight.tagBeforeDarkBow === true });
   }
 }
 
