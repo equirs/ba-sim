@@ -1,5 +1,5 @@
 import type { HealerApi, PoisonFood, ScriptSteps, Tile } from "../core/api";
-import { chebyshev, sameTile } from "../core/tile";
+import { chebyshev } from "../core/tile";
 import { HEALER_SPAWN } from "../tiles";
 import {
   feedUpTo,
@@ -10,6 +10,8 @@ import {
   type Deadline,
 } from "./healers";
 import { approach, waitOffRunnerPaths } from "./moving";
+import { landAtOrAfter } from "./blue-feeding";
+import { feedFromTile, meetOnTile, rpFromTile, tagFromTile } from "./tile-feeding";
 import { keepOffDefender, walkOffDefender } from "./phasing";
 import { calledRps } from "./rp-lures";
 import {
@@ -44,6 +46,13 @@ export interface RegCode {
   readonly atSpawn: Tile;
   /** The time the 42s's 5th food lands at or after. */
   readonly fortyTwoRp?: number;
+  /**
+   * A tile to meet the 42s on and wait on until its rp, which also pulls healers off the defender at the trap (user).
+   * The player holds still while pinning the 42s.
+   */
+  readonly fortyTwoFrom?: Tile;
+  /** A tile to tag the 48s from as it comes up, back from the 42s's rp, rather than running to its spawn (user). */
+  readonly fortyEightFrom?: Tile;
   /** A tile to walk through on the way to the dispenser, when the player starts south of it. */
   readonly restockVia?: Tile;
   /**
@@ -80,6 +89,8 @@ const RESERVE_GOAL: ReserveGoal = {
   code: { [SIX]: 1, [TWELVE]: 0, [EIGHTEEN]: 1, [TWENTY_FOUR]: 0 },
 };
 
+// when the 48s's first food is clicked from its meet tile, landing as it comes up (user)
+const TAG_AFTER = 1.2;
 // the last click that lands the 42s's first food in its window, with a spare tick
 const LAST_FORTY_TWO_CLICK = lastFreshSpawnClick(42.0) - TICK;
 
@@ -173,7 +184,7 @@ function spawnsBeforeRestock(
  */
 function* feedReserves(
   h: HealerApi,
-  { atSpawn, fortyTwoRp, waitForReserveBy }: RegCode,
+  { atSpawn, fortyTwoRp, waitForReserveBy, fortyTwoFrom, fortyEightFrom }: RegCode,
   tracker: PoisonTracker | undefined,
 ): ScriptSteps {
   const spawnsInTime = (id: number) => spawnsBeforeRestock(h, id, tracker, waitForReserveBy);
@@ -191,18 +202,29 @@ function* feedReserves(
     if (!spawnsInTime(id) || h.me.count(call) === 0) {
       return;
     }
+    const meetAt = i === 0 ? fortyTwoFrom : fortyEightFrom;
     if (healersOut(h) < id) {
       // a reserve that spawns on the way gets chased at once
-      yield* walkOffDefender(h, atSpawn, () => healersOut(h) >= id);
+      yield* walkOffDefender(h, meetAt ?? atSpawn, () => healersOut(h) >= id);
     }
     yield* waitOffRunnerPaths(h, () => healersOut(h) >= id || !spawnsInTime(id) || deadlinePassed(h, deadline));
     const foods = () => Math.min(planned - foodsEaten(h, id), h.me.count(call) - (nextDue() ? following! : 0));
+    const firstBy = () => lastFreshSpawnClick(spawnTime(h, id, tracker));
+    const feedFresh = (count: number) => {
+      if (meetAt === undefined) {
+        return feedWithOneClick(h, id, count, deadline);
+      }
+      const clickAt = () => spawnTime(h, id, tracker) + TAG_AFTER;
+      return i === 0
+        ? meetOnTile(h, id, { foods: count, at: meetAt, firstBy, deadline })
+        : tagFromTile(h, id, { at: meetAt, clickAt, deadline });
+    };
     // a 42s with only 1 food to get, e.g. after food went on the 24s for a 48s, gets it on time, not at the rp time (user)
     if (i === 0 && fortyTwoRp !== undefined && foods() > 1) {
-      yield* feedWithOneClick(h, id, foods() - 1, deadline);
-      yield* landAtOrAfter(h, fortyTwoRp);
+      yield* feedFresh(foods() - 1);
+      yield* meetAt === undefined ? landAtOrAfter(h, fortyTwoRp) : rpFromTile(h, [meetAt, id], fortyTwoRp);
     }
-    yield* feedWithOneClick(h, id, foods(), deadline);
+    yield* feedFresh(foods());
   }
 }
 
@@ -224,36 +246,6 @@ function deadlinePassed(h: HealerApi, deadline: Deadline, ticks = 0): boolean {
 function* feed(h: HealerApi, healerId: number, foods: number, deadline: Deadline): ScriptSteps {
   yield* waitOffRunnerPaths(h, () => healersOut(h) >= healerId || deadlinePassed(h, deadline));
   yield* feedWithOneClick(h, healerId, foods, deadline);
-}
-
-// paces so the next food lands at or after the time, as a code's (t) asks
-function* landAtOrAfter(h: HealerApi, seconds: number): ScriptSteps {
-  yield* waitOffRunnerPaths(h, () => h.time >= seconds - TICK - TICK / 2);
-}
-
-/**
- * Waits on the tile for the healer to come up rather than moving in (user), then feeds it the foods, clicking each tick
- * to follow it when it walks off, e.g. after spraying the player. The first click goes once its next step is beside the
- * player, so the food lands as it arrives.
- */
-export function* feedFromTile(
-  h: HealerApi,
-  healerId: number,
-  { foods, at, deadline }: { foods: number; at: Tile; deadline: Deadline },
-): ScriptSteps {
-  const dead = () => healersOut(h) >= healerId && !isLiving(h, healerId);
-  while (!comesBeside(h, healerId) && !dead() && !deadlinePassed(h, deadline)) {
-    yield* sameTile(h.me.position, at) ? h.wait() : h.send(keepOffDefender(h, h.clicks.walk(at)));
-  }
-  if (comesBeside(h, healerId)) {
-    yield* feedUpTo(h, healerId, foods, deadline);
-  }
-}
-
-function comesBeside(h: HealerApi, healerId: number): boolean {
-  const healer = h.game.healers.find(({ id, dying }) => id === healerId && !dying);
-  const { x, y } = h.me.position;
-  return healer !== undefined && Math.abs(healer.nextPosition.x - x) + Math.abs(healer.nextPosition.y - y) === 1;
 }
 
 function isLiving(h: HealerApi, healerId: number): boolean {

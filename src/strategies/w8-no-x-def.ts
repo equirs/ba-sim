@@ -4,22 +4,21 @@ import {
   sameTile,
   tile,
   type DefenderApi,
-  type HealerView,
   type ItemKind,
   type RunnerView,
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
 import {
-  deathTick,
   drawOffTheTrapFood,
   killLeftoverRunners,
-  poisonEstimate,
+  relureEastOfCannon,
   seenMoves,
   shootHealers,
   stopWhen,
   wentWestAndSouth,
   wentWestTwice,
+  type EastRelure,
 } from "ba-sim/strats";
 import {
   DELAY_POST_MAINSTACK,
@@ -65,26 +64,8 @@ const COMING_REACH = 8;
 const TRIANGLE = [tile(41, 39), tile(44, 41), tile(46, 38), tile(42, 38)];
 // East of the trap, where the defender waits for the 30s and 36s and loses healers it doesn't need (user)
 const RELURE_WAIT = tile(47, 34);
-const TO_CANNON = 55.8;
-// South of the trap and east of the cannon, out of the healer spawn's sight. Healers following the defender here come down east of the trap, so they
-// follow it onto the cannon's east side (43,33) or into the cubby (42,31), not north of it (user).
-const PULL_SOUTH = tile(46, 30);
-// followers this far south come around the cannon from the south
-const SOUTH_ENOUGH = 33;
-// the healers the reds after the code need (user)
-const IMPORTANT = [5, 6];
-// the 60s, the last healer
-const SIXTY = 7;
-const HEALERS_AT_ONCE = 5;
-// Out of the healer spawn's sight all the way to the launcher, which the launcher's own path from the east isn't. The
-// run south from the relure wait takes 3 ticks.
-const HIDDEN_ROUTE = [tile(47, 28), tile(41, 28)];
-const TICKS_TO_HIDE = 3;
-// a healer this close can reach the defender and spray it before a step lands, which loses it
-const SPRAY_REACH = 3;
-// still on the launcher by the 60s's spawn on 60.0, out of its sight (user)
-const LATEST_LEAVE = 57.6;
-const TICK = 0.6;
+// Pulls the 30s and 36s, which the reds after the code need, east of the cannon. The 60s mustn't see the defender (user).
+const RELURE: EastRelure = { important: () => [5, 6], pullFrom: 55.8, lastHealer: 7, healersAtOnce: 5 };
 const FIRE_FROM = 61.2;
 // the multikill is over by then (user: runners die 73.8)
 const LEFTOVERS_FROM = 75.0;
@@ -124,7 +105,7 @@ export default defenderScript({
     // a late triangle skips its last tile, or the runners die after 78.0 (user)
     const late = leave > LEAVE_TRAP_TIMES[0]!;
     yield* triangle(d, TRIANGLE.slice(0, late ? Math.min(triangleFoods, FEWEST_TRIANGLE_FOODS) : triangleFoods));
-    yield* relure(d);
+    yield* relureEastOfCannon(d, RELURE);
     yield* d.send(d.clicks.openLauncher(EAST_LAUNCHER));
     yield* d.waitUntilTime(FIRE_FROM);
     if (yield* stopWhen(() => stranded(d), shootHealers(d, EAST_LAUNCHER))) {
@@ -229,50 +210,6 @@ function* restockTheTrap(d: DefenderApi): ScriptSteps<number> {
     yield* d.drop(drop, call, drop);
   }
   return Math.min(TRIANGLE.length, held - drop);
-}
-
-/**
- * Waits east of the trap, then pulls the 30s and 36s following it south until they come around the cannon from the
- * south. Leaves for the cannon then, before one sprays it, which loses it, or once the 60s is out or time runs short, so
- * the 60s never sees it (user).
- */
-function* relure(d: DefenderApi): ScriptSteps {
-  const sixtyOut = () => d.game.healersOut >= SIXTY;
-  yield* d.waitUntil(() => d.time >= TO_CANNON - TICK / 2 || sixtyOut() || sixtyDue(d), Infinity);
-  if (sixtyOut() || sixtyDue(d)) {
-    d.note("hid from an early 60s");
-    for (const at of HIDDEN_ROUTE) {
-      yield* d.walkTo(at);
-    }
-    return;
-  }
-  yield* d.send(d.clicks.walk(PULL_SOUTH));
-  yield* d.waitUntil(() => {
-    const following = d.game.healers.filter(
-      (healer) => IMPORTANT.includes(healer.id) && !healer.dying && follows(d, healer),
-    );
-    const ready = following.every(({ position }) => position.y <= SOUTH_ENOUGH);
-    const close = following.some(({ position }) => chebyshev(position, d.me.position) <= SPRAY_REACH);
-    // the launcher's path from further north goes around the north of the cannon
-    const south = d.me.position.y <= PULL_SOUTH.y + 1;
-    return (south && (ready || close)) || sixtyOut() || d.time >= LATEST_LEAVE - TICK / 2;
-  }, Infinity);
-}
-
-// whether the 60s spawns on the next spawn check, which the defender must be out of its sight for (user)
-function sixtyDue(d: DefenderApi): boolean {
-  const check = d.game.nextSpawnCheck;
-  // a healer dying on the check's tick dies before it
-  const dead = d.game.healers.filter(
-    (healer) => !healer.dying && deathTick(poisonEstimate(healer), d.game.tick) <= check,
-  ).length;
-  const living = d.game.healersOut - d.game.healersKilled - dead;
-  return living < HEALERS_AT_ONCE && check - d.game.tick <= TICKS_TO_HIDE;
-}
-
-// whether the healer targets the defender
-function follows(d: DefenderApi, { target }: HealerView): boolean {
-  return target?.kind === "player" && chebyshev(target.position, d.me.position) <= 1;
 }
 
 /**

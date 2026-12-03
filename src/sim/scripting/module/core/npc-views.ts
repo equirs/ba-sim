@@ -97,4 +97,6 @@ export interface HealerView {
   readonly deathCounted: boolean;
   /** Whether a blue egg revived it at 0 hitpoints. It can't die again until it regenerates. */
   readonly zombie: boolean;
+  /** What it last sprayed and on which tick, as its spray shows, or null before its first spray. */
+  readonly sprayed: { readonly kind: "player" | "runner"; readonly tick: number } | null;
 }

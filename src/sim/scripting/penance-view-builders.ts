@@ -46,6 +46,10 @@ export function viewHealer(game: Game, healer: Healer): HealerView {
     stunned: healer.stun.holds(game.ticks),
     deathCounted: healer.deathCounted,
     zombie: healer.zombie,
+    sprayed:
+      healer.lastSprayed === null || healer.sprayedOn === null
+        ? null
+        : { kind: healer.lastSprayed, tick: healer.sprayedOn },
   };
 }
 

@@ -86,7 +86,8 @@ export function* landAtOrAfter(h: HealerApi, seconds: number): ScriptSteps {
   yield* waitOffRunnerPaths(h, () => h.time >= seconds - TICK - TICK / 2);
 }
 
-interface NearPlan {
+/** How many foods a feed lands, by when, and from how far the healer counts as near. */
+export interface NearPlan {
   readonly foods: number;
   readonly deadline: Deadline;
   readonly reach?: number;

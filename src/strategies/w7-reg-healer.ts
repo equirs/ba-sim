@@ -35,10 +35,13 @@ const BY_THE_TRAP = tile(46, 36);
 // sprays them at once, and a 48s then has no runner in range to relure from: from here it stayed on the defender in 69
 // of 100 seeds (60 from beside the spawn).
 const OFF_THE_SPAWN = tile(45, 42);
+// the 12s, 42s and 48s come to the player here (user)
+const MEET = tile(45, 41);
 const REG_CODE: RegCode = {
   nearSpawn: BY_THE_TRAP,
-  // the 12s comes to the player here (user)
-  twelveFrom: tile(45, 41),
+  twelveFrom: MEET,
+  fortyTwoFrom: MEET,
+  fortyEightFrom: MEET,
   spawnSide: OFF_THE_SPAWN,
   atSpawn: OFF_THE_SPAWN,
   fortyTwoRp: 48.0,

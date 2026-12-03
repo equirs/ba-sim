@@ -1,5 +1,14 @@
-import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
-import { distractCrashedRunners, shootHealers, stackHardCrashes, wentWestTwice } from "ba-sim/strats";
+import { chebyshev, defenderScript, sameTile, tile, type DefenderApi, type HealerView, type ScriptSteps } from "ba-sim";
+import {
+  distractCrashedRunners,
+  follows,
+  playerSearchOn,
+  relureEastOfCannon,
+  shootHealers,
+  stackHardCrashes,
+  wentWestTwice,
+  type EastRelure,
+} from "ba-sim/strats";
 import { EAST_LAUNCHER, EAST_LOGS, NORTH_OF_TRAP, WEST_OF_HAMMER } from "ba-sim/tiles";
 
 // from the user's recording
@@ -21,32 +30,30 @@ const RESTOCK_FOOD = 3;
 const LEAVE_TRAP_TIMES = [36.0, 42.0];
 // the Hendi triangle's single good foods, which slow the runners into an automatic multikill (user: all four)
 const TRIANGLE = [tile(41, 39), tile(44, 41), tile(46, 38), tile(42, 38)];
-// The relure steps east of the trap, by time from the 48s's spawn, then the walk that brings the 42s into the cubby at
-// (42,31) and the 48s to (43,33), while the defender stands on (40,33) where penance can't reach (user)
-const RELURE_EAST = tile(47, 34);
-const RELURE_WEST = tile(46, 34);
-const RELURE_STEPS = [
-  { after: -0.6, to: RELURE_WEST },
-  { after: 0, to: RELURE_EAST },
-  { after: 1.2, to: RELURE_WEST },
-  { after: 2.4, to: RELURE_EAST },
-  { after: 6.0, to: tile(45, 32) },
-  { after: 6.6, to: tile(45, 27) },
-  { after: 7.8, to: tile(40, 33) },
-];
+// East of the trap. Healers following the defender here wait on (47,39), and a step west lets them walk down (user's
+// relure dance).
+const RELURE_WAIT = tile(47, 34);
+const GATE_OPEN = tile(46, 34);
+const PEN = tile(47, 39);
+// a 48s this close to the pen would walk down with the 42s
+const PEN_REACH = 3;
+// healers this close to the defender lead the pull south, into the cubby (42,31)
+const LEAD_REACH = 4;
+const FORTY_TWO = 5;
 const FORTY_EIGHT = 6;
-const FORTY_EIGHT_SPAWN = 48.0;
-// a 48s held back a check by a late death, which the relure waits for so it also ends on the east side (user)
-const LATE_FORTY_EIGHT_SPAWN = 54.0;
+// The 48s goes east of the cannon for the reds, and the 42s with it, which needs them without the horn alch or after a
+// bad spread (user). The 60s mustn't see the defender.
+const RELURE: Omit<EastRelure, "important"> = { pullFrom: 55.2, lastHealer: 7, healersAtOnce: 4 };
 const TICK = 0.6;
+const EARLIEST_PULL = 54.0;
+// how many ticks before a 48s's search for a player the defender starts moving out
+const RELURE_SOON = 1;
+// where the defender stands for the reds, which penance can't reach, so the 48s sticks on (43,33) (user)
+const RED_SPOT = tile(40, 33);
 const FIRE_FROM = 61.2;
-// After runners crash on the trap food the defender multis from 48.0, with the triangle's first three foods, and only
-// relures the 48s east (user's recording, seed 366)
+// After runners crash on the trap food the defender multis from 48.0, with the triangle's first three foods (user's
+// recording, seed 366)
 const LATE_LEAVE_TRAP = 48.0;
-const LATE_RELURE_STEPS = [
-  { at: 52.8, to: RELURE_WEST },
-  { at: 58.2, to: tile(40, 33) },
-];
 
 /**
  * Wave 7 reg. Stocks after calling, drops safety food north of the trap, trap food, bad food on the trail and a
@@ -113,7 +120,7 @@ function* dropMainstack(d: DefenderApi): ScriptSteps {
 // drops a single good food on each of the triangle's tiles, then heads east of the trap to relure
 function* triangle(d: DefenderApi, tiles = TRIANGLE): ScriptSteps {
   yield* d.startWalking(tiles[0]!);
-  for (const next of [...tiles.slice(1), RELURE_EAST]) {
+  for (const next of [...tiles.slice(1), RELURE_WAIT]) {
     yield* d.dropOnArrival(1, next);
   }
 }
@@ -122,24 +129,69 @@ function* triangle(d: DefenderApi, tiles = TRIANGLE): ScriptSteps {
 function* lateMulti(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(LATE_LEAVE_TRAP);
   yield* triangle(d, TRIANGLE.slice(0, 3));
-  for (const { at, to } of LATE_RELURE_STEPS) {
-    yield* d.waitUntilTime(at);
-    yield* d.startWalking(to);
-  }
+  yield* relure(d);
   yield* d.waitUntilTime(FIRE_FROM);
   yield* shootHealers(d, EAST_LAUNCHER);
 }
 
+/**
+ * Lets the 42s walk down beside the defender while the 48s is still far, then pulls the healers beside it south, so they
+ * end in the cubby (42,31) and the 48s comes in from the north onto (43,33), apart from the 42s (user's relure dance).
+ */
 function* relure(d: DefenderApi): ScriptSteps {
-  const fortyEight = () => d.game.healers.find(({ id }) => id === FORTY_EIGHT);
-  const [early, ...rest] = RELURE_STEPS;
-  yield* d.waitUntilTime(FORTY_EIGHT_SPAWN + early!.after);
-  yield* d.startWalking(early!.to);
-  yield* d.waitUntil(() => fortyEight() !== undefined || d.time >= LATE_FORTY_EIGHT_SPAWN + TICK / 2, Infinity);
-  const spawned = fortyEight()?.spawnedOn;
-  const from = spawned === undefined ? FORTY_EIGHT_SPAWN : spawned * TICK;
-  for (const { after, to } of rest) {
-    yield* d.waitUntilTime(from + after);
-    yield* d.startWalking(to);
+  const early = () => d.time >= EARLIEST_PULL - TICK / 2 && fortyEightComing(d);
+  yield* releaseFortyTwo(d, () => d.time >= RELURE.pullFrom - TICK / 2 || early());
+  const leads = leadsOf(d).map(({ id }) => id);
+  yield* relureEastOfCannon(d, { ...RELURE, pullFrom: d.time, important: () => leads });
+  yield* d.startWalking(RED_SPOT);
+}
+
+/**
+ * Returns whether the 48s, north of the healers beside the defender, is about to relure or follows the defender on a
+ * path that misses the pen, so it would join them if they wait (user). Penance step across first, so one that reaches
+ * the pen's column above its row waits on the pen.
+ */
+function fortyEightComing(d: DefenderApi): boolean {
+  const fortyEight = d.game.healers.find((healer) => healer.id === FORTY_EIGHT && !healer.dying);
+  if (fortyEight === undefined || !aboutToFollow(d, fortyEight)) {
+    return false;
+  }
+  const { x, y } = fortyEight.position;
+  if (follows(d, fortyEight) && y - PEN.y >= PEN.x - x) {
+    return false;
+  }
+  return leadsOf(d).every(({ position }) => position.y < fortyEight.position.y);
+}
+
+// whether the healer follows the defender, or searches for a player to follow within a tick
+function aboutToFollow(d: DefenderApi, healer: HealerView): boolean {
+  const searchOn = playerSearchOn(healer);
+  return follows(d, healer) || (searchOn !== null && searchOn - d.game.tick <= RELURE_SOON);
+}
+
+// the healers other than the 48s following the defender close by, which lead the pull south into the cubby (42,31)
+function leadsOf(d: DefenderApi): HealerView[] {
+  return d.game.healers.filter(
+    (healer) =>
+      healer.id !== FORTY_EIGHT &&
+      !healer.dying &&
+      follows(d, healer) &&
+      chebyshev(healer.position, d.me.position) <= LEAD_REACH,
+  );
+}
+
+// Opens the gate while the 42s waits on the pen, and closes it once the 42s is out, or while a 48s near the pen would
+// follow the defender down with it. A 48s with another target or none stays put (user).
+function* releaseFortyTwo(d: DefenderApi, done: () => boolean): ScriptSteps {
+  while (!done()) {
+    const living = (id: number) => d.game.healers.find((healer) => healer.id === id && !healer.dying);
+    const fortyTwo = living(FORTY_TWO);
+    const fortyEight = living(FORTY_EIGHT);
+    const penned = fortyTwo !== undefined && follows(d, fortyTwo) && chebyshev(fortyTwo.position, PEN) <= 1;
+    const fortyEightNear =
+      fortyEight !== undefined && chebyshev(fortyEight.position, PEN) <= PEN_REACH && aboutToFollow(d, fortyEight);
+    const to = penned && !fortyEightNear ? GATE_OPEN : RELURE_WAIT;
+    const heading = d.me.destination !== null && sameTile(d.me.destination, to);
+    yield* sameTile(d.me.position, to) || heading ? d.wait() : d.send(d.clicks.walk(to));
   }
 }
