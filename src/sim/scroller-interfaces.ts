@@ -51,6 +51,12 @@ export class ScrollerInterfaces {
     this.queue = this.queue.filter(({ kind }) => kind === "second");
   }
 
+  /** Clears the open interface and the whole queue, as a call change does when no stall holds the queue (user). */
+  clear(): void {
+    this.current = null;
+    this.queue = [];
+  }
+
   /** Breaks the front of the queue, as a strong event does during a stall. Returns whether there was one. */
   breakQueued(): boolean {
     return this.queue.shift() !== undefined;

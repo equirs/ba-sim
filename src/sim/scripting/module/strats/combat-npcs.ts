@@ -10,6 +10,11 @@ export function combatCleared(a: PlayerApi): boolean {
   return a.game.combatNpcsLeft === a.game.combatNpcs.filter(({ dying }) => dying).length;
 }
 
+/** Returns whether one fighter or ranger is left to kill, with none left to spawn, e.g. for a dark bow finish. */
+export function lastPenanceLeft(a: PlayerApi): boolean {
+  return a.game.combatNpcsLeft - a.game.combatNpcs.filter(({ dying }) => dying).length === 1;
+}
+
 /**
  * Returns whether the player's own hits still in flight will kill the npc, from XP drops whose splats haven't shown yet.
  * A drop spread over several npcs (e.g. venator bounces) can't tell, so it counts for none.

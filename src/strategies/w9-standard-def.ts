@@ -1,0 +1,204 @@
+import {
+  chebyshev,
+  defenderScript,
+  sameTile,
+  tile,
+  type DefenderApi,
+  type Food,
+  type RunnerView,
+  type ScriptSteps,
+} from "ba-sim";
+import {
+  blockWestCrash,
+  dropMainstack,
+  holdTheTrap,
+  killLeftoverRunners,
+  multikillAlignedRunners,
+  follows,
+  shootCapesAndStrayRunner,
+  stopWhen,
+  strandedRunners,
+} from "ba-sim/strats";
+import { DISTRACTION_FOOD, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL, WEST_LOGS } from "ba-sim/tiles";
+
+// from the user's recording
+const TOWARD_DISPENSER = tile(33, 16);
+// bad food south of the trap, then the cubby out of the 6s's sight (recording)
+const SAFETY_FOOD = tile(43, 29);
+const CUBBY = tile(42, 31);
+const TO_TRAP = 12.0;
+const TRAP_FOOD = 4;
+const TO_LOGS = 18.6;
+// the runners that die before the defender holds the trap food (user)
+const FIRST_DEATHS = 2;
+// the step off the trap food that lets one runner eat while the rest take the distraction food, and the take back
+// (user)
+const ONE_KILL_FROM = 39.0;
+const DISTRACTION_BACK = 45.0;
+const TRAP_DROP = 48.0;
+// the good food kept for the last drop after the 48s runner's first move (user)
+const KEPT_FOOD = 4;
+// the runner spawning then gets bad food under the last drop unless it walks west first (user)
+const LAST_RUNNER_SPAWN = 48.0;
+// the step south of the trap on the call change, with the call and the repair after it (user)
+const STEP_OFF = 60.0;
+const SOUTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y - 1);
+// South of the trap and out of the 66s's sight, where healers bounce off the blughhhed runner onto the defender (user)
+const RELURE_SPOT = tile(EAST_TRAP.x, 29);
+// the 30s, 36s and 48s, which the reds and the healer player's spam east of the cannon need
+const IMPORTANT = [5, 6, 7];
+// a follower this close trails the defender into the pocket or onto the cannon's east side
+const TRAILING = 3;
+// the defender leaves for the launcher by then, ahead of the main's cape (recording: 70.2)
+const TO_LAUNCHER_BY = 69.6;
+// the multikill and the last runners are over by then
+const LEFTOVERS_FROM = 87.0;
+const TICK = 0.6;
+const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
+
+/**
+ * Wave 9 Standard. Stocks after calling, drops safety food south of the trap, then trap food, bad food on the trail and
+ * a mainstack, takes two logs and waits by the trap until 2 runners die (user). Then holds the trap food and repairs. At
+ * 39.0 it lets one runner die while the rest take distraction food, then holds the trap food again, drops the call
+ * there and bad food for the 48s runner. On the call change it steps south of the trap and repairs for a multikill,
+ * lures the 30s, 36s and 48s east of the cannon, and shoots reds during the main's cape.
+ */
+export default defenderScript({
+  id: "w9-standard-def",
+  name: "W9 Standard def",
+  role: "defender",
+  waves: [9],
+  *run(d) {
+    d.keepCalling();
+    // the quick start's first tick has no call to make, so the defender steps toward the dispenser first
+    yield* d.send(d.clicks.walk(TOWARD_DISPENSER));
+    yield* d.stock();
+    yield* d.send(d.clicks.walk(SAFETY_FOOD));
+    yield* d.waitUntilOn(SAFETY_FOOD);
+    yield* d.drop(1, d.badFood);
+    yield* d.send(d.clicks.walk(CUBBY));
+    yield* d.waitUntilTime(TO_TRAP);
+    yield* d.startWalking(NORTH_OF_TRAP);
+    yield* d.dropOnArrival(TRAP_FOOD, SHIR_MAINSTACK);
+    yield* d.waitUntilOn(TRAIL);
+    yield* d.dropAndWalk(1, SHIR_MAINSTACK, d.badFood);
+    yield* dropMainstack(d);
+    yield* d.waitUntilTime(TO_LOGS);
+    yield* d.take(EAST_LOGS, "logs");
+    yield* d.take(WEST_LOGS, "logs");
+    yield* blockWestCrash(d);
+    yield* multikillAlignedRunners(d);
+    yield* holdTheTrap(d, FIRST_DEATHS);
+    yield* killOneRunner(d);
+    yield* dropTrapFood(d);
+    yield* stepOffForMultikill(d);
+    yield* relureFromSouth(d);
+    const stranded = () => strandedRunners(d, LEFTOVERS_FROM);
+    yield* stopWhen(stranded, shootCapesAndStrayRunner(d));
+    // the shots end with the healers, which can leave runners
+    yield* d.waitUntil(() => d.game.runnersLeft === 0 || stranded(), Infinity);
+    if (d.game.runnersLeft > 0) {
+      d.note("fed leftover runners");
+      yield* killLeftoverRunners(d);
+    }
+  },
+});
+
+/**
+ * Steps off the trap food at 39.0 and drops distraction food, so one runner dies at the trap, leaving it a charge, and
+ * the rest go for the distraction food. Takes it back at 45.0 and holds the trap food again (user), or sooner when
+ * another runner comes for the trap food after the one that died.
+ */
+function* killOneRunner(d: DefenderApi): ScriptSteps {
+  yield* d.waitUntilTime(ONE_KILL_FROM);
+  yield* d.startWalking(DISTRACTION_FOOD);
+  const lure = heldBadFood(d);
+  yield* d.dropOnArrival(1, null, lure);
+  let killed = false;
+  const dyingAtTrap = () =>
+    d.game.runners.some(({ dying, position }) => dying && chebyshev(position, NORTH_OF_TRAP) <= 1);
+  // a runner already on the trap food goes for the distraction food once the kill clears (recording)
+  const coming = () =>
+    d.game.runners.some(
+      ({ dying, position, target }) =>
+        !dying && !sameTile(position, NORTH_OF_TRAP) && target !== null && sameTile(target.tile, NORTH_OF_TRAP),
+    );
+  yield* d.waitUntil(() => {
+    killed ||= dyingAtTrap();
+    return d.time >= DISTRACTION_BACK - TICK / 2 || (killed && coming());
+  }, Infinity);
+  if (d.time < DISTRACTION_BACK - TICK / 2) {
+    // a take would cost the tick that gets the defender there first
+    d.note("went back to the trap food early");
+  } else if (d.game.groundAt(DISTRACTION_FOOD).some(({ kind }) => kind === lure)) {
+    // runners going for the distraction food lose it and crash by the trap food instead (user)
+    yield* d.take(DISTRACTION_FOOD, lure);
+  }
+  yield* d.walkTo(NORTH_OF_TRAP);
+}
+
+/**
+ * Drops all but 4 of the call on the trap food at 48.0, then the last 4 once the 48s runner moves, with bad food under
+ * them unless it walks west first (user). The runner that eats the bad food can relure healers.
+ */
+function* dropTrapFood(d: DefenderApi): ScriptSteps {
+  yield* d.waitUntilTime(TRAP_DROP);
+  const call = yield* d.hearCall();
+  const extra = d.me.count(call) - KEPT_FOOD;
+  if (extra > 0) {
+    yield* d.drop(extra, call);
+  }
+  const last = yield* lastRunnerOut(d);
+  const move = last === undefined ? null : yield* d.firstMovementOf(last.id);
+  if (move !== null && move !== "west") {
+    yield* d.drop(1, heldBadFood(d));
+  }
+  yield* d.drop(Math.min(KEPT_FOOD, d.me.count(call)), call);
+}
+
+// a food other than the call that the defender holds, since the stock-up's mix can lack one of the two
+function heldBadFood(d: DefenderApi): Food {
+  return FOODS.find((food) => food !== d.heard && d.me.count(food) > 0) ?? d.badFood;
+}
+
+// the most ticks the defender waits for the 48.0 spawn check's runner
+const SPAWN_WAIT = 3;
+
+// Waits for the runner out on the 48.0 spawn check, if one comes then
+function* lastRunnerOut(d: DefenderApi): ScriptSteps<RunnerView | undefined> {
+  const spawn = Math.round(LAST_RUNNER_SPAWN / TICK);
+  const spawned = () => d.game.runners.find(({ spawnedOn }) => spawnedOn >= spawn);
+  yield* d.waitUntil(() => spawned() !== undefined || d.game.tick > spawn + SPAWN_WAIT, Infinity);
+  return spawned();
+}
+
+/**
+ * Holds the trap food until the call change, then steps south of the trap before calling, and repairs, so the runners
+ * waiting by it eat together (user).
+ */
+function* stepOffForMultikill(d: DefenderApi): ScriptSteps {
+  yield* d.waitUntilTime(STEP_OFF - TICK);
+  d.holdCalls();
+  yield* d.waitUntilTime(STEP_OFF);
+  yield* d.send(d.clicks.walk(SOUTH_OF_TRAP));
+  d.keepCalling();
+  yield* d.waitUntilOn(SOUTH_OF_TRAP);
+  if (d.game.traps.east.needsRepair) {
+    yield* d.repair("east");
+  }
+}
+
+/**
+ * Waits on y=29 south of the trap for the 30s, 36s and 48s to relure onto the defender, bouncing off the blughhhed
+ * runner, rather than going straight to the cannon (user). Leaves once each living one follows it closely, or ahead of
+ * the main's cape, so they trail it toward the launcher.
+ */
+function* relureFromSouth(d: DefenderApi): ScriptSteps {
+  yield* d.walkTo(RELURE_SPOT);
+  const trailing = () =>
+    d.game.healers
+      .filter(({ id, dying }) => IMPORTANT.includes(id) && !dying)
+      .every((healer) => follows(d, healer) && chebyshev(healer.position, d.me.position) <= TRAILING);
+  yield* d.waitUntil(() => d.time >= TO_LAUNCHER_BY - TICK / 2 || trailing(), Infinity);
+  d.note(trailing() ? "relured the 30s, 36s and 48s" : "left the relure spot");
+}

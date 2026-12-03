@@ -107,6 +107,11 @@ export function* holdWaveEndCheck(
       combatDiesWithin(m, ticks) &&
       runnersDieWithin(m, ticks) &&
       healersDieWithin(m, ticks, trends);
+    if (shrinkDue(m, dieWithin, runnersDieWithin)) {
+      m.note("shrank over the call change");
+      yield* m.stall("shrink", ...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"));
+      continue;
+    }
     const clicks = forceClicks(m, dieWithin, drops);
     yield* clicks.length > 0 ? m.send(...clicks) : m.wait();
   }
@@ -153,6 +158,24 @@ function unseenHealersDie(m: PlayerApi, last: number): boolean {
 }
 
 // the tick's clicks that hold the check until the last death, or none to wait
+// how many ticks ahead of the call change the main shrinks, so the shrink's freeze covers it
+const SHRINK_LEAD = 2;
+
+// Whether the main shrinks to keep the force over the coming call change, which clears the interfaces holding the
+// check unless a stall's freeze covers it (user). The note and tablet read with it carry the force through. A runner
+// still alive lets the change through, since a force held past it keeps the spawn checks from respawning the logs a
+// broken trap needs.
+function shrinkDue(
+  m: PlayerApi,
+  dieWithin: (ticks: number) => boolean,
+  runnersDieWithin: (m: PlayerApi, ticks: number) => boolean,
+): boolean {
+  const toCall = m.game.nextCallChange - m.game.tick;
+  const stalled = (m.game.stallEndsOn ?? 0) > m.game.tick;
+  const healersLeft = !dieWithin(toCall) && runnersDieWithin(m, toCall);
+  return !stalled && toCall <= SHRINK_LEAD && healersLeft && m.me.canStall("shrink");
+}
+
 function forceClicks(
   m: PlayerApi,
   dieWithin: (ticks: number, trends?: ReadonlyMap<number, number>) => boolean,

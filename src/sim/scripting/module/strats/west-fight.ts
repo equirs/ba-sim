@@ -3,7 +3,7 @@ import { tile } from "../core/tile";
 import { takeArrows } from "./attacking";
 import { combatCleared } from "./combat-npcs";
 import { fightCombatNpcs } from "./fight-loop";
-import { clawsBefore, darkBowLast, spawnedFrom, type FightPlan } from "./fighting";
+import { clawsBefore, darkBowLast, spawnedFrom, type FightPlan, type Loadout } from "./fighting";
 import { rpCalledBy } from "./rp-lures";
 import { SpecLures } from "./spec-lures";
 import { bowFor } from "./venator";
@@ -18,27 +18,30 @@ const BOW_TICKS = 3;
 // the run-up's turn south, which reaches the west side soonest without the healer spawn's sight (recording)
 const RUN_UP_TURN = tile(26, 25);
 
-/** An attacker's fight on waves 7 and 8, from the west side in the first call to the dark bow on the last spawn. */
-export interface WestFight {
+/** An attacker's fight from the west side in the first call, with the npcs of its kind it claw specs. */
+export interface WestStart {
   readonly kind: CombatKind;
   /** West of the ranger spawn, headed for at once, so first call healers don't relure onto the attacker (user). */
   readonly home: Tile;
   /** The spawn times of the npcs the attacker claw specs. */
   readonly specs: readonly number[];
+  readonly tagFresh?: (npc: CombatNpcView) => boolean;
+}
+
+/** An attacker's fight on waves 7 and 8, from the west side in the first call to the dark bow on the last spawn. */
+export interface WestFight extends WestStart {
   readonly lastSpawn: number;
   readonly darkBowTile: Tile;
   readonly leaveForDarkBow: number;
   /** A last npc of the kind still alive at the leave time gets finished until this. */
   readonly latestLeave: number;
-  readonly tagFresh?: (npc: CombatNpcView) => boolean;
   /** Whether a 3rd age bow shot tags the last spawn before the dark bow (user, wave 8's 48s ranger). */
   readonly tagBeforeDarkBow?: true;
 }
 
 /**
- * Takes arrows, fights in the first call from the west and after it anywhere, then dark bows the last spawn of its kind.
- * Fresh or wandering npcs of its kind get a bow tag at once, except the ones it claw specs, so they don't stray east.
- * With the other attacker gone with an rp healer, it fights every fighter and ranger left instead (user).
+ * Fights from the west like {@link fightWest}, then dark bows the last spawn of its kind. With the other attacker gone
+ * with an rp healer, it fights every fighter and ranger left instead (user).
  *
  * @example
  * ```ts
@@ -65,12 +68,42 @@ export interface WestFight {
  * ```
  */
 export function* fightWestThenDarkBow(a: PlayerApi, fight: WestFight, resumed = false): ScriptSteps {
+  const kindAlive = () => a.game.combatNpcs.some((npc) => npc.kind === fight.kind && !npc.dying);
+  const alone = () => rpCalledBy(a, "attacker");
+  const done = () =>
+    alone() ? combatCleared(a) : (a.time >= fight.leaveForDarkBow && !kindAlive()) || a.time >= fight.latestLeave;
+  yield* fightWest(a, fight, { done, resumed });
+  if (!alone()) {
+    yield* bowBeforeDarkBow(a, fight);
+    yield* darkBowLast(a, fight.kind, fight.lastSpawn, { tag: fight.tagBeforeDarkBow === true });
+  }
+}
+
+/** How long {@link fightWest} fights, and what it attacks the npcs it doesn't claw spec with. */
+export interface WestFightPlan {
+  readonly done: () => boolean;
+  /** Whether the run-up and first call were fought already, e.g. after leading an rp. */
+  readonly resumed?: boolean;
+  /** The bow {@link bowFor} picks by default. */
+  readonly loadout?: (npc: CombatNpcView) => Loadout;
+}
+
+/**
+ * Takes arrows, fights in the first call from the west and after it anywhere until `done`, claw speccing its kind's
+ * npcs from the spawn times. Fresh or wandering npcs of its kind get a bow tag at once, except the ones it claw specs,
+ * so they don't stray east.
+ */
+export function* fightWest(
+  a: PlayerApi,
+  fight: WestStart,
+  { done, resumed = false, loadout }: WestFightPlan,
+): ScriptSteps {
   const { kind, home, specs } = fight;
   const specced = (npc: CombatNpcView) =>
     npc.kind === kind && specs.some((at) => spawnedFrom(npc, at) && !spawnedFrom(npc, at + 6));
   const plan: FightPlan = {
     prefer: kind,
-    loadout: (npc) => (specced(npc) ? "claws" : bowFor(a, npc)),
+    loadout: (npc) => (specced(npc) ? "claws" : (loadout?.(npc) ?? bowFor(a, npc))),
     spec: specced,
     specFirst: true,
     ready: clawsBefore(a, specs),
@@ -88,17 +121,7 @@ export function* fightWestThenDarkBow(a: PlayerApi, fight: WestFight, resumed = 
     yield* a.startWalking(home);
     yield* fightCombatNpcs(a, { ...plan, chase: false, kiteTo: home, done: () => a.time >= FIRST_CALL_END });
   }
-  const kindAlive = () => a.game.combatNpcs.some((npc) => npc.kind === kind && !npc.dying);
-  const alone = () => rpCalledBy(a, "attacker");
-  yield* fightCombatNpcs(a, {
-    ...plan,
-    done: () =>
-      alone() ? combatCleared(a) : (a.time >= fight.leaveForDarkBow && !kindAlive()) || a.time >= fight.latestLeave,
-  });
-  if (!alone()) {
-    yield* bowBeforeDarkBow(a, fight);
-    yield* darkBowLast(a, kind, fight.lastSpawn, { tag: fight.tagBeforeDarkBow === true });
-  }
+  yield* fightCombatNpcs(a, { ...plan, done });
 }
 
 // bows any npc in range on the way to the dark bow tile while the bow is ready again by the last spawn (user)

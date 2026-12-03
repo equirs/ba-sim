@@ -55,6 +55,16 @@ export class WaveSchedule {
    * Returns the tick of the next spawn check, which also ends the wave once every penance is dead. An open interface
    * holds it past this until something closes the interface.
    */
+  /** Returns the tick of the next call change after the tick, which a stall over the usual one delays to its end. */
+  nextCallChange(tick: number): number {
+    if (this.callChangeOn !== null && this.callChangeOn > tick) {
+      return this.callChangeOn;
+    }
+    const after = Math.max(tick + 1, FIRST_CALL_CHANGE);
+    const usual = FIRST_CALL_CHANGE + Math.ceil((after - FIRST_CALL_CHANGE) / CALL_INTERVAL) * CALL_INTERVAL;
+    return usual <= this.stalledThrough ? this.stalledThrough + 1 : usual;
+  }
+
   get nextSpawnCheck(): number {
     return Math.max(this.nextSpawn, this.stalledThrough + 1);
   }
@@ -103,9 +113,9 @@ export class WaveSchedule {
   }
 
   /**
-   * Returns what happens on the tick, which follows the last one advanced. A call change breaks the scroller's open
-   * interface, but not the queue of a frozen scroller (user, 2026-11-27: a prayer clicked during a shrink over the call
-   * change shows once it ends). Then the scroller's queue opens the next interface unless a stall holds it.
+   * Returns what happens on the tick, which follows the last one advanced. A call change clears the scroller's open and
+   * queued interfaces, but not the queue of a frozen scroller (user, 2026-11-27: a prayer clicked during a shrink over
+   * the call change shows once it ends). Then the scroller's queue opens the next interface unless a stall holds it.
    */
   advance(tick: number): ScheduledEvents {
     if (isUsualCallChange(tick)) {
@@ -113,7 +123,7 @@ export class WaveSchedule {
     }
     const callChange = this.callChangeOn === tick;
     if (callChange && !this.frozen(tick)) {
-      this.interfaces.breakOpen();
+      this.interfaces.clear();
     }
     if (tick <= this.stalledThrough) {
       this.interfaces.clearOrbClose();

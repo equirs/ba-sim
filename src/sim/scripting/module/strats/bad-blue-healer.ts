@@ -10,13 +10,13 @@ import {
   healerNear,
   landAtOrAfter,
 } from "./blue-feeding";
-import { destroyOtherFood, lastFreshSpawnClick, leaveForFreshSpawn, type Deadline } from "./healers";
+import { lastFreshSpawnClick, leaveForFreshSpawn, type Deadline } from "./healers";
 import { stepOffRunnerPaths } from "./moving";
 import { followsMe, rpOnTheWay, spamEnd, spamToTheEnd, type Spam } from "./natural-ends";
 import { eachTick } from "./each-tick";
 import { typedTime } from "./wave-end";
 import { deathTick, regenOn, type PoisonTracker } from "./poison";
-import { destroyAllFood, restockStep, seenOnTheWay } from "./restocking";
+import { restockStep, seenOnTheWay, takeOnCallChange } from "./restocking";
 
 const TICK = 0.6;
 const TWELVE = 2;
@@ -260,15 +260,7 @@ function landsFrom(h: HealerApi, seconds: number): boolean {
  */
 function* restockOnCallChange(h: HealerApi, second: PoisonFood, needs: TwelveNeeds): ScriptSteps {
   yield* toTheDispenser(h, second, needs);
-  const changed = () => h.heard !== null && h.heard !== second;
-  // a late arrival keeps the new call's food
-  yield* changed() ? destroyOtherFood(h) : destroyAllFood(h);
-  yield* h.waitUntil(changed, Infinity);
-  const call = yield* h.hearCall();
-  for (let take = 0; take < RESTOCK_TAKES; take++) {
-    yield* h.takePoison(call);
-  }
-  yield* h.stockPoison();
+  yield* takeOnCallChange(h, second, RESTOCK_TAKES);
 }
 
 // the reds the 3 shooters fire through the cape's stall, a red of 3 each every 5 ticks, as damage a tick on the 8th once
@@ -277,8 +269,11 @@ function* restockOnCallChange(h: HealerApi, second: PoisonFood, needs: TwelveNee
 const STALL_RED_DAMAGE = 0.9;
 const EIGHTH_STOP = tile(42, 36);
 
-// the stall's reds on the 8th, from when it walks up to its stop, a tile a tick, until the stall ends
-function stallReds(h: HealerApi): (healer: HealerView, tick: number) => number {
+/**
+ * Returns the stall's reds on W9's 8th healer as damage a tick, from when it walks up to its stop north of the cannon, a
+ * tile a tick, until the stall ends. Pass it as a spam's egg damage.
+ */
+export function stallReds(h: HealerApi): (healer: HealerView, tick: number) => number {
   return (healer, tick) => {
     const stallEnd = h.game.stallEndsOn ?? 0;
     const arrives = h.game.tick + chebyshev(healer.position, EIGHTH_STOP);

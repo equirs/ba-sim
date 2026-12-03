@@ -52,6 +52,22 @@ export function* takeThenStock(h: HealerApi, food: PoisonFood, stocked = 0): Scr
   }
 }
 
+/**
+ * Destroys every food, or all but the new call's once it came, then waits for the call to change from `previous`. Takes
+ * the new call `takes` times and stocks up, which leaves a few of each food in case it changes again (user, e.g. a "4x
+ * left click restock"). The player stands at the dispenser.
+ */
+export function* takeOnCallChange(h: HealerApi, previous: PoisonFood, takes: number): ScriptSteps {
+  const changed = () => h.heard !== null && h.heard !== previous;
+  yield* changed() ? destroyOtherFood(h) : destroyAllFood(h);
+  yield* h.waitUntil(changed, Infinity);
+  const call = yield* h.hearCall();
+  for (let take = 0; take < takes; take++) {
+    yield* h.takePoison(call);
+  }
+  yield* h.stockPoison();
+}
+
 /** Takes 10 of the first call's food on 1.2 and 2.4, then stocks on 3.0, a double overstock. */
 export function* doubleOverstock(h: HealerApi): ScriptSteps {
   const call = yield* h.hearCall();

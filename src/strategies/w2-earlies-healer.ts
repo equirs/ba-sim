@@ -1,7 +1,9 @@
 import { chebyshev, healerScript, tile, type HealerApi, type HealerView, type ScriptSteps, type Tile } from "ba-sim";
 import {
+  callForceOnRunnerHeal,
   feedAroundRunners,
   feedUpTo,
+  landAtOrAfter,
   outlivesPoison,
   stopWhen,
   waitForChattedEgg,
@@ -20,6 +22,10 @@ const NEAR_CAVE = tile(37, 46);
 // a healer this close gets fed from the pocket without a walk onto runner paths
 const POCKET_REACH = 2;
 const SIX_SECOND = 1;
+const TWELVE_SECOND = 2;
+const TWELVE_RP = 15.0;
+// healers alive past this can't heal runners before the end check anyway, e.g. one left out of the runners' sight
+const NO_SPARE_AFTER = 30.0;
 const EIGHTEEN_SECOND = 3;
 // The healers should die by 30.0, before they can heal runners hit by greens, and must die by the 36.0 end check.
 // Ticks of the last deaths that make each, with a poison hit to spare, since a health bar reads low.
@@ -120,8 +126,14 @@ function* greenCode(h: HealerApi): ScriptSteps {
   yield* h.waitUntilTime(12.0);
   yield* h.send(h.clicks.walk(EAST_POCKET));
   // the 12s follows the defender west from 15.0, so both its foods go first
-  yield* waitForHealer(h, 2, 13.8);
-  const twelveFed = yield* feedAroundRunners(h, 2, 2, { ...runnerGuard(false), deadline: 15.0 });
+  yield* waitForHealer(h, TWELVE_SECOND, 13.8);
+  let twelveFed = yield* feedAroundRunners(h, TWELVE_SECOND, 1, { ...runnerGuard(false), deadline: TWELVE_RP });
+  // its second food rps it on or after its 15.0 poison hit, so it dies by 30.0 (user)
+  yield* landAtOrAfter(h, TWELVE_RP);
+  twelveFed += yield* feedAroundRunners(h, TWELVE_SECOND, 2 - twelveFed, {
+    ...runnerGuard(false),
+    deadline: TWELVE_RP + TICK,
+  });
   // the 18s must eat early to die by 36.0, so the player is back in the pocket by its spawn (user)
   const backForEighteen = () => leaveFor(h, EAST_POCKET, EIGHTEEN_SPAWN);
   yield* walkOffRunnerPaths(h, NEAR_CAVE, 3, runnerGuard(false));
@@ -131,7 +143,7 @@ function* greenCode(h: HealerApi): ScriptSteps {
     deadline: whileNeeded(h, SIX_SECOND, backForEighteen),
   });
   if (twelveFed < 2) {
-    yield* feedAroundRunners(h, 2, 2 - twelveFed, { ...runnerGuard(false), deadline: backForEighteen });
+    yield* feedAroundRunners(h, TWELVE_SECOND, 2 - twelveFed, { ...runnerGuard(false), deadline: backForEighteen });
   }
   // Close to the block after the 2-2 even when late, so the 18s comes to the player there. An 18s fed away from the
   // block can roam too far by the time the player stands on it (user).
@@ -157,6 +169,20 @@ function* greenCode(h: HealerApi): ScriptSteps {
   // the rest of the 18s's 4 and the 6s's 2, only while they still need them
   yield* feedUpTo(h, EIGHTEEN_SECOND, 4 - eaten, whileNeeded(h, EIGHTEEN_SECOND, Infinity));
   yield* feedUpTo(h, SIX_SECOND, 1 - sixSecondFed, whileNeeded(h, SIX_SECOND, Infinity));
+  yield* spareFoods(h);
+}
+
+// Feeds a spare food to each healer still by the runners that would live past 30.0, nearest first, since it may heal
+// a runner hit by a green (user)
+function* spareFoods(h: HealerApi): ScriptSteps {
+  const needing = () =>
+    h.game.healers
+      .filter(({ id }) => needsFood(h, id))
+      .sort((a, b) => chebyshev(a.position, h.me.position) - chebyshev(b.position, h.me.position));
+  while (h.time < NO_SPARE_AFTER && h.me.count(h.heard!) > 0 && needing().length > 0) {
+    const { id } = needing()[0]!;
+    yield* feedUpTo(h, id, 1, whileNeeded(h, id, NO_SPARE_AFTER));
+  }
 }
 
 /** Feeds 2-2-4 and keeps out of the runners' way. On a green call, finishes the first two later and blocks the 24s runner. */
@@ -172,6 +198,7 @@ export default healerScript({
     yield* h.waitUntilTime(2.4);
     yield* h.send(h.clicks.walk(tile(46, 36)));
     yield* h.waitUntilTime(6.6);
-    yield* (yield* waitForChattedEgg(h)) === "green-egg" ? greenCode(h) : twoTwoFour(h);
+    const egg = yield* waitForChattedEgg(h);
+    yield* callForceOnRunnerHeal(h, egg === "green-egg" ? greenCode(h) : twoTwoFour(h));
   },
 });

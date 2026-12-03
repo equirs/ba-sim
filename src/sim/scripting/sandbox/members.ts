@@ -85,6 +85,7 @@ export const PLAYER_MEMBERS = {
   "game.eggsLoaded": "read",
   "game.stallEndsOn": "get",
   "game.nextSpawnCheck": "get",
+  "game.nextCallChange": "get",
   "game.healerSpawnCanSee": "read",
   "game.npcCanSee": "read",
   "game.blocksPenance": "read",

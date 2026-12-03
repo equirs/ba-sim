@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Runner } from "../runners/runner";
 import { testGame } from "../test-game";
+import { damageBy } from "../hits";
 import { tile, type Tile } from "../tile";
 import { firstHealer, hiddenDefender, tickUntil } from "./healer-test-game";
 
@@ -226,5 +227,17 @@ describe("healer targets", () => {
     game.defender.position = tile(44, 38);
     game.tick();
     expect(healer.target).toEqual({ kind: "player", player: game.defender });
+  });
+
+  it("heals a runner to full with its spray", () => {
+    const game = hiddenDefender();
+    const healer = firstHealer(game);
+    const runner = new Runner(1, tile(healer.position.x + 1, healer.position.y), 5);
+    game.runners.add(runner);
+    runner.takeHit(3, game.ticks, damageBy(game.defender));
+    healer.target = { kind: "runner", runner };
+    tickUntil(game, game.ticks + 1);
+    expect(healer.lastSprayed).toBe("runner");
+    expect(runner.hitpoints).toBe(runner.maxHitpoints);
   });
 });

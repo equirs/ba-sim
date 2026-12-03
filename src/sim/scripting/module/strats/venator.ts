@@ -1,6 +1,6 @@
 import type { CombatNpcView, PlayerApi } from "../core/api";
 import { chebyshev } from "../core/tile";
-import { livingCombatNpc, ownHitsKill } from "./combat-npcs";
+import { lastPenanceLeft, livingCombatNpc, ownHitsKill } from "./combat-npcs";
 
 // how far the venator bow's arrows bounce from the npc they hit
 const BOUNCE_RANGE = 2;
@@ -16,6 +16,14 @@ const drift = ({ moving }: CombatNpcView) => (moving ? 1 : 0);
  */
 export function bowFor(a: PlayerApi, npc: CombatNpcView): "venator" | "bow" {
   return bouncesTo(a, npc).length > 0 ? "venator" : "bow";
+}
+
+/**
+ * Returns the dark bow for the last fighter or ranger left, as a finisher, else the bow {@link bowFor} picks, so the
+ * bows clean up the rest (user).
+ */
+export function finishingBow(a: PlayerApi, npc: CombatNpcView): "venator" | "bow" | "dark-bow" {
+  return lastPenanceLeft(a) ? "dark-bow" : bowFor(a, npc);
 }
 
 // the other npcs a venator shot at the npc bounces to, or none when it's out of the venator bow's range

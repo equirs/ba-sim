@@ -168,6 +168,11 @@ export class Cannon {
     return due;
   }
 
+  /** Returns whether a green egg's poison still has hits left on the target. */
+  poisons(target: EggTarget): boolean {
+    return this.poison.has(target);
+  }
+
   private landGreen(game: Game, target: EggTarget): void {
     target.takeHit(DAMAGE.green, game.ticks, DEALT_POISON);
     // only runners and healers have logged or documented rates, so fighters and rangers use the healers'

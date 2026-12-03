@@ -49,6 +49,16 @@ describe("forcing items on the wave schedule", () => {
     expect(schedule.advance(FIRST_CALL_CHANGE).callChange).toBe(true);
     expect(schedule.interfaces.holding).toBe(false);
   });
+
+  it("clear their queued seconds on a call change no stall holds", () => {
+    const schedule = new WaveSchedule();
+    advanceTo(schedule, 1, FIRST_CALL_CHANGE - 1);
+    schedule.readForcingItem("scrawled-note");
+    schedule.closeInterface();
+    expect(schedule.interfaces.queued).toEqual([{ kind: "second", item: "scrawled-note" }]);
+    expect(schedule.advance(FIRST_CALL_CHANGE).callChange).toBe(true);
+    expect(schedule.interfaces.holding).toBe(false);
+  });
 });
 
 describe("forcing kit", () => {

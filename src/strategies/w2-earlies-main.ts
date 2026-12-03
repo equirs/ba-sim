@@ -1,9 +1,12 @@
 import { teammateScript, tile } from "ba-sim";
 import {
+  combatCleared,
   fightCombatNpcs,
   fightOne,
+  forceCalled,
   guessedCall,
   hearStyle,
+  holdWaveEndCheck,
   livingCombatNpc,
   meleeThenBlowpipe,
   switchTo,
@@ -20,7 +23,7 @@ const SPECCED_FIGHTERS = [1, 4];
 /**
  * Skips arrows and runs up the west side out of healer sight, readying the melee gear, then the blowpipe. Tags the 6s fighter with the blowpipe, then claw specs
  * it. Kills the other fighters with claw swipes, specs the 24s fighter as it spawns and shrinks at 30.0, so the call
- * stays. Guesses the next call with the 2a, since the coll is shooting then.
+ * stays. Guesses the next call with the 2a, since the coll is shooting then. On a "force" call, forces the end check.
  */
 export default teammateScript({
   id: "w2-earlies-main",
@@ -51,6 +54,9 @@ export default teammateScript({
     };
     yield* fightCombatNpcs(m, { ...clawFighters, done: () => m.time >= SHRINK_AT });
     yield* m.stall("shrink");
-    yield* fightCombatNpcs(m, clawFighters);
+    yield* fightCombatNpcs(m, { ...clawFighters, done: () => combatCleared(m) });
+    // a healed runner dies after the 36.0 check, so the main forces the check onto its death (user)
+    yield* m.waitUntil(() => forceCalled(m), Infinity);
+    yield* holdWaveEndCheck(m);
   },
 });

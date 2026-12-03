@@ -1,0 +1,112 @@
+import type { DefenderApi, ScriptSteps } from "../core/api";
+import { chebyshev, sameTile, tile } from "../core/tile";
+import { DELAY_POST_MAINSTACK, EAST_TRAP, HENKE_MAINSTACK, NORTH_OF_TRAP, WEST_OF_HAMMER } from "../tiles";
+import { seenMoves, wentWestAndSouth, wentWestTwice } from "./runner-moves";
+import { drawOffTheTrapFood } from "./trap-crash";
+
+// A defender's first call on the late east waves (W8 No X, W9 Standard): the mainstack, the west crash block, the
+// Henke multikill and the trap held for the first deaths.
+
+const MAINSTACK_FOOD = 5;
+// north of the cannon, on the row where an ss s crash stops the second runner, until its roll west (user, as on wave 5)
+const NORTH_OF_CANNON = tile(38, 36);
+const WEST_ROLL_DONE = 27.6;
+const BY_THE_TRAP = tile(46, 36);
+// the step off the trap food that lets runners aligned on the Henke mainstack eat together (user)
+const ALIGNED_MULTIKILL = 30.0;
+// the most a dying runner takes for its death to count
+const DEATH_COUNT_TICKS = 10;
+
+/**
+ * Drops the Shir mainstack, or with a first runner that went west twice one food short of it, and the last west of the
+ * hammer spawn, which draws the runner back to the mainstack (as in the W5 to W7 defenders). A first runner that went
+ * sw or ws gets the Henke mainstack instead (user).
+ */
+export function* dropMainstack(d: DefenderApi): ScriptSteps {
+  if (wentWestAndSouth(d, 1)) {
+    yield* d.startWalking(HENKE_MAINSTACK);
+  }
+  if (!wentWestTwice(d, 1)) {
+    yield* d.dropOnArrival(MAINSTACK_FOOD, DELAY_POST_MAINSTACK);
+    return;
+  }
+  yield* d.dropOnArrival(MAINSTACK_FOOD - 1, WEST_OF_HAMMER);
+  yield* d.dropOnArrival(1);
+  d.note("recovered a ww first runner");
+}
+
+/** On ss s, blocks the second runner's crash west from north of the cannon, so it stays in sight of the trap food (user). */
+export function* blockWestCrash(d: DefenderApi): ScriptSteps {
+  const [first, second] = seenMoves(d, 1);
+  const [secondRunner] = seenMoves(d, 2);
+  if (first === "south" && second === "south" && secondRunner === "south") {
+    yield* d.walkTo(NORTH_OF_CANNON);
+    yield* d.waitUntilTime(WEST_ROLL_DONE);
+  }
+}
+
+/**
+ * On a Henke mainstack, holds the trap food until 30.0. The runners align there and would hard crash on the trap food,
+ * so blocking it then stepping off lets them eat together for a multikill, sometimes of three (user).
+ */
+export function* multikillAlignedRunners(d: DefenderApi): ScriptSteps {
+  if (!wentWestAndSouth(d, 1)) {
+    return;
+  }
+  yield* d.walkTo(NORTH_OF_TRAP);
+  yield* d.waitUntilTime(ALIGNED_MULTIKILL);
+  d.note("held the trap food for aligned runners");
+  yield* d.send(d.clicks.walk(BY_THE_TRAP));
+}
+
+/**
+ * Waits by the trap, which helps the healers' spread, until the runners die, e.g. 2 for a multikill that needs both of
+ * W8's reserve runners out, then holds the trap food and repairs (user). The defender steps on right behind the last
+ * runner as it reaches the food, so none crashes on it, unless another runner comes with it. A runner crashed there
+ * anyway gets drawn off with distraction food.
+ */
+export function* holdTheTrap(d: DefenderApi, deaths: number): ScriptSteps {
+  yield* d.walkTo(BY_THE_TRAP);
+  const arrives = lastArrivesAlone(d, deaths);
+  yield* d.waitUntil(() => arrives() || d.game.runnersKilled >= deaths, Infinity);
+  yield* d.walkTo(NORTH_OF_TRAP);
+  yield* d.waitUntil(() => d.game.runnersKilled >= deaths, DEATH_COUNT_TICKS);
+  if (d.game.runners.some(({ dying, position }) => !dying && sameTile(position, NORTH_OF_TRAP))) {
+    d.note("drew a runner off the trap food");
+    yield* drawOffTheTrapFood(d);
+  }
+  // a dead runner spends its charge as it leaves, a few ticks after it dies
+  const leaving = () => d.game.runners.some(({ dying, position }) => dying && chebyshev(position, EAST_TRAP) <= 1);
+  yield* d.waitUntil(() => !leaving(), DEATH_COUNT_TICKS);
+  if (d.game.traps.east.needsRepair) {
+    yield* d.repair("east");
+  }
+}
+
+// Returns whether the last runner of the deaths steps onto the trap food next tick, with no other runner coming with it.
+// Runners step before players, so a step clicked now lands behind it and blocks the rest (user). Deaths count those
+// before the first check and the runners seen starting to die since, since a dying runner stays listed after its death
+// counts.
+function lastArrivesAlone(d: DefenderApi, deaths: number): () => boolean {
+  const before = d.game.runnersKilled;
+  const dyingBefore = new Set(d.game.runners.filter(({ dying }) => dying).map(({ id }) => id));
+  const seenDying = new Set<number>();
+  return () => {
+    d.game.runners.filter(({ id, dying }) => dying && !dyingBefore.has(id)).forEach(({ id }) => seenDying.add(id));
+    const living = d.game.runners.filter(({ dying }) => !dying);
+    const onTheFood = living.some(({ position }) => sameTile(position, NORTH_OF_TRAP));
+    const coming = living.filter(
+      ({ position, target }) =>
+        chebyshev(position, NORTH_OF_TRAP) === 1 && target !== null && sameTile(target.tile, NORTH_OF_TRAP),
+    );
+    return before + seenDying.size === deaths - 1 && !onTheFood && coming.length === 1;
+  };
+}
+
+/**
+ * Returns whether runners are left with none dying from the time, once the multikill should be over, e.g. after the
+ * trap food ran out.
+ */
+export function strandedRunners(d: DefenderApi, from: number): boolean {
+  return d.time >= from && d.game.runnersLeft > 0 && d.game.runners.every(({ dying }) => !dying);
+}

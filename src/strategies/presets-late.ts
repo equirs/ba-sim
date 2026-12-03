@@ -1,0 +1,158 @@
+import type { Preset } from "../sim/scripting/preset";
+import callerAttacker from "./caller-attacker";
+import callerCollector from "./caller-collector";
+import callerHealer from "./caller-healer";
+import standInAttacker from "./stand-in-attacker";
+import waveSixFiftySeven from "./w6-57s";
+import fiftySevenCollector from "./w6-57s-collector";
+import fiftySevenHealer from "./w6-57s-healer";
+import fiftySevenMain from "./w6-57s-main";
+import fiftySevenSecondAttacker from "./w6-57s-second-attacker";
+import waveSixSixty from "./w6-60s";
+import sixtySecondCollector from "./w6-60s-collector";
+import sixtySecondHealer from "./w6-60s-healer";
+import sixtySecondMain from "./w6-60s-main";
+import sixtySecondSecondAttacker from "./w6-60s-second-attacker";
+import standardNineTwo from "./w9-standard-2a";
+import standardNineColl from "./w9-standard-coll";
+import standardNineDef from "./w9-standard-def";
+import standardNineHealer from "./w9-standard-healer";
+import standardNineMain from "./w9-standard-main";
+import blueNineTwo from "./w9-blue-2a";
+import blueNineColl from "./w9-blue-coll";
+import blueNineDef from "./w9-blue-def";
+import blueNineHealer from "./w9-blue-healer";
+import blueNineMain from "./w9-blue-main";
+import regSevenTwo from "./w7-reg-2a";
+import regSevenColl from "./w7-reg-coll";
+import regSevenDef from "./w7-reg-def";
+import regSevenHealer from "./w7-reg-healer";
+import regSevenMain from "./w7-reg-main";
+import xSevenTwo from "./w7-x-2a";
+import xSevenColl from "./w7-x-coll";
+import xSevenDef from "./w7-x-def";
+import xSevenHealer from "./w7-x-healer";
+import xSevenMain from "./w7-x-main";
+import noXEightTwo from "./w8-no-x-2a";
+import noXEightColl from "./w8-no-x-coll";
+import noXEightDef from "./w8-no-x-def";
+import noXEightHealer from "./w8-no-x-healer";
+import noXEightMain from "./w8-no-x-main";
+import tordontDoubleTen from "./w10-x-def";
+import tordontRegTen from "./w10-reg-def";
+import tordontRegCollector from "./w10-reg-coll";
+import tordontRegHealer from "./w10-reg-healer";
+import tordontRegMain from "./w10-reg-main";
+import tordontRegSecondAttacker from "./w10-reg-2a";
+
+/** The presets for waves 6 to 10, in the catalog's order. */
+export const LATE_PRESETS: readonly Preset[] = [
+  {
+    name: "60s",
+    wave: 6,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: sixtySecondMain },
+      "2nd attacker": { script: sixtySecondSecondAttacker },
+      healer: { script: sixtySecondHealer },
+      collector: { script: sixtySecondCollector },
+      defender: { script: waveSixSixty },
+    },
+  },
+  {
+    name: "57s",
+    wave: 6,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: fiftySevenMain },
+      "2nd attacker": { script: fiftySevenSecondAttacker },
+      collector: { script: fiftySevenCollector },
+      healer: { script: fiftySevenHealer },
+      defender: { script: waveSixFiftySeven },
+    },
+  },
+  {
+    name: "Reg",
+    wave: 7,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: regSevenMain },
+      "2nd attacker": { script: regSevenTwo },
+      healer: { script: regSevenHealer },
+      collector: { script: regSevenColl },
+      defender: { script: regSevenDef },
+    },
+  },
+  {
+    name: "X",
+    wave: 7,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: xSevenMain },
+      "2nd attacker": { script: xSevenTwo },
+      healer: { script: xSevenHealer },
+      collector: { script: xSevenColl },
+      defender: { script: xSevenDef },
+    },
+  },
+  {
+    name: "No X",
+    wave: 8,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: noXEightMain },
+      "2nd attacker": { script: noXEightTwo },
+      healer: { script: noXEightHealer },
+      collector: { script: noXEightColl },
+      defender: { script: noXEightDef },
+    },
+  },
+  {
+    name: "Standard",
+    wave: 9,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: standardNineMain },
+      "2nd attacker": { script: standardNineTwo },
+      healer: { script: standardNineHealer },
+      collector: { script: standardNineColl },
+      defender: { script: standardNineDef },
+    },
+  },
+  {
+    name: "Blue",
+    wave: 9,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: blueNineMain },
+      "2nd attacker": { script: blueNineTwo },
+      healer: { script: blueNineHealer },
+      collector: { script: blueNineColl },
+      defender: { script: blueNineDef },
+    },
+  },
+  {
+    name: "Reg",
+    wave: 10,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: tordontRegMain },
+      "2nd attacker": { script: tordontRegSecondAttacker },
+      healer: { script: tordontRegHealer },
+      collector: { script: tordontRegCollector },
+      defender: { script: tordontRegTen },
+    },
+  },
+  {
+    name: "X",
+    wave: 10,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: callerAttacker },
+      "2nd attacker": { script: standInAttacker },
+      healer: { script: callerHealer },
+      collector: { script: callerCollector },
+      defender: { script: tordontDoubleTen },
+    },
+  },
+];

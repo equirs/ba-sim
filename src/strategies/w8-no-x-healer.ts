@@ -1,7 +1,6 @@
 import {
   chebyshev,
   healerScript,
-  sameTile,
   tile,
   type HealerApi,
   type HealerView,
@@ -9,36 +8,32 @@ import {
   type ScriptSteps,
 } from "ba-sim";
 import {
-  checksOff,
-  deadlinePassed,
-  deadlineTime,
+  bringOutReserves,
   deathAfter,
   deathTick,
   eachTick,
+  feedCodeFoods,
   feedFromTile,
-  feedOnceOut,
+  feedGuessingCall,
   feedOnSpawn,
   feedWithin,
-  feedReading,
   feedUpTo,
   foodsEaten,
   foodsOwed,
-  guessPoison,
   healersOut,
   killLateHealers,
   lastFreshSpawnClick,
   landAtOrAfter,
   leaveForFreshSpawn,
-  planReserves,
+  meetSix,
   poisonEstimate,
   poisonTracker,
   restockLastCall,
-  restockStep,
-  seenOnTheWay,
   settleUntil,
   stopWhen,
   spawnCheckAfter,
-  type Deadline,
+  toTheDispenserAround,
+  waitForNewCall,
   type PoisonTracker,
   type ReserveGoal,
 } from "ba-sim/strats";
@@ -136,7 +131,7 @@ function* play(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   const firstCall = yield* stock(h);
   yield* feedFirstCall(h);
   const secondCall = yield* feedSecondCall(h, firstCall, tracker);
-  yield* toTheDispenser(h);
+  yield* toTheDispenserAround(h, [THIRTY, THIRTY_SIX], LAST_CALL);
   yield* restockLastCall(h, secondCall, RESTOCK);
   yield* feedLastCall(h, secondCall);
 }
@@ -156,7 +151,7 @@ function* stock(h: HealerApi): ScriptSteps<PoisonFood> {
 // The feeds walk straight at healers, since bumping runners doesn't matter here, only phasing the defender on the
 // trap food, which feedUpTo keeps off (user)
 function* feedFirstCall(h: HealerApi): ScriptSteps {
-  yield* meetSix(h, TO_TWELVE);
+  yield* meetSix(h, { wait: SIX_WAIT, upFrom: UP_THE_LANE, upTo: TWELVE_FROM, deadline: TO_TWELVE });
   // the 12s comes up to the player here, so the player never goes up to its spawn (user)
   const toEighteen = () => leaveForFreshSpawn(h, EIGHTEEN, 18.0);
   yield* feedFromTile(h, TWELVE, { foods: TWELVE_EARLY_FOODS, at: TWELVE_FROM, deadline: toEighteen });
@@ -170,44 +165,6 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
     yield* feedWithin(h, id, { foods: foodsOwed(h, id, foods), deadline: 29.4, reach: REACH });
   }
   yield* h.send(h.clicks.walk(THIRTY_WAIT));
-}
-
-/**
- * Feeds the 6s its first food as it comes into reach. The player waits on (46,36), then walks up x=45 toward the 12s's
- * tile from 9.0 and feeds it on the way (user).
- */
-function* meetSix(h: HealerApi, deadline: Deadline): ScriptSteps {
-  yield* h.send(h.clicks.walk(SIX_WAIT));
-  // a 6s out of render distance still needs its food
-  while (foodsEaten(h, SIX) === 0 && !deadlinePassed(h, deadline)) {
-    const six = h.game.healers.find(({ id, dying }) => id === SIX && !dying);
-    if (six !== undefined && chebyshev(six.nextPosition, h.me.position) <= 1) {
-      yield* feedUpTo(h, SIX, 1, deadline);
-      continue;
-    }
-    const up = h.time >= UP_THE_LANE - TICK / 2;
-    const heading = !up || sameTile(h.me.destination ?? h.me.position, TWELVE_FROM);
-    yield* heading ? h.wait() : h.send(h.clicks.walk(TWELVE_FROM));
-  }
-}
-
-/**
- * Guesses the second call's food on the 30s as it spawns, rather than waiting for the defender's call, and only then
- * calls the defender (user). Returns the call.
- */
-function* feedThirtyGuessing(h: HealerApi, firstCall: PoisonFood): ScriptSteps<PoisonFood> {
-  h.holdCalls();
-  yield* h.waitUntil(() => h.heard !== firstCall, Infinity);
-  const food = guessPoison(h, firstCall);
-  yield* feedReading(h, THIRTY, 1, { deadline: lastFreshSpawnClick(30.0) + TICK, food });
-  h.keepCalling();
-  return food();
-}
-
-// waits for the call to change from the one before, and returns the new one
-function* waitForNewCall(h: HealerApi, previous: PoisonFood): ScriptSteps<PoisonFood> {
-  yield* h.waitUntil(() => h.heard !== null && h.heard !== previous, Infinity);
-  return yield* h.hearCall();
 }
 
 // the 36s comes on the first spawn check after the 12s dies
@@ -233,70 +190,22 @@ const SIX_RP = 33.0;
 const SIXTY_FOODS_BY = 45.0;
 
 /**
- * Feeds the healers whose deaths bring out the 60s on time, by the code the 6s. Each tick it plans again, so a healer
- * that wanders off can come back, or another takes the food instead.
- */
-function* bringOutSixty(h: HealerApi, deadline: Deadline, tracker: PoisonTracker): ScriptSteps {
-  let feeding: number | undefined;
-  while (!deadlinePassed(h, deadline)) {
-    const ticks = Math.floor((deadlineTime(deadline) - h.time) / TICK);
-    const plan = planReserves(h, RESERVE_GOAL, ticks, { tracker });
-    const needed = [...plan.foods]
-      .filter(([, foods]) => foods > 0)
-      .map(([id]) => id)
-      .sort((a, b) => distanceTo(h, a) - distanceTo(h, b));
-    if (needed.length === 0) {
-      return;
-    }
-    // sticks with one healer, since switching wastes the walks between them
-    feeding = needed.find((id) => id === feeding) ?? needed[0]!;
-    yield* feedUpTo(h, feeding, 1, deadline);
-  }
-}
-
-interface CodeFoods {
-  readonly deadline: Deadline;
-  readonly tracker: PoisonTracker;
-  /** How far from the player the healer may be. */
-  readonly reach: number;
-}
-
-// the code's foods for the healer within reach, unless they would bring the 60s out off its time
-function* feedCodeFoods(
-  h: HealerApi,
-  [healerId, foods]: readonly [number, number],
-  { deadline, tracker, reach }: CodeFoods,
-): ScriptSteps {
-  const owed = foodsOwed(h, healerId, foods);
-  const off = () => checksOff(h, RESERVE_GOAL, new Map([[healerId, owed]]), tracker);
-  const fits = () => off() <= checksOff(h, RESERVE_GOAL, new Map(), tracker);
-  if (owed > 0 && distanceTo(h, healerId) <= reach && fits()) {
-    yield* feedOnceOut(h, healerId, owed, deadline);
-  }
-}
-
-function distanceTo(h: HealerApi, healerId: number): number {
-  const healer = h.game.healers.find(({ id, dying }) => id === healerId && !dying);
-  return healer === undefined ? Infinity : chebyshev(healer.position, h.me.position);
-}
-
-/**
  * Feeds the second call, 2 - 0 - 1 - 1(36) - 2(48) - 1: the 30s's and 36s's first foods in their windows, the 6s's two
  * that kill it in time for the 60s, and the 24s's and 30s's rps at or after their times. Returns the call.
  */
 function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTracker): ScriptSteps<PoisonFood> {
-  const call = yield* feedThirtyGuessing(h, firstCall);
+  const call = yield* feedGuessingCall(h, [THIRTY, 30.0], firstCall);
   const toThirtySix = () => leaveForFreshSpawn(h, THIRTY_SIX, thirtySixSpawn(h));
   yield* landAtOrAfter(h, SIX_RP);
-  yield* bringOutSixty(h, toThirtySix, tracker);
+  yield* bringOutReserves(h, RESERVE_GOAL, toThirtySix, tracker);
   yield* h.send(h.clicks.walk(SPAWN_SIDE));
   yield* feedOnSpawn(h, THIRTY_SIX, 1, () => lastFreshSpawnClick(thirtySixSpawn(h)));
-  yield* bringOutSixty(h, SIXTY_FOODS_BY, tracker);
+  yield* bringOutReserves(h, RESERVE_GOAL, SIXTY_FOODS_BY, tracker);
   // a far healer, e.g. one relured onto the collector, waits until the others are done (user)
   const near = { deadline: SIXTY_FOODS_BY, tracker, reach: NEAR_REACH };
-  yield* feedCodeFoods(h, [EIGHTEEN, EIGHTEEN_FOODS], near);
+  yield* feedCodeFoods(h, RESERVE_GOAL, [EIGHTEEN, EIGHTEEN_FOODS], near);
   yield* settleUntil(h, [SETTLE, TWENTY_FOUR], TWENTY_FOUR_RP);
-  yield* feedCodeFoods(h, [TWENTY_FOUR, TWENTY_FOUR_FOODS], near);
+  yield* feedCodeFoods(h, RESERVE_GOAL, [TWENTY_FOUR, TWENTY_FOUR_FOODS], near);
   // a 36s missed in its window still gets its food before the 30s's rp
   yield* feedWithin(h, THIRTY_SIX, {
     foods: foodsOwed(h, THIRTY_SIX, 1),
@@ -309,22 +218,9 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
     [EIGHTEEN, EIGHTEEN_FOODS],
     [TWENTY_FOUR, TWENTY_FOUR_FOODS],
   ] as const) {
-    yield* feedCodeFoods(h, code, { deadline: FAR_RPS_BY, tracker, reach: Infinity });
+    yield* feedCodeFoods(h, RESERVE_GOAL, code, { deadline: FAR_RPS_BY, tracker, reach: Infinity });
   }
   return call;
-}
-
-/**
- * Walks to the dispenser off runner paths, around the cannon's east side once a 30s or 36s with no target sees the way,
- * since one that relures onto the player follows it there and misses the reds.
- */
-function* toTheDispenser(h: HealerApi): ScriptSteps {
-  let around = false;
-  while (chebyshev(h.me.position, HEALER_DISPENSER) > 1 && h.time < LAST_CALL - TICK / 2) {
-    around ||= seenOnTheWay(h, ({ id, target }) => (id === THIRTY || id === THIRTY_SIX) && target === null);
-    const to = around ? restockStep(h) : HEALER_DISPENSER;
-    yield* sameTile(h.me.destination ?? h.me.position, to) ? h.wait() : h.send(h.clicks.walk(to));
-  }
 }
 
 // the fewest foods in the code's range that let poison kill the 36s by the goal, else the most

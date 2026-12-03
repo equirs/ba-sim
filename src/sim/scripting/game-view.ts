@@ -86,6 +86,10 @@ export class GameView implements BaSim.GameView {
     return this.#game.schedule.nextSpawnCheck;
   }
 
+  get nextCallChange(): number {
+    return this.#game.schedule.nextCallChange(this.#game.ticks);
+  }
+
   eggsLoaded(color: EggColor): number {
     return this.#game.cannon.count(color);
   }

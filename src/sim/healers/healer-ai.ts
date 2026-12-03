@@ -159,6 +159,9 @@ function spray(game: Game, healer: Healer, target: HealerTarget): boolean {
   healer.lastSprayed = target.kind;
   healer.sprayedOn = game.ticks;
   healer.nextSearchOn = game.ticks + (target.kind === "player" ? RUNNER_SEARCH_DELAY : PLAYER_SEARCH_DELAY);
+  if (target.kind === "runner") {
+    target.runner.heal();
+  }
   if (target.kind === "player") {
     game.healers.playerSprays.push({ healer: healer.id, player: target.player, tick: game.ticks });
     const { poison } = target.player.health;

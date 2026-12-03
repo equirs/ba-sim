@@ -1,6 +1,6 @@
 import type { HealerApi, HealerView, PlayerApi, PoisonFood, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
-import { destroyOtherFood, feedUpTo } from "./healers";
+import { destroyOtherFood, feedAroundRunners, feedUpTo } from "./healers";
 import { deathTick, regenOn, type PoisonTracker } from "./poison";
 import { catchFor, landing, type Catch } from "./lure-catching";
 import { stepOffRunnerPaths } from "./moving";
@@ -50,6 +50,8 @@ export interface Spam {
   readonly mostFoods?: number;
   /** Damage the healer takes on the tick besides poison, e.g. from reds fired during a stall. None by default. */
   readonly eggDamage?: (healer: HealerView, tick: number) => number;
+  /** Whether the feeds keep out of runners' way, e.g. for a spam beside the runners' way to the trap. */
+  readonly aroundRunners?: true;
 }
 
 // the healer's death on its counted poison after the foods, one a tick from the tick after `from` (now by default)
@@ -378,7 +380,7 @@ export function* spamToTheEnd(h: HealerApi, spam: Spam): ScriptSteps {
       if (h.game.healersKilled >= h.game.healersTotal) {
         return;
       }
-      yield* h.wait();
+      yield* waitForHealers(h, spam);
       continue;
     }
     const leashed = (at: Rp) => left.some(({ id, position }) => id === at.id && chebyshev(position, at.at) <= RP_LEASH);
@@ -393,10 +395,17 @@ export function* spamToTheEnd(h: HealerApi, spam: Spam): ScriptSteps {
       continue;
     }
     const tick = h.game.tick;
-    yield* feedUpTo(h, target.id, 1);
+    yield* spam.aroundRunners ? feedAroundRunners(h, target.id, 1, {}) : feedUpTo(h, target.id, 1);
     // a feed that can't start returns at once
     if (h.game.tick === tick) {
       yield* h.wait();
     }
   }
+}
+
+// Waits on the spam tile for healers to need food. Healers out of view, e.g. after a late restock, are still by it.
+function* waitForHealers(h: HealerApi, spam: Spam): ScriptSteps {
+  const away = chebyshev(h.me.position, spam.at) > SPAM_REACH;
+  const heading = sameTile(h.me.destination ?? h.me.position, spam.at);
+  yield* away && !heading ? h.send(h.clicks.walk(spam.at)) : h.wait();
 }

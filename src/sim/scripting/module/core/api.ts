@@ -199,6 +199,11 @@ export interface GameView {
    * interfaces hold stays at the tick it came due.
    */
   readonly nextSpawnCheck: number;
+  /**
+   * The tick of the next call change, as the call timer shows it. A stall over it delays it to the stall's end. It
+   * clears the scroller's interfaces unless the stall's freeze still holds them.
+   */
+  readonly nextCallChange: number;
   /** How many healers the wave has in all, reserves included. */
   readonly healersTotal: number;
   readonly traps: Record<TrapName, TrapView>;

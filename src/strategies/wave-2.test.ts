@@ -3,6 +3,7 @@ import { HEALER_SCENARIOS } from "../sim/healers/healer-control";
 import type { EggItem } from "../sim/items";
 import { waveTick } from "../sim/schedule";
 import { presetWave } from "../sim/scripting/preset";
+import { FORCE_NOTE } from "../sim/scripting/module/strats/runner-heals";
 import { ScriptedGame, teamPlays } from "../sim/scripting/scripted-game";
 import { sweep } from "../sim/scripting/sweep";
 import { preset } from "./catalog";
@@ -19,7 +20,11 @@ describe("earlies wave 2", () => {
     for (let seed = 1; seed <= 4; seed++) {
       for (const result of sweep({ ...options, seed, healerControl, forcedCalls: { collector: [egg] } })) {
         expect(result.failures).toEqual([]);
-        expect(result.waveEndTick).toBe(waveTick(36.0));
+        // a healer's spray can heal the green's runner before 30.0, and the main forces its later death (user)
+        const forced = result.notes.some(({ label }) => label === FORCE_NOTE);
+        const end = result.waveEndTick ?? Infinity;
+        expect(end).toBeGreaterThanOrEqual(waveTick(36.0));
+        expect(end).toBeLessThanOrEqual(waveTick(forced ? 39.0 : 36.0));
       }
     }
   });

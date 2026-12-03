@@ -1,6 +1,6 @@
 import type { PlayerApi, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile } from "../core/tile";
-import { combatCleared } from "./combat-npcs";
+import { combatCleared, lastPenanceLeft } from "./combat-npcs";
 import { attackOnce } from "./fighting";
 
 // a tile short of the bows' 10, so an npc stepping away can't pull the player off the tile
@@ -18,11 +18,10 @@ const SAFE_RANGE = 9;
  */
 export function* cleanUpFrom(a: PlayerApi, spotNow: Tile | (() => Tile), until: number): ScriptSteps {
   const living = () => a.game.combatNpcs.filter(({ dying }) => !dying);
-  const dying = () => a.game.combatNpcs.length - living().length;
   while (!combatCleared(a) && a.time < until) {
     const spot = typeof spotNow === "function" ? spotNow() : spotNow;
     const target = living().find(({ position }) => chebyshev(position, a.me.position) <= SAFE_RANGE);
-    const last = a.game.combatNpcsLeft - dying() === 1;
+    const last = lastPenanceLeft(a);
     if (target !== undefined && sameTile(a.me.position, spot)) {
       yield* attackOnce(a, target, { loadout: last ? "dark-bow" : "bow" });
       yield* a.send(a.clicks.walk(spot));

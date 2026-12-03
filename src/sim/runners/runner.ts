@@ -92,6 +92,13 @@ export class Runner {
     this.dying ||= this.hitpoints === 0;
   }
 
+  /** Heals to full, as a healer's spray does (user). A dying runner stays dying. */
+  heal(): void {
+    if (!this.dying) {
+      this.hitpoints = this.maxHitpoints;
+    }
+  }
+
   /**
    * Takes a blue egg that landed this tick, after the runner acted. The stun pauses its cycle and drops its food, and
    * saves a dying runner. A dead one becomes a zombie that heads for the launcher. It never despawns, so the trap
