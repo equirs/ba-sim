@@ -86,7 +86,7 @@ export class CanvasRenderer implements GameView {
     }
     paintGroundItems(ctx, camera, drawnGroundItems(game, player), tileLabels(game, player, options));
     if (options.showHopperEggs) {
-      hopperEggLabels(game).forEach((label) => paintCountLabel(ctx, camera, label));
+      hopperEggLabels(game, player).forEach((label) => paintCountLabel(ctx, camera, label));
     }
     paintHighlights(ctx, camera, game, frame.highlights);
     if (options.highlightHoveredTile && hoveredTile !== null) {

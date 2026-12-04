@@ -1,6 +1,8 @@
 import type { Point } from "../render/camera";
 import type { Command } from "../sim/commands";
+import { EGG_COLORS, type EggColor } from "../sim/cannon/cannon";
 import type { Game } from "../sim/game";
+import type { Player } from "../sim/player";
 import type { MenuOption } from "../ui/menu-options";
 import { chatModalOrigin } from "./chatbox";
 import {
@@ -24,18 +26,18 @@ const TARGET_COLOR = "#ffffff";
  * Draws the egg launcher's menu (interface 495) in the chatbox. An empty hopper shows a line of text in place of the
  * columns. Every column shows in every wave, the queen's too.
  */
-export function drawLauncherInterface(canvas: GuiCanvas, game: Game, pointer: Point | null): void {
+export function drawLauncherInterface(canvas: GuiCanvas, game: Game, viewer: Player, pointer: Point | null): void {
   const { ctx, assets, view } = canvas;
   const origin = chatModalOrigin(view);
   const local = pointer === null ? null : { x: pointer.x - origin.x, y: pointer.y - origin.y };
-  if (hopperEmpty(game)) {
+  if (hopperEmpty(game, viewer)) {
     const font = assets.fonts.quill8;
     const x = origin.x + Math.trunc((EMPTY_TEXT.width - font.width(EMPTY_TEXT.text)) / 2);
     const y = font.middleBaseline(origin.y, EMPTY_TEXT.height);
     font.draw(ctx, [{ text: EMPTY_TEXT.text, color: EMPTY_TEXT.color }], { x, y }, false);
   } else {
     for (const column of LAUNCHER_COLUMNS) {
-      drawColumn(canvas, origin, game, column);
+      drawColumn(canvas, origin, (egg) => game.cannon.countSeenBy(viewer, egg, game.ticks), column);
     }
     const font = assets.fonts.bold12;
     for (const { label } of LAUNCHER_COLUMNS.flatMap(({ lines }) => lines)) {
@@ -49,13 +51,13 @@ export function drawLauncherInterface(canvas: GuiCanvas, game: Game, pointer: Po
 }
 
 /** Returns the menu's options under a point in the view. */
-export function launcherOptions(game: Game, view: Size, point: Point): MenuOption[] {
+export function launcherOptions(game: Game, viewer: Player, view: Size, point: Point): MenuOption[] {
   const origin = chatModalOrigin(view);
   const local = { x: point.x - origin.x, y: point.y - origin.y };
   if (within(local, CLOSE_BUTTON.at, CLOSE_BUTTON)) {
     return [{ action: "Close", target: null, command: { type: "close-launcher" } }];
   }
-  if (hopperEmpty(game)) {
+  if (hopperEmpty(game, viewer)) {
     return [];
   }
   for (const column of LAUNCHER_COLUMNS) {
@@ -69,13 +71,18 @@ export function launcherOptions(game: Game, view: Size, point: Point): MenuOptio
 }
 
 // the model widgets in the client's order, each egg with its count over it
-function drawColumn({ ctx, assets }: GuiCanvas, origin: Point, game: Game, { portrait, lines }: LauncherColumn): void {
+function drawColumn(
+  { ctx, assets }: GuiCanvas,
+  origin: Point,
+  count: (egg: EggColor) => number,
+  { portrait, lines }: LauncherColumn,
+): void {
   const layer = (name: string) => ctx.drawImage(assets.widgets.get(`495-${name}`)!, origin.x, origin.y);
   const font = assets.fonts.bold12;
   layer(portrait);
   for (const { egg, model, countAt } of lines) {
     layer(model);
-    const text = String(egg === "omega" ? 0 : game.cannon.count(egg));
+    const text = String(egg === "omega" ? 0 : count(egg));
     const x = origin.x + countAt.x + Math.trunc((COUNT_SIZE.width - font.width(text)) / 2);
     const y = font.middleBaseline(origin.y + countAt.y, COUNT_SIZE.height);
     font.draw(ctx, [{ text, color: TEXT_COLOR }], { x, y });
@@ -90,8 +97,8 @@ function fireCommand({ at }: LauncherColumn, { egg }: LauncherLine): Command | n
   return { type: "fire", egg, at };
 }
 
-function hopperEmpty({ cannon }: Game): boolean {
-  return cannon.count("red") + cannon.count("green") + cannon.count("blue") === 0;
+function hopperEmpty({ cannon, ticks }: Game, viewer: Player): boolean {
+  return EGG_COLORS.every((color) => cannon.countSeenBy(viewer, color, ticks) === 0);
 }
 
 function within(point: Point | null, at: Point, size: { readonly width: number; readonly height: number }): boolean {

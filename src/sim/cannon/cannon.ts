@@ -9,8 +9,8 @@ export type EggColor = (typeof EGG_COLORS)[number];
 
 /** The eggs of one color both launchers share at most. */
 export const MAX_LOADED_EGGS = 5;
-/** Ticks from a shot until its egg leaves the count, unless the scroller is stalled then. */
-const DEPLETION_TICKS = 4;
+/** Ticks from a shot until its egg leaves the shooter's own count (logs). Everyone else sees it leave at once. */
+const SHOOTER_COUNT_LAG = 4;
 const DAMAGE: Record<EggColor, number> = { red: 3, green: 1, blue: 0 };
 const SPLASH_DAMAGE = 1;
 const SPLASH_RADIUS = 3;
@@ -58,11 +58,19 @@ export class Cannon {
   private readonly loaded: Record<EggColor, number> = { red: 0, green: 0, blue: 0 };
   private readonly notReady: Record<EggColor, number> = { red: 0, green: 0, blue: 0 };
   private readonly heldLoads: Record<EggColor, number> = { red: 0, green: 0, blue: 0 };
-  private depletions: { readonly color: EggColor; readonly dueOn: number }[] = [];
+  /** Shots during the scroller's stall, which leave the count when it ends. */
+  private readonly heldShots: Record<EggColor, number> = { red: 0, green: 0, blue: 0 };
+  private shooterLags: { readonly by: Player; readonly color: EggColor; readonly until: number }[] = [];
   private readonly poison = new Map<EggTarget, GreenPoison>();
 
   count(color: EggColor): number {
     return this.loaded[color];
+  }
+
+  /** Returns the count the player sees after the tick, which still has their own shots of the last 4 ticks. */
+  countSeenBy(viewer: Player | null, color: EggColor, tick: number): number {
+    const lagging = this.shooterLags.filter((lag) => lag.by === viewer && lag.color === color && lag.until > tick);
+    return this.loaded[color] + lagging.length;
   }
 
   /**
@@ -86,7 +94,8 @@ export class Cannon {
 
   /**
    * Fires an egg from a launcher, if the count allows and it has a target, and returns the ticks the shooter is stalled,
-   * or null. Targets are read from their tiles before this tick's step, as a click reads them.
+   * or null. The egg leaves the count at once, unless the scroller is stalled. Targets are read from their tiles before
+   * this tick's step, as a click reads them.
    */
   fire(game: Game, { by, from, color, at }: { by: Player; from: Tile; color: EggColor; at: EggAim }): number | null {
     const target = this.ready(color) > 0 ? pickEggTarget(game, from, at) : null;
@@ -98,7 +107,13 @@ export class Cannon {
     const shot = { color, by, from, target, firedOn: game.ticks, landsOn: game.ticks + flight, distance };
     this.flights.push(shot);
     this.shots.push(shot);
-    this.depletions.push({ color, dueOn: game.ticks + DEPLETION_TICKS });
+    if (game.schedule.holdsCannonEvents(game.ticks)) {
+      this.heldShots[color]++;
+    } else {
+      this.loaded[color]--;
+      this.shooterLags = this.shooterLags.filter(({ until }) => until > game.ticks);
+      this.shooterLags.push({ by, color, until: game.ticks + SHOOTER_COUNT_LAG });
+    }
     return flight;
   }
 
@@ -117,20 +132,15 @@ export class Cannon {
   }
 
   /**
-   * Readies loaded eggs and takes fired ones out of the count. These go through the scroller's queue, so eggs loaded by a
-   * collector with a later turn wait a tick. A stall holds them, so shots during it don't lower the count until it ends,
-   * and then loads land first, which can leave the count at 0.
+   * Readies loaded eggs and takes out the shots the scroller's stall held. These go through the scroller's queue, so eggs
+   * loaded by a collector with a later turn wait a tick. After a stall, loads land first, which can leave the count at 0.
    */
-  runQueued(tick: number): void {
-    const due = this.depletions.filter(({ dueOn }) => dueOn <= tick);
-    this.depletions = this.depletions.filter(({ dueOn }) => dueOn > tick);
+  runQueued(): void {
     for (const color of EGG_COLORS) {
-      this.loaded[color] += this.heldLoads[color];
+      this.loaded[color] = Math.max(0, this.loaded[color] + this.heldLoads[color] - this.heldShots[color]);
       this.heldLoads[color] = 0;
+      this.heldShots[color] = 0;
       this.notReady[color] = 0;
-    }
-    for (const { color } of due) {
-      this.loaded[color] = Math.max(0, this.loaded[color] - 1);
     }
   }
 

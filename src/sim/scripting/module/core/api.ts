@@ -190,7 +190,10 @@ export interface GameView {
   /** How many runners are still to spawn, as players work it out like {@link GameView.healersToSpawn}. */
   readonly runnersToSpawn: number;
   readonly healersKilled: number;
-  /** The eggs of a color both launchers share, which a shot takes out 4 ticks later unless the scroller is stalled. */
+  /**
+   * The eggs of a color both launchers share. A shot takes its egg out at once, unless the scroller is stalled, but the
+   * shooter sees it go 4 ticks later.
+   */
   eggsLoaded(color: EggColor): number;
   /** The tick after the scroller's latest stall, or null before their first. */
   readonly stallEndsOn: number | null;

@@ -12,7 +12,7 @@ import { NOTE_SECOND_TEXT, PRAYER_TEXT, TABLET_SECOND_TEXT } from "./scroller-in
 
 /** The interface the player has open over the chat, if any. */
 export type ChatModal =
-  | { readonly kind: "launcher" }
+  | { readonly kind: "launcher"; readonly viewer: Player }
   | { readonly kind: "destroy-confirm"; readonly item: ItemKind }
   | { readonly kind: "dialog"; readonly box: DialogBox };
 
@@ -22,7 +22,7 @@ export function chatModalOf(game: Game, player: Player): ChatModal | null {
     return { kind: "destroy-confirm", item: destroyConfirm.kind };
   }
   if (launcher !== null) {
-    return { kind: "launcher" };
+    return { kind: "launcher", viewer: player };
   }
   const box = scrollerDialogOf(game, player);
   return box === null ? null : { kind: "dialog", box };
@@ -48,7 +48,7 @@ export function drawChatModal(canvas: GuiCanvas, modal: ChatModal, game: Game, p
   } else if (modal.kind === "dialog") {
     drawDialogBox(canvas, modal.box, pointer);
   } else {
-    drawLauncherInterface(canvas, game, pointer);
+    drawLauncherInterface(canvas, game, modal.viewer, pointer);
   }
 }
 
@@ -57,5 +57,7 @@ export function chatModalOptions(modal: ChatModal, game: Game, view: Size, point
   if (modal.kind === "destroy-confirm") {
     return destroyConfirmOptions(view, point);
   }
-  return modal.kind === "dialog" ? dialogBoxOptions(view, modal.box, point) : launcherOptions(game, view, point);
+  return modal.kind === "dialog"
+    ? dialogBoxOptions(view, modal.box, point)
+    : launcherOptions(game, modal.viewer, view, point);
 }

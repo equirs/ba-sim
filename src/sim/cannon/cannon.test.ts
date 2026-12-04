@@ -115,17 +115,32 @@ describe("firing an egg", () => {
 });
 
 describe("the egg count", () => {
-  it("falls 4 ticks after a shot", () => {
-    const { game, input } = atLauncher([tile(42, 31)]);
+  it("falls at once, though the shooter sees it fall 4 ticks after the shot", () => {
+    const { game, input, player } = atLauncher([tile(42, 31)]);
     input.push({ type: "fire", egg: "red", at: "healer" });
     game.tick();
     const fired = game.ticks;
-    while (game.ticks < fired + 3) {
+    expect(game.cannon.countSeenBy(game.defender, "red", game.ticks)).toBe(4);
+    while (game.ticks < fired + 4) {
+      expect(game.cannon.countSeenBy(player, "red", game.ticks)).toBe(5);
       game.tick();
-      expect(game.cannon.count("red")).toBe(5);
     }
+    expect(game.cannon.countSeenBy(player, "red", game.ticks)).toBe(4);
+  });
+
+  it("lets two shooters fire a single red only once", () => {
+    const { game, input, player } = atLauncher([tile(42, 31)]);
+    for (let shot = 0; shot < 4; shot++) {
+      game.cannon.fire(game, { by: player, from: EAST_LAUNCHER, color: "red", at: "healer" });
+    }
+    const otherInput = new InputQueue();
+    const other = game.addPlayer(tile(41, 33), "collector", otherInput);
+    other.launcher = EAST_LAUNCHER;
+    input.push({ type: "fire", egg: "red", at: "healer" });
+    otherInput.push({ type: "fire", egg: "red", at: "healer" });
     game.tick();
-    expect(game.cannon.count("red")).toBe(4);
+    expect(game.cannon.shots).toHaveLength(5);
+    expect(game.cannon.count("red")).toBe(0);
   });
 
   it("holds while the scroller is stalled, which dupes eggs", () => {

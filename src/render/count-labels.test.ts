@@ -82,13 +82,13 @@ describe("tile labels", () => {
 
 describe("hopper egg labels", () => {
   it("show nothing with no eggs loaded", () => {
-    expect(hopperEggLabels(testGame().game)).toEqual([]);
+    expect(hopperEggLabels(testGame().game, null)).toEqual([]);
   });
 
   it("show a single egg on every hopper, in its color", () => {
     const { game } = testGame();
     game.cannon.load("green", 1);
-    const labels = hopperEggLabels(game);
+    const labels = hopperEggLabels(game, game.defender);
     expect(labels.map(({ tile: { x, y } }) => `${x},${y}`)).toEqual(["22,34", "41,34"]);
     expect(labels[0]!.runs).toEqual([{ text: "1", color: ITEM_COLORS["green-egg"] }]);
   });
@@ -97,7 +97,7 @@ describe("hopper egg labels", () => {
     const { game } = testGame();
     game.cannon.load("blue", 2);
     game.cannon.load("red", 5);
-    expect(hopperEggLabels(game)[0]!.runs.map(({ text }) => text)).toEqual(["5", "2"]);
+    expect(hopperEggLabels(game, game.defender)[0]!.runs.map(({ text }) => text)).toEqual(["5", "2"]);
   });
 });
 

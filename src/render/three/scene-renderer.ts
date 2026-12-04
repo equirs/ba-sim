@@ -137,7 +137,7 @@ export class SceneRenderer implements GameView {
       ...this.overlays.update(frame, terrain, this.options),
       ...this.items.update(game.ground.seenBy(player, game.ticks), terrain, tileLabels(game, player, this.options)),
       ...(this.options.showHopperEggs
-        ? hopperEggLabels(game).map(({ tile, runs }) => ({
+        ? hopperEggLabels(game, player).map(({ tile, runs }) => ({
             runs,
             small: true,
             at: terrain.tileCenter(tile, HOPPER_LABEL_HEIGHT),

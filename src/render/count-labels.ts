@@ -1,3 +1,4 @@
+import { EGG_COLORS } from "../sim/cannon/cannon";
 import type { Game } from "../sim/game";
 import type { GroundItem } from "../sim/ground-items";
 import { EGG_ITEMS, isEgg, isFood, type EggItem } from "../sim/items";
@@ -62,9 +63,8 @@ export function foodLabels(items: readonly GroundItem[], singles = false): Count
 }
 
 /** Returns a label of the loaded eggs for each hopper, which all share one count, or none with no eggs loaded. */
-export function hopperEggLabels(game: Game): CountLabel[] {
-  const { cannon } = game;
-  const runs = countRuns([cannon.count("red"), cannon.count("green"), cannon.count("blue")]);
+export function hopperEggLabels(game: Game, viewer: Player | null): CountLabel[] {
+  const runs = countRuns(EGG_COLORS.map((color) => game.cannon.countSeenBy(viewer, color, game.ticks)));
   return runs.length === 0 ? [] : game.layout.eggHoppers.map((tile) => ({ tile, runs }));
 }
 

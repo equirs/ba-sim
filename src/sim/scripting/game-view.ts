@@ -91,7 +91,7 @@ export class GameView implements BaSim.GameView {
   }
 
   eggsLoaded(color: EggColor): number {
-    return this.#game.cannon.count(color);
+    return this.#game.cannon.countSeenBy(this.#viewer, color, this.#game.ticks);
   }
 
   get tick(): number {

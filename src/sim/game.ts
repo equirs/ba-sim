@@ -292,7 +292,7 @@ export class Game {
 
   private runWaveEvents(): void {
     if (!this.schedule.holdsCannonEvents(this.ticks)) {
-      this.cannon.runQueued(this.ticks);
+      this.cannon.runQueued();
     }
     const { spawn, callChange } = this.schedule.advance(this.ticks);
     // after the queue runs, so a locator orb's close of the last interface shows them this tick

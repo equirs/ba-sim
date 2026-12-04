@@ -15,14 +15,14 @@ describe("egg launcher menu", () => {
   it("fires the egg whose name is under the pointer at the column's penance", () => {
     const { game } = testGame({ wave: 6 });
     game.cannon.load("red", 1);
-    expect(launcherOptions(game, VIEW, at(40, 45))).toEqual([
+    expect(launcherOptions(game, game.defender, VIEW, at(40, 45))).toEqual([
       {
         action: "Explosive egg",
         target: { name: "-> Healer", kind: "item", color: "#ffffff" },
         command: { type: "fire", egg: "red", at: "healer" },
       },
     ]);
-    expect(launcherOptions(game, VIEW, at(330, 15))[0]).toMatchObject({
+    expect(launcherOptions(game, game.defender, VIEW, at(330, 15))[0]).toMatchObject({
       action: "Poison egg",
       command: { type: "fire", egg: "green", at: "ranger" },
     });
@@ -31,15 +31,15 @@ describe("egg launcher menu", () => {
   it("fires stun eggs", () => {
     const { game } = testGame({ wave: 6 });
     game.cannon.load("blue", 1);
-    expect(launcherOptions(game, VIEW, at(140, 75))).toMatchObject([
+    expect(launcherOptions(game, game.defender, VIEW, at(140, 75))).toMatchObject([
       { action: "Stun egg", command: { type: "fire", egg: "blue", at: "runner" } },
     ]);
   });
 
   it("only offers its close button while the hopper is empty", () => {
     const { game } = testGame({ wave: 6 });
-    expect(launcherOptions(game, VIEW, at(40, 45))).toEqual([]);
-    expect(launcherOptions(game, VIEW, at(460, 10))).toEqual([
+    expect(launcherOptions(game, game.defender, VIEW, at(40, 45))).toEqual([]);
+    expect(launcherOptions(game, game.defender, VIEW, at(460, 10))).toEqual([
       { action: "Close", target: null, command: { type: "close-launcher" } },
     ]);
   });
@@ -47,6 +47,8 @@ describe("egg launcher menu", () => {
   it("shows the queen's column in every wave", () => {
     const { game } = testGame({ wave: 6 });
     game.cannon.load("red", 1);
-    expect(launcherOptions(game, VIEW, at(420, 80))).toMatchObject([{ action: "Omega egg", command: null }]);
+    expect(launcherOptions(game, game.defender, VIEW, at(420, 80))).toMatchObject([
+      { action: "Omega egg", command: null },
+    ]);
   });
 });
