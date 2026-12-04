@@ -13,6 +13,8 @@ const NORTH_OF_CANNON = tile(38, 36);
 const WEST_ROLL_DONE = 27.6;
 // the most ticks the defender holds the tile past the roll for the runner to reach it
 const WEST_BLOCK_TICKS = 20;
+// on the way to the trap, north of the third runner's path
+const OFF_THIRD_RUNNER_PATH = tile(44, 38);
 const BY_THE_TRAP = tile(46, 36);
 // the step off the trap food that lets runners aligned on the Henke mainstack eat together (user)
 const ALIGNED_MULTIKILL = 30.0;
@@ -40,9 +42,10 @@ export function* dropMainstack(d: DefenderApi): ScriptSteps {
 /**
  * On ss s, blocks the second runner's crash west from north of the cannon, so it stays in sight of the trap food (user).
  * A runner still walking west at the roll's end, e.g. after a late first kill, gets held until it walks into the
- * defender and loses a tick.
+ * defender and loses a tick. With `spareThird`, a second runner that crashed elsewhere leaves the defender to walk on
+ * north of the third runner's path, since bumping the third can crash the second again (user, W9).
  */
-export function* blockWestCrash(d: DefenderApi): ScriptSteps {
+export function* blockWestCrash(d: DefenderApi, { spareThird = false } = {}): ScriptSteps {
   const [first, second] = seenMoves(d, 1);
   const [secondRunner] = seenMoves(d, 2);
   if (first !== "south" || second !== "south" || secondRunner !== "south") {
@@ -68,6 +71,9 @@ export function* blockWestCrash(d: DefenderApi): ScriptSteps {
   if (beside()) {
     // the bump costs it the tick (user)
     yield* d.wait();
+  } else if (spareThird) {
+    // the path along row 36 blocks the third runner's diagonal step onto the trap food's row
+    yield* d.walkTo(OFF_THIRD_RUNNER_PATH);
   }
 }
 

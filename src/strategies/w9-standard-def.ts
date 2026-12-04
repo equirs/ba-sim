@@ -93,7 +93,7 @@ export default defenderScript({
     yield* d.waitUntilTime(TO_LOGS);
     yield* d.take(EAST_LOGS, "logs");
     yield* d.take(WEST_LOGS, "logs");
-    yield* blockWestCrash(d);
+    yield* blockWestCrash(d, { spareThird: true });
     yield* multikillAlignedRunners(d);
     yield* holdTheTrap(d, FIRST_DEATHS);
     yield* killOneRunner(d);
@@ -159,7 +159,6 @@ function* distract(d: DefenderApi, back: number): ScriptSteps {
   yield* d.startWalking(DISTRACTION_FOOD);
   const lure = heldBadFood(d);
   yield* d.dropOnArrival(1, null, lure);
-  let killed = false;
   const dyingAtTrap = () =>
     d.game.runners.some(({ dying, position }) => dying && chebyshev(position, NORTH_OF_TRAP) <= 1);
   // a runner already on the trap food goes for the distraction food once the kill clears (recording)
@@ -168,9 +167,11 @@ function* distract(d: DefenderApi, back: number): ScriptSteps {
       ({ dying, position, target }) =>
         !dying && !sameTile(position, NORTH_OF_TRAP) && target !== null && sameTile(target.tile, NORTH_OF_TRAP),
     );
+  // a runner whose food the kill ate still shows it as its target on the kill's tick
+  let killedOn: number | null = null;
   yield* d.waitUntil(() => {
-    killed ||= dyingAtTrap();
-    return d.time >= back - TICK / 2 || (killed && coming());
+    killedOn ??= dyingAtTrap() ? d.game.tick : null;
+    return d.time >= back - TICK / 2 || (killedOn !== null && d.game.tick > killedOn && coming());
   }, Infinity);
   if (d.time < back - TICK / 2) {
     // a take would cost the tick that gets the defender there first
