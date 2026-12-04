@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlayerApi, Tile } from "../core/api";
 import { tile } from "../core/tile";
-import { lastFreshSpawnClick, leaveForFreshSpawn, soonest } from "./healers";
+import { lastFreshSpawnClick, leaveForFreshSpawn, soonest } from "./spawn-timing";
 
 function playerAt(position: Tile, healers: { id: number; position: Tile }[] = []): PlayerApi {
   return { me: { position }, game: { healers } } as unknown as PlayerApi;

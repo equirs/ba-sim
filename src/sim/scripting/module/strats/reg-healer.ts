@@ -1,14 +1,8 @@
 import type { HealerApi, PoisonFood, ScriptSteps, Tile } from "../core/api";
 import { chebyshev } from "../core/tile";
 import { HEALER_SPAWN } from "../tiles";
-import {
-  feedUpTo,
-  feedWithOneClick,
-  foodsEaten,
-  lastFreshSpawnClick,
-  leaveForFreshSpawn,
-  type Deadline,
-} from "./healers";
+import { feedUpTo, feedWithOneClick, foodsEaten, type Deadline } from "./healers";
+import { lastFreshSpawnClick, leaveForFreshSpawn } from "./spawn-timing";
 import { approach, waitOffRunnerPaths } from "./moving";
 import { landAtOrAfter } from "./blue-feeding";
 import { feedFromTile, meetOnTile, rpFromTile, tagFromTile } from "./tile-feeding";

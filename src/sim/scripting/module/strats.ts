@@ -5,6 +5,7 @@
  */
 
 export * from "./strats/healers";
+export * from "./strats/spawn-timing";
 export * from "./strats/healer-codes";
 export * from "./strats/mid-start";
 export * from "./strats/tordont";
@@ -43,6 +44,7 @@ export * from "./strats/healer-deaths";
 export * from "./strats/call-guess";
 export * from "./strats/heard-calls";
 export * from "./strats/rp-lures";
+export * from "./strats/rp-west";
 export * from "./strats/cleanup";
 export * from "./strats/narnia";
 export * from "./strats/natural-ends";

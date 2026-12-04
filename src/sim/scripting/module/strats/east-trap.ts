@@ -11,6 +11,8 @@ const MAINSTACK_FOOD = 5;
 // north of the cannon, on the row where an ss s crash stops the second runner, until its roll west (user, as on wave 5)
 const NORTH_OF_CANNON = tile(38, 36);
 const WEST_ROLL_DONE = 27.6;
+// the most ticks the defender holds the tile past the roll for the runner to reach it
+const WEST_BLOCK_TICKS = 20;
 const BY_THE_TRAP = tile(46, 36);
 // the step off the trap food that lets runners aligned on the Henke mainstack eat together (user)
 const ALIGNED_MULTIKILL = 30.0;
@@ -35,13 +37,37 @@ export function* dropMainstack(d: DefenderApi): ScriptSteps {
   d.note("recovered a ww first runner");
 }
 
-/** On ss s, blocks the second runner's crash west from north of the cannon, so it stays in sight of the trap food (user). */
+/**
+ * On ss s, blocks the second runner's crash west from north of the cannon, so it stays in sight of the trap food (user).
+ * A runner still walking west at the roll's end, e.g. after a late first kill, gets held until it walks into the
+ * defender and loses a tick.
+ */
 export function* blockWestCrash(d: DefenderApi): ScriptSteps {
   const [first, second] = seenMoves(d, 1);
   const [secondRunner] = seenMoves(d, 2);
-  if (first === "south" && second === "south" && secondRunner === "south") {
-    yield* d.walkTo(NORTH_OF_CANNON);
-    yield* d.waitUntilTime(WEST_ROLL_DONE);
+  if (first !== "south" || second !== "south" || secondRunner !== "south") {
+    return;
+  }
+  yield* d.walkTo(NORTH_OF_CANNON);
+  const at = d.me.position;
+  // the runner walking west along the defender's row toward it, with no food to go to
+  const coming = () => {
+    const runner = d.game.runner(2);
+    return (
+      runner !== undefined &&
+      !runner.dying &&
+      runner.target === null &&
+      runner.position.x > at.x &&
+      Math.abs(runner.position.y - at.y) <= 1 &&
+      runner.destination.x < runner.position.x
+    );
+  };
+  const beside = () => coming() && chebyshev(d.game.runner(2)!.position, at) === 1;
+  yield* d.waitUntilTime(WEST_ROLL_DONE);
+  yield* d.waitUntil(() => !coming() || beside(), WEST_BLOCK_TICKS);
+  if (beside()) {
+    // the bump costs it the tick (user)
+    yield* d.wait();
   }
 }
 

@@ -1,6 +1,8 @@
 import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
   fightWestThenDarkBow,
+  holdRpLures,
+  rpFollower,
   guaranteedInterface,
   holdWaveEndCheck,
   spawnedFrom,
@@ -52,10 +54,8 @@ export default teammateScript({
   waves: [9],
   *run(m) {
     m.keepCalling();
-    yield* fightWestThenDarkBow(m, FIGHT);
-    for (const at of ROUTE) {
-      yield* m.walkTo(at);
-    }
+    // an rp lured onto the main comes back to the cannon with it (user)
+    yield* holdRpLures(m, westThenBack(m));
     yield* m.send(...m.clicks.wield(CAPE));
     yield* m.waitUntilTime(STEP_TO_EIGHTH_WAIT);
     yield* m.walkTo(EIGHTH_WAIT);
@@ -69,6 +69,14 @@ export default teammateScript({
     yield* holdWaveEndCheck(m);
   },
 });
+
+function* westThenBack(m: PlayerApi): ScriptSteps {
+  // the 2a kills the 48s fighter while the main brings an rp back, since the dark bow's walks lose it (user)
+  yield* fightWestThenDarkBow(m, { ...FIGHT, skipDarkBow: () => rpFollower(m) !== undefined });
+  for (const at of ROUTE) {
+    yield* m.walkTo(at);
+  }
+}
 
 // whether the 66s targets the main
 function luredOnMe(m: PlayerApi): boolean {

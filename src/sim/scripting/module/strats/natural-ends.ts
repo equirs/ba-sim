@@ -1,6 +1,7 @@
 import type { HealerApi, HealerView, PlayerApi, PoisonFood, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
 import { destroyOtherFood, feedAroundRunners, feedUpTo } from "./healers";
+import { SPAM_GUARD, UnheldTargets } from "./unheld-targets";
 import { deathTick, regenOn, type PoisonTracker } from "./poison";
 import { catchFor, landing, type Catch } from "./lure-catching";
 import { stepOffRunnerPaths } from "./moving";
@@ -367,6 +368,7 @@ export function* spamToTheEnd(h: HealerApi, spam: Spam): ScriptSteps {
   // the followers that reached the player, spammed in turn (user)
   let rps: Rp[] = [];
   let followers = new Set<number>();
+  const unheld = new UnheldTargets();
   for (;;) {
     const call = yield* h.hearCall();
     const left = spamLeft(h, spam);
@@ -388,14 +390,17 @@ export function* spamToTheEnd(h: HealerApi, spam: Spam): ScriptSteps {
     rps = [...rps, ...reached].filter(leashed);
     followers = new Set(left.filter((healer) => followsMe(h, healer)).map(({ id }) => id));
     const here = spamWhere(h, spam, left);
-    const target = spamTarget(h, here, left, rps);
+    const pick = (options: readonly HealerView[]) => spamTarget(h, here, options, rps);
+    const target = spam.aroundRunners ? unheld.next(h, call, left, pick) : pick(left);
     if (target === null) {
       const at = waitTile(h, here, left);
       yield* sameTile(h.me.destination ?? h.me.position, at) ? h.wait() : h.send(h.clicks.walk(at));
       continue;
     }
     const tick = h.game.tick;
-    yield* spam.aroundRunners ? feedAroundRunners(h, target.id, 1, {}) : feedUpTo(h, target.id, 1);
+    // around runners, the target is picked again each tick, since a runner's way can hold its feed for long
+    const aroundRunners = () => feedAroundRunners(h, target.id, 1, { ...SPAM_GUARD, deadline: h.time + HALF_TICK });
+    yield* spam.aroundRunners ? aroundRunners() : feedUpTo(h, target.id, 1);
     // a feed that can't start returns at once
     if (h.game.tick === tick) {
       yield* h.wait();

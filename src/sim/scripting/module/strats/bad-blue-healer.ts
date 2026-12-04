@@ -10,7 +10,8 @@ import {
   healerNear,
   landAtOrAfter,
 } from "./blue-feeding";
-import { lastFreshSpawnClick, leaveForFreshSpawn, type Deadline } from "./healers";
+import { type Deadline } from "./healers";
+import { lastFreshSpawnClick, leaveForFreshSpawn } from "./spawn-timing";
 import { stepOffRunnerPaths } from "./moving";
 import { followsMe, rpOnTheWay, spamEnd, spamToTheEnd, type Spam } from "./natural-ends";
 import { eachTick } from "./each-tick";

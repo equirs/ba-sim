@@ -207,19 +207,56 @@ const CANNON_SOUTH_Y = 30;
 const WEST_TO_X = 39;
 
 /**
- * Returns the next tile on the way to the dispenser from by the east trap: 2 tiles south a tick, and as far west as the
- * run allows, down the east cannon's east side and then to x=39, out of sight of the healers by the trap (user). From
- * there, it's the dispenser.
+ * Returns the tile to click on the way to the dispenser from by the east trap. The way runs 2 tiles south a tick and as
+ * far west as the run allows, down the east cannon's east side and then to x=39, out of sight of the healers by the
+ * trap, and from there to the dispenser (user). The tile is the farthest one whose path keeps to the way, as a player clicks far out rather than every 2 tiles
+ * (user).
  */
 export function restockStep(h: HealerApi): Tile {
+  const way = restockWay(h.me.position);
+  const candidates = [HEALER_DISPENSER, ...[...way].reverse()];
+  const far = candidates.find((to) => keepsToTheWay(way, h.previewLandings(h.clicks.walk(to))));
+  return far ?? nextRestockStep(h);
+}
+
+// the farthest west a step from the tile goes: the cannon's east side beside it, else x=39
+function westmost({ x, y }: Tile): number {
+  return x > CANNON_EAST_X && y - 2 >= CANNON_SOUTH_Y ? CANNON_EAST_X + 1 : WEST_TO_X;
+}
+
+// whether it heads straight for the dispenser from the tile
+function pastTheWay({ x, y }: Tile): boolean {
+  return x <= WEST_TO_X || y - 2 <= HEALER_DISPENSER.y;
+}
+
+// the way's next tile a tick away without walls: 2 south, and up to 2 west
+function wayStep(at: Tile): Tile {
+  return tile(Math.min(at.x, Math.max(at.x - 2, westmost(at))), at.y - 2);
+}
+
+// the way's tiles a tick apart without walls, up to where it heads straight for the dispenser
+function restockWay(from: Tile): Tile[] {
+  const way: Tile[] = [];
+  for (let at = from; !pastTheWay(at); way.push(at)) {
+    at = wayStep(at);
+  }
+  return way;
+}
+
+// Whether each landing is within a tile of the way's tile for its tick, until the way heads straight for the dispenser.
+// A tile off it, e.g. where a wall turns the path, keeps the timing.
+function keepsToTheWay(way: readonly Tile[], landings: readonly Tile[]): boolean {
+  return landings.length > 0 && landings.every((landing, i) => i >= way.length || chebyshev(landing, way[i]!) <= 0);
+}
+
+// the way's next tile a tick away, as far west as walls allow
+function nextRestockStep(h: HealerApi): Tile {
   const { x, y } = h.me.position;
-  if (x <= WEST_TO_X || y - 2 <= HEALER_DISPENSER.y) {
+  if (pastTheWay(h.me.position)) {
     return HEALER_DISPENSER;
   }
-  const besideCannon = x > CANNON_EAST_X && y - 2 >= CANNON_SOUTH_Y;
-  const westmost = besideCannon ? CANNON_EAST_X + 1 : WEST_TO_X;
   for (const dx of [2, 1, 0]) {
-    const to = tile(Math.min(x, Math.max(x - dx, westmost)), y - 2);
+    const to = tile(Math.min(x, Math.max(x - dx, westmost(h.me.position))), y - 2);
     const [landing] = h.previewLandings(h.clicks.walk(to));
     if (landing !== undefined && sameTile(landing, to)) {
       return to;

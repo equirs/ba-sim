@@ -242,7 +242,7 @@ describe("60s wave 6", () => {
   it("has the collector shoot a runner the empty trap left alive", () => {
     // the 54.0 multikill spends both charges on two kills, with runner 6 far west
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
-    const result = play({ ...random, seed: 1 }, ["s", "e", "w", "s", "s", "s"]);
+    const result = play({ ...random, seed: 18 }, ["s", "e", "w", "s", "s", "s"]);
     expect(result.notes.map((note) => note.label)).toContain("called shoot runner for the empty trap");
     expect(result.waveEndTick).toBe(waveTick(66.6));
   });

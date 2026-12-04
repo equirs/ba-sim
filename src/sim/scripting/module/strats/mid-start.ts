@@ -1,7 +1,7 @@
 import type { DefenderApi, Food, ScriptSteps, Tile } from "../core/api";
 import { tile } from "../core/tile";
 import { EAST_TRAP, HENKE_MAINSTACK, WEST_LOGS, NORTH_OF_TRAP, TRAIL } from "../tiles";
-import { hideFromHealerSpawn } from "./healers";
+import { hideFromHealerSpawn } from "./spawn-timing";
 
 const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
 // any tile far enough north of the dispenser

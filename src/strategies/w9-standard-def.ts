@@ -35,6 +35,14 @@ const FIRST_DEATHS = 2;
 // (user)
 const ONE_KILL_FROM = 39.0;
 const DISTRACTION_BACK = 45.0;
+// runners this close to the trap food at the one-kill crashed beside it, so the distraction food draws all but one
+const CRASHED_NEAR = 2;
+// with a stack of runners on their way, the distraction food goes down later (user)
+const LATE_DISTRACTION = 45.0;
+// where the defender steps off the trap food to let one runner eat, out of the runners' way from the west
+const BESIDE_TRAP_FOOD = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 1);
+// how far out a stack of runners gets blocked, since the step back on lands a tick later
+const STACK_BLOCK = 2;
 const TRAP_DROP = 48.0;
 // the good food kept for the last drop after the 48s runner's first move (user)
 const KEPT_FOOD = 4;
@@ -51,7 +59,6 @@ const IMPORTANT = [5, 6, 7];
 const TRAILING = 3;
 // the defender leaves for the launcher by then, ahead of the main's cape (recording: 70.2)
 const TO_LAUNCHER_BY = 69.6;
-// the multikill and the last runners are over by then
 const LEFTOVERS_FROM = 87.0;
 const TICK = 0.6;
 const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
@@ -111,6 +118,44 @@ export default defenderScript({
  */
 function* killOneRunner(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(ONE_KILL_FROM);
+  if (d.game.runners.some(({ dying, position }) => !dying && chebyshev(position, NORTH_OF_TRAP) <= CRASHED_NEAR)) {
+    yield* distract(d, DISTRACTION_BACK);
+    return;
+  }
+  // with no runner by the trap, the distraction food would draw them all (user)
+  if (yield* letOneRunnerEat(d)) {
+    d.note("let one runner onto the trap food");
+    return;
+  }
+  d.note("blocked a stack, distraction food later");
+  const deaths = d.game.runnersKilled;
+  yield* d.waitUntilTime(LATE_DISTRACTION);
+  if (d.game.runnersKilled === deaths && !d.game.runners.some(({ dying }) => dying)) {
+    yield* distract(d, LATE_DISTRACTION + DISTRACTION_BACK - ONE_KILL_FROM);
+  }
+}
+
+/**
+ * Steps off the trap food and back on as the first runner comes within a tile of it. Runners step before players, so
+ * the step lands behind it and blocks the rest (user). Returns false, back on the food, if a stack comes together or
+ * none comes by the late distraction. A stack is blocked a tile further out, so none of it eats.
+ */
+function* letOneRunnerEat(d: DefenderApi): ScriptSteps<boolean> {
+  yield* d.walkTo(BESIDE_TRAP_FOOD);
+  const distances = () =>
+    d.game.runners
+      .filter(({ dying, target }) => !dying && target !== null && sameTile(target.tile, NORTH_OF_TRAP))
+      .map(({ position }) => chebyshev(position, NORTH_OF_TRAP));
+  const lead = () => Math.min(...distances());
+  const stacked = () => lead() <= STACK_BLOCK && distances().filter((at) => at === lead()).length > 1;
+  yield* d.waitUntil(() => lead() <= 1 || stacked() || d.time >= LATE_DISTRACTION - TICK, Infinity);
+  const alone = !stacked() && lead() <= 1;
+  yield* d.walkTo(NORTH_OF_TRAP);
+  return alone;
+}
+
+// drops distraction food so one runner dies on the trap food, then takes it back at the time
+function* distract(d: DefenderApi, back: number): ScriptSteps {
   yield* d.startWalking(DISTRACTION_FOOD);
   const lure = heldBadFood(d);
   yield* d.dropOnArrival(1, null, lure);
@@ -125,9 +170,9 @@ function* killOneRunner(d: DefenderApi): ScriptSteps {
     );
   yield* d.waitUntil(() => {
     killed ||= dyingAtTrap();
-    return d.time >= DISTRACTION_BACK - TICK / 2 || (killed && coming());
+    return d.time >= back - TICK / 2 || (killed && coming());
   }, Infinity);
-  if (d.time < DISTRACTION_BACK - TICK / 2) {
+  if (d.time < back - TICK / 2) {
     // a take would cost the tick that gets the defender there first
     d.note("went back to the trap food early");
   } else if (d.game.groundAt(DISTRACTION_FOOD).some(({ kind }) => kind === lure)) {

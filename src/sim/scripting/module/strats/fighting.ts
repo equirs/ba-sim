@@ -8,11 +8,12 @@ import type {
   Tile,
   WeaponKind,
 } from "../core/api";
-import { chebyshev, sameTile } from "../core/tile";
+import { chebyshev, sameTile, tile } from "../core/tile";
 import { RUN_UP_WEST_START } from "../tiles";
 import { livingCombatNpc } from "./combat-npcs";
 import type { SpecLures } from "./spec-lures";
 import { heardStyle, styleReader } from "./heard-calls";
+import { bowFor } from "./venator";
 
 const CLAW_BUTTONS: Record<AttackStyle, number> = { accurate: 0, aggressive: 1, controlled: 2, defensive: 3 };
 const ARROW_FOR_CALL: Record<AttackStyle, ItemKind> = {
@@ -217,13 +218,19 @@ export function* fightOne(
     kiteTo?: Tile;
   },
 ): ScriptSteps {
-  const loadoutNow = readerOf(loadout);
+  const energyBefore = a.me.specEnergy;
+  const specLeft = () => spec && a.me.specEnergy >= energyBefore && a.me.specEnergy >= CLAW_SPEC_COST;
+  // The claws only spec: after one, or without one, the player fights with a bow (user). One without arrows (e.g. the
+  // W2 and W3 Earlies main) keeps the claws.
+  const loadoutNow = () => {
+    const wanted = readerOf(loadout)();
+    return isClaws(wanted) && !specLeft() && carriesArrows(a) ? bowFor(a, npc) : wanted;
+  };
   let worn = loadoutNow();
   const switchDue = () => a.me.attackReadyOn - a.tick <= 1 && loadoutNow() !== worn;
   // e.g. a stall shield took a two-handed bow off
   const weaponOff = () => a.me.weapon !== WEAPONS[worn] && a.me.count(WEAPONS[worn]) > 0;
-  const energyBefore = a.me.specEnergy;
-  const specLeft = () => spec && a.me.specEnergy >= energyBefore && a.me.specEnergy >= CLAW_SPEC_COST;
+  const specDone = () => isClaws(worn) && !isClaws(loadoutNow());
   // a weapon switch unlights the bar
   const lit = () => a.me.weapon === WEAPONS[worn] && a.me.specArmed;
   // the heard call blanks at a call change, and a swing then would still answer the old call
@@ -238,7 +245,13 @@ export function* fightOne(
   const regear = () => styleNow() !== style || switchDue() || weaponOff();
   yield* a.send(...switchTo(a, worn, style), ...armSpec(), ...attack());
   while (!isGone(a, npc) && !done()) {
-    if (regear()) {
+    if (specDone()) {
+      // out of the npc's reach right after the spec, then the bow (user)
+      worn = loadoutNow();
+      yield* a.send(...switchTo(a, worn, style), ...stepOut(a, npc));
+      yield* a.waitUntil(() => a.me.destination === null || isGone(a, npc) || done(), STEP_OUT_TICKS);
+      yield* a.send(...attack());
+    } else if (regear()) {
       style = styleNow();
       worn = loadoutNow();
       yield* a.send(...switchTo(a, worn, style), ...armSpec(), ...attack());
@@ -252,6 +265,22 @@ export function* fightOne(
       yield* arm.length > 0 ? a.send(...arm) : a.wait();
     }
   }
+}
+
+const carriesArrows = (a: PlayerApi) => Object.values(ARROW_FOR_CALL).some((arrows) => a.me.count(arrows) > 0);
+
+const isClaws = (loadout: Loadout) => loadout === "claws" || loadout === "claws-only";
+
+// how far from the npc the player steps after a claw spec, and the most ticks the step takes
+const STEP_OUT = 2;
+const STEP_OUT_TICKS = 2;
+
+// a walk to the tile 2 away from the npc, straight back from it, if the player can reach it
+function stepOut(a: PlayerApi, npc: CombatNpcView): Command[] {
+  const { x, y } = a.me.position;
+  const away = tile(x + STEP_OUT * Math.sign(x - npc.position.x), y + STEP_OUT * Math.sign(y - npc.position.y));
+  const [landing] = a.previewLandings(a.clicks.walk(away));
+  return !sameTile(away, a.me.position) && landing !== undefined ? [a.clicks.walk(away)] : [];
 }
 
 function readerOf(loadout: Loadout | (() => Loadout)): () => Loadout {
@@ -313,7 +342,7 @@ export function* tagWithBow(a: PlayerApi, npc: CombatNpcView, style?: AttackStyl
   });
 }
 
-/** Tags the npc with one bow attack, then switches to claws alone and specs it, swiping until it dies. */
+/** Tags the npc with one bow attack, then switches to claws alone and specs it, and goes back to the bow. */
 export function* tagThenClawSpec(a: PlayerApi, npc: CombatNpcView): ScriptSteps {
   yield* attackOnce(a, npc, { loadout: "bow" });
   yield* fightOne(a, npc, { loadout: "claws-only", spec: true });

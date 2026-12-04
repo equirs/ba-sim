@@ -60,7 +60,7 @@ describe("line traces", () => {
       { tick: 0, frames: [line("first")], newStep: true },
       { tick: 1, frames: [line("call"), line("twice 1")], newStep: true },
       { tick: 2, frames: [line("call"), line("twice 2")], newStep: true },
-      { tick: 3, frames: [line("helper"), helperLine("strats/healers.ts", "waitUntilTime")], newStep: true },
+      { tick: 3, frames: [line("helper"), helperLine("strats/spawn-timing.ts", "waitUntilTime")], newStep: true },
     ]);
     expect(trace.end).toEqual({ tick: 5, how: "finished" });
   });
@@ -75,7 +75,7 @@ describe("line traces", () => {
     expect(trace.waits.map((wait) => wait.frames)).toContainEqual([
       call,
       helperLine("strats/tordont.ts", "hideFromHealerSpawn(d, 12.0)"),
-      helperLine("strats/healers.ts", "waitUntilTime"),
+      helperLine("strats/spawn-timing.ts", "waitUntilTime"),
     ]);
   });
 });

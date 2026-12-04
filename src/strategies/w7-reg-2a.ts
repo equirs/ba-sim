@@ -22,6 +22,8 @@ const FIGHT: WestFight = {
   leaveForDarkBow: 37.8,
   latestLeave: 39.6,
 };
+// along the south of the cannon's west side, which keeps a path a tile off out of the 48s's spawn sight too
+const SOUTH_OF_CANNON = tile(32, 30);
 const TOWARD_SAFE_ZONE = tile(38, 30);
 // south-west of the cannon, out of the 42s and 48s healers' sight (user)
 const SAFE_ZONE = tile(36, 31);
@@ -46,6 +48,7 @@ export default teammateScript({
   *run(a) {
     a.keepCalling();
     if (!(yield* fightOrBringRps(a, RP_LURES, (resumed) => fightWestThenDarkBow(a, FIGHT, resumed)))) {
+      yield* a.walkTo(SOUTH_OF_CANNON);
       yield* a.walkTo(TOWARD_SAFE_ZONE);
       yield* a.walkTo(SAFE_ZONE);
     }

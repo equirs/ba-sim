@@ -4,7 +4,7 @@ import { takeArrows } from "./attacking";
 import { combatCleared } from "./combat-npcs";
 import { fightCombatNpcs } from "./fight-loop";
 import { clawsBefore, darkBowLast, spawnedFrom, type FightPlan, type Loadout } from "./fighting";
-import { rpCalledBy } from "./rp-lures";
+import { rpCalledBy, stopWhen } from "./rp-lures";
 import { SpecLures } from "./spec-lures";
 import { bowFor } from "./venator";
 
@@ -37,6 +37,8 @@ export interface WestFight extends WestStart {
   readonly latestLeave: number;
   /** Whether a 3rd age bow shot tags the last spawn before the dark bow (user, wave 8's 48s ranger). */
   readonly tagBeforeDarkBow?: true;
+  /** Whether the attacker leaves the last spawn to the other attacker, e.g. to keep an rp lured (user). */
+  readonly skipDarkBow?: () => boolean;
 }
 
 /**
@@ -73,9 +75,9 @@ export function* fightWestThenDarkBow(a: PlayerApi, fight: WestFight, resumed = 
   const done = () =>
     alone() ? combatCleared(a) : (a.time >= fight.leaveForDarkBow && !kindAlive()) || a.time >= fight.latestLeave;
   yield* fightWest(a, fight, { done, resumed });
-  if (!alone()) {
-    yield* bowBeforeDarkBow(a, fight);
-    yield* darkBowLast(a, fight.kind, fight.lastSpawn, { tag: fight.tagBeforeDarkBow === true });
+  const skip = fight.skipDarkBow ?? (() => false);
+  if (!alone() && !(yield* stopWhen(skip, bowBeforeDarkBow(a, fight)))) {
+    yield* stopWhen(skip, darkBowLast(a, fight.kind, fight.lastSpawn, { tag: fight.tagBeforeDarkBow === true }));
   }
 }
 
