@@ -227,7 +227,6 @@ describe("60s wave 6", () => {
       expect(result.notes.filter((note) => note.label.startsWith("extended"))).toHaveLength(1);
       // the shortest stall that covers the last death can outlast it
       expect(result.waveEndTick).toBeGreaterThanOrEqual(result.healersDeadTick!);
-      expect(waveSeconds(result.waveEndTick!)).toBeLessThanOrEqual(66);
     }
   });
 

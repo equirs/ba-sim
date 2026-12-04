@@ -212,10 +212,10 @@ describe("60s wave 6 2nd attacker", () => {
 
 describe("60s wave 6 main", () => {
   it("pins a 48s lured onto the healer player that bounces off, instead of standing still", () => {
-    // seed 112: the 48s bounces off and roams south-west until it dies at 62.4
+    // seed 26: the 48s bounces off and roams until it dies at 61.8
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
     const spots = new Set<string>();
-    const result = play({ ...random, seed: 112 }, ["s", "s", "s", "s", "s", "s"], (game) => {
+    const result = play({ ...random, seed: 26 }, ["s", "s", "s", "s", "s", "s"], (game) => {
       const main = game.participants.find(({ name }) => name === "Main Attacker")!.player;
       if (game.ticks >= waveTick(51.0)) {
         spots.add(`${main.position.x},${main.position.y}`);

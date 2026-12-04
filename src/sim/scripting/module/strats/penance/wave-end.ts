@@ -35,6 +35,22 @@ export function penanceLeftToSpawn(m: PlayerApi): boolean {
 }
 
 /**
+ * Returns whether a healer is alive out of the player's view, from the spawn and kill counts.
+ *
+ * @example
+ * ```ts
+ * // no forcing for a healer the main can't see, unless a teammate calls the end
+ * if (healersOutOfView(d)) {
+ *   d.note("a healer is out of view");
+ * }
+ * ```
+ */
+export function healersOutOfView(m: PlayerApi): boolean {
+  const living = m.game.healers.filter(({ dying }) => !dying).length;
+  return m.game.healersOut - m.game.healersKilled > living;
+}
+
+/**
  * Waits, from a spawn check's tick, for the check that brings out the healer. One spawns late while too many are alive.
  */
 export function* waitForHealerOut(m: PlayerApi, healer: number): ScriptSteps {
@@ -90,8 +106,9 @@ function eggDamage(hits: RunnerView["eggHits"], last: number): number {
  * spawns them too, and a call change breaks the interfaces. Any left up once every penance is dead are closed with
  * Escape, or the orb when two are up. Reads do nothing while the scroller is frozen, which lasts through the check
  * their stall held, so only interfaces queued before it carry the force through. Without those, it spams a prayer over
- * the freeze's last ticks when the wave won't end on that check. Penance alive out of view hold it until they die, or
- * until `calledEnd`, the tick a teammate called for the last death.
+ * the freeze's last ticks when the wave won't end on that check. With a healer alive out of view, it holds only once a
+ * teammate calls the last death's tick as `calledEnd`, and lets the checks run until then. Runners out of view hold it
+ * until they die, or until `calledEnd`.
  */
 export function* holdWaveEndCheck(
   m: PlayerApi,
@@ -108,13 +125,7 @@ export function* holdWaveEndCheck(
       combatDiesWithin(m, ticks) &&
       runnersDieWithin(m, ticks) &&
       healersDieWithin(m, ticks, trends);
-    if (shrinkDue(m, dieWithin, runnersDieWithin)) {
-      m.note("shrank over the call change");
-      yield* m.stall("shrink", ...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"));
-      continue;
-    }
-    const clicks = forceClicks(m, dieWithin, drops);
-    yield* clicks.length > 0 ? m.send(...clicks) : m.wait();
+    yield* holdTick(m, { dieWithin, drops, runnersDieWithin, blind: healersOutOfView(m) && calledEnd() === null });
   }
   while (m.me.interfacesUp > 0) {
     // the orb closes the open interface and then the one the queue opens behind it, in one tick
@@ -123,11 +134,31 @@ export function* holdWaveEndCheck(
   }
 }
 
+interface HoldState {
+  readonly dieWithin: (ticks: number, trends?: ReadonlyMap<number, number>) => boolean;
+  readonly drops: ReadonlyMap<number, number>;
+  readonly runnersDieWithin: (m: PlayerApi, ticks: number) => boolean;
+  /** Whether a healer is alive out of view with no called end. */
+  readonly blind: boolean;
+}
+
+// One tick of the hold. A main can't time a blind force, which risks as much anti as it saves (user).
+function* holdTick(m: PlayerApi, { dieWithin, drops, runnersDieWithin, blind }: HoldState): ScriptSteps {
+  if (blind) {
+    yield* m.me.interfacesUp > 0 ? m.send(m.clicks.closeInterface()) : m.wait();
+  } else if (shrinkDue(m, dieWithin, runnersDieWithin)) {
+    m.note("shrank over the call change");
+    yield* m.stall("shrink", ...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"));
+  } else {
+    const clicks = forceClicks(m, dieWithin, drops);
+    yield* clicks.length > 0 ? m.send(...clicks) : m.wait();
+  }
+}
+
 // Whether the healers and runners alive out of view, from the spawn and kill counts, die within the ticks: only by a
 // teammate's called end tick, since the player can't see them
 function unseenDieWithin(m: PlayerApi, ticks: number, calledEnd: number | null): boolean {
-  const living = <T extends { dying: boolean }>(views: readonly T[]) => views.filter(({ dying }) => !dying).length;
-  const healers = m.game.healersOut - m.game.healersKilled > living(m.game.healers);
+  const healers = healersOutOfView(m);
   const runners =
     m.game.runnersTotal - m.game.runnersKilled - m.game.runnersToSpawn > m.game.runners.filter(unkilled).length;
   const last = m.game.tick + ticks;

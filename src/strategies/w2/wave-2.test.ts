@@ -16,18 +16,23 @@ describe("earlies wave 2", () => {
     Object.entries(HEALER_SCENARIOS).map(([name, control]) => [egg, name, control] as const),
   );
 
-  it.each(cases)("ends at 36.0 on a %s call, for every first movement, with %s healers", (egg, _, healerControl) => {
-    for (let seed = 1; seed <= 4; seed++) {
-      for (const result of sweep({ ...options, seed, healerControl, forcedCalls: { collector: [egg] } })) {
-        expect(result.failures).toEqual([]);
-        // a healer's spray can heal the green's runner before 30.0, and the main forces its later death (user)
-        const forced = result.notes.some(({ label }) => label === FORCE_NOTE);
-        const end = result.waveEndTick ?? Infinity;
-        expect(end).toBeGreaterThanOrEqual(waveTick(36.0));
-        expect(end).toBeLessThanOrEqual(waveTick(forced ? 39.0 : 36.0));
+  it.each(cases)(
+    "ends at 36.0 on a %s call, for every first movement, with %s healers",
+    (egg, _, healerControl) => {
+      for (let seed = 1; seed <= 4; seed++) {
+        for (const result of sweep({ ...options, seed, healerControl, forcedCalls: { collector: [egg] } })) {
+          expect(result.failures).toEqual([]);
+          // a healer's spray can heal the green's runner before 30.0, and the main forces its later death (user)
+          const forced = result.notes.some(({ label }) => label === FORCE_NOTE);
+          const end = result.waveEndTick ?? Infinity;
+          expect(end).toBeGreaterThanOrEqual(waveTick(36.0));
+          expect(end).toBeLessThanOrEqual(waveTick(forced ? 39.0 : 36.0));
+        }
       }
-    }
-  });
+      // sweeps take a few seconds, more under a full run's load
+    },
+    30_000,
+  );
 });
 
 // the claw specs of a W2 Eggless wave on the seed, as "<attacker> <kind> <spawn order>"
