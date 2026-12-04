@@ -1,5 +1,12 @@
-import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { clickLandsInStall, healersOut, heardEgg, reserveFollows, shootDuringStall } from "ba-sim/strats";
+import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import {
+  clickLandsInStall,
+  heardEgg,
+  nearestEgg,
+  pickupLandsOn,
+  reserveFollows,
+  shootDuringStall,
+} from "ba-sim/strats";
 import { WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
 
 const WEST_RUN = tile(15, 33);
@@ -24,29 +31,10 @@ function inInventory(c: PlayerApi): number {
   return EGG_ITEMS.reduce((sum, egg) => sum + c.me.count(egg), 0);
 }
 
-// the tick a pickup clicked now lands, a tick after the player arrives at 2 tiles a tick
-function pickupLandsOn(c: PlayerApi, spot: Tile): number {
-  return c.game.tick + Math.ceil(chebyshev(c.me.position, spot) / 2) + 1;
-}
-
-function nearestCalledEgg(c: PlayerApi): Tile | undefined {
-  const { x, y } = c.me.position;
-  const spots: Tile[] = [];
-  for (let dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
-    for (let dy = -SEARCH_RADIUS; dy <= SEARCH_RADIUS; dy++) {
-      const spot = tile(x + dx, y + dy);
-      if (spot.x <= EAST_EDGE && c.game.groundAt(spot).some(({ kind }) => kind === heardEgg(c))) {
-        spots.push(spot);
-      }
-    }
-  }
-  return spots.sort((p, q) => chebyshev(p, c.me.position) - chebyshev(q, c.me.position))[0];
-}
-
 // takes the first call's eggs that the fighters and rangers drop by the attackers, until the call changes
 function* gatherEggs(c: PlayerApi): ScriptSteps {
   while (c.game.tick < LAST_PICKUP_LANDING) {
-    const spot = nearestCalledEgg(c);
+    const spot = nearestEgg(c, heardEgg(c), { radius: SEARCH_RADIUS, allowed: (spot) => spot.x <= EAST_EDGE });
     if (spot === undefined || pickupLandsOn(c, spot) > LAST_PICKUP_LANDING) {
       yield* c.wait();
       continue;
@@ -74,12 +62,12 @@ function healerAtTheCannon(c: PlayerApi): boolean {
 
 // a 60s that spawns late needs someone in the spawn's sight, which is the collector if a reserve follows the defender
 function lateSixtyNeedsLure(c: PlayerApi): boolean {
-  return c.time >= LATE_SIXTY && healersOut(c) < SIXTY_SECOND && reserveFollows(c, "defender");
+  return c.time >= LATE_SIXTY && c.game.healersOut < SIXTY_SECOND && reserveFollows(c, "defender");
 }
 
 function* lureLateSixty(c: PlayerApi): ScriptSteps {
   yield* c.walkTo(LATE_LURE);
-  yield* c.waitUntil(() => healersOut(c) >= SIXTY_SECOND || !reserveFollows(c, "defender"));
+  yield* c.waitUntil(() => c.game.healersOut >= SIXTY_SECOND || !reserveFollows(c, "defender"));
   yield* c.send(c.clicks.openLauncher(WEST_LAUNCHER));
 }
 

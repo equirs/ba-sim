@@ -6,8 +6,9 @@ import type { Stun } from "./stun";
 
 const CANNON_RANGE = 15;
 
-/** The kind of penance a shot aims at, as the launcher's menu names them. */
-export type EggAim = "runner" | "healer" | "fighter" | "ranger";
+/** The kinds of penance a shot aims at, as the launcher's menu names them. */
+export const EGG_AIMS = ["runner", "healer", "fighter", "ranger"] as const;
+export type EggAim = (typeof EGG_AIMS)[number];
 
 /** What an egg can hit. */
 export interface EggTarget {

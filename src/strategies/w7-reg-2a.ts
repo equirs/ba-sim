@@ -1,4 +1,4 @@
-import { teammateScript, tile } from "ba-sim";
+import { teammateScript, tile, waveTick } from "ba-sim";
 import {
   bowFor,
   cleanUpFrom,
@@ -31,7 +31,7 @@ const SAFE_ZONE = tile(36, 31);
 const SHOOT_FROM = 59.4;
 
 // an rp healer that follows the 2nd attacker from then gets brought to the cannon (user)
-const RP_LURES: RpLures = { from: 30.0, byTick: Math.round(75.0 / 0.6), until: SHOOT_FROM };
+const RP_LURES: RpLures = { from: 30.0, byTick: waveTick(75.0), until: SHOOT_FROM };
 
 /**
  * Wave 7 reg. Takes arrows and runs up the west side, killing rangers and helping with fighters, out of the healers'

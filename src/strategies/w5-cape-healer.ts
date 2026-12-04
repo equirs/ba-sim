@@ -1,7 +1,7 @@
-import { chebyshev, healerScript, sameTile, tile, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, healerScript, sameTile, tile, waveTick, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   eachTick,
-  healersOut,
+  followsMe,
   lastHealerDeath,
   playCode,
   poisonTracker,
@@ -12,7 +12,6 @@ import {
 } from "ba-sim/strats";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 
-const TICK = 0.6;
 const BY_TRAP = tile(46, 39);
 // the tile to feed fresh healers from, unless a healer stands on the one south, which the player then takes so they
 // don't stack up and need right clicks (user)
@@ -92,13 +91,13 @@ function holdSpot(h: HealerApi): Tile {
 
 // whether the 12s targets the healer player, which it stops doing once it sprays them
 function twelveOnMe(h: HealerApi): boolean {
-  const target = h.game.healers.find(({ id }) => id === TWELVE_SECOND)?.target;
-  return target?.kind === "player" && sameTile(target.position, h.me.position);
+  const twelve = h.game.healer(TWELVE_SECOND);
+  return twelve !== undefined && followsMe(h, twelve);
 }
 
 // The wave end the healers allow, typed once the cape ends, so the main can force a check past 45.0 (user)
 function callWaveEnd(h: HealerApi, play: CodePlay, steps: readonly CodeStep[]): void {
-  if (healersOut(h) === h.game.healersTotal) {
+  if (h.game.healersOut === h.game.healersTotal) {
     h.chat(typedTime(lastHealerDeath(h, play, steps)));
   }
 }
@@ -175,7 +174,7 @@ export default healerScript({
     yield* h.send(h.clicks.walk(HEALER_DISPENSER));
     yield* fortyFive ? stockForFortyFive(h) : stockForFortyEight(h);
     yield* h.send(h.clicks.walk(BY_TRAP));
-    const end = Math.round((fortyFive ? FORTY_FIVE_END : EASY_END) / TICK);
+    const end = waveTick(fortyFive ? FORTY_FIVE_END : EASY_END);
     const play: CodePlay = { foods: new Map(), end, tracker: poisonTracker(), hold: () => holdSpot(h) };
     const count = () => play.tracker.update(h.game.tick, h.game.healers);
     yield* eachTick(count, fortyFive ? playFortyFive(h, play) : playFortyEight(h, play));

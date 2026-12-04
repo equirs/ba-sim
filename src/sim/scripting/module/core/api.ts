@@ -162,6 +162,15 @@ export interface GameView {
    */
   readonly healers: readonly HealerView[];
   /**
+   * Returns the healer in view that spawned with the id, from 1, dying included.
+   *
+   * @example
+   * ```ts
+   * const sixFed = (d.game.healer(1)?.foodsEaten ?? 0) > 0;
+   * ```
+   */
+  healer(id: number): HealerView | undefined;
+  /**
    * Returns the healer as the player last saw it and the tick they saw it on, e.g. once it walks out of view, or
    * undefined if they never saw it.
    *

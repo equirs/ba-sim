@@ -2,7 +2,7 @@ import type { GameView, HealerView, ItemKind, PlayerApi, Tile } from "../core/ap
 import { chebyshev } from "../core/tile";
 import { penanceStep } from "./moving";
 import { deathTick, feedEstimate, poisonEstimate, poisonHit, type PoisonEstimate, type PoisonTracker } from "./poison";
-import { healersOut, typedTime } from "./wave-end";
+import { typedTime } from "./wave-end";
 
 const MOST_FOODS = 8;
 // poison.ts plays a healer forward this long
@@ -36,7 +36,7 @@ function deathAfterFoods(start: PoisonEstimate, foods: number, now: number, dela
  * @example
  * ```ts
  * // the 18s must die by 60.0 for the 60s to spawn on time, but not by 54.0
- * const eighteen = d.game.healers.find(({ id }) => id === 3);
+ * const eighteen = d.game.healer(3);
  * const foods = eighteen === undefined ? null : foodsToDieIn(eighteen, { after: 90, by: 100 }, d.game.tick);
  * ```
  */
@@ -120,9 +120,9 @@ export function unseenDeaths(p: PlayerApi, tracker?: PoisonTracker): number[] {
   const estimate = estimates(p, tracker);
   const visible = new Set(p.game.healers.map(({ id }) => id));
   const living = p.game.healers.filter(({ dying }) => !dying).length;
-  const count = healersOut(p) - p.game.healersKilled - living;
+  const count = p.game.healersOut - p.game.healersKilled - living;
   const deaths: number[] = [];
-  for (let id = 1; id <= healersOut(p) && count > 0; id++) {
+  for (let id = 1; id <= p.game.healersOut && count > 0; id++) {
     const seen = visible.has(id) ? undefined : p.game.lastSeenHealer(id);
     if (!visible.has(id) && seen === undefined) {
       deaths.push(Infinity);

@@ -3,6 +3,8 @@ import { chebyshev, sameTile, tile } from "../core/tile";
 import { EAST_LAUNCHER } from "../tiles";
 import { penanceStep } from "./moving";
 import { dodged, moves, type Dodge } from "./rp-dodge";
+import { heardChat } from "./chat-calls";
+import { followsMe } from "./healer-targets";
 
 /** What a west side player types once an rp healer sprays them out west, so the healer player comes for it (user). */
 export const RP_WEST = "rp w";
@@ -47,9 +49,7 @@ interface Hold {
 
 /** Returns a healer that follows the player, lured onto them. */
 export function rpFollower(p: PlayerApi): HealerView | undefined {
-  return p.game.healers.find(
-    ({ dying, target }) => !dying && target?.kind === "player" && sameTile(target.position, p.me.position),
-  );
+  return p.game.healers.find((healer) => !healer.dying && followsMe(p, healer));
 }
 
 function callOnSpray(p: PlayerApi, hold: Hold): void {
@@ -127,5 +127,5 @@ function stepAway(p: PlayerApi, healer: HealerView): Tile | null {
 
 /** Returns whether a teammate called "rp w". */
 export function rpWestCalled(p: PlayerApi): boolean {
-  return p.chatMessages.some(({ text, from }) => text.toLowerCase() === RP_WEST && from !== p.me.slot);
+  return heardChat(p, RP_WEST, { mine: false });
 }

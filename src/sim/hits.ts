@@ -21,6 +21,24 @@ export interface Hit extends HitCause {
   readonly hitpoints: number;
 }
 
+/** What takes a hit: an NPC's hitpoints and its hit log. */
+interface HitTaker {
+  hitpoints: number;
+  readonly hits: Hit[];
+}
+
+/** Takes the hit off the hitpoints, down to 0, and logs it. */
+export function recordHit(npc: HitTaker, amount: number, tick: number, cause: HitCause): void {
+  const dealt = Math.min(amount, npc.hitpoints);
+  npc.hitpoints -= dealt;
+  npc.hits.push({ amount: dealt, tick, hitpoints: npc.hitpoints, ...cause });
+}
+
+/** Returns whether a hit lands: on hitpoints left, or as a 0 after the killing hit on the same tick. */
+export function hitLands(npc: HitTaker, tick: number): boolean {
+  return npc.hitpoints > 0 || npc.hits.at(-1)?.tick === tick;
+}
+
 /** A poison tick, which lands in the NPC's own turn. */
 export const POISON: HitCause = { style: "poison", by: null, npcTurn: true };
 

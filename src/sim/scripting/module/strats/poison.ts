@@ -113,7 +113,7 @@ export interface PoisonTracker {
  *     yield* h.stockPoison();
  *     const tracker = poisonTracker();
  *     yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), feedUpTo(h, 1, 3));
- *     const healer = h.game.healers.find(({ id }) => id === 1);
+ *     const healer = h.game.healer(1);
  *     if (healer !== undefined) {
  *       h.note(`dies on ${deathTick(tracker.estimate(healer), h.game.tick)}`);
  *     }
@@ -201,7 +201,7 @@ export function outlivesPoison(
  *
  * @example
  * ```ts
- * const twelve = d.game.healers.find(({ id }) => id === 2);
+ * const twelve = d.game.healer(2);
  * if (twelve !== undefined) {
  *   d.note(`dies on ${deathFromFoods(twelve, [23, 24, 25, 26, 46])}`);
  * }

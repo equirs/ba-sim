@@ -1,15 +1,16 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { teammateScript, tile, waveTick, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
   bowFor,
   clawsBefore,
   fightCombatNpcs,
-  type FightPlan,
   holdWaveEndCheck,
+  lastTypedTime,
   livingCombatNpc,
   seenMoves,
   spawnedFrom,
   takeArrows,
   withinClickRange,
+  type FightPlan,
 } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
@@ -29,7 +30,6 @@ const CAPE_END = 39.0;
 const NUFFS_CLICK = 44.4;
 const NUFFS_CHECK = 46.2;
 const USUAL_END = 45.0;
-const TICK = 0.6;
 const LAST_RUNNER = 5;
 
 const twentyFour = (npc: CombatNpcView) => spawnedFrom(npc, TWENTY_FOUR) && !spawnedFrom(npc, CAPE_CLICK);
@@ -39,8 +39,7 @@ const lastRanger = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(
 
 // the last time typed in friends chat by the role, e.g. the healers' end "48" or the 2a's blocked runner's "46.2"
 function typedEnd(m: PlayerApi, role: "healer" | "attacker"): number | null {
-  const typed = m.chatMessages.filter((message) => message.role === role && /^\d+(\.\d)?$/.test(message.text)).at(-1);
-  return typed === undefined ? null : Number(typed.text);
+  return lastTypedTime(m, role);
 }
 
 // A last runner that goes east, or west into the 2a's block, reaches the trap food two ticks after the multikill and dies
@@ -57,7 +56,7 @@ function* forceWaveEnd(m: PlayerApi): ScriptSteps {
     // the healers are out of view from the ranger spawn
     const healersEnd = () => {
       const end = typedEnd(m, "healer");
-      return end === null ? null : Math.round(end / TICK);
+      return end === null ? null : waveTick(end);
     };
     yield* holdWaveEndCheck(m, undefined, healersEnd);
   }

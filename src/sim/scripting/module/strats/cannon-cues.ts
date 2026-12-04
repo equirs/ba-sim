@@ -1,23 +1,19 @@
 import type { HealerView, PlayerApi, ScriptSteps, Tile } from "../core/api";
-import { chebyshev, sameTile } from "../core/tile";
+import { chebyshev } from "../core/tile";
 import { penanceStep } from "./moving";
 import { clickLandsInStall, fireWhenReady } from "./shooting";
-import { healersOut } from "./wave-end";
+import { livingHealer } from "./last-seen";
+import { followsMe } from "./healer-targets";
 
 const CANNON_RANGE = 15;
 
 // 2 rows north of the east cannon platform's north wall (y = 35)
 const NORTH_WALL_APPROACH = 37;
 
-/** Returns the living healer with the spawn order, if any. */
-export function livingHealer(p: PlayerApi, id: number): HealerView | undefined {
-  return p.game.healers.find((healer) => healer.id === id && !healer.dying);
-}
-
 /** Returns whether the living healer with the spawn order targets the player. */
 export function healerOnMe(p: PlayerApi, id: number): boolean {
-  const target = livingHealer(p, id)?.target;
-  return target?.kind === "player" && sameTile(target.position, p.me.position);
+  const healer = livingHealer(p, id);
+  return healer !== undefined && followsMe(p, healer);
 }
 
 /**
@@ -35,8 +31,7 @@ export function nearsEastCannonWall(p: PlayerApi, id: number): boolean {
  */
 export function launcherTarget(p: PlayerApi, launcher: Tile): HealerView | undefined {
   const distance = ({ position }: HealerView) => Math.hypot(position.x - launcher.x, position.y - launcher.y);
-  const inRange = ({ position }: HealerView) =>
-    Math.max(Math.abs(position.x - launcher.x), Math.abs(position.y - launcher.y)) <= CANNON_RANGE;
+  const inRange = ({ position }: HealerView) => chebyshev(position, launcher) <= CANNON_RANGE;
   return p.game.healers
     .filter((healer) => !healer.dying && inRange(healer))
     .sort((a, b) => distance(a) - distance(b))[0];
@@ -72,7 +67,7 @@ export function redShotDue(p: PlayerApi, launcher: Tile, plan: RedPlan): boolean
     return false;
   }
   // every red is free during the stall or once the healer they're saved for is dead
-  const savedForDead = healersOut(p) >= plan.savedFor && livingHealer(p, plan.savedFor) === undefined;
+  const savedForDead = p.game.healersOut >= plan.savedFor && livingHealer(p, plan.savedFor) === undefined;
   if (clickLandsInStall(p) || savedForDead || (loaded > plan.saved && plan.spareAt.includes(target.id))) {
     return true;
   }

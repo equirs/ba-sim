@@ -1,19 +1,20 @@
-import { chebyshev, sameTile, teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, sameTile, teammateScript, TICK, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   badBlue,
-  playBadBlueColl,
   deathTick,
   eachTick,
+  groundEggs,
+  healerOnMe,
+  heardChat,
   heardEgg,
   hearEgg,
   launcherTarget,
   livingHealer,
-  poisonTracker,
-  regenOn,
-  groundEggs,
-  healerOnMe,
   mainRenders,
   mayLeaveCannon,
+  playBadBlueColl,
+  poisonTracker,
+  regenOn,
   RP_ME_NEED_RENDER,
   TWO_A_RENDER,
   type CalledEgg,
@@ -220,7 +221,6 @@ function* zombieHandOnChange(c: PlayerApi, blue: Tile, changed: () => boolean): 
 // the call changes then, or then when the main's Nuff's holds it
 const CALL_CHANGE = 30.6;
 const NUFF_CALL_CHANGE = 31.8;
-const TICK = 0.6;
 // an emote, the pickup's click and its landing, before the blue's first click
 const ZOMBIE_HAND_TICKS = 3;
 // the blue from the first runners' deaths lies north-east of the trap, or else on the trap food (recording)
@@ -234,7 +234,7 @@ const BLUE_NORTH_EAST = tile(47, 33);
  * Going straight to the cannon from there keeps the 6s lured north, as the defender bumps it from (46,38).
  */
 function* waitForSecondBlue(c: PlayerApi, firstEgg: CalledEgg): ScriptSteps {
-  const nuff = () => c.chatMessages.some(({ role, text }) => role === "healer" && text.toLowerCase() === "nuff");
+  const nuff = () => heardChat(c, "nuff", { role: "healer" });
   const changeAt = () => (nuff() ? NUFF_CALL_CHANGE : CALL_CHANGE);
   const onNorthEast = () => groundEggs(c, "blue-egg").some((at) => sameTile(at, BLUE_NORTH_EAST));
   yield* zombieHandWest(c, firstEgg, () => changeAt() - ZOMBIE_HAND_TICKS * TICK);

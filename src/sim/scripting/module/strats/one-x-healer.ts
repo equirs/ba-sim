@@ -1,18 +1,18 @@
 import type { HealerApi, PoisonFood, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile } from "../core/tile";
 import { HEALER_DISPENSER } from "../tiles";
-import { deadlinePassed, deadlineTime, feedOnceOut, foodsOwed } from "./blue-feeding";
-import { feedReading, feedUpTo, guessPoison, type Deadline } from "./healers";
+import { feedOnceOut, foodsOwed } from "./blue-feeding";
+import { deadlinePassed, deadlineTime, feedUpTo, guessPoison, type Deadline } from "./healers";
 import { lastFreshSpawnClick } from "./spawn-timing";
-import { foodsEaten } from "./last-seen";
+import { distanceTo, foodsEaten, livingHealer } from "./last-seen";
 import type { PoisonTracker } from "./poison";
 import { checksOff, planReserves, type ReserveGoal } from "./reserves";
 import { restockStep, seenOnTheWay } from "./restocking";
+import { TICK } from "../core/time";
 
 // A 1x healer player's pieces on the late east waves (W8 No X, W9 Standard): the 6s's meet, the guessed second call,
 // the reserve spawns and the restock walk.
 
-const TICK = 0.6;
 const SIX = 1;
 
 /** Where the player meets the 6s: a wait tile, then from a time up the lane to the 12s's tile (user). */
@@ -31,9 +31,9 @@ export function* meetSix(h: HealerApi, { wait, upFrom, upTo, deadline }: SixMeet
   yield* h.send(h.clicks.walk(wait));
   // a 6s out of render distance still needs its food
   while (foodsEaten(h, SIX) === 0 && !deadlinePassed(h, deadline)) {
-    const six = h.game.healers.find(({ id, dying }) => id === SIX && !dying);
+    const six = livingHealer(h, SIX);
     if (six !== undefined && chebyshev(six.nextPosition, h.me.position) <= 1) {
-      yield* feedUpTo(h, SIX, 1, deadline);
+      yield* feedUpTo(h, SIX, 1, { deadline });
       continue;
     }
     const up = h.time >= upFrom - TICK / 2;
@@ -54,7 +54,7 @@ export function* feedGuessingCall(
   h.holdCalls();
   yield* h.waitUntil(() => h.heard !== firstCall, Infinity);
   const food = guessPoison(h, firstCall);
-  yield* feedReading(h, healerId, 1, { deadline: lastFreshSpawnClick(spawn) + TICK, food });
+  yield* feedUpTo(h, healerId, 1, { deadline: lastFreshSpawnClick(spawn) + TICK, food });
   h.keepCalling();
   return food();
 }
@@ -66,11 +66,6 @@ export function* waitForNewCall(h: HealerApi, previous: PoisonFood): ScriptSteps
 }
 
 /** Returns the chebyshev distance to the living healer, or Infinity. */
-export function distanceTo(h: HealerApi, healerId: number): number {
-  const healer = h.game.healers.find(({ id, dying }) => id === healerId && !dying);
-  return healer === undefined ? Infinity : chebyshev(healer.position, h.me.position);
-}
-
 /**
  * Feeds the healers whose deaths bring out the goal's reserves on time. Each tick it plans again, so a healer that
  * wanders off can come back, or another takes the food instead.
@@ -94,7 +89,7 @@ export function* bringOutReserves(
     }
     // sticks with one healer, since switching wastes the walks between them
     feeding = needed.find((id) => id === feeding) ?? needed[0]!;
-    yield* feedUpTo(h, feeding, 1, deadline);
+    yield* feedUpTo(h, feeding, 1, { deadline });
   }
 }
 
@@ -117,7 +112,7 @@ export function* feedCodeFoods(
   const off = () => checksOff(h, goal, new Map([[healerId, owed]]), tracker);
   const fits = () => off() <= checksOff(h, goal, new Map(), tracker);
   if (owed > 0 && distanceTo(h, healerId) <= reach && fits()) {
-    yield* feedOnceOut(h, healerId, owed, deadline);
+    yield* feedOnceOut(h, healerId, owed, { deadline });
   }
 }
 

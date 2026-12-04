@@ -1,4 +1,4 @@
-import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { chebyshev, teammateScript, TICK, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
   fightWestThenDarkBow,
   holdRpLures,
@@ -9,7 +9,6 @@ import {
   type WestFight,
 } from "ba-sim/strats";
 
-const TICK = 0.6;
 // the fighters the main claw specs spawn then (user)
 const SPECCED_SPAWNS = [30.0, 36.0];
 const FIGHT: WestFight = {
@@ -59,7 +58,7 @@ export default teammateScript({
     yield* m.send(...m.clicks.wield(CAPE));
     yield* m.waitUntilTime(STEP_TO_EIGHTH_WAIT);
     yield* m.walkTo(EIGHTH_WAIT);
-    const eighth = () => m.game.healers.find(({ id }) => id === m.game.healersTotal);
+    const eighth = () => m.game.healer(m.game.healersTotal);
     yield* m.waitUntil(() => eighth() !== undefined, Infinity);
     const spawn = eighth()!.spawnedOn * TICK;
     yield* m.waitUntil(() => luredOnMe(m), LURE_WAIT);
@@ -80,7 +79,7 @@ function* westThenBack(m: PlayerApi): ScriptSteps {
 
 // whether the 66s targets the main
 function luredOnMe(m: PlayerApi): boolean {
-  const eighth = m.game.healers.find(({ id }) => id === m.game.healersTotal);
+  const eighth = m.game.healer(m.game.healersTotal);
   return eighth?.target?.kind === "player" && chebyshev(eighth.target.position, m.me.position) <= 1;
 }
 

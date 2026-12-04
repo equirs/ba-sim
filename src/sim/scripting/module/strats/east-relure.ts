@@ -1,6 +1,7 @@
 import type { DefenderApi, HealerView, PlayerApi, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, tile } from "../core/tile";
 import { deathTick, poisonEstimate } from "./poison";
+import { TICK } from "../core/time";
 
 /**
  * How a defender relures the healers the reds need onto the east cannon's side, then gets out of the last spawn's
@@ -33,7 +34,6 @@ const TICKS_TO_HIDE = 3;
 const SPRAY_REACH = 3;
 // still on the launcher by a last healer's spawn on 60.0, out of its sight (user)
 const LATEST_LEAVE = 57.6;
-const TICK = 0.6;
 
 /**
  * Waits where the defender stands, e.g. east of the trap on (47,34), then pulls the important healers following it

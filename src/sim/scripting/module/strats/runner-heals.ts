@@ -1,4 +1,5 @@
 import type { PlayerApi, ScriptSteps } from "../core/api";
+import { heardChat } from "./chat-calls";
 
 // what a player calls once a healer heals a runner, so the main forces the end check onto its late death (user)
 const FORCE = "force";
@@ -42,5 +43,5 @@ function landedDamage(p: PlayerApi, hits: readonly { readonly landsOn: number; r
 
 /** Returns whether a teammate called "force" in chat. */
 export function forceCalled(p: PlayerApi): boolean {
-  return p.chatMessages.some(({ text }) => text.toLowerCase() === FORCE);
+  return heardChat(p, FORCE);
 }

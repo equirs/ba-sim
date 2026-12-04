@@ -2,10 +2,11 @@ import {
   chebyshev,
   teammateScript,
   tile,
+  waveTick,
   type HealerView,
+  type ItemKind,
   type PlayerApi,
   type ScriptSteps,
-  type ItemKind,
   type Tile,
 } from "ba-sim";
 import {
@@ -14,12 +15,13 @@ import {
   fightOrBringRps,
   fightWestThenDarkBow,
   guaranteedInterface,
+  heardChat,
   holdWaveEndCheck,
   narniaCalled,
   narniaRps,
-  type RpLures,
   spawnedFrom,
   stopWhen,
+  type RpLures,
   type WestFight,
 } from "ba-sim/strats";
 
@@ -52,7 +54,7 @@ const SIXTY_HEALER = 7;
 // after the 60s spawn, from the user's recording
 const STALL_TILE = tile(42, 29);
 // an rp healer that follows the main from then gets brought to the cannon (user)
-const GOAL_END = Math.round(75.0 / 0.6);
+const GOAL_END = waveTick(75.0);
 const RP_LURES: RpLures = { from: 30.0, byTick: GOAL_END, until: TO_SIXTY_WAIT };
 type Cape = "woodcutting-cape" | "cooking-cape";
 const ON_TIME_CAPE: Cape = "woodcutting-cape";
@@ -82,7 +84,7 @@ export default teammateScript({
     yield* m.walkTo(OUT_OF_RELURE_RANGE);
     yield* m.waitUntilTime(STEP_TO_SIXTY_WAIT);
     yield* m.walkTo(SIXTY_WAIT);
-    yield* m.waitUntil(() => m.game.healers.some(({ id }) => id === SIXTY_HEALER), Infinity);
+    yield* m.waitUntil(() => m.game.healer(SIXTY_HEALER) !== undefined, Infinity);
     // a tick to react to the spawn, as recorded
     yield* m.wait();
     yield* m.startWalking(STALL_TILE);
@@ -97,11 +99,10 @@ type Late = "spawn" | "end" | null;
 
 // the healer player's late call: a reserve later than the code's, e.g. "54sp", or a rough end, e.g. "81+" (user)
 function lateCall(m: PlayerApi): Late {
-  const calls = m.chatMessages.filter(({ role }) => role === "healer").map(({ text }) => text);
-  if (calls.some((text) => text.endsWith("sp"))) {
+  if (heardChat(m, /sp$/, { role: "healer" })) {
     return "spawn";
   }
-  return calls.some((text) => text.endsWith("+")) ? "end" : null;
+  return heardChat(m, /\+$/, { role: "healer" }) ? "end" : null;
 }
 
 /**

@@ -1,9 +1,8 @@
-import { defenderScript, tile, type DefenderApi, type Direction, type ScriptSteps } from "ba-sim";
-import { fireWhenReady, waitForChattedEgg } from "ba-sim/strats";
+import { chebyshev, defenderScript, TICK, tile, type DefenderApi, type Direction, type ScriptSteps } from "ba-sim";
+import { earliesToWestCannon, fireWhenReady, waitForChattedEgg } from "ba-sim/strats";
 import {
   EAST_LOGS,
   EAST_TRAP,
-  HAMMER_SPAWN,
   HEALER_SPAWN,
   HENKE_MAINSTACK,
   NORTH_OF_TRAP,
@@ -13,21 +12,16 @@ import {
   WEST_OF_RUNNER_SPAWN,
 } from "ba-sim/tiles";
 
-// along the west of the east platform, out of the 6s healer's sight
-const HIDE_FROM_THE_6S = tile(37, 29);
-const LEAVE_HIDING = tile(37, 33);
-const NORTH_OF_HAMMER = tile(HAMMER_SPAWN.x, HAMMER_SPAWN.y + 2);
 const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
+const SOUTH_OF_CANNON_PLATFORM = tile(36, 29);
 const NORTH_EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 1);
 const SOUTH_WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y - 1);
-const SOUTH_OF_CANNON_PLATFORM = tile(36, 29);
 const WEST_CANNON_TILE = tile(WEST_LAUNCHER.x, WEST_LAUNCHER.y - 1);
 const RED_SHOTS = [30.0, 36.0];
 
 // blue, from the user's recording: a lure tile, the 12s block, and the trap food times
 const BLUE_LURE = tile(40, 38);
 const SOUTH_SIXES_ARRIVES = 11.4;
-const TICK = 0.6;
 const BLOCK_ENDS = 15.6;
 const WEST_BLOCK_ENDS = 16.8;
 const NORTH_EAST_DROP = 22.2;
@@ -43,16 +37,7 @@ const LATE_SHOT_TICKS = 3;
 
 // good food only, then to the west cannon to shoot runners with the collector at 30.0 and 36.0
 function* westCannonRed(d: DefenderApi): ScriptSteps {
-  yield* d.startWalking(HIDE_FROM_THE_6S);
-  yield* d.waitUntilTime(6.0);
-  yield* d.startWalking(LEAVE_HIDING);
-  yield* d.waitUntilTime(7.2);
-  yield* d.startWalking(NORTH_OF_HAMMER);
-  yield* d.dropOnArrival(3, NORTH_WEST_OF_TRAP);
-  yield* d.dropOnArrival(1, WEST_OF_TRAP);
-  yield* d.dropOnArrival(1);
-  yield* d.walkTo(SOUTH_OF_CANNON_PLATFORM);
-  yield* d.send(d.clicks.openLauncher(WEST_LAUNCHER));
+  yield* earliesToWestCannon(d, SOUTH_OF_CANNON_PLATFORM);
   for (const shot of RED_SHOTS) {
     yield* d.waitUntilTime(shot);
     yield* fireWhenReady(d, "red", "runner");
@@ -66,9 +51,7 @@ function* blueMainstack(d: DefenderApi): ScriptSteps {
   yield* d.dropOnArrival(1, null);
   // a south 6s runner's movement ends on Henke's mainstack at 11.4, so the defender arrives then and not before (user)
   if ((yield* d.firstMovementOf(1)) === "south") {
-    const run = Math.ceil(
-      Math.max(Math.abs(HENKE_MAINSTACK.x - d.me.position.x), Math.abs(HENKE_MAINSTACK.y - d.me.position.y)) / 2,
-    );
+    const run = Math.ceil(chebyshev(HENKE_MAINSTACK, d.me.position) / 2);
     yield* d.waitUntilTime(SOUTH_SIXES_ARRIVES - run * TICK);
   }
   yield* d.startWalking(HENKE_MAINSTACK);
@@ -82,11 +65,7 @@ function* blueMainstack(d: DefenderApi): ScriptSteps {
   yield* d.waitUntil(() => {
     const target = d.game.runner(1)?.target?.tile;
     const lureEaten = !d.game.groundAt(BLUE_LURE).some(({ kind }) => kind === d.heard);
-    return (
-      lureEaten &&
-      target !== undefined &&
-      Math.max(Math.abs(target.x - EAST_TRAP.x), Math.abs(target.y - EAST_TRAP.y)) <= 1
-    );
+    return lureEaten && target !== undefined && chebyshev(target, EAST_TRAP) <= 1;
   }, Infinity);
   yield* d.send(...d.clicks.drop(yield* d.hearCall()));
   yield* d.send(d.clicks.walk(NORTH_EAST_OF_TRAP));

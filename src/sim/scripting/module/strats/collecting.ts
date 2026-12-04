@@ -1,5 +1,6 @@
 import type { Command, ItemKind, PlayerApi, ScriptSteps, Tile } from "../core/api";
-import { tile } from "../core/tile";
+import { chebyshev, tile } from "../core/tile";
+import { AT_CONVERTER, EAST_CANNON_APPROACH, HIDDEN_RUN } from "../tiles";
 import { hearEgg } from "./heard-calls";
 
 const SEARCH_RADIUS = 8;
@@ -11,17 +12,14 @@ export const FIGHTER_EGG_SIDES: Readonly<Record<string, Tile>> = {
   "blue-egg": tile(1, -1),
 };
 
-const distanceFrom =
-  ({ x, y }: Tile) =>
-  (spot: Tile) =>
-    Math.max(Math.abs(spot.x - x), Math.abs(spot.y - y));
+const distanceFrom = (from: Tile) => (spot: Tile) => chebyshev(from, spot);
 
-/** Returns the tiles within 8 of the player with an egg of the color on the ground. */
-export function groundEggs(c: PlayerApi, color: string): Tile[] {
+/** Returns the tiles within the radius of the player with an egg of the color on the ground. */
+export function groundEggs(c: PlayerApi, color: string | null, radius = SEARCH_RADIUS): Tile[] {
   const { x, y } = c.me.position;
   const spots: Tile[] = [];
-  for (let dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
-    for (let dy = -SEARCH_RADIUS; dy <= SEARCH_RADIUS; dy++) {
+  for (let dx = -radius; dx <= radius; dx++) {
+    for (let dy = -radius; dy <= radius; dy++) {
       const spot = tile(x + dx, y + dy);
       if (c.game.groundAt(spot).some(({ kind }) => kind === color)) {
         spots.push(spot);
@@ -34,11 +32,23 @@ export function groundEggs(c: PlayerApi, color: string): Tile[] {
 /** Returns whether the player may head for a tile, e.g. one out of the healer spawn's sight. */
 export type EggTileFilter = (spot: Tile) => boolean;
 
-function nearestCalledEgg(c: PlayerApi, color: string, allowed: EggTileFilter): Tile | undefined {
+/** Where an egg search looks: within the radius, on the tiles the filter allows. */
+export interface EggSearch {
+  readonly radius?: number;
+  readonly allowed?: EggTileFilter;
+}
+
+/** Returns the nearest tile with an egg of the color on the ground, if any. */
+export function nearestEgg(c: PlayerApi, color: string | null, { radius, allowed }: EggSearch = {}): Tile | undefined {
   const distance = distanceFrom(c.me.position);
-  return groundEggs(c, color)
-    .filter(allowed)
+  return groundEggs(c, color, radius)
+    .filter(allowed ?? (() => true))
     .sort((p, q) => distance(p) - distance(q))[0];
+}
+
+/** Returns the tick a take click on the tile now lands on, running there. */
+export function pickupLandsOn(c: PlayerApi, spot: Tile): number {
+  return c.game.tick + Math.ceil(chebyshev(c.me.position, spot) / 2) + 1;
 }
 
 // the tile beside the nearest dying fighter where its eggs of the color most often drop
@@ -58,7 +68,7 @@ function nextEggClick(
   heading: Tile | undefined,
   allowed: EggTileFilter,
 ): { click: Command; to?: Tile } | null {
-  const spot = nearestCalledEgg(c, color, allowed);
+  const spot = nearestEgg(c, color, { allowed });
   const distance = distanceFrom(c.me.position);
   if (spot !== undefined) {
     return heading === undefined || distance(spot) < distance(heading)
@@ -99,6 +109,44 @@ export function* takeEggs(
       yield* c.send(next.click);
     }
   }
+}
+
+// eggs west of this stay out of the healers' sight
+const WEST_EGGS_EDGE = 23;
+
+/** A collector's first call by the rangers: where it waits, the eggs it takes, and when it leaves. */
+export interface WestEggs {
+  /** Where the collector waits for eggs, out of the healers' sight. */
+  readonly wait: Tile;
+  readonly reds: number;
+  /** The eggs of another color worth taking, which convert to more reds. */
+  readonly others: number;
+  /** Stops taking eggs, e.g. at a time once the bag holds enough. */
+  readonly done: () => boolean;
+}
+
+/** Takes the first call's eggs west of the healers' sight, then empties the bag. */
+export function* takeWestEggs(c: PlayerApi, { wait, reds, others, done }: WestEggs): ScriptSteps {
+  yield* c.send(c.clicks.walk(wait));
+  const wanted = (yield* hearEgg(c)) === "red-egg" ? reds : others;
+  yield* takeEggs(c, wanted, done, (spot) => spot.x <= WEST_EGGS_EDGE);
+  yield* c.send(c.clicks.emptyBag());
+}
+
+/**
+ * Brings the eggs held to the east cannon out of the healer spawn's sight: by the converter along the west side tiles
+ * when any need converting, else down the hidden run.
+ */
+export function* eggsToEastCannon(c: PlayerApi, westSide: readonly Tile[]): ScriptSteps {
+  if (c.me.count("blue-egg") + c.me.count("green-egg") === 0) {
+    yield* c.walkTo(HIDDEN_RUN);
+    yield* c.walkTo(EAST_CANNON_APPROACH);
+    return;
+  }
+  for (const at of [...westSide, AT_CONVERTER]) {
+    yield* c.walkTo(at);
+  }
+  yield* convertToRed(c);
 }
 
 const EGG_ITEMS = ["red-egg", "green-egg", "blue-egg"] as const;

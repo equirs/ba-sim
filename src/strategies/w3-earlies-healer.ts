@@ -2,6 +2,7 @@ import {
   healerScript,
   sameTile,
   tile,
+  waveTick,
   type HealerApi,
   type PoisonFood,
   type RunnerView,
@@ -14,10 +15,11 @@ import {
   feedBlocking,
   followHealer,
   guessPoison,
-  type RunnerGuard,
+  livingHealer,
   seenMoves,
   waitForChattedEgg,
   walkOffRunnerPaths,
+  type RunnerGuard,
 } from "ba-sim/strats";
 import { EAST_TRAP, HEALER_SPAWN } from "ba-sim/tiles";
 
@@ -31,10 +33,9 @@ const BY_CAVE = tile(40, 46);
 const TWELVES_SPAWN_SIDE = tile(41, 45);
 const RESERVE_SPAWN_SIDE = tile(43, 44);
 const CALL_CHANGE = 30.0;
-const TICK = 0.6;
 // a healer must die by the 42.0 check, with a poison hit to spare, since a health bar reads low
 const POISON_INTERVAL = 5;
-const LAST_SAFE_DEATH = Math.round(42.0 / TICK) - POISON_INTERVAL;
+const LAST_SAFE_DEATH = waveTick(42.0) - POISON_INTERVAL;
 const CANNON_KILLS_FROM = 30.0;
 const LAST_RUNNER = 4;
 const GREEN_FREE_FROM = 3;
@@ -76,7 +77,7 @@ export default healerScript({
       guard,
       // the dispenser stocks 9 tofu, 9 worms and 8 meat, so tofu and worms leave a spare for the 24s healer (user)
       spare: Math.max(0, h.me.count(firstCall) - FIRST_CALL.reduce((sum, foods) => sum + foods, 0)),
-      walkUntil: (to, seconds) => walkOffRunnerPaths(h, to, Math.max(0, Math.round((seconds - h.time) / TICK)), guard),
+      walkUntil: (to, seconds) => walkOffRunnerPaths(h, to, Math.max(0, waveTick(seconds - h.time)), guard),
     };
     yield* h.waitUntilTime(2.4);
     yield* plan.walkUntil(BY_TRAP, 6.6);
@@ -135,7 +136,7 @@ function guardFor(h: HealerApi, egg: string): RunnerGuard {
 
 function eggGuard(h: HealerApi, egg: string): RunnerGuard {
   if (egg === "red-egg") {
-    return { ignore: ({ spawnedOn }) => spawnedOn >= Math.round(CANNON_KILLS_FROM / TICK) };
+    return { ignore: ({ spawnedOn }) => spawnedOn >= waveTick(CANNON_KILLS_FROM) };
   }
   if (egg === "blue-egg") {
     return { wary: true, ignore: ({ id }) => id >= LAST_RUNNER, anyReaim: true };
@@ -160,6 +161,6 @@ function greenLure(h: HealerApi): (runner: RunnerView) => Tile {
 
 // whether the healer's poison leaves it alive past the 42.0 check, e.g. after a late first food (27.6)
 function outlivesWaveEnd(h: HealerApi, healerId: number): boolean {
-  const healer = h.game.healers.find(({ id, dying }) => id === healerId && !dying);
+  const healer = livingHealer(h, healerId);
   return healer !== undefined && deathAfter(healer, 0, h.game.tick) > LAST_SAFE_DEATH;
 }

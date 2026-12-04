@@ -1,6 +1,6 @@
 import { Stun } from "../cannon/stun";
 import type { GroundItem } from "../ground-items";
-import type { Hit, HitCause } from "../hits";
+import { recordHit, type Hit, type HitCause } from "../hits";
 import type { Rng } from "../rng";
 import type { Tile } from "../tile";
 
@@ -86,9 +86,7 @@ export class Runner {
     if (this.hitpoints === 0) {
       return;
     }
-    const dealt = Math.min(amount, this.hitpoints);
-    this.hitpoints -= dealt;
-    this.hits.push({ amount: dealt, tick, hitpoints: this.hitpoints, ...cause });
+    recordHit(this, amount, tick, cause);
     this.dying ||= this.hitpoints === 0;
   }
 

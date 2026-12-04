@@ -128,6 +128,10 @@ export class GameView implements BaSim.GameView {
     return this.#inView("healers", () => this.#game.healers.list.map((healer) => viewHealer(this.#game, healer)));
   }
 
+  healer(id: number): HealerView | undefined {
+    return this.healers.find((healer) => healer.id === id);
+  }
+
   get combatNpcs(): readonly CombatNpcView[] {
     const { fighter, ranger } = this.#game.combat;
     const npcs = () => [...fighter.list, ...ranger.list];

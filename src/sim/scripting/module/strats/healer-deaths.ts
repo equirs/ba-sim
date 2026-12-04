@@ -1,4 +1,5 @@
 import type { PlayerApi } from "../core/api";
+import { chebyshev } from "../core/tile";
 
 const FOOD_DAMAGE = 4;
 const POISON_INTERVAL = 5;
@@ -22,8 +23,7 @@ function estimates(p: PlayerApi): Estimate[] {
       hitpoints: estimatedHitpoints,
       poison: poisonDamage,
       nextHit: nextPoisonHit,
-      inReach:
-        player !== undefined && Math.max(Math.abs(position.x - player.x), Math.abs(position.y - player.y)) <= IN_REACH,
+      inReach: player !== undefined && chebyshev(position, player) <= IN_REACH,
     }));
 }
 

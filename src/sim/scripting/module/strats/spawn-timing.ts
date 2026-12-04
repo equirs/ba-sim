@@ -1,8 +1,8 @@
 import type { PlayerApi, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile } from "../core/tile";
 import { HEALER_SPAWN } from "../tiles";
+import { TICK } from "../core/time";
 
-const TICK = 0.6;
 // a first food landing this long after a spawn keeps the spawn's poison timing
 const FRESH_SPAWN_WINDOW = 2.4;
 
@@ -17,7 +17,7 @@ export function lastFreshSpawnClick(spawnTime: number): number {
  * `from` is where the player leaves from, e.g. beside a healer it is feeding.
  */
 export function leaveForFreshSpawn(h: PlayerApi, healerId: number, spawnTime: number, from = h.me.position): number {
-  const at = h.game.healers.find((healer) => healer.id === healerId)?.position ?? HEALER_SPAWN;
+  const at = h.game.healer(healerId)?.position ?? HEALER_SPAWN;
   const runTicks = Math.ceil(Math.max(chebyshev(from, at) - 1, 0) / 2);
   return lastFreshSpawnClick(spawnTime) - (runTicks + 1) * TICK;
 }

@@ -1,6 +1,7 @@
 import type { DefenderApi, Food, RunnerView, ScriptSteps } from "../core/api";
 import { chebyshev, sameTile } from "../core/tile";
 import { DISTRACTION_FOOD, NORTH_OF_TRAP } from "../tiles";
+import { TICK } from "../core/time";
 
 const CYCLE_TICKS = 10;
 // the cycle ticks the rest of a stack multis and soft crashes on when its lowest id runner dies eating (defender guide)
@@ -15,7 +16,6 @@ const RETARGET_LIMIT = 20;
 // the cycle tick after the one a crashed runner starts its free movement on
 const AFTER_FREE_MOVEMENT_TICK = 7;
 const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
-const TICK = 0.6;
 // the stack's lead eats this long after the step-off click: the defender steps off, then the lead steps on and eats
 const STEP_OFF_EAT_TICKS = 3;
 

@@ -1,7 +1,7 @@
 import type { HealerApi, PoisonFood, ScriptSteps, Tile } from "../core/api";
 import { chebyshev } from "../core/tile";
 import { HEALER_SPAWN } from "../tiles";
-import { feedUpTo, feedWithOneClick, foodsEaten, type Deadline } from "./healers";
+import { deadlineTime, feedUpTo, feedWithOneClick, foodsEaten, type Deadline } from "./healers";
 import { lastFreshSpawnClick, leaveForFreshSpawn } from "./spawn-timing";
 import { approach, waitOffRunnerPaths } from "./moving";
 import { landAtOrAfter } from "./blue-feeding";
@@ -21,7 +21,8 @@ import {
   type ReserveGoal,
 } from "./reserves";
 import type { PoisonTracker } from "./poison";
-import { healersOut } from "./wave-end";
+import { TICK, waveTick } from "../core/time";
+import { distanceTo, isLiving, livingHealer } from "./last-seen";
 
 /** How a team plays the reg code's first two calls, 2 - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5 - 1. */
 export interface RegCode {
@@ -55,8 +56,6 @@ export interface RegCode {
    */
   readonly rpCallsBy?: number;
 }
-
-const TICK = 0.6;
 
 const SIX = 1;
 const TWELVE = 2;
@@ -116,7 +115,7 @@ function* bringOutReserves(
   let feeding: number | undefined;
   while (!deadlinePassed(h, deadline)) {
     const plan = reservePlan(h, tracker);
-    const called = rpCallsBy === undefined ? [] : calledRps(h, Math.round(rpCallsBy / TICK)).map(({ id }) => id);
+    const called = rpCallsBy === undefined ? [] : calledRps(h, waveTick(rpCallsBy)).map(({ id }) => id);
     const planned = [...plan.foods]
       .filter(([, foods]) => foods > 0)
       .map(([id]) => id)
@@ -133,7 +132,7 @@ function* bringOutReserves(
     // sticks with one healer, since switching wastes the walks between them
     feeding = called[0] ?? needed.find((id) => id === feeding) ?? needed[0]!;
     // clicking each tick closes on a healer that walks off
-    yield* feedUpTo(h, feeding, 1, deadline);
+    yield* feedUpTo(h, feeding, 1, { deadline });
   }
 }
 
@@ -148,9 +147,9 @@ function* feedTwentyFour(h: HealerApi, deadline: Deadline, tracker: PoisonTracke
 
 // Returns when the healer spawned, or will spawn if no healer eats more, from the tracker or health bars.
 function spawnTime(h: HealerApi, healerId: number, tracker: PoisonTracker | undefined): number {
-  const out = healersOut(h);
+  const out = h.game.healersOut;
   if (healerId <= out) {
-    return (h.game.healers.find(({ id }) => id === healerId)?.spawnedOn ?? -Infinity) * TICK;
+    return (h.game.healer(healerId)?.spawnedOn ?? -Infinity) * TICK;
   }
   const estimate = estimates(h, tracker);
   const living = h.game.healers.filter(({ dying }) => !dying);
@@ -197,20 +196,20 @@ function* feedReserves(
       return;
     }
     const meetAt = i === 0 ? fortyTwoFrom : fortyEightFrom;
-    if (healersOut(h) < id) {
+    if (h.game.healersOut < id) {
       // a reserve that spawns on the way gets chased at once
-      yield* walkOffDefender(h, meetAt ?? atSpawn, () => healersOut(h) >= id);
+      yield* walkOffDefender(h, meetAt ?? atSpawn, () => h.game.healersOut >= id);
     }
-    yield* waitOffRunnerPaths(h, () => healersOut(h) >= id || !spawnsInTime(id) || deadlinePassed(h, deadline));
+    yield* waitOffRunnerPaths(h, () => h.game.healersOut >= id || !spawnsInTime(id) || deadlinePassed(h, deadline));
     const foods = () => Math.min(planned - foodsEaten(h, id), h.me.count(call) - (nextDue() ? following! : 0));
     const firstBy = () => lastFreshSpawnClick(spawnTime(h, id, tracker));
     const feedFresh = (count: number) => {
       if (meetAt === undefined) {
-        return feedWithOneClick(h, id, count, deadline);
+        return feedWithOneClick(h, id, count, { deadline });
       }
       const clickAt = () => spawnTime(h, id, tracker) + TAG_AFTER;
       return i === 0
-        ? meetOnTile(h, id, { foods: count, at: meetAt, firstBy, deadline })
+        ? meetOnTile(h, id, count, { at: meetAt, firstBy, deadline })
         : tagFromTile(h, id, { at: meetAt, clickAt, deadline });
     };
     // a 42s with only 1 food to get, e.g. after food went on the 24s for a 48s, gets it on time, not at the rp time (user)
@@ -222,15 +221,6 @@ function* feedReserves(
   }
 }
 
-function deadlineTime(deadline: Deadline): number {
-  return typeof deadline === "number" ? deadline : deadline();
-}
-
-function distanceTo(h: HealerApi, healerId: number): number {
-  const healer = h.game.healers.find(({ id, dying }) => id === healerId && !dying);
-  return healer === undefined ? Infinity : chebyshev(healer.position, h.me.position);
-}
-
 // whether the deadline passes within the ticks
 function deadlinePassed(h: HealerApi, deadline: Deadline, ticks = 0): boolean {
   return h.time + ticks * TICK >= deadlineTime(deadline) - TICK / 2;
@@ -238,17 +228,13 @@ function deadlinePassed(h: HealerApi, deadline: Deadline, ticks = 0): boolean {
 
 // feeds like feedWithOneClick, pacing until the healer spawns
 function* feed(h: HealerApi, healerId: number, foods: number, deadline: Deadline): ScriptSteps {
-  yield* waitOffRunnerPaths(h, () => healersOut(h) >= healerId || deadlinePassed(h, deadline));
-  yield* feedWithOneClick(h, healerId, foods, deadline);
-}
-
-function isLiving(h: HealerApi, healerId: number): boolean {
-  return h.game.healers.some(({ id, dying }) => id === healerId && !dying);
+  yield* waitOffRunnerPaths(h, () => h.game.healersOut >= healerId || deadlinePassed(h, deadline));
+  yield* feedWithOneClick(h, healerId, foods, { deadline });
 }
 
 // waits on the tile, if given, for a spawn's first food
 function* toSpawnSide(h: HealerApi, at: Tile | undefined, healerId: number): ScriptSteps {
-  if (at !== undefined && healersOut(h) < healerId) {
+  if (at !== undefined && h.game.healersOut < healerId) {
     yield* h.send(keepOffDefender(h, h.clicks.walk(at)));
   }
 }
@@ -261,7 +247,7 @@ export function* feedRegFirstCall(h: HealerApi, { nearSpawn, twelveFrom, spawnSi
   yield* h.send(h.clicks.walk(nearSpawn));
   yield* feed(h, SIX, 1, () => leaveForFreshSpawn(h, TWELVE, 12.0));
   if (twelveFrom !== undefined) {
-    yield* feedFromTile(h, TWELVE, { foods: 4, at: twelveFrom, deadline: () => leaveForFreshSpawn(h, EIGHTEEN, 18.0) });
+    yield* feedFromTile(h, TWELVE, 4, { at: twelveFrom, deadline: () => leaveForFreshSpawn(h, EIGHTEEN, 18.0) });
   }
   yield* feed(h, TWELVE, 4 - foodsEaten(h, TWELVE), () => leaveForFreshSpawn(h, EIGHTEEN, 18.0));
   yield* toSpawnSide(h, spawnSide, EIGHTEEN);
@@ -285,7 +271,7 @@ export function* feedRegFirstCall(h: HealerApi, { nearSpawn, twelveFrom, spawnSi
 const WANDERED_RANGE = 10;
 
 function wanderedOff(h: HealerApi, healerId: number): boolean {
-  const healer = h.game.healers.find(({ id, dying }) => id === healerId && !dying);
+  const healer = livingHealer(h, healerId);
   return (
     healer !== undefined &&
     healer.target?.kind !== "player" &&
@@ -302,7 +288,7 @@ function* moveRpOffWanderingSix(h: HealerApi): ScriptSteps {
     return;
   }
   const foodsFor = (id: number) => {
-    const healer = h.game.healers.find((candidate) => candidate.id === id && !candidate.dying);
+    const healer = livingHealer(h, id);
     return healer === undefined ? null : foodsToDieIn(healer, FORTY_EIGHT_WINDOW, h.game.tick);
   };
   const target = [EIGHTEEN, TWENTY_FOUR].find((id) => foodsFor(id) !== null);
@@ -331,7 +317,7 @@ export function* feedRegSecondCall(h: HealerApi, code: RegCode, tracker?: Poison
   // restock late, and leaves the healer player in sight of the 60s's spawn.
   yield* feedReserves(h, code, tracker);
   // a heads up for reserves coming later than the code's (user)
-  const spawnTick = (id: number) => Math.round(spawnTime(h, id, tracker) / TICK);
+  const spawnTick = (id: number) => waveTick(spawnTime(h, id, tracker));
   lateReserveCalls(RESERVE_GOAL, spawnTick).forEach((late) => h.chat(late));
   return secondCall;
 }

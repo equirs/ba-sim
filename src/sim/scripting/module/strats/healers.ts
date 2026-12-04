@@ -1,40 +1,48 @@
 import type { Command, HealerApi, HealerView, PlayerApi, PoisonFood, ScriptSteps, Tile } from "../core/api";
 import { chebyshev, sameTile } from "../core/tile";
-import { foodsEaten, hasDied, isLiving, lookWhereLastSeen } from "./last-seen";
+import { foodsEaten, hasDied, isLiving, livingHealer, lookWhereLastSeen } from "./last-seen";
 import { blocksRunnerOnArrival, penanceStep, stepAsideFromRunners, wouldBlockRunner, type RunnerGuard } from "./moving";
 import { crossesDefender, feedReaimTile, feedReaimTiles, keepOffDefender, nearestBeside } from "./phasing";
 import { blockingTile } from "./pinning";
 import { stepAroundRunners } from "./planning";
+import { TICK } from "../core/time";
 
-export { foodsEaten, hasDied, isLiving } from "./last-seen";
+export { distanceTo, foodsEaten, hasDied, isLiving, livingHealer } from "./last-seen";
 
 /** A wave time in seconds, or a function that returns one each tick (e.g. the next call change). */
 export type Deadline = number | (() => number);
 
-interface FoodPlan {
-  readonly foods: number;
-  readonly deadline: Deadline;
-  /** Reads the food to feed each tick, e.g. a guess; the heard call by default. */
+/** Returns the deadline's time in seconds. */
+export function deadlineTime(deadline: Deadline): number {
+  return typeof deadline === "number" ? deadline : deadline();
+}
+
+/** Returns whether the deadline passed, with half a tick of margin. */
+export function deadlinePassed(h: PlayerApi, deadline: Deadline): boolean {
+  return h.time >= deadlineTime(deadline) - TICK / 2;
+}
+
+/** When a feed stops, and the food it feeds if not the heard call. */
+export interface FeedOptions {
+  readonly deadline?: Deadline;
+  /** Reads the food to feed each tick, e.g. {@link guessPoison}'s guess after a call change; the heard call by default. */
   readonly food?: () => PoisonFood;
 }
 
-const TICK = 0.6;
 const POISON_FOODS: readonly PoisonFood[] = ["poisoned-tofu", "poisoned-worms", "poisoned-meat"];
 // feeds until the foods land or it can't, clicking when `shouldClick` says, and returns how many the healer ate. A food
 // reader is followed as it changes, while the heard call stops the feeding when it changes (it blanks then)
 function* feedWhile(
   h: HealerApi,
   healerId: number,
-  { foods, deadline, food: reader }: FoodPlan,
+  { foods, deadline = Infinity, food: reader }: FeedOptions & { readonly foods: number },
   nextStep: (feed: Command) => ScriptSteps,
 ): ScriptSteps<number> {
   let food = reader === undefined ? yield* h.hearCall() : reader();
   const start = foodsEaten(h, healerId);
   const landed = () => foodsEaten(h, healerId) - start;
-  // half a tick of margin, since times are floats and the deadline falls on a tick
-  const open = () => h.time < (typeof deadline === "number" ? deadline : deadline() - TICK / 2);
   const going = () => h.me.count(food) > 0 && !hasDied(h, healerId);
-  while (landed() < foods && open()) {
+  while (landed() < foods && !deadlinePassed(h, deadline)) {
     const now = reader === undefined ? h.heard : reader();
     if (reader !== undefined) {
       food = now!;
@@ -55,7 +63,7 @@ function* feedWhile(
 
 // the feed, or a walk beside the healer that keeps off the defender standing on the trap food
 function feedOffDefender(h: HealerApi, healerId: number, food: PoisonFood): Command {
-  const healer = h.game.healers.find(({ id }) => id === healerId);
+  const healer = h.game.healer(healerId);
   return keepOffDefender(h, h.clicks.feed(healerId, food), healer);
 }
 
@@ -119,19 +127,9 @@ export function feedUpTo(
   h: HealerApi,
   healerId: number,
   foods: number,
-  deadline: Deadline = Infinity,
+  options: FeedOptions = {},
 ): ScriptSteps<number> {
-  return feedWhile(h, healerId, { foods, deadline }, (feed) => h.send(feed));
-}
-
-/** Feeds like {@link feedUpTo}, with the food read each tick, e.g. {@link guessPoison}'s guess after a call change. */
-export function feedReading(
-  h: HealerApi,
-  healerId: number,
-  foods: number,
-  { deadline = Infinity, food }: { readonly deadline?: Deadline; readonly food: () => PoisonFood },
-): ScriptSteps<number> {
-  return feedWhile(h, healerId, { foods, deadline, food }, (feed) => h.send(feed));
+  return feedWhile(h, healerId, { ...options, foods }, (feed) => h.send(feed));
 }
 
 /**
@@ -142,21 +140,18 @@ export function feedWithOneClick(
   h: HealerApi,
   healerId: number,
   foods: number,
-  deadline: Deadline,
+  options: FeedOptions = {},
 ): ScriptSteps<number> {
   let clicked = false;
-  return feedWhile(h, healerId, { foods, deadline }, (feed) => {
+  return feedWhile(h, healerId, { ...options, foods }, (feed) => {
     const click = !clicked || h.me.idle;
     clicked = true;
     return click ? h.send(feed) : h.wait();
   });
 }
 
-/** Where a feed avoids runners, until when it keeps feeding, and the food it feeds if not the heard call. */
-export interface RunnerSafeFeed extends RunnerGuard {
-  readonly deadline?: Deadline;
-  readonly food?: () => PoisonFood;
-}
+/** Where a feed avoids runners, with when it stops and the food it feeds. */
+export interface RunnerSafeFeed extends RunnerGuard, FeedOptions {}
 
 /**
  * Feeds like {@link feedUpTo}, but holds instead of clicking or walking into a guarded runner's way, and steps aside
@@ -167,11 +162,9 @@ export function feedAroundRunners(
   h: HealerApi,
   healerId: number,
   foods: number,
-  { deadline = Infinity, food, ...guard }: RunnerSafeFeed = {},
+  options: RunnerSafeFeed = {},
 ): ScriptSteps<number> {
-  return feedWhile(h, healerId, { foods, deadline, ...(food === undefined ? {} : { food }) }, (feed) =>
-    feedStepAroundRunners(h, healerId, feed, guard),
-  );
+  return feedWhile(h, healerId, { ...options, foods }, (feed) => feedStepAroundRunners(h, healerId, feed, options));
 }
 
 /** Returns whether {@link feedAroundRunners} would hold its feed on the healer this tick, or step aside instead. */
@@ -207,7 +200,7 @@ function isWalkTo(command: Command, at: Tile): boolean {
 
 // a walk around runners to beside the healer, or null to hold
 function pathToHealer(h: HealerApi, healerId: number, guard: RunnerGuard): Command | null {
-  const healer = h.game.healers.find(({ id }) => id === healerId);
+  const healer = h.game.healer(healerId);
   if (healer === undefined || chebyshev(healer.position, h.me.position) <= 1) {
     return null;
   }
@@ -237,13 +230,13 @@ export function feedBlocking(
   h: HealerApi,
   healerId: number,
   foods: number,
-  { deadline = Infinity, food, ...guard }: RunnerSafeFeed = {},
+  options: RunnerSafeFeed = {},
 ): ScriptSteps<number> {
-  return feedWhile(h, healerId, { foods, deadline, ...(food === undefined ? {} : { food }) }, (feed) => {
-    const healer = h.game.healers.find(({ id }) => id === healerId);
-    const spot = healer === undefined ? null : blockingSpot(h, healer, guard);
+  return feedWhile(h, healerId, { ...options, foods }, (feed) => {
+    const healer = h.game.healer(healerId);
+    const spot = healer === undefined ? null : blockingSpot(h, healer, options);
     if (spot === null) {
-      return feedStepAroundRunners(h, healerId, feed, guard);
+      return feedStepAroundRunners(h, healerId, feed, options);
     }
     if (!sameTile(spot, h.me.position)) {
       return h.send(h.clicks.walk(spot));
@@ -255,7 +248,7 @@ export function feedBlocking(
 
 /**
  * Keeps near the healer until the condition holds, e.g. to feed it in the next call: in its way while it heads for a
- * teammate, else within feeding reach. Never steps into a guarded runner's way.
+ * teammate, else within feeding reach. Never steps into a optionsed runner's way.
  */
 export function* followHealer(
   h: HealerApi,
@@ -264,7 +257,7 @@ export function* followHealer(
   guard: RunnerGuard = {},
 ): ScriptSteps {
   while (!done()) {
-    const healer = h.game.healers.find(({ id, dying }) => id === healerId && !dying);
+    const healer = livingHealer(h, healerId);
     if (healer === undefined) {
       return;
     }
@@ -315,35 +308,15 @@ function isBesideStraight(a: Tile, b: Tile): boolean {
 
 // a feed on a healer that steps away re-aims beside its next tile, which the feed's preview misses
 function reaimBlocksRunner(h: HealerApi, healerId: number, guard: RunnerGuard): boolean {
-  const healer = h.game.healers.find(({ id }) => id === healerId);
+  const healer = h.game.healer(healerId);
   const reaim = healer === undefined ? null : feedReaimTile(h, healer);
   return reaim !== null && blocksRunnerOnArrival(h, [h.clicks.walk(reaim)], guard);
 }
 
 function anyReaimBlocksRunner(h: HealerApi, healerId: number, guard: RunnerGuard): boolean {
-  const healer = h.game.healers.find(({ id }) => id === healerId);
+  const healer = h.game.healer(healerId);
   const tiles = healer === undefined ? [] : feedReaimTiles(h, healer);
   return tiles.some((reaim) => wouldBlockRunner(h, [h.clicks.walk(reaim)], guard));
-}
-
-/** Feeds like {@link feedAroundRunners}, keeping out of every runner's way. */
-export function feedOffRunnerPaths(
-  h: HealerApi,
-  healerId: number,
-  foods: number,
-  deadline: Deadline = Infinity,
-): ScriptSteps<number> {
-  return feedAroundRunners(h, healerId, foods, { deadline });
-}
-
-/** Feeds like {@link feedOffRunnerPaths}, but also keeps out of standing runners' steps toward the trap food. */
-export function feedWarilyOffRunnerPaths(
-  h: HealerApi,
-  healerId: number,
-  foods: number,
-  deadline: Deadline = Infinity,
-): ScriptSteps<number> {
-  return feedAroundRunners(h, healerId, foods, { deadline, wary: true });
 }
 
 /** Feeds whoever is left, while the player holds the heard food. */
@@ -353,7 +326,7 @@ export function* killLeftovers(h: HealerApi): ScriptSteps {
     if (healer === undefined || h.me.count(yield* h.hearCall()) === 0) {
       return;
     }
-    yield* feedUpTo(h, healer.id, 1, Infinity);
+    yield* feedUpTo(h, healer.id, 1);
   }
 }
 

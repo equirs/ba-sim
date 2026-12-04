@@ -1,11 +1,11 @@
 import type { EggColor, HealerView, PlayerApi, ScriptSteps, Tile } from "../core/api";
 import { sameTile, tile } from "../core/tile";
 import { EAST_LAUNCHER } from "../tiles";
-import { healersOut } from "./wave-end";
 import { launcherTarget } from "./cannon-cues";
-import { followsMe } from "./natural-ends";
 import { stepOffRunnerPaths } from "./moving";
 import { keepOffDefender, keepOffDefendersTile } from "./phasing";
+import { heardChat } from "./chat-calls";
+import { followsMe } from "./healer-targets";
 
 // W9 bad blue: neither of the first two egg calls is blue, or the blue makes no zombie. The 8th healer spawns, so the
 // team brings healers to the east cannon instead of the horn, the 12s dies before the 66.0 spawn check, and the wave
@@ -18,8 +18,7 @@ export const BAD_BLUE = "bad";
 
 /** Returns whether the collector called a bad blue wave in friends chat, which capitalizes the first letter. */
 export function badBlue(p: PlayerApi): boolean {
-  const called = (text: string) => [NO_BLUE, BAD_BLUE].includes(text.toLowerCase());
-  return p.chatMessages.some(({ role, text }) => role === "collector" && called(text));
+  return heardChat(p, NO_BLUE, { role: "collector" }) || heardChat(p, BAD_BLUE, { role: "collector" });
 }
 
 /** Where the collector, defender and 2nd attacker stand by the east launcher, with healers lured onto them (user). */
@@ -106,7 +105,7 @@ export const BAD_BLUE_END = 140;
 
 /** Returns whether every healer of the wave has spawned, the 8th too. */
 export function lastHealerOut(p: PlayerApi): boolean {
-  return healersOut(p) >= p.game.healersTotal;
+  return p.game.healersOut >= p.game.healersTotal;
 }
 
 /** Returns whether the main attacker stands on, or walks to, one of the tiles. */

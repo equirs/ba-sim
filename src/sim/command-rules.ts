@@ -1,0 +1,118 @@
+import { clickPrayer, emote, feelOrb, interact, readItem, startWalk, useItemOnItem } from "./apply-command";
+import { emptyBag } from "./cannon/egg-pickup";
+import { shootEgg } from "./cannon/shoot";
+import { chat } from "./chat";
+import { pickStyle, takeOff, toggleSpec, wield } from "./combat/wield";
+import type { Command } from "./commands";
+import { destroy, drop } from "./defender-actions";
+import { answerDestroyConfirm } from "./destroy-confirm";
+import { examineText } from "./examines";
+import type { Game } from "./game";
+import { alch } from "./healer-actions";
+import { tell } from "./horn-calls";
+import type { Player } from "./player";
+import { drinkPotion } from "./potions";
+
+/** The player whose click applies, and whether they scroll, which lets their interfaces hold the wave. */
+export interface Click {
+  readonly game: Game;
+  readonly player: Player;
+  readonly scroller: boolean;
+}
+
+/** How the game reads one type of click. */
+interface CommandRule<C extends Command> {
+  /** Applies as the input is read, e.g. so drops land where the player stands, rather than on the player's turn. */
+  readonly atOnce: boolean;
+  /** Whether a free scroller's click closes their open interface. Stalls and reads open their own instead. */
+  readonly closes: "always" | "unless-stall" | "never";
+  /** Applies while the player is busy, e.g. with a stall. */
+  readonly whileBusy?: true;
+  /** The click's effect, besides any stall it starts. */
+  readonly apply?: (click: Click, command: C) => void;
+}
+
+type CommandRules = { readonly [T in Command["type"]]: CommandRule<Extract<Command, { type: T }>> };
+
+/** The rules for every type of click. */
+export const COMMAND_RULES: CommandRules = {
+  walk: { atOnce: false, closes: "always", apply: ({ game, player }, command) => startWalk(game, player, command) },
+  interact: { atOnce: false, closes: "always", apply: ({ game, player }, command) => interact(game, player, command) },
+  drop: { atOnce: true, closes: "always", apply: ({ game, player }, { slot }) => drop(game, player, slot) },
+  destroy: { atOnce: true, closes: "always", apply: ({ player }, { slot }) => destroy(player, slot) },
+  "confirm-destroy": {
+    atOnce: true,
+    closes: "never",
+    apply: ({ game, player }, { yes }) => answerDestroyConfirm(game, player, yes),
+  },
+  swap: { atOnce: true, closes: "never", apply: ({ player }, { from, to }) => player.inventory.swap(from, to) },
+  "empty-bag": { atOnce: true, closes: "always", apply: ({ game, player }) => emptyBag(game, player) },
+  "use-item": {
+    atOnce: false,
+    closes: "always",
+    apply: ({ game, player }, command) => useItemOnItem(game, player, command),
+  },
+  alch: { atOnce: false, closes: "always", apply: ({ game, player }, command) => alch(game, player, command) },
+  fire: { atOnce: false, closes: "never", apply: ({ game, player }, command) => shootEgg(game, player, command) },
+  "close-launcher": { atOnce: false, closes: "never", apply: ({ player }) => (player.launcher = null) },
+  // a shield's Wield stalls, which applies it at once like the other stall clicks
+  wield: { atOnce: false, closes: "always", apply: ({ game, player }, { slot }) => wield(game, player, slot) },
+  remove: { atOnce: false, closes: "always", apply: ({ game, player }, { slot }) => takeOff(game, player, slot) },
+  "toggle-spec": { atOnce: false, closes: "never", apply: ({ player }) => toggleSpec(player) },
+  "attack-style": { atOnce: false, closes: "never", apply: ({ player }, { button }) => pickStyle(player, button) },
+  tell: { atOnce: false, closes: "always", apply: ({ game, player }, { call }) => tell(game, player, call) },
+  chat: {
+    atOnce: true,
+    closes: "never",
+    whileBusy: true,
+    apply: ({ game, player }, { channel, text }) => chat(game, player, channel, text),
+  },
+  emote: { atOnce: false, closes: "always", apply: ({ game, player }) => emote(game, player) },
+  stall: { atOnce: true, closes: "never" },
+  "toggle-run": { atOnce: false, closes: "never", whileBusy: true, apply: ({ player }) => toggleRun(player) },
+  read: {
+    atOnce: true,
+    closes: "never",
+    apply: ({ game, player, scroller }, { slot }) => readItem(game, player, slot, scroller),
+  },
+  feel: {
+    atOnce: true,
+    closes: "always",
+    apply: ({ game, player, scroller }, { slot }) => feelOrb(game, player, slot, scroller),
+  },
+  drink: {
+    atOnce: true,
+    closes: "unless-stall",
+    apply: ({ game, player }, { slot }) => drinkPotion(game, player, slot),
+  },
+  study: { atOnce: true, closes: "unless-stall" },
+  preach: { atOnce: true, closes: "unless-stall" },
+  "cape-emote": { atOnce: true, closes: "unless-stall" },
+  "close-interface": { atOnce: true, closes: "always" },
+  prayer: {
+    atOnce: true,
+    closes: "never",
+    whileBusy: true,
+    apply: ({ game, player, scroller }) => clickPrayer(game, player, scroller),
+  },
+  examine: {
+    atOnce: false,
+    closes: "never",
+    whileBusy: true,
+    apply: ({ game, player }, { kind, name }) => game.message(examineText(kind, name), player),
+  },
+};
+
+/** Returns the rule for the click's type. */
+export function ruleOf(command: Command): CommandRule<Command> {
+  return COMMAND_RULES[command.type] as CommandRule<Command>;
+}
+
+/** Applies the click's effect. */
+export function applyCommand(click: Click, command: Command): void {
+  ruleOf(command).apply?.(click, command);
+}
+
+function toggleRun(player: Player): void {
+  player.running = !player.running;
+}

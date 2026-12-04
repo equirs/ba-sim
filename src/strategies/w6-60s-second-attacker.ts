@@ -2,6 +2,7 @@ import {
   chebyshev,
   sameTile,
   teammateScript,
+  TICK,
   tile,
   type CombatNpcView,
   type PlayerApi,
@@ -16,8 +17,10 @@ import {
   clickLandsInStall,
   darkBowLast,
   fightCombatNpcs,
+  livingSpawnedFrom,
   runUpWest,
   shootAtTheCannon,
+  spawnedAt,
   takeArrows,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, NEXT_TO_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
@@ -45,7 +48,6 @@ const DARK_BOW_LANDING_TICKS = 6;
 const DARK_BOW_ARROWS = 2;
 // the defender calls "shoot runner" by its multikill at 54.0, a tick before this
 const RUNNER_CALL_BY = 54.6;
-const TICK = 0.6;
 const SPECCED_SPAWNS = [30.0, 36.0];
 // the arena's west edge, out of the healers' sight, which the rangers follow the 2nd attacker to between bow shots
 const WEST_EDGE = tile(16, 45);
@@ -56,12 +58,10 @@ const LATEST_LEAVE = 39.6;
 // the last ranger spawns at 42.0, unless too many are alive
 const LAST_RANGER_SPAWN = 42.0;
 
-const spawnedAt = (seconds: number) => (npc: CombatNpcView) => npc.spawnedOn === Math.round(seconds / TICK);
-const isSpecced = (npc: CombatNpcView) => npc.kind === "ranger" && SPECCED_SPAWNS.some((at) => spawnedAt(at)(npc));
+const isSpecced = (npc: CombatNpcView) => npc.kind === "ranger" && SPECCED_SPAWNS.some((at) => spawnedAt(npc, at));
 
 function lastRanger(a: PlayerApi): CombatNpcView | undefined {
-  const spawn = Math.round(LAST_RANGER_SPAWN / TICK);
-  return a.game.combatNpcs.find((npc) => npc.kind === "ranger" && !npc.dying && npc.spawnedOn >= spawn);
+  return livingSpawnedFrom(a, "ranger", LAST_RANGER_SPAWN);
 }
 
 const rangerAlive = (a: PlayerApi) => a.game.combatNpcs.some(({ kind, dying }) => kind === "ranger" && !dying);

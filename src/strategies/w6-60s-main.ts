@@ -2,7 +2,9 @@ import {
   chebyshev,
   sameTile,
   teammateScript,
+  TICK,
   tile,
+  waveTick,
   type CombatNpcView,
   type PlayerApi,
   type ScriptSteps,
@@ -19,9 +21,11 @@ import {
   fightCombatNpcs,
   guaranteedInterface,
   holdWaveEndCheck,
+  luredOntoRole,
   pinningTile,
   runnerShotCalled,
   runUpWest,
+  spawnedAt,
   switchTo,
   takeArrows,
   ticksToKillHealers,
@@ -33,7 +37,6 @@ import { FIGHTER_CAVE, NEXT_TO_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
 const FIGHTER_SIDE = tile(18, 44);
 // at x 26, out of the healer spawn's sight, in dark bow range of the ranger spawn
 const WAITING_TILE = tile(26, 38);
-const TICK = 0.6;
 // the fighters the main claw specs as they spawn
 const SPECCED_SPAWNS = [30.0, 36.0];
 const TO_THE_CAVE = 34.8;
@@ -93,8 +96,7 @@ const CAPES: readonly TimedStall[] = [
   [15, "strength-cape"],
 ];
 
-const spawnedAt = (seconds: number) => (npc: CombatNpcView) => npc.spawnedOn === Math.round(seconds / TICK);
-const isSpecced = (npc: CombatNpcView) => npc.kind === "fighter" && SPECCED_SPAWNS.some((at) => spawnedAt(at)(npc));
+const isSpecced = (npc: CombatNpcView) => npc.kind === "fighter" && SPECCED_SPAWNS.some((at) => spawnedAt(npc, at));
 // claws for the specced fighters, else the venator bow when its arrows can bounce, else the bow
 const loadoutFor = (m: PlayerApi) => (npc: CombatNpcView) => (isSpecced(npc) ? "claws" : bowFor(m, npc));
 
@@ -200,8 +202,7 @@ function* finishWave(m: PlayerApi): ScriptSteps {
   yield* extendWave(m);
 }
 
-const fortyEight = (m: PlayerApi) =>
-  m.game.healers.find(({ spawnedOn }) => spawnedOn >= Math.round(FORTY_EIGHT_SPAWN / TICK));
+const fortyEight = (m: PlayerApi) => m.game.healers.find(({ spawnedOn }) => spawnedOn >= waveTick(FORTY_EIGHT_SPAWN));
 
 // a 48s that bounces off the healer player gets pinned against a wall or the healer player where it can (user)
 function* pinFortyEight(m: PlayerApi): ScriptSteps {
@@ -226,9 +227,8 @@ function* takeBlockSpot(m: PlayerApi): ScriptSteps<Tile> {
   yield* m.walkTo(ROUTE_START);
   yield* m.send(m.clicks.walk(LOOKOUT));
   yield* m.waitUntil(() => (fortyEight(m)?.target ?? null) !== null || m.time >= HEMMING_CLICK);
-  const target = fortyEight(m)?.target;
-  const onHealer =
-    target?.kind === "player" && m.game.players("healer").some(({ position }) => sameTile(position, target.position));
+  const healer = fortyEight(m);
+  const onHealer = healer !== undefined && luredOntoRole(m, healer, "healer");
   if (!onHealer) {
     yield* m.send(m.clicks.walk(BESIDE_BLOCK));
     return BESIDE_BLOCK;

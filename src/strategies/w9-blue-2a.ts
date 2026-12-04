@@ -16,7 +16,7 @@ import {
   cleanUpFrom,
   combatCleared,
   fightCombatNpcs,
-  type FightPlan,
+  followsMe,
   holdsUpHealer,
   holdTheStand,
   mainOn,
@@ -31,6 +31,7 @@ import {
   takeArrows,
   toTheLauncherStand,
   TWO_A_RENDER,
+  type FightPlan,
 } from "ba-sim/strats";
 import { NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
 
@@ -234,10 +235,7 @@ function lateLead(a: PlayerApi): boolean {
 }
 
 function rpOnMe(a: PlayerApi): HealerView | undefined {
-  return a.game.healers.find(
-    ({ id, dying, target }) =>
-      RPS.includes(id) && !dying && target?.kind === "player" && sameTile(target.position, a.me.position),
-  );
+  return a.game.healers.find((healer) => RPS.includes(healer.id) && !healer.dying && followsMe(a, healer));
 }
 
 /**
@@ -271,7 +269,7 @@ function* standByTheLauncher(a: PlayerApi): ScriptSteps {
   yield* holdRenderSpot(a, () => mainOn(a, [...MAIN_EIGHTH_TILES, MAIN_RP_HOLD]) || a.time >= MAIN_PICKS_BY);
   if (!mainOn(a, MAIN_EIGHTH_TILES)) {
     a.note("2a takes the 8th");
-    const eighth = () => a.game.healers.find(({ id }) => id === a.game.healersTotal);
+    const eighth = () => a.game.healer(a.game.healersTotal);
     const taken = () => {
       const healer = eighth();
       return healer !== undefined && (healer.target !== null || a.game.tick >= healer.spawnedOn + EIGHTH_WAIT);

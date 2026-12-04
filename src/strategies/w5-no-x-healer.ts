@@ -2,7 +2,9 @@ import {
   chebyshev,
   healerScript,
   sameTile,
+  TICK,
   tile,
+  waveTick,
   type HealerApi,
   type HealerView,
   type ScriptSteps,
@@ -11,6 +13,7 @@ import {
 import {
   feedEstimate,
   foodsEaten,
+  heardChat,
   isLiving,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
@@ -26,7 +29,6 @@ const NORTH_EAST_OF_TRAP = tile(46, 36);
 const SPAWN_APPROACH = tile(45, 41);
 // a food clicked at 36.6 finds the 36s stepped to a diagonal, so the player steps east and traps it against the wall
 const NEXT_TO_SPAWN = tile(43, 44);
-const TICK = 0.6;
 const NORTH_OF_SPAWN = tile(43, 45);
 const EAST_OF_SPAWN = tile(42, 44);
 
@@ -41,7 +43,7 @@ interface Schedule {
   readonly deadline: number;
 }
 
-const FIFTY_ONE = Math.round(51.0 / TICK);
+const FIFTY_ONE = waveTick(51.0);
 // the health bar only estimates hitpoints, so a death predicted this close to 51.0 might come after it
 const DEATH_MARGIN = 2;
 // ticks before the last click to decide, since a healer walking away can push the click back fast
@@ -80,7 +82,7 @@ const THIRTY_SIX_SECOND: readonly Food[] = [
 
 // the call that the 36s is on a shooter with reds loaded, so a 51.0 is possible
 function heardFiftyOne(h: HealerApi): boolean {
-  return h.chatMessages.some(({ text }) => /^51p$/i.test(text));
+  return heardChat(h, "51p");
 }
 
 // the healer's death tick, played from its health bar with its poison, the eggs flying at it, and a food landing on
@@ -168,7 +170,7 @@ function* feedInOrder(h: HealerApi, foods: readonly Food[]): ScriptSteps {
 function* followUntil(h: HealerApi, id: number, click: number): ScriptSteps {
   // half a tick of margin, since times are floats
   while (h.time < click - TICK / 2) {
-    const healer = h.game.healers.find((candidate) => candidate.id === id);
+    const healer = h.game.healer(id);
     const mustStep = h.time > click - TICK - TICK / 2;
     if (healer !== undefined && (mustStep || manhattan(h.me.position, healer.nextPosition) !== 1)) {
       yield* h.send(h.clicks.walk(besideOf(h, healer.nextPosition)));
@@ -239,7 +241,7 @@ function* feedThroughEighteen(h: HealerApi): ScriptSteps {
 }
 
 function twentyFourHitpoints(h: HealerApi): number {
-  return h.game.healers.find((candidate) => candidate.id === TWENTY_FOUR_SECOND_ID)?.hitpoints ?? 0;
+  return h.game.healer(TWENTY_FOUR_SECOND_ID)?.hitpoints ?? 0;
 }
 
 // A food that misses 30.0 tries again for 30.6, which counts for the first call only if the healer's PID beats the
@@ -266,7 +268,7 @@ function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
   }
   // a pending first call food out of reach would land later as wrong food, and a walk cancels it
   if (h.me.count(call) === before) {
-    const healer = h.game.healers.find((candidate) => candidate.id === TWENTY_FOUR_SECOND_ID);
+    const healer = h.game.healer(TWENTY_FOUR_SECOND_ID);
     yield* healer === undefined ? h.wait() : h.send(h.clicks.walk(besideOf(h, healer.nextPosition)));
   }
   yield* h.feed(TWENTY_FOUR_SECOND_ID);
@@ -303,7 +305,7 @@ export default healerScript({
     yield* h.send(h.clicks.walk(NEXT_TO_SPAWN));
     yield* feedInOrder(h, TWENTY_FOUR_SECOND);
     const leaveToFollow = soonest(() => {
-      const healer = h.game.healers.find((candidate) => candidate.id === TWENTY_FOUR_SECOND_ID);
+      const healer = h.game.healer(TWENTY_FOUR_SECOND_ID);
       const away = healer === undefined ? 0 : Math.ceil(manhattan(h.me.position, healer.position) / 2);
       return LAST_TWENTY_FOUR_SECOND_CLICK - (away + 1) * TICK;
     });

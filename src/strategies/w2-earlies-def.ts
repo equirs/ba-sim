@@ -1,8 +1,7 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
-import { fireWhenReady, waitForChattedEgg } from "ba-sim/strats";
+import { earliesToWestCannon, fireWhenReady, waitForChattedEgg } from "ba-sim/strats";
 import {
   EAST_TRAP,
-  HAMMER_SPAWN,
   NORTH_WEST_OF_TRAP,
   SHIR_MAINSTACK,
   TRAIL,
@@ -10,10 +9,6 @@ import {
   WEST_OF_RUNNER_SPAWN,
 } from "ba-sim/tiles";
 
-// along the west of the east platform, out of the 6s healer's sight
-const HIDE_FROM_THE_6S = tile(37, 29);
-const LEAVE_HIDING = tile(37, 33);
-const NORTH_OF_HAMMER = tile(HAMMER_SPAWN.x, HAMMER_SPAWN.y + 2);
 const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 const SOUTH_OF_CANNON_PLATFORM = tile(37, 29);
 const EAST_OF_SHIR_MAINSTACK = tile(SHIR_MAINSTACK.x + 1, SHIR_MAINSTACK.y);
@@ -24,16 +19,7 @@ const WEST_CANNON_APPROACH = tile(26, 37);
 
 // good food only, then to the west cannon to shoot a runner with the collector at 30.0
 function* westCannonRed(d: DefenderApi): ScriptSteps {
-  yield* d.startWalking(HIDE_FROM_THE_6S);
-  yield* d.waitUntilTime(6.0);
-  yield* d.startWalking(LEAVE_HIDING);
-  yield* d.waitUntilTime(7.2);
-  yield* d.startWalking(NORTH_OF_HAMMER);
-  yield* d.dropOnArrival(3, NORTH_WEST_OF_TRAP);
-  yield* d.dropOnArrival(1, WEST_OF_TRAP);
-  yield* d.dropOnArrival(1);
-  yield* d.walkTo(SOUTH_OF_CANNON_PLATFORM);
-  yield* d.send(d.clicks.openLauncher(WEST_LAUNCHER));
+  yield* earliesToWestCannon(d, SOUTH_OF_CANNON_PLATFORM);
   yield* d.waitUntilTime(30.0);
   yield* d.send(d.clicks.fire("red", "runner"));
 }

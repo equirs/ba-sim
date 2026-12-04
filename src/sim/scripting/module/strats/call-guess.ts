@@ -1,8 +1,8 @@
 import type { AttackStyle, PlayerApi, Slot } from "../core/api";
 import { heardStyle } from "./heard-calls";
+import { TICK, waveTick } from "../core/time";
 
 const GUESS_ORDER: readonly AttackStyle[] = ["accurate", "aggressive", "defensive", "controlled"];
-const TICK_SECONDS = 0.6;
 const RECOIL = 2;
 
 /** An attacker's guess at a changed call, which it attacks in from its click on. */
@@ -37,7 +37,7 @@ export function readCallFromGuesses(
     let left = styles;
     guesses.forEach(({ by, clickedAt }, i) => {
       // the click applies a tick later
-      const from = Math.round(clickedAt / TICK_SECONDS) + 1;
+      const from = waveTick(clickedAt) + 1;
       const results = splats.filter((splat) => splat.by === by && splat.attackedOn >= from);
       // a wrong attack recoils 2 on the attacker a tick after it starts, before its 0 lands. A penance hit of 2 reads
       // the same, as it would in game
@@ -88,7 +88,7 @@ export function guessedCall(a: PlayerApi, first: AttackStyle): () => AttackStyle
     if (guess === null) {
       const [main, second] = a.game.players("attacker");
       const guesses = [main, second].flatMap((attacker, i) =>
-        attacker === undefined ? [] : [{ by: attacker.slot, clickedAt: a.time + i * TICK_SECONDS }],
+        attacker === undefined ? [] : [{ by: attacker.slot, clickedAt: a.time + i * TICK }],
       );
       const nth = second !== undefined && second.slot === a.me.slot ? 1 : 0;
       guess = { mine: guessOrder(previous)[nth]!, read: readCallFromGuesses(a, previous, guesses) };

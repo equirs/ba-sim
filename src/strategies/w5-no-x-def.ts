@@ -1,16 +1,17 @@
-import { defenderScript, sameTile, tile, type DefenderApi, type RunnerView, type ScriptSteps } from "ba-sim";
+import { chebyshev, defenderScript, sameTile, tile, type DefenderApi, type RunnerView, type ScriptSteps } from "ba-sim";
 import {
   eachTick,
   grabLogs,
   healerOnMe,
+  heardChat,
   killLeftoverRunners,
   nearsEastCannonWall,
-  type RedPlan,
   redStep,
   repairIfBroken,
   seenMoves,
   wentWestAndSouth,
   wentWestTwice,
+  type RedPlan,
 } from "ba-sim/strats";
 import {
   EAST_LAUNCHER,
@@ -209,8 +210,12 @@ function* fakeMultiToLauncher(d: DefenderApi): ScriptSteps {
 // The 36s on the defender with enough reds loaded means a 51.0 is possible after a fake multi, unless the collector
 // called it (user). A multikill held until 42.0 leaves the 36s out of cannon range until too late, so it's a 54 (user).
 function callFiftyOne(d: DefenderApi, { fakeMulti }: MultiChoice): void {
-  const called = d.chatMessages.some(({ text }) => /^51p$/i.test(text));
-  if (!called && fakeMulti && healerOnMe(d, THIRTY_SIX_SECOND) && d.game.eggsLoaded("red") >= FIFTY_ONE_REDS) {
+  if (
+    !heardFiftyOne(d) &&
+    fakeMulti &&
+    healerOnMe(d, THIRTY_SIX_SECOND) &&
+    d.game.eggsLoaded("red") >= FIFTY_ONE_REDS
+  ) {
     d.chat("51p");
   }
 }
@@ -218,7 +223,7 @@ function callFiftyOne(d: DefenderApi, { fakeMulti }: MultiChoice): void {
 // 2 reds saved for the 36s as it reaches the cannon, or 1 after a 51p, left loaded for the shots during the main's
 // cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p (user).
 function heardFiftyOne(p: DefenderApi): boolean {
-  return p.chatMessages.some(({ text }) => /^51p$/i.test(text));
+  return heardChat(p, "51p");
 }
 
 function redPlan(d: DefenderApi): RedPlan {
@@ -267,7 +272,7 @@ function* holdFood(d: DefenderApi, until: number): ScriptSteps {
 function* holdForLateRunner(d: DefenderApi): ScriptSteps {
   yield* holdFood(d, LATE_MULTI);
   const farRunner = d.game.runners.some(({ position }) => {
-    return Math.max(Math.abs(position.x - NORTH_OF_TRAP.x), Math.abs(position.y - NORTH_OF_TRAP.y)) > FAR_FROM_FOOD;
+    return chebyshev(position, NORTH_OF_TRAP) > FAR_FROM_FOOD;
   });
   if (farRunner) {
     yield* holdFood(d, LAST_MULTI);

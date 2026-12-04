@@ -1,5 +1,5 @@
 import { teammateScript, tile, type EggColor, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { fireWhenReady, hearEgg, heardEgg, livingCombatNpc } from "ba-sim/strats";
+import { fireWhenReady, heardEgg, hearEgg, livingCombatNpc, nearestEgg } from "ba-sim/strats";
 import {
   EAST_HOPPER,
   EAST_LAUNCHER,
@@ -15,21 +15,6 @@ const SEARCH_RADIUS = 4;
 const GIVE_UP_ON_EGGS = 18.0;
 const FIGHTER_SPAWN = 6.0;
 
-function nearestCalledEgg(c: PlayerApi): Tile | undefined {
-  const { x, y } = c.me.position;
-  const spots: Tile[] = [];
-  for (let dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
-    for (let dy = -SEARCH_RADIUS; dy <= SEARCH_RADIUS; dy++) {
-      const spot = tile(x + dx, y + dy);
-      if (c.game.groundAt(spot).some(({ kind }) => kind === heardEgg(c))) {
-        spots.push(spot);
-      }
-    }
-  }
-  const distance = (spot: Tile) => Math.max(Math.abs(spot.x - x), Math.abs(spot.y - y));
-  return spots.sort((p, q) => distance(p) - distance(q))[0];
-}
-
 // takes called eggs dropped by the 6s fighter into the bag
 function* takeFighterEggs(c: PlayerApi, wanted: number): ScriptSteps {
   // the fighter can die and despawn while the collector blocks a runner
@@ -37,7 +22,7 @@ function* takeFighterEggs(c: PlayerApi, wanted: number): ScriptSteps {
   yield* c.waitUntil(() => firstFighter() || c.time > FIGHTER_SPAWN);
   yield* c.waitUntil(() => livingCombatNpc(c, "fighter", 1) === undefined);
   while (c.me.bagEggs < wanted && c.time < GIVE_UP_ON_EGGS) {
-    const spot = nearestCalledEgg(c);
+    const spot = nearestEgg(c, heardEgg(c), { radius: SEARCH_RADIUS });
     if (spot === undefined) {
       yield* c.wait();
     } else {

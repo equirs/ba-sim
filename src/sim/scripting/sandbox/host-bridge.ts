@@ -26,15 +26,15 @@ export function installHost(
   const decode = (json: string): unknown[] =>
     (JSON.parse(json) as unknown[]).map((arg) =>
       isFunctionMarker(arg)
-        ? (...args: unknown[]) => JSON.parse(callGuest("__callFn", String(arg.__fn), JSON.stringify(args)))
+        ? (...args: unknown[]) => unwrap(callGuest("__callFn", String(arg.__fn), JSON.stringify(args)))
         : arg,
     );
   const call = (path: string, json: string): string => {
     const [owner, method] = member(path, isAct(members, path) ? "act" : "read");
-    return JSON.stringify((method as Method).apply(owner, decode(json)) ?? null);
+    return wrap((method as Method).apply(owner, decode(json)));
   };
   const functions: Record<string, (...args: string[]) => string> = {
-    get: (path) => JSON.stringify(member(path, "get")[1] ?? null),
+    get: (path) => wrap(member(path, "get")[1]),
     call,
     start: (path, json) => {
       const [owner, method] = member(path, "step");
@@ -43,7 +43,7 @@ export function installHost(
     },
     next: (id) => {
       const next = steps.get(Number(id))!.next();
-      return JSON.stringify({ done: next.done === true, value: next.value ?? null });
+      return JSON.stringify({ done: next.done === true, value: next.value });
     },
     end: (id) => {
       steps.get(Number(id))?.return(undefined);
@@ -70,6 +70,15 @@ function hostCall(vm: QuickJSContext, body: () => string): QuickJSHandle | VmCal
   } catch (error) {
     return { error: vm.newError(error instanceof Error ? error.message : String(error)) };
   }
+}
+
+// a value as JSON that keeps undefined apart from null, which plain JSON turns undefined into
+function wrap(value: unknown): string {
+  return JSON.stringify({ value });
+}
+
+function unwrap(json: string): unknown {
+  return (JSON.parse(json) as { value?: unknown }).value;
 }
 
 function isAct(members: Members, path: string): boolean {

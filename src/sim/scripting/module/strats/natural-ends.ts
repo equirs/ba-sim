@@ -7,6 +7,8 @@ import { catchFor, landing, type Catch } from "./lure-catching";
 import { stepOffRunnerPaths } from "./moving";
 import { restockStep } from "./restocking";
 import { EAST_TRAP, HEALER_DISPENSER } from "../tiles";
+import { TICK } from "../core/time";
+import { followsMe } from "./healer-targets";
 
 const POISON_INTERVAL = 5;
 const MOST_FOODS = 12;
@@ -184,12 +186,6 @@ export function spamEnd(p: PlayerApi, given: Spam, from: number): number {
   return end;
 }
 
-// whether the healer follows the player, as rps do from the dispenser
-/** Returns whether the healer is lured onto the player. */
-export function followsMe(p: PlayerApi, { target }: HealerView): boolean {
-  return target?.kind === "player" && sameTile(target.position, p.me.position);
-}
-
 /**
  * The rp a healer player spams in a row: a follower that reached the player, which then sprays and may wander off
  * (user).
@@ -349,7 +345,7 @@ export function* rpOnTheWay(
         continue;
       }
       const tick = h.game.tick;
-      yield* feedUpTo(h, near.id, 1, until);
+      yield* feedUpTo(h, near.id, 1, { deadline: until });
       // a feed that can't start returns at once
       if (h.game.tick === tick) {
         yield* h.wait();
@@ -399,7 +395,7 @@ export function* spamToTheEnd(h: HealerApi, spam: Spam): ScriptSteps {
     }
     const tick = h.game.tick;
     // around runners, the target is picked again each tick, since a runner's way can hold its feed for long
-    const aroundRunners = () => feedAroundRunners(h, target.id, 1, { ...SPAM_GUARD, deadline: h.time + HALF_TICK });
+    const aroundRunners = () => feedAroundRunners(h, target.id, 1, { ...SPAM_GUARD, deadline: h.time + TICK });
     yield* spam.aroundRunners ? aroundRunners() : feedUpTo(h, target.id, 1);
     // a feed that can't start returns at once
     if (h.game.tick === tick) {

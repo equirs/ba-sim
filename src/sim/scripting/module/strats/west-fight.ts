@@ -3,16 +3,17 @@ import { tile } from "../core/tile";
 import { takeArrows } from "./attacking";
 import { combatCleared } from "./combat-npcs";
 import { fightCombatNpcs } from "./fight-loop";
-import { clawsBefore, darkBowLast, spawnedFrom, type FightPlan, type Loadout } from "./fighting";
+import { clawsBefore, darkBowLast, type FightPlan, type Loadout } from "./fighting";
+import { spawnedFrom } from "./combat-npcs";
 import { rpCalledBy, stopWhen } from "./rp-lures";
 import { SpecLures } from "./spec-lures";
 import { bowFor } from "./venator";
+import { waveTick } from "../core/time";
 
 const FIRST_CALL_END = 30.6;
 // the spawns of the second call
 const SECOND_CALL = 30.0;
 const THIRD_CALL = 60.0;
-const TICK = 0.6;
 // the rapid 3rd age bow's ticks between attacks
 const BOW_TICKS = 3;
 // the run-up's turn south, which reaches the west side soonest without the healer spawn's sight (recording)
@@ -128,7 +129,7 @@ export function* fightWest(
 
 // bows any npc in range on the way to the dark bow tile while the bow is ready again by the last spawn (user)
 function* bowBeforeDarkBow(a: PlayerApi, { darkBowTile, lastSpawn }: WestFight): ScriptSteps {
-  const spawn = Math.round(lastSpawn / TICK);
+  const spawn = waveTick(lastSpawn);
   yield* a.send(a.clicks.walk(darkBowTile));
   yield* fightCombatNpcs(a, {
     loadout: () => "bow",

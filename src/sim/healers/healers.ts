@@ -1,9 +1,9 @@
 import type { Game } from "../game";
 import type { Player } from "../player";
-import { waveStamp } from "../schedule";
 import type { HealerCounts } from "../waves";
 import { Healer } from "./healer";
 import { DEATH_ANIMATION_TICKS, deathAnimationTick } from "../npc-death";
+import { PenanceGroup } from "../penance-group";
 
 /** A food a healer ate, by the healer's spawn order and the call's index. */
 export interface HealerFood {
@@ -20,29 +20,15 @@ export interface PlayerSpray {
 }
 
 /** The wave's penance healers, with the spawn cap and the kill count. */
-export class Healers {
-  readonly counts: HealerCounts;
-  list: Healer[] = [];
-  alive = 0;
-  killed = 0;
-  /** The tick the last healer died. */
-  allDeadTick: number | null = null;
+export class Healers extends PenanceGroup<Healer, HealerCounts> {
   /** Every food the healers ate, in order. */
   readonly foods: HealerFood[] = [];
   /** Every spray on a player, in order. */
   readonly playerSprays: PlayerSpray[] = [];
-  private spawned = 0;
   private readonly deaths = new Map<number, number>();
 
-  /** How many have spawned so far, dead ones included. */
-  get out(): number {
-    return this.spawned;
-  }
-
   constructor(counts: HealerCounts) {
-    this.counts = counts;
-    // a wave with no healers has none left to kill
-    this.allDeadTick = counts.total === 0 ? 0 : null;
+    super(counts, { name: "Healers", color: "@mes_hl_gre@" });
   }
 
   /** Removes the healers whose death has finished, once every NPC has acted. */
@@ -52,7 +38,7 @@ export class Healers {
 
   /** Spawns a healer if the cap and the wave total allow it. */
   spawnIfRoom(game: Game): void {
-    if (this.alive >= this.counts.cap || this.killed + this.alive >= this.counts.total) {
+    if (!this.hasRoom()) {
       return;
     }
     this.spawned++;
@@ -75,16 +61,8 @@ export class Healers {
     if (!healer.deathCounted) {
       this.alive--;
     }
-    this.killed++;
-    game.penanceDied();
     this.deaths.set(healer.id, game.ticks);
-    if (this.killed >= this.counts.total && this.allDeadTick === null) {
-      this.allDeadTick = game.ticks;
-      game.announceDeaths(
-        (shownOn) =>
-          `All of the Penance @mes_hl_gre@Healers</col> have been killed! @mes_hl_gre@${waveStamp(shownOn)}</col>`,
-      );
-    }
+    this.countKill(game);
   }
 
   /** Returns the tick each healer died on in spawn order, with null for ones still alive or not yet spawned. */

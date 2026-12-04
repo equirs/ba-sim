@@ -1,10 +1,11 @@
 import type { AttackStyle, CombatNpcView, PlayerApi, ScriptSteps } from "../core/api";
 import { FIGHTER_CAVE } from "../tiles";
 import { guessOrder } from "./call-guess";
-import { spawnedFrom, switchTo, tagWithBow } from "./fighting";
+import { switchTo, tagWithBow } from "./fighting";
 import { heardStyle } from "./heard-calls";
+import { TICK } from "../core/time";
+import { livingSpawnedFrom } from "./combat-npcs";
 
-const TICK = 0.6;
 // the most ticks' run to beside the fighter spawn from which the player claw specs a fresh fighter without a lure
 const LURE_FROM_TICKS = 2;
 // how long past its usual time a lured fighter may spawn, e.g. after a stall, before the lure gives up
@@ -84,5 +85,5 @@ export class SpecLures {
 }
 
 function spawnedFighter(a: PlayerApi, spawnTime: number): CombatNpcView | undefined {
-  return a.game.combatNpcs.find((npc) => npc.kind === "fighter" && !npc.dying && spawnedFrom(npc, spawnTime));
+  return livingSpawnedFrom(a, "fighter", spawnTime);
 }

@@ -2,6 +2,7 @@ import {
   chebyshev,
   defenderScript,
   sameTile,
+  TICK,
   tile,
   type DefenderApi,
   type Food,
@@ -12,6 +13,7 @@ import {
 import {
   cannonReady,
   canShootRunner,
+  followsMe,
   hideFromHealerSpawn,
   PERFECT_STOCK_CLICK,
   runnerShotCalled,
@@ -62,7 +64,6 @@ const FORTY_TWO_SECOND_ID = 5;
 const LAST_STEP_OUT = 48.0;
 // a later step off the north food can't finish the relure before the 42 spawns
 const RELURE_CLICK = 37.8;
-const TICK = 0.6;
 // puts the defender 1e of the trap as the 42 spawns
 const LATE_STEP_TO_TRAP = 41.4;
 // brings the 42 to its body block spot
@@ -166,12 +167,12 @@ function* waitAndRepairNorth(d: DefenderApi, firstCall: Food): ScriptSteps {
 // a human healer clicks the 42 after arriving, so their arrival is too early
 // if no 42, then it doesn't matter, just step out.
 function fortyTwoIsBlocked(d: DefenderApi): boolean {
-  const healer = d.game.healers.find(({ id }) => id === FORTY_TWO_SECOND_ID);
+  const healer = d.game.healer(FORTY_TWO_SECOND_ID);
   if (healer === undefined) {
     return true;
   }
   const onBlock = d.game.players("healer").some(({ position }) => sameTile(position, HEALER_BLOCK));
-  const chasing = healer.target?.kind === "player" && sameTile(healer.target.position, d.me.position);
+  const chasing = followsMe(d, healer);
   return onBlock && healer.foodsEaten > 0 && (!chasing || sameTile(healer.position, BLOCKED_SPOT));
 }
 

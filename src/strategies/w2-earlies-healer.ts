@@ -1,9 +1,20 @@
-import { chebyshev, healerScript, tile, type HealerApi, type HealerView, type ScriptSteps, type Tile } from "ba-sim";
+import {
+  chebyshev,
+  healerScript,
+  TICK,
+  tile,
+  waveTick,
+  type HealerApi,
+  type HealerView,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
 import {
   callForceOnRunnerHeal,
   feedAroundRunners,
   feedUpTo,
   landAtOrAfter,
+  livingHealer,
   outlivesPoison,
   stopWhen,
   waitForChattedEgg,
@@ -30,8 +41,8 @@ const EIGHTEEN_SECOND = 3;
 // The healers should die by 30.0, before they can heal runners hit by greens, and must die by the 36.0 end check.
 // Ticks of the last deaths that make each, with a poison hit to spare, since a health bar reads low.
 const POISON_INTERVAL = 5;
-const NO_HEALING_BY = Math.round(30.0 / 0.6) - POISON_INTERVAL;
-const END_BY = Math.round(36.0 / 0.6) - 1 - POISON_INTERVAL;
+const NO_HEALING_BY = waveTick(30.0) - POISON_INTERVAL;
+const END_BY = waveTick(36.0) - 1 - POISON_INTERVAL;
 // Runners whose way the healer player may walk into, by spawn order: always, or only while feeding the 18s. The 24s
 // runner's way doesn't matter once the block stops its first move east (user).
 type Bump = "always" | "feeding the 18s";
@@ -50,7 +61,6 @@ const FAR_FROM_RUNNERS = 8;
 // the 24s runner's first movement
 const FIRST_MOVEMENT = 27.0;
 const EIGHTEEN_SPAWN = 18.0;
-const TICK = 0.6;
 
 // the last click on a healer that still runs the player to the tile by the time. A spare tick covers the click
 // carrying the player 2 tiles further away.
@@ -75,10 +85,6 @@ function* twoTwoFour(h: HealerApi): ScriptSteps {
   yield* h.waitUntilTime(18.0);
   yield* feedUpTo(h, 3, 4);
   yield* h.walkTo(tile(44, 45));
-}
-
-function livingHealer(h: HealerApi, healerId: number): HealerView | undefined {
-  return h.game.healers.find(({ id, dying }) => id === healerId && !dying);
 }
 
 function farFromRunners(h: HealerApi, healer: HealerView): boolean {
@@ -167,8 +173,8 @@ function* greenCode(h: HealerApi): ScriptSteps {
   };
   yield* h.waitUntil(() => !headingEast());
   // the rest of the 18s's 4 and the 6s's 2, only while they still need them
-  yield* feedUpTo(h, EIGHTEEN_SECOND, 4 - eaten, whileNeeded(h, EIGHTEEN_SECOND, Infinity));
-  yield* feedUpTo(h, SIX_SECOND, 1 - sixSecondFed, whileNeeded(h, SIX_SECOND, Infinity));
+  yield* feedUpTo(h, EIGHTEEN_SECOND, 4 - eaten, { deadline: whileNeeded(h, EIGHTEEN_SECOND, Infinity) });
+  yield* feedUpTo(h, SIX_SECOND, 1 - sixSecondFed, { deadline: whileNeeded(h, SIX_SECOND, Infinity) });
   yield* spareFoods(h);
 }
 
@@ -181,7 +187,7 @@ function* spareFoods(h: HealerApi): ScriptSteps {
       .sort((a, b) => chebyshev(a.position, h.me.position) - chebyshev(b.position, h.me.position));
   while (h.time < NO_SPARE_AFTER && h.me.count(h.heard!) > 0 && needing().length > 0) {
     const { id } = needing()[0]!;
-    yield* feedUpTo(h, id, 1, whileNeeded(h, id, NO_SPARE_AFTER));
+    yield* feedUpTo(h, id, 1, { deadline: whileNeeded(h, id, NO_SPARE_AFTER) });
   }
 }
 

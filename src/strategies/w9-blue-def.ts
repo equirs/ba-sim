@@ -10,10 +10,11 @@ import {
 } from "ba-sim";
 import {
   badBlue,
-  OPEN_LAUNCHER_AT,
+  followsMe,
   hideFromHealerSpawn,
   holdsUpHealer,
   holdTheStand,
+  OPEN_LAUNCHER_AT,
   PERFECT_STOCK_CLICK,
   shootDuringCapes,
   toTheLauncherStand,
@@ -107,8 +108,7 @@ const HEALER_LOOKAHEAD = 3;
  * healers lured onto it don't count, since their poison mostly kills them on time.
  */
 function* waitForRps(d: DefenderApi): ScriptSteps {
-  const onMe = ({ dying, zombie, target }: HealerView) =>
-    !dying && !zombie && target?.kind === "player" && sameTile(target.position, d.me.position);
+  const onMe = (healer: HealerView) => !healer.dying && !healer.zombie && followsMe(d, healer);
   const rpOnMe = () => d.game.healers.some((healer) => RPS.includes(healer.id) && onMe(healer));
   const rpsLeft = () => d.game.healers.some(({ id, dying }) => RPS.includes(id) && !dying);
   while (!rpOnMe() && rpsLeft()) {

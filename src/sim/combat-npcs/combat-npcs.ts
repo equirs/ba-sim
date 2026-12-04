@@ -1,23 +1,16 @@
 import { FIGHTER_SPAWN, RANGER_SPAWN } from "../arena-layout";
 import type { Game } from "../game";
-import { waveStamp } from "../schedule";
 import type { Tile } from "../tile";
 import { fighterCounts, rangerCounts, type CombatCounts } from "../waves";
 import { CombatNpc, type CombatKind } from "./combat-npc";
 import { deathAnimationTick } from "../npc-death";
+import { PenanceGroup } from "../penance-group";
 
 // fighters and rangers start their death animations as healers do, since their moves aren't logged yet
 const NAMES: Record<CombatKind, string> = { fighter: "Fighters", ranger: "Rangers" };
 
 /** The wave's fighters or rangers, with the spawn cap and the kill count. */
-export class CombatNpcs {
-  list: CombatNpc[] = [];
-  alive = 0;
-  killed = 0;
-  /** The tick the last npc counted as dead. */
-  allDeadTick: number | null;
-  private spawned = 0;
-
+export class CombatNpcs extends PenanceGroup<CombatNpc, CombatCounts> {
   /** Returns how many npcs are still to spawn. */
   get unspawned(): number {
     return this.counts.total - this.spawned;
@@ -25,16 +18,15 @@ export class CombatNpcs {
 
   constructor(
     readonly kind: CombatKind,
-    readonly counts: CombatCounts,
+    counts: CombatCounts,
     private readonly spawnTile: Tile,
   ) {
-    // a wave with none has none left to kill
-    this.allDeadTick = counts.total === 0 ? 0 : null;
+    super(counts, { name: NAMES[kind], color: "@mes_hl_red@" });
   }
 
   /** Spawns an npc if the cap and the wave total allow it. */
   spawnIfRoom(game: Game): void {
-    if (this.alive < this.counts.cap && this.killed + this.alive < this.counts.total) {
+    if (this.hasRoom()) {
       this.spawned++;
       this.list.push(
         new CombatNpc(this.kind, this.spawned, {
@@ -78,16 +70,7 @@ export class CombatNpcs {
 
   private markDead(game: Game): void {
     this.alive--;
-    this.killed++;
-    game.penanceDied();
-    if (this.killed >= this.counts.total) {
-      this.allDeadTick = game.ticks;
-      const name = NAMES[this.kind];
-      game.announceDeaths(
-        (shownOn) =>
-          `All of the Penance @mes_hl_red@${name}</col> have been killed! @mes_hl_red@${waveStamp(shownOn)}</col>`,
-      );
-    }
+    this.countKill(game);
   }
 }
 

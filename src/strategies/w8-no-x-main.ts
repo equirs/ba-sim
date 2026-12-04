@@ -1,10 +1,11 @@
-import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { chebyshev, teammateScript, tile, waveTick, type PlayerApi, type ScriptSteps } from "ba-sim";
 import { EAST_TRAP } from "ba-sim/tiles";
 import {
   fightWestThenDarkBow,
   guaranteedInterface,
   hasDied,
   holdWaveEndCheck,
+  livingHealer,
   spawnedFrom,
   type WestFight,
 } from "ba-sim/strats";
@@ -40,7 +41,6 @@ type Cape = "woodcutting-cape" | "cooking-cape" | "achievement-cape";
 const ON_TIME_CAPE: Cape = "woodcutting-cape";
 const LATE_CAPE: Cape = "cooking-cape";
 const SIXTY_SPAWN = 60.0;
-const TICK = 0.6;
 const THIRTY = 5;
 const THIRTY_SIX = 6;
 // where the defender lures the 30s and 36s, east of the cannon and in its cubby (user)
@@ -70,7 +70,7 @@ export default teammateScript({
     yield* m.send(...m.clicks.wield(ON_TIME_CAPE));
     yield* m.waitUntilTime(STEP_TO_SIXTY_WAIT);
     yield* m.walkTo(SIXTY_WAIT);
-    yield* m.waitUntil(() => m.game.healers.some(({ id }) => id === SIXTY_HEALER), Infinity);
+    yield* m.waitUntil(() => m.game.healer(SIXTY_HEALER) !== undefined, Infinity);
     yield* m.startWalking(STALL_TILE);
     yield* cape(m, capeFor(m));
     yield* holdWaveEndCheck(m);
@@ -79,7 +79,7 @@ export default teammateScript({
 
 // whether the healer is dead, lured east of the cannon, or wandering close to the trap (user)
 function wellPlaced(m: PlayerApi, healerId: number): boolean {
-  const healer = m.game.healers.find(({ id, dying }) => id === healerId && !dying);
+  const healer = livingHealer(m, healerId);
   if (healer === undefined) {
     return hasDied(m, healerId);
   }
@@ -94,8 +94,8 @@ function wellPlaced(m: PlayerApi, healerId: number): boolean {
  * lured onto the main, else a longer cape (user).
  */
 function capeFor(m: PlayerApi): Cape {
-  const sixty = m.game.healers.find(({ id }) => id === SIXTY_HEALER);
-  const onTime = sixty?.spawnedOn === Math.round(SIXTY_SPAWN / TICK);
+  const sixty = m.game.healer(SIXTY_HEALER);
+  const onTime = sixty?.spawnedOn === waveTick(SIXTY_SPAWN);
   const onMe = sixty?.target?.kind === "player" && chebyshev(sixty.target.position, m.me.position) <= 1;
   const placed = wellPlaced(m, THIRTY) && wellPlaced(m, THIRTY_SIX);
   const cape = onTime && onMe && placed ? ON_TIME_CAPE : LATE_CAPE;

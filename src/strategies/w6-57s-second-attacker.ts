@@ -1,6 +1,7 @@
 import {
   chebyshev,
   teammateScript,
+  TICK,
   tile,
   type CombatNpcView,
   type PlayerApi,
@@ -15,6 +16,7 @@ import {
   guessOrder,
   heardStyle,
   livingCombatNpc,
+  livingSpawnedFrom,
   shootDuringStall,
   spawnedFrom,
   switchTo,
@@ -36,7 +38,6 @@ const THIRTY_SECOND = 30.0;
 // an attack clicked at 30.0 answers the old call or the new one by PID, so the 2a guesses a tick later (user)
 const SECOND_GUESS = 30.6;
 const LAST_SPAWN = 42.0;
-const TICK = 0.6;
 // 1 east of the ranger spawn, where the 2a specs the 42s ranger and leaves straight for the cannon (user), reached by
 // its spawn
 const EAST_OF_RANGER_SPAWN = tile(19, 45);
@@ -58,7 +59,7 @@ const specced = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc
 
 // the living ranger that spawned at 42.0
 function lastRanger(a: PlayerApi): CombatNpcView | undefined {
-  return a.game.combatNpcs.find((npc) => npc.kind === "ranger" && !npc.dying && spawnedFrom(npc, LAST_SPAWN));
+  return livingSpawnedFrom(a, "ranger", LAST_SPAWN);
 }
 
 function nothingLeftToKill(a: PlayerApi): boolean {
@@ -79,7 +80,7 @@ function nearTheMain(a: PlayerApi): CombatNpcView | undefined {
 // whether the npc is alive, still close enough to the main to keep at it, and no other is clearly closer to them
 function stillOnTheMain(a: PlayerApi, { kind, id }: CombatNpcView): boolean {
   const main = a.game.players("attacker").find(({ name }) => name === "main attacker");
-  const npc = a.game.combatNpcs.find((other) => other.kind === kind && other.id === id && !other.dying);
+  const npc = livingCombatNpc(a, kind, id);
   if (main === undefined || npc === undefined) {
     return false;
   }
@@ -132,7 +133,7 @@ function* fightAndProtect(a: PlayerApi, plan: FightPlan, done: () => boolean): S
 }
 
 function thirtySecond(a: PlayerApi, kind: "fighter" | "ranger"): CombatNpcView | undefined {
-  return a.game.combatNpcs.find((npc) => npc.kind === kind && !npc.dying && spawnedFrom(npc, THIRTY_SECOND));
+  return livingSpawnedFrom(a, kind, THIRTY_SECOND);
 }
 
 // rangers first, back beside their spawn between bow attacks, and the melee switch for the specs

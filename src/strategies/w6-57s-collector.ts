@@ -1,5 +1,14 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { clickLandsInStall, hearEgg, heardEgg, loadedEgg, shootDuringStall, waitForHealerOut } from "ba-sim/strats";
+import { sameTile, teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import {
+  clickLandsInStall,
+  heardEgg,
+  hearEgg,
+  loadedEgg,
+  nearestEgg,
+  pickupLandsOn,
+  shootDuringStall,
+  waitForHealerOut,
+} from "ba-sim/strats";
 import { EAST_HOPPER, EAST_LAUNCHER, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
 
 const EAST_WALL = tile(47, 34);
@@ -22,30 +31,9 @@ const TO_THE_LURE_TICKS = 5;
 const TO_THE_LAUNCHER_TICKS = 9;
 const SEARCH_RADIUS = 4;
 
+// an egg tile that doesn't mean phasing the defender, 1 north-west of the trap: not on their tile or past it
 function clearOfDefender(spot: Tile): boolean {
-  return spot.x >= NORTH_WEST_OF_TRAP.x && !(spot.x === NORTH_WEST_OF_TRAP.x && spot.y === NORTH_WEST_OF_TRAP.y);
-}
-
-// Returns the nearest called egg that doesn't mean phasing the defender, 1 north-west of the trap: not on their tile or past it.
-function nearestCalledEgg(c: PlayerApi): Tile | undefined {
-  const { x, y } = c.me.position;
-  const spots: Tile[] = [];
-  for (let dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
-    for (let dy = -SEARCH_RADIUS; dy <= SEARCH_RADIUS; dy++) {
-      const spot = tile(x + dx, y + dy);
-      if (clearOfDefender(spot) && c.game.groundAt(spot).some(({ kind }) => kind === heardEgg(c))) {
-        spots.push(spot);
-      }
-    }
-  }
-  const distance = (spot: Tile) => Math.max(Math.abs(spot.x - x), Math.abs(spot.y - y));
-  return spots.sort((p, q) => distance(p) - distance(q))[0];
-}
-
-// the tick a pickup clicked now lands, a tick after the player arrives at 2 tiles a tick
-function pickupLandsOn(c: PlayerApi, spot: Tile): number {
-  const { x, y } = c.me.position;
-  return c.game.tick + Math.ceil(Math.max(Math.abs(spot.x - x), Math.abs(spot.y - y)) / 2) + 1;
+  return spot.x >= NORTH_WEST_OF_TRAP.x && !sameTile(spot, NORTH_WEST_OF_TRAP);
 }
 
 // Blue eggs don't help this strat, so a blue first call waits for the next call, which then holds until the collector must
@@ -56,7 +44,7 @@ function* grabEggs(c: PlayerApi): ScriptSteps {
   const lastLanding = blueFirst ? LAST_LANDING_AFTER_BLUE : LAST_LANDING_ON_THE_HELD_CALL;
   yield* c.waitUntilTime(blueFirst ? CALL_CHANGE : STEP_OUT);
   while (c.me.bagEggs < WANTED_EGGS && c.game.tick < lastLanding) {
-    const spot = nearestCalledEgg(c);
+    const spot = nearestEgg(c, heardEgg(c), { radius: SEARCH_RADIUS, allowed: clearOfDefender });
     if (spot === undefined) {
       yield* c.wait();
     } else if (pickupLandsOn(c, spot) > lastLanding) {

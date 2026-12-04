@@ -1,4 +1,4 @@
-import { chebyshev, healerScript, tile, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
+import { chebyshev, healerScript, TICK, tile, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
 import {
   destroyOtherFood,
   feedWithOneClick,
@@ -17,7 +17,6 @@ const AWAIT_SIX_SECOND = tile(46, 38);
 const SPAWN_APPROACH = tile(45, 41);
 // passes (36, 26) at 42.0, for the click on the 36s
 const NORTH_ALONG_THE_LANE = tile(36, 39);
-const TICK = 0.6;
 
 const SIX_SECOND = 1;
 const TWELVE_SECOND = 2;
@@ -61,21 +60,18 @@ function* stockFirstCall(h: HealerApi): ScriptSteps<PoisonFood> {
 // Food on the 6s and 12s kills them by 36.0 and 42.0, which brings out the 36s and 42s on time, so these come before the
 // rest of the 18s's and 24s's.
 function* feedSixAndTwelve(h: HealerApi, leaveBy: () => number): ScriptSteps {
-  yield* feedWithOneClick(h, SIX_SECOND, SIX_SECOND_FOODS - foodsEaten(h, SIX_SECOND), leaveBy);
-  yield* feedWithOneClick(h, TWELVE_SECOND, TWELVE_SECOND_FOODS - foodsEaten(h, TWELVE_SECOND), leaveBy);
+  yield* feedWithOneClick(h, SIX_SECOND, SIX_SECOND_FOODS - foodsEaten(h, SIX_SECOND), { deadline: leaveBy });
+  yield* feedWithOneClick(h, TWELVE_SECOND, TWELVE_SECOND_FOODS - foodsEaten(h, TWELVE_SECOND), { deadline: leaveBy });
 }
 
 // a first food lands in its window, then the last food at or after 21.0
 function* feedEighteenSecond(h: HealerApi): ScriptSteps {
   const leaveForTwentyFour = soonest(() => leaveForFreshSpawn(h, TWENTY_FOUR_SECOND, TWENTY_FOUR_SECOND_SPAWN));
-  yield* feedWithOneClick(h, EIGHTEEN_SECOND, 1, lastFreshSpawnClick(EIGHTEEN_SECOND_SPAWN));
+  yield* feedWithOneClick(h, EIGHTEEN_SECOND, 1, { deadline: lastFreshSpawnClick(EIGHTEEN_SECOND_SPAWN) });
   yield* h.waitUntilTime(20.4);
-  yield* feedWithOneClick(
-    h,
-    EIGHTEEN_SECOND,
-    EIGHTEEN_SECOND_FOODS - foodsEaten(h, EIGHTEEN_SECOND),
-    leaveForTwentyFour,
-  );
+  yield* feedWithOneClick(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS - foodsEaten(h, EIGHTEEN_SECOND), {
+    deadline: leaveForTwentyFour,
+  });
   yield* feedSixAndTwelve(h, leaveForTwentyFour);
   yield* h.send(h.clicks.walk(SPAWN_APPROACH));
 }
@@ -84,9 +80,11 @@ function* feedEighteenSecond(h: HealerApi): ScriptSteps {
 function* feedTwentyFourSecond(h: HealerApi): ScriptSteps {
   const leaveBy = () => leaveForRestockBy(h);
   yield* h.waitUntilTime(25.2);
-  yield* feedWithOneClick(h, TWENTY_FOUR_SECOND, TWENTY_FOUR_SECOND_FOODS, leaveBy);
+  yield* feedWithOneClick(h, TWENTY_FOUR_SECOND, TWENTY_FOUR_SECOND_FOODS, { deadline: leaveBy });
   yield* feedSixAndTwelve(h, leaveBy);
-  yield* feedWithOneClick(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS - foodsEaten(h, EIGHTEEN_SECOND), leaveBy);
+  yield* feedWithOneClick(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS - foodsEaten(h, EIGHTEEN_SECOND), {
+    deadline: leaveBy,
+  });
 }
 
 function* feedFirstCall(h: HealerApi): ScriptSteps {
@@ -95,9 +93,13 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
     () => leaveForFreshSpawn(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_SPAWN) + SPAWN_WALKS_UP,
   );
   yield* h.waitUntilTime(10.8);
-  yield* feedWithOneClick(h, SIX_SECOND, 3, 13.2);
-  yield* feedWithOneClick(h, TWELVE_SECOND, TWELVE_SECOND_FOODS, () => Math.min(16.8, leaveForEighteen()));
-  yield* feedWithOneClick(h, SIX_SECOND, 5 - foodsEaten(h, SIX_SECOND), () => Math.min(18.6, leaveForEighteen()));
+  yield* feedWithOneClick(h, SIX_SECOND, 3, { deadline: 13.2 });
+  yield* feedWithOneClick(h, TWELVE_SECOND, TWELVE_SECOND_FOODS, {
+    deadline: () => Math.min(16.8, leaveForEighteen()),
+  });
+  yield* feedWithOneClick(h, SIX_SECOND, 5 - foodsEaten(h, SIX_SECOND), {
+    deadline: () => Math.min(18.6, leaveForEighteen()),
+  });
   yield* h.send(h.clicks.walk(SPAWN_APPROACH));
   yield* feedEighteenSecond(h);
   yield* feedTwentyFourSecond(h);
@@ -139,7 +141,7 @@ function* restock(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
 }
 
 function fortyTwoArrivesNextTick(h: HealerApi): boolean {
-  const healer = h.game.healers.find(({ id }) => id === FORTY_TWO_SECOND);
+  const healer = h.game.healer(FORTY_TWO_SECOND);
   const { x, y } = h.me.position;
   return healer !== undefined && Math.abs(healer.nextPosition.x - x) + Math.abs(healer.nextPosition.y - y) === 1;
 }
@@ -153,10 +155,12 @@ function thirtySixFoods(h: HealerApi): number {
 // A first food on the 42s as the main brings it up to the player starts its poison early, and each is in reach from the
 // same tile. Eggs and poison finish the 36s after its last food, so the rest go on the 42s.
 function* spamLastHealers(h: HealerApi): ScriptSteps {
-  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, thirtySixFoods(h), () => (fortyTwoArrivesNextTick(h) ? 0 : Infinity));
-  yield* feedWithOneClick(h, FORTY_TWO_SECOND, 1, Infinity);
-  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, thirtySixFoods(h) - foodsEaten(h, THIRTY_SIX_SECOND), Infinity);
-  yield* feedWithOneClick(h, FORTY_TWO_SECOND, Infinity, Infinity);
+  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, thirtySixFoods(h), {
+    deadline: () => (fortyTwoArrivesNextTick(h) ? 0 : Infinity),
+  });
+  yield* feedWithOneClick(h, FORTY_TWO_SECOND, 1);
+  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, thirtySixFoods(h) - foodsEaten(h, THIRTY_SIX_SECOND));
+  yield* feedWithOneClick(h, FORTY_TWO_SECOND, Infinity);
 }
 
 /**

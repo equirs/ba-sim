@@ -4,7 +4,8 @@ import { tile } from "../core/tile";
 import { lastFreshSpawnClick, leaveForFreshSpawn, soonest } from "./spawn-timing";
 
 function playerAt(position: Tile, healers: { id: number; position: Tile }[] = []): PlayerApi {
-  return { me: { position }, game: { healers } } as unknown as PlayerApi;
+  const healer = (id: number) => healers.find((other) => other.id === id);
+  return { me: { position }, game: { healers, healer } } as unknown as PlayerApi;
 }
 
 describe("fresh spawn timing", () => {

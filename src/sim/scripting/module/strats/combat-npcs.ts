@@ -1,8 +1,24 @@
 import type { CombatNpcView, PlayerApi } from "../core/api";
+import { waveTick } from "../core/time";
 
 /** Returns the spawned combat npc of the kind with the spawn order, if it is still alive. */
 export function livingCombatNpc(a: PlayerApi, kind: "fighter" | "ranger", id: number): CombatNpcView | undefined {
   return a.game.combatNpcs.find((npc) => npc.kind === kind && npc.id === id && !npc.dying);
+}
+
+/** Returns whether the npc spawned at the time or later, e.g. the 24s fighter or one held back by the cap. */
+export function spawnedFrom({ spawnedOn }: { readonly spawnedOn: number }, time: number): boolean {
+  return spawnedOn >= waveTick(time);
+}
+
+/** Returns whether the npc spawned at the time, e.g. a claw specced spawn. */
+export function spawnedAt({ spawnedOn }: { readonly spawnedOn: number }, time: number): boolean {
+  return spawnedOn === waveTick(time);
+}
+
+/** Returns the living npc of the kind that spawned at the time or later, e.g. the 30s ranger. */
+export function livingSpawnedFrom(a: PlayerApi, kind: "fighter" | "ranger", time: number): CombatNpcView | undefined {
+  return a.game.combatNpcs.find((npc) => npc.kind === kind && !npc.dying && spawnedFrom(npc, time));
 }
 
 /** Returns whether every fighter and ranger left is dying in view, so none is left to fight. */

@@ -284,7 +284,7 @@ export class Game {
       if (seat === scroller) {
         this.runWaveEvents();
       }
-      takePlayerTurn(this, seat.player, commands.get(seat)!);
+      takePlayerTurn(this, seat, commands.get(seat)!);
     }
     this.participants.forEach(({ player }) => player.settleFacing());
     this.updateNpcViews();

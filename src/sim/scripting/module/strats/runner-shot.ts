@@ -1,5 +1,7 @@
 import type { PlayerApi, RunnerView, Tile } from "../core/api";
 import { chebyshev } from "../core/tile";
+import { TICK } from "../core/time";
+import { chatCalls } from "./chat-calls";
 
 // the launcher's reach
 const CANNON_RANGE = 15;
@@ -12,8 +14,8 @@ const RUNNER_CALL = /^shoot runner at (\d+(?:\.\d)?)$/i;
  * Returns the click time of the defender's "shoot runner" call, for a stray runner the trap won't kill in time, or null
  * without one. The call goes in public chat, which a shooter with the launcher open still sees overhead.
  */
-export function runnerShotTime({ chatMessages }: PlayerApi): number | null {
-  const call = chatMessages.find(({ role, text }) => role === "defender" && RUNNER_CALL.test(text));
+export function runnerShotTime(p: PlayerApi): number | null {
+  const [call] = chatCalls(p, RUNNER_CALL, { role: "defender" });
   return call === undefined ? null : Number(RUNNER_CALL.exec(call.text)![1]);
 }
 
@@ -30,7 +32,6 @@ export function runnerTarget(p: PlayerApi, launcher: Tile): RunnerView | null {
   return targets.sort((a, b) => reach(a) - reach(b))[0] ?? null;
 }
 
-const TICK = 0.6;
 const CYCLE_TICKS = 10;
 // the movement count a runner searches with on each cycle tick
 const SEARCH_COUNTS: Partial<Record<number, number>> = { 2: 2, 3: 3, 4: 1, 5: 2, 6: 3 };

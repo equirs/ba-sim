@@ -1,8 +1,17 @@
-import { chebyshev, healerScript, tile, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
+import {
+  chebyshev,
+  healerScript,
+  TICK,
+  tile,
+  waveTick,
+  type HealerApi,
+  type PoisonFood,
+  type ScriptSteps,
+} from "ba-sim";
 import {
   deathAfter,
   feedAroundRunners,
-  healersOut,
+  livingHealer,
   walkOffRunnerPaths,
   type Deadline,
   type RunnerGuard,
@@ -25,8 +34,7 @@ const LAST_ARRIVAL = 29.4;
 const FIRST_CALL_ENDS = 30.0;
 const THIRTY_SECOND = 4;
 const EIGHTEEN_SECOND = 3;
-const TICK = 0.6;
-const WAVE_END = Math.round(42.0 / TICK);
+const WAVE_END = waveTick(42.0);
 
 // an east first runner passes without the healer needing to step aside, so feeding the 12s goes on (user)
 const SOLO_GUARD: RunnerGuard = { ignore: ({ id, freeMovements }) => id === 1 && freeMovements[0] === "east" };
@@ -73,17 +81,17 @@ export default healerScript({
     // whether it lures onto the defender or onto the collector nearby (user). The 12s comes first, since it must die
     // by 30.0 for the 30s spawn; any 12s food left at 18.0 waits until after the 18s's (user).
     yield* feed(2, FIRST_CALL[1], EIGHTEEN_SECOND_SPAWN);
-    const ticksToSpawn = Math.round((EIGHTEEN_SECOND_SPAWN - h.time) / TICK);
+    const ticksToSpawn = waveTick(EIGHTEEN_SECOND_SPAWN - h.time);
     // the solo defender's runners come by that tile, and its strat needs them unbumped
     if (ticksToSpawn > 0 && team) {
       yield* walkOffRunnerPaths(h, BY_HEALER_SPAWN, ticksToSpawn, guard);
     }
     // what each healer still needs by what it ate, since a feed under way when one stops can land a tick later
     const due = (id: number) => {
-      const healer = h.game.healers.find((other) => other.id === id);
+      const healer = h.game.healer(id);
       if (healer === undefined) {
         // one not out yet needs all its food, and one gone needs none
-        return id > healersOut(h) ? FIRST_CALL[id - 1]! : 0;
+        return id > h.game.healersOut ? FIRST_CALL[id - 1]! : 0;
       }
       return healer.dying ? 0 : Math.max(0, FIRST_CALL[id - 1]! - healer.foodsEaten);
     };
@@ -109,7 +117,7 @@ export default healerScript({
     }
     yield* walkOffRunnerPaths(h, BY_HEALER_SPAWN, undefined, guard);
     yield* h.waitUntilTime(THIRTY_SECOND_SPAWN);
-    yield* h.waitUntil(() => h.game.healers.some(({ id }) => id === THIRTY_SECOND), Infinity);
+    yield* h.waitUntil(() => h.game.healer(THIRTY_SECOND) !== undefined, Infinity);
     const secondCall = yield* feedThirtySecond(h, firstCall, shielding, guard);
     for (const { id } of h.game.healers) {
       while (outlivesWaveEnd(h, id, secondCall())) {
@@ -181,11 +189,11 @@ function collectorBlocks(h: HealerApi): boolean {
 }
 
 function foodsEaten(h: HealerApi, healerId: number): number {
-  return h.game.healers.find(({ id }) => id === healerId)?.foodsEaten ?? 0;
+  return h.game.healer(healerId)?.foodsEaten ?? 0;
 }
 
 // a healer whose foods came late outlives the 42.0 end
 function outlivesWaveEnd(h: HealerApi, healerId: number, call: PoisonFood): boolean {
-  const healer = h.game.healers.find(({ id, dying }) => id === healerId && !dying);
+  const healer = livingHealer(h, healerId);
   return healer !== undefined && h.me.count(call) > 0 && deathAfter(healer, 0, h.game.tick) > WAVE_END;
 }

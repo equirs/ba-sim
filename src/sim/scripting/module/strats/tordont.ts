@@ -3,6 +3,7 @@ import { hideFromHealerSpawn } from "./spawn-timing";
 import { PERFECT_STOCK_CLICK } from "./mid-start";
 import { sameTile, tile } from "../core/tile";
 import { NORTH_WEST_OF_TRAP } from "../tiles";
+import { luredOntoRole } from "./healer-targets";
 
 // the loop the wave 10 Tordont strats stack runners up in, eating back and forth between its west and east food
 const LOOP_ENTRY = tile(39, 41);
@@ -82,13 +83,5 @@ const FIRST_RESERVE = 5;
  * ```
  */
 export function reserveFollows(p: PlayerApi, role: Role): boolean {
-  const player = p.game.players(role)[0]?.position;
-  return p.game.healers.some(
-    ({ id, dying, target }) =>
-      id >= FIRST_RESERVE &&
-      !dying &&
-      target?.kind === "player" &&
-      player !== undefined &&
-      sameTile(target.position, player),
-  );
+  return p.game.healers.some((healer) => healer.id >= FIRST_RESERVE && !healer.dying && luredOntoRole(p, healer, role));
 }

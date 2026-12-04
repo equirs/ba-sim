@@ -1,14 +1,26 @@
-import { teammateScript, tile, type AttackStyle, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import {
+  chebyshev,
+  teammateScript,
+  TICK,
+  tile,
+  type AttackStyle,
+  type CombatNpcView,
+  type PlayerApi,
+  type ScriptSteps,
+} from "ba-sim";
 import {
   defenderLateToWestCannon,
   fightCombatNpcs,
   fightOne,
   guessOrder,
+  heardChat,
   hearStyle,
+  livingCombatNpc,
+  meleeThenBlowpipe,
   readCallFromGuesses,
+  spawnedAt,
   styleReader,
   swingsOffCallChange,
-  meleeThenBlowpipe,
   switchTo,
   tag,
   waitForEggToTell,
@@ -17,7 +29,6 @@ import { RUN_UP_WEST_START, WEST_MOVEMENT_END } from "ba-sim/tiles";
 
 // south of the fighter spawn, where a claw swing reaches a fighter on its spawn tick
 const SPAWN_SIDE = tile(24, 46);
-const TICK = 0.6;
 // fighter spawn checks come every 10 ticks, and wave 3 has 5 fighters
 const SPAWN_EVERY = 10;
 const FIGHTERS = 5;
@@ -35,10 +46,7 @@ const END_CHECK = 42.0;
 // ticks the swing at a fresh fighter may take to go off before the main steps aside anyway
 const SWING_WAIT = 3;
 
-const spawnedAt = (seconds: number) => (npc: { spawnedOn: number }) => npc.spawnedOn === Math.round(seconds / TICK);
-const isSpecced = (npc: CombatNpcView) => npc.kind === "fighter" && SPECCED_SPAWNS.some((at) => spawnedAt(at)(npc));
-const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
-  Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+const isSpecced = (npc: CombatNpcView) => npc.kind === "fighter" && SPECCED_SPAWNS.some((at) => spawnedAt(npc, at));
 
 /** What the main knows of the fighters: which it hit and how many spawned. */
 interface Fighters {
@@ -51,7 +59,7 @@ function livingFighters(m: PlayerApi): CombatNpcView[] {
 }
 
 function nearest(m: PlayerApi, npcs: CombatNpcView[]): CombatNpcView | undefined {
-  return [...npcs].sort((p, q) => distance(p.position, m.me.position) - distance(q.position, m.me.position))[0];
+  return [...npcs].sort((p, q) => chebyshev(p.position, m.me.position) - chebyshev(q.position, m.me.position))[0];
 }
 
 function unhit(m: PlayerApi, fighters: Fighters): CombatNpcView | undefined {
@@ -67,7 +75,7 @@ function waitsForSpawn(m: PlayerApi, fighters: Fighters): boolean {
     return false;
   }
   const spawnTick = (Math.floor(m.tick / SPAWN_EVERY) + 1) * SPAWN_EVERY;
-  const run = Math.ceil(distance(m.me.position, SPAWN_SIDE) / 2) + 1;
+  const run = Math.ceil(chebyshev(m.me.position, SPAWN_SIDE) / 2) + 1;
   return spawnTick - m.tick <= run;
 }
 
@@ -84,7 +92,7 @@ function* stepAside(m: PlayerApi): ScriptSteps {
 function* tagSixes(m: PlayerApi, npc: CombatNpcView, fighters: Fighters): ScriptSteps {
   fighters.hit.add(npc.id);
   yield* tag(m, npc);
-  if (distance(m.me.position, npc.position) <= 2) {
+  if (chebyshev(m.me.position, npc.position) <= 2) {
     yield* stepAside(m);
   }
 }
@@ -130,7 +138,7 @@ function* fightFighters(m: PlayerApi, fighters: Fighters, done: () => boolean, c
       return;
     }
     if (target === undefined || waitsForSpawn(m, fighters)) {
-      const there = distance(m.me.position, SPAWN_SIDE) === 0;
+      const there = chebyshev(m.me.position, SPAWN_SIDE) === 0;
       yield* there && m.me.idle ? m.wait() : m.send(m.clicks.walk(SPAWN_SIDE));
       continue;
     }
@@ -146,7 +154,7 @@ function* fightFighters(m: PlayerApi, fighters: Fighters, done: () => boolean, c
 function* helpWithSixesRanger(m: PlayerApi, fighters: Fighters, call: () => AttackStyle): ScriptSteps {
   const sixesDead = () => fighters.spawned >= 1 && !livingFighters(m).some((npc) => npc.id === 1);
   yield* fightFighters(m, fighters, sixesDead, call);
-  const ranger = m.game.combatNpcs.find((npc) => npc.kind === "ranger" && npc.id === 1 && !npc.dying);
+  const ranger = livingCombatNpc(m, "ranger", 1);
   if (ranger !== undefined) {
     yield* fightOne(m, ranger, { loadout: "claws", call });
   }
@@ -167,7 +175,7 @@ function* guessCall(m: PlayerApi, fighters: Fighters, firstCall: AttackStyle): S
   ];
   const call = readCallFromGuesses(m, firstCall, guesses);
   const [guess] = guessOrder(firstCall);
-  const target = livingFighters(m).find(spawnedAt(MAIN_GUESS)) ?? nearest(m, livingFighters(m));
+  const target = livingFighters(m).find((npc) => spawnedAt(npc, MAIN_GUESS)) ?? nearest(m, livingFighters(m));
   if (target !== undefined) {
     fighters.hit.add(target.id);
     const guessing = { call: () => call() ?? guess!, done: () => call() !== null, holdOverCallChange: false };
@@ -185,19 +193,17 @@ function* guessCall(m: PlayerApi, fighters: Fighters, firstCall: AttackStyle): S
 
 // the collector's call after converting, e.g. "1r", since players can't see what's loaded in the cannon (user)
 function collectorCalledOneRed(m: PlayerApi): boolean {
-  return m.chatMessages.some(
-    ({ role, channel, text }) => role === "collector" && channel === "friends" && /^1r$/i.test(text),
-  );
+  return heardChat(m, "1r", { role: "collector", channel: "friends" });
 }
 
 // leaves the fight in time to stand on the end of a west 24s runner's movement at 28.8
 function* blockAndFight(m: PlayerApi, fighters: Fighters, green: boolean): ScriptSteps {
-  const ticksToBlock = () => Math.ceil(distance(WEST_MOVEMENT_END, m.me.position) / 2);
+  const ticksToBlock = () => Math.ceil(chebyshev(WEST_MOVEMENT_END, m.me.position) / 2);
   yield* fightFighters(m, fighters, () => m.time + (ticksToBlock() + 2) * TICK >= BLOCK_AT);
   yield* m.send(m.clicks.walk(WEST_MOVEMENT_END));
   // the block only matters for a west 24s runner, so another first movement sends the main back to the fighters (user)
   const movedElsewhere = () => {
-    const [first] = m.game.runners.find(spawnedAt(BLOCKED_SPAWN))?.freeMovements ?? [];
+    const [first] = m.game.runners.find((runner) => spawnedAt(runner, BLOCKED_SPAWN))?.freeMovements ?? [];
     return first !== undefined && first !== "west";
   };
   yield* m.waitUntil(() => m.time >= BLOCK_AT || movedElsewhere(), Infinity);

@@ -1,10 +1,20 @@
-import { teammateScript, tile, type AttackStyle, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import {
+  chebyshev,
+  teammateScript,
+  tile,
+  waveTick,
+  type AttackStyle,
+  type CombatNpcView,
+  type PlayerApi,
+  type ScriptSteps,
+} from "ba-sim";
 import {
   fightOne,
   guessOrder,
   hearStyle,
   ownHitsKill,
   readCallFromGuesses,
+  spawnedAt,
   styleReader,
   swingsOffCallChange,
   switchTo,
@@ -15,7 +25,6 @@ import { RANGER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // east of the ranger spawn, where the 2a shoots rangers as they spawn
 const BESIDE_RANGER_SPAWN = tile(RANGER_SPAWN.x + 1, RANGER_SPAWN.y);
-const TICK = 0.6;
 // the call change, when the main guesses first and the 2a a tick later
 const MAIN_GUESS = 30.0;
 const SECOND_GUESS = 30.6;
@@ -24,16 +33,14 @@ const LAST_SHOT_BEFORE_GUESS = 29.4;
 const SPECCED_SPAWNS = [30.0, 36.0];
 
 const isClawSpecced = (npc: CombatNpcView) =>
-  npc.kind === "ranger" && SPECCED_SPAWNS.some((seconds) => npc.spawnedOn === Math.round(seconds / TICK));
-const distance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
-  Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  npc.kind === "ranger" && SPECCED_SPAWNS.some((seconds) => spawnedAt(npc, seconds));
 
 // the main claw specs the 6s fighter and kills it quickly, so the 2a leaves it alone (user)
 const isSixesFighter = (npc: CombatNpcView) => npc.kind === "fighter" && npc.id === 1;
 
 // rangers first, nearest first, then fighters
 function nextTarget(a: PlayerApi): CombatNpcView | undefined {
-  const score = (npc: CombatNpcView) => (npc.kind === "ranger" ? 0 : 1000) + distance(npc.position, a.me.position);
+  const score = (npc: CombatNpcView) => (npc.kind === "ranger" ? 0 : 1000) + chebyshev(npc.position, a.me.position);
   return a.game.combatNpcs.filter((npc) => !npc.dying && !isSixesFighter(npc)).sort((p, q) => score(p) - score(q))[0];
 }
 
@@ -59,8 +66,8 @@ interface Retags {
 function driftingEast(a: PlayerApi, npc: CombatNpcView, retags: Retags): boolean {
   const [main] = a.game.players("attacker");
   const movedEast = npc.position.x > (retags.lastX.get(npc.id) ?? npc.position.x);
-  const offMain = main === undefined || distance(main.position, npc.position) > 1;
-  return movedEast && offMain && distance(a.me.position, npc.position) <= BOW_RANGE;
+  const offMain = main === undefined || chebyshev(main.position, npc.position) > 1;
+  return movedEast && offMain && chebyshev(a.me.position, npc.position) <= BOW_RANGE;
 }
 
 // a fighter that wandered off both attackers, or is drifting east, not re-tagged lately; a hit lures it back (user)
@@ -71,7 +78,7 @@ function wanderingFighter(a: PlayerApi, retags: Retags): CombatNpcView | undefin
       npc.kind === "fighter" &&
       !npc.dying &&
       !isSixesFighter(npc) &&
-      (attackers.every((at) => distance(at, npc.position) > WANDER_RANGE) || driftingEast(a, npc, retags)) &&
+      (attackers.every((at) => chebyshev(at, npc.position) > WANDER_RANGE) || driftingEast(a, npc, retags)) &&
       a.tick - (retags.on.get(npc.id) ?? -Infinity) >= RETAG_TICKS,
   );
 }
@@ -82,9 +89,9 @@ function wanderingFighter(a: PlayerApi, retags: Retags): CombatNpcView | undefin
 function venatorTarget(a: PlayerApi): CombatNpcView | undefined {
   const living = a.game.combatNpcs.filter((npc) => !npc.dying && !ownHitsKill(a, npc));
   return living
-    .filter((npc) => !isSixesFighter(npc) && distance(npc.position, a.me.position) <= VENATOR_RANGE)
+    .filter((npc) => !isSixesFighter(npc) && chebyshev(npc.position, a.me.position) <= VENATOR_RANGE)
     .filter((npc) =>
-      living.some((other) => !sameNpc(other, npc) && distance(other.position, npc.position) <= BOUNCE_RANGE),
+      living.some((other) => !sameNpc(other, npc) && chebyshev(other.position, npc.position) <= BOUNCE_RANGE),
     )
     .sort((p, q) => q.hitpoints - p.hitpoints)[0];
 }
@@ -98,16 +105,16 @@ const RANGERS = 6;
 function bouncesOffNextSpawn(a: PlayerApi): boolean {
   const spawnTick = a.tick + 1;
   const spawned = Math.max(0, ...a.game.combatNpcs.filter(({ kind }) => kind === "ranger").map(({ id }) => id));
-  const specced = SPECCED_SPAWNS.some((seconds) => Math.round(seconds / TICK) === spawnTick);
+  const specced = SPECCED_SPAWNS.some((seconds) => waveTick(seconds) === spawnTick);
   return (
     spawnTick % SPAWN_EVERY === 0 &&
     spawned < RANGERS &&
     !specced &&
     // the click on the fresh spawn goes off a tick after it spawns
     a.me.attackReadyOn <= spawnTick + 1 &&
-    distance(a.me.position, RANGER_SPAWN) <= VENATOR_RANGE &&
+    chebyshev(a.me.position, RANGER_SPAWN) <= VENATOR_RANGE &&
     a.game.combatNpcs.some(
-      (npc) => !npc.dying && !ownHitsKill(a, npc) && distance(npc.position, RANGER_SPAWN) <= BOUNCE_RANGE,
+      (npc) => !npc.dying && !ownHitsKill(a, npc) && chebyshev(npc.position, RANGER_SPAWN) <= BOUNCE_RANGE,
     )
   );
 }
@@ -141,7 +148,7 @@ function* fightClosingIn(a: PlayerApi, done: () => boolean, given?: () => Attack
   while (!done()) {
     const xs = fighterXs();
     const target = nextTarget(a);
-    const there = distance(a.me.position, BESIDE_RANGER_SPAWN) === 0;
+    const there = chebyshev(a.me.position, BESIDE_RANGER_SPAWN) === 0;
     if (target === undefined) {
       yield* there || !a.me.idle ? a.wait() : a.send(a.clicks.walk(BESIDE_RANGER_SPAWN));
     } else if (isClawSpecced(target)) {

@@ -39,7 +39,7 @@ const cached = (key, load) => {
     json = load();
     cache.set(key, json);
   }
-  return JSON.parse(json);
+  return JSON.parse(json).value;
 };
 
 // the stack where the script started waiting on a step, which stays put while the step waits
@@ -82,7 +82,7 @@ for (const [path, kind] of Object.entries(members)) {
       return cached(path + json, () => host.call(path, json));
     };
   } else if (kind === "act") {
-    owner[name] = (...args) => JSON.parse(host.call(path, JSON.stringify(args)));
+    owner[name] = (...args) => JSON.parse(host.call(path, JSON.stringify(args))).value;
   } else {
     owner[name] = (...args) => {
       const made = new Error(missingYieldStars[path]);
@@ -106,7 +106,7 @@ globalThis.__step = () => {
   if (made !== undefined) throw made;
   return JSON.stringify({ done: next.done === true, value: next.done ? null : next.value, waited });
 };
-globalThis.__callFn = (id, args) => JSON.stringify(fns.get(Number(id))(...JSON.parse(args)) ?? null);
+globalThis.__callFn = (id, args) => JSON.stringify({ value: fns.get(Number(id))(...JSON.parse(args)) });
 `;
 
 /** A program for a sandbox to evaluate, with the file name its stack frames show. */

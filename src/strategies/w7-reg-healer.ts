@@ -2,7 +2,9 @@ import {
   chebyshev,
   healerScript,
   sameTile,
+  TICK,
   tile,
+  waveTick,
   type Command,
   type HealerApi,
   type HealerView,
@@ -11,16 +13,19 @@ import {
   type Tile,
 } from "ba-sim";
 import {
+  callNarnias,
   deathAfter,
   deathTick,
-  callNarnias,
-  narniaRps,
   eachTick,
   feedRegFirstCall,
   feedRegSecondCall,
   feedUpTo,
   foodsEaten,
+  heardChat,
+  isLiving,
   killLateHealers,
+  livingHealer,
+  narniaRps,
   poisonEstimate,
   poisonTracker,
   restockRegLastCall,
@@ -68,18 +73,17 @@ const EAST_OF_CANNON = tile(43, 31);
 const WEST_OF_CANNON_X = 40;
 const CANNON_ROWS = { from: 26, to: 38 };
 // the end the main stalls for, unless the healer player warns them it's late (user)
-const GOAL_END = Math.round(75.0 / 0.6);
+const GOAL_END = waveTick(75.0);
 // a rough estimate of a late end, typical for this code (user)
 const LATE_CALL = "81+";
 // when the healer player judges the end, which the main reads before its cape on 61.8
 const LATE_CALL_AT = 60.6;
-const TICK = 0.6;
 
 // a 48s this far north is past the east cannon, not on its spot east of it
 const NORTH_OF_CANNON_Y = 36;
 
 function northOfTheCannon(h: HealerApi): boolean {
-  const fortyEight = h.game.healers.find(({ id, dying }) => id === FORTY_EIGHT && !dying);
+  const fortyEight = livingHealer(h, FORTY_EIGHT);
   return fortyEight !== undefined && fortyEight.position.y >= NORTH_OF_CANNON_Y;
 }
 
@@ -94,12 +98,12 @@ function lured(h: HealerApi): boolean {
  * an earlier healer won't die to poison by 75.0. A late spawn's call already told them (user).
  */
 function callIfLate(h: HealerApi): void {
-  const warned = h.chatMessages.some(({ role, text }) => role === "healer" && text.endsWith("sp"));
+  const warned = heardChat(h, /sp$/, { role: "healer" });
   const outlives = (healer: HealerView) =>
     healer.id < FORTY_EIGHT && deathTick(poisonEstimate(healer), h.game.tick) > GOAL_END;
   const restockLate = !sameTile(h.me.position, HEALER_DISPENSER);
   // the dispenser is out of the 48s's spot's render distance
-  const unlured = h.game.healers.some(({ id, dying }) => id === FORTY_EIGHT && !dying) && !lured(h);
+  const unlured = isLiving(h, FORTY_EIGHT) && !lured(h);
   const late = restockLate || unlured || h.game.healers.some((healer) => !healer.dying && outlives(healer));
   if (late && !warned) {
     h.chat(LATE_CALL);
@@ -136,7 +140,7 @@ function* feedLastCall(h: HealerApi): ScriptSteps {
   const cutShort = () => outlivesSixty(h) && !seventyFiveOn(h);
   // With a narnia rp, the 60s gets only what it needs to die as late as the narnia rp will, since more reds come (user)
   const done = () => (narniaRps(h, GOAL_END).length > 0 ? sixtyDiesBeforeNarnia(h) : cutShort());
-  yield* feedUpTo(h, SIXTY, h.me.count(call), () => (done() ? -Infinity : Infinity));
+  yield* feedUpTo(h, SIXTY, h.me.count(call), { deadline: () => (done() ? -Infinity : Infinity) });
   yield* killLateHealers(h);
 }
 
@@ -151,7 +155,7 @@ function sixtyDiesBeforeNarnia(h: HealerApi): boolean {
 
 // whether the 60s, with the rest of the food, and the 42s, by poison, can die by 75.0
 function seventyFiveOn(h: HealerApi): boolean {
-  const sixty = h.game.healers.find(({ id, dying }) => id === SIXTY && !dying);
+  const sixty = livingHealer(h, SIXTY);
   const call = h.heard;
   const foods = call === null ? 0 : h.me.count(call);
   const sixtyDies = sixty === undefined || deathAfter(sixty, foods, h.game.tick) <= GOAL_END;
@@ -202,7 +206,7 @@ function* runBackToTheFortyEight(h: HealerApi): ScriptSteps {
     } else {
       h.note("rp'd a stray on the run back");
       rpd.add(stray.id);
-      yield* feedUpTo(h, stray.id, 1, h.time + DETOUR_SECONDS);
+      yield* feedUpTo(h, stray.id, 1, { deadline: h.time + DETOUR_SECONDS });
       clicked = false;
     }
   }

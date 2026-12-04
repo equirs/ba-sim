@@ -1,4 +1,14 @@
-import { teammateScript, tile, type EggColor, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import {
+  chebyshev,
+  teammateScript,
+  TICK,
+  tile,
+  waveTick,
+  type EggColor,
+  type PlayerApi,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
 import {
   defenderLateToWestCannon,
   FIGHTER_EGG_SIDES,
@@ -22,7 +32,6 @@ const BY_FIGHTER_SPAWN = tile(25, 46);
 const GIVE_UP_ON_EGGS = 24.0;
 // the latest convert that still loads in time for the 36.0 shot (user)
 const CONVERT_BY = 26.4;
-const TICK = 0.6;
 // both land on a runner spawning that tick
 const RED_SHOTS = [30.0, 36.0];
 const BLUE_SHOT = 27.0;
@@ -30,10 +39,7 @@ const GREEN_SHOT = 36.0;
 // when the defender is on the west cannon tile if it shoots at 36.0
 const DEFENDER_CHECK = 34.8;
 
-const distanceFrom =
-  ({ x, y }: Tile) =>
-  (spot: Tile) =>
-    Math.max(Math.abs(spot.x - x), Math.abs(spot.y - y));
+const distanceFrom = (from: Tile) => (spot: Tile) => chebyshev(from, spot);
 
 // ticks until a fighter's eggs land after its death
 const EGGS_LAND_TICKS = 2;
@@ -42,7 +48,7 @@ const PICKUP_TICKS = 2;
 // the bag is emptied this many ticks before the converter, since an egg taken after the empty stays in the bag (user)
 const EMPTY_BAG_TICKS_OUT = 3;
 
-const convertByTick = Math.round(CONVERT_BY / TICK);
+const convertByTick = waveTick(CONVERT_BY);
 // the run to a tile beside the converter, roughly, since paths there run about straight south
 const runTicks = (from: Tile) => Math.ceil((distanceFrom(from)(COLLECTOR_CONVERTER) - 1) / 2);
 

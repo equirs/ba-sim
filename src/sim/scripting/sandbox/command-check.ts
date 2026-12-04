@@ -1,4 +1,5 @@
 import { EGG_COLORS } from "../../cannon/cannon";
+import { EGG_AIMS } from "../../cannon/egg-targets";
 import { MAX_CHAT_LENGTH } from "../../chat";
 import { EQUIPMENT_SLOTS } from "../../combat/gear";
 import type { Command, Target, UseOn } from "../../commands";
@@ -29,7 +30,7 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   alch: (command) => (command.spell === "low" || command.spell === "high") && isSlot(command.slot),
   // the Uri transform emote is the only stall without an item, which the others' own clicks start
   stall: (command) => command.stall === "uri-emote",
-  fire: (command) => isEggColor(command.egg) && (command.at === "runner" || command.at === "healer"),
+  fire: (command) => isEggColor(command.egg) && (EGG_AIMS as readonly unknown[]).includes(command.at),
   "close-launcher": () => true,
   wield: (command) => isSlot(command.slot),
   read: (command) => isSlot(command.slot),

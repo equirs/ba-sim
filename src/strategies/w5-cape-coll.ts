@@ -1,5 +1,6 @@
 import { teammateScript, tile, type PlayerApi } from "ba-sim";
 import { EAST_OF_TRAP } from "ba-sim/tiles";
+import { livingHealer } from "ba-sim/strats";
 
 // after the 18s spawns, which brings a 12s on the collector somewhere the healer can rp it after a swap, or before the
 // 24s spawns otherwise (user)
@@ -12,7 +13,7 @@ const SWAPPED_HEALTH = 25;
 
 // whether the healer swapped the 6s's and 12s's foods, from the 12s's health bar
 function healerSwapped(c: PlayerApi): boolean {
-  const twelve = c.game.healers.find(({ id, dying }) => id === TWELVE_SECOND && !dying);
+  const twelve = livingHealer(c, TWELVE_SECOND);
   return twelve !== undefined && twelve.estimatedHitpoints > SWAPPED_HEALTH;
 }
 

@@ -107,7 +107,7 @@ function* feedThirdCall(h: HealerApi): ScriptSteps {
   const done = () => outOfFood() || h.game.healers.every(({ dying }) => dying);
   while (!done()) {
     const target = nextToFeed(h);
-    yield* target === undefined ? h.wait() : feedWithOneClick(h, target.id, 1, Infinity);
+    yield* target === undefined ? h.wait() : feedWithOneClick(h, target.id, 1);
   }
 }
 

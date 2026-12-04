@@ -1,20 +1,31 @@
-import type { PlayerApi, ScriptSteps, Tile } from "../core/api";
-import { sameTile } from "../core/tile";
-import { healersOut } from "./wave-end";
+import type { HealerView, PlayerApi, ScriptSteps, Tile } from "../core/api";
+import { chebyshev, sameTile } from "../core/tile";
 
 /** Returns how much of the called food a healer has eaten, as last seen, or 0 if the player never saw it. */
 export function foodsEaten(h: PlayerApi, healerId: number): number {
-  const healer = h.game.healers.find(({ id }) => id === healerId) ?? h.game.lastSeenHealer(healerId)?.healer;
+  const healer = h.game.healer(healerId) ?? h.game.lastSeenHealer(healerId)?.healer;
   return healer?.foodsEaten ?? 0;
 }
 
+/** Returns the living healer with the spawn order, if in view. */
+export function livingHealer(p: PlayerApi, id: number): HealerView | undefined {
+  const healer = p.game.healer(id);
+  return healer?.dying === false ? healer : undefined;
+}
+
+/** Returns how many king moves the living healer is from the player, or Infinity if none is in view. */
+export function distanceTo(p: PlayerApi, healerId: number): number {
+  const healer = livingHealer(p, healerId);
+  return healer === undefined ? Infinity : chebyshev(healer.position, p.me.position);
+}
+
 export function isLiving(h: PlayerApi, healerId: number): boolean {
-  return h.game.healers.some((healer) => healer.id === healerId && !healer.dying);
+  return livingHealer(h, healerId) !== undefined;
 }
 
 // Whether the healer spawned and died, or isn't where the player last saw it. Healers spawn in id order.
 export function hasDied(h: PlayerApi, healerId: number): boolean {
-  if (healerId > healersOut(h) || isLiving(h, healerId)) {
+  if (healerId > h.game.healersOut || isLiving(h, healerId)) {
     return false;
   }
   const last = h.game.lastSeenHealer(healerId)?.healer;

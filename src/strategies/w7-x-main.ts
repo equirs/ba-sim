@@ -1,10 +1,21 @@
-import { sameTile, teammateScript, tile, type PlayerApi, type HealerView, type ScriptSteps, type Tile } from "ba-sim";
 import {
+  sameTile,
+  teammateScript,
+  TICK,
+  tile,
+  waveTick,
+  type HealerView,
+  type PlayerApi,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
+import {
+  chatCalls,
   eachTick,
   fightWestThenDarkBow,
   guaranteedInterface,
-  healersOut,
   holdWaveEndCheck,
+  luredOntoRole,
   spawnedFrom,
   type WestFight,
 } from "ba-sim/strats";
@@ -44,7 +55,6 @@ const ROAM_MOVES = 4;
 // 69.0 beat 72.0 and 75.0 by 72.0, and lost little after (200 seeds)
 const ROAMING_END = 69.0;
 const FORTY_EIGHT = 48.0;
-const TICK = 0.6;
 
 type Cape = "strength-cape" | "woodcutting-cape" | "cooking-cape";
 // the capes' stalls in ticks, longest first, since a longer stall dupes more reds and holds the call longer
@@ -56,30 +66,22 @@ const CAPES: readonly [Cape, number][] = [
 
 // the latest end the healer player called, e.g. 69 for "69+", or 0
 function calledEnd(m: PlayerApi): number {
-  const ends = healerCalls(m)
-    .filter((text) => text.endsWith("+"))
-    .map((text) => Number(text.slice(0, -1)));
+  const ends = chatCalls(m, /\+$/, { role: "healer" }).map(({ text }) => Number(text.slice(0, -1)));
   return Math.max(0, ...ends);
-}
-
-function healerCalls(m: PlayerApi): string[] {
-  return m.chatMessages.filter(({ role }) => role === "healer").map(({ text }) => text);
 }
 
 // the last spawn the healer player called (e.g. "60sp"), on which the main capes, so the stall doesn't hold it back
 function calledSpawn(m: PlayerApi): number | null {
-  const spawn = healerCalls(m).find((text) => text.endsWith("sp"));
-  return spawn === undefined ? null : Math.max(LATEST_CAPE, Number(spawn.slice(0, -2)));
+  const [spawn] = chatCalls(m, /sp$/, { role: "healer" });
+  return spawn === undefined ? null : Math.max(LATEST_CAPE, Number(spawn.text.slice(0, -2)));
 }
 
 function unluredFortyEight(m: PlayerApi): boolean {
-  const defender = m.game.players("defender")[0]?.position;
-  const fifth = m.game.healers.find(({ id }) => id === FIFTH);
-  const target = fifth?.target ?? null;
-  if (fifth === undefined || fifth.spawnedOn < Math.round(FORTY_EIGHT / TICK) || target === null) {
+  const fifth = m.game.healer(FIFTH);
+  if (fifth === undefined || fifth.spawnedOn < waveTick(FORTY_EIGHT) || fifth.target === null) {
     return false;
   }
-  return target.kind !== "player" || defender === undefined || !sameTile(target.position, defender);
+  return !luredOntoRole(m, fifth, "defender");
 }
 
 interface Watched {
@@ -88,9 +90,8 @@ interface Watched {
   last: Tile;
 }
 
-function onHealerPlayer(m: PlayerApi, { target }: HealerView): boolean {
-  const player = m.game.players("healer")[0]?.position;
-  return target?.kind === "player" && player !== undefined && sameTile(target.position, player);
+function onHealerPlayer(m: PlayerApi, healer: HealerView): boolean {
+  return luredOntoRole(m, healer, "healer");
 }
 
 /**
@@ -103,7 +104,7 @@ function roamingOnHealer(m: PlayerApi): { update: () => void; seen: () => boolea
   const update = () => {
     for (const healer of m.game.healers) {
       const age = m.game.tick - healer.spawnedOn;
-      if (healer.spawnedOn < Math.round(FORTY_EIGHT / TICK) || age < 1 || age > ROAM_TICKS) {
+      if (healer.spawnedOn < waveTick(FORTY_EIGHT) || age < 1 || age > ROAM_TICKS) {
         continue;
       }
       const entry = watched.get(healer.id) ?? { onHealer: false, moves: 0, last: healer.position };
@@ -122,7 +123,7 @@ function fiftyFourOnHealer(m: PlayerApi): boolean {
   return m.game.healers.some(
     ({ spawnedOn, dying, target }) =>
       !dying &&
-      spawnedOn >= Math.round(FIFTY_FOUR / TICK) &&
+      spawnedOn >= waveTick(FIFTY_FOUR) &&
       target?.kind === "player" &&
       player !== undefined &&
       target.position.x === player.x &&
@@ -152,7 +153,7 @@ interface CapePlan {
 function capePlan(m: PlayerApi, roaming: () => boolean): CapePlan {
   const cleaningUp = m.game.combatNpcs.some(({ dying }) => !dying);
   const end = Math.max(expectedEnd(m), roaming() ? ROAMING_END : 0);
-  const spawn = calledSpawn(m) ?? (healersOut(m) < m.game.healersTotal ? LATEST_CAPE : null);
+  const spawn = calledSpawn(m) ?? (m.game.healersOut < m.game.healersTotal ? LATEST_CAPE : null);
   const earliest = spawn ?? CAPE_AT;
   const held = CAPES.filter(([cape]) => m.me.canStall(cape));
   const clickFor = ([, ticks]: [Cape, number]) => end - TICK * (ticks + 1);

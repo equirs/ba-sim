@@ -3,18 +3,17 @@ import { chebyshev, sameTile, tile } from "../core/tile";
 import { eachTick } from "./each-tick";
 import { dodged, moves, type Dodge } from "./rp-dodge";
 import { outlivesPoison } from "./poison";
+import { livingHealer } from "./last-seen";
+import { chatCalls, heardChat } from "./chat-calls";
+import { followsMe, luredOnto } from "./healer-targets";
 
 /** What a player types after taking an rp healer's aggro, so the healer player comes to repoison it (user). */
 export const RP_ME = "rp me";
 
-function follows(p: PlayerApi, { target }: HealerView): boolean {
-  return target?.kind === "player" && sameTile(target.position, p.me.position);
-}
-
 /** Returns the healer following the player that poison won't kill by the tick, from its health bar. */
 export function rpHealerOn(p: PlayerApi, byTick: number): HealerView | undefined {
   return p.game.healers.find(
-    (healer) => !healer.dying && follows(p, healer) && outlivesPoison(healer, p.game.tick, byTick),
+    (healer) => !healer.dying && followsMe(p, healer) && outlivesPoison(healer, p.game.tick, byTick),
   );
 }
 
@@ -28,26 +27,21 @@ const NEAR_CALLER = 6;
  * the caller, or else the nearest to them.
  */
 export function calledRps(p: PlayerApi, byTick: number): HealerView[] {
-  const calls = p.chatMessages.filter(
-    ({ text, tick, from }) => text.toLowerCase() === RP_ME && from !== p.me.slot && p.game.tick - tick <= CALL_TICKS,
-  );
+  const calls = chatCalls(p, RP_ME, { mine: false, within: CALL_TICKS });
   const living = p.game.healers.filter((healer) => !healer.dying && outlivesPoison(healer, p.game.tick, byTick));
   return calls.flatMap(({ from }) => {
     const caller = p.game.player(from).position;
     const near = living
       .filter(({ position }) => chebyshev(position, caller) <= NEAR_CALLER)
       .sort((a, b) => chebyshev(a.position, caller) - chebyshev(b.position, caller));
-    const healer =
-      living.find(({ target }) => target?.kind === "player" && sameTile(target.position, caller)) ?? near[0];
+    const healer = living.find((each) => luredOnto(each, caller)) ?? near[0];
     return healer === undefined ? [] : [healer];
   });
 }
 
 /** Returns whether a teammate in the role, other than the player, called "rp me", which chat capitalizes. */
 export function rpCalledBy(p: PlayerApi, role: Role): boolean {
-  return p.chatMessages.some(
-    ({ text, role: from, from: slot }) => text.toLowerCase() === RP_ME && from === role && slot !== p.me.slot,
-  );
+  return heardChat(p, RP_ME, { role, mine: false });
 }
 
 // the ticks the healer player gets to show they're on the way, by closing in on the healer
@@ -93,7 +87,7 @@ const CLOSE_ENOUGH = 3;
  * holds it there until it eats, dies, stops following or the time passes. Returns whether the player called.
  */
 export function* bringRpHealer(p: PlayerApi, healerId: number, until: number): ScriptSteps<boolean> {
-  const healer = () => p.game.healers.find(({ id, dying }) => id === healerId && !dying);
+  const healer = () => livingHealer(p, healerId);
   const foods = healer()?.foodsEaten ?? 0;
   const held = () => {
     const now = healer();
@@ -115,7 +109,7 @@ export function* bringRpHealer(p: PlayerApi, healerId: number, until: number): S
 }
 
 function calledRp(p: PlayerApi): boolean {
-  return p.chatMessages.some(({ text, from }) => text.toLowerCase() === RP_ME && from === p.me.slot);
+  return heardChat(p, RP_ME, { mine: true });
 }
 
 /** When an attacker brings rp healers to the cannon. */

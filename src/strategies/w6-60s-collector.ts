@@ -1,13 +1,14 @@
 import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { convertToRed, eggsHeld, heardEgg, loadReds, shootAtTheCannon } from "ba-sim/strats";
 import {
-  COLLECTOR_CONVERTER,
-  EAST_HOPPER,
-  EAST_LAUNCHER,
-  HIDDEN_RUN,
-  NEXT_TO_TRAP,
-  RUN_UP_WEST_START,
-} from "ba-sim/tiles";
+  eggsHeld,
+  eggsToEastCannon,
+  heardEgg,
+  loadReds,
+  nearestEgg,
+  pickupLandsOn,
+  shootAtTheCannon,
+} from "ba-sim/strats";
+import { EAST_HOPPER, EAST_LAUNCHER, NEXT_TO_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // with the attackers, out of the healers' sight
 const EGG_WAIT = tile(19, 45);
@@ -16,10 +17,6 @@ const SEARCH_RADIUS = 6;
 const EAST_EDGE = 25;
 // leaves the eggs in time to convert before the call changes, as the recording does
 const LAST_PICKUP_LANDING = 45;
-// north of the cannon, from where the way down to the hopper stays out of the healer spawn's sight
-const EAST_CANNON_APPROACH = tile(37, 29);
-// beside the converter
-const AT_CONVERTER = tile(COLLECTOR_CONVERTER.x, COLLECTOR_CONVERTER.y + 1);
 // the 6s and 12s, whose deaths before the 36.0 check would bring the 42s out at 36.0 and break the lures (user)
 const EARLY_HEALERS = [1, 2];
 const THIRTY_SIX_CHECK = 36.0;
@@ -28,29 +25,10 @@ const SPLASH_RADIUS = 3;
 const RUNNER_CALL_BY = 54.6;
 const RESERVED_REDS = 2;
 
-// the tick a pickup clicked now lands, a tick after the player arrives at 2 tiles a tick
-function pickupLandsOn(c: PlayerApi, spot: Tile): number {
-  return c.game.tick + Math.ceil(chebyshev(c.me.position, spot) / 2) + 1;
-}
-
-function nearestCalledEgg(c: PlayerApi): Tile | undefined {
-  const { x, y } = c.me.position;
-  const spots: Tile[] = [];
-  for (let dx = -SEARCH_RADIUS; dx <= SEARCH_RADIUS; dx++) {
-    for (let dy = -SEARCH_RADIUS; dy <= SEARCH_RADIUS; dy++) {
-      const spot = tile(x + dx, y + dy);
-      if (spot.x <= EAST_EDGE && c.game.groundAt(spot).some(({ kind }) => kind === heardEgg(c))) {
-        spots.push(spot);
-      }
-    }
-  }
-  return spots.sort((p, q) => chebyshev(p, c.me.position) - chebyshev(q, c.me.position))[0];
-}
-
 // takes the first call's eggs that the fighters and rangers drop by the attackers
 function* gatherEggs(c: PlayerApi): ScriptSteps {
   while (c.game.tick < LAST_PICKUP_LANDING) {
-    const spot = nearestCalledEgg(c);
+    const spot = nearestEgg(c, heardEgg(c), { radius: SEARCH_RADIUS, allowed: (spot) => spot.x <= EAST_EDGE });
     if (spot === undefined || pickupLandsOn(c, spot) > LAST_PICKUP_LANDING) {
       yield* c.wait();
       continue;
@@ -107,13 +85,7 @@ export default teammateScript({
     if (c.me.bagEggs > 0) {
       yield* c.send(c.clicks.emptyBag());
     }
-    if (c.me.count("blue-egg") + c.me.count("green-egg") > 0) {
-      yield* c.walkTo(AT_CONVERTER);
-      yield* convertToRed(c);
-    } else {
-      yield* c.walkTo(HIDDEN_RUN);
-      yield* c.walkTo(EAST_CANNON_APPROACH);
-    }
+    yield* eggsToEastCannon(c, []);
     yield* loadReds(c, EAST_HOPPER);
     yield* shootReds(c);
   },

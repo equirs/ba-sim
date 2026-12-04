@@ -1,9 +1,10 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { teammateScript, TICK, tile, type CombatNpcView, type PlayerApi, type Role, type ScriptSteps } from "ba-sim";
 import {
   bowFor,
   clawsBefore,
   fightCombatNpcs,
   guaranteedInterface,
+  heardChat,
   holdWaveEndCheck,
   livingCombatNpc,
   outlastsStall,
@@ -34,7 +35,6 @@ const LAST_SPAWN = 36.0;
 const FIFTY_ONE_CAPE = 45.6;
 // with the guaranteed interface the main capes a tick sooner, since its second holds the check a tick past the stall
 const FORCED_FIFTY_ONE_CAPE = 45.0;
-const TICK = 0.6;
 // where the main heads after the last claw spec, which brings a 36s that relures onto them into the reds' range (user)
 const TOWARD_THE_CANNON = tile(38, 31);
 // the cape goes on then, a tick ahead of the first emote (user), and a walk still going stops, since a cape started
@@ -49,10 +49,8 @@ function combatDone(m: PlayerApi): boolean {
 
 // the collector's or defender's call that the 36s healer is on them, so the reds can bring a 51.0
 function heardFiftyOne(m: PlayerApi): boolean {
-  return m.chatMessages.some(
-    ({ role, channel, text }) =>
-      (role === "collector" || role === "defender") && channel === "friends" && /^51p$/i.test(text),
-  );
+  const from = (role: Role) => heardChat(m, "51p", { role, channel: "friends" });
+  return from("collector") || from("defender");
 }
 
 /**

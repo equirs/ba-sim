@@ -10,7 +10,7 @@ const PLAYER_SEARCH_DELAY = 3;
  * @example
  * ```ts
  * // a 48s about to relure onto a player
- * const fortyEight = d.game.healers.find(({ id }) => id === 6);
+ * const fortyEight = d.game.healer(6);
  * const searchOn = fortyEight === undefined ? null : playerSearchOn(fortyEight);
  * const soon = searchOn !== null && searchOn - d.game.tick <= 2;
  * ```

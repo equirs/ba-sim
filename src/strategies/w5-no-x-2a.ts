@@ -3,6 +3,7 @@ import {
   bowFor,
   clawsBefore,
   fightCombatNpcs,
+  heardChat,
   livingCombatNpc,
   nearsEastCannonWall,
   redStep,
@@ -31,7 +32,7 @@ const specced = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc
 // 2 reds saved for the 36s as it reaches the cannon, or 1 after a 51p, left loaded for the shots during the main's
 // cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p (user).
 function heardFiftyOne(p: PlayerApi): boolean {
-  return p.chatMessages.some(({ text }) => /^51p$/i.test(text));
+  return heardChat(p, "51p");
 }
 
 function redPlan(a: PlayerApi): RedPlan {

@@ -1,32 +1,18 @@
 import type { Game } from "../game";
-import { waveStamp } from "../schedule";
 import { chebyshev } from "../tile";
 import type { Trap } from "../trap";
 import type { RunnerCounts } from "../waves";
+import { PenanceGroup } from "../penance-group";
 import { Runner } from "./runner";
 
 /** The wave's runners, with the spawn cap and the kill and escape counts. */
-export class Runners {
-  readonly counts: RunnerCounts;
-  list: Runner[] = [];
-  alive = 0;
-  killed = 0;
+export class Runners extends PenanceGroup<Runner, RunnerCounts> {
   escaped = 0;
-  /** The tick the last runner died, once the defender's part of the wave is done. */
-  allDeadTick: number | null = null;
-  private spawned = 0;
   // every runner that entered the arena, including ones that have left
   private readonly everyRunner: Runner[] = [];
 
-  /** How many have spawned so far, dead ones included. */
-  get out(): number {
-    return this.spawned;
-  }
-
   constructor(counts: RunnerCounts) {
-    this.counts = counts;
-    // a wave with no runners has none left to kill
-    this.allDeadTick = counts.total === 0 ? 0 : null;
+    super(counts, { name: "Runners", color: "@mes_hl_blu@" });
   }
 
   /** Removes the runners that left the arena, once every NPC has acted. */
@@ -38,7 +24,7 @@ export class Runners {
 
   /** Spawns a runner if the cap and the wave total allow it. */
   spawnIfRoom(game: Game): void {
-    if (this.alive >= this.counts.cap || this.killed + this.alive >= this.counts.total) {
+    if (!this.hasRoom()) {
       return;
     }
     const sniffDistance = game.options.defenderLevel >= 2 ? 5 : 4;
@@ -87,19 +73,11 @@ export class Runners {
   }
 
   kill(game: Game, runner: Runner): void {
-    this.killed++;
-    game.penanceDied();
     if (!runner.deathCounted) {
       this.alive--;
     }
     this.reportBrokenTrap(game, runner);
-    if (this.killed >= this.counts.total && this.allDeadTick === null) {
-      this.allDeadTick = game.ticks;
-      game.announceDeaths(
-        (shownOn) =>
-          `All of the Penance @mes_hl_blu@Runners</col> have been killed! @mes_hl_blu@${waveStamp(shownOn)}</col>`,
-      );
-    }
+    this.countKill(game);
   }
 
   // the defender hears as the runner takes the trap's last charge, which dead runners only spend once they leave

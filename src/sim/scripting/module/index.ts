@@ -11,3 +11,4 @@
 export * from "./core/api";
 export * from "./core/scripts";
 export * from "./core/tile";
+export * from "./core/time";

@@ -4,7 +4,9 @@ import { NORTH_OF_TRAP } from "../tiles";
 import { feedAroundRunners, feedUpTo } from "./healers";
 import { keepOffDefender } from "./phasing";
 import { deathTick, regenOn, type PoisonEstimate, type PoisonTracker } from "./poison";
-import { healersOut } from "./wave-end";
+import { TICK, waveTick } from "../core/time";
+import { livingHealer } from "./last-seen";
+import { followsMe } from "./healer-targets";
 
 /**
  * A step of a healer's code, clicked from a time until another: more foods for a healer by spawn order, or the foods
@@ -60,7 +62,6 @@ export interface CodePlay {
   readonly hold: () => Tile;
 }
 
-const TICK = 0.6;
 // how close a healer stays to the hold tile to be worth waiting for
 const COMING = 5;
 // a fresh spawn stands still for its first ticks
@@ -89,7 +90,7 @@ export function lastHealerDeath(h: HealerApi, play: CodePlay, steps: readonly Co
     .map((healer) => {
       const fedOn = steps.flatMap((step) =>
         "healer" in step && step.healer === healer.id
-          ? Array.from({ length: step.foods }, (_, i) => Math.round(step.from / TICK) + 1 + i)
+          ? Array.from({ length: step.foods }, (_, i) => waveTick(step.from) + 1 + i)
           : [],
       );
       return deathTick(estimateOf(h, play, healer), now, (tick) => regenOn(healer, tick), fedOn);
@@ -111,7 +112,7 @@ function* playStep(h: HealerApi, play: CodePlay, step: CodeStep): ScriptSteps {
     } else if (withinReach(h, step.healer, step.reach ?? Infinity)) {
       const foods = owed(h, play, step.healer);
       yield* step.direct === true
-        ? feedUpTo(h, step.healer, foods, until)
+        ? feedUpTo(h, step.healer, foods, { deadline: until })
         : feedAroundRunners(h, step.healer, foods, { deadline: until });
     }
   }
@@ -123,7 +124,7 @@ function* playStep(h: HealerApi, play: CodePlay, step: CodeStep): ScriptSteps {
 
 // a step out of time with its healer alive beside the player, who keeps feeding it from here
 function stillFeeding(h: HealerApi, step: CodeStep): boolean {
-  const healer = "owed" in step || step.stay !== true ? undefined : h.game.healers.find(({ id }) => id === step.healer);
+  const healer = "owed" in step || step.stay !== true ? undefined : h.game.healer(step.healer);
   return (
     healer !== undefined &&
     !healer.dying &&
@@ -135,16 +136,16 @@ function stillFeeding(h: HealerApi, step: CodeStep): boolean {
 // The planned foods the healer hasn't eaten, with all of them for one not out yet and none for one that died. One out of
 // view counts as it was last seen.
 function owed(h: HealerApi, play: CodePlay, id: number): number {
-  const healer = h.game.healers.find((candidate) => candidate.id === id) ?? play.tracker.lastSeen(id);
+  const healer = h.game.healer(id) ?? play.tracker.lastSeen(id);
   if (healer === undefined) {
-    return id > healersOut(h) ? (play.foods.get(id) ?? 0) : 0;
+    return id > h.game.healersOut ? (play.foods.get(id) ?? 0) : 0;
   }
   return healer.dying ? 0 : Math.max(0, (play.foods.get(id) ?? 0) - healer.foodsEaten);
 }
 
 // whether the healer is out and no further from the player than the reach, or not out yet
 function withinReach(h: HealerApi, id: number, reach: number): boolean {
-  const healer = h.game.healers.find((candidate) => candidate.id === id);
+  const healer = h.game.healer(id);
   return healer === undefined || chebyshev(healer.position, h.me.position) <= reach;
 }
 
@@ -153,7 +154,7 @@ function withinReach(h: HealerApi, id: number, reach: number): boolean {
 // would outlive the code's end gets the call's food left over from the code.
 function* catchUp(h: HealerApi, play: CodePlay, step: CodeStep): ScriptSteps {
   const { until, reach = REACH, extra = false, minimum = Infinity } = step;
-  const short = (id: number) => (h.game.healers.find((healer) => healer.id === id)?.foodsEaten ?? 0) < minimum;
+  const short = (id: number) => (h.game.healer(id)?.foodsEaten ?? 0) < minimum;
   const allOwed = () => [...play.foods.keys()].reduce((sum, id) => sum + owed(h, play, id), 0);
   const spare = () => h.heard !== null && h.me.count(h.heard) > allOwed();
   const owing = () =>
@@ -161,7 +162,7 @@ function* catchUp(h: HealerApi, play: CodePlay, step: CodeStep): ScriptSteps {
       .map(({ id }) => id)
       .filter((id) => (owed(h, play, id) > 0 && short(id)) || (extra && spare() && diesAfter(h, play, id)));
   const distance = (id: number) => {
-    const healer = h.game.healers.find((candidate) => candidate.id === id);
+    const healer = h.game.healer(id);
     return healer === undefined ? Infinity : chebyshev(healer.position, h.me.position);
   };
   // a direct catch-up doesn't mind blocking runners on their way to the trap food
@@ -175,7 +176,7 @@ function* catchUp(h: HealerApi, play: CodePlay, step: CodeStep): ScriptSteps {
       .sort((a, b) => late(a) - late(b) || distance(a) - distance(b) || a - b);
     const tick = h.game.tick;
     if (id !== undefined) {
-      yield* step.direct === true ? feedUpTo(h, id, 1, until) : intercept(h, id, until);
+      yield* step.direct === true ? feedUpTo(h, id, 1, { deadline: until }) : intercept(h, id, until);
     }
     if (h.game.tick === tick) {
       yield* h.wait();
@@ -186,9 +187,9 @@ function* catchUp(h: HealerApi, play: CodePlay, step: CodeStep): ScriptSteps {
 // Feeds the healer one food, standing beside the tile it steps to when it walks, since a click on a walking healer only
 // lands once the player catches it
 function* intercept(h: HealerApi, id: number, until: number): ScriptSteps {
-  const before = h.game.healers.find((healer) => healer.id === id)?.foodsEaten ?? 0;
+  const before = h.game.healer(id)?.foodsEaten ?? 0;
   for (;;) {
-    const healer = h.game.healers.find((candidate) => candidate.id === id && !candidate.dying);
+    const healer = livingHealer(h, id);
     if (healer === undefined || healer.foodsEaten > before || h.time >= until - TICK / 2) {
       return;
     }
@@ -221,7 +222,7 @@ function estimateOf(h: HealerApi, play: CodePlay, healer: HealerView): PoisonEst
 
 // whether the healer's hitpoints and poison play out to a death after the code's end
 function diesAfter(h: HealerApi, play: CodePlay, id: number): boolean {
-  const healer = h.game.healers.find((candidate) => candidate.id === id && !candidate.dying);
+  const healer = livingHealer(h, id);
   return healer !== undefined && deathTick(estimateOf(h, play, healer), h.game.tick) > play.end;
 }
 
@@ -246,7 +247,7 @@ function holdAction(h: HealerApi, play: CodePlay, hold: Hold): HoldAction {
   if (near !== undefined) {
     return { feed: near };
   }
-  const healer = h.game.healers.find((candidate) => candidate.id === hold.id && !candidate.dying);
+  const healer = livingHealer(h, hold.id);
   return healer === undefined ? "walk" : heldHealerAction(h, healer, hold, play.hold());
 }
 
@@ -261,14 +262,10 @@ function heldHealerAction(h: HealerApi, healer: HealerView, hold: Hold, spot: Ti
   if (hold.chaseLured && fresh && away && chasesTeammate(h, healer)) {
     return "leave";
   }
-  if (hold.waitFirst && fresh && chasesPlayer(h, healer)) {
+  if (hold.waitFirst && fresh && followsMe(h, healer)) {
     return "stop";
   }
   return coming && (fresh || !away) ? "walk" : "leave";
-}
-
-function chasesPlayer(h: HealerApi, { target }: HealerView): boolean {
-  return target?.kind === "player" && sameTile(target.position, h.me.position);
 }
 
 function chasesTeammate(h: HealerApi, { target }: HealerView): boolean {
@@ -293,7 +290,7 @@ function* feedFrom(h: HealerApi, play: CodePlay, hold: Hold): ScriptSteps {
     const action = holdAction(h, play, hold);
     if (action === "leave") {
       if (follow) {
-        yield* feedUpTo(h, id, owed(h, play, id), until);
+        yield* feedUpTo(h, id, owed(h, play, id), { deadline: until });
       }
       return;
     }
@@ -303,7 +300,7 @@ function* feedFrom(h: HealerApi, play: CodePlay, hold: Hold): ScriptSteps {
     } else if (action === "stop") {
       yield* h.me.destination === null ? h.wait() : h.send(h.clicks.walk(h.me.position));
     } else {
-      const target = h.game.healers.find((healer) => healer.id === action.feed);
+      const target = h.game.healer(action.feed);
       yield* h.send(keepOffDefender(h, h.clicks.feed(action.feed, yield* h.hearCall()), target));
     }
   }

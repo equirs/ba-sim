@@ -2,7 +2,9 @@ import {
   chebyshev,
   defenderScript,
   sameTile,
+  TICK,
   tile,
+  waveTick,
   type DefenderApi,
   type Food,
   type RunnerView,
@@ -60,7 +62,6 @@ const TRAILING = 3;
 // the defender leaves for the launcher by then, ahead of the main's cape (recording: 70.2)
 const TO_LAUNCHER_BY = 69.6;
 const LEFTOVERS_FROM = 87.0;
-const TICK = 0.6;
 const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
 
 /**
@@ -212,7 +213,7 @@ const SPAWN_WAIT = 3;
 
 // Waits for the runner out on the 48.0 spawn check, if one comes then
 function* lastRunnerOut(d: DefenderApi): ScriptSteps<RunnerView | undefined> {
-  const spawn = Math.round(LAST_RUNNER_SPAWN / TICK);
+  const spawn = waveTick(LAST_RUNNER_SPAWN);
   const spawned = () => d.game.runners.find(({ spawnedOn }) => spawnedOn >= spawn);
   yield* d.waitUntil(() => spawned() !== undefined || d.game.tick > spawn + SPAWN_WAIT, Infinity);
   return spawned();

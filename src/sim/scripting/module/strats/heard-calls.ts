@@ -1,4 +1,5 @@
 import type { AttackStyle, ItemKind, PlayerApi, ScriptSteps } from "../core/api";
+import { lastChat } from "./chat-calls";
 
 /** An egg the attackers call for the collector. */
 export type CalledEgg = Extract<ItemKind, "red-egg" | "green-egg" | "blue-egg">;
@@ -61,9 +62,7 @@ export function* hearEgg(c: PlayerApi): ScriptSteps<CalledEgg> {
  * for the roles that don't hear eggs, or null before they type one.
  */
 export function chattedEgg(p: PlayerApi): CalledEgg | null {
-  const typed = p.chatMessages
-    .filter(({ role, channel, text }) => role === "collector" && channel === "friends" && text.length === 1)
-    .at(-1);
+  const typed = lastChat(p, /^.$/, { role: "collector", channel: "friends" });
   return EGGS.find((egg) => egg.charAt(0) === typed?.text.toLowerCase()) ?? null;
 }
 

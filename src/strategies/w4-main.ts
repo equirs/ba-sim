@@ -3,6 +3,7 @@ import {
   bowFor,
   clawsBefore,
   fightCombatNpcs,
+  heardChat,
   livingCombatNpc,
   spawnedFrom,
   SpecLures,
@@ -27,7 +28,7 @@ const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(np
 
 // the healer's chat call for a 1-tick stall at 30.0, which keeps the first call for its food on the 30s healer (user)
 function healerAskedForShield(m: PlayerApi): boolean {
-  return m.chatMessages.some(({ role, text }) => role === "healer" && /^sh$/i.test(text));
+  return heardChat(m, "sh", { role: "healer" });
 }
 
 /**

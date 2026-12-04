@@ -1,13 +1,6 @@
-import { emptyBag } from "./cannon/egg-pickup";
-import { shootEgg } from "./cannon/shoot";
-import { pickStyle, takeOff, toggleSpec, wield } from "./combat/wield";
 import type { Command } from "./commands";
-import { tell } from "./horn-calls";
-import { destroy, drop } from "./defender-actions";
-import { examineText } from "./examines";
-import { answerDestroyConfirm, closeDestroyConfirm } from "./destroy-confirm";
+import { closeDestroyConfirm } from "./destroy-confirm";
 import type { Game } from "./game";
-import { alch } from "./healer-actions";
 import { NOTHING_INTERESTING, startInteraction } from "./interactions";
 import { isForcingItem, type ItemKind } from "./items";
 import { burnBones, useClawsOnVambraces } from "./jogre-bones";
@@ -86,110 +79,31 @@ export function feelOrb(game: Game, player: Player, slot: number, scroller: bool
   }
 }
 
-/** Applies a player's command on their turn. */
-export function applyCommand(game: Game, player: Player, command: Command): void {
-  if (isItemCommand(command)) {
-    applyItemCommand(game, player, command);
-    return;
-  }
-  switch (command.type) {
-    case "walk":
-      player.interaction = null;
-      player.launcher = null;
-      closeDestroyConfirm(player);
-      player.walkTo(game.map, command.target);
-      player.setPathSpeed(command.ctrl);
-      break;
-    case "interact":
-      startInteraction(game, player, command.target);
-      player.setPathSpeed(command.ctrl);
-      break;
-    case "fire":
-      shootEgg(game, player, command);
-      break;
-    case "close-launcher":
-      player.launcher = null;
-      break;
-    case "emote":
-      // an emote clears the destination, as the stalls' emotes do (user)
-      player.stop();
-      player.interaction = null;
-      player.stallTicks = EMOTE_STALL_TICKS;
-      player.animation = { kind: "emote", tick: game.ticks };
-      break;
-    case "toggle-run":
-      player.running = !player.running;
-      break;
-    case "wield":
-      wield(game, player, command.slot);
-      break;
-    case "remove":
-      takeOff(game, player, command.slot);
-      break;
-    case "toggle-spec":
-      toggleSpec(player);
-      break;
-    case "attack-style":
-      pickStyle(player, command.button);
-      break;
-  }
+/** Walks to the tile, which drops the interaction, the launcher's menu and the destroy confirm. */
+export function startWalk(game: Game, player: Player, { target, ctrl }: Extract<Command, { type: "walk" }>): void {
+  player.interaction = null;
+  player.launcher = null;
+  closeDestroyConfirm(player);
+  player.walkTo(game.map, target);
+  player.setPathSpeed(ctrl);
 }
 
-type ItemCommand = Extract<
-  Command,
-  { type: "drop" | "destroy" | "confirm-destroy" | "empty-bag" | "swap" | "use-item" | "alch" | "tell" | "examine" }
->;
-
-const ITEM_COMMANDS: ReadonlySet<Command["type"]> = new Set<ItemCommand["type"]>([
-  "drop",
-  "destroy",
-  "confirm-destroy",
-  "empty-bag",
-  "swap",
-  "use-item",
-  "alch",
-  "tell",
-  "examine",
-]);
-
-function isItemCommand(command: Command): command is ItemCommand {
-  return ITEM_COMMANDS.has(command.type);
+/** Walks to the target and operates it once in range. */
+export function interact(game: Game, player: Player, { target, ctrl }: Extract<Command, { type: "interact" }>): void {
+  startInteraction(game, player, target);
+  player.setPathSpeed(ctrl);
 }
 
-// the clicks on the inventory
-function applyItemCommand(game: Game, player: Player, command: ItemCommand): void {
-  switch (command.type) {
-    case "drop":
-      drop(game, player, command.slot);
-      break;
-    case "destroy":
-      destroy(player, command.slot);
-      break;
-    case "confirm-destroy":
-      answerDestroyConfirm(game, player, command.yes);
-      break;
-    case "empty-bag":
-      emptyBag(game, player);
-      break;
-    case "swap":
-      player.inventory.swap(command.from, command.to);
-      break;
-    case "use-item":
-      useItemOnItem(game, player, command);
-      break;
-    case "alch":
-      alch(game, player, command);
-      break;
-    case "tell":
-      tell(game, player, command.call);
-      break;
-    case "examine":
-      game.message(examineText(command.kind, command.name), player);
-      break;
-  }
+/** Plays an emote, which clears the destination as the stalls' emotes do (user). */
+export function emote(game: Game, player: Player): void {
+  player.stop();
+  player.interaction = null;
+  player.stallTicks = EMOTE_STALL_TICKS;
+  player.animation = { kind: "emote", tick: game.ticks };
 }
 
-function useItemOnItem(game: Game, player: Player, { from, to }: Extract<Command, { type: "use-item" }>): void {
+/** Uses one inventory item on another, which only does something for the jogre bones kit's pairs. */
+export function useItemOnItem(game: Game, player: Player, { from, to }: Extract<Command, { type: "use-item" }>): void {
   const used = player.inventory.slots[from];
   const on = player.inventory.slots[to];
   if (!used || !on) {

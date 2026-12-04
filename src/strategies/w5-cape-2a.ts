@@ -2,6 +2,7 @@ import {
   chebyshev,
   sameTile,
   teammateScript,
+  TICK,
   tile,
   type CombatNpcView,
   type PlayerApi,
@@ -13,6 +14,7 @@ import {
   fightCombatNpcs,
   fightOne,
   livingCombatNpc,
+  livingSpawnedFrom,
   spawnedFrom,
   tagWithBow,
   takeArrows,
@@ -28,7 +30,6 @@ const BY_THE_RANGERS = tile(17, 45);
 const TWENTY_FOUR = 24.0;
 // 1 south-west of the fighter spawn by 30.0, for the 30s fighter's spec (user)
 const BY_THE_FIGHTER_SPAWN = tile(FIGHTER_SPAWN.x - 1, FIGHTER_SPAWN.y - 1);
-const TICK = 0.6;
 const THIRTY = 30.0;
 const TO_THE_BLOCK = 32.4;
 // beside the fighter spawn, once the last runner went another way
@@ -51,7 +52,7 @@ function leaveForTheFighterSpawn(a: PlayerApi): number {
 }
 
 function thirtySecond(a: PlayerApi, kind: "fighter" | "ranger"): CombatNpcView | undefined {
-  return a.game.combatNpcs.find((npc) => npc.kind === kind && !npc.dying && spawnedFrom(npc, THIRTY));
+  return livingSpawnedFrom(a, kind, THIRTY);
 }
 
 // Bow tags the 30s ranger as it spawns, so it turns on the 2a during the main's cape, then claw specs the 30s fighter

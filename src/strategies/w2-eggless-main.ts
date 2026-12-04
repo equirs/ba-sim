@@ -1,5 +1,13 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { fightCombatNpcs, type FightPlan, seenMoves, spawnedFrom, takeArrows } from "ba-sim/strats";
+import {
+  teammateScript,
+  tile,
+  waveTick,
+  type CombatNpcView,
+  type PlayerApi,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
+import { fightCombatNpcs, lastChat, seenMoves, spawnedFrom, takeArrows, type FightPlan } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_FIGHTER_SPAWN = tile(26, 45);
@@ -21,7 +29,6 @@ const FIRST_CLAWED_SPAWN = 18.0;
 const THIRTY_SECOND_FIGHTER = 5;
 // in render distance of the last runner at the east trap, once the 24s fighter is down (user)
 const WATCH_LAST_RUNNER = tile(30, 40);
-const TICK = 0.6;
 
 const isSpecced = ({ kind, id }: CombatNpcView) => kind === "fighter" && SPECCED_FIGHTERS.includes(id);
 const twentyFourDown = (m: PlayerApi) =>
@@ -29,8 +36,8 @@ const twentyFourDown = (m: PlayerApi) =>
 
 // the wave end tick the defender calls with the last runner's walk, e.g. "e 40.2"
 function calledEnd(m: PlayerApi): number | null {
-  const call = m.chatMessages.filter(({ role, text }) => role === "defender" && /^[se] \d+\.\d$/i.test(text)).at(-1);
-  return call === undefined ? null : Math.round(Number(call.text.slice(2)) / TICK);
+  const call = lastChat(m, /^[se] \d+\.\d$/i, { role: "defender" });
+  return call === undefined ? null : waveTick(Number(call.text.slice(2)));
 }
 
 // a walkable tile up to RUN_OFF tiles southeast

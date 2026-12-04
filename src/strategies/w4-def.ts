@@ -67,7 +67,7 @@ function collectorBlocks(d: DefenderApi): boolean {
 }
 
 function* withCollector(d: DefenderApi): ScriptSteps {
-  const sixesFed = () => (d.game.healers.find(({ id }) => id === 1)?.foodsEaten ?? 0) >= SIXES_FOODS;
+  const sixesFed = () => (d.game.healer(1)?.foodsEaten ?? 0) >= SIXES_FOODS;
   yield* d.waitUntil(() => sixesFed() || d.time >= TO_TRAP_FOOD, Infinity);
   if (d.time < TO_TRAP_FOOD) {
     yield* d.send(d.clicks.walk(SOUTH_OF_DELAY_TILE));

@@ -149,12 +149,13 @@ describe("the ba-sim module", () => {
     expect(check(collector(body)).join("\n")).toContain(message);
   });
 
+  // a full program check, which runs past the default timeout while the other test files load the machine
   it("type-check every example in the docs", () => {
     const all = examples();
     expect(all.length).toBeGreaterThan(30);
     const scripts = Object.fromEntries(all.map(({ file, code }, i) => [`/examples/${i}-${file}`, exampleScript(code)]));
     expect(checkAll(scripts)).toEqual([]);
-  });
+  }, 30_000);
 
   it("imports only its own files, which the sandbox compiles in", () => {
     const outside = compiledModule().flatMap(({ path }) =>

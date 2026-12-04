@@ -1,22 +1,20 @@
-import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { chebyshev, teammateScript, tile, waveTick, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
-  convertToRed,
   dodgeRpHealers,
-  hearEgg,
+  eggsToEastCannon,
   launcherTarget,
+  livingHealer,
   loadRedsSavingOne,
   shootCapesAndStrayRunner,
   shootRpsEarly,
-  takeEggs,
+  takeWestEggs,
 } from "ba-sim/strats";
-import { COLLECTOR_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, HIDDEN_RUN, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { EAST_HOPPER, EAST_LAUNCHER, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // where the run-up turns for the ranger spawn (W8 recording)
 const RUN_UP_TURN = tile(25, 26);
 // beside the ranger spawn, far west and out of the healers' sight
 const EGG_WAIT = tile(19, 45);
-// the eggs west of this stay out of the healers' sight
-const EAST_EDGE = 23;
 // 6 reds or more (user), but 7-8 of another color convert to more reds
 const REDS_WANTED = 6;
 const OTHERS_WANTED = 8;
@@ -24,9 +22,6 @@ const OTHERS_WANTED = 8;
 const LEAVE_BY = 27.6;
 // up the west side to the converter, out of the healers' sight
 const WEST_SIDE_NORTH = tile(18, 29);
-const AT_CONVERTER = tile(COLLECTOR_CONVERTER.x, COLLECTOR_CONVERTER.y + 1);
-// north of the cannon, from where the way down to the hopper stays out of the healer spawn's sight
-const EAST_CANNON_APPROACH = tile(37, 29);
 // a red landing after the 60.0 spawn check can't bring the 66s out early
 const SIX_SAFE_FROM = 59.4;
 const SIX = 1;
@@ -34,7 +29,7 @@ const SIX = 1;
 const SPLASH_REACH = 3 + 2;
 // the main's cape, 4.8s after the 66s's spawn, stalls from then and keeps the hopper's reds from running out
 const CAPE_FROM = 70.8;
-const GOAL_END = Math.round(87.0 / 0.6);
+const GOAL_END = waveTick(87.0);
 
 /**
  * Wave 9 Standard. Runs up the west side with the attackers and takes the first call's eggs by the rangers, out of the
@@ -62,7 +57,7 @@ export default teammateScript({
  */
 function mayHitSix(c: PlayerApi): boolean {
   const target = launcherTarget(c, EAST_LAUNCHER);
-  const six = c.game.healers.find(({ id, dying }) => id === SIX && !dying);
+  const six = livingHealer(c, SIX);
   if (c.time >= SIX_SAFE_FROM || target === undefined || six === undefined) {
     return false;
   }
@@ -73,18 +68,8 @@ function mayHitSix(c: PlayerApi): boolean {
 function* toTheHopper(c: PlayerApi): ScriptSteps {
   yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
   yield* c.waitUntilOn(RUN_UP_TURN);
-  yield* c.send(c.clicks.walk(EGG_WAIT));
-  const wanted = (yield* hearEgg(c)) === "red-egg" ? REDS_WANTED : OTHERS_WANTED;
-  const enough = () => c.me.bagEggs >= REDS_WANTED && c.time >= LEAVE_BY;
-  yield* takeEggs(c, wanted, enough, (spot) => spot.x <= EAST_EDGE);
-  yield* c.send(c.clicks.emptyBag());
-  if (c.me.count("blue-egg") + c.me.count("green-egg") === 0) {
-    yield* c.walkTo(HIDDEN_RUN);
-    yield* c.walkTo(EAST_CANNON_APPROACH);
-  } else {
-    yield* c.walkTo(WEST_SIDE_NORTH);
-    yield* c.walkTo(AT_CONVERTER);
-    yield* convertToRed(c);
-  }
+  const done = () => c.me.bagEggs >= REDS_WANTED && c.time >= LEAVE_BY;
+  yield* takeWestEggs(c, { wait: EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done });
+  yield* eggsToEastCannon(c, [WEST_SIDE_NORTH]);
   yield* loadRedsSavingOne(c, EAST_HOPPER);
 }

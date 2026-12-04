@@ -1,12 +1,14 @@
 import type { HealerView, PlayerApi } from "../core/api";
 import { chebyshev, tile } from "../core/tile";
 import { outlivesPoison } from "./poison";
+import { TICK } from "../core/time";
+import { livingHealer } from "./last-seen";
+import { heardChat } from "./chat-calls";
 
 // a healer this far from the healer player and from the east side, with no player to follow, has gone narnia (user)
 const NARNIA_RANGE = 15;
 // where the healer player works, between the trap and the east cannon, which they leave only to restock
 const EAST_SIDE = tile(43, 36);
-const TICK = 0.6;
 const NARNIA = "narnia";
 
 // x=30 and west, far off from the east side where the healer player works
@@ -14,7 +16,7 @@ const NARNIA_X = 30;
 
 /** Returns whether the living healer with the spawn order roamed far off west, e.g. a 24s gone to narnia. */
 export function inNarnia(p: PlayerApi, id: number): boolean {
-  const healer = p.game.healers.find((candidate) => candidate.id === id && !candidate.dying);
+  const healer = livingHealer(p, id);
   return healer !== undefined && healer.position.x <= NARNIA_X;
 }
 
@@ -49,7 +51,7 @@ export function narniaRps(p: PlayerApi, byTick: number): HealerView[] {
  *
  * @example
  * ```ts
- * yield* eachTick(callNarnias(d, Math.round(75.0 / 0.6)), d.walkTo(tile(30, 30)));
+ * yield* eachTick(callNarnias(d, waveTick(75.0)), d.walkTo(tile(30, 30)));
  * ```
  */
 export function callNarnias(p: PlayerApi, byTick: number): () => void {
@@ -64,5 +66,5 @@ export function callNarnias(p: PlayerApi, byTick: number): () => void {
 
 /** Returns whether the healer player called a narnia rp. */
 export function narniaCalled(p: PlayerApi): boolean {
-  return p.chatMessages.some(({ role, text }) => role === "healer" && text.toLowerCase().endsWith(` ${NARNIA}`));
+  return heardChat(p, new RegExp(` ${NARNIA}$`, "i"), { role: "healer" });
 }

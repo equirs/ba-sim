@@ -1,5 +1,7 @@
 import type { HealerView, PlayerApi, Tile } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
+import { heardChat } from "./chat-calls";
+import { luredOnto, luredOntoRole } from "./healer-targets";
 
 // W9 blue. Runners only target food with a player within render distance, so someone stays by the east cannon while
 // the others lead rps to the horn of glory platform (user).
@@ -28,7 +30,7 @@ export function mainRenders(p: PlayerApi): boolean {
  * render didn't come first.
  */
 export function mayLeaveCannon(p: PlayerApi, othersCall: string): boolean {
-  return mainRenders(p) || !p.chatMessages.some(({ text }) => text === othersCall);
+  return mainRenders(p) || !heardChat(p, othersCall);
 }
 
 /** Returns whether the 2nd attacker and collector both called for a render or have a 30s, 36s or 42s lured onto them. */
@@ -38,12 +40,9 @@ export function bothLeadRps(p: PlayerApi): boolean {
 
 function needsRender(p: PlayerApi, name: string, call: string): boolean {
   const seat = [...p.game.players("attacker"), ...p.game.players("collector")].find((each) => each.name === name);
-  const luredOnto = (at: Tile) =>
-    p.game.healers.some(
-      ({ id, dying, target }) =>
-        RPS.includes(id) && !dying && target?.kind === "player" && sameTile(target.position, at),
-    );
-  return p.chatMessages.some(({ text }) => text === call) || (seat !== undefined && luredOnto(seat.position));
+  const rpOn = (at: Tile) =>
+    p.game.healers.some((healer) => RPS.includes(healer.id) && !healer.dying && luredOnto(healer, at));
+  return heardChat(p, call) || (seat !== undefined && rpOn(seat.position));
 }
 
 // a healer on a teammate this far from the platform stays there for its rps
@@ -65,9 +64,6 @@ export function heldAwayFrom(p: PlayerApi, { target }: HealerView, platform: Til
 }
 
 /** Returns whether the healer is lured onto the collector, e.g. one it holds at the cannon. */
-export function onCollector(p: PlayerApi, { dying, target }: HealerView): boolean {
-  const collector = p.game.players("collector")[0];
-  return (
-    !dying && target?.kind === "player" && collector !== undefined && sameTile(target.position, collector.position)
-  );
+export function onCollector(p: PlayerApi, healer: HealerView): boolean {
+  return !healer.dying && luredOntoRole(p, healer, "collector");
 }

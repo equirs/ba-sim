@@ -1,25 +1,19 @@
 import type { HealerApi, HealerView, PoisonFood, ScriptSteps } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
 import { HEALER_DISPENSER } from "../tiles";
-import {
-  deadlinePassed,
-  deadlineTime,
-  feedNear,
-  feedOnceOut,
-  foodsOwed,
-  healerNear,
-  landAtOrAfter,
-} from "./blue-feeding";
-import { type Deadline } from "./healers";
+import { feedNear, feedOnceOut, foodsOwed, healerNear, landAtOrAfter } from "./blue-feeding";
+import { deadlinePassed, deadlineTime, type Deadline } from "./healers";
 import { lastFreshSpawnClick, leaveForFreshSpawn } from "./spawn-timing";
 import { stepOffRunnerPaths } from "./moving";
-import { followsMe, rpOnTheWay, spamEnd, spamToTheEnd, type Spam } from "./natural-ends";
+import { rpOnTheWay, spamEnd, spamToTheEnd, type Spam } from "./natural-ends";
 import { eachTick } from "./each-tick";
 import { typedTime } from "./wave-end";
 import { deathTick, regenOn, type PoisonTracker } from "./poison";
 import { restockStep, seenOnTheWay, takeOnCallChange } from "./restocking";
+import { TICK, waveTick } from "../core/time";
+import { livingHealer } from "./last-seen";
+import { followsMe } from "./healer-targets";
 
-const TICK = 0.6;
 const TWELVE = 2;
 const EIGHTEEN = 3;
 const TWENTY_FOUR = 4;
@@ -43,7 +37,7 @@ const SPAWN_INTERVAL = 10;
 // the 4 left clicks on the dispenser once the call changes, then a stock-up (user)
 const RESTOCK_TAKES = 4;
 // the spam's goal, with the 8th healer out at 66.0 (user)
-const GOAL_END = Math.round(84.0 / TICK);
+const GOAL_END = waveTick(84.0);
 // the crevice south-east of the cannon, where the healers lured to the cannon gather, out of the 66s's sight (user)
 const CREVICE = tile(42, 30);
 const RPS = [THIRTY, THIRTY_SIX, FORTY_TWO];
@@ -85,29 +79,29 @@ function aimForSoonestEnd(h: HealerApi, spam: Spam): void {
 /** Feeds the second call by the code, returning its food. Each step counts what the healer ate, so it can join late. */
 function* feedBadSecondCall(h: HealerApi, tracker: PoisonTracker): ScriptSteps<PoisonFood> {
   const call = yield* h.hearCall();
-  yield* feedOnceOut(h, THIRTY, foodsOwed(h, THIRTY, 1), lastFreshSpawnClick(30.0) + TICK);
+  yield* feedOnceOut(h, THIRTY, foodsOwed(h, THIRTY, 1), { deadline: lastFreshSpawnClick(30.0) + TICK });
   yield* landAtOrAfter(h, TWELVE_RP);
   const toThirtySix = () => leaveForFreshSpawn(h, THIRTY_SIX, 36.0);
   // foods owed count the whole wave's: the first call's 1, then the first rp, as the second lands from 36.0
-  yield* feedNear(h, TWELVE, { foods: foodsOwed(h, TWELVE, 2), deadline: toThirtySix, reach: FAR_REACH });
-  yield* feedOnceOut(h, THIRTY_SIX, foodsOwed(h, THIRTY_SIX, 1), lastFreshSpawnClick(36.0));
+  yield* feedNear(h, TWELVE, foodsOwed(h, TWELVE, 2), { deadline: toThirtySix, reach: FAR_REACH });
+  yield* feedOnceOut(h, THIRTY_SIX, foodsOwed(h, THIRTY_SIX, 1), { deadline: lastFreshSpawnClick(36.0) });
   yield* landAtOrAfter(h, EIGHTEEN_RP);
   const toFortyTwo = () => leaveForFreshSpawn(h, FORTY_TWO, 42.0);
-  yield* feedNear(h, EIGHTEEN, { foods: foodsOwed(h, EIGHTEEN, 3), deadline: toFortyTwo, reach: FAR_REACH });
+  yield* feedNear(h, EIGHTEEN, foodsOwed(h, EIGHTEEN, 3), { deadline: toFortyTwo, reach: FAR_REACH });
   const needs = twelveNeeds(h, tracker);
   // the player fetches the 12s for its rps before the 42s's spawn, and after if it must (user)
   yield* rpTwelve(h, call, needs, toFortyTwo);
-  yield* feedOnceOut(h, FORTY_TWO, foodsOwed(h, FORTY_TWO, 1), LEAVE_BY);
+  yield* feedOnceOut(h, FORTY_TWO, foodsOwed(h, FORTY_TWO, 1), { deadline: LEAVE_BY });
   yield* rpTwelve(h, call, needs, LEAVE_BY);
   // the 66.0 spawn beats the 24s's rp when the food runs short (user)
   const twelve = livingTwelve(h);
   const forTwelve = twelve !== undefined && !needs.dies(twelve) ? 1 : 0;
   if (h.me.count(call) > foodsLeftToFeed(h) + forTwelve) {
-    yield* feedNear(h, TWENTY_FOUR, { foods: foodsOwed(h, TWENTY_FOUR, 4), deadline: LEAVE_BY, reach: FAR_REACH });
+    yield* feedNear(h, TWENTY_FOUR, foodsOwed(h, TWENTY_FOUR, 4), { deadline: LEAVE_BY, reach: FAR_REACH });
   }
   for (const id of [...RPS, EIGHTEEN, TWELVE]) {
     const foods = id === EIGHTEEN ? 3 : id === TWELVE ? 3 : 1;
-    yield* feedNear(h, id, { foods: foodsOwed(h, id, foods), deadline: LEAVE_BY, reach: FAR_REACH });
+    yield* feedNear(h, id, foodsOwed(h, id, foods), { deadline: LEAVE_BY, reach: FAR_REACH });
   }
   return call;
 }
@@ -142,7 +136,7 @@ function twelveNeeds(h: HealerApi, tracker: PoisonTracker): TwelveNeeds {
 }
 
 function livingTwelve(h: HealerApi): HealerView | undefined {
-  return h.game.healers.find(({ id, dying }) => id === TWELVE && !dying);
+  return livingHealer(h, TWELVE);
 }
 
 /**
@@ -164,7 +158,7 @@ function* rpTwelve(h: HealerApi, call: PoisonFood, needs: TwelveNeeds, deadline:
     if (!near) {
       yield* stepOffRunnerPaths(h, twelve.position, { plan: true });
     } else if (twelveFeedNow(h, twelve, needs)) {
-      yield* feedNear(h, TWELVE, { foods: 1, deadline: by, reach: FAR_REACH });
+      yield* feedNear(h, TWELVE, 1, { deadline: by, reach: FAR_REACH });
     }
     // a feed that can't start returns at once
     if (h.game.tick === tick) {
@@ -175,7 +169,7 @@ function* rpTwelve(h: HealerApi, call: PoisonFood, needs: TwelveNeeds, deadline:
 
 // the tick of the first spawn check at or after the time, as stalls shift them
 function spawnCheckFrom(h: HealerApi, seconds: number): number {
-  const at = Math.round(seconds / TICK);
+  const at = waveTick(seconds);
   const next = h.game.nextSpawnCheck;
   return at <= next ? next : next + Math.ceil((at - next) / SPAWN_INTERVAL) * SPAWN_INTERVAL;
 }
@@ -233,7 +227,7 @@ function* toTheDispenser(h: HealerApi, second: PoisonFood, needs: TwelveNeeds): 
       continue;
     }
     yield* twelveOnTheWay(h, second, needs)
-      ? feedNear(h, TWELVE, { foods: 1, deadline: Infinity, reach: ON_THE_WAY })
+      ? feedNear(h, TWELVE, 1, { deadline: Infinity, reach: ON_THE_WAY })
       : stepOffRunnerPaths(h, around ? restockStep(h) : HEALER_DISPENSER, { plan: true });
   }
 }

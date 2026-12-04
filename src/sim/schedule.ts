@@ -1,5 +1,8 @@
 import type { ForcingItem } from "./items";
 import { ScrollerInterfaces } from "./scroller-interfaces";
+import { waveSeconds } from "./scripting/module/core/time";
+
+export { waveSeconds, waveTick } from "./scripting/module/core/time";
 
 // Tick numbers match the ba-achievements plugin logs, where the wave's first tick is 1.
 
@@ -153,20 +156,7 @@ function isUsualCallChange(tick: number): boolean {
   return tick >= FIRST_CALL_CHANGE && (tick - FIRST_CALL_CHANGE) % CALL_INTERVAL === 0;
 }
 
-/**
- * Returns the wave time in seconds as the Ba Minigame plugin's in-wave timer shows it: 0.0 at the start, 6.0 on the
- * first penance spawn.
- */
-export function waveSeconds(tick: number): number {
-  return tick * 0.6;
-}
-
 /** Returns the tick's wave time as chat lines write it, e.g. "[28.8]". */
 export function waveStamp(tick: number): string {
   return `[${waveSeconds(tick).toFixed(1)}]`;
-}
-
-/** Returns the tick the wave timer shows the time on, which counts in 0.6s steps. */
-export function waveTick(seconds: number): number {
-  return Math.round(seconds / 0.6);
 }

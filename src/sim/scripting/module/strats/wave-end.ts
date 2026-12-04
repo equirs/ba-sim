@@ -1,13 +1,13 @@
-import type { Command, PlayerApi, RunnerView, ScriptSteps } from "../core/api";
+import type { Command, PlayerApi, Role, RunnerView, ScriptSteps } from "../core/api";
 import { deathTick, poisonEstimate, regenOn } from "./poison";
+import { TICK } from "../core/time";
+import { lastChat } from "./chat-calls";
 
 const SPAWN_INTERVAL = 10;
 // a dying runner dies once it has stood still this long
 const RUNNER_DEATH_STILL_TICKS = 3;
 // the freeze's last ticks, when a main with nothing queued spams a prayer, since breaks drop the one it queues
 const PRAYER_SPAM_TICKS = 3;
-
-const TICK = 0.6;
 
 /**
  * Returns a tick's wave time as players type it in friends chat, whole seconds without the ".0".
@@ -23,9 +23,10 @@ export function typedTime(tick: number): string {
   return tenths % 10 === 0 ? `${tenths / 10}` : (tenths / 10).toFixed(1);
 }
 
-/** Returns how many of the wave's healers have spawned so far, dead ones included. */
-export function healersOut(m: PlayerApi): number {
-  return m.game.healersOut;
+/** Returns the last time in seconds the role typed in friends chat as {@link typedTime} writes it, e.g. "78", or null. */
+export function lastTypedTime(p: PlayerApi, role: Role): number | null {
+  const typed = lastChat(p, /^\d+(\.\d)?$/, { role, channel: "friends" });
+  return typed === undefined ? null : Number(typed.text);
 }
 
 /** Returns whether a spawn check still has penance to bring out, fighters and rangers too. */
@@ -37,7 +38,7 @@ export function penanceLeftToSpawn(m: PlayerApi): boolean {
  * Waits, from a spawn check's tick, for the check that brings out the healer. One spawns late while too many are alive.
  */
 export function* waitForHealerOut(m: PlayerApi, healer: number): ScriptSteps {
-  while (healersOut(m) < healer) {
+  while (m.game.healersOut < healer) {
     yield* m.wait(SPAWN_INTERVAL);
   }
 }
@@ -126,7 +127,7 @@ export function* holdWaveEndCheck(
 // teammate's called end tick, since the player can't see them
 function unseenDieWithin(m: PlayerApi, ticks: number, calledEnd: number | null): boolean {
   const living = <T extends { dying: boolean }>(views: readonly T[]) => views.filter(({ dying }) => !dying).length;
-  const healers = healersOut(m) - m.game.healersKilled > living(m.game.healers);
+  const healers = m.game.healersOut - m.game.healersKilled > living(m.game.healers);
   const runners =
     m.game.runnersTotal - m.game.runnersKilled - m.game.runnersToSpawn > m.game.runners.filter(unkilled).length;
   const last = m.game.tick + ticks;
@@ -142,7 +143,7 @@ function unkilled({ dying, deathCounted, ticksStandingStill }: RunnerView): bool
 // sooner. A healer the player never saw might live.
 function unseenHealersDie(m: PlayerApi, last: number): boolean {
   const visible = new Set(m.game.healers.map(({ id }) => id));
-  for (let id = 1; id <= healersOut(m); id++) {
+  for (let id = 1; id <= m.game.healersOut; id++) {
     const seen = visible.has(id) ? undefined : m.game.lastSeenHealer(id);
     if (!visible.has(id) && seen === undefined) {
       return false;

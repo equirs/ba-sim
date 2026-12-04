@@ -1,6 +1,7 @@
 import {
   sameTile,
   teammateScript,
+  TICK,
   tile,
   type CombatNpcView,
   type PlayerApi,
@@ -15,13 +16,15 @@ import {
   clawsBefore,
   endsSoon,
   fightCombatNpcs,
-  type FightPlan,
   guaranteedInterface,
+  heardChat,
   holdWaveEndCheck,
   lastHealerOut,
+  lastTypedTime,
   MAIN_RENDER_TILE,
   spawnedFrom,
   takeArrows,
+  type FightPlan,
 } from "ba-sim/strats";
 
 // west of the ranger spawn, headed for at once, so first call healers don't relure onto the main (user)
@@ -56,7 +59,6 @@ const LATEST_CAPE = 59.4;
 // the achievement cape's stall ends this long after its click
 const ACHIEVEMENT_STALL = 19.8;
 const ON_TIME = 75.0;
-const TICK = 0.6;
 
 const specced = (npc: CombatNpcView) =>
   npc.kind === "fighter" && SPECCED_SPAWNS.some((at) => spawnedFrom(npc, at) && !spawnedFrom(npc, at + 6));
@@ -146,8 +148,7 @@ function* platformUnlessBothLead(m: PlayerApi): ScriptSteps<Tile> {
 
 // the last end the healer player typed in friends chat, e.g. "78"
 function calledEnd(m: PlayerApi): number | null {
-  const typed = m.chatMessages.filter(({ role, text }) => role === "healer" && /^\d+(\.\d)?$/.test(text)).at(-1);
-  return typed === undefined ? null : Number(typed.text);
+  return lastTypedTime(m, "healer");
 }
 
 /**
@@ -258,5 +259,5 @@ function* herbloreAfterReload(m: PlayerApi): ScriptSteps {
 }
 
 function nuffCalled(m: PlayerApi): boolean {
-  return m.chatMessages.some(({ role, text }) => role === "healer" && text.toLowerCase() === NUFF_CALL);
+  return heardChat(m, NUFF_CALL, { role: "healer" });
 }

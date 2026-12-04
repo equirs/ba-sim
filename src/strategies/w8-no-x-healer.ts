@@ -1,7 +1,9 @@
 import {
   chebyshev,
   healerScript,
+  TICK,
   tile,
+  waveTick,
   type HealerApi,
   type HealerView,
   type PoisonFood,
@@ -15,23 +17,23 @@ import {
   feedCodeFoods,
   feedFromTile,
   feedGuessingCall,
-  feedOnSpawn,
-  feedWithin,
+  feedNear,
+  feedOnceOut,
   feedUpTo,
   foodsEaten,
   foodsOwed,
-  healersOut,
   killLateHealers,
-  lastFreshSpawnClick,
   landAtOrAfter,
+  lastFreshSpawnClick,
   leaveForFreshSpawn,
+  livingHealer,
   meetSix,
   poisonEstimate,
   poisonTracker,
   restockLastCall,
   settleUntil,
-  stopWhen,
   spawnCheckAfter,
+  stopWhen,
   toTheDispenserAround,
   waitForNewCall,
   type PoisonTracker,
@@ -39,7 +41,6 @@ import {
 } from "ba-sim/strats";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 
-const TICK = 0.6;
 const SIX = 1;
 const TWELVE = 2;
 const EIGHTEEN = 3;
@@ -84,7 +85,7 @@ const THIRTY_SIX_LAST_FOODS = { fewest: 1, most: 3 };
 // the last call's change
 const LAST_CALL = 60.0;
 // the end the main's cape stalls for
-const GOAL_END = Math.round(75.0 / TICK);
+const GOAL_END = waveTick(75.0);
 // how far the player goes for a healer owed food
 const REACH = 4;
 // each earlier healer's foods by the code's end, which one short of them missed an rp
@@ -154,25 +155,28 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* meetSix(h, { wait: SIX_WAIT, upFrom: UP_THE_LANE, upTo: TWELVE_FROM, deadline: TO_TWELVE });
   // the 12s comes up to the player here, so the player never goes up to its spawn (user)
   const toEighteen = () => leaveForFreshSpawn(h, EIGHTEEN, 18.0);
-  yield* feedFromTile(h, TWELVE, { foods: TWELVE_EARLY_FOODS, at: TWELVE_FROM, deadline: toEighteen });
+  yield* feedFromTile(h, TWELVE, TWELVE_EARLY_FOODS, { at: TWELVE_FROM, deadline: toEighteen });
   yield* h.send(h.clicks.walk(SPAWN_SIDE));
-  yield* feedOnSpawn(h, EIGHTEEN, 1, lastFreshSpawnClick(18.0));
-  yield* feedOnSpawn(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), () => leaveForFreshSpawn(h, TWENTY_FOUR, 24.0));
-  yield* feedOnSpawn(h, TWENTY_FOUR, 1, lastFreshSpawnClick(24.0));
+  yield* feedOnceOut(h, EIGHTEEN, 1, { deadline: lastFreshSpawnClick(18.0), direct: true });
+  yield* feedOnceOut(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), {
+    deadline: () => leaveForFreshSpawn(h, TWENTY_FOUR, 24.0),
+    direct: true,
+  });
+  yield* feedOnceOut(h, TWENTY_FOUR, 1, { deadline: lastFreshSpawnClick(24.0), direct: true });
   // the 12s's death by 36.0 brings out the 36s, so its foods go in first
-  yield* feedOnSpawn(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), 29.4);
+  yield* feedOnceOut(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), { deadline: 29.4, direct: true });
   for (const [id, foods] of FIRST_CALL_FOODS) {
-    yield* feedWithin(h, id, { foods: foodsOwed(h, id, foods), deadline: 29.4, reach: REACH });
+    yield* feedNear(h, id, foodsOwed(h, id, foods), { deadline: 29.4, reach: REACH, direct: true });
   }
   yield* h.send(h.clicks.walk(THIRTY_WAIT));
 }
 
 // the 36s comes on the first spawn check after the 12s dies
 function thirtySixSpawn(h: HealerApi): number {
-  if (healersOut(h) >= THIRTY_SIX) {
-    return (h.game.healers.find(({ id }) => id === THIRTY_SIX)?.spawnedOn ?? 0) * TICK;
+  if (h.game.healersOut >= THIRTY_SIX) {
+    return (h.game.healer(THIRTY_SIX)?.spawnedOn ?? 0) * TICK;
   }
-  const twelve = h.game.healers.find(({ id, dying }) => id === TWELVE && !dying);
+  const twelve = livingHealer(h, TWELVE);
   const death = twelve === undefined ? h.game.tick : deathAfter(twelve, 0, h.game.tick);
   return Math.max(spawnCheckAfter(death * TICK), 36.0);
 }
@@ -181,7 +185,7 @@ function thirtySixSpawn(h: HealerApi): number {
 // 6s that wanders off.
 const RESERVE_GOAL: ReserveGoal = {
   cap: 5,
-  spawnOn: { [SIXTY]: Math.round(60.0 / TICK) },
+  spawnOn: { [SIXTY]: waveTick(60.0) },
   code: { [SIX]: 2, [EIGHTEEN]: 1, [TWENTY_FOUR]: 1 },
 };
 // the 6s's rps land at or after this, so they don't kill it before 54.0
@@ -199,7 +203,7 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   yield* landAtOrAfter(h, SIX_RP);
   yield* bringOutReserves(h, RESERVE_GOAL, toThirtySix, tracker);
   yield* h.send(h.clicks.walk(SPAWN_SIDE));
-  yield* feedOnSpawn(h, THIRTY_SIX, 1, () => lastFreshSpawnClick(thirtySixSpawn(h)));
+  yield* feedOnceOut(h, THIRTY_SIX, 1, { deadline: () => lastFreshSpawnClick(thirtySixSpawn(h)), direct: true });
   yield* bringOutReserves(h, RESERVE_GOAL, SIXTY_FOODS_BY, tracker);
   // a far healer, e.g. one relured onto the collector, waits until the others are done (user)
   const near = { deadline: SIXTY_FOODS_BY, tracker, reach: NEAR_REACH };
@@ -207,13 +211,13 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   yield* settleUntil(h, [SETTLE, TWENTY_FOUR], TWENTY_FOUR_RP);
   yield* feedCodeFoods(h, RESERVE_GOAL, [TWENTY_FOUR, TWENTY_FOUR_FOODS], near);
   // a 36s missed in its window still gets its food before the 30s's rp
-  yield* feedWithin(h, THIRTY_SIX, {
-    foods: foodsOwed(h, THIRTY_SIX, 1),
+  yield* feedNear(h, THIRTY_SIX, foodsOwed(h, THIRTY_SIX, 1), {
     deadline: THIRTY_RP - 2 * TICK,
     reach: REACH,
+    direct: true,
   });
   yield* settleUntil(h, [SETTLE, THIRTY], THIRTY_RP);
-  yield* feedOnSpawn(h, THIRTY, foodsOwed(h, THIRTY, THIRTY_FOODS), 51.0);
+  yield* feedOnceOut(h, THIRTY, foodsOwed(h, THIRTY, THIRTY_FOODS), { deadline: 51.0, direct: true });
   for (const code of [
     [EIGHTEEN, EIGHTEEN_FOODS],
     [TWENTY_FOUR, TWENTY_FOUR_FOODS],
@@ -225,7 +229,7 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
 
 // the fewest foods in the code's range that let poison kill the 36s by the goal, else the most
 function thirtySixFoods(h: HealerApi): number {
-  const healer = h.game.healers.find(({ id, dying }) => id === THIRTY_SIX && !dying);
+  const healer = livingHealer(h, THIRTY_SIX);
   if (healer === undefined) {
     return 0;
   }
@@ -280,6 +284,6 @@ function* feedRpingStrays(h: HealerApi, [healerId, foods]: readonly [number, num
     }
     rpd.add(stray!.id);
     h.note(`rp'd the ${stray!.id}'s stray in the last call`);
-    yield* feedUpTo(h, stray!.id, 1, h.time + STRAY_SECONDS);
+    yield* feedUpTo(h, stray!.id, 1, { deadline: h.time + STRAY_SECONDS });
   }
 }

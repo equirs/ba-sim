@@ -90,7 +90,7 @@ function* pickUpFood(d: DefenderApi, food: Food): ScriptSteps {
 function* lureFortyTwo(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(TOWARD_LURE);
   yield* d.walkTo(LURE);
-  const fortyTwo = () => d.game.healers.find(({ id }) => id === FORTY_TWO);
+  const fortyTwo = () => d.game.healer(FORTY_TWO);
   const done = () => fortyTwo() !== undefined && (fortyTwo()!.foodsEaten > 0 || fortyTwo()!.dying);
   // the 5th is out by 42.6 when it spawned at 42.0
   const leave = () =>

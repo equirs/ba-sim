@@ -3,8 +3,8 @@ import { chebyshev, sameTile } from "../core/tile";
 import { outlivesPoison } from "./poison";
 import { WEST_CANNON } from "../tiles";
 import { runnerShotsEach, runnerShotTime, runnerTarget, strayId } from "./runner-shot";
+import { TICK } from "../core/time";
 
-const TICK = 0.6;
 // an egg's longest flight, at 10 tiles or more
 const LONGEST_FLIGHT_TICKS = 6;
 

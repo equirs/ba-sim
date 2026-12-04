@@ -3,7 +3,6 @@ import { HEALER_DISPENSER } from "../tiles";
 import { feedUpTo } from "./healers";
 import { deathTick, poisonEstimate, regenOn } from "./poison";
 import { destroyAllFood } from "./restocking";
-import { healersOut } from "./wave-end";
 import { sameTile, tile } from "../core/tile";
 
 // from these in turn the player sees the whole west side, where narnia healers end up (user)
@@ -74,7 +73,7 @@ export function* killLateHealers(h: HealerApi): ScriptSteps {
     } else if (target !== undefined) {
       searched = 0;
       yield* feedUpTo(h, target.id, 1);
-    } else if (healersOut(h) > h.game.healersKilled) {
+    } else if (h.game.healersOut > h.game.healersKilled) {
       searched = yield* searchWest(h, searched);
     }
     // e.g. a call change ends the feed at once

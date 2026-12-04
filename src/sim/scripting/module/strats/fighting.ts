@@ -10,10 +10,11 @@ import type {
 } from "../core/api";
 import { chebyshev, sameTile, tile } from "../core/tile";
 import { RUN_UP_WEST_START } from "../tiles";
-import { livingCombatNpc } from "./combat-npcs";
+import { livingCombatNpc, livingSpawnedFrom } from "./combat-npcs";
 import type { SpecLures } from "./spec-lures";
 import { heardStyle, styleReader } from "./heard-calls";
 import { bowFor } from "./venator";
+import { TICK } from "../core/time";
 
 const CLAW_BUTTONS: Record<AttackStyle, number> = { accurate: 0, aggressive: 1, controlled: 2, defensive: 3 };
 const ARROW_FOR_CALL: Record<AttackStyle, ItemKind> = {
@@ -30,7 +31,6 @@ const CLAW_SPEC_COST = 50;
 // call changes from the wave's start, in ticks: the first at 30.6, then every 30 seconds
 const FIRST_CALL_CHANGE = 51;
 const CALL_INTERVAL = 50;
-const TICK = 0.6;
 
 const WEAPONS: Record<Loadout, WeaponKind> = {
   claws: "dragon-claws",
@@ -322,11 +322,6 @@ export function withinClickRange(a: PlayerApi, npc: CombatNpcView | undefined): 
   return npc !== undefined && chebyshev(a.me.position, npc.position) <= CLICK_RANGE;
 }
 
-/** Returns whether the npc spawned at the time or later, e.g. the 24s fighter or one held back by the cap. */
-export function spawnedFrom({ spawnedOn }: CombatNpcView, time: number): boolean {
-  return spawnedOn >= Math.round(time / TICK);
-}
-
 /**
  * Attacks the npc once with the bow, in the style given (e.g. a guess at a changing call) or the heard one, and swings
  * through a call change. A tag keeps a fresh spawn from wandering. Never claws, which take longer to swing again (user).
@@ -373,8 +368,7 @@ export function* darkBowLast(
   spawnTime: number,
   { tag = false }: { tag?: boolean } = {},
 ): ScriptSteps {
-  const spawn = Math.round(spawnTime / TICK);
-  const last = () => a.game.combatNpcs.find((npc) => npc.kind === kind && !npc.dying && npc.spawnedOn >= spawn);
+  const last = () => livingSpawnedFrom(a, kind, spawnTime);
   yield* readyLoadout(a, tag ? "bow" : "dark-bow");
   yield* a.waitUntil(() => last() !== undefined || a.time > spawnTime + TICK);
   if (tag && last() !== undefined) {

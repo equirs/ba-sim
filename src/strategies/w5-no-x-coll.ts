@@ -1,9 +1,11 @@
-import { sameTile, teammateScript, tile, type ItemKind, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { teammateScript, TICK, tile, type ItemKind, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   eachTick,
   healerOnMe,
+  heardChat,
   hearEgg,
   livingHealer,
+  luredOntoRole,
   nearsEastCannonWall,
   redStep,
   takeEggs,
@@ -11,7 +13,6 @@ import {
 } from "ba-sim/strats";
 import { EAST_HOPPER, EAST_LAUNCHER, RUN_UP_WEST_START } from "ba-sim/tiles";
 
-const TICK = 0.6;
 const BY_THE_RANGERS = tile(19, 45);
 const TO_THE_RANGERS = 3.0;
 // at least 4 reds, and more while time allows (user), up to the 5 the cannon holds, which won't need a reload (user)
@@ -38,10 +39,9 @@ const FIFTY_ONE_REDS = 2;
 // then moves the check to 51.0. The defender calls it for a 36s on them, since only they know whether their multikill
 // waits until 42.0, which makes it a 54 (user).
 function fiftyOnePossible(c: PlayerApi): boolean {
-  const target = livingHealer(c, THIRTY_SIX_SECOND)?.target;
-  const onRole = (role: "healer" | "defender") =>
-    c.game.players(role).some(({ position }) => target?.kind === "player" && sameTile(target.position, position));
-  const offTheHealer = target?.kind === "player" && !onRole("healer") && !onRole("defender");
+  const healer = livingHealer(c, THIRTY_SIX_SECOND);
+  const onRole = (role: "healer" | "defender") => healer !== undefined && luredOntoRole(c, healer, role);
+  const offTheHealer = healer?.target?.kind === "player" && !onRole("healer") && !onRole("defender");
   return (healerOnMe(c, THIRTY_SIX_SECOND) || offTheHealer) && c.game.eggsLoaded("red") >= FIFTY_ONE_REDS;
 }
 
@@ -92,8 +92,7 @@ function* convertedEggs(c: PlayerApi): ScriptSteps {
 
 // the 36s on the collector with enough reds loaded, unless the defender called it first
 function callFiftyOne(c: PlayerApi): void {
-  const called = c.chatMessages.some(({ text }) => /^51p$/i.test(text));
-  if (!called && fiftyOnePossible(c)) {
+  if (!heardFiftyOne(c) && fiftyOnePossible(c)) {
     c.chat("51p");
   }
 }
@@ -101,7 +100,7 @@ function callFiftyOne(c: PlayerApi): void {
 // 2 reds saved for the 36s as it reaches the cannon, or 1 after a 51p, left loaded for the shots during the main's
 // cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p (user).
 function heardFiftyOne(p: PlayerApi): boolean {
-  return p.chatMessages.some(({ text }) => /^51p$/i.test(text));
+  return heardChat(p, "51p");
 }
 
 function redPlan(c: PlayerApi): RedPlan {

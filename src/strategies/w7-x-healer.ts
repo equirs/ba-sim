@@ -1,7 +1,8 @@
 import {
   healerScript,
-  sameTile,
+  TICK,
   tile,
+  waveTick,
   type HealerApi,
   type HealerView,
   type PoisonFood,
@@ -16,10 +17,13 @@ import {
   eachTick,
   feedAroundRunners,
   guessPoison,
+  heardChat,
   hideForSpawn,
   inNarnia,
   killLateHealers,
   lastDeathWithFoods,
+  livingHealer,
+  luredOntoRole,
   playCode,
   poisonTracker,
   reserveSpawnTimes,
@@ -34,7 +38,6 @@ import {
 } from "ba-sim/strats";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 
-const TICK = 0.6;
 // the run up the east side to the 6s, which the collector brings down x=45 (recording)
 const RUN_UP = tile(45, 37);
 const TOWARD_THE_SIX = tile(43, 44);
@@ -139,11 +142,9 @@ function* fifthFoods(h: HealerApi, first: number): ScriptSteps<number> {
   }
   // its target shows a tick after the spawn
   yield* h.waitUntilTime(first + TICK);
-  const fifth = h.game.healers.find(({ id }) => id === FORTY_TWO);
-  const defender = h.game.players("defender")[0]?.position;
-  const target = fifth?.target;
-  const onDefender = target?.kind === "player" && defender !== undefined && sameTile(target.position, defender);
-  return fifth === undefined || fifth.spawnedOn < Math.round(FORTY_EIGHT / TICK) || onDefender
+  const fifth = h.game.healer(FORTY_TWO);
+  const onDefender = fifth !== undefined && luredOntoRole(h, fifth, "defender");
+  return fifth === undefined || fifth.spawnedOn < waveTick(FORTY_EIGHT) || onDefender
     ? FORTY_TWO_FOODS
     : UNLURED_FORTY_EIGHT_FOODS;
 }
@@ -151,14 +152,14 @@ function* fifthFoods(h: HealerApi, first: number): ScriptSteps<number> {
 // The tile out of a 42 spawn's sight on the side of the cannon the 24s is on: from (42,31) the player goes on down the x=43
 // column (user), and west of it they stop short of the sight and go on through the middle
 function hideSpot(h: HealerApi): Tile {
-  const twentyFour = h.game.healers.find(({ id, dying }) => id === TWENTY_FOUR && !dying);
+  const twentyFour = livingHealer(h, TWENTY_FOUR);
   const west = twentyFour !== undefined && twentyFour.position.x < CANNON_X && !h.game.healerSpawnCanSee(h.me.position);
   return west ? h.me.position : EAST_SIDE;
 }
 
 // a 24s down by the 42 spawn, which comes up the east side to the player by itself
 function twentyFourDownSouth(h: HealerApi): boolean {
-  const twentyFour = h.game.healers.find(({ id, dying }) => id === TWENTY_FOUR && !dying);
+  const twentyFour = livingHealer(h, TWENTY_FOUR);
   return (
     twentyFour !== undefined &&
     twentyFour.position.x >= CANNON_X &&
@@ -168,7 +169,7 @@ function twentyFourDownSouth(h: HealerApi): boolean {
 }
 
 function fiftyFourOut(h: HealerApi, play: CodePlay): boolean {
-  const last = h.game.healers.find(({ id, dying }) => id === 7 && !dying);
+  const last = livingHealer(h, 7);
   return last !== undefined && last.foodsEaten < (play.foods.get(7) ?? 0);
 }
 
@@ -206,7 +207,7 @@ function* restock(h: HealerApi, stock: () => boolean): ScriptSteps {
  */
 function callLateRestock(h: HealerApi): void {
   const late = h.time - ON_TIME_RESTOCK;
-  if (late < TICK / 2 || h.chatMessages.some(({ role, text }) => role === "healer" && text.endsWith("sp"))) {
+  if (late < TICK / 2 || heardChat(h, /sp$/, { role: "healer" })) {
     return;
   }
   h.chat(late < TICK * 1.5 ? "69+" : "72+");
@@ -217,7 +218,7 @@ function callLateRestock(h: HealerApi): void {
  * or never landed (user).
  */
 function* rpSixAfterChange(h: HealerApi, firstCall: PoisonFood, rpOnTime: boolean): ScriptSteps {
-  const six = h.game.healers.find(({ id, dying }) => id === SIX && !dying);
+  const six = livingHealer(h, SIX);
   if (rpOnTime || six === undefined) {
     return;
   }
@@ -227,7 +228,7 @@ function* rpSixAfterChange(h: HealerApi, firstCall: PoisonFood, rpOnTime: boolea
 
 // the fewest second-call foods, landing from the restock on, that make poison kill the healer by the time
 function foodsToDieBy(healer: HealerView, fed: readonly number[], time: number): number | null {
-  const from = Math.round(RESTOCKED_BY / TICK);
+  const from = waveTick(RESTOCKED_BY);
   for (let foods = 1; foods <= MOST_RESCUE_FOODS; foods++) {
     const fedOn = Array.from({ length: foods }, (_, i) => from + i);
     if (deathFromFoods(healer, [...fed, ...fedOn]) * TICK <= time + TICK / 2) {
@@ -279,7 +280,7 @@ function planReserves(h: HealerApi, fed: ReadonlyMap<number, readonly number[]>)
  * picks a longer cape (user). The 42s isn't counted, since reds kill it. An earlier call already told them.
  */
 function callIfLate(h: HealerApi, play: CodePlay): void {
-  if (h.chatMessages.some(({ role, text }) => role === "healer" && (text.endsWith("sp") || text.endsWith("+")))) {
+  if (heardChat(h, /(sp|\+)$/, { role: "healer" })) {
     return;
   }
   const owed = ({ id, foodsEaten }: HealerView) => Math.max(0, (play.foods.get(id) ?? 0) - foodsEaten);
@@ -331,7 +332,7 @@ function* playWave(h: HealerApi, play: CodePlay): ScriptSteps {
       fed.set(id, ticks);
     });
   const watchRp = () => {
-    const six = h.game.healers.find(({ id }) => id === SIX);
+    const six = h.game.healer(SIX);
     rpOnTime ||= h.time < CALL_CHANGE + TICK / 2 && (six?.foodsEaten ?? 0) >= 2;
   };
   yield* eachTick(() => (watchRp(), watchFoods()), playCode(h, play, FIRST_CALL));
@@ -349,7 +350,7 @@ function* playWave(h: HealerApi, play: CodePlay): ScriptSteps {
   const last = spawns.at(-1)!;
   if (last > CODE_SPAWNS.at(-1)!) {
     // the main capes on the last spawn instead (user)
-    h.chat(`${typedTime(Math.round(last / TICK))}sp`);
+    h.chat(`${typedTime(waveTick(last))}sp`);
   }
   yield* restock(h, () => last >= LATEST_SPAWN - TICK / 2 || inNarnia(h, TWENTY_FOUR));
   let judged = false;
@@ -383,7 +384,7 @@ export default healerScript({
     yield* h.send(h.clicks.walk(TOWARD_THE_SIX));
     const play: CodePlay = {
       foods: new Map(),
-      end: Math.round(END / TICK),
+      end: waveTick(END),
       tracker: poisonTracker(),
       hold: () => holdSpot(h, play),
     };

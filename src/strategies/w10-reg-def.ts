@@ -1,6 +1,5 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
 import {
-  healersOut,
   LOOP_EAST,
   LOOP_WEST,
   lureHealerSpawn,
@@ -52,7 +51,7 @@ export default defenderScript({
     // A 60s that spawns late lures from the spawn's sight. If a reserve follows the defender, the collector lures it
     // instead, since the defender would lose the reserve.
     yield* d.waitUntil(
-      () => healersOut(d) >= SIXTY_SECOND || reserveFollows(d, "defender") || d.time >= LAST_LATE_LURE,
+      () => d.game.healersOut >= SIXTY_SECOND || reserveFollows(d, "defender") || d.time >= LAST_LATE_LURE,
     );
     yield* d.walkTo(WEST_CANNON);
     yield* d.send(d.clicks.openLauncher(WEST_LAUNCHER));

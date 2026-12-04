@@ -1,7 +1,17 @@
-import { chebyshev, defenderScript, sameTile, tile, type DefenderApi, type HealerView, type ScriptSteps } from "ba-sim";
+import {
+  chebyshev,
+  defenderScript,
+  sameTile,
+  TICK,
+  tile,
+  type DefenderApi,
+  type HealerView,
+  type ScriptSteps,
+} from "ba-sim";
 import {
   distractCrashedRunners,
   follows,
+  livingHealer,
   playerSearchOn,
   relureEastOfCannon,
   shootHealers,
@@ -44,7 +54,6 @@ const FORTY_EIGHT = 6;
 // The 48s goes east of the cannon for the reds, and the 42s with it, which needs them without the horn alch or after a
 // bad spread (user). The 60s mustn't see the defender.
 const RELURE: Omit<EastRelure, "important"> = { pullFrom: 55.2, lastHealer: 7, healersAtOnce: 4 };
-const TICK = 0.6;
 const EARLIEST_PULL = 54.0;
 // how many ticks before a 48s's search for a player the defender starts moving out
 const RELURE_SOON = 1;
@@ -152,7 +161,7 @@ function* relure(d: DefenderApi): ScriptSteps {
  * the pen's column above its row waits on the pen.
  */
 function fortyEightComing(d: DefenderApi): boolean {
-  const fortyEight = d.game.healers.find((healer) => healer.id === FORTY_EIGHT && !healer.dying);
+  const fortyEight = livingHealer(d, FORTY_EIGHT);
   if (fortyEight === undefined || !aboutToFollow(d, fortyEight)) {
     return false;
   }
@@ -184,7 +193,7 @@ function leadsOf(d: DefenderApi): HealerView[] {
 // follow the defender down with it. A 48s with another target or none stays put (user).
 function* releaseFortyTwo(d: DefenderApi, done: () => boolean): ScriptSteps {
   while (!done()) {
-    const living = (id: number) => d.game.healers.find((healer) => healer.id === id && !healer.dying);
+    const living = (id: number) => livingHealer(d, id);
     const fortyTwo = living(FORTY_TWO);
     const fortyEight = living(FORTY_EIGHT);
     const penned = fortyTwo !== undefined && follows(d, fortyTwo) && chebyshev(fortyTwo.position, PEN) <= 1;
