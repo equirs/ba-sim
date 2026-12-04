@@ -1,6 +1,6 @@
-import type { Command } from "./commands";
+import type { Command } from "./commands/commands";
 import type { Game } from "./game";
-import type { Player } from "./player";
+import type { Player } from "./player/player";
 
 /** Decides a player's commands each tick, from mouse input or a script. */
 export interface Controller {

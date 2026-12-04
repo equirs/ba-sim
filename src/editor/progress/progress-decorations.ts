@@ -1,5 +1,5 @@
 import type * as monaco from "monaco-editor";
-import { waveSeconds } from "../../sim/schedule";
+import { waveSeconds } from "../../sim/wave/schedule";
 import type { LineMarks } from "./line-marks";
 
 const styledTicks = new Set<number>();

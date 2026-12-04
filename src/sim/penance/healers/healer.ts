@@ -1,0 +1,207 @@
+import { Stun } from "../../cannon/stun";
+import { DEALT_POISON, hitLands, POISON, recordHit, type Hit, type HitCause } from "../hits";
+import type { Player } from "../../player/player";
+import type { Runner } from "../runners/runner";
+import type { Tile } from "../../tile";
+
+const FOOD_DAMAGE = 4;
+const POISON_INTERVAL = 5;
+const HITS_PER_POISON_LEVEL = 5;
+const REGEN_INTERVAL = 100;
+
+export type HealerTarget =
+  { readonly kind: "player"; readonly player: Player } | { readonly kind: "runner"; readonly runner: Runner };
+
+export class Healer {
+  previousPosition: Tile;
+  /** Where the healer last headed. Nothing clears it, so an idle healer keeps walking there. */
+  destination: Tile;
+  target: HealerTarget | null = null;
+  /** How many targets it has taken, which picks its next forced lure. */
+  targetsTaken = 0;
+  /** The kind of target the healer last sprayed, which sets what it searches for next. */
+  lastSprayed: HealerTarget["kind"] | null = null;
+  /** The tick the healer last sprayed, for its spray effect. */
+  sprayedOn: number | null = null;
+  /** Whether a worst-case roam picked its far destination since the healer last took a target. */
+  narniaPicked = false;
+  /** The next tick the healer searches for a target after spraying. */
+  nextSearchOn = 0;
+  hitpoints: number;
+  poisonDamage = 0;
+  /** How much poisoned food of the called type the healer has eaten. */
+  foodsEaten = 0;
+  diedOn: number | null = null;
+  /** The tick its death animation starts, 2 ticks before it despawns. */
+  animatesOn: number | null = null;
+  /** The tick of its latest step. */
+  steppedOn: number | null = null;
+  /** Ticks until a dead healer leaves the arena. */
+  despawnIn: number | null = null;
+  /** Whether a death already counted toward the wave's kills, which a zombie from a blue egg keeps. */
+  deathCounted = false;
+  /** Whether a blue egg revived the healer at 0 hitpoints. It can't die again until it regenerates. */
+  zombie = false;
+  readonly stun = new Stun();
+  /** The tick regeneration counts its 100-tick steps from, which blue eggs push back. */
+  regenFrom: number;
+  readonly hits: Hit[] = [];
+  /** The tick of the next poison hit, which only lands if the healer is poisoned by then. */
+  nextPoisonOn: number;
+  /** The poison hits at the current damage, which drops after the fifth. */
+  poisonHits = 0;
+
+  constructor(
+    /** The spawn order, which also orders healers' actions within a tick. */
+    readonly id: number,
+    public position: Tile,
+    readonly maxHitpoints: number,
+    readonly spawnedOn: number,
+  ) {
+    this.previousPosition = position;
+    this.destination = position;
+    this.hitpoints = maxHitpoints;
+    this.nextPoisonOn = spawnedOn + POISON_INTERVAL;
+    // a 6s healer regenerates at 66.6s (comprehensive defender guide, BaSim)
+    this.regenFrom = spawnedOn + 1;
+  }
+
+  /**
+   * Returns the lowest hitpoints that fit the health bar, the most a player can tell. Logs put the bar's 30 steps at
+   * 1 + 29 * hitpoints / max.
+   */
+  get estimatedHitpoints(): number {
+    if (this.hitpoints <= 0) {
+      return 0;
+    }
+    const step = Math.floor((29 * this.hitpoints) / this.maxHitpoints);
+    return Math.max(1, Math.ceil((step * this.maxHitpoints) / 29));
+  }
+
+  get lastHit(): Hit | null {
+    return this.hits.at(-1) ?? null;
+  }
+
+  get dying(): boolean {
+    return this.diedOn !== null;
+  }
+
+  get poisoned(): boolean {
+    return this.poisonDamage > 0;
+  }
+
+  /**
+   * Eats poisoned food, which resets the poison. A healer spawns with its 5-tick timer running, so a first food within
+   * 5 ticks of the spawn keeps the spawn's timing, and a later one starts the timer over.
+   */
+  eatFood(tick: number): void {
+    if (!this.poisoned && tick >= this.nextPoisonOn) {
+      this.nextPoisonOn = tick + POISON_INTERVAL;
+    }
+    this.foodsEaten++;
+    this.poisonDamage = FOOD_DAMAGE;
+    this.poisonHits = 0;
+    this.takeHit(FOOD_DAMAGE, tick, DEALT_POISON);
+  }
+
+  /** Applies a due poison hit, which weakens after every fifth hit, and the natural regeneration. */
+  tickPoisonAndRegen(tick: number): void {
+    const before = this.hitpoints;
+    const damage = stepPoison(this, tick, this);
+    this.zombie &&= this.hitpoints === before;
+    if (damage > 0) {
+      this.takeHit(damage, tick, POISON);
+    }
+  }
+
+  /**
+   * Takes a blue egg that landed this tick, after the healer acted. The stun holds back its regeneration and searches.
+   * A dead healer becomes a zombie that heads for the launcher, and a blue on its last tick before despawning holds
+   * regeneration back a tick more.
+   */
+  takeBlue(tick: number, launcher: Tile): void {
+    const ticks = this.stun.start(tick);
+    this.regenFrom += ticks;
+    if (this.despawnIn !== null) {
+      this.regenFrom += this.despawnIn === 1 ? 1 : 0;
+      this.diedOn = null;
+      this.animatesOn = null;
+      this.despawnIn = null;
+      this.deathCounted = true;
+      this.zombie = true;
+      this.destination = launcher;
+    } else if (this.nextSearchOn > tick) {
+      this.nextSearchOn += ticks;
+    }
+  }
+
+  /**
+   * Returns the tick the healer dies on from poison alone, after the tick given, or null if it outlives the poison. It
+   * counts on no more food, eggs or hits.
+   */
+  naturalDeathTick(after: number): number | null {
+    if (this.dying) {
+      return null;
+    }
+    const state = this.poisonState();
+    let zombie = this.zombie;
+    for (let tick = after + 1; ; tick++) {
+      // stepPoison can regenerate, so its damage applies to the hitpoints after it
+      const before = state.hitpoints;
+      const damage = stepPoison(state, tick, this);
+      zombie &&= state.hitpoints === before;
+      state.hitpoints = Math.max(state.hitpoints - damage, 0);
+      if (state.hitpoints === 0 && !zombie) {
+        return tick;
+      }
+      if (state.poisonDamage === 0) {
+        return null;
+      }
+    }
+  }
+
+  private poisonState(): PoisonState {
+    const { hitpoints, poisonDamage, poisonHits, nextPoisonOn } = this;
+    return { hitpoints, poisonDamage, poisonHits, nextPoisonOn };
+  }
+
+  /** Takes a hit, up to the hitpoints left. An egg's splash can hit for 0, and so does a hit after the killing one. */
+  takeHit(amount: number, tick: number, cause: HitCause): void {
+    if (hitLands(this, tick)) {
+      recordHit(this, amount, tick, cause);
+    }
+  }
+}
+
+interface PoisonState {
+  hitpoints: number;
+  poisonDamage: number;
+  poisonHits: number;
+  nextPoisonOn: number;
+}
+
+interface Regen {
+  readonly regenFrom: number;
+  readonly maxHitpoints: number;
+  readonly zombie: boolean;
+}
+
+// regenerates and advances the poison a tick, and returns the damage of a poison hit due on it. A healer a player
+// brought to 0 hitpoints doesn't regenerate in the tick before it dies; a zombie does
+function stepPoison(state: PoisonState, tick: number, { regenFrom, maxHitpoints, zombie }: Regen): number {
+  const regenerates = state.hitpoints < maxHitpoints && (state.hitpoints > 0 || zombie);
+  if (tick > regenFrom && (tick - regenFrom) % REGEN_INTERVAL === 0 && regenerates) {
+    state.hitpoints++;
+  }
+  if (state.poisonDamage === 0 || tick < state.nextPoisonOn) {
+    return 0;
+  }
+  const damage = state.poisonDamage;
+  state.nextPoisonOn = tick + POISON_INTERVAL;
+  state.poisonHits++;
+  if (state.poisonHits === HITS_PER_POISON_LEVEL) {
+    state.poisonHits = 0;
+    state.poisonDamage--;
+  }
+  return damage;
+}

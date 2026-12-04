@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Game, Role } from "./sim/game";
-import type { Player } from "./sim/player";
+import type { Player } from "./sim/player/player";
 import { HAMMER_SPAWN } from "./sim/arena-layout";
 import type { Script } from "./sim/scripting/script";
 import { recordWave, type Team } from "./sim/scripting/scripted-game";

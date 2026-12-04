@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { startRepair, stock } from "./defender-actions";
+import { startRepair, stock } from "./items/defender-actions";
 import { InputQueue } from "./controller";
-import { examineText } from "./examines";
+import { examineText } from "./commands/examines";
 import { testGame } from "./test-game";
 import { tile } from "./tile";
 
@@ -27,7 +27,7 @@ describe("game messages", () => {
 
   it("sends the examined thing's text to the player, even while they stall", () => {
     const { game, input } = testGame();
-    game.defender.activity = { kind: "stall", finishesOn: game.ticks + 5 };
+    game.defender.activity = { kind: "stall", stall: "book-of-egg", startedOn: game.ticks, finishesOn: game.ticks + 5 };
     input.push({ type: "examine", kind: "npc", name: "Penance Runner" });
     game.tick();
     expect(game.messages.at(-1)).toMatchObject({ text: examineText("npc", "Penance Runner"), to: game.defender });

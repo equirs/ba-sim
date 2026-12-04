@@ -2,7 +2,7 @@ import type { DefenceBonuses } from "../combat/gear";
 import { combatLevels } from "../combat/rolls";
 import { styleOf } from "../combat/weapons";
 import type { Game } from "../game";
-import type { Player } from "../player";
+import type { Player } from "../player/player";
 
 /** The defence bonus a penance attack style rolls against. */
 export type DefenceStyle = keyof DefenceBonuses;

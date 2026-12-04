@@ -4,12 +4,12 @@ import {
   DEFENDER_DISPENSER_OBJECT,
   HEALER_DISPENSER_OBJECT,
 } from "../sim/arena-layout";
-import type { Target } from "../sim/commands";
+import type { Target } from "../sim/commands/commands";
 import type { Game } from "../sim/game";
-import { Healer } from "../sim/healers/healer";
-import { npcMenuOrder } from "../sim/npc-stacks";
-import type { Player } from "../sim/player";
-import type { Runner } from "../sim/runners/runner";
+import { Healer } from "../sim/penance/healers/healer";
+import { npcMenuOrder } from "./npc-stacks";
+import type { Player } from "../sim/player/player";
+import type { Runner } from "../sim/penance/runners/runner";
 import { sameTile, type Tile } from "../sim/tile";
 import type { ClickTarget } from "./view";
 

@@ -1,6 +1,6 @@
 import type { Game } from "../game";
-import { DEALT_POISON, damageBy, POISON } from "../hits";
-import type { Player } from "../player";
+import { DEALT_POISON, damageBy, POISON } from "../penance/hits";
+import type { Player } from "../player/player";
 import { chebyshev, type Tile } from "../tile";
 import { pickEggTarget, splashOrder, type EggAim, type EggTarget } from "./egg-targets";
 

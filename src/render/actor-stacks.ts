@@ -1,13 +1,13 @@
-import { CombatNpc } from "../sim/combat-npcs/combat-npc";
+import { CombatNpc } from "../sim/penance/combat-npcs/combat-npc";
 import type { Game } from "../sim/game";
-import type { Healer } from "../sim/healers/healer";
-import { drawnNpcs } from "../sim/npc-stacks";
-import type { Player } from "../sim/player";
-import type { Runner } from "../sim/runners/runner";
+import type { Healer } from "../sim/penance/healers/healer";
+import { drawnNpcs } from "./npc-stacks";
+import type { Player } from "../sim/player/player";
+import type { Runner } from "../sim/penance/runners/runner";
 import { sameTile } from "../sim/tile";
 import { npcTargets } from "./click-targets";
 import { hidesDead } from "./entity-hider";
-import { actorOpacity, type ActorOpacity, type RenderRangeOptions } from "./render-fade";
+import { actorOpacity, type ActorOpacity, type RenderRangeOptions } from "./canvas/render-fade";
 import type { ClickTarget, DisplayOptions } from "./view";
 
 /** Whether Entity Hider hides dying npcs, and how actors beyond the viewer's render distance show. */

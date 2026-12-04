@@ -1,8 +1,8 @@
-import type { ForcedCalls } from "../calls";
+import type { ForcedCalls } from "../wave/calls";
 import type { Game } from "../game";
 import type { GameOptions } from "../game-options";
-import type { HealerControl } from "../healers/healer-control";
-import type { PidOrder } from "../pid";
+import type { HealerControl } from "../penance/healers/healer-control";
+import type { PidOrder } from "../player/pid";
 import { runnerCounts } from "../waves";
 import type { ScriptNote } from "./player-api";
 import { ScriptedGame, teamPlays, type SeatFailure, type Team } from "./scripted-game";

@@ -1,4 +1,4 @@
-import type { ItemKind } from "../sim/items";
+import type { ItemKind } from "../sim/items/items";
 
 export const PALETTE = {
   void: "#14110d",

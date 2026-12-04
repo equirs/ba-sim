@@ -1,5 +1,5 @@
-import type { TrapName } from "../commands";
-import { FOODS, isFood, type Food, type PoisonFood } from "../items";
+import type { TrapName } from "../commands/commands";
+import { FOODS, isFood, type Food, type PoisonFood } from "../items/items";
 import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
 import type { PlayerView } from "./player-view";

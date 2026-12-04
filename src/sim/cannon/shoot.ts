@@ -1,7 +1,7 @@
-import type { Command } from "../commands";
+import type { Command } from "../commands/commands";
 import type { Game } from "../game";
-import type { EggItem } from "../items";
-import type { Player } from "../player";
+import type { EggItem } from "../items/items";
+import type { Player } from "../player/player";
 import type { EggColor } from "./cannon";
 
 const LOADED_AS: Record<EggItem, EggColor> = { "red-egg": "red", "green-egg": "green", "blue-egg": "blue" };
@@ -19,7 +19,7 @@ export function shootEgg(game: Game, player: Player, { egg, at }: Extract<Comman
     game.schedule.breakInterface(game.ticks);
     player.stop();
     player.activity = { kind: "shoot", finishesOn: game.ticks + stall };
-    player.animation = { kind: "shoot", tick: game.ticks };
+    player.appearance.play("shoot", game.ticks);
   }
 }
 
@@ -45,7 +45,7 @@ export function loadHopper(game: Game, player: Player): void {
   if (loadedAny) {
     game.schedule.breakInterface(game.ticks);
     game.message("You load the hopper.", player);
-    player.animation = { kind: "reach", tick: game.ticks };
+    player.appearance.play("reach", game.ticks);
   }
 }
 
@@ -61,7 +61,7 @@ export function loadOneEgg(game: Game, player: Player, item: EggItem): boolean {
   player.inventory.remove(item);
   game.schedule.breakInterface(game.ticks);
   game.message("You load the hopper.", player);
-  player.animation = { kind: "reach", tick: game.ticks };
+  player.appearance.play("reach", game.ticks);
   return true;
 }
 

@@ -1,11 +1,11 @@
-import type { Target } from "../commands";
-import type { CombatNpc } from "../combat-npcs/combat-npc";
+import type { Target } from "../commands/commands";
+import type { CombatNpc } from "../penance/combat-npcs/combat-npc";
 import type { Game } from "../game";
-import type { WeaponKind } from "../items";
+import type { WeaponKind } from "../items/items";
 import { hasLineOfSight } from "../map/line-of-sight";
-import { pathToClosest } from "../pathing";
-import type { Player } from "../player";
-import { tilesNextTo } from "../reach";
+import { pathToClosest } from "../player/pathing";
+import type { Player } from "../player/player";
+import { tilesNextTo } from "../player/reach";
 import { chebyshev, sameTile } from "../tile";
 import { attackNpc } from "./attack";
 import { attackRange, isRanged, styleOf } from "./weapons";
@@ -56,7 +56,7 @@ function inRange(game: Game, player: Player, npc: CombatNpc, weapon: WeaponKind)
 
 function strike(game: Game, player: Player, npc: CombatNpc, weapon: WeaponKind): void {
   player.stop();
-  player.requestFace(npc.position);
+  player.appearance.face(npc.position);
   if (game.ticks >= player.attackReadyOn) {
     attackNpc(game, player, npc, weapon);
   }

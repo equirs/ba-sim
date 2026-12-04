@@ -1,8 +1,8 @@
-import type { Command } from "../commands";
-import { STALL_ITEMS, STALL_SHIELDS, type GearKind, type StallItem, type StallShield } from "../items";
-import type { Player } from "../player";
-import { CAPE_STALLS, ITEM_STALLS, SHIELD_STALLS } from "../stall-items";
-import type { StallName } from "../stalls";
+import type { Command } from "../commands/commands";
+import { STALL_ITEMS, STALL_SHIELDS, type GearKind, type StallItem, type StallShield } from "../items/items";
+import type { Player } from "../player/player";
+import { CAPE_STALLS, ITEM_STALLS, SHIELD_STALLS } from "../items/stall-items";
+import type { StallName } from "../wave/stalls";
 import type { Clicks } from "./clicks";
 
 /** What the player starts a stall with, or null if they have nothing for it. */

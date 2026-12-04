@@ -1,0 +1,105 @@
+import { Group, type Mesh } from "three";
+import type { CombatKind, CombatNpc } from "../../../sim/penance/combat-npcs/combat-npc";
+import type { Game } from "../../../sim/game";
+import type { ActorStacks } from "../../actor-stacks";
+import { PALETTE } from "../../palette";
+import { actorAlong } from "../../motion/interpolate";
+import { ActorTurning, type TurnGoal } from "./actor-turning";
+import { animatedMesh, type CacheAnimations, type CacheModels } from "../models/cache-models";
+import type { Clickable } from "../clickbox";
+import type { Animator } from "../models/model-animations";
+import { setOpacity } from "../effects/fade";
+import { Pool } from "../pool";
+import { hidesDead } from "../../entity-hider";
+import { capsule } from "./stand-ins";
+import type { Terrain } from "../arena/terrain";
+
+const TICK_SECONDS = 0.6;
+const STAND_IN_RADIUS = 0.3;
+const STAND_IN_HEIGHT = 1.6;
+// ticks an attack's animation plays before the npc returns to its pose
+const ATTACK_TICKS = 3;
+
+/** The viewer's stacks, and whether Entity Hider hides dying npcs. */
+interface CombatFrame {
+  readonly stacks: ActorStacks;
+  readonly hideDeadNpcs: boolean;
+}
+
+/** Draws the fighters and rangers, and offers them as click targets. */
+export class CombatNpcMeshes {
+  readonly group = new Group();
+  clickables: readonly Clickable[] = [];
+  bodies: ReadonlyMap<CombatNpc, Mesh> = new Map();
+  private readonly animators = new Map<Mesh, Animator>();
+  private readonly turning = new ActorTurning();
+  private readonly pools: Record<CombatKind, Pool<Mesh>>;
+
+  constructor(models: CacheModels, animations: CacheAnimations) {
+    const pool = (kind: CombatKind, color: string) =>
+      new Pool<Mesh>(this.group, () => {
+        const model = models[kind];
+        if (model === undefined) {
+          return capsule(STAND_IN_RADIUS, STAND_IN_HEIGHT, color);
+        }
+        const { mesh, animator } = animatedMesh(model, animations[kind]);
+        if (animator !== null) {
+          this.animators.set(mesh, animator);
+        }
+        return mesh;
+      });
+    this.pools = { fighter: pool("fighter", PALETTE.fighter), ranger: pool("ranger", PALETTE.ranger) };
+  }
+
+  /** Places the NPCs, hiding those under another actor's still stack, and dying ones when Entity Hider hides them. */
+  update(game: Game, progress: number, terrain: Terrain, { stacks, hideDeadNpcs }: CombatFrame): void {
+    const clickables: Clickable[] = [];
+    const bodies = new Map<CombatNpc, Mesh>();
+    for (const group of Object.values(game.combat)) {
+      for (const npc of group.list) {
+        const body = this.place(game, npc, progress, terrain);
+        setOpacity(body, stacks.opacity(npc));
+        const hidden = hidesDead(npc, hideDeadNpcs);
+        body.visible = stacks.drawn.has(npc) && !hidden;
+        bodies.set(npc, body);
+        // a dying npc lists nothing itself, but a click on it still lists the stack hidden under it
+        if (!hidden) {
+          clickables.push({ mesh: body, target: { kind: npc.kind, id: npc.id }, lines: stacks.lines(npc) });
+        }
+      }
+      this.pools[group.kind].finish();
+    }
+    this.clickables = clickables;
+    this.bodies = bodies;
+  }
+
+  private place(game: Game, npc: CombatNpc, progress: number, terrain: Terrain): Mesh {
+    const body = this.pools[npc.kind].take();
+    const center = actorAlong(npc, progress);
+    body.position.copy(terrain.at(center));
+    const now = game.ticks + progress;
+    const moved = npc.position.x !== npc.previousPosition.x || npc.position.y !== npc.previousPosition.y;
+    const goal: TurnGoal = {
+      at: center,
+      step: moved ? { from: npc.previousPosition, to: npc.position } : null,
+      faceActor: npc.target === null ? null : { x: npc.target.position.x + 0.5, y: npc.target.position.y + 0.5 },
+    };
+    body.rotation.y = this.turning.update(npc, goal, now).radians;
+    this.animators.get(body)?.show(poseOf(npc, now, moved));
+    return body;
+  }
+}
+
+// a dying npc stands until its death animation starts
+function poseOf(npc: CombatNpc, now: number, moved: boolean) {
+  if (npc.animatesOn !== null && now >= npc.animatesOn) {
+    return { clip: "death", seconds: (now - npc.animatesOn) * TICK_SECONDS, loop: false } as const;
+  }
+  if (npc.dying) {
+    return { clip: "stand", seconds: now * TICK_SECONDS, loop: true } as const;
+  }
+  if (npc.attackedOn !== null && now - npc.attackedOn < ATTACK_TICKS) {
+    return { clip: "attack", seconds: (now - npc.attackedOn) * TICK_SECONDS, loop: false } as const;
+  }
+  return { clip: moved ? "walk" : "stand", seconds: now * TICK_SECONDS, loop: true } as const;
+}

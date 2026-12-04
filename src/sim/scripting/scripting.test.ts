@@ -4,7 +4,7 @@ import { GameView } from "./game-view";
 import { PlayerView } from "./player-view";
 import type { DefenderScript, HealerScript } from "./script";
 import { ScriptedGame } from "./scripted-game";
-import waveOneDefBlock from "../../strategies/w1-def";
+import waveOneDefBlock from "../../strategies/w1/w1-standard-def";
 import { scriptOf } from "./script-info";
 import { permutations, play, sweep } from "./sweep";
 import { testGame } from "../test-game";

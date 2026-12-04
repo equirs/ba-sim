@@ -1,0 +1,77 @@
+import type { Game } from "../../game";
+import type { Player } from "../../player/player";
+import type { HealerCounts } from "../../waves";
+import { Healer } from "./healer";
+import { DEATH_ANIMATION_TICKS, deathAnimationTick } from "../npc-death";
+import { PenanceGroup } from "../penance-group";
+
+/** A food a healer ate, by the healer's spawn order and the call's index. */
+export interface HealerFood {
+  readonly healer: number;
+  readonly tick: number;
+  readonly call: number;
+}
+
+/** A healer's spray on a player, by the healer's spawn order. */
+export interface PlayerSpray {
+  readonly healer: number;
+  readonly player: Player;
+  readonly tick: number;
+}
+
+/** The wave's penance healers, with the spawn cap and the kill count. */
+export class Healers extends PenanceGroup<Healer, HealerCounts> {
+  /** Every food the healers ate, in order. */
+  readonly foods: HealerFood[] = [];
+  /** Every spray on a player, in order. */
+  readonly playerSprays: PlayerSpray[] = [];
+  private readonly deaths = new Map<number, number>();
+
+  constructor(counts: HealerCounts) {
+    super(counts, { name: "Healers", color: "@mes_hl_gre@" });
+  }
+
+  /** Removes the healers whose death has finished, once every NPC has acted. */
+  removeDeparted(): void {
+    this.list = this.list.filter((healer) => healer.despawnIn !== 0);
+  }
+
+  /** Spawns a healer if the cap and the wave total allow it. */
+  spawnIfRoom(game: Game): void {
+    if (!this.hasRoom()) {
+      return;
+    }
+    this.spawned++;
+    this.list.push(new Healer(this.spawned, game.layout.healerSpawn, this.counts.hitpoints, game.ticks));
+    this.alive++;
+  }
+
+  /** Feeds the healer the called food, and logs it under the current call. */
+  feed(game: Game, healer: Healer): void {
+    healer.eatFood(game.ticks);
+    this.foods.push({ healer: healer.id, tick: game.ticks, call: game.callStarts.length - 1 });
+  }
+
+  /** Kills the healer, whose death took effect on the tick given (e.g. a tick back for an overkill). */
+  kill(game: Game, healer: Healer, diedOn = game.ticks): void {
+    healer.diedOn = diedOn;
+    healer.animatesOn = deathAnimationTick(diedOn, healer.steppedOn);
+    healer.despawnIn = healer.animatesOn + DEATH_ANIMATION_TICKS - game.ticks;
+    healer.target = null;
+    if (!healer.deathCounted) {
+      this.alive--;
+    }
+    this.deaths.set(healer.id, game.ticks);
+    this.countKill(game);
+  }
+
+  /** Returns the tick each healer died on in spawn order, with null for ones still alive or not yet spawned. */
+  deathTicks(): (number | null)[] {
+    return Array.from({ length: this.counts.total }, (_, i) => this.deaths.get(i + 1) ?? null);
+  }
+
+  /** Returns the healer that spawned with the id, unless it has died. */
+  living(id: number): Healer | undefined {
+    return this.list.find((healer) => healer.id === id && !healer.dying);
+  }
+}

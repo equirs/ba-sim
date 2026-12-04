@@ -1,4 +1,4 @@
-import type { Hit, HitStyle } from "../hits";
+import type { Hit, HitStyle } from "../penance/hits";
 import { PlayerPoison } from "./poison";
 
 /** Every player's hitpoints level, which each wave starts full at (logs). */

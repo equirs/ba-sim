@@ -1,12 +1,12 @@
-import type { ChatChannel } from "../chat";
-import type { CombatKind } from "../combat-npcs/combat-npc";
+import type { ChatChannel } from "../wave/chat";
+import type { CombatKind } from "../penance/combat-npcs/combat-npc";
 import type { EggColor } from "../cannon/cannon";
 import type { EggAim } from "../cannon/egg-targets";
-import type { Command, TrapName } from "../commands";
-import type { EggItem, Food, HealerStock, ItemKind, PoisonFood } from "../items";
-import type { Player } from "../player";
-import type { HornCall } from "../horn-calls";
-import type { PrayerName } from "../prayers";
+import type { Command, TrapName } from "../commands/commands";
+import type { EggItem, Food, HealerStock, ItemKind, PoisonFood } from "../items/items";
+import type { Player } from "../player/player";
+import type { HornCall } from "../wave/horn-calls";
+import type { PrayerName } from "../wave/prayers";
 import type { Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
 

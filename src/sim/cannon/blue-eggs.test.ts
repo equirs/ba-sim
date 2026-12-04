@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { EAST_TRAP } from "../arena-layout";
 import type { Game } from "../game";
-import type { Healer } from "../healers/healer";
-import { firstHealer, hiddenDefender, tickUntil } from "../healers/healer-test-game";
-import { Runner } from "../runners/runner";
+import type { Healer } from "../penance/healers/healer";
+import { firstHealer, hiddenDefender, tickUntil } from "../penance/healers/healer-test-game";
+import { Runner } from "../penance/runners/runner";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
 import type { EggColor } from "./cannon";

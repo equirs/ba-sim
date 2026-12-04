@@ -1,5 +1,5 @@
 import type { Game } from "../../sim/game";
-import type { HealerFood } from "../../sim/healers/healers";
+import type { HealerFood } from "../../sim/penance/healers/healers";
 import type { CodeEntry, CodePart } from "./code-text";
 
 /** How a piece of a code stands: not yet due, still owed, done, or missed. */

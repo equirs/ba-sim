@@ -1,7 +1,7 @@
-import type { ForcedCalls } from "./calls";
-import type { HealerControl } from "./healers/healer-control";
-import type { AttackerLoadouts } from "./attacker-loadout";
-import type { PidOrder } from "./pid";
+import type { ForcedCalls } from "./wave/calls";
+import type { HealerControl } from "./penance/healers/healer-control";
+import type { AttackerLoadouts } from "./player/attacker-loadout";
+import type { PidOrder } from "./player/pid";
 
 export interface GameOptions {
   readonly wave: number;

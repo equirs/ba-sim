@@ -1,4 +1,5 @@
 import type { Point } from "../render/camera";
+import type { TextRun } from "../render/text-run";
 
 /**
  * A font the GUI export wrote. Each glyph is its x in the atlas, its width and height, its offset from the pen and the
@@ -7,13 +8,6 @@ import type { Point } from "../render/camera";
 export interface FontExport {
   readonly ascent: number;
   readonly glyphs: Readonly<Record<string, readonly [number, number, number, number, number, number]>>;
-}
-
-/** Text in one color, as the client's color tags split a line. */
-export interface TextRun {
-  readonly text: string;
-  /** "#rrggbb" */
-  readonly color: string;
 }
 
 const SHADOW = "#000000";

@@ -1,6 +1,6 @@
 import type { Game } from "../game";
-import type { GroundItem } from "../ground-items";
-import { type EggItem } from "../items";
+import type { GroundItem } from "../items/ground-items";
+import { type EggItem } from "../items/items";
 import { sameTile, tile, type Tile } from "../tile";
 
 type EggOffset = readonly [EggItem, number, number];

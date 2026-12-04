@@ -1,9 +1,9 @@
-import { penanceStep } from "../penance-step";
+import { penanceStep } from "../penance/penance-step";
 import type { Game } from "../game";
-import type { GroundItem } from "../ground-items";
-import type { Healer, HealerTarget } from "../healers/healer";
-import { nextDestination } from "../healers/healer-ai";
-import type { Runner } from "../runners/runner";
+import type { GroundItem } from "../items/ground-items";
+import type { Healer, HealerTarget } from "../penance/healers/healer";
+import { nextDestination } from "../penance/healers/healer-ai";
+import type { Runner } from "../penance/runners/runner";
 import { tile, type Tile } from "../tile";
 import type { HealerTargetView, HealerView, ItemView, RunnerView } from "./module/core/api";
 

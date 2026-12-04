@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import { testGame } from "../test-game";
-import { FIRST_CALL_CHANGE } from "../schedule";
+import { FIRST_CALL_CHANGE } from "../wave/schedule";
 import { tile } from "../tile";
 import { trainedSkills, xpOf } from "./xp";
 
@@ -51,7 +51,7 @@ describe("combat experience", () => {
     player.equipment.wear("bullet-arrow", 300);
     input.push({ type: "interact", target: { kind: "attack", npc: "fighter", id: fighter.id } });
     game.tick();
-    expect(player.animation?.tick).toBe(game.ticks);
+    expect(player.appearance.animation?.tick).toBe(game.ticks);
     expect(game.xpGains).toHaveLength(1);
     const [gain] = game.xpGains;
     expect(gain).toMatchObject({ tick: game.ticks, player, skills: ["ranged", "hitpoints"] });
@@ -79,7 +79,7 @@ describe("combat experience", () => {
     }
     input.push({ type: "interact", target: { kind: "attack", npc: "fighter", id: fighter.id } });
     game.tick();
-    expect(player.animation?.tick).toBe(game.ticks);
+    expect(player.appearance.animation?.tick).toBe(game.ticks);
     expect(game.xpGains).toHaveLength(1);
     while (fighter.hits.length === 0) {
       game.tick();

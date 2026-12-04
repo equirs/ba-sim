@@ -1,0 +1,34 @@
+import type { CombatNpcView, PlayerApi } from "../../core/api";
+import { chebyshev } from "../../core/tile";
+import type { FightPlan } from "./fighting";
+
+// the 3rd age bow's range
+const BOW_RANGE = 9;
+// the ticks a tagged npc gets to take the player as its target before another tag
+const TAG_RETRY = 4;
+
+/** Returns a key for the npc, which stays the same across ticks while its view doesn't. */
+export function npcKey({ kind, id }: CombatNpcView): string {
+  return `${kind} ${id}`;
+}
+
+// An npc the plan tags within reach: a fresh one no player has hit and this fight hasn't tagged, or one no attacker is the
+// target of that this fight hasn't tagged lately. The nearest goes first.
+export function freshToTag(
+  a: PlayerApi,
+  plan: FightPlan,
+  tagged: ReadonlyMap<string, number>,
+  fought: CombatNpcView | undefined,
+): CombatNpcView | undefined {
+  const { tagFresh, tagWandering, chase = true } = plan;
+  const fresh = (npc: CombatNpcView) =>
+    (tagFresh?.(npc) ?? false) && npc.hitsplats.length === 0 && !tagged.has(npcKey(npc));
+  const onAttacker = ({ target }: CombatNpcView) => target !== null && a.game.player(target).role === "attacker";
+  const wandering = (npc: CombatNpcView) =>
+    (tagWandering?.(npc) ?? false) && !onAttacker(npc) && a.tick - (tagged.get(npcKey(npc)) ?? -TAG_RETRY) >= TAG_RETRY;
+  return a.game.combatNpcs
+    .filter((npc) => (fought === undefined || npcKey(npc) !== npcKey(fought)) && !npc.dying)
+    .filter((npc) => fresh(npc) || wandering(npc))
+    .filter((npc) => chase || chebyshev(a.me.position, npc.position) <= BOW_RANGE)
+    .sort((p, q) => chebyshev(a.me.position, p.position) - chebyshev(a.me.position, q.position))[0];
+}

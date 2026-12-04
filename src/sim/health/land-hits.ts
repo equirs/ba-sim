@@ -15,7 +15,7 @@ export function landPlayerHits(game: Game): void {
     }
     if (player.health.diedOn === game.ticks) {
       player.stop();
-      player.animation = null;
+      player.appearance.animation = null;
       game.message("Oh dear, you are dead!", player);
       game.failedOn ??= game.ticks;
     }

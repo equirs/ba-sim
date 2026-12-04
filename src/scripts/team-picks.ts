@@ -1,5 +1,5 @@
 import type { ScriptInfo } from "../sim/scripting/script-info";
-import { SEAT_ROLES, type Seat } from "../sim/scroll-order";
+import { SEAT_ROLES, type Seat } from "../sim/player/scroll-order";
 import { watchKey } from "./storage-events";
 
 const STORAGE_KEY = "ba-sim.team";

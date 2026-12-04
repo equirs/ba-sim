@@ -1,4 +1,4 @@
-import type { Food, HealerStock, PoisonFood } from "../items";
+import type { Food, HealerStock, PoisonFood } from "../items/items";
 import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
 import { PlayerApi } from "./player-api";

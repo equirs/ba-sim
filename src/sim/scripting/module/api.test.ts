@@ -1,11 +1,11 @@
 import ts from "typescript";
 import { describe, expect, expectTypeOf, it } from "vitest";
-import type { Command, Target, TrapName } from "../../commands";
+import type { Command, Target, TrapName } from "../../commands/commands";
 import type { Role } from "../../game";
-import type { Food, ItemKind } from "../../items";
-import type { Direction } from "../../runners/runner";
-import type { Slot } from "../../scroll-order";
-import type { StallName } from "../../stalls";
+import type { Food, ItemKind } from "../../items/items";
+import type { Direction } from "../../penance/runners/runner";
+import type { Slot } from "../../player/scroll-order";
+import type { StallName } from "../../wave/stalls";
 import type { Tile } from "../../tile";
 import { MODULE_FILES } from "../module-files";
 import { compiledModule, joinPath, SCRIPT_MODULES } from "../sandbox/script-module";

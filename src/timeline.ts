@@ -1,10 +1,10 @@
-import type { Command } from "./sim/commands";
+import type { Command } from "./sim/commands/commands";
 import { InputQueue, type Controller } from "./sim/controller";
 import type { Game } from "./sim/game";
 import type { GameOptions } from "./sim/game-options";
-import type { ItemKind } from "./sim/items";
-import type { Player } from "./sim/player";
-import { seatsOf, type ScrollOrder, type Seat } from "./sim/scroll-order";
+import type { ItemKind } from "./sim/items/items";
+import type { Player } from "./sim/player/player";
+import { seatsOf, type ScrollOrder, type Seat } from "./sim/player/scroll-order";
 import { scriptSource } from "./sim/scripting/script-export";
 import { runMarksAt, type WaveRun } from "./sim/scripting/wave-run";
 import {

@@ -1,4 +1,4 @@
-import type { Command } from "../commands";
+import type { Command } from "../commands/commands";
 import { InputQueue, type Controller } from "../controller";
 import { Game, type Role } from "../game";
 import type { GameOptions } from "../game-options";
@@ -12,9 +12,9 @@ import {
   startTile,
   type ScrollOrder,
   type Seat,
-} from "../scroll-order";
-import { POISON_FOODS } from "../items";
-import type { Player } from "../player";
+} from "../player/scroll-order";
+import { POISON_FOODS } from "../items/items";
+import type { Player } from "../player/player";
 import type { Tile } from "../tile";
 import { DefenderApi } from "./defender-api";
 import type { GameView, TeamMember } from "./game-view";

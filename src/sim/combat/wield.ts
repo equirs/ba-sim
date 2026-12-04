@@ -1,6 +1,6 @@
 import type { Game } from "../game";
-import { isGear, isStackable, isStallShield } from "../items";
-import type { Player } from "../player";
+import { isGear, isStackable, isStallShield } from "../items/items";
+import type { Player } from "../player/player";
 import type { EquipmentSlot } from "./gear";
 import { stylesOf, WEAPONS } from "./weapons";
 
@@ -34,7 +34,7 @@ export function wield(game: Game, player: Player, slot: number): void {
     player.spec.armed = false;
   }
   if (isStallShield(kind)) {
-    player.graphic = { shield: kind, tick: game.ticks };
+    player.appearance.graphic = { shield: kind, tick: game.ticks };
   }
 }
 

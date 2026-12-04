@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InputQueue } from "../sim/controller";
 import { testGame } from "../sim/test-game";
 import { tile } from "../sim/tile";
-import type { CombatNpc } from "../sim/combat-npcs/combat-npc";
+import type { CombatNpc } from "../sim/penance/combat-npcs/combat-npc";
 import { ActorStacks } from "./actor-stacks";
 
 describe("actor stacks", () => {

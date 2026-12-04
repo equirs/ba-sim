@@ -1,7 +1,7 @@
 import type { Game } from "../game";
-import { EGG_ITEMS, type EggItem } from "../items";
-import type { Player } from "../player";
-import { refusesRole } from "../role-refusal";
+import { EGG_ITEMS, type EggItem } from "../items/items";
+import type { Player } from "../player/player";
+import { refusesRole } from "../commands/role-refusal";
 
 // red to green comes from the wiki, and the logs only show the other two
 const CONVERTS_TO: Record<EggItem, EggItem> = {
@@ -23,7 +23,7 @@ export function startConverting(game: Game, player: Player): void {
   }
   player.stop();
   player.activity = { kind: "convert", finishesOn: game.ticks + 1 };
-  player.animation = { kind: "reach", tick: game.ticks };
+  player.appearance.play("reach", game.ticks);
 }
 
 /** Converts every egg in the inventory at once. */

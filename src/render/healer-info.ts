@@ -1,7 +1,7 @@
-import type { Healer } from "../sim/healers/healer";
-import { waveSeconds } from "../sim/schedule";
-import type { TextRun } from "./runner-state";
+import type { Healer } from "../sim/penance/healers/healer";
+import { waveSeconds } from "../sim/wave/schedule";
 import type { DisplayOptions, HealerLabel } from "./view";
+import type { TextRun } from "./text-run";
 
 /** The debug options for what healers show beside their hitpoints. */
 export type HealerInfoOptions = Pick<DisplayOptions, "healerLabel" | "showPoisonCounts" | "showHealerDeathTimes">;

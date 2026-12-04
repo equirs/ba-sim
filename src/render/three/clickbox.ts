@@ -1,5 +1,5 @@
 import { Box3, type Camera, Mesh, Vector3 } from "three";
-import type { ItemKind } from "../../sim/items";
+import type { ItemKind } from "../../sim/items/items";
 import type { Point } from "../camera";
 import type { ClickTarget } from "../view";
 

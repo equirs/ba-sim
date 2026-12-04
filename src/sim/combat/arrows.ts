@@ -1,6 +1,6 @@
 import type { Game } from "../game";
-import { ARROWS } from "../items";
-import type { Player } from "../player";
+import { ARROWS } from "../items/items";
+import type { Player } from "../player/player";
 
 const ARROWS_PER_TAKE = 300;
 
@@ -13,7 +13,7 @@ export function takeArrows(game: Game, player: Player): boolean {
     return false;
   }
   ARROWS.forEach((arrow) => player.inventory.add(arrow, ARROWS_PER_TAKE));
-  player.animation = { kind: "stock", tick: game.ticks };
+  player.appearance.play("stock", game.ticks);
   game.message("You take a selection of arrows from the dispenser.", player);
   return true;
 }

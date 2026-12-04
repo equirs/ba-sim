@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
-import type { GroundItem } from "../ground-items";
+import type { GroundItem } from "../items/ground-items";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
 

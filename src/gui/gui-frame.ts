@@ -1,12 +1,12 @@
 import type { Point } from "../render/camera";
 import type { ActorAnchor, OverheadNpc, PlayerAnchor } from "../render/view";
-import type { AlchSpell, Command } from "../sim/commands";
+import type { AlchSpell, Command } from "../sim/commands/commands";
 import type { Game } from "../sim/game";
-import type { ItemKind } from "../sim/items";
-import type { Player } from "../sim/player";
-import type { Seat } from "../sim/scroll-order";
+import type { ItemKind } from "../sim/items/items";
+import type { Player } from "../sim/player/player";
+import type { Seat } from "../sim/player/scroll-order";
 import type { Tile } from "../sim/tile";
-import type { MenuOption } from "../ui/menu-options";
+import type { MenuOption } from "../ui/menus/menu-options";
 import type { VisualMetronomeView } from "../metronome/metronomes";
 
 type Slots = readonly (ItemKind | null)[];

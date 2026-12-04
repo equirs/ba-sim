@@ -1,10 +1,10 @@
-import type { Command, Target } from "../commands";
+import type { Command, Target } from "../commands/commands";
 import type { Game } from "../game";
-import { FOODS, isFood, type ItemKind } from "../items";
-import { knownCall, type HornCall } from "../horn-calls";
-import type { Player } from "../player";
-import { waveSeconds } from "../schedule";
-import { SEAT_ROLES, seatName, type Seat } from "../scroll-order";
+import { FOODS, isFood, type ItemKind } from "../items/items";
+import { knownCall, type HornCall } from "../wave/horn-calls";
+import type { Player } from "../player/player";
+import { waveSeconds } from "../wave/schedule";
+import { SEAT_ROLES, seatName, type Seat } from "../player/scroll-order";
 import type { Tile } from "../tile";
 import type { CommandLog, ScriptedGame } from "./scripted-game";
 

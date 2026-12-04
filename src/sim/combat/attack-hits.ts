@@ -1,6 +1,6 @@
-import type { CombatNpc } from "../combat-npcs/combat-npc";
-import { damageBy } from "../hits";
-import type { Player } from "../player";
+import type { CombatNpc } from "../penance/combat-npcs/combat-npc";
+import { damageBy } from "../penance/hits";
+import type { Player } from "../player/player";
 import type { Rng } from "../rng";
 
 // attacker level 5 adds 5 to every correct hit, misses included

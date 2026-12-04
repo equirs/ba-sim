@@ -5,7 +5,7 @@ import { ScriptLibrary } from "../scripts/script-library";
 import { ScriptStore } from "../scripts/script-store";
 import { PickStore } from "../scripts/team-picks";
 import { browserStorage, required } from "../ui/dom";
-import { saveSettings, watchSettings } from "../ui/saved-settings";
+import { saveSettings, watchSettings } from "../ui/settings/saved-settings";
 import { createEditor, setUpMonaco } from "./monaco-setup";
 import { ProblemsPane } from "./problems-pane";
 import { savedTeam } from "./saved-team";

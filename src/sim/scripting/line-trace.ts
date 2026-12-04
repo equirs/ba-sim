@@ -1,6 +1,6 @@
 /** A stack frame in a script's source or in a "ba-sim" file. */
 export interface Frame {
-  /** The "ba-sim" file (e.g. "strats/tordont.ts"), or null for the script's own source. */
+  /** The "ba-sim" file (e.g. "strats/defender/tordont.ts"), or null for the script's own source. */
   readonly file: string | null;
   /** The line, from 1. */
   readonly line: number;

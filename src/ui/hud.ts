@@ -1,18 +1,18 @@
-import { heardItem } from "../sim/horn-calls";
+import { heardItem } from "../sim/wave/horn-calls";
 import type { EggColor } from "../sim/cannon/cannon";
 import type { EggAim } from "../sim/cannon/egg-targets";
 import type { DisplayOptions } from "../render/view";
 import type { Timeline } from "../timeline";
 import type { Game } from "../sim/game";
-import { ITEM_NAMES } from "../sim/items";
-import type { Player } from "../sim/player";
-import type { ScrollerInterfaces } from "../sim/scroller-interfaces";
-import type { StallName } from "../sim/stalls";
-import { waveSeconds } from "../sim/schedule";
-import { SEAT_ROLES } from "../sim/scroll-order";
+import { ITEM_NAMES } from "../sim/items/items";
+import type { Player } from "../sim/player/player";
+import type { ScrollerInterfaces } from "../sim/wave/scroller-interfaces";
+import type { StallName } from "../sim/wave/stalls";
+import { waveSeconds } from "../sim/wave/schedule";
+import { SEAT_ROLES } from "../sim/player/scroll-order";
 import type { Tile } from "../sim/tile";
 import { required } from "./dom";
-import { fillStallPicker, stallLabel } from "./stall-picker";
+import { fillStallPicker, stallLabel } from "./setup/stall-picker";
 
 const NO_CALL = "–";
 const NOT_SPAWNING = "off";

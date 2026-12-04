@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Command } from "../sim/commands";
+import type { Command } from "../sim/commands/commands";
 import { tile } from "../sim/tile";
 import { ReplayedClicks } from "./replayed-clicks";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PRESETS, preset } from "../../strategies/catalog";
-import { SEAT_ROLES } from "../scroll-order";
+import { SEAT_ROLES } from "../player/scroll-order";
 import { presetWave } from "./preset";
 import { recordedCommands, recordWave } from "./scripted-game";
 

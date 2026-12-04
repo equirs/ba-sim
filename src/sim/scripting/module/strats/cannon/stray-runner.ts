@@ -1,0 +1,83 @@
+import type { EggAim, PlayerApi, RunnerView, ScriptSteps, Tile } from "../../core/api";
+import { chebyshev, sameTile } from "../../core/tile";
+import { EAST_LAUNCHER, NORTH_OF_TRAP } from "../../tiles";
+import { lastHealerOut } from "../w9-blue/bad-blue";
+import { launcherTarget } from "./cannon-cues";
+import { loadReds } from "./collecting";
+
+// W9 Standard: a runner that outlives the main's cape, e.g. one runner 8 hard crashed to (38,36), gets shot by the team
+// with the reds left (user).
+
+// a runner with no food this close to the trap food crashed there
+const CRASHED_WITHIN = 8;
+const CANNON_RANGE = 15;
+// an unlured healer this close to a runner can retarget it
+const HEALER_NEAR = 7;
+
+/**
+ * Returns a living runner the trap won't kill soon: one crashed by the trap with no food to walk to, or one walking to
+ * food away from the trap, e.g. the mainstack's leftovers. A fresh runner on its way in isn't one.
+ */
+export function strayRunner(p: PlayerApi): RunnerView | undefined {
+  const stray = ({ dying, target, position }: RunnerView) =>
+    !dying &&
+    (target === null ? chebyshev(position, NORTH_OF_TRAP) <= CRASHED_WITHIN : !sameTile(target.tile, NORTH_OF_TRAP));
+  return p.game.runners.find(stray);
+}
+
+// Whether a shot now hits the runner, the nearest to the launcher, with no healer near it that could retarget it and
+// heal it between the team's shots, and the reds flying at it short of a kill. Lured healers stay lured (user).
+function shotWindow(p: PlayerApi, runner: RunnerView): boolean {
+  const distance = ({ position }: RunnerView) => Math.hypot(position.x - EAST_LAUNCHER.x, position.y - EAST_LAUNCHER.y);
+  const nearest = p.game.runners.filter(({ dying }) => !dying).sort((a, b) => distance(a) - distance(b))[0];
+  const healer = p.game.healers.some(
+    ({ dying, target, position }) =>
+      !dying && target?.kind !== "player" && chebyshev(position, runner.position) <= HEALER_NEAR,
+  );
+  const flying = runner.eggHits.reduce((sum, { damage }) => sum + damage, 0);
+  const inRange = chebyshev(runner.position, EAST_LAUNCHER) <= CANNON_RANGE;
+  return nearest?.id === runner.id && inRange && !healer && flying < runner.hitpoints;
+}
+
+// a click sent now lands during the main's stall, which holds the egg count, so shots then cost no eggs
+function stalled(p: PlayerApi): boolean {
+  return (p.game.stallEndsOn ?? 0) > p.game.tick + 1;
+}
+
+/**
+ * Keeps the east launcher open and fires reds at the healers during the main's stalls from the cape on, once the last
+ * healer is out. A stray runner gets the reds first whenever no healer could heal it, e.g. one hard crashed south
+ * (user). With `hopper`, the player first loads the reds it carries for that runner once the cape's stall ends, as the
+ * collector does with its last red (user).
+ */
+export function* shootCapesAndStrayRunner(p: PlayerApi, { hopper }: { hopper?: Tile } = {}): ScriptSteps {
+  let caped = false;
+  let reloaded = hopper === undefined;
+  while (p.game.healersKilled < p.game.healersTotal || p.game.runnersLeft > 0) {
+    caped ||= lastHealerOut(p) && stalled(p);
+    const shot = nextShot(p, caped, !reloaded);
+    if (shot === "reload") {
+      reloaded = true;
+      p.note("loaded the last red for a stray runner");
+      yield* loadReds(p, hopper!);
+    } else if (shot !== null) {
+      yield* p.shoot(EAST_LAUNCHER, "red", shot);
+    } else {
+      yield* !p.me.launcherOpen && p.me.idle ? p.send(p.clicks.openLauncher(EAST_LAUNCHER)) : p.wait();
+    }
+  }
+}
+
+// What the player does next: shoot a stray runner in its window, shoot a healer during a stall from the cape on, or
+// reload for the stray once the cape's stall ends
+function nextShot(p: PlayerApi, caped: boolean, mayReload: boolean): "reload" | EggAim | null {
+  const loaded = p.game.eggsLoaded("red") > 0;
+  const stray = p.game.runnersToSpawn === 0 ? strayRunner(p) : undefined;
+  if (stray !== undefined && loaded && shotWindow(p, stray)) {
+    return "runner";
+  }
+  if (caped && stalled(p)) {
+    return loaded && launcherTarget(p, EAST_LAUNCHER) !== undefined ? "healer" : null;
+  }
+  return caped && stray !== undefined && mayReload ? "reload" : null;
+}

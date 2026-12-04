@@ -1,12 +1,12 @@
 import { EGG_COLORS } from "../../cannon/cannon";
 import { EGG_AIMS } from "../../cannon/egg-targets";
-import { MAX_CHAT_LENGTH } from "../../chat";
+import { MAX_CHAT_LENGTH } from "../../wave/chat";
 import { EQUIPMENT_SLOTS } from "../../combat/gear";
-import type { Command, Target, UseOn } from "../../commands";
-import { HORNS } from "../../horn-calls";
-import { INVENTORY_SIZE } from "../../inventory";
-import { FOODS, ITEM_NAMES, POISON_FOODS } from "../../items";
-import { PRAYERS } from "../../prayers";
+import type { Command, Target, UseOn } from "../../commands/commands";
+import { HORNS } from "../../wave/horn-calls";
+import { INVENTORY_SIZE } from "../../player/inventory";
+import { FOODS, ITEM_NAMES, POISON_FOODS } from "../../items/items";
+import { PRAYERS } from "../../wave/prayers";
 
 /** Returns the commands a sandboxed script yielded, or throws if any isn't a command the game can apply. */
 export function checkCommands(value: unknown): Command[] {

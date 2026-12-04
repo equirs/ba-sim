@@ -1,6 +1,6 @@
 import type { Game } from "../game";
-import { ZONE_SIZE } from "../ground-items";
-import type { HitCause } from "../hits";
+import { ZONE_SIZE } from "../items/ground-items";
+import type { HitCause } from "../penance/hits";
 import { chebyshev, type Tile } from "../tile";
 import type { Stun } from "./stun";
 

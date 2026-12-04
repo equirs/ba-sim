@@ -12,37 +12,37 @@ import {
   WebGLRenderer,
 } from "three";
 import { ActorStacks } from "../actor-stacks";
-import type { Command, Target, UseOn } from "../../sim/commands";
+import type { Command, Target, UseOn } from "../../sim/commands/commands";
 import type { Game } from "../../sim/game";
-import { targetTile } from "../../sim/interactions";
+import { targetTile } from "../../sim/commands/interactions";
 import type { CollisionMap } from "../../sim/map/collision-map";
-import type { Player } from "../../sim/player";
+import type { Player } from "../../sim/player/player";
 import { sameTile, type Tile } from "../../sim/tile";
 import type { Point } from "../camera";
-import { positionAlong } from "../interpolate";
+import { positionAlong } from "../motion/interpolate";
 import { PALETTE } from "../palette";
 import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, OverheadNpc, PlayerAnchor } from "../view";
-import { actorAnchor, modelHeight, pointAbove } from "./actor-anchor";
-import { ArenaObjects, TARGET_OBJECT_IDS } from "./arena-objects";
-import type { CacheAnimations, CacheModels, ModelLoader } from "./cache-models";
-import { updateTextureCycle } from "./model-textures";
-import type { ObjectNames, ObjectSizes, SceneDump } from "./client-dump";
-import { hopperEggLabels, tileLabels } from "../count-labels";
+import { actorAnchor, modelHeight, pointAbove } from "./actors/actor-anchor";
+import { ArenaObjects, TARGET_OBJECT_IDS } from "./arena/arena-objects";
+import type { CacheAnimations, CacheModels, ModelLoader } from "./models/cache-models";
+import { updateTextureCycle } from "./models/model-textures";
+import type { ObjectNames, ObjectSizes, SceneDump } from "./models/client-dump";
+import { hopperEggLabels, tileLabels } from "../motion/count-labels";
 import { showsChunkLines } from "../chunk-lines";
 import { clickTargetOf } from "../click-targets";
 import { type Clickable, inClickbox, toCanvas } from "./clickbox";
 import { tileOf } from "./coordinates";
-import { GroundItemsView } from "./ground-items";
+import { GroundItemsView } from "./effects/ground-items";
 import { sceneClickables } from "./scene-clickables";
 import { LabelLayer } from "./labels";
-import { ModelOutlines } from "./model-outlines";
+import { ModelOutlines } from "./models/model-outlines";
 import { hidesDead } from "../entity-hider";
 import { bindCameraDrag, OrbitCamera } from "./orbit-camera";
-import { Terrain } from "./terrain";
-import { TileOverlays } from "./tile-overlays";
-import { Players } from "./players";
-import { arenaParts, buildShownArena, type ShownArena } from "./shown-arena";
-import { Units } from "./units";
+import { Terrain } from "./arena/terrain";
+import { TileOverlays } from "./arena/tile-overlays";
+import { Players } from "./actors/players";
+import { arenaParts, buildShownArena, type ShownArena } from "./arena/shown-arena";
+import { Units } from "./actors/units";
 
 /**
  * Assets from the game, on the dev server only: cache models and their animations, and by region terrain and scenes

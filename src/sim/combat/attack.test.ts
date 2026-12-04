@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { Command } from "../commands";
+import type { Command } from "../commands/commands";
 import { InputQueue } from "../controller";
-import type { Arrow } from "../items";
+import type { Arrow } from "../items/items";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
 import { bowDelay } from "./attack";
 import type { GameOptions } from "../game-options";
-import { FIRST_CALL_CHANGE } from "../schedule";
+import { FIRST_CALL_CHANGE } from "../wave/schedule";
 import { maxClawSpecDamage } from "./claw-spec";
 
 const ATTACK: Command = { type: "interact", target: { kind: "attack", npc: "fighter", id: 1 } };
@@ -77,7 +77,7 @@ describe("attacks", () => {
     input.push({ type: "wield", slot: darkBow });
     game.tick();
     expect(player.equipment.weapon).toBe("dark-bow");
-    expect(player.animation).toBeNull();
+    expect(player.appearance.animation).toBeNull();
     expect(player.interaction).toBeNull();
     expect(player.position).toEqual(tile(24, 44));
   });
@@ -196,7 +196,7 @@ describe("attacks", () => {
     input.push({ type: "toggle-spec" });
     input.push(ATTACK);
     game.tick();
-    expect(player.animation?.tick).toBe(game.ticks);
+    expect(player.appearance.animation?.tick).toBe(game.ticks);
     expect(game.messages.at(-1)!.text).toBe("Scorching shackles won't work against a non-demon enemy.");
     expect(player.spec).toMatchObject({ energy: 100, armed: false });
     expect(player.equipment.ammoCount).toBe(299);
@@ -207,7 +207,7 @@ describe("attacks", () => {
     player.equipment.wear("venator-bow");
     input.push(ATTACK);
     game.tick();
-    expect(player.animation?.tick).toBe(game.ticks);
+    expect(player.appearance.animation?.tick).toBe(game.ticks);
     game.tick();
     expect(fighter.hits).toEqual([]);
     game.tick();
@@ -217,10 +217,10 @@ describe("attacks", () => {
   it("shoot a bow on the tick a run brings the player into range", () => {
     const { game, input, player, fighter } = armed(tile(24, 35));
     input.push(ATTACK);
-    while (player.animation === null) {
+    while (player.appearance.animation === null) {
       game.tick();
     }
-    expect(player.animation.tick).toBe(game.ticks);
+    expect(player.appearance.animation.tick).toBe(game.ticks);
     expect(player.stepsThisTick).toHaveLength(2);
     // both steps of the run, so the 3rd age bow fires from 8 tiles rather than its range of 9
     expect(Math.abs(player.position.y - fighter.position.y)).toBe(8);
@@ -232,7 +232,7 @@ describe("attacks", () => {
     input.push(ATTACK);
     game.tick();
     expect(player.position).toEqual(tile(24, 46));
-    expect(player.animation?.tick).toBe(game.ticks);
+    expect(player.appearance.animation?.tick).toBe(game.ticks);
   });
 
   it("show a 0 for a hit after the killing one on its tick, and lose the hits after it", () => {
@@ -295,7 +295,7 @@ describe("the call an attack answers", () => {
     }
     input.push({ type: "interact", target: { kind: "attack", npc: "fighter", id: fighter.id } });
     game.tick();
-    expect(player.animation?.tick).toBe(FIRST_CALL_CHANGE);
+    expect(player.appearance.animation?.tick).toBe(FIRST_CALL_CHANGE);
     while (fighter.hits.length === 0) {
       game.tick();
     }

@@ -1,6 +1,6 @@
-import { EMOTES } from "./emote-list";
-import { PRAYER_INFO } from "./prayer-list";
-import { isAlchemy, SPELLS } from "./spell-list";
+import { EMOTES } from "./tabs/emote-list";
+import { PRAYER_INFO } from "./tabs/prayer-list";
+import { isAlchemy, SPELLS } from "./tabs/spell-list";
 
 // interface sprite ids in the game cache, which the GUI export writes as dev/cache-gui/sprite-<id>.png
 

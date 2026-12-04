@@ -1,4 +1,4 @@
-import type { Command } from "../sim/commands";
+import type { Command } from "../sim/commands/commands";
 
 // how far through the tick before a click's tick its right-click menu opens, when that tick has no clicks
 const EARLY_PROGRESS = 0.4;

@@ -946,7 +946,7 @@ export type Params = Readonly<Record<string, Param>>;
 export type ParamValues<P extends Params = Params> = { readonly [K in keyof P]: P[K]["default"] };
 
 interface ScriptInfoBase<P extends Params> {
-  /** Names the script in presets, e.g. "w6-60s". Keep it when the name changes. */
+  /** Names the script in presets, e.g. "w6-60s-def". Keep it when the name changes. */
   readonly id: string;
   readonly name: string;
   readonly waves: readonly number[];

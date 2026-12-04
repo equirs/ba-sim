@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Player } from "../../sim/player";
+import { Player } from "../../sim/player/player";
 import { tile } from "../../sim/tile";
 import { playedCode, type SwapState } from "./code-swaps";
 

@@ -1,5 +1,5 @@
 import type { Game } from "../sim/game";
-import type { Player } from "../sim/player";
+import type { Player } from "../sim/player/player";
 
 /** When the views draw the 8x8 chunk lines, which runners search food by. */
 export type ChunkLines = "defender" | "always" | "never";

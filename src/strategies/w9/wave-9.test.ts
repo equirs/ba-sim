@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { waveSeconds } from "../../sim/wave/schedule";
+import { recordWave } from "../../sim/scripting/scripted-game";
+import { presetWave } from "../../sim/scripting/preset";
+import { play, sweep, type SweepResult } from "../../sim/scripting/sweep";
+import { preset } from "../catalog";
+
+const options = { ...presetWave(preset("Blue")), depth: 1, attackersPotted: true };
+const end = ({ allDeadTick }: SweepResult) => (allDeadTick === null ? null : waveSeconds(allDeadTick));
+const playMovements = (movements: string) => play(options, movements.split(" "));
+const noted = (result: SweepResult, label: string) => result.notes.some((note) => note.label === label);
+
+describe("Blue wave 9", () => {
+  it("kills every runner by 73.8 when they all go south", () => {
+    expect(end(playMovements("s s s s s s s s s"))).toBeCloseTo(73.8);
+  });
+
+  it("multikills a last west runner by 75.0 with the 2a, which takes until 76.2 without one", () => {
+    const withTwoA = playMovements("s s s s s s s s w");
+    expect(noted(withTwoA, "2a holding the trap food")).toBe(true);
+    expect(end(withTwoA)).toBeCloseTo(75.0);
+    const alone = play(
+      { ...options, scripts: { collector: options.scripts.collector, defender: options.scripts.defender } },
+      "s s s s s s s s w".split(" "),
+    );
+    expect(end(alone)).toBeCloseTo(76.2);
+  });
+
+  it.each(["s s e s e e e s s", "s w s e e s s s s", "e e s s s s s s s"])(
+    "kills every runner by 73.8 with any runner 2 opener (%s)",
+    (movements) => {
+      expect(end(playMovements(movements))).toBeCloseTo(73.8);
+    },
+  );
+
+  // hiding from the 24s healer instead, the wave never ends on seed 7
+  it("soft crashes runner 2 on the north-west trap food after an e e start", () => {
+    expect(end(play({ ...options, seed: 7 }, "e e e w s s s s s".split(" ")))).toBeCloseTo(73.8);
+  });
+
+  // call 2 on seed 5 is the bad food under the trap food, so the defender lacks the last food without it
+  it("takes back the bad food next to the trap when the next call is that food", () => {
+    const result = play({ ...options, seed: 5 }, "s s s s s s s s s".split(" "));
+    expect(noted(result, "took back the old bad food next to the trap")).toBe(true);
+    expect(end(result)).toBeCloseTo(73.8);
+  });
+
+  // the defender's script ends once the 30s, 36s and 42s it staggers on the platform are dead, and the wave with it at
+  // 76.2 here. Without fighters, the collector gets no blue and the team plays a bad blue, where the defender stays.
+  it("ends a failed wave when the trap breaks after the defender's script has ended", () => {
+    const runnerMovements = "s s w s w w w w w".split(" ");
+    const recording = recordWave(
+      {
+        wave: 9,
+        seed: 1,
+        hammerEquipped: true,
+        defenderLevel: 5,
+        runnerMovements,
+        attackersPotted: true,
+        spawnCombatNpcs: true,
+      },
+      options,
+    );
+    expect(recording.allRunnersDead).toBe(false);
+    expect(waveSeconds(recording.ticks)).toBeCloseTo(76.2);
+  });
+
+  // the main stalls just before the 60.0 spawn check
+  it("stays out of sight of the 18s healer and has every runner out by 54.0", () => {
+    const results = sweep({ ...options, runners: 5 });
+    expect(results.flatMap((result) => result.notes).filter((note) => note.label.startsWith("seen"))).toEqual([]);
+    const finished = results.filter((result) => result.allDeadTick !== null);
+    expect(Math.max(...finished.map((result) => waveSeconds(result.spawnTicks[8]!)))).toBeCloseTo(54.0);
+    // the sweep takes about 9s alone, and about 20s under the full suite's load
+  }, 60_000);
+});

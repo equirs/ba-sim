@@ -1,7 +1,7 @@
 import type { ParamValues, ScriptInfo } from "../sim/scripting/script-info";
 import { scriptOf } from "../sim/scripting/script-info";
 import type { Team } from "../sim/scripting/scripted-game";
-import type { ScrollOrder, Seat } from "../sim/scroll-order";
+import type { ScrollOrder, Seat } from "../sim/player/scroll-order";
 import type { Loader } from "./script-library";
 
 /** A seat's script by its id, with the source of yours, and its parameters. */

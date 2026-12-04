@@ -1,5 +1,5 @@
-import type { AttackStyle } from "../calls";
-import type { WeaponKind } from "../items";
+import type { AttackStyle } from "../wave/calls";
+import type { WeaponKind } from "../items/items";
 
 /** A combat tab button's stance, which sets its level bonuses and, for melee, the call it counts as. */
 export type Stance = "accurate" | "aggressive" | "controlled" | "defensive" | "rapid" | "longrange";

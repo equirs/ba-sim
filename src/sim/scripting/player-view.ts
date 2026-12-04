@@ -1,8 +1,8 @@
 import type { Game } from "../game";
-import type { ItemKind, WeaponKind } from "../items";
-import type { Player } from "../player";
-import type { Slot } from "../scroll-order";
-import type { StallName } from "../stalls";
+import type { ItemKind, WeaponKind } from "../items/items";
+import type { Player } from "../player/player";
+import type { Slot } from "../player/scroll-order";
+import type { StallName } from "../wave/stalls";
 import type { Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
 import { copyTile } from "./penance-view-builders";

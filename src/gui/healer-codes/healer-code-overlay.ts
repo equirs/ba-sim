@@ -1,11 +1,11 @@
-import { showsInChatbox } from "../../sim/chat";
+import { showsInChatbox } from "../../sim/wave/chat";
 import type { Game } from "../../sim/game";
-import type { Player } from "../../sim/player";
+import type { Player } from "../../sim/player/player";
 import type { HealerCode } from "../../sim/scripting/script-info";
-import { SEAT_ROLES, type Seat } from "../../sim/scroll-order";
+import { SEAT_ROLES, type Seat } from "../../sim/player/scroll-order";
 import type { GuiCanvas } from "../gui-canvas";
 import type { GuiFrame } from "../gui-frame";
-import { BORDER, CORNER, drawPanel, LINE_HEIGHT, MIN_WIDTH } from "../overlay-panel";
+import { BORDER, CORNER, drawPanel, LINE_HEIGHT, MIN_WIDTH } from "../overlays/overlay-panel";
 import { codeState, type CodeStatus } from "./code-status";
 import { codeStatuses } from "./code-statuses";
 import { playedCode, type SwapState } from "./code-swaps";

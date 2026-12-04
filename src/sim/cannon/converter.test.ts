@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import type { Role } from "../game";
-import { EGG_ITEMS } from "../items";
+import { EGG_ITEMS } from "../items/items";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
 

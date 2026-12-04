@@ -1,12 +1,12 @@
 import { ITEM_COLORS } from "../render/palette";
 import type { DisplayOptions } from "../render/view";
 import type { Timeline } from "../timeline";
-import { INVENTORY_SIZE } from "../sim/inventory";
-import { ITEM_NAMES, type ItemKind } from "../sim/items";
-import { calledItem } from "./call-highlights";
-import { ItemDrag } from "./item-drag";
-import type { ItemSelection } from "./item-selection";
-import { itemOptions } from "./item-options";
+import { INVENTORY_SIZE } from "../sim/player/inventory";
+import { ITEM_NAMES, type ItemKind } from "../sim/items/items";
+import { calledItem } from "./plugins/call-highlights";
+import { ItemDrag } from "./input/item-drag";
+import type { ItemSelection } from "./input/item-selection";
+import { itemOptions } from "./menus/item-options";
 
 /**
  * A 4-column OSRS inventory whose clicks take each item's top option, e.g. dropping defender food, or destroying food

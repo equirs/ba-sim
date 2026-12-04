@@ -1,7 +1,7 @@
 import type { TickClock } from "../engine/tick-clock";
-import { waveSeconds } from "../sim/schedule";
+import { waveSeconds } from "../sim/wave/schedule";
 import type { Timeline } from "../timeline";
-import { copyText } from "./clipboard";
+import { copyText } from "./settings/clipboard";
 import { isTextField, required } from "./dom";
 import { DEATH_TICKS } from "../sim/health/land-hits";
 

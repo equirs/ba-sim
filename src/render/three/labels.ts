@@ -1,5 +1,5 @@
 import type { Camera, Vector3 } from "three";
-import type { TextRun } from "../runner-state";
+import type { TextRun } from "../text-run";
 
 /** Text at a point, in one color or in colored runs. */
 export type Label = { readonly at: Vector3; readonly small?: boolean; readonly opacity?: number } & (

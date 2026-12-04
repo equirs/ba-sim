@@ -1,7 +1,7 @@
 import { Mesh } from "three";
 import type { Clickable } from "./clickbox";
 import { footprintOf, objectPosition, placedObjectGeometry } from "./client-scene";
-import type { ObjectNames, ObjectSizes, SceneDump } from "./client-dump";
+import type { ObjectNames, ObjectSizes, SceneDump } from "./models/client-dump";
 
 /**
  * Returns a mesh for each object in the dump that the client lists in its menus, except the skipped ones. The meshes

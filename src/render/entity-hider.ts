@@ -1,4 +1,4 @@
-import { CombatNpc } from "../sim/combat-npcs/combat-npc";
+import { CombatNpc } from "../sim/penance/combat-npcs/combat-npc";
 
 /**
  * Returns whether Entity Hider's "Hide dead NPCs" hides the NPC, which leaves out its model, overheads and menu lines.

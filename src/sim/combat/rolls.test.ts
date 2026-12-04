@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { Player } from "../player";
-import { defaultLoadout } from "../attacker-loadout";
-import { addStartingItems } from "../starting-items";
+import { Player } from "../player/player";
+import { defaultLoadout } from "../player/attacker-loadout";
+import { addStartingItems } from "../player/starting-items";
 import { tile } from "../tile";
 import { combatLevels, meleeRolls, rangedRolls, snapshotRolls } from "./rolls";
 import { styleOf } from "./weapons";

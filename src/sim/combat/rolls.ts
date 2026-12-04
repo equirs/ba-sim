@@ -1,4 +1,4 @@
-import type { PotionKind } from "../items";
+import type { PotionKind } from "../items/items";
 import type { Rng } from "../rng";
 import type { Bonuses } from "./gear";
 import type { WeaponStyle } from "./weapons";

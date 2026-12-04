@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Command } from "../commands";
+import type { Command } from "../commands/commands";
 import type { GameOptions } from "../game-options";
-import type { Seat } from "../scroll-order";
+import type { Seat } from "../player/scroll-order";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
 import type { DefenderScript, HealerScript, RoleScript, Script } from "./script";

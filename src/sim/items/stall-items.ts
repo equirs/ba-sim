@@ -1,0 +1,83 @@
+import type { Command } from "../commands/commands";
+import { isStallShield, type GearKind, type ItemKind, type StallItem, type StallShield } from "./items";
+import type { CollisionMap } from "../map/collision-map";
+import type { Player } from "../player/player";
+import type { StallName } from "../wave/stalls";
+import { tile } from "../tile";
+
+/** A stall item's own option and the stall it starts. */
+export interface ItemStall {
+  readonly option: "drink" | "study" | "preach";
+  readonly stall: StallName;
+}
+
+export const ITEM_STALLS: Readonly<Record<StallItem, ItemStall>> = {
+  "shrink-me-quick": { option: "drink", stall: "shrink" },
+  "nuffs-certificate": { option: "study", stall: "nuffs-study" },
+  "book-of-egg": { option: "preach", stall: "book-of-egg" },
+};
+
+/** The stall each shield's Wield starts. */
+export const SHIELD_STALLS: Readonly<Record<StallShield, StallName>> = {
+  "mind-shield": "mind-shield",
+  "elemental-shield": "elemental-shield",
+};
+
+/** The stall each cape's Skill Cape emote plays. Max cape variants play the max cape's. */
+export const CAPE_STALLS: Readonly<Partial<Record<GearKind, StallName>>> = {
+  "achievement-cape": "achievement-cape",
+  "cooking-cape": "cooking-cape",
+  "smithing-cape": "smithing-cape",
+  "woodcutting-cape": "woodcutting-cape",
+  "strength-cape": "strength-cape",
+  "herblore-cape": "herblore-cape",
+  "ranging-cape": "ranged-cape",
+  "magic-cape": "magic-cape",
+  "infernal-max-cape": "max-cape",
+  "fire-max-cape": "max-cape",
+  "dizanas-max-cape": "max-cape",
+};
+
+export const NO_SKILLCAPE = "You need to be wearing a skillcape in order to perform that emote.";
+// stand-in text, not logged
+export const NO_DIARY_EMOTE_ROOM = "You need a clear area to perform this emote.";
+
+/** Returns whether the achievement cape's emote has the 2 walkable tiles south of the player it needs. */
+export function hasDiaryEmoteRoom(map: CollisionMap, player: Player): boolean {
+  const { x, y } = player.position;
+  return map.isWalkable(tile(x, y - 1)) && map.isWalkable(tile(x, y - 2));
+}
+
+/** Returns the stall a click starts, or null if it starts none (e.g. a potion's Drink or a bow's Wield). */
+export function stallOfClick(player: Player, command: Command): StallName | null {
+  switch (command.type) {
+    case "stall":
+      return command.stall;
+    case "cape-emote":
+      return capeStall(player);
+    case "wield":
+      return shieldStall(player.inventory.slots[command.slot] ?? null);
+    case "drink":
+    case "study":
+    case "preach": {
+      const found = itemStall(player.inventory.slots[command.slot] ?? null);
+      return found?.option === command.type ? found.stall : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Returns the stall of the worn cape's emote, if it has one. */
+export function capeStall(player: Player): StallName | null {
+  const cape = player.equipment.get("cape")?.kind;
+  return cape === undefined ? null : (CAPE_STALLS[cape] ?? null);
+}
+
+function shieldStall(item: ItemKind | null): StallName | null {
+  return item !== null && isStallShield(item) ? SHIELD_STALLS[item] : null;
+}
+
+function itemStall(item: ItemKind | null): ItemStall | null {
+  return item !== null && Object.hasOwn(ITEM_STALLS, item) ? ITEM_STALLS[item as StallItem] : null;
+}

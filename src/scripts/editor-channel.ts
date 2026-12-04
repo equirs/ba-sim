@@ -1,6 +1,6 @@
 import type { LineTrace } from "../sim/scripting/line-trace";
 import type { ScriptFailure } from "../sim/scripting/script-failure";
-import type { Seat } from "../sim/scroll-order";
+import type { Seat } from "../sim/player/scroll-order";
 import type { Tile } from "../sim/tile";
 
 /** A failure of the script with the id, from the game window's wave. */

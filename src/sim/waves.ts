@@ -1,11 +1,12 @@
-export interface RunnerCounts {
-  /** Runners alive at once; the rest wait as reserves. */
+/** A wave's penance of one kind: how many are alive at once, and how many in all. */
+export interface PenanceCounts {
+  /** How many are alive at once; the rest wait as reserves. */
   readonly cap: number;
   readonly total: number;
 }
 
 // from the OSRS Wiki's wave information table (initial spawns + reserves)
-const RUNNERS: Record<number, RunnerCounts> = {
+const RUNNERS: Record<number, PenanceCounts> = {
   1: { cap: 2, total: 2 },
   2: { cap: 2, total: 3 },
   3: { cap: 2, total: 4 },
@@ -18,7 +19,7 @@ const RUNNERS: Record<number, RunnerCounts> = {
   10: { cap: 5, total: 6 },
 };
 
-export function runnerCounts(wave: number): RunnerCounts {
+export function runnerCounts(wave: number): PenanceCounts {
   const counts = RUNNERS[wave];
   if (counts === undefined) {
     throw new Error(`no runner counts for wave ${wave}`);
@@ -26,7 +27,7 @@ export function runnerCounts(wave: number): RunnerCounts {
   return counts;
 }
 
-export interface HealerCounts extends RunnerCounts {
+export interface HealerCounts extends PenanceCounts {
   readonly hitpoints: number;
 }
 

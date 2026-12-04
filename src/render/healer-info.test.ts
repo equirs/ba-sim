@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Healer } from "../sim/healers/healer";
+import { Healer } from "../sim/penance/healers/healer";
 import { tile } from "../sim/tile";
 import { healerLabel } from "./healer-info";
 

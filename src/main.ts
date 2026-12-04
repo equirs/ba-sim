@@ -3,52 +3,52 @@ import { TICK_MS, TickClock } from "./engine/tick-clock";
 import type { ClientGui } from "./gui/client-gui";
 import { LosMarker } from "./markers/los-marker";
 import { scriptMarker, shownMarkers, TileMarkers } from "./markers/tile-markers";
-import { CanvasRenderer } from "./render/canvas-renderer";
+import { CanvasRenderer } from "./render/canvas/canvas-renderer";
 import type { DisplayOptions } from "./render/view";
 import { ViewSwitch } from "./render/view-switch";
 import { arenaRegion } from "./sim/map/arenas";
-import { displayName } from "./sim/scroll-order";
-import { previewMovement } from "./sim/prediction";
+import { displayName } from "./sim/player/scroll-order";
+import { previewMovement } from "./sim/player/prediction";
 import { Timeline } from "./timeline";
 import { browserStorage, persistOpen, required } from "./ui/dom";
 import { Hud } from "./ui/hud";
-import { CameraKeys } from "./ui/camera-keys";
-import { bindClientSize } from "./ui/client-size";
-import { ViewInput } from "./ui/input";
-import { bindLoadoutButton } from "./ui/loadout-button";
+import { CameraKeys } from "./ui/input/camera-keys";
+import { bindClientSize } from "./ui/settings/client-size";
+import { ViewInput } from "./ui/input/input";
+import { bindLoadoutButton } from "./ui/setup/loadout-button";
 import { InventoryPanel } from "./ui/inventory-panel";
-import { ItemSelection } from "./ui/item-selection";
+import { ItemSelection } from "./ui/input/item-selection";
 import { ReplayedClicks } from "./ui/replayed-clicks";
-import { markerScope } from "./ui/marker-menu";
-import { bindMarkersPanel } from "./ui/markers-panel";
-import { EmotesPlugin } from "./ui/emotes-plugin";
-import { InteractedTarget, interactHighlights } from "./ui/interact-highlight";
-import { InteractHighlightPlugin } from "./ui/interact-highlight-plugin";
-import { PresetSelect } from "./ui/preset-select";
-import { EditorLink } from "./ui/editor-link";
+import { markerScope } from "./ui/menus/marker-menu";
+import { bindMarkersPanel } from "./ui/settings/markers-panel";
+import { EmotesPlugin } from "./ui/plugins/emotes-plugin";
+import { InteractedTarget, interactHighlights } from "./ui/plugins/interact-highlight";
+import { InteractHighlightPlugin } from "./ui/plugins/interact-highlight-plugin";
+import { PresetSelect } from "./ui/setup/preset-select";
+import { EditorLink } from "./ui/setup/editor-link";
 import { EditorChannel } from "./scripts/editor-channel";
 import { PickStore } from "./scripts/team-picks";
-import { TeamSelect } from "./ui/team-select";
+import { TeamSelect } from "./ui/setup/team-select";
 import { loadBuiltInScripts } from "./scripts/built-in-scripts";
 import { ScriptLibrary } from "./scripts/script-library";
 import { ScriptStore } from "./scripts/script-store";
-import { SeatSelect } from "./ui/seat-select";
-import { persistSettings } from "./ui/saved-settings";
-import { bindSettings, readOptions } from "./ui/settings-panel";
-import { bindSideViews } from "./ui/side-views";
-import { TabKeys } from "./ui/tab-keys";
-import { bindDestroyConfirmKeys } from "./ui/destroy-confirm-keys";
-import { bindInterfaceKeys } from "./ui/interface-keys";
-import { ChatInput } from "./ui/chat-input";
-import { bindWaveConditions } from "./ui/wave-conditions";
-import { chatModalOf } from "./gui/chat-modal";
+import { SeatSelect } from "./ui/setup/seat-select";
+import { persistSettings } from "./ui/settings/saved-settings";
+import { bindSettings, readOptions } from "./ui/settings/settings-panel";
+import { bindSideViews } from "./ui/settings/side-views";
+import { TabKeys } from "./ui/input/tab-keys";
+import { bindDestroyConfirmKeys } from "./ui/input/destroy-confirm-keys";
+import { bindInterfaceKeys } from "./ui/input/interface-keys";
+import { ChatInput } from "./ui/input/chat-input";
+import { bindWaveConditions } from "./ui/setup/wave-conditions";
+import { chatModalOf } from "./gui/chat/chat-modal";
 import { TimelineControls } from "./ui/timeline-controls";
 import { MAX_VOLUME, Metronomes, TICK_SOUND, TOCK_SOUND } from "./metronome/metronomes";
 import { SoundEffects } from "./metronome/sound-effects";
-import { bindMetronomeSettings } from "./ui/metronome-settings";
-import { DEFAULT_DISPLAY } from "./ui/display-defaults";
-import { bindCrosshairCursor } from "./ui/crosshair-cursor";
-import { shownAnchors } from "./render/render-fade";
+import { bindMetronomeSettings } from "./ui/plugins/metronome-settings";
+import { DEFAULT_DISPLAY } from "./ui/settings/display-defaults";
+import { bindCrosshairCursor } from "./ui/plugins/crosshair-cursor";
+import { shownAnchors } from "./render/canvas/render-fade";
 
 const view = required(document, "#view");
 const side = required(document, "#side");
@@ -111,9 +111,9 @@ const views = new ViewSwitch(
       { loadTerrains },
     ] = await Promise.all([
       import("./render/three/scene-renderer"),
-      import("./render/three/cache-models"),
-      import("./render/three/client-dump"),
-      import("./render/three/terrain"),
+      import("./render/three/models/cache-models"),
+      import("./render/three/models/client-dump"),
+      import("./render/three/arena/terrain"),
     ]);
     const regions = [arenaRegion(1), arenaRegion(10)];
     const loadingScenes = loadSceneDumps(regions);

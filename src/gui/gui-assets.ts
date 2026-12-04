@@ -9,10 +9,10 @@ import {
   STALL_SHIELDS,
   WEAPONS,
   type ItemKind,
-} from "../sim/items";
+} from "../sim/items/items";
 import { arenaRegion } from "../sim/map/arenas";
 import { BitmapFont, type FontExport } from "./bitmap-font";
-import { LAUNCHER_MODEL_LAYERS } from "./egg-launcher-layout";
+import { LAUNCHER_MODEL_LAYERS } from "./interfaces/egg-launcher-layout";
 import { ALL_SPRITES, FRAMED_SPRITES } from "./sprites";
 
 const ITEMS: readonly ItemKind[] = [

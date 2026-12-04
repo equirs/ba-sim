@@ -1,5 +1,5 @@
 import type { Param, ParamValues, ScriptInfo, SecondsParam, TileParam } from "../sim/scripting/script-info";
-import type { Seat } from "../sim/scroll-order";
+import type { Seat } from "../sim/player/scroll-order";
 import { tile, type Tile } from "../sim/tile";
 
 const STORAGE_KEY = "ba-sim.script-params";

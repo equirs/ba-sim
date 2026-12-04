@@ -10,10 +10,18 @@ import {
   Vector3,
 } from "three";
 import type { Tile } from "../../sim/tile";
-import { ClientColors } from "./client-colors";
-import type { FloorDump, ModelDump, ObjectDump, ObjectSizes, SceneDump, ShapeDump, UpperTileDump } from "./client-dump";
-import type { Terrain } from "./terrain";
-import { type Footprint, TileOrder } from "./tile-order";
+import { ClientColors } from "./models/client-colors";
+import type {
+  FloorDump,
+  ModelDump,
+  ObjectDump,
+  ObjectSizes,
+  SceneDump,
+  ShapeDump,
+  UpperTileDump,
+} from "./models/client-dump";
+import type { Terrain } from "./arena/terrain";
+import { type Footprint, TileOrder } from "./arena/tile-order";
 
 const FINE = 128;
 // the client's color for a corner it doesn't draw

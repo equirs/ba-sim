@@ -1,8 +1,9 @@
 import type { Point } from "../render/camera";
-import type { MenuEntry } from "../ui/context-menu";
-import type { BitmapFont, TextRun } from "./bitmap-font";
+import type { MenuEntry } from "../ui/menus/context-menu";
+import type { BitmapFont } from "./bitmap-font";
 import type { GuiCanvas, Size } from "./gui-canvas";
 import { menuRuns, WHITE } from "./menu-text";
+import type { TextRun } from "../render/text-run";
 
 // the client's menu: a brown box with a black title bar and a black border around its lines, from Client.drawMenu
 const BROWN = "#5d5447";

@@ -1,4 +1,4 @@
-import type { GearKind } from "../items";
+import type { GearKind } from "../items/items";
 
 export const EQUIPMENT_SLOTS = [
   "head",

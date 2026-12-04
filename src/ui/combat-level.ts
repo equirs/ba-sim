@@ -1,4 +1,4 @@
-import type { SuffixRun } from "./menu-options";
+import type { SuffixRun } from "./menus/menu-options";
 
 /** Every player's combat level, since the sim stands in for maxed accounts. */
 export const PLAYER_COMBAT_LEVEL = 126;

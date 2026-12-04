@@ -1,0 +1,57 @@
+import type { CombatNpcView, PlayerApi } from "../../core/api";
+import { chebyshev } from "../../core/tile";
+import { lastPenanceLeft, livingCombatNpc, ownHitsKill } from "../penance/combat-npcs";
+
+// how far the venator bow's arrows bounce from the npc they hit
+const BOUNCE_RANGE = 2;
+const VENATOR_RANGE = 6;
+
+// the tiles a walking npc may cover before the shot, which goes off a tick after the choice
+const drift = ({ moving }: CombatNpcView) => (moving ? 1 : 0);
+
+/**
+ * Returns the venator bow when the npc is in its range and another fighter or ranger will still be close enough for its
+ * bounces when the shot goes off, else the bow. Leaves a tile of margin for each npc walking, and skips npcs the
+ * player's own hits in flight will kill.
+ */
+export function bowFor(a: PlayerApi, npc: CombatNpcView): "venator" | "bow" {
+  return bouncesTo(a, npc).length > 0 ? "venator" : "bow";
+}
+
+/**
+ * Returns the dark bow for the last fighter or ranger left, as a finisher, else the bow {@link bowFor} picks, so the
+ * bows clean up the rest (user).
+ */
+export function finishingBow(a: PlayerApi, npc: CombatNpcView): "venator" | "bow" | "dark-bow" {
+  return lastPenanceLeft(a) ? "dark-bow" : bowFor(a, npc);
+}
+
+// the other npcs a venator shot at the npc bounces to, or none when it's out of the venator bow's range
+function bouncesTo(a: PlayerApi, { kind, id }: CombatNpcView): CombatNpcView[] {
+  // a view taken when the fight started holds old positions
+  const npc = livingCombatNpc(a, kind, id);
+  if (npc === undefined || chebyshev(a.me.position, npc.position) > VENATOR_RANGE - drift(npc)) {
+    return [];
+  }
+  return a.game.combatNpcs.filter(
+    (other) =>
+      !other.dying &&
+      !ownHitsKill(a, other) &&
+      !(other.kind === kind && other.id === id) &&
+      chebyshev(other.position, npc.position) <= BOUNCE_RANGE - drift(npc) - drift(other),
+  );
+}
+
+/**
+ * Returns the npc to aim a venator shot at instead of the npc: the one with the most hitpoints among it and those the
+ * shot would bounce to, in the bow's range, since a second bounce can come back to the first target (user). Returns the
+ * npc itself when the venator bow isn't the pick.
+ */
+export function venatorTarget(
+  a: PlayerApi,
+  npc: CombatNpcView,
+  allowed: (other: CombatNpcView) => boolean = () => true,
+): CombatNpcView {
+  const aims = [npc, ...bouncesTo(a, npc).filter((other) => allowed(other) && bouncesTo(a, other).length > 0)];
+  return aims.length === 1 ? npc : aims.reduce((most, other) => (other.hitpoints > most.hitpoints ? other : most));
+}

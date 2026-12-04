@@ -1,5 +1,5 @@
-import type { MenuText } from "../ui/menu-options";
-import type { TextRun } from "./bitmap-font";
+import type { MenuText } from "../ui/menus/menu-options";
+import type { TextRun } from "../render/text-run";
 
 export const WHITE = "#ffffff";
 // the client's colors for what a menu line acts on

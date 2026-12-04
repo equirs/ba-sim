@@ -1,5 +1,5 @@
 import type { Game, Role } from "../sim/game";
-import type { Player } from "../sim/player";
+import type { Player } from "../sim/player/player";
 import type { Tile } from "../sim/tile";
 import { PALETTE } from "./palette";
 

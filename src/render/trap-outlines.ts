@@ -1,4 +1,4 @@
-import { MAX_TRAP_CHARGES, type Trap } from "../sim/trap";
+import { MAX_TRAP_CHARGES, type Trap } from "../sim/wave/trap";
 import type { Tile } from "../sim/tile";
 import { PALETTE } from "./palette";
 

@@ -1,6 +1,6 @@
 import { PickStore, type Picks } from "../scripts/team-picks";
-import { SCROLL_ORDERS, type ScrollOrder } from "../sim/scroll-order";
-import { savedSettings } from "../ui/saved-settings";
+import { SCROLL_ORDERS, type ScrollOrder } from "../sim/player/scroll-order";
+import { savedSettings } from "../ui/settings/saved-settings";
 
 /** The team the game window saved: its wave, scroll order and picks, and the POV's slot. */
 export interface SavedTeam {

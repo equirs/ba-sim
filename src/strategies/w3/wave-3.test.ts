@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { HEALER_SCENARIOS } from "../../sim/penance/healers/healer-control";
+import type { EggItem } from "../../sim/items/items";
+import { waveTick } from "../../sim/wave/schedule";
+import { presetWave } from "../../sim/scripting/preset";
+import { sweep } from "../../sim/scripting/sweep";
+import { preset } from "../catalog";
+
+// blue still misses 42.0 on some seeds
+describe("earlies wave 3", () => {
+  const options = {
+    ...presetWave(preset("Earlies", 3)),
+    depth: 1,
+    maxTicks: 120,
+    bonesKit: true,
+    attackersPotted: true,
+  };
+
+  const eggs = ["red-egg", "green-egg"] as const satisfies readonly EggItem[];
+  const cases = eggs.flatMap((egg) =>
+    Object.entries(HEALER_SCENARIOS).flatMap(([name, control]) =>
+      [1, 2, 3, 4].map((seed) => [egg, name, seed, control] as const),
+    ),
+  );
+
+  it.each(cases)(
+    "ends at 42.0 on a %s call, for every first movement, with %s healers on seed %i",
+    (egg, _, seed, healerControl) => {
+      for (const result of sweep({ ...options, seed, healerControl, forcedCalls: { collector: [egg] } })) {
+        expect(result.failures).toEqual([]);
+        expect(result.waveEndTick).toBe(waveTick(42.0));
+      }
+    },
+    // the healer's path planner makes these slow under a full run's load
+    20_000,
+  );
+});

@@ -1,0 +1,39 @@
+import { chebyshev, defenderScript } from "ba-sim";
+import { EAST_OF_TRAP, EAST_TRAP, SHIR_MAINSTACK, TRAIL, WEST_OF_RUNNER_SPAWN } from "ba-sim/tiles";
+
+const TRAP_FOOD = 2;
+const MAINSTACK_FOOD = 2;
+
+/**
+ * Drop center food so first runner e does not require bumping.
+ * Second runner needs to be blocked if w. Coll usually does this, but if not, the def has time to do it.
+ */
+export default defenderScript({
+  id: "w1-standard-def",
+  name: "W1 Standard def",
+  role: "defender",
+  waves: [1],
+  *run(d) {
+    d.keepCalling();
+    yield* d.stock();
+    yield* d.startWalking(EAST_TRAP);
+    yield* d.dropOnArrival(TRAP_FOOD, SHIR_MAINSTACK);
+    // running skips every other tile, so drop on the first tile the path stops on next to the trail
+    yield* d.waitUntil(() => chebyshev(d.me.position, TRAIL) <= 1);
+    yield* d.drop(1, d.badFood);
+    yield* d.dropOnArrival(MAINSTACK_FOOD);
+    yield* d.waitUntilTime(12.0);
+    const coll = d.game.players("collector")[0];
+    if (coll === undefined || chebyshev(coll.position, WEST_OF_RUNNER_SPAWN) > 5) {
+      // collector isn't nearby to block, so def will just do it
+      yield* d.walkTo(WEST_OF_RUNNER_SPAWN);
+      d.note("west of the runner spawn");
+      yield* d.waitUntilTime(14.4);
+    }
+    // multikill is only necessary if e e (blocked w counts as e), but it doesn't hurt other perms
+    yield* d.walkTo(EAST_TRAP);
+    d.note("on the trap");
+    yield* d.waitUntilTime(24.0);
+    yield* d.startWalking(EAST_OF_TRAP);
+  },
+});

@@ -1,6 +1,6 @@
 import type { Game } from "../game";
-import type { EggItem } from "../items";
-import type { Player } from "../player";
+import type { EggItem } from "../items/items";
+import type { Player } from "../player/player";
 import type { Tile } from "../tile";
 
 /** The eggs the collection bag holds. The largest logged empty is 8, seen 3 times. */

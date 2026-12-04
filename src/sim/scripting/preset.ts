@@ -1,4 +1,4 @@
-import { seatsOf, type ScrollOrder, type Seat } from "../scroll-order";
+import { seatsOf, type ScrollOrder, type Seat } from "../player/scroll-order";
 import { paramValues, scriptOf, type ParamValues, type ScriptInfo } from "./script-info";
 import type { SeatScripts, Team } from "./scripted-game";
 

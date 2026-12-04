@@ -2,10 +2,10 @@ import type { Point } from "../render/camera";
 import type { DisplayOptions } from "../render/view";
 import type { GuiCanvas } from "./gui-canvas";
 import type { GuiFrame } from "./gui-frame";
-import type { MainModal } from "./main-modal-layouts";
-import { drawMainModal, mainModalOf } from "./main-modals";
-import { drawOverheadChat } from "./overhead-chat";
-import { drawNpcOverheads, drawPlayerOverheads, drawPoisonInfo } from "./overheads";
+import type { MainModal } from "./interfaces/main-modal-layouts";
+import { drawMainModal, mainModalOf } from "./interfaces/main-modals";
+import { drawOverheadChat } from "./chat/overhead-chat";
+import { drawNpcOverheads, drawPlayerOverheads, drawPoisonInfo } from "./overlays/overheads";
 
 /**
  * Draws what the client draws with the game view, under its other interfaces, then the modal over the game view.

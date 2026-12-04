@@ -1,7 +1,7 @@
-import type { Command } from "../commands";
+import type { Command } from "../commands/commands";
 import type { Game, Role } from "../game";
-import { ARROWS, FOODS, POISON_FOODS, type ItemKind } from "../items";
-import type { Player } from "../player";
+import { ARROWS, FOODS, POISON_FOODS, type ItemKind } from "../items/items";
+import type { Player } from "../player/player";
 
 /** When a seat makes the wave's first call: as its role's players do, or as soon as it can. */
 export type FirstCall = "role" | "asap";

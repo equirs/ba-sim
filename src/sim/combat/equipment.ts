@@ -1,4 +1,4 @@
-import { isArrow, type Arrow, type GearKind, type ItemKind, type WeaponKind } from "../items";
+import { isArrow, type Arrow, type GearKind, type ItemKind, type WeaponKind } from "../items/items";
 import {
   clashingSlot,
   GEAR,

@@ -1,6 +1,6 @@
-import type { EggItem } from "../../sim/items";
-import type { PlayerSpray } from "../../sim/healers/healers";
-import type { Player } from "../../sim/player";
+import type { EggItem } from "../../sim/items/items";
+import type { PlayerSpray } from "../../sim/penance/healers/healers";
+import type { Player } from "../../sim/player/player";
 import type { CodeSwap, HealerCode } from "../../sim/scripting/script-info";
 import { tickAtOrAfter } from "./code-status";
 import type { CodeAims } from "./code-statuses";

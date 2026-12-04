@@ -1,6 +1,6 @@
-import type { CombatNpc } from "../combat-npcs/combat-npc";
+import type { CombatNpc } from "../penance/combat-npcs/combat-npc";
 import type { Game } from "../game";
-import type { Player } from "../player";
+import type { Player } from "../player/player";
 import type { WeaponStyle } from "./weapons";
 
 export type CombatSkill = "attack" | "strength" | "defence" | "ranged" | "hitpoints";

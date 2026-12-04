@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { firstHealer, hiddenDefender } from "../healers/healer-test-game";
-import { Runner } from "../runners/runner";
+import { firstHealer, hiddenDefender } from "../penance/healers/healer-test-game";
+import { Runner } from "../penance/runners/runner";
 import { tile } from "../tile";
-import { playerSearchOn } from "./module/strats/healer-search";
+import { playerSearchOn } from "./module/strats/healer/healer-search";
 import { viewHealer } from "./penance-view-builders";
 
 describe("healer views", () => {

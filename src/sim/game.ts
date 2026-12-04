@@ -1,42 +1,42 @@
-import type { ChatChannel } from "./chat";
-import type { ItemMachine } from "./item-machines";
+import type { ChatChannel } from "./wave/chat";
+import type { ItemMachine } from "./commands/item-machines";
 import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
 import type { XpGain } from "./combat/xp";
-import { waveCalls, type AttackStyle, type WaveCalls } from "./calls";
+import { waveCalls, type AttackStyle, type WaveCalls } from "./wave/calls";
 import { AttackHits } from "./combat/attack-hits";
-import { HornCalls } from "./horn-calls";
-import { readInput, takePlayerTurn } from "./player-turn";
+import { HornCalls } from "./wave/horn-calls";
+import { readInput, takePlayerTurn } from "./commands/player-turn";
 import { Cannon } from "./cannon/cannon";
-import type { TrapName } from "./commands";
+import type { TrapName } from "./commands/commands";
 import { InputQueue, type Controller } from "./controller";
-import { GroundItems } from "./ground-items";
-import { Healer } from "./healers/healer";
-import { tickHealer } from "./healers/healer-ai";
-import { Healers } from "./healers/healers";
-import { BONES_KIT, BONES_KIT_SLOTS, type EggItem, type Food, type PoisonFood } from "./items";
+import { GroundItems } from "./items/ground-items";
+import { Healer } from "./penance/healers/healer";
+import { tickHealer } from "./penance/healers/healer-ai";
+import { Healers } from "./penance/healers/healers";
+import { BONES_KIT, BONES_KIT_SLOTS, type EggItem, type Food, type PoisonFood } from "./items/items";
 import { arenaMap, arenaRegion } from "./map/arenas";
 import type { CollisionMap } from "./map/collision-map";
-import { NpcView, ZoneEntries } from "./npc-view";
-import { PlayerTurns } from "./pid";
-import { Player } from "./player";
+import { NpcView, ZoneEntries } from "./penance/npc-view";
+import { PlayerTurns } from "./player/pid";
+import { Player } from "./player/player";
 import { Rng } from "./rng";
 import type { Tile } from "./tile";
-import type { Runner } from "./runners/runner";
-import { tickRunner } from "./runners/runner-ai";
-import { Runners } from "./runners/runners";
-import { WaveSchedule } from "./schedule";
-import { tickCombatNpc } from "./combat-npcs/combat-ai";
-import type { CombatKind } from "./combat-npcs/combat-npc";
+import type { Runner } from "./penance/runners/runner";
+import { tickRunner } from "./penance/runners/runner-ai";
+import { Runners } from "./penance/runners/runners";
+import { WaveSchedule } from "./wave/schedule";
+import { tickCombatNpc } from "./penance/combat-npcs/combat-ai";
+import type { CombatKind } from "./penance/combat-npcs/combat-npc";
 import { EggDrops } from "./cannon/egg-drops";
-import { addStartingItems } from "./starting-items";
-import { seatLoadout } from "./attacker-loadout";
-import type { Projectile } from "./projectiles";
-import { combatGroups, type CombatNpcs } from "./combat-npcs/combat-npcs";
-import { HeldDeathMessages, type DeathMessage } from "./death-messages";
-import { npcsBySpawn } from "./npc-order";
-import type { Seat } from "./scroll-order";
-import type { StallName } from "./stalls";
-import { Trap } from "./trap";
+import { addStartingItems } from "./player/starting-items";
+import { seatLoadout } from "./player/attacker-loadout";
+import type { Shot } from "./combat/shots";
+import { combatGroups, type CombatNpcs } from "./penance/combat-npcs/combat-npcs";
+import { HeldDeathMessages, type DeathMessage } from "./wave/death-messages";
+import { npcsBySpawn } from "./penance/npc-order";
+import type { Seat } from "./player/scroll-order";
+import type { StallName } from "./wave/stalls";
+import { Trap } from "./wave/trap";
 import { landPlayerHits } from "./health/land-hits";
 import { REGEN_INTERVAL } from "./health/player-health";
 import { healerCounts, runnerCounts } from "./waves";
@@ -136,8 +136,8 @@ export class Game {
   readonly eggCalls: EggItem[] = [];
   /** The players' hits on their way to fighters and rangers. */
   readonly attacks: AttackHits;
-  /** The attacks' projectiles, which the views draw. */
-  readonly projectiles: Projectile[] = [];
+  /** The ranged attacks fired, which the views draw. */
+  readonly shots: Shot[] = [];
   /** The tick the calls last changed, which the wave's start counts as. */
   get callChangedOn(): number {
     return this.#callChangedOn;
@@ -286,7 +286,7 @@ export class Game {
       }
       takePlayerTurn(this, seat, commands.get(seat)!);
     }
-    this.participants.forEach(({ player }) => player.settleFacing());
+    this.participants.forEach(({ player }) => player.appearance.settleFacing(player));
     this.updateNpcViews();
   }
 
