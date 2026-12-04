@@ -87,7 +87,10 @@ export default defenderScript({
     yield* d.send(d.clicks.walk(CUBBY));
     yield* d.waitUntilTime(TO_TRAP);
     yield* d.startWalking(NORTH_OF_TRAP);
-    yield* d.dropOnArrival(TRAP_FOOD, SHIR_MAINSTACK);
+    // a tick on the trap food, as most players take, so a ws s second runner reaches the Henke mainstack with the
+    // defender rather than stopping short behind them and crashing the first (user)
+    yield* d.dropOnArrival(TRAP_FOOD);
+    yield* d.startWalking(SHIR_MAINSTACK);
     yield* d.waitUntilOn(TRAIL);
     yield* d.dropAndWalk(1, SHIR_MAINSTACK, d.badFood);
     yield* dropMainstack(d);

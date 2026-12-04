@@ -3,6 +3,9 @@ import { waveSeconds } from "../../sim/wave/schedule";
 import { recordWave } from "../../sim/scripting/scripted-game";
 import { presetWave } from "../../sim/scripting/preset";
 import { play, sweep, type SweepResult } from "../../sim/scripting/sweep";
+import { HENKE_MAINSTACK } from "../../sim/scripting/module/tiles";
+import { sameTile } from "../../sim/tile";
+import { waveTick } from "../../sim/wave/schedule";
 import { preset } from "../catalog";
 
 const options = { ...presetWave(preset("Blue")), depth: 1, attackersPotted: true };
@@ -73,4 +76,21 @@ describe("Blue wave 9", () => {
     expect(Math.max(...finished.map((result) => waveSeconds(result.spawnTicks[8]!)))).toBeCloseTo(54.0);
     // the sweep takes about 9s alone, and about 20s under the full suite's load
   }, 60_000);
+});
+
+describe("W9 Standard", () => {
+  const standard = { ...presetWave(preset("Standard", 9)), depth: 1, attackersPotted: true };
+
+  it("lets a ws s second runner reach the Henke mainstack, so it doesn't crash the first into a Raaa", () => {
+    let reached = false;
+    let raaa = false;
+    play({ ...standard, seed: 2 }, "wswsss s s s s s s s s".split(" "), (game) => {
+      if (game.ticks === waveTick(17.4)) {
+        reached = sameTile(game.runners.list.find(({ id }) => id === 2)!.position, HENKE_MAINSTACK);
+      }
+      raaa ||= game.runners.list.some(({ speech }) => speech?.text === "Raaa!");
+    });
+    expect(reached).toBe(true);
+    expect(raaa).toBe(false);
+  });
 });
