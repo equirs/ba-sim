@@ -17,8 +17,8 @@ const RUNNER_SEARCH_DELAY = 5;
 const RUNNER_SEARCH_INTERVAL = 3;
 const RUNNER_SEARCH_RANGE = 5;
 const ROAM_ODDS = 8;
-// logs (2026-12-04): a square about 30 each way fits idle walks far better than 60; its center is still a guess
-const ROAM_RADIUS = 30;
+// a square around the spawn. Logs (2026-12-04) rule out 30 (a healer roamed 31 south) and fit 40 to 60 about equally
+const ROAM_RADIUS = 60;
 
 /** Advances a healer one tick: poison and death first, then its targets, as Healer Mechanics and Micro describes. */
 export function tickHealer(game: Game, healer: Healer): void {

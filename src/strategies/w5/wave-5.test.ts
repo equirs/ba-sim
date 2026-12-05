@@ -278,11 +278,11 @@ describe("W5 No X", () => {
   });
 
   it("holds the healer on the defender's trap food tile until the defender steps off, so runners can't phase through", () => {
-    // seed 28: the defender holds the trap food with runners left until 48.6. Sweeps never leave the healer there, so
+    // seed 21: the defender holds the trap food with runners left until 48.6. Sweeps never leave the healer there, so
     // this puts it there, as a feed on a healer standing on the trap did (seed 1795974815882 before the overkill rule)
     let phasedOnTheTrap = false;
     let healerLeftOn = 0;
-    const result = play({ ...options, seed: 28 }, [], (game) => {
+    const result = play({ ...options, seed: 21 }, [], (game) => {
       const healer = game.participants.find(({ role }) => role === "healer")!.player;
       if (game.ticks === waveTick(46.2)) {
         healer.position = tile(45, 35);
@@ -302,7 +302,7 @@ describe("W5 No X", () => {
     expect(result.notes.map((note) => note.label)).not.toContain(
       "missed the 30.0 food, so the 24s took a second call food",
     );
-    expect(result.waveEndTick).toBeLessThanOrEqual(waveTick(54.0));
+    expect(result.waveEndTick).toBe(waveTick(54.0));
   });
 
   // sweeps never miss the 30.0 food, so this moves the 24s out of reach just before it lands
