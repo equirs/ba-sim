@@ -127,7 +127,7 @@ describe("chat in scripts", () => {
     scripted.tick();
     const healer = scripted.recording().seats.find(({ role }) => role === "healer")!;
     sent.push(...[...healer.commands.values()].map((commands) => commands.map(({ type }) => type)));
-    expect(sent).toEqual([["walk", "chat"]]);
+    expect(sent).toEqual([["chat", "walk"]]);
     scripted.dispose();
   });
 });

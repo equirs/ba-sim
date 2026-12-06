@@ -453,6 +453,17 @@ export interface Clicks {
   capeEmote(): Command;
   /** Returns Escape, which closes the open interface. See {@link Command}. */
   closeInterface(): Command;
+  /**
+   * Returns a click on what the player walks to operate, or nothing. Inventory clicks such as drops, destroys, wields and
+   * horn calls drop it but keep the path, so this goes after them to carry on.
+   *
+   * @example
+   * ```ts
+   * // drops a food on the way to the logs without losing the logs' click
+   * yield* d.send(...d.clicks.drop("tofu", 1), ...d.clicks.again());
+   * ```
+   */
+  again(): Command[];
   /** Returns a click on the spec bar, which lights or unlights it. */
   toggleSpec(): Command;
   /** Returns a click that walks to the collector converter and converts the eggs held. */

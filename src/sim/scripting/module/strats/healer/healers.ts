@@ -343,7 +343,8 @@ export function* destroyOtherFood(h: HealerApi): ScriptSteps {
     // destroying deletes the first food of the kind, so clicks on the last slot keep landing
     const slot = h.me.inventory.lastIndexOf(food);
     if (slot !== -1) {
-      yield* h.send(...Array.from({ length: h.me.count(food) }, () => ({ type: "destroy", slot }) as const));
+      const destroys = Array.from({ length: h.me.count(food) }, () => ({ type: "destroy", slot }) as const);
+      yield* h.send(...destroys, ...h.clicks.again());
     }
   }
 }

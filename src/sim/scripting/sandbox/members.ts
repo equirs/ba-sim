@@ -113,6 +113,7 @@ export const PLAYER_MEMBERS = {
   "me.canStall": "read",
   "me.styleFor": "read",
   "clicks.walk": "read",
+  "clicks.again": "read",
   "clicks.take": "read",
   "clicks.stock": "read",
   "clicks.repair": "read",

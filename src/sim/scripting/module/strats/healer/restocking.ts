@@ -12,13 +12,13 @@ const TAKE_FOODS = 5;
 const RESTOCKED = 14;
 const KEPT_FOR_RESTOCK = 4;
 
-/** Destroys food of the kind until the player holds `kept`. */
+/** Destroys food of the kind until the player holds `kept`, carrying on with any action it walks to. */
 export function* destroyDownTo(h: HealerApi, food: PoisonFood, kept: number): ScriptSteps {
   const extra = h.me.count(food) - kept;
   // destroying deletes the first food of the kind, so clicks on the last slot keep landing
   const slot = h.me.inventory.lastIndexOf(food);
   if (extra > 0 && slot !== -1) {
-    yield* h.send(...Array.from({ length: extra }, () => ({ type: "destroy", slot }) as const));
+    yield* h.send(...Array.from({ length: extra }, () => ({ type: "destroy", slot }) as const), ...h.clicks.again());
   }
 }
 
@@ -33,7 +33,7 @@ export function* destroyAllFood(h: HealerApi): ScriptSteps {
 export function* destroyVial(h: HealerApi): ScriptSteps {
   const slot = h.me.inventory.indexOf("vial");
   if (slot !== -1) {
-    yield* h.send({ type: "destroy", slot });
+    yield* h.send({ type: "destroy", slot }, ...h.clicks.again());
     yield* h.send(h.clicks.confirmDestroy());
   }
 }

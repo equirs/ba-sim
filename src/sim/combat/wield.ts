@@ -21,9 +21,6 @@ export function wield(game: Game, player: Player, slot: number): void {
     game.message(NO_SPACE, player);
     return;
   }
-  if (player.interaction?.kind === "attack") {
-    player.interaction = null;
-  }
   const weapon = equipment.weapon;
   const replaced = equipment.wear(kind, inventory.quantityAt(slot));
   inventory.takeFrom(slot);

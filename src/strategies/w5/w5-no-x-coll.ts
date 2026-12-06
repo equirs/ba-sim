@@ -51,7 +51,7 @@ function outOfSpawnSight(c: PlayerApi): (spot: Tile) => boolean {
 
 function* loadTheHopper(c: PlayerApi): ScriptSteps {
   yield* c.send(c.clicks.loadHopper(EAST_HOPPER));
-  yield* c.send(c.clicks.emptyBag());
+  yield* c.send(c.clicks.emptyBag(), ...c.clicks.again());
   yield* c.waitUntil(() => c.me.idle, Infinity);
 }
 
@@ -75,7 +75,7 @@ function* convertedEggs(c: PlayerApi): ScriptSteps {
   yield* c.walkTo(WEST_SIDE_SOUTH);
   yield* c.send(c.clicks.convertEggs());
   yield* c.waitUntil(() => c.ticksToArrive() <= EMPTY_BAG_TICKS_OUT, Infinity);
-  yield* c.send(c.clicks.emptyBag());
+  yield* c.send(c.clicks.emptyBag(), ...c.clicks.again());
   if (color === "blue-egg") {
     yield* converted(c, "blue-egg", "green-egg");
     if (c.me.count("green-egg") > 0) {

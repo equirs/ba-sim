@@ -21,6 +21,15 @@ export class Clicks implements BaSim.Clicks {
     return { type: "walk", target: to };
   }
 
+  again(): Command[] {
+    const target = this.#player.interaction;
+    if (target === null) {
+      return [];
+    }
+    // a ctrl-click's run override carries on with the path
+    return [{ type: "interact", target, ...(this.#player.pathRunning === null ? {} : { ctrl: true }) }];
+  }
+
   take(at: Tile, item: ItemKind): Command {
     return { type: "interact", target: { kind: "ground-item", tile: at, item } };
   }

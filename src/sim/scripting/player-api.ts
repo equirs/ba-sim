@@ -132,13 +132,17 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     });
   }
 
-  /** Returns the messages the script typed since its last commands, and the call the seat owes if it goes out now. */
+  /**
+   * Returns the messages the script typed since its last commands, and the call the seat owes if it goes out now. A horn
+   * call drops the action the player walks to, so the player clicks it again on the same tick.
+   */
   dueCalls(sent: readonly Command[]): Command[] {
     const typed = this.#typed;
     this.#typed = [];
     const caller = { player: this.#player, role: this.#role, sent, first: this.#firstCall };
     const calls = callGoesOut(this.#game, caller) ? this.#owedCall() : [];
-    return [...typed, ...calls];
+    const told = calls.some(({ type }) => type === "tell");
+    return [...typed, ...calls, ...(told ? this.clicks.again() : [])];
   }
 
   /**

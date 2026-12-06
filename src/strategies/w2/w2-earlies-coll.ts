@@ -59,7 +59,7 @@ function* blockWestRunner(c: PlayerApi): ScriptSteps {
 
 function* loadAndOpen(c: PlayerApi, hopper: Tile, launcher: Tile, color: EggColor): ScriptSteps {
   yield* c.send(c.clicks.loadHopper(hopper));
-  yield* c.send(c.clicks.emptyBag());
+  yield* c.send(c.clicks.emptyBag(), ...c.clicks.again());
   yield* c.waitUntil(() => c.game.eggsLoaded(color) > 0 || c.me.idle);
   yield* c.send(c.clicks.openLauncher(launcher));
 }

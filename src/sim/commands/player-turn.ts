@@ -133,6 +133,10 @@ export function takePlayerTurn(game: Game, { player, scroller }: Participant, co
       player.heldOn = game.ticks;
     }
   }
+  if (player.dropsInteraction) {
+    player.interaction = null;
+    player.dropsInteraction = false;
+  }
   player.arriving = false;
   if (player.activity !== null) {
     // a busy player ignores everything but the run toggle and examines

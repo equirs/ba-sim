@@ -106,13 +106,13 @@ function* takeGreens(c: PlayerApi): ScriptSteps {
 function* convert(c: PlayerApi): ScriptSteps {
   yield* c.send(c.clicks.convertEggs());
   yield* c.waitUntil(() => c.ticksToArrive() <= EMPTY_BAG_TICKS_OUT, Infinity);
-  yield* c.send(c.clicks.emptyBag());
+  yield* c.send(c.clicks.emptyBag(), ...c.clicks.again());
   yield* c.waitUntil(() => c.me.count("red-egg") > 0 || (c.me.idle && c.me.count("green-egg") === 0), Infinity);
 }
 
 function* loadAndOpen(c: PlayerApi, hopper: Tile, launcher: Tile, color: EggColor): ScriptSteps {
   yield* c.send(c.clicks.loadHopper(hopper));
-  yield* c.send(c.clicks.emptyBag());
+  yield* c.send(c.clicks.emptyBag(), ...c.clicks.again());
   yield* c.waitUntil(() => c.game.eggsLoaded(color) > 0 || c.me.idle);
   yield* c.send(c.clicks.openLauncher(launcher));
 }

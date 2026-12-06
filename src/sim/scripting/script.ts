@@ -70,8 +70,9 @@ export class ScriptRunner {
   }
 
   /**
-   * Runs the script to its next wait and returns the commands it sent, for the coming tick, with any horn call it owes.
-   * Clicks sent before a first call the seat must make first wait until a tick after it.
+   * Runs the script to its next wait and returns the commands it sent, for the coming tick, after any horn call it owes,
+   * since a call drops the action the player walks to. Clicks sent before a first call the seat must make first wait
+   * until a tick after it.
    */
   next(): readonly Command[] {
     if (this.held === null) {
@@ -80,14 +81,14 @@ export class ScriptRunner {
         this.held = sent;
         return this.api.dueCalls([]);
       }
-      return [...sent, ...this.api.dueCalls(sent)];
+      return [...this.api.dueCalls(sent), ...sent];
     }
     if (this.api.holdsForFirstCall) {
       return this.api.dueCalls([]);
     }
     const held = this.held;
     this.held = null;
-    return [...held, ...this.api.dueCalls(held)];
+    return [...this.api.dueCalls(held), ...held];
   }
 
   private step(): readonly Command[] {

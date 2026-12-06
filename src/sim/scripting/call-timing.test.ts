@@ -30,8 +30,8 @@ describe("the first call", () => {
     const [told] = ticksOf("defender", stockAt(0.6), "tell", { wave: 4 });
     expect(told).toBe(2);
     expect(ticksOf("defender", stockAt(0.6), "interact", { wave: 4 })).toEqual([told! + 1]);
-    // a quick start's tick 0 has no call to make yet
-    expect(ticksOf("defender", stockAt(0), "interact", { wave: 4 })).toEqual([1]);
+    // a quick start's tick 0 has no call to make yet, and the call on tick 2 drops the stock, which goes again with it
+    expect(ticksOf("defender", stockAt(0), "interact", { wave: 4 })).toEqual([1, 2]);
   });
 
   it("comes once a wave 1 defender holds food", () => {

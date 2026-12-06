@@ -28,6 +28,11 @@ interface CommandRule<C extends Command> {
   readonly closes: "always" | "unless-stall" | "never";
   /** Applies while the player is busy, e.g. with a stall. */
   readonly whileBusy?: true;
+  /**
+   * Drops the interaction the player is walking to but keeps the path, e.g. a horn call on the way to the dispenser
+   * leaves the take unclicked (user). An attack stops too.
+   */
+  readonly dropsInteraction?: true;
   /** The click's effect, besides any stall it starts. */
   readonly apply?: (click: Click, command: C) => void;
 }
@@ -38,29 +43,69 @@ type CommandRules = { readonly [T in Command["type"]]: CommandRule<Extract<Comma
 export const COMMAND_RULES: CommandRules = {
   walk: { atOnce: false, closes: "always", apply: ({ game, player }, command) => startWalk(game, player, command) },
   interact: { atOnce: false, closes: "always", apply: ({ game, player }, command) => interact(game, player, command) },
-  drop: { atOnce: true, closes: "always", apply: ({ game, player }, { slot }) => drop(game, player, slot) },
-  destroy: { atOnce: true, closes: "always", apply: ({ player }, { slot }) => destroy(player, slot) },
+  drop: {
+    atOnce: true,
+    closes: "always",
+    dropsInteraction: true,
+    apply: ({ game, player }, { slot }) => drop(game, player, slot),
+  },
+  destroy: {
+    atOnce: true,
+    closes: "always",
+    dropsInteraction: true,
+    apply: ({ player }, { slot }) => destroy(player, slot),
+  },
   "confirm-destroy": {
     atOnce: true,
     closes: "never",
     apply: ({ game, player }, { yes }) => answerDestroyConfirm(game, player, yes),
   },
-  swap: { atOnce: true, closes: "never", apply: ({ player }, { from, to }) => player.inventory.swap(from, to) },
-  "empty-bag": { atOnce: true, closes: "always", apply: ({ game, player }) => emptyBag(game, player) },
+  swap: {
+    atOnce: true,
+    closes: "never",
+    dropsInteraction: true,
+    apply: ({ player }, { from, to }) => player.inventory.swap(from, to),
+  },
+  "empty-bag": {
+    atOnce: true,
+    closes: "always",
+    dropsInteraction: true,
+    apply: ({ game, player }) => emptyBag(game, player),
+  },
   "use-item": {
     atOnce: false,
     closes: "always",
     apply: ({ game, player }, command) => useItemOnItem(game, player, command),
   },
-  alch: { atOnce: false, closes: "always", apply: ({ game, player }, command) => alch(game, player, command) },
+  alch: {
+    atOnce: false,
+    closes: "always",
+    dropsInteraction: true,
+    apply: ({ game, player }, command) => alch(game, player, command),
+  },
   fire: { atOnce: false, closes: "never", apply: ({ game, player }, command) => shootEgg(game, player, command) },
   "close-launcher": { atOnce: false, closes: "never", apply: ({ player }) => (player.launcher = null) },
   // a shield's Wield stalls, which applies it at once like the other stall clicks
-  wield: { atOnce: false, closes: "always", apply: ({ game, player }, { slot }) => wield(game, player, slot) },
-  remove: { atOnce: false, closes: "always", apply: ({ game, player }, { slot }) => takeOff(game, player, slot) },
+  wield: {
+    atOnce: false,
+    closes: "always",
+    dropsInteraction: true,
+    apply: ({ game, player }, { slot }) => wield(game, player, slot),
+  },
+  remove: {
+    atOnce: false,
+    closes: "always",
+    dropsInteraction: true,
+    apply: ({ game, player }, { slot }) => takeOff(game, player, slot),
+  },
   "toggle-spec": { atOnce: false, closes: "never", apply: ({ player }) => toggleSpec(player) },
   "attack-style": { atOnce: false, closes: "never", apply: ({ player }, { button }) => pickStyle(player, button) },
-  tell: { atOnce: false, closes: "always", apply: ({ game, player }, { call }) => tell(game, player, call) },
+  tell: {
+    atOnce: false,
+    closes: "always",
+    dropsInteraction: true,
+    apply: ({ game, player }, { call }) => tell(game, player, call),
+  },
   chat: {
     atOnce: true,
     closes: "never",
@@ -83,6 +128,7 @@ export const COMMAND_RULES: CommandRules = {
   drink: {
     atOnce: true,
     closes: "unless-stall",
+    dropsInteraction: true,
     apply: ({ game, player }, { slot }) => drinkPotion(game, player, slot),
   },
   study: { atOnce: true, closes: "unless-stall" },
@@ -108,9 +154,20 @@ export function ruleOf(command: Command): CommandRule<Command> {
   return COMMAND_RULES[command.type] as CommandRule<Command>;
 }
 
-/** Applies the click's effect. */
+/**
+ * Applies the click's effect. A click read at once drops the interaction on the player's turn instead, since a pending
+ * action lands before the tick's clicks.
+ */
 export function applyCommand(click: Click, command: Command): void {
-  ruleOf(command).apply?.(click, command);
+  const rule = ruleOf(command);
+  if (rule.dropsInteraction === true) {
+    if (rule.atOnce) {
+      click.player.dropsInteraction = true;
+    } else {
+      click.player.interaction = null;
+    }
+  }
+  rule.apply?.(click, command);
 }
 
 function toggleRun(player: Player): void {

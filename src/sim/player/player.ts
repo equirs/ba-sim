@@ -53,6 +53,8 @@ export class Player {
   nextPotionOn = 0;
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
+  /** Whether an inventory click read this tick drops the interaction once a pending action has had its chance to land. */
+  dropsInteraction = false;
   /** The egg launcher whose menu the player has open, if any. */
   launcher: Tile | null = null;
   /** The destroy confirm the player has open or has just answered Yes on, if any. */
