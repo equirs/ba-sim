@@ -10,10 +10,12 @@ import {
   waitOffRunnerPaths,
   type CodePlay,
   type CodeStep,
+  meetSix,
 } from "ba-sim/strats";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 
-const BY_TRAP = tile(46, 39);
+// the latest click for the 6s's first food, after which the code's first 6s step catches up one that missed
+const FIRST_SIX_FOOD_BY = 13.2;
 // the tile to feed fresh healers from, unless a healer stands on the one south, which the player then takes so they
 // don't stack up and need right clicks (user)
 const HOLD = tile(45, 41);
@@ -111,6 +113,7 @@ function* stockForFortyFive(h: HealerApi): ScriptSteps {
 }
 
 function* playFortyFive(h: HealerApi, play: CodePlay): ScriptSteps {
+  yield* meetSix(h, FIRST_SIX_FOOD_BY);
   let swap = false;
   yield* eachTick(() => (swap ||= twelveOnMe(h)), playCode(h, play, FIRST_FOODS));
   if (swap) {
@@ -122,6 +125,7 @@ function* playFortyFive(h: HealerApi, play: CodePlay): ScriptSteps {
 }
 
 function* playFortyEight(h: HealerApi, play: CodePlay): ScriptSteps {
+  yield* meetSix(h, FIRST_SIX_FOOD_BY);
   yield* playCode(h, play, EASY_FIRST_CALL);
   yield* h.waitUntilTime(CAPE_END);
   callWaveEnd(h, play, EASY_SECOND_CALL);
@@ -157,7 +161,6 @@ export default healerScript({
     // the healer heads for the dispenser at once and calls on the way (user)
     yield* h.send(h.clicks.walk(HEALER_DISPENSER));
     yield* fortyFive ? stockForFortyFive(h) : stockFirstCall(h, 4);
-    yield* h.send(h.clicks.walk(BY_TRAP));
     const end = waveTick(fortyFive ? FORTY_FIVE_END : EASY_END);
     const play: CodePlay = { foods: new Map(), end, tracker: poisonTracker(), hold: () => holdSpot(h) };
     const count = () => play.tracker.update(h.game.tick, h.game.healers);

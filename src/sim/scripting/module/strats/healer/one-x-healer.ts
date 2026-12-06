@@ -23,7 +23,9 @@ const SIX_CLICK_X = 45;
  * deadline only counts from there. The wait tile is (46,36) unless given, e.g. (46,38).
  */
 export function* meetSix(h: HealerApi, deadline: Deadline, wait: Tile = SIX_WAIT): ScriptSteps {
-  yield* h.send(h.clicks.walk(wait));
+  if (h.me.destination === null || !sameTile(h.me.destination, wait)) {
+    yield* h.send(h.clicks.walk(wait));
+  }
   yield* h.waitUntil(() => h.me.position.x >= SIX_CLICK_X);
   yield* feedUpTo(h, SIX, 1, { deadline });
 }

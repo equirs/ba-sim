@@ -8,13 +8,13 @@ import {
   leaveForFreshSpawn,
   soonest,
   stockFirstCall,
+  meetSix,
 } from "ba-sim/strats";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 // the column has no trap tiles, so the run north to restock passes the defender at the trap (user)
 const RESTOCK_LANE_X = 43;
 const NORTH_EAST_OF_DISPENSER = tile(36, 16);
-const AWAIT_SIX_SECOND = tile(46, 38);
 // passes (36, 26) at 42.0, for the click on the 36s
 const NORTH_ALONG_THE_LANE = tile(36, 39);
 
@@ -46,9 +46,7 @@ function leaveForRestockBy(h: HealerApi): number {
 
 function* stock(h: HealerApi): ScriptSteps<PoisonFood> {
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  const food = yield* stockFirstCall(h, 3);
-  yield* h.send(h.clicks.walk(AWAIT_SIX_SECOND));
-  return food;
+  return yield* stockFirstCall(h, 3);
 }
 
 // Food on the 6s and 12s kills them by 36.0 and 42.0, which brings out the 36s and 42s on time, so these come before the
@@ -86,8 +84,8 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   const leaveForEighteen = soonest(
     () => leaveForFreshSpawn(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_SPAWN) + SPAWN_WALKS_UP,
   );
-  yield* h.waitUntilTime(10.8);
-  yield* feedWithOneClick(h, SIX_SECOND, 3, { deadline: 13.2 });
+  yield* meetSix(h, 13.2);
+  yield* feedWithOneClick(h, SIX_SECOND, 3 - foodsEaten(h, SIX_SECOND), { deadline: 13.2 });
   yield* feedWithOneClick(h, TWELVE_SECOND, TWELVE_SECOND_FOODS, {
     deadline: () => Math.min(16.8, leaveForEighteen()),
   });
