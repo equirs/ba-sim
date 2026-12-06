@@ -1,8 +1,8 @@
-import { chebyshev, teammateScript, tile, waveTick, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { chebyshev, teammateScript, tile, waveTick, type PlayerApi } from "ba-sim";
 import { EAST_TRAP } from "ba-sim/tiles";
 import {
   fightWestThenDarkBow,
-  guaranteedInterface,
+  capeWithGuaranteedInterface,
   hasDied,
   holdWaveEndCheck,
   livingHealer,
@@ -72,7 +72,7 @@ export default teammateScript({
     yield* m.walkTo(SIXTY_WAIT);
     yield* m.waitUntil(() => m.game.healer(SIXTY_HEALER) !== undefined, Infinity);
     yield* m.startWalking(STALL_TILE);
-    yield* cape(m, capeFor(m));
+    yield* capeWithGuaranteedInterface(m, capeFor(m));
     yield* holdWaveEndCheck(m);
   },
 });
@@ -101,18 +101,4 @@ function capeFor(m: PlayerApi): Cape {
   const cape = onTime && onMe && placed ? ON_TIME_CAPE : LATE_CAPE;
   m.note(`cape: ${cape}`);
   return m.me.canStall(cape) ? cape : ON_TIME_CAPE;
-}
-
-/**
- * Tells the new call and reads the note and the tablet with the cape emote, so their second interface holds the check. A
- * cape other than the one worn goes on a tick ahead of the emote, as mains do.
- */
-function* cape(m: PlayerApi, which: Cape): ScriptSteps {
-  const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
-  if (!m.me.wears(which)) {
-    yield* m.send(...tell, ...m.clicks.wield(which));
-    yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
-    return;
-  }
-  yield* m.send(...tell, ...guaranteedInterface(m), m.clicks.capeEmote());
 }

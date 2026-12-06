@@ -38,6 +38,7 @@ import {
   seenOnTheWay,
   spamEnd,
   spamToTheEnd,
+  stockFirstCall,
   stopWhen,
   typedTime,
   waitOffRunnerPaths,
@@ -46,11 +47,9 @@ import {
   type PoisonTracker,
   type Spam,
 } from "ba-sim/strats";
-import { HEALER_DISPENSER } from "ba-sim/tiles";
+import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 const BY_TRAP = tile(46, 39);
-// where the healer waits for the 12s, 18s and 24s to come up (recording)
-const SPAWN_WAIT = tile(45, 41);
 // where the healer waits for the 30s, 36s and 42s spawns (recording)
 const SPAWN_SIDE = tile(43, 44);
 const SIX = 1;
@@ -145,15 +144,7 @@ function* play(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
 function* stock(h: HealerApi): ScriptSteps<PoisonFood> {
   yield* h.waitUntilTime(0.6);
   yield* h.alchHorn();
-  const call = yield* h.hearCall();
-  for (const time of [1.2, 2.4]) {
-    yield* h.waitUntilTime(time);
-    yield* h.send(h.clicks.takePoison(call));
-  }
-  yield* h.waitUntilTime(3.0);
-  yield* h.send(h.clicks.stockPoison());
-  yield* h.waitUntilTime(3.6);
-  return call;
+  return yield* stockFirstCall(h, 2);
 }
 
 /**
@@ -212,7 +203,7 @@ const REACH = 4;
  * within reach. The first click goes once its next step is beside the player, so the food lands as it arrives.
  */
 function* feedComing(h: HealerApi, healerId: number, foods: number, deadline: Deadline): ScriptSteps {
-  yield* h.send(h.clicks.walk(SPAWN_WAIT));
+  yield* h.send(h.clicks.walk(SPAWN_MEET));
   yield* waitOffRunnerPaths(h, () => comesBeside(h, healerId) || deadlinePassed(h, deadline));
   yield* feedNear(h, healerId, foods, { deadline });
 }

@@ -8,13 +8,12 @@ import {
   luredOntoRole,
   nearsEastCannonWall,
   redStep,
+  runUpWest,
   takeEggs,
   type RedPlan,
 } from "ba-sim/strats";
-import { EAST_HOPPER, EAST_LAUNCHER, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
-const BY_THE_RANGERS = tile(19, 45);
-const TO_THE_RANGERS = 3.0;
 // at least 4 reds, and more while time allows (user), up to the 5 the cannon holds, which won't need a reload (user)
 const CANNON_HOLDS = 5;
 // the collector stays out of the healer spawn's sight until the 24s spawns, then may go straight to the cannon (user)
@@ -121,9 +120,7 @@ function* shootReds(c: PlayerApi): ScriptSteps {
 }
 
 function* collect(c: PlayerApi): ScriptSteps {
-  yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
-  yield* c.waitUntilTime(TO_THE_RANGERS);
-  yield* c.send(c.clicks.walk(BY_THE_RANGERS));
+  yield* runUpWest(c, WEST_EGG_WAIT);
   const methods = { "red-egg": firstCallReds, "green-egg": convertedEggs, "blue-egg": convertedEggs };
   yield* methods[yield* hearEgg(c)](c);
   yield* c.send(c.clicks.walk(NORTH_EAST_OF_CANNON));

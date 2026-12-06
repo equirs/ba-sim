@@ -6,6 +6,7 @@ import { lastFreshSpawnClick, leaveForFreshSpawn } from "../penance/spawn-timing
 import { approach, waitOffRunnerPaths } from "../moving/moving";
 import { landAtOrAfter } from "../w9-blue/blue-feeding";
 import { feedFromTile, meetOnTile, rpFromTile, tagFromTile } from "./tile-feeding";
+import { meetSix } from "./one-x-healer";
 import { keepOffDefender, walkOffDefender } from "../moving/phasing";
 import { calledRps } from "../calls/rp-lures";
 import {
@@ -26,8 +27,8 @@ import { distanceTo, isLiving, livingHealer } from "../penance/last-seen";
 
 /** How a team plays the reg code's first two calls, 2 - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5 - 1. */
 export interface RegCode {
-  /** The tile to feed the 6s and 12s from. */
-  readonly nearSpawn: Tile;
+  /** The tile to feed the 6s from at 7.8, e.g. on wave 10. Without it, the player meets the 6s as {@link meetSix} does. */
+  readonly nearSpawn?: Tile;
   /** A tile to walk to after the 6s's first food, where the player feeds the 12s as it comes up. */
   readonly twelveFrom?: Tile;
   /** A tile closer to the healer spawn to wait on for the 18s's and 24s's first foods. */
@@ -243,9 +244,14 @@ const TWELVE_RP = 27.0;
 
 /** Feeds the first call, 2 - 5(27) - 1 - 1, from 7.8. */
 export function* feedRegFirstCall(h: HealerApi, { nearSpawn, twelveFrom, spawnSide }: RegCode): ScriptSteps {
-  yield* h.waitUntilTime(7.8);
-  yield* h.send(h.clicks.walk(nearSpawn));
-  yield* feed(h, SIX, 1, () => leaveForFreshSpawn(h, TWELVE, 12.0));
+  const toTwelve = () => leaveForFreshSpawn(h, TWELVE, 12.0);
+  if (nearSpawn === undefined) {
+    yield* meetSix(h, toTwelve);
+  } else {
+    yield* h.waitUntilTime(7.8);
+    yield* h.send(h.clicks.walk(nearSpawn));
+    yield* feed(h, SIX, 1, toTwelve);
+  }
   if (twelveFrom !== undefined) {
     yield* feedFromTile(h, TWELVE, 4, { at: twelveFrom, deadline: () => leaveForFreshSpawn(h, EIGHTEEN, 18.0) });
   }

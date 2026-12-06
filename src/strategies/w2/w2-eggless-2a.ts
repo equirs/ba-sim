@@ -1,5 +1,5 @@
 import { teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim";
-import { clawsBefore, fightCombatNpcs, type FightPlan, seenMoves, takeArrows } from "ba-sim/strats";
+import { clawsBefore, fightCombatNpcs, runUpWest, seenMoves, takeArrows, type FightPlan } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // beside the ranger spawn (18, 45), where a claw spec reaches it
@@ -38,8 +38,7 @@ export default teammateScript({
   *run(m) {
     m.keepCalling();
     yield* takeArrows(m, RUN_UP_WEST_START);
-    yield* m.waitUntil(() => m.me.position.x <= 26);
-    yield* m.startWalking(BY_THE_RANGER_SPAWN);
+    yield* runUpWest(m, BY_THE_RANGER_SPAWN);
     // the main forces an early runner when the first runner goes south, and shrinks at 30.0 otherwise
     const mainShrinksAtThirty = () => seenMoves(m, 1)[0] !== "south";
     const plan: FightPlan = {

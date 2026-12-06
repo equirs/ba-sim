@@ -9,6 +9,7 @@ import {
   poisonEstimate,
   poisonTracker,
   restockRegLastCall,
+  stockFirstCall,
   type PoisonTracker,
   type RegCode,
 } from "ba-sim/strats";
@@ -133,8 +134,7 @@ export default healerScript({
 function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   yield* h.alchHorn();
-  yield* h.waitUntilTime(1.2);
-  yield* h.stockPoison();
+  yield* stockFirstCall(h, 0);
   yield* h.send(h.clicks.walk(BY_THE_TRAP));
   yield* feedRegFirstCall(h, REG_CODE);
   const secondCall = yield* feedRegSecondCall(h, REG_CODE, tracker);

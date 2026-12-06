@@ -3,16 +3,13 @@ import {
   dodgeRpHealers,
   eggsToEastCannon,
   loadRedsSavingOne,
+  runUpWest,
   shootAndReload,
   shootRpsEarly,
   takeWestEggs,
 } from "ba-sim/strats";
-import { EAST_HOPPER, EAST_LAUNCHER, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
-// where the run-up turns for the ranger spawn (user)
-const RUN_UP_TURN = tile(25, 26);
-// beside the ranger spawn, far west and out of the healers' sight (user)
-const EGG_WAIT = tile(18, 46);
 // 6 reds are enough, but 7-8 of another color convert to more reds (user)
 const REDS_WANTED = 6;
 const OTHERS_WANTED = 8;
@@ -50,10 +47,9 @@ export default teammateScript({
 
 // takes eggs on the west side, converts them, and loads the east hopper
 function* toTheHopper(c: PlayerApi): ScriptSteps {
-  yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
-  yield* c.waitUntilOn(RUN_UP_TURN);
+  yield* runUpWest(c, WEST_EGG_WAIT);
   const done = () => c.me.bagEggs >= REDS_WANTED && c.time >= LEAVE_BY;
-  yield* takeWestEggs(c, { wait: EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done });
+  yield* takeWestEggs(c, { wait: WEST_EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done });
   yield* eggsToEastCannon(c, [WEST_OF_WEST_CANNON, WEST_SIDE_NORTH]);
   yield* loadRedsSavingOne(c, EAST_HOPPER);
 }

@@ -17,19 +17,17 @@ import {
   heardStyle,
   livingCombatNpc,
   livingSpawnedFrom,
+  runUpWest,
   shootDuringStall,
   spawnedFrom,
   switchTo,
   tagWithBow,
   takeArrows,
   waitForEggToTell,
-  withinClickRange,
   type FightPlan,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, RUN_UP_WEST_START } from "ba-sim/tiles";
 
-// the run-up's turn north, which doesn't wait to reach the run-up tile
-const RUN_UP_TURN = 5.4;
 // far west beside the ranger spawn, as far west as the attackers reasonably get during the first call (user)
 const BY_THE_RANGERS = tile(16, 45);
 // the last shot before the 30.0 spawns, which leaves the bow ready for them
@@ -198,9 +196,7 @@ export default teammateScript({
   *run(a) {
     a.keepCalling();
     yield* takeArrows(a, RUN_UP_WEST_START);
-    yield* a.waitUntilTime(RUN_UP_TURN);
-    yield* a.startWalking(BY_THE_RANGERS);
-    yield* a.waitUntil(() => withinClickRange(a, livingCombatNpc(a, "ranger", 1)));
+    yield* runUpWest(a, BY_THE_RANGERS);
     // only what's in bow range during the first call, so the 2a stays west
     yield* fightCombatNpcs(
       a,

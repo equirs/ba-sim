@@ -29,24 +29,20 @@ import {
   poisonEstimate,
   poisonTracker,
   restockRegLastCall,
+  stockFirstCall,
   type PoisonTracker,
   type RegCode,
 } from "ba-sim/strats";
-import { HEALER_DISPENSER } from "ba-sim/tiles";
+import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
-// from the user's recording
-const BY_THE_TRAP = tile(46, 36);
 // Closer to the healer spawn for its first foods, east of the arena's middle (user). A healer spawning beside the player
 // sprays them at once, and a 48s then has no runner in range to relure from: from here it stayed on the defender in 69
 // of 100 seeds (60 from beside the spawn).
 const OFF_THE_SPAWN = tile(45, 42);
-// the 12s, 42s and 48s come to the player here (user)
-const MEET = tile(45, 41);
 const REG_CODE: RegCode = {
-  nearSpawn: BY_THE_TRAP,
-  twelveFrom: MEET,
-  fortyTwoFrom: MEET,
-  fortyEightFrom: MEET,
+  twelveFrom: SPAWN_MEET,
+  fortyTwoFrom: SPAWN_MEET,
+  fortyEightFrom: SPAWN_MEET,
   spawnSide: OFF_THE_SPAWN,
   atSpawn: OFF_THE_SPAWN,
   fortyTwoRp: 48.0,
@@ -244,9 +240,7 @@ function* secondAndLastCalls(h: HealerApi, tracker: PoisonTracker): ScriptSteps 
 function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   yield* h.alchHorn();
-  yield* h.waitUntilTime(1.2);
-  yield* h.stockPoison();
-  yield* h.send(h.clicks.walk(BY_THE_TRAP));
+  yield* stockFirstCall(h, 0);
   yield* feedRegFirstCall(h, REG_CODE);
   // a heads up for the team once an rp goes narnia, e.g. "6s narnia" (user)
   const callNarnia = callNarnias(h, GOAL_END);

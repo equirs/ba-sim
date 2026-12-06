@@ -1,5 +1,5 @@
 import type { Command, ItemKind, PlayerApi, ScriptSteps, Tile } from "../../core/api";
-import { chebyshev, tile } from "../../core/tile";
+import { chebyshev, sameTile, tile } from "../../core/tile";
 import { AT_CONVERTER, EAST_CANNON_APPROACH, HIDDEN_RUN } from "../../tiles";
 import { hearEgg } from "../calls/heard-calls";
 
@@ -127,7 +127,9 @@ export interface WestEggs {
 
 /** Takes the first call's eggs west of the healers' sight, then empties the bag. */
 export function* takeWestEggs(c: PlayerApi, { wait, reds, others, done }: WestEggs): ScriptSteps {
-  yield* c.send(c.clicks.walk(wait));
+  if (c.me.destination === null || !sameTile(c.me.destination, wait)) {
+    yield* c.send(c.clicks.walk(wait));
+  }
   const wanted = (yield* hearEgg(c)) === "red-egg" ? reds : others;
   yield* takeEggs(c, wanted, done, (spot) => spot.x <= WEST_EGGS_EDGE);
   yield* c.send(c.clicks.emptyBag());

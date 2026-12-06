@@ -2,25 +2,22 @@ import { teammateScript, TICK, tile, type CombatNpcView, type PlayerApi, type Ro
 import {
   bowFor,
   clawsBefore,
+  combatCleared,
   fightCombatNpcs,
   guaranteedInterface,
   heardChat,
   holdWaveEndCheck,
-  livingCombatNpc,
   outlastsStall,
+  runUpWest,
   spawnedFrom,
   SpecLures,
   takeArrows,
-  withinClickRange,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const MAX_CAPE_TICKS = 8;
 const CAPE_REDS = { launcher: EAST_LAUNCHER, shooters: 3 };
 
-// the recorded run-up's turn north, to west of the ranger spawn, as far west as the attackers reasonably get during the
-// first call (user)
-const RUN_UP_TURN = 5.4;
 // far west and close to the ranger spawn, for venator bounces on the rangers (user)
 const WEST_OF_RANGER_SPAWN = tile(16, 44);
 const CALL_CHANGE = 30.6;
@@ -43,10 +40,6 @@ const STOP_FOR_THE_CAPE = 44.4;
 
 const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_FROM);
 
-function combatDone(m: PlayerApi): boolean {
-  return m.time >= LAST_SPAWN && m.game.combatNpcs.every(({ dying }) => dying);
-}
-
 // the collector's or defender's call that the 36s healer is on them, so the reds can bring a 51.0
 function heardFiftyOne(m: PlayerApi): boolean {
   const from = (role: Role) => heardChat(m, "51p", { role, channel: "friends" });
@@ -67,9 +60,7 @@ export default teammateScript({
   *run(m) {
     m.keepCalling();
     yield* takeArrows(m, RUN_UP_WEST_START);
-    yield* m.waitUntilTime(RUN_UP_TURN);
-    yield* m.startWalking(WEST_OF_RANGER_SPAWN);
-    yield* m.waitUntil(() => withinClickRange(m, livingCombatNpc(m, "fighter", 1)));
+    yield* runUpWest(m, WEST_OF_RANGER_SPAWN);
     const plan = {
       prefer: "fighter",
       loadout: (npc: CombatNpcView) => (specced(npc) ? "claws" : bowFor(m, npc)),
@@ -85,7 +76,12 @@ export default teammateScript({
     yield* fightCombatNpcs(m, { ...plan, done: () => m.time >= BACK_FOR_THE_LAST_SPAWN });
     yield* m.startWalking(BY_THE_FIGHTERS);
     yield* m.waitUntil(() => m.time >= LAST_SPAWN);
-    yield* fightCombatNpcs(m, { ...plan, home: BY_THE_FIGHTERS, kiteTo: BY_THE_FIGHTERS, done: () => combatDone(m) });
+    yield* fightCombatNpcs(m, {
+      ...plan,
+      home: BY_THE_FIGHTERS,
+      kiteTo: BY_THE_FIGHTERS,
+      done: () => combatCleared(m),
+    });
     yield* m.startWalking(TOWARD_THE_CANNON);
     yield* standByForTheCape(m);
     if (heardFiftyOne(m)) {

@@ -2,21 +2,18 @@ import { teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim
 import {
   bowFor,
   clawsBefore,
+  combatCleared,
   fightCombatNpcs,
   heardChat,
-  livingCombatNpc,
   nearsEastCannonWall,
   redStep,
+  runUpWest,
   spawnedFrom,
   takeArrows,
-  withinClickRange,
   type RedPlan,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, RUN_UP_WEST_START } from "ba-sim/tiles";
 
-// the recorded run-up's turn north, to west of the ranger spawn, as far west as the attackers reasonably get during the
-// first call (user)
-const RUN_UP_TURN = 5.4;
 // far west and close to the ranger spawn, for venator bounces on the rangers (user)
 const WEST_OF_RANGER_SPAWN = tile(16, 45);
 const CALL_CHANGE = 30.6;
@@ -44,10 +41,6 @@ function redPlan(a: PlayerApi): RedPlan {
   };
 }
 
-function combatDone(a: PlayerApi): boolean {
-  return a.time >= LAST_SPAWN && a.game.combatNpcs.every(({ dying }) => dying);
-}
-
 /**
  * Takes arrows and runs up to west of the ranger spawn, out of the healers' sight. Bows rangers first and fighters
  * otherwise, from there during the first call, and claw specs the 30s and 36s rangers with the melee switch. Then runs
@@ -61,9 +54,7 @@ export default teammateScript({
   *run(a) {
     a.keepCalling();
     yield* takeArrows(a, RUN_UP_WEST_START);
-    yield* a.waitUntilTime(RUN_UP_TURN);
-    yield* a.startWalking(WEST_OF_RANGER_SPAWN);
-    yield* a.waitUntil(() => withinClickRange(a, livingCombatNpc(a, "ranger", 1)));
+    yield* runUpWest(a, WEST_OF_RANGER_SPAWN);
     const plan = {
       prefer: "ranger",
       loadout: (npc: CombatNpcView) => (specced(npc) ? "claws" : bowFor(a, npc)),
@@ -75,7 +66,7 @@ export default teammateScript({
     } as const;
     // only what's in bow range during the first call, so the 2a stays west
     yield* fightCombatNpcs(a, { ...plan, chase: false, done: () => a.time >= CALL_CHANGE });
-    yield* fightCombatNpcs(a, { ...plan, done: () => combatDone(a) });
+    yield* fightCombatNpcs(a, { ...plan, done: () => combatCleared(a) });
     yield* a.startWalking(BY_THE_LAUNCHER);
     while (a.game.eggsLoaded("red") > 0 && a.game.healers.some(({ dying }) => !dying)) {
       yield* redStep(a, EAST_LAUNCHER, redPlan(a));

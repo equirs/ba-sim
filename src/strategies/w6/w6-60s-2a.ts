@@ -15,6 +15,7 @@ import {
   bowFromSpot,
   clawsBefore,
   clickLandsInStall,
+  combatCleared,
   darkBowLast,
   fightCombatNpcs,
   livingSpawnedFrom,
@@ -127,7 +128,7 @@ function* shootFromTheCannon(a: PlayerApi): ScriptSteps {
   yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
   yield* shootAtTheCannon(a, EAST_LAUNCHER, { healerShots: 0, runnerCallBy: RUNNER_CALL_BY, stack: NEXT_TO_TRAP });
   // a fighter or ranger still alive holds up the wave, so the 2nd attacker finishes it after the stall
-  yield* fightCombatNpcs(a, { done: () => a.game.combatNpcs.every(({ dying }) => dying) });
+  yield* fightCombatNpcs(a, { done: () => combatCleared(a) });
 }
 
 /**

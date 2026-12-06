@@ -5,6 +5,7 @@ import {
   lastHealerDeath,
   playCode,
   poisonTracker,
+  stockFirstCall,
   typedTime,
   waitOffRunnerPaths,
   type CodePlay,
@@ -106,24 +107,7 @@ function callWaveEnd(h: HealerApi, play: CodePlay, steps: readonly CodeStep[]): 
 function* stockForFortyFive(h: HealerApi): ScriptSteps {
   yield* h.waitUntilTime(0.6);
   yield* h.alchHorn();
-  const call = yield* h.hearCall();
-  for (const time of [1.2, 2.4, 3.0, 3.6, 4.2, 4.8]) {
-    yield* h.waitUntilTime(time);
-    yield* h.send(h.clicks.takePoison(call));
-  }
-  yield* h.waitUntilTime(5.4);
-}
-
-// takes 20 of the first call's food and stocks, which leaves 22 of it and 2 of each other food
-function* stockForFortyEight(h: HealerApi): ScriptSteps {
-  const call = yield* h.hearCall();
-  for (const time of [1.2, 2.4, 3.0, 3.6]) {
-    yield* h.waitUntilTime(time);
-    yield* h.send(h.clicks.takePoison(call));
-  }
-  yield* h.waitUntilTime(4.2);
-  yield* h.send(h.clicks.stockPoison());
-  yield* h.waitUntilTime(4.8);
+  yield* stockFirstCall(h, 6, { stock: false });
 }
 
 function* playFortyFive(h: HealerApi, play: CodePlay): ScriptSteps {
@@ -172,7 +156,7 @@ export default healerScript({
     h.keepCalling();
     // the healer heads for the dispenser at once and calls on the way (user)
     yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-    yield* fortyFive ? stockForFortyFive(h) : stockForFortyEight(h);
+    yield* fortyFive ? stockForFortyFive(h) : stockFirstCall(h, 4);
     yield* h.send(h.clicks.walk(BY_TRAP));
     const end = waveTick(fortyFive ? FORTY_FIVE_END : EASY_END);
     const play: CodePlay = { foods: new Map(), end, tracker: poisonTracker(), hold: () => holdSpot(h) };

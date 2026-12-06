@@ -60,6 +60,15 @@ export const WEST_OF_RUNNER_SPAWN = tile(RUNNER_SPAWN.x - 1, RUNNER_SPAWN.y);
 export const WEST_MOVEMENT_END = tile(RUNNER_SPAWN.x - 5, RUNNER_SPAWN.y);
 /** On the west cannon ramp. Attackers and collector start moving this way to avoid luring healers at wave start */
 export const RUN_UP_WEST_START = tile(21, 31);
+/**
+ * Where the healer player heads for the 6s after the first stock, never reached since the 6s's click comes on the way.
+ * (46,38) works as well, and (46,37) only where the defender lures the 6s (user).
+ */
+export const SIX_WAIT = tile(46, 36);
+/** South-east of the healer spawn on the x = 45 lane, where the healer player meets fresh healers, e.g. the 12s (user). */
+export const SPAWN_MEET = tile(45, 41);
+/** Beside the ranger spawn, far west and out of the healers' sight, where the collector takes the first call's eggs. */
+export const WEST_EGG_WAIT = tile(18, 46);
 /** By the fighter spawn cave, where attackers wait out of the runners' way. */
 export const FIGHTER_CAVE = tile(24, 46);
 /** The south end of the run up the arena at x 24 to 26, which the healer spawn can't see. Nothing south of it is seen either. */

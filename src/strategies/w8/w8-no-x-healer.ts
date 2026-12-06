@@ -33,13 +33,14 @@ import {
   restockLastCall,
   settleUntil,
   spawnCheckAfter,
+  stockFirstCall,
   stopWhen,
   toTheDispenserAround,
   waitForNewCall,
   type PoisonTracker,
   type ReserveGoal,
 } from "ba-sim/strats";
-import { HEALER_DISPENSER } from "ba-sim/tiles";
+import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 const SIX = 1;
 const TWELVE = 2;
@@ -49,12 +50,8 @@ const THIRTY = 5;
 const THIRTY_SIX = 6;
 const SIXTY = 7;
 // from the user's recording
-// where the player waits for the 6s, then walks up x=45 from then to meet one the defender hasn't lured (user)
-const SIX_WAIT = tile(46, 36);
-const UP_THE_LANE = 9.0;
 // the player leaves the 6s then to wait for the 12s
 const TO_TWELVE = 11.4;
-const TWELVE_FROM = tile(45, 41);
 const SPAWN_SIDE = tile(43, 43);
 const THIRTY_WAIT = tile(43, 44);
 // the 12s's foods, which kill it by 36.0 for the 36s
@@ -129,7 +126,8 @@ export default healerScript({
 
 function* play(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  const firstCall = yield* stock(h);
+  // the 1x: 5 of the call and a Stock-Up, which leaves 12 of it (user)
+  const firstCall = yield* stockFirstCall(h, 1);
   yield* feedFirstCall(h);
   const secondCall = yield* feedSecondCall(h, firstCall, tracker);
   yield* toTheDispenserAround(h, [THIRTY, THIRTY_SIX], LAST_CALL);
@@ -137,25 +135,14 @@ function* play(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* feedLastCall(h, secondCall);
 }
 
-// takes the first call once and stocks up, which leaves 12 of it (user's 1x)
-function* stock(h: HealerApi): ScriptSteps<PoisonFood> {
-  const call = yield* h.hearCall();
-  yield* h.waitUntilTime(1.2);
-  yield* h.send(h.clicks.takePoison(call));
-  yield* h.waitUntilTime(2.4);
-  yield* h.send(h.clicks.stockPoison());
-  yield* h.waitUntilTime(3.0);
-  return call;
-}
-
 /** Feeds the first call, 1 - 9 - 1 - 1, each spawn its first food in its window. */
 // The feeds walk straight at healers, since bumping runners doesn't matter here, only phasing the defender on the
 // trap food, which feedUpTo keeps off (user)
 function* feedFirstCall(h: HealerApi): ScriptSteps {
-  yield* meetSix(h, { wait: SIX_WAIT, upFrom: UP_THE_LANE, upTo: TWELVE_FROM, deadline: TO_TWELVE });
+  yield* meetSix(h, TO_TWELVE);
   // the 12s comes up to the player here, so the player never goes up to its spawn (user)
   const toEighteen = () => leaveForFreshSpawn(h, EIGHTEEN, 18.0);
-  yield* feedFromTile(h, TWELVE, TWELVE_EARLY_FOODS, { at: TWELVE_FROM, deadline: toEighteen });
+  yield* feedFromTile(h, TWELVE, TWELVE_EARLY_FOODS, { at: SPAWN_MEET, deadline: toEighteen });
   yield* h.send(h.clicks.walk(SPAWN_SIDE));
   yield* feedOnceOut(h, EIGHTEEN, 1, { deadline: lastFreshSpawnClick(18.0), direct: true });
   yield* feedOnceOut(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), {

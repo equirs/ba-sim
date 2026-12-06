@@ -1,4 +1,4 @@
-import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, teammateScript, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   eggsHeld,
   eggsToEastCannon,
@@ -6,12 +6,11 @@ import {
   loadReds,
   nearestEgg,
   pickupLandsOn,
+  runUpWest,
   shootAtTheCannon,
 } from "ba-sim/strats";
-import { EAST_HOPPER, EAST_LAUNCHER, NEXT_TO_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { EAST_HOPPER, EAST_LAUNCHER, NEXT_TO_TRAP, WEST_EGG_WAIT } from "ba-sim/tiles";
 
-// with the attackers, out of the healers' sight
-const EGG_WAIT = tile(19, 45);
 const SEARCH_RADIUS = 6;
 // the eggs west of this stay out of the healers' sight
 const EAST_EDGE = 25;
@@ -79,8 +78,7 @@ export default teammateScript({
   waves: [6],
   *run(c) {
     c.keepCalling();
-    yield* c.walkTo(RUN_UP_WEST_START);
-    yield* c.send(c.clicks.walk(EGG_WAIT));
+    yield* runUpWest(c, WEST_EGG_WAIT);
     yield* gatherEggs(c);
     if (c.me.bagEggs > 0) {
       yield* c.send(c.clicks.emptyBag());

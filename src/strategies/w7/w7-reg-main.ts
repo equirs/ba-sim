@@ -10,6 +10,7 @@ import {
   type Tile,
 } from "ba-sim";
 import {
+  capeWithGuaranteedInterface,
   cleanUpFrom,
   deathAfter,
   fightOrBringRps,
@@ -90,7 +91,7 @@ export default teammateScript({
     yield* m.startWalking(STALL_TILE);
     // The main waits for the 60s, so the cape can't hold back a spawn. It capes even after a late spawn call, since
     // skipping the cape then ended waves later (69 vs 71% by 81.0 over 200 seeds).
-    yield* capeWithGuaranteedInterface(m);
+    yield* capeForTheEnd(m);
     yield* holdWithSecondCape(m);
   },
 });
@@ -180,17 +181,14 @@ function roughEnd(m: PlayerApi): number {
 }
 
 /**
- * Tells the new call and wears the cape, a tick ahead of the emote as mains do, then reads the note and the tablet with
- * the emote. Their second interface comes after the cape's stall and holds the check, so the emote goes a tick sooner
- * than the recording's 62.4 for 75.0 (user).
+ * Capes for the late call. The guaranteed interface's second comes after the cape's stall and holds the check, so the
+ * emote goes a tick sooner than the recording's 62.4 for 75.0 (user).
  */
-function* capeWithGuaranteedInterface(m: PlayerApi): ScriptSteps {
+function* capeForTheEnd(m: PlayerApi): ScriptSteps {
   const late = lateCall(m);
   const cape = capeFor(m, late);
   if (late !== null) {
     m.note(`late ${late}: ${cape}`);
   }
-  const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
-  yield* m.send(...tell, ...m.clicks.wield(cape));
-  yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
+  yield* capeWithGuaranteedInterface(m, cape);
 }

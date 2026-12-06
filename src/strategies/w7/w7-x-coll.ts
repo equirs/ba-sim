@@ -7,7 +7,7 @@ import {
   shotsAtHealer,
   takeWestEggs,
 } from "ba-sim/strats";
-import { EAST_HOPPER, EAST_LAUNCHER } from "ba-sim/tiles";
+import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
 // the 6s spawn sees the collector here, and follows it south down x=45 (user)
 const LURE_START = tile(45, 32);
@@ -20,7 +20,6 @@ const FORTY_TWO = 5;
 const TO_POCKET_BY = 12.0;
 // from the pocket to here, then on x <= 26 to the eggs, out of the 18s's sight (user)
 const OUT_OF_EIGHTEEN_SIGHT = tile(26, 38);
-const EGG_WAIT = tile(18, 46);
 // 5 reds are enough (user), and more top the hopper back up between the shots on the 42s
 const REDS_WANTED = 7;
 const OTHERS_WANTED = 8;
@@ -82,7 +81,7 @@ function* lureTheSix(c: PlayerApi): ScriptSteps {
 function* toTheHopper(c: PlayerApi): ScriptSteps {
   yield* c.walkTo(OUT_OF_EIGHTEEN_SIGHT);
   const done = () => c.time >= LEAVE_BY;
-  yield* takeWestEggs(c, { wait: EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done });
+  yield* takeWestEggs(c, { wait: WEST_EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done });
   yield* eggsToEastCannon(c, [WEST_OF_WEST_CANNON, WEST_SIDE_NORTH]);
   yield* loadReds(c, EAST_HOPPER);
 }

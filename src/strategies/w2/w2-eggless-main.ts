@@ -7,7 +7,15 @@ import {
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
-import { fightCombatNpcs, lastChat, seenMoves, spawnedFrom, takeArrows, type FightPlan } from "ba-sim/strats";
+import {
+  fightCombatNpcs,
+  lastChat,
+  runUpWest,
+  seenMoves,
+  spawnedFrom,
+  takeArrows,
+  type FightPlan,
+} from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_FIGHTER_SPAWN = tile(26, 45);
@@ -91,8 +99,7 @@ export default teammateScript({
   *run(m) {
     m.keepCalling();
     yield* takeArrows(m, RUN_UP_WEST_START);
-    yield* m.waitUntil(() => m.me.position.x <= 26);
-    yield* m.startWalking(NEAR_FIGHTER_SPAWN);
+    yield* runUpWest(m, NEAR_FIGHTER_SPAWN);
     const fighters: FightPlan = {
       prefer: "fighter",
       loadout: (npc) => (spawnedFrom(npc, FIRST_CLAWED_SPAWN) ? "claws" : "bow"),

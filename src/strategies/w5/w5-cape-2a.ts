@@ -13,17 +13,15 @@ import {
   clawsBefore,
   fightCombatNpcs,
   fightOne,
-  livingCombatNpc,
   livingSpawnedFrom,
+  runUpWest,
   spawnedFrom,
   tagWithBow,
   takeArrows,
-  withinClickRange,
   type FightPlan,
 } from "ba-sim/strats";
 import { FIGHTER_SPAWN, RUN_UP_WEST_START, WEST_MOVEMENT_END } from "ba-sim/tiles";
 
-const RUN_UP_TURN = 5.4;
 // beside the ranger spawn, a tile south of the main's
 const BY_THE_RANGERS = tile(17, 45);
 // the 2a kills the 24s fighter, and the main the 24s ranger (user)
@@ -102,9 +100,7 @@ export default teammateScript({
   *run(a) {
     a.keepCalling();
     yield* takeArrows(a, RUN_UP_WEST_START);
-    yield* a.waitUntilTime(RUN_UP_TURN);
-    yield* a.startWalking(BY_THE_RANGERS);
-    yield* a.waitUntil(() => withinClickRange(a, livingCombatNpc(a, "ranger", 1)));
+    yield* runUpWest(a, BY_THE_RANGERS);
     const plan: FightPlan = {
       prefer: "ranger",
       loadout: (npc) => bowFor(a, npc),

@@ -1,4 +1,4 @@
-import type { Command, HealerView, PlayerApi, Tile } from "../../core/api";
+import type { Command, HealerView, ItemKind, PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { poisonEstimate, poisonHit, regenOn, type PoisonEstimate } from "../penance/poison";
 import { combatDiesWithin, dyingRunnersDieWithin, penanceLeftToSpawn } from "../penance/wave-end";
@@ -19,6 +19,20 @@ const MOST_TICKS = 100;
  */
 export function guaranteedInterface(m: PlayerApi): Command[] {
   return [...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet")];
+}
+
+/**
+ * Tells the new call, if any, with the first click and emotes the cape with {@link guaranteedInterface}, so its second
+ * interface holds the check. A carried cape goes on a tick ahead of the emote, as mains do (user).
+ */
+export function* capeWithGuaranteedInterface(m: PlayerApi, cape: Extract<ItemKind, `${string}-cape`>): ScriptSteps {
+  const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
+  if (m.me.wears(cape)) {
+    yield* m.send(...tell, ...guaranteedInterface(m), m.clicks.capeEmote());
+    return;
+  }
+  yield* m.send(...tell, ...m.clicks.wield(cape));
+  yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
 }
 
 /** What else the main counts on when guessing whether a stall outlasts the wave. */

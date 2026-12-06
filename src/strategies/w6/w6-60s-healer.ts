@@ -21,15 +21,15 @@ import {
   outlivesPoison,
   poisonTracker,
   soonest,
+  stockFirstCall,
   type PoisonTracker,
 } from "ba-sim/strats";
-import { HEALER_DISPENSER } from "ba-sim/tiles";
+import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 // after the first stock. The 6s takes several foods here even when the defender lures it a tick late (user)
 const RUN_UP = tile(46, 37);
 // body blocks the 42s healer here, once the defender steps out to repair
 const BLOCK_TILE = tile(46, 39);
-const SPAWN_APPROACH = tile(45, 41);
 // 2 south of the healer spawn, where the healer waits for the 24s, and with tofu the 18s
 const AWAIT_SPAWN = tile(43, 43);
 const NORTH_OF_BLOCK = tile(46, 38);
@@ -116,12 +116,9 @@ function* restock(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.stockPoison());
 }
 
-function* stockFirstCall(h: HealerApi): ScriptSteps {
+function* stock(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  yield* h.waitUntilTime(1.2);
-  yield* h.takePoison(yield* h.hearCall());
-  yield* h.takePoison(yield* h.hearCall());
-  yield* h.stockPoison();
+  yield* stockFirstCall(h, 2);
 }
 
 // Foods on the 6s and 12s bring out the 42s and 48s on time, so these come before the rest of the 18s's and 24s's.
@@ -139,7 +136,7 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* feedUpTo(h, SIX_SECOND, tofu ? TOFU_SIX_SECOND_FOODS : 2, { deadline: tofu ? SIX_SECOND_LAST_CLICK : 12.0 });
   // with tofu the 12s's first food is clicked straight after the 6s's last, since a walk first makes it late (user)
   if (!tofu) {
-    yield* h.send(h.clicks.walk(SPAWN_APPROACH));
+    yield* h.send(h.clicks.walk(SPAWN_MEET));
     yield* h.waitUntilTime(13.2);
   }
   const leaveForEighteen = soonest(() => leaveForFreshSpawn(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_SPAWN));
@@ -260,7 +257,7 @@ function* spamLastHealers(h: HealerApi): ScriptSteps {
 // clicks once it's close, then steps a tile north for the second unless the first is chasing the player. The second's
 // first food lands within 5 ticks of its spawn, which keeps its poison timing.
 function* spamLateHealers(h: HealerApi): ScriptSteps {
-  yield* h.send(h.clicks.walk(SPAWN_APPROACH));
+  yield* h.send(h.clicks.walk(SPAWN_MEET));
   const firstOf = () => h.game.healer(FORTY_TWO_SECOND);
   const isClose = () => {
     const first = firstOf();
@@ -284,7 +281,7 @@ function* killLastHealers(h: HealerApi): ScriptSteps {
 }
 
 function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
-  yield* stockFirstCall(h);
+  yield* stock(h);
   yield* feedFirstCall(h);
   callRp(h);
   yield* returnWithSecondCall(h, tracker);

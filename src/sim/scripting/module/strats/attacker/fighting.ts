@@ -9,7 +9,6 @@ import type {
   WeaponKind,
 } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
-import { RUN_UP_WEST_START } from "../../tiles";
 import { livingCombatNpc, livingSpawnedFrom } from "../penance/combat-npcs";
 import type { SpecLures } from "./spec-lures";
 import { heardStyle, styleReader } from "../calls/heard-calls";
@@ -341,21 +340,6 @@ export function* tagWithBow(a: PlayerApi, npc: CombatNpcView, style?: AttackStyl
 export function* tagThenClawSpec(a: PlayerApi, npc: CombatNpcView): ScriptSteps {
   yield* attackOnce(a, npc, { loadout: "bow" });
   yield* fightOne(a, npc, { loadout: "claws-only", spec: true });
-}
-
-/**
- * Runs up the west side to the run-up tile, then on to the tile given, but breaks off the moment the first fighter or
- * ranger spawns, so the first attack goes off as soon as it can.
- */
-export function* runUpWest(a: PlayerApi, then: Tile): ScriptSteps {
-  const heading = a.me.destination !== null && sameTile(a.me.destination, RUN_UP_WEST_START);
-  if (!heading) {
-    yield* a.send(a.clicks.walk(RUN_UP_WEST_START));
-  }
-  yield* a.waitUntil(() => sameTile(a.me.position, RUN_UP_WEST_START) || a.game.combatNpcs.length > 0);
-  if (a.game.combatNpcs.length === 0) {
-    yield* a.send(a.clicks.walk(then));
-  }
 }
 
 /**

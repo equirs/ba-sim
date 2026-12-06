@@ -22,15 +22,15 @@ import {
   lastHealerOut,
   lastTypedTime,
   MAIN_RENDER_TILE,
+  runUpWest,
   spawnedFrom,
   takeArrows,
   type FightPlan,
 } from "ba-sim/strats";
+import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // west of the ranger spawn, headed for at once, so first call healers don't relure onto the main (user)
 const WEST_HOME = tile(16, 44);
-// the run-up's turn south, which reaches it soonest without the healer spawn's sight (recording)
-const RUN_UP_TURN = tile(26, 25);
 const FIRST_CALL_END = 30.6;
 // the healer player's call for Nuff's, when the first call's spare food goes on the 30s (user)
 const NUFF_CALL = "nuff";
@@ -103,9 +103,8 @@ function* fight(m: PlayerApi): ScriptSteps {
     // a tagged fighter comes to the main, often into the 2nd attacker's venator bounces (user)
     tagFresh: (npc) => npc.kind === "fighter" && !specced(npc),
   };
-  yield* takeArrows(m, RUN_UP_TURN);
-  yield* m.waitUntilOn(RUN_UP_TURN);
-  yield* m.startWalking(WEST_HOME);
+  yield* takeArrows(m, RUN_UP_WEST_START);
+  yield* runUpWest(m, WEST_HOME);
   const firstCall = { ...plan, chase: false, kiteTo: WEST_HOME };
   yield* fightCombatNpcs(m, { ...firstCall, done: () => m.time >= NUFF_CLICK - 0.3 });
   if (nuffCalled(m) && m.me.canStall("nuffs-study")) {

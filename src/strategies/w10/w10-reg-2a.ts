@@ -1,5 +1,5 @@
 import { teammateScript, tile, type PlayerApi } from "ba-sim";
-import { fightCombatNpcs, shootDuringStall, takeArrows } from "ba-sim/strats";
+import { combatCleared, fightCombatNpcs, shootDuringStall, takeArrows } from "ba-sim/strats";
 import { WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 
 const WEST_RUN = tile(17, 31);
@@ -9,10 +9,6 @@ const LAST_COMBAT_SPAWN = 42.0;
 
 function rangersDone(a: PlayerApi): boolean {
   return a.time >= LAST_COMBAT_SPAWN && !a.game.combatNpcs.some(({ kind, dying }) => kind === "ranger" && !dying);
-}
-
-function combatDone(a: PlayerApi): boolean {
-  return a.time >= LAST_COMBAT_SPAWN && a.game.combatNpcs.every(({ dying }) => dying);
 }
 
 /**
@@ -30,7 +26,7 @@ export default teammateScript({
     yield* a.waitUntil(() => a.me.destination === null);
     yield* a.walkTo(RANGER_WAIT);
     yield* fightCombatNpcs(a, { prefer: "ranger", done: () => rangersDone(a) });
-    yield* fightCombatNpcs(a, { chase: true, done: () => combatDone(a) });
+    yield* fightCombatNpcs(a, { chase: true, done: () => combatCleared(a) });
     yield* a.walkTo(WEST_CANNON);
     yield* a.send(a.clicks.openLauncher(WEST_LAUNCHER));
     yield* shootDuringStall(a, WEST_LAUNCHER);

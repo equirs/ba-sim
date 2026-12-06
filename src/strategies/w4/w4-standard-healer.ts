@@ -12,16 +12,13 @@ import {
   deathAfter,
   feedAroundRunners,
   livingHealer,
+  stockFirstCall,
   walkOffRunnerPaths,
   type Deadline,
   type RunnerGuard,
 } from "ba-sim/strats";
 import { HEALER_DISPENSER, RUNNER_SPAWN } from "ba-sim/tiles";
 
-// from the user's recordings
-const TAKE = 1.2;
-const STOCK = 2.4;
-const LEAVE = 3.0;
 const BY_TRAP = tile(46, 38);
 const FEED_SIXES = 9.0;
 const EIGHTEEN_SECOND_SPAWN = 18.0;
@@ -64,12 +61,7 @@ export default healerScript({
     h.keepCalling();
     // the healer heads for the dispenser at once and calls on the way (user)
     yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-    const firstCall = yield* h.hearCall();
-    yield* h.waitUntilTime(TAKE);
-    yield* h.send(h.clicks.takePoison(firstCall));
-    yield* h.waitUntilTime(STOCK);
-    yield* h.send(h.clicks.stockPoison());
-    yield* h.waitUntilTime(LEAVE);
+    const firstCall = yield* stockFirstCall(h, 1);
     yield* h.send(h.clicks.walk(BY_TRAP));
     yield* h.waitUntilTime(FEED_SIXES);
     const team = collectorBlocks(h);

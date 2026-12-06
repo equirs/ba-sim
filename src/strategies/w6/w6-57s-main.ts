@@ -7,15 +7,14 @@ import {
   guessOrder,
   heardStyle,
   holdWaveEndCheck,
-  livingCombatNpc,
   penanceLeftToSpawn,
+  runUpWest,
   spawnedFrom,
   tagWithBow,
   takeArrows,
   typedTime,
   waitForEggToTell,
   waitForHealerOut,
-  withinClickRange,
   type FightPlan,
 } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
@@ -41,8 +40,6 @@ const USUAL_END_TICK = 95;
 // the walk in toward the fighter cave, a tick before a shrink
 const TOWARD_THE_RUNNERS = 29.4;
 const FIRST_CALL_END = 30.0;
-// the run-up's turn north, which doesn't wait to reach the run-up tile
-const RUN_UP_TURN = 5.4;
 // the main claw specs the fighters spawning from then, the 30s and 36s (user)
 const SPECCED_FROM = 30.0;
 const THIRTY_SIX = 36.0;
@@ -123,9 +120,7 @@ export default teammateScript({
   *run(m) {
     m.keepCalling();
     yield* takeArrows(m, RUN_UP_WEST_START);
-    yield* m.waitUntilTime(RUN_UP_TURN);
-    yield* m.startWalking(WEST_WAIT);
-    yield* m.waitUntil(() => withinClickRange(m, livingCombatNpc(m, "fighter", 1)));
+    yield* runUpWest(m, WEST_WAIT);
     // only what's in bow range during the first call, so the main stays west
     yield* fightCombatNpcs(
       m,

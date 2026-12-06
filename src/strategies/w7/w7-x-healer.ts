@@ -36,13 +36,11 @@ import {
   type CodePlay,
   type CodeStep,
 } from "ba-sim/strats";
-import { HEALER_DISPENSER } from "ba-sim/tiles";
+import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 // the run up the east side to the 6s, which the collector brings down x=45 (recording)
 const RUN_UP = tile(45, 37);
 const TOWARD_THE_SIX = tile(43, 44);
-// where the 12s and 48s come to the player (recording)
-const HOLD = tile(45, 41);
 // The tile north, for the 18s, and taken as the 54s spawns, so the player can spam it there without right clicks, then
 // back (user)
 const NORTH_SPOT = tile(45, 42);
@@ -176,14 +174,14 @@ function fiftyFourOut(h: HealerApi, play: CodePlay): boolean {
 // the tile to feed fresh healers from, by the time, and the 54s's tile while it's out and owed food
 function holdSpot(h: HealerApi, play: CodePlay): Tile {
   const spots: [number, Tile][] = [
-    [16.8, HOLD],
+    [16.8, SPAWN_MEET],
     [22.8, NORTH_SPOT],
     [24.6, TWENTY_FOUR_SPOT],
     [CALL_CHANGE, BY_THE_CUBBY],
     [42.0, EAST_SIDE],
   ];
   const early = spots.find(([until]) => h.time < until - TICK / 2)?.[1];
-  return early ?? (fiftyFourOut(h, play) ? NORTH_SPOT : HOLD);
+  return early ?? (fiftyFourOut(h, play) ? NORTH_SPOT : SPAWN_MEET);
 }
 
 /**

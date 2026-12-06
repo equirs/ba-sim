@@ -1,10 +1,10 @@
 import type { HealerApi, PoisonFood, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
-import { HEALER_DISPENSER } from "../../tiles";
+import { HEALER_DISPENSER, SIX_WAIT } from "../../tiles";
 import { feedOnceOut, foodsOwed } from "../w9-blue/blue-feeding";
 import { deadlinePassed, deadlineTime, feedUpTo, guessPoison, type Deadline } from "./healers";
 import { lastFreshSpawnClick } from "../penance/spawn-timing";
-import { distanceTo, foodsEaten, livingHealer } from "../penance/last-seen";
+import { distanceTo } from "../penance/last-seen";
 import type { PoisonTracker } from "../penance/poison";
 import { checksOff, planReserves, type ReserveGoal } from "../penance/reserves";
 import { restockStep, seenOnTheWay } from "./restocking";
@@ -15,31 +15,17 @@ import { TICK } from "../../core/time";
 
 const SIX = 1;
 
-/** Where the player meets the 6s: a wait tile, then from a time up the lane to the 12s's tile (user). */
-export interface SixMeet {
-  readonly wait: Tile;
-  readonly upFrom: number;
-  readonly upTo: Tile;
-  readonly deadline: Deadline;
-}
+// the player clicks the 6s on reaching this column, which the walk to either wait tile crosses (user)
+const SIX_CLICK_X = 45;
 
 /**
- * Feeds the 6s its first food as it comes into reach. The player waits on the wait tile, then walks up toward the 12s's
- * tile and feeds it on the way (user).
+ * Feeds the 6s its first food: walks toward the wait tile and clicks the 6s on reaching x = 45 on the way (user). The
+ * deadline only counts from there. The wait tile is (46,36) unless given, e.g. (46,38).
  */
-export function* meetSix(h: HealerApi, { wait, upFrom, upTo, deadline }: SixMeet): ScriptSteps {
+export function* meetSix(h: HealerApi, deadline: Deadline, wait: Tile = SIX_WAIT): ScriptSteps {
   yield* h.send(h.clicks.walk(wait));
-  // a 6s out of render distance still needs its food
-  while (foodsEaten(h, SIX) === 0 && !deadlinePassed(h, deadline)) {
-    const six = livingHealer(h, SIX);
-    if (six !== undefined && chebyshev(six.nextPosition, h.me.position) <= 1) {
-      yield* feedUpTo(h, SIX, 1, { deadline });
-      continue;
-    }
-    const up = h.time >= upFrom - TICK / 2;
-    const heading = !up || sameTile(h.me.destination ?? h.me.position, upTo);
-    yield* heading ? h.wait() : h.send(h.clicks.walk(upTo));
-  }
+  yield* h.waitUntil(() => h.me.position.x >= SIX_CLICK_X);
+  yield* feedUpTo(h, SIX, 1, { deadline });
 }
 
 /**
@@ -65,7 +51,6 @@ export function* waitForNewCall(h: HealerApi, previous: PoisonFood): ScriptSteps
   return yield* h.hearCall();
 }
 
-/** Returns the chebyshev distance to the living healer, or Infinity. */
 /**
  * Feeds the healers whose deaths bring out the goal's reserves on time. Each tick it plans again, so a healer that
  * wanders off can come back, or another takes the food instead.

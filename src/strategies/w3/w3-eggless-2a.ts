@@ -1,5 +1,5 @@
 import { teammateScript, tile, type CombatNpcView } from "ba-sim";
-import { clawsBefore, fightCombatNpcs, takeArrows } from "ba-sim/strats";
+import { clawsBefore, fightCombatNpcs, runUpWest, takeArrows } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // beside the ranger spawn (18, 45), where a claw spec reaches it
@@ -22,8 +22,7 @@ export default teammateScript({
   *run(a) {
     a.keepCalling();
     yield* takeArrows(a, RUN_UP_WEST_START);
-    yield* a.waitUntil(() => a.me.position.x <= 26);
-    yield* a.startWalking(BY_THE_RANGER_SPAWN);
+    yield* runUpWest(a, BY_THE_RANGER_SPAWN);
     yield* fightCombatNpcs(a, {
       prefer: "ranger",
       chase: true,

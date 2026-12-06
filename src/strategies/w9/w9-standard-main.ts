@@ -3,7 +3,7 @@ import {
   fightWestThenDarkBow,
   holdRpLures,
   rpFollower,
-  guaranteedInterface,
+  capeWithGuaranteedInterface,
   holdWaveEndCheck,
   spawnedFrom,
   type WestFight,
@@ -64,7 +64,7 @@ export default teammateScript({
     yield* m.waitUntil(() => luredOnMe(m), LURE_WAIT);
     yield* m.walkTo(STALL_TILE);
     yield* m.waitUntilTime(spawn + CAPE_AFTER_SPAWN);
-    yield* cape(m);
+    yield* capeWithGuaranteedInterface(m, CAPE);
     yield* holdWaveEndCheck(m);
   },
 });
@@ -81,15 +81,4 @@ function* westThenBack(m: PlayerApi): ScriptSteps {
 function luredOnMe(m: PlayerApi): boolean {
   const eighth = m.game.healer(m.game.healersTotal);
   return eighth?.target?.kind === "player" && chebyshev(eighth.target.position, m.me.position) <= 1;
-}
-
-/** Tells the new call and reads the note and the tablet with the cape emote, so their second interface holds the check. */
-function* cape(m: PlayerApi): ScriptSteps {
-  const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
-  if (!m.me.wears(CAPE)) {
-    yield* m.send(...tell, ...m.clicks.wield(CAPE));
-    yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
-    return;
-  }
-  yield* m.send(...tell, ...guaranteedInterface(m), m.clicks.capeEmote());
 }

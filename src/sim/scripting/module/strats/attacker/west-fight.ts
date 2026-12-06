@@ -1,5 +1,6 @@
 import type { CombatKind, CombatNpcView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
-import { tile } from "../../core/tile";
+import { RUN_UP_WEST_START } from "../../tiles";
+import { runUpWest } from "../moving/run-up";
 import { takeArrows } from "./attacking";
 import { combatCleared } from "../penance/combat-npcs";
 import { fightCombatNpcs } from "./fight-loop";
@@ -16,8 +17,6 @@ const SECOND_CALL = 30.0;
 const THIRD_CALL = 60.0;
 // the rapid 3rd age bow's ticks between attacks
 const BOW_TICKS = 3;
-// the run-up's turn south, which reaches the west side soonest without the healer spawn's sight (recording)
-const RUN_UP_TURN = tile(26, 25);
 
 /** An attacker's fight from the west side in the first call, with the npcs of its kind it claw specs. */
 export interface WestStart {
@@ -119,9 +118,8 @@ export function* fightWest(
   // Only what's in bow range during the first call, walking on toward home between attacks, so the attacker gets west
   // soon and keeps hitting (user). Combat npcs left alone would wander the arena.
   if (!resumed) {
-    yield* takeArrows(a, RUN_UP_TURN);
-    yield* a.waitUntilOn(RUN_UP_TURN);
-    yield* a.startWalking(home);
+    yield* takeArrows(a, RUN_UP_WEST_START);
+    yield* runUpWest(a, home);
     yield* fightCombatNpcs(a, { ...plan, chase: false, kiteTo: home, done: () => a.time >= FIRST_CALL_END });
   }
   yield* fightCombatNpcs(a, { ...plan, done });

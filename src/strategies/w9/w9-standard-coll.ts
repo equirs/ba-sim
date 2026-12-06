@@ -1,20 +1,16 @@
-import { chebyshev, teammateScript, tile, waveTick, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { teammateScript, tile, waveTick, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
   dodgeRpHealers,
   eggsToEastCannon,
-  launcherTarget,
-  livingHealer,
   loadRedsSavingOne,
+  redMayHit,
+  runUpWest,
   shootCapesAndStrayRunner,
   shootRpsEarly,
   takeWestEggs,
 } from "ba-sim/strats";
-import { EAST_HOPPER, EAST_LAUNCHER, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
-// where the run-up turns for the ranger spawn (W8 recording)
-const RUN_UP_TURN = tile(25, 26);
-// beside the ranger spawn, far west and out of the healers' sight
-const EGG_WAIT = tile(19, 45);
 // 6 reds or more (user), but 7-8 of another color convert to more reds
 const REDS_WANTED = 6;
 const OTHERS_WANTED = 8;
@@ -25,8 +21,6 @@ const WEST_SIDE_NORTH = tile(18, 29);
 // a red landing after the 60.0 spawn check can't bring the 66s out early
 const SIX_SAFE_FROM = 59.4;
 const SIX = 1;
-// a red's splash reach, with a tile a tick for the healers' steps during its flight
-const SPLASH_REACH = 3 + 2;
 // the main's cape, 4.8s after the 66s's spawn, stalls from then and keeps the hopper's reds from running out
 const CAPE_FROM = 70.8;
 const GOAL_END = waveTick(87.0);
@@ -45,31 +39,20 @@ export default teammateScript({
     c.keepCalling();
     // the collector doesn't keep rps lured (user), and brings one that follows it to the cannon
     yield* dodgeRpHealers(c, GOAL_END, toTheHopper(c));
-    yield* shootRpsEarly(c, EAST_LAUNCHER, GOAL_END, { until: CAPE_FROM, hold: () => mayHitSix(c) });
+    yield* shootRpsEarly(c, EAST_LAUNCHER, GOAL_END, {
+      until: CAPE_FROM,
+      hold: () => c.time < SIX_SAFE_FROM && redMayHit(c, EAST_LAUNCHER, SIX),
+    });
     // the last red goes in once a runner outlives the main's cape (user)
     yield* shootCapesAndStrayRunner(c, { hopper: EAST_HOPPER });
   },
 });
 
-/**
- * Returns whether a red now could hit or splash the 6s before the 60.0 check, which would kill it early and bring the 66s
- * out on 60.0.
- */
-function mayHitSix(c: PlayerApi): boolean {
-  const target = launcherTarget(c, EAST_LAUNCHER);
-  const six = livingHealer(c, SIX);
-  if (c.time >= SIX_SAFE_FROM || target === undefined || six === undefined) {
-    return false;
-  }
-  return chebyshev(target.position, six.position) <= SPLASH_REACH;
-}
-
 // takes eggs on the west side, converts them, and loads the east hopper
 function* toTheHopper(c: PlayerApi): ScriptSteps {
-  yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
-  yield* c.waitUntilOn(RUN_UP_TURN);
+  yield* runUpWest(c, WEST_EGG_WAIT);
   const done = () => c.me.bagEggs >= REDS_WANTED && c.time >= LEAVE_BY;
-  yield* takeWestEggs(c, { wait: EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done });
+  yield* takeWestEggs(c, { wait: WEST_EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done });
   yield* eggsToEastCannon(c, [WEST_SIDE_NORTH]);
   yield* loadRedsSavingOne(c, EAST_HOPPER);
 }

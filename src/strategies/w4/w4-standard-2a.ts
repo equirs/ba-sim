@@ -3,16 +3,13 @@ import {
   bowFor,
   clawsBefore,
   fightCombatNpcs,
-  livingCombatNpc,
+  runUpWest,
   spawnedFrom,
   takeArrows,
-  withinClickRange,
   type FightPlan,
 } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
-// the recorded run-up's turn north, to the far west, out of the healer spawn's sight (user)
-const RUN_UP_TURN = 5.4;
 // a tile south of the main's, so players can tell the attackers apart
 const WEST_OF_RANGER_SPAWN = tile(16, 45);
 const CALL_CHANGE = 30.6;
@@ -33,9 +30,7 @@ export default teammateScript({
   *run(a) {
     a.keepCalling();
     yield* takeArrows(a, RUN_UP_WEST_START);
-    yield* a.waitUntilTime(RUN_UP_TURN);
-    yield* a.startWalking(WEST_OF_RANGER_SPAWN);
-    yield* a.waitUntil(() => withinClickRange(a, livingCombatNpc(a, "ranger", 1)));
+    yield* runUpWest(a, WEST_OF_RANGER_SPAWN);
     const plan: FightPlan = {
       prefer: "ranger",
       loadout: (npc) => (specced(npc) ? "claws" : bowFor(a, npc)),

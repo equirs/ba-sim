@@ -6,6 +6,8 @@ import { livingHealer } from "../penance/last-seen";
 import { followsMe } from "../penance/healer-targets";
 
 const CANNON_RANGE = 15;
+// a red's splash reach, with a tile a tick for the healers' steps during its flight
+const SPLASH_REACH = 3 + 2;
 
 // 2 rows north of the east cannon platform's north wall (y = 35)
 const NORTH_WALL_APPROACH = 37;
@@ -35,6 +37,16 @@ export function launcherTarget(p: PlayerApi, launcher: Tile): HealerView | undef
   return p.game.healers
     .filter((healer) => !healer.dying && inRange(healer))
     .sort((a, b) => distance(a) - distance(b))[0];
+}
+
+/**
+ * Returns whether a red shot from the launcher now could hit or splash the healer with the spawn order, e.g. a 6s whose
+ * early death would bring the next spawn out early.
+ */
+export function redMayHit(p: PlayerApi, launcher: Tile, id: number): boolean {
+  const target = launcherTarget(p, launcher);
+  const healer = livingHealer(p, id);
+  return target !== undefined && healer !== undefined && chebyshev(target.position, healer.position) <= SPLASH_REACH;
 }
 
 /** What a shooter saves its reds for, and which healers its spare reds go to. */

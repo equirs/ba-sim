@@ -7,14 +7,14 @@ import {
   lastFreshSpawnClick,
   leaveForFreshSpawn,
   soonest,
+  stockFirstCall,
 } from "ba-sim/strats";
-import { HEALER_DISPENSER } from "ba-sim/tiles";
+import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 // the column has no trap tiles, so the run north to restock passes the defender at the trap (user)
 const RESTOCK_LANE_X = 43;
 const NORTH_EAST_OF_DISPENSER = tile(36, 16);
 const AWAIT_SIX_SECOND = tile(46, 38);
-const SPAWN_APPROACH = tile(45, 41);
 // passes (36, 26) at 42.0, for the click on the 36s
 const NORTH_ALONG_THE_LANE = tile(36, 39);
 
@@ -44,15 +44,9 @@ function leaveForRestockBy(h: HealerApi): number {
   return LATEST_DISPENSER_ARRIVAL - Math.ceil(chebyshev(h.me.position, HEALER_DISPENSER) / 2) * TICK;
 }
 
-function* stockFirstCall(h: HealerApi): ScriptSteps<PoisonFood> {
+function* stock(h: HealerApi): ScriptSteps<PoisonFood> {
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  yield* h.waitUntilTime(1.2);
-  const food = yield* h.hearCall();
-  yield* h.send(h.clicks.takePoison(food));
-  yield* h.waitUntilTime(2.4);
-  yield* h.send(h.clicks.takePoison(food));
-  yield* h.send(h.clicks.takePoison(food));
-  yield* h.send(h.clicks.stockPoison());
+  const food = yield* stockFirstCall(h, 3);
   yield* h.send(h.clicks.walk(AWAIT_SIX_SECOND));
   return food;
 }
@@ -73,7 +67,7 @@ function* feedEighteenSecond(h: HealerApi): ScriptSteps {
     deadline: leaveForTwentyFour,
   });
   yield* feedSixAndTwelve(h, leaveForTwentyFour);
-  yield* h.send(h.clicks.walk(SPAWN_APPROACH));
+  yield* h.send(h.clicks.walk(SPAWN_MEET));
 }
 
 // a first food lands in its window, and the last at or after 27.0
@@ -100,7 +94,7 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* feedWithOneClick(h, SIX_SECOND, 5 - foodsEaten(h, SIX_SECOND), {
     deadline: () => Math.min(18.6, leaveForEighteen()),
   });
-  yield* h.send(h.clicks.walk(SPAWN_APPROACH));
+  yield* h.send(h.clicks.walk(SPAWN_MEET));
   yield* feedEighteenSecond(h);
   yield* feedTwentyFourSecond(h);
 }
@@ -176,7 +170,7 @@ export default healerScript({
   codes: [{ text: "W6 3x (36 42)\n6 5 3(21) 4(27)\n4x restock\n0 0 0 0 spam spam", end: 57.0 }],
   *run(h) {
     h.keepCalling();
-    const firstCall = yield* stockFirstCall(h);
+    const firstCall = yield* stock(h);
     yield* feedFirstCall(h);
     callRp(h);
     yield* restock(h, firstCall);

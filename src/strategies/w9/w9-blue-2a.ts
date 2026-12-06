@@ -24,6 +24,7 @@ import {
   OPEN_LAUNCHER_AT,
   ownHitsKill,
   RP_ME_NEED_RENDER,
+  runUpWest,
   seenMoves,
   shootDuringCapes,
   spawnedFrom,
@@ -33,12 +34,10 @@ import {
   TWO_A_RENDER,
   type FightPlan,
 } from "ba-sim/strats";
-import { NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
+import { NORTH_WEST_OF_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // west of the ranger spawn, headed for at once, so first call healers don't relure onto the 2a (user)
 const RANGER_HOME = tile(16, 45);
-// the run-up's turn south, which reaches it soonest without the healer spawn's sight (recording)
-const RUN_UP_TURN = tile(26, 25);
 const FIRST_CALL_END = 30.6;
 // the 2a claw specs the rangers that spawn then, the reserves (user)
 const SPECCED_SPAWNS = [42.0, 48.0];
@@ -125,9 +124,8 @@ function* fight(a: PlayerApi): ScriptSteps<boolean> {
     ready: clawsBefore(a, SPECCED_SPAWNS),
     home: RANGER_HOME,
   };
-  yield* takeArrows(a, RUN_UP_TURN);
-  yield* a.waitUntilOn(RUN_UP_TURN);
-  yield* a.startWalking(RANGER_HOME);
+  yield* takeArrows(a, RUN_UP_WEST_START);
+  yield* runUpWest(a, RANGER_HOME);
   yield* fightCombatNpcs(a, { ...plan, chase: false, kiteTo: RANGER_HOME, done: () => a.time >= FIRST_CALL_END });
   // the player leaves once its own hits in flight kill the last one (recording)
   const lastRangerDead = () =>

@@ -1,0 +1,45 @@
+import type { HealerApi, PoisonFood, ScriptSteps } from "../../core/api";
+import { TICK } from "../../core/time";
+
+// the healer reaches the dispenser by then
+const FIRST_CLICK = 1.2;
+// a click on the tick the first take lands is lost, so the second waits a tick longer
+const SECOND_CLICK = 2.4;
+
+const clickTime = (i: number) => (i === 0 ? FIRST_CLICK : SECOND_CLICK + (i - 1) * TICK);
+
+/**
+ * Takes the first call's food `takes` times, then stocks up unless `stock` is false, a click a tick from 1.2. Returns
+ * the call on the tick after the last click, when the walk out can start.
+ *
+ * @example
+ * ```ts
+ * import { healerScript } from "ba-sim";
+ * import { stockFirstCall } from "ba-sim/strats";
+ *
+ * export default healerScript({
+ *   id: "one-x",
+ *   name: "1x",
+ *   role: "healer",
+ *   waves: [8],
+ *   *run(h) {
+ *     // 5 of the call and a Stock-Up, which leaves 12 of it
+ *     const call = yield* stockFirstCall(h, 1);
+ *     h.note(`stocked ${call}`);
+ *   },
+ * });
+ * ```
+ */
+export function* stockFirstCall(h: HealerApi, takes: number, { stock = true } = {}): ScriptSteps<PoisonFood> {
+  const call = yield* h.hearCall();
+  const clicks = [
+    ...Array.from({ length: takes }, () => h.clicks.takePoison(call)),
+    ...(stock ? [h.clicks.stockPoison()] : []),
+  ];
+  for (const [i, click] of clicks.entries()) {
+    yield* h.waitUntilTime(clickTime(i));
+    yield* h.send(click);
+  }
+  yield* h.waitUntilTime(clickTime(clicks.length));
+  return call;
+}
