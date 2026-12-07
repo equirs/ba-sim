@@ -40,6 +40,17 @@ describe("standard wave 1", () => {
       }
     },
   );
+
+  it.each([
+    ["e e", true],
+    ["e w", true],
+    ["e s", false],
+    ["s e", false],
+    ["w e", false],
+  ])("has the defender hold the trap on %s: %s", (moves, holds) => {
+    const { notes } = play(options, moves.split(" "));
+    expect(notes.some(({ label }) => label === "on the trap")).toBe(holds);
+  });
 });
 
 describe("standard wave 1 with an idle collector", () => {

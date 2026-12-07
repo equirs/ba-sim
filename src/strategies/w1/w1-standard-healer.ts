@@ -12,8 +12,9 @@ export default healerScript({
     yield* h.send(h.clicks.stockPoison());
     yield* h.waitUntilTime(2.4);
     yield* h.send(h.clicks.walk(tile(46, 36)));
-    yield* h.waitUntilTime(8.4);
-    yield* h.send(h.clicks.walk(tile(45, 41)));
+    // up x=43 as in the other early waves, since the 6s goes to the defender (user)
+    yield* h.waitUntilTime(6.6);
+    yield* h.send(h.clicks.walk(tile(43, 43)));
     yield* h.waitUntilTime(9.0);
     yield* feedUpTo(h, 1, 1);
     yield* h.waitUntilTime(10.2);
