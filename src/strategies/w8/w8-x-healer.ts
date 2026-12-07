@@ -1,18 +1,15 @@
 import {
   chebyshev,
   healerScript,
-  sameTile,
   TICK,
   tile,
   waveTick,
   type HealerApi,
-  type HealerView,
   type PoisonFood,
   type ScriptSteps,
 } from "ba-sim";
 import {
   bringOutReserves,
-  destroyOtherFood,
   eachTick,
   feedFromTile,
   feedGuessingCall,
@@ -20,9 +17,7 @@ import {
   feedOnceOut,
   guessPoison,
   feedUpTo,
-  follows,
-  foodsEaten,
-  foodsToDieBy,
+  feedWithOneClick,
   foodsOwed,
   healerNear,
   killLateHealers,
@@ -32,15 +27,13 @@ import {
   livingHealer,
   luredOntoRole,
   poisonTracker,
-  rpCalledBy,
   stockFirstCall,
-  stopWhen,
-  toTheDispenserAround,
   type PoisonTracker,
   type ReserveGoal,
-  deathAfter,
+  playXEightLastFoods,
+  restockXEight,
 } from "ba-sim/strats";
-import { EAST_LAUNCHER, HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
+import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 const SIX = 1;
 const TWELVE = 2;
@@ -55,8 +48,6 @@ const SIX_WAIT = tile(46, 37);
 const SIX_CLOSE = 4;
 const SIX_FIRST_FOODS = 3;
 const SIX_FOODS = 4;
-const SIX_RP = 24.0;
-const TO_TWELVE = 12.6;
 // the 12s's foods before the 18s's first, then the rest, which kill it by 36.0 for the 36s
 const TWELVE_EARLY_FOODS = 6;
 const TWELVE_FOODS = 9;
@@ -66,6 +57,8 @@ const BY_EIGHTEEN_SPAWN = tile(42, 44);
 const TO_EIGHTEEN = 17.4;
 const THIRTY_WAIT = tile(43, 44);
 const FIRST_CALL_ENDS = 29.4;
+// the 24s picks its first target by then
+const FIRST_PICK_BY = 25.2;
 // how far the player goes for a first call healer's last foods
 const CATCH_UP_REACH = 8;
 // The 18s's rp and the 24s's second call foods: 2 after a 1 food first call, else 1 at 39, or 2 at 33 with the 24s
@@ -75,36 +68,74 @@ const EIGHTEEN_FOODS = 2;
 const TWENTY_FOUR_RP = 39.0;
 const NEXT_TO = 1;
 const SECOND_CALL_REACH = 8;
-// the restock's takes of the call, then a Stock-Up for a mix in case the call changes (user's "3x left click")
-const RESTOCK_TAKES = 3;
 const LEAVE_FOR_RESTOCK = 39.0;
 const RP_ON_THE_WAY_BY = 41.4;
-// south-east of the cannon, out of the 54s spawn's sight, where the player comes back to after the restock (recordings)
-const OUT_OF_SPAWN_SIGHT = tile(42, 29);
-const BACK_BY = 55.8;
-const FIFTY_FOUR_TARGETS = 54.6;
-// The last foods after the restock, in the stalled second call. The one north of the cannon in the reds gets a tag,
-// the other the code's foods (user).
-const THIRTY_SIX_FOODS = 5;
-const THIRTY_FOODS = 4;
-const GOAL_END = waveTick(69.0);
-// A 30s or 36s this far off the launcher, as one that follows the player to the dispenser is, rules out 69.0. The player
-// calls 72 for the main's cape, feeds a follower there, and finishes it after the 54s's spam (user's recording).
-const FAR_OFF = 7;
-const LATE_END = waveTick(72.0);
-const LATE_CALL = "72+";
-const WANDERER_FOODS_NOW = 3;
-const LEAVE_WANDERER = 53.4;
-const MOST_LATE_FOODS = 5;
-const RP_REACH = 5;
-const TAG = 1;
-// a tag left until the 54s comes in would cost its spam
-const TAG_BY = 59.4;
+
+/** What the 2x and 3x codes do differently. */
+interface Code {
+  /** The first call's takes before the Stock-Up. */
+  readonly takes: number;
+  /**
+   * Whether the player meets the 24s on (45,41), where the defender loops the 6s back for its rp, rather than run up to
+   * its spawn (user). The 2x code's 1 or 2 foods are better at the spawn (200 seeds).
+   */
+  readonly meetsTwentyFour: boolean;
+  readonly twentyFour: (firstCall: PoisonFood, pinned: boolean) => TwentyFourPlan;
+  /**
+   * Whether the player starts for the restock south-west when a 30s or 36s follows, which lets it spray the player and
+   * stay (3x code, user's recording), and comes back to the cubby when there by 54.0.
+   */
+  readonly southWestRestock: boolean;
+  /** The 36s's second call foods, the first as it spawns. */
+  readonly thirtySixSecondCall: number;
+  /**
+   * The 36s's last foods after the restock. The one of the 30s and 36s north of the cannon in the reds gets a tag, the
+   * other the code's foods (user).
+   */
+  readonly thirtySixLast: number;
+}
+
+/** The 24s's foods, by whether its first target is the defender, which pins it. */
+interface TwentyFourPlan {
+  readonly first: number;
+  /** The first call's foods before the 6s's rp. */
+  readonly beforeSixRp: number;
+  readonly second: number;
+  /** Whether the healer player calls for the main's Nuff's at 30.0, which holds the first call for the 30s's food. */
+  readonly nuff: boolean;
+}
+
+// the 24s's first call foods: 2 on tofu, or on worms with the horn alched, else 1 (user)
+const TWO_X: Code = {
+  takes: 2,
+  meetsTwentyFour: false,
+  southWestRestock: false,
+  twentyFour: (firstCall) => {
+    const first = firstCall === "poisoned-meat" ? 1 : 2;
+    return { first, beforeSixRp: first, second: first === 1 ? 2 : 1, nuff: false };
+  },
+  thirtySixSecondCall: 1,
+  thirtySixLast: 5,
+};
+// The first call's 3 takes leave 4 of each other food for the second call. A pinned 24s takes its 5 at once; one on the
+// player takes 3, and the first call's spare food goes on the 30s under the main's Nuff's (user).
+const THREE_X: Code = {
+  takes: 3,
+  meetsTwentyFour: true,
+  southWestRestock: true,
+  twentyFour: (_, pinned) =>
+    pinned ? { first: 5, beforeSixRp: 5, second: 0, nuff: false } : { first: 3, beforeSixRp: 2, second: 1, nuff: true },
+  thirtySixSecondCall: 2,
+  thirtySixLast: 4,
+};
+const NUFF_CALL = "nuff";
 
 /**
  * The healer's half of W8 X, with the 2x code 4(24) 9 1 1/2 // 0 0 1(33) 2/1(39) 1 1 // 3x restock // 0 0 0 0 4(57)[63]
  * 5(51)[57] spam. The 12s's 9 foods bring out the 36s on 36.0 and the 6s's 4 the 54s on 54.0. It alchs the horn, takes
- * the first call twice and stocks up, and feeds the 6s as the defender loops it around to the east wall.
+ * the first call twice and stocks up, and feeds the 6s as the defender loops it around to the east wall. The 3x code
+ * (toggle) takes the first call 3 times: 4(24) 9 1 5/3 0/1 // 0 0 1(33) 0/1(33) 1/0 2 // 3x restock // 0 0 0 0 4
+ * 4(51)[57] spam.
  */
 export default healerScript({
   id: "w8-x-healer",
@@ -116,98 +147,123 @@ export default healerScript({
       text: "W8 alch 2x (36 54)\n4(24) 9 1 1/2\n0 0 1(33) 2/1(39) 1 1\n3x left click restock\n+0 0 0 0 4(57)[63] 5(51)[57] spam",
       end: 69.0,
     },
+    {
+      text: "W8 alch 3x (36 54)\n4(24) 9 1 5/3 0/1\n0 0 1(33) 0/1(33) 1/0 2\n3x left click restock\n+0 0 0 0 4 4(51)[57] spam",
+      end: 69.0,
+      toggle: "threeX",
+    },
   ],
-  *run(h) {
+  params: { threeX: { kind: "toggle", label: "3x code", default: false } },
+  *run(h, { threeX }) {
     h.keepCalling();
     // counts the healers' hitsplats from the start, as a healer player does
     const tracker = poisonTracker();
-    yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), play(h, tracker));
+    yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), play(h, tracker, threeX ? THREE_X : TWO_X));
   },
 });
 
-function* play(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
+function* play(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptSteps {
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   yield* h.waitUntilTime(0.6);
   yield* h.alchHorn();
-  const firstCall = yield* stockFirstCall(h, 2);
-  const twentyFourFoods = yield* feedFirstCall(h, firstCall);
-  const call = yield* feedSecondCall(h, firstCall, twentyFourFoods, tracker);
-  yield* restock(h, call);
-  const wandering = yield* backFromRestock(h);
-  yield* feedLastFoods(h, wandering, call);
+  const firstCall = yield* stockFirstCall(h, code.takes);
+  const twentyFour = yield* feedFirstCall(h, firstCall, code);
+  const call = yield* feedSecondCall(h, { firstCall, twentyFour, code, tracker });
+  yield* restockXEight(h, { call, southWest: code.southWestRestock });
+  const lastFoods = { restocked: call, thirtySixLast: code.thirtySixLast, toTheCubby: code.southWestRestock };
+  yield* playXEightLastFoods(h, lastFoods);
   yield* killLateHealers(h, { food: guessPoison(h, call) });
 }
 
 // A 6s that missed its 4(24) gets extra second call food, so it dies by 54.0 for the 54s (user)
 const SIX_BY_FIFTY_FOUR: ReserveGoal = { cap: 5, spawnOn: { [FIFTY_FOUR]: waveTick(54.0) }, code: { [SIX]: 0 } };
 
-// the 24s's first call foods: 2 on tofu, or on worms with the horn alched, else 1 (user)
-function twentyFourFirstFoods(firstCall: PoisonFood): number {
-  return firstCall === "poisoned-meat" ? 1 : 2;
-}
-
-/** Feeds the first call, 4(24) 9 1 1/2, and returns the 24s's foods. */
-function* feedFirstCall(h: HealerApi, firstCall: PoisonFood): ScriptSteps<number> {
+/**
+ * Feeds the first call, 4(24) 9 1, and the 24s's foods met on (45,41), where the defender loops the 6s back for its rp
+ * (user). Returns the 24s's plan.
+ */
+function* feedFirstCall(h: HealerApi, firstCall: PoisonFood, code: Code): ScriptSteps<TwentyFourPlan> {
   yield* h.send(h.clicks.walk(SIX_WAIT));
   const six = () => livingHealer(h, SIX);
   yield* h.waitUntil(() => six() !== undefined && chebyshev(six()!.position, h.me.position) <= SIX_CLOSE, Infinity);
-  yield* feedUpTo(h, SIX, SIX_FIRST_FOODS, { deadline: TO_TWELVE });
-  // the 12s comes up to the player here, so the player never goes up to its spawn (user)
-  yield* feedFromTile(h, TWELVE, TWELVE_EARLY_FOODS, { at: SPAWN_MEET, deadline: TO_EIGHTEEN });
+  yield* feedUpTo(h, SIX, SIX_FIRST_FOODS, { deadline: TO_EIGHTEEN });
+  // one click for the 12s on the tick the 6s's 3rd food lands, which meets it by (45,41) in time (user)
+  yield* feedWithOneClick(h, TWELVE, TWELVE_EARLY_FOODS, { deadline: TO_EIGHTEEN });
   yield* h.send(h.clicks.walk(BY_EIGHTEEN_SPAWN));
   yield* feedOnceOut(h, EIGHTEEN, 1, { deadline: lastFreshSpawnClick(18.0), direct: true });
   yield* feedOnceOut(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), {
     deadline: () => leaveForFreshSpawn(h, TWENTY_FOUR, 24.0),
     direct: true,
   });
-  const twentyFourFoods = twentyFourFirstFoods(firstCall);
-  yield* feedOnceOut(h, TWENTY_FOUR, 1, { deadline: lastFreshSpawnClick(24.0), direct: true });
-  yield* feedNear(h, TWENTY_FOUR, foodsOwed(h, TWENTY_FOUR, twentyFourFoods), {
-    deadline: FIRST_CALL_ENDS,
-    reach: CATCH_UP_REACH,
-    direct: true,
-  });
-  yield* landAtOrAfter(h, SIX_RP);
+  const twentyFour = code.twentyFour(firstCall, code.meetsTwentyFour && (yield* meetTwentyFour(h)));
+  if (twentyFour.nuff) {
+    h.chat(NUFF_CALL);
+  }
+  const firstCallFoods = { deadline: FIRST_CALL_ENDS, reach: CATCH_UP_REACH, direct: true } as const;
+  if (code.meetsTwentyFour) {
+    yield* feedFromTile(h, TWENTY_FOUR, twentyFour.beforeSixRp, { at: SPAWN_MEET, deadline: FIRST_CALL_ENDS });
+  } else {
+    yield* feedOnceOut(h, TWENTY_FOUR, 1, { deadline: lastFreshSpawnClick(24.0), direct: true });
+    yield* feedNear(h, TWENTY_FOUR, foodsOwed(h, TWENTY_FOUR, twentyFour.beforeSixRp), firstCallFoods);
+  }
   // the 12s's death by 36.0 brings out the 36s, and the 6s's rp the 54s on 54.0
   for (const [id, foods] of [
     [TWELVE, TWELVE_FOODS],
     [SIX, SIX_FOODS],
     [EIGHTEEN, 1],
-    [TWENTY_FOUR, twentyFourFoods],
+    [TWENTY_FOUR, twentyFour.first],
   ] as const) {
-    yield* feedNear(h, id, foodsOwed(h, id, foods), { deadline: FIRST_CALL_ENDS, reach: CATCH_UP_REACH, direct: true });
+    yield* feedNear(h, id, foodsOwed(h, id, foods), firstCallFoods);
   }
   yield* h.send(h.clicks.walk(THIRTY_WAIT));
-  return twentyFourFoods;
+  if (twentyFour.nuff) {
+    yield* feedOnceOut(h, THIRTY, 1, { deadline: lastFreshSpawnClick(30.0), direct: true });
+  }
+  return twentyFour;
+}
+
+// Walks to (45,41) to meet the 24s, and returns whether its first target is the defender
+function* meetTwentyFour(h: HealerApi): ScriptSteps<boolean> {
+  yield* h.send(h.clicks.walk(SPAWN_MEET));
+  const healer = () => livingHealer(h, TWENTY_FOUR);
+  const picked = () => healer() !== undefined && (healer()!.target !== null || healer()!.sprayed !== null);
+  yield* h.waitUntil(() => picked() || h.time >= FIRST_PICK_BY - TICK / 2, Infinity);
+  const spawned = healer();
+  return spawned !== undefined && luredOntoRole(h, spawned, "defender");
+}
+
+interface SecondCall {
+  readonly firstCall: PoisonFood;
+  readonly twentyFour: TwentyFourPlan;
+  readonly code: Code;
+  readonly tracker: PoisonTracker;
 }
 
 /**
  * Feeds the second call, 0 0 1(33) 2/1(39) 1 1: the 30s's and 36s's first foods in their windows, the 18s's rp at 33,
- * and the 24s's 2, or after a 2 food first call 1 at 39, or 2 at 33 when it's beside the player (user). Returns the
- * call.
+ * and the 24s's 2, or after a 2 food first call 1 at 39, or 2 at 33 when it's beside the player (user). In the 3x code
+ * the 24s needs none, and the 36s gets 2. Returns the call.
  */
-function* feedSecondCall(
-  h: HealerApi,
-  firstCall: PoisonFood,
-  twentyFourFirst: number,
-  tracker: PoisonTracker,
-): ScriptSteps<PoisonFood> {
+function* feedSecondCall(h: HealerApi, { firstCall, twentyFour, code, tracker }: SecondCall): ScriptSteps<PoisonFood> {
   const call = yield* feedGuessingCall(h, [THIRTY, 30.0], firstCall);
   const toThirtySix = () => leaveForFreshSpawn(h, THIRTY_SIX, 36.0);
   yield* bringOutReserves(h, SIX_BY_FIFTY_FOUR, toThirtySix, tracker);
   const near = { deadline: toThirtySix, reach: SECOND_CALL_REACH, direct: true } as const;
   yield* landAtOrAfter(h, EIGHTEEN_RP);
   yield* feedNear(h, EIGHTEEN, foodsOwed(h, EIGHTEEN, EIGHTEEN_FOODS), near);
-  const twentyFourTotal = twentyFourFirst + (twentyFourFirst === 1 ? 2 : 1);
-  const besideEarly = twentyFourFirst === 2 && healerNear(h, TWENTY_FOUR, NEXT_TO);
-  // spaced foods poison longer, so after a 1 food first call the second rp waits for 39 too
-  if (twentyFourFirst === 1 || besideEarly) {
-    yield* feedNear(h, TWENTY_FOUR, foodsOwed(h, TWENTY_FOUR, besideEarly ? twentyFourTotal + 1 : 2), near);
+  const twentyFourTotal = twentyFour.first + twentyFour.second;
+  const besideEarly = !twentyFour.nuff && twentyFour.first === 2 && healerNear(h, TWENTY_FOUR, NEXT_TO);
+  const atThirtyThree = twentyFourAtThirtyThree(twentyFour, besideEarly);
+  if (atThirtyThree > 0) {
+    yield* feedNear(h, TWENTY_FOUR, foodsOwed(h, TWENTY_FOUR, atThirtyThree), near);
   }
   yield* h.send(h.clicks.walk(SPAWN_SIDE));
   yield* feedOnceOut(h, THIRTY_SIX, 1, { deadline: lastFreshSpawnClick(36.0), direct: true });
+  const beforeRestock = { deadline: LEAVE_FOR_RESTOCK, reach: SECOND_CALL_REACH, direct: true } as const;
+  yield* feedNear(h, THIRTY_SIX, foodsOwed(h, THIRTY_SIX, code.thirtySixSecondCall), beforeRestock);
   yield* bringOutReserves(h, SIX_BY_FIFTY_FOUR, LEAVE_FOR_RESTOCK, tracker);
-  if (!besideEarly) {
+  // e.g. a 2x code's second rp, or a 3x code's first call food the 24s missed
+  if (atThirtyThree < twentyFourTotal && foodsOwed(h, TWENTY_FOUR, twentyFourTotal) > 0) {
     yield* landAtOrAfter(h, TWENTY_FOUR_RP);
   }
   // one by the dispenser's way, e.g. on the collector west of the cannon, gets its rp on the way (user)
@@ -220,183 +276,20 @@ function* feedSecondCall(
   return call;
 }
 
+// The 24s's foods by 33: after Nuff's, all of them. Spaced foods poison longer, so after a 1 food first call the 2x code's
+// second rp waits for 39 too.
+function twentyFourAtThirtyThree({ first, second, nuff }: TwentyFourPlan, besideEarly: boolean): number {
+  if (nuff) {
+    return first + second;
+  }
+  if (besideEarly) {
+    return first + 2;
+  }
+  return first === 1 ? 2 : 0;
+}
+
 // whether the healer stands south-west of the player, toward the dispenser
 function towardTheDispenser(h: HealerApi, id: number): boolean {
   const healer = livingHealer(h, id);
   return healer !== undefined && healer.position.y < h.me.position.y && healer.position.x <= h.me.position.x;
-}
-
-/**
- * Restocks: destroys other food on the way, takes the call 3 times and stocks up, which leaves a few of each food in case
- * the call changes (user). Then walks back south-east of the cannon.
- */
-function* restock(h: HealerApi, call: PoisonFood): ScriptSteps {
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  yield* destroyOtherFood(h);
-  // around the cannon once the 30s or 36s could follow, or it misses the reds
-  yield* toTheDispenserAround(h, [THIRTY, THIRTY_SIX], Infinity);
-  for (let take = 0; take < RESTOCK_TAKES; take++) {
-    yield* h.takePoison(call);
-  }
-  yield* h.stockPoison();
-}
-
-// the 30s and 36s far off the cannon
-function wanderers(h: HealerApi): number[] {
-  return [THIRTY, THIRTY_SIX].filter((id) => {
-    const healer = livingHealer(h, id);
-    return healer !== undefined && chebyshev(healer.position, EAST_LAUNCHER) > FAR_OFF;
-  });
-}
-
-/**
- * Walks back south-east of the cannon, watching for wanderers, which can come into view on the way. On seeing one it
- * calls the late end and feeds the followers.
- */
-function* backFromRestock(h: HealerApi): ScriptSteps<number[]> {
-  yield* h.send(h.clicks.walk(OUT_OF_SPAWN_SIGHT));
-  const back = () => sameTile(h.me.position, OUT_OF_SPAWN_SIGHT) || h.time >= LEAVE_WANDERER - TICK / 2;
-  yield* h.waitUntil(() => wanderers(h).length > 0 || back(), Infinity);
-  const wandering = wanderers(h);
-  if (wandering.length > 0) {
-    h.chat(LATE_CALL);
-    yield* feedFollowersNow(h, wandering);
-    yield* h.send(h.clicks.walk(OUT_OF_SPAWN_SIGHT));
-  }
-  return wandering;
-}
-
-// Feeds the wanderers that followed the player some of their foods by the dispenser, then heads back for the 54s. The
-// player sees each rp through, since one left to spray it wanders off unfed (user).
-function* feedFollowersNow(h: HealerApi, wandering: readonly number[]): ScriptSteps {
-  for (const id of wandering) {
-    const healer = livingHealer(h, id);
-    if (healer !== undefined && follows(h, healer)) {
-      const foods = Math.min(WANDERER_FOODS_NOW, codedFoods(h, id, MOST_LATE_FOODS, LATE_END));
-      yield* feedUpTo(h, id, foods);
-    }
-  }
-}
-
-// how far a healer is from the launcher, which shoots reds at the nearest
-function fromLauncher(h: HealerApi, id: number): number {
-  const healer = livingHealer(h, id);
-  return healer === undefined ? Infinity : chebyshev(healer.position, EAST_LAUNCHER);
-}
-
-// the fewest of the code's foods that let poison kill the healer by the goal, else all of them
-function codedFoods(h: HealerApi, id: number, most: number, goal = GOAL_END): number {
-  const healer = livingHealer(h, id);
-  return healer === undefined ? 0 : foodsToDieBy(healer, most, h.game.tick, goal);
-}
-
-/**
- * Feeds the code's last foods to whichever of the 30s and 36s is farther from the cannon, up to the 36s's 5 or the 30s's
- * 4, as many as it needs to die by the goal. The other, nearest the launcher, takes most of the reds, so it only gets a
- * tag (user). Then spams the 54s. With wanderers, it tags the other one and spams the 54s first, then finishes the
- * wanderers for 72.0. Foods after the spam come after the cape's stall, so the player guesses a changed call.
- */
-function* feedLastFoods(h: HealerApi, wandering: readonly number[], restocked: PoisonFood): ScriptSteps {
-  yield* h.waitUntil(() => sameTile(h.me.position, OUT_OF_SPAWN_SIGHT) || h.time >= BACK_BY, Infinity);
-  // the 54s picks a player it sees as it spawns, which should be the main (recordings)
-  yield* h.waitUntilTime(FIFTY_FOUR_TARGETS);
-  // the 2nd attacker's "rp me" for a 30s or 36s it brings to the cannon rules out 69.0 too (user)
-  const late = () => wandering.length > 0 || rpCalledBy(h, "attacker");
-  const goal = () => (late() ? LATE_END : GOAL_END);
-  const [coded, tagged] =
-    fromLauncher(h, THIRTY_SIX) >= fromLauncher(h, THIRTY) ? [THIRTY_SIX, THIRTY] : [THIRTY, THIRTY_SIX];
-  const tags = wandering.length > 0 ? [coded, tagged].filter((id) => !wandering.includes(id)) : [tagged];
-  const most = coded === THIRTY_SIX ? THIRTY_SIX_FOODS : THIRTY_FOODS;
-  const foods = wandering.length > 0 ? 0 : codedFoods(h, coded, most, goal());
-  if (wandering.length === 0) {
-    h.note(`coded the ${coded === THIRTY_SIX ? "36s" : "30s"} after the restock`);
-  }
-  const codedBy = foodsEaten(h, coded) + foods;
-  const taggedBy = new Map(tags.map((id) => [id, foodsEaten(h, id) + TAG]));
-  // the 54s's spam starts once it settles, and the others get the rest after it (user)
-  const comes = () => fiftyFourSettled(h);
-  // an attacker bringing the coded healer to the cannon keeps it from the player until then (user)
-  if (!comingToTheCannon(h, coded)) {
-    yield* stopWhen(comes, feedUpTo(h, coded, foods));
-  }
-  for (const id of tags) {
-    yield* feedUpTo(h, id, TAG, { deadline: TAG_BY });
-  }
-  const food = guessPoison(h, restocked);
-  yield* spamFiftyFour(h, { coded, codedBy, goal: goal(), food });
-  for (const id of wandering) {
-    yield* feedUpTo(h, id, codedFoods(h, id, MOST_LATE_FOODS, LATE_END), { food });
-  }
-  if (wandering.length === 0) {
-    yield* feedUpTo(h, coded, codedBy - foodsEaten(h, coded), { food });
-  }
-  for (const [id, by] of taggedBy) {
-    yield* feedUpTo(h, id, by - foodsEaten(h, id), { food });
-  }
-}
-
-interface Spam {
-  readonly coded: number;
-  readonly codedBy: number;
-  readonly goal: number;
-  readonly food: () => PoisonFood;
-}
-
-// Spams the 54s once it settles, breaking off for the coded healer's foods as an attacker brings it in reach (user)
-function* spamFiftyFour(h: HealerApi, { coded, codedBy, goal, food }: Spam): ScriptSteps {
-  yield* feedRpsUntilSettled(h, goal, food);
-  const call = yield* h.hearCall();
-  const spamBy = foodsEaten(h, FIFTY_FOUR) + codedFoods(h, FIFTY_FOUR, h.me.count(call), goal);
-  const codedComes = () => {
-    const healer = livingHealer(h, coded);
-    return (
-      healer !== undefined &&
-      foodsEaten(h, coded) < codedBy &&
-      broughtByAttacker(h, healer) &&
-      chebyshev(healer.position, h.me.position) <= RP_REACH
-    );
-  };
-  while (yield* stopWhen(codedComes, feedUpTo(h, FIFTY_FOUR, spamBy - foodsEaten(h, FIFTY_FOUR)))) {
-    yield* feedUpTo(h, coded, codedBy - foodsEaten(h, coded), { food });
-  }
-}
-
-// whether an attacker lures the healer, out of the player's reach, as it heads for the cannon
-function comingToTheCannon(h: HealerApi, id: number): boolean {
-  const healer = livingHealer(h, id);
-  return healer !== undefined && broughtByAttacker(h, healer) && chebyshev(healer.position, h.me.position) > RP_REACH;
-}
-
-// The attackers share the launcher's tile with the shooters, so the 2nd attacker's "rp me" tells its lure apart
-function broughtByAttacker(h: HealerApi, healer: HealerView): boolean {
-  return rpCalledBy(h, "attacker") && luredOntoRole(h, healer, "attacker");
-}
-
-// Feeds the rps by the player, one food at a time to the one poison kills last, while the 54s paths to its lure spot
-// (user). The 54s and rps poison kills by the goal are left out.
-function* feedRpsUntilSettled(h: HealerApi, goal: number, food: () => PoisonFood): ScriptSteps {
-  const gone = () => h.game.healersOut >= FIFTY_FOUR && livingHealer(h, FIFTY_FOUR) === undefined;
-  const settled = () => fiftyFourSettled(h) || gone();
-  const deaths = (healer: HealerView) => deathAfter(healer, 0, h.game.tick);
-  while (!settled()) {
-    const [rp] = h.game.healers
-      .filter((healer) => !healer.dying && healer.id !== FIFTY_FOUR && deaths(healer) > goal)
-      .filter((healer) => chebyshev(healer.position, h.me.position) <= RP_REACH)
-      .sort((a, b) => deaths(b) - deaths(a));
-    const tick = h.game.tick;
-    if (rp !== undefined) {
-      yield* stopWhen(settled, feedUpTo(h, rp.id, 1, { food }));
-    }
-    // e.g. none of the food left ends the feed at once
-    if (h.game.tick === tick) {
-      yield* h.wait();
-    }
-  }
-}
-
-// Whether the 54s has settled on its lure spot (its next step is blocked) or sprayed its target. The player feeds the rps
-// while it paths there (user).
-function fiftyFourSettled(h: HealerApi): boolean {
-  const healer = livingHealer(h, FIFTY_FOUR);
-  return healer !== undefined && (sameTile(healer.nextPosition, healer.position) || healer.sprayed !== null);
 }

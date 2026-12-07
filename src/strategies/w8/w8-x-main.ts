@@ -3,12 +3,16 @@ import {
   chatCalls,
   fightWestThenDarkBow,
   guaranteedInterface,
+  heardChat,
   holdWaveEndCheck,
   rpCalledBy,
   spawnedFrom,
+  stopWhen,
   type WestFight,
 } from "ba-sim/strats";
 
+const NUFF_CALL = "nuff";
+const NUFF_CLICK = 30.0;
 // the fighter the main claw specs spawns then (recording)
 const SPECCED_SPAWN = 30.0;
 const FIGHT: WestFight = {
@@ -56,7 +60,15 @@ export default teammateScript({
   waves: [8],
   *run(m) {
     m.keepCalling();
-    yield* fightWestThenDarkBow(m, FIGHT);
+    // the healer player's call for Nuff's holds the first call, so its spare food lands on the 30s (user)
+    const nuffDue = () => m.time >= NUFF_CLICK - TICK / 2 && heardChat(m, NUFF_CALL, { role: "healer" });
+    if (yield* stopWhen(nuffDue, fightWestThenDarkBow(m, FIGHT))) {
+      if (m.me.canStall("nuffs-study")) {
+        yield* m.stall("nuffs-study");
+        m.note("studied Nuff's");
+      }
+      yield* fightWestThenDarkBow(m, FIGHT, true);
+    }
     yield* m.walkTo(WEST_SIDE);
     yield* m.send(m.clicks.walk(OUT_OF_SIGHT));
     yield* m.send(...m.clicks.wield(CAPE), ...m.clicks.again());
