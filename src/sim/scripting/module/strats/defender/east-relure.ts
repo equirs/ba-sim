@@ -18,6 +18,8 @@ export interface EastRelure {
   readonly healersAtOnce: number;
   /** The tile the pull south walks to, (46,30) by default. */
   readonly pullTo?: Tile;
+  /** The latest time the pull ends, 57.6 by default (on the launcher by a last healer's spawn on 60.0). */
+  readonly leaveBy?: number;
 }
 
 // South of the trap and east of the cannon, out of the healer spawn's sight. Healers following the defender here come
@@ -33,7 +35,7 @@ const TICKS_TO_HIDE = 3;
 // a healer this close can reach the defender and spray it before a step lands, which loses it
 const SPRAY_REACH = 3;
 // still on the launcher by a last healer's spawn on 60.0, out of its sight (user)
-const LATEST_LEAVE = 57.6;
+const LEAVE_BY = 57.6;
 
 /**
  * Waits where the defender stands, e.g. east of the trap on (47,34), then pulls the important healers following it
@@ -53,7 +55,7 @@ export function* relureEastOfCannon(d: DefenderApi, plan: EastRelure): ScriptSte
     return;
   }
   const important = plan.important();
-  const pullTo = plan.pullTo ?? PULL_SOUTH;
+  const { pullTo = PULL_SOUTH, leaveBy = LEAVE_BY } = plan;
   yield* d.send(d.clicks.walk(pullTo));
   yield* d.waitUntil(() => {
     const following = d.game.healers.filter(
@@ -63,7 +65,7 @@ export function* relureEastOfCannon(d: DefenderApi, plan: EastRelure): ScriptSte
     const close = following.some(({ position }) => chebyshev(position, d.me.position) <= SPRAY_REACH);
     // the launcher's path from further north goes around the north of the cannon
     const south = d.me.position.y <= pullTo.y + 1;
-    return (south && (ready || close)) || lastOut() || d.time >= LATEST_LEAVE - TICK / 2;
+    return (south && (ready || close)) || lastOut() || d.time >= leaveBy - TICK / 2;
   }, Infinity);
 }
 

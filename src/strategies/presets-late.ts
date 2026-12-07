@@ -38,6 +38,11 @@ import noXEightColl from "./w8/w8-no-x-coll";
 import noXEightDef from "./w8/w8-no-x-def";
 import noXEightHealer from "./w8/w8-no-x-healer";
 import noXEightMain from "./w8/w8-no-x-main";
+import xEightTwo from "./w8/w8-x-2a";
+import xEightColl from "./w8/w8-x-coll";
+import xEightDef from "./w8/w8-x-def";
+import xEightHealer from "./w8/w8-x-healer";
+import xEightMain from "./w8/w8-x-main";
 import tordontDoubleTen from "./w10/w10-x-def";
 import tordontRegTen from "./w10/w10-reg-def";
 import tordontRegCollector from "./w10/w10-reg-coll";
@@ -105,6 +110,18 @@ export const LATE_PRESETS: readonly Preset[] = [
       healer: { script: noXEightHealer },
       collector: { script: noXEightColl },
       defender: { script: noXEightDef },
+    },
+  },
+  {
+    name: "X",
+    wave: 8,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: xEightMain },
+      "2nd attacker": { script: xEightTwo },
+      healer: { script: xEightHealer },
+      collector: { script: xEightColl },
+      defender: { script: xEightDef },
     },
   },
   {

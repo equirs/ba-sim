@@ -64,6 +64,25 @@ export function deathAfter(healer: HealerView, foods: number, now: number, delay
 }
 
 /**
+ * Returns the fewest foods, from 1, after which poison kills the healer by the goal tick, or `most` if none up to it do.
+ *
+ * @example
+ * ```ts
+ * // the 30s's code foods for a 69.0 end, at most 4
+ * const thirty = d.game.healer(5);
+ * const foods = thirty === undefined ? 0 : foodsToDieBy(thirty, 4, d.game.tick, waveTick(69.0));
+ * ```
+ */
+export function foodsToDieBy(healer: HealerView, most: number, now: number, goal: number): number {
+  for (let foods = 1; foods < most; foods++) {
+    if (deathAfter(healer, foods, now) <= goal) {
+      return foods;
+    }
+  }
+  return most;
+}
+
+/**
  * Returns the death tick like {@link deathAfter}, playing out the poison from an estimate, e.g. a tracker's.
  *
  * @example

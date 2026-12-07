@@ -19,3 +19,12 @@ describe("W8 No X", () => {
     expect(reached).toBe(true);
   });
 });
+
+describe("W8 X", () => {
+  const xOptions = { ...presetWave(preset("X", 8)), depth: 1, attackersPotted: true };
+
+  it.each(["ws e s s s s s", "ss ew s e s s s"])("kills every runner by 67.8 on %s, as in the recordings", (moves) => {
+    const { deathTicks } = play(xOptions, moves.split(" "));
+    expect(deathTicks.every((tick) => tick !== null && tick <= waveTick(67.8))).toBe(true);
+  });
+});

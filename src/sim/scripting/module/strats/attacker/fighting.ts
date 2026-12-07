@@ -37,15 +37,16 @@ const WEAPONS: Record<Loadout, WeaponKind> = {
   bow: "3rd-age-bow",
   venator: "venator-bow",
   "dark-bow": "dark-bow",
+  msb: "magic-shortbow-i",
 };
 
 /**
  * What a player fights a fighter or ranger with: claws with the melee helm and amulet, claws alone (a quick switch for a
  * spec), or a bow with the called arrows, the ranged helm and necklace. A player who swaps their cape and ring too (e.g.
  * the 2nd attacker's 5-way switch) also swaps those. The venator bow's arrows bounce to npcs next to the target, and the
- * dark bow fires two.
+ * dark bow fires two, as does the magic shortbow's spec.
  */
-export type Loadout = "claws" | "claws-only" | "bow" | "venator" | "dark-bow";
+export type Loadout = "claws" | "claws-only" | "bow" | "venator" | "dark-bow" | "msb";
 
 /** How a player fights fighters and rangers with real attacks. */
 export interface FightPlan {
@@ -342,25 +343,28 @@ export function* tagThenClawSpec(a: PlayerApi, npc: CombatNpcView): ScriptSteps 
   yield* fightOne(a, npc, { loadout: "claws-only", spec: true });
 }
 
+/** The bow a last spawn gets: the dark bow, or the magic shortbow, which fires its spec. */
+export type LastBow = "dark-bow" | "msb";
+
 /**
- * Wields the dark bow, waits for the kind's last npc to spawn from its usual spawn time, and fires one attack at it. With
- * `tag`, a 3rd age bow shot goes first.
+ * Wields the dark bow, or the bow given, waits for the kind's last npc to spawn from its usual spawn time, and fires one
+ * attack at it. With `tag`, a 3rd age bow shot goes first.
  */
 export function* darkBowLast(
   a: PlayerApi,
   kind: "fighter" | "ranger",
   spawnTime: number,
-  { tag = false }: { tag?: boolean } = {},
+  { tag = false, bow = "dark-bow" }: { tag?: boolean; bow?: LastBow } = {},
 ): ScriptSteps {
   const last = () => livingSpawnedFrom(a, kind, spawnTime);
-  yield* readyLoadout(a, tag ? "bow" : "dark-bow");
+  yield* readyLoadout(a, tag ? "bow" : bow);
   yield* a.waitUntil(() => last() !== undefined || a.time > spawnTime + TICK);
   if (tag && last() !== undefined) {
     yield* attackOnce(a, last()!, { loadout: "bow" });
   }
   const npc = last();
   if (npc !== undefined) {
-    yield* attackOnce(a, npc, { loadout: "dark-bow" });
+    yield* attackOnce(a, npc, { loadout: bow, spec: bow === "msb" });
   }
 }
 

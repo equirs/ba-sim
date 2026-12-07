@@ -4,7 +4,7 @@ import { runUpWest } from "../moving/run-up";
 import { takeArrows } from "./attacking";
 import { combatCleared } from "../penance/combat-npcs";
 import { fightCombatNpcs } from "./fight-loop";
-import { clawsBefore, darkBowLast, type FightPlan, type Loadout } from "./fighting";
+import { clawsBefore, darkBowLast, type FightPlan, type LastBow, type Loadout } from "./fighting";
 import { spawnedFrom } from "../penance/combat-npcs";
 import { rpCalledBy, stopWhen } from "../calls/rp-lures";
 import { SpecLures } from "./spec-lures";
@@ -39,6 +39,8 @@ export interface WestFight extends WestStart {
   readonly tagBeforeDarkBow?: true;
   /** Whether the attacker leaves the last spawn to the other attacker, e.g. to keep an rp lured (user). */
   readonly skipDarkBow?: () => boolean;
+  /** The bow for the last spawn, the dark bow by default (e.g. the W8 X main's magic shortbow spec). */
+  readonly lastBow?: LastBow;
 }
 
 /**
@@ -77,7 +79,8 @@ export function* fightWestThenDarkBow(a: PlayerApi, fight: WestFight, resumed = 
   yield* fightWest(a, fight, { done, resumed });
   const skip = fight.skipDarkBow ?? (() => false);
   if (!alone() && !(yield* stopWhen(skip, bowBeforeDarkBow(a, fight)))) {
-    yield* stopWhen(skip, darkBowLast(a, fight.kind, fight.lastSpawn, { tag: fight.tagBeforeDarkBow === true }));
+    const last = { tag: fight.tagBeforeDarkBow === true, bow: fight.lastBow ?? "dark-bow" };
+    yield* stopWhen(skip, darkBowLast(a, fight.kind, fight.lastSpawn, last));
   }
 }
 

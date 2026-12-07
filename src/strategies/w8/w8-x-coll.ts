@@ -1,0 +1,119 @@
+import { teammateScript, TICK, tile, waveTick, type PlayerApi, type ScriptSteps } from "ba-sim";
+import {
+  convertToRed,
+  hearEgg,
+  loadReds,
+  redMayHit,
+  runUpWest,
+  shootDuringStall,
+  shootRpsEarly,
+  takeWestEggs,
+} from "ba-sim/strats";
+import { AT_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
+
+const REDS_WANTED = 6;
+const OTHERS_WANTED = 8;
+// up the west side out of the healers' sight (recording)
+const WEST_SIDE = tile(18, 29);
+// along the south of the cannons to the cannon's west side, out of the spawn's sight a step from where a red first call
+// lures from (user)
+const BY_WEST_LURE = tile(36, 29);
+// in the 36s spawn's sight on the cannon's west side, on the way to the hopper (recording)
+const WEST_LURE = tile(35, 31);
+const RED_LEAVE = 23.4;
+// a blue first call converts to green by 29.4 (user), so the collector leaves in time to reach the converter
+const BLUE_LEAVE = 19.2;
+const BLUE_CONVERTED_BY = 29.4;
+// a green first call takes eggs a few seconds longer (user)
+const GREEN_LEAVE = 22.2;
+// out of the spawn's sight beside the lure tile, which the 36s sees on 36.0 (user)
+const BELOW_LURE = tile(44, 29);
+const EAST_LURE = tile(44, 30);
+const THIRTY_SIX_SPAWN = 36.0;
+// the 36s follows the collector out east and around by the converter, then up north-east to the hopper (recording)
+const LURE_LOOP = tile(48, 26);
+const UP_NORTH_EAST = tile(42, 21);
+const LOADED_BY = 54.0;
+const SIX = 1;
+// a red landing after the 48.0 spawn check can't bring the 54s out early
+const SIX_SAFE_FROM = 47.4;
+const GOAL_END = waveTick(69.0);
+
+/**
+ * Wave 8 X. Runs up the west side with the attackers and takes the first call's eggs by the rangers. On reds, it lures the
+ * 36s from the cannon's west side. On blues, it converts them to green by 29.4, and on greens it takes eggs a little
+ * longer; either way it shows itself to the 36s spawn from (44,30), loops the 36s out east, converts the rest to red and
+ * comes up north-east to the hopper (user). Loads by 54.0, shoots spare reds, then shoots during the main's stall.
+ */
+export default teammateScript({
+  id: "w8-x-coll",
+  name: "W8 X coll",
+  role: "collector",
+  waves: [8],
+  *run(c) {
+    c.keepCalling();
+    yield* runUpWest(c, WEST_EGG_WAIT);
+    const first = yield* hearEgg(c);
+    if (first === "red-egg") {
+      yield* redsFromTheWest(c);
+    } else {
+      yield* lureFromTheEast(c, first === "blue-egg");
+    }
+    yield* shootRpsEarly(c, EAST_LAUNCHER, GOAL_END, {
+      until: Infinity,
+      hold: () => c.time < SIX_SAFE_FROM && redMayHit(c, EAST_LAUNCHER, SIX),
+    });
+    yield* shootDuringStall(c, EAST_LAUNCHER);
+  },
+});
+
+// takes reds, then comes along the south to the cannon's west side and shows itself to the 36s spawn on the way in
+function* redsFromTheWest(c: PlayerApi): ScriptSteps {
+  yield* takeWestEggs(c, eggsUntil(c, RED_LEAVE));
+  yield* c.walkTo(WEST_SIDE);
+  yield* c.walkTo(BY_WEST_LURE);
+  yield* c.waitUntilTime(THIRTY_SIX_SPAWN - TICK);
+  yield* c.walkTo(WEST_LURE);
+  // the 36s picks a player it sees once out
+  yield* c.waitUntilTime(THIRTY_SIX_SPAWN + TICK);
+  yield* loadReds(c, EAST_HOPPER);
+}
+
+/**
+ * Takes blues or greens, converting blues to green first, then shows itself to the 36s spawn on 36.0 and loops it out
+ * east while converting to red (user).
+ */
+function* lureFromTheEast(c: PlayerApi, blue: boolean): ScriptSteps {
+  yield* takeWestEggs(c, eggsUntil(c, blue ? BLUE_LEAVE : GREEN_LEAVE));
+  if (blue) {
+    yield* c.walkTo(AT_CONVERTER);
+    if (c.time > BLUE_CONVERTED_BY) {
+      c.note("reached the converter late");
+    }
+    yield* convertOnce(c);
+  } else {
+    yield* c.walkTo(WEST_SIDE);
+  }
+  yield* c.walkTo(BELOW_LURE);
+  yield* c.waitUntilTime(THIRTY_SIX_SPAWN - TICK);
+  yield* c.walkTo(EAST_LURE);
+  yield* c.walkTo(LURE_LOOP);
+  yield* c.walkTo(AT_CONVERTER);
+  yield* convertToRed(c);
+  yield* c.walkTo(UP_NORTH_EAST);
+  yield* loadReds(c, EAST_HOPPER);
+  if (c.time > LOADED_BY) {
+    c.note("loaded late");
+  }
+}
+
+function eggsUntil(c: PlayerApi, leave: number) {
+  return { wait: WEST_EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done: () => c.time >= leave };
+}
+
+// one round at the converter, e.g. blues to green
+function* convertOnce(c: PlayerApi): ScriptSteps {
+  const blue = c.me.count("blue-egg");
+  yield* c.send(c.clicks.convertEggs());
+  yield* c.waitUntil(() => c.me.count("blue-egg") < blue || blue === 0);
+}

@@ -1,6 +1,6 @@
 import type { HealerApi, HealerView, ScriptSteps } from "../../core/api";
 import { HEALER_DISPENSER } from "../../tiles";
-import { feedUpTo } from "./healers";
+import { feedUpTo, type FeedOptions } from "./healers";
 import { deathTick, poisonEstimate, regenOn } from "../penance/poison";
 import { destroyAllFood } from "./restocking";
 import { sameTile, tile } from "../../core/tile";
@@ -41,7 +41,7 @@ export function lastDeathWithFoods(
  * Feeds a food at a time to the healer that poison kills last, until every healer is dead, looking for them on the
  * west side while none are in view. With none of the call's food left, e.g. in a late wave's next call, the player
  * destroys their food and stocks up for a mix, since the call is likely to change again before they catch up with the
- * healers (user).
+ * healers (user). A `food` reader, e.g. {@link guessPoison}'s, feeds a guess while the call is unheard.
  *
  * @example
  * ```ts
@@ -60,10 +60,10 @@ export function lastDeathWithFoods(
  * });
  * ```
  */
-export function* killLateHealers(h: HealerApi): ScriptSteps {
+export function* killLateHealers(h: HealerApi, { food }: Pick<FeedOptions, "food"> = {}): ScriptSteps {
   let searched = 0;
   while (h.game.healersKilled < h.game.healersTotal) {
-    const call = yield* h.hearCall();
+    const call = food === undefined ? yield* h.hearCall() : food();
     const target = lastToDie(h);
     const tick = h.game.tick;
     if (h.me.count(call) === 0) {
@@ -72,7 +72,7 @@ export function* killLateHealers(h: HealerApi): ScriptSteps {
       yield* h.stockPoison();
     } else if (target !== undefined) {
       searched = 0;
-      yield* feedUpTo(h, target.id, 1);
+      yield* feedUpTo(h, target.id, 1, food === undefined ? {} : { food });
     } else if (h.game.healersOut > h.game.healersKilled) {
       searched = yield* searchWest(h, searched);
     }

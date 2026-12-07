@@ -1,0 +1,96 @@
+import { sameTile, teammateScript, TICK, tile, type PlayerApi } from "ba-sim";
+import {
+  chatCalls,
+  fightWestThenDarkBow,
+  guaranteedInterface,
+  holdWaveEndCheck,
+  rpCalledBy,
+  spawnedFrom,
+  type WestFight,
+} from "ba-sim/strats";
+
+// the fighter the main claw specs spawns then (recording)
+const SPECCED_SPAWN = 30.0;
+const FIGHT: WestFight = {
+  kind: "fighter",
+  home: tile(16, 44),
+  specs: [SPECCED_SPAWN],
+  lastSpawn: 42.0,
+  // far west, where the main magic shortbow specs the 42s fighter (recording)
+  darkBowTile: tile(17, 40),
+  leaveForDarkBow: 39.0,
+  latestLeave: 40.2,
+  lastBow: "msb",
+  // a bow shot brings the 30s fighter closer before its spec
+  tagFresh: (npc) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_SPAWN) && !spawnedFrom(npc, SPECCED_SPAWN + 6),
+};
+// around the west side of the west cannon, so the main doesn't pull rps (user), then along the south of the cannons
+const WEST_SIDE = tile(20, 29);
+// out of the 54s spawn's sight beside its wait tile
+const OUT_OF_SIGHT = tile(41, 30);
+// in the 54s spawn's sight, reached on 54.0 (user)
+const FIFTY_FOUR_WAIT = tile(43, 30);
+const STEP_TO_WAIT = 52.8;
+const FIFTY_FOUR = 7;
+// a step south-west once the 54s spawns (user)
+const STALL_TILE = tile(42, 29);
+// the cape's stall starts on the spawn, so the shooters' reds last from then, and holds the call past 60.0 (recordings)
+const CAPE = "woodcutting-cape";
+// the healer player's "72+" means a later end, so the cooking cape's longer stall dupes more reds (user's recording)
+const LATE_CAPE = "cooking-cape";
+const LATE_END = 72;
+// a click by then still holds the 60.6 call change, which a later 54s would miss
+const LATEST_CAPE = 60.0;
+
+/**
+ * Wave 8 X. Takes arrows and runs up the west side, killing fighters out of the healers' sight in the first call. Claw
+ * specs the 30s fighter and magic shortbow specs the 42s, then goes around the west cannon and along the south to meet the
+ * 54s spawn. Stalls with the woodcutting cape, or the cooking cape on the healer player's late call, and the guaranteed
+ * interface from the spawn, and forces the wave end on the
+ * last death.
+ */
+export default teammateScript({
+  id: "w8-x-main",
+  name: "W8 X main",
+  role: "attacker",
+  waves: [8],
+  *run(m) {
+    m.keepCalling();
+    yield* fightWestThenDarkBow(m, FIGHT);
+    yield* m.walkTo(WEST_SIDE);
+    yield* m.send(m.clicks.walk(OUT_OF_SIGHT));
+    yield* m.send(...m.clicks.wield(CAPE), ...m.clicks.again());
+    // the cooking cape goes on as soon as the wave looks late, before the step into the spawn's sight
+    const toWear = () => lateEnd(m) && !m.me.wears(LATE_CAPE);
+    yield* m.waitUntil(() => sameTile(m.me.position, OUT_OF_SIGHT) || toWear(), Infinity);
+    if (toWear()) {
+      yield* m.send(...m.clicks.wield(LATE_CAPE), ...m.clicks.again());
+    }
+    yield* m.walkTo(OUT_OF_SIGHT);
+    yield* m.waitUntil(() => toWear() || m.time >= STEP_TO_WAIT - TICK / 2, Infinity);
+    if (toWear()) {
+      yield* m.send(...m.clicks.wield(LATE_CAPE));
+    }
+    yield* m.waitUntilTime(STEP_TO_WAIT);
+    yield* m.walkTo(FIFTY_FOUR_WAIT);
+    const spawned = () => m.game.healer(FIFTY_FOUR) !== undefined || m.time >= LATEST_CAPE - TICK / 2;
+    yield* m.waitUntil(() => spawned() || toWear(), Infinity);
+    if (toWear() && !spawned()) {
+      yield* m.send(...m.clicks.wield(LATE_CAPE));
+      yield* m.waitUntil(spawned, Infinity);
+    }
+    // a late sign on the spawn's tick puts the cape on with the step
+    yield* m.send(...(toWear() ? m.clicks.wield(LATE_CAPE) : []), m.clicks.walk(STALL_TILE));
+    yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
+    yield* holdWaveEndCheck(m);
+  },
+});
+
+/**
+ * Returns whether the wave can't end by 69.0: the healer player called a later end, or the 2nd attacker called "rp me"
+ * for a 30s or 36s it brings to the west side of the cannon (user).
+ */
+function lateEnd(m: PlayerApi): boolean {
+  const called = chatCalls(m, /\+$/).some(({ text }) => Number(text.slice(0, -1)) >= LATE_END);
+  return called || rpCalledBy(m, "attacker");
+}
