@@ -83,3 +83,9 @@ function parseCell(text: string, healer: number): CodeCell {
     ];
   });
 }
+
+/** Returns how many times the header's code takes the first call before the Stock-Up, e.g. 2 for "W10 2x (42 48 54)". */
+export function openingTakes(header: string | null): number {
+  const takes = header?.match(/\b(\d+)x\b/)?.[1];
+  return takes === undefined ? 0 : Number(takes);
+}

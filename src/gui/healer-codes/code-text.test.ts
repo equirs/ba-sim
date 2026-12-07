@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entriesOf, parseCode, type CodeRow } from "./code-text";
+import { entriesOf, openingTakes, parseCode, type CodeRow } from "./code-text";
 
 const calls = (text: string) => parseCode(text).rows.flatMap((row) => (row.kind === "call" ? [row] : []));
 const entries = (row: CodeRow | undefined) => (row?.kind === "call" ? row.cells.map((cell) => cell[0]!.entry) : []);
@@ -50,5 +50,13 @@ describe("parseCode", () => {
     expect(rows.map((row) => (row.kind === "call" ? row.call : row.text))).toEqual([0, 1, "4x restock", 1]);
     expect(entries(rows[3])[2]).toEqual({ healer: 3, need: 5, after: null, by: 66 });
     expect(rows[3]!.kind === "call" && rows[3]!.cells[0]![0]!.text).toBe("0");
+  });
+});
+
+describe("openingTakes", () => {
+  it("reads the takes before the Stock-Up from the header", () => {
+    expect(openingTakes("W10 2x (42 48 54)")).toBe(2);
+    expect(openingTakes("W10 alch reg (42 48 60)")).toBe(0);
+    expect(openingTakes(null)).toBe(0);
   });
 });

@@ -34,10 +34,13 @@ export interface Slot {
 
 const TICK = 0.6;
 const POISON_INTERVAL = 5;
-// the tick after 12.0
+// the tick after 12.0, or after 12.6 for an overstock of 2 takes or more
 const SIX_SECOND_DUE = Math.round(12.0 / TICK) + 1;
+const OVERSTOCK_SIX_DUE = SIX_SECOND_DUE + 1;
+const OVERSTOCK_TAKES = 2;
 
-export function codeState(game: Game): CodeState {
+/** Returns the wave's state for a code that takes the first call `takes` times before the Stock-Up. */
+export function codeState(game: Game, takes = 0): CodeState {
   return {
     call: game.callStarts.length - 1,
     callStarts: game.callStarts,
@@ -48,19 +51,20 @@ export function codeState(game: Game): CodeState {
       { length: game.healers.counts.total },
       (_, i) => game.healers.living(i + 1)?.naturalDeathTick(game.ticks) ?? null,
     ),
-    poisonedLate: Array.from({ length: game.healers.counts.total }, (_, i) => poisonedLate(game, i + 1)),
+    poisonedLate: Array.from({ length: game.healers.counts.total }, (_, i) => poisonedLate(game, i + 1, takes)),
     foods: game.healers.foods,
   };
 }
 
 // A first food within 5 ticks of the spawn keeps the spawn's poison timer. A later one starts it over, which costs ticks.
-// The 6s is fed while the healer stocks, so it's late only after 12.0 (user).
-function poisonedLate(game: Game, id: number): boolean {
+// The 6s is fed while the healer stocks, so it's late only after 12.0, or after 12.6 with 2 takes or more (user).
+function poisonedLate(game: Game, id: number, takes: number): boolean {
   const healer = game.healers.living(id);
   if (healer === undefined) {
     return false;
   }
-  const due = id === 1 ? SIX_SECOND_DUE : healer.spawnedOn + POISON_INTERVAL;
+  const sixDue = takes >= OVERSTOCK_TAKES ? OVERSTOCK_SIX_DUE : SIX_SECOND_DUE;
+  const due = id === 1 ? sixDue : healer.spawnedOn + POISON_INTERVAL;
   const first = game.healers.foods.find((food) => food.healer === id);
   return (first?.tick ?? game.ticks) >= due;
 }

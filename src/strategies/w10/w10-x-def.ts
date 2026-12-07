@@ -1,13 +1,22 @@
 import { defenderScript, tile } from "ba-sim";
-import { hideFromHealerSpawn, lureHealerSpawn, stackInLoop } from "ba-sim/strats";
-import { NORTH_WEST_OF_TRAP, SOUTH_EAST_OF_TRAP, WEST_CANNON } from "ba-sim/tiles";
+import {
+  hideFromHealerSpawn,
+  killLeftoverRunners,
+  lureHealerSpawn,
+  shootDuringStall,
+  stackInLoop,
+} from "ba-sim/strats";
+import { NORTH_WEST_OF_TRAP, SOUTH_EAST_OF_TRAP, WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 
 const TRAP_FOOD = 5;
+const LAST_LATE_LURE = 66.0;
+// the logs nearer the trap on wave 10
+const TEN_LOGS = tile(30, 46);
 
 /**
  * The W10 X strat, for when the healer double overstocks. It stacks the runners like the reg strat, but
  * leaves the loop early so the stack dies together at 49.8 on food south-east of the trap. The defender hides from
- * the 12s, 42s and 48s healers and lures the 54s healer to the west cannon.
+ * the 12s, 42s and 48s healers and lures the 54s healer to the west cannon, then shoots during the main's stall.
  */
 export default defenderScript({
   id: "w10-x-def",
@@ -23,7 +32,7 @@ export default defenderScript({
     yield* stackInLoop(d, tile(37, 43));
     yield* d.dropOnArrival(1, tile(38, 41));
     yield* d.waitUntil(() => d.ticksToArrive() === 0);
-    yield* d.walkTo(tile(38, 35));
+    yield* d.walkTo(tile(38, 33));
     yield* d.waitUntilTime(37.8);
     yield* d.startWalking(NORTH_WEST_OF_TRAP);
     yield* d.dropOnArrival(1, SOUTH_EAST_OF_TRAP);
@@ -35,6 +44,15 @@ export default defenderScript({
     yield* d.waitUntilTime(49.8);
     yield* d.walkTo(tile(renderEdge.x - 1, renderEdge.y + 1));
     yield* lureHealerSpawn(d, 54.0);
+    // a reserve missing at 42, 48 or 54 comes at 60.0, which the defender lures from here too
+    if (d.game.healersOut < d.game.healersTotal) {
+      yield* lureHealerSpawn(d, 60.0);
+      yield* d.waitUntil(() => d.game.healersOut === d.game.healersTotal || d.time >= LAST_LATE_LURE);
+    }
+    // a runner that left the stack still has to die
+    yield* killLeftoverRunners(d, TEN_LOGS);
     yield* d.walkTo(WEST_CANNON);
+    yield* d.send(d.clicks.openLauncher(WEST_LAUNCHER));
+    yield* shootDuringStall(d, WEST_LAUNCHER);
   },
 });

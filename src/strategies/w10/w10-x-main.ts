@@ -1,0 +1,85 @@
+import { teammateScript, TICK, tile, type PlayerApi } from "ba-sim";
+import {
+  chatCalls,
+  darkBowLast,
+  fightWestThenDarkBow,
+  guaranteedInterface,
+  holdWaveEndCheck,
+  stopWhen,
+  TEN_RUN_UP,
+  type WestFight,
+} from "ba-sim/strats";
+
+const FIGHT: WestFight = {
+  kind: "fighter",
+  home: tile(16, 45),
+  specs: [30.0, 36.0],
+  lastSpawn: 42.0,
+  // in the healer spawn's sight, where the 42s picks the main (recording)
+  darkBowTile: tile(24, 39),
+  leaveForDarkBow: 36.6,
+  latestLeave: 37.8,
+  tagBeforeDarkBow: true,
+  runUp: TEN_RUN_UP,
+};
+const IN_SIGHT_BY = 40.8;
+// in the spawn's sight beside the cannon, where the 42s follows the main (recording)
+const LURE_TILE = tile(24, 32);
+// on the cannon's ramp, where the 42s and 48s settle beside the healer player (recording)
+const AT_THE_CANNON = tile(21, 32);
+const TO_THE_CANNON = 48.0;
+// the woodcutting cape's stall from 56.4 holds the call and the reds to 69.0 (user)
+const CAPE = "woodcutting-cape";
+const CAPE_CLICK = 56.4;
+const GOAL = 69;
+// the cooking cape clicked at 56.4 holds to 72.0, or on a spawn at 60.0 aims for 75.0 (user)
+const LATE_CAPE = "cooking-cape";
+const LATE_CAPE_END = 72;
+const LATE_CAPE_CLICK = 60.0;
+
+/**
+ * Wave 10 X. Runs up the west side and fights fighters out of the healers' sight, claw speccing the 30s and 36s. Tags
+ * the 42s fighter and dark bows it in the spawn's sight, then brings the 42s and 48s to the cannon. Emotes the
+ * woodcutting cape at 56.4 for a 69.0 end, or cooking for the healer player's "72+", with the guaranteed interface for a
+ * later call. With a spawn still to come at 60.0, it capes cooking on 60.0 instead (user).
+ */
+export default teammateScript({
+  id: "w10-x-main",
+  name: "W10 X main",
+  role: "attacker",
+  waves: [10],
+  *run(m) {
+    m.keepCalling();
+    // the 42s picks from the players its spawn sees, so the main steps into sight for it whatever it's fighting
+    const outOfSight = () => m.time >= IN_SIGHT_BY && !m.game.healerSpawnCanSee(m.me.position);
+    if (yield* stopWhen(outOfSight, fightWestThenDarkBow(m, FIGHT))) {
+      yield* m.walkTo(FIGHT.darkBowTile);
+      yield* darkBowLast(m, "fighter", FIGHT.lastSpawn, { tag: true });
+    }
+    yield* m.send(...m.clicks.wield(CAPE), m.clicks.walk(LURE_TILE));
+    yield* m.waitUntilTime(TO_THE_CANNON);
+    yield* m.walkTo(AT_THE_CANNON);
+    // a spawn missing at 42, 48 or 54 means the last comes at 60.0, which a stall over the check would hold back (user)
+    yield* m.waitUntilTime(CAPE_CLICK - TICK);
+    if (m.game.healersOut < m.game.healersTotal) {
+      yield* m.send(...m.clicks.wield(LATE_CAPE));
+      yield* m.waitUntilTime(LATE_CAPE_CLICK);
+      m.note("caped at 60.0 for a 60 spawn");
+      yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
+    } else {
+      // a later end called by the healer player, e.g. after a late restock, takes the longer cooking cape (user)
+      const called = calledEnd(m);
+      if (called > GOAL) {
+        yield* m.send(...m.clicks.wield(LATE_CAPE));
+      }
+      yield* m.waitUntilTime(CAPE_CLICK);
+      yield* m.send(...(called > LATE_CAPE_END ? guaranteedInterface(m) : []), m.clicks.capeEmote());
+    }
+    yield* holdWaveEndCheck(m);
+  },
+});
+
+// the latest end the healer player called, e.g. 72 for "72+", or the goal
+function calledEnd(m: PlayerApi): number {
+  return Math.max(GOAL, ...chatCalls(m, /^\d+\+$/).map(({ text }) => Number(text.slice(0, -1))));
+}

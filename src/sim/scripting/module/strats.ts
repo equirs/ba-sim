@@ -63,3 +63,4 @@ export * from "./strats/w8-x/x-healer-restock";
 export * from "./strats/attacker/west-fight";
 export * from "./strats/healer/late-healers";
 export * from "./strats/defender/leftovers";
+export * from "./strats/w10-x/x-healer-spam";

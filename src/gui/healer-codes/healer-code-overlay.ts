@@ -9,7 +9,7 @@ import { BORDER, CORNER, drawPanel, LINE_HEIGHT, MIN_WIDTH } from "../overlays/o
 import { codeState, type CodeStatus } from "./code-status";
 import { codeStatuses } from "./code-statuses";
 import { playedCode, type SwapState } from "./code-swaps";
-import { parseCode, type CodeRow } from "./code-text";
+import { openingTakes, parseCode, type CodeRow } from "./code-text";
 
 /** What picks the code the overlay shows. */
 export interface HealerCodeOptions {
@@ -64,7 +64,11 @@ export function drawHealerCode(
   const played = script === undefined ? null : playedCode(script, swapState(game, player), player);
   const { header, rows } = parseCode(typed !== "" ? typed : played!.text);
   const { plain12 } = assets.fonts;
-  const lines = panelLines(rows, assets.fonts, codeStatuses(rows, codeState(game), played ?? undefined));
+  const lines = panelLines(
+    rows,
+    assets.fonts,
+    codeStatuses(rows, codeState(game, openingTakes(header)), played ?? undefined),
+  );
   const columns = columnWidths(lines);
   const width = Math.max(
     MIN_WIDTH,

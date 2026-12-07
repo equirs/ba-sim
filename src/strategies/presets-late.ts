@@ -1,8 +1,4 @@
 import type { Preset } from "../sim/scripting/preset";
-import callerAttacker from "./shared/caller-attacker";
-import callerCollector from "./shared/caller-collector";
-import callerHealer from "./shared/caller-healer";
-import standInAttacker from "./shared/stand-in-attacker";
 import waveSixFiftySeven from "./w6/w6-57s-def";
 import fiftySevenCollector from "./w6/w6-57s-coll";
 import fiftySevenHealer from "./w6/w6-57s-healer";
@@ -43,7 +39,11 @@ import xEightColl from "./w8/w8-x-coll";
 import xEightDef from "./w8/w8-x-def";
 import xEightHealer from "./w8/w8-x-healer";
 import xEightMain from "./w8/w8-x-main";
-import tordontDoubleTen from "./w10/w10-x-def";
+import xTenTwo from "./w10/w10-x-2a";
+import xTenColl from "./w10/w10-x-coll";
+import xTenDef from "./w10/w10-x-def";
+import xTenHealer from "./w10/w10-x-healer";
+import xTenMain from "./w10/w10-x-main";
 import tordontRegTen from "./w10/w10-reg-def";
 import tordontRegCollector from "./w10/w10-reg-coll";
 import tordontRegHealer from "./w10/w10-reg-healer";
@@ -165,11 +165,11 @@ export const LATE_PRESETS: readonly Preset[] = [
     wave: 10,
     scrollOrder: "AAHCD",
     seats: {
-      "main attacker": { script: callerAttacker },
-      "2nd attacker": { script: standInAttacker },
-      healer: { script: callerHealer },
-      collector: { script: callerCollector },
-      defender: { script: tordontDoubleTen },
+      "main attacker": { script: xTenMain },
+      "2nd attacker": { script: xTenTwo },
+      healer: { script: xTenHealer },
+      collector: { script: xTenColl },
+      defender: { script: xTenDef },
     },
   },
 ];

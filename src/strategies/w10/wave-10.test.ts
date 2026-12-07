@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { waveSeconds } from "../../sim/wave/schedule";
+import { waveSeconds, waveTick } from "../../sim/wave/schedule";
+import { presetWave } from "../../sim/scripting/preset";
+import { preset } from "../catalog";
 import { play, sweep } from "../../sim/scripting/sweep";
 import { scriptOf } from "../../sim/scripting/script-info";
 import tordontDoubleTen from "./w10-x-def";
@@ -47,5 +49,32 @@ describe("W10 X", () => {
 
   it("hides from the 12s, 42s and 48s healers and lures the 54s healer", () => {
     expect(results.flatMap((result) => result.notes)).toEqual([]);
+  });
+});
+
+describe("W10 X preset", () => {
+  const options = { ...presetWave(preset("X", 10)), depth: 1, attackersPotted: true };
+
+  it("ends on 69.0 on the recorded seed", () => {
+    const { waveEndTick } = play({ ...options, seed: 1796674515302 }, "ws s s s w w".split(" "));
+    expect(waveEndTick).toBe(waveTick(69.0));
+  });
+
+  it("has the main cape on 60.0 when the last reserve spawns then", () => {
+    const { notes, waveEndTick } = play({ ...options, seed: 27 }, []);
+    expect(notes.map(({ label }) => label)).toContain("caped at 60.0 for a 60 spawn");
+    expect(waveEndTick).toBe(waveTick(76.8));
+  });
+
+  it("has the main cape cooking for the healer player's 72+ after a late restock", () => {
+    let called = false;
+    let stall: string | null = null;
+    const { waveEndTick } = play({ ...options, seed: 20 }, [], (game) => {
+      called ||= game.messages.some(({ text }) => text === "72+");
+      stall = game.scrollerStall;
+    });
+    expect(called).toBe(true);
+    expect(stall).toBe("cooking-cape");
+    expect(waveEndTick).toBe(waveTick(72.0));
   });
 });

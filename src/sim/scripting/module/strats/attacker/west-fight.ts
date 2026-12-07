@@ -1,6 +1,5 @@
 import type { CombatKind, CombatNpcView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
-import { RUN_UP_WEST_START } from "../../tiles";
-import { runUpWest } from "../moving/run-up";
+import { RUN_UP_WEST, runUpWest, type RunUp } from "../moving/run-up";
 import { takeArrows } from "./attacking";
 import { combatCleared } from "../penance/combat-npcs";
 import { fightCombatNpcs } from "./fight-loop";
@@ -26,6 +25,8 @@ export interface WestStart {
   /** The spawn times of the npcs the attacker claw specs. */
   readonly specs: readonly number[];
   readonly tagFresh?: (npc: CombatNpcView) => boolean;
+  /** The run-up from wave 2 on by default. */
+  readonly runUp?: RunUp;
 }
 
 /** An attacker's fight on waves 7 and 8, from the west side in the first call to the dark bow on the last spawn. */
@@ -121,8 +122,9 @@ export function* fightWest(
   // Only what's in bow range during the first call, walking on toward home between attacks, so the attacker gets west
   // soon and keeps hitting (user). Combat npcs left alone would wander the arena.
   if (!resumed) {
-    yield* takeArrows(a, RUN_UP_WEST_START);
-    yield* runUpWest(a, home);
+    const runUp = fight.runUp ?? RUN_UP_WEST;
+    yield* takeArrows(a, runUp.start);
+    yield* runUpWest(a, home, runUp);
     yield* fightCombatNpcs(a, { ...plan, chase: false, kiteTo: home, done: () => a.time >= FIRST_CALL_END });
   }
   yield* fightCombatNpcs(a, { ...plan, done });
