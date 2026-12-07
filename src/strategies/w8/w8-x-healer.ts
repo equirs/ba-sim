@@ -6,6 +6,7 @@ import {
   tile,
   waveTick,
   type HealerApi,
+  type HealerView,
   type PoisonFood,
   type ScriptSteps,
 } from "ba-sim";
@@ -37,6 +38,7 @@ import {
   toTheDispenserAround,
   type PoisonTracker,
   type ReserveGoal,
+  deathAfter,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
@@ -81,8 +83,6 @@ const RP_ON_THE_WAY_BY = 41.4;
 const OUT_OF_SPAWN_SIGHT = tile(42, 29);
 const BACK_BY = 55.8;
 const FIFTY_FOUR_TARGETS = 54.6;
-const FIFTY_FOUR_REACH = 3;
-const BY_THE_CANNON_Y = 38;
 // The last foods after the restock, in the stalled second call. The one north of the cannon in the reds gets a tag,
 // the other the code's foods (user).
 const THIRTY_SIX_FOODS = 5;
@@ -266,13 +266,14 @@ function* backFromRestock(h: HealerApi): ScriptSteps<number[]> {
   return wandering;
 }
 
-// feeds the wanderers that followed the player some of their foods by the dispenser, before heading back for the 54s
+// Feeds the wanderers that followed the player some of their foods by the dispenser, then heads back for the 54s. The
+// player sees each rp through, since one left to spray it wanders off unfed (user).
 function* feedFollowersNow(h: HealerApi, wandering: readonly number[]): ScriptSteps {
   for (const id of wandering) {
     const healer = livingHealer(h, id);
     if (healer !== undefined && follows(h, healer)) {
       const foods = Math.min(WANDERER_FOODS_NOW, codedFoods(h, id, MOST_LATE_FOODS, LATE_END));
-      yield* feedUpTo(h, id, foods, { deadline: LEAVE_WANDERER });
+      yield* feedUpTo(h, id, foods);
     }
   }
 }
@@ -312,8 +313,8 @@ function* feedLastFoods(h: HealerApi, wandering: readonly number[], restocked: P
   }
   const codedBy = foodsEaten(h, coded) + foods;
   const taggedBy = new Map(tags.map((id) => [id, foodsEaten(h, id) + TAG]));
-  // the 54s's spam starts as it comes in, and the others get the rest after it (recording)
-  const comes = () => fiftyFourComes(h);
+  // the 54s's spam starts once it settles, and the others get the rest after it (user)
+  const comes = () => fiftyFourSettled(h);
   // an attacker bringing the coded healer to the cannon keeps it from the player until then (user)
   if (!comingToTheCannon(h, coded)) {
     yield* stopWhen(comes, feedUpTo(h, coded, foods));
@@ -341,8 +342,9 @@ interface Spam {
   readonly food: () => PoisonFood;
 }
 
-// Spams the 54s, breaking off for the coded healer's foods as an attacker brings it in reach (user)
+// Spams the 54s once it settles, breaking off for the coded healer's foods as an attacker brings it in reach (user)
 function* spamFiftyFour(h: HealerApi, { coded, codedBy, goal, food }: Spam): ScriptSteps {
+  yield* feedRpsUntilSettled(h, goal, food);
   const call = yield* h.hearCall();
   const spamBy = foodsEaten(h, FIFTY_FOUR) + codedFoods(h, FIFTY_FOUR, h.me.count(call), goal);
   const codedComes = () => {
@@ -350,7 +352,7 @@ function* spamFiftyFour(h: HealerApi, { coded, codedBy, goal, food }: Spam): Scr
     return (
       healer !== undefined &&
       foodsEaten(h, coded) < codedBy &&
-      luredOntoRole(h, healer, "attacker") &&
+      broughtByAttacker(h, healer) &&
       chebyshev(healer.position, h.me.position) <= RP_REACH
     );
   };
@@ -362,16 +364,39 @@ function* spamFiftyFour(h: HealerApi, { coded, codedBy, goal, food }: Spam): Scr
 // whether an attacker lures the healer, out of the player's reach, as it heads for the cannon
 function comingToTheCannon(h: HealerApi, id: number): boolean {
   const healer = livingHealer(h, id);
-  return (
-    healer !== undefined && luredOntoRole(h, healer, "attacker") && chebyshev(healer.position, h.me.position) > RP_REACH
-  );
+  return healer !== undefined && broughtByAttacker(h, healer) && chebyshev(healer.position, h.me.position) > RP_REACH;
 }
 
-// whether the 54s comes within reach of the player, or down by the cannon after the main
-function fiftyFourComes(h: HealerApi): boolean {
+// The attackers share the launcher's tile with the shooters, so the 2nd attacker's "rp me" tells its lure apart
+function broughtByAttacker(h: HealerApi, healer: HealerView): boolean {
+  return rpCalledBy(h, "attacker") && luredOntoRole(h, healer, "attacker");
+}
+
+// Feeds the rps by the player, one food at a time to the one poison kills last, while the 54s paths to its lure spot
+// (user). The 54s and rps poison kills by the goal are left out.
+function* feedRpsUntilSettled(h: HealerApi, goal: number, food: () => PoisonFood): ScriptSteps {
+  const gone = () => h.game.healersOut >= FIFTY_FOUR && livingHealer(h, FIFTY_FOUR) === undefined;
+  const settled = () => fiftyFourSettled(h) || gone();
+  const deaths = (healer: HealerView) => deathAfter(healer, 0, h.game.tick);
+  while (!settled()) {
+    const [rp] = h.game.healers
+      .filter((healer) => !healer.dying && healer.id !== FIFTY_FOUR && deaths(healer) > goal)
+      .filter((healer) => chebyshev(healer.position, h.me.position) <= RP_REACH)
+      .sort((a, b) => deaths(b) - deaths(a));
+    const tick = h.game.tick;
+    if (rp !== undefined) {
+      yield* stopWhen(settled, feedUpTo(h, rp.id, 1, { food }));
+    }
+    // e.g. none of the food left ends the feed at once
+    if (h.game.tick === tick) {
+      yield* h.wait();
+    }
+  }
+}
+
+// Whether the 54s has settled on its lure spot (its next step is blocked) or sprayed its target. The player feeds the rps
+// while it paths there (user).
+function fiftyFourSettled(h: HealerApi): boolean {
   const healer = livingHealer(h, FIFTY_FOUR);
-  return (
-    healer !== undefined &&
-    (chebyshev(healer.position, h.me.position) <= FIFTY_FOUR_REACH || healer.position.y <= BY_THE_CANNON_Y)
-  );
+  return healer !== undefined && (sameTile(healer.nextPosition, healer.position) || healer.sprayed !== null);
 }

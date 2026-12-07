@@ -1,13 +1,15 @@
-import { teammateScript, TICK, tile, waveTick, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { teammateScript, TICK, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
+  clickLandsInStall,
   convertToRed,
   hearEgg,
   loadReds,
   redMayHit,
+  redStep,
   runUpWest,
   shootDuringStall,
-  shootRpsEarly,
   takeWestEggs,
+  type RedPlan,
 } from "ba-sim/strats";
 import { AT_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
@@ -37,7 +39,13 @@ const LOADED_BY = 54.0;
 const SIX = 1;
 // a red landing after the 48.0 spawn check can't bring the 54s out early
 const SIX_SAFE_FROM = 47.4;
-const GOAL_END = waveTick(69.0);
+const THIRTY = 5;
+const THIRTY_SIX = 6;
+const FIFTY_FOUR = 7;
+// The main's cape stall keeps the hopper's last red from running out, so the reds past it are spare before the cape.
+// They go at the 30s or 36s (user).
+const KEPT_FOR_STALL = 1;
+const SPARE_AT = [THIRTY, THIRTY_SIX];
 
 /**
  * Wave 8 X. Runs up the west side with the attackers and takes the first call's eggs by the rangers. On reds, it lures the
@@ -59,10 +67,7 @@ export default teammateScript({
     } else {
       yield* lureFromTheEast(c, first === "blue-egg");
     }
-    yield* shootRpsEarly(c, EAST_LAUNCHER, GOAL_END, {
-      until: Infinity,
-      hold: () => c.time < SIX_SAFE_FROM && redMayHit(c, EAST_LAUNCHER, SIX),
-    });
+    yield* shootSpareReds(c);
     yield* shootDuringStall(c, EAST_LAUNCHER);
   },
 });
@@ -116,4 +121,13 @@ function* convertOnce(c: PlayerApi): ScriptSteps {
   const blue = c.me.count("blue-egg");
   yield* c.send(c.clicks.convertEggs());
   yield* c.waitUntil(() => c.me.count("blue-egg") < blue || blue === 0);
+}
+
+// fires the spare reds before the main's cape stall, as the launcher would hit the 30s or 36s
+function* shootSpareReds(c: PlayerApi): ScriptSteps {
+  const plan: RedPlan = { savedFor: FIFTY_FOUR, saved: KEPT_FOR_STALL, spareAt: SPARE_AT, cue: () => false };
+  const sixMayBeHit = () => c.time < SIX_SAFE_FROM && redMayHit(c, EAST_LAUNCHER, SIX);
+  while (!clickLandsInStall(c) && c.game.eggsLoaded("red") > KEPT_FOR_STALL) {
+    yield* sixMayBeHit() ? c.wait() : redStep(c, EAST_LAUNCHER, plan);
+  }
 }

@@ -1,4 +1,4 @@
-import type { Command, PlayerApi, Role, RunnerView, ScriptSteps } from "../../core/api";
+import type { Command, HealerView, PlayerApi, Role, RunnerView, ScriptSteps } from "../../core/api";
 import { deathTick, poisonEstimate, regenOn } from "./poison";
 import { TICK } from "../../core/time";
 import { lastChat } from "../calls/chat-calls";
@@ -64,11 +64,36 @@ function healersDieWithin(m: PlayerApi, ticks: number, drops: ReadonlyMap<number
   const last = m.game.tick + ticks;
   return m.game.healers
     .filter((healer) => !healer.dying)
-    .every((healer) => {
-      const poisoned = healer.poisonDamage > 0 && healer.nextPoisonHit <= last;
-      const trend = ticks * (drops.get(healer.id) ?? 0);
-      return healer.hitpoints - (poisoned ? healer.poisonDamage : 0) - eggDamage(healer.eggHits, last) - trend <= 0;
-    });
+    .every((healer) => countsDeadOn(healer, healer.hitpoints - ticks * (drops.get(healer.id) ?? 0)) <= last);
+}
+
+/**
+ * Returns the tick the healer counts as dead from its eggs in flight and its next poison hit, or Infinity. Eggs land
+ * before the healer's turn, so an egg kill counts a tick later, unless another egg or the healer's own poison hits it
+ * for 0 that tick (overkill). A poison kill counts at once.
+ */
+function countsDeadOn(healer: HealerView, hitpoints: number): number {
+  if (hitpoints <= 0) {
+    return 0;
+  }
+  const poisonOn = healer.poisonDamage > 0 ? healer.nextPoisonHit : null;
+  const lands = healer.eggHits.map(({ landsOn }) => landsOn);
+  const ticks = [...new Set(poisonOn === null ? lands : [...lands, poisonOn])].sort((a, b) => a - b);
+  let left = hitpoints;
+  for (const tick of ticks) {
+    const landing = healer.eggHits.filter(({ landsOn }) => landsOn === tick);
+    for (const [i, { damage }] of landing.entries()) {
+      left -= damage;
+      if (left <= 0) {
+        return i < landing.length - 1 || tick === poisonOn ? tick : tick + 1;
+      }
+    }
+    left -= tick === poisonOn ? healer.poisonDamage : 0;
+    if (left <= 0) {
+      return tick;
+    }
+  }
+  return Infinity;
 }
 
 /** Returns whether the runners left are all dead, or go down within the ticks from food or the eggs flying at them. */

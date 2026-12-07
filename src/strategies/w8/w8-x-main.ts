@@ -1,4 +1,4 @@
-import { sameTile, teammateScript, TICK, tile, type PlayerApi } from "ba-sim";
+import { teammateScript, TICK, tile, waveTick, type PlayerApi } from "ba-sim";
 import {
   chatCalls,
   fightWestThenDarkBow,
@@ -30,7 +30,7 @@ const WEST_SIDE = tile(20, 29);
 const OUT_OF_SIGHT = tile(41, 30);
 // in the 54s spawn's sight, reached on 54.0 (user)
 const FIFTY_FOUR_WAIT = tile(43, 30);
-const STEP_TO_WAIT = 52.8;
+const FIFTY_FOUR_ON = 54.0;
 const FIFTY_FOUR = 7;
 // a step south-west once the 54s spawns (user)
 const STALL_TILE = tile(42, 29);
@@ -60,19 +60,18 @@ export default teammateScript({
     yield* m.walkTo(WEST_SIDE);
     yield* m.send(m.clicks.walk(OUT_OF_SIGHT));
     yield* m.send(...m.clicks.wield(CAPE), ...m.clicks.again());
-    // the cooking cape goes on as soon as the wave looks late, before the step into the spawn's sight
+    // the cooking cape goes on as soon as the wave looks late. The step lands on the 54s spawn's sight tile as it spawns,
+    // also from further off when the main runs late
     const toWear = () => lateEnd(m) && !m.me.wears(LATE_CAPE);
-    yield* m.waitUntil(() => sameTile(m.me.position, OUT_OF_SIGHT) || toWear(), Infinity);
-    if (toWear()) {
+    const stepNow = () => m.tick + m.previewLandings(m.clicks.walk(FIFTY_FOUR_WAIT)).length >= waveTick(FIFTY_FOUR_ON);
+    yield* m.waitUntil(() => toWear() || stepNow(), Infinity);
+    if (toWear() && !stepNow()) {
       yield* m.send(...m.clicks.wield(LATE_CAPE), ...m.clicks.again());
+      yield* m.waitUntil(stepNow, Infinity);
     }
-    yield* m.walkTo(OUT_OF_SIGHT);
-    yield* m.waitUntil(() => toWear() || m.time >= STEP_TO_WAIT - TICK / 2, Infinity);
-    if (toWear()) {
-      yield* m.send(...m.clicks.wield(LATE_CAPE));
-    }
-    yield* m.waitUntilTime(STEP_TO_WAIT);
-    yield* m.walkTo(FIFTY_FOUR_WAIT);
+    // a wield with the step keeps the step's tick
+    yield* m.send(...(toWear() ? m.clicks.wield(LATE_CAPE) : []), m.clicks.walk(FIFTY_FOUR_WAIT));
+    yield* m.waitUntilOn(FIFTY_FOUR_WAIT);
     const spawned = () => m.game.healer(FIFTY_FOUR) !== undefined || m.time >= LATEST_CAPE - TICK / 2;
     yield* m.waitUntil(() => spawned() || toWear(), Infinity);
     if (toWear() && !spawned()) {

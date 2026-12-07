@@ -19,11 +19,11 @@ import {
   follows,
   lastPenanceLeft,
   livingSpawnedFrom,
-  readyLoadout,
   rpHealerOn,
   RP_ME,
   shootDuringStall,
   stopWhen,
+  switchTo,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 
@@ -32,11 +32,9 @@ const FIGHT = { kind: "ranger", home: tile(16, 45), specs: [42.0] } as const;
 const LAST_SPAWN = 48.0;
 const BESIDE_RANGER_SPAWN = tile(19, 45);
 const TO_LAST_SPEC = 45.6;
-// the latest the straight walk leaves to be out of the 54s spawn's sight on 54.0 (recording: 48.6)
-const LEAVE_STRAIGHT_BY = 48.6;
-// west of the healer spawn's sight (x >= 27 for y >= 30), then along the south
-const AROUND_THE_SIGHT = [tile(26, 31), tile(36, 29)];
-const FIFTY_FOUR = 7;
+// On the way to the cannon, where the 54s spawn can't see the player. The cleanup starts there, since a stop for a
+// shot before it leaves the player in the 54s's sight when it picks a target (user).
+const SAFE_FROM_SPAWN = tile(37, 30);
 // south of the launcher, where the shooters stand
 const AT_LAUNCHER = tile(40, 33);
 // a healer following the player this far behind can't reach it to spray while it stops for a shot
@@ -46,8 +44,8 @@ const RP_BY = waveTick(69.0);
 
 /**
  * Wave 8 X. Takes arrows and runs up the west side, killing rangers and helping with fighters, out of the healers' sight
- * in the first call. Claw specs the 42s ranger, and the 48s as it spawns, then bows what's left (the dark bow on the last
- * one), goes straight to the cannon and shoots reds during the main's cape stall (user).
+ * in the first call. Claw specs the 42s ranger, and the 48s as it spawns, then goes straight to the cannon, bows what's
+ * left in range (the dark bow on the last one) and shoots reds during the main's cape stall (user).
  */
 export default teammateScript({
   id: "w8-x-2a",
@@ -58,11 +56,17 @@ export default teammateScript({
     a.keepCalling();
     yield* fightWest(a, FIGHT, { done: () => a.time >= TO_LAST_SPEC - TICK / 2 });
     yield* specLastRanger(a);
-    yield* toTheCannon(a);
+    // straight on the tick after the spec, to be in the cannon's blind spot when the 54s spawns (recording)
+    yield* walkShooting(a, SAFE_FROM_SPAWN, { shoot: false });
     // fighters and rangers left in range hold the wave end, so they go before the reds
     yield* shootInRange(a);
+    yield* walkShooting(a, AT_LAUNCHER, { shoot: true });
+    yield* shootInRange(a);
     yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
-    yield* shootDuringStall(a, EAST_LAUNCHER);
+    // fighters and rangers that come in range go before the reds too
+    while (yield* stopWhen(() => inRange(a) !== undefined, shootDuringStall(a, EAST_LAUNCHER))) {
+      yield* shootInRange(a);
+    }
     // whatever is left gets chased down, or the wave can't end
     yield* fightCombatNpcs(a, { loadout: () => bowNow(a), done: () => combatCleared(a) });
   },
@@ -76,10 +80,8 @@ function bowNow(a: PlayerApi): "bow" | "dark-bow" {
 // Waits a tile east of the ranger spawn with the claws on and the spec bar lit, and specs the 48s ranger as it spawns
 // (user)
 function* specLastRanger(a: PlayerApi): ScriptSteps {
-  yield* a.send(a.clicks.walk(BESIDE_RANGER_SPAWN));
-  yield* readyLoadout(a, "claws");
-  yield* a.walkTo(BESIDE_RANGER_SPAWN);
-  yield* a.send(a.clicks.toggleSpec());
+  yield* a.send(a.clicks.walk(BESIDE_RANGER_SPAWN), ...switchTo(a, "claws"), a.clicks.toggleSpec());
+  yield* a.waitUntilOn(BESIDE_RANGER_SPAWN);
   const last = () => livingSpawnedFrom(a, "ranger", LAST_SPAWN);
   yield* a.waitUntil(() => last() !== undefined || a.time > LAST_SPAWN + TICK, Infinity);
   const ranger = last();
@@ -90,42 +92,30 @@ function* specLastRanger(a: PlayerApi): ScriptSteps {
   }
 }
 
-/**
- * Bows the fighters and rangers left (the dark bow on the last one), then walks straight to the launcher (recording). A
- * healer that follows the player is an rp to keep, so the player leaves the cleanup at once and brings it to the cannon,
- * shooting leftovers on the way when it can (user). One that leaves too late to be past the 54s spawn's sight on 54.0
- * goes around west of it, then along the south.
- */
-function* toTheCannon(a: PlayerApi): ScriptSteps {
-  const lured = () => followers(a).length > 0;
-  yield* stopWhen(lured, fightCombatNpcs(a, { loadout: () => bowNow(a), done: () => combatCleared(a) }));
-  const route = a.time > LEAVE_STRAIGHT_BY + TICK / 2 && a.game.healersOut < FIFTY_FOUR ? AROUND_THE_SIGHT : [];
-  for (const at of [...route, AT_LAUNCHER]) {
-    yield* walkShooting(a, at);
-  }
-}
-
 function followers(a: PlayerApi) {
   return a.game.healers.filter((healer) => !healer.dying && follows(a, healer));
 }
 
 /**
- * Walks to the tile, stopping to shoot a fighter or ranger in range whenever the bow is ready and every healer following
- * the player is far enough behind not to spray it, which would lose the lure (user). Calls "rp me" once for an rp healer.
+ * Walks to the tile with the bow for what's left wielded, stopping to shoot a fighter or ranger in range when shots are
+ * on, the bow is ready and every healer following the player is far enough behind not to spray it, which would lose the
+ * lure (user). Calls "rp me" once for an rp healer.
  */
-function* walkShooting(a: PlayerApi, to: Tile): ScriptSteps {
+function* walkShooting(a: PlayerApi, to: Tile, { shoot }: { shoot: boolean }): ScriptSteps {
   while (!sameTile(a.me.position, to)) {
     if (rpHealerOn(a, RP_BY) !== undefined && !called(a)) {
       a.chat(RP_ME);
     }
     const target = inRange(a);
     const clear = followers(a).every((healer) => chebyshev(healer.position, a.me.position) > CLEAR_OF_FOLLOWER);
-    if (target !== undefined && clear && a.me.attackReadyOn <= a.tick + 1) {
+    if (shoot && target !== undefined && clear && a.me.attackReadyOn <= a.tick + 1) {
       yield* attackOnce(a, target, { loadout: bowNow(a) });
-    } else {
-      const heading = a.me.destination !== null && sameTile(a.me.destination, to);
-      yield* heading ? a.wait() : a.send(a.clicks.walk(to));
+      continue;
     }
+    // a wield keeps the path
+    const gear = switchTo(a, bowNow(a));
+    const heading = a.me.destination !== null && sameTile(a.me.destination, to);
+    yield* heading ? a.send(...gear) : a.send(...gear, a.clicks.walk(to));
   }
 }
 
