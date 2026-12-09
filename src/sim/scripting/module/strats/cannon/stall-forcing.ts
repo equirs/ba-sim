@@ -43,6 +43,8 @@ export interface StallGuess {
    * egg count, so each shooter fires again as its last egg lands, while any reds are loaded.
    */
   readonly reds?: { readonly launcher: Tile; readonly shooters: number };
+  /** The healers the guess counts, e.g. leaving out the ones the healer player feeds, whose calls tell their end. */
+  readonly counts?: (healer: HealerView) => boolean;
 }
 
 /**
@@ -63,7 +65,7 @@ export function outlastsStall(m: PlayerApi, ticks: number, guess: StallGuess = {
   const within = ticks + 1;
   const runnersDieWithin = guess.runnersDieWithin ?? dyingRunnersDieWithin;
   // a poison death on the check's tick still ends the wave then, but a food kill counts a tick after the death
-  const healerLives = lastHealerDeath(m, ticks, guess.reds) > m.game.tick + within;
+  const healerLives = lastHealerDeath(m, ticks, guess) > m.game.tick + within;
   return healerLives || !runnersDieWithin(m, within - 1) || !combatDiesWithin(m, within);
 }
 
@@ -73,10 +75,10 @@ interface Played {
   readonly launcherDistance: number;
 }
 
-function lastHealerDeath(m: PlayerApi, ticks: number, reds: StallGuess["reds"]): number {
+function lastHealerDeath(m: PlayerApi, ticks: number, { reds, counts = () => true }: StallGuess): number {
   const start = m.game.tick + 1;
   const healers: Played[] = m.game.healers
-    .filter(({ dying }) => !dying)
+    .filter((healer) => !healer.dying && counts(healer))
     .map((view) => ({
       view,
       estimate: poisonEstimate(view),

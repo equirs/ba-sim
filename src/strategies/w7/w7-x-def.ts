@@ -3,10 +3,12 @@ import {
   killLeftoverRunners,
   midStart,
   PICKUP_FOOD_TILE,
+  redsCalledFor,
   shootAtTheCannon,
   shotsAtHealer,
   spareBadFood,
   stopWhen,
+  xSevenCalledCapeClick,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, EAST_TRAP, NORTH_OF_TRAP } from "ba-sim/tiles";
 
@@ -29,6 +31,7 @@ const FORTY_TWO = 5;
 // The latest the defender waits there for the healer player's food on the 42s, so a 48s doesn't see them (user). With no
 // 42 spawn, they stay for the 48s, the code's 5th, so it doesn't lure onto the healer player (user).
 const LEAVE_BEFORE_FORTY_EIGHT = 46.8;
+const FORTY_TWO_FOODS = 3;
 const FORTY_EIGHT = 48.0;
 const SPAWN_CHECKS = 6.0;
 // beside the east launcher, where penance can't reach, so the 42s stays lured onto the defender by the cannon (user)
@@ -74,7 +77,12 @@ export default defenderScript({
     yield* lureFortyTwo(d);
     // a multikill can break the trap with runners still alive
     const stranded = () => d.game.traps.east.charges === 0 && d.game.runners.some(({ dying }) => !dying);
-    yield* stopWhen(stranded, shootAtTheCannon(d, EAST_LAUNCHER, shotsAtHealer(d, EAST_LAUNCHER, FORTY_TWO)));
+    const plan = {
+      ...shotsAtHealer(d, EAST_LAUNCHER, FORTY_TWO),
+      healerShots: redsCalledFor(d, "defender"),
+      stallClick: () => xSevenCalledCapeClick(d),
+    };
+    yield* stopWhen(stranded, shootAtTheCannon(d, EAST_LAUNCHER, plan));
     yield* killLeftoverRunners(d);
   },
 });
@@ -86,12 +94,12 @@ function* pickUpFood(d: DefenderApi, food: Food): ScriptSteps {
   yield* d.take(PICKUP_FOOD_TILE, food);
 }
 
-// stays on the x=43 column until the healer player poisons the 42s at least once (user), then takes it to the cannon
+// Stays on the x=43 column until the healer player poisons the 42s 3 times (user), then takes it to the cannon
 function* lureFortyTwo(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(TOWARD_LURE);
   yield* d.walkTo(LURE);
   const fortyTwo = () => d.game.healer(FORTY_TWO);
-  const done = () => fortyTwo() !== undefined && (fortyTwo()!.foodsEaten > 0 || fortyTwo()!.dying);
+  const done = () => fortyTwo() !== undefined && (fortyTwo()!.foodsEaten >= FORTY_TWO_FOODS || fortyTwo()!.dying);
   // the 5th is out by 42.6 when it spawned at 42.0
   const leave = () =>
     d.time < FORTY_EIGHT - SPAWN_CHECKS || fortyTwo() !== undefined ? LEAVE_BEFORE_FORTY_EIGHT : FORTY_EIGHT;

@@ -1,7 +1,7 @@
 import type { HealerApi, HealerView, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { NORTH_OF_TRAP } from "../../tiles";
-import { feedAroundRunners, feedUpTo } from "./healers";
+import { feedAroundRunners, feedUpTo, feedWithOneClick } from "./healers";
 import { keepOffDefender } from "../moving/phasing";
 import { deathTick, regenOn, type PoisonEstimate, type PoisonTracker } from "../penance/poison";
 import { TICK, waveTick } from "../../core/time";
@@ -46,6 +46,8 @@ export type CodeStep = (
   readonly minimum?: number;
   /** Whether a chase goes straight for the healer, even through a runner's way, e.g. where bumps do little harm. */
   readonly direct?: true;
+  /** Whether a chase clicks the healer once, not each tick (e.g. user's W7 X 3x run-up). */
+  readonly oneClick?: true;
   readonly toHold?: true;
   /** Whether `toHold` skips the walk when the time runs out with the step's healer beside the player, who keeps feeding it. */
   readonly stay?: true;
@@ -109,11 +111,11 @@ function* playStep(h: HealerApi, play: CodePlay, step: CodeStep): ScriptSteps {
       const [waitFirst, chaseLured] = [step.waitFirst === true, step.chaseLured === true];
       const hold = { id: step.healer, until, reach: step.reach ?? 1, follow, alone, meet, waitFirst, chaseLured };
       yield* feedFrom(h, play, hold);
-    } else if (withinReach(h, step.healer, step.reach ?? Infinity)) {
-      const foods = owed(h, play, step.healer);
-      yield* step.direct === true
-        ? feedUpTo(h, step.healer, foods, { deadline: until })
-        : feedAroundRunners(h, step.healer, foods, { deadline: until });
+    } else {
+      yield* untilSeen(h, play, step.healer, until);
+      if (withinReach(h, step.healer, step.reach ?? Infinity)) {
+        yield* chase(h, step, owed(h, play, step.healer));
+      }
     }
   }
   const spot = play.hold();
@@ -133,17 +135,41 @@ function stillFeeding(h: HealerApi, step: CodeStep): boolean {
   );
 }
 
-// The planned foods the healer hasn't eaten, with all of them for one not out yet and none for one that died. One out of
-// view counts as it was last seen.
+// whether the healer is out but the player hasn't seen it yet, e.g. one spawned out of render range
+function unseen(h: HealerApi, play: CodePlay, id: number): boolean {
+  return id <= h.game.healersOut && h.game.healer(id) === undefined && play.tracker.lastSeen(id) === undefined;
+}
+
+// Walks toward the hold tile while the healer is out but not yet seen, which meets one coming from its spawn
+function* untilSeen(h: HealerApi, play: CodePlay, id: number, until: number): ScriptSteps {
+  while (unseen(h, play, id) && h.time < until - TICK / 2) {
+    const spot = play.hold();
+    const heading = sameTile(h.me.destination ?? h.me.position, spot);
+    yield* heading ? h.wait() : h.send(keepOffDefender(h, h.clicks.walk(spot)));
+  }
+}
+
+// The planned foods the healer hasn't eaten, with all of them for one not out yet or not yet seen, and none for one that
+// died. One out of view counts as it was last seen.
 function owed(h: HealerApi, play: CodePlay, id: number): number {
   const healer = h.game.healer(id) ?? play.tracker.lastSeen(id);
   if (healer === undefined) {
-    return id > h.game.healersOut ? (play.foods.get(id) ?? 0) : 0;
+    return id > h.game.healersOut || unseen(h, play, id) ? (play.foods.get(id) ?? 0) : 0;
   }
   return healer.dying ? 0 : Math.max(0, (play.foods.get(id) ?? 0) - healer.foodsEaten);
 }
 
 // whether the healer is out and no further from the player than the reach, or not out yet
+function chase(h: HealerApi, step: CodeStep & { readonly healer: number }, foods: number): ScriptSteps<number> {
+  const options = { deadline: step.until };
+  if (step.oneClick === true) {
+    return feedWithOneClick(h, step.healer, foods, options);
+  }
+  return step.direct === true
+    ? feedUpTo(h, step.healer, foods, options)
+    : feedAroundRunners(h, step.healer, foods, options);
+}
+
 function withinReach(h: HealerApi, id: number, reach: number): boolean {
   const healer = h.game.healer(id);
   return healer === undefined || chebyshev(healer.position, h.me.position) <= reach;
@@ -310,17 +336,24 @@ function manhattan(a: Tile, b: Tile): number {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 }
 
-// The owed healer within reach of the player, the one given first, then the oldest. While the one given waits for its
-// first food, others are fed only standing north, south, east or west of the player, since a step away can cost the
-// fresh spawn's poison timer.
+// Returns the owed healer to feed from the hold. While the hold's healer waits for its first food, it gets clicked once
+// its next step comes beside the player, so the click doesn't pull them off a pinning tile (user), and others only
+// standing north, south, east or west of the player, since a step away can cost the fresh spawn's poison timer. Once
+// it's fed, older owed healers within reach go first, e.g. a 48s's last foods before the 54s's (user).
 function nearOwed(h: HealerApi, play: CodePlay, { id: first, reach, alone }: Hold): number | undefined {
   const fresh = !h.game.healers.some(({ id, foodsEaten }) => id === first && foodsEaten > 0);
-  const within = ({ id, position, nextPosition }: HealerView) =>
-    fresh && id !== first
-      ? manhattan(position, h.me.position) === 1 && sameTile(nextPosition, position)
-      : chebyshev(position, h.me.position) <= reach;
+  const beside = (at: Tile) => manhattan(at, h.me.position) <= 1;
+  const within = ({ id, position, nextPosition }: HealerView) => {
+    if (!fresh) {
+      return chebyshev(position, h.me.position) <= reach;
+    }
+    return id === first
+      ? beside(nextPosition) || beside(position)
+      : manhattan(position, h.me.position) === 1 && sameTile(nextPosition, position);
+  };
   const near = (id: number) =>
     owed(h, play, id) > 0 && h.game.healers.some((healer) => healer.id === id && within(healer));
   const others = alone ? [] : [...play.foods.keys()].sort((a, b) => a - b);
-  return [first, ...others].find(near);
+  const order = fresh ? [first, ...others] : [...others.filter((id) => id < first), first, ...others];
+  return order.find(near);
 }

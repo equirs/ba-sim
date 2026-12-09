@@ -1,11 +1,32 @@
-import { teammateScript, tile } from "ba-sim";
 import {
+  TICK,
+  chebyshev,
+  teammateScript,
+  tile,
+  type CombatNpcView,
+  type PlayerApi,
+  type ScriptSteps,
+  type Tile,
+} from "ba-sim";
+import {
+  attackOnce,
+  BOW_RANGE,
   bowFor,
-  cleanUpFrom,
+  clickInKnownStall,
   combatCleared,
   fightCombatNpcs,
   fightWestThenDarkBow,
+  livingSpawnedFrom,
+  ownHitsKill,
+  redsCalledFor,
   shootAtTheCannon,
+  shotsAtHealer,
+  spawnedFrom,
+  hideForSpawn,
+  spawnHideDue,
+  stopWhen,
+  xSevenCalledCapeClick,
+  type CannonPlan,
   type WestFight,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, NORTH_OF_TRAP } from "ba-sim/tiles";
@@ -14,25 +35,110 @@ const FIGHT: WestFight = {
   kind: "ranger",
   home: tile(16, 45),
   specs: [30.0, 36.0],
-  // the last ranger, hit from x=26 (user)
+  // the last ranger, hit from just out of the spawn's sight (user's recording)
   lastSpawn: 42.0,
-  darkBowTile: tile(26, 36),
+  darkBowTile: tile(26, 37),
   leaveForDarkBow: 37.8,
   latestLeave: 39.6,
 };
-// along the south of the cannon's west side, which keeps a path a tile off out of the 48s's spawn sight too
-const SOUTH_OF_CANNON = tile(32, 30);
-const TOWARD_SAFE_ZONE = tile(38, 30);
 // south-west of the cannon, out of the 42s and 48s healers' sight (user)
 const SAFE_ZONE = tile(36, 31);
-// the main's stall starts then, and the 2nd attacker doesn't shoot before it (user)
-const STALL_FROM = 57.0;
+const FORTY_TWO = 5;
+const FORTY_EIGHT_SPAWN = 48.0;
+
+// Returns whether the 42s ranger is dead, or dies to the hits in flight, by the XP drop a tick after the shot (user)
+function* rangerDown(a: PlayerApi): ScriptSteps<boolean> {
+  yield* a.wait();
+  const ranger = livingSpawnedFrom(a, "ranger", FIGHT.lastSpawn);
+  return ranger === undefined || ownHitsKill(a, ranger);
+}
+
+// The next spawn check that brings out a healer, which mustn't see the 2nd attacker on its tick (user). Between checks
+// the player may step into the spawn's sight.
+function spawnHideAt(a: PlayerApi): number | null {
+  const spawning = a.game.healersOut < a.game.healersTotal;
+  return spawning && spawnHideDue(a, a.game.nextSpawnCheck * TICK, SAFE_ZONE) ? a.game.nextSpawnCheck * TICK : null;
+}
+
+// Dark bows a surviving 42s ranger again from the safe zone once the 48s is out, even if the shot steps into the spawn's
+// sight (user). Returns whether it's down.
+function* darkBowAgain(a: PlayerApi): ScriptSteps<boolean> {
+  yield* a.walkTo(SAFE_ZONE);
+  yield* a.waitUntilTime(FORTY_EIGHT_SPAWN);
+  const ranger = livingSpawnedFrom(a, "ranger", FIGHT.lastSpawn);
+  if (ranger !== undefined) {
+    yield* attackOnce(a, ranger, { loadout: "dark-bow" });
+  }
+  return yield* rangerDown(a);
+}
+
+function left(a: PlayerApi, npc: CombatNpcView): boolean {
+  return !npc.dying && !ownHitsKill(a, npc);
+}
+
+function lastFighter(npc: CombatNpcView): boolean {
+  return npc.kind === "fighter" && spawnedFrom(npc, FIGHT.lastSpawn);
+}
+
+// A fighter or ranger the 2nd attacker cleans up from the cannon: one in sight of the tile, or after its reds, one that
+// isn't on the main, who dark bows the 42s fighter when it comes to them (user)
+function cleanupTarget(a: PlayerApi, spot: Tile, redsLeft: boolean): CombatNpcView | undefined {
+  const [main] = a.game.players("attacker").filter(({ slot }) => slot !== a.me.slot);
+  const inSight = (npc: CombatNpcView) =>
+    chebyshev(npc.position, spot) <= BOW_RANGE && a.game.lineOfSight(spot, npc.position);
+  const living = a.game.combatNpcs.filter((npc) => left(a, npc));
+  return living.find(inSight) ?? (redsLeft ? undefined : living.find(({ target }) => target !== main?.slot));
+}
+
+/**
+ * Shoots the called reds at the 42s before the stall, and bows fighters and rangers in sight from the launcher's tile
+ * between them. After the reds, it goes after one left that isn't on the main. Returns the reds shot.
+ */
+function* beforeStall(a: PlayerApi, plan: CannonPlan): ScriptSteps<number> {
+  const spot = a.me.position;
+  let shot = 0;
+  while (!clickInKnownStall(a, plan) && a.game.healers.some(({ dying }) => !dying)) {
+    const redsLeft = shot < plan.healerShots;
+    const npc = cleanupTarget(a, spot, redsLeft);
+    if (redsLeft && plan.holdFire?.() === false) {
+      yield* a.shoot(EAST_LAUNCHER, "red", "healer");
+      shot++;
+    } else if (npc !== undefined && a.me.attackReadyOn <= a.tick + 1) {
+      yield* stopWhen(() => clickInKnownStall(a, plan), attackOnce(a, npc, { loadout: "bow" }));
+      yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
+    } else if (!a.me.launcherOpen) {
+      yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
+      yield* a.waitUntil(() => a.me.launcherOpen || a.me.idle);
+    } else {
+      yield* a.wait();
+    }
+  }
+  return shot;
+}
+
+// Chases the fighters and rangers left besides the 42s fighter, which is the main's, and hides on the safe zone out of
+// the healer spawn's sight for its checks (user)
+function* cleanUp(a: PlayerApi): ScriptSteps {
+  const others = () => a.game.combatNpcs.some((npc) => left(a, npc) && !lastFighter(npc));
+  while (others()) {
+    const spawn = spawnHideAt(a);
+    if (spawn !== null) {
+      yield* hideForSpawn(a, spawn, SAFE_ZONE);
+      continue;
+    }
+    const hide = () => spawnHideAt(a) !== null;
+    const fight = fightCombatNpcs(a, { loadout: (npc) => bowFor(a, npc), done: () => !others() || hide() });
+    if (!(yield* stopWhen(hide, fight)) && others() && !hide()) {
+      yield* a.wait();
+    }
+  }
+}
 
 /**
  * Wave 7 X. Takes arrows and runs up the west side, killing rangers out of the healers' sight in the first call. Claw
- * specs the 30s and 36s rangers and dark bows the 42s ranger, then goes straight to the east cannon, away from the
- * healers by the safe zone south-west of it. Finishes any fighter or ranger left from there, then shoots reds during the
- * main's stall.
+ * specs the 30s and 36s rangers and dark bows the 42s ranger, then goes straight to the east cannon. With fighters or
+ * rangers left, it goes away from the healers by the safe zone south-west of the cannon and finishes them from there
+ * first. Shoots the reds the collector calls before the main's stall, then any during it.
  */
 export default teammateScript({
   id: "w7-x-2a",
@@ -42,18 +148,20 @@ export default teammateScript({
   *run(a) {
     a.keepCalling();
     yield* fightWestThenDarkBow(a, FIGHT);
-    yield* a.walkTo(SOUTH_OF_CANNON);
-    yield* a.walkTo(TOWARD_SAFE_ZONE);
-    yield* a.walkTo(SAFE_ZONE);
-    yield* cleanUpFrom(a, SAFE_ZONE, STALL_FROM);
-    // whatever is left gets chased down before the shots, or the wave can't end
-    yield* fightCombatNpcs(a, {
-      loadout: (npc) => bowFor(a, npc),
-      done: () => combatCleared(a),
-    });
-    // at the launcher before the stall, so the first red goes off as it starts (recording)
+    // the 42s fighter is the main's, or the 2nd attacker's from the cannon once its red is off (user)
+    const down = (yield* rangerDown(a)) || (yield* darkBowAgain(a));
+    if (!down) {
+      a.note("the 42s ranger outlived both dark bows");
+    }
+    yield* cleanUp(a);
+    // straight to the launcher once the ranger is down, since getting there on time is crucial (user)
     yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
     yield* a.waitUntil(() => a.me.launcherOpen || a.me.idle, Infinity);
-    yield* shootAtTheCannon(a, EAST_LAUNCHER, { healerShots: 0, runnerCallBy: 0, stack: NORTH_OF_TRAP });
+    const plan = { ...shotsAtHealer(a, EAST_LAUNCHER, FORTY_TWO), stack: NORTH_OF_TRAP };
+    const called = { healerShots: redsCalledFor(a, "2nd attacker"), stallClick: () => xSevenCalledCapeClick(a) };
+    const shot = yield* beforeStall(a, { ...plan, ...called });
+    yield* shootAtTheCannon(a, EAST_LAUNCHER, { ...plan, ...called, healerShots: called.healerShots - shot });
+    // a fighter or ranger the cleanup missed, which the wave can't end with
+    yield* fightCombatNpcs(a, { loadout: (npc) => bowFor(a, npc), done: () => combatCleared(a) });
   },
 });

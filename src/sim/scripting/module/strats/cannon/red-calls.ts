@@ -1,0 +1,40 @@
+import type { PlayerApi } from "../../core/api";
+import { lastChat } from "../calls/chat-calls";
+
+const ONE_EACH = "1 each";
+// with this many reds, the defender and 2nd attacker shoot 1 each, and with one fewer only the defender shoots 1 (user)
+const ONE_EACH_FROM = 4;
+const DEFENDER_ONLY = 3;
+
+/**
+ * Returns the collector's call for the reds the defender and 2nd attacker shoot before the main's cape, from the reds
+ * the collector has (user). One stays loaded for the cape's stall, and the collector shoots the rest.
+ */
+export function redsCall(reds: number): string {
+  if (reds >= ONE_EACH_FROM) {
+    return ONE_EACH;
+  }
+  return reds === DEFENDER_ONLY ? "1" : "0";
+}
+
+/**
+ * Returns the reds the player shoots before the cape by the collector's call: "1 each" means 1 for the defender and
+ * 2nd attacker, and a number means that many for the defender alone, e.g. "2". Returns 0 before the call.
+ */
+export function redsCalledFor(p: PlayerApi, seat: "defender" | "2nd attacker"): number {
+  const text = lastChat(p, /^(\d|1 each)$/, { role: "collector" })?.text;
+  if (text === undefined) {
+    return 0;
+  }
+  if (text === ONE_EACH) {
+    return 1;
+  }
+  return seat === "defender" ? Number(text) : 0;
+}
+
+/** Returns the collector's own shots before the cape: all of its reds but the stall's one and the teammates' shots. */
+export function collectorRedShots(reds: number): number {
+  const call = redsCall(reds);
+  const teammates = call === ONE_EACH ? 2 : Number(call);
+  return Math.max(0, reds - 1 - teammates);
+}

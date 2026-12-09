@@ -1,5 +1,6 @@
 import type { Game } from "../../game";
 import { attackPlayer } from "../../health/penance-attacks";
+import { npcCanSee } from "../../map/line-of-sight";
 import { deathTick } from "../npc-death";
 import { penanceStep } from "../penance-step";
 import { chebyshev, sameTile } from "../../tile";
@@ -13,10 +14,15 @@ const FIGHTER_RANGE = 1;
 // logged shots spread from 1 to 8 tiles, so this is a stand-in until moves are logged
 const RANGER_RANGE = 7;
 
+// Picks a player in sight by the healers' rule, which logged picks without a hit fit (195 of 197, 2026-12-09), so a
+// player on a cannon platform is never picked. With nobody in sight it keeps its target, which the logs don't show.
 function pickTarget(game: Game, npc: CombatNpc): void {
-  if ((game.ticks - npc.spawnedOn) % RETARGET_INTERVAL === 0 && game.ticks > npc.spawnedOn) {
-    const { player } = game.participants[game.combatRng.nextInt(game.participants.length)]!;
-    npc.aimAt(player, game.ticks);
+  if ((game.ticks - npc.spawnedOn) % RETARGET_INTERVAL !== 0 || game.ticks <= npc.spawnedOn) {
+    return;
+  }
+  const seen = game.participants.filter(({ player }) => npcCanSee(game.map, npc.position, player.position));
+  if (seen.length > 0) {
+    npc.aimAt(seen[game.combatRng.nextInt(seen.length)]!.player, game.ticks);
   }
 }
 

@@ -1,4 +1,4 @@
-import type { Command, HealerView, PlayerApi, Role, RunnerView, ScriptSteps } from "../../core/api";
+import type { CombatNpcView, Command, HealerView, PlayerApi, Role, RunnerView, ScriptSteps } from "../../core/api";
 import { deathTick, poisonEstimate, regenOn } from "./poison";
 import { TICK } from "../../core/time";
 import { lastChat } from "../calls/chat-calls";
@@ -8,6 +8,9 @@ const SPAWN_INTERVAL = 10;
 const RUNNER_DEATH_STILL_TICKS = 3;
 // the freeze's last ticks, when a main with nothing queued spams a prayer, since breaks drop the one it queues
 const PRAYER_SPAM_TICKS = 3;
+// A dying fighter or ranger counts dead within this: its death animation starts once it has stood still 3 ticks, and it
+// counts 2 ticks in (logs, 2026-11-08)
+const DYING_TICKS = 5;
 
 /**
  * Returns a tick's wave time as players type it in friends chat, whole seconds without the ".0".
@@ -99,6 +102,7 @@ function countsDeadOn(healer: HealerView, hitpoints: number): number {
 /** Returns whether the runners left are all dead, or go down within the ticks from food or the eggs flying at them. */
 export function dyingRunnersDieWithin(m: PlayerApi, ticks: number): boolean {
   const last = m.game.tick + ticks;
+  // an egg kill counts from the tick it lands, which has the force leave the last interface up for it in time
   const dies = ({ dying, deathCounted, ticksStandingStill, hitpoints, eggHits }: RunnerView) =>
     deathCounted ||
     (dying && ticksStandingStill + ticks >= RUNNER_DEATH_STILL_TICKS) ||
@@ -108,18 +112,52 @@ export function dyingRunnersDieWithin(m: PlayerApi, ticks: number): boolean {
 }
 
 /**
+ * Returns the tick the last runner's death counts, from food or the eggs flying at it, or Infinity if one isn't going
+ * down.
+ */
+export function runnersDeathTick(m: PlayerApi): number {
+  const now = m.game.tick;
+  const deathTick = (runner: RunnerView) => {
+    if (runner.deathCounted) {
+      return now;
+    }
+    return runner.dying
+      ? now + Math.max(0, RUNNER_DEATH_STILL_TICKS - runner.ticksStandingStill)
+      : eggDeathTick(runner, now);
+  };
+  return m.game.runners.reduce((last, runner) => Math.max(last, deathTick(runner)), now);
+}
+
+/**
  * Returns whether the fighters and rangers are all out and count as dead within the ticks. One counts once its death
  * animation ends, which breaks the scroller's open interface.
  */
 export function combatDiesWithin(m: PlayerApi, ticks: number): boolean {
-  return (
-    m.game.combatNpcsLeft === m.game.combatNpcs.length &&
-    m.game.combatNpcs.every(({ deadOn }) => deadOn !== null && deadOn <= m.game.tick + ticks)
-  );
+  const counted = ({ dying, deadOn }: CombatNpcView) =>
+    deadOn === null ? dying && ticks >= DYING_TICKS : deadOn <= m.game.tick + ticks;
+  return m.game.combatNpcsLeft === m.game.combatNpcs.length && m.game.combatNpcs.every(counted);
 }
 
 function eggDamage(hits: RunnerView["eggHits"], last: number): number {
   return hits.filter(({ landsOn }) => landsOn <= last).reduce((sum, { damage }) => sum + damage, 0);
+}
+
+/**
+ * Returns the tick the eggs flying at the runner get its death counted, or Infinity if they don't kill it. It starts
+ * dying the tick after the killing egg lands and counts once it has stood still long enough. A runner that's walking is
+ * taken to walk until it dies.
+ */
+function eggDeathTick({ eggHits, hitpoints, ticksStandingStill }: RunnerView, now: number): number {
+  let damage = 0;
+  for (const { landsOn, damage: hit } of [...eggHits].sort((a, b) => a.landsOn - b.landsOn)) {
+    damage += hit;
+    if (damage >= hitpoints) {
+      const dyingOn = landsOn + 1;
+      const stillThen = ticksStandingStill > 0 ? ticksStandingStill + dyingOn - now : 1;
+      return dyingOn + Math.max(0, RUNNER_DEATH_STILL_TICKS - stillThen);
+    }
+  }
+  return Infinity;
 }
 
 /**

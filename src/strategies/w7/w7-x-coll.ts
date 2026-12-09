@@ -1,11 +1,15 @@
 import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
-  clickLandsInStall,
+  clickInKnownStall,
+  collectorRedShots,
   eggsToEastCannon,
   loadReds,
+  redsCall,
   shootAtTheCannon,
   shotsAtHealer,
   takeWestEggs,
+  xSevenCalledCapeClick,
+  type CannonPlan,
 } from "ba-sim/strats";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
@@ -20,12 +24,12 @@ const FORTY_TWO = 5;
 const TO_POCKET_BY = 12.0;
 // from the pocket to here, then on x <= 26 to the eggs, out of the 18s's sight (user)
 const OUT_OF_EIGHTEEN_SIGHT = tile(26, 38);
-// 5 reds are enough (user), and more top the hopper back up between the shots on the 42s
+// 5 reds fill the hopper, which isn't loaded again (user), and taking 7 did better than 5 (200 seeds)
 const REDS_WANTED = 7;
 const OTHERS_WANTED = 8;
-const HOPPER_SIZE = 5;
 // the first call's eggs stop dropping at 30.0
 const LEAVE_BY = 28.2;
+const HOPPER_SIZE = 5;
 const WEST_OF_WEST_CANNON = tile(17, 36);
 const WEST_SIDE_NORTH = tile(18, 28);
 
@@ -42,25 +46,26 @@ export default teammateScript({
   *run(c) {
     c.keepCalling();
     yield* lureTheSix(c);
-    yield* toTheHopper(c);
-    yield* topUpBeforeStall(c);
-    yield* shootAtTheCannon(c, EAST_LAUNCHER, shotsAtHealer(c, EAST_LAUNCHER, FORTY_TWO));
+    const reds = yield* toTheHopper(c);
+    const plan = { ...shotsAtHealer(c, EAST_LAUNCHER, FORTY_TWO), stallClick: () => xSevenCalledCapeClick(c) };
+    yield* shootBeforeStall(c, plan, collectorRedShots(reds));
+    yield* shootAtTheCannon(c, EAST_LAUNCHER, plan);
   },
 });
 
 /**
- * Shoots reds at the 42s, lured onto the defender by the cannon, as many as the cannon can spare before the stall (user),
- * and loads the reds still carried once there's room.
+ * Shoots reds at the 42s, lured onto the defender by the cannon, the shots its call left the collector before the stall
+ * (user), waiting with the launcher open.
  */
-function* topUpBeforeStall(c: PlayerApi): ScriptSteps {
-  const plan = shotsAtHealer(c, EAST_LAUNCHER, FORTY_TWO);
-  while (!clickLandsInStall(c) && c.game.healers.some(({ dying }) => !dying)) {
-    const reds = c.me.count("red-egg");
-    if (reds > 0 && c.game.eggsLoaded("red") < HOPPER_SIZE) {
-      yield* c.send(c.clicks.loadHopper(EAST_HOPPER));
-      yield* c.waitUntil(() => c.me.count("red-egg") < reds);
-    } else if (plan.holdFire?.() === false && c.game.eggsLoaded("red") > 0) {
+function* shootBeforeStall(c: PlayerApi, plan: CannonPlan, shots: number): ScriptSteps {
+  let shot = 0;
+  while (shot < shots && !clickInKnownStall(c, plan) && c.game.healers.some(({ dying }) => !dying)) {
+    if (plan.holdFire?.() === false) {
       yield* c.shoot(EAST_LAUNCHER, "red", "healer");
+      shot++;
+    } else if (!c.me.launcherOpen) {
+      yield* c.send(c.clicks.openLauncher(EAST_LAUNCHER));
+      yield* c.waitUntil(() => c.me.launcherOpen || c.me.idle);
     } else {
       yield* c.wait();
     }
@@ -77,11 +82,26 @@ function* lureTheSix(c: PlayerApi): ScriptSteps {
   yield* c.walkTo(POCKET);
 }
 
-// takes eggs on the west side, converts them, and loads the east hopper
-function* toTheHopper(c: PlayerApi): ScriptSteps {
+// Takes eggs on the west side, converts the others, loads the east hopper, and returns the reds it loads. Calls them
+// once known: after the take, or the convert (user).
+function* toTheHopper(c: PlayerApi): ScriptSteps<number> {
   yield* c.walkTo(OUT_OF_EIGHTEEN_SIGHT);
   const done = () => c.time >= LEAVE_BY;
   yield* takeWestEggs(c, { wait: WEST_EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done });
+  const converts = c.me.count("green-egg") + c.me.count("blue-egg") > 0;
+  if (!converts) {
+    c.chat(redsCall(hopperReds(c)));
+  }
   yield* eggsToEastCannon(c, [WEST_OF_WEST_CANNON, WEST_SIDE_NORTH]);
+  const reds = hopperReds(c);
+  if (converts) {
+    c.chat(redsCall(reds));
+  }
   yield* loadReds(c, EAST_HOPPER);
+  return reds;
+}
+
+// the reds the hopper takes, which isn't loaded again so the calls keep its last red for the stall (user)
+function hopperReds(c: PlayerApi): number {
+  return Math.min(c.me.count("red-egg"), HOPPER_SIZE);
 }

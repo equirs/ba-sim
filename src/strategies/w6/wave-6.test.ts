@@ -11,6 +11,9 @@ import { preset } from "../catalog";
 import collectorWaiting from "../shared/collector-waiting";
 import waveSixFiftySeven from "./w6-57s-def";
 
+// these tests play the 2x code
+const TWO_X = { params: { healer: { twoX: true } } };
+
 const collector = scriptOf(collectorWaiting);
 const results = sweep({ wave: 6, scripts: { collector, defender: scriptOf(waveSixFiftySeven) }, depth: 1 });
 
@@ -54,7 +57,7 @@ describe("57s wave 6", () => {
 });
 
 describe("60s wave 6", () => {
-  const options = { ...presetWave(preset("60s")), depth: 1, attackersPotted: true };
+  const options = { ...presetWave(preset("60s"), TWO_X), depth: 1, attackersPotted: true };
   const end = (seed: number, movements: string) =>
     waveSeconds(play({ ...options, seed }, movements.split(" ")).allDeadTick!);
 

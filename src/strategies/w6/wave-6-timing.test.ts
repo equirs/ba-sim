@@ -6,7 +6,10 @@ import { play } from "../../sim/scripting/sweep";
 import type { Tile } from "../../sim/tile";
 import { preset } from "../catalog";
 
-const options = { ...presetWave(preset("60s")), depth: 1, maxTicks: 220, attackersPotted: true };
+// these tests play the 2x code
+const TWO_X = { params: { healer: { twoX: true } } };
+
+const options = { ...presetWave(preset("60s"), TWO_X), depth: 1, maxTicks: 220, attackersPotted: true };
 
 describe("57s wave 6 lure", () => {
   const fiftySeven = { ...presetWave(preset("57s")), depth: 1, maxTicks: 220, attackersPotted: true };
@@ -211,6 +214,13 @@ describe("60s wave 6 2nd attacker", () => {
 });
 
 describe("60s wave 6 main", () => {
+  it("stalls over the call change for a shot runner that dies after 60.0", () => {
+    // the healers die by 59.4, and the last runners after 60.0
+    const result = play({ ...options, seed: 7 }, []);
+    expect(result.notes.map(({ label }) => label)).toContain("extended the wave by 3 ticks");
+    expect(result.waveEndTick).toBe(waveTick(61.8));
+  });
+
   it("pins a 48s lured onto the healer player that bounces off, instead of standing still", () => {
     // seed 112: the 48s bounces off and roams south-west until it dies at 62.4
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };

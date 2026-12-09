@@ -30,12 +30,12 @@ export class WaveSchedule {
   private stalledThrough = 0;
   private nextSpawn = SPAWN_INTERVAL;
   private callChangeOn: number | null = null;
-  private brokeInStall = false;
+  private guaranteedInStall = false;
 
   /** Stalls the wave for the ticks from `from`, e.g. the main's skillcape emote. */
   stall(from: number, ticks: number): void {
     if (from > this.stalledThrough) {
-      this.brokeInStall = false;
+      this.guaranteedInStall = false;
     }
     this.stalledThrough = Math.max(this.stalledThrough, from + ticks - 1);
   }
@@ -99,16 +99,17 @@ export class WaveSchedule {
 
   /**
    * Breaks the open interface and a queued prayer box, as a strong event does (e.g. a shot, hopper load, splat or penance
-   * death). While the scroller is frozen it breaks the front of the queue instead, but only once, so the note's and
-   * tablet's two seconds always leave one (user, 2026-11-27). The freeze lasts through the tick after the stall, until the
-   * queue opens one.
+   * death). While the scroller is frozen it breaks the front of the queue instead, any interface but a guaranteed one:
+   * once the note's and tablet's seconds were both queued in the stall, one of them always stays (user, 2026-11-27 and
+   * 2026-12-09). The freeze lasts through the tick after the stall, until the queue opens one.
    */
   breakInterface(tick: number): void {
     if (!this.frozen(tick)) {
       this.interfaces.breakOpen();
-    } else if (!this.brokeInStall) {
-      this.brokeInStall = this.interfaces.breakQueued();
+      return;
     }
+    this.guaranteedInStall ||= this.interfaces.guaranteed;
+    this.interfaces.breakQueued(this.guaranteedInStall);
   }
 
   private frozen(tick: number): boolean {

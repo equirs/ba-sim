@@ -269,6 +269,19 @@ export interface GameView {
    */
   npcCanSee(from: Tile, to: Tile): boolean;
   /**
+   * Returns whether walls leave a clear line from the first tile to the second, which a ranged attack from the first
+   * needs, as well as range.
+   *
+   * @example
+   * ```ts
+   * const npc = d.game.combatNpcs[0];
+   * if (npc !== undefined && d.game.lineOfSight(d.me.position, npc.position)) {
+   *   d.note("in sight for a bow");
+   * }
+   * ```
+   */
+  lineOfSight(from: Tile, to: Tile): boolean;
+  /**
    * Returns whether runners and healers can't step onto the tile, e.g. a cannon platform, which players can walk on.
    *
    * @example

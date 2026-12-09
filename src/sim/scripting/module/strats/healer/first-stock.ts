@@ -10,7 +10,8 @@ const clickTime = (i: number) => (i === 0 ? FIRST_CLICK : SECOND_CLICK + (i - 1)
 
 /**
  * Takes the first call's food `takes` times, then stocks up unless `stock` is false, a click a tick from 1.2. Returns
- * the call on the tick after the last click, when the walk out can start.
+ * the call on the tick after the last click, when the walk out can start. `delay` ticks shift every click, e.g. for a
+ * walk to the dispenser that starts late so the defender lures the 6s.
  *
  * @example
  * ```ts
@@ -30,16 +31,21 @@ const clickTime = (i: number) => (i === 0 ? FIRST_CLICK : SECOND_CLICK + (i - 1)
  * });
  * ```
  */
-export function* stockFirstCall(h: HealerApi, takes: number, { stock = true } = {}): ScriptSteps<PoisonFood> {
+export function* stockFirstCall(
+  h: HealerApi,
+  takes: number,
+  { stock = true, delay = 0 } = {},
+): ScriptSteps<PoisonFood> {
   const call = yield* h.hearCall();
   const clicks = [
     ...Array.from({ length: takes }, () => h.clicks.takePoison(call)),
     ...(stock ? [h.clicks.stockPoison()] : []),
   ];
+  const at = (i: number) => clickTime(i) + delay * TICK;
   for (const [i, click] of clicks.entries()) {
-    yield* h.waitUntilTime(clickTime(i));
+    yield* h.waitUntilTime(at(i));
     yield* h.send(click);
   }
-  yield* h.waitUntilTime(clickTime(clicks.length));
+  yield* h.waitUntilTime(at(clicks.length));
   return call;
 }

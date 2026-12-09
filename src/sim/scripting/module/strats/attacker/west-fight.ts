@@ -1,4 +1,5 @@
 import type { CombatKind, CombatNpcView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import { sameTile } from "../../core/tile";
 import { RUN_UP_WEST, runUpWest, type RunUp } from "../moving/run-up";
 import { takeArrows } from "./attacking";
 import { combatCleared } from "../penance/combat-npcs";
@@ -141,4 +142,8 @@ function* bowBeforeDarkBow(a: PlayerApi, { darkBowTile, lastSpawn }: WestFight):
     kiteTo: darkBowTile,
     done: () => Math.max(a.tick + 1, a.me.attackReadyOn) + BOW_TICKS > spawn,
   });
+  // a bow shot stops the walk
+  if (!sameTile(a.me.position, darkBowTile)) {
+    yield* a.send(a.clicks.walk(darkBowTile));
+  }
 }

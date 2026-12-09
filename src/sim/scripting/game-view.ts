@@ -4,7 +4,7 @@ import type { TrapName } from "../commands/commands";
 import type { Game, Role } from "../game";
 import type { Hit } from "../penance/hits";
 import { blocksPenance } from "../arena-layout";
-import { npcCanSee } from "../map/line-of-sight";
+import { hasLineOfSight, npcCanSee } from "../map/line-of-sight";
 import type { Player } from "../player/player";
 import { waveSeconds } from "../wave/schedule";
 import type { Slot } from "../player/scroll-order";
@@ -243,6 +243,10 @@ export class GameView implements BaSim.GameView {
 
   npcCanSee(from: Tile, to: Tile): boolean {
     return npcCanSee(this.#game.map, from, to);
+  }
+
+  lineOfSight(from: Tile, to: Tile): boolean {
+    return hasLineOfSight(this.#game.map, from, to);
   }
 
   blocksPenance(at: Tile): boolean {

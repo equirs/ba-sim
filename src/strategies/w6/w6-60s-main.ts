@@ -24,6 +24,7 @@ import {
   luredOntoRole,
   pinningTile,
   runnerShotCalled,
+  runnersDeathTick,
   runUpWest,
   spawnedAt,
   switchTo,
@@ -111,12 +112,11 @@ function multikillDeaths(m: PlayerApi): number {
 }
 
 // Returns the stall that holds the call until the last food lands and the runners die, or none if the note and tablet
-// will do. A call change breaks those, which matters to neither a dead healer nor a shot runner. Healers that outlive a
-// shrink get a cape over the call change.
+// will do. Healers that outlive a shrink get a cape over the call change.
 function chooseStall(m: PlayerApi): TimedStall | undefined {
   const healersDie = healerDeaths(m);
   if (healersDie <= FIRST_CHECK_TICK && runnerShotCalled(m)) {
-    return undefined;
+    return shotRunnerStall(m);
   }
   const runnersDie = runnerDeaths(m);
   const [short, capes] = [held(m, SHORT_STALLS), held(m, CAPES)];
@@ -126,6 +126,16 @@ function chooseStall(m: PlayerApi): TimedStall | undefined {
   }
   const needed = Math.max(healersDie, runnersDie) - FIRST_CHECK_TICK;
   return needed < 1 ? undefined : (covering(short, needed) ?? capes[0]);
+}
+
+// A call change breaks the note and tablet, so a shot runner that dies after the check needs a stall over it. Without
+// reds flying at it yet, it dies too late for any stall to hold the check.
+function shotRunnerStall(m: PlayerApi): TimedStall | undefined {
+  const runnersDie = runnersDeathTick(m);
+  if (runnersDie <= FIRST_CHECK_TICK || runnersDie === Infinity) {
+    return undefined;
+  }
+  return covering(held(m, SHORT_STALLS), runnersDie - FIRST_CHECK_TICK);
 }
 
 // the tick the main expects the last healer to die on, or 0 with none left

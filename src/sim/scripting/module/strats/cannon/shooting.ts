@@ -88,6 +88,15 @@ export interface CannonPlan {
   readonly runnerCallBy: number;
   /** The tile beside the trap the runners stack on. A "shoot runner" call means the one runner off it. */
   readonly stack: Tile;
+  /** The scroller's known stall click, e.g. a called cape, which a click on the same tick lands in before it shows. */
+  readonly stallClick?: () => number | null;
+}
+
+/** Returns whether a click now lands in the stall, or on the plan's known stall click. */
+export function clickInKnownStall(p: PlayerApi, { stallClick }: Pick<CannonPlan, "stallClick">): boolean {
+  const click = stallClick?.() ?? null;
+  const onClick = click !== null && Math.abs(p.time - click) < TICK / 2;
+  return clickLandsInStall(p) || onClick;
 }
 
 /**
@@ -164,9 +173,10 @@ export function* shootAtTheCannon(p: PlayerApi, launcher: Tile, plan: CannonPlan
     state.sawStall ||= stalled;
     if (wantsRunnerShot(p, state)) {
       yield* shootRunner(p, launcher, plan.stack, state);
-    } else if (healerShotDue(p, plan, state, stalled)) {
+    } else if (healerShotDue(p, plan, state, clickInKnownStall(p, plan))) {
+      const held = clickInKnownStall(p, plan);
       const fired = yield* fireRed(p, launcher, "healer");
-      state.healersShot += fired && !stalled ? 1 : 0;
+      state.healersShot += fired && !held ? 1 : 0;
     } else {
       yield* p.wait();
     }

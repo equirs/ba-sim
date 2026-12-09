@@ -1,10 +1,13 @@
-import { chebyshev, teammateScript, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, teammateScript, waveTick, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   eggsHeld,
   eggsToEastCannon,
+  healerInLine,
+  heardChat,
   heardEgg,
   loadReds,
   nearestEgg,
+  outlivesPoison,
   pickupLandsOn,
   runUpWest,
   shootAtTheCannon,
@@ -23,6 +26,8 @@ const SPLASH_RADIUS = 3;
 // the defender calls "shoot runner" by its multikill at 54.0, a tick before this
 const RUNNER_CALL_BY = 54.6;
 const RESERVED_REDS = 2;
+const RP_HEALERS = [3, 4];
+const GOAL = waveTick(60.0);
 
 // takes the first call's eggs that the fighters and rangers drop by the attackers
 function* gatherEggs(c: PlayerApi): ScriptSteps {
@@ -56,11 +61,24 @@ function redCouldKillEarly(c: PlayerApi): boolean {
   );
 }
 
+// With an "rp" call, reds wait for an 18s or 24s that outlives the goal on poison, e.g. one following an attacker east
+// late (user)
+function savedForRps(c: PlayerApi): boolean {
+  if (!heardChat(c, "rp")) {
+    return false;
+  }
+  const late = c.game.healers
+    .filter(({ id }) => RP_HEALERS.includes(id))
+    .filter((h) => outlivesPoison(h, c.game.tick, GOAL));
+  const inLine = healerInLine(c, EAST_LAUNCHER);
+  return late.length > 0 && !late.some(({ id }) => id === inLine?.id);
+}
+
 // shoots the reds at the healers but two, which kill a stray runner on a "shoot runner" call
 function* shootReds(c: PlayerApi): ScriptSteps {
   const plan = {
     healerShots: c.game.eggsLoaded("red") - RESERVED_REDS,
-    holdFire: () => redCouldKillEarly(c),
+    holdFire: () => redCouldKillEarly(c) || savedForRps(c),
     runnerCallBy: RUNNER_CALL_BY,
     stack: NEXT_TO_TRAP,
   };

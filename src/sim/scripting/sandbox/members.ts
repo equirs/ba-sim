@@ -89,6 +89,7 @@ export const PLAYER_MEMBERS = {
   "game.nextCallChange": "get",
   "game.healerSpawnCanSee": "read",
   "game.npcCanSee": "read",
+  "game.lineOfSight": "read",
   "game.blocksPenance": "read",
   "me.slot": "get",
   "me.position": "get",

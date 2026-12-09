@@ -57,9 +57,22 @@ export class ScrollerInterfaces {
     this.queue = [];
   }
 
-  /** Breaks the front of the queue, as a strong event does during a stall. Returns whether there was one. */
-  breakQueued(): boolean {
-    return this.queue.shift() !== undefined;
+  /** Returns whether both a note's and the tablet's seconds are queued, which guarantees one of them through a stall. */
+  get guaranteed(): boolean {
+    return new Set(this.queue.filter(({ kind }) => kind === "second").map(({ item }) => item)).size > 1;
+  }
+
+  /**
+   * Breaks the front of the queue, as a strong event does during a stall, except a guaranteed second: the last queued
+   * when `keepSecond`.
+   */
+  breakQueued(keepSecond: boolean): void {
+    const seconds = this.queue.flatMap(({ kind }, i) => (kind === "second" ? [i] : []));
+    const kept = keepSecond ? (seconds.at(-1) ?? -1) : -1;
+    const broken = this.queue.findIndex((_, i) => i !== kept);
+    if (broken !== -1) {
+      this.queue.splice(broken, 1);
+    }
   }
 
   /** Reads a forcing item. The tablet only closes the open interface while its own second waits. */

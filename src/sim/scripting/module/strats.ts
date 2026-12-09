@@ -64,3 +64,8 @@ export * from "./strats/attacker/west-fight";
 export * from "./strats/healer/late-healers";
 export * from "./strats/defender/leftovers";
 export * from "./strats/w10-x/x-healer-spam";
+export * from "./strats/w6-60s/rps-before-block";
+export * from "./strats/w6-60s/rps-on-block";
+export * from "./strats/w7-x/x-codes";
+export * from "./strats/w7-x/x-healer-codes";
+export * from "./strats/cannon/red-calls";
