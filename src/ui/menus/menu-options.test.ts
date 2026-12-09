@@ -10,7 +10,14 @@ const NO_SWAPS: MenuSwaps = {
   swapNuffsStudy: false,
   swapBookPreach: false,
 };
-import { castOptions, menuLabel, menuOptions, selectedItemText, selectedSpellText } from "./menu-options";
+import {
+  castOptions,
+  menuLabel,
+  menuOptions,
+  npcSpellOptions,
+  selectedItemText,
+  selectedSpellText,
+} from "./menu-options";
 
 describe("menu options", () => {
   it("lists the targets under the pointer above walking to the tile there", () => {
@@ -299,5 +306,27 @@ describe("casting on an item", () => {
 
   it("shows the spell in the mouseover text with nothing to cast it on", () => {
     expect(menuLabel(selectedSpellText("low"))).toBe("Cast Low Level Alchemy ->");
+  });
+});
+
+describe("spells cast at NPCs", () => {
+  it("offers only the cast on the NPCs under the pointer, without a walk", () => {
+    const { game } = testGame();
+    while (game.healers.list.length === 0) {
+      game.tick();
+    }
+    const options = npcSpellOptions(
+      game,
+      [
+        { kind: "healer", id: 1 },
+        { kind: "trap", trap: "east" },
+      ],
+      "Wind Strike",
+    );
+    expect(options.map(menuLabel)).toEqual(["Cast Wind Strike -> Penance Healer"]);
+    expect(options[0]!.command).toEqual({
+      type: "interact",
+      target: { kind: "cast", spell: "Wind Strike", npc: { kind: "healer", id: 1 } },
+    });
   });
 });

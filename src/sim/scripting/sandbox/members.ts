@@ -128,6 +128,7 @@ export const PLAYER_MEMBERS = {
   "clicks.loadOneEgg": "read",
   "clicks.convertEggs": "read",
   "clicks.scenery": "read",
+  "clicks.cast": "read",
   "clicks.takeArrows": "read",
   "clicks.emptyBag": "read",
   "clicks.attack": "read",

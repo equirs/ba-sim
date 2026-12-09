@@ -3,6 +3,7 @@ import { EGG_AIMS } from "../../cannon/egg-targets";
 import { MAX_CHAT_LENGTH } from "../../wave/chat";
 import { EQUIPMENT_SLOTS } from "../../combat/gear";
 import type { Command, Target, UseOn } from "../../commands/commands";
+import { isNpcSpell } from "../../commands/spells";
 import { HORNS } from "../../wave/horn-calls";
 import { INVENTORY_SIZE } from "../../player/inventory";
 import { FOODS, ITEM_NAMES, POISON_FOODS } from "../../items/items";
@@ -85,7 +86,13 @@ const TARGET_CHECKS: Record<Target["kind"], (target: Fields) => boolean> = {
   attack: (target) => (target.npc === "fighter" || target.npc === "ranger") && typeof target.id === "number",
   use: (target) => isItem(target.item) && isUseOn(target.on),
   scenery: (target) => isTile(target.tile) && typeof target.op === "string",
+  cast: (target) => typeof target.spell === "string" && isNpcSpell(target.spell) && isNpcRef(target.npc),
 };
+
+function isNpcRef(value: unknown): boolean {
+  const npc = isObject(value) ? value : {};
+  return ["healer", "runner", "fighter", "ranger"].includes(npc.kind as string) && Number.isInteger(npc.id);
+}
 
 const USE_ON_CHECKS: Record<UseOn["kind"], (on: Fields) => boolean> = {
   "ground-item": isGroundItem,

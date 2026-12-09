@@ -23,6 +23,7 @@ import { canReach, reachActor, tilesAroundObject, tilesNextTo, type Actor } from
 import { sameTile, tile, type Tile } from "../tile";
 import { closeDestroyConfirm } from "../items/destroy-confirm";
 import { sceneryAt } from "../map/scenery";
+import { castNpc, tryCast } from "./spell-cast";
 
 /** The client's reply to using an item on something with no use for it. */
 export const NOTHING_INTERESTING = "Nothing interesting happens.";
@@ -31,7 +32,9 @@ export const FOOD_ON_RUNNER = "You can only use poison packs on the Penance Heal
 // a target's place in the world, which using an item on it shares with operating it
 type Placed = Target | UseOn;
 type UseTarget = Extract<Target, { kind: "use" }>;
-type ActorTarget = Extract<UseOn, { kind: "healer" | "runner" | "player" | "egg-launcher" | CombatKind }>;
+type ActorTarget =
+  | Extract<UseOn, { kind: "healer" | "runner" | "player" | "egg-launcher" | CombatKind }>
+  | Extract<Target, { kind: "cast" }>;
 
 /**
  * Sets the player walking to the closest tile they can operate the target from, to face it once there. A click reads an
@@ -74,6 +77,8 @@ export function tryInteract(game: Game, player: Player): void {
   }
   if (target.kind === "attack") {
     tryAttack(game, player, target);
+  } else if (target.kind === "cast") {
+    tryCast(game, player, target);
   } else if (target.kind === "use") {
     tryUse(game, player, target);
   } else if (readyToOperate(game, player, target)) {
@@ -120,12 +125,14 @@ function finishUse(game: Game, player: Player, reply: string): void {
 }
 
 function isActorTarget(target: Placed): target is ActorTarget {
-  return ["healer", "runner", "player", "egg-launcher", "fighter", "ranger"].includes(target.kind);
+  return ["healer", "runner", "player", "egg-launcher", "fighter", "ranger", "cast"].includes(target.kind);
 }
 
 // the NPC or player a use target moves with, undefined if they have left, or null for a target that stays put
-function actorOf(game: Game, on: UseOn): Actor | null | undefined {
+function actorOf(game: Game, on: UseOn | ActorTarget): Actor | null | undefined {
   switch (on.kind) {
+    case "cast":
+      return castNpc(game, on.npc);
     case "healer":
       return game.healers.living(on.id);
     case "runner":

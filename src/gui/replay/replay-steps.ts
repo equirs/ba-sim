@@ -1,5 +1,6 @@
 import type { Point } from "../../render/camera";
 import type { AlchSpell, Command } from "../../sim/commands/commands";
+import type { NpcSpell } from "../../sim/commands/spells";
 import type { Role } from "../../sim/game";
 import { HORNS } from "../../sim/wave/horn-calls";
 import type { ItemKind } from "../../sim/items/items";
@@ -21,12 +22,15 @@ export interface UsedItem {
   readonly item: ItemKind;
 }
 
+/** An inventory item or a spell chosen to use on something in the game view. */
+export type Used = UsedItem | { readonly spell: NpcSpell };
+
 /** What a replayed click needs from the game view: where it lands, and the options there. */
 export interface ReplayScene {
   /** Where the click lands in the game view, or null when it is out of sight. */
   readonly point: Point | null;
   /** Returns the game view's options at a point, with an item chosen to use or none. */
-  optionsAt(point: Point, used: UsedItem | null, shift: boolean): readonly MenuOption[];
+  optionsAt(point: Point, used: Used | null, shift: boolean): readonly MenuOption[];
 }
 
 // the spacing of the points tried when looking for an option in an interface
@@ -61,7 +65,7 @@ export interface ReplaySurface {
   /** Where the click lands in the game view, or null when it is out of sight or under the interface. */
   readonly scenePoint: Point | null;
   /** Returns the game view's options at a point, with an item chosen to use or none. */
-  sceneOptions(point: Point, used: UsedItem | null, shift: boolean): readonly MenuOption[];
+  sceneOptions(point: Point, used: Used | null, shift: boolean): readonly MenuOption[];
   readonly slots: readonly (ItemKind | null)[];
   readonly role: Role;
   slotCenter(slot: number): Point;
@@ -145,8 +149,8 @@ function at(afterMs: number, step: ReplayStep): TimedStep {
 // a click in the game view, after choosing the item it uses, through the right-click menu unless it is the left-click
 function sceneSteps(command: Extract<Command, { type: "walk" | "interact" }>, surface: ReplaySurface): TimedStep[] {
   const used = usedItem(command, surface.slots);
-  const choose = used === null ? [] : [at(0, toInventory), at(0, { kind: "select", slot: used.slot, spell: null })];
-  const lead = used === null ? 0 : STEP_MS;
+  const choose = used === null ? [] : chooseSteps(used, surface);
+  const lead = used === null ? 0 : "spell" in used ? 2 * STEP_MS : STEP_MS;
   const point = surface.scenePoint;
   if (point === null) {
     return used === null ? [] : [...choose, at(lead, noSelection)];
@@ -164,12 +168,28 @@ function sceneSteps(command: Extract<Command, { type: "walk" | "interact" }>, su
   ];
 }
 
-// the food a feed uses, or the item used on something
-function usedItem(command: Command, slots: readonly (ItemKind | null)[]): UsedItem | null {
+// the item held down in the inventory, or the spell clicked in the spellbook
+function chooseSteps(used: Used, surface: ReplaySurface): TimedStep[] {
+  if ("slot" in used) {
+    return [at(0, toInventory), at(0, { kind: "select", slot: used.slot, spell: null })];
+  }
+  const point = surface.find("spellbook", (option) => option.selectSpell === used.spell);
+  return [
+    at(0, { kind: "tab", tab: "spellbook" }),
+    ...(point === null ? [] : [at(STEP_MS, { kind: "interface", point, cross: true } as const)]),
+    at(STEP_MS, { kind: "select", slot: null, spell: used.spell }),
+  ];
+}
+
+// the food a feed uses, the item used on something, or the spell cast at an NPC
+function usedItem(command: Command, slots: readonly (ItemKind | null)[]): Used | null {
   if (command.type !== "interact") {
     return null;
   }
   const { target } = command;
+  if (target.kind === "cast") {
+    return { spell: target.spell };
+  }
   const item = target.kind === "healer" ? target.food : target.kind === "use" ? target.item : null;
   const slot = item === null ? -1 : slots.indexOf(item);
   return item === null || slot === -1 ? null : { slot, item };

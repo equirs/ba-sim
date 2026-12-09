@@ -12,7 +12,7 @@ import {
 } from "../../sim/items/items";
 import { ITEM_STALLS } from "../../sim/items/stall-items";
 import { hornOptions, isHorn } from "./horn-menu";
-import type { AlchSpell } from "../../sim/commands/commands";
+import type { SelectedSpell } from "../../sim/commands/spells";
 import { castOptions, examineOption, type MenuOption } from "./menu-options";
 import type { DisplayOptions } from "../../render/view";
 import { DEFAULT_DISPLAY } from "../settings/display-defaults";
@@ -26,7 +26,7 @@ export type MenuSwaps = Pick<
 /** What an item's menu depends on besides the item: the item or spell selected, and the menu swaps. */
 export interface ItemMenuContext {
   readonly slot?: number | null;
-  readonly spell?: AlchSpell | null;
+  readonly spell?: SelectedSpell | null;
   /** The plugin's defaults when left out. */
   readonly swaps?: MenuSwaps;
 }

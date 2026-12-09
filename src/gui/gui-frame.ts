@@ -1,6 +1,7 @@
 import type { Point } from "../render/camera";
 import type { ActorAnchor, OverheadNpc, PlayerAnchor } from "../render/view";
-import type { AlchSpell, Command } from "../sim/commands/commands";
+import type { Command } from "../sim/commands/commands";
+import type { SelectedSpell } from "../sim/commands/spells";
 import type { Game } from "../sim/game";
 import type { ItemKind } from "../sim/items/items";
 import type { Player } from "../sim/player/player";
@@ -21,7 +22,7 @@ export interface InterfaceClick {
   /** The slot of the item selected to use on something. */
   readonly selectedSlot: number | null;
   /** The spell selected to cast on an item. */
-  readonly selectedSpell: AlchSpell | null;
+  readonly selectedSpell: SelectedSpell | null;
   /** The player played, whose worn equipment and combat options the tabs show. */
   readonly player: Player;
   /** The clicks made for the next tick so far, whose prayers show lit. */
@@ -49,7 +50,7 @@ export interface GuiFrame {
   /** The slot of the item selected to use on something. */
   readonly selectedSlot: number | null;
   /** The spell selected to cast on an item. */
-  readonly selectedSpell: AlchSpell | null;
+  readonly selectedSpell: SelectedSpell | null;
   /** The clicks made for the next tick so far, live or replayed. */
   readonly clicks: readonly Command[];
   readonly pointer: Point | null;

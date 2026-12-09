@@ -1,4 +1,5 @@
 import type { Target } from "../commands/commands";
+import type { NpcRef } from "../commands/spells";
 import { Inventory } from "./inventory";
 import type { EggItem, PotionKind, WeaponKind } from "../items/items";
 import type { CollisionMap } from "../map/collision-map";
@@ -53,6 +54,10 @@ export class Player {
   nextPotionOn = 0;
   /** What the player is walking to operate, if anything. */
   interaction: Target | null = null;
+  /** The NPC the player last cast a spell at or attacked, which their red clicks keep from pathing under them. */
+  castAt: NpcRef | null = null;
+  /** The tick of the player's last interact click (a red click), or null once a walk or an inventory click ends it. */
+  redClickedOn: number | null = null;
   /** Whether an inventory click read this tick drops the interaction once a pending action has had its chance to land. */
   dropsInteraction = false;
   /** The egg launcher whose menu the player has open, if any. */

@@ -32,10 +32,12 @@ describe("spellbook tab", () => {
     expect(low?.selectSpell).toBe("low");
   });
 
-  it("offers Cast without selecting for other spells, and for alchemy without the ring", () => {
+  it("selects spells cast at NPCs without runes, but not other spells, or alchemy without the ring", () => {
     const [strike] = tab().book.optionsAt(content, spellPoint("Wind Strike", OTHER), OTHER);
-    expect(strike?.action).toBe("Cast");
-    expect(strike).not.toHaveProperty("selectSpell");
+    expect(strike?.selectSpell).toBe("Wind Strike");
+    const [teleport] = tab().book.optionsAt(content, spellPoint("Varrock Teleport", OTHER), OTHER);
+    expect(teleport?.action).toBe("Cast");
+    expect(teleport).not.toHaveProperty("selectSpell");
     const [alch] = tab().book.optionsAt(content, spellPoint("High Level Alchemy", OTHER), OTHER);
     expect(alch).not.toHaveProperty("selectSpell");
   });

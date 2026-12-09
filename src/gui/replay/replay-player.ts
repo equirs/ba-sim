@@ -1,5 +1,5 @@
 import type { Point } from "../../render/camera";
-import type { AlchSpell } from "../../sim/commands/commands";
+import type { SelectedSpell } from "../../sim/commands/spells";
 import { ClickCross } from "../overlays/click-cross";
 import type { MenuEntry } from "../../ui/menus/context-menu";
 import type { ReplayedClick } from "../../ui/replayed-clicks";
@@ -18,7 +18,7 @@ const RETURN_MS = 150;
 export type ReplayStep =
   | { readonly kind: "tab"; readonly tab: SideTab }
   /** Selects an item or spell to use, or with neither, ends the selection. */
-  | { readonly kind: "select"; readonly slot: number | null; readonly spell: AlchSpell | null }
+  | { readonly kind: "select"; readonly slot: number | null; readonly spell: SelectedSpell | null }
   | { readonly kind: "press"; readonly slot: number }
   | { readonly kind: "menu"; readonly entries: readonly MenuEntry[]; readonly point: Point; readonly line: number }
   | { readonly kind: "close-menu" }
@@ -70,7 +70,7 @@ export class ReplayPlayer {
   // the cross on interface clicks, which draws over the interface, unlike the game view's
   private readonly interfaceCross = new ClickCross();
   /** The slot or spell a replayed click has chosen to use. */
-  selection: { readonly slot: number | null; readonly spell: AlchSpell | null } = { slot: null, spell: null };
+  selection: { readonly slot: number | null; readonly spell: SelectedSpell | null } = { slot: null, spell: null };
 
   constructor(
     private readonly menu: RightClickMenu,

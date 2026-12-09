@@ -214,6 +214,8 @@ function targetSource(naming: Naming, target: Target): string {
       return `{ type: "interact", target: ${JSON.stringify(target)} }`;
     case "scenery":
       return `d.clicks.scenery(${tileSource(target.tile)}, "${target.op}")`;
+    case "cast":
+      return `d.clicks.cast(${JSON.stringify(target.npc)}, "${target.spell}")`;
     default:
       return collectorObjectSource(target);
   }

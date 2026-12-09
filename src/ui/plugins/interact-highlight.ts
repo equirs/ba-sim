@@ -120,6 +120,8 @@ export function highlightedTarget(target: Target, scenery: readonly Scenery[] = 
       return { kind: "egg-hopper", tile: target.tile };
     case "attack":
       return { kind: target.npc, id: target.id };
+    case "cast":
+      return { kind: target.npc.kind, id: target.npc.id };
     default:
       return target;
   }

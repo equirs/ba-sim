@@ -1,13 +1,13 @@
 import type { Point } from "../../render/camera";
-import type { AlchSpell } from "../../sim/commands/commands";
-import { ALCH_SPELLS, type MenuOption } from "../../ui/menus/menu-options";
+import { ALCH_SPELLS, isNpcSpell, spellName, type SelectedSpell } from "../../sim/commands/spells";
+import type { MenuOption } from "../../ui/menus/menu-options";
 import type { BitmapFont } from "../bitmap-font";
 import { chatRuns, wrapChatText } from "../chat/chat-text";
 import { drawOptionsButton, fillTiled, type GuiCanvas } from "../gui-canvas";
 import { itemOutline } from "../item-outline";
 import type { Rect } from "./side-panel-layout";
 import { SPELL_FILTERS, type SpellFilters } from "./spell-filters";
-import { isAlchemy } from "./spell-list";
+import { isAlchemy, type Spell } from "./spell-list";
 import { placeSpells, SPELL_AREA, type BookOwner, type PlacedSpell } from "./spellbook-layout";
 import { FILTER_BORDER_SPRITES, FILTER_BUTTON_SPRITES, SPRITES } from "../sprites";
 
@@ -40,8 +40,8 @@ const NO_SPELLS = "No spells match your selected filters.";
 /** What the spellbook tab depends on this frame. */
 export interface SpellbookFrame {
   readonly owner: BookOwner;
-  /** The alchemy spell selected to cast on an item, if any. */
-  readonly selected: AlchSpell | null;
+  /** The spell selected to cast on something, if any. */
+  readonly selected: SelectedSpell | null;
   readonly pointer: Point | null;
 }
 
@@ -123,7 +123,7 @@ export class SpellbookTab {
     if (spells.length === 0) {
       drawCentered(canvas, NO_SPELLS, { ...SPELL_AREA, x: content.x + SPELL_AREA.x, y: content.y + SPELL_AREA.y });
     }
-    const selected = frame.selected === null ? null : ALCH_SPELLS[frame.selected];
+    const selected = frame.selected === null ? null : spellName(frame.selected);
     spells.forEach((placed) => drawSpell(canvas, content, placed, placed.spell.name === selected));
     const hovered = pointer && spells.find((placed) => within(placed, pointer));
     if (hovered) {
@@ -186,9 +186,17 @@ function spellOption(spells: readonly PlacedSpell[], at: Point): MenuOption[] | 
   }
   const { spell, lit } = placed;
   const target = { name: spell.name, kind: "spell" } as const;
-  const selects = lit && isAlchemy(spell);
-  const selectSpell: AlchSpell = spell.name === ALCH_SPELLS.low ? "low" : "high";
-  return [{ action: "Cast", target, command: null, ...(selects ? { selectSpell } : {}) }];
+  const selectSpell = selectedBy(spell, lit);
+  return [{ action: "Cast", target, command: null, ...(selectSpell === null ? {} : { selectSpell }) }];
+}
+
+// Alchemy needs its runes (the healer's ring) to select. A spell on an NPC selects without runes, and the cast at the NPC
+// fails, which red click lures use (user).
+function selectedBy(spell: Spell, lit: boolean): SelectedSpell | null {
+  if (isAlchemy(spell)) {
+    return lit ? (spell.name === ALCH_SPELLS.low ? "low" : "high") : null;
+  }
+  return isNpcSpell(spell.name) ? spell.name : null;
 }
 
 function within({ x, y, width, height }: Rect, point: Point): boolean {

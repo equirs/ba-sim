@@ -9,6 +9,7 @@ import { chebyshev, sameTile, tile, type Tile } from "../../tile";
 import type { Healer, HealerTarget } from "./healer";
 import { healerRule, luresSeat, type LureTarget } from "./healer-control";
 import { narniaDestination } from "./narnia-roam";
+import { heldByRedClick } from "../red-click-hold";
 
 // ticks after spraying a runner before searching for a player, every tick from then on
 const PLAYER_SEARCH_DELAY = 3;
@@ -133,7 +134,7 @@ function pick<T>(rng: Rng, from: readonly T[]): T | null {
 // a spray before the step leaves last tick's destination in place, which the healer then walks to while idle: a target
 // that ran into range leaves it up to 2 tiles away
 function pursue(game: Game, healer: Healer, target: HealerTarget): void {
-  if (spray(game, healer, target)) {
+  if (spray(game, healer, target) || heldByRedClick(game, { kind: "healer", id: healer.id }, healer.position)) {
     return;
   }
   healer.destination = closestAdjacentTile(game, healer.position, targetTile(target));
@@ -193,6 +194,9 @@ function closestAdjacentTile(game: Game, from: Tile, to: Tile): Tile {
 
 // the roam destination can be outside the arena, and the healer keeps walking toward it until it rolls another
 function roam(game: Game, healer: Healer): void {
+  if (heldByRedClick(game, { kind: "healer", id: healer.id }, healer.position)) {
+    return;
+  }
   const { roam: mode = "random" } = healerRule(game.options.healerControl, healer.id);
   const { x, y } = game.layout.healerSpawn;
   if (mode === "narnia") {

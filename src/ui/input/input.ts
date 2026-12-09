@@ -1,6 +1,7 @@
 import { heardItem } from "../../sim/wave/horn-calls";
 import type { Point } from "../../render/camera";
-import type { AlchSpell, UseOn } from "../../sim/commands/commands";
+import type { UseOn } from "../../sim/commands/commands";
+import { isNpcSpell, type SelectedSpell } from "../../sim/commands/spells";
 import type { ItemKind } from "../../sim/items/items";
 import { SEAT_ROLES } from "../../sim/player/scroll-order";
 import type { Tile } from "../../sim/tile";
@@ -8,14 +9,15 @@ import { ContextMenu, menuEntries } from "../menus/context-menu";
 import { highlightedTarget } from "../plugins/interact-highlight";
 import { markingEntries } from "../menus/marker-menu";
 import { attackOptionFor, roleOperates, shiftWalk, withCtrl } from "../menus/click-options";
-import { menuOptions, type MenuOption } from "../menus/menu-options";
+import { menuOptions, npcSpellOptions, type MenuOption } from "../menus/menu-options";
+import type { Used } from "../../gui/replay/replay-steps";
 import type { ViewInputParts } from "./input-parts";
 
 // the item or spell chosen to use, which limits the options to its uses
 interface Chosen {
   readonly slot: number | null;
   readonly item: ItemKind | null;
-  readonly spell: AlchSpell | null;
+  readonly spell: SelectedSpell | null;
 }
 
 /**
@@ -264,11 +266,10 @@ export class ViewInput {
   }
 
   /** Returns the options at a point with the item chosen to use, or none, e.g. where a replayed click lands. */
-  optionsWith(
-    point: Point,
-    used: { readonly slot: number; readonly item: ItemKind } | null,
-    shift: boolean,
-  ): MenuOption[] {
+  optionsWith(point: Point, used: Used | null, shift: boolean): MenuOption[] {
+    if (used !== null && "spell" in used) {
+      return this.optionsAt(point, shift, { slot: null, item: null, spell: used.spell });
+    }
     return this.optionsAt(point, shift, { slot: used?.slot ?? null, item: used?.item ?? null, spell: null });
   }
 
@@ -309,6 +310,11 @@ export class ViewInput {
       attackOption: attackOptionFor(role, display.npcAttackOptions),
       canOperate: (target) => roleOperates(role, target),
     });
+    if (chosen.spell !== null && isNpcSpell(chosen.spell)) {
+      return npcSpellOptions(timeline.game, targets, chosen.spell, {
+        healerInfo: display.showHealerMenuInfo ? display : null,
+      });
+    }
     // alchemy only targets items, so the game view just offers walking
     if (chosen.spell !== null) {
       return options.filter((option) => option.command?.type === "walk");

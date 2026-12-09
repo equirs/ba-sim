@@ -3,6 +3,7 @@ import type { CombatKind } from "../penance/combat-npcs/combat-npc";
 import type { EggColor } from "../cannon/cannon";
 import type { EggAim } from "../cannon/egg-targets";
 import type { Command, TrapName } from "../commands/commands";
+import type { NpcRef, NpcSpell } from "../commands/spells";
 import type { EggItem, Food, HealerStock, ItemKind, PoisonFood } from "../items/items";
 import type { Player } from "../player/player";
 import type { HornCall } from "../wave/horn-calls";
@@ -145,6 +146,10 @@ export class Clicks implements BaSim.Clicks {
 
   convertEggs(): Command {
     return { type: "interact", target: { kind: "converter" } };
+  }
+
+  cast(npc: NpcRef, spell: NpcSpell = "Wind Strike"): Command {
+    return { type: "interact", target: { kind: "cast", spell, npc } };
   }
 
   scenery(at: Tile, op: string): Command {

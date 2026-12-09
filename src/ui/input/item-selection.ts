@@ -1,11 +1,11 @@
-import type { AlchSpell } from "../../sim/commands/commands";
+import type { SelectedSpell } from "../../sim/commands/spells";
 import type { ItemKind } from "../../sim/items/items";
 import type { MenuOption } from "../menus/menu-options";
 
 /** The inventory item chosen with Use, or the spell chosen with Cast, which the next click uses or cancels. */
 export class ItemSelection {
   current: { readonly slot: number; readonly item: ItemKind } | null = null;
-  spell: AlchSpell | null = null;
+  spell: SelectedSpell | null = null;
 
   get slot(): number | null {
     return this.current?.slot ?? null;

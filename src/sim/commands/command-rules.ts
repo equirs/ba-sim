@@ -161,6 +161,7 @@ export function ruleOf(command: Command): CommandRule<Command> {
 export function applyCommand(click: Click, command: Command): void {
   const rule = ruleOf(command);
   if (rule.dropsInteraction === true) {
+    click.player.redClickedOn = null;
     if (rule.atOnce) {
       click.player.dropsInteraction = true;
     } else {

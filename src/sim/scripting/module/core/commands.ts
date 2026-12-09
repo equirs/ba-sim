@@ -16,6 +16,44 @@ import type {
 } from "./api";
 import type { CombatKind } from "./npc-views";
 
+/** A standard spellbook spell that targets an NPC, which scripts cast without runes for red click lures. */
+export type NpcSpell =
+  | "Wind Strike"
+  | "Confuse"
+  | "Water Strike"
+  | "Earth Strike"
+  | "Weaken"
+  | "Fire Strike"
+  | "Wind Bolt"
+  | "Curse"
+  | "Bind"
+  | "Water Bolt"
+  | "Earth Bolt"
+  | "Fire Bolt"
+  | "Crumble Undead"
+  | "Wind Blast"
+  | "Water Blast"
+  | "Iban Blast"
+  | "Snare"
+  | "Magic Dart"
+  | "Earth Blast"
+  | "Fire Blast"
+  | "Saradomin Strike"
+  | "Claws of Guthix"
+  | "Flames of Zamorak"
+  | "Wind Wave"
+  | "Water Wave"
+  | "Vulnerability"
+  | "Earth Wave"
+  | "Enfeeble"
+  | "Fire Wave"
+  | "Entangle"
+  | "Stun"
+  | "Wind Surge"
+  | "Water Surge"
+  | "Earth Surge"
+  | "Fire Surge";
+
 /** A prayer in the prayer tab, with every prayer unlocked. */
 export type PrayerName =
   | "Thick Skin"
@@ -70,7 +108,16 @@ export type Target =
    * An op on the scenery whose south-west corner is on the tile, e.g. "Dunk" on a lava crater. It only shows a message
    * so far.
    */
-  | { readonly kind: "scenery"; readonly tile: Tile; readonly op: string };
+  | { readonly kind: "scenery"; readonly tile: Tile; readonly op: string }
+  /**
+   * A spell cast at an NPC (e.g. "Wind Strike"), which fails for want of runes but makes it the NPC the player last
+   * interacted with. While the player stands under that NPC and paths from another interact click, it can't path.
+   */
+  | {
+      readonly kind: "cast";
+      readonly spell: NpcSpell;
+      readonly npc: { readonly kind: "healer" | "runner" | CombatKind; readonly id: number };
+    };
 
 /** Something a player can use an inventory item on. */
 export type UseOn =

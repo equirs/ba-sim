@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+import type { Target } from "../commands/commands";
+import { NO_RUNES } from "../commands/spell-cast";
+import { startInteraction } from "../commands/interactions";
+import { testGame } from "../test-game";
+import { sameTile, tile } from "../tile";
+import { tickUntil } from "./healers/healer-test-game";
+
+const OPEN_FLOOR = tile(30, 25);
+const EGG = tile(32, 27);
+const TAKE_EGG: Target = { kind: "ground-item", tile: EGG, item: "red-egg" };
+const SPAWN_CHECK = 10;
+
+function withHealer() {
+  const { game, input } = testGame();
+  game.defender.position = tile(16, 16);
+  tickUntil(game, SPAWN_CHECK);
+  const healer = game.healers.list[0]!;
+  return { game, input, healer, defender: game.defender };
+}
+
+// a healer lured to the defender, who stands under it on their way to an egg (a red click made last tick)
+function underHealer(castAt: boolean) {
+  const { game, input, healer, defender } = withHealer();
+  healer.position = OPEN_FLOOR;
+  healer.target = { kind: "player", player: defender };
+  defender.position = OPEN_FLOOR;
+  defender.castAt = castAt ? { kind: "healer", id: healer.id } : null;
+  game.ground.add({ kind: "red-egg", tile: EGG, good: true });
+  startInteraction(game, defender, TAKE_EGG);
+  defender.redClickedOn = game.ticks;
+  return { game, input, healer, defender };
+}
+
+describe("red clicks", () => {
+  it("fails a cast in range for want of runes, without moving the player", () => {
+    const { game, input, healer, defender } = withHealer();
+    healer.position = tile(30, 30);
+    defender.position = OPEN_FLOOR;
+    input.push({ type: "interact", target: { kind: "cast", spell: "Wind Strike", npc: { kind: "healer", id: 1 } } });
+    game.tick();
+    expect(game.messages.at(-1)?.text).toBe(NO_RUNES);
+    expect(defender.castAt).toEqual({ kind: "healer", id: 1 });
+    expect(defender.position).toEqual(OPEN_FLOOR);
+  });
+
+  it("keeps the healer the player cast at from pathing while they stand under it on a red click", () => {
+    const { game, healer, defender } = underHealer(true);
+    game.tick();
+    expect(healer.position).toEqual(OPEN_FLOOR);
+    expect(sameTile(defender.position, OPEN_FLOOR)).toBe(false);
+  });
+
+  it("lets a healer the player didn't cast at step off their tile", () => {
+    const { game, healer } = underHealer(false);
+    game.tick();
+    expect(sameTile(healer.position, OPEN_FLOOR)).toBe(false);
+  });
+
+  it("lasts only a tick when the red click doesn't path", () => {
+    const { game, healer, defender } = underHealer(true);
+    defender.interaction = null;
+    defender.stop();
+    game.tick();
+    expect(healer.position).toEqual(OPEN_FLOOR);
+    game.tick();
+    expect(sameTile(healer.position, OPEN_FLOOR)).toBe(false);
+  });
+
+  it("ends on a walk click", () => {
+    const { game, input, healer, defender } = underHealer(true);
+    defender.redClickedOn = null;
+    input.push({ type: "walk", target: EGG });
+    game.tick();
+    expect(sameTile(healer.position, OPEN_FLOOR)).toBe(false);
+  });
+});

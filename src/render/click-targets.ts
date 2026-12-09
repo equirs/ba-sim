@@ -61,6 +61,9 @@ export function tileTargets(game: Game, t: Tile, player: Player): ClickTarget[] 
 
 /** Returns the click target that operates a command's target, e.g. the pile holding a ground item. */
 export function clickTargetOf(target: Target, scenery: readonly Scenery[]): ClickTarget | null {
+  if (target.kind === "cast") {
+    return { kind: target.npc.kind, id: target.npc.id };
+  }
   if (target.kind !== "scenery") {
     return placedClickTarget(target);
   }
@@ -68,7 +71,7 @@ export function clickTargetOf(target: Target, scenery: readonly Scenery[]): Clic
   return object === undefined ? null : sceneObjectOf(object);
 }
 
-function placedClickTarget(target: Exclude<Target, { kind: "scenery" }>): ClickTarget {
+function placedClickTarget(target: Exclude<Target, { kind: "scenery" | "cast" }>): ClickTarget {
   switch (target.kind) {
     case "ground-item":
       return { kind: "ground-items", tile: target.tile };

@@ -87,6 +87,7 @@ export function feelOrb(game: Game, player: Player, slot: number, scroller: bool
 /** Walks to the tile, which drops the interaction, the launcher's menu and the destroy confirm. */
 export function startWalk(game: Game, player: Player, { target, ctrl }: Extract<Command, { type: "walk" }>): void {
   player.interaction = null;
+  player.redClickedOn = null;
   player.launcher = null;
   closeDestroyConfirm(player);
   player.walkTo(game.map, target);
@@ -96,6 +97,13 @@ export function startWalk(game: Game, player: Player, { target, ctrl }: Extract<
 /** Walks to the target and operates it once in range. */
 export function interact(game: Game, player: Player, { target, ctrl }: Extract<Command, { type: "interact" }>): void {
   startInteraction(game, player, target);
+  player.redClickedOn = game.ticks;
+  // the click alone interacts, even if the player clicks off before casting (def guide)
+  if (target.kind === "cast") {
+    player.castAt = target.npc;
+  } else if (target.kind === "attack") {
+    player.castAt = { kind: target.npc, id: target.id };
+  }
   player.setPathSpeed(ctrl);
 }
 

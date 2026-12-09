@@ -1,7 +1,7 @@
 // The types of the "ba-sim" module that scripts import, whose docs script authors see. The sim's own classes implement
 // them.
 
-import type { Command, PrayerName } from "./commands";
+import type { Command, NpcSpell, PrayerName } from "./commands";
 import type { CombatKind, CombatNpcView, HealerView, RunnerView } from "./npc-views";
 import type { EggItem, Food, HealerStock, ItemKind, PoisonFood, StallName, WeaponKind } from "./items";
 
@@ -481,6 +481,18 @@ export interface Clicks {
   toggleSpec(): Command;
   /** Returns a click that walks to the collector converter and converts the eggs held. */
   convertEggs(): Command;
+  /**
+   * Returns a click that casts the spell at the NPC, which walks into range if needed. It fails for want of runes, but
+   * makes the NPC the last one the player interacted with. While the player stands under it and paths from another
+   * interact click (a red click), it can't path, e.g. to keep a lured healer from poisoning them.
+   *
+   * @example
+   * ```ts
+   * yield* d.send(d.clicks.cast({ kind: "healer", id: 5 }));
+   * yield* d.send(d.clicks.take(tile(46, 36), "red-egg"));
+   * ```
+   */
+  cast(npc: { readonly kind: "healer" | "runner" | CombatKind; readonly id: number }, spell?: NpcSpell): Command;
   /**
    * Returns a click on an op of the scenery whose south-west corner is on the tile, which walks beside it. It only shows
    * a message so far.
