@@ -147,6 +147,10 @@ export class Clicks implements BaSim.Clicks {
     return { type: "interact", target: { kind: "converter" } };
   }
 
+  scenery(at: Tile, op: string): Command {
+    return { type: "interact", target: { kind: "scenery", tile: at, op } };
+  }
+
   fire(egg: EggColor, at: EggAim): Command {
     return { type: "fire", egg, at };
   }

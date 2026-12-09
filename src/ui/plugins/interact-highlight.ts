@@ -1,6 +1,7 @@
 import type { ModelHighlight, Rgba } from "../../render/view";
 import type { Command, Target, UseOn } from "../../sim/commands/commands";
 import type { Game } from "../../sim/game";
+import { sceneObjectOf, sceneryAt, type Scenery } from "../../sim/map/scenery";
 import type { Player } from "../../sim/player/player";
 import type { Tile } from "../../sim/tile";
 
@@ -76,7 +77,7 @@ export class InteractedTarget {
 
   private applyClick(click: Command, tick: number, now: number): void {
     if (click.type === "interact") {
-      this.current = highlightedTarget(click.target);
+      this.current = highlightedTarget(click.target, this.game?.layout.scenery);
       this.clickTick = tick;
       this.clickedAt = now;
     } else if (
@@ -99,8 +100,12 @@ export class InteractedTarget {
 }
 
 /** Returns the thing a click's target acts on, without what it does there. */
-export function highlightedTarget(target: Target): UseOn {
+export function highlightedTarget(target: Target, scenery: readonly Scenery[] = []): UseOn | null {
   switch (target.kind) {
+    case "scenery": {
+      const object = sceneryAt(scenery, target.tile);
+      return object === undefined ? null : sceneObjectOf(object);
+    }
     case "use":
       return target.on;
     case "dispenser":

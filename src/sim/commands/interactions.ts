@@ -22,6 +22,7 @@ import type { Player } from "../player/player";
 import { canReach, reachActor, tilesAroundObject, tilesNextTo, type Actor } from "../player/reach";
 import { sameTile, tile, type Tile } from "../tile";
 import { closeDestroyConfirm } from "../items/destroy-confirm";
+import { sceneryAt } from "../map/scenery";
 
 /** The client's reply to using an item on something with no use for it. */
 export const NOTHING_INTERESTING = "Nothing interesting happens.";
@@ -214,7 +215,16 @@ function operate(game: Game, player: Player, target: Exclude<Target, { kind: "he
     case "converter":
       startConverting(game, player);
       break;
+    case "scenery":
+      game.message(sceneryPlaceholder(game, target), player);
+      break;
   }
+}
+
+// a stand-in reply until the op does something
+function sceneryPlaceholder(game: Game, { tile: at, op }: Extract<Target, { kind: "scenery" }>): string {
+  const name = sceneryAt(game.layout.scenery, at)?.name ?? "scenery";
+  return `${op} ${name.toLowerCase()}: not in the sim yet.`;
 }
 
 function inRange(game: Game, player: Player, target: Placed): boolean {
@@ -286,6 +296,10 @@ function operableTiles(game: Game, target: Placed, lastTick = false): Tile[] {
   switch (target.kind) {
     case "object":
       return tilesAroundObject(game.map, target);
+    case "scenery": {
+      const object = sceneryAt(game.layout.scenery, target.tile);
+      return object === undefined ? [] : tilesAroundObject(game.map, object);
+    }
     case "use":
       return operableTiles(game, target.on, lastTick);
     case "trap": {

@@ -1,4 +1,5 @@
 import { EAST_CANNON, HORN_OF_GLORY, WEST_CANNON } from "./map/platforms";
+import { SHARED_SCENERY, WAVE_TEN_SCENERY, type Scenery } from "./map/scenery";
 import { EAST_TRAP, WEST_LOGS, EAST_LOGS, RUNNER_SPAWN } from "./scripting/module/tiles";
 import { area, inArea, tile, type Area, type Tile } from "./tile";
 
@@ -44,6 +45,7 @@ export interface ArenaLayout {
   readonly eggLaunchers: readonly Tile[];
   /** The tiles of the egg hoppers, a tile east of each launcher. */
   readonly eggHoppers: readonly Tile[];
+  readonly scenery: readonly Scenery[];
 }
 
 export const WAVES_ONE_TO_NINE: ArenaLayout = {
@@ -57,6 +59,7 @@ export const WAVES_ONE_TO_NINE: ArenaLayout = {
   penanceBlocked: [...WEST_CANNON, ...EAST_CANNON, ...HORN_OF_GLORY, area(27, 32, 27, 32)],
   eggLaunchers: [tile(21, 34), tile(40, 34)],
   eggHoppers: [tile(22, 34), tile(41, 34)],
+  scenery: SHARED_SCENERY,
 };
 
 export const WAVE_TEN: ArenaLayout = {
@@ -71,6 +74,7 @@ export const WAVE_TEN: ArenaLayout = {
   penanceBlocked: [...WEST_CANNON, ...HORN_OF_GLORY],
   eggLaunchers: [tile(21, 34)],
   eggHoppers: [tile(22, 34)],
+  scenery: [...SHARED_SCENERY, ...WAVE_TEN_SCENERY],
 };
 
 export function arenaLayout(wave: number): ArenaLayout {

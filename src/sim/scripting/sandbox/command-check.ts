@@ -84,6 +84,7 @@ const TARGET_CHECKS: Record<Target["kind"], (target: Fields) => boolean> = {
   "attacker-dispenser": () => true,
   attack: (target) => (target.npc === "fighter" || target.npc === "ranger") && typeof target.id === "number",
   use: (target) => isItem(target.item) && isUseOn(target.on),
+  scenery: (target) => isTile(target.tile) && typeof target.op === "string",
 };
 
 const USE_ON_CHECKS: Record<UseOn["kind"], (on: Fields) => boolean> = {

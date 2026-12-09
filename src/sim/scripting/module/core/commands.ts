@@ -65,7 +65,12 @@ export type Target =
   /** Attacks a fighter or ranger until it dies. A stand-in attack kills it with one shot, given arrows. */
   | { readonly kind: "attack"; readonly npc: CombatKind; readonly id: number }
   /** Using an item that has no effect on the target, e.g. worms on a teammate. */
-  | { readonly kind: "use"; readonly item: ItemKind; readonly on: UseOn };
+  | { readonly kind: "use"; readonly item: ItemKind; readonly on: UseOn }
+  /**
+   * An op on the scenery whose south-west corner is on the tile, e.g. "Dunk" on a lava crater. It only shows a message
+   * so far.
+   */
+  | { readonly kind: "scenery"; readonly tile: Tile; readonly op: string };
 
 /** Something a player can use an inventory item on. */
 export type UseOn =

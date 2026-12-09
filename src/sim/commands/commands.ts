@@ -60,7 +60,9 @@ export type Target =
   /** Attacks a fighter or ranger until it dies. */
   | { readonly kind: "attack"; readonly npc: CombatKind; readonly id: number }
   /** Using an item that has no effect on the target, e.g. worms on a teammate. */
-  | { readonly kind: "use"; readonly item: ItemKind; readonly on: UseOn };
+  | { readonly kind: "use"; readonly item: ItemKind; readonly on: UseOn }
+  /** An op on the scenery whose south-west corner is on the tile, e.g. "Dunk" on a lava crater. */
+  | { readonly kind: "scenery"; readonly tile: Tile; readonly op: string };
 
 /** A player input, applied on the tick after it is queued. `ctrl` marks a click with ctrl held, which inverts run. */
 export type Command =

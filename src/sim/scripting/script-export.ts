@@ -212,6 +212,8 @@ function targetSource(naming: Naming, target: Target): string {
       return target.trap === "east" ? "d.clicks.repair()" : `d.clicks.repair("west")`;
     case "use":
       return `{ type: "interact", target: ${JSON.stringify(target)} }`;
+    case "scenery":
+      return `d.clicks.scenery(${tileSource(target.tile)}, "${target.op}")`;
     default:
       return collectorObjectSource(target);
   }

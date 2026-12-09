@@ -261,7 +261,7 @@ export class SceneRenderer implements GameView {
 
   // the center of the target's model when one is drawn, or else of its tile
   private targetCenter(target: Target, game: Game, terrain: Terrain): Vector3 {
-    const key = JSON.stringify(clickTargetOf(target));
+    const key = JSON.stringify(clickTargetOf(target, game.layout.scenery));
     const drawn = this.drawnClickables().find((clickable) => JSON.stringify(clickable.target) === key);
     return drawn === undefined
       ? terrain.tileCenter(targetTile(game, target))

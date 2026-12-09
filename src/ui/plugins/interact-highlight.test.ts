@@ -39,7 +39,11 @@ function frame(game: Game, clicks: readonly Command[], destination: Tile | null,
 }
 
 function fakeGame(ticks = 0, onGround: readonly string[] = ["tofu"]): Game {
-  return { ticks, ground: { seenAt: () => onGround.map((kind) => ({ kind })) } } as unknown as Game;
+  return {
+    ticks,
+    layout: { scenery: [] },
+    ground: { seenAt: () => onGround.map((kind) => ({ kind })) },
+  } as unknown as Game;
 }
 
 describe("InteractedTarget", () => {

@@ -481,6 +481,17 @@ export interface Clicks {
   toggleSpec(): Command;
   /** Returns a click that walks to the collector converter and converts the eggs held. */
   convertEggs(): Command;
+  /**
+   * Returns a click on an op of the scenery whose south-west corner is on the tile, which walks beside it. It only shows
+   * a message so far.
+   *
+   * @example
+   * ```ts
+   * // a 2x2 lava crater in wave 10
+   * yield* d.send(d.clicks.scenery(tile(45, 40), "Dunk"));
+   * ```
+   */
+  scenery(at: Tile, op: string): Command;
   /** Returns a click that walks to an egg launcher and opens its menu. */
   openLauncher(at: Tile): Command;
   /** Returns a click on the launcher's menu, which fires at the nearest of that kind and stalls for the egg's flight. */

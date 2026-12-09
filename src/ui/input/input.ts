@@ -78,7 +78,8 @@ export class ViewInput {
   hoveredTarget(): UseOn | null {
     const menu = this.parts.gui()?.menu;
     const line = menu?.isOpen && this.point !== null ? (menu.entryAt(this.point) ?? menu.topEntry) : this.options()[0];
-    return line?.command?.type === "interact" ? highlightedTarget(line.command.target) : null;
+    const scenery = this.parts.timeline.game.layout.scenery;
+    return line?.command?.type === "interact" ? highlightedTarget(line.command.target, scenery) : null;
   }
 
   private move(event: PointerEvent): void {

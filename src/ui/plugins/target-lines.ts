@@ -1,5 +1,6 @@
 import type { ClickTarget, NpcAttackOptions } from "../../render/view";
-import type { Target as InteractTarget, TrapName, UseOn } from "../../sim/commands/commands";
+import type { Target as InteractTarget, SceneObject, TrapName, UseOn } from "../../sim/commands/commands";
+import { sceneryAt } from "../../sim/map/scenery";
 import type { Game } from "../../sim/game";
 import { ITEM_MACHINES } from "../../sim/commands/item-machines";
 import { isPoisonFood, ITEM_NAMES, type ItemKind } from "../../sim/items/items";
@@ -78,8 +79,20 @@ export function targetLines(game: Game, target: ClickTarget, context: MenuContex
       return { actions: [], lowered: PLAYER_OPTIONS.map((action) => ({ action, target: shown, command: null })) };
     }
     case "object":
-      return { actions: [], examines: [examineOption("object", target.name)] };
+      return sceneryLines(game, target);
   }
+}
+
+// the scenery's ops, which the sim knows only on scenery it lists for the arena
+function sceneryLines(game: Game, target: SceneObject): TargetLines {
+  const scenery = sceneryAt(game.layout.scenery, target.tile);
+  const ops = scenery?.id === target.id ? scenery.ops : [];
+  const actions = ops.map((op) => ({
+    action: op,
+    target: { name: target.name, kind: "object" as const },
+    command: { type: "interact" as const, target: { kind: "scenery" as const, tile: target.tile, op } },
+  }));
+  return { actions, examines: [examineOption("object", target.name)] };
 }
 
 function machineLines(game: Game, target: Machine): TargetLines {

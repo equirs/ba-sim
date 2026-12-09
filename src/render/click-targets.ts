@@ -11,6 +11,7 @@ import { npcMenuOrder } from "./npc-stacks";
 import type { Player } from "../sim/player/player";
 import type { Runner } from "../sim/penance/runners/runner";
 import { sameTile, type Tile } from "../sim/tile";
+import { sceneObjectOf, sceneryAt, sceneryCovering, type Scenery } from "../sim/map/scenery";
 import type { ClickTarget } from "./view";
 
 /** Returns the targets on a tile, for views that pick by tile rather than by model. */
@@ -51,11 +52,23 @@ export function tileTargets(game: Game, t: Tile, player: Player): ClickTarget[] 
       targets.push({ kind: "trap", trap });
     }
   }
+  const scenery = sceneryCovering(game.layout.scenery, t);
+  if (scenery !== undefined) {
+    targets.push(sceneObjectOf(scenery));
+  }
   return targets;
 }
 
 /** Returns the click target that operates a command's target, e.g. the pile holding a ground item. */
-export function clickTargetOf(target: Target): ClickTarget {
+export function clickTargetOf(target: Target, scenery: readonly Scenery[]): ClickTarget | null {
+  if (target.kind !== "scenery") {
+    return placedClickTarget(target);
+  }
+  const object = sceneryAt(scenery, target.tile);
+  return object === undefined ? null : sceneObjectOf(object);
+}
+
+function placedClickTarget(target: Exclude<Target, { kind: "scenery" }>): ClickTarget {
   switch (target.kind) {
     case "ground-item":
       return { kind: "ground-items", tile: target.tile };
