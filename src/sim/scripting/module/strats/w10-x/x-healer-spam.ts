@@ -36,7 +36,24 @@ export interface TenSpam {
   readonly tagFrom: number;
   /** The tile the player meets the last reserve on, beside the one fed after it, so neither feed moves the player (user). */
   readonly meetLastOn: Tile | null;
+  /** Whether foods past the codes wait for every reserve to be out, e.g. with a lone 36s at the cannon. */
+  readonly spareForLater?: true;
 }
+
+/** X 69s's spam of the 42s, 48s and 54s. The 54s picks a target a tick after it spawns, and a late one comes at 60.0. */
+export const SIXTY_NINE_SPAM: TenSpam = {
+  first: 5,
+  last: 7,
+  // the 54s may go 2 short of its 10 (user's recording: 8)
+  spared: 2,
+  codeFoods: { 5: 8, 6: 8, 7: 10 },
+  lastPicked: 54.6,
+  lateCall: "60sp",
+  finishFirst: false,
+  stepOntoFirst: true,
+  tagFrom: 0,
+  meetLastOn: null,
+};
 
 // beside the first reserve's spot by the main on the ramp, out of the healer spawn's sight (recording)
 const BY_THE_CANNON = tile(24, 31);
@@ -46,6 +63,9 @@ const MOVE_IN_REACH = 3;
 const AT_THE_CANNON = 5;
 // a fresh spawn picks a target a tick after it spawns
 const PICK_TICKS = 2;
+const SPAWN_EVERY = 6.0;
+// the run from a reserve south of the cannon back out of the spawn's sight
+const LATE_SPAWN_HIDE = 1.8;
 // the last reserve this close to the tile the player meets it on sends the player there (user's 66s recording: 55.2)
 const MEET_REACH = 2;
 
@@ -72,17 +92,24 @@ export function* spamTenReserves(h: HealerApi, spam: TenSpam): ScriptSteps {
   if (spam.stepOntoFirst) {
     yield* stepOntoFirst(h, spam);
   }
+  yield* spamUntilDone(h, spam);
+}
+
+function* spamUntilDone(h: HealerApi, spam: TenSpam): ScriptSteps {
   const callLateSpawn = lateSpawnCaller(h, spam);
-  let spammed: number | undefined = first;
+  let spammed: number | undefined = spam.first;
   while (h.game.healersOut < h.game.healersTotal || atTheCannon(h).length > 0) {
     callLateSpawn();
-    if (meetLastDue(h, spam)) {
-      yield* h.send(h.clicks.walk(spam.meetLastOn!));
+    const hiding = lateSpawnDue(h, spam);
+    const move = hiding && seenBySpawn(h) ? BY_THE_CANNON : meetLastTile(h, spam);
+    if (move !== undefined) {
+      yield* h.send(h.clicks.walk(move));
       continue;
     }
     // one picked as dying last keeps the spam while it's owed code foods, since each switch costs a tick
-    spammed = stillSpammed(h, spam, spammed) ?? lastToDieAtTheCannon(h)?.id;
-    yield* spammed === undefined || !mayFeed(h, spam, spammed) ? h.wait() : feedOnce(h, spam, spammed);
+    const extraFoods = spam.spareForLater === undefined || h.game.healersOut === h.game.healersTotal;
+    spammed = stillSpammed(h, spam, spammed) ?? (extraFoods ? lastToDieAtTheCannon(h)?.id : undefined);
+    yield* spammed === undefined || !mayFeed(h, spam, spammed, hiding) ? h.wait() : feedOnce(h, spam, spammed);
   }
 }
 
@@ -166,6 +193,14 @@ function beside(h: HealerApi, healer: HealerView): boolean {
 }
 
 // whether the unfed last reserve walks up near the tile the player meets it on, with the player elsewhere
+function seenBySpawn(h: HealerApi): boolean {
+  return h.game.healerSpawnCanSee(h.me.destination ?? h.me.position);
+}
+
+function meetLastTile(h: HealerApi, spam: TenSpam): Tile | undefined {
+  return meetLastDue(h, spam) ? spam.meetLastOn! : undefined;
+}
+
 function meetLastDue(h: HealerApi, { meetLastOn, last }: TenSpam): boolean {
   const reserve = livingHealer(h, last);
   return (
@@ -178,9 +213,26 @@ function meetLastDue(h: HealerApi, { meetLastOn, last }: TenSpam): boolean {
 }
 
 // until the last reserve picks its target, the player only feeds healers beside it, so it stays out of the spawn's sight
-function mayFeed(h: HealerApi, { lastPicked }: TenSpam, id: number): boolean {
+function mayFeed(h: HealerApi, { lastPicked }: TenSpam, id: number, hiding: boolean): boolean {
   const healer = livingHealer(h, id);
-  return healer !== undefined && (h.time >= lastPicked - TICK / 2 || chebyshev(healer.position, h.me.position) <= 1);
+  const picked = !hiding && h.time >= lastPicked - TICK / 2;
+  return healer !== undefined && (picked || chebyshev(healer.position, h.me.position) <= 1);
+}
+
+// whether a reserve that missed its spawn comes at the next one soon, or just came and has yet to pick, so the player
+// stays out of the spawn's sight and the 60s can't pick it (user)
+function lateSpawnDue(h: HealerApi, { lastPicked }: TenSpam): boolean {
+  const { healersOut, healersTotal } = h.game;
+  if (h.time < lastPicked - TICK / 2) {
+    return false;
+  }
+  if (healersOut < healersTotal) {
+    const nextSpawn = Math.ceil(h.time / SPAWN_EVERY) * SPAWN_EVERY;
+    return nextSpawn - h.time <= LATE_SPAWN_HIDE + TICK / 2;
+  }
+  const last = h.game.healer(healersTotal);
+  const sinceSpawn = h.time - Math.floor(h.time / SPAWN_EVERY + TICK / 2) * SPAWN_EVERY;
+  return last !== undefined && last.target === null && last.foodsEaten === 0 && sinceSpawn <= PICK_TICKS * TICK;
 }
 
 // the living healers by the cannon, leaving out unfed ones still walking in, which get fed once in reach
@@ -199,13 +251,25 @@ function lastToDieAtTheCannon(h: HealerApi): HealerView | undefined {
   return [...deaths.keys()].sort((a, b) => deaths.get(b)! - deaths.get(a)!)[0];
 }
 
+// one settled beside the player's tile, e.g. pocketed on (23,31), gets a click on the way only when it paths onto the
+// tile, never to (23,30) (user)
 function settledAtTheCannon(h: HealerApi, id: number): boolean {
   const healer = livingHealer(h, id);
   return (
     healer !== undefined &&
     sameTile(healer.nextPosition, healer.position) &&
-    chebyshev(healer.position, WEST_LAUNCHER) <= AT_THE_CANNON
+    chebyshev(healer.position, WEST_LAUNCHER) <= AT_THE_CANNON &&
+    (chebyshev(healer.position, BY_THE_CANNON) > 1 || pathsOntoTheTile(h, healer.position))
   );
+}
+
+// whether the tile is strictly the nearest side to feed the healer from, where a feed click paths
+function pathsOntoTheTile(h: HealerApi, { x, y }: Tile): boolean {
+  const me = h.me.position;
+  const sides = [tile(x - 1, y), tile(x + 1, y), tile(x, y - 1), tile(x, y + 1)].filter(
+    (side) => h.game.isWalkable(side) && !sameTile(side, BY_THE_CANNON),
+  );
+  return sides.every((side) => chebyshev(me, BY_THE_CANNON) < chebyshev(me, side));
 }
 
 function settledAway(h: HealerApi, id: number): boolean {

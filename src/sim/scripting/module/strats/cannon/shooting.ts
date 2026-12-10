@@ -48,8 +48,8 @@ export function* shootDuringStall(p: PlayerApi, launcher: Tile): ScriptSteps {
 
 /**
  * Fires a loaded egg at the healers on each of the times that lands in the scroller's stall, e.g. a team's set shot times
- * (user). A time already past, or with the launcher not open yet, goes without a shot so the later ones stay on time.
- * Stops once no egg is loaded or no healer lives.
+ * (user). A time already past, or with no egg loaded or the launcher not open yet, goes without a shot so the later
+ * ones stay on time, e.g. while the collector loads late. Stops once no healer lives.
  *
  * @example
  * ```ts
@@ -59,13 +59,13 @@ export function* shootDuringStall(p: PlayerApi, launcher: Tile): ScriptSteps {
 export function* shootOnTimes(p: PlayerApi, launcher: Tile, times: readonly number[]): ScriptSteps {
   for (const at of times.filter((time) => time >= p.time - TICK / 2)) {
     yield* p.waitUntilTime(at);
-    const egg = loadedEgg(p);
-    if (egg === null || !healerAlive(p)) {
+    if (!healerAlive(p)) {
       return;
     }
+    const egg = loadedEgg(p);
     if (!p.me.launcherOpen && p.me.idle) {
       yield* p.send(p.clicks.openLauncher(launcher));
-    } else if (p.me.launcherOpen && clickLandsInStall(p)) {
+    } else if (egg !== null && p.me.launcherOpen && clickLandsInStall(p)) {
       yield* p.shoot(launcher, egg, "healer");
     }
   }

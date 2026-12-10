@@ -79,11 +79,11 @@ export function* doubleOverstock(h: HealerApi): ScriptSteps {
   yield* h.stockPoison();
 }
 
-/** Destroys all but the heard food, then takes it until the player holds `full`. */
-export function* restockCalledFood(h: HealerApi, full: number): ScriptSteps {
+/** Destroys all but the heard food, then takes it until the player holds `full`, taking at most `mostTakes` times. */
+export function* restockCalledFood(h: HealerApi, full: number, mostTakes = Infinity): ScriptSteps {
   yield* destroyOtherFood(h);
   const call = yield* h.hearCall();
-  while (h.me.count(call) < full) {
+  for (let takes = 0; takes < mostTakes && h.me.count(call) < full; takes++) {
     yield* h.takePoison(call);
   }
 }

@@ -1,16 +1,22 @@
 import { chebyshev, sameTile, teammateScript, TICK, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   convertToRed,
+  eggsHeld,
   heardEgg,
+  luredOntoRole,
+  lureLateSpawn,
   loadReds,
+  nearestEgg,
   penanceStep,
   shootDuringStall,
   shootOnTimes,
   sixtySixReservesBehind,
   spawnHideDue,
+  stopWhen,
   takeEggs,
+  unluredSpawn,
 } from "ba-sim/strats";
-import { WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
+import { AT_CONVERTER, WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
 
 const SIX = 1;
 // in the spawn's sight, so the 6s picks the collector, then 2 south out of it after the spawn (user)
@@ -32,6 +38,9 @@ const LEAVE_SOUTH_WEST_BY = 21.0;
 // healer spawn's sight (recording)
 const AROUND_THE_POOL = tile(45, 24);
 const BY_THE_TRAP = tile(43, 31);
+// south of the pocketed 6s, then west of it on the way to the converter (recording)
+const SOUTH_OF_THE_POCKET = tile(43, 26);
+const WEST_OF_THE_POCKET = tile(40, 24);
 // the 6s's foods once the healer player rps it in the second call
 const SIX_FOODS = 4;
 const LATEST_POCKET = 37.2;
@@ -42,9 +51,19 @@ const EGGS_EACH = 2;
 // the ramp, which the 6s following the collector can't stand beside (recording)
 const RAMP = tile(21, 31);
 const OPEN_LAUNCHER = 46.8;
+// a load on the tick the main capes doesn't count, so the reds go in before (user)
+const LOADED_BY = 49.8;
+// a convert round and the bag's empty after it, then the walk around the cannon from the converter to load the hopper
+const CONVERT_ROUND = 1.8;
+const TO_THE_HOPPER = 6.6;
+// the longest walk to the converter and a round there
+const CONVERT_TICKS = 30;
 // a second red is a spare, shot before the main's stall (user)
 const SPARE_SHOT = 49.8;
 const SHOTS = [52.8, 55.8, 58.8, 61.8];
+// in the spawn's sight east of the cannon, off the healers' tiles, a run around the north of the cannon (user)
+const LATE_LURE_TILE = tile(26, 32);
+const LATE_LURE_LEAD = 2.4;
 
 /**
  * Wave 10 X 66s. Lures the 6s down x=39 and casts at it, then red clicks the mushrooms to bring it east and back without
@@ -64,17 +83,28 @@ export default teammateScript({
     yield* redXSix(c);
     yield* pocketSix(c);
     yield* loadTheCannon(c);
-    if (sixtySixReservesBehind(c)) {
-      yield* shootDuringStall(c, WEST_LAUNCHER);
-      return;
+    // with the main and defender busy, the collector lures a late reserve (user)
+    let shooting = sixtySixReservesBehind(c) ? shootDuringStall(c, WEST_LAUNCHER) : shootOnPlan(c);
+    while (yield* stopWhen(() => lateLureDue(c), shooting)) {
+      yield* lureLateSpawn(c, LATE_LURE_TILE);
+      yield* c.send(c.clicks.openLauncher(WEST_LAUNCHER));
+      shooting = shootDuringStall(c, WEST_LAUNCHER);
     }
-    if (c.game.eggsLoaded("red") > 1) {
-      yield* c.waitUntilTime(SPARE_SHOT);
-      yield* c.shoot(WEST_LAUNCHER, "red", "healer");
-    }
-    yield* shootOnTimes(c, WEST_LAUNCHER, SHOTS);
   },
 });
+
+function* shootOnPlan(c: PlayerApi): ScriptSteps {
+  if (c.game.eggsLoaded("red") > 1) {
+    yield* c.waitUntilTime(SPARE_SHOT);
+    yield* c.shoot(WEST_LAUNCHER, "red", "healer");
+  }
+  yield* shootOnTimes(c, WEST_LAUNCHER, SHOTS);
+}
+
+function lateLureDue(c: PlayerApi): boolean {
+  const spawn = unluredSpawn(c);
+  return spawn !== undefined && c.time >= spawn - LATE_LURE_LEAD - TICK / 2;
+}
 
 function sixWithin(c: PlayerApi, reach: number): boolean {
   const six = c.game.healer(SIX);
@@ -112,14 +142,65 @@ function* pocketSix(c: PlayerApi): ScriptSteps {
   if (c.me.bagEggs > 0) {
     yield* c.send(c.clicks.emptyBag());
   }
+  // after a blue call the next is green or red, so the collector stands on a green for it (user)
+  const green = heardEgg(c) === "blue-egg" ? nearestEgg(c, "green-egg", { allowed }) : undefined;
+  if (green !== undefined && !released()) {
+    yield* c.send(c.clicks.walk(green));
+  }
   yield* c.waitUntil(() => released() || c.time >= CALL_CHANGE + TICK);
   if (wantedEgg(c)) {
     yield* takeEggs(c, c.me.bagEggs + EGGS_EACH, () => released() || hiding(), allowed);
   }
-  if (!released() && !sameTile(c.me.position, BY_THE_TRAP)) {
-    yield* c.send(c.clicks.walk(BY_THE_TRAP));
+  yield* waitForRp(c, released);
+}
+
+// Eggs to convert wait south of the 6s, closer to the converter, and leave west once the healer player body blocks the
+// 6s from following. Reds wait by the trap (user).
+function* waitForRp(c: PlayerApi, released: () => boolean): ScriptSteps {
+  if (released()) {
+    return;
   }
-  yield* c.waitUntil(released);
+  const south = !redsHeld(c) && keepsPocketed(c, SOUTH_OF_THE_POCKET) && !c.game.healerSpawnCanSee(SOUTH_OF_THE_POCKET);
+  const wait = south ? SOUTH_OF_THE_POCKET : BY_THE_TRAP;
+  if (!sameTile(c.me.position, wait)) {
+    yield* c.send(c.clicks.walk(wait));
+  }
+  if (!south) {
+    yield* c.waitUntil(released);
+    return;
+  }
+  yield* c.waitUntil(() => sixDone(c) || c.time >= LATEST_POCKET - TICK / 2 || (arrived(c) && westBlocked(c)));
+  yield* c.send(c.clicks.walk(WEST_OF_THE_POCKET));
+}
+
+function arrived(c: PlayerApi): boolean {
+  return c.ticksToArrive() === 0;
+}
+
+// whether the 6s stays put however the collector walks west to the converter
+function westBlocked(c: PlayerApi): boolean {
+  const west = stepsTo(c.me.position, WEST_OF_THE_POCKET);
+  return [...west, ...stepsTo(WEST_OF_THE_POCKET, AT_CONVERTER)].every((spot) => keepsPocketed(c, spot));
+}
+
+// the tiles of a walk, diagonal first
+function stepsTo(from: Tile, to: Tile): Tile[] {
+  const steps: Tile[] = [];
+  let at = from;
+  while (!sameTile(at, to)) {
+    at = tile(at.x + Math.sign(to.x - at.x), at.y + Math.sign(to.y - at.y));
+    steps.push(at);
+  }
+  return steps;
+}
+
+function sixDone(c: PlayerApi): boolean {
+  const six = c.game.healer(SIX);
+  return six === undefined || six.dying || six.foodsEaten >= SIX_FOODS;
+}
+
+function redsHeld(c: PlayerApi): boolean {
+  return c.me.count("red-egg") > 0 || (c.me.bagEggs > 0 && heardEgg(c) === "red-egg");
 }
 
 function wantedEgg(c: PlayerApi): boolean {
@@ -130,7 +211,7 @@ function wantedEgg(c: PlayerApi): boolean {
 // whether the healer player is beside the 6s, or it needs no rp
 function rpReached(c: PlayerApi): boolean {
   const six = c.game.healer(SIX);
-  if (six === undefined || six.dying || six.foodsEaten >= SIX_FOODS) {
+  if (six === undefined || sixDone(c)) {
     return true;
   }
   return c.game.players("healer").some(({ position }) => chebyshev(position, six.position) <= 1);
@@ -142,32 +223,53 @@ function keepsPocketed(c: PlayerApi, spot: Tile): boolean {
   return six === undefined || sameTile(penanceStep(c, six.position, spot), six.position);
 }
 
-function* convertOnce(c: PlayerApi): ScriptSteps {
-  const blues = c.me.count("blue-egg");
+// The first call's blues turn green while the second call's greens wait in the bag, then all greens turn red, since a
+// red turns back to green. Without time for both rounds before the main capes, the greens go in one round with the blues
+// left green (user).
+function* convertForReds(c: PlayerApi): ScriptSteps {
+  const blues = c.me.count("blue-egg") > 0;
   yield* c.send(c.clicks.convertEggs());
-  yield* c.waitUntil(() => c.me.count("blue-egg") < blues);
+  yield* c.wait();
+  const lastRound = c.time + c.ticksToArrive() * TICK + (blues ? 2 : 1) * CONVERT_ROUND;
+  if (!blues || lastRound + TO_THE_HOPPER > LOADED_BY) {
+    if (c.me.bagEggs > 0) {
+      yield* c.send(c.clicks.emptyBag(), ...c.clicks.again());
+    }
+    yield* converted(c);
+    return;
+  }
+  yield* converted(c);
+  yield* c.send(c.clicks.emptyBag());
+  yield* convertToRed(c);
 }
 
-// converts the eggs held when no red came, loads the hopper and opens the launcher from the ramp. Before the 36s picks, the way
-// west goes along the row out of the spawn's sight
+// waits for the converter round under way to change the eggs held
+function* converted(c: PlayerApi): ScriptSteps {
+  const held = (egg: "blue-egg" | "green-egg" | "red-egg") => c.me.count(egg);
+  const before = [held("blue-egg"), held("green-egg"), held("red-egg")].join();
+  yield* c.waitUntil(() => [held("blue-egg"), held("green-egg"), held("red-egg")].join() !== before, CONVERT_TICKS);
+}
+
+// converts the eggs held when no red came, loads the hopper and opens the launcher. Before the 36s picks, the way west goes
+// along the row out of the spawn's sight
 function* loadTheCannon(c: PlayerApi): ScriptSteps {
   if (c.time < THIRTY_SIX_PICKED - TICK / 2 && c.me.position.y > BY_THE_TRAP.y) {
     yield* c.walkTo(tile(c.me.position.x, BY_THE_TRAP.y));
   }
-  const reds = c.me.count("red-egg") > 0 || (c.me.bagEggs > 0 && heardEgg(c) === "red-egg");
-  // the first call's blues turn green while the second call's greens wait in the bag, since a red turns back to green
-  if (!reds && c.me.count("blue-egg") > 0) {
-    yield* convertOnce(c);
-  }
-  if (c.me.bagEggs > 0) {
+  if (!redsHeld(c) && eggsHeld(c) + c.me.bagEggs > 0) {
+    if (c.me.destination !== null && sameTile(c.me.destination, WEST_OF_THE_POCKET)) {
+      yield* c.waitUntil(() => c.ticksToArrive() <= 1);
+    }
+    yield* convertForReds(c);
+  } else if (c.me.bagEggs > 0) {
     yield* c.send(c.clicks.emptyBag());
     yield* c.wait();
   }
-  if (!reds) {
-    yield* convertToRed(c);
-  }
   yield* loadReds(c, WEST_HOPPER);
-  yield* c.walkTo(RAMP);
-  yield* c.waitUntilTime(OPEN_LAUNCHER);
+  // a healer lured onto the collector gets kept off the launcher by the ramp (user)
+  if (c.game.healers.some((healer) => !healer.dying && luredOntoRole(c, healer, "collector"))) {
+    yield* c.walkTo(RAMP);
+    yield* c.waitUntilTime(OPEN_LAUNCHER);
+  }
   yield* c.send(c.clicks.openLauncher(WEST_LAUNCHER));
 }

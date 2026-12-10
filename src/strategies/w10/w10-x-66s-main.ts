@@ -3,6 +3,7 @@ import {
   darkBowLast,
   fightWestThenDarkBow,
   guaranteedInterface,
+  lastTypedTime,
   holdWaveEndCheck,
   stopWhen,
   TEN_RUN_UP,
@@ -24,6 +25,10 @@ const FIGHT: WestFight = {
 const IN_SIGHT_BY = 34.8;
 const THIRTY_SIX = 5;
 const FORTY_TWO = 6;
+const FORTY_TWO_OUT = 42.0;
+// friends chat calls for a reserve that missed its spawn, so the team plays for 69.0 (user)
+const NO_THIRTY_SIX = "no 36";
+const NO_FORTY_TWO = "no 42";
 // in the spawn's sight beside the cannon, where the 42s follows the main too (recording)
 const LURE_TILE = tile(24, 32);
 // on the cannon's ramp, where the 36s pockets on (23,31), then one south so the 42s settles on (24,32) (user)
@@ -35,6 +40,7 @@ const THIRTY_SIX_NEAR = 3;
 // the cooking cape's stall from 51.0 holds to 66.0 (user)
 const CAPE = "cooking-cape";
 const CAPE_CLICK = 50.4;
+const GOAL = 66;
 // with the reserves at 42, 48 and 54, the X 69s ending: woodcutting at 56.4 for 69.0 (user)
 const LATE_CAPE = "woodcutting-cape";
 const LATE_CAPE_CLICK = 56.4;
@@ -43,7 +49,7 @@ const SIXTY_CAPE_CLICK = 60.0;
 /**
  * Wave 10 X 66s. Runs up the west side and fights fighters out of the healers' sight, claw speccing the 30s and magic
  * shortbow speccing the 36s from the spawn's sight. Brings the 36s and 42s healers to the cannon, pocketing the 36s on
- * (23,31), and capes cooking at 50.4 for 66.0. With the first reserve late, it ends like X 69s (user).
+ * (23,31), and capes cooking at 50.4 for 66.0. It calls a missing 36s or 42s and ends like X 69s then (user).
  */
 export default teammateScript({
   id: "w10-x-66s-main",
@@ -61,18 +67,33 @@ export default teammateScript({
     yield* m.send(...m.clicks.wield(CAPE), m.clicks.walk(LURE_TILE));
     yield* m.waitUntilTime(36.6);
     if (m.game.healersOut < THIRTY_SIX) {
+      m.chat(NO_THIRTY_SIX);
       yield* lateEnding(m);
       return;
     }
     // the 42s picks a tick after it spawns, and a late one has to go without the main before the 36s comes beside
-    yield* m.waitUntil(() => m.game.healer(FORTY_TWO)?.target != null || thirtySixNear(m));
+    const noFortyTwoYet = () => m.time >= FORTY_TWO_OUT - TICK / 2 && m.game.healersOut < FORTY_TWO;
+    yield* m.waitUntil(() => m.game.healer(FORTY_TWO)?.target != null || thirtySixNear(m) || noFortyTwoYet());
+    yield* m.startWalking(RAMP);
+    // with no 42s, the main brings only the 36s and the defender lures the 48s and 54s (user)
+    yield* m.waitUntilTime(FORTY_TWO_OUT);
+    const noFortyTwo = m.game.healersOut < FORTY_TWO;
+    if (noFortyTwo) {
+      m.chat(NO_FORTY_TWO);
+    }
     yield* m.walkTo(RAMP);
     yield* m.waitUntil(() => pocketed(m) || m.time >= POCKETED_BY - TICK / 2);
     yield* m.walkTo(RAMP_SOUTH);
+    if (noFortyTwo) {
+      yield* lateCape(m);
+      return;
+    }
     yield* m.waitUntilTime(CAPE_CLICK);
     // a reserve still to come would be held back by the stall, so the cape waits for it
     yield* m.waitUntil(() => m.game.healersOut === m.game.healersTotal, Infinity);
-    yield* m.send(m.clicks.capeEmote());
+    // the healer player's later end after a late restock takes the guaranteed interface (user)
+    const later = (lastTypedTime(m, "healer") ?? 0) > GOAL;
+    yield* m.send(...(later ? guaranteedInterface(m) : []), m.clicks.capeEmote());
     yield* holdWaveEndCheck(m);
   },
 });
@@ -87,11 +108,16 @@ function pocketed(m: PlayerApi): boolean {
   return healer === undefined || healer.dying || sameTile(healer.position, POCKET);
 }
 
-// lures the 42s from the cannon and capes woodcutting at 56.4, or cooking at 60.0 for a 60 spawn, like X 69s (user)
+// lures the 42s and 48s from the cannon and ends like X 69s (user)
 function* lateEnding(m: PlayerApi): ScriptSteps {
   m.note("first reserve late");
   yield* m.waitUntilTime(48.0);
   yield* m.walkTo(RAMP_SOUTH);
+  yield* lateCape(m);
+}
+
+// capes woodcutting at 56.4 for 69.0, or cooking at 60.0 for a 60 spawn, like X 69s (user)
+function* lateCape(m: PlayerApi): ScriptSteps {
   yield* m.waitUntilTime(LATE_CAPE_CLICK - TICK);
   if (m.game.healersOut < m.game.healersTotal) {
     yield* m.waitUntilTime(SIXTY_CAPE_CLICK);

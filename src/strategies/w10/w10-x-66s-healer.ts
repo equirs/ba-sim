@@ -1,5 +1,6 @@
 import { healerScript, sameTile, TICK, tile, type HealerApi, type ScriptSteps } from "ba-sim";
 import {
+  deathTick,
   destroyOtherFood,
   destroyVial,
   feedUpTo,
@@ -7,7 +8,11 @@ import {
   killLateHealers,
   landAtOrAfter,
   luredOntoRole,
+  outlivesPoison,
+  poisonEstimate,
   restockCalledFood,
+  heardChat,
+  SIXTY_NINE_SPAM,
   spamTenReserves,
   stockFirstCall,
   waitForNewCall,
@@ -44,7 +49,14 @@ const FIRST_CALL_ENDS = 30.6;
 const TO_THE_POCKET = tile(42, 23);
 const SIX_FOODS = 4;
 const LATEST_RESTOCK = 37.2;
+const SIX_DIES_BY = 48.0;
+const LATE_RESTOCK_END = 45.0;
+const LATE_END_CALL = "66.6";
 const FULL_INVENTORY = 27;
+// a 6th take's foods rarely get used with the reserves on time, so the tick goes to the spam (user)
+const RESTOCK_TAKES = 5;
+const FORTY_TWO_OUT = 42.6;
+const TWELVE_DIES_BY = 42.0;
 const SPAM: TenSpam = {
   first: THIRTY_SIX,
   last: FORTY_EIGHT,
@@ -59,6 +71,14 @@ const SPAM: TenSpam = {
   tagFrom: 50.4,
   // beside the 48s and the 42s (user)
   meetLastOn: tile(24, 33),
+};
+// on the main's "no 42", the 36s keeps its 9 and the 48s and 54s get X 69s's foods (user)
+const NO_FORTY_TWO_SPAM: TenSpam = {
+  ...SIXTY_NINE_SPAM,
+  codeFoods: { [THIRTY_SIX]: 9, [FORTY_TWO]: 8, [FORTY_EIGHT]: 10 },
+  finishFirst: true,
+  stepOntoFirst: false,
+  spareForLater: true,
 };
 
 /**
@@ -81,7 +101,7 @@ export default healerScript({
     yield* feedFirstCall(h);
     yield* rpSix(h);
     yield* restock(h);
-    yield* spamTenReserves(h, SPAM);
+    yield* spamTenReserves(h, spamPlan(h));
     yield* killLateHealers(h);
   },
 });
@@ -115,6 +135,25 @@ function onThePlayer(h: HealerApi, id: number): boolean {
   return healer !== undefined && luredOntoRole(h, healer, "healer");
 }
 
+// whether the 36s or 42s missed its spawn. Before the 42s is due, the 12s's poison as last seen tells
+function reserveLate(h: HealerApi): boolean {
+  const out = h.game.healersOut;
+  if (out < THIRTY_SIX || h.time >= FORTY_TWO_OUT - TICK / 2) {
+    return out < FORTY_TWO;
+  }
+  const seen = h.game.lastSeenHealer(TWELVE);
+  const twelveDiesBy = h.game.tick + Math.round((TWELVE_DIES_BY - h.time) / TICK);
+  return seen !== undefined && outlivesPoison(seen.healer, seen.seenOn, twelveDiesBy);
+}
+
+// the spam for the main's calls: with no 36s the team plays X 69s, with no 42s only the last two go like it (user)
+function spamPlan(h: HealerApi): TenSpam {
+  if (heardChat(h, "no 36", { role: "attacker" })) {
+    return SIXTY_NINE_SPAM;
+  }
+  return heardChat(h, "no 42", { role: "attacker" }) ? NO_FORTY_TWO_SPAM : SPAM;
+}
+
 // whether the 12s walks off after spraying the player
 function twelveWalksOff(h: HealerApi): boolean {
   const twelve = h.game.healer(TWELVE);
@@ -128,6 +167,33 @@ function* rpSix(h: HealerApi): ScriptSteps {
   yield* destroyVial(h);
   yield* waitForNewCall(h, firstCall);
   yield* feedUpTo(h, SIX, foodsOwed(h, SIX, SIX_FOODS), { deadline: LATEST_RESTOCK });
+  // a late rp still puts the owed foods on while they kill the 6s by 48.0, for the 48s (user)
+  const lastFood = latestSixFood(h);
+  if (lastFood > h.time) {
+    yield* feedUpTo(h, SIX, foodsOwed(h, SIX, SIX_FOODS), { deadline: lastFood - TICK });
+  }
+}
+
+// the latest time the 6s's last owed food can land, a tick after the one before, and still kill it by 48.0, or 0 when it
+// dies by then anyway or can't
+function latestSixFood(h: HealerApi): number {
+  const six = h.game.healer(SIX);
+  const owed = SIX_FOODS - (six?.foodsEaten ?? SIX_FOODS);
+  if (six === undefined || six.dying || owed <= 0) {
+    return 0;
+  }
+  const estimate = poisonEstimate(six);
+  const now = h.game.tick;
+  const by = now + Math.round((SIX_DIES_BY - h.time) / TICK);
+  if (deathTick(estimate, now) <= by) {
+    return 0;
+  }
+  let latest = 0;
+  for (let last = now + owed; last <= by; last++) {
+    const fedOn = Array.from({ length: owed }, (_, i) => last - i);
+    latest = deathTick(estimate, now, undefined, fedOn) <= by ? last : latest;
+  }
+  return latest === 0 ? 0 : h.time + (latest - now) * TICK;
 }
 
 // destroys the other food on the way to the dispenser, then fills the inventory with the call
@@ -135,5 +201,13 @@ function* restock(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   yield* destroyOtherFood(h);
   // the first take's click walks the rest of the way, landing on arrival (recording)
-  yield* restockCalledFood(h, FULL_INVENTORY);
+  yield* restockCalledFood(h, FULL_INVENTORY, RESTOCK_TAKES);
+  // a late reserve makes a longer spam, which uses the full inventory
+  if (reserveLate(h)) {
+    yield* restockCalledFood(h, FULL_INVENTORY);
+  }
+  // a later restock needs the main's guaranteed interface on the cape (user)
+  if (h.time >= LATE_RESTOCK_END - TICK / 2) {
+    h.chat(LATE_END_CALL);
+  }
 }

@@ -1,5 +1,6 @@
 import { defenderScript, TICK, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
 import {
+  heardChat,
   hideFromHealerSpawn,
   killLeftoverRunners,
   lureHealerSpawn,
@@ -31,6 +32,9 @@ const RENDER_LURE = tile(31, 32);
 // the 48s follows the defender to the cannon from then (user)
 const EARLIEST_LEAVE = 49.2;
 const FIRST_RESERVE = 5;
+const MAIN_CALLED_BY = 43.8;
+// in the healer spawn's sight beside the cannon, left by the main (recording)
+const BY_THE_CANNON = tile(24, 32);
 const LAST_LATE_LURE = 66.0;
 // the logs nearer the trap on wave 10
 const TEN_LOGS = tile(30, 46);
@@ -39,8 +43,8 @@ const SHOTS = [55.8, 58.8, 61.8];
 /**
  * Wave 10 X 66s. Feeds the first runner south-west of the trap and lays a trail up x=39 that stacks the rest, which die
  * together on the trap food south-east of the trap around 51.0. Hides from the 36s and 42s, lures the 48s to the west
- * cannon and shoots 3 reds from 55.8. With the first reserve late at 42.0 it hides from the 48s and lures the 54s
- * instead, like X 69s (user).
+ * cannon and shoots 3 reds from 55.8. On the main's "no 36" it hides from the 48s and lures the 54s like X 69s, and on
+ * "no 42" it lures both the 48s and 54s, shooting through the stall then (user).
  */
 export default defenderScript({
   id: "w10-x-66s-def",
@@ -51,7 +55,6 @@ export default defenderScript({
     d.keepCalling();
     yield* layTrail(d);
     yield* hideFromHealerSpawn(d, 36.0);
-    const late = d.game.healersOut < FIRST_RESERVE;
     yield* d.startWalking(NORTH_WEST_OF_TRAP);
     yield* d.waitUntilTime(TRAP_DROP);
     yield* d.drop(1);
@@ -61,7 +64,18 @@ export default defenderScript({
     yield* d.waitUntilOn(outOfSight);
     yield* d.startWalking(RENDER_EDGE);
     yield* hideFromHealerSpawn(d, 42.0);
-    yield* late ? lureFiftyFour(d) : lureFortyEight(d);
+    // the main calls a missing 36s or 42s (user)
+    const noFortyTwo = () => heardChat(d, "no 42", { role: "attacker" });
+    yield* d.waitUntil(() => noFortyTwo() || d.time >= MAIN_CALLED_BY - TICK / 2);
+    const noThirtySix = heardChat(d, "no 36", { role: "attacker" });
+    const late = noThirtySix || noFortyTwo();
+    if (noThirtySix) {
+      yield* lureFiftyFour(d);
+    } else if (noFortyTwo()) {
+      yield* lureFortyEightAndFiftyFour(d);
+    } else {
+      yield* lureFortyEight(d);
+    }
     yield* d.send(d.clicks.openLauncher(WEST_LAUNCHER));
     yield* late ? shootDuringStall(d, WEST_LAUNCHER) : shootOnTimes(d, WEST_LAUNCHER, SHOTS);
     // a runner that left the stack still has to die
@@ -100,14 +114,30 @@ function* lureFortyEight(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(EARLIEST_LEAVE);
 }
 
-// with the first reserve late, hides from the 48s and lures the 54s and any 60s from the render edge, like X 69s
-function* lureFiftyFour(d: DefenderApi): ScriptSteps {
-  yield* hideFromHealerSpawn(d, 48.0);
-  yield* d.waitUntilTime(49.8);
-  yield* d.walkTo(tile(RENDER_EDGE.x - 1, RENDER_EDGE.y + 1));
+// with no 42s, lures the 48s from the render edge and the 54s from beside the cannon, where the 48s follows (user)
+function* lureFortyEightAndFiftyFour(d: DefenderApi): ScriptSteps {
+  yield* d.walkTo(RENDER_LURE);
+  yield* lureHealerSpawn(d, 48.0);
+  yield* d.waitUntilTime(EARLIEST_LEAVE);
+  yield* d.walkTo(BY_THE_CANNON);
+  yield* lureHealerSpawn(d, 54.0);
+  // with no 54s either, the 48s would spray the defender waiting here, so it goes to the launcher and the collector
+  // lures the 60s (user)
+}
+
+// lures the 54s, and a 60s if one is still to come
+function* lureLastSpawns(d: DefenderApi): ScriptSteps {
   yield* lureHealerSpawn(d, 54.0);
   if (d.game.healersOut < d.game.healersTotal) {
     yield* lureHealerSpawn(d, 60.0);
     yield* d.waitUntil(() => d.game.healersOut === d.game.healersTotal || d.time >= LAST_LATE_LURE);
   }
+}
+
+// with the first reserve late, hides from the 48s and lures the 54s and any 60s from the render edge, like X 69s
+function* lureFiftyFour(d: DefenderApi): ScriptSteps {
+  yield* hideFromHealerSpawn(d, 48.0);
+  yield* d.waitUntilTime(49.8);
+  yield* d.walkTo(tile(RENDER_EDGE.x - 1, RENDER_EDGE.y + 1));
+  yield* lureLastSpawns(d);
 }
