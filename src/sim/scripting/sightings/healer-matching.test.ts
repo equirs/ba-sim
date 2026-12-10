@@ -3,17 +3,16 @@ import { tile } from "../../tile";
 import {
   afterFood,
   afterSplat,
-  cheapestAssignment,
   damageOn,
   expectedHitpoints,
   matchCost,
   nextHitAfter,
   nextPoisonTick,
   replayPoison,
-  RULED_OUT,
   unseenDeathCosts,
   type Remembered,
 } from "./healer-matching";
+import { RULED_OUT } from "./assignment";
 
 const remembered = (fields: Partial<Remembered> = {}): Remembered => ({
   position: tile(46, 22),
@@ -187,21 +186,6 @@ describe("matchCost splats", () => {
     expect(matchCost(poisoned, splat(3, 105), 76)).toBe(0);
     expect(matchCost(poisoned, splat(3, 106), 76)).toBeGreaterThan(0);
     expect(matchCost(poisoned, splat(2, 105), 76)).toBeGreaterThan(0);
-  });
-});
-
-describe("cheapestAssignment", () => {
-  it("picks each column once for the lowest total", () => {
-    expect(
-      cheapestAssignment([
-        [1, 2],
-        [1, 9],
-      ]),
-    ).toEqual([1, 0]);
-  });
-
-  it("leaves a row out when there are more rows than columns", () => {
-    expect(cheapestAssignment([[RULED_OUT], [0]])).toEqual([-1, 0]);
   });
 });
 

@@ -50,8 +50,15 @@ export interface HitsplatView {
 /** A penance fighter or ranger. */
 export interface CombatNpcView {
   readonly kind: CombatKind;
-  /** The spawn order among its kind, from 1. */
+  /**
+   * The spawn order among its kind, from 1: the player's best guess for one that was out of render distance, or 0 when
+   * none fits. See {@link CombatNpcView.idCertain}.
+   */
   readonly id: number;
+  /** A number that stays the same while the npc stays in the player's render distance. */
+  readonly sighting: number;
+  /** Whether the player knows the spawn order for sure, e.g. from seeing it spawn and keeping it in view. */
+  readonly idCertain: boolean;
   readonly position: Tile;
   /** The seat of the player it attacks, if any, as its facing shows in game. */
   readonly target: Slot | null;

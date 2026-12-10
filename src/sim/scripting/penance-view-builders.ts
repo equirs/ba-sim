@@ -5,7 +5,10 @@ import type { Healer, HealerTarget } from "../penance/healers/healer";
 import { nextDestination } from "../penance/healers/healer-ai";
 import type { Runner } from "../penance/runners/runner";
 import { tile, type Tile } from "../tile";
-import type { HealerTargetView, HealerView, ItemView, RunnerView } from "./module/core/api";
+import type { CombatNpc } from "../penance/combat-npcs/combat-npc";
+import type { Player } from "../player/player";
+import type { Slot } from "../player/scroll-order";
+import type { CombatNpcView, HealerTargetView, HealerView, ItemView, RunnerView } from "./module/core/api";
 
 export function viewRunner(game: Game, runner: Runner): RunnerView {
   return {
@@ -69,4 +72,34 @@ export function viewItem(item: GroundItem): ItemView {
 
 export function copyTile(t: Tile): Tile {
   return tile(t.x, t.y);
+}
+
+/** Returns the view of a fighter or ranger, with players named by their slots, or none for those not on the team. */
+export function viewCombatNpc(
+  game: Game,
+  npc: CombatNpc,
+  slotOf: (player: Player | null) => Slot | null,
+): CombatNpcView {
+  const { kind, id, position, steppedOn, hitpoints, dying, deadOn, stun, hits, spawnedOn, target } = npc;
+  return {
+    kind,
+    id,
+    sighting: id,
+    idCertain: true,
+    position,
+    target: slotOf(target),
+    moving: steppedOn === game.ticks,
+    hitpoints,
+    // a player's kill takes effect a tick later, but the empty health bar shows at once
+    dying: dying || hitpoints === 0,
+    deadOn,
+    stunned: stun.holds(game.ticks),
+    hitsplats: hits.flatMap(({ amount, tick, by, attackedOn }) => {
+      const slot = slotOf(by);
+      return slot === null || attackedOn === undefined
+        ? []
+        : [{ damage: amount, landedOn: tick, by: slot, attackedOn }];
+    }),
+    spawnedOn,
+  };
 }

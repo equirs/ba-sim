@@ -21,8 +21,9 @@ function isStill(npc: BarNpc): boolean {
 }
 
 /**
- * Returns the NPCs whose health bars a player can read, from their client's list of them: every moving one with a bar,
- * and in a still stack the drawn one on top and the hidden one whose static bar draws over the other hidden ones' (user).
+ * Returns the NPCs whose health bars a player can read, from their client's list of them: every moving one with a
+ * bar, and in a still stack the drawn one on top and the hidden one whose static bar draws over the other hidden ones'
+ * (user).
  */
 export function readableBars<T extends BarNpc>(order: readonly T[], tick: number): Set<T> {
   const readable = new Set<T>();
@@ -46,7 +47,7 @@ export function readableBars<T extends BarNpc>(order: readonly T[], tick: number
   return readable;
 }
 
-/** Returns the NPCs a player would see a health bar on if they were hit: every moving one, and each still stack's drawn one. */
+/** Returns the NPCs a player would see a health bar on if hit: every moving one, and each still stack's drawn one. */
 export function exposed<T extends BarNpc>(order: readonly T[]): Set<T> {
   const drawn = new Set<string>();
   return new Set(

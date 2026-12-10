@@ -1,13 +1,12 @@
 import { chebyshev, type Tile } from "../../tile";
 import { BAR_TICKS } from "./health-bars";
+import { RULED_OUT } from "./assignment";
 import type { HealthRange } from "./health-range";
 
 const POISON_INTERVAL = 5;
 const HITS_PER_POISON_LEVEL = 5;
 // healers walk a tile a tick
 const WALK = 1;
-// a pairing the player can rule out, e.g. a healer seen too far from where it could have walked
-export const RULED_OUT = 1000;
 // what a healer the player hasn't seen since its spawn costs a pairing per bar reading, as any feeding out of view fits
 const UNSEEN = 2;
 // how many ticks of age cost a full health healer one bar step, which only settles otherwise even pairings
@@ -18,7 +17,7 @@ const MISSED_HIT = 5;
 const DYING_IN_VIEW = 4;
 // what pairing with a healer the kill count says likely died out of view costs
 const LIKELY_DEAD = 10;
-// what a poison splat off the healer's known poison timer costs a pairing, as only food on an unpoisoned healer moves it
+// what a poison splat off the healer's known timer costs a pairing, as only food on an unpoisoned healer moves it
 const OFF_TIMER = 20;
 // what a poison splat of other damage than the healer's poison should deal costs a pairing
 const OFF_LEVEL = 5;
@@ -93,7 +92,7 @@ export function nextHitAfter({ onTick }: PoisonTiming, tick: number): number {
   return onTick + POISON_INTERVAL * Math.max(1, Math.floor((tick - onTick) / POISON_INTERVAL) + 1);
 }
 
-/** Returns the poison's damage on a hit landing on the tick after its timing's tick, as it drops a level every 5 hits. */
+/** Returns the poison's damage on a hit landing on the tick after its timing's, as it drops a level every 5 hits. */
 export function damageOn(poison: PoisonTiming, tick: number): number {
   const hits = Math.max(1, Math.floor((tick - poison.onTick) / POISON_INTERVAL));
   const drops = Math.floor((poison.hitsAtLevel + hits - 1) / HITS_PER_POISON_LEVEL);
@@ -101,8 +100,8 @@ export function damageOn(poison: PoisonTiming, tick: number): number {
 }
 
 /**
- * Returns the poison after a splat of the damage on the tick, counting the hits at its level from the timing before when
- * the splat fits it, since some splats go unseen (e.g. under a stack).
+ * Returns the poison after a splat of the damage on the tick, counting the hits at its level from the timing before
+ * when the splat fits it, since some splats go unseen (e.g. under a stack).
  */
 export function afterSplat(before: PoisonTiming | null, damage: number, tick: number): PoisonTiming {
   const onTimer = before !== null && tick > before.onTick && (tick - before.onTick) % POISON_INTERVAL === 0;
@@ -117,8 +116,8 @@ export const FOOD_POISON = 4;
 
 /**
  * Returns the poison after food on the tick. Food poisons at 4 from the next hit and keeps a poisoned healer's timer.
- * An unpoisoned healer's next hit stays where its timer last put it (5 ticks after its spawn, or after its poison's last
- * hit), unless the food lands on or after it, which puts it 5 ticks after the food.
+ * An unpoisoned healer's next hit stays where its timer last put it (5 ticks after its spawn, or after its poison's
+ * last hit), unless the food lands on or after it, which puts it 5 ticks after the food.
  */
 export function afterFood(before: PoisonTiming | null, spawnedOn: number, tick: number): PoisonTiming {
   if (before !== null && damageOn(before, nextHitAfter(before, tick)) > 0) {
@@ -167,9 +166,9 @@ export function poisonDamageBetween(poison: PoisonTiming | null, from: number, t
 }
 
 /**
- * Returns how badly the sighting fits the remembered healer: ruled out if it couldn't have walked there or is dead (e.g.
- * from its poison since it was last seen), else the health bars' misses in bar steps and the poison splats off its timer
- * or level.
+ * Returns how badly the sighting fits the remembered healer: ruled out if it couldn't have walked there or is dead
+ * (e.g. from its poison since it was last seen), else the health bars' misses in bar steps and the poison splats off
+ * its timer or level.
  */
 export function matchCost(remembered: Remembered, evidence: Evidence, maxHitpoints: number): number {
   const reach = (evidence.fromTick - remembered.seenOn) * WALK + 1;
@@ -195,44 +194,6 @@ export function matchCost(remembered: Remembered, evidence: Evidence, maxHitpoin
   const offSplats =
     splats.filter(({ tick }) => offTimer(tick)).length * OFF_TIMER + splats.filter(offLevel).length * OFF_LEVEL;
   return bars + offSplats + missedHits(poison, evidence.noBars) * MISSED_HIT;
-}
-
-/**
- * Returns the column picked for each row that makes the costs' sum lowest, each column at most once, or -1 for a row
- * left without one when there are more rows than columns.
- */
-export function cheapestAssignment(costs: readonly (readonly number[])[]): number[] {
-  const rows = costs.length;
-  const columns = costs[0]?.length ?? 0;
-  let best: { picks: number[]; total: number } = { picks: Array.from({ length: rows }, () => -1), total: Infinity };
-  const picks: number[] = [];
-  const taken = new Set<number>();
-  const search = (row: number, total: number) => {
-    if (total >= best.total) {
-      return;
-    }
-    if (row === rows) {
-      best = { picks: [...picks], total };
-      return;
-    }
-    for (let column = 0; column < columns; column++) {
-      if (!taken.has(column)) {
-        taken.add(column);
-        picks.push(column);
-        search(row + 1, total + costs[row]![column]!);
-        picks.pop();
-        taken.delete(column);
-      }
-    }
-    if (rows - row > columns - taken.size) {
-      // a row left out costs more than any pairing
-      picks.push(-1);
-      search(row + 1, total + RULED_OUT * 2);
-      picks.pop();
-    }
-  };
-  search(0, 0);
-  return best.picks;
 }
 
 /**

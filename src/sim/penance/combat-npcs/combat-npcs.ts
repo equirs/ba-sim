@@ -19,7 +19,7 @@ export class CombatNpcs extends PenanceGroup<CombatNpc, CombatCounts> {
   constructor(
     readonly kind: CombatKind,
     counts: CombatCounts,
-    private readonly spawnTile: Tile,
+    readonly spawnTile: Tile,
   ) {
     super(counts, { name: NAMES[kind], color: "@mes_hl_red@" });
   }

@@ -4,12 +4,12 @@ import type { Player } from "../../player/player";
 import type { HealerView } from "../module/core/api";
 import { viewHealer } from "../penance-view-builders";
 import { newSighting, type Sighting } from "./sighting";
+import { cheapestAssignment, RULED_OUT } from "./assignment";
 import { barShows, exposed, readableBars } from "./health-bars";
 import { afterDamage, barRange, FOOD_DAMAGE, likeliest, narrowed, regenerates, type HealthRange } from "./health-range";
 import {
   afterFood,
   afterSplat,
-  cheapestAssignment,
   damageOn,
   expectedHitpoints,
   FOOD_POISON,
@@ -18,7 +18,6 @@ import {
   nextPoisonTick,
   poisonDamageBetween,
   replayPoison,
-  RULED_OUT,
   unseenDeathCosts,
   type PoisonTiming,
   type Remembered,

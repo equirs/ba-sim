@@ -4,6 +4,8 @@ import { withTrueIds } from "./npc-ids";
 const trueIds = {
   healer: (guess: number) => (guess === 5 ? 6 : null),
   runner: (guess: number) => (guess === 2 ? 3 : null),
+  fighter: (guess: number) => (guess === 1 ? 2 : null),
+  ranger: () => null,
 };
 
 describe("withTrueIds", () => {
@@ -18,6 +20,11 @@ describe("withTrueIds", () => {
       target: { kind: "use", item: "poisoned-worms", on: { kind: "runner", id: 2 } },
     } as const;
     expect(withTrueIds(use, trueIds)).toEqual({ ...use, target: { ...use.target, on: { kind: "runner", id: 3 } } });
+  });
+
+  it("names the true fighter an attack is on", () => {
+    const attack = { type: "interact", target: { kind: "attack", npc: "fighter", id: 1 } } as const;
+    expect(withTrueIds(attack, trueIds)).toEqual({ ...attack, target: { ...attack.target, id: 2 } });
   });
 
   it("names no healer for a guess out of view", () => {

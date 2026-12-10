@@ -1,17 +1,16 @@
-import type { Command, Target, UseOn } from "../module/core/commands";
+import type { Command, Target } from "../module/core/commands";
 
 // no NPC has it, so a click on it finds none
 const NO_NPC = 0;
 
-/** Finds the true spawn order of the NPC in view the player takes to have the guessed one, or null. */
-export interface TrueIds {
-  readonly healer: (guess: number) => number | null;
-  readonly runner: (guess: number) => number | null;
-}
+type NpcKind = "healer" | "runner" | "fighter" | "ranger";
+
+/** Finds the true spawn order of the NPC of each kind in view the player takes to have the guessed one, or null. */
+export type TrueIds = Readonly<Record<NpcKind, (guess: number) => number | null>>;
 
 /**
- * Returns the command with the healer or runner it names by the player's guessed spawn order changed to the true one,
- * from those in view. A guess none in view holds names none, as a player can't click an NPC they can't see.
+ * Returns the command with the NPC it names by the player's guessed spawn order changed to the true one, from those in
+ * view. A guess none in view holds names none, as a player can't click an NPC they can't see.
  */
 export function withTrueIds(command: Command, trueIds: TrueIds): Command {
   if (command.type !== "interact") {
@@ -22,24 +21,35 @@ export function withTrueIds(command: Command, trueIds: TrueIds): Command {
 }
 
 function trueTarget(target: Target, trueIds: TrueIds): Target {
-  if (target.kind === "healer") {
-    return { ...target, id: trueIds.healer(target.id) ?? NO_NPC };
+  switch (target.kind) {
+    case "healer":
+      return { ...target, id: trueId(trueIds, "healer", target.id) };
+    case "attack":
+      return { ...target, id: trueId(trueIds, target.npc, target.id) };
+    case "use": {
+      const on = trueNpc(target.on, trueIds);
+      return on === target.on ? target : { ...target, on };
+    }
+    case "cast": {
+      const npc = trueNpc(target.npc, trueIds);
+      return npc === target.npc ? target : { ...target, npc };
+    }
+    default:
+      return target;
   }
-  if (target.kind === "use") {
-    const on = trueNpc(target.on, trueIds);
-    return on === target.on ? target : { ...target, on };
-  }
-  if (target.kind === "cast") {
-    const npc = trueNpc(target.npc, trueIds);
-    return npc === target.npc ? target : { ...target, npc };
-  }
-  return target;
 }
 
-function trueNpc<T extends UseOn | { readonly kind: string; readonly id: number }>(npc: T, trueIds: TrueIds): T {
-  if (npc.kind !== "healer" && npc.kind !== "runner") {
+function trueNpc<T extends { readonly kind: string }>(npc: T, trueIds: TrueIds): T {
+  if (!isNpcKind(npc.kind)) {
     return npc;
   }
-  const id = trueIds[npc.kind]((npc as { readonly id: number }).id) ?? NO_NPC;
-  return { ...npc, id };
+  return { ...npc, id: trueId(trueIds, npc.kind, (npc as T & { readonly id: number }).id) };
+}
+
+function trueId(trueIds: TrueIds, kind: NpcKind, guess: number): number {
+  return trueIds[kind](guess) ?? NO_NPC;
+}
+
+function isNpcKind(kind: string): kind is NpcKind {
+  return kind === "healer" || kind === "runner" || kind === "fighter" || kind === "ranger";
 }

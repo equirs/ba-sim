@@ -2,7 +2,6 @@ import type { EggColor } from "../cannon/cannon";
 import type { CombatNpcView } from "./module/core/api";
 import type { TrapName } from "../commands/commands";
 import type { Game, Role } from "../game";
-import type { Hit } from "../penance/hits";
 import { blocksPenance } from "../arena-layout";
 import { hasLineOfSight, npcCanSee } from "../map/line-of-sight";
 import type { Player } from "../player/player";
@@ -13,9 +12,9 @@ import type { Tile } from "../tile";
 import { inRenderDistance } from "../player/render-distance";
 import type * as BaSim from "./module/core/api";
 import type { PenanceViews, Views } from "./penance-views";
-import { copyTile, viewHealer, viewItem, viewRunner } from "./penance-view-builders";
+import { copyTile, viewCombatNpc, viewHealer, viewItem, viewRunner } from "./penance-view-builders";
 import { inCombat, isIdle, playerSplats } from "./player-view";
-import type { HealerView, HitsplatView, ItemView, RunnerView, TeammateView, TrapView } from "./module/core/api";
+import type { HealerView, ItemView, RunnerView, TeammateView, TrapView } from "./module/core/api";
 import type { Command } from "./module/core/commands";
 import { ObservedPenance } from "./sightings/observed-penance";
 
@@ -35,7 +34,7 @@ export class GameView implements BaSim.GameView {
 
   readonly #viewer: Player | null;
   readonly #penance: PenanceViews | null;
-  // the healers and runners as the viewer can tell them apart, or none for a view without a viewer, which sees them exactly
+  // the penance as the viewer can tell them apart, or none for a view without a viewer, which sees them exactly
   readonly #sightings: ObservedPenance | null;
 
   /**
@@ -52,7 +51,7 @@ export class GameView implements BaSim.GameView {
     this.#team = team;
     this.#viewer = viewer;
     this.#penance = penance;
-    this.#sightings = viewer === null ? null : new ObservedPenance(game, viewer);
+    this.#sightings = viewer === null ? null : new ObservedPenance(game, viewer, slotFinder(team));
   }
 
   readonly #seen = new Map<keyof Views, { all: readonly unknown[]; seen: readonly unknown[] }>();
@@ -154,31 +153,14 @@ export class GameView implements BaSim.GameView {
   }
 
   get combatNpcs(): readonly CombatNpcView[] {
+    if (this.#sightings !== null) {
+      return this.#sightings.combatNpcs;
+    }
     const { fighter, ranger } = this.#game.combat;
-    const npcs = () => [...fighter.list, ...ranger.list];
+    const slotOf = slotFinder(this.#team);
     return this.#inView("combatNpcs", () =>
-      npcs().map(({ kind, id, position, steppedOn, hitpoints, dying, deadOn, stun, hits, spawnedOn, target }) => ({
-        kind,
-        id,
-        position,
-        target: this.#team.find(({ player }) => player === target)?.slot ?? null,
-        moving: steppedOn === this.#game.ticks,
-        hitpoints,
-        // a player's kill takes effect a tick later, but the empty health bar shows at once
-        dying: dying || hitpoints === 0,
-        deadOn,
-        stunned: stun.holds(this.#game.ticks),
-        hitsplats: hits.flatMap((hit) => this.#hitsplat(hit)),
-        spawnedOn,
-      })),
+      [...fighter.list, ...ranger.list].map((npc) => viewCombatNpc(this.#game, npc, slotOf)),
     );
-  }
-
-  #hitsplat({ amount, tick, by, attackedOn }: Hit): HitsplatView[] {
-    const member = this.#team.find(({ player }) => player === by);
-    return member === undefined || attackedOn === undefined
-      ? []
-      : [{ damage: amount, landedOn: tick, by: member.slot, attackedOn }];
   }
 
   get healersKilled(): number {
@@ -295,4 +277,9 @@ function viewTeammate(game: Game, { slot, role, name, player }: TeamMember): Tea
 
 function viewTrap(trap: Trap): TrapView {
   return { charges: trap.charges, needsRepair: trap.needsRepair };
+}
+
+// the slot of a player on the team, or null for one not on it
+function slotFinder(team: readonly TeamMember[]): (player: Player | null) => Slot | null {
+  return (player) => team.find((member) => member.player === player)?.slot ?? null;
 }
