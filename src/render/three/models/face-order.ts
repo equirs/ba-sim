@@ -1,4 +1,13 @@
-import { BufferAttribute, type BufferGeometry, type Material, Matrix4, Mesh, MeshBasicMaterial, Vector3 } from "three";
+import {
+  BufferAttribute,
+  type BufferGeometry,
+  CustomBlending,
+  type Material,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  Vector3,
+} from "three";
 
 // the client's units per tile, which its face distances count in
 const UNITS_PER_TILE = 128;
@@ -18,6 +27,8 @@ const modelView = new Matrix4();
  */
 export function drawInClientOrder(body: Mesh): void {
   sortFacesEachFrame(body);
+  // blends see-through faces in the opaque pass, so a fading emote doesn't move the body after its depth copy
+  (body.material as Material).blending = CustomBlending;
   const depth = new Mesh(body.geometry, DEPTH_ONLY);
   depth.renderOrder = 1;
   body.add(depth);
