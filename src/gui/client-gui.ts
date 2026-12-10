@@ -11,7 +11,8 @@ import { dragDelay, HeldKeys } from "../ui/input/anti-drag";
 import { itemOptions } from "../ui/menus/item-options";
 import { selectionText, type MenuOption } from "../ui/menus/menu-options";
 import { drawBaWidget } from "./interfaces/ba-widget";
-import { drawChatbox, inChatbox } from "./chat/chatbox";
+import { inChatbox } from "./chat/chatbox";
+import { Chat } from "./chat/chat";
 import { chatModalOf, chatModalOptions, drawChatModal, type ChatModal } from "./chat/chat-modal";
 import type { MainModal } from "./interfaces/main-modal-layouts";
 import { mainModalCovers, mainModalOptions } from "./interfaces/main-modals";
@@ -39,7 +40,6 @@ import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./tabs/side
 import { fitCanvas, type GuiCanvas, type Size } from "./gui-canvas";
 import type { LoadoutSession, LoadoutView } from "./interfaces/loadout-session";
 import type { GuiFrame, InterfaceClick, ReplayClick } from "./gui-frame";
-import { showsInChatbox } from "../sim/wave/chat";
 import { drawVisualMetronome } from "./overlays/visual-metronome";
 
 /**
@@ -60,6 +60,7 @@ export class ClientGui {
   readonly replay: ReplayPlayer;
   // the interface the last frame drew over the chat, if any
   private modal: ChatModal | null = null;
+  readonly chat: Chat;
   private mainModal: MainModal | null = null;
   private readonly tabs = new PanelTabs();
   private readonly contents: TabContents;
@@ -73,6 +74,7 @@ export class ClientGui {
     storage: Storage | null,
   ) {
     this.contents = new TabContents(assets, storage);
+    this.chat = new Chat(display, () => this.size());
     this.orbs = new Orbs(storage);
     this.canvas = document.createElement("canvas");
     this.canvas.className = "view__gui";
@@ -164,10 +166,16 @@ export class ClientGui {
     this.tabs.show(tab);
   }
 
-  /** Scrolls the loadout list, minimap or emotes under the point by wheel notches, and returns whether there was one. */
+  /**
+   * Scrolls the loadout list, minimap, emotes or chat under the point by wheel notches, and returns whether there was
+   * one. The chat only takes the wheel with its setting on.
+   */
   scroll(point: Point, notches: number): boolean {
     const list = this.loadout?.window.scroll(this.size(), this.display.clientLayout, point, notches) === true;
     if (list || this.minimap.scroll(this.size(), point, notches)) {
+      return true;
+    }
+    if (this.modal === null && this.chat.wheel(this.size(), point, notches)) {
       return true;
     }
     if (this.openTab() !== "emotes" || !inEmotesTab(this.panel().content, point)) {
@@ -175,6 +183,11 @@ export class ClientGui {
     }
     this.tabs.scrollEmotes(notches);
     return true;
+  }
+
+  /** Presses the chat's scrollbar at the point, if it shows there, and returns whether it does. */
+  pressChatScrollbar(point: Point, now: number): boolean {
+    return this.modal === null && this.chat.scroll.press(point, now);
   }
 
   /** Scrolls the emotes tab as it resets at the wave's start, to the emote if one is given, else to the top. */
@@ -226,7 +239,7 @@ export class ClientGui {
 
   /** Draws the interface, with tooltips for the options under the pointer while the menu is closed. */
   render(frame: GuiFrame): void {
-    const { game, player, name, progress, msSinceTick, pointer, yaw, destination } = frame;
+    const { game, player, progress, msSinceTick, pointer, yaw, destination } = frame;
     const view = this.size();
     const ratio = fitCanvas(this.canvas, view);
     const canvas: GuiCanvas = { ctx: this.ctx, assets: this.assets, view };
@@ -248,17 +261,7 @@ export class ClientGui {
     this.orbs.draw(canvas, player, orbs, this.menu.isOpen ? null : pointer);
     this.modal = chatModalOf(game, player);
     const livePointer = this.menu.isOpen ? null : pointer;
-    drawChatbox(canvas, {
-      messages: game.messages.filter((message) => showsInChatbox(message, player)),
-      name,
-      names: new Map(game.participants.map((seat) => [seat.player, seat.name])),
-      typed: frame.typed,
-      pointer: livePointer,
-      transparent: this.display.transparentChatbox,
-      messageTimes: this.display.showMessageTimes,
-      scrollbarLeft: this.display.chatScrollbarLeft,
-      modalOpen: this.modal !== null,
-    });
+    this.chat.draw(canvas, frame, { livePointer, modalOpen: this.modal !== null, now });
     if (this.modal !== null) {
       drawChatModal(canvas, this.modal, game, this.replay.interfacePointer(now) ?? livePointer);
     }

@@ -5,7 +5,8 @@ import type { Player } from "../../sim/player/player";
 import { waveStamp } from "../../sim/wave/schedule";
 import { chatRuns } from "./chat-text";
 import type { GuiCanvas, Size } from "../gui-canvas";
-import { drawScrollbar } from "../scrollbar";
+import { drawScrollbar, type ScrollbarPlace } from "../scrollbar";
+import type { ChatScrollbar } from "./chat-scroll";
 import { SCROLLBAR_SPRITES, SPRITES } from "../sprites";
 import type { TextRun } from "../../render/text-run";
 
@@ -42,6 +43,10 @@ const SIDES = {
 type Side = (typeof SIDES)[keyof typeof SIDES];
 // the line above the input line, 15 pixels up from the frame's bottom (script 923)
 const DIVIDER_Y = FRAME.y + FRAME.height - 16;
+/** The height of the message lines' layer (162.59), which scrolls. */
+export const CHAT_LINES_HEIGHT = SCROLLBAR.height;
+// the lines' layer is 2 pixels taller than its lines (script rebuildchatbox)
+const LINES_PADDING = 2;
 /** The slot for interfaces opened in the chatbox (162.567), centered over the chat. */
 export const CHAT_MODAL_SIZE = { width: 479, height: 96 } as const;
 
@@ -94,6 +99,9 @@ export interface ChatboxFrame {
   /** Whether each message starts with its wave time. */
   readonly messageTimes: boolean;
   readonly scrollbarLeft: boolean;
+  /** How many pixels the lines are scrolled up from the bottom. */
+  readonly scrolledUp: number;
+  readonly scrollbar: ScrollbarPlace;
   /**
    * Whether an interface is open in the chatbox. The chat then draws solid without its messages, input line and
    * scrollbar, and takes every click (client scripts 908 and 922).
@@ -126,6 +134,24 @@ export function inChatbox(view: Size, point: Point, { clickThrough, scrollbarLef
   return !clickThrough || point.y >= view.height - TAB_BAR_HEIGHT || onScrollbar;
 }
 
+/** Returns the chat's scrollbar against the side the setting puts it on. */
+export function chatScrollbar(view: Size, scrollbarLeft: boolean): ChatScrollbar {
+  const top = view.height - CHATBOX.height;
+  return { x: side(scrollbarLeft).scrollbarX, y: top + SCROLLBAR.y, height: SCROLLBAR.height };
+}
+
+/** Returns the height of the lines of the messages, which the chat scrolls through. */
+export function chatScrollHeight(messages: number): number {
+  return messages * LINES.height + LINES_PADDING;
+}
+
+/** Returns whether the point is on the chat's message lines or its scrollbar, where the client's wheel scrolls. */
+export function inChatLines(view: Size, point: Point): boolean {
+  const top = view.height - CHATBOX.height;
+  const { x, width } = FRAME;
+  return point.x >= x && point.x < x + width && point.y >= top + FRAME.y && point.y < top + LINES.bottom;
+}
+
 /** Draws the chatbox with the All tab open: the game's messages, newest at the bottom, and the player's input line. */
 export function drawChatbox(canvas: GuiCanvas, frame: ChatboxFrame): void {
   const { ctx, assets, view } = canvas;
@@ -146,44 +172,43 @@ export function drawChatbox(canvas: GuiCanvas, frame: ChatboxFrame): void {
 // the frame's messages, input line and scrollbar, with the divider over the input line on a solid chat
 function drawChat(
   canvas: GuiCanvas,
-  { messages, name, names, typed, messageTimes, scrollbarLeft }: ChatboxFrame,
+  { messages, name, names, typed, messageTimes, scrollbarLeft, scrolledUp, scrollbar }: ChatboxFrame,
   style: (typeof STYLES)[keyof typeof STYLES],
 ): void {
   const { ctx, assets, view } = canvas;
   const top = view.height - CHATBOX.height;
   const transparent = style === STYLES.transparent;
-  const { linesX, scrollbarX } = side(scrollbarLeft);
+  const { linesX } = side(scrollbarLeft);
   if (!transparent) {
     fill(ctx, SOLID_DIVIDER, [FRAME.x, top + DIVIDER_Y, FRAME.width, 1]);
   }
   const font = assets.fonts.plain12;
-  const shown = Math.floor(SCROLLBAR.height / LINES.height);
-  messages
-    .slice(-shown)
-    .reverse()
-    .forEach((message, i) => {
-      const lineTop = top + LINES.bottom - (i + 1) * LINES.height;
-      const runs =
-        message.from === undefined
-          ? chatRuns(message.text, style.text, transparent)
-          : playerChatRuns(message, names.get(message.from) ?? name, style);
-      const timed = messageTimes ? [{ text: `${waveStamp(message.tick)} `, color: style.text }, ...runs] : runs;
-      font.draw(ctx, timed, { x: linesX, y: lineTop + font.ascent }, style.shadow);
-    });
+  const linesTop = top + SCROLLBAR.y;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(FRAME.x, linesTop, FRAME.width, CHAT_LINES_HEIGHT);
+  ctx.clip();
+  // the newest message at the bottom, and up to the first one cut off at the layer's top
+  for (let i = 0; i < messages.length; i++) {
+    const lineTop = top + LINES.bottom - (i + 1) * LINES.height + scrolledUp;
+    if (lineTop + LINES.height <= linesTop) {
+      break;
+    }
+    const message = messages[messages.length - 1 - i]!;
+    const runs =
+      message.from === undefined
+        ? chatRuns(message.text, style.text, transparent)
+        : playerChatRuns(message, names.get(message.from) ?? name, style);
+    const timed = messageTimes ? [{ text: `${waveStamp(message.tick)} `, color: style.text }, ...runs] : runs;
+    font.draw(ctx, timed, { x: linesX, y: lineTop + font.ascent }, style.shadow);
+  }
+  ctx.restore();
   const input: TextRun[] = [
     { text: `${name}: `, color: style.text },
     { text: `${typed}*`, color: style.input },
   ];
   font.draw(ctx, input, { x: FRAME.x, y: top + LINES.bottom + font.ascent }, style.shadow);
-  // scrolled to the bottom
-  const scrollHeight = Math.max(messages.length, shown) * LINES.height;
-  drawScrollbar(canvas, style.scrollbar, {
-    x: scrollbarX,
-    y: top + SCROLLBAR.y,
-    height: SCROLLBAR.height,
-    scrollHeight,
-    position: 1,
-  });
+  drawScrollbar(canvas, style.scrollbar, scrollbar);
 }
 
 // a player's chat after their name, e.g. "Main attacker: Collector: Red eggs!" or "[Ba Sim] Healer: t"

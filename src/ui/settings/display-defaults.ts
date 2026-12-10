@@ -56,6 +56,7 @@ export const DEFAULT_DISPLAY: Readonly<DisplayOptions> = {
   zoomSpeed: 25,
   transparentChatbox: true,
   clickThroughChatbox: true,
+  scrollChatWithWheel: false,
   transparentSidePanel: true,
   chatScrollbarLeft: true,
   mouseTooltips: true,

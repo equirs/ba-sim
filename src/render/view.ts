@@ -113,6 +113,8 @@ export interface DisplayOptions {
   transparentChatbox: boolean;
   /** Whether clicks on a transparent chatbox's messages reach the game, which the client also offers. */
   clickThroughChatbox: boolean;
+  /** Whether the mouse wheel over the chat scrolls it, as in the client, instead of zooming the camera. */
+  scrollChatWithWheel: boolean;
   transparentSidePanel: boolean;
   /** Whether Entity Hider hides dying fighters and rangers. */
   hideDeadNpcs: boolean;

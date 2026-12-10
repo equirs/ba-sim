@@ -72,6 +72,7 @@ const DISPLAY_TOGGLES = {
   "expand-pitch": "expandPitch",
   "transparent-chatbox": "transparentChatbox",
   "click-through-chatbox": "clickThroughChatbox",
+  "scroll-chat-with-wheel": "scrollChatWithWheel",
   "transparent-side-panel": "transparentSidePanel",
   "steel-panel-border": "steelPanelBorder",
   "chat-scrollbar-left": "chatScrollbarLeft",

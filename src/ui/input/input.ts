@@ -10,6 +10,7 @@ import { highlightedTarget } from "../plugins/interact-highlight";
 import { markingEntries } from "../menus/marker-menu";
 import { attackOptionFor, roleOperates, shiftWalk, withCtrl } from "../menus/click-options";
 import { menuOptions, npcSpellOptions, type MenuOption } from "../menus/menu-options";
+import type { ClientGui } from "../../gui/client-gui";
 import type { Used } from "../../gui/replay/replay-steps";
 import type { ViewInputParts } from "./input-parts";
 
@@ -91,6 +92,7 @@ export class ViewInput {
     const gui = this.parts.gui();
     gui?.drag.move(point, event.timeStamp);
     gui?.loadout?.move(point);
+    gui?.chat.scroll.drag(point);
     if (gui?.menu.isOpen && !gui.menu.isNear(point)) {
       gui.menu.close();
     }
@@ -149,18 +151,8 @@ export class ViewInput {
     if (gui === null) {
       return false;
     }
-    // as in the client, any click while its menu is open picks the line under it, or just closes the menu
     if (gui.menu.isOpen) {
-      const entry = gui.menu.entryAt(point);
-      gui.menu.close();
-      // the client ends a selection on any line it runs, Cancel included
-      if (entry !== null) {
-        this.parts.selection.clear();
-      }
-      entry?.select();
-      if (entry?.command !== undefined) {
-        gui.cross.show(entry.command, point, performance.now());
-      }
+      this.pickMenuLine(gui, point);
       return true;
     }
     // RuneLite's minimap zoom takes a right click on the map to reset, before the menu opens
@@ -169,6 +161,11 @@ export class ViewInput {
     }
     if (event.button !== 0) {
       return false;
+    }
+    if (gui.pressChatScrollbar(point, performance.now())) {
+      // keeps a thumb dragged off the canvas moving
+      (event.target as Element).setPointerCapture(event.pointerId);
+      return true;
     }
     if (gui.pressTab(point)) {
       this.parts.selection.clear();
@@ -182,6 +179,20 @@ export class ViewInput {
       return true;
     }
     return this.holdItem(event, point);
+  }
+
+  // as in the client, any click while its menu is open picks the line under it, or just closes the menu
+  private pickMenuLine(gui: ClientGui, point: Point): void {
+    const entry = gui.menu.entryAt(point);
+    gui.menu.close();
+    // the client ends a selection on any line it runs, Cancel included
+    if (entry !== null) {
+      this.parts.selection.clear();
+    }
+    entry?.select();
+    if (entry?.command !== undefined) {
+      gui.cross.show(entry.command, point, performance.now());
+    }
   }
 
   // starts holding the inventory item under the point, whose click waits for the release as in the client
@@ -203,6 +214,7 @@ export class ViewInput {
       return;
     }
     const point = this.pointIn(event);
+    gui.chat.scroll.release();
     if (gui.loadout !== null) {
       gui.loadout.release(point, gui.loadoutView());
       return;
