@@ -37,8 +37,10 @@ export interface ParsedCode {
   readonly rows: readonly CodeRow[];
 }
 
-// foods ("3", "spam" or "1-3") and optional times, e.g. "3(21)" or "5[66]"
-const ENTRY = /^(spam|\d+(?:-\d+)?)(\(\d+(?:\.\d+)?\))?(\[\d+(?:\.\d+)?\])?$/i;
+// foods ("3", "spam" or "1-3") and optional times in either order, e.g. "3(21)", "5[66]" or "2[45](45)"
+const AFTER = String.raw`\(\d+(?:\.\d+)?\)`;
+const BY = String.raw`\[\d+(?:\.\d+)?\]`;
+const ENTRY = new RegExp(String.raw`^(spam|\d+(?:-\d+)?)(?:(${AFTER})(${BY})?|(${BY})(${AFTER})?)?$`, "i");
 
 /**
  * Parses a code with a line per call, split by line breaks or "//", and spaces between healers. A healer's alternatives
@@ -71,15 +73,18 @@ export function entriesOf(cell: CodeCell): CodeEntry[] {
 
 function parseCell(text: string, healer: number): CodeCell {
   return text.split("/").flatMap((option, i): CodePart[] => {
-    const [, foods = "", after, by] = ENTRY.exec(option)!;
+    const [, foods = "", afterFirst, bySecond, byFirst, afterSecond] = ENTRY.exec(option)!;
+    const after = afterFirst ?? afterSecond;
+    const by = byFirst ?? bySecond;
     const need = foods.toLowerCase() === "spam" ? "spam" : Number(foods.split("-")[0]);
     const seconds = (time: string | undefined) => (time === undefined ? null : Number(time.slice(1, -1)));
     const entry: CodeEntry = { healer, need, after: seconds(after), by: seconds(by) };
     return [
       ...(i === 0 ? [] : [{ text: "/", entry, piece: "or" } as const]),
       { text: foods, entry, piece: "foods" },
-      ...(after === undefined ? [] : [{ text: after, entry, piece: "after" } as const]),
+      ...(afterFirst === undefined ? [] : [{ text: afterFirst, entry, piece: "after" } as const]),
       ...(by === undefined ? [] : [{ text: by, entry, piece: "by" } as const]),
+      ...(afterSecond === undefined ? [] : [{ text: afterSecond, entry, piece: "after" } as const]),
     ];
   });
 }

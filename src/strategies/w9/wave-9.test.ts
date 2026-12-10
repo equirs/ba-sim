@@ -49,7 +49,7 @@ describe("Blue wave 9", () => {
   });
 
   // the defender's script ends once the 30s, 36s and 42s it staggers on the platform are dead, and the wave with it at
-  // 76.2 here. Without fighters, the collector gets no blue and the team plays a bad blue, where the defender stays.
+  // 78.0 here. Without fighters, the collector gets no blue and the team plays a bad blue, where the defender stays.
   it("ends a failed wave when the trap breaks after the defender's script has ended", () => {
     const runnerMovements = "s s w s w w w w w".split(" ");
     const recording = recordWave(
@@ -65,7 +65,7 @@ describe("Blue wave 9", () => {
       options,
     );
     expect(recording.allRunnersDead).toBe(false);
-    expect(waveSeconds(recording.ticks)).toBeCloseTo(76.2);
+    expect(waveSeconds(recording.ticks)).toBeCloseTo(78.0);
   });
 
   // the main stalls just before the 60.0 spawn check
@@ -74,8 +74,8 @@ describe("Blue wave 9", () => {
     expect(results.flatMap((result) => result.notes).filter((note) => note.label.startsWith("seen"))).toEqual([]);
     const finished = results.filter((result) => result.allDeadTick !== null);
     expect(Math.max(...finished.map((result) => waveSeconds(result.spawnTicks[8]!)))).toBeCloseTo(54.0);
-    // the sweep takes about 9s alone, and about 20s under the full suite's load
-  }, 60_000);
+    // the sweep takes about 60s alone
+  }, 180_000);
 });
 
 describe("W9 Standard", () => {

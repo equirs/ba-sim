@@ -45,6 +45,12 @@ describe("parseCode", () => {
     expect(entries(line)[2]).toEqual({ healer: 3, need: 8, after: null, by: 72 });
   });
 
+  it("reads a [t] before a (t)", () => {
+    const [line] = calls("0 1 1(42) 2[45](45)");
+    expect(entries(line)[3]).toEqual({ healer: 4, need: 2, after: 45, by: 45 });
+    expect(line!.cells[3]!.map(({ text }) => text)).toEqual(["2", "[45]", "(45)"]);
+  });
+
   it("continues the call above on a line starting with +, after its foods", () => {
     const { rows } = parseCode("9 1\n0 1 1\n4x restock\n+0 0 5[66]");
     expect(rows.map((row) => (row.kind === "call" ? row.call : row.text))).toEqual([0, 1, "4x restock", 1]);
