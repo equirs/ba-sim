@@ -9,6 +9,7 @@ import {
 } from "./model-textures";
 import { Animator, toClips, type ExportedAnimations, type ModelAnimations } from "./model-animations";
 import { mergeParts, type ExportedModel, type ExportedPart } from "./model-merge";
+import { addWaveColors, type ExportedWaveColors } from "./penance-shades";
 
 // the cache export writes one file per model, named as the 3D view uses them
 const MODEL_FILES = {
@@ -98,6 +99,9 @@ const ANIMATED: readonly CacheModelName[] = [
   "rangerArrowFlight",
 ];
 
+// the penance, whose export also has each wave's colors in <file>-waves.json
+const PENANCE: readonly CacheModelName[] = ["runner", "healer", "fighter", "ranger"];
+
 export type CacheModelName = keyof typeof MODEL_FILES;
 export type CacheModels = Partial<Record<CacheModelName, BufferGeometry>>;
 export type CacheAnimations = Partial<Record<CacheModelName, ModelAnimations>>;
@@ -139,7 +143,14 @@ export async function loadCacheModels(
       if (model === null || model === undefined) {
         return;
       }
-      models[name] = toGeometry(model, palette, await texturesFor(model, brightness));
+      const geometry = toGeometry(model, palette, await texturesFor(model, brightness));
+      models[name] = geometry;
+      const waveColors = PENANCE.includes(name)
+        ? await fetchJson<ExportedWaveColors>(`${MODEL_FILES[name]}-waves`)
+        : null;
+      if (waveColors !== null) {
+        addWaveColors(geometry, waveColors, palette);
+      }
       const clips = ANIMATED.includes(name) ? await fetchJson<ExportedAnimations>(`${MODEL_FILES[name]}.anims`) : null;
       if (clips !== null) {
         animations[name] = { indices: model.indices, clips: toClips(clips) };
@@ -236,10 +247,7 @@ function textureLight(light: number): Color {
   return new Color().setRGB(level, level, level, SRGBColorSpace);
 }
 
-/**
- * Returns a mesh of a cache model in the colors the client lit it with, so scene lights don't touch it. Tinting the
- * material darkens them, e.g. for a dying runner.
- */
+/** Returns a mesh of a cache model in the colors the client lit it with, so scene lights don't touch it. */
 export function modelMesh(geometry: BufferGeometry): Mesh {
   const textures = texturesOf(geometry);
   return new Mesh(

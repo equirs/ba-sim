@@ -21,6 +21,7 @@ import { runnerStateRuns } from "../../motion/runner-state";
 import { modelHeight } from "./actor-anchor";
 import { ActorTurning, stepAt, type TurnGoal } from "./actor-turning";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "../models/cache-models";
+import { showWave } from "../models/penance-shades";
 import type { Clickable } from "../clickbox";
 import type { DisplayOptions, OverheadNpc } from "../../view";
 import type { Label } from "../labels";
@@ -85,7 +86,8 @@ export class Units {
   private readonly poses = new UnitPoses();
   private readonly paths = new Pool(this.group, pathLine);
   // tints that multiply a cache model's own colors, or a stand-in's colors
-  private readonly runnerColors: { readonly alive: string; readonly dying: string };
+  // the stand-in's colors, as a cache model's death animation shows the death
+  private readonly runnerColors: { readonly alive: string; readonly dying: string } | null;
   private readonly turning = new ActorTurning();
   private readonly puffs: SprayPuffs;
   private readonly eggs: EggMeshes;
@@ -121,10 +123,7 @@ export class Units {
       }
       return mesh;
     });
-    this.runnerColors =
-      runner === undefined
-        ? { alive: PALETTE.runner, dying: PALETTE.runnerDying }
-        : { alive: "#ffffff", dying: "#666666" };
+    this.runnerColors = runner === undefined ? { alive: PALETTE.runner, dying: PALETTE.runnerDying } : null;
   }
 
   /** Returns the healers and runners, whose hidden models take no clicks but can still be outlined. */
@@ -201,6 +200,7 @@ export class Units {
     body.rotation.y = turn.radians;
     body.renderOrder = game.npcOrder(player).indexOf(healer);
     this.animators.get(body)?.show(this.poses.healer(game.ticks + progress, healer, turn));
+    showWave(body, game.options.wave);
     const opacity = frame.stacks.opacity(healer);
     setOpacity(body, opacity);
     return { body, labels: healerLabels(frame, healer, center).map((label) => ({ ...label, opacity })) };
@@ -218,7 +218,12 @@ export class Units {
     body.rotation.y = turn.radians;
     body.renderOrder = game.npcOrder(player).indexOf(runner);
     this.animators.get(body)?.show(this.poses.runner(game.ticks + progress, runner, turn));
-    (body.material as MeshLambertMaterial).color.set(runner.dying ? this.runnerColors.dying : this.runnerColors.alive);
+    showWave(body, game.options.wave);
+    if (this.runnerColors !== null) {
+      (body.material as MeshLambertMaterial).color.set(
+        runner.dying ? this.runnerColors.dying : this.runnerColors.alive,
+      );
+    }
     const opacity = stacks.opacity(runner);
     setOpacity(body, opacity);
     const line = (n: number) => terrain.at(center, RUNNER_HEIGHT + 0.35 + (slot.index + n) * LINE_SPACING);

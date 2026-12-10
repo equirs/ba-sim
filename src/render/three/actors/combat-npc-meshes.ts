@@ -6,6 +6,7 @@ import { PALETTE } from "../../palette";
 import { actorAlong } from "../../motion/interpolate";
 import { ActorTurning, type TurnGoal } from "./actor-turning";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "../models/cache-models";
+import { showWave } from "../models/penance-shades";
 import type { Clickable } from "../clickbox";
 import type { Animator } from "../models/model-animations";
 import { setOpacity } from "../effects/fade";
@@ -86,6 +87,7 @@ export class CombatNpcMeshes {
     };
     body.rotation.y = this.turning.update(npc, goal, now).radians;
     this.animators.get(body)?.show(poseOf(npc, now, moved));
+    showWave(body, game.options.wave);
     return body;
   }
 }
