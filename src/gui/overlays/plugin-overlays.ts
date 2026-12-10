@@ -9,6 +9,16 @@ import { OpponentInfo } from "./opponent-info";
 import { CORNER, GAP } from "./overlay-panel";
 import { drawXpDrops } from "../minimap/xp-drops";
 import { InventoryGrid, type InventoryGridFrame } from "./inventory-grid";
+import { boostInfoBoxes, boostsOf, drawCompactBoosts } from "./boosts";
+import { divineTimers } from "./divine-timers";
+import { drawInfoBoxes } from "./infoboxes";
+
+/** What Boosts Information and Timers & Buffs show, with their plugins' switches applied. */
+export interface BuffOverlayOptions {
+  readonly boostInfoBoxes: boolean;
+  readonly compactBoosts: boolean;
+  readonly divineTimers: boolean;
+}
 
 type InterfaceParts = "layout" | "tab" | "drag" | "now";
 type OverlayOptions = Pick<
@@ -29,8 +39,8 @@ type OverlayOptions = Pick<
 
 /**
  * Draws the plugin overlays over the game view: Opponent Information's panel, the viewer's Attack Timer or cannon shot
- * timer, the XP drops the XP Drop plugin's entry turns on, and BA Sim's stall end time and healer code. The top-left
- * panels stack.
+ * timer, the XP drops the XP Drop plugin's entry turns on, Boosts Information and Timers & Buffs, and BA Sim's stall
+ * end time and healer code. The top-left panels stack in RuneLite's priority order, BA Sim's before the infoboxes.
  */
 export class PluginOverlays {
   private readonly opponent = new OpponentInfo();
@@ -43,19 +53,36 @@ export class PluginOverlays {
     this.inventoryGrid.draw(canvas, { ...inventory, pointer, slots, quantityAt }, frame.inventoryGrid);
   }
 
+  // Opponent Information (high priority), the compact boosts (medium), BA Sim's healer code, and the infoboxes
+  private drawTopLeft(canvas: GuiCanvas, frame: GuiFrame, options: OverlayOptions): void {
+    const { game, player, buffs } = frame;
+    let top = CORNER.y;
+    const stack = (height: number) => (top += height === 0 ? 0 : height + GAP);
+    this.opponent.update(game, player);
+    if (options.showOpponentInfo) {
+      stack(this.opponent.draw(canvas, game.ticks, options.opponentHitpointsStyle));
+    }
+    const boosts = boostsOf(player, game.ticks);
+    if (buffs.compactBoosts) {
+      stack(drawCompactBoosts(canvas, boosts, { x: CORNER.x, y: top }));
+    }
+    if (options.showHealerCodes) {
+      stack(drawHealerCode(canvas, frame, options, top));
+    }
+    const boxes = [
+      ...(buffs.boostInfoBoxes ? boostInfoBoxes(canvas.assets, boosts) : []),
+      ...(buffs.divineTimers ? divineTimers(canvas.assets, player, game.ticks, frame.progress) : []),
+    ];
+    drawInfoBoxes(canvas, boxes, { x: CORNER.x, y: top });
+  }
+
   draw(canvas: GuiCanvas, frame: GuiFrame, options: OverlayOptions): void {
     const { game, player, playerAnchors, progress } = frame;
     if (options.showXpDrops) {
       const layout = { layout: options.clientLayout, showDamage: options.showXpDropDamage };
       drawXpDrops(canvas, { game, player, time: game.ticks + progress }, layout);
     }
-    this.opponent.update(game, player);
-    const opponentHeight = options.showOpponentInfo
-      ? this.opponent.draw(canvas, game.ticks, options.opponentHitpointsStyle)
-      : 0;
-    if (options.showHealerCodes) {
-      drawHealerCode(canvas, frame, options, CORNER.y + (opponentHeight === 0 ? 0 : opponentHeight + GAP));
-    }
+    this.drawTopLeft(canvas, frame, options);
     const anchor = playerAnchors.get(player);
     // a shot stalls the player, so its countdown takes the attack timer's place
     const shotTimer = options.showCannonShotTicks ? cannonShotTimerText(game, player) : null;

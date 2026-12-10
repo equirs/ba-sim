@@ -25,6 +25,7 @@ import { EmotesPlugin } from "./ui/plugins/emotes-plugin";
 import { InteractedTarget, interactHighlights } from "./ui/plugins/interact-highlight";
 import { InteractHighlightPlugin } from "./ui/plugins/interact-highlight-plugin";
 import { InventoryGridPlugin } from "./ui/plugins/inventory-grid-plugin";
+import { BuffPlugins } from "./ui/plugins/buff-plugins";
 import { PresetSelect } from "./ui/setup/preset-select";
 import { EditorLink } from "./ui/setup/editor-link";
 import { EditorChannel } from "./scripts/editor-channel";
@@ -64,6 +65,7 @@ const seats = new SeatSelect(side);
 const emotes = new EmotesPlugin(side);
 const highlightPlugin = new InteractHighlightPlugin(side);
 const inventoryGridPlugin = new InventoryGridPlugin(side);
+const buffPlugins = new BuffPlugins(side);
 const tabKeys = new TabKeys(side);
 const interacted = new InteractedTarget();
 persistSettings(side, storage);
@@ -287,6 +289,7 @@ function frame(now: number): void {
     playerAnchors: shownAnchors(views.active.playerAnchors(game, progress), player, display),
     visualMetronome: metronomes.view(display.metronomes),
     inventoryGrid: inventoryGridPlugin.options(),
+    buffs: buffPlugins.options(),
   });
   hud.update(views.hoveredTile);
   inventory.update();

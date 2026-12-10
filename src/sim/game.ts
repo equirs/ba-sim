@@ -225,7 +225,7 @@ export class Game {
     const player = this.newPlayer(start);
     addStartingItems(player, role, role === "attacker" ? seatLoadout(this.options, scroller) : null);
     if (role === "attacker" && this.options.attackersPotted === true) {
-      player.drunk.add("divine-super-combat").add("divine-ranging");
+      player.drunkOn.set("divine-super-combat", this.ticks).set("divine-ranging", this.ticks);
     }
     this.participants.push({ player, role, controller, scroller, name, ...(seat === undefined ? {} : { seat }) });
     return player;

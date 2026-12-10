@@ -48,8 +48,8 @@ export class Player {
   // the combat tab button picked in each weapon category
   private readonly stylesPicked = new Map<WeaponCategory, number>();
   readonly spec = new SpecialAttack();
-  /** The boosting potions drunk, whose boosts last the wave. */
-  readonly drunk = new Set<PotionKind>();
+  /** The tick each boosting potion was last drunk, oldest first. */
+  readonly drunkOn = new Map<PotionKind, number>();
   /** The first tick the player can drink another potion. */
   nextPotionOn = 0;
   /** What the player is walking to operate, if anything. */

@@ -3,8 +3,8 @@ import type { Rng } from "../rng";
 import type { Bonuses } from "./gear";
 import type { WeaponStyle } from "./weapons";
 
-// every player has 99s, and BA turns prayers off
-const LEVEL = 99;
+/** Every player's real level in each skill, as every player has 99s. BA turns prayers off. */
+export const LEVEL = 99;
 
 /** A player's combat levels as they attack, boosted or not. */
 export interface CombatLevels {
@@ -15,8 +15,8 @@ export interface CombatLevels {
 }
 
 /**
- * Returns the levels at 99, boosted by the potions drunk: divine super combat (5 + 15%) and divine ranging (4 + 10%).
- * Divine potions hold the boost without draining for longer than a wave.
+ * Returns the levels at 99, boosted by the potions whose boosts hold: divine super combat (5 + 15%) and divine ranging
+ * (4 + 10%).
  */
 export function combatLevels(drunk: ReadonlySet<PotionKind>): CombatLevels {
   const melee = drunk.has("divine-super-combat") ? LEVEL + 5 + Math.floor((LEVEL * 15) / 100) : LEVEL;

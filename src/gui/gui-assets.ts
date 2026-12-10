@@ -14,6 +14,7 @@ import { arenaRegion } from "../sim/map/arenas";
 import { BitmapFont, type FontExport } from "./bitmap-font";
 import { LAUNCHER_MODEL_LAYERS } from "./interfaces/egg-launcher-layout";
 import { ALL_SPRITES, FRAMED_SPRITES } from "./sprites";
+import { BOOSTED_SKILLS } from "./overlays/boosts";
 
 const ITEMS: readonly ItemKind[] = [
   "horn",
@@ -86,6 +87,8 @@ export interface GuiAssets {
   /** Model widgets by <group>-<child>, each drawn in place on a layer the size of its container. */
   readonly widgets: ReadonlyMap<string, ImageBitmap>;
   readonly fonts: GuiFonts;
+  /** RuneLite's skill icons, by skill and by "<skill>-small", for those the export has. */
+  readonly skillIcons: ReadonlyMap<string, ImageBitmap>;
 }
 
 /**
@@ -97,23 +100,26 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
     return null;
   }
   try {
-    const [sprites, items, selectedItems, stackIcons, frames, minimaps, widgets, fonts] = await Promise.all([
-      Promise.all(ALL_SPRITES.map(async (id) => [id, await image(`sprite-${id}`)] as const)),
-      Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}`)] as const)),
-      Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}-selected`)] as const)),
-      loadStackIcons(),
-      Promise.all(
-        Object.entries(FRAMED_SPRITES).map(async ([name, [id, count]]) => {
-          return [
-            name,
-            await Promise.all(Array.from({ length: count }, (_, frame) => image(`sprite-${id}-${frame}`))),
-          ] as const;
-        }),
-      ),
-      Promise.all(MINIMAP_REGIONS.map(async (region) => [region, await image(`minimap-${region}`)] as const)),
-      Promise.all(WIDGET_MODELS.map(async (name) => [name, await image(`widget-${name}`)] as const)),
-      Promise.all(Object.entries(FONT_IDS).map(async ([name, id]) => [name, await font(id)] as const)),
-    ]);
+    const [sprites, items, selectedItems, stackIcons, frames, minimaps, widgets, fonts, skillIcons] = await Promise.all(
+      [
+        Promise.all(ALL_SPRITES.map(async (id) => [id, await image(`sprite-${id}`)] as const)),
+        Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}`)] as const)),
+        Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}-selected`)] as const)),
+        loadStackIcons(),
+        Promise.all(
+          Object.entries(FRAMED_SPRITES).map(async ([name, [id, count]]) => {
+            return [
+              name,
+              await Promise.all(Array.from({ length: count }, (_, frame) => image(`sprite-${id}-${frame}`))),
+            ] as const;
+          }),
+        ),
+        Promise.all(MINIMAP_REGIONS.map(async (region) => [region, await image(`minimap-${region}`)] as const)),
+        Promise.all(WIDGET_MODELS.map(async (name) => [name, await image(`widget-${name}`)] as const)),
+        Promise.all(Object.entries(FONT_IDS).map(async ([name, id]) => [name, await font(id)] as const)),
+        loadSkillIcons(),
+      ],
+    );
     return {
       sprites: new Map(sprites),
       items: Object.fromEntries(items) as Record<ItemKind, ImageBitmap>,
@@ -123,6 +129,7 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
       minimaps: new Map(minimaps),
       widgets: new Map(widgets),
       fonts: Object.fromEntries(fonts) as GuiFonts,
+      skillIcons,
     };
   } catch {
     return null;
@@ -140,6 +147,16 @@ async function loadStackIcons(): Promise<Map<string, ImageBitmap>> {
   const counts = Array.from({ length: STACK_ICONS - 1 }, (_, i) => i + 2);
   const names = ARROWS.flatMap((kind) => counts.flatMap((count) => [`${kind}-${count}`, `${kind}-${count}-selected`]));
   return new Map(await Promise.all(names.map(async (name) => [name, await image(`item-${name}`)] as const)));
+}
+
+// copied by hand from RuneLite's skill_icons and skill_icons_small resources, which are trimmed unlike the cache's
+// sprites. A missing icon only leaves its boost without one.
+async function loadSkillIcons(): Promise<Map<string, ImageBitmap>> {
+  const names = BOOSTED_SKILLS.flatMap((skill) => [skill, `${skill}-small`]);
+  const loaded = await Promise.all(
+    names.map(async (name) => [name, await image(`runelite-skill-${name}`).catch(() => null)] as const),
+  );
+  return new Map(loaded.filter((entry): entry is readonly [string, ImageBitmap] => entry[1] !== null));
 }
 
 async function image(name: string): Promise<ImageBitmap> {

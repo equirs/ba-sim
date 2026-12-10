@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { combatLevels } from "../combat/rolls";
+import { boostingPotions, DIVINE_TICKS } from "./potions";
 import { InputQueue } from "../controller";
 import type { ItemKind } from "./items";
 import { testGame } from "../test-game";
@@ -21,22 +22,27 @@ function attacker(attackersPotted = false) {
 
 describe("divine potions", () => {
   it("boost the drinker's levels for 10 hitpoints and leave the next dose", () => {
-    const { player, drink } = attacker();
+    const { game, player, drink } = attacker();
     drink("divine-super-combat-4");
-    expect(combatLevels(player.drunk)).toEqual({ attack: 118, strength: 118, defence: 118, ranged: 99 });
+    expect(combatLevels(boostingPotions(player, game.ticks))).toEqual({
+      attack: 118,
+      strength: 118,
+      defence: 118,
+      ranged: 99,
+    });
     expect(player.health.hitpoints).toBe(89);
     expect(player.inventory.count("divine-super-combat-3")).toBe(1);
     drink("divine-ranging-4");
-    expect(combatLevels(player.drunk).ranged).toBe(112);
+    expect(combatLevels(boostingPotions(player, game.ticks)).ranged).toBe(112);
   });
 
   it("wait 3 ticks between drinks", () => {
     const { game, player, drink } = attacker();
     drink("divine-super-combat-4", 1);
     drink("divine-ranging-4", 2);
-    expect(player.drunk).toEqual(new Set(["divine-super-combat"]));
+    expect([...player.drunkOn.keys()]).toEqual(["divine-super-combat"]);
     drink("divine-ranging-4", 1);
-    expect(player.drunk).toEqual(new Set(["divine-super-combat", "divine-ranging"]));
+    expect([...player.drunkOn.keys()]).toEqual(["divine-super-combat", "divine-ranging"]);
     expect(game.messages.map(({ text }) => text).filter((text) => text.startsWith("You "))).toEqual([
       "You drink some of your divine super combat potion.",
       "You have 3 doses of potion left.",
@@ -62,16 +68,31 @@ describe("divine potions", () => {
     const { game, player, drink } = attacker();
     player.health.hitpoints = 10;
     drink("divine-super-combat-4");
-    expect(player.drunk.size).toBe(0);
+    expect(player.drunkOn.size).toBe(0);
     expect(game.messages.at(-1)?.text).toBe("You need more hitpoints to survive the effects of the divine potion.");
   });
 
   it("start the wave drunk with the potted setting", () => {
-    expect(combatLevels(attacker(true).player.drunk)).toEqual({
+    const { game, player } = attacker(true);
+    expect(combatLevels(boostingPotions(player, game.ticks))).toEqual({
       attack: 118,
       strength: 118,
       defence: 118,
       ranged: 112,
     });
+  });
+
+  it("return the levels to normal after 5 minutes", () => {
+    const { player } = attacker(true);
+    expect(boostingPotions(player, DIVINE_TICKS - 1).size).toBe(2);
+    expect(combatLevels(boostingPotions(player, DIVINE_TICKS)).attack).toBe(99);
+  });
+
+  it("start the boost's time over on another dose", () => {
+    const { game, player, drink } = attacker(true);
+    game.tick();
+    drink("divine-super-combat-4");
+    expect(boostingPotions(player, DIVINE_TICKS)).toEqual(new Set(["divine-super-combat"]));
+    expect([...player.drunkOn.keys()]).toEqual(["divine-ranging", "divine-super-combat"]);
   });
 });

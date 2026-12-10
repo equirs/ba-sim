@@ -10,6 +10,7 @@ import type { Tile } from "../sim/tile";
 import type { MenuOption } from "../ui/menus/menu-options";
 import type { VisualMetronomeView } from "../metronome/metronomes";
 import type { InventoryGridOptions } from "./overlays/inventory-grid";
+import type { BuffOverlayOptions } from "./overlays/plugin-overlays";
 
 type Slots = readonly (ItemKind | null)[];
 
@@ -68,4 +69,5 @@ export interface GuiFrame {
   readonly visualMetronome: VisualMetronomeView | null;
   /** The Inventory Grid plugin's settings, or null while it's off. */
   readonly inventoryGrid: InventoryGridOptions | null;
+  readonly buffs: BuffOverlayOptions;
 }

@@ -2,6 +2,7 @@ import type { AttackStyle } from "../wave/calls";
 import type { CombatNpc } from "../penance/combat-npcs/combat-npc";
 import type { Game } from "../game";
 import type { Arrow, WeaponKind } from "../items/items";
+import { boostingPotions } from "../items/potions";
 import type { Player } from "../player/player";
 import { chebyshev } from "../tile";
 import { clawSpecDamage, maxClawSpecDamage } from "./claw-spec";
@@ -109,7 +110,7 @@ function useSpec(game: Game, player: Player, weapon: WeaponKind): boolean {
 function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const { equipment } = player;
   const arrow = equipment.ammo!;
-  const levels = combatLevels(player.drunk);
+  const levels = combatLevels(boostingPotions(player, game.ticks));
   const rolls = rangedRolls(equipment.bonuses, style, equipment.voidSet, levels);
   const distance = chebyshev(player.position, npc.position);
   const shot = { from: player.position, target: npc, distance, tick: game.ticks };
@@ -153,7 +154,12 @@ function throwDart({ game, player, npc, spec }: Attack): Swing[] {
 
 function slash({ game, player, npc, style, spec }: Attack): Swing[] {
   const { equipment } = player;
-  const rolls = meleeRolls(equipment.bonuses, style, equipment.voidSet, combatLevels(player.drunk));
+  const rolls = meleeRolls(
+    equipment.bonuses,
+    style,
+    equipment.voidSet,
+    combatLevels(boostingPotions(player, game.ticks)),
+  );
   if (!spec) {
     return [{ npc, damage: roll(game, rolls, npc), delay: 0 }];
   }
