@@ -1,0 +1,46 @@
+import type { Healer } from "../../penance/healers/healer";
+import type { Tile } from "../../tile";
+import type { BarReading, Evidence, PoisonEvent, PoisonTiming, Splat } from "./healer-matching";
+import type { HealthRange } from "./health-range";
+
+/** A healer in the player's view since it last came into it, and who the player takes it to be. */
+export interface Sighting {
+  readonly handle: number;
+  /** The spawn order the player takes it to have, or 0 before any fits. */
+  guess: number;
+  certain: boolean;
+  readonly evidence: Evidence & { bars: BarReading[]; splats: Splat[]; noBars: number[] };
+  // what the player saw of it, which goes into the memory of its guess once the guess is certain or it leaves view
+  lastPosition: Tile;
+  lastSeenOn: number;
+  bar: BarReading | null;
+  poison: PoisonTiming | null;
+  health: HealthRange | null;
+  // the splats and food seen, to work the poison out again from another guess's memory
+  readonly poisonEvents: PoisonEvent[];
+  foods: number;
+  // the damage of the egg and attack splats seen, which isn't food's
+  otherDamage: number;
+  // the healer's food count when last seen, to spot food landing
+  foodsEaten: number;
+}
+
+/** Returns the sighting of a healer coming into view, known for sure if it spawned just now. */
+export function newSighting(healer: Healer, handle: number, tick: number): Sighting {
+  const spawning = tick - healer.spawnedOn <= 1;
+  return {
+    handle,
+    guess: spawning ? healer.id : 0,
+    certain: spawning,
+    evidence: { from: healer.position, fromTick: tick, bars: [], splats: [], noBars: [] },
+    lastPosition: healer.position,
+    lastSeenOn: tick,
+    bar: null,
+    poison: null,
+    health: spawning ? { low: healer.maxHitpoints, high: healer.maxHitpoints } : null,
+    poisonEvents: [],
+    foods: 0,
+    otherDamage: 0,
+    foodsEaten: healer.foodsEaten,
+  };
+}

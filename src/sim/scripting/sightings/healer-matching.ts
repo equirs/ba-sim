@@ -1,4 +1,5 @@
 import { chebyshev, type Tile } from "../../tile";
+import { BAR_TICKS } from "./health-bars";
 import type { HealthRange } from "./health-range";
 
 const POISON_INTERVAL = 5;
@@ -7,6 +8,16 @@ const HITS_PER_POISON_LEVEL = 5;
 const WALK = 1;
 // a pairing the player can rule out, e.g. a healer seen too far from where it could have walked
 export const RULED_OUT = 1000;
+// what a healer the player hasn't seen since its spawn costs a pairing per bar reading, as any feeding out of view fits
+const UNSEEN = 2;
+// how many ticks of age cost a full health healer one bar step, which only settles otherwise even pairings
+const AGE_PER_STEP = 200;
+// what a poison hit the healer would have taken, though it showed no bar after, costs a pairing
+const MISSED_HIT = 5;
+// a dead healer stays in view through its death animation, so one first seen then died up to this many ticks before
+const DYING_IN_VIEW = 4;
+// what pairing with a healer the kill count says likely died out of view costs
+const LIKELY_DEAD = 10;
 // what a poison splat off the healer's known poison timer costs a pairing, as only food on an unpoisoned healer moves it
 const OFF_TIMER = 20;
 // what a poison splat of other damage than the healer's poison should deal costs a pairing
@@ -41,6 +52,8 @@ export interface Remembered {
   readonly health: (HealthRange & { readonly tick: number }) | null;
   readonly foods: number;
   readonly dead: boolean;
+  /** Whether the player has seen the healer since it spawned, so its health is known rather than any food's. */
+  readonly seen: boolean;
 }
 
 /** A poison splat or food a player saw land, in the order seen. */
@@ -71,6 +84,8 @@ export interface Evidence {
   readonly fromTick: number;
   readonly bars: readonly BarReading[];
   readonly splats: readonly Splat[];
+  /** The ticks the healer showed no health bar where the player would see one, so it took no hit in the 10 before. */
+  readonly noBars: readonly number[];
 }
 
 /** Returns the poison's next hit after the tick. */
@@ -98,7 +113,7 @@ export function afterSplat(before: PoisonTiming | null, damage: number, tick: nu
   return { damage, onTick: tick, hitsAtLevel: ((hits - 1) % HITS_PER_POISON_LEVEL) + 1 };
 }
 
-const FOOD_POISON = 4;
+export const FOOD_POISON = 4;
 
 /**
  * Returns the poison after food on the tick. Food poisons at 4 from the next hit and keeps a poisoned healer's timer.
@@ -113,6 +128,15 @@ export function afterFood(before: PoisonTiming | null, spawnedOn: number, tick: 
   const due = before === null ? spawnedOn + POISON_INTERVAL : runsOutOn(before);
   const onTick = tick >= due ? tick : due - POISON_INTERVAL;
   return { damage: FOOD_POISON, onTick, hitsAtLevel: 0 };
+}
+
+/** Returns the tick of the healer's next poison hit, or the tick an unpoisoned healer's timer stays at. */
+export function nextPoisonTick(poison: PoisonTiming | null, spawnedOn: number, tick: number): number {
+  if (poison === null) {
+    return spawnedOn + POISON_INTERVAL;
+  }
+  const next = nextHitAfter(poison, tick);
+  return damageOn(poison, next) > 0 ? next : runsOutOn(poison);
 }
 
 // the tick of the poison's first hit that deals nothing, where its timer stays
@@ -143,26 +167,34 @@ export function poisonDamageBetween(poison: PoisonTiming | null, from: number, t
 }
 
 /**
- * Returns how badly the sighting fits the remembered healer: ruled out if it couldn't have walked there or is dead,
- * else the health bars' misses in bar steps and the poison splats off its timer or level.
+ * Returns how badly the sighting fits the remembered healer: ruled out if it couldn't have walked there or is dead (e.g.
+ * from its poison since it was last seen), else the health bars' misses in bar steps and the poison splats off its timer
+ * or level.
  */
 export function matchCost(remembered: Remembered, evidence: Evidence, maxHitpoints: number): number {
   const reach = (evidence.fromTick - remembered.seenOn) * WALK + 1;
-  if (remembered.dead || chebyshev(remembered.position, evidence.from) > reach) {
+  if (
+    knownDead(remembered, evidence.fromTick - DYING_IN_VIEW) ||
+    chebyshev(remembered.position, evidence.from) > reach
+  ) {
     return RULED_OUT;
   }
   const step = maxHitpoints / BAR_STEPS;
-  const bars = evidence.bars.reduce(
-    (sum, bar) => sum + Math.abs(expectedHitpoints(remembered, maxHitpoints, bar.tick) - bar.hitpoints) / step,
-    0,
-  );
+  const miss = (bar: BarReading) => Math.abs(expectedHitpoints(remembered, maxHitpoints, bar.tick) - bar.hitpoints);
+  const lowest = (tick: number) => maxHitpoints - mostFeedingDamage(tick - remembered.seenOn);
+  const tooHurt = (bar: BarReading) => Math.max(0, lowest(bar.tick) - bar.hitpoints);
+  const bars = remembered.seen
+    ? evidence.bars.reduce((sum, bar) => sum + miss(bar) / step, 0)
+    : Math.max(evidence.bars.length, 1) * UNSEEN +
+      evidence.bars.reduce((sum, bar) => sum + tooHurt(bar) / step, 0) +
+      healthyAndOld(evidence.bars.at(-1), remembered.seenOn, maxHitpoints);
   const { poison } = remembered;
   const offTimer = (tick: number) => poison !== null && (tick - poison.onTick) % POISON_INTERVAL !== 0;
   const offLevel = ({ damage, tick }: Splat) => poison !== null && !offTimer(tick) && damageOn(poison, tick) !== damage;
   const splats = evidence.splats;
-  return (
-    bars + splats.filter(({ tick }) => offTimer(tick)).length * OFF_TIMER + splats.filter(offLevel).length * OFF_LEVEL
-  );
+  const offSplats =
+    splats.filter(({ tick }) => offTimer(tick)).length * OFF_TIMER + splats.filter(offLevel).length * OFF_LEVEL;
+  return bars + offSplats + missedHits(poison, evidence.noBars) * MISSED_HIT;
 }
 
 /**
@@ -201,4 +233,54 @@ export function cheapestAssignment(costs: readonly (readonly number[])[]): numbe
   };
   search(0, 0);
   return best.picks;
+}
+
+/**
+ * Returns whether the player knows the healer died by the tick: seen dying, or killed by its poison since it was last
+ * seen alive, which a zombie at 0 hitpoints outlives.
+ */
+export function knownDead({ dead, health, poison }: Remembered, tick: number): boolean {
+  const poisoned = health !== null && health.high > 0 && health.high <= poisonDamageBetween(poison, health.tick, tick);
+  return dead || poisoned;
+}
+
+/**
+ * Returns the extra cost of pairing a sighting with each id for the deaths the kill count shows but the player didn't
+ * see. The oldest healers not seen since their spawn likely died, as codes feed older healers first.
+ */
+export function unseenDeathCosts(
+  ids: readonly number[],
+  remembered: (id: number) => Remembered,
+  unseenDeaths: number,
+): ReadonlyMap<number, number> {
+  const likely = ids.filter((id) => !remembered(id).seen).slice(0, Math.max(0, unseenDeaths));
+  return new Map(likely.map((id) => [id, LIKELY_DEAD]));
+}
+
+// the most damage feeding deals a healer in its first ticks: a food each tick from the tick after its spawn, and its
+// poison's hits
+function mostFeedingDamage(ticks: number): number {
+  const hits = Math.floor(ticks / POISON_INTERVAL);
+  return Math.max(0, ticks - 1) * FOOD_POISON + hits * FOOD_POISON;
+}
+
+// the poison's hits whose health bar would still show on a tick the healer showed none
+function missedHits(poison: PoisonTiming | null, noBars: readonly number[]): number {
+  if (poison === null) {
+    return 0;
+  }
+  const missed = new Set<number>();
+  for (const tick of noBars) {
+    const last = nextHitAfter(poison, tick) - POISON_INTERVAL;
+    if (tick - last < BAR_TICKS && damageOn(poison, last) > 0) {
+      missed.add(last);
+    }
+  }
+  return missed.size;
+}
+
+// A cost growing with both health and age, so of two healers the player hasn't seen since their spawn, the healthier
+// pairs with the younger, as codes feed older healers first.
+function healthyAndOld(bar: BarReading | undefined, spawnedOn: number, maxHitpoints: number): number {
+  return bar === undefined ? 0 : ((bar.hitpoints / maxHitpoints) * (bar.tick - spawnedOn)) / AGE_PER_STEP;
 }

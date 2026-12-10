@@ -1,8 +1,8 @@
 import type { Hit } from "../../penance/hits";
 import { sameTile, type Tile } from "../../tile";
 
-// a health bar shows this many ticks after a hitsplat (300 client cycles)
-const BAR_TICKS = 10;
+/** How many ticks a health bar shows after a hitsplat (300 client cycles). */
+export const BAR_TICKS = 10;
 
 interface BarNpc {
   readonly position: Tile;
@@ -44,6 +44,22 @@ export function readableBars<T extends BarNpc>(order: readonly T[], tick: number
     }
   }
   return readable;
+}
+
+/** Returns the NPCs a player would see a health bar on if they were hit: every moving one, and each still stack's drawn one. */
+export function exposed<T extends BarNpc>(order: readonly T[]): Set<T> {
+  const drawn = new Set<string>();
+  return new Set(
+    order.filter((npc) => {
+      if (!isStill(npc)) {
+        return true;
+      }
+      const key = `${npc.position.x},${npc.position.y}`;
+      const first = !drawn.has(key);
+      drawn.add(key);
+      return first;
+    }),
+  );
 }
 
 function stackOf<T extends BarNpc>(stacks: Map<string, T[]>, npc: T): T[] {

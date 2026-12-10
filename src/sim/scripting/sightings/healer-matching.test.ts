@@ -8,8 +8,10 @@ import {
   expectedHitpoints,
   matchCost,
   nextHitAfter,
+  nextPoisonTick,
   replayPoison,
   RULED_OUT,
+  unseenDeathCosts,
   type Remembered,
 } from "./healer-matching";
 
@@ -21,6 +23,7 @@ const remembered = (fields: Partial<Remembered> = {}): Remembered => ({
   health: null,
   foods: 0,
   dead: false,
+  seen: true,
   ...fields,
 });
 
@@ -89,11 +92,19 @@ describe("afterSplat", () => {
 
 describe("matchCost", () => {
   it("rules out a healer seen further than it could walk, or dead", () => {
-    expect(matchCost(remembered(), { from: tile(46, 33), fromTick: 105, bars: [], splats: [] }, 76)).toBe(RULED_OUT);
-    expect(matchCost(remembered(), { from: tile(46, 27), fromTick: 105, bars: [], splats: [] }, 76)).toBe(0);
-    expect(matchCost(remembered({ dead: true }), { from: tile(46, 22), fromTick: 105, bars: [], splats: [] }, 76)).toBe(
+    expect(matchCost(remembered(), { from: tile(46, 33), fromTick: 105, bars: [], splats: [], noBars: [] }, 76)).toBe(
       RULED_OUT,
     );
+    expect(matchCost(remembered(), { from: tile(46, 27), fromTick: 105, bars: [], splats: [], noBars: [] }, 76)).toBe(
+      0,
+    );
+    expect(
+      matchCost(
+        remembered({ dead: true }),
+        { from: tile(46, 22), fromTick: 105, bars: [], splats: [], noBars: [] },
+        76,
+      ),
+    ).toBe(RULED_OUT);
   });
 
   it("costs more for a health bar further from the expected hitpoints", () => {
@@ -102,10 +113,63 @@ describe("matchCost", () => {
       fromTick: 105,
       bars: [{ hitpoints, tick: 105 }],
       splats: [],
+      noBars: [],
     });
     const near = matchCost(remembered(), evidence(74), 76);
     const far = matchCost(remembered(), evidence(40), 76);
     expect(near).toBeLessThan(far);
+  });
+});
+
+describe("matchCost deaths", () => {
+  const sighting = { from: tile(46, 22), fromTick: 110, bars: [], splats: [], noBars: [] };
+  const poison = { damage: 4, onTick: 100, hitsAtLevel: 1 };
+
+  it("rules out a healer its poison has killed since it was last seen", () => {
+    const dying = remembered({ poison, health: { low: 3, high: 3, tick: 100 } });
+    expect(matchCost(dying, sighting, 76)).toBe(RULED_OUT);
+  });
+
+  it("keeps a zombie last seen at 0 hitpoints", () => {
+    const zombie = remembered({ poison, health: { low: 0, high: 0, tick: 100 } });
+    expect(matchCost(zombie, sighting, 76)).toBeLessThan(RULED_OUT);
+  });
+});
+
+describe("matchCost of a healer not seen since its spawn", () => {
+  const unseen = remembered({ seen: false, seenOn: 100, position: tile(42, 45) });
+  const bar = (hitpoints: number, tick: number) => ({
+    from: tile(42, 45),
+    fromTick: tick,
+    bars: [{ hitpoints, tick }],
+    splats: [],
+    noBars: [],
+  });
+
+  it("fits any bar its feeding since the spawn could reach", () => {
+    expect(Math.abs(matchCost(unseen, bar(30, 120), 76) - matchCost(unseen, bar(70, 120), 76))).toBeLessThan(1);
+  });
+
+  it("pairs the healthier healer with the younger", () => {
+    const old = remembered({ seen: false, seenOn: 30, position: tile(42, 45) });
+    const young = remembered({ seen: false, seenOn: 70, position: tile(42, 45) });
+    const paired = (healthy: number, hurt: number) =>
+      matchCost(healthy === 70 ? young : old, bar(52, 76), 60) + matchCost(hurt === 70 ? young : old, bar(3, 76), 60);
+    expect(paired(70, 30)).toBeLessThan(paired(30, 70));
+  });
+
+  it("costs a bar lower than feeding could reach by then", () => {
+    expect(matchCost(unseen, bar(2, 108), 76)).toBeGreaterThan(matchCost(unseen, bar(70, 108), 76));
+  });
+});
+
+describe("matchCost without a health bar", () => {
+  const poisoned = remembered({ poison: { damage: 4, onTick: 100, hitsAtLevel: 1 } });
+  const quiet = (noBars: number[]) => ({ from: tile(46, 22), fromTick: 104, bars: [], splats: [], noBars });
+
+  it("costs a poisoned healer whose bar would show from a recent hit", () => {
+    expect(matchCost(poisoned, quiet([104]), 76)).toBeGreaterThan(0);
+    expect(matchCost(remembered(), quiet([104]), 76)).toBe(0);
   });
 });
 
@@ -116,6 +180,7 @@ describe("matchCost splats", () => {
     fromTick: 104,
     bars: [],
     splats: [{ damage, tick }],
+    noBars: [],
   });
 
   it("costs a splat off the timer or off the poison's level", () => {
@@ -137,5 +202,26 @@ describe("cheapestAssignment", () => {
 
   it("leaves a row out when there are more rows than columns", () => {
     expect(cheapestAssignment([[RULED_OUT], [0]])).toEqual([-1, 0]);
+  });
+});
+
+describe("unseenDeathCosts", () => {
+  it("takes the oldest healers not seen since their spawn for the deaths the player missed", () => {
+    const memory = (id: number) => remembered({ seen: id === 1 });
+    expect([...unseenDeathCosts([1, 2, 4, 5], memory, 1).keys()]).toEqual([2]);
+    expect(unseenDeathCosts([1, 2, 4, 5], memory, 0).size).toBe(0);
+  });
+});
+
+describe("nextPoisonTick", () => {
+  it("keeps an unpoisoned healer's timer from its spawn", () => {
+    expect(nextPoisonTick(null, 90, 93)).toBe(95);
+    expect(nextPoisonTick(null, 90, 100)).toBe(95);
+  });
+
+  it("stays on the hit a run out poison deals nothing", () => {
+    const poison = { damage: 1, onTick: 100, hitsAtLevel: 5 };
+    expect(nextPoisonTick(poison, 0, 102)).toBe(105);
+    expect(nextPoisonTick(poison, 0, 107)).toBe(105);
   });
 });
