@@ -84,6 +84,4 @@ function writeOptions(root: HTMLElement, options: GameOptions): void {
   set("spawn-combat", options.spawnCombatNpcs);
   set("pid-order", options.pidOrder);
   set("quick-start", options.quickStart);
-  // a list of seats shows as on for all of them
-  set("observed-healers", options.observedHealers === undefined ? undefined : options.observedHealers !== false);
 }

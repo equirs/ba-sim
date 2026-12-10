@@ -68,8 +68,8 @@ export type HealerTargetView =
 
 export interface HealerView {
   /**
-   * The spawn order, from 1. With observed healers, the player's best guess for a healer that was out of render
-   * distance, or 0 when none fits. See {@link HealerView.idCertain}.
+   * The spawn order, from 1: the player's best guess for a healer that was out of render distance, or 0 when none fits.
+   * See {@link HealerView.idCertain}.
    */
   readonly id: number;
   /** A number that stays the same while the healer stays in the player's render distance. */
@@ -81,23 +81,20 @@ export interface HealerView {
   /** The tile its next step leads to, which walls and players can make its own tile. */
   readonly nextPosition: Tile;
   readonly target: HealerTargetView | null;
-  /**
-   * The exact hitpoints, which a player in game can't see, or with observed healers the player's estimate. See
-   * {@link HealerView.estimatedHitpoints}.
-   */
+  /** The hitpoints the player can tell from its health bars and the hitsplats seen since. */
   readonly hitpoints: number;
-  /** The lowest hitpoints that fit the health bar, the most a player in game can tell. */
+  /** The same as {@link HealerView.hitpoints}. */
   readonly estimatedHitpoints: number;
   readonly maxHitpoints: number;
-  /** The damage of the next poison hit, or 0 when not poisoned. */
+  /** The damage of the next poison hit, as the player can tell from its hitsplats and food, or 0 when not poisoned. */
   readonly poisonDamage: number;
-  /** The tick of the next poison hit, which a player in game can only time from its hitsplats. */
+  /** The tick of the next poison hit, as the player times it from its hitsplats and food. */
   readonly nextPoisonHit: number;
   /** The damage of eggs that hit next tick, not counting a red egg's splash. */
   readonly eggDamageNextTick: number;
   /** The eggs flying at the healer, with the tick each lands and its damage, not counting a red egg's splash. */
   readonly eggHits: readonly { readonly landsOn: number; readonly damage: number }[];
-  /** How many foods of the called type it has eaten. */
+  /** How many foods of the called type the player saw it eat. */
   readonly foodsEaten: number;
   readonly spawnedOn: number;
   readonly dying: boolean;

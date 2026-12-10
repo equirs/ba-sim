@@ -2,7 +2,6 @@ import type { ForcedCalls } from "./wave/calls";
 import type { HealerControl } from "./penance/healers/healer-control";
 import type { AttackerLoadouts } from "./player/attacker-loadout";
 import type { PidOrder } from "./player/pid";
-import type { Seat } from "./player/scroll-order";
 
 export interface GameOptions {
   readonly wave: number;
@@ -35,10 +34,4 @@ export interface GameOptions {
   readonly bonesKit?: boolean;
   /** Each attacker seat's own loadout, which replaces its default. */
   readonly attackerLoadouts?: AttackerLoadouts;
-  /**
-   * Whether scripts see healers as their player could, rather than by their true spawn order: a healer back in render
-   * distance gets the player's best guess of its id, and its health only shows from health bars the player could read.
-   * Off by default, or on for the seats listed.
-   */
-  readonly observedHealers?: boolean | readonly Seat[];
 }

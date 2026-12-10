@@ -36,7 +36,7 @@ export class GameView implements BaSim.GameView {
 
   readonly #viewer: Player | null;
   readonly #penance: PenanceViews | null;
-  // the healers as the viewer can tell them apart, with observed healers
+  // the healers as the viewer can tell them apart, or none for a view without a viewer, which sees them exactly
   readonly #sightings: HealerSightings | null;
 
   /**
@@ -53,7 +53,7 @@ export class GameView implements BaSim.GameView {
     this.#team = team;
     this.#viewer = viewer;
     this.#penance = penance;
-    this.#sightings = viewer !== null && observes(game, team, viewer) ? new HealerSightings(game, viewer) : null;
+    this.#sightings = viewer === null ? null : new HealerSightings(game, viewer);
   }
 
   readonly #seen = new Map<keyof Views, { all: readonly unknown[]; seen: readonly unknown[] }>();
@@ -291,11 +291,4 @@ function viewTeammate(game: Game, { slot, role, name, player }: TeamMember): Tea
 
 function viewTrap(trap: Trap): TrapView {
   return { charges: trap.charges, needsRepair: trap.needsRepair };
-}
-
-// whether the viewer's seat sees healers as its player could
-function observes(game: Game, team: readonly TeamMember[], viewer: Player): boolean {
-  const observed = game.options.observedHealers ?? false;
-  const seat = team.find(({ player }) => player === viewer)?.name;
-  return typeof observed === "boolean" ? observed : observed.some((each) => each === seat);
 }
