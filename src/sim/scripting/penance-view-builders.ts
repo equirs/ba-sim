@@ -10,6 +10,8 @@ import type { HealerTargetView, HealerView, ItemView, RunnerView } from "./modul
 export function viewRunner(game: Game, runner: Runner): RunnerView {
   return {
     id: runner.id,
+    sighting: runner.id,
+    idCertain: true,
     position: copyTile(runner.position),
     destination: copyTile(runner.destination),
     target: runner.target === null ? null : viewItem(runner.target),

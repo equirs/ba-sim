@@ -17,8 +17,7 @@ import { copyTile, viewHealer, viewItem, viewRunner } from "./penance-view-build
 import { inCombat, isIdle, playerSplats } from "./player-view";
 import type { HealerView, HitsplatView, ItemView, RunnerView, TeammateView, TrapView } from "./module/core/api";
 import type { Command } from "./module/core/commands";
-import { HealerSightings } from "./sightings/healer-sightings";
-import { withTrueHealer } from "./sightings/healer-ids";
+import { ObservedPenance } from "./sightings/observed-penance";
 
 /** A player in the scroll order. */
 export interface TeamMember {
@@ -36,8 +35,8 @@ export class GameView implements BaSim.GameView {
 
   readonly #viewer: Player | null;
   readonly #penance: PenanceViews | null;
-  // the healers as the viewer can tell them apart, or none for a view without a viewer, which sees them exactly
-  readonly #sightings: HealerSightings | null;
+  // the healers and runners as the viewer can tell them apart, or none for a view without a viewer, which sees them exactly
+  readonly #sightings: ObservedPenance | null;
 
   /**
    * Takes the team in slot order, the player whose eyes the view sees through, if any, and penance views shared with
@@ -53,7 +52,7 @@ export class GameView implements BaSim.GameView {
     this.#team = team;
     this.#viewer = viewer;
     this.#penance = penance;
-    this.#sightings = viewer === null ? null : new HealerSightings(game, viewer);
+    this.#sightings = viewer === null ? null : new ObservedPenance(game, viewer);
   }
 
   readonly #seen = new Map<keyof Views, { all: readonly unknown[]; seen: readonly unknown[] }>();
@@ -137,18 +136,17 @@ export class GameView implements BaSim.GameView {
 
   get healers(): readonly HealerView[] {
     if (this.#sightings !== null) {
-      return this.#sightings.views;
+      return this.#sightings.healers;
     }
     return this.#inView("healers", () => this.#game.healers.list.map((healer) => viewHealer(this.#game, healer)));
   }
 
   /**
-   * Returns the command with a healer the script named by its guessed spawn order changed to the true one. Only the
-   * host calls it: the sandbox doesn't offer it to scripts.
+   * Returns the command with a healer or runner the script named by its guessed spawn order changed to the true one.
+   * Only the host calls it: the sandbox doesn't offer it to scripts.
    */
-  withTrueHealer(command: Command): Command {
-    const sightings = this.#sightings;
-    return sightings === null ? command : withTrueHealer(command, (guess) => sightings.trueId(guess));
+  withTrueIds(command: Command): Command {
+    return this.#sightings?.withTrueIds(command) ?? command;
   }
 
   healer(id: number): HealerView | undefined {
@@ -192,12 +190,14 @@ export class GameView implements BaSim.GameView {
   }
 
   get runners(): readonly RunnerView[] {
+    if (this.#sightings !== null) {
+      return this.#sightings.runners;
+    }
     return this.#inView("runners", () => this.#game.runners.list.map((runner) => viewRunner(this.#game, runner)));
   }
 
   runner(n: number): RunnerView | undefined {
-    const runner = this.#game.runners.byId(n);
-    return runner === undefined || !this.#inRender(runner.position) ? undefined : viewRunner(this.#game, runner);
+    return this.runners.find((runner) => runner.id === n);
   }
 
   get runnersKilled(): number {

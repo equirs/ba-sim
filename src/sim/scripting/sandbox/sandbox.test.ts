@@ -174,7 +174,7 @@ describe("sandbox", () => {
 
   it("bridges every member of the script API", () => {
     const hostOnly = ["constructor", "operate", "waitFor", "notes", "dueCalls", "holdsForFirstCall", "observe"];
-    hostOnly.push("withTrueHealer");
+    hostOnly.push("withTrueIds");
     const members = (type: { prototype: object }, prefix = "") =>
       Object.getOwnPropertyNames(type.prototype)
         .filter((name) => !hostOnly.includes(name))

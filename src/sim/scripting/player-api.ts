@@ -223,12 +223,12 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   }
 
   previewLandings(...commands: Command[]): Tile[] {
-    const named = commands.map((command) => this.game.withTrueHealer(command));
+    const named = commands.map((command) => this.game.withTrueIds(command));
     return previewMovement(this.#game, this.#player, named).landings.map(({ x, y }) => ({ x, y }));
   }
 
   previewSteps(...commands: Command[]): Tile[] {
-    const named = commands.map((command) => this.game.withTrueHealer(command));
+    const named = commands.map((command) => this.game.withTrueIds(command));
     return previewMovement(this.#game, this.#player, named).steps.map(({ x, y }) => ({ x, y }));
   }
 
@@ -293,8 +293,10 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   }
 
   *firstMovementOf(n: number): ScriptSteps<Direction | null> {
-    yield* this.waitUntil(() => (this.game.runner(n)?.freeMovements.length ?? 0) > 0, WAIT_LIMIT);
-    return this.game.runner(n)?.freeMovements[0] ?? null;
+    // a runner that died or left view keeps the moves the player saw it make
+    const moves = () => (this.game.runner(n) ?? this.game.lastSeenRunner(n)?.runner)?.freeMovements ?? [];
+    yield* this.waitUntil(() => moves().length > 0, WAIT_LIMIT);
+    return moves()[0] ?? null;
   }
 
   /** Waits until the condition holds, failing the script with what it waited for after the wait limit. */

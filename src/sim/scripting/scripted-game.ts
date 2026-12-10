@@ -278,7 +278,7 @@ export class ScriptedGame {
     this.penance.clear();
     this.views.forEach((view) => view.observe());
     this.players.forEach(({ input, script }, i) => {
-      script?.next().forEach((command) => input.push(this.views[i]!.withTrueHealer(command)));
+      script?.next().forEach((command) => input.push(this.views[i]!.withTrueIds(command)));
     });
   }
 

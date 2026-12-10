@@ -72,7 +72,8 @@ export default defenderScript({
 
 // the runners that died or are dying, which the trap counts a tick or two later
 function runnersDown(d: DefenderApi): number {
-  return [1, 2, 3, 4].filter((id) => d.game.runner(id)?.dying === true).length;
+  const dying = d.game.runners.filter(({ dying, deathCounted }) => dying && !deathCounted).length;
+  return d.game.runnersKilled + dying;
 }
 
 function* backToTrap(d: DefenderApi, second: Direction | null): ScriptSteps {

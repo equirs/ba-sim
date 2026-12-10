@@ -3,7 +3,7 @@ import { HEALER_SCENARIOS } from "../../sim/penance/healers/healer-control";
 import type { EggItem } from "../../sim/items/items";
 import { waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../sim/scripting/preset";
-import { sweep } from "../../sim/scripting/sweep";
+import { play, sweep } from "../../sim/scripting/sweep";
 import { preset } from "../catalog";
 
 // blue still misses 42.0 on some seeds
@@ -34,4 +34,15 @@ describe("earlies wave 3", () => {
     // the healer's path planner makes these slow under a full run's load
     20_000,
   );
+});
+
+describe("eggless wave 3", () => {
+  const options = { ...presetWave(preset("Eggless", 3)), depth: 1, maxTicks: 120, attackersPotted: true };
+
+  it.each([1, 2, 3])("ends by 48.0 on seed %i", (seed) => {
+    const result = play({ ...options, seed }, []);
+    expect(result.failures).toEqual([]);
+    expect(result.waveEndTick).not.toBeNull();
+    expect(result.waveEndTick!).toBeLessThanOrEqual(waveTick(48.0));
+  });
 });

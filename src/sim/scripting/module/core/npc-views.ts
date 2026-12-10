@@ -1,8 +1,15 @@
 import type { Direction, ItemView, Slot, Tile } from "./api";
 
 export interface RunnerView {
-  /** The spawn order, from 1. */
+  /**
+   * The spawn order, from 1: the player's best guess for a runner that was out of render distance, or 0 when none fits.
+   * See {@link RunnerView.idCertain}.
+   */
   readonly id: number;
+  /** A number that stays the same while the runner stays in the player's render distance. */
+  readonly sighting: number;
+  /** Whether the player knows the spawn order for sure, e.g. from seeing it spawn and keeping it in view. */
+  readonly idCertain: boolean;
   readonly position: Tile;
   readonly destination: Tile;
   /** The food the runner walks to eat, if any. */
