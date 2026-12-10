@@ -17,6 +17,7 @@ import {
   OPEN_LAUNCHER_AT,
   PERFECT_STOCK_CLICK,
   shootDuringCapes,
+  staggerLures,
   toTheLauncherStand,
 } from "ba-sim/strats";
 import {
@@ -37,11 +38,6 @@ const CANNON_TURN_X = 38;
 // out of sight of the 24s healer spawn
 const CANNON_HIDING_TILE = tile(42, 31);
 const RELURE_TILE = tile(46, 38);
-// the lure tiles below the horn of glory platform, west to east. A healer following a player on the platform walks
-// down that player's column onto the lure tile in it.
-const LURE_TILES = [tile(46, 22), tile(47, 23), tile(48, 24)];
-// the platform row the defender lures from
-const LURE_ROW = 19;
 const RELURE_FOOD = 2;
 const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
 
@@ -72,7 +68,7 @@ export default defenderScript({
       return;
     }
     yield* waitForRps(d);
-    yield* staggerLures(d);
+    yield* staggerLures(d, RPS);
   },
 });
 
@@ -132,25 +128,6 @@ function waitSpot(d: DefenderApi): Tile {
         holdsUpHealer(d, healer, on, HEALER_LOOKAHEAD),
     );
   return inTheWay(RP_WAIT_TILE) && !inTheWay(OUT_OF_THE_WAY) ? OUT_OF_THE_WAY : RP_WAIT_TILE;
-}
-
-/**
- * Stands on the platform in the column of the first lure tile no healer is on, so the 30s, 36s and 42s following the
- * defender each land on a different one for the healer player's spam (user). Standing at x=48 puts them all on (48,24).
- * The defender only moves east, since a step west pulls the landed healers off their tiles.
- */
-function* staggerLures(d: DefenderApi): ScriptSteps {
-  let column = LURE_TILES[0]!.x;
-  // once the 30s, 36s and 42s are dead, there's nothing left to stagger
-  while (d.game.healers.some(({ id, dying }) => RPS.includes(id) && !dying)) {
-    const open = LURE_TILES.find(
-      (lure) => !d.game.healers.some(({ position, dying }) => !dying && sameTile(position, lure)),
-    );
-    column = Math.max(column, (open ?? LURE_TILES.at(-1)!).x);
-    const spot = tile(column, LURE_ROW);
-    const heading = d.me.destination !== null && sameTile(d.me.destination, spot);
-    yield* sameTile(d.me.position, spot) || heading ? d.wait() : d.send(d.clicks.walk(spot));
-  }
 }
 
 // stocks, sets up food, hides from the 18s and 24s healers, relures and repairs the trap

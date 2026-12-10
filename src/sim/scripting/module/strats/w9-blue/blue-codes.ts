@@ -35,6 +35,11 @@ export interface BlueCode {
   readonly fortyTwoFrom: number;
   /** The best end, in seconds. */
   readonly end: number;
+  /**
+   * Whether the spam feeds a healer beside the player before walking to one first in its order, which helps the 2x's
+   * 75.0 with healers staggered over three lure tiles, but not the 1x's timed spam rps (sweeps).
+   */
+  readonly spamStaysPut: boolean;
   readonly badBlue: BadBlueFoods;
 }
 
@@ -64,6 +69,7 @@ export const BLUE_ONE_X: BlueCode = {
   restockTakes: 3,
   fortyTwoFrom: 69.0,
   end: 78.0,
+  spamStaysPut: false,
   badBlue: { eighteen: 2, twentyFour: 2 },
 };
 
@@ -85,6 +91,7 @@ export const BLUE_TWO_X: BlueCode = {
   restockTakes: 4,
   fortyTwoFrom: 66.0,
   end: 75.0,
+  spamStaysPut: true,
   badBlue: { eighteen: 3, twentyFour: 4 },
 };
 

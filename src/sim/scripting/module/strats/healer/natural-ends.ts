@@ -55,6 +55,11 @@ export interface Spam {
   readonly eggDamage?: (healer: HealerView, tick: number) => number;
   /** Whether the feeds keep out of runners' way, e.g. for a spam beside the runners' way to the trap. */
   readonly aroundRunners?: true;
+  /**
+   * Whether a healer the player feeds without a step goes before any group, so the player walks between healers less,
+   * e.g. ones spread over the horn of glory platform's lure tiles.
+   */
+  readonly stayPut?: true;
 }
 
 // the healer's death on its counted poison after the foods, one a tick from the tick after `from` (now by default)
@@ -232,8 +237,21 @@ function spamTarget(p: PlayerApi, spam: Spam, left: readonly HealerView[], rps: 
   if (inReach.length === 0 && chebyshev(p.me.position, spam.at) > SPAM_REACH) {
     return null;
   }
+  return firstByGroup(p, spam, inReach.length > 0 ? inReach : candidates);
+}
+
+// the healer first by its group, then nearest, or one beside the player first when the spam stays put
+function firstByGroup(p: PlayerApi, spam: Spam, healers: readonly HealerView[]): HealerView | null {
+  const distance = (healer: HealerView) => chebyshev(healer.position, p.me.position);
   const byGroup = (a: HealerView, b: HealerView) => spam.group(a) - spam.group(b) || distance(a) - distance(b);
-  return [...(inReach.length > 0 ? inReach : candidates)].sort(byGroup)[0] ?? null;
+  const beside = healers.filter((healer) => besideMe(p, healer));
+  return [...(spam.stayPut && beside.length > 0 ? beside : healers)].sort(byGroup)[0] ?? null;
+}
+
+// whether the healer stands still beside the player, north, south, east or west, where a feed needs no step
+function besideMe(p: PlayerApi, { position, nextPosition }: HealerView): boolean {
+  const { x, y } = p.me.position;
+  return sameTile(position, nextPosition) && Math.abs(position.x - x) + Math.abs(position.y - y) === 1;
 }
 
 // where the player waits for healers: the catch beside the most of their lure tiles, else the spam tile

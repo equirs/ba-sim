@@ -59,6 +59,7 @@ export * from "./strats/w9-blue/bad-blue";
 export * from "./strats/w9-blue/bad-blue-healer";
 export * from "./strats/w9-blue/bad-blue-coll";
 export * from "./strats/w9-blue/blue-codes";
+export * from "./strats/w9-blue/lure-staggers";
 export * from "./strats/w8-x/x-healer-last-foods";
 export * from "./strats/w8-x/x-healer-restock";
 export * from "./strats/attacker/west-fight";

@@ -347,6 +347,7 @@ function* restockAndSpam(h: HealerApi, tracker: PoisonTracker, code: BlueCode): 
     group: (healer) => spamGroup(h, healer, code),
     heldAway: (healer) => heldAwayFrom(h, healer, SPAM_TILE),
     catches: CATCHES,
+    ...(code.spamStaysPut ? { stayPut: true as const } : {}),
   };
   callEnd(h, spam, SPAM_FROM);
   // the end is called again by the main's read, even with the restock still going (user)
