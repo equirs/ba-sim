@@ -33,3 +33,16 @@ export function sameTile(a: Tile, b: Tile): boolean {
 export function chebyshev(a: Tile, b: Tile): number {
   return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 }
+
+/**
+ * Returns the number of steps between two tiles without diagonals. A tile 1 away is beside the other, where a player
+ * feeds a healer.
+ *
+ * @example
+ * ```ts
+ * const beside = d.game.healers.filter((healer) => manhattan(healer.position, d.me.position) === 1);
+ * ```
+ */
+export function manhattan(a: Tile, b: Tile): number {
+  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+}

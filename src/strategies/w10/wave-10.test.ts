@@ -4,7 +4,7 @@ import { presetWave } from "../../sim/scripting/preset";
 import { preset } from "../catalog";
 import { play, sweep } from "../../sim/scripting/sweep";
 import { scriptOf } from "../../sim/scripting/script-info";
-import tordontDoubleTen from "./w10-x-def";
+import tordontDoubleTen from "./w10-x-69s-def";
 import tordontRegTen from "./w10-reg-def";
 
 const options = { wave: 10, scripts: { defender: scriptOf(tordontRegTen) }, depth: 1 };
@@ -52,8 +52,8 @@ describe("W10 X", () => {
   });
 });
 
-describe("W10 X preset", () => {
-  const options = { ...presetWave(preset("X", 10)), depth: 1, attackersPotted: true };
+describe("W10 X 69s preset", () => {
+  const options = { ...presetWave(preset("X 69s", 10)), depth: 1, attackersPotted: true };
 
   it("ends on 69.0 on the recorded seed", () => {
     const { waveEndTick } = play({ ...options, seed: 1796674515302 }, "ws s s s w w".split(" "));
@@ -76,5 +76,14 @@ describe("W10 X preset", () => {
     expect(called).toBe(true);
     expect(stall).toBe("cooking-cape");
     expect(waveEndTick).toBe(waveTick(72.0));
+  });
+});
+
+describe("W10 X 66s preset", () => {
+  const options = { ...presetWave(preset("X 66s", 10)), depth: 1, attackersPotted: true };
+
+  it("ends on 66.0 on the recorded seed", () => {
+    const { waveEndTick } = play({ ...options, seed: 1796849384493 }, "s e s e e e".split(" "));
+    expect(waveEndTick).toBe(waveTick(66.0));
   });
 });

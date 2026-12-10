@@ -1,5 +1,5 @@
 import type { HealerApi, HealerView, ScriptSteps, Tile } from "../../core/api";
-import { chebyshev, sameTile, tile } from "../../core/tile";
+import { chebyshev, manhattan, sameTile, tile } from "../../core/tile";
 import { NORTH_OF_TRAP } from "../../tiles";
 import { feedAroundRunners, feedUpTo, feedWithOneClick } from "./healers";
 import { keepOffDefender } from "../moving/phasing";
@@ -330,10 +330,6 @@ function* feedFrom(h: HealerApi, play: CodePlay, hold: Hold): ScriptSteps {
       yield* h.send(keepOffDefender(h, h.clicks.feed(action.feed, yield* h.hearCall()), target));
     }
   }
-}
-
-function manhattan(a: Tile, b: Tile): number {
-  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 }
 
 // Returns the owed healer to feed from the hold. While the hold's healer waits for its first food, it gets clicked once

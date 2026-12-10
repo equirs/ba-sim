@@ -67,6 +67,33 @@ describe("red clicks", () => {
     expect(sameTile(healer.position, OPEN_FLOOR)).toBe(false);
   });
 
+  it("keeps the cast through a walk click, so a later red click holds the healer again", () => {
+    const { game, input, healer, defender } = underHealer(true);
+    input.push({ type: "walk", target: tile(28, 25) });
+    game.tick();
+    healer.position = defender.position;
+    startInteraction(game, defender, TAKE_EGG);
+    defender.redClickedOn = game.ticks;
+    const under = healer.position;
+    game.tick();
+    expect(defender.castAt).toEqual({ kind: "healer", id: healer.id });
+    expect(healer.position).toEqual(under);
+  });
+
+  it("moves the hold to another NPC cast at", () => {
+    const { game, healer, defender } = underHealer(true);
+    defender.castAt = { kind: "healer", id: healer.id + 1 };
+    game.tick();
+    expect(sameTile(healer.position, OPEN_FLOOR)).toBe(false);
+  });
+
+  it("ends when the player feeds another healer", () => {
+    const { game, input, healer, defender } = underHealer(true);
+    input.push({ type: "interact", target: { kind: "healer", id: healer.id + 1, food: "poisoned-meat" } });
+    game.tick();
+    expect(defender.castAt).toBeNull();
+  });
+
   it("ends on a walk click", () => {
     const { game, input, healer, defender } = underHealer(true);
     defender.redClickedOn = null;

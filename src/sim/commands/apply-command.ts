@@ -1,6 +1,7 @@
 import type { Command } from "./commands";
 import { closeDestroyConfirm } from "../items/destroy-confirm";
 import type { Game } from "../game";
+import { castAtAfter } from "../penance/red-click-hold";
 import { NOTHING_INTERESTING, startInteraction } from "./interactions";
 import { isForcingItem, type ItemKind } from "../items/items";
 import { burnBones, useClawsOnVambraces } from "../items/jogre-bones";
@@ -99,11 +100,7 @@ export function interact(game: Game, player: Player, { target, ctrl }: Extract<C
   startInteraction(game, player, target);
   player.redClickedOn = game.ticks;
   // the click alone interacts, even if the player clicks off before casting (def guide)
-  if (target.kind === "cast") {
-    player.castAt = target.npc;
-  } else if (target.kind === "attack") {
-    player.castAt = { kind: target.npc, id: target.id };
-  }
+  player.castAt = castAtAfter(player.castAt, target);
   player.setPathSpeed(ctrl);
 }
 

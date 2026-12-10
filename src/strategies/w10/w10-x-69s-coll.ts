@@ -34,8 +34,8 @@ const KEPT_FOR_STALL = 1;
  * reds from 49.8, then during the main's stall (user).
  */
 export default teammateScript({
-  id: "w10-x-coll",
-  name: "W10 X coll",
+  id: "w10-x-69s-coll",
+  name: "W10 X 69s coll",
   role: "collector",
   waves: [10],
   *run(c) {

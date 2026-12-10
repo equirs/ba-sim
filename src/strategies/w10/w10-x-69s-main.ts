@@ -44,8 +44,8 @@ const LATE_CAPE_CLICK = 60.0;
  * later call. With a spawn still to come at 60.0, it capes cooking on 60.0 instead (user).
  */
 export default teammateScript({
-  id: "w10-x-main",
-  name: "W10 X main",
+  id: "w10-x-69s-main",
+  name: "W10 X 69s main",
   role: "attacker",
   waves: [10],
   *run(m) {

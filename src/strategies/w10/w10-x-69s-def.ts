@@ -19,8 +19,8 @@ const TEN_LOGS = tile(30, 46);
  * the 12s, 42s and 48s healers and lures the 54s healer to the west cannon, then shoots during the main's stall.
  */
 export default defenderScript({
-  id: "w10-x-def",
-  name: "W10 X def",
+  id: "w10-x-69s-def",
+  name: "W10 X 69s def",
   role: "defender",
   waves: [10],
   *run(d) {

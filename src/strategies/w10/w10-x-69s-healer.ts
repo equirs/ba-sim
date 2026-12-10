@@ -18,6 +18,7 @@ import {
   type PoisonTracker,
   type ReserveGoal,
   type RunnerGuard,
+  type TenSpam,
   stepAsideFromRunners,
 } from "ba-sim/strats";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
@@ -67,6 +68,20 @@ const RESERVES: ReserveGoal = {
   spawnOn: { [FORTY_TWO]: waveTick(42.0), [FORTY_EIGHT]: waveTick(48.0), [FIFTY_FOUR]: waveTick(54.0) },
   code: { [SIX]: 0, [TWELVE]: 0, [EIGHTEEN]: 0 },
 };
+// the 54s picks a target a tick after it spawns, and a missing reserve comes at 60.0 (user)
+const SPAM: TenSpam = {
+  first: FORTY_TWO,
+  last: FIFTY_FOUR,
+  // the 54s may go 2 short of its 10 (user's recording: 8)
+  spared: 2,
+  codeFoods: { [FORTY_TWO]: 8, [FORTY_EIGHT]: 8, [FIFTY_FOUR]: 10 },
+  lastPicked: 54.6,
+  lateCall: "60sp",
+  finishFirst: false,
+  stepOntoFirst: true,
+  tagFrom: 0,
+  meetLastOn: null,
+};
 // in the second call, the 24s stands in for a healer gone off, e.g. a 6s that roamed away after its first food
 const SECOND_CALL_RESERVES: ReserveGoal = {
   ...RESERVES,
@@ -82,8 +97,8 @@ const SIX_BY_FIFTY_FOUR: ReserveGoal = { ...RESERVES, code: { [SIX]: 0 } };
  * 42s, 48s and 54s by the cannon during the main's cape stall.
  */
 export default healerScript({
-  id: "w10-x-healer",
-  name: "W10 X healer",
+  id: "w10-x-69s-healer",
+  name: "W10 X 69s healer",
   role: "healer",
   waves: [10],
   codes: [{ text: "W10 2x (42 48 54)\n3(24.6) 5(27) 6 1/2\n0 0 0 2/1\nfull restock (27)\n0 0 0 0 8 8 10", end: 69.0 }],
@@ -100,7 +115,7 @@ function* play(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* feedFirstCall(h, tracker);
   yield* feedSecondCall(h, firstCall, tracker);
   yield* restock(h);
-  yield* spamTenReserves(h);
+  yield* spamTenReserves(h, SPAM);
   yield* killLateHealers(h);
 }
 

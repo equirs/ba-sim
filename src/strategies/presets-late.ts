@@ -39,11 +39,16 @@ import xEightColl from "./w8/w8-x-coll";
 import xEightDef from "./w8/w8-x-def";
 import xEightHealer from "./w8/w8-x-healer";
 import xEightMain from "./w8/w8-x-main";
-import xTenTwo from "./w10/w10-x-2a";
-import xTenColl from "./w10/w10-x-coll";
-import xTenDef from "./w10/w10-x-def";
-import xTenHealer from "./w10/w10-x-healer";
-import xTenMain from "./w10/w10-x-main";
+import xTenTwo from "./w10/w10-x-69s-2a";
+import xTenColl from "./w10/w10-x-69s-coll";
+import xTenDef from "./w10/w10-x-69s-def";
+import xTenHealer from "./w10/w10-x-69s-healer";
+import xTenMain from "./w10/w10-x-69s-main";
+import xTenSixtySixTwo from "./w10/w10-x-66s-2a";
+import xTenSixtySixColl from "./w10/w10-x-66s-coll";
+import xTenSixtySixDef from "./w10/w10-x-66s-def";
+import xTenSixtySixHealer from "./w10/w10-x-66s-healer";
+import xTenSixtySixMain from "./w10/w10-x-66s-main";
 import tordontRegTen from "./w10/w10-reg-def";
 import tordontRegCollector from "./w10/w10-reg-coll";
 import tordontRegHealer from "./w10/w10-reg-healer";
@@ -161,7 +166,7 @@ export const LATE_PRESETS: readonly Preset[] = [
     },
   },
   {
-    name: "X",
+    name: "X 69s",
     wave: 10,
     scrollOrder: "AAHCD",
     seats: {
@@ -170,6 +175,18 @@ export const LATE_PRESETS: readonly Preset[] = [
       healer: { script: xTenHealer },
       collector: { script: xTenColl },
       defender: { script: xTenDef },
+    },
+  },
+  {
+    name: "X 66s",
+    wave: 10,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: xTenSixtySixMain },
+      "2nd attacker": { script: xTenSixtySixTwo },
+      healer: { script: xTenSixtySixHealer },
+      collector: { script: xTenSixtySixColl },
+      defender: { script: xTenSixtySixDef },
     },
   },
 ];
