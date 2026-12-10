@@ -66,16 +66,9 @@ export class Healer {
     this.regenFrom = spawnedOn + 1;
   }
 
-  /**
-   * Returns the lowest hitpoints that fit the health bar, the most a player can tell. Logs put the bar's 30 steps at
-   * 1 + 29 * hitpoints / max.
-   */
+  /** Returns the lowest hitpoints that fit the health bar, the most a player can tell from it. */
   get estimatedHitpoints(): number {
-    if (this.hitpoints <= 0) {
-      return 0;
-    }
-    const step = Math.floor((29 * this.hitpoints) / this.maxHitpoints);
-    return Math.max(1, Math.ceil((step * this.maxHitpoints) / 29));
+    return barHitpoints(this.hitpoints, this.maxHitpoints);
   }
 
   get lastHit(): Hit | null {
@@ -204,4 +197,13 @@ function stepPoison(state: PoisonState, tick: number, { regenFrom, maxHitpoints,
     state.poisonDamage--;
   }
   return damage;
+}
+
+/** Returns the lowest hitpoints that fit the health bar of an NPC with the hitpoints. Logs put the bar's 30 steps at 1 + 29 * hitpoints / max. */
+export function barHitpoints(hitpoints: number, maxHitpoints: number): number {
+  if (hitpoints <= 0) {
+    return 0;
+  }
+  const step = Math.floor((29 * hitpoints) / maxHitpoints);
+  return Math.max(1, Math.ceil((step * maxHitpoints) / 29));
 }

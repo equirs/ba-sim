@@ -8,6 +8,7 @@ import {
   expectedHitpoints,
   matchCost,
   nextHitAfter,
+  replayPoison,
   RULED_OUT,
   type Remembered,
 } from "./healer-matching";
@@ -17,6 +18,7 @@ const remembered = (fields: Partial<Remembered> = {}): Remembered => ({
   seenOn: 100,
   bar: null,
   poison: null,
+  health: null,
   foods: 0,
   dead: false,
   ...fields,
@@ -52,9 +54,26 @@ describe("afterFood", () => {
     expect(nextHitAfter(afterFood(null, 100, 106), 106)).toBe(111);
   });
 
+  it("counts hits from the timer's last hit before the food", () => {
+    expect(afterFood({ damage: 3, onTick: 55, hitsAtLevel: 4 }, 0, 67)).toEqual({
+      damage: 4,
+      onTick: 65,
+      hitsAtLevel: 0,
+    });
+  });
+
   it("keeps a poisoned healer's timer", () => {
     const poisoned = { damage: 2, onTick: 100, hitsAtLevel: 1 };
     expect(afterFood(poisoned, 0, 103)).toEqual({ damage: 4, onTick: 100, hitsAtLevel: 0 });
+  });
+});
+
+describe("replayPoison", () => {
+  it("continues the remembered level count through the splats seen", () => {
+    const remembered = { damage: 3, onTick: 85, hitsAtLevel: 2 };
+    const poison = replayPoison(remembered, [{ kind: "splat", damage: 3, tick: 95 }], 0);
+    expect(poison).toEqual({ damage: 3, onTick: 95, hitsAtLevel: 4 });
+    expect(damageOn(poison!, 105)).toBe(2);
   });
 });
 

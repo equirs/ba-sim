@@ -1,4 +1,5 @@
 import { chebyshev, type Tile } from "../../tile";
+import type { HealthRange } from "./health-range";
 
 const POISON_INTERVAL = 5;
 const HITS_PER_POISON_LEVEL = 5;
@@ -36,8 +37,26 @@ export interface Remembered {
   readonly seenOn: number;
   readonly bar: BarReading | null;
   readonly poison: PoisonTiming | null;
+  /** The hitpoints the player could tell the healer had when last seen, and the tick. */
+  readonly health: (HealthRange & { readonly tick: number }) | null;
   readonly foods: number;
   readonly dead: boolean;
+}
+
+/** A poison splat or food a player saw land, in the order seen. */
+export type PoisonEvent = (Splat & { readonly kind: "splat" }) | { readonly kind: "food"; readonly tick: number };
+
+/** Returns the poison after the events, from what the player knew of it before them. */
+export function replayPoison(
+  start: PoisonTiming | null,
+  events: readonly PoisonEvent[],
+  spawnedOn: number,
+): PoisonTiming | null {
+  return events.reduce<PoisonTiming | null>(
+    (poison, event) =>
+      event.kind === "splat" ? afterSplat(poison, event.damage, event.tick) : afterFood(poison, spawnedOn, event.tick),
+    start,
+  );
 }
 
 /** A poison splat a player saw: its damage and tick. */
@@ -88,7 +107,8 @@ const FOOD_POISON = 4;
  */
 export function afterFood(before: PoisonTiming | null, spawnedOn: number, tick: number): PoisonTiming {
   if (before !== null && damageOn(before, nextHitAfter(before, tick)) > 0) {
-    return { damage: FOOD_POISON, onTick: before.onTick, hitsAtLevel: 0 };
+    // the count starts over from the timer's last hit before the food, which may be after the last splat seen
+    return { damage: FOOD_POISON, onTick: nextHitAfter(before, tick) - POISON_INTERVAL, hitsAtLevel: 0 };
   }
   const due = before === null ? spawnedOn + POISON_INTERVAL : runsOutOn(before);
   const onTick = tick >= due ? tick : due - POISON_INTERVAL;
@@ -106,15 +126,20 @@ function runsOutOn(poison: PoisonTiming): number {
 
 /** Returns the hitpoints a player expects the healer to have on the tick, from its last bar and poison. */
 export function expectedHitpoints(remembered: Remembered, maxHitpoints: number, tick: number): number {
-  let hitpoints = remembered.bar?.hitpoints ?? maxHitpoints;
-  const { poison } = remembered;
-  if (poison === null) {
-    return hitpoints;
+  const hitpoints = remembered.bar?.hitpoints ?? maxHitpoints;
+  return Math.max(
+    0,
+    hitpoints - poisonDamageBetween(remembered.poison, remembered.bar?.tick ?? remembered.seenOn, tick),
+  );
+}
+
+/** Returns the poison's damage on the hits after `from` up to `to`. */
+export function poisonDamageBetween(poison: PoisonTiming | null, from: number, to: number): number {
+  let damage = 0;
+  for (let at = poison === null ? Infinity : nextHitAfter(poison, from); at <= to; at += POISON_INTERVAL) {
+    damage += damageOn(poison!, at);
   }
-  for (let at = nextHitAfter(poison, remembered.bar?.tick ?? remembered.seenOn); at <= tick; at += POISON_INTERVAL) {
-    hitpoints -= damageOn(poison, at);
-  }
-  return Math.max(0, hitpoints);
+  return damage;
 }
 
 /**

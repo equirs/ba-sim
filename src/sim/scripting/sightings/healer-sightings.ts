@@ -6,6 +6,7 @@ import type { HealerView } from "../module/core/api";
 import { HEALER_SPAWN } from "../module/tiles";
 import { viewHealer } from "../penance-view-builders";
 import { barShows, readableBars } from "./health-bars";
+import { afterDamage, barRange, FOOD_DAMAGE, likeliest, narrowed, regenerates, type HealthRange } from "./health-range";
 import {
   afterFood,
   afterSplat,
@@ -14,9 +15,12 @@ import {
   expectedHitpoints,
   matchCost,
   nextHitAfter,
+  poisonDamageBetween,
+  replayPoison,
   RULED_OUT,
   type BarReading,
   type Evidence,
+  type PoisonEvent,
   type PoisonTiming,
   type Remembered,
 } from "./healer-matching";
@@ -35,6 +39,9 @@ interface Sighting {
   lastSeenOn: number;
   bar: BarReading | null;
   poison: PoisonTiming | null;
+  health: HealthRange | null;
+  // the splats and food seen, to work the poison out again from another guess's memory
+  readonly poisonEvents: PoisonEvent[];
   foods: number;
   // the healer's food count when last seen, to spot food landing
   foodsEaten: number;
@@ -106,6 +113,8 @@ export class HealerSightings {
       lastSeenOn: tick,
       bar: null,
       poison: null,
+      health: spawning ? { low: healer.maxHitpoints, high: healer.maxHitpoints } : null,
+      poisonEvents: [],
       foods: 0,
       foodsEaten: healer.foodsEaten,
     };
@@ -116,6 +125,7 @@ export class HealerSightings {
     sighting.lastPosition = healer.position;
     sighting.lastSeenOn = tick;
     const readable = this.#readable.has(healer) && barShows(healer, tick);
+    this.#trackHealth(healer, sighting, readable, tick);
     if (readable && sighting.bar?.hitpoints !== healer.estimatedHitpoints) {
       sighting.bar = { hitpoints: healer.estimatedHitpoints, tick };
       sighting.evidence.bars.push(sighting.bar);
@@ -123,6 +133,7 @@ export class HealerSightings {
     const splats = healer.hits.filter((hit) => hit.tick === tick && hit.style === "poison" && hit.npcTurn === true);
     for (const { amount } of readable ? splats : []) {
       sighting.evidence.splats.push({ damage: amount, tick });
+      sighting.poisonEvents.push({ kind: "splat", damage: amount, tick });
       sighting.poison = afterSplat(this.#poisonOf(sighting), amount, tick);
     }
     if (healer.foodsEaten > sighting.foodsEaten) {
@@ -131,8 +142,34 @@ export class HealerSightings {
     sighting.foodsEaten = healer.foodsEaten;
   }
 
+  // takes the splats seen off the health, or the poison hit and food expected when the splats don't show
+  #trackHealth(healer: Healer, sighting: Sighting, readable: boolean, tick: number): void {
+    const max = healer.maxHitpoints;
+    const regen = regenerates(this.#spawnedOn.get(sighting.guess) ?? healer.spawnedOn, tick) ? 1 : 0;
+    const damage = readable ? seenDamage(healer, tick) : this.#expectedDamage(healer, sighting, tick);
+    const health = sighting.health === null ? null : afterDamage(sighting.health, damage - regen, max);
+    sighting.health = readable ? narrowed(health, barRange(healer.estimatedHitpoints, max)) : health;
+  }
+
+  #expectedDamage(healer: Healer, sighting: Sighting, tick: number): number {
+    const poison = this.#poisonOf(sighting);
+    const fed = (healer.foodsEaten - sighting.foodsEaten) * FOOD_DAMAGE;
+    return fed + poisonDamageBetween(poison, tick - 1, tick);
+  }
+
+  // the remembered health of the spawn order, less the poison expected since
+  #projectedHealth(id: number, tick: number): HealthRange | null {
+    const memory = this.#memory.get(id);
+    if (memory?.health == null) {
+      return null;
+    }
+    const damage = poisonDamageBetween(memory.poison, memory.health.tick, tick);
+    return afterDamage(memory.health, damage, this.#game.healers.list[0]?.maxHitpoints ?? memory.health.high);
+  }
+
   #seeFood(healer: Healer, sighting: Sighting, foods: number, tick: number): void {
     sighting.foods += foods;
+    sighting.poisonEvents.push({ kind: "food", tick });
     const spawnedOn = this.#spawnedOn.get(sighting.guess) ?? healer.spawnedOn;
     sighting.poison = afterFood(this.#poisonOf(sighting), spawnedOn, tick);
   }
@@ -161,6 +198,7 @@ export class HealerSightings {
       seenOn: sighting.lastSeenOn,
       bar: sighting.bar ?? before.bar,
       poison: sighting.poison ?? before.poison,
+      health: sighting.health === null ? before.health : { ...sighting.health, tick: sighting.lastSeenOn },
       foods: before.foods + sighting.foods,
       dead: healer.dying,
     });
@@ -175,6 +213,7 @@ export class HealerSightings {
         seenOn: this.#spawnedOn.get(id) ?? 0,
         bar: null,
         poison: null,
+        health: null,
         foods: 0,
         dead: false,
       }
@@ -196,7 +235,14 @@ export class HealerSightings {
     const costs = unknown.map((sighting) => ids.map((id) => matchCost(this.#remembered(id), sighting.evidence, max)));
     const picks = cheapestAssignment(costs);
     unknown.forEach((sighting, row) => {
-      sighting.guess = ids[picks[row]!] ?? 0;
+      const guess = ids[picks[row]!] ?? 0;
+      if (guess !== sighting.guess) {
+        const known = this.#projectedHealth(guess, this.#game.ticks);
+        sighting.health = known === null ? sighting.health : narrowed(known, sighting.health ?? known);
+        const start = this.#memory.get(guess)?.poison ?? null;
+        sighting.poison = replayPoison(start, sighting.poisonEvents, this.#spawnedOn.get(guess) ?? 0);
+      }
+      sighting.guess = guess;
       sighting.certain = costs[row]!.filter((cost) => cost < RULED_OUT).length === 1 && sighting.guess !== 0;
     });
   }
@@ -207,9 +253,13 @@ export class HealerSightings {
     const readable = this.#readable.has(healer) && barShows(healer, tick);
     const bar = sighting.bar ?? remembered.bar;
     const poison = this.#poisonOf(sighting);
-    const hitpoints = readable
-      ? healer.estimatedHitpoints
-      : expectedHitpoints({ ...remembered, bar, poison }, max, tick);
+    const health = sighting.health ?? this.#projectedHealth(sighting.guess, tick);
+    const hitpoints =
+      health !== null
+        ? likeliest(health)
+        : readable
+          ? healer.estimatedHitpoints
+          : expectedHitpoints({ ...remembered, bar, poison }, max, tick);
     const nextHit = poison === null ? tick + POISON_INTERVAL : nextHitAfter(poison, tick);
     return {
       ...viewHealer(this.#game, healer),
@@ -224,4 +274,8 @@ export class HealerSightings {
       spawnedOn: this.#spawnedOn.get(sighting.guess) ?? healer.spawnedOn,
     };
   }
+}
+
+function seenDamage(healer: Healer, tick: number): number {
+  return healer.hits.filter((hit) => hit.tick === tick).reduce((sum, { amount }) => sum + amount, 0);
 }
