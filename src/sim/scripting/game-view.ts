@@ -112,6 +112,10 @@ export class GameView implements BaSim.GameView {
     return this.#game.options.wave;
   }
 
+  get healerSpawn(): Tile {
+    return copyTile(this.#game.layout.healerSpawn);
+  }
+
   /** Remembers the healers and runners in view. The game calls it once a tick, before the scripts read. */
   observe(): void {
     this.#sightings?.observe();

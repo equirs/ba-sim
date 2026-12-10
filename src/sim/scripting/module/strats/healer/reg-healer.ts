@@ -1,6 +1,5 @@
 import type { HealerApi, PoisonFood, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev } from "../../core/tile";
-import { HEALER_SPAWN } from "../../tiles";
 import { deadlineTime, feedUpTo, feedWithOneClick, foodsEaten, type Deadline } from "./healers";
 import { lastFreshSpawnClick, leaveForFreshSpawn } from "../penance/spawn-timing";
 import { approach, waitOffRunnerPaths } from "../moving/moving";
@@ -92,7 +91,7 @@ const LAST_FORTY_TWO_CLICK = lastFreshSpawnClick(42.0) - TICK;
 function reservePlan(h: HealerApi, tracker: PoisonTracker | undefined, reach = true) {
   const ticks = Math.floor((LAST_FORTY_TWO_CLICK - h.time + TICK / 2) / TICK);
   return reach
-    ? planReserves(h, RESERVE_GOAL, ticks, { endAt: HEALER_SPAWN, tracker })
+    ? planReserves(h, RESERVE_GOAL, ticks, { endAt: h.game.healerSpawn, tracker })
     : planReserves(h, RESERVE_GOAL, Infinity, { tracker });
 }
 

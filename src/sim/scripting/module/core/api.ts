@@ -120,6 +120,8 @@ export interface GameView {
   /** The time the Ba Minigame wave timer shows, in seconds. */
   readonly time: number;
   readonly wave: number;
+  /** The tile the wave's healers spawn on, which moves on wave 10. */
+  readonly healerSpawn: Tile;
   /**
    * The runners in the arena, in spawn order.
    *
