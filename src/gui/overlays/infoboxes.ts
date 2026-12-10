@@ -1,5 +1,5 @@
 import type { Point } from "../../render/camera";
-import type { GuiCanvas } from "../gui-canvas";
+import type { GuiCanvas, Size } from "../gui-canvas";
 import { drawPanel } from "./overlay-panel";
 
 // RuneLite's default infobox size, and the gap and row length of its infobox overlay
@@ -17,16 +17,20 @@ export interface InfoBox {
 }
 
 /**
- * Draws the infoboxes from the point in rows of 4, as RuneLite's infobox overlay does, and returns their height, or 0
+ * Draws the infoboxes from the point in rows of 4, as RuneLite's infobox overlay does, and returns their size, or null
  * with none.
  */
-export function drawInfoBoxes(canvas: GuiCanvas, boxes: readonly InfoBox[], at: Point): number {
+export function drawInfoBoxes(canvas: GuiCanvas, boxes: readonly InfoBox[], at: Point): Size | null {
   boxes.forEach((box, i) => {
     const x = at.x + (i % PER_ROW) * (SIZE + GAP);
     const y = at.y + Math.floor(i / PER_ROW) * (SIZE + GAP);
     drawInfoBox(canvas, box, { x, y });
   });
-  return boxes.length === 0 ? 0 : Math.ceil(boxes.length / PER_ROW) * (SIZE + GAP) - GAP;
+  if (boxes.length === 0) {
+    return null;
+  }
+  const columns = Math.min(boxes.length, PER_ROW);
+  return { width: columns * (SIZE + GAP) - GAP, height: Math.ceil(boxes.length / PER_ROW) * (SIZE + GAP) - GAP };
 }
 
 // the background, the image centered and shrunk to fit, and the caption centered along the bottom with a shadow

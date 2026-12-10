@@ -93,6 +93,7 @@ export class ViewInput {
     gui?.drag.move(point, event.timeStamp);
     gui?.loadout?.move(point);
     gui?.chat.scroll.drag(point);
+    gui?.overlays.arranger.drag(point);
     if (gui?.menu.isOpen && !gui.menu.isNear(point)) {
       gui.menu.close();
     }
@@ -112,8 +113,14 @@ export class ViewInput {
 
   private press(event: PointerEvent): void {
     const point = this.pointIn(event);
+    const gui = this.parts.gui();
     // a replayed click's menu ignores the pointer, so any press closes it
-    this.parts.gui()?.replay.closeMenu();
+    gui?.replay.closeMenu();
+    // RuneLite's overlays take a press while they're managed, before the client does
+    if (gui?.overlays.arranger.press(point, event.button)) {
+      (event.target as Element).setPointerCapture(event.pointerId);
+      return;
+    }
     if (this.pressLoadout(event, point) || this.pressInterface(event, point)) {
       return;
     }
@@ -214,6 +221,9 @@ export class ViewInput {
       return;
     }
     const point = this.pointIn(event);
+    if (gui.overlays.arranger.release(point)) {
+      return;
+    }
     gui.chat.scroll.release();
     if (gui.loadout !== null) {
       gui.loadout.release(point, gui.loadoutView());

@@ -41,6 +41,7 @@ import { bindSideViews } from "./ui/settings/side-views";
 import { TabKeys } from "./ui/input/tab-keys";
 import { bindDestroyConfirmKeys } from "./ui/input/destroy-confirm-keys";
 import { bindInterfaceKeys } from "./ui/input/interface-keys";
+import { bindOverlayHotkey } from "./ui/input/overlay-hotkey";
 import { ChatInput } from "./ui/input/chat-input";
 import { bindWaveConditions } from "./ui/setup/wave-conditions";
 import { chatModalOf } from "./gui/chat/chat-modal";
@@ -207,6 +208,7 @@ const updateLoadoutButton = bindLoadoutButton(side, {
 });
 bindMetronomeSettings(side, display);
 bindCrosshairCursor(side, view);
+bindOverlayHotkey(() => gui);
 bindSideViews(side);
 bindMarkersPanel(required(document, "#markers"), markers);
 

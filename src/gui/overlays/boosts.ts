@@ -4,7 +4,7 @@ import { boostingPotions } from "../../sim/items/potions";
 import type { Player } from "../../sim/player/player";
 import type { BitmapFont } from "../bitmap-font";
 import type { GuiAssets } from "../gui-assets";
-import type { GuiCanvas } from "../gui-canvas";
+import type { GuiCanvas, Size } from "../gui-canvas";
 import type { InfoBox } from "./infoboxes";
 import { LINE_HEIGHT } from "./overlay-panel";
 
@@ -40,11 +40,12 @@ export function boostInfoBoxes(assets: GuiAssets, boosts: readonly Boost[]): Inf
 
 /**
  * Draws Boosts Information's compact display from the point: a small skill icon and the boosted level beside it in
- * outlined text for each boost. Returns its height, or 0 with no boosts.
+ * outlined text for each boost. Returns its size, or null with no boosts.
  */
-export function drawCompactBoosts({ ctx, assets }: GuiCanvas, boosts: readonly Boost[], at: Point): number {
+export function drawCompactBoosts({ ctx, assets }: GuiCanvas, boosts: readonly Boost[], at: Point): Size | null {
   const font = assets.fonts.plain12;
   let y = at.y;
+  let width = 0;
   for (const { skill, level } of boosts) {
     const icon = assets.skillIcons.get(`${skill}-small`);
     if (icon === undefined) {
@@ -55,8 +56,9 @@ export function drawCompactBoosts({ ctx, assets }: GuiCanvas, boosts: readonly B
     const x = at.x + icon.width + COMPACT.padding + COMPACT.textWidth - font.width(text);
     drawOutlined(ctx, font, { text, color: BOOSTED }, { x, y: y + LINE_HEIGHT });
     y += Math.max(icon.height, LINE_HEIGHT) + COMPACT.rowGap;
+    width = Math.max(width, icon.width + COMPACT.padding + COMPACT.textWidth);
   }
-  return y - at.y;
+  return y === at.y ? null : { width, height: y - at.y };
 }
 
 // RuneLite's outlined text: black a pixel off on each side, then the text

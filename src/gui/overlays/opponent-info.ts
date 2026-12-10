@@ -2,8 +2,9 @@ import type { OpponentHitpointsStyle } from "../../render/view";
 import type { CombatNpc } from "../../sim/penance/combat-npcs/combat-npc";
 import type { Game } from "../../sim/game";
 import type { Player } from "../../sim/player/player";
-import type { GuiCanvas } from "../gui-canvas";
-import { BORDER, CORNER, drawPanel, LINE_HEIGHT, MIN_WIDTH } from "./overlay-panel";
+import type { Point } from "../../render/camera";
+import type { GuiCanvas, Size } from "../gui-canvas";
+import { BORDER, drawPanel, LINE_HEIGHT, MIN_WIDTH } from "./overlay-panel";
 
 const HP_COLORS = { left: "rgba(0, 146, 54, 0.902)", lost: "rgba(102, 15, 16, 0.902)" };
 const WHITE = "#ffffff";
@@ -41,21 +42,21 @@ export class OpponentInfo {
   }
 
   /**
-   * Draws the opponent's name and exact hitpoints, once a hit has shown its health bar. Returns the panel's height, or 0
-   * when it isn't drawn.
+   * Draws the opponent's name and exact hitpoints from the point, once a hit has shown its health bar. Returns the
+   * panel's size, or null when it isn't drawn.
    */
-  draw({ ctx, assets }: GuiCanvas, ticks: number, style: OpponentHitpointsStyle): number {
+  draw({ ctx, assets }: GuiCanvas, at: Point, ticks: number, style: OpponentHitpointsStyle): Size | null {
     const npc = this.opponent;
     if (npc === null || !npc.hits.some((hit) => hit.tick <= ticks)) {
-      return 0;
+      return null;
     }
     const font = assets.fonts.plain12;
     const name = NAMES[npc.kind];
     const width = Math.max(MIN_WIDTH, font.width(name) + 2 * BORDER);
     const height = 2 * BORDER + 2 * LINE_HEIGHT;
-    drawPanel(ctx, { ...CORNER, width, height });
-    const inner = { x: CORNER.x + BORDER, width: width - 2 * BORDER };
-    const title = { y: CORNER.y + BORDER };
+    drawPanel(ctx, { ...at, width, height });
+    const inner = { x: at.x + BORDER, width: width - 2 * BORDER };
+    const title = { y: at.y + BORDER };
     font.draw(ctx, [{ text: name, color: WHITE }], {
       x: inner.x + Math.trunc((inner.width - font.width(name)) / 2),
       y: title.y + LINE_HEIGHT,
@@ -72,7 +73,7 @@ export class OpponentInfo {
       x: bar.x + Math.trunc((bar.width - font.width(label)) / 2),
       y: bar.y + LINE_HEIGHT,
     });
-    return height;
+    return { width, height };
   }
 }
 

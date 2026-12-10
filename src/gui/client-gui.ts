@@ -40,7 +40,6 @@ import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./tabs/side
 import { fitCanvas, type GuiCanvas, type Size } from "./gui-canvas";
 import type { LoadoutSession, LoadoutView } from "./interfaces/loadout-session";
 import type { GuiFrame, InterfaceClick, ReplayClick } from "./gui-frame";
-import { drawVisualMetronome } from "./overlays/visual-metronome";
 
 /**
  * Draws the client's interface over the game view in a resizable layout: the click cross, the defender's interface,
@@ -54,7 +53,7 @@ export class ClientGui {
   readonly drag = new ItemDrag(() => dragDelay(this.display, this.keys));
   readonly cross = new ClickCross();
   private readonly minimap = new Minimap();
-  private readonly overlays = new PluginOverlays();
+  readonly overlays: PluginOverlays;
   private readonly orbs: Orbs;
   private readonly ctx: CanvasRenderingContext2D;
   readonly replay: ReplayPlayer;
@@ -75,6 +74,7 @@ export class ClientGui {
   ) {
     this.contents = new TabContents(assets, storage);
     this.chat = new Chat(display, () => this.size());
+    this.overlays = new PluginOverlays(storage);
     this.orbs = new Orbs(storage);
     this.canvas = document.createElement("canvas");
     this.canvas.className = "view__gui";
@@ -251,9 +251,6 @@ export class ClientGui {
     this.replay.update(now, this.tabs.reopenSpellbook(player, game.ticks));
     this.mainModal = drawGameViewLayer(canvas, frame, this.display, this.menu.isOpen ? null : frame.pointer);
     this.overlays.draw(canvas, frame, this.display);
-    if (frame.visualMetronome !== null) {
-      drawVisualMetronome(canvas, frame.visualMetronome);
-    }
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, { game, player, msSinceTick }, { ...this.display, xpDrops: this.orbs.xpDrops.shown });
     this.minimap.draw(canvas, { game, player, progress, yaw, destination, range: this.display });

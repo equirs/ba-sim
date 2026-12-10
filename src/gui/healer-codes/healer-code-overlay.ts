@@ -3,9 +3,10 @@ import type { Game } from "../../sim/game";
 import type { Player } from "../../sim/player/player";
 import type { HealerCode } from "../../sim/scripting/script-info";
 import { SEAT_ROLES, type Seat } from "../../sim/player/scroll-order";
-import type { GuiCanvas } from "../gui-canvas";
+import type { Point } from "../../render/camera";
+import type { GuiCanvas, Size } from "../gui-canvas";
 import type { GuiFrame } from "../gui-frame";
-import { BORDER, CORNER, drawPanel, LINE_HEIGHT, MIN_WIDTH } from "../overlays/overlay-panel";
+import { BORDER, drawPanel, LINE_HEIGHT, MIN_WIDTH } from "../overlays/overlay-panel";
 import { codeState, type CodeStatus } from "./code-status";
 import { codeStatuses } from "./code-statuses";
 import { playedCode, type SwapState } from "./code-swaps";
@@ -45,20 +46,20 @@ interface PanelLine {
 }
 
 /**
- * Draws the healer code in a RuneLite panel in the top-left corner, for a player in the healer seat: a centered gray
- * name, then a line per call with each healer in its own column, and text lines as typed in smaller gray text. Each
- * healer's foods and times show whether they're still owed, done or missed. Returns the panel's height, or 0.
+ * Draws the healer code in a RuneLite panel from the point, for a player in the healer seat: a centered gray name, then
+ * a line per call with each healer in its own column, and text lines as typed in smaller gray text. Each healer's foods
+ * and times show whether they're still owed, done or missed. Returns the panel's size, or null when it isn't drawn.
  */
 export function drawHealerCode(
   { ctx, assets }: GuiCanvas,
   { game, player, seat }: GuiFrame,
   options: HealerCodeOptions,
-  top: number,
-): number {
+  { x: left, y: top }: Point,
+): Size | null {
   const typed = options.healerCodeText.trim();
   const script = options.scriptHealerCodes[seat];
   if (SEAT_ROLES[seat] !== "healer" || (typed === "" && script === undefined)) {
-    return 0;
+    return null;
   }
   // a typed code aims for the script's end
   const played = script === undefined ? null : playedCode(script, swapState(game, player), player);
@@ -77,24 +78,24 @@ export function drawHealerCode(
     ...lines.map(({ font, cells, columns }) => (columns ? 0 : font.width(textOf(cells[0]!)) + 2 * BORDER)),
   );
   const height = 2 * BORDER + (header === null ? 0 : LINE_HEIGHT) + lines.reduce((sum, line) => sum + line.height, 0);
-  drawPanel(ctx, { x: CORNER.x, y: top, width, height });
+  drawPanel(ctx, { x: left, y: top, width, height });
   let y = top + BORDER;
   if (header !== null) {
     y += LINE_HEIGHT;
     plain12.draw(ctx, [{ text: header, color: TEXT_COLOR }], {
-      x: CORNER.x + Math.trunc((width - plain12.width(header)) / 2),
+      x: left + Math.trunc((width - plain12.width(header)) / 2),
       y,
     });
   }
   for (const line of lines) {
     y += line.height;
-    let x = CORNER.x + BORDER;
+    let x = left + BORDER;
     line.cells.forEach((cell, column) => {
       line.font.draw(ctx, cell, { x, y });
       x += (line.columns ? columns[column]! : 0) + COLUMN_GAP;
     });
   }
-  return height;
+  return { width, height };
 }
 
 function swapState(game: Game, player: Player): SwapState {

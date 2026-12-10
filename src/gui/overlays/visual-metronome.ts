@@ -1,29 +1,25 @@
 import type { VisualMetronomeView } from "../../metronome/metronomes";
-import { CHATBOX } from "../chat/chatbox";
 import type { Point } from "../../render/camera";
 import type { BitmapFont } from "../bitmap-font";
-import type { GuiCanvas } from "../gui-canvas";
+import type { GuiCanvas, Size } from "../gui-canvas";
 import type { TextRun } from "../../render/text-run";
 
-// RuneLite's Above Chatbox Right snap corner: the box's bottom right this far in from the chatbox's top right
-const BORDER = 5;
 const SHADOW = "#000000";
 
 /**
- * Draws Visual Metronome's box above the chatbox's right edge in its current color, with the tick number centered in
- * it. The plugin fits its RuneScape font to the box; the client's 12 point font scales by whole steps instead, as large
+ * Draws Visual Metronome's box from the point in its current color, with the tick number centered in it, and returns
+ * its size. The plugin fits its RuneScape font to the box; the client's 12 point font scales by whole steps instead, as large
  * as fits inside the plugin's margin of a twelfth of the box.
  */
 export function drawVisualMetronome(
-  { ctx, assets, view }: GuiCanvas,
+  { ctx, assets }: GuiCanvas,
   { color, size, number }: VisualMetronomeView,
-): void {
-  const x = CHATBOX.width - BORDER - size;
-  const y = view.height - CHATBOX.height - BORDER - size;
+  { x, y }: Point,
+): Size {
   ctx.fillStyle = color;
   ctx.fillRect(x, y, size, size);
   if (number === null) {
-    return;
+    return { width: size, height: size };
   }
   const font = assets.fonts.plain12;
   const { maxAscent, maxDescent } = font.textExtent(number.text);
@@ -36,6 +32,7 @@ export function drawVisualMetronome(
   // RuneLite's text shadow is a pixel down and right at any size, so the scaled font draws it apart
   drawScaled(ctx, font, { text: number.text, color: SHADOW }, { x: textX + 1, y: baseline + 1, scale });
   drawScaled(ctx, font, number, { x: textX, y: baseline, scale });
+  return { width: size, height: size };
 }
 
 function drawScaled(
