@@ -2,6 +2,7 @@ import type { HealerView, PlayerApi, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { heardChat } from "../calls/chat-calls";
 import { luredOnto, luredOntoRole } from "../penance/healer-targets";
+import { isRp } from "./rps";
 
 // W9 blue. Runners only target food with a player within render distance, so someone stays by the east cannon while
 // the others lead rps to the horn of glory platform (user).
@@ -15,8 +16,6 @@ export const TWO_A_RENDER = "2a render";
  * or higher, in render distance of fresh runners that go west or east (user).
  */
 export const MAIN_RENDER_TILE = tile(40, 32);
-// the 30s, 36s and 42s, which the healer player rps after the restock
-const RPS = [5, 6, 7];
 
 /** Returns whether the main attacker stands on, or walks to, its render tile by the cannon. */
 export function mainRenders(p: PlayerApi): boolean {
@@ -40,8 +39,7 @@ export function bothLeadRps(p: PlayerApi): boolean {
 
 function needsRender(p: PlayerApi, name: string, call: string): boolean {
   const seat = [...p.game.players("attacker"), ...p.game.players("collector")].find((each) => each.name === name);
-  const rpOn = (at: Tile) =>
-    p.game.healers.some((healer) => RPS.includes(healer.id) && !healer.dying && luredOnto(healer, at));
+  const rpOn = (at: Tile) => p.game.healers.some((healer) => isRp(p, healer) && luredOnto(healer, at));
   return heardChat(p, call) || (seat !== undefined && rpOn(seat.position));
 }
 

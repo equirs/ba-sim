@@ -269,6 +269,7 @@ export function readOptions(root: HTMLElement): GameOptions {
     forcedCalls: readForcedCalls(root),
     ...healerControl(root),
     quickStart: required<HTMLInputElement>(root, "[data-setting=quick-start]").checked,
+    observedHealers: required<HTMLInputElement>(root, "[data-setting=observed-healers]").checked,
   };
 }
 

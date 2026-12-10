@@ -4,7 +4,6 @@ import {
   deathTick,
   eachTick,
   groundEggs,
-  healerOnMe,
   heardChat,
   heardEgg,
   hearEgg,
@@ -15,6 +14,7 @@ import {
   playBadBlueColl,
   poisonTracker,
   regenOn,
+  rpOnMe,
   RP_ME_NEED_RENDER,
   TWO_A_RENDER,
   type CalledEgg,
@@ -162,8 +162,6 @@ function* play(c: PlayerApi, tracker: PoisonTracker, chat: EggChat): ScriptSteps
   yield* renderAndLead(c);
 }
 
-// the 30s, 36s and 42s, which the healer player rps after the restock
-const RPS = [5, 6, 7];
 // the collector leaves with the defender, once it drops its last food (recording)
 const LEAD_FROM = 50.4;
 // a lure later than this stays where it is, as the healer player's spam is on by then
@@ -179,15 +177,15 @@ const ONTO_COLUMN_AT = 58.2;
  * player's spam, unless the 2nd attacker called first for a render (user).
  */
 function* renderAndLead(c: PlayerApi): ScriptSteps {
-  const rpOnMe = () => RPS.find((id) => healerOnMe(c, id));
-  const leads = () => c.time >= LEAD_FROM && rpOnMe() !== undefined && mayLeaveCannon(c, RP_ME_NEED_RENDER);
+  const luredRp = () => rpOnMe(c)?.id;
+  const leads = () => c.time >= LEAD_FROM && luredRp() !== undefined && mayLeaveCannon(c, RP_ME_NEED_RENDER);
   yield* c.walkTo(RENDER_TILE);
   yield* c.waitUntil(() => c.time >= LEAD_UNTIL || leads() || badBlue(c));
   if (badBlue(c)) {
     yield* playBadBlueColl(c);
     return;
   }
-  const rp = rpOnMe();
+  const rp = luredRp();
   if (rp === undefined || c.time >= LEAD_UNTIL) {
     return;
   }

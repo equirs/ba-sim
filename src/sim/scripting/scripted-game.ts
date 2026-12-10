@@ -277,9 +277,9 @@ export class ScriptedGame {
   private runScripts(): void {
     this.penance.clear();
     this.views.forEach((view) => view.observe());
-    for (const { input, script } of this.players) {
-      script?.next().forEach((command) => input.push(command));
-    }
+    this.players.forEach(({ input, script }, i) => {
+      script?.next().forEach((command) => input.push(this.views[i]!.withTrueHealer(command)));
+    });
   }
 
   // the scripts playing their seats, and those taken over

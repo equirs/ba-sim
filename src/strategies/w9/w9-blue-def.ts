@@ -4,16 +4,15 @@ import {
   tile,
   type DefenderApi,
   type Food,
-  type HealerView,
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
 import {
   badBlue,
-  followsMe,
   hideFromHealerSpawn,
   holdsUpHealer,
   holdTheStand,
+  rpOnMe,
   OPEN_LAUNCHER_AT,
   PERFECT_STOCK_CLICK,
   shootDuringCapes,
@@ -104,15 +103,13 @@ const HEALER_LOOKAHEAD = 3;
  * healers lured onto it don't count, since their poison mostly kills them on time.
  */
 function* waitForRps(d: DefenderApi): ScriptSteps {
-  const onMe = (healer: HealerView) => !healer.dying && !healer.zombie && followsMe(d, healer);
-  const rpOnMe = () => d.game.healers.some((healer) => RPS.includes(healer.id) && onMe(healer));
   const rpsLeft = () => d.game.healers.some(({ id, dying }) => RPS.includes(id) && !dying);
-  while (!rpOnMe() && rpsLeft()) {
+  while (rpOnMe(d) === undefined && rpsLeft()) {
     const spot = waitSpot(d);
     const heading = d.me.destination !== null && sameTile(d.me.destination, spot);
     yield* sameTile(d.me.position, spot) || heading ? d.wait() : d.send(d.clicks.walk(spot));
   }
-  if (rpOnMe()) {
+  if (rpOnMe(d) !== undefined) {
     d.note("def caught an rp south of the ramp");
   }
 }

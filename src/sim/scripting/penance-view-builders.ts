@@ -29,6 +29,8 @@ export function viewRunner(game: Game, runner: Runner): RunnerView {
 export function viewHealer(game: Game, healer: Healer): HealerView {
   return {
     id: healer.id,
+    sighting: healer.id,
+    idCertain: true,
     position: copyTile(healer.position),
     destination: copyTile(healer.destination),
     nextPosition: penanceStep(game, healer.position, nextDestination(game, healer)),

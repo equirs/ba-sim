@@ -223,11 +223,13 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   }
 
   previewLandings(...commands: Command[]): Tile[] {
-    return previewMovement(this.#game, this.#player, commands).landings.map(({ x, y }) => ({ x, y }));
+    const named = commands.map((command) => this.game.withTrueHealer(command));
+    return previewMovement(this.#game, this.#player, named).landings.map(({ x, y }) => ({ x, y }));
   }
 
   previewSteps(...commands: Command[]): Tile[] {
-    return previewMovement(this.#game, this.#player, commands).steps.map(({ x, y }) => ({ x, y }));
+    const named = commands.map((command) => this.game.withTrueHealer(command));
+    return previewMovement(this.#game, this.#player, named).steps.map(({ x, y }) => ({ x, y }));
   }
 
   *drop(count: number, kind?: ItemKind, perTick = 1): ScriptSteps {

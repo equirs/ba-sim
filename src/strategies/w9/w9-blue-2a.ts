@@ -4,7 +4,6 @@ import {
   teammateScript,
   tile,
   type CombatNpcView,
-  type HealerView,
   type PlayerApi,
   type ScriptSteps,
   type Tile,
@@ -16,7 +15,7 @@ import {
   cleanUpFrom,
   combatCleared,
   fightCombatNpcs,
-  followsMe,
+  rpOnMe,
   holdsUpHealer,
   holdTheStand,
   mainOn,
@@ -205,8 +204,6 @@ function onMain(a: PlayerApi, { target, dying }: CombatNpcView): boolean {
   return !dying && main !== undefined && target === main.slot;
 }
 
-// the healers the healer player rps after the restock, the 30s, 36s and 42s (user)
-const RPS = [5, 6, 7];
 // a lure later than this stays where it is, as the healer player's spam is on by then
 const WATCH_UNTIL = 57.0;
 // south from west of the cannon, away from an rp coming from the east, so it follows rather than reaching the 2a and
@@ -230,10 +227,6 @@ function lateLead(a: PlayerApi): boolean {
   return (
     a.time < LATE_WATCH_UNTIL && collectorRenders && rp !== undefined && chebyshev(rp.position, a.me.position) <= CLOSE
   );
-}
-
-function rpOnMe(a: PlayerApi): HealerView | undefined {
-  return a.game.healers.find((healer) => RPS.includes(healer.id) && !healer.dying && followsMe(a, healer));
 }
 
 /**

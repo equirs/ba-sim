@@ -67,14 +67,24 @@ export type HealerTargetView =
   { readonly kind: "player"; readonly position: Tile } | { readonly kind: "runner"; readonly id: number };
 
 export interface HealerView {
-  /** The spawn order, from 1. */
+  /**
+   * The spawn order, from 1. With observed healers, the player's best guess for a healer that was out of render
+   * distance, or 0 when none fits. See {@link HealerView.idCertain}.
+   */
   readonly id: number;
+  /** A number that stays the same while the healer stays in the player's render distance. */
+  readonly sighting: number;
+  /** Whether the player knows the spawn order for sure, e.g. from seeing it spawn and keeping it in view. */
+  readonly idCertain: boolean;
   readonly position: Tile;
   readonly destination: Tile;
   /** The tile its next step leads to, which walls and players can make its own tile. */
   readonly nextPosition: Tile;
   readonly target: HealerTargetView | null;
-  /** The exact hitpoints, which a player in game can't see. See {@link HealerView.estimatedHitpoints}. */
+  /**
+   * The exact hitpoints, which a player in game can't see, or with observed healers the player's estimate. See
+   * {@link HealerView.estimatedHitpoints}.
+   */
   readonly hitpoints: number;
   /** The lowest hitpoints that fit the health bar, the most a player in game can tell. */
   readonly estimatedHitpoints: number;

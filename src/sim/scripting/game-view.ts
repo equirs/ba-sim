@@ -16,6 +16,9 @@ import type { PenanceViews, Views } from "./penance-views";
 import { copyTile, viewHealer, viewItem, viewRunner } from "./penance-view-builders";
 import { inCombat, isIdle, playerSplats } from "./player-view";
 import type { HealerView, HitsplatView, ItemView, RunnerView, TeammateView, TrapView } from "./module/core/api";
+import type { Command } from "./module/core/commands";
+import { HealerSightings } from "./sightings/healer-sightings";
+import { withTrueHealer } from "./sightings/healer-ids";
 
 /** A player in the scroll order. */
 export interface TeamMember {
@@ -33,6 +36,8 @@ export class GameView implements BaSim.GameView {
 
   readonly #viewer: Player | null;
   readonly #penance: PenanceViews | null;
+  // the healers as the viewer can tell them apart, with observed healers
+  readonly #sightings: HealerSightings | null;
 
   /**
    * Takes the team in slot order, the player whose eyes the view sees through, if any, and penance views shared with
@@ -48,6 +53,7 @@ export class GameView implements BaSim.GameView {
     this.#team = team;
     this.#viewer = viewer;
     this.#penance = penance;
+    this.#sightings = viewer !== null && observes(game, team, viewer) ? new HealerSightings(game, viewer) : null;
   }
 
   readonly #seen = new Map<keyof Views, { all: readonly unknown[]; seen: readonly unknown[] }>();
@@ -108,6 +114,7 @@ export class GameView implements BaSim.GameView {
 
   /** Remembers the healers and runners in view. The game calls it once a tick, before the scripts read. */
   observe(): void {
+    this.#sightings?.observe();
     for (const healer of this.healers) {
       this.#lastSeen.set(healer.id, { healer, seenOn: this.tick });
     }
@@ -125,7 +132,19 @@ export class GameView implements BaSim.GameView {
   }
 
   get healers(): readonly HealerView[] {
+    if (this.#sightings !== null) {
+      return this.#sightings.views;
+    }
     return this.#inView("healers", () => this.#game.healers.list.map((healer) => viewHealer(this.#game, healer)));
+  }
+
+  /**
+   * Returns the command with a healer the script named by its guessed spawn order changed to the true one. Only the
+   * host calls it: the sandbox doesn't offer it to scripts.
+   */
+  withTrueHealer(command: Command): Command {
+    const sightings = this.#sightings;
+    return sightings === null ? command : withTrueHealer(command, (guess) => sightings.trueId(guess));
   }
 
   healer(id: number): HealerView | undefined {
@@ -272,4 +291,11 @@ function viewTeammate(game: Game, { slot, role, name, player }: TeamMember): Tea
 
 function viewTrap(trap: Trap): TrapView {
   return { charges: trap.charges, needsRepair: trap.needsRepair };
+}
+
+// whether the viewer's seat sees healers as its player could
+function observes(game: Game, team: readonly TeamMember[], viewer: Player): boolean {
+  const observed = game.options.observedHealers ?? false;
+  const seat = team.find(({ player }) => player === viewer)?.name;
+  return typeof observed === "boolean" ? observed : observed.some((each) => each === seat);
 }

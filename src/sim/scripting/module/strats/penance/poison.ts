@@ -126,13 +126,10 @@ export function poisonTracker(): PoisonTracker {
   return {
     update(tick, healers) {
       for (const view of healers) {
-        const count = counted.get(view.id) ?? {
-          hitpoints: view.maxHitpoints,
-          hitsSinceFood: 0,
-          foodsEaten: 0,
-          view,
-          tick: view.spawnedOn,
-        };
+        const known = counted.get(view.id);
+        // a healer seen under another spawn order now leaves this one to the healer now taken to have it
+        const swapped = healers.some((other) => other.id !== view.id && other.sighting === known?.view.sighting);
+        const count = known === undefined ? fromSpawn(view) : swapped ? fromView(view, tick) : known;
         countHits(count, view, tick);
         counted.set(view.id, count);
       }
@@ -155,6 +152,14 @@ export function poisonTracker(): PoisonTracker {
       };
     },
   };
+}
+
+function fromSpawn(view: HealerView): Counted {
+  return { hitpoints: view.maxHitpoints, hitsSinceFood: 0, foodsEaten: 0, view, tick: view.spawnedOn };
+}
+
+function fromView(view: HealerView, tick: number): Counted {
+  return { hitpoints: view.estimatedHitpoints, hitsSinceFood: 0, foodsEaten: view.foodsEaten, view, tick };
 }
 
 // a poison hit due since the last tick lands before a food on the same tick, which then starts the count over
