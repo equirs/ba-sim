@@ -24,6 +24,7 @@ import { bindMarkersPanel } from "./ui/settings/markers-panel";
 import { EmotesPlugin } from "./ui/plugins/emotes-plugin";
 import { InteractedTarget, interactHighlights } from "./ui/plugins/interact-highlight";
 import { InteractHighlightPlugin } from "./ui/plugins/interact-highlight-plugin";
+import { InventoryGridPlugin } from "./ui/plugins/inventory-grid-plugin";
 import { PresetSelect } from "./ui/setup/preset-select";
 import { EditorLink } from "./ui/setup/editor-link";
 import { EditorChannel } from "./scripts/editor-channel";
@@ -62,6 +63,7 @@ const presets = new PresetSelect(side);
 const seats = new SeatSelect(side);
 const emotes = new EmotesPlugin(side);
 const highlightPlugin = new InteractHighlightPlugin(side);
+const inventoryGridPlugin = new InventoryGridPlugin(side);
 const tabKeys = new TabKeys(side);
 const interacted = new InteractedTarget();
 persistSettings(side, storage);
@@ -284,6 +286,7 @@ function frame(now: number): void {
     npcAnchors: shownAnchors(views.active.npcAnchors(game, player, progress), player, display),
     playerAnchors: shownAnchors(views.active.playerAnchors(game, progress), player, display),
     visualMetronome: metronomes.view(display.metronomes),
+    inventoryGrid: inventoryGridPlugin.options(),
   });
   hud.update(views.hoveredTile);
   inventory.update();

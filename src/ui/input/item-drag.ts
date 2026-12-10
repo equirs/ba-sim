@@ -36,6 +36,16 @@ export class ItemDrag {
     };
   }
 
+  /** The held slot, and where and when the press began. */
+  get pressedAt(): { readonly slot: number; readonly from: Point; readonly since: number } | null {
+    return this.pressed;
+  }
+
+  /** Returns whether the press has been held longer than the drag delay. */
+  heldPastDelay(time: number): boolean {
+    return this.pressed !== null && time - this.pressed.since > this.delay() * CYCLE_MS;
+  }
+
   press(slot: number, point: Point, time: number): void {
     this.pressed = { slot, from: point, since: time };
     this.dragging = false;

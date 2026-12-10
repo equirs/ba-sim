@@ -8,7 +8,9 @@ import { drawHealerCode } from "../healer-codes/healer-code-overlay";
 import { OpponentInfo } from "./opponent-info";
 import { CORNER, GAP } from "./overlay-panel";
 import { drawXpDrops } from "../minimap/xp-drops";
+import { InventoryGrid, type InventoryGridFrame } from "./inventory-grid";
 
+type InterfaceParts = "layout" | "tab" | "drag" | "now";
 type OverlayOptions = Pick<
   DisplayOptions,
   | "showAttackTimer"
@@ -32,6 +34,14 @@ type OverlayOptions = Pick<
  */
 export class PluginOverlays {
   private readonly opponent = new OpponentInfo();
+  private readonly inventoryGrid = new InventoryGrid();
+
+  /** Draws the overlays over the interface: Inventory Grid's, while an item drags. */
+  drawAboveWidgets(canvas: GuiCanvas, frame: GuiFrame, inventory: Pick<InventoryGridFrame, InterfaceParts>): void {
+    const { pointer, slots, player } = frame;
+    const quantityAt = (slot: number) => player.inventory.quantityAt(slot);
+    this.inventoryGrid.draw(canvas, { ...inventory, pointer, slots, quantityAt }, frame.inventoryGrid);
+  }
 
   draw(canvas: GuiCanvas, frame: GuiFrame, options: OverlayOptions): void {
     const { game, player, playerAnchors, progress } = frame;

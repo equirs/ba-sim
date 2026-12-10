@@ -182,6 +182,11 @@ function drawInventory(canvas: GuiCanvas, content: Point, frame: SidePanelFrame)
   }
 }
 
+/** Returns an inventory slot's bounds. */
+export function slotBounds({ content }: SidePanelLayout, slot: number): Rect {
+  return { ...slotCorner(content, slot), width: SLOTS.width, height: SLOTS.height };
+}
+
 /** Returns the center of an inventory slot. */
 export function slotCenter({ content }: SidePanelLayout, slot: number): Point {
   const corner = slotCorner(content, slot);

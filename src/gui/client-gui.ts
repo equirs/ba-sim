@@ -266,6 +266,7 @@ export class ClientGui {
       drawChatModal(canvas, this.modal, game, this.replay.interfacePointer(now) ?? livePointer);
     }
     this.drawPanelTab(canvas, frame, now);
+    this.overlays.drawAboveWidgets(canvas, frame, { layout: this.panel(), tab: this.openTab(), drag: this.drag, now });
     this.loadout?.window.draw(canvas, this.display.clientLayout, this.menu.isOpen ? null : pointer);
     const highlight = <T extends { readonly command?: Command | null }>(options: readonly T[]) =>
       highlightCallOption(options, game, player, this.display);

@@ -9,6 +9,7 @@ import type { Seat } from "../sim/player/scroll-order";
 import type { Tile } from "../sim/tile";
 import type { MenuOption } from "../ui/menus/menu-options";
 import type { VisualMetronomeView } from "../metronome/metronomes";
+import type { InventoryGridOptions } from "./overlays/inventory-grid";
 
 type Slots = readonly (ItemKind | null)[];
 
@@ -65,4 +66,6 @@ export interface GuiFrame {
   readonly playerAnchors: ReadonlyMap<Player, PlayerAnchor>;
   /** Visual Metronome's box, while it shows. */
   readonly visualMetronome: VisualMetronomeView | null;
+  /** The Inventory Grid plugin's settings, or null while it's off. */
+  readonly inventoryGrid: InventoryGridOptions | null;
 }
