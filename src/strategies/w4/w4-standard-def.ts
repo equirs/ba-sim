@@ -1,4 +1,4 @@
-import { defenderScript, tile, type DefenderApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, defenderScript, tile, type DefenderApi, type ScriptSteps, type Tile } from "ba-sim";
 import { collectorBlocksWest, holdTile, RECOVERY_FOOD, recoverWestRunner, seenMoves } from "ba-sim/strats";
 import {
   DELAY_POST_MAINSTACK,
@@ -6,6 +6,7 @@ import {
   EAST_TRAP,
   HENKE_MAINSTACK,
   HENKE_TRAIL,
+  NORTH_OF_TRAP,
   NORTH_WEST_OF_TRAP,
   WEST_OF_RUNNER_SPAWN,
 } from "ba-sim/tiles";
@@ -24,6 +25,9 @@ const BESIDE_TRAP_FOOD = tile(NORTH_WEST_OF_TRAP.x - 1, NORTH_WEST_OF_TRAP.y);
 // a few ticks on the delay tile let the healer get more food on the 12s healer (user)
 const TO_TRAP_FOOD = 15.6;
 const MULTIKILL = 36.0;
+// how near the trap food every runner left must be to die in the multikill
+const MULTIKILL_REACH = 5;
+const MULTIKILL_RETRY = 6.0;
 const TEAM_MAINSTACK_FOOD = 4;
 // The collector waits on the delay tile, so the defender waits south of it, which still blocks (user). Sharing it gains
 // nothing, and either player leaving would phase the other and free the 12s healer.
@@ -33,21 +37,55 @@ const SOUTH_OF_DELAY_TILE = tile(DELAY_POST_MAINSTACK.x, DELAY_POST_MAINSTACK.y 
 const WEST_OF_WAIT = tile(SOUTH_OF_DELAY_TILE.x - 1, SOUTH_OF_DELAY_TILE.y);
 const SIXES_FOODS = 2;
 
+// The user's permless solo strat, from their recording, which leads every runner of any perm onto the food north of the
+// trap by 42.0. Its clicks are tick-perfect.
+// the collector heads for its block well before this, while an idle one stays at the start
+const COLLECTOR_CHECK = 6.0;
+const PERMLESS_TRAP_FOOD = 1;
+const PERMLESS_BAD_FOOD = tile(39, 40);
+const TO_PERMLESS_WAIT = 12.0;
+// the bad food on (39,40) draws a runner in, and the defender takes it back before the runner can eat it
+const BACK_ON_BAD_FOOD = 16.2;
+const OFF_BAD_FOOD = 18.0;
+const BESIDE_PERMLESS_WAIT = tile(NORTH_FOOD.x + 1, NORTH_FOOD.y);
+const TAKE_BAD_FOOD = 19.8;
+const TO_SOUTH_WAIT = 21.0;
+const SOUTH_WAIT = tile(39, 42);
+const TO_LURE_FOOD = 24.0;
+const LURE_FOOD = tile(35, 45);
+const TO_SPAWN_BLOCK = 25.8;
+const TO_TRAP_SIDE = 26.4;
+const TRAP_SIDE = tile(EAST_TRAP.x, EAST_TRAP.y + 3);
+const ONTO_TRAP_FOOD = 28.8;
+const PERMLESS_DROP = 30.0;
+const PERMLESS_TRAP_STACK = 3;
+const OFF_TRAP_FOOD = tile(EAST_TRAP.x, EAST_TRAP.y + 7);
+
 /**
  * Standard wave 4, which kills every runner by 42.0 without logs or repairs. Drops trap food north-west of the trap, a
  * bad trail and the Henke mainstack. With the collector blocking west runners, it waits beside the trap food, stands on
  * it once a runner dies, and steps off for a multikill at 36.0. Without one, it plays the solo strat used in leeches:
  * a reaction to the first runner, food for the next two, a spawn block until 26.4, then the trap food until the
- * multikill.
+ * multikill. "Solo permless" plays the user's newer solo strat instead, the same for every runner perm.
  */
 export default defenderScript({
   id: "w4-standard-def",
   name: "W4 Standard def",
   role: "defender",
   waves: [4],
-  *run(d) {
+  params: { soloPermless: { kind: "toggle", label: "Solo permless", default: false } },
+  *run(d, { soloPermless }) {
     d.keepCalling();
-    yield* trapFoodSetUp(d);
+    yield* d.stock();
+    yield* d.startWalking(NORTH_WEST_OF_TRAP);
+    if (soloPermless) {
+      yield* d.waitUntilTime(COLLECTOR_CHECK);
+      if (!collectorBlocksWest(d)) {
+        yield* permless(d);
+        return;
+      }
+    }
+    yield* d.dropOnArrival(DEFAULT_FOOD.trap, HENKE_MAINSTACK);
     if (collectorBlocksWest(d)) {
       yield* henkeMainstack(d, () => WEST_OF_WAIT, TEAM_MAINSTACK_FOOD);
       yield* withCollector(d);
@@ -57,6 +95,35 @@ export default defenderScript({
     }
   },
 });
+
+function* permless(d: DefenderApi): ScriptSteps {
+  yield* d.dropOnArrival(PERMLESS_TRAP_FOOD, HENKE_MAINSTACK);
+  yield* d.waitUntilOn(HENKE_TRAIL);
+  yield* d.drop(1, d.badFood);
+  yield* d.dropOnArrival(1, PERMLESS_BAD_FOOD, d.badFood);
+  yield* d.dropOnArrival(1, null, d.badFood);
+  yield* d.waitUntilTime(TO_PERMLESS_WAIT);
+  yield* d.send(d.clicks.walk(NORTH_FOOD));
+  yield* d.waitUntilTime(BACK_ON_BAD_FOOD);
+  yield* d.send(d.clicks.walk(PERMLESS_BAD_FOOD));
+  yield* d.waitUntilTime(OFF_BAD_FOOD);
+  yield* d.send(d.clicks.walk(BESIDE_PERMLESS_WAIT));
+  yield* d.waitUntilTime(TAKE_BAD_FOOD);
+  yield* d.send(d.clicks.take(PERMLESS_BAD_FOOD, d.badFood));
+  yield* d.waitUntilTime(TO_SOUTH_WAIT);
+  yield* d.send(d.clicks.walk(SOUTH_WAIT));
+  yield* d.waitUntilTime(TO_LURE_FOOD);
+  yield* d.startWalking(LURE_FOOD);
+  yield* d.dropOnArrival(1);
+  yield* d.waitUntilTime(TO_SPAWN_BLOCK);
+  yield* d.send(d.clicks.walk(WEST_OF_RUNNER_SPAWN));
+  yield* d.waitUntilTime(TO_TRAP_SIDE);
+  yield* d.send(d.clicks.walk(TRAP_SIDE));
+  yield* d.waitUntilTime(ONTO_TRAP_FOOD);
+  yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
+  yield* d.waitUntilTime(PERMLESS_DROP);
+  yield* d.send(...d.clicks.drop(yield* d.hearCall(), PERMLESS_TRAP_STACK), d.clicks.walk(OFF_TRAP_FOOD));
+}
 
 function* withCollector(d: DefenderApi): ScriptSteps {
   const sixesFed = () => (d.game.healer(1)?.foodsEaten ?? 0) >= SIXES_FOODS;
@@ -69,8 +136,7 @@ function* withCollector(d: DefenderApi): ScriptSteps {
   yield* d.waitUntil(() => d.game.runners.some(({ dying }) => dying), Infinity);
   // a walk, as with shift-click, since a left-click on the food would take it
   yield* d.walkTo(NORTH_WEST_OF_TRAP);
-  yield* d.waitUntilTime(MULTIKILL);
-  yield* d.startWalking(EAST_OF_TRAP);
+  yield* multikill(d);
 }
 
 function* solo(d: DefenderApi): ScriptSteps {
@@ -89,7 +155,18 @@ function* solo(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(TRAP_FOOD_CLICK);
   // a walk, as with shift-click, since a left-click on the food would take it
   yield* d.walkTo(NORTH_WEST_OF_TRAP);
-  yield* d.waitUntilTime(MULTIKILL);
+  yield* multikill(d);
+}
+
+// steps off the trap food once every runner left is near enough to die in the multikill, since a bumped first runner
+// delays the last spawn (user). It steps off on a spawn's 6s cadence, which keeps the runners eating together.
+function* multikill(d: DefenderApi): ScriptSteps {
+  const near = ({ position }: { position: Tile }) => chebyshev(position, NORTH_WEST_OF_TRAP) <= MULTIKILL_REACH;
+  const ready = () => d.game.runnersToSpawn === 0 && d.game.runners.every((r) => r.dying || near(r));
+  for (let at = MULTIKILL; ; at += MULTIKILL_RETRY) {
+    yield* d.waitUntilTime(at);
+    if (ready()) break;
+  }
   yield* d.startWalking(EAST_OF_TRAP);
 }
 
