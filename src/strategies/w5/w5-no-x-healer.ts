@@ -23,6 +23,7 @@ import {
   poisonHit,
   soonest,
   stockFirstCall,
+  typedTime,
   waitOffRunnerPaths,
 } from "ba-sim/strats";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
@@ -44,6 +45,7 @@ interface Schedule {
 }
 
 const FIFTY_ONE = waveTick(51.0);
+const USUAL_END = waveTick(54.0);
 // the health bar only estimates hitpoints, so a death predicted this close to 51.0 might come after it
 const DEATH_MARGIN = 2;
 // ticks before the last click to decide, since a healer walking away can push the click back fast
@@ -148,6 +150,16 @@ function* lastFoodForFiftyOne(h: HealerApi, thirtySix: number): ScriptSteps {
       return;
     }
     yield* h.wait();
+  }
+}
+
+// Types the healers' end once the food is used up, when it comes after 54.0, or 51.0 after a 51p, so the main can hold
+// the check to it (user)
+function callLateEnd(h: HealerApi): void {
+  const now = h.game.tick;
+  const end = Math.max(now, ...h.game.healers.filter(({ dying }) => !dying).map((healer) => deathOf(healer, now)));
+  if (h.game.healersOut === h.game.healersTotal && end > (heardFiftyOne(h) ? FIFTY_ONE : USUAL_END)) {
+    h.chat(typedTime(end));
   }
 }
 
@@ -281,6 +293,7 @@ function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
  * The healer's half of W5 No X, with the code 2-5-2(21)-3(30) // 0-0-0-0-7. They take five of the call before
  * stocking, which leaves twelve of it for the first call, and seven of each other food for the second. Missing the 30.0
  * and 30.6 foods changes the code to 2-5-2-2 // 0-0-0-1-6. A 51p call moves the 36s's last food to the 18s or 24s.
+ * Types the healers' end once the food is used up, if it comes after 54.0, or after 51.0 with a 51p.
  */
 export default healerScript({
   id: "w5-no-x-healer",
@@ -318,6 +331,7 @@ export default healerScript({
     yield* h.waitUntilTime(33.0);
     yield* h.send(h.clicks.walk(NEXT_TO_SPAWN));
     yield* feedTheThirtySix(h);
+    callLateEnd(h);
     // a healer left standing between a runner and the trap food holds it off the food
     yield* waitOffRunnerPaths(h, () => h.game.runnersLeft === 0);
   },

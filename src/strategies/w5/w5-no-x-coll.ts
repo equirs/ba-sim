@@ -10,7 +10,11 @@ import {
   redStep,
   runUpWest,
   takeEggs,
+  holdsForRezonedRp,
+  redTargets,
+  toEastLauncher,
   type RedPlan,
+  type RedTargets,
 } from "ba-sim/strats";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
@@ -102,20 +106,24 @@ function heardFiftyOne(p: PlayerApi): boolean {
   return heardChat(p, "51p");
 }
 
-function redPlan(c: PlayerApi): RedPlan {
-  return {
+// a shooter on the stand also holds for a teammate rezoning an rp
+function redPlan(c: PlayerApi, seen?: RedTargets): RedPlan {
+  const plan = {
     savedFor: THIRTY_SIX_SECOND,
     saved: heardFiftyOne(c) ? 1 : 2,
     spareAt: [3, 4],
     cue: () => nearsEastCannonWall(c, THIRTY_SIX_SECOND),
   };
+  return seen === undefined ? plan : { ...plan, hold: () => holdsForRezonedRp(c, plan, seen) };
 }
 
 // shoots the reds from the launcher from 36.0
 function* shootReds(c: PlayerApi): ScriptSteps {
   yield* c.waitUntilTime(OPEN_LAUNCHER);
+  yield* toEastLauncher(c, redPlan(c));
+  const seen = redTargets();
   while (c.game.eggsLoaded("red") > 0 && c.game.healers.some(({ dying }) => !dying)) {
-    yield* redStep(c, EAST_LAUNCHER, redPlan(c));
+    yield* redStep(c, EAST_LAUNCHER, redPlan(c, seen));
   }
 }
 

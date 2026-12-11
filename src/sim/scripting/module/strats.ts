@@ -74,3 +74,4 @@ export * from "./strats/w6-60s/rps-on-block";
 export * from "./strats/w7-x/x-codes";
 export * from "./strats/w7-x/x-healer-codes";
 export * from "./strats/cannon/red-calls";
+export * from "./strats/cannon/rp-sidestep";

@@ -58,6 +58,8 @@ export interface RedPlan {
   readonly spareAt: readonly number[];
   /** Returns whether the saved reds can go now, e.g. as the healer they're for reaches the cannon. */
   readonly cue: () => boolean;
+  /** Returns whether to hold the red outside the scroller's stall, e.g. while a teammate rezones an rp. */
+  readonly hold?: () => boolean;
 }
 
 /**
@@ -79,8 +81,14 @@ export function redShotDue(p: PlayerApi, launcher: Tile, plan: RedPlan): boolean
     return false;
   }
   // every red is free during the stall or once the healer they're saved for is dead
+  if (clickLandsInStall(p)) {
+    return true;
+  }
+  if (plan.hold?.() === true) {
+    return false;
+  }
   const savedForDead = p.game.healersOut >= plan.savedFor && livingHealer(p, plan.savedFor) === undefined;
-  if (clickLandsInStall(p) || savedForDead || (loaded > plan.saved && plan.spareAt.includes(target.id))) {
+  if (savedForDead || (loaded > plan.saved && plan.spareAt.includes(target.id))) {
     return true;
   }
   // A saved red goes on its cue, and only if it hits the healer it's saved for or splashes it as it lands. A red on

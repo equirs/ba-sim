@@ -11,7 +11,11 @@ import {
   seenMoves,
   wentWestAndSouth,
   wentWestTwice,
+  holdsForRezonedRp,
+  redTargets,
+  toEastLauncher,
   type RedPlan,
+  type RedTargets,
 } from "ba-sim/strats";
 import {
   EAST_LAUNCHER,
@@ -144,6 +148,7 @@ function* stepOffForTheMultikill(d: DefenderApi): ScriptSteps {
     // leaving for the launcher steps off the food too, and lures the 36s healer there
     yield* d.send(d.clicks.walk(BY_EGG_LAUNCHER));
     d.note("went to the egg launcher");
+    yield* toEastLauncher(d, redPlan(d));
     yield* atTheLauncher(d);
   } else {
     yield* d.send(d.clicks.walk(EAST_OF_TRAP));
@@ -203,6 +208,7 @@ function* fakeMultiToLauncher(d: DefenderApi): ScriptSteps {
   yield* d.dropOnArrival(FAKE_MULTI_FOOD);
   yield* d.send(d.clicks.walk(BY_EGG_LAUNCHER));
   d.note("fake multi, then the egg launcher");
+  yield* toEastLauncher(d, redPlan(d));
   yield* atTheLauncher(d);
   yield* killLeftoverRunners(d);
 }
@@ -226,13 +232,15 @@ function heardFiftyOne(p: DefenderApi): boolean {
   return heardChat(p, "51p");
 }
 
-function redPlan(d: DefenderApi): RedPlan {
-  return {
+// a shooter on the stand also holds for a teammate rezoning an rp
+function redPlan(d: DefenderApi, seen?: RedTargets): RedPlan {
+  const plan = {
     savedFor: THIRTY_SIX_SECOND,
     saved: heardFiftyOne(d) ? 1 : 2,
     spareAt: [3, 4],
     cue: () => nearsEastCannonWall(d, THIRTY_SIX_SECOND),
   };
+  return seen === undefined ? plan : { ...plan, hold: () => holdsForRezonedRp(d, plan, seen) };
 }
 
 function healersLeft(d: DefenderApi): boolean {
@@ -242,11 +250,12 @@ function healersLeft(d: DefenderApi): boolean {
 // Shoots reds from the launcher while the runners die on the stack. A crash that empties the trap sends the defender back
 // to it, and other leftovers wait for the reds.
 function* atTheLauncher(d: DefenderApi): ScriptSteps {
+  const seen = redTargets();
   while (d.game.eggsLoaded("red") > 0 && healersLeft(d)) {
     if (d.game.runnersLeft > 0 && d.game.traps.east.charges === 0) {
       yield* killLeftoverRunners(d);
     } else {
-      yield* redStep(d, EAST_LAUNCHER, redPlan(d));
+      yield* redStep(d, EAST_LAUNCHER, redPlan(d, seen));
     }
   }
 }
