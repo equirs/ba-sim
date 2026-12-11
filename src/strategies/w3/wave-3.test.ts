@@ -51,4 +51,18 @@ describe("eggless wave 3", () => {
     expect(result.failures).toEqual([]);
     expect(result.waveEndTick).toBe(waveTick(46.8));
   });
+
+  // the healer used to stand on the 12s runner's corner tile as it set off for the trap food, which cost the wave 6s
+  it("keeps the healer off the 12s runner's way on e e", () => {
+    const result = play({ ...options, seed: 1797004952400 }, ["e", "e"]);
+    expect(result.failures).toEqual([]);
+    expect(result.waveEndTick).toBe(waveTick(46.8));
+  });
+
+  // the 12s healer went to the defender instead of the healer's catch tile and missed half its foods
+  it("feeds the 12s healer on its way to the defender", () => {
+    const result = play({ ...options, seed: 1797006226610 }, ["e", "e", "e", "e"]);
+    expect(result.failures).toEqual([]);
+    expect(result.waveEndTick).toBe(waveTick(46.8));
+  });
 });
