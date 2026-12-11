@@ -16,6 +16,7 @@ import {
   walkOffRunnerPaths,
   type Deadline,
   type RunnerGuard,
+  eachTick,
 } from "ba-sim/strats";
 import { HEALER_DISPENSER, RUNNER_SPAWN } from "ba-sim/tiles";
 
@@ -78,35 +79,7 @@ export default healerScript({
     if (ticksToSpawn > 0 && team) {
       yield* walkOffRunnerPaths(h, BY_HEALER_SPAWN, ticksToSpawn, guard);
     }
-    // what each healer still needs by what it ate, since a feed under way when one stops can land a tick later
-    const due = (id: number) => {
-      const healer = h.game.healer(id);
-      if (healer === undefined) {
-        // one not out yet needs all its food, and one gone needs none
-        return id > h.game.healersOut ? FIRST_CALL[id - 1]! : 0;
-      }
-      return healer.dying ? 0 : Math.max(0, FIRST_CALL[id - 1]! - healer.foodsEaten);
-    };
-    const feedLeft = (id: number, deadline: Deadline) => feed(id, due(id), deadline);
-    yield* feedLeft(3, TO_SPAWN);
-    yield* feedLeft(2, TO_SPAWN);
-    yield* h.waitUntilTime(TO_SPAWN);
-    // the last feeds leave time to run back beside the healer spawn for the 30s
-    const lastFeed = () => THIRTY_SECOND_SPAWN - TICK * (Math.ceil(chebyshev(h.me.position, BY_HEALER_SPAWN) / 2) + 1);
-    yield* feedLeft(3, lastFeed);
-    yield* feedLeft(2, lastFeed);
-    // an 18s poisoned late gets the food kept for the shield, so it dies by 42.0, and then there's no "sh" (user)
-    const lateEighteen = () => outlivesWaveEnd(h, EIGHTEEN_SECOND, firstCall);
-    const usedSpare = lateEighteen();
-    while (lateEighteen() && h.me.count(firstCall) > due(2) && h.time < lastFeed() - TICK / 2) {
-      yield* feed(EIGHTEEN_SECOND, 1, lastFeed);
-    }
-    // The shield isn't needed for 42.0, so without a spare food or the time for it there's no "sh" and the main keeps
-    // fighting (user). The main reads it at 30.0.
-    const shielding = !usedSpare && h.me.count(firstCall) - due(2) - due(3) > 0 && inTimeForShield(h);
-    if (shielding) {
-      h.chat("sh");
-    }
+    const shielding = yield* feedRestOfFirstCall(h, firstCall, feed);
     yield* walkOffRunnerPaths(h, BY_HEALER_SPAWN, undefined, guard);
     yield* h.waitUntilTime(THIRTY_SECOND_SPAWN);
     yield* h.waitUntil(() => h.game.healer(THIRTY_SECOND) !== undefined, Infinity);
@@ -118,6 +91,60 @@ export default healerScript({
     }
   },
 });
+
+// Feeds the 12s and 18s the rest of the first call by spawn deadlines, and returns whether the player called "sh"
+function* feedRestOfFirstCall(
+  h: HealerApi,
+  firstCall: PoisonFood,
+  feed: (healerId: number, foods?: number, deadline?: Deadline) => ScriptSteps<unknown>,
+): ScriptSteps<boolean> {
+  // what each healer still needs by what it ate, since a feed under way when one stops can land a tick later
+  const due = (id: number) => {
+    const healer = h.game.healer(id);
+    if (healer === undefined) {
+      // one not out yet needs all its food, and one gone needs none
+      return id > h.game.healersOut ? FIRST_CALL[id - 1]! : 0;
+    }
+    return healer.dying ? 0 : Math.max(0, FIRST_CALL[id - 1]! - healer.foodsEaten);
+  };
+  const feedLeft = (id: number, deadline: Deadline) => feed(id, due(id), deadline);
+  // The shield isn't needed for 42.0, so without a spare food or the time for it there's no "sh" and the main keeps
+  // fighting (user). The main reads it at 30.0, and the healer calls it once the first three healers have all their
+  // first call foods (user).
+  // an 18s poisoned late gets the food kept for the shield, so it dies by 42.0, and then there's no "sh" (user)
+  const lateEighteen = () => outlivesWaveEnd(h, EIGHTEEN_SECOND, firstCall);
+  const spare = () => h.me.count(firstCall) - due(1) - due(2) - due(3);
+  let [shielding, usedSpare] = [false, false];
+  const callShield = () => {
+    if (
+      !shielding &&
+      !usedSpare &&
+      FIRST_CALL.every((_, i) => due(i + 1) === 0) &&
+      !lateEighteen() &&
+      spare() > 0 &&
+      inTimeForShield(h)
+    ) {
+      shielding = true;
+      h.chat("sh");
+    }
+  };
+  // the last feeds leave time to run back beside the healer spawn for the 30s
+  const lastFeed = () => THIRTY_SECOND_SPAWN - TICK * (Math.ceil(chebyshev(h.me.position, BY_HEALER_SPAWN) / 2) + 1);
+  const feedFirstCall = function* (): ScriptSteps {
+    yield* feedLeft(3, TO_SPAWN);
+    yield* feedLeft(2, TO_SPAWN);
+    yield* h.waitUntilTime(TO_SPAWN);
+    yield* feedLeft(3, lastFeed);
+    yield* feedLeft(2, lastFeed);
+    usedSpare = lateEighteen();
+    while (lateEighteen() && h.me.count(firstCall) > due(2) && h.time < lastFeed() - TICK / 2) {
+      yield* feed(EIGHTEEN_SECOND, 1, lastFeed);
+    }
+  };
+  yield* eachTick(callShield, feedFirstCall());
+  callShield();
+  return shielding;
+}
 
 // Feeds the 30s the first call's food with the shield on, and both other foods on the next two ticks: a guess's result
 // shows only after the next click, so a wrong one is followed by the other at once (user). The rest follow what the

@@ -72,6 +72,8 @@ export interface TeammateView {
   readonly poisoned: boolean;
   /** Whether combat refuses the player's skillcape emote or other peaceful stall sent now, as `me.inCombat`. */
   readonly inCombat: boolean;
+  /** The tick the player last cast alchemy, which teammates see by its animation. */
+  readonly alchedOn: number | null;
 }
 
 /**

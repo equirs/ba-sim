@@ -69,6 +69,15 @@ describe("standard wave 4", () => {
     30_000,
   );
 
+  it("calls sh once the first three healers have all their first call foods", () => {
+    let calledOn: number | null = null;
+    play({ ...options, seed: 1 }, [], (game) => {
+      const sh = game.messages.find(({ channel, text }) => channel === "friends" && text.toLowerCase() === "sh");
+      calledOn ??= sh?.tick ?? null;
+    });
+    expect(calledOn).toBe(waveTick(22.8));
+  });
+
   // a bumped east first runner delays the last spawn past the 36.0 multikill, so the defender holds the trap food
   it("ends at 48.0 on seed 104 with the last runner late", () => {
     const result = play({ ...options, seed: 104 }, []);

@@ -272,6 +272,7 @@ function viewTeammate(game: Game, { slot, role, name, player }: TeamMember): Tea
     hitpoints: player.health.hitpoints,
     poisoned: player.health.poison.active,
     inCombat: inCombat(game, player),
+    alchedOn: player.alchedOn,
   };
 }
 

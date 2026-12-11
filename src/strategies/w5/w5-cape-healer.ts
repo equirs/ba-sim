@@ -3,6 +3,7 @@ import {
   eachTick,
   followsMe,
   lastHealerDeath,
+  lastTypedTime,
   playCode,
   poisonTracker,
   stockFirstCall,
@@ -25,6 +26,8 @@ const CAPE_END = 39.0;
 const TWELVE_SECOND = 2;
 const FORTY_FIVE_END = 45.0;
 const EASY_END = 48.0;
+// the 2a's call for a last runner blocked or gone east, which the main forces the check to with Nuff's certificate
+const BLOCKED_END = 46.2;
 // the latest times to leave for the 24s and 30s spawns, whose first foods keep their spawns' poison timers
 const TO_TWENTY_FOUR = 23.4;
 const TO_THIRTY = 29.4;
@@ -98,11 +101,28 @@ function twelveOnMe(h: HealerApi): boolean {
   return twelve !== undefined && followsMe(h, twelve);
 }
 
-// The wave end the healers allow, typed once the cape ends, so the main can force a check past 45.0 (user)
+// The wave end the healers allow, typed so the main can force a check past 45.0 (user)
 function callWaveEnd(h: HealerApi, play: CodePlay, steps: readonly CodeStep[]): void {
   if (h.game.healersOut === h.game.healersTotal) {
     h.chat(typedTime(lastHealerDeath(h, play, steps)));
   }
+}
+
+// The 45 code's end, typed once the player's food is used up, or when the cape ends. Healers dying by the 2a's "46.2"
+// need no call, since the main already forces that check (user).
+function callFortyFiveEnd(h: HealerApi, play: CodePlay): (force?: boolean) => void {
+  let called = false;
+  return (force = false) => {
+    const outOfFood = !h.me.inventory.some((item) => item?.startsWith("poisoned-"));
+    if (called || !(force || outOfFood) || h.game.healersOut < h.game.healersTotal) {
+      return;
+    }
+    called = true;
+    const end = lastHealerDeath(h, play, []);
+    if (lastTypedTime(h, "attacker") !== BLOCKED_END || end > waveTick(BLOCKED_END)) {
+      h.chat(typedTime(end));
+    }
+  };
 }
 
 // takes 30 of the first call's food after alching the horn, which fills the inventory with 28
@@ -119,9 +139,10 @@ function* playFortyFive(h: HealerApi, play: CodePlay): ScriptSteps {
   if (swap) {
     h.note("the 12s is on the healer, so the 6s gets its foods");
   }
-  yield* playCode(h, play, swap ? SWAP : NO_SWAP);
-  yield* h.waitUntilTime(CAPE_END);
-  callWaveEnd(h, play, []);
+  const callEnd = callFortyFiveEnd(h, play);
+  yield* eachTick(callEnd, playCode(h, play, swap ? SWAP : NO_SWAP));
+  yield* eachTick(callEnd, h.waitUntilTime(CAPE_END));
+  callEnd(true);
 }
 
 function* playFortyEight(h: HealerApi, play: CodePlay): ScriptSteps {
@@ -136,7 +157,7 @@ function* playFortyEight(h: HealerApi, play: CodePlay): ScriptSteps {
  * Plays the healer's half of the wave 5 cape, where the main's herblore cape holds the first call until 39.0. The 45
  * code feeds 3-7-4-6-8 of the first call, or swaps the 6s's and 12s's foods to 8-2-4-6-8 when the 12s is on the healer.
  * The 48 code is easier: 2-7-3-3-7, then 2 of the second call on the 24s. Foods a healer misses come at the next catch-up.
- * Types the healers' end time in friends chat once the cape ends.
+ * Types the healers' end time in friends chat once the cape ends, or for the 45 code once the player's food is used up.
  */
 export default healerScript({
   id: "w5-cape-healer",
