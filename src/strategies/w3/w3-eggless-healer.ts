@@ -1,4 +1,4 @@
-import { healerScript, sameTile, tile, waveTick, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, healerScript, sameTile, tile, waveTick, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   deathAfter,
   feedAroundRunners,
@@ -30,9 +30,8 @@ const SECOND_CALL = [0, 0, 3];
 const UNTIL_DEAD = 99;
 // runners standing out of the trap food's sight set off for it, e.g. an east 12s runner stuck by the cave wall
 const GUARD: RunnerGuard = { wary: true };
-// The 12s healer's pin can bump the first runner (user). The 12s healer often walks along the 12s runner's way to the
-// trap food, so a tile counts only for the tick the runner would step onto it
-const TWELVES_GUARD: RunnerGuard = { timed: true, anyReaim: true, ignore: ({ id }) => id === 1 };
+// how far from the catch tile the 12s healer's pin can bump the first runner (user)
+const PIN_REACH = 2;
 
 /**
  * Feeds 1-6-1 (1-6-2 on tofu or worms), then 0-0-3 (0-0-2) after the call change. Waits to catch the 12s healer after
@@ -64,7 +63,7 @@ export default healerScript({
     yield* feed(1, FIRST_CALL[0]!);
     yield* walkToCatchTwelve(h);
     yield* h.waitUntilTime(12.0);
-    yield* feed(2, FIRST_CALL[1]!, TWELVES_GUARD);
+    yield* feed(2, FIRST_CALL[1]!, twelvesGuard(h));
     yield* walkOffRunnerPaths(h, BY_CAVE, undefined, GUARD);
     const thirdFed = yield* feed(3, FIRST_CALL[2]! + spare);
     const secondCall = [...SECOND_CALL];
@@ -88,6 +87,13 @@ export default healerScript({
   },
 });
 
+// The 12s healer often walks along the 12s runner's way to the trap food, so a tile counts only for the tick the runner
+// would step onto it. The pin by the catch tile can bump the first runner (user).
+function twelvesGuard(h: HealerApi): RunnerGuard {
+  const pinning = () => chebyshev(h.me.position, CATCH_TWELVE) <= PIN_REACH;
+  return { timed: true, anyReaim: true, ignore: ({ id }) => id === 1 && pinning() };
+}
+
 // the 12s healer lured onto the defender won't come by, so the healer stops on the way to feed it at once (user)
 function* walkToCatchTwelve(h: HealerApi): ScriptSteps {
   const onDefender = () => {
@@ -95,7 +101,7 @@ function* walkToCatchTwelve(h: HealerApi): ScriptSteps {
     return twelve !== undefined && luredOntoRole(h, twelve, "defender");
   };
   for (let ticks = 0; ticks < CATCH_WALK_LIMIT && !sameTile(h.me.position, CATCH_TWELVE) && !onDefender(); ticks++) {
-    yield* stepOffRunnerPaths(h, CATCH_TWELVE, TWELVES_GUARD);
+    yield* stepOffRunnerPaths(h, CATCH_TWELVE, twelvesGuard(h));
   }
 }
 

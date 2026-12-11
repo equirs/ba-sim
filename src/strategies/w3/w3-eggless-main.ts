@@ -2,6 +2,7 @@ import { teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim
 import {
   clawsBefore,
   fightCombatNpcs,
+  heardChat,
   holdWaveEndCheck,
   runUpWest,
   seenMoves,
@@ -50,9 +51,9 @@ function lastFighterDead(m: PlayerApi): () => boolean {
 /**
  * Takes arrows, moves up to bow fighters, and helps kill rangers until the 18s spawn. Claw specs the 24s and 30s
  * fighters, with the claws on ahead of each. Shrinks at 17.4 when the first two runners went south, to force early
- * reserve runners, and stalls a tick at 29.4 with the mind shield when both went east. Never shrinks at 30.0. Once the
- * 30s fighter dies, moves in to render the healers and runners, and holds the wave end check with forcing items until
- * the last death.
+ * reserve runners, and stalls a tick at 29.4 with the mind shield when both went east, unless the defender fixed it.
+ * Never shrinks at 30.0. Once the 30s fighter dies, moves in to render the healers and runners, and holds the wave end
+ * check with forcing items until the last death.
  */
 export default teammateScript({
   id: "w3-eggless-main",
@@ -78,7 +79,8 @@ export default teammateScript({
       yield* m.stall("shrink");
     }
     yield* fightCombatNpcs(m, { ...fighters, done: () => m.time >= MIND_SHIELD_AT });
-    if (firstTwoGo(m, "east") && m.me.canStall("mind-shield")) {
+    // the defender's "e e fixed" gets the reserves out on time without the stall (user)
+    if (firstTwoGo(m, "east") && !heardChat(m, "e e fixed") && m.me.canStall("mind-shield")) {
       yield* m.stall("mind-shield");
     }
     yield* fightCombatNpcs(m, { ...fighters, done: lastFighterDead(m) });

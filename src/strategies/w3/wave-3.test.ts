@@ -73,4 +73,12 @@ describe("eggless wave 3", () => {
     expect(result.failures).toEqual([]);
     expect(result.waveEndTick).toBe(waveTick(46.8));
   });
+
+  // the user's recording of the defender's fix, where the reserves spawn on time without the main's mind shield
+  it("ends at 46.2 on e e e e when the defender fixes e e", () => {
+    const fixed = { ...presetWave(preset("Eggless", 3), { params: { defender: { fixEE: true } } }), depth: 1 };
+    const result = play({ ...fixed, maxTicks: 120, attackersPotted: true, seed: 1797013919208 }, ["e", "e", "e", "e"]);
+    expect(result.failures).toEqual([]);
+    expect(result.waveEndTick).toBe(waveTick(46.2));
+  });
 });

@@ -1,4 +1,12 @@
-import { defenderScript, tile, waveSeconds, type DefenderApi, type Direction, type ScriptSteps } from "ba-sim";
+import {
+  defenderScript,
+  sameTile,
+  tile,
+  waveSeconds,
+  type DefenderApi,
+  type Direction,
+  type ScriptSteps,
+} from "ba-sim";
 import {
   EAST_LOGS,
   EAST_TRAP,
@@ -30,6 +38,14 @@ const STEP_OFF = tile(EAST_TRAP.x, EAST_TRAP.y - 2);
 // early, and the mind shield on e e makes it a tick late (user)
 const STEP_OFF_AFTER_SPAWN = 12.0;
 
+// The user's "e e" fix. An east 6s runner gets food on the reverse trail before it targets, and food north-west of the
+// trap in case it gets bumped. An east 12s runner gets food west of the trap. Reserves then spawn on time.
+const FIXED_MAINSTACK_FOOD = 2;
+// 3 north of the cannon (user)
+const REVERSE_TRAIL = tile(40, 38);
+const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
+const FIXED_TO_TRAP = 23.4;
+
 // a blocked west counts as east
 const east = (direction: Direction | null) => direction !== null && direction !== "south";
 
@@ -37,14 +53,16 @@ const east = (direction: Direction | null) => direction !== null && direction !=
  * Wave 3 without egg strats. Trap food that both first runners reach unblocked, then Henke's mainstack. Bumps an east or
  * blocked west 6s runner, takes logs and returns to the trap off the runners' paths. Calls "e e" when both first
  * runners went east. Repairs once two runners die. An east 3rd runner gets 1 food south-west of the trap, and an east
- * 4th too is multikilled from it.
+ * 4th too is multikilled from it. "Fix e e" leads an east first runner to the trap instead of bumping it, and calls
+ * "e e fixed" so the main doesn't stall the reserves.
  */
 export default defenderScript({
   id: "w3-eggless-def",
   name: "W3 Eggless def",
   role: "defender",
   waves: [3],
-  *run(d) {
+  params: { fixEE: { kind: "toggle", label: "Fix e e", default: false } },
+  *run(d, { fixEE }) {
     d.keepCalling();
     yield* d.stock();
     yield* d.startWalking(NORTH_WEST_OF_TRAP);
@@ -52,18 +70,19 @@ export default defenderScript({
     yield* d.dropOnArrival(TRAP_FOOD, HENKE_MAINSTACK);
     yield* d.waitUntil(() => d.me.position.x <= HENKE_TRAIL.x);
     yield* d.drop(1, d.badFood);
-    yield* d.dropOnArrival(MAINSTACK_FOOD);
     const first = yield* d.firstMovementOf(1);
-    yield* d.waitUntilTime(LEAVE_MAINSTACK);
-    yield* d.send(d.clicks.walk(first === "east" ? BUMP_EAST : first === "west" ? BUMP_WEST : SOUTH_OF_MAINSTACK));
-    yield* d.waitUntilTime(TO_LOGS);
+    const fixes = fixEE && east(first);
+    yield* fixes ? leadFirstRunner(d) : bumpFirstRunner(d, first);
     yield* d.take(EAST_LOGS, "logs");
     const second = yield* d.firstMovementOf(2);
     if (east(first) && east(second)) {
-      // the main's cue for the mind shield (user)
-      d.chat("e e");
+      // the main's cue for the mind shield, or to skip it (user)
+      d.chat(fixes ? "e e fixed" : "e e");
     }
-    yield* backToTrap(d, second);
+    if (fixes) {
+      yield* pickUpReverseTrailFood(d);
+    }
+    yield* fixes && east(second) ? backAfterFix(d) : backToTrap(d, second);
     // a repair before two runners die would be used up by them (user)
     yield* d.waitUntil(() => runnersDown(d) >= 2, Infinity);
     yield* d.repair("east");
@@ -72,6 +91,46 @@ export default defenderScript({
     }
   },
 });
+
+function* bumpFirstRunner(d: DefenderApi, first: Direction | null): ScriptSteps {
+  yield* d.dropOnArrival(MAINSTACK_FOOD);
+  yield* d.waitUntilTime(LEAVE_MAINSTACK);
+  yield* d.send(d.clicks.walk(first === "east" ? BUMP_EAST : first === "west" ? BUMP_WEST : SOUTH_OF_MAINSTACK));
+  yield* d.waitUntilTime(TO_LOGS);
+}
+
+function* leadFirstRunner(d: DefenderApi): ScriptSteps {
+  yield* d.dropOnArrival(FIXED_MAINSTACK_FOOD, REVERSE_TRAIL);
+  yield* d.dropOnArrival(1);
+  // a runner targets the newest food it sees in a zone, so the food north-west of the trap waits for its search
+  yield* d.waitUntil(() => d.game.runner(1)?.target !== null, Infinity);
+  yield* d.startWalking(NORTH_WEST_OF_TRAP);
+  yield* d.dropOnArrival(1);
+  if (east(yield* d.firstMovementOf(2))) {
+    yield* d.startWalking(WEST_OF_TRAP);
+    yield* d.dropOnArrival(1);
+  }
+}
+
+// a bumped first runner retargets the trap food and leaves the reverse trail food for later runners (user)
+function* pickUpReverseTrailFood(d: DefenderApi): ScriptSteps {
+  const targetsIt = () => {
+    const target = d.game.runner(1)?.target;
+    return target !== undefined && target !== null && sameTile(target.tile, REVERSE_TRAIL);
+  };
+  yield* d.waitUntil(() => !targetsIt(), Infinity);
+  const food = d.game.groundAt(REVERSE_TRAIL).find(({ kind }) => kind === d.heard);
+  if (food !== undefined) {
+    yield* d.take(REVERSE_TRAIL, food.kind);
+  }
+}
+
+// north of the cannon, off the way of a 12s runner going for the food west of the trap
+function* backAfterFix(d: DefenderApi): ScriptSteps {
+  yield* d.startWalking(NORTH_OF_CANNON);
+  yield* d.waitUntilTime(FIXED_TO_TRAP);
+  yield* d.walkTo(NORTH_OF_TRAP);
+}
 
 // the runners that died or are dying, which the trap counts a tick or two later
 function runnersDown(d: DefenderApi): number {
