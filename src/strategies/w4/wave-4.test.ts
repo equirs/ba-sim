@@ -6,7 +6,8 @@ import { play, sweep, type SweepResult } from "../../sim/scripting/sweep";
 import { tile } from "../../sim/tile";
 import { presetWave } from "../../sim/scripting/preset";
 import { preset } from "../catalog";
-import soloWaveFour, { henkeSetUp, RECOVERY_FOOD, recoverWestRunner } from "./w4-standard-def";
+import { RECOVERY_FOOD, recoverWestRunner } from "../../sim/scripting/module/strats/defender/west-runners";
+import soloWaveFour, { henkeSetUp } from "./w4-standard-def";
 
 function seconds(tick: number | null | undefined): number {
   return tick === null || tick === undefined ? Infinity : waveSeconds(tick);

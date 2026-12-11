@@ -38,6 +38,7 @@ export * from "./strats/cannon/stray-runner";
 export * from "./strats/healer/healer-search";
 export * from "./strats/penance/runner-moves";
 export * from "./strats/defender/trap-crash";
+export * from "./strats/defender/west-runners";
 export * from "./strats/healer/restocking";
 export * from "./strats/attacker/fighting";
 export * from "./strats/attacker/fight-loop";

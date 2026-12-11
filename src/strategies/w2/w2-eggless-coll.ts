@@ -3,15 +3,20 @@ import { WEST_OF_RUNNER_SPAWN, WEST_MOVEMENT_END, RUN_UP_WEST_START } from "ba-s
 
 /**
  * Wave 2/3 collector with no early egg strats.
- * Blocks first west runner for 1 tile, blocks remaining west runners from spawn.
+ * Blocks first west runner for 1 tile, blocks remaining west runners from spawn. Idle, it only calls from the spawn, so
+ * the defender handles west runners itself.
  */
 export default teammateScript({
   id: "w2-eggless-coll",
   name: "W2-3 Eggless coll",
   role: "collector",
   waves: [2, 3],
-  *run(d) {
+  params: { idle: { kind: "toggle", label: "Idle", default: false } },
+  *run(d, { idle }) {
     d.keepCalling();
+    if (idle) {
+      return;
+    }
     yield* d.send(d.clicks.walk(RUN_UP_WEST_START));
     yield* d.waitUntilTime(3.0);
     yield* d.send(d.clicks.walk(tile(25, 46)));

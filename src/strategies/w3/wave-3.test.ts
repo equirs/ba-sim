@@ -81,4 +81,18 @@ describe("eggless wave 3", () => {
     expect(result.failures).toEqual([]);
     expect(result.waveEndTick).toBe(waveTick(46.2));
   });
+
+  // the user's recordings of the solo defender with an idle collector, where the main doesn't stall the reserves. A west
+  // 24s runner takes the way back around it.
+  const solo = { ...presetWave(preset("Eggless", 3), { params: { collector: { idle: true } } }), depth: 1 };
+  it.each([
+    [1797017938194, "s s s e"],
+    [1797019230117, "s s w w"],
+    // the healer heads out south-east to the 24s healer, around the 24s runner on its way to the food at (41,38)
+    [9, "e s e e"],
+  ])("ends at 46.2 on seed %i with %s runners and an idle collector", (seed, moves) => {
+    const result = play({ ...solo, maxTicks: 120, attackersPotted: true, seed }, moves.split(" "));
+    expect(result.failures).toEqual([]);
+    expect(result.waveEndTick).toBe(waveTick(46.2));
+  });
 });

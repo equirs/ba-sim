@@ -7,6 +7,7 @@ import {
   type Direction,
   type ScriptSteps,
 } from "ba-sim";
+import { collectorBlocksWest } from "ba-sim/strats";
 import {
   EAST_LOGS,
   EAST_TRAP,
@@ -15,6 +16,7 @@ import {
   NORTH_OF_TRAP,
   NORTH_WEST_OF_TRAP,
   SOUTH_WEST_OF_TRAP,
+  WEST_OF_RUNNER_SPAWN,
 } from "ba-sim/tiles";
 
 // from the user's recordings (s s e e and e e e e)
@@ -46,6 +48,34 @@ const REVERSE_TRAIL = tile(40, 38);
 const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 const FIXED_TO_TRAP = 23.4;
 
+// The user's solo method for an idle collector, from their recording, which gets the runners of any perm on time. It
+// drops no trap food on the way down, and the main doesn't stall the reserves.
+const SOLO_DECISION = 6.0;
+const SOLO_BAD_FOOD = tile(39, 40);
+const SOLO_GOOD_FOOD = tile(41, 38);
+const NORTH_OF_TRAP_FOOD = tile(NORTH_WEST_OF_TRAP.x, NORTH_WEST_OF_TRAP.y + 1);
+// the trap food drops, one tile a tick on a ctrl-click walk, then 1 more with bad food south-west of the trap
+const SOLO_TRAP_FOOD = [
+  { at: NORTH_WEST_OF_TRAP, count: 3 },
+  { at: WEST_OF_TRAP, count: 2 },
+];
+// the defender stands on the bad food until here, so a runner heading for it can't eat it (user)
+const OFF_BAD_FOOD = 18.0;
+// bumps an unblocked west 12s runner (user)
+const WEST_BUMP = tile(33, 46);
+const TO_LOGS_SIDE = 19.8;
+const TO_SOLO_LOGS = 20.4;
+const BY_THE_CAVE = tile(39, 46);
+const TO_CAVE = 22.2;
+const TO_FIRST_BLOCK = 25.2;
+// the 24s and 30s runners are blocked from the west side on these ticks (user)
+const RESERVE_BLOCKS = [26.4, 32.4];
+// back to the trap around a west 24s runner, which a straight walk would bump (user)
+const AROUND_WEST_RESERVE = tile(43, 39);
+const AROUND_UNTIL = 34.8;
+const SOLO_REPAIR = 36.0;
+const TO_LAST_FOOD = 39.6;
+
 // a blocked west counts as east
 const east = (direction: Direction | null) => direction !== null && direction !== "south";
 
@@ -66,6 +96,11 @@ export default defenderScript({
     d.keepCalling();
     yield* d.stock();
     yield* d.startWalking(NORTH_WEST_OF_TRAP);
+    yield* d.waitUntilTime(SOLO_DECISION);
+    if (!collectorBlocksWest(d)) {
+      yield* solo(d);
+      return;
+    }
     // standing on the mainstack early can block a south first runner for a tick, which does no harm (user)
     yield* d.dropOnArrival(TRAP_FOOD, HENKE_MAINSTACK);
     yield* d.waitUntil(() => d.me.position.x <= HENKE_TRAIL.x);
@@ -91,6 +126,53 @@ export default defenderScript({
     }
   },
 });
+
+function* solo(d: DefenderApi): ScriptSteps {
+  yield* d.walkTo(HENKE_MAINSTACK);
+  // a step off at a walk lands the bad food on the mainstack (user)
+  yield* d.send(d.clicks.ctrl(d.clicks.walk(SOUTH_WEST_OF_TRAP)), ...d.clicks.drop(d.badFood));
+  yield* d.send(d.clicks.walk(NORTH_WEST_OF_TRAP));
+  yield* d.waitUntilOn(SOLO_BAD_FOOD);
+  yield* d.send(...d.clicks.drop(d.badFood));
+  yield* d.waitUntilOn(SOLO_GOOD_FOOD);
+  yield* d.send(...d.clicks.drop(yield* d.hearCall()), d.clicks.walk(NORTH_OF_TRAP_FOOD));
+  yield* d.waitUntilOn(NORTH_OF_TRAP_FOOD);
+  yield* d.send(d.clicks.ctrl(d.clicks.walk(SOUTH_WEST_OF_TRAP)));
+  for (const { at, count } of SOLO_TRAP_FOOD) {
+    yield* d.waitUntilOn(at);
+    yield* d.send(...d.clicks.drop(yield* d.hearCall(), count));
+  }
+  yield* d.waitUntilOn(SOUTH_WEST_OF_TRAP);
+  const food = yield* d.hearCall();
+  yield* d.send(...d.clicks.drop(d.badFood), ...d.clicks.drop(food), d.clicks.walk(SOLO_BAD_FOOD));
+  yield* d.waitUntilTime(OFF_BAD_FOOD);
+  yield* d.send(d.clicks.walk(WEST_BUMP));
+  yield* d.waitUntilTime(TO_LOGS_SIDE);
+  yield* d.send(d.clicks.walk(tile(WEST_BUMP.x, WEST_BUMP.y - 1)));
+  yield* d.waitUntilTime(TO_SOLO_LOGS);
+  yield* d.take(EAST_LOGS, "logs");
+  yield* d.waitUntilTime(TO_CAVE);
+  yield* d.send(d.clicks.walk(BY_THE_CAVE));
+  yield* d.waitUntilTime(TO_FIRST_BLOCK);
+  yield* d.walkTo(WEST_OF_RUNNER_SPAWN);
+  yield* d.waitUntilTime(RESERVE_BLOCKS[0]!);
+  yield* d.walkTo(SOLO_GOOD_FOOD);
+  yield* d.send(...d.clicks.drop(yield* d.hearCall()), d.clicks.walk(WEST_OF_RUNNER_SPAWN));
+  yield* d.waitUntilOn(WEST_OF_RUNNER_SPAWN);
+  yield* d.waitUntilTime(RESERVE_BLOCKS[1]!);
+  if ((yield* d.firstMovementOf(3)) === "west") {
+    yield* d.send(d.clicks.walk(AROUND_WEST_RESERVE));
+    yield* d.waitUntilTime(AROUND_UNTIL);
+  }
+  yield* d.walkTo(NORTH_OF_TRAP);
+  yield* d.waitUntilTime(SOLO_REPAIR);
+  // a repair before two runners die would be used up by them (user)
+  yield* d.waitUntil(() => runnersDown(d) >= 2, Infinity);
+  yield* d.repair("east");
+  yield* d.waitUntilTime(TO_LAST_FOOD);
+  yield* d.walkTo(NORTH_WEST_OF_TRAP);
+  yield* d.send(...d.clicks.drop(yield* d.hearCall()), d.clicks.walk(EAST_TRAP));
+}
 
 function* bumpFirstRunner(d: DefenderApi, first: Direction | null): ScriptSteps {
   yield* d.dropOnArrival(MAINSTACK_FOOD);

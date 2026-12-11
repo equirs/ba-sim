@@ -1,10 +1,13 @@
 import { chebyshev, healerScript, sameTile, tile, waveTick, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
+  collectorBlocksWest,
   deathAfter,
   feedAroundRunners,
+  feedHeldByRunners,
   guessPoison,
   livingHealer,
   luredOntoRole,
+  stepAsideFromRunners,
   stepOffRunnerPaths,
   walkOffRunnerPaths,
   type RunnerGuard,
@@ -17,6 +20,11 @@ const SIXES_PATH = tile(43, 43);
 // collector. Elsewhere, the 12s still gets poisoned on time (user)
 const CATCH_TWELVE = tile(39, 46);
 const CATCH_WALK_LIMIT = 30;
+// With the solo defender, the 24s runner goes for food at (41,38) after the call change. The healer heads out south-east
+// to the 24s healer first, so it doesn't bump the runner into a hard crash there (user).
+const EAST_OF_RESERVE_WAY = tile(42, 44);
+const EAST_OF_RESERVE_WAY_LIMIT = 3;
+const TWENTY_FOUR = 3;
 // out of the runners' way by the healer cave
 const BY_CAVE = tile(40, 46);
 const CALL_CHANGE = 30.0;
@@ -71,6 +79,11 @@ export default healerScript({
     // the heard call blanks when the call changes. The food is a guess until the defender calls
     yield* h.waitUntil(() => h.heard !== firstCall, Infinity);
     const food = guessPoison(h, firstCall);
+    if (!collectorBlocksWest(h) && h.me.position.x < EAST_OF_RESERVE_WAY.x) {
+      // leaves when the feed would, which waits for runners setting off past the player
+      yield* holdForRunners(h, () => feedHeldByRunners(h, TWENTY_FOUR, food(), GUARD));
+      yield* walkOffRunnerPaths(h, EAST_OF_RESERVE_WAY, EAST_OF_RESERVE_WAY_LIMIT, GUARD);
+    }
     for (const [i, foods] of secondCall.entries()) {
       // a healer that spawned at the call change missed its first call food, so it's fed until it dies
       const late = (h.game.healers.find(({ id }) => id === i + 1)?.spawnedOn ?? 0) >= waveTick(CALL_CHANGE);
@@ -102,6 +115,14 @@ function* walkToCatchTwelve(h: HealerApi): ScriptSteps {
   };
   for (let ticks = 0; ticks < CATCH_WALK_LIMIT && !sameTile(h.me.position, CATCH_TWELVE) && !onDefender(); ticks++) {
     yield* stepOffRunnerPaths(h, CATCH_TWELVE, twelvesGuard(h));
+  }
+}
+
+// stands still while held, stepping aside from runners about to walk into the player, standing ones included
+function* holdForRunners(h: HealerApi, held: () => boolean): ScriptSteps {
+  while (held()) {
+    const aside = stepAsideFromRunners(h, [], GUARD);
+    yield* aside === null ? h.wait() : h.send(aside);
   }
 }
 

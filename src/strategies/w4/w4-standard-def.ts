@@ -1,5 +1,5 @@
-import { chebyshev, defenderScript, tile, type DefenderApi, type ScriptSteps, type Tile } from "ba-sim";
-import { holdTile, seenMoves } from "ba-sim/strats";
+import { defenderScript, tile, type DefenderApi, type ScriptSteps, type Tile } from "ba-sim";
+import { collectorBlocksWest, holdTile, RECOVERY_FOOD, recoverWestRunner, seenMoves } from "ba-sim/strats";
 import {
   DELAY_POST_MAINSTACK,
   EAST_OF_TRAP,
@@ -7,7 +7,6 @@ import {
   HENKE_MAINSTACK,
   HENKE_TRAIL,
   NORTH_WEST_OF_TRAP,
-  RUNNER_SPAWN,
   WEST_OF_RUNNER_SPAWN,
 } from "ba-sim/tiles";
 
@@ -26,8 +25,6 @@ const BESIDE_TRAP_FOOD = tile(NORTH_WEST_OF_TRAP.x - 1, NORTH_WEST_OF_TRAP.y);
 const TO_TRAP_FOOD = 15.6;
 const MULTIKILL = 36.0;
 const TEAM_MAINSTACK_FOOD = 4;
-// a collector this close to the runner spawn once the trap food is down blocks the west runners
-const COLLECTOR_BLOCKING = 15;
 // The collector waits on the delay tile, so the defender waits south of it, which still blocks (user). Sharing it gains
 // nothing, and either player leaving would phase the other and free the 12s healer.
 const SOUTH_OF_DELAY_TILE = tile(DELAY_POST_MAINSTACK.x, DELAY_POST_MAINSTACK.y - 1);
@@ -51,7 +48,7 @@ export default defenderScript({
   *run(d) {
     d.keepCalling();
     yield* trapFoodSetUp(d);
-    if (collectorBlocks(d)) {
+    if (collectorBlocksWest(d)) {
       yield* henkeMainstack(d, () => WEST_OF_WAIT, TEAM_MAINSTACK_FOOD);
       yield* withCollector(d);
     } else {
@@ -60,11 +57,6 @@ export default defenderScript({
     }
   },
 });
-
-function collectorBlocks(d: DefenderApi): boolean {
-  const [collector] = d.game.players("collector");
-  return collector !== undefined && chebyshev(collector.position, RUNNER_SPAWN) <= COLLECTOR_BLOCKING;
-}
 
 function* withCollector(d: DefenderApi): ScriptSteps {
   const sixesFed = () => (d.game.healer(1)?.foodsEaten ?? 0) >= SIXES_FOODS;
@@ -126,11 +118,6 @@ function* dropForNextRunners(d: DefenderApi, firstWentSouth: boolean): ScriptSte
   }
 }
 
-// the west runner recovery drops food east of the trail, then waits north-west of it
-export const RECOVERY_FOOD = tile(HENKE_TRAIL.x + 1, HENKE_TRAIL.y);
-const RECOVERY_WAIT = tile(RECOVERY_FOOD.x - 1, RECOVERY_FOOD.y + 1);
-// off the runners' ways, for stepping off and back when a teammate phases the defender (user)
-const BESIDE_RECOVERY_WAIT = tile(RECOVERY_WAIT.x, RECOVERY_WAIT.y + 1);
 const BESIDE_DELAY_TILE = tile(DELAY_POST_MAINSTACK.x - 1, DELAY_POST_MAINSTACK.y);
 const BESIDE_NORTH_FOOD = tile(NORTH_FOOD.x - 1, NORTH_FOOD.y);
 
@@ -160,16 +147,4 @@ function* henkeMainstack(d: DefenderApi, next: () => Tile | null, mainstack = DE
   yield* d.waitUntilOn(HENKE_TRAIL);
   yield* d.drop(1, d.badFood);
   yield* d.dropOnArrival(mainstack, next);
-}
-
-/**
- * Recovers an unblocked first west runner, which would otherwise die late: drops food for it east of the trail, then
- * steps north-west to bump it. The runner then eats that food and the trap food right after, dying around 24.0.
- */
-export function* recoverWestRunner(d: DefenderApi): ScriptSteps {
-  yield* d.startWalking(RECOVERY_FOOD);
-  yield* d.dropOnArrival(1, RECOVERY_WAIT);
-  d.note("recovery food landed");
-  // a phased defender lets the runner through, and it hard crashes (user)
-  yield* holdTile(d, RECOVERY_WAIT, BESIDE_RECOVERY_WAIT, () => d.time >= 16.8);
 }

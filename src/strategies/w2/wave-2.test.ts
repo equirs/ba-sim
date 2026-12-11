@@ -5,7 +5,7 @@ import { waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../sim/scripting/preset";
 import { FORCE_NOTE } from "../../sim/scripting/module/strats/healer/runner-heals";
 import { ScriptedGame, teamPlays } from "../../sim/scripting/scripted-game";
-import { sweep } from "../../sim/scripting/sweep";
+import { play, sweep } from "../../sim/scripting/sweep";
 import { preset } from "../catalog";
 
 describe("earlies wave 2", () => {
@@ -71,5 +71,16 @@ describe("eggless wave 2", () => {
   // seed 1's first runner goes south, which moves the later spawns
   it.each([1, 2, 3])("claw specs the 18s, 24s and 30s fighters and the 24s ranger on seed %i", (seed) => {
     expect(egglessSpecs(seed)).toEqual(["2a fighter 5", "2a ranger 4", "main fighter 3", "main fighter 4"]);
+  });
+
+  // the defender handles west runners itself: Henke's relure for the 6s, and a tick's block for the 12s and 24s
+  const idle = { ...presetWave(preset("Eggless", 2), { params: { collector: { idle: true } } }), depth: 1 };
+  it.each([
+    [1797015223499, "w w w", 40.2],
+    [1, "s w w", 37.8],
+  ])("ends on time with an idle collector on seed %i with %s runners", (seed, moves, end) => {
+    const result = play({ ...idle, maxTicks: 100, attackersPotted: true, seed }, moves.split(" "));
+    expect(result.failures).toEqual([]);
+    expect(result.waveEndTick).toBe(waveTick(end));
   });
 });

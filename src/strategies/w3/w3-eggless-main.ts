@@ -1,6 +1,7 @@
 import { teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim";
 import {
   clawsBefore,
+  collectorBlocksWest,
   fightCombatNpcs,
   heardChat,
   holdWaveEndCheck,
@@ -52,7 +53,7 @@ function lastFighterDead(m: PlayerApi): () => boolean {
  * Takes arrows, moves up to bow fighters, and helps kill rangers until the 18s spawn. Claw specs the 24s and 30s
  * fighters, with the claws on ahead of each. Shrinks at 17.4 when the first two runners went south, to force early
  * reserve runners, and stalls a tick at 29.4 with the mind shield when both went east, unless the defender fixed it.
- * Never shrinks at 30.0. Once the 30s fighter dies, moves in to render the healers and runners, and holds the wave end
+ * Neither stalls without the collector blocking west runners. Never shrinks at 30.0. Once the 30s fighter dies, moves in to render the healers and runners, and holds the wave end
  * check with forcing items until the last death.
  */
 export default teammateScript({
@@ -75,12 +76,14 @@ export default teammateScript({
       skip: (npc) => npc.kind === "ranger" && m.time >= RANGERS_LEFT_FROM,
     };
     yield* fightCombatNpcs(m, { ...fighters, done: () => m.time >= SHRINK_AT });
-    if (firstTwoGo(m, "south")) {
+    // the solo defender's blocks need the reserves on time (user)
+    const stalls = collectorBlocksWest(m);
+    if (stalls && firstTwoGo(m, "south")) {
       yield* m.stall("shrink");
     }
     yield* fightCombatNpcs(m, { ...fighters, done: () => m.time >= MIND_SHIELD_AT });
     // the defender's "e e fixed" gets the reserves out on time without the stall (user)
-    if (firstTwoGo(m, "east") && !heardChat(m, "e e fixed") && m.me.canStall("mind-shield")) {
+    if (stalls && firstTwoGo(m, "east") && !heardChat(m, "e e fixed") && m.me.canStall("mind-shield")) {
       yield* m.stall("mind-shield");
     }
     yield* fightCombatNpcs(m, { ...fighters, done: lastFighterDead(m) });
