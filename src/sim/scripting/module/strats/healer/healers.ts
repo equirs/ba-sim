@@ -191,13 +191,19 @@ function feedStepAroundRunners(h: HealerApi, healerId: number, feed: Command, gu
   if (!holds) {
     return h.send(feed);
   }
-  return wouldBlockRunner(h, [], guard) ? h.send(h.clicks.walk(h.me.position)) : h.wait();
+  // an earlier feed click still re-aims at the moving healer, which the path's preview misses
+  const stops = wouldBlockRunner(h, [], guard) || (!h.me.idle && reaimsIntoRunner(h, healerId, guard));
+  return stops ? h.send(h.clicks.walk(h.me.position)) : h.wait();
 }
 
 function feedIsSafe(h: HealerApi, healerId: number, feed: Command, guard: RunnerGuard): boolean {
+  return !wouldBlockRunner(h, [feed], guard) && !reaimsIntoRunner(h, healerId, guard);
+}
+
+// whether the guard's re-aim checks hold a feed on the healer
+function reaimsIntoRunner(h: HealerApi, healerId: number, guard: RunnerGuard): boolean {
   const reaims = guard.timed === true && reaimBlocksRunner(h, healerId, guard);
-  const anyReaims = guard.anyReaim === true && anyReaimBlocksRunner(h, healerId, guard);
-  return !wouldBlockRunner(h, [feed], guard) && !reaims && !anyReaims;
+  return reaims || (guard.anyReaim === true && anyReaimBlocksRunner(h, healerId, guard));
 }
 
 function isWalkTo(command: Command, at: Tile): boolean {

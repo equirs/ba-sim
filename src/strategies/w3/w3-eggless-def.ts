@@ -1,13 +1,17 @@
 import { defenderScript, tile, waveSeconds, type DefenderApi, type Direction, type ScriptSteps } from "ba-sim";
-import { EAST_LOGS, EAST_TRAP, HENKE_MAINSTACK, NORTH_OF_TRAP, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
+import {
+  EAST_LOGS,
+  EAST_TRAP,
+  HENKE_MAINSTACK,
+  HENKE_TRAIL,
+  NORTH_OF_TRAP,
+  NORTH_WEST_OF_TRAP,
+  SOUTH_WEST_OF_TRAP,
+} from "ba-sim/tiles";
 
 // from the user's recordings (s s e e and e e e e)
 const TRAP_FOOD = 4;
 const MAINSTACK_FOOD = 4;
-const TRAP_FOOD_DROP = 7.8;
-const TO_MAINSTACK = 9.6;
-const BAD_FOOD_DROP = 11.4;
-const MAINSTACK_DROP = 12.0;
 const LEAVE_MAINSTACK = 12.6;
 const TO_LOGS = 13.8;
 // an east or blocked west 6s runner gets bumped for a tick on its way to the trap, as in W2 eggless
@@ -21,7 +25,6 @@ const NORTH_OF_CANNON = tile(38, 36);
 const EAST_OF_CANNON = tile(45, 36);
 const NORTH_OF_CANNON_UNTIL = 19.8;
 const EAST_OF_CANNON_UNTIL = 22.2;
-const SOUTH_WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y - 1);
 const STEP_OFF = tile(EAST_TRAP.x, EAST_TRAP.y - 2);
 // the multikill's step off the south-west food, after the 4th runner spawns. The main's shrink on s s makes that spawn
 // early, and the mind shield on e e makes it a tick late (user)
@@ -45,16 +48,11 @@ export default defenderScript({
     d.keepCalling();
     yield* d.stock();
     yield* d.startWalking(NORTH_WEST_OF_TRAP);
-    // runner 1 is blocked if the defender stands on Henke's mainstack too early (user)
-    yield* d.waitUntilTime(TRAP_FOOD_DROP);
-    const firstCall = yield* d.hearCall();
-    yield* d.send(...d.clicks.drop(firstCall, TRAP_FOOD));
-    yield* d.waitUntilTime(TO_MAINSTACK);
-    yield* d.send(d.clicks.walk(HENKE_MAINSTACK));
-    yield* d.waitUntilTime(BAD_FOOD_DROP);
-    yield* d.send(...d.clicks.drop(d.badFood));
-    yield* d.waitUntilTime(MAINSTACK_DROP);
-    yield* d.send(...d.clicks.drop(firstCall, MAINSTACK_FOOD));
+    // standing on the mainstack early can block a south first runner for a tick, which does no harm (user)
+    yield* d.dropOnArrival(TRAP_FOOD, HENKE_MAINSTACK);
+    yield* d.waitUntil(() => d.me.position.x <= HENKE_TRAIL.x);
+    yield* d.drop(1, d.badFood);
+    yield* d.dropOnArrival(MAINSTACK_FOOD);
     const first = yield* d.firstMovementOf(1);
     yield* d.waitUntilTime(LEAVE_MAINSTACK);
     yield* d.send(d.clicks.walk(first === "east" ? BUMP_EAST : first === "west" ? BUMP_WEST : SOUTH_OF_MAINSTACK));

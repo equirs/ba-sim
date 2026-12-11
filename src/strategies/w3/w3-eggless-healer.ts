@@ -32,7 +32,7 @@ const UNTIL_DEAD = 99;
 const GUARD: RunnerGuard = { wary: true };
 // The 12s healer's pin can bump the first runner (user). The 12s healer often walks along the 12s runner's way to the
 // trap food, so a tile counts only for the tick the runner would step onto it
-const TWELVES_GUARD: RunnerGuard = { timed: true, ignore: ({ id }) => id === 1 };
+const TWELVES_GUARD: RunnerGuard = { timed: true, anyReaim: true, ignore: ({ id }) => id === 1 };
 
 /**
  * Feeds 1-6-1 (1-6-2 on tofu or worms), then 0-0-3 (0-0-2) after the call change. Waits to catch the 12s healer after

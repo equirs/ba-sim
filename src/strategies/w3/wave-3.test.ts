@@ -65,4 +65,12 @@ describe("eggless wave 3", () => {
     expect(result.failures).toEqual([]);
     expect(result.waveEndTick).toBe(waveTick(46.8));
   });
+
+  // the healer used to walk back to the cave through the defender on the south-west food, which let the 3rd runner eat
+  // before the multikill
+  it("keeps the healer from phasing the defender on the south-west food", () => {
+    const result = play({ ...options, seed: 269 }, ["e", "e", "e", "e"]);
+    expect(result.failures).toEqual([]);
+    expect(result.waveEndTick).toBe(waveTick(46.8));
+  });
 });

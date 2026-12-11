@@ -8,9 +8,8 @@ import {
   shootDuringStall,
   shootOnTimes,
 } from "ba-sim/strats";
-import { EAST_TRAP, NORTH_WEST_OF_TRAP, SOUTH_EAST_OF_TRAP, WEST_LAUNCHER } from "ba-sim/tiles";
+import { EAST_TRAP, NORTH_WEST_OF_TRAP, SOUTH_EAST_OF_TRAP, SOUTH_WEST_OF_TRAP, WEST_LAUNCHER } from "ba-sim/tiles";
 
-const SOUTH_WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y - 1);
 const LOOP_ENTRY = tile(39, 41);
 // 2 north of the loop's entry, under the healer player's 12s feeds
 const TWELVE_FOOD = tile(39, 43);

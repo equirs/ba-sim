@@ -394,8 +394,8 @@ export function* approach(p: PlayerApi, healerId: number, done: () => boolean): 
 }
 
 /**
- * Walks to the tile, holding wherever the next steps would block a runner, and gives up after the limit in ticks. A
- * bumped runner takes another path, which can leave it without sight of the trap food.
+ * Walks to the tile around the defender's held tile, holding wherever the next steps would block a runner, and gives up
+ * after the limit in ticks. A bumped runner takes another path, which can leave it without sight of the trap food.
  */
 export function* walkOffRunnerPaths(p: PlayerApi, to: Tile, limit = WALK_LIMIT, guard: RunnerGuard = {}): ScriptSteps {
   for (let ticks = 0; ticks < limit && !sameTile(p.me.position, to); ticks++) {
@@ -405,8 +405,10 @@ export function* walkOffRunnerPaths(p: PlayerApi, to: Tile, limit = WALK_LIMIT, 
 
 /** Takes one tick of {@link walkOffRunnerPaths}, e.g. inside a loop that also feeds healers on the way. */
 export function* stepOffRunnerPaths(p: PlayerApi, to: Tile, guard: RunnerGuard = {}): ScriptSteps {
-  const heading = p.me.destination !== null && sameTile(p.me.destination, to);
-  const walk = heading ? [] : [p.clicks.walk(to)];
+  const command = keepOffDefender(p, p.clicks.walk(to));
+  const aim = command.type === "walk" ? command.target : to;
+  const heading = p.me.destination !== null && sameTile(p.me.destination, aim) && !crossesDefender(p);
+  const walk = heading ? [] : [command];
   if (!wouldBlockRunner(p, walk, guard)) {
     yield* p.send(...walk);
     return;
