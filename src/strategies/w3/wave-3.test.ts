@@ -45,4 +45,10 @@ describe("eggless wave 3", () => {
     expect(result.waveEndTick).not.toBeNull();
     expect(result.waveEndTick!).toBeLessThanOrEqual(waveTick(48.0));
   });
+
+  it("ends on time with the mind shield on e e e e", () => {
+    const result = play({ ...options, seed: 1 }, ["e", "e", "e", "e"]);
+    expect(result.failures).toEqual([]);
+    expect(result.waveEndTick).toBe(waveTick(46.8));
+  });
 });

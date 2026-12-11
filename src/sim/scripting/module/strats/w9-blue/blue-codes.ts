@@ -43,7 +43,7 @@ export interface BlueCode {
   readonly badBlue: BadBlueFoods;
 }
 
-/** 9(27) 1 1 1 // 0 1 1(42) 2[45](45) 1 1 1, a 1x overstock (user). */
+/** `9(27) 1 1 1 // 0 1 1(42) 2[45](45) 1 1 1`, a 1x overstock (user). */
 export const BLUE_ONE_X: BlueCode = {
   alch: false,
   takes: 1,

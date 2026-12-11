@@ -1,4 +1,4 @@
-import { defenderScript, tile, type DefenderApi, type Direction, type ScriptSteps } from "ba-sim";
+import { defenderScript, tile, waveSeconds, type DefenderApi, type Direction, type ScriptSteps } from "ba-sim";
 import { EAST_LOGS, EAST_TRAP, HENKE_MAINSTACK, NORTH_OF_TRAP, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
 
 // from the user's recordings (s s e e and e e e e)
@@ -23,17 +23,18 @@ const NORTH_OF_CANNON_UNTIL = 19.8;
 const EAST_OF_CANNON_UNTIL = 22.2;
 const SOUTH_WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y - 1);
 const STEP_OFF = tile(EAST_TRAP.x, EAST_TRAP.y - 2);
-// the multikill's step off the south-west food: the main's shrink forces early runners on s s, and the mind shield
-// moves the reserves a tick later on e e (user)
-const STEP_OFF_AT = { forced: 37.8, shielded: 42.6, usual: 42.0 };
+// the multikill's step off the south-west food, after the 4th runner spawns. The main's shrink on s s makes that spawn
+// early, and the mind shield on e e makes it a tick late (user)
+const STEP_OFF_AFTER_SPAWN = 12.0;
 
 // a blocked west counts as east
 const east = (direction: Direction | null) => direction !== null && direction !== "south";
 
 /**
  * Wave 3 without egg strats. Trap food that both first runners reach unblocked, then Henke's mainstack. Bumps an east or
- * blocked west 6s runner, takes logs and returns to the trap off the runners' paths. Repairs once two runners die. An
- * east 3rd runner gets 1 food south-west of the trap, and an east 4th too is multikilled from it.
+ * blocked west 6s runner, takes logs and returns to the trap off the runners' paths. Calls "e e" when both first
+ * runners went east. Repairs once two runners die. An east 3rd runner gets 1 food south-west of the trap, and an east
+ * 4th too is multikilled from it.
  */
 export default defenderScript({
   id: "w3-eggless-def",
@@ -60,20 +61,23 @@ export default defenderScript({
     yield* d.waitUntilTime(TO_LOGS);
     yield* d.take(EAST_LOGS, "logs");
     const second = yield* d.firstMovementOf(2);
+    if (east(first) && east(second)) {
+      // the main's cue for the mind shield (user)
+      d.chat("e e");
+    }
     yield* backToTrap(d, second);
     // a repair before two runners die would be used up by them (user)
     yield* d.waitUntil(() => runnersDown(d) >= 2, Infinity);
     yield* d.repair("east");
     if (east(yield* d.firstMovementOf(3))) {
-      yield* foodSouthWestOfTrap(d, stepOffTime(first, second));
+      yield* foodSouthWestOfTrap(d);
     }
   },
 });
 
 // the runners that died or are dying, which the trap counts a tick or two later
 function runnersDown(d: DefenderApi): number {
-  const dying = d.game.runners.filter(({ dying, deathCounted }) => dying && !deathCounted).length;
-  return d.game.runnersKilled + dying;
+  return d.game.runnersTotal - d.game.runnersLeft;
 }
 
 function* backToTrap(d: DefenderApi, second: Direction | null): ScriptSteps {
@@ -89,20 +93,14 @@ function* backToTrap(d: DefenderApi, second: Direction | null): ScriptSteps {
   yield* d.walkTo(NORTH_OF_TRAP);
 }
 
-function stepOffTime(first: Direction | null, second: Direction | null): number {
-  if (first === "south" && second === "south") {
-    return STEP_OFF_AT.forced;
-  }
-  return east(first) && east(second) ? STEP_OFF_AT.shielded : STEP_OFF_AT.usual;
-}
-
 // 1 food for the 3rd runner. The defender stands on it until the 4th runner's way is known, and then until the step-off
 // if it's east too, so both die together
-function* foodSouthWestOfTrap(d: DefenderApi, stepOffAt: number): ScriptSteps {
+function* foodSouthWestOfTrap(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(SOUTH_WEST_OF_TRAP);
   yield* d.send(...d.clicks.drop(yield* d.hearCall()));
   if (east(yield* d.firstMovementOf(4))) {
-    yield* d.waitUntilTime(stepOffAt);
+    const spawnedOn = (d.game.runner(4) ?? d.game.lastSeenRunner(4)?.runner)!.spawnedOn;
+    yield* d.waitUntilTime(waveSeconds(spawnedOn) + STEP_OFF_AFTER_SPAWN);
   }
   yield* d.send(d.clicks.walk(STEP_OFF));
 }

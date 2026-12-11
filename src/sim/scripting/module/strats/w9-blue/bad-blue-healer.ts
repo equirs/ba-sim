@@ -51,7 +51,7 @@ export interface BadBlueFoods {
 /**
  * Wave 9 bad blue (user's code). The second call gives the 12s 2 foods, so it dies before the 66.0 spawn check and the
  * 8th healer comes out then, the 18s, 30s, 36s and 42s 1 each, and the 24s 1 when the food allows. A 12s still short
- * gets its rps on the way to the dispenser (see {@link killForEighth}). The player waits there for the 60.6 call change,
+ * gets its rps on the way to the dispenser (see `killForEighth`). The player waits there for the 60.6 call change,
  * takes the new call 4 times and stocks up, then spams the healers lured to the east cannon from the crevice, the 8th
  * too, for an 84.0 end.
  */
