@@ -106,4 +106,26 @@ describe("the 57s team", () => {
     // can hold the check a few ticks past the last death when the healers are out of view.
     expect(ends.filter((tick) => tick === waveTick(57.0)).length).toBeGreaterThanOrEqual(seeds.length * 0.9);
   });
+
+  it("restocks late to finish the first call's code, calls 60 and blocks the 42s on (37, 34) by 48.0", () => {
+    // the user's seed with UI defaults, where the 24s and 12s miss their last foods by the usual restock
+    const code = [6, 5, 3, 4];
+    let foods: number[] = [];
+    let blockedBy = Infinity;
+    let called = false;
+    const result = play({ ...presetWave(preset("57s")), maxTicks: 220, depth: 0, seed: 1797095396583 }, [], (game) => {
+      const healer = game.participants.find(({ role }) => role === "healer")!.player;
+      if (game.ticks === waveTick(33.6)) {
+        foods = code.map((_, i) => game.healers.list.find(({ id }) => id === i + 1)?.foodsEaten ?? 0);
+      }
+      if (blockedBy === Infinity && healer.position.x === 37 && healer.position.y === 34) {
+        blockedBy = game.ticks;
+      }
+      called ||= game.messages.some(({ from, text }) => from === healer && text === "60");
+    });
+    expect(foods).toEqual(code);
+    expect(called).toBe(true);
+    expect(blockedBy).toBeLessThanOrEqual(waveTick(48.0));
+    expect(result.waveEndTick).toBeLessThanOrEqual(waveTick(60.0));
+  });
 });

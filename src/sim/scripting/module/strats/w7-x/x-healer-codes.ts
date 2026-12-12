@@ -22,6 +22,11 @@ export interface XSevenCode {
    */
   readonly sixFrom?: Tile;
   readonly twentyFourFoods: number;
+  /**
+   * Whether the 12s and 18s get all their foods before the 24s's second when they're behind at 24.0, which leaves the 24s
+   * on 1 (user).
+   */
+  readonly catchUpFirst?: true;
   /** The second call's foods on the 42s, 48s and 54s. */
   readonly reserveFoods: readonly [number, number, number];
   readonly end: number;
@@ -51,15 +56,16 @@ export const X_SEVEN_THREE_X: XSevenCode = {
   sixFrom: tile(44, 33),
   six: { from: 8.4, oneClick: true },
   twentyFourFoods: 2,
+  catchUpFirst: true,
   reserveFoods: [3, 10, 12],
   end: 63.6,
 };
 
-/**
- * Returns the first call's steps: the 6s's first food as it follows the collector, and its rp on the cubby (42,31) before
- * the call change, even if it may land on the change (user).
- */
-export function xSevenFirstCall({ six, twentyFourFoods }: XSevenCode): CodeStep[] {
+// the 6s's rp on the cubby (42,31) before the call change, even if it may land on the change (user)
+const SIX_RP: CodeStep = { healer: 1, foods: 1, from: 24.6, until: CALL_CHANGE, hold: true, reach: 2, alone: true };
+
+/** Returns the first call's steps until 24.0: the 6s's first food as it follows the collector, then the 12s and 18s. */
+export function xSevenFirstCall({ six }: XSevenCode): CodeStep[] {
   return [
     { healer: 1, foods: 1, until: 11.4, ...six },
     // a 12s that roams gets left then, so the player is ready for the 18s (recording)
@@ -77,13 +83,30 @@ export function xSevenFirstCall({ six, twentyFourFoods }: XSevenCode): CodeStep[
       chaseLured: true,
       ...TO_HOLD,
     },
-    // the 24s comes to the player, wherever a roaming 12s or 18s took them (recording)
-    { healer: TWENTY_FOUR, foods: twentyFourFoods, from: 24.0, until: 26.4, direct: true },
+  ];
+}
+
+/**
+ * Returns the first call's steps from 24.0: the 24s, catch-ups on the 12s and 18s, then the 6s's rp. With the 12s or 18s
+ * behind, a code that catches up first gives the 24s 1 food and the 12s and 18s all of theirs (user).
+ */
+export function xSevenFirstCallEnd({ twentyFourFoods, catchUpFirst }: XSevenCode, behind: boolean): CodeStep[] {
+  // the 24s comes to the player, wherever a roaming 12s or 18s took them (recording)
+  const twentyFour = { healer: TWENTY_FOUR, from: 24.0, until: 26.4, direct: true } as const;
+  if (catchUpFirst === true && behind) {
+    return [
+      { ...twentyFour, foods: 1 },
+      { owed: true, from: 24.6, until: 29.4, reach: Infinity, direct: true },
+      SIX_RP,
+    ];
+  }
+  return [
+    { ...twentyFour, foods: twentyFourFoods },
     // the code's last foods on a healer right by the player, which it can easily land (user)
     { owed: true, from: 24.6, until: 25.8, reach: 2, direct: true },
     // then at least 5 on the 12s and 18s, before the 6s's rp (user)
     { owed: true, from: 24.6, until: 29.4, reach: Infinity, minimum: 5, direct: true },
-    { healer: 1, foods: 1, from: 24.6, until: CALL_CHANGE, hold: true, reach: 2, alone: true },
+    SIX_RP,
   ];
 }
 
@@ -97,20 +120,28 @@ export const X_SEVEN_TWENTY_FOUR_STEP: CodeStep = {
   ...TO_HOLD,
 };
 
+/** The 42s's first food, from its spawn until a tick before the 48s's. */
+export function xSevenFortyTwoFirst([first, second]: readonly number[]): CodeStep {
+  return { healer: 5, foods: 1, from: first!, until: second! - TICK, direct: true };
+}
+
 /**
- * Returns the second call's reserve steps from their spawns: the 42s, which dies mostly to reds, then the 48s and 54s,
- * and food left goes on the 42s (user). Runner bumps do little harm in this wave, so the chases go straight for the
- * healers (user).
+ * Returns the second call's reserve steps from their spawns, after the 42s's first food: the 42s's other foods, which
+ * reds mostly kill it with, then the 48s and 54s, and food left goes on the 42s (user). Runner bumps do little harm in this
+ * wave, so the chases go straight for the healers (user). With no more foods for the 42s, the player goes on to the 48s.
  */
 export function xSevenReserves(
   { reserveFoods: [, fortyEight, fiftyFour] }: XSevenCode,
   [first, second, last]: readonly number[],
   end: number,
-  fifthFoods: number,
+  fortyTwoFoods: number,
 ): CodeStep[] {
+  const fortyTwo: CodeStep[] =
+    fortyTwoFoods > 0
+      ? [{ healer: 5, foods: fortyTwoFoods, from: first!, until: second! - TICK, direct: true, ...TO_HOLD }]
+      : [];
   return [
-    { healer: 5, foods: 1, from: first!, until: second! - TICK, direct: true },
-    { healer: 5, foods: fifthFoods - 1, from: first!, until: second! - TICK, direct: true, ...TO_HOLD },
+    ...fortyTwo,
     { healer: 6, foods: fortyEight, from: second! - TICK, until: last!, hold: true, ...TO_HOLD },
     { healer: 7, foods: fiftyFour, from: last!, until: end, hold: true, reach: 2, follow: true, ...TO_HOLD },
     { owed: true, from: last!, until: end, reach: Infinity, extra: true },

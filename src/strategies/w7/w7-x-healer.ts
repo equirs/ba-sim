@@ -11,7 +11,6 @@ import {
   type Tile,
 } from "ba-sim";
 import {
-  deathFromFoods,
   destroyOtherFood,
   destroyVial,
   eachTick,
@@ -26,8 +25,6 @@ import {
   luredOntoRole,
   playCode,
   poisonTracker,
-  reserveSpawnTimes,
-  spawnCheckAfter,
   spawnHideDue,
   stopWhen,
   takeThenStock,
@@ -38,9 +35,14 @@ import {
   X_SEVEN_TWENTY_FOUR_STEP,
   X_SEVEN_TWO_X,
   xSevenFirstCall,
+  xSevenFirstCallEnd,
+  xSevenFortyTwoFirst,
   xSevenReserves,
+  planXSevenReserves,
+  X_SEVEN_CODE_SPAWNS,
+  X_SEVEN_LATEST_SPAWN,
+  type XSevenReservePlan,
   type CodePlay,
-  type CodeStep,
   type XSevenCode,
 } from "ba-sim/strats";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
@@ -59,17 +61,16 @@ const SOUTH_OF_THE_CUBBY_Y = 36;
 // the way down x=43 to the 42s and 24s, east of the cannon (recording)
 const DOWN_THE_EAST_SIDE = tile(43, 33);
 const CALL_CHANGE = 30.0;
-// spawn checks come every 6 seconds, and the code's reserves are out by 54.0 (user)
-const SPAWN_CHECKS = 6.0;
-const CODE_SPAWNS = [42.0, 48.0, 54.0];
 const SIX = 1;
+const TWELVE = 2;
 const EIGHTEEN = 3;
+const FIRST_CALL_FOODS = 6;
 const TWENTY_FOUR = 4;
-// the 18s's first food is due by then (user)
-const EIGHTEEN_FED_BY = 20.4;
-// a late 18s dies after 48.0 on 6 foods, so 7 make its spawn (user)
-const LATE_EIGHTEEN_FOODS = 7;
 const FORTY_TWO = 5;
+// a 42s first fed this late gets no more foods before the 48s (user); 46.8 cost most 63.6 ends (200 seeds)
+const LATE_FORTY_TWO = 47.4;
+// on the way up x=45 to the 48s's hold (recording)
+const UP_THE_EAST_SIDE = tile(45, 37);
 const FORTY_EIGHT = 48.0;
 const UNLURED_FORTY_EIGHT_FOODS = 5;
 // before the main's cape on 56.4 (2x) or 54.0 (3x), so they can pick a later one (user)
@@ -77,12 +78,6 @@ const LATE_CALL_BEFORE_END = 10.2;
 const STOCKED_SLOTS = 7;
 // the healer player leaves the dispenser then after an on-time restock
 const ON_TIME_RESTOCK = 39.0;
-// the latest spawn a slow first call healer may hold the last reserve to (user)
-const LATEST_SPAWN = 60.0;
-// when the second call's foods start landing, after the restock
-const RESTOCKED_BY = 39.0;
-const RESCUE_BY = 48.0;
-const MOST_RESCUE_FOODS = 6;
 
 /** The code the healer plays, besides its steps. */
 interface XPlay extends CodePlay {
@@ -185,55 +180,6 @@ function* rpSixAfterChange(h: HealerApi, firstCall: PoisonFood, rpOnTime: boolea
   yield* feedAroundRunners(h, SIX, 1, { food: guessPoison(h, firstCall), deadline: CALL_CHANGE + 6.0 });
 }
 
-// the fewest second-call foods, landing from the restock on, that make poison kill the healer by the time
-function foodsToDieBy(healer: HealerView, fed: readonly number[], time: number): number | null {
-  const from = waveTick(RESTOCKED_BY);
-  for (let foods = 1; foods <= MOST_RESCUE_FOODS; foods++) {
-    const fedOn = Array.from({ length: foods }, (_, i) => from + i);
-    if (deathFromFoods(healer, [...fed, ...fedOn]) * TICK <= time + TICK / 2) {
-      return foods;
-    }
-  }
-  return null;
-}
-
-/** The reserves' spawn times, and the foods for first call healers that would hold the last spawn past 54.0. */
-interface Reserves {
-  readonly spawns: number[];
-  readonly rescues: CodeStep[];
-}
-
-/**
- * Plans the reserves from the deaths of the 6s, 12s and 18s, which the player knows from their own foods. With one reserve a check, the deaths in order have to come by
- * 48.0, 54.0 and 60.0 for the last reserve to be out by 60.0. A healer that misses its time gets the fewest foods that
- * make it, and the rest no more food, which is better saved for healers that need it (user). A late 18s that the code
- * needs for the 48s gets foods up to 7 before 48.0 (user). The 24s gets its second food later, so it isn't counted.
- */
-function planReserves(h: HealerApi, fed: ReadonlyMap<number, readonly number[]>): Reserves {
-  const living = h.game.healers.filter(({ id, dying }) => id < TWENTY_FOUR && !dying);
-  const fedOn = (id: number) => fed.get(id) ?? [];
-  const deaths = new Map(living.map((healer) => [healer, deathFromFoods(healer, fedOn(healer.id)) * TICK]));
-  const lateEighteen = (fedOn(EIGHTEEN)[0] ?? Infinity) * TICK > EIGHTEEN_FED_BY + TICK / 2;
-  const dead = CODE_SPAWNS.length - living.length;
-  const rescues: CodeStep[] = [];
-  [...deaths.keys()]
-    .sort((a, b) => deaths.get(a)! - deaths.get(b)!)
-    .forEach((healer, i) => {
-      const by = LATEST_SPAWN - SPAWN_CHECKS * (CODE_SPAWNS.length - 1 - dead - i);
-      const late = lateEighteen && healer.id === EIGHTEEN && i === 1 - dead && healer.foodsEaten < LATE_EIGHTEEN_FOODS;
-      const foods = late
-        ? LATE_EIGHTEEN_FOODS - healer.foodsEaten
-        : spawnCheckAfter(deaths.get(healer)!) > by + TICK / 2
-          ? foodsToDieBy(healer, fedOn(healer.id), by)
-          : null;
-      if (foods !== null) {
-        rescues.push({ healer: healer.id, foods, from: CALL_CHANGE, until: RESCUE_BY, direct: true });
-        deaths.set(healer, late ? by - SPAWN_CHECKS : by);
-      }
-    });
-  return { spawns: reserveSpawnTimes([...Array<number>(dead).fill(0), ...deaths.values()], CODE_SPAWNS), rescues };
-}
-
 /**
  * Types the earliest end the healers' poison and the code's food allow, e.g. "69+", once it's past 66.0, so the main
  * picks a longer cape (user). The 42s isn't counted, since reds kill it. An earlier call already told them.
@@ -253,7 +199,7 @@ function callIfLate(h: HealerApi, play: XPlay): void {
  * Plays the rescues and the 24s's rp, then the reserves' steps. With a 42 spawn, a player in its sight or headed into it
  * hides in time, then goes on with the rp before the 42s (user).
  */
-function* playSecondCall(h: HealerApi, play: XPlay, { spawns, rescues }: Reserves): ScriptSteps {
+function* playSecondCall(h: HealerApi, play: XPlay, { spawns, rescues }: XSevenReservePlan): ScriptSteps {
   const [first, , last] = spawns as [number, number, number];
   const twentyFour = { ...X_SEVEN_TWENTY_FOUR_STEP, until: first + 3.6 };
   const before = [...rescues, twentyFour];
@@ -276,8 +222,41 @@ function* playSecondCall(h: HealerApi, play: XPlay, { spawns, rescues }: Reserve
     );
   }
   const foods = yield* fifthFoods(h, first, play);
+  const more = yield* playFifthFirst(h, play, spawns, foods);
   const end = Math.max(play.code.end, last + 12.0);
-  yield* playCode(h, play, xSevenReserves(play.code, spawns, end, foods));
+  yield* playCode(h, play, xSevenReserves(play.code, spawns, end, more));
+}
+
+/**
+ * Plays the 5th's first food, and returns its foods still to come before the 48s. A 42s first fed late gets no more, and
+ * the player runs up x=45 to meet the 48s, so one that sprays them relures onto runners to the south while they block it
+ * (user). Its other foods stay owed for later catch-ups.
+ */
+function* playFifthFirst(h: HealerApi, play: XPlay, spawns: readonly number[], foods: number): ScriptSteps<number> {
+  yield* playCode(h, play, [xSevenFortyTwoFirst(spawns)]);
+  const fortyTwo = spawns[0]! < FORTY_EIGHT - TICK / 2;
+  const fed = (livingHealer(h, FORTY_TWO)?.foodsEaten ?? 0) > 0;
+  if (!fortyTwo || !fed || h.time < LATE_FORTY_TWO - TICK / 2) {
+    return foods - 1;
+  }
+  play.foods.set(FORTY_TWO, foods);
+  if (h.me.position.y < UP_THE_EAST_SIDE.y) {
+    yield* h.walkTo(UP_THE_EAST_SIDE);
+  }
+  return 0;
+}
+
+// a 12s or 18s alive that hasn't eaten the code's foods
+function behindOnTwelveOrEighteen(h: HealerApi): boolean {
+  return [TWELVE, EIGHTEEN].some((id) => {
+    const healer = livingHealer(h, id);
+    return healer !== undefined && healer.foodsEaten < FIRST_CALL_FOODS;
+  });
+}
+
+function* playFirstCall(h: HealerApi, play: XPlay): ScriptSteps {
+  yield* playCode(h, play, xSevenFirstCall(play.code));
+  yield* playCode(h, play, xSevenFirstCallEnd(play.code, behindOnTwelveOrEighteen(h)));
 }
 
 function* playWave(h: HealerApi, play: XPlay): ScriptSteps {
@@ -299,7 +278,7 @@ function* playWave(h: HealerApi, play: XPlay): ScriptSteps {
   if (sixFrom !== undefined) {
     yield* h.waitUntil(() => sameTile(h.me.position, sixFrom), Infinity);
   }
-  yield* eachTick(() => (watchRp(), watchFoods()), playCode(h, play, xSevenFirstCall(play.code)));
+  yield* eachTick(() => (watchRp(), watchFoods()), playFirstCall(h, play));
   // the rp can land on the steps' last tick
   watchRp();
   if (rpOnTime) {
@@ -310,11 +289,11 @@ function* playWave(h: HealerApi, play: XPlay): ScriptSteps {
   watchRp();
   yield* eachTick(watchFoods, rpSixAfterChange(h, firstCall as PoisonFood, rpOnTime));
   watchFoods();
-  const reserves = planReserves(h, fed);
+  const reserves = planXSevenReserves(h, fed);
   const last = reserves.spawns.at(-1)!;
   // the main capes on a late last spawn instead (user), or for the code's end
-  h.chat(last > CODE_SPAWNS.at(-1)! ? `${typedTime(waveTick(last))}sp` : xSevenEndCall(play.code.end));
-  yield* restock(h, () => last >= LATEST_SPAWN - TICK / 2 || inNarnia(h, TWENTY_FOUR), play.code.end);
+  h.chat(last > X_SEVEN_CODE_SPAWNS.at(-1)! ? `${typedTime(waveTick(last))}sp` : xSevenEndCall(play.code.end));
+  yield* restock(h, () => last >= X_SEVEN_LATEST_SPAWN - TICK / 2 || inNarnia(h, TWENTY_FOUR), play.code.end);
   let judged = false;
   const judge = () => {
     if (!judged && h.time >= play.code.end - LATE_CALL_BEFORE_END - TICK / 2) {
