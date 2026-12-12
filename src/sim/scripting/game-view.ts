@@ -200,7 +200,9 @@ export class GameView implements BaSim.GameView {
   }
 
   get runnersToSpawn(): number {
-    return this.#game.runners.counts.total - this.#game.runners.out;
+    // an escaped runner spawns again
+    const { counts, killed, alive } = this.#game.runners;
+    return Math.max(0, counts.total - killed - alive);
   }
 
   get combatNpcsToSpawn(): number {

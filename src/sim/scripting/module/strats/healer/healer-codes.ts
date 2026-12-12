@@ -350,6 +350,29 @@ function nearOwed(h: HealerApi, play: CodePlay, { id: first, reach, alone }: Hol
   const near = (id: number) =>
     owed(h, play, id) > 0 && h.game.healers.some((healer) => healer.id === id && within(healer));
   const others = alone ? [] : [...play.foods.keys()].sort((a, b) => a - b);
-  const order = fresh ? [first, ...others] : [...others.filter((id) => id < first), first, ...others];
+  const older = others.filter((id) => id < first && outlivesHeld(h, play, id, first));
+  const order = fresh ? [first, ...others] : [...older, first, ...others.filter((id) => id > first)];
   return order.find(near);
+}
+
+// Whether the older healer, with no more food, outlives the hold's healer pinned by the hold tile once the player walks
+// back and that one's owed foods land a tick apart. Past that, more food on a wandering healer can't bring the end sooner
+// (user). Before the last spawn, the deaths set the spawns instead.
+function outlivesHeld(h: HealerApi, play: CodePlay, olderId: number, heldId: number): boolean {
+  const older = livingHealer(h, olderId);
+  const held = livingHealer(h, heldId);
+  if (older === undefined || held === undefined || h.game.healersOut < h.game.healersTotal) {
+    return true;
+  }
+  const pinned = sameTile(held.nextPosition, held.position) && chebyshev(held.position, play.hold()) <= 1;
+  if (!pinned) {
+    return true;
+  }
+  const now = h.game.tick;
+  // the player runs 2 tiles a tick back to beside it
+  const back = Math.ceil(Math.max(0, chebyshev(held.position, h.me.position) - 1) / 2);
+  const spam = Array.from({ length: owed(h, play, heldId) }, (_, i) => now + back + 1 + i);
+  const heldDeath = deathTick(estimateOf(h, play, held), now, (tick) => regenOn(held, tick), spam);
+  const olderDeath = deathTick(estimateOf(h, play, older), now, (tick) => regenOn(older, tick));
+  return olderDeath > heldDeath;
 }

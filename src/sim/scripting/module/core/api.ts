@@ -200,7 +200,10 @@ export interface GameView {
   readonly healersToSpawn: number;
   /** How many healers have spawned so far, dead ones included. */
   readonly healersOut: number;
-  /** How many runners are still to spawn, as players work it out like {@link GameView.healersToSpawn}. */
+  /**
+   * How many runners are still to spawn, as players work it out like {@link GameView.healersToSpawn}, escaped ones
+   * included.
+   */
   readonly runnersToSpawn: number;
   readonly healersKilled: number;
   /**
