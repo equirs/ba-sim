@@ -1,4 +1,5 @@
 import { Stun } from "../../cannon/stun";
+import { Burns } from "./burns";
 import { DEATH_ANIMATION_TICKS } from "../npc-death";
 import { hitLands, recordHit, type Hit, type HitCause } from "../hits";
 import type { Player } from "../../player/player";
@@ -39,6 +40,7 @@ export class CombatNpc {
   nextAttackOn = 0;
   readonly hits: Hit[] = [];
   readonly stun = new Stun();
+  readonly burns = new Burns();
 
   constructor(
     readonly kind: CombatKind,

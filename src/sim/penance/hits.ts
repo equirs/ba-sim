@@ -1,7 +1,7 @@
 import type { Player } from "../player/player";
 
-/** A hit's splat: the green poison splat (e.g. food, green eggs), or damage, which shows a block at 0. */
-export type HitStyle = "poison" | "damage";
+/** A hit's splat: the green poison splat (e.g. food, green eggs), a burn, or damage, which shows a block at 0. */
+export type HitStyle = "poison" | "burn" | "damage";
 
 /** What dealt a hit. A player's damage shows the client's own splat to them and the other players' one to the rest. */
 export interface HitCause {
@@ -41,6 +41,9 @@ export function hitLands(npc: HitTaker, tick: number): boolean {
 
 /** A poison tick, which lands in the NPC's own turn. */
 export const POISON: HitCause = { style: "poison", by: null, npcTurn: true };
+
+/** A burn's damage, which lands in the NPC's own turn as poison does. */
+export const BURN: HitCause = { style: "burn", by: null, npcTurn: true };
 
 /** Poison a player dealt at once (e.g. food, a green egg's landing). */
 export const DEALT_POISON: HitCause = { style: "poison", by: null };

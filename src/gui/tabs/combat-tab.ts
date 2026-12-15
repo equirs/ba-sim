@@ -47,18 +47,18 @@ const STYLE_ICONS: Record<WeaponKind, readonly (number | null)[]> = {
   "magic-shortbow-i": bowIcons(),
   "scorching-bow": bowIcons(),
   "toxic-blowpipe": [COMBAT_SPRITES.thrownAccurate, COMBAT_SPRITES.thrownRapid, null, COMBAT_SPRITES.thrownLongrange],
-  "dragon-claws": [
-    COMBAT_SPRITES.clawsChop,
-    COMBAT_SPRITES.clawsSlash,
-    COMBAT_SPRITES.clawsLunge,
-    COMBAT_SPRITES.clawsBlock,
-  ],
+  "dragon-claws": clawIcons(),
+  "burning-claws": clawIcons(),
 };
 const UNARMED_ICONS = [COMBAT_SPRITES.unarmedPunch, COMBAT_SPRITES.unarmedKick, null, COMBAT_SPRITES.unarmedBlock];
 const UNARMED = "Unarmed";
 
 function bowIcons(): readonly (number | null)[] {
   return [COMBAT_SPRITES.bowAccurate, COMBAT_SPRITES.bowRapid, null, COMBAT_SPRITES.bowLongrange];
+}
+
+function clawIcons(): readonly (number | null)[] {
+  return [COMBAT_SPRITES.clawsChop, COMBAT_SPRITES.clawsSlash, COMBAT_SPRITES.clawsLunge, COMBAT_SPRITES.clawsBlock];
 }
 
 /** A style button where the tab places it, by the button it stands for. */

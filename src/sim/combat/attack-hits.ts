@@ -19,6 +19,8 @@ export interface PendingHit {
   readonly correct: boolean;
   readonly attackedOn: number;
   readonly landsOn: number;
+  /** Whether the hit starts a burn, which only a hit that answers the call does. */
+  readonly burns?: boolean;
 }
 
 /** Returns the damage a hit deals: its roll plus the level bonus if it answered the call, else nothing. */
@@ -55,6 +57,9 @@ export class AttackHits {
       }
       const overkill = hit.npc.hitpoints === 0;
       hit.npc.takeHit(dealtDamage(hit), tick, damageBy(hit.by, hit.attackedOn));
+      if (hit.burns === true && hit.correct) {
+        hit.npc.burns.start(tick);
+      }
       if (!overkill) {
         this.wrongHits += hit.correct ? 0 : 1;
         hit.npc.retaliate(hit.by, tick);

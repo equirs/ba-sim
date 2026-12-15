@@ -15,20 +15,31 @@ function attacker(weapon: WeaponKind, clawButton: number): PlayerApi {
   player.equipment.wear(weapon);
   return {
     clicks: new Clicks(player),
-    me: {
-      styleFor: (kind: WeaponKind | null) => player.styleFor(kind),
-      wears: (kind: ItemKind) => player.equipment.wears(kind),
-    },
+    me: { ...holdings(player), styleFor: (kind: WeaponKind | null) => player.styleFor(kind) },
+    game: { wave: 1 },
     heard: "aggressive" satisfies AttackStyle,
   } as unknown as PlayerApi;
+}
+
+// what a player view reads of the player's gear for a switch
+function holdings(player: Player) {
+  return {
+    weapon: player.equipment.weapon,
+    count: (kind: ItemKind) => player.inventory.count(kind),
+    wears: (kind: ItemKind) => player.equipment.wears(kind),
+  };
 }
 
 // the items the seat's default loadout wields for the claws
 function clawSwitch(seat: LoadoutSeat): unknown[] {
   const player = new Player(tile(0, 0));
   addStartingItems(player, "attacker", defaultLoadout(seat));
-  const me = { styleFor: () => 1, wears: (kind: ItemKind) => player.equipment.wears(kind) };
-  const commands = switchTo({ clicks: new Clicks(player), me } as unknown as PlayerApi, "claws", null);
+  const me = { ...holdings(player), styleFor: () => 1 };
+  const commands = switchTo(
+    { clicks: new Clicks(player), me, game: { wave: 1 } } as unknown as PlayerApi,
+    "claws",
+    null,
+  );
   return commands.flatMap((command) => (command.type === "wield" ? [player.inventory.slots[command.slot]] : []));
 }
 

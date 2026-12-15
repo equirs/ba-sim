@@ -66,10 +66,11 @@ const STALL_ACTIONS = { drink: "Drink", study: "Study", preach: "Preach", scan: 
 const UNBUILT_OPS: Partial<Record<ItemKind, readonly string[]>> = {
   "commorb-v2": ["Contact", "Playback"],
   "pet-rock": ["Wield"],
+  "berserker-ring-i": ["Uncharge"],
 };
 
 // an item's options above Examine, with shift putting Destroy first where it has one. Drop does nothing on a horn or
-// the bag, and Look-in, the shrink's Empty, the commorb's Contact and Playback and the pet rock's Wield aren't built
+// the bag, and Look-in, the shrink's Empty, the commorb's Contact and Playback, the pet rock's Wield and the berserker ring's Uncharge aren't built
 function ownOptions(item: ItemKind, slot: number, shift: boolean, swaps: MenuSwaps): MenuOption[] {
   const target = { name: ITEM_NAMES[item], kind: "item" } as const;
   const use: MenuOption = { action: "Use", target, command: null, useSlot: slot };

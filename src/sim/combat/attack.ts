@@ -5,6 +5,7 @@ import type { Arrow, WeaponKind } from "../items/items";
 import { boostingPotions } from "../items/potions";
 import type { Player } from "../player/player";
 import { chebyshev } from "../tile";
+import { burningClawSpecDamage, maxBurningClawSpecDamage } from "./burning-claw-spec";
 import { clawSpecDamage, maxClawSpecDamage } from "./claw-spec";
 import { GEAR } from "./gear";
 import { dealtDamage } from "./attack-hits";
@@ -54,6 +55,7 @@ interface Swing {
   readonly npc: CombatNpc;
   readonly damage: number;
   readonly delay: number;
+  readonly burns?: boolean;
 }
 
 /**
@@ -75,9 +77,9 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
   const answers =
     ownAmmo === true ? null : ammo !== null && isRanged(weapon) ? ARROW_CALLS[ammo] : calledStyleOf(style.stance)!;
   const correct = answers === game.attackCall;
-  for (const { npc: hit, damage, delay } of swings) {
+  for (const { npc: hit, damage, delay, burns } of swings) {
     const landsOn = game.ticks + delay + 1;
-    game.attacks.add({ npc: hit, by: player, damage, correct, attackedOn: game.ticks, landsOn });
+    game.attacks.add({ npc: hit, by: player, damage, correct, attackedOn: game.ticks, landsOn, burns: burns === true });
     gainXp(game, player, { npc: hit, damage: Math.min(dealtDamage({ damage, correct }), hit.hitpoints) }, style);
   }
   if (!correct) {
@@ -152,7 +154,7 @@ function throwDart({ game, player, npc, spec }: Attack): Swing[] {
   return [{ npc, damage: 0, delay }];
 }
 
-function slash({ game, player, npc, style, spec }: Attack): Swing[] {
+function slash({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const { equipment } = player;
   const rolls = meleeRolls(
     equipment.bonuses,
@@ -163,12 +165,25 @@ function slash({ game, player, npc, style, spec }: Attack): Swing[] {
   if (!spec) {
     return [{ npc, damage: roll(game, rolls, npc), delay: 0 }];
   }
+  if (weapon === "burning-claws") {
+    return burningBarrage(game, rolls, npc);
+  }
   // Slice and Dice lands two hits, then two more the tick after
   const damage =
     game.options.alwaysMaxHit === true
       ? maxClawSpecDamage(rolls.maxHit)
       : clawSpecDamage(game.attacks.rng, rolls.attackRoll, npcDefenceRoll(npc.defenceLevel), rolls.maxHit);
   return damage.map((hit, i) => ({ npc, damage: hit, delay: i < 2 ? 0 : 1 }));
+}
+
+// Burning barrage's three hits land together (user). With "Always max hit" each one burns.
+function burningBarrage(game: Game, rolls: AttackRolls, npc: CombatNpc): Swing[] {
+  const { rng } = game.attacks;
+  const max = game.options.alwaysMaxHit === true;
+  const { hits, burnChance } = max
+    ? maxBurningClawSpecDamage(rolls.maxHit)
+    : burningClawSpecDamage(rng, rolls.attackRoll, npcDefenceRoll(npc.defenceLevel), rolls.maxHit);
+  return hits.map((damage) => ({ npc, damage, delay: 0, burns: burnChance > 0 && (max || rng.next() < burnChance) }));
 }
 
 /**

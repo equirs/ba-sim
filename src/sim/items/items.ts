@@ -22,6 +22,7 @@ export const WEAPONS = [
   "dark-bow",
   "magic-shortbow-i",
   "dragon-claws",
+  "burning-claws",
   "toxic-blowpipe",
   "scorching-bow",
 ] as const;
@@ -54,6 +55,7 @@ export const ARMOUR = [
   "ultor-ring",
   "venator-ring",
   "archers-ring-i",
+  "berserker-ring-i",
 ] as const;
 export type ArmourKind = (typeof ARMOUR)[number];
 
@@ -166,6 +168,7 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "dark-bow": "Dark bow",
   "magic-shortbow-i": "Magic shortbow (i)",
   "dragon-claws": "Dragon claws",
+  "burning-claws": "Burning claws",
   "toxic-blowpipe": "Toxic blowpipe",
   "scorching-bow": "Scorching bow",
   "void-ranger-helm": "Void ranger helm",
@@ -193,6 +196,7 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "dragon-boots": "Dragon boots",
   "ranger-boots": "Ranger boots",
   "archers-ring-i": "Archers ring (i)",
+  "berserker-ring-i": "Berserker ring (i)",
   "collection-bag": "Collection bag",
   "kebbit-claws": "Kebbit claws",
   "black-dhide-vambraces": "Black d'hide vambraces",

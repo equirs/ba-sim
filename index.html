@@ -59,62 +59,62 @@
               <option>10</option>
             </select>
           </label>
-          <details class="panel__group" data-conditions="section" open>
-            <summary>Conditions</summary>
-            <div class="panel__body">
-              <label class="panel__field"><span class="panel__label">Forced runner movements</span>
-                <input type="text" data-setting="movements" placeholder="e.g. s, ws, e" spellcheck="false" />
-              </label>
-              <label class="panel__field"><span class="panel__label">Healer lures</span>
-                <input type="text" data-setting="healer-lures" placeholder="e.g. c1d h" spellcheck="false"
-                  title="A word per healer in spawn order. Letters alternate the players and runners it targets, starting with a player: m, 2, h, c, d for players, 1-9 for runners by spawn order, x for any" />
-              </label>
-              <label class="panel__field"><span class="panel__label">Healer roam</span>
-                <select data-setting="healer-roam"
-                  title="Where healers walk once they have no target: rolled as in game, staying where their last spray left them, or to a tile far from the healer player">
-                  <option value="random" selected>Random</option>
-                  <option value="stay">Stay (best case)</option>
-                  <option value="narnia">Far from the healer (worst case)</option>
-                </select>
-              </label>
-              <div class="panel__field"><span class="panel__label">Forced calls</span>
-                <div class="tabs" role="tablist" aria-label="Role">
-                  <button type="button" class="tabs__tab" role="tab" data-call-tab="attacker"
-                    aria-selected="false">att</button>
-                  <button type="button" class="tabs__tab" role="tab" data-call-tab="collector"
-                    aria-selected="true">coll</button>
-                  <button type="button" class="tabs__tab" role="tab" data-call-tab="defender"
-                    aria-selected="false">def</button>
-                  <button type="button" class="tabs__tab" role="tab" data-call-tab="healer"
-                    aria-selected="false">heal</button>
-                </div>
-                <input type="text" data-setting="calls-attacker" placeholder="e.g. acc, agg, def, con"
-                  aria-label="Forced attacker calls" spellcheck="false" hidden />
-                <input type="text" data-setting="calls-collector" placeholder="e.g. r, g, b"
-                  aria-label="Forced collector calls" spellcheck="false" />
-                <input type="text" data-setting="calls-defender" placeholder="e.g. t, c, w"
-                  aria-label="Forced defender calls" spellcheck="false" hidden />
-                <input type="text" data-setting="calls-healer" placeholder="e.g. t, w, m"
-                  aria-label="Forced healer calls" spellcheck="false" hidden />
-              </div>
-              <div class="panel__field"><label class="panel__label" for="seed">Seed</label>
-                <div class="panel__inline">
-                  <input id="seed" type="text" data-setting="seed" placeholder="random" spellcheck="false"
-                    inputmode="numeric" />
-                  <button type="button" class="button button--icon" data-seed="reuse" title="Use last seed"
-                    aria-label="Use last seed" disabled>↺</button>
-                </div>
-              </div>
-              <div class="panel__buttons">
-                <button type="button" class="button" data-conditions="export"
-                  title="Copy the last wave's conditions, so others can play it out the same way">Export</button>
-                <button type="button" class="button" data-conditions="import"
-                  title="Fill in copied conditions and restart the wave">Import</button>
-              </div>
-            </div>
-          </details>
           <button type="button" class="button" data-setting="restart" title="Ctrl+Enter">Restart wave</button>
         </section>
+        <details class="plugin" data-conditions="section" open>
+          <summary>Conditions</summary>
+          <div class="panel__body">
+            <label class="panel__field"><span class="panel__label">Forced runner movements</span>
+              <input type="text" data-setting="movements" placeholder="e.g. s, ws, e" spellcheck="false" />
+            </label>
+            <label class="panel__field"><span class="panel__label">Healer lures</span>
+              <input type="text" data-setting="healer-lures" placeholder="e.g. c1d h" spellcheck="false"
+                title="A word per healer in spawn order. Letters alternate the players and runners it targets, starting with a player: m, 2, h, c, d for players, 1-9 for runners by spawn order, x for any" />
+            </label>
+            <label class="panel__field"><span class="panel__label">Healer roam</span>
+              <select data-setting="healer-roam"
+                title="Where healers walk once they have no target: rolled as in game, staying where their last spray left them, or to a tile far from the healer player">
+                <option value="random" selected>Random</option>
+                <option value="stay">Stay (best case)</option>
+                <option value="narnia">Far from the healer (worst case)</option>
+              </select>
+            </label>
+            <div class="panel__field"><span class="panel__label">Forced calls</span>
+              <div class="tabs" role="tablist" aria-label="Role">
+                <button type="button" class="tabs__tab" role="tab" data-call-tab="attacker"
+                  aria-selected="false">att</button>
+                <button type="button" class="tabs__tab" role="tab" data-call-tab="collector"
+                  aria-selected="true">coll</button>
+                <button type="button" class="tabs__tab" role="tab" data-call-tab="defender"
+                  aria-selected="false">def</button>
+                <button type="button" class="tabs__tab" role="tab" data-call-tab="healer"
+                  aria-selected="false">heal</button>
+              </div>
+              <input type="text" data-setting="calls-attacker" placeholder="e.g. acc, agg, def, con"
+                aria-label="Forced attacker calls" spellcheck="false" hidden />
+              <input type="text" data-setting="calls-collector" placeholder="e.g. r, g, b"
+                aria-label="Forced collector calls" spellcheck="false" />
+              <input type="text" data-setting="calls-defender" placeholder="e.g. t, c, w"
+                aria-label="Forced defender calls" spellcheck="false" hidden />
+              <input type="text" data-setting="calls-healer" placeholder="e.g. t, w, m"
+                aria-label="Forced healer calls" spellcheck="false" hidden />
+            </div>
+            <div class="panel__field"><label class="panel__label" for="seed">Seed</label>
+              <div class="panel__inline">
+                <input id="seed" type="text" data-setting="seed" placeholder="random" spellcheck="false"
+                  inputmode="numeric" />
+                <button type="button" class="button button--icon" data-seed="reuse" title="Use last seed"
+                  aria-label="Use last seed" disabled>↺</button>
+              </div>
+            </div>
+            <div class="panel__buttons">
+              <button type="button" class="button" data-conditions="export"
+                title="Copy the last wave's conditions, so others can play it out the same way">Export</button>
+              <button type="button" class="button" data-conditions="import"
+                title="Fill in copied conditions and restart the wave">Import</button>
+            </div>
+          </div>
+        </details>
         <details class="plugin" data-team="section" open>
           <summary>Team</summary>
           <div class="panel__body">
@@ -133,7 +133,7 @@
           </div>
         </details>
         <details id="hud" class="plugin" open>
-          <summary>Wave</summary>
+          <summary>Info</summary>
           <div class="panel__body">
             <div class="panel__row"><span class="panel__label">Wave time</span><span data-hud="clock"></span></div>
             <div class="panel__row"><span class="panel__label">Stall</span><span data-hud="stall"></span></div>

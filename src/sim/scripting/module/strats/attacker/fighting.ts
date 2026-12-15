@@ -1,5 +1,6 @@
 import type {
   AttackStyle,
+  CombatKind,
   CombatNpcView,
   Command,
   ItemKind,
@@ -13,6 +14,7 @@ import { livingCombatNpc, livingSpawnedFrom } from "../penance/combat-npcs";
 import type { SpecLures } from "./spec-lures";
 import { heardStyle, styleReader } from "../calls/heard-calls";
 import { bowFor } from "./venator";
+import { clawsOf, clawSwitchOf, specCostOf, type ClawFill } from "./claw-switch";
 import { TICK } from "../../core/time";
 
 const CLAW_BUTTONS: Record<AttackStyle, number> = { accurate: 0, aggressive: 1, controlled: 2, defensive: 3 };
@@ -26,11 +28,11 @@ const RAPID = 1;
 /** The 3rd age bow's range. */
 export const BOW_RANGE = 9;
 const LONGRANGE = 3;
-const CLAW_SPEC_COST = 50;
 // call changes from the wave's start, in ticks: the first at 30.6, then every 30 seconds
 const FIRST_CALL_CHANGE = 51;
 const CALL_INTERVAL = 50;
 
+// the claws loadouts' weapon is whichever claws the player has (see `weaponOf`)
 const WEAPONS: Record<Loadout, WeaponKind> = {
   claws: "dragon-claws",
   "claws-only": "dragon-claws",
@@ -42,7 +44,8 @@ const WEAPONS: Record<Loadout, WeaponKind> = {
 
 /**
  * What a player fights a fighter or ranger with: claws with the melee helm and amulet, claws alone (a quick switch for a
- * spec), or a bow with the called arrows, the ranged helm and necklace. A player who swaps their cape and ring too (e.g.
+ * spec), or a bow with the called arrows, the ranged helm and necklace. A player without dragon claws fills the claws
+ * with what `clawSwitchOf` gives. A player who swaps their cape and ring too (e.g.
  * the 2nd attacker's 5-way switch) also swaps those. The venator bow's arrows bounce to npcs next to the target, and the
  * dark bow fires two, as does the magic shortbow's spec.
  */
@@ -109,19 +112,48 @@ function swappedPieces(a: PlayerApi, style: "melee" | "ranged"): ItemKind[] {
 
 /**
  * Returns the clicks that wield the loadout's gear still in the inventory and pick the style, the heard one by default.
- * Without a style, the claws keep theirs and a bow its arrows.
+ * Without a style, the claws keep theirs and a bow its arrows. The target, if known, helps pick what fills the claws.
  */
-export function switchTo(a: PlayerApi, loadout: Loadout, call: AttackStyle | null = heardStyle(a)): Command[] {
-  if (loadout === "claws" || loadout === "claws-only") {
-    const melee: ItemKind[] =
-      loadout === "claws" ? ["void-melee-helm", "amulet-of-rancour", ...swappedPieces(a, "melee")] : [];
-    const gear = wieldAll(a, "dragon-claws", ...melee);
-    return [...gear, ...(call === null ? [] : pickStyle(a, "dragon-claws", CLAW_BUTTONS[call]))];
+export function switchTo(
+  a: PlayerApi,
+  loadout: Loadout,
+  call: AttackStyle | null = heardStyle(a),
+  target?: CombatKind,
+): Command[] {
+  const filled = resolved(a, loadout, target, call);
+  const weapon = weaponOf(a, filled);
+  const gear = wieldAll(a, weapon, ...switchGear(a, filled, call));
+  if (isClaws(filled)) {
+    return [...gear, ...(call === null ? [] : pickStyle(a, weapon, CLAW_BUTTONS[call]))];
+  }
+  return [...gear, ...pickStyle(a, weapon, RAPID)];
+}
+
+// the items a switch to the loadout wields besides its weapon
+function switchGear(a: PlayerApi, loadout: Loadout, call: AttackStyle | null): ItemKind[] {
+  if (isClaws(loadout)) {
+    return loadout === "claws" ? ["void-melee-helm", "amulet-of-rancour", ...swappedPieces(a, "melee")] : [];
   }
   const arrows = call === null ? [] : [arrowsFor(call)];
-  const ranged: ItemKind[] = ["void-ranger-helm", "necklace-of-rupture", ...swappedPieces(a, "ranged")];
-  const gear = wieldAll(a, WEAPONS[loadout], ...ranged, ...arrows);
-  return [...gear, ...pickStyle(a, WEAPONS[loadout], RAPID)];
+  return ["void-ranger-helm", "necklace-of-rupture", ...swappedPieces(a, "ranged"), ...arrows];
+}
+
+// the msb's spec in place of a claws loadout, for a player whose claw spec it fills
+function resolved(
+  a: PlayerApi,
+  loadout: Loadout,
+  target?: CombatKind,
+  call: AttackStyle | null = heardStyle(a),
+): Loadout {
+  if (!isClaws(loadout)) {
+    return loadout;
+  }
+  const wield = (fill: ClawFill, style: AttackStyle) => switchGear(a, fill === "msb" ? "msb" : loadout, style);
+  return clawSwitchOf(a, { wield, call, ...(target === undefined ? {} : { target }) }) === "msb" ? "msb" : loadout;
+}
+
+function weaponOf(a: PlayerApi, loadout: Loadout): WeaponKind {
+  return isClaws(loadout) ? clawsOf(a) : WEAPONS[loadout];
 }
 
 /** Wields the loadout ahead of the attack that needs it, e.g. the dark bow while waiting for a ranger to spawn. */
@@ -219,42 +251,42 @@ export function* fightOne(
   },
 ): ScriptSteps {
   const energyBefore = a.me.specEnergy;
-  const specLeft = () => spec && a.me.specEnergy >= energyBefore && a.me.specEnergy >= CLAW_SPEC_COST;
+  const specLeft = () => spec && hasSpec(a, readerOf(loadout)(), energyBefore, npc.kind);
   // The claws only spec: after one, or without one, the player fights with a bow (user). One without arrows (e.g. the
   // W2 and W3 Earlies main) keeps the claws.
   const loadoutNow = () => {
     const wanted = readerOf(loadout)();
-    return isClaws(wanted) && !specLeft() && carriesArrows(a) ? bowFor(a, npc) : wanted;
+    return isClaws(wanted) && !specLeft() && carriesArrows(a) ? bowFor(a, npc) : resolved(a, wanted, npc.kind);
   };
   let worn = loadoutNow();
   const switchDue = () => a.me.attackReadyOn - a.tick <= 1 && loadoutNow() !== worn;
   // e.g. a stall shield took a two-handed bow off
-  const weaponOff = () => a.me.weapon !== WEAPONS[worn] && a.me.count(WEAPONS[worn]) > 0;
+  const weaponOff = () => a.me.weapon !== weaponOf(a, worn) && a.me.count(weaponOf(a, worn)) > 0;
   const specDone = () => isClaws(worn) && !isClaws(loadoutNow());
   // a weapon switch unlights the bar
-  const lit = () => a.me.weapon === WEAPONS[worn] && a.me.specArmed;
+  const lit = () => a.me.weapon === weaponOf(a, worn) && a.me.specArmed;
   // the heard call blanks at a call change, and a swing then would still answer the old call
   const awaitingCall = () => call === undefined && heardStyle(a) === null;
   const holding = () => holdOverCallChange && (!swingsOffCallChange(a) || awaitingCall());
   const armSpec = () => (specLeft() && !lit() && !holding() ? [a.clicks.toggleSpec()] : []);
   const attack = () => (holding() ? [] : [a.clicks.attack(npc)]);
   const kiting = () => !holding() && kitesNow(a, worn, kiteTo);
-  const armWielded = () => (a.me.weapon === WEAPONS[worn] ? armSpec() : []);
+  const armWielded = () => (a.me.weapon === weaponOf(a, worn) ? armSpec() : []);
   const styleNow = yield* styleReader(a, call);
   let style = styleNow();
   const regear = () => styleNow() !== style || switchDue() || weaponOff();
-  yield* a.send(...switchTo(a, worn, style), ...armSpec(), ...attack());
+  yield* a.send(...switchTo(a, worn, style, npc.kind), ...armSpec(), ...attack());
   while (!isGone(a, npc) && !done()) {
     if (specDone()) {
       // out of the npc's reach right after the spec, then the bow (user)
       worn = loadoutNow();
-      yield* a.send(...switchTo(a, worn, style), ...stepOut(a, npc));
+      yield* a.send(...switchTo(a, worn, style, npc.kind), ...stepOut(a, npc));
       yield* a.waitUntil(() => a.me.destination === null || isGone(a, npc) || done(), STEP_OUT_TICKS);
       yield* a.send(...attack());
     } else if (regear()) {
       style = styleNow();
       worn = loadoutNow();
-      yield* a.send(...switchTo(a, worn, style), ...armSpec(), ...attack());
+      yield* a.send(...switchTo(a, worn, style, npc.kind), ...armSpec(), ...attack());
     } else if (kiting()) {
       yield* kiteStep(a, kiteTo!);
     } else if (holding() !== a.me.idle) {
@@ -265,6 +297,11 @@ export function* fightOne(
       yield* arm.length > 0 ? a.send(...arm) : a.wait();
     }
   }
+}
+
+// the bar is still as full as before the fight, and holds enough for the loadout's spec
+function hasSpec(a: PlayerApi, loadout: Loadout, energyBefore: number, target: CombatKind): boolean {
+  return a.me.specEnergy >= Math.max(energyBefore, specCostOf(weaponOf(a, resolved(a, loadout, target))));
 }
 
 const carriesArrows = (a: PlayerApi) => Object.values(ARROW_FOR_CALL).some((arrows) => a.me.count(arrows) > 0);
@@ -289,7 +326,7 @@ function readerOf(loadout: Loadout | (() => Loadout)): () => Loadout {
 
 // a bow user walks between attacks until the tick before the next one is ready, then clicks the npc again for it
 function kitesNow(a: PlayerApi, loadout: Loadout, kiteTo: Tile | undefined): boolean {
-  return kiteTo !== undefined && WEAPONS[loadout] !== "dragon-claws" && a.me.attackReadyOn - a.tick >= 2;
+  return kiteTo !== undefined && !isClaws(loadout) && a.me.attackReadyOn - a.tick >= 2;
 }
 
 function* kiteStep(a: PlayerApi, kiteTo: Tile): ScriptSteps {

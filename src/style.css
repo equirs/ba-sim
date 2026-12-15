@@ -416,14 +416,6 @@ summary {
   padding-inline: 2px;
 }
 
-.panel__group > summary {
-  cursor: pointer;
-}
-
-.panel__group > .panel__body {
-  margin-top: 6px;
-}
-
 .panel__check {
   display: flex;
   align-items: center;

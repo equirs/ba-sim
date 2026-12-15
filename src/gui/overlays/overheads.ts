@@ -14,8 +14,10 @@ const CYCLES_PER_TICK = 30;
 const BAR_CYCLES = 300;
 // the client starts its stack of overheads this far below the anchor
 const BAR_START = 2;
-// from the cache's hitsplats: every splat the sim shows lasts as long and puts its text the same way
+// from the cache's hitsplats: every splat the sim shows puts its text the same way, and all but a burn's (type 74) last
+// as long
 const SPLAT_CYCLES = 50;
+const BURN_SPLAT_CYCLES = 30;
 const SPLAT_TEXT_COLOR = "#ffffff";
 const SPLAT_TEXT_OFFSET = 1;
 // the client's gap between the sprite and the left of the splat's whole width
@@ -62,7 +64,7 @@ export function shownSplats(hits: readonly Hit[], cycle: number): ShownSplat[] {
       const slot = (lastShowing + i) % SPLAT_OFFSETS.length;
       const taken = slots[slot];
       if (taken === undefined || taken.endCycle <= start) {
-        slots[slot] = { hit, endCycle: start + SPLAT_CYCLES };
+        slots[slot] = { hit, endCycle: start + (hit.style === "burn" ? BURN_SPLAT_CYCLES : SPLAT_CYCLES) };
         break;
       }
     }
@@ -72,11 +74,12 @@ export function shownSplats(hits: readonly Hit[], cycle: number): ShownSplat[] {
 
 /**
  * Returns a hit's splat sprite. Damage the viewer dealt or took shows the client's own splat (types 12 and 16), and
- * anyone else's the other players' one (13 and 17). Food, green eggs and healer poison show poison (type 65).
+ * anyone else's the other players' one (13 and 17). Food, green eggs and healer poison show poison (type 65), and burns
+ * their own (type 74).
  */
 export function splatSprite({ style, amount }: Hit, own: boolean): number {
-  if (style === "poison") {
-    return SPRITES.poisonHitsplat;
+  if (style !== "damage") {
+    return style === "poison" ? SPRITES.poisonHitsplat : SPRITES.burnHitsplat;
   }
   if (amount === 0) {
     return own ? SPRITES.blockHitsplat : SPRITES.othersBlockHitsplat;

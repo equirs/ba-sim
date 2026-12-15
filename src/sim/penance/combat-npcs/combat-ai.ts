@@ -1,6 +1,7 @@
 import type { Game } from "../../game";
 import { attackPlayer } from "../../health/penance-attacks";
 import { npcCanSee } from "../../map/line-of-sight";
+import { BURN } from "../hits";
 import { deathTick } from "../npc-death";
 import { penanceStep } from "../penance-step";
 import { chebyshev, sameTile } from "../../tile";
@@ -31,6 +32,9 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
   npc.previousPosition = npc.position;
   if (npc.dying) {
     return;
+  }
+  for (let burns = npc.burns.tick(game.ticks); burns > 0; burns--) {
+    npc.takeHit(1, game.ticks, BURN);
   }
   if (npc.hitpoints === 0) {
     const diedOn = deathTick(npc.hits, (tick) => game.attacks.isDue(npc, tick)) ?? game.ticks;

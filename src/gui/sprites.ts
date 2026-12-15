@@ -41,6 +41,8 @@ export const SPRITES = {
   damageHitsplat: 1359,
   othersDamageHitsplat: 1631,
   poisonHitsplat: 1360,
+  // hitsplat type 74's background
+  burnHitsplat: 4767,
   healthBarFull: 2176,
   healthBarEmpty: 2177,
   closeButton: 537,

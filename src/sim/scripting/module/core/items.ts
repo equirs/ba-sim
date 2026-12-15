@@ -51,6 +51,7 @@ export type ItemKind =
   | "ultor-ring"
   | "venator-ring"
   | "archers-ring-i"
+  | "berserker-ring-i"
   | "kebbit-claws"
   | "black-dhide-vambraces"
   | "tinderbox"
@@ -94,7 +95,14 @@ export type EquipmentSlot =
 
 /** The attacker's weapons. */
 export type WeaponKind =
-  "3rd-age-bow" | "venator-bow" | "dark-bow" | "magic-shortbow-i" | "dragon-claws" | "toxic-blowpipe" | "scorching-bow";
+  | "3rd-age-bow"
+  | "venator-bow"
+  | "dark-bow"
+  | "magic-shortbow-i"
+  | "dragon-claws"
+  | "burning-claws"
+  | "toxic-blowpipe"
+  | "scorching-bow";
 
 /** A skillcape emote or other action that freezes the player. A scroller's stall delays the wave's spawns and calls. */
 export type StallName =

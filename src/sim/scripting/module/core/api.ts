@@ -373,7 +373,24 @@ export interface PlayerView {
   canStall(name: StallName): boolean;
   /** Returns the combat tab button picked for the weapon, which it starts on when wielded, from 0 at the top left. */
   styleFor(weapon: WeaponKind | null): number;
+  /**
+   * Returns the chance the weapon's spec alone kills a full-health fighter or ranger of the wave, answering the call.
+   * It counts the gear worn now with the weapon and the `wield` items the player holds put on, and the potion boosts
+   * holding now. Claws swing in the style the call needs, and the magic shortbow (i) on Rapid.
+   *
+   * @example
+   * ```ts
+   * const melee = ["void-melee-helm", "amulet-of-rancour"] as const;
+   * const ranged = ["void-ranger-helm", "necklace-of-rupture", "bullet-arrow"] as const;
+   * const claws = d.me.specKillChance("burning-claws", "fighter", "controlled", melee);
+   * const msb = d.me.specKillChance("magic-shortbow-i", "fighter", "controlled", ranged);
+   * ```
+   */
+  specKillChance(weapon: KillingSpec, target: CombatKind, call: AttackStyle, wield?: readonly ItemKind[]): number;
 }
+
+/** The weapons whose spec can kill a fighter or ranger outright. */
+export type KillingSpec = "dragon-claws" | "burning-claws" | "magic-shortbow-i";
 
 /**
  * Builds the commands for single clicks, to send several in one tick with `send`.

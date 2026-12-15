@@ -56,6 +56,7 @@ export const WEAPONS: Record<WeaponKind, Weapon> = {
   "dark-bow": { category: "Bow", speed: 9, range: 10, styles: BOW_STYLES, specCost: 55 },
   "magic-shortbow-i": { category: "Bow", speed: 4, range: 7, styles: BOW_STYLES, specCost: 50 },
   "dragon-claws": { category: "Claw", speed: 4, range: 1, styles: CLAW_STYLES, specCost: 50 },
+  "burning-claws": { category: "Claw", speed: 4, range: 1, styles: CLAW_STYLES, specCost: 35 },
   // its darts never answer a call in BA, so it only tags
   "toxic-blowpipe": { category: "Thrown", speed: 3, range: 5, styles: BOW_STYLES, specCost: 50, ownAmmo: true },
   "scorching-bow": { category: "Bow", speed: 5, range: 10, styles: BOW_STYLES, specCost: 25, specOnDemonsOnly: true },

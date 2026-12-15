@@ -114,6 +114,7 @@ export const PLAYER_MEMBERS = {
   "me.wears": "read",
   "me.canStall": "read",
   "me.styleFor": "read",
+  "me.specKillChance": "read",
   "clicks.walk": "read",
   "clicks.again": "read",
   "clicks.take": "read",

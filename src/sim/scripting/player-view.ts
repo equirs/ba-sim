@@ -1,4 +1,9 @@
+import { plannedSpecRolls } from "../combat/spec-rolls";
+import { specKillChance, type KillingSpec } from "../combat/spec-odds";
 import type { Game } from "../game";
+import type { CombatKind } from "../penance/combat-npcs/combat-npc";
+import type { AttackStyle } from "../wave/calls";
+import { fighterCounts, rangerCounts } from "../waves";
 import type { ItemKind, WeaponKind } from "../items/items";
 import type { Player } from "../player/player";
 import type { Slot } from "../player/scroll-order";
@@ -114,6 +119,13 @@ export class PlayerView implements BaSim.PlayerView {
 
   styleFor(weapon: WeaponKind | null): number {
     return this.#player.styleFor(weapon);
+  }
+
+  specKillChance(weapon: KillingSpec, target: CombatKind, call: AttackStyle, wield: readonly ItemKind[] = []): number {
+    const { wave } = this.#game.options;
+    const counts = target === "fighter" ? fighterCounts(wave) : rangerCounts(wave);
+    const rolls = plannedSpecRolls(this.#player, this.#game.ticks, { weapon, wield, call });
+    return specKillChance(weapon, rolls, counts);
   }
 }
 
