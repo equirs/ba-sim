@@ -207,7 +207,7 @@ describe("Timeline", () => {
   it("exports the clicks of the seat you play", () => {
     const timeline = new Timeline(OPTIONS);
     timeline.play("main attacker");
-    timeline.push({ type: "stall", stall: "uri-emote" });
+    timeline.push({ type: "uri-transform" });
     stepTo(timeline, 3);
     const source = timeline.scriptSource();
     expect(source).toContain(`role: "attacker",`);

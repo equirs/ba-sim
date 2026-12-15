@@ -115,6 +115,10 @@ export const GEAR: Record<GearKind, GearStats> = {
   "herblore-cape": SKILLCAPE,
   "ranging-cape": SKILLCAPE,
   "magic-cape": SKILLCAPE,
+  "crafting-cape": SKILLCAPE,
+  "construction-cape": SKILLCAPE,
+  "prayer-cape": SKILLCAPE,
+  "agility-cape": SKILLCAPE,
   // both give only magic defence
   "mind-shield": { slot: "shield" },
   "elemental-shield": { slot: "shield" },

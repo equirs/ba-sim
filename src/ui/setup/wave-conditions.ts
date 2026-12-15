@@ -84,4 +84,5 @@ function writeOptions(root: HTMLElement, options: GameOptions): void {
   set("spawn-combat", options.spawnCombatNpcs);
   set("pid-order", options.pidOrder);
   set("quick-start", options.quickStart);
+  set("pretyped-wrong-pins", options.pretypedWrongPins?.toString());
 }

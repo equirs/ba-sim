@@ -4,7 +4,6 @@ import type { NpcSpell } from "../../sim/commands/spells";
 import type { Role } from "../../sim/game";
 import { HORNS } from "../../sim/wave/horn-calls";
 import type { ItemKind } from "../../sim/items/items";
-import { STALLS } from "../../sim/wave/stalls";
 import { menuEntries } from "../../ui/menus/context-menu";
 import type { MenuOption } from "../../ui/menus/menu-options";
 import { EMOTES } from "../tabs/emote-list";
@@ -85,24 +84,31 @@ export function replaySteps(command: Command, surface: ReplaySurface, early = fa
       return sceneSteps(command, surface);
     case "emote":
     case "cape-emote":
-    case "stall":
+    case "uri-transform":
       return emoteSteps(command);
-    case "fire":
-    case "close-launcher":
-    case "confirm-destroy":
-    case "close-interface": {
-      const point = surface.find("chatbox", matches(command));
-      return point === null ? [] : [at(0, { kind: "interface", point, cross: true })];
-    }
     default:
+      if (CHATBOX_CLICKS.has(command.type)) {
+        const point = surface.find("chatbox", matches(command));
+        return point === null ? [] : [at(0, { kind: "interface", point, cross: true })];
+      }
       return panelSteps(command, surface, early);
   }
 }
 
+// the clicks on an interface in the chatbox
+const CHATBOX_CLICKS: ReadonlySet<Command["type"]> = new Set<Command["type"]>([
+  "fire",
+  "close-launcher",
+  "confirm-destroy",
+  "rock-option",
+  "continue",
+  "close-interface",
+]);
+
 // the clicks on an inventory item's own options
 type SlotClick = Extract<
   Command,
-  { type: "drop" | "destroy" | "wield" | "read" | "feel" | "drink" | "study" | "preach" }
+  { type: "drop" | "destroy" | "wield" | "read" | "feel" | "drink" | "study" | "preach" | "scan" | "pet-rock" }
 >;
 const SLOT_CLICKS: ReadonlySet<Command["type"]> = new Set<SlotClick["type"]>([
   "drop",
@@ -113,6 +119,8 @@ const SLOT_CLICKS: ReadonlySet<Command["type"]> = new Set<SlotClick["type"]>([
   "drink",
   "study",
   "preach",
+  "scan",
+  "pet-rock",
 ]);
 
 function panelSteps(command: Command, surface: ReplaySurface, early: boolean): TimedStep[] {
@@ -133,7 +141,10 @@ function panelSteps(command: Command, surface: ReplaySurface, early: boolean): T
       return litAtOnceSteps("combat", command, surface);
     case "prayer":
       return litAtOnceSteps("prayer", command, surface);
+    case "bond-pouch":
+      return tabButtonSteps("account", command, surface, true);
     default:
+      // a PIN's digits are the client's, so only the pad's last click sends it, and it isn't shown
       return [];
   }
 }
@@ -241,25 +252,25 @@ function alchSteps(spell: AlchSpell, slot: number, surface: ReplaySurface): Time
 // a click the tab shows lighting the button (e.g. a style button or prayer at once, the spec bar on the tick) needs no
 // cross
 function litAtOnceSteps(tab: "combat" | "prayer", command: Command, surface: ReplaySurface): TimedStep[] {
+  return tabButtonSteps(tab, command, surface, false);
+}
+
+function tabButtonSteps(
+  tab: "combat" | "prayer" | "account",
+  command: Command,
+  surface: ReplaySurface,
+  cross: boolean,
+): TimedStep[] {
   const point = surface.find(tab, matches(command));
-  const click = point === null ? [] : [at(STEP_MS, { kind: "interface", point, cross: false } as const)];
+  const click = point === null ? [] : [at(STEP_MS, { kind: "interface", point, cross } as const)];
   return [at(0, { kind: "tab", tab }), ...click, at(2 * STEP_MS, back)];
 }
 
-// a skillcape stall is the Skill Cape emote, whichever cape the player wears
-function emoteSteps(command: Extract<Command, { type: "emote" | "cape-emote" | "stall" }>): TimedStep[] {
-  const name =
-    command.type === "emote"
-      ? "Zombie Hand"
-      : command.type === "cape-emote" || STALLS[command.stall].cape === true
-        ? "Skill Cape"
-        : command.stall === "uri-emote"
-          ? "Uri transform"
-          : null;
-  const index = EMOTES.findIndex((emote) => emote.name === name);
-  return index === -1
-    ? []
-    : [at(0, { kind: "tab", tab: "emotes" }), at(STEP_MS, { kind: "emote", index }), at(2 * STEP_MS, back)];
+const EMOTE_NAMES = { emote: "Zombie Hand", "cape-emote": "Skill Cape", "uri-transform": "Uri transform" } as const;
+
+function emoteSteps(command: Extract<Command, { type: keyof typeof EMOTE_NAMES }>): TimedStep[] {
+  const index = EMOTES.findIndex((emote) => emote.name === EMOTE_NAMES[command.type]);
+  return [at(0, { kind: "tab", tab: "emotes" }), at(STEP_MS, { kind: "emote", index }), at(2 * STEP_MS, back)];
 }
 
 // the command's line in the options, or the top line if shift-click puts it there (e.g. Walk here over an egg)

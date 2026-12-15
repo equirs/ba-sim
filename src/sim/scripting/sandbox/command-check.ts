@@ -8,6 +8,7 @@ import { HORNS } from "../../wave/horn-calls";
 import { INVENTORY_SIZE } from "../../player/inventory";
 import { FOODS, ITEM_NAMES, POISON_FOODS } from "../../items/items";
 import { PRAYERS } from "../../wave/prayers";
+import { ROCK_OPTIONS } from "../../items/pet-rock";
 
 /** Returns the commands a sandboxed script yielded, or throws if any isn't a command the game can apply. */
 export function checkCommands(value: unknown): Command[] {
@@ -29,8 +30,7 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   "empty-bag": () => true,
   "use-item": (command) => isSlot(command.from) && isSlot(command.to),
   alch: (command) => (command.spell === "low" || command.spell === "high") && isSlot(command.slot),
-  // the Uri transform emote is the only stall without an item, which the others' own clicks start
-  stall: (command) => command.stall === "uri-emote",
+  "uri-transform": () => true,
   fire: (command) => isEggColor(command.egg) && (EGG_AIMS as readonly unknown[]).includes(command.at),
   "close-launcher": () => true,
   wield: (command) => isSlot(command.slot),
@@ -39,6 +39,12 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   drink: (command) => isSlot(command.slot),
   study: (command) => isSlot(command.slot),
   preach: (command) => isSlot(command.slot),
+  scan: (command) => isSlot(command.slot),
+  "pet-rock": (command) => isSlot(command.slot),
+  "rock-option": (command) => (ROCK_OPTIONS as readonly unknown[]).includes(command.option),
+  continue: () => true,
+  "bond-pouch": () => true,
+  "enter-pin": (command) => typeof command.pin === "string" && /^\d{4}$/.test(command.pin),
   "cape-emote": () => true,
   "close-interface": () => true,
   remove: (command) => (EQUIPMENT_SLOTS as readonly unknown[]).includes(command.slot),

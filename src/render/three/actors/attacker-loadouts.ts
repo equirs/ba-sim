@@ -1,5 +1,6 @@
 import type { Equipment } from "../../../sim/combat/equipment";
 import type { GearKind, StallShield } from "../../../sim/items/items";
+import type { ActionAnimation } from "../../../sim/player/appearance";
 import { CAPE_STALLS } from "../../../sim/items/stall-items";
 import type { ModelLoader } from "../models/cache-models";
 import { LazyModels, type GearModel, type LoadState } from "../models/lazy-models";
@@ -20,8 +21,22 @@ const CAPES: Readonly<Partial<Record<GearKind, string>>> = {
   "herblore-cape": "herblore",
   "ranging-cape": "ranging",
   "magic-cape": "magic",
+  "crafting-cape": "crafting",
+  "construction-cape": "construction",
+  "prayer-cape": "prayer",
+  "agility-cape": "agility",
   "avas-assembler": "avas-assembler",
 };
+
+/** The actions whose model is a body of their own. */
+export const ACTION_BODIES = {
+  preach: "book-of-egg",
+  scan: "scan",
+  stroke: "pet-rock",
+  stay: "pet-rock",
+  fetch: "pet-rock",
+} as const satisfies Partial<Record<ActionAnimation, string>>;
+export type BodyAction = keyof typeof ACTION_BODIES;
 
 // the max cape variants share the max cape's emote graphic, which the export names after the infernal max cape
 const CAPE_GRAPHICS: Readonly<Record<string, string>> = { "fire-max": "infernal-max", "dizana-max": "infernal-max" };
@@ -75,10 +90,13 @@ export class AttackerLoadouts {
     return this.model([`attacker-${body}`, ...wornParts(helm, equipment)]);
   }
 
-  /** Returns the model of the worn helm, neck and cape preaching from the Book of Egg, whose body holds the book. */
-  preachFor(equipment: Equipment): LoadState<GearModel> {
+  /**
+   * Returns the model of the worn helm, neck and cape playing an action with its own body: the Book of Egg's preach, the
+   * commorb's Scan (empty-handed), or a pet rock stall (holding the rock).
+   */
+  actionFor(action: BodyAction, equipment: Equipment): LoadState<GearModel> {
     const helm = helmName(equipment);
-    return helm === null ? null : this.model(["attacker-book-of-egg", ...wornParts(helm, equipment)]);
+    return helm === null ? null : this.model([`attacker-${ACTION_BODIES[action]}`, ...wornParts(helm, equipment)]);
   }
 
   /** Returns the model of the worn helm, neck and cape playing the cape's emote. */

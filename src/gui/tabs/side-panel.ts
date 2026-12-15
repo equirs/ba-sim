@@ -5,6 +5,7 @@ import { PALETTE } from "../../render/palette";
 import type { ItemKind } from "../../sim/items/items";
 import type { Player } from "../../sim/player/player";
 import { drawCombatTab } from "./combat-tab";
+import { drawAccountTab } from "./account-tab";
 import { drawEquipmentTab } from "./equipment-tab";
 import { drawQuantity } from "../item-quantity";
 import { itemIcon } from "../gui-assets";
@@ -79,6 +80,7 @@ const TAB_OPTIONS: Readonly<Record<SideTab, readonly string[]>> = {
   equipment: ["Worn Equipment"],
   prayer: ["Prayer", "Disable prayer filtering"],
   spellbook: ["Magic", "Disable spell filtering"],
+  account: ["Account Management"],
   emotes: ["Emotes"],
 };
 
@@ -148,6 +150,8 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
     drawEquipmentTab(canvas, layout.content, frame.player.equipment, frame.highlighted);
   } else if (tab === "combat") {
     drawCombatTab(canvas, layout.content, frame.player, frame);
+  } else if (tab === "account") {
+    drawAccountTab(canvas, layout.content);
   } else {
     drawInventory(canvas, layout.content, frame);
   }

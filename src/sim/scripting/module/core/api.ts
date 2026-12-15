@@ -1,7 +1,7 @@
 // The types of the "ba-sim" module that scripts import, whose docs script authors see. The sim's own classes implement
 // them.
 
-import type { Command, NpcSpell, PrayerName } from "./commands";
+import type { Command, NpcSpell, PrayerName, RockOption } from "./commands";
 import type { CombatKind, CombatNpcView, HealerView, RunnerView } from "./npc-views";
 import type { EggItem, Food, HealerStock, ItemKind, PoisonFood, StallName, WeaponKind } from "./items";
 
@@ -360,8 +360,8 @@ export interface PlayerView {
   /** Returns whether the player wears the item. */
   wears(kind: ItemKind): boolean;
   /**
-   * Returns whether the player has what the stall needs: its item carried or worn, or an emote that needs none (the Uri
-   * transform).
+   * Returns whether the player has what the stall needs: its item carried or worn, an emote that needs none (the Uri
+   * transform), or for a wrong PIN stall, no more wrong PINs yet than come before it.
    *
    * @example
    * ```ts
@@ -462,6 +462,8 @@ export interface Clicks {
   study(item: ItemKind): Command[];
   /** Returns a Preach of the first item of the kind, the Book of Egg, or nothing if the inventory holds none. */
   preach(item: ItemKind): Command[];
+  /** Returns a Scan of the first item of the kind, the commorb v2, or nothing if the inventory holds none. */
+  scan(item: ItemKind): Command[];
   /**
    * Returns the Skill Cape emote, which stalls with the worn skillcape's emote. See {@link Command}.
    *
@@ -523,6 +525,16 @@ export interface Clicks {
   emote(): Command;
   /** Returns a click on the Uri transform emote, a stall that needs no item. */
   uriTransform(): Command;
+  /** Returns an Interact on the first item of the kind, the pet rock, or nothing if the inventory holds none. */
+  petRock(item: ItemKind): Command[];
+  /** Returns a click on an option of the pet rock's open options menu. See {@link Command}. */
+  rockOption(option: RockOption): Command;
+  /** Returns a click on the open chat line's continue, which starts the pet rock's Fetch or Stay. */
+  continueChat(): Command;
+  /** Returns a click on the Account Management tab's Bond Pouch button, which opens the bank PIN pad. */
+  bondPouch(): Command;
+  /** Returns the PIN the bank PIN pad sends once its 4 digits are clicked. See {@link Command}. */
+  enterPin(pin: string): Command;
   toggleRun(): Command;
   /** Returns a click on the prayer, whose message box can hold the wave. See {@link Command}. */
   prayer(name: PrayerName): Command;
@@ -832,8 +844,10 @@ export interface PlayerApi {
   wearForStall(name: StallName): ScriptSteps;
   /**
    * Starts a stall, e.g. a skillcape emote. A carried item's stall goes through the item: a stall item's option, or the
-   * Skill Cape emote, wearing the cape on the same tick if it's still carried. Stalls without an item (e.g. rock pets) go as is. The `first` clicks go out
-   * on the same tick ahead of the stall's.
+   * Skill Cape emote, wearing the cape on the same tick if it's still carried. Some take more ticks: a pet rock's option
+   * goes a tick after its Interact (Fetch's and Stay's continue a tick later), and a wrong PIN stall opens the PIN pad
+   * and enters a PIN 2 ticks later, after any wrong PINs that come before it. The `first` clicks go out on the first
+   * tick ahead of the stall's.
    *
    * @example
    * ```ts

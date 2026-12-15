@@ -21,8 +21,11 @@ export function readCertificate(game: Game, player: Player): void {
   player.nuffsInterface = { kind: "certificate", opensOn: game.ticks };
 }
 
-/** Turns the certificate over: the message comes at once, and the back opens a tick later. */
-export function studyCertificate(game: Game, player: Player): void {
+/** Turns the certificate in the slot over: the message comes at once, and the back opens a tick later. */
+export function studyCertificate(game: Game, player: Player, slot: number): void {
+  if (player.inventory.slots[slot] !== "nuffs-certificate") {
+    return;
+  }
   game.message(TURN_OVER, player);
   player.nuffsInterface = { kind: "back", opensOn: game.ticks + BACK_DELAY };
 }

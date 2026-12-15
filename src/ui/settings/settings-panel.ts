@@ -270,6 +270,7 @@ export function readOptions(root: HTMLElement): GameOptions {
     forcedCalls: readForcedCalls(root),
     ...healerControl(root),
     quickStart: required<HTMLInputElement>(root, "[data-setting=quick-start]").checked,
+    pretypedWrongPins: Number(required<HTMLSelectElement>(root, "[data-setting=pretyped-wrong-pins]").value),
   };
 }
 

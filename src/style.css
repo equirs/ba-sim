@@ -416,10 +416,6 @@ summary {
   padding-inline: 2px;
 }
 
-.panel__wide {
-  grid-column: 1 / -1;
-}
-
 .panel__group > summary {
   cursor: pointer;
 }

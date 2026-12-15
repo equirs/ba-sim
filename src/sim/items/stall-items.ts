@@ -1,13 +1,16 @@
 import type { Command } from "../commands/commands";
 import { isStallShield, type GearKind, type ItemKind, type StallItem, type StallShield } from "./items";
 import type { CollisionMap } from "../map/collision-map";
+import type { Game } from "../game";
+import { rockStall } from "./pet-rock";
+import { pinStall } from "./bank-pin";
 import type { Player } from "../player/player";
 import type { StallName } from "../wave/stalls";
 import { tile } from "../tile";
 
 /** A stall item's own option and the stall it starts. */
 export interface ItemStall {
-  readonly option: "drink" | "study" | "preach";
+  readonly option: "drink" | "study" | "preach" | "scan";
   readonly stall: StallName;
 }
 
@@ -15,6 +18,7 @@ export const ITEM_STALLS: Readonly<Record<StallItem, ItemStall>> = {
   "shrink-me-quick": { option: "drink", stall: "shrink" },
   "nuffs-certificate": { option: "study", stall: "nuffs-study" },
   "book-of-egg": { option: "preach", stall: "book-of-egg" },
+  "commorb-v2": { option: "scan", stall: "commorb" },
 };
 
 /** The stall each shield's Wield starts. */
@@ -33,10 +37,39 @@ export const CAPE_STALLS: Readonly<Partial<Record<GearKind, StallName>>> = {
   "herblore-cape": "herblore-cape",
   "ranging-cape": "ranged-cape",
   "magic-cape": "magic-cape",
+  "crafting-cape": "crafting-cape",
+  "construction-cape": "construction-cape",
+  "prayer-cape": "prayer-cape",
+  "agility-cape": "agility-cape",
   "infernal-max-cape": "max-cape",
   "fire-max-cape": "max-cape",
   "dizanas-max-cape": "max-cape",
 };
+
+// the commorb's message once its Scan's stall ends (user)
+export const NOTHING_TO_SCAN = "You have nothing to scan for...";
+
+// messages as a stall starts and ends (logs, 2026-12-15)
+const STALL_MESSAGES: Readonly<Partial<Record<StallName, { readonly start?: string; readonly end?: string }>>> = {
+  commorb: { end: NOTHING_TO_SCAN },
+  "stroke-rock": { start: "You stroke your pet rock.", end: "Your rock seems much happier." },
+};
+
+/** Posts the message a stall shows as it starts, e.g. the pet rock's Stroke. */
+export function startStall(game: Game, player: Player, stall: StallName): void {
+  const text = STALL_MESSAGES[stall]?.start;
+  if (text !== undefined) {
+    game.message(text, player);
+  }
+}
+
+/** Posts the message a stall shows once it ends, e.g. the commorb's. */
+export function finishStall(game: Game, player: Player, stall: StallName): void {
+  const text = STALL_MESSAGES[stall]?.end;
+  if (text !== undefined) {
+    game.message(text, player);
+  }
+}
 
 export const NO_SKILLCAPE = "You need to be wearing a skillcape in order to perform that emote.";
 // stand-in text, not logged
@@ -49,17 +82,31 @@ export function hasDiaryEmoteRoom(map: CollisionMap, player: Player): boolean {
 }
 
 /** Returns the stall a click starts, or null if it starts none (e.g. a potion's Drink or a bow's Wield). */
-export function stallOfClick(player: Player, command: Command): StallName | null {
+export function stallOfClick(game: Game, player: Player, command: Command): StallName | null {
   switch (command.type) {
-    case "stall":
-      return command.stall;
+    case "rock-option":
+    case "continue":
+      return rockStall(game, player, command);
+    case "enter-pin":
+      return pinStall(game, player);
+    default:
+      return itemClickStall(player, command);
+  }
+}
+
+// the stall an emote or item click starts
+function itemClickStall(player: Player, command: Command): StallName | null {
+  switch (command.type) {
+    case "uri-transform":
+      return "uri-emote";
     case "cape-emote":
       return capeStall(player);
     case "wield":
       return shieldStall(player.inventory.slots[command.slot] ?? null);
     case "drink":
     case "study":
-    case "preach": {
+    case "preach":
+    case "scan": {
       const found = itemStall(player.inventory.slots[command.slot] ?? null);
       return found?.option === command.type ? found.stall : null;
     }

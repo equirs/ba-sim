@@ -3,12 +3,13 @@ import type { Game, Role } from "../../../sim/game";
 import type { ActorStacks } from "../../actor-stacks";
 import type { Point } from "../../camera";
 import type { Player } from "../../../sim/player/player";
-import type { ActionAnimation } from "../../../sim/player/appearance";
+import { type ActionAnimation, showsWithCape } from "../../../sim/player/appearance";
 import { interactionActor } from "../../../sim/commands/interactions";
 import { actorAlong, positionAlong } from "../../motion/interpolate";
 import { PALETTE } from "../../palette";
-import { AttackerLoadouts } from "./attacker-loadouts";
+import { ACTION_BODIES, AttackerLoadouts, type BodyAction } from "./attacker-loadouts";
 import { LazyModels, type GearModel, type LoadState } from "../models/lazy-models";
+import { PetRockStick } from "../effects/pet-rock-stick";
 import { StallGraphics } from "../effects/stall-graphics";
 import {
   animatedMesh,
@@ -77,6 +78,7 @@ export class Players {
   private readonly turning = new ActorTurning();
   private readonly alchGraphics: AlchGraphics;
   private readonly stallGraphics: StallGraphics;
+  private readonly petRockStick: PetRockStick;
   private readonly loadouts: AttackerLoadouts;
   private readonly lazyModels: LazyModels;
 
@@ -90,6 +92,8 @@ export class Players {
     this.loadouts = new AttackerLoadouts(loadModel);
     this.lazyModels = new LazyModels(loadModel);
     this.stallGraphics = new StallGraphics(this.loadouts, this.lazyModels);
+    this.petRockStick = new PetRockStick(this.lazyModels);
+    this.group.add(this.petRockStick.group);
     this.group.add(this.stallGraphics.group);
   }
 
@@ -124,6 +128,7 @@ export class Players {
     this.pools.forEach((pool) => pool.finish());
     this.alchGraphics.update(bodies, game.ticks + progress);
     this.stallGraphics.update(bodies, game.ticks + progress);
+    this.petRockStick.update(bodies, terrain, game.ticks + progress);
     this.clickables = clickables;
     this.bodies = bodies;
   }
@@ -148,10 +153,11 @@ export class Players {
     return { key: role, geometry: this.models[name], animations: this.animations[name], holdsHammer };
   }
 
-  // the model of a Skill Cape emote, preach or Uri transform while it plays
+  // the model of a Skill Cape emote, an action with its own body (e.g. preach) or the Uri transform while it plays
   private emoteModel(player: Player, role: Role, ticks: number): GearModel | null {
     const action = player.appearance.animation;
-    const loaded = action === null ? null : this.emoteLoad(action.kind, player, role);
+    const shown = action !== null && showsWithCape(action, player.equipment.get("cape")?.kind);
+    const loaded = shown ? this.emoteLoad(action.kind, player, role) : null;
     const emote = loaded === "loading" ? null : loaded;
     const clip = action === null ? undefined : emote?.model.animations?.clips[action.kind];
     const seconds = action === null ? 0 : (ticks - action.tick) * TICK_SECONDS;
@@ -169,7 +175,7 @@ export class Players {
     if (kind === "skillcape") {
       return this.loadouts.emoteFor(player.equipment);
     }
-    return kind === "preach" ? this.loadouts.preachFor(player.equipment) : null;
+    return kind in ACTION_BODIES ? this.loadouts.actionFor(kind as BodyAction, player.equipment) : null;
   }
 
   private pool(worn: WornModel): Pool<Group> {

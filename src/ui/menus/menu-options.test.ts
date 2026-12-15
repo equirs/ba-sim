@@ -249,6 +249,8 @@ describe("item options", () => {
     expect(actions("shrink-me-quick")).toEqual(["Drink", "Use", "Destroy", "Examine"]);
     expect(actions("nuffs-certificate")).toEqual(["Study", "Read", "Use", "Destroy", "Examine"]);
     expect(actions("book-of-egg")).toEqual(["Preach", "Wield", "Use", "Destroy", "Examine"]);
+    expect(actions("commorb-v2")).toEqual(["Scan", "Contact", "Playback", "Use", "Drop", "Examine"]);
+    expect(actions("pet-rock")).toEqual(["Interact", "Wield", "Use", "Drop", "Examine"]);
     expect(actions("divine-ranging-3")).toEqual(["Drink", "Use", "Drop", "Examine"]);
     expect(actions("herblore-cape")).toEqual(["Wear", "Use", "Drop", "Examine"]);
     expect(actions("ba-scroll")).toEqual(["Read", "Use", "Destroy", "Examine"]);

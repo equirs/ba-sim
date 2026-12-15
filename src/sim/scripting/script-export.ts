@@ -106,17 +106,26 @@ function useSource(player: Player, { from, to }: Extract<Command, { type: "use-i
     : literalSource({ type: "use-item", from, to });
 }
 
-type ItemOp = Extract<Command, { type: "read" | "feel" | "drink" | "study" | "preach" }>;
-const ITEM_OPS: ReadonlySet<Command["type"]> = new Set<ItemOp["type"]>(["read", "feel", "drink", "study", "preach"]);
+type ItemOp = Extract<Command, { type: "read" | "feel" | "drink" | "study" | "preach" | "scan" | "pet-rock" }>;
+// each item op's click method
+const ITEM_OPS: Readonly<Partial<Record<Command["type"], string>>> = {
+  read: "read",
+  feel: "feel",
+  drink: "drink",
+  study: "study",
+  preach: "preach",
+  scan: "scan",
+  "pet-rock": "petRock",
+} satisfies Record<ItemOp["type"], string>;
 
 function isItemOp(command: Command): command is ItemOp {
-  return ITEM_OPS.has(command.type);
+  return ITEM_OPS[command.type] !== undefined;
 }
 
 // names the item, since slots shift as the inventory changes
 function itemOpSource(player: Player, command: ItemOp): string {
   const item = player.inventory.slots[command.slot];
-  return item ? `...d.clicks.${command.type}(${JSON.stringify(item)})` : literalSource(command);
+  return item ? `...d.clicks.${ITEM_OPS[command.type]}(${JSON.stringify(item)})` : literalSource(command);
 }
 
 function dropSource(naming: Naming, { kind, count }: Drops): string {
@@ -139,9 +148,8 @@ function plainClickSource(game: Game, naming: Naming, command: Exclude<Command, 
       return "d.clicks.emote()";
     case "cape-emote":
       return "d.clicks.capeEmote()";
-    case "stall":
-      // a stall without its item (e.g. from the page's stall picker) has no click a script can send
-      return command.stall === "uri-emote" ? "d.clicks.uriTransform()" : literalSource(command);
+    case "uri-transform":
+      return "d.clicks.uriTransform()";
     case "toggle-run":
       return "d.clicks.toggleRun()";
     case "prayer":
@@ -153,9 +161,17 @@ function plainClickSource(game: Game, naming: Naming, command: Exclude<Command, 
   }
 }
 
-// clicks on an open interface, e.g. the launcher's menu
+// clicks on an interface, e.g. the launcher's menu or the PIN pad
 function interfaceSource(command: Command): string {
   switch (command.type) {
+    case "rock-option":
+      return `d.clicks.rockOption(${JSON.stringify(command.option)})`;
+    case "continue":
+      return "d.clicks.continueChat()";
+    case "bond-pouch":
+      return "d.clicks.bondPouch()";
+    case "enter-pin":
+      return `d.clicks.enterPin(${JSON.stringify(command.pin)})`;
     case "fire":
       return `d.clicks.fire("${command.egg}", "${command.at}")`;
     case "close-launcher":

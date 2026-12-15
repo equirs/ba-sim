@@ -1,6 +1,7 @@
 import type { ArenaLayout } from "../arena-layout";
-import type { Role } from "../game";
+import type { Game, Role } from "../game";
 import type { Tile } from "../tile";
+import type { Player } from "./player";
 
 /** A place on the team, which sets the player's role. Scroll orders can name it differently (see {@link seatName}). */
 export type Seat = "main attacker" | "2nd attacker" | "healer" | "2nd healer" | "collector" | "leech" | "defender";
@@ -69,4 +70,9 @@ export function startTile(layout: ArenaLayout, order: ScrollOrder, seat: Seat): 
 /** Returns whether the seat leads the team, whose stalls delay the wave. */
 export function isScroller(order: ScrollOrder, seat: Seat): boolean {
   return seatsOf(order)[0] === seat;
+}
+
+/** Returns whether the player scrolls, which lets their stalls and interfaces hold the wave. */
+export function scrolls(game: Game, player: Player): boolean {
+  return game.participants.some((participant) => participant.player === player && participant.scroller);
 }

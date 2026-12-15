@@ -3,6 +3,7 @@ import type { Point } from "../../render/camera";
 import type { Game } from "../../sim/game";
 import { shownNuffsInterface } from "../../sim/items/nuffs-certificate";
 import type { Player } from "../../sim/player/player";
+import { scrolls } from "../../sim/player/scroll-order";
 import type { ScrollerInterface } from "../../sim/wave/scroller-interfaces";
 import type { MenuOption } from "../../ui/menus/menu-options";
 import type { BitmapFont } from "../bitmap-font";
@@ -14,8 +15,7 @@ import { mainModalOrigin } from "../viewport";
 
 /** Returns the scroller's open interface, which only the scroller sees. */
 export function scrollerInterfaceOf(game: Game, player: Player): ScrollerInterface | null {
-  const scroller = game.participants.some((seat) => seat.player === player && seat.scroller);
-  return scroller ? game.schedule.interfaces.open : null;
+  return scrolls(game, player) ? game.schedule.interfaces.open : null;
 }
 
 /** Returns the modal the player sees: one of Nuff's interfaces, or else the scroller's open note or tablet. */

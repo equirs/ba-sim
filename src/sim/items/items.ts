@@ -75,7 +75,7 @@ export type ForcingItem = (typeof FORCING_ITEMS)[number];
 
 /**
  * The skillcapes a main carries, trimmed since every player has 99s, and the achievement diary cape, whose Skill Cape
- * emote also stalls the scroller.
+ * emote also stalls the scroller. Longest stall first, as the loadout window lists them.
  */
 export const SKILLCAPES = [
   "achievement-cape",
@@ -84,7 +84,11 @@ export const SKILLCAPES = [
   "woodcutting-cape",
   "strength-cape",
   "herblore-cape",
+  "crafting-cape",
+  "construction-cape",
+  "prayer-cape",
   "ranging-cape",
+  "agility-cape",
   "magic-cape",
 ] as const;
 export type Skillcape = (typeof SKILLCAPES)[number];
@@ -93,8 +97,8 @@ export type Skillcape = (typeof SKILLCAPES)[number];
 export const STALL_SHIELDS = ["mind-shield", "elemental-shield"] as const;
 export type StallShield = (typeof STALL_SHIELDS)[number];
 
-/** The items whose own option starts a stall: Drink, Study and Preach. */
-export const STALL_ITEMS = ["shrink-me-quick", "nuffs-certificate", "book-of-egg"] as const;
+/** The items whose own option starts a stall: Drink, Study, Preach and Scan. */
+export const STALL_ITEMS = ["shrink-me-quick", "nuffs-certificate", "book-of-egg", "commorb-v2"] as const;
 export type StallItem = (typeof STALL_ITEMS)[number];
 
 /** The boosting potions, each listed by dose from 4 down to 1. */
@@ -133,7 +137,8 @@ export type ItemKind =
   | StallItem
   | PotionDose
   | "empty-vial"
-  | "ba-scroll";
+  | "ba-scroll"
+  | "pet-rock";
 
 export const ITEM_NAMES: Record<ItemKind, string> = {
   crackers: "Crackers",
@@ -205,11 +210,17 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "herblore-cape": "Herblore cape(t)",
   "ranging-cape": "Ranging cape(t)",
   "magic-cape": "Magic cape(t)",
+  "crafting-cape": "Crafting cape(t)",
+  "construction-cape": "Construct. cape(t)",
+  "prayer-cape": "Prayer cape(t)",
+  "agility-cape": "Agility cape(t)",
   "mind-shield": "Mind shield",
   "elemental-shield": "Elemental shield",
   "shrink-me-quick": "Shrink-me-quick",
   "nuffs-certificate": "Nuff's certificate",
   "book-of-egg": "Book of Egg",
+  "commorb-v2": "Commorb v2",
+  "pet-rock": "Pet rock",
   "divine-super-combat-4": "Divine super combat potion(4)",
   "divine-super-combat-3": "Divine super combat potion(3)",
   "divine-super-combat-2": "Divine super combat potion(2)",

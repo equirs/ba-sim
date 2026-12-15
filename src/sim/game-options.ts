@@ -30,6 +30,8 @@ export interface GameOptions {
   readonly forcedCalls?: ForcedCalls;
   /** Whether the main started the wave within 4 ticks, which leaves tick 0 without a call. On by default. */
   readonly quickStart?: boolean;
+  /** The wrong PINs each player typed before the wave, which count toward the wrong PIN stalls. 2 by default. */
+  readonly pretypedWrongPins?: number;
   /** Whether the defender brings the jogre bones step's items, which take inventory slots from food. */
   readonly bonesKit?: boolean;
   /** Each attacker seat's own loadout, which replaces its default. */

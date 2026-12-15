@@ -3,6 +3,7 @@ import { InputQueue } from "../controller";
 import type { Game } from "../game";
 import { waveTick } from "./schedule";
 import { testGame } from "../test-game";
+import { pushStall } from "../test-stalls";
 import { tile } from "../tile";
 
 const PRAYER = { type: "prayer", prayer: "Smite" } as const;
@@ -25,9 +26,9 @@ interface CapeClicks {
 function spawnCheckAfterCape(clicks: CapeClicks) {
   const { game } = testGame();
   const input = new InputQueue();
-  game.addPlayer(MAIN_START, "attacker", input, { scroller: true });
+  const main = game.addPlayer(MAIN_START, "attacker", input, { scroller: true });
   tickTo(game, waveTick(18.0));
-  input.push({ type: "stall", stall: "herblore-cape" });
+  pushStall(input, main, "herblore-cape");
   while (game.ticks < waveTick(32.4)) {
     if (game.ticks === clicks.prayerOn) {
       input.push(PRAYER);
@@ -92,10 +93,10 @@ describe("prayer interface", () => {
   it("stays queued through the call change the cape held, and holds the check after it", () => {
     const { game } = testGame();
     const input = new InputQueue();
-    game.addPlayer(MAIN_START, "attacker", input, { scroller: true });
+    const main = game.addPlayer(MAIN_START, "attacker", input, { scroller: true });
     // a Herblore cape from 27.0 through 34.8 holds the 30.0 check and the 30.6 call change until 35.4
     tickTo(game, waveTick(26.4));
-    input.push({ type: "stall", stall: "herblore-cape" });
+    pushStall(input, main, "herblore-cape");
     tickTo(game, waveTick(28.2));
     input.push(PRAYER);
     const first = game.call;

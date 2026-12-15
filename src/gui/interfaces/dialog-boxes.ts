@@ -1,14 +1,22 @@
 import type { Point } from "../../render/camera";
+import type { Command } from "../../sim/commands/commands";
 import type { MenuOption } from "../../ui/menus/menu-options";
 import { chatRuns, wrapChatText } from "../chat/chat-text";
 import { chatModalOrigin } from "../chat/chatbox";
 import type { GuiCanvas, Size } from "../gui-canvas";
 
-/** A dialog in the chatbox's modal slot: a message box (229), or an item box (193) beside the item's widget image. */
+/**
+ * A dialog in the chatbox's modal slot: a message box (229), an item box (193) beside the item's widget image, or a
+ * player's chat (217) under their name, whose chat head isn't drawn.
+ */
 export interface DialogBox {
   readonly text: string;
   /** The item box's widget image, e.g. "193-1-item-27513". */
   readonly image?: string;
+  /** The name of the player who says the line. */
+  readonly speaker?: string;
+  /** The click its continue line sends, which closes it unless given. */
+  readonly continues?: Command;
 }
 
 interface Area extends Point, Size {}
@@ -21,12 +29,16 @@ interface BoxLayout {
   readonly continueTop: number;
 }
 
-// the text areas from the widget dumps (229.3 and 193.2), and the offsets and continue lines measured against the
-// user's screenshots of 2026-11-19, since 229 nests in offset containers and 193's continue line is a script's child
-const LAYOUTS: Readonly<Record<"message" | "item", BoxLayout>> = {
+// the text areas from the widget dumps (229.3, 193.2 and 217.6), and the offsets and continue lines measured against
+// the user's screenshots of 2026-11-19, since 229 nests in offset containers and 193's continue line is a script's
+// child. 217's offset comes from its centered containers, unchecked
+const LAYOUTS: Readonly<Record<"message" | "item" | "player", BoxLayout>> = {
   message: { offset: { x: 0, y: 0 }, text: { x: 0, y: 0, width: 479, height: 80 }, continueTop: 81 },
   item: { offset: { x: 1, y: 1 }, text: { x: 96, y: 9, width: 380, height: 69 }, continueTop: 76 },
+  player: { offset: { x: 0, y: 1 }, text: { x: 5, y: 16, width: 380, height: 67 }, continueTop: 80 },
 };
+// the speaker's name over a player's chat (217.4)
+const SPEAKER = { top: 0, height: 17, color: "#800000" };
 const CONTINUE_HEIGHT = 17;
 const LINE_HEIGHT = 16;
 const TEXT_COLOR = "#000000";
@@ -41,6 +53,11 @@ export function drawDialogBox(canvas: GuiCanvas, box: DialogBox, pointer: Point 
   if (box.image !== undefined) {
     ctx.drawImage(assets.widgets.get(box.image)!, origin.x, origin.y);
   }
+  if (box.speaker !== undefined) {
+    const x = origin.x + area.x + Math.trunc((area.width - font.width(box.speaker)) / 2);
+    const y = font.middleBaseline(origin.y + SPEAKER.top, SPEAKER.height);
+    font.draw(ctx, [{ text: box.speaker, color: SPEAKER.color }], { x, y }, false);
+  }
   const lines = box.text.split("<br>").flatMap((part) => wrapChatText(font, part, area.width));
   const first = font.middleBaseline(origin.y + area.y, area.height - LINE_HEIGHT * (lines.length - 1));
   lines.forEach((line, i) => {
@@ -54,15 +71,15 @@ export function drawDialogBox(canvas: GuiCanvas, box: DialogBox, pointer: Point 
   font.draw(ctx, [{ text: CONTINUE.text, color }], { x, y: font.middleBaseline(line.y, line.height) }, false);
 }
 
-/** Returns the dialog's Continue option on its continue line, which closes it. */
+/** Returns the dialog's Continue option on its continue line, which sends the box's own click or closes it. */
 export function dialogBoxOptions(view: Size, box: DialogBox, point: Point): MenuOption[] {
   return within(continueLine(box, boxOrigin(box, view)), point)
-    ? [{ action: "Continue", target: null, command: { type: "close-interface" } }]
+    ? [{ action: "Continue", target: null, command: box.continues ?? { type: "close-interface" } }]
     : [];
 }
 
 function layoutOf(box: DialogBox): BoxLayout {
-  return LAYOUTS[box.image === undefined ? "message" : "item"];
+  return LAYOUTS[box.image !== undefined ? "item" : box.speaker !== undefined ? "player" : "message"];
 }
 
 function boxOrigin(box: DialogBox, view: Size): Point {

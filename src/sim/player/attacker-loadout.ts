@@ -132,6 +132,7 @@ const SCROLLER_ITEMS: readonly ItemKind[] = [
   ...STALL_ITEMS,
   ...STALL_SHIELDS,
   ...SKILLCAPES,
+  "pet-rock",
   "ba-scroll",
 ];
 

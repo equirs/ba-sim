@@ -9,6 +9,8 @@ import type { Trap } from "../wave/trap";
 import type { BonesState } from "../items/jogre-bones";
 import type { DestroyConfirm } from "../items/destroy-confirm";
 import type { NuffsInterface } from "../items/nuffs-certificate";
+import type { OpenRockDialog } from "../items/pet-rock";
+import { DEFAULT_PRETYPED_WRONG_PINS } from "../items/bank-pin";
 import { Equipment } from "../combat/equipment";
 import { SpecialAttack } from "../combat/special-attack";
 import { PlayerHealth, REGEN_INTERVAL } from "../health/player-health";
@@ -66,6 +68,12 @@ export class Player {
   destroyConfirm: DestroyConfirm | null = null;
   /** The Nuff's certificate interface open or about to open. A free player's clicks, other than chat, close it. */
   nuffsInterface: NuffsInterface | null = null;
+  /** The pet rock's chat interface the player has open, if any. A scroller's also needs their open interface to be it. */
+  rockDialog: OpenRockDialog | null = null;
+  /** The tick the bank PIN pad opened, or null while it's closed. */
+  pinPadOpenedOn: number | null = null;
+  /** The wrong PINs entered in a row, before the wave or in it, which lengthen the stall each one starts. */
+  wrongPins: number;
   /** Whether a click this tick set the interaction. */
   clickedThisTick = false;
   /** An activity in progress, which freezes the player until it finishes. */
@@ -102,8 +110,10 @@ export class Player {
   constructor(
     public position: Tile,
     firstRegenOn = REGEN_INTERVAL,
+    pretypedWrongPins = DEFAULT_PRETYPED_WRONG_PINS,
   ) {
     this.health = new PlayerHealth(firstRegenOn);
+    this.wrongPins = pretypedWrongPins;
     this.previousPosition = position;
     this.positionLastTick = position;
   }
@@ -124,6 +134,12 @@ export class Player {
 
   follow(checkpoints: Tile[]): void {
     this.checkpoints = checkpoints;
+  }
+
+  /** Closes Nuff's certificate and the PIN pad, as an interface the scroller's queue opens does. */
+  closeMainModals(): void {
+    this.nuffsInterface = null;
+    this.pinPadOpenedOn = null;
   }
 
   stop(): void {

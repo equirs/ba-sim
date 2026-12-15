@@ -15,13 +15,14 @@ export interface TiledSprite extends Rect {
   readonly sprite: number;
 }
 
-/** The tabs the sim has, by their row and place in it: combat first to magic last on top, the emotes sixth below. */
+/** The tabs the sim has, by their row and place in it: combat first to magic last on top, then Account Management third and the emotes sixth below. */
 const TABS = {
   combat: { row: 0, place: 0 },
   inventory: { row: 0, place: 3 },
   equipment: { row: 0, place: 4 },
   prayer: { row: 0, place: 5 },
   spellbook: { row: 0, place: 6 },
+  account: { row: 1, place: 2 },
   emotes: { row: 1, place: 5 },
 } as const;
 export type SideTab = keyof typeof TABS;
@@ -222,6 +223,7 @@ function tabStones(stone: (row: 0 | 1, place: number) => TabStone): Record<SideT
     equipment: at("equipment"),
     prayer: at("prayer"),
     spellbook: at("spellbook"),
+    account: at("account"),
     emotes: at("emotes"),
   };
 }

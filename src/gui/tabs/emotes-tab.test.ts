@@ -50,7 +50,7 @@ describe("emotes tab", () => {
       emoteOptions(EMOTES.findIndex((emote) => emote.name === name)).map(({ command }) => command);
     expect(commands("Zombie Hand")).toEqual([{ type: "emote" }]);
     expect(commands("Skill Cape")).toEqual([{ type: "cape-emote" }]);
-    expect(commands("Uri transform")).toEqual([{ type: "stall", stall: "uri-emote" }]);
+    expect(commands("Uri transform")).toEqual([{ type: "uri-transform" }]);
     expect(commands("Yes")).toEqual([]);
   });
 });

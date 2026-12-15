@@ -42,6 +42,7 @@ import { TabKeys } from "./ui/input/tab-keys";
 import { bindDestroyConfirmKeys } from "./ui/input/destroy-confirm-keys";
 import { bindInterfaceKeys } from "./ui/input/interface-keys";
 import { bindOverlayHotkey } from "./ui/input/overlay-hotkey";
+import { bindPinPadKeys } from "./ui/input/pin-pad-keys";
 import { ChatInput } from "./ui/input/chat-input";
 import { bindWaveConditions } from "./ui/setup/wave-conditions";
 import { chatModalOf } from "./gui/chat/chat-modal";
@@ -95,7 +96,10 @@ const timeline = new Timeline(readOptions(side));
 bindDestroyConfirmKeys(timeline);
 bindInterfaceKeys(timeline);
 // the chatbox only exists with the client interface, and an interface open in it takes the keys
-const chatInput = new ChatInput(timeline, () => gui === null || chatModalOf(timeline.game, timeline.player) !== null);
+const chatInput = new ChatInput(
+  timeline,
+  () => gui === null || chatModalOf(timeline.game, timeline.player) !== null || timeline.player.pinPadOpenedOn !== null,
+);
 const syncSeats = () => {
   seats.show(timeline.order);
   timeline.play(seats.seatIn(timeline.order));
@@ -135,7 +139,7 @@ const views = new ViewSwitch(
   },
 );
 
-const hud = new Hud(required(document, "#hud"), timeline, display);
+const hud = new Hud(required(document, "#hud"), timeline);
 const selection = new ItemSelection();
 const inventory = new InventoryPanel(required(document, "#inventory"), timeline, display, selection);
 // the controls pause the clock at the wave's end
@@ -209,6 +213,7 @@ const updateLoadoutButton = bindLoadoutButton(side, {
 bindMetronomeSettings(side, display);
 bindCrosshairCursor(side, view);
 bindOverlayHotkey(() => gui);
+bindPinPadKeys(timeline, () => gui);
 bindSideViews(side);
 bindMarkersPanel(required(document, "#markers"), markers);
 

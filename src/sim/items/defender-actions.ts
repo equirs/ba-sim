@@ -4,6 +4,7 @@ import { takeEgg } from "../cannon/egg-pickup";
 import type { Game } from "../game";
 import { FOODS, isFood, isPoisonFood, ITEM_NAMES, type Food, type ItemKind, isEgg } from "./items";
 import type { Player } from "../player/player";
+import { finishStall } from "./stall-items";
 import { sameTile, type Tile } from "../tile";
 import { REPAIR_TICKS } from "../timings";
 import { MAX_TRAP_CHARGES, type Trap } from "../wave/trap";
@@ -40,6 +41,9 @@ export function finishActivity(game: Game, player: Player): void {
   if (activity?.kind === "repair") {
     player.inventory.remove("logs");
     activity.trap.charges = MAX_TRAP_CHARGES;
+  }
+  if (activity?.kind === "stall") {
+    finishStall(game, player, activity.stall);
   }
 }
 

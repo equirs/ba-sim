@@ -4,6 +4,7 @@ import type { Game } from "../game";
 import { waveTick } from "./schedule";
 import type { StallName } from "./stalls";
 import { testGame } from "../test-game";
+import { pushStall } from "../test-stalls";
 import { tile, type Tile } from "../tile";
 
 const MAIN_START = tile(24, 46);
@@ -25,13 +26,13 @@ interface MainOptions {
 function firstCallChangeAfter(stall: StallName, { scroller = true, walkingTo }: MainOptions = {}): number {
   const { game } = testGame();
   const input = new InputQueue();
-  game.addPlayer(MAIN_START, "attacker", input, { scroller });
+  const main = game.addPlayer(MAIN_START, "attacker", input, { scroller });
   tickTo(game, waveTick(30.0) - 1);
   if (walkingTo !== undefined) {
     input.push({ type: "walk", target: walkingTo });
   }
   game.tick();
-  input.push({ type: "stall", stall });
+  pushStall(input, main, stall);
   const first = game.call;
   while (game.call === first) {
     game.tick();
@@ -59,7 +60,7 @@ describe("stalls", () => {
       const main = game.addPlayer(MAIN_START, "attacker", input);
       input.push({ type: "walk", target: WALK_TARGET });
       game.tick();
-      input.push({ type: "stall", stall });
+      pushStall(input, main, stall);
       game.tick();
       const held = main.position;
       tickTo(game, 20);
@@ -73,7 +74,7 @@ describe("stalls", () => {
     const { game } = testGame();
     const input = new InputQueue();
     const main = game.addPlayer(MAIN_START, "attacker", input);
-    input.push({ type: "stall", stall: "herblore-cape" });
+    pushStall(input, main, "herblore-cape");
     game.tick();
     input.push({ type: "walk", target: WALK_TARGET });
     tickTo(game, 20);
@@ -87,7 +88,7 @@ describe("stalls", () => {
       const input = new InputQueue();
       const main = game.addPlayer(MAIN_START, "attacker", input);
       tickTo(game, 1);
-      input.push({ type: "stall", stall: "max-cape" });
+      pushStall(input, main, "max-cape");
       while (main.position === MAIN_START || game.ticks < walkFrom) {
         if (game.ticks >= walkFrom && main.destination === null) {
           input.push({ type: "walk", target: WALK_TARGET });

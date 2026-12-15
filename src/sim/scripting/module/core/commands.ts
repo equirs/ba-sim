@@ -10,11 +10,13 @@ import type {
   HornCall,
   ItemKind,
   PoisonFood,
-  StallName,
   Tile,
   TrapName,
 } from "./api";
 import type { CombatKind } from "./npc-views";
+
+/** An option on the pet rock's options menu, in its order. */
+export type RockOption = "talk" | "stroke" | "feed" | "fetch" | "stay";
 
 /** A standard spellbook spell that targets an NPC, which scripts cast without runes for red click lures. */
 export type NpcSpell =
@@ -178,7 +180,8 @@ export type Command =
   /** Types a message in the channel, applied at once even while the player is busy. */
   | { readonly type: "chat"; readonly channel: ChatChannel; readonly text: string }
   | { readonly type: "emote" }
-  | { readonly type: "stall"; readonly stall: StallName }
+  /** Performs the Uri transform emote, a stall that needs no item. */
+  | { readonly type: "uri-transform" }
   | { readonly type: "toggle-run" }
   /**
    * Reads a forcing item (scrawled note, translated note or stone tablet), which closes the open interface and opens the
@@ -203,6 +206,24 @@ export type Command =
   | { readonly type: "study"; readonly slot: number }
   /** Preaches from the Book of Egg, which stalls for 6 ticks and stops the player. */
   | { readonly type: "preach"; readonly slot: number }
+  /** Scans with the commorb v2, which stalls for 2 ticks and keeps the player's path. Combat refuses it. */
+  | { readonly type: "scan"; readonly slot: number }
+  /** Interacts with the pet rock, which opens its options menu, the scroller's open interface. */
+  | { readonly type: "pet-rock"; readonly slot: number }
+  /**
+   * Picks an option on the pet rock's open options menu. Stroke stalls for 5 ticks, and Fetch and Stay show a line whose
+   * continue stalls for 18 and 17 ticks. Combat refuses each stall.
+   */
+  | { readonly type: "rock-option"; readonly option: RockOption }
+  /** Clicks to continue the chat line open, which starts the pet rock's Fetch or Stay. */
+  | { readonly type: "continue" }
+  /** Clicks the Account Management tab's Bond Pouch button, which opens the bank PIN pad. */
+  | { readonly type: "bond-pouch" }
+  /**
+   * Enters a 4-digit PIN on the open bank PIN pad, which closes it. Every PIN is wrong: the 2nd in a row stalls for 20
+   * ticks and the 3rd for 30, each keeping the player's path.
+   */
+  | { readonly type: "enter-pin"; readonly pin: string }
   /**
    * Performs the Skill Cape emote, which stalls for the worn skillcape's emote (e.g. 14 ticks for Herblore), a tick
    * longer when started while moving. It needs a skillcape worn, so wield one first, on the same tick or earlier.

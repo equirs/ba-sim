@@ -285,11 +285,15 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   }
 
   *stall(name: StallName, ...first: Command[]): ScriptSteps {
-    const clicks = stallClicks(this.#player, this.clicks, name);
-    if (clicks === null) {
+    const steps = stallClicks(this.#player, this.clicks, name);
+    if (steps === null) {
       throw new Error(`Nothing to start the ${name} stall with: its item must be carried or worn`);
     }
-    yield* this.send(...first, ...clicks);
+    const [start = [], ...rest] = steps;
+    yield* this.send(...first, ...start);
+    for (const step of rest) {
+      yield* this.send(...step);
+    }
   }
 
   *firstMovementOf(n: number): ScriptSteps<Direction | null> {

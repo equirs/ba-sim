@@ -9,8 +9,14 @@ export interface DestroyConfirm {
   readonly destroysOn: number | null;
 }
 
-// items whose Destroy asks first, unlike food, which goes at once
-const CONFIRMED_ITEMS: readonly ItemKind[] = ["vial", ...FORCING_ITEMS, "locator-orb", ...STALL_ITEMS, "ba-scroll"];
+// items whose Destroy asks first, unlike food, which goes at once. The commorb v2 drops instead
+const CONFIRMED_ITEMS: readonly ItemKind[] = [
+  "vial",
+  ...FORCING_ITEMS,
+  "locator-orb",
+  ...STALL_ITEMS.filter((kind) => kind !== "commorb-v2"),
+  "ba-scroll",
+];
 
 export function asksToDestroy(kind: ItemKind): boolean {
   return CONFIRMED_ITEMS.includes(kind);

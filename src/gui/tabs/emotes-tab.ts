@@ -22,7 +22,7 @@ const UNSUPPORTED = { alpha: 0.4, filter: "grayscale(1)" };
 const EMOTE_COMMANDS: Readonly<Partial<Record<string, Command>>> = {
   "Zombie Hand": { type: "emote" },
   "Skill Cape": { type: "cape-emote" },
-  "Uri transform": { type: "stall", stall: "uri-emote" },
+  "Uri transform": { type: "uri-transform" },
 };
 const STYLE = { parts: SCROLLBAR_SPRITES.solid, partAlpha: 1, arrowAlpha: 1 };
 

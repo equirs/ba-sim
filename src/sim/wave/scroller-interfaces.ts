@@ -2,15 +2,17 @@ import type { ForcingItem } from "../items/items";
 
 /**
  * An interface on the scroller: a forcing item's first (e.g. the note itself), the second it queues when the scroller
- * closes the first (e.g. "The rest of the note has been destroyed by the fire."), or BA's prayer message box.
+ * closes the first (e.g. "The rest of the note has been destroyed by the fire."), BA's prayer message box, or the pet
+ * rock's chat interface, assumed to hold checks like the others (user).
  */
 export interface ScrollerInterface {
-  readonly kind: "first" | "second" | "prayer";
-  /** The forcing item that opened it, or null for a prayer's box. */
+  readonly kind: "first" | "second" | "prayer" | "pet-rock";
+  /** The forcing item that opened it, or null for a prayer's box or the pet rock's chat interface. */
   readonly item: ForcingItem | null;
 }
 
 const PRAYER_BOX: ScrollerInterface = { kind: "prayer", item: null };
+const PET_ROCK: ScrollerInterface = { kind: "pet-rock", item: null };
 
 /**
  * The scroller's open interface and the queue behind it, which holds the wave's spawn checks while either has one (RuneLite
@@ -82,6 +84,12 @@ export class ScrollerInterfaces {
       return;
     }
     this.current = { kind: "first", item };
+  }
+
+  /** Opens the pet rock's chat interface in place of the open one. */
+  openPetRock(): void {
+    this.close();
+    this.current = PET_ROCK;
   }
 
   /** Opens BA's prayer message box, or queues it while the scroller is busy, one at a time. */

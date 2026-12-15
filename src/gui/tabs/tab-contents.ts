@@ -1,5 +1,6 @@
 import type { Point } from "../../render/camera";
 import type { MenuOption } from "../../ui/menus/menu-options";
+import { accountOptionsAt } from "./account-tab";
 import { combatOptionsAt } from "./combat-tab";
 import { emoteAt, emoteOptions } from "./emotes-tab";
 import { equipmentOptionsAt } from "./equipment-tab";
@@ -49,6 +50,8 @@ export class TabContents {
         return equipmentOptionsAt(content, point, player.equipment);
       case "combat":
         return combatOptionsAt(content, point, player);
+      case "account":
+        return accountOptionsAt(content, point);
       case "emotes": {
         const emote = emoteAt(content, point, emoteScroll);
         return emote === null ? [] : emoteOptions(emote);

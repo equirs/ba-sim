@@ -232,7 +232,7 @@ export class Game {
   }
 
   private newPlayer(start: Tile): Player {
-    return new Player(start, 1 + this.regenRng.nextInt(REGEN_INTERVAL));
+    return new Player(start, 1 + this.regenRng.nextInt(REGEN_INTERVAL), this.options.pretypedWrongPins);
   }
 
   /** Sends a game message to one player. */
@@ -300,8 +300,8 @@ export class Game {
       this.heldDeathMessages.release(this.ticks).forEach((text) => this.announce(text));
     }
     if (this.schedule.interfaces.open !== null) {
-      // an interface the scroller's queue opens takes the place of Nuff's
-      this.participants.filter(({ scroller }) => scroller).forEach(({ player }) => (player.nuffsInterface = null));
+      // an interface the scroller's queue opens takes the place of Nuff's and the PIN pad
+      this.participants.filter(({ scroller }) => scroller).forEach(({ player }) => player.closeMainModals());
     }
     if (callChange) {
       this.#callChangedOn = this.ticks;

@@ -6,6 +6,7 @@ import { lateReserveCalls } from "../scripting/module/strats/penance/reserves";
 import { typedTime } from "../scripting/module/strats/penance/wave-end";
 import { ScriptedGame } from "../scripting/scripted-game";
 import { testGame } from "../test-game";
+import { pushStall } from "../test-stalls";
 import { tile } from "../tile";
 
 const chatOf = (game: ReturnType<typeof testGame>["game"]) =>
@@ -65,7 +66,7 @@ describe("typed chat", () => {
 
   it("goes out while the player is busy", () => {
     const { game, input } = team();
-    input.push({ type: "stall", stall: "herblore-cape" });
+    pushStall(input, game.defender, "herblore-cape");
     game.tick();
     input.push({ type: "chat", channel: "friends", text: "r" });
     game.tick();

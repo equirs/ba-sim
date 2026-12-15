@@ -112,15 +112,14 @@ describe("replay steps", () => {
     ]);
   });
 
-  it("play any skillcape stall as the Skill Cape emote", () => {
-    const steps = replaySteps({ type: "stall", stall: "strength-cape" }, surface([]));
-    const index = EMOTES.findIndex(({ name }) => name === "Skill Cape");
+  it("click the Uri transform on the emotes tab", () => {
+    const steps = replaySteps({ type: "uri-transform" }, surface([]));
+    const index = EMOTES.findIndex(({ name }) => name === "Uri transform");
     expect(steps.map(({ step }) => step)).toEqual([
       { kind: "tab", tab: "emotes" },
       { kind: "emote", index },
       { kind: "return" },
     ]);
-    expect(replaySteps({ type: "stall", stall: "shrink" }, surface([]))).toEqual([]);
   });
 
   it("click the launcher's line in the chatbox", () => {

@@ -49,6 +49,7 @@ const ITEMS: readonly ItemKind[] = [
   ...Object.values(POTIONS).flat(),
   "empty-vial",
   "ba-scroll",
+  "pet-rock",
 ];
 // the arenas of waves 1-9 and wave 10, whose minimaps the minimap export writes
 const MINIMAP_REGIONS = [arenaRegion(1), arenaRegion(10)];

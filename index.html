@@ -132,46 +132,40 @@
             <button type="button" class="button" data-team="open-editor">Script editor</button>
           </div>
         </details>
-        <section id="hud" class="panel">
-          <div class="panel__row"><span class="panel__label">Wave time</span><span data-hud="clock"></span></div>
-          <div class="panel__row"><span class="panel__label">Call</span><span data-hud="call"></span></div>
-          <div class="panel__row"><span class="panel__label">Stall</span><span data-hud="stall"></span></div>
-          <div class="panel__row"><span class="panel__label">Interfaces</span><span class="interfaces"
-              data-hud="interfaces"><span class="interfaces__dot"></span><span class="interfaces__dot"></span></span></div>
-          <div class="panel__row"><span class="panel__label">Next spawn check</span><span data-hud="next-check"></span></div>
-          <div class="panel__row" data-hud-role="defender"><span class="panel__label">East trap</span><span data-hud="trap"></span></div>
-          <div class="panel__row" data-hud-role="defender"><span class="panel__label">Runners</span><span
-              data-hud="runners"></span></div>
-          <div class="panel__row" data-hud-role="healer" hidden><span class="panel__label">Healers</span><span
-              data-hud="healers"></span></div>
-          <div class="panel__row"><span class="panel__label">Tile</span><span data-hud="position"></span></div>
-          <div class="panel__row"><span class="panel__label">Hover</span><span data-hud="hovered"></span></div>
-          <div class="panel__buttons">
-            <button type="button" class="button" data-hud="run" aria-pressed="true"></button>
-            <button type="button" class="button" data-hud="emote">Zombie hand</button>
-            <div class="panel__inline panel__wide" data-hud="stall-controls" hidden>
-              <select class="button" data-hud="stall-pick" aria-label="Stall to perform"></select>
-              <button type="button" class="button" data-hud="stall-button">Stall</button>
+        <details id="hud" class="plugin" open>
+          <summary>Wave</summary>
+          <div class="panel__body">
+            <div class="panel__row"><span class="panel__label">Wave time</span><span data-hud="clock"></span></div>
+            <div class="panel__row"><span class="panel__label">Stall</span><span data-hud="stall"></span></div>
+            <div class="panel__row"><span class="panel__label">Interfaces</span><span class="interfaces"
+                data-hud="interfaces"><span class="interfaces__dot"></span><span class="interfaces__dot"></span></span></div>
+            <div class="panel__row"><span class="panel__label">Next spawn check</span><span data-hud="next-check"></span></div>
+            <div class="panel__row" data-hud-role="defender"><span class="panel__label">East trap</span><span data-hud="trap"></span></div>
+            <div class="panel__row" data-hud-role="defender"><span class="panel__label">Runners</span><span
+                data-hud="runners"></span></div>
+            <div class="panel__row" data-hud-role="healer" hidden><span class="panel__label">Healers</span><span
+                data-hud="healers"></span></div>
+            <div class="panel__row"><span class="panel__label">Tile</span><span data-hud="position"></span></div>
+            <div class="panel__row"><span class="panel__label">Hover</span><span data-hud="hovered"></span></div>
+            <div data-hud="launcher" hidden>
+              <span class="panel__label">Egg launcher</span>
+              <div class="panel__buttons">
+                <button type="button" class="button" data-fire="red runner">Red: Runner</button>
+                <button type="button" class="button" data-fire="red healer">Red: Healer</button>
+                <button type="button" class="button" data-fire="green runner">Green: Runner</button>
+                <button type="button" class="button" data-fire="green healer">Green: Healer</button>
+                <button type="button" class="button" data-fire="red fighter">Red: Fighter</button>
+                <button type="button" class="button" data-fire="red ranger">Red: Ranger</button>
+                <button type="button" class="button" data-fire="green fighter">Green: Fighter</button>
+                <button type="button" class="button" data-fire="green ranger">Green: Ranger</button>
+                <button type="button" class="button" data-fire="blue runner">Blue: Runner</button>
+                <button type="button" class="button" data-fire="blue healer">Blue: Healer</button>
+                <button type="button" class="button" data-fire="blue fighter">Blue: Fighter</button>
+                <button type="button" class="button" data-fire="blue ranger">Blue: Ranger</button>
+              </div>
             </div>
           </div>
-          <div data-hud="launcher" hidden>
-            <span class="panel__label">Egg launcher</span>
-            <div class="panel__buttons">
-              <button type="button" class="button" data-fire="red runner">Red: Runner</button>
-              <button type="button" class="button" data-fire="red healer">Red: Healer</button>
-              <button type="button" class="button" data-fire="green runner">Green: Runner</button>
-              <button type="button" class="button" data-fire="green healer">Green: Healer</button>
-              <button type="button" class="button" data-fire="red fighter">Red: Fighter</button>
-              <button type="button" class="button" data-fire="red ranger">Red: Ranger</button>
-              <button type="button" class="button" data-fire="green fighter">Green: Fighter</button>
-              <button type="button" class="button" data-fire="green ranger">Green: Ranger</button>
-              <button type="button" class="button" data-fire="blue runner">Blue: Runner</button>
-              <button type="button" class="button" data-fire="blue healer">Blue: Healer</button>
-              <button type="button" class="button" data-fire="blue fighter">Blue: Fighter</button>
-              <button type="button" class="button" data-fire="blue ranger">Blue: Ranger</button>
-            </div>
-          </div>
-        </section>
+        </details>
         <section class="panel">
           <div id="inventory" class="inventory" aria-label="Inventory"></div>
         </section>
@@ -213,6 +207,14 @@
           <span class="panel__heading">Game</span>
           <label class="panel__check"><input type="checkbox" data-setting="quick-start" checked /> Quick start (no
             call on tick 0)</label>
+          <label class="panel__row"><span class="panel__label">Pretyped wrong PINs</span>
+            <select data-setting="pretyped-wrong-pins"
+              title="Wrong bank PINs typed before the wave. The 2nd wrong PIN in a row stalls 20 ticks, the 3rd 30">
+              <option value="0">0</option>
+              <option value="1">1</option>
+              <option value="2" selected>2</option>
+            </select>
+          </label>
           <label class="panel__check"><input type="checkbox" data-setting="call-always-visible" /> Call always
             visible</label>
           <label class="panel__check"><input type="checkbox" data-setting="ctrl-click-run" checked /> Ctrl-click

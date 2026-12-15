@@ -39,6 +39,7 @@ import { shownAttackStyle } from "./tabs/combat-tab";
 import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./tabs/side-panel-layout";
 import { fitCanvas, type GuiCanvas, type Size } from "./gui-canvas";
 import type { LoadoutSession, LoadoutView } from "./interfaces/loadout-session";
+import { PinPad } from "./interfaces/pin-pad";
 import type { GuiFrame, InterfaceClick, ReplayClick } from "./gui-frame";
 
 /**
@@ -61,6 +62,8 @@ export class ClientGui {
   private modal: ChatModal | null = null;
   readonly chat: Chat;
   private mainModal: MainModal | null = null;
+  /** The bank PIN pad over the game view, which takes the digit keys while it's open. */
+  readonly pinPad = new PinPad();
   private readonly tabs = new PanelTabs();
   private readonly contents: TabContents;
   /** The loadout window open over the game view, which takes every click on the interface. */
@@ -221,15 +224,18 @@ export class ClientGui {
     return itemOptions(slots, slot, shift, { slot: selectedSlot, spell: selectedSpell, swaps: this.display });
   }
 
+  // whether the PIN pad or another modal over the game view covers the point
   private mainModalCovers(view: Size, point: Point): boolean {
-    const canvas = { assets: this.assets, view };
-    return this.mainModal !== null && mainModalCovers(canvas, this.mainModal, this.display.clientLayout, point);
+    const [canvas, layout] = [{ assets: this.assets, view }, this.display.clientLayout];
+    const modal = this.mainModal !== null && mainModalCovers(canvas, this.mainModal, layout, point);
+    return modal || this.pinPad.covers(view, layout, point);
   }
 
   // the options of a modal under the point: the game view's close button, or anything in the chatbox's modal
   private modalOptionsAt(view: Size, point: Point, { game }: InterfaceClick): MenuOption[] | null {
-    if (this.mainModal !== null && this.mainModalCovers(view, point)) {
-      return mainModalOptions(view, this.mainModal, this.display.clientLayout, point);
+    const layout = this.display.clientLayout;
+    if (this.mainModalCovers(view, point)) {
+      return this.pinPad.optionsAt(view, layout, point) ?? mainModalOptions(view, this.mainModal!, layout, point);
     }
     if (this.modal !== null && inChatbox(view, point, { clickThrough: false, scrollbarLeft: false })) {
       return chatModalOptions(this.modal, game, view, point);
@@ -250,6 +256,7 @@ export class ClientGui {
     const now = performance.now();
     this.replay.update(now, this.tabs.reopenSpellbook(player, game.ticks));
     this.mainModal = drawGameViewLayer(canvas, frame, this.display, this.menu.isOpen ? null : frame.pointer);
+    this.pinPad.draw(canvas, player, this.display.clientLayout, this.menu.isOpen ? null : pointer);
     this.overlays.draw(canvas, frame, this.display);
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, { game, player, msSinceTick }, { ...this.display, xpDrops: this.orbs.xpDrops.shown });

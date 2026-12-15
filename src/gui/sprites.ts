@@ -81,6 +81,23 @@ export const PANEL_BORDER_SPRITES = {
   },
 } as const;
 
+/** The Account Management tab's sub-tab pieces, their black overlays and icons, and its buttons' backing and icons. */
+export const ACCOUNT_TAB_SPRITES = {
+  subTabEdge: 2283,
+  subTabMiddle: 2284,
+  shadeEdge: 6329,
+  shadeMiddle: 6330,
+  subTabIcons: [2410, 2411, 2412],
+  button: 1701,
+  storeIcon: 1704,
+  bondIcon: 1705,
+  inboxIcon: 1706,
+  nameIcon: 1707,
+} as const;
+
+/** The bank PIN pad's backing (script 228's tradebacking), divider, chest and coins, Exit backing and digit box. */
+export const PIN_PAD_SPRITES = { backing: 297, divider: 2546, chest: 430, coins: 431, exit: 444, digit: 446 } as const;
+
 /**
  * Sprites with several frames, which the GUI export writes as sprite-<id>-<frame>.png, by id and frame count. The
  * cross's frames are yellow, then red. The map dots are an item's, an NPC's, a player's and more.
@@ -190,8 +207,8 @@ export const TAB_ICONS = {
   bottom: [904, 905, 1709, 907, 908, 909, 910],
 } as const;
 
-/** The icons of the tabs the sim has: combat, inventory, worn equipment, prayer, magic and emotes. Others draw greyed. */
-export const BUILT_TAB_ICONS: ReadonlySet<number> = new Set([168, 900, 901, 902, 903, 909]);
+/** The icons of the tabs the sim has: combat, inventory, worn equipment, prayer, magic, account and emotes. Others draw greyed. */
+export const BUILT_TAB_ICONS: ReadonlySet<number> = new Set([168, 900, 901, 902, 903, 909, 1709]);
 
 /** The modern layout's bottom tab row, left to right. Its first stone has no icon, since logout moves to the minimap. */
 export const MODERN_BOTTOM_TAB_ICONS = [null, 905, 1709, 904, 908, 909, 910] as const;
@@ -216,6 +233,8 @@ export const ALL_SPRITES: readonly number[] = [
   ...Object.values(CLOSE_BUTTON_SPRITES).flatMap((button) => Object.values(button)),
   ...Object.values(PRAYER_INFO).map((prayer) => prayer.sprite),
   ...Object.values(SKILL_SPRITES),
+  ...Object.values(ACCOUNT_TAB_SPRITES).flat(),
+  ...Object.values(PIN_PAD_SPRITES),
   // the icons a spell can draw: the rest of the book is never castable, so its lit icons aren't exported
   ...SPELLS.flatMap((spell) =>
     !spell.needsRunes || isAlchemy(spell) ? Object.values(spell.icons) : [spell.icons.off, spell.icons.largeOff],

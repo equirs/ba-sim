@@ -12,6 +12,9 @@ import { alch } from "../items/healer-actions";
 import { tell } from "../wave/horn-calls";
 import type { Player } from "../player/player";
 import { drinkPotion } from "../items/potions";
+import { closeRockDialog, interactWithRock, pickRockOption } from "../items/pet-rock";
+import { openPinPad, submitPin } from "../items/bank-pin";
+import { studyCertificate } from "../items/nuffs-certificate";
 
 /** The player whose click applies, and whether they scroll, which lets their interfaces hold the wave. */
 export interface Click {
@@ -28,6 +31,8 @@ interface CommandRule<C extends Command> {
   readonly closes: "always" | "unless-stall" | "never";
   /** Applies while the player is busy, e.g. with a stall. */
   readonly whileBusy?: true;
+  /** Applies its effect along with the stall it starts, e.g. a shield's Wield. */
+  readonly appliesWithStall?: true;
   /**
    * Drops the interaction the player is walking to but keeps the path, e.g. a horn call on the way to the dispenser
    * leaves the take unclicked (user). An attack stops too.
@@ -90,6 +95,7 @@ export const COMMAND_RULES: CommandRules = {
     atOnce: false,
     closes: "always",
     dropsInteraction: true,
+    appliesWithStall: true,
     apply: ({ game, player }, { slot }) => wield(game, player, slot),
   },
   remove: {
@@ -113,7 +119,7 @@ export const COMMAND_RULES: CommandRules = {
     apply: ({ game, player }, { channel, text }) => chat(game, player, channel, text),
   },
   emote: { atOnce: false, closes: "always", apply: ({ game, player }) => emote(game, player) },
-  stall: { atOnce: true, closes: "never" },
+  "uri-transform": { atOnce: true, closes: "never" },
   "toggle-run": { atOnce: false, closes: "never", whileBusy: true, apply: ({ player }) => toggleRun(player) },
   read: {
     atOnce: true,
@@ -131,8 +137,32 @@ export const COMMAND_RULES: CommandRules = {
     dropsInteraction: true,
     apply: ({ game, player }, { slot }) => drinkPotion(game, player, slot),
   },
-  study: { atOnce: true, closes: "unless-stall" },
+  study: {
+    atOnce: true,
+    closes: "unless-stall",
+    appliesWithStall: true,
+    apply: ({ game, player }, { slot }) => studyCertificate(game, player, slot),
+  },
   preach: { atOnce: true, closes: "unless-stall" },
+  scan: { atOnce: true, closes: "unless-stall" },
+  "pet-rock": {
+    atOnce: true,
+    closes: "never",
+    apply: ({ game, player }, { slot }) => interactWithRock(game, player, slot),
+  },
+  "rock-option": {
+    atOnce: true,
+    closes: "never",
+    apply: ({ game, player }, { option }) => pickRockOption(game, player, option),
+  },
+  continue: { atOnce: true, closes: "never", apply: ({ game, player }) => closeRockDialog(game, player) },
+  "bond-pouch": { atOnce: true, closes: "always", apply: ({ game, player }) => openPinPad(game, player) },
+  "enter-pin": {
+    atOnce: true,
+    closes: "never",
+    appliesWithStall: true,
+    apply: ({ game, player }) => submitPin(game, player),
+  },
   "cape-emote": { atOnce: true, closes: "unless-stall" },
   "close-interface": { atOnce: true, closes: "always" },
   prayer: {

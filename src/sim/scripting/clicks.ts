@@ -8,6 +8,7 @@ import type { EggItem, Food, HealerStock, ItemKind, PoisonFood } from "../items/
 import type { Player } from "../player/player";
 import type { HornCall } from "../wave/horn-calls";
 import type { PrayerName } from "../wave/prayers";
+import type { RockOption } from "../items/pet-rock";
 import type { Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
 
@@ -127,11 +128,15 @@ export class Clicks implements BaSim.Clicks {
     return this.#slotClick("preach", kind);
   }
 
+  scan(kind: ItemKind): Command[] {
+    return this.#slotClick("scan", kind);
+  }
+
   capeEmote(): Command {
     return { type: "cape-emote" };
   }
 
-  #slotClick(type: "feel" | "drink" | "study" | "preach", kind: ItemKind): Command[] {
+  #slotClick(type: "feel" | "drink" | "study" | "preach" | "scan" | "pet-rock", kind: ItemKind): Command[] {
     const slot = this.#player.inventory.slots.indexOf(kind);
     return slot === -1 ? [] : [{ type, slot }];
   }
@@ -178,7 +183,27 @@ export class Clicks implements BaSim.Clicks {
   }
 
   uriTransform(): Command {
-    return { type: "stall", stall: "uri-emote" };
+    return { type: "uri-transform" };
+  }
+
+  petRock(kind: ItemKind): Command[] {
+    return this.#slotClick("pet-rock", kind);
+  }
+
+  rockOption(option: RockOption): Command {
+    return { type: "rock-option", option };
+  }
+
+  continueChat(): Command {
+    return { type: "continue" };
+  }
+
+  bondPouch(): Command {
+    return { type: "bond-pouch" };
+  }
+
+  enterPin(pin: string): Command {
+    return { type: "enter-pin", pin };
   }
 
   toggleRun(): Command {

@@ -67,11 +67,16 @@ export type ItemKind =
   | "herblore-cape"
   | "ranging-cape"
   | "magic-cape"
+  | "crafting-cape"
+  | "construction-cape"
+  | "prayer-cape"
+  | "agility-cape"
   | "mind-shield"
   | "elemental-shield"
   | "shrink-me-quick"
   | "nuffs-certificate"
   | "book-of-egg"
+  | "commorb-v2"
   | "divine-super-combat-4"
   | "divine-super-combat-3"
   | "divine-super-combat-2"
@@ -81,7 +86,8 @@ export type ItemKind =
   | "divine-ranging-2"
   | "divine-ranging-1"
   | "empty-vial"
-  | "ba-scroll";
+  | "ba-scroll"
+  | "pet-rock";
 
 export type EquipmentSlot =
   "head" | "cape" | "neck" | "weapon" | "body" | "shield" | "legs" | "hands" | "feet" | "ring" | "ammo";

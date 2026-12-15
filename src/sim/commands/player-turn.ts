@@ -1,6 +1,8 @@
 import { applyStall } from "./apply-command";
 import { preach } from "../items/book-of-egg";
-import { closeNuffsInterface, studyCertificate } from "../items/nuffs-certificate";
+import { closeNuffsInterface } from "../items/nuffs-certificate";
+import { closePinPad } from "../items/bank-pin";
+import { closeRockDialog } from "../items/pet-rock";
 import { attackAfterMove } from "../combat/attack-target";
 import { applyCommand, ruleOf, type Click } from "./command-rules";
 import type { Command } from "./commands";
@@ -32,18 +34,31 @@ export function readInput(game: Game, { player, controller, scroller }: Particip
   const turn: Command[] = [];
   for (const command of commands) {
     // packets apply in order, so a wield clicked before a stall (e.g. a skillcape, then its emote) applies first
-    const stalls = command.type === "cape-emote" || stallOfClick(player, command) !== null;
+    const stalls = command.type === "cape-emote" || stallOfClick(game, player, command) !== null;
     if (player.activity === null && stalls) {
       applyWields(click, turn);
     }
-    if (command.type !== "chat") {
-      closeNuffsInterface(player);
-    }
+    closeOwnInterfaces(click, command);
     if (readCommand(click, command)) {
       turn.push(command);
     }
   }
   return turn;
+}
+
+// closes the interfaces a click closes outside the scroller's: Nuff's and the PIN pad for any click but chat or a PIN, and
+// a teammate's pet rock interface as the scroller's interfaces close
+function closeOwnInterfaces({ game, player, scroller }: Click, command: Command): void {
+  if (command.type === "chat") {
+    return;
+  }
+  closeNuffsInterface(player);
+  if (command.type !== "enter-pin") {
+    closePinPad(player);
+  }
+  if (!scroller && player.activity === null && ruleOf(command).closes !== "never") {
+    closeRockDialog(game, player);
+  }
 }
 
 // applies the wields read so far and takes them off the turn's list
@@ -55,7 +70,7 @@ function applyWields(click: Click, turn: Command[]): void {
 // closes a free scroller's open interface for the click, and returns whether that's all the click does
 function closesOnly(game: Game, player: Player, command: Command): boolean {
   const { closes: rule } = ruleOf(command);
-  const closes = rule === "always" || (rule === "unless-stall" && stallOfClick(player, command) === null);
+  const closes = rule === "always" || (rule === "unless-stall" && stallOfClick(game, player, command) === null);
   if (player.activity !== null || !closes) {
     return false;
   }
@@ -72,7 +87,7 @@ function readCommand(click: Click, command: Command): boolean {
     return false;
   }
   const rule = ruleOf(command);
-  const atOnce = rule.atOnce || (command.type === "wield" && stallOfClick(player, command) !== null);
+  const atOnce = rule.atOnce || (command.type === "wield" && stallOfClick(game, player, command) !== null);
   if (!atOnce) {
     return true;
   }
@@ -85,7 +100,7 @@ function readCommand(click: Click, command: Command): boolean {
 // applies an at-once click of a player who isn't busy. A stall freezes the player at once, so later clicks are dropped.
 function applyFreeClick(click: Click, command: Command): void {
   const { game, player, scroller } = click;
-  const stall = stallOfClick(player, command);
+  const stall = stallOfClick(game, player, command);
   const refusal = refusalOf(game, player, command, stall);
   if (refusal !== null) {
     // refused, but the click still clears the destination (user)
@@ -93,13 +108,10 @@ function applyFreeClick(click: Click, command: Command): void {
     player.interaction = null;
     game.message(refusal, player);
   } else if (stall !== null) {
-    if (command.type === "wield") {
+    if (ruleOf(command).appliesWithStall === true) {
       applyCommand(click, command);
     }
     applyStall(game, player, stall, scroller);
-    if (command.type === "study") {
-      studyCertificate(game, player);
-    }
   } else {
     applyCommand(click, command);
   }

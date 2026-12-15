@@ -61,10 +61,15 @@ export function itemExamine(item: ItemKind): MenuOption {
   return examineOption("item", ITEM_NAMES[item]);
 }
 
-const STALL_ACTIONS = { drink: "Drink", study: "Study", preach: "Preach" } as const;
+const STALL_ACTIONS = { drink: "Drink", study: "Study", preach: "Preach", scan: "Scan" } as const;
+// ops after the own option that do nothing yet, which the client lists before Use
+const UNBUILT_OPS: Partial<Record<ItemKind, readonly string[]>> = {
+  "commorb-v2": ["Contact", "Playback"],
+  "pet-rock": ["Wield"],
+};
 
 // an item's options above Examine, with shift putting Destroy first where it has one. Drop does nothing on a horn or
-// the bag, and Look-in and the shrink's Empty aren't built
+// the bag, and Look-in, the shrink's Empty, the commorb's Contact and Playback and the pet rock's Wield aren't built
 function ownOptions(item: ItemKind, slot: number, shift: boolean, swaps: MenuSwaps): MenuOption[] {
   const target = { name: ITEM_NAMES[item], kind: "item" } as const;
   const use: MenuOption = { action: "Use", target, command: null, useSlot: slot };
@@ -85,7 +90,8 @@ function ownOptions(item: ItemKind, slot: number, shift: boolean, swaps: MenuSwa
   }
   const own = ownOption(item, slot);
   if (own !== null) {
-    return [{ ...own, target }, use, asksToDestroy(item) ? destroy : drop];
+    const unbuilt = (UNBUILT_OPS[item] ?? []).map((action) => ({ action, target, command: null }));
+    return [{ ...own, target }, ...unbuilt, use, asksToDestroy(item) ? destroy : drop];
   }
   if (asksToDestroy(item)) {
     return [use, destroy];
@@ -127,6 +133,9 @@ function ownOption(item: ItemKind, slot: number): Omit<MenuOption, "target"> | n
   }
   if (item === "locator-orb") {
     return { action: "Feel", command: { type: "feel", slot } };
+  }
+  if (item === "pet-rock") {
+    return { action: "Interact", command: { type: "pet-rock", slot } };
   }
   if (isGear(item)) {
     return { action: isArmour(item) ? "Wear" : "Wield", command: { type: "wield", slot } };

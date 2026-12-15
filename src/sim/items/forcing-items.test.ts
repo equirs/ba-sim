@@ -5,6 +5,7 @@ import type { Command } from "../commands/commands";
 import type { ForcingItem } from "./items";
 import { FIRST_CALL_CHANGE, WaveSchedule, waveTick } from "../wave/schedule";
 import { testGame } from "../test-game";
+import { pushStall } from "../test-stalls";
 import { tile } from "../tile";
 
 // the first spawn check is due on tick 10
@@ -112,14 +113,14 @@ describe("forcing kit", () => {
   it("hold a check past a stall only when read before it", () => {
     // a Herblore cape clicked at 18.0 holds the 24.0 check through 26.4
     const checkAfterCape = (readAt: number) => {
-      const { game, input, read } = main("stone-tablet");
+      const { game, input, player, read } = main("stone-tablet");
       while (game.ticks < waveTick(26.4)) {
         if (game.ticks === waveTick(readAt)) {
           input.push(read("scrawled-note"));
           input.push(read("stone-tablet"));
         }
         if (game.ticks === waveTick(18.0)) {
-          input.push({ type: "stall", stall: "herblore-cape" });
+          pushStall(input, player, "herblore-cape");
         }
         game.tick();
       }

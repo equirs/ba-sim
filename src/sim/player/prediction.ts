@@ -3,7 +3,7 @@ import type { Game } from "../game";
 import { interactionPath } from "../commands/interactions";
 import { Player } from "./player";
 import type { Tile } from "../tile";
-import { freezeTicks, STALLS } from "../wave/stalls";
+import { freezeTicks } from "../wave/stalls";
 import { EMOTE_STALL_TICKS } from "../timings";
 
 export interface MovementPreview {
@@ -68,11 +68,9 @@ function applyToGhost(game: Game, ghost: Player, command: Command, moving: boole
       // with a cape worn or not
       ghost.stop();
       break;
-    case "stall":
-      ghost.stallTicks = freezeTicks(command.stall, moving);
-      if (!STALLS[command.stall].keepsDestination) {
-        ghost.stop();
-      }
+    case "uri-transform":
+      ghost.stallTicks = freezeTicks("uri-emote", moving);
+      ghost.stop();
       break;
     default:
       break;

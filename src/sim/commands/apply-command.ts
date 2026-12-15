@@ -7,7 +7,7 @@ import { isForcingItem, type ItemKind } from "../items/items";
 import { burnBones, useClawsOnVambraces } from "../items/jogre-bones";
 import { readCertificate } from "../items/nuffs-certificate";
 import type { Player } from "../player/player";
-import { capeStall } from "../items/stall-items";
+import { capeStall, startStall } from "../items/stall-items";
 import { freezeTicks, STALLS, stallTicks, type StallName } from "../wave/stalls";
 import { EMOTE_STALL_TICKS } from "../timings";
 import { tile } from "../tile";
@@ -26,13 +26,18 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
     startedOn: game.ticks,
     finishesOn: game.ticks + freezeTicks(name, moving) - 1,
   };
+  // a stall closes the pet rock's interface, and below, the scroller's open one
+  player.rockDialog = null;
+  startStall(game, player, name);
   if (STALLS[name].facesSouth) {
     player.appearance.face(tile(player.position.x, player.position.y - 1));
   }
-  // a worn cape's stall plays its Skill Cape emote
-  const animation = STALLS[name].animation ?? (capeStall(player) === name ? "skillcape" : undefined);
+  const animation = STALLS[name].animation;
+  const cape = player.equipment.get("cape")?.kind;
   if (animation !== undefined) {
     player.appearance.play(animation, game.ticks);
+  } else if (cape !== undefined && capeStall(player) === name) {
+    player.appearance.playCapeEmote(cape, game.ticks);
   }
   if (scroller) {
     game.scrollerStall = name;

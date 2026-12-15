@@ -7,7 +7,7 @@ import type { ExamineKind } from "./examines";
 import type { Food, HealerStock, ItemKind, PoisonFood } from "../items/items";
 import type { HornCall } from "../wave/horn-calls";
 import type { PrayerName } from "../wave/prayers";
-import type { StallName } from "../wave/stalls";
+import type { RockOption } from "../items/pet-rock";
 import type { Tile } from "../tile";
 import type { NpcRef, NpcSpell } from "./spells";
 
@@ -97,7 +97,8 @@ export type Command =
   | { readonly type: "tell"; readonly call: HornCall }
   | { readonly type: "chat"; readonly channel: ChatChannel; readonly text: string }
   | { readonly type: "emote" }
-  | { readonly type: "stall"; readonly stall: StallName }
+  /** Performs the Uri transform emote, a stall that needs no item. */
+  | { readonly type: "uri-transform" }
   | { readonly type: "toggle-run" }
   /** Reads a forcing item, whose interface holds the wave when the scroller reads it, or the scroll. */
   | { readonly type: "read"; readonly slot: number }
@@ -109,6 +110,18 @@ export type Command =
   | { readonly type: "study"; readonly slot: number }
   /** Preaches from the Book of Egg, which stalls. */
   | { readonly type: "preach"; readonly slot: number }
+  /** Scans with the commorb, which stalls. */
+  | { readonly type: "scan"; readonly slot: number }
+  /** Interacts with the pet rock, which opens its options menu in the chatbox. */
+  | { readonly type: "pet-rock"; readonly slot: number }
+  /** Picks an option on the pet rock's open options menu. */
+  | { readonly type: "rock-option"; readonly option: RockOption }
+  /** Clicks to continue the chat line open, which starts the pet rock's Fetch or Stay. */
+  | { readonly type: "continue" }
+  /** Clicks the Account Management tab's Bond Pouch button, which opens the bank PIN pad. */
+  | { readonly type: "bond-pouch" }
+  /** Enters a PIN on the open bank PIN pad, which the client sends once its last digit is clicked. */
+  | { readonly type: "enter-pin"; readonly pin: string }
   /** Performs the Skill Cape emote, which stalls with the worn cape's emote. */
   | { readonly type: "cape-emote" }
   /** Closes the open interface, as Escape or a click on a dialog's "Click here to continue" does. */

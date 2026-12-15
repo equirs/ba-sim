@@ -8,12 +8,15 @@ import { dialogBoxOptions, drawDialogBox, type DialogBox } from "../interfaces/d
 import { drawLauncherInterface, launcherOptions } from "../interfaces/egg-launcher-interface";
 import type { GuiCanvas, Size } from "../gui-canvas";
 import { scrollerInterfaceOf } from "../interfaces/main-modals";
+import { drawRockOptions, rockOptionsAt } from "../interfaces/rock-options";
+import { ROCK_LINES, rockDialogOf } from "../../sim/items/pet-rock";
 import { NOTE_SECOND_TEXT, PRAYER_TEXT, TABLET_SECOND_TEXT } from "../interfaces/scroller-interface-texts";
 
 /** The interface the player has open over the chat, if any. */
 export type ChatModal =
   | { readonly kind: "launcher"; readonly viewer: Player }
   | { readonly kind: "destroy-confirm"; readonly item: ItemKind }
+  | { readonly kind: "rock-options" }
   | { readonly kind: "dialog"; readonly box: DialogBox };
 
 export function chatModalOf(game: Game, player: Player): ChatModal | null {
@@ -23,6 +26,14 @@ export function chatModalOf(game: Game, player: Player): ChatModal | null {
   }
   if (launcher !== null) {
     return { kind: "launcher", viewer: player };
+  }
+  const rock = rockDialogOf(game, player);
+  if (rock === "options") {
+    return { kind: "rock-options" };
+  }
+  if (rock !== null) {
+    const speaker = game.participants.find((seat) => seat.player === player)?.name ?? "";
+    return { kind: "dialog", box: { text: ROCK_LINES[rock], speaker, continues: { type: "continue" } } };
   }
   const box = scrollerDialogOf(game, player);
   return box === null ? null : { kind: "dialog", box };
@@ -45,6 +56,8 @@ function scrollerDialogOf(game: Game, player: Player): DialogBox | null {
 export function drawChatModal(canvas: GuiCanvas, modal: ChatModal, game: Game, pointer: Point | null): void {
   if (modal.kind === "destroy-confirm") {
     drawDestroyConfirm(canvas, modal.item, pointer);
+  } else if (modal.kind === "rock-options") {
+    drawRockOptions(canvas, pointer);
   } else if (modal.kind === "dialog") {
     drawDialogBox(canvas, modal.box, pointer);
   } else {
@@ -56,6 +69,9 @@ export function drawChatModal(canvas: GuiCanvas, modal: ChatModal, game: Game, p
 export function chatModalOptions(modal: ChatModal, game: Game, view: Size, point: Point): MenuOption[] {
   if (modal.kind === "destroy-confirm") {
     return destroyConfirmOptions(view, point);
+  }
+  if (modal.kind === "rock-options") {
+    return rockOptionsAt(view, point);
   }
   return modal.kind === "dialog"
     ? dialogBoxOptions(view, modal.box, point)
