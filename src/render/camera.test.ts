@@ -20,4 +20,16 @@ describe("Camera", () => {
   it("maps a tile center back to its tile", () => {
     expect(camera.toTile(camera.toScreen({ x: 3.5, y: 17.5 }))).toEqual(tile(3, 17));
   });
+
+  it("holds a panned view in place as the followed point moves, the dragged map moving with the pointer", () => {
+    const panned = new Camera(20);
+    panned.width = 400;
+    panned.height = 300;
+    panned.follow({ x: 10.5, y: 10.5 });
+    const under = panned.toTile({ x: 200, y: 150 });
+    panned.pan(40, -20);
+    expect(panned.toTile({ x: 240, y: 130 })).toEqual(under);
+    panned.follow({ x: 12.5, y: 10.5 });
+    expect(panned.center).toEqual({ x: 8.5, y: 9.5 });
+  });
 });

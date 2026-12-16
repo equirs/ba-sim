@@ -12,6 +12,8 @@ const MAX_TILE_SIZE = 64;
 export class Camera {
   /** The world point at the middle of the viewport. */
   center: Point = { x: 0, y: 0 };
+  /** The world point the view stays on while panned, or null to follow. */
+  held: Point | null = null;
   width = 0;
   height = 0;
 
@@ -34,6 +36,18 @@ export class Camera {
       x: Math.floor(this.center.x + (screen.x - this.width / 2) / this.tileSize),
       y: Math.floor(this.center.y - (screen.y - this.height / 2) / this.tileSize),
     };
+  }
+
+  /** Centers the view on the point, unless it is panned. */
+  follow(point: Point): void {
+    this.center = this.held ?? point;
+  }
+
+  /** Pans so the map moves with a pointer drag of the given pixels, holding the view there. */
+  pan(dx: number, dy: number): void {
+    const from = this.held ?? this.center;
+    this.held = { x: from.x - dx / this.tileSize, y: from.y + dy / this.tileSize };
+    this.center = this.held;
   }
 
   zoom(factor: number): void {

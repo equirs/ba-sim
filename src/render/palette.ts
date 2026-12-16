@@ -13,7 +13,6 @@ export const PALETTE = {
   destination: "#ff3b30",
   landing: "#4ff0ff",
   player: "#4fa3ff",
-  teammate: "#a8b3bf",
   // the colors of the role icons the players' models wear
   attackerTile: "#ff2a2a",
   defenderTile: "#2a6bff",
@@ -40,6 +39,9 @@ export const PALETTE = {
   hopper: "#8a6d3b",
   healerDispenser: "#3fb56b",
   attackerDispenser: "#d14f4f",
+  converter: "#d1b84f",
+  launcherOutline: "#ff8c3b",
+  hopperOutline: "#e0e0e0",
   healer: "#2fa34d",
   healerDying: "#34493a",
   label: "#000000",

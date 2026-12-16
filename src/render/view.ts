@@ -198,6 +198,8 @@ export interface Frame {
   readonly player: Player;
   /** How far the current tick has advanced, from 0 to 1. */
   readonly progress: number;
+  /** Whether the sim's clock is running. */
+  readonly playing: boolean;
   /** The player's coming movement, including clicks the next tick hasn't applied yet. */
   readonly preview: MovementPreview;
   readonly hoveredTile: Tile | null;

@@ -269,6 +269,7 @@ function frame(now: number): void {
     game,
     player,
     progress,
+    playing: !clock.isPaused,
     preview,
     markers: shown,
     sightLines,

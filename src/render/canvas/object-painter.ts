@@ -1,20 +1,27 @@
-import { DEFENDER_DISPENSER_OBJECT, HEALER_DISPENSER_OBJECT } from "../../sim/arena-layout";
+import {
+  ATTACKER_DISPENSER_OBJECT,
+  COLLECTOR_CONVERTER,
+  DEFENDER_DISPENSER_OBJECT,
+  HEALER_DISPENSER_OBJECT,
+} from "../../sim/arena-layout";
 import type { Game } from "../../sim/game";
 import type { Tile } from "../../sim/tile";
 import type { Camera } from "../camera";
 import { PALETTE } from "../palette";
 
-/** Draws the defender and healer dispensers and each trap. */
+// the item machines and the converter, in their roles' colors
+const MACHINES: readonly { readonly tile: Tile; readonly color: string }[] = [
+  { tile: ATTACKER_DISPENSER_OBJECT, color: PALETTE.attackerDispenser },
+  { tile: DEFENDER_DISPENSER_OBJECT, color: PALETTE.dispenser },
+  { tile: HEALER_DISPENSER_OBJECT, color: PALETTE.healerDispenser },
+  { tile: COLLECTOR_CONVERTER, color: PALETTE.converter },
+];
+
+/** Draws the item machines, the converter, each egg launcher and hopper, and each trap. */
 export function paintObjects(ctx: CanvasRenderingContext2D, camera: Camera, game: Game): void {
-  paintObject(ctx, camera, DEFENDER_DISPENSER_OBJECT, PALETTE.dispenser);
-  paintObject(ctx, camera, HEALER_DISPENSER_OBJECT, PALETTE.healerDispenser);
-  const corner = camera.tileCorner(DEFENDER_DISPENSER_OBJECT);
-  const size = camera.tileSize;
-  ctx.fillStyle = PALETTE.dispenser;
-  ctx.font = `bold ${Math.floor(size * 0.45)}px system-ui, sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("D", corner.x + size / 2, corner.y + size / 2 + 1);
+  MACHINES.forEach(({ tile, color }) => paintObject(ctx, camera, tile, color));
+  game.layout.eggLaunchers.forEach((launcher) => paintObject(ctx, camera, launcher, PALETTE.launcherOutline));
+  game.layout.eggHoppers.forEach((hopper) => paintObject(ctx, camera, hopper, PALETTE.hopperOutline));
   for (const trap of Object.values(game.traps)) {
     paintObject(ctx, camera, trap.tile, trap.charges === 0 ? PALETTE.trapBroken : PALETTE.trap);
   }
