@@ -18,6 +18,8 @@ function nextTarget(a: PlayerApi, plan: FightPlan): CombatNpcView | undefined {
 export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptSteps {
   const { done = () => false } = plan;
   const tagged = new Map<string, number>();
+  // a spec that doesn't kill leaves the npc to the bow, since the next spec is for a later spawn (user)
+  const specced = new Set<string>();
   // the npc being fought needs no tag
   const fresh = (fought?: CombatNpcView) => freshToTag(a, plan, tagged, fought);
   const lureDue = () => plan.lures?.due(a) ?? false;
@@ -37,7 +39,12 @@ export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptStep
       yield* standBy(a, plan);
     } else {
       const fight = fightFor(a, npc, plan);
-      yield* fightOne(a, npc, { ...fight, done: () => fight.done!() || fresh(npc) !== undefined || lureDue() });
+      const energy = a.me.specEnergy;
+      const spec = fight.spec === true && !specced.has(npcKey(npc));
+      yield* fightOne(a, npc, { ...fight, spec, done: () => fight.done!() || fresh(npc) !== undefined || lureDue() });
+      if (a.me.specEnergy < energy) {
+        specced.add(npcKey(npc));
+      }
     }
   }
 }

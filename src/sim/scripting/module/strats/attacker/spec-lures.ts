@@ -80,7 +80,7 @@ export class SpecLures {
     const current = heardStyle(a);
     const guess = current === null ? null : guessOrder(current)[0]!;
     this.armed = { spawnTime, guess };
-    return a.send(...switchTo(a, "bow", guess));
+    return a.send(...switchTo(a, "tag-bow", guess));
   }
 }
 

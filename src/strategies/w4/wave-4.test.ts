@@ -94,3 +94,20 @@ describe("standard wave 4", () => {
     expect(result.waveEndTick).toBe(waveTick(42.0));
   });
 });
+
+describe("W4 Standard 2a", () => {
+  it("swings the claws only for specs, lighting the bar again after holding over the call change", () => {
+    const swings: { weapon: string | null; spec: boolean }[] = [];
+    let readyBefore = 0;
+    play({ ...presetWave(preset("Standard", 4)), seed: 1, depth: 1, maxTicks: 120 }, [], (game) => {
+      const { player } = game.participants.find(({ seat }) => seat === "2nd attacker")!;
+      if (player.attackReadyOn !== readyBefore) {
+        readyBefore = player.attackReadyOn;
+        swings.push({ weapon: player.equipment.weapon, spec: player.appearance.animation?.kind === "spec" });
+      }
+    });
+    const claws = swings.filter(({ weapon }) => weapon === "dragon-claws");
+    expect(claws.length).toBeGreaterThan(0);
+    expect(claws.every(({ spec }) => spec)).toBe(true);
+  });
+});

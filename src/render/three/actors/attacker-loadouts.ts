@@ -1,18 +1,21 @@
 import type { Equipment } from "../../../sim/combat/equipment";
+import { EQUIPMENT_SLOTS } from "../../../sim/combat/gear";
 import type { GearKind, StallShield } from "../../../sim/items/items";
 import type { ActionAnimation } from "../../../sim/player/appearance";
 import { CAPE_STALLS } from "../../../sim/items/stall-items";
 import type { ModelLoader } from "../models/cache-models";
 import { LazyModels, type GearModel, type LoadState } from "../models/lazy-models";
+import type { RigLoader, RigSpec } from "../models/rig/rig-loader";
 
-// the helms the cache export dresses attackers in, by the name in its files
-const HELMS: Readonly<Record<string, string>> = { "void-ranger-helm": "ranger", "void-melee-helm": "melee" };
+/** The actions that play on a model of their own, dressed with what the action holds. */
+export const BODY_ACTIONS = ["preach", "scan", "stroke", "stay", "fetch"] as const satisfies readonly ActionAnimation[];
+export type BodyAction = (typeof BODY_ACTIONS)[number];
 
-// the capes the cache export has, by the name in its files
-const CAPES: Readonly<Partial<Record<GearKind, string>>> = {
+// the capes' emote graphics by the name in their files, where the max cape variants share the infernal max cape's
+const CAPE_GRAPHICS: Readonly<Partial<Record<GearKind, string>>> = {
   "infernal-max-cape": "infernal-max",
-  "fire-max-cape": "fire-max",
-  "dizanas-max-cape": "dizana-max",
+  "fire-max-cape": "infernal-max",
+  "dizanas-max-cape": "infernal-max",
   "achievement-cape": "achievement",
   "cooking-cape": "cooking",
   "smithing-cape": "smithing",
@@ -25,27 +28,6 @@ const CAPES: Readonly<Partial<Record<GearKind, string>>> = {
   "construction-cape": "construction",
   "prayer-cape": "prayer",
   "agility-cape": "agility",
-  "avas-assembler": "avas-assembler",
-};
-
-/** The actions whose model is a body of their own. */
-export const ACTION_BODIES = {
-  preach: "book-of-egg",
-  scan: "scan",
-  stroke: "pet-rock",
-  stay: "pet-rock",
-  fetch: "pet-rock",
-} as const satisfies Partial<Record<ActionAnimation, string>>;
-export type BodyAction = keyof typeof ACTION_BODIES;
-
-// the max cape variants share the max cape's emote graphic, which the export names after the infernal max cape
-const CAPE_GRAPHICS: Readonly<Record<string, string>> = { "fire-max": "infernal-max", "dizana-max": "infernal-max" };
-
-// the bodies the cache export has without a weapon, by the name in its files. The Book of Egg's is also its preach body
-const SHIELDS: Readonly<Partial<Record<GearKind, string>>> = {
-  "mind-shield": "mind-shield",
-  "elemental-shield": "elemental-shield",
-  "book-of-egg": "book-of-egg",
 };
 
 // the graphics a shield's Wield shows
@@ -54,112 +36,76 @@ const SHIELD_GRAPHICS: Readonly<Record<StallShield, string>> = {
   "elemental-shield": "shield-graphic-elemental",
 };
 
-// the necks the cache export has, by the name in its files
-const NECKS: Readonly<Partial<Record<GearKind, string>>> = {
-  "amulet-of-rancour": "rancour",
-  "necklace-of-rupture": "rupture",
-  "amulet-of-torture": "torture",
-  "necklace-of-anguish": "anguish",
-  "amulet-of-fury": "fury",
-};
-
 /**
- * Loads the attacker's models the first time each is worn. The cache export splits the gear into parts that pose alike
- * whatever else is worn: the body by weapon or shield, the head by helm and neck, the neck and the cape. The view merges
- * the worn parts into one model, as the client does. Other gear changes (e.g. a removed glove) don't show.
+ * Loads the attacker's models the first time each is worn, dressed from the cache export's rig in whatever they wear
+ * and posed each frame as the client poses a merged model. Graphics (e.g. a cape emote's) load from their own files.
  */
 export class AttackerLoadouts {
   private readonly models: LazyModels;
+  private readonly rigs: LazyRigs;
 
-  constructor(load: ModelLoader) {
+  constructor(load: ModelLoader, loadRig: RigLoader) {
     this.models = new LazyModels(load);
+    this.rigs = new LazyRigs(loadRig);
   }
 
-  /** Returns the model of the worn helm, weapon or shield, cape and neck. */
+  /** Returns the model of the worn gear, with its movement and attacks. */
   modelFor(equipment: Equipment): LoadState<GearModel> {
-    const helm = helmName(equipment);
-    const body = bodyName(equipment);
-    if (helm === null || body === null) {
-      return null;
-    }
-    if (emoteCapeName(equipment) !== null) {
+    if (emoteCape(equipment) !== null) {
       // so the emote shows from its first tick
       this.emoteFor(equipment);
       this.graphicFor(equipment);
     }
-    return this.model([`attacker-${body}`, ...wornParts(helm, equipment)]);
+    return this.rigs.get({ worn: wornItems(equipment), use: "worn" });
   }
 
-  /**
-   * Returns the model of the worn helm, neck and cape playing an action with its own body: the Book of Egg's preach, the
-   * commorb's Scan (empty-handed), or a pet rock stall (holding the rock).
-   */
+  /** Returns the model of the worn gear playing an action, with what it holds (e.g. the preached book). */
   actionFor(action: BodyAction, equipment: Equipment): LoadState<GearModel> {
-    const helm = helmName(equipment);
-    return helm === null ? null : this.model([`attacker-${ACTION_BODIES[action]}`, ...wornParts(helm, equipment)]);
+    return this.rigs.get({ worn: wornItems(equipment), use: { action } });
   }
 
-  /** Returns the model of the worn helm, neck and cape playing the cape's emote. */
+  /** Returns the model of the worn gear playing the worn cape's Skill Cape emote. */
   emoteFor(equipment: Equipment): LoadState<GearModel> {
-    const helm = helmName(equipment);
-    const cape = emoteCapeName(equipment);
-    const neck = neckName(equipment);
-    const worn = neck === null ? helm : `${helm}-${neck}`;
-    return helm === null || cape === null ? null : this.model([`cape-emote-${worn}-${cape}`]);
+    const cape = emoteCape(equipment);
+    return cape === null ? null : this.rigs.get({ worn: wornItems(equipment), use: { emote: cape } });
   }
 
   /** Returns the worn cape's emote graphic. */
   graphicFor(equipment: Equipment): LoadState<GearModel> {
-    const cape = emoteCapeName(equipment);
-    return cape === null ? null : this.model([`cape-graphic-${CAPE_GRAPHICS[cape] ?? cape}`]);
+    const cape = emoteCape(equipment);
+    const name = cape === null ? undefined : CAPE_GRAPHICS[cape];
+    return name === undefined ? null : this.models.get([`cape-graphic-${name}`]);
   }
 
   /** Returns the graphic the shield's Wield shows. */
   shieldGraphic(shield: StallShield): LoadState<GearModel> {
-    return this.model([SHIELD_GRAPHICS[shield]]);
-  }
-
-  private model(files: readonly string[]): LoadState<GearModel> {
-    return this.models.get(files);
+    return this.models.get([SHIELD_GRAPHICS[shield]]);
   }
 }
 
-// the head, cape and neck files of the worn gear
-function wornParts(helm: string, equipment: Equipment): string[] {
-  const cape = capeName(equipment);
-  const neck = neckName(equipment);
-  const head = neck === null ? `head-${helm}` : `head-${helm}-${neck}`;
-  const extras = [cape === null ? null : `cape-${cape}`, neck === null ? null : `neck-${neck}`];
-  return [head, ...extras.filter((file) => file !== null)];
-}
+/** Loads each dressed model the first time the view asks for it. */
+class LazyRigs {
+  private readonly models = new Map<string, LoadState<GearModel>>();
 
-function helmName(equipment: Equipment): string | null {
-  const helm = equipment.get("head");
-  return (helm === null ? undefined : HELMS[helm.kind]) ?? null;
-}
+  constructor(private readonly load: RigLoader) {}
 
-// the worn weapon, else the worn shield, else "unarmed"
-function bodyName(equipment: Equipment): string | null {
-  const weapon = equipment.weapon;
-  if (weapon !== null) {
-    return weapon;
+  get(spec: RigSpec): LoadState<GearModel> {
+    const { use } = spec;
+    const key = [...spec.worn, use === "worn" ? use : "action" in use ? use.action : `${use.emote} emote`].join("+");
+    if (!this.models.has(key)) {
+      this.models.set(key, "loading");
+      void this.load(spec).then((model) => this.models.set(key, model === null ? null : { key, model }));
+    }
+    return this.models.get(key)!;
   }
-  const shield = equipment.get("shield");
-  return shield === null ? "unarmed" : (SHIELDS[shield.kind] ?? null);
 }
 
-function capeName(equipment: Equipment): string | null {
-  const cape = equipment.get("cape");
-  return (cape === null ? undefined : CAPES[cape.kind]) ?? null;
+function wornItems(equipment: Equipment): GearKind[] {
+  return EQUIPMENT_SLOTS.flatMap((slot) => equipment.get(slot)?.kind ?? []);
 }
 
-// the worn cape's name if it has a Skill Cape emote
-function emoteCapeName(equipment: Equipment): string | null {
-  const cape = equipment.get("cape");
-  return cape !== null && CAPE_STALLS[cape.kind] !== undefined ? capeName(equipment) : null;
-}
-
-function neckName(equipment: Equipment): string | null {
-  const neck = equipment.get("neck");
-  return (neck === null ? undefined : NECKS[neck.kind]) ?? null;
+// the worn cape if it has a Skill Cape emote
+function emoteCape(equipment: Equipment): GearKind | null {
+  const cape = equipment.get("cape")?.kind;
+  return cape !== undefined && CAPE_STALLS[cape] !== undefined ? cape : null;
 }

@@ -18,6 +18,7 @@ import {
   styleReader,
   swingsOffCallChange,
   switchTo,
+  tagsFirst,
   takeArrows,
   waitForEggToTell,
 } from "ba-sim/strats";
@@ -132,7 +133,9 @@ function* shoot(a: PlayerApi, target: CombatNpcView, call: AttackStyle, retags: 
     return;
   }
   const grouped = venatorTarget(a);
-  const [loadout, npc] = grouped === undefined ? (["bow", target] as const) : (["venator", grouped] as const);
+  // a fresh target out of the bow's range gets the tagging bow's longer reach first
+  const bow = tagsFirst(a, target) ? "tag-bow" : "bow";
+  const [loadout, npc] = grouped === undefined ? ([bow, target] as const) : (["venator", grouped] as const);
   yield* a.send(...switchTo(a, loadout, call), a.clicks.attack(npc));
 }
 

@@ -10,6 +10,7 @@ import {
 import { Animator, toClips, type ExportedAnimations, type ModelAnimations } from "./model-animations";
 import { mergeParts, type ExportedModel, type ExportedPart } from "./model-merge";
 import { addWaveColors, type ExportedWaveColors } from "./penance-shades";
+import { rigLoader, type RigLoader } from "./rig/rig-loader";
 
 // the cache export writes one file per model, named as the 3D view uses them
 const MODEL_FILES = {
@@ -128,9 +129,9 @@ const MAX_TEXTURE_LIGHT = 127;
  */
 export async function loadCacheModels(
   brightness: number,
-): Promise<{ models: CacheModels; animations: CacheAnimations; loadModel: ModelLoader }> {
+): Promise<{ models: CacheModels; animations: CacheAnimations; loadModel: ModelLoader; loadRig: RigLoader }> {
   if (!import.meta.env.DEV) {
-    return { models: {}, animations: {}, loadModel: () => Promise.resolve(null) };
+    return { models: {}, animations: {}, loadModel: () => Promise.resolve(null), loadRig: () => Promise.resolve(null) };
   }
   const names = Object.keys(MODEL_FILES) as CacheModelName[];
   const exported = await Promise.all(names.map((name) => fetchJson<ExportedModel>(MODEL_FILES[name])));
@@ -157,7 +158,11 @@ export async function loadCacheModels(
       }
     }),
   );
-  return { models, animations, loadModel: (files) => loadModel(files, palette) };
+  const build = async (model: ExportedModel, clips: ModelAnimations["clips"]) => ({
+    geometry: toGeometry(model, palette, await texturesFor(model, brightness)),
+    animations: { indices: model.indices, clips },
+  });
+  return { models, animations, loadModel: (files) => loadModel(files, palette), loadRig: rigLoader(fetchJson, build) };
 }
 
 // the textures exported once each, shared by the models that draw with them

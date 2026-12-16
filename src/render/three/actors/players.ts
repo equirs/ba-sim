@@ -7,8 +7,9 @@ import { type ActionAnimation, showsWithCape } from "../../../sim/player/appeara
 import { interactionActor } from "../../../sim/commands/interactions";
 import { actorAlong, positionAlong } from "../../motion/interpolate";
 import { PALETTE } from "../../palette";
-import { ACTION_BODIES, AttackerLoadouts, type BodyAction } from "./attacker-loadouts";
+import { AttackerLoadouts, BODY_ACTIONS } from "./attacker-loadouts";
 import { LazyModels, type GearModel, type LoadState } from "../models/lazy-models";
+import type { RigLoader } from "../models/rig/rig-loader";
 import { PetRockStick } from "../effects/pet-rock-stick";
 import { StallGraphics } from "../effects/stall-graphics";
 import {
@@ -85,11 +86,11 @@ export class Players {
   constructor(
     private readonly models: CacheModels,
     private readonly animations: CacheAnimations,
-    loadModel: ModelLoader,
+    { loadModel, loadRig }: { readonly loadModel: ModelLoader; readonly loadRig: RigLoader },
   ) {
     this.alchGraphics = new AlchGraphics(models, animations);
     this.group.add(this.alchGraphics.group);
-    this.loadouts = new AttackerLoadouts(loadModel);
+    this.loadouts = new AttackerLoadouts(loadModel, loadRig);
     this.lazyModels = new LazyModels(loadModel);
     this.stallGraphics = new StallGraphics(this.loadouts, this.lazyModels);
     this.petRockStick = new PetRockStick(this.lazyModels);
@@ -175,7 +176,8 @@ export class Players {
     if (kind === "skillcape") {
       return this.loadouts.emoteFor(player.equipment);
     }
-    return kind in ACTION_BODIES ? this.loadouts.actionFor(kind as BodyAction, player.equipment) : null;
+    const action = BODY_ACTIONS.find((each) => each === kind);
+    return action === undefined ? null : this.loadouts.actionFor(action, player.equipment);
   }
 
   private pool(worn: WornModel): Pool<Group> {

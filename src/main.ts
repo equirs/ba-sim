@@ -127,14 +127,14 @@ const views = new ViewSwitch(
     const regions = [arenaRegion(1), arenaRegion(10)];
     const loadingScenes = loadSceneDumps(regions);
     // cache models take the scene's brightness, so the client's lit colors match
-    const [{ models, animations, loadModel }, terrains, scenes, objectSizes, objectNames] = await Promise.all([
+    const [{ models, animations, loadModel, loadRig }, terrains, scenes, objectSizes, objectNames] = await Promise.all([
       loadingScenes.then((dumps) => loadCacheModels(dumpBrightness(dumps))),
       loadTerrains(regions),
       loadingScenes,
       loadObjectSizes(),
       loadObjectNames(),
     ]);
-    const assets = { models, animations, loadModel, terrains, scenes, objectSizes, objectNames };
+    const assets = { models, animations, loadModel, loadRig, terrains, scenes, objectSizes, objectNames };
     return new SceneRenderer(required<HTMLCanvasElement>(view, "#game-3d"), display, assets);
   },
 );

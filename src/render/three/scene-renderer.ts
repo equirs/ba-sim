@@ -25,6 +25,7 @@ import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, Overhea
 import { actorAnchor, modelHeight, pointAbove } from "./actors/actor-anchor";
 import { ArenaObjects, TARGET_OBJECT_IDS } from "./arena/arena-objects";
 import type { CacheAnimations, CacheModels, ModelLoader } from "./models/cache-models";
+import type { RigLoader } from "./models/rig/rig-loader";
 import { updateTextureCycle } from "./models/model-textures";
 import type { ObjectNames, ObjectSizes, SceneDump } from "./models/client-dump";
 import { hopperEggLabels, tileLabels } from "../motion/count-labels";
@@ -53,6 +54,7 @@ export interface ClientAssets {
   readonly animations: CacheAnimations;
   /** Loads models the view only needs sometimes, e.g. an attacker's loadouts. */
   readonly loadModel: ModelLoader;
+  readonly loadRig: RigLoader;
   readonly terrains: ReadonlyMap<number, Terrain>;
   readonly scenes: ReadonlyMap<number, SceneDump>;
   readonly objectSizes: ObjectSizes;
@@ -93,10 +95,10 @@ export class SceneRenderer implements GameView {
     private readonly options: DisplayOptions,
     private readonly assets: ClientAssets,
   ) {
-    const { models, animations, loadModel } = assets;
+    const { models, animations, loadModel, loadRig } = assets;
     this.orbit = new OrbitCamera(options);
     this.units = new Units(models, animations);
-    this.players = new Players(models, animations, loadModel);
+    this.players = new Players(models, animations, { loadModel, loadRig });
     this.items = new GroundItemsView(models);
     this.objects = new ArenaObjects(models, animations);
     // the stencil lets the top of a ground item pile cover the models under it

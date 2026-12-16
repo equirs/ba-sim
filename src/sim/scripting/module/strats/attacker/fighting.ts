@@ -14,6 +14,7 @@ import { livingCombatNpc, livingSpawnedFrom } from "../penance/combat-npcs";
 import type { SpecLures } from "./spec-lures";
 import { heardStyle, styleReader } from "../calls/heard-calls";
 import { bowFor } from "./venator";
+import { fightingBow, taggingBow, tagsFirst } from "./bows";
 import { clawsOf, clawSwitchOf, specCostOf, type ClawFill } from "./claw-switch";
 import { TICK } from "../../core/time";
 
@@ -28,15 +29,13 @@ const RAPID = 1;
 /** The 3rd age bow's range. */
 export const BOW_RANGE = 9;
 const LONGRANGE = 3;
-// call changes from the wave's start, in ticks: the first at 30.6, then every 30 seconds
-const FIRST_CALL_CHANGE = 51;
-const CALL_INTERVAL = 50;
 
-// the claws loadouts' weapon is whichever claws the player has (see `weaponOf`)
+// the claws and bows loadouts' weapons depend on what the player holds (see `weaponOf`)
 const WEAPONS: Record<Loadout, WeaponKind> = {
   claws: "dragon-claws",
   "claws-only": "dragon-claws",
   bow: "3rd-age-bow",
+  "tag-bow": "scorching-bow",
   venator: "venator-bow",
   "dark-bow": "dark-bow",
   msb: "magic-shortbow-i",
@@ -45,11 +44,11 @@ const WEAPONS: Record<Loadout, WeaponKind> = {
 /**
  * What a player fights a fighter or ranger with: claws with the melee helm and amulet, claws alone (a quick switch for a
  * spec), or a bow with the called arrows, the ranged helm and necklace. A player without dragon claws fills the claws
- * with what `clawSwitchOf` gives. A player who swaps their cape and ring too (e.g.
- * the 2nd attacker's 5-way switch) also swaps those. The venator bow's arrows bounce to npcs next to the target, and the
- * dark bow fires two, as does the magic shortbow's spec.
+ * with what `clawSwitchOf` gives. The bow is the fastest one held (`fightingBow`), and the tag bow the one to tag with
+ * (`taggingBow`). A player who swaps their cape and ring too (e.g. the 2nd attacker's 5-way switch) also swaps those. The
+ * venator bow's arrows bounce to npcs next to the target, and the dark bow fires two, as does the magic shortbow's spec.
  */
-export type Loadout = "claws" | "claws-only" | "bow" | "venator" | "dark-bow" | "msb";
+export type Loadout = "claws" | "claws-only" | "bow" | "tag-bow" | "venator" | "dark-bow" | "msb";
 
 /** How a player fights fighters and rangers with real attacks. */
 export interface FightPlan {
@@ -153,7 +152,10 @@ function resolved(
 }
 
 function weaponOf(a: PlayerApi, loadout: Loadout): WeaponKind {
-  return isClaws(loadout) ? clawsOf(a) : WEAPONS[loadout];
+  if (isClaws(loadout)) {
+    return clawsOf(a);
+  }
+  return loadout === "bow" ? fightingBow(a) : loadout === "tag-bow" ? taggingBow(a) : WEAPONS[loadout];
 }
 
 /** Wields the loadout ahead of the attack that needs it, e.g. the dark bow while waiting for a ranger to spawn. */
@@ -216,12 +218,10 @@ function isGone(a: PlayerApi, { kind, id }: CombatNpcView): boolean {
 
 /**
  * Returns whether the player's next attack starts off a call change tick. One on the tick answers the old call only
- * when the player's turn comes before the scroller's, so it waits a tick. Calls change at 30.6 and every 30 seconds
- * after; stalls aren't counted.
+ * when the player's turn comes before the scroller's, so it waits a tick. The call timer counts a stall's delay.
  */
 export function swingsOffCallChange(a: PlayerApi): boolean {
-  const swing = Math.max(a.tick + 1, a.me.attackReadyOn);
-  return swing < FIRST_CALL_CHANGE || (swing - FIRST_CALL_CHANGE) % CALL_INTERVAL !== 0;
+  return Math.max(a.tick + 1, a.me.attackReadyOn) !== a.game.nextCallChange;
 }
 
 /**
@@ -252,14 +252,12 @@ export function* fightOne(
 ): ScriptSteps {
   const energyBefore = a.me.specEnergy;
   const specLeft = () => spec && hasSpec(a, readerOf(loadout)(), energyBefore, npc.kind);
-  // The claws only spec: after one, or without one, the player fights with a bow (user). One without arrows (e.g. the
-  // W2 and W3 Earlies main) keeps the claws.
-  const loadoutNow = () => {
-    const wanted = readerOf(loadout)();
-    return isClaws(wanted) && !specLeft() && carriesArrows(a) ? bowFor(a, npc) : resolved(a, wanted, npc.kind);
-  };
+  const readyBefore = a.me.attackReadyOn;
+  const loadoutNow = () =>
+    loadoutFor(a, npc, readerOf(loadout)(), { specLeft: specLeft(), firstShot: a.me.attackReadyOn === readyBefore });
   let worn = loadoutNow();
-  const switchDue = () => a.me.attackReadyOn - a.tick <= 1 && loadoutNow() !== worn;
+  // a tag's bow comes off as soon as the tag goes, while the player runs in (user)
+  const switchDue = () => (worn === "tag-bow" || a.me.attackReadyOn - a.tick <= 1) && loadoutNow() !== worn;
   // e.g. a stall shield took a two-handed bow off
   const weaponOff = () => a.me.weapon !== weaponOf(a, worn) && a.me.count(weaponOf(a, worn)) > 0;
   const specDone = () => isClaws(worn) && !isClaws(loadoutNow());
@@ -290,13 +288,29 @@ export function* fightOne(
     } else if (kiting()) {
       yield* kiteStep(a, kiteTo!);
     } else if (holding() !== a.me.idle) {
-      // stops a swing that would start on the call change tick, or resumes once it can't
-      yield* a.send(holding() ? a.clicks.walk(a.me.position) : a.clicks.attack(npc));
+      // stops a swing that would start on the call change tick, or resumes once it can't, with the spec lit again
+      yield* a.send(...(holding() ? [a.clicks.walk(a.me.position)] : [...armSpec(), a.clicks.attack(npc)]));
     } else {
       const arm = armWielded();
       yield* arm.length > 0 ? a.send(...arm) : a.wait();
     }
   }
+}
+
+/**
+ * Returns the loadout for the next attack. The claws only spec: after one, or without one, the player fights with a bow
+ * (user). One without arrows (e.g. the W2 and W3 Earlies main) keeps the claws. A first shot at an npc nobody has hit,
+ * out of the bow's range, goes out with the tagging bow.
+ */
+function loadoutFor(
+  a: PlayerApi,
+  npc: CombatNpcView,
+  wanted: Loadout,
+  { specLeft, firstShot }: { specLeft: boolean; firstShot: boolean },
+): Loadout {
+  const filled = isClaws(wanted) && !specLeft && carriesArrows(a) ? bowFor(a, npc) : resolved(a, wanted, npc.kind);
+  const now = livingCombatNpc(a, npc.kind, npc.id) ?? npc;
+  return filled === "bow" && firstShot && tagsFirst(a, now) ? "tag-bow" : filled;
 }
 
 // the bar is still as full as before the fight, and holds enough for the loadout's spec
