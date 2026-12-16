@@ -16,8 +16,14 @@ export class Orbs {
     this.xpDrops = new XpDrops(storage);
   }
 
-  draw(canvas: GuiCanvas, player: Player, { hiding, role }: { hiding: OrbHiding; role: Role }, pointer: Point | null) {
-    this.xpShown = showsXpOrb(hiding, role);
+  /** Draws the orbs Orb Hider leaves, the XP orb only with the minimap's art (`withXpOrb`). */
+  draw(
+    canvas: GuiCanvas,
+    player: Player,
+    { hiding, role, withXpOrb }: { hiding: OrbHiding; role: Role; withXpOrb: boolean },
+    pointer: Point | null,
+  ) {
+    this.xpShown = withXpOrb && showsXpOrb(hiding, role);
     if (this.xpShown) {
       drawXpOrb(canvas, this.xpDrops.shown, pointer);
     }

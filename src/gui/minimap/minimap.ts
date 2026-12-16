@@ -62,23 +62,27 @@ export class Minimap {
   // the player's drawn tile position and the camera's turn in the last frame drawn, for mapping clicks
   private shown: { readonly center: Point; readonly yaw: number } | null = null;
 
+  /** `drawn` tells whether the art has a minimap, which takes no clicks without one. */
+  constructor(readonly drawn: () => boolean) {}
+
   /** Returns whether the minimap's frame covers the point, so clicks there don't reach the game view. */
   covers(view: Size, point: Point): boolean {
-    return SOLID_ROWS.some(
-      (row) => point.y >= row.y && point.y < row.y + row.height && point.x >= view.width - row.width,
+    return (
+      this.drawn() &&
+      SOLID_ROWS.some((row) => point.y >= row.y && point.y < row.y + row.height && point.x >= view.width - row.width)
     );
   }
 
   /** Returns whether the point is on the compass, whose options turn the camera. */
   onCompass(view: Size, point: Point): boolean {
     const [x, y] = [point.x - (view.width - CONTAINER_WIDTH + COMPASS_CLICKS.x), point.y - COMPASS_CLICKS.y];
-    return x >= 0 && y >= 0 && x < COMPASS_CLICKS.size && y < COMPASS_CLICKS.size;
+    return this.drawn() && x >= 0 && y >= 0 && x < COMPASS_CLICKS.size && y < COMPASS_CLICKS.size;
   }
 
   /** Zooms the map by wheel notches over its box, down to zoom out, and returns whether the point was there. */
   scroll(view: Size, point: Point, notches: number): boolean {
     const [x, y] = [point.x - mapLeft(view), point.y - MAP.y];
-    if (x < 0 || y < 0 || x >= MAP.size || y >= MAP.size) {
+    if (!this.drawn() || x < 0 || y < 0 || x >= MAP.size || y >= MAP.size) {
       return false;
     }
     this.zoom = zoomedBy(this.zoom, notches);
@@ -110,11 +114,19 @@ export class Minimap {
     const x = Math.floor(point.x - mapLeft(view));
     const y = Math.floor(point.y - MAP.y);
     const inside =
-      x >= 0 && y >= 0 && x < MAP.size && y < MAP.size && this.mask?.data[(y * MAP.size + x) * 4 + 3] === 0;
+      this.drawn() &&
+      x >= 0 &&
+      y >= 0 &&
+      x < MAP.size &&
+      y < MAP.size &&
+      this.mask?.data[(y * MAP.size + x) * 4 + 3] === 0;
     return inside ? { x, y } : null;
   }
 
   draw(canvas: GuiCanvas, frame: MinimapFrame): void {
+    if (!this.drawn()) {
+      return;
+    }
     const { ctx, assets, view } = canvas;
     const { player } = frame;
     // drawn positions are at tile centers

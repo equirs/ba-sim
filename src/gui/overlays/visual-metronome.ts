@@ -1,6 +1,6 @@
 import type { VisualMetronomeView } from "../../metronome/metronomes";
 import type { Point } from "../../render/camera";
-import type { BitmapFont } from "../bitmap-font";
+import type { GuiFont } from "../bitmap-font";
 import type { GuiCanvas, Size } from "../gui-canvas";
 import type { TextRun } from "../../render/text-run";
 
@@ -37,7 +37,7 @@ export function drawVisualMetronome(
 
 function drawScaled(
   ctx: CanvasRenderingContext2D,
-  font: BitmapFont,
+  font: GuiFont,
   run: TextRun,
   { x, y, scale }: Point & { readonly scale: number },
 ): void {

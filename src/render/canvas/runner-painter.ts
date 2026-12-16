@@ -3,6 +3,7 @@ import type { Runner } from "../../sim/penance/runners/runner";
 import type { Camera, Point } from "../camera";
 import { PALETTE } from "../palette";
 import type { ActorOpacity } from "./render-fade";
+import type { StackedActor } from "../actor-stacks";
 import { placeRunners, runnerPathLine } from "../motion/runner-placement";
 import { runnerStateRuns } from "../motion/runner-state";
 import type { StackSlot } from "./stack-layout";
@@ -14,16 +15,22 @@ const SPEECH_TICKS = 2;
 const LINE_SPACING = 0.5;
 
 /**
- * Draws runners with their overhead text, and their cycle state when asked. Runners sharing a tile are drawn side by
- * side, with their text in separate lines, so a stack doesn't look like one runner.
+ * Draws the runners the viewer's client draws, with their overhead text and their cycle state when asked. Of a still
+ * stack only the top draws, and moving runners sharing a tile draw side by side with their text in separate lines.
  */
 export function paintRunners(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
   game: Game,
-  { progress, showState, opacity }: { progress: number; showState: boolean; opacity: ActorOpacity },
+  {
+    progress,
+    showState,
+    opacity,
+    drawn,
+  }: { progress: number; showState: boolean; opacity: ActorOpacity; drawn: ReadonlySet<StackedActor> },
 ): void {
-  for (const { runner, center, at, slot } of placeRunners(game.runners.list, progress)) {
+  const shown = game.runners.list.filter((runner) => drawn.has(runner));
+  for (const { runner, center, at, slot } of placeRunners(shown, progress)) {
     ctx.globalAlpha = opacity(runner.position);
     if (showState) {
       paintState(ctx, camera, { game, runner, center, at, line: center.y - 0.75 - slot.index * LINE_SPACING });

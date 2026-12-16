@@ -10,12 +10,30 @@ export interface FontExport {
   readonly glyphs: Readonly<Record<string, readonly [number, number, number, number, number, number]>>;
 }
 
-const SHADOW = "#000000";
+/** A font the interface draws text in, as the client's bitmap fonts measure and place it. */
+export interface GuiFont {
+  readonly ascent: number;
+  /** The space between lines. */
+  readonly lineHeight: number;
+  /** Returns the first line's baseline with the lines centered in a box, as widget text with vertical alignment 1. */
+  middleBaseline(top: number, height: number, lines?: number): number;
+  /** Returns the first line's baseline in a box, as widget text with vertical alignment 0. */
+  topBaseline(top: number): number;
+  /** Returns how far the text's tallest glyph reaches above the baseline and its lowest below it. */
+  textExtent(text: string): { maxAscent: number; maxDescent: number };
+  /** Returns the text's width from the pen to the right edge of its last glyph. */
+  inkWidth(text: string): number;
+  width(text: string): number;
+  /** Draws the runs from a pen on the baseline, with a shadow a pixel down and to the right unless told not to. */
+  draw(ctx: CanvasRenderingContext2D, runs: readonly TextRun[], pen: Point, shadow?: boolean): void;
+}
+
+export const SHADOW = "#000000";
 
 type Glyph = FontExport["glyphs"][string];
 
 /** Draws text in one of the client's bitmap fonts, glyph by glyph, tinting the white glyph masks. */
-export class BitmapFont {
+export class BitmapFont implements GuiFont {
   // the atlas tinted in each color drawn so far, or null while it's made
   private readonly tinted = new Map<string, ImageBitmap | null>();
   private mask: ImageData | null = null;

@@ -1,7 +1,7 @@
 import type { Point } from "../../render/camera";
 import { ALCH_SPELLS, isNpcSpell, spellName, type SelectedSpell } from "../../sim/commands/spells";
 import type { MenuOption } from "../../ui/menus/menu-options";
-import type { BitmapFont } from "../bitmap-font";
+import type { GuiFont } from "../bitmap-font";
 import { chatRuns, wrapChatText } from "../chat/chat-text";
 import { drawOptionsButton, fillTiled, type GuiCanvas } from "../gui-canvas";
 import { itemOutline } from "../item-outline";
@@ -57,7 +57,7 @@ export class SpellbookTab {
 
   constructor(
     private readonly filterSets: SpellFilterSets,
-    private readonly buttonFont: Pick<BitmapFont, "width">,
+    private readonly buttonFont: Pick<GuiFont, "width">,
   ) {}
 
   /** Returns the options under the point, which is in the view. */

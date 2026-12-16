@@ -2,7 +2,7 @@ import type { Point } from "../../render/camera";
 import type { Command } from "../../sim/commands/commands";
 import { PRAYERS, type PrayerName } from "../../sim/wave/prayers";
 import type { MenuOption } from "../../ui/menus/menu-options";
-import type { BitmapFont } from "../bitmap-font";
+import type { GuiFont } from "../bitmap-font";
 import { wrapChatText } from "../chat/chat-text";
 import { drawOptionsButton, type GuiCanvas } from "../gui-canvas";
 import { PRAYER_INFO } from "./prayer-list";
@@ -52,7 +52,7 @@ export function litPrayers(clicks: readonly Command[]): Set<PrayerName> {
   return lit;
 }
 
-type FontWidths = Pick<BitmapFont, "width">;
+type FontWidths = Pick<GuiFont, "width">;
 
 /** The prayer tab, with every prayer unlocked and the tab's filters showing them all. */
 export class PrayerTab {

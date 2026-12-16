@@ -1,8 +1,12 @@
 import "./style.css";
 import { TICK_MS, TickClock } from "./engine/tick-clock";
-import type { ClientGui } from "./gui/client-gui";
+import { ClientGui } from "./gui/client-gui";
+import { loadGuiAssets } from "./gui/gui-assets";
+import { plainGuiAssets } from "./gui/plain/plain-assets";
+import { SwitchedAssets } from "./gui/switched-assets";
+import { GuiArtSwitch } from "./ui/setup/gui-art-switch";
 import { LosMarker } from "./markers/los-marker";
-import { scriptMarker, shownMarkers, TileMarkers } from "./markers/tile-markers";
+import { scriptMarker, shownMarkers, type TileMarker, TileMarkers } from "./markers/tile-markers";
 import { CanvasRenderer } from "./render/canvas/canvas-renderer";
 import type { DisplayOptions } from "./render/view";
 import { ViewSwitch } from "./render/view-switch";
@@ -16,7 +20,6 @@ import { CameraKeys } from "./ui/input/camera-keys";
 import { bindClientSize } from "./ui/settings/client-size";
 import { ViewInput } from "./ui/input/input";
 import { bindLoadoutButton } from "./ui/setup/loadout-button";
-import { InventoryPanel } from "./ui/inventory-panel";
 import { ItemSelection } from "./ui/input/item-selection";
 import { ReplayedClicks } from "./ui/replayed-clicks";
 import { markerScope } from "./ui/menus/marker-menu";
@@ -95,10 +98,10 @@ new PickStore(storage).watch(() => team.restore());
 const timeline = new Timeline(readOptions(side));
 bindDestroyConfirmKeys(timeline);
 bindInterfaceKeys(timeline);
-// the chatbox only exists with the client interface, and an interface open in it takes the keys
+// an interface open in the chatbox takes the keys
 const chatInput = new ChatInput(
   timeline,
-  () => gui === null || chatModalOf(timeline.game, timeline.player) !== null || timeline.player.pinPadOpenedOn !== null,
+  () => chatModalOf(timeline.game, timeline.player) !== null || timeline.player.pinPadOpenedOn !== null,
 );
 const syncSeats = () => {
   seats.show(timeline.order);
@@ -141,7 +144,6 @@ const views = new ViewSwitch(
 
 const hud = new Hud(required(document, "#hud"), timeline);
 const selection = new ItemSelection();
-const inventory = new InventoryPanel(required(document, "#inventory"), timeline, display, selection);
 // the controls pause the clock at the wave's end
 const clock = new TickClock(() => controls.playTick());
 const metronomes = new Metronomes();
@@ -156,13 +158,22 @@ pause();
 
 const controls = new TimelineControls(required(document, "#timeline"), side, timeline, clock);
 const replayed = new ReplayedClicks();
-let gui: ClientGui | null = null;
-const hover = new ViewInput(view, { views, timeline, markers, los, display, selection, gui: () => gui });
-void loadClientGui();
+// the client's interface draws over the view in plain art, and in Jagex's once the dev server has loaded it
+const art = new SwitchedAssets(plainGuiAssets());
+const clientGui = new ClientGui(view, art.assets, display, storage);
+const artSwitch = new GuiArtSwitch(art, {
+  views,
+  display,
+  setting: required(document, "[data-setting=flat-client-gui]").closest<HTMLElement>("label")!,
+});
+void loadGuiAssets().then((assets) => assets !== null && art.loadJagex(assets));
+const hover = new ViewInput(view, { views, timeline, markers, los, display, selection, gui: clientGui });
+tabKeys.onPress((tab) => clientGui.pressTabKey(tab));
 
 // the emotes tab resets as each wave starts
-const resetEmotes = () => gui?.resetEmotes(emotes.scrollTo());
+const resetEmotes = () => clientGui.resetEmotes(emotes.scrollTo());
 emotes.onChange(resetEmotes);
+resetEmotes();
 
 const editorLink = new EditorLink(new EditorChannel(), {
   library,
@@ -205,34 +216,17 @@ const restartWave = bindSettings(
 );
 bindWaveConditions(side, timeline, restartWave);
 const updateLoadoutButton = bindLoadoutButton(side, {
-  gui: () => gui,
+  gui: clientGui,
   seat: () => timeline.seat,
   pause,
   restart: restartWave,
 });
 bindMetronomeSettings(side, display);
 bindCrosshairCursor(side, view);
-bindOverlayHotkey(() => gui);
-bindPinPadKeys(timeline, () => gui);
+bindOverlayHotkey(clientGui);
+bindPinPadKeys(timeline, clientGui);
 bindSideViews(side);
 bindMarkersPanel(required(document, "#markers"), markers);
-
-// the client's interface draws over the view when the dev server has its assets, and replaces the inventory panel and
-// the launcher buttons
-async function loadClientGui(): Promise<void> {
-  const [{ ClientGui }, { loadGuiAssets }] = await Promise.all([
-    import("./gui/client-gui"),
-    import("./gui/gui-assets"),
-  ]);
-  const assets = await loadGuiAssets();
-  if (assets !== null) {
-    gui = new ClientGui(view, assets, display, storage);
-    tabKeys.onPress((tab) => gui?.pressTabKey(tab));
-    resetEmotes();
-    required(document, "#inventory").closest(".panel")!.setAttribute("hidden", "");
-    hud.clientLauncher = true;
-  }
-}
 
 // shows the recorded clicks due by the progress. Menus open ahead of their clicks only while playing, so a scrub or a
 // pause doesn't leave one up
@@ -241,12 +235,27 @@ function showReplayedClicks(progress: number, now: number): void {
   const after = clock.isPaused ? [] : timeline.afterUpcoming;
   for (const click of replayed.update(game.ticks, progress, timeline.upcoming, after)) {
     const scene = { point: views.active.clickPoint(click.command, game), optionsAt: hover.optionsWith.bind(hover) };
-    gui?.showReplayedClick(click, scene, { game, slots: timeline.shownInventory, seat: timeline.seat, player }, now);
+    clientGui.showReplayedClick(
+      click,
+      scene,
+      { game, slots: timeline.shownInventory, seat: timeline.seat, player },
+      now,
+    );
   }
+}
+
+// the tile markers and scripts' marks to draw, if ground markers show
+function groundMarkers(region: number): TileMarker[] {
+  if (!display.showGroundMarkers) {
+    return [];
+  }
+  const scriptMarks = timeline.scriptMarks.map((mark) => scriptMarker(region, mark));
+  return shownMarkers(markers.shownIn(region, markerScope(timeline)), scriptMarks);
 }
 
 function frame(now: number): void {
   clock.update(now);
+  artSwitch.sync();
   const { game, player } = timeline;
   metronomes.update(game.ticks, display.metronomes, {
     playing: !clock.isPaused,
@@ -258,10 +267,7 @@ function frame(now: number): void {
   // recorded clicks show their destination as soon as they are made, as live ones do
   const clicks = [...timeline.pending, ...replayed.clicked];
   const preview = previewMovement(game, player, clicks);
-  const scriptMarks = timeline.scriptMarks.map((mark) => scriptMarker(game.region, mark));
-  const shown = display.showGroundMarkers
-    ? shownMarkers(markers.shownIn(game.region, markerScope(timeline)), scriptMarks)
-    : [];
+  const shown = groundMarkers(game.region);
   const sightLines = display.showMarkedLos ? los.sightLines(game.map, game.region) : null;
   interacted.update({ game, player, clicks, destination: preview.destination }, now);
   const highlights = interactHighlights(hover.hoveredTarget(), interacted, highlightPlugin.options(), now);
@@ -275,9 +281,8 @@ function frame(now: number): void {
     sightLines,
     highlights,
     cameraTurn: cameraKeys.turn,
-    clientOverheads: gui !== null,
   });
-  gui?.render({
+  clientGui.render({
     game,
     player,
     name: displayName(timeline.order, timeline.seat),
@@ -300,7 +305,6 @@ function frame(now: number): void {
     buffs: buffPlugins.options(),
   });
   hud.update(views.hoveredTile);
-  inventory.update();
   controls.update();
   updateLoadoutButton();
   editorLink.update();

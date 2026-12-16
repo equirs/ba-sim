@@ -2,7 +2,7 @@ import type { Point } from "../../render/camera";
 import { combatLevels, LEVEL } from "../../sim/combat/rolls";
 import { boostingPotions } from "../../sim/items/potions";
 import type { Player } from "../../sim/player/player";
-import type { BitmapFont } from "../bitmap-font";
+import type { GuiFont } from "../bitmap-font";
 import type { GuiAssets } from "../gui-assets";
 import type { GuiCanvas, Size } from "../gui-canvas";
 import type { InfoBox } from "./infoboxes";
@@ -64,7 +64,7 @@ export function drawCompactBoosts({ ctx, assets }: GuiCanvas, boosts: readonly B
 // RuneLite's outlined text: black a pixel off on each side, then the text
 function drawOutlined(
   ctx: CanvasRenderingContext2D,
-  font: BitmapFont,
+  font: GuiFont,
   run: { readonly text: string; readonly color: string },
   { x, y }: Point,
 ): void {

@@ -53,7 +53,8 @@ export class ClientGui {
   private readonly keys = new HeldKeys();
   readonly drag = new ItemDrag(() => dragDelay(this.display, this.keys));
   readonly cross = new ClickCross();
-  private readonly minimap = new Minimap();
+  // the plain art leaves out the minimap, its compass and the XP orb
+  private readonly minimap = new Minimap(() => this.assets.kind === "jagex");
   readonly overlays: PluginOverlays;
   private readonly orbs: Orbs;
   private readonly ctx: CanvasRenderingContext2D;
@@ -261,7 +262,7 @@ export class ClientGui {
     this.cross.draw(canvas, now);
     drawBaWidget(canvas, { game, player, msSinceTick }, { ...this.display, xpDrops: this.orbs.xpDrops.shown });
     this.minimap.draw(canvas, { game, player, progress, yaw, destination, range: this.display });
-    const orbs = { hiding: this.display, role: SEAT_ROLES[frame.seat] };
+    const orbs = { hiding: this.display, role: SEAT_ROLES[frame.seat], withXpOrb: this.minimap.drawn() };
     this.orbs.draw(canvas, player, orbs, this.menu.isOpen ? null : pointer);
     this.modal = chatModalOf(game, player);
     const livePointer = this.menu.isOpen ? null : pointer;

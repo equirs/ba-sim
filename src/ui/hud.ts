@@ -1,5 +1,3 @@
-import type { EggColor } from "../sim/cannon/cannon";
-import type { EggAim } from "../sim/cannon/egg-targets";
 import type { Timeline } from "../timeline";
 import type { Game } from "../sim/game";
 import type { ScrollerInterfaces } from "../sim/wave/scroller-interfaces";
@@ -12,7 +10,7 @@ import { required } from "./dom";
 const NONE = "–";
 const NOT_SPAWNING = "off";
 
-/** Shows the wave clock, the seat's tile, the rows for the seat's role (e.g. the trap for a defender) and the launcher. */
+/** Shows the wave clock, the seat's tile and the rows for the seat's role (e.g. the trap for a defender). */
 export class Hud {
   private readonly clock: HTMLElement;
   private readonly stall: HTMLElement;
@@ -24,10 +22,6 @@ export class Hud {
   private readonly roleRows: readonly HTMLElement[];
   private readonly position: HTMLElement;
   private readonly hovered: HTMLElement;
-  private readonly launcher: HTMLElement;
-  private readonly fireButtons: readonly HTMLButtonElement[];
-  /** Whether the client's interface draws the launcher's menu, which replaces the buttons. */
-  clientLauncher = false;
 
   constructor(
     root: HTMLElement,
@@ -43,12 +37,6 @@ export class Hud {
     this.roleRows = [...root.querySelectorAll<HTMLElement>("[data-hud-role]")];
     this.position = required(root, "[data-hud=position]");
     this.hovered = required(root, "[data-hud=hovered]");
-    this.launcher = required(root, "[data-hud=launcher]");
-    this.fireButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-fire]")];
-    for (const button of this.fireButtons) {
-      const [egg, at] = button.dataset.fire!.split(" ") as [EggColor, EggAim];
-      button.addEventListener("click", () => timeline.push({ type: "fire", egg, at }));
-    }
   }
 
   update(hoveredTile: Tile | null): void {
@@ -70,12 +58,6 @@ export class Hud {
     this.roleRows.forEach((row) => (row.hidden = row.dataset.hudRole !== role));
     this.position.textContent = `(${player.position.x}, ${player.position.y})`;
     this.hovered.textContent = hoveredTile === null ? "–" : `(${hoveredTile.x}, ${hoveredTile.y})`;
-    this.launcher.hidden = player.launcher === null || this.clientLauncher;
-    for (const button of this.fireButtons) {
-      const [egg, at] = button.dataset.fire!.split(" ") as [EggColor, EggAim];
-      const name = `${egg.charAt(0).toUpperCase()}${egg.slice(1)}`;
-      button.textContent = `${name} (${game.cannon.count(egg)}): ${at}`;
-    }
   }
 }
 

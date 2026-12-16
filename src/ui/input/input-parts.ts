@@ -30,5 +30,5 @@ export interface ViewInputParts {
     >;
   readonly selection: ItemSelection;
   /** The client's interface, once loaded. */
-  readonly gui: () => ClientGui | null;
+  readonly gui: ClientGui;
 }

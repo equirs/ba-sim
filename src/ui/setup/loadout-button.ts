@@ -3,7 +3,6 @@ import { LoadoutSession } from "../../gui/interfaces/loadout-session";
 import { LoadoutWindow, type LoadoutButton } from "../../gui/interfaces/loadout-window";
 import { defaultLoadout, parseLoadouts, seatLoadout, type LoadoutSeat } from "../../sim/player/attacker-loadout";
 import type { Seat } from "../../sim/player/scroll-order";
-import { flashLabel } from "../settings/clipboard";
 import { required } from "../dom";
 import { LoadoutEditor } from "./loadout-editor";
 import { readOptions } from "../settings/settings-panel";
@@ -18,7 +17,7 @@ const LOADOUT_SEATS: Partial<Record<Seat, LoadoutSeat>> = { "main attacker": "ma
 export function bindLoadoutButton(
   root: HTMLElement,
   parts: {
-    readonly gui: () => ClientGui | null;
+    readonly gui: ClientGui;
     readonly seat: () => Seat;
     readonly pause: () => void;
     readonly restart: () => void;
@@ -34,19 +33,18 @@ export function bindLoadoutButton(
     open = { session, seat };
   };
   button.addEventListener("click", () => {
-    const gui = parts.gui();
+    // the button only shows while an attacker is viewed
     const seat = LOADOUT_SEATS[parts.seat()];
-    if (gui === null || seat === undefined) {
-      flashLabel(button, "Needs the client interface");
+    if (seat === undefined) {
       return;
     }
     parts.pause();
-    show(gui, seat);
+    show(parts.gui, seat);
   });
   // a seat change drops unsaved edits: the window closes, or opens the new attacker's loadout
   const followSeat = (seat: LoadoutSeat | undefined) => {
-    const gui = parts.gui();
-    if (open === null || gui === null || gui.loadout !== open.session) {
+    const { gui } = parts;
+    if (open === null || gui.loadout !== open.session) {
       open = null;
       return;
     }

@@ -20,6 +20,10 @@ export class ViewSwitch {
     return this.current;
   }
 
+  get threeDShown(): boolean {
+    return this.current !== this.flat;
+  }
+
   async showThreeD(show: boolean): Promise<void> {
     this.wantsThreeD = show;
     if (show) {

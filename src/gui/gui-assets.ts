@@ -11,12 +11,13 @@ import {
   type ItemKind,
 } from "../sim/items/items";
 import { arenaRegion } from "../sim/map/arenas";
-import { BitmapFont, type FontExport } from "./bitmap-font";
+import { BitmapFont, type FontExport, type GuiFont } from "./bitmap-font";
 import { LAUNCHER_MODEL_LAYERS } from "./interfaces/egg-launcher-layout";
 import { ALL_SPRITES, FRAMED_SPRITES } from "./sprites";
 import { BOOSTED_SKILLS } from "./overlays/boosts";
 
-const ITEMS: readonly ItemKind[] = [
+/** The items the interface draws icons for. */
+export const GUI_ITEMS: readonly ItemKind[] = [
   "horn",
   "healer-horn",
   "vial",
@@ -58,7 +59,7 @@ const FONT_IDS = { plain11: 494, plain12: 495, bold12: 496, quill8: 497, barbari
 // model widgets as <group>-<child>: the egg launcher menu's (495), the destroy confirm's Yes and No (584),
 // the forcing items' interfaces: the scrawled note's paper (222), the stone tablet (748) and the scroll on its item box,
 // and Nuff's certificate's front (123) and back (424)
-const WIDGET_MODELS = [
+export const WIDGET_MODELS = [
   ...LAUNCHER_MODEL_LAYERS.map((layer) => `495-${layer}`),
   "584-2",
   "584-4",
@@ -72,10 +73,13 @@ const WIDGET_MODELS = [
 // arrows show one to five arrows by stack size (their count objects)
 const STACK_ICONS = 5;
 
-export type GuiFonts = Record<keyof typeof FONT_IDS, BitmapFont>;
+export type FontName = keyof typeof FONT_IDS;
+export type GuiFonts = Readonly<Record<FontName, GuiFont>>;
 
 /** The client's interface sprites, inventory icons and fonts. */
 export interface GuiAssets {
+  /** Jagex's art from the game cache, or the plain stand-ins, which leave out the minimap, compass and XP orb. */
+  readonly kind: "jagex" | "plain";
   readonly sprites: ReadonlyMap<number, ImageBitmap>;
   readonly items: Readonly<Record<ItemKind, ImageBitmap>>;
   /** The icons as the client draws an item selected with Use, in a white outline. */
@@ -104,8 +108,8 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
     const [sprites, items, selectedItems, stackIcons, frames, minimaps, widgets, fonts, skillIcons] = await Promise.all(
       [
         Promise.all(ALL_SPRITES.map(async (id) => [id, await image(`sprite-${id}`)] as const)),
-        Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}`)] as const)),
-        Promise.all(ITEMS.map(async (kind) => [kind, await image(`item-${kind}-selected`)] as const)),
+        Promise.all(GUI_ITEMS.map(async (kind) => [kind, await image(`item-${kind}`)] as const)),
+        Promise.all(GUI_ITEMS.map(async (kind) => [kind, await image(`item-${kind}-selected`)] as const)),
         loadStackIcons(),
         Promise.all(
           Object.entries(FRAMED_SPRITES).map(async ([name, [id, count]]) => {
@@ -122,6 +126,7 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
       ],
     );
     return {
+      kind: "jagex",
       sprites: new Map(sprites),
       items: Object.fromEntries(items) as Record<ItemKind, ImageBitmap>,
       selectedItems: Object.fromEntries(selectedItems) as Record<ItemKind, ImageBitmap>,
@@ -129,7 +134,7 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
       frames: Object.fromEntries(frames) as Record<keyof typeof FRAMED_SPRITES, ImageBitmap[]>,
       minimaps: new Map(minimaps),
       widgets: new Map(widgets),
-      fonts: Object.fromEntries(fonts) as GuiFonts,
+      fonts: Object.fromEntries(fonts) as Record<FontName, BitmapFont>,
       skillIcons,
     };
   } catch {

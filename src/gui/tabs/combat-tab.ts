@@ -6,7 +6,7 @@ import { ITEM_NAMES, type WeaponKind } from "../../sim/items/items";
 import type { Player } from "../../sim/player/player";
 import { PLAYER_COMBAT_LEVEL } from "../../ui/combat-level";
 import type { MenuOption } from "../../ui/menus/menu-options";
-import type { BitmapFont } from "../bitmap-font";
+import type { GuiFont } from "../bitmap-font";
 import { drawOptionsButton, type GuiCanvas } from "../gui-canvas";
 import type { Rect } from "./side-panel-layout";
 import { COMBAT_SPRITES, FILTER_BUTTON_SPRITES } from "../sprites";
@@ -153,7 +153,7 @@ function drawCentered(
   ctx: CanvasRenderingContext2D,
   text: string | readonly string[],
   box: Rect,
-  { font, color = ORANGE, shadow = true }: { font: BitmapFont; color?: string; shadow?: boolean },
+  { font, color = ORANGE, shadow = true }: { font: GuiFont; color?: string; shadow?: boolean },
 ): void {
   const lines = typeof text === "string" ? [text] : text;
   const first = font.middleBaseline(box.y, box.height, lines.length);

@@ -1,6 +1,6 @@
 import type { Point } from "../render/camera";
 import type { MenuEntry } from "../ui/menus/context-menu";
-import type { BitmapFont } from "./bitmap-font";
+import type { GuiFont } from "./bitmap-font";
 import type { GuiCanvas, Size } from "./gui-canvas";
 import { menuRuns, WHITE } from "./menu-text";
 import type { TextRun } from "../render/text-run";
@@ -50,7 +50,7 @@ export class RightClickMenu {
   private submenu: OpenSubmenu | null = null;
   private nextLine: { readonly line: number; readonly at: number } | null = null;
 
-  constructor(private readonly font: BitmapFont) {}
+  constructor(private readonly font: GuiFont) {}
 
   get isOpen(): boolean {
     return this.shown !== null;

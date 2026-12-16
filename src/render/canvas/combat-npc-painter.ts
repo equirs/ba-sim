@@ -1,4 +1,4 @@
-import { hidesDead } from "../entity-hider";
+import type { StackedActor } from "../actor-stacks";
 import type { CombatNpc } from "../../sim/penance/combat-npcs/combat-npc";
 import type { Game } from "../../sim/game";
 import { PALETTE } from "../palette";
@@ -23,19 +23,19 @@ function paintOne(ctx: CanvasRenderingContext2D, camera: CombatPaintCamera, npc:
   ctx.fill();
 }
 
-/** Paints the fighters and rangers as colored circles. */
+/** Paints the fighters and rangers the viewer's client draws as colored circles. */
 export function paintCombatNpcs(
   ctx: CanvasRenderingContext2D,
   camera: CombatPaintCamera,
   game: Game,
   {
     progress,
-    hideDeadNpcs,
     opacity,
-  }: { readonly progress: number; readonly hideDeadNpcs: boolean; opacity: ActorOpacity },
+    drawn,
+  }: { readonly progress: number; readonly opacity: ActorOpacity; readonly drawn: ReadonlySet<StackedActor> },
 ): void {
   for (const group of Object.values(game.combat)) {
-    for (const npc of group.list.filter((each) => !hidesDead(each, hideDeadNpcs))) {
+    for (const npc of group.list.filter((each) => drawn.has(each))) {
       ctx.globalAlpha = opacity(npc.position);
       paintOne(ctx, camera, npc, progress);
     }

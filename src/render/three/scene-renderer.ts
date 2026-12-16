@@ -152,7 +152,6 @@ export class SceneRenderer implements GameView {
         player,
         stacks,
         options: this.options,
-        clientOverheads: frame.clientOverheads,
       }),
     ];
     this.players.update(game, terrain, progress, stacks);

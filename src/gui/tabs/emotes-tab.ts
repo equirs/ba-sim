@@ -26,6 +26,10 @@ const EMOTE_COMMANDS: Readonly<Partial<Record<string, Command>>> = {
 };
 const STYLE = { parts: SCROLLBAR_SPRITES.solid, partAlpha: 1, arrowAlpha: 1 };
 
+export function playsEmote(name: string): boolean {
+  return EMOTE_COMMANDS[name] !== undefined;
+}
+
 /** Draws the emotes tab at the content's top-left, scrolled down by `scrollY` pixels. */
 export function drawEmotesTab(canvas: GuiCanvas, content: Point, scrollY: number): void {
   const { ctx, assets } = canvas;
@@ -36,7 +40,7 @@ export function drawEmotesTab(canvas: GuiCanvas, content: Point, scrollY: number
   ctx.rect(left, top, LIST.width, LIST.height);
   ctx.clip();
   EMOTES.forEach((emote, i) => {
-    const supported = EMOTE_COMMANDS[emote.name] !== undefined;
+    const supported = playsEmote(emote.name);
     ctx.globalAlpha = supported ? 1 : UNSUPPORTED.alpha;
     ctx.filter = supported ? "none" : UNSUPPORTED.filter;
     ctx.drawImage(assets.sprites.get(emote.sprite)!, left + iconLeft(i), top + iconTop(i) - scrollY);

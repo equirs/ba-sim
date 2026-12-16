@@ -147,28 +147,8 @@
                 data-hud="healers"></span></div>
             <div class="panel__row"><span class="panel__label">Tile</span><span data-hud="position"></span></div>
             <div class="panel__row"><span class="panel__label">Hover</span><span data-hud="hovered"></span></div>
-            <div data-hud="launcher" hidden>
-              <span class="panel__label">Egg launcher</span>
-              <div class="panel__buttons">
-                <button type="button" class="button" data-fire="red runner">Red: Runner</button>
-                <button type="button" class="button" data-fire="red healer">Red: Healer</button>
-                <button type="button" class="button" data-fire="green runner">Green: Runner</button>
-                <button type="button" class="button" data-fire="green healer">Green: Healer</button>
-                <button type="button" class="button" data-fire="red fighter">Red: Fighter</button>
-                <button type="button" class="button" data-fire="red ranger">Red: Ranger</button>
-                <button type="button" class="button" data-fire="green fighter">Green: Fighter</button>
-                <button type="button" class="button" data-fire="green ranger">Green: Ranger</button>
-                <button type="button" class="button" data-fire="blue runner">Blue: Runner</button>
-                <button type="button" class="button" data-fire="blue healer">Blue: Healer</button>
-                <button type="button" class="button" data-fire="blue fighter">Blue: Fighter</button>
-                <button type="button" class="button" data-fire="blue ranger">Blue: Ranger</button>
-              </div>
-            </div>
           </div>
         </details>
-        <section class="panel">
-          <div id="inventory" class="inventory" aria-label="Inventory"></div>
-        </section>
       </div>
       <section class="side__view" data-view="settings" aria-label="Settings" hidden>
         <header class="side__view-header">Settings<button type="button" class="side__close" data-close
@@ -301,6 +281,8 @@
         <div class="panel">
           <span class="panel__heading">View</span>
           <label class="panel__check"><input type="checkbox" data-setting="three-d" /> 3D view</label>
+          <label class="panel__check" hidden><input type="checkbox" data-setting="flat-client-gui" checked /> Jagex
+            interface art</label>
           <label class="panel__field"><span class="panel__label">Client width</span>
             <input type="text" data-setting="client-width" placeholder="fit window (min 765)" spellcheck="false"
               inputmode="numeric" />

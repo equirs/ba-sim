@@ -36,6 +36,7 @@ import type {
   TargetQuery,
 } from "../view";
 import { projectilesOf } from "../motion/projectiles";
+import { ActorStacks } from "../actor-stacks";
 import { CameraPan } from "./camera-pan";
 
 // the click targets that are players or npcs
@@ -113,16 +114,19 @@ export class CanvasRenderer implements GameView {
     }
     this.outlineTrueTiles(game, player);
     const opacity = actorOpacity(player, options);
-    for (const { player: teammate, role } of game.participants.filter((participant) => participant.player !== player)) {
+    // as in the 3D view, only the first actor the client added to a still stack draws
+    const { drawn } = new ActorStacks(game, player, options);
+    const teammates = game.participants.filter((participant) => participant.player !== player);
+    for (const { player: teammate, role } of teammates.filter((participant) => drawn.has(participant.player))) {
       ctx.globalAlpha = opacity(teammate.position) * TEAMMATE_OPACITY;
       this.drawPlayer(positionAlong(teammate.previousPosition, teammate.stepsThisTick, progress), ROLE_COLORS[role]);
     }
     ctx.globalAlpha = 1;
     const own = game.participants.find((participant) => participant.player === player);
     this.drawPlayer(playerAt, own === undefined ? PALETTE.player : ROLE_COLORS[own.role]);
-    paintRunners(ctx, camera, game, { progress, showState: options.showRunnerState, opacity });
-    paintHealers(ctx, camera, { ...frame, healerInfo: options, opacity });
-    paintCombatNpcs(ctx, camera, game, { progress, hideDeadNpcs: options.hideDeadNpcs, opacity });
+    paintRunners(ctx, camera, game, { progress, showState: options.showRunnerState, opacity, drawn });
+    paintHealers(ctx, camera, { ...frame, healerInfo: options, opacity, drawn });
+    paintCombatNpcs(ctx, camera, game, { progress, opacity, drawn });
     this.drawEggs(game, frame.progress);
     this.drawProjectiles(game, frame.progress);
   }

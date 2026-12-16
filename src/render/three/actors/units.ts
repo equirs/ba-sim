@@ -7,7 +7,7 @@ import {
   type Mesh,
   type MeshLambertMaterial,
 } from "three";
-import { healerLabel, poisonRuns, spaced, type HealerInfoOptions } from "../../healer-info";
+import { healerLabel, type HealerInfoOptions } from "../../healer-info";
 import type { Game } from "../../../sim/game";
 import type { Player } from "../../../sim/player/player";
 import type { Runner } from "../../../sim/penance/runners/runner";
@@ -44,7 +44,6 @@ const UNDRAWN_HEIGHT = 200 / 128;
 // keeps a healer's label off the client's hitsplats, which sit halfway up its model
 const LABEL_BELOW_OVERHEADS = 0.2;
 // ticks a healer's last hit stays up
-const HEALER_EFFECT_TICKS = 2;
 // ticks a runner's overhead text stays up
 const SPEECH_TICKS = 2;
 // world units between the overhead text lines of stacked runners
@@ -61,7 +60,6 @@ interface UnitFrame {
   readonly terrain: Terrain;
   readonly progress: number;
   readonly options: UnitOptions;
-  readonly clientOverheads: boolean;
   /** The player whose client draws this view. */
   readonly player: Player;
   /** Who the viewer's client draws, which decides who a stack hides. */
@@ -185,7 +183,7 @@ export class Units {
       lines: stacks.lines(npc),
     }));
     // a hidden healer's number would sit on top of the one over it
-    const shown = healers.filter(({ body }) => body.visible || !frame.clientOverheads);
+    const shown = healers.filter(({ body }) => body.visible);
     return [...labels, ...shown.flatMap((healer) => healer.labels)];
   }
 
@@ -258,30 +256,11 @@ export class Units {
 }
 
 // where a healer's target is drawn, which the healer keeps facing
-// the client's interface draws hitpoints, hits and poison info when it's loaded, so only the number shows here
-function healerLabels(
-  { game, terrain, clientOverheads, options: healerInfo }: UnitFrame,
-  healer: Healer,
-  center: Point,
-): Label[] {
+// the client's interface draws hitpoints, hits and poison info, so only the number shows here
+function healerLabels({ terrain, options: healerInfo }: UnitFrame, healer: Healer, center: Point): Label[] {
   const label = healerLabel(healer, healerInfo.healerLabel);
-  if (clientOverheads) {
-    const at = terrain.at(center, LABEL_BELOW_OVERHEADS);
-    return label === null ? [] : [{ text: label, at, color: PALETTE.runnerState }];
-  }
-  const hitpoints = `${healer.hitpoints}/${healer.maxHitpoints}`;
-  const words = [label === null ? hitpoints : `${label}: ${hitpoints}`];
-  if (healer.lastHit !== null && game.ticks - healer.lastHit.tick < HEALER_EFFECT_TICKS) {
-    words.push(`-${healer.lastHit.amount}`);
-  }
-  const labels: Label[] = [
-    { text: words.join(" "), at: terrain.at(center, HEALER_HEIGHT + 0.2), color: PALETTE.runnerState },
-  ];
-  const poison = poisonRuns(healer, game.ticks, healerInfo);
-  if (poison.length > 0) {
-    labels.push({ runs: spaced(poison), at: terrain.at(center, HEALER_HEIGHT + 0.2 + LINE_SPACING) });
-  }
-  return labels;
+  const at = terrain.at(center, LABEL_BELOW_OVERHEADS);
+  return label === null ? [] : [{ text: label, at, color: PALETTE.runnerState }];
 }
 
 function healerTargetAt({ target }: Healer, progress: number): Point | null {

@@ -6,7 +6,7 @@ import type { Player } from "../../sim/player/player";
 import { scrolls } from "../../sim/player/scroll-order";
 import type { ScrollerInterface } from "../../sim/wave/scroller-interfaces";
 import type { MenuOption } from "../../ui/menus/menu-options";
-import type { BitmapFont } from "../bitmap-font";
+import type { GuiFont } from "../bitmap-font";
 import { chatRuns } from "../chat/chat-text";
 import type { GuiCanvas, Size } from "../gui-canvas";
 import { LAYOUTS, modalTexts, type MainModal } from "./main-modal-layouts";
@@ -39,7 +39,7 @@ export function drawMainModal(canvas: GuiCanvas, modal: MainModal, layout: Clien
   images.forEach((image) => ctx.drawImage(assets.widgets.get(image)!, origin.x, origin.y));
   for (const [child, text] of Object.entries(modalTexts(modal))) {
     const line = lines[Number(child)]!;
-    const font: BitmapFont = assets.fonts[line.font];
+    const font: GuiFont = assets.fonts[line.font];
     text.split("<br>").forEach((part, row) => {
       const runs = chatRuns(part, line.color ?? color, false);
       const width = font.width(runs.map((run) => run.text).join(""));

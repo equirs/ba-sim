@@ -29,6 +29,7 @@ const OPAQUE = 255;
 
 // the display options by the checkbox that sets each
 const DISPLAY_TOGGLES = {
+  "flat-client-gui": "flatClientGui",
   "defender-food": "labelDefenderFood",
   "collector-eggs": "labelCollectorEggs",
   "label-single-items": "labelSingleItems",

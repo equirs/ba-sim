@@ -5,7 +5,7 @@ import { isNpcSpell, type SelectedSpell } from "../../sim/commands/spells";
 import type { ItemKind } from "../../sim/items/items";
 import { SEAT_ROLES } from "../../sim/player/scroll-order";
 import type { Tile } from "../../sim/tile";
-import { ContextMenu, menuEntries } from "../menus/context-menu";
+import { menuEntries } from "../menus/context-menu";
 import { highlightedTarget } from "../plugins/interact-highlight";
 import { markingEntries } from "../menus/marker-menu";
 import { attackOptionFor, roleOperates, shiftWalk, withCtrl } from "../menus/click-options";
@@ -28,7 +28,6 @@ interface Chosen {
  * "Mark LOS" option to the right-click menu. Ctrl held when a walk or interaction is picked inverts run for that path.
  */
 export class ViewInput {
-  private readonly menu: ContextMenu;
   private pointer: { readonly point: Point; readonly shift: boolean } | null = null;
   // ctrl at the last press, which the page's own menu takes too
   private ctrl = false;
@@ -37,8 +36,6 @@ export class ViewInput {
     private readonly area: HTMLElement,
     private readonly parts: ViewInputParts,
   ) {
-    this.menu = new ContextMenu(area);
-
     for (const canvas of area.querySelectorAll<HTMLCanvasElement>("canvas:not(.view__gui)")) {
       canvas.addEventListener("pointermove", (event) => this.move(event));
       canvas.addEventListener("pointerleave", () => this.leave());
@@ -79,8 +76,8 @@ export class ViewInput {
    * open menu's line under the pointer, or else its top line.
    */
   hoveredTarget(): UseOn | null {
-    const menu = this.parts.gui()?.menu;
-    const line = menu?.isOpen && this.point !== null ? (menu.entryAt(this.point) ?? menu.topEntry) : this.options()[0];
+    const menu = this.parts.gui.menu;
+    const line = menu.isOpen && this.point !== null ? (menu.entryAt(this.point) ?? menu.topEntry) : this.options()[0];
     const scenery = this.parts.timeline.game.layout.scenery;
     return line?.command?.type === "interact" ? highlightedTarget(line.command.target, scenery) : null;
   }
@@ -89,12 +86,12 @@ export class ViewInput {
     const point = this.pointIn(event);
     this.pointer = { point, shift: event.shiftKey };
     this.parts.views.hoveredTile = this.tileAt(point);
-    const gui = this.parts.gui();
-    gui?.drag.move(point, event.timeStamp);
-    gui?.loadout?.move(point);
-    gui?.chat.scroll.drag(point);
-    gui?.overlays.arranger.drag(point);
-    if (gui?.menu.isOpen && !gui.menu.isNear(point)) {
+    const { gui } = this.parts;
+    gui.drag.move(point, event.timeStamp);
+    gui.loadout?.move(point);
+    gui.chat.scroll.drag(point);
+    gui.overlays.arranger.drag(point);
+    if (gui.menu.isOpen && !gui.menu.isNear(point)) {
       gui.menu.close();
     }
   }
@@ -108,16 +105,16 @@ export class ViewInput {
   private leave(): void {
     this.pointer = null;
     this.parts.views.hoveredTile = null;
-    this.parts.gui()?.menu.close();
+    this.parts.gui.menu.close();
   }
 
   private press(event: PointerEvent): void {
     const point = this.pointIn(event);
-    const gui = this.parts.gui();
+    const { gui } = this.parts;
     // a replayed click's menu ignores the pointer, so any press closes it
-    gui?.replay.closeMenu();
+    gui.replay.closeMenu();
     // RuneLite's overlays take a press while they're managed, before the client does
-    if (gui?.overlays.arranger.press(point, event.button)) {
+    if (gui.overlays.arranger.press(point, event.button)) {
       (event.target as Element).setPointerCapture(event.pointerId);
       return;
     }
@@ -126,13 +123,12 @@ export class ViewInput {
     }
     const options = this.optionsAt(point, event.shiftKey);
     if (event.button === 0) {
-      this.menu.close();
       const top = options[0];
       this.parts.selection.clear();
       if (top !== undefined) {
         this.choose(top);
         if (top.command !== null) {
-          this.parts.gui()?.cross.show(top.command, point, performance.now());
+          this.parts.gui.cross.show(top.command, point, performance.now());
         }
       }
     } else if (event.button === 2) {
@@ -142,8 +138,8 @@ export class ViewInput {
 
   // the loadout window takes every press while it's open, where only the left button acts
   private pressLoadout(event: PointerEvent, point: Point): boolean {
-    const gui = this.parts.gui();
-    if (!gui?.loadout) {
+    const { gui } = this.parts;
+    if (gui.loadout === null) {
       return false;
     }
     if (event.button === 0 && !gui.pressTab(point)) {
@@ -154,10 +150,7 @@ export class ViewInput {
 
   // handles a press the client's interface takes itself, and returns whether it did
   private pressInterface(event: PointerEvent, point: Point): boolean {
-    const gui = this.parts.gui();
-    if (gui === null) {
-      return false;
-    }
+    const { gui } = this.parts;
     if (gui.menu.isOpen) {
       this.pickMenuLine(gui, point);
       return true;
@@ -204,9 +197,9 @@ export class ViewInput {
 
   // starts holding the inventory item under the point, whose click waits for the release as in the client
   private holdItem(event: PointerEvent, point: Point): boolean {
-    const gui = this.parts.gui();
-    const slot = gui?.slotAt(point) ?? null;
-    if (gui === null || slot === null || this.parts.timeline.shownInventory[slot] === null) {
+    const { gui } = this.parts;
+    const slot = gui.slotAt(point) ?? null;
+    if (slot === null || this.parts.timeline.shownInventory[slot] === null) {
       return false;
     }
     gui.drag.press(slot, point, event.timeStamp);
@@ -216,8 +209,8 @@ export class ViewInput {
   }
 
   private release(event: PointerEvent): void {
-    const gui = this.parts.gui();
-    if (event.button !== 0 || gui === null) {
+    const { gui } = this.parts;
+    if (event.button !== 0) {
       return;
     }
     const point = this.pointIn(event);
@@ -256,14 +249,13 @@ export class ViewInput {
     option.act?.();
     // as in the client, a spell cast on items opens the inventory (client script 2617)
     if (option.selectSpell !== undefined) {
-      this.parts.gui()?.showTab("inventory");
+      this.parts.gui.showTab("inventory");
     }
     if (option.command !== null) {
       timeline.push(withCtrl(option.command, this.ctrl));
     }
   }
 
-  // the client's menu once the interface has loaded, else the page's own
   private openMenu(point: Point, options: readonly MenuOption[], shift: boolean): void {
     const entries = menuEntries(options, (option) => this.choose(option));
     const t = this.tileAt(point);
@@ -271,17 +263,12 @@ export class ViewInput {
       const bounds = this.area.getBoundingClientRect();
       entries.push(...markingEntries(this.parts, t, { x: bounds.left + point.x, y: bounds.top + point.y }));
     }
-    const gui = this.parts.gui();
-    if (gui === null) {
-      this.menu.open(entries, point.x, point.y);
-    } else {
-      gui.openMenu(entries, point);
-    }
+    this.parts.gui.openMenu(entries, point);
   }
 
   private zoom(event: WheelEvent): void {
     event.preventDefault();
-    if (this.parts.gui()?.scroll(this.pointIn(event), Math.sign(event.deltaY))) {
+    if (this.parts.gui.scroll(this.pointIn(event), Math.sign(event.deltaY))) {
       return;
     }
     this.parts.views.active.zoom(-Math.sign(event.deltaY));
@@ -297,9 +284,8 @@ export class ViewInput {
 
   private optionsAt(point: Point, shift: boolean, chosen: Chosen = this.chosen()): MenuOption[] {
     const { timeline, gui } = this.parts;
-    const covering = gui();
-    if (covering?.covers(point)) {
-      const options = covering.optionsAt(point, {
+    if (gui.covers(point)) {
+      const options = gui.optionsAt(point, {
         game: timeline.game,
         slots: timeline.shownInventory,
         shift,
@@ -352,7 +338,7 @@ export class ViewInput {
   // the tile under the point, unless the client's interface covers it
   private tileAt(point: Point): Tile | null {
     const { views, gui } = this.parts;
-    return gui()?.covers(point) ? null : views.active.tileAt(point);
+    return gui.covers(point) ? null : views.active.tileAt(point);
   }
 
   private pointIn(event: MouseEvent): Point {

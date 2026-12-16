@@ -1,4 +1,4 @@
-import type { BitmapFont } from "../bitmap-font";
+import type { GuiFont } from "../bitmap-font";
 import type { TextRun } from "../../render/text-run";
 
 // the chat's highlight colors on each chatbox background, from client script 9790
@@ -37,7 +37,7 @@ function tagColor(part: string, base: string, transparent: boolean): string | nu
 }
 
 /** Returns the text broken at spaces into lines no wider than the width, ignoring color tags when measuring. */
-export function wrapChatText(font: Pick<BitmapFont, "width">, text: string, width: number): string[] {
+export function wrapChatText(font: Pick<GuiFont, "width">, text: string, width: number): string[] {
   const measure = (line: string) =>
     font.width(
       line

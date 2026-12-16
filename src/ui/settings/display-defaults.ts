@@ -4,6 +4,7 @@ import type { DisplayOptions } from "../../render/view";
 /** The view and overlay options before the saved settings apply. */
 export const DEFAULT_DISPLAY: Readonly<DisplayOptions> = {
   clientLayout: "classic",
+  flatClientGui: true,
   steelPanelBorder: true,
   swapCollectorDefensive: true,
   swapBagEmpty: true,

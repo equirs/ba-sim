@@ -32,6 +32,8 @@ export type NpcAttackOptions = "role" | "left-click" | "right-click" | "hidden";
 /** Toggles from the settings panel for how the views draw and turn, shared by every view. */
 export interface DisplayOptions {
   clientLayout: ClientLayout;
+  /** Whether the 2D view's interface uses Jagex's art once it loads, which the 3D view's always does. */
+  flatClientGui: boolean;
   /** Whether the modern layout's side panel has the client's steel border instead of its stone one. */
   steelPanelBorder: boolean;
   /** Whether the inventory outlines food that matches the call. */
@@ -212,8 +214,6 @@ export interface Frame {
   /** The outlines to draw, in order. */
   readonly highlights: readonly ModelHighlight[];
   readonly cameraTurn: CameraTurn;
-  /** Whether the client's interface draws health bars and hitsplats, so the view needn't write hitpoints and hits. */
-  readonly clientOverheads: boolean;
 }
 
 /** A penance NPC, which shows a health bar and hitsplats overhead. */

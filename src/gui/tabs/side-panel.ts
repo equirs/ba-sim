@@ -27,6 +27,7 @@ const BAG_TEXT = { x: -1, y: 15 };
 // the client draws an item at half opacity from when it is pressed until it is let go
 const HELD_ALPHA = 0.5;
 // the transparent side panel's background, at the transparency client script 907 gives it (of 255)
+const PLAIN_OUTLINE = "#15120e";
 const TRANSPARENT_BACKGROUND = { sprite: SPRITES.transparentPanelBackground, alpha: 1 - 150 / 255 };
 
 /** The side panel as it draws this frame. */
@@ -115,15 +116,37 @@ export function slotAt({ content }: SidePanelLayout, point: Point): number | nul
   return row * SLOTS.columns + column;
 }
 
+// the open tab's background, which the plain art spreads over the whole panel in place of the client's stone frame
+function drawBackground(
+  { ctx, assets }: GuiCanvas,
+  layout: SidePanelLayout,
+  tab: SideTab | null,
+  transparent: boolean,
+) {
+  if (tab === null) {
+    return;
+  }
+  const background = transparent ? TRANSPARENT_BACKGROUND : { sprite: SPRITES.panelBackground, alpha: 1 };
+  const area = assets.kind === "plain" ? layout.panel : layout.background;
+  fillTiled(ctx, assets.sprites.get(background.sprite)!, area, background.alpha);
+}
+
+// the plain art's thin outline around the open tab's panel
+function outlinePlainPanel({ ctx, assets }: GuiCanvas, layout: SidePanelLayout, tab: SideTab | null): void {
+  if (tab === null || assets.kind !== "plain") {
+    return;
+  }
+  const { x, y, width, height } = layout.panel;
+  ctx.strokeStyle = PLAIN_OUTLINE;
+  ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
+}
+
 /** Draws the side panel with the open tab. */
 export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame: SidePanelFrame): void {
   const { ctx, assets } = canvas;
   const { tab, emoteScroll, transparent } = frame;
   const sprite = (id: number) => assets.sprites.get(id)!;
-  if (tab !== null) {
-    const background = transparent ? TRANSPARENT_BACKGROUND : { sprite: SPRITES.panelBackground, alpha: 1 };
-    fillTiled(ctx, sprite(background.sprite), layout.background, background.alpha);
-  }
+  drawBackground(canvas, layout, tab, transparent);
   layout.frame.forEach((piece) => {
     ctx.globalAlpha = piece.sprite === SPRITES.logoutButton ? DISABLED_ICON_ALPHA : 1;
     ctx.drawImage(sprite(piece.sprite), piece.x, piece.y);
@@ -132,6 +155,7 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
   if (tab !== null) {
     drawClipped(ctx, sprite(layout.tabs[tab].selected), layout.tabs[tab]);
   }
+  outlinePlainPanel(canvas, layout, tab);
   layout.icons.forEach((icon) => {
     ctx.globalAlpha = BUILT_TAB_ICONS.has(icon.sprite) ? 1 : DISABLED_ICON_ALPHA;
     ctx.drawImage(sprite(icon.sprite), icon.x, icon.y);
