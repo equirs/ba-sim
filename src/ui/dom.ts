@@ -7,9 +7,12 @@ export function required<T extends HTMLElement>(root: ParentNode, selector: stri
   return element;
 }
 
+// input types that take typed text, e.g. the plugins' number fields
+const TYPED_INPUTS = new Set(["text", "number", "search", "email", "url", "tel", "password"]);
+
 /** Returns whether the key event's target takes typing, so keyboard shortcuts leave it alone. */
 export function isTextField(target: EventTarget | null): boolean {
-  return target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && target.type === "text");
+  return target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && TYPED_INPUTS.has(target.type));
 }
 
 /** Returns a picker option. The text goes in as text, so it may come from script authors. */

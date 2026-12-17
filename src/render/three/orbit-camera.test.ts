@@ -151,7 +151,13 @@ describe("camera drag", () => {
   const LEFT_HELD = 1;
 
   function dragged() {
-    const canvas = Object.assign(new EventTarget(), { setPointerCapture: () => undefined });
+    // an unscaled canvas, 100 pixels square on the page and in layout
+    const canvas = Object.assign(new EventTarget(), {
+      setPointerCapture: () => undefined,
+      getBoundingClientRect: () => ({ width: 100, height: 100 }),
+      offsetWidth: 100,
+      offsetHeight: 100,
+    });
     const camera = new OrbitCamera();
     bindCameraDrag(canvas as unknown as HTMLCanvasElement, camera);
     const send = (type: string, clientX: number, buttons: number, button = -1) =>

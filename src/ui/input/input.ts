@@ -1,3 +1,4 @@
+import { cssScale } from "../../render/css-scale";
 import { heardItem } from "../../sim/wave/horn-calls";
 import type { Point } from "../../render/camera";
 import type { UseOn } from "../../sim/commands/commands";
@@ -261,7 +262,8 @@ export class ViewInput {
     const { gui } = this.parts;
     if (shift) {
       const bounds = this.area.getBoundingClientRect();
-      const pagePoint = { x: bounds.left + point.x, y: bounds.top + point.y };
+      const scale = cssScale(this.area);
+      const pagePoint = { x: bounds.left + point.x * scale.x, y: bounds.top + point.y * scale.y };
       addShiftEntries(entries, options, this.parts, { tile: this.tileAt(point), slot: gui.slotAt(point), pagePoint });
     }
     gui.openMenu(entries, point);
@@ -342,8 +344,10 @@ export class ViewInput {
     return gui.covers(point) ? null : views.active.tileAt(point);
   }
 
+  // in the view's own pixels, which Stretched Mode scales on the page
   private pointIn(event: MouseEvent): Point {
     const bounds = this.area.getBoundingClientRect();
-    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+    const scale = cssScale(this.area);
+    return { x: (event.clientX - bounds.left) / scale.x, y: (event.clientY - bounds.top) / scale.y };
   }
 }

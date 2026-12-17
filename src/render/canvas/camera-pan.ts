@@ -1,3 +1,4 @@
+import { cssScale } from "../css-scale";
 import type { Camera, Point } from "../camera";
 
 const MIDDLE_BUTTON = 1;
@@ -43,7 +44,8 @@ export class CameraPan {
       }
       if (this.last !== null) {
         this.idle = 0;
-        camera.pan(event.clientX - this.last.x, event.clientY - this.last.y);
+        const scale = cssScale(canvas);
+        camera.pan((event.clientX - this.last.x) / scale.x, (event.clientY - this.last.y) / scale.y);
         this.last = { x: event.clientX, y: event.clientY };
       }
     });

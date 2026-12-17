@@ -1,3 +1,4 @@
+import { blockPixelRatio } from "../render/css-scale";
 import type { Point } from "../render/camera";
 import type { GuiAssets } from "./gui-assets";
 
@@ -47,9 +48,12 @@ export function drawOptionsButton(
   ctx.drawImage(piece(8), right, bottom);
 }
 
-/** Keeps the canvas at the view's size in device pixels, and returns the pixels per client pixel. */
+/**
+ * Keeps the canvas at the view's size in device pixels, or in whole blocks while stretched. Returns the pixels per
+ * client pixel.
+ */
 export function fitCanvas(canvas: HTMLCanvasElement, view: Size): number {
-  const ratio = window.devicePixelRatio || 1;
+  const ratio = blockPixelRatio(canvas);
   const [width, height] = [Math.round(view.width * ratio), Math.round(view.height * ratio)];
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;

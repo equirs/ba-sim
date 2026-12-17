@@ -17,7 +17,7 @@ import { Timeline } from "./timeline";
 import { browserStorage, persistOpen, required } from "./ui/dom";
 import { Hud } from "./ui/hud";
 import { CameraKeys } from "./ui/input/camera-keys";
-import { bindClientSize } from "./ui/settings/client-size";
+import { bindClientArea } from "./ui/settings/stretched-mode";
 import { ViewInput } from "./ui/input/input";
 import { bindLoadoutButton } from "./ui/setup/loadout-button";
 import { ItemSelection } from "./ui/input/item-selection";
@@ -74,7 +74,7 @@ const scenePlugins = new ScenePlugins(side, storage);
 const buffPlugins = new BuffPlugins(side);
 const tabKeys = new TabKeys(side);
 persistSettings(side, storage);
-bindClientSize(side, view);
+bindClientArea(side, required(document, "#view-frame"), view);
 
 const team = new TeamSelect(
   side,

@@ -1,3 +1,4 @@
+import { cssScale } from "../css-scale";
 import { Euler, Vector3 } from "three";
 import { DEFAULT_CAMERA_OPTIONS, type CameraOptions } from "../camera-options";
 import type { CameraTurn } from "../view";
@@ -166,7 +167,8 @@ export function bindCameraDrag(canvas: HTMLCanvasElement, orbit: OrbitCamera): v
       last = null;
     }
     if (last !== null) {
-      orbit.drag(event.clientX - last.x, event.clientY - last.y);
+      const scale = cssScale(canvas);
+      orbit.drag((event.clientX - last.x) / scale.x, (event.clientY - last.y) / scale.y);
       last = { x: event.clientX, y: event.clientY };
     }
   });

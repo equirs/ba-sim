@@ -7,9 +7,16 @@ export function isArgb(text: string): boolean {
   return ARGB.test(text.replace("#", ""));
 }
 
-/** Returns "#AARRGGBB" from a "#rrggbb" color and an alpha from 0 to 255. */
+const OPAQUE = 255;
+
+/** Returns a typed opacity as a whole number from 0 to 255, or 0 for none. */
+export function clampAlpha(alpha: number): number {
+  return Number.isFinite(alpha) ? Math.min(OPAQUE, Math.max(0, Math.round(alpha))) : 0;
+}
+
+/** Returns "#AARRGGBB" from a "#rrggbb" color and an alpha, clamped to 0 to 255. */
 export function argbOf(rgb: string, alpha: number): string {
-  const hex = alpha.toString(16).padStart(2, "0");
+  const hex = clampAlpha(alpha).toString(16).padStart(2, "0");
   return `#${hex}${rgb.slice(1)}`.toUpperCase();
 }
 

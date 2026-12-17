@@ -1,3 +1,4 @@
+import { bindNumberLimits } from "./number-limits";
 import { watchKey } from "../../scripts/storage-events";
 
 const STORAGE_KEY = "ba-sim.settings";
@@ -8,8 +9,9 @@ type SavedValue = string | boolean;
 type SettingField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 /**
- * Restores the setting fields under the root from storage, then saves them all whenever one changes. Settings another
- * window saves (e.g. the script editor's wave) apply as if picked here.
+ * Restores the setting fields under the root from storage, then saves them all whenever one changes. A typed number
+ * snaps within its field's limits before it saves. Settings another window saves (e.g. the script editor's wave)
+ * apply as if picked here.
  */
 export function persistSettings(root: HTMLElement, storage: Storage | null): void {
   const fields = [
@@ -18,6 +20,7 @@ export function persistSettings(root: HTMLElement, storage: Storage | null): voi
   restoreFields(fields, savedSettings(storage));
   const save = () =>
     write(storage, JSON.stringify(Object.fromEntries(fields.map((f) => [f.dataset.setting, valueOf(f)]))));
+  bindNumberLimits(root);
   // the root hears events after the fields' own listeners, which can change other fields (e.g. a script sets the wave)
   root.addEventListener("input", save);
   root.addEventListener("change", save);

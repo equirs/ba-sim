@@ -15,28 +15,34 @@ export function parseClientSide(text: string, { min, max }: SideBounds): number 
   return text.trim() === "" || !Number.isFinite(side) ? null : Math.min(Math.max(side, min), max);
 }
 
-/**
- * Sizes the view from the client size settings, where a blank side fits the window. The view keeps the minimum size
- * either way, and its wrapper scrolls when the window is smaller.
- */
-export function bindClientSize(root: HTMLElement, view: HTMLElement): void {
-  view.style.minWidth = `${CLIENT_WIDTH.min}px`;
-  view.style.minHeight = `${CLIENT_HEIGHT.min}px`;
-  bindSide(required<HTMLInputElement>(root, "[data-setting=client-width]"), CLIENT_WIDTH, (css) => {
-    view.style.width = css;
-  });
-  bindSide(required<HTMLInputElement>(root, "[data-setting=client-height]"), CLIENT_HEIGHT, (css) => {
-    view.style.height = css;
-  });
+/** The client size settings, where null fits the window. */
+export interface ClientSize {
+  readonly width: number | null;
+  readonly height: number | null;
 }
 
-function bindSide(input: HTMLInputElement, bounds: SideBounds, setSide: (css: string) => void): void {
-  const sync = () => {
-    const side = parseClientSide(input.value, bounds);
-    // shows the size in use (e.g. 765 after typing 400)
-    input.value = side === null ? "" : String(side);
-    setSide(side === null ? "" : `${side}px`);
+/**
+ * Binds the client size inputs, showing each side in use (e.g. 765 after typing 400). Returns a reader of the sizes,
+ * and calls back on each change after the first read.
+ */
+export function bindClientSizeInputs(root: HTMLElement, onChange: () => void): () => ClientSize {
+  const width = required<HTMLInputElement>(root, "[data-setting=client-width]");
+  const height = required<HTMLInputElement>(root, "[data-setting=client-height]");
+  const read = (): ClientSize => ({
+    width: parseClientSide(width.value, CLIENT_WIDTH),
+    height: parseClientSide(height.value, CLIENT_HEIGHT),
+  });
+  const normalize = () => {
+    const size = read();
+    width.value = size.width === null ? "" : String(size.width);
+    height.value = size.height === null ? "" : String(size.height);
   };
-  input.addEventListener("change", sync);
-  sync();
+  for (const input of [width, height]) {
+    input.addEventListener("change", () => {
+      normalize();
+      onChange();
+    });
+  }
+  normalize();
+  return read;
 }

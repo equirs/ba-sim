@@ -1,3 +1,4 @@
+import { clampAlpha } from "../../markers/marker-color";
 import type { InventoryGridOptions } from "../../gui/overlays/inventory-grid";
 import type { Rgba } from "../../render/view";
 import { required } from "../dom";
@@ -38,10 +39,10 @@ export class InventoryGridPlugin {
   }
 }
 
-// a color picker's "#rrggbb" with an opacity slider's 0 to 255, as the page's pickers have no alpha
+// a color picker's "#rrggbb" with an opacity field's 0 to 255, as the page's pickers have no alpha
 function colorReader(color: HTMLInputElement, opacity: HTMLInputElement): () => Rgba {
   return () => {
     const channel = (start: number) => Number.parseInt(color.value.slice(start, start + 2), 16);
-    return { r: channel(1), g: channel(3), b: channel(5), a: opacity.valueAsNumber };
+    return { r: channel(1), g: channel(3), b: channel(5), a: clampAlpha(opacity.valueAsNumber) };
   };
 }

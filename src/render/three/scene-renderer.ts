@@ -1,3 +1,4 @@
+import { sharpPixelRatio } from "../css-scale";
 import {
   Box3,
   DirectionalLight,
@@ -324,7 +325,7 @@ export class SceneRenderer implements GameView {
 
   private resize(): { width: number; height: number } {
     const { clientWidth: width, clientHeight: height } = this.canvas;
-    const ratio = window.devicePixelRatio || 1;
+    const ratio = sharpPixelRatio(this.canvas);
     if (this.canvas.width !== Math.round(width * ratio) || this.canvas.height !== Math.round(height * ratio)) {
       this.renderer.setPixelRatio(ratio);
       this.renderer.setSize(width, height, false);

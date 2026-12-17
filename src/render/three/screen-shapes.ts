@@ -1,3 +1,4 @@
+import { sharpPixelRatio } from "../css-scale";
 import type { Camera, Mesh } from "three";
 import { rgbaCss } from "../../markers/marker-color";
 import type { Point } from "../camera";
@@ -34,7 +35,7 @@ export class ScreenShapeLayer {
   draw(tiles: readonly IndicatedTile[], shapes: readonly MarkedShape[], sources: ShapeSources): void {
     const { ctx, canvas } = this;
     const { width, height } = sources.size;
-    const ratio = window.devicePixelRatio || 1;
+    const ratio = sharpPixelRatio(canvas);
     if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);

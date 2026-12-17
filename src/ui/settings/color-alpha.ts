@@ -1,9 +1,10 @@
+import { bindNumberLimits } from "./number-limits";
 import { alphaOf, argbOf, opaqueColor } from "../../markers/marker-color";
 import type { Point } from "../../render/camera";
 
 const EDGE_MARGIN = 8;
 
-/** A color input and an opacity slider that edit one "#AARRGGBB" color together. */
+/** A color input and an opacity field that edit one "#AARRGGBB" color together. */
 export class ColorAlphaInputs {
   constructor(
     private readonly color: HTMLInputElement,
@@ -36,14 +37,16 @@ export function openColorPopover(
   { alpha: showAlpha = true }: { readonly alpha?: boolean } = {},
 ): void {
   const color = field("color");
-  const alpha = field("range");
+  const alpha = field("number");
   alpha.min = "0";
   alpha.max = "255";
+  alpha.step = "1";
   new ColorAlphaInputs(color, alpha, onInput).argb = argb;
 
   const popover = document.createElement("div");
   popover.className = "color-popover";
   popover.append(row("Color", color), ...(showAlpha ? [row("Opacity", alpha)] : []));
+  bindNumberLimits(popover);
   document.body.append(popover);
   popover.style.left = `${Math.max(EDGE_MARGIN, Math.min(at.x, innerWidth - popover.offsetWidth - EDGE_MARGIN))}px`;
   popover.style.top = `${Math.max(EDGE_MARGIN, Math.min(at.y, innerHeight - popover.offsetHeight - EDGE_MARGIN))}px`;
