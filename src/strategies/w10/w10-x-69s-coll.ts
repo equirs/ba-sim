@@ -7,9 +7,12 @@ import {
   runUpWest,
   shootDuringStall,
   takeEggs,
-  TEN_RUN_UP,
+  type RunUp,
 } from "ba-sim/strats";
 import { WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
+
+// the collector's run-up, out of the healer spawn's sight (recordings)
+const RUN_UP: RunUp = { start: tile(15, 33), turnX: 18 };
 
 // beside the ranger cave, out of the healer spawn's sight (recording)
 const EGG_WAIT = tile(15, 44);
@@ -40,7 +43,7 @@ export default teammateScript({
   waves: [10],
   *run(c) {
     c.keepCalling();
-    yield* runUpWest(c, EGG_WAIT, TEN_RUN_UP);
+    yield* runUpWest(c, EGG_WAIT, RUN_UP);
     const wanted = (yield* hearEgg(c)) === "red-egg" ? REDS_WANTED : OTHERS_WANTED;
     yield* takeEggs(
       c,

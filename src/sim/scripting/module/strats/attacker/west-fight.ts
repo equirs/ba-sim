@@ -27,8 +27,9 @@ export interface WestStart {
   /** The spawn times of the npcs the attacker claw specs. */
   readonly specs: readonly number[];
   readonly tagFresh?: (npc: CombatNpcView) => boolean;
-  /** Leaves the npcs this holds for alone, e.g. a ranger until a fighter is tagged (`fighterTagFirst`). */
+  /** Leaves the npcs this holds for alone, e.g. a ranger until a fighter is tagged (`tagSpawnFirst`). */
   readonly skip?: (npc: CombatNpcView) => boolean;
+  readonly tagAt?: FightPlan["tagAt"];
   /** Never stands on these tiles, e.g. the healer spawn's sight on W10 (`inSpawnSight`). */
   readonly offLimits?: OffLimits;
   /** The run-up from wave 2 on by default. */
@@ -126,6 +127,7 @@ export function* fightWest(
     ...(fight.tagFresh === undefined ? {} : { tagFresh: fight.tagFresh }),
     ...(fight.skip === undefined ? {} : { skip: fight.skip }),
     ...(fight.offLimits === undefined ? {} : { offLimits: fight.offLimits }),
+    ...(fight.tagAt === undefined ? {} : { tagAt: fight.tagAt }),
   };
   // Only what's in bow range during the first call, walking on toward home between attacks, so the attacker gets west
   // soon and keeps hitting (user). Combat npcs left alone would wander the arena.

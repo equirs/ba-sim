@@ -11,8 +11,11 @@ export interface RunUp {
 /** The run-up from wave 2 on (user). */
 export const RUN_UP_WEST: RunUp = { start: RUN_UP_WEST_START, turnX: 26 };
 
-/** Wave 10's run-up, farther west, since its healer spawn sees more of the west side (recordings). */
-export const TEN_RUN_UP: RunUp = { start: tile(15, 33), turnX: 18 };
+/**
+ * Wave 10's attacker run-up: straight northwest from the dispenser to (17,31), turning north there with no stop, since
+ * its healer spawn sees more of the west side (user).
+ */
+export const TEN_RUN_UP: RunUp = { start: tile(17, 31), turnX: 17 };
 
 /**
  * Runs west toward the run-up's start and turns north for `home` once at the run-up's x. A walk already headed for the

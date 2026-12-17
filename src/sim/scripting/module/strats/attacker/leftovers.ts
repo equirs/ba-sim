@@ -22,7 +22,8 @@ export function leftoversOutOfView(a: PlayerApi): boolean {
 export function* searchForLeftovers(a: PlayerApi, offLimits?: OffLimits): ScriptSteps {
   const to = searchTile(a);
   const heading = a.me.destination !== null && sameTile(a.me.destination, to);
-  const blocked = offLimits !== undefined && a.previewLandings(a.clicks.walk(to)).some((t) => offLimits(a, t));
+  const landings = a.previewLandings(a.clicks.walk(to));
+  const blocked = offLimits !== undefined && landings.some((t, i) => offLimits(a, t, i + 1));
   yield* sameTile(a.me.position, to) || heading || blocked ? a.wait() : a.send(a.clicks.walk(to));
 }
 

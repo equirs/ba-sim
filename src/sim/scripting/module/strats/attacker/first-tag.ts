@@ -1,22 +1,32 @@
-import type { CombatNpcView, PlayerApi } from "../../core/api";
+import type { CombatKind, CombatNpcView, PlayerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { spawnedFrom } from "../penance/combat-npcs";
 import type { FightPlan } from "./fighting";
 
 // combat npcs spawn this many seconds apart
 const SPAWN_INTERVAL = 6;
-// the bows' range plus a couple of steps, within which the fighter is about to be in range
+// the bows' range plus a couple of steps, within which the tagged npc is about to be in range
 const ABOUT_IN_RANGE = 11;
+// the seconds after the click a tag gets to land
+const TAG_WINDOW = 1.8;
+
+/** The spawn an attacker tags first, and the time it clicks the tag. */
+export interface FirstTag {
+  readonly kind: CombatKind;
+  readonly spawn: number;
+  readonly at: number;
+}
 
 /**
- * Returns fight plan picks that make the fighter of a spawn the attacker's first tag: a bow tag as soon as it's in
- * range. The same spawn's ranger is left alone while the fighter, not yet hit, is about to come in range, so the shot
- * isn't spent on the ranger first (user, W10's 6s).
+ * Returns fight plan picks that make an npc of a spawn the attacker's first tag: a bow tag clicked at the time, whose
+ * path runs the player into range. The same spawn's npc of the other kind is left alone while the tagged one isn't hit
+ * yet, until the tag has had time to land or while it's about to come in range, so the shot isn't spent on it first
+ * (user, W10's 6s at 9.0).
  *
  * @example
  * ```ts
  * import { teammateScript } from "ba-sim";
- * import { fightCombatNpcs, fighterTagFirst } from "ba-sim/strats";
+ * import { fightCombatNpcs, tagSpawnFirst } from "ba-sim/strats";
  *
  * export default teammateScript({
  *   id: "six-fighter",
@@ -24,21 +34,25 @@ const ABOUT_IN_RANGE = 11;
  *   role: "attacker",
  *   waves: [10],
  *   *run(m) {
- *     yield* fightCombatNpcs(m, { prefer: "fighter", ...fighterTagFirst(m, 6.0) });
+ *     yield* fightCombatNpcs(m, { prefer: "fighter", ...tagSpawnFirst(m, { kind: "fighter", spawn: 6.0, at: 9.0 }) });
  *   },
  * });
  * ```
  */
-export function fighterTagFirst(a: PlayerApi, spawn: number): Required<Pick<FightPlan, "tagFresh" | "skip">> {
+export function tagSpawnFirst(
+  a: PlayerApi,
+  { kind, spawn, at }: FirstTag,
+): Required<Pick<FightPlan, "tagAt" | "skip">> {
   const ofSpawn = (npc: CombatNpcView) => spawnedFrom(npc, spawn) && !spawnedFrom(npc, spawn + SPAWN_INTERVAL);
-  let fighterHit = false;
-  const fighterFresh = () => {
-    const fighter = a.game.combatNpcs.find((npc) => npc.kind === "fighter" && ofSpawn(npc));
-    fighterHit ||= fighter !== undefined && (fighter.dying || fighter.hitsplats.length > 0);
-    return fighter !== undefined && !fighterHit && chebyshev(a.me.position, fighter.position) <= ABOUT_IN_RANGE;
+  let hit = false;
+  const fresh = () => {
+    const tagged = a.game.combatNpcs.find((npc) => npc.kind === kind && ofSpawn(npc));
+    hit ||= tagged !== undefined && (tagged.dying || tagged.hitsplats.length > 0);
+    const near = () => chebyshev(a.me.position, tagged!.position) <= ABOUT_IN_RANGE;
+    return tagged !== undefined && !hit && (a.time <= at + TAG_WINDOW || near());
   };
   return {
-    tagFresh: (npc) => npc.kind === "fighter" && ofSpawn(npc),
-    skip: (npc) => npc.kind === "ranger" && ofSpawn(npc) && fighterFresh(),
+    tagAt: { time: at, npc: (npc) => npc.kind === kind && ofSpawn(npc) },
+    skip: (npc) => npc.kind !== kind && ofSpawn(npc) && fresh(),
   };
 }

@@ -6,10 +6,13 @@ import {
   heardChat,
   inSpawnSight,
   shootDuringStall,
+  tagSpawnFirst,
   TEN_RUN_UP,
 } from "ba-sim/strats";
 import { WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 
+// the 6s ranger, which the 2a clicks to tag at 9.0 so it doesn't wander off to a teammate (user)
+const SIX_RANGER = { kind: "ranger", spawn: 6.0, at: 9.0 } as const;
 // the 2a never enters the healer spawn's sight while healers are still to spawn (user)
 const FIGHT = {
   kind: "ranger",
@@ -35,7 +38,7 @@ export default teammateScript({
   waves: [10],
   *run(a) {
     a.keepCalling();
-    yield* fightWest(a, FIGHT, { done: () => rangersDone(a) });
+    yield* fightWest(a, { ...FIGHT, ...tagSpawnFirst(a, SIX_RANGER) }, { done: () => rangersDone(a) });
     yield* fightCombatNpcs(a, { chase: true, offLimits: inSpawnSight, done: () => combatCleared(a) });
     yield* a.walkTo(WEST_CANNON);
     yield* a.send(a.clicks.openLauncher(WEST_LAUNCHER));

@@ -1,19 +1,20 @@
 import { chebyshev, sameTile, teammateScript, TICK, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
   darkBowLast,
+  darkBowWhileWaiting,
   fightWestThenDarkBow,
   guaranteedInterface,
   lastTypedTime,
   holdWaveEndCheck,
   inSpawnSightBefore,
-  fighterTagFirst,
+  tagSpawnFirst,
   stopWhen,
   TEN_RUN_UP,
   type WestFight,
 } from "ba-sim/strats";
 
-// the first fighter, which the main tags first so it doesn't wander off to a teammate (user)
-const SIX_FIGHTER = 6.0;
+// the 6s fighter, which the main clicks to tag at 9.0 so it doesn't wander off to a teammate (user)
+const SIX_FIGHTER = { kind: "fighter", spawn: 6.0, at: 9.0 } as const;
 const SECOND_CALL = 30.0;
 const FIGHT: WestFight = {
   kind: "fighter",
@@ -67,12 +68,13 @@ export default teammateScript({
     m.keepCalling();
     // the 36s picks from the players its spawn sees, so the main steps into sight for it whatever it's fighting
     const outOfSight = () => m.time >= IN_SIGHT_BY && !m.game.healerSpawnCanSee(m.me.position);
-    if (yield* stopWhen(outOfSight, fightWestThenDarkBow(m, { ...FIGHT, ...fighterTagFirst(m, SIX_FIGHTER) }))) {
+    if (yield* stopWhen(outOfSight, fightWestThenDarkBow(m, { ...FIGHT, ...tagSpawnFirst(m, SIX_FIGHTER) }))) {
       yield* m.walkTo(FIGHT.darkBowTile);
       yield* darkBowLast(m, "fighter", FIGHT.lastSpawn, { bow: "msb" });
     }
     yield* m.send(...m.clicks.wield(CAPE), m.clicks.walk(LURE_TILE));
-    yield* m.waitUntilTime(36.6);
+    // leftovers in reach of the lure tile take a dark bow shot while the main waits (user)
+    yield* darkBowWhileWaiting(m, () => m.time >= 36.6);
     if (m.game.healersOut < THIRTY_SIX) {
       m.chat(NO_THIRTY_SIX);
       yield* lateEnding(m);
@@ -80,7 +82,10 @@ export default teammateScript({
     }
     // the 42s picks a tick after it spawns, and a late one has to go without the main before the 36s comes beside
     const noFortyTwoYet = () => m.time >= FORTY_TWO_OUT - TICK / 2 && m.game.healersOut < FORTY_TWO;
-    yield* m.waitUntil(() => m.game.healer(FORTY_TWO)?.target != null || thirtySixNear(m) || noFortyTwoYet());
+    yield* darkBowWhileWaiting(
+      m,
+      () => m.game.healer(FORTY_TWO)?.target != null || thirtySixNear(m) || noFortyTwoYet(),
+    );
     yield* m.startWalking(RAMP);
     // with no 42s, the main brings only the 36s and the defender lures the 48s and 54s (user)
     yield* m.waitUntilTime(FORTY_TWO_OUT);

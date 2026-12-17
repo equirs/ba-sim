@@ -2,18 +2,19 @@ import { teammateScript, TICK, tile, type PlayerApi } from "ba-sim";
 import {
   chatCalls,
   darkBowLast,
+  darkBowWhileWaiting,
   fightWestThenDarkBow,
   guaranteedInterface,
   holdWaveEndCheck,
   inSpawnSightBefore,
-  fighterTagFirst,
+  tagSpawnFirst,
   stopWhen,
   TEN_RUN_UP,
   type WestFight,
 } from "ba-sim/strats";
 
-// the first fighter, which the main tags first so it doesn't wander off to a teammate (user)
-const SIX_FIGHTER = 6.0;
+// the 6s fighter, which the main clicks to tag at 9.0 so it doesn't wander off to a teammate (user)
+const SIX_FIGHTER = { kind: "fighter", spawn: 6.0, at: 9.0 } as const;
 const SECOND_CALL = 30.0;
 const FIGHT: WestFight = {
   kind: "fighter",
@@ -59,12 +60,13 @@ export default teammateScript({
     m.keepCalling();
     // the 42s picks from the players its spawn sees, so the main steps into sight for it whatever it's fighting
     const outOfSight = () => m.time >= IN_SIGHT_BY && !m.game.healerSpawnCanSee(m.me.position);
-    if (yield* stopWhen(outOfSight, fightWestThenDarkBow(m, { ...FIGHT, ...fighterTagFirst(m, SIX_FIGHTER) }))) {
+    if (yield* stopWhen(outOfSight, fightWestThenDarkBow(m, { ...FIGHT, ...tagSpawnFirst(m, SIX_FIGHTER) }))) {
       yield* m.walkTo(FIGHT.darkBowTile);
       yield* darkBowLast(m, "fighter", FIGHT.lastSpawn, { tag: true });
     }
     yield* m.send(...m.clicks.wield(CAPE), m.clicks.walk(LURE_TILE));
-    yield* m.waitUntilTime(TO_THE_CANNON);
+    // leftovers in reach of the lure tile take a dark bow shot while the main waits (user)
+    yield* darkBowWhileWaiting(m, () => m.time >= TO_THE_CANNON);
     yield* m.walkTo(AT_THE_CANNON);
     // a spawn missing at 42, 48 or 54 means the last comes at 60.0, which a stall over the check would hold back (user)
     yield* m.waitUntilTime(CAPE_CLICK - TICK);

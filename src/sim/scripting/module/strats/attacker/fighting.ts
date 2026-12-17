@@ -16,7 +16,7 @@ import type { AttackSpots, OffLimits } from "./off-limits";
 import { stepOut } from "./step-out";
 import { heardStyle, styleReader } from "../calls/heard-calls";
 import { bowFor } from "./venator";
-import { fightingBow, taggingBow, tagsFirst } from "./bows";
+import { fightingBow, rangeOf, taggingBow, tagsFirst } from "./bows";
 import { clawsOf, clawSwitchOf, specCostOf, type ClawFill } from "./claw-switch";
 import { TICK } from "../../core/time";
 
@@ -94,6 +94,8 @@ export interface FightPlan {
   readonly lures?: SpecLures;
   /** Never stands on these tiles, and fights only npcs it can hit from the others (e.g. `inSpawnSight`). */
   readonly offLimits?: OffLimits;
+  /** Clicks a bow tag on a fresh npc this holds for once the time comes, wherever it is (e.g. `tagSpawnFirst`). */
+  readonly tagAt?: { readonly time: number; readonly npc: (npc: CombatNpcView) => boolean };
 }
 
 // the melee and ranged piece of each slot the 5-way switch swaps beyond the helm and neck
@@ -271,8 +273,14 @@ export function* fightOne(
   const holding = () => holdOverCallChange && (!swingsOffCallChange(a) || awaitingCall());
   const armSpec = () => (specLeft() && !lit() && !holding() ? [a.clicks.toggleSpec()] : []);
   const attack = () => (holding() ? [] : [a.clicks.attack(npc)]);
-  const kiting = () => !holding() && kitesNow(a, worn, kiteTo);
+  const kiteClear = () => spots === undefined || spots.walkClear(a.previewLandings(a.clicks.walk(kiteTo!)));
+  const kiting = () => !holding() && kitesNow(a, worn, kiteTo) && kiteClear();
   const armWielded = () => (a.me.weapon === weaponOf(a, worn) ? armSpec() : []);
+  // an attack whose path could land off-limits doesn't go out at all
+  const firstClickOff = () => spots?.steppingOff(npc, rangeOf(weaponOf(a, worn))) ?? false;
+  if (firstClickOff()) {
+    return;
+  }
   const styleNow = yield* styleReader(a, call);
   let style = styleNow();
   const regear = () => styleNow() !== style || switchDue() || weaponOff();

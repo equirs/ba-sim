@@ -1,5 +1,6 @@
 import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps, type StallName } from "ba-sim";
 import {
+  darkBowWhileWaiting,
   feedEstimate,
   fightCombatNpcs,
   guaranteedInterface,
@@ -8,22 +9,23 @@ import {
   poisonEstimate,
   type PoisonEstimate,
   poisonHit,
-  fighterTagFirst,
+  tagSpawnFirst,
+  runUpWest,
   takeArrows,
+  TEN_RUN_UP,
   typedTime,
   waitForHealerOut,
 } from "ba-sim/strats";
 import { WEST_LAUNCHER } from "ba-sim/tiles";
 
-const WEST_RUN = tile(16, 31);
 // out of the healers' sight, in range of the fighter spawn
 const FIGHTER_WAIT = tile(16, 45);
 // in sight of the healer spawn, so the 48s can target the main
 const LURE_THE_48S = tile(24, 36);
 // on the west cannon's ramp, where healers that follow the main can't reach a tile beside them to spray them
 const AT_THE_CANNON = tile(21, 31);
-// the first fighter, which the main tags first so it doesn't wander off to a teammate (user)
-const SIX_FIGHTER = 6.0;
+// the 6s fighter, which the main clicks to tag at 9.0 so it doesn't wander off to a teammate (user)
+const SIX_FIGHTER = { kind: "fighter", spawn: 6.0, at: 9.0 } as const;
 const SECOND_CALL = 30.0;
 const LAST_COMBAT_SPAWN = 42.0;
 // the latest the main leaves the fighters and still reaches the lure tile by 48.0
@@ -195,26 +197,30 @@ export default teammateScript({
   waves: [10],
   *run(m) {
     m.keepCalling();
-    yield* takeArrows(m, WEST_RUN);
-    yield* m.waitUntil(() => m.me.destination === null);
+    yield* takeArrows(m, TEN_RUN_UP.start);
+    yield* runUpWest(m, FIGHTER_WAIT, TEN_RUN_UP);
     // fighters stand on their spawn until they first pick a target, so the early ones die before they can wander off
     yield* fightCombatNpcs(m, {
       prefer: "fighter",
       home: FIGHTER_WAIT,
-      ...fighterTagFirst(m, SIX_FIGHTER),
+      ...tagSpawnFirst(m, SIX_FIGHTER),
       // only the main enters the healer spawn's sight, and never in the first call (user)
       offLimits: inSpawnSightBefore(SECOND_CALL),
       done: () => fightersDone(m),
     });
     yield* m.send(m.clicks.walk(LURE_THE_48S));
-    yield* m.waitUntilTime(48.0);
+    // leftovers in reach of the lure tile take a dark bow shot while the main waits (user)
+    yield* darkBowWhileWaiting(m, () => m.time >= 48.0);
     yield* waitForHealerOut(m, FORTY_EIGHT_SECOND);
     const fortyEight = m.game.tick;
     if (!m.game.healerSpawnCanSee(m.me.position)) {
       m.note("unseen by the 48s at its spawn");
     }
     // a late 48s mustn't keep the main in the 60s's sight, so the defender is the only one it can follow
-    yield* m.waitUntil(() => m.game.tick >= fortyEight + LEAVE_THE_LURE_TICKS || m.time >= OUT_OF_SIGHT_BY_SIXTY);
+    yield* darkBowWhileWaiting(
+      m,
+      () => m.game.tick >= fortyEight + LEAVE_THE_LURE_TICKS || m.time >= OUT_OF_SIGHT_BY_SIXTY,
+    );
     // a stall freezes the main, so it only starts on the ramp
     yield* m.walkTo(AT_THE_CANNON);
     yield* m.waitUntilTime(60.0);

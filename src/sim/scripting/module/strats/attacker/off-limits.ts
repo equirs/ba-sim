@@ -2,30 +2,23 @@ import type { CombatNpcView, PlayerApi, Tile, WeaponKind } from "../../core/api"
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { rangeOf } from "./bows";
 import { npcKey } from "./combat-tags";
+import { MOST_STEPS_OUT, ringAround } from "./spawn-sight";
 
-/** Returns whether the player must not stand on the tile now, e.g. one the healer spawn sees. */
-export type OffLimits = (a: PlayerApi, at: Tile) => boolean;
+/** Returns whether the player must not stand on the tile the given ticks from now, e.g. one the healer spawn sees. */
+export type OffLimits = (a: PlayerApi, at: Tile, ticksAhead: number) => boolean;
 
 // the most walks previewed for a spot, nearest first
 const MAX_PREVIEWS = 8;
+// the most walks previewed for a way out, which may have to go around walls
+const EXIT_PREVIEWS = 16;
+// ticks ahead a way out has to stay allowed, past the next of spawns 6 seconds apart
+const EXIT_HORIZON = 12;
 // how far a claw spec steps the player away from the npc
 const STEP_OUT = 2;
 // the tiles a run covers in a tick
 const RUN_STEPS = 2;
 // how close each kind gets to its target before it stops to attack (the ranger's is the sim's stand-in)
 const NPC_RANGE = { fighter: 1, ranger: 7 } as const;
-
-/**
- * Holds for the tiles the healer spawn sees while healers are still to spawn, since a fresh healer picks a target among
- * the players its spawn sees (user, W10 2a).
- */
-export const inSpawnSight: OffLimits = (a, at) =>
-  a.game.healersOut < a.game.healersTotal && a.game.healerSpawnCanSee(at);
-
-/** Returns an {@link OffLimits} for the healer spawn's sight before the time, e.g. 30.0 for the first call (user, W10 main). */
-export function inSpawnSightBefore(time: number): OffLimits {
-  return (a, at) => a.time < time && inSpawnSight(a, at);
-}
 
 /**
  * Returns whether an attack with the range lands from the tile `at` on an npc standing on `position`: melee (range 1)
@@ -72,6 +65,7 @@ export class AttackSpots {
   #tick = -1;
   readonly #spots = new Map<string, Tile | null>();
   readonly #kept = new Map<string, boolean>();
+  #mustLeave: boolean | undefined;
 
   constructor(a: PlayerApi, offLimits: OffLimits) {
     this.#a = a;
@@ -94,21 +88,79 @@ export class AttackSpots {
     return spot !== null && sameTile(spot, this.#a.me.position);
   }
 
+  /** Returns whether an attack clicked on the npc now runs the player into the range without landing off-limits. */
+  attackPathClear(npc: CombatNpcView, range: number): boolean {
+    const a = this.#a;
+    if (hitsFrom(a, a.me.position, npc.position, range)) {
+      return true;
+    }
+    for (const [i, landing] of a.previewLandings(a.clicks.walk(npc.position)).entries()) {
+      if (this.#off(landing, i + 1)) {
+        return false;
+      }
+      if (hitsFrom(a, landing, npc.position, range)) {
+        return true;
+      }
+    }
+    return true;
+  }
+
   /**
    * Returns whether the player could land on an off-limits tile next tick: on the walk, or on the steps an attack on the
-   * npc takes when the worn weapon may not land from here.
+   * npc takes when the weapon (the worn one by default) may not land from here.
    */
-  steppingOff(npc?: CombatNpcView): boolean {
+  steppingOff(npc?: CombatNpcView, range = rangeOf(this.#a.me.weapon)): boolean {
     const a = this.#a;
     const [next] = a.previewLandings();
-    if (next !== undefined && this.#off(next)) {
+    if (this.offHere() || (next !== undefined && this.#off(next, 1))) {
       return true;
     }
     // the view the caller holds may be from an earlier tick
     const now = npc === undefined ? undefined : a.game.combatNpcs.find((each) => npcKey(each) === npcKey(npc));
-    return (
-      now !== undefined && !landsAfterStep(a, a.me.position, now, rangeOf(a.me.weapon)) && this.#near(a.me.position)
-    );
+    return now !== undefined && !landsAfterStep(a, a.me.position, now, range) && this.#near(a.me.position);
+  }
+
+  /** Returns whether a walk's landings, one a tick from the next, land on no off-limits tile. */
+  walkClear(landings: readonly Tile[]): boolean {
+    return landings.every((t, i) => !this.#off(t, i + 1));
+  }
+
+  /**
+   * Returns whether the player has to leave its tile now: it's off-limits, or no walk out reaches a tile that stays
+   * allowed with every landing allowed on its tick, e.g. in the spawn's sight with a spawn coming.
+   */
+  offHere(): boolean {
+    this.#refresh();
+    this.#mustLeave ??= this.#off(this.#a.me.position) || this.#exit(true) === null;
+    return this.#mustLeave;
+  }
+
+  /** Returns the walk out of an off-limits tile that's over soonest, or null. */
+  escape(): Tile | null {
+    return this.#exit(false);
+  }
+
+  // whether the tile is allowed on every tick up to the horizon
+  #staysAllowed(at: Tile): boolean {
+    for (let ahead = 0; ahead <= EXIT_HORIZON; ahead++) {
+      if (this.#off(at, ahead)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // the tile a walk reaches soonest that stays allowed past the next spawn, or the player's own if it does
+  #exit(strict: boolean): Tile | null {
+    const here = this.#a.me.position;
+    if (this.#staysAllowed(here)) {
+      return here;
+    }
+    const around: Tile[] = [];
+    for (let radius = 1; radius <= MOST_STEPS_OUT; radius++) {
+      around.push(...ringAround(here, radius).filter((t) => this.#staysAllowed(t)));
+    }
+    return this.#reachable(around, strict, EXIT_PREVIEWS);
   }
 
   /** Returns a walk to a tile away from the npc after a claw spec, off the off-limits tiles, if one is in reach. */
@@ -128,14 +180,15 @@ export class AttackSpots {
       this.#tick = this.#a.tick;
       this.#spots.clear();
       this.#kept.clear();
+      this.#mustLeave = undefined;
     }
   }
 
-  #off(at: Tile): boolean {
+  #off(at: Tile, ticksAhead = 0): boolean {
     this.#refresh();
-    const key = `${at.x},${at.y}`;
+    const key = `${at.x},${at.y} ${ticksAhead}`;
     if (!this.#kept.has(key)) {
-      this.#kept.set(key, this.#offLimits(this.#a, at));
+      this.#kept.set(key, this.#offLimits(this.#a, at, ticksAhead));
     }
     return this.#kept.get(key)!;
   }
@@ -144,7 +197,7 @@ export class AttackSpots {
   #near({ x, y }: Tile): boolean {
     for (let dx = -RUN_STEPS; dx <= RUN_STEPS; dx++) {
       for (let dy = -RUN_STEPS; dy <= RUN_STEPS; dy++) {
-        if (this.#off(tile(x + dx, y + dy))) {
+        if (this.#off(tile(x + dx, y + dy), 1)) {
           return true;
         }
       }
@@ -159,7 +212,7 @@ export class AttackSpots {
 
   #find(npc: CombatNpcView, range: number): Tile | null {
     const here = this.#a.me.position;
-    if (this.#attacksFrom(here, npc, range)) {
+    if (this.#attacksFrom(here, npc, range) && !this.offHere()) {
       return here;
     }
     const spots: Tile[] = [];
@@ -174,18 +227,21 @@ export class AttackSpots {
     return this.#reachable(spots);
   }
 
-  // the nearest tile a walk reaches without landing on an off-limits tile, the westmost of those as near
-  #reachable(tiles: Tile[]): Tile | null {
+  // The tile a walk reaches soonest of the nearest few, the westmost of those as soon. A strict walk lands on no
+  // off-limits tile on the way.
+  #reachable(tiles: Tile[], strict = true, previews = MAX_PREVIEWS): Tile | null {
     const here = this.#a.me.position;
     const ticks = (t: Tile) => Math.ceil(chebyshev(here, t) / RUN_STEPS);
     const sorted = tiles.sort((p, q) => ticks(p) - ticks(q) || p.x - q.x);
-    for (const at of sorted.slice(0, MAX_PREVIEWS)) {
+    let best: { at: Tile; ticks: number } | null = null;
+    for (const at of sorted.slice(0, previews)) {
       const landings = this.#a.previewLandings(this.#a.clicks.walk(at));
       const end = landings.at(-1) ?? here;
-      if (sameTile(end, at) && landings.every((t) => !this.#off(t))) {
-        return at;
+      const fine = sameTile(end, at) && (!strict || this.walkClear(landings));
+      if (fine && (best === null || landings.length < best.ticks)) {
+        best = { at, ticks: landings.length };
       }
     }
-    return null;
+    return best?.at ?? null;
   }
 }

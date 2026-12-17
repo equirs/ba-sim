@@ -63,13 +63,18 @@ class CombatFight {
 
   *step(): ScriptSteps {
     const a = this.#a;
-    if (this.#spots?.steppingOff(this.#attacking) ?? false) {
+    const stop = this.#stopOffLimits();
+    if (stop !== null) {
       this.#attacking = undefined;
-      return yield* a.send(a.clicks.walk(a.me.position));
+      return yield* a.send(a.clicks.walk(stop));
     }
     const lure = this.#plan.lures?.step(a) ?? null;
     if (lure !== null) {
       return yield* lure;
+    }
+    const timed = this.#timedTag();
+    if (timed !== undefined) {
+      return yield* this.#tag(timed);
     }
     const npc = aimedAt(a, this.#plan, nextTarget(a, this.#plan));
     const toTag = this.#fresh(npc);
@@ -80,10 +85,34 @@ class CombatFight {
     } else if (toTag !== undefined) {
       yield* this.#tag(toTag);
     } else if (npc === undefined) {
-      yield* standBy(a, this.#plan);
+      yield* standBy(a, this.#plan, this.#spots);
     } else {
       yield* this.#fight(npc);
     }
+  }
+
+  // Where to walk to before the player lands off-limits: its own tile to stop, or out of an off-limits tile underfoot,
+  // e.g. with a healer spawn coming
+  #stopOffLimits(): Tile | null {
+    const spots = this.#spots;
+    if (spots === undefined || !spots.steppingOff(this.#attacking)) {
+      return null;
+    }
+    return (spots.offHere() ? spots.escape() : null) ?? this.#a.me.position;
+  }
+
+  // the plan's timed tag once it's due, retried a few ticks after a click that didn't hit
+  #timedTag(): CombatNpcView | undefined {
+    const { tagAt } = this.#plan;
+    if (tagAt === undefined || this.#a.time < tagAt.time) {
+      return undefined;
+    }
+    const retry = (npc: CombatNpcView) => this.#a.tick - (this.#tagged.get(npcKey(npc)) ?? -TAG_RETRY) >= TAG_RETRY;
+    const npc = this.#a.game.combatNpcs.find(
+      (each) => tagAt.npc(each) && !each.dying && each.hitsplats.length === 0 && retry(each),
+    );
+    const range = npc === undefined ? 0 : rangeOf(weaponOf(this.#a, bowFor(this.#a, npc)));
+    return npc !== undefined && (this.#spots?.attackPathClear(npc, range) ?? true) ? npc : undefined;
   }
 
   // the npc being fought needs no tag
@@ -108,7 +137,8 @@ class CombatFight {
     const energy = this.#a.me.specEnergy;
     const spec = fight.spec === true && !this.#specced.has(npcKey(npc));
     const lureDue = () => this.#plan.lures?.due(this.#a) ?? false;
-    const stop = () => fight.done!() || this.#fresh(npc) !== undefined || lureDue();
+    const tagDue = () => this.#timedTag() !== undefined;
+    const stop = () => fight.done!() || this.#fresh(npc) !== undefined || lureDue() || tagDue();
     yield* fightOne(this.#a, npc, { ...fight, spec, done: stop, ...this.#withSpots });
     if (this.#a.me.specEnergy < energy) {
       this.#specced.add(npcKey(npc));
@@ -152,15 +182,19 @@ function* walkOn(a: PlayerApi, to: Tile): ScriptSteps {
   yield* a.me.destination !== null && sameTile(a.me.destination, to) ? a.wait() : a.send(a.clicks.walk(to));
 }
 
+// the ticks a tag gets to land before it's clicked again
+const TAG_RETRY = 4;
+
 const isClaws = (loadout: Loadout) => loadout === "claws" || loadout === "claws-only";
 
 // with nothing up to fight, searches for leftovers out of view, or wears the plan's ready loadout and walks home. A
 // plan that stays put (no chase) leaves the search to a later one.
-function* standBy(a: PlayerApi, { ready, home, chase = true, offLimits }: FightPlan): ScriptSteps {
+function* standBy(a: PlayerApi, { ready, home, chase = true, offLimits }: FightPlan, spots?: AttackSpots): ScriptSteps {
   if (chase && leftoversOutOfView(a)) {
     return yield* searchForLeftovers(a, offLimits);
   }
-  const walkHome = home !== undefined && a.me.idle && !sameTile(a.me.position, home);
+  const homeClear = () => spots === undefined || spots.walkClear(a.previewLandings(a.clicks.walk(home!)));
+  const walkHome = home !== undefined && a.me.idle && !sameTile(a.me.position, home) && homeClear();
   const clicks = [...(ready === undefined ? [] : switchTo(a, ready())), ...(walkHome ? [a.clicks.walk(home)] : [])];
   yield* clicks.length > 0 ? a.send(...clicks) : a.wait();
 }
