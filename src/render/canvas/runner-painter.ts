@@ -15,8 +15,9 @@ const SPEECH_TICKS = 2;
 const LINE_SPACING = 0.5;
 
 /**
- * Draws the runners the viewer's client draws, with their overhead text and their cycle state when asked. Of a still
- * stack only the top draws, and moving runners sharing a tile draw side by side with their text in separate lines.
+ * Draws the runners the viewer's client draws, with their overhead text, and their cycle state and paths when asked.
+ * Of a still stack only the top draws, and moving runners sharing a tile draw side by side with their text in separate
+ * lines.
  */
 export function paintRunners(
   ctx: CanvasRenderingContext2D,
@@ -25,15 +26,26 @@ export function paintRunners(
   {
     progress,
     showState,
+    showPaths,
     opacity,
     drawn,
-  }: { progress: number; showState: boolean; opacity: ActorOpacity; drawn: ReadonlySet<StackedActor> },
+  }: {
+    progress: number;
+    showState: boolean;
+    showPaths: boolean;
+    opacity: ActorOpacity;
+    drawn: ReadonlySet<StackedActor>;
+  },
 ): void {
   const shown = game.runners.list.filter((runner) => drawn.has(runner));
   for (const { runner, center, at, slot } of placeRunners(shown, progress)) {
     ctx.globalAlpha = opacity(runner.position);
+    if (showPaths) {
+      paintPath(ctx, camera, { game, runner, center });
+    }
     if (showState) {
-      paintState(ctx, camera, { game, runner, center, at, line: center.y - 0.75 - slot.index * LINE_SPACING });
+      const line = { x: at.x, y: center.y - 0.75 - slot.index * LINE_SPACING };
+      paintText(ctx, camera.toScreen(line), runnerStateRuns(game, runner));
     }
     paintBody(ctx, camera, runner, { at, slot });
     if (runner.speech !== null && game.ticks - runner.speech.tick < SPEECH_TICKS) {
@@ -61,11 +73,11 @@ function paintBody(
   ctx.stroke();
 }
 
-// the cycle tick, and the path to the destination: dashed for a free movement, solid to targeted food
-function paintState(
+// the path to the destination: dashed for a free movement, solid to targeted food
+function paintPath(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
-  { game, runner, center, at, line }: { game: Game; runner: Runner; center: Point; at: Point; line: number },
+  { game, runner, center }: { game: Game; runner: Runner; center: Point },
 ): void {
   ctx.strokeStyle = runner.target === null ? PALETTE.runnerPath : PALETTE.runnerTarget;
   ctx.lineWidth = 2;
@@ -77,7 +89,6 @@ function paintState(
   }
   ctx.stroke();
   ctx.setLineDash([]);
-  paintText(ctx, camera.toScreen({ x: at.x, y: line }), runnerStateRuns(game, runner));
 }
 
 // outlined text centered on the point, in one color or colored runs

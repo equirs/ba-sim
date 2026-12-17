@@ -52,7 +52,8 @@ const LINE_SPACING = 0.35;
 const PATH_POINTS = 80;
 
 // the display options units follow
-type UnitOptions = HealerInfoOptions & Pick<DisplayOptions, "showRunnerState" | "hideDeadNpcs">;
+type UnitOptions = HealerInfoOptions &
+  Pick<DisplayOptions, "showRunnerState" | "showRunnerTargetLines" | "hideDeadNpcs">;
 
 // what a frame draws units for
 interface UnitFrame {
@@ -229,8 +230,10 @@ export class Units {
     if (runner.speech !== null && game.ticks - runner.speech.tick < SPEECH_TICKS) {
       labels.push({ text: runner.speech.text, at: line(0), color: PALETTE.speech });
     }
-    if (options.showRunnerState && opacity > 0) {
+    if (options.showRunnerTargetLines && opacity > 0) {
       this.drawPath(game, terrain, center, runner);
+    }
+    if (options.showRunnerState && opacity > 0) {
       labels.push({ runs: runnerStateRuns(game, runner), at: line(1) });
     }
     return { body, labels: labels.map((label) => ({ ...label, opacity })) };

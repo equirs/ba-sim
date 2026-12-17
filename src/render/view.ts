@@ -43,8 +43,10 @@ export interface DisplayOptions {
   highlightCallOption: boolean;
   /** Whether an attacker sees the called melee style in the combat tab and the called arrows outlined. */
   highlightAttackStyle: boolean;
-  /** Whether runners show their cycle tick, movement count and where they are heading. */
+  /** Whether runners show their cycle tick and movement count. */
   showRunnerState: boolean;
+  /** Whether runners show a line along their path to where they are heading. */
+  showRunnerTargetLines: boolean;
   /** Whether to shade the tiles the player will stand on at the end of each coming tick. */
   showPathMarkers: boolean;
   /** Whether a trap's tile is outlined once it has lost charges. */
@@ -101,6 +103,8 @@ export interface DisplayOptions {
   showHealerMenuInfo: boolean;
   /** Whether a player in the healer seat sees the healer code overlay. */
   showHealerCodes: boolean;
+  /** Whether the overlay colors each healer by whether its foods are owed, done or missed. */
+  colorHealerCodes: boolean;
   /** A healer code typed in the settings, which the overlay shows over the script's when it isn't blank. */
   healerCodeText: string;
   /** The codes of the healer scripts the wave plays with, by seat. */

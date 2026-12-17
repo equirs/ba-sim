@@ -18,6 +18,8 @@ export interface HealerCodeOptions {
   readonly healerCodeText: string;
   /** The codes of the healer scripts the wave plays with, by seat. */
   readonly scriptHealerCodes: Partial<Record<Seat, HealerCode>>;
+  /** Whether each healer takes its status's color, or all show plain. */
+  readonly colorHealerCodes: boolean;
 }
 
 // RuneLite's colors
@@ -47,8 +49,9 @@ interface PanelLine {
 
 /**
  * Draws the healer code in a RuneLite panel from the point, for a player in the healer seat: a centered gray name, then
- * a line per call with each healer in its own column, and text lines as typed in smaller gray text. Each healer's foods
- * and times show whether they're still owed, done or missed. Returns the panel's size, or null when it isn't drawn.
+ * a line per call with each healer in its own column, and text lines as typed in smaller gray text. With color coding,
+ * each healer's foods and times show whether they're still owed, done or missed. Returns the panel's size, or null
+ * when it isn't drawn.
  */
 export function drawHealerCode(
   { ctx, assets }: GuiCanvas,
@@ -65,11 +68,10 @@ export function drawHealerCode(
   const played = script === undefined ? null : playedCode(script, swapState(game, player), player);
   const { header, rows } = parseCode(typed !== "" ? typed : played!.text);
   const { plain12 } = assets.fonts;
-  const lines = panelLines(
-    rows,
-    assets.fonts,
-    codeStatuses(rows, codeState(game, openingTakes(header)), played ?? undefined),
-  );
+  const statuses = options.colorHealerCodes
+    ? codeStatuses(rows, codeState(game, openingTakes(header)), played ?? undefined)
+    : plainStatuses(rows);
+  const lines = panelLines(rows, assets.fonts, statuses);
   const columns = columnWidths(lines);
   const width = Math.max(
     MIN_WIDTH,
@@ -96,6 +98,11 @@ export function drawHealerCode(
     });
   }
   return { width, height };
+}
+
+// every healer on a call's line in the plain color
+function plainStatuses(rows: readonly CodeRow[]): CodeStatus[][][] {
+  return rows.map((row) => (row.kind === "text" ? [] : row.cells.map((cell) => cell.map((): CodeStatus => "none"))));
 }
 
 function swapState(game: Game, player: Player): SwapState {

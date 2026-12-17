@@ -124,7 +124,8 @@ export class CanvasRenderer implements GameView {
     ctx.globalAlpha = 1;
     const own = game.participants.find((participant) => participant.player === player);
     this.drawPlayer(playerAt, own === undefined ? PALETTE.player : ROLE_COLORS[own.role]);
-    paintRunners(ctx, camera, game, { progress, showState: options.showRunnerState, opacity, drawn });
+    const runnerInfo = { showState: options.showRunnerState, showPaths: options.showRunnerTargetLines };
+    paintRunners(ctx, camera, game, { progress, ...runnerInfo, opacity, drawn });
     paintHealers(ctx, camera, { ...frame, healerInfo: options, opacity, drawn });
     paintCombatNpcs(ctx, camera, game, { progress, opacity, drawn });
     this.drawEggs(game, frame.progress);

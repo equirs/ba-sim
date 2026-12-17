@@ -37,6 +37,7 @@ type OverlayOptions = Pick<
   | "showXpDropDamage"
   | "clientLayout"
   | "showHealerCodes"
+  | "colorHealerCodes"
   | "healerCodeText"
   | "scriptHealerCodes"
 >;
