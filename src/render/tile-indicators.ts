@@ -47,16 +47,21 @@ export interface IndicatorFrame {
   readonly preview: MovementPreview;
   readonly hoveredTile: Tile | null;
   readonly tileIndicators: TileIndicatorOptions | null;
+  /** The Path Markers style, or null while that plugin is off. */
+  readonly pathMarkers: TileStyle | null;
 }
 
-/** Returns the tiles to draw, in RuneLite's order: hovered, destination, then true tiles. */
-export function indicatedTiles({
-  game,
-  player,
-  preview,
-  hoveredTile,
-  tileIndicators,
-}: IndicatorFrame): IndicatedTile[] {
+/**
+ * Returns the tiles to draw: Path Markers' coming landings under Tile Indicators' tiles, which follow RuneLite's order of
+ * hovered, destination, then true tiles.
+ */
+export function indicatedTiles(frame: IndicatorFrame): IndicatedTile[] {
+  const { preview, pathMarkers } = frame;
+  const landings = pathMarkers === null ? [] : preview.landings.map((tile) => ({ tile, style: pathMarkers }));
+  return [...landings, ...tileIndicatorTiles(frame)];
+}
+
+function tileIndicatorTiles({ game, player, preview, hoveredTile, tileIndicators }: IndicatorFrame): IndicatedTile[] {
   if (tileIndicators === null) {
     return [];
   }

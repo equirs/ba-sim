@@ -1,5 +1,5 @@
 import { argbOf, rgbaOf } from "../../markers/marker-color";
-import type { TileIndicatorOptions, TileSection } from "../../render/tile-indicators";
+import type { TileIndicatorOptions, TileSection, TileStyle } from "../../render/tile-indicators";
 import { required } from "../dom";
 
 /** The Tile Indicators plugin's settings, read as they stand each frame. */
@@ -25,18 +25,19 @@ export class TileIndicatorsPlugin {
 
   // a section's settings, named after its highlight checkbox, e.g. "true-tile-fill-alpha"
   private section(name: string): TileSection {
-    const field = (setting: string) => this.field(`${name}${setting}`);
-    const color = (prefix: string) =>
-      rgbaOf(argbOf(field(`${prefix}-color`).value, field(`${prefix}-alpha`).valueAsNumber));
-    return {
-      highlight: field("").checked,
-      style: {
-        border: color(""),
-        fill: color("-fill"),
-        width: Math.max(0, field("-border-width").valueAsNumber || 0),
-        corners: field("-corners").checked,
-        cornerSize: Math.max(1, field("-corner-size").valueAsNumber || 1),
-      },
-    };
+    return { highlight: this.field(name).checked, style: readTileStyle(this.field, name) };
   }
+}
+
+/** Reads a tile style from the fields named with the prefix, e.g. "path-markers-fill-alpha". */
+export function readTileStyle(field: (setting: string) => HTMLInputElement, prefix: string): TileStyle {
+  const named = (setting: string) => field(`${prefix}${setting}`);
+  const color = (name: string) => rgbaOf(argbOf(named(`${name}-color`).value, named(`${name}-alpha`).valueAsNumber));
+  return {
+    border: color(""),
+    fill: color("-fill"),
+    width: Math.max(0, named("-border-width").valueAsNumber || 0),
+    corners: named("-corners").checked,
+    cornerSize: Math.max(1, named("-corner-size").valueAsNumber || 1),
+  };
 }

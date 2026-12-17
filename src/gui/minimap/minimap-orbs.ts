@@ -46,7 +46,7 @@ interface OrbState {
 /** The Orb Hider plugin's settings: when it hides orbs, and which ones. */
 export type OrbHiding = Pick<
   DisplayOptions,
-  "showOrbs" | "hideHitpointsOrb" | "hidePrayerOrb" | "hideRunOrb" | "hideSpecOrb" | "hideXpOrb"
+  "hideOrbs" | "hideHitpointsOrb" | "hidePrayerOrb" | "hideRunOrb" | "hideSpecOrb" | "hideXpOrb"
 >;
 
 /** Returns the orbs shown for the role, as Orb Hider leaves them. */
@@ -68,7 +68,7 @@ export function showsXpOrb(hiding: OrbHiding, role: Role | null): boolean {
 
 // whether Orb Hider hides its checked orbs from the role
 function hidesFor(hiding: OrbHiding, role: Role | null): boolean {
-  return hiding.showOrbs === "never" || (hiding.showOrbs === "attacker" && role !== "attacker");
+  return hiding.hideOrbs === "all" || (hiding.hideOrbs === "non-attacker" && role !== "attacker");
 }
 
 /** Returns a rect of interface 160, given from its top-left, in the view. */

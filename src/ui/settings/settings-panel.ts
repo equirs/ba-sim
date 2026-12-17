@@ -6,7 +6,7 @@ import type {
   HealerLabel,
   NpcAttackOptions,
   OpponentHitpointsStyle,
-  ShowOrbs,
+  HideOrbs,
 } from "../../render/view";
 import type { ViewSwitch } from "../../render/view-switch";
 import type { Timeline } from "../../timeline";
@@ -43,7 +43,6 @@ const DISPLAY_TOGGLES = {
   "healer-menu-info": "showHealerMenuInfo",
   "healer-codes": "showHealerCodes",
   "color-healer-codes": "colorHealerCodes",
-  "plugin-path-markers": "showPathMarkers",
   "damaged-traps": "outlineDamagedTraps",
   "message-times": "showMessageTimes",
   "low-alch-first": "lowAlchFirst",
@@ -200,7 +199,7 @@ function displayFields(root: HTMLElement): {
   const npcAttackOptions = required<HTMLSelectElement>(root, "[data-setting=npc-attack-options]");
   const healerLabel = required<HTMLSelectElement>(root, "[data-setting=healer-label]");
   const chunkLines = required<HTMLSelectElement>(root, "[data-setting=chunk-lines]");
-  const showOrbs = required<HTMLSelectElement>(root, "[data-setting=show-orbs]");
+  const hideOrbs = required<HTMLSelectElement>(root, "[data-setting=hide-orbs]");
   const hitpointsStyle = required<HTMLSelectElement>(root, "[data-setting=opponent-hp-style]");
   const cameraSpeed = required<HTMLInputElement>(root, "[data-setting=camera-speed]");
   const zoomSpeed = required<HTMLInputElement>(root, "[data-setting=zoom-speed]");
@@ -210,7 +209,7 @@ function displayFields(root: HTMLElement): {
   const healerCode = required<HTMLTextAreaElement>(root, "[data-setting=healer-code]");
   return {
     inputs: [
-      ...[losColor, clientLayout, npcAttackOptions, healerLabel, chunkLines, showOrbs, hitpointsStyle],
+      ...[losColor, clientLayout, npcAttackOptions, healerLabel, chunkLines, hideOrbs, hitpointsStyle],
       ...[cameraSpeed, zoomSpeed, menuAlpha, dragDelay, ping, healerCode],
     ],
     sync: (display) => {
@@ -219,7 +218,7 @@ function displayFields(root: HTMLElement): {
       display.npcAttackOptions = npcAttackOptions.value as NpcAttackOptions;
       display.healerLabel = healerLabel.matches(":disabled") ? "none" : (healerLabel.value as HealerLabel);
       display.chunkLines = chunkLines.matches(":disabled") ? "never" : (chunkLines.value as ChunkLines);
-      display.showOrbs = showOrbs.matches(":disabled") ? "always" : (showOrbs.value as ShowOrbs);
+      display.hideOrbs = hideOrbs.matches(":disabled") ? "none" : (hideOrbs.value as HideOrbs);
       display.opponentHitpointsStyle = hitpointsStyle.value as OpponentHitpointsStyle;
       display.cameraSpeed = numberSetting(cameraSpeed, DEFAULT_CAMERA_OPTIONS.cameraSpeed);
       display.zoomSpeed = numberSetting(zoomSpeed, DEFAULT_CAMERA_OPTIONS.zoomSpeed);

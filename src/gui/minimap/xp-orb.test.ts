@@ -4,7 +4,7 @@ import { showsXpOrb, type OrbHiding } from "./minimap-orbs";
 import { XpDrops, xpOrbCovers, xpOrbOptions } from "./xp-orb";
 
 const HIDE_ALL: OrbHiding = {
-  showOrbs: "attacker",
+  hideOrbs: "non-attacker",
   hideHitpointsOrb: true,
   hidePrayerOrb: true,
   hideRunOrb: true,

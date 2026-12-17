@@ -6,7 +6,7 @@ import { tile } from "../../sim/tile";
 import { orbOptionsAt, shownOrbs, valueColor, type OrbHiding } from "./minimap-orbs";
 
 const HIDE_ALL: OrbHiding = {
-  showOrbs: "attacker",
+  hideOrbs: "non-attacker",
   hideHitpointsOrb: true,
   hidePrayerOrb: true,
   hideRunOrb: true,
@@ -35,15 +35,16 @@ describe("Orb Hider", () => {
     expect(shownOrbs({ ...HIDE_ALL, hideRunOrb: false }, "defender")).toEqual(["run"]);
   });
 
-  it("can always or never show them", () => {
-    expect(shownOrbs({ ...HIDE_ALL, showOrbs: "always" }, "collector")).toHaveLength(4);
-    expect(shownOrbs({ ...HIDE_ALL, showOrbs: "never" }, "attacker")).toEqual([]);
+  it("can hide them from every role, and hides none with the plugin off", () => {
+    expect(shownOrbs({ ...HIDE_ALL, hideOrbs: "all" }, "attacker")).toEqual([]);
+    expect(shownOrbs({ ...HIDE_ALL, hideOrbs: "all", hideRunOrb: false }, "attacker")).toEqual(["run"]);
+    expect(shownOrbs({ ...HIDE_ALL, hideOrbs: "none" }, "collector")).toHaveLength(4);
   });
 });
 
 describe("orb options", () => {
-  const ALL: DisplayOptions["showOrbs"] = "always";
-  const shown = shownOrbs({ ...HIDE_ALL, showOrbs: ALL }, "attacker");
+  const NONE: DisplayOptions["hideOrbs"] = "none";
+  const shown = shownOrbs({ ...HIDE_ALL, hideOrbs: NONE }, "attacker");
 
   it("toggles run from the run orb", () => {
     const { game } = testGame();

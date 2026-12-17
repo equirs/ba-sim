@@ -7,7 +7,7 @@ const MIDDLE_BUTTON_HELD = 4;
 // seconds of play after a drag before the pan eases back to the followed point
 const RECENTER_DELAY = 3;
 // how fast it eases back: the gap shrinks by e every this many seconds
-const RECENTER_SECONDS = 1;
+const RECENTER_SECONDS = 0.7;
 // a gap below this many tiles snaps shut
 const SETTLED = 0.01;
 
@@ -19,6 +19,8 @@ export class CameraPan {
   private last: { x: number; y: number } | null = null;
   // seconds of play since the last drag
   private idle = 0;
+  // the followed point last frame
+  private lastTarget: Point | null = null;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -51,19 +53,24 @@ export class CameraPan {
     });
   }
 
-  /** Eases a held view toward the point over the seconds of play, once a drag has been over a while. */
+  /**
+   * Eases a held view back to the followed point over the seconds of play, once a drag has been over a while. Call it
+   * every frame, with no seconds while paused. The view moves with the point while the gap to it shrinks, so it keeps
+   * up with a moving player and follows exactly once the gap closes.
+   */
   recenter(seconds: number, target: Point): void {
     const { held } = this.camera;
+    const last = this.lastTarget ?? target;
+    this.lastTarget = target;
     if (this.last !== null || held === null) {
       return;
     }
     this.idle += seconds;
-    const easing = Math.min(seconds, this.idle - RECENTER_DELAY);
-    if (easing <= 0) {
+    if (this.idle <= RECENTER_DELAY) {
       return;
     }
-    const kept = Math.exp(-easing / RECENTER_SECONDS);
-    const [x, y] = [(held.x - target.x) * kept, (held.y - target.y) * kept];
+    const kept = Math.exp(-Math.min(seconds, this.idle - RECENTER_DELAY) / RECENTER_SECONDS);
+    const [x, y] = [(held.x - last.x) * kept, (held.y - last.y) * kept];
     this.camera.held = Math.hypot(x, y) < SETTLED ? null : { x: target.x + x, y: target.y + y };
   }
 }

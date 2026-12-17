@@ -37,6 +37,7 @@ describe("indicatedTiles", () => {
       preview: { destination: tile(40, 40), landings: [], steps: [] },
       hoveredTile: tile(20, 20),
       tileIndicators: { hovered: section, destination: section, trueTile: section, teammates: true },
+      pathMarkers: null,
     });
     expect(tiles.map(({ tile: t }) => t)).toEqual([tile(20, 20), tile(40, 40), tile(31, 30), player.position]);
     expect(tiles[2]?.style).toEqual({
@@ -49,11 +50,30 @@ describe("indicatedTiles", () => {
   it("leaves out sections that are off, and everything while the plugin is off", () => {
     const { game } = testGame();
     const player = game.participants[0]!.player;
-    const frame = { game, player, preview: { destination: null, landings: [], steps: [] }, hoveredTile: tile(20, 20) };
+    const preview = { destination: null, landings: [], steps: [] };
+    const frame = { game, player, preview, hoveredTile: tile(20, 20), pathMarkers: null };
     const off = { highlight: false, style: style(255) };
     const on = { highlight: true, style: style(255) };
     const options = { hovered: off, destination: on, trueTile: on, teammates: false };
     expect(indicatedTiles({ ...frame, tileIndicators: options }).map(({ tile: t }) => t)).toEqual([player.position]);
     expect(indicatedTiles({ ...frame, tileIndicators: null })).toEqual([]);
+  });
+
+  it("puts Path Markers' landings under the indicators, in its own style", () => {
+    const { game } = testGame();
+    const player = game.participants[0]!.player;
+    const path = style(30);
+    const tiles = indicatedTiles({
+      game,
+      player,
+      preview: { destination: null, landings: [tile(34, 16), tile(35, 17)], steps: [] },
+      hoveredTile: null,
+      tileIndicators: null,
+      pathMarkers: path,
+    });
+    expect(tiles).toEqual([
+      { tile: tile(34, 16), style: path },
+      { tile: tile(35, 17), style: path },
+    ]);
   });
 });

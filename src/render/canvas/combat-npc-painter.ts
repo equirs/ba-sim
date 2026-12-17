@@ -4,7 +4,8 @@ import type { Game } from "../../sim/game";
 import { PALETTE } from "../palette";
 import type { ActorOpacity } from "./render-fade";
 
-const RADIUS = 0.38;
+// half a square's side, in tiles, as for healers
+const HALF_SIDE = 0.34;
 
 interface CombatPaintCamera {
   readonly tileSize: number;
@@ -18,12 +19,11 @@ function paintOne(ctx: CanvasRenderingContext2D, camera: CombatPaintCamera, npc:
   };
   const { x, y } = camera.toScreen(place);
   ctx.fillStyle = npc.dying ? PALETTE.combatDying : npc.kind === "fighter" ? PALETTE.fighter : PALETTE.ranger;
-  ctx.beginPath();
-  ctx.arc(x, y, camera.tileSize * RADIUS, 0, 2 * Math.PI);
-  ctx.fill();
+  const half = camera.tileSize * HALF_SIDE;
+  ctx.fillRect(x - half, y - half, half * 2, half * 2);
 }
 
-/** Paints the fighters and rangers the viewer's client draws as colored circles. */
+/** Paints the fighters and rangers the viewer's client draws as colored squares, like the other penance. */
 export function paintCombatNpcs(
   ctx: CanvasRenderingContext2D,
   camera: CombatPaintCamera,

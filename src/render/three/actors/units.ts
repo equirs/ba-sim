@@ -254,7 +254,9 @@ export class Units {
     points.forEach((point, i) => position.setXYZ(i, point.x, point.y, point.z));
     position.needsUpdate = true;
     line.geometry.setDrawRange(0, points.length);
-    (line.material as LineBasicMaterial).color.set(runner.target === null ? PALETTE.runner : PALETTE.runnerTarget);
+    (line.material as LineBasicMaterial).color.set(
+      runner.target === null ? PALETTE.runnerFreePath : PALETTE.runnerTarget,
+    );
   }
 }
 

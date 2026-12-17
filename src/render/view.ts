@@ -12,7 +12,7 @@ import type { TileMarker } from "../markers/tile-markers";
 import type { Tile } from "../sim/tile";
 import type { Point } from "./camera";
 import type { ChunkLines } from "./chunk-lines";
-import type { TileIndicatorOptions } from "./tile-indicators";
+import type { TileIndicatorOptions, TileStyle } from "./tile-indicators";
 import type { MetronomeOptions } from "../metronome/metronomes";
 
 /** What a healer's label shows: nothing, its spawn order, or its spawn time. */
@@ -24,8 +24,8 @@ export type ClientLayout = "classic" | "modern";
 /** How Opponent Information labels its health bar. */
 export type OpponentHitpointsStyle = "hitpoints" | "percentage" | "both";
 
-/** When Orb Hider hides its orbs: for every role but the attacker, always, or never. */
-export type ShowOrbs = "attacker" | "always" | "never";
+/** Whom Orb Hider hides its checked orbs from: every role but the attacker, every role, or no one with the plugin off. */
+export type HideOrbs = "non-attacker" | "all" | "none";
 
 /** The client's NPC 'Attack' options setting, or "role" to show it left-click to attackers and hide it from the rest. */
 export type NpcAttackOptions = "role" | "left-click" | "right-click" | "hidden";
@@ -47,8 +47,6 @@ export interface DisplayOptions {
   showRunnerState: boolean;
   /** Whether runners show a line along their path to where they are heading. */
   showRunnerTargetLines: boolean;
-  /** Whether to shade the tiles the player will stand on at the end of each coming tick. */
-  showPathMarkers: boolean;
   /** Whether a trap's tile is outlined once it has lost charges. */
   outlineDamagedTraps: boolean;
   npcAttackOptions: NpcAttackOptions;
@@ -71,8 +69,7 @@ export interface DisplayOptions {
   showCannonShotTicks: boolean;
   /** Whether the scroller's head shows the wave time their stall ends, as the side panel writes it. */
   showStallEndTime: boolean;
-  /** When Orb Hider shows the orbs it hides, "always" with the plugin off. */
-  showOrbs: ShowOrbs;
+  hideOrbs: HideOrbs;
   hideHitpointsOrb: boolean;
   hidePrayerOrb: boolean;
   hideRunOrb: boolean;
@@ -84,7 +81,7 @@ export interface DisplayOptions {
   collapseGroundItems: boolean;
   /** Whether tile markers, scripts' marks and the marker menu options show. */
   showGroundMarkers: boolean;
-  /** Whether runners' true tiles are outlined, like RuneLite's NPC Indicators option. */
+  /** Whether penance NPCs' true tiles are outlined, like RuneLite's NPC Indicators option. */
   showNpcTrueTiles: boolean;
   healerLabel: HealerLabel;
   /** Whether the defender sees each tile's good and bad food counts. */
@@ -234,6 +231,8 @@ export interface Frame {
   readonly objectMarkers: readonly MarkedShape[];
   /** The Tile Indicators settings, or null while the plugin is off. */
   readonly tileIndicators: TileIndicatorOptions | null;
+  /** The Path Markers tile style, or null while the plugin is off. */
+  readonly pathMarkers: TileStyle | null;
   readonly cameraTurn: CameraTurn;
 }
 

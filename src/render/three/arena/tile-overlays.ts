@@ -13,6 +13,7 @@ import { alphaOf, opaqueColor } from "../../../markers/marker-color";
 import type { Tile } from "../../../sim/tile";
 import { LOS_OPACITY, PALETTE } from "../../palette";
 import { trapOutlines } from "../../trap-outlines";
+import { npcTrueTiles } from "../../npc-true-tiles";
 import type { DisplayOptions, Frame } from "../../view";
 import type { Label } from "../labels";
 import { Pool } from "../pool";
@@ -21,9 +22,9 @@ import type { Terrain } from "./terrain";
 const OUTLINE_INSET = 0.04;
 
 /**
- * Shades and outlines tiles on the floor, following its slopes: the script editor's tile, the true tiles of runners and
- * healers, the predicted path, tile markers, damaged traps and the marked LOS. Like RuneLite's overlays, they draw over
- * the whole scene.
+ * Shades and outlines tiles on the floor, following its slopes: the script editor's tile, the true tiles of penance
+ * NPCs, the predicted path, tile markers, damaged traps and the marked LOS. Like RuneLite's overlays, they draw over the
+ * whole scene.
  */
 export class TileOverlays {
   readonly group = new Group();
@@ -32,16 +33,13 @@ export class TileOverlays {
 
   /** Draws the frame's overlays and returns labels for the tile markers. */
   update(
-    { game, preview, editorTiles, markers, sightLines }: Frame,
+    { game, editorTiles, markers, sightLines }: Frame,
     terrain: Terrain,
     options: DisplayOptions,
   ): Label[] {
     if (sightLines !== null) {
       sightLines.visible.forEach((t) => this.shade(terrain, t, options.losColor, LOS_OPACITY));
       this.outline(terrain, sightLines.origin, options.losColor);
-    }
-    if (options.showPathMarkers) {
-      preview.landings.forEach((landing) => this.shade(terrain, landing, PALETTE.landing, 0.1));
     }
     const labels = markers.map((marker) => {
       const t = { x: marker.regionX, y: marker.regionY };
@@ -58,8 +56,7 @@ export class TileOverlays {
       this.outline(terrain, t, PALETTE.editorTile);
     }
     if (options.showNpcTrueTiles) {
-      game.runners.list.forEach((runner) => this.outline(terrain, runner.position, PALETTE.npcTrueTile));
-      game.healers.list.forEach((healer) => this.outline(terrain, healer.position, PALETTE.healerTrueTile));
+      npcTrueTiles(game).forEach(({ tile, color }) => this.outline(terrain, tile, color));
     }
     this.fills.finish();
     this.outlines.finish();

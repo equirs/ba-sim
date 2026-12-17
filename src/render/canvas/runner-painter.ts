@@ -63,12 +63,12 @@ function paintBody(
   { at, slot }: { at: Point; slot: StackSlot },
 ): void {
   const center = camera.toScreen(at);
-  const radius = camera.tileSize * (slot.size === 1 ? 0.3 : 0.22);
+  const half = camera.tileSize * (slot.size === 1 ? 0.3 : 0.22);
   ctx.fillStyle = runner.dying ? PALETTE.runnerDying : PALETTE.runner;
   ctx.strokeStyle = PALETTE.label;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
+  ctx.rect(center.x - half, center.y - half, half * 2, half * 2);
   ctx.fill();
   ctx.stroke();
 }

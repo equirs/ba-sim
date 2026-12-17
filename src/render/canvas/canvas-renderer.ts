@@ -13,8 +13,9 @@ import { hidesDead } from "../entity-hider";
 import { paintHealers } from "./healer-painter";
 import { paintCountLabel, paintGroundItems } from "./ground-painter";
 import { hopperEggLabels, tileLabels } from "../motion/count-labels";
-import { indicatedTiles, ROLE_COLORS } from "../tile-indicators";
+import { indicatedTiles } from "../tile-indicators";
 import { paintTile } from "../tile-paint";
+import { npcTrueTiles } from "../npc-true-tiles";
 import { drawnGroundItems } from "../motion/ground-stacks";
 import { paintHighlights } from "./highlight-painter";
 import { paintMarkedShapes } from "./marked-shape-painter";
@@ -25,6 +26,7 @@ import { paintMarkers } from "./marker-painter";
 import { paintObjects } from "./object-painter";
 import { LOS_OPACITY, PALETTE } from "../palette";
 import { actorOpacity } from "./render-fade";
+import { paintPlayers } from "./player-painter";
 import { paintRunners } from "./runner-painter";
 import { trapOutlines } from "../trap-outlines";
 import type {
@@ -45,7 +47,6 @@ import { CameraPan } from "./camera-pan";
 const ACTOR_TARGETS = new Set<ClickTarget["kind"]>(["player", "runner", "healer", "fighter", "ranger"]);
 
 // teammates show fainter than the player whose view this is
-const TEAMMATE_OPACITY = 0.55;
 
 // how much each mouse wheel notch zooms the top-down view
 const ZOOM_STEP = 1.1;
@@ -78,7 +79,7 @@ export class CanvasRenderer implements GameView {
 
   /** Draws a frame. The destination shows as soon as it is clicked, as the OSRS client's flag does. */
   render(frame: Frame): void {
-    const { game, player, progress, preview, editorTiles, markers, sightLines } = frame;
+    const { game, player, progress, editorTiles, markers, sightLines } = frame;
     this.resize();
     const { ctx, camera, options } = this;
     const playerAt = positionAlong(player.previousPosition, player.stepsThisTick, progress);
@@ -106,9 +107,6 @@ export class CanvasRenderer implements GameView {
       this.fillTile(t, PALETTE.editorTile, 0.3);
       this.outlineTile(t, PALETTE.editorTile);
     }
-    if (options.showPathMarkers) {
-      preview.landings.forEach((landing) => this.fillTile(landing, PALETTE.landing, 0.1));
-    }
     for (const { tile: t, style } of indicatedTiles(frame)) {
       paintTile(ctx, this.tileCorners(t), style);
     }
@@ -116,14 +114,7 @@ export class CanvasRenderer implements GameView {
     const opacity = actorOpacity(player, options);
     // as in the 3D view, only the first actor the client added to a still stack draws
     const { drawn } = new ActorStacks(game, player, options);
-    const teammates = game.participants.filter((participant) => participant.player !== player);
-    for (const { player: teammate, role } of teammates.filter((participant) => drawn.has(participant.player))) {
-      ctx.globalAlpha = opacity(teammate.position) * TEAMMATE_OPACITY;
-      this.drawPlayer(positionAlong(teammate.previousPosition, teammate.stepsThisTick, progress), ROLE_COLORS[role]);
-    }
-    ctx.globalAlpha = 1;
-    const own = game.participants.find((participant) => participant.player === player);
-    this.drawPlayer(playerAt, own === undefined ? PALETTE.player : ROLE_COLORS[own.role]);
+    paintPlayers(ctx, camera, { game, player, progress, opacity, drawn });
     const runnerInfo = { showState: options.showRunnerState, showPaths: options.showRunnerTargetLines };
     paintRunners(ctx, camera, game, { progress, ...runnerInfo, opacity, drawn });
     paintHealers(ctx, camera, { ...frame, healerInfo: options, opacity, drawn });
@@ -135,9 +126,8 @@ export class CanvasRenderer implements GameView {
   // centers on the player, or the panned spot as it eases back toward them while the sim plays
   private follow(playerAt: Point, playing: boolean): void {
     const now = performance.now();
-    if (playing && this.lastFrame !== null) {
-      this.pan.recenter((now - this.lastFrame) / 1000, playerAt);
-    }
+    const seconds = playing && this.lastFrame !== null ? (now - this.lastFrame) / 1000 : 0;
+    this.pan.recenter(seconds, playerAt);
     this.lastFrame = now;
     this.camera.follow(playerAt);
   }
@@ -145,8 +135,7 @@ export class CanvasRenderer implements GameView {
   private outlineNpcTrueTiles(game: Game): void {
     const { options } = this;
     if (options.showNpcTrueTiles) {
-      game.runners.list.forEach((runner) => this.outlineTile(runner.position, PALETTE.npcTrueTile));
-      game.healers.list.forEach((healer) => this.outlineTile(healer.position, PALETTE.healerTrueTile));
+      npcTrueTiles(game).forEach(({ tile: t, color }) => this.outlineTile(t, color));
     }
   }
 
@@ -287,13 +276,5 @@ export class CanvasRenderer implements GameView {
     this.ctx.globalAlpha = alpha;
     this.ctx.fillRect(corner.x, corner.y, size, size);
     this.ctx.globalAlpha = 1;
-  }
-
-  private drawPlayer(at: Point, color: string): void {
-    const center = this.camera.toScreen(at);
-    this.ctx.fillStyle = color;
-    this.ctx.beginPath();
-    this.ctx.arc(center.x, center.y, this.camera.tileSize * 0.3, 0, Math.PI * 2);
-    this.ctx.fill();
   }
 }
