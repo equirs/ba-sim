@@ -13,7 +13,8 @@ import { hidesDead } from "../entity-hider";
 import { paintHealers } from "./healer-painter";
 import { paintCountLabel, paintGroundItems } from "./ground-painter";
 import { hopperEggLabels, tileLabels } from "../motion/count-labels";
-import { ROLE_COLORS, teammateTiles } from "../tile-indicators";
+import { indicatedTiles, ROLE_COLORS } from "../tile-indicators";
+import { paintTile } from "../tile-paint";
 import { drawnGroundItems } from "../motion/ground-stacks";
 import { paintHighlights } from "./highlight-painter";
 import { paintMarkedShapes } from "./marked-shape-painter";
@@ -77,7 +78,7 @@ export class CanvasRenderer implements GameView {
 
   /** Draws a frame. The destination shows as soon as it is clicked, as the OSRS client's flag does. */
   render(frame: Frame): void {
-    const { game, player, progress, preview, hoveredTile, editorTiles, markers, sightLines } = frame;
+    const { game, player, progress, preview, editorTiles, markers, sightLines } = frame;
     this.resize();
     const { ctx, camera, options } = this;
     const playerAt = positionAlong(player.previousPosition, player.stepsThisTick, progress);
@@ -101,9 +102,6 @@ export class CanvasRenderer implements GameView {
     }
     paintMarkedShapes(ctx, camera, frame.objectMarkers);
     paintHighlights(ctx, camera, game, frame.highlights);
-    if (options.highlightHoveredTile && hoveredTile !== null) {
-      this.outlineTile(hoveredTile, PALETTE.hover);
-    }
     for (const t of editorTiles) {
       this.fillTile(t, PALETTE.editorTile, 0.3);
       this.outlineTile(t, PALETTE.editorTile);
@@ -111,10 +109,10 @@ export class CanvasRenderer implements GameView {
     if (options.showPathMarkers) {
       preview.landings.forEach((landing) => this.fillTile(landing, PALETTE.landing, 0.1));
     }
-    if (options.highlightDestinationTile && preview.destination !== null) {
-      this.fillTile(preview.destination, PALETTE.destination, 0.35);
+    for (const { tile: t, style } of indicatedTiles(frame)) {
+      paintTile(ctx, this.tileCorners(t), style);
     }
-    this.outlineTrueTiles(game, player);
+    this.outlineNpcTrueTiles(game);
     const opacity = actorOpacity(player, options);
     // as in the 3D view, only the first actor the client added to a still stack draws
     const { drawn } = new ActorStacks(game, player, options);
@@ -143,14 +141,8 @@ export class CanvasRenderer implements GameView {
     this.camera.follow(playerAt);
   }
 
-  private outlineTrueTiles(game: Game, player: Player): void {
+  private outlineNpcTrueTiles(game: Game): void {
     const { options } = this;
-    if (options.highlightTeammateTiles) {
-      teammateTiles(game, player).forEach(({ tile, color }) => this.outlineTile(tile, color));
-    }
-    if (options.highlightTrueTile) {
-      this.outlineTile(player.position, PALETTE.trueTile);
-    }
     if (options.showNpcTrueTiles) {
       game.runners.list.forEach((runner) => this.outlineTile(runner.position, PALETTE.npcTrueTile));
       game.healers.list.forEach((healer) => this.outlineTile(healer.position, PALETTE.healerTrueTile));
@@ -273,6 +265,18 @@ export class CanvasRenderer implements GameView {
     this.ctx.strokeStyle = color;
     this.ctx.lineWidth = 2;
     this.ctx.strokeRect(corner.x + 1, corner.y + 1, size - 2, size - 2);
+  }
+
+  // the tile's north-west, north-east, south-east and south-west corners on screen
+  private tileCorners(t: Tile): Point[] {
+    const { x, y } = this.camera.tileCorner(t);
+    const size = this.camera.tileSize;
+    return [
+      { x, y },
+      { x: x + size, y },
+      { x: x + size, y: y + size },
+      { x, y: y + size },
+    ];
   }
 
   private fillTile(t: Tile, color: string, alpha: number): void {

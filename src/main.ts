@@ -25,11 +25,9 @@ import { ReplayedClicks } from "./ui/replayed-clicks";
 import { markerScope } from "./ui/menus/marker-menu";
 import { bindMarkersPanel } from "./ui/settings/markers-panel";
 import { EmotesPlugin } from "./ui/plugins/emotes-plugin";
-import { InteractedTarget, interactHighlights } from "./ui/plugins/interact-highlight";
-import { InteractHighlightPlugin } from "./ui/plugins/interact-highlight-plugin";
 import { InventoryGridPlugin } from "./ui/plugins/inventory-grid-plugin";
 import { InventoryTagsPlugin } from "./ui/plugins/inventory-tags-plugin";
-import { ObjectMarkersPlugin } from "./ui/plugins/object-markers-plugin";
+import { ScenePlugins } from "./ui/plugins/scene-plugins";
 import { BuffPlugins } from "./ui/plugins/buff-plugins";
 import { PresetSelect } from "./ui/setup/preset-select";
 import { EditorLink } from "./ui/setup/editor-link";
@@ -70,13 +68,11 @@ const library = await ScriptLibrary.load(scriptStore, await loadBuiltInScripts()
 const presets = new PresetSelect(side);
 const seats = new SeatSelect(side);
 const emotes = new EmotesPlugin(side);
-const highlightPlugin = new InteractHighlightPlugin(side);
 const inventoryGridPlugin = new InventoryGridPlugin(side);
 const inventoryTagsPlugin = new InventoryTagsPlugin(side, storage);
-const objectMarkersPlugin = new ObjectMarkersPlugin(side, storage);
+const scenePlugins = new ScenePlugins(side, storage);
 const buffPlugins = new BuffPlugins(side);
 const tabKeys = new TabKeys(side);
-const interacted = new InteractedTarget();
 persistSettings(side, storage);
 bindClientSize(side, view);
 
@@ -179,7 +175,7 @@ const hover = new ViewInput(view, {
   display,
   selection,
   inventoryTags: inventoryTagsPlugin,
-  objectMarkers: objectMarkersPlugin,
+  objectMarkers: scenePlugins.objectMarkers,
   gui: clientGui,
 });
 tabKeys.onPress((tab) => clientGui.pressTabKey(tab));
@@ -283,9 +279,7 @@ function frame(now: number): void {
   const preview = previewMovement(game, player, clicks);
   const shown = groundMarkers(game.region);
   const sightLines = display.showMarkedLos ? los.sightLines(game.map, game.region) : null;
-  interacted.update({ game, player, clicks, destination: preview.destination }, now);
-  const marked = objectMarkersPlugin.drawing(game);
-  const highlights = interactHighlights(hover.hoveredTarget(), interacted, highlightPlugin.options(), now);
+  const interact = { game, player, clicks, destination: preview.destination };
   views.render({
     game,
     player,
@@ -294,8 +288,7 @@ function frame(now: number): void {
     preview,
     markers: shown,
     sightLines,
-    highlights: [...marked.outlines, ...highlights],
-    objectMarkers: marked.shapes,
+    ...scenePlugins.frame(interact, hover.hoveredTarget(), now),
     cameraTurn: cameraKeys.turn,
   });
   clientGui.render({

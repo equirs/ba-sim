@@ -36,7 +36,8 @@ import { tileOf } from "./coordinates";
 import { GroundItemsView } from "./effects/ground-items";
 import { sceneClickables } from "./scene-clickables";
 import { LabelLayer } from "./labels";
-import { MarkedShapeLayer } from "./marked-shapes";
+import { indicatedTiles } from "../tile-indicators";
+import { ScreenShapeLayer } from "./screen-shapes";
 import { ModelOutlines } from "./models/model-outlines";
 import { hidesDead } from "../entity-hider";
 import { bindCameraDrag, OrbitCamera } from "./orbit-camera";
@@ -82,7 +83,7 @@ export class SceneRenderer implements GameView {
   private readonly camera = new PerspectiveCamera(45, 1, 0.1, 200);
   private readonly orbit: OrbitCamera;
   private readonly labels: LabelLayer;
-  private readonly shapes: MarkedShapeLayer;
+  private readonly shapes: ScreenShapeLayer;
   private readonly units: Units;
   private readonly players: Players;
   private readonly items: GroundItemsView;
@@ -108,7 +109,7 @@ export class SceneRenderer implements GameView {
     this.renderer.autoClear = false;
     this.renderer.localClippingEnabled = true;
     this.renderer.setClearColor(PALETTE.void);
-    this.shapes = new MarkedShapeLayer(canvas);
+    this.shapes = new ScreenShapeLayer(canvas);
     this.labels = new LabelLayer(canvas.parentElement ?? document.body);
     this.scene.add(this.players.group, this.units.group, this.items.group, this.objects.group);
     this.overlayScene.add(this.overlays.group);
@@ -167,7 +168,8 @@ export class SceneRenderer implements GameView {
     this.renderer.render(this.overlayScene, this.camera);
     const outlines = frame.highlights.map((highlight) => ({ ...highlight, meshes: this.meshesOf(highlight.target) }));
     this.outlines.draw(this.renderer, this.camera, outlines, size);
-    this.shapes.draw(frame.objectMarkers, { camera: this.camera, size, terrain, meshesOf: (t) => this.meshesOf(t) });
+    const sources = { camera: this.camera, size, terrain, meshesOf: (t: UseOn) => this.meshesOf(t) };
+    this.shapes.draw(indicatedTiles(frame), frame.objectMarkers, sources);
     this.labels.show(labels, this.camera, size);
   }
 

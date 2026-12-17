@@ -12,7 +12,6 @@ import {
 import { alphaOf, opaqueColor } from "../../../markers/marker-color";
 import type { Tile } from "../../../sim/tile";
 import { LOS_OPACITY, PALETTE } from "../../palette";
-import { teammateTiles } from "../../tile-indicators";
 import { trapOutlines } from "../../trap-outlines";
 import type { DisplayOptions, Frame } from "../../view";
 import type { Label } from "../labels";
@@ -22,9 +21,9 @@ import type { Terrain } from "./terrain";
 const OUTLINE_INSET = 0.04;
 
 /**
- * Shades and outlines tiles on the floor, following its slopes: hover, the script editor's tile, the true tiles of the
- * player, teammates, runners and healers, destination, predicted path, tile markers, damaged traps and the marked LOS. Like RuneLite's
- * overlays, they draw over the whole scene.
+ * Shades and outlines tiles on the floor, following its slopes: the script editor's tile, the true tiles of runners and
+ * healers, the predicted path, tile markers, damaged traps and the marked LOS. Like RuneLite's overlays, they draw over
+ * the whole scene.
  */
 export class TileOverlays {
   readonly group = new Group();
@@ -33,7 +32,7 @@ export class TileOverlays {
 
   /** Draws the frame's overlays and returns labels for the tile markers. */
   update(
-    { game, player, preview, hoveredTile, editorTiles, markers, sightLines }: Frame,
+    { game, preview, editorTiles, markers, sightLines }: Frame,
     terrain: Terrain,
     options: DisplayOptions,
   ): Label[] {
@@ -43,9 +42,6 @@ export class TileOverlays {
     }
     if (options.showPathMarkers) {
       preview.landings.forEach((landing) => this.shade(terrain, landing, PALETTE.landing, 0.1));
-    }
-    if (options.highlightDestinationTile && preview.destination !== null) {
-      this.shade(terrain, preview.destination, PALETTE.destination, 0.35);
     }
     const labels = markers.map((marker) => {
       const t = { x: marker.regionX, y: marker.regionY };
@@ -57,18 +53,9 @@ export class TileOverlays {
     if (options.outlineDamagedTraps) {
       trapOutlines(game.traps).forEach(({ tile, color }) => this.outline(terrain, tile, color));
     }
-    if (options.highlightHoveredTile && hoveredTile !== null) {
-      this.outline(terrain, hoveredTile, PALETTE.wall);
-    }
     for (const t of editorTiles) {
       this.shade(terrain, t, PALETTE.editorTile, 0.3);
       this.outline(terrain, t, PALETTE.editorTile);
-    }
-    if (options.highlightTeammateTiles) {
-      teammateTiles(game, player).forEach(({ tile, color }) => this.outline(terrain, tile, color));
-    }
-    if (options.highlightTrueTile) {
-      this.outline(terrain, player.position, PALETTE.trueTile);
     }
     if (options.showNpcTrueTiles) {
       game.runners.list.forEach((runner) => this.outline(terrain, runner.position, PALETTE.npcTrueTile));

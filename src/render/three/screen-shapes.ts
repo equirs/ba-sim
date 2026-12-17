@@ -3,7 +3,9 @@ import { rgbaCss } from "../../markers/marker-color";
 import type { Point } from "../camera";
 import { clickboxEdges, wholePixels } from "../clickbox-edges";
 import type { UseOn } from "../../sim/commands/commands";
-import type { MarkedShape } from "../view";
+import type { IndicatedTile } from "../tile-indicators";
+import { paintTile } from "../tile-paint";
+import type { Footprint, MarkedShape } from "../view";
 import type { Terrain } from "./arena/terrain";
 import { clickboxShape, modelHull, toCanvas, type ViewSize } from "./clickbox";
 
@@ -15,8 +17,11 @@ export interface ShapeSources {
   meshesOf(target: UseOn): Mesh[];
 }
 
-/** Draws marked objects' hulls, clickboxes and tiles over the 3D view, as RuneLite's Object Markers overlay does. */
-export class MarkedShapeLayer {
+/**
+ * Draws RuneLite's screen-space overlays over the 3D view: Tile Indicators' tiles, then marked objects' hulls,
+ * clickboxes and tiles as Object Markers draws them.
+ */
+export class ScreenShapeLayer {
   readonly canvas = document.createElement("canvas");
   private readonly ctx: CanvasRenderingContext2D;
 
@@ -26,7 +31,7 @@ export class MarkedShapeLayer {
     this.ctx = this.canvas.getContext("2d")!;
   }
 
-  draw(shapes: readonly MarkedShape[], sources: ShapeSources): void {
+  draw(tiles: readonly IndicatedTile[], shapes: readonly MarkedShape[], sources: ShapeSources): void {
     const { ctx, canvas } = this;
     const { width, height } = sources.size;
     const ratio = window.devicePixelRatio || 1;
@@ -36,12 +41,18 @@ export class MarkedShapeLayer {
     }
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
+    for (const { tile, style } of tiles) {
+      const corners = footprintCorners({ tile, width: 1, height: 1 }, sources);
+      if (corners !== null) {
+        paintTile(ctx, corners, style);
+      }
+    }
     for (const shape of shapes) {
       ctx.lineWidth = shape.width;
       ctx.strokeStyle = rgbaCss(shape.border);
       ctx.fillStyle = rgbaCss(shape.fill);
       if (shape.style === "tile") {
-        this.polygon(footprintCorners(shape, sources));
+        this.polygon(footprintCorners(shape.footprint, sources));
         continue;
       }
       for (const mesh of sources.meshesOf(shape.target).filter((each) => each.visible)) {
@@ -96,8 +107,7 @@ export class MarkedShapeLayer {
 }
 
 // the footprint's corners on the ground, or null when one is behind the camera
-function footprintCorners({ footprint }: MarkedShape, { terrain, camera, size }: ShapeSources): Point[] | null {
-  const { tile, width, height } = footprint;
+function footprintCorners({ tile, width, height }: Footprint, { terrain, camera, size }: ShapeSources): Point[] | null {
   const corners = [
     [0, 0],
     [width, 0],

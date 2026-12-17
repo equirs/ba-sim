@@ -12,6 +12,7 @@ import type { TileMarker } from "../markers/tile-markers";
 import type { Tile } from "../sim/tile";
 import type { Point } from "./camera";
 import type { ChunkLines } from "./chunk-lines";
+import type { TileIndicatorOptions } from "./tile-indicators";
 import type { MetronomeOptions } from "../metronome/metronomes";
 
 /** What a healer's label shows: nothing, its spawn order, or its spawn time. */
@@ -81,13 +82,6 @@ export interface DisplayOptions {
   collapseGroundItems: boolean;
   /** Whether tile markers, scripts' marks and the marker menu options show. */
   showGroundMarkers: boolean;
-  /** Whether the destination is shaded, like RuneLite's Tile Indicators option. */
-  highlightDestinationTile: boolean;
-  highlightHoveredTile: boolean;
-  /** Whether the player's true tile is outlined. */
-  highlightTrueTile: boolean;
-  /** Whether teammates' true tiles are outlined in their role's color, which Tile Indicators lacks. */
-  highlightTeammateTiles: boolean;
   /** Whether runners' true tiles are outlined, like RuneLite's NPC Indicators option. */
   showNpcTrueTiles: boolean;
   healerLabel: HealerLabel;
@@ -234,6 +228,8 @@ export interface Frame {
   readonly highlights: readonly ModelHighlight[];
   /** The shapes of marked objects to draw over the scene, in order. */
   readonly objectMarkers: readonly MarkedShape[];
+  /** The Tile Indicators settings, or null while the plugin is off. */
+  readonly tileIndicators: TileIndicatorOptions | null;
   readonly cameraTurn: CameraTurn;
 }
 
