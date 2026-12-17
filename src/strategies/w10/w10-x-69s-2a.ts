@@ -1,8 +1,23 @@
 import { teammateScript, TICK, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
-import { combatCleared, fightCombatNpcs, fightWest, heardChat, shootDuringStall, TEN_RUN_UP } from "ba-sim/strats";
+import {
+  combatCleared,
+  fightCombatNpcs,
+  fightWest,
+  heardChat,
+  inSpawnSight,
+  shootDuringStall,
+  TEN_RUN_UP,
+} from "ba-sim/strats";
 import { WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 
-const FIGHT = { kind: "ranger", home: tile(16, 45), specs: [36.0, 42.0], runUp: TEN_RUN_UP } as const;
+// the 2a never enters the healer spawn's sight while healers are still to spawn (user)
+const FIGHT = {
+  kind: "ranger",
+  home: tile(16, 45),
+  specs: [36.0, 42.0],
+  runUp: TEN_RUN_UP,
+  offLimits: inSpawnSight,
+} as const;
 const LAST_SPAWN = 42.0;
 // the collector's call for the 2nd attacker's shot before the cape, with 5 reds loaded (user)
 const ONE_SHOT_CALL = "1";
@@ -21,13 +36,13 @@ export default teammateScript({
   *run(a) {
     a.keepCalling();
     yield* fightWest(a, FIGHT, { done: () => rangersDone(a) });
-    yield* fightCombatNpcs(a, { chase: true, done: () => combatCleared(a) });
+    yield* fightCombatNpcs(a, { chase: true, offLimits: inSpawnSight, done: () => combatCleared(a) });
     yield* a.walkTo(WEST_CANNON);
     yield* a.send(a.clicks.openLauncher(WEST_LAUNCHER));
     yield* oneShot(a);
     yield* shootDuringStall(a, WEST_LAUNCHER);
     // anything spawned late still has to die for the wave to end
-    yield* fightCombatNpcs(a, { chase: true, done: () => combatCleared(a) });
+    yield* fightCombatNpcs(a, { chase: true, offLimits: inSpawnSight, done: () => combatCleared(a) });
   },
 });
 

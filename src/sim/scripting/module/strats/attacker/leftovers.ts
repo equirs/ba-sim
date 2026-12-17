@@ -2,6 +2,7 @@ import type { PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
 import { FIGHTER_SPAWN } from "../../tiles";
 import { combatCleared } from "../penance/combat-npcs";
+import type { OffLimits } from "./off-limits";
 
 // ticks a teammate's splat still shows where a fighter or ranger is
 const RECENT_HIT = 10;
@@ -15,12 +16,14 @@ export function leftoversOutOfView(a: PlayerApi): boolean {
 
 /**
  * Walks a step of the search for fighters and rangers out of view: to the teammate who took a penance hit most
- * lately, else to the spawn they roam around, else to the farthest teammate who isn't an attacker.
+ * lately, else to the spawn they roam around, else to the farthest teammate who isn't an attacker. A walk that would
+ * land on an off-limits tile waits instead.
  */
-export function* searchForLeftovers(a: PlayerApi): ScriptSteps {
+export function* searchForLeftovers(a: PlayerApi, offLimits?: OffLimits): ScriptSteps {
   const to = searchTile(a);
   const heading = a.me.destination !== null && sameTile(a.me.destination, to);
-  yield* sameTile(a.me.position, to) || heading ? a.wait() : a.send(a.clicks.walk(to));
+  const blocked = offLimits !== undefined && a.previewLandings(a.clicks.walk(to)).some((t) => offLimits(a, t));
+  yield* sameTile(a.me.position, to) || heading || blocked ? a.wait() : a.send(a.clicks.walk(to));
 }
 
 function searchTile(a: PlayerApi): Tile {

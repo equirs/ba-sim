@@ -9,9 +9,11 @@ import type {
   Tile,
   WeaponKind,
 } from "../../core/api";
-import { chebyshev, sameTile, tile } from "../../core/tile";
+import { chebyshev, sameTile } from "../../core/tile";
 import { livingCombatNpc, livingSpawnedFrom } from "../penance/combat-npcs";
 import type { SpecLures } from "./spec-lures";
+import type { AttackSpots, OffLimits } from "./off-limits";
+import { stepOut } from "./step-out";
 import { heardStyle, styleReader } from "../calls/heard-calls";
 import { bowFor } from "./venator";
 import { fightingBow, taggingBow, tagsFirst } from "./bows";
@@ -90,6 +92,8 @@ export interface FightPlan {
   readonly tagWandering?: (npc: CombatNpcView) => boolean;
   /** Lures fighters the player claw specs from afar, ahead of fighting anything else. */
   readonly lures?: SpecLures;
+  /** Never stands on these tiles, and fights only npcs it can hit from the others (e.g. `inSpawnSight`). */
+  readonly offLimits?: OffLimits;
 }
 
 // the melee and ranged piece of each slot the 5-way switch swaps beyond the helm and neck
@@ -151,7 +155,8 @@ function resolved(
   return clawSwitchOf(a, { wield, call, ...(target === undefined ? {} : { target }) }) === "msb" ? "msb" : loadout;
 }
 
-function weaponOf(a: PlayerApi, loadout: Loadout): WeaponKind {
+/** Returns the weapon the loadout attacks with. */
+export function weaponOf(a: PlayerApi, loadout: Loadout): WeaponKind {
   if (isClaws(loadout)) {
     return clawsOf(a);
   }
@@ -224,6 +229,18 @@ export function swingsOffCallChange(a: PlayerApi): boolean {
   return Math.max(a.tick + 1, a.me.attackReadyOn) !== a.game.nextCallChange;
 }
 
+/** How {@link fightOne} fights an npc. */
+export interface FightOneOptions {
+  readonly loadout: Loadout | (() => Loadout);
+  readonly spec?: boolean;
+  readonly done?: () => boolean;
+  readonly call?: () => AttackStyle;
+  readonly holdOverCallChange?: boolean;
+  readonly kiteTo?: Tile;
+  /** Stops before the player lands on an off-limits tile, and steps out of a claw spec onto an allowed one. */
+  readonly spots?: AttackSpots;
+}
+
 /**
  * Attacks the npc with the loadout until it dies or the plan is done, in the heard style, which it first waits for.
  * Holds any attack that would start on a call change tick, then attacks in the new call once heard; a guess at the new
@@ -234,21 +251,7 @@ export function swingsOffCallChange(a: PlayerApi): boolean {
 export function* fightOne(
   a: PlayerApi,
   npc: CombatNpcView,
-  {
-    loadout,
-    spec = false,
-    done = () => false,
-    call,
-    holdOverCallChange = true,
-    kiteTo,
-  }: {
-    loadout: Loadout | (() => Loadout);
-    spec?: boolean;
-    done?: () => boolean;
-    call?: () => AttackStyle;
-    holdOverCallChange?: boolean;
-    kiteTo?: Tile;
-  },
+  { loadout, spec = false, done = () => false, call, holdOverCallChange = true, kiteTo, spots }: FightOneOptions,
 ): ScriptSteps {
   const energyBefore = a.me.specEnergy;
   const specLeft = () => spec && hasSpec(a, readerOf(loadout)(), energyBefore, npc.kind);
@@ -274,11 +277,12 @@ export function* fightOne(
   let style = styleNow();
   const regear = () => styleNow() !== style || switchDue() || weaponOff();
   yield* a.send(...switchTo(a, worn, style, npc.kind), ...armSpec(), ...attack());
-  while (!isGone(a, npc) && !done()) {
+  const over = () => isGone(a, npc) || done() || (spots?.steppingOff(npc) ?? false);
+  while (!over()) {
     if (specDone()) {
       // out of the npc's reach right after the spec, then the bow (user)
       worn = loadoutNow();
-      yield* a.send(...switchTo(a, worn, style, npc.kind), ...stepOut(a, npc));
+      yield* a.send(...switchTo(a, worn, style, npc.kind), ...stepOut(a, npc, spots));
       yield* a.waitUntil(() => a.me.destination === null || isGone(a, npc) || done(), STEP_OUT_TICKS);
       yield* a.send(...attack());
     } else if (regear()) {
@@ -322,17 +326,8 @@ export const carriesArrows = (a: PlayerApi) => Object.values(ARROW_FOR_CALL).som
 
 const isClaws = (loadout: Loadout) => loadout === "claws" || loadout === "claws-only";
 
-// how far from the npc the player steps after a claw spec, and the most ticks the step takes
-const STEP_OUT = 2;
+// the most ticks the step out of a claw spec takes
 const STEP_OUT_TICKS = 2;
-
-// a walk to the tile 2 away from the npc, straight back from it, if the player can reach it
-function stepOut(a: PlayerApi, npc: CombatNpcView): Command[] {
-  const { x, y } = a.me.position;
-  const away = tile(x + STEP_OUT * Math.sign(x - npc.position.x), y + STEP_OUT * Math.sign(y - npc.position.y));
-  const [landing] = a.previewLandings(a.clicks.walk(away));
-  return !sameTile(away, a.me.position) && landing !== undefined ? [a.clicks.walk(away)] : [];
-}
 
 function readerOf(loadout: Loadout | (() => Loadout)): () => Loadout {
   return typeof loadout === "function" ? loadout : () => loadout;
@@ -355,11 +350,17 @@ function* kiteStep(a: PlayerApi, kiteTo: Tile): ScriptSteps {
 export function* attackOnce(
   a: PlayerApi,
   npc: CombatNpcView,
-  { loadout, spec = false, kiteTo }: { loadout: Loadout | (() => Loadout); spec?: boolean; kiteTo?: Tile },
+  {
+    loadout,
+    spec = false,
+    kiteTo,
+    spots,
+  }: { loadout: Loadout | (() => Loadout); spec?: boolean; kiteTo?: Tile; spots?: AttackSpots },
 ): ScriptSteps {
   const readyBefore = a.me.attackReadyOn;
   const done = () => a.me.attackReadyOn !== readyBefore;
-  yield* fightOne(a, npc, { loadout, spec, done, ...(kiteTo === undefined ? {} : { kiteTo }) });
+  const optional = { ...(kiteTo === undefined ? {} : { kiteTo }), ...(spots === undefined ? {} : { spots }) };
+  yield* fightOne(a, npc, { loadout, spec, done, ...optional });
 }
 
 // bow range, plus the 2 tiles a run covers while a click lands

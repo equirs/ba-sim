@@ -1,9 +1,11 @@
-import type { CombatNpcView, PlayerApi, ScriptSteps } from "../../core/api";
+import type { CombatNpcView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
 import { freshToTag, npcKey } from "./combat-tags";
-import { attackOnce, BOW_RANGE, fightOne, switchTo, type FightPlan } from "./fighting";
+import { attackOnce, BOW_RANGE, fightOne, switchTo, weaponOf, type FightPlan, type Loadout } from "./fighting";
+import { rangeOf } from "./bows";
 import { bowFor, venatorTarget } from "./venator";
 import { leftoversOutOfView, searchForLeftovers } from "./leftovers";
+import { AttackSpots } from "./off-limits";
 
 // fighters and rangers on a teammate who isn't an attacker go first, most of all the defender's and healer's, who tend
 // to stay east and out of the attackers' view (user)
@@ -31,43 +33,132 @@ function nextTarget(a: PlayerApi, plan: FightPlan): CombatNpcView | undefined {
 /** Fights fighters and rangers with real attacks, by the plan. */
 export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptSteps {
   const { done = () => false } = plan;
-  const tagged = new Map<string, number>();
-  // a spec that doesn't kill leaves the npc to the bow, since the next spec is for a later spawn (user)
-  const specced = new Set<string>();
-  // the npc being fought needs no tag
-  const fresh = (fought?: CombatNpcView) => freshToTag(a, plan, tagged, fought);
-  const lureDue = () => plan.lures?.due(a) ?? false;
+  const fight = new CombatFight(a, plan);
   while (!done()) {
-    const lure = plan.lures?.step(a) ?? null;
-    if (lure !== null) {
-      yield* lure;
-      continue;
-    }
-    const npc = aimedAt(a, plan, nextTarget(a, plan));
-    const toTag = fresh(npc);
-    if (toTag !== undefined) {
-      tagged.set(npcKey(toTag), a.tick);
-      const kite = plan.kiteTo === undefined ? {} : { kiteTo: plan.kiteTo };
-      yield* attackOnce(a, toTag, { loadout: () => bowFor(a, toTag), ...kite });
-    } else if (npc === undefined) {
-      yield* standBy(a, plan);
-    } else {
-      const fight = fightFor(a, npc, plan);
-      const energy = a.me.specEnergy;
-      const spec = fight.spec === true && !specced.has(npcKey(npc));
-      yield* fightOne(a, npc, { ...fight, spec, done: () => fight.done!() || fresh(npc) !== undefined || lureDue() });
-      if (a.me.specEnergy < energy) {
-        specced.add(npcKey(npc));
-      }
+    const tick = a.tick;
+    yield* fight.step();
+    // e.g. a fight that stopped before its first click
+    if (a.tick === tick) {
+      yield* a.wait();
     }
   }
 }
 
+// one fight's state across its steps
+class CombatFight {
+  readonly #a: PlayerApi;
+  readonly #plan: FightPlan;
+  readonly #spots: AttackSpots | undefined;
+  readonly #tagged = new Map<string, number>();
+  // a spec that doesn't kill leaves the npc to the bow, since the next spec is for a later spawn (user)
+  readonly #specced = new Set<string>();
+  // the npc the last attack click went to, which the player keeps walking after until another click
+  #attacking: CombatNpcView | undefined;
+
+  constructor(a: PlayerApi, plan: FightPlan) {
+    this.#a = a;
+    this.#spots = plan.offLimits === undefined ? undefined : new AttackSpots(a, plan.offLimits);
+    this.#plan = this.#spots === undefined ? plan : this.#offLimitsPlan(plan, this.#spots);
+  }
+
+  *step(): ScriptSteps {
+    const a = this.#a;
+    if (this.#spots?.steppingOff(this.#attacking) ?? false) {
+      this.#attacking = undefined;
+      return yield* a.send(a.clicks.walk(a.me.position));
+    }
+    const lure = this.#plan.lures?.step(a) ?? null;
+    if (lure !== null) {
+      return yield* lure;
+    }
+    const npc = aimedAt(a, this.#plan, nextTarget(a, this.#plan));
+    const toTag = this.#fresh(npc);
+    const spot = this.#spotAway(toTag ?? npc, toTag !== undefined);
+    if (spot !== null) {
+      this.#attacking = undefined;
+      yield* walkOn(a, spot);
+    } else if (toTag !== undefined) {
+      yield* this.#tag(toTag);
+    } else if (npc === undefined) {
+      yield* standBy(a, this.#plan);
+    } else {
+      yield* this.#fight(npc);
+    }
+  }
+
+  // the npc being fought needs no tag
+  #fresh(fought?: CombatNpcView): CombatNpcView | undefined {
+    return freshToTag(this.#a, this.#plan, this.#tagged, fought);
+  }
+
+  get #withSpots(): { spots?: AttackSpots } {
+    return this.#spots === undefined ? {} : { spots: this.#spots };
+  }
+
+  *#tag(npc: CombatNpcView): ScriptSteps {
+    this.#tagged.set(npcKey(npc), this.#a.tick);
+    this.#attacking = npc;
+    const kite = this.#plan.kiteTo === undefined ? {} : { kiteTo: this.#plan.kiteTo };
+    yield* attackOnce(this.#a, npc, { loadout: () => bowFor(this.#a, npc), ...kite, ...this.#withSpots });
+  }
+
+  *#fight(npc: CombatNpcView): ScriptSteps {
+    const fight = fightFor(this.#a, npc, this.#plan);
+    this.#attacking = npc;
+    const energy = this.#a.me.specEnergy;
+    const spec = fight.spec === true && !this.#specced.has(npcKey(npc));
+    const lureDue = () => this.#plan.lures?.due(this.#a) ?? false;
+    const stop = () => fight.done!() || this.#fresh(npc) !== undefined || lureDue();
+    yield* fightOne(this.#a, npc, { ...fight, spec, done: stop, ...this.#withSpots });
+    if (this.#a.me.specEnergy < energy) {
+      this.#specced.add(npcKey(npc));
+    }
+  }
+
+  // the range of the next attack on the npc by the plan: a claw spec's, else its bow's, since claws only spec (user)
+  #rangeFor(plan: FightPlan, npc: CombatNpcView): number {
+    const loadout = plan.loadout?.(npc) ?? "bow";
+    const clawSpec = isClaws(loadout) && (plan.spec?.(npc) ?? false) && !this.#specced.has(npcKey(npc));
+    const bow = isClaws(loadout) ? bowFor(this.#a, npc) : loadout;
+    return rangeOf(weaponOf(this.#a, clawSpec ? loadout : bow));
+  }
+
+  // The plan with the npcs no allowed tile reaches skipped. A claw spec no allowed tile beside the npc reaches goes to
+  // the bow instead.
+  #offLimitsPlan(plan: FightPlan, spots: AttackSpots): FightPlan {
+    const reaches = (npc: CombatNpcView) => spots.spot(npc, this.#rangeFor(plan, npc)) !== null;
+    const bowReaches = (npc: CombatNpcView) =>
+      spots.spot(npc, rangeOf(weaponOf(this.#a, bowFor(this.#a, npc)))) !== null;
+    return {
+      ...plan,
+      skip: (npc) => (plan.skip?.(npc) ?? false) || (!reaches(npc) && !bowReaches(npc)),
+      spec: (npc) => (plan.spec?.(npc) ?? false) && reaches(npc),
+      loadout: (npc) => (reaches(npc) ? (plan.loadout?.(npc) ?? "bow") : bowFor(this.#a, npc)),
+    };
+  }
+
+  // the allowed tile to attack the npc from, when it isn't the player's own. Tags go out with the bow
+  #spotAway(npc: CombatNpcView | undefined, tag: boolean): Tile | null {
+    if (this.#spots === undefined || npc === undefined) {
+      return null;
+    }
+    const range = tag ? rangeOf(weaponOf(this.#a, bowFor(this.#a, npc))) : this.#rangeFor(this.#plan, npc);
+    const spot = this.#spots.spot(npc, range);
+    return spot === null || sameTile(spot, this.#a.me.position) ? null : spot;
+  }
+}
+
+function* walkOn(a: PlayerApi, to: Tile): ScriptSteps {
+  yield* a.me.destination !== null && sameTile(a.me.destination, to) ? a.wait() : a.send(a.clicks.walk(to));
+}
+
+const isClaws = (loadout: Loadout) => loadout === "claws" || loadout === "claws-only";
+
 // with nothing up to fight, searches for leftovers out of view, or wears the plan's ready loadout and walks home. A
 // plan that stays put (no chase) leaves the search to a later one.
-function* standBy(a: PlayerApi, { ready, home, chase = true }: FightPlan): ScriptSteps {
+function* standBy(a: PlayerApi, { ready, home, chase = true, offLimits }: FightPlan): ScriptSteps {
   if (chase && leftoversOutOfView(a)) {
-    return yield* searchForLeftovers(a);
+    return yield* searchForLeftovers(a, offLimits);
   }
   const walkHome = home !== undefined && a.me.idle && !sameTile(a.me.position, home);
   const clicks = [...(ready === undefined ? [] : switchTo(a, ready())), ...(walkHome ? [a.clicks.walk(home)] : [])];

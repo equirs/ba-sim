@@ -5,11 +5,20 @@ import { chebyshev } from "../../core/tile";
 const FIGHTING_BOWS: readonly WeaponKind[] = ["3rd-age-bow", "magic-shortbow-i", "scorching-bow"];
 // a tag is one attack, so the scorching bow's range counts and its speed doesn't (user)
 const TAGGING_BOWS: readonly WeaponKind[] = ["scorching-bow", "3rd-age-bow", "magic-shortbow-i"];
+// on Rapid, which the presets fight in
 const RANGES: Readonly<Partial<Record<WeaponKind, number>>> = {
   "3rd-age-bow": 9,
   "magic-shortbow-i": 7,
   "scorching-bow": 10,
+  "venator-bow": 6,
+  "dark-bow": 10,
+  "toxic-blowpipe": 5,
 };
+
+/** Returns the weapon's attack range in tiles: 1 for claws and other melee weapons. */
+export function rangeOf(weapon: WeaponKind | null): number {
+  return (weapon === null ? undefined : RANGES[weapon]) ?? 1;
+}
 
 /** Returns the bow the player fights with: the first they hold of the 3rd age bow, the msb and the scorching bow. */
 export function fightingBow(a: PlayerApi): WeaponKind {
@@ -26,9 +35,9 @@ export function taggingBow(a: PlayerApi): WeaponKind {
  * fighting bow's range but in the tagging bow's, which tags it sooner (user).
  */
 export function tagsFirst(a: PlayerApi, npc: CombatNpcView): boolean {
-  const fighting = RANGES[fightingBow(a)] ?? 0;
+  const fighting = rangeOf(fightingBow(a));
   const distance = chebyshev(a.me.position, npc.position);
-  return npc.hitsplats.length === 0 && distance > fighting && (RANGES[taggingBow(a)] ?? 0) > fighting;
+  return npc.hitsplats.length === 0 && distance > fighting && rangeOf(taggingBow(a)) > fighting;
 }
 
 function firstHeld(a: PlayerApi, bows: readonly WeaponKind[]): WeaponKind {

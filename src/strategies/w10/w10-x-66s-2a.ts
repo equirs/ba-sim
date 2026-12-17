@@ -1,9 +1,11 @@
-import { teammateScript, TICK, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { teammateScript, TICK, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
+  AttackSpots,
   combatCleared,
   attackOnce,
   fightCombatNpcs,
   fightWest,
+  inSpawnSight,
   livingSpawnedFrom,
   ownHitsKill,
   shootDuringStall,
@@ -14,8 +16,17 @@ import {
 } from "ba-sim/strats";
 import { WEST_LAUNCHER } from "ba-sim/tiles";
 
-const FIGHT = { kind: "ranger", home: tile(16, 45), specs: [36.0, 42.0], runUp: TEN_RUN_UP } as const;
+// the 2a never enters the healer spawn's sight while healers are still to spawn (user)
+const FIGHT = {
+  kind: "ranger",
+  home: tile(16, 45),
+  specs: [36.0, 42.0],
+  runUp: TEN_RUN_UP,
+  offLimits: inSpawnSight,
+} as const;
 const LAST_SPAWN = 42.0;
+// how long an attack on the 42s fighter waits for it to come in reach
+const REACH_WAIT_TICKS = 4;
 // on the way north toward the cannon, in bow and then dark bow range of the 42s fighter by its spawn (recording)
 const TAG_SPOT = tile(19, 41);
 const DARK_BOW_SPOT = tile(19, 37);
@@ -36,34 +47,54 @@ export default teammateScript({
     yield* fightWest(a, FIGHT, { done: () => rangersDone(a) });
     yield* tagThenDarkBow(a);
     // leaves for the cannon once its arrows in flight kill whatever is left (recording)
-    yield* fightCombatNpcs(a, { chase: true, done: () => doomed(a) });
+    yield* fightCombatNpcs(a, { chase: true, offLimits: inSpawnSight, done: () => doomed(a) });
     yield* a.send(a.clicks.openLauncher(WEST_LAUNCHER));
     yield* sixtySixReservesBehind(a) ? shootDuringStall(a, WEST_LAUNCHER) : shootOnTimes(a, WEST_LAUNCHER, SHOTS);
     // anything spawned late still has to die for the wave to end
-    yield* fightCombatNpcs(a, { chase: true, done: () => combatCleared(a) });
+    yield* fightCombatNpcs(a, { chase: true, offLimits: inSpawnSight, done: () => combatCleared(a) });
   },
 });
 
-// tags the 42s fighter and dark bows it once the bow is ready, walking north between attacks (recording)
+// Tags the 42s fighter and dark bows it once the bow is ready, walking north between attacks (recording). Each attack
+// waits for the fighter to come in reach from the 2a's tile, and one that doesn't is left to the cleanup.
 function* tagThenDarkBow(a: PlayerApi): ScriptSteps {
+  const spots = new AttackSpots(a, inSpawnSight);
   const fighter = () => livingSpawnedFrom(a, "fighter", LAST_SPAWN);
   yield* a.waitUntil(() => fighter() !== undefined || a.time > LAST_SPAWN + TICK);
-  const tagged = fighter();
-  if (tagged === undefined) {
+  if (fighter() === undefined) {
     return;
   }
   // walks north-east while the spec's cooldown runs, still in bow range of the spawn
   yield* a.send(...switchTo(a, "bow"), a.clicks.walk(TAG_SPOT));
   yield* a.waitUntil(() => a.ticksToArrive() === 0 || a.me.attackReadyOn <= a.tick + 1);
-  const before = a.me.attackReadyOn;
-  yield* a.send(a.clicks.attack(tagged));
-  yield* a.waitUntil(() => a.me.attackReadyOn !== before);
+  if (!(yield* attackInReach(a, spots, fighter, "bow"))) {
+    return;
+  }
   yield* a.send(...switchTo(a, "dark-bow"), a.clicks.walk(DARK_BOW_SPOT));
   yield* a.waitUntil(() => a.me.attackReadyOn <= a.tick + 1 || a.ticksToArrive() === 0);
-  const left = fighter();
-  if (left !== undefined) {
-    yield* attackOnce(a, left, { loadout: "dark-bow" });
+  yield* attackInReach(a, spots, fighter, "dark-bow");
+}
+
+// attacks the fighter once it's in reach from the player's tile, and returns whether it was in time
+function* attackInReach(
+  a: PlayerApi,
+  spots: AttackSpots,
+  fighter: () => CombatNpcView | undefined,
+  loadout: "bow" | "dark-bow",
+): ScriptSteps<boolean> {
+  const weapon = loadout === "bow" ? "3rd-age-bow" : "dark-bow";
+  const inReach = () => fighter() !== undefined && spots.reachesFromHere(fighter()!, weapon);
+  yield* a.waitUntil(() => inReach() || fighter() === undefined, REACH_WAIT_TICKS);
+  if (!inReach()) {
+    a.note(
+      fighter() === undefined
+        ? `42s fighter gone before the ${loadout}`
+        : `42s fighter out of reach for the ${loadout}`,
+    );
+    return false;
   }
+  yield* attackOnce(a, fighter()!, { loadout, spots });
+  return true;
 }
 
 function doomed(a: PlayerApi): boolean {

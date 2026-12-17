@@ -10,6 +10,7 @@ import { rpCalledBy, stopWhen } from "../calls/rp-lures";
 import { SpecLures } from "./spec-lures";
 import { bowFor } from "./venator";
 import { waveTick } from "../../core/time";
+import type { OffLimits } from "./off-limits";
 
 const FIRST_CALL_END = 30.6;
 // the spawns of the second call
@@ -26,6 +27,10 @@ export interface WestStart {
   /** The spawn times of the npcs the attacker claw specs. */
   readonly specs: readonly number[];
   readonly tagFresh?: (npc: CombatNpcView) => boolean;
+  /** Leaves the npcs this holds for alone, e.g. a ranger until a fighter is tagged (`fighterTagFirst`). */
+  readonly skip?: (npc: CombatNpcView) => boolean;
+  /** Never stands on these tiles, e.g. the healer spawn's sight on W10 (`inSpawnSight`). */
+  readonly offLimits?: OffLimits;
   /** The run-up from wave 2 on by default. */
   readonly runUp?: RunUp;
 }
@@ -119,6 +124,8 @@ export function* fightWest(
     // the second call's fighters, which a main far from their spawn tags to bring in (user)
     ...(kind === "fighter" ? { lures: new SpecLures(specs.filter((at) => at >= SECOND_CALL && at < THIRD_CALL)) } : {}),
     ...(fight.tagFresh === undefined ? {} : { tagFresh: fight.tagFresh }),
+    ...(fight.skip === undefined ? {} : { skip: fight.skip }),
+    ...(fight.offLimits === undefined ? {} : { offLimits: fight.offLimits }),
   };
   // Only what's in bow range during the first call, walking on toward home between attacks, so the attacker gets west
   // soon and keeps hitting (user). Combat npcs left alone would wander the arena.

@@ -5,11 +5,16 @@ import {
   guaranteedInterface,
   lastTypedTime,
   holdWaveEndCheck,
+  inSpawnSightBefore,
+  fighterTagFirst,
   stopWhen,
   TEN_RUN_UP,
   type WestFight,
 } from "ba-sim/strats";
 
+// the first fighter, which the main tags first so it doesn't wander off to a teammate (user)
+const SIX_FIGHTER = 6.0;
+const SECOND_CALL = 30.0;
 const FIGHT: WestFight = {
   kind: "fighter",
   home: tile(16, 45),
@@ -21,6 +26,8 @@ const FIGHT: WestFight = {
   latestLeave: 34.2,
   lastBow: "msb",
   runUp: TEN_RUN_UP,
+  // only the main enters the healer spawn's sight, and never in the first call (user)
+  offLimits: inSpawnSightBefore(SECOND_CALL),
 };
 const IN_SIGHT_BY = 34.8;
 const THIRTY_SIX = 5;
@@ -60,7 +67,7 @@ export default teammateScript({
     m.keepCalling();
     // the 36s picks from the players its spawn sees, so the main steps into sight for it whatever it's fighting
     const outOfSight = () => m.time >= IN_SIGHT_BY && !m.game.healerSpawnCanSee(m.me.position);
-    if (yield* stopWhen(outOfSight, fightWestThenDarkBow(m, FIGHT))) {
+    if (yield* stopWhen(outOfSight, fightWestThenDarkBow(m, { ...FIGHT, ...fighterTagFirst(m, SIX_FIGHTER) }))) {
       yield* m.walkTo(FIGHT.darkBowTile);
       yield* darkBowLast(m, "fighter", FIGHT.lastSpawn, { bow: "msb" });
     }

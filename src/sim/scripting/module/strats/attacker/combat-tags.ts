@@ -23,7 +23,8 @@ export function npcKey({ kind, id }: CombatNpcView): string {
 }
 
 // An npc the plan tags within reach: a fresh one no player has hit and this fight hasn't tagged, or one no attacker is the
-// target of that this fight hasn't tagged lately and that wanders by the plan or roams east. The nearest goes first.
+// target of that this fight hasn't tagged lately and that wanders by the plan or roams east. Fresh ones go first, since
+// the plan names them (e.g. W10's 6s fighter before a wandering 6s ranger), then the nearest.
 export function freshToTag(
   a: PlayerApi,
   plan: FightPlan,
@@ -42,5 +43,9 @@ export function freshToTag(
     .filter((npc) => (fought === undefined || npcKey(npc) !== npcKey(fought)) && !npc.dying && !(skip?.(npc) ?? false))
     .filter((npc) => fresh(npc) || wandering(npc))
     .filter((npc) => chase || chebyshev(a.me.position, npc.position) <= BOW_RANGE)
-    .sort((p, q) => chebyshev(a.me.position, p.position) - chebyshev(a.me.position, q.position))[0];
+    .sort(
+      (p, q) =>
+        Number(fresh(q)) - Number(fresh(p)) ||
+        chebyshev(a.me.position, p.position) - chebyshev(a.me.position, q.position),
+    )[0];
 }

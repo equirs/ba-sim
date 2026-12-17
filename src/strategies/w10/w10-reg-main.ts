@@ -3,10 +3,12 @@ import {
   feedEstimate,
   fightCombatNpcs,
   guaranteedInterface,
+  inSpawnSightBefore,
   holdWaveEndCheck,
   poisonEstimate,
   type PoisonEstimate,
   poisonHit,
+  fighterTagFirst,
   takeArrows,
   typedTime,
   waitForHealerOut,
@@ -20,6 +22,9 @@ const FIGHTER_WAIT = tile(16, 45);
 const LURE_THE_48S = tile(24, 36);
 // on the west cannon's ramp, where healers that follow the main can't reach a tile beside them to spray them
 const AT_THE_CANNON = tile(21, 31);
+// the first fighter, which the main tags first so it doesn't wander off to a teammate (user)
+const SIX_FIGHTER = 6.0;
+const SECOND_CALL = 30.0;
 const LAST_COMBAT_SPAWN = 42.0;
 // the latest the main leaves the fighters and still reaches the lure tile by 48.0
 const LEAVE_THE_FIGHTERS = 45.0;
@@ -193,7 +198,14 @@ export default teammateScript({
     yield* takeArrows(m, WEST_RUN);
     yield* m.waitUntil(() => m.me.destination === null);
     // fighters stand on their spawn until they first pick a target, so the early ones die before they can wander off
-    yield* fightCombatNpcs(m, { prefer: "fighter", home: FIGHTER_WAIT, done: () => fightersDone(m) });
+    yield* fightCombatNpcs(m, {
+      prefer: "fighter",
+      home: FIGHTER_WAIT,
+      ...fighterTagFirst(m, SIX_FIGHTER),
+      // only the main enters the healer spawn's sight, and never in the first call (user)
+      offLimits: inSpawnSightBefore(SECOND_CALL),
+      done: () => fightersDone(m),
+    });
     yield* m.send(m.clicks.walk(LURE_THE_48S));
     yield* m.waitUntilTime(48.0);
     yield* waitForHealerOut(m, FORTY_EIGHT_SECOND);
