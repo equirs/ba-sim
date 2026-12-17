@@ -47,6 +47,8 @@ export interface XEightLastFoods {
   readonly thirtySixLast: number;
   /** Whether the player comes back to the cubby when the restock leaves time to be there by 54.0 (3x code). */
   readonly toTheCubby: boolean;
+  /** The healers left short in the second call, by the foods they're owed, e.g. an 18s whose food went to the 36s. */
+  readonly rps?: () => ReadonlyMap<number, number>;
 }
 
 /**
@@ -56,8 +58,21 @@ export interface XEightLastFoods {
 export function* playXEightLastFoods(h: HealerApi, plan: XEightLastFoods): ScriptSteps {
   const back = plan.toTheCubby && h.tick + h.previewLandings(h.clicks.walk(CUBBY)).length <= FIFTY_FOUR_SPAWN;
   const backTo = () => (!back ? OUT_OF_SPAWN_SIGHT : healerOn(h, CUBBY) ? BELOW_CUBBY : CUBBY);
+  yield* feedRps(h, plan.rps, backTo);
   const wandering = yield* backFromRestock(h, backTo);
   yield* feedLastFoods(h, { ...plan, wandering, backTo });
+  for (const [id, foods] of plan.rps?.() ?? []) {
+    yield* feedUpTo(h, id, foods, { food: guessPoison(h, plan.restocked) });
+  }
+}
+
+// Feeds the rps their owed foods right after the restock, while the player can still get back out of the 54s spawn's
+// sight by its spawn (user). Any foods left come last.
+function* feedRps(h: HealerApi, rps: XEightLastFoods["rps"], backTo: () => Tile): ScriptSteps {
+  const backInTime = () => FIFTY_FOUR_SPAWN - (h.previewLandings(h.clicks.walk(backTo())).length + 2);
+  for (const [id, foods] of rps?.() ?? []) {
+    yield* feedUpTo(h, id, foods, { deadline: () => backInTime() * TICK });
+  }
 }
 
 // the 30s and 36s far off the cannon

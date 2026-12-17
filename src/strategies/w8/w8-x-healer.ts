@@ -10,6 +10,7 @@ import {
 } from "ba-sim";
 import {
   bringOutReserves,
+  calledRp,
   eachTick,
   feedFromTile,
   feedGuessingCall,
@@ -19,6 +20,7 @@ import {
   feedUpTo,
   feedWithOneClick,
   foodsOwed,
+  foodsSparingOne,
   healerNear,
   killLateHealers,
   landAtOrAfter,
@@ -170,7 +172,8 @@ function* play(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptSteps {
   const twentyFour = yield* feedFirstCall(h, firstCall, code);
   const call = yield* feedSecondCall(h, { firstCall, twentyFour, code, tracker });
   yield* restockXEight(h, { call, southWest: code.southWestRestock });
-  const lastFoods = { restocked: call, thirtySixLast: code.thirtySixLast, toTheCubby: code.southWestRestock };
+  const rps = () => rpsOwed(h, twentyFour.first + twentyFour.second);
+  const lastFoods = { restocked: call, thirtySixLast: code.thirtySixLast, toTheCubby: code.southWestRestock, rps };
   yield* playXEightLastFoods(h, lastFoods);
   yield* killLateHealers(h, { food: guessPoison(h, call) });
 }
@@ -250,12 +253,13 @@ function* feedSecondCall(h: HealerApi, { firstCall, twentyFour, code, tracker }:
   yield* bringOutReserves(h, SIX_BY_FIFTY_FOUR, toThirtySix, tracker);
   const near = { deadline: toThirtySix, reach: SECOND_CALL_REACH, direct: true } as const;
   yield* landAtOrAfter(h, EIGHTEEN_RP);
-  yield* feedNear(h, EIGHTEEN, foodsOwed(h, EIGHTEEN, EIGHTEEN_FOODS), near);
+  // one food of the call stays for the 36s's first, and a healer it cuts short is an rp (user)
+  yield* feedNear(h, EIGHTEEN, foodsSparingOne(h, foodsOwed(h, EIGHTEEN, EIGHTEEN_FOODS), THIRTY_SIX), near);
   const twentyFourTotal = twentyFour.first + twentyFour.second;
   const besideEarly = !twentyFour.nuff && twentyFour.first === 2 && healerNear(h, TWENTY_FOUR, NEXT_TO);
   const atThirtyThree = twentyFourAtThirtyThree(twentyFour, besideEarly);
   if (atThirtyThree > 0) {
-    yield* feedNear(h, TWENTY_FOUR, foodsOwed(h, TWENTY_FOUR, atThirtyThree), near);
+    yield* feedNear(h, TWENTY_FOUR, foodsSparingOne(h, foodsOwed(h, TWENTY_FOUR, atThirtyThree), THIRTY_SIX), near);
   }
   yield* h.send(h.clicks.walk(SPAWN_SIDE));
   yield* feedOnceOut(h, THIRTY_SIX, 1, { deadline: lastFreshSpawnClick(36.0), direct: true });
@@ -274,6 +278,18 @@ function* feedSecondCall(h: HealerApi, { firstCall, twentyFour, code, tracker }:
     direct: true,
   });
   return call;
+}
+
+// the 18s and 24s left short when a food stayed for the 36s, by the foods they're owed (user)
+function rpsOwed(h: HealerApi, twentyFourTotal: number): ReadonlyMap<number, number> {
+  if (!calledRp(h)) {
+    return new Map();
+  }
+  const owed = [
+    [EIGHTEEN, foodsOwed(h, EIGHTEEN, EIGHTEEN_FOODS)],
+    [TWENTY_FOUR, foodsOwed(h, TWENTY_FOUR, twentyFourTotal)],
+  ] as const;
+  return new Map(owed.filter(([, foods]) => foods > 0));
 }
 
 // The 24s's foods by 33: after Nuff's, all of them. Spaced foods poison longer, so after a 1 food first call the 2x code's
