@@ -1,5 +1,6 @@
 import { chebyshev, healerScript, sameTile, tile, waveTick, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
+  finishHealers,
   eachTick,
   followsMe,
   lastHealerDeath,
@@ -76,7 +77,8 @@ const EASY_FIRST_CALL: readonly CodeStep[] = [
   // the 18s's rp clicked at 23.4 lands at 24.0, the first tick it still brings a 48.0, which leaves time to block the
   // 24s (user)
   { healer: 3, foods: 1, from: 23.4, until: 24.0, reach: REACH, toHold: true },
-  { healer: 4, foods: 3, from: 24.0, until: TO_THIRTY, hold: true, meet: true },
+  // a 12s short of its 7 foods by now lives past the 30.0 check, which holds the 30s back until the cape ends
+  { healer: 4, foods: 3, from: 24.0, until: TO_THIRTY, hold: true, meet: true, alsoFeeds: { healer: 2, reach: 3 } },
   { owed: true, from: 24.0, until: TO_THIRTY, toHold: true },
   { healer: 5, foods: 7, from: 30.0, until: CAPE_END, hold: true, meet: true },
   { owed: true, from: 30.0, until: CAPE_END, reach: Infinity, extra: true },
@@ -188,5 +190,7 @@ export default healerScript({
     yield* eachTick(count, fortyFive ? playFortyFive(h, play) : playFortyEight(h, play));
     // a healer left standing between a runner and the trap food holds it off the food
     yield* waitOffRunnerPaths(h, () => h.game.runnersLeft === 0);
+    // e.g. a 30s held past the cape's end by the spawn cap
+    yield* finishHealers(h);
   },
 });

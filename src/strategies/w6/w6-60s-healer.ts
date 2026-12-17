@@ -14,7 +14,7 @@ import {
   eachTick,
   feedUpTo,
   foodsEaten,
-  killLeftovers,
+  finishHealers,
   landAtOrAfter,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
@@ -318,7 +318,7 @@ function* playWave(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptStep
   callRp(h, code);
   yield* returnWithSecondCall(h, tracker, code);
   yield* killLastHealers(h, tracker, code);
-  yield* killLeftovers(h);
+  yield* finishHealers(h);
 }
 
 /**

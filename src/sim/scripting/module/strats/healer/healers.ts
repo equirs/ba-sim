@@ -331,17 +331,6 @@ function anyReaimBlocksRunner(h: HealerApi, healerId: number, guard: RunnerGuard
   return tiles.some((reaim) => wouldBlockRunner(h, [h.clicks.walk(reaim)], guard));
 }
 
-/** Feeds whoever is left, while the player holds the heard food. */
-export function* killLeftovers(h: HealerApi): ScriptSteps {
-  for (;;) {
-    const [healer] = h.game.healers.filter((candidate) => !candidate.dying);
-    if (healer === undefined || h.me.count(yield* h.hearCall()) === 0) {
-      return;
-    }
-    yield* feedUpTo(h, healer.id, 1);
-  }
-}
-
 /** Destroys all food but the heard kind, which frees slots for a restock. */
 export function* destroyOtherFood(h: HealerApi): ScriptSteps {
   const heard = yield* h.hearCall();

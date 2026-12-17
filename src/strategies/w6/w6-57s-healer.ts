@@ -15,7 +15,7 @@ import {
   distanceTo,
   foodsEaten,
   hasDied,
-  killLeftovers,
+  finishHealers,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
   soonest,
@@ -297,6 +297,6 @@ export default healerScript({
       yield* h.walkTo(BLOCK_THE_42S);
     }
     yield* spamLastHealers(h);
-    yield* killLeftovers(h);
+    yield* finishHealers(h);
   },
 });

@@ -1,4 +1,4 @@
-import type { DefenderApi, RunnerView, ScriptSteps, Tile } from "../../core/api";
+import type { DefenderApi, Food, ItemView, RunnerView, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { EAST_LOGS, EAST_OF_TRAP, NORTH_OF_TRAP, RUNNER_SPAWN } from "../../tiles";
 
@@ -10,8 +10,11 @@ const LOGS_TICKS = 30;
 const SNIFF = 4;
 // how far from a stray runner the lure food goes, inside the sniff distance even after a step away
 const LURE_STEP = 3;
-// a runner searches for food once a 10-tick cycle, so the lure gets two
+// a runner hunts on 2 of every 10 ticks, so the lure gets a few hunts
 const LURE_TICKS = 20;
+// food this close to the trap food can draw runners off it, since they take the first food in zone order
+const CLEAR_RADIUS = 5;
+const FOODS: readonly Food[] = ["tofu", "crackers", "worms"];
 
 /** Takes logs from the tile, waiting for them to land, since another click on that tick would cancel them. */
 export function* grabLogs(d: DefenderApi, at: Tile): ScriptSteps {
@@ -54,12 +57,36 @@ export function* killLeftoverRunners(d: DefenderApi, logs: Tile = EAST_LOGS): Sc
       yield* sameTile(d.me.position, lastStray) ? d.wait() : d.walkTo(lastStray);
       lastStray = RUNNER_SPAWN;
     } else {
+      yield* clearOtherFood(d);
       yield* d.walkTo(NORTH_OF_TRAP);
       // stepping off lets the runners reach the food
       yield* d.send(...d.clicks.drop(yield* d.hearCall()), d.clicks.walk(EAST_OF_TRAP));
       yield* waitForTheTrap(d);
     }
   }
+}
+
+// Takes the food near the trap that isn't the call, e.g. a lure's bad food, which sends a runner that eats it away
+function* clearOtherFood(d: DefenderApi): ScriptSteps {
+  const call = yield* d.hearCall();
+  for (let food = otherFood(d, call); food !== undefined; food = otherFood(d, call)) {
+    const tick = d.game.tick;
+    yield* d.take(food.tile, food.kind);
+    if (d.game.tick === tick || d.game.groundAt(food.tile).some(({ kind }) => kind === food.kind)) {
+      // can't reach it
+      return;
+    }
+  }
+}
+
+function otherFood(d: DefenderApi, call: Food): ItemView | undefined {
+  const near: ItemView[] = [];
+  for (let dx = -CLEAR_RADIUS; dx <= CLEAR_RADIUS; dx++) {
+    for (let dy = -CLEAR_RADIUS; dy <= CLEAR_RADIUS; dy++) {
+      near.push(...d.game.groundAt(tile(NORTH_OF_TRAP.x + dx, NORTH_OF_TRAP.y + dy)));
+    }
+  }
+  return near.find(({ kind }) => kind !== call && (FOODS as readonly string[]).includes(kind));
 }
 
 // waits for the trap food to kill, unless a runner strayed out of its reach with none dying

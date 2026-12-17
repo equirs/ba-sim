@@ -5,7 +5,7 @@ import {
   feedRegFirstCall,
   feedRegSecondCall,
   feedWithOneClick,
-  killLeftovers,
+  finishHealers,
   poisonEstimate,
   poisonTracker,
   restockRegLastCall,
@@ -140,5 +140,5 @@ function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   const secondCall = yield* feedRegSecondCall(h, REG_CODE, tracker);
   yield* restockRegLastCall(h, secondCall, REG_CODE);
   yield* feedThirdCall(h);
-  yield* killLeftovers(h);
+  yield* finishHealers(h);
 }

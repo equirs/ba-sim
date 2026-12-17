@@ -34,6 +34,7 @@ export * from "./strats/healer/one-x-healer";
 export * from "./strats/healer/first-stock";
 export * from "./strats/defender/east-trap";
 export * from "./strats/healer/runner-heals";
+export * from "./strats/healer/finish-healers";
 export * from "./strats/cannon/stray-runner";
 export * from "./strats/healer/healer-search";
 export * from "./strats/penance/runner-moves";

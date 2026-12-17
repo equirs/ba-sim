@@ -33,6 +33,11 @@ export type CodeStep = (
       readonly waitFirst?: true;
       /** Whether a following player chases a fresh healer that walks off the hold after a teammate, since it won't come back. */
       readonly chaseLured?: true;
+      /**
+       * An older healer the hold also feeds its owed food within reach once the step's healer is fed, e.g. one whose
+       * death frees the cap for the next spawn.
+       */
+      readonly alsoFeeds?: { readonly healer: number; readonly reach: number };
     }
   | { readonly owed: true }
 ) & {
@@ -108,8 +113,18 @@ function* playStep(h: HealerApi, play: CodePlay, step: CodeStep): ScriptSteps {
     play.foods.set(step.healer, (play.foods.get(step.healer) ?? 0) + step.foods);
     if (step.hold === true) {
       const [follow, alone, meet] = [step.follow === true, step.alone === true, step.meet === true];
-      const [waitFirst, chaseLured] = [step.waitFirst === true, step.chaseLured === true];
-      const hold = { id: step.healer, until, reach: step.reach ?? 1, follow, alone, meet, waitFirst, chaseLured };
+      const [waitFirst, chaseLured, alsoFeeds] = [step.waitFirst === true, step.chaseLured === true, step.alsoFeeds];
+      const hold = {
+        id: step.healer,
+        until,
+        reach: step.reach ?? 1,
+        follow,
+        alone,
+        meet,
+        waitFirst,
+        chaseLured,
+        ...(alsoFeeds === undefined ? {} : { alsoFeeds }),
+      };
       yield* feedFrom(h, play, hold);
     } else {
       yield* untilSeen(h, play, step.healer, until);
@@ -264,6 +279,7 @@ interface Hold {
   readonly meet: boolean;
   readonly waitFirst: boolean;
   readonly chaseLured: boolean;
+  readonly alsoFeeds?: { readonly healer: number; readonly reach: number };
 }
 
 // Feeds an owed healer within reach, or the step's healer where it stands still, or holds the tile while it comes. One
@@ -336,12 +352,13 @@ function* feedFrom(h: HealerApi, play: CodePlay, hold: Hold): ScriptSteps {
 // its next step comes beside the player, so the click doesn't pull them off a pinning tile (user), and others only
 // standing north, south, east or west of the player, since a step away can cost the fresh spawn's poison timer. Once
 // it's fed, older owed healers within reach go first, e.g. a 48s's last foods before the 54s's (user).
-function nearOwed(h: HealerApi, play: CodePlay, { id: first, reach, alone }: Hold): number | undefined {
+function nearOwed(h: HealerApi, play: CodePlay, { id: first, reach, alone, alsoFeeds }: Hold): number | undefined {
   const fresh = !h.game.healers.some(({ id, foodsEaten }) => id === first && foodsEaten > 0);
   const beside = (at: Tile) => manhattan(at, h.me.position) <= 1;
   const within = ({ id, position, nextPosition }: HealerView) => {
     if (!fresh) {
-      return chebyshev(position, h.me.position) <= reach;
+      const most = id === alsoFeeds?.healer ? Math.max(reach, alsoFeeds.reach) : reach;
+      return chebyshev(position, h.me.position) <= most;
     }
     return id === first
       ? beside(nextPosition) || beside(position)
