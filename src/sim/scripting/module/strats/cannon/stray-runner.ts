@@ -1,4 +1,5 @@
 import type { EggAim, PlayerApi, RunnerView, ScriptSteps, Tile } from "../../core/api";
+import { launcherDistance } from "./launcher-distance";
 import { chebyshev, sameTile } from "../../core/tile";
 import { EAST_LAUNCHER, NORTH_OF_TRAP } from "../../tiles";
 import { lastHealerOut } from "../w9-blue/bad-blue";
@@ -28,7 +29,7 @@ export function strayRunner(p: PlayerApi): RunnerView | undefined {
 // Whether a shot now hits the runner, the nearest to the launcher, with no healer near it that could retarget it and
 // heal it between the team's shots, and the reds flying at it short of a kill. Lured healers stay lured (user).
 function shotWindow(p: PlayerApi, runner: RunnerView): boolean {
-  const distance = ({ position }: RunnerView) => Math.hypot(position.x - EAST_LAUNCHER.x, position.y - EAST_LAUNCHER.y);
+  const distance = ({ position }: RunnerView) => launcherDistance(position, EAST_LAUNCHER);
   const nearest = p.game.runners.filter(({ dying }) => !dying).sort((a, b) => distance(a) - distance(b))[0];
   const healer = p.game.healers.some(
     ({ dying, target, position }) =>

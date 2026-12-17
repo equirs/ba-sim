@@ -1,10 +1,22 @@
-import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps, type StallName } from "ba-sim";
+import {
+  chebyshev,
+  sameTile,
+  teammateScript,
+  tile,
+  waveTick,
+  type PlayerApi,
+  type ScriptSteps,
+  type StallName,
+} from "ba-sim";
 import {
   darkBowWhileWaiting,
+  eachTick,
   feedEstimate,
+  FortyEightLure,
   fightWest,
   guaranteedInterface,
   inSpawnSightBefore,
+  launcherDistance,
   holdWaveEndCheck,
   poisonEstimate,
   type PoisonEstimate,
@@ -20,8 +32,15 @@ import { WEST_LAUNCHER } from "ba-sim/tiles";
 const FIGHTER_WAIT = tile(16, 44);
 // in sight of the healer spawn, so the 48s can target the main
 const LURE_THE_48S = tile(24, 36);
-// on the west cannon's ramp, where healers that follow the main can't reach a tile beside them to spray them
-const AT_THE_CANNON = tile(21, 31);
+// on the west cannon's ramp, where a 48s that follows the main stops in the pocket on (23, 31) (user)
+const ON_THE_RAMP = tile(21, 31);
+// In the 60s's sight beside the cannon. Once it follows the main, a run onto the cannon pins it diagonally on (24, 34),
+// the nearest tile to the launcher, for direct red eggs (user).
+const LURE_THE_60S = tile(25, 32);
+const PIN_THE_60S = tile(23, 33);
+const MOST_LURE_TICKS = 6;
+// the earliest Reg 10 ends, so the main calls 75.0-78.0 for a realistic end (user)
+const EARLIEST_END = 75.0;
 // the 6s fighter, which the main clicks to tag at 9.0 so it doesn't wander off to a teammate (user)
 const SIX_FIGHTER = { kind: "fighter", spawn: 6.0, at: 9.0 } as const;
 const SECOND_CALL = 30.0;
@@ -31,9 +50,9 @@ const LEAVE_THE_FIGHTERS = 45.0;
 const FORTY_EIGHT_SECOND = 6;
 const SIXTY_SECOND = 7;
 const LEAVE_THE_LURE_TICKS = 9;
-// the latest the main leaves the lure tile and still reaches the ramp, out of the spawn's sight, by 60.0. The walk
-// goes around the cannon and takes about 7 ticks
-const OUT_OF_SIGHT_BY_SIXTY = 55.2;
+// the latest the main leaves the lure tile and parks a following 48s on (23, 31) before the 60s's lure. The walk goes
+// around the cannon and takes about 7 ticks
+const PARK_THE_48S_BY = 55.2;
 const SPAWN_INTERVAL = 10;
 type Stall = readonly [ticks: number, name: StallName];
 
@@ -74,19 +93,58 @@ interface Estimate extends PoisonEstimate {
   readonly cannonDistance: number;
 }
 
-// the living healers' health bars, as last seen for those out of view
+// the living healers' health bars
 function estimates(m: PlayerApi): Estimate[] {
-  const seen = (id: number) => m.game.healer(id) ?? m.game.lastSeenHealer(id)?.healer;
-  const out = m.game.healersOut;
-  return Array.from({ length: out }, (_, i) => seen(i + 1))
-    .filter((healer) => healer !== undefined && !healer.dying)
-    .map((healer) => ({ ...poisonEstimate(healer!), cannonDistance: chebyshev(healer!.position, WEST_LAUNCHER) }));
+  return Array.from({ length: m.game.healersOut }, (_, i) => estimate(m, i + 1)).filter(
+    (healer): healer is Estimate => healer !== undefined && healer.hitpoints > 0,
+  );
+}
+
+// the healer's health bar, with the poison played out since the main last saw it, e.g. an 18s dying out of view
+function estimate(m: PlayerApi, id: number): Estimate | undefined {
+  const inView = m.game.healer(id);
+  const seen = inView === undefined ? m.game.lastSeenHealer(id) : { healer: inView, seenOn: m.game.tick };
+  if (seen === undefined || seen.healer.dying) {
+    return undefined;
+  }
+  const healer = {
+    ...poisonEstimate(seen.healer),
+    cannonDistance: launcherDistance(seen.healer.position, WEST_LAUNCHER),
+  };
+  for (let tick = seen.seenOn + 1; tick <= m.game.tick; tick++) {
+    poisonHit(healer, tick);
+  }
+  return healer;
+}
+
+// whether the healer in view targets the main
+function luredOnMe(m: PlayerApi, id: number): boolean {
+  const healer = m.game.healer(id);
+  return healer?.target?.kind === "player" && sameTile(healer.target.position, m.me.position);
+}
+
+// Lures the 60s beside the cannon, then pins it diagonally on (24, 34). A 48s on the main stays in the pocket only
+// while the main stays on the ramp, so the defender takes the 60s then (user). The 48s can come late, e.g. after a spray.
+function* lureTheSixty(m: PlayerApi, lure: FortyEightLure): ScriptSteps {
+  if (!lure.onMe) {
+    yield* m.send(m.clicks.walk(LURE_THE_60S));
+    yield* m.waitUntil(() => m.game.healersOut >= SIXTY_SECOND || lure.onMe, Infinity);
+  }
+  if (lure.onMe) {
+    yield* m.walkTo(ON_THE_RAMP);
+    return;
+  }
+  const lured = yield* m.waitUntil(() => luredOnMe(m, SIXTY_SECOND), MOST_LURE_TICKS);
+  if (!lured) {
+    m.note("the 60s didn't follow");
+  }
+  yield* m.walkTo(PIN_THE_60S);
 }
 
 // the tick the healer player starts feeding at the cannon, running 2 tiles a tick
 function firstFoodTick(m: PlayerApi): number {
   const healer = m.game.players("healer")[0]?.position;
-  const distance = healer === undefined ? 0 : chebyshev(healer, AT_THE_CANNON);
+  const distance = healer === undefined ? 0 : chebyshev(healer, m.me.position);
   return m.game.tick + Math.ceil(distance / 2) + FIRST_FOOD_TICKS;
 }
 
@@ -145,7 +203,7 @@ function chooseStall(m: PlayerApi, lastSpawn: number): { readonly stall: Stall; 
   const start = m.game.tick + 1;
   const end = ([ticks]: Stall) => {
     const pushed = checkFrom(lastSpawn, start) < start + ticks;
-    return Math.max(pushed ? start + ticks : 0, lastDeath(m, start, ticks));
+    return Math.max(pushed ? start + ticks : 0, lastDeath(m, start, ticks), waveTick(EARLIEST_END));
   };
   const best = (stalls: readonly Stall[]) => [...stalls].sort((a, b) => end(a) - end(b) || b[0] - a[0])[0];
   const cape = best(capes(m));
@@ -185,8 +243,9 @@ function fightersDone(m: PlayerApi): boolean {
 }
 
 /**
- * Kills fighters from out of the healers' sight, starting on the walk to its spot, then lures the 48s at its spawn and brings it to the west cannon. Once
- * the last healer is out and the call changes, it picks a stall that dupes red eggs until about when the healers die.
+ * Kills fighters from out of the healers' sight, then lures the 48s at its spawn. With the 48s, it keeps it in the
+ * pocket on (23, 31) from the cannon's ramp. Without it, it lures the 60s beside the cannon and pins it on (24, 34) for
+ * direct reds. Once the call changes, it picks a stall that dupes red eggs until about when the healers die.
  */
 export default teammateScript({
   id: "w10-reg-main",
@@ -213,15 +272,10 @@ export default teammateScript({
     if (!m.game.healerSpawnCanSee(m.me.position)) {
       m.note("unseen by the 48s at its spawn");
     }
-    // a late 48s mustn't keep the main in the 60s's sight, so the defender is the only one it can follow
-    yield* darkBowWhileWaiting(
-      m,
-      () => m.game.tick >= fortyEight + LEAVE_THE_LURE_TICKS || m.time >= OUT_OF_SIGHT_BY_SIXTY,
-    );
-    // a stall freezes the main, so it only starts on the ramp
-    yield* m.walkTo(AT_THE_CANNON);
-    yield* m.waitUntilTime(60.0);
-    yield* waitForHealerOut(m, SIXTY_SECOND);
+    const lure = new FortyEightLure(m);
+    const leave = () => m.game.tick >= fortyEight + LEAVE_THE_LURE_TICKS || m.time >= PARK_THE_48S_BY;
+    yield* eachTick(() => lure.watch(), darkBowWhileWaiting(m, leave));
+    yield* eachTick(() => lure.watch(), lureTheSixty(m, lure));
     // a stall over the call change would hold the healer player's last call
     yield* m.waitUntilTime(60.6);
     yield* forceWaveEnd(m);

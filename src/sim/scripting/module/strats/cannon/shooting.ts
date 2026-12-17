@@ -2,6 +2,7 @@ import type { EggAim, EggColor, HealerView, PlayerApi, ScriptSteps, Tile } from 
 import { chebyshev, sameTile } from "../../core/tile";
 import { outlivesPoison } from "../penance/poison";
 import { WEST_CANNON } from "../../tiles";
+import { launcherDistance } from "./launcher-distance";
 import { runnerShotsEach, runnerShotTime, runnerTarget, strayId } from "./runner-shot";
 import { TICK } from "../../core/time";
 
@@ -18,7 +19,7 @@ export function loadedEgg({ game }: PlayerApi): EggColor | null {
 
 /** Returns the living healer a red fired from the launcher now hits: the nearest to it. */
 export function healerInLine({ game }: PlayerApi, launcher: Tile): HealerView | undefined {
-  const distance = ({ position }: HealerView) => Math.hypot(position.x - launcher.x, position.y - launcher.y);
+  const distance = ({ position }: HealerView) => launcherDistance(position, launcher);
   return game.healers.filter(({ dying }) => !dying).sort((a, b) => distance(a) - distance(b))[0];
 }
 

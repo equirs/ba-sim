@@ -1,14 +1,17 @@
 import { chebyshev, healerScript, sameTile, tile, type HealerApi, type HealerView, type ScriptSteps } from "ba-sim";
 import {
+  besideMe,
   deathTick,
   eachTick,
   feedRegFirstCall,
   feedRegSecondCall,
   feedWithOneClick,
   finishHealers,
+  launcherDistance,
   poisonEstimate,
   poisonTracker,
   restockRegLastCall,
+  fortyEightOnMain,
   stockFirstCall,
   type PoisonTracker,
   type RegCode,
@@ -16,9 +19,10 @@ import {
 import { HEALER_DISPENSER, WEST_LAUNCHER } from "ba-sim/tiles";
 
 const BY_THE_TRAP = tile(44, 38);
-const NORTH_OF_THE_CANNON = tile(22, 28);
-// beside the 48s's spot on (23, 31) by the main on the ramp, off its way in from the east
-const BY_THE_CANNON = tile(24, 30);
+// beside the pocket on (23, 31), off the followers' way in from the east (user)
+const BY_THE_CANNON = tile(24, 31);
+// beside the 60s the main pins on (24, 34), where the healer player meets it and the defender's followers come in (user)
+const BY_THE_PINNED_60S = tile(24, 33);
 const REG_CODE: RegCode = {
   nearSpawn: tile(39, 46),
   // beside the healer spawn, for the 42s's and 48s's first foods
@@ -42,7 +46,7 @@ function reserveShort(h: HealerApi): boolean {
   });
 }
 
-// the red eggs the shooters dupe during the stall, as damage a tick on the healer nearest the cannon
+// the red eggs the shooters fire, as damage a tick on the healer nearest the cannon, e.g. the 60s pinned on (24, 34)
 const EGG_DAMAGE_PER_TICK = 1.5;
 
 // how close a healer must be to feed it without chasing
@@ -51,17 +55,17 @@ const BY_THE_LAUNCHER = 5;
 // 78.0, the wave end the strat aims for
 const WAVE_END_GOAL = 130;
 
-// Returns when poison, and eggs during the stall on the healer nearest the cannon, kill each healer, from health bars.
+// Returns when poison, and eggs on the healer nearest the cannon until the stall or the goal ends, kill each healer, from
+// health bars.
 function deathTicks(h: HealerApi, living: readonly HealerView[]): Map<HealerView, number> {
-  const [nearest] = [...living].sort(
-    (a, b) => chebyshev(a.position, WEST_LAUNCHER) - chebyshev(b.position, WEST_LAUNCHER),
-  );
-  const stallEnd = h.game.stallEndsOn ?? 0;
+  const distance = ({ position }: HealerView) => launcherDistance(position, WEST_LAUNCHER);
+  const [nearest] = [...living].sort((a, b) => distance(a) - distance(b));
+  const eggsUntil = Math.max(h.game.stallEndsOn ?? 0, WAVE_END_GOAL);
   return new Map(
     living.map((healer) => [
       healer,
       deathTick(poisonEstimate(healer), h.game.tick, (tick) =>
-        healer === nearest && tick < stallEnd ? EGG_DAMAGE_PER_TICK : 0,
+        healer === nearest && tick < eggsUntil ? EGG_DAMAGE_PER_TICK : 0,
       ),
     ]),
   );
@@ -92,8 +96,8 @@ function aboutToSpray(h: HealerApi, living: readonly HealerView[], deaths: Reado
  * and eggs kill last, if it is in reach or isn't coming to the cannon, else whoever in reach dies last. With none in
  * reach, the healer player goes after the one that dies last, rather than wait for it.
  */
-function nextToFeed(h: HealerApi): HealerView | undefined {
-  const living = h.game.healers.filter(({ dying }) => !dying);
+function nextToFeed(h: HealerApi, feedable: (healer: HealerView) => boolean): HealerView | undefined {
+  const living = h.game.healers.filter((healer) => !healer.dying && feedable(healer));
   const deaths = deathTicks(h, living);
   const sprayer = aboutToSpray(h, living, deaths);
   if (sprayer !== undefined) {
@@ -111,18 +115,30 @@ function nextToFeed(h: HealerApi): HealerView | undefined {
   return lastFirst(living.filter(inReach))[0] ?? last;
 }
 
+// Whether a healer beside the player, or one still walking to the cannon, is worth staying put for. One that stopped
+// elsewhere, e.g. on the player's own tile, needs a step.
+function holdsTheTile(h: HealerApi): boolean {
+  const walking = (healer: HealerView) => !sameTile(healer.position, healer.nextPosition);
+  return h.game.healers.some(
+    (healer) => !healer.dying && (besideMe(h, healer) || (comingToTheCannon(healer) && walking(healer))),
+  );
+}
+
 /**
  * The last call, 0/1 - 3 - 7 when every healer reaches the cannon. Each food goes to the healer that would die last, so
  * a healer that wanders off from the cannon's eggs gets more, and a 42s that poison finishes in time gets none.
  */
 function* feedThirdCall(h: HealerApi): ScriptSteps {
-  yield* h.send(h.clicks.walk(NORTH_OF_THE_CANNON));
-  yield* h.walkTo(BY_THE_CANNON);
+  // the main's "48 me" leaves the 60s to the defender, else the main pins it (user)
+  const pinned = !fortyEightOnMain(h);
+  yield* h.walkTo(pinned ? BY_THE_PINNED_60S : BY_THE_CANNON);
   yield* h.waitUntilTime(60.6);
   const outOfFood = () => h.heard !== null && h.me.count(h.heard) === 0;
   const done = () => outOfFood() || h.game.healers.every(({ dying }) => dying);
   while (!done()) {
-    const target = nextToFeed(h);
+    // on (24, 34)'s pin, the healer player feeds only from its tile, which the followers walk up to (user)
+    const holding = pinned && sameTile(h.me.position, BY_THE_PINNED_60S) && holdsTheTile(h);
+    const target = nextToFeed(h, (healer) => !holding || besideMe(h, healer));
     yield* target === undefined ? h.wait() : feedWithOneClick(h, target.id, 1);
   }
 }

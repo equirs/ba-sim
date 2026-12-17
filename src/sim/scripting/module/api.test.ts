@@ -73,7 +73,9 @@ function moduleFile(path: string) {
 // returns the names the module file exports, following its re-exports
 function exportsOf(path: string): string[] {
   const { source, compiled } = moduleFile(path);
-  const own = [...source.matchAll(/^export (?:const|function\*?|interface|type) (\w+)/gm)].map((match) => match[1]!);
+  const own = [...source.matchAll(/^export (?:class|const|function\*?|interface|type) (\w+)/gm)].map(
+    (match) => match[1]!,
+  );
   const others = [...source.matchAll(/^export \* from "([^"]+)"/gm)].map((match) => compiled.requires[match[1]!]!);
   return [...own, ...others.flatMap(exportsOf)];
 }

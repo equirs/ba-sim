@@ -249,8 +249,8 @@ function firstByGroup(p: PlayerApi, spam: Spam, healers: readonly HealerView[]):
   return [...(spam.stayPut && beside.length > 0 ? beside : healers)].sort(byGroup)[0] ?? null;
 }
 
-// whether the healer stands still beside the player, north, south, east or west, where a feed needs no step
-function besideMe(p: PlayerApi, { position, nextPosition }: HealerView): boolean {
+/** Returns whether the healer stands still beside the player, north, south, east or west, where a feed needs no step. */
+export function besideMe(p: PlayerApi, { position, nextPosition }: HealerView): boolean {
   const { x, y } = p.me.position;
   return sameTile(position, nextPosition) && Math.abs(position.x - x) + Math.abs(position.y - y) === 1;
 }

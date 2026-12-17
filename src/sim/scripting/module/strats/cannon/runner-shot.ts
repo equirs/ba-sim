@@ -1,4 +1,5 @@
 import type { PlayerApi, RunnerView, Tile } from "../../core/api";
+import { launcherDistance } from "./launcher-distance";
 import { chebyshev } from "../../core/tile";
 import { TICK } from "../../core/time";
 import { chatCalls } from "../calls/chat-calls";
@@ -25,7 +26,7 @@ export function runnerShotCalled(p: PlayerApi): boolean {
 
 /** Returns the runner a shot from the launcher hits: the nearest living one in reach, by actual distance. */
 export function runnerTarget(p: PlayerApi, launcher: Tile): RunnerView | null {
-  const reach = ({ position }: RunnerView) => Math.hypot(position.x - launcher.x, position.y - launcher.y);
+  const reach = ({ position }: RunnerView) => launcherDistance(position, launcher);
   const targets = p.game.runners.filter(
     (runner) => !runner.dying && !runner.stunned && chebyshev(runner.position, launcher) <= CANNON_RANGE,
   );

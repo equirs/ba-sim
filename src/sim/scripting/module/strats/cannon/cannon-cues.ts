@@ -1,4 +1,5 @@
 import type { HealerView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import { launcherDistance } from "./launcher-distance";
 import { chebyshev } from "../../core/tile";
 import { penanceStep } from "../moving/moving";
 import { clickLandsInStall, fireWhenReady } from "./shooting";
@@ -32,7 +33,7 @@ export function nearsEastCannonWall(p: PlayerApi, id: number): boolean {
  * zones and ids, which this doesn't follow.
  */
 export function launcherTarget(p: PlayerApi, launcher: Tile): HealerView | undefined {
-  const distance = ({ position }: HealerView) => Math.hypot(position.x - launcher.x, position.y - launcher.y);
+  const distance = ({ position }: HealerView) => launcherDistance(position, launcher);
   const inRange = ({ position }: HealerView) => chebyshev(position, launcher) <= CANNON_RANGE;
   return p.game.healers
     .filter((healer) => !healer.dying && inRange(healer))
