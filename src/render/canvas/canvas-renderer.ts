@@ -16,6 +16,7 @@ import { hopperEggLabels, tileLabels } from "../motion/count-labels";
 import { ROLE_COLORS, teammateTiles } from "../tile-indicators";
 import { drawnGroundItems } from "../motion/ground-stacks";
 import { paintHighlights } from "./highlight-painter";
+import { paintMarkedShapes } from "./marked-shape-painter";
 import { actorAlong, positionAlong } from "../motion/interpolate";
 import { paintMap } from "../map-painter";
 import { showsChunkLines } from "../chunk-lines";
@@ -98,6 +99,7 @@ export class CanvasRenderer implements GameView {
     if (options.showHopperEggs) {
       hopperEggLabels(game, player).forEach((label) => paintCountLabel(ctx, camera, label));
     }
+    paintMarkedShapes(ctx, camera, frame.objectMarkers);
     paintHighlights(ctx, camera, game, frame.highlights);
     if (options.highlightHoveredTile && hoveredTile !== null) {
       this.outlineTile(hoveredTile, PALETTE.hover);

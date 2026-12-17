@@ -1,3 +1,5 @@
+import type { Rgba } from "../render/view";
+
 const ARGB = /^[0-9a-fA-F]{8}$/;
 
 /** Returns whether the text is a color in RuneLite's "#AARRGGBB". */
@@ -23,10 +25,16 @@ export function alphaOf(argb: string): number {
 
 /** Converts RuneLite's "#AARRGGBB" to a CSS color. */
 export function cssColor(argb: string): string {
-  if (!isArgb(argb)) {
-    return "#ffff00";
-  }
+  return isArgb(argb) ? rgbaCss(rgbaOf(argb)) : "#ffff00";
+}
+
+export function rgbaCss({ r, g, b, a }: Rgba): string {
+  return `rgba(${r}, ${g}, ${b}, ${a / 255})`;
+}
+
+/** Returns RuneLite's "#AARRGGBB" as channels. */
+export function rgbaOf(argb: string): Rgba {
   const hex = opaqueColor(argb).slice(1);
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-  return `rgba(${r}, ${g}, ${b}, ${alphaOf(argb) / 255})`;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+  return { r, g, b, a: alphaOf(argb) };
 }

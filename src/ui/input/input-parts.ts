@@ -1,6 +1,7 @@
 import type { ClientGui } from "../../gui/client-gui";
 import type { LosMarker } from "../../markers/los-marker";
 import type { InventoryTagsPlugin } from "../plugins/inventory-tags-plugin";
+import type { ObjectMarkersPlugin } from "../plugins/object-markers-plugin";
 import type { TileMarkers } from "../../markers/tile-markers";
 import type { HealerInfoOptions } from "../../render/healer-info";
 import type { DisplayOptions } from "../../render/view";
@@ -31,6 +32,7 @@ export interface ViewInputParts {
     >;
   readonly selection: ItemSelection;
   readonly inventoryTags: InventoryTagsPlugin;
+  readonly objectMarkers: ObjectMarkersPlugin;
   /** The client's interface, once loaded. */
   readonly gui: ClientGui;
 }

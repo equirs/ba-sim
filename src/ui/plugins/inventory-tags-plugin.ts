@@ -1,19 +1,18 @@
 import type { InventoryTagsView } from "../../gui/overlays/inventory-tags";
 import { required } from "../dom";
-import type { InventoryTags } from "./inventory-tags";
+import { InventoryTags } from "./inventory-tags";
 
 /** The Inventory Tags plugin's settings, read as they stand each frame, and its tags. */
 export class InventoryTagsPlugin {
+  readonly tags: InventoryTags;
   private readonly enabled: HTMLInputElement;
   private readonly outline: HTMLInputElement;
   private readonly underline: HTMLInputElement;
   private readonly fill: HTMLInputElement;
   private readonly fillOpacity: HTMLInputElement;
 
-  constructor(
-    root: HTMLElement,
-    readonly tags: InventoryTags,
-  ) {
+  constructor(root: HTMLElement, storage: Storage | null) {
+    this.tags = new InventoryTags(storage);
     const field = (setting: string) => required<HTMLInputElement>(root, `[data-setting=${setting}]`);
     this.enabled = field("plugin-inventory-tags");
     this.outline = field("inventory-tags-outline");

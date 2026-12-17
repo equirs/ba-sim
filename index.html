@@ -640,6 +640,41 @@
           </fieldset>
         </details>
         <details class="plugin">
+          <summary>Object Markers<input type="checkbox" role="switch" class="plugin__switch"
+              data-setting="plugin-object-markers" aria-label="Enable Object Markers" /></summary>
+          <fieldset class="plugin__settings">
+            <span class="panel__note">Shift right-click an object to mark it.</span>
+            <label class="panel__check"><input type="checkbox" data-setting="object-markers-hull" checked /> Highlight
+              hull</label>
+            <label class="panel__check"><input type="checkbox" data-setting="object-markers-outline" /> Highlight
+              outline</label>
+            <label class="panel__check"><input type="checkbox" data-setting="object-markers-clickbox" /> Highlight
+              clickbox</label>
+            <label class="panel__check"><input type="checkbox" data-setting="object-markers-tile" /> Highlight
+              tile</label>
+            <label class="panel__row"><span class="panel__label">Marker color</span>
+              <input type="color" data-setting="object-markers-color" value="#ffff00" /></label>
+            <label class="panel__row"><span class="panel__label">Marker opacity</span>
+              <input type="range" min="0" max="255" data-setting="object-markers-alpha" value="255" /></label>
+            <label class="panel__check"><input type="checkbox" data-setting="object-markers-fill" /> Fill color</label>
+            <label class="panel__row"><span class="panel__label">Fill color</span>
+              <input type="color" data-setting="object-markers-fill-color" value="#000000" /></label>
+            <label class="panel__row"><span class="panel__label">Fill opacity</span>
+              <input type="range" min="0" max="255" data-setting="object-markers-fill-alpha" value="50" /></label>
+            <label class="panel__row"><span class="panel__label">Border width</span>
+              <input type="number" data-setting="object-markers-border-width" value="2" min="0" step="0.5" /></label>
+            <label class="panel__row"><span class="panel__label">Outline feather</span>
+              <select data-setting="object-markers-feather">
+                <option selected>0</option>
+                <option>1</option>
+                <option>2</option>
+                <option>3</option>
+                <option>4</option>
+              </select>
+            </label>
+          </fieldset>
+        </details>
+        <details class="plugin">
           <summary>Opponent Information<input type="checkbox" role="switch" class="plugin__switch"
               data-setting="plugin-opponent-info" aria-label="Enable Opponent Information" checked /></summary>
           <fieldset class="plugin__settings">

@@ -186,6 +186,25 @@ export interface ModelHighlight {
   readonly feather: number;
 }
 
+/** A marked object's hull, clickbox or footprint, as RuneLite's Object Markers draws it. */
+export interface MarkedShape {
+  readonly target: UseOn;
+  readonly style: "hull" | "clickbox" | "tile";
+  /** The tiles the object stands on, which the tile style outlines. */
+  readonly footprint: Footprint;
+  readonly border: Rgba;
+  readonly fill: Rgba;
+  /** The border's width in pixels. */
+  readonly width: number;
+}
+
+export interface Footprint {
+  /** The south-west tile. */
+  readonly tile: Tile;
+  readonly width: number;
+  readonly height: number;
+}
+
 /** The camera turn the held keys ask for, from -1 to 1 on each axis. */
 export interface CameraTurn {
   /** Positive turns clockwise, looking down. */
@@ -213,6 +232,8 @@ export interface Frame {
   readonly sightLines: SightLines | null;
   /** The outlines to draw, in order. */
   readonly highlights: readonly ModelHighlight[];
+  /** The shapes of marked objects to draw over the scene, in order. */
+  readonly objectMarkers: readonly MarkedShape[];
   readonly cameraTurn: CameraTurn;
 }
 

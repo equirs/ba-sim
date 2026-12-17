@@ -60,6 +60,13 @@ body {
   cursor: crosshair;
 }
 
+/* the 3D view's marked object shapes, over the scene */
+.view__shapes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 .view canvas[hidden] {
   display: none;
 }

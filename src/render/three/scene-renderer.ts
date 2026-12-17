@@ -31,11 +31,12 @@ import type { ObjectNames, ObjectSizes, SceneDump } from "./models/client-dump";
 import { hopperEggLabels, tileLabels } from "../motion/count-labels";
 import { showsChunkLines } from "../chunk-lines";
 import { clickTargetOf } from "../click-targets";
-import { type Clickable, inClickbox, toCanvas } from "./clickbox";
+import { type Clickable, inClickbox, toCanvas, uniqueTargets } from "./clickbox";
 import { tileOf } from "./coordinates";
 import { GroundItemsView } from "./effects/ground-items";
 import { sceneClickables } from "./scene-clickables";
 import { LabelLayer } from "./labels";
+import { MarkedShapeLayer } from "./marked-shapes";
 import { ModelOutlines } from "./models/model-outlines";
 import { hidesDead } from "../entity-hider";
 import { bindCameraDrag, OrbitCamera } from "./orbit-camera";
@@ -81,6 +82,7 @@ export class SceneRenderer implements GameView {
   private readonly camera = new PerspectiveCamera(45, 1, 0.1, 200);
   private readonly orbit: OrbitCamera;
   private readonly labels: LabelLayer;
+  private readonly shapes: MarkedShapeLayer;
   private readonly units: Units;
   private readonly players: Players;
   private readonly items: GroundItemsView;
@@ -106,6 +108,7 @@ export class SceneRenderer implements GameView {
     this.renderer.autoClear = false;
     this.renderer.localClippingEnabled = true;
     this.renderer.setClearColor(PALETTE.void);
+    this.shapes = new MarkedShapeLayer(canvas);
     this.labels = new LabelLayer(canvas.parentElement ?? document.body);
     this.scene.add(this.players.group, this.units.group, this.items.group, this.objects.group);
     this.overlayScene.add(this.overlays.group);
@@ -164,6 +167,7 @@ export class SceneRenderer implements GameView {
     this.renderer.render(this.overlayScene, this.camera);
     const outlines = frame.highlights.map((highlight) => ({ ...highlight, meshes: this.meshesOf(highlight.target) }));
     this.outlines.draw(this.renderer, this.camera, outlines, size);
+    this.shapes.draw(frame.objectMarkers, { camera: this.camera, size, terrain, meshesOf: (t) => this.meshesOf(t) });
     this.labels.show(labels, this.camera, size);
   }
 
@@ -285,6 +289,7 @@ export class SceneRenderer implements GameView {
     this.lastFrameTime = null;
     this.canvas.hidden = !shown;
     this.labels.root.hidden = !shown;
+    this.shapes.canvas.hidden = !shown;
   }
 
   /** Shows the region's arena and returns it. */
@@ -325,18 +330,6 @@ export class SceneRenderer implements GameView {
     this.camera.aspect = width / Math.max(height, 1);
     return { width, height };
   }
-}
-
-// a ground item pile once, though each of its kinds has a model
-function uniqueTargets(hits: readonly Clickable[]): ClickTarget[] {
-  const targets = new Map<string, ClickTarget>();
-  for (const target of hits.flatMap(({ target, lines }) => lines ?? [target])) {
-    const key = JSON.stringify(target);
-    if (!targets.has(key)) {
-      targets.set(key, target);
-    }
-  }
-  return [...targets.values()];
 }
 
 function withLights(scene: Scene): Scene {

@@ -28,8 +28,8 @@ import { EmotesPlugin } from "./ui/plugins/emotes-plugin";
 import { InteractedTarget, interactHighlights } from "./ui/plugins/interact-highlight";
 import { InteractHighlightPlugin } from "./ui/plugins/interact-highlight-plugin";
 import { InventoryGridPlugin } from "./ui/plugins/inventory-grid-plugin";
-import { InventoryTags } from "./ui/plugins/inventory-tags";
 import { InventoryTagsPlugin } from "./ui/plugins/inventory-tags-plugin";
+import { ObjectMarkersPlugin } from "./ui/plugins/object-markers-plugin";
 import { BuffPlugins } from "./ui/plugins/buff-plugins";
 import { PresetSelect } from "./ui/setup/preset-select";
 import { EditorLink } from "./ui/setup/editor-link";
@@ -72,7 +72,8 @@ const seats = new SeatSelect(side);
 const emotes = new EmotesPlugin(side);
 const highlightPlugin = new InteractHighlightPlugin(side);
 const inventoryGridPlugin = new InventoryGridPlugin(side);
-const inventoryTagsPlugin = new InventoryTagsPlugin(side, new InventoryTags(storage));
+const inventoryTagsPlugin = new InventoryTagsPlugin(side, storage);
+const objectMarkersPlugin = new ObjectMarkersPlugin(side, storage);
 const buffPlugins = new BuffPlugins(side);
 const tabKeys = new TabKeys(side);
 const interacted = new InteractedTarget();
@@ -178,6 +179,7 @@ const hover = new ViewInput(view, {
   display,
   selection,
   inventoryTags: inventoryTagsPlugin,
+  objectMarkers: objectMarkersPlugin,
   gui: clientGui,
 });
 tabKeys.onPress((tab) => clientGui.pressTabKey(tab));
@@ -282,6 +284,7 @@ function frame(now: number): void {
   const shown = groundMarkers(game.region);
   const sightLines = display.showMarkedLos ? los.sightLines(game.map, game.region) : null;
   interacted.update({ game, player, clicks, destination: preview.destination }, now);
+  const marked = objectMarkersPlugin.drawing(game);
   const highlights = interactHighlights(hover.hoveredTarget(), interacted, highlightPlugin.options(), now);
   views.render({
     game,
@@ -291,7 +294,8 @@ function frame(now: number): void {
     preview,
     markers: shown,
     sightLines,
-    highlights,
+    highlights: [...marked.outlines, ...highlights],
+    objectMarkers: marked.shapes,
     cameraTurn: cameraKeys.turn,
   });
   clientGui.render({

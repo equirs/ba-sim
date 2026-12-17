@@ -48,6 +48,8 @@ export interface MenuOption extends MenuText {
   readonly selectSpell?: SelectedSpell;
   /** What the option does in the interface alone (e.g. changing a filter). */
   readonly act?: () => void;
+  /** The target an Examine line examines. */
+  readonly examined?: ClickTarget;
 }
 
 export interface MenuContext {
@@ -165,7 +167,10 @@ export function menuOptions(
   return [
     ...lines.flatMap(({ actions }) => actions),
     ...walk,
-    ...lines.flatMap(({ examines = [], lowered = [] }) => [...examines, ...lowered]),
+    ...lines.flatMap(({ examines = [], lowered = [] }, i) => [
+      ...examines.map((examine) => ({ ...examine, examined: targets[i]! })),
+      ...lowered,
+    ]),
   ];
 }
 
