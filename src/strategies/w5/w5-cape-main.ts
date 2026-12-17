@@ -31,6 +31,11 @@ const USUAL_END = 45.0;
 const LAST_RUNNER = 5;
 
 const twentyFour = (npc: CombatNpcView) => spawnedFrom(npc, TWENTY_FOUR) && !spawnedFrom(npc, CAPE_CLICK);
+// the 6s and 12s fighters see the defender's mid start by the west logs, so the main tags them first (user)
+const SIX = 6.0;
+const EIGHTEEN = 18.0;
+const earlyFighter = (npc: CombatNpcView) =>
+  npc.kind === "fighter" && spawnedFrom(npc, SIX) && !spawnedFrom(npc, EIGHTEEN);
 const twentyFourRanger = (npc: CombatNpcView) => npc.kind === "ranger" && twentyFour(npc);
 // the cape holds the last spawns until 39.0
 const lastRanger = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc, CAPE_END);
@@ -94,7 +99,14 @@ export default teammateScript({
       // only what's in bow range during the first call, so the main stays west
       chase: false,
     };
-    yield* fightCombatNpcs(m, { ...plan, done: () => m.time >= TWENTY_FOUR });
+    // rangers wait while an early fighter is untagged
+    const untagged = () =>
+      m.game.combatNpcs.some((npc) => earlyFighter(npc) && !npc.dying && npc.hitsplats.length === 0);
+    yield* fightCombatNpcs(m, {
+      ...plan,
+      skip: (npc) => npc.kind === "ranger" && untagged(),
+      done: () => m.time >= TWENTY_FOUR,
+    });
     const rangerLeft = () => m.game.combatNpcs.some((npc) => !npc.dying && twentyFourRanger(npc));
     yield* fightCombatNpcs(m, {
       ...plan,

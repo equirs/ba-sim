@@ -33,13 +33,26 @@ describe("57s wave 6", () => {
     expect(results.flatMap((result) => result.notes).filter((note) => note.label.startsWith("seen"))).toEqual([]);
   });
 
-  // the defender leaves render distance of a last west runner at its hunt start, but the hunt timer keeps counting
-  it.each([
-    ["alone", { defender: scriptOf(waveSixFiftySeven) }],
-    ["with a collector", { collector, defender: scriptOf(waveSixFiftySeven) }],
-  ] as const)("kills a last west runner by 55.8 %s", (_, scripts) => {
-    const result = play({ wave: 6, scripts, depth: 1 }, ["s", "s", "s", "s", "s", "w"]);
-    expect(waveSeconds(result.allDeadTick!)).toBe(55.8);
+  // from 42.0 the defender is 16 tiles from where a west movement ends, so only a teammate renders the runner there
+  it("leaves a last west runner alive without a teammate near the runner spawn", () => {
+    const alone = play({ wave: 6, scripts: { defender: scriptOf(waveSixFiftySeven) }, depth: 1 }, [
+      "s",
+      "s",
+      "s",
+      "s",
+      "s",
+      "w",
+    ]);
+    expect(alone.allDeadTick).toBeNull();
+    const withCollector = play({ wave: 6, scripts: { collector, defender: scriptOf(waveSixFiftySeven) }, depth: 1 }, [
+      "s",
+      "s",
+      "s",
+      "s",
+      "s",
+      "w",
+    ]);
+    expect(waveSeconds(withCollector.allDeadTick!)).toBe(55.8);
   });
 });
 

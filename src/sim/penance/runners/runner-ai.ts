@@ -25,7 +25,7 @@ export function tickRunner(game: Game, runner: Runner): void {
     // a leaving runner only counts cycle ticks, which a blue egg's shift undoes
     timers.shiftCycle(1);
   } else if (runner.dying) {
-    idle(timers);
+    idle(game, runner, timers);
   } else if (timers.aiRunsNextTick && escapeIfAtCave(game, runner)) {
     timers.shiftCycle(1);
   } else {
@@ -44,9 +44,14 @@ export function searchesNextTick(game: Game, runner: Runner): boolean {
   return runner.timers.huntsNextTick;
 }
 
+// the hunt timer pauses while no player renders the runner, and the AI timer runs on (user, 2026-12-16)
+function advanceHunt(game: Game, runner: Runner, timers: RunnerTimers): boolean {
+  return isRendered(game, runner) && timers.advanceHunt();
+}
+
 function act(game: Game, runner: Runner, timers: RunnerTimers): void {
   const runsAi = timers.advanceAi();
-  if (timers.advanceHunt()) {
+  if (advanceHunt(game, runner, timers)) {
     tryTarget(game, runner);
   }
   if (runsAi) {
@@ -70,9 +75,9 @@ function act(game: Game, runner: Runner, timers: RunnerTimers): void {
 }
 
 // a dying runner keeps its timers going without acting, which shows once a blue makes it a zombie (user's blue 3 clips)
-function idle(timers: RunnerTimers): void {
+function idle(game: Game, runner: Runner, timers: RunnerTimers): void {
   const runsAi = timers.advanceAi();
-  timers.advanceHunt();
+  advanceHunt(game, runner, timers);
   if (runsAi) {
     timers.runAi();
   }

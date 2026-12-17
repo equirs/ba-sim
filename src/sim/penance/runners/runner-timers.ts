@@ -10,8 +10,8 @@ const COUNT_BY_HUNT_TIMER = [1, 3, 2];
 
 /**
  * The runner's AI timer, Npc Int and hunt timer, from the runner cycle chart (notes/bastrats/runnercycle.png). Npc Int
- * is 0 to hunt, 1 to walk randomly and 2-4 after bad food. The hunt timer never pauses. The cycle tick, movement count
- * and blugh cooldown read the same state in the defender guide's 10-tick cycle terms.
+ * is 0 to hunt, 1 to walk randomly and 2-4 after bad food. The cycle tick, movement count and blugh cooldown read the
+ * same state in the defender guide's 10-tick cycle terms, as if the hunt timer won't pause again.
  */
 export class RunnerTimers {
   aiTimer = 0;

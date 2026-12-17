@@ -1,4 +1,4 @@
-import { chebyshev, teammateScript, waveTick, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, sameTile, teammateScript, waveTick, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   eggsHeld,
   eggsToEastCannon,
@@ -15,7 +15,7 @@ import {
 import { EAST_HOPPER, EAST_LAUNCHER, NEXT_TO_TRAP, WEST_EGG_WAIT } from "ba-sim/tiles";
 
 const SEARCH_RADIUS = 6;
-// the eggs west of this stay out of the healers' sight
+// the eggs west of this stay out of the healer spawn's sight
 const EAST_EDGE = 25;
 // leaves the eggs in time to convert before the call changes, as the recording does
 const LAST_PICKUP_LANDING = 45;
@@ -29,12 +29,15 @@ const RESERVED_REDS = 2;
 const RP_HEALERS = [3, 4];
 const GOAL = waveTick(60.0);
 
-// takes the first call's eggs that the fighters and rangers drop by the attackers
+// Takes the first call's eggs that the fighters and rangers drop by the attackers, out of the healers' sight. Steps
+// back to the wait tile once a healer can see the collector.
 function* gatherEggs(c: PlayerApi): ScriptSteps {
   while (c.game.tick < LAST_PICKUP_LANDING) {
-    const spot = nearestEgg(c, heardEgg(c), { radius: SEARCH_RADIUS, allowed: (spot) => spot.x <= EAST_EDGE });
+    const allowed = (spot: Tile) => spot.x <= EAST_EDGE && unseen(c, spot);
+    const spot = nearestEgg(c, heardEgg(c), { radius: SEARCH_RADIUS, allowed });
     if (spot === undefined || pickupLandsOn(c, spot) > LAST_PICKUP_LANDING) {
-      yield* c.wait();
+      const seen = !unseen(c, c.me.position) && !sameTile(c.me.destination ?? c.me.position, WEST_EGG_WAIT);
+      yield* seen ? c.send(c.clicks.walk(WEST_EGG_WAIT)) : c.wait();
       continue;
     }
     const landsOn = pickupLandsOn(c, spot);
@@ -42,6 +45,11 @@ function* gatherEggs(c: PlayerApi): ScriptSteps {
     yield* c.send(c.clicks.take(spot, heardEgg(c)!));
     yield* c.waitUntil(() => c.me.bagEggs + eggsHeld(c) > before || c.game.tick >= landsOn);
   }
+}
+
+// whether no healer in view can see the tile, e.g. the 12s following a runner west
+function unseen(c: PlayerApi, spot: Tile): boolean {
+  return c.game.healers.every(({ dying, position }) => dying || !c.game.npcCanSee(position, spot));
 }
 
 // a red hits the healer nearest the launcher, and may splash the healers within 3 tiles of it

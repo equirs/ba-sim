@@ -30,7 +30,7 @@ export function freshToTag(
   tagged: ReadonlyMap<string, number>,
   fought: CombatNpcView | undefined,
 ): CombatNpcView | undefined {
-  const { tagFresh, tagWandering, chase = true } = plan;
+  const { tagFresh, tagWandering, skip, chase = true } = plan;
   const fresh = (npc: CombatNpcView) =>
     (tagFresh?.(npc) ?? false) && npc.hitsplats.length === 0 && !tagged.has(npcKey(npc));
   const onAttacker = ({ target }: CombatNpcView) => target !== null && a.game.player(target).role === "attacker";
@@ -39,7 +39,7 @@ export function freshToTag(
     !onAttacker(npc) &&
     a.tick - (tagged.get(npcKey(npc)) ?? -TAG_RETRY) >= TAG_RETRY;
   return a.game.combatNpcs
-    .filter((npc) => (fought === undefined || npcKey(npc) !== npcKey(fought)) && !npc.dying)
+    .filter((npc) => (fought === undefined || npcKey(npc) !== npcKey(fought)) && !npc.dying && !(skip?.(npc) ?? false))
     .filter((npc) => fresh(npc) || wandering(npc))
     .filter((npc) => chase || chebyshev(a.me.position, npc.position) <= BOW_RANGE)
     .sort((p, q) => chebyshev(a.me.position, p.position) - chebyshev(a.me.position, q.position))[0];

@@ -222,10 +222,10 @@ describe("60s wave 6 main", () => {
   });
 
   it("pins a 48s lured onto the healer player that bounces off, instead of standing still", () => {
-    // seed 112: the 48s bounces off and roams south-west until it dies at 62.4
+    // seed 23: the 48s bounces off and roams south-west until it dies at 61.2
     const random = { ...options, healerControl: HEALER_SCENARIOS.random };
     const spots = new Set<string>();
-    const result = play({ ...random, seed: 112 }, ["s", "s", "s", "s", "s", "s"], (game) => {
+    const result = play({ ...random, seed: 23 }, ["s", "s", "s", "s", "s", "s"], (game) => {
       const main = game.participants.find(({ name }) => name === "Main Attacker")!.player;
       if (game.ticks >= waveTick(51.0)) {
         spots.add(`${main.position.x},${main.position.y}`);
@@ -233,6 +233,6 @@ describe("60s wave 6 main", () => {
     });
     expect(result.notes.map(({ label }) => label)).toContain("hemmed in the 48s");
     expect(spots.size).toBeGreaterThan(1);
-    expect(result.waveEndTick).toBe(waveTick(65.4));
+    expect(result.waveEndTick).toBe(waveTick(61.8));
   });
 });

@@ -3,12 +3,26 @@ import { chebyshev, sameTile } from "../../core/tile";
 import { freshToTag, npcKey } from "./combat-tags";
 import { attackOnce, BOW_RANGE, fightOne, switchTo, type FightPlan } from "./fighting";
 import { bowFor, venatorTarget } from "./venator";
+import { leftoversOutOfView, searchForLeftovers } from "./leftovers";
+
+// fighters and rangers on a teammate who isn't an attacker go first, most of all the defender's and healer's, who tend
+// to stay east and out of the attackers' view (user)
+const TEAMMATE_RANK = { defender: 0, healer: 0, collector: 1 } as const;
+const UNRANKED = 2;
+
+function teammateRank(a: PlayerApi, { target }: CombatNpcView): number {
+  const role = target === null ? null : a.game.player(target).role;
+  return role === null || role === "attacker" ? UNRANKED : TEAMMATE_RANK[role];
+}
 
 function nextTarget(a: PlayerApi, plan: FightPlan): CombatNpcView | undefined {
   const { prefer, chase = true } = plan;
   const specFirst = (npc: CombatNpcView) => plan.specFirst === true && (plan.spec?.(npc) ?? false);
   const score = (npc: CombatNpcView) =>
-    (specFirst(npc) ? 0 : 2000) + (npc.kind === prefer ? 0 : 1000) + chebyshev(a.me.position, npc.position);
+    (specFirst(npc) ? 0 : 8000) +
+    teammateRank(a, npc) * 2000 +
+    (npc.kind === prefer ? 0 : 1000) +
+    chebyshev(a.me.position, npc.position);
   const reachable = (npc: CombatNpcView) =>
     !npc.dying && !(plan.skip?.(npc) ?? false) && (chase || chebyshev(a.me.position, npc.position) <= BOW_RANGE);
   return a.game.combatNpcs.filter(reachable).sort((p, q) => score(p) - score(q))[0];
@@ -49,8 +63,12 @@ export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptStep
   }
 }
 
-// with nothing up to fight, wears the plan's ready loadout and walks home
-function* standBy(a: PlayerApi, { ready, home }: FightPlan): ScriptSteps {
+// with nothing up to fight, searches for leftovers out of view, or wears the plan's ready loadout and walks home. A
+// plan that stays put (no chase) leaves the search to a later one.
+function* standBy(a: PlayerApi, { ready, home, chase = true }: FightPlan): ScriptSteps {
+  if (chase && leftoversOutOfView(a)) {
+    return yield* searchForLeftovers(a);
+  }
   const walkHome = home !== undefined && a.me.idle && !sameTile(a.me.position, home);
   const clicks = [...(ready === undefined ? [] : switchTo(a, ready())), ...(walkHome ? [a.clicks.walk(home)] : [])];
   yield* clicks.length > 0 ? a.send(...clicks) : a.wait();
@@ -70,7 +88,8 @@ function fightFor(a: PlayerApi, npc: CombatNpcView, plan: FightPlan): Parameters
   const { done = () => false, prefer, loadout = () => "bow", spec = () => false, call, kiteTo, chase = true } = plan;
   const next = () => nextTarget(a, plan);
   const specUp = () => plan.specFirst === true && !spec(npc) && next() !== undefined && spec(next()!);
-  const preferredUp = () => specUp() || (npc.kind !== prefer && next()?.kind === prefer);
+  const teammateUp = () => next() !== undefined && teammateRank(a, next()!) < teammateRank(a, npc);
+  const preferredUp = () => specUp() || teammateUp() || (npc.kind !== prefer && next()?.kind === prefer);
   const outOfRange = () => !chase && chebyshev(a.me.position, npc.position) > BOW_RANGE;
   return {
     loadout: () => loadout(npc),

@@ -79,6 +79,8 @@ function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
   yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS - 1);
   yield* m.wearForStall("strength-cape");
   yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS);
+  // a fighter or ranger's attack refuses the cape for a while, so the cape waits it out and goes on late
+  yield* m.waitUntil(() => !m.me.inCombat, Infinity);
   const firstCheck = m.game.tick + 1 + STRENGTH_CAPE_TICKS;
   if (firstCheck > USUAL_END_TICK) {
     m.chat(typedTime(firstCheck));
