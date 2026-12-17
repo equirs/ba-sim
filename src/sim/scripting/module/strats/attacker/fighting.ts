@@ -318,7 +318,7 @@ function hasSpec(a: PlayerApi, loadout: Loadout, energyBefore: number, target: C
   return a.me.specEnergy >= Math.max(energyBefore, specCostOf(weaponOf(a, resolved(a, loadout, target))));
 }
 
-const carriesArrows = (a: PlayerApi) => Object.values(ARROW_FOR_CALL).some((arrows) => a.me.count(arrows) > 0);
+export const carriesArrows = (a: PlayerApi) => Object.values(ARROW_FOR_CALL).some((arrows) => a.me.count(arrows) > 0);
 
 const isClaws = (loadout: Loadout) => loadout === "claws" || loadout === "claws-only";
 

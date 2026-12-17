@@ -4,7 +4,8 @@ import { npcCanSee } from "../../map/line-of-sight";
 import { BURN } from "../hits";
 import { deathTick } from "../npc-death";
 import { penanceStep } from "../penance-step";
-import { chebyshev, sameTile } from "../../tile";
+import { rollRoam } from "../roam";
+import { chebyshev, sameTile, type Tile } from "../../tile";
 import type { CombatNpc } from "./combat-npc";
 import type { CombatNpcs } from "./combat-npcs";
 
@@ -48,18 +49,25 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
   }
   pickTarget(game, npc);
   if (npc.target === null) {
+    // idle walks roll like the healers' (logs, 2026-12-16: 0.149 of fighter and 0.122 of ranger idle ticks)
+    npc.destination = rollRoam(game.combatRng, npc.spawnTile) ?? npc.destination;
+    step(game, npc, npc.destination);
     return;
   }
   const range = npc.kind === "fighter" ? FIGHTER_RANGE : RANGER_RANGE;
   if (chebyshev(npc.position, npc.target.position) > range) {
-    const next = penanceStep(game, npc.position, npc.target.position);
-    if (!sameTile(next, npc.position)) {
-      npc.position = next;
-      npc.steppedOn = game.ticks;
-    }
+    step(game, npc, npc.target.position);
   } else if (game.ticks >= npc.nextAttackOn) {
     npc.attackedOn = game.ticks;
     npc.nextAttackOn = game.ticks + ATTACK_INTERVAL;
     attackPlayer(game, npc, npc.target);
+  }
+}
+
+function step(game: Game, npc: CombatNpc, to: Tile): void {
+  const next = penanceStep(game, npc.position, to);
+  if (!sameTile(next, npc.position)) {
+    npc.position = next;
+    npc.steppedOn = game.ticks;
   }
 }

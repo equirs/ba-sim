@@ -10,6 +10,7 @@ import type { Healer, HealerTarget } from "./healer";
 import { healerRule, luresSeat, type LureTarget } from "./healer-control";
 import { narniaDestination } from "./narnia-roam";
 import { heldByRedClick } from "../red-click-hold";
+import { rollRoam } from "../roam";
 
 // ticks after spraying a runner before searching for a player, every tick from then on
 const PLAYER_SEARCH_DELAY = 3;
@@ -17,9 +18,6 @@ const PLAYER_SEARCH_DELAY = 3;
 const RUNNER_SEARCH_DELAY = 5;
 const RUNNER_SEARCH_INTERVAL = 3;
 const RUNNER_SEARCH_RANGE = 5;
-const ROAM_ODDS = 8;
-// a square around the spawn. Logs (2026-12-04) rule out 30 (a healer roamed 31 south) and fit 40 to 60 about equally
-const ROAM_RADIUS = 60;
 
 /** Advances a healer one tick: poison and death first, then its targets, as Healer Mechanics and Micro describes. */
 export function tickHealer(game: Game, healer: Healer): void {
@@ -192,22 +190,19 @@ function closestAdjacentTile(game: Game, from: Tile, to: Tile): Tile {
   return around.reduce((best, t) => (distance(t) < distance(best) ? t : best));
 }
 
-// the roam destination can be outside the arena, and the healer keeps walking toward it until it rolls another
 function roam(game: Game, healer: Healer): void {
   if (heldByRedClick(game, { kind: "healer", id: healer.id }, healer.position)) {
     return;
   }
   const { roam: mode = "random" } = healerRule(game.options.healerControl, healer.id);
-  const { x, y } = game.layout.healerSpawn;
   if (mode === "narnia") {
     // once per roam, so the healer walks to one far tile rather than away from the healer player's every step
     if (!healer.narniaPicked) {
       healer.narniaPicked = true;
       healer.destination = narniaDestination(game);
     }
-  } else if (mode === "random" && game.healerRng.nextInt(ROAM_ODDS) === 0) {
-    const offset = () => game.healerRng.nextInt(2 * ROAM_RADIUS + 1) - ROAM_RADIUS;
-    healer.destination = tile(x + offset(), y + offset());
+  } else if (mode === "random") {
+    healer.destination = rollRoam(game.healerRng, game.layout.healerSpawn) ?? healer.destination;
   }
   step(game, healer);
 }

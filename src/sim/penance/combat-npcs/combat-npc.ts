@@ -22,6 +22,9 @@ export function combatLevel(kind: CombatKind, wave: number): number {
 export class CombatNpc {
   position: Tile;
   previousPosition: Tile;
+  readonly spawnTile: Tile;
+  /** Where it roams to while it has no target. */
+  destination: Tile;
   readonly maxHitpoints: number;
   readonly spawnedOn: number;
   readonly defenceLevel: number;
@@ -50,6 +53,8 @@ export class CombatNpc {
   ) {
     this.position = spawn.tile;
     this.previousPosition = spawn.tile;
+    this.spawnTile = spawn.tile;
+    this.destination = spawn.tile;
     this.hitpoints = spawn.hitpoints;
     this.maxHitpoints = spawn.hitpoints;
     this.spawnedOn = spawn.tick;
