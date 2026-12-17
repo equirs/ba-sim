@@ -48,6 +48,11 @@ export interface RegCode {
   readonly fortyTwoFrom?: Tile;
   /** A tile to tag the 48s from as it comes up, back from the 42s's rp, rather than running to its spawn (user). */
   readonly fortyEightFrom?: Tile;
+  /**
+   * A tile on the 48s's way to its lure that the player leaves the 42s in time to reach for the 48s's first food, e.g.
+   * toward the defender by the trap when the 42s wanders off (user). The player still feeds the 48s as usual.
+   */
+  readonly fortyEightToward?: Tile;
   /** A tile to walk through on the way to the dispenser, when the player starts south of it. */
   readonly restockVia?: Tile;
   /**
@@ -177,7 +182,7 @@ function spawnsBeforeRestock(
  */
 function* feedReserves(
   h: HealerApi,
-  { atSpawn, fortyTwoRp, waitForReserveBy, fortyTwoFrom, fortyEightFrom }: RegCode,
+  { atSpawn, fortyTwoRp, waitForReserveBy, fortyTwoFrom, fortyEightFrom, fortyEightToward }: RegCode,
   tracker: PoisonTracker | undefined,
 ): ScriptSteps {
   const spawnsInTime = (id: number) => spawnsBeforeRestock(h, id, tracker, waitForReserveBy);
@@ -187,8 +192,11 @@ function* feedReserves(
     const following = RESERVE_FOODS[i + 1];
     const nextDue = () => following !== undefined && spawnsInTime(id + 1);
     const deadline = () => {
-      if (nextDue()) {
-        return leaveForFreshSpawn(h, id + 1, spawnTime(h, id + 1, tracker));
+      // the 42s gets at least 1 food before the player leaves it for the 48s (user)
+      if (nextDue() && !(i === 0 && foodsEaten(h, id) === 0)) {
+        const next = spawnTime(h, id + 1, tracker);
+        const meet = fortyEightFrom ?? fortyEightToward;
+        return meet === undefined ? leaveForFreshSpawn(h, id + 1, next) : leaveForTile(h, meet, next + TAG_AFTER);
       }
       return i === 0 ? LATE_RESERVE_FOODS_BY : lastFreshSpawnClick(spawnTime(h, id, tracker));
     };
@@ -219,6 +227,12 @@ function* feedReserves(
     }
     yield* feedFresh(foods());
   }
+}
+
+// the last time the player can click something else and still reach the tile to click a food from at the time
+function leaveForTile(h: HealerApi, at: Tile, clickAt: number): number {
+  const runTicks = Math.ceil(chebyshev(h.me.position, at) / 2);
+  return clickAt - (runTicks + 1) * TICK;
 }
 
 // whether the deadline passes within the ticks

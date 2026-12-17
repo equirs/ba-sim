@@ -18,7 +18,8 @@ const SIX_FIGHTER = { kind: "fighter", spawn: 6.0, at: 9.0 } as const;
 const SECOND_CALL = 30.0;
 const FIGHT: WestFight = {
   kind: "fighter",
-  home: tile(16, 45),
+  // beside the 2a on (16,45), not stacked on it (user)
+  home: tile(16, 44),
   specs: [30.0],
   lastSpawn: 36.0,
   // in the healer spawn's sight, where the 36s picks the main (recording)

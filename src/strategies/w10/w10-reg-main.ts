@@ -2,7 +2,7 @@ import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps, type
 import {
   darkBowWhileWaiting,
   feedEstimate,
-  fightCombatNpcs,
+  fightWest,
   guaranteedInterface,
   inSpawnSightBefore,
   holdWaveEndCheck,
@@ -10,8 +10,6 @@ import {
   type PoisonEstimate,
   poisonHit,
   tagSpawnFirst,
-  runUpWest,
-  takeArrows,
   TEN_RUN_UP,
   typedTime,
   waitForHealerOut,
@@ -19,7 +17,7 @@ import {
 import { WEST_LAUNCHER } from "ba-sim/tiles";
 
 // out of the healers' sight, in range of the fighter spawn
-const FIGHTER_WAIT = tile(16, 45);
+const FIGHTER_WAIT = tile(16, 44);
 // in sight of the healer spawn, so the 48s can target the main
 const LURE_THE_48S = tile(24, 36);
 // on the west cannon's ramp, where healers that follow the main can't reach a tile beside them to spray them
@@ -197,17 +195,16 @@ export default teammateScript({
   waves: [10],
   *run(m) {
     m.keepCalling();
-    yield* takeArrows(m, TEN_RUN_UP.start);
-    yield* runUpWest(m, FIGHTER_WAIT, TEN_RUN_UP);
-    // fighters stand on their spawn until they first pick a target, so the early ones die before they can wander off
-    yield* fightCombatNpcs(m, {
-      prefer: "fighter",
+    // settles on its tile in the first call like the X mains, beside the 2a (user)
+    const fight = {
+      kind: "fighter",
       home: FIGHTER_WAIT,
-      ...tagSpawnFirst(m, SIX_FIGHTER),
+      specs: [],
+      runUp: TEN_RUN_UP,
       // only the main enters the healer spawn's sight, and never in the first call (user)
       offLimits: inSpawnSightBefore(SECOND_CALL),
-      done: () => fightersDone(m),
-    });
+    } as const;
+    yield* fightWest(m, { ...fight, ...tagSpawnFirst(m, SIX_FIGHTER) }, { done: () => fightersDone(m) });
     yield* m.send(m.clicks.walk(LURE_THE_48S));
     // leftovers in reach of the lure tile take a dark bow shot while the main waits (user)
     yield* darkBowWhileWaiting(m, () => m.time >= 48.0);

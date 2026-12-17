@@ -158,10 +158,19 @@ function* restockLate(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
   yield* h.stockPoison();
 }
 
-/** Restocks 14 of each food the last call can be, as {@link restockLastCall} does. */
-export function* restockRegLastCall(h: HealerApi, secondCall: PoisonFood, { restockVia }: RegCode): ScriptSteps {
+/**
+ * Restocks 14 of each food the last call can be, as {@link restockLastCall} does. With `late`, e.g. a reserve left short
+ * of its foods, the player waits for the last call and fills up on its food, to catch the reserve up after the change.
+ */
+export function* restockRegLastCall(
+  h: HealerApi,
+  secondCall: PoisonFood,
+  { restockVia }: RegCode,
+  late = false,
+): ScriptSteps {
   // with the horn alched, the vial's slot is the last one 14 of each food needs
-  yield* restockLastCall(h, secondCall, { full: RESTOCKED, kept: KEPT_FOR_RESTOCK, via: restockVia, alched: true });
+  const restock = { full: RESTOCKED, kept: KEPT_FOR_RESTOCK, via: restockVia, alched: true, late };
+  yield* restockLastCall(h, secondCall, restock);
 }
 
 /** How a healer player restocks for the last call. */
@@ -174,6 +183,8 @@ export interface LastCallRestock {
   readonly via?: Tile | undefined;
   /** Whether the horn was alched, which frees the vial's slot to destroy. */
   readonly alched?: boolean;
+  /** Whether the player waits for the last call and fills up on its food, as it does when it arrives after the change. */
+  readonly late?: boolean;
 }
 
 /**
@@ -183,13 +194,13 @@ export interface LastCallRestock {
 export function* restockLastCall(
   h: HealerApi,
   secondCall: PoisonFood,
-  { full, kept, via, alched = false }: LastCallRestock,
+  { full, kept, via, alched = false, late = false }: LastCallRestock,
 ): ScriptSteps {
   if (via !== undefined && h.me.position.y >= via.y) {
     yield* h.walkTo(via);
   }
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  if (h.heard !== secondCall || arrivesAfterCallChange(h)) {
+  if (late || h.heard !== secondCall || arrivesAfterCallChange(h)) {
     yield* h.walkTo(HEALER_DISPENSER);
     yield* restockLate(h, secondCall);
     return;

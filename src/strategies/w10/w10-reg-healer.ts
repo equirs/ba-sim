@@ -25,7 +25,22 @@ const REG_CODE: RegCode = {
   atSpawn: tile(37, 46),
   // on the way from the spawn to the dispenser, clear of the stack in the loop
   restockVia: tile(34, 40),
+  // on the 48s's way to the defender by the trap, where it lures to (user)
+  fortyEightToward: tile(40, 45),
 };
+// the second call's foods on the 42s and 48s
+const RESERVE_FOODS = [
+  [5, 5],
+  [6, 1],
+] as const;
+
+// whether a living 42s or 48s missed some of its second call foods, e.g. after a 42s wandered off (user)
+function reserveShort(h: HealerApi): boolean {
+  return RESERVE_FOODS.some(([id, foods]) => {
+    const healer = h.game.healer(id);
+    return healer !== undefined && !healer.dying && healer.foodsEaten < foods;
+  });
+}
 
 // the red eggs the shooters dupe during the stall, as damage a tick on the healer nearest the cannon
 const EGG_DAMAGE_PER_TICK = 1.5;
@@ -138,7 +153,7 @@ function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* h.send(h.clicks.walk(BY_THE_TRAP));
   yield* feedRegFirstCall(h, REG_CODE);
   const secondCall = yield* feedRegSecondCall(h, REG_CODE, tracker);
-  yield* restockRegLastCall(h, secondCall, REG_CODE);
+  yield* restockRegLastCall(h, secondCall, REG_CODE, reserveShort(h));
   yield* feedThirdCall(h);
   yield* finishHealers(h);
 }
