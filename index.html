@@ -549,6 +549,20 @@
           </fieldset>
         </details>
         <details class="plugin">
+          <summary>Inventory Tags<input type="checkbox" role="switch" class="plugin__switch"
+              data-setting="plugin-inventory-tags" aria-label="Enable Inventory Tags" /></summary>
+          <fieldset class="plugin__settings">
+            <span class="panel__note">Shift right-click an inventory item to tag it.</span>
+            <label class="panel__check"><input type="checkbox" data-setting="inventory-tags-outline" checked />
+              Outline</label>
+            <label class="panel__check"><input type="checkbox" data-setting="inventory-tags-underline" /> Underline</label>
+            <label class="panel__check"><input type="checkbox" data-setting="inventory-tags-fill" /> Fill</label>
+            <label class="panel__row"><span class="panel__label">Fill opacity</span>
+              <input type="number" data-setting="inventory-tags-fill-opacity" value="50" min="0" max="255" step="1" />
+            </label>
+          </fieldset>
+        </details>
+        <details class="plugin">
           <summary>Menu Entry Swaps<input type="checkbox" role="switch" class="plugin__switch"
               data-setting="plugin-menu-entry-swaps" aria-label="Enable Menu Entry Swaps" checked /></summary>
           <fieldset class="plugin__settings">

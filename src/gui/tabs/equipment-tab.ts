@@ -7,6 +7,7 @@ import { itemExamine } from "../../ui/menus/item-options";
 import type { MenuOption } from "../../ui/menus/menu-options";
 import { itemIcon } from "../gui-assets";
 import { itemOutline } from "../item-outline";
+import { drawItemTag, type InventoryTagsView } from "../overlays/inventory-tags";
 import { fillTiled, type GuiCanvas } from "../gui-canvas";
 import { drawQuantity } from "../item-quantity";
 import type { Rect } from "./side-panel-layout";
@@ -53,7 +54,7 @@ export function drawEquipmentTab(
   canvas: GuiCanvas,
   content: Point,
   equipment: Equipment,
-  highlighted: ItemKind | null,
+  { highlighted, tags }: { readonly highlighted: ItemKind | null; readonly tags: InventoryTagsView | null },
 ): void {
   const { ctx, assets } = canvas;
   const sprite = (id: number) => assets.sprites.get(id)!;
@@ -75,6 +76,9 @@ export function drawEquipmentTab(
       ctx.drawImage(image, x + ITEM_OFFSET, y + ITEM_OFFSET);
       if (slot === "ammo") {
         drawQuantity(canvas, worn.quantity, { x: x + ITEM_OFFSET, y: y + ITEM_OFFSET });
+      }
+      if (tags !== null) {
+        drawItemTag(ctx, { item: worn.kind, image, at: { x: x + ITEM_OFFSET, y: y + ITEM_OFFSET } }, tags);
       }
     }
   }

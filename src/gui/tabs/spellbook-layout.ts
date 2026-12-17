@@ -1,3 +1,4 @@
+import { SEAT_ROLES, type Seat } from "../../sim/player/scroll-order";
 import type { Rect } from "./side-panel-layout";
 import type { SpellFilter } from "./spell-filters";
 import { isAlchemy, SPELLS, type Spell } from "./spell-list";
@@ -17,6 +18,12 @@ export interface BookOwner {
   readonly hasRing: boolean;
   /** Whether Low Level Alchemy leads the order, as RuneLite's Spellbook plugin can set, over the horn's slot. */
   readonly lowAlchFirst: boolean;
+}
+
+/** Returns the seat's spellbook owner: the sim gives only healers the explorer's ring, and the order setting is theirs. */
+export function bookOwner(seat: Seat, lowAlchFirst: boolean): BookOwner {
+  const healer = SEAT_ROLES[seat] === "healer";
+  return { hasRing: healer, lowAlchFirst: healer && lowAlchFirst };
 }
 
 /** A spell the book shows, where it draws in the tab. */

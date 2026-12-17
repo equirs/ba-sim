@@ -28,6 +28,8 @@ import { EmotesPlugin } from "./ui/plugins/emotes-plugin";
 import { InteractedTarget, interactHighlights } from "./ui/plugins/interact-highlight";
 import { InteractHighlightPlugin } from "./ui/plugins/interact-highlight-plugin";
 import { InventoryGridPlugin } from "./ui/plugins/inventory-grid-plugin";
+import { InventoryTags } from "./ui/plugins/inventory-tags";
+import { InventoryTagsPlugin } from "./ui/plugins/inventory-tags-plugin";
 import { BuffPlugins } from "./ui/plugins/buff-plugins";
 import { PresetSelect } from "./ui/setup/preset-select";
 import { EditorLink } from "./ui/setup/editor-link";
@@ -70,6 +72,7 @@ const seats = new SeatSelect(side);
 const emotes = new EmotesPlugin(side);
 const highlightPlugin = new InteractHighlightPlugin(side);
 const inventoryGridPlugin = new InventoryGridPlugin(side);
+const inventoryTagsPlugin = new InventoryTagsPlugin(side, new InventoryTags(storage));
 const buffPlugins = new BuffPlugins(side);
 const tabKeys = new TabKeys(side);
 const interacted = new InteractedTarget();
@@ -167,7 +170,16 @@ const artSwitch = new GuiArtSwitch(art, {
   setting: required(document, "[data-setting=flat-client-gui]").closest<HTMLElement>("label")!,
 });
 void loadGuiAssets().then((assets) => assets !== null && art.loadJagex(assets));
-const hover = new ViewInput(view, { views, timeline, markers, los, display, selection, gui: clientGui });
+const hover = new ViewInput(view, {
+  views,
+  timeline,
+  markers,
+  los,
+  display,
+  selection,
+  inventoryTags: inventoryTagsPlugin,
+  gui: clientGui,
+});
 tabKeys.onPress((tab) => clientGui.pressTabKey(tab));
 
 // the emotes tab resets as each wave starts
@@ -302,6 +314,7 @@ function frame(now: number): void {
     playerAnchors: shownAnchors(views.active.playerAnchors(game, progress), player, display),
     visualMetronome: metronomes.view(display.metronomes),
     inventoryGrid: inventoryGridPlugin.options(),
+    inventoryTags: inventoryTagsPlugin.view(),
     buffs: buffPlugins.options(),
   });
   hud.update(views.hoveredTile);

@@ -25,8 +25,16 @@ export class ColorAlphaInputs {
   }
 }
 
-/** Opens a color and opacity editor at the page position, which reports each edit until a press outside or Escape. */
-export function openColorPopover(argb: string, at: Point, onInput: (argb: string) => void): void {
+/**
+ * Opens a color and opacity editor at the page position, which reports each edit until a press outside or Escape.
+ * Without `alpha`, the opacity stays as given and the editor shows only the color.
+ */
+export function openColorPopover(
+  argb: string,
+  at: Point,
+  onInput: (argb: string) => void,
+  { alpha: showAlpha = true }: { readonly alpha?: boolean } = {},
+): void {
   const color = field("color");
   const alpha = field("range");
   alpha.min = "0";
@@ -35,7 +43,7 @@ export function openColorPopover(argb: string, at: Point, onInput: (argb: string
 
   const popover = document.createElement("div");
   popover.className = "color-popover";
-  popover.append(row("Color", color), row("Opacity", alpha));
+  popover.append(row("Color", color), ...(showAlpha ? [row("Opacity", alpha)] : []));
   document.body.append(popover);
   popover.style.left = `${Math.max(EDGE_MARGIN, Math.min(at.x, innerWidth - popover.offsetWidth - EDGE_MARGIN))}px`;
   popover.style.top = `${Math.max(EDGE_MARGIN, Math.min(at.y, innerHeight - popover.offsetHeight - EDGE_MARGIN))}px`;

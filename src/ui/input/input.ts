@@ -6,6 +6,7 @@ import type { ItemKind } from "../../sim/items/items";
 import { SEAT_ROLES } from "../../sim/player/scroll-order";
 import type { Tile } from "../../sim/tile";
 import { menuEntries } from "../menus/context-menu";
+import { addInventoryTag } from "../menus/inventory-tag-menu";
 import { highlightedTarget } from "../plugins/interact-highlight";
 import { markingEntries } from "../menus/marker-menu";
 import { attackOptionFor, roleOperates, shiftWalk, withCtrl } from "../menus/click-options";
@@ -259,9 +260,19 @@ export class ViewInput {
   private openMenu(point: Point, options: readonly MenuOption[], shift: boolean): void {
     const entries = menuEntries(options, (option) => this.choose(option));
     const t = this.tileAt(point);
+    const bounds = this.area.getBoundingClientRect();
+    const pagePoint = { x: bounds.left + point.x, y: bounds.top + point.y };
     if (shift && t !== null) {
-      const bounds = this.area.getBoundingClientRect();
-      entries.push(...markingEntries(this.parts, t, { x: bounds.left + point.x, y: bounds.top + point.y }));
+      entries.push(...markingEntries(this.parts, t, pagePoint));
+    }
+    if (shift) {
+      const { gui, timeline, inventoryTags } = this.parts;
+      const carried = {
+        slot: gui.slotAt(point),
+        inventory: timeline.shownInventory,
+        equipment: timeline.player.equipment,
+      };
+      addInventoryTag(entries, inventoryTags, carried, pagePoint);
     }
     this.parts.gui.openMenu(entries, point);
   }

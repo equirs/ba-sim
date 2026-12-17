@@ -1,7 +1,7 @@
 import type { Point } from "../render/camera";
 import type { DisplayOptions } from "../render/view";
 import type { Command } from "../sim/commands/commands";
-import { SEAT_ROLES, type Seat } from "../sim/player/scroll-order";
+import { SEAT_ROLES } from "../sim/player/scroll-order";
 import type { Tile } from "../sim/tile";
 import { calledItem, calledStyle, highlightCallOption } from "../ui/plugins/call-highlights";
 import type { MenuEntry } from "../ui/menus/context-menu";
@@ -23,7 +23,7 @@ import { Minimap } from "./minimap/minimap";
 import { PluginOverlays } from "./overlays/plugin-overlays";
 import { Orbs } from "./minimap/orbs";
 import { compassOptions } from "./minimap/compass";
-import type { BookOwner } from "./tabs/spellbook-layout";
+import { bookOwner } from "./tabs/spellbook-layout";
 import { drawHoverText } from "./overlays/mouseover";
 import { RightClickMenu } from "./right-click-menu";
 import { inEmotesTab, type EmoteScrollMode } from "./tabs/emotes-tab";
@@ -301,7 +301,7 @@ export class ClientGui {
   private tabOptionsAt(tab: Exclude<SideTab, "inventory">, point: Point, click: InterfaceClick): MenuOption[] {
     const context = {
       content: this.panel().content,
-      owner: this.bookOwner(click.seat),
+      owner: bookOwner(click.seat, this.display.lowAlchFirst),
       emoteScroll: this.tabs.emoteScroll,
     };
     return this.contents.optionsAt(tab, point, click, context);
@@ -322,6 +322,7 @@ export class ClientGui {
       bagEggs: this.display.showBagEggs ? bagEggRuns(player.eggBag) : [],
       selected: selectedSlot ?? this.replay.selection.slot,
       highlighted: calledItem(game, player, this.display),
+      tags: frame.inventoryTags,
       calledStyle: calledStyle(game, player, this.display),
       attackStyle: shownAttackStyle(player, frame.clicks),
       transparent: this.display.transparentSidePanel,
@@ -329,7 +330,7 @@ export class ClientGui {
       prayer: this.contents.prayer,
       prayerFrame: { lit: litPrayers(frame.clicks), pointer: this.tabPointer(now, pointer), now },
       spellbookFrame: {
-        owner: this.bookOwner(seat),
+        owner: bookOwner(seat, this.display.lowAlchFirst),
         selected: selectedSpell ?? this.replay.selection.spell,
         pointer: this.tabPointer(now, pointer),
       },
@@ -353,12 +354,6 @@ export class ClientGui {
   private panel(): SidePanelLayout {
     const border = this.display.steelPanelBorder ? "steel" : "stone";
     return sidePanelLayout(this.display.clientLayout, this.size(), border);
-  }
-
-  // the sim gives only healers the explorer's ring, and the order setting is theirs
-  private bookOwner(seat: Seat): BookOwner {
-    const healer = SEAT_ROLES[seat] === "healer";
-    return { hasRing: healer, lowAlchFirst: healer && this.display.lowAlchFirst };
   }
 
   private openTab(): SideTab | null {

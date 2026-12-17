@@ -12,6 +12,7 @@ import { itemIcon } from "../gui-assets";
 import { drawEmotesTab } from "./emotes-tab";
 import { fillTiled, type GuiCanvas } from "../gui-canvas";
 import { itemOutline } from "../item-outline";
+import { drawItemTag, type InventoryTagsView } from "../overlays/inventory-tags";
 import type { PrayerFrame, PrayerTab } from "./prayer-tab";
 import type { Rect, SidePanelLayout, SideTab } from "./side-panel-layout";
 import type { SpellbookFrame, SpellbookTab } from "./spellbook-tab";
@@ -47,6 +48,8 @@ export interface SidePanelFrame {
   readonly bagEggs: readonly TextRun[];
   /** The kind of item to outline in the inventory and worn equipment, if any, other than in the selected slot. */
   readonly highlighted: ItemKind | null;
+  /** The Inventory Tags plugin's tags and settings, or null while it's off. */
+  readonly tags: InventoryTagsView | null;
   /** The attack style whose combat tab text is highlighted, if any. */
   readonly calledStyle: AttackStyle | null;
   /** The combat tab's lit style button, which a click lights at once though the game applies it on the next tick. */
@@ -171,7 +174,7 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
   } else if (tab === "prayer") {
     frame.prayer.draw(canvas, layout.content, frame.prayerFrame);
   } else if (tab === "equipment") {
-    drawEquipmentTab(canvas, layout.content, frame.player.equipment, frame.highlighted);
+    drawEquipmentTab(canvas, layout.content, frame.player.equipment, frame);
   } else if (tab === "combat") {
     drawCombatTab(canvas, layout.content, frame.player, frame);
   } else if (tab === "account") {
@@ -184,7 +187,7 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
 
 function drawInventory(canvas: GuiCanvas, content: Point, frame: SidePanelFrame): void {
   const { ctx, assets } = canvas;
-  const { slots, held, highlighted, selected, quantityAt, bagEggs } = frame;
+  const { slots, held, highlighted, selected, quantityAt, bagEggs, tags } = frame;
   const drawItem = (item: ItemKind, at: Point, slot: number) => {
     const image = itemIcon(assets, item, quantityAt(slot), slot === selected);
     if (item === highlighted && slot !== selected) {
@@ -194,6 +197,9 @@ function drawInventory(canvas: GuiCanvas, content: Point, frame: SidePanelFrame)
     drawQuantity(canvas, quantityAt(slot), at);
     if (item === "collection-bag") {
       assets.fonts.plain11.draw(ctx, bagEggs, { x: at.x + BAG_TEXT.x, y: at.y + BAG_TEXT.y });
+    }
+    if (tags !== null) {
+      drawItemTag(ctx, { item, image, at }, tags);
     }
   };
   slots.forEach((item, slot) => {
