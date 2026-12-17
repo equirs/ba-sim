@@ -106,8 +106,7 @@ describe("next search", () => {
     const { game } = testGame();
     const at = tile(game.defender.position.x, game.defender.position.y + 1);
     const searching = new Runner(1, at, 5);
-    searching.cycleTick = cycleTick;
-    searching.movementCount = movementCount;
+    searching.timers.setCycle(cycleTick, movementCount, 0);
     return { game, runner: searching };
   }
 
@@ -131,8 +130,7 @@ describe("next search", () => {
   it("needs a player within render distance", () => {
     const { game } = testGame();
     const far = new Runner(1, tile(36, 47), 5);
-    far.cycleTick = 3;
-    far.movementCount = 1;
+    far.timers.setCycle(3, 1, 0);
     expect(searchesNextTick(game, far)).toBe(false);
   });
 });

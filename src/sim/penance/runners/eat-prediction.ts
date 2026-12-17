@@ -1,6 +1,7 @@
 import type { Game } from "../../game";
-import { CYCLE_LENGTH, type Runner } from "./runner";
-import { killsRunner } from "./runner-ai";
+import type { Runner } from "./runner";
+import { CYCLE_LENGTH } from "./runner-timers";
+import { killsRunner } from "./runner-actions";
 import { runnerPath } from "./runner-movement";
 
 /** How a runner reacts to food disappearing, by the cycle tick it happens on. */

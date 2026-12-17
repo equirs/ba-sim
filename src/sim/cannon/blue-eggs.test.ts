@@ -24,7 +24,7 @@ function runnerAtTrap(): { game: Game; runner: Runner } {
   const food = { kind: "tofu", tile: NORTH_OF_TRAP, good: true } as const;
   game.ground.add(food);
   const runner = new Runner(1, tile(45, 37), 5);
-  runner.cycleTick = 6;
+  runner.timers.setCycle(6, 0, 0);
   runner.target = food;
   runner.destination = food.tile;
   game.runners.add(runner);

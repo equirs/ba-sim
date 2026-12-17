@@ -2,6 +2,7 @@ import type { Game } from "../../sim/game";
 import { predictEat, type Crash } from "../../sim/penance/runners/eat-prediction";
 import type { Runner } from "../../sim/penance/runners/runner";
 import { searchesNextTick } from "../../sim/penance/runners/runner-ai";
+import { AI_PERIOD } from "../../sim/penance/runners/runner-timers";
 import { PALETTE } from "../palette";
 import type { TextRun } from "../text-run";
 
@@ -12,25 +13,25 @@ const CRASH_COLORS: Record<Crash, string> = {
 };
 
 /**
- * Returns a runner's cycle state as colored text: its number, its cycle tick (green on a tick it searched for food,
- * yellow on the tick before one), its movement count, and the cycle tick it is predicted to eat on, colored by the
- * crash that sets off.
+ * Returns a runner's timers as colored text, in the runner cycle chart's terms: its number, AI timer, Npc Int and hunt
+ * timer (green on a tick it hunted, yellow on the tick before one). Then the AI timer it is predicted to eat on,
+ * colored by the crash that sets off.
  */
 export function runnerStateRuns(game: Game, runner: Runner): TextRun[] {
   const plain = PALETTE.runnerState;
+  const { aiTimer, npcInt, huntTimer } = runner.timers;
   const runs: TextRun[] = [
-    { text: `#${runner.id} `, color: plain },
-    { text: `c${runner.cycleTick}`, color: cycleTickColor(game, runner) },
-    { text: ` m${runner.movementCount}`, color: plain },
+    { text: `#${runner.id} a${aiTimer} n${npcInt} `, color: plain },
+    { text: `h${huntTimer}`, color: huntTimerColor(game, runner) },
   ];
   const eat = predictEat(game, runner);
   if (eat !== null) {
-    runs.push({ text: ` e${eat.cycleTick}`, color: CRASH_COLORS[eat.crash] });
+    runs.push({ text: ` e${(eat.cycleTick - 1) % AI_PERIOD}`, color: CRASH_COLORS[eat.crash] });
   }
   return runs;
 }
 
-function cycleTickColor(game: Game, runner: Runner): string {
+function huntTimerColor(game: Game, runner: Runner): string {
   if (runner.searchedOn === game.ticks) {
     return PALETTE.runnerSearching;
   }

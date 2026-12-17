@@ -2,9 +2,9 @@ import { Stun } from "../../cannon/stun";
 import type { GroundItem } from "../../items/ground-items";
 import { recordHit, type Hit, type HitCause } from "../hits";
 import type { Rng } from "../../rng";
+import { RunnerTimers } from "./runner-timers";
 import type { Tile } from "../../tile";
 
-export const CYCLE_LENGTH = 10;
 const RUNNER_HITPOINTS = 5;
 
 export type RunnerSpeech = "Chomp, chomp." | "Blughhhh." | "Raaa!" | "Urghhh!";
@@ -13,17 +13,9 @@ export type Direction = "south" | "west" | "east";
 const FORCED: Record<string, Direction> = { s: "south", w: "west", e: "east" };
 
 export class Runner {
-  /** The tick of the runner's 10-tick cycle, from 1. A runner spawns on cycle tick 1. */
-  cycleTick = 1;
-  /**
-   * Free movements since the runner last targeted food, counted 1 to 3 and then around again. It picks the cycle
-   * tick the runner targets on.
-   */
-  movementCount = 0;
+  readonly timers = new RunnerTimers();
   target: GroundItem | null = null;
   destination: Tile;
-  /** Cycle starts and middles left before a runner that ate bad food targets again. */
-  blughCooldown = 0;
   ticksStandingStill = 0;
   dying = false;
   /** Whether it dies from eating beside a charged trap, which spends a charge when it leaves. Egg kills don't. */
@@ -107,8 +99,7 @@ export class Runner {
       // it is escaping
       return;
     }
-    const shift = blueCycleShift(this);
-    this.cycleTick = ((this.cycleTick - 1 - shift + CYCLE_LENGTH) % CYCLE_LENGTH) + 1;
+    this.timers.shiftCycle(-blueCycleShift(this));
     if (this.diedOn !== null) {
       this.deathCounted = true;
       this.diedOn = null;
@@ -121,6 +112,18 @@ export class Runner {
     this.diedThisTick = false;
     this.target = null;
     this.stun.start(tick);
+  }
+
+  get cycleTick(): number {
+    return this.timers.cycleTick;
+  }
+
+  get movementCount(): number {
+    return this.timers.movementCount;
+  }
+
+  get blughCooldown(): number {
+    return this.timers.blughCooldown;
   }
 
   say(text: RunnerSpeech, tick: number): void {

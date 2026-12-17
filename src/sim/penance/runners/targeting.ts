@@ -34,7 +34,7 @@ export function tryTarget(game: Game, runner: Runner): void {
   if (target !== null) {
     runner.target = target;
     runner.destination = target.tile;
-    runner.movementCount = 0;
+    runner.timers.stopHunt();
   }
 }
 

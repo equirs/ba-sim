@@ -24,7 +24,7 @@ function placeFood(game: Game, at: Tile, good: boolean): GroundItem {
 // a runner already walking to food, so death and eating tests don't depend on targeting
 function runnerHeadingFor(game: Game, from: Tile, food: GroundItem): Runner {
   const runner = new Runner(1, from, 5);
-  runner.cycleTick = 6;
+  runner.timers.setCycle(6, 0, 0);
   runner.target = food;
   runner.destination = food.tile;
   game.runners.add(runner);
@@ -136,8 +136,7 @@ describe("runner targeting", () => {
     game.defender.inventory.add("tofu");
     const runner = new Runner(1, tile(40, 40), 5);
     // the next tick is cycle tick 4, when a runner with one free movement searches for food
-    runner.cycleTick = 3;
-    runner.movementCount = 1;
+    runner.timers.setCycle(3, 1, 0);
     game.runners.add(runner);
     input.push({ type: "drop", slot: 1 });
     game.tick();
@@ -310,7 +309,7 @@ describe("runner escapes", () => {
   it("leaves through the cave 3 ticks after reaching it on a cycle start", () => {
     const { game } = testGame();
     const runner = new Runner(1, tile(30, 14), 5);
-    runner.cycleTick = 10;
+    runner.timers.setCycle(10, 0, 0);
     game.runners.add(runner);
     game.tick();
     expect(runner.speech?.text).toBe("Raaa!");

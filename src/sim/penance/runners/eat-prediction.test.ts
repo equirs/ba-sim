@@ -17,7 +17,7 @@ function walkingTo(
   const { game } = testGame();
   game.runners.killed = game.runners.counts.total;
   const runner = new Runner(5, tile(food.x, food.y + tilesAway), 5);
-  runner.cycleTick = cycleTick;
+  runner.timers.setCycle(cycleTick, 0, 0);
   const target: GroundItem = { kind: "tofu", tile: food, good };
   game.ground.add(target);
   runner.target = target;

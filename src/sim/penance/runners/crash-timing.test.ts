@@ -49,7 +49,7 @@ function crash(removal: Removal, tick: number): Outcome {
   const food = place(game, FOOD);
   // targeted food last cycle, so it searches again on cycle tick 4; free movements go west, clear of the cannon
   const runner = new Runner(5, RUNNER_START, 5, "wwww");
-  runner.cycleTick = 10;
+  runner.timers.setCycle(10, 0, 0);
   runner.target = food;
   runner.destination = FOOD;
   game.runners.add(runner);
@@ -140,7 +140,7 @@ describe("runners eating bad food, as in the comprehensive defender guide", () =
     const { game } = testGame();
     game.runners.killed = game.runners.counts.total;
     const runner = new Runner(5, FOOD, 5, "wwww");
-    runner.cycleTick = 10;
+    runner.timers.setCycle(10, 0, 0);
     game.runners.add(runner);
     // a runner eats its target on the first tick it stands on it, so the food goes down the tick before
     while (game.ticks < eatTick - 1) {
@@ -178,7 +178,7 @@ describe("runners eating good food on tick 6", () => {
     const { game } = testGame();
     game.runners.killed = game.runners.counts.total;
     const runner = new Runner(5, at, 5, "wwww");
-    runner.cycleTick = 5;
+    runner.timers.setCycle(5, 0, 0);
     game.runners.add(runner);
     const food = place(game, at);
     runner.target = food;
