@@ -2,6 +2,7 @@ import type { HealerApi, HealerView, PlayerApi, PoisonFood, ScriptSteps, Tile } 
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { destroyOtherFood, feedAroundRunners, feedUpTo } from "./healers";
 import { SPAM_GUARD, UnheldTargets } from "../moving/unheld-targets";
+import { SpamHeading } from "./spam-heading";
 import { deathTick, regenOn, type PoisonTracker } from "../penance/poison";
 import { catchFor, landing, type Catch } from "./lure-catching";
 import { stepOffRunnerPaths } from "../moving/moving";
@@ -383,6 +384,7 @@ export function* spamToTheEnd(h: HealerApi, spam: Spam): ScriptSteps {
   let rps: Rp[] = [];
   let followers = new Set<number>();
   const unheld = new UnheldTargets();
+  const heading = new SpamHeading(h);
   for (;;) {
     const call = yield* h.hearCall();
     const left = spamLeft(h, spam);
@@ -404,8 +406,9 @@ export function* spamToTheEnd(h: HealerApi, spam: Spam): ScriptSteps {
     rps = [...rps, ...reached].filter(leashed);
     followers = new Set(left.filter((healer) => followsMe(h, healer)).map(({ id }) => id));
     const here = spamWhere(h, spam, left);
-    const pick = (options: readonly HealerView[]) => spamTarget(h, here, options, rps);
+    const pick = (options: readonly HealerView[]) => heading.kept(options) ?? spamTarget(h, here, options, rps);
     const target = spam.aroundRunners ? unheld.next(h, call, left, pick) : pick(left);
+    heading.setOut(target);
     if (target === null) {
       const at = waitTile(h, here, left);
       yield* sameTile(h.me.destination ?? h.me.position, at) ? h.wait() : h.send(h.clicks.walk(at));

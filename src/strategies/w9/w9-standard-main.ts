@@ -1,9 +1,12 @@
-import { chebyshev, teammateScript, TICK, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { chebyshev, teammateScript, TICK, tile, waveTick, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
   fightWestThenDarkBow,
   holdRpLures,
   rpFollower,
   capeWithGuaranteedInterface,
+  deathAfter,
+  spawnTicks,
+  unseenDeaths,
   holdWaveEndCheck,
   spawnedFrom,
   type WestFight,
@@ -31,19 +34,28 @@ const ROUTE = [tile(36, 30), tile(40, 30)];
 const EIGHTH_WAIT = tile(43, 30);
 // 2 ticks from the wait reach the tile on 66.0
 const STEP_TO_EIGHTH_WAIT = 64.8;
+// A healer dying before the 60.0 check brings the 8th out then, which the main lures as it would a 66s (user). The
+// step comes 2 ticks early like the 66s's.
+const EARLY_EIGHTH = 60.0;
+const STEP_TO_EARLY_WAIT = 58.8;
+// the healers alive at once on wave 9, out of 8
+const HEALER_CAP = 6;
 // The cannon platform, where the main stalls with the 66s lured north of the cannon. A step to (42,29) often loses the
 // 30s, 36s or 48s (user).
 const STALL_TILE = tile(42, 33);
 // the most ticks the main waits for the 66s to lure onto it before the walk to the platform
 const LURE_WAIT = 4;
-// the cooking cape 4.8s after the 66s's spawn stalls for an 87.0 end (user, recording)
+// The cooking cape 4.8s after the 66s's spawn stalls for an 87.0 end (user, recording). It waits for that time after a
+// 60.0 8th too, since an earlier stall holds back the last runner's spawn check.
 const CAPE_AFTER_SPAWN = 4.8;
+const USUAL_EIGHTH = 66.0;
 const CAPE = "cooking-cape";
 
 /**
  * Wave 9 Standard. Takes arrows and runs up the west side, killing fighters and helping with rangers, out of the
  * healers' sight in the first call. Claw specs the 30s and 36s fighters and dark bows the 48s fighter from the edge of
- * the healers' sight. Then waits south-west of the cannon for the 66.0 healer spawn, lures it onto the cannon platform
+ * the healers' sight. Then waits south-west of the cannon for the 66.0 healer spawn, or the 60.0 one when a healer dies
+ * before that check, lures it onto the cannon platform
  * and stalls with the cooking cape for an 87.0 end, forcing the wave end on the last death (user).
  */
 export default teammateScript({
@@ -56,14 +68,14 @@ export default teammateScript({
     // an rp lured onto the main comes back to the cannon with it (user)
     yield* holdRpLures(m, westThenBack(m));
     yield* m.send(...m.clicks.wield(CAPE));
-    yield* m.waitUntilTime(STEP_TO_EIGHTH_WAIT);
+    yield* m.waitUntil(() => m.time >= STEP_TO_EIGHTH_WAIT - TICK / 2 || earlyEighthDue(m), Infinity);
     yield* m.walkTo(EIGHTH_WAIT);
     const eighth = () => m.game.healer(m.game.healersTotal);
     yield* m.waitUntil(() => eighth() !== undefined, Infinity);
     const spawn = eighth()!.spawnedOn * TICK;
     yield* m.waitUntil(() => luredOnMe(m), LURE_WAIT);
     yield* m.walkTo(STALL_TILE);
-    yield* m.waitUntilTime(spawn + CAPE_AFTER_SPAWN);
+    yield* m.waitUntilTime(Math.max(spawn, USUAL_EIGHTH) + CAPE_AFTER_SPAWN);
     yield* capeWithGuaranteedInterface(m, CAPE);
     yield* holdWaveEndCheck(m);
   },
@@ -75,6 +87,16 @@ function* westThenBack(m: PlayerApi): ScriptSteps {
   for (const at of ROUTE) {
     yield* m.walkTo(at);
   }
+}
+
+// whether it's time to step to the wait for an 8th that comes on the 60.0 check, by the healers' health bars
+function earlyEighthDue(m: PlayerApi): boolean {
+  if (m.time < STEP_TO_EARLY_WAIT - TICK / 2 || m.time >= EARLY_EIGHTH || m.game.healersToSpawn === 0) {
+    return false;
+  }
+  const living = m.game.healers.filter(({ dying }) => !dying);
+  const deaths = [...living.map((healer) => deathAfter(healer, 0, m.game.tick)), ...unseenDeaths(m)];
+  return spawnTicks(m.game, deaths, HEALER_CAP)[0] === waveTick(EARLY_EIGHTH);
 }
 
 // whether the 66s targets the main
