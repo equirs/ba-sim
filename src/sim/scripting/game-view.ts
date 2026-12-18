@@ -57,6 +57,7 @@ export class GameView implements BaSim.GameView {
   readonly #seen = new Map<keyof Views, { all: readonly unknown[]; seen: readonly unknown[] }>();
   readonly #lastSeen = new Map<number, BaSim.SeenHealer>();
   readonly #lastSeenRunners = new Map<number, BaSim.SeenRunner>();
+  readonly #lastSeenTeammates = new Map<Slot, TeammateView>();
 
   // the views as the seats share them, or freshly built without sharing
   #shared<K extends keyof Views>(key: K, build: () => Views[K]): Views[K] {
@@ -114,9 +115,12 @@ export class GameView implements BaSim.GameView {
     return copyTile(this.#game.layout.healerSpawn);
   }
 
-  /** Remembers the healers and runners in view. The game calls it once a tick, before the scripts read. */
+  /** Remembers the teammates, healers and runners in view. The game calls it once a tick, before the scripts read. */
   observe(): void {
     this.#sightings?.observe();
+    for (const member of this.#team.filter(({ player }) => this.#inRender(player.position))) {
+      this.#lastSeenTeammates.set(member.slot, viewTeammate(this.#game, member));
+    }
     for (const healer of this.healers) {
       this.#lastSeen.set(healer.id, { healer, seenOn: this.tick });
     }
@@ -233,11 +237,21 @@ export class GameView implements BaSim.GameView {
     if (member === undefined) {
       throw new Error(`No player in slot ${slot}`);
     }
-    return viewTeammate(this.#game, member);
+    return this.#teammate(member);
   }
 
   players(role: Role): TeammateView[] {
-    return this.#team.filter((member) => member.role === role).map((member) => viewTeammate(this.#game, member));
+    return this.#team.filter((member) => member.role === role).map((member) => this.#teammate(member));
+  }
+
+  // the teammate now, or as last seen while out of render distance. A teammate never seen yet shows now, since the team
+  // starts together.
+  #teammate(member: TeamMember): TeammateView {
+    const seen = this.#lastSeenTeammates.get(member.slot);
+    if (this.#inRender(member.player.position) || seen === undefined) {
+      return viewTeammate(this.#game, member);
+    }
+    return { ...seen, destination: null };
   }
 
   isWalkable(at: Tile): boolean {
@@ -269,6 +283,7 @@ function viewTeammate(game: Game, { slot, role, name, player }: TeamMember): Tea
     name,
     position: copyTile(player.position),
     destination: destination === null ? null : copyTile(destination),
+    seenOn: game.ticks,
     idle: isIdle(player),
     hitsplats: playerSplats(player),
     hitpoints: player.health.hitpoints,

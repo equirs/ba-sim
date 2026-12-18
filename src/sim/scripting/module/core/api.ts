@@ -54,7 +54,10 @@ export interface ItemView {
   readonly tile: Tile;
 }
 
-/** A player on the team, the script's own included. */
+/**
+ * A player on the team, the script's own included. One out of render distance shows as the player last saw them, with no
+ * destination.
+ */
 export interface TeammateView {
   readonly slot: Slot;
   readonly role: Role;
@@ -64,6 +67,8 @@ export interface TeammateView {
   readonly position: Tile;
   /** The end of the current path, if any. */
   readonly destination: Tile | null;
+  /** The tick the player last saw them: this tick while they are in render distance. */
+  readonly seenOn: number;
   /** Whether the player is neither walking to operate something nor busy with an activity, e.g. a repair. */
   readonly idle: boolean;
   /** The splats the player took, oldest first. */
