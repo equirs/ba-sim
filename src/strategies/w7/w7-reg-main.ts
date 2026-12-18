@@ -10,6 +10,7 @@ import {
   type Tile,
 } from "ba-sim";
 import {
+  capeToEnd,
   capeWithGuaranteedInterface,
   cleanUpFrom,
   deathAfter,
@@ -20,9 +21,9 @@ import {
   holdWaveEndCheck,
   narniaCalled,
   narniaRps,
+  type RpLures,
   spawnedFrom,
   stopWhen,
-  type RpLures,
   type WestFight,
 } from "ba-sim/strats";
 
@@ -156,7 +157,7 @@ function* holdWithSecondCape(m: PlayerApi): ScriptSteps {
       yield* m.send(m.clicks.closeInterface());
     }
     // the cape ends before the last death, so the guaranteed interface goes with it
-    yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
+    yield* capeToEnd(m, ...guaranteedInterface(m));
   }
   yield* holdWaveEndCheck(m);
 }

@@ -1,5 +1,6 @@
 import { teammateScript, TICK, tile, type PlayerApi } from "ba-sim";
 import {
+  capeToEnd,
   chatCalls,
   darkBowLast,
   darkBowWhileWaiting,
@@ -7,8 +8,8 @@ import {
   guaranteedInterface,
   holdWaveEndCheck,
   inSpawnSightBefore,
-  tagSpawnFirst,
   stopWhen,
+  tagSpawnFirst,
   TEN_RUN_UP,
   type WestFight,
 } from "ba-sim/strats";
@@ -75,7 +76,7 @@ export default teammateScript({
       yield* m.send(...m.clicks.wield(LATE_CAPE));
       yield* m.waitUntilTime(LATE_CAPE_CLICK);
       m.note("caped at 60.0 for a 60 spawn");
-      yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
+      yield* capeToEnd(m, ...guaranteedInterface(m));
     } else {
       // a later end called by the healer player, e.g. after a late restock, takes the longer cooking cape (user)
       const called = calledEnd(m);
@@ -83,7 +84,7 @@ export default teammateScript({
         yield* m.send(...m.clicks.wield(LATE_CAPE));
       }
       yield* m.waitUntilTime(CAPE_CLICK);
-      yield* m.send(...(called > LATE_CAPE_END ? guaranteedInterface(m) : []), m.clicks.capeEmote());
+      yield* capeToEnd(m, ...(called > LATE_CAPE_END ? guaranteedInterface(m) : []));
     }
     yield* holdWaveEndCheck(m);
   },

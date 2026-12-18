@@ -15,7 +15,8 @@ import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
 import { callGoesOut, holdsForFirstCall, type FirstCall } from "./call-timing";
 import { CombatCalls } from "./combat-calls";
-import { scrollerOf, stallEndCall, TYPED_TIME } from "./stall-knowledge";
+import { predictedStallEnd, scrollerOf, stallEndCall, TYPED_TIME } from "./stall-knowledge";
+import { typedTime } from "./module/core/time";
 import { Clicks } from "./clicks";
 import { stallCapeWield, stallClicks } from "./stall-clicks";
 import type { LineWait } from "./line-trace";
@@ -186,6 +187,10 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
       return [];
     }
     return this.#combatCalls.due(this.#game, this.#player, this.#team).map((text) => this.clicks.chat(text));
+  }
+
+  callStallEnd(name: StallName): void {
+    this.chat(typedTime(predictedStallEnd(this.#game, this.#player, name)));
   }
 
   note(label: string): void {

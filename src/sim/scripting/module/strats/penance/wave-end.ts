@@ -333,3 +333,21 @@ function loneHold(m: PlayerApi, up: number): Command[] {
   }
   return tablet.length > 0 ? [...tablet, ...tablet] : [m.clicks.prayer("Smite")];
 }
+
+/**
+ * Starts the worn cape's emote with the clicks given, calling its end in friends chat, for a main's stall that holds the
+ * wave end check (user).
+ *
+ * @example
+ * ```ts
+ * yield* capeToEnd(d, ...guaranteedInterface(d));
+ * ```
+ */
+export function* capeToEnd(m: PlayerApi, ...first: Command[]): ScriptSteps {
+  const cape = m.me.capeStall;
+  if (cape === null) {
+    throw new Error("No cape with an emote is worn");
+  }
+  m.callStallEnd(cape);
+  yield* m.stall(cape, ...first);
+}

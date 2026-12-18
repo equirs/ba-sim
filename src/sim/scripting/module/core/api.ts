@@ -373,6 +373,8 @@ export interface PlayerView {
   count(kind: ItemKind): number;
   /** Returns whether the player wears the item. */
   wears(kind: ItemKind): boolean;
+  /** The stall the worn cape's emote starts, or null without a cape that has one. */
+  readonly capeStall: StallName | null;
   /**
    * Returns whether the player has what the stall needs: its item carried or worn, an emote that needs none (the Uri
    * transform), or for a wrong PIN stall, no more wrong PINs yet than come before it.
@@ -862,6 +864,17 @@ export interface PlayerApi {
    * ```
    */
   chat(text: string, channel?: ChatChannel): void;
+  /**
+   * Types the end of the stall a click sent now would start, as `typedTime` writes it, e.g. a main's stall that holds
+   * the wave end check (user). It goes out with the script's next commands, so the stall click should be one of them.
+   *
+   * @example
+   * ```ts
+   * d.callStallEnd("cooking-cape");
+   * yield* d.stall("cooking-cape");
+   * ```
+   */
+  callStallEnd(name: StallName): void;
   /**
    * Wears the stall's skillcape if it's carried, which takes a tick, or does nothing when it's worn or the stall needs no
    * cape. Mains wear the cape at least a tick ahead of the emote.

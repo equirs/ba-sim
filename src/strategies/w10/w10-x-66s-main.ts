@@ -1,14 +1,15 @@
 import { chebyshev, sameTile, teammateScript, TICK, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
+  capeToEnd,
   darkBowLast,
   darkBowWhileWaiting,
   fightWestThenDarkBow,
   guaranteedInterface,
-  lastTypedTime,
   holdWaveEndCheck,
   inSpawnSightBefore,
-  tagSpawnFirst,
+  lastTypedTime,
   stopWhen,
+  tagSpawnFirst,
   TEN_RUN_UP,
   type WestFight,
 } from "ba-sim/strats";
@@ -106,7 +107,7 @@ export default teammateScript({
     yield* m.waitUntil(() => m.game.healersOut === m.game.healersTotal, Infinity);
     // the healer player's later end after a late restock takes the guaranteed interface (user)
     const later = (lastTypedTime(m, "healer") ?? 0) > GOAL;
-    yield* m.send(...(later ? guaranteedInterface(m) : []), m.clicks.capeEmote());
+    yield* capeToEnd(m, ...(later ? guaranteedInterface(m) : []));
     yield* holdWaveEndCheck(m);
   },
 });
@@ -134,11 +135,11 @@ function* lateCape(m: PlayerApi): ScriptSteps {
   yield* m.waitUntilTime(LATE_CAPE_CLICK - TICK);
   if (m.game.healersOut < m.game.healersTotal) {
     yield* m.waitUntilTime(SIXTY_CAPE_CLICK);
-    yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
+    yield* capeToEnd(m, ...guaranteedInterface(m));
   } else {
     yield* m.send(...m.clicks.wield(LATE_CAPE));
     yield* m.waitUntilTime(LATE_CAPE_CLICK);
-    yield* m.send(m.clicks.capeEmote());
+    yield* capeToEnd(m);
   }
   yield* holdWaveEndCheck(m);
 }

@@ -13,9 +13,11 @@ import {
   bothLeadRps,
   bowFor,
   CAPE_FROM,
+  capeToEnd,
   clawsBefore,
   endsSoon,
   fightCombatNpcs,
+  type FightPlan,
   guaranteedInterface,
   heardChat,
   holdWaveEndCheck,
@@ -25,7 +27,6 @@ import {
   runUpWest,
   spawnedFrom,
   takeArrows,
-  type FightPlan,
 } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
@@ -173,7 +174,7 @@ function* cape(m: PlayerApi, stand: Tile): ScriptSteps {
       if (cape === "achievement-cape") {
         m.note(`achievement cape for ${end}${forced ? " with the guaranteed interface" : ""}`);
       }
-      yield* m.send(...(forced ? guaranteedInterface(m) : []), m.clicks.capeEmote());
+      yield* capeToEnd(m, ...(forced ? guaranteedInterface(m) : []));
       break;
     }
     yield* m.wait();
@@ -230,7 +231,7 @@ function* capeAfterTheEighth(m: PlayerApi): ScriptSteps {
     yield* m.send(m.clicks.walk(EIGHTH_CAPE));
   }
   yield* m.waitUntilTime(CAPE_FROM);
-  yield* m.send(...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"), m.clicks.capeEmote());
+  yield* capeToEnd(m, ...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"));
   yield* herbloreAfterReload(m);
 }
 

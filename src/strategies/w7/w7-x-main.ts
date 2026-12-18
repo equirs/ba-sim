@@ -14,6 +14,8 @@ import {
 } from "ba-sim";
 import {
   attackOnce,
+  capeClickFor,
+  capeToEnd,
   chatCalls,
   eachTick,
   fightWestThenDarkBow,
@@ -25,13 +27,12 @@ import {
   ownHitsKill,
   penanceStep,
   spawnedFrom,
+  type StallGuess,
   stopWhen,
-  capeClickFor,
+  type WestFight,
   xSevenCapeAt,
   xSevenCautiousCall,
   xSevenEnd,
-  type StallGuess,
-  type WestFight,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 
@@ -289,7 +290,7 @@ function* cape(m: PlayerApi, roaming: () => boolean, cautious: () => boolean): S
       // read on the emote's tick, e.g. a fighter dead by then
       const forced = capePlan(m, roaming, onTime).forced;
       m.note(`${plan.cape} at ${m.time.toFixed(1)}${forced ? " with the guaranteed interface" : ""}`);
-      yield* m.send(...(forced ? guaranteedInterface(m) : []), m.clicks.capeEmote());
+      yield* capeToEnd(m, ...(forced ? guaranteedInterface(m) : []));
       break;
     }
     yield* m.wait();

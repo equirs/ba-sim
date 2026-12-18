@@ -12,6 +12,7 @@ import type { Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
 import { copyTile } from "./penance-view-builders";
 import { canStall } from "./stall-clicks";
+import { capeStall } from "../items/stall-items";
 
 export class PlayerView implements BaSim.PlayerView {
   readonly #player: Player;
@@ -115,6 +116,10 @@ export class PlayerView implements BaSim.PlayerView {
 
   canStall(name: StallName): boolean {
     return canStall(this.#player, name);
+  }
+
+  get capeStall(): StallName | null {
+    return capeStall(this.#player);
   }
 
   styleFor(weapon: WeaponKind | null): number {

@@ -1,5 +1,6 @@
 import { teammateScript, TICK, tile, waveTick, type PlayerApi } from "ba-sim";
 import {
+  capeToEnd,
   chatCalls,
   fightWestThenDarkBow,
   guaranteedInterface,
@@ -92,7 +93,7 @@ export default teammateScript({
     }
     // a late sign on the spawn's tick puts the cape on with the step
     yield* m.send(...(toWear() ? m.clicks.wield(LATE_CAPE) : []), m.clicks.walk(STALL_TILE));
-    yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
+    yield* capeToEnd(m, ...guaranteedInterface(m));
     yield* holdWaveEndCheck(m);
   },
 });

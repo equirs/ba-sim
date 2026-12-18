@@ -71,10 +71,14 @@ export class StallKnowledge {
  * needs to know exactly (user). The stall starts on the tick the click applies, a tick after the script sends it.
  */
 export function stallEndCall(game: Game, scroller: Player, name: StallName): string | null {
-  const { schedule, ticks } = game;
-  const start = ticks + 1;
-  const end = Math.max(start + stallTicks(name, scroller.stepsThisTick.length > 0), schedule.stallEndsOn);
-  return schedule.timerCallChange(start - 1) < end ? typedTime(end) : null;
+  const end = predictedStallEnd(game, scroller, name);
+  return game.schedule.timerCallChange(game.ticks) < end ? typedTime(end) : null;
+}
+
+/** Returns the first tick after the stall that a click sent now starts, as the clicking player can tell. */
+export function predictedStallEnd(game: Game, player: Player, name: StallName): number {
+  const start = game.ticks + 1;
+  return Math.max(start + stallTicks(name, player.stepsThisTick.length > 0), game.schedule.stallEndsOn);
 }
 
 /** Returns the scroller, or null for a team without one. */
