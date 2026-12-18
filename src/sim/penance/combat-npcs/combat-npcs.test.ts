@@ -53,6 +53,30 @@ describe("fighters and rangers", () => {
     expect(attacks.length).toBeGreaterThan(1);
     expect(attacks[1]! - attacks[0]!).toBe(4);
   });
+
+  describe("a fighter on its target", () => {
+    const aimed = (at: ReturnType<typeof tile>) => {
+      const { game, player } = waveWithFighters();
+      runTo(game, 10);
+      const fighter = game.combat.fighter.list[0]!;
+      fighter.position = at;
+      fighter.target = player;
+      game.tick();
+      return { game, fighter };
+    };
+
+    it("steps in and attacks on the same tick", () => {
+      const { game, fighter } = aimed(tile(24, 44));
+      expect(fighter.position).toEqual(tile(24, 43));
+      expect(fighter.attackedOn).toBe(game.ticks);
+    });
+
+    it("steps off a diagonal on the x axis before attacking", () => {
+      const { game, fighter } = aimed(tile(23, 43));
+      expect(fighter.position).toEqual(tile(24, 43));
+      expect(fighter.attackedOn).toBe(game.ticks);
+    });
+  });
 });
 
 describe("a fighter's death", () => {

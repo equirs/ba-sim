@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds } from "../../sim/wave/schedule";
 import { recordWave } from "../../sim/scripting/scripted-game";
+import { defenderScript } from "../../sim/scripting/module/core/scripts";
+import { scriptOf } from "../../sim/scripting/script-info";
+import { stopWhen } from "../../sim/scripting/module/strats";
+import blueDefender from "./w9-blue-def";
 import { presetWave } from "../../sim/scripting/preset";
 import { play, sweep, type SweepResult } from "../../sim/scripting/sweep";
 import { HENKE_MAINSTACK } from "../../sim/scripting/module/tiles";
@@ -48,22 +52,33 @@ describe("Blue wave 9", () => {
     expect(end(result)).toBeCloseTo(73.8);
   });
 
-  // the defender's script ends once the 30s, 36s and 42s it staggers on the platform are dead, and the wave with it at
-  // 78.0 here. Without fighters, the collector gets no blue and the team plays a bad blue, where the defender stays.
+  const brokenTrap = {
+    wave: 9,
+    seed: 1,
+    hammerEquipped: true,
+    defenderLevel: 5,
+    runnerMovements: "s s w s w w w w w".split(" "),
+    attackersPotted: true,
+    spawnCombatNpcs: true,
+  };
+
+  // the trap breaks after the staggered healers die, and the defender feeds the runners left
+  it("has the defender feed runners left after the trap breaks", () => {
+    const recording = recordWave(brokenTrap, options);
+    expect(recording.allRunnersDead).toBe(true);
+    expect(waveSeconds(recording.ticks)).toBeCloseTo(174.0);
+  });
+
+  // the Blue defender's plan without its finish, as it ended before the finish came in
   it("ends a failed wave when the trap breaks after the defender's script has ended", () => {
-    const runnerMovements = "s s w s w w w w w".split(" ");
-    const recording = recordWave(
-      {
-        wave: 9,
-        seed: 1,
-        hammerEquipped: true,
-        defenderLevel: 5,
-        runnerMovements,
-        attackersPotted: true,
-        spawnCombatNpcs: true,
+    const plan = defenderScript({
+      ...blueDefender,
+      id: "test-blue-def-no-finish",
+      *run(d, values) {
+        yield* stopWhen(() => d.time >= 78.0, blueDefender.run(d, values));
       },
-      options,
-    );
+    });
+    const recording = recordWave(brokenTrap, { ...options, scripts: { ...options.scripts, defender: scriptOf(plan) } });
     expect(recording.allRunnersDead).toBe(false);
     expect(waveSeconds(recording.ticks)).toBeCloseTo(78.0);
   });

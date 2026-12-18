@@ -18,8 +18,6 @@ import type { Terrain } from "../arena/terrain";
 const TICK_SECONDS = 0.6;
 const STAND_IN_RADIUS = 0.3;
 const STAND_IN_HEIGHT = 1.6;
-// ticks an attack's animation plays before the npc returns to its pose
-const ATTACK_TICKS = 3;
 
 /** The viewer's stacks, and whether Entity Hider hides dying npcs. */
 interface CombatFrame {
@@ -86,21 +84,23 @@ export class CombatNpcMeshes {
       faceActor: npc.target === null ? null : { x: npc.target.position.x + 0.5, y: npc.target.position.y + 0.5 },
     };
     body.rotation.y = this.turning.update(npc, goal, now).radians;
-    this.animators.get(body)?.show(poseOf(npc, now, moved));
+    const animator = this.animators.get(body);
+    animator?.show(poseOf(npc, now, moved, animator.clipSeconds("attack") ?? 0));
     showWave(body, game.options.wave);
     return body;
   }
 }
 
-// a dying npc stands until its death animation starts
-function poseOf(npc: CombatNpc, now: number, moved: boolean) {
+// a dying npc stands until its death animation starts. The attack plays for its own length (about a tick), after
+// which a moving npc walks
+function poseOf(npc: CombatNpc, now: number, moved: boolean, attackSeconds: number) {
   if (npc.animatesOn !== null && now >= npc.animatesOn) {
     return { clip: "death", seconds: (now - npc.animatesOn) * TICK_SECONDS, loop: false } as const;
   }
   if (npc.dying) {
     return { clip: "stand", seconds: now * TICK_SECONDS, loop: true } as const;
   }
-  if (npc.attackedOn !== null && now - npc.attackedOn < ATTACK_TICKS) {
+  if (npc.attackedOn !== null && (now - npc.attackedOn) * TICK_SECONDS < attackSeconds) {
     return { clip: "attack", seconds: (now - npc.attackedOn) * TICK_SECONDS, loop: false } as const;
   }
   return { clip: moved ? "walk" : "stand", seconds: now * TICK_SECONDS, loop: true } as const;

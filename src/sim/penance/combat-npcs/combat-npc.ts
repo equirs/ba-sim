@@ -29,8 +29,6 @@ export class CombatNpc {
   readonly spawnedOn: number;
   readonly defenceLevel: number;
   target: Player | null = null;
-  /** The tick it took its current target. */
-  targetedOn: number | null = null;
   hitpoints: number;
   /** The tick its hitpoints ran out, after which it stops. */
   diedOn: number | null = null;
@@ -70,29 +68,12 @@ export class CombatNpc {
     return this.animatesOn === null ? null : this.animatesOn + DEATH_ANIMATION_TICKS;
   }
 
-  /** Returns whether it has swung at its current target since taking it. */
-  get attackingTarget(): boolean {
-    return (
-      this.target !== null && this.attackedOn !== null && this.targetedOn !== null && this.attackedOn >= this.targetedOn
-    );
-  }
-
-  /** Takes a new target, from the tick given. */
-  aimAt(player: Player, tick: number): void {
-    if (this.target !== player) {
-      this.target = player;
-      this.targetedOn = tick;
-    }
-  }
-
   /**
-   * Turns on the player whose hit just landed, unless it is already swinging at its target (the user's memory of the
-   * game; the logs mostly agree). Eggs don't count.
+   * Turns an idle npc on the player whose hit just landed (logs: 57 of 59 on 2026-12-17). Logs don't show a rule for
+   * npcs that already have a target, so they keep it. Eggs don't count.
    */
-  retaliate(player: Player, tick: number): void {
-    if (!this.attackingTarget) {
-      this.aimAt(player, tick);
-    }
+  retaliate(player: Player): void {
+    this.target ??= player;
   }
 
   /** Takes a blue egg, which stuns a living npc. A dying one dies anyway, since its zombies aren't built. */

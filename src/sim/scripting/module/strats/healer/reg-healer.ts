@@ -6,6 +6,7 @@ import { approach, waitOffRunnerPaths } from "../moving/moving";
 import { landAtOrAfter } from "../w9-blue/blue-feeding";
 import { feedFromTile, meetOnTile, rpFromTile, tagFromTile } from "./tile-feeding";
 import { meetSix } from "./one-x-healer";
+import { poisonUnfed, poisonUnfedNearby } from "./unfed-healers";
 import { keepOffDefender, walkOffDefender } from "../moving/phasing";
 import { calledRps } from "../calls/rp-lures";
 import {
@@ -21,6 +22,7 @@ import {
   type ReserveGoal,
 } from "../penance/reserves";
 import type { PoisonTracker } from "../penance/poison";
+import { spacedFoodTick } from "../penance/food-spacing";
 import { TICK, waveTick } from "../../core/time";
 import { distanceTo, isLiving, livingHealer } from "../penance/last-seen";
 
@@ -53,6 +55,11 @@ export interface RegCode {
    * toward the defender by the trap when the 42s wanders off (user). The player still feeds the 48s as usual.
    */
   readonly fortyEightToward?: Tile;
+  /**
+   * Whether the 6s's second food waits until its 1(33) food can still kill it between the 36.0 and 48.0 checks, after
+   * a first food at 11.4 not before 17.4 (user: 2(21) on wave 10).
+   */
+  readonly spacedSix?: true;
   /** A tile to walk through on the way to the dispenser, when the player starts south of it. */
   readonly restockVia?: Tile;
   /**
@@ -145,7 +152,11 @@ function* bringOutReserves(
 function* feedTwentyFour(h: HealerApi, deadline: Deadline, tracker: PoisonTracker | undefined): ScriptSteps {
   const foods = 2 - foodsEaten(h, TWENTY_FOUR);
   const fed = new Map([[TWENTY_FOUR, foods]]);
-  if (foods > 0 && checksOff(h, RESERVE_GOAL, fed, tracker) <= checksOff(h, RESERVE_GOAL, new Map(), tracker)) {
+  const unfed = foodsEaten(h, TWENTY_FOUR) === 0;
+  if (
+    unfed ||
+    (foods > 0 && checksOff(h, RESERVE_GOAL, fed, tracker) <= checksOff(h, RESERVE_GOAL, new Map(), tracker))
+  ) {
     yield* feed(h, TWENTY_FOUR, foods, deadline);
   }
 }
@@ -255,8 +266,12 @@ function* toSpawnSide(h: HealerApi, at: Tile | undefined, healerId: number): Scr
 
 const TWELVE_RP = 27.0;
 
-/** Feeds the first call, 2 - 5(27) - 1 - 1, from 7.8. */
-export function* feedRegFirstCall(h: HealerApi, { nearSpawn, twelveFrom, spawnSide }: RegCode): ScriptSteps {
+/**
+ * Feeds the first call, 2 - 5(27) - 1 - 1, from 7.8, with the 6s's spacing if the code asks for it. A tracker updated
+ * each tick from the first spawn spaces it better than health bars.
+ */
+export function* feedRegFirstCall(h: HealerApi, code: RegCode, tracker?: PoisonTracker): ScriptSteps {
+  const { nearSpawn, twelveFrom, spawnSide } = code;
   const toTwelve = () => leaveForFreshSpawn(h, TWELVE, 12.0);
   if (nearSpawn === undefined) {
     yield* meetSix(h, toTwelve);
@@ -273,6 +288,9 @@ export function* feedRegFirstCall(h: HealerApi, { nearSpawn, twelveFrom, spawnSi
   yield* feed(h, EIGHTEEN, 1, lastFreshSpawnClick(18.0));
   // a 6s far off isn't chased, and the code adapts instead (user)
   const sixDeadline = () => (wanderedOff(h, SIX) ? -Infinity : leaveForFreshSpawn(h, TWENTY_FOUR, 24.0));
+  if (code.spacedSix) {
+    yield* spaceSecondSixFood(h, sixDeadline, tracker);
+  }
   yield* feed(h, SIX, 2 - foodsEaten(h, SIX), sixDeadline);
   yield* toSpawnSide(h, spawnSide, TWENTY_FOUR);
   yield* feed(h, TWENTY_FOUR, 1, lastFreshSpawnClick(24.0));
@@ -284,6 +302,29 @@ export function* feedRegFirstCall(h: HealerApi, { nearSpawn, twelveFrom, spawnSi
   yield* landAtOrAfter(h, TWELVE_RP);
   yield* feed(h, TWELVE, 5 - foodsEaten(h, TWELVE), 30.0);
   yield* moveRpOffWanderingSix(h);
+}
+
+// The 6s's 1(33). Waiting to leave it slack (e.g. 2(21) over 2(19.8)) costs more than it saves: the wait lands the second
+// food late and delays the 24s.
+const SIX_THIRD_FOOD = 33.0;
+const SIX_THIRD_SLACK = 0;
+
+// paces the 6s's second food by spacedFoodTick, keeping the leave for the 24s
+function* spaceSecondSixFood(h: HealerApi, deadline: Deadline, tracker: PoisonTracker | undefined): ScriptSteps {
+  const six = livingHealer(h, SIX);
+  if (six === undefined || foodsEaten(h, SIX) !== 1) {
+    return;
+  }
+  const by = Math.floor(deadlineTime(deadline) / TICK);
+  const spacing = {
+    now: h.game.tick,
+    by,
+    next: waveTick(SIX_THIRD_FOOD),
+    slack: SIX_THIRD_SLACK,
+    start: tracker?.estimate(six),
+  };
+  const landOn = spacedFoodTick(six, FORTY_EIGHT_WINDOW, spacing) * TICK;
+  yield* waitOffRunnerPaths(h, () => h.time >= landOn - TICK - TICK / 2 || deadlinePassed(h, deadline));
 }
 
 // a healer this far from the healer player with no player to follow has wandered off
@@ -329,12 +370,15 @@ export function* feedRegSecondCall(h: HealerApi, code: RegCode, tracker?: Poison
   const leaveForFortyTwo = () => leaveForFreshSpawn(h, FORTY_TWO, 42.0);
   // the 24s's food isn't timed, so it fills the wait for 33.0
   yield* feed(h, TWENTY_FOUR, 1, 33.0 - TICK);
+  // a 24s missed in the first call and still far off goes first, since it can't stay unpoisoned (user)
+  yield* poisonUnfed(h, TWENTY_FOUR, leaveForFortyTwo);
   yield* landAtOrAfter(h, 33.0);
   yield* bringOutReserves(h, leaveForFortyTwo, code, tracker);
   yield* feedTwentyFour(h, leaveForFortyTwo, tracker);
   // A reserve that comes after 48.0, e.g. a 48s at 54.0, gets its food in the last call. Waiting for it would make the
   // restock late, and leaves the healer player in sight of the 60s's spawn.
   yield* feedReserves(h, code, tracker);
+  yield* poisonUnfedNearby(h, [FORTY_TWO, FORTY_EIGHT]);
   // a heads up for reserves coming later than the code's (user)
   const spawnTick = (id: number) => waveTick(spawnTime(h, id, tracker));
   lateReserveCalls(RESERVE_GOAL, spawnTick).forEach((late) => h.chat(late));

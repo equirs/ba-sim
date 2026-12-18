@@ -1,4 +1,14 @@
-import { chebyshev, defenderScript, sameTile, tile, type DefenderApi, type RunnerView, type ScriptSteps } from "ba-sim";
+import {
+  chebyshev,
+  defenderScript,
+  sameTile,
+  tile,
+  type Command,
+  type DefenderApi,
+  type ItemKind,
+  type RunnerView,
+  type ScriptSteps,
+} from "ba-sim";
 import {
   eachTick,
   grabLogs,
@@ -11,6 +21,7 @@ import {
   seenMoves,
   wentWestAndSouth,
   wentWestTwice,
+  westStart,
   holdsForRezonedRp,
   redTargets,
   toEastLauncher,
@@ -28,6 +39,7 @@ import {
   SHIR_MAINSTACK,
 } from "ba-sim/tiles";
 
+const FOODS: readonly ItemKind[] = ["crackers", "tofu", "worms"];
 const MAINSTACK_FOOD = 4;
 const RUNNERS = 5;
 const SECOND_RUNNER = 2;
@@ -43,6 +55,8 @@ const BY_EGG_LAUNCHER = tile(40, 33);
 const NORTH_OF_STACK = tile(NORTH_OF_TRAP.x, NORTH_OF_TRAP.y + 3);
 const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 const FIRST_SPAWN_CHECK = 30.0;
+// a runner that eats during a later repair spends its charge before the repair fills the trap (user's west start)
+const WEST_REPAIR = 31.2;
 const FAKE_MULTI = 36.0;
 const FAKE_MULTI_DROP = 37.2;
 // 4 rather than 3 for the 51s, which may kill runners sooner (user)
@@ -68,17 +82,21 @@ const FIFTY_ONE_REDS = 2;
  * The defender's half of W5 No X, an east start for teaching. The mid start cape strat is strictly better, but harder
  * to execute. They dip east to lose the 18s healer without waiting for its residual path to clear, then hold the trap
  * food. A fake multi at 36.0 or a multikill later frees them to go to the egg launcher, which also lures the 36s healer,
- * and they shoot reds as it arrives.
+ * and they shoot reds as it arrives. "West start" plays the user's west first call instead, the same for every perm.
  */
 export default defenderScript({
   id: "w5-no-x-def",
   name: "W5 No X def",
   role: "defender",
   waves: [5],
-  *run(d) {
+  params: { westStart: { kind: "toggle", label: "West start", default: false } },
+  *run(d, { westStart: west }) {
     d.keepCalling();
     const choice = { fakeMulti: false };
-    yield* eachTick(() => callFiftyOne(d, choice), defend(d, choice));
+    const start = west
+      ? { west, firstCall: westStart(d), repairAt: WEST_REPAIR }
+      : { west, firstCall: eastStart(d), repairAt: 0 };
+    yield* eachTick(() => callFiftyOne(d, choice), defend(d, choice, start));
   },
 });
 
@@ -86,7 +104,36 @@ interface MultiChoice {
   fakeMulti: boolean;
 }
 
-function* defend(d: DefenderApi, choice: MultiChoice): ScriptSteps {
+interface Start {
+  readonly west: boolean;
+  readonly firstCall: ScriptSteps;
+  readonly repairAt: number;
+}
+
+function* defend(d: DefenderApi, choice: MultiChoice, { west, firstCall, repairAt }: Start): ScriptSteps {
+  yield* firstCall;
+  yield* holdFood(d, FIRST_SPAWN_CHECK);
+  // the last runner spawns at 30.0 only if a runner died before then
+  const lastSpawned = d.game.runner(RUNNERS) !== undefined;
+  if (lastSpawned) {
+    yield* holdFood(d, repairAt);
+    yield* repairIfDamaged(d);
+  }
+  yield* holdFood(d, FAKE_MULTI);
+  if (lastSpawned && canFakeMulti(d, west)) {
+    choice.fakeMulti = true;
+    yield* fakeMultiToLauncher(d);
+    return;
+  }
+  yield* holdFood(d, MULTI);
+  if (!everyRunnerStacked(d)) {
+    yield* holdForLateRunner(d);
+  }
+  yield* stepOffForTheMultikill(d);
+  yield* killLeftoverRunners(d);
+}
+
+function* eastStart(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(0.6);
   yield* d.send(d.clicks.stock());
   yield* d.waitUntilTime(2.4);
@@ -123,36 +170,27 @@ function* defend(d: DefenderApi, choice: MultiChoice): ScriptSteps {
   yield* d.waitUntilTime(28.8);
   yield* repairIfBroken(d);
   yield* d.send(...d.clicks.drop(yield* d.hearCall()));
-  yield* holdFood(d, FIRST_SPAWN_CHECK);
-  // the last runner spawns at 30.0 only if a runner died before then
-  const lastSpawned = d.game.runner(RUNNERS) !== undefined;
-  if (lastSpawned) {
-    yield* repairIfDamaged(d);
-  }
-  yield* holdFood(d, FAKE_MULTI);
-  if (lastSpawned && canFakeMulti(d)) {
-    choice.fakeMulti = true;
-    yield* fakeMultiToLauncher(d);
-    return;
-  }
-  yield* holdFood(d, MULTI);
-  if (!everyRunnerStacked(d)) {
-    yield* holdForLateRunner(d);
-  }
-  yield* stepOffForTheMultikill(d);
-  yield* killLeftoverRunners(d);
 }
 
 function* stepOffForTheMultikill(d: DefenderApi): ScriptSteps {
+  const restock = yield* missingTrapFood(d);
   if (everyRunnerStacked(d) && d.time < LAST_MULTI) {
     // leaving for the launcher steps off the food too, and lures the 36s healer there
-    yield* d.send(d.clicks.walk(BY_EGG_LAUNCHER));
+    yield* d.send(...restock, d.clicks.walk(BY_EGG_LAUNCHER));
     d.note("went to the egg launcher");
     yield* toEastLauncher(d, redPlan(d));
     yield* atTheLauncher(d);
   } else {
-    yield* d.send(d.clicks.walk(EAST_OF_TRAP));
+    yield* d.send(...restock, d.clicks.walk(EAST_OF_TRAP));
   }
+}
+
+// Returns drops of the trap food short of one per runner left, which land as the defender steps off. The food left
+// counts the first call's, since the defender drops only good food there.
+function* missingTrapFood(d: DefenderApi): ScriptSteps<Command[]> {
+  const onTheTrap = d.game.groundAt(NORTH_OF_TRAP).filter(({ kind }) => FOODS.includes(kind)).length;
+  const missing = d.game.runnersLeft - onTheTrap;
+  return missing > 0 ? d.clicks.drop(yield* d.hearCall(), missing) : [];
 }
 
 // only 4 runners fit at once, so holding the food before any has died keeps the last one from spawning
@@ -188,14 +226,16 @@ function* repairIfDamaged(d: DefenderApi): ScriptSteps {
 }
 
 // An east fourth runner eats the north food as soon as it lands, which crashes the others heading there. An earlier runner
-// not bound for the trap arrives after the others spend its charges. A repair that ran past 36.0 is too late.
-function canFakeMulti(d: DefenderApi): boolean {
+// not bound for the trap arrives after the others spend its charges. A repair that ran past 36.0 is too late. After the
+// west start, a last west runner comes back by the mainstack after the others have eaten.
+function canFakeMulti(d: DefenderApi, west: boolean): boolean {
   const [fourthMovement] = seenMoves(d, FOURTH_RUNNER);
   const earlier = d.game.runners.filter(({ id }) => id < FOURTH_RUNNER);
   return (
     d.time === FAKE_MULTI &&
     d.game.traps.east.charges === TRAP_CHARGES &&
     fourthMovement !== "east" &&
+    !(west && seenMoves(d, RUNNERS)[0] === "west") &&
     earlier.every((runner) => isStacked(runner) || isHeadingToTrap(runner))
   );
 }

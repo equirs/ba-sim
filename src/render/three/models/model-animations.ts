@@ -129,6 +129,11 @@ export class Animator {
     }
   }
 
+  /** Returns how long the clip plays, or undefined when the model has no such clip. */
+  clipSeconds(clip: ClipName): number | undefined {
+    return this.animations.clips[clip]?.seconds;
+  }
+
   /** Shows the pose's frame, or the model's own shape when it has no such clip. */
   show(pose: Pose): void {
     const frame = this.frameOf(pose);

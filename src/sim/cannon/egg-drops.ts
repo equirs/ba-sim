@@ -34,8 +34,9 @@ const SHAPES: readonly (readonly EggOffset[])[] = [
     [RED, 1, 1],
   ],
 ];
-// the peak of logged egg lifetimes, 26 at exactly this
-const EGG_LIFETIME_TICKS = 60;
+// logged egg groups vanish exactly this long after the drop. A scene reload removes and re-adds eggs, so shorter
+// logged lives are reloads
+const EGG_LIFETIME_TICKS = 199;
 
 // eggs rarely land on a trap's tile, though players can walk there (8 of 5970 logged eggs on the east trap)
 function isBlocked(game: Game, spot: Tile): boolean {

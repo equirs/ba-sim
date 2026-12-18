@@ -61,9 +61,9 @@ describe("W10 X 69s preset", () => {
   });
 
   it("has the main cape on 60.0 when the last reserve spawns then", () => {
-    const { notes, waveEndTick } = play({ ...options, seed: 27 }, []);
+    const { notes, waveEndTick } = play({ ...options, seed: 43 }, []);
     expect(notes.map(({ label }) => label)).toContain("caped at 60.0 for a 60 spawn");
-    expect(waveEndTick).toBe(waveTick(77.4));
+    expect(waveEndTick).toBe(waveTick(76.2));
   });
 
   it("has the main cape cooking for the healer player's 72+ after a late restock", () => {

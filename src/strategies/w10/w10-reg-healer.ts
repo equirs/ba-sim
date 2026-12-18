@@ -31,6 +31,8 @@ const REG_CODE: RegCode = {
   restockVia: tile(34, 40),
   // on the 48s's way to the defender by the trap, where it lures to (user)
   fortyEightToward: tile(40, 45),
+  // 2(21), computed from the 6s's first food (user)
+  spacedSix: true,
 };
 // the second call's foods on the 42s and 48s
 const RESERVE_FOODS = [
@@ -144,7 +146,7 @@ function* feedThirdCall(h: HealerApi): ScriptSteps {
 }
 
 /**
- * The healer's half of W10 Reg, with the code 2 - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5 - 1 // 0/1 - 3 - 7.
+ * The healer's half of W10 Reg, with the code 2(21) - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5 - 1 // 0/1 - 3 - 7.
  * It alchs the horn before stocking, which leaves room for 14 of the last call's food after the restock.
  */
 export default healerScript({
@@ -153,7 +155,10 @@ export default healerScript({
   role: "healer",
   waves: [10],
   codes: [
-    { text: "W10 alch reg (42 48 60)\n2 5(27) 1 1\n1(33) 0 1(33) 1 5 1\n14-14 restock\n0 0 0 0 0/1 3 7", end: 78.0 },
+    {
+      text: "W10 alch reg (42 48 60)\n2(21) 5(27) 1 1\n1(33) 0 1(33) 1 5 1\n14-14 restock\n0 0 0 0 0/1 3 7",
+      end: 78.0,
+    },
   ],
   *run(h) {
     h.keepCalling();
@@ -167,7 +172,7 @@ function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* h.alchHorn();
   yield* stockFirstCall(h, 0);
   yield* h.send(h.clicks.walk(BY_THE_TRAP));
-  yield* feedRegFirstCall(h, REG_CODE);
+  yield* feedRegFirstCall(h, REG_CODE, tracker);
   const secondCall = yield* feedRegSecondCall(h, REG_CODE, tracker);
   yield* restockRegLastCall(h, secondCall, REG_CODE, reserveShort(h));
   yield* feedThirdCall(h);

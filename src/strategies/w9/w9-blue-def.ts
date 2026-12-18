@@ -12,11 +12,13 @@ import {
   hideFromHealerSpawn,
   holdsUpHealer,
   holdTheStand,
+  killLeftoverRunners,
   rpOnMe,
   OPEN_LAUNCHER_AT,
   PERFECT_STOCK_CLICK,
   shootDuringCapes,
   staggerLures,
+  strandedRunners,
   toTheLauncherStand,
 } from "ba-sim/strats";
 import {
@@ -64,24 +66,36 @@ export default defenderScript({
     yield* dropLastFood(d);
     if (badBlue(d)) {
       yield* toTheLauncher(d);
-      return;
+    } else {
+      yield* waitForRps(d);
+      yield* staggerLures(d, RPS);
     }
-    yield* waitForRps(d);
-    yield* staggerLures(d, RPS);
+    yield* finishRunners(d);
   },
 });
+
+// as late as W9 Standard's, so the plan's own kills come first
+const LEFTOVERS_FROM = 87.0;
+
+// feeds runners the plan left alive, once none is dying (no infinite waves, user)
+function* finishRunners(d: DefenderApi): ScriptSteps {
+  yield* d.waitUntil(() => d.game.runnersLeft === 0 || strandedRunners(d, LEFTOVERS_FROM), Infinity);
+  if (d.game.runnersLeft > 0) {
+    d.note("fed leftover runners");
+    yield* killLeftoverRunners(d);
+  }
+}
 
 // past the trap's healers on the way to the launcher, which they may relure onto (recordings)
 const TO_LAUNCHER = tile(45, 28);
 
 /**
  * Bad blue: takes the healers lured onto the defender to the east cannon, stands by the launcher with the collector and
- * fires reds during the cape, as in the recordings, then waits there until the runners are dead (user).
+ * fires reds during the cape, as in the recordings, then waits there for the runners (user).
  */
 function* toTheLauncher(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(TO_LAUNCHER);
   yield* shootFromTheStand(d);
-  yield* d.waitUntil(() => d.game.runnersLeft === 0 && d.game.runners.every(({ dying }) => dying), Infinity);
 }
 
 function* shootFromTheStand(d: DefenderApi): ScriptSteps {

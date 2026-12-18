@@ -5,16 +5,16 @@ import { BURN } from "../hits";
 import { deathTick } from "../npc-death";
 import { penanceStep } from "../penance-step";
 import { rollRoam } from "../roam";
-import { chebyshev, sameTile, type Tile } from "../../tile";
+import { tilesNextTo } from "../../player/reach";
+import { chebyshev, sameTile, tile, type Tile } from "../../tile";
 import type { CombatNpc } from "./combat-npc";
 import type { CombatNpcs } from "./combat-npcs";
 
 // logged holds on one target peak at exactly 10 ticks. Whether it counts from the spawn is untested
 const RETARGET_INTERVAL = 10;
 const ATTACK_INTERVAL = 4;
-const FIGHTER_RANGE = 1;
-// logged shots spread from 1 to 8 tiles, so this is a stand-in until moves are logged
-const RANGER_RANGE = 7;
+// logged rangers stand at distance 6 or less and walk from 7
+const RANGER_RANGE = 6;
 
 // Picks a player in sight by the healers' rule, which logged picks without a hit fit (195 of 197, 2026-12-09), so a
 // player on a cannon platform is never picked. With nobody in sight it keeps its target, which the logs don't show.
@@ -24,7 +24,7 @@ function pickTarget(game: Game, npc: CombatNpc): void {
   }
   const seen = game.participants.filter(({ player }) => npcCanSee(game.map, npc.position, player.position));
   if (seen.length > 0) {
-    npc.aimAt(seen[game.combatRng.nextInt(seen.length)]!.player, game.ticks);
+    npc.target = seen[game.combatRng.nextInt(seen.length)]!.player;
   }
 }
 
@@ -54,20 +54,48 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
     step(game, npc, npc.destination);
     return;
   }
-  const range = npc.kind === "fighter" ? FIGHTER_RANGE : RANGER_RANGE;
-  if (chebyshev(npc.position, npc.target.position) > range) {
-    step(game, npc, npc.target.position);
-  } else if (game.ticks >= npc.nextAttackOn) {
+  const target = npc.target;
+  if (!canAttack(game, npc, target.position)) {
+    approach(game, npc, target.position);
+  }
+  // logs show attacks on the step-in tick (fighters 132 of 135 from distance 2, rangers 19 of 23 from 7)
+  if (canAttack(game, npc, target.position) && game.ticks >= npc.nextAttackOn) {
     npc.attackedOn = game.ticks;
     npc.nextAttackOn = game.ticks + ATTACK_INTERVAL;
-    attackPlayer(game, npc, npc.target);
+    attackPlayer(game, npc, target);
   }
 }
 
-function step(game: Game, npc: CombatNpc, to: Tile): void {
-  const next = penanceStep(game, npc.position, to);
-  if (!sameTile(next, npc.position)) {
-    npc.position = next;
-    npc.steppedOn = game.ticks;
+// fighters melee only from a side tile, like players
+function canAttack(game: Game, npc: CombatNpc, at: Tile): boolean {
+  if (npc.kind === "ranger") {
+    return chebyshev(npc.position, at) <= RANGER_RANGE;
   }
+  return tilesNextTo(game.map, at).some((t) => sameTile(t, npc.position));
+}
+
+function approach(game: Game, npc: CombatNpc, at: Tile): void {
+  const { x, y } = npc.position;
+  if (npc.kind === "ranger" || chebyshev(npc.position, at) > 1) {
+    step(game, npc, at);
+  } else if (sameTile(npc.position, at)) {
+    // a fighter under its target steps to a random side (logs: 3 west, 1 east, 4 south, 3 north)
+    const sides = tilesNextTo(game.map, at);
+    if (sides.length > 0) {
+      step(game, npc, sides[game.combatRng.nextInt(sides.length)]!);
+    }
+  } else if (!step(game, npc, tile(at.x, y))) {
+    // diagonal fighters step on the x axis (logs: 45 of 46)
+    step(game, npc, tile(x, at.y));
+  }
+}
+
+function step(game: Game, npc: CombatNpc, to: Tile): boolean {
+  const next = penanceStep(game, npc.position, to);
+  if (sameTile(next, npc.position)) {
+    return false;
+  }
+  npc.position = next;
+  npc.steppedOn = game.ticks;
+  return true;
 }

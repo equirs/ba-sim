@@ -1,7 +1,7 @@
 import type { Command, ItemKind, PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { AT_CONVERTER, EAST_CANNON_APPROACH, HIDDEN_RUN } from "../../tiles";
-import { hearEgg } from "../calls/heard-calls";
+import { hearEgg, heardEgg } from "../calls/heard-calls";
 
 const SEARCH_RADIUS = 8;
 
@@ -70,6 +70,10 @@ function nextEggClick(
 ): { click: Command; to?: Tile } | null {
   const spot = nearestEgg(c, color, { allowed });
   const distance = distanceFrom(c.me.position);
+  // a take that lands after the call change would explode
+  if (spot !== undefined && pickupLandsOn(c, spot) >= c.game.nextCallChange) {
+    return null;
+  }
   if (spot !== undefined) {
     return heading === undefined || distance(spot) < distance(heading)
       ? { click: c.clicks.take(spot, color), to: spot }
@@ -84,8 +88,8 @@ function nextEggClick(
 
 /**
  * Takes eggs of the heard call dropped by dying fighters and rangers into the bag, turning to eggs that drop closer,
- * until the bag holds the number wanted or it's done. Waits for eggs beside a dying fighter, where they most likely drop.
- * Only heads for tiles the filter allows.
+ * until the bag holds the number wanted, it's done, or the call changes (the old color would explode). Waits for eggs
+ * beside a dying fighter, where they most likely drop. Only heads for tiles the filter allows.
  */
 export function* takeEggs(
   c: PlayerApi,
@@ -96,7 +100,7 @@ export function* takeEggs(
   const color = yield* hearEgg(c);
   let heading: Tile | undefined;
   let bagged = c.me.bagEggs;
-  while (c.me.bagEggs < wanted && !done()) {
+  while (c.me.bagEggs < wanted && !done() && heardEgg(c) === color) {
     if (c.me.bagEggs > bagged || c.me.idle) {
       heading = undefined;
       bagged = c.me.bagEggs;

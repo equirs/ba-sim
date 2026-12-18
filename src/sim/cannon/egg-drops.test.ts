@@ -44,9 +44,9 @@ describe("egg drops", () => {
     ).toEqual(["blue-egg", "red-egg"]);
   });
 
-  it("disappear after 60 ticks", () => {
+  it("disappear after 199 ticks", () => {
     const game = withDrop(0);
-    for (let tick = 0; tick < 59; tick++) {
+    for (let tick = 0; tick < 198; tick++) {
       game.tick();
     }
     expect(eggs(game.ground.all())).toHaveLength(6);

@@ -173,6 +173,10 @@ class CombatFight {
       return null;
     }
     const range = tag ? rangeOf(weaponOf(this.#a, bowFor(this.#a, npc))) : this.#rangeFor(this.#plan, npc);
+    // an attack click follows a moving npc, where a walk to a spot beside it meets it on the tile it steps to
+    if (this.#spots.attackPathClear(npc, range)) {
+      return null;
+    }
     const spot = this.#spots.spot(npc, range);
     return spot === null || sameTile(spot, this.#a.me.position) ? null : spot;
   }

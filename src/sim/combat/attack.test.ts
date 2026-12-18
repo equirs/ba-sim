@@ -121,7 +121,7 @@ describe("attacks", () => {
     expect(game.attacks.wrongHits).toBe(1);
   });
 
-  it("turn an npc on the hitter as the hit lands, unless it is swinging at its target", () => {
+  it("turn an idle npc on the hitter as the hit lands, and leave one with a target on it", () => {
     // wrong arrows, so the hits deal nothing and the fighter lives
     const { game, input, player, fighter } = armed(tile(24, 44), "field-arrow");
     const other = game.participants[0]!.player;
@@ -131,18 +131,9 @@ describe("attacks", () => {
       game.tick();
     }
     expect(fighter.target).toBe(player);
-    // walking to a new target, it still turns
-    fighter.aimAt(other, game.ticks);
+    fighter.target = other;
     const hits = fighter.hits.length;
     while (fighter.hits.length === hits) {
-      game.tick();
-    }
-    expect(fighter.target).toBe(player);
-    // once it swings at a target, it keeps it
-    fighter.aimAt(other, game.ticks);
-    fighter.attackedOn = game.ticks;
-    const swung = fighter.hits.length;
-    while (fighter.hits.length === swung) {
       game.tick();
     }
     expect(fighter.target).toBe(other);

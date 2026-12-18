@@ -62,7 +62,7 @@ export class AttackHits {
       }
       if (!overkill) {
         this.wrongHits += hit.correct ? 0 : 1;
-        hit.npc.retaliate(hit.by, tick);
+        hit.npc.retaliate(hit.by);
       }
     }
     this.pending = this.pending.filter((pending) => pending.landsOn > tick);

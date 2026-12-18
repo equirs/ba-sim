@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Game } from "../../sim/game";
 import { waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../sim/scripting/preset";
-import { play } from "../../sim/scripting/sweep";
+import { play, sweep } from "../../sim/scripting/sweep";
 import { HENKE_MAINSTACK, SHIR_MAINSTACK } from "../../sim/scripting/module/tiles";
 import { sameTile, tile, type Tile } from "../../sim/tile";
 import { preset } from "../catalog";
@@ -185,5 +185,39 @@ describe("W5 No X", () => {
       expect(result.failures).toEqual([]);
       expect(result.healerDeathTicks.every((tick) => tick !== null)).toBe(true);
     }
+  });
+});
+
+describe("W5 No X west start", () => {
+  const west = presetWave(preset("No X", 5), { params: { defender: { westStart: true } } });
+  const options = { ...west, depth: 1, maxTicks: 220, attackersPotted: true };
+  const FAKE_MULTI = "fake multi, then the egg launcher";
+  // outside the test, as in wave-5.test.ts, since a full test run slows it past the timeout
+  const firstCalls = sweep({ ...options, seed: 1, maxTicks: waveTick(30.0) + 1 });
+
+  it("kills the first two runners as recorded and ends by 54.0 on its recorded seed", () => {
+    const result = play({ ...options, seed: 1797553972420 }, ["es", "e", "s", "s", "e"]);
+    expect(result.deathTicks.slice(0, 2)).toEqual([waveTick(28.8), waveTick(31.8)]);
+    expect(result.notes.map((note) => note.label)).toContain(FAKE_MULTI);
+    expect(result.waveEndTick).toBeLessThanOrEqual(waveTick(54.0));
+  });
+
+  it("kills a runner by 30.0 on every perm", () => {
+    const late = firstCalls.filter(({ deathTicks }) => {
+      return !deathTicks.some((tick) => tick !== null && tick <= waveTick(30.0));
+    });
+    expect(late.map(({ movements }) => movements.join(""))).toEqual([]);
+  });
+
+  it("multikills instead of a fake multi when the last runner went west", () => {
+    const result = play({ ...options, seed: 1 }, ["s", "s", "s", "s", "w"]);
+    expect(result.notes.map((note) => note.label)).not.toContain(FAKE_MULTI);
+    expect(result.allDeadTick).toBeLessThanOrEqual(waveTick(54.0));
+  });
+
+  // the west start leaves 4 foods on the trap, 2 short for the 3 runners left after an east fourth runner
+  it("drops the missing trap food as it steps off for the multikill", () => {
+    const result = play({ ...options, seed: 1 }, ["s", "s", "w", "e", "s"]);
+    expect(result.allDeadTick).toBe(waveTick(45.0));
   });
 });
