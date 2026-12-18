@@ -20,7 +20,7 @@ export interface WaveRun {
 
 /** Plays the wave out with the team's scripts, as a restart does, calling `onTick` after each tick. */
 export function playOut(options: GameOptions, team: Team, onTick?: (game: Game) => void): WaveRun {
-  const scripted = new ScriptedGame(options, teamPlays(team), team.scrollOrder);
+  const scripted = new ScriptedGame(options, teamPlays(team), team.scrollOrder, team.healerPlan ?? null);
   try {
     scripted.finish(undefined, onTick);
     return { recording: scripted.recording(), traces: scripted.traces, marks: scripted.markLogs };

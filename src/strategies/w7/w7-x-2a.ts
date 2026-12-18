@@ -12,22 +12,23 @@ import {
   attackOnce,
   BOW_RANGE,
   bowFor,
+  type CannonPlan,
   clickInKnownStall,
   combatCleared,
   fightCombatNpcs,
   fightWestThenDarkBow,
+  hideForSpawn,
+  keepsLastEgg,
   livingSpawnedFrom,
   ownHitsKill,
   redsCalledFor,
   shootAtTheCannon,
   shotsAtHealer,
   spawnedFrom,
-  hideForSpawn,
   spawnHideDue,
   stopWhen,
-  xSevenCalledCapeClick,
-  type CannonPlan,
   type WestFight,
+  xSevenCalledCapeClick,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, NORTH_OF_TRAP } from "ba-sim/tiles";
 
@@ -100,7 +101,7 @@ function* beforeStall(a: PlayerApi, plan: CannonPlan): ScriptSteps<number> {
   while (!clickInKnownStall(a, plan) && a.game.healers.some(({ dying }) => !dying)) {
     const redsLeft = shot < plan.healerShots;
     const npc = cleanupTarget(a, spot, redsLeft);
-    if (redsLeft && plan.holdFire?.() === false) {
+    if (redsLeft && plan.holdFire?.() === false && !keepsLastEgg(a, "red")) {
       yield* a.shoot(EAST_LAUNCHER, "red", "healer");
       shot++;
     } else if (npc !== undefined && a.me.attackReadyOn <= a.tick + 1) {

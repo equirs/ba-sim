@@ -1,3 +1,4 @@
+import type { HealerPlan } from "./sim/scripting/healer-plan";
 import type { Command } from "./sim/commands/commands";
 import { InputQueue, type Controller } from "./sim/controller";
 import type { Game } from "./sim/game";
@@ -45,6 +46,7 @@ export class Timeline {
   /** The frontier, or a replay of it at an earlier tick. */
   private shown: ScriptedGame;
   private scrollOrder: ScrollOrder = "AAHCD";
+  private healerPlan: HealerPlan | null = null;
   private tracks: SeatTrack[] = tracksOf({});
   private you: Seat = "defender";
   /** The tick the pending input applies on. */
@@ -219,6 +221,7 @@ export class Timeline {
   restart(options: GameOptions, team: Team = {}, seat: Seat = "defender"): Recording | null {
     this.options = options;
     this.scrollOrder = team.scrollOrder ?? "AAHCD";
+    this.healerPlan = team.healerPlan ?? null;
     this.tracks = tracksOf(team);
     this.you = this.seats.includes(seat) ? seat : "defender";
     this.inputTick = 1;
@@ -238,6 +241,7 @@ export class Timeline {
   adopt(options: GameOptions, team: Team, seat: Seat, run: WaveRun): Recording {
     this.options = options;
     this.scrollOrder = team.scrollOrder ?? "AAHCD";
+    this.healerPlan = team.healerPlan ?? null;
     this.tracks = tracksOf(team);
     this.you = this.seats.includes(seat) ? seat : "defender";
     this.inputTick = 1;
@@ -329,7 +333,7 @@ export class Timeline {
     const plays = this.tracks.map(
       (seat): SeatPlay => seat.play ?? { seat: seat.seat, controller: this.controller(seat) },
     );
-    return new ScriptedGame(this.options, plays, this.scrollOrder);
+    return new ScriptedGame(this.options, plays, this.scrollOrder, this.healerPlan);
   }
 
   // every seat sends what it sent in the frontier, without input or scripts

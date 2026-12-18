@@ -22,6 +22,7 @@ import { HealerApi } from "./healer-api";
 import { PlayerApi, type ScriptNote } from "./player-api";
 import { PenanceViews } from "./penance-views";
 import { TeamPlans, type SeatsShared } from "./team-plans";
+import type { HealerPlan } from "./healer-plan";
 import { ScriptRunner, type RoleScript, type ScriptSteps } from "./script";
 import type { LineTrace } from "./line-trace";
 import type { ScriptFailure } from "./script-failure";
@@ -35,6 +36,8 @@ export interface Team {
   /** AAHCD by default. */
   readonly scrollOrder?: ScrollOrder;
   readonly scripts?: SeatScripts;
+  /** What the healer's code tells every teammate, if it has one. */
+  readonly healerPlan?: HealerPlan | null;
 }
 
 export interface ScriptPlay {
@@ -125,7 +128,7 @@ export class ScriptedGame {
   // whether a script in a healer seat has held poison, from when the penance healers count toward clearing the wave
   private poisoning = false;
   // the penance views the scripts share between two ticks
-  private readonly shared: SeatsShared = { penance: new PenanceViews(), plans: new TeamPlans() };
+  private readonly shared: SeatsShared;
   // each script's view, which remembers what its player saw
   private readonly views: GameView[] = [];
 
@@ -134,7 +137,9 @@ export class ScriptedGame {
     options: GameOptions,
     plays: readonly SeatPlay[],
     readonly scrollOrder: ScrollOrder = "AAHCD",
+    healerPlan: HealerPlan | null = null,
   ) {
+    this.shared = { penance: new PenanceViews(), plans: new TeamPlans(healerPlan) };
     const seats = seatsOf(scrollOrder);
     const missing = plays.find((play) => !seats.includes(play.seat));
     if (missing !== undefined) {
@@ -384,7 +389,7 @@ export function recordedCommands(recording: Recording, seat: Seat): CommandLog {
 
 /** Plays a whole wave with the team's scripts and returns what they sent. */
 export function recordWave(options: GameOptions, team: Team): Recording {
-  const scriptedGame = new ScriptedGame(options, teamPlays(team), team.scrollOrder);
+  const scriptedGame = new ScriptedGame(options, teamPlays(team), team.scrollOrder, team.healerPlan ?? null);
   scriptedGame.finish();
   scriptedGame.dispose();
   return scriptedGame.recording();

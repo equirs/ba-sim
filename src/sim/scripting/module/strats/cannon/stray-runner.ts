@@ -5,6 +5,7 @@ import { EAST_LAUNCHER, NORTH_OF_TRAP } from "../../tiles";
 import { lastHealerOut } from "../w9-blue/bad-blue";
 import { launcherTarget } from "./cannon-cues";
 import { loadReds } from "./collecting";
+import { keepsLastEgg } from "./shooting";
 
 // W9 Standard: a runner that outlives the main's cape, e.g. one runner 8 hard crashed to (38,36), gets shot by the team
 // with the reds left (user).
@@ -61,7 +62,8 @@ export function* shootCapesAndStrayRunner(p: PlayerApi, { hopper }: { hopper?: T
       reloaded = true;
       p.note("loaded the last red for a stray runner");
       yield* loadReds(p, hopper!);
-    } else if (shot !== null) {
+    } else if (shot !== null && p.me.launcherOpen) {
+      // with the launcher open, the shot goes on the tick it's decided
       yield* p.shoot(EAST_LAUNCHER, "red", shot);
     } else {
       yield* !p.me.launcherOpen && p.me.idle ? p.send(p.clicks.openLauncher(EAST_LAUNCHER)) : p.wait();
@@ -69,16 +71,21 @@ export function* shootCapesAndStrayRunner(p: PlayerApi, { hopper }: { hopper?: T
   }
 }
 
-// What the player does next: shoot a stray runner in its window, shoot a healer during a stall from the cape on, or
-// reload for the stray once the cape's stall ends
+// What the player does next: shoot a stray runner in its window (keeping the last red for the cape), shoot a healer
+// during a stall from the cape on, or reload for the stray once the cape's stall ends
 function nextShot(p: PlayerApi, caped: boolean, mayReload: boolean): "reload" | EggAim | null {
   const loaded = p.game.eggsLoaded("red") > 0;
   const stray = p.game.runnersToSpawn === 0 ? strayRunner(p) : undefined;
-  if (stray !== undefined && loaded && shotWindow(p, stray)) {
+  if (stray !== undefined && strayShotDue(p, stray, caped)) {
     return "runner";
   }
   if (caped && stalled(p)) {
     return loaded && launcherTarget(p, EAST_LAUNCHER) !== undefined ? "healer" : null;
   }
   return caped && stray !== undefined && mayReload ? "reload" : null;
+}
+
+// a red at the stray in its window, which before the cape doesn't take the last red loaded
+function strayShotDue(p: PlayerApi, stray: RunnerView, caped: boolean): boolean {
+  return p.game.eggsLoaded("red") > 0 && shotWindow(p, stray) && (caped || !keepsLastEgg(p, "red"));
 }

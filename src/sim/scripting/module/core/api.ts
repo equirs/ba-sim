@@ -207,17 +207,25 @@ export interface GameView {
    */
   readonly combatNpcsLeft: number;
   /**
-   * How many healers are still to spawn, as players work it out from the reserves' spawn times and health bars. A blue
-   * zombie's second death counts as a kill, so it can leave the last healer never to spawn.
+   * How many healers are still to spawn, as the player knows it (see {@link GameView.healersOut}). It stays above 0 when
+   * a blue zombie's second death leaves the last healer never to spawn, until the healers' kill message.
    */
   readonly healersToSpawn: number;
-  /** How many healers have spawned so far, dead ones included. */
-  readonly healersOut: number;
   /**
-   * How many runners are still to spawn, as players work it out like {@link GameView.healersToSpawn}, escaped ones
-   * included.
+   * How many healers have spawned so far, dead ones included, as the player knows it. A spawn shows when the healer spawn
+   * is in view. Otherwise one comes at each spawn check while fewer than the cap are alive as far as the player knows,
+   * or when the healer code's header has a reserve due (e.g. "(36 42)"), unless every healer that could live is in view.
+   * A teammate's "no 42" says the reserve planned then isn't out (a healer player who keeps calling types it when they
+   * can tell), and healers in view fill in spawns missed.
    */
+  readonly healersOut: number;
+  /** How many runners are still to spawn, escaped ones included. */
   readonly runnersToSpawn: number;
+  /**
+   * How many healers have died, as the player knows it: the deaths seen, at least as many as the spawns needed, and,
+   * except for the healer player, every healer out of view once the healer's latest typed end time comes, or the
+   * code's end.
+   */
   readonly healersKilled: number;
   /**
    * The eggs of a color both launchers share. A shot takes its egg out at once, unless the scroller is stalled, but the

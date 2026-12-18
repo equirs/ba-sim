@@ -1,3 +1,4 @@
+import type { HealerPlan } from "../healer-plan";
 import type { Game } from "../../game";
 import type { CombatNpc } from "../../penance/combat-npcs/combat-npc";
 import type { CombatNpcs } from "../../penance/combat-npcs/combat-npcs";
@@ -14,6 +15,13 @@ import { NpcSightings } from "./npc-sightings";
 import { withTrueIds } from "./npc-ids";
 
 /** One player's view of the penance, as they could tell them apart. */
+/** What the viewer knows of their team. */
+export interface ObservedTeam {
+  readonly slotOf: (player: Player | null) => Slot | null;
+  readonly seenAt: (player: Player) => Tile;
+  readonly plan: HealerPlan | null;
+}
+
 export class ObservedPenance {
   readonly #healers: HealerSightings;
   readonly #runners: NpcSightings<Runner, RunnerView>;
@@ -22,14 +30,13 @@ export class ObservedPenance {
   #named: { readonly from: readonly HealerView[]; readonly list: readonly HealerView[] } | null = null;
   #combat: { readonly from: readonly CombatNpcView[][]; readonly list: readonly CombatNpcView[] } | null = null;
 
-  constructor(
-    game: Game,
-    viewer: Player,
-    slotOf: (player: Player | null) => Slot | null,
-    seenAt: (player: Player) => Tile,
-  ) {
+  /**
+   * Takes how to find a player's slot, where the viewer last saw each player, and the healer code's plan the team
+   * knows, if any.
+   */
+  constructor(game: Game, viewer: Player, { slotOf, seenAt, plan }: ObservedTeam) {
     const tick = () => game.ticks;
-    this.#healers = new HealerSightings(game, viewer, seenAt);
+    this.#healers = new HealerSightings(game, viewer, seenAt, plan);
     const runners = {
       alive: () => game.runners.list,
       // the client's list, in the order the player sees them
@@ -67,6 +74,16 @@ export class ObservedPenance {
       this.#named = { from, list: Object.freeze(from.map((healer) => this.#withRunnerGuess(healer))) };
     }
     return this.#named.list;
+  }
+
+  /** Returns the healer counts as the player knows them. */
+  get healerCounts(): {
+    readonly out: number;
+    readonly killed: number;
+    readonly toSpawn: number;
+    readonly lateReserves: readonly number[];
+  } {
+    return this.#healers;
   }
 
   get runners(): readonly RunnerView[] {

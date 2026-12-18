@@ -120,6 +120,7 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
     },
     teamPlays(options),
     options.scrollOrder,
+    options.healerPlan ?? null,
   );
   scripted.finish(options.maxTicks, onTick);
   scripted.dispose();

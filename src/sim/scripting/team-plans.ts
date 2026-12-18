@@ -1,3 +1,4 @@
+import type { HealerPlan } from "./healer-plan";
 import type { PenanceViews } from "./penance-views";
 
 /**
@@ -6,6 +7,8 @@ import type { PenanceViews } from "./penance-views";
  */
 export class TeamPlans {
   readonly #expectedStalls = new Set<number>();
+
+  constructor(readonly healerPlan: HealerPlan | null = null) {}
 
   /** Notes that the stall starting on the tick is one the team expects. */
   expectStall(startsOn: number): void {

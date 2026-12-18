@@ -1,7 +1,7 @@
-import type { EggAim, EggColor, HealerView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import type { EggAim, EggColor, HealerView, PlayerApi, Role, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
 import { outlivesPoison } from "../penance/poison";
-import { WEST_CANNON } from "../../tiles";
+import { EAST_LAUNCHER, WEST_CANNON, WEST_LAUNCHER } from "../../tiles";
 import { launcherDistance } from "./launcher-distance";
 import { runnerShotsEach, runnerShotTime, runnerTarget, strayId } from "./runner-shot";
 import { TICK } from "../../core/time";
@@ -29,6 +29,38 @@ export function healerInLine({ game }: PlayerApi, launcher: Tile): HealerView | 
  */
 export function clickLandsInStall({ game }: PlayerApi): boolean {
   return game.stallEndsOn !== null && game.tick + 1 < game.stallEndsOn;
+}
+
+/**
+ * Returns whether a shot now would fire the last egg of the color loaded outside the scroller's stall. Teams keep it
+ * loaded until the main's cape, whose stall it holds for every shot during it (user). A teammate in view at a launcher
+ * who comes first (collector, attacker, defender, healer) takes the last spare.
+ *
+ * @example
+ * ```ts
+ * if (!keepsLastEgg(d, "red")) {
+ *   yield* d.shoot(EAST_LAUNCHER, "red", "healer");
+ * }
+ * ```
+ */
+export function keepsLastEgg(p: PlayerApi, color: EggColor): boolean {
+  return !clickLandsInStall(p) && p.game.eggsLoaded(color) <= 1 + shootersAhead(p);
+}
+
+// the order teammates at a launcher take a spare egg in, so two don't fire the last spare on the same tick
+const SPARE_EGG_ORDER: readonly Role[] = ["collector", "attacker", "defender", "healer"];
+const AT_LAUNCHER = 1;
+
+// the teammates in view beside a launcher who take a spare egg before the player
+function shootersAhead(p: PlayerApi): number {
+  const team = SPARE_EGG_ORDER.flatMap((role) => p.game.players(role));
+  const mine = team.findIndex((teammate) => teammate.slot === p.me.slot);
+  const atLauncher = (at: Tile) =>
+    [EAST_LAUNCHER, WEST_LAUNCHER].some((launcher) => chebyshev(at, launcher) <= AT_LAUNCHER);
+  const ahead = team.filter(
+    (teammate, i) => i < mine && teammate.seenOn === p.game.tick && atLauncher(teammate.position),
+  );
+  return ahead.length;
 }
 
 function healerAlive({ game }: PlayerApi): boolean {
@@ -157,7 +189,8 @@ function wantsRunnerShot(p: PlayerApi, state: CannonState): boolean {
 function healerShotDue(p: PlayerApi, plan: CannonPlan, state: CannonState, stalled: boolean): boolean {
   const at = state.runnerShot ? null : runnerShotTime(p);
   const clear = at === null || p.time + (LONGEST_FLIGHT_TICKS + 1) * TICK <= at + TICK / 2;
-  const beforeStall = !state.sawStall && state.healersShot < plan.healerShots && !(plan.holdFire?.() ?? false);
+  const beforeStall =
+    !state.sawStall && state.healersShot < plan.healerShots && !(plan.holdFire?.() ?? false) && !keepsLastEgg(p, "red");
   return clear && healerAlive(p) && p.game.eggsLoaded("red") > 0 && (stalled || beforeStall);
 }
 
@@ -210,12 +243,23 @@ export function* shootAtTheCannon(p: PlayerApi, launcher: Tile, plan: CannonPlan
   }
 }
 
-/** Fires reds at the nearest healer whenever the cannon holds one and a healer lives, until the wave's healers are dead. */
+/**
+ * Fires reds at the nearest healer whenever the cannon holds one and a healer lives, until the wave's healers are dead.
+ * The last red waits for the scroller's first stall (see {@link keepsLastEgg}).
+ */
 export function* shootHealers(p: PlayerApi, launcher: Tile): ScriptSteps {
   const living = () => p.game.healers.some(({ dying }) => !dying);
+  const sawStall = stallSeen(p);
   while (p.game.healersKilled < p.game.healersTotal) {
-    yield* living() && p.game.eggsLoaded("red") > 0 ? p.shoot(launcher, "red", "healer") : p.wait();
+    const free = sawStall() || !keepsLastEgg(p, "red");
+    yield* living() && p.game.eggsLoaded("red") > 0 && free ? p.shoot(launcher, "red", "healer") : p.wait();
   }
+}
+
+// returns whether a click has landed in the scroller's stall since the call
+function stallSeen(p: PlayerApi): () => boolean {
+  let seen = false;
+  return () => (seen ||= clickLandsInStall(p));
 }
 
 /**
@@ -223,14 +267,16 @@ export function* shootHealers(p: PlayerApi, launcher: Tile): ScriptSteps {
  * didn't fit. The scroller's stall keeps the hopper's reds from running out, so a reload comes after their stall.
  */
 export function* shootAndReload(c: PlayerApi, launcher: Tile, hopper: Tile): ScriptSteps {
+  const sawStall = stallSeen(c);
   while (c.game.healersKilled < c.game.healersTotal) {
+    const free = sawStall() || !keepsLastEgg(c, "red");
     if (c.game.eggsLoaded("red") === 0 && c.me.count("red-egg") > 0) {
       const reds = c.me.count("red-egg");
       yield* c.send(c.clicks.loadHopper(hopper));
       yield* c.waitUntil(() => c.me.count("red-egg") < reds || c.game.healersKilled >= c.game.healersTotal);
     } else {
       const living = c.game.healers.some(({ dying }) => !dying);
-      yield* living && c.game.eggsLoaded("red") > 0 ? c.shoot(launcher, "red", "healer") : c.wait();
+      yield* living && c.game.eggsLoaded("red") > 0 && free ? c.shoot(launcher, "red", "healer") : c.wait();
     }
   }
 }
@@ -254,7 +300,7 @@ export function* shootRpsEarly(
       .sort((a, b) => chebyshev(a.position, launcher) - chebyshev(b.position, launcher))[0];
   while (spare > 0 && p.game.stallEndsOn === stallBefore && p.time < until) {
     const healer = nearest();
-    if (healer !== undefined && outlivesPoison(healer, p.game.tick, byTick) && !hold()) {
+    if (healer !== undefined && outlivesPoison(healer, p.game.tick, byTick) && !hold() && !keepsLastEgg(p, "red")) {
       yield* p.shoot(launcher, "red", "healer");
       spare--;
     } else {

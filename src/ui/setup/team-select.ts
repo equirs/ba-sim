@@ -1,5 +1,5 @@
 import type { ScriptLibrary } from "../../scripts/script-library";
-import { pickCode } from "../../scripts/healer-codes";
+import { pickCode } from "../../sim/scripting/healer-plan";
 import { formatParam, ParamStore, parseParam } from "../../scripts/team-params";
 import { fittingScripts, PickStore, seatScripts, type Picks } from "../../scripts/team-picks";
 import type { Preset } from "../../sim/scripting/preset";

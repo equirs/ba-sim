@@ -22,7 +22,7 @@ import { Clicks } from "./clicks";
 import { stallCapeWield, stallClicks } from "./stall-clicks";
 import type { LineWait } from "./line-trace";
 import { markChange, type MarkChange } from "./script-marks";
-import { GameView, type TeamMember } from "./game-view";
+import { GameView, lateReservesOf, type TeamMember } from "./game-view";
 import { PlayerView } from "./player-view";
 
 export interface ScriptNote {
@@ -61,6 +61,7 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   // messages the script typed, which go out with its next commands
   #typed: Command[] = [];
   readonly #combatCalls = new CombatCalls();
+  readonly #calledLate = new Set<number>();
   readonly #plans: TeamPlans | null;
 
   /** Takes the team in slot order, and penance views shared with the other seats' scripts, if any. */
@@ -148,7 +149,8 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     const caller = { player: this.#player, role: this.#role, sent, first: this.#firstCall };
     const calls = callGoesOut(this.#game, caller) ? this.#owedCall() : [];
     const told = calls.some(({ type }) => type === "tell");
-    return [...typed, ...this.#owedCombatCalls(), ...calls, ...(told ? this.clicks.again() : [])];
+    const owed = [...this.#owedCombatCalls(), ...this.#owedReserveCalls()];
+    return [...typed, ...owed, ...calls, ...(told ? this.clicks.again() : [])];
   }
 
   /**
@@ -189,6 +191,16 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
       return [];
     }
     return this.#combatCalls.due(this.#game, this.#player, this.#team).map((text) => this.clicks.chat(text));
+  }
+
+  // "no 48" from a healer player who keeps calling, for each of the code's reserves that is late
+  #owedReserveCalls(): Command[] {
+    if (!this.#calling || this.#role !== "healer") {
+      return [];
+    }
+    const late = lateReservesOf(this.game).filter((time) => !this.#calledLate.has(time));
+    late.forEach((time) => this.#calledLate.add(time));
+    return late.map((time) => this.clicks.chat(`no ${time}`));
   }
 
   callStallEnd(name: StallName): void {

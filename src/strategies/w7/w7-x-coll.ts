@@ -1,15 +1,16 @@
 import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
+  type CannonPlan,
   clickInKnownStall,
   collectorRedShots,
   eggsToEastCannon,
+  keepsLastEgg,
   loadReds,
   redsCall,
   shootAtTheCannon,
   shotsAtHealer,
   takeWestEggs,
   xSevenCalledCapeClick,
-  type CannonPlan,
 } from "ba-sim/strats";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
@@ -60,7 +61,7 @@ export default teammateScript({
 function* shootBeforeStall(c: PlayerApi, plan: CannonPlan, shots: number): ScriptSteps {
   let shot = 0;
   while (shot < shots && !clickInKnownStall(c, plan) && c.game.healers.some(({ dying }) => !dying)) {
-    if (plan.holdFire?.() === false) {
+    if (plan.holdFire?.() === false && !keepsLastEgg(c, "red")) {
       yield* c.shoot(EAST_LAUNCHER, "red", "healer");
       shot++;
     } else if (!c.me.launcherOpen) {

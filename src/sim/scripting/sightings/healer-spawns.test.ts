@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import type { Game } from "../../game";
+import type { Player } from "../../player/player";
+import { tile } from "../../tile";
+import { HealerSpawns } from "./healer-spawns";
+
+const COUNTS = { cap: 2, total: 3, hitpoints: 30 };
+const PLAN = { reserves: [18], end: 30 };
+const viewer = { position: tile(10, 40) } as Player;
+const healer = { position: tile(45, 40) } as Player;
+
+function stubGame() {
+  return {
+    ticks: 0,
+    schedule: { lastSpawnCheck: null as number | null },
+    layout: { healerSpawn: tile(42, 38) },
+    messages: [] as Game["messages"],
+    participants: [
+      { player: viewer, role: "attacker" },
+      { player: healer, role: "healer" },
+    ],
+  };
+}
+
+// plays the checks at 6.0, 12.0 and 18.0 out of view of the spawn, with the healers seen alive at 18.0
+function played(spawns: HealerSpawns, aliveAtEighteen: number) {
+  const game = stubGame();
+  for (const tick of [10, 20, 30]) {
+    game.ticks = tick;
+    game.schedule.lastSpawnCheck = tick;
+    const alive = tick === 30 ? aliveAtEighteen : 0;
+    spawns.observe(game as unknown as Game, viewer, { sawSpawn: false, dead: 0, alive });
+  }
+  return game;
+}
+
+function at(game: ReturnType<typeof stubGame>, tick: number): Game {
+  game.ticks = tick;
+  return game as unknown as Game;
+}
+
+describe("healer spawns", () => {
+  it("counts the plan's reserve, and the death it needs", () => {
+    const spawns = new HealerSpawns(COUNTS, PLAN);
+    played(spawns, 1);
+    expect(spawns.out).toBe(3);
+    expect(spawns.killed).toBe(1);
+  });
+
+  it("doesn't count the reserve with every healer that could live in view", () => {
+    const spawns = new HealerSpawns(COUNTS, PLAN);
+    played(spawns, 2);
+    expect(spawns.toSpawn).toBe(1);
+  });
+
+  it("takes the reserve back on a teammate's no-spawn call", () => {
+    const spawns = new HealerSpawns(COUNTS, PLAN);
+    const game = played(spawns, 1);
+    game.messages.push({ tick: 31, text: "no 18", to: null, from: healer, channel: "friends" });
+    spawns.observe(at(game, 31), viewer, { sawSpawn: false, dead: 0, alive: 0 });
+    expect(spawns.out).toBe(2);
+  });
+
+  it("takes healers out of view as dead from the end the healer last called", () => {
+    const spawns = new HealerSpawns(COUNTS, PLAN);
+    const game = played(spawns, 1);
+    spawns.observe(at(game, 50), viewer, { sawSpawn: false, dead: 0, alive: 0 });
+    expect(spawns.killed).toBe(3);
+    const late = new HealerSpawns(COUNTS, PLAN);
+    const lateGame = played(late, 1);
+    lateGame.messages.push({ tick: 40, text: "36", to: null, from: healer, channel: "friends" });
+    late.observe(at(lateGame, 50), viewer, { sawSpawn: false, dead: 0, alive: 0 });
+    expect(late.killed).toBe(1);
+  });
+
+  it("leaves the end out for the healer player", () => {
+    const spawns = new HealerSpawns(COUNTS, PLAN, true);
+    const game = played(spawns, 1);
+    spawns.observe(at(game, 50), viewer, { sawSpawn: false, dead: 0, alive: 0 });
+    expect(spawns.killed).toBe(1);
+  });
+});

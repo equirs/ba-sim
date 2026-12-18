@@ -26,11 +26,11 @@ export interface Sighting {
 }
 
 /** Returns the sighting of a healer coming into view, known for sure if it spawned just now. */
-export function newSighting(healer: Healer, handle: number, tick: number): Sighting {
-  const spawning = tick - healer.spawnedOn <= 1;
+export function newSighting(healer: Healer, handle: number, tick: number, newestId: () => number): Sighting {
+  const spawning = isSpawning(healer, tick);
   return {
     handle,
-    guess: spawning ? healer.id : 0,
+    guess: spawning ? newestId() : 0,
     certain: spawning,
     evidence: { from: healer.position, fromTick: tick, bars: [], splats: [], noBars: [] },
     lastPosition: healer.position,
@@ -43,4 +43,9 @@ export function newSighting(healer: Healer, handle: number, tick: number): Sight
     otherDamage: 0,
     foodsEaten: healer.foodsEaten,
   };
+}
+
+/** Returns whether the healer is fresh from its spawn, which shows from its full health at the spawn tile. */
+export function isSpawning(healer: Healer, tick: number): boolean {
+  return tick - healer.spawnedOn <= 1;
 }

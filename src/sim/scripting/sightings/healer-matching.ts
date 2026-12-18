@@ -1,3 +1,5 @@
+import type { Sighting } from "./sighting";
+import type { Healer } from "../../penance/healers/healer";
 import { chebyshev, type Tile } from "../../tile";
 import { BAR_TICKS } from "./health-bars";
 import { RULED_OUT } from "./assignment";
@@ -244,4 +246,25 @@ function missedHits(poison: PoisonTiming | null, noBars: readonly number[]): num
 // pairs with the younger, as codes feed older healers first.
 function healthyAndOld(bar: BarReading | undefined, spawnedOn: number, maxHitpoints: number): number {
   return bar === undefined ? 0 : ((bar.hitpoints / maxHitpoints) * (bar.tick - spawnedOn)) / AGE_PER_STEP;
+}
+
+/** Returns the damage the healer's splats on the tick show. */
+export function seenDamage(healer: Healer, tick: number): number {
+  return healer.hits.filter((hit) => hit.tick === tick).reduce((sum, { amount }) => sum + amount, 0);
+}
+
+/**
+ * Returns the cost of pairing each sighting with each spawn order, from what the player remembers of each and how many
+ * deaths they didn't see.
+ */
+export function pairingCosts(
+  sightings: readonly Sighting[],
+  ids: readonly number[],
+  max: number,
+  { remembered, unseenDeaths }: { remembered: (id: number) => Remembered; unseenDeaths: number },
+): number[][] {
+  const deaths = unseenDeathCosts(ids, remembered, unseenDeaths);
+  const cost = (sighting: Sighting, id: number) =>
+    matchCost(remembered(id), sighting.evidence, max) + (deaths.get(id) ?? 0);
+  return sightings.map((sighting) => ids.map((id) => cost(sighting, id)));
 }

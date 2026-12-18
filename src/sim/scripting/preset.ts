@@ -1,3 +1,4 @@
+import { scriptHealerPlan } from "./healer-plan";
 import { seatsOf, type ScrollOrder, type Seat } from "../player/scroll-order";
 import { paramValues, scriptOf, type ParamValues, type ScriptInfo } from "./script-info";
 import type { SeatScripts, Team } from "./scripted-game";
@@ -38,12 +39,17 @@ export function presetWave(preset: Preset, choices: PresetChoices = {}): PresetW
   const scripts = filled
     .filter(([seat]) => seatsOf(scrollOrder).includes(seat))
     .map(([seat, chosen]) => [seat, scriptOf(chosen.script, seatParams(chosen, choices.params?.[seat]))]);
+  const healer = preset.seats.healer;
   return {
     name: preset.name,
     wave: preset.wave,
     scrollOrder,
     spawnCombatNpcs: true,
     scripts: Object.fromEntries(scripts) as SeatScripts,
+    healerPlan:
+      healer === undefined || !seatsOf(scrollOrder).includes("healer")
+        ? null
+        : scriptHealerPlan(healer.script, seatParams(healer, choices.params?.healer)),
   };
 }
 

@@ -32,6 +32,9 @@ export interface TeamMember {
   readonly player: Player;
 }
 
+/** Returns the healer code's reserves, in seconds, the view's player knows are late. Scripts can't reach it. */
+export let lateReservesOf: (view: GameView) => readonly number[];
+
 export class GameView implements BaSim.GameView {
   // # fields, unlike TypeScript's private ones, are out of a script's reach at runtime
   readonly #game: Game;
@@ -64,7 +67,14 @@ export class GameView implements BaSim.GameView {
       const member = team.find((each) => each.player === player);
       return member === undefined ? copyTile(player.position) : this.#teammate(member).position;
     };
-    this.#sightings = viewer === null ? null : new ObservedPenance(game, viewer, slotFinder(team), seenAt);
+    this.#sightings =
+      viewer === null
+        ? null
+        : new ObservedPenance(game, viewer, {
+            slotOf: slotFinder(team),
+            seenAt,
+            plan: shared?.plans.healerPlan ?? null,
+          });
   }
 
   readonly #seen = new Map<keyof Views, { all: readonly unknown[]; seen: readonly unknown[] }>();
@@ -191,7 +201,7 @@ export class GameView implements BaSim.GameView {
   }
 
   get healersKilled(): number {
-    return this.#game.healers.killed;
+    return this.#sightings?.healerCounts.killed ?? this.#game.healers.killed;
   }
 
   get healersTotal(): number {
@@ -218,12 +228,19 @@ export class GameView implements BaSim.GameView {
   }
 
   get healersToSpawn(): number {
+    if (this.#sightings !== null) {
+      return this.#sightings.healerCounts.toSpawn;
+    }
     const { counts, out, killed, alive } = this.#game.healers;
     return Math.max(0, Math.min(counts.total - out, counts.total - killed - alive));
   }
 
+  static {
+    lateReservesOf = (view) => view.#sightings?.healerCounts.lateReserves ?? [];
+  }
+
   get healersOut(): number {
-    return this.#game.healers.out;
+    return this.#sightings?.healerCounts.out ?? this.#game.healers.out;
   }
 
   get runnersToSpawn(): number {
