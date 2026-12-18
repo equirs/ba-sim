@@ -1,6 +1,7 @@
 import type { Game } from "../../game";
 import type { Healer } from "../../penance/healers/healer";
 import type { Player } from "../../player/player";
+import type { Tile } from "../../tile";
 import type { HealerView } from "../module/core/api";
 import { viewHealer } from "../penance-view-builders";
 import { newSighting, type Sighting } from "./sighting";
@@ -42,9 +43,13 @@ export class HealerSightings {
   #exposed = new Set<Healer>();
   #views: { readonly tick: number; readonly list: readonly HealerView[] } | null = null;
 
-  constructor(game: Game, viewer: Player) {
+  readonly #seenAt: (player: Player) => Tile;
+
+  /** Takes where the viewer last saw each player, for healers that target one out of render distance. */
+  constructor(game: Game, viewer: Player, seenAt: (player: Player) => Tile) {
     this.#game = game;
     this.#viewer = viewer;
+    this.#seenAt = seenAt;
   }
 
   /** Takes in what the player sees this tick. The game calls it once a tick, before the scripts read. */
@@ -222,6 +227,16 @@ export class HealerSightings {
     });
   }
 
+  // a player target shows on the tile the viewer last saw that player
+  #target({ target }: Healer): HealerView["target"] {
+    if (target === null) {
+      return null;
+    }
+    return target.kind === "player"
+      ? { kind: "player", position: this.#seenAt(target.player) }
+      : { kind: "runner", id: target.runner.id };
+  }
+
   #view(healer: Healer, sighting: Sighting, tick: number): HealerView {
     const remembered = this.#remembered(sighting.guess);
     const max = healer.maxHitpoints;
@@ -241,6 +256,7 @@ export class HealerSightings {
     const nextHit = unseenPoison ? tick + POISON_INTERVAL : nextPoisonTick(poison, spawnedOn, tick);
     return {
       ...viewHealer(this.#game, healer),
+      target: this.#target(healer),
       id: sighting.guess,
       sighting: sighting.handle,
       idCertain: sighting.certain,

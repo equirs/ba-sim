@@ -51,7 +51,11 @@ export class GameView implements BaSim.GameView {
     this.#team = team;
     this.#viewer = viewer;
     this.#penance = penance;
-    this.#sightings = viewer === null ? null : new ObservedPenance(game, viewer, slotFinder(team));
+    const seenAt = (player: Player) => {
+      const member = team.find((each) => each.player === player);
+      return member === undefined ? copyTile(player.position) : this.#teammate(member).position;
+    };
+    this.#sightings = viewer === null ? null : new ObservedPenance(game, viewer, slotFinder(team), seenAt);
   }
 
   readonly #seen = new Map<keyof Views, { all: readonly unknown[]; seen: readonly unknown[] }>();

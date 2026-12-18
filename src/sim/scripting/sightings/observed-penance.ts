@@ -3,6 +3,7 @@ import type { CombatNpc } from "../../penance/combat-npcs/combat-npc";
 import type { CombatNpcs } from "../../penance/combat-npcs/combat-npcs";
 import type { Runner } from "../../penance/runners/runner";
 import type { Player } from "../../player/player";
+import type { Tile } from "../../tile";
 import { inRenderDistance } from "../../player/render-distance";
 import type { Slot } from "../../player/scroll-order";
 import type { CombatNpcView, HealerView, RunnerView } from "../module/core/api";
@@ -21,9 +22,14 @@ export class ObservedPenance {
   #named: { readonly from: readonly HealerView[]; readonly list: readonly HealerView[] } | null = null;
   #combat: { readonly from: readonly CombatNpcView[][]; readonly list: readonly CombatNpcView[] } | null = null;
 
-  constructor(game: Game, viewer: Player, slotOf: (player: Player | null) => Slot | null) {
+  constructor(
+    game: Game,
+    viewer: Player,
+    slotOf: (player: Player | null) => Slot | null,
+    seenAt: (player: Player) => Tile,
+  ) {
     const tick = () => game.ticks;
-    this.#healers = new HealerSightings(game, viewer);
+    this.#healers = new HealerSightings(game, viewer, seenAt);
     const runners = {
       alive: () => game.runners.list,
       // the client's list, in the order the player sees them
