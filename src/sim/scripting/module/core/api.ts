@@ -73,7 +73,12 @@ export interface TeammateView {
   readonly idle: boolean;
   /** The splats the player took, oldest first. */
   readonly hitsplats: readonly PlayerHitsplatView[];
+  /**
+   * Exact for the player's own and, for a healer, every teammate's (the BA interface shows them). Other roles get the
+   * last health bar they saw, or full health before seeing one.
+   */
   readonly hitpoints: number;
+  /** Exact for the player's own. A teammate counts as poisoned for 30 ticks after a poison splat seen on them. */
   readonly poisoned: boolean;
   /** Whether combat refuses the player's skillcape emote or other peaceful stall sent now, as `me.inCombat`. */
   readonly inCombat: boolean;
@@ -216,7 +221,10 @@ export interface GameView {
    * shooter sees it go 4 ticks later.
    */
   eggsLoaded(color: EggColor): number;
-  /** The tick after the scroller's latest stall, or null before their first. */
+  /**
+   * The tick after the scroller's latest stall, or null before their first. Others know it only if they saw the stall
+   * start or the scroller called its end in friends chat, and get null otherwise.
+   */
   readonly stallEndsOn: number | null;
   /**
    * The tick of the next spawn check, which also ends the wave once every penance is dead. A check the scroller's
@@ -224,8 +232,9 @@ export interface GameView {
    */
   readonly nextSpawnCheck: number;
   /**
-   * The tick of the next call change, as the call timer shows it. A stall over it delays it to the stall's end. It
-   * clears the scroller's interfaces unless the stall's freeze still holds them.
+   * The tick of the next call change, as the call timer shows it. A stall over it delays it to the stall's end, which
+   * players other than the scroller only see once they know that end (see `stallEndsOn`). It clears the scroller's
+   * interfaces unless the stall's freeze still holds them.
    */
   readonly nextCallChange: number;
   /** How many healers the wave has in all, reserves included. */
@@ -870,7 +879,8 @@ export interface PlayerApi {
    * Skill Cape emote, wearing the cape on the same tick if it's still carried. Some take more ticks: a pet rock's option
    * goes a tick after its Interact (Fetch's and Stay's continue a tick later), and a wrong PIN stall opens the PIN pad
    * and enters a PIN 2 ticks later, after any wrong PINs that come before it. The `first` clicks go out on the first
-   * tick ahead of the stall's.
+   * tick ahead of the stall's. A scroller who keeps calling types the stall's end in friends chat with the click when the
+   * stall will hold a call change (e.g. "31.8"), unless the script typed a time for that tick.
    *
    * @example
    * ```ts

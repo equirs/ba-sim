@@ -1,7 +1,8 @@
 import type { CombatNpcView, Command, HealerView, PlayerApi, Role, RunnerView, ScriptSteps } from "../../core/api";
 import { deathTick, poisonEstimate, regenOn } from "./poison";
-import { TICK } from "../../core/time";
 import { lastChat } from "../calls/chat-calls";
+
+export { typedTime } from "../../core/time";
 
 const SPAWN_INTERVAL = 10;
 // a dying runner dies once it has stood still this long
@@ -11,20 +12,6 @@ const PRAYER_SPAM_TICKS = 3;
 // A dying fighter or ranger counts dead within this: its death animation starts once it has stood still 3 ticks, and it
 // counts 2 ticks in (logs, 2026-11-08)
 const DYING_TICKS = 5;
-
-/**
- * Returns a tick's wave time as players type it in friends chat, whole seconds without the ".0".
- *
- * @example
- * ```ts
- * // "66" for tick 110, "62.4" for tick 104
- * d.chat(typedTime(110));
- * ```
- */
-export function typedTime(tick: number): string {
-  const tenths = Math.round(tick * TICK * 10);
-  return tenths % 10 === 0 ? `${tenths / 10}` : (tenths / 10).toFixed(1);
-}
 
 /** Returns the last time in seconds the role typed in friends chat as {@link typedTime} writes it, e.g. "78", or null. */
 export function lastTypedTime(p: PlayerApi, role: Role): number | null {

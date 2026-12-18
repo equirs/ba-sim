@@ -1,0 +1,93 @@
+import type { Game } from "../game";
+import type { Player } from "../player/player";
+import { inRenderDistance } from "../player/render-distance";
+import { stallTicks, type StallName } from "../wave/stalls";
+import { typedTime, waveTick } from "./module/core/time";
+
+/** A time as players type it, e.g. "66" or "62.4". */
+export const TYPED_TIME = /^\d+(\.\d)?$/;
+
+/**
+ * What a player knows of the scroller's stall. The scroller knows its own, and so does a player who saw it start, since
+ * each stall's length is known. Others learn its end only from the scroller's call of it in friends chat. The call timer
+ * keeps its 30 second rhythm through stalls, while the call itself waits for the stall to end (user).
+ */
+export class StallKnowledge {
+  readonly #game: Game;
+  readonly #viewer: Player | null;
+  // the start of each stall chain, and whether the viewer saw it start
+  readonly #seenStarts = new Map<number, boolean>();
+
+  constructor(game: Game, viewer: Player | null) {
+    this.#game = game;
+    this.#viewer = viewer;
+  }
+
+  /** Notes whether the player sees the current stall start. The game calls it once a tick, before the scripts read. */
+  observe(): void {
+    const { schedule, ticks } = this.#game;
+    const scroller = scrollerOf(this.#game);
+    if (!schedule.isStalled(ticks) || this.#seenStarts.has(schedule.stallStartedOn)) {
+      return;
+    }
+    const sees =
+      this.#viewer === null || scroller === null || inRenderDistance(this.#viewer.position, scroller.position);
+    this.#seenStarts.set(schedule.stallStartedOn, sees);
+  }
+
+  /** Returns the first tick after the stall as the player knows it, or null with no stall known. */
+  get endsOn(): number | null {
+    const { schedule, scrollerStall } = this.#game;
+    if (scrollerStall === null) {
+      return null;
+    }
+    if (this.#exact || this.#seenStarts.get(schedule.stallStartedOn) === true) {
+      return schedule.stallEndsOn;
+    }
+    const called = calledEnd(this.#game, schedule.stallStartedOn);
+    return called === null ? null : waveTick(called);
+  }
+
+  /** Returns the tick of the next call change as the player knows it: the timer's, or a known stall's end over it. */
+  get nextCallChange(): number {
+    const { schedule, ticks } = this.#game;
+    if (this.#exact) {
+      return schedule.nextCallChange(ticks);
+    }
+    // the stall holds the first change on or after its start until it ends
+    const end = this.endsOn;
+    const held = schedule.timerCallChange(schedule.stallStartedOn - 1);
+    return end !== null && end > ticks && held < end ? end : schedule.timerCallChange(ticks);
+  }
+
+  get #exact(): boolean {
+    const scroller = scrollerOf(this.#game);
+    return this.#viewer === null || scroller === null || scroller === this.#viewer;
+  }
+}
+
+/**
+ * Returns the end time to type with the scroller's stall click, for a stall that will hold a call change, which the team
+ * needs to know exactly (user). The stall starts on the tick the click applies, a tick after the script sends it.
+ */
+export function stallEndCall(game: Game, scroller: Player, name: StallName): string | null {
+  const { schedule, ticks } = game;
+  const start = ticks + 1;
+  const end = Math.max(start + stallTicks(name, scroller.stepsThisTick.length > 0), schedule.stallEndsOn);
+  return schedule.timerCallChange(start - 1) < end ? typedTime(end) : null;
+}
+
+/** Returns the scroller, or null for a team without one. */
+export function scrollerOf(game: Game): Player | null {
+  return game.participants.find(({ scroller }) => scroller)?.player ?? null;
+}
+
+// the latest time in seconds the scroller typed in friends chat since the tick, or null
+function calledEnd(game: Game, since: number, scroller = scrollerOf(game)): number | null {
+  const typed = game.messages.filter(
+    ({ from, channel, tick, text }) =>
+      from === scroller && channel === "friends" && tick >= since && TYPED_TIME.test(text),
+  );
+  const last = typed.at(-1);
+  return last === undefined ? null : Number(last.text);
+}

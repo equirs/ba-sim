@@ -17,6 +17,8 @@ import { inCombat, isIdle, playerSplats } from "./player-view";
 import type { HealerView, ItemView, RunnerView, TeammateView, TrapView } from "./module/core/api";
 import type { Command } from "./module/core/commands";
 import { ObservedPenance } from "./sightings/observed-penance";
+import { TeammateHealth } from "./teammate-health";
+import { StallKnowledge } from "./stall-knowledge";
 
 /** A player in the scroll order. */
 export interface TeamMember {
@@ -51,6 +53,8 @@ export class GameView implements BaSim.GameView {
     this.#team = team;
     this.#viewer = viewer;
     this.#penance = penance;
+    this.#health = new TeammateHealth(viewer, team);
+    this.#stall = new StallKnowledge(game, viewer);
     const seenAt = (player: Player) => {
       const member = team.find((each) => each.player === player);
       return member === undefined ? copyTile(player.position) : this.#teammate(member).position;
@@ -62,6 +66,8 @@ export class GameView implements BaSim.GameView {
   readonly #lastSeen = new Map<number, BaSim.SeenHealer>();
   readonly #lastSeenRunners = new Map<number, BaSim.SeenRunner>();
   readonly #lastSeenTeammates = new Map<Slot, TeammateView>();
+  readonly #health: TeammateHealth;
+  readonly #stall: StallKnowledge;
 
   // the views as the seats share them, or freshly built without sharing
   #shared<K extends keyof Views>(key: K, build: () => Views[K]): Views[K] {
@@ -88,7 +94,7 @@ export class GameView implements BaSim.GameView {
   }
 
   get stallEndsOn(): number | null {
-    return this.#game.scrollerStall === null ? null : this.#game.schedule.stallEndsOn;
+    return this.#stall.endsOn;
   }
 
   get nextSpawnCheck(): number {
@@ -96,7 +102,7 @@ export class GameView implements BaSim.GameView {
   }
 
   get nextCallChange(): number {
-    return this.#game.schedule.nextCallChange(this.#game.ticks);
+    return this.#stall.nextCallChange;
   }
 
   eggsLoaded(color: EggColor): number {
@@ -122,7 +128,13 @@ export class GameView implements BaSim.GameView {
   /** Remembers the teammates, healers and runners in view. The game calls it once a tick, before the scripts read. */
   observe(): void {
     this.#sightings?.observe();
-    for (const member of this.#team.filter(({ player }) => this.#inRender(player.position))) {
+    this.#stall.observe();
+    const inView = this.#team.filter(({ player }) => this.#inRender(player.position));
+    this.#health.observe(
+      inView.map(({ player }) => player),
+      this.tick,
+    );
+    for (const member of inView) {
       this.#lastSeenTeammates.set(member.slot, viewTeammate(this.#game, member));
     }
     for (const healer of this.healers) {
@@ -252,10 +264,14 @@ export class GameView implements BaSim.GameView {
   // starts together.
   #teammate(member: TeamMember): TeammateView {
     const seen = this.#lastSeenTeammates.get(member.slot);
+    const health = {
+      hitpoints: this.#health.hitpoints(member.player),
+      poisoned: this.#health.poisoned(member.player, this.tick),
+    };
     if (this.#inRender(member.player.position) || seen === undefined) {
-      return viewTeammate(this.#game, member);
+      return { ...viewTeammate(this.#game, member), ...health };
     }
-    return { ...seen, destination: null };
+    return { ...seen, destination: null, ...health };
   }
 
   isWalkable(at: Tile): boolean {

@@ -1,6 +1,6 @@
 // a penance healer's spray poisons at this severity, which logs show as 2 damage for five hits, then 1 for five
 export const HEALER_POISON = 10;
-const HIT_INTERVAL = 30;
+export const HIT_INTERVAL = 30;
 // logs put the first hit 31 ticks after the spray
 const FIRST_HIT_DELAY = 31;
 

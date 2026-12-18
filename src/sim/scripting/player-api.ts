@@ -15,6 +15,7 @@ import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
 import { callGoesOut, holdsForFirstCall, type FirstCall } from "./call-timing";
 import { CombatCalls } from "./combat-calls";
+import { scrollerOf, stallEndCall, TYPED_TIME } from "./stall-knowledge";
 import { Clicks } from "./clicks";
 import { stallCapeWield, stallClicks } from "./stall-clicks";
 import type { LineWait } from "./line-trace";
@@ -168,6 +169,17 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     return [this.clicks.chat(typed)];
   }
 
+  // A scroller who keeps calling types the end of a stall that holds a call change, with its click. A time the script
+  // typed for the tick stands in for it.
+  #stallEndCall(name: StallName): Command[] {
+    const typedTime = this.#typed.some((command) => command.type === "chat" && TYPED_TIME.test(command.text));
+    if (!this.#calling || scrollerOf(this.#game) !== this.#player || typedTime) {
+      return [];
+    }
+    const call = stallEndCall(this.#game, this.#player, name);
+    return call === null ? [] : [this.clicks.chat(call)];
+  }
+
   // "Fe" and "Re" from a teammate who keeps calling and isn't an attacker
   #owedCombatCalls(): Command[] {
     if (!this.#calling || this.#role === "attacker") {
@@ -300,9 +312,10 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
       throw new Error(`Nothing to start the ${name} stall with: its item must be carried or worn`);
     }
     const [start = [], ...rest] = steps;
-    yield* this.send(...first, ...start);
-    for (const step of rest) {
-      yield* this.send(...step);
+    const call = () => this.#stallEndCall(name);
+    yield* this.send(...first, ...start, ...(rest.length === 0 ? call() : []));
+    for (const [i, step] of rest.entries()) {
+      yield* this.send(...step, ...(i === rest.length - 1 ? call() : []));
     }
   }
 

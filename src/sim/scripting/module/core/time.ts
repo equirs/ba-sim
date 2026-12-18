@@ -20,3 +20,17 @@ export function waveTick(seconds: number): number {
 export function waveSeconds(tick: number): number {
   return tick * TICK;
 }
+
+/**
+ * Returns a tick's wave time as players type it in friends chat, whole seconds without the ".0".
+ *
+ * @example
+ * ```ts
+ * // "66" for tick 110, "62.4" for tick 104
+ * d.chat(typedTime(110));
+ * ```
+ */
+export function typedTime(tick: number): string {
+  const tenths = Math.round(tick * TICK * 10);
+  return tenths % 10 === 0 ? `${tenths / 10}` : (tenths / 10).toFixed(1);
+}

@@ -28,6 +28,7 @@ export interface ScheduledEvents {
 export class WaveSchedule {
   readonly interfaces = new ScrollerInterfaces();
   private stalledThrough = 0;
+  private stallStart = 0;
   private nextSpawn = SPAWN_INTERVAL;
   private callChangeOn: number | null = null;
   private guaranteedInStall = false;
@@ -36,6 +37,7 @@ export class WaveSchedule {
   stall(from: number, ticks: number): void {
     if (from > this.stalledThrough) {
       this.guaranteedInStall = false;
+      this.stallStart = from;
     }
     this.stalledThrough = Math.max(this.stalledThrough, from + ticks - 1);
   }
@@ -47,6 +49,17 @@ export class WaveSchedule {
   /** Returns whether a stall or the scroller's interfaces hold spawn checks and death messages on the tick. */
   holdsChecks(tick: number): boolean {
     return this.isStalled(tick) || this.interfaces.holding;
+  }
+
+  /** Returns the first tick of the current stall, or of a chain of stalls back to back. */
+  get stallStartedOn(): number {
+    return this.stallStart;
+  }
+
+  /** Returns the first tick of the call change the call timer shows next after the tick, ignoring stalls. */
+  timerCallChange(tick: number): number {
+    const after = Math.max(tick + 1, FIRST_CALL_CHANGE);
+    return FIRST_CALL_CHANGE + Math.ceil((after - FIRST_CALL_CHANGE) / CALL_INTERVAL) * CALL_INTERVAL;
   }
 
   /** Returns the first tick after the current stall. */
@@ -63,8 +76,7 @@ export class WaveSchedule {
     if (this.callChangeOn !== null && this.callChangeOn > tick) {
       return this.callChangeOn;
     }
-    const after = Math.max(tick + 1, FIRST_CALL_CHANGE);
-    const usual = FIRST_CALL_CHANGE + Math.ceil((after - FIRST_CALL_CHANGE) / CALL_INTERVAL) * CALL_INTERVAL;
+    const usual = this.timerCallChange(tick);
     return usual <= this.stalledThrough ? this.stalledThrough + 1 : usual;
   }
 
