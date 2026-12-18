@@ -62,7 +62,8 @@ export default teammateScript({
     const rest = shields ? { ...plan, home: BY_THE_FIGHTERS, kiteTo: BY_THE_FIGHTERS } : plan;
     if (shields) {
       yield* fightCombatNpcs(m, { ...rest, done: () => m.time >= LAST_HEALER_SPAWN });
-      yield* m.stall("mind-shield");
+      // the healer called for it
+      yield* m.expectedStall("mind-shield");
     }
     yield* fightCombatNpcs(m, { ...rest, chase: false, done: () => m.time >= CALL_CHANGE });
     yield* fightCombatNpcs(m, rest);

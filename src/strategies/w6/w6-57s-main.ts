@@ -97,7 +97,7 @@ function* holdEggCall(m: PlayerApi): ScriptSteps {
   const firstCall = heardStyle(m);
   yield* m.waitUntilTime(FIRST_CALL_END);
   if ((yield* waitForEggToTell(m)) !== "blue-egg") {
-    yield* m.stall("shrink");
+    yield* m.expectedStall("shrink");
     return;
   }
   const fighter = m.game.combatNpcs.find(

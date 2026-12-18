@@ -53,7 +53,7 @@ export default teammateScript({
       home: NEAR_FIGHTER_SPAWN,
     };
     yield* fightCombatNpcs(m, { ...clawFighters, done: () => m.time >= SHRINK_AT });
-    yield* m.stall("shrink");
+    yield* m.expectedStall("shrink");
     yield* fightCombatNpcs(m, { ...clawFighters, done: () => combatCleared(m) });
     // a healed runner dies after the 36.0 check, so the main forces the check onto its death (user)
     yield* m.waitUntil(() => forceCalled(m), Infinity);

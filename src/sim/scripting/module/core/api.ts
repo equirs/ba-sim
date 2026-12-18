@@ -904,6 +904,16 @@ export interface PlayerApi {
    */
   stall(name: StallName, ...first: Command[]): ScriptSteps;
   /**
+   * Starts a stall the team expects, like {@link PlayerApi.stall} but without calling its end: one the healer called
+   * for (e.g. a shield or Nuff's) or one the strat always runs. Every teammate knows when it ends (user).
+   *
+   * @example
+   * ```ts
+   * yield* d.expectedStall("shrink");
+   * ```
+   */
+  expectedStall(name: StallName, ...first: Command[]): ScriptSteps;
+  /**
    * Waits for runner n's first free movement and returns its direction, or null if it never makes one.
    *
    * @example

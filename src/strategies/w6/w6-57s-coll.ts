@@ -40,7 +40,10 @@ function clearOfDefender(spot: Tile): boolean {
 // leave.
 // A red or green first call holds until the main's shrink ends, and an egg landing after that would explode.
 function* grabEggs(c: PlayerApi): ScriptSteps {
-  const blueFirst = (yield* hearEgg(c)) === "blue-egg";
+  const first = yield* hearEgg(c);
+  // as soon as it's heard, the team's custom, e.g. "r" for red (user)
+  c.chat(first.charAt(0));
+  const blueFirst = first === "blue-egg";
   const lastLanding = blueFirst ? LAST_LANDING_AFTER_BLUE : LAST_LANDING_ON_THE_HELD_CALL;
   yield* c.waitUntilTime(blueFirst ? CALL_CHANGE : STEP_OUT);
   while (c.me.bagEggs < WANTED_EGGS && c.game.tick < lastLanding) {

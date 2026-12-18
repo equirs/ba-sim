@@ -124,7 +124,7 @@ export default teammateScript({
         yield* m.waitUntilTime(LAST_FIGHTER_SPAWN);
       }
       // the 2a claw specs the 30s fighter during the shrink (user)
-      yield* m.stall("shrink");
+      yield* m.expectedStall("shrink");
       if (!watching) {
         yield* fightCombatNpcs(m, { ...fighters, done: () => m.game.tick >= WAVE_END_CHECK_TICK - 1 });
       }

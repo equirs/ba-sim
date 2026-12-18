@@ -120,7 +120,7 @@ export default teammateScript({
     yield* fightCombatNpcs(m, { ...plan, done: () => m.time >= STAND_STILL });
     yield* m.send(m.clicks.walk(m.me.position));
     yield* m.waitUntilTime(CAPE_CLICK);
-    yield* m.stall("herblore-cape");
+    yield* m.expectedStall("herblore-cape");
     yield* m.waitUntilTime(CAPE_END);
     const rangers: FightPlan = {
       prefer: "ranger",

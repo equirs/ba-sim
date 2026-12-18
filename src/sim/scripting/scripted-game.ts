@@ -21,6 +21,7 @@ import type { GameView, TeamMember } from "./game-view";
 import { HealerApi } from "./healer-api";
 import { PlayerApi, type ScriptNote } from "./player-api";
 import { PenanceViews } from "./penance-views";
+import { TeamPlans, type SeatsShared } from "./team-plans";
 import { ScriptRunner, type RoleScript, type ScriptSteps } from "./script";
 import type { LineTrace } from "./line-trace";
 import type { ScriptFailure } from "./script-failure";
@@ -124,7 +125,7 @@ export class ScriptedGame {
   // whether a script in a healer seat has held poison, from when the penance healers count toward clearing the wave
   private poisoning = false;
   // the penance views the scripts share between two ticks
-  private readonly penance = new PenanceViews();
+  private readonly shared: SeatsShared = { penance: new PenanceViews(), plans: new TeamPlans() };
   // each script's view, which remembers what its player saw
   private readonly views: GameView[] = [];
 
@@ -160,7 +161,7 @@ export class ScriptedGame {
     const team = seats.map((seat) => this.teamMember(seat));
     for (const seated of this.players) {
       const me = team.find(({ player }) => player === seated.player)!;
-      const api = apiFor(this.game, me, team, this.penance);
+      const api = apiFor(this.game, me, team, this.shared);
       this.views.push(api.game);
       seated.script = startScript(playOf(seated.seat), api);
     }
@@ -275,7 +276,7 @@ export class ScriptedGame {
 
   // scripts see the game between ticks, as a person would before clicking
   private runScripts(): void {
-    this.penance.clear();
+    this.shared.penance.clear();
     this.views.forEach((view) => view.observe());
     this.players.forEach(({ input, script }, i) => {
       script?.next().forEach((command) => input.push(this.views[i]!.withTrueIds(command)));
@@ -323,11 +324,11 @@ export class ScriptedGame {
   }
 }
 
-function apiFor(game: Game, me: TeamMember, team: readonly TeamMember[], penance: PenanceViews): PlayerApi {
+function apiFor(game: Game, me: TeamMember, team: readonly TeamMember[], shared: SeatsShared): PlayerApi {
   if (me.role === "defender") {
-    return new DefenderApi(game, me, team, penance);
+    return new DefenderApi(game, me, team, shared);
   }
-  return me.role === "healer" ? new HealerApi(game, me, team, penance) : new PlayerApi(game, me, team, penance);
+  return me.role === "healer" ? new HealerApi(game, me, team, shared) : new PlayerApi(game, me, team, shared);
 }
 
 // a seat without a script or a controller stands still and calls, as any teammate would, never stocking first

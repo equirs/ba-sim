@@ -19,6 +19,7 @@ import type { Command } from "./module/core/commands";
 import { ObservedPenance } from "./sightings/observed-penance";
 import { TeammateHealth } from "./teammate-health";
 import { StallKnowledge } from "./stall-knowledge";
+import type { SeatsShared } from "./team-plans";
 
 /** A player in the scroll order. */
 export interface TeamMember {
@@ -40,21 +41,21 @@ export class GameView implements BaSim.GameView {
   readonly #sightings: ObservedPenance | null;
 
   /**
-   * Takes the team in slot order, the player whose eyes the view sees through, if any, and penance views shared with
-   * the other seats, if any.
+   * Takes the team in slot order, the player whose eyes the view sees through, if any, and what the seats share, if
+   * anything.
    */
   constructor(
     game: Game,
     team: readonly TeamMember[] = [],
     viewer: Player | null = null,
-    penance: PenanceViews | null = null,
+    shared: SeatsShared | null = null,
   ) {
     this.#game = game;
     this.#team = team;
     this.#viewer = viewer;
-    this.#penance = penance;
+    this.#penance = shared?.penance ?? null;
     this.#health = new TeammateHealth(viewer, team);
-    this.#stall = new StallKnowledge(game, viewer);
+    this.#stall = new StallKnowledge(game, viewer, shared?.plans ?? null);
     const seenAt = (player: Player) => {
       const member = team.find((each) => each.player === player);
       return member === undefined ? copyTile(player.position) : this.#teammate(member).position;

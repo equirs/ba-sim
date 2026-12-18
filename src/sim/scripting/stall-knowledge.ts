@@ -3,24 +3,28 @@ import type { Player } from "../player/player";
 import { inRenderDistance } from "../player/render-distance";
 import { stallTicks, type StallName } from "../wave/stalls";
 import { typedTime, waveTick } from "./module/core/time";
+import type { TeamPlans } from "./team-plans";
 
 /** A time as players type it, e.g. "66" or "62.4". */
 export const TYPED_TIME = /^\d+(\.\d)?$/;
 
 /**
  * What a player knows of the scroller's stall. The scroller knows its own, and so does a player who saw it start, since
- * each stall's length is known. Others learn its end only from the scroller's call of it in friends chat. The call timer
+ * each stall's length is known, or one the team expects. Others learn its end only from the scroller's call of it in
+ * friends chat. The call timer
  * keeps its 30 second rhythm through stalls, while the call itself waits for the stall to end (user).
  */
 export class StallKnowledge {
   readonly #game: Game;
   readonly #viewer: Player | null;
+  readonly #plans: TeamPlans | null;
   // the start of each stall chain, and whether the viewer saw it start
   readonly #seenStarts = new Map<number, boolean>();
 
-  constructor(game: Game, viewer: Player | null) {
+  constructor(game: Game, viewer: Player | null, plans: TeamPlans | null = null) {
     this.#game = game;
     this.#viewer = viewer;
+    this.#plans = plans;
   }
 
   /** Notes whether the player sees the current stall start. The game calls it once a tick, before the scripts read. */
@@ -41,10 +45,11 @@ export class StallKnowledge {
     if (scrollerStall === null) {
       return null;
     }
-    if (this.#exact || this.#seenStarts.get(schedule.stallStartedOn) === true) {
+    const start = schedule.stallStartedOn;
+    if (this.#exact || this.#seenStarts.get(start) === true || (this.#plans?.expectsStall(start) ?? false)) {
       return schedule.stallEndsOn;
     }
-    const called = calledEnd(this.#game, schedule.stallStartedOn);
+    const called = calledEnd(this.#game, start);
     return called === null ? null : waveTick(called);
   }
 

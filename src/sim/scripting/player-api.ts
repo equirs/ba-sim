@@ -15,6 +15,7 @@ import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
 import { callGoesOut, holdsForFirstCall, type FirstCall } from "./call-timing";
 import { CombatCalls } from "./combat-calls";
+import type { SeatsShared, TeamPlans } from "./team-plans";
 import { predictedStallEnd, scrollerOf, stallEndCall, TYPED_TIME } from "./stall-knowledge";
 import { typedTime } from "./module/core/time";
 import { Clicks } from "./clicks";
@@ -23,7 +24,6 @@ import type { LineWait } from "./line-trace";
 import { markChange, type MarkChange } from "./script-marks";
 import { GameView, type TeamMember } from "./game-view";
 import { PlayerView } from "./player-view";
-import type { PenanceViews } from "./penance-views";
 
 export interface ScriptNote {
   readonly label: string;
@@ -61,14 +61,16 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   // messages the script typed, which go out with its next commands
   #typed: Command[] = [];
   readonly #combatCalls = new CombatCalls();
+  readonly #plans: TeamPlans | null;
 
   /** Takes the team in slot order, and penance views shared with the other seats' scripts, if any. */
-  constructor(game: Game, me: TeamMember, team: readonly TeamMember[], penance: PenanceViews | null = null) {
+  constructor(game: Game, me: TeamMember, team: readonly TeamMember[], shared: SeatsShared | null = null) {
+    this.#plans = shared?.plans ?? null;
     this.#game = game;
     this.#player = me.player;
     this.#role = me.role;
     this.#team = team;
-    this.game = new GameView(game, team, me.player, penance);
+    this.game = new GameView(game, team, me.player, shared);
     this.me = new PlayerView(game, me.player, me.slot);
     this.clicks = new Clicks(me.player);
   }
@@ -312,15 +314,27 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   }
 
   *stall(name: StallName, ...first: Command[]): ScriptSteps {
+    yield* this.#startStall(name, () => this.#stallEndCall(name), first);
+  }
+
+  *expectedStall(name: StallName, ...first: Command[]): ScriptSteps {
+    const expect = () => {
+      this.#plans?.expectStall(this.#game.ticks + 1);
+      return [];
+    };
+    yield* this.#startStall(name, expect, first);
+  }
+
+  // sends the stall's clicks, with what `last` returns on the step of its final click
+  *#startStall(name: StallName, last: () => Command[], first: readonly Command[]): ScriptSteps {
     const steps = stallClicks(this.#player, this.clicks, name);
     if (steps === null) {
       throw new Error(`Nothing to start the ${name} stall with: its item must be carried or worn`);
     }
     const [start = [], ...rest] = steps;
-    const call = () => this.#stallEndCall(name);
-    yield* this.send(...first, ...start, ...(rest.length === 0 ? call() : []));
+    yield* this.send(...first, ...start, ...(rest.length === 0 ? last() : []));
     for (const [i, step] of rest.entries()) {
-      yield* this.send(...step, ...(i === rest.length - 1 ? call() : []));
+      yield* this.send(...step, ...(i === rest.length - 1 ? last() : []));
     }
   }
 
