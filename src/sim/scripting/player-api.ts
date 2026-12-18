@@ -14,6 +14,7 @@ import { sameTile, type Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
 import { callGoesOut, holdsForFirstCall, type FirstCall } from "./call-timing";
+import { CombatCalls } from "./combat-calls";
 import { Clicks } from "./clicks";
 import { stallCapeWield, stallClicks } from "./stall-clicks";
 import type { LineWait } from "./line-trace";
@@ -57,6 +58,7 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   #chattedOn: number | null = null;
   // messages the script typed, which go out with its next commands
   #typed: Command[] = [];
+  readonly #combatCalls = new CombatCalls();
 
   /** Takes the team in slot order, and penance views shared with the other seats' scripts, if any. */
   constructor(game: Game, me: TeamMember, team: readonly TeamMember[], penance: PenanceViews | null = null) {
@@ -142,7 +144,7 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     const caller = { player: this.#player, role: this.#role, sent, first: this.#firstCall };
     const calls = callGoesOut(this.#game, caller) ? this.#owedCall() : [];
     const told = calls.some(({ type }) => type === "tell");
-    return [...typed, ...calls, ...(told ? this.clicks.again() : [])];
+    return [...typed, ...this.#owedCombatCalls(), ...calls, ...(told ? this.clicks.again() : [])];
   }
 
   /**
@@ -164,6 +166,14 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     }
     this.#chattedOn = changedOn;
     return [this.clicks.chat(typed)];
+  }
+
+  // "Fe" and "Re" from a teammate who keeps calling and isn't an attacker
+  #owedCombatCalls(): Command[] {
+    if (!this.#calling || this.#role === "attacker") {
+      return [];
+    }
+    return this.#combatCalls.due(this.#game, this.#player, this.#team).map((text) => this.clicks.chat(text));
   }
 
   note(label: string): void {

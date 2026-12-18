@@ -617,7 +617,8 @@ export interface PlayerApi {
   /**
    * Tells the partner each call with the role's horn from now on, even after the script ends. Partners otherwise hear
    * nothing, as with a player who never calls. A healer who alched the horn types the call's first letter in friends
-   * chat instead (e.g. "t" for tofu, which shows as "T").
+   * chat instead (e.g. "t" for tofu, which shows as "T"). Other roles than attackers also type "fe" or "re" once for each
+   * fighter or ranger that targets them in view while no attacker is in render distance.
    *
    * Calls go out when the role's players make them. The first comes after stocking (healers, and defenders on waves
    * 1-3), after taking arrows (attackers) or right after the first click (collectors). From wave 4 a defender calls

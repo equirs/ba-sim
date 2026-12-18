@@ -177,7 +177,7 @@ export class Units {
         this.heights.set(npc, modelHeight(body));
       }
     });
-    this.eggHits.update(game, frame.progress, this.bodies);
+    this.eggHits.update(game, frame.progress, this.bodies, frame.terrain);
     this.npcClickables = [...order].reverse().map((npc) => ({
       mesh: bodies.get(npc)!,
       target: { kind: npc instanceof Healer ? "healer" : "runner", id: npc.id },

@@ -82,7 +82,7 @@ export interface FightPlan {
   readonly ready?: () => Loadout;
   /**
    * Tags the npcs this holds for with one bow attack each before anything else, while no player has hit them, e.g.
-   * fresh fighters, so they come to the player.
+   * fresh fighters, so they come to the player. Without it, a plan with arrows tags fresh npcs of its `prefer` kind.
    */
   readonly tagFresh?: (npc: CombatNpcView) => boolean;
   /**

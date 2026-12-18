@@ -15,6 +15,7 @@ import {
   guessOrder,
   heardChat,
   hearStyle,
+  heardStyle,
   livingCombatNpc,
   meleeThenBlowpipe,
   readCallFromGuesses,
@@ -97,12 +98,18 @@ function* tagSixes(m: PlayerApi, npc: CombatNpcView, fighters: Fighters): Script
   }
 }
 
-// a claw swing at a fighter on its spawn tick, then a step aside once it goes off
+// a claw swing at a fighter on its spawn tick, then a step aside once it goes off. A specced spawn (the 30s) gets the
+// spec on that swing, not a normal one first (user).
 function* hitAtSpawn(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style: AttackStyle): ScriptSteps {
   fighters.hit.add(npc.id);
   const readyBefore = m.me.attackReadyOn;
-  yield* m.send(...switchTo(m, "claws", style), m.clicks.attack(npc));
-  yield* m.waitUntil(() => m.me.attackReadyOn !== readyBefore, SWING_WAIT);
+  const swung = () => m.me.attackReadyOn !== readyBefore;
+  if (isSpecced(npc)) {
+    yield* fightOne(m, npc, { loadout: "claws", spec: true, call: () => style, done: swung });
+  } else {
+    yield* m.send(...switchTo(m, "claws", style), m.clicks.attack(npc));
+    yield* m.waitUntil(swung, SWING_WAIT);
+  }
   yield* stepAside(m);
 }
 
@@ -121,15 +128,17 @@ function* hitFresh(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style: 
 /**
  * Claws each fighter on its spawn tick from beside the spawn, steps aside, and claws the nearest one between spawns.
  * Only the 6s fighter gets the blowpipe (user). Claw specs the 6s and 30s fighters. Helps with rangers once every
- * fighter is dead.
+ * fighter is dead. Without a given call, a fresh fighter after a call change waits for the collector's call, since a
+ * guess costs more than it saves when the collector calls (user, g3).
  */
 function* fightFighters(m: PlayerApi, fighters: Fighters, done: () => boolean, call?: () => AttackStyle): ScriptSteps {
   const style = call === undefined ? {} : { call };
   const callNow = yield* styleReader(m, call);
+  const awaitingCall = () => call === undefined && heardStyle(m) === null;
   while (!done()) {
     const fresh = unhit(m, fighters);
     if (fresh !== undefined) {
-      yield* hitFresh(m, fresh, fighters, callNow());
+      yield* awaitingCall() ? m.wait() : hitFresh(m, fresh, fighters, callNow());
       continue;
     }
     const target = nearest(m, livingFighters(m));

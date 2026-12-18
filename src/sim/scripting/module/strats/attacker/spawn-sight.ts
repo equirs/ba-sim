@@ -29,10 +29,10 @@ export const inSpawnSight: OffLimits = (a, at, ticksAhead) => {
 };
 
 // The ticks a run takes from the tile to the nearest walkable tile out of the spawn's sight, by a search over walkable
-// tiles. Kept per game, since the arena's tiles don't change.
+// tiles. Kept per wave, since each wave's arena and healer spawn never change.
 function ticksOutOfSight(a: PlayerApi, at: Tile): number {
-  const known = stepsOut.get(a.game) ?? new Map<string, number>();
-  stepsOut.set(a.game, known);
+  const known = stepsOut.get(a.game.wave) ?? new Map<string, number>();
+  stepsOut.set(a.game.wave, known);
   const key = `${at.x},${at.y}`;
   if (!known.has(key)) {
     known.set(key, searchStepsOut(a, at));
@@ -40,7 +40,7 @@ function ticksOutOfSight(a: PlayerApi, at: Tile): number {
   return Math.ceil(known.get(key)! / RUN_STEPS);
 }
 
-const stepsOut = new WeakMap<object, Map<string, number>>();
+const stepsOut = new Map<number, Map<string, number>>();
 
 function searchStepsOut(a: PlayerApi, from: Tile): number {
   const walkable = (t: Tile) => a.game.isWalkable(t);

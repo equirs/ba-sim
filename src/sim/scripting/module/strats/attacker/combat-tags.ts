@@ -31,9 +31,9 @@ export function freshToTag(
   tagged: ReadonlyMap<string, number>,
   fought: CombatNpcView | undefined,
 ): CombatNpcView | undefined {
-  const { tagFresh, tagWandering, skip, chase = true } = plan;
-  const fresh = (npc: CombatNpcView) =>
-    (tagFresh?.(npc) ?? false) && npc.hitsplats.length === 0 && !tagged.has(npcKey(npc));
+  const { tagWandering, skip, chase = true } = plan;
+  const tagFresh = plan.tagFresh ?? preferredFresh(a, plan);
+  const fresh = (npc: CombatNpcView) => tagFresh(npc) && npc.hitsplats.length === 0 && !tagged.has(npcKey(npc));
   const onAttacker = ({ target }: CombatNpcView) => target !== null && a.game.player(target).role === "attacker";
   const wandering = (npc: CombatNpcView) =>
     ((tagWandering?.(npc) ?? false) || (roamingEast(npc) && carriesArrows(a))) &&
@@ -48,4 +48,10 @@ export function freshToTag(
         Number(fresh(q)) - Number(fresh(p)) ||
         chebyshev(a.me.position, p.position) - chebyshev(a.me.position, q.position),
     )[0];
+}
+
+// Fresh npcs of the plan's preferred kind, which a tag takes off random teammates before their first pick (user). A
+// player without arrows can't tag.
+function preferredFresh(a: PlayerApi, { prefer }: FightPlan): (npc: CombatNpcView) => boolean {
+  return (npc) => npc.kind === prefer && carriesArrows(a);
 }

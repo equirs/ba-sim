@@ -12,6 +12,7 @@ import {
   fightOne,
   guessOrder,
   hearStyle,
+  heardStyle,
   ownHitsKill,
   readCallFromGuesses,
   spawnedAt,
@@ -32,6 +33,11 @@ const SECOND_GUESS = 30.6;
 // the last shot before the guess that leaves the bow ready for it
 const LAST_SHOT_BEFORE_GUESS = 29.4;
 const SPECCED_SPAWNS = [30.0, 36.0];
+// penance spawn checks come every 10 ticks, and wave 3 has 6 rangers
+const SPAWN_EVERY = 10;
+const RANGERS = 6;
+// the 3rd age bow's ticks between shots
+const SHOT_TICKS = 4;
 
 const isClawSpecced = (npc: CombatNpcView) =>
   npc.kind === "ranger" && SPECCED_SPAWNS.some((seconds) => spawnedAt(npc, seconds));
@@ -39,10 +45,26 @@ const isClawSpecced = (npc: CombatNpcView) =>
 // the main claw specs the 6s fighter and kills it quickly, so the 2a leaves it alone (user)
 const isSixesFighter = (npc: CombatNpcView) => npc.kind === "fighter" && npc.id === 1;
 
+// In the first call the main finishes its fighters alone while a ranger is up or about to spawn. A shot at a fighter can
+// go out on a fresh ranger's spawn tick instead, leaving that ranger alive past the call (user).
+function leftToMain(a: PlayerApi, npc: CombatNpcView): boolean {
+  return npc.kind === "fighter" && (isSixesFighter(npc) || (a.time < MAIN_GUESS && rangerUp(a)));
+}
+
+// A ranger alive in view, or the next one spawning before a shot now would be ready again. One whose first shot falls
+// on or after the call change doesn't count, since that shot waits for the new call anyway.
+function rangerUp(a: PlayerApi): boolean {
+  const rangers = a.game.combatNpcs.filter(({ kind }) => kind === "ranger");
+  const spawned = Math.max(0, ...rangers.map(({ id }) => id));
+  const nextSpawn = (Math.floor(a.tick / SPAWN_EVERY) + 1) * SPAWN_EVERY;
+  const spawnSoon = nextSpawn - a.tick <= SHOT_TICKS && nextSpawn + 1 < a.game.nextCallChange;
+  return rangers.some(({ dying }) => !dying) || (spawned < RANGERS && spawnSoon);
+}
+
 // rangers first, nearest first, then fighters
 function nextTarget(a: PlayerApi): CombatNpcView | undefined {
   const score = (npc: CombatNpcView) => (npc.kind === "ranger" ? 0 : 1000) + chebyshev(npc.position, a.me.position);
-  return a.game.combatNpcs.filter((npc) => !npc.dying && !isSixesFighter(npc)).sort((p, q) => score(p) - score(q))[0];
+  return a.game.combatNpcs.filter((npc) => !npc.dying && !leftToMain(a, npc)).sort((p, q) => score(p) - score(q))[0];
 }
 
 // a fighter this far from both attackers has wandered off, e.g. after the defender at the cannon
@@ -71,12 +93,14 @@ function driftingEast(a: PlayerApi, npc: CombatNpcView, retags: Retags): boolean
   return movedEast && offMain && chebyshev(a.me.position, npc.position) <= BOW_RANGE;
 }
 
-// a fighter that wandered off both attackers, or is drifting east, not re-tagged lately; a hit lures it back (user)
+// A fighter with no target that wandered off both attackers, or is drifting east, not re-tagged lately. A hit lures it
+// back (user), and only one with no target turns on the hitter.
 function wanderingFighter(a: PlayerApi, retags: Retags): CombatNpcView | undefined {
   const attackers = a.game.players("attacker").map(({ position }) => position);
   return a.game.combatNpcs.find(
     (npc) =>
       npc.kind === "fighter" &&
+      npc.target === null &&
       !npc.dying &&
       !isSixesFighter(npc) &&
       (attackers.every((at) => chebyshev(at, npc.position) > WANDER_RANGE) || driftingEast(a, npc, retags)) &&
@@ -90,16 +114,12 @@ function wanderingFighter(a: PlayerApi, retags: Retags): CombatNpcView | undefin
 function venatorTarget(a: PlayerApi): CombatNpcView | undefined {
   const living = a.game.combatNpcs.filter((npc) => !npc.dying && !ownHitsKill(a, npc));
   return living
-    .filter((npc) => !isSixesFighter(npc) && chebyshev(npc.position, a.me.position) <= VENATOR_RANGE)
+    .filter((npc) => !leftToMain(a, npc) && chebyshev(npc.position, a.me.position) <= VENATOR_RANGE)
     .filter((npc) =>
       living.some((other) => !sameNpc(other, npc) && chebyshev(other.position, npc.position) <= BOUNCE_RANGE),
     )
     .sort((p, q) => q.hitpoints - p.hitpoints)[0];
 }
-
-// penance spawn checks come every 10 ticks, and wave 3 has 6 rangers
-const SPAWN_EVERY = 10;
-const RANGERS = 6;
 
 // a ranger spawns next tick beside a living npc, so the venator wielded now hits the fresh spawn on its spawn tick and
 // bounces onto the other (user)
@@ -139,12 +159,19 @@ function* shoot(a: PlayerApi, target: CombatNpcView, call: AttackStyle, retags: 
   yield* a.send(...switchTo(a, loadout, call), a.clicks.attack(npc));
 }
 
+// claw specs the ranger, in the given call or else the one heard, which it waits for after a call change
+function* specRanger(a: PlayerApi, ranger: CombatNpcView, done: () => boolean, call?: () => AttackStyle): ScriptSteps {
+  yield* fightOne(a, ranger, { loadout: "claws", spec: true, done, ...(call === undefined ? {} : { call }) });
+}
+
 /**
  * Shoots rangers, then fighters, walking toward the ranger spawn between shots. Re-tags fighters that wander off and
- * uses the venator bow on groups. Claw specs the 30s and 36s rangers.
+ * uses the venator bow on groups. Claw specs the 30s and 36s rangers. Without a given call, it holds its attacks after
+ * a call change until the collector calls, since a guess costs more than it saves when the collector calls (user, g3).
  */
 function* fightClosingIn(a: PlayerApi, done: () => boolean, given?: () => AttackStyle): ScriptSteps {
   const call = yield* styleReader(a, given);
+  const awaitingCall = () => given === undefined && heardStyle(a) === null;
   const retags: Retags = { on: new Map(), lastX: new Map() };
   const fighterXs = () =>
     new Map(a.game.combatNpcs.filter(({ kind }) => kind === "fighter").map((npc) => [npc.id, npc.position.x]));
@@ -155,8 +182,9 @@ function* fightClosingIn(a: PlayerApi, done: () => boolean, given?: () => Attack
     if (target === undefined) {
       yield* there || !a.me.idle ? a.wait() : a.send(a.clicks.walk(BESIDE_RANGER_SPAWN));
     } else if (isClawSpecced(target)) {
-      const stop = () => done() || nextTarget(a)?.id !== target.id;
-      yield* fightOne(a, target, { loadout: "claws", spec: true, call, done: stop });
+      yield* specRanger(a, target, () => done() || nextTarget(a)?.id !== target.id, given);
+    } else if (awaitingCall()) {
+      yield* there ? a.wait() : a.send(a.clicks.walk(BESIDE_RANGER_SPAWN));
     } else if (bouncesOffNextSpawn(a)) {
       yield* a.send(...switchTo(a, "venator", call()));
     } else if (a.me.attackReadyOn <= a.tick + 1 && swingsOffCallChange(a)) {
