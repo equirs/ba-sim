@@ -19,6 +19,8 @@ import type { Command } from "./module/core/commands";
 import { ObservedPenance } from "./sightings/observed-penance";
 import { TeammateHealth } from "./teammate-health";
 import { StallKnowledge } from "./stall-knowledge";
+import { KnownCombatGroup } from "./known-counts";
+import type { CombatKind } from "../penance/combat-npcs/combat-npc";
 import type { SeatsShared } from "./team-plans";
 
 /** A player in the scroll order. */
@@ -56,6 +58,8 @@ export class GameView implements BaSim.GameView {
     this.#penance = shared?.penance ?? null;
     this.#health = new TeammateHealth(viewer, team);
     this.#stall = new StallKnowledge(game, viewer, shared?.plans ?? null);
+    const known = (kind: CombatKind, name: string) => new KnownCombatGroup(game.combat[kind].counts, name);
+    this.#combatCounts = { fighter: known("fighter", "Fighters"), ranger: known("ranger", "Rangers") };
     const seenAt = (player: Player) => {
       const member = team.find((each) => each.player === player);
       return member === undefined ? copyTile(player.position) : this.#teammate(member).position;
@@ -69,6 +73,7 @@ export class GameView implements BaSim.GameView {
   readonly #lastSeenTeammates = new Map<Slot, TeammateView>();
   readonly #health: TeammateHealth;
   readonly #stall: StallKnowledge;
+  readonly #combatCounts: Record<CombatKind, KnownCombatGroup>;
 
   // the views as the seats share them, or freshly built without sharing
   #shared<K extends keyof Views>(key: K, build: () => Views[K]): Views[K] {
@@ -130,6 +135,7 @@ export class GameView implements BaSim.GameView {
   observe(): void {
     this.#sightings?.observe();
     this.#stall.observe();
+    this.#observeCombatCounts();
     const inView = this.#team.filter(({ player }) => this.#inRender(player.position));
     this.#health.observe(
       inView.map(({ player }) => player),
@@ -227,12 +233,33 @@ export class GameView implements BaSim.GameView {
   }
 
   get combatNpcsToSpawn(): number {
+    if (this.#viewer !== null) {
+      return this.#combatCounts.fighter.toSpawn + this.#combatCounts.ranger.toSpawn;
+    }
     return this.#game.combat.fighter.unspawned + this.#game.combat.ranger.unspawned;
   }
 
   get combatNpcsLeft(): number {
+    if (this.#viewer !== null) {
+      const tick = this.#game.ticks;
+      return this.#combatCounts.fighter.left(tick) + this.#combatCounts.ranger.left(tick);
+    }
     const { fighter, ranger } = this.#game.combat;
     return fighter.counts.total - fighter.killed + ranger.counts.total - ranger.killed;
+  }
+
+  #observeCombatCounts(): void {
+    const viewer = this.#viewer;
+    if (viewer === null) {
+      return;
+    }
+    for (const kind of ["fighter", "ranger"] as const) {
+      this.#combatCounts[kind].observe(
+        this.combatNpcs.filter((npc) => npc.kind === kind),
+        this.#game,
+        viewer,
+      );
+    }
   }
 
   get runnersLeft(): number {

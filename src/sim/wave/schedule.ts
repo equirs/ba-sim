@@ -80,6 +80,9 @@ export class WaveSchedule {
     return usual <= this.stalledThrough ? this.stalledThrough + 1 : usual;
   }
 
+  /** The tick of the latest spawn check, or null before the first. */
+  lastSpawnCheck: number | null = null;
+
   get nextSpawnCheck(): number {
     return Math.max(this.nextSpawn, this.stalledThrough + 1);
   }
@@ -151,6 +154,7 @@ export class WaveSchedule {
     const spawn = tick >= this.nextSpawn;
     if (spawn) {
       this.nextSpawn = tick + SPAWN_INTERVAL;
+      this.lastSpawnCheck = tick;
     }
     return { spawn, callChange };
   }

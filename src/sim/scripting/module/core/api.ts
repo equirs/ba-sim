@@ -196,11 +196,14 @@ export interface GameView {
   lastSeenHealer(id: number): SeenHealer | undefined;
   /** The fighters and rangers on the floor, dying ones included. */
   readonly combatNpcs: readonly CombatNpcView[];
-  /** How many fighters and rangers are still to spawn. */
+  /**
+   * How many fighters and rangers are still to spawn, as players work it out: one of each comes at each spawn check while
+   * fewer than the wave's cap are alive, as far as they know, and sightings fill in ones they missed.
+   */
   readonly combatNpcsToSpawn: number;
   /**
-   * How many fighters and rangers are still to kill, counting ones not spawned yet and dying ones. Players count them
-   * from the spawns and the "All of the Penance Fighters have been killed!" messages.
+   * How many fighters and rangers are still to kill, counting ones not spawned yet and dying ones. Players count only the
+   * deaths they see, until the "All of the Penance Fighters have been killed!" message for the group.
    */
   readonly combatNpcsLeft: number;
   /**

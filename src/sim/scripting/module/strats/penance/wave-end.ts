@@ -116,13 +116,14 @@ export function runnersDeathTick(m: PlayerApi): number {
 }
 
 /**
- * Returns whether the fighters and rangers are all out and count as dead within the ticks. One counts once its death
- * animation ends, which breaks the scroller's open interface.
+ * Returns whether the fighters and rangers are all out and the ones in view count as dead within the ticks. One counts
+ * once its death animation ends, which breaks the scroller's open interface. Strats kill them before the healers, so
+ * ones out of view don't hold a forced end back (user).
  */
 export function combatDiesWithin(m: PlayerApi, ticks: number): boolean {
   const counted = ({ dying, deadOn }: CombatNpcView) =>
     deadOn === null ? dying && ticks >= DYING_TICKS : deadOn <= m.game.tick + ticks;
-  return m.game.combatNpcsLeft === m.game.combatNpcs.length && m.game.combatNpcs.every(counted);
+  return m.game.combatNpcsToSpawn === 0 && m.game.combatNpcs.every(counted);
 }
 
 function eggDamage(hits: RunnerView["eggHits"], last: number): number {
@@ -166,7 +167,7 @@ export function* holdWaveEndCheck(
   calledEnd: () => number | null = () => null,
 ): ScriptSteps {
   let seen = new Map<number, number>();
-  const combatLeft = () => m.game.combatNpcsLeft > 0;
+  const combatLeft = () => m.game.combatNpcsToSpawn > 0 || m.game.combatNpcs.length > 0;
   while (m.game.healersKilled < m.game.healersTotal || m.game.runnersKilled < m.game.runnersTotal || combatLeft()) {
     const drops = new Map(m.game.healers.map(({ id, hitpoints }) => [id, (seen.get(id) ?? hitpoints) - hitpoints]));
     seen = new Map(m.game.healers.map(({ id, hitpoints }) => [id, hitpoints]));
