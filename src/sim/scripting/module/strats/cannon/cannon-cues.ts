@@ -5,6 +5,7 @@ import { penanceStep } from "../moving/moving";
 import { clickLandsInStall, fireWhenReady } from "./shooting";
 import { livingHealer } from "../penance/last-seen";
 import { followsMe } from "../penance/healer-targets";
+import { EAST_LAUNCHER } from "../../tiles";
 
 const CANNON_RANGE = 15;
 // a red's splash reach, with a tile a tick for the healers' steps during its flight
@@ -142,4 +143,31 @@ export function* redStep(p: PlayerApi, launcher: Tile, plan: RedPlan): ScriptSte
   } else {
     yield* p.wait();
   }
+}
+
+const RED_DAMAGE = 3;
+// how near the launcher a healer or the player it follows is to count as at the cannon
+const AT_THE_CANNON = 3;
+const BESIDE_LAUNCHER = 1;
+const ROLES = ["defender", "attacker", "healer", "collector"] as const;
+
+/**
+ * Returns whether the reds will kill the healer: it's at the east cannon or lured onto a player there, a teammate in
+ * view stands beside the launcher, and either the scroller's stall makes every shot free or the reds loaded cover its
+ * health, e.g. a 36s lured onto the cannon for a 51p (user).
+ *
+ * @example
+ * ```ts
+ * const late = d.game.healers.filter((healer) => !healer.dying && !redsWillKill(d, healer));
+ * ```
+ */
+export function redsWillKill(p: PlayerApi, healer: HealerView): boolean {
+  const near = (at: Tile, reach: number) => chebyshev(at, EAST_LAUNCHER) <= reach;
+  const target = healer.target?.kind === "player" ? healer.target.position : null;
+  const coming = near(healer.position, AT_THE_CANNON) || (target !== null && near(target, AT_THE_CANNON));
+  const shooter = ROLES.flatMap((role) => p.game.players(role)).some(
+    ({ slot, position, seenOn }) => slot !== p.me.slot && seenOn === p.game.tick && near(position, BESIDE_LAUNCHER),
+  );
+  const reds = p.game.eggsLoaded("red");
+  return coming && shooter && reds > 0 && (clickLandsInStall(p) || reds * RED_DAMAGE >= healer.estimatedHitpoints);
 }

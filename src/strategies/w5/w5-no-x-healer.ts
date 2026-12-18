@@ -21,6 +21,7 @@ import {
   livingHealer,
   poisonEstimate,
   poisonHit,
+  redsWillKill,
   soonest,
   stockFirstCall,
   typedTime,
@@ -154,10 +155,11 @@ function* lastFoodForFiftyOne(h: HealerApi, thirtySix: number): ScriptSteps {
 }
 
 // Types the healers' end once the food is used up, when it comes after 54.0, or 51.0 after a 51p, so the main can hold
-// the check to it (user)
+// the check to it (user). A healer the reds will kill at the cannon doesn't set it, as poison alone would call it late.
 function callLateEnd(h: HealerApi): void {
   const now = h.game.tick;
-  const end = Math.max(now, ...h.game.healers.filter(({ dying }) => !dying).map((healer) => deathOf(healer, now)));
+  const late = h.game.healers.filter((healer) => !healer.dying && !redsWillKill(h, healer));
+  const end = Math.max(now, ...late.map((healer) => deathOf(healer, now)));
   if (h.game.healersOut === h.game.healersTotal && end > (heardFiftyOne(h) ? FIFTY_ONE : USUAL_END)) {
     h.chat(typedTime(end));
   }
