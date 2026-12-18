@@ -80,7 +80,7 @@ export default defenderScript({
 });
 `;
 
-// a collector who walks off once a runner dies or 200 ticks pass, on any wave
+// a collector who walks off once a runner dies or 30 ticks pass, on any wave
 const COLLECTOR = `
 import { teammateScript, tile } from "ba-sim";
 
@@ -90,7 +90,7 @@ export default teammateScript({
   role: "collector",
   waves: [1, 6],
   *run(c) {
-    yield* c.waitUntil(() => c.game.runnersKilled > 0, 200);
+    yield* c.waitUntil(() => c.game.runnersKilled > 0, 30);
     yield* c.walkTo(tile(30, 30));
   },
 });

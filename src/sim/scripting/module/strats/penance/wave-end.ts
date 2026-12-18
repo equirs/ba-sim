@@ -19,9 +19,12 @@ export function lastTypedTime(p: PlayerApi, role: Role): number | null {
   return typed === undefined ? null : Number(typed.text);
 }
 
-/** Returns whether a spawn check still has penance to bring out, fighters and rangers too. */
+/**
+ * Returns whether a spawn check still has healers, fighters or rangers to bring out. A runner left to spawn comes in time,
+ * as a teammate calls one that would die last (user).
+ */
 export function penanceLeftToSpawn(m: PlayerApi): boolean {
-  return m.game.healersToSpawn > 0 || m.game.runnersToSpawn > 0 || m.game.combatNpcsToSpawn > 0;
+  return m.game.healersToSpawn > 0 || m.game.combatNpcsToSpawn > 0;
 }
 
 /**
@@ -86,7 +89,10 @@ function countsDeadOn(healer: HealerView, hitpoints: number): number {
   return Infinity;
 }
 
-/** Returns whether the runners left are all dead, or go down within the ticks from food or the eggs flying at them. */
+/**
+ * Returns whether the runners in view are all dead, or go down within the ticks from food or the eggs flying at them.
+ * Runners out of view or still to spawn die in time, as a teammate calls one that would die last (user).
+ */
 export function dyingRunnersDieWithin(m: PlayerApi, ticks: number): boolean {
   const last = m.game.tick + ticks;
   // an egg kill counts from the tick it lands, which has the force leave the last interface up for it in time
@@ -94,8 +100,7 @@ export function dyingRunnersDieWithin(m: PlayerApi, ticks: number): boolean {
     deathCounted ||
     (dying && ticksStandingStill + ticks >= RUNNER_DEATH_STILL_TICKS) ||
     eggDamage(eggHits, last) >= hitpoints;
-  // the runners left to kill are all out, and every runner goes down
-  return m.game.runnersToSpawn === 0 && m.game.runners.every(dies);
+  return m.game.runners.every(dies);
 }
 
 /**
@@ -159,7 +164,8 @@ function eggDeathTick({ eggHits, hitpoints, ticksStandingStill }: RunnerView, no
  * their stall held, so only interfaces queued before it carry the force through. Without those, it spams a prayer over
  * the freeze's last ticks when the wave won't end on that check. With a healer alive out of view and no teammate calling
  * the last death's tick as `calledEnd`, it holds for the penance in view only, which the last of them breaks, and lets
- * the checks run once none are left in view (user). Runners out of view hold it until they die, or until `calledEnd`.
+ * the checks run once none are left in view (user). Runners out of view don't hold it, as a teammate calls one that
+ * dies last (user).
  */
 export function* holdWaveEndCheck(
   m: PlayerApi,
@@ -168,7 +174,8 @@ export function* holdWaveEndCheck(
 ): ScriptSteps {
   let seen = new Map<number, number>();
   const combatLeft = () => m.game.combatNpcsToSpawn > 0 || m.game.combatNpcs.length > 0;
-  while (m.game.healersKilled < m.game.healersTotal || m.game.runnersKilled < m.game.runnersTotal || combatLeft()) {
+  const runnersLeft = () => m.game.runners.some(unkilled);
+  while (m.game.healersKilled < m.game.healersTotal || runnersLeft() || combatLeft()) {
     const drops = new Map(m.game.healers.map(({ id, hitpoints }) => [id, (seen.get(id) ?? hitpoints) - hitpoints]));
     seen = new Map(m.game.healers.map(({ id, hitpoints }) => [id, hitpoints]));
     const blind = healersOutOfView(m) && calledEnd() === null;
@@ -207,14 +214,13 @@ function* holdTick(m: PlayerApi, { dieWithin, drops, runnersDieWithin, blind }: 
   }
 }
 
-// Whether the healers and runners alive out of view, from the spawn and kill counts, die within the ticks: only by a
-// teammate's called end tick, since the player can't see them. A blind hold leaves the healers out.
+// Whether the healers alive out of view, from the spawn and kill counts, die within the ticks: only by a teammate's
+// called end tick, since the player can't see them. A blind hold leaves the healers out. Runners out of view die in
+// time, as a teammate calls one that would die last (user).
 function unseenDieWithin(m: PlayerApi, ticks: number, calledEnd: number | null, blind: boolean): boolean {
   const healers = !blind && healersOutOfView(m);
-  const runners =
-    m.game.runnersTotal - m.game.runnersKilled - m.game.runnersToSpawn > m.game.runners.filter(unkilled).length;
   const last = m.game.tick + ticks;
-  return (!(healers && !unseenHealersDie(m, last)) && !runners) || (calledEnd !== null && last >= calledEnd);
+  return !(healers && !unseenHealersDie(m, last)) || (calledEnd !== null && last >= calledEnd);
 }
 
 // whether any living healer, runner, fighter or ranger is in view

@@ -12,7 +12,7 @@ import {
   walkGuarded,
 } from "./bad-blue";
 import { launcherTarget } from "../cannon/cannon-cues";
-import { groundEggs } from "../cannon/collecting";
+import { groundEggs, HOPPER_CAP, loadReds } from "../cannon/collecting";
 import { heardEgg } from "../calls/heard-calls";
 import { waitOffRunnerPaths, wouldBlockRunner } from "../moving/moving";
 import { crossesDefender, keepOffDefendersTile } from "../moving/phasing";
@@ -58,7 +58,7 @@ export function* playBadBlueColl(c: PlayerApi): ScriptSteps {
 }
 
 // Loads reds one at a time from the stand until the collector holds one, or until the hopper is full. One goes in even
-// when it's the last, since the cape needs a red loaded.
+// when it's the last, since the cape needs a red loaded. With more than the hopper takes, they all load at once (user).
 function* loadRedsButOne(c: PlayerApi): ScriptSteps {
   if (c.me.bagEggs > 0) {
     yield* c.send(c.clicks.emptyBag());
@@ -66,6 +66,10 @@ function* loadRedsButOne(c: PlayerApi): ScriptSteps {
   // the walk keeps off the runners and the defender
   yield* walkGuarded(c, LAUNCHER_STAND);
   const held = () => c.me.count("red-egg");
+  if (held() + c.game.eggsLoaded("red") > HOPPER_CAP) {
+    yield* loadReds(c, EAST_HOPPER);
+    return;
+  }
   while (held() > 1 || (held() === 1 && c.game.eggsLoaded("red") === 0)) {
     const carried = held();
     yield* c.send(c.clicks.loadOneEgg(EAST_HOPPER, "red-egg"));

@@ -6,7 +6,6 @@ import {
   forceCalled,
   guessedCall,
   hearStyle,
-  holdWaveEndCheck,
   livingCombatNpc,
   meleeThenBlowpipe,
   switchTo,
@@ -17,6 +16,8 @@ import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_FIGHTER_SPAWN = tile(26, 45);
 const SHRINK_AT = 30.0;
+// a click that puts up the prayer box before the 36.0 check, for a "force" call
+const FORCE_PRAYER_AT = 35.4;
 // the 6s and 24s fighters, by spawn order
 const SPECCED_FIGHTERS = [1, 4];
 
@@ -55,8 +56,11 @@ export default teammateScript({
     yield* fightCombatNpcs(m, { ...clawFighters, done: () => m.time >= SHRINK_AT });
     yield* m.expectedStall("shrink");
     yield* fightCombatNpcs(m, { ...clawFighters, done: () => combatCleared(m) });
-    // a healed runner dies after the 36.0 check, so the main forces the check onto its death (user)
+    // A healed runner dies after the 36.0 check, so the main forces the check onto its death (user). With everything
+    // else dead by then, a prayer box put up before the check holds it until the runner's death breaks it (user).
     yield* m.waitUntil(() => forceCalled(m), Infinity);
-    yield* holdWaveEndCheck(m);
+    yield* m.waitUntilTime(FORCE_PRAYER_AT);
+    yield* m.send(m.clicks.prayer("Smite"));
+    yield* m.waitUntil(() => m.me.interfacesUp === 0, Infinity);
   },
 });

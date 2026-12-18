@@ -17,9 +17,11 @@ import {
   killLeftoverRunners,
   multikillAlignedRunners,
   follows,
+  phaseWatch,
   shootCapesAndStrayRunner,
   stopWhen,
   strandedRunners,
+  waitForSoftStepOff,
 } from "ba-sim/strats";
 import { DISTRACTION_FOOD, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL, WEST_LOGS } from "ba-sim/tiles";
 
@@ -45,6 +47,8 @@ const LATE_DISTRACTION = 45.0;
 const BESIDE_TRAP_FOOD = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 1);
 // how far out a stack of runners gets blocked, since the step back on lands a tick later
 const STACK_BLOCK = 2;
+// a phased defender steps beside the trap food and back unless a runner this close could take it meanwhile
+const UNPHASE_CLEARANCE = 2;
 const TRAP_DROP = 48.0;
 // the good food kept for the last drop after the 48s runner's first move (user)
 const KEPT_FOOD = 4;
@@ -123,6 +127,7 @@ export default defenderScript({
 function* killOneRunner(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(ONE_KILL_FROM);
   if (d.game.runners.some(({ dying, position }) => !dying && chebyshev(position, NORTH_OF_TRAP) <= CRASHED_NEAR)) {
+    yield* waitForSoftStepOff(d);
     yield* distract(d, DISTRACTION_BACK);
     return;
   }
@@ -184,7 +189,27 @@ function* distract(d: DefenderApi, back: number): ScriptSteps {
     // runners going for the distraction food lose it and crash by the trap food instead (user)
     yield* d.take(DISTRACTION_FOOD, lure);
   }
-  yield* d.walkTo(NORTH_OF_TRAP);
+  yield* backOntoTrapFood(d);
+}
+
+// Walks back onto the trap food. A teammate running through it on the way phases the defender, so it steps beside it and
+// back when no runner could take the food meanwhile (user).
+function* backOntoTrapFood(d: DefenderApi): ScriptSteps {
+  const phased = phaseWatch(d);
+  let isPhased = false;
+  yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
+  yield* d.waitUntil(() => {
+    isPhased = phased();
+    return sameTile(d.me.position, NORTH_OF_TRAP);
+  }, Infinity);
+  const near = d.game.runners.some(
+    ({ dying, position }) => !dying && chebyshev(position, NORTH_OF_TRAP) <= UNPHASE_CLEARANCE,
+  );
+  if (isPhased && !near) {
+    d.note("stepped off the trap food and back after a phase");
+    yield* d.walkTo(BESIDE_TRAP_FOOD);
+    yield* d.walkTo(NORTH_OF_TRAP);
+  }
 }
 
 /**

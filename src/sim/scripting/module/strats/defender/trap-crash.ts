@@ -87,6 +87,15 @@ function multiAfterEat(eatsOn: number): number | null {
 }
 
 /**
+ * Waits for the step-off click that has a stack's lead eat on a soft tick, so the rest soft crash and search for food
+ * again rather than hard crash on the trap food (user).
+ */
+export function* waitForSoftStepOff(d: DefenderApi): ScriptSteps {
+  const eatsOn = () => ((cycleTick(d) - 1 + STEP_OFF_EAT_TICKS) % CYCLE_TICKS) + 1;
+  yield* d.waitUntil(() => STACK_SOFT_TICKS.includes(eatsOn()), CYCLE_TICKS);
+}
+
+/**
  * Returns the earliest step-off click whose multikill comes once the last runner is on the stack, by the latest time, or
  * null. A lead that eats on a soft tick leaves the rest to multi on the next cycle's tick 4, a slow multi.
  */

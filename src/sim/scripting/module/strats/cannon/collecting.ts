@@ -172,16 +172,17 @@ export function* convertToRed(c: PlayerApi): ScriptSteps {
   }
 }
 
-// the reds a hopper holds
-const HOPPER_REDS = 5;
+/** The eggs of one color a hopper holds. */
+export const HOPPER_CAP = 5;
 
 /**
- * Loads the inventory's reds into the hopper, keeping one back for a reload after the scroller's stall: more than fit
- * keep their own, and 5 or fewer go in one at a time (user).
+ * Loads the inventory's reds into the hopper, keeping one back for a reload after the scroller's stall. With 6 or more
+ * between the inventory and the hopper, the full hopper keeps one back by itself, so they all load at once. Otherwise
+ * they go in one at a time (user).
  */
 export function* loadRedsSavingOne(c: PlayerApi, hopper: Tile): ScriptSteps {
   const reds = c.me.count("red-egg");
-  if (reds > HOPPER_REDS) {
+  if (reds + c.game.eggsLoaded("red") > HOPPER_CAP) {
     yield* loadReds(c, hopper);
     return;
   }

@@ -1,3 +1,4 @@
+import { RunnerSpawns } from "./runner-spawns";
 import type { HealerPlan } from "../healer-plan";
 import type { Game } from "../../game";
 import type { CombatNpc } from "../../penance/combat-npcs/combat-npc";
@@ -24,6 +25,7 @@ export interface ObservedTeam {
 
 export class ObservedPenance {
   readonly #healers: HealerSightings;
+  readonly #runnerSpawns: RunnerSpawns;
   readonly #runners: NpcSightings<Runner, RunnerView>;
   readonly #fighters: NpcSightings<CombatNpc, CombatNpcView>;
   readonly #rangers: NpcSightings<CombatNpc, CombatNpcView>;
@@ -36,6 +38,8 @@ export class ObservedPenance {
    */
   constructor(game: Game, viewer: Player, { slotOf, seenAt, plan }: ObservedTeam) {
     const tick = () => game.ticks;
+    const runnerSpawns = new RunnerSpawns(game, viewer);
+    this.#runnerSpawns = runnerSpawns;
     this.#healers = new HealerSightings(game, viewer, seenAt, plan);
     const runners = {
       alive: () => game.runners.list,
@@ -45,6 +49,7 @@ export class ObservedPenance {
       spawnTile: game.layout.runnerSpawn,
       killed: () => game.runners.killed,
       view: (runner: Runner) => viewRunner(game, runner),
+      spawns: runnerSpawns,
     };
     this.#runners = new NpcSightings(runners, tick);
     const combat = (group: CombatNpcs) => ({
@@ -84,6 +89,11 @@ export class ObservedPenance {
     readonly lateReserves: readonly number[];
   } {
     return this.#healers;
+  }
+
+  /** Returns the runner counts as the player knows them. */
+  get runnerCounts(): RunnerSpawns {
+    return this.#runnerSpawns;
   }
 
   get runners(): readonly RunnerView[] {

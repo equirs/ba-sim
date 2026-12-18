@@ -27,13 +27,28 @@ export interface SightedView {
   readonly spawnedOn: number;
 }
 
-/** One kind of NPC as the game has it: those alive, those the player sees, and how the player's script sees one. */
+/** What the player knows of a kind's spawns and kills from what they see, e.g. {@link RunnerSpawns}. */
+export interface KnownSpawns<N> {
+  /** Takes in the NPCs in view on the tick, before the sightings read the counts. */
+  observe(inView: readonly N[]): void;
+  readonly out: number;
+  readonly killed: number;
+  spawnedOn(id: number): number | undefined;
+  /** Counts spawns the player missed, which sightings show. */
+  fillIn(missed: number): void;
+}
+
+/**
+ * One kind of NPC as the game has it: those alive, those the player sees, and how the player's script sees one. Without
+ * `spawns`, the sightings read the true spawns and kill count.
+ */
 export interface SightedKind<N extends SightedNpc, V extends SightedView> {
   readonly alive: () => readonly N[];
   readonly inView: (alive: readonly N[]) => readonly N[];
   readonly spawnTile: Tile;
   readonly killed: () => number;
   readonly view: (npc: N) => V;
+  readonly spawns?: KnownSpawns<N>;
 }
 
 interface Sighting {
@@ -75,8 +90,13 @@ export class NpcSightings<N extends SightedNpc, V extends SightedView> {
   observe(): void {
     const tick = this.#tick();
     const alive = this.#kind.alive();
-    alive.forEach(({ id, spawnedOn }) => this.#spawnedOn.set(id, spawnedOn));
-    const inView = new Set(this.#kind.inView(alive));
+    const { spawns } = this.#kind;
+    if (spawns === undefined) {
+      alive.forEach(({ id, spawnedOn }) => this.#spawnedOn.set(id, spawnedOn));
+    }
+    const seen = this.#kind.inView(alive);
+    spawns?.observe(seen);
+    const inView = new Set(seen);
     for (const [npc, sighting] of this.#sightings) {
       if (!inView.has(npc)) {
         this.#remember(npc, sighting);
@@ -87,7 +107,7 @@ export class NpcSightings<N extends SightedNpc, V extends SightedView> {
       if (!this.#sightings.has(npc)) {
         // an NPC seen spawning is known
         const spawning = tick - npc.spawnedOn <= 1;
-        const guess = spawning ? npc.id : 0;
+        const guess = spawning ? this.#newestId(npc) : 0;
         const handle = ++this.#handles;
         this.#sightings.set(npc, { handle, guess, certain: spawning, from: npc.position, fromTick: tick });
       }
@@ -118,6 +138,30 @@ export class NpcSightings<N extends SightedNpc, V extends SightedView> {
     return found === undefined ? 0 : found[1].guess;
   }
 
+  // the spawn order of a fresh spawn, counting it as missed unless the newest counted spawn came on its tick
+  #newestId(npc: N): number {
+    const { spawns } = this.#kind;
+    if (spawns === undefined) {
+      return npc.id;
+    }
+    const held = [...this.#sightings.values()].some(({ guess }) => guess === spawns.out);
+    if (held || spawns.spawnedOn(spawns.out) !== npc.spawnedOn) {
+      spawns.fillIn(1);
+    }
+    return spawns.out;
+  }
+
+  #spawnedOnOf(id: number): number | undefined {
+    return this.#kind.spawns === undefined ? this.#spawnedOn.get(id) : this.#kind.spawns.spawnedOn(id);
+  }
+
+  #ids(): number[] {
+    const { spawns } = this.#kind;
+    const ids =
+      spawns === undefined ? [...this.#spawnedOn.keys()] : Array.from({ length: spawns.out }, (_, i) => i + 1);
+    return ids.sort((a, b) => a - b);
+  }
+
   #remember(npc: N, sighting: Sighting): void {
     if (sighting.guess !== 0) {
       const { position, hitpoints, dying } = npc;
@@ -128,7 +172,7 @@ export class NpcSightings<N extends SightedNpc, V extends SightedView> {
   // what the player remembers of the spawn order, or an NPC fresh from the spawn for one never seen
   #remembered(id: number): Remembered {
     const fresh = { position: this.#kind.spawnTile, hitpoints: null, dead: false };
-    return this.#memory.get(id) ?? { ...fresh, seenOn: this.#spawnedOn.get(id) ?? 0 };
+    return this.#memory.get(id) ?? { ...fresh, seenOn: this.#spawnedOnOf(id) ?? 0 };
   }
 
   // gives each sighting not yet known the spawn order that fits the sightings best, from those no known one holds
@@ -138,11 +182,13 @@ export class NpcSightings<N extends SightedNpc, V extends SightedView> {
       return;
     }
     const held = new Set([...this.#sightings.values()].filter(({ certain }) => certain).map(({ guess }) => guess));
-    const ids = [...this.#spawnedOn.keys()].sort((a, b) => a - b).filter((id) => !held.has(id));
-    const deaths = this.#unseenDeaths(ids);
-    const costs = sightings.map(([npc, sighting]) =>
-      ids.map((id) => npcCost(this.#remembered(id), sighting, npc) + (deaths.has(id) ? LIKELY_DEAD : 0)),
-    );
+    let { ids, costs } = this.#costs(sightings, held);
+    // a sighting that fits no spawn order left is a spawn the player missed
+    const unfit = costs.filter((row) => row.every((cost) => cost >= RULED_OUT)).length;
+    if (unfit > 0 && this.#kind.spawns !== undefined) {
+      this.#kind.spawns.fillIn(unfit);
+      ({ ids, costs } = this.#costs(sightings, held));
+    }
     const picks = cheapestAssignment(costs);
     sightings.forEach(([, sighting], row) => {
       sighting.guess = ids[picks[row]!] ?? 0;
@@ -150,10 +196,20 @@ export class NpcSightings<N extends SightedNpc, V extends SightedView> {
     });
   }
 
+  // the free spawn orders, and the cost of pairing each sighting with each
+  #costs(sightings: readonly [N, Sighting][], held: ReadonlySet<number>): { ids: number[]; costs: number[][] } {
+    const ids = this.#ids().filter((id) => !held.has(id));
+    const deaths = this.#unseenDeaths(ids);
+    const costs = sightings.map(([npc, sighting]) =>
+      ids.map((id) => npcCost(this.#remembered(id), sighting, npc) + (deaths.has(id) ? LIKELY_DEAD : 0)),
+    );
+    return { ids, costs };
+  }
+
   // the oldest NPCs not seen dead, for the deaths the kill count shows but the player didn't see
   #unseenDeaths(ids: readonly number[]): Set<number> {
     const seenDead = [...this.#memory.values()].filter(({ dead }) => dead).length;
-    const unseen = this.#kind.killed() - seenDead;
+    const unseen = (this.#kind.spawns?.killed ?? this.#kind.killed()) - seenDead;
     return new Set(ids.filter((id) => !this.#remembered(id).dead).slice(0, Math.max(0, unseen)));
   }
 
@@ -163,7 +219,7 @@ export class NpcSightings<N extends SightedNpc, V extends SightedView> {
       id: sighting.guess,
       sighting: sighting.handle,
       idCertain: sighting.certain,
-      spawnedOn: this.#spawnedOn.get(sighting.guess) ?? npc.spawnedOn,
+      spawnedOn: this.#spawnedOnOf(sighting.guess) ?? sighting.fromTick,
     };
   }
 }

@@ -1,3 +1,5 @@
+import type { CombatKind } from "../penance/combat-npcs/combat-npc";
+import type { CombatNpcView } from "./module/core/api";
 import type { CombatCounts } from "../waves";
 import type { Game } from "../game";
 import type { Player } from "../player/player";
@@ -79,5 +81,34 @@ export class KnownCombatGroup {
 
   #alive(tick: number): number {
     return this.#spawned - this.#deadBy(tick);
+  }
+}
+
+/** What a player knows of the fighters and rangers together. */
+export class KnownCombat {
+  readonly #groups: Record<CombatKind, KnownCombatGroup>;
+
+  constructor(game: Game) {
+    const known = (kind: CombatKind, name: string) => new KnownCombatGroup(game.combat[kind].counts, name);
+    this.#groups = { fighter: known("fighter", "Fighters"), ranger: known("ranger", "Rangers") };
+  }
+
+  /** Takes in the fighters and rangers in view. The game calls it once a tick. */
+  observe(inView: readonly CombatNpcView[], game: Game, viewer: Player): void {
+    for (const kind of ["fighter", "ranger"] as const) {
+      this.#groups[kind].observe(
+        inView.filter((npc) => npc.kind === kind),
+        game,
+        viewer,
+      );
+    }
+  }
+
+  get toSpawn(): number {
+    return this.#groups.fighter.toSpawn + this.#groups.ranger.toSpawn;
+  }
+
+  left(tick: number): number {
+    return this.#groups.fighter.left(tick) + this.#groups.ranger.left(tick);
   }
 }
