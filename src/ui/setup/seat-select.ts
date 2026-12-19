@@ -1,8 +1,11 @@
 import { seatLabel, seatsOf, type ScrollOrder, type Seat } from "../../sim/player/scroll-order";
-import { option, required } from "../dom";
+import { isTextField, option, required } from "../dom";
 
 // the defender's slot, last in every order
 const DEFENDER_SLOT = "5";
+
+// Ctrl with these keys moves the pick by one slot, wrapping at the ends
+const SLOT_STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
 
 /** The POV picker. It picks a slot of the scroll order, so the pick stays with the slot when the order changes. */
 export class SeatSelect {
@@ -11,6 +14,8 @@ export class SeatSelect {
   constructor(root: HTMLElement) {
     this.select = required<HTMLSelectElement>(root, "[data-setting=seat]");
     this.show("AAHCD");
+    // capture runs before a focused select moves its own pick
+    window.addEventListener("keydown", (event) => this.onKeyDown(event), { capture: true });
   }
 
   /** The picked slot, from 1. */
@@ -32,5 +37,17 @@ export class SeatSelect {
 
   onChange(listener: () => void): void {
     this.select.addEventListener("change", listener);
+  }
+
+  private onKeyDown(event: KeyboardEvent): void {
+    const step = SLOT_STEPS[event.key];
+    if (!event.ctrlKey || step === undefined || isTextField(event.target)) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    const count = this.select.options.length;
+    this.select.selectedIndex = (this.select.selectedIndex + step + count) % count;
+    this.select.dispatchEvent(new Event("change"));
   }
 }
