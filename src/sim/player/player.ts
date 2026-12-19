@@ -17,12 +17,14 @@ import { PlayerHealth, REGEN_INTERVAL } from "../health/player-health";
 import { categoryOf, defaultStyle, type WeaponCategory } from "../combat/weapons";
 import { PlayerAppearance } from "./appearance";
 import { type StallName } from "../wave/stalls";
+import type { EggColor } from "../cannon/cannon";
+import type { EggAim } from "../cannon/egg-targets";
 
 /** Something that freezes the player through the tick it finishes on, e.g. a repair or a skillcape emote. */
 export type Activity =
   | { readonly kind: "repair"; readonly trap: Trap; readonly finishesOn: number }
   | { readonly kind: "stall"; readonly stall: StallName; readonly startedOn: number; readonly finishesOn: number }
-  | { readonly kind: "shoot"; readonly finishesOn: number }
+  | { readonly kind: "shoot"; readonly color: EggColor; readonly at: EggAim; readonly finishesOn: number }
   | { readonly kind: "convert"; readonly finishesOn: number };
 
 export class Player {

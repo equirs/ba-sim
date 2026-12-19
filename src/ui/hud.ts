@@ -1,7 +1,7 @@
 import type { Timeline } from "../timeline";
 import type { Game } from "../sim/game";
 import type { ScrollerInterfaces } from "../sim/wave/scroller-interfaces";
-import type { StallName } from "../sim/wave/stalls";
+import { actionLabel, stallLabel } from "./action-label";
 import { waveSeconds } from "../sim/wave/schedule";
 import { SEAT_ROLES } from "../sim/player/scroll-order";
 import type { Tile } from "../sim/tile";
@@ -26,6 +26,7 @@ export class Hud {
   private readonly roleRows: readonly HTMLElement[];
   private readonly position: HTMLElement;
   private readonly hovered: HTMLElement;
+  private readonly action: HTMLElement;
 
   constructor(
     root: HTMLElement,
@@ -43,6 +44,7 @@ export class Hud {
     this.roleRows = [...root.querySelectorAll<HTMLElement>("[data-hud-role]")];
     this.position = required(root, "[data-hud=position]");
     this.hovered = required(root, "[data-hud=hovered]");
+    this.action = required(root, "[data-hud=action]");
   }
 
   update(hoveredTile: Tile | null): void {
@@ -66,6 +68,7 @@ export class Hud {
     this.roleRows.forEach((row) => (row.hidden = row.dataset.hudRole !== role));
     this.position.textContent = `(${player.position.x}, ${player.position.y})`;
     this.hovered.textContent = hoveredTile === null ? "–" : `(${hoveredTile.x}, ${hoveredTile.y})`;
+    this.action.textContent = actionLabel(game, player);
   }
 }
 
@@ -73,12 +76,6 @@ export class Hud {
 export function stallText(game: Game): string {
   const end = stallEndText(game);
   return game.scrollerStall === null || end === null ? NONE : `${stallLabel(game.scrollerStall)}, ends ${end}`;
-}
-
-/** Returns the stall's name as the panel writes it, e.g. "Herblore cape". */
-export function stallLabel(name: StallName): string {
-  const words = name.replaceAll("-", " ");
-  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
 /** Returns the wave time the scroller's current stall ends (e.g. "42.0s"), or null while they don't stall. */

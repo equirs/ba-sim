@@ -18,7 +18,7 @@ export function shootEgg(game: Game, player: Player, { egg, at }: Extract<Comman
   if (stall !== null) {
     game.schedule.breakInterface(game.ticks);
     player.stop();
-    player.activity = { kind: "shoot", finishesOn: game.ticks + stall };
+    player.activity = { kind: "shoot", color: egg, at, finishesOn: game.ticks + stall };
     player.appearance.play("shoot", game.ticks);
   }
 }
