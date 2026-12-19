@@ -4,7 +4,6 @@ import { formatParam, ParamStore, parseParam } from "../../scripts/team-params";
 import { fittingScripts, PickStore, seatScripts, type Picks } from "../../scripts/team-picks";
 import type { Preset } from "../../sim/scripting/preset";
 import {
-  scriptOf,
   type HealerCode,
   type ParamValues,
   type ScriptInfo,
@@ -13,7 +12,7 @@ import {
   type ToggleParam,
 } from "../../sim/scripting/script-info";
 import type { Team } from "../../sim/scripting/scripted-game";
-import type { TeamSpec } from "../../scripts/team-spec";
+import { teamOf, type TeamSpec } from "../../scripts/team-spec";
 import { seatLabel, seatsOf, type ScrollOrder, type Seat } from "../../sim/player/scroll-order";
 import standInAttacker from "../../strategies/shared/stand-in-attacker";
 import type { Tile } from "../../sim/tile";
@@ -103,14 +102,17 @@ export class TeamSelect {
     return this.pickedScript(seat)?.id ?? null;
   }
 
-  /** Returns the team the picks make, with typed parameters over a preset's where a seat keeps its script. */
+  /**
+   * Returns the team the picks make, with typed parameters over a preset's where a seat keeps its script. It matches
+   * the team a worker loads from {@link spec}, so a takeover's re-run plays the wave the worker did.
+   */
   team(): Team {
     const scrollOrder = this.context.order();
-    const scripts = seatsOf(scrollOrder).flatMap((seat) => {
+    const seats = seatsOf(scrollOrder).flatMap((seat) => {
       const info = this.pickedScript(seat);
-      return info === null ? [] : [[seat, scriptOf(info, this.paramsOf(seat, info))] as const];
+      return info === null ? [] : [{ seat, info, params: this.paramsOf(seat, info) }];
     });
-    return { scrollOrder, scripts: Object.fromEntries(scripts) };
+    return teamOf(scrollOrder, seats);
   }
 
   /** Returns the team the picks make as plain data, e.g. for a worker to load. */

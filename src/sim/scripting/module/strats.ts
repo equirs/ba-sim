@@ -66,6 +66,7 @@ export * from "./strats/w9-blue/cannon-render";
 export * from "./strats/w9-blue/blue-feeding";
 export * from "./strats/w9-blue/bad-blue";
 export * from "./strats/w9-blue/bad-blue-healer";
+export * from "./strats/w9-blue/stall-reds";
 export * from "./strats/w9-blue/bad-blue-coll";
 export * from "./strats/w9-blue/blue-codes";
 export * from "./strats/w9-blue/lure-staggers";

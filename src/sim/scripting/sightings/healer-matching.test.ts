@@ -106,6 +106,16 @@ describe("matchCost", () => {
     ).toBe(RULED_OUT);
   });
 
+  it("rules out a healer its poison killed for a living sighting, not for a dying one", () => {
+    const poisoned = remembered({
+      health: { low: 4, high: 4, tick: 100 },
+      poison: { damage: 4, onTick: 100, hitsAtLevel: 0 },
+    });
+    const sighting = { from: tile(46, 22), fromTick: 107, bars: [], splats: [], noBars: [] };
+    expect(matchCost(poisoned, sighting, 76)).toBe(RULED_OUT);
+    expect(matchCost(poisoned, { ...sighting, dying: true }, 76)).toBeLessThan(RULED_OUT);
+  });
+
   it("costs more for a health bar further from the expected hitpoints", () => {
     const evidence = (hitpoints: number) => ({
       from: tile(46, 22),

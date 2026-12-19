@@ -15,7 +15,7 @@ export interface HealerSight {
   readonly sawSpawn: boolean;
   /** The deaths seen so far. */
   readonly dead: number;
-  /** The healers alive in view. */
+  /** The healers alive in view, with those out of view the healer player's poison count says still live. */
   readonly alive: number;
 }
 
@@ -95,7 +95,9 @@ export class HealerSpawns {
   #expectsSpawn(check: number, { dead, alive }: HealerSight): boolean {
     const reserve = this.#plan?.reserves[this.out - this.#counts.cap];
     const due = reserve !== undefined && check * TICK >= reserve - TICK / 2 && this.out - dead > alive;
-    return this.out - dead < this.#counts.cap || due;
+    // the healer player knows of deaths out of view from the poison, e.g. while at the dispenser
+    const living = this.#watcher ? Math.min(alive, this.out - dead) : this.out - dead;
+    return living < this.#counts.cap || due;
   }
 
   #knownKills(tick: number, { dead, alive }: HealerSight): number {

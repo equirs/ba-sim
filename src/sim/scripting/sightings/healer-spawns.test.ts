@@ -73,6 +73,15 @@ describe("healer spawns", () => {
     expect(late.killed).toBe(1);
   });
 
+  it("counts a spawn after a death the healer player knows of from the poison alone", () => {
+    const watched = new HealerSpawns(COUNTS, null, true);
+    const unwatched = new HealerSpawns(COUNTS, null);
+    played(watched, 1);
+    played(unwatched, 1);
+    expect(watched.out).toBe(3);
+    expect(unwatched.out).toBe(2);
+  });
+
   it("leaves the end out for the healer player", () => {
     const spawns = new HealerSpawns(COUNTS, PLAN, true);
     const game = played(spawns, 1);

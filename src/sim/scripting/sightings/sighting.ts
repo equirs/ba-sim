@@ -32,7 +32,7 @@ export function newSighting(healer: Healer, handle: number, tick: number, newest
     handle,
     guess: spawning ? newestId() : 0,
     certain: spawning,
-    evidence: { from: healer.position, fromTick: tick, bars: [], splats: [], noBars: [] },
+    evidence: { from: healer.position, fromTick: tick, dying: healer.dying, bars: [], splats: [], noBars: [] },
     lastPosition: healer.position,
     lastSeenOn: tick,
     bar: null,

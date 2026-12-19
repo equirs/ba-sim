@@ -171,15 +171,17 @@ function spamWhere(p: PlayerApi, spam: Spam, left: readonly HealerView[]): Spam 
 /**
  * Returns the natural end of the spam if it starts on the tick: the player feeds the healers that need food on the spam
  * tile, then those held away, one food a tick and 2 tiles a tick between them, or 1 to catch a narnia. Each gets the
- * fewest foods that kill it at its soonest natural end, from its counted poison.
+ * fewest foods that kill it at its soonest natural end, from its counted poison. A spam that starts elsewhere (e.g. at
+ * the dispenser with a follower) feeds the healers nearest the start first.
  */
-export function spamEnd(p: PlayerApi, given: Spam, from: number): number {
+export function spamEnd(p: PlayerApi, given: Spam, from: number, start?: Tile): number {
   const spam = spamWhere(p, given, needing(p, given));
+  const first = start ?? spam.at;
   const order = needing(p, spam)
     .map((healer) => ({ healer, at: meetingTile(p, spam, healer) }))
-    .sort((a, b) => chebyshev(a.at, spam.at) - chebyshev(b.at, spam.at) || spam.group(a.healer) - spam.group(b.healer));
+    .sort((a, b) => chebyshev(a.at, first) - chebyshev(b.at, first) || spam.group(a.healer) - spam.group(b.healer));
   let tick = from;
-  let at = spam.at;
+  let at = first;
   let end = spam.goal;
   for (const { healer, at: meet } of order) {
     // the player runs 2 tiles a tick, and a narnia may walk 1 a tick away from it

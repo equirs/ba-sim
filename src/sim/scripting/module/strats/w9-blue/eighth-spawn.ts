@@ -172,6 +172,25 @@ export function* killForEighth(
   }
 }
 
+/**
+ * Returns a check to run each tick that calls the 8th's spawn in friends chat (e.g. "60sp") once the player counts it out
+ * before the 66.0 check, which the team otherwise waits for (user).
+ */
+export function earlyEighthCall(h: HealerApi): () => void {
+  let called = h.game.healersOut >= h.game.healersTotal;
+  return () => {
+    if (called || h.game.healersOut < h.game.healersTotal) {
+      return;
+    }
+    called = true;
+    // a spawn counted out of view comes at the latest check
+    const check = h.game.nextSpawnCheck - SPAWN_INTERVAL;
+    if (check < waveTick(EIGHTH_SPAWNS[0]!)) {
+      h.chat(`${typedTime(check)}sp`);
+    }
+  };
+}
+
 // the spawn check that brings out the 8th once the 66.0 check passed without it, or null
 function laterEighthCheck(h: HealerApi, tracker: PoisonTracker): number | null {
   if (h.game.healersOut >= h.game.healersTotal || h.game.nextSpawnCheck <= waveTick(EIGHTH_SPAWNS[0]!)) {

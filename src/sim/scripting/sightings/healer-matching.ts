@@ -15,7 +15,7 @@ const UNSEEN = 2;
 const AGE_PER_STEP = 200;
 // what a poison hit the healer would have taken, though it showed no bar after, costs a pairing
 const MISSED_HIT = 5;
-// a dead healer stays in view through its death animation, so one first seen then died up to this many ticks before
+// a dead healer stays in view through its death animation, so one first seen dying died up to this many ticks before
 const DYING_IN_VIEW = 4;
 // what pairing with a healer the kill count says likely died out of view costs
 const LIKELY_DEAD = 10;
@@ -83,6 +83,8 @@ export interface Splat {
 export interface Evidence {
   readonly from: Tile;
   readonly fromTick: number;
+  /** Whether the healer was already dying when first seen. */
+  readonly dying?: boolean;
   readonly bars: readonly BarReading[];
   readonly splats: readonly Splat[];
   /** The ticks the healer showed no health bar where the player would see one, so it took no hit in the 10 before. */
@@ -175,7 +177,7 @@ export function poisonDamageBetween(poison: PoisonTiming | null, from: number, t
 export function matchCost(remembered: Remembered, evidence: Evidence, maxHitpoints: number): number {
   const reach = (evidence.fromTick - remembered.seenOn) * WALK + 1;
   if (
-    knownDead(remembered, evidence.fromTick - DYING_IN_VIEW) ||
+    knownDead(remembered, evidence.dying === true ? evidence.fromTick - DYING_IN_VIEW : evidence.fromTick) ||
     chebyshev(remembered.position, evidence.from) > reach
   ) {
     return RULED_OUT;

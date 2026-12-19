@@ -13,7 +13,8 @@ import { restockStep, seenOnTheWay, takeOnCallChange } from "../healer/restockin
 import { TICK, waveTick } from "../../core/time";
 import { livingHealer } from "../penance/last-seen";
 import { followsMe } from "../penance/healer-targets";
-import { eighthKill, killForEighth, spamHidingFromEighth, spawnCheckFrom } from "./eighth-spawn";
+import { redsComing, stallReds } from "./stall-reds";
+import { earlyEighthCall, eighthKill, killForEighth, spamHidingFromEighth, spawnCheckFrom } from "./eighth-spawn";
 
 const TWELVE = 2;
 const EIGHTEEN = 3;
@@ -57,14 +58,21 @@ export interface BadBlueFoods {
  */
 export function* playBadBlue(h: HealerApi, tracker: PoisonTracker, foods: BadBlueFoods): ScriptSteps {
   h.note("bad blue");
+  yield* eachTick(earlyEighthCall(h), feedAndSpam(h, tracker, foods));
+}
+
+function* feedAndSpam(h: HealerApi, tracker: PoisonTracker, foods: BadBlueFoods): ScriptSteps {
   const second = yield* feedBadSecondCall(h, tracker, foods);
   // the 12s, or the 18s, gets its food for the 8th's spawn on the way, after the 24s's rp (user)
   yield* killForEighth(h, tracker, second, DISPENSER_BY);
   yield* restockOnCallChange(h, second, twelveNeeds(h, tracker));
   const spam = cannonSpam(h, tracker);
-  // a healer that followed the player to the dispenser, or lies on the way back, gets fed on the way (user)
-  yield* rpOnTheWay(h, spam, { to: CREVICE, until: Infinity });
-  const spamming = () => eachTick(() => aimForSoonestEnd(h, spam), spamToTheEnd(h, spam));
+  const aim = () => h.game.tick % RECHECK_EVERY === 0 && aimForSoonestEnd(h, spam);
+  // a healer that followed the player to the dispenser, or lies on the way back, gets fed on the way (user), for the
+  // end the spam can make
+  aimForSoonestEnd(h, spam);
+  yield* eachTick(aim, rpOnTheWay(h, spam, { to: CREVICE, until: Infinity }));
+  const spamming = () => eachTick(aim, spamToTheEnd(h, spam));
   yield* spamHidingFromEighth(h, tracker, CREVICE, spamming);
 }
 
@@ -73,13 +81,11 @@ const RECHECK_EVERY = 5;
 
 /**
  * Sets the spam's goal to the soonest end the spam can make from 84.0, so no healer takes foods for an end the others
- * can't make (user: 87.0 is more likely than 84.0 after a 4 click restock).
+ * can't make (user: 87.0 is more likely than 84.0 after a 4 click restock). The spam starts where the player stands,
+ * e.g. by the dispenser with a follower.
  */
 function aimForSoonestEnd(h: HealerApi, spam: Spam): void {
-  if (h.game.tick % RECHECK_EVERY !== 0) {
-    return;
-  }
-  const end = spamEnd(h, { ...spam, goal: GOAL_END }, h.game.tick);
+  const end = spamEnd(h, { ...spam, goal: GOAL_END }, h.game.tick, h.me.position);
   if (end !== spam.goal) {
     spam.goal = end;
     h.note(`aims for ${typedTime(end)}`);
@@ -263,24 +269,6 @@ function* restockOnCallChange(h: HealerApi, second: PoisonFood, needs: TwelveNee
   yield* takeOnCallChange(h, second, RESTOCK_TAKES);
 }
 
-// the reds the 3 shooters fire through the cape's stall, a red of 3 each every 5 ticks, as damage a tick on the 8th once
-// it stops north of the cannon, where it's nearest the launcher (recordings). Half of what the shots could do fit the
-// sims best.
-const STALL_RED_DAMAGE = 0.9;
-const EIGHTH_STOP = tile(42, 36);
-
-/**
- * Returns the stall's reds on W9's 8th healer as damage a tick, from when it walks up to its stop north of the cannon, a
- * tile a tick, until the stall ends. Pass it as a spam's egg damage.
- */
-export function stallReds(h: HealerApi): (healer: HealerView, tick: number) => number {
-  return (healer, tick) => {
-    const stallEnd = h.game.stallEndsOn ?? 0;
-    const arrives = h.game.tick + chebyshev(healer.position, EIGHTH_STOP);
-    return healer.id === h.game.healersTotal && tick >= arrives && tick < stallEnd ? STALL_RED_DAMAGE : 0;
-  };
-}
-
 function cannonSpam(h: HealerApi, tracker: PoisonTracker): Spam {
   return {
     tracker,
@@ -292,7 +280,7 @@ function cannonSpam(h: HealerApi, tracker: PoisonTracker): Spam {
     at: CREVICE,
     // a fresh 8th can take 15 foods in a row
     mostFoods: 16,
-    // the 30s, 36s and 42s first, as the 8th comes up from its spawn (recordings)
-    group: ({ id }) => (RPS.includes(id) ? 1 : 2),
+    // the 30s, 36s and 42s first, as the 8th comes up from its spawn (recordings), and of them one the reds go to last
+    group: (healer) => (RPS.includes(healer.id) ? (redsComing(h, healer) ? 1.5 : 1) : 2),
   };
 }

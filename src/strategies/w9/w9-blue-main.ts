@@ -224,9 +224,9 @@ function* capeAfterTheEighth(m: PlayerApi): ScriptSteps {
   const takesTheEighth = !healerOnMe(m, RPS);
   m.note(takesTheEighth ? "main takes the 8th" : "main holds its rps");
   yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(takesTheEighth ? EIGHTH_LURE : RP_HOLD));
-  // the cape holds the checks for an 84.0-87.0 end, so a sooner 8th still waits for it, and the step south-west goes
-  // on the 66.0 spawn, a tick ahead of the cape (recording 1)
-  yield* m.waitUntil(() => lastHealerOut(m) && m.time >= CAPE_FROM - TICK, Infinity);
+  // the step south-west goes on the 8th's spawn, so it stops north of the cannon on its way to the main (recording 1,
+  // user). The cape holds the checks for an 84.0-87.0 end, so a sooner 8th still waits for it.
+  yield* m.waitUntil(() => lastHealerOut(m), Infinity);
   if (takesTheEighth) {
     yield* m.send(m.clicks.walk(EIGHTH_CAPE));
   }
@@ -243,12 +243,16 @@ const RELOAD_WAIT = 4;
  * with the short herblore cape, whose stall dupes the reloaded reds and takes the wave a little past 90.0.
  */
 function* herbloreAfterReload(m: PlayerApi): ScriptSteps {
-  // the collector only reloads when the wave looks really bad, so the main holds the check at once otherwise
-  if (!m.me.canStall("herblore-cape") || endsSoon(m)) {
+  if (!m.me.canStall("herblore-cape")) {
     return;
   }
   // the stall's shots leave the count once it ends, so a reload shows after that
   yield* m.waitUntil(() => (m.game.stallEndsOn ?? 0) <= m.game.tick, Infinity);
+  // the collector judges the wave as the cape ends and reloads only when it looks really bad, so the main holds the
+  // check at once otherwise
+  if (endsSoon(m)) {
+    return;
+  }
   const reloaded = yield* m.waitUntil(() => m.game.eggsLoaded("red") > 0, RELOAD_WAIT);
   if (!reloaded) {
     return;
