@@ -61,6 +61,29 @@ describe("healer spawns", () => {
     expect(spawns.out).toBe(2);
   });
 
+  it("keeps a reserve the player saw through a teammate's no-spawn call", () => {
+    const spawns = new HealerSpawns(COUNTS, PLAN);
+    const game = played(spawns, 1);
+    game.messages.push({ tick: 31, text: "no 18", to: null, from: healer, channel: "friends" });
+    spawns.observe(at(game, 31), viewer, { sawSpawn: false, dead: 0, alive: 0, seen: new Set([3]) });
+    expect(spawns.out).toBe(3);
+  });
+
+  it("counts a spawn a teammate calls for a check that ran", () => {
+    const spawns = new HealerSpawns(COUNTS, null);
+    const game = stubGame();
+    // the cap is out by 12.0, so the player expects none at 18.0
+    for (const tick of [10, 20, 30]) {
+      game.ticks = tick;
+      game.schedule.lastSpawnCheck = tick;
+      spawns.observe(game as unknown as Game, viewer, { sawSpawn: false, dead: 0, alive: 2 });
+    }
+    expect(spawns.out).toBe(2);
+    game.messages.push({ tick: 31, text: "18sp", to: null, from: healer, channel: "friends" });
+    spawns.observe(at(game, 31), viewer, { sawSpawn: false, dead: 0, alive: 2 });
+    expect(spawns.out).toBe(3);
+  });
+
   it("takes healers out of view as dead from the end the healer last called", () => {
     const spawns = new HealerSpawns(COUNTS, PLAN);
     const game = played(spawns, 1);

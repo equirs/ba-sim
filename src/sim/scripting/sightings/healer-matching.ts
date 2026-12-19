@@ -57,6 +57,20 @@ export interface Remembered {
   readonly seen: boolean;
 }
 
+/** Returns the memory of a healer never seen, as fresh from its spawn on the tick. */
+export function unseenHealer(spawnTile: Tile, spawnedOn: number): Remembered {
+  return {
+    position: spawnTile,
+    seenOn: spawnedOn,
+    bar: null,
+    poison: null,
+    health: null,
+    foods: 0,
+    dead: false,
+    seen: false,
+  };
+}
+
 /** A poison splat or food a player saw land, in the order seen. */
 export type PoisonEvent = (Splat & { readonly kind: "splat" }) | { readonly kind: "food"; readonly tick: number };
 

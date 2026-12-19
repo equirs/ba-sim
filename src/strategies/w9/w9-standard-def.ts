@@ -15,12 +15,14 @@ import {
   dropMainstack,
   holdTheTrap,
   killLeftoverRunners,
+  lastHealerOut,
   multikillAlignedRunners,
   follows,
   phaseWatch,
   shootCapesAndStrayRunner,
   stopWhen,
   strandedRunners,
+  typedTime,
   waitForSoftStepOff,
 } from "ba-sim/strats";
 import { DISTRACTION_FOOD, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL, WEST_LOGS } from "ba-sim/tiles";
@@ -39,6 +41,9 @@ const FIRST_DEATHS = 2;
 // (user)
 const ONE_KILL_FROM = 39.0;
 const DISTRACTION_BACK = 45.0;
+// a one-kill that starts late, e.g. after a repair, keeps the distraction food down this long, as the late
+// distraction's does (user)
+const DISTRACTION_HOLD = DISTRACTION_BACK - ONE_KILL_FROM;
 // runners this close to the trap food at the one-kill crashed beside it, so the distraction food draws all but one
 const CRASHED_NEAR = 2;
 // with a stack of runners on their way, the distraction food goes down later (user)
@@ -59,6 +64,10 @@ const STEP_OFF = 60.0;
 const SOUTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y - 1);
 // South of the trap and out of the 66s's sight, where healers bounce off the blughhhed runner onto the defender (user)
 const RELURE_SPOT = tile(EAST_TRAP.x, 29);
+// the 8th's usual spawn
+const USUAL_EIGHTH = 66.0;
+// the cannon's east side, on the way to the launcher (recording)
+const EAST_OF_CANNON = tile(43, 31);
 // the 30s, 36s and 48s, which the reds and the healer player's spam east of the cannon need
 const IMPORTANT = [5, 6, 7];
 // a follower this close trails the defender into the pocket or onto the cannon's east side
@@ -73,7 +82,8 @@ const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
  * a mainstack, takes two logs and waits by the trap until 2 runners die (user). Then holds the trap food and repairs. At
  * 39.0 it lets one runner die while the rest take distraction food, then holds the trap food again, drops the call
  * there and bad food for the 48s runner. On the call change it steps south of the trap and repairs for a multikill,
- * lures the 30s, 36s and 48s east of the cannon, and shoots reds during the main's cape.
+ * lures the 30s, 36s and 48s east of the cannon, or goes right to the cannon with a 60s, and shoots reds during the
+ * main's cape.
  */
 export default defenderScript({
   id: "w9-standard-def",
@@ -107,7 +117,13 @@ export default defenderScript({
     yield* killOneRunner(d);
     yield* dropTrapFood(d);
     yield* stepOffForMultikill(d);
-    yield* relureFromSouth(d);
+    if (lastHealerOut(d)) {
+      // an 8th out on the 60.0 check follows the defender to the cannon's east side, still for the spam (user)
+      d.note("took the 60s to the cannon");
+      yield* d.walkTo(EAST_OF_CANNON);
+    } else {
+      yield* relureFromSouth(d);
+    }
     const stranded = () => strandedRunners(d, LEFTOVERS_FROM);
     yield* stopWhen(stranded, shootCapesAndStrayRunner(d));
     // the shots end with the healers, which can leave runners
@@ -121,14 +137,15 @@ export default defenderScript({
 
 /**
  * Steps off the trap food at 39.0 and drops distraction food, so one runner dies at the trap, leaving it a charge, and
- * the rest go for the distraction food. Takes it back at 45.0 and holds the trap food again (user), or sooner when
- * another runner comes for the trap food after the one that died.
+ * the rest go for the distraction food. Takes it back at 45.0, or 6.0 after a late drop (e.g. after a repair), and holds
+ * the trap food again (user), or sooner when another runner comes for the trap food after the one that died.
  */
 function* killOneRunner(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(ONE_KILL_FROM);
+  const late = d.time > ONE_KILL_FROM + TICK / 2;
   if (d.game.runners.some(({ dying, position }) => !dying && chebyshev(position, NORTH_OF_TRAP) <= CRASHED_NEAR)) {
     yield* waitForSoftStepOff(d);
-    yield* distract(d, DISTRACTION_BACK);
+    yield* distract(d, (dropped) => (late ? dropped + DISTRACTION_HOLD : DISTRACTION_BACK));
     return;
   }
   // with no runner by the trap, the distraction food would draw them all (user)
@@ -140,7 +157,7 @@ function* killOneRunner(d: DefenderApi): ScriptSteps {
   const deaths = d.game.runnersKilled;
   yield* d.waitUntilTime(LATE_DISTRACTION);
   if (d.game.runnersKilled === deaths && !d.game.runners.some(({ dying }) => dying)) {
-    yield* distract(d, LATE_DISTRACTION + DISTRACTION_BACK - ONE_KILL_FROM);
+    yield* distract(d, () => LATE_DISTRACTION + DISTRACTION_HOLD);
   }
 }
 
@@ -163,11 +180,13 @@ function* letOneRunnerEat(d: DefenderApi): ScriptSteps<boolean> {
   return alone;
 }
 
-// drops distraction food so one runner dies on the trap food, then takes it back at the time
-function* distract(d: DefenderApi, back: number): ScriptSteps {
+// drops distraction food so one runner dies on the trap food, then takes it back at the time `backFrom` gives for the
+// drop's time
+function* distract(d: DefenderApi, backFrom: (dropped: number) => number): ScriptSteps {
   yield* d.startWalking(DISTRACTION_FOOD);
   const lure = heldBadFood(d);
   yield* d.dropOnArrival(1, null, lure);
+  const back = backFrom(d.time);
   const dyingAtTrap = () =>
     d.game.runners.some(({ dying, position }) => dying && chebyshev(position, NORTH_OF_TRAP) <= 1);
   // a runner already on the trap food goes for the distraction food once the kill clears (recording)
@@ -258,8 +277,17 @@ function* stepOffForMultikill(d: DefenderApi): ScriptSteps {
   yield* d.send(d.clicks.walk(SOUTH_OF_TRAP));
   d.keepCalling();
   yield* d.waitUntilOn(SOUTH_OF_TRAP);
+  callEarlyEighth(d);
   if (d.game.traps.east.needsRepair) {
     yield* d.repair("east");
+  }
+}
+
+// calls an 8th out before the 66.0 check, e.g. "60sp", for the healer player at the dispenser (user)
+function callEarlyEighth(d: DefenderApi): void {
+  const eighth = d.game.healer(d.game.healersTotal);
+  if (eighth !== undefined && eighth.spawnedOn < waveTick(USUAL_EIGHTH)) {
+    d.chat(`${typedTime(eighth.spawnedOn)}sp`);
   }
 }
 

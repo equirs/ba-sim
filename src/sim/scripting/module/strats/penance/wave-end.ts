@@ -94,12 +94,12 @@ function countsDeadOn(healer: HealerView, hitpoints: number): number {
  * Runners out of view or still to spawn die in time, as a teammate calls one that would die last (user).
  */
 export function dyingRunnersDieWithin(m: PlayerApi, ticks: number): boolean {
-  const last = m.game.tick + ticks;
-  // an egg kill counts from the tick it lands, which has the force leave the last interface up for it in time
-  const dies = ({ dying, deathCounted, ticksStandingStill, hitpoints, eggHits }: RunnerView) =>
-    deathCounted ||
-    (dying && ticksStandingStill + ticks >= RUNNER_DEATH_STILL_TICKS) ||
-    eggDamage(eggHits, last) >= hitpoints;
+  const now = m.game.tick;
+  // an egg kill counts once the runner has stood still, as a death on the trap does
+  const dies = (runner: RunnerView) =>
+    runner.deathCounted ||
+    (runner.dying && runner.ticksStandingStill + ticks >= RUNNER_DEATH_STILL_TICKS) ||
+    eggDeathTick(runner, now) <= now + ticks;
   return m.game.runners.every(dies);
 }
 
@@ -131,23 +131,18 @@ export function combatDiesWithin(m: PlayerApi, ticks: number): boolean {
   return m.game.combatNpcsToSpawn === 0 && m.game.combatNpcs.every(counted);
 }
 
-function eggDamage(hits: RunnerView["eggHits"], last: number): number {
-  return hits.filter(({ landsOn }) => landsOn <= last).reduce((sum, { damage }) => sum + damage, 0);
-}
-
 /**
  * Returns the tick the eggs flying at the runner get its death counted, or Infinity if they don't kill it. It starts
- * dying the tick after the killing egg lands and counts once it has stood still long enough. A runner that's walking is
- * taken to walk until it dies.
+ * dying on the tick the killing egg lands and counts once it has stood still long enough, that tick included. A runner
+ * that's walking is taken to walk until the egg lands.
  */
 function eggDeathTick({ eggHits, hitpoints, ticksStandingStill }: RunnerView, now: number): number {
   let damage = 0;
   for (const { landsOn, damage: hit } of [...eggHits].sort((a, b) => a.landsOn - b.landsOn)) {
     damage += hit;
     if (damage >= hitpoints) {
-      const dyingOn = landsOn + 1;
-      const stillThen = ticksStandingStill > 0 ? ticksStandingStill + dyingOn - now : 1;
-      return dyingOn + Math.max(0, RUNNER_DEATH_STILL_TICKS - stillThen);
+      const stillThen = ticksStandingStill > 0 ? ticksStandingStill + landsOn - now : 1;
+      return landsOn + Math.max(0, RUNNER_DEATH_STILL_TICKS - stillThen);
     }
   }
   return Infinity;

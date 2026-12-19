@@ -24,6 +24,7 @@ import {
   seenDamage,
   type PoisonTiming,
   type Remembered,
+  unseenHealer,
 } from "./healer-matching";
 
 const POISON_INTERVAL = 5;
@@ -86,7 +87,8 @@ export class HealerSightings {
     // a healer back in view has no sighting yet, so it may be one remembered alive
     const back = inView.filter((healer) => !this.#sightings.has(healer)).length;
     const alive = inView.filter(({ dying }) => !dying).length + Math.max(0, this.#aliveOutOfView(tick) - back);
-    this.#spawns.observe(this.#game, this.#viewer, { sawSpawn, dead: this.#deadCount(inView), alive });
+    const seen = new Set([...this.#memory.keys(), ...[...this.#sightings.values()].map(({ guess }) => guess)]);
+    this.#spawns.observe(this.#game, this.#viewer, { sawSpawn, dead: this.#deadCount(inView), alive, seen });
     for (const healer of inView) {
       if (!this.#sightings.has(healer)) {
         this.#sightings.set(
@@ -256,18 +258,7 @@ export class HealerSightings {
 
   // what the player remembers of the spawn order, or a healer fresh from the spawn for one never seen
   #remembered(id: number): Remembered {
-    return (
-      this.#memory.get(id) ?? {
-        position: this.#game.layout.healerSpawn,
-        seenOn: this.#spawns.spawnedOn(id) ?? 0,
-        bar: null,
-        poison: null,
-        health: null,
-        foods: 0,
-        dead: false,
-        seen: false,
-      }
-    );
+    return this.#memory.get(id) ?? unseenHealer(this.#game.layout.healerSpawn, this.#spawns.spawnedOn(id) ?? 0);
   }
 
   /**

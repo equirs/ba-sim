@@ -8,6 +8,7 @@ import {
   spawnTicks,
   unseenDeaths,
   holdWaveEndCheck,
+  lastHealerOut,
   spawnedFrom,
   type WestFight,
 } from "ba-sim/strats";
@@ -43,6 +44,8 @@ const HEALER_CAP = 6;
 // The cannon platform, where the main stalls with the 66s lured north of the cannon. A step to (42,29) often loses the
 // 30s, 36s or 48s (user).
 const STALL_TILE = tile(42, 33);
+// where the main stalls with rps lured onto it, when the 60s went to the defender (recording)
+const RP_HOLD = tile(40, 31);
 // the most ticks the main waits for the 66s to lure onto it before the walk to the platform
 const LURE_WAIT = 4;
 // The cooking cape 4.8s after the 66s's spawn stalls for an 87.0 end (user, recording). It waits for that time after a
@@ -68,13 +71,20 @@ export default teammateScript({
     // an rp lured onto the main comes back to the cannon with it (user)
     yield* holdRpLures(m, westThenBack(m));
     yield* m.send(...m.clicks.wield(CAPE));
-    yield* m.waitUntil(() => m.time >= STEP_TO_EIGHTH_WAIT - TICK / 2 || earlyEighthDue(m), Infinity);
+    // an 8th the main didn't see coming (e.g. after a death out of view) still gets the step once it's out
+    const stepDue = () => m.time >= STEP_TO_EIGHTH_WAIT - TICK / 2 || earlyEighthDue(m) || lastHealerOut(m);
+    yield* m.waitUntil(stepDue, Infinity);
     yield* m.walkTo(EIGHTH_WAIT);
     const eighth = () => m.game.healer(m.game.healersTotal);
     yield* m.waitUntil(() => eighth() !== undefined, Infinity);
     const spawn = eighth()!.spawnedOn * TICK;
-    yield* m.waitUntil(() => luredOnMe(m), LURE_WAIT);
-    yield* m.walkTo(STALL_TILE);
+    const lured = yield* m.waitUntil(() => luredOnMe(m), LURE_WAIT);
+    // a 60s that went to the defender stays on the cannon's east side, so the main takes rps from the hold tile (user)
+    const elsewhere = !lured && spawn < USUAL_EIGHTH - TICK / 2;
+    if (elsewhere) {
+      m.note("main holds its rps");
+    }
+    yield* m.walkTo(elsewhere ? RP_HOLD : STALL_TILE);
     yield* m.waitUntilTime(Math.max(spawn, USUAL_EIGHTH) + CAPE_AFTER_SPAWN);
     yield* capeWithGuaranteedInterface(m, CAPE);
     yield* holdWaveEndCheck(m);

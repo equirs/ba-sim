@@ -1,5 +1,4 @@
 import {
-  chebyshev,
   healerScript,
   sameTile,
   TICK,
@@ -61,8 +60,6 @@ const SPAWN_SIDE = tile(43, 43);
 // The defender lures the 36s off its spawn right away, so the player leaves as for a spawn 2 ticks earlier and gets
 // there as it comes (recording).
 const THIRTY_SIX_LEAVE_AS = 34.8;
-// how far from the spawn side the player follows a healer before the 36s's spawn
-const SPAWN_LEASH = 4;
 const THIRTY_WAIT = tile(43, 44);
 // the 12s's foods, which kill it after the 42.0 check and by 48.0 for the 48s, its last one landing from 21.0 (code)
 const TWELVE_FOODS = 8;
@@ -83,8 +80,9 @@ const REACH = 4;
 const EIGHTEEN_FOODS = 2;
 const TWENTY_FOUR_FOODS = 2;
 const THIRTY_FOODS = 2;
-// the second call's rps land at or after these times (code)
-const EIGHTEEN_RP = 33.0;
+// the second call's rps land at or after these times (code). The 18s's waits for the 36s's spawn food, so it dies
+// before 87.0 on its own (user: 1(36), was 1(33)); the 6s's make-up foods still land from 33.0.
+const RPS_FROM = 33.0;
 const TWENTY_FOUR_RP = 42.0;
 const THIRTY_RP = 51.0;
 // the 30s's rp is worth a later restock, since a 30s without it takes many more foods in the last call
@@ -131,7 +129,7 @@ const RPS = [THIRTY, THIRTY_SIX, FORTY_EIGHT];
 const RP_FOODS_FIRST = 1;
 
 /**
- * The healer's half of W9 Standard, with the code 2(18) - 8(21) - 1 - 1 // 1[54] - 0 - 1(33) - 1(42) - 2(51) - 1 - 1
+ * The healer's half of W9 Standard, with the code 2(18) - 8(21) - 1 - 1 // 1[54] - 0 - 1(36) - 1(42) - 2(51) - 1 - 1
  * // 4x restock // 0 - 0 - 0 - 0 - 1 - 3-4 - 5-6 - spam. The 12s's 8 foods bring out the 48s at 48.0, and the 6s's 3
  * the 66s at 66.0. After 4 takes and a stock-up on the call change, it feeds the 30s, 36s and 48s just enough and spams
  * the 66s for an 87.0 end.
@@ -143,7 +141,7 @@ export default healerScript({
   waves: [9],
   codes: [
     {
-      text: "W9 1x (48 66)\n2(18) 8(21) 1 1\n1[54] 0 1(33) 1(42) 2(51) 1 1\n4x left click restock\n0 0 0 0 1 3-4 5-6 spam",
+      text: "W9 1x (48 66)\n2(18) 8(21) 1 1\n1[54] 0 1(36) 1(42) 2(51) 1 1\n4x left click restock\n0 0 0 0 1 3-4 5-6 spam",
       end: 87.0,
     },
   ],
@@ -260,7 +258,7 @@ function reserveSpawn(h: HealerApi, [healerId, before]: readonly [number, number
 }
 
 /**
- * Feeds the second call, 1[54] - 0 - 1(33) - 1(42) - 2(51) - 1 - 1: the 30s's, 36s's and 48s's first foods in their
+ * Feeds the second call, 1[54] - 0 - 1(36) - 1(42) - 2(51) - 1 - 1: the 30s's, 36s's and 48s's first foods in their
  * windows, the 6s's that kills it in time for the 66s, and the rps at or after their times. Returns the call.
  */
 function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTracker): ScriptSteps<PoisonFood> {
@@ -270,14 +268,11 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   for (const [id, foods] of FIRST_CALL_FOODS) {
     yield* feedNear(h, id, foodsOwed(h, id, foods), { deadline: toThirtySix, reach: NEAR_REACH, direct: true });
   }
-  yield* landAtOrAfter(h, EIGHTEEN_RP);
+  yield* landAtOrAfter(h, RPS_FROM);
   const near = { deadline: toThirtySix, tracker, reach: NEAR_REACH };
   // a 6s that missed its 2nd food in the first call can't die by 66.0 on its food at 54 alone
   yield* feedCodeFoods(h, RESERVE_GOAL, [SIX, SIX_FIRST_CALL_FOODS], near);
   yield* sixOnTime(h, tracker, toThirtySix);
-  // the 18s's food can wait for later chances, unlike the 36s's spawn, so the player doesn't follow it off (user)
-  const offTheSpawn = () => chebyshev(h.me.position, SPAWN_SIDE) > SPAWN_LEASH;
-  yield* stopWhen(offTheSpawn, feedCodeFoods(h, RESERVE_GOAL, [EIGHTEEN, EIGHTEEN_FOODS], { ...near, reach: REACH }));
   // the later code foods of the call, the 48s's included, which extra foods leave in the inventory (user)
   const owedLater = () => KEPT_FOR_48S + foodsOwed(h, THIRTY_SIX, 1) + foodsOwed(h, TWENTY_FOUR, TWENTY_FOUR_FOODS);
   const lastFood = () => h.me.count(call) <= owedLater();

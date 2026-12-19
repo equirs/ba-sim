@@ -1,7 +1,7 @@
 import type { Game, GameMessage } from "../../game";
 import type { Player } from "../../player/player";
 import { inRenderDistance } from "../../player/render-distance";
-import { TICK } from "../module/core/time";
+import { TICK, waveTick } from "../module/core/time";
 import type { HealerCounts } from "../../waves";
 import type { HealerPlan } from "../healer-plan";
 import { TYPED_TIME } from "../stall-knowledge";
@@ -9,6 +9,8 @@ import { TYPED_TIME } from "../stall-knowledge";
 const KILLED_MESSAGE = /^All of the Penance .*Healers.* have been killed!/;
 // a teammate's call that a reserve didn't spawn on time, e.g. "no 42"
 const NO_SPAWN = /^no (\d+)$/i;
+// a teammate's call of the check a healer came out on, e.g. "60sp" for an early 8th
+const SPAWNED = /^(\d+)sp$/i;
 
 /** What the player sees of the healers on a tick. */
 export interface HealerSight {
@@ -17,14 +19,17 @@ export interface HealerSight {
   readonly dead: number;
   /** The healers alive in view, with those out of view the healer player's poison count says still live. */
   readonly alive: number;
+  /** The spawn orders of the healers the player has seen. */
+  readonly seen?: ReadonlySet<number>;
 }
 
 /**
  * What a player knows of the healers' spawns and kills. A spawn shows when the spawn tile is in view. Otherwise one
  * comes at each spawn check while fewer than the cap are alive as far as the player knows, or when the strat's plan has a
  * reserve due. Kills are the ones seen, at least as many as the spawns needed, and all of them once the end the healer
- * last called, or the plan's, has come (user). Sightings fill in spawns missed, and the "All of the Penance Healers
- * have been killed!" message settles both. The healer player, who watches the healers, can tell which healers out of
+ * last called, or the plan's, has come (user). Sightings fill in spawns missed, as does a teammate's call of a check a
+ * healer came out on (e.g. "60sp"), and the "All of the Penance Healers have been killed!" message settles both. A
+ * teammate's "no 66" takes back a counted spawn only if the player hasn't seen that healer. The healer player, who watches the healers, can tell which healers out of
  * view still live from their poison, doesn't take the end as every death, and calls the plan's reserves that are late.
  */
 export class HealerSpawns {
@@ -36,6 +41,7 @@ export class HealerSpawns {
   #messagesRead = 0;
   #calledEnd: number | null = null;
   #killed = 0;
+  #seen: ReadonlySet<number> = new Set();
 
   readonly #watcher: boolean;
 
@@ -56,6 +62,7 @@ export class HealerSpawns {
       }
     }
     this.#lastCheck = check;
+    this.#seen = sight.seen ?? new Set();
     this.#readMessages(game, viewer);
     this.#killed = this.#knownKills(game.ticks, sight);
   }
@@ -123,17 +130,33 @@ export class HealerSpawns {
     if (role === "healer" && TYPED_TIME.test(text)) {
       this.#calledEnd = Number(text);
     }
-    const missing = from === viewer ? null : NO_SPAWN.exec(text);
+    if (from === viewer) {
+      return;
+    }
+    const missing = NO_SPAWN.exec(text);
     if (missing !== null) {
       this.#unspawn(Number(missing[1]));
     }
+    const spawned = SPAWNED.exec(text);
+    if (spawned !== null) {
+      this.#spawnCalled(waveTick(Number(spawned[1])));
+    }
   }
 
-  // takes back spawns counted past the plan's reserve at the time, in seconds, which isn't out yet
+  // takes back spawns counted past the plan's reserve at the time, in seconds, which isn't out yet, but none of a
+  // healer the player saw
   #unspawn(time: number): void {
     const index = this.#plan?.reserves.indexOf(time) ?? -1;
-    for (let id = this.out; index >= 0 && id > this.#counts.cap + index; id--) {
+    for (let id = this.out; index >= 0 && id > this.#counts.cap + index && !this.#seen.has(id); id--) {
       this.#spawnedOn.delete(id);
+    }
+  }
+
+  // counts the spawn a teammate called for a check that has run, unless one is counted on it already
+  #spawnCalled(check: number): void {
+    const counted = [...this.#spawnedOn.values()].includes(check);
+    if (!counted && this.#lastCheck !== null && check <= this.#lastCheck) {
+      this.#spawn(check);
     }
   }
 
