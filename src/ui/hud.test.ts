@@ -3,7 +3,7 @@ import { InputQueue } from "../sim/controller";
 import { testGame } from "../sim/test-game";
 import { pushStall } from "../sim/test-stalls";
 import { tile } from "../sim/tile";
-import { healerSummary, nextCheckText, stallEndText, stallText } from "./hud";
+import { killSummary, nextCheckText, stallEndText, stallText } from "./hud";
 
 describe("side panel info", () => {
   it("shows the scroller's stall until it ends", () => {
@@ -43,15 +43,15 @@ describe("side panel info", () => {
   it("counts healers, then shows when the last died", () => {
     const { game } = testGame();
     const { total } = game.healers.counts;
-    expect(healerSummary(game)).toBe(`0 / ${total} killed`);
+    expect(killSummary(game.healers)).toBe(`0 / ${total} killed`);
     game.healers.killed = 1;
-    expect(healerSummary(game)).toBe(`1 / ${total} killed`);
+    expect(killSummary(game.healers)).toBe(`1 / ${total} killed`);
     game.healers.allDeadTick = 50;
-    expect(healerSummary(game)).toBe("all dead at 30.0s");
+    expect(killSummary(game.healers)).toBe("all dead at 30.0s");
   });
 
   it("shows healers as off when they don't spawn", () => {
     const { game } = testGame({ spawnHealers: false });
-    expect(healerSummary(game)).toBe("off");
+    expect(killSummary(game.healers)).toBe("off");
   });
 });

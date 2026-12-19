@@ -5,6 +5,8 @@ import type { StallName } from "../sim/wave/stalls";
 import { waveSeconds } from "../sim/wave/schedule";
 import { SEAT_ROLES } from "../sim/player/scroll-order";
 import type { Tile } from "../sim/tile";
+import type { PenanceGroup } from "../sim/penance/penance-group";
+import type { PenanceCounts } from "../sim/waves";
 import { required } from "./dom";
 
 const NONE = "–";
@@ -19,6 +21,8 @@ export class Hud {
   private readonly trap: HTMLElement;
   private readonly runners: HTMLElement;
   private readonly healers: HTMLElement;
+  private readonly fighters: HTMLElement;
+  private readonly rangers: HTMLElement;
   private readonly roleRows: readonly HTMLElement[];
   private readonly position: HTMLElement;
   private readonly hovered: HTMLElement;
@@ -34,6 +38,8 @@ export class Hud {
     this.trap = required(root, "[data-hud=trap]");
     this.runners = required(root, "[data-hud=runners]");
     this.healers = required(root, "[data-hud=healers]");
+    this.fighters = required(root, "[data-hud=fighters]");
+    this.rangers = required(root, "[data-hud=rangers]");
     this.roleRows = [...root.querySelectorAll<HTMLElement>("[data-hud-role]")];
     this.position = required(root, "[data-hud=position]");
     this.hovered = required(root, "[data-hud=hovered]");
@@ -53,7 +59,9 @@ export class Hud {
     const repairing = player.activity?.kind === "repair";
     this.trap.textContent = repairing ? "repairing" : `${game.traps.east.charges} / 2`;
     this.runners.textContent = runnerSummary(game);
-    this.healers.textContent = healerSummary(game);
+    this.healers.textContent = killSummary(game.healers);
+    this.fighters.textContent = killSummary(game.combat.fighter);
+    this.rangers.textContent = killSummary(game.combat.ranger);
     const role = SEAT_ROLES[this.timeline.seat];
     this.roleRows.forEach((row) => (row.hidden = row.dataset.hudRole !== role));
     this.position.textContent = `(${player.position.x}, ${player.position.y})`;
@@ -105,18 +113,17 @@ export function nextCheckText(game: Game): string {
   return game.waveEndTick === null ? `${waveSeconds(game.schedule.nextSpawnCheck).toFixed(1)}s` : NONE;
 }
 
-function runnerSummary(game: Game): string {
-  const { killed, escaped, allDeadTick, counts } = game.runners;
-  const escapes = escaped > 0 ? ` · ${escaped} escaped` : "";
-  return counts.total === 0 ? NOT_SPAWNING : (deadAt(allDeadTick) ?? `${killed} / ${counts.total} killed${escapes}`);
+function runnerSummary({ runners }: Game): string {
+  const { escaped, allDeadTick } = runners;
+  return escaped > 0 && allDeadTick === null ? `${killSummary(runners)} · ${escaped} escaped` : killSummary(runners);
 }
 
-/** Returns how many healers are dead, or when the last one died. */
-export function healerSummary(game: Game): string {
-  const { killed, allDeadTick, counts } = game.healers;
-  return counts.total === 0 ? NOT_SPAWNING : (deadAt(allDeadTick) ?? `${killed} / ${counts.total} killed`);
-}
-
-function deadAt(tick: number | null): string | null {
-  return tick === null ? null : `all dead at ${waveSeconds(tick).toFixed(1)}s`;
+/** Returns how many of the group are dead, or when the last one died. */
+export function killSummary({ killed, allDeadTick, counts }: PenanceGroup<unknown, PenanceCounts>): string {
+  if (counts.total === 0) {
+    return NOT_SPAWNING;
+  }
+  return allDeadTick === null
+    ? `${killed} / ${counts.total} killed`
+    : `all dead at ${waveSeconds(allDeadTick).toFixed(1)}s`;
 }

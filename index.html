@@ -63,6 +63,23 @@
           </label>
           <button type="button" class="button" data-setting="restart" title="Ctrl+Enter">Restart wave</button>
         </section>
+        <details class="plugin" data-team="section" open>
+          <summary>Team</summary>
+          <div class="panel__body">
+            <label class="panel__field"><span class="panel__label">Preset</span>
+              <select data-setting="script">
+                <option value="">None</option>
+              </select>
+            </label>
+            <label class="panel__row"><span class="panel__label">Scroll order</span>
+              <select data-setting="scroll-order"></select>
+            </label>
+            <div class="panel__team" data-team="seats"></div>
+            <label class="panel__check" data-team="bones-kit" hidden><input type="checkbox" data-setting="bones-kit"
+                disabled /> Jogre bones kit</label>
+            <button type="button" class="button" data-team="open-editor">Script editor</button>
+          </div>
+        </details>
         <details class="plugin" data-conditions="section" open>
           <summary>Conditions</summary>
           <div class="panel__body">
@@ -117,38 +134,25 @@
             </div>
           </div>
         </details>
-        <details class="plugin" data-team="section" open>
-          <summary>Team</summary>
-          <div class="panel__body">
-            <label class="panel__field"><span class="panel__label">Preset</span>
-              <select data-setting="script">
-                <option value="">None</option>
-              </select>
-            </label>
-            <label class="panel__row"><span class="panel__label">Scroll order</span>
-              <select data-setting="scroll-order"></select>
-            </label>
-            <div class="panel__team" data-team="seats"></div>
-            <label class="panel__check" data-team="bones-kit" hidden><input type="checkbox" data-setting="bones-kit"
-                disabled /> Jogre bones kit</label>
-            <button type="button" class="button" data-team="open-editor">Script editor</button>
-          </div>
-        </details>
         <details id="hud" class="plugin" open>
           <summary>Info</summary>
           <div class="panel__body">
+            <div class="panel__row"><span class="panel__label">Tile</span><span data-hud="position"></span></div>
+            <div class="panel__row"><span class="panel__label">Hover</span><span data-hud="hovered"></span></div>
             <div class="panel__row"><span class="panel__label">Wave time</span><span data-hud="clock"></span></div>
+            <div class="panel__row"><span class="panel__label">Next spawn check</span><span data-hud="next-check"></span></div>
             <div class="panel__row"><span class="panel__label">Stall</span><span data-hud="stall"></span></div>
             <div class="panel__row"><span class="panel__label">Interfaces</span><span class="interfaces"
                 data-hud="interfaces"><span class="interfaces__dot"></span><span class="interfaces__dot"></span></span></div>
-            <div class="panel__row"><span class="panel__label">Next spawn check</span><span data-hud="next-check"></span></div>
             <div class="panel__row" data-hud-role="defender"><span class="panel__label">East trap</span><span data-hud="trap"></span></div>
             <div class="panel__row" data-hud-role="defender"><span class="panel__label">Runners</span><span
                 data-hud="runners"></span></div>
             <div class="panel__row" data-hud-role="healer" hidden><span class="panel__label">Healers</span><span
                 data-hud="healers"></span></div>
-            <div class="panel__row"><span class="panel__label">Tile</span><span data-hud="position"></span></div>
-            <div class="panel__row"><span class="panel__label">Hover</span><span data-hud="hovered"></span></div>
+            <div class="panel__row" data-hud-role="attacker" hidden><span class="panel__label">Fighters</span><span
+                data-hud="fighters"></span></div>
+            <div class="panel__row" data-hud-role="attacker" hidden><span class="panel__label">Rangers</span><span
+                data-hud="rangers"></span></div>
           </div>
         </details>
       </div>
