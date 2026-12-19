@@ -8,7 +8,14 @@ import {
   shootDuringStall,
   shootOnTimes,
 } from "ba-sim/strats";
-import { EAST_TRAP, NORTH_WEST_OF_TRAP, SOUTH_EAST_OF_TRAP, SOUTH_WEST_OF_TRAP, WEST_LAUNCHER } from "ba-sim/tiles";
+import {
+  EAST_TRAP,
+  NORTH_WEST_OF_TRAP,
+  SOUTH_EAST_OF_TRAP,
+  SOUTH_WEST_OF_TRAP,
+  WEST_LAUNCHER,
+  WEST_OF_TRAP,
+} from "ba-sim/tiles";
 
 const LOOP_ENTRY = tile(39, 41);
 // 2 north of the loop's entry, under the healer player's 12s feeds
@@ -78,7 +85,7 @@ export default defenderScript({
     yield* d.send(d.clicks.openLauncher(WEST_LAUNCHER));
     yield* late ? shootDuringStall(d, WEST_LAUNCHER) : shootOnTimes(d, WEST_LAUNCHER, SHOTS);
     // a runner that left the stack still has to die
-    yield* killLeftoverRunners(d, TEN_LOGS);
+    yield* killLeftoverRunners(d, { logs: TEN_LOGS, trapFood: WEST_OF_TRAP });
   },
 });
 

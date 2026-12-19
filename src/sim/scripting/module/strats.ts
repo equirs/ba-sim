@@ -78,7 +78,7 @@ export * from "./strats/attacker/first-tag";
 export * from "./strats/attacker/off-limits";
 export * from "./strats/attacker/spawn-sight";
 export * from "./strats/healer/late-healers";
-export * from "./strats/defender/leftovers";
+export * from "./strats/defender/cleanup/leftovers";
 export * from "./strats/w10-x/x-healer-spam";
 export * from "./strats/w10-x/x-66s";
 export * from "./strats/w6-60s/rps-before-block";

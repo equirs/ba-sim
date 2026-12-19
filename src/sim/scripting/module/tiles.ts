@@ -39,6 +39,8 @@ export const NORTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y + 1);
 export const DISTRACTION_FOOD = tile(42, 38);
 /** The trap food tile north-west of the east trap. */
 export const NORTH_WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y + 1);
+/** The wave 10 trap food tile for leftover runners, west of the east trap (user). */
+export const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 export const NEXT_TO_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y);
 export const SOUTH_EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y - 1);
 /** Where a defender drops food for a late runner and holds it there for a multikill, e.g. on W3 eggless. */

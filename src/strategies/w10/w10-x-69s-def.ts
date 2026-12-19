@@ -6,7 +6,7 @@ import {
   shootDuringStall,
   stackInLoop,
 } from "ba-sim/strats";
-import { NORTH_WEST_OF_TRAP, SOUTH_EAST_OF_TRAP, WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
+import { NORTH_WEST_OF_TRAP, SOUTH_EAST_OF_TRAP, WEST_CANNON, WEST_LAUNCHER, WEST_OF_TRAP } from "ba-sim/tiles";
 
 const TRAP_FOOD = 5;
 const LAST_LATE_LURE = 66.0;
@@ -50,7 +50,7 @@ export default defenderScript({
       yield* d.waitUntil(() => d.game.healersOut === d.game.healersTotal || d.time >= LAST_LATE_LURE);
     }
     // a runner that left the stack still has to die
-    yield* killLeftoverRunners(d, TEN_LOGS);
+    yield* killLeftoverRunners(d, { logs: TEN_LOGS, trapFood: WEST_OF_TRAP });
     yield* d.walkTo(WEST_CANNON);
     yield* d.send(d.clicks.openLauncher(WEST_LAUNCHER));
     yield* shootDuringStall(d, WEST_LAUNCHER);
