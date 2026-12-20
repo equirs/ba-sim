@@ -1,12 +1,14 @@
 import { teammateScript, type CombatNpcView } from "ba-sim";
 import {
   clawsBefore,
+  endWithLobbyWalk,
   fightCombatNpcs,
   livingCombatNpc,
   spawnedFrom,
   takeArrows,
   tagThenClawSpec,
   withinClickRange,
+  type FightPlan,
 } from "ba-sim/strats";
 import { FIGHTER_CAVE, RUN_UP_WEST_START } from "ba-sim/tiles";
 
@@ -16,7 +18,8 @@ const lastFighter = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFro
 
 /**
  * Takes arrows and runs up out of the healers' sight. Tags the 6s fighter once it's in bow range, then claw specs it so
- * the reserves spawn on time. Bows fighters first, then claw specs the 24s fighter.
+ * the reserves spawn on time. Bows fighters first, then claw specs the 24s fighter. Walks into the lobby as the wave
+ * ends.
  */
 export default teammateScript({
   id: "w1-standard-main",
@@ -32,12 +35,13 @@ export default teammateScript({
     // clicks the fighter a tick before it's in bow range, so the attack's path barely leaves the run-up
     yield* m.waitUntil(() => withinClickRange(m, livingCombatNpc(m, "fighter", 1)));
     yield* tagThenClawSpec(m, livingCombatNpc(m, "fighter", 1)!);
-    yield* fightCombatNpcs(m, {
+    const plan: FightPlan = {
       prefer: "fighter",
       loadout: (npc) => (lastFighter(npc) ? "claws-only" : "bow"),
       spec: lastFighter,
       ready: clawsBefore(m, [LAST_SPAWN], "claws-only"),
       home: FIGHTER_CAVE,
-    });
+    };
+    yield* endWithLobbyWalk(m, fightCombatNpcs(m, plan));
   },
 });

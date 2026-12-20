@@ -21,6 +21,7 @@ import {
   fightCombatNpcs,
   guaranteedInterface,
   holdWaveEndCheck,
+  lobbyWalk,
   luredOntoRole,
   pinningTile,
   runnerShotCalled,
@@ -173,7 +174,7 @@ function runnersDieWithin(m: PlayerApi, ticks: number): boolean {
  * Picks a stall at 58.8 for a wave that won't end by 60.0, which has to be running at 60.0 to push back the check. A
  * cape is worn on the tick between, as mains wear it at least a tick ahead of the emote, so the click lands at 60.0.
  * Then the check is held for the last death. The main calls the stall's end, when the wave ends at the earliest, e.g.
- * "61.8" (user).
+ * "61.8" (user). A wave that ends on the 60.0 check ends with the main walking into the lobby.
  */
 function* extendWave(m: PlayerApi): ScriptSteps {
   yield* m.waitUntilTime(ASSESS_TIME);
@@ -191,6 +192,9 @@ function* extendWave(m: PlayerApi): ScriptSteps {
 
 function* stallAndHold(m: PlayerApi, stall: TimedStall | undefined): ScriptSteps {
   if (stall === undefined) {
+    // A wave that ends on the 60.0 check only needs the main walking into the lobby then (user). The walk waits for the
+    // last look, since a cape started while moving stalls a tick longer.
+    yield* m.send(lobbyWalk(m));
     yield* holdWaveEndCheck(m, runnersDieWithin);
   } else {
     m.note(`extended the wave by ${stall[0]} ticks`);

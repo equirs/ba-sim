@@ -10,6 +10,7 @@ import {
 } from "ba-sim";
 import {
   defenderLateToWestCannon,
+  endWithLobbyWalk,
   fightCombatNpcs,
   fightOne,
   guessOrder,
@@ -44,6 +45,8 @@ const SHRINK_AT = 36.0;
 // when the defender is on the west cannon tile if it shoots at 36.0
 const DEFENDER_CHECK = 34.8;
 const END_CHECK = 42.0;
+// the wave ends on the 42.0 check, so the main walks into the lobby ahead of it (user)
+const LOBBY_WALK = { plannedEnd: END_CHECK };
 // ticks the swing at a fresh fighter may take to go off before the main steps aside anyway
 const SWING_WAIT = 3;
 
@@ -192,11 +195,11 @@ function* guessCall(m: PlayerApi, fighters: Fighters, firstCall: AttackStyle): S
   }
   yield* m.waitUntil(() => call() !== null, Infinity);
   m.note(`call ${call()}`);
-  yield* fightFighters(
+  const called = () => call()!;
+  yield* endWithLobbyWalk(
     m,
-    fighters,
-    () => false,
-    () => call()!,
+    fightFighters(m, fighters, () => false, called),
+    LOBBY_WALK,
   );
 }
 
@@ -217,7 +220,11 @@ function* blockAndFight(m: PlayerApi, fighters: Fighters, green: boolean): Scrip
   };
   yield* m.waitUntil(() => m.time >= BLOCK_AT || movedElsewhere(), Infinity);
   if (!green) {
-    yield* fightFighters(m, fighters, () => false);
+    yield* endWithLobbyWalk(
+      m,
+      fightFighters(m, fighters, () => false),
+      LOBBY_WALK,
+    );
     return;
   }
   yield* fightFighters(m, fighters, () => m.time >= DEFENDER_CHECK);
@@ -238,7 +245,11 @@ function* blockAndFight(m: PlayerApi, fighters: Fighters, green: boolean): Scrip
       m.note("no mind shield for the late defender's stall");
     }
   }
-  yield* fightFighters(m, fighters, () => false);
+  yield* endWithLobbyWalk(
+    m,
+    fightFighters(m, fighters, () => false),
+    LOBBY_WALK,
+  );
 }
 
 /**

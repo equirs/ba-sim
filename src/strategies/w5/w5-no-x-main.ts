@@ -15,6 +15,7 @@ import {
   fightCombatNpcs,
   guaranteedInterface,
   heardChat,
+  endWithLobbyWalk,
   holdWaveEndCheck,
   lastTypedTime,
   outlastsStall,
@@ -106,10 +107,10 @@ export default teammateScript({
       yield* fiftyOneCape(m);
       yield* holdWaveEndCheck(m, undefined, healersEnd);
     } else {
-      yield* m.waitUntil(
-        () => (lastTypedTime(m, "healer") ?? 0) > USUAL_END || m.game.healersKilled === m.game.healersTotal,
-        Infinity,
-      );
+      // the healer types a later end, else the wave ends on the 54.0 check with the main walking into the lobby
+      const later = () => (lastTypedTime(m, "healer") ?? 0) > USUAL_END;
+      const waiting = m.waitUntil(() => later() || m.game.healersKilled === m.game.healersTotal, Infinity);
+      yield* endWithLobbyWalk(m, waiting, { plannedEnd: USUAL_END, holds: later });
       if (m.game.healersKilled < m.game.healersTotal) {
         yield* holdWaveEndCheck(m, undefined, healersEnd);
       }

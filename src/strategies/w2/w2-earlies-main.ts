@@ -1,6 +1,7 @@
-import { teammateScript, tile } from "ba-sim";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
   combatCleared,
+  endWithLobbyWalk,
   fightCombatNpcs,
   fightOne,
   forceCalled,
@@ -18,13 +19,25 @@ const NEAR_FIGHTER_SPAWN = tile(26, 45);
 const SHRINK_AT = 30.0;
 // a click that puts up the prayer box before the 36.0 check, for a "force" call
 const FORCE_PRAYER_AT = 35.4;
+// the check the wave ends on, which the eggs' kills make it to (user)
+const END_CHECK = 36.0;
 // the 6s and 24s fighters, by spawn order
 const SPECCED_FIGHTERS = [1, 4];
+
+// A healed runner dies after the 36.0 check, so the main forces the check onto its death (user). With everything else
+// dead by then, a prayer box put up before the check holds it until the runner's death breaks it (user).
+function* forceHealedRunner(m: PlayerApi): ScriptSteps {
+  yield* m.waitUntil(() => forceCalled(m), Infinity);
+  yield* m.waitUntilTime(FORCE_PRAYER_AT);
+  yield* m.send(m.clicks.prayer("Smite"));
+  yield* m.waitUntil(() => m.me.interfacesUp === 0, Infinity);
+}
 
 /**
  * Skips arrows and runs up the west side out of healer sight, readying the melee gear, then the blowpipe. Tags the 6s fighter with the blowpipe, then claw specs
  * it. Kills the other fighters with claw swipes, since it has no arrows, specs the 24s fighter as it spawns and shrinks at 30.0, so the call
  * stays. Guesses the next call with the 2a, since the coll is shooting then. On a "force" call, forces the end check.
+ * Walks into the lobby as the wave ends.
  */
 export default teammateScript({
   id: "w2-earlies-main",
@@ -56,11 +69,6 @@ export default teammateScript({
     yield* fightCombatNpcs(m, { ...clawFighters, done: () => m.time >= SHRINK_AT });
     yield* m.expectedStall("shrink");
     yield* fightCombatNpcs(m, { ...clawFighters, done: () => combatCleared(m) });
-    // A healed runner dies after the 36.0 check, so the main forces the check onto its death (user). With everything
-    // else dead by then, a prayer box put up before the check holds it until the runner's death breaks it (user).
-    yield* m.waitUntil(() => forceCalled(m), Infinity);
-    yield* m.waitUntilTime(FORCE_PRAYER_AT);
-    yield* m.send(m.clicks.prayer("Smite"));
-    yield* m.waitUntil(() => m.me.interfacesUp === 0, Infinity);
+    yield* endWithLobbyWalk(m, forceHealedRunner(m), { plannedEnd: END_CHECK, holds: () => forceCalled(m) });
   },
 });

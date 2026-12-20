@@ -11,7 +11,6 @@ import type { TrapName } from "./commands/commands";
 import { InputQueue, type Controller } from "./controller";
 import { GroundItems } from "./items/ground-items";
 import { Healer } from "./penance/healers/healer";
-import { tickHealer } from "./penance/healers/healer-ai";
 import { Healers } from "./penance/healers/healers";
 import { BONES_KIT, BONES_KIT_SLOTS, type EggItem, type Food, type PoisonFood } from "./items/items";
 import { arenaMap, arenaRegion } from "./map/arenas";
@@ -22,10 +21,8 @@ import { Player } from "./player/player";
 import { Rng } from "./rng";
 import type { Tile } from "./tile";
 import type { Runner } from "./penance/runners/runner";
-import { tickRunner } from "./penance/runners/runner-ai";
 import { Runners } from "./penance/runners/runners";
 import { WaveSchedule } from "./wave/schedule";
-import { tickCombatNpc } from "./penance/combat-npcs/combat-ai";
 import type { CombatKind } from "./penance/combat-npcs/combat-npc";
 import { EggDrops } from "./cannon/egg-drops";
 import { addStartingItems } from "./player/starting-items";
@@ -34,6 +31,8 @@ import type { Shot } from "./combat/shots";
 import { combatGroups, type CombatNpcs } from "./penance/combat-npcs/combat-npcs";
 import { HeldDeathMessages, type DeathMessage } from "./wave/death-messages";
 import { npcsBySpawn } from "./penance/npc-order";
+import { tickPenance } from "./penance/penance-turns";
+import { walkingSeats } from "./player/lobby-walk";
 import type { Seat } from "./player/scroll-order";
 import type { StallName } from "./wave/stalls";
 import { Trap } from "./wave/trap";
@@ -154,6 +153,11 @@ export class Game {
   poisonCall: PoisonFood;
   /** The first spawn check with every runner and healer dead, which a scroller's stall can push back. */
   waveEndTick: number | null = null;
+  /**
+   * The seats still walking at the end of the wave's last tick, whose walks carry into the next wave's lobby (user). A
+   * walk that closes the scroller's last interface on that tick counts, but not one from a stall's last frozen tick.
+   */
+  walkingAtWaveEnd: readonly Seat[] = [];
   /** The tick a player died, which fails the wave. */
   failedOn: number | null = null;
   ticks = 0;
@@ -276,7 +280,7 @@ export class Game {
     this.ticks++;
     const commands = new Map(this.participants.map((seat) => [seat, readInput(this, seat)]));
     this.cannon.land(this);
-    this.tickNpcs();
+    tickPenance(this);
     landPlayerHits(this);
     const turns = this.turns.sorted(this.participants, this.ticks);
     const scroller = turns.find((seat) => seat.scroller) ?? turns[0];
@@ -287,6 +291,9 @@ export class Game {
       takePlayerTurn(this, seat, commands.get(seat)!);
     }
     this.participants.forEach(({ player }) => player.appearance.settleFacing(player));
+    if (this.waveEndTick === this.ticks) {
+      this.walkingAtWaveEnd = walkingSeats(this.participants);
+    }
     this.updateNpcViews();
   }
 
@@ -346,26 +353,6 @@ export class Game {
       }
       view.update(npcs, player.position);
     }
-  }
-
-  // NPCs act in index order, which logs show follows spawn order with a spawn check's runner before its healer
-  private tickNpcs(): void {
-    for (const npc of this.npcsBySpawn()) {
-      if (npc instanceof Healer) {
-        tickHealer(this, npc);
-      } else {
-        tickRunner(this, npc);
-      }
-    }
-    this.eggDrops.tickDepartures(this);
-    this.runners.removeDeparted(this);
-    this.healers.removeDeparted();
-    this.attacks.land(this.ticks);
-    for (const group of Object.values(this.combat)) {
-      group.list.forEach((npc) => tickCombatNpc(this, group, npc));
-      group.tickDeaths(this);
-    }
-    this.cannon.landBlue(this);
   }
 
   private allPenanceDead(): boolean {

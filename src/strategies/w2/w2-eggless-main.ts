@@ -1,15 +1,9 @@
+import { teammateScript, tile, waveTick, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
-  teammateScript,
-  tile,
-  waveTick,
-  type CombatNpcView,
-  type PlayerApi,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
-import {
+  endWithLobbyWalk,
   fightCombatNpcs,
   lastChat,
+  lobbyWalk,
   ownFirstHit,
   runUpWest,
   SafetySpec,
@@ -32,8 +26,6 @@ const LAST_FIGHTER_SPAWN = 30.0;
 // the 36.0 spawn check, which a shrink landing on it pushes back 3 ticks
 const WAVE_END_CHECK_TICK = 60;
 const LAST_RUNNER = 3;
-// how far the main runs southeast as the wave ends, to start the next wave from the lobby sooner (user)
-const RUN_OFF = 4;
 // the 18s and 24s fighters, by spawn order, which the main claw specs
 const SPECCED_FIGHTERS = [3, 4];
 // the main goes melee once the 12s fighter is up, ahead of the 18s spec, and leaves the rangers to the 2a from then
@@ -56,24 +48,16 @@ function calledEnd(m: PlayerApi): number | null {
   return call === undefined ? null : waveTick(Number(call.text.slice(2)));
 }
 
-// a walkable tile up to RUN_OFF tiles southeast
-function southeast(m: PlayerApi): Tile {
-  const { x, y } = m.me.position;
-  for (let off = RUN_OFF; off > 1; off--) {
-    if (m.game.isWalkable(tile(x + off, y - off))) {
-      return tile(x + off, y - off);
-    }
-  }
-  return tile(x + 1, y - 1);
-}
-
 /**
- * Shrinks over the 36.0 check and queues a prayer box on the freeze's last tick. The box isn't guaranteed, but with only
- * the last runner alive nothing breaks it (user). Runs southeast a tick after the runner's chomp, or a tick before the
- * defender's called end when out of view, so the walk lands on the death.
+ * Walks into the lobby a tick ahead of the shrink, which keeps the walk going through its freeze, so a wave the shrink
+ * ends at 37.8 ends with the main walking (user). Shrinks over the 36.0 check and queues a prayer box on the freeze's
+ * last tick. The box isn't guaranteed, but with only the last runner alive nothing breaks it (user). Walks again a tick
+ * after the runner's chomp, or a tick before the defender's called end when out of view, so the walk closes the box on
+ * the death and the wave ends with the main walking.
  */
 function* forceWaveEnd(m: PlayerApi): ScriptSteps {
-  yield* m.waitUntil(() => m.game.tick >= WAVE_END_CHECK_TICK - 1);
+  yield* m.waitUntil(() => m.game.tick >= WAVE_END_CHECK_TICK - 2);
+  yield* m.send(lobbyWalk(m));
   yield* m.stall("shrink");
   yield* m.waitUntil(() => m.game.stallEndsOn !== null && m.game.tick >= m.game.stallEndsOn - 1);
   yield* m.send(m.clicks.prayer("Smite"));
@@ -84,7 +68,7 @@ function* forceWaveEnd(m: PlayerApi): ScriptSteps {
     const blindEnd = chomped === null && end !== null && m.game.tick >= end - 1;
     return (chomped !== null && m.game.tick > chomped) || blindEnd || m.game.runnersKilled === m.game.runnersTotal;
   });
-  yield* m.startWalking(southeast(m));
+  yield* m.send(lobbyWalk(m));
 }
 
 const isSixSecond = (kind: CombatNpcView["kind"]) => (npc: CombatNpcView) =>
@@ -133,8 +117,8 @@ export default teammateScript({
     // if done correctly, last runner spawns 19.8 instead of 24
     if (seenMoves(m, 1)[0] === "south") {
       yield* m.stall("shrink");
-      yield* fightCombatNpcs(m, fighters);
-      // let wave end naturally
+      // the wave ends naturally
+      yield* endWithLobbyWalk(m, fightCombatNpcs(m, fighters));
     } else {
       // let second attacker spec the last fighter
       yield* fightCombatNpcs(m, { ...fighters, done: () => twentyFourDown(m) || m.time >= LAST_FIGHTER_SPAWN });
@@ -146,7 +130,7 @@ export default teammateScript({
       // the 2a claw specs the 30s fighter during the shrink (user)
       yield* m.expectedStall("shrink");
       if (!watching) {
-        yield* fightCombatNpcs(m, { ...fighters, done: () => m.game.tick >= WAVE_END_CHECK_TICK - 1 });
+        yield* fightCombatNpcs(m, { ...fighters, done: () => m.game.tick >= WAVE_END_CHECK_TICK - 2 });
       }
       // hold the 36.0 check until the last death: 37.8 if last runner s, 40.2 otherwise
       yield* forceWaveEnd(m);

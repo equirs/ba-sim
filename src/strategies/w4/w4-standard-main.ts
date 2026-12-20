@@ -2,6 +2,7 @@ import { teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim
 import {
   bowFor,
   clawsBefore,
+  endWithLobbyWalk,
   fightCombatNpcs,
   heardChat,
   runUpWest,
@@ -66,6 +67,6 @@ export default teammateScript({
       yield* m.expectedStall("mind-shield");
     }
     yield* fightCombatNpcs(m, { ...rest, chase: false, done: () => m.time >= CALL_CHANGE });
-    yield* fightCombatNpcs(m, rest);
+    yield* endWithLobbyWalk(m, fightCombatNpcs(m, rest));
   },
 });

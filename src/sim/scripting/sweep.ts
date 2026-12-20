@@ -3,6 +3,7 @@ import type { Game } from "../game";
 import type { GameOptions } from "../game-options";
 import type { HealerControl } from "../penance/healers/healer-control";
 import type { PidOrder } from "../player/pid";
+import type { Seat } from "../player/scroll-order";
 import { runnerCounts } from "../waves";
 import type { ScriptNote } from "./player-api";
 import { ScriptedGame, teamPlays, type SeatFailure, type Team } from "./scripted-game";
@@ -40,6 +41,8 @@ export interface SweepResult {
   readonly healersDeadTick: number | null;
   /** The tick every runner and healer was dead, or null if the wave didn't reach it. */
   readonly waveEndTick: number | null;
+  /** The seats walking when the wave ended, which carries into the next wave's lobby. */
+  readonly walkingAtWaveEnd: readonly Seat[];
   /** The tick a player died, which fails the wave. */
   readonly failedOn: number | null;
   /** The tick each healer died on in spawn order, with null for ones that lived or never spawned. */
@@ -131,6 +134,7 @@ export function play(options: SweepOptions, movements: readonly string[], onTick
     allDeadTick: game.runners.allDeadTick,
     healersDeadTick: game.healers.allDeadTick,
     waveEndTick: game.waveEndTick,
+    walkingAtWaveEnd: game.walkingAtWaveEnd,
     failedOn: game.failedOn,
     healerDeathTicks: game.healers.deathTicks(),
     escapes: game.runners.escaped,
