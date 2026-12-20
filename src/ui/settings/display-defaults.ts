@@ -38,6 +38,7 @@ export const DEFAULT_DISPLAY: Readonly<DisplayOptions> = {
   showGroundMarkers: true,
   showNpcTrueTiles: false,
   healerLabel: "none",
+  combatLabel: "none",
   chunkLines: "defender",
   showPoisonCounts: false,
   showHealerDeathTimes: false,

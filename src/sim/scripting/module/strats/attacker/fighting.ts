@@ -58,6 +58,8 @@ export interface FightPlan {
   readonly done?: () => boolean;
   /** Fights this kind first, nearest first within each kind, and leaves another kind when one is up. */
   readonly prefer?: "fighter" | "ranger";
+  /** Fights the npcs this holds for ahead of any other, and tags no other while one is up (e.g. the 6s spawns). */
+  readonly first?: (npc: CombatNpcView) => boolean;
   /** Picks the loadout for the npc, the bow by default. */
   readonly loadout?: (npc: CombatNpcView) => Loadout;
   /** Lights the spec bar for the npc's first attack. */

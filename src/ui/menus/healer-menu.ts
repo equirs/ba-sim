@@ -1,10 +1,5 @@
-import {
-  DEATH_TIME_COLOR,
-  deathTime,
-  healerLabel,
-  POISON_COUNT_COLOR,
-  type HealerInfoOptions,
-} from "../../render/healer-info";
+import { DEATH_TIME_COLOR, deathTime, POISON_COUNT_COLOR, type HealerInfoOptions } from "../../render/healer-info";
+import { npcLabel } from "../../render/npc-label";
 import type { Game } from "../../sim/game";
 import type { Healer } from "../../sim/penance/healers/healer";
 import { HEALTH_SCALE, healthRatio } from "../../sim/penance/hits";
@@ -39,7 +34,7 @@ function barHealth(healer: Healer): number | undefined {
 
 function suffix(healer: Healer, ticks: number, info: HealerInfoOptions): SuffixRun[] {
   const runs: SuffixRun[] = [];
-  const label = healerLabel(healer, info.healerLabel);
+  const label = npcLabel(healer, info.healerLabel);
   if (label !== null) {
     runs.push({ text: info.healerLabel === "index" ? `#${label}` : label, color: LABEL_COLOR });
   }

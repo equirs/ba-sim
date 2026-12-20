@@ -10,9 +10,10 @@ import { TeammateChase, teammateRank } from "./teammate-chase";
 import { livingCombatNpc } from "../penance/combat-npcs";
 
 function nextTarget(a: PlayerApi, plan: FightPlan, chase: TeammateChase): CombatNpcView | undefined {
-  const { prefer } = plan;
+  const { prefer, first = () => false } = plan;
   const specFirst = (npc: CombatNpcView) => plan.specFirst === true && (plan.spec?.(npc) ?? false);
   const score = (npc: CombatNpcView) =>
+    (first(npc) ? 0 : 16000) +
     (specFirst(npc) ? 0 : 8000) +
     teammateRank(a, npc) * 2000 +
     (npc.kind === prefer ? 0 : 1000) +
@@ -139,7 +140,9 @@ class CombatFight {
     const spec = fight.spec === true && !this.#specced.has(npcKey(npc));
     const lureDue = () => this.#plan.lures?.due(this.#a) ?? false;
     const tagDue = () => this.#timedTag() !== undefined;
-    const stop = () => fight.done!() || this.#fresh(npc) !== undefined || lureDue() || tagDue();
+    // e.g. a safety spec after a low first hit, which a fresh fight arms
+    const specTurnedOn = () => !spec && (this.#plan.spec?.(npc) ?? false) && !this.#specced.has(npcKey(npc));
+    const stop = () => fight.done!() || this.#fresh(npc) !== undefined || lureDue() || tagDue() || specTurnedOn();
     yield* fightOne(this.#a, npc, { ...fight, spec, done: stop, ...this.#spotsFor(npc) });
     if (this.#a.me.specEnergy < energy) {
       this.#specced.add(npcKey(npc));
@@ -225,7 +228,15 @@ function fightFor(
   plan: FightPlan,
   chase: TeammateChase,
 ): Parameters<typeof fightOne>[2] {
-  const { done = () => false, prefer, loadout = () => "bow", spec = () => false, call, kiteTo } = plan;
+  const {
+    done = () => false,
+    prefer,
+    first = () => false,
+    loadout = () => "bow",
+    spec = () => false,
+    call,
+    kiteTo,
+  } = plan;
   let nextOn = -1;
   let nextNpc: CombatNpcView | undefined;
   // the done check reads it several times a tick
@@ -236,9 +247,10 @@ function fightFor(
     }
     return nextNpc;
   };
+  const firstUp = () => !first(npc) && next() !== undefined && first(next()!);
   const specUp = () => plan.specFirst === true && !spec(npc) && next() !== undefined && spec(next()!);
   const teammateUp = () => next() !== undefined && teammateRank(a, next()!) < teammateRank(a, npc);
-  const preferredUp = () => specUp() || teammateUp() || (npc.kind !== prefer && next()?.kind === prefer);
+  const preferredUp = () => firstUp() || specUp() || teammateUp() || (npc.kind !== prefer && next()?.kind === prefer);
   const now = () => livingCombatNpc(a, npc.kind, npc.id) ?? npc;
   const outOfRange = () => !chase.chases(now());
   // kiting home between shots loses an npc that walks away after a teammate

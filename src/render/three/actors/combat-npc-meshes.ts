@@ -2,7 +2,10 @@ import { Group, type Mesh } from "three";
 import type { CombatKind, CombatNpc } from "../../../sim/penance/combat-npcs/combat-npc";
 import type { Game } from "../../../sim/game";
 import type { ActorStacks } from "../../actor-stacks";
+import { npcLabel } from "../../npc-label";
 import { PALETTE } from "../../palette";
+import type { NpcLabel } from "../../view";
+import type { Label } from "../labels";
 import { actorAlong } from "../../motion/interpolate";
 import { ActorTurning, type TurnGoal } from "./actor-turning";
 import { animatedMesh, type CacheAnimations, type CacheModels } from "../models/cache-models";
@@ -18,11 +21,14 @@ import type { Terrain } from "../arena/terrain";
 const TICK_SECONDS = 0.6;
 const STAND_IN_RADIUS = 0.3;
 const STAND_IN_HEIGHT = 1.6;
+// keeps a label off the client's hitsplats, as for healers
+const LABEL_HEIGHT = 0.2;
 
-/** The viewer's stacks, and whether Entity Hider hides dying npcs. */
+/** The viewer's stacks, whether Entity Hider hides dying npcs, and the debug label. */
 interface CombatFrame {
   readonly stacks: ActorStacks;
   readonly hideDeadNpcs: boolean;
+  readonly label: NpcLabel;
 }
 
 /** Draws the fighters and rangers, and offers them as click targets. */
@@ -50,9 +56,13 @@ export class CombatNpcMeshes {
     this.pools = { fighter: pool("fighter", PALETTE.fighter), ranger: pool("ranger", PALETTE.ranger) };
   }
 
-  /** Places the NPCs, hiding those under another actor's still stack, and dying ones when Entity Hider hides them. */
-  update(game: Game, progress: number, terrain: Terrain, { stacks, hideDeadNpcs }: CombatFrame): void {
+  /**
+   * Places the NPCs, hiding those under another actor's still stack, and dying ones when Entity Hider hides them.
+   * Returns the shown ones' labels.
+   */
+  update(game: Game, progress: number, terrain: Terrain, { stacks, hideDeadNpcs, label }: CombatFrame): Label[] {
     const clickables: Clickable[] = [];
+    const labels: Label[] = [];
     const bodies = new Map<CombatNpc, Mesh>();
     for (const group of Object.values(game.combat)) {
       for (const npc of group.list) {
@@ -61,6 +71,11 @@ export class CombatNpcMeshes {
         const hidden = hidesDead(npc, hideDeadNpcs);
         body.visible = stacks.drawn.has(npc) && !hidden;
         bodies.set(npc, body);
+        const text = npcLabel(npc, label);
+        if (body.visible && text !== null) {
+          const at = terrain.at(actorAlong(npc, progress), LABEL_HEIGHT);
+          labels.push({ text, at, color: PALETTE.runnerState, opacity: stacks.opacity(npc) });
+        }
         // a dying npc lists nothing itself, but a click on it still lists the stack hidden under it
         if (!hidden) {
           clickables.push({ mesh: body, target: { kind: npc.kind, id: npc.id }, lines: stacks.lines(npc) });
@@ -70,6 +85,7 @@ export class CombatNpcMeshes {
     }
     this.clickables = clickables;
     this.bodies = bodies;
+    return labels;
   }
 
   private place(game: Game, npc: CombatNpc, progress: number, terrain: Terrain): Mesh {

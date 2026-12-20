@@ -69,8 +69,27 @@ function egglessSpecs(seed: number): string[] {
 
 describe("eggless wave 2", () => {
   // seed 1's first runner goes south, which moves the later spawns
-  it.each([1, 2, 3])("claw specs the 18s, 24s and 30s fighters and the 24s ranger on seed %i", (seed) => {
+  it.each([1, 4])("claw specs the 18s, 24s and 30s fighters and the 24s ranger on seed %i", (seed) => {
     expect(egglessSpecs(seed)).toEqual(["2a fighter 5", "2a ranger 4", "main fighter 3", "main fighter 4"]);
+  });
+
+  // a first hit of 5 is a missed roll, so the attacker claw specs the 6s spawn and skips their next spec (user)
+  it.each([
+    [2, ["2a fighter 5", "2a ranger 4", "main fighter 1", "main fighter 4"]],
+    [18, ["2a fighter 5", "2a ranger 1", "main fighter 3", "main fighter 4"]],
+  ])("claw specs a 6s spawn after a very low first hit on seed %i", (seed, specs) => {
+    expect(egglessSpecs(seed)).toEqual(specs);
+  });
+
+  // the attackers kill the 6s fighter in time for the 18s one to spawn. On seed 69 the main leaves the 6s ranger to the
+  // 2a for it (user)
+  it.each([1797723919219, 69])("ends at 40.2 on seed %i", (seed) => {
+    const result = play(
+      { ...presetWave(preset("Eggless", 2)), depth: 1, maxTicks: 100, attackersPotted: true, seed },
+      [],
+    );
+    expect(result.failures).toEqual([]);
+    expect(result.waveEndTick).toBe(waveTick(40.2));
   });
 
   // the defender handles west runners itself: Henke's relure for the 6s, and a tick's block for the 12s and 24s

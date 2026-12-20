@@ -3,7 +3,7 @@ import { parseLoadouts } from "../../sim/player/attacker-loadout";
 import type {
   ClientLayout,
   DisplayOptions,
-  HealerLabel,
+  NpcLabel,
   NpcAttackOptions,
   OpponentHitpointsStyle,
   HideOrbs,
@@ -198,6 +198,7 @@ function displayFields(root: HTMLElement): {
   const clientLayout = required<HTMLSelectElement>(root, "[data-setting=client-layout]");
   const npcAttackOptions = required<HTMLSelectElement>(root, "[data-setting=npc-attack-options]");
   const healerLabel = required<HTMLSelectElement>(root, "[data-setting=healer-label]");
+  const combatLabel = required<HTMLSelectElement>(root, "[data-setting=combat-label]");
   const chunkLines = required<HTMLSelectElement>(root, "[data-setting=chunk-lines]");
   const hideOrbs = required<HTMLSelectElement>(root, "[data-setting=hide-orbs]");
   const hitpointsStyle = required<HTMLSelectElement>(root, "[data-setting=opponent-hp-style]");
@@ -209,14 +210,15 @@ function displayFields(root: HTMLElement): {
   const healerCode = required<HTMLTextAreaElement>(root, "[data-setting=healer-code]");
   return {
     inputs: [
-      ...[losColor, clientLayout, npcAttackOptions, healerLabel, chunkLines, hideOrbs, hitpointsStyle],
+      ...[losColor, clientLayout, npcAttackOptions, healerLabel, combatLabel, chunkLines, hideOrbs, hitpointsStyle],
       ...[cameraSpeed, zoomSpeed, menuAlpha, dragDelay, ping, healerCode],
     ],
     sync: (display) => {
       display.losColor = losColor.value;
       display.clientLayout = clientLayout.value as ClientLayout;
       display.npcAttackOptions = npcAttackOptions.value as NpcAttackOptions;
-      display.healerLabel = healerLabel.matches(":disabled") ? "none" : (healerLabel.value as HealerLabel);
+      display.healerLabel = healerLabel.matches(":disabled") ? "none" : (healerLabel.value as NpcLabel);
+      display.combatLabel = combatLabel.matches(":disabled") ? "none" : (combatLabel.value as NpcLabel);
       display.chunkLines = chunkLines.matches(":disabled") ? "never" : (chunkLines.value as ChunkLines);
       display.hideOrbs = hideOrbs.matches(":disabled") ? "none" : (hideOrbs.value as HideOrbs);
       display.opponentHitpointsStyle = hitpointsStyle.value as OpponentHitpointsStyle;

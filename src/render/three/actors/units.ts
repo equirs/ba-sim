@@ -7,7 +7,8 @@ import {
   type Mesh,
   type MeshLambertMaterial,
 } from "three";
-import { healerLabel, type HealerInfoOptions } from "../../healer-info";
+import type { HealerInfoOptions } from "../../healer-info";
+import { npcLabel } from "../../npc-label";
 import type { Game } from "../../../sim/game";
 import type { Player } from "../../../sim/player/player";
 import type { Runner } from "../../../sim/penance/runners/runner";
@@ -53,7 +54,7 @@ const PATH_POINTS = 80;
 
 // the display options units follow
 type UnitOptions = HealerInfoOptions &
-  Pick<DisplayOptions, "showRunnerState" | "showRunnerTargetLines" | "hideDeadNpcs">;
+  Pick<DisplayOptions, "showRunnerState" | "showRunnerTargetLines" | "hideDeadNpcs" | "combatLabel">;
 
 // what a frame draws units for
 interface UnitFrame {
@@ -167,9 +168,10 @@ export class Units {
     );
     this.eggs.update(game, frame.progress, frame.terrain);
     this.projectiles.update(game, frame.progress, frame.terrain);
-    this.combat.update(game, frame.progress, frame.terrain, {
+    const combatLabels = this.combat.update(game, frame.progress, frame.terrain, {
       stacks,
       hideDeadNpcs: frame.options.hideDeadNpcs,
+      label: frame.options.combatLabel,
     });
     this.bodies = new Map<OverheadNpc, Mesh>([...bodies, ...this.combat.bodies]);
     this.bodies.forEach((body, npc) => {
@@ -185,7 +187,7 @@ export class Units {
     }));
     // a hidden healer's number would sit on top of the one over it
     const shown = healers.filter(({ body }) => body.visible);
-    return [...labels, ...shown.flatMap((healer) => healer.labels)];
+    return [...labels, ...shown.flatMap((healer) => healer.labels), ...combatLabels];
   }
 
   private placeHealer(frame: UnitFrame, healer: Healer): { readonly body: Mesh; readonly labels: Label[] } {
@@ -263,7 +265,7 @@ export class Units {
 // where a healer's target is drawn, which the healer keeps facing
 // the client's interface draws hitpoints, hits and poison info, so only the number shows here
 function healerLabels({ terrain, options: healerInfo }: UnitFrame, healer: Healer, center: Point): Label[] {
-  const label = healerLabel(healer, healerInfo.healerLabel);
+  const label = npcLabel(healer, healerInfo.healerLabel);
   const at = terrain.at(center, LABEL_BELOW_OVERHEADS);
   return label === null ? [] : [{ text: label, at, color: PALETTE.runnerState }];
 }

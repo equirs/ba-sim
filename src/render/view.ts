@@ -16,7 +16,7 @@ import type { TileIndicatorOptions, TileStyle } from "./tile-indicators";
 import type { MetronomeOptions } from "../metronome/metronomes";
 
 /** What a healer's label shows: nothing, its spawn order, or its spawn time. */
-export type HealerLabel = "none" | "index" | "spawn";
+export type NpcLabel = "none" | "index" | "spawn";
 
 /** The client's resizable interface layouts. */
 export type ClientLayout = "classic" | "modern";
@@ -83,7 +83,8 @@ export interface DisplayOptions {
   showGroundMarkers: boolean;
   /** Whether penance NPCs' true tiles are outlined, like RuneLite's NPC Indicators option. */
   showNpcTrueTiles: boolean;
-  healerLabel: HealerLabel;
+  healerLabel: NpcLabel;
+  combatLabel: NpcLabel;
   /** Whether the defender sees each tile's good and bad food counts. */
   labelDefenderFood: boolean;
   /** Whether the collector sees each tile's egg counts. */

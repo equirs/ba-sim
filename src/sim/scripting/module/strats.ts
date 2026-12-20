@@ -50,6 +50,7 @@ export * from "./strats/healer/restocking";
 export * from "./strats/attacker/fighting";
 export * from "./strats/attacker/fight-loop";
 export * from "./strats/attacker/spec-lures";
+export * from "./strats/attacker/safety-spec";
 export * from "./strats/attacker/bows";
 export * from "./strats/attacker/venator";
 export * from "./strats/penance/healer-deaths";

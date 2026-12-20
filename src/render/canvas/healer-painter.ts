@@ -1,10 +1,12 @@
 import type { Camera } from "../camera";
-import { healerLabel, type HealerInfoOptions } from "../healer-info";
+import type { HealerInfoOptions } from "../healer-info";
+import { npcLabel } from "../npc-label";
 import type { Frame } from "../view";
 import { actorAlong } from "../motion/interpolate";
 import { PALETTE } from "../palette";
 import type { ActorOpacity } from "./render-fade";
 import type { StackedActor } from "../actor-stacks";
+import { paintSquareLabel } from "./square-label";
 
 interface HealerFrame extends Pick<Frame, "game" | "progress"> {
   readonly healerInfo: HealerInfoOptions;
@@ -27,14 +29,9 @@ export function paintHealers(ctx: CanvasRenderingContext2D, camera: Camera, fram
     ctx.rect(center.x - radius, center.y - radius, radius * 2, radius * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const label = healerLabel(healer, healerInfo.healerLabel);
+    const label = npcLabel(healer, healerInfo.healerLabel);
     if (label !== null) {
-      ctx.fillStyle = PALETTE.label;
-      // smaller for spawn times, so they fit in the square
-      ctx.font = `bold ${Math.floor(radius * (label.length > 2 ? 0.8 : 1.2))}px system-ui, sans-serif`;
-      ctx.fillText(label, center.x, center.y + 1);
+      paintSquareLabel(ctx, label, center, radius);
     }
   }
   ctx.globalAlpha = 1;
