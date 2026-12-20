@@ -12,10 +12,12 @@ export type TickDisplay = "ticks" | "seconds";
  * Binds play/pause, single-tick steps and the scrubber. Ctrl+Space toggles play and Ctrl with the left and right arrows
  * steps, from anywhere on the page but text fields, since the plain keys turn the camera and type in chat as in game.
  * Stepping or scrubbing pauses first. With "stop at wave end" set, play pauses on the wave's end tick and starts over
- * from tick 0 when resumed there.
+ * from tick 0 when resumed there, and no step goes past it.
  */
 export class TimelineControls {
   private readonly play: HTMLButtonElement;
+  private readonly back: HTMLButtonElement;
+  private readonly forward: HTMLButtonElement;
   private readonly scrubber: HTMLInputElement;
   private readonly position: HTMLElement;
   private readonly total: HTMLElement;
@@ -35,8 +37,10 @@ export class TimelineControls {
     this.position = required(root, "[data-timeline=position]");
     this.total = required(root, "[data-timeline=total]");
     this.play.addEventListener("click", () => this.togglePlay());
-    required(root, "[data-timeline=back]").addEventListener("click", () => this.step(-1));
-    required(root, "[data-timeline=forward]").addEventListener("click", () => this.step(1));
+    this.back = required(root, "[data-timeline=back]");
+    this.back.addEventListener("click", () => this.step(-1));
+    this.forward = required(root, "[data-timeline=forward]");
+    this.forward.addEventListener("click", () => this.step(1));
     const copy = required<HTMLButtonElement>(root, "[data-timeline=copy-script]");
     copy.addEventListener("click", () => void copyText(copy, () => timeline.scriptSource()));
     this.scrubber.addEventListener("input", () => {
@@ -52,6 +56,8 @@ export class TimelineControls {
     const { ticks } = this.timeline.game;
     const latest = this.timeline.latestTick;
     this.play.textContent = this.clock.isPaused ? "Play" : "Pause";
+    this.back.disabled = ticks === 0;
+    this.forward.disabled = this.endStopsSteps();
     this.scrubber.max = String(Math.max(latest, ticks));
     this.scrubber.value = String(ticks);
     const display = this.tickDisplay.value as TickDisplay;
@@ -85,6 +91,10 @@ export class TimelineControls {
     return this.stopAtWaveEnd.checked && waveEndTick !== null && ticks >= waveEndTick;
   }
 
+  private endStopsSteps(): boolean {
+    return this.stopAtWaveEnd.checked && this.atWaveEnd();
+  }
+
   private pause(): void {
     if (!this.clock.isPaused) {
       this.clock.setPaused(true, performance.now());
@@ -94,8 +104,10 @@ export class TimelineControls {
   private step(direction: 1 | -1): void {
     this.pause();
     if (direction === 1) {
-      this.timeline.step();
-    } else {
+      if (!this.endStopsSteps()) {
+        this.timeline.step();
+      }
+    } else if (this.timeline.game.ticks > 0) {
       this.timeline.seek(this.timeline.game.ticks - 1);
     }
   }
