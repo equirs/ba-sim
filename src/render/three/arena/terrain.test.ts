@@ -37,6 +37,15 @@ describe("terrain", () => {
     expect(bridged.heightAt({ x: 21.5, y: 32.5 })).toBeCloseTo(0);
   });
 
+  it("keeps every corner of an area on its center tile's plane", () => {
+    const bridged = terrain(() => 0, { x: 20, y: 32 });
+    const heights = (x: number, y: number, size?: number) =>
+      bridged.corners({ x, y }, size, size).map((corner) => corner.y + 0);
+    expect(heights(20, 31)).toEqual([0, 0, 0, 0]);
+    expect(heights(19, 32)).toEqual([0, 0, 0, 0]);
+    expect(heights(19, 31, 3)).toEqual([1, 1, 1, 1]);
+  });
+
   it("clips models just under a tile's lowest corner", () => {
     const clip = terrain((x) => -128 * x).undergroundClip({ x: 3, y: 7 });
     expect(clip.distanceToPoint(new Vector3(3.5, 2.995, -7.5))).toBeGreaterThan(0);

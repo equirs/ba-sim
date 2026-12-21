@@ -44,10 +44,18 @@ export class Terrain {
     return -mix(south, north, fy) / FINE;
   }
 
-  /** Returns the tile's south-west, south-east, north-east and north-west corners on the ground. */
-  corners(tile: Tile, lift = 0): [Vector3, Vector3, Vector3, Vector3] {
-    const corner = (dx: number, dy: number) => this.cornerOf(tile, dx, dy, lift);
-    return [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)];
+  /**
+   * Returns the south-west, south-east, north-east and north-west corners of an area on the ground. The center tile
+   * picks the plane for every corner, as in RuneLite, so an area beside a platform stays flat.
+   */
+  corners(tile: Tile, width = 1, height = 1): [Vector3, Vector3, Vector3, Vector3] {
+    const center = { x: tile.x + Math.floor(width / 2), y: tile.y + Math.floor(height / 2) };
+    const heights = this.data !== null && inRegion(center) ? this.data.heights[this.planeOf(center)]! : null;
+    const corner = (dx: number, dy: number) => {
+      const point = { x: tile.x + dx, y: tile.y + dy };
+      return toWorld(point, -(heights?.[point.x]?.[point.y] ?? 0) / FINE);
+    };
+    return [corner(0, 0), corner(width, 0), corner(width, height), corner(0, height)];
   }
 
   /** Returns the world position of a point on the ground, raised by the lift. */
@@ -86,16 +94,6 @@ export class Terrain {
       }
     }
     return null;
-  }
-
-  // a tile's corner as the client draws it, which on a bridge is the plane above's
-  private cornerOf(tile: Tile, dx: number, dy: number, lift: number): Vector3 {
-    const point = { x: tile.x + dx, y: tile.y + dy };
-    if (this.data === null || !inRegion(tile)) {
-      return toWorld(point, lift);
-    }
-    const height = this.data.heights[this.planeOf(tile)]![point.x]![point.y]!;
-    return toWorld(point, -height / FINE + lift);
   }
 
   private planeOf(tile: Tile): number {
