@@ -14,6 +14,8 @@ import {
   sixtySixReservesBehind,
   switchTo,
   TEN_RUN_UP,
+  WEST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import { WEST_LAUNCHER } from "ba-sim/tiles";
 
@@ -55,6 +57,7 @@ export default teammateScript({
     yield* sixtySixReservesBehind(a) ? shootDuringStall(a, WEST_LAUNCHER) : shootOnTimes(a, WEST_LAUNCHER, SHOTS);
     // anything spawned late still has to die for the wave to end
     yield* fightCombatNpcs(a, { chase: true, offLimits: inSpawnSight, done: () => combatCleared(a) });
+    yield* shootLeftovers(a, WEST_SIDE_CANNON);
   },
 });
 

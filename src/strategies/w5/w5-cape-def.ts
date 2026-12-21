@@ -1,5 +1,5 @@
 import { defenderScript, sameTile, tile, type DefenderApi, type Food, type ScriptSteps } from "ba-sim";
-import { midStart, PICKUP_FOOD_TILE } from "ba-sim/strats";
+import { killLeftoverRunners, midStart, PICKUP_FOOD_TILE, strandedRunners } from "ba-sim/strats";
 import {
   EAST_OF_TRAP,
   EAST_TRAP,
@@ -15,6 +15,8 @@ const DECOY = tile(EAST_TRAP.x, EAST_TRAP.y + 4);
 // with 3, a fourth west runner finds the mainstack empty and eats the bad food next to it
 const MAINSTACK_FOOD = 4;
 const LAST_RUNNER = 5;
+// the multikill is over by then
+const LEFTOVERS_FROM = 48.0;
 
 /**
  * The advanced wave 5 strat, which kills every runner by 45.0. A runner has to die by 30.0 for the reserve
@@ -49,6 +51,11 @@ export default defenderScript({
       yield* d.waitUntil(() => d.game.runners.some((runner) => runner.dying));
       yield* d.repair();
       d.note("repaired the trap");
+    }
+    yield* d.waitUntil(() => strandedRunners(d, LEFTOVERS_FROM) || d.game.runnersLeft === 0, Infinity);
+    if (d.game.runnersLeft > 0) {
+      d.note("fed leftover runners");
+      yield* killLeftoverRunners(d);
     }
   },
 });

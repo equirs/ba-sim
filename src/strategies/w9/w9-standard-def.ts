@@ -24,6 +24,8 @@ import {
   strandedRunners,
   typedTime,
   waitForSoftStepOff,
+  EAST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import { DISTRACTION_FOOD, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL, WEST_LOGS } from "ba-sim/tiles";
 
@@ -132,6 +134,7 @@ export default defenderScript({
       d.note("fed leftover runners");
       yield* killLeftoverRunners(d);
     }
+    yield* shootLeftovers(d, EAST_SIDE_CANNON);
   },
 });
 

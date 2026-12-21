@@ -1,6 +1,8 @@
 import type { CombatNpcView, Command, HealerView, PlayerApi, Role, RunnerView, ScriptSteps } from "../../core/api";
 import { deathTick, poisonEstimate, regenOn } from "./poison";
 import { lastChat } from "../calls/chat-calls";
+import { lateRunnerLeft } from "../calls/late-runner";
+import { mainsLeftoverStall } from "../leftovers/leftover-stall";
 import { lobbyWalk } from "../moving/lobby-walk";
 
 export { typedTime } from "../../core/time";
@@ -24,11 +26,12 @@ export function lastTypedTime(p: PlayerApi, role: Role): number | null {
 }
 
 /**
- * Returns whether a spawn check still has healers, fighters or rangers to bring out. A runner left to spawn comes in time,
- * as a teammate calls one that would die last (user).
+ * Returns whether a spawn check still has penance to bring out. A runner left to spawn comes in time unless a teammate
+ * called it late (user).
  */
 export function penanceLeftToSpawn(m: PlayerApi): boolean {
-  return m.game.healersToSpawn > 0 || m.game.combatNpcsToSpawn > 0;
+  const lateRunner = m.game.runnersToSpawn > 0 && lateRunnerLeft(m);
+  return m.game.healersToSpawn > 0 || m.game.combatNpcsToSpawn > 0 || lateRunner;
 }
 
 /**
@@ -176,7 +179,7 @@ export function* holdWaveEndCheck(
   const combatLeft = () => m.game.combatNpcsToSpawn > 0 || m.game.combatNpcs.length > 0;
   const start = m.game.tick;
   const escaped = () => escapeCalledSince(m, start - RESPAWNED_TICKS);
-  const runnersLeft = () => m.game.runners.some(unkilled) || (escaped() && m.game.runnersLeft > 0);
+  const runnersLeft = () => m.game.runners.some(unkilled) || (escaped() && m.game.runnersLeft > 0) || lateRunnerLeft(m);
   while (m.game.healersKilled < m.game.healersTotal || runnersLeft() || combatLeft()) {
     const drops = new Map(m.game.healers.map(({ id, hitpoints }) => [id, (seen.get(id) ?? hitpoints) - hitpoints]));
     seen = new Map(m.game.healers.map(({ id, hitpoints }) => [id, hitpoints]));
@@ -187,7 +190,13 @@ export function* holdWaveEndCheck(
       runnersDieWithin(m, ticks) &&
       healersDieWithin(m, ticks, trends);
     const known = (ticks: number) => deathsKnown(m, calledEnd(), ticks);
-    yield* holdTick(m, { dieWithin, known, drops, runnersDieWithin, blind: escaped() || (blind && !penanceInView(m)) });
+    yield* holdTick(m, {
+      dieWithin,
+      known,
+      drops,
+      runnersDieWithin,
+      blind: escaped() || lateRunnerUnseen(m) || (blind && !penanceInView(m)),
+    });
   }
   yield* releaseIntoLobby(m);
 }
@@ -227,7 +236,11 @@ function escapeCalledSince(m: PlayerApi, tick: number): boolean {
 
 // One tick of the hold. A main can't time a blind force, which risks as much anti as it saves (user).
 function* holdTick(m: PlayerApi, { dieWithin, known, drops, runnersDieWithin, blind }: HoldState): ScriptSteps {
-  if (blind) {
+  const stall = clickLandsFrozen(m) ? null : mainsLeftoverStall(m);
+  if (stall !== null) {
+    m.note(`stalled with the ${stall} for the leftovers`);
+    yield* m.stall(stall);
+  } else if (blind) {
     yield* m.me.interfacesUp > 0 ? m.send(m.clicks.closeInterface()) : m.wait();
   } else if (shrinkDue(m, dieWithin, runnersDieWithin)) {
     m.note("shrank over the call change");
@@ -236,6 +249,11 @@ function* holdTick(m: PlayerApi, { dieWithin, known, drops, runnersDieWithin, bl
     const clicks = forceClicks(m, { dieWithin, known, drops });
     yield* clicks.length > 0 ? m.send(...clicks) : m.wait();
   }
+}
+
+// whether the runner called late is out and alive somewhere the main can't see, so it can't time the end
+function lateRunnerUnseen(m: PlayerApi): boolean {
+  return m.game.runnersToSpawn === 0 && lateRunnerLeft(m) && !m.game.runners.some(unkilled);
 }
 
 // Whether the healers alive out of view, from the spawn and kill counts, die within the ticks: only by a teammate's
@@ -258,9 +276,11 @@ function unkilled({ dying, deathCounted, ticksStandingStill }: RunnerView): bool
   return !deathCounted && !(dying && ticksStandingStill >= RUNNER_DEATH_STILL_TICKS);
 }
 
-// Whether every healer out of view dies by the tick to its poison as last seen, which food and eggs since only bring
-// sooner. A healer the player never saw might live.
-function unseenHealersDie(m: PlayerApi, last: number): boolean {
+/**
+ * Returns whether every healer out of view dies by the tick to its poison as last seen, which food and eggs since only
+ * bring sooner. A healer the player never saw might live.
+ */
+export function unseenHealersDie(m: PlayerApi, last: number): boolean {
   const visible = new Set(m.game.healers.map(({ id }) => id));
   for (let id = 1; id <= m.game.healersOut; id++) {
     const seen = visible.has(id) ? undefined : m.game.lastSeenHealer(id);

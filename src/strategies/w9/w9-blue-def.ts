@@ -1,12 +1,4 @@
-import {
-  defenderScript,
-  sameTile,
-  tile,
-  type DefenderApi,
-  type Food,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
+import { defenderScript, sameTile, tile, type DefenderApi, type Food, type ScriptSteps, type Tile } from "ba-sim";
 import {
   badBlue,
   hideFromHealerSpawn,
@@ -20,6 +12,8 @@ import {
   staggerLures,
   strandedRunners,
   toTheLauncherStand,
+  EAST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import {
   EAST_OF_TRAP,
@@ -32,6 +26,7 @@ import {
   NORTH_WEST_OF_TRAP,
 } from "ba-sim/tiles";
 
+const PLANNED_END = 78.0;
 const HIDING_TILE = tile(26, 45);
 // south of the east cannon platform
 const CANNON_PATH = tile(40, 29);
@@ -71,6 +66,9 @@ export default defenderScript({
       yield* staggerLures(d, RPS);
     }
     yield* finishRunners(d);
+    // the blue's timing plans every kill up to then
+    yield* d.waitUntilTime(PLANNED_END);
+    yield* shootLeftovers(d, EAST_SIDE_CANNON);
   },
 });
 

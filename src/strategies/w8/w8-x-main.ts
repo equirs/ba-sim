@@ -6,6 +6,7 @@ import {
   guaranteedInterface,
   heardChat,
   holdWaveEndCheck,
+  lateRunnerLeft,
   rpCalledBy,
   spawnedFrom,
   stopWhen,
@@ -93,7 +94,8 @@ export default teammateScript({
     }
     // a late sign on the spawn's tick puts the cape on with the step
     yield* m.send(...(toWear() ? m.clicks.wield(LATE_CAPE) : []), m.clicks.walk(STALL_TILE));
-    yield* capeToEnd(m, ...guaranteedInterface(m));
+    // the healer needs the cape's stall, but an interface after it would hold back a late runner's spawn (user)
+    yield* capeToEnd(m, ...(lateRunnerLeft(m) ? [] : guaranteedInterface(m)));
     yield* holdWaveEndCheck(m);
   },
 });

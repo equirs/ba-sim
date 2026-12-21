@@ -10,12 +10,16 @@ import {
   type Tile,
 } from "ba-sim";
 import {
+  callLateRunner,
   follows,
+  grabLogs,
   killLeftoverRunners,
   seenMoves,
   shootDuringStall,
   strandedRunners,
   wentWestTwice,
+  EAST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import {
   EAST_LAUNCHER,
@@ -105,15 +109,24 @@ export default defenderScript({
       yield* stackAndSlowMulti(d);
     }
     yield* pullEastOfCannon(d);
+    const lateRunner = callLateRunner(d);
     yield* d.walkTo(TO_LAUNCHER);
     yield* d.send(d.clicks.openLauncher(EAST_LAUNCHER));
     // reds before the main's stall would empty the hopper
     yield* shootDuringStall(d, EAST_LAUNCHER);
-    yield* d.waitUntil(() => strandedRunners(d, LEFTOVERS_FROM) || d.game.runnersLeft === 0, Infinity);
+    if (lateRunner) {
+      // the multikill uses up the trap before the late runner spawns
+      yield* grabLogs(d, EAST_LOGS);
+      const others = () => d.game.runners.filter(({ id }) => id < d.game.runnersTotal);
+      yield* d.waitUntil(() => others().every(({ dying }) => dying), Infinity);
+    }
+    const due = () => lateRunner || strandedRunners(d, LEFTOVERS_FROM);
+    yield* d.waitUntil(() => due() || d.game.runnersLeft === 0, Infinity);
     if (d.game.runnersLeft > 0) {
       d.note("fed leftover runners");
       yield* killLeftoverRunners(d);
     }
+    yield* shootLeftovers(d, EAST_SIDE_CANNON);
   },
 });
 
@@ -127,7 +140,7 @@ function* loopTheSix(d: DefenderApi): ScriptSteps {
 }
 
 // Drops a good food on the Henke trail and the Henke mainstack on the way to the Shir mainstack, then takes logs. A first
-// runner that went west twice gets a food beside the logs (user).
+// runner that went west twice gets a bad food beside the logs, since the last good one goes on the cubby trail (user).
 function* dropMainstack(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(SHIR_MAINSTACK);
   yield* d.waitUntilOn(HENKE_TRAIL);
@@ -136,8 +149,8 @@ function* dropMainstack(d: DefenderApi): ScriptSteps {
   yield* d.send(...d.clicks.drop(yield* d.hearCall(), MAINSTACK_FOOD), d.clicks.take(EAST_LOGS, "logs"));
   yield* d.waitUntil(() => d.me.count("logs") > 0, Infinity);
   if (wentWestTwice(d, 1)) {
-    d.note("dropped a food for a ww first runner");
-    yield* d.drop(1);
+    d.note("dropped a bad food for a ww first runner");
+    yield* d.drop(1, d.badFood);
   }
 }
 
@@ -202,7 +215,9 @@ function* stackAndSlowMulti(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(WEST_OF_CUBBY);
   yield* d.startWalking(NORTH_EAST_OF_TRAP);
   yield* d.waitUntilTime(STACK_DROP);
-  yield* d.dropOnArrival(NORTH_EAST_STACK);
+  // the bad food for a ww first runner can turn out to be this call's, which leaves one fewer for the stack
+  const spare = d.me.count(yield* d.hearCall()) - EAST_SIDE_TILES.length;
+  yield* d.dropOnArrival(Math.min(NORTH_EAST_STACK, spare));
   yield* d.waitUntilTime(EAST_SIDE_WALK);
   const [onTheWay, south, north] = EAST_SIDE_TILES as [Tile, Tile, Tile];
   yield* d.startWalking(south);

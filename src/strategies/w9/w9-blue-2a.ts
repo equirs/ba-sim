@@ -32,9 +32,12 @@ import {
   toTheLauncherStand,
   TWO_A_RENDER,
   type FightPlan,
+  EAST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import { NORTH_WEST_OF_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
 
+const PLANNED_END = 78.0;
 // west of the ranger spawn, headed for at once, so first call healers don't relure onto the 2a (user)
 const RANGER_HOME = tile(16, 45);
 const FIRST_CALL_END = 30.6;
@@ -110,6 +113,9 @@ export default teammateScript({
     a.note("2a holding the trap food");
     yield* a.waitUntilTime(STEP_OFF);
     yield* a.startWalking(STEP_OFF_TILE);
+    // the blue's timing plans every kill up to then
+    yield* a.waitUntilTime(PLANNED_END);
+    yield* shootLeftovers(a, EAST_SIDE_CANNON);
   },
 });
 

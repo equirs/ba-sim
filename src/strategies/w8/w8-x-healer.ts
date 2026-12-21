@@ -174,9 +174,9 @@ function* play(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptSteps {
   const firstCall = yield* stockFirstCall(h, code.takes);
   const twentyFour = yield* feedFirstCall(h, firstCall, code);
   const call = yield* feedSecondCall(h, { firstCall, twentyFour, code, tracker });
-  yield* restockXEight(h, { call, southWest: code.southWestRestock });
+  const restocked = yield* restockXEight(h, { call, southWest: code.southWestRestock });
   const rps = () => rpsOwed(h, twentyFour.first + twentyFour.second);
-  const lastFoods = { restocked: call, thirtySixLast: code.thirtySixLast, toTheCubby: code.southWestRestock, rps };
+  const lastFoods = { restocked, thirtySixLast: code.thirtySixLast, toTheCubby: code.southWestRestock, rps };
   yield* playXEightLastFoods(h, lastFoods);
   yield* killLateHealers(h, { food: guessPoison(h, call) });
 }

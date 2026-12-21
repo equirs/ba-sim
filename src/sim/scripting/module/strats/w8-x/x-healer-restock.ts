@@ -3,6 +3,7 @@ import { chebyshev, tile } from "../../core/tile";
 import { HEALER_DISPENSER } from "../../tiles";
 import { destroyOtherFood } from "../healer/healers";
 import { toTheDispenserAround } from "../healer/one-x-healer";
+import { eachTick } from "../each-tick";
 import { livingHealer } from "../penance/last-seen";
 import { follows } from "../defender/east-relure";
 
@@ -25,11 +26,36 @@ export interface XEightRestock {
   readonly southWest: boolean;
 }
 
+/** What the W8 X healer knows after the restock. */
+export interface XEightRestocked {
+  /** The call taken. */
+  readonly call: PoisonFood;
+  /** When the player reached the dispenser, in wave seconds. */
+  readonly arrived: number;
+  /** The 30s and 36s that followed the player when last seen. */
+  readonly followers: readonly number[];
+}
+
 /**
  * Restocks: destroys other food on the way, takes the call 3 times and stocks up, which leaves a few of each food in case
  * the call changes (user).
  */
-export function* restockXEight(h: HealerApi, { call, southWest }: XEightRestock): ScriptSteps {
+export function* restockXEight(h: HealerApi, restock: XEightRestock): ScriptSteps<XEightRestocked> {
+  const following = new Set<number>();
+  const watch = () => {
+    for (const id of [THIRTY, THIRTY_SIX]) {
+      const healer = livingHealer(h, id);
+      if (healer !== undefined) {
+        following[follows(h, healer) ? "add" : "delete"](id);
+      }
+    }
+  };
+  const arrived = yield* eachTick(watch, takeFoods(h, restock));
+  return { call: restock.call, arrived, followers: [...following] };
+}
+
+// returns when the player reached the dispenser
+function* takeFoods(h: HealerApi, { call, southWest }: XEightRestock): ScriptSteps<number> {
   if (southWest) {
     yield* southWestIfFollowed(h);
   }
@@ -37,10 +63,12 @@ export function* restockXEight(h: HealerApi, { call, southWest }: XEightRestock)
   yield* destroyOtherFood(h);
   // around the cannon once the 30s or 36s could follow, or it misses the reds
   yield* toTheDispenserAround(h, [THIRTY, THIRTY_SIX], Infinity);
+  const arrived = h.time;
   for (let take = 0; take < RESTOCK_TAKES; take++) {
     yield* h.takePoison(call);
   }
   yield* h.stockPoison();
+  return arrived;
 }
 
 // Starts toward (43,40), then on south-west if a 30s or 36s follows, each click a tick before the player reaches the

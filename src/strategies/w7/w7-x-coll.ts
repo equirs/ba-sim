@@ -11,6 +11,8 @@ import {
   shotsAtHealer,
   takeWestEggs,
   xSevenCalledCapeClick,
+  EAST_SIDE_CANNON,
+  fetchEggsForLeftovers,
 } from "ba-sim/strats";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
@@ -51,6 +53,7 @@ export default teammateScript({
     const plan = { ...shotsAtHealer(c, EAST_LAUNCHER, FORTY_TWO), stallClick: () => xSevenCalledCapeClick(c) };
     yield* shootBeforeStall(c, plan, collectorRedShots(reds));
     yield* shootAtTheCannon(c, EAST_LAUNCHER, plan);
+    yield* fetchEggsForLeftovers(c, EAST_SIDE_CANNON);
   },
 });
 

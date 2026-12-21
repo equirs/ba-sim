@@ -1,5 +1,5 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
-import { hideFromHealerSpawn, LURE, midStart, shootDuringStall } from "ba-sim/strats";
+import { hideFromHealerSpawn, LURE, midStart, shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/strats";
 import { EAST_LAUNCHER, EAST_OF_TRAP, EAST_TRAP, NEXT_TO_TRAP, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
 
 const NORTH_OF_LURE = tile(LURE.x, LURE.y + 2);
@@ -43,6 +43,7 @@ export default defenderScript({
     yield* restockTrapFood(d);
     yield* d.walkTo(EAST_CANNON);
     yield* shootDuringStall(d, EAST_LAUNCHER);
+    yield* shootLeftovers(d, EAST_SIDE_CANNON);
   },
 });
 

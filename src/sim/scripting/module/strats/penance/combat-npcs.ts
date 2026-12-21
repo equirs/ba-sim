@@ -21,9 +21,12 @@ export function livingSpawnedFrom(a: PlayerApi, kind: "fighter" | "ranger", time
   return a.game.combatNpcs.find((npc) => npc.kind === kind && !npc.dying && spawnedFrom(npc, time));
 }
 
-/** Returns whether every fighter and ranger left is dying in view, so none is left to fight. */
-export function combatCleared(a: PlayerApi): boolean {
-  return a.game.combatNpcsLeft === a.game.combatNpcs.filter(({ dying }) => dying).length;
+/**
+ * Returns whether every fighter and ranger left is dying in view, so none is left to fight. One alive in view counts even
+ * when the player's own count says they're all dead, since it can miss one.
+ */
+export function combatCleared({ game }: PlayerApi): boolean {
+  return game.combatNpcs.every(({ dying }) => dying) && game.combatNpcsLeft <= game.combatNpcs.length;
 }
 
 /** Returns whether one fighter or ranger is left to kill, with none left to spawn, e.g. for a dark bow finish. */

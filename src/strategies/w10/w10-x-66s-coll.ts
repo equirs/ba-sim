@@ -15,6 +15,8 @@ import {
   stopWhen,
   takeEggs,
   unluredSpawn,
+  WEST_SIDE_CANNON,
+  fetchEggsForLeftovers,
 } from "ba-sim/strats";
 import { AT_CONVERTER, WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
 
@@ -90,6 +92,7 @@ export default teammateScript({
       yield* c.send(c.clicks.openLauncher(WEST_LAUNCHER));
       shooting = shootDuringStall(c, WEST_LAUNCHER);
     }
+    yield* fetchEggsForLeftovers(c, WEST_SIDE_CANNON);
   },
 });
 

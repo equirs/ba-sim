@@ -5,6 +5,8 @@ import {
   lureHealerSpawn,
   shootDuringStall,
   stackInLoop,
+  WEST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import { NORTH_WEST_OF_TRAP, SOUTH_EAST_OF_TRAP, WEST_CANNON, WEST_LAUNCHER, WEST_OF_TRAP } from "ba-sim/tiles";
 
@@ -54,5 +56,6 @@ export default defenderScript({
     yield* d.walkTo(WEST_CANNON);
     yield* d.send(d.clicks.openLauncher(WEST_LAUNCHER));
     yield* shootDuringStall(d, WEST_LAUNCHER);
+    yield* shootLeftovers(d, WEST_SIDE_CANNON);
   },
 });

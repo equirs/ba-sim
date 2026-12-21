@@ -32,13 +32,17 @@ export function strayRunner(p: PlayerApi): RunnerView | undefined {
 function shotWindow(p: PlayerApi, runner: RunnerView): boolean {
   const distance = ({ position }: RunnerView) => launcherDistance(position, EAST_LAUNCHER);
   const nearest = p.game.runners.filter(({ dying }) => !dying).sort((a, b) => distance(a) - distance(b))[0];
-  const healer = p.game.healers.some(
+  const flying = runner.eggHits.reduce((sum, { damage }) => sum + damage, 0);
+  const inRange = chebyshev(runner.position, EAST_LAUNCHER) <= CANNON_RANGE;
+  return nearest?.id === runner.id && inRange && !healerCouldHeal(p, runner) && flying < runner.hitpoints;
+}
+
+/** Returns whether an unlured healer is near enough to retarget the runner and heal it. Lured ones stay lured (user). */
+export function healerCouldHeal(p: PlayerApi, runner: RunnerView): boolean {
+  return p.game.healers.some(
     ({ dying, target, position }) =>
       !dying && target?.kind !== "player" && chebyshev(position, runner.position) <= HEALER_NEAR,
   );
-  const flying = runner.eggHits.reduce((sum, { damage }) => sum + damage, 0);
-  const inRange = chebyshev(runner.position, EAST_LAUNCHER) <= CANNON_RANGE;
-  return nearest?.id === runner.id && inRange && !healer && flying < runner.hitpoints;
 }
 
 // a click sent now lands during the main's stall, which holds the egg count, so shots then cost no eggs
@@ -50,12 +54,12 @@ function stalled(p: PlayerApi): boolean {
  * Keeps the east launcher open and fires reds at the healers during the main's stalls from the cape on, once the last
  * healer is out. A stray runner gets the reds first whenever no healer could heal it, e.g. one hard crashed south
  * (user). With `hopper`, the player first loads the reds it carries for that runner once the cape's stall ends, as the
- * collector does with its last red (user).
+ * collector does with its last red (user). Ends once the reds run out after the cape.
  */
 export function* shootCapesAndStrayRunner(p: PlayerApi, { hopper }: { hopper?: Tile } = {}): ScriptSteps {
   let caped = false;
   let reloaded = hopper === undefined;
-  while (p.game.healersKilled < p.game.healersTotal || p.game.runnersLeft > 0) {
+  while ((p.game.healersKilled < p.game.healersTotal || p.game.runnersLeft > 0) && !capeSpentReds(p, caped)) {
     caped ||= lastHealerOut(p) && stalled(p);
     const shot = nextShot(p, caped, !reloaded);
     if (shot === "reload") {
@@ -69,6 +73,13 @@ export function* shootCapesAndStrayRunner(p: PlayerApi, { hopper }: { hopper?: T
       yield* !p.me.launcherOpen && p.me.idle ? p.send(p.clicks.openLauncher(EAST_LAUNCHER)) : p.wait();
     }
   }
+}
+
+// whether the cape is over with no reds loaded, which leaves the rest to the cleanup, unless the player's last red is for a
+// stray runner
+function capeSpentReds(p: PlayerApi, caped: boolean): boolean {
+  const forStray = p.me.count("red-egg") > 0 && strayRunner(p) !== undefined;
+  return caped && !stalled(p) && p.game.eggsLoaded("red") === 0 && !forStray;
 }
 
 // What the player does next: shoot a stray runner in its window (keeping the last red for the cape), shoot a healer

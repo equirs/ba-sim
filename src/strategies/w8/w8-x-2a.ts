@@ -24,6 +24,8 @@ import {
   shootDuringStall,
   stopWhen,
   switchTo,
+  EAST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 
@@ -69,6 +71,7 @@ export default teammateScript({
     }
     // whatever is left gets chased down, or the wave can't end
     yield* fightCombatNpcs(a, { loadout: () => bowNow(a), done: () => combatCleared(a) });
+    yield* shootLeftovers(a, EAST_SIDE_CANNON);
   },
 });
 

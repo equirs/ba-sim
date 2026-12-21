@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { presetWave } from "../sim/scripting/preset";
+import { play } from "../sim/scripting/sweep";
+import { waveSeconds } from "../sim/wave/schedule";
+import { preset } from "./catalog";
+
+interface Said {
+  readonly text: string;
+  readonly at: number;
+}
+
+// plays a preset's wave, with what the team typed in chat
+function playWave(name: string, wave: number, seed: number) {
+  const said: Said[] = [];
+  const result = play(
+    { ...presetWave(preset(name, wave)), depth: 1, attackersPotted: true, maxTicks: 400, seed },
+    [],
+    (game) => {
+      const now = game.messages.filter(({ tick, from }) => tick === game.ticks && from !== undefined);
+      said.push(...now.map(({ text }) => ({ text: text.toLowerCase(), at: waveSeconds(game.ticks) })));
+    },
+  );
+  return { ...result, said };
+}
+
+describe("leftover penance after the main's cape", () => {
+  it("gets reds called and loaded by the collector for a leftover healer", () => {
+    const { said, waveEndTick } = playWave("X", 8, 64);
+    const reds = said.filter(({ text, at }) => /^\dr$/.test(text) && at > 67.8);
+    expect(reds.length).toBeGreaterThan(0);
+    // 92.4 without the eggs
+    expect(waveSeconds(waveEndTick!)).toBeLessThan(92);
+  });
+
+  it("lets a late runner spawn after the cape once the defender calls it", () => {
+    const { said, spawnTicks, waveEndTick } = playWave("X", 8, 494);
+    expect(said.find(({ text }) => text === "late runner")!.at).toBeLessThan(54.0);
+    // 81.0 and 105.0 with the main holding its spawn back
+    expect(waveSeconds(spawnTicks.at(-1)!)).toBeLessThan(69);
+    expect(waveSeconds(waveEndTick!)).toBeLessThan(90);
+  });
+});

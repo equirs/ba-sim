@@ -25,6 +25,8 @@ import {
   takeArrows,
   waitForEggToTell,
   type FightPlan,
+  EAST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, RUN_UP_WEST_START } from "ba-sim/tiles";
 
@@ -222,5 +224,6 @@ export default teammateScript({
     yield* shootDuringStall(a, EAST_LAUNCHER);
     // anything spawned late still has to die for the wave to end
     yield* fightCombatNpcs(a, { chase: true });
+    yield* shootLeftovers(a, EAST_SIDE_CANNON);
   },
 });

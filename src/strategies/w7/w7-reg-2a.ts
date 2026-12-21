@@ -9,6 +9,8 @@ import {
   shootHealers,
   type RpLures,
   type WestFight,
+  EAST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 
@@ -60,5 +62,6 @@ export default teammateScript({
     });
     yield* a.waitUntilTime(SHOOT_FROM);
     yield* shootHealers(a, EAST_LAUNCHER);
+    yield* shootLeftovers(a, EAST_SIDE_CANNON);
   },
 });

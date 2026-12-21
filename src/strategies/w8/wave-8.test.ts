@@ -81,4 +81,29 @@ describe("W8 X", () => {
     });
     expect(loaded).toBeGreaterThanOrEqual(wanted);
   });
+
+  it("feeds a 30s that walks past the healer player on the way back from the restock", () => {
+    const threeX = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1 };
+    let foods = 0;
+    play({ ...threeX, seed: 1797873477900, attackersPotted: true, maxTicks: waveTick(57.0) }, [], (game) => {
+      foods = game.healers.list.find(({ id }) => id === 5)?.foodsEaten ?? foods;
+    });
+    expect(foods).toBe(4);
+  });
+
+  it("ends on 72.0 when the 30s follows the healer player to the restock", () => {
+    const wave = { ...presetWave(preset("X", 8)), depth: 1, seed: 1797875174575 };
+    const { waveEndTick } = play({ ...wave, attackersPotted: true, maxTicks: waveTick(90.0) }, []);
+    expect(waveEndTick).toBe(waveTick(72.0));
+  });
+
+  it.each([
+    ["w w, s, w", 1163, 67.8],
+    ["w w, w, e with one food fewer for the second call", 1000, 69.6],
+  ])("multikills the runners on %s", (_, seed, lastDeath) => {
+    const threeX = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1, seed };
+    const { allDeadTick, escapes } = play({ ...threeX, attackersPotted: true, maxTicks: waveTick(90.0) }, []);
+    expect(escapes).toBe(0);
+    expect(allDeadTick).toBe(waveTick(lastDeath));
+  });
 });

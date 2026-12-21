@@ -29,6 +29,8 @@ import {
   stopWhen,
   type WestFight,
   xSevenCalledCapeClick,
+  EAST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, NORTH_OF_TRAP } from "ba-sim/tiles";
 
@@ -164,5 +166,6 @@ export default teammateScript({
     yield* shootAtTheCannon(a, EAST_LAUNCHER, { ...plan, ...called, healerShots: called.healerShots - shot });
     // a fighter or ranger the cleanup missed, which the wave can't end with
     yield* fightCombatNpcs(a, { loadout: (npc) => bowFor(a, npc), done: () => combatCleared(a) });
+    yield* shootLeftovers(a, EAST_SIDE_CANNON);
   },
 });

@@ -18,6 +18,8 @@ import {
   stackHardCrashes,
   wentWestTwice,
   type EastRelure,
+  EAST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, EAST_LOGS, NORTH_OF_TRAP, WEST_OF_HAMMER } from "ba-sim/tiles";
 
@@ -111,6 +113,7 @@ export default defenderScript({
     yield* relure(d);
     yield* d.waitUntilTime(FIRE_FROM);
     yield* shootHealers(d, EAST_LAUNCHER);
+    yield* shootLeftovers(d, EAST_SIDE_CANNON);
   },
 });
 

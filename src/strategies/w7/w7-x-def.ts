@@ -9,6 +9,8 @@ import {
   spareBadFood,
   stopWhen,
   xSevenCalledCapeClick,
+  EAST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, EAST_TRAP, NORTH_OF_TRAP } from "ba-sim/tiles";
 
@@ -84,6 +86,7 @@ export default defenderScript({
     };
     yield* stopWhen(stranded, shootAtTheCannon(d, EAST_LAUNCHER, plan));
     yield* killLeftoverRunners(d);
+    yield* shootLeftovers(d, EAST_SIDE_CANNON);
   },
 });
 

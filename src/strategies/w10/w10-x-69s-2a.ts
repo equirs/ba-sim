@@ -8,6 +8,8 @@ import {
   shootDuringStall,
   tagSpawnFirst,
   TEN_RUN_UP,
+  WEST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import { WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 
@@ -46,6 +48,7 @@ export default teammateScript({
     yield* shootDuringStall(a, WEST_LAUNCHER);
     // anything spawned late still has to die for the wave to end
     yield* fightCombatNpcs(a, { chase: true, offLimits: inSpawnSight, done: () => combatCleared(a) });
+    yield* shootLeftovers(a, WEST_SIDE_CANNON);
   },
 });
 

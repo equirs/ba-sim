@@ -19,9 +19,12 @@ import {
   TWO_A_RENDER,
   type CalledEgg,
   type PoisonTracker,
+  EAST_SIDE_CANNON,
+  fetchEggsForLeftovers,
 } from "ba-sim/strats";
 import { EAST_HOPPER, EAST_LAUNCHER } from "ba-sim/tiles";
 
+const PLANNED_END = 78.0;
 // east of the trap, in sight of the 6s, 18s and 24s spawns to lure them (user)
 const LURE_TILE = tile(47, 34);
 // south of the trap, out of sight of the 12s and 30s spawns (recording)
@@ -62,6 +65,9 @@ export default teammateScript({
     );
     // the chat calls outlast the clicks, e.g. the zombie check after the shot
     yield* eachTick(chat.check, c.waitUntil(chat.settled, Infinity));
+    // the blue's timing plans every kill up to then
+    yield* c.waitUntilTime(PLANNED_END);
+    yield* fetchEggsForLeftovers(c, EAST_SIDE_CANNON);
   },
 });
 

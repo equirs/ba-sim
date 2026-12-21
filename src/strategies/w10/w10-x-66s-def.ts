@@ -7,6 +7,8 @@ import {
   PERFECT_STOCK_CLICK,
   shootDuringStall,
   shootOnTimes,
+  WEST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import {
   EAST_TRAP,
@@ -86,6 +88,7 @@ export default defenderScript({
     yield* late ? shootDuringStall(d, WEST_LAUNCHER) : shootOnTimes(d, WEST_LAUNCHER, SHOTS);
     // a runner that left the stack still has to die
     yield* killLeftoverRunners(d, { logs: TEN_LOGS, trapFood: WEST_OF_TRAP });
+    yield* shootLeftovers(d, WEST_SIDE_CANNON);
   },
 });
 

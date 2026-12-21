@@ -9,6 +9,8 @@ import {
   shootCapesAndStrayRunner,
   toTheLauncherStand,
   type WestStart,
+  EAST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 
 const FIGHT: WestStart = {
@@ -52,5 +54,6 @@ export default teammateScript({
     yield* toTheLauncherStand(a);
     yield* holdTheStand(a, HOLD_STAND_UNTIL);
     yield* shootCapesAndStrayRunner(a);
+    yield* shootLeftovers(a, EAST_SIDE_CANNON);
   },
 });

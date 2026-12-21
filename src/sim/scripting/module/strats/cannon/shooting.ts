@@ -244,16 +244,22 @@ export function* shootAtTheCannon(p: PlayerApi, launcher: Tile, plan: CannonPlan
 }
 
 /**
- * Fires reds at the nearest healer whenever the cannon holds one and a healer lives, until the wave's healers are dead.
- * The last red waits for the scroller's first stall (see {@link keepsLastEgg}).
+ * Fires reds at the nearest healer whenever the cannon holds one and a healer lives, until the wave's healers are dead
+ * or the reds run out after the scroller's first stall, which the last red waits for (see {@link keepsLastEgg}).
  */
 export function* shootHealers(p: PlayerApi, launcher: Tile): ScriptSteps {
   const living = () => p.game.healers.some(({ dying }) => !dying);
   const sawStall = stallSeen(p);
-  while (p.game.healersKilled < p.game.healersTotal) {
+  while (p.game.healersKilled < p.game.healersTotal && !redsSpent(p, sawStall())) {
     const free = sawStall() || !keepsLastEgg(p, "red");
     yield* living() && p.game.eggsLoaded("red") > 0 && free ? p.shoot(launcher, "red", "healer") : p.wait();
   }
+}
+
+// whether the reds loaded and carried are gone, with the scroller's stall seen and over
+function redsSpent(p: PlayerApi, sawStall: boolean): boolean {
+  const stalled = (p.game.stallEndsOn ?? 0) > p.game.tick;
+  return sawStall && !stalled && p.game.eggsLoaded("red") === 0 && p.me.count("red-egg") === 0;
 }
 
 // returns whether a click has landed in the scroller's stall since the call
@@ -264,11 +270,12 @@ function stallSeen(p: PlayerApi): () => boolean {
 
 /**
  * Fires reds like {@link shootHealers}, and loads the reds still carried once the hopper runs empty, e.g. a 6th red that
- * didn't fit. The scroller's stall keeps the hopper's reds from running out, so a reload comes after their stall.
+ * didn't fit. The scroller's stall keeps the hopper's reds from running out, so a reload comes after their stall. Ends
+ * once those run out too.
  */
 export function* shootAndReload(c: PlayerApi, launcher: Tile, hopper: Tile): ScriptSteps {
   const sawStall = stallSeen(c);
-  while (c.game.healersKilled < c.game.healersTotal) {
+  while (c.game.healersKilled < c.game.healersTotal && !redsSpent(c, sawStall())) {
     const free = sawStall() || !keepsLastEgg(c, "red");
     if (c.game.eggsLoaded("red") === 0 && c.me.count("red-egg") > 0) {
       const reds = c.me.count("red-egg");

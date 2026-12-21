@@ -19,6 +19,8 @@ import {
   stopWhen,
   strandedRunners,
   type EastRelure,
+  EAST_SIDE_CANNON,
+  shootLeftovers,
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL } from "ba-sim/tiles";
 
@@ -97,6 +99,7 @@ export default defenderScript({
       yield* killLeftoverRunners(d);
       yield* shootHealers(d, EAST_LAUNCHER);
     }
+    yield* shootLeftovers(d, EAST_SIDE_CANNON);
   },
 });
 

@@ -8,6 +8,8 @@ import {
   shootAndReload,
   shootRpsEarly,
   takeWestEggs,
+  EAST_SIDE_CANNON,
+  fetchEggsForLeftovers,
 } from "ba-sim/strats";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
@@ -45,6 +47,7 @@ export default teammateScript({
     });
     yield* c.waitUntilTime(SHOOT_FROM);
     yield* shootAndReload(c, EAST_LAUNCHER, EAST_HOPPER);
+    yield* fetchEggsForLeftovers(c, EAST_SIDE_CANNON);
   },
 });
 

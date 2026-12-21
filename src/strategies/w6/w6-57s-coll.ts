@@ -8,6 +8,8 @@ import {
   pickupLandsOn,
   shootDuringStall,
   waitForHealerOut,
+  EAST_SIDE_CANNON,
+  fetchEggsForLeftovers,
 } from "ba-sim/strats";
 import { EAST_HOPPER, EAST_LAUNCHER, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
 
@@ -100,5 +102,6 @@ export default teammateScript({
     yield* c.send(c.clicks.openLauncher(EAST_LAUNCHER));
     yield* shootSpareEggs(c);
     yield* shootDuringStall(c, EAST_LAUNCHER);
+    yield* fetchEggsForLeftovers(c, EAST_SIDE_CANNON);
   },
 });
