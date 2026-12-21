@@ -69,6 +69,63 @@ describe("healer spawns", () => {
     expect(spawns.out).toBe(3);
   });
 
+  it("takes back a spawn counted on the check a teammate calls missed", () => {
+    const spawns = new HealerSpawns(COUNTS, { reserves: [12, 18], end: 30 });
+    const game = stubGame();
+    // the 2nd healer misses 12.0, so the reserve counted at 18.0 is within the plan
+    const check = (tick: number, sawSpawn: boolean, at: Player) => {
+      game.ticks = tick;
+      game.schedule.lastSpawnCheck = tick;
+      spawns.observe(game as unknown as Game, at, { sawSpawn, dead: 1, alive: 0 });
+    };
+    check(10, true, healer);
+    check(20, false, healer);
+    check(30, false, viewer);
+    expect(spawns.out).toBe(2);
+    game.messages.push({ tick: 31, text: "no 18", to: null, from: healer, channel: "friends" });
+    spawns.observe(at(game, 31), viewer, { sawSpawn: false, dead: 1, alive: 0 });
+    expect(spawns.out).toBe(1);
+  });
+
+  it("keeps the healer player's own count through a teammate's no-spawn call", () => {
+    const spawns = new HealerSpawns(COUNTS, PLAN, true);
+    const game = played(spawns, 1);
+    const out = spawns.out;
+    game.messages.push({ tick: 31, text: "no 18", to: null, from: healer, channel: "friends" });
+    spawns.observe(at(game, 31), viewer, { sawSpawn: false, dead: 0, alive: 1 });
+    expect(out).toBe(3);
+    expect(spawns.out).toBe(out);
+  });
+
+  it("lists the reserves whose checks passed without a spawn in view", () => {
+    const missedOf = (at: Player, sawReserve: boolean) => {
+      const spawns = new HealerSpawns(COUNTS, PLAN);
+      const game = stubGame();
+      for (const tick of [10, 20, 30, 40]) {
+        game.ticks = tick;
+        game.schedule.lastSpawnCheck = tick;
+        const sawSpawn = tick < 30 || (tick === 30 && sawReserve);
+        spawns.observe(game as unknown as Game, at, { sawSpawn, dead: 0, alive: 2 });
+      }
+      return spawns.missedReserves;
+    };
+    expect(missedOf(healer, false)).toEqual([18]);
+    expect(missedOf(healer, true)).toEqual([]);
+    expect(missedOf(viewer, false)).toEqual([]);
+  });
+
+  it("lists no missed reserve that may have spawned early out of view", () => {
+    const spawns = new HealerSpawns(COUNTS, { reserves: [24], end: 30 });
+    const game = stubGame();
+    for (const tick of [10, 20, 30, 40]) {
+      game.ticks = tick;
+      game.schedule.lastSpawnCheck = tick;
+      const sight = { sawSpawn: tick < 30, dead: 0, alive: 2 };
+      spawns.observe(game as unknown as Game, tick === 30 ? viewer : healer, sight);
+    }
+    expect(spawns.missedReserves).toEqual([]);
+  });
+
   it("counts a spawn a teammate calls for a check that ran", () => {
     const spawns = new HealerSpawns(COUNTS, null);
     const game = stubGame();

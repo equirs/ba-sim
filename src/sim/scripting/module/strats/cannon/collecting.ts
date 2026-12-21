@@ -118,6 +118,11 @@ export function* takeEggs(
 // eggs west of this stay out of the healers' sight
 const WEST_EGGS_EDGE = 23;
 
+/** Returns whether the tile is far enough west to be out of the healers' sight, for egg searches. */
+export function westOfHealerSight(spot: Tile): boolean {
+  return spot.x <= WEST_EGGS_EDGE;
+}
+
 /** A collector's first call by the rangers: where it waits, the eggs it takes, and when it leaves. */
 export interface WestEggs {
   /** Where the collector waits for eggs, out of the healers' sight. */
@@ -135,7 +140,7 @@ export function* takeWestEggs(c: PlayerApi, { wait, reds, others, done }: WestEg
     yield* c.send(c.clicks.walk(wait));
   }
   const wanted = (yield* hearEgg(c)) === "red-egg" ? reds : others;
-  yield* takeEggs(c, wanted, done, (spot) => spot.x <= WEST_EGGS_EDGE);
+  yield* takeEggs(c, wanted, done, westOfHealerSight);
   yield* c.send(c.clicks.emptyBag());
 }
 

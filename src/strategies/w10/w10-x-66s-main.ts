@@ -5,6 +5,7 @@ import {
   darkBowWhileWaiting,
   fightWestThenDarkBow,
   guaranteedInterface,
+  heardChat,
   holdWaveEndCheck,
   inSpawnSightBefore,
   lastTypedTime,
@@ -78,7 +79,7 @@ export default teammateScript({
     // leftovers in reach of the lure tile take a dark bow shot while the main waits (user)
     yield* darkBowWhileWaiting(m, () => m.time >= 36.6);
     if (m.game.healersOut < THIRTY_SIX) {
-      m.chat(NO_THIRTY_SIX);
+      callMissing(m, NO_THIRTY_SIX);
       yield* lateEnding(m);
       return;
     }
@@ -93,7 +94,7 @@ export default teammateScript({
     yield* m.waitUntilTime(FORTY_TWO_OUT);
     const noFortyTwo = m.game.healersOut < FORTY_TWO;
     if (noFortyTwo) {
-      m.chat(NO_FORTY_TWO);
+      callMissing(m, NO_FORTY_TWO);
     }
     yield* m.walkTo(RAMP);
     yield* m.waitUntil(() => pocketed(m) || m.time >= POCKETED_BY - TICK / 2);
@@ -111,6 +112,13 @@ export default teammateScript({
     yield* holdWaveEndCheck(m);
   },
 });
+
+// the main wasn't watching the spawn before the 36s, so the call isn't always made for them
+function callMissing(m: PlayerApi, call: string): void {
+  if (!heardChat(m, call)) {
+    m.chat(call);
+  }
+}
 
 function thirtySixNear(m: PlayerApi): boolean {
   const healer = m.game.healer(THIRTY_SIX);

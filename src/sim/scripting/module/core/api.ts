@@ -215,8 +215,7 @@ export interface GameView {
    * How many healers have spawned so far, dead ones included, as the player knows it. A spawn shows when the healer spawn
    * is in view. Otherwise one comes at each spawn check while fewer than the cap are alive as far as the player knows,
    * or when the healer code's header has a reserve due (e.g. "(36 42)"), unless every healer that could live is in view.
-   * A teammate's "no 42" says the reserve planned then isn't out (a healer player who keeps calling types it when they
-   * can tell), and healers in view fill in spawns missed.
+   * A teammate's "no 42" says the reserve planned then isn't out, and healers in view fill in spawns missed.
    */
   readonly healersOut: number;
   /** How many runners are still to spawn, escaped ones included. */
@@ -645,7 +644,9 @@ export interface PlayerApi {
    * Tells the partner each call with the role's horn from now on, even after the script ends. Partners otherwise hear
    * nothing, as with a player who never calls. A healer who alched the horn types the call's first letter in friends
    * chat instead (e.g. "t" for tofu, which shows as "T"). Other roles than attackers also type "fe" or "re" once for each
-   * fighter or ranger that targets them in view while no attacker is in render distance.
+   * fighter or ranger that targets them in view while no attacker is in render distance. The first teammate of the healer
+   * to see a reserve of the healer code miss its spawn types it, e.g. "no 42". A defender types "raa" for each runner that
+   * goes far enough south to escape.
    *
    * Calls go out when the role's players make them. The first comes after stocking (healers, and defenders on waves
    * 1-3), after taking arrows (attackers) or right after the first click (collectors). From wave 4 a defender calls

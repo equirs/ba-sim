@@ -29,8 +29,8 @@ export function sixtySixReservesBehind(p: PlayerApi): boolean {
 
 /**
  * Returns the next spawn of a reserve that missed the team's lures: after the healer's "54sp", or a 60s after the
- * main's "no 42", which leaves the defender keeping the 48s off by the launcher (user). The main lures every late
- * reserve after its "no 36".
+ * "no 42" call, which leaves the defender keeping the 48s off by the launcher (user). The main lures every late
+ * reserve after a "no 36".
  *
  * @example
  * ```ts
@@ -42,11 +42,11 @@ export function sixtySixReservesBehind(p: PlayerApi): boolean {
  */
 export function unluredSpawn(p: PlayerApi): number | undefined {
   const { healersOut, healersTotal } = p.game;
-  if (healersOut === healersTotal || heardChat(p, "no 36", { role: "attacker" })) {
+  if (healersOut === healersTotal || heardChat(p, "no 36")) {
     return undefined;
   }
   const next = (Math.floor(p.time / SPAWN_EVERY + TICK / SPAWN_EVERY / 2) + 1) * SPAWN_EVERY;
-  if (heardChat(p, "no 42", { role: "attacker" })) {
+  if (heardChat(p, "no 42")) {
     return next >= 60 ? next : undefined;
   }
   return heardChat(p, "54sp", { role: "healer" }) ? next : undefined;

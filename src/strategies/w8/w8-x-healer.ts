@@ -19,6 +19,7 @@ import {
   guessPoison,
   feedUpTo,
   feedWithOneClick,
+  foodsEaten,
   foodsOwed,
   foodsSparingOne,
   healerNear,
@@ -61,6 +62,8 @@ const THIRTY_WAIT = tile(43, 44);
 const FIRST_CALL_ENDS = 29.4;
 // the 24s picks its first target by then
 const FIRST_PICK_BY = 25.2;
+// a 24s following no one by then gets fed where it is, rather than waited for
+const STAYS_AWAY_FROM = 25.8;
 // how far the player goes for a first call healer's last foods
 const CATCH_UP_REACH = 8;
 // The 18s's rp and the 24s's second call foods: 2 after a 1 food first call, else 1 at 39, or 2 at 33 with the 24s
@@ -204,7 +207,12 @@ function* feedFirstCall(h: HealerApi, firstCall: PoisonFood, code: Code): Script
   }
   const firstCallFoods = { deadline: FIRST_CALL_ENDS, reach: CATCH_UP_REACH, direct: true } as const;
   if (code.meetsTwentyFour) {
-    yield* feedFromTile(h, TWENTY_FOUR, twentyFour.beforeSixRp, { at: SPAWN_MEET, deadline: FIRST_CALL_ENDS });
+    yield* feedFromTile(h, TWENTY_FOUR, twentyFour.beforeSixRp, {
+      at: SPAWN_MEET,
+      deadline: () => (staysAway(h, TWENTY_FOUR) ? 0 : FIRST_CALL_ENDS),
+    });
+    // one that isn't coming still gets poisoned, before the 6s's rp back on the tile (user)
+    yield* feedNear(h, TWENTY_FOUR, foodsOwed(h, TWENTY_FOUR, 1), firstCallFoods);
   } else {
     yield* feedOnceOut(h, TWENTY_FOUR, 1, { deadline: lastFreshSpawnClick(24.0), direct: true });
     yield* feedNear(h, TWENTY_FOUR, foodsOwed(h, TWENTY_FOUR, twentyFour.beforeSixRp), firstCallFoods);
@@ -223,6 +231,13 @@ function* feedFirstCall(h: HealerApi, firstCall: PoisonFood, code: Code): Script
     yield* feedOnceOut(h, THIRTY, 1, { deadline: lastFreshSpawnClick(30.0), direct: true });
   }
   return twentyFour;
+}
+
+// whether the unfed healer follows neither the healer player nor the defender by the time they'd meet it
+function staysAway(h: HealerApi, id: number): boolean {
+  const healer = livingHealer(h, id);
+  const coming = healer !== undefined && (luredOntoRole(h, healer, "defender") || luredOntoRole(h, healer, "healer"));
+  return !coming && foodsEaten(h, id) === 0 && h.time >= STAYS_AWAY_FROM - TICK / 2;
 }
 
 // Walks to (45,41) to meet the 24s, and returns whether its first target is the defender

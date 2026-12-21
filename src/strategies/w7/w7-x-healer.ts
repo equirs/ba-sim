@@ -41,6 +41,8 @@ import {
   planXSevenReserves,
   X_SEVEN_CODE_SPAWNS,
   X_SEVEN_LATEST_SPAWN,
+  xSevenLastSpawn,
+  type FoodTicks,
   type XSevenReservePlan,
   type CodePlay,
   type XSevenCode,
@@ -196,6 +198,21 @@ function callIfLate(h: HealerApi, play: XPlay): void {
 }
 
 /**
+ * Returns a check to run each tick that types the last spawn again, e.g. "66sp", once the player's own foods can't bring
+ * it by the time called, so the main doesn't cape before it (user).
+ */
+function laterSpawnCaller(h: HealerApi, play: XPlay, fed: FoodTicks, called: number): () => void {
+  let last = called;
+  return () => {
+    const spawn = xSevenLastSpawn(h, fed, (id) => play.foods.get(id) ?? 0);
+    if (spawn > last + TICK / 2) {
+      last = spawn;
+      h.chat(`${typedTime(waveTick(last))}sp`);
+    }
+  };
+}
+
+/**
  * Plays the rescues and the 24s's rp, then the reserves' steps. With a 42 spawn, a player in its sight or headed into it
  * hides in time, then goes on with the rp before the 42s (user).
  */
@@ -262,7 +279,7 @@ function* playFirstCall(h: HealerApi, play: XPlay): ScriptSteps {
 function* playWave(h: HealerApi, play: XPlay): ScriptSteps {
   const firstCall = yield* h.hearCall();
   let rpOnTime = false;
-  // the first call's foods, each landing on the tick the count goes up
+  // the player's foods, each landing on the tick the count goes up
   const fed = new Map<number, number[]>();
   const watchFoods = () =>
     h.game.healers.forEach(({ id, foodsEaten }) => {
@@ -295,7 +312,10 @@ function* playWave(h: HealerApi, play: XPlay): ScriptSteps {
   h.chat(last > X_SEVEN_CODE_SPAWNS.at(-1)! ? `${typedTime(waveTick(last))}sp` : xSevenEndCall(play.code.end));
   yield* restock(h, () => last >= X_SEVEN_LATEST_SPAWN - TICK / 2 || inNarnia(h, TWENTY_FOUR), play.code.end);
   let judged = false;
+  const callLaterSpawn = laterSpawnCaller(h, play, fed, last);
   const judge = () => {
+    watchFoods();
+    callLaterSpawn();
     if (!judged && h.time >= play.code.end - LATE_CALL_BEFORE_END - TICK / 2) {
       judged = true;
       callIfLate(h, play);

@@ -73,8 +73,8 @@ export class HealerSightings {
     return this.#spawns.toSpawn;
   }
 
-  get lateReserves(): readonly number[] {
-    return this.#spawns.lateReserves;
+  get missedReserves(): readonly number[] {
+    return this.#spawns.missedReserves;
   }
 
   /** Takes in what the player sees this tick. The game calls it once a tick, before the scripts read. */

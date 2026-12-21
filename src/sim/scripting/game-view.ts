@@ -33,7 +33,7 @@ export interface TeamMember {
 }
 
 /** Returns the healer code's reserves, in seconds, the view's player knows are late. Scripts can't reach it. */
-export let lateReservesOf: (view: GameView) => readonly number[];
+export let missedReservesOf: (view: GameView) => readonly number[];
 
 export class GameView implements BaSim.GameView {
   // # fields, unlike TypeScript's private ones, are out of a script's reach at runtime
@@ -237,7 +237,7 @@ export class GameView implements BaSim.GameView {
   }
 
   static {
-    lateReservesOf = (view) => view.#sightings?.healerCounts.lateReserves ?? [];
+    missedReservesOf = (view) => view.#sightings?.healerCounts.missedReserves ?? [];
   }
 
   get healersOut(): number {

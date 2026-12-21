@@ -29,8 +29,9 @@ export interface HealerSight {
  * reserve due. Kills are the ones seen, at least as many as the spawns needed, and all of them once the end the healer
  * last called, or the plan's, has come (user). Sightings fill in spawns missed, as does a teammate's call of a check a
  * healer came out on (e.g. "60sp"), and the "All of the Penance Healers have been killed!" message settles both. A
- * teammate's "no 66" takes back a counted spawn only if the player hasn't seen that healer. The healer player, who watches the healers, can tell which healers out of
- * view still live from their poison, doesn't take the end as every death, and calls the plan's reserves that are late.
+ * teammate's "no 66" takes back a counted spawn only if the player hasn't seen that healer. The healer player can tell
+ * which healers out of view still live from their poison, so they expect spawns only from that, not from the plan or a
+ * teammate's "no 66", and don't take the end as every death.
  */
 export class HealerSpawns {
   readonly #counts: HealerCounts;
@@ -38,6 +39,9 @@ export class HealerSpawns {
   readonly #spawnedOn = new Map<number, number>();
   #lastCheck: number | null = null;
   #allKilled = false;
+  readonly #missed: number[] = [];
+  // the last check out of view that the player didn't count a spawn on, though one may have come early
+  #unwatched = -1;
   #messagesRead = 0;
   #calledEnd: number | null = null;
   #killed = 0;
@@ -59,6 +63,10 @@ export class HealerSpawns {
       const seen = inRenderDistance(viewer.position, game.layout.healerSpawn);
       if (seen ? sight.sawSpawn : this.#expectsSpawn(check, sight)) {
         this.#spawn(check);
+      } else if (!seen) {
+        this.#unwatched = check;
+      } else if (this.#unwatched <= (this.#spawnedOn.get(this.out) ?? 0)) {
+        this.#missed.push(...this.#reservesDue(check));
       }
     }
     this.#lastCheck = check;
@@ -91,20 +99,32 @@ export class HealerSpawns {
     return this.#spawnedOn.get(id);
   }
 
-  // a planned reserve needs a death the player could have missed, so not with every healer that could live in view
-  /** Returns the plan's reserves, in seconds, whose spawn checks have passed without them. */
-  get lateReserves(): readonly number[] {
-    const checked = (this.#lastCheck ?? -1) * TICK + TICK / 2;
+  /**
+   * Returns the plan's reserves, in seconds, whose spawn checks the player saw pass without a spawn, if they also watched
+   * the checks since the last spawn.
+   */
+  get missedReserves(): readonly number[] {
+    return this.#missed;
+  }
+
+  // the plan's reserves due since the last check that aren't out, usually one at most
+  #reservesDue(check: number): number[] {
     const reserves = this.#plan?.reserves ?? [];
-    return reserves.filter((time, i) => time <= checked && this.out < this.#counts.cap + i + 1);
+    return reserves.filter(
+      (time, i) =>
+        waveTick(time) <= check && waveTick(time) > (this.#lastCheck ?? 0) && this.out < this.#counts.cap + i + 1,
+    );
   }
 
   #expectsSpawn(check: number, { dead, alive }: HealerSight): boolean {
+    // the healer player knows of deaths out of view from the poison, e.g. while at the dispenser
+    if (this.#watcher) {
+      return Math.min(alive, this.out - dead) < this.#counts.cap;
+    }
+    // a planned reserve needs a death the player could have missed, so not with every healer that could live in view
     const reserve = this.#plan?.reserves[this.out - this.#counts.cap];
     const due = reserve !== undefined && check * TICK >= reserve - TICK / 2 && this.out - dead > alive;
-    // the healer player knows of deaths out of view from the poison, e.g. while at the dispenser
-    const living = this.#watcher ? Math.min(alive, this.out - dead) : this.out - dead;
-    return living < this.#counts.cap || due;
+    return this.out - dead < this.#counts.cap || due;
   }
 
   #knownKills(tick: number, { dead, alive }: HealerSight): number {
@@ -134,7 +154,7 @@ export class HealerSpawns {
       return;
     }
     const missing = NO_SPAWN.exec(text);
-    if (missing !== null) {
+    if (missing !== null && !this.#watcher) {
       this.#unspawn(Number(missing[1]));
     }
     const spawned = SPAWNED.exec(text);
@@ -143,11 +163,12 @@ export class HealerSpawns {
     }
   }
 
-  // takes back spawns counted past the plan's reserve at the time, in seconds, which isn't out yet, but none of a
+  // takes back spawns counted on the check at the time, in seconds, or past the plan's reserve then, but none of a
   // healer the player saw
   #unspawn(time: number): void {
     const index = this.#plan?.reserves.indexOf(time) ?? -1;
-    for (let id = this.out; index >= 0 && id > this.#counts.cap + index && !this.#seen.has(id); id--) {
+    const early = (id: number) => id > this.#counts.cap + index || this.#spawnedOn.get(id) === waveTick(time);
+    for (let id = this.out; index >= 0 && early(id) && !this.#seen.has(id); id--) {
       this.#spawnedOn.delete(id);
     }
   }

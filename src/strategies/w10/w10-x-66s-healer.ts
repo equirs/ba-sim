@@ -1,4 +1,4 @@
-import { healerScript, sameTile, TICK, tile, type HealerApi, type ScriptSteps } from "ba-sim";
+import { healerScript, sameTile, TICK, tile, waveTick, type HealerApi, type ScriptSteps } from "ba-sim";
 import {
   deathTick,
   destroyOtherFood,
@@ -11,7 +11,6 @@ import {
   outlivesPoison,
   poisonEstimate,
   restockCalledFood,
-  heardChat,
   SIXTY_NINE_SPAM,
   spamTenReserves,
   stockFirstCall,
@@ -56,6 +55,7 @@ const FULL_INVENTORY = 27;
 // a 6th take's foods rarely get used with the reserves on time, so the tick goes to the spam (user)
 const RESTOCK_TAKES = 5;
 const FORTY_TWO_OUT = 42.6;
+const FORTY_TWO_SPAWN = 42.0;
 const TWELVE_DIES_BY = 42.0;
 const SPAM: TenSpam = {
   first: THIRTY_SIX,
@@ -72,7 +72,7 @@ const SPAM: TenSpam = {
   // beside the 48s and the 42s (user)
   meetLastOn: tile(24, 33),
 };
-// on the main's "no 42", the 36s keeps its 9 and the 48s and 54s get X 69s's foods (user)
+// with no 42s, the 36s keeps its 9 and the 48s and 54s get X 69s's foods (user)
 const NO_FORTY_TWO_SPAM: TenSpam = {
   ...SIXTY_NINE_SPAM,
   codeFoods: { [THIRTY_SIX]: 9, [FORTY_TWO]: 8, [FORTY_EIGHT]: 10 },
@@ -146,12 +146,14 @@ function reserveLate(h: HealerApi): boolean {
   return seen !== undefined && outlivesPoison(seen.healer, seen.seenOn, twelveDiesBy);
 }
 
-// the spam for the main's calls: with no 36s the team plays X 69s, with no 42s only the last two go like it (user)
+// the spam for the reserves out, which the player knows from their own foods: with no 36s the team plays X 69s, with no 42s only the last two go like it (user)
 function spamPlan(h: HealerApi): TenSpam {
-  if (heardChat(h, "no 36", { role: "attacker" })) {
+  const first = h.game.healer(THIRTY_SIX) ?? h.game.lastSeenHealer(THIRTY_SIX)?.healer;
+  const noThirtySix = h.game.healersOut < THIRTY_SIX || (first?.spawnedOn ?? 0) >= waveTick(FORTY_TWO_SPAWN);
+  if (noThirtySix) {
     return SIXTY_NINE_SPAM;
   }
-  return heardChat(h, "no 42", { role: "attacker" }) ? NO_FORTY_TWO_SPAM : SPAM;
+  return h.game.healersOut < FORTY_TWO ? NO_FORTY_TWO_SPAM : SPAM;
 }
 
 // whether the 12s walks off after spraying the player

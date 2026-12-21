@@ -13,6 +13,9 @@ const PRAYER_SPAM_TICKS = 3;
 // A dying fighter or ranger counts dead within this: its death animation starts once it has stood still 3 ticks, and it
 // counts 2 ticks in (logs, 2026-11-08)
 const DYING_TICKS = 5;
+const ESCAPE_CALL = "raa";
+// a runner called this long before the hold has spawned again by then
+const RESPAWNED_TICKS = 67;
 
 /** Returns the last time in seconds the role typed in friends chat as {@link typedTime} writes it, e.g. "78", or null. */
 export function lastTypedTime(p: PlayerApi, role: Role): number | null {
@@ -161,7 +164,8 @@ function eggDeathTick({ eggHits, hitpoints, ticksStandingStill }: RunnerView, no
  * the freeze's last ticks when the wave won't end on that check. With a healer alive out of view and no teammate calling
  * the last death's tick as `calledEnd`, it holds for the penance in view only, which the last of them breaks, and lets
  * the checks run once none are left in view (user). Runners out of view don't hold it, as a teammate calls one that
- * dies last (user).
+ * dies last (user). It stops holding once the defender calls "raa" for a runner that escapes, which only spawns again on
+ * a check (user).
  */
 export function* holdWaveEndCheck(
   m: PlayerApi,
@@ -170,7 +174,9 @@ export function* holdWaveEndCheck(
 ): ScriptSteps {
   let seen = new Map<number, number>();
   const combatLeft = () => m.game.combatNpcsToSpawn > 0 || m.game.combatNpcs.length > 0;
-  const runnersLeft = () => m.game.runners.some(unkilled);
+  const start = m.game.tick;
+  const escaped = () => escapeCalledSince(m, start - RESPAWNED_TICKS);
+  const runnersLeft = () => m.game.runners.some(unkilled) || (escaped() && m.game.runnersLeft > 0);
   while (m.game.healersKilled < m.game.healersTotal || runnersLeft() || combatLeft()) {
     const drops = new Map(m.game.healers.map(({ id, hitpoints }) => [id, (seen.get(id) ?? hitpoints) - hitpoints]));
     seen = new Map(m.game.healers.map(({ id, hitpoints }) => [id, hitpoints]));
@@ -181,7 +187,7 @@ export function* holdWaveEndCheck(
       runnersDieWithin(m, ticks) &&
       healersDieWithin(m, ticks, trends);
     const known = (ticks: number) => deathsKnown(m, calledEnd(), ticks);
-    yield* holdTick(m, { dieWithin, known, drops, runnersDieWithin, blind: blind && !penanceInView(m) });
+    yield* holdTick(m, { dieWithin, known, drops, runnersDieWithin, blind: escaped() || (blind && !penanceInView(m)) });
   }
   yield* releaseIntoLobby(m);
 }
@@ -207,8 +213,16 @@ interface HoldState {
   readonly known: (ticks: number) => boolean;
   readonly drops: ReadonlyMap<number, number>;
   readonly runnersDieWithin: (m: PlayerApi, ticks: number) => boolean;
-  /** Whether a healer is alive out of view with no called end, and none of the penance left are in view. */
+  /**
+   * Whether a runner escaped, or a healer is alive out of view with no called end and none of the penance left are in
+   * view.
+   */
   readonly blind: boolean;
+}
+
+function escapeCalledSince(m: PlayerApi, tick: number): boolean {
+  const called = lastChat(m, ESCAPE_CALL, { role: "defender" });
+  return called !== undefined && called.tick >= tick;
 }
 
 // One tick of the hold. A main can't time a blind force, which risks as much anti as it saves (user).

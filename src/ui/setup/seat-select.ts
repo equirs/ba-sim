@@ -48,6 +48,7 @@ export class SeatSelect {
     event.stopPropagation();
     const count = this.select.options.length;
     this.select.selectedIndex = (this.select.selectedIndex + step + count) % count;
-    this.select.dispatchEvent(new Event("change"));
+    // settings save from a listener further up the page
+    this.select.dispatchEvent(new Event("change", { bubbles: true }));
   }
 }

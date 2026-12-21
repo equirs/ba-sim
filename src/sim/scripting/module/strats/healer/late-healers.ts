@@ -1,12 +1,14 @@
-import type { HealerApi, HealerView, ScriptSteps } from "../../core/api";
+import type { HealerApi, HealerView, ScriptSteps, SeenHealer, Tile } from "../../core/api";
 import { HEALER_DISPENSER } from "../../tiles";
 import { feedUpTo, type FeedOptions } from "./healers";
-import { deathTick, poisonEstimate, regenOn } from "../penance/poison";
+import { deathTick, outlivesPoison, poisonEstimate, regenOn } from "../penance/poison";
 import { destroyAllFood } from "./restocking";
-import { sameTile, tile } from "../../core/tile";
+import { chebyshev, sameTile, tile } from "../../core/tile";
 
 // from these in turn the player sees the whole west side, where narnia healers end up (user)
 const NARNIA_SEARCH = [tile(28, 29), tile(28, 33)];
+// players see penance this close
+const RENDER_DISTANCE = 15;
 
 /** Returns the living healer that poison kills last, from health bars. */
 export function lastToDie(h: HealerApi): HealerView | undefined {
@@ -38,10 +40,11 @@ export function lastDeathWithFoods(
 }
 
 /**
- * Feeds a food at a time to the healer that poison kills last, until every healer is dead, looking for them on the
- * west side while none are in view. With none of the call's food left, e.g. in a late wave's next call, the player
- * destroys their food and stocks up for a mix, since the call is likely to change again before they catch up with the
- * healers (user). A `food` reader, e.g. {@link guessPoison}'s, feeds a guess while the call is unheard.
+ * Feeds a food at a time to the healer that poison kills last, until every healer is dead. With none in view, the player
+ * looks where they last saw one that poison hasn't killed, then on the west side. With none of the call's food left, e.g.
+ * in a late wave's next call, the player destroys their food and stocks up for a mix, since the call is likely to change
+ * again before they catch up with the healers (user). A `food` reader, e.g. {@link guessPoison}'s, feeds a guess while
+ * the call is unheard.
  *
  * @example
  * ```ts
@@ -61,7 +64,7 @@ export function lastDeathWithFoods(
  * ```
  */
 export function* killLateHealers(h: HealerApi, { food }: Pick<FeedOptions, "food"> = {}): ScriptSteps {
-  let searched = 0;
+  let search = newSearch();
   while (h.game.healersKilled < h.game.healersTotal) {
     const call = food === undefined ? yield* h.hearCall() : food();
     const target = lastToDie(h);
@@ -71,10 +74,10 @@ export function* killLateHealers(h: HealerApi, { food }: Pick<FeedOptions, "food
       yield* destroyAllFood(h);
       yield* h.stockPoison();
     } else if (target !== undefined) {
-      searched = 0;
+      search = newSearch();
       yield* feedUpTo(h, target.id, 1, food === undefined ? {} : { food });
     } else if (h.game.healersOut > h.game.healersKilled) {
-      searched = yield* searchWest(h, searched);
+      yield* searchStep(h, search);
     }
     // e.g. a call change ends the feed at once
     if (h.game.tick === tick) {
@@ -83,14 +86,36 @@ export function* killLateHealers(h: HealerApi, { food }: Pick<FeedOptions, "food
   }
 }
 
-// a tick along the narnia search from its nth tile, returning the tile to head for next
-function* searchWest(h: HealerApi, nth: number): ScriptSteps<number> {
-  const spot = NARNIA_SEARCH[Math.min(nth, NARNIA_SEARCH.length - 1)]!;
+interface Search {
+  /** Healers gone from where they were last seen, by spawn order and the tick they were seen on. */
+  readonly lost: Set<string>;
+  /** The tile of the narnia search the player heads for. */
+  nth: number;
+}
+
+function newSearch(): Search {
+  return { lost: new Set(), nth: 0 };
+}
+
+// a tick of looking for healers out of view: where the player last saw them, then on the west side
+function* searchStep(h: HealerApi, search: Search): ScriptSteps {
+  const spot = lastSeenAlive(h, search.lost) ?? NARNIA_SEARCH[Math.min(search.nth, NARNIA_SEARCH.length - 1)]!;
   if (sameTile(h.me.position, spot)) {
-    return nth + 1;
-  }
-  if (!sameTile(h.me.destination ?? h.me.position, spot)) {
+    search.nth++;
+  } else if (!sameTile(h.me.destination ?? h.me.position, spot)) {
     yield* h.send(h.clicks.walk(spot));
   }
-  return nth;
+}
+
+// Returns the tile of the healer seen latest that its poison hasn't killed. Marks healers gone from their tile as lost.
+function lastSeenAlive(h: HealerApi, lost: Set<string>): Tile | undefined {
+  const key = ({ healer, seenOn }: SeenHealer) => `${healer.id}@${seenOn}`;
+  const seen = Array.from({ length: h.game.healersOut }, (_, i) => h.game.lastSeenHealer(i + 1))
+    .filter((last) => last !== undefined)
+    .filter((last) => !lost.has(key(last)) && outlivesPoison(last.healer, last.seenOn, h.game.tick))
+    .sort((a, b) => b.seenOn - a.seenOn);
+  seen
+    .filter(({ healer }) => chebyshev(h.me.position, healer.position) <= RENDER_DISTANCE)
+    .forEach((last) => lost.add(key(last)));
+  return seen.find((last) => !lost.has(key(last)))?.healer.position;
 }

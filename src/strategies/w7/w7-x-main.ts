@@ -21,6 +21,7 @@ import {
   fightWestThenDarkBow,
   guaranteedInterface,
   holdWaveEndCheck,
+  lastChat,
   livingSpawnedFrom,
   luredOntoRole,
   outlastsStall,
@@ -110,9 +111,10 @@ function calledEnd(m: PlayerApi): number {
   return Math.max(0, ...ends);
 }
 
-// the last spawn the healer player called (e.g. "60sp"), on which the main capes, so the stall doesn't hold it back
+// the last spawn by the healer player's latest call (e.g. "60sp"), on which the main capes, so the stall doesn't hold it
+// back
 function calledSpawn(m: PlayerApi): number | null {
-  const [spawn] = chatCalls(m, /sp$/, { role: "healer" });
+  const spawn = lastChat(m, /sp$/, { role: "healer" });
   return spawn === undefined ? null : Math.max(LATEST_CAPE, Number(spawn.text.slice(0, -2)));
 }
 

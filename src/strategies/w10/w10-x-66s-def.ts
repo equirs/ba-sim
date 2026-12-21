@@ -49,7 +49,7 @@ const SHOTS = [55.8, 58.8, 61.8];
 /**
  * Wave 10 X 66s. Feeds the first runner south-west of the trap and lays a trail up x=39 that stacks the rest, which die
  * together on the trap food south-east of the trap around 51.0. Hides from the 36s and 42s, lures the 48s to the west
- * cannon and shoots 3 reds from 55.8. On the main's "no 36" it hides from the 48s and lures the 54s like X 69s, and on
+ * cannon and shoots 3 reds from 55.8. On a "no 36" call it hides from the 48s and lures the 54s like X 69s, and on
  * "no 42" it lures both the 48s and 54s, shooting through the stall then (user).
  */
 export default defenderScript({
@@ -70,10 +70,10 @@ export default defenderScript({
     yield* d.waitUntilOn(outOfSight);
     yield* d.startWalking(RENDER_EDGE);
     yield* hideFromHealerSpawn(d, 42.0);
-    // the main calls a missing 36s or 42s (user)
-    const noFortyTwo = () => heardChat(d, "no 42", { role: "attacker" });
+    // a teammate who sees the spawn calls a missing 36s or 42s (user)
+    const noFortyTwo = () => heardChat(d, "no 42");
     yield* d.waitUntil(() => noFortyTwo() || d.time >= MAIN_CALLED_BY - TICK / 2);
-    const noThirtySix = heardChat(d, "no 36", { role: "attacker" });
+    const noThirtySix = heardChat(d, "no 36");
     const late = noThirtySix || noFortyTwo();
     if (noThirtySix) {
       yield* lureFiftyFour(d);

@@ -7,6 +7,7 @@ import type { PenanceViews } from "./penance-views";
  */
 export class TeamPlans {
   readonly #expectedStalls = new Set<number>();
+  readonly #calledMissing = new Set<number>();
 
   constructor(readonly healerPlan: HealerPlan | null = null) {}
 
@@ -18,6 +19,13 @@ export class TeamPlans {
   /** Returns whether the team expects the stall starting on the tick. */
   expectsStall(startsOn: number): boolean {
     return this.#expectedStalls.has(startsOn);
+  }
+
+  /** Claims the call that the reserve due at the time didn't spawn. Returns false if a teammate has claimed it. */
+  claimMissingCall(time: number): boolean {
+    const free = !this.#calledMissing.has(time);
+    this.#calledMissing.add(time);
+    return free;
   }
 }
 

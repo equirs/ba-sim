@@ -74,6 +74,8 @@ export * from "./strats/w9-blue/bad-blue-coll";
 export * from "./strats/w9-blue/blue-codes";
 export * from "./strats/w9-blue/lure-staggers";
 export * from "./strats/w9-blue/rps";
+export * from "./strats/w8-x/x-late-eggs";
+export * from "./strats/w8-x/x-trap-eggs";
 export * from "./strats/w8-x/x-healer-last-foods";
 export * from "./strats/w8-x/x-healer-rps";
 export * from "./strats/w8-x/x-healer-restock";

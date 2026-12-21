@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../sim/scripting/preset";
 import { play } from "../../sim/scripting/sweep";
+import { inRenderDistance } from "../../sim/player/render-distance";
 import { HENKE_MAINSTACK } from "../../sim/scripting/module/tiles";
 import { sameTile } from "../../sim/tile";
 import { preset } from "../catalog";
@@ -39,5 +40,45 @@ describe("W8 X", () => {
     });
     expect(notes.map(({ label }) => label)).toContain("studied Nuff's");
     expect(thirtyFed).toBe(waveTick(30.6));
+  });
+
+  it("has a collector with no first call eggs skip the 36s and load converted reds by 54.0", () => {
+    // no blues within reach by 19.2
+    const threeX = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1 };
+    let loaded = 0;
+    let seen = false;
+    const calls = new Set<string>();
+    play({ ...threeX, seed: 1797869577315, attackersPotted: true, maxTicks: waveTick(54.0) }, [], (game) => {
+      const { player } = game.participants.find(({ role }) => role === "collector")!;
+      seen ||= game.ticks === waveTick(36.0) && inRenderDistance(player.position, game.layout.healerSpawn);
+      loaded = game.cannon.count("red");
+      game.messages.filter(({ from }) => from === player).forEach(({ text }) => calls.add(text));
+    });
+    expect(seen).toBe(false);
+    expect(loaded).toBe(4);
+    expect(calls).toContain("4r");
+  });
+
+  it.each([1797870038266, 178])("feeds a 24s that stops short of the 3x code's healer player, on seed %d", (seed) => {
+    const threeX = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1, seed };
+    const foods = new Map<number, number>();
+    play({ ...threeX, attackersPotted: true, maxTicks: waveTick(30.0) }, [], (game) => {
+      game.healers.list.forEach(({ id, foodsEaten }) => foods.set(id, foodsEaten));
+    });
+    expect(foods.get(4)).toBeGreaterThan(0);
+    // the 6s's rp still lands
+    expect(foods.get(1)).toBe(4);
+  });
+
+  it.each([
+    { name: "a single first call blue, by staying west for more", seed: 518, wanted: 5 },
+    { name: "eggs that all broke converting, from around the trap", seed: 199, wanted: 1 },
+  ])("has the collector make up for $name", ({ seed, wanted }) => {
+    const threeX = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1, seed };
+    let loaded = 0;
+    play({ ...threeX, attackersPotted: true, maxTicks: waveTick(54.6) }, [], (game) => {
+      loaded = game.cannon.count("red");
+    });
+    expect(loaded).toBeGreaterThanOrEqual(wanted);
   });
 });

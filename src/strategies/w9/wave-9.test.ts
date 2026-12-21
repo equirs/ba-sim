@@ -66,7 +66,7 @@ describe("Blue wave 9", () => {
   it("has the defender feed runners left after the trap breaks", () => {
     const recording = recordWave(brokenTrap, options);
     expect(recording.allRunnersDead).toBe(true);
-    expect(waveSeconds(recording.ticks)).toBeCloseTo(160.2);
+    expect(waveSeconds(recording.ticks)).toBeCloseTo(159.0);
   });
 
   // the Blue defender's plan without its finish, as it ended before the finish came in

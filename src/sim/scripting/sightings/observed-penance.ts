@@ -86,7 +86,7 @@ export class ObservedPenance {
     readonly out: number;
     readonly killed: number;
     readonly toSpawn: number;
-    readonly lateReserves: readonly number[];
+    readonly missedReserves: readonly number[];
   } {
     return this.#healers;
   }
