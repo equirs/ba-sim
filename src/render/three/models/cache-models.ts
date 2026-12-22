@@ -1,4 +1,5 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Mesh, MeshBasicMaterial, SRGBColorSpace } from "three";
+import { fetchClientJson } from "../../../assets/client-files";
 import { ClientColors } from "./client-colors";
 import {
   modelTextures,
@@ -124,35 +125,27 @@ const MAX_TEXTURE_LIGHT = 127;
 
 /**
  * Loads the models and animations dev/cache-export wrote from the local game cache, in colors at the client's brightness
- * setting. Only the dev server has them, since they are Jagex's art; anything missing falls back to stand-in shapes, or
- * a still model.
+ * setting. Anything missing falls back to stand-in shapes, or a still model.
  */
 export async function loadCacheModels(
-  brightness: number,
+  sceneBrightness: Promise<number>,
 ): Promise<{ models: CacheModels; animations: CacheAnimations; loadModel: ModelLoader; loadRig: RigLoader }> {
-  if (!import.meta.env.DEV) {
-    return { models: {}, animations: {}, loadModel: () => Promise.resolve(null), loadRig: () => Promise.resolve(null) };
-  }
   const names = Object.keys(MODEL_FILES) as CacheModelName[];
-  const exported = await Promise.all(names.map((name) => fetchJson<ExportedModel>(MODEL_FILES[name])));
+  const loadingFiles = Promise.all(names.map(fetchModelFiles));
+  const brightness = await sceneBrightness;
   const models: CacheModels = {};
   const animations: CacheAnimations = {};
   const palette = new ClientColors(brightness);
   await Promise.all(
-    names.map(async (name, i) => {
-      const model = exported[i];
-      if (model === null || model === undefined) {
+    (await loadingFiles).map(async ({ name, model, waveColors, clips }) => {
+      if (model === null) {
         return;
       }
       const geometry = toGeometry(model, palette, await texturesFor(model, brightness));
       models[name] = geometry;
-      const waveColors = PENANCE.includes(name)
-        ? await fetchJson<ExportedWaveColors>(`${MODEL_FILES[name]}-waves`)
-        : null;
       if (waveColors !== null) {
         addWaveColors(geometry, waveColors, palette);
       }
-      const clips = ANIMATED.includes(name) ? await fetchJson<ExportedAnimations>(`${MODEL_FILES[name]}.anims`) : null;
       if (clips !== null) {
         animations[name] = { indices: model.indices, clips: toClips(clips) };
       }
@@ -163,6 +156,16 @@ export async function loadCacheModels(
     animations: { indices: model.indices, clips },
   });
   return { models, animations, loadModel: (files) => loadModel(files, palette), loadRig: rigLoader(fetchJson, build) };
+}
+
+async function fetchModelFiles(name: CacheModelName) {
+  const file = MODEL_FILES[name];
+  const [model, waveColors, clips] = await Promise.all([
+    fetchJson<ExportedModel>(file),
+    PENANCE.includes(name) ? fetchJson<ExportedWaveColors>(`${file}-waves`) : null,
+    ANIMATED.includes(name) ? fetchJson<ExportedAnimations>(`${file}.anims`) : null,
+  ]);
+  return { name, model, waveColors, clips };
 }
 
 // the textures exported once each, shared by the models that draw with them
@@ -211,13 +214,8 @@ function loadPart(file: string): Promise<ExportedPart | null> {
   return part;
 }
 
-async function fetchJson<T>(file: string): Promise<T | null> {
-  try {
-    const response = await fetch(`dev/cache-models/${file}.json`);
-    return response.ok ? ((await response.json()) as T) : null;
-  } catch {
-    return null;
-  }
+function fetchJson<T>(file: string): Promise<T | null> {
+  return fetchClientJson<T>(`cache-models/${file}.json`);
 }
 
 function toGeometry(model: ExportedModel, palette: ClientColors, textures: ModelTextures | undefined): BufferGeometry {

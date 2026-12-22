@@ -1,3 +1,4 @@
+import { fetchClientFile, fetchClientJson } from "../assets/client-files";
 import {
   ARMOUR,
   ARROWS,
@@ -97,13 +98,10 @@ export interface GuiAssets {
 }
 
 /**
- * Loads what dev/cache-export's GuiExport wrote from the local game cache, on the dev server only, since it is
- * Jagex's art. Returns null when anything is missing, so the page keeps its own panels.
+ * Loads the interface art GuiExport wrote from the game cache. Returns null when anything is missing, so the page keeps
+ * its own panels.
  */
 export async function loadGuiAssets(): Promise<GuiAssets | null> {
-  if (!import.meta.env.DEV) {
-    return null;
-  }
   try {
     const [sprites, items, selectedItems, stackIcons, frames, minimaps, widgets, fonts, skillIcons] = await Promise.all(
       [
@@ -166,17 +164,20 @@ async function loadSkillIcons(): Promise<Map<string, ImageBitmap>> {
 }
 
 async function image(name: string): Promise<ImageBitmap> {
-  const response = await fetch(`dev/cache-gui/${name}.png`);
-  if (!response.ok) {
+  const file = await fetchClientFile(`cache-gui/${name}.png`);
+  if (file === null) {
     throw new Error(`no ${name}`);
   }
-  return createImageBitmap(await response.blob());
+  return createImageBitmap(file);
 }
 
 async function font(id: number): Promise<BitmapFont> {
-  const [atlas, response] = await Promise.all([image(`font-${id}`), fetch(`dev/cache-gui/font-${id}.json`)]);
-  if (!response.ok) {
+  const [atlas, glyphs] = await Promise.all([
+    image(`font-${id}`),
+    fetchClientJson<FontExport>(`cache-gui/font-${id}.json`),
+  ]);
+  if (glyphs === null) {
     throw new Error(`no font ${id}`);
   }
-  return new BitmapFont(atlas, (await response.json()) as FontExport);
+  return new BitmapFont(atlas, glyphs);
 }

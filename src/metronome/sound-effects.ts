@@ -1,3 +1,5 @@
+import { fetchClientFile, HAS_CLIENT_FILES } from "../assets/client-files";
+
 /**
  * Plays the client's sound effects, rendered from the cache to WAV files by the dev-only SynthExport. Browsers start
  * audio only after a user gesture, so the first click or key press unlocks it.
@@ -36,7 +38,7 @@ export class SoundEffects {
   }
 
   private start(): void {
-    if (this.context !== null || !import.meta.env.DEV) {
+    if (this.context !== null || !HAS_CLIENT_FILES) {
       return;
     }
     const context = new AudioContext();
@@ -49,8 +51,8 @@ export class SoundEffects {
 
 async function load(context: AudioContext, id: number): Promise<AudioBuffer | null> {
   try {
-    const response = await fetch(`dev/cache-sounds/sound-${id}.wav`);
-    return response.ok ? await context.decodeAudioData(await response.arrayBuffer()) : null;
+    const file = await fetchClientFile(`cache-sounds/sound-${id}.wav`);
+    return file !== null ? await context.decodeAudioData(await file.arrayBuffer()) : null;
   } catch {
     return null;
   }

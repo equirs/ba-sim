@@ -1,4 +1,5 @@
 import { Plane, Vector3, type Ray } from "three";
+import { fetchClientJson } from "../../../assets/client-files";
 import type { Tile } from "../../../sim/tile";
 import type { Point } from "../../camera";
 import { toWorld } from "../coordinates";
@@ -140,21 +141,14 @@ export class Terrain {
   }
 }
 
-/** Loads the terrain dev/cache-export wrote, on the dev server only, since it comes from the game cache. */
+/** Loads each region's exported terrain. The view draws a region without one flat. */
 export async function loadTerrains(regions: readonly number[]): Promise<Map<number, Terrain>> {
   const terrains = new Map<number, Terrain>();
-  if (!import.meta.env.DEV) {
-    return terrains;
-  }
   await Promise.all(
     regions.map(async (region) => {
-      try {
-        const response = await fetch(`dev/cache-models/terrain-${region}.json`);
-        if (response.ok) {
-          terrains.set(region, Terrain.of((await response.json()) as TerrainExport));
-        }
-      } catch {
-        // no terrain for this region: the view draws it flat
+      const terrain = await fetchClientJson<TerrainExport>(`cache-models/terrain-${region}.json`);
+      if (terrain !== null) {
+        terrains.set(region, Terrain.of(terrain));
       }
     }),
   );

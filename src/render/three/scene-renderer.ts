@@ -49,8 +49,7 @@ import { arenaParts, buildShownArena, type ShownArena } from "./arena/shown-aren
 import { Units } from "./actors/units";
 
 /**
- * Assets from the game, on the dev server only: cache models and their animations, and by region terrain and scenes
- * dumped from the client.
+ * Assets from the game: cache models and their animations, and by region terrain and scenes dumped from the client.
  */
 export interface ClientAssets {
   readonly models: CacheModels;

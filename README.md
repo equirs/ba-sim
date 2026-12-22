@@ -13,6 +13,11 @@ npm run lint       # ESLint, including complexity limits
 npm run build      # typecheck and build a static site into dist/
 ```
 
+## Game art
+
+The 3D view and the client's interface use art from the game, which isn't in this repo. `VITE_ASSET_URL` sets where it
+loads from, and the page draws plain stand-ins without it. Override it in `.env.development.local`.
+
 ## Layout
 
 - `src/sim`: the game state, advanced one 600ms tick at a time. It has no DOM access, so tests run it headless.

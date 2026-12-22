@@ -10,3 +10,6 @@ coverage
 
 # Claude Code settings, which stay local
 /.claude/
+
+# local overrides, e.g. of the asset URL
+.env*.local

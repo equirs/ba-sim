@@ -1,3 +1,4 @@
+import { fetchClientJson } from "../../../assets/client-files";
 import { BRIGHTNESS } from "../../osrs/jagex-color";
 // the JSON the ba-achievements debug plugin's SceneLogger writes, in fine units (128 per tile) of the arena region
 
@@ -74,35 +75,21 @@ export interface ModelDump {
 /** Each object's size in tiles before rotation, for objects bigger than a tile. */
 export type ObjectSizes = ReadonlyMap<number, readonly [number, number]>;
 
-/** Loads the object sizes dev/cache-export wrote from the game cache, on the dev server only. */
+/** Loads the object sizes exported from the game cache. */
 export async function loadObjectSizes(): Promise<ObjectSizes> {
-  if (!import.meta.env.DEV) {
-    return new Map();
-  }
-  try {
-    const response = await fetch("dev/cache-models/object-sizes.json");
-    const sizes = response.ok ? ((await response.json()) as Record<string, [number, number]>) : {};
-    return new Map(Object.entries(sizes).map(([id, size]) => [Number(id), size]));
-  } catch {
-    return new Map();
-  }
+  return byId(await fetchClientJson<Record<string, readonly [number, number]>>("cache-models/object-sizes.json"));
 }
 
 /** The name of each object the client lists in its menus. */
 export type ObjectNames = ReadonlyMap<number, string>;
 
-/** Loads the object names dev/cache-export wrote from the game cache, on the dev server only. */
+/** Loads the object names exported from the game cache. */
 export async function loadObjectNames(): Promise<ObjectNames> {
-  if (!import.meta.env.DEV) {
-    return new Map();
-  }
-  try {
-    const response = await fetch("dev/cache-models/object-names.json");
-    const names = response.ok ? ((await response.json()) as Record<string, string>) : {};
-    return new Map(Object.entries(names).map(([id, name]) => [Number(id), name]));
-  } catch {
-    return new Map();
-  }
+  return byId(await fetchClientJson<Record<string, string>>("cache-models/object-names.json"));
+}
+
+function byId<T>(exported: Record<string, T> | null): Map<number, T> {
+  return new Map(Object.entries(exported ?? {}).map(([id, value]) => [Number(id), value]));
 }
 
 /** Returns the brightness setting the dumps were taken at, or the client's high setting without any. */
@@ -110,21 +97,14 @@ export function dumpBrightness(dumps: ReadonlyMap<number, SceneDump>): number {
   return [...dumps.values()][0]?.camera.brightness ?? BRIGHTNESS.high;
 }
 
-/** Loads the scene dumps copied into dev/client-dumps, on the dev server only, since they hold Jagex's art. */
+/** Loads the client's dump of each region's scene. The view falls back to its stand-in arena without one. */
 export async function loadSceneDumps(regions: readonly number[]): Promise<Map<number, SceneDump>> {
   const dumps = new Map<number, SceneDump>();
-  if (!import.meta.env.DEV) {
-    return dumps;
-  }
   await Promise.all(
     regions.map(async (region) => {
-      try {
-        const response = await fetch(`dev/client-dumps/scene-${region}.json`);
-        if (response.ok) {
-          dumps.set(region, (await response.json()) as SceneDump);
-        }
-      } catch {
-        // no dump for this region: the view falls back to its stand-in arena
+      const dump = await fetchClientJson<SceneDump>(`client-dumps/scene-${region}.json`);
+      if (dump !== null) {
+        dumps.set(region, dump);
       }
     }),
   );

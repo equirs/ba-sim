@@ -100,6 +100,50 @@ body {
   pointer-events: none;
 }
 
+/* over the interface too, which swaps its art while the 3D view loads */
+.view__loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  background: #000;
+  color: var(--text);
+  text-align: center;
+}
+
+.view__loading[hidden] {
+  display: none;
+}
+
+.view__loading p {
+  margin: 0;
+}
+
+.view__loading-bar {
+  width: 240px;
+  height: 14px;
+  overflow: hidden;
+  border: 1px solid var(--text);
+}
+
+.view__loading-bar::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--text);
+  transform: scaleX(var(--share, 0));
+  transform-origin: left;
+}
+
+/* keeps its line's height while empty, so the bar doesn't move */
+.view__loading-detail {
+  min-height: 1.3em;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .view__labels {
   position: absolute;
   inset: 0;

@@ -1,4 +1,5 @@
 import "./style.css";
+import { clientFileProgress, loadClientFileSizes } from "./assets/client-files";
 import { TICK_MS, TickClock } from "./engine/tick-clock";
 import { ClientGui } from "./gui/client-gui";
 import { loadGuiAssets } from "./gui/gui-assets";
@@ -10,12 +11,12 @@ import { scriptMarker, shownMarkers, type TileMarker, TileMarkers } from "./mark
 import { CanvasRenderer } from "./render/canvas/canvas-renderer";
 import type { DisplayOptions } from "./render/view";
 import { ViewSwitch } from "./render/view-switch";
-import { arenaRegion } from "./sim/map/arenas";
 import { displayName } from "./sim/player/scroll-order";
 import { previewMovement } from "./sim/player/prediction";
 import { Timeline } from "./timeline";
 import { browserStorage, persistOpen, required } from "./ui/dom";
 import { Hud } from "./ui/hud";
+import { LoadingScreen } from "./ui/loading-screen";
 import { CameraKeys } from "./ui/input/camera-keys";
 import { bindClientArea } from "./ui/settings/stretched-mode";
 import { ViewInput } from "./ui/input/input";
@@ -112,33 +113,24 @@ const markers = new TileMarkers(storage);
 const los = new LosMarker(storage);
 const display: DisplayOptions = { ...DEFAULT_DISPLAY };
 
+// first, so the loading screen knows the sizes before the art queues up
+void loadClientFileSizes();
+// the client's interface draws over the view in plain art, and in Jagex's once it loads
+const art = new SwitchedAssets(plainGuiAssets());
+const loadingGuiArt = loadGuiAssets().then((assets) => assets !== null && art.loadJagex(assets));
+const loadingScreen = new LoadingScreen(required(view, "#view-loading"));
+
 const views = new ViewSwitch(
   new CanvasRenderer(required<HTMLCanvasElement>(view, "#game"), display),
   // Three.js only downloads when the 3D view is first turned on
   async () => {
-    const [
-      { SceneRenderer },
-      { loadCacheModels },
-      { dumpBrightness, loadObjectNames, loadObjectSizes, loadSceneDumps },
-      { loadTerrains },
-    ] = await Promise.all([
-      import("./render/three/scene-renderer"),
-      import("./render/three/models/cache-models"),
-      import("./render/three/models/client-dump"),
-      import("./render/three/arena/terrain"),
-    ]);
-    const regions = [arenaRegion(1), arenaRegion(10)];
-    const loadingScenes = loadSceneDumps(regions);
-    // cache models take the scene's brightness, so the client's lit colors match
-    const [{ models, animations, loadModel, loadRig }, terrains, scenes, objectSizes, objectNames] = await Promise.all([
-      loadingScenes.then((dumps) => loadCacheModels(dumpBrightness(dumps))),
-      loadTerrains(regions),
-      loadingScenes,
-      loadObjectSizes(),
-      loadObjectNames(),
-    ]);
-    const assets = { models, animations, loadModel, loadRig, terrains, scenes, objectSizes, objectNames };
-    return new SceneRenderer(required<HTMLCanvasElement>(view, "#game-3d"), display, assets);
+    // a wave shouldn't run on behind the loading screen
+    pause();
+    const { loadSceneRenderer } = await import("./render/three/load-scene-renderer");
+    const loadingRenderer = loadSceneRenderer(required<HTMLCanvasElement>(view, "#game-3d"), display);
+    loadingScreen.start();
+    const [renderer] = await Promise.all([loadingRenderer, loadingGuiArt]);
+    return renderer;
   },
 );
 
@@ -158,15 +150,12 @@ pause();
 
 const controls = new TimelineControls(required(document, "#timeline"), side, timeline, clock);
 const replayed = new ReplayedClicks();
-// the client's interface draws over the view in plain art, and in Jagex's once the dev server has loaded it
-const art = new SwitchedAssets(plainGuiAssets());
 const clientGui = new ClientGui(view, art.assets, display, storage);
 const artSwitch = new GuiArtSwitch(art, {
   views,
   display,
   setting: required(document, "[data-setting=flat-client-gui]").closest<HTMLElement>("label")!,
 });
-void loadGuiAssets().then((assets) => assets !== null && art.loadJagex(assets));
 const hover = new ViewInput(view, {
   views,
   timeline,
@@ -266,6 +255,7 @@ function groundMarkers(region: number): TileMarker[] {
 function frame(now: number): void {
   clock.update(now);
   artSwitch.sync();
+  loadingScreen.update(views.loadingThreeD, () => clientFileProgress.current());
   const { game, player } = timeline;
   metronomes.update(game.ticks, display.metronomes, {
     playing: !clock.isPaused,
