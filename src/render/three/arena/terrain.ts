@@ -5,6 +5,8 @@ import { toWorld } from "../coordinates";
 
 const FINE = 128;
 const REGION_SIZE = 64;
+// how far the footprint of a one-tile player or NPC reaches from its center
+const FOOTPRINT_REACH = 25 / FINE;
 // a tile with this setting on the plane above is a bridge: the client draws and stands players on the plane above
 const BRIDGE = 2;
 // world units between ray samples when picking a tile, and how far a ray can reach
@@ -63,6 +65,20 @@ export class Terrain {
     return toWorld(point, this.heightAt(point) + lift);
   }
 
+  /**
+   * Returns where the client draws an actor centered on the point, raised by the lift: on the highest ground under its
+   * footprint's center and corners, as the floor's triangles show it.
+   */
+  underActor(point: Point, lift = 0): Vector3 {
+    const plane = this.planeUnder(point);
+    return toWorld(point, highestUnder(point, (at) => this.floorHeightAt(at, plane)) + lift);
+  }
+
+  /** Returns the camera's focus for an actor, on the ground {@link underActor} uses but with its corners blended. */
+  cameraFocus(point: Point, lift: number): Vector3 {
+    return toWorld(point, highestUnder(point, (at) => this.heightAt(at)) + lift);
+  }
+
   tileCenter(tile: Tile, lift = 0): Vector3 {
     return this.at({ x: tile.x + 0.5, y: tile.y + 0.5 }, lift);
   }
@@ -96,6 +112,29 @@ export class Terrain {
     return null;
   }
 
+  // the height of the drawn floor, whose tiles are two triangles split from south-east to north-west
+  private floorHeightAt({ x, y }: Point, plane: number): number {
+    const tile = { x: Math.floor(x), y: Math.floor(y) };
+    if (this.data === null || !inRegion(tile)) {
+      return 0;
+    }
+    const heights = this.data.heights[plane]!;
+    const [east, north] = [x - tile.x, y - tile.y];
+    const southEast = heights[tile.x + 1]![tile.y]!;
+    const northWest = heights[tile.x]![tile.y + 1]!;
+    if (east + north <= 1) {
+      const southWest = heights[tile.x]![tile.y]!;
+      return -(southWest + (southEast - southWest) * east + (northWest - southWest) * north) / FINE;
+    }
+    const northEast = heights[tile.x + 1]![tile.y + 1]!;
+    return -(northEast + (northWest - northEast) * (1 - east) + (southEast - northEast) * (1 - north)) / FINE;
+  }
+
+  private planeUnder({ x, y }: Point): number {
+    const tile = { x: Math.floor(x), y: Math.floor(y) };
+    return this.data !== null && inRegion(tile) ? this.planeOf(tile) : 0;
+  }
+
   private planeOf(tile: Tile): number {
     return (this.data!.settings[1]![tile.x]![tile.y]! & BRIDGE) === BRIDGE ? 1 : 0;
   }
@@ -120,6 +159,14 @@ export async function loadTerrains(regions: readonly number[]): Promise<Map<numb
     }),
   );
   return terrains;
+}
+
+// the highest ground under the center and corners of a one-tile actor's footprint
+function highestUnder({ x, y }: Point, heightAt: (point: Point) => number): number {
+  const corners = [-FOOTPRINT_REACH, FOOTPRINT_REACH].flatMap((dx) =>
+    [-FOOTPRINT_REACH, FOOTPRINT_REACH].map((dy) => heightAt({ x: x + dx, y: y + dy })),
+  );
+  return Math.max(heightAt({ x, y }), ...corners);
 }
 
 function inRegion({ x, y }: Tile): boolean {

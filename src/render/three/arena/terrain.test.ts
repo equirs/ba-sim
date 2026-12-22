@@ -46,6 +46,20 @@ describe("terrain", () => {
     expect(heights(19, 31, 3)).toEqual([1, 1, 1, 1]);
   });
 
+  it("stands actors on the highest ground under their footprint", () => {
+    const slope = terrain((x) => -128 * x);
+    expect(slope.underActor({ x: 3.5, y: 7.5 }).y).toBeCloseTo(3.5 + 25 / 128);
+    expect(slope.underActor({ x: 3.5, y: 7.5 }, 1).y).toBeCloseTo(4.5 + 25 / 128);
+  });
+
+  it("stands actors on the floor's triangles, and focuses the camera on blended corners", () => {
+    // only the north-east corner of tile (3, 7) is raised, by a tile
+    const corner = terrain((x, y) => (x === 4 && y === 8 ? -128 : 0));
+    const reach = 25 / 128;
+    expect(corner.underActor({ x: 3.5, y: 7.5 }).y).toBeCloseTo(2 * reach);
+    expect(corner.cameraFocus({ x: 3.5, y: 7.5 }, 0).y).toBeCloseTo((0.5 + reach) ** 2);
+  });
+
   it("clips models just under a tile's lowest corner", () => {
     const clip = terrain((x) => -128 * x).undergroundClip({ x: 3, y: 7 });
     expect(clip.distanceToPoint(new Vector3(3.5, 2.995, -7.5))).toBeGreaterThan(0);

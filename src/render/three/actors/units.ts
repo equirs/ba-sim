@@ -194,7 +194,7 @@ export class Units {
     const { game, player, terrain, progress } = frame;
     const body = this.healers.take();
     const center = actorAlong(healer, progress);
-    body.position.copy(terrain.at(center));
+    body.position.copy(terrain.underActor(center));
     const step = stepAt(healer.previousPosition, actorSteps(healer), progress);
     const goal: TurnGoal = { at: center, step, faceActor: healerTargetAt(healer, progress) };
     const turn = this.turning.update(healer, goal, game.ticks + progress);
@@ -213,7 +213,7 @@ export class Units {
     { runner, center, slot }: RunnerPlacement,
   ): { readonly body: Mesh; readonly labels: Label[] } {
     const body = this.runners.take();
-    body.position.copy(terrain.at(center));
+    body.position.copy(terrain.underActor(center));
     const step = stepAt(runner.previousPosition, actorSteps(runner), progress);
     const turn = this.turning.update(runner, { at: center, step }, game.ticks + progress);
     body.rotation.y = turn.radians;
@@ -227,7 +227,7 @@ export class Units {
     }
     const opacity = stacks.opacity(runner);
     setOpacity(body, opacity);
-    const line = (n: number) => terrain.at(center, RUNNER_HEIGHT + 0.35 + (slot.index + n) * LINE_SPACING);
+    const line = (n: number) => terrain.underActor(center, RUNNER_HEIGHT + 0.35 + (slot.index + n) * LINE_SPACING);
     const labels: Label[] = [];
     if (runner.speech !== null && game.ticks - runner.speech.tick < SPEECH_TICKS) {
       labels.push({ text: runner.speech.text, at: line(0), color: PALETTE.speech });
@@ -266,7 +266,7 @@ export class Units {
 // the client's interface draws hitpoints, hits and poison info, so only the number shows here
 function healerLabels({ terrain, options: healerInfo }: UnitFrame, healer: Healer, center: Point): Label[] {
   const label = npcLabel(healer, healerInfo.healerLabel);
-  const at = terrain.at(center, LABEL_BELOW_OVERHEADS);
+  const at = terrain.underActor(center, LABEL_BELOW_OVERHEADS);
   return label === null ? [] : [{ text: label, at, color: PALETTE.runnerState }];
 }
 

@@ -132,7 +132,7 @@ export class SceneRenderer implements GameView {
     arena.chunkLines.visible = showsChunkLines(this.options.chunkLines, game, player);
     const { terrain } = arena;
     const at = positionAlong(player.previousPosition, player.stepsThisTick, progress);
-    const focus = this.orbit.follow(terrain.at(at, this.orbit.focusHeight), seconds);
+    const focus = this.orbit.follow(terrain.cameraFocus(at, this.orbit.focusHeight), seconds);
     this.camera.position.copy(this.orbit.positionFor(focus));
     // past straight down with the expanded pitch limit, a look-at would spin the view
     this.camera.rotation.copy(this.orbit.rotation());

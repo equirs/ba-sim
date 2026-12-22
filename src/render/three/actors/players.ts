@@ -25,6 +25,7 @@ import { AlchGraphics } from "../effects/alch-graphics";
 import { drawInClientOrder, prioritiesOf } from "../models/face-order";
 import type { Animator, ModelAnimations } from "../models/model-animations";
 import { Pool } from "../pool";
+import { PLAYER_LIFT } from "./actor-anchor";
 import { capsule } from "./stand-ins";
 import type { Terrain } from "../arena/terrain";
 import { UnitPoses } from "./unit-poses";
@@ -114,7 +115,7 @@ export class Players {
       clickables.push({ mesh, target: { kind: "player", index }, lines: stacks.lines(player) });
       const steps = player.stepsThisTick;
       const at = positionAlong(player.previousPosition, steps, progress);
-      mesh.position.copy(terrain.at(at));
+      mesh.position.copy(terrain.underActor(at, PLAYER_LIFT));
       const turn = this.turning.update(player, turnGoal(game, player, at, progress), game.ticks + progress);
       mesh.rotation.y = turn.radians;
       if (hammer !== null) {

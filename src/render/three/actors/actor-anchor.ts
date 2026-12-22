@@ -6,6 +6,11 @@ import { toCanvas, type ViewSize } from "../clickbox";
 const FINE = 128;
 // fine units the client places a health bar above a model
 const BAR_ABOVE_MODEL = 15;
+/**
+ * How far above the ground the client draws players, in tiles. It is the vertical offset of their animations, which
+ * the penance's don't have.
+ */
+export const PLAYER_LIFT = 8 / FINE;
 
 /** Returns how tall a model stands in its current pose. */
 export function modelHeight(body: Mesh): number {

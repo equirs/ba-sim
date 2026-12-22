@@ -74,8 +74,8 @@ describe("orbit camera", () => {
   it("orbits as far and sees as wide as the client did", () => {
     const camera = new OrbitCamera();
     // in game at pitch 2600 of 16384, the camera sat 1968 units from its focus, and a 580 pixel viewport with a scale of
-    // 691 saw 45.5°, which is zoom 398
-    camera.zoomLevel = 398;
+    // 691 saw 45.5°, which is zoom 419
+    camera.zoomLevel = 419;
     camera.drag(0, ((2600 / 16384) * Math.PI * 2 - camera.pitch) / ((13 / 16384) * Math.PI * 2));
     expect(camera.distance * 128).toBeCloseTo(1968, -1);
     expect(camera.fieldOfView()).toBeCloseTo(45.5, 1);
@@ -96,11 +96,19 @@ describe("orbit camera", () => {
     expect(camera.zoomLevel).toBe(128);
   });
 
+  it("doubles the size of things every 256 zoom", () => {
+    const camera = new OrbitCamera();
+    const size = () => 1 / Math.tan((camera.fieldOfView() * Math.PI) / 360);
+    const start = size();
+    camera.zoomLevel += 256;
+    expect(size() / start).toBeCloseTo(2);
+  });
+
   it("raises its focus with the zoom", () => {
     const camera = new OrbitCamera();
-    expect(camera.focusHeight * 128).toBe(75);
+    expect(camera.focusHeight * 128).toBe(83);
     camera.zoomLevel = 1024;
-    expect(camera.focusHeight * 128).toBe(125);
+    expect(camera.focusHeight * 128).toBe(133);
   });
 
   it("turns faster at a higher camera speed", () => {

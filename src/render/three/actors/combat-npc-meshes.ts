@@ -73,7 +73,7 @@ export class CombatNpcMeshes {
         bodies.set(npc, body);
         const text = npcLabel(npc, label);
         if (body.visible && text !== null) {
-          const at = terrain.at(actorAlong(npc, progress), LABEL_HEIGHT);
+          const at = terrain.underActor(actorAlong(npc, progress), LABEL_HEIGHT);
           labels.push({ text, at, color: PALETTE.runnerState, opacity: stacks.opacity(npc) });
         }
         // a dying npc lists nothing itself, but a click on it still lists the stack hidden under it
@@ -91,7 +91,7 @@ export class CombatNpcMeshes {
   private place(game: Game, npc: CombatNpc, progress: number, terrain: Terrain): Mesh {
     const body = this.pools[npc.kind].take();
     const center = actorAlong(npc, progress);
-    body.position.copy(terrain.at(center));
+    body.position.copy(terrain.underActor(center));
     const now = game.ticks + progress;
     const moved = npc.position.x !== npc.previousPosition.x || npc.position.y !== npc.previousPosition.y;
     const goal: TurnGoal = {

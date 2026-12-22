@@ -18,6 +18,8 @@ const DEFAULT_ZOOM = 512;
 const OUTER_ZOOM_LIMIT = 128;
 const INNER_ZOOM_LIMIT = 896;
 const EXPANDED_INNER_ZOOM_LIMIT = 1400;
+// the client raises the focus by this on top of the zoom script's follow height (proc 42)
+const FOCUS_LIFT = 8;
 // a viewport this tall shows the zoom's focal length in pixels (client `bk.cm`)
 const ZOOM_VIEWPORT_HEIGHT = 334;
 // the client clamps RuneLite's camera speed to this range
@@ -43,7 +45,7 @@ export class OrbitCamera {
   yaw = 0;
   /** Radians above the horizon. */
   pitch = PITCH_LIMITS.max;
-  /** The zoom script's value, which is the focal length in pixels of a 334 pixel tall viewport. */
+  /** The zoom script's value, where every 256 doubles the size of things on screen. */
   zoomLevel = DEFAULT_ZOOM;
   private focus: Vector3 | null = null;
   // radians a second from the arrow keys
@@ -51,9 +53,9 @@ export class OrbitCamera {
 
   constructor(private readonly options: CameraOptions = DEFAULT_CAMERA_OPTIONS) {}
 
-  /** Returns how high the focus sits above the ground under the player, in tiles (proc 42's follow height). */
+  /** Returns how high the focus sits above the ground under the player, in tiles. */
   get focusHeight(): number {
-    return (25 + (25 * this.zoomLevel) / 256) / FINE;
+    return (FOCUS_LIFT + 25 + Math.floor((25 * this.zoomLevel) / 256)) / FINE;
   }
 
   /** Returns the distance from the camera to its focus, in tiles. */
@@ -104,7 +106,12 @@ export class OrbitCamera {
    * field of view only depends on the zoom.
    */
   fieldOfView(): number {
-    return (2 * Math.atan(ZOOM_VIEWPORT_HEIGHT / 2 / this.zoomLevel) * 180) / Math.PI;
+    return (2 * Math.atan(ZOOM_VIEWPORT_HEIGHT / 2 / this.focalLength) * 180) / Math.PI;
+  }
+
+  // in pixels of a viewport ZOOM_VIEWPORT_HEIGHT tall (client `kw.bm`)
+  private get focalLength(): number {
+    return Math.floor(2 ** (7 + this.zoomLevel / 256));
   }
 
   /** Returns the camera's turn, which looks at its focus from where {@link positionFor} puts it. */
