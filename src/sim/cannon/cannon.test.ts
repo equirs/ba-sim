@@ -248,4 +248,19 @@ describe("opening a launcher", () => {
     game.tick();
     expect(player.launcher).toEqual(EAST_LAUNCHER);
   });
+
+  it.each([
+    { side: "west", from: tile(39, 34) },
+    { side: "north", from: tile(40, 35) },
+  ])("walks to the tile south of it from its $side side", ({ from }) => {
+    const { game } = testGame();
+    const input = new InputQueue();
+    const player = game.addPlayer(from, "collector", input);
+    input.push({ type: "interact", target: { kind: "launcher", tile: EAST_LAUNCHER } });
+    for (let ticks = 0; ticks < 15 && player.launcher === null; ticks++) {
+      game.tick();
+    }
+    expect(player.launcher).toEqual(EAST_LAUNCHER);
+    expect(player.position).toEqual(BELOW_LAUNCHER);
+  });
 });

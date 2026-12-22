@@ -1,4 +1,14 @@
-import type { Direction, PlayerApi } from "../../core/api";
+import type { Direction, PlayerApi, RunnerView } from "../../core/api";
+import { chebyshev } from "../../core/tile";
+import { EAST_TRAP } from "../../tiles";
+
+// how far from the trap teams drop food for a multikill, e.g. 2 east of it on W5 Yolo
+const TRAP_FOOD_REACH = 2;
+
+/** Returns whether the runner walks to food by the east trap, where the defender's food kills it. */
+export function headsForTrapFood({ target }: RunnerView): boolean {
+  return target !== null && chebyshev(target.tile, EAST_TRAP) <= TRAP_FOOD_REACH;
+}
 
 /** Returns the runner's free movements as the player saw them, which stay known once it's out of view. */
 export function seenMoves(p: PlayerApi, runner: number): readonly Direction[] {

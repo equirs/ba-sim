@@ -141,8 +141,8 @@ function* collect(c: PlayerApi): ScriptSteps {
  * the 36s as it reaches the platform.
  */
 export default teammateScript({
-  id: "w5-no-x-coll",
-  name: "W5 No X coll",
+  id: "w5-54s-coll",
+  name: "W5 54s coll",
   role: "collector",
   waves: [5],
   *run(c) {

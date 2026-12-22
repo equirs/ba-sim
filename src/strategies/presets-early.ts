@@ -1,9 +1,14 @@
 import type { Preset } from "../sim/scripting/preset";
-import waveFiveOneOverstock from "./w5/w5-no-x-def";
-import oneOverstockCollector from "./w5/w5-no-x-coll";
-import oneOverstockMain from "./w5/w5-no-x-main";
-import oneOverstockSecondAttacker from "./w5/w5-no-x-2a";
-import oneOverstockHealer from "./w5/w5-no-x-healer";
+import waveFiveOneOverstock from "./w5/w5-54s-def";
+import oneOverstockCollector from "./w5/w5-54s-coll";
+import oneOverstockMain from "./w5/w5-54s-main";
+import oneOverstockSecondAttacker from "./w5/w5-54s-2a";
+import oneOverstockHealer from "./w5/w5-54s-healer";
+import yoloDefender from "./w5/w5-yolo-def";
+import yoloCollector from "./w5/w5-yolo-coll";
+import yoloMain from "./w5/w5-yolo-main";
+import yoloSecondAttacker from "./w5/w5-yolo-2a";
+import yoloHealer from "./w5/w5-yolo-healer";
 import w1SecondAttacker from "./w1/w1-standard-2a";
 import w1Coll from "./w1/w1-standard-coll";
 import w1Healer from "./w1/w1-standard-healer";
@@ -114,7 +119,7 @@ export const EARLY_PRESETS: readonly Preset[] = [
     },
   },
   {
-    name: "No X",
+    name: "54s",
     wave: 5,
     scrollOrder: "AAHCD",
     seats: {
@@ -123,6 +128,18 @@ export const EARLY_PRESETS: readonly Preset[] = [
       healer: { script: oneOverstockHealer },
       collector: { script: oneOverstockCollector },
       defender: { script: waveFiveOneOverstock },
+    },
+  },
+  {
+    name: "Yolo",
+    wave: 5,
+    scrollOrder: "AAHCD",
+    seats: {
+      "main attacker": { script: yoloMain },
+      "2nd attacker": { script: yoloSecondAttacker },
+      healer: { script: yoloHealer },
+      collector: { script: yoloCollector },
+      defender: { script: yoloDefender },
     },
   },
   {

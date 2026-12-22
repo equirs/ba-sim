@@ -1,10 +1,11 @@
 import type { EggAim, PlayerApi, RunnerView, ScriptSteps, Tile } from "../../core/api";
 import { launcherDistance } from "./launcher-distance";
-import { chebyshev, sameTile } from "../../core/tile";
+import { chebyshev } from "../../core/tile";
 import { EAST_LAUNCHER, NORTH_OF_TRAP } from "../../tiles";
 import { lastHealerOut } from "../w9-blue/bad-blue";
 import { launcherTarget } from "./cannon-cues";
 import { loadReds } from "./collecting";
+import { headsForTrapFood } from "../penance/runner-moves";
 import { keepsLastEgg } from "./shooting";
 
 // W9 Standard: a runner that outlives the main's cape, e.g. one runner 8 hard crashed to (38,36), gets shot by the team
@@ -21,9 +22,9 @@ const HEALER_NEAR = 7;
  * food away from the trap, e.g. the mainstack's leftovers. A fresh runner on its way in isn't one.
  */
 export function strayRunner(p: PlayerApi): RunnerView | undefined {
-  const stray = ({ dying, target, position }: RunnerView) =>
-    !dying &&
-    (target === null ? chebyshev(position, NORTH_OF_TRAP) <= CRASHED_WITHIN : !sameTile(target.tile, NORTH_OF_TRAP));
+  const stray = (runner: RunnerView) =>
+    !runner.dying &&
+    (runner.target === null ? chebyshev(runner.position, NORTH_OF_TRAP) <= CRASHED_WITHIN : !headsForTrapFood(runner));
   return p.game.runners.find(stray);
 }
 

@@ -7,8 +7,8 @@ import { HENKE_MAINSTACK, SHIR_MAINSTACK } from "../../sim/scripting/module/tile
 import { sameTile, tile, type Tile } from "../../sim/tile";
 import { preset } from "../catalog";
 
-describe("W5 No X", () => {
-  const options = { ...presetWave(preset("No X", 5)), depth: 1, maxTicks: 220, attackersPotted: true };
+describe("W5 54s", () => {
+  const options = { ...presetWave(preset("54s", 5)), depth: 1, maxTicks: 220, attackersPotted: true };
   // the seed and movements of the recording this came from
   const recorded = { ...options, seed: 1793843797913 };
 
@@ -188,8 +188,8 @@ describe("W5 No X", () => {
   });
 });
 
-describe("W5 No X west start", () => {
-  const west = presetWave(preset("No X", 5), { params: { defender: { westStart: true } } });
+describe("W5 54s west start", () => {
+  const west = presetWave(preset("54s", 5), { params: { defender: { westStart: true } } });
   const options = { ...west, depth: 1, maxTicks: 220, attackersPotted: true };
   const FAKE_MULTI = "fake multi, then the egg launcher";
   // outside the test, as in wave-5.test.ts, since a full test run slows it past the timeout

@@ -21,11 +21,20 @@ const LAST_SPAWN = 36.0;
 const RUNNERS = 5;
 
 /**
- * Plays the W5 west start, which needs no collector lure and kills a runner by 30.0 on every perm (user). Runs west and
- * north for the logs, drops a mainstack by the runner spawn and a trail to the trap food, then holds it. At 25.8 it
- * steps off until a runner reaches the food, so one eats and the rest stay stacked.
+ * Plays the W5 west start, which needs no collector lure and kills a runner by 30.0 on every perm (user). After
+ * {@link westTrail}, it steps off the trap food at 25.8 until a runner reaches it, so one eats and the rest stay stacked.
  */
 export function* westStart(d: DefenderApi): ScriptSteps {
+  yield* westTrail(d, TRAP_FOOD);
+  yield* d.waitUntilTime(STEP_OFF);
+  yield* letOneRunnerOn(d);
+}
+
+/**
+ * Runs west and north for the logs, drops a mainstack by the runner spawn and a trail to the trap, then the trap food,
+ * and stays on it.
+ */
+export function* westTrail(d: DefenderApi, trapFood: number): ScriptSteps {
   yield* d.waitUntilTime(PERFECT_STOCK_CLICK);
   yield* d.stock();
   yield* runUpWest(d, BEFORE_LOGS, WEST_LANE);
@@ -42,9 +51,7 @@ export function* westStart(d: DefenderApi): ScriptSteps {
     yield* d.waitUntilOn(at);
     yield* d.send(...d.clicks.drop(yield* d.hearCall()));
   }
-  yield* d.dropOnArrival(TRAP_FOOD);
-  yield* d.waitUntilTime(STEP_OFF);
-  yield* letOneRunnerOn(d);
+  yield* d.dropOnArrival(trapFood);
 }
 
 function* letOneRunnerOn(d: DefenderApi): ScriptSteps {

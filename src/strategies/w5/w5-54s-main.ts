@@ -1,44 +1,18 @@
+import { teammateScript, TICK, tile, waveTick, type PlayerApi, type Role, type ScriptSteps } from "ba-sim";
 import {
-  teammateScript,
-  TICK,
-  tile,
-  waveTick,
-  type CombatNpcView,
-  type PlayerApi,
-  type Role,
-  type ScriptSteps,
-} from "ba-sim";
-import {
-  bowFor,
-  clawsBefore,
-  combatCleared,
-  fightCombatNpcs,
   guaranteedInterface,
   heardChat,
   endWithLobbyWalk,
   holdWaveEndCheck,
   lastTypedTime,
+  mainWestSpecs,
   outlastsStall,
-  runUpWest,
-  spawnedFrom,
-  SpecLures,
-  takeArrows,
 } from "ba-sim/strats";
-import { EAST_LAUNCHER, FIGHTER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { EAST_LAUNCHER } from "ba-sim/tiles";
 
 const MAX_CAPE_TICKS = 8;
 const CAPE_REDS = { launcher: EAST_LAUNCHER, shooters: 3 };
 
-// far west and close to the ranger spawn, for venator bounces on the rangers (user)
-const WEST_OF_RANGER_SPAWN = tile(16, 44);
-const CALL_CHANGE = 30.6;
-// 1 south of the fighter spawn, out of the healer spawn's sight, to claw spec the 36s fighter as it spawns (user)
-const BY_THE_FIGHTERS = tile(FIGHTER_SPAWN.x, FIGHTER_SPAWN.y - 1);
-// back by the fighter spawn before the 36s healer spawns (user: never in its sight at 36.0), to spec at 36.0 (user)
-const BACK_FOR_THE_LAST_SPAWN = 35.4;
-// the last fighter spawns, which the main claw specs
-const SPECCED_FROM = 30.0;
-const LAST_SPAWN = 36.0;
 // a max cape clicked then moves the check to 51.0 (user); forcing items hold it for a 54.0 if the 51.0 misses
 const FIFTY_ONE_CAPE = 45.6;
 // with the guaranteed interface the main capes a tick sooner, since its second holds the check a tick past the stall
@@ -49,8 +23,6 @@ const TOWARD_THE_CANNON = tile(38, 31);
 // while moving stalls a tick longer
 const STOP_FOR_THE_CAPE = 44.4;
 const USUAL_END = 54.0;
-
-const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_FROM);
 
 // the collector's or defender's call that the 36s healer is on them, so the reds can bring a 51.0
 function heardFiftyOne(m: PlayerApi): boolean {
@@ -66,36 +38,13 @@ function heardFiftyOne(m: PlayerApi): boolean {
  * healer types when it comes after 51.0. Without one, it holds the check to a typed end past 54.0.
  */
 export default teammateScript({
-  id: "w5-no-x-main",
-  name: "W5 No X main",
+  id: "w5-54s-main",
+  name: "W5 54s main",
   role: "attacker",
   waves: [5],
   *run(m) {
     m.keepCalling();
-    yield* takeArrows(m, RUN_UP_WEST_START);
-    yield* runUpWest(m, WEST_OF_RANGER_SPAWN);
-    const plan = {
-      prefer: "fighter",
-      loadout: (npc: CombatNpcView) => (specced(npc) ? "claws" : bowFor(m, npc)),
-      spec: specced,
-      ready: clawsBefore(m, [SPECCED_FROM, LAST_SPAWN]),
-      lures: new SpecLures([SPECCED_FROM, LAST_SPAWN]),
-      home: WEST_OF_RANGER_SPAWN,
-      // back to the spot between bow attacks, so the attackers never pull healers west (user)
-      kiteTo: WEST_OF_RANGER_SPAWN,
-    } as const;
-    // only what's in bow range during the first call, so the main stays west
-    yield* fightCombatNpcs(m, { ...plan, chase: false, done: () => m.time >= CALL_CHANGE });
-    const walkBack = () => TICK * m.previewLandings(m.clicks.walk(BY_THE_FIGHTERS)).length;
-    yield* fightCombatNpcs(m, { ...plan, done: () => m.time + walkBack() >= BACK_FOR_THE_LAST_SPAWN - TICK / 2 });
-    yield* m.startWalking(BY_THE_FIGHTERS);
-    yield* m.waitUntil(() => m.time >= LAST_SPAWN);
-    yield* fightCombatNpcs(m, {
-      ...plan,
-      home: BY_THE_FIGHTERS,
-      kiteTo: BY_THE_FIGHTERS,
-      done: () => combatCleared(m),
-    });
+    yield* mainWestSpecs(m);
     yield* m.startWalking(TOWARD_THE_CANNON);
     yield* standByForTheCape(m);
     // the healer types the end when the healers outlive 54.0, or 51.0 after a 51p (user)

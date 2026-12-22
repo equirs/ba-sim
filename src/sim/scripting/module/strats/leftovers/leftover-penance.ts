@@ -1,10 +1,10 @@
 import type { EggAim, HealerView, PlayerApi, RunnerView, Tile } from "../../core/api";
-import { chebyshev, sameTile } from "../../core/tile";
-import { NORTH_OF_TRAP } from "../../tiles";
+import { chebyshev } from "../../core/tile";
 import { launcherTarget } from "../cannon/cannon-cues";
 import { runnerTarget } from "../cannon/runner-shot";
 import { healerCouldHeal } from "../cannon/stray-runner";
 import { poisonEstimate } from "../penance/poison";
+import { headsForTrapFood } from "../penance/runner-moves";
 import { deathAfterEstimate } from "../penance/reserves";
 
 const CANNON_RANGE = 15;
@@ -66,8 +66,8 @@ export function leftoversInRange({ game }: PlayerApi, launcher: Tile): readonly 
 }
 
 // a living runner that isn't on its way to the trap food
-function strays({ dying, target }: RunnerView): boolean {
-  return !dying && (target === null || !sameTile(target.tile, NORTH_OF_TRAP));
+function strays(runner: RunnerView): boolean {
+  return !runner.dying && !headsForTrapFood(runner);
 }
 
 /**

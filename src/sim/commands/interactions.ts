@@ -272,10 +272,10 @@ export function targetTile(game: Game, target: Placed): Tile {
   }
 }
 
-type OperatedFromBeside = Extract<Placed, { kind: "launcher" | "hopper" | "egg-hopper" | "converter" | "attack" }>;
+type OperatedFromBeside = Extract<Placed, { kind: "hopper" | "egg-hopper" | "converter" | "attack" }>;
 
 function isOperatedFromBeside(target: Placed): target is OperatedFromBeside {
-  return ["launcher", "hopper", "egg-hopper", "converter", "attack"].includes(target.kind);
+  return ["hopper", "egg-hopper", "converter", "attack"].includes(target.kind);
 }
 
 const MACHINE_TILES = {
@@ -320,11 +320,17 @@ function operableTiles(game: Game, target: Placed, lastTick = false): Tile[] {
 }
 
 function standingTile(
-  target: Extract<Placed, { kind: "ground-item" | "dispenser" | "healer-dispenser" | "attacker-dispenser" }>,
+  target: Extract<
+    Placed,
+    { kind: "ground-item" | "launcher" | "dispenser" | "healer-dispenser" | "attacker-dispenser" }
+  >,
 ): Tile {
   switch (target.kind) {
     case "ground-item":
       return target.tile;
+    case "launcher":
+      // players can only shoot from 1 south of it, not from its open west and north sides (user)
+      return tile(target.tile.x, target.tile.y - 1);
     case "dispenser":
       return DEFENDER_DISPENSER;
     case "healer-dispenser":

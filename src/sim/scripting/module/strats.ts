@@ -91,6 +91,8 @@ export * from "./strats/leftovers/leftover-eggs";
 export * from "./strats/leftovers/leftover-penance";
 export * from "./strats/w10-x/x-healer-spam";
 export * from "./strats/w10-x/x-66s";
+export * from "./strats/w5/west-specs";
+export * from "./strats/w5/yolo";
 export * from "./strats/w6-60s/rps-before-block";
 export * from "./strats/w6-60s/rps-on-block";
 export * from "./strats/w7-x/x-codes";
