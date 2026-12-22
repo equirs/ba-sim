@@ -260,7 +260,7 @@ function* blockAndFight(m: PlayerApi, fighters: Fighters, green: boolean): Scrip
  */
 export default teammateScript({
   id: "w3-earlies-main",
-  name: "W3 Earlies main",
+  name: "Earlies main",
   role: "attacker",
   waves: [3],
   *run(m) {

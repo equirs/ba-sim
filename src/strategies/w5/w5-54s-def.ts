@@ -86,7 +86,7 @@ const FIFTY_ONE_REDS = 2;
  */
 export default defenderScript({
   id: "w5-54s-def",
-  name: "W5 54s def",
+  name: "54s def",
   role: "defender",
   waves: [5],
   params: { westStart: { kind: "toggle", label: "West start", default: false } },

@@ -91,7 +91,7 @@ const LEFTOVERS_FROM = 72.0;
  */
 export default defenderScript({
   id: "w8-x-def",
-  name: "W8 X def",
+  name: "X def",
   role: "defender",
   waves: [8],
   *run(d) {

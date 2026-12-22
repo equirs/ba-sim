@@ -151,7 +151,7 @@ function* feedThirdCall(h: HealerApi): ScriptSteps {
  */
 export default healerScript({
   id: "w10-reg-healer",
-  name: "W10 Reg healer",
+  name: "Reg healer",
   role: "healer",
   waves: [10],
   codes: [

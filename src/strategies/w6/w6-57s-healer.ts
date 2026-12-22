@@ -279,7 +279,7 @@ function* lureTheThirtySix(h: HealerApi): ScriptSteps {
  */
 export default healerScript({
   id: "w6-57s-healer",
-  name: "W6 57s healer",
+  name: "57s healer",
   role: "healer",
   waves: [6],
   codes: [{ text: "W6 3x (36 42)\n6 5 3(21) 4(27)\n4x restock\n0 0 0 0 spam spam", end: 57.0 }],

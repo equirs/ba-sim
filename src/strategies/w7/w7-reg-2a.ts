@@ -44,7 +44,7 @@ const RP_LURES: RpLures = { from: 30.0, byTick: waveTick(75.0), until: SHOOT_FRO
  */
 export default teammateScript({
   id: "w7-reg-2a",
-  name: "W7 Reg 2a",
+  name: "Reg 2a",
   role: "attacker",
   waves: [7],
   *run(a) {

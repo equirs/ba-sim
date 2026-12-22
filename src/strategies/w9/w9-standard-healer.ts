@@ -136,7 +136,7 @@ const RP_FOODS_FIRST = 1;
  */
 export default healerScript({
   id: "w9-standard-healer",
-  name: "W9 Standard healer",
+  name: "Standard healer",
   role: "healer",
   waves: [9],
   codes: [

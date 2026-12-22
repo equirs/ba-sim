@@ -92,7 +92,7 @@ function* shootExcessReds(c: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w10-reg-coll",
-  name: "W10 Reg coll",
+  name: "Reg coll",
   role: "collector",
   waves: [10],
   *run(c) {

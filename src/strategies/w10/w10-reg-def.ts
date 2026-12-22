@@ -46,7 +46,7 @@ const LEAVE_FOR_THE_RENDER_EDGE = 57.6;
  */
 export default defenderScript({
   id: "w10-reg-def",
-  name: "W10 Reg def",
+  name: "Reg def",
   role: "defender",
   waves: [10],
   *run(d) {

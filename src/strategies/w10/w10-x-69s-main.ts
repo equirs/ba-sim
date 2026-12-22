@@ -55,7 +55,7 @@ const LATE_CAPE_CLICK = 60.0;
  */
 export default teammateScript({
   id: "w10-x-69s-main",
-  name: "W10 X 69s main",
+  name: "X 69s main",
   role: "attacker",
   waves: [10],
   *run(m) {

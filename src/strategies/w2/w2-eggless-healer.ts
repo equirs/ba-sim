@@ -4,7 +4,7 @@ import { feedUpTo } from "ba-sim/strats";
 /** Simple 2-2-4 code, kills healers by 36 */
 export default healerScript({
   id: "w2-eggless-healer",
-  name: "W2 Eggless healer",
+  name: "Eggless healer",
   role: "healer",
   waves: [2],
   codes: [{ text: "W2\n2 2 4", end: 36.0 }],

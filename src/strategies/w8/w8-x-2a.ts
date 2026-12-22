@@ -51,7 +51,7 @@ const RP_BY = waveTick(69.0);
  */
 export default teammateScript({
   id: "w8-x-2a",
-  name: "W8 X 2a",
+  name: "X 2a",
   role: "attacker",
   waves: [8],
   *run(a) {

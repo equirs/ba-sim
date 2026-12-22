@@ -57,7 +57,7 @@ const NEAR_TRAP = 4;
  */
 export default teammateScript({
   id: "w8-no-x-main",
-  name: "W8 No X main",
+  name: "No X main",
   role: "attacker",
   waves: [8],
   *run(m) {

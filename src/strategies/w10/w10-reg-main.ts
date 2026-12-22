@@ -249,7 +249,7 @@ function fightersDone(m: PlayerApi): boolean {
  */
 export default teammateScript({
   id: "w10-reg-main",
-  name: "W10 Reg main",
+  name: "Reg main",
   role: "attacker",
   waves: [10],
   *run(m) {

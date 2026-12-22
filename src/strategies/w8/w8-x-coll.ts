@@ -60,7 +60,7 @@ const SPARE_AT = [THIRTY, THIRTY_SIX];
  */
 export default teammateScript({
   id: "w8-x-coll",
-  name: "W8 X coll",
+  name: "X coll",
   role: "collector",
   waves: [8],
   *run(c) {

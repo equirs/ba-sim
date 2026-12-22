@@ -107,7 +107,7 @@ const FAR_RPS_BY = 52.8;
  */
 export default healerScript({
   id: "w8-no-x-healer",
-  name: "W8 No X healer",
+  name: "No X healer",
   role: "healer",
   waves: [8],
   codes: [

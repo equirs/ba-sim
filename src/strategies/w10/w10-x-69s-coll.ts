@@ -40,7 +40,7 @@ const KEPT_FOR_STALL = 1;
  */
 export default teammateScript({
   id: "w10-x-69s-coll",
-  name: "W10 X 69s coll",
+  name: "X 69s coll",
   role: "collector",
   waves: [10],
   *run(c) {

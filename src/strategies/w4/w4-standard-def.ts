@@ -70,7 +70,7 @@ const OFF_TRAP_FOOD = tile(EAST_TRAP.x, EAST_TRAP.y + 7);
  */
 export default defenderScript({
   id: "w4-standard-def",
-  name: "W4 Standard def",
+  name: "Standard def",
   role: "defender",
   waves: [4],
   params: { soloPermless: { kind: "toggle", label: "Solo permless", default: false } },

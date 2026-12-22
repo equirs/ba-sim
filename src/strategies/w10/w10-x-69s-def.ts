@@ -22,7 +22,7 @@ const TEN_LOGS = tile(30, 46);
  */
 export default defenderScript({
   id: "w10-x-69s-def",
-  name: "W10 X 69s def",
+  name: "X 69s def",
   role: "defender",
   waves: [10],
   *run(d) {

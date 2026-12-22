@@ -142,7 +142,7 @@ function* collect(c: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w5-54s-coll",
-  name: "W5 54s coll",
+  name: "54s coll",
   role: "collector",
   waves: [5],
   *run(c) {

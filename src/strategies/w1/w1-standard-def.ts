@@ -12,7 +12,7 @@ const MAINSTACK_FOOD = 2;
  */
 export default defenderScript({
   id: "w1-standard-def",
-  name: "W1 Standard def",
+  name: "Standard def",
   role: "defender",
   waves: [1],
   *run(d) {

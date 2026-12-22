@@ -366,7 +366,7 @@ function nearSpawnInSight(m: PlayerApi): boolean {
  */
 export default teammateScript({
   id: "w7-x-main",
-  name: "W7 X main",
+  name: "X main",
   role: "attacker",
   waves: [7],
   *run(m) {

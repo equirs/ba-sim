@@ -36,7 +36,7 @@ function healerAskedForShield(m: PlayerApi): boolean {
  */
 export default teammateScript({
   id: "w4-standard-main",
-  name: "W4 Standard main",
+  name: "Standard main",
   role: "attacker",
   waves: [4],
   *run(m) {

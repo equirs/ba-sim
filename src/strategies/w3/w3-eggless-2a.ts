@@ -16,7 +16,7 @@ const isSpecced = ({ kind, id }: CombatNpcView) => kind === "ranger" && SPECCED_
  */
 export default teammateScript({
   id: "w3-eggless-2a",
-  name: "W3 Eggless 2a",
+  name: "Eggless 2a",
   role: "attacker",
   waves: [3],
   *run(a) {

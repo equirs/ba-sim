@@ -44,7 +44,7 @@ const SHOTS = [52.8, 55.8, 58.8, 61.8];
  */
 export default teammateScript({
   id: "w10-x-66s-2a",
-  name: "W10 X 66s 2a",
+  name: "X 66s 2a",
   role: "attacker",
   waves: [10],
   *run(a) {

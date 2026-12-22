@@ -318,7 +318,7 @@ function* killFighters(m: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w6-60s-main",
-  name: "W6 60s main",
+  name: "60s main",
   role: "attacker",
   waves: [6],
   *run(m) {

@@ -94,7 +94,7 @@ const BAD_BLUE_CHAT = [NO_BLUE, BAD_BLUE];
  */
 export default healerScript({
   id: "w9-blue-healer",
-  name: "W9 Blue healer",
+  name: "Blue healer",
   role: "healer",
   waves: [9],
   codes: [

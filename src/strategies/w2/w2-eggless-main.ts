@@ -92,7 +92,7 @@ function leftToThe2a(m: PlayerApi, npc: CombatNpcView): boolean {
  */
 export default teammateScript({
   id: "w2-eggless-main",
-  name: "W2 Eggless main",
+  name: "Eggless main",
   role: "attacker",
   waves: [2],
   *run(m) {

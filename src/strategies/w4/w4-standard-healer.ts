@@ -54,7 +54,7 @@ const SECOND_CALL = 6;
  */
 export default healerScript({
   id: "w4-standard-healer",
-  name: "W4 Standard healer",
+  name: "Standard healer",
   role: "healer",
   waves: [4],
   codes: [{ text: "W4 1x (30)\n2 5 4 0/1\n0 0 0 7/6", end: 42.0 }],

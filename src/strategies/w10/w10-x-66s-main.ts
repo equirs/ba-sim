@@ -64,7 +64,7 @@ const SIXTY_CAPE_CLICK = 60.0;
  */
 export default teammateScript({
   id: "w10-x-66s-main",
-  name: "W10 X 66s main",
+  name: "X 66s main",
   role: "attacker",
   waves: [10],
   *run(m) {

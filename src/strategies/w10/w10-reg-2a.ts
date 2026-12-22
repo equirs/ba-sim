@@ -29,7 +29,7 @@ function rangersDone(a: PlayerApi): boolean {
  */
 export default teammateScript({
   id: "w10-reg-2a",
-  name: "W10 Reg 2a",
+  name: "Reg 2a",
   role: "attacker",
   waves: [10],
   *run(a) {

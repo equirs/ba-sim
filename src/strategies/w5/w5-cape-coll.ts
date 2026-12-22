@@ -20,7 +20,7 @@ function healerSwapped(c: PlayerApi): boolean {
 /** Waits east of the trap, then moves up beside the healer: at 19.8 when the healer swapped to the 8-2 code, else 23.4. */
 export default teammateScript({
   id: "w5-cape-coll",
-  name: "W5 Cape coll",
+  name: "Cape coll",
   role: "collector",
   waves: [5],
   *run(c) {

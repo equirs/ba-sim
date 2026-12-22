@@ -23,7 +23,7 @@ const lastFighter = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFro
  */
 export default teammateScript({
   id: "w1-standard-main",
-  name: "W1 Standard main",
+  name: "Standard main",
   role: "attacker",
   waves: [1],
   *run(m) {

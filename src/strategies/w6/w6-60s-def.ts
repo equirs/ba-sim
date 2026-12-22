@@ -94,7 +94,7 @@ const STACK_DIES_CLICK = 55.8;
  */
 export default defenderScript({
   id: "w6-60s-def",
-  name: "W6 60s def",
+  name: "60s def",
   role: "defender",
   waves: [6],
   *run(d) {

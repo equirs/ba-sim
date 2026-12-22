@@ -22,7 +22,7 @@ const skippedAfter = (safety: SafetySpec, { kind, id }: CombatNpcView) =>
  */
 export default teammateScript({
   id: "w2-earlies-2a",
-  name: "W2 Earlies 2a",
+  name: "Earlies 2a",
   role: "attacker",
   waves: [2],
   *run(m) {

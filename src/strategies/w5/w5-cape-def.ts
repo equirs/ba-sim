@@ -26,7 +26,7 @@ const LEFTOVERS_FROM = 48.0;
  */
 export default defenderScript({
   id: "w5-cape-def",
-  name: "W5 Cape def",
+  name: "Cape def",
   role: "defender",
   waves: [5],
   *run(d) {

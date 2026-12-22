@@ -56,7 +56,7 @@ const SHOTS = [55.8, 58.8, 61.8];
  */
 export default defenderScript({
   id: "w10-x-66s-def",
-  name: "W10 X 66s def",
+  name: "X 66s def",
   role: "defender",
   waves: [10],
   *run(d) {

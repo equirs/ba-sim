@@ -88,7 +88,7 @@ const east = (direction: Direction | null) => direction !== null && direction !=
  */
 export default defenderScript({
   id: "w3-eggless-def",
-  name: "W3 Eggless def",
+  name: "Eggless def",
   role: "defender",
   waves: [3],
   params: { fixEE: { kind: "toggle", label: "Fix e e", default: false } },

@@ -39,7 +39,7 @@ function redPlan(a: PlayerApi, seen?: RedTargets): RedPlan {
  */
 export default teammateScript({
   id: "w5-54s-2a",
-  name: "W5 54s 2a",
+  name: "54s 2a",
   role: "attacker",
   waves: [5],
   *run(a) {

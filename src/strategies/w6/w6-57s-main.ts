@@ -116,7 +116,7 @@ function* holdEggCall(m: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w6-57s-main",
-  name: "W6 57s main",
+  name: "57s main",
   role: "attacker",
   waves: [6],
   *run(m) {

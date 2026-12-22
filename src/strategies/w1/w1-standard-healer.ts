@@ -4,7 +4,7 @@ import { feedUpTo } from "ba-sim/strats";
 /** Puts 1 food on each of the 2 healers. */
 export default healerScript({
   id: "w1-standard-healer",
-  name: "W1 Standard healer",
+  name: "Standard healer",
   role: "healer",
   waves: [1],
   *run(h) {

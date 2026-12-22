@@ -35,7 +35,7 @@ function* lureTheThirtySix(c: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w5-yolo-coll",
-  name: "W5 Yolo coll",
+  name: "Yolo coll",
   role: "collector",
   waves: [5],
   *run(c) {

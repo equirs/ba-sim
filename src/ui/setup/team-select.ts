@@ -1,7 +1,7 @@
 import type { ScriptLibrary } from "../../scripts/script-library";
 import { pickCode } from "../../sim/scripting/healer-plan";
 import { formatParam, ParamStore, parseParam } from "../../scripts/team-params";
-import { fittingScripts, PickStore, seatScripts, type Picks } from "../../scripts/team-picks";
+import { fittingScripts, PickStore, type Picks } from "../../scripts/team-picks";
 import type { Preset } from "../../sim/scripting/preset";
 import {
   type HealerCode,
@@ -14,7 +14,6 @@ import {
 import type { Team } from "../../sim/scripting/scripted-game";
 import { teamOf, type TeamSpec } from "../../scripts/team-spec";
 import { seatLabel, seatsOf, type ScrollOrder, type Seat } from "../../sim/player/scroll-order";
-import standInAttacker from "../../strategies/shared/stand-in-attacker";
 import type { Tile } from "../../sim/tile";
 import { required } from "../dom";
 import { IDLE, scriptOptions } from "./script-options";
@@ -24,14 +23,12 @@ export interface TeamContext {
   wave(): number;
   order(): ScrollOrder;
   preset(): Preset | null;
-  /** Picks the wave, as if in its picker. */
-  setWave(wave: number): void;
 }
 
 /**
- * The script picker for each seat of the scroll order, which a preset fills in. A seat lists the scripts for its role,
- * the wave's first, and plays idle without one. Picking a script for another wave picks its wave. Picks are saved by
- * seat, and apply on restart. A defender script that uses the jogre bones kit shows the kit's checkbox under it.
+ * The script picker for each seat of the scroll order, which a preset fills in. A seat lists the wave's scripts for its
+ * role, and plays idle without one. Picks are saved by seat, and apply on restart. A defender script that uses the
+ * jogre bones kit shows the kit's checkbox under it.
  */
 export class TeamSelect {
   private readonly rows: HTMLElement;
@@ -63,11 +60,10 @@ export class TeamSelect {
     }
   }
 
-  /** Fills each seat with the preset's script. Without a preset, only a stand-in 2nd attacker plays. */
+  /** Fills each seat with the preset's script. Without a preset, every seat plays idle. */
   fill(preset: Preset | null): void {
     if (preset === null) {
-      // without an attacker, fighters and rangers would keep the wave from ending
-      this.picks = { "2nd attacker": standInAttacker.id };
+      this.picks = {};
       this.store.save(this.picks);
     } else {
       this.pick(
@@ -143,15 +139,10 @@ export class TeamSelect {
     name.className = "panel__label";
     name.textContent = seatLabel(order, seat);
     const select = document.createElement("select");
-    const scripts = seatScripts(this.library.all(), seat);
-    select.append(...scriptOptions(scripts, this.context.wave()));
+    select.append(...scriptOptions(this.fitting(seat)));
     select.value = this.pickedScript(seat)?.id ?? IDLE;
     select.addEventListener("change", () => {
       this.pick({ [seat]: select.value });
-      const info = scripts.find((script) => script.id === select.value);
-      if (info !== undefined && !info.waves.includes(this.context.wave())) {
-        this.context.setWave(info.waves[0]!);
-      }
       this.show();
     });
     label.append(name, select);

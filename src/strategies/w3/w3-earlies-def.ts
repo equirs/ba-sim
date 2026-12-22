@@ -179,7 +179,7 @@ function* convertedReds(d: DefenderApi): ScriptSteps {
  */
 export default defenderScript({
   id: "w3-earlies-def",
-  name: "W3 Earlies def",
+  name: "Earlies def",
   role: "defender",
   waves: [3],
   bonesKit: true,

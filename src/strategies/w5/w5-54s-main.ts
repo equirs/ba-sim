@@ -39,7 +39,7 @@ function heardFiftyOne(m: PlayerApi): boolean {
  */
 export default teammateScript({
   id: "w5-54s-main",
-  name: "W5 54s main",
+  name: "54s main",
   role: "attacker",
   waves: [5],
   *run(m) {

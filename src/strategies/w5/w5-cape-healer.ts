@@ -163,7 +163,7 @@ function* playFortyEight(h: HealerApi, play: CodePlay): ScriptSteps {
  */
 export default healerScript({
   id: "w5-cape-healer",
-  name: "W5 Cape healer",
+  name: "Cape healer",
   role: "healer",
   waves: [5],
   codes: [

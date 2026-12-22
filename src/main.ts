@@ -76,6 +76,7 @@ const scenePlugins = new ScenePlugins(side, storage);
 const buffPlugins = new BuffPlugins(side);
 const tabKeys = new TabKeys(side);
 persistSettings(side, storage);
+presets.syncOrder();
 bindAllPluginsSwitch(side);
 bindClientArea(side, required(document, "#view-frame"), view);
 
@@ -86,7 +87,6 @@ const team = new TeamSelect(
     wave: () => presets.selectedWave(),
     order: () => presets.order(),
     preset: () => presets.preset(),
-    setWave: (wave) => presets.setWave(wave),
   },
   storage,
 );
@@ -216,6 +216,8 @@ const restartWave = bindSettings(
   restarted,
 );
 bindWaveConditions(side, timeline, restartWave);
+// listens after the team select, which the preset fills first
+presets.onUserPresetPick(() => void restartWave());
 const updateLoadoutButton = bindLoadoutButton(side, {
   gui: clientGui,
   seat: () => timeline.seat,

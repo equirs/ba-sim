@@ -194,7 +194,7 @@ function* spareFoods(h: HealerApi): ScriptSteps {
 /** Feeds 2-2-4 and keeps out of the runners' way. On a green call, finishes the first two later and blocks the 24s runner. */
 export default healerScript({
   id: "w2-earlies-healer",
-  name: "W2 Earlies healer",
+  name: "Earlies healer",
   role: "healer",
   waves: [2],
   codes: [{ text: "W2\n2 2 4", end: 36.0, swaps: [{ text: "W2\n2(14) 2(15) 4", firstEgg: "green-egg" }] }],

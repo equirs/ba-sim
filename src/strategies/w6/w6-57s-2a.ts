@@ -192,7 +192,7 @@ function* tagTheThirtySeconds(a: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w6-57s-2a",
-  name: "W6 57s 2a",
+  name: "57s 2a",
   role: "attacker",
   waves: [6],
   *run(a) {

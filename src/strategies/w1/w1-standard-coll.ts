@@ -7,7 +7,7 @@ import { RUN_UP_WEST_START, WEST_OF_RUNNER_SPAWN } from "ba-sim/tiles";
  */
 export default teammateScript({
   id: "w1-standard-coll",
-  name: "W1 Standard coll",
+  name: "Standard coll",
   role: "collector",
   waves: [1],
   params: { idle: { kind: "toggle", label: "Idle", default: false } },

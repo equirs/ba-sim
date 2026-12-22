@@ -89,7 +89,7 @@ const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
  */
 export default defenderScript({
   id: "w9-standard-def",
-  name: "W9 Standard def",
+  name: "Standard def",
   role: "defender",
   waves: [9],
   *run(d) {

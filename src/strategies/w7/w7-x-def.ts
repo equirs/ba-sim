@@ -47,7 +47,7 @@ const BY_THE_CANNON = tile(40, 33);
  */
 export default defenderScript({
   id: "w7-x-def",
-  name: "W7 X def",
+  name: "X def",
   role: "defender",
   waves: [7],
   *run(d) {

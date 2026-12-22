@@ -89,7 +89,7 @@ const NO_FORTY_TWO_SPAM: TenSpam = {
  */
 export default healerScript({
   id: "w10-x-66s-healer",
-  name: "W10 X 66s healer",
+  name: "X 66s healer",
   role: "healer",
   waves: [10],
   codes: [{ text: "W10 alch 3x (36 42 48)\n1 5(27) 9 4(27)\n5x restock\n3 0 0 0 9 10 6", end: 66.0 }],

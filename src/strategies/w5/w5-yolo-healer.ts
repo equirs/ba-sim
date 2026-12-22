@@ -99,7 +99,7 @@ function callLateEnd(h: HealerApi, play: CodePlay): void {
  */
 export default healerScript({
   id: "w5-yolo-healer",
-  name: "W5 Yolo healer",
+  name: "Yolo healer",
   role: "healer",
   waves: [5],
   codes: [

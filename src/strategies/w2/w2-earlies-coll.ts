@@ -94,7 +94,7 @@ function* westCannonGreen(c: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w2-earlies-coll",
-  name: "W2 Earlies coll",
+  name: "Earlies coll",
   role: "collector",
   waves: [2],
   *run(c) {

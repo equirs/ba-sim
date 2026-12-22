@@ -97,7 +97,7 @@ function* blockLastWest(a: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w5-cape-2a",
-  name: "W5 Cape 2a",
+  name: "Cape 2a",
   role: "attacker",
   waves: [5],
   *run(a) {

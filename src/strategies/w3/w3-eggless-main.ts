@@ -58,7 +58,7 @@ function lastFighterDead(m: PlayerApi): () => boolean {
  */
 export default teammateScript({
   id: "w3-eggless-main",
-  name: "W3 Eggless main",
+  name: "Eggless main",
   role: "attacker",
   waves: [3],
   *run(m) {

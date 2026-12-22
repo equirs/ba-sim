@@ -144,7 +144,7 @@ const NUFF_CALL = "nuff";
  */
 export default healerScript({
   id: "w8-x-healer",
-  name: "W8 X healer",
+  name: "X healer",
   role: "healer",
   waves: [8],
   codes: [

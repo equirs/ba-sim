@@ -99,7 +99,7 @@ function* shootReds(c: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w6-60s-coll",
-  name: "W6 60s coll",
+  name: "60s coll",
   role: "collector",
   waves: [6],
   *run(c) {

@@ -24,7 +24,7 @@ const lastRanger = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(
  */
 export default teammateScript({
   id: "w1-standard-2a",
-  name: "W1 Standard 2a",
+  name: "Standard 2a",
   role: "attacker",
   waves: [1],
   *run(m) {

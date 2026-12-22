@@ -35,7 +35,7 @@ const ONE_SHOT = 55.8;
  */
 export default teammateScript({
   id: "w10-x-69s-2a",
-  name: "W10 X 69s 2a",
+  name: "X 69s 2a",
   role: "attacker",
   waves: [10],
   *run(a) {

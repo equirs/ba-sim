@@ -84,7 +84,7 @@ const SIX_BY_FIFTY_FOUR: ReserveGoal = { ...RESERVES, code: { [SIX]: 0 } };
  */
 export default healerScript({
   id: "w10-x-69s-healer",
-  name: "W10 X 69s healer",
+  name: "X 69s healer",
   role: "healer",
   waves: [10],
   codes: [{ text: "W10 2x (42 48 54)\n3(24.6) 5(27) 6 1/2\n0 0 0 2/1\nfull restock (27)\n0 0 0 0 8 8 10", end: 69.0 }],

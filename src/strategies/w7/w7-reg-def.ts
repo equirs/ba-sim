@@ -73,7 +73,7 @@ const LATE_LEAVE_TRAP = 48.0;
  */
 export default defenderScript({
   id: "w7-reg-def",
-  name: "W7 Reg def",
+  name: "Reg def",
   role: "defender",
   waves: [7],
   *run(d) {

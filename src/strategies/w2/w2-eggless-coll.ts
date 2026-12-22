@@ -8,7 +8,7 @@ import { WEST_OF_RUNNER_SPAWN, WEST_MOVEMENT_END, RUN_UP_WEST_START } from "ba-s
  */
 export default teammateScript({
   id: "w2-eggless-coll",
-  name: "W2-3 Eggless coll",
+  name: "Eggless coll",
   role: "collector",
   waves: [2, 3],
   params: { idle: { kind: "toggle", label: "Idle", default: false } },

@@ -80,7 +80,7 @@ function* wearCape(m: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w5-cape-main",
-  name: "W5 Cape main",
+  name: "Cape main",
   role: "attacker",
   waves: [5],
   *run(m) {

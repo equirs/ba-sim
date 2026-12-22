@@ -57,7 +57,7 @@ const LATEST_CAPE = 60.0;
  */
 export default teammateScript({
   id: "w8-x-main",
-  name: "W8 X main",
+  name: "X main",
   role: "attacker",
   waves: [8],
   *run(m) {

@@ -24,7 +24,7 @@ const specced = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc
  */
 export default teammateScript({
   id: "w4-standard-2a",
-  name: "W4 Standard 2a",
+  name: "Standard 2a",
   role: "attacker",
   waves: [4],
   *run(a) {

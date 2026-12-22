@@ -65,7 +65,7 @@ function* westCannonGreen(d: DefenderApi): ScriptSteps {
  */
 export default defenderScript({
   id: "w2-earlies-def",
-  name: "W2 Earlies def",
+  name: "Earlies def",
   role: "defender",
   waves: [2],
   *run(d) {

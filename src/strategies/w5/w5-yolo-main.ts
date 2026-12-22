@@ -33,7 +33,7 @@ function endsLate(m: PlayerApi): boolean {
  */
 export default teammateScript({
   id: "w5-yolo-main",
-  name: "W5 Yolo main",
+  name: "Yolo main",
   role: "attacker",
   waves: [5],
   *run(m) {

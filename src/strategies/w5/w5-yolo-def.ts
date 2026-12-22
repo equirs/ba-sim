@@ -62,7 +62,7 @@ function* lureTheThirtySix(d: DefenderApi): ScriptSteps {
  */
 export default defenderScript({
   id: "w5-yolo-def",
-  name: "W5 Yolo def",
+  name: "Yolo def",
   role: "defender",
   waves: [5],
   *run(d) {

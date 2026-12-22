@@ -71,7 +71,7 @@ const LATE_SPAWN_CAPE: Cape = "cooking-cape";
  */
 export default teammateScript({
   id: "w7-reg-main",
-  name: "W7 Reg main",
+  name: "Reg main",
   role: "attacker",
   waves: [7],
   *run(m) {

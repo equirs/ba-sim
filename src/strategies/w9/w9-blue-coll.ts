@@ -48,7 +48,7 @@ const SIX = 1;
  */
 export default teammateScript({
   id: "w9-blue-coll",
-  name: "W9 Blue coll",
+  name: "Blue coll",
   role: "collector",
   waves: [9],
   *run(c) {

@@ -234,7 +234,7 @@ function* guessCall(a: PlayerApi, firstCall: AttackStyle): ScriptSteps {
  */
 export default teammateScript({
   id: "w3-earlies-2a",
-  name: "W3 Earlies 2a",
+  name: "Earlies 2a",
   role: "attacker",
   waves: [3],
   *run(a) {

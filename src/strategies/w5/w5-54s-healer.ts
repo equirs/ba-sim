@@ -299,7 +299,7 @@ function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
  */
 export default healerScript({
   id: "w5-54s-healer",
-  name: "W5 54s healer",
+  name: "54s healer",
   role: "healer",
   waves: [5],
   codes: [{ text: "W5 1x (36)\n2 5 2(21) 3(30)\n0 0 0 0 7", end: 54.0 }],

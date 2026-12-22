@@ -43,7 +43,7 @@ const WEST_SIDE_NORTH = tile(18, 28);
  */
 export default teammateScript({
   id: "w7-x-coll",
-  name: "W7 X coll",
+  name: "X coll",
   role: "collector",
   waves: [7],
   *run(c) {

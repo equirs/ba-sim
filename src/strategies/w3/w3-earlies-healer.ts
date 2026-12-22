@@ -60,7 +60,7 @@ interface Plan {
  */
 export default healerScript({
   id: "w3-earlies-healer",
-  name: "W3 Earlies healer",
+  name: "Earlies healer",
   role: "healer",
   waves: [3],
   codes: [{ text: "W3 (24)\n1 6 1", end: 42.0 }],

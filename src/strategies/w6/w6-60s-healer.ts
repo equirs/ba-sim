@@ -329,7 +329,7 @@ function* playWave(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptStep
  */
 export default healerScript({
   id: "w6-60s-healer",
-  name: "W6 60s healer",
+  name: "60s healer",
   role: "healer",
   waves: [6],
   codes: [

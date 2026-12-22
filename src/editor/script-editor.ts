@@ -1,6 +1,6 @@
 import type * as monaco from "monaco-editor";
 import type { ScriptLibrary, UserScript } from "../scripts/script-library";
-import { seatScripts } from "../scripts/team-picks";
+import { fittingScripts, seatScripts } from "../scripts/team-picks";
 import type { ScriptInfo } from "../sim/scripting/script-info";
 import { seatLabel, seatsOf, type Seat } from "../sim/player/scroll-order";
 import { option, optionGroup, required } from "../ui/dom";
@@ -146,18 +146,18 @@ export class ScriptEditor {
     this.showSeat();
   }
 
-  // lists the scripts that fit the seat, with its unsaved pick or the pick the game window plays selected
+  // lists the scripts that fit the seat and wave, with its unsaved pick or the pick the game window plays selected
   private showSeat(): void {
     const seat = this.selectedSeat;
     const { wave, picks } = this.team;
-    const scripts = seatScripts(this.library.all(), seat);
-    const saved = scripts.find((info) => info.id === picks[seat] && info.waves.includes(wave))?.id ?? IDLE;
+    const scripts = fittingScripts(this.library.all(), seat, wave);
+    const saved = scripts.find((info) => info.id === picks[seat])?.id ?? IDLE;
     const broken = this.library.user.flatMap((script, i) =>
       script.info === null ? [option(`${BROKEN}${i}`, `${script.error!.slice(0, 60)}`)] : [],
     );
-    this.script.replaceChildren(...scriptOptions(scripts, wave), optionGroup("Didn't load", broken));
+    this.script.replaceChildren(...scriptOptions(scripts), optionGroup("Didn't load", broken));
     this.script.value = this.unsavedPicks.get(seat) ?? saved;
-    // an unsaved pick of a script that's gone, e.g. one deleted since
+    // an unsaved pick of a script that isn't listed, e.g. one deleted since or for another wave
     if (this.script.selectedIndex < 0) {
       this.script.value = saved;
     }

@@ -145,7 +145,7 @@ function* cleanUp(a: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w7-x-2a",
-  name: "W7 X 2a",
+  name: "X 2a",
   role: "attacker",
   waves: [7],
   *run(a) {

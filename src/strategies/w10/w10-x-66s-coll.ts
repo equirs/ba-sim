@@ -74,7 +74,7 @@ const LATE_LURE_LEAD = 2.4;
  */
 export default teammateScript({
   id: "w10-x-66s-coll",
-  name: "W10 X 66s coll",
+  name: "X 66s coll",
   role: "collector",
   waves: [10],
   *run(c) {

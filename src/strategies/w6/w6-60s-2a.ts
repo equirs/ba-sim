@@ -139,7 +139,7 @@ function* shootFromTheCannon(a: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w6-60s-2a",
-  name: "W6 60s 2a",
+  name: "60s 2a",
   role: "attacker",
   waves: [6],
   *run(a) {

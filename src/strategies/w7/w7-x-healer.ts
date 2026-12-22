@@ -333,7 +333,7 @@ function* playWave(h: HealerApi, play: XPlay): ScriptSteps {
  */
 export default healerScript({
   id: "w7-x-healer",
-  name: "W7 X healer",
+  name: "X healer",
   role: "healer",
   waves: [7],
   codes: [

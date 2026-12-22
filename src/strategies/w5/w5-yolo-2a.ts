@@ -10,7 +10,7 @@ const BY_THE_LAUNCHER = tile(40, 33);
  */
 export default teammateScript({
   id: "w5-yolo-2a",
-  name: "W5 Yolo 2a",
+  name: "Yolo 2a",
   role: "attacker",
   waves: [5],
   *run(a) {

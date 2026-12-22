@@ -73,7 +73,7 @@ const specced = (npc: CombatNpcView) =>
  */
 export default teammateScript({
   id: "w9-blue-main",
-  name: "W9 Blue main",
+  name: "Blue main",
   role: "attacker",
   waves: [9],
   *run(m) {

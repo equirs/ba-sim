@@ -20,7 +20,7 @@ const THIRTY_SECOND_LURE = tile(46, 41);
  */
 export default teammateScript({
   id: "w4-standard-coll",
-  name: "W4 Standard coll",
+  name: "Standard coll",
   role: "collector",
   waves: [4],
   params: { idle: { kind: "toggle", label: "Idle", default: false } },

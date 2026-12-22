@@ -63,7 +63,7 @@ const CAPE = "cooking-cape";
  */
 export default teammateScript({
   id: "w9-standard-main",
-  name: "W9 Standard main",
+  name: "Standard main",
   role: "attacker",
   waves: [9],
   *run(m) {

@@ -47,7 +47,7 @@ function diedOnce(m: PlayerApi, kind: "fighter" | "ranger", id: number): () => b
  */
 export default teammateScript({
   id: "w2-eggless-2a",
-  name: "W2 Eggless 2a",
+  name: "Eggless 2a",
   role: "attacker",
   waves: [2],
   *run(m) {

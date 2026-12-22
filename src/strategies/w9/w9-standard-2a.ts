@@ -38,7 +38,7 @@ const HOLD_STAND_UNTIL = 70.8;
  */
 export default teammateScript({
   id: "w9-standard-2a",
-  name: "W9 Standard 2a",
+  name: "Standard 2a",
   role: "attacker",
   waves: [9],
   *run(a) {

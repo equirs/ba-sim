@@ -40,7 +40,7 @@ const SHOOT_FROM = 61.2;
  */
 export default teammateScript({
   id: "w8-no-x-2a",
-  name: "W8 No X 2a",
+  name: "No X 2a",
   role: "attacker",
   waves: [8],
   *run(a) {

@@ -174,7 +174,7 @@ function* eastCannonBlue(c: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w3-earlies-coll",
-  name: "W3 Earlies coll",
+  name: "Earlies coll",
   role: "collector",
   waves: [3],
   *run(c) {

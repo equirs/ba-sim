@@ -32,7 +32,7 @@ const GOAL_END = waveTick(75.0);
  */
 export default teammateScript({
   id: "w7-reg-coll",
-  name: "W7 Reg coll",
+  name: "Reg coll",
   role: "collector",
   waves: [7],
   *run(c) {

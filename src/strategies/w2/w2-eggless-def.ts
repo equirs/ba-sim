@@ -27,7 +27,7 @@ const WAVE_END_BY_LAST_WALK = { s: "37.8", e: "40.2" };
  */
 export default defenderScript({
   id: "w2-eggless-def",
-  name: "W2 Eggless def",
+  name: "Eggless def",
   role: "defender",
   waves: [2],
   *run(d) {

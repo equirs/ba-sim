@@ -82,7 +82,7 @@ function* shootSpareEggs(c: PlayerApi): ScriptSteps {
  */
 export default teammateScript({
   id: "w6-57s-coll",
-  name: "W6 57s coll",
+  name: "57s coll",
   role: "collector",
   waves: [6],
   *run(c) {

@@ -48,7 +48,7 @@ const PIN_REACH = 2;
  */
 export default healerScript({
   id: "w3-eggless-healer",
-  name: "W3 Eggless healer",
+  name: "Eggless healer",
   role: "healer",
   waves: [3],
   codes: [{ text: "W3 (24)\n1 6 1\n0 0 3", end: 43.8 }],
