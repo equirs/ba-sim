@@ -5,6 +5,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>BA Sim Script Editor</title>
+  <!-- linked rather than imported, so the page has its styles while the scripts load -->
+  <link rel="stylesheet" href="/src/style.css" />
+  <link rel="stylesheet" href="/src/editor/editor.css" />
 </head>
 
 <body>
@@ -28,6 +31,7 @@
       <ul class="editor__problem-list" data-editor="problem-list"></ul>
     </details>
   </main>
+  <p class="page-overlay" data-editor="overlay" role="status">Script editor loading...</p>
   <script type="module" src="/src/editor/main.ts"></script>
 </body>
 

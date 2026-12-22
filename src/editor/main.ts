@@ -1,5 +1,3 @@
-import "../style.css";
-import "./editor.css";
 import { EditorChannel } from "../scripts/editor-channel";
 import { ScriptLibrary } from "../scripts/script-library";
 import { ScriptStore } from "../scripts/script-store";
@@ -7,6 +5,7 @@ import { PickStore } from "../scripts/team-picks";
 import { browserStorage, required } from "../ui/dom";
 import { saveSettings, watchSettings } from "../ui/settings/saved-settings";
 import { createEditor, setUpMonaco } from "./monaco-setup";
+import { becomeOnlyEditor } from "./only-editor";
 import { ProblemsPane } from "./problems-pane";
 import { savedTeam } from "./saved-team";
 import { ScriptEditor } from "./script-editor";
@@ -22,13 +21,17 @@ const storage = browserStorage();
 const monaco = setUpMonaco();
 const scriptStore = new ScriptStore(storage);
 const picks = new PickStore(storage);
-const channel = new EditorChannel();
+const address = new URLSearchParams(location.search);
+// an editor opened by its address alone has no game window
+const channel = new EditorChannel(address.get("tab") ?? "none");
 const library = await ScriptLibrary.load(scriptStore);
 const root = required(document, ".editor");
 const editor = createEditor(required(root, "[data-editor=code]"));
 const models = new ScriptModels(monaco, library);
+const overlay = required(document, "[data-editor=overlay]");
+await becomeOnlyEditor(overlay, () => models.hasUnsaved());
 new ProblemsPane(required<HTMLDetailsElement>(root, "[data-editor=problems]"), monaco, editor);
-const slot = new URLSearchParams(location.search).get("slot");
+const slot = address.get("slot");
 const scriptEditor = new ScriptEditor(root, { monaco, editor, models }, library, {
   load: () => savedTeam(storage, slot),
   saveWave: (wave) => saveSettings(storage, { wave: String(wave) }),
@@ -82,3 +85,4 @@ window.addEventListener("beforeunload", (event) => {
     event.preventDefault();
   }
 });
+overlay.hidden = true;

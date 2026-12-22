@@ -1,4 +1,3 @@
-import "./style.css";
 import { clientFileProgress, loadClientFileSizes } from "./assets/client-files";
 import { TICK_MS, TickClock } from "./engine/tick-clock";
 import { ClientGui } from "./gui/client-gui";
@@ -35,6 +34,7 @@ import { PresetSelect } from "./ui/setup/preset-select";
 import { EditorLink } from "./ui/setup/editor-link";
 import { EditorChannel } from "./scripts/editor-channel";
 import { PresetMemory } from "./scripts/preset-memory";
+import { tabId } from "./scripts/tab-id";
 import { PickStore } from "./scripts/team-picks";
 import { TeamSelect } from "./ui/setup/team-select";
 import { loadBuiltInScripts } from "./scripts/built-in-scripts";
@@ -177,7 +177,7 @@ const resetEmotes = () => clientGui.resetEmotes(emotes.scrollTo());
 emotes.onChange(resetEmotes);
 resetEmotes();
 
-const editorLink = new EditorLink(new EditorChannel(), {
+const editorLink = new EditorLink(new EditorChannel(tabId()), {
   library,
   team,
   timeline,
@@ -316,3 +316,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+// runs after the first frame is drawn
+requestAnimationFrame(() => {
+  required(document, "#page-loading").hidden = true;
+});

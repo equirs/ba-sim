@@ -5,6 +5,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>BA Sim</title>
+  <!-- linked rather than imported, so the page has its styles while the scripts load -->
+  <link rel="stylesheet" href="/src/style.css" />
 </head>
 
 <body>
@@ -851,6 +853,7 @@
       </section>
     </aside>
   </main>
+  <p id="page-loading" class="page-overlay" role="status">Simulator loading...</p>
   <script type="module" src="/src/main.ts"></script>
 </body>
 
