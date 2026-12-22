@@ -67,6 +67,7 @@ export default teammateScript({
   name: "X 66s main",
   role: "attacker",
   waves: [10],
+  formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
     // the 36s picks from the players its spawn sees, so the main steps into sight for it whatever it's fighting

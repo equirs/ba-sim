@@ -2,7 +2,7 @@ import type * as monaco from "monaco-editor";
 import type { ScriptLibrary, UserScript } from "../scripts/script-library";
 import { fittingScripts, seatScripts } from "../scripts/team-picks";
 import type { ScriptInfo } from "../sim/scripting/script-info";
-import { seatLabel, seatsOf, type Seat } from "../sim/player/scroll-order";
+import { seatLabel, seatsOf, type ScrollOrder, type Seat } from "../sim/player/scroll-order";
 import { option, optionGroup, required } from "../ui/dom";
 import { IDLE, scriptOptions } from "../ui/setup/script-options";
 import type { Monaco } from "./monaco-setup";
@@ -20,10 +20,11 @@ export interface EditorParts {
   readonly models: ScriptModels;
 }
 
-/** The selected seat and wave, and the picked script, with its model once loaded. */
+/** The selected seat and wave, the scroll order, and the picked script, with its model once loaded. */
 export interface Selection {
   readonly seat: Seat;
   readonly wave: number;
+  readonly order: ScrollOrder;
   /** Null for idle, or for your script that didn't load. */
   readonly info: ScriptInfo | null;
   /** Your saved script, including one that didn't load. */
@@ -83,6 +84,7 @@ export class ScriptEditor {
     return {
       seat: this.selectedSeat,
       wave: this.team.wave,
+      order: this.team.order,
       info,
       yours: yours ?? (info === null ? null : (this.library.userScript(info) ?? null)),
       shown: shown !== null && (shown.id === value || (shown.id === null && shown.yours === yours)) ? shown : null,
@@ -129,9 +131,9 @@ export class ScriptEditor {
     this.shownListeners.push(listener);
   }
 
-  /** Returns whether the script's role fits the selected seat, on any wave. */
+  /** Returns whether the script's role and format fit the selected seat, on any wave. */
   fitsSeat(info: ScriptInfo): boolean {
-    return seatScripts([info], this.selectedSeat).length > 0;
+    return seatScripts([info], this.selectedSeat, this.team.order).length > 0;
   }
 
   get selectedSeat(): Seat {
@@ -146,18 +148,18 @@ export class ScriptEditor {
     this.showSeat();
   }
 
-  // lists the scripts that fit the seat and wave, with its unsaved pick or the pick the game window plays selected
+  // lists the scripts that fit the seat, wave and format, with its unsaved pick or the pick the game window plays selected
   private showSeat(): void {
     const seat = this.selectedSeat;
-    const { wave, picks } = this.team;
-    const scripts = fittingScripts(this.library.all(), seat, wave);
+    const { wave, order, picks } = this.team;
+    const scripts = fittingScripts(this.library.all(), seat, wave, order);
     const saved = scripts.find((info) => info.id === picks[seat])?.id ?? IDLE;
     const broken = this.library.user.flatMap((script, i) =>
       script.info === null ? [option(`${BROKEN}${i}`, `${script.error!.slice(0, 60)}`)] : [],
     );
     this.script.replaceChildren(...scriptOptions(scripts), optionGroup("Didn't load", broken));
     this.script.value = this.unsavedPicks.get(seat) ?? saved;
-    // an unsaved pick of a script that isn't listed, e.g. one deleted since or for another wave
+    // an unsaved pick of a script that isn't listed, e.g. one deleted since or for another wave or format
     if (this.script.selectedIndex < 0) {
       this.script.value = saved;
     }

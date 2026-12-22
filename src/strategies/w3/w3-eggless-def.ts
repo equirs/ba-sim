@@ -91,6 +91,7 @@ export default defenderScript({
   name: "Eggless def",
   role: "defender",
   waves: [3],
+  formats: ["DuoAtt"],
   params: { fixEE: { kind: "toggle", label: "Fix e e", default: false } },
   *run(d, { fixEE }) {
     d.keepCalling();

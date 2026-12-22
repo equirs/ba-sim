@@ -97,6 +97,7 @@ export default defenderScript({
   name: "60s def",
   role: "defender",
   waves: [6],
+  formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
     yield* d.waitUntilTime(PERFECT_STOCK_CLICK);

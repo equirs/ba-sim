@@ -47,6 +47,7 @@ export default teammateScript({
   name: "Reg 2a",
   role: "attacker",
   waves: [7],
+  formats: ["DuoAtt"],
   *run(a) {
     a.keepCalling();
     if (!(yield* fightOrBringRps(a, RP_LURES, (resumed) => fightWestThenDarkBow(a, FIGHT, resumed)))) {

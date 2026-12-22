@@ -51,6 +51,7 @@ export default healerScript({
   name: "Eggless healer",
   role: "healer",
   waves: [3],
+  formats: ["DuoAtt"],
   codes: [{ text: "W3 (24)\n1 6 1\n0 0 3", end: 43.8 }],
   *run(h) {
     h.keepCalling();

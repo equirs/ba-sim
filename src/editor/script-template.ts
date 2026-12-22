@@ -1,7 +1,8 @@
 import type { Role } from "../sim/game";
+import type { Format } from "../sim/scripting/module/core/api";
 
-/** Returns the source of a new script for the role and wave, with the first id `taken` says is free. */
-export function scriptTemplate(role: Role, wave: number, taken: (id: string) => boolean): string {
+/** Returns the source of a new script for the role, wave and format, with the first id `taken` says is free. */
+export function scriptTemplate(role: Role, wave: number, format: Format, taken: (id: string) => boolean): string {
   let n = 1;
   while (taken(idOf(role, n))) {
     n++;
@@ -22,6 +23,7 @@ export function scriptTemplate(role: Role, wave: number, taken: (id: string) => 
     `  name: "My ${role}${n === 1 ? "" : ` ${n}`}",`,
     `  role: "${role}",`,
     `  waves: [${wave}],`,
+    `  formats: ["${format}"],`,
     `  *run(${api}) {`,
     `    // each yield* waits for its step to finish; hover a member for its docs`,
     ...steps.map((step) => `    ${step}`),

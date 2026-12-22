@@ -73,6 +73,7 @@ export default defenderScript({
   name: "Standard def",
   role: "defender",
   waves: [4],
+  formats: ["DuoAtt"],
   params: { soloPermless: { kind: "toggle", label: "Solo permless", default: false } },
   *run(d, { soloPermless }) {
     d.keepCalling();

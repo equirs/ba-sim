@@ -147,6 +147,7 @@ export default healerScript({
   name: "X healer",
   role: "healer",
   waves: [8],
+  formats: ["DuoAtt"],
   codes: [
     {
       text: "W8 alch 2x (36 54)\n4(24) 9 1 1/2\n0 0 1(33) 2/1(39) 1 1\n3x left click restock\n+0 0 0 0 4(57)[63] 5(51)[57] spam",

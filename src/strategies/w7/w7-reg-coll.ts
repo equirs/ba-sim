@@ -35,6 +35,7 @@ export default teammateScript({
   name: "Reg coll",
   role: "collector",
   waves: [7],
+  formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
     // an rp healer that follows the collector comes along to the cannon, where penance can't reach the hopper's tile

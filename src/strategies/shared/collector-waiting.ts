@@ -9,6 +9,7 @@ export default teammateScript({
   name: "Waiting collector",
   role: "collector",
   waves: [5, 6, 9],
+  formats: ["DuoAtt"],
   params: { at: { kind: "tile", label: "Waiting tile", default: WAITING_TILE } },
   *run(c, { at }) {
     c.keepCalling();

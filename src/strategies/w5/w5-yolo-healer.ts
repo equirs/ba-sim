@@ -102,6 +102,7 @@ export default healerScript({
   name: "Yolo healer",
   role: "healer",
   waves: [5],
+  formats: ["DuoAtt"],
   codes: [
     {
       text: "W5 5x (36)\n2(22.2) 5 4 4\n0 0 0 1 9",

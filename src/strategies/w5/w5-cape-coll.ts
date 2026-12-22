@@ -23,6 +23,7 @@ export default teammateScript({
   name: "Cape coll",
   role: "collector",
   waves: [5],
+  formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
     yield* c.startWalking(EAST_OF_TRAP);

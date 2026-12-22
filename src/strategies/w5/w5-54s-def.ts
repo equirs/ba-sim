@@ -89,6 +89,7 @@ export default defenderScript({
   name: "54s def",
   role: "defender",
   waves: [5],
+  formats: ["DuoAtt"],
   params: { westStart: { kind: "toggle", label: "West start", default: false } },
   *run(d, { westStart: west }) {
     d.keepCalling();

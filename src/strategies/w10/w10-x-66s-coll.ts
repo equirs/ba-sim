@@ -77,6 +77,7 @@ export default teammateScript({
   name: "X 66s coll",
   role: "collector",
   waves: [10],
+  formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
     yield* c.send(c.clicks.walk(IN_SPAWN_SIGHT));

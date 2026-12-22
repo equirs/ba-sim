@@ -1,11 +1,15 @@
+import type { PresetMemory } from "../../scripts/preset-memory";
 import type { Preset } from "../../sim/scripting/preset";
 import { SCROLL_ORDERS, type ScrollOrder } from "../../sim/player/scroll-order";
+import { FORMATS, formatOf } from "../../sim/scripting/formats";
 import { PRESETS, presetKey } from "../../strategies/catalog";
 import { option, required } from "../dom";
+import { SyncedChange } from "../settings/saved-settings";
 
 /**
- * The preset picker and the scroll order picker, which limits the presets to its own. A preset sets the wave. The
- * scroll order applies with or without a preset.
+ * The preset picker and the format picker, which sets the scroll order and limits the presets to its own. A preset sets
+ * the wave. The format applies with or without a preset. When the user picks a wave or format, its last preset is picked
+ * too. Only trusted events count as the user's, not ones from code or another window.
  */
 export class PresetSelect {
   private readonly presets: HTMLSelectElement;
@@ -13,30 +17,58 @@ export class PresetSelect {
   private readonly scrollOrder: HTMLSelectElement;
   private readonly presetLabel: HTMLElement;
 
-  constructor(root: HTMLElement) {
+  constructor(
+    root: HTMLElement,
+    private readonly memory: PresetMemory,
+  ) {
     this.presets = required<HTMLSelectElement>(root, "[data-setting=script]");
     this.wave = required<HTMLSelectElement>(root, "[data-setting=wave]");
     this.scrollOrder = required<HTMLSelectElement>(root, "[data-setting=scroll-order]");
     this.presetLabel = required(root, "[data-team=preset-label]");
     // named rather than numbered, so a saved choice survives changes to the list
     this.presets.append(...PRESETS.map((preset) => option(presetKey(preset), `Wave ${preset.wave}: ${preset.name}`)));
-    this.scrollOrder.append(...Object.keys(SCROLL_ORDERS).map((order) => option(order, order)));
-    this.presets.addEventListener("change", () => {
+    this.scrollOrder.append(...FORMATS.map(({ order, label }) => option(order, label)));
+    this.presets.addEventListener("change", (event) => {
       const preset = this.preset();
       if (preset !== null) {
         this.wave.value = String(preset.wave);
       }
-    });
-    this.wave.addEventListener("change", () => {
-      if (this.preset()?.wave !== Number(this.wave.value)) {
-        this.presets.value = "";
+      if (event.isTrusted) {
+        this.memory.remember(this.order(), this.selectedWave(), preset);
       }
     });
-    this.scrollOrder.addEventListener("change", () => this.syncOrder());
+    this.wave.addEventListener("change", (event) => {
+      if (this.preset()?.wave !== this.selectedWave()) {
+        this.presets.value = "";
+      }
+      this.recallFor(event);
+    });
+    this.scrollOrder.addEventListener("change", (event) => {
+      this.syncOrder();
+      this.recallFor(event);
+    });
   }
 
-  /** Lists the scroll order's presets and drops a picked one for another order. Call it once settings are restored. */
-  syncOrder(): void {
+  /** Applies the settings restored from the last visit. */
+  restored(): void {
+    this.syncOrder();
+    const preset = this.preset();
+    if (preset !== null) {
+      this.memory.remember(this.order(), this.selectedWave(), preset);
+    }
+  }
+
+  // picks the last preset for the wave and format, if the user changed them
+  private recallFor(event: Event): void {
+    const last = event.isTrusted ? this.memory.recall(this.order(), this.selectedWave()) : null;
+    if (last !== null) {
+      this.presets.value = presetKey(last);
+      this.presets.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+
+  // lists the format's presets and drops a picked one for another format
+  private syncOrder(): void {
     const order = this.order();
     const others = new Set(PRESETS.filter((preset) => preset.scrollOrder !== order).map(presetKey));
     // hidden rather than removed, so restoring saved settings can pick any preset
@@ -47,7 +79,7 @@ export class PresetSelect {
     if (others.has(this.presets.value)) {
       this.presets.value = "";
     }
-    this.presetLabel.textContent = `Preset (${order})`;
+    this.presetLabel.textContent = `Preset (${formatOf(order).label})`;
   }
 
   preset(): Preset | null {
@@ -68,18 +100,24 @@ export class PresetSelect {
     this.wave.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
-  /** Calls the listener when a preset is picked, with null when none is. */
+  /** Calls the listener when a preset is picked in this window, with null when none is. */
   onPresetPick(listener: (preset: Preset | null) => void): void {
-    this.presets.addEventListener("change", () => listener(this.preset()));
-  }
-
-  /** Calls the listener when the user picks a preset in this window. Picks synced from another window aren't trusted. */
-  onUserPresetPick(listener: () => void): void {
     this.presets.addEventListener("change", (event) => {
-      if (event.isTrusted && this.preset() !== null) {
-        listener();
+      if (!(event instanceof SyncedChange)) {
+        listener(this.preset());
       }
     });
+  }
+
+  /** Calls the listener when the user picks a wave, a format or a preset other than None. */
+  onUserPick(listener: () => void): void {
+    for (const select of [this.wave, this.scrollOrder, this.presets]) {
+      select.addEventListener("change", (event) => {
+        if (event.isTrusted && (select !== this.presets || this.preset() !== null)) {
+          listener();
+        }
+      });
+    }
   }
 
   /** Calls the listener when the wave or scroll order changes, which changes the seats and the scripts that fit. */

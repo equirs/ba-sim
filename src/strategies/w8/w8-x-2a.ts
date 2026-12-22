@@ -54,6 +54,7 @@ export default teammateScript({
   name: "X 2a",
   role: "attacker",
   waves: [8],
+  formats: ["DuoAtt"],
   *run(a) {
     a.keepCalling();
     yield* fightWest(a, FIGHT, { done: () => a.time >= TO_LAST_SPEC - TICK / 2 });

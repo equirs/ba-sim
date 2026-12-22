@@ -92,6 +92,7 @@ export default healerScript({
   name: "X 66s healer",
   role: "healer",
   waves: [10],
+  formats: ["DuoAtt"],
   codes: [{ text: "W10 alch 3x (36 42 48)\n1 5(27) 9 4(27)\n5x restock\n3 0 0 0 9 10 6", end: 66.0 }],
   *run(h) {
     h.keepCalling();

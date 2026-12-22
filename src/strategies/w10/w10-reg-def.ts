@@ -49,6 +49,7 @@ export default defenderScript({
   name: "Reg def",
   role: "defender",
   waves: [10],
+  formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
     yield* stackInLoop(d, LOOP_WEST);

@@ -10,6 +10,7 @@ export default teammateScript({
   name: "Standard coll",
   role: "collector",
   waves: [1],
+  formats: ["DuoAtt"],
   params: { idle: { kind: "toggle", label: "Idle", default: false } },
   *run(c, { idle }) {
     c.keepCalling();

@@ -263,6 +263,7 @@ export default teammateScript({
   name: "Earlies main",
   role: "attacker",
   waves: [3],
+  formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
     yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));

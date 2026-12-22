@@ -145,6 +145,7 @@ export default teammateScript({
   name: "54s coll",
   role: "collector",
   waves: [5],
+  formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
     yield* eachTick(() => callFiftyOne(c), collect(c));

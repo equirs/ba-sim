@@ -38,6 +38,7 @@ export default teammateScript({
   name: "X 69s 2a",
   role: "attacker",
   waves: [10],
+  formats: ["DuoAtt"],
   *run(a) {
     a.keepCalling();
     yield* fightWest(a, { ...FIGHT, ...tagSpawnFirst(a, SIX_RANGER) }, { done: () => rangersDone(a) });

@@ -29,6 +29,7 @@ export default defenderScript({
   name: "Cape def",
   role: "defender",
   waves: [5],
+  formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
     const pickupFood = yield* midStart(d, MAINSTACK_FOOD, () => EMOTE_TILE);

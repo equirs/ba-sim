@@ -6,6 +6,7 @@ import type { Player } from "../player/player";
 import { waveSeconds } from "../wave/schedule";
 import { SEAT_ROLES, seatName, type Seat } from "../player/scroll-order";
 import type { Tile } from "../tile";
+import { formatOf } from "./formats";
 import type { CommandLog, ScriptedGame } from "./scripted-game";
 
 /**
@@ -42,6 +43,7 @@ export function scriptSource(replay: ScriptedGame, seat: Seat, log: CommandLog):
     `  name: ${JSON.stringify(`Recorded ${name}, seed ${options.seed}`)},`,
     `  role: ${JSON.stringify(SEAT_ROLES[seat])},`,
     `  waves: [${options.wave}],`,
+    `  formats: [${JSON.stringify(formatOf(replay.scrollOrder).format)}],`,
     ...(defender && options.bonesKit === true ? [`  bonesKit: true,`] : []),
     `  *run(d) {`,
     ...body.map((line) => `    ${line}`),

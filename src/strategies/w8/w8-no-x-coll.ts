@@ -37,6 +37,7 @@ export default teammateScript({
   name: "No X coll",
   role: "collector",
   waves: [8],
+  formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
     // the collector doesn't lure healers (user), and brings an rp that follows it to the cannon

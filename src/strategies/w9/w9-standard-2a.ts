@@ -41,6 +41,7 @@ export default teammateScript({
   name: "Standard 2a",
   role: "attacker",
   waves: [9],
+  formats: ["DuoAtt"],
   *run(a) {
     a.keepCalling();
     // the dark bow only finishes the last penance left, the bows clean up the rest (user)

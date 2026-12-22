@@ -37,6 +37,7 @@ export default teammateScript({
   name: "Standard coll",
   role: "collector",
   waves: [9],
+  formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
     // the collector doesn't keep rps lured (user), and brings one that follows it to the cannon

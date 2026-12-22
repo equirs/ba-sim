@@ -256,6 +256,7 @@ export default healerScript({
   name: "Reg healer",
   role: "healer",
   waves: [7],
+  formats: ["DuoAtt"],
   codes: [
     {
       text: "W7 alch reg (42 48 60)\n2(18) 5(27) 1 1\n1(33) 0 1(33) 1 5(48) 1\n14-14 restock\n0 0 0 0 0 1 spam",

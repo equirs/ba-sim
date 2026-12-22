@@ -51,6 +51,7 @@ export default teammateScript({
   name: "Blue coll",
   role: "collector",
   waves: [9],
+  formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
     // counts the healers' hitsplats, as a player reads when the 6s dies

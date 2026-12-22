@@ -46,6 +46,7 @@ export default teammateScript({
   name: "X coll",
   role: "collector",
   waves: [7],
+  formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
     yield* lureTheSix(c);

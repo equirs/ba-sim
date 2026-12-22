@@ -20,6 +20,9 @@ export type Role = "defender" | "attacker" | "healer" | "collector";
 /** A place in the scroll order, from the scroller in slot 1 to the defender in slot 5. */
 export type Slot = 1 | 2 | 3 | 4 | 5;
 
+/** A team format, e.g. "DuoAtt" for two attackers. */
+export type Format = "DuoAtt" | "4Man" | "DuoHeal";
+
 export type EggColor = "red" | "green" | "blue";
 /** The kind of penance a shot aims at. */
 export type EggAim = "runner" | "healer" | "fighter" | "ranger";
@@ -1086,6 +1089,8 @@ interface ScriptInfoBase<P extends Params> {
   readonly id: string;
   readonly name: string;
   readonly waves: readonly number[];
+  /** The formats the script is for, e.g. `["DuoAtt"]`. Leave it out for all of them. */
+  readonly formats?: readonly Format[];
   /**
    * Values a preset can change, by name, each with a label and a default.
    *

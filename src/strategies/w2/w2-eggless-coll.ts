@@ -11,6 +11,7 @@ export default teammateScript({
   name: "Eggless coll",
   role: "collector",
   waves: [2, 3],
+  formats: ["DuoAtt"],
   params: { idle: { kind: "toggle", label: "Idle", default: false } },
   *run(d, { idle }) {
     d.keepCalling();

@@ -15,6 +15,7 @@ export default defenderScript({
   name: "Standard def",
   role: "defender",
   waves: [1],
+  formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
     yield* d.stock();

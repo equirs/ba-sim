@@ -166,6 +166,7 @@ export default healerScript({
   name: "Cape healer",
   role: "healer",
   waves: [5],
+  formats: ["DuoAtt"],
   codes: [
     // the 6s's first food lands from 12.6 in both codes, since the healer stocks for longer (user)
     { text: "W5 4x (30)\n2(22.2) 7 3(24) 3 7\n0 0 0 2 0", end: EASY_END, latePoison: [1] },

@@ -177,6 +177,7 @@ export default teammateScript({
   name: "Earlies coll",
   role: "collector",
   waves: [3],
+  formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
     yield* c.send(c.clicks.walk(RUN_UP_WEST_START));

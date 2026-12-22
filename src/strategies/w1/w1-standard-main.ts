@@ -26,6 +26,7 @@ export default teammateScript({
   name: "Standard main",
   role: "attacker",
   waves: [1],
+  formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
     // the recorded run-up, west then up the middle, out of the healers' sight

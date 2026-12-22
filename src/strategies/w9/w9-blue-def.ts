@@ -48,6 +48,7 @@ export default defenderScript({
   name: "Blue def",
   role: "defender",
   waves: [9],
+  formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
     yield* setUpAndRepair(d);

@@ -13,6 +13,7 @@ export default teammateScript({
   name: "Yolo 2a",
   role: "attacker",
   waves: [5],
+  formats: ["DuoAtt"],
   *run(a) {
     a.keepCalling();
     yield* secondWestSpecs(a);

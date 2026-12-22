@@ -60,6 +60,7 @@ export default teammateScript({
   name: "No X main",
   role: "attacker",
   waves: [8],
+  formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
     yield* fightWestThenDarkBow(m, FIGHT);

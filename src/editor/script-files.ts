@@ -1,6 +1,7 @@
 import type * as monaco from "monaco-editor";
 import type { ScriptLibrary } from "../scripts/script-library";
 import { SEAT_ROLES } from "../sim/player/scroll-order";
+import { formatOf } from "../sim/scripting/formats";
 import type { ScriptEditor } from "./script-editor";
 import type { ScriptModels } from "./script-models";
 import { fieldRange, withField } from "./script-name";
@@ -15,11 +16,12 @@ export class ScriptFiles {
     private readonly status: HTMLElement,
   ) {}
 
-  /** Adds a script for the selected seat's role and wave from a template, and shows it. */
+  /** Adds a script for the selected seat's role, wave and format from a template, and shows it. */
   async add(): Promise<void> {
     const { library, editor } = this;
-    const { seat, wave } = editor.selection;
-    const info = await library.add(scriptTemplate(SEAT_ROLES[seat], wave, (id) => library.byId(id) !== undefined));
+    const { seat, wave, order } = editor.selection;
+    const taken = (id: string) => library.byId(id) !== undefined;
+    const info = await library.add(scriptTemplate(SEAT_ROLES[seat], wave, formatOf(order).format, taken));
     editor.pickUnsaved(info.id);
   }
 

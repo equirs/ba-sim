@@ -76,6 +76,7 @@ export default defenderScript({
   name: "Reg def",
   role: "defender",
   waves: [7],
+  formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
     // the quick start's first tick has no call to make, so the defender steps toward the dispenser first (recording)

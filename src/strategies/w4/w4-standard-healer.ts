@@ -57,6 +57,7 @@ export default healerScript({
   name: "Standard healer",
   role: "healer",
   waves: [4],
+  formats: ["DuoAtt"],
   codes: [{ text: "W4 1x (30)\n2 5 4 0/1\n0 0 0 7/6", end: 42.0 }],
   *run(h) {
     h.keepCalling();

@@ -42,6 +42,7 @@ export default teammateScript({
   name: "54s main",
   role: "attacker",
   waves: [5],
+  formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
     yield* mainWestSpecs(m);

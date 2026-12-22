@@ -21,6 +21,7 @@ export default defenderScript({
   name: "57s def",
   role: "defender",
   waves: [6],
+  formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
     yield* midStart(d, MAINSTACK_FOOD, () => NORTH_OF_LURE);

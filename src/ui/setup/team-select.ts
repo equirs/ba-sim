@@ -27,8 +27,8 @@ export interface TeamContext {
 
 /**
  * The script picker for each seat of the scroll order, which a preset fills in. A seat lists the wave's scripts for its
- * role, and plays idle without one. Picks are saved by seat, and apply on restart. A defender script that uses the
- * jogre bones kit shows the kit's checkbox under it.
+ * role and format, and plays idle without one. Picks are saved by seat, and apply on restart. A defender script that
+ * uses the jogre bones kit shows the kit's checkbox under it.
  */
 export class TeamSelect {
   private readonly rows: HTMLElement;
@@ -179,7 +179,7 @@ export class TeamSelect {
   }
 
   private fitting(seat: Seat): ScriptInfo[] {
-    return fittingScripts(this.library.all(), seat, this.context.wave());
+    return fittingScripts(this.library.all(), seat, this.context.wave(), this.context.order());
   }
 
   private pick(picks: Picks): void {

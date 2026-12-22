@@ -19,6 +19,7 @@ export default teammateScript({
   name: "Eggless 2a",
   role: "attacker",
   waves: [3],
+  formats: ["DuoAtt"],
   *run(a) {
     a.keepCalling();
     yield* takeArrows(a, RUN_UP_WEST_START);

@@ -76,6 +76,7 @@ export default teammateScript({
   name: "Blue main",
   role: "attacker",
   waves: [9],
+  formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
     yield* fight(m);

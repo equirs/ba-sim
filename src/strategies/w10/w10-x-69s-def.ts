@@ -25,6 +25,7 @@ export default defenderScript({
   name: "X 69s def",
   role: "defender",
   waves: [10],
+  formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
     // the farthest west that renders the stack on the trap food, out of sight of the healer spawn

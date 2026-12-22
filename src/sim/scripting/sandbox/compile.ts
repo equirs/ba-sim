@@ -1,5 +1,7 @@
 import { transform } from "sucrase";
 import { ROLES } from "../../game";
+import { FORMATS } from "../formats";
+import type { Format } from "../module/core/api";
 import type { HealerCode, Params } from "../script-info";
 
 /** A script's info without `run`, as a sandbox reports it. */
@@ -8,6 +10,7 @@ export interface ScriptMetadata {
   readonly name: string;
   readonly role: (typeof ROLES)[number];
   readonly waves: readonly number[];
+  readonly formats?: readonly Format[];
   readonly params: Params;
   readonly bonesKit?: boolean;
   readonly codes?: readonly HealerCode[];
@@ -20,12 +23,15 @@ export function compileScript(source: string): string {
 
 type Fields = Record<string, unknown>;
 
+const FORMAT_NAMES: readonly unknown[] = FORMATS.map(({ format }) => format);
+
 // what a script info needs, and the check for each
 const RULES: readonly (readonly [string, (info: Fields) => boolean])[] = [
   ["an id", (info) => typeof info.id === "string" && info.id !== ""],
   ["a name", (info) => typeof info.name === "string" && info.name !== ""],
   [`a role (${ROLES.join(", ")})`, (info) => ROLES.includes(info.role as ScriptMetadata["role"])],
   ["waves from 1 to 10", (info) => Array.isArray(info.waves) && info.waves.every((wave) => isInRange(wave, 1, 10))],
+  [`formats, if any (${FORMAT_NAMES.join(", ")})`, (info) => info.formats === undefined || areFormats(info.formats)],
   ["params, if any", (info) => info.params === undefined || isParams(info.params)],
   ["bonesKit true or false, if given", (info) => info.bonesKit === undefined || typeof info.bonesKit === "boolean"],
   ["codes, if any", (info) => info.codes === undefined || (Array.isArray(info.codes) && info.codes.every(isCode))],
@@ -43,11 +49,25 @@ export function checkMetadata(value: unknown): ScriptMetadata {
     name,
     role,
     waves,
+    formats,
     params = {},
     bonesKit,
     codes,
   } = info as unknown as Omit<ScriptMetadata, "params"> & { readonly params?: Params };
-  return { id, name, role, waves, params, ...(bonesKit === true ? { bonesKit } : {}), ...(codes ? { codes } : {}) };
+  return {
+    id,
+    name,
+    role,
+    waves,
+    params,
+    ...(formats ? { formats } : {}),
+    ...(bonesKit === true ? { bonesKit } : {}),
+    ...(codes ? { codes } : {}),
+  };
+}
+
+function areFormats(formats: unknown): boolean {
+  return Array.isArray(formats) && formats.length > 0 && formats.every((format) => FORMAT_NAMES.includes(format));
 }
 
 function isCode(code: Fields): boolean {

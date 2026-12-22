@@ -32,6 +32,7 @@ export default teammateScript({
   name: "Reg 2a",
   role: "attacker",
   waves: [10],
+  formats: ["DuoAtt"],
   *run(a) {
     a.keepCalling();
     // settles on its tile in the first call like the X 2as, beside the main (user)

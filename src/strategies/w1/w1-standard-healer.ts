@@ -7,6 +7,7 @@ export default healerScript({
   name: "Standard healer",
   role: "healer",
   waves: [1],
+  formats: ["DuoAtt"],
   *run(h) {
     h.keepCalling();
     yield* h.send(h.clicks.stockPoison());

@@ -197,6 +197,7 @@ export default healerScript({
   name: "Earlies healer",
   role: "healer",
   waves: [2],
+  formats: ["DuoAtt"],
   codes: [{ text: "W2\n2 2 4", end: 36.0, swaps: [{ text: "W2\n2(14) 2(15) 4", firstEgg: "green-egg" }] }],
   *run(h) {
     h.keepCalling();

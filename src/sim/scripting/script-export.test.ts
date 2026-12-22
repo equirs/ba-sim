@@ -83,7 +83,7 @@ describe("scriptSource", () => {
       yield* d.drop(2);
     });
     const info = loadNativeScript(source) as DefenderScriptInfo;
-    expect(info).toMatchObject({ id: "recorded-w2-7-defender", role: "defender", waves: [2] });
+    expect(info).toMatchObject({ id: "recorded-w2-7-defender", role: "defender", waves: [2], formats: ["DuoAtt"] });
     const replayed = recordWave(OPTIONS, { scripts: { defender: scriptOf(info), healer: callingHealer } });
     expect(recordedCommands(replayed, "defender")).toEqual(recordedCommands(recorded, "defender"));
   });

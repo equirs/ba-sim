@@ -65,6 +65,7 @@ export default defenderScript({
   name: "Yolo def",
   role: "defender",
   waves: [5],
+  formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
     yield* westTrail(d, TRAP_FOOD);

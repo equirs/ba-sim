@@ -79,6 +79,7 @@ export default teammateScript({
   name: "Blue 2a",
   role: "attacker",
   waves: [9],
+  formats: ["DuoAtt"],
   *run(a) {
     // the 2a calls before taking arrows (user)
     a.keepCalling({ firstCall: "asap" });

@@ -25,6 +25,7 @@ export default teammateScript({
   name: "Earlies 2a",
   role: "attacker",
   waves: [2],
+  formats: ["DuoAtt"],
   *run(m) {
     // the 2a calls before taking arrows in earlies (user)
     m.keepCalling({ firstCall: "asap" });

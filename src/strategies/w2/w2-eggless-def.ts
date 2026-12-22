@@ -30,6 +30,7 @@ export default defenderScript({
   name: "Eggless def",
   role: "defender",
   waves: [2],
+  formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
     yield* d.stock();

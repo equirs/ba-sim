@@ -83,6 +83,7 @@ export default teammateScript({
   name: "Cape main",
   role: "attacker",
   waves: [5],
+  formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
     yield* takeArrows(m, RUN_UP_WEST_START);

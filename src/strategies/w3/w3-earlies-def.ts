@@ -182,6 +182,7 @@ export default defenderScript({
   name: "Earlies def",
   role: "defender",
   waves: [3],
+  formats: ["DuoAtt"],
   bonesKit: true,
   *run(d) {
     d.keepCalling();

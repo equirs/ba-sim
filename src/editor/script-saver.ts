@@ -44,7 +44,7 @@ export class ScriptSaver {
       return;
     }
     if (info !== null && !this.editor.fitsSeat(info)) {
-      this.status.textContent = `${source === null ? "" : "Saved, but "}${info.name} doesn't fit this seat`;
+      this.status.textContent = `${source === null ? "" : "Saved, but "}${info.name} doesn't fit this seat and format`;
       return;
     }
     this.apply(seat, info, source);

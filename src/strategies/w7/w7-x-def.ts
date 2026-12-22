@@ -50,6 +50,7 @@ export default defenderScript({
   name: "X def",
   role: "defender",
   waves: [7],
+  formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
     // bad food from whichever the defender holds most of, which keeps 6 of the second call's for the multikill

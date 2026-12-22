@@ -95,6 +95,7 @@ export default teammateScript({
   name: "Reg coll",
   role: "collector",
   waves: [10],
+  formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
     yield* c.walkTo(WEST_RUN);

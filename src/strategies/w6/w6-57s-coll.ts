@@ -85,6 +85,7 @@ export default teammateScript({
   name: "57s coll",
   role: "collector",
   waves: [6],
+  formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
     yield* c.send(c.clicks.walk(EAST_WALL));

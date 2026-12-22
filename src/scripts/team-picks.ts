@@ -1,5 +1,6 @@
 import type { ScriptInfo } from "../sim/scripting/script-info";
-import { SEAT_ROLES, type Seat } from "../sim/player/scroll-order";
+import { SEAT_ROLES, type ScrollOrder, type Seat } from "../sim/player/scroll-order";
+import { playsFormat } from "../sim/scripting/formats";
 import { watchKey } from "./storage-events";
 
 const STORAGE_KEY = "ba-sim.team";
@@ -35,14 +36,19 @@ export class PickStore {
   }
 }
 
-/** Returns the scripts that fit the seat on the wave, in the order given. */
-export function fittingScripts(scripts: readonly ScriptInfo[], seat: Seat, wave: number): ScriptInfo[] {
-  return seatScripts(scripts, seat).filter((info) => info.waves.includes(wave));
+/** Returns the scripts that fit the seat on the wave in the scroll order's format, in the order given. */
+export function fittingScripts(
+  scripts: readonly ScriptInfo[],
+  seat: Seat,
+  wave: number,
+  order: ScrollOrder,
+): ScriptInfo[] {
+  return seatScripts(scripts, seat, order).filter((info) => info.waves.includes(wave));
 }
 
-/** Returns the scripts whose role fits the seat, on any wave. */
-export function seatScripts(scripts: readonly ScriptInfo[], seat: Seat): ScriptInfo[] {
-  return scripts.filter((info) => fitsSeat(info, seat));
+/** Returns the scripts whose role and format fit the scroll order's seat, on any wave. */
+export function seatScripts(scripts: readonly ScriptInfo[], seat: Seat, order: ScrollOrder): ScriptInfo[] {
+  return scripts.filter((info) => fitsSeat(info, seat) && playsFormat(info, order));
 }
 
 // the leech only idles, so any teammate script fits

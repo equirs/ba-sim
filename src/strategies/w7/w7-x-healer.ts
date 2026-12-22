@@ -336,6 +336,7 @@ export default healerScript({
   name: "X healer",
   role: "healer",
   waves: [7],
+  formats: ["DuoAtt"],
   codes: [
     { text: "W7 2x (42 48 54)\n2(27) 6 6 1\n5x restock\n0 0 0 1 1-3 9 11", end: 66.0 },
     { text: "W7 3x (42 48 54)\n2(27) 6 6 2\n5x restock\n0 0 0 1 3 10 12", end: 63.6, toggle: "threeX" },

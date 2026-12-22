@@ -59,6 +59,7 @@ export default defenderScript({
   name: "X 66s def",
   role: "defender",
   waves: [10],
+  formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
     yield* layTrail(d);

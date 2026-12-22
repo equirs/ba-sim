@@ -43,6 +43,7 @@ export default teammateScript({
   name: "X 69s coll",
   role: "collector",
   waves: [10],
+  formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
     yield* runUpWest(c, EGG_WAIT, RUN_UP);

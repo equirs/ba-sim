@@ -34,6 +34,7 @@ import { BuffPlugins } from "./ui/plugins/buff-plugins";
 import { PresetSelect } from "./ui/setup/preset-select";
 import { EditorLink } from "./ui/setup/editor-link";
 import { EditorChannel } from "./scripts/editor-channel";
+import { PresetMemory } from "./scripts/preset-memory";
 import { PickStore } from "./scripts/team-picks";
 import { TeamSelect } from "./ui/setup/team-select";
 import { loadBuiltInScripts } from "./scripts/built-in-scripts";
@@ -67,7 +68,7 @@ const storage = browserStorage();
 const scriptStore = new ScriptStore(storage);
 const library = await ScriptLibrary.load(scriptStore, await loadBuiltInScripts());
 // the pickers' options must exist before their saved choices are restored
-const presets = new PresetSelect(side);
+const presets = new PresetSelect(side, new PresetMemory(storage));
 const seats = new SeatSelect(side);
 const emotes = new EmotesPlugin(side);
 const inventoryGridPlugin = new InventoryGridPlugin(side);
@@ -76,7 +77,7 @@ const scenePlugins = new ScenePlugins(side, storage);
 const buffPlugins = new BuffPlugins(side);
 const tabKeys = new TabKeys(side);
 persistSettings(side, storage);
-presets.syncOrder();
+presets.restored();
 bindAllPluginsSwitch(side);
 bindClientArea(side, required(document, "#view-frame"), view);
 
@@ -217,7 +218,7 @@ const restartWave = bindSettings(
 );
 bindWaveConditions(side, timeline, restartWave);
 // listens after the team select, which the preset fills first
-presets.onUserPresetPick(() => void restartWave());
+presets.onUserPick(() => void restartWave());
 const updateLoadoutButton = bindLoadoutButton(side, {
   gui: clientGui,
   seat: () => timeline.seat,

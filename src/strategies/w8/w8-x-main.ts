@@ -60,6 +60,7 @@ export default teammateScript({
   name: "X main",
   role: "attacker",
   waves: [8],
+  formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
     // the healer player's call for Nuff's holds the first call, so its spare food lands on the 30s (user)

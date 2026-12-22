@@ -8,6 +8,13 @@ type SavedValue = string | boolean;
 
 type SettingField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
+/** The change event of a field set to what another window saved. */
+export class SyncedChange extends Event {
+  constructor() {
+    super("change", { bubbles: true });
+  }
+}
+
 /**
  * Restores the setting fields under the root from storage, then saves them all whenever one changes. A typed number
  * snaps within its field's limits before it saves. Settings another window saves (e.g. the script editor's wave)
@@ -18,16 +25,24 @@ export function persistSettings(root: HTMLElement, storage: Storage | null): voi
     ...root.querySelectorAll<SettingField>("input[data-setting], select[data-setting], textarea[data-setting]"),
   ];
   restoreFields(fields, savedSettings(storage));
-  const save = () =>
-    write(storage, JSON.stringify(Object.fromEntries(fields.map((f) => [f.dataset.setting, valueOf(f)]))));
+  const current = () => JSON.stringify(Object.fromEntries(fields.map((f) => [f.dataset.setting, valueOf(f)])));
+  const save = (event: Event) => {
+    if (!(event instanceof SyncedChange)) {
+      write(storage, current());
+    }
+  };
   bindNumberLimits(root);
   // the root hears events after the fields' own listeners, which can change other fields (e.g. a script sets the wave)
   root.addEventListener("input", save);
   root.addEventListener("change", save);
   watchSettings(() => {
-    // every field is restored before any change event, since each one saves them all
+    // every field is restored before any change event, since listeners read other fields
     const changed = restoreFields(fields, savedSettings(storage));
-    changed.forEach((field) => field.dispatchEvent(new Event("change", { bubbles: true })));
+    changed.forEach((field) => field.dispatchEvent(new SyncedChange()));
+    // saves only what listeners changed, since saving the same settings back could undo the other window's next change
+    if (changed.length > 0 && current() !== read(storage)) {
+      write(storage, current());
+    }
   });
 }
 
