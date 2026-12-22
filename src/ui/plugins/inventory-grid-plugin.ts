@@ -2,6 +2,7 @@ import { clampAlpha } from "../../markers/marker-color";
 import type { InventoryGridOptions } from "../../gui/overlays/inventory-grid";
 import type { Rgba } from "../../render/view";
 import { required } from "../dom";
+import { isPluginOn } from "./plugin-switches";
 
 /** The Inventory Grid plugin's settings, read as they stand each frame. */
 export class InventoryGridPlugin {
@@ -27,7 +28,7 @@ export class InventoryGridPlugin {
 
   /** Returns the settings, or null when the plugin is off. */
   options(): InventoryGridOptions | null {
-    return this.enabled.checked
+    return isPluginOn(this.enabled)
       ? {
           showItem: this.showItem.checked,
           showGrid: this.showGrid.checked,

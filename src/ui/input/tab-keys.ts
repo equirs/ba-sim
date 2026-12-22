@@ -9,6 +9,7 @@ const TAB_KEYS = [
   { setting: "key-spellbook", tab: "spellbook", key: "F4" },
   { setting: "key-combat", tab: "combat", key: "F5" },
   { setting: "key-emotes", tab: "emotes", key: "F6" },
+  { setting: "key-account", tab: "account", key: "F7" },
 ] as const;
 
 const NO_KEY = "none";

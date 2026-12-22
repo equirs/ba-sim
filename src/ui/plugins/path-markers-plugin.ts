@@ -1,5 +1,6 @@
 import type { TileStyle } from "../../render/tile-indicators";
 import { required } from "../dom";
+import { isPluginOn } from "./plugin-switches";
 import { readTileStyle } from "./tile-indicators-plugin";
 
 /** The Path Markers plugin's tile style, read as it stands each frame. */
@@ -12,6 +13,6 @@ export class PathMarkersPlugin {
 
   /** Returns the style of the tiles the player will stand on, or null while the plugin is off. */
   style(): TileStyle | null {
-    return this.field("plugin-path-markers").checked ? readTileStyle(this.field, "path-markers") : null;
+    return isPluginOn(this.field("plugin-path-markers")) ? readTileStyle(this.field, "path-markers") : null;
   }
 }

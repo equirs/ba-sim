@@ -1,6 +1,7 @@
 import { argbOf, rgbaOf } from "../../markers/marker-color";
 import type { TileIndicatorOptions, TileSection, TileStyle } from "../../render/tile-indicators";
 import { required } from "../dom";
+import { isPluginOn } from "./plugin-switches";
 
 /** The Tile Indicators plugin's settings, read as they stand each frame. */
 export class TileIndicatorsPlugin {
@@ -12,7 +13,7 @@ export class TileIndicatorsPlugin {
 
   /** Returns the settings, or null while the plugin is off. */
   options(): TileIndicatorOptions | null {
-    if (!this.field("plugin-tile-indicators").checked) {
+    if (!isPluginOn(this.field("plugin-tile-indicators"))) {
       return null;
     }
     return {

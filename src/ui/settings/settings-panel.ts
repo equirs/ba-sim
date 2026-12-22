@@ -21,6 +21,7 @@ import { DEFAULT_DRAG_DELAY } from "../input/anti-drag";
 import { required } from "../dom";
 import { bindCallTabs, readForcedCalls } from "../setup/forced-calls";
 import { parseHealerLures } from "../plugins/healer-lures";
+import { isPluginOn, pluginSwitches } from "../plugins/plugin-switches";
 import { waveRestarter } from "../setup/wave-restart";
 
 // a runner without free movements, when listing each runner's
@@ -120,14 +121,14 @@ export function bindSettings(
     input: required<HTMLInputElement>(root, `[data-setting=${setting}]`),
     option,
   }));
-  const pluginSwitches = [...root.querySelectorAll<HTMLInputElement>(".plugin__switch")];
+  const switches = pluginSwitches(root);
   const syncView = () => {
     views.showThreeD(threeD.checked).catch((error: unknown) => {
       // e.g. a browser without WebGL
       console.error("The 3D view failed to start", error);
       threeD.checked = false;
     });
-    pluginSwitches.forEach(syncPluginSettings);
+    switches.forEach(syncPluginSettings);
     for (const { input, option } of toggles) {
       // a switched-off plugin's settings keep their checks, but don't apply
       display[option] = input.checked && !input.matches(":disabled");
@@ -136,7 +137,7 @@ export function bindSettings(
     // the steel border is the modern layout's alone
     steelBorder.hidden = display.clientLayout !== "modern";
   };
-  const inputs = new Set([threeD, ...fields.inputs, ...pluginSwitches, ...toggles.map((toggle) => toggle.input)]);
+  const inputs = new Set([threeD, ...fields.inputs, ...switches, ...toggles.map((toggle) => toggle.input)]);
   for (const input of inputs) {
     // a text area fires change only on blur, so the healer code overlay would lag behind typing
     input.addEventListener(input instanceof HTMLTextAreaElement ? "input" : "change", syncView);
@@ -248,7 +249,7 @@ function checkedIfEnabled(input: HTMLInputElement): boolean {
 function syncPluginSettings(pluginSwitch: HTMLInputElement): void {
   const settings = pluginSwitch.closest(".plugin")?.querySelector("fieldset");
   if (settings) {
-    settings.disabled = !pluginSwitch.checked;
+    settings.disabled = !isPluginOn(pluginSwitch);
   }
 }
 

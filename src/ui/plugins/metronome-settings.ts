@@ -1,6 +1,7 @@
 import { DEFAULT_METRONOMES, MAX_VOLUME, type MetronomeOptions } from "../../metronome/metronomes";
 import type { DisplayOptions } from "../../render/view";
 import { required } from "../dom";
+import { isPluginOn } from "./plugin-switches";
 
 const MAX_COLORS = 10;
 const MIN_COLORS = 2;
@@ -29,7 +30,7 @@ export function bindMetronomeSettings(root: HTMLElement, display: DisplayOptions
     const count = clamp(whole(colorCount, defaults.visual.colors.length), MIN_COLORS, MAX_COLORS);
     colors.forEach((input, i) => (input.closest<HTMLElement>("[data-metronome-color]")!.hidden = i >= count));
     const options: MetronomeOptions = {
-      enabled: enabled.checked,
+      enabled: isPluginOn(enabled),
       sound: sound.checked,
       tickCount: Math.max(whole(tickCount, defaults.tickCount), 0),
       tickVolume: clamp(whole(tickVolume, defaults.tickVolume), 0, MAX_VOLUME),

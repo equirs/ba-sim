@@ -28,6 +28,7 @@ import { bindMarkersPanel } from "./ui/settings/markers-panel";
 import { EmotesPlugin } from "./ui/plugins/emotes-plugin";
 import { InventoryGridPlugin } from "./ui/plugins/inventory-grid-plugin";
 import { InventoryTagsPlugin } from "./ui/plugins/inventory-tags-plugin";
+import { bindAllPluginsSwitch } from "./ui/plugins/plugin-switches";
 import { ScenePlugins } from "./ui/plugins/scene-plugins";
 import { BuffPlugins } from "./ui/plugins/buff-plugins";
 import { PresetSelect } from "./ui/setup/preset-select";
@@ -75,6 +76,7 @@ const scenePlugins = new ScenePlugins(side, storage);
 const buffPlugins = new BuffPlugins(side);
 const tabKeys = new TabKeys(side);
 persistSettings(side, storage);
+bindAllPluginsSwitch(side);
 bindClientArea(side, required(document, "#view-frame"), view);
 
 const team = new TeamSelect(

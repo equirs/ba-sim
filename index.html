@@ -50,8 +50,6 @@
             <button type="button" class="button" data-loadout="edit"
               title="Opens this attacker's loadout over the game view. Saving restarts the wave">Edit loadout</button>
           </div>
-        </section>
-        <section class="panel">
           <label class="panel__row"><span class="panel__label">Wave</span>
             <select data-setting="wave">
               <option>1</option>
@@ -145,19 +143,18 @@
             <div class="panel__row"><span class="panel__label">Tile</span><span data-hud="position"></span></div>
             <div class="panel__row"><span class="panel__label">Hover</span><span data-hud="hovered"></span></div>
             <div class="panel__row"><span class="panel__label">Action</span><span data-hud="action"></span></div>
-            <div class="panel__row"><span class="panel__label">Wave time</span><span data-hud="clock"></span></div>
             <div class="panel__row"><span class="panel__label">Next spawn check</span><span data-hud="next-check"></span></div>
             <div class="panel__row"><span class="panel__label">Stall</span><span data-hud="stall"></span></div>
             <div class="panel__row"><span class="panel__label">Interfaces</span><span class="interfaces"
                 data-hud="interfaces"><span class="interfaces__dot"></span><span class="interfaces__dot"></span></span></div>
-            <div class="panel__row" data-hud-role="defender"><span class="panel__label">East trap</span><span data-hud="trap"></span></div>
-            <div class="panel__row" data-hud-role="defender"><span class="panel__label">Runners</span><span
+            <div class="panel__row" data-hud-seats="defender"><span class="panel__label">East trap</span><span data-hud="trap"></span></div>
+            <div class="panel__row" data-hud-seats="main attacker, defender"><span class="panel__label">Runners</span><span
                 data-hud="runners"></span></div>
-            <div class="panel__row" data-hud-role="healer" hidden><span class="panel__label">Healers</span><span
+            <div class="panel__row" data-hud-seats="main attacker, healer, 2nd healer" hidden><span class="panel__label">Healers</span><span
                 data-hud="healers"></span></div>
-            <div class="panel__row" data-hud-role="attacker" hidden><span class="panel__label">Fighters</span><span
+            <div class="panel__row" data-hud-seats="main attacker, 2nd attacker" hidden><span class="panel__label">Fighters</span><span
                 data-hud="fighters"></span></div>
-            <div class="panel__row" data-hud-role="attacker" hidden><span class="panel__label">Rangers</span><span
+            <div class="panel__row" data-hud-seats="main attacker, 2nd attacker" hidden><span class="panel__label">Rangers</span><span
                 data-hud="rangers"></span></div>
           </div>
         </details>
@@ -287,6 +284,8 @@
             <select data-setting="key-combat"></select></label>
           <label class="panel__row"><span class="panel__label">Emotes</span>
             <select data-setting="key-emotes"></select></label>
+          <label class="panel__row"><span class="panel__label">Account management</span>
+            <select data-setting="key-account"></select></label>
         </div>
         <div class="panel">
           <span class="panel__heading">View</span>
@@ -306,6 +305,10 @@
       <section class="side__view" data-view="plugins" aria-label="Plugins" hidden>
         <header class="side__view-header">Plugins<button type="button" class="side__close" data-close
             aria-label="Close plugins">✕</button></header>
+        <div class="panel">
+          <label class="panel__row">Enable plugins<input type="checkbox" role="switch" class="plugin__switch"
+              data-setting="plugins-enabled" checked /></label>
+        </div>
         <details class="plugin">
           <summary>BA Sim<input type="checkbox" role="switch" class="plugin__switch" data-setting="plugin-ba-sim"
               aria-label="Enable BA Sim" checked /></summary>

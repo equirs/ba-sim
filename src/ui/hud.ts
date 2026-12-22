@@ -3,7 +3,6 @@ import type { Game } from "../sim/game";
 import type { ScrollerInterfaces } from "../sim/wave/scroller-interfaces";
 import { actionLabel, stallLabel } from "./action-label";
 import { waveSeconds } from "../sim/wave/schedule";
-import { SEAT_ROLES } from "../sim/player/scroll-order";
 import type { Tile } from "../sim/tile";
 import type { PenanceGroup } from "../sim/penance/penance-group";
 import type { PenanceCounts } from "../sim/waves";
@@ -12,9 +11,8 @@ import { required } from "./dom";
 const NONE = "–";
 const NOT_SPAWNING = "off";
 
-/** Shows the wave clock, the seat's tile and the rows for the seat's role (e.g. the trap for a defender). */
+/** Shows the seat's tile and the rows for the seat (e.g. the trap for a defender). */
 export class Hud {
-  private readonly clock: HTMLElement;
   private readonly stall: HTMLElement;
   private readonly interfaceDots: readonly HTMLElement[];
   private readonly nextCheck: HTMLElement;
@@ -23,7 +21,7 @@ export class Hud {
   private readonly healers: HTMLElement;
   private readonly fighters: HTMLElement;
   private readonly rangers: HTMLElement;
-  private readonly roleRows: readonly HTMLElement[];
+  private readonly seatRows: readonly HTMLElement[];
   private readonly position: HTMLElement;
   private readonly hovered: HTMLElement;
   private readonly action: HTMLElement;
@@ -32,7 +30,6 @@ export class Hud {
     root: HTMLElement,
     private readonly timeline: Timeline,
   ) {
-    this.clock = required(root, "[data-hud=clock]");
     this.stall = required(root, "[data-hud=stall]");
     this.interfaceDots = [...required(root, "[data-hud=interfaces]").children] as HTMLElement[];
     this.nextCheck = required(root, "[data-hud=next-check]");
@@ -41,7 +38,7 @@ export class Hud {
     this.healers = required(root, "[data-hud=healers]");
     this.fighters = required(root, "[data-hud=fighters]");
     this.rangers = required(root, "[data-hud=rangers]");
-    this.roleRows = [...root.querySelectorAll<HTMLElement>("[data-hud-role]")];
+    this.seatRows = [...root.querySelectorAll<HTMLElement>("[data-hud-seats]")];
     this.position = required(root, "[data-hud=position]");
     this.hovered = required(root, "[data-hud=hovered]");
     this.action = required(root, "[data-hud=action]");
@@ -49,7 +46,6 @@ export class Hud {
 
   update(hoveredTile: Tile | null): void {
     const { game, player } = this.timeline;
-    this.clock.textContent = `${waveSeconds(game.ticks).toFixed(1)}s · tick ${game.ticks}`;
     this.stall.textContent = stallText(game);
     const dots = interfaceDots(game.schedule.interfaces);
     this.interfaceDots.forEach((dot, i) => {
@@ -64,8 +60,8 @@ export class Hud {
     this.healers.textContent = killSummary(game.healers);
     this.fighters.textContent = killSummary(game.combat.fighter);
     this.rangers.textContent = killSummary(game.combat.ranger);
-    const role = SEAT_ROLES[this.timeline.seat];
-    this.roleRows.forEach((row) => (row.hidden = row.dataset.hudRole !== role));
+    const { seat } = this.timeline;
+    this.seatRows.forEach((row) => (row.hidden = !row.dataset.hudSeats!.split(", ").includes(seat)));
     this.position.textContent = `(${player.position.x}, ${player.position.y})`;
     this.hovered.textContent = hoveredTile === null ? "–" : `(${hoveredTile.x}, ${hoveredTile.y})`;
     this.action.textContent = actionLabel(game, player);

@@ -2,7 +2,7 @@ import type { Point } from "../../render/camera";
 import type { Command } from "../../sim/commands/commands";
 import type { MenuOption } from "../../ui/menus/menu-options";
 import { EMOTES } from "./emote-list";
-import type { GuiCanvas } from "../gui-canvas";
+import { UNSUPPORTED, type GuiCanvas } from "../gui-canvas";
 import { drawScrollbar } from "../scrollbar";
 import { SCROLLBAR_SPRITES } from "../sprites";
 
@@ -14,8 +14,6 @@ const SCROLLBAR = { x: 173, y: 0, height: 261 };
 const SCROLL_HEIGHT = iconTop(EMOTES.length - 1) + ICON.size;
 // script 36 scrolls 45 pixels a wheel notch
 const WHEEL_STEP = 45;
-// the sim's own look for the emotes it doesn't play
-const UNSUPPORTED = { alpha: 0.4, filter: "grayscale(1)" };
 
 // the emotes the sim plays: the zombie hand as a short stall, the skill cape with the worn cape, and the Uri transform
 // as its stall

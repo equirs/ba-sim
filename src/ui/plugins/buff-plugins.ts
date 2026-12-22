@@ -1,5 +1,6 @@
 import type { BuffOverlayOptions } from "../../gui/overlays/plugin-overlays";
 import { required } from "../dom";
+import { isPluginOn } from "./plugin-switches";
 
 /** The settings of Boosts Information and Timers & Buffs, read as they stand each frame. */
 export class BuffPlugins {
@@ -20,11 +21,11 @@ export class BuffPlugins {
 
   /** Returns what the plugins show, with a plugin that's off showing nothing. */
   options(): BuffOverlayOptions {
-    const boosts = this.boosts.checked;
+    const boosts = isPluginOn(this.boosts);
     return {
       boostInfoBoxes: boosts && this.boostInfoBoxes.checked,
       compactBoosts: boosts && this.compactBoosts.checked,
-      divineTimers: this.timers.checked && this.divineTimers.checked,
+      divineTimers: isPluginOn(this.timers) && this.divineTimers.checked,
     };
   }
 }

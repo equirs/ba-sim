@@ -1,4 +1,5 @@
 import { required } from "../dom";
+import { isPluginOn } from "../plugins/plugin-switches";
 import { bindClientSizeInputs, CLIENT_HEIGHT, CLIENT_WIDTH, type ClientSize } from "./client-size";
 
 export interface Size {
@@ -68,7 +69,7 @@ export function bindClientArea(root: HTMLElement, frame: HTMLElement, view: HTML
   frame.style.minWidth = `${CLIENT_WIDTH.min}px`;
   frame.style.minHeight = `${CLIENT_HEIGHT.min}px`;
   const sync = () => {
-    const on = enabled.checked;
+    const on = isPluginOn(enabled);
     const client = clientSize();
     frame.style.width = on || client.width === null ? "" : `${client.width}px`;
     frame.style.height = on || client.height === null ? "" : `${client.height}px`;

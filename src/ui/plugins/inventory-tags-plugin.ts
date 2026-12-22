@@ -1,6 +1,7 @@
 import type { InventoryTagsView } from "../../gui/overlays/inventory-tags";
 import { required } from "../dom";
 import { InventoryTags } from "./inventory-tags";
+import { isPluginOn } from "./plugin-switches";
 
 /** The Inventory Tags plugin's settings, read as they stand each frame, and its tags. */
 export class InventoryTagsPlugin {
@@ -22,7 +23,7 @@ export class InventoryTagsPlugin {
   }
 
   get on(): boolean {
-    return this.enabled.checked;
+    return isPluginOn(this.enabled);
   }
 
   /** Returns the settings and tags to draw, or null when the plugin is off. */

@@ -1,6 +1,7 @@
 import { EMOTES } from "../../gui/tabs/emote-list";
 import type { EmoteScrollMode } from "../../gui/tabs/emotes-tab";
 import { required } from "../dom";
+import { isPluginOn } from "./plugin-switches";
 
 // every player has sit down
 const DEFAULT_EMOTE = "Sit down";
@@ -29,7 +30,9 @@ export class EmotesPlugin {
   /** Returns the emote to scroll to and where, or null when scrolling is off. */
   scrollTo(): { readonly emote: number; readonly mode: EmoteScrollMode } | null {
     const emote = EMOTES.findIndex(({ name }) => name === this.emote.value);
-    return !this.enabled.checked || this.mode.value === "" ? null : { emote, mode: this.mode.value as EmoteScrollMode };
+    return !isPluginOn(this.enabled) || this.mode.value === ""
+      ? null
+      : { emote, mode: this.mode.value as EmoteScrollMode };
   }
 
   onChange(listener: () => void): void {

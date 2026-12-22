@@ -317,6 +317,11 @@ summary {
   cursor: pointer;
 }
 
+.plugin__switch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .plugin__switch::before {
   content: "";
   position: absolute;

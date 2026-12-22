@@ -1,7 +1,7 @@
 import type { Point } from "../../render/camera";
 import type { Command } from "../../sim/commands/commands";
 import type { MenuOption } from "../../ui/menus/menu-options";
-import type { GuiCanvas } from "../gui-canvas";
+import { UNSUPPORTED, type GuiCanvas } from "../gui-canvas";
 import type { Rect } from "./side-panel-layout";
 import { ACCOUNT_TAB_SPRITES as SPRITES } from "../sprites";
 
@@ -16,6 +16,8 @@ const TITLE = { text: "Account", top: PAGE_TOP + 1, height: 22 };
 const HEADING_COLOR = "#ff981f";
 const BUTTON = { width: 136, height: 32, backingInset: 2, iconInset: 7, iconTop: 5 };
 const BUTTON_TEXT = "#f7f0df";
+// both buttons that ask for the bank PIN open the same pad
+const OPEN_PIN_PAD: Command = { type: "bond-pouch" };
 
 interface Section {
   readonly heading: string;
@@ -34,7 +36,7 @@ const SECTIONS: readonly Section[] = [
     headingTop: PAGE_TOP + 24,
     buttons: [
       { label: "Open Store", top: PAGE_TOP + 44, icon: SPRITES.storeIcon },
-      { label: "Bond Pouch", top: PAGE_TOP + 76, icon: SPRITES.bondIcon, command: { type: "bond-pouch" } },
+      { label: "Bond Pouch", top: PAGE_TOP + 76, icon: SPRITES.bondIcon, command: OPEN_PIN_PAD },
     ],
   },
   {
@@ -45,12 +47,12 @@ const SECTIONS: readonly Section[] = [
   {
     heading: "Name",
     headingTop: PAGE_TOP + 168,
-    buttons: [{ label: "Name Changer", top: PAGE_TOP + 188, icon: SPRITES.nameIcon }],
+    buttons: [{ label: "Name Changer", top: PAGE_TOP + 188, icon: SPRITES.nameIcon, command: OPEN_PIN_PAD }],
   },
 ];
 const BUTTON_LEFT = (WIDTH - BUTTON.width) >> 1;
 
-/** Draws the Account Management tab's Account page at the content's top-left. Only its Bond Pouch button works. */
+/** Draws the Account Management tab's Account page at the content's top-left, with its unsupported buttons grayed. */
 export function drawAccountTab(canvas: GuiCanvas, content: Point): void {
   const { ctx, assets } = canvas;
   const sprite = (id: number) => assets.sprites.get(id)!;
@@ -77,15 +79,24 @@ export function drawAccountTab(canvas: GuiCanvas, content: Point): void {
   }
 }
 
-/** Returns the Account page's button option under the point: Bond Pouch opens the PIN pad, and the others do nothing. */
+/** Returns the Account page's button option under the point. Unsupported buttons do nothing. */
 export function accountOptionsAt(content: Point, point: Point): MenuOption[] {
   const button = SECTIONS.flatMap(({ buttons }) => buttons).find(({ top }) => within(buttonRect(content, top), point));
   return button === undefined ? [] : [{ action: button.label, target: null, command: button.command ?? null }];
 }
 
-function drawButton(canvas: GuiCanvas, content: Point, { label, top, icon }: Section["buttons"][number]): void {
+function drawButton(
+  canvas: GuiCanvas,
+  content: Point,
+  { label, top, icon, command }: Section["buttons"][number],
+): void {
   const { ctx, assets } = canvas;
   const rect = buttonRect(content, top);
+  ctx.save();
+  if (command === undefined) {
+    ctx.globalAlpha = UNSUPPORTED.alpha;
+    ctx.filter = UNSUPPORTED.filter;
+  }
   ctx.drawImage(assets.sprites.get(SPRITES.button)!, rect.x + BUTTON.backingInset, rect.y + BUTTON.backingInset);
   const image = assets.sprites.get(icon)!;
   ctx.drawImage(image, rect.x + BUTTON.iconInset, rect.y + BUTTON.iconTop);
@@ -93,6 +104,7 @@ function drawButton(canvas: GuiCanvas, content: Point, { label, top, icon }: Sec
   const font = assets.fonts.plain11;
   const x = rect.x + ((rect.width - font.width(label)) >> 1);
   font.draw(ctx, [{ text: label, color: BUTTON_TEXT }], { x, y: font.middleBaseline(rect.y, rect.height) }, true);
+  ctx.restore();
 }
 
 // a heading, centered in the tab and in a heading's height from its top

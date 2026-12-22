@@ -1,5 +1,6 @@
 import type { Rgba } from "../../render/view";
 import { required } from "../dom";
+import { isPluginOn } from "./plugin-switches";
 import type { HighlightSection, InteractHighlightOptions } from "./interact-highlight";
 
 // the plugin's default colors have this alpha, and the page's color pickers have none
@@ -27,7 +28,7 @@ export class InteractHighlightPlugin {
 
   /** Returns the settings, or null when the plugin is off. */
   options(): InteractHighlightOptions | null {
-    return this.enabled.checked
+    return isPluginOn(this.enabled)
       ? {
           npcs: this.npcs(),
           players: this.players(),

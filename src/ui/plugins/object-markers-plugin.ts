@@ -4,6 +4,7 @@ import { MARK_STYLES, ObjectMarkers } from "../../markers/object-markers";
 import type { Game } from "../../sim/game";
 import { required } from "../dom";
 import type { ObjectMarking } from "../menus/object-marker-menu";
+import { isPluginOn } from "./plugin-switches";
 
 const NOTHING: MarkedDrawing = { shapes: [], outlines: [] };
 
@@ -20,7 +21,7 @@ export class ObjectMarkersPlugin {
   }
 
   get on(): boolean {
-    return this.field("plugin-object-markers").checked;
+    return isPluginOn(this.field("plugin-object-markers"));
   }
 
   settings(): ObjectMarkerSettings {
