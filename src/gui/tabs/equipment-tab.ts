@@ -10,6 +10,7 @@ import { itemOutline } from "../item-outline";
 import { drawItemTag, type InventoryTagsView } from "../overlays/inventory-tags";
 import { fillTiled, type GuiCanvas } from "../gui-canvas";
 import { drawQuantity } from "../item-quantity";
+import type { FixedGear } from "./fixed-gear";
 import type { Rect } from "./side-panel-layout";
 import { EQUIPMENT_SPRITES, STONE_BUTTON_FIRST_SPRITE } from "../sprites";
 
@@ -49,11 +50,17 @@ const BUTTONS: readonly { readonly x: number; readonly icon: Point; readonly nam
 const BUTTON = { y: 208, size: 40 };
 const STONE_CORNER = 9;
 
+/** What the tab shows a player wearing. */
+export interface ShownEquipment {
+  readonly equipment: Equipment;
+  readonly fixed: FixedGear;
+}
+
 /** Draws the worn equipment tab in the side panel's content area, outlining the highlighted item if worn. */
 export function drawEquipmentTab(
   canvas: GuiCanvas,
   content: Point,
-  equipment: Equipment,
+  shown: ShownEquipment,
   { highlighted, tags }: { readonly highlighted: ItemKind | null; readonly tags: InventoryTagsView | null },
 ): void {
   const { ctx, assets } = canvas;
@@ -65,7 +72,7 @@ export function drawEquipmentTab(
   for (const [slot, corner] of Object.entries(SLOTS) as [EquipmentSlot, Point][]) {
     const [x, y] = [content.x + corner.x, content.y + corner.y];
     ctx.drawImage(sprite(EQUIPMENT_SPRITES.slotFrame), x, y);
-    const worn = equipment.get(slot);
+    const worn = wornIn(shown, slot);
     if (worn === null) {
       ctx.drawImage(sprite(EQUIPMENT_SPRITES.empty[slot]), x + EMPTY_ICON_OFFSET, y + EMPTY_ICON_OFFSET);
     } else {
@@ -93,19 +100,30 @@ export function drawEquipmentTab(
   });
 }
 
-/** Returns the options of the slot or button under the point. A worn item's left click removes it. */
-export function equipmentOptionsAt(content: Point, point: Point, equipment: Equipment): MenuOption[] {
+/** Returns the options of the slot or button under the point. A worn item's left click removes it, if the sim allows it. */
+export function equipmentOptionsAt(content: Point, point: Point, shown: ShownEquipment): MenuOption[] {
   const button = BUTTONS.find((each) => inBox(content, point, { x: each.x, y: BUTTON.y }, BUTTON.size));
   if (button !== undefined) {
     return [{ action: button.name, target: null, command: null }];
   }
   const slot = equipmentSlotAt(content, point);
-  const worn = slot === null ? null : equipment.get(slot);
+  const worn = slot === null ? null : wornIn(shown, slot);
   if (slot === null || worn === null) {
     return [];
   }
+  if (shown.fixed[slot] !== undefined) {
+    return [itemExamine(worn.kind)];
+  }
   const target = { name: ITEM_NAMES[worn.kind], kind: "item" } as const;
   return [{ action: "Remove", target, command: { type: "remove", slot } }, itemExamine(worn.kind)];
+}
+
+function wornIn(
+  { equipment, fixed }: ShownEquipment,
+  slot: EquipmentSlot,
+): { readonly kind: ItemKind; readonly quantity: number } | null {
+  const kind = fixed[slot];
+  return kind === undefined ? equipment.get(slot) : { kind, quantity: 1 };
 }
 
 /** Returns the equipment slot under the point in the tab, if any. */

@@ -24,7 +24,6 @@ export function bindLoadoutButton(
   },
 ): () => void {
   const button = required<HTMLButtonElement>(root, "[data-loadout=edit]");
-  const row = button.parentElement!;
   const field = required<HTMLInputElement>(root, "[data-setting=attacker-loadouts]");
   let open: { readonly session: LoadoutSession; readonly seat: LoadoutSeat } | null = null;
   const show = (gui: ClientGui, seat: LoadoutSeat) => {
@@ -62,8 +61,8 @@ export function bindLoadoutButton(
     const seat = LOADOUT_SEATS[parts.seat()];
     followSeat(seat);
     const hidden = seat === undefined;
-    if (row.hidden !== hidden) {
-      row.hidden = hidden;
+    if (button.hidden !== hidden) {
+      button.hidden = hidden;
     }
   };
 }

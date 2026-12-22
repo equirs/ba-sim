@@ -368,6 +368,21 @@ summary {
   gap: 8px;
 }
 
+/* a hidden button leaves the rest of the row to the others */
+.panel__wave-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.panel__wave-buttons .button {
+  flex: 1;
+  padding-inline: 2px;
+}
+
+.panel__wave-buttons:has([data-loadout]:not([hidden])) .restart-word {
+  display: none;
+}
+
 .panel__row[hidden] {
   display: none;
 }

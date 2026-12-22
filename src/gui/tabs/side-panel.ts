@@ -7,6 +7,7 @@ import type { Player } from "../../sim/player/player";
 import { drawCombatTab } from "./combat-tab";
 import { drawAccountTab } from "./account-tab";
 import { drawEquipmentTab } from "./equipment-tab";
+import type { FixedGear } from "./fixed-gear";
 import { drawQuantity } from "../item-quantity";
 import { itemIcon } from "../gui-assets";
 import { drawEmotesTab } from "./emotes-tab";
@@ -42,6 +43,7 @@ export interface SidePanelFrame {
   readonly quantityAt: (slot: number) => number;
   /** The player whose worn equipment and combat options the tabs show. */
   readonly player: Player;
+  readonly fixedGear: FixedGear;
   /** The item held down with the mouse and how far it has been dragged from its slot. */
   readonly held: { readonly slot: number; readonly offset: Point } | null;
   /** The counts drawn over the collection bag's icon, empty for none. */
@@ -174,7 +176,8 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
   } else if (tab === "prayer") {
     frame.prayer.draw(canvas, layout.content, frame.prayerFrame);
   } else if (tab === "equipment") {
-    drawEquipmentTab(canvas, layout.content, frame.player.equipment, frame);
+    const shown = { equipment: frame.player.equipment, fixed: frame.fixedGear };
+    drawEquipmentTab(canvas, layout.content, shown, frame);
   } else if (tab === "combat") {
     drawCombatTab(canvas, layout.content, frame.player, frame);
   } else if (tab === "account") {

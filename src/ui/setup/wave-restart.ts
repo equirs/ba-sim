@@ -33,7 +33,7 @@ export function waveRestarter(
   const showProgress = (tick: number | null) =>
     buttons.forEach((button, i) => {
       button.classList.toggle("button--busy", tick !== null);
-      button.textContent = tick === null ? labels[i]! : `Restarting… ${waveSeconds(tick).toFixed(1)}s`;
+      button.replaceChildren(...(tick === null ? [labels[i]!] : progressLabel(tick)));
     });
   return async ({ options, team, spec, seat }) => {
     if (Object.keys(team.scripts ?? {}).length === 0) {
@@ -55,4 +55,12 @@ export function waveRestarter(
       return { recording: timeline.restart(options, team, seat) };
     }
   };
+}
+
+// the word hides while the button shares its row, where only the time fits
+function progressLabel(tick: number): (Node | string)[] {
+  const word = document.createElement("span");
+  word.className = "restart-word";
+  word.textContent = "Restarting… ";
+  return [word, `${waveSeconds(tick).toFixed(1)}s`];
 }

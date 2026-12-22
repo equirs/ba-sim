@@ -51,6 +51,8 @@ export const GUI_ITEMS: readonly ItemKind[] = [
   ...Object.values(POTIONS).flat(),
   "empty-vial",
   "ba-scroll",
+  "explorers-ring-4",
+  "imcando-hammer",
   "pet-rock",
 ];
 // the arenas of waves 1-9 and wave 10, whose minimaps the minimap export writes

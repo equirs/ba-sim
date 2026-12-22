@@ -98,6 +98,8 @@ export const QUARTERS: Record<ItemKind, readonly [number, number]> = {
   "divine-ranging-1": [1, 1],
   "empty-vial": [1, 1],
   "ba-scroll": [1, 1],
+  "explorers-ring-4": [1, 1],
+  "imcando-hammer": [1, 1],
 };
 
 export interface GroundStack {

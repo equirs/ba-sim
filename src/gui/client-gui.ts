@@ -2,6 +2,7 @@ import type { Point } from "../render/camera";
 import type { DisplayOptions } from "../render/view";
 import type { Command } from "../sim/commands/commands";
 import { SEAT_ROLES } from "../sim/player/scroll-order";
+import { fixedGear } from "./tabs/fixed-gear";
 import type { Tile } from "../sim/tile";
 import { calledItem, calledStyle, highlightCallOption } from "../ui/plugins/call-highlights";
 import type { MenuEntry } from "../ui/menus/context-menu";
@@ -318,6 +319,7 @@ export class ClientGui {
       slots: this.loadout === null ? frame.slots : player.inventory.slots,
       quantityAt: (slot) => player.inventory.quantityAt(slot),
       player,
+      fixedGear: fixedGear(seat, game.options),
       held: this.loadout?.window.heldSlot ?? this.drag.held ?? this.replay.held(now),
       bagEggs: this.display.showBagEggs ? bagEggRuns(player.eggBag) : [],
       selected: selectedSlot ?? this.replay.selection.slot,

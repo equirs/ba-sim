@@ -88,6 +88,8 @@ export type ItemKind =
   | "divine-ranging-1"
   | "empty-vial"
   | "ba-scroll"
+  | "explorers-ring-4"
+  | "imcando-hammer"
   | "pet-rock";
 
 export type EquipmentSlot =

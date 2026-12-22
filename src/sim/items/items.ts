@@ -140,6 +140,8 @@ export type ItemKind =
   | PotionDose
   | "empty-vial"
   | "ba-scroll"
+  | "explorers-ring-4"
+  | "imcando-hammer"
   | "pet-rock";
 
 export const ITEM_NAMES: Record<ItemKind, string> = {
@@ -235,6 +237,8 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   "divine-ranging-1": "Divine ranging potion(1)",
   "empty-vial": "Vial",
   "ba-scroll": "Scroll",
+  "explorers-ring-4": "Explorer's ring 4",
+  "imcando-hammer": "Imcando hammer",
 };
 
 /** Returns the called item to highlight in the inventory, which leaves out eggs since they are only taken off the floor. */

@@ -4,6 +4,7 @@ import { accountOptionsAt } from "./account-tab";
 import { combatOptionsAt } from "./combat-tab";
 import { emoteAt, emoteOptions } from "./emotes-tab";
 import { equipmentOptionsAt } from "./equipment-tab";
+import { fixedGear } from "./fixed-gear";
 import type { GuiAssets } from "../gui-assets";
 import type { InterfaceClick } from "../gui-frame";
 import { litPrayers, PrayerTab } from "./prayer-tab";
@@ -38,7 +39,7 @@ export class TabContents {
   optionsAt(
     tab: Exclude<SideTab, "inventory">,
     point: Point,
-    { player, clicks }: InterfaceClick,
+    { game, seat, player, clicks }: InterfaceClick,
     { content, owner, emoteScroll }: TabContext,
   ): MenuOption[] {
     switch (tab) {
@@ -47,7 +48,10 @@ export class TabContents {
       case "prayer":
         return this.prayer.optionsAt(content, point, litPrayers(clicks));
       case "equipment":
-        return equipmentOptionsAt(content, point, player.equipment);
+        return equipmentOptionsAt(content, point, {
+          equipment: player.equipment,
+          fixed: fixedGear(seat, game.options),
+        });
       case "combat":
         return combatOptionsAt(content, point, player);
       case "account":

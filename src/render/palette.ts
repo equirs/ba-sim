@@ -155,4 +155,6 @@ export const ITEM_COLORS: Record<ItemKind, string> = {
   "divine-ranging-1": "#3fa0c8",
   "empty-vial": "#cfe2f3",
   "ba-scroll": "#e8dcb0",
+  "explorers-ring-4": "#5a8a4a",
+  "imcando-hammer": "#8a8f96",
 };
