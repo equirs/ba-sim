@@ -9,8 +9,10 @@ import { TYPED_TIME } from "../stall-knowledge";
 const KILLED_MESSAGE = /^All of the Penance .*Healers.* have been killed!/;
 // a teammate's call that a reserve didn't spawn on time, e.g. "no 42"
 const NO_SPAWN = /^no (\d+)$/i;
-// a teammate's call of the check a healer came out on, e.g. "60sp" for an early 8th
-const SPAWNED = /^(\d+)sp$/i;
+/** A call of the check a healer comes out on, e.g. "60sp" for an early 8th. */
+export const SPAWN_CALL = /^(\d+)sp$/i;
+// how soon after a missed check the healer player calls the late spawn
+const CALL_WITHIN = 3;
 
 /** What the player sees of the healers on a tick. */
 export interface HealerSight {
@@ -28,7 +30,7 @@ export interface HealerSight {
  * comes at each spawn check while fewer than the cap are alive as far as the player knows, or when the strat's plan has a
  * reserve due. Kills are the ones seen, at least as many as the spawns needed, and all of them once the end the healer
  * last called, or the plan's, has come (user). Sightings fill in spawns missed, as does a teammate's call of a check a
- * healer came out on (e.g. "60sp"). No more are expected than the plan's reserves, since a blue zombie's second death
+ * healer came out on (e.g. "60sp"). The healer player's "48sp" right after a planned 42.0 spawn moves it to 48.0. No more are expected than the plan's reserves, since a blue zombie's second death
  * can stand in for the last healer's. The "All of the Penance Healers have been killed!" message settles both spawns and kills. A
  * teammate's "no 66" takes back a counted spawn only if the player hasn't seen that healer. The healer player can tell
  * which healers out of view still live from their poison, so they expect spawns only from that, not from the plan or a
@@ -44,6 +46,8 @@ export class HealerSpawns {
   // the last check out of view that the player didn't count a spawn on, though one may have come early
   #unwatched = -1;
   #messagesRead = 0;
+  // the check the healer player said a late reserve comes on
+  #lateSpawn: number | null = null;
   #calledEnd: number | null = null;
   #killed = 0;
   #seen: ReadonlySet<number> = new Set();
@@ -69,6 +73,7 @@ export class HealerSpawns {
       } else if (this.#unwatched <= (this.#spawnedOn.get(this.out) ?? 0)) {
         this.#missed.push(...this.#reservesDue(check));
       }
+      this.#lateSpawn = this.#lateSpawn !== null && check >= this.#lateSpawn ? null : this.#lateSpawn;
     }
     this.#lastCheck = check;
     this.#seen = sight.seen ?? new Set();
@@ -132,6 +137,9 @@ export class HealerSpawns {
     if (this.#watcher) {
       return Math.min(alive, this.out - dead) < this.#counts.cap;
     }
+    if (this.#lateSpawn !== null) {
+      return check >= this.#lateSpawn;
+    }
     // a planned reserve needs a death the player could have missed, so not with every healer that could live in view
     const reserve = this.#plan?.reserves[this.out - this.#counts.cap];
     const due = reserve !== undefined && check * TICK >= reserve - TICK / 2 && this.out - dead > alive;
@@ -170,9 +178,16 @@ export class HealerSpawns {
     if (missing !== null && !this.#watcher) {
       this.#unspawn(Number(missing[1]));
     }
-    const spawned = SPAWNED.exec(text);
+    const spawned = SPAWN_CALL.exec(text);
     if (spawned !== null) {
-      this.#spawnCalled(waveTick(Number(spawned[1])));
+      this.#readSpawnCall(waveTick(Number(spawned[1])), role === "healer", game.ticks);
+    }
+  }
+
+  #readSpawnCall(check: number, byHealer: boolean, tick: number): void {
+    this.#spawnCalled(check);
+    if (byHealer) {
+      this.#delay(check, tick);
     }
   }
 
@@ -183,6 +198,16 @@ export class HealerSpawns {
     const early = (id: number) => id > this.#counts.cap + index || this.#spawnedOn.get(id) === waveTick(time);
     for (let id = this.out; index >= 0 && early(id) && !this.#seen.has(id); id--) {
       this.#spawnedOn.delete(id);
+    }
+  }
+
+  // takes back a reserve counted on the check just past, which the healer player called for a later one
+  #delay(spawn: number, tick: number): void {
+    const check = this.#lastCheck;
+    const missed = this.#plan?.reserves.find((time) => waveTick(time) === check);
+    if (check !== null && missed !== undefined && spawn > check && tick - check <= CALL_WITHIN) {
+      this.#unspawn(missed);
+      this.#lateSpawn = spawn;
     }
   }
 

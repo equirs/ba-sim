@@ -72,6 +72,23 @@ describe("healer spawns", () => {
     expect(spawns.out).toBe(2);
   });
 
+  it("moves the reserve to the late spawn the healer player calls", () => {
+    const spawns = new HealerSpawns(COUNTS, PLAN);
+    const game = played(spawns, 1);
+    const sight = { sawSpawn: false, dead: 0, alive: 0 };
+    game.messages.push({ tick: 31, text: "30sp", to: null, from: healer, channel: "friends" });
+    spawns.observe(at(game, 31), viewer, sight);
+    expect(spawns.out).toBe(2);
+    for (const [check, out] of [
+      [40, 2],
+      [50, 3],
+    ] as const) {
+      game.schedule.lastSpawnCheck = check;
+      spawns.observe(at(game, check), viewer, sight);
+      expect(spawns.out).toBe(out);
+    }
+  });
+
   it("keeps a reserve the player saw through a teammate's no-spawn call", () => {
     const spawns = new HealerSpawns(COUNTS, PLAN);
     const game = played(spawns, 1);

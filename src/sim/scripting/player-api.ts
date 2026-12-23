@@ -16,6 +16,7 @@ import type { ScriptSteps } from "./module/core/api";
 import { callGoesOut, holdsForFirstCall, type FirstCall } from "./call-timing";
 import { TeamCalls } from "./team-calls";
 import type { SeatsShared, TeamPlans } from "./team-plans";
+import { sureNextSpawn } from "./next-spawn";
 import { predictedStallEnd, scrollerOf, stallEndCall, TYPED_TIME } from "./stall-knowledge";
 import { typedTime } from "./module/core/time";
 import { Clicks } from "./clicks";
@@ -149,7 +150,7 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     const caller = { player: this.#player, role: this.#role, sent, first: this.#firstCall };
     const calls = callGoesOut(this.#game, caller) ? this.#owedCall() : [];
     const told = calls.some(({ type }) => type === "tell");
-    return [...typed, ...this.#owedTeamCalls(), ...calls, ...(told ? this.clicks.again() : [])];
+    return [...typed, ...this.#owedTeamCalls(typed), ...calls, ...(told ? this.clicks.again() : [])];
   }
 
   /**
@@ -184,11 +185,17 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     return call === null ? [] : [this.clicks.chat(call)];
   }
 
-  #owedTeamCalls(): Command[] {
+  #owedTeamCalls(sent: readonly Command[]): Command[] {
     if (!this.#calling) {
       return [];
     }
-    const caller = { player: this.#player, role: this.#role, missedReserves: missedReservesOf(this.game) };
+    const caller = {
+      player: this.#player,
+      role: this.#role,
+      missedReserves: missedReservesOf(this.game),
+      typed: sent.flatMap((command) => (command.type === "chat" ? [command.text] : [])),
+      sureSpawn: () => sureNextSpawn(this, this.#game.healers.counts.cap),
+    };
     return this.#teamCalls.due(this.#game, caller, this.#team).map((text) => this.clicks.chat(text));
   }
 

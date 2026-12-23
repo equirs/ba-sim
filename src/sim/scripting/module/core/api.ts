@@ -648,7 +648,9 @@ export interface PlayerApi {
    * nothing, as with a player who never calls. A healer who alched the horn types the call's first letter in friends
    * chat instead (e.g. "t" for tofu, which shows as "T"). Other roles than attackers also type "fe" or "re" once for each
    * fighter or ranger that targets them in view while no attacker is in render distance. The first teammate of the healer
-   * to see a reserve of the healer code miss its spawn types it, e.g. "no 42". A defender types "raa" for each runner that
+   * to see a reserve of the healer code miss its spawn types it, e.g. "no 42", unless they can see that the healer is in
+   * render distance of the spawn. The healer then types when it comes instead, e.g. "48sp", or "no 42" if unsure, for a
+   * main who can't see the spawn. A defender types "raa" for each runner that
    * goes far enough south to escape.
    *
    * Calls go out when the role's players make them. The first comes after stocking (healers, and defenders on waves
