@@ -58,6 +58,8 @@ export interface DisplayOptions {
   swapBookPreach: boolean;
   /** Whether the healer's spellbook lists Low Level Alchemy first. */
   lowAlchFirst: boolean;
+  /** Whether the role interface shows the wave time after the wave, e.g. "Wave 7 / 75.0". */
+  showWaveTimer: boolean;
   /** Whether game messages start with their wave time. */
   showMessageTimes: boolean;
   /** Whether the marked LOS and its menu option show. */

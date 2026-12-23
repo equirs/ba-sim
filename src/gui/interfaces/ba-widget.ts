@@ -4,6 +4,7 @@ import { callToTell, heardCall, isAttackStyle, type HornCall } from "../../sim/w
 import { isPoisonFood, ITEM_NAMES, type PoisonFood } from "../../sim/items/items";
 import type { Player } from "../../sim/player/player";
 import { callTimerSeconds, waveSeconds } from "../../sim/wave/schedule";
+import type { DisplayOptions } from "../../render/view";
 import type { GuiCanvas } from "../gui-canvas";
 import { SPRITES } from "../sprites";
 
@@ -11,6 +12,12 @@ import { SPRITES } from "../sprites";
 const MINIMAP_WIDTH = 211;
 // how far the XP bar pushes the interface down, which puts the wave line's middle by the top of the HP orb's number
 const XP_BAR_HEIGHT = 50;
+
+/** The options the role interface draws with. */
+export interface BaWidgetOptions extends Pick<DisplayOptions, "callAlwaysVisible" | "showWaveTimer"> {
+  /** Whether the XP drops' bar shows above the interface. */
+  readonly xpDrops: boolean;
+}
 
 /** A row's icon and the top of each of its lines, in pixels from the interface's top-right. */
 interface Row {
@@ -58,7 +65,7 @@ const POISON_CALL_NAMES: Record<PoisonFood, string> = {
 export function drawBaWidget(
   { ctx, assets, view }: GuiCanvas,
   { game, player, msSinceTick }: { readonly game: Game; readonly player: Player; readonly msSinceTick: number },
-  { callAlwaysVisible, xpDrops }: { readonly callAlwaysVisible: boolean; readonly xpDrops: boolean },
+  { callAlwaysVisible, showWaveTimer, xpDrops }: BaWidgetOptions,
 ): void {
   const right = view.width - MINIMAP_WIDTH;
   const top = xpDrops ? XP_BAR_HEIGHT : 0;
@@ -69,7 +76,7 @@ export function drawBaWidget(
   const untold = !callAlwaysVisible && toTell !== null && game.horns.toldBy(player) !== toTell;
   const rows = role === "attacker" ? ATTACKER_ROWS : DEFENDER_ROWS;
   const texts = [
-    [`Wave ${game.options.wave} / ${waveSeconds(game.ticks).toFixed(1)}`],
+    [waveText(game, showWaveTimer)],
     heardLines(heard, rows[1]!.lineYs.length),
     [toTell === null ? NO_CALL : callName(toTell)],
     [countdown(callTimerSeconds(game.ticks, msSinceTick))],
@@ -82,6 +89,11 @@ export function drawBaWidget(
       font.draw(ctx, [{ text, color }], { x: right - TEXT_RIGHT - font.width(text), y: top + lineY + font.ascent });
     });
   });
+}
+
+/** Returns the wave line, e.g. "Wave 7 / 75.0", or "Wave 7" without the timer. */
+export function waveText({ options, ticks }: Game, timer: boolean): string {
+  return timer ? `Wave ${options.wave} / ${waveSeconds(ticks).toFixed(1)}` : `Wave ${options.wave}`;
 }
 
 // the heard call over the row's lines: a style splits after its first slash ("Controlled/" over "Bullet/Wind"), and

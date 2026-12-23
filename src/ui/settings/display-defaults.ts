@@ -20,6 +20,7 @@ export const DEFAULT_DISPLAY: Readonly<DisplayOptions> = {
   showRunnerTargetLines: false,
   outlineDamagedTraps: true,
   npcAttackOptions: "role",
+  showWaveTimer: true,
   showMessageTimes: true,
   lowAlchFirst: true,
   showMarkedLos: true,

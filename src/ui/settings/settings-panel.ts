@@ -45,6 +45,7 @@ const DISPLAY_TOGGLES = {
   "healer-codes": "showHealerCodes",
   "color-healer-codes": "colorHealerCodes",
   "damaged-traps": "outlineDamagedTraps",
+  "wave-timer": "showWaveTimer",
   "message-times": "showMessageTimes",
   "low-alch-first": "lowAlchFirst",
   "swap-collector-defensive": "swapCollectorDefensive",
