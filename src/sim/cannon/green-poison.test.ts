@@ -4,6 +4,7 @@ import { DEALT_POISON } from "../penance/hits";
 import type { Healer } from "../penance/healers/healer";
 import { firstHealer, hiddenDefender } from "../penance/healers/healer-test-game";
 import { Runner } from "../penance/runners/runner";
+import { testGame } from "../test-game";
 import { tile } from "../tile";
 
 const HEALER_TILE = tile(47, 39);
@@ -54,6 +55,37 @@ function play({ greens = [0], foods = [], runnerDies, until }: Events): string[]
   }
   return healer.hits.filter((hit) => hit.tick - start <= until).map((hit) => `${hit.tick - start}:${hit.amount}`);
 }
+
+describe("green poison on a runner", () => {
+  /** Poisons a runner on its way to food, which can vanish 7 ticks later, and returns the ticks of its hits. */
+  function playRunner(foodVanishes: boolean): number[] {
+    const { game } = testGame({ spawnHealers: false });
+    game.defender.position = tile(30, 44);
+    const food = { kind: "tofu", tile: tile(36, 20), good: true } as const;
+    game.ground.add(food);
+    const runner = new Runner(99, tile(36, 38), 5);
+    runner.target = food;
+    runner.destination = food.tile;
+    game.runners.add(runner);
+    const start = game.ticks;
+    game.cannon.greenPoison.start(runner, start, game.runners.list);
+    for (let at = 0; at < 14; at++) {
+      if (foodVanishes && at === 7) {
+        game.ground.remove(food);
+      }
+      game.tick();
+    }
+    return runner.hits.map((hit) => hit.tick - start);
+  }
+
+  it("hits every 5 ticks while the runner keeps its food target", () => {
+    expect(playRunner(false)).toEqual([5, 10]);
+  });
+
+  it("ends when the runner crashes", () => {
+    expect(playRunner(true)).toEqual([5]);
+  });
+});
 
 describe("green poison on a healer", () => {
   it("hits every 5 ticks once the targeted runner dies, and a food keeps that timer", () => {

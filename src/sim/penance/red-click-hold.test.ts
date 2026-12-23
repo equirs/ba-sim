@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Target } from "../commands/commands";
-import { NO_RUNES } from "../commands/spell-cast";
+import { NO_RUNES, tryCast } from "../commands/spell-cast";
 import { startInteraction } from "../commands/interactions";
 import { testGame } from "../test-game";
-import { sameTile, tile } from "../tile";
+import { chebyshev, sameTile, tile } from "../tile";
 import { tickUntil } from "./healers/healer-test-game";
 
 const OPEN_FLOOR = tile(30, 25);
@@ -42,6 +42,15 @@ describe("red clicks", () => {
     expect(game.messages.at(-1)?.text).toBe(NO_RUNES);
     expect(defender.castAt).toEqual({ kind: "healer", id: 1 });
     expect(defender.position).toEqual(OPEN_FLOOR);
+  });
+
+  it("walks the player to an adjacent tile when they cast at a healer under them", () => {
+    const { game, healer, defender } = withHealer();
+    healer.position = OPEN_FLOOR;
+    defender.position = OPEN_FLOOR;
+    tryCast(game, defender, { kind: "cast", spell: "Wind Strike", npc: { kind: "healer", id: healer.id } });
+    expect(game.messages.at(-1)?.text).not.toBe(NO_RUNES);
+    expect(chebyshev(defender.destination!, OPEN_FLOOR)).toBe(1);
   });
 
   it("keeps the healer the player cast at from pathing while they stand under it on a red click", () => {

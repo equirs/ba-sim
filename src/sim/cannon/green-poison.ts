@@ -51,6 +51,11 @@ export class GreenPoison {
     }
   }
 
+  /** Ends the runner's poison, as a crash does (unconfirmed). */
+  cure(runner: Runner): void {
+    this.poisoned.delete(runner);
+  }
+
   /** Holds back the healer's next hit after it ate a food. */
   delayForFood(healer: Healer): void {
     const poison = this.poisoned.get(healer);

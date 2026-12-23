@@ -60,6 +60,7 @@ function act(game: Game, runner: Runner, timers: RunnerTimers): void {
   const outcome = eatOrLoseFood(game, runner);
   if (outcome === "lost") {
     timers.stopHunt();
+    game.cannon.greenPoison.cure(runner);
   } else if (outcome === "ateBad") {
     timers.blugh();
   }

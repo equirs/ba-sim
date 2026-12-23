@@ -1,5 +1,5 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
-import { earliesToWestCannon, fireWhenReady, waitForChattedEgg } from "ba-sim/strats";
+import { earliesToWestCannon, fireWhenReady, killLeftoverRunners, waitForChattedEgg } from "ba-sim/strats";
 import {
   EAST_TRAP,
   NORTH_WEST_OF_TRAP,
@@ -55,6 +55,8 @@ function* westCannonGreen(d: DefenderApi): ScriptSteps {
   yield* fireWhenReady(d, "green", "runner");
   yield* d.waitUntil(() => d.time >= 30.0 && d.me.idle);
   yield* fireWhenReady(d, "green", "runner");
+  // a runner a healer healed can outlive the greens
+  yield* killLeftoverRunners(d);
 }
 
 /**

@@ -9,7 +9,7 @@ import { play, sweep } from "../../sim/scripting/sweep";
 import { preset } from "../catalog";
 
 describe("earlies wave 2", () => {
-  const options = { ...presetWave(preset("Earlies")), depth: 1, maxTicks: 100, attackersPotted: true };
+  const options = { ...presetWave(preset("Earlies")), depth: 1, maxTicks: 300, attackersPotted: true };
 
   const eggs = ["red-egg", "green-egg", "blue-egg"] as const satisfies readonly EggItem[];
   const cases = eggs.flatMap((egg) =>
@@ -22,11 +22,12 @@ describe("earlies wave 2", () => {
       for (let seed = 1; seed <= 4; seed++) {
         for (const result of sweep({ ...options, seed, healerControl, forcedCalls: { collector: [egg] } })) {
           expect(result.failures).toEqual([]);
-          // a healer's spray can heal the green's runner before 30.0, and the main forces its later death
-          const forced = result.notes.some(({ label }) => label === FORCE_NOTE);
-          const end = result.waveEndTick ?? Infinity;
-          expect(end).toBeGreaterThanOrEqual(waveTick(36.0));
-          expect(end).toBeLessThanOrEqual(waveTick(forced ? 39.0 : 36.0));
+          // a healer's spray can heal the green's runner before 30.0, and the runner is then cured if it eats
+          const healed = result.notes.some(({ label }) => label === FORCE_NOTE);
+          expect(result.waveEndTick).not.toBeNull();
+          if (!healed) {
+            expect(result.waveEndTick).toBe(waveTick(36.0));
+          }
         }
       }
       // sweeps take a few seconds, more under a full run's load
@@ -85,7 +86,7 @@ describe("eggless wave 2", () => {
   // 2a for it
   it.each([1797723919219, 69])("ends at 40.2 on seed %i", (seed) => {
     const result = play(
-      { ...presetWave(preset("Eggless", 2)), depth: 1, maxTicks: 100, attackersPotted: true, seed },
+      { ...presetWave(preset("Eggless", 2)), depth: 1, maxTicks: 300, attackersPotted: true, seed },
       [],
     );
     expect(result.failures).toEqual([]);

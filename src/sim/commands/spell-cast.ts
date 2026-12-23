@@ -3,7 +3,7 @@ import { hasLineOfSight } from "../map/line-of-sight";
 import { pathToClosest } from "../player/pathing";
 import type { Player } from "../player/player";
 import { tilesNextTo, type Actor } from "../player/reach";
-import { chebyshev } from "../tile";
+import { chebyshev, sameTile } from "../tile";
 import type { Target } from "./commands";
 import type { NpcRef } from "./spells";
 
@@ -40,6 +40,11 @@ export function tryCast(game: Game, player: Player, { npc }: CastTarget): void {
   }
 }
 
+// a player on the NPC's tile has to step off it first
 function inRange(game: Game, player: Player, { position }: Actor): boolean {
-  return chebyshev(player.position, position) <= SPELL_RANGE && hasLineOfSight(game.map, player.position, position);
+  return (
+    !sameTile(player.position, position) &&
+    chebyshev(player.position, position) <= SPELL_RANGE &&
+    hasLineOfSight(game.map, player.position, position)
+  );
 }
