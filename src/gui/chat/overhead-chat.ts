@@ -21,8 +21,8 @@ export interface OverheadText {
 }
 
 /**
- * Returns each text's baseline once texts that would clash move up, as the client lays them out (`bz.ac`): in order,
- * each moves up to sit on top of any earlier one it overlaps, until it overlaps none.
+ * Returns each text's baseline once texts that would clash move up. In order, each moves above any earlier one it
+ * overlaps, until it overlaps none.
  */
 export function stackOverheadText(texts: readonly OverheadText[]): number[] {
   const placed: OverheadText[] = [];

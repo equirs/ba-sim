@@ -20,24 +20,24 @@ import { AT_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/
 
 const REDS_WANTED = 6;
 const OTHERS_WANTED = 8;
-// up the west side out of the healers' sight (recording)
+// up the west side out of the healers' sight
 const WEST_SIDE = tile(18, 29);
 // along the south of the cannons to the cannon's west side, out of the spawn's sight a step from where a red first call
-// lures from (user)
+// lures from
 const BY_WEST_LURE = tile(36, 29);
-// in the 36s spawn's sight on the cannon's west side, on the way to the hopper (recording)
+// in the 36s spawn's sight on the cannon's west side, on the way to the hopper
 const WEST_LURE = tile(35, 31);
-// A blue first call converts to green by 29.4 (user), so the collector leaves in time to reach the converter. A green one
-// takes eggs a few seconds longer (user).
+// A blue first call converts to green by 29.4, so the collector leaves in time to reach the converter. A green one
+// takes eggs a few seconds longer.
 const LEAVE = { "red-egg": 23.4, "green-egg": 22.2, "blue-egg": 19.2 };
 const BLUE_CONVERTED_BY = 29.4;
-// The eggs worth leaving with to lure the 36s. A lone blue often breaks in its two rounds at the converter (user).
+// The eggs worth leaving with to lure the 36s. A lone blue often breaks in its two rounds at the converter.
 const WORTH_LURING = { "red-egg": 1, "green-egg": 1, "blue-egg": 2 };
-// out of the spawn's sight beside the lure tile, which the 36s sees on 36.0 (user)
+// out of the spawn's sight beside the lure tile, which the 36s sees on 36.0
 const BELOW_LURE = tile(44, 29);
 const EAST_LURE = tile(44, 30);
 const THIRTY_SIX_SPAWN = 36.0;
-// the 36s follows the collector out east and around by the converter, then up north-east to the hopper (recording)
+// the 36s follows the collector out east and around by the converter, then up north-east to the hopper
 const LURE_LOOP = tile(48, 26);
 const UP_NORTH_EAST = tile(42, 21);
 const LOADED_BY = 54.0;
@@ -48,15 +48,16 @@ const THIRTY = 5;
 const THIRTY_SIX = 6;
 const FIFTY_FOUR = 7;
 // The main's cape stall keeps the hopper's last red from running out, so the reds past it are spare before the cape.
-// They go at the 30s or 36s (user).
+// They go at the 30s or 36s.
 const KEPT_FOR_STALL = 1;
 const SPARE_AT = [THIRTY, THIRTY_SIX];
 
 /**
- * Wave 8 X. Runs up the west side with the attackers and takes the first call's eggs by the rangers. On reds, it lures the
- * 36s from the cannon's west side. On blues, it converts them to green by 29.4, and on greens it takes eggs a little
- * longer; either way it shows itself to the 36s spawn from (44,30), loops the 36s out east, converts the rest to red and
- * comes up north-east to the hopper (user). With no eggs, or a single blue, it skips the 36s and stays west for more (user). Loads by 54.0, shoots spare reds, then shoots during the main's stall.
+ * Wave 8 X. Runs up the west side with the attackers and takes the first call's eggs by the rangers. On reds, it lures
+ * the 36s from the cannon's west side. On blues, it converts them to green by 29.4, and on greens it takes eggs a
+ * little longer. Either way it shows itself to the 36s spawn from (44,30) and loops the 36s out east. Then it converts
+ * the rest to red and comes up north-east to the hopper. With no eggs, or a single blue, it skips the 36s and stays
+ * west for more. Loads by 54.0, shoots spare reds, then shoots during the main's stall.
  */
 export default teammateScript({
   id: "w8-x-coll",
@@ -98,8 +99,8 @@ function* redsFromTheWest(c: PlayerApi): ScriptSteps {
 }
 
 /**
- * Converts blues to green first, then shows itself to the 36s spawn on 36.0 and loops it out
- * east while converting to red (user).
+ * Converts blues to green first, then shows itself to the 36s spawn on 36.0 and loops it out east while converting to
+ * red.
  */
 function* lureFromTheEast(c: PlayerApi, blue: boolean): ScriptSteps {
   if (blue) {

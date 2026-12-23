@@ -71,7 +71,7 @@ export function meleeRolls(bonuses: Bonuses, style: WeaponStyle, voidSet: VoidSe
 
 /** Returns the magic shortbow (i) spec's rolls, whose max hit counts only the level and the arrows' strength. */
 export function snapshotRolls(normal: AttackRolls, ammoStrength: number, rangedLevel: number): AttackRolls {
-  // its accuracy is 10/7 of a normal shot's, which the wiki says Mod Ash confirmed
+  // its accuracy is 10/7 of a normal shot's
   return {
     attackRoll: Math.floor((normal.attackRoll * 10) / 7),
     maxHit: Math.floor(0.5 + ((rangedLevel + 10) * (ammoStrength + 64)) / 640),

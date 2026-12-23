@@ -35,13 +35,13 @@ const FRAME = { x: 7, y: 6, width: CHATBOX.width - 14, height: CHAT_HEIGHT - 12 
 const INPUT_HEIGHT = 16;
 const LINES = { bottom: FRAME.y + FRAME.height - INPUT_HEIGHT, height: 14 };
 const SCROLLBAR = { y: FRAME.y, width: 16, height: FRAME.height - INPUT_HEIGHT };
-// the scrollbar against either side of the frame (varbit 6374, script 923), and the message lines beside it, drawn 3 in
+// the scrollbar against either side of the frame, and the message lines beside it, drawn 3 in
 const SIDES = {
   left: { scrollbarX: FRAME.x - 1, linesX: FRAME.x + SCROLLBAR.width - 1 + 3 },
   right: { scrollbarX: FRAME.x + FRAME.width - SCROLLBAR.width, linesX: FRAME.x + 3 },
 } as const;
 type Side = (typeof SIDES)[keyof typeof SIDES];
-// the line above the input line, 15 pixels up from the frame's bottom (script 923)
+// the line above the input line, 15 pixels up from the frame's bottom
 const DIVIDER_Y = FRAME.y + FRAME.height - 16;
 /** The height of the message lines' layer (162.59), which scrolls. */
 export const CHAT_LINES_HEIGHT = SCROLLBAR.height;
@@ -50,7 +50,7 @@ const LINES_PADDING = 2;
 /** The slot for interfaces opened in the chatbox (162.567), centered over the chat. */
 export const CHAT_MODAL_SIZE = { width: 479, height: 96 } as const;
 
-/** How the chat draws with and without the transparent chatbox setting, from client scripts 84, 923 and rebuildchatbox. */
+/** How the chat draws with and without the transparent chatbox setting. */
 const STYLES = {
   solid: {
     text: "#000000",
@@ -104,14 +104,14 @@ export interface ChatboxFrame {
   readonly scrollbar: ScrollbarPlace;
   /**
    * Whether an interface is open in the chatbox. The chat then draws solid without its messages, input line and
-   * scrollbar, and takes every click (client scripts 908 and 922).
+   * scrollbar, and takes every click.
    */
   readonly modalOpen: boolean;
 }
 
 /** The chatbox settings that change which of its parts take clicks. */
 export interface ChatboxClicks {
-  /** Whether a transparent chatbox lets clicks on its messages through (client script 923). */
+  /** Whether a transparent chatbox lets clicks on its messages through. */
   readonly clickThrough: boolean;
   readonly scrollbarLeft: boolean;
 }
@@ -311,7 +311,7 @@ function opacity(transparency: number): number {
   return 1 - transparency / 255;
 }
 
-// the client script's interpolate for strip i of the chat's 20, as integer math
+// the client's interpolation for strip i of the chat's 20, as integer math
 function interpolate(first: number, last: number, i: number): number {
   return first + Math.trunc(((last - first) * i) / STRIPS);
 }

@@ -2,18 +2,17 @@ import type { Game } from "../game";
 import type { Player } from "../player/player";
 
 /**
- * An interface of Nuff's certificate: the front a Read shows (123), or the back a Study shows (424). Both only show
- * (user), so they never touch the scroller's interfaces.
+ * An interface of Nuff's certificate: the front a Read shows (123), or the back a Study shows (424). Both only show, so
+ * they never touch the scroller's interfaces.
  */
 export interface NuffsInterface {
   readonly kind: "certificate" | "back";
-  /** The tick it opens on. */
   readonly opensOn: number;
 }
 
 export const TURN_OVER = "You turn the certificate over and look at the back...";
 
-// the back opens a tick after the Study (user)
+// the back opens a tick after the Study
 const BACK_DELAY = 1;
 
 /** Opens the certificate's front at once. */

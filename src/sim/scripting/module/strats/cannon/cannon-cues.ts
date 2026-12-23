@@ -22,7 +22,7 @@ export function healerOnMe(p: PlayerApi, id: number): boolean {
 
 /**
  * Returns whether the healer with the spawn order is about to reach the east cannon platform's north wall, coming from
- * its spawn. Shooting then lands a red on a healer lured to the cannon and splashes this one as it arrives (user).
+ * its spawn. Shooting then lands a red on a healer lured to the cannon and splashes this one as it arrives.
  */
 export function nearsEastCannonWall(p: PlayerApi, id: number): boolean {
   const healer = livingHealer(p, id);
@@ -73,7 +73,7 @@ export function scrollerStallOver(p: PlayerApi): boolean {
 }
 
 /**
- * Returns whether a red fired now goes where the plan wants it. During the scroller's stall every shot is free, since the
+ * Returns whether a red fired now hits the plan's target. During the scroller's stall every shot is free, since the
  * stall holds the egg count, and none go after it.
  */
 export function redShotDue(p: PlayerApi, launcher: Tile, plan: RedPlan): boolean {
@@ -94,7 +94,7 @@ export function redShotDue(p: PlayerApi, launcher: Tile, plan: RedPlan): boolean
     return true;
   }
   // A saved red goes on its cue, and only if it hits the healer it's saved for or splashes it as it lands. A red on
-  // another healer without it would leave that healer a food short (user).
+  // another healer without it would leave that healer a food short.
   return plan.cue() && reachesOnLanding(p, launcher, target, plan.savedFor);
 }
 
@@ -132,7 +132,7 @@ function stepsAhead(p: PlayerApi, healer: HealerView, ticks: number): Tile {
   return at;
 }
 
-/** Takes one tick at the launcher: opens it while reds are loaded, and fires one when the plan wants it. */
+/** Takes one tick at the launcher: opens it while reds are loaded, and fires one when the plan calls for it. */
 export function* redStep(p: PlayerApi, launcher: Tile, plan: RedPlan): ScriptSteps {
   if (p.game.eggsLoaded("red") === 0 || !p.me.idle) {
     yield* p.wait();
@@ -152,9 +152,9 @@ const BESIDE_LAUNCHER = 1;
 const ROLES = ["defender", "attacker", "healer", "collector"] as const;
 
 /**
- * Returns whether the reds will kill the healer: it's at the east cannon or lured onto a player there, a teammate in
- * view stands beside the launcher, and either the scroller's stall makes every shot free or the reds loaded cover its
- * health, e.g. a 36s lured onto the cannon for a 51p (user).
+ * Returns whether the reds will kill the healer. It has to be at the east cannon or lured onto a player there, with a
+ * teammate beside the launcher. The scroller's stall makes every shot free, or else the reds loaded must cover its
+ * health, e.g. a 36s lured onto the cannon for a 51p.
  *
  * @example
  * ```ts

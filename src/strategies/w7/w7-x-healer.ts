@@ -50,17 +50,17 @@ import {
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 // The tile north, for the 18s, and taken as the 54s spawns, so the player can spam it there without right clicks, then
-// back (user)
+// back
 const NORTH_SPOT = tile(45, 42);
 const TWENTY_FOUR_SPOT = tile(43, 43);
 const CANNON_X = 41;
-// beside the cubby (42,31), where the 6s waits for its rp (user)
+// beside the cubby (42,31), where the 6s waits for its rp
 const BY_THE_CUBBY = tile(43, 32);
-// the way back up from the dispenser, east of the cannon and out of the 42 spawn's sight (user)
+// the way back up from the dispenser, east of the cannon and out of the 42 spawn's sight
 const EAST_SIDE = tile(42, 31);
 // a 24s north of this, by the cubby, is worth the chase
 const SOUTH_OF_THE_CUBBY_Y = 36;
-// the way down x=43 to the 42s and 24s, east of the cannon (recording)
+// the way down x=43 to the 42s and 24s, east of the cannon
 const DOWN_THE_EAST_SIDE = tile(43, 33);
 const CALL_CHANGE = 30.0;
 const SIX = 1;
@@ -69,13 +69,13 @@ const EIGHTEEN = 3;
 const FIRST_CALL_FOODS = 6;
 const TWENTY_FOUR = 4;
 const FORTY_TWO = 5;
-// a 42s first fed this late gets no more foods before the 48s (user); 46.8 cost most 63.6 ends (200 seeds)
+// a 42s first fed this late gets no more foods before the 48s; 46.8 cost most 63.6 ends
 const LATE_FORTY_TWO = 47.4;
-// on the way up x=45 to the 48s's hold (recording)
+// on the way up x=45 to the 48s's hold
 const UP_THE_EAST_SIDE = tile(45, 37);
 const FORTY_EIGHT = 48.0;
 const UNLURED_FORTY_EIGHT_FOODS = 5;
-// before the main's cape on 56.4 (2x) or 54.0 (3x), so they can pick a later one (user)
+// before the main's cape on 56.4 (2x) or 54.0 (3x), so they can pick a later one
 const LATE_CALL_BEFORE_END = 10.2;
 const STOCKED_SLOTS = 7;
 // the healer player leaves the dispenser then after an on-time restock
@@ -88,7 +88,7 @@ interface XPlay extends CodePlay {
 
 /**
  * Returns the 5th's foods once it's out: with no 42 spawn, one that doesn't lure onto the defender gets no reds, so it
- * needs more than the code's 2 or 3 (user).
+ * needs more than the code's 2 or 3.
  */
 function* fifthFoods(h: HealerApi, first: number, { code }: XPlay): ScriptSteps<number> {
   const [codeFoods] = code.reserveFoods;
@@ -104,8 +104,8 @@ function* fifthFoods(h: HealerApi, first: number, { code }: XPlay): ScriptSteps<
     : Math.max(codeFoods, UNLURED_FORTY_EIGHT_FOODS);
 }
 
-// The tile out of a 42 spawn's sight on the side of the cannon the 24s is on: from (42,31) the player goes on down the x=43
-// column (user), and west of it they stop short of the sight and go on through the middle
+// The tile out of a 42 spawn's sight on the side of the cannon the 24s is on. From (42,31) the player goes on down the
+// x=43 column. West of it they stop short of the sight, then go through the middle
 function hideSpot(h: HealerApi): Tile {
   const twentyFour = livingHealer(h, TWENTY_FOUR);
   const west = twentyFour !== undefined && twentyFour.position.x < CANNON_X && !h.game.healerSpawnCanSee(h.me.position);
@@ -142,9 +142,8 @@ function holdSpot(h: HealerApi, play: CodePlay): Tile {
 }
 
 /**
- * Destroys the vial on the way, then once the call changes all other food, and fills the inventory with the call (user).
- * With food needed after the next call change, it leaves 7 slots for a stock, which fills them with each food in turn
- * (user).
+ * Destroys the vial on the way, then once the call changes all other food, and fills the inventory with the call. With
+ * food needed after the next call change, it leaves 7 slots for a stock, which fills them with each food in turn.
  */
 function* restock(h: HealerApi, stock: () => boolean, end: number): ScriptSteps {
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
@@ -157,9 +156,8 @@ function* restock(h: HealerApi, stock: () => boolean, end: number): ScriptSteps 
 }
 
 /**
- * Types a rough end once a restock runs late, which rarely leaves an on-time end (2x code, 400 seeds: 58% by 66.0 leaving
- * on 39.0, 27% on 39.6, none later), so the main picks a longer cape for the reds (user), e.g. "69+" or "72+" for the 2x
- * code. A late spawn's call already told them.
+ * Types a rough end once a restock runs late, which rarely leaves an on-time end, so the main picks a longer cape for
+ * the reds, e.g. "69+" or "72+" for the 2x code. A late spawn's call already told them.
  */
 function callLateRestock(h: HealerApi, end: number): void {
   const late = h.time - ON_TIME_RESTOCK;
@@ -171,7 +169,7 @@ function callLateRestock(h: HealerApi, end: number): void {
 
 /**
  * Rps the 6s with a guess at the new call when its rp landed on the call change or later, which is the wrong food then,
- * or never landed (user).
+ * or never landed.
  */
 function* rpSixAfterChange(h: HealerApi, firstCall: PoisonFood, rpOnTime: boolean): ScriptSteps {
   const six = livingHealer(h, SIX);
@@ -184,7 +182,7 @@ function* rpSixAfterChange(h: HealerApi, firstCall: PoisonFood, rpOnTime: boolea
 
 /**
  * Types the earliest end the healers' poison and the code's food allow, e.g. "69+", once it's past 66.0, so the main
- * picks a longer cape (user). The 42s isn't counted, since reds kill it. An earlier call already told them.
+ * picks a longer cape. The 42s isn't counted, since reds kill it. An earlier call already told them.
  */
 function callIfLate(h: HealerApi, play: XPlay): void {
   if (heardChat(h, /(sp|\+)$/, { role: "healer" })) {
@@ -198,8 +196,8 @@ function callIfLate(h: HealerApi, play: XPlay): void {
 }
 
 /**
- * Returns a check to run each tick that types the last spawn again, e.g. "66sp", once the player's own foods can't bring
- * it by the time called, so the main doesn't cape before it (user).
+ * Returns a check to run each tick that types the last spawn again, e.g. "66sp", once the player's own foods can't
+ * bring it by the time called, so the main doesn't cape before it.
  */
 function laterSpawnCaller(h: HealerApi, play: XPlay, fed: FoodTicks, called: number): () => void {
   let last = called;
@@ -213,8 +211,8 @@ function laterSpawnCaller(h: HealerApi, play: XPlay, fed: FoodTicks, called: num
 }
 
 /**
- * Plays the rescues and the 24s's rp, then the reserves' steps. With a 42 spawn, a player in its sight or headed into it
- * hides in time, then goes on with the rp before the 42s (user).
+ * Plays the rescues and the 24s's rp, then the reserves' steps. With a 42 spawn, a player in its sight or headed into
+ * it hides in time, then goes on with the rp before the 42s.
  */
 function* playSecondCall(h: HealerApi, play: XPlay, { spawns, rescues }: XSevenReservePlan): ScriptSteps {
   const [first, , last] = spawns as [number, number, number];
@@ -224,7 +222,7 @@ function* playSecondCall(h: HealerApi, play: XPlay, { spawns, rescues }: XSevenR
   if (!fortyTwo) {
     yield* playCode(h, play, before);
   } else if (twentyFourDownSouth(h)) {
-    // the player meets it coming up x=43 after the spawn, instead of chasing it through the middle (recording)
+    // the player meets it coming up x=43 after the spawn, instead of chasing it through the middle
     yield* playCode(h, play, rescues);
     yield* hideForSpawn(h, first, EAST_SIDE);
     yield* h.walkTo(DOWN_THE_EAST_SIDE);
@@ -245,9 +243,9 @@ function* playSecondCall(h: HealerApi, play: XPlay, { spawns, rescues }: XSevenR
 }
 
 /**
- * Plays the 5th's first food, and returns its foods still to come before the 48s. A 42s first fed late gets no more, and
- * the player runs up x=45 to meet the 48s, so one that sprays them relures onto runners to the south while they block it
- * (user). Its other foods stay owed for later catch-ups.
+ * Plays the 5th's first food, and returns its foods still to come before the 48s. A 42s first fed late gets no more,
+ * and the player runs up x=45 to meet the 48s, so one that sprays them relures onto runners to the south while they
+ * block it. Its other foods stay owed for later catch-ups.
  */
 function* playFifthFirst(h: HealerApi, play: XPlay, spawns: readonly number[], foods: number): ScriptSteps<number> {
   yield* playCode(h, play, [xSevenFortyTwoFirst(spawns)]);
@@ -308,7 +306,7 @@ function* playWave(h: HealerApi, play: XPlay): ScriptSteps {
   watchFoods();
   const reserves = planXSevenReserves(h, fed);
   const last = reserves.spawns.at(-1)!;
-  // the main capes on a late last spawn instead (user), or for the code's end
+  // the main capes on a late last spawn instead, or for the code's end
   h.chat(last > X_SEVEN_CODE_SPAWNS.at(-1)! ? `${typedTime(waveTick(last))}sp` : xSevenEndCall(play.code.end));
   yield* restock(h, () => last >= X_SEVEN_LATEST_SPAWN - TICK / 2 || inNarnia(h, TWENTY_FOUR), play.code.end);
   let judged = false;

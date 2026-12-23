@@ -6,19 +6,19 @@ import { launcherTarget } from "../cannon/cannon-cues";
 // the reds the 3 shooters fire through the cape's stall, a red of 3 each every 5 ticks, as damage a tick. Three
 // quarters of what the shots could do fit 120 bad blue sims best (half went for 87.0 when 84.0 was doable).
 const STALL_RED_DAMAGE = 1.35;
-// where the 8th stops north of the cannon, nearest the launcher (recordings)
+// where the 8th stops north of the cannon, nearest the launcher
 const EIGHTH_STOP = tile(42, 36);
 
 /**
- * Returns the stall's reds on W9's healers as damage a tick: the reds the player sees flying at the healer, then until
- * the stall ends the shots not fired yet, on the healer nearest the launcher until the 8th walks up to its stop north
- * of the cannon, a tile a tick, and on the 8th from then. Pass it as a spam's egg damage.
+ * Returns the stall's reds on W9's healers as damage a tick. It counts the reds in flight, then the shots still to fire
+ * until the stall ends. Those hit the healer nearest the launcher, and the 8th once it reaches its stop north of the
+ * cannon. Pass it as a spam's egg damage.
  */
 export function stallReds(h: HealerApi): (healer: HealerView, tick: number) => number {
   return (healer, tick) => flyingAt(healer, tick) + unfiredReds(h, healer, tick);
 }
 
-/** Returns whether reds fly at the healer, or the shots fired next go to it, so food on it can wait (user). */
+/** Returns whether reds fly at the healer, or the shots fired next go to it, so food on it can wait. */
 export function redsComing(h: HealerApi, healer: HealerView): boolean {
   const next = h.game.tick + 1;
   return healer.eggHits.some(({ landsOn }) => landsOn >= next) || unfiredReds(h, healer, lastLanding(h) + 1) > 0;

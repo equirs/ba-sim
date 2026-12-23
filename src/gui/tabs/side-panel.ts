@@ -28,11 +28,10 @@ const SLOTS = { x: 16, y: 8, width: 36, height: 32, pitchX: 42, pitchY: 36, colu
 const BAG_TEXT = { x: -1, y: 15 };
 // the client draws an item at half opacity from when it is pressed until it is let go
 const HELD_ALPHA = 0.5;
-// the transparent side panel's background, at the transparency client script 907 gives it (of 255)
+// the transparent side panel's background, and its transparency (of 255)
 const PLAIN_OUTLINE = "#15120e";
 const TRANSPARENT_BACKGROUND = { sprite: SPRITES.transparentPanelBackground, alpha: 1 - 150 / 255 };
 
-/** The side panel as it draws this frame. */
 export interface SidePanelFrame {
   /** The open tab, or null when the panel is closed. */
   readonly tab: SideTab | null;
@@ -73,13 +72,12 @@ export function inSidePanel({ panel, covered }: SidePanelLayout, point: Point, t
   );
 }
 
-// the client's transparency for a button that can't be used (150 of 256, e.g. client script 2614), which greys the
-// icons of tabs the sim doesn't have, and the modern layout's logout button
+// the client's transparency for a button that can't be used, which greys the icons of tabs the sim doesn't have, and
+// the modern layout's logout button
 const DISABLED_ICON_ALPHA = (256 - 150) / 256;
 
-// each tab stone's options, as action logs and widget dumps show them. Script 907 names the combat tab and adds the
-// prayer and spellbook filtering
-// options, which say Disable while filtering is on, as it is by default
+// each tab stone's options The client names the combat tab and adds the prayer and spellbook filtering options, which
+// say Disable while filtering is on, as it is by default
 const TAB_OPTIONS: Readonly<Record<SideTab, readonly string[]>> = {
   combat: ["Combat Options"],
   inventory: ["Inventory"],
@@ -224,7 +222,6 @@ export function slotBounds({ content }: SidePanelLayout, slot: number): Rect {
   return { ...slotCorner(content, slot), width: SLOTS.width, height: SLOTS.height };
 }
 
-/** Returns the center of an inventory slot. */
 export function slotCenter({ content }: SidePanelLayout, slot: number): Point {
   const corner = slotCorner(content, slot);
   return { x: corner.x + SLOTS.width / 2, y: corner.y + SLOTS.height / 2 };

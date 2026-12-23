@@ -10,7 +10,7 @@ export interface Stall {
   readonly cape?: true;
   /** Whether the player walks on to their destination afterward. */
   readonly keepsDestination?: true;
-  /** Whether combat blocks it, as it does skillcape emotes (user). */
+  /** Whether combat blocks it, as it does skillcape emotes. */
   readonly outOfCombat?: true;
   /** Whether the player turns to face south, as the diary cape's emote makes them. */
   readonly facesSouth?: true;
@@ -80,8 +80,8 @@ export function stallTicks(name: StallName, moving: boolean): number {
 }
 
 /**
- * Returns how many ticks the stall freezes the player. It's a tick past the wave's stall, when the events it held run, so
- * the scroller can't hold them again (logs, 2026-11-27).
+ * Returns how many ticks the stall freezes the player. It's a tick past the wave's stall, when the events it held run,
+ * so the scroller can't hold them again.
  */
 export function freezeTicks(name: StallName, moving: boolean): number {
   return stallTicks(name, moving) + 1;

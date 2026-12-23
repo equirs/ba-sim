@@ -19,7 +19,7 @@ import {
   WEST_OF_RUNNER_SPAWN,
 } from "ba-sim/tiles";
 
-// from the user's recordings (s s e e and e e e e)
+// by perm: s s e e and e e e e
 const TRAP_FOOD = 4;
 const MAINSTACK_FOOD = 4;
 const LEAVE_MAINSTACK = 12.6;
@@ -28,7 +28,7 @@ const TO_LOGS = 13.8;
 const BUMP_EAST = tile(37, 45);
 const BUMP_WEST = tile(33, 45);
 const SOUTH_OF_MAINSTACK = tile(38, 43);
-// back from the logs, the north side by the healer cave for a south 12s runner, else north of the cannon (user)
+// back from the logs, the north side by the healer cave for a south 12s runner, else north of the cannon
 const BY_HEALER_CAVE = tile(42, 44);
 const BY_HEALER_CAVE_UNTIL = 24.0;
 const NORTH_OF_CANNON = tile(38, 36);
@@ -37,19 +37,19 @@ const NORTH_OF_CANNON_UNTIL = 19.8;
 const EAST_OF_CANNON_UNTIL = 22.2;
 const STEP_OFF = tile(EAST_TRAP.x, EAST_TRAP.y - 2);
 // the multikill's step off the south-west food, after the 4th runner spawns. The main's shrink on s s makes that spawn
-// early, and the mind shield on e e makes it a tick late (user)
+// early, and the mind shield on e e makes it a tick late
 const STEP_OFF_AFTER_SPAWN = 12.0;
 
-// The user's "e e" fix. An east 6s runner gets food on the reverse trail before it targets, and food north-west of the
-// trap in case it gets bumped. An east 12s runner gets food west of the trap. Reserves then spawn on time.
+// Fixes "e e". An east 6s runner gets food on the reverse trail before it targets, and food north-west of the trap in
+// case it gets bumped. An east 12s runner gets food west of the trap. Reserves then spawn on time.
 const FIXED_MAINSTACK_FOOD = 2;
-// 3 north of the cannon (user)
+// 3 north of the cannon
 const REVERSE_TRAIL = tile(40, 38);
 const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 const FIXED_TO_TRAP = 23.4;
 
-// The user's solo method for an idle collector, from their recording, which gets the runners of any perm on time. It
-// drops no trap food on the way down, and the main doesn't stall the reserves.
+// Plays solo for an idle collector, which gets the runners of any perm on time. It drops no trap food on the way down,
+// and the main doesn't stall the reserves.
 const SOLO_DECISION = 6.0;
 const SOLO_BAD_FOOD = tile(39, 40);
 const SOLO_GOOD_FOOD = tile(41, 38);
@@ -59,18 +59,18 @@ const SOLO_TRAP_FOOD = [
   { at: NORTH_WEST_OF_TRAP, count: 3 },
   { at: WEST_OF_TRAP, count: 2 },
 ];
-// the defender stands on the bad food until here, so a runner heading for it can't eat it (user)
+// the defender stands on the bad food until here, so a runner heading for it can't eat it
 const OFF_BAD_FOOD = 18.0;
-// bumps an unblocked west 12s runner (user)
+// bumps an unblocked west 12s runner
 const WEST_BUMP = tile(33, 46);
 const TO_LOGS_SIDE = 19.8;
 const TO_SOLO_LOGS = 20.4;
 const BY_THE_CAVE = tile(39, 46);
 const TO_CAVE = 22.2;
 const TO_FIRST_BLOCK = 25.2;
-// the 24s and 30s runners are blocked from the west side on these ticks (user)
+// the 24s and 30s runners are blocked from the west side on these ticks
 const RESERVE_BLOCKS = [26.4, 32.4];
-// back to the trap around a west 24s runner, which a straight walk would bump (user)
+// back to the trap around a west 24s runner, which a straight walk would bump
 const AROUND_WEST_RESERVE = tile(43, 39);
 const AROUND_UNTIL = 34.8;
 const SOLO_REPAIR = 36.0;
@@ -102,7 +102,7 @@ export default defenderScript({
       yield* solo(d);
       return;
     }
-    // standing on the mainstack early can block a south first runner for a tick, which does no harm (user)
+    // standing on the mainstack early can block a south first runner for a tick, which does no harm
     yield* d.dropOnArrival(TRAP_FOOD, HENKE_MAINSTACK);
     yield* d.waitUntil(() => d.me.position.x <= HENKE_TRAIL.x);
     yield* d.drop(1, d.badFood);
@@ -112,14 +112,14 @@ export default defenderScript({
     yield* d.take(EAST_LOGS, "logs");
     const second = yield* d.firstMovementOf(2);
     if (east(first) && east(second)) {
-      // the main's cue for the mind shield, or to skip it (user)
+      // the main's cue for the mind shield, or to skip it
       d.chat(fixes ? "e e fixed" : "e e");
     }
     if (fixes) {
       yield* pickUpReverseTrailFood(d);
     }
     yield* fixes && east(second) ? backAfterFix(d) : backToTrap(d, second);
-    // a repair before two runners die would be used up by them (user)
+    // a repair before two runners die would be used up by them
     yield* d.waitUntil(() => runnersDown(d) >= 2, Infinity);
     yield* d.repair("east");
     if (east(yield* d.firstMovementOf(3))) {
@@ -130,7 +130,7 @@ export default defenderScript({
 
 function* solo(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(HENKE_MAINSTACK);
-  // a step off at a walk lands the bad food on the mainstack (user)
+  // a step off at a walk lands the bad food on the mainstack
   yield* d.send(d.clicks.ctrl(d.clicks.walk(SOUTH_WEST_OF_TRAP)), ...d.clicks.drop(d.badFood));
   yield* d.send(d.clicks.walk(NORTH_WEST_OF_TRAP));
   yield* d.waitUntilOn(SOLO_BAD_FOOD);
@@ -167,7 +167,7 @@ function* solo(d: DefenderApi): ScriptSteps {
   }
   yield* d.walkTo(NORTH_OF_TRAP);
   yield* d.waitUntilTime(SOLO_REPAIR);
-  // a repair before two runners die would be used up by them (user)
+  // a repair before two runners die would be used up by them
   yield* d.waitUntil(() => runnersDown(d) >= 2, Infinity);
   yield* d.repair("east");
   yield* d.waitUntilTime(TO_LAST_FOOD);
@@ -195,7 +195,7 @@ function* leadFirstRunner(d: DefenderApi): ScriptSteps {
   }
 }
 
-// a bumped first runner retargets the trap food and leaves the reverse trail food for later runners (user)
+// a bumped first runner retargets the trap food and leaves the reverse trail food for later runners
 function* pickUpReverseTrailFood(d: DefenderApi): ScriptSteps {
   const targetsIt = () => {
     const target = d.game.runner(1)?.target;

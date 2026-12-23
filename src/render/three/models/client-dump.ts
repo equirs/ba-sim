@@ -1,6 +1,6 @@
 import { fetchClientJson } from "../../../assets/client-files";
 import { BRIGHTNESS } from "../../osrs/jagex-color";
-// the JSON the ba-achievements debug plugin's SceneLogger writes, in fine units (128 per tile) of the arena region
+// a scene export in fine units (128 per tile) of the arena region
 
 export interface SceneDump {
   readonly region: number;

@@ -24,9 +24,8 @@ import {
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL } from "ba-sim/tiles";
 
-// from the user's recording
 const TOWARD_DISPENSER = tile(33, 16);
-// bad food south of the trap, as in scripts that don't lure the 6s (user)
+// bad food south of the trap, as in scripts that don't lure the 6s
 const SAFETY_FOOD = tile(43, 29);
 const TO_TRAP = 12.0;
 const TRAP_FOOD = 4;
@@ -35,22 +34,22 @@ const TO_LOGS = 19.8;
 const RESERVE_RUNNERS = 2;
 const RESTOCK = 34.2;
 const FOODS: readonly ItemKind[] = ["crackers", "tofu", "worms"];
-// the triangle can skip its last tile when the trap needs the food (user)
+// the triangle can skip its last tile when the trap needs the food
 const FEWEST_TRIANGLE_FOODS = 3;
-// the triangle starts on moving off the trap at the first of these times (user: runners die 73.8 from 42.0)
+// the triangle starts on moving off the trap at the first of these times (runners die by 73.8 from 42.0)
 const LEAVE_TRAP_TIMES = [42.0, 48.0];
 // how far south of the trap a crashed runner still goes back for its food
 const CRASH_REACH = 6;
 // how far from the trap food a runner off tick from those beside it can still reach the trap during the triangle
 const COMING_REACH = 8;
-// the Hendi triangle's single good foods, which slow the runners into an automatic multikill (user: all four)
+// the Hendi triangle's single good foods, which slow the runners into an automatic multikill (all four)
 const TRIANGLE = [tile(41, 39), tile(44, 41), tile(46, 38), tile(42, 38)];
-// East of the trap, where the defender waits for the 30s and 36s and loses healers it doesn't need (user)
+// East of the trap, where the defender waits for the 30s and 36s and loses healers it doesn't need
 const RELURE_WAIT = tile(47, 34);
-// Pulls the 30s and 36s, which the reds after the code need, east of the cannon. The 60s mustn't see the defender (user).
+// Pulls the 30s and 36s, which the reds after the code need, east of the cannon. The 60s mustn't see the defender.
 const RELURE: EastRelure = { important: () => [5, 6], pullFrom: 55.8, lastHealer: 7, healersAtOnce: 5 };
 const FIRE_FROM = 61.2;
-// the multikill is over by then (user: runners die 73.8)
+// the multikill is over by then (runners die by 73.8)
 const LEFTOVERS_FROM = 75.0;
 
 /**
@@ -75,7 +74,7 @@ export default defenderScript({
     yield* d.waitUntilTime(TO_TRAP);
     yield* d.startWalking(NORTH_OF_TRAP);
     // a tick on the trap food, as most players take, so a ws s second runner reaches the Henke mainstack with the
-    // defender rather than stopping short behind them and crashing the first (user)
+    // defender rather than stopping short behind them and crashing the first
     yield* d.dropOnArrival(TRAP_FOOD);
     yield* d.startWalking(SHIR_MAINSTACK);
     yield* d.waitUntilOn(TRAIL);
@@ -89,7 +88,7 @@ export default defenderScript({
     yield* d.waitUntilTime(RESTOCK);
     const triangleFoods = yield* restockTheTrap(d);
     const leave = yield* leaveTheTrap(d);
-    // a late triangle skips its last tile, or the runners die after 78.0 (user)
+    // a late triangle skips its last tile, or the runners die after 78.0
     const late = leave > LEAVE_TRAP_TIMES[0]!;
     yield* triangle(d, TRIANGLE.slice(0, late ? Math.min(triangleFoods, FEWEST_TRIANGLE_FOODS) : triangleFoods));
     yield* relureEastOfCannon(d, RELURE);
@@ -104,8 +103,8 @@ export default defenderScript({
   },
 });
 
-// Returns whether a runner coming to the trap searches on other ticks than those beside the trap food, so it can eat the
-// trap food alone during the triangle (user, seed 480)
+// Returns whether a runner coming to the trap searches on other ticks than those beside the trap food, so it can eat
+// the trap food alone during the triangle
 function offTick(living: readonly RunnerView[]): boolean {
   const beside = living.filter(({ position }) => chebyshev(position, NORTH_OF_TRAP) <= 1);
   const counts = new Set(beside.map(({ movementCount }) => movementCount));
@@ -119,8 +118,9 @@ function offTick(living: readonly RunnerView[]): boolean {
 }
 
 /**
- * Waits for the first leave time, or the second when a runner crashed south of the trap or one off tick comes then. That runner would go back
- * for the trap food instead of the triangle and spend a charge the slow multi needs (user). Returns the time it left.
+ * Waits for the first leave time, or the second when a runner crashed south of the trap or one off tick comes then.
+ * That runner would go back for the trap food instead of the triangle and spend a charge the slow multi needs. Returns
+ * the time it left.
  */
 function* leaveTheTrap(d: DefenderApi): ScriptSteps<number> {
   const [first, ...later] = LEAVE_TRAP_TIMES.filter((time) => time >= d.time);
@@ -142,7 +142,7 @@ function* leaveTheTrap(d: DefenderApi): ScriptSteps<number> {
 
 /**
  * Drops enough trap food to kill every runner left, keeping 4 of the call for the triangle, or 3 when the trap needs
- * more (user). Returns how many triangle foods are left.
+ * more. Returns how many triangle foods are left.
  */
 function* restockTheTrap(d: DefenderApi): ScriptSteps<number> {
   const call = yield* d.hearCall();

@@ -1,7 +1,7 @@
 import type { GuiFont } from "../bitmap-font";
 import type { TextRun } from "../../render/text-run";
 
-// the chat's highlight colors on each chatbox background, from client script 9790
+// the chat's highlight colors on each chatbox background
 const HIGHLIGHTS: Record<string, { readonly transparent: string; readonly solid: string }> = {
   mes_hl_red: { transparent: "#ff3045", solid: "#e00a19" },
   mes_hl_gre: { transparent: "#229628", solid: "#06600c" },

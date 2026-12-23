@@ -25,14 +25,14 @@ import {
 import { EAST_HOPPER, EAST_LAUNCHER } from "ba-sim/tiles";
 
 const PLANNED_END = 78.0;
-// east of the trap, in sight of the 6s, 18s and 24s spawns to lure them (user)
+// east of the trap, in sight of the 6s, 18s and 24s spawns to lure them
 const LURE_TILE = tile(47, 34);
-// south of the trap, out of sight of the 12s and 30s spawns (recording)
+// south of the trap, out of sight of the 12s and 30s spawns
 const HIDE_TILE = tile(47, 29);
 const HIDE_AT = 6.0;
 const BACK_AT = 13.2;
 // the tile the collector renders the runners from after the shot, 2 east of the launcher's, so rps lured north of the
-// cannon are easier to reach on the healer player's way to the dispenser (user)
+// cannon are easier to reach on the healer player's way to the dispenser
 const RENDER_TILE = tile(42, 33);
 // the blue eggs from the first runners' deaths drop by the trap
 const EGGS_EAST_OF = 44;
@@ -41,8 +41,8 @@ const LEAVE_AT = 28.8;
 const SIX = 1;
 
 /**
- * Wave 9 blue. Lures the 6s, 18s and 24s east of the trap and takes a blue egg dropped by a runner's death there, in the
- * first call or the second. Loads it into the east hopper, leaving x=47 at 28.8 at the soonest, and shoots it at the 6s
+ * Wave 9 blue. Lures the 6s, 18s and 24s east of the trap and takes a blue egg dropped by a runner's death there, in
+ * the first call or the second. Loads it into the east hopper, leaving x=47 at 28.8 at the soonest. Shoots it at the 6s
  * so it lands as the 6s dies, which makes a zombie that dies again with the rest. Then renders the runners from the
  * cannon.
  */
@@ -75,7 +75,7 @@ export default teammateScript({
 // how long after the blue's shot the zombie shows
 const ZOMBIE_WITHIN = 3;
 
-/** The collector's calls in friends chat (user). */
+/** The collector's calls in friends chat. */
 interface EggChat {
   /** Types the first call's egg (e.g. "b1"), and "no b" when neither of the first two calls is blue. */
   readonly check: () => void;
@@ -135,10 +135,10 @@ function* play(c: PlayerApi, tracker: PoisonTracker, chat: EggChat): ScriptSteps
   const firstEgg = yield* hearEgg(c);
   if (firstEgg === "blue-egg") {
     yield* takeEgg(c, "blue-egg", () => c.time >= FIRST_CALL_END, true);
-    // out of the 30s's sight, so it doesn't lure onto the collector (user)
+    // out of the 30s's sight, so it doesn't lure onto the collector
     yield* c.send(c.clicks.walk(HIDE_TILE));
-    // leaving x=47 for the hopper any sooner drags the healers on the collector into the pocket south-east of the cannon
-    // (42,31), where rps are awkward, rather than onto its east wall (43,33) (user)
+    // leaving x=47 for the hopper any sooner drags the healers on the collector into the pocket south-east of the
+    // cannon (42,31), where rps are awkward, rather than onto its east wall (43,33)
     yield* c.waitUntilTime(LEAVE_AT);
   } else {
     yield* waitForSecondBlue(c, firstEgg);
@@ -169,11 +169,11 @@ function* play(c: PlayerApi, tracker: PoisonTracker, chat: EggChat): ScriptSteps
   yield* renderAndLead(c);
 }
 
-// the collector leaves with the defender, once it drops its last food (recording)
+// the collector leaves with the defender, once it drops its last food
 const LEAD_FROM = 50.4;
 // a lure later than this stays where it is, as the healer player's spam is on by then
 const LEAD_UNTIL = 57.0;
-// north up the cannon's east side to the horn of glory platform (recording)
+// north up the cannon's east side to the horn of glory platform
 const TO_PLATFORM = [tile(43, 26), tile(45, 18)];
 // onto the main's column, once the main stands on the platform, so followers come down onto lure tile (46,22)
 const PLATFORM = tile(46, 17);
@@ -181,7 +181,7 @@ const ONTO_COLUMN_AT = 58.2;
 
 /**
  * Renders the runners from the cannon. An rp lured onto the collector there gets led to the platform for the healer
- * player's spam, unless the 2nd attacker called first for a render (user).
+ * player's spam, unless the 2nd attacker called first for a render.
  */
 function* renderAndLead(c: PlayerApi): ScriptSteps {
   const luredRp = () => rpOnMe(c)?.id;
@@ -209,8 +209,8 @@ function* renderAndLead(c: PlayerApi): ScriptSteps {
 
 // the latest a blue taken in the second call still reaches the 6s's death
 const SHOOT_BY = 37.8;
-// the zombie hand's emote a tick before the call change, and its pickup clicked once the collector sees the change, so
-// the egg lands on the call's second tick, which no PID order makes too early (user)
+// the zombie hand's emote goes a tick before the call change, and its pickup once the collector sees the change. The
+// egg lands on the call's second tick, which no PID order makes too early
 function* zombieHandOnChange(c: PlayerApi, blue: Tile, changed: () => boolean): ScriptSteps {
   for (;;) {
     yield* c.send(c.clicks.emote());
@@ -228,26 +228,26 @@ const CALL_CHANGE = 30.6;
 const NUFF_CALL_CHANGE = 31.8;
 // an emote, the pickup's click and its landing, before the blue's first click
 const ZOMBIE_HAND_TICKS = 3;
-// the blue from the first runners' deaths lies north-east of the trap, or else on the trap food (recording)
+// the blue from the first runners' deaths lies north-east of the trap, or else on the trap food
 const BLUE_NORTH_EAST = tile(47, 33);
 
 /**
- * Blue second (user): zombie hands each of the first call's eggs that lies west beside the collector while there's
- * time, in case no blue comes. A blue north-east of the trap gets stood on a tick before the call change and taken on
- * it. One on the trap food gets zombie handed from beside it, as standing on the food can hold up a runner coming to
- * eat it, e.g. one waiting by an uncharged trap.
- * Going straight to the cannon from there keeps the 6s lured north, as the defender bumps it from (46,38).
+ * Blue second: zombie hands each of the first call's eggs that lies west beside the collector while there's time, in
+ * case no blue comes. A blue north-east of the trap gets stood on a tick before the call change and taken on it. One on
+ * the trap food gets zombie handed from beside it, as standing on the food can hold up a runner coming to eat it, e.g.
+ * one waiting by an uncharged trap. Going straight to the cannon from there keeps the 6s lured north, as the defender
+ * bumps it from (46,38).
  */
 function* waitForSecondBlue(c: PlayerApi, firstEgg: CalledEgg): ScriptSteps {
   const nuff = () => heardChat(c, "nuff", { role: "healer" });
   const changeAt = () => (nuff() ? NUFF_CALL_CHANGE : CALL_CHANGE);
   const onNorthEast = () => groundEggs(c, "blue-egg").some((at) => sameTile(at, BLUE_NORTH_EAST));
   yield* zombieHandWest(c, firstEgg, () => changeAt() - ZOMBIE_HAND_TICKS * TICK);
-  // the collector calls only after taking the blue, on the way to load it (user)
+  // the collector calls only after taking the blue, on the way to load it
   c.holdCalls();
   const held = () => c.me.bagEggs + c.me.count("blue-egg");
   const start = held();
-  // the heard call clears on the change, and the collector takes the blue then without waiting to hear it (user)
+  // the heard call clears on the change, and the collector takes the blue then without waiting to hear it
   const changed = () => heardEgg(c) !== firstEgg;
   yield* c.waitUntil(() => changed() || c.time >= changeAt() - TICK - TICK / 2);
   const [beside] = groundEggs(c, "blue-egg").filter((at) => besideMe(c, at));
@@ -265,14 +265,13 @@ function* waitForSecondBlue(c: PlayerApi, firstEgg: CalledEgg): ScriptSteps {
   c.keepCalling();
 }
 
-// the reds of a red first call the collector zombie hands from any side, in case no blue comes (user: "try to get 2
-// reds")
+// the reds of a red first call the collector zombie hands from any side, in case no blue comes
 const FIRST_CALL_EGGS = 2;
 
 // zombie hands each egg of the kind that lies west beside the collector, or on any side until it holds 2, starting by
 // the time, and never steps out
 function* zombieHandWest(c: PlayerApi, kind: CalledEgg, startBy: () => number): ScriptSteps {
-  // greens can wait, since the collector always takes reds in a red second call (user)
+  // greens can wait, since the collector always takes reds in a red second call
   const few = () => kind === "red-egg" && c.me.bagEggs + c.me.count(kind) < FIRST_CALL_EGGS;
   const west = () => groundEggs(c, kind).find((at) => (few() || at.x < c.me.position.x) && besideMe(c, at));
   while (c.time <= startBy() + TICK / 2) {
@@ -287,14 +286,14 @@ function* zombieHandWest(c: PlayerApi, kind: CalledEgg, startBy: () => number): 
   }
 }
 
-// the zombie hand reaches an egg straight beside the player, not a diagonal one (user)
+// the zombie hand reaches an egg straight beside the player, not a diagonal one
 function besideMe(c: PlayerApi, { x, y }: Tile): boolean {
   return Math.abs(x - c.me.position.x) + Math.abs(y - c.me.position.y) === 1;
 }
 
 /**
- * Takes the nearest egg of the kind by the trap. With the zombie hand, one beside the collector is taken with the emote,
- * which picks it up without stepping off the tile, so the healers it lured stay stuck on the wall north (user).
+ * Takes the nearest egg of the kind by the trap. With the zombie hand, one beside the collector is taken with the
+ * emote, which picks it up without stepping off the tile, so the healers it lured stay stuck on the wall north.
  */
 function* takeEgg(c: PlayerApi, kind: CalledEgg, done: () => boolean, zombieHand: boolean): ScriptSteps {
   const held = () => c.me.bagEggs + c.me.count(kind);

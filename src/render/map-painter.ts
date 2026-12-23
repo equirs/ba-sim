@@ -23,7 +23,7 @@ interface TileRanges {
   readonly ys: readonly number[];
 }
 
-// wall flag, then the tile edge it sits on as [x0, y0, x1, y1] in tile units from the south-west corner
+// wall flag, then the tile edge it is on as [x0, y0, x1, y1] in tile units from the south-west corner
 const WALL_EDGES: readonly (readonly [number, Segment])[] = [
   [WALL_NORTH, [0, 1, 1, 1]],
   [WALL_EAST, [1, 0, 1, 1]],

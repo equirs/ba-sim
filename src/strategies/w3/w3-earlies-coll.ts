@@ -30,7 +30,7 @@ import {
 const BY_FIGHTER_SPAWN = tile(25, 46);
 // leaves time to load and reach the launcher before the shot
 const GIVE_UP_ON_EGGS = 24.0;
-// the latest convert that still loads in time for the 36.0 shot (user)
+// the latest convert that still loads in time for the 36.0 shot
 const CONVERT_BY = 26.4;
 // both land on a runner spawning that tick
 const RED_SHOTS = [30.0, 36.0];
@@ -45,7 +45,7 @@ const distanceFrom = (from: Tile) => (spot: Tile) => chebyshev(from, spot);
 const EGGS_LAND_TICKS = 2;
 // a step onto each of a drop's two greens
 const PICKUP_TICKS = 2;
-// the bag is emptied this many ticks before the converter, since an egg taken after the empty stays in the bag (user)
+// the bag is emptied this many ticks before the converter, since an egg taken after the empty stays in the bag
 const EMPTY_BAG_TICKS_OUT = 3;
 
 const convertByTick = waveTick(CONVERT_BY);
@@ -146,11 +146,11 @@ function* convertedRed(c: PlayerApi): ScriptSteps {
   yield* blockWestRunner(c);
   yield* takeGreens(c);
   yield* convert(c);
-  // tells the team how many reds came out, e.g. "2r", or that the green strat is off (user)
+  // tells the team how many reds came out, e.g. "2r", or that the green strat is off
   const reds = c.me.count("red-egg");
   c.chat(reds === 0 ? "abort" : `${reds}r`);
   yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "red");
-  // a late defender shoots a tick late, so the shots land together (user)
+  // a late defender shoots a tick late, so the shots land together
   yield* c.waitUntilTime(DEFENDER_CHECK);
   const late = defenderLateToWestCannon(c);
   yield* c.waitUntilTime(late ? GREEN_SHOT + TICK : GREEN_SHOT);
@@ -182,7 +182,7 @@ export default teammateScript({
     c.keepCalling();
     yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
     const egg = yield* hearEgg(c);
-    // the team's custom, e.g. "r" for red (user)
+    // the team's custom, e.g. "r" for red
     c.chat(egg.charAt(0));
     const methods = { "red-egg": westCannonRed, "green-egg": convertedRed, "blue-egg": eastCannonBlue };
     yield* methods[egg](c);

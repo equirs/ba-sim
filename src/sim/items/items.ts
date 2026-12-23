@@ -63,7 +63,7 @@ export type ArmourKind = (typeof ARMOUR)[number];
 export const BONES_KIT = ["kebbit-claws", "black-dhide-vambraces", "tinderbox", "jogre-bones"] as const;
 export type BonesKitItem = (typeof BONES_KIT)[number];
 
-/** The inventory slot of each bones kit item, from 0 at the top left, 4 to a row (user's layout). */
+/** The inventory slot of each bones kit item, from 0 at the top left, 4 to a row. */
 export const BONES_KIT_SLOTS: Readonly<Record<BonesKitItem, number>> = {
   "kebbit-claws": 4,
   "jogre-bones": 5,

@@ -33,9 +33,9 @@ const DARK_BOW_TILE = tile(26, 37);
 // south-west of the east launcher, out of the healer spawn's sight, which the 2nd attacker reaches before the 48s spawns
 const CANNON_SAFE_ZONE = tile(39, 32);
 // off the cannon platform and out of the healer spawn's sight, where the 2nd attacker waits for a 42s ranger that lived
-// through the dark bow (user)
+// through the dark bow
 const RANGER_WAIT = tile(36, 31);
-// the main's way to the block, and the tile beside it the 2nd attacker holds whomever the 48s targets (user)
+// the main's way to the block, and the tile beside it the 2nd attacker holds whomever the 48s targets
 const ROUTE_START = tile(38, 36);
 const LOOKOUT = tile(46, 36);
 const BESIDE_BLOCK = tile(46, 38);
@@ -68,10 +68,9 @@ function lastRanger(a: PlayerApi): CombatNpcView | undefined {
 const rangerAlive = (a: PlayerApi) => a.game.combatNpcs.some(({ kind, dying }) => kind === "ranger" && !dying);
 
 // a 42s ranger that lives through the dark bow follows the 2nd attacker, who waits on a hidden tile off the cannon
-// platform and dark bows it from there once it comes in range (user). From the cannon's safe zone it does the same for
-// any other fighter or ranger left near.
-// Each shot ends with a walk back, which stops the attack following the ranger, and no shot goes off as the 48s spawns,
-// so the 2nd attacker never leaves the tile when the 48s could see it
+// platform and dark bows it from there once it comes in range. From the cannon's safe zone it does the same for any
+// other fighter or ranger left near. Each shot ends with a walk back, which stops the attack following the ranger. No
+// shot goes off as the 48s spawns, when it could see the 2nd attacker leave the tile
 function* finishLeftovers(a: PlayerApi, spot: Tile): ScriptSteps {
   // the 42s ranger first, then any other fighter or ranger in range
   const inRange = () =>
@@ -107,7 +106,7 @@ function* lastRangerLived(a: PlayerApi): ScriptSteps<boolean> {
   return lastRanger(a) !== undefined;
 }
 
-// follows the main's way to the block and holds the tile beside it, bowing any fighter or ranger left near (user)
+// follows the main's way to the block and holds the tile beside it, bowing any fighter or ranger left near
 function* holdBesideTheBlock(a: PlayerApi): ScriptSteps {
   yield* a.walkTo(ROUTE_START);
   yield* a.walkTo(LOOKOUT);

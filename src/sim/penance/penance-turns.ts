@@ -6,8 +6,8 @@ import { npcsBySpawn } from "./npc-order";
 import { tickRunner } from "./runners/runner-ai";
 
 /**
- * Takes every penance's turn. Runners and healers act in index order, which logs show follows spawn order with a spawn
- * check's runner before its healer.
+ * Takes every penance's turn. Runners and healers act in index order, which follows spawn order with a spawn check's
+ * runner before its healer.
  */
 export function tickPenance(game: Game): void {
   for (const npc of npcsBySpawn(game.runners.list, game.healers.list)) {

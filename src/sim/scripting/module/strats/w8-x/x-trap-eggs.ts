@@ -15,8 +15,8 @@ const LEAVE = 51.6;
 const AT_LAUNCHER = tile(EAST_LAUNCHER.x, EAST_LAUNCHER.y - 1);
 
 /**
- * Refills a W8 X collector whose eggs all broke converting with the call's eggs that runners dropped around the trap
- * (user), then goes to the launcher. Greens load as they are, since converting them takes until after the main's cape.
+ * Refills a W8 X collector whose eggs all broke converting with the call's eggs that runners dropped around the trap,
+ * then goes to the launcher. Greens load as they are, since converting them takes until after the main's cape.
  */
 export function* takeTrapEggs(c: PlayerApi): ScriptSteps {
   c.note("no reds left, took eggs around the trap");
@@ -54,7 +54,7 @@ function* loadBag(c: PlayerApi, blue: boolean): ScriptSteps {
   }
 }
 
-// Not the column east of the trap, which runners come down (user), nor past the trap food tile. The defender mustn't get
+// Not the column east of the trap, which runners come down, nor past the trap food tile. The defender mustn't get
 // phased there.
 function offRunnersWay(c: PlayerApi, spot: Tile): boolean {
   const { x, y } = NORTH_OF_TRAP;
@@ -64,7 +64,7 @@ function offRunnersWay(c: PlayerApi, spot: Tile): boolean {
   return aside && !wouldBlockRunner(c, [c.clicks.walk(spot)]);
 }
 
-/** Tells the team how many reds the collector loads, e.g. "5r" (user). */
+/** Tells the team how many reds the collector loads, e.g. "5r". */
 export function callReds(c: PlayerApi): void {
   c.chat(`${Math.min(c.me.count("red-egg"), HOPPER_CAP)}r`);
 }

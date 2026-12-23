@@ -9,9 +9,8 @@ import type { Timeline } from "../../timeline";
 import { isTextField } from "../dom";
 
 /**
- * Closes the viewed player's open interface (the scroller's, a modal over the game view, the pet rock's or the PIN pad)
- * with Escape, or continues a dialog in the chatbox with Space, as the client does. The keys 1 to 5 pick the pet rock's options.
- * Holding Escape repeats, which forcing mains use to close interfaces as they open.
+ * Closes the viewed player's open interface with Escape, or continues a dialog in the chatbox with Space. The keys 1 to
+ * 5 pick the pet rock's options. Holding Escape repeats, which forcing mains use to close interfaces as they open.
  */
 export function bindInterfaceKeys(timeline: Timeline): void {
   window.addEventListener("keydown", (event) => {

@@ -1,7 +1,7 @@
 import type { Point } from "../../render/camera";
 import { SCROLLBAR_WIDTH, scrollbarThumb, type ScrollbarPlace } from "../scrollbar";
 
-// client scripts 32, 33 and 36: a held arrow scrolls 4 pixels each client cycle, and a wheel notch 45
+// a held arrow scrolls 4 pixels each client cycle, and a wheel notch 45
 const ARROW_STEP = 4;
 const WHEEL_STEP = 45;
 const CYCLE_MS = 20;
@@ -70,7 +70,7 @@ export class ChatScroll {
     return true;
   }
 
-  /** Moves a dragged thumb with the pointer (client script 35). */
+  /** Moves a dragged thumb with the pointer. */
   drag(at: Point): void {
     if (this.grab === null) {
       return;

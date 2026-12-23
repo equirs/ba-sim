@@ -13,7 +13,7 @@ export interface WeaponStyle {
 /** The combat tab's weapon category, which remembers its own style. */
 export type WeaponCategory = "Bow" | "Claw" | "Thrown" | "Unarmed";
 
-/** The button each category starts on, as the user set them up: bows on rapid, the blowpipe on longrange. */
+/** The button each category starts on: bows on rapid, the blowpipe on longrange. */
 const DEFAULT_STYLES: Readonly<Record<WeaponCategory, number>> = { Bow: 1, Claw: 0, Thrown: 3, Unarmed: 0 };
 
 export interface Weapon {
@@ -49,7 +49,6 @@ const CLAW_STYLES: readonly WeaponStyle[] = [
 
 const MAX_RANGE = 10;
 
-// from the OSRS Wiki
 export const WEAPONS: Record<WeaponKind, Weapon> = {
   "3rd-age-bow": { category: "Bow", speed: 4, range: 9, styles: BOW_STYLES, specCost: null },
   "venator-bow": { category: "Bow", speed: 5, range: 6, styles: BOW_STYLES, specCost: null },
@@ -57,7 +56,7 @@ export const WEAPONS: Record<WeaponKind, Weapon> = {
   "magic-shortbow-i": { category: "Bow", speed: 4, range: 7, styles: BOW_STYLES, specCost: 50 },
   "dragon-claws": { category: "Claw", speed: 4, range: 1, styles: CLAW_STYLES, specCost: 50 },
   "burning-claws": { category: "Claw", speed: 4, range: 1, styles: CLAW_STYLES, specCost: 35 },
-  // its darts never answer a call in BA, so it only tags
+  // its darts never match a call in BA, so it only tags
   "toxic-blowpipe": { category: "Thrown", speed: 3, range: 5, styles: BOW_STYLES, specCost: 50, ownAmmo: true },
   "scorching-bow": { category: "Bow", speed: 5, range: 10, styles: BOW_STYLES, specCost: 25, specOnDemonsOnly: true },
 };
@@ -106,7 +105,7 @@ export function attackRange(weapon: WeaponKind, style: WeaponStyle): number {
   return style.stance === "longrange" ? Math.min(range + 2, MAX_RANGE) : range;
 }
 
-/** Returns the call a melee stance answers. Ranged stances answer none, since the arrows answer the call. */
+/** Returns the call a melee stance answers. Ranged stances answer none, since the arrows match the call. */
 export function calledStyleOf(stance: Stance): AttackStyle | null {
   return stance === "rapid" || stance === "longrange" ? null : stance;
 }

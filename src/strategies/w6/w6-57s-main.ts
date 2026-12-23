@@ -19,7 +19,7 @@ import {
 } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
-// far west by the ranger spawn, where the main stands during the first call unless moving out to claw spec (user)
+// far west by the ranger spawn, where the main stands during the first call unless moving out to claw spec
 const WEST_WAIT = tile(16, 44);
 // by the fighter cave, where the main shrinks and claw specs, close enough to keep runners rendered
 const NEAR_RUNNER_SPAWN = tile(24, 46);
@@ -40,7 +40,7 @@ const USUAL_END_TICK = 95;
 // the walk in toward the fighter cave, a tick before a shrink
 const TOWARD_THE_RUNNERS = 29.4;
 const FIRST_CALL_END = 30.0;
-// the main claw specs the fighters spawning from then, the 30s and 36s (user)
+// the main claw specs the fighters spawning from then, the 30s and 36s
 const SPECCED_FROM = 30.0;
 const THIRTY_SIX = 36.0;
 
@@ -68,14 +68,14 @@ function* waitUntilTick(m: PlayerApi, tick: number): ScriptSteps {
 
 // A strength cape over the next check moves it to the cape's end. The note and tablet read just before it queue their
 // seconds, which force the check from the cape's end to the last death. A cape after 46.8 ends the wave late, so the
-// main calls the end time, e.g. "66" for a cape at 57.0 (user).
+// main calls the end time, e.g. "66" for a cape at 57.0.
 function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
   let check = lastSpawn;
   while (penanceLeftToSpawn(m)) {
     check += SPAWN_INTERVAL_TICKS;
     yield* waitUntilTick(m, check);
   }
-  // mains wear the cape at least a tick ahead of the emote (user)
+  // mains wear the cape at least a tick ahead of the emote
   yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS - 1);
   yield* m.wearForStall("strength-cape");
   yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS);
@@ -91,8 +91,7 @@ function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
 
 // A shrink at 30.0 holds a first call of red or green eggs until 32.4, so the collector can take them, and the 2a tags
 // the 30s fighter. Blue eggs don't help this strat, so the collector waits for the next call instead, and the main tags
-// the 30s fighter at 30.0 with the first guess at the new call. The scroller's attack then always answers the new call
-// (user).
+// the 30s fighter at 30.0 with the first guess at the new call. The scroller's attack then always answers the new call.
 function* holdEggCall(m: PlayerApi): ScriptSteps {
   const firstCall = heardStyle(m);
   yield* m.waitUntilTime(FIRST_CALL_END);
@@ -109,10 +108,9 @@ function* holdEggCall(m: PlayerApi): ScriptSteps {
 }
 
 /**
- * Helps kill fighters from out of the healer spawn's sight, claw speccing the 30s and 36s fighters, then lures the 42s
- * down the lane to where the healer player
- * already stands to spam the 36s, and forces the wave end once every healer is out. If the 36s or 42s spawn late, each step
- * follows the actual spawn.
+ * Helps kill fighters from out of the healer spawn's sight, and claw specs the 30s and 36s ones. Then lures the 42s
+ * down the lane to the healer player, and forces the wave end once every healer is out. If the 36s or 42s spawn late,
+ * each step follows the actual spawn.
  */
 export default teammateScript({
   id: "w6-57s-main",
@@ -129,7 +127,7 @@ export default teammateScript({
       m,
       fightersFrom(m, WEST_WAIT, () => m.time >= TOWARD_THE_RUNNERS, false),
     );
-    // a main who shrinks moves in first; one who tags the 30s fighter from the spot moves in after (user)
+    // a main who shrinks moves in first; one who tags the 30s fighter from the spot moves in after
     const shrinks = (yield* waitForEggToTell(m)) !== "blue-egg";
     if (shrinks) {
       yield* m.send(m.clicks.walk(NEAR_RUNNER_SPAWN));

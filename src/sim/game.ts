@@ -154,8 +154,8 @@ export class Game {
   /** The first spawn check with every runner and healer dead, which a scroller's stall can push back. */
   waveEndTick: number | null = null;
   /**
-   * The seats still walking at the end of the wave's last tick, whose walks carry into the next wave's lobby (user). A
-   * walk that closes the scroller's last interface on that tick counts, but not one from a stall's last frozen tick.
+   * The seats still walking at the end of the wave's last tick, whose walks carry into the next wave's lobby. A walk
+   * that closes the scroller's last interface on that tick counts, but not one from a stall's last frozen tick.
    */
   walkingAtWaveEnd: readonly Seat[] = [];
   /** The tick a player died, which fails the wave. */
@@ -254,7 +254,7 @@ export class Game {
     this.messages.push({ tick: this.ticks, text, to: null, from: player });
   }
 
-  /** Breaks the scroller's open interface and takes every player out of combat, as every penance death does (user). */
+  /** Breaks the scroller's open interface and takes every player out of combat, as every penance death does. */
   penanceDied(): void {
     this.schedule.breakInterface(this.ticks);
     this.participants.forEach(({ player }) => player.health.leaveCombat());

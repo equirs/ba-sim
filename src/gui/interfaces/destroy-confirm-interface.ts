@@ -6,7 +6,7 @@ import { chatModalOrigin } from "../chat/chatbox";
 import type { GuiCanvas, Size } from "../gui-canvas";
 import { SPRITES } from "../sprites";
 
-// Interface 584's layout, from its widgets and client scripts 814 and 815 (confirmdestroy_init and _setupbutton)
+// Interface 584's layout
 const MODAL_WIDTH = 479;
 const TITLE = { text: "Are you sure you want to destroy this object?", height: 30, color: "#800000" };
 const DECOR = { width: 57, top: 9, minTitleWidth: 330 };
@@ -22,7 +22,7 @@ const NOTE = { top: 58, height: 38, color: "#000088" };
 const NOTES: Partial<Record<ItemKind, string>> = { vial: "You can get another from the Healer dispenser." };
 const BUTTON_TEXT = "#000000";
 const HOVERED_BUTTON_TEXT = "#ffffff";
-// a clicked button's text, in the hovered color (client script 1651)
+// a clicked button's text, in the hovered color
 const CLICKED_BUTTON_LABEL = "...";
 
 /** Draws the destroy confirm (interface 584) in the chatbox for the item. */
@@ -64,7 +64,7 @@ export function drawDestroyConfirm(
   centered(NOTES[item] ?? "", NOTE.top, NOTE.height, NOTE.color);
 }
 
-// the keys that answer the confirm, from script 814 (the BA arena isn't the zone where 1 does nothing)
+// the keys that answer the confirm (the BA arena isn't the zone where 1 does nothing)
 const YES_KEYS = "1Yy";
 const NO_KEYS = "2Nn";
 

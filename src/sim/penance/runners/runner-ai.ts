@@ -44,7 +44,7 @@ export function searchesNextTick(game: Game, runner: Runner): boolean {
   return runner.timers.huntsNextTick;
 }
 
-// the hunt timer pauses while no player renders the runner, and the AI timer runs on (user, 2026-12-16)
+// the hunt timer pauses while no player renders the runner, and the AI timer runs on
 function advanceHunt(game: Game, runner: Runner, timers: RunnerTimers): boolean {
   return isRendered(game, runner) && timers.advanceHunt();
 }
@@ -74,7 +74,7 @@ function act(game: Game, runner: Runner, timers: RunnerTimers): void {
   }
 }
 
-// a dying runner keeps its timers going without acting, which shows once a blue makes it a zombie (user's blue 3 clips)
+// a dying runner keeps its timers going without acting, which shows once a blue makes it a zombie
 function idle(game: Game, runner: Runner, timers: RunnerTimers): void {
   const runsAi = timers.advanceAi();
   advanceHunt(game, runner, timers);

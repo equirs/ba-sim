@@ -1,6 +1,6 @@
 /**
- * The prayer tab's prayers in its order (enum 4956 sorted by level), with every prayer unlocked. Unlocked alternates
- * take their base prayer's place: Deadeye for Eagle Eye, Mystic Vigour for Mystic Might and Zeal for Piety.
+ * The prayer tab's prayers in its order, sorted by level, with every prayer unlocked. Unlocked alternates take their
+ * base prayer's place: Deadeye for Eagle Eye, Mystic Vigour for Mystic Might and Zeal for Piety.
  */
 export const PRAYERS = [
   "Thick Skin",

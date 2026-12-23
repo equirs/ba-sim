@@ -15,8 +15,8 @@ import { spotAnimMesh } from "./spray-puffs";
 const CYCLES_PER_TICK = 30;
 const CYCLE_SECONDS = 0.02;
 const FINE = 128;
-// the graphics an egg plays as its flight ends: green's (876) and blue's smoke (974) on the target from logs, and red's
-// mushroom cloud near the target's tile, since logs show no graphic on a healer a red egg hits (see `cloudTile`)
+// the graphics an egg plays as its flight ends: green's (876) and blue's smoke (974) on the target. A healer hit by a
+// red egg shows none, so red's mushroom cloud is near its tile (see `cloudTile`)
 const HIT_MODELS = { red: "redEggHit", green: "greenEggHit", blue: "blueEggHit" } as const satisfies Record<
   EggColor,
   CacheModelName
@@ -72,8 +72,8 @@ export class EggHits {
     Object.values(this.pools).forEach((pool) => pool.finish());
   }
 
-  // Where the red eggs' clouds play: on each tile only the latest started one, since a new cloud replaces the one playing
-  // on its tile (user)
+  // Where the red eggs' clouds play: on each tile only the latest started one, since a new cloud replaces the one
+  // playing on its tile
   private latestClouds(
     game: Game,
     bodies: ReadonlyMap<EggTarget, Mesh>,
@@ -135,8 +135,8 @@ export class EggHits {
   }
 }
 
-// The cloud is a 3x3 scenery object (20246, model 20727 on seq 5422) whose model draws at its middle tile. It centers on
-// the landing tile when its 3x3 is free, else it shifts to the nearest 3x3 over the landing that is (user: NE on the
+// The cloud is a 3x3 scenery object (20246, model 20727 on seq 5422) whose model draws at its middle tile. It centers
+// on the landing tile when its 3x3 is free, else it shifts to the nearest 3x3 over the landing that is (NE on the
 // cannon platforms, 1 west beside the west one). Ties go west, then south, which is a guess.
 function cloudTile(map: CollisionMap, landing: Tile): Tile {
   const fits = (middle: Tile) =>

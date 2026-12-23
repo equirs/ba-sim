@@ -13,7 +13,7 @@ const options = { ...presetWave(preset("60s"), TWO_X), depth: 1, maxTicks: 220, 
 
 describe("57s wave 6 lure", () => {
   const fiftySeven = { ...presetWave(preset("57s")), depth: 1, maxTicks: 220, attackersPotted: true };
-  // the recording's seed, movements and calls
+  // the seed, movements and calls these tests play
   const recorded = {
     ...fiftySeven,
     seed: 1793988372868,
@@ -56,7 +56,7 @@ describe("57s wave 6 lure", () => {
     });
     expect(fortyTwo).toEqual({ x: 37, y: 35 });
     expect(player).toEqual({ x: 37, y: 34 });
-    // the 36s needn't die by 52.8, as long as the wave ends by 57.0 (user)
+    // the 36s needn't die by 52.8, as long as the wave ends by 57.0
     expect(Math.max(...result.healerDeathTicks.slice(4).map((tick) => tick ?? Infinity))).toBeLessThanOrEqual(
       waveTick(57.0),
     );

@@ -17,18 +17,18 @@ import {
 const BY_TRAP = tile(46, 36);
 const SIXES_PATH = tile(43, 43);
 // after the 6s healer's poison, where the healer often catches the 12s healer and pins it if it lures onto the blocking
-// collector. Elsewhere, the 12s still gets poisoned on time (user)
+// collector. Elsewhere, the 12s still gets poisoned on time
 const CATCH_TWELVE = tile(39, 46);
 const CATCH_WALK_LIMIT = 30;
-// With the solo defender, the 24s runner goes for food at (41,38) after the call change. The healer heads out south-east
-// to the 24s healer first, so it doesn't bump the runner into a hard crash there (user).
+// With the solo defender, the 24s runner goes for food at (41,38) after the call change. The healer heads out
+// south-east to the 24s healer first, so it doesn't bump the runner into a hard crash there.
 const EAST_OF_RESERVE_WAY = tile(42, 44);
 const EAST_OF_RESERVE_WAY_LIMIT = 3;
 const TWENTY_FOUR = 3;
 // out of the runners' way by the healer cave
 const BY_CAVE = tile(40, 46);
 const CALL_CHANGE = 30.0;
-// the latest end the user expects
+// the latest end expected
 const WAVE_END = waveTick(46.2);
 
 // foods per healer by spawn order, before and after the call change
@@ -38,7 +38,7 @@ const SECOND_CALL = [0, 0, 3];
 const UNTIL_DEAD = 99;
 // runners standing out of the trap food's sight set off for it, e.g. an east 12s runner stuck by the cave wall
 const GUARD: RunnerGuard = { wary: true };
-// how far from the catch tile the 12s healer's pin can bump the first runner (user)
+// how far from the catch tile the 12s healer's pin can bump the first runner
 const PIN_REACH = 2;
 
 /**
@@ -102,13 +102,13 @@ export default healerScript({
 });
 
 // The 12s healer often walks along the 12s runner's way to the trap food, so a tile counts only for the tick the runner
-// would step onto it. The pin by the catch tile can bump the first runner (user).
+// would step onto it. The pin by the catch tile can bump the first runner.
 function twelvesGuard(h: HealerApi): RunnerGuard {
   const pinning = () => chebyshev(h.me.position, CATCH_TWELVE) <= PIN_REACH;
   return { timed: true, anyReaim: true, ignore: ({ id }) => id === 1 && pinning() };
 }
 
-// the 12s healer lured onto the defender won't come by, so the healer stops on the way to feed it at once (user)
+// the 12s healer lured onto the defender won't come by, so the healer stops on the way to feed it at once
 function* walkToCatchTwelve(h: HealerApi): ScriptSteps {
   const onDefender = () => {
     const twelve = livingHealer(h, 2);

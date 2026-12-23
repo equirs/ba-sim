@@ -14,7 +14,7 @@ function withDrop(shape: number) {
 }
 
 describe("egg drops", () => {
-  it("drop 2 of each color in the logged shapes", () => {
+  it("drop 2 of each color in one of the shapes", () => {
     const game = withDrop(0);
     const dropped = eggs(game.ground.all()).map(({ kind, tile: { x, y } }) => `${kind} ${x - 30},${y - 30}`);
     expect(dropped.sort()).toEqual(

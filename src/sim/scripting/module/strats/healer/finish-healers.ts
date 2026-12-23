@@ -16,9 +16,9 @@ const SPAWN_LOOKED = 3;
 
 /**
  * Feeds the healers left once the script's plan is done, so the wave ends: the nearest in view first. Out of the called
- * food, it takes each poison food it has less than a take of, so a call change needs no second trip, unless poison kills
- * the healers in view before a trip could matter. One out of view is looked for
- * where it was last seen, else by the healer spawn it roams around, else by the farthest teammate.
+ * food, it takes each poison food it runs low on, so a call change needs no second trip. It doesn't when poison kills
+ * the healers in view before a trip could matter. One out of view is looked for where it was last seen, else by the
+ * healer spawn it roams around, else by the farthest teammate.
  */
 export function* finishHealers(h: HealerApi): ScriptSteps {
   while (h.game.healersToSpawn > 0 || h.game.healersOut > h.game.healersKilled) {

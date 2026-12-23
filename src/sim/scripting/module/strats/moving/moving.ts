@@ -172,8 +172,8 @@ function keptOff({ keepOff }: RunnerGuard, runner: RunnerView): KeepOff {
   return keepOff?.(runner) ?? "every";
 }
 
-// A zombie's death already counted for the spawns. It still has to die by the end check, but guarding its way kept
-// the player off healers that went to heal it by the trap (user, W3 blue).
+// A zombie's death already counted for the spawns. It still has to die by the end check, but guarding its way kept the
+// player off healers that went to heal it by the trap.
 function guardedRunners(p: PlayerApi, { ignore }: RunnerGuard): RunnerView[] {
   return p.game.runners.filter((runner) => !runner.dying && !runner.deathCounted && !(ignore?.(runner) ?? false));
 }
@@ -371,7 +371,7 @@ export function stepAsideFromRunners(p: PlayerApi, commands: Command[] = [], gua
 /**
  * Stands still until the condition holds, stepping aside when a runner is about to walk into the player's tile. A
  * standing player blocks penance, which can split a stack the defender built. A player who ended up on the defender's
- * trap food tile stays until the defender steps off, since stepping off would phase them (user).
+ * trap food tile stays until the defender steps off, since stepping off would phase them.
  */
 export function* waitOffRunnerPaths(p: PlayerApi, done: () => boolean): ScriptSteps {
   while (!done()) {

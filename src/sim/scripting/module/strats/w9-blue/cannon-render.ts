@@ -4,8 +4,8 @@ import { heardChat } from "../calls/chat-calls";
 import { luredOnto, luredOntoRole } from "../penance/healer-targets";
 import { isRp } from "./rps";
 
-// W9 blue. Runners only target food with a player within render distance, so someone stays by the east cannon while
-// the others lead rps to the horn of glory platform (user).
+// W9 blue. Runners only target food with a player within render distance, so someone stays by the east cannon while the
+// others lead rps to the horn of glory platform.
 
 /** The 2nd attacker's call as it leads an rp to the platform, so the collector stays by the cannon to render. */
 export const RP_ME_NEED_RENDER = "rp me, need render";
@@ -13,7 +13,7 @@ export const RP_ME_NEED_RENDER = "rp me, need render";
 export const TWO_A_RENDER = "2a render";
 /**
  * The tile the main attacker renders and capes from when no healer is lured onto it. Players by the cannon stay on y=32
- * or higher, in render distance of fresh runners that go west or east (user).
+ * or higher, in render distance of fresh runners that go west or east.
  */
 export const MAIN_RENDER_TILE = tile(40, 32);
 

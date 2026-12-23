@@ -7,8 +7,7 @@ import type { GuiCanvas, Size } from "../gui-canvas";
 import { SPRITES } from "../sprites";
 import { WAITING_TEXT } from "./dialog-boxes";
 
-// interface 219's layout for 5 options, from client scripts 58 and 59 (chatbox_multi_init and _addoption). Its root
-// sits at its own (20, 12) in the chatbox, not centered in the modal slot (user's screenshot, 2026-12-15)
+// interface 219's layout for 5 options. Its root is at its own (20, 12) in the chatbox, not centered in the modal slot
 const ROOT = { x: 20, y: 12 };
 const MODAL_WIDTH = 479;
 const TITLE = { text: "Select an option", top: 10, height: 20, color: "#800000" };

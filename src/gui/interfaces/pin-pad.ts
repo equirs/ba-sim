@@ -10,8 +10,7 @@ import { PANEL_BORDER_SPRITES, PIN_PAD_SPRITES } from "../sprites";
 import type { Rect } from "../tabs/side-panel-layout";
 import { mainModalOrigin } from "../viewport";
 
-// interface 213 from its widget dump and client scripts 228 (steelborder), 653 (bankpin_keypad_set) and 679
-// (bankpin_button_setup), in pixels from the pad's top-left
+// interface 213, in pixels from the pad's top-left
 const PAD = { x: 12, y: 20, width: 488, height: 305 };
 const BORDER = { corner: { width: 25, height: 30 }, edge: 36, inset: 15, dividerTop: 14, dividerHeight: 26 };
 // the title is the server's (stand-in), as is the instruction under it
@@ -204,7 +203,7 @@ function padOrigin(view: Size, layout: ClientLayout): Point {
   return { x: slot.x + PAD.x, y: slot.y + PAD.y };
 }
 
-// the steel border's backing, corners, edges and divider (script 228, without its close button)
+// the steel border's backing, corners, edges and divider
 function drawSteelBorder(canvas: GuiCanvas, origin: Point): void {
   const { ctx, assets } = canvas;
   const sprites = PANEL_BORDER_SPRITES.steel;
@@ -253,7 +252,7 @@ function tile(canvas: GuiCanvas, sprite: number, area: Rect): void {
   ctx.restore();
 }
 
-// the digit in each box and each digit's text offset, as script 653 deals them: 20 random swaps, then random offsets
+// the digit in each box and each digit's text offset: 20 random swaps, then random offsets
 function shuffled(seed: number): Shuffle {
   const rng = new Rng(seed);
   const boxes = Array.from({ length: 10 }, (_, i) => i);

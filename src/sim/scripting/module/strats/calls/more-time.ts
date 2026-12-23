@@ -23,9 +23,9 @@ const STRANDED_FOODS = 5;
 const CAPES: readonly StallName[] = ["ranged-cape", "herblore-cape", "strength-cape", "woodcutting-cape"];
 
 /**
- * Returns a check to run each tick of the last spam, which types "x" ahead of a call change that would leave the player
- * with food the healers still need, so the main capes over it (user). There's no
- * call when the healers can die around 93.0 or sooner, since the main extends the call a little anyway (user).
+ * Returns a check to run each tick of the last spam. It types "x" when the next call change would leave the player with
+ * food the healers still need, so the main capes over it. There's no call when the healers can die around 93.0 or
+ * sooner, since the main extends the call a little anyway.
  */
 export function callMoreTime(h: HealerApi, spam: Spam): () => void {
   return () => {
@@ -62,7 +62,7 @@ export function moreTimeCalled(p: PlayerApi): boolean {
 
 /**
  * Holds the wave end check as {@link holdWaveEndCheck} does, and capes just before a call change the healer player
- * called "x" for, so the call lasts until the stall ends (user). The note and tablet go with it to keep the force.
+ * called "x" for, so the call lasts until the stall ends. The note and tablet go with it to keep the force.
  */
 export function* holdWithMoreTime(m: PlayerApi): ScriptSteps {
   const cape = () => CAPES.find((name) => m.me.canStall(name));

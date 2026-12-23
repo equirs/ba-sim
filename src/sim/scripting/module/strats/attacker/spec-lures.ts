@@ -17,12 +17,12 @@ interface Armed {
 }
 
 /**
- * Lures the fighters a player claw specs, spawning at the times given (e.g. 30.0). A player more than 2 ticks' run
- * from beside the fighter spawn a tick before one wields a guess at the next call's arrows, then tags the fighter with
- * the bow as it spawns. The guess is right 1 time in 3, but mainly it brings the fighter in to be specced (user). It
- * guesses the first style of `guessOrder`, like the main's other guesses at a new call. Pass one to every fight of a
- * script as `FightPlan.lures`, so a lure carries over between them (e.g. past a stall at 30.0). A lure is skipped while
- * `unless` holds, e.g. when the main moves in for the spec instead.
+ * Lures the fighters a player claw specs, spawning at the times given (e.g. 30.0). A player more than 2 ticks' run from
+ * beside the fighter spawn a tick before one wields a guess at the next call's arrows, then tags the fighter with the
+ * bow as it spawns. The guess is right 1 time in 3, but mainly it brings the fighter in to be specced. It guesses the
+ * first style of `guessOrder`, like the main's other guesses at a new call. Pass one to every fight of a script as
+ * `FightPlan.lures`, so a lure carries over between them (e.g. past a stall at 30.0). A lure is skipped while `unless`
+ * holds, e.g. when the main moves in for the spec instead.
  */
 export class SpecLures {
   private readonly spawns: number[];

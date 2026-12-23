@@ -12,7 +12,7 @@ export interface PredictedEat {
   readonly crash: Crash;
 }
 
-// from the comprehensive defender guide's crash tables, by cycle tick
+// crash tables, by cycle tick
 const CRASH_TICKS: Record<"own" | "lowerId", { readonly multi: number; readonly soft: readonly number[] }> = {
   // a runner eating good food that doesn't kill it
   own: { multi: 3, soft: [7, 8, 9] },

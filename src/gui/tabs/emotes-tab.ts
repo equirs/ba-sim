@@ -6,13 +6,13 @@ import { UNSUPPORTED, type GuiCanvas } from "../gui-canvas";
 import { drawScrollbar } from "../scrollbar";
 import { SCROLLBAR_SPRITES } from "../sprites";
 
-// the emotes tab (interface 216) as client script 699 lays it out, in pixels from the tab's content: a list (216.1)
-// of 48 pixel icons in 4 columns, and a scrollbar (216.4) right of it
+// the emotes tab (interface 216), in pixels from the tab's content: a list (216.1) of 48 pixel icons in 4 columns, and
+// a scrollbar (216.4) right of it
 const LIST = { x: 2, y: 0, width: 171, height: 261 };
 const ICON = { size: 48, pitchX: Math.floor(LIST.width / 4), pitchY: 49, top: 6, columns: 4 };
 const SCROLLBAR = { x: 173, y: 0, height: 261 };
 const SCROLL_HEIGHT = iconTop(EMOTES.length - 1) + ICON.size;
-// script 36 scrolls 45 pixels a wheel notch
+// pixels the list scrolls a wheel notch
 const WHEEL_STEP = 45;
 
 // the emotes the sim plays: the zombie hand as a short stall, the skill cape with the worn cape, and the Uri transform

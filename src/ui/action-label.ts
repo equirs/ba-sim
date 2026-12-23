@@ -5,6 +5,14 @@ import { sceneryAt } from "../sim/map/scenery";
 import type { Player } from "../sim/player/player";
 import type { StallName } from "../sim/wave/stalls";
 
+// targets with a fixed label
+const FIXED_LABELS = {
+  launcher: "Shoot",
+  hopper: "Load hopper",
+  converter: "Convert",
+  "attacker-dispenser": "Take-Arrows",
+};
+
 /** Returns what the player is doing, e.g. "Repairing East trap" or "Shoot red → healer", with the menu's op names. */
 export function actionLabel(game: Game, player: Player): string {
   const { activity } = player;
@@ -36,19 +44,11 @@ function interactionLabel(game: Game, target: Target): string {
       return `Take ${itemName(target.item)}`;
     case "dispenser":
     case "healer-dispenser":
-      return target.take === undefined ? "Stock-Up" : `Take ${itemName(target.take)}`;
+      return dispenserLabel(target.take);
     case "trap":
       return `Fix ${game.traps[target.trap].name}`;
     case "healer":
       return `Use ${itemName(target.food)} → healer`;
-    case "launcher":
-      return "Shoot";
-    case "hopper":
-      return "Load hopper";
-    case "converter":
-      return "Convert";
-    case "attacker-dispenser":
-      return "Take-Arrows";
     case "attack":
       return `Attack ${target.npc}`;
     case "use":
@@ -57,7 +57,13 @@ function interactionLabel(game: Game, target: Target): string {
       return `${target.op} ${sceneryAt(game.layout.scenery, target.tile)?.name ?? "object"}`;
     case "cast":
       return `${target.spell} → ${target.npc.kind}`;
+    default:
+      return FIXED_LABELS[target.kind];
   }
+}
+
+function dispenserLabel(take: ItemKind | undefined): string {
+  return take === undefined ? "Stock-Up" : `Take ${itemName(take)}`;
 }
 
 function useOnName(game: Game, on: UseOn): string {

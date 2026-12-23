@@ -37,7 +37,7 @@ export interface Layout {
   readonly close: Point & Size;
 }
 
-// from the widget dumps, in the slot: 222's lines are children 1 to 11, and 748's are 3 to 13 in a box centered 3 right
+// in the slot: 222's lines are children 1 to 11, and 748's are 3 to 13 in a box centered 3 right
 export const LAYOUTS: Readonly<Record<MainModal["kind"], Layout>> = {
   note: {
     images: ["222-0"],

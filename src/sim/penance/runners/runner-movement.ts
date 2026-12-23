@@ -52,7 +52,7 @@ export function freeMovementDestination(game: Game, runner: Runner): Tile {
   }
 }
 
-// the cave paths along the south wall, from BaSim
+// the cave paths along the south wall
 function caveApproach({ x, y }: Tile): Tile | null {
   if (x <= 27) {
     if (y === 16 || y === 17) {

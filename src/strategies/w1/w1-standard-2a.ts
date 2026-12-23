@@ -30,7 +30,7 @@ export default teammateScript({
   formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
-    // the recorded run-up, west then up the middle, out of the healers' sight
+    // the run-up, west then up the middle, out of the healers' sight
     yield* takeArrows(m, RUN_UP_WEST_START);
     yield* m.waitUntilTime(6.0);
     yield* m.startWalking(BY_THE_RANGER_SPAWN);

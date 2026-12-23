@@ -11,11 +11,11 @@ import {
 } from "ba-sim/strats";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 
-// 1 south of the east launcher, the only tile to shoot it from (user)
+// 1 south of the east launcher, the only tile to shoot it from
 const BY_THE_LAUNCHER = tile(40, 33);
 const THIRTY_SIX_SECOND = 5;
 // 2 reds saved for the 36s as it reaches the cannon, or 1 after a 51p, left loaded for the shots during the main's
-// cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p (user).
+// cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p.
 function heardFiftyOne(p: PlayerApi): boolean {
   return heardChat(p, "51p");
 }

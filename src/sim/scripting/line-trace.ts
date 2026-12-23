@@ -2,7 +2,6 @@
 export interface Frame {
   /** The "ba-sim" file (e.g. "strats/defender/tordont.ts"), or null for the script's own source. */
   readonly file: string | null;
-  /** The line, from 1. */
   readonly line: number;
 }
 

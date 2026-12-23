@@ -16,8 +16,8 @@ export const MOST_STEPS_OUT = 6;
 
 /**
  * Holds for the tiles the healer spawn sees while healers are still to spawn, since a fresh healer picks a target among
- * the players its spawn sees (user, W10 2a). In the first call, a tile is allowed while the player can still run out of
- * the sight before the next spawn picks, since those spawns come on time (user).
+ * the players its spawn sees. In the first call, a tile is allowed while the player can still run out of the sight
+ * before the next spawn picks, since those spawns come on time.
  */
 export const inSpawnSight: OffLimits = (a, at, ticksAhead) => {
   if (a.game.healersOut >= a.game.healersTotal || !a.game.healerSpawnCanSee(at)) {
@@ -84,7 +84,7 @@ export function ringAround({ x, y }: Tile, radius: number): Tile[] {
   return ring;
 }
 
-/** Returns an `OffLimits` for the healer spawn's sight before the time, e.g. 30.0 for the first call (user, W10 main). */
+/** Returns an `OffLimits` for the healer spawn's sight before the time, e.g. 30.0 for the first call. */
 export function inSpawnSightBefore(time: number): OffLimits {
   return (a, at, ticksAhead) => a.tick + ticksAhead < waveTick(time) && inSpawnSight(a, at, ticksAhead);
 }

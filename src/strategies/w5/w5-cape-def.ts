@@ -70,10 +70,9 @@ function* pickUpFood(d: DefenderApi, food: Food): ScriptSteps {
 }
 
 /**
- * Stands on trap food until 27.0, then on a decoy until 32.4, and restocks the trap food with the first call's food
- * still held, which includes the food picked up during the emote and the decoy. A last west runner gets food north-west
- * of the trap first. Returns whether the last runner went west, and how much trap food is missing until the second
- * call.
+ * Stands on trap food until 27.0, then on a decoy until 32.4. Restocks the trap food with the first call's food still
+ * held, including the food picked up during the emote and the decoy. A last west runner gets food north-west of the
+ * trap first. Returns whether the last runner went west, and how much trap food is missing until the second call.
  */
 function* holdTrapFood(d: DefenderApi): ScriptSteps<{ lastWentWest: boolean; firstCall: Food; missing: number }> {
   yield* d.startWalking(NORTH_OF_TRAP);

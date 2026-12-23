@@ -37,11 +37,11 @@ const TRAP_FOOD = 5;
 // the farthest west that renders the stack on the trap food: out of the healer spawn's sight, and in it one south
 const RENDER_EDGE = tile(31, 31);
 const RENDER_LURE = tile(31, 32);
-// the 48s follows the defender to the cannon from then (user)
+// the 48s follows the defender to the cannon from then
 const EARLIEST_LEAVE = 49.2;
 const FIRST_RESERVE = 5;
 const MAIN_CALLED_BY = 43.8;
-// in the healer spawn's sight beside the cannon, left by the main (recording)
+// in the healer spawn's sight beside the cannon, left by the main
 const BY_THE_CANNON = tile(24, 32);
 const LAST_LATE_LURE = 66.0;
 // the logs nearer the trap on wave 10
@@ -51,8 +51,8 @@ const SHOTS = [55.8, 58.8, 61.8];
 /**
  * Wave 10 X 66s. Feeds the first runner south-west of the trap and lays a trail up x=39 that stacks the rest, which die
  * together on the trap food south-east of the trap around 51.0. Hides from the 36s and 42s, lures the 48s to the west
- * cannon and shoots 3 reds from 55.8. On a "no 36" call it hides from the 48s and lures the 54s like X 69s, and on
- * "no 42" it lures both the 48s and 54s, shooting through the stall then (user).
+ * cannon and shoots 3 reds from 55.8. On a "no 36" call it hides from the 48s and lures the 54s like X 69s, and on "no
+ * 42" it lures both the 48s and 54s, shooting through the stall then.
  */
 export default defenderScript({
   id: "w10-x-66s-def",
@@ -73,7 +73,7 @@ export default defenderScript({
     yield* d.waitUntilOn(outOfSight);
     yield* d.startWalking(RENDER_EDGE);
     yield* hideFromHealerSpawn(d, 42.0);
-    // a teammate who sees the spawn calls a missing 36s or 42s (user)
+    // a teammate who sees the spawn calls a missing 36s or 42s
     const noFortyTwo = () => heardChat(d, "no 42");
     yield* d.waitUntil(() => noFortyTwo() || d.time >= MAIN_CALLED_BY - TICK / 2);
     const noThirtySix = heardChat(d, "no 36");
@@ -93,7 +93,7 @@ export default defenderScript({
   },
 });
 
-// stocks, feeds the first runner south-west of the trap and lays the trail along x=39 the others stack up on (user)
+// stocks, feeds the first runner south-west of the trap and lays the trail along x=39 the others stack up on
 function* layTrail(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(PERFECT_STOCK_CLICK);
   yield* d.stock();
@@ -116,7 +116,7 @@ function* layTrail(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilOn(UNDER_THE_TRAP);
 }
 
-// lures the 48s from the render edge, leaving for the cannon at 49.2 so it follows there (user)
+// lures the 48s from the render edge, leaving for the cannon at 49.2 so it follows there
 function* lureFortyEight(d: DefenderApi): ScriptSteps {
   yield* d.waitUntil(() => d.game.healersOut > FIRST_RESERVE || d.time >= 42.6);
   yield* d.walkTo(RENDER_LURE);
@@ -124,7 +124,7 @@ function* lureFortyEight(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(EARLIEST_LEAVE);
 }
 
-// with no 42s, lures the 48s from the render edge and the 54s from beside the cannon, where the 48s follows (user)
+// with no 42s, lures the 48s from the render edge and the 54s from beside the cannon, where the 48s follows
 function* lureFortyEightAndFiftyFour(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(RENDER_LURE);
   yield* lureHealerSpawn(d, 48.0);
@@ -132,7 +132,7 @@ function* lureFortyEightAndFiftyFour(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(BY_THE_CANNON);
   yield* lureHealerSpawn(d, 54.0);
   // with no 54s either, the 48s would spray the defender waiting here, so it goes to the launcher and the collector
-  // lures the 60s (user)
+  // lures the 60s
 }
 
 // lures the 54s, and a 60s if one is still to come

@@ -6,8 +6,8 @@ import { hasDied, livingHealer } from "../penance/last-seen";
 
 /**
  * Feeds the healer its first food if it never ate one, e.g. a 24s out of reach in the first call, which would otherwise
- * live through the wave at full health (user). Out of view, the player walks to where they last saw it, and gives up
- * there or by the deadline.
+ * live through the wave at full health. Out of view, the player walks to where they last saw it, and gives up there or
+ * by the deadline.
  *
  * @example
  * ```ts
@@ -51,7 +51,7 @@ const DETOUR_TICKS = 6;
 
 /**
  * Gives each healer in view within a short detour its first food if it never ate one, e.g. a 48s lured west to the main
- * past its fresh spawn window. A late first food still beats none (user).
+ * past its fresh spawn window. A late first food still beats none.
  */
 export function* poisonUnfedNearby(h: HealerApi, healerIds: readonly number[]): ScriptSteps {
   for (const id of healerIds) {

@@ -36,14 +36,14 @@ export interface BlueCode {
   /** The best end, in seconds. */
   readonly end: number;
   /**
-   * Whether the spam feeds a healer beside the player before walking to one first in its order, which helps the 2x's
-   * 75.0 with healers staggered over three lure tiles, but not the 1x's timed spam rps (sweeps).
+   * Whether the spam feeds a healer beside the player before walking to one first in its order. This helps the 2x's
+   * 75.0 with healers staggered over three lure tiles, but not the 1x's timed spam rps.
    */
   readonly spamStaysPut: boolean;
   readonly badBlue: BadBlueFoods;
 }
 
-/** `9(27) 1 1 1 // 0 1 1(42) 2[45](45) 1 1 1`, a 1x overstock (user). */
+/** `9(27) 1 1 1 // 0 1 1(42) 2[45](45) 1 1 1`, a 1x overstock. */
 export const BLUE_ONE_X: BlueCode = {
   alch: false,
   takes: 1,
@@ -73,7 +73,7 @@ export const BLUE_ONE_X: BlueCode = {
   badBlue: { eighteen: 2, twentyFour: 2 },
 };
 
-/** 9(27) 1 2 3 1/0 // 0 1(33) 1(36) 1(42) 0/1 1 1, a 2x overstock after a horn alch (user). */
+/** 9(27) 1 2 3 1/0 // 0 1(33) 1(36) 1(42) 0/1 1 1, a 2x overstock after a horn alch. */
 export const BLUE_TWO_X: BlueCode = {
   alch: true,
   takes: 2,
@@ -113,7 +113,7 @@ const RP_REACH = 8;
 
 /**
  * Feeds the rps, each landing at or after its time, the nearest first of those that can land now, e.g. the 12s or the
- * 24s, whichever is closer (user). It waits for the next time when none can land yet, and skips healers out of reach.
+ * 24s, whichever is closer. It waits for the next time when none can land yet, and skips healers out of reach.
  */
 export function* feedBlueRps(h: HealerApi, rps: readonly BlueRp[], deadline: Deadline): ScriptSteps {
   let left = [...rps];

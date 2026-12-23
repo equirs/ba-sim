@@ -7,7 +7,7 @@ export interface BurningSpec {
   readonly burnChance: number;
 }
 
-// by the swing that lands first (OSRS Wiki): the total's range in quarters of the max hit, its split, and burn chance
+// by the swing that lands first: the total's range in quarters of the max hit, its split, and burn chance
 const LANDED = [
   { min: 3, max: 7, split: (total: number) => [quarter(total), quarter(total), Math.floor(total / 2)], burn: 0.15 },
   { min: 2, max: 6, split: (total: number) => shift(halves(total), [-1, -1, 2]), burn: 0.3 },
@@ -17,9 +17,8 @@ const LANDED = [
 const MISSED = [0, 1, 1, 2, 2];
 
 /**
- * Rolls Burning barrage, from the OSRS Wiki. Up to three accuracy rolls run until one lands, and the first to land sets
- * the total's range and split. Where the wiki doesn't say, a hit shifted below 0 stays at 0, and a full miss's damage
- * shows on the first hit (stand-ins).
+ * Rolls Burning barrage. Up to three accuracy rolls run until one lands, and the first to land sets the total's range
+ * and split. As stand-ins, a hit shifted below 0 stays at 0, and a full miss's damage shows on the first hit.
  */
 export function burningClawSpecDamage(rng: Rng, attackRoll: number, defenceRoll: number, maxHit: number): BurningSpec {
   const first = LANDED.find(() => rollsHit(rng, attackRoll, defenceRoll));

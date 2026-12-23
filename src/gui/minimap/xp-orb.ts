@@ -30,7 +30,7 @@ export class XpDrops {
   }
 }
 
-/** Draws the XP orb, lit while XP drops show, and in its hovered sprite under the pointer (script 1042). */
+/** Draws the XP orb, lit while XP drops show, and in its hovered sprite under the pointer. */
 export function drawXpOrb({ ctx, assets, view }: GuiCanvas, shown: boolean, pointer: Point | null): void {
   const rect = orbsRect(view, XP_ORB);
   const hovered = pointer !== null && within(pointer, rect);
@@ -44,7 +44,6 @@ export function drawXpOrb({ ctx, assets, view }: GuiCanvas, shown: boolean, poin
   ctx.drawImage(assets.sprites.get(sprite)!, rect.x, rect.y);
 }
 
-/** Returns whether the XP orb covers the point. */
 export function xpOrbCovers(view: Size, point: Point): boolean {
   return within(point, orbsRect(view, XP_ORB));
 }

@@ -8,8 +8,8 @@ const LOGS_TICKS = 30;
 const VIEW = 15;
 
 /**
- * Takes logs from the tile, or once in view from the log spawn next to it if only that one has logs, waiting for them to
- * land, since another click on that tick would cancel them. With a full inventory, drops a spare food there first.
+ * Takes logs from the tile, or from the log spawn next to it if only that one has logs. Waits for them, since another
+ * click on that tick would cancel the pickup. With a full inventory, drops a spare food there first.
  */
 export function* grabLogs(d: DefenderApi, at: Tile): ScriptSteps {
   let from: Tile | null = null;

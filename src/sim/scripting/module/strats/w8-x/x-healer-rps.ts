@@ -2,13 +2,13 @@ import type { HealerApi } from "../../core/api";
 import { heardChat } from "../calls/chat-calls";
 import { foodsEaten, hasDied } from "../penance/last-seen";
 
-/** The healer player's chat call for a healer left short of its code, for a teammate to relure to the cannon (user). */
+/** The healer player's chat call for a healer left short of its code, for a teammate to relure to the cannon. */
 export const RP_CALL = "rp";
 
 /**
- * Returns how many of the owed foods the healer player can give while one of the call stays for the first food of the
- * healer saved for, e.g. the 36s's, which keeps the next reserve on time (user). The first time that cuts a healer
- * short, the player calls "rp", and the healer gets the rest after the restock.
+ * Returns how many of the owed foods the healer player can give while keeping one of the call for another healer's
+ * first food, e.g. the 36s's, which keeps the next reserve on time. The first time that cuts a healer short, the player
+ * calls "rp", and the healer gets the rest after the restock.
  *
  * @example
  * ```ts

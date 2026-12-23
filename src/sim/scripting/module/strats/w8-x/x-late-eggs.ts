@@ -10,7 +10,7 @@ import { callReds } from "./x-trap-eggs";
 const OTHERS_WANTED = 8;
 // this many of the first call's eggs are worth leaving with, rather than waiting for the second call's
 const ENOUGH = 4;
-// Each leaves time to convert and load by 54.0 (user). The main's cape stall holds back reds loaded later until it ends.
+// Each leaves time to convert and load by 54.0. The main's cape stall holds back reds loaded later until it ends.
 const LEAVE = { "red-egg": 41.4, "green-egg": 35.4, "blue-egg": 34.2 };
 // down the west side and along the south, out of the healer spawn's sight
 const WEST_SIDE = tile(18, 29);
@@ -18,9 +18,9 @@ const SOUTH_OF_CANNON = tile(36, 29);
 const UP_NORTH_EAST = tile(42, 21);
 
 /**
- * Plays on for a W8 X collector with too few eggs by the time it would leave to lure the 36s, which needs eggs to be worth
- * it (user). Stays west for the rest of the first call's eggs, or the second call's when those are too few, converts them if
- * they aren't red, calls the reds in chat (e.g. "5r") and loads them by 54.0.
+ * Plays on for a W8 X collector with too few eggs by the time it would leave to lure the 36s, which needs eggs to be
+ * worth it. Stays west for the rest of the first call's eggs, or the second call's when those are too few, converts
+ * them if they aren't red, calls the reds in chat (e.g. "5r") and loads them by 54.0.
  */
 export function* loadLateEggs(c: PlayerApi): ScriptSteps {
   const first = yield* hearEgg(c);

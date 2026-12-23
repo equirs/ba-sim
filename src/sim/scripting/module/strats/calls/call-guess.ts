@@ -60,8 +60,8 @@ const UNTOLD_TICKS = 2;
 
 /**
  * Returns a reader of the style to attack in: the one heard, or after a call change the collector doesn't tell, e.g.
- * while they shoot, a guess (user). The main guesses the first style of {@link guessOrder} and the 2nd attacker the
- * second, until the splats show the call. Start it once a style is heard.
+ * while they shoot, a guess. The main guesses the first style of {@link guessOrder} and the 2nd attacker the second,
+ * until the splats show the call. Start it once a style is heard.
  *
  * @example
  * ```ts

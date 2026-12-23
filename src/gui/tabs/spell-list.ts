@@ -14,7 +14,7 @@ export interface Spell {
   readonly icons: { readonly on: number; readonly off: number; readonly largeOn: number; readonly largeOff: number };
 }
 
-/** The standard spellbook from the game cache (enum 1982, printed by dev/cache-export SpellDump), in the client's order. */
+/** The standard spellbook from the game cache, in the client's order. */
 export const SPELLS = spells as readonly Spell[];
 
 export function isAlchemy({ name }: Spell): boolean {

@@ -3,9 +3,9 @@ import type { EggItem } from "../items/items";
 import type { Player } from "../player/player";
 import type { Tile } from "../tile";
 
-/** The eggs the collection bag holds. The largest logged empty is 8, seen 3 times. */
+/** The eggs the collection bag holds. */
 const BAG_CAPACITY = 8;
-// a wrong egg's splat lands a tick after the pickup (logs)
+// a wrong egg's splat lands a tick after the pickup
 const WRONG_EGG_DAMAGE = 5;
 
 /**

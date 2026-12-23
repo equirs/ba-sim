@@ -29,7 +29,7 @@ const SLOTS: Readonly<Record<EquipmentSlot, Point>> = {
   ring: { x: 133, y: 162 },
 };
 const SLOT_SIZE = 36;
-// client script 3282 draws the item a little in from the frame's corner, and the empty slot's icon centered
+// the item is a little in from the frame's corner, and the empty slot's icon is centered
 const ITEM_OFFSET = 2;
 const EMPTY_ICON_OFFSET = 2;
 // the lines behind the slots (387.9 to 387.13)
@@ -136,7 +136,7 @@ function inBox(content: Point, point: Point, corner: Point, size: number): boole
   return x >= corner.x && y >= corner.y && x < corner.x + size && y < corner.y + size;
 }
 
-/** Draws a stone button's four corners and its edges, with the center left open (client script 486). */
+/** Draws a stone button's four corners and its edges, with the center left open. */
 export function drawStoneButton({ ctx, assets }: GuiCanvas, { x, y, width, height }: Rect): void {
   const piece = (i: number) => assets.sprites.get(STONE_BUTTON_FIRST_SPRITE + i)!;
   const c = STONE_CORNER;

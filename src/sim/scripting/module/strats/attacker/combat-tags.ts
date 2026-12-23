@@ -22,9 +22,9 @@ export function npcKey({ kind, id }: CombatNpcView): string {
   return `${kind} ${id}`;
 }
 
-// An npc the plan tags within reach: a fresh one no player has hit and this fight hasn't tagged, or one no attacker is the
-// target of that this fight hasn't tagged lately and that wanders by the plan or roams east. Fresh ones go first, since
-// the plan names them (e.g. W10's 6s fighter before a wandering 6s ranger), then the nearest.
+// An npc the plan tags within reach: a fresh one nobody has hit or tagged, or one that wanders without targeting an
+// attacker and wasn't tagged lately. Fresh ones go first, since the plan names them (e.g. W10's 6s fighter before a
+// wandering 6s ranger), then the nearest.
 export function freshToTag(
   a: PlayerApi,
   plan: FightPlan,
@@ -53,8 +53,8 @@ export function freshToTag(
     )[0];
 }
 
-// Fresh npcs of the plan's preferred kind, which a tag takes off random teammates before their first pick (user). A
-// player without arrows can't tag.
+// Fresh npcs of the plan's preferred kind, which a tag takes off random teammates before their first pick. A player
+// without arrows can't tag.
 function preferredFresh(a: PlayerApi, { prefer }: FightPlan): (npc: CombatNpcView) => boolean {
   return (npc) => npc.kind === prefer && carriesArrows(a);
 }

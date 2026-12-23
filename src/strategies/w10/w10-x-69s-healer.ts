@@ -30,26 +30,26 @@ const TWENTY_FOUR = 4;
 const FORTY_TWO = 5;
 const FORTY_EIGHT = 6;
 const FIFTY_FOUR = 7;
-// on the way from the dispenser to the spawn, then beside it, where the 6s picks the player (recording)
+// on the way from the dispenser to the spawn, then beside it, where the 6s picks the player
 const ON_THE_WAY = tile(44, 38);
 const TO_THE_SIX = 9.0;
 const NEAR_SPAWN = tile(39, 46);
-// the 6s's first food lands at 12.6 in this code (user)
+// the 6s's first food lands at 12.6 in this code
 const SIX_FIRST_BY = 12.0;
 const TWELVE_EARLY_FOODS = 3;
-// the player blocks the 18s at the cave every time, even with only 2 or 3 foods on the 12s (user)
+// the player blocks the 18s at the cave every time, even with only 2 or 3 foods on the 12s
 const LEAVE_FOR_EIGHTEEN = 16.2;
 const AT_THE_CAVE = tile(37, 46);
 const EIGHTEEN_FOODS = 6;
 // before the 24s spawns at 24.0
 const BEFORE_TWENTY_FOUR = 23.4;
-// the 6s's rp once the 18s's foods are in, before the 24s spawns, when it is close (user)
+// the 6s's rp once the 18s's foods are in, before the 24s spawns, when it is close
 const SIX_RP_REACH = 4;
 const SIX_FOODS = 3;
 const TWENTY_FOUR_FIRST_BY = 25.8;
 const SIX_LAST_BY = 28.2;
 const TWELVE_FOODS = 5;
-// south after the first call, so the 24s runs south as the call changes (user)
+// south after the first call, so the 24s runs south as the call changes
 const SOUTH = tile(39, 38);
 const FIRST_CALL_ENDS = 30.6;
 const CATCH_UP_REACH = 8;
@@ -78,9 +78,9 @@ const SECOND_CALL_RESERVES: ReserveGoal = {
 const SIX_BY_FIFTY_FOUR: ReserveGoal = { ...RESERVES, code: { [SIX]: 0 } };
 
 /**
- * The healer's half of W10 X, with the code 3(24.6) 5(27) 6 1/2 // 0 0 0 2/1 // full restock // 0 0 0 0 8 8 10. Takes the
- * first call twice and stocks up, blocks the 18s at the cave, then restocks 27 of the second call's food and spams the
- * 42s, 48s and 54s by the cannon during the main's cape stall.
+ * The healer's half of W10 X, with the code 3(24.6) 5(27) 6 1/2 // 0 0 0 2/1 // full restock // 0 0 0 0 8 8 10. Takes
+ * the first call twice and stocks up, and blocks the 18s at the cave. Then restocks 27 of the second call's food and
+ * spams the 42s, 48s and 54s by the cannon during the main's cape stall.
  */
 export default healerScript({
   id: "w10-x-69s-healer",
@@ -125,7 +125,7 @@ function* feedFirstCall(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
 }
 
 // The second runner's free movements south mustn't be blocked: held up, it crashes on the loop's (40,45) food and
-// breaks the loop for the wave. A bump on its way to the food is fine (user).
+// breaks the loop for the wave. A bump on its way to the food is fine.
 const SECOND_RUNNER: RunnerGuard = { ignore: (runner) => runner.id !== 2 || runner.target !== null, timed: true };
 
 // waits for the healer to spawn, then feeds it, keeping off the second runner's way throughout
@@ -152,7 +152,7 @@ function* restock(h: HealerApi): ScriptSteps {
   yield* destroyOtherFood(h);
   yield* h.walkTo(HEALER_DISPENSER);
   yield* restockCalledFood(h, FULL_INVENTORY);
-  // a later restock rarely makes 69.0 but mostly 72.0, so the main takes a longer cape (300 seeds)
+  // a later restock rarely makes 69.0 but mostly 72.0, so the main takes a longer cape
   if (h.time >= LATE_RESTOCK - TICK / 2) {
     h.chat(LATE_RESTOCK_CALL);
   }

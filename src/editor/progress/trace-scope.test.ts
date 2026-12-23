@@ -16,8 +16,8 @@ const EACH_TICK: LineTrace = {
   end: null,
 };
 
-// a script that calls the loop helper on line 10, which calls the healers helper on its line 24, and calls the loop
-// again after a wait on line 12; each wait's tick is its index
+// a script that calls the loop helper on line 10 and again after a wait on line 12. The loop calls the healers helper
+// on its line 24. Each wait's tick is its index
 const TRACE: LineTrace = {
   waits: [
     [script(5)],

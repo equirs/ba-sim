@@ -19,9 +19,8 @@ export interface FirstTag {
 
 /**
  * Returns fight plan picks that make an npc of a spawn the attacker's first tag: a bow tag clicked at the time, whose
- * path runs the player into range. The same spawn's npc of the other kind is left alone while the tagged one isn't hit
- * yet, until the tag has had time to land or while it's about to come in range, so the shot isn't spent on it first
- * (user, W10's 6s at 9.0).
+ * path runs the player into range. The same spawn's npc of the other kind is left alone until the tag has had time to
+ * land, or while the tagged one is about to come in range, so the shot isn't spent on it first (e.g. W10's 6s at 9.0).
  *
  * @example
  * ```ts

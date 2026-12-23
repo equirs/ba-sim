@@ -1,4 +1,4 @@
-/** The spellbook's filter rows, top to bottom, each on by default (client script 2603). */
+/** The spellbook's filter rows, top to bottom, each on by default. */
 export const SPELL_FILTERS = [
   { name: "combat", label: "Show <col=ffffff>Combat</col> spells" },
   { name: "teleport", label: "Show <col=ffffff>Teleport</col> spells" },

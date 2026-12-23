@@ -13,9 +13,9 @@ import {
 } from "ba-sim/strats";
 import { WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 
-// the 6s ranger, which the 2a clicks to tag at 9.0 so it doesn't wander off to a teammate (user)
+// the 6s ranger, which the 2a clicks to tag at 9.0 so it doesn't wander off to a teammate
 const SIX_RANGER = { kind: "ranger", spawn: 6.0, at: 9.0 } as const;
-// the 2a never enters the healer spawn's sight while healers are still to spawn (user)
+// the 2a never enters the healer spawn's sight while healers are still to spawn
 const FIGHT = {
   kind: "ranger",
   home: tile(16, 45),
@@ -24,14 +24,14 @@ const FIGHT = {
   offLimits: inSpawnSight,
 } as const;
 const LAST_SPAWN = 42.0;
-// the collector's call for the 2nd attacker's shot before the cape, with 5 reds loaded (user)
+// the collector's call for the 2nd attacker's shot before the cape, with 5 reds loaded
 const ONE_SHOT_CALL = "1";
 const ONE_SHOT = 55.8;
 
 /**
- * Wave 10 X. Runs up the west side and fights rangers out of the healers' sight, claw speccing the 36s and 42s. Cleans up
- * any fighter or ranger left, then goes to the cannon. Fires a red at 55.8 when the collector calls "1", and shoots
- * during the main's cape stall (user).
+ * Wave 10 X. Runs up the west side and fights rangers out of the healers' sight, claw speccing the 36s and 42s. Cleans
+ * up any fighter or ranger left, then goes to the cannon. Fires a red at 55.8 when the collector calls "1", and shoots
+ * during the main's cape stall.
  */
 export default teammateScript({
   id: "w10-x-69s-2a",

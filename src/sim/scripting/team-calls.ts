@@ -43,7 +43,7 @@ export class TeamCalls {
   }
 
   // The first player who saw a reserve miss its check calls it. Teammates leave it to healer players they see near the
-  // spawn, who call it for a main that can't see the spawn (user).
+  // spawn, who call it for a main that can't see the spawn.
   #missing(game: Game, caller: TeamCaller, team: readonly TeamMember[]): string[] {
     const { player, role, missedReserves } = caller;
     const fresh = missedReserves.filter((time) => !this.#settled.has(time));

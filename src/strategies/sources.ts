@@ -4,7 +4,7 @@ const FILES = import.meta.glob<string>(["./w*/*.ts", "./shared/*.ts", "!./**/*.t
   import: "default",
 });
 
-// the loaders by file name, since each strategy file sits in a folder for its wave
+// the loaders by file name, since each strategy file is in a folder for its wave
 const BY_NAME = Object.fromEntries(Object.entries(FILES).map(([path, load]) => [path.split("/").at(-1)!, load]));
 
 /** Returns the source of the built-in script, from the file named after its id. */

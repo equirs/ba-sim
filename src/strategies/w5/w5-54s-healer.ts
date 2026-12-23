@@ -122,8 +122,8 @@ function lastClickForFiftyOne(h: HealerApi, healer: HealerView, now: number): nu
 
 // After a 51p, the 36s's last food goes to the 18s or 24s that would otherwise outlive 51.0, while the reds speed up
 // the 36s. The reds can still hit either, so it waits until shortly before the latest click that still works, or for
-// the reds to run out, and the eggs in flight by then show which one needs it (user). When no food can make 51.0, the
-// one living longest gets it for the 54.0, and with neither outliving 51.0, the 36s does.
+// the reds to run out. The eggs in flight by then show which one needs it. When no food can make 51.0, the one living
+// longest gets it for the 54.0, and with neither outliving 51.0, the 36s does.
 function* lastFoodForFiftyOne(h: HealerApi, thirtySix: number): ScriptSteps {
   for (;;) {
     const now = h.game.tick;
@@ -155,7 +155,7 @@ function* lastFoodForFiftyOne(h: HealerApi, thirtySix: number): ScriptSteps {
 }
 
 // Types the healers' end once the food is used up, when it comes after 54.0, or 51.0 after a 51p, so the main can hold
-// the check to it (user). A healer the reds will kill at the cannon doesn't set it, as poison alone would call it late.
+// the check to it. A healer the reds will kill at the cannon doesn't set it, as poison alone would call it late.
 function callLateEnd(h: HealerApi): void {
   const now = h.game.tick;
   const late = h.game.healers.filter((healer) => !healer.dying && !redsWillKill(h, healer));

@@ -44,8 +44,8 @@ export default defenderScript({
   },
 });
 
-// Returns whether the runners go e e, where a west for the second runner counts as east since it's blocked (user).
-// Waits for the second runner's first move once the first went east.
+// Returns whether the runners go e e, where a west for the second runner counts as east since it's blocked. Waits for
+// the second runner's first move once the first went east.
 function* needsMultikill(d: DefenderApi): ScriptSteps<boolean> {
   if (seenMoves(d, 1)[0] !== "east") {
     return false;

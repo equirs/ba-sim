@@ -16,7 +16,6 @@ const LURE_SEATS: Readonly<Record<PlayerLure, readonly Seat[]>> = {
   defender: ["defender"],
 };
 
-/** Returns whether the lure names the seat. */
 export function luresSeat(lure: LureTarget, seat: Seat | undefined): boolean {
   return typeof lure === "string" && seat !== undefined && LURE_SEATS[lure].includes(seat);
 }
@@ -46,7 +45,7 @@ export interface HealerControl {
 
 /**
  * The roaming extremes for testing a strat: healers that wait where their last spray left them, and narnias that walk
- * far from the healer players (user).
+ * far from the healer players.
  */
 export const HEALER_SCENARIOS = {
   best: { all: { roam: "stay" } },

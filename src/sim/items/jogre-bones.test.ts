@@ -31,7 +31,7 @@ describe("jogre bones step", () => {
     ]);
   });
 
-  // runs west along y = 36, claws 2 ticks before the tinderbox as in the footage
+  // runs west along y = 36, claws 2 ticks before the tinderbox
   function burnWhileRunning() {
     const setup = kitGame(tile(45, 36));
     const { game, input, use } = setup;
@@ -97,8 +97,8 @@ describe("jogre bones step", () => {
     expect(bonesOnFloor(game)).toEqual([]);
   });
 
-  // footage: a repair clicked at 24.0 from north of the trap reaches the west launcher at 35.4 and opens it at 36.6,
-  // or at 34.8 and 36.0 with claws at 28.8, the tinderbox at 30.0 and the launcher clicked again at 31.2
+  // a repair clicked at 24.0 from north of the trap reaches the west launcher at 35.4 and opens it at 36.6. With claws
+  // at 28.8, the tinderbox at 30.0 and the launcher clicked again at 31.2, that's 34.8 and 36.0
   function launcherOpensAt(from: Tile, bones: boolean): number {
     const { game, input, use } = kitGame(from);
     game.traps.east.charges = 0;

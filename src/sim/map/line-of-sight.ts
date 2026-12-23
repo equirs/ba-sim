@@ -33,7 +33,7 @@ const NPC_SIGHT_RANGE = 15;
 
 /**
  * Returns whether an NPC on `from` can see a player on `to`, which also has to be within 15 tiles. The sight line runs
- * from the player to the NPC, as in BaSim's healer check, and walls make the two directions differ.
+ * from the player to the NPC, and walls make the two directions differ.
  */
 export function npcCanSee(map: CollisionMap, from: Tile, to: Tile): boolean {
   return chebyshev(from, to) <= NPC_SIGHT_RANGE && hasLineOfSight(map, to, from);

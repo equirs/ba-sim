@@ -23,7 +23,7 @@ export function guaranteedInterface(m: PlayerApi): Command[] {
 
 /**
  * Tells the new call, if any, with the first click and emotes the cape with {@link guaranteedInterface}, so its second
- * interface holds the check. A carried cape goes on a tick ahead of the emote, as mains do (user).
+ * interface holds the check. A carried cape goes on a tick ahead of the emote, as mains do.
  */
 export function* capeWithGuaranteedInterface(m: PlayerApi, cape: Extract<ItemKind, `${string}-cape`>): ScriptSteps {
   const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];

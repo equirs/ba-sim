@@ -32,16 +32,16 @@ import { WEST_LAUNCHER } from "ba-sim/tiles";
 const FIGHTER_WAIT = tile(16, 44);
 // in sight of the healer spawn, so the 48s can target the main
 const LURE_THE_48S = tile(24, 36);
-// on the west cannon's ramp, where a 48s that follows the main stops in the pocket on (23, 31) (user)
+// on the west cannon's ramp, where a 48s that follows the main stops in the pocket on (23, 31)
 const ON_THE_RAMP = tile(21, 31);
 // In the 60s's sight beside the cannon. Once it follows the main, a run onto the cannon pins it diagonally on (24, 34),
-// the nearest tile to the launcher, for direct red eggs (user).
+// the nearest tile to the launcher, for direct red eggs.
 const LURE_THE_60S = tile(25, 32);
 const PIN_THE_60S = tile(23, 33);
 const MOST_LURE_TICKS = 6;
-// the earliest Reg 10 ends, so the main calls 75.0-78.0 for a realistic end (user)
+// the earliest Reg 10 ends, so the main calls 75.0-78.0 for a realistic end
 const EARLIEST_END = 75.0;
-// the 6s fighter, which the main clicks to tag at 9.0 so it doesn't wander off to a teammate (user)
+// the 6s fighter, which the main clicks to tag at 9.0 so it doesn't wander off to a teammate
 const SIX_FIGHTER = { kind: "fighter", spawn: 6.0, at: 9.0 } as const;
 const SECOND_CALL = 30.0;
 const LAST_COMBAT_SPAWN = 42.0;
@@ -124,7 +124,7 @@ function luredOnMe(m: PlayerApi, id: number): boolean {
 }
 
 // Lures the 60s beside the cannon, then pins it diagonally on (24, 34). A 48s on the main stays in the pocket only
-// while the main stays on the ramp, so the defender takes the 60s then (user). The 48s can come late, e.g. after a spray.
+// while the main stays on the ramp, so the defender takes the 60s then. The 48s can come late, e.g. after a spray.
 function* lureTheSixty(m: PlayerApi, lure: FortyEightLure): ScriptSteps {
   if (!lure.onMe) {
     yield* m.send(m.clicks.walk(LURE_THE_60S));
@@ -225,10 +225,10 @@ function* forceWaveEnd(m: PlayerApi): ScriptSteps {
     end,
   } = chosen;
   m.note(`stalled ${ticks} ticks`);
-  // mains wear a cape at least a tick ahead of its emote (user), which puts the stall off by that tick
+  // mains wear a cape at least a tick ahead of its emote, which puts the stall off by that tick
   const chosenOn = m.game.tick;
   yield* m.wearForStall(name);
-  // the end varies a lot on wave 10, so the main always calls it (user)
+  // the end varies a lot on wave 10, so the main always calls it
   m.chat(typedTime(end + m.game.tick - chosenOn));
   // the guaranteed interface goes with a stall the last healer looks set to outlive
   const start = m.game.tick + 1;
@@ -255,18 +255,18 @@ export default teammateScript({
   formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
-    // settles on its tile in the first call like the X mains, beside the 2a (user)
+    // settles on its tile in the first call like the X mains, beside the 2a
     const fight = {
       kind: "fighter",
       home: FIGHTER_WAIT,
       specs: [],
       runUp: TEN_RUN_UP,
-      // only the main enters the healer spawn's sight, and never in the first call (user)
+      // only the main enters the healer spawn's sight, and never in the first call
       offLimits: inSpawnSightBefore(SECOND_CALL),
     } as const;
     yield* fightWest(m, { ...fight, ...tagSpawnFirst(m, SIX_FIGHTER) }, { done: () => fightersDone(m) });
     yield* m.send(m.clicks.walk(LURE_THE_48S));
-    // leftovers in reach of the lure tile take a dark bow shot while the main waits (user)
+    // leftovers in reach of the lure tile take a dark bow shot while the main waits
     yield* darkBowWhileWaiting(m, () => m.time >= 48.0);
     yield* waitForHealerOut(m, FORTY_EIGHT_SECOND);
     const fortyEight = m.game.tick;

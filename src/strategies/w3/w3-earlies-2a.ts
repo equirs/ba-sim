@@ -42,11 +42,11 @@ const SHOT_TICKS = 4;
 const isClawSpecced = (npc: CombatNpcView) =>
   npc.kind === "ranger" && SPECCED_SPAWNS.some((seconds) => spawnedAt(npc, seconds));
 
-// the main claw specs the 6s fighter and kills it quickly, so the 2a leaves it alone (user)
+// the main claw specs the 6s fighter and kills it quickly, so the 2a leaves it alone
 const isSixesFighter = (npc: CombatNpcView) => npc.kind === "fighter" && npc.id === 1;
 
-// In the first call the main finishes its fighters alone while a ranger is up or about to spawn. A shot at a fighter can
-// go out on a fresh ranger's spawn tick instead, leaving that ranger alive past the call (user).
+// In the first call the main finishes its fighters alone while a ranger is up or about to spawn. A shot at a fighter
+// can go out on a fresh ranger's spawn tick instead, leaving that ranger alive past the call.
 function leftToMain(a: PlayerApi, npc: CombatNpcView): boolean {
   return npc.kind === "fighter" && (isSixesFighter(npc) || (a.time < MAIN_GUESS && rangerUp(a)));
 }
@@ -94,7 +94,7 @@ function driftingEast(a: PlayerApi, npc: CombatNpcView, retags: Retags): boolean
 }
 
 // A fighter with no target that wandered off both attackers, or is drifting east, not re-tagged lately. A hit lures it
-// back (user), and only one with no target turns on the hitter.
+// back, and only one with no target turns on the hitter.
 function wanderingFighter(a: PlayerApi, retags: Retags): CombatNpcView | undefined {
   const attackers = a.game.players("attacker").map(({ position }) => position);
   return a.game.combatNpcs.find(
@@ -109,8 +109,8 @@ function wanderingFighter(a: PlayerApi, retags: Retags): CombatNpcView | undefin
 }
 
 // the highest hitpoints npc in the venator's reach with another next to it, whose arrows bounce for more damage than
-// the 3rd age bow; with no bounce, the venator's 4 ticks on rapid lose to the bow (user). Dying npcs and ones the 2a's
-// own shots will kill don't count, since the bounce would be wasted on them (user).
+// the 3rd age bow. Without a bounce, the venator is slower than the bow. Dying npcs and ones the 2a's own shots will
+// kill don't count, since the bounce would be wasted on them.
 function venatorTarget(a: PlayerApi): CombatNpcView | undefined {
   const living = a.game.combatNpcs.filter((npc) => !npc.dying && !ownHitsKill(a, npc));
   return living
@@ -122,7 +122,7 @@ function venatorTarget(a: PlayerApi): CombatNpcView | undefined {
 }
 
 // a ranger spawns next tick beside a living npc, so the venator wielded now hits the fresh spawn on its spawn tick and
-// bounces onto the other (user)
+// bounces onto the other
 function bouncesOffNextSpawn(a: PlayerApi): boolean {
   const spawnTick = a.tick + 1;
   const spawned = Math.max(0, ...a.game.combatNpcs.filter(({ kind }) => kind === "ranger").map(({ id }) => id));
@@ -167,7 +167,7 @@ function* specRanger(a: PlayerApi, ranger: CombatNpcView, done: () => boolean, c
 /**
  * Shoots rangers, then fighters, walking toward the ranger spawn between shots. Re-tags fighters that wander off and
  * uses the venator bow on groups. Claw specs the 30s and 36s rangers. Without a given call, it holds its attacks after
- * a call change until the collector calls, since a guess costs more than it saves when the collector calls (user, g3).
+ * a call change until the collector calls, since a guess costs more than it saves when the collector calls.
  */
 function* fightClosingIn(a: PlayerApi, done: () => boolean, given?: () => AttackStyle): ScriptSteps {
   const call = yield* styleReader(a, given);
@@ -197,7 +197,7 @@ function* fightClosingIn(a: PlayerApi, done: () => boolean, given?: () => Attack
 }
 
 // beside the ranger spawn by 30.0 with the guess arrows, shoots the 30s ranger at 30.6, then fights in the call the
-// splats show. A wrong shot recoils on the 2a at 31.8, before it lands at 32.4 (user).
+// splats show. A wrong shot recoils on the 2a at 31.8, before it lands at 32.4.
 function* guessCall(a: PlayerApi, firstCall: AttackStyle): ScriptSteps {
   yield* fightClosingIn(
     a,
@@ -239,7 +239,7 @@ export default teammateScript({
   waves: [3],
   formats: ["DuoAtt"],
   *run(a) {
-    // the 2a calls before taking arrows in earlies (user)
+    // the 2a calls before taking arrows in earlies
     a.keepCalling({ firstCall: "asap" });
     yield* takeArrows(a, RUN_UP_WEST_START);
     const red = (yield* waitForEggToTell(a)) === "red-egg";

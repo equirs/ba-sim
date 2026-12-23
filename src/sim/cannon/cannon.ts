@@ -9,7 +9,7 @@ export type EggColor = (typeof EGG_COLORS)[number];
 
 /** The eggs of one color both launchers share at most. */
 export const MAX_LOADED_EGGS = 5;
-/** Ticks from a shot until its egg leaves the shooter's own count (logs). Everyone else sees it leave at once. */
+/** Ticks from a shot until its egg leaves the shooter's own count. Everyone else sees it leave at once. */
 const SHOOTER_COUNT_LAG = 4;
 const DAMAGE: Record<EggColor, number> = { red: 3, green: 1, blue: 0 };
 const SPLASH_DAMAGE = 1;
@@ -23,8 +23,8 @@ const FLIGHT_CYCLES_PER_TILE = 5;
 const CYCLES_PER_TICK = 30;
 
 /**
- * Returns the ticks an egg flies, which end when a green egg hits. The egg lands on the first tick after its
- * 100 + 5 * distance client cycles, so a flight of exactly 4 ticks (distance 4) lands on the 5th (user's footage).
+ * Returns the ticks an egg flies, which end when a green egg hits. The egg lands on the first tick after its 100 + 5 *
+ * distance client cycles, so a flight of exactly 4 ticks (distance 4) lands on the 5th.
  */
 export function flightTicks(distance: number): number {
   return Math.floor((FLIGHT_CYCLES + FLIGHT_CYCLES_PER_TILE * distance) / CYCLES_PER_TICK) + 1;
@@ -185,7 +185,7 @@ export class Cannon {
 
   private landGreen(game: Game, target: EggTarget): void {
     target.takeHit(DAMAGE.green, game.ticks, DEALT_POISON);
-    // only runners and healers have logged or documented rates, so fighters and rangers use the healers'
+    // only runners and healers have known rates, so fighters and rangers use the healers'
     const isRunner = game.runners.list.some((runner) => runner === target);
     const interval = GREEN_POISON_INTERVAL[isRunner ? "runner" : "healer"];
     this.poison.set(target, { interval, nextOn: game.ticks + interval, hitsLeft: GREEN_POISON_HITS });

@@ -6,7 +6,7 @@ export function refusesRole(game: Game, player: Player, role: Role, name: string
   if (game.roleOf(player) === role) {
     return false;
   }
-  // the user recalled the message's wording; it's unchecked against the game
+  // the message's wording is unchecked against the game
   game.message(`You must be the ${role} to use the ${name}.`, player);
   return true;
 }

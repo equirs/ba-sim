@@ -2,13 +2,13 @@ import type { HealerApi, HealerView, PoisonFood } from "../../core/api";
 import { feedHeldByRunners } from "../healer/healers";
 import type { RunnerGuard } from "./moving";
 
-/** The runner guard of a spam beside the runners' way: a runner bumped or blocked for a short time matters little (user). */
+/** The runner guard of a spam beside the runners' way: a runner bumped or blocked for a short time matters little. */
 export const SPAM_GUARD: RunnerGuard = { timed: true };
 
 /**
- * Picks the healer to feed next, passing over those whose feed a runner's way holds up, so the player rps the others
- * meanwhile (user: e.g. the rps by the cannon while the 66s waits beside the runners). The one picked instead stays
- * the target until it eats, or the player walks back and forth between them. With every feed held, the first.
+ * Picks the healer to feed next. Skips those a runner's way holds up, so the player rps the others meanwhile (e.g. the
+ * rps by the cannon while the 66s waits beside the runners). The one picked instead stays the target until it eats, or
+ * the player walks back and forth between them. With every feed held, the first.
  */
 export class UnheldTargets {
   private instead: { readonly id: number; readonly foods: number } | null = null;

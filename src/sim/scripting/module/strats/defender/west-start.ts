@@ -15,14 +15,14 @@ const MAINSTACK_FOOD = 3;
 const TRAIL_FOOD = [tile(41, 39), tile(43, 37)];
 const TRAP_FOOD = 4;
 const LOGS_TICKS = 30;
-// runners wait beside the trap food until the defender steps off it (user)
+// runners wait beside the trap food until the defender steps off it
 const STEP_OFF = 25.8;
 const LAST_SPAWN = 36.0;
 const RUNNERS = 5;
 
 /**
- * Plays the W5 west start, which needs no collector lure and kills a runner by 30.0 on every perm (user). After
- * {@link westTrail}, it steps off the trap food at 25.8 until a runner reaches it, so one eats and the rest stay stacked.
+ * Plays the W5 west start, which needs no collector lure and kills a runner by 30.0 on every perm. After {@link
+ * westTrail}, it steps off the trap food at 25.8 until a runner reaches it, so one eats and the rest stay stacked.
  */
 export function* westStart(d: DefenderApi): ScriptSteps {
   yield* westTrail(d, TRAP_FOOD);

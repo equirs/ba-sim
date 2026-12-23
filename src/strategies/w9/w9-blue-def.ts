@@ -40,8 +40,8 @@ const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
 /**
  * The Blue wave 9 strat. The defender hides from the 18s and 24s healers, sets up trap food and stall food, and repairs
  * twice before leaving around 49.8 to relure healers, while a collector renders the runners. The last 5 runners eat the
- * stall food, then multikill on the trap food. Fails to kill every runner by 75.0 in about 1 in 700 waves, all when 5
- * or more runners go west.
+ * stall food, then multikill on the trap food. Rarely fails to kill every runner by 75.0, when 5 or more runners go
+ * west.
  */
 export default defenderScript({
   id: "w9-blue-def",
@@ -76,7 +76,7 @@ export default defenderScript({
 // as late as W9 Standard's, so the plan's own kills come first
 const LEFTOVERS_FROM = 87.0;
 
-// feeds runners the plan left alive, once none is dying (no infinite waves, user)
+// feeds runners the plan left alive, once none is dying
 function* finishRunners(d: DefenderApi): ScriptSteps {
   yield* d.waitUntil(() => d.game.runnersLeft === 0 || strandedRunners(d, LEFTOVERS_FROM), Infinity);
   if (d.game.runnersLeft > 0) {
@@ -85,12 +85,12 @@ function* finishRunners(d: DefenderApi): ScriptSteps {
   }
 }
 
-// past the trap's healers on the way to the launcher, which they may relure onto (recordings)
+// past the trap's healers on the way to the launcher, which they may relure onto
 const TO_LAUNCHER = tile(45, 28);
 
 /**
  * Bad blue: takes the healers lured onto the defender to the east cannon, stands by the launcher with the collector and
- * fires reds during the cape, as in the recordings, then waits there for the runners (user).
+ * fires reds during the cape, then waits there for the runners.
  */
 function* toTheLauncher(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(TO_LAUNCHER);
@@ -103,17 +103,17 @@ function* shootFromTheStand(d: DefenderApi): ScriptSteps {
   yield* shootDuringCapes(d);
 }
 
-// south of the ramp up to the horn of glory platform (recording), and the tile beside it out of the ramp's column
+// south of the ramp up to the horn of glory platform, and the tile beside it out of the ramp's column
 const RP_WAIT_TILE = tile(46, 26);
 const OUT_OF_THE_WAY = tile(45, 26);
-// the 30s, 36s and 42s, which the team relures to the platform for the healer player's spam (user)
+// the 30s, 36s and 42s, which the team relures to the platform for the healer player's spam
 const RPS = [5, 6, 7];
 // how many of a lured healer's steps the defender looks ahead, which leaves a tick to step aside
 const HEALER_LOOKAHEAD = 3;
 
 /**
- * Waits south of the ramp until a 30s, 36s or 42s lures onto the defender, for as long as any is alive (user). Earlier
- * healers lured onto it don't count, since their poison mostly kills them on time.
+ * Waits south of the ramp until a 30s, 36s or 42s lures onto the defender, for as long as any is alive. Earlier healers
+ * lured onto it don't count, since their poison mostly kills them on time.
  */
 function* waitForRps(d: DefenderApi): ScriptSteps {
   const rpsLeft = () => d.game.healers.some(({ id, dying }) => RPS.includes(id) && !dying);

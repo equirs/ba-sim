@@ -55,11 +55,11 @@ const BY_EGG_LAUNCHER = tile(40, 33);
 const NORTH_OF_STACK = tile(NORTH_OF_TRAP.x, NORTH_OF_TRAP.y + 3);
 const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 const FIRST_SPAWN_CHECK = 30.0;
-// a runner that eats during a later repair spends its charge before the repair fills the trap (user's west start)
+// a runner that eats during a later repair spends its charge before the repair fills the trap
 const WEST_REPAIR = 31.2;
 const FAKE_MULTI = 36.0;
 const FAKE_MULTI_DROP = 37.2;
-// 4 rather than 3 for the 51s, which may kill runners sooner (user)
+// 4 rather than 3 for the 51s, which may kill runners sooner
 const FAKE_MULTI_FOOD = 4;
 // north of the cannon, on the row where the common ss s crash stops the second runner
 const NORTH_OF_CANNON = tile(38, 36);
@@ -75,14 +75,14 @@ const LAST_MULTI = 54.0;
 // a runner this far from the food at 48.0 can't die by 54.0 after the stack, so the stack waits for it
 const FAR_FROM_FOOD = 8;
 const THIRTY_SIX_SECOND = 5;
-// 1 red for the 18s or 24s, and 1 left loaded for the shots during the main's cape, which keeps the egg count (user)
+// 1 red for the 18s or 24s, and 1 left loaded for the shots during the main's cape, which keeps the egg count
 const FIFTY_ONE_REDS = 2;
 
 /**
- * The defender's half of W5 54s, an east start for teaching. The mid start cape strat is strictly better, but harder
- * to execute. They dip east to lose the 18s healer without waiting for its residual path to clear, then hold the trap
- * food. A fake multi at 36.0 or a multikill later frees them to go to the egg launcher, which also lures the 36s healer,
- * and they shoot reds as it arrives. "West start" plays the user's west first call instead, the same for every perm.
+ * The defender's half of W5 54s, an east start for teaching. The mid start cape strat is strictly better, but harder to
+ * execute. They dip east to lose the 18s healer without waiting for its residual path to clear, then hold the trap
+ * food. A fake multi at 36.0 or a multikill later frees them to go to the egg launcher, which also lures the 36s
+ * healer, and they shoot reds as it arrives. "West start" plays the west first call instead, the same for every perm.
  */
 export default defenderScript({
   id: "w5-54s-def",
@@ -139,7 +139,7 @@ function* eastStart(d: DefenderApi): ScriptSteps {
   yield* d.send(d.clicks.stock());
   yield* d.waitUntilTime(2.4);
   yield* d.send(d.clicks.walk(SAFETY_FOOD));
-  // on arrival, since the wave's first call holds the stock a tick and the walk starts late (user)
+  // on arrival, since the wave's first call holds the stock a tick and the walk starts late
   yield* d.waitUntilOn(SAFETY_FOOD);
   yield* d.send(...d.clicks.drop(d.badFood), d.clicks.walk(tile(42, 29)));
   yield* d.send(d.clicks.walk(tile(42, 31)));
@@ -255,7 +255,7 @@ function* fakeMultiToLauncher(d: DefenderApi): ScriptSteps {
 }
 
 // The 36s on the defender with enough reds loaded means a 51.0 is possible after a fake multi, unless the collector
-// called it (user). A multikill held until 42.0 leaves the 36s out of cannon range until too late, so it's a 54 (user).
+// called it. A multikill held until 42.0 leaves the 36s out of cannon range until too late, so it's a 54.
 function callFiftyOne(d: DefenderApi, { fakeMulti }: MultiChoice): void {
   if (
     !heardFiftyOne(d) &&
@@ -268,7 +268,7 @@ function callFiftyOne(d: DefenderApi, { fakeMulti }: MultiChoice): void {
 }
 
 // 2 reds saved for the 36s as it reaches the cannon, or 1 after a 51p, left loaded for the shots during the main's
-// cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p (user).
+// cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p.
 function heardFiftyOne(p: DefenderApi): boolean {
   return heardChat(p, "51p");
 }

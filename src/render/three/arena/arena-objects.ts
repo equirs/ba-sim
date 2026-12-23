@@ -23,8 +23,7 @@ const LADDER_ID = 20194;
 const COLLECTOR_CONVERTER_ID = 21250;
 const EGG_LAUNCHER_ID = 20133;
 /**
- * The objects the view draws itself instead of a client dump's: the runner trap for 0, 1 and 2 charges, the dispensers
- * players can click, the egg hoppers, and the ladder, which the dumps have no model for.
+ * The objects the view draws itself instead of a client dump's: the runner trap, dispensers, egg hoppers and ladder.
  */
 export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([
   20231,

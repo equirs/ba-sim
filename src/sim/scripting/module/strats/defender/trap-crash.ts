@@ -4,12 +4,12 @@ import { DISTRACTION_FOOD, NORTH_OF_TRAP } from "../../tiles";
 import { TICK } from "../../core/time";
 
 const CYCLE_TICKS = 10;
-// the cycle ticks the rest of a stack multis and soft crashes on when its lowest id runner dies eating (defender guide)
+// the cycle ticks the rest of a stack multis and soft crashes on when its lowest id runner dies eating
 const STACK_MULTI_TICK = 4;
 const STACK_SOFT_TICKS = [7, 8, 9, 10];
-// the cycle tick the take goes out on, so it lands on a soft tick once the crashed runners went for the food (recording)
+// the cycle tick the take goes out on, so it lands on a soft tick once the crashed runners went for the food
 const TAKE_CLICK_TICK = 5;
-// the cycle tick the restock and repair go out on, before the runners' next search (recording)
+// the cycle tick the restock and repair go out on, before the runners' next search
 const RESTOCK_CLICK_TICK = 3;
 const RESTOCK_FOOD = 3;
 const RETARGET_LIMIT = 20;
@@ -30,8 +30,8 @@ function trapFoodStack(d: DefenderApi): RunnerView[] {
 
 /**
  * Returns whether a stack walking to the trap food will leave runners hard crashed on top of it, where they take the
- * tile before the defender can block it (user). The lead eats on the tick after it reaches the food and dies on the
- * charged trap.
+ * tile before the defender can block it. The lead eats on the tick after it reaches the food and dies on the charged
+ * trap.
  */
 export function stackHardCrashes(d: DefenderApi): boolean {
   const [lead, ...rest] = trapFoodStack(d);
@@ -44,9 +44,9 @@ export function stackHardCrashes(d: DefenderApi): boolean {
 }
 
 /**
- * Draws runners crashed on the trap food off it from the distraction food tile: drops a food there, takes it back on a
- * soft tick once the crashed runners went for it, and walks back onto the trap food. Returns false, with the food taken
- * back at once, when every crashed runner walks off the tile on its free movement instead.
+ * Draws runners crashed on the trap food off it from the distraction food tile. Drops a food there, and takes it back
+ * on a soft tick once the crashed runners went for it. Then walks back onto the trap food. Returns false, with the food
+ * taken back at once, when every crashed runner walks off the tile on its free movement instead.
  */
 export function* drawOffTheTrapFood(d: DefenderApi): ScriptSteps<boolean> {
   if (!sameTile(d.me.position, DISTRACTION_FOOD)) {
@@ -69,7 +69,7 @@ export function* drawOffTheTrapFood(d: DefenderApi): ScriptSteps<boolean> {
   return true;
 }
 
-// a carried food other than the call, e.g. the last call's, which keeps the call's food for the trap (recording)
+// a carried food other than the call, e.g. the last call's, which keeps the call's food for the trap
 function heldFood(d: DefenderApi, call: Food): Food {
   return FOODS.find((food) => food !== call && d.me.inventory.includes(food)) ?? call;
 }
@@ -88,7 +88,7 @@ function multiAfterEat(eatsOn: number): number | null {
 
 /**
  * Waits for the step-off click that has a stack's lead eat on a soft tick, so the rest soft crash and search for food
- * again rather than hard crash on the trap food (user).
+ * again rather than hard crash on the trap food.
  */
 export function* waitForSoftStepOff(d: DefenderApi): ScriptSteps {
   const eatsOn = () => ((cycleTick(d) - 1 + STEP_OFF_EAT_TICKS) % CYCLE_TICKS) + 1;
@@ -113,10 +113,9 @@ export function slowMultiClick(d: DefenderApi, onTheStackBy: number, latest: num
 }
 
 /**
- * Draws runners crashed on the trap food off it (user's W7 recording, seed 366): drops a food nearby as the stack's lead
- * eats, takes it back on a soft tick once the crashed runners went for it, then restocks the trap and repairs it before
- * their next search. Returns false, with the food taken back at once, when every crashed runner walks off the tile on
- * its free movement instead.
+ * Draws runners crashed on the trap food off it. Drops a food nearby as the stack's lead eats, and takes it back on a
+ * soft tick once the crashed runners went for it. Then restocks and repairs the trap before their next search. Returns
+ * false, with the food taken back at once, when every crashed runner walks off the tile on its free movement instead.
  */
 export function* distractCrashedRunners(d: DefenderApi): ScriptSteps<boolean> {
   d.note("distracted runners crashed on the trap food");

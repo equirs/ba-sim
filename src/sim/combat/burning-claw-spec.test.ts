@@ -12,7 +12,7 @@ const HIT = [10, 0];
 
 describe("Burning barrage", () => {
   it("splits a first swing's 75% to 175% total a quarter, a quarter and a half", () => {
-    // the wiki's max hit 39 gives totals 29 to 68
+    // a max hit of 39 gives totals 29 to 68
     expect(burningClawSpecDamage(rolls(...HIT, 11), 10, 10, 39)).toEqual({ hits: [10, 10, 20], burnChance: 0.15 });
     expect(maxBurningClawSpecDamage(39)).toEqual({ hits: [17, 17, 34], burnChance: 0.15 });
   });

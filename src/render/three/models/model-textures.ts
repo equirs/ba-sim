@@ -22,8 +22,8 @@ export interface ModelTextures {
   readonly scrolls: readonly Vector2[];
 }
 
-// RuneLite's GPU plugin moves a texture this many of its 128 pixels per unit of speed each client cycle, and repeats
-// the scroll every 128 cycles
+// a texture moves this many of its 128 pixels per unit of speed each client cycle, and the scroll repeats every 128
+// cycles
 const SCROLL_UNIT = 1 / 128;
 const SCROLL_CYCLES = 128;
 const CYCLE_MS = 20;

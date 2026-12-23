@@ -34,23 +34,22 @@ const THIRTY_SECOND = 4;
 const EIGHTEEN_SECOND = 3;
 const WAVE_END = waveTick(42.0);
 
-// an east first runner passes without the healer needing to step aside, so feeding the 12s goes on (user)
+// an east first runner passes without the healer needing to step aside, so feeding the 12s goes on
 const SOLO_GUARD: RunnerGuard = { ignore: ({ id, freeMovements }) => id === 1 && freeMovements[0] === "east" };
 // With the collector blocking west runners, a bump only slows the wave when a player blocks a runner's way for long,
-// and holding for runners loses healers (user). The solo defender's strat needs its runners unbumped.
+// and holding for runners loses healers. The solo defender's strat needs its runners unbumped.
 const TEAM_GUARD: RunnerGuard = { ignore: () => true };
 // a collector this close to the runner spawn blocks the west runners, as the defender judges it
 const COLLECTOR_BLOCKING = 15;
 
-// foods per healer by spawn order in the first call, then the second call's on the 30s healer (user)
+// foods per healer by spawn order in the first call, then the second call's on the 30s healer
 const FIRST_CALL = [2, 5, 4];
 const SECOND_CALL = 6;
 
 /**
- * Takes 5 of the first call's food and stocks once, on time. Feeds 2-5-4 from the recorded spots, calls "sh" in chat
- * for the main's 1-tick stall at 30.0 when the first call's food can still land on the 30s healer, then feeds it that
- * food as it spawns and both other foods on the next two ticks, then the new call's food until it ate 7. Never bumps a
- * runner.
+ * Takes 5 of the first call's food and stocks once, on time. Feeds 2-5-4 from fixed spots, and calls "sh" for the
+ * main's 1-tick stall at 30.0 when the first call's food can still land on the 30s healer. It then feeds the 30s that
+ * food and both others, then the new call's food until it ate 7. Never bumps a runner.
  */
 export default healerScript({
   id: "w4-standard-healer",
@@ -61,7 +60,7 @@ export default healerScript({
   codes: [{ text: "W4 1x (30)\n2 5 4 0/1\n0 0 0 7/6", end: 42.0 }],
   *run(h) {
     h.keepCalling();
-    // the healer heads for the dispenser at once and calls on the way (user)
+    // the healer heads for the dispenser at once and calls on the way
     yield* h.send(h.clicks.walk(HEALER_DISPENSER));
     const firstCall = yield* stockFirstCall(h, 1);
     yield* h.send(h.clicks.walk(BY_TRAP));
@@ -72,8 +71,8 @@ export default healerScript({
       feedAroundRunners(h, healerId, foods, { deadline, ...guard });
     yield* feed(1);
     // Once the 12s has its foods, the player stands 1 south-east of the healer spawn for the 18s, which catches it
-    // whether it lures onto the defender or onto the collector nearby (user). The 12s comes first, since it must die
-    // by 30.0 for the 30s spawn; any 12s food left at 18.0 waits until after the 18s's (user).
+    // whether it lures onto the defender or onto the collector nearby. The 12s comes first, since it must die by 30.0
+    // for the 30s spawn; any 12s food left at 18.0 waits until after the 18s's.
     yield* feed(2, FIRST_CALL[1], EIGHTEEN_SECOND_SPAWN);
     const ticksToSpawn = waveTick(EIGHTEEN_SECOND_SPAWN - h.time);
     // the solo defender's runners come by that tile, and its strat needs them unbumped
@@ -110,9 +109,8 @@ function* feedRestOfFirstCall(
   };
   const feedLeft = (id: number, deadline: Deadline) => feed(id, due(id), deadline);
   // The shield isn't needed for 42.0, so without a spare food or the time for it there's no "sh" and the main keeps
-  // fighting (user). The main reads it at 30.0, and the healer calls it once the first three healers have all their
-  // first call foods (user).
-  // an 18s poisoned late gets the food kept for the shield, so it dies by 42.0, and then there's no "sh" (user)
+  // fighting. The main reads it at 30.0, and the healer calls it once the first three healers have all their first call
+  // foods. An 18s poisoned late gets the food kept for the shield, and then there's no "sh"
   const lateEighteen = () => outlivesWaveEnd(h, EIGHTEEN_SECOND, firstCall);
   const spare = () => h.me.count(firstCall) - due(1) - due(2) - due(3);
   let [shielding, usedSpare] = [false, false];
@@ -147,10 +145,10 @@ function* feedRestOfFirstCall(
   return shielding;
 }
 
-// Feeds the 30s the first call's food with the shield on, and both other foods on the next two ticks: a guess's result
-// shows only after the next click, so a wrong one is followed by the other at once (user). The rest follow what the
-// 30s ate, or the heard call, without waiting for the defender (user). The 30s's total covers a first call food that
-// didn't land, e.g. clicked on the tick the player arrived. Returns the new call's food reader.
+// Feeds the 30s the first call's food with the shield on, and both other foods on the next two ticks. A guess's result
+// shows only after the next click, so the other guess follows at once. The rest follow what the 30s ate, or the heard
+// call, without waiting for the defender. The 30s's total covers a first call food that didn't land, e.g. clicked on
+// the tick the player arrived. Returns the new call's food reader.
 function* feedThirtySecond(
   h: HealerApi,
   firstCall: PoisonFood,
@@ -161,7 +159,7 @@ function* feedThirtySecond(
   if (shielding && h.heard === firstCall && h.me.count(firstCall) > 0) {
     yield* h.send(h.clicks.feed(THIRTY_SECOND, firstCall));
   } else {
-    // without the shield, a guess at 30.0 would still meet the first call (user)
+    // without the shield, a guess at 30.0 would still meet the first call
     yield* h.wait();
   }
   for (const food of OTHER_POISONS(firstCall)) {
@@ -173,8 +171,8 @@ function* feedThirtySecond(
   return secondCall;
 }
 
-// The heard call once the defender calls, or else the new call's food as the healer's foods show it: a food that
-// left the inventory as the healer ate is right, and one that left while it didn't is wrong. Read it every tick.
+// The heard call once the defender calls, or else what the healer's foods show. A food that left the inventory as the
+// healer ate is right, and one it didn't eat is wrong. Read it every tick.
 function newCallFood(h: HealerApi, firstCall: PoisonFood, healerId: number): () => PoisonFood {
   const foods = OTHER_POISONS(firstCall);
   let right: PoisonFood | null = null;

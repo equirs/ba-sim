@@ -5,7 +5,7 @@ import { TICK } from "../../core/time";
 import { livingHealer } from "../penance/last-seen";
 import { heardChat } from "../calls/chat-calls";
 
-// a healer this far from the healer player and from the east side, with no player to follow, has gone narnia (user)
+// a healer this far from the healer player and from the east side, with no player to follow, has gone narnia
 const NARNIA_RANGE = 15;
 // where the healer player works, between the trap and the east cannon, which they leave only to restock
 const EAST_SIDE = tile(43, 36);
@@ -26,8 +26,8 @@ export function spawnName({ spawnedOn }: HealerView): string {
 }
 
 /**
- * Returns the healers that ate food but need another, since poison won't kill them by the tick, wandering far from the
- * healer player and the east side with no player to follow: the sign of a wave that ends late (user).
+ * Returns the healers that ate food but need another, since poison won't kill them by the tick. They wander far from
+ * the healer player and the east side with no player to follow, the sign of a wave that ends late.
  */
 export function narniaRps(p: PlayerApi, byTick: number): HealerView[] {
   const healerPlayer = p.game.players("healer")[0];
@@ -47,7 +47,7 @@ export function narniaRps(p: PlayerApi, byTick: number): HealerView[] {
 
 /**
  * Returns a check, to call every tick, that types "<spawn> narnia" once for each healer that goes narnia, e.g. "6s
- * narnia", as a heads up for the team (user).
+ * narnia", as a heads up for the team.
  *
  * @example
  * ```ts

@@ -4,14 +4,14 @@ import { waveTick } from "../../core/time";
 import { heardChat } from "../calls/chat-calls";
 
 const FORTY_EIGHT = 6;
-// the main's call for a 48s on them, which tells the defender to lure the 60s (user)
+// the main's call for a 48s on them, which tells the defender to lure the 60s
 const FORTY_EIGHT_CALL = "48 me";
 // a 48s on the main from then on is too late for the defender's 60s lure
 const LAST_CALL = 60.0;
 
 /**
  * Watches for W10 Reg's 48s following the main before the 60s spawns, first lure or relure, and calls "48 me" once it
- * does. The main then keeps it in the pocket on (23, 31), and the defender lures the 60s instead (user).
+ * does. The main then keeps it in the pocket on (23, 31), and the defender lures the 60s instead.
  *
  * @example
  * ```ts

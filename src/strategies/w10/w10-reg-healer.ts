@@ -19,9 +19,9 @@ import {
 import { HEALER_DISPENSER, WEST_LAUNCHER } from "ba-sim/tiles";
 
 const BY_THE_TRAP = tile(44, 38);
-// beside the pocket on (23, 31), off the followers' way in from the east (user)
+// beside the pocket on (23, 31), off the followers' way in from the east
 const BY_THE_CANNON = tile(24, 31);
-// beside the 60s the main pins on (24, 34), where the healer player meets it and the defender's followers come in (user)
+// beside the 60s the main pins on (24, 34), where the healer player meets it and the defender's followers come in
 const BY_THE_PINNED_60S = tile(24, 33);
 const REG_CODE: RegCode = {
   nearSpawn: tile(39, 46),
@@ -29,9 +29,9 @@ const REG_CODE: RegCode = {
   atSpawn: tile(37, 46),
   // on the way from the spawn to the dispenser, clear of the stack in the loop
   restockVia: tile(34, 40),
-  // on the 48s's way to the defender by the trap, where it lures to (user)
+  // on the 48s's way to the defender by the trap, where it lures to
   fortyEightToward: tile(40, 45),
-  // 2(21), computed from the 6s's first food (user)
+  // 2(21), computed from the 6s's first food
   spacedSix: true,
 };
 // the second call's foods on the 42s and 48s
@@ -40,7 +40,7 @@ const RESERVE_FOODS = [
   [6, 1],
 ] as const;
 
-// whether a living 42s or 48s missed some of its second call foods, e.g. after a 42s wandered off (user)
+// whether a living 42s or 48s missed some of its second call foods, e.g. after a 42s wandered off
 function reserveShort(h: HealerApi): boolean {
   return RESERVE_FOODS.some(([id, foods]) => {
     const healer = h.game.healer(id);
@@ -131,14 +131,14 @@ function holdsTheTile(h: HealerApi): boolean {
  * a healer that wanders off from the cannon's eggs gets more, and a 42s that poison finishes in time gets none.
  */
 function* feedThirdCall(h: HealerApi): ScriptSteps {
-  // the main's "48 me" leaves the 60s to the defender, else the main pins it (user)
+  // the main's "48 me" leaves the 60s to the defender, else the main pins it
   const pinned = !fortyEightOnMain(h);
   yield* h.walkTo(pinned ? BY_THE_PINNED_60S : BY_THE_CANNON);
   yield* h.waitUntilTime(60.6);
   const outOfFood = () => h.heard !== null && h.me.count(h.heard) === 0;
   const done = () => outOfFood() || h.game.healers.every(({ dying }) => dying);
   while (!done()) {
-    // on (24, 34)'s pin, the healer player feeds only from its tile, which the followers walk up to (user)
+    // on (24, 34)'s pin, the healer player feeds only from its tile, which the followers walk up to
     const holding = pinned && sameTile(h.me.position, BY_THE_PINNED_60S) && holdsTheTile(h);
     const target = nextToFeed(h, (healer) => !holding || besideMe(h, healer));
     yield* target === undefined ? h.wait() : feedWithOneClick(h, target.id, 1);

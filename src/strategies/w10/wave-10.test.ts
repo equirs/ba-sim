@@ -17,7 +17,6 @@ describe("W10 Reg", () => {
     expect([...ends].map((tick) => tick && waveSeconds(tick))).toEqual([63]);
   });
 
-  // first movements from logged runs (2026-10-27 and 2026-10-29)
   it.each([
     [["ss", "s", "s", "w", "w", "w"], 35],
     [["se", "w", "w", "s", "s", "s"], 39],

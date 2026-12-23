@@ -16,7 +16,7 @@ import type { Player } from "../player/player";
 import { hasDiaryEmoteRoom, NO_DIARY_EMOTE_ROOM, NO_SKILLCAPE, stallOfClick } from "../items/stall-items";
 import { blockedInCombat, type StallName } from "../wave/stalls";
 
-// the refusal of an emote in combat (logs); the commorb's and pet rock's are assumed the same
+// the refusal of an emote in combat; the commorb's and pet rock's are assumed the same
 const IN_COMBAT = "You can't perform that emote now.";
 
 /**
@@ -74,7 +74,7 @@ function closesOnly(game: Game, player: Player, command: Command): boolean {
   if (player.activity !== null || !closes) {
     return false;
   }
-  // a walk with an interface queued only closes the open one (RuneLite logs, 2026-11-19)
+  // a walk with an interface queued only closes the open one
   const dismissOnly = command.type === "walk" && game.schedule.interfaces.queued.length > 0;
   game.schedule.closeInterface();
   return dismissOnly;
@@ -103,7 +103,7 @@ function applyFreeClick(click: Click, command: Command): void {
   const stall = stallOfClick(game, player, command);
   const refusal = refusalOf(game, player, command, stall);
   if (refusal !== null) {
-    // refused, but the click still clears the destination (user)
+    // refused, but the click still clears the destination
     player.stop();
     player.interaction = null;
     game.message(refusal, player);

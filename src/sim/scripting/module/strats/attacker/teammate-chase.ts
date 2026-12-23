@@ -7,10 +7,10 @@ import { inSpawnSight } from "./spawn-sight";
 import { bowFor } from "./venator";
 
 // fighters and rangers on a teammate who isn't an attacker go first, most of all the defender's and healer's, who tend
-// to stay east and out of the attackers' view (user)
+// to stay east and out of the attackers' view
 const TEAMMATE_RANK = { defender: 0, healer: 0, collector: 1 } as const;
 const UNRANKED = 2;
-// from wave 5, attackers keep out of the healer spawn's sight in the first call (user)
+// from wave 5, attackers keep out of the healer spawn's sight in the first call
 const SPAWN_SIGHT_WAVE = 5;
 
 /** Returns the npc's rank by its target, lowest first. */
@@ -20,9 +20,9 @@ export function teammateRank(a: PlayerApi, { target }: CombatNpcView): number {
 }
 
 /**
- * Which npcs a fight chases: all of them, or for a plan that stays put, those in bow range and those on a teammate who
- * isn't an attacker, before they take the teammate out of view (user). From wave 5 such a chase keeps out of the healer
- * spawn's sight, unless the plan has its own off-limits tiles.
+ * Which npcs a fight chases. A plan that stays put chases only those in bow range and those on a teammate who isn't an
+ * attacker. From wave 5 such a chase keeps out of the healer spawn's sight, unless the plan has its own off-limits
+ * tiles.
  */
 export class TeammateChase {
   readonly #a: PlayerApi;

@@ -102,7 +102,7 @@ export default teammateScript({
     c.keepCalling();
     yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
     const egg = yield* hearEgg(c);
-    // the team's custom, e.g. "r" for red (user)
+    // the team's custom, e.g. "r" for red
     c.chat(egg.charAt(0));
     const methods = { "red-egg": westCannonRed, "green-egg": westCannonGreen, "blue-egg": eastCannonBlue };
     yield* methods[egg](c);

@@ -43,9 +43,7 @@ type OverlayOptions = Pick<
 >;
 
 /**
- * Draws the plugin overlays: Opponent Information's panel, the viewer's Attack Timer or cannon shot timer, the XP drops
- * the XP Drop plugin's entry turns on, Boosts Information and Timers & Buffs, Visual Metronome's box, Inventory Grid,
- * and BA Sim's stall end time and healer code. The panels stack in their snap corners in RuneLite's priority order,
+ * Draws the overlays of the plugins that are on. The panels stack in their snap corners in RuneLite's priority order,
  * BA Sim's before the infoboxes, unless the player moved them.
  */
 export class PluginOverlays {

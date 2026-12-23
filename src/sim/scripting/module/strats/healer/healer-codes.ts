@@ -27,8 +27,8 @@ export type CodeStep = (
       /** Whether the player clicks a coming healer once its next step is right beside them, so the food lands as it arrives. */
       readonly meet?: true;
       /**
-       * Whether the player stops on the way to the hold tile while the fresh healer chases them, so walking away doesn't
-       * make its first food late (user).
+       * Whether the player stops on the way to the hold tile while the fresh healer chases them, so walking away
+       * doesn't make its first food late.
        */
       readonly waitFirst?: true;
       /** Whether a following player chases a fresh healer that walks off the hold after a teammate, since it won't come back. */
@@ -51,7 +51,7 @@ export type CodeStep = (
   readonly minimum?: number;
   /** Whether a chase goes straight for the healer, even through a runner's way, e.g. where bumps do little harm. */
   readonly direct?: true;
-  /** Whether a chase clicks the healer once, not each tick (e.g. user's W7 X 3x run-up). */
+  /** Whether a chase clicks the healer once, not each tick (e.g. W7 X 3x's run-up). */
   readonly oneClick?: true;
   readonly toHold?: true;
   /** Whether `toHold` skips the walk when the time runs out with the step's healer beside the player, who keeps feeding it. */
@@ -73,7 +73,7 @@ export interface CodePlay {
 const COMING = 5;
 // a fresh spawn stands still for its first ticks
 const SETTLE_TICKS = 3;
-// how far the player goes after an owed healer, which comes back to a player once it tags a runner (user)
+// how far the player goes after an owed healer, which comes back to a player once it tags a runner
 const REACH = 4;
 // a healer this close to the trap food is left alone, since the player would block runners on their way to it
 const TRAP_CLEAR = 1;
@@ -190,9 +190,9 @@ function withinReach(h: HealerApi, id: number, reach: number): boolean {
   return healer === undefined || chebyshev(healer.position, h.me.position) <= reach;
 }
 
-// Feeds a food at a time to the owed healers within reach, those that would outlive the code's end first, then the
-// nearest, and waits while the others are away, until every one is fed or time's up. With extra foods, every healer that
-// would outlive the code's end gets the call's food left over from the code.
+// Feeds the owed healers within reach a food at a time, until every one is fed or time's up. Those that would outlive
+// the code's end go first, then the nearest. With extra foods, every healer that would outlive the code's end gets the
+// call's food left over from the code.
 function* catchUp(h: HealerApi, play: CodePlay, step: CodeStep): ScriptSteps {
   const { until, reach = REACH, extra = false, minimum = Infinity } = step;
   const short = (id: number) => (h.game.healer(id)?.foodsEaten ?? 0) < minimum;
@@ -314,8 +314,8 @@ function chasesTeammate(h: HealerApi, { target }: HealerView): boolean {
   return target?.kind === "player" && !sameTile(target.position, h.me.position);
 }
 
-// Whether the healer is ready for its food: settled and standing still near the hold, or with `meet`, a fresh one on or
-// stepping onto a tile north, south, east or west of the player, where the food lands without the player moving
+// Whether the healer is ready for its food. It has to stand still near the hold, or with `meet`, be a fresh one beside
+// the player, where the food lands without the player moving
 function feedsNow(h: HealerApi, healer: HealerView, hold: Hold, coming: boolean): boolean {
   const still = sameTile(healer.nextPosition, healer.position);
   if (hold.meet && healer.foodsEaten === 0 && manhattan(healer.nextPosition, h.me.position) === 1) {
@@ -348,10 +348,10 @@ function* feedFrom(h: HealerApi, play: CodePlay, hold: Hold): ScriptSteps {
   }
 }
 
-// Returns the owed healer to feed from the hold. While the hold's healer waits for its first food, it gets clicked once
-// its next step comes beside the player, so the click doesn't pull them off a pinning tile (user), and others only
-// standing north, south, east or west of the player, since a step away can cost the fresh spawn's poison timer. Once
-// it's fed, older owed healers within reach go first, e.g. a 48s's last foods before the 54s's (user).
+// Returns the owed healer to feed from the hold. While the hold's healer waits for its first food, the player clicks it
+// once its next step comes beside them, so the click doesn't pull them off a pinning tile. Others get clicked only when
+// standing beside the player, since a step away can cost the fresh spawn's poison timer. Once it's fed, older owed
+// healers within reach go first, e.g. a 48s's last foods before the 54s's.
 function nearOwed(h: HealerApi, play: CodePlay, { id: first, reach, alone, alsoFeeds }: Hold): number | undefined {
   const fresh = !h.game.healers.some(({ id, foodsEaten }) => id === first && foodsEaten > 0);
   const beside = (at: Tile) => manhattan(at, h.me.position) <= 1;
@@ -373,8 +373,8 @@ function nearOwed(h: HealerApi, play: CodePlay, { id: first, reach, alone, alsoF
 }
 
 // Whether the older healer, with no more food, outlives the hold's healer pinned by the hold tile once the player walks
-// back and that one's owed foods land a tick apart. Past that, more food on a wandering healer can't bring the end sooner
-// (user). Before the last spawn, the deaths set the spawns instead.
+// back and that one's owed foods land a tick apart. Past that, more food on a wandering healer can't bring the end
+// sooner. Before the last spawn, the deaths set the spawns instead.
 function outlivesHeld(h: HealerApi, play: CodePlay, olderId: number, heldId: number): boolean {
   const older = livingHealer(h, olderId);
   const held = livingHealer(h, heldId);

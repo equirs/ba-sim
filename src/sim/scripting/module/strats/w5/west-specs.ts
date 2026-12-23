@@ -18,14 +18,14 @@ const CALL_CHANGE = 30.6;
 const SPECCED_FROM = 30.0;
 const LAST_SPAWN = 36.0;
 
-// far west and close to the ranger spawn, for venator bounces on the rangers (user)
+// far west and close to the ranger spawn, for venator bounces on the rangers
 const MAIN_HOME = tile(16, 44);
 const SECOND_HOME = tile(16, 45);
-// 1 south of the fighter spawn, out of the healer spawn's sight, to claw spec the 36s fighter as it spawns (user)
+// 1 south of the fighter spawn, out of the healer spawn's sight, to claw spec the 36s fighter as it spawns
 const BY_THE_FIGHTERS = tile(FIGHTER_SPAWN.x, FIGHTER_SPAWN.y - 1);
-// back by the fighter spawn before the 36s healer spawns (user: never in its sight at 36.0), to spec at 36.0 (user)
+// back by the fighter spawn before the 36s healer spawns (never in its sight at 36.0), to spec at 36.0
 const BACK_FOR_THE_LAST_SPAWN = 35.4;
-// where the 2a claw specs the 36s ranger from (user)
+// where the 2a claw specs the 36s ranger from
 const BY_THE_RANGERS = tile(RANGER_SPAWN.x - 1, RANGER_SPAWN.y);
 
 /**
@@ -44,7 +44,7 @@ export function* mainWestSpecs(m: PlayerApi): ScriptSteps {
     ready: clawsBefore(m, [SPECCED_FROM, LAST_SPAWN]),
     lures: new SpecLures([SPECCED_FROM, LAST_SPAWN]),
     home: MAIN_HOME,
-    // back to the spot between bow attacks, so the attackers never pull healers west (user)
+    // back to the spot between bow attacks, so the attackers never pull healers west
     kiteTo: MAIN_HOME,
   } as const;
   // only what's in bow range during the first call, so the main stays west

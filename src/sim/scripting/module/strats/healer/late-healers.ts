@@ -6,7 +6,7 @@ import { healersOutOfView } from "../penance/wave-end";
 import { destroyAllFood, POISON_FOODS } from "./restocking";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 
-// from these in turn the player sees the whole west side, where narnia healers end up (user)
+// from these in turn the player sees the whole west side, where narnia healers end up
 const NARNIA_SEARCH = [tile(28, 29), tile(28, 33)];
 // players see penance this close
 const RENDER_DISTANCE = 15;
@@ -44,11 +44,11 @@ export function lastDeathWithFoods(
 }
 
 /**
- * Feeds a food at a time to the healer that poison kills last, until every healer is dead. With none in view, the player
- * looks where they last saw one that poison hasn't killed, then on the west side. With none of the call's food left, e.g.
- * in a late wave's next call, the player destroys their food and stocks up for a mix, since the call is likely to change
- * again before they catch up with the healers (user). They stay when that trip can't help. A `food` reader, e.g.
- * {@link guessPoison}'s, feeds a guess while the call is unheard.
+ * Feeds a food at a time to the healer that poison kills last, until every healer is dead. With none in view, the
+ * player looks where they last saw one that poison hasn't killed, then on the west side. With none of the call's food
+ * left, e.g. in a late wave's next call, the player destroys their food and stocks up for a mix. The call is likely to
+ * change again before they catch up with the healers. They stay when that trip can't help. A `food` reader, e.g. {@link
+ * guessPoison}'s, feeds a guess while the call is unheard.
  *
  * @example
  * ```ts
@@ -93,8 +93,8 @@ export function* killLateHealers(h: HealerApi, { food }: Pick<FeedOptions, "food
 }
 
 /**
- * Returns whether healers need a trip to the dispenser: not when poison kills the ones left before the player is back, nor
- * with other food held for a call change that comes sooner, e.g. as the main's stall ends (user).
+ * Returns whether healers need a trip to the dispenser. They don't when poison kills them before the player is back, or
+ * when the player holds food for a sooner call change, e.g. as the main's stall ends.
  */
 function worthRestocking(h: HealerApi, call: PoisonFood): boolean {
   const now = h.game.tick;

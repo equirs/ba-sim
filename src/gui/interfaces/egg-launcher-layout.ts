@@ -90,7 +90,7 @@ export const LAUNCHER_MODEL_LAYERS: readonly string[] = LAUNCHER_COLUMNS.flatMap
 
 export const LABEL_SIZE = { width: 78, height: 28 } as const;
 export const COUNT_SIZE = { width: 30, height: 16 } as const;
-// the yellow of the labels and counts, and the labels' color under the pointer (client script 45)
+// the yellow of the labels and counts, and the labels' color under the pointer
 export const TEXT_COLOR = "#b9b900";
 export const HOVERED_TEXT_COLOR = "#ffff00";
 /** The text that shows instead of the columns while the hopper is empty (495.1), centered in its box. */
@@ -100,5 +100,5 @@ export const EMPTY_TEXT = {
   height: 96,
   color: "#000000",
 } as const;
-/** The close button (495.47), whose sprite lights under the pointer (client script 44). */
+/** The close button (495.47), whose sprite lights under the pointer. */
 export const CLOSE_BUTTON = { at: { x: 454, y: 0 }, width: 26, height: 23 } as const;

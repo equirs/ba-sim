@@ -9,7 +9,6 @@ export type CodeStatus = "none" | "pending" | "done" | "missed";
 export interface CodeState {
   /** The current call's index. */
   readonly call: number;
-  /** The tick each call started on. */
   readonly callStarts: readonly number[];
   readonly tick: number;
   /** How many healers have spawned. */
@@ -56,8 +55,8 @@ export function codeState(game: Game, takes = 0): CodeState {
   };
 }
 
-// A first food within 5 ticks of the spawn keeps the spawn's poison timer. A later one starts it over, which costs ticks.
-// The 6s is fed while the healer stocks, so it's late only after 12.0, or after 12.6 with 2 takes or more (user).
+// A first food within 5 ticks of the spawn keeps the spawn's poison timer. A later one starts it over, which costs
+// ticks. The 6s is fed while the healer stocks, so it's late only after 12.0, or after 12.6 with 2 takes or more.
 function poisonedLate(game: Game, id: number, takes: number): boolean {
   const healer = game.healers.living(id);
   if (healer === undefined) {
@@ -100,8 +99,8 @@ export function entryStatus(entry: CodeEntry, slot: Slot, state: CodeState): Cod
 }
 
 // A healer that died needs no more food on the last call or to spam. Before the last call, its death has to come from
-// the code, since it brings out a reserve on time (user), so one that died short misses, unless it died before the call.
-// One not out yet in the current call isn't owed food yet.
+// the code, since it brings out a reserve on time, so one that died short misses, unless it died before the call. One
+// not out yet in the current call isn't owed food yet.
 function foodsStatus({ healer, need }: CodeEntry, slot: Slot, state: CodeState): CodeStatus {
   const diedOn = state.deaths[healer - 1] ?? null;
   const eaten = eatenIn(healer, slot, state).length - slot.earlier;

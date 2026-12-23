@@ -9,9 +9,9 @@ const SPECCED_SPAWNS = [24.0, 30.6];
 const TWENTY_FOUR_SECOND_RANGER = 4;
 const isClawSpecced = ({ kind, id }: CombatNpcView) =>
   (kind === "ranger" && id === TWENTY_FOUR_SECOND_RANGER) || (kind === "fighter" && id === THIRTY_SECOND_FIGHTER);
-// the 6s ranger, which gets a safety spec after a very low first hit (user)
+// the 6s ranger, which gets a safety spec after a very low first hit
 const SIX_SECOND_SPAWN = 6.0;
-// the 24s ranger's spec, which the safety spec leaves no energy for (user)
+// the 24s ranger's spec, which the safety spec leaves no energy for
 const skippedAfter = (safety: SafetySpec, { kind, id }: CombatNpcView) =>
   safety.used && kind === "ranger" && id === TWENTY_FOUR_SECOND_RANGER;
 
@@ -27,19 +27,19 @@ export default teammateScript({
   waves: [2],
   formats: ["DuoAtt"],
   *run(m) {
-    // the 2a calls before taking arrows in earlies (user)
+    // the 2a calls before taking arrows in earlies
     m.keepCalling({ firstCall: "asap" });
     yield* takeArrows(m, RUN_UP_WEST_START);
     yield* m.waitUntil(() => m.me.position.x <= 26);
     yield* m.startWalking(NEAR_RANGER_SPAWN);
-    // the coll can't tell the next call while shooting, so the attackers guess it (user)
+    // the coll can't tell the next call while shooting, so the attackers guess it
     const call = guessedCall(m, yield* hearStyle(m));
     const safety = new SafetySpec(m, (npc) => npc.kind === "ranger" && spawnedAt(npc, SIX_SECOND_SPAWN));
     yield* fightCombatNpcs(m, {
       prefer: "ranger",
       loadout: (npc) => (safety.wants(npc) || isClawSpecced(npc) ? "claws" : "bow"),
       spec: (npc) => safety.wants(npc) || (isClawSpecced(npc) && !skippedAfter(safety, npc)),
-      // the 30s fighter's spec comes before lingering penance (user)
+      // the 30s fighter's spec comes before lingering penance
       specFirst: true,
       call,
       ready: () => clawsBefore(m, safety.used ? SPECCED_SPAWNS.slice(1) : SPECCED_SPAWNS)(),

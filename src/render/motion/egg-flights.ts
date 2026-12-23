@@ -8,7 +8,6 @@ const CYCLES_PER_TICK = 30;
 const START_CYCLES = 51;
 const BASE_CYCLES = 49;
 const CYCLES_PER_TILE = 5;
-// every logged egg (129, 2026-11-19)
 const EGG_ARC: Arc = { startHeight: 128, endHeight: 124, slope: 16, startDistance: 64 };
 
 /** Returns the client cycles a shot's egg starts and ends its flight on. */

@@ -13,8 +13,8 @@ export const THIRTY = 5;
 export const THIRTY_SIX = 6;
 export const BACK_BY = 55.8;
 export const GOAL_END = waveTick(69.0);
-// A 30s or 36s this far off the launcher, as one that follows the player to the dispenser is, rules out 69.0. The player
-// calls 72 for the main's cape, feeds a follower there, and finishes it after the 54s's spam (user's recording).
+// A 30s or 36s this far off the launcher, as one that follows the player to the dispenser is, rules out 69.0. The
+// player calls 72 for the main's cape, feeds a follower there, and finishes it after the 54s's spam.
 const FAR_OFF = 7;
 export const LATE_END = waveTick(72.0);
 const LATE_CALL = "72+";
@@ -33,8 +33,8 @@ export interface XEightWalkBack {
 }
 
 /**
- * Walks back from the restock, for the safe 72.0 end after a late restock or with a 30s or 36s following (user), else
- * for 69.0.
+ * Walks back from the restock, for the safe 72.0 end after a late restock or with a 30s or 36s following, else for
+ * 69.0.
  */
 export function* walkBack(h: HealerApi, restocked: XEightRestocked, backTo: () => Tile): ScriptSteps<XEightWalkBack> {
   const safe = restocked.followers.length > 0 || restocked.arrived >= TOO_LATE - TICK / 2;
@@ -101,7 +101,7 @@ function* walkBackFeeding(h: HealerApi, passed: PassedRps, to: Tile): ScriptStep
 }
 
 // Feeds the wanderers that followed the player some of their foods by the dispenser, then heads back for the 54s. The
-// player sees each rp through, since one left to spray it wanders off unfed (user).
+// player sees each rp through, since one left to spray it wanders off unfed.
 function* feedFollowersNow(h: HealerApi, wandering: readonly number[]): ScriptSteps {
   for (const id of wandering) {
     const healer = livingHealer(h, id);

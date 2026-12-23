@@ -3,7 +3,7 @@ import type { Player } from "../player/player";
 import { sameTile, type Tile } from "../tile";
 
 export const ZONE_SIZE = 8;
-// how long a dropped item shows only to the player who dropped it, as in OSRS (user)
+// how long a dropped item shows only to the player who dropped it, as in OSRS
 const PRIVATE_TICKS = 100;
 
 export interface GroundItem {

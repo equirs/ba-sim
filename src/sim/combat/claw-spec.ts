@@ -2,8 +2,8 @@ import type { Rng } from "../rng";
 import { rollsHit } from "./rolls";
 
 /**
- * Returns the damage of Slice and Dice's four hits, from the OSRS Wiki. Each swing rolls accuracy until one lands, and
- * the swing that lands first sets the split. Four misses still deal 2 damage two times in three.
+ * Returns the damage of Slice and Dice's four hits. Each swing rolls accuracy until one lands, and the swing that lands
+ * first sets the split. Four misses still deal 2 damage two times in three.
  */
 export function clawSpecDamage(rng: Rng, attackRoll: number, defenceRoll: number, maxHit: number): number[] {
   const first = [0, 1, 2, 3].find(() => rollsHit(rng, attackRoll, defenceRoll));

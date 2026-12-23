@@ -5,7 +5,7 @@ import { hearEgg, heardEgg } from "../calls/heard-calls";
 
 const SEARCH_RADIUS = 8;
 
-/** The tile beside a dying fighter where its eggs of each color most often drop, 2 times in 3 (user). */
+/** The tile beside a dying fighter where its eggs of each color most often drop, 2 times in 3. */
 export const FIGHTER_EGG_SIDES: Readonly<Record<string, Tile>> = {
   "red-egg": tile(1, 1),
   "green-egg": tile(0, -1),
@@ -87,9 +87,9 @@ function nextEggClick(
 }
 
 /**
- * Takes eggs of the heard call dropped by dying fighters and rangers into the bag, turning to eggs that drop closer,
- * until the bag holds the number wanted, it's done, or the call changes (the old color would explode). Waits for eggs
- * beside a dying fighter, where they most likely drop. Only heads for tiles the filter allows.
+ * Takes eggs of the heard call dropped by dying fighters and rangers into the bag, turning to eggs that drop closer. It
+ * stops with enough eggs, once done, or when the call changes, since the old color would explode. Waits for eggs beside
+ * a dying fighter, where they most likely drop. Only heads for tiles the filter allows.
  */
 export function* takeEggs(
   c: PlayerApi,
@@ -183,7 +183,7 @@ export const HOPPER_CAP = 5;
 /**
  * Loads the inventory's reds into the hopper, keeping one back for a reload after the scroller's stall. With 6 or more
  * between the inventory and the hopper, the full hopper keeps one back by itself, so they all load at once. Otherwise
- * they go in one at a time (user).
+ * they go in one at a time.
  */
 export function* loadRedsSavingOne(c: PlayerApi, hopper: Tile): ScriptSteps {
   const reds = c.me.count("red-egg");

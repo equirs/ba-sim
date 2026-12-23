@@ -8,9 +8,9 @@ const PLATFORM_ROWS = { top: 16, bottom: 21 };
 // the platform row the player lures from
 const LURE_ROW = 19;
 // the column of (47,23), where the stagger starts. The main capes on (46,20) and brings the healers lured onto it to
-// (46,22), as it has no time to stagger (user).
+// (46,22), as it has no time to stagger.
 const FIRST_COLUMN = 1;
-// the most healers a lure tile should take, so the healer player can tell them apart by their health bars (user)
+// the most healers a lure tile should take, so the healer player can tell them apart by their health bars
 const MOST_ON_A_TILE = 2;
 
 // the lure tile a healer following a player on the tile lands on, by index, or null off the platform
@@ -45,10 +45,10 @@ function comingDown(p: PlayerApi, { target }: HealerView): number | null {
 }
 
 /**
- * Stands on the platform above the first lure tile from (47,23) east that has room for another healer, so the healers
- * following the player land at most 2 to a tile and the healer player can tell them apart (user). With every tile full,
- * it takes the least loaded. It only moves east, since a step west pulls the landed healers off their tiles. Stops once
- * none of the healers with the ids is alive.
+ * Stands on the platform above the first lure tile from (47,23) east that has room for another healer. At most 2
+ * healers then share a tile, so the healer player can tell them apart. With every tile full, it takes the least loaded.
+ * It only moves east, since a step west pulls the landed healers off their tiles. Stops once none of the healers with
+ * the ids is alive.
  */
 export function* staggerLures(p: PlayerApi, ids: readonly number[]): ScriptSteps {
   let column = FIRST_COLUMN;

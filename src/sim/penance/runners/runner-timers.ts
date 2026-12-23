@@ -1,6 +1,6 @@
 export const AI_PERIOD = 5;
 const HUNT_PERIOD = 3;
-// cycle ticks in the defender guide's cycle, which spans two AI runs
+// cycle ticks in a 10-tick cycle, which spans two AI runs
 export const CYCLE_LENGTH = 2 * AI_PERIOD;
 // Npc Int after bad food, which counts down 1 per AI run to the random walk at 1
 const BLUGH_NPC_INT = 4;
@@ -11,7 +11,7 @@ const COUNT_BY_HUNT_TIMER = [1, 3, 2];
 /**
  * The runner's AI timer, Npc Int and hunt timer, from the runner cycle chart (notes/bastrats/runnercycle.png). Npc Int
  * is 0 to hunt, 1 to walk randomly and 2-4 after bad food. The cycle tick, movement count and blugh cooldown read the
- * same state in the defender guide's 10-tick cycle terms, as if the hunt timer won't pause again.
+ * same state in 10-tick cycle terms, as if the hunt timer won't pause again.
  */
 export class RunnerTimers {
   aiTimer = 0;

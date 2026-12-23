@@ -43,12 +43,12 @@ interface GearStats {
 
 const ARROW: GearStats = { slot: "ammo", bonuses: { ranged: 46, rangedStrength: 125 } };
 const MELEE_ALL = (bonus: number) => ({ stab: bonus, slash: bonus, crush: bonus });
-// Dizana's quiver's passive, which its max cape keeps, for arrows shot from the ammo slot (wiki)
+// Dizana's quiver's passive, which its max cape keeps, for arrows shot from the ammo slot
 const DIZANA_ARROW_BONUSES: Partial<Bonuses> = { ranged: 10, rangedStrength: 1 };
 // every skillcape has +9 to each defence and no attack bonuses
 const SKILLCAPE: GearStats = { slot: "cape", defence: { crush: 9, ranged: 9 } };
 
-// from the OSRS Wiki's infoboxes, without prayer bonuses
+// without prayer bonuses
 export const GEAR: Record<GearKind, GearStats> = {
   "3rd-age-bow": { slot: "weapon", twoHanded: true, bonuses: { ranged: 80 } },
   "venator-bow": { slot: "weapon", twoHanded: true, bonuses: { ranged: 90, rangedStrength: 25 } },

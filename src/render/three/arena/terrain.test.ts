@@ -5,7 +5,7 @@ import { Terrain, type TerrainExport } from "./terrain";
 const SIZE = 65;
 const BRIDGE = 2;
 
-// a region whose plane 0 corners sit at the given fine heights, with plane 1 a tile higher and an optional bridge tile
+// a region whose plane 0 corners are at the given fine heights, with plane 1 a tile higher and an optional bridge tile
 function terrain(height: (x: number, y: number) => number, bridge?: { x: number; y: number }): Terrain {
   const plane = (lift: number) =>
     Array.from({ length: SIZE }, (_, x) => Array.from({ length: SIZE }, (_, y) => height(x, y) - lift));

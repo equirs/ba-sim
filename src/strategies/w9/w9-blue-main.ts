@@ -31,31 +31,31 @@ import {
 } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
-// west of the ranger spawn, headed for at once, so first call healers don't relure onto the main (user)
+// west of the ranger spawn, headed for at once, so first call healers don't relure onto the main
 const WEST_HOME = tile(16, 44);
 const FIRST_CALL_END = 30.6;
-// the healer player's call for Nuff's, when the first call's spare food goes on the 30s (user)
+// the healer player's call for Nuff's, when the first call's spare food goes on the 30s
 const NUFF_CALL = "nuff";
 const NUFF_CLICK = 30.0;
 // Nuff's holds the call change until then at the latest
 const TELL_BY = 32.4;
-// the main claw specs the fighters that spawn then, the reserves (user)
+// the main claw specs the fighters that spawn then, the reserves
 const SPECCED_SPAWNS = [42.0, 48.0];
-// the 2nd attacker cleans up a fighter still alive then (recording: the main left at 48.6)
+// the 2nd attacker cleans up a fighter still alive then
 const LATEST_LEAVE = 51.0;
 const TO_CAVE = 41.4;
 const CAVE_SIDE = tile(23, 46);
-// the route to the horn of glory platform, as recorded, with the cooking cape worn from its second leg
+// the route to the horn of glory platform, with the cooking cape worn from its second leg
 const TO_MIDDLE = [tile(28, 37), tile(32, 33)];
 const PLATFORM = tile(46, 20);
 // the latest the main turns back from the platform and still stands on its render tile for the 58.8 cape
 const RENDER_BY = 55.2;
-// the note, tablet and cooking cape emote clicked then hold the call and spawn checks until 75.0 (recording)
+// the note, tablet and cooking cape emote clicked then hold the call and spawn checks until 75.0
 const CAPE_CLICK = 58.8;
-// the soonest the main stands on the platform after the 48s claw spec (user), when it starts wearing the cape for the
-// healer player's called end so far
+// the soonest the main stands on the platform after the 48s claw spec, when it starts wearing the cape for the healer
+// player's called end so far
 const WEAR_FROM = 57.0;
-// the healer player's last recheck of the end shows then, which the achievement cape's stall holds up to 79.2 (user)
+// the healer player's last recheck of the end shows then, which the achievement cape's stall holds up to 79.2
 const LATE_CAPE_FROM = 58.2;
 const LATEST_CAPE = 59.4;
 // the achievement cape's stall ends this long after its click
@@ -66,11 +66,11 @@ const specced = (npc: CombatNpcView) =>
   npc.kind === "fighter" && SPECCED_SPAWNS.some((at) => spawnedFrom(npc, at) && !spawnedFrom(npc, at + 6));
 
 /**
- * Wave 9 blue. Takes arrows and runs up the west side, killing fighters and helping with rangers, and studies Nuff's
- * at 30.0 when the healer player calls for it, so the first call's spare food lands on the 30s. Claw specs the 42s and
- * 48s fighters, then walks to the horn of glory platform with the healers lured onto it, or else renders by the
- * cannon, so the 2nd attacker and collector can both lead rps to the platform (user). Capes there so the stall holds
- * until the healer player's called end, 75.0 unless it calls later.
+ * Wave 9 blue. Takes arrows and runs up the west side, killing fighters and helping with rangers. Studies Nuff's at
+ * 30.0 when the healer player calls for it, so the first call's spare food lands on the 30s. Claw specs the 42s and 48s
+ * fighters, then walks to the horn of glory platform with the healers lured onto it. With none, renders by the cannon,
+ * so the 2nd attacker and collector can both lead rps to the platform. Capes there so the stall holds until the healer
+ * player's called end, 75.0 unless it calls later.
  */
 export default teammateScript({
   id: "w9-blue-main",
@@ -103,7 +103,7 @@ function* fight(m: PlayerApi): ScriptSteps {
     specFirst: true,
     ready: clawsBefore(m, SPECCED_SPAWNS),
     home: WEST_HOME,
-    // a tagged fighter comes to the main, often into the 2nd attacker's venator bounces (user)
+    // a tagged fighter comes to the main, often into the 2nd attacker's venator bounces
     tagFresh: (npc) => npc.kind === "fighter" && !specced(npc),
   };
   yield* takeArrows(m, RUN_UP_WEST_START);
@@ -120,7 +120,7 @@ function* fight(m: PlayerApi): ScriptSteps {
   if (m.toTell !== null) {
     yield* m.send(m.clicks.tell(m.toTell));
   }
-  // After its 48s claw spec, the main leaves all combat to the 2nd attacker (user). A spec on the way shows as its XP drop.
+  // After its 48s claw spec, the main leaves all combat to the 2nd attacker. A spec on the way shows as its XP drop.
   const specDone = () => {
     const last = m.game.combatNpcs.find((npc) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_SPAWNS[1]!));
     const hit = ({ target }: { target: { kind: string; id: number } | null }) =>
@@ -128,13 +128,13 @@ function* fight(m: PlayerApi): ScriptSteps {
     return last !== undefined && (last.dying || m.me.xpDrops.some(hit));
   };
   yield* fightCombatNpcs(m, { ...plan, done: () => m.time >= TO_CAVE });
-  // the reserve fighters spawn in the cave, so the main specs them from beside it (recording)
+  // the reserve fighters spawn in the cave, so the main specs them from beside it
   yield* fightCombatNpcs(m, { ...plan, home: CAVE_SIDE, done: () => specDone() || m.time >= LATEST_LEAVE });
 }
 
 /**
- * Walks to the platform with the cooking cape worn, and turns back to render by the cannon when the 2nd attacker and
- * collector both need to lead rps away and no healer is lured onto the main (user). Returns the tile the main capes on.
+ * Walks to the platform with the cooking cape worn. Turns back to render by the cannon when the 2nd attacker and
+ * collector both lead rps away and no healer is lured onto the main. Returns the tile the main capes on.
  */
 function* platformUnlessBothLead(m: PlayerApi): ScriptSteps<Tile> {
   yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(PLATFORM));
@@ -154,9 +154,9 @@ function calledEnd(m: PlayerApi): number | null {
 }
 
 /**
- * Capes so the stall holds the call and spawn checks until the healer player's called end: the cooking cape with the
- * note and tablet for 75.0, else the achievement cape, whose stall ends 19.8s after its click, up to 79.2 (user). It
- * wears the cape for the latest call a tick ahead of the emote.
+ * Capes so the stall holds the call and spawn checks until the healer player's called end. That's the cooking cape with
+ * the note and tablet for 75.0, else the achievement cape, whose stall ends 19.8s after its click, up to 79.2. It wears
+ * the cape for the latest call a tick ahead of the emote.
  */
 function* cape(m: PlayerApi, stand: Tile): ScriptSteps {
   yield* m.waitUntilTime(WEAR_FROM);
@@ -167,7 +167,7 @@ function* cape(m: PlayerApi, stand: Tile): ScriptSteps {
       continue;
     }
     // a cape on the way lets healers bounce off the main, so it waits to stand there, until the last click that still
-    // holds 60.0 (user)
+    // holds 60.0
     const standing = sameTile(m.me.position, stand);
     if ((m.time >= click - TICK / 2 && standing) || m.time >= LATEST_CAPE - TICK / 2) {
       if (!standing) {
@@ -208,26 +208,26 @@ function healerOnMe(m: PlayerApi, ids?: readonly number[]): boolean {
   );
 }
 
-// a bad blue's 8th healer spawns at 66.0, and the main takes it from here unless rps lured onto it keep it west (user)
+// a bad blue's 8th healer spawns at 66.0, and the main takes it from here unless rps lured onto it keep it west
 const EIGHTH_LURE = tile(43, 30);
-// a tile south-west of the lure tile, where the main capes once the 8th is out (user)
+// a tile south-west of the lure tile, where the main capes once the 8th is out
 const EIGHTH_CAPE = tile(42, 29);
-// where the main holds its rps by the cannon, with the 2nd attacker taking the 8th (recording)
+// where the main holds its rps by the cannon, with the 2nd attacker taking the 8th
 const RP_HOLD = tile(40, 31);
 // the 30s, 36s and 42s
 const RPS = [5, 6, 7];
 
 /**
- * Bad blue (user): walks to the east cannon with the cooking cape worn, and waits there until the 8th healer spawns,
- * since the cape's stall would hold its spawn check. It waits on (43,30) to take the 8th, or on (40,31) with an rp lured
- * onto it. Then it capes with the note and tablet, whose second interface holds the check after the stall.
+ * Bad blue: walks to the east cannon with the cooking cape worn, and waits there until the 8th healer spawns, since the
+ * cape's stall would hold its spawn check. It waits on (43,30) to take the 8th, or on (40,31) with an rp lured onto it.
+ * Then it capes with the note and tablet, whose second interface holds the check after the stall.
  */
 function* capeAfterTheEighth(m: PlayerApi): ScriptSteps {
   const takesTheEighth = !healerOnMe(m, RPS);
   m.note(takesTheEighth ? "main takes the 8th" : "main holds its rps");
   yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(takesTheEighth ? EIGHTH_LURE : RP_HOLD));
-  // the step south-west goes on the 8th's spawn, so it stops north of the cannon on its way to the main (recording 1,
-  // user). The cape holds the checks for an 84.0-87.0 end, so a sooner 8th still waits for it.
+  // the step south-west goes on the 8th's spawn, so it stops north of the cannon on its way to the main. The cape holds
+  // the checks for an 84.0-87.0 end, so a sooner 8th still waits for it.
   yield* m.waitUntil(() => lastHealerOut(m), Infinity);
   if (takesTheEighth) {
     yield* m.send(m.clicks.walk(EIGHTH_CAPE));
@@ -241,8 +241,8 @@ function* capeAfterTheEighth(m: PlayerApi): ScriptSteps {
 const RELOAD_WAIT = 4;
 
 /**
- * Bad blue, a wave not about to end (user): once the collector reloads the cannon after the cooking cape, capes again
- * with the short herblore cape, whose stall dupes the reloaded reds and takes the wave a little past 90.0.
+ * Bad blue, a wave not about to end: once the collector reloads the cannon after the cooking cape, capes again with the
+ * short herblore cape. Its stall dupes the reloaded reds and takes the wave a little past 90.0.
  */
 function* herbloreAfterReload(m: PlayerApi): ScriptSteps {
   if (!m.me.canStall("herblore-cape")) {

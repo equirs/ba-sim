@@ -23,7 +23,7 @@ export interface LeftoverCannon {
 export const EAST_SIDE_CANNON: LeftoverCannon = { launcher: EAST_LAUNCHER, hopper: EAST_HOPPER };
 export const WEST_SIDE_CANNON: LeftoverCannon = { launcher: WEST_LAUNCHER, hopper: WEST_HOPPER };
 
-// one red alone kills no leftover, so fewer eggs aren't worth the trip (user)
+// one red alone kills no leftover, so fewer eggs aren't worth the trip
 const FEWEST_EGGS = 2;
 const RED_DAMAGE = 3;
 // about how long another egg takes to get when it lies apart from the rest
@@ -34,8 +34,8 @@ const RED_TRIP_TICKS = 15;
 const CONVERTED_TRIP_TICKS = 32;
 
 /**
- * Shoots the reds loaded at leftover healers and runners until none are left (user). For any teammate done with its own
- * job at the end of a wave.
+ * Shoots the reds loaded at leftover healers and runners until none are left. For any teammate done with its own job at
+ * the end of a wave.
  */
 export function* shootLeftovers(p: PlayerApi, { launcher }: LeftoverCannon): ScriptSteps {
   const shots = new LeftoverShots(launcher);
@@ -75,8 +75,8 @@ class LeftoverShots {
 }
 
 /**
- * Plays the collector's part of the cleanup: with no reds loaded and penance that would live on, takes at least 2 of the
- * call's eggs off the floor, converts them unless they're red, calls the number and loads them, then shoots (user).
+ * Plays the collector's part of the cleanup. With no reds loaded and penance that would live on, takes at least 2 of
+ * the call's eggs and converts them unless they're red. Then calls the number, loads them and shoots.
  */
 export function* fetchEggsForLeftovers(c: PlayerApi, cannon: LeftoverCannon): ScriptSteps {
   const shots = new LeftoverShots(cannon.launcher);

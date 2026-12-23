@@ -3,13 +3,13 @@ import type { Runner } from "../penance/runners/runner";
 import type { Player } from "../player/player";
 import { inRenderDistance } from "../player/render-distance";
 
-// every runner this far south escaped (7 of 7 in 2,400 waves), and the defender rarely has the cave itself in view
+// every runner this far south escaped, and the defender rarely has the cave itself in view
 const ESCAPE_ROW = 21;
 const ESCAPE_CALL = "raa";
 
 /**
  * Tracks a defender's "raa" calls: one for each runner they see too far south to turn back, so the main doesn't force
- * the wave end, which would hold the runner's respawn back (user).
+ * the wave end, which would hold the runner's respawn back.
  */
 export class EscapeCalls {
   readonly #called = new Set<Runner>();

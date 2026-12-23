@@ -5,8 +5,8 @@ import { damageBy } from "../hits";
 import { tile, type Tile } from "../../tile";
 import { firstHealer, hiddenDefender, tickUntil } from "./healer-test-game";
 
-// the defender's tile at the end of each tick, then the first healer's tile from tick 11, on wave 1 of the 2026-10-29 log
-const LOGGED_PLAYER: Readonly<Record<number, Tile>> = {
+// the defender's tile at the end of each tick, then the first healer's tile from tick 11, on wave 1
+const PLAYER_TILES: Readonly<Record<number, Tile>> = {
   10: tile(42, 27),
   11: tile(42, 29),
   12: tile(43, 31),
@@ -19,7 +19,7 @@ const LOGGED_PLAYER: Readonly<Record<number, Tile>> = {
   19: tile(37, 41),
   20: tile(35, 43),
 };
-const LOGGED_HEALER: readonly Tile[] = [
+const HEALER_TILES: readonly Tile[] = [
   tile(42, 45),
   tile(42, 45),
   tile(43, 44),
@@ -75,16 +75,16 @@ describe("healer targets", () => {
     expect(healer.target).toBeNull();
   });
 
-  it("follows the logged chase", () => {
+  it("follows the player tile by tile", () => {
     const game = hiddenDefender();
     const healer = firstHealer(game);
     const tiles: Tile[] = [];
     for (let tick = 11; tick <= 21; tick++) {
-      game.defender.position = LOGGED_PLAYER[tick - 1]!;
+      game.defender.position = PLAYER_TILES[tick - 1]!;
       game.tick();
       tiles.push(healer.position);
     }
-    expect(tiles).toEqual(LOGGED_HEALER);
+    expect(tiles).toEqual(HEALER_TILES);
   });
 
   it("sprays a player next to it", () => {
@@ -126,7 +126,7 @@ describe("healer targets", () => {
     }
   });
 
-  // tiles from wave 2 of the 2026-10-29 log, where the healer sprays a player who ran next to it
+  // tiles from wave 2, where the healer sprays a player who ran next to it
   it("walks to the destination left from the tick before a first-check spray", () => {
     const game = hiddenDefender();
     const healer = firstHealer(game);

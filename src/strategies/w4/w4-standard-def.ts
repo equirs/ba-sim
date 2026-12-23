@@ -20,26 +20,25 @@ const WAITING_TILE = tile(EAST_TRAP.x - 1, 41);
 // clicking from the waiting tile onto the trap food any later lets a second east runner eat it first
 const TRAP_FOOD_CLICK = 31.2;
 
-// beside the trap food, where a first east or west runner gets bumped instead of crashing (user)
+// beside the trap food, where a first east or west runner gets bumped instead of crashing
 const BESIDE_TRAP_FOOD = tile(NORTH_WEST_OF_TRAP.x - 1, NORTH_WEST_OF_TRAP.y);
-// a few ticks on the delay tile let the healer get more food on the 12s healer (user)
+// a few ticks on the delay tile let the healer get more food on the 12s healer
 const TO_TRAP_FOOD = 15.6;
 const MULTIKILL = 36.0;
 // how near the trap food every runner left must be to die in the multikill
 const MULTIKILL_REACH = 5;
 const MULTIKILL_RETRY = 6.0;
 const TEAM_MAINSTACK_FOOD = 4;
-// The collector waits on the delay tile, so the defender waits south of it, which still blocks (user). Sharing it gains
+// The collector waits on the delay tile, so the defender waits south of it, which still blocks. Sharing it gains
 // nothing, and either player leaving would phase the other and free the 12s healer.
 const SOUTH_OF_DELAY_TILE = tile(DELAY_POST_MAINSTACK.x, DELAY_POST_MAINSTACK.y - 1);
 // The 6s healer stands there while the healer feeds it, so the defender waits a tile west until it has its 2 foods,
-// which keeps players from standing on top of it (user)
+// which keeps players from standing on top of it
 const WEST_OF_WAIT = tile(SOUTH_OF_DELAY_TILE.x - 1, SOUTH_OF_DELAY_TILE.y);
 const SIXES_FOODS = 2;
 
-// The user's permless solo strat, from their recording, which leads every runner of any perm onto the food north of the
-// trap by 42.0. Its clicks are tick-perfect.
-// the collector heads for its block well before this, while an idle one stays at the start
+// Plays the permless solo strat, which leads every runner of any perm onto the food north of the trap by 42.0. Its
+// clicks are tick-perfect. the collector heads for its block well before this, while an idle one stays at the start
 const COLLECTOR_CHECK = 6.0;
 const PERMLESS_TRAP_FOOD = 1;
 const PERMLESS_BAD_FOOD = tile(39, 40);
@@ -64,9 +63,9 @@ const OFF_TRAP_FOOD = tile(EAST_TRAP.x, EAST_TRAP.y + 7);
 /**
  * Standard wave 4, which kills every runner by 42.0 without logs or repairs. Drops trap food north-west of the trap, a
  * bad trail and the Henke mainstack. With the collector blocking west runners, it waits beside the trap food, stands on
- * it once a runner dies, and steps off for a multikill at 36.0. Without one, it plays the solo strat used in leeches:
- * a reaction to the first runner, food for the next two, a spawn block until 26.4, then the trap food until the
- * multikill. "Solo permless" plays the user's newer solo strat instead, the same for every runner perm.
+ * it once a runner dies, and steps off for a multikill at 36.0. Without one, it plays the solo strat used in leeches: a
+ * reaction to the first runner, food for the next two, a spawn block until 26.4, then the trap food until the
+ * multikill. "Solo permless" plays the solo strat instead, the same for every runner perm.
  */
 export default defenderScript({
   id: "w4-standard-def",
@@ -160,7 +159,7 @@ function* solo(d: DefenderApi): ScriptSteps {
 }
 
 // steps off the trap food once every runner left is near enough to die in the multikill, since a bumped first runner
-// delays the last spawn (user). It steps off on a spawn's 6s cadence, which keeps the runners eating together.
+// delays the last spawn. It steps off on a spawn's 6s cadence, which keeps the runners eating together.
 function* multikill(d: DefenderApi): ScriptSteps {
   const near = ({ position }: { position: Tile }) => chebyshev(position, NORTH_WEST_OF_TRAP) <= MULTIKILL_REACH;
   const ready = () => d.game.runnersToSpawn === 0 && d.game.runners.every((r) => r.dying || near(r));
@@ -183,8 +182,8 @@ function firstReaction(d: DefenderApi): Tile | null {
  * south runner gets food further south, and a second if the next runner went south or east.
  */
 function* dropForNextRunners(d: DefenderApi, firstWentSouth: boolean): ScriptSteps {
-  // a first south runner's wait is the usual tile 4 east of Shir's mainstack rather than its drop tile (user), and the
-  // others' is the drop tile, which keeps off the second runner's way to the trap
+  // with a first south runner, the defender waits 4 east of Shir's mainstack. Otherwise they wait on its drop tile,
+  // which is off the second runner's way to the trap
   const [wait, aside] = firstWentSouth ? [DELAY_POST_MAINSTACK, BESIDE_DELAY_TILE] : [NORTH_FOOD, BESIDE_NORTH_FOOD];
   yield* holdTile(d, wait, aside, () => d.game.runner(1)?.dying !== false);
   d.note("first runner ate trap food");

@@ -14,8 +14,8 @@ const FOLLOWER_FOODS = 5;
 const PASSING_UNTIL = 57.0;
 
 /**
- * Feeds the rps a W8 X healer player passes on the way back from the restock, once each. One that follows no player walks
- * on, e.g. a 30s to the west edge, and costs the wave far more later (user). Ones that follow the player only get fed
+ * Feeds the rps a W8 X healer player passes on the way back from the restock, once each. One that follows no player
+ * walks on, e.g. a 30s to the west edge, and costs the wave far more later. Ones that follow the player only get fed
  * when named as followers.
  */
 export class PassedRps {

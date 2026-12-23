@@ -18,7 +18,6 @@ export class SeatSelect {
     window.addEventListener("keydown", (event) => this.onKeyDown(event), { capture: true });
   }
 
-  /** The picked slot, from 1. */
   get slot(): number {
     return Number(this.select.value);
   }

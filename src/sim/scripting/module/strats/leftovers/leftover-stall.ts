@@ -25,9 +25,9 @@ const STALLS: readonly LeftoverStall[] = [
 ];
 
 /**
- * Returns the main's stall for the reds loaded at leftover healers and runners, or null when the reds do as well without
- * one. A stall holds the egg count, so every shooter can fire the same red. It takes the shortest that kills them: a shrink
- * or ranged cape for one, and up to a strength or woodcutting cape for several (user).
+ * Returns the main's stall for the reds loaded at leftover healers and runners, or null when the reds do as well
+ * without one. A stall holds the egg count, so every shooter can fire the same red. It takes the shortest that kills
+ * them: a shrink or ranged cape for one, and up to a strength or woodcutting cape for several.
  */
 export function leftoverStall(p: PlayerApi, launcher: Tile): StallName | null {
   const left = leftoversInRange(p, launcher);

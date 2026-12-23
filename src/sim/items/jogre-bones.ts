@@ -5,9 +5,9 @@ import { notePhasing } from "../player/phasing";
 import type { Player } from "../player/player";
 import { sameTile, type Tile } from "../tile";
 
-// kebbit claws on vambraces set the skilling timer to 3 unless it is running (OSRS Wiki: Tick manipulation)
+// kebbit claws on vambraces set the skilling timer to 3 unless it is running
 const CLAWS_TIMER = 3;
-// footage: a tinderbox use 2 ticks after the claws lights the bones at once; other ticks await BonesLogger
+// a tinderbox use 2 ticks after the claws lights the bones at once; other ticks are unknown
 const LIGHTS_AFTER = 2;
 // firemaking's step-off order: west, east, south, north
 const STEP_ORDER = [
@@ -44,12 +44,12 @@ export function useClawsOnVambraces(game: Game, player: Player): void {
 
 /**
  * Burns jogre bones under the player and steps them off a tile before they move, so they cover 3 tiles while running.
- * The burn drops the interaction they walked to but keeps the path (footage). Without the claws manip, firemaking's
- * normal cooldown applies, which isn't built, so nothing happens.
+ * The burn drops the interaction they walked to but keeps the path. Without the claws manip, firemaking's normal
+ * cooldown applies, which isn't built, so nothing happens.
  */
 export function burnBones(game: Game, player: Player): void {
   const { clawsOn, burn } = player.bones;
-  // BaSim: never on two ticks in a row
+  // never on two ticks in a row
   if (clawsOn === null || game.ticks - clawsOn !== LIGHTS_AFTER || burn?.on === game.ticks - 1) {
     game.message(NOTHING_INTERESTING, player);
     return;
@@ -66,8 +66,8 @@ export function burnBones(game: Game, player: Player): void {
 
 /**
  * Burns the bones up a tick after they were lit. A player who walked back onto the tile they stepped off steps off it
- * again, but not onto the tile of the first step (BaSim). The path the burn kept ends after the next tick's move, unless
- * a click replaced it.
+ * again, but not onto the tile of the first step. The path the burn kept ends after the next tick's move, unless a
+ * click replaced it.
  */
 export function tickBones(game: Game, player: Player): void {
   const { burn } = player.bones;

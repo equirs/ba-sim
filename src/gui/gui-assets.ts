@@ -57,11 +57,10 @@ export const GUI_ITEMS: readonly ItemKind[] = [
 ];
 // the arenas of waves 1-9 and wave 10, whose minimaps the minimap export writes
 const MINIMAP_REGIONS = [arenaRegion(1), arenaRegion(10)];
-// cache font ids
 const FONT_IDS = { plain11: 494, plain12: 495, bold12: 496, quill8: 497, barbarian: 764, fairySmall: 647 } as const;
-// model widgets as <group>-<child>: the egg launcher menu's (495), the destroy confirm's Yes and No (584),
-// the forcing items' interfaces: the scrawled note's paper (222), the stone tablet (748) and the scroll on its item box,
-// and Nuff's certificate's front (123) and back (424)
+// model widgets as <group>-<child>: the egg launcher menu's (495) and the destroy confirm's Yes and No (584). The
+// forcing items' are the scrawled note's paper (222), the stone tablet (748) and the scroll on its item box, and Nuff's
+// certificate's front (123) and back (424)
 export const WIDGET_MODELS = [
   ...LAUNCHER_MODEL_LAYERS.map((layer) => `495-${layer}`),
   "584-2",

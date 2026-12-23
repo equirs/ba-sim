@@ -44,7 +44,7 @@ class CombatFight {
   readonly #tagged = new Map<string, number>();
   readonly #search: LeftoverSearch;
   readonly #chase: TeammateChase;
-  // a spec that doesn't kill leaves the npc to the bow, since the next spec is for a later spawn (user)
+  // a spec that doesn't kill leaves the npc to the bow, since the next spec is for a later spawn
   readonly #specced = new Set<string>();
   // the npc the last attack click went to, which the player keeps walking after until another click
   #attacking: CombatNpcView | undefined;
@@ -149,7 +149,7 @@ class CombatFight {
     }
   }
 
-  // the range of the next attack on the npc by the plan: a claw spec's, else its bow's, since claws only spec (user)
+  // the range of the next attack on the npc by the plan: a claw spec's, else its bow's, since claws only spec
   #rangeFor(plan: FightPlan, npc: CombatNpcView): number {
     const loadout = plan.loadout?.(npc) ?? "bow";
     const clawSpec = isClaws(loadout) && (plan.spec?.(npc) ?? false) && !this.#specced.has(npcKey(npc));

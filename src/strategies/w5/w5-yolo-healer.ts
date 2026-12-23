@@ -29,14 +29,14 @@ const FIRST_SIX_FOOD_BY = 13.2;
 const TO_TWENTY_FOUR = 23.4;
 // the first call's last food, before the call changes at 30.6
 const FIRST_CALL_OVER = 30.0;
-// on the lane east of the cannon, where the defender brings the 36s after a bad yolo (user)
+// on the lane east of the cannon, where the defender brings the 36s after a bad yolo
 const EAST_OF_CANNON = tile(43, 31);
 
 const FIRST_CALL: readonly CodeStep[] = [
   { healer: 1, foods: 1, from: 10.8, until: FIRST_SIX_FOOD_BY },
   { healer: 2, foods: 5, from: 13.2, until: 18.6, toHold: true },
   { healer: 3, foods: 4, from: 18.0, until: 22.2, hold: true, meet: true },
-  // the 6s's rp only counts from 22.2, before or after the 24s spawns (user)
+  // the 6s's rp only counts from 22.2, before or after the 24s spawns
   { healer: 1, foods: 1, from: 21.6, until: TO_TWENTY_FOUR, reach: 6 },
   { owed: true, from: 21.6, until: TO_TWENTY_FOUR, toHold: true },
   { healer: 4, foods: 4, from: 24.0, until: FIRST_CALL_OVER, hold: true, meet: true, follow: true },
@@ -54,8 +54,7 @@ const BAD_SECOND_CALL: readonly CodeStep[] = [
 ];
 
 /**
- * Takes tofu twice before hearing the call, then fills up to 15 of the call and 10 of one other food (user). Returns the
- * call.
+ * Takes tofu twice before hearing the call, then fills up to 15 of the call and 10 of one other food. Returns the call.
  */
 function* stockTwoFoods(h: HealerApi): ScriptSteps<PoisonFood> {
   yield* h.send(h.clicks.takePoison(TOFU));
@@ -68,7 +67,7 @@ function* stockTwoFoods(h: HealerApi): ScriptSteps<PoisonFood> {
   return call;
 }
 
-// runs down the east side toward the dispenser, which saves the time on a bad yolo, until the call changes (user)
+// runs down the east side toward the dispenser, which saves the time on a bad yolo, until the call changes
 function* runForRestock(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
   while (h.heard === null || h.heard === firstCall) {
     yield* h.send(h.clicks.walk(restockStep(h)));
@@ -82,8 +81,8 @@ function* restock(h: HealerApi, call: PoisonFood): ScriptSteps {
   yield* h.stockPoison();
 }
 
-// Types the healers' end when it's later than the yolo's, which the main then forces the check to (user). Healers the
-// reds will kill are left out, since poison alone would call them late.
+// Types the healers' end when it's later than the yolo's, which the main then forces the check to. Healers the reds
+// will kill are left out, since poison alone would call them late.
 function callLateEnd(h: HealerApi, play: CodePlay): void {
   const outlasted = h.game.healers.every((healer) => healer.dying || redsWillKill(h, healer));
   const end = lastHealerDeath(h, play, []);
@@ -107,7 +106,7 @@ export default healerScript({
     {
       text: "W5 5x (36)\n2(22.2) 5 4 4\n0 0 0 1 9",
       end: GOOD_YOLO_END,
-      // 5 takes from the dispenser make the 6s's first food late (user)
+      // 5 takes from the dispenser make the 6s's first food late
       latePoison: [1],
       swaps: [
         { text: "W5 5x (36)\n2(22.2) 5 4 4\n1x left click restock\n0 0 0 0 spam", chat: ["bad"], end: BAD_YOLO_END },

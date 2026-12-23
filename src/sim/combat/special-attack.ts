@@ -11,10 +11,7 @@ export class SpecialAttack {
   /** The tick the energy last dropped from full, which the regen timer counts from. */
   private drainedOn: number | null = null;
 
-  /**
-   * Regains energy every 50 ticks after it dropped from full. Later specs don't restart the timer, which logs show in
-   * every wave with two specs.
-   */
+  /** Regains energy every 50 ticks after it dropped from full. Later specs don't restart the timer. */
   regenerate(tick: number): void {
     if (this.energy >= FULL) {
       this.drainedOn = null;

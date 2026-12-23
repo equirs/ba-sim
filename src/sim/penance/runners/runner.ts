@@ -29,7 +29,7 @@ export class Runner {
   readonly hits: Hit[] = [];
   spawnedOn = 0;
   diedOn: number | null = null;
-  /** The tick its death animation starts, which logs put 2 ticks before it despawns. */
+  /** The tick its death animation starts, 2 ticks before it despawns. */
   animatesOn: number | null = null;
   diedThisTick = false;
   /** Ticks until the runner leaves the arena, once it has died or reached the cave. */
@@ -82,7 +82,7 @@ export class Runner {
     this.dying ||= this.hitpoints === 0;
   }
 
-  /** Heals to full, as a healer's spray does (user). A dying runner stays dying. */
+  /** Heals to full, as a healer's spray does. A dying runner stays dying. */
   heal(): void {
     if (!this.dying) {
       this.hitpoints = this.maxHitpoints;
@@ -133,7 +133,7 @@ export class Runner {
 
 /**
  * Returns the cycle ticks a blue egg sets the runner back: 1 while dying, then 1 or 2 on the first or second tick of
- * its death animation (comprehensive defender guide, BaSim).
+ * its death animation.
  */
 function blueCycleShift({ diedOn, dying, despawnIn }: Runner): number {
   if (diedOn === null) {

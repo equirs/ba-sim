@@ -1,6 +1,6 @@
 import type { MenuOption } from "../../ui/menus/menu-options";
 
-// the compass's options as client script 7045 sets them, and the yaw each faces (script 1050), clockwise from north
+// the compass's options and the yaw each faces, clockwise from north
 const LOOKS: readonly (readonly [string, number])[] = [
   ["Look North", 0],
   ["Look East", Math.PI / 2],

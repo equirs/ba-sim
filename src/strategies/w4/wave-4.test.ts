@@ -85,7 +85,7 @@ describe("standard wave 4", () => {
     expect(result.waveEndTick).toBe(waveTick(48.0));
   });
 
-  // the user's recording of the permless solo strat with an idle collector
+  // the permless solo strat with an idle collector
   it("ends at 42.0 on s s s w with an idle collector and the solo permless toggle", () => {
     const params = { collector: { idle: true }, defender: { soloPermless: true } };
     const solo = { ...presetWave(preset("Standard", 4), { params }), depth: 1, attackersPotted: true };

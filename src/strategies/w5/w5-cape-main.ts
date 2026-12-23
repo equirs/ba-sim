@@ -13,25 +13,25 @@ import {
 } from "ba-sim/strats";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
-// beside the ranger spawn, which keeps the main from reluring healers (user)
+// beside the ranger spawn, which keeps the main from reluring healers
 const BY_THE_RANGERS = tile(18, 44);
-// the main claw specs the 24s ranger, and the 2a kills the 24s fighter (user)
+// the main claw specs the 24s ranger, and the 2a kills the 24s fighter
 const TWENTY_FOUR = 24.0;
-// the herblore cape goes on by then at the latest (user)
+// the herblore cape goes on by then at the latest
 const CAPE_ON = 27.0;
 // stops a walk or kite first, since a cape started while moving stalls a tick longer
 const STAND_STILL = 29.4;
 // the stall starts on the call change tick, so the first call holds until 39.0
 const CAPE_CLICK = 30.0;
 const CAPE_END = 39.0;
-// moves the 45.0 check to 46.2 (user)
+// moves the 45.0 check to 46.2
 const NUFFS_CLICK = 44.4;
 const NUFFS_CHECK = 46.2;
 const USUAL_END = 45.0;
 const LAST_RUNNER = 5;
 
 const twentyFour = (npc: CombatNpcView) => spawnedFrom(npc, TWENTY_FOUR) && !spawnedFrom(npc, CAPE_CLICK);
-// the 6s and 12s fighters see the defender's mid start by the west logs, so the main tags them first (user)
+// the 6s and 12s fighters see the defender's mid start by the west logs, so the main tags them first
 const SIX = 6.0;
 const EIGHTEEN = 18.0;
 const earlyFighter = (npc: CombatNpcView) =>

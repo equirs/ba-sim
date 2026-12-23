@@ -11,7 +11,7 @@ interface PenanceStats {
   readonly maxHit: readonly number[];
 }
 
-// from the OSRS Wiki for waves 1-9, with wave 10 reusing wave 7's. Logged hits never beat these max hits
+// Wave 10 reuses wave 7's.
 const STATS: Readonly<Record<CombatKind, PenanceStats>> = {
   fighter: { level: [26, 28, 33, 36, 41, 50, 56, 60, 71, 56], maxHit: [4, 3, 4, 5, 5, 6, 6, 7, 8, 6] },
   ranger: { level: [23, 24, 34, 40, 45, 52, 62, 70, 78, 62], maxHit: [3, 4, 4, 5, 6, 6, 7, 8, 9, 7] },
@@ -19,7 +19,7 @@ const STATS: Readonly<Record<CombatKind, PenanceStats>> = {
 
 /**
  * Rolls a fighter's or ranger's attack on a player against their defence, with no attack bonuses. A fighter's hit shows
- * on the tick it swings, and a ranger's arrow takes the bow's delay (logs).
+ * on the tick it swings, and a ranger's arrow takes the bow's delay.
  */
 export function attackPlayer(game: Game, npc: CombatNpc, player: Player): void {
   const { level, maxHit } = STATS[npc.kind];

@@ -15,7 +15,6 @@ export class Trap {
     return this.charges < MAX_TRAP_CHARGES;
   }
 
-  /** Removes a charge. */
   spendCharge(tick: number): void {
     if (this.charges === MAX_TRAP_CHARGES) {
       this.leftFullOn = tick;

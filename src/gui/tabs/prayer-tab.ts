@@ -9,8 +9,8 @@ import { PRAYER_INFO } from "./prayer-list";
 import type { Rect } from "./side-panel-layout";
 import { FILTER_BUTTON_SPRITES, PRAYER_SPRITES } from "../sprites";
 
-// the prayer tab (interface 541) as client scripts 547 and 3154 lay it out, in pixels from the tab's content: buttons
-// in 5 columns (541.3, 182 wide) spaced so the outer ones touch its edges, and a row along the bottom (541.5)
+// the prayer tab (interface 541), in pixels from the tab's content: buttons in 5 columns (541.3, 182 wide) spaced so
+// the outer ones touch its edges, and a row along the bottom (541.5)
 const GRID = { x: 4, y: 9, width: 182, columns: 5 };
 const BUTTON_SIZE = 34;
 const PITCH = Math.floor((GRID.width - GRID.columns * BUTTON_SIZE) / (GRID.columns - 1)) + BUTTON_SIZE;
@@ -24,9 +24,9 @@ const BUTTON_TEXT = "Filters";
 const BUTTON_PADDING = 14;
 const ORANGE = "#ff981f";
 const HOVERED_TEXT = "#ffffff";
-// client script 2701: a yellow box under the button, as wide as the grid allows, holding wrapped plain 12 text
+// a yellow box under the button, as wide as the grid allows, holding wrapped plain 12 text
 const TOOLTIP = { gap: 5, maxTextWidth: GRID.width - 4, fill: "#ffffa0", edge: "#000000", text: "#000000" };
-// client script 837: a tooltip shows after 25 client cycles over a button, and at once on the next one within 10 more
+// a tooltip shows after 25 client cycles over a button, and at once on the next one within 10 more
 const CYCLE_MS = 20;
 const TOOLTIP_DELAY_MS = 25 * CYCLE_MS;
 const TOOLTIP_LINGER_MS = 10 * CYCLE_MS;
@@ -129,7 +129,7 @@ export class PrayerTab {
     });
   }
 
-  // the points readout and the Filters button share the row's width in 3 equal gaps (client script 3154)
+  // the points readout and the Filters button share the row's width in 3 equal gaps
   private rowGap(): number {
     const points = POINTS.iconWidth + this.fonts.plain12.width(POINTS.text);
     return Math.floor((TAB_SIZE.width - this.buttonWidth() - points) / 3);
@@ -150,7 +150,7 @@ export class PrayerTab {
   }
 }
 
-/** Shows a prayer's tooltip once the pointer stays on its button long enough (client script 837). */
+/** Shows a prayer's tooltip once the pointer stays on its button long enough. */
 export class TooltipTimer {
   // varc 1: the time the pointer must stay past before the tooltip shows
   private due = 0;

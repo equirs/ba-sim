@@ -11,8 +11,8 @@ export const TYPED_TIME = /^\d+(\.\d)?$/;
 /**
  * What a player knows of the scroller's stall. The scroller knows its own, and so does a player who saw it start, since
  * each stall's length is known, or one the team expects. Others learn its end only from the scroller's call of it in
- * friends chat. The call timer
- * keeps its 30 second rhythm through stalls, while the call itself waits for the stall to end (user).
+ * friends chat. The call timer keeps its 30 second rhythm through stalls, while the call itself waits for the stall to
+ * end.
  */
 export class StallKnowledge {
   readonly #game: Game;
@@ -72,8 +72,8 @@ export class StallKnowledge {
 }
 
 /**
- * Returns the end time to type with the scroller's stall click, for a stall that will hold a call change, which the team
- * needs to know exactly (user). The stall starts on the tick the click applies, a tick after the script sends it.
+ * Returns the end time to type with the scroller's stall click, for a stall that will hold a call change, which the
+ * team needs to know exactly. The stall starts on the tick the click applies, a tick after the script sends it.
  */
 export function stallEndCall(game: Game, scroller: Player, name: StallName): string | null {
   const end = predictedStallEnd(game, scroller, name);

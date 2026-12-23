@@ -1,7 +1,7 @@
 import type { PlayerApi, ScriptSteps } from "../../core/api";
 import { heardChat } from "../calls/chat-calls";
 
-// what a player calls once a healer heals a runner, so the main forces the end check onto its late death (user)
+// what a player calls once a healer heals a runner, so the main forces the end check onto its late death
 const FORCE = "force";
 /** The note of a "force" call for a healed runner. */
 export const FORCE_NOTE = "called force for a healed runner";

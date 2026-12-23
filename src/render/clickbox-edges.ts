@@ -15,7 +15,7 @@ export interface Segment {
 
 // how far apart a hull edge is tested for the area beside it, in pixels
 const HULL_STEP = 0.5;
-// how far inside the hull those tests sit
+// how far inside the hull those tests are
 const INSIDE = 0.25;
 
 /**

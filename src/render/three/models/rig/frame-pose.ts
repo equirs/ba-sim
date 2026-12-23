@@ -24,9 +24,8 @@ interface Transform {
 }
 
 /**
- * Returns the vertices posed by the frame, as the client poses a merged model (RuneLite's ModelDefinition.animate): an
- * origin transform sets the pivot to the middle of its labels' vertices across the whole model, and the transforms after
- * it turn and scale about that pivot. Integer math, as the client's.
+ * Returns the vertices posed by the frame, as the client poses a merged model. An origin transform sets the pivot to
+ * the middle of its labels' vertices, and later transforms turn and scale about it. Integer math, as the client's.
  */
 export function posedVertices(target: PoseTarget, frame: Frame, framemap: Framemap): Int32Array {
   const v = Int32Array.from(target.rest);

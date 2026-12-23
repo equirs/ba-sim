@@ -114,11 +114,11 @@ export class WaveSchedule {
   }
 
   /**
-   * Breaks the open interface and the next one queued, as a strong event does (e.g. a shot, hopper load, splat or penance
-   * death). All of a tick's events break them once, and a locator orb's close is that break, so a note, tablet and orb
-   * always leave one up (user, RuneLite logs). While the scroller is frozen it breaks the front of the queue instead, any
-   * interface but a guaranteed one: once the note's and tablet's seconds were both queued in the stall, one of them always
-   * stays (user, 2026-11-27 and 2026-12-09). The freeze lasts through the tick after the stall, until the queue opens one.
+   * Breaks the open interface and the next one queued, as a strong event does (e.g. a shot, hopper load, splat or
+   * penance death). All of a tick's events break them once, and a locator orb's close is that break, so a note, tablet
+   * and orb always leave one up. While the scroller is frozen it breaks the front of the queue instead, unless it's a
+   * guaranteed one. Once the note's and tablet's seconds were both queued in the stall, one of them always stays. The
+   * freeze lasts through the tick after the stall, until the queue opens one.
    */
   breakInterface(tick: number): void {
     if (!this.frozen(tick)) {
@@ -133,8 +133,8 @@ export class WaveSchedule {
   }
 
   /**
-   * Clears every interface, as a ranged hit does (user), even a guaranteed one. While the scroller is frozen, prayers
-   * clicked after the shot was fired stay queued (RuneLite logs, 2026-12-23).
+   * Clears every interface, as a ranged hit does, even a guaranteed one. While the scroller is frozen, prayers clicked
+   * after the shot was fired stay queued.
    */
   clearInterfaces(tick: number, firedOn: number): void {
     if (this.frozen(tick)) {
@@ -150,8 +150,8 @@ export class WaveSchedule {
 
   /**
    * Returns what happens on the tick, which follows the last one advanced. A call change clears the scroller's open and
-   * queued interfaces, but not the queue of a frozen scroller (user, 2026-11-27: a prayer clicked during a shrink over
-   * the call change shows once it ends). Then the scroller's queue opens the next interface unless a stall holds it.
+   * queued interfaces, but not the queue of a frozen scroller (a prayer clicked during a shrink over the call change
+   * shows once it ends). Then the scroller's queue opens the next interface unless a stall holds it.
    */
   advance(tick: number): ScheduledEvents {
     if (isUsualCallChange(tick)) {

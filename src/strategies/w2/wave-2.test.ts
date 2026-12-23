@@ -22,7 +22,7 @@ describe("earlies wave 2", () => {
       for (let seed = 1; seed <= 4; seed++) {
         for (const result of sweep({ ...options, seed, healerControl, forcedCalls: { collector: [egg] } })) {
           expect(result.failures).toEqual([]);
-          // a healer's spray can heal the green's runner before 30.0, and the main forces its later death (user)
+          // a healer's spray can heal the green's runner before 30.0, and the main forces its later death
           const forced = result.notes.some(({ label }) => label === FORCE_NOTE);
           const end = result.waveEndTick ?? Infinity;
           expect(end).toBeGreaterThanOrEqual(waveTick(36.0));
@@ -73,7 +73,7 @@ describe("eggless wave 2", () => {
     expect(egglessSpecs(seed)).toEqual(["2a fighter 5", "2a ranger 4", "main fighter 3", "main fighter 4"]);
   });
 
-  // a first hit of 5 is a missed roll, so the attacker claw specs the 6s spawn and skips their next spec (user)
+  // a first hit of 5 is a missed roll, so the attacker claw specs the 6s spawn and skips their next spec
   it.each([
     [2, ["2a fighter 5", "2a ranger 4", "main fighter 1", "main fighter 4"]],
     [18, ["2a fighter 5", "2a ranger 1", "main fighter 3", "main fighter 4"]],
@@ -82,7 +82,7 @@ describe("eggless wave 2", () => {
   });
 
   // the attackers kill the 6s fighter in time for the 18s one to spawn. On seed 69 the main leaves the 6s ranger to the
-  // 2a for it (user)
+  // 2a for it
   it.each([1797723919219, 69])("ends at 40.2 on seed %i", (seed) => {
     const result = play(
       { ...presetWave(preset("Eggless", 2)), depth: 1, maxTicks: 100, attackersPotted: true, seed },

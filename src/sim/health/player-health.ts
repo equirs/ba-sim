@@ -1,11 +1,11 @@
 import type { Hit, HitStyle } from "../penance/hits";
 import { PlayerPoison } from "./poison";
 
-/** Every player's hitpoints level, which each wave starts full at (logs). */
+/** Every player's hitpoints level, which each wave starts full at. */
 export const PLAYER_HITPOINTS = 99;
-// natural regen heals 1 every 100 ticks, on a timer each player brings into the wave (logs)
+// natural regen heals 1 every 100 ticks, on a timer each player brings into the wave
 export const REGEN_INTERVAL = 100;
-// how long a combat hit keeps the player in combat, as OSRS's combat timer (user)
+// how long a combat hit keeps the player in combat, as OSRS's combat timer
 const COMBAT_TICKS = 8;
 
 /** A hit on its way to a player, which shows on the tick it lands. */
@@ -17,7 +17,7 @@ export interface PendingPlayerHit {
   readonly fromOrb?: true;
   /** The tick a ranged attack was fired. Its hit clears all the scroller's interfaces. */
   readonly rangedFiredOn?: number;
-  /** A penance attack's or wrong-style recoil's hit, which puts the player in combat (logs, user). Poison doesn't. */
+  /** A penance attack's or wrong-style recoil's hit, which puts the player in combat. Poison doesn't. */
   readonly combat?: true;
 }
 
@@ -50,7 +50,7 @@ export class PlayerHealth {
     return this.combatHitOn !== null && tick < this.combatHitOn + COMBAT_TICKS;
   }
 
-  /** Takes the player out of combat, as any penance death does in BA (user). */
+  /** Takes the player out of combat, as any penance death does in BA. */
   leaveCombat(): void {
     this.combatHitOn = null;
   }

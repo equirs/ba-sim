@@ -11,8 +11,8 @@ const CANNON_RANGE = 15;
 // a healer player this close is about to feed the healer, about this many foods
 const FEEDING_REACH = 2;
 const FOODS_COMING = 3;
-// Loading or firing an egg breaks the interface that holds the main's spawn check, and the next check is 10 ticks later.
-// With an egg's flight, eggs only help against penance that lives longer (measured).
+// Loading or firing an egg breaks the interface that holds the main's spawn check, and the next check is 10 ticks
+// later. With an egg's flight, eggs only help against penance that lives longer.
 export const WORTH_EGGS_TICKS = 16;
 
 /** Returns whether any healer or runner is still to kill, which eggs help with. Fighters and rangers are the attackers'. */

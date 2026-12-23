@@ -1,4 +1,4 @@
-/** The emotes tab's emotes in its order, with their names (enum 1000) and unlocked icons (enum 1001). */
+/** The emotes tab's emotes in its order, with their names and unlocked icons. */
 export const EMOTES = [
   { name: "Yes", sprite: 700 },
   { name: "No", sprite: 701 },

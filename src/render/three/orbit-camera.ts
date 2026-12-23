@@ -7,10 +7,10 @@ const MIDDLE_BUTTON = 1;
 // the middle button's bit in a pointer event's `buttons`
 const MIDDLE_BUTTON_HELD = 4;
 
-// the client's camera, measured from frame logs, in fine units (128 to a tile) and angles of 16384 to a turn
+// the client's camera, in fine units (128 to a tile) and angles of 16384 to a turn
 const FINE = 128;
 const TURN = 16384;
-// the client's pitch limits in radians, and the wider ones of RuneLite's pitch relaxer (client `nd`)
+// the client's pitch limits in radians, and the wider ones of RuneLite's pitch relaxer
 const PITCH_LIMITS = { min: Math.PI / 8, max: 1.1750293 };
 const EXPANDED_PITCH_LIMITS = { min: 3.834952e-4, max: 1.59534 };
 // the zoom script's values (procs 42 and 626): the default and the limits, and RuneLite's expanded inner limit
@@ -20,7 +20,7 @@ const INNER_ZOOM_LIMIT = 896;
 const EXPANDED_INNER_ZOOM_LIMIT = 1400;
 // the client raises the focus by this on top of the zoom script's follow height (proc 42)
 const FOCUS_LIFT = 8;
-// a viewport this tall shows the zoom's focal length in pixels (client `bk.cm`)
+// a viewport this tall shows the zoom's focal length in pixels
 const ZOOM_VIEWPORT_HEIGHT = 334;
 // the client clamps RuneLite's camera speed to this range
 const CAMERA_SPEEDS = { min: 0.2, max: 5 };
@@ -30,8 +30,8 @@ const DRAG_PITCH_SPEED = angle(13);
 // the focus closes this part of its gap to the player every 20ms client cycle
 const FOLLOW_PER_CYCLE = 1 / 16;
 const CYCLE_SECONDS = 0.02;
-// top speeds in radians a second while an arrow key is held, from frame logs. A key's speed eases toward its top
-// speed, or toward 0 once released, closing about half the gap each client cycle.
+// top speeds in radians a second while an arrow key is held. A key's speed eases toward its top speed, or toward 0 once
+// released, closing about half the gap each client cycle.
 const KEY_YAW_SPEED = angle(92) / CYCLE_SECONDS;
 const KEY_PITCH_SPEED = angle(44) / CYCLE_SECONDS;
 const KEY_EASE_SECONDS = CYCLE_SECONDS;
@@ -53,7 +53,7 @@ export class OrbitCamera {
 
   constructor(private readonly options: CameraOptions = DEFAULT_CAMERA_OPTIONS) {}
 
-  /** Returns how high the focus sits above the ground under the player, in tiles. */
+  /** Returns how high the focus is above the ground under the player, in tiles. */
   get focusHeight(): number {
     return (FOCUS_LIFT + 25 + Math.floor((25 * this.zoomLevel) / 256)) / FINE;
   }
@@ -109,7 +109,7 @@ export class OrbitCamera {
     return (2 * Math.atan(ZOOM_VIEWPORT_HEIGHT / 2 / this.focalLength) * 180) / Math.PI;
   }
 
-  // in pixels of a viewport ZOOM_VIEWPORT_HEIGHT tall (client `kw.bm`)
+  // in pixels of a viewport ZOOM_VIEWPORT_HEIGHT tall
   private get focalLength(): number {
     return Math.floor(2 ** (7 + this.zoomLevel / 256));
   }
@@ -119,7 +119,7 @@ export class OrbitCamera {
     return new Euler(-this.pitch, -this.yaw, 0, "YXZ");
   }
 
-  /** Returns where the camera sits to look at the target. */
+  /** Returns where the camera is to look at the target. */
   positionFor(target: Vector3): Vector3 {
     const across = this.distance * Math.cos(this.pitch);
     const offset = new Vector3(

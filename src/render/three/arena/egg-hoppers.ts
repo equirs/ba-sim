@@ -54,8 +54,8 @@ export class EggHoppers {
 }
 
 /**
- * Returns varbit 3268's value for the eggs loaded: 0 for none, 2 for every color at its limit, else 1. Logs don't
- * show the varbit, so the limits for partly full and full are a guess.
+ * Returns varbit 3268's value for the eggs loaded: 0 for none, 2 for every color at its limit, else 1. The limits for
+ * partly full and full are a guess.
  */
 export function hopperState(cannon: Cannon): 0 | 1 | 2 {
   const counts = (["red", "green", "blue"] as const).map((color) => cannon.count(color));

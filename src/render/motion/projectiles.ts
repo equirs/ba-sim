@@ -8,8 +8,8 @@ const CYCLES_PER_TICK = 30;
 export type ProjectileGraphic = Arrow | "venator" | "venator-bounce" | "msb-spec" | "dart" | "ranger-arrow";
 
 /**
- * The server's settings for a projectile's arc: heights above the ground at the source and the target in fine units
- * (128 a tile), the starting slope in 256ths of a turn, and how far from the source it starts in fine units.
+ * The server's settings for a projectile's arc. Heights and distances are in fine units (128 a tile), and the slope is
+ * in 256ths of a turn.
  */
 export interface Arc {
   readonly startHeight: number;
@@ -31,17 +31,17 @@ export interface Projectile {
   readonly arc: Arc;
 }
 
-// 2026-11-19 logs: every arrow, BA's and the penance rangers', has one arc and flies 5 + 5 * distance cycles from 41
-// cycles after the attack tick starts
+// every arrow, BA's and the penance rangers', has one arc and flies 5 + 5 * distance cycles from 41 cycles after the
+// attack tick starts
 const ARROW_ARC: Arc = { startHeight: 163, endHeight: 146, slope: 15, startDistance: 11 };
 const ARROW: Path = { start: 41, cycles: { base: 5, perTile: 5 }, arc: ARROW_ARC };
-// the dark bow's arrows leave together on flatter and steeper arcs, the second flying 14 + 10 * distance (logs: 3 shots)
+// the dark bow's arrows leave together on flatter and steeper arcs, the second flying 14 + 10 * distance
 const DARK_BOW: readonly Path[] = [
   { ...ARROW, arc: { ...ARROW_ARC, slope: 5 } },
   { ...ARROW, cycles: { base: 14, perTile: 10 }, arc: { ...ARROW_ARC, slope: 25 } },
 ];
-// the venator's arrow starts 31 cycles in and flies 15 + 2 * distance (logs: 110 shots), and each bounce starts as the
-// one before ends and flies 15 on a flat arc (logs: 40 bounces)
+// the venator's arrow starts 31 cycles in and flies 15 + 2 * distance, and each bounce starts as the one before ends
+// and flies 15 on a flat arc
 const VENATOR: Path = {
   start: 31,
   cycles: { base: 15, perTile: 2 },
@@ -49,13 +49,13 @@ const VENATOR: Path = {
 };
 const BOUNCE_ARC: Arc = { startHeight: 127, endHeight: 127, slope: 127, startDistance: 0 };
 const BOUNCE_CYCLES = 15;
-// the msb spec's arrows start 20 and 50 cycles in and fly 13 and 3 at 1 tile (2 logged shots), so how they scale
-// with distance is a stand-in that keeps the second landing 20 cycles after the first
+// the msb spec's arrows start 20 and 50 cycles in and fly 13 and 3 at 1 tile. How they scale with distance is a
+// stand-in, which keeps the second landing 20 cycles after the first
 const MSB_SPEC: readonly Path[] = [
   { start: 20, cycles: { base: 8, perTile: 5 }, arc: ARROW_ARC },
   { start: 50, cycles: { base: -2, perTile: 5 }, arc: ARROW_ARC },
 ];
-// the blowpipe's dart starts 32 cycles in and flies 5 * distance (outside BA, 2026-11-15); its arc is a stand-in
+// the blowpipe's dart starts 32 cycles in and flies 5 * distance; its arc is a stand-in
 const DART: Path = { start: 32, cycles: { base: 0, perTile: 5 }, arc: ARROW_ARC };
 
 /** When a projectile leaves, in client cycles after its attack tick starts, how long it flies, and its arc. */
@@ -67,7 +67,7 @@ interface Path {
 
 const cache = new WeakMap<Shot, readonly Projectile[]>();
 
-/** Returns the projectiles the client draws for the shot, with their logged timings and arcs. */
+/** Returns the projectiles the client draws for the shot, with their timings and arcs. */
 export function projectilesOf(shot: Shot): readonly Projectile[] {
   let flights = cache.get(shot);
   if (flights === undefined) {

@@ -35,7 +35,7 @@ interface CommandRule<C extends Command> {
   readonly appliesWithStall?: true;
   /**
    * Drops the interaction the player is walking to but keeps the path, e.g. a horn call on the way to the dispenser
-   * leaves the take unclicked (user). An attack stops too.
+   * leaves the take unclicked. An attack stops too.
    */
   readonly dropsInteraction?: true;
   /** The click's effect, besides any stall it starts. */

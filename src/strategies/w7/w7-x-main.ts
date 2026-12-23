@@ -43,7 +43,7 @@ const FIGHT: WestFight = {
   kind: "fighter",
   home: tile(16, 44),
   specs: SPECCED_SPAWNS,
-  // the last fighter, hit from x=26 (user)
+  // the last fighter, hit from x=26
   lastSpawn: 42.0,
   darkBowTile: tile(26, 38),
   leaveForDarkBow: 37.2,
@@ -55,33 +55,32 @@ const FIGHT: WestFight = {
 const DARK_BOW_RANGE = 10;
 // a fresh healer picks its target within this many ticks of the spawn
 const SPAWN_TARGET_TICKS = 2;
-// beside the healer player's spot, reached from the south-west so the main doesn't phase them (user)
+// beside the healer player's spot, reached from the south-west so the main doesn't phase them
 const BY_THE_HEALER = tile(46, 41);
-// the last click that still holds the 60.6 call change (user)
+// the last click that still holds the 60.6 call change
 const LATEST_CAPE = 60.0;
-// a 54s lured onto the healer player usually means the wave runs 3.0 past on time (user)
+// a 54s lured onto the healer player usually means the wave runs 3.0 past on time
 const LURED_FIFTY_FOUR_LATE = 3.0;
 const FIFTY_FOUR = 54.0;
-// with no 42 spawn, a 48s that doesn't lure onto the defender gets no reds, so the main capes cooking on 60.0 (user)
+// with no 42 spawn, a 48s that doesn't lure onto the defender gets no reds, so the main capes cooking on 60.0
 const UNLURED_FORTY_EIGHT_LATE = 9.6;
 const FIFTH = 5;
-// 2 of the 3x code's 3 foods on the 42s did better than 3 as the cue to wait for the 54s (200 seeds, mean 70.46 vs 70.75)
+// 2 of the 3x code's 3 foods on the 42s did better than 3 as the cue to wait for the 54s
 const FED_FORTY_TWO = 2;
-// the healer player's 42s steps end on 47.4, and its foods by 50.4 were its foods at 53.4 on all but 1 of 200 seeds
+// the healer player's 42s steps end on 47.4, and it has almost always finished feeding by 50.4
 const FORTY_TWO_FOODS_KNOWN = 50.4;
-// a 48s or 54s that targets the healer player in its first ticks and walks on most of the ticks after (user)
+// a 48s or 54s that targets the healer player in its first ticks and walks on most of the ticks after
 const SPRAY_TICKS = 3;
 const ROAM_TICKS = 8;
 const ROAM_MOVES = 4;
 const BOUNCED_WEST_X = 42;
-// 69.0 beat 72.0 and 75.0 by 72.0 in the 2x code, and lost little after (200 seeds)
+// 69.0 beat 72.0 and 75.0 by 72.0 in the 2x code, and lost little after
 const ROAMING_LATE = 3.0;
 const FORTY_EIGHT = 48.0;
 const ON_TIME_TWO_X = 66.0;
-// The healers spawned before the 48s, which poison and the team's reds kill during the stall. The runners die to the
-// defender's multikill, by 62.4 on all but 5 of 200 seeds, which the main can't see coming.
-// Counting fewer of the 3 shooters makes up for the guess's misses: 2 in the 3x code and 3 in the 2x code did best (200
-// seeds).
+// The healers spawned before the 48s, which poison and the team's reds kill during the stall. The runners almost always
+// die to the defender's multikill by 62.4, which the main can't see coming. Counting fewer of the 3 shooters makes up
+// for the guess's misses: 2 in the 3x code and 3 in the 2x code did best.
 function redsKill(m: PlayerApi): StallGuess {
   return {
     reds: { launcher: EAST_LAUNCHER, shooters: xSevenEnd(m) < ON_TIME_TWO_X ? 2 : 3 },
@@ -146,7 +145,7 @@ interface HealerWatch {
 
 /**
  * Watches the 48s and 54s spawns for one that goes for the healer player, then bounces off west or keeps walking about.
- * One that keeps walking near the pinning tiles still dies on time more often than not (user, 200 seeds).
+ * One that keeps walking near the pinning tiles still dies on time more often than not.
  */
 function roamingOnHealer(m: PlayerApi): HealerWatch {
   const watched = new Map<number, Watched>();
@@ -172,7 +171,7 @@ function roamingOnHealer(m: PlayerApi): HealerWatch {
 
 /**
  * Returns whether a 48s or 54s that went for the healer player bounced off west of their (45,41) area. One that relures
- * onto a runner there gets pinned by the healer player south of it and still dies on time (user).
+ * onto a runner there gets pinned by the healer player south of it and still dies on time.
  */
 function bouncedWest(m: PlayerApi, watched: ReadonlyMap<number, Watched>): boolean {
   return m.game.healers.some(
@@ -210,14 +209,14 @@ interface CapePlan {
 }
 
 /**
- * Picks the longest cape whose stall doesn't pass the expected end, clicked so the check it holds comes on that end,
- * from the strength cape's on-time click up to 60.0, the last click that extends the call (user). E.g. in the 2x code,
- * strength at 56.4 for 66.0, woodcutting for 69.0, cooking for 72.0 and cooking at 59.4 for 75.0. While a healer is still
- * to spawn, a stall over its check would hold it back, so the click waits for the check, and a called last spawn (e.g.
- * "60sp") gets it on the spawn. A wave that looks to outlast the stall, a late spawn, or fighters or rangers still alive
- * put up the guaranteed interface too, which can't come a tick before the 3x code's 54.0 click, so it costs a tick
- * (user). The healer player's calls tell the end of the healers they feed, and the main judges the rest by their poison
- * and the team's reds.
+ * Picks the longest cape whose stall doesn't pass the expected end, and clicks it so the check it holds comes on that
+ * end. The click comes between the strength cape's on-time click and 60.0, the last one that extends the call. E.g. in
+ * the 2x code, strength at 56.4 for 66.0, woodcutting for 69.0, cooking for 72.0 and cooking at 59.4 for 75.0. While a
+ * healer is still to spawn, a stall over its check would hold it back, so the click waits for the check, and a called
+ * last spawn (e.g. "60sp") gets it on the spawn. If the wave looks to outlast the stall, a spawn is late, or fighters
+ * or rangers live, the main opens the guaranteed interface too. That costs a tick, since it can't come before the 3x
+ * code's 54.0 click. The healer player's calls tell the end of the healers they feed, and the main judges the rest by
+ * their poison and the team's reds.
  */
 function capePlan(m: PlayerApi, roaming: () => boolean, onTime = xSevenEnd(m)): CapePlan {
   const cleaningUp = m.game.combatNpcs.some((npc) => !npc.dying && !ownHitsKill(m, npc));
@@ -235,9 +234,9 @@ function capePlan(m: PlayerApi, roaming: () => boolean, onTime = xSevenEnd(m)): 
 }
 
 /**
- * Returns whether the 3x code's wave already looks to miss 63.6 at the 54.0 click, so the main waits for the 54s's target
- * as in the 2x code (user): a 48s walking about on or bouncing off the healer player, or a 42s with 1 food or fewer by
- * 50.4, which never ended on 63.6 (200 seeds). A late call from the healer player already picks a longer cape at 54.0.
+ * Returns whether the 3x code's wave already looks to miss 63.6 at the 54.0 click, so the main waits for the 54s's
+ * target as in the 2x code. It does with an unsettled 48s on the healer player, or a 42s with 1 food or fewer by 50.4.
+ * A late call from the healer player already picks a longer cape at 54.0.
  */
 function cautious(m: PlayerApi, roaming: () => boolean): boolean {
   if (xSevenEnd(m) >= ON_TIME_TWO_X || calledEnd(m) > xSevenEnd(m)) {
@@ -255,7 +254,7 @@ function cautious(m: PlayerApi, roaming: () => boolean): boolean {
 
 /**
  * Watches for a cautious cape from 48.0 until the cape's click, and types "66" as soon as the main knows, so the team
- * knows to shoot on 56.4 instead (user).
+ * knows to shoot on 56.4 instead.
  */
 function cautionCall(m: PlayerApi, roaming: () => boolean): { update: () => void; cautious: () => boolean } {
   let called = false;
@@ -263,7 +262,7 @@ function cautionCall(m: PlayerApi, roaming: () => boolean): { update: () => void
     const deciding = m.time >= FORTY_EIGHT - TICK / 2 && m.time < xSevenCapeAt(m) - TICK / 2;
     if (!called && deciding && cautious(m, roaming)) {
       called = true;
-      // public chat shows over the main's head, which teammates with the cannon's interface open still see (user)
+      // public chat shows over the main's head, which teammates with the cannon's interface open still see
       m.chat(xSevenCautiousCall(), "public");
     }
   };
@@ -272,7 +271,7 @@ function cautionCall(m: PlayerApi, roaming: () => boolean): { update: () => void
 
 /**
  * Capes by the plan, which it reads again each tick until the click is a tick off, wearing the cape a tick ahead of the
- * emote (user).
+ * emote.
  */
 function* cape(m: PlayerApi, roaming: () => boolean, cautious: () => boolean): ScriptSteps {
   yield* m.waitUntilTime(xSevenCapeAt(m) - TICK);
@@ -301,8 +300,8 @@ function* cape(m: PlayerApi, roaming: () => boolean, cautious: () => boolean): S
 
 /**
  * Walks over beside the healer player, and dark bows the 42s fighter again if it survives the first shot and comes in
- * range and sight, as late as a tick before the cape's click (user). The main doesn't hold for it, since a healer
- * spawning at 48.0 would lure onto them. The cape goes on while waiting, so a late shot doesn't hold the emote.
+ * range and sight, as late as a tick before the cape's click. The main doesn't hold for it, since a healer spawning at
+ * 48.0 would lure onto them. The cape goes on while waiting, so a late shot doesn't hold the emote.
  */
 function* darkBowFighterAgain(m: PlayerApi, cape: () => Cape): ScriptSteps {
   const capeClick = xSevenCapeAt(m);
@@ -333,8 +332,8 @@ function* darkBowFighterAgain(m: PlayerApi, cape: () => Cape): ScriptSteps {
   }
 }
 
-// Whether the standing main's dark bow is ready, and the fighter in sight now and in range and sight after its next step,
-// which comes before the click lands. Then the shot doesn't pull the main off their tile (user).
+// Whether the standing main's dark bow is ready, and the fighter in sight now and in range and sight after its next
+// step, which comes before the click lands. Then the shot doesn't pull the main off their tile.
 function canShoot(m: PlayerApi, fighter: CombatNpcView): boolean {
   if (m.me.destination !== null || m.me.attackReadyOn > m.tick + 1 || nearSpawnInSight(m)) {
     return false;
@@ -361,8 +360,8 @@ function nearSpawnInSight(m: PlayerApi): boolean {
 
 /**
  * Wave 7 X. Takes arrows and runs up the west side, killing fighters out of the healers' sight in the first call. Claw
- * specs the 30s and 36s fighters and dark bows the 42s fighter, then walks over beside the healer player and stalls with
- * the strength cape for a 66.0 end, or later when the wave runs late, forcing the wave end on the last death.
+ * specs the 30s and 36s fighters and dark bows the 42s fighter, then stalls beside the healer player with the strength
+ * cape for a 66.0 end, or a later one in a late wave. Forces the wave end on the last death.
  */
 export default teammateScript({
   id: "w7-x-main",

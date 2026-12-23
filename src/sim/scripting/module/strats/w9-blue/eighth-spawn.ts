@@ -13,13 +13,13 @@ import { feedNear, healerNear } from "./blue-feeding";
 
 const TWELVE = 2;
 const EIGHTEEN = 3;
-// a healer dying before one of these spawn checks brings out the 8th: the 66.0 if it can, else at least the 72.0 (user)
+// a healer dying before one of these spawn checks brings out the 8th: the 66.0 if it can, else at least the 72.0
 const EIGHTH_SPAWNS = [66.0, 72.0];
 // the healers alive at once on wave 9, out of 8
 const HEALER_CAP = 6;
 // the 12s's foods all wave by the second call's code, 2(36)
 const TWELVE_FOODS = 3;
-// 2 extra foods on the 18s bring a 66.0 spawn most of the time (user)
+// 2 extra foods on the 18s bring a 66.0 spawn most of the time
 const MOST_FOODS = 3;
 const SPAWN_INTERVAL = 10;
 // how far the player feeds the healer from, rather than walk up to it first
@@ -41,8 +41,8 @@ export interface EighthKill {
 /**
  * Returns the healer to kill for the 8th's spawn, from the player's position: the 12s with at least the code's rps,
  * before the 66.0 check or else the 72.0. The 18s takes extra food only when the 12s is too far to feed and still reach
- * the dispenser by the tick, e.g. by the ranger cave (user). Null once a healer dies before the check without more food,
- * or when none can.
+ * the dispenser by the tick, e.g. by the ranger cave. Null once a healer dies before the check without more food, or
+ * when none can.
  */
 export function eighthKill(
   h: HealerApi,
@@ -173,8 +173,8 @@ export function* killForEighth(
 }
 
 /**
- * Returns a check to run each tick that calls the 8th's spawn in friends chat (e.g. "60sp") once the player counts it out
- * before the 66.0 check, which the team otherwise waits for (user).
+ * Returns a check to run each tick that calls the 8th's spawn in friends chat (e.g. "60sp") once the player counts it
+ * out before the 66.0 check, which the team otherwise waits for.
  */
 export function earlyEighthCall(h: HealerApi): () => void {
   let called = h.game.healersOut >= h.game.healersTotal;
@@ -208,8 +208,8 @@ function hideDue(h: HealerApi, check: number, spot: Tile): boolean {
 }
 
 /**
- * Runs the spam, and once the 66.0 check passes without the 8th, calls the check that brings it (e.g. "72sp") and
- * steps onto the tile out of the spawn's sight in time for it, if the player can, so the 8th lures onto the main (user).
+ * Runs the spam, and once the 66.0 check passes without the 8th, calls the check that brings it (e.g. "72sp") and steps
+ * onto the tile out of the spawn's sight in time for it, if the player can, so the 8th lures onto the main.
  */
 export function* spamHidingFromEighth(
   h: HealerApi,

@@ -33,8 +33,8 @@ export function clickLandsInStall({ game }: PlayerApi): boolean {
 
 /**
  * Returns whether a shot now would fire the last egg of the color loaded outside the scroller's stall. Teams keep it
- * loaded until the main's cape, whose stall it holds for every shot during it (user). A teammate in view at a launcher
- * who comes first (collector, attacker, defender, healer) takes the last spare.
+ * loaded until the main's cape, whose stall it holds for every shot during it. A teammate in view at a launcher who
+ * comes first (collector, attacker, defender, healer) takes the last spare.
  *
  * @example
  * ```ts
@@ -80,9 +80,9 @@ export function* shootDuringStall(p: PlayerApi, launcher: Tile): ScriptSteps {
 }
 
 /**
- * Fires a loaded egg at the healers on each of the times that lands in the scroller's stall, e.g. a team's set shot times
- * (user). A time already past, or with no egg loaded or the launcher not open yet, goes without a shot so the later
- * ones stay on time, e.g. while the collector loads late. Stops once no healer lives.
+ * Fires a loaded egg at the healers on each of the times that lands in the scroller's stall, e.g. a team's set shot
+ * times. A time already past, or with no egg loaded or the launcher not open yet, goes without a shot so the later ones
+ * stay on time, e.g. while the collector loads late. Stops once no healer lives.
  *
  * @example
  * ```ts
@@ -140,7 +140,7 @@ function* fireRed(p: PlayerApi, launcher: Tile, at: EggAim): ScriptSteps<boolean
 export interface CannonPlan {
   /** The reds to shoot at the healers before the scroller's stall. */
   readonly healerShots: number;
-  /** Holds healer shots before the stall while this says so, e.g. while a shot could kill a healer too early. */
+  /** Holds healer shots before the stall while this returns true, e.g. while a shot could kill a healer too early. */
   readonly holdFire?: () => boolean;
   /** Stays at the cannon until then for a "shoot runner" call, and after it while runners live. */
   readonly runnerCallBy: number;
@@ -158,9 +158,8 @@ export function clickInKnownStall(p: PlayerApi, { stallClick }: Pick<CannonPlan,
 }
 
 /**
- * Returns a plan that shoots the healer with the spawn order as many reds as it can before the scroller's stall, while
- * it's the one in line and a red stays loaded for the stall after shots in flight (user). Then any healer during the
- * stall.
+ * Returns a plan that shoots the healer with the spawn order as many reds as it can before the scroller's stall. It
+ * shoots while that healer is the one in line, and keeps a red loaded for the stall. Then any healer during the stall.
  */
 export function shotsAtHealer(p: PlayerApi, launcher: Tile, healer: number): CannonPlan {
   return {
@@ -244,8 +243,9 @@ export function* shootAtTheCannon(p: PlayerApi, launcher: Tile, plan: CannonPlan
 }
 
 /**
- * Fires reds at the nearest healer whenever the cannon holds one and a healer lives, until the wave's healers are dead
- * or the reds run out after the scroller's first stall, which the last red waits for (see {@link keepsLastEgg}).
+ * Fires reds at the nearest healer whenever the cannon holds one and a healer lives. It stops once the wave's healers
+ * are dead, or the reds run out after the scroller's first stall. The last red waits for that stall (see {@link
+ * keepsLastEgg}).
  */
 export function* shootHealers(p: PlayerApi, launcher: Tile): ScriptSteps {
   const living = () => p.game.healers.some(({ dying }) => !dying);
@@ -290,8 +290,8 @@ export function* shootAndReload(c: PlayerApi, launcher: Tile, hopper: Tile): Scr
 
 /**
  * Fires reds until the scroller's next stall while the nearest healer is one poison won't kill by the tick, e.g. the
- * 48s, until the time comes. It leaves one egg in the hopper, which the stall keeps from running out (user). Only one
- * player should fire these, since each counts the spare reds when it starts. Shots wait while `hold` is true.
+ * 48s, until the time comes. It leaves one egg in the hopper, which the stall keeps from running out. Only one player
+ * should fire these, since each counts the spare reds when it starts. Shots wait while `hold` is true.
  */
 export function* shootRpsEarly(
   p: PlayerApi,

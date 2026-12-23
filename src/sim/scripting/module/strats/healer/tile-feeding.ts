@@ -9,12 +9,12 @@ import { luredOntoRole } from "../penance/healer-targets";
 
 // A healer player waiting on a tile for healers to come up, rather than moving in.
 
-// how long before the rp lands the player steps off a pinned healer, so it leaves well ahead of the next spawn (user)
+// how long before the rp lands the player steps off a pinned healer, so it leaves well ahead of the next spawn
 const RELEASE_BEFORE = 2.4;
 
 /**
- * Waits on the tile for the healer to come up rather than moving in (user), then feeds it the foods, clicking each tick
- * to follow it when it walks off, e.g. after spraying the player. The first click goes once its next step is beside the
+ * Waits on the tile for the healer to come up rather than moving in, then feeds it the foods, clicking each tick to
+ * follow it when it walks off, e.g. after spraying the player. The first click goes once its next step is beside the
  * player, so the food lands as it arrives.
  */
 export function* feedFromTile(
@@ -33,9 +33,9 @@ export function* feedFromTile(
 }
 
 /**
- * Feeds a reserve the foods, meeting a fresh spawn on the tile (user). One following the defender past the tile gets
- * fed as it comes beside, since the player blocks its steps north. One that comes for the player, or goes for a runner,
- * gets fed at once. `firstBy` is the last click for its first food.
+ * Feeds a reserve the foods, meeting a fresh spawn on the tile. One following the defender past the tile gets fed as it
+ * comes beside, since the player blocks its steps north. One that comes for the player, or goes for a runner, gets fed
+ * at once. `firstBy` is the last click for its first food.
  */
 export function* meetOnTile(
   h: HealerApi,
@@ -61,8 +61,8 @@ export function* meetOnTile(
 }
 
 /**
- * Paces the healer's next food to land at or after the time, like {@link settleUntil}. A healer pinned beside the player
- * stays pinned, even on a runner's path, until the player steps away from it 4 ticks before the time (user). Released
+ * Paces the healer's next food to land at or after the time, like {@link settleUntil}. A healer pinned beside the
+ * player stays pinned, even on a runner's path, until the player steps away from it 4 ticks before the time. Released
  * then, it leads the next spawn instead of stacking with it.
  */
 export function* rpFromTile(h: HealerApi, [at, healerId]: readonly [Tile, number], seconds: number): ScriptSteps {
@@ -85,8 +85,8 @@ export function* rpFromTile(h: HealerApi, [at, healerId]: readonly [Tile, number
 }
 
 /**
- * Waits on the tile, then clicks the healer's first food at the time, e.g. so it lands as the healer comes up (user).
- * Arriving on the click's tick would delay the click, so without time to get there first the player clicks at once.
+ * Waits on the tile, then clicks the healer's first food at the time, e.g. so it lands as the healer comes up. Arriving
+ * on the click's tick would delay the click, so without time to get there first the player clicks at once.
  */
 export function* tagFromTile(
   h: HealerApi,

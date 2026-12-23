@@ -5,8 +5,8 @@ import type { PendingPlayerHit } from "./player-health";
 export const DEATH_TICKS = 4;
 
 /**
- * Lands each player's hits for the tick. Splats on the scroller break their interfaces (user), but a locator orb's only
- * closes the interface their queue opens next. A player at 0 hitpoints dies, which fails the wave.
+ * Lands each player's hits for the tick. Splats on the scroller break their interfaces, but a locator orb's only closes
+ * the interface their queue opens next. A player at 0 hitpoints dies, which fails the wave.
  */
 export function landPlayerHits(game: Game): void {
   for (const { player, scroller } of game.participants) {

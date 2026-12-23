@@ -5,9 +5,9 @@ import { FOODS, foodsAt } from "./foods";
 import { clearOtherFood } from "./leftover-prep";
 
 /**
- * The trap food of a leftover runner cleanup, which has to be good food (user). The defender only knows the food it
- * drops here under the same call to be good, since food left from before may be from an earlier call. Runners eat the
- * newest food in a zone first, so the older food goes last.
+ * The trap food of a leftover runner cleanup, which has to be good food. The defender only knows the food it drops here
+ * under the same call to be good, since food left from before may be from an earlier call. Runners eat the newest food
+ * in a zone first, so the older food goes last.
  */
 export class TrapFood {
   readonly #older = new Map<Food, number>();

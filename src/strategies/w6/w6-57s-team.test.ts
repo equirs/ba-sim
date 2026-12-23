@@ -55,7 +55,7 @@ describe("the 57s team", () => {
     expect(Math.max(...loads)).toBeLessThanOrEqual(2);
   });
 
-  // the 2a joins when its cleanup leaves time, which comes first when attacker rng is bad (user)
+  // the 2a joins when its cleanup leaves time, which comes first when attacker rng is bad
   it("keeps an egg loaded until the cape, which holds the count while the collector and defender fire", () => {
     for (const seed of seeds) {
       const shooters = new Set<string>();
@@ -108,7 +108,7 @@ describe("the 57s team", () => {
   });
 
   it("restocks late to finish the first call's code, calls 60 and blocks the 42s on (37, 34) by 48.0", () => {
-    // the user's seed with UI defaults, where the 24s and 12s miss their last foods by the usual restock
+    // a seed with UI defaults, where the 24s and 12s miss their last foods by the usual restock
     const code = [6, 5, 3, 4];
     let foods: number[] = [];
     let blockedBy = Infinity;

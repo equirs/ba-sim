@@ -50,7 +50,7 @@ export interface DisplayOptions {
   /** Whether a trap's tile is outlined once it has lost charges. */
   outlineDamagedTraps: boolean;
   npcAttackOptions: NpcAttackOptions;
-  /** Menu Entry Swaps: whether the collector horn's Tell-defensive sits above Use. */
+  /** Menu Entry Swaps: whether the collector horn's Tell-defensive is above Use. */
   swapCollectorDefensive: boolean;
   /** Menu Entry Swaps: whether the collection bag's Empty, Nuff's Study and the Book of Egg's Preach left-click. */
   swapBagEmpty: boolean;

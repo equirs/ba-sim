@@ -11,7 +11,6 @@ export const SCRIPTS: readonly ScriptInfo[] = [
   ...new Set(PRESETS.flatMap((p) => Object.values(p.seats).map((seat) => seat.script))),
 ];
 
-/** Returns the preset with the name. */
 /** Returns the preset with the name, on the wave if given, else on the first wave that has one. */
 export function preset(name: string, wave?: number): Preset {
   const found = PRESETS.find((p) => p.name === name && (wave === undefined || p.wave === wave));

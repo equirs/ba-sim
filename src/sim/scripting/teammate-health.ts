@@ -9,8 +9,8 @@ import { barRange, likeliest } from "./sightings/health-range";
 const SPLAT_TICKS = 2;
 
 /**
- * What a player knows of teammates' health. A healer reads all hitpoints from the BA interface at all times. Other roles
- * read a teammate's health bar while it shows in view, and assume full health before they've seen one (user). Poison
+ * What a player knows of teammates' health. A healer reads all hitpoints from the BA interface at all times. Other
+ * roles read a teammate's health bar while it shows in view, and assume full health before they've seen one. Poison
  * shows to everyone only as splats seen in view.
  */
 export class TeammateHealth {

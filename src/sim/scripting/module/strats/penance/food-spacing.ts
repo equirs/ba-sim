@@ -13,10 +13,10 @@ export interface FoodSpacing {
 }
 
 /**
- * Returns the earliest tick, from the next tick to `by`, to land the healer's next food on so that a planned food after
- * it, landing anywhere in its slack, still kills the healer in the window. A food soon after the last one can rule the
- * planned one out, e.g. W10 Reg's 6s on 2 rather than 2(21) before its 1(33) (user). With no such tick, returns the one
- * that leaves the planned food the most of its slack.
+ * Returns the earliest tick, from the next tick to `by`, for the healer's next food. A planned food after it, anywhere
+ * in its slack, still has to kill the healer in the window. A food soon after the last one can rule the planned one
+ * out, e.g. W10 Reg's 6s on 2 rather than 2(21) before its 1(33). With no such tick, returns the one that leaves the
+ * planned food the most of its slack.
  *
  * @example
  * ```ts

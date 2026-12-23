@@ -20,8 +20,8 @@ export const HORNS: Readonly<Record<Role, { horn: ItemKind; partner: Role; calls
 
 /**
  * What players told their partners by horn since the last call change, which their role interfaces show. A change
- * blanks them all (logs show "- - -" until the partner calls). Telling is all a call does: the wave's own calls decide
- * what is right.
+ * blanks them all ("- - -" until the partner calls). Telling is all a call does: the wave's own calls decide what is
+ * right.
  */
 export class HornCalls {
   private readonly heard = new Map<Role, HornCall>();
@@ -66,7 +66,7 @@ export function callToTell(game: Game, role: Role): HornCall | null {
   }
 }
 
-// what a call says in public chat after the partner's role, from logs (e.g. "Collector: Red eggs!")
+// what a call says in public chat after the partner's role (e.g. "Collector: Red eggs!")
 const SPOKEN: Readonly<Record<HornCall, string>> = {
   "red-egg": "Red eggs",
   "green-egg": "Green eggs",
@@ -118,7 +118,7 @@ export function heardCall(game: Game, player: Player, instant = false): HornCall
   return instant ? callToTell(game, callerOf(role)) : game.horns.heardBy(role);
 }
 
-/** The letter a healer without a horn types in friends chat for each food call (user), e.g. "t" for tofu. */
+/** The letter a healer without a horn types in friends chat for each food call, e.g. "t" for tofu. */
 export const CHAT_CALL_LETTERS: Readonly<Partial<Record<HornCall, string>>> = { tofu: "t", crackers: "c", worms: "w" };
 const LETTER_FOODS: ReadonlyMap<string, Food> = new Map(
   Object.entries(CHAT_CALL_LETTERS).map(([food, letter]) => [letter, food as Food]),

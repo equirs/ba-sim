@@ -118,8 +118,8 @@ export function damageOn(poison: PoisonTiming, tick: number): number {
 }
 
 /**
- * Returns the poison after a splat of the damage on the tick, counting the hits at its level from the timing before
- * when the splat fits it, since some splats go unseen (e.g. under a stack).
+ * Returns the poison after a splat of the damage on the tick. Hits at its level count from the earlier timing when the
+ * splat fits it, since some splats go unseen (e.g. under a stack).
  */
 export function afterSplat(before: PoisonTiming | null, damage: number, tick: number): PoisonTiming {
   const onTimer = before !== null && tick > before.onTick && (tick - before.onTick) % POISON_INTERVAL === 0;
@@ -134,8 +134,8 @@ export const FOOD_POISON = 4;
 
 /**
  * Returns the poison after food on the tick. Food poisons at 4 from the next hit and keeps a poisoned healer's timer.
- * An unpoisoned healer's next hit stays where its timer last put it (5 ticks after its spawn, or after its poison's
- * last hit), unless the food lands on or after it, which puts it 5 ticks after the food.
+ * An unpoisoned healer's next hit stays where its timer last put it, 5 ticks after its spawn or its poison's last hit.
+ * A food landing on or after that tick puts it 5 ticks after the food.
  */
 export function afterFood(before: PoisonTiming | null, spawnedOn: number, tick: number): PoisonTiming {
   if (before !== null && damageOn(before, nextHitAfter(before, tick)) > 0) {
@@ -184,9 +184,8 @@ export function poisonDamageBetween(poison: PoisonTiming | null, from: number, t
 }
 
 /**
- * Returns how badly the sighting fits the remembered healer: ruled out if it couldn't have walked there or is dead
- * (e.g. from its poison since it was last seen), else the health bars' misses in bar steps and the poison splats off
- * its timer or level.
+ * Returns how badly the sighting fits the remembered healer. A healer that is dead or couldn't have walked there is
+ * ruled out. Otherwise it adds up mismatches in the health bars and poison splats.
  */
 export function matchCost(remembered: Remembered, evidence: Evidence, maxHitpoints: number): number {
   const reach = (evidence.fromTick - remembered.seenOn) * WALK + 1;

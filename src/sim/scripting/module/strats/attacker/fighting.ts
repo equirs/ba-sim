@@ -88,8 +88,8 @@ export interface FightPlan {
    */
   readonly tagFresh?: (npc: CombatNpcView) => boolean;
   /**
-   * Tags the npcs this holds for with one bow attack whenever no attacker is their target, e.g. fresh fighters or ones
-   * wandering after the defender, and again if one is still free a few ticks later.
+   * Tags the npcs this holds for with one bow attack whenever they target no attacker, e.g. fresh fighters. It tags
+   * again if one is still free a few ticks later.
    */
   readonly tagWandering?: (npc: CombatNpcView) => boolean;
   /** Lures fighters the player claw specs from afar, ahead of fighting anything else. */
@@ -196,8 +196,8 @@ export function clawsBefore(
 }
 
 /**
- * Puts on any melee gear still off, picks the style on the claws, then wields the blowpipe. Players ready a blowpipe tag
- * before a claw spec in this order (user).
+ * Puts on any melee gear still off, picks the style on the claws, then wields the blowpipe. Players ready a blowpipe
+ * tag before a claw spec in this order.
  */
 export function* meleeThenBlowpipe(a: PlayerApi, style: AttackStyle): ScriptSteps {
   yield* a.send(...switchTo(a, "claws", style));
@@ -263,7 +263,7 @@ export function* fightOne(
   const loadoutNow = () =>
     loadoutFor(a, npc, readerOf(loadout)(), { specLeft: specLeft(), firstShot: a.me.attackReadyOn === readyBefore });
   let worn = loadoutNow();
-  // a tag's bow comes off as soon as the tag goes, while the player runs in (user)
+  // a tag's bow comes off as soon as the tag goes, while the player runs in
   const switchDue = () => (worn === "tag-bow" || a.me.attackReadyOn - a.tick <= 1) && loadoutNow() !== worn;
   // e.g. a stall shield took a two-handed bow off
   const weaponOff = () => a.me.weapon !== weaponOf(a, worn) && a.me.count(weaponOf(a, worn)) > 0;
@@ -290,7 +290,7 @@ export function* fightOne(
   const over = () => isGone(a, npc) || done() || (spots?.steppingOff(npc) ?? false);
   while (!over()) {
     if (specDone()) {
-      // out of the npc's reach right after the spec, then the bow (user)
+      // out of the npc's reach right after the spec, then the bow
       worn = loadoutNow();
       yield* a.send(...switchTo(a, worn, style, npc.kind), ...stepOut(a, npc, spots));
       yield* a.waitUntil(() => a.me.destination === null || isGone(a, npc) || done(), STEP_OUT_TICKS);
@@ -312,9 +312,9 @@ export function* fightOne(
 }
 
 /**
- * Returns the loadout for the next attack. The claws only spec: after one, or without one, the player fights with a bow
- * (user). One without arrows (e.g. the W2 and W3 Earlies main) keeps the claws. A first shot at an npc nobody has hit,
- * out of the bow's range, goes out with the tagging bow.
+ * Returns the loadout for the next attack. The claws only spec: after one, or without one, the player fights with a
+ * bow. One without arrows (e.g. the W2 and W3 Earlies main) keeps the claws. A first shot at an npc nobody has hit, out
+ * of the bow's range, goes out with the tagging bow.
  */
 function loadoutFor(
   a: PlayerApi,
@@ -386,7 +386,7 @@ export function withinClickRange(a: PlayerApi, npc: CombatNpcView | undefined): 
 
 /**
  * Attacks the npc once with the bow, in the style given (e.g. a guess at a changing call) or the heard one, and swings
- * through a call change. A tag keeps a fresh spawn from wandering. Never claws, which take longer to swing again (user).
+ * through a call change. A tag keeps a fresh spawn from wandering. Never claws, which take longer to swing again.
  */
 export function* tagWithBow(a: PlayerApi, npc: CombatNpcView, style?: AttackStyle): ScriptSteps {
   const readyBefore = a.me.attackReadyOn;

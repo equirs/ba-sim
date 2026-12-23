@@ -3,13 +3,12 @@ import { EGG_ITEMS, type EggItem } from "../items/items";
 import type { Player } from "../player/player";
 import { refusesRole } from "../commands/role-refusal";
 
-// red to green comes from the wiki, and the logs only show the other two
 const CONVERTS_TO: Record<EggItem, EggItem> = {
   "red-egg": "green-egg",
   "green-egg": "red-egg",
   "blue-egg": "green-egg",
 };
-// the odds an egg survives at collector level 5, of any color (66 of 78 logged eggs)
+// the odds an egg survives at collector level 5, of any color
 const SURVIVAL_PERCENT = 85;
 
 /** Starts converting the player's eggs, which finishes next tick. */

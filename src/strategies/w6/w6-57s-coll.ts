@@ -27,7 +27,7 @@ const WANTED_EGGS = 2;
 const LAST_LANDING_ON_THE_HELD_CALL = 53;
 // leaves time to reach the hopper's area before the 36s spawns
 const LAST_LANDING_AFTER_BLUE = 56;
-// from the 36s's spawn, for the recorded early load
+// from the 36s's spawn, for the early load
 const LEAVE_HOPPER_TICKS = 4;
 const TO_THE_LURE_TICKS = 5;
 const TO_THE_LAUNCHER_TICKS = 9;
@@ -43,7 +43,7 @@ function clearOfDefender(spot: Tile): boolean {
 // A red or green first call holds until the main's shrink ends, and an egg landing after that would explode.
 function* grabEggs(c: PlayerApi): ScriptSteps {
   const first = yield* hearEgg(c);
-  // as soon as it's heard, the team's custom, e.g. "r" for red (user)
+  // as soon as it's heard, the team's custom, e.g. "r" for red
   c.chat(first.charAt(0));
   const blueFirst = first === "blue-egg";
   const lastLanding = blueFirst ? LAST_LANDING_AFTER_BLUE : LAST_LANDING_ON_THE_HELD_CALL;

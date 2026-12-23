@@ -13,7 +13,7 @@ type Expand = "left" | "right" | "up" | "down";
 const LEAST_SIZE = 80;
 const SIZE_PADDING = 10;
 const BORDER = 5;
-// the top-left corner sits below the client's mouseover text
+// the top-left corner is below the client's mouseover text
 const MOUSEOVER_TEXT = 15;
 
 interface CornerSpec {
@@ -86,8 +86,8 @@ const SPECS: readonly CornerSpec[] = [
 ];
 
 /**
- * A snap corner (RuneLite's SnapCorner): an anchor point that stacks overlays away from it, which can itself be
- * dragged while overlays are managed.
+ * A snap corner: an anchor point that stacks overlays away from it, which can itself be dragged while overlays are
+ * managed.
  */
 export class SnapCorner {
   /** The anchor point, counted from the corner's origins. */
@@ -156,7 +156,7 @@ export class SnapCorner {
     return { ...this.aligned(this.corner, size), ...size };
   }
 
-  /** Moves the anchor so the corner's area sits at the canvas point. */
+  /** Moves the anchor so the corner's area is at the canvas point. */
   dragTo(topLeft: Point, anchors: Anchors): void {
     const { originX, originY, align } = this.spec;
     const size = this.areaSize();

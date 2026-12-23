@@ -30,29 +30,29 @@ import {
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, RUN_UP_WEST_START } from "ba-sim/tiles";
 
-// far west beside the ranger spawn, as far west as the attackers reasonably get during the first call (user)
+// far west beside the ranger spawn, as far west as the attackers reasonably get during the first call
 const BY_THE_RANGERS = tile(16, 45);
 // the last shot before the 30.0 spawns, which leaves the bow ready for them
 const LAST_SHOT_BEFORE_THE_CHANGE = 29.4;
 const THIRTY_SECOND = 30.0;
-// an attack clicked at 30.0 answers the old call or the new one by PID, so the 2a guesses a tick later (user)
+// an attack clicked at 30.0 answers the old call or the new one by PID, so the 2a guesses a tick later
 const SECOND_GUESS = 30.6;
 const LAST_SPAWN = 42.0;
-// 1 east of the ranger spawn, where the 2a specs the 42s ranger and leaves straight for the cannon (user), reached by
-// its spawn
+// 1 east of the ranger spawn, where the 2a specs the 42s ranger and leaves straight for the cannon, reached by its
+// spawn
 const EAST_OF_RANGER_SPAWN = tile(19, 45);
 const TO_THE_LAST_RANGER = 40.8;
-// once the main leaves its spots for the lure, what's this close to them goes first, so they cape on time (user). Rangers
-// hit from range, so it reaches past their range, and the 2a keeps a target until it's well clear of the main
+// once the main leaves its spots for the lure, what's this close to them goes first, so they cape on time. Rangers hit
+// from range, so it reaches past their range, and the 2a keeps a target until it's well clear of the main
 const MAIN_LEFT_X = 28;
 const NEAR_THE_MAIN = 10;
 const CLEAR_OF_THE_MAIN = 12;
 const CLEARLY_CLOSER = 2;
-// the 42s healer spawns then, and until then the 2a shoots from out of the healer spawn's sight (user)
+// the 42s healer spawns then, and until then the 2a shoots from out of the healer spawn's sight
 const FORTY_TWO_SECOND_SPAWN = 42.0;
 // short of bow range, so the spot reaches a target that steps away
 const SPOT_RANGE = 8;
-// the 2a claw specs the 36s and 42s rangers (user)
+// the 2a claw specs the 36s and 42s rangers
 const SPECCED_FROM = 36.0;
 
 const specced = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc, SPECCED_FROM);
@@ -107,8 +107,8 @@ function unseenSpotFor(a: PlayerApi, npc: CombatNpcView): Tile | undefined {
   return spots.sort((p, q) => chebyshev(p, a.me.position) - chebyshev(q, a.me.position))[0];
 }
 
-// Kills what's near the main, shooting from out of the healer spawn's sight before 42.0 (user). Returns once nothing is
-// near them.
+// Kills what's near the main, shooting from out of the healer spawn's sight before 42.0. Returns once nothing is near
+// them.
 function* protectTheMain(a: PlayerApi, done: () => boolean): ScriptSteps {
   for (let npc = nearTheMain(a); npc !== undefined && !done(); npc = nearTheMain(a)) {
     const spot = unseenSpotFor(a, npc);
@@ -161,8 +161,8 @@ function cleanUp(a: PlayerApi): FightPlan {
   };
 }
 
-// A main shrinking at 30.0 holds the call, so the 2a tags the 30s fighter to keep it from wandering, then the 30s ranger
-// (user). Otherwise the 2a tags the 30s ranger at 30.6 with the second guess at the new call, which the main guesses
+// A main shrinking at 30.0 holds the call, so the 2a tags the 30s fighter to keep it from wandering, then the 30s
+// ranger. Otherwise the 2a tags the 30s ranger at 30.6 with the second guess at the new call, which the main guesses
 // first.
 function* tagTheThirtySeconds(a: PlayerApi): ScriptSteps {
   const firstCall = heardStyle(a);

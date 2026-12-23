@@ -9,7 +9,7 @@ import type { Rng } from "../rng";
  */
 export type PidOrder = "scroller-first" | "scroller-last" | "rolled";
 
-// the wiki's range for each player, which logs haven't checked in BA
+// the range for each player, unconfirmed in BA
 const MIN_TICKS_PER_PID = 100;
 const MAX_TICKS_PER_PID = 150;
 

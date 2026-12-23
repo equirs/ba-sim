@@ -13,11 +13,10 @@ import { spotAnimMesh } from "./spray-puffs";
 
 const CYCLES_PER_TICK = 30;
 const CYCLE_SECONDS = 0.02;
-// Fetch's stick (EmoteLogger and CombatLogger, 2026-12-15, one throw): it leaves 160 cycles into the animation, flies
-// 50, then plays its landing graphic where it lands
+// Fetch's stick: it leaves 160 cycles into the animation, flies 50, then plays its landing graphic where it lands
 const FLIGHT = { start: 160, cycles: 50 };
 const ARC: Arc = { startHeight: 200, endHeight: 0, slope: 30, startDistance: 100 };
-// the tile north of the player, as in the one logged throw; other throws may land elsewhere
+// the tile north of the player; other throws may land elsewhere
 const LANDING = { x: 0, y: 1 };
 const FILES = { flight: "pet-rock-stick-flight", land: "pet-rock-stick-land" } as const;
 

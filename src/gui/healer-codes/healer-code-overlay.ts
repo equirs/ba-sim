@@ -48,10 +48,9 @@ interface PanelLine {
 }
 
 /**
- * Draws the healer code in a RuneLite panel from the point, for a player in the healer seat: a centered gray name, then
- * a line per call with each healer in its own column, and text lines as typed in smaller gray text. With color coding,
- * each healer's foods and times show whether they're still owed, done or missed. Returns the panel's size, or null
- * when it isn't drawn.
+ * Draws the healer code in a RuneLite panel for a player in the healer seat. A gray name comes first, then a line per
+ * call with a column per healer. Text lines are smaller and gray. With color coding, each healer's foods and times show
+ * whether they're still owed, done or missed. Returns the panel's size, or null when it isn't drawn.
  */
 export function drawHealerCode(
   { ctx, assets }: GuiCanvas,

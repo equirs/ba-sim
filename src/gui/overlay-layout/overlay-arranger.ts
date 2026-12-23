@@ -40,8 +40,8 @@ type Held = { readonly overlay: string } | { readonly corner: SnapCorner };
 
 /**
  * Lays out RuneLite's overlays in their snap corners, or where the player moved them. While overlays are managed
- * (holding Alt), a drag moves an overlay or a corner, dropping an overlay on a corner snaps it there, and a right
- * click resets one (RuneLite's OverlayRenderer).
+ * (holding Alt), a drag moves an overlay or a corner, dropping an overlay on a corner snaps it there, and a right click
+ * resets one.
  */
 export class OverlayArranger {
   private readonly corners = snapCorners();

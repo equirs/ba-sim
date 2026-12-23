@@ -9,7 +9,7 @@ import { preset } from "../catalog";
 
 describe("W5 54s", () => {
   const options = { ...presetWave(preset("54s", 5)), depth: 1, maxTicks: 220, attackersPotted: true };
-  // the seed and movements of the recording this came from
+  // the seed and movements these tests play
   const recorded = { ...options, seed: 1793843797913 };
 
   // a 51.0 takes good rng, so the seed only has to pass
@@ -91,7 +91,7 @@ describe("W5 54s", () => {
     const result = play({ ...options, seed: 1 }, ["sw", "ws", "s", "s", "w"]);
     expect(result.notes.map((note) => note.label)).toContain("multikilled at 54.0 for a runner that came late");
     expect(result.allDeadTick).toBe(waveTick(57.0));
-    // no "51p" while the multikill waits, so no max cape moves the check to 57.0 (user)
+    // no "51p" while the multikill waits, so no max cape moves the check to 57.0
     expect(result.waveEndTick).toBe(waveTick(60.0));
   });
 
@@ -129,7 +129,7 @@ describe("W5 54s", () => {
 
   it("holds the healer on the defender's trap food tile until the defender steps off, so runners can't phase through", () => {
     // seed 21: the defender holds the trap food with runners left until 48.6. Sweeps never leave the healer there, so
-    // this puts it there, as a feed on a healer standing on the trap did (seed 1795974815882 before the overkill rule)
+    // this puts it there, as a feed on a healer standing on the trap did
     let phasedOnTheTrap = false;
     let healerLeftOn = 0;
     const result = play({ ...options, seed: 21 }, [], (game) => {

@@ -13,9 +13,9 @@ import { spotAnimMesh } from "./spray-puffs";
 const TICK_SECONDS = 0.6;
 const CYCLES_PER_TICK = 30;
 // a shield graphic's height in tiles, a common spot anim height (92 fine units) that centers the graphic on the worn
-// shield's rest position. No log has it yet.
+// shield's rest position. It's a stand-in.
 const SHIELD_GRAPHIC_HEIGHT = 92 / 128;
-// the commorb's spot anim height in tiles (EmoteLogger, 2026-12-15)
+// the commorb's spot anim height in tiles
 const COMMORB_HEIGHT = 92 / 128;
 
 // the group order between the arena's (0) and the players' (1 and up), for graphics the actors draw over
@@ -33,9 +33,9 @@ interface Shown {
   readonly under?: boolean;
 }
 
-// each emote's graphics by start cycle (EmoteLogger, 2026-11-20): the Uri transform's briefcase, its teleport, and the
-// smoke puffs as it starts and ends, which are graphics objects the actors draw over, and the zombie hand. The commorb's
-// orb and the pet rock's Stay and Fetch graphics start with their animations (EmoteLogger, 2026-12-15)
+// each emote's graphics by start cycle: the Uri transform's briefcase, its teleport, and the smoke puffs as it starts
+// and ends, which are graphics objects the actors draw over, and the zombie hand. The commorb's orb and the pet rock's
+// Stay and Fetch graphics start with their animations
 const EMOTE_GRAPHICS: Readonly<
   Partial<Record<ActionAnimation, readonly { file: string; cycle: number; height?: number; under?: boolean }[]>>
 > = {
@@ -52,9 +52,8 @@ const EMOTE_GRAPHICS: Readonly<
 };
 
 /**
- * Draws each player's emote and stall graphics for as long as each plays: a Skill Cape emote's (e.g. the smithing anvil)
- * at their feet, a shield's Wield on the shield, the Uri transform's and the zombie hand. Each faces their way, which no
- * log has checked yet.
+ * Draws each player's emote and stall graphics for as long as each plays, e.g. a skillcape emote's anvil at their feet.
+ * Each faces their way, which is unchecked.
  */
 export class StallGraphics {
   readonly group = new Group();

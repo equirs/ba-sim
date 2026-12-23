@@ -19,12 +19,12 @@ const BY_THE_FIGHTER_SPAWN = tile(23, 46);
 const TWENTY_FOUR_SECOND_RANGER = 4;
 const THIRTY_SECOND_FIGHTER = 5;
 const SPECCED_SPAWNS = [24.0, 30.6];
-// the first fighter and ranger, which die first so the 18s spawns come on time (user)
+// the first fighter and ranger, which die first so the 18s spawns come on time
 const FIRST_SPAWN = 6.0;
 
 const isSpecced = ({ kind, id }: CombatNpcView) =>
   (kind === "ranger" && id === TWENTY_FOUR_SECOND_RANGER) || (kind === "fighter" && id === THIRTY_SECOND_FIGHTER);
-// the 24s ranger's spec, which a safety spec on a 6s spawn leaves no energy for (user)
+// the 24s ranger's spec, which a safety spec on a 6s spawn leaves no energy for
 const skippedAfter = (safety: SafetySpec, { kind, id }: CombatNpcView) =>
   safety.used && kind === "ranger" && id === TWENTY_FOUR_SECOND_RANGER;
 

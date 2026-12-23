@@ -20,12 +20,12 @@ const CORNERS: Readonly<Record<OrbName, Point>> = {
   spec: { x: 32, y: 128 },
 };
 const FRAME = { width: 57, height: 34 };
-// the box that takes the orb's clicks, and the spec orb's, which sits a pixel lower
+// the box that takes the orb's clicks, and the spec orb's, which is a pixel lower
 const CLICKS: Rect = { x: 3, y: 5, width: 50, height: 26 };
 const SPEC_CLICKS: Rect = { x: 3, y: 6, width: 50, height: 25 };
 const TEXT = { x: 4, y: 16, width: 23, height: 13 };
 const GLOBE = { x: 27, y: 4, size: 26 };
-// the fills' transparency out of 255, and the spec orb's without a special attack (script 2792)
+// the fills' transparency out of 255, and the spec orb's without a special attack
 const FILL_TRANSPARENCY = 25;
 const DISABLED_TRANSPARENCY = 50;
 // the sim has no prayer or run energy, so those orbs show full
@@ -87,8 +87,8 @@ export function orbsCover(view: Size, point: Point, shown: readonly OrbName[]): 
 }
 
 /**
- * Draws the shown orbs as client scripts 446, 82, 447 and 2069 fill them in. Each one's text and the empty part of its
- * globe show its value (script 449). A hovered orb with options lights its frame.
+ * Draws the shown orbs as the client fills them in. Each one's text and the empty part of its globe show its value. A
+ * hovered orb with options lights its frame.
  */
 export function drawOrbs(canvas: GuiCanvas, player: Player, shown: readonly OrbName[], pointer: Point | null): void {
   for (const orb of shown) {
@@ -179,7 +179,7 @@ function drawOrb({ ctx, assets }: GuiCanvas, frame: Rect, state: OrbState, hover
   ctx.drawImage(sprite(state.icon), x, y);
 }
 
-/** Returns an orb's text color: green when full, through yellow at half, to red when empty (script 449). */
+/** Returns an orb's text color: green when full, through yellow at half, to red when empty. */
 export function valueColor(value: number, max: number): string {
   const half = Math.trunc(max / 2);
   if (half <= 0) {

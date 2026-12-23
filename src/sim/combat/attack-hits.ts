@@ -14,12 +14,12 @@ export interface PendingHit {
   readonly damage: number;
   /**
    * Whether the hit answered the call on the attack tick. A player whose turn comes before the scroller's on a call
-   * change tick still attacks under the old call (user).
+   * change tick still attacks under the old call.
    */
   readonly correct: boolean;
   readonly attackedOn: number;
   readonly landsOn: number;
-  /** Whether the hit starts a burn, which only a hit that answers the call does. */
+  /** Whether the hit starts a burn, which only a hit that matches the call does. */
   readonly burns?: boolean;
 }
 
@@ -48,7 +48,7 @@ export class AttackHits {
 
   /**
    * Lands the hits due this tick. A hit on an npc killed this tick shows a 0, and one on an npc killed earlier is lost.
-   * The npc may turn on the hitter (logs: 119 of 138 hits on idle fighters and rangers did).
+   * The npc may turn on the hitter.
    */
   land(tick: number): void {
     for (const hit of this.pending.filter((pending) => pending.landsOn === tick)) {

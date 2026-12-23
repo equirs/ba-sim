@@ -18,7 +18,7 @@ const CALLED_GREEN = "#00ff00";
 const TITLE: Rect = { x: 20, y: 0, width: 169, height: 30 };
 const LEVEL: Rect = { x: 20, y: 26, width: 169, height: 12 };
 const CATEGORY: Rect = { x: 0, y: 231, width: 190, height: 28 };
-// the style buttons' places as client script 7593 lays them out, filled in order
+// the style buttons' places filled in order
 const BUTTON_PLACES: readonly Point[] = [
   { x: 20, y: 45 },
   { x: 99, y: 45 },
@@ -37,7 +37,7 @@ const SPEC: Rect = { x: 20, y: 204, width: 150, height: 28 };
 const SPEC_BAR: Rect = { x: 2, y: 8, width: 146, height: 12 };
 const SPEC_BORDER: Rect = { x: 2, y: 7, width: 146, height: 14 };
 const SPEC_COLORS = { empty: "#730606", ready: "#397d3b", short: "#00326b", border: "#2c2a23" };
-// client script 187 writes the text yellow while the spec is lit
+// the text is yellow while the spec is lit
 const SPEC_TEXT = { lit: "#ffff00", dark: "#000010" };
 
 const STYLE_ICONS: Record<WeaponKind, readonly (number | null)[]> = {
@@ -70,8 +70,8 @@ interface PlacedButton extends Rect {
 
 /**
  * Draws the combat options tab for the weapon worn, or for no weapon: its name, the player's combat level, its style
- * buttons, auto retaliate, its spec bar and its category. A melee button that answers the called style has green text,
- * as BA Minigame draws it. Ranged buttons answer no call.
+ * buttons, auto retaliate, its spec bar and its category. A melee button that matches the called style has green text,
+ * as BA Minigame draws it. Ranged buttons match no call.
  */
 export function drawCombatTab(
   canvas: GuiCanvas,

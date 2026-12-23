@@ -5,7 +5,7 @@ import type { Player } from "../player/player";
 import type { EggColor } from "./cannon";
 
 const LOADED_AS: Record<EggItem, EggColor> = { "red-egg": "red", "green-egg": "green", "blue-egg": "blue" };
-// the game's words for each egg. Only explosive shows in logs
+// the game's words for each egg. Only explosive is confirmed
 const FULL_NAMES: Record<EggItem, string> = { "red-egg": "explosive", "green-egg": "poison", "blue-egg": "stun" };
 const EGG_ITEMS = Object.keys(LOADED_AS) as EggItem[];
 
@@ -49,7 +49,7 @@ export function loadHopper(game: Game, player: Player): void {
   }
 }
 
-/** Loads one egg from the inventory, as using it on the hopper does (user). Returns whether it fit. */
+/** Loads one egg from the inventory, as using it on the hopper does. Returns whether it fit. */
 export function loadOneEgg(game: Game, player: Player, item: EggItem): boolean {
   if (player.inventory.count(item) === 0) {
     return false;

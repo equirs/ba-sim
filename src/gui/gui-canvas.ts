@@ -28,7 +28,6 @@ export function fillTiled(ctx: CanvasRenderingContext2D, image: ImageBitmap, are
   ctx.restore();
 }
 
-// the corners of an options button (client scripts 835 and 836)
 const BUTTON_CORNER = 6;
 
 /** Draws an options button's nine consecutive sprites, left to right and top to bottom, with tiled edges and center. */

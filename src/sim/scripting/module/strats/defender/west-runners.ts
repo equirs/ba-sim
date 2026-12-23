@@ -24,7 +24,7 @@ export function collectorBlocksWest(p: PlayerApi): boolean {
 export const RECOVERY_FOOD = tile(HENKE_TRAIL.x + 1, HENKE_TRAIL.y);
 // where the defender waits after the drop, north-west of the food
 const RECOVERY_WAIT = tile(RECOVERY_FOOD.x - 1, RECOVERY_FOOD.y + 1);
-// off the runners' ways, for stepping off and back when a teammate phases the defender (user)
+// off the runners' ways, for stepping off and back when a teammate phases the defender
 const BESIDE_RECOVERY_WAIT = tile(RECOVERY_WAIT.x, RECOVERY_WAIT.y + 1);
 const RECOVERY_UNTIL = 16.8;
 
@@ -44,6 +44,6 @@ export function* recoverWestRunner(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(RECOVERY_FOOD);
   yield* d.dropOnArrival(1, RECOVERY_WAIT);
   d.note("recovery food landed");
-  // a phased defender lets the runner through, and it hard crashes (user)
+  // a phased defender lets the runner through, and it hard crashes
   yield* holdTile(d, RECOVERY_WAIT, BESIDE_RECOVERY_WAIT, () => d.time >= RECOVERY_UNTIL);
 }

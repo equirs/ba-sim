@@ -27,7 +27,7 @@ const TABS = {
 } as const;
 export type SideTab = keyof typeof TABS;
 
-/** A tab's stone: the area that takes the tab's clicks, and the sprite it shows while the tab is open (enum 1133). */
+/** A tab's stone: the area that takes the tab's clicks, and the sprite it shows while the tab is open. */
 export interface TabStone extends Rect {
   readonly selected: number;
 }
@@ -48,7 +48,7 @@ export interface SidePanelLayout {
   readonly tabs: Readonly<Record<SideTab, TabStone>>;
   /** The areas that keep clicks from reaching the game view with or without a tab open. */
   readonly covered: readonly Rect[];
-  /** Whether clicking the open tab closes it (enum 1134). */
+  /** Whether clicking the open tab closes it. */
   readonly tabsClose: boolean;
 }
 
@@ -84,16 +84,15 @@ const MODERN = {
   backgroundInset: 1,
   row: { width: 231, stones: 7 },
   logout: { sprite: SPRITES.logoutButton, right: 2, y: 2, width: 26, height: 23 },
-  // the chatbox's width and the two rows' width together (client script 920)
+  // the chatbox's width and the two rows' width together
   oneRowMinWidth: 519 + 429,
 } as const;
 
 export type PanelBorder = keyof typeof PANEL_BORDER_SPRITES;
 
 /**
- * The modern panel's size and border styles (client scripts 4127, 713 and 249), with the content centered. An edge's
- * sprite holds its visible pixels partway across its frame, so its offsets from the panel's near and far sides put them
- * against the panel's rim.
+ * The modern panel's size and border styles, with the content centered. An edge's sprite holds its visible pixels
+ * partway across its frame, so its offsets from the panel's near and far sides put them against the panel's rim.
  */
 const BORDER_STYLES = {
   stone: {

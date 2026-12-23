@@ -1,7 +1,7 @@
 import { entryStatus, partStatus, tickAtOrAfter, type CodeState, type CodeStatus, type Slot } from "./code-status";
 import { entriesOf, type CodeCell, type CodeEntry, type CodeRow } from "./code-text";
 
-/** What a code aims for: the wave end in seconds, and the healers by spawn order it poisons late on purpose. */
+/** What a code aims for: the wave end in seconds, and the healers by spawn order it poisons late by design. */
 export interface CodeAims {
   readonly end: number | null;
   readonly latePoison: readonly number[];

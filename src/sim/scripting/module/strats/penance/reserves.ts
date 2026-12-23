@@ -179,7 +179,7 @@ export interface ReserveGoal {
   readonly spawnOn: Readonly<Record<number, number>>;
   /** The healers the player may feed, with the foods the code gives each. Foods beyond those cost a little more. */
   readonly code: Readonly<Record<number, number>>;
-  /** The healer that takes foods beyond the code before the others, e.g. W9's 18s for a 6s gone off (user). */
+  /** The healer that takes foods beyond the code before the others, e.g. W9's 18s for a 6s gone off. */
   readonly standIn?: number;
 }
 
@@ -328,7 +328,7 @@ export function planReserves(
       return count + (goal.standIn === undefined || id === goal.standIn ? beyond : beyond * 2);
     }, 0);
     // Checks off matter most, then the last reserve's, then the foods, then foods beyond the code. A late last reserve
-    // holds up the wave's end, so e.g. a 54s and 60s beat a 48s and 66s (user).
+    // holds up the wave's end, so e.g. a 54s and 60s beat a 48s and 66s.
     const cost = off * 1000 + (offs.at(-1) ?? 0) * 100 + total * 10 + strays;
     if (cost < best.cost) {
       best = { foods, checksOff: off, cost };

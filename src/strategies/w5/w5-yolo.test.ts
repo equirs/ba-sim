@@ -11,7 +11,7 @@ const [WORMS, TOFU, MEAT] = ["poisoned-worms", "poisoned-tofu", "poisoned-meat"]
 
 describe("W5 Yolo", () => {
   const options = { ...presetWave(preset("Yolo", 5)), depth: 1, maxTicks: 260, attackersPotted: true };
-  // the seeds, movements and calls of the recordings this came from
+  // the seeds, movements and calls these tests play
   const good = { ...options, seed: 1797894745784, forcedCalls: { healer: [WORMS, TOFU] } };
   const bad = { ...options, seed: 1797889974106, forcedCalls: { healer: [WORMS, MEAT] } };
   const GOOD_MOVES = ["ss", "s", "e", "s", "e"];

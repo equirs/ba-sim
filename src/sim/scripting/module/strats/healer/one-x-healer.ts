@@ -15,12 +15,12 @@ import { TICK } from "../../core/time";
 
 const SIX = 1;
 
-// the player clicks the 6s on reaching this column, which the walk to either wait tile crosses (user)
+// the player clicks the 6s on reaching this column, which the walk to either wait tile crosses
 const SIX_CLICK_X = 45;
 
 /**
- * Feeds the 6s its first food: walks toward the wait tile and clicks the 6s on reaching x = 45 on the way (user). The
- * deadline only counts from there. The wait tile is (46,36) unless given, e.g. (46,38).
+ * Feeds the 6s its first food: walks toward the wait tile and clicks the 6s on reaching x = 45 on the way. The deadline
+ * only counts from there. The wait tile is (46,36) unless given, e.g. (46,38).
  */
 export function* meetSix(h: HealerApi, deadline: Deadline, wait: Tile = SIX_WAIT): ScriptSteps {
   if (h.me.destination === null || !sameTile(h.me.destination, wait)) {
@@ -32,7 +32,7 @@ export function* meetSix(h: HealerApi, deadline: Deadline, wait: Tile = SIX_WAIT
 
 /**
  * Guesses the second call's food on the healer spawning then, rather than waiting for the defender's call, and only
- * then calls the defender (user). Returns the call.
+ * then calls the defender. Returns the call.
  */
 export function* feedGuessingCall(
   h: HealerApi,
@@ -104,8 +104,8 @@ export function* feedCodeFoods(
 }
 
 /**
- * Walks to the dispenser by the time, around the cannon's east side once a watched healer with no target sees the way,
- * since one that relures onto the player follows it there and misses the reds.
+ * Walks to the dispenser by the time, around the cannon's east side once a watched healer with no target sees the way.
+ * One that relures onto the player would follow it there and miss the reds.
  */
 export function* toTheDispenserAround(h: HealerApi, watched: readonly number[], by: number): ScriptSteps {
   let around = false;

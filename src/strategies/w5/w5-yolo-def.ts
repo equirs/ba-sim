@@ -11,7 +11,7 @@ import {
 import { EAST_OF_TRAP, EAST_TRAP, NORTH_EAST_OF_TRAP } from "ba-sim/tiles";
 
 const TRAP_FOOD = 2;
-// steps off the trap food for the first runner to eat, onto the north-east food for the rest (user)
+// steps off the trap food for the first runner to eat, onto the north-east food for the rest
 const STEP_EAST = 27.0;
 const EAST_FOOD = 2;
 const CALL_CHANGED = 31.2;
@@ -45,7 +45,7 @@ function eastRunnerComing(d: DefenderApi): boolean {
 // dies or a runner needs the defender
 function* lureTheThirtySix(d: DefenderApi): ScriptSteps {
   if (eastRunnerComing(d)) {
-    // a tick's detour, since more would lose the 36s (user)
+    // a tick's detour, since more would lose the 36s
     yield* d.send(d.clicks.walk(TWO_NORTH));
   }
   yield* d.walkTo(SOUTH_OF_TRAP);

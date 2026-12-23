@@ -2,8 +2,8 @@ import type { HealerPlan } from "./healer-plan";
 import type { PenanceViews } from "./penance-views";
 
 /**
- * What every seat's script knows from the strat the team plays, beyond what the game shows: the stalls the team expects,
- * e.g. one the healer called for or one the strat always runs, whose ends nobody needs to call (user).
+ * What every seat's script knows from the strat the team plays: the stalls the team expects, whose ends nobody needs to
+ * call, e.g. one the healer called for.
  */
 export class TeamPlans {
   readonly #expectedStalls = new Set<number>();

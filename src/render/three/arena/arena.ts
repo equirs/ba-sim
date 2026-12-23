@@ -23,7 +23,7 @@ const WALL_HEIGHT = 1.1;
 const WALL_THICKNESS = 0.12;
 const OBSTACLE_HEIGHT = 0.7;
 
-// wall flag, then the middle of the tile edge it sits on and whether that edge runs east to west
+// wall flag, then the middle of the tile edge it is on and whether that edge runs east to west
 const WALL_EDGES: readonly (readonly [number, number, number, boolean])[] = [
   [WALL_NORTH, 0.5, 1, true],
   [WALL_EAST, 1, 0.5, false],

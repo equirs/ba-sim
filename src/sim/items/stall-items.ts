@@ -46,10 +46,10 @@ export const CAPE_STALLS: Readonly<Partial<Record<GearKind, StallName>>> = {
   "dizanas-max-cape": "max-cape",
 };
 
-// the commorb's message once its Scan's stall ends (user)
+// the commorb's message once its Scan's stall ends
 export const NOTHING_TO_SCAN = "You have nothing to scan for...";
 
-// messages as a stall starts and ends (logs, 2026-12-15)
+// messages as a stall starts and ends
 const STALL_MESSAGES: Readonly<Partial<Record<StallName, { readonly start?: string; readonly end?: string }>>> = {
   commorb: { end: NOTHING_TO_SCAN },
   "stroke-rock": { start: "You stroke your pet rock.", end: "Your rock seems much happier." },
@@ -72,7 +72,7 @@ export function finishStall(game: Game, player: Player, stall: StallName): void 
 }
 
 export const NO_SKILLCAPE = "You need to be wearing a skillcape in order to perform that emote.";
-// stand-in text, not logged
+// stand-in text
 export const NO_DIARY_EMOTE_ROOM = "You need a clear area to perform this emote.";
 
 /** Returns whether the achievement cape's emote has the 2 walkable tiles south of the player it needs. */

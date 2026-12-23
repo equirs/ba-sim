@@ -25,13 +25,13 @@ const PANEL: Rect = { x: 5, y: 18, width: 180, height: 203 };
 const PANEL_TITLE_HEIGHT = 28;
 const ROW_HEIGHT = 25;
 const ROW_TOP = PANEL.y + PANEL_TITLE_HEIGHT - 2;
-// the rule under the title, and the end caps just below it (the border's 26 argument in client script 991)
+// the rule under the title, and the end caps just below it
 const RULE_Y = 6;
 const RULE_CAP_Y = 8;
 const RADIO = { x: 5, y: 4, size: 17 };
 const LABEL = { x: 25, width: 150 };
 const ROW_HOVER_ALPHA = 1 - 225 / 255;
-// the tooltip's box and text width, with its transparency out of 255 and its edge colors (client script 2623)
+// the tooltip's box and text width, with its transparency out of 255 and its edge colors
 const TOOLTIP = { x: 5, width: 180, textWidth: 177, alpha: 1 - 42 / 255, inside: "#2e2b23", outside: "#726451" };
 const TOOLTIP_FLIP_Y = 130;
 const LINE_HEIGHT = 13;
@@ -104,7 +104,7 @@ export class SpellbookTab {
       : null;
   }
 
-  // the text's width plus padding, centered in the tab (client script 2611)
+  // the text's width plus padding, centered in the tab
   private buttonBox(): Rect {
     const width = this.buttonFont.width(BUTTON_TEXT) + BUTTON_PADDING;
     return { x: Math.floor((TAB_WIDTH - width) / 2), y: BUTTON_ROW.y, width, height: BUTTON_ROW.height };
@@ -190,8 +190,8 @@ function spellOption(spells: readonly PlacedSpell[], at: Point): MenuOption[] | 
   return [{ action: "Cast", target, command: null, ...(selectSpell === null ? {} : { selectSpell }) }];
 }
 
-// Alchemy needs its runes (the healer's ring) to select. A spell on an NPC selects without runes, and the cast at the NPC
-// fails, which red click lures use (user).
+// Alchemy needs its runes (the healer's ring) to select. A spell on an NPC selects without runes, and the cast at the
+// NPC fails, which red click lures use.
 function selectedBy(spell: Spell, lit: boolean): SelectedSpell | null {
   if (isAlchemy(spell)) {
     return lit ? (spell.name === ALCH_SPELLS.low ? "low" : "high") : null;
@@ -272,7 +272,7 @@ function drawLabel({ ctx, assets }: GuiCanvas, label: string, { x, y }: Point): 
   });
 }
 
-// the panel's stone border (client script 770), which reaches past its edges, with the rule under the title
+// the panel's stone border, which reaches past its edges, with the rule under the title
 function drawPanelBorder({ ctx, assets }: GuiCanvas, panel: Rect): void {
   const { top, left, bottom, right, topLeft, topRight, bottomLeft, bottomRight, rule, ruleLeft, ruleRight } =
     FILTER_BORDER_SPRITES;

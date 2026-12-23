@@ -24,10 +24,10 @@ export interface LobbyWalkPlan {
 }
 
 /**
- * Runs the steps (e.g. a fight that never ends), and walks a few ticks ahead of each spawn check that can end the wave,
- * so the walk is still going at the check and carries into the next wave's lobby (user). For waves that end on a spawn
- * check with nothing to force. The walk takes a tick the steps leave free, and they wait out the check after it, so none
- * of their clicks cut it short. Returns when the steps do.
+ * Runs the steps (e.g. a fight that never ends), and walks a few ticks ahead of each spawn check that can end the wave.
+ * The walk then carries into the next wave's lobby. For waves that end on a spawn check with nothing to force. The walk
+ * takes a tick the steps leave free, and they wait out the check after it, so none of their clicks cut it short.
+ * Returns when the steps do.
  *
  * @example
  * ```ts

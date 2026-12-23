@@ -1,14 +1,13 @@
 import { teammateScript, tile } from "ba-sim";
 import { RUN_UP_WEST_START, SHIR_MAINSTACK, WEST_MOVEMENT_END, WEST_OF_RUNNER_SPAWN } from "ba-sim/tiles";
 
-// from the user's recording
 const TO_FIGHTER_CAVE = 3.0;
 const BESIDE_FIGHTER_CAVE = tile(25, 46);
 const TO_WEST_BLOCK = 7.8;
 const TO_HEALER_SPREADS = 10.8;
-// 4 east of Shir's mainstack, where the collector helps spread the healers (user)
+// 4 east of Shir's mainstack, where the collector helps spread the healers
 const EAST_OF_SHIR_MAINSTACK = tile(SHIR_MAINSTACK.x + 4, SHIR_MAINSTACK.y);
-// the last runner is blocked from going west for a tick by standing west of the spawn on 26.4 (user)
+// the last runner is blocked from going west for a tick by standing west of the spawn on 26.4
 const TO_LAST_BLOCK = 25.2;
 const TO_THIRTY_SECOND_LURE = 26.4;
 const THIRTY_SECOND_LURE = tile(46, 41);
@@ -35,10 +34,10 @@ export default teammateScript({
     yield* c.send(c.clicks.walk(BESIDE_FIGHTER_CAVE));
     yield* c.waitUntilTime(TO_WEST_BLOCK);
     yield* c.send(c.clicks.walk(WEST_MOVEMENT_END));
-    // only a west first runner needs the block, so a south or east one sends the collector straight on (user)
+    // only a west first runner needs the block, so a south or east one sends the collector straight on
     if ((yield* c.firstMovementOf(1)) === "west") {
       yield* c.waitUntilTime(TO_HEALER_SPREADS);
-      // by way of Shir's mainstack, so the 12s healer lures onto the collector from the east rather than the north (user)
+      // by way of Shir's mainstack, so the 12s healer lures onto the collector from the east rather than the north
       yield* c.walkTo(SHIR_MAINSTACK);
     }
     yield* c.send(c.clicks.walk(EAST_OF_SHIR_MAINSTACK));

@@ -2,7 +2,7 @@ import type { Rng } from "../rng";
 import { tile, type Tile } from "../tile";
 
 const ROAM_ODDS = 8;
-// confirmed by another player's data (user, 2026-12-16). Our logs only rule out 30 and below
+// confirmed by another player's data. The radius is only known to be above 30
 const ROAM_RADIUS = 60;
 
 /**

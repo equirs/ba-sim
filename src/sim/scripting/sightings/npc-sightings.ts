@@ -68,9 +68,8 @@ interface Remembered {
 }
 
 /**
- * One player's view of a kind of NPC, as they could tell them apart: one stays known while it stays in view, and once
- * back in view it gets the spawn order that best fits where it could have walked since it was last seen and its
- * hitpoints.
+ * One player's view of a kind of NPC, as they could tell them apart. One stays known while in view. Back in view, it
+ * gets the spawn order that best fits its hitpoints and how far it could have walked.
  */
 export class NpcSightings<N extends SightedNpc, V extends SightedView> {
   readonly #kind: SightedKind<N, V>;

@@ -9,7 +9,7 @@ import { headsForTrapFood } from "../penance/runner-moves";
 import { keepsLastEgg } from "./shooting";
 
 // W9 Standard: a runner that outlives the main's cape, e.g. one runner 8 hard crashed to (38,36), gets shot by the team
-// with the reds left (user).
+// with the reds left.
 
 // a runner with no food this close to the trap food crashed there
 const CRASHED_WITHIN = 8;
@@ -28,8 +28,8 @@ export function strayRunner(p: PlayerApi): RunnerView | undefined {
   return p.game.runners.find(stray);
 }
 
-// Whether a shot now hits the runner, the nearest to the launcher, with no healer near it that could retarget it and
-// heal it between the team's shots, and the reds flying at it short of a kill. Lured healers stay lured (user).
+// Whether to shoot the runner now: it's the nearest to the launcher, the reds in flight won't kill it, and no healer
+// near it could heal it between shots. Lured healers stay lured.
 function shotWindow(p: PlayerApi, runner: RunnerView): boolean {
   const distance = ({ position }: RunnerView) => launcherDistance(position, EAST_LAUNCHER);
   const nearest = p.game.runners.filter(({ dying }) => !dying).sort((a, b) => distance(a) - distance(b))[0];
@@ -38,7 +38,7 @@ function shotWindow(p: PlayerApi, runner: RunnerView): boolean {
   return nearest?.id === runner.id && inRange && !healerCouldHeal(p, runner) && flying < runner.hitpoints;
 }
 
-/** Returns whether an unlured healer is near enough to retarget the runner and heal it. Lured ones stay lured (user). */
+/** Returns whether an unlured healer is near enough to retarget the runner and heal it. Lured ones stay lured. */
 export function healerCouldHeal(p: PlayerApi, runner: RunnerView): boolean {
   return p.game.healers.some(
     ({ dying, target, position }) =>
@@ -53,9 +53,9 @@ function stalled(p: PlayerApi): boolean {
 
 /**
  * Keeps the east launcher open and fires reds at the healers during the main's stalls from the cape on, once the last
- * healer is out. A stray runner gets the reds first whenever no healer could heal it, e.g. one hard crashed south
- * (user). With `hopper`, the player first loads the reds it carries for that runner once the cape's stall ends, as the
- * collector does with its last red (user). Ends once the reds run out after the cape.
+ * healer is out. A stray runner gets the reds first whenever no healer could heal it, e.g. one hard crashed south. With
+ * `hopper`, the player first loads the reds it carries for that runner once the cape's stall ends, as the collector
+ * does with its last red. Ends once the reds run out after the cape.
  */
 export function* shootCapesAndStrayRunner(p: PlayerApi, { hopper }: { hopper?: Tile } = {}): ScriptSteps {
   let caped = false;
@@ -83,8 +83,8 @@ function capeSpentReds(p: PlayerApi, caped: boolean): boolean {
   return caped && !stalled(p) && p.game.eggsLoaded("red") === 0 && !forStray;
 }
 
-// What the player does next: shoot a stray runner in its window (keeping the last red for the cape), shoot a healer
-// during a stall from the cape on, or reload for the stray once the cape's stall ends
+// What the player does next. They shoot a stray runner in its window, keeping the last red for the cape. From the cape
+// on they shoot a healer during a stall, then reload for the stray
 function nextShot(p: PlayerApi, caped: boolean, mayReload: boolean): "reload" | EggAim | null {
   const loaded = p.game.eggsLoaded("red") > 0;
   const stray = p.game.runnersToSpawn === 0 ? strayRunner(p) : undefined;

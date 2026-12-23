@@ -14,7 +14,7 @@ const PICK_TICKS = 2;
 
 /**
  * Returns whether fewer of the 36s, 42s and 48s are out than are due by now. Behind them, the team ends like X 69s,
- * shooting through the main's later stall (user).
+ * shooting through the main's later stall.
  *
  * @example
  * ```ts
@@ -28,9 +28,9 @@ export function sixtySixReservesBehind(p: PlayerApi): boolean {
 }
 
 /**
- * Returns the next spawn of a reserve that missed the team's lures: after the healer's "54sp", or a 60s after the
- * "no 42" call, which leaves the defender keeping the 48s off by the launcher (user). The main lures every late
- * reserve after a "no 36".
+ * Returns the next spawn of a reserve that missed the team's lures: after the healer's "54sp", or a 60s after the "no
+ * 42" call, which leaves the defender keeping the 48s off by the launcher. The main lures every late reserve after a
+ * "no 36".
  *
  * @example
  * ```ts

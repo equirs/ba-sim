@@ -8,7 +8,7 @@ import type { DisplayOptions } from "../../render/view";
 import type { GuiCanvas } from "../gui-canvas";
 import { SPRITES } from "../sprites";
 
-// the role interface sits against the right edge of the area left of the minimap
+// the role interface is against the right edge of the area left of the minimap
 const MINIMAP_WIDTH = 211;
 // how far the XP bar pushes the interface down, which puts the wave line's middle by the top of the HP orb's number
 const XP_BAR_HEIGHT = 50;
@@ -60,7 +60,7 @@ const POISON_CALL_NAMES: Record<PoisonFood, string> = {
  * until the calls change. The wave timer and call countdown are what RuneLite's Barbarian Assault plugin adds. The own
  * call stays white until the player tells it, which is how players check they've called. The game's newer flash box
  * behind it isn't drawn, since many players hide it. With "Call always visible", the heard call shows the moment it
- * changes and the own call never whitens. With XP drops on, it sits lower, where the XP bar pushes it in game.
+ * changes and the own call never whitens. With XP drops on, it is lower, where the XP bar pushes it in game.
  */
 export function drawBaWidget(
   { ctx, assets, view }: GuiCanvas,
@@ -97,7 +97,7 @@ export function waveText({ options, ticks }: Game, timer: boolean): string {
 }
 
 // the heard call over the row's lines: a style splits after its first slash ("Controlled/" over "Bullet/Wind"), and
-// before a call every line shows the dashes, as logs show
+// before a call every line shows the dashes
 function heardLines(heard: HornCall | null, lines: number): string[] {
   if (heard === null) {
     return Array.from({ length: lines }, () => NO_CALL);

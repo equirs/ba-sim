@@ -13,7 +13,7 @@ import { SpellFilters } from "./spell-filters";
 import type { BookOwner } from "./spellbook-layout";
 import { SpellbookTab } from "./spellbook-tab";
 
-/** Where the open tab sits and what its options depend on besides the click. */
+/** Where the open tab is and what its options depend on besides the click. */
 export interface TabContext {
   /** The open tab's top-left. */
   readonly content: Point;

@@ -19,12 +19,12 @@ const BY_THE_FIGHTERS = tile(25, 46);
 // the last healer spawns then, and the last call change follows
 const LAST_HEALER_SPAWN = 30.0;
 const CALL_CHANGE = 30.6;
-// the fighters the main claw specs spawn from then, the 30s and 36s (user)
+// the fighters the main claw specs spawn from then, the 30s and 36s
 const SPECCED_SPAWNS = [30.0, 36.0];
 
 const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_SPAWNS[0]!);
 
-// the healer's chat call for a 1-tick stall at 30.0, which keeps the first call for its food on the 30s healer (user)
+// the healer's chat call for a 1-tick stall at 30.0, which keeps the first call for its food on the 30s healer
 function healerAskedForShield(m: PlayerApi): boolean {
   return heardChat(m, "sh", { role: "healer" });
 }
@@ -50,7 +50,7 @@ export default teammateScript({
       spec: specced,
       specFirst: true,
       ready: clawsBefore(m, SPECCED_SPAWNS),
-      // a main who shields at 30.0 moves in for the spec instead (user)
+      // a main who shields at 30.0 moves in for the spec instead
       lures: new SpecLures(SPECCED_SPAWNS, () => healerAskedForShield(m)),
       home: WEST_OF_RANGER_SPAWN,
       // back to the spot between bow attacks, so the attackers never pull healers west
@@ -60,7 +60,7 @@ export default teammateScript({
     const shieldAt = () => m.time >= LAST_HEALER_SPAWN || healerAskedForShield(m);
     yield* fightCombatNpcs(m, { ...plan, chase: false, done: shieldAt });
     const shields = healerAskedForShield(m) && m.me.canStall("mind-shield");
-    // a main who shields fights from beside the fighter spawn from then on, for the claw specs (user)
+    // a main who shields fights from beside the fighter spawn from then on, for the claw specs
     const rest = shields ? { ...plan, home: BY_THE_FIGHTERS, kiteTo: BY_THE_FIGHTERS } : plan;
     if (shields) {
       yield* fightCombatNpcs(m, { ...rest, done: () => m.time >= LAST_HEALER_SPAWN });

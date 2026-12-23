@@ -2,13 +2,13 @@ import type { PlayerApi } from "../../core/api";
 import { lastChat } from "../calls/chat-calls";
 
 const ONE_EACH = "1 each";
-// with this many reds, the defender and 2nd attacker shoot 1 each, and with one fewer only the defender shoots 1 (user)
+// with this many reds, the defender and 2nd attacker shoot 1 each, and with one fewer only the defender shoots 1
 const ONE_EACH_FROM = 4;
 const DEFENDER_ONLY = 3;
 
 /**
  * Returns the collector's call for the reds the defender and 2nd attacker shoot before the main's cape, from the reds
- * the collector has (user). One stays loaded for the cape's stall, and the collector shoots the rest.
+ * the collector has. One stays loaded for the cape's stall, and the collector shoots the rest.
  */
 export function redsCall(reds: number): string {
   if (reds >= ONE_EACH_FROM) {

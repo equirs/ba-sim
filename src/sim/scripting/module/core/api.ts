@@ -125,9 +125,9 @@ export interface SeenRunner {
 }
 
 /**
- * What a script sees of the game. Reads return copies. Ticks are numbered as the plugin logs number them. The calls
- * aren't here: a player knows only their own call to tell and what their partner tells them (see {@link PlayerApi.heard}).
- * Penance show only within 15 tiles of the player, as the client draws them.
+ * What a script sees of the game. Reads return copies. The wave's first tick is 1. The calls aren't here: a player
+ * knows only their own call to tell and what their partner tells them (see {@link PlayerApi.heard}). Penance show only
+ * within 15 tiles of the player, as the client draws them.
  */
 export interface GameView {
   /** The last tick that finished. Commands sent now apply on the next one. */
@@ -200,8 +200,8 @@ export interface GameView {
   /** The fighters and rangers on the floor, dying ones included. */
   readonly combatNpcs: readonly CombatNpcView[];
   /**
-   * How many fighters and rangers are still to spawn, as players work it out: one of each comes at each spawn check while
-   * fewer than the wave's cap are alive, as far as they know, and sightings fill in ones they missed.
+   * How many fighters and rangers are still to spawn, as players work it out. One of each comes at each spawn check
+   * while fewer than the wave's cap are alive, and sightings fill in missed ones.
    */
   readonly combatNpcsToSpawn: number;
   /**
@@ -224,9 +224,8 @@ export interface GameView {
   /** How many runners are still to spawn, escaped ones included. */
   readonly runnersToSpawn: number;
   /**
-   * How many healers have died, as the player knows it: the deaths seen, at least as many as the spawns needed, and,
-   * except for the healer player, every healer out of view once the healer's latest typed end time comes, or the
-   * code's end.
+   * How many healers have died, as far as the player can tell. It counts deaths seen and those the spawns imply. For
+   * all but the healer player, every healer out of view counts once the called or code end comes.
    */
   readonly healersKilled: number;
   /**
@@ -363,8 +362,8 @@ export interface PlayerView {
   /** Whether a penance healer's poison is still hitting the player. */
   readonly poisoned: boolean;
   /**
-   * Whether combat refuses a skillcape emote, the Uri transform, the commorb or a pet rock stall sent now: a fighter's
-   * or ranger's hit, or a wrong-style recoil, landed in the last 8 ticks, and no penance has died since.
+   * Whether combat refuses a skillcape emote, the Uri transform, the commorb or a pet rock stall sent now. It does for
+   * 8 ticks after a fighter's or ranger's hit or a wrong-style recoil, unless a penance died since.
    *
    * @example
    * ```ts
@@ -389,8 +388,8 @@ export interface PlayerView {
   /** The stall the worn cape's emote starts, or null without a cape that has one. */
   readonly capeStall: StallName | null;
   /**
-   * Returns whether the player has what the stall needs: its item carried or worn, an emote that needs none (the Uri
-   * transform), or for a wrong PIN stall, no more wrong PINs yet than come before it.
+   * Returns whether the player has what the stall needs. The Uri transform needs no item, and a wrong PIN stall needs
+   * no more wrong PINs yet than come before it.
    *
    * @example
    * ```ts
@@ -624,9 +623,9 @@ export interface PlayerApi {
   /** The time the Ba Minigame wave timer shows, in seconds. */
   readonly time: number;
   /**
-   * The call the partner told by horn since the call change, as the role's interface shows it, or null until they tell
-   * it: an attack style for an attacker, an egg for a collector, poison for a healer and food for a defender. A defender
-   * also reads the healer's food letter in friends chat (e.g. "T"), which a healer without a horn types.
+   * The call the partner told by horn since the call change, or null until they tell it. It's an attack style for an
+   * attacker, an egg for a collector, poison for a healer and food for a defender. A defender also reads the healer's
+   * food letter in friends chat (e.g. "T"), which a healer without a horn types.
    */
   readonly heard: HornCall | null;
   /** The call the role tells its partner, which its interface shows, or null before the first call. */
@@ -883,7 +882,7 @@ export interface PlayerApi {
   chat(text: string, channel?: ChatChannel): void;
   /**
    * Types the end of the stall a click sent now would start, as `typedTime` writes it, e.g. a main's stall that holds
-   * the wave end check (user). It goes out with the script's next commands, so the stall click should be one of them.
+   * the wave end check. It goes out with the script's next commands, so the stall click should be one of them.
    *
    * @example
    * ```ts
@@ -906,10 +905,10 @@ export interface PlayerApi {
   wearForStall(name: StallName): ScriptSteps;
   /**
    * Starts a stall, e.g. a skillcape emote. A carried item's stall goes through the item: a stall item's option, or the
-   * Skill Cape emote, wearing the cape on the same tick if it's still carried. Some take more ticks: a pet rock's option
-   * goes a tick after its Interact (Fetch's and Stay's continue a tick later), and a wrong PIN stall opens the PIN pad
-   * and enters a PIN 2 ticks later, after any wrong PINs that come before it. The `first` clicks go out on the first
-   * tick ahead of the stall's. A scroller who keeps calling types the stall's end in friends chat with the click when the
+   * Skill Cape emote, wearing the cape on the same tick if it's still carried. Some take more ticks: a pet rock's
+   * option goes a tick after its Interact, and Fetch's and Stay's continue a tick later. A wrong PIN stall enters its
+   * PIN 2 ticks after opening the pad, after any wrong PINs before it. The `first` clicks go out on the first tick
+   * ahead of the stall's. A scroller who keeps calling types the stall's end in friends chat with the click when the
    * stall will hold a call change (e.g. "31.8"), unless the script typed a time for that tick.
    *
    * @example
@@ -922,7 +921,7 @@ export interface PlayerApi {
   stall(name: StallName, ...first: Command[]): ScriptSteps;
   /**
    * Starts a stall the team expects, like {@link PlayerApi.stall} but without calling its end: one the healer called
-   * for (e.g. a shield or Nuff's) or one the strat always runs. Every teammate knows when it ends (user).
+   * for (e.g. a shield or Nuff's) or one the strat always runs. Every teammate knows when it ends.
    *
    * @example
    * ```ts

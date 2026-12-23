@@ -7,7 +7,7 @@ import type { Tile } from "../../tile";
 
 export type CombatKind = "fighter" | "ranger";
 
-// each wave's levels from the cache's NPC definitions. Wave 10 reuses wave 7's, as action logs show
+// each wave's levels from the cache's NPC definitions. Wave 10 reuses wave 7's
 const COMBAT_LEVELS: Readonly<Record<CombatKind, readonly number[]>> = {
   fighter: [30, 32, 37, 42, 47, 56, 61, 68, 77, 61],
   ranger: [21, 25, 32, 38, 43, 51, 57, 64, 72, 57],
@@ -69,8 +69,8 @@ export class CombatNpc {
   }
 
   /**
-   * Turns an idle npc on the player whose hit just landed (logs: 57 of 59 on 2026-12-17). Logs don't show a rule for
-   * npcs that already have a target, so they keep it. Eggs don't count.
+   * Turns an idle npc on the player whose hit just landed. How npcs that already have a target react is unknown, so
+   * they keep it. Eggs don't count.
    */
   retaliate(player: Player): void {
     this.target ??= player;

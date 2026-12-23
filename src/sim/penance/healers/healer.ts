@@ -62,7 +62,7 @@ export class Healer {
     this.destination = position;
     this.hitpoints = maxHitpoints;
     this.nextPoisonOn = spawnedOn + POISON_INTERVAL;
-    // a 6s healer regenerates at 66.6s (comprehensive defender guide, BaSim)
+    // a 6s healer regenerates at 66.6s
     this.regenFrom = spawnedOn + 1;
   }
 
@@ -199,7 +199,7 @@ function stepPoison(state: PoisonState, tick: number, { regenFrom, maxHitpoints,
   return damage;
 }
 
-/** Returns the lowest hitpoints that fit the health bar of an NPC with the hitpoints. Logs put the bar's 30 steps at 1 + 29 * hitpoints / max. */
+/** Returns the lowest hitpoints that fit the health bar of an NPC with the hitpoints. The bar's 30 steps show 1 + 29 * hitpoints / max. */
 export function barHitpoints(hitpoints: number, maxHitpoints: number): number {
   if (hitpoints <= 0) {
     return 0;

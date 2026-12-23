@@ -32,9 +32,9 @@ const NO_BARS_KEPT = 10;
 const NO_HEALTH = { low: 0, high: 0 };
 
 /**
- * One player's view of the healers, as they could tell them apart: a healer stays known while it stays in render
- * distance, and once back in view it gets the spawn order that best fits where it was last seen, its health bars and
- * its poison splats. Health shows only from bars the player can read.
+ * One player's view of the healers, as they could tell them apart. A healer stays known while in render distance. Back
+ * in view, it gets the spawn order that best fits its last tile, health bars and poison splats. Health shows only from
+ * bars the player can read.
  */
 export class HealerSightings {
   readonly #game: Game;

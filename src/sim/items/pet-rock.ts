@@ -16,20 +16,20 @@ export interface OpenRockDialog {
   readonly opensOn: number;
 }
 
-// the stalls the options start: Stroke at once, Fetch and Stay once their line is continued (user)
+// the stalls the options start: Stroke at once, Fetch and Stay once their line is continued
 const OPTION_STALLS: Readonly<Partial<Record<RockOption, StallName>>> = { stroke: "stroke-rock" };
 const DIALOG_STALLS: Readonly<Record<Exclude<RockDialog, "options">, StallName>> = {
   fetch: "fetch-rock",
   stay: "stay-rock",
 };
 
-/** The lines Fetch and Stay show (wiki). */
+/** The lines Fetch and Stay show. */
 export const ROCK_LINES: Readonly<Record<Exclude<RockDialog, "options">, string>> = {
   fetch: "Want to fetch the stick, rock? Of course you do...",
   stay: "Be a good rock...",
 };
 
-// stand-in messages for the options that don't stall, from the wiki
+// stand-in messages for the options that don't stall
 const OPTION_MESSAGES: Readonly<Partial<Record<RockOption, readonly string[]>>> = {
   talk: ["Your rock seems a little happier."],
   feed: ["You try and feed the rock.", "Your rock doesn't seem hungry."],

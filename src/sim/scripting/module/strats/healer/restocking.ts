@@ -54,9 +54,9 @@ export function* takeThenStock(h: HealerApi, food: PoisonFood, stocked = 0): Scr
 
 /**
  * Destroys every food, or all but the new call's once it came, then waits for the call to change from `previous`. Takes
- * the new call `takes` times and stocks up, which leaves a few of each food in case it changes again (user, e.g. a "4x
- * left click restock"). The player stands at the dispenser. With 5 or more of the new call already held, 5 of them stand
- * in for a take and the rest get destroyed, so the player ends up with the same food (user).
+ * the new call `takes` times and stocks up, which leaves a few of each food in case it changes again (e.g. a "4x left
+ * click restock"). The player stands at the dispenser. With 5 or more of the new call already held, 5 of them stand in
+ * for a take and the rest get destroyed, so the player ends up with the same food.
  */
 export function* takeOnCallChange(h: HealerApi, previous: PoisonFood, takes: number): ScriptSteps {
   const changed = () => h.heard !== null && h.heard !== previous;
@@ -77,8 +77,9 @@ function keptOfCall(h: HealerApi, call: PoisonFood): number {
 }
 
 /**
- * Runs the steps back to the dispenser, destroying leftover food on the way, before a {@link takeOnCallChange}. A player
- * who gets back before the call changes destroys all of it, and a later one keeps 5 of any food that can be called (user).
+ * Runs the steps back to the dispenser, destroying leftover food on the way, before a {@link takeOnCallChange}. A
+ * player who gets back before the call changes destroys all of it, and a later one keeps 5 of any food that can be
+ * called.
  */
 export function* destroyOnTheWayBack(h: HealerApi, previous: PoisonFood, steps: ScriptSteps): ScriptSteps {
   // read ahead of the change, as the player hears the new call only a tick after it
@@ -187,7 +188,7 @@ function arrivesAfterCallChange(h: HealerApi): boolean {
   return h.time + ticks * TICK > LAST_CALL_CHANGE + TICK / 2;
 }
 
-// Destroys the food left once the last call comes, takes its food twice and stocks up (user)
+// Destroys the food left once the last call comes, takes its food twice and stocks up
 function* restockLate(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
   yield* h.waitUntil(() => h.heard !== null && h.heard !== secondCall, Infinity);
   const call = yield* h.hearCall();
@@ -259,9 +260,9 @@ const WEST_TO_X = 39;
 
 /**
  * Returns the tile to click on the way to the dispenser from by the east trap. The way runs 2 tiles south a tick and as
- * far west as the run allows, down the east cannon's east side and then to x=39, out of sight of the healers by the
- * trap, and from there to the dispenser (user). The tile is the farthest one whose path keeps to the way, as a player clicks far out rather than every 2 tiles
- * (user).
+ * far west as the run allows. It goes down the east cannon's east side, then to x=39, out of sight of the healers by
+ * the trap, then to the dispenser. The tile is the farthest one whose path keeps to the way, as a player clicks far out
+ * rather than every 2 tiles.
  */
 export function restockStep(h: HealerApi): Tile {
   const way = restockWay(h.me.position);

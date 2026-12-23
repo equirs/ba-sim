@@ -28,7 +28,7 @@ export function withField(source: string, field: Field, value: string): string |
   return range === null ? null : source.slice(0, range.start) + JSON.stringify(value) + source.slice(range.end);
 }
 
-/** Returns an id made from the name (e.g. "My 75s" makes "my-75s"), with a number after it if `taken` says so. */
+/** Returns an id made from the name (e.g. "My 75s" makes "my-75s"), with a number after it if the id is taken. */
 export function idFor(name: string, taken: (id: string) => boolean): string {
   const base =
     name

@@ -7,7 +7,7 @@ type EggOffset = readonly [EggItem, number, number];
 const RED = "red-egg";
 const GREEN = "green-egg";
 const BLUE = "blue-egg";
-// every logged drop is one of these shapes, about a third of the time each (36, 34 and 33 of 103 clean drops)
+// every drop is one of these shapes, each equally likely
 const SHAPES: readonly (readonly EggOffset[])[] = [
   [
     [BLUE, 0, 0],
@@ -34,11 +34,10 @@ const SHAPES: readonly (readonly EggOffset[])[] = [
     [RED, 1, 1],
   ],
 ];
-// logged egg groups vanish exactly this long after the drop. A scene reload removes and re-adds eggs, so shorter
-// logged lives are reloads
+// egg groups vanish exactly this long after the drop
 const EGG_LIFETIME_TICKS = 199;
 
-// eggs rarely land on a trap's tile, though players can walk there (8 of 5970 logged eggs on the east trap)
+// eggs rarely land on a trap's tile, though players can walk there
 function isBlocked(game: Game, spot: Tile): boolean {
   return !game.map.isWalkable(spot) || Object.values(game.traps).some((trap) => sameTile(trap.tile, spot));
 }

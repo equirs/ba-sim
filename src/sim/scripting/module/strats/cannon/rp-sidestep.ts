@@ -26,8 +26,8 @@ const livingHealerOf = (p: PlayerApi, id: number) => p.game.healers.find((h) => 
 /**
  * Walks to the east launcher's stand. An rp lured from the north stacks with the saved healer on (40,36), where the one
  * first into that zone takes the reds' direct hits. So with such an rp, the shooter waits 1 west of the stand until the
- * rp is in the zone of (39,36) and the saved healer in the stack's, so the rp comes back into it last (user). It doesn't
- * work with the saved healer lured onto the shooter too, so then the shooter goes straight to the stand (user).
+ * rp is in the zone of (39,36) and the saved healer in the stack's, so the rp comes back into it last. It doesn't work
+ * with the saved healer lured onto the shooter too, so then the shooter goes straight to the stand.
  */
 export function* toEastLauncher(p: PlayerApi, { savedFor, cue }: RedPlan): ScriptSteps {
   const savedOnMe = () => {
@@ -73,7 +73,7 @@ export function redTargets(): { readonly see: (p: PlayerApi) => void; readonly h
 
 /**
  * Returns whether a shooter on the stand holds its red while a teammate waits out an rp west of it, which the launcher
- * would hit. An 18s or 24s rp gets one direct red first, and any other waits for the saved healer (user).
+ * would hit. An 18s or 24s rp gets one direct red first, and any other waits for the saved healer.
  */
 export function holdsForRezonedRp(p: PlayerApi, { savedFor, spareAt }: RedPlan, seen: RedTargets): boolean {
   seen.see(p);

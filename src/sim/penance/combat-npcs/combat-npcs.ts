@@ -6,7 +6,7 @@ import { CombatNpc, type CombatKind } from "./combat-npc";
 import { deathAnimationTick } from "../npc-death";
 import { PenanceGroup } from "../penance-group";
 
-// fighters and rangers start their death animations as healers do, since their moves aren't logged yet
+// fighters and rangers start their death animations as healers do, which is unconfirmed
 const NAMES: Record<CombatKind, string> = { fighter: "Fighters", ranger: "Rangers" };
 
 /** The wave's fighters or rangers, with the spawn cap and the kill count. */
@@ -62,7 +62,7 @@ export class CombatNpcs extends PenanceGroup<CombatNpc, CombatCounts> {
 
   /**
    * Returns the npc that spawned with the id, unless it is dying or out of hitpoints. Players can't attack one whose
-   * death hasn't taken effect yet (logs 2026-11-29: no attack on the kill tick or the next).
+   * death hasn't taken effect yet (no attack on the kill tick or the next).
    */
   living(id: number): CombatNpc | undefined {
     return this.list.find((npc) => npc.id === id && !npc.dying && npc.hitpoints > 0);

@@ -48,7 +48,6 @@ export function sceneryAt(scenery: readonly Scenery[], at: Tile): Scenery | unde
   return scenery.find((object) => sameTile(object.tile, at));
 }
 
-/** Returns the scenery that covers the tile. */
 export function sceneryCovering(scenery: readonly Scenery[], { x, y }: Tile): Scenery | undefined {
   return scenery.find(
     ({ tile: corner, width, height }) =>

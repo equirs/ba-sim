@@ -50,7 +50,7 @@ export class ScriptSaver {
     this.apply(seat, info, source);
   }
 
-  /** Shows the game window's answer to a save. */
+  /** Shows the game window's result of a save. */
   answer(message: Extract<EditorMessage, { type: "applied" | "apply-failed" }>): void {
     this.status.textContent =
       message.type === "apply-failed"

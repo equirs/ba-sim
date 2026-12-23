@@ -3,7 +3,7 @@ import type { Game } from "../../sim/game";
 import type { Player } from "../../sim/player/player";
 import type { GuiCanvas } from "../gui-canvas";
 
-// the user's colors in place of the plugin's cyan, and the plugin's red for lost ticks
+// yellow and green in place of the plugin's cyan, and the plugin's red for lost ticks
 const COLORS = { count: "#ffff00", lastTick: "#00ff00", lost: "#ff0000" };
 // the plugin counts lost ticks up to this many, then hides
 const MAX_LOST_TICKS = 2;

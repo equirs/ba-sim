@@ -8,8 +8,8 @@ const NO_SPACE = "You don't have enough free inventory space to do that.";
 
 /**
  * Wears the gear in the inventory slot. What it replaces takes its slot, and a two-handed clash's other item takes a
- * free one. A weapon change unlights the spec bar, and a stall shield shows its graphic. It drops the player's attack target but keeps the path to it, so an
- * attack clicked earlier in the tick only walks (log: attack then wield on one tick, twice).
+ * free one. A weapon change unlights the spec bar, and a stall shield shows its graphic. It drops the player's attack
+ * target but keeps the path to it, so an attack clicked earlier in the tick only walks.
  */
 export function wield(game: Game, player: Player, slot: number): void {
   const { inventory, equipment } = player;
@@ -54,7 +54,7 @@ export function takeOff(game: Game, player: Player, slot: EquipmentSlot): void {
   }
 }
 
-/** Lights or unlights the spec bar of the weapon worn, if it has a special attack. It lights short of energy too (log). */
+/** Lights or unlights the spec bar of the weapon worn, if it has a special attack. It lights short of energy too. */
 export function toggleSpec(player: Player): void {
   const weapon = player.equipment.weapon;
   if (weapon !== null && WEAPONS[weapon].specCost !== null) {

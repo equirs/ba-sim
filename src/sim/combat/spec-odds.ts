@@ -10,12 +10,12 @@ export interface SpecTarget {
   readonly defence: number;
 }
 
-// every hit that answers the call deals 5 more
+// every hit that matches the call deals 5 more
 const LEVEL_BONUS = 5;
 
 /**
  * Returns the exact chance the spec kills the target on its own, from the spec rolls in claw-spec.ts,
- * burning-claw-spec.ts and the magic shortbow's two snapshot arrows. Every hit answers the call.
+ * burning-claw-spec.ts and the magic shortbow's two snapshot arrows. Every hit matches the call.
  */
 export function specKillChance(spec: KillingSpec, rolls: AttackRolls, target: SpecTarget): number {
   const p = hitChance(rolls.attackRoll, npcDefenceRoll(target.defence));

@@ -13,7 +13,7 @@ import { RUN_UP_WEST_START } from "ba-sim/tiles";
 // a tile south of the main's, so players can tell the attackers apart
 const WEST_OF_RANGER_SPAWN = tile(16, 45);
 const CALL_CHANGE = 30.6;
-// the rangers the 2a claw specs spawn from then, the 30s and 36s (user)
+// the rangers the 2a claw specs spawn from then, the 30s and 36s
 const SPECCED_SPAWNS = [30.0, 36.0];
 
 const specced = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc, SPECCED_SPAWNS[0]!);

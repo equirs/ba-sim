@@ -42,7 +42,7 @@ describe("orbit camera", () => {
     );
   });
 
-  // in frame logs, a held key turned 92 (yaw) or 44 (pitch) of 16384 units each 20ms client cycle once up to speed
+  // a held key turns 92 (yaw) or 44 (pitch) of 16384 units each 20ms client cycle once up to speed
   it("turns at the client's top speeds for held arrow keys", () => {
     const camera = new OrbitCamera();
     camera.pitch = 0.4;

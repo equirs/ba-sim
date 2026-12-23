@@ -7,10 +7,10 @@ import { SKILL_SPRITES } from "../sprites";
 import { viewportSize } from "../viewport";
 
 const CYCLES_PER_TICK = 30;
-// the drop area (122.17): 4 in from each side, below the counter and its progress bar (script 999), and 6531/16384 of
-// the container's height
+// the drop area (122.17): 4 in from each side, below the counter and its progress bar, and 6531/16384 of the
+// container's height
 const AREA = { inset: 4, top: 38, heightShare: 6531 / 16384 };
-// the user's settings: smallest size (font 494, 16 pixel icons) and default speed (enum 1171's default, script 1004)
+// smallest size (font 494, 16 pixel icons) and default speed
 const ICON = 16;
 const DURATION_CYCLES = 100;
 const TEXT_GAP = 3;
@@ -31,9 +31,9 @@ export interface XpDropOptions {
 }
 
 /**
- * Draws the viewer's XP drops as the client lays them out with the user's settings (position right, group off):
- * scripts 1004, 1005 and 996. A drop starts at the bottom of its area and moves to the top in 100 client cycles. Drops
- * queued together start 12 cycles apart, so they stack.
+ * Draws the viewer's XP drops as the client lays them out with position right and group off. A drop starts at the
+ * bottom of its area and moves to the top in 100 client cycles. Drops queued together start 12 cycles apart, so they
+ * stack.
  */
 export function drawXpDrops(
   { ctx, assets, view }: GuiCanvas,
@@ -62,7 +62,7 @@ export function drawXpDrops(
   ctx.clip();
   for (const drop of shown) {
     const textWidth = font.width(drop.text);
-    // the client's width with the icons it has: 15 each, then the gap and the text (script 996)
+    // the client's width with the icons it has: 15 each, then the gap and the text
     const width = (drop.skill === null ? 0 : ICON - 1) + TEXT_GAP + textWidth;
     const left = area.x + area.width - width;
     // y mode 5: up from the bottom by a share of the area, in 16384ths

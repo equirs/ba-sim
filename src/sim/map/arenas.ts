@@ -2,7 +2,7 @@ import { CollisionMap } from "./collision-map";
 import wavesOneToNine from "./data/region-7509.json";
 import waveTen from "./data/region-7508.json";
 
-// collision dumps from the game, logged by the ba-achievements debug plugin's CollisionLogger
+// collision exports from the game
 const WAVES_ONE_TO_NINE = new CollisionMap(wavesOneToNine.size, wavesOneToNine.flags);
 const WAVE_TEN = new CollisionMap(waveTen.size, waveTen.flags);
 

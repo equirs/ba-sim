@@ -1,7 +1,6 @@
 import type { ForcingItem } from "../../sim/items/items";
 
-// The text the server sets in each interface, from the RuneLite logs of 2026-11-19 unless noted. Lines are keyed by
-// child widget.
+// The text the server sets in each interface. Lines are keyed by child widget.
 
 type NoteItem = Exclude<ForcingItem, "stone-tablet">;
 
@@ -16,7 +15,7 @@ export const NOTE_LINES: Readonly<Record<NoteItem, Readonly<Record<number, strin
     8: "pro mekum mi pos kriw ipi kosa.",
     10: "Kom prima, ipi lova pro ...",
   },
-  // the wiki's transcript, broken into lines like the scrawled note's (unlogged)
+  // broken into lines like the scrawled note's, which is a guess
   "translated-note": {
     2: "Glough,",
     4: "It took some persuading, but",
@@ -38,11 +37,11 @@ export const TABLET_LINES: Readonly<Record<number, string>> = {
   9: "<col=33cc59>below</col> <col=33cc59>lake</col> <col=33cc59>island</col>.",
 };
 
-/** The message box (229) a note's second opens. The user says both notes behave the same. */
+/** The message box (229) a note's second opens. Both notes behave the same. */
 export const NOTE_SECOND_TEXT = "The rest of the note has been destroyed by the fire.";
 
 /** The item box (193) the tablet's second opens, beside the word translations stuck to it. */
 export const TABLET_SECOND_TEXT = "As you finish reading, you spot a note stuck to the back<br>of the tablet.";
 
-/** The message box (229) BA opens for a prayer click (RuneLite logs, 2026-10-26). */
+/** The message box (229) BA opens for a prayer click. */
 export const PRAYER_TEXT = "The barbarians forbid the use of prayer in their arena as they don't value such methods!";

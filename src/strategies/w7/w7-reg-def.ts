@@ -23,7 +23,6 @@ import {
 } from "ba-sim/strats";
 import { EAST_LAUNCHER, EAST_LOGS, NORTH_OF_TRAP, WEST_OF_HAMMER } from "ba-sim/tiles";
 
-// from the user's recording
 const TOWARD_DISPENSER = tile(33, 16);
 const SAFETY_FOOD = tile(43, 29);
 const TO_TRAP = 12.0;
@@ -38,12 +37,11 @@ const BACK_TO_TRAP = 26.4;
 const REPAIR = 31.2;
 const RESTOCK = 34.2;
 const RESTOCK_FOOD = 3;
-// the triangle starts on moving off the trap at either time (user)
+// the triangle starts on moving off the trap at either time
 const LEAVE_TRAP_TIMES = [36.0, 42.0];
-// the Hendi triangle's single good foods, which slow the runners into an automatic multikill (user: all four)
+// the Hendi triangle's single good foods, which slow the runners into an automatic multikill (all four)
 const TRIANGLE = [tile(41, 39), tile(44, 41), tile(46, 38), tile(42, 38)];
-// East of the trap. Healers following the defender here wait on (47,39), and a step west lets them walk down (user's
-// relure dance).
+// East of the trap. Healers following the defender here wait on (47,39), and a step west lets them walk down.
 const RELURE_WAIT = tile(47, 34);
 const GATE_OPEN = tile(46, 34);
 const PEN = tile(47, 39);
@@ -54,16 +52,15 @@ const LEAD_REACH = 4;
 const FORTY_TWO = 5;
 const FORTY_EIGHT = 6;
 // The 48s goes east of the cannon for the reds, and the 42s with it, which needs them without the horn alch or after a
-// bad spread (user). The 60s mustn't see the defender.
+// bad spread. The 60s mustn't see the defender.
 const RELURE: Omit<EastRelure, "important"> = { pullFrom: 55.2, lastHealer: 7, healersAtOnce: 4 };
 const EARLIEST_PULL = 54.0;
 // how many ticks before a 48s's search for a player the defender starts moving out
 const RELURE_SOON = 1;
-// where the defender stands for the reds, which penance can't reach, so the 48s sticks on (43,33) (user)
+// where the defender stands for the reds, which penance can't reach, so the 48s sticks on (43,33)
 const RED_SPOT = tile(40, 33);
 const FIRE_FROM = 61.2;
-// After runners crash on the trap food the defender multis from 48.0, with the triangle's first three foods (user's
-// recording, seed 366)
+// After runners crash on the trap food the defender multis from 48.0, with the triangle's first three foods
 const LATE_LEAVE_TRAP = 48.0;
 
 /**
@@ -79,7 +76,7 @@ export default defenderScript({
   formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
-    // the quick start's first tick has no call to make, so the defender steps toward the dispenser first (recording)
+    // the quick start's first tick has no call to make, so the defender steps toward the dispenser first
     yield* d.send(d.clicks.walk(TOWARD_DISPENSER));
     yield* d.stock();
     yield* d.walkTo(SAFETY_FOOD);
@@ -95,7 +92,7 @@ export default defenderScript({
     yield* d.take(EAST_LOGS, "logs");
     yield* d.walkTo(NORTH_OF_CANNON);
     yield* d.waitUntilTime(BACK_TO_TRAP);
-    // with a reserve runner, the multikill needs a runner dead first, which standing on the trap food holds off (user)
+    // with a reserve runner, the multikill needs a runner dead first, which standing on the trap food holds off
     let crashes = false;
     yield* d.waitUntil(() => d.game.runnersKilled > 0 || (crashes = stackHardCrashes(d)), Infinity);
     if (crashes && (yield* distractCrashedRunners(d))) {
@@ -118,8 +115,8 @@ export default defenderScript({
   },
 });
 
-// Drops the mainstack, or with a first runner that went west twice one food short of it, and the last west of the hammer
-// spawn, which draws the runner back to the mainstack (as in the W5 and W6 defenders)
+// Drops the mainstack. With a first runner that went west twice, the last food goes west of the hammer spawn instead,
+// which draws the runner back to the mainstack
 function* dropMainstack(d: DefenderApi): ScriptSteps {
   if (!wentWestTwice(d, 1)) {
     yield* d.dropOnArrival(MAINSTACK_FOOD, OFF_MAINSTACK);
@@ -148,8 +145,8 @@ function* lateMulti(d: DefenderApi): ScriptSteps {
 }
 
 /**
- * Lets the 42s walk down beside the defender while the 48s is still far, then pulls the healers beside it south, so they
- * end in the cubby (42,31) and the 48s comes in from the north onto (43,33), apart from the 42s (user's relure dance).
+ * Lets the 42s walk down beside the defender while the 48s is still far. Then pulls the healers beside it south into
+ * the cubby (42,31), so the 48s comes in from the north onto (43,33), apart from the 42s.
  */
 function* relure(d: DefenderApi): ScriptSteps {
   const early = () => d.time >= EARLIEST_PULL - TICK / 2 && fortyEightComing(d);
@@ -161,8 +158,8 @@ function* relure(d: DefenderApi): ScriptSteps {
 
 /**
  * Returns whether the 48s, north of the healers beside the defender, is about to relure or follows the defender on a
- * path that misses the pen, so it would join them if they wait (user). Penance step across first, so one that reaches
- * the pen's column above its row waits on the pen.
+ * path that misses the pen, so it would join them if they wait. Penance step across first, so one that reaches the
+ * pen's column above its row waits on the pen.
  */
 function fortyEightComing(d: DefenderApi): boolean {
   const fortyEight = livingHealer(d, FORTY_EIGHT);
@@ -194,7 +191,7 @@ function leadsOf(d: DefenderApi): HealerView[] {
 }
 
 // Opens the gate while the 42s waits on the pen, and closes it once the 42s is out, or while a 48s near the pen would
-// follow the defender down with it. A 48s with another target or none stays put (user).
+// follow the defender down with it. A 48s with another target or none stays put.
 function* releaseFortyTwo(d: DefenderApi, done: () => boolean): ScriptSteps {
   while (!done()) {
     const living = (id: number) => livingHealer(d, id);

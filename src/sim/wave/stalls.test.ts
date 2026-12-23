@@ -82,7 +82,7 @@ describe("stalls", () => {
   });
 
   it("free the player once the ticks after the click are over", () => {
-    // a max cape clicked on tick 1 drops clicks on ticks 2 to 9 (user, logs 2026-11-27)
+    // a max cape clicked on tick 1 drops clicks on ticks 2 to 9
     const firstWalkingTick = (walkFrom: number) => {
       const { game } = testGame();
       const input = new InputQueue();

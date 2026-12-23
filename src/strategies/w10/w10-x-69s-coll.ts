@@ -13,18 +13,18 @@ import {
 } from "ba-sim/strats";
 import { WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
 
-// the collector's run-up, out of the healer spawn's sight (recordings)
+// the collector's run-up, out of the healer spawn's sight
 const RUN_UP: RunUp = { start: tile(15, 33), turnX: 18 };
 
-// beside the ranger cave, out of the healer spawn's sight (recording)
+// beside the ranger cave, out of the healer spawn's sight
 const EGG_WAIT = tile(15, 44);
 const REDS_WANTED = 6;
 const OTHERS_WANTED = 8;
 const LEAVE_THE_EGGS = 26.4;
-// up the west side to the hopper, out of the healers' sight (recording)
+// up the west side to the hopper, out of the healers' sight
 const WEST_SIDE = tile(17, 31);
 const FIRST_CALL_CHANGE = 30.6;
-// a full hopper leaves the 2nd attacker one shot before the cape (user)
+// a full hopper leaves the 2nd attacker one shot before the cape
 const FULL_HOPPER = 5;
 const ONE_SHOT_CALL = "1";
 const FIRST_SHOT = 49.8;
@@ -36,7 +36,7 @@ const KEPT_FOR_STALL = 1;
 /**
  * Wave 10 X. Takes the first call's eggs by the ranger cave out of the healers' sight, converts them to red after the
  * call changes and loads the hopper. With 5 reds it calls "1" for the 2nd attacker's shot before the cape. Shoots spare
- * reds from 49.8, then during the main's stall (user).
+ * reds from 49.8, then during the main's stall.
  */
 export default teammateScript({
   id: "w10-x-69s-coll",
@@ -72,7 +72,7 @@ export default teammateScript({
   },
 });
 
-// whether neither the healer spawn nor a healer in view can see the tile (user)
+// whether neither the healer spawn nor a healer in view can see the tile
 function unseen(c: PlayerApi, spot: Tile): boolean {
   const healers = c.game.healers.filter(({ dying }) => !dying);
   return !c.game.healerSpawnCanSee(spot) && healers.every(({ position }) => !c.game.npcCanSee(position, spot));

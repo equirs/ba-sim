@@ -8,7 +8,7 @@ import { drawOffTheTrapFood } from "./trap-crash";
 // Henke multikill and the trap held for the first deaths.
 
 const MAINSTACK_FOOD = 5;
-// north of the cannon, on the row where an ss s crash stops the second runner, until its roll west (user, as on wave 5)
+// north of the cannon, on the row where an ss s crash stops the second runner, until its roll west (as on wave 5)
 const NORTH_OF_CANNON = tile(38, 36);
 const WEST_ROLL_DONE = 27.6;
 // the most ticks the defender holds the tile past the roll for the runner to reach it
@@ -16,15 +16,15 @@ const WEST_BLOCK_TICKS = 20;
 // on the way to the trap, north of the third runner's path
 const OFF_THIRD_RUNNER_PATH = tile(44, 38);
 const BY_THE_TRAP = tile(46, 36);
-// the step off the trap food that lets runners aligned on the Henke mainstack eat together (user)
+// the step off the trap food that lets runners aligned on the Henke mainstack eat together
 const ALIGNED_MULTIKILL = 30.0;
 // the most a dying runner takes for its death to count
 const DEATH_COUNT_TICKS = 10;
 
 /**
- * Drops the Shir mainstack, or with a first runner that went west twice one food short of it, and the last west of the
- * hammer spawn, which draws the runner back to the mainstack (as in the W5 to W7 defenders). A first runner that went
- * sw or ws gets the Henke mainstack instead (user).
+ * Drops the Shir mainstack. With a first runner that went west twice, the last food goes west of the hammer spawn
+ * instead, which draws the runner back to the mainstack. A first runner that went sw or ws gets the Henke mainstack
+ * instead.
  */
 export function* dropMainstack(d: DefenderApi): ScriptSteps {
   if (wentWestAndSouth(d, 1)) {
@@ -40,10 +40,10 @@ export function* dropMainstack(d: DefenderApi): ScriptSteps {
 }
 
 /**
- * On ss s, blocks the second runner's crash west from north of the cannon, so it stays in sight of the trap food (user).
- * A runner still walking west at the roll's end, e.g. after a late first kill, gets held until it walks into the
- * defender and loses a tick. With `spareThird`, a second runner that crashed elsewhere leaves the defender to walk on
- * north of the third runner's path, since bumping the third can crash the second again (user, W9).
+ * On ss s, blocks the second runner's crash west from north of the cannon, so it stays in sight of the trap food. A
+ * runner still walking west at the roll's end, e.g. after a late first kill, gets held until it walks into the defender
+ * and loses a tick. With `spareThird`, a second runner that crashed elsewhere leaves the defender to walk on north of
+ * the third runner's path, since bumping the third can crash the second again.
  */
 export function* blockWestCrash(d: DefenderApi, { spareThird = false } = {}): ScriptSteps {
   const [first, second] = seenMoves(d, 1);
@@ -69,7 +69,7 @@ export function* blockWestCrash(d: DefenderApi, { spareThird = false } = {}): Sc
   yield* d.waitUntilTime(WEST_ROLL_DONE);
   yield* d.waitUntil(() => !coming() || beside(), WEST_BLOCK_TICKS);
   if (beside()) {
-    // the bump costs it the tick (user)
+    // the bump costs it the tick
     yield* d.wait();
   } else if (spareThird) {
     // the path along row 36 blocks the third runner's diagonal step onto the trap food's row
@@ -79,7 +79,7 @@ export function* blockWestCrash(d: DefenderApi, { spareThird = false } = {}): Sc
 
 /**
  * On a Henke mainstack, holds the trap food until 30.0. The runners align there and would hard crash on the trap food,
- * so blocking it then stepping off lets them eat together for a multikill, sometimes of three (user).
+ * so blocking it then stepping off lets them eat together for a multikill, sometimes of three.
  */
 export function* multikillAlignedRunners(d: DefenderApi): ScriptSteps {
   if (!wentWestAndSouth(d, 1)) {
@@ -93,9 +93,9 @@ export function* multikillAlignedRunners(d: DefenderApi): ScriptSteps {
 
 /**
  * Waits by the trap, which helps the healers' spread, until the runners die, e.g. 2 for a multikill that needs both of
- * W8's reserve runners out, then holds the trap food and repairs (user). The defender steps on right behind the last
- * runner as it reaches the food, so none crashes on it, unless another runner comes with it. A runner crashed there
- * anyway gets drawn off with distraction food.
+ * W8's reserve runners out, then holds the trap food and repairs. The defender steps on right behind the last runner as
+ * it reaches the food, so none crashes on it, unless another runner comes with it. A runner crashed there anyway gets
+ * drawn off with distraction food.
  */
 export function* holdTheTrap(d: DefenderApi, deaths: number): ScriptSteps {
   yield* d.walkTo(BY_THE_TRAP);
@@ -115,10 +115,9 @@ export function* holdTheTrap(d: DefenderApi, deaths: number): ScriptSteps {
   }
 }
 
-// Returns whether the last runner of the deaths steps onto the trap food next tick, with no other runner coming with it.
-// Runners step before players, so a step clicked now lands behind it and blocks the rest (user). Deaths count those
-// before the first check and the runners seen starting to die since, since a dying runner stays listed after its death
-// counts.
+// Returns whether the last runner of the deaths steps onto the trap food next tick, with no other runner coming with
+// it. Runners step before players, so a step clicked now lands behind it and blocks the rest. Deaths count those before
+// the first check and the runners seen starting to die since, since a dying runner stays listed after its death counts.
 function lastArrivesAlone(d: DefenderApi, deaths: number): () => boolean {
   const before = d.game.runnersKilled;
   const dyingBefore = new Set(d.game.runners.filter(({ dying }) => dying).map(({ id }) => id));

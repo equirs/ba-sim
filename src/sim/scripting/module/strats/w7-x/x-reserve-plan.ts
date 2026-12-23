@@ -5,19 +5,19 @@ import { deathFromFoods } from "../penance/poison";
 import { reserveSpawnTimes, spawnCheckAfter } from "../penance/reserves";
 
 const CALL_CHANGE = 30.0;
-// spawn checks come every 6 seconds, and the code's reserves are out by 54.0 (user)
+// spawn checks come every 6 seconds, and the code's reserves are out by 54.0
 const SPAWN_CHECKS = 6.0;
 /** The W7 X code's reserve spawns. */
 export const X_SEVEN_CODE_SPAWNS = [42.0, 48.0, 54.0];
-/** The latest spawn a slow first call healer may hold the last reserve to (user). */
+/** The latest spawn a slow first call healer may hold the last reserve to. */
 export const X_SEVEN_LATEST_SPAWN = 60.0;
 const SIX = 1;
 const TWELVE = 2;
 const EIGHTEEN = 3;
 const TWENTY_FOUR = 4;
-// the 18s's first food is due by then (user)
+// the 18s's first food is due by then
 const EIGHTEEN_FED_BY = 20.4;
-// a late 18s dies after 48.0 on 6 foods, so 7 make its spawn (user)
+// a late 18s dies after 48.0 on 6 foods, so 7 make its spawn
 const LATE_EIGHTEEN_FOODS = 7;
 // when the second call's foods start landing, after the restock
 const RESTOCKED_BY = 39.0;
@@ -46,10 +46,10 @@ function rescueFoods(healer: HealerView, fed: readonly number[], time: number): 
 }
 
 /**
- * Plans the W7 X reserves from the deaths of the 6s, 12s and 18s, which the player knows from their own food ticks. With
- * one reserve a check, the deaths in order have to come by 48.0, 54.0 and 60.0 for the last reserve to be out by 60.0. A
- * healer that misses its time gets the fewest foods that make it, and the rest no more food, which is better saved for
- * healers that need it (user). A late 18s that the code needs for the 48s gets foods up to 7 before 48.0 (user). The 24s
+ * Plans the W7 X reserves from the deaths of the 6s, 12s and 18s, which the player knows from their own food ticks.
+ * With one reserve a check, the deaths in order have to come by 48.0, 54.0 and 60.0 for the last reserve to be out by
+ * 60.0. A healer that misses its time gets the fewest foods that make it, and the rest no more food, which is better
+ * saved for healers that need it. A late 18s that the code needs for the 48s gets foods up to 7 before 48.0. The 24s
  * gets its second food later, so it isn't counted. Healers out of view, e.g. a 12s across the map, count as last seen.
  */
 export function planXSevenReserves(h: HealerApi, fed: FoodTicks): XSevenReservePlan {

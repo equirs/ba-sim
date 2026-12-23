@@ -27,14 +27,15 @@ export interface HealerSight {
 
 /**
  * What a player knows of the healers' spawns and kills. A spawn shows when the spawn tile is in view. Otherwise one
- * comes at each spawn check while fewer than the cap are alive as far as the player knows, or when the strat's plan has a
- * reserve due. Kills are the ones seen, at least as many as the spawns needed, and all of them once the end the healer
- * last called, or the plan's, has come (user). Sightings fill in spawns missed, as does a teammate's call of a check a
- * healer came out on (e.g. "60sp"). The healer player's "48sp" right after a planned 42.0 spawn moves it to 48.0. No more are expected than the plan's reserves, since a blue zombie's second death
- * can stand in for the last healer's. The "All of the Penance Healers have been killed!" message settles both spawns and kills. A
- * teammate's "no 66" takes back a counted spawn only if the player hasn't seen that healer. The healer player can tell
- * which healers out of view still live from their poison, so they expect spawns only from that, not from the plan or a
- * teammate's "no 66", and don't take the end as every death.
+ * comes at each spawn check while fewer than the cap are alive as far as the player knows, or when the strat's plan has
+ * a reserve due. Kills are the ones seen, at least as many as the spawns needed, and all of them once the end the
+ * healer last called, or the plan's, has come. Sightings fill in spawns missed, as does a teammate's call of a check a
+ * healer came out on (e.g. "60sp"). The healer player's "48sp" right after a planned 42.0 spawn moves it to 48.0. No
+ * more are expected than the plan's reserves, since a blue zombie's second death can stand in for the last healer's.
+ * The "All of the Penance Healers have been killed!" message settles both spawns and kills. A teammate's "no 66" takes
+ * back a counted spawn only if the player hasn't seen that healer. The healer player can tell which healers out of view
+ * still live from their poison. They expect spawns only from that, not from the plan or a teammate's "no 66", and don't
+ * take the end as every death.
  */
 export class HealerSpawns {
   readonly #counts: HealerCounts;

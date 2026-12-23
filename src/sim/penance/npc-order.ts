@@ -1,7 +1,7 @@
 import type { Healer } from "./healers/healer";
 import type { Runner } from "./runners/runner";
 
-/** Returns the runners and healers in the order they act, which logs show follows spawn order. */
+/** Returns the runners and healers in the order they act, which follows spawn order. */
 export function npcsBySpawn(runners: readonly Runner[], healers: readonly Healer[]): (Runner | Healer)[] {
   const npcs: (Runner | Healer)[] = [];
   let next = 0;

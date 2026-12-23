@@ -104,12 +104,12 @@ export function startWalk(game: Game, player: Player, { target, ctrl }: Extract<
 export function interact(game: Game, player: Player, { target, ctrl }: Extract<Command, { type: "interact" }>): void {
   startInteraction(game, player, target);
   player.redClickedOn = game.ticks;
-  // the click alone interacts, even if the player clicks off before casting (def guide)
+  // the click alone interacts, even if the player clicks off before casting
   player.castAt = castAtAfter(player.castAt, target);
   player.setPathSpeed(ctrl);
 }
 
-/** Plays an emote, which clears the destination as the stalls' emotes do (user). */
+/** Plays an emote, which clears the destination as the stalls' emotes do. */
 export function emote(game: Game, player: Player): void {
   player.stop();
   player.interaction = null;

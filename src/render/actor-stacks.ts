@@ -19,10 +19,10 @@ export type StackedActor = Player | Runner | Healer | CombatNpc;
 /**
  * The actors a viewer's client draws, and the menu lines a click on each lists. The client adds the viewer to its scene
  * first, then the other players, then the NPCs in its list. Of the actors standing still on a tile, it draws only the
- * first added, and a click on it also lists the others (client `ou`, `kn.cu`, `om` and `aw` menus). Fighters and rangers
- * go after the runners and healers, which only approximates the client's list. An NPC Entity Hider hides isn't added,
- * so it leaves its tile to the next one, as RuneLite's draw hook clears the tile for it. Nor is an actor beyond the
- * viewer's render distance, unless the sim shows those.
+ * first added, and a click on it also lists the others. Fighters and rangers go after the runners and healers, which
+ * only approximates the client's list. An NPC Entity Hider hides isn't added, so it leaves its tile to the next one, as
+ * RuneLite's draw hook clears the tile for it. Nor is an actor beyond the viewer's render distance, unless the sim
+ * shows those.
  */
 export class ActorStacks {
   readonly drawn: ReadonlySet<StackedActor>;

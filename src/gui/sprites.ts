@@ -97,7 +97,7 @@ export const ACCOUNT_TAB_SPRITES = {
   nameIcon: 1707,
 } as const;
 
-/** The bank PIN pad's backing (script 228's tradebacking), divider, chest and coins, Exit backing and digit box. */
+/** The bank PIN pad's backing, divider, chest and coins, Exit backing and digit box. */
 export const PIN_PAD_SPRITES = { backing: 297, divider: 2546, chest: 430, coins: 431, exit: 444, digit: 446 } as const;
 
 /**
@@ -110,10 +110,10 @@ export const FRAMED_SPRITES = {
   mapMarker: [422, 4],
 } as const;
 
-/** The first of each state's nine filter button pieces, which run in order (client scripts 835 and 836). */
+/** The first of each state's nine filter button pieces, which run in order. */
 export const FILTER_BUTTON_SPRITES = { off: 1141, on: 1150 } as const;
 
-/** The spellbook filter panel's stone border (client script 770). */
+/** The spellbook filter panel's stone border. */
 export const FILTER_BORDER_SPRITES = {
   top: 987,
   left: 988,
@@ -128,7 +128,7 @@ export const FILTER_BORDER_SPRITES = {
   ruleRight: 997,
 } as const;
 
-/** The worn equipment tab's slot frame, each empty slot's icon (enum 904), and the lines between slots. */
+/** The worn equipment tab's slot frame, each empty slot's icon, and the lines between slots. */
 export const EQUIPMENT_SPRITES = {
   slotFrame: 170,
   empty: {
@@ -149,9 +149,9 @@ export const EQUIPMENT_SPRITES = {
   /** The footer buttons' icons, left to right. */
   buttonIcons: [675, 1090, 912, 1343],
 } as const;
-/** The first of a stone button's eight pieces: four corners, then the left, top, right and bottom edges (script 486). */
+/** The first of a stone button's eight pieces: four corners, then the left, top, right and bottom edges. */
 export const STONE_BUTTON_FIRST_SPRITE = 913;
-/** The XP drops' skill icons (enum 255). */
+/** The XP drops' skill icons. */
 export const SKILL_SPRITES = { attack: 197, strength: 198, defence: 199, ranged: 200, hitpoints: 203 } as const;
 /** The minimap orbs' frames, globe fills and icons (interface 160 and its scripts). */
 export const ORB_SPRITES = {
@@ -171,7 +171,7 @@ export const ORB_SPRITES = {
   run: 1070,
   spec: 1610,
 } as const;
-/** The XP drops orb off and on, and each hovered (script 1042). */
+/** The XP drops orb off and on, and each hovered. */
 export const XP_ORB_SPRITES = { off: 1196, on: 1197, offHovered: 1198, onHovered: 1199 } as const;
 /** The combat options tab's style icons and the spec bar's icon in its frame. */
 export const COMBAT_SPRITES = {
@@ -190,7 +190,7 @@ export const COMBAT_SPRITES = {
   unarmedBlock: 249,
   autoRetaliate: 1748,
 } as const;
-/** The prayer tab's lit glow (the standard book's, client script 547) and its prayer points icon. */
+/** The prayer tab's lit glow and its prayer points icon. */
 export const PRAYER_SPRITES = { glow: 4892, points: 651 } as const;
 /**
  * The close buttons of the scrawled note (222.12, lit as 222.13), the stone tablet's overlay (748.15) and Nuff's

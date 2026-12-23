@@ -1,7 +1,7 @@
 import { teammateScript, tile } from "ba-sim";
 import { EAST_SIDE_CANNON, secondWestSpecs, shootLeftovers } from "ba-sim/strats";
 
-// 1 south of the east launcher, the only tile to shoot it from (user)
+// 1 south of the east launcher, the only tile to shoot it from
 const BY_THE_LAUNCHER = tile(40, 33);
 
 /**

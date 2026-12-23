@@ -38,33 +38,33 @@ const FIGHT: WestFight = {
   kind: "ranger",
   home: tile(16, 45),
   specs: [30.0, 36.0],
-  // the last ranger, hit from just out of the spawn's sight (user's recording)
+  // the last ranger, hit from just out of the spawn's sight
   lastSpawn: 42.0,
   darkBowTile: tile(26, 37),
   leaveForDarkBow: 37.8,
   latestLeave: 39.6,
 };
-// south-west of the cannon, out of the 42s and 48s healers' sight (user)
+// south-west of the cannon, out of the 42s and 48s healers' sight
 const SAFE_ZONE = tile(36, 31);
 const FORTY_TWO = 5;
 const FORTY_EIGHT_SPAWN = 48.0;
 
-// Returns whether the 42s ranger is dead, or dies to the hits in flight, by the XP drop a tick after the shot (user)
+// Returns whether the 42s ranger is dead, or dies to the hits in flight, by the XP drop a tick after the shot
 function* rangerDown(a: PlayerApi): ScriptSteps<boolean> {
   yield* a.wait();
   const ranger = livingSpawnedFrom(a, "ranger", FIGHT.lastSpawn);
   return ranger === undefined || ownHitsKill(a, ranger);
 }
 
-// The next spawn check that brings out a healer, which mustn't see the 2nd attacker on its tick (user). Between checks
-// the player may step into the spawn's sight.
+// The next spawn check that brings out a healer, which mustn't see the 2nd attacker on its tick. Between checks the
+// player may step into the spawn's sight.
 function spawnHideAt(a: PlayerApi): number | null {
   const spawning = a.game.healersOut < a.game.healersTotal;
   return spawning && spawnHideDue(a, a.game.nextSpawnCheck * TICK, SAFE_ZONE) ? a.game.nextSpawnCheck * TICK : null;
 }
 
-// Dark bows a surviving 42s ranger again from the safe zone once the 48s is out, even if the shot steps into the spawn's
-// sight (user). Returns whether it's down.
+// Dark bows a surviving 42s ranger again from the safe zone once the 48s is out, even if the shot steps into the
+// spawn's sight. Returns whether it's down.
 function* darkBowAgain(a: PlayerApi): ScriptSteps<boolean> {
   yield* a.walkTo(SAFE_ZONE);
   yield* a.waitUntilTime(FORTY_EIGHT_SPAWN);
@@ -83,8 +83,8 @@ function lastFighter(npc: CombatNpcView): boolean {
   return npc.kind === "fighter" && spawnedFrom(npc, FIGHT.lastSpawn);
 }
 
-// A fighter or ranger the 2nd attacker cleans up from the cannon: one in sight of the tile, or after its reds, one that
-// isn't on the main, who dark bows the 42s fighter when it comes to them (user)
+// A fighter or ranger the 2nd attacker cleans up from the cannon: one in sight of the tile, or after its reds, one not
+// targeting the main
 function cleanupTarget(a: PlayerApi, spot: Tile, redsLeft: boolean): CombatNpcView | undefined {
   const [main] = a.game.players("attacker").filter(({ slot }) => slot !== a.me.slot);
   const inSight = (npc: CombatNpcView) =>
@@ -120,7 +120,7 @@ function* beforeStall(a: PlayerApi, plan: CannonPlan): ScriptSteps<number> {
 }
 
 // Chases the fighters and rangers left besides the 42s fighter, which is the main's, and hides on the safe zone out of
-// the healer spawn's sight for its checks (user)
+// the healer spawn's sight for its checks
 function* cleanUp(a: PlayerApi): ScriptSteps {
   const others = () => a.game.combatNpcs.some((npc) => left(a, npc) && !lastFighter(npc));
   while (others()) {
@@ -152,13 +152,13 @@ export default teammateScript({
   *run(a) {
     a.keepCalling();
     yield* fightWestThenDarkBow(a, FIGHT);
-    // the 42s fighter is the main's, or the 2nd attacker's from the cannon once its red is off (user)
+    // the 42s fighter is the main's, or the 2nd attacker's from the cannon once its red is off
     const down = (yield* rangerDown(a)) || (yield* darkBowAgain(a));
     if (!down) {
       a.note("the 42s ranger outlived both dark bows");
     }
     yield* cleanUp(a);
-    // straight to the launcher once the ranger is down, since getting there on time is crucial (user)
+    // straight to the launcher once the ranger is down, since the shots have no time to spare
     yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
     yield* a.waitUntil(() => a.me.launcherOpen || a.me.idle, Infinity);
     const plan = { ...shotsAtHealer(a, EAST_LAUNCHER, FORTY_TWO), stack: NORTH_OF_TRAP };

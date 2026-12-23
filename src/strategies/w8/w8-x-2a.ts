@@ -29,13 +29,13 @@ import {
 } from "ba-sim/strats";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 
-// the 2nd attacker claw specs the 42s ranger, and the 48s as it spawns from a tile east of the spawn (user)
+// the 2nd attacker claw specs the 42s ranger, and the 48s as it spawns from a tile east of the spawn
 const FIGHT = { kind: "ranger", home: tile(16, 45), specs: [42.0] } as const;
 const LAST_SPAWN = 48.0;
 const BESIDE_RANGER_SPAWN = tile(19, 45);
 const TO_LAST_SPEC = 45.6;
-// On the way to the cannon, where the 54s spawn can't see the player. The cleanup starts there, since a stop for a
-// shot before it leaves the player in the 54s's sight when it picks a target (user).
+// On the way to the cannon, where the 54s spawn can't see the player. The cleanup starts there, since a stop for a shot
+// before it leaves the player in the 54s's sight when it picks a target.
 const SAFE_FROM_SPAWN = tile(37, 30);
 // south of the launcher, where the shooters stand
 const AT_LAUNCHER = tile(40, 33);
@@ -45,9 +45,9 @@ const CLEAR_OF_FOLLOWER = 3;
 const RP_BY = waveTick(69.0);
 
 /**
- * Wave 8 X. Takes arrows and runs up the west side, killing rangers and helping with fighters, out of the healers' sight
- * in the first call. Claw specs the 42s ranger, and the 48s as it spawns, then goes straight to the cannon, bows what's
- * left in range (the dark bow on the last one) and shoots reds during the main's cape stall (user).
+ * Wave 8 X. Takes arrows and runs up the west side, killing rangers and helping with fighters, out of the healers'
+ * sight in the first call. Claw specs the 42s ranger, and the 48s as it spawns. Then goes straight to the cannon, bows
+ * what's left in range (the dark bow on the last one) and shoots reds during the main's cape stall.
  */
 export default teammateScript({
   id: "w8-x-2a",
@@ -59,7 +59,7 @@ export default teammateScript({
     a.keepCalling();
     yield* fightWest(a, FIGHT, { done: () => a.time >= TO_LAST_SPEC - TICK / 2 });
     yield* specLastRanger(a);
-    // straight on the tick after the spec, to be in the cannon's blind spot when the 54s spawns (recording)
+    // straight on the tick after the spec, to be in the cannon's blind spot when the 54s spawns
     yield* walkShooting(a, SAFE_FROM_SPAWN, { shoot: false });
     // fighters and rangers left in range hold the wave end, so they go before the reds
     yield* shootInRange(a);
@@ -76,13 +76,12 @@ export default teammateScript({
   },
 });
 
-// the 3rd age bow, or the dark bow on the last fighter or ranger (user)
+// the 3rd age bow, or the dark bow on the last fighter or ranger
 function bowNow(a: PlayerApi): "bow" | "dark-bow" {
   return lastPenanceLeft(a) ? "dark-bow" : "bow";
 }
 
 // Waits a tile east of the ranger spawn with the claws on and the spec bar lit, and specs the 48s ranger as it spawns
-// (user)
 function* specLastRanger(a: PlayerApi): ScriptSteps {
   yield* a.send(a.clicks.walk(BESIDE_RANGER_SPAWN), ...switchTo(a, "claws"), a.clicks.toggleSpec());
   yield* a.waitUntilOn(BESIDE_RANGER_SPAWN);
@@ -90,7 +89,7 @@ function* specLastRanger(a: PlayerApi): ScriptSteps {
   yield* a.waitUntil(() => last() !== undefined || a.time > LAST_SPAWN + TICK, Infinity);
   const ranger = last();
   if (ranger !== undefined) {
-    // the walk to the cannon goes on the next tick, as the spec swings (recording)
+    // the walk to the cannon goes on the next tick, as the spec swings
     const clicked = a.tick;
     yield* fightOne(a, ranger, { loadout: "claws", spec: true, done: () => a.tick > clicked });
   }
@@ -101,9 +100,9 @@ function followers(a: PlayerApi) {
 }
 
 /**
- * Walks to the tile with the bow for what's left wielded, stopping to shoot a fighter or ranger in range when shots are
- * on, the bow is ready and every healer following the player is far enough behind not to spray it, which would lose the
- * lure (user). Calls "rp me" once for an rp healer.
+ * Walks to the tile with the bow for what's left wielded. With shots on, stops to shoot a fighter or ranger in range,
+ * unless a healer following the player is close enough to spray it, which would lose the lure. Calls "rp me" once for
+ * an rp healer.
  */
 function* walkShooting(a: PlayerApi, to: Tile, { shoot }: { shoot: boolean }): ScriptSteps {
   while (!sameTile(a.me.position, to)) {

@@ -34,7 +34,7 @@ export type AttackerLoadouts = Partial<Record<LoadoutSeat, AttackerLoadout>>;
 const HORN: ItemKind = "attacker-horn";
 const SCROLL: ItemKind = "ba-scroll";
 
-// the user's main kit: the ranged neck and the melee ring worn with the ranged void set
+// the main attacker's kit: the ranged neck and the melee ring worn with the ranged void set
 const DEFAULT_MAIN_WORN: readonly GearKind[] = [
   "void-ranger-helm",
   "infernal-max-cape",
@@ -46,8 +46,8 @@ const DEFAULT_MAIN_WORN: readonly GearKind[] = [
   "avernic-treads-max",
   "ultor-ring",
 ];
-// the user's saved main loadout (2026-11-20), slot by slot, with the achievement cape in its slot from their 11-19 log.
-// Slots 8, 9, 12 and 13 stay free for the four arrows, as in their logs.
+// the default main loadout, slot by slot, with the achievement cape in its slot. Slots 8, 9, 12 and 13 stay free for
+// the four arrows, as in their logs.
 const DEFAULT_MAIN_INVENTORY: readonly (ItemKind | null)[] = [
   HORN,
   "amulet-of-rancour",
@@ -78,8 +78,8 @@ const DEFAULT_MAIN_INVENTORY: readonly (ItemKind | null)[] = [
   "strength-cape",
   "cooking-cape",
 ];
-// the user's 2nd attacker kit (2026-12-02): full ranged gear worn, and a 5-way melee switch, since the 2nd attacker
-// needs no room for forcing or stall items
+// the 2nd attacker's kit: full ranged gear worn, and a 5-way melee switch, since the 2nd attacker needs no room for
+// forcing or stall items
 const DEFAULT_SECOND_WORN: readonly GearKind[] = [
   "void-ranger-helm",
   "dizanas-max-cape",
@@ -93,7 +93,7 @@ const DEFAULT_SECOND_WORN: readonly GearKind[] = [
 ];
 const SUPER_COMBAT = POTIONS["divine-super-combat"][0];
 const RANGING = POTIONS["divine-ranging"][0];
-// the user's saved slots, with 8, 9, 12 and 13 free for the arrows
+// the inventory slots, with 8, 9, 12 and 13 free for the arrows
 const DEFAULT_SECOND_INVENTORY: readonly (ItemKind | null)[] = [
   HORN,
   "amulet-of-rancour",
@@ -138,13 +138,13 @@ const SCROLLER_ITEMS: readonly ItemKind[] = [
 
 /**
  * Returns the items a seat's loadout must hold, which can move but not leave: the horn the game hands every attacker,
- * and the scroll the scroller needs (user).
+ * and the scroll the scroller needs.
  */
 export function requiredItems(seat: LoadoutSeat): readonly ItemKind[] {
   return seat === "main" ? [HORN, SCROLL] : [HORN];
 }
 
-/** Returns whether a loadout can hold more than one of the item, which only potions allow (user). */
+/** Returns whether a loadout can hold more than one of the item, which only potions allow. */
 export function allowsCopies(kind: ItemKind): boolean {
   return isPotion(kind);
 }
@@ -154,7 +154,6 @@ export function loadoutItems(seat: LoadoutSeat): readonly ItemKind[] {
   return seat === "main" ? [...COMBAT_ITEMS, ...SCROLLER_ITEMS] : COMBAT_ITEMS;
 }
 
-/** Returns the user's loadout for the seat, which it has when none is set. */
 export function defaultLoadout(seat: LoadoutSeat): AttackerLoadout {
   return seat === "main"
     ? { worn: DEFAULT_MAIN_WORN, inventory: DEFAULT_MAIN_INVENTORY }
@@ -162,9 +161,9 @@ export function defaultLoadout(seat: LoadoutSeat): AttackerLoadout {
 }
 
 /**
- * Returns a loadout read from saved or imported JSON for the seat, keeping only the items the seat can hold, one per
- * worn slot and one of each but potions (the worn one, else the first), and putting a missing required item in the
- * first free slot. A worn shield goes when a two-handed weapon is worn. Returns null for anything that isn't one.
+ * Returns a loadout read from saved or imported JSON. It keeps only items the seat can hold, and one of each but
+ * potions. A missing required item goes in the first free slot. A worn shield goes when a two-handed weapon is worn.
+ * Returns null for anything that isn't one.
  */
 export function parseLoadout(value: unknown, seat: LoadoutSeat): AttackerLoadout | null {
   if (typeof value !== "object" || value === null) {

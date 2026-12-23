@@ -21,7 +21,7 @@ export interface BlockRun {
   readonly onBlockBy: number;
   /**
    * Where the player waits until `leaveAt`. Without one, the player waits out of the 42s's sight until it spawns, so it
-   * never picks the player (user).
+   * never picks the player.
    */
   readonly wait?: { readonly tile: Tile; readonly leaveAt: number };
 }
@@ -88,7 +88,7 @@ function* feedRp(h: HealerApi, tracker: PoisonTracker, run: BlockRun, rp: Healer
 /**
  * Rps from the restock, nearest first, and runs to the block once the wait is over. Ends on the block, or on the way
  * there when the block is due. An rp may pull the player back toward the dispenser, since there's leeway in the run to
- * the block (user).
+ * the block.
  */
 export function* rpThenBlock(h: HealerApi, tracker: PoisonTracker, run: BlockRun): ScriptSteps {
   let walkingTo: Tile | null = null;

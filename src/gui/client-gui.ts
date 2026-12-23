@@ -100,8 +100,8 @@ export class ClientGui {
   }
 
   /**
-   * Shows a recorded click as the player would have made it: the tab it needs, the item chosen to use, a held item, the
-   * right-click menu with its line hovered, and a cross where it lands in the game view.
+   * Shows a recorded click as the player would have made it, with any tab, held item or right-click menu it needs and a
+   * cross in the game view.
    */
   showReplayedClick(replayed: ReplayedClick, scene: ReplayScene, click: ReplayClick, now: number): void {
     const layout = {
@@ -166,7 +166,6 @@ export class ClientGui {
     this.tabs.press(tab, this.panel());
   }
 
-  /** Opens the tab. */
   showTab(tab: SideTab): void {
     this.tabs.show(tab);
   }

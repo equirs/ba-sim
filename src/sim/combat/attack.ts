@@ -23,7 +23,7 @@ import {
 } from "./rolls";
 import { attackSpeed, calledStyleOf, isRanged, styleOf, WEAPONS, type WeaponStyle } from "./weapons";
 
-// a wrong-style attack splats the attacker for 2 a tick after it starts, before its hit lands (wiki, user)
+// a wrong-style attack splats the attacker for 2 a tick after it starts, before its hit lands
 const WRONG_STYLE_RECOIL = 2;
 
 const NO_AMMO = "There is no ammo left in your quiver.";
@@ -73,7 +73,7 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
   const style = styleOf(weapon, player.attackStyle);
   const attack = { game, player, npc, weapon, style, spec: useSpec(game, player, weapon) };
   const swings = ownAmmo === true ? throwDart(attack) : isRanged(weapon) ? shoot(attack) : slash(attack);
-  // a dart answers no call, so it always counts as a wrong hit
+  // a dart matches no call, so it always counts as a wrong hit
   const answers =
     ownAmmo === true ? null : ammo !== null && isRanged(weapon) ? ARROW_CALLS[ammo] : calledStyleOf(style.stance)!;
   const correct = answers === game.attackCall;
@@ -91,7 +91,7 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
 
 /**
  * Uses the energy for a spec if the bar is lit, which unlights it. A spec only for demons, or one short of energy,
- * fails with a message and a normal attack that costs no energy (logs).
+ * fails with a message and a normal attack that costs no energy.
  */
 function useSpec(game: Game, player: Player, weapon: WeaponKind): boolean {
   const { specCost, specOnDemonsOnly } = WEAPONS[weapon];
@@ -116,7 +116,7 @@ function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const rolls = rangedRolls(equipment.bonuses, style, equipment.voidSet, levels);
   const distance = chebyshev(player.position, npc.position);
   const shot = { from: player.position, target: npc, distance, tick: game.ticks };
-  // the venator's arrow takes a tick from any distance in its range (logs: about 150 shots)
+  // the venator's arrow takes a tick from any distance in its range
   const delay = weapon === "venator-bow" ? 1 : bowDelay(distance);
   if (weapon === "dark-bow") {
     const delays = [delay, darkBowSecondDelay(distance)].slice(0, equipment.useAmmo(2));
@@ -124,7 +124,7 @@ function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
     return delays.map((arrowDelay) => ({ npc, damage: darkBowRoll(game, rolls, npc, spec), delay: arrowDelay }));
   }
   if (spec) {
-    // both arrows land on the tick of a normal shot's hit (log: one spec, from 1 tile)
+    // both arrows land on the tick of a normal shot's hit
     const snapshot = snapshotRolls(rolls, GEAR[arrow].bonuses?.rangedStrength ?? 0, levels.ranged);
     const arrows = equipment.useAmmo(2);
     game.shots.push({ ...shot, kind: "msb-spec", arrows });
@@ -139,14 +139,15 @@ function shoot({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   const bounce = { attackRoll: rolls.attackRoll, maxHit: Math.floor((rolls.maxHit * 2) / 3) };
   const targets = bounceTargets(game, npc);
   game.shots.push({ ...shot, kind: "venator", bounces: targets });
-  // the first bounce lands with the hit, and the second a tick later (logs: 8 of 8)
+  // the first bounce lands with the hit, and the second a tick later
   return [
     primary,
     ...targets.map((target, i) => ({ npc: target, damage: roll(game, bounce, target), delay: delay + i })),
   ];
 }
 
-// the blowpipe's dart, whose damage never lands since it answers no call. Its spec lands a tick later from 4 or 5 tiles.
+// the blowpipe's dart, whose damage never lands since it matches no call. Its spec lands a tick later from 4 or 5
+// tiles.
 function throwDart({ game, player, npc, spec }: Attack): Swing[] {
   const distance = chebyshev(player.position, npc.position);
   game.shots.push({ kind: "dart", from: player.position, target: npc, distance, tick: game.ticks });
@@ -176,7 +177,7 @@ function slash({ game, player, npc, weapon, style, spec }: Attack): Swing[] {
   return damage.map((hit, i) => ({ npc, damage: hit, delay: i < 2 ? 0 : 1 }));
 }
 
-// Burning barrage's three hits land together (user). With "Always max hit" each one burns.
+// Burning barrage's three hits land together. With "Always max hit" each one burns.
 function burningBarrage(game: Game, rolls: AttackRolls, npc: CombatNpc): Swing[] {
   const { rng } = game.attacks;
   const max = game.options.alwaysMaxHit === true;
@@ -187,8 +188,8 @@ function burningBarrage(game: Game, rolls: AttackRolls, npc: CombatNpc): Swing[]
 }
 
 /**
- * Rolls a dark bow arrow. Descent of Darkness (wiki) raises the max hit by 30% and deals at least 5, even on a miss.
- * When its arrows land is unlogged, so they keep a normal shot's delays.
+ * Rolls a dark bow arrow. Descent of Darkness raises the max hit by 30% and deals at least 5, even on a miss. When its
+ * arrows land is unknown, so they keep a normal shot's delays.
  */
 function darkBowRoll(game: Game, rolls: AttackRolls, npc: CombatNpc, spec: boolean): number {
   if (!spec) {

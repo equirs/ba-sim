@@ -42,7 +42,7 @@ const RUNNER_HEIGHT = 0.9;
 const HEALER_HEIGHT = 1.3;
 // the client's height in tiles for an NPC it has never drawn, which holds a hidden spawn's health bar low (200 fine units)
 const UNDRAWN_HEIGHT = 200 / 128;
-// keeps a healer's label off the client's hitsplats, which sit halfway up its model
+// keeps a healer's label off the client's hitsplats, which are halfway up its model
 const LABEL_BELOW_OVERHEADS = 0.2;
 // ticks a healer's last hit stays up
 // ticks a runner's overhead text stays up
@@ -185,7 +185,7 @@ export class Units {
       target: { kind: npc instanceof Healer ? "healer" : "runner", id: npc.id },
       lines: stacks.lines(npc),
     }));
-    // a hidden healer's number would sit on top of the one over it
+    // a hidden healer's number would are on top of the one over it
     const shown = healers.filter(({ body }) => body.visible);
     return [...labels, ...shown.flatMap((healer) => healer.labels), ...combatLabels];
   }

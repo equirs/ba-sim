@@ -44,20 +44,20 @@ export interface RegCode {
   /** The time the 42s's 5th food lands at or after. */
   readonly fortyTwoRp?: number;
   /**
-   * A tile to meet the 42s on and wait on until its rp, which also pulls healers off the defender at the trap (user).
-   * The player holds still while pinning the 42s.
+   * A tile to meet the 42s on and wait on until its rp, which also pulls healers off the defender at the trap. The
+   * player holds still while pinning the 42s.
    */
   readonly fortyTwoFrom?: Tile;
-  /** A tile to tag the 48s from as it comes up, back from the 42s's rp, rather than running to its spawn (user). */
+  /** A tile to tag the 48s from as it comes up, back from the 42s's rp, rather than running to its spawn. */
   readonly fortyEightFrom?: Tile;
   /**
-   * A tile on the 48s's way to its lure that the player leaves the 42s in time to reach for the 48s's first food, e.g.
-   * toward the defender by the trap when the 42s wanders off (user). The player still feeds the 48s as usual.
+   * A tile on the 48s's way to its lure, for its first food. The player leaves the 42s in time to reach it, e.g. toward
+   * the defender by the trap when the 42s wanders off. The player still feeds the 48s as usual.
    */
   readonly fortyEightToward?: Tile;
   /**
-   * Whether the 6s's second food waits until its 1(33) food can still kill it between the 36.0 and 48.0 checks, after
-   * a first food at 11.4 not before 17.4 (user: 2(21) on wave 10).
+   * Whether the 6s's second food waits until its 1(33) food can still kill it between the 36.0 and 48.0 checks, after a
+   * first food at 11.4 not before 17.4 (2(21) on wave 10).
    */
   readonly spacedSix?: true;
   /** A tile to walk through on the way to the dispenser, when the player starts south of it. */
@@ -94,7 +94,7 @@ const RESERVE_GOAL: ReserveGoal = {
   code: { [SIX]: 1, [TWELVE]: 0, [EIGHTEEN]: 1, [TWENTY_FOUR]: 0 },
 };
 
-// when the 48s's first food is clicked from its meet tile, landing as it comes up (user)
+// when the 48s's first food is clicked from its meet tile, landing as it comes up
 const TAG_AFTER = 1.2;
 // the last click that lands the 42s's first food in its window, with a spare tick
 const LAST_FORTY_TWO_CLICK = lastFreshSpawnClick(42.0) - TICK;
@@ -132,7 +132,7 @@ function* bringOutReserves(
       .filter(([, foods]) => foods > 0)
       .map(([id]) => id)
       .sort((a, b) => distanceTo(h, a) - distanceTo(h, b));
-    // a teammate's "rp me" comes first (user)
+    // a teammate's "rp me" comes first
     const needed = [...called, ...planned];
     if (needed.length === 0) {
       if (!worthWaiting(h, tracker)) {
@@ -203,7 +203,7 @@ function* feedReserves(
     const following = RESERVE_FOODS[i + 1];
     const nextDue = () => following !== undefined && spawnsInTime(id + 1);
     const deadline = () => {
-      // the 42s gets at least 1 food before the player leaves it for the 48s (user)
+      // the 42s gets at least 1 food before the player leaves it for the 48s
       if (nextDue() && !(i === 0 && foodsEaten(h, id) === 0)) {
         const next = spawnTime(h, id + 1, tracker);
         const meet = fortyEightFrom ?? fortyEightToward;
@@ -231,7 +231,7 @@ function* feedReserves(
         ? meetOnTile(h, id, count, { at: meetAt, firstBy, deadline })
         : tagFromTile(h, id, { at: meetAt, clickAt, deadline });
     };
-    // a 42s with only 1 food to get, e.g. after food went on the 24s for a 48s, gets it on time, not at the rp time (user)
+    // a 42s with only 1 food to get, e.g. after food went on the 24s for a 48s, gets it on time, not at the rp time
     if (i === 0 && fortyTwoRp !== undefined && foods() > 1) {
       yield* feedFresh(foods() - 1);
       yield* meetAt === undefined ? landAtOrAfter(h, fortyTwoRp) : rpFromTile(h, [meetAt, id], fortyTwoRp);
@@ -286,7 +286,7 @@ export function* feedRegFirstCall(h: HealerApi, code: RegCode, tracker?: PoisonT
   yield* feed(h, TWELVE, 4 - foodsEaten(h, TWELVE), () => leaveForFreshSpawn(h, EIGHTEEN, 18.0));
   yield* toSpawnSide(h, spawnSide, EIGHTEEN);
   yield* feed(h, EIGHTEEN, 1, lastFreshSpawnClick(18.0));
-  // a 6s far off isn't chased, and the code adapts instead (user)
+  // a 6s far off isn't chased, and the code adapts instead
   const sixDeadline = () => (wanderedOff(h, SIX) ? -Infinity : leaveForFreshSpawn(h, TWENTY_FOUR, 24.0));
   if (code.spacedSix) {
     yield* spaceSecondSixFood(h, sixDeadline, tracker);
@@ -294,7 +294,7 @@ export function* feedRegFirstCall(h: HealerApi, code: RegCode, tracker?: PoisonT
   yield* feed(h, SIX, 2 - foodsEaten(h, SIX), sixDeadline);
   yield* toSpawnSide(h, spawnSide, TWENTY_FOUR);
   yield* feed(h, TWENTY_FOUR, 1, lastFreshSpawnClick(24.0));
-  // the food a far 6s skipped goes on the 18s before the 12s's rp, keeping what the 12s and 24s still need (user)
+  // the food a far 6s skipped goes on the 18s before the 12s's rp, keeping what the 12s and 24s still need
   const owed = (id: number, foods: number) => (isLiving(h, id) ? Math.max(foods - foodsEaten(h, id), 0) : 0);
   const left = () => (h.heard === null ? 0 : h.me.count(h.heard)) - owed(TWELVE, 5) - owed(TWENTY_FOUR, 1);
   const spare = () => Math.min(left(), owed(SIX, 2));
@@ -341,7 +341,7 @@ function wanderedOff(h: HealerApi, healerId: number): boolean {
 
 /**
  * A 6s that wanders off may not be back for its rp at 33.0, whose death by 48.0 brings out the 48s. So its food goes on
- * the 18s now instead (user), or the 24s if only that one can die in the 48s's window.
+ * the 18s now instead, or the 24s if only that one can die in the 48s's window.
  */
 function* moveRpOffWanderingSix(h: HealerApi): ScriptSteps {
   if (!wanderedOff(h, SIX)) {
@@ -370,7 +370,7 @@ export function* feedRegSecondCall(h: HealerApi, code: RegCode, tracker?: Poison
   const leaveForFortyTwo = () => leaveForFreshSpawn(h, FORTY_TWO, 42.0);
   // the 24s's food isn't timed, so it fills the wait for 33.0
   yield* feed(h, TWENTY_FOUR, 1, 33.0 - TICK);
-  // a 24s missed in the first call and still far off goes first, since it can't stay unpoisoned (user)
+  // a 24s missed in the first call and still far off goes first, since it can't stay unpoisoned
   yield* poisonUnfed(h, TWENTY_FOUR, leaveForFortyTwo);
   yield* landAtOrAfter(h, 33.0);
   yield* bringOutReserves(h, leaveForFortyTwo, code, tracker);
@@ -379,7 +379,7 @@ export function* feedRegSecondCall(h: HealerApi, code: RegCode, tracker?: Poison
   // restock late, and leaves the healer player in sight of the 60s's spawn.
   yield* feedReserves(h, code, tracker);
   yield* poisonUnfedNearby(h, [FORTY_TWO, FORTY_EIGHT]);
-  // a heads up for reserves coming later than the code's (user)
+  // a heads up for reserves coming later than the code's
   const spawnTick = (id: number) => waveTick(spawnTime(h, id, tracker));
   lateReserveCalls(RESERVE_GOAL, spawnTick).forEach((late) => h.chat(late));
   return secondCall;

@@ -70,10 +70,9 @@ export function* holdTile(p: PlayerApi, at: Tile, aside: Tile, done: () => boole
 const HELD_TILES = [NORTH_OF_TRAP, DISTRACTION_FOOD, SOUTH_WEST_OF_TRAP];
 
 /**
- * Returns the tiles a teammate's step through would phase the defender on: the trap food tile while the defender stands
- * on it or walks to it, the distraction food tile while they stand on it, with the trap food tile they go back to, and
- * the food south-west of the trap while they stand on it. The walk to the distraction tile doesn't count, since the
- * Hendi triangle ends there too.
+ * Returns the tiles a teammate's step through would phase the defender on. These are the trap food tile while the
+ * defender stands on or walks to it, and the distraction and south-west food tiles while they stand on them. The walk
+ * to the distraction tile doesn't count, since the Hendi triangle ends there too.
  */
 function defendersHeldTiles(p: PlayerApi): Tile[] {
   const [defender] = p.game.players("defender");
@@ -96,7 +95,7 @@ function defendersHeldTiles(p: PlayerApi): Tile[] {
 /**
  * Returns whether the player shares a tile the defender holds runners off from (e.g. the trap food), where a step off
  * would phase the defender. A defender who clicked away still counts until they move, since their walk starts a tick
- * later (user).
+ * later.
  */
 export function onDefendersTile(p: PlayerApi): boolean {
   const [defender] = p.game.players("defender");
@@ -137,11 +136,10 @@ function waypointsAround(kept: Tile): Tile[] {
 }
 
 /**
- * Returns the command, unless it could walk the player onto or through a tile the defender holds runners off from
- * (user). A feed that could walks to the closest tile north, south, east or west of the healer's next step instead, or
- * around the held tile when none is open, and feeds once beside the healer. A walk goes by the waypoint around the
- * defender that leaves the least way to go. With no way around, or on the defender's tile already, the player stops
- * where they stand.
+ * Returns the command, unless it could walk the player onto or through a tile the defender holds runners off from. A
+ * feed that could walks to the closest tile north, south, east or west of the healer's next step instead, or around the
+ * held tile when none is open, and feeds once beside the healer. A walk goes by the waypoint around the defender that
+ * leaves the least way to go. With no way around, or on the defender's tile already, the player stops where they stand.
  */
 export function keepOffDefender(p: PlayerApi, command: Command, target?: HealerView): Command {
   if (onDefendersTile(p)) {
@@ -206,8 +204,8 @@ function between(at: Tile, a: Tile, b: Tile): boolean {
   return within(at.x, a.x, b.x) && within(at.y, a.y, b.y);
 }
 
-// The tile to walk to instead, off every held tile, which leaves the least way to go: beside the healer for a feed, or
-// else around the kept tile, e.g. from the trap's tile, where every way beside the healer crosses the defender.
+// The tile to walk to instead, off every held tile and with the least way left to go. It's beside the healer for a
+// feed, or else around the kept tile.
 function detour(
   p: PlayerApi,
   command: Command,
@@ -229,10 +227,9 @@ function detour(
 const BY_THE_TRAP = 2;
 
 /**
- * Returns the walk, unless it would take the player through the tile the defender stands on or walks to by the trap
- * with runners left (e.g. east of it on a run past), which would phase them (user). It then goes by the waypoint around
- * that tile that leaves the least way to go, or stops where it stands without one. Elsewhere, e.g. on the launcher
- * stand, teammates share the defender's tile.
+ * Returns the walk, unless it would phase the defender: with runners left, it can't go through the tile by the trap
+ * they stand on or walk to. It then goes by the waypoint around that tile that leaves the least way to go, or stops
+ * where it stands without one. Elsewhere, e.g. on the launcher stand, teammates share the defender's tile.
  */
 export function keepOffDefendersTile(p: PlayerApi, command: Command): Command {
   const [defender] = p.game.players("defender");

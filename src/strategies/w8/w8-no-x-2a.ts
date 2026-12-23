@@ -15,18 +15,18 @@ import { EAST_LAUNCHER } from "ba-sim/tiles";
 const FIGHT: WestFight = {
   kind: "ranger",
   home: tile(16, 45),
-  // the rangers the 2nd attacker claw specs spawn then (user)
+  // the rangers the 2nd attacker claw specs spawn then
   specs: [30.0, 36.0],
   lastSpawn: 48.0,
-  // in range of both spawns, where the 42s ranger and fighter die as the main runs off (recording)
+  // in range of both spawns, where the 42s ranger and fighter die as the main runs off
   darkBowTile: tile(16, 39),
   leaveForDarkBow: 37.8,
   latestLeave: 39.0,
   tagBeforeDarkBow: true,
 };
-// the latest the 2nd attacker fights from the west before heading for the cannon (recording)
+// the latest the 2nd attacker fights from the west before heading for the cannon
 const LEAVE_WEST = 50.4;
-// up the west side and along the north of the cannons (recording)
+// up the west side and along the north of the cannons
 const TOWARD_SAFE_ZONE = tile(21, 29);
 // south-west of the cannon, out of the 30s's and 36s's sight and the 60s's spawn range
 const SAFE_ZONE = tile(36, 31);
@@ -47,7 +47,7 @@ export default teammateScript({
   *run(a) {
     a.keepCalling();
     yield* fightWestThenDarkBow(a, FIGHT);
-    // the 42s and 48s die before the 2nd attacker leaves the west (user)
+    // the 42s and 48s die before the 2nd attacker leaves the west
     yield* fightCombatNpcs(a, {
       loadout: (npc) => bowFor(a, npc),
       chase: false,

@@ -6,7 +6,7 @@
 
 import { tile } from "./core/tile";
 
-// in game coordinates from the plugin logs
+// in game coordinates
 
 export const EAST_TRAP = tile(45, 34);
 export const WEST_TRAP = tile(15, 33);
@@ -25,21 +25,21 @@ export const HEALER_SPAWN = tile(42, 45);
 export const COLLECTOR_CONVERTER = tile(36, 14);
 /** The tile a healer stands on to use the healer item machine. */
 export const HEALER_DISPENSER = tile(35, 15);
-/** Where fighters and rangers spawn (75 of 76 and 36 of 43 logged spawns). */
+/** Where fighters and rangers spawn. */
 export const FIGHTER_SPAWN = tile(24, 47);
 export const RANGER_SPAWN = tile(18, 45);
 export const WEST_LOGS = tile(28, 47);
 export const EAST_LOGS = tile(29, 46);
 
-// tiles strats use on waves 1-9, many of them named in the comprehensive defender guide
+// tiles strats use on waves 1-9
 
 /** The trap food tile north of the east trap. */
 export const NORTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y + 1);
-/** Where a defender drops food that draws runners crashed on the trap food off it (user). */
+/** Where a defender drops food that draws runners crashed on the trap food off it. */
 export const DISTRACTION_FOOD = tile(42, 38);
 /** The trap food tile north-west of the east trap. */
 export const NORTH_WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y + 1);
-/** The wave 10 trap food tile for leftover runners, west of the east trap (user). */
+/** The wave 10 trap food tile for leftover runners, west of the east trap. */
 export const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 /** The food tile north-east of the east trap, where W5 Yolo stacks the runners. */
 export const NORTH_EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 1);
@@ -68,10 +68,10 @@ export const WEST_MOVEMENT_END = tile(RUNNER_SPAWN.x - 5, RUNNER_SPAWN.y);
 export const RUN_UP_WEST_START = tile(21, 31);
 /**
  * Where the healer player heads for the 6s after the first stock, never reached since the 6s's click comes on the way.
- * (46,38) works as well, and (46,37) only where the defender lures the 6s (user).
+ * (46,38) works as well, and (46,37) only where the defender lures the 6s.
  */
 export const SIX_WAIT = tile(46, 36);
-/** South-east of the healer spawn on the x = 45 lane, where the healer player meets fresh healers, e.g. the 12s (user). */
+/** South-east of the healer spawn on the x = 45 lane, where the healer player meets fresh healers, e.g. the 12s. */
 export const SPAWN_MEET = tile(45, 41);
 /** Beside the ranger spawn, far west and out of the healers' sight, where the collector takes the first call's eggs. */
 export const WEST_EGG_WAIT = tile(18, 46);

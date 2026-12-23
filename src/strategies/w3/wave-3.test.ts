@@ -52,7 +52,7 @@ describe("eggless wave 3", () => {
     expect(result.waveEndTick).toBe(waveTick(46.8));
   });
 
-  // the healer used to stand on the 12s runner's corner tile as it set off for the trap food, which cost the wave 6s
+  // the healer standing on the 12s runner's corner tile as it sets off for the trap food would cost the wave 6s
   it("keeps the healer off the 12s runner's way on e e", () => {
     const result = play({ ...options, seed: 1797004952400 }, ["e", "e"]);
     expect(result.failures).toEqual([]);
@@ -66,15 +66,15 @@ describe("eggless wave 3", () => {
     expect(result.waveEndTick).toBe(waveTick(46.8));
   });
 
-  // the healer used to walk back to the cave through the defender on the south-west food, which let the 3rd runner eat
-  // before the multikill
+  // the healer walking back to the cave through the defender on the south-west food would let the 3rd runner eat before
+  // the multikill
   it("keeps the healer from phasing the defender on the south-west food", () => {
     const result = play({ ...options, seed: 269 }, ["e", "e", "e", "e"]);
     expect(result.failures).toEqual([]);
     expect(result.waveEndTick).toBe(waveTick(46.8));
   });
 
-  // the user's recording of the defender's fix, where the reserves spawn on time without the main's mind shield
+  // the defender's fix, where the reserves spawn on time without the main's mind shield
   it("ends at 46.2 on e e e e when the defender fixes e e", () => {
     const fixed = { ...presetWave(preset("Eggless", 3), { params: { defender: { fixEE: true } } }), depth: 1 };
     const result = play({ ...fixed, maxTicks: 120, attackersPotted: true, seed: 1797013919208 }, ["e", "e", "e", "e"]);
@@ -82,8 +82,8 @@ describe("eggless wave 3", () => {
     expect(result.waveEndTick).toBe(waveTick(46.2));
   });
 
-  // the user's recordings of the solo defender with an idle collector, where the main doesn't stall the reserves. A west
-  // 24s runner takes the way back around it.
+  // the solo defender with an idle collector, where the main doesn't stall the reserves. A west 24s runner takes the
+  // way back around it.
   const solo = { ...presetWave(preset("Eggless", 3), { params: { collector: { idle: true } } }), depth: 1 };
   it.each([
     [1797017938194, "s s s e"],

@@ -16,27 +16,27 @@ import { EAST_LAUNCHER, EAST_TRAP, NORTH_OF_TRAP } from "ba-sim/tiles";
 
 const EMOTE_TILE = tile(EAST_TRAP.x, EAST_TRAP.y + 2);
 const MAINSTACK_FOOD = 3;
-// 4-5 trap food (user)
+// 4-5 trap food
 const TRAP_FOOD = 5;
-// bad food off the trap, which runners that search then take before the trap food (user)
+// bad food off the trap, which runners that search then take before the trap food
 const OFF_TRAP = tile(47, 39);
 const TO_OFF_TRAP = 26.4;
 const REPAIR = 30.6;
 const RESTOCK = 34.2;
-// the multikill's food: 3 on (46,39), then 2 on (46,36) after stepping south 3 tiles (user)
+// the multikill's food: 3 on (46,39), then 2 on (46,36) after stepping south 3 tiles
 const FIRST_MULTI_FOOD = { at: 35.4, to: tile(46, 39), foods: 3 };
 const SECOND_MULTI_FOOD = { at: 38.4, to: tile(46, 36), foods: 2 };
-// the 42s follows the defender down the x=43 column to the healer player (user)
+// the 42s follows the defender down the x=43 column to the healer player
 const TOWARD_LURE = tile(43, 32);
 const LURE = tile(43, 30);
 const FORTY_TWO = 5;
-// The latest the defender waits there for the healer player's food on the 42s, so a 48s doesn't see them (user). With no
-// 42 spawn, they stay for the 48s, the code's 5th, so it doesn't lure onto the healer player (user).
+// The latest the defender waits there for the healer player's food on the 42s, so a 48s doesn't see them. With no 42
+// spawn, they stay for the 48s, the code's 5th, so it doesn't lure onto the healer player.
 const LEAVE_BEFORE_FORTY_EIGHT = 46.8;
 const FORTY_TWO_FOODS = 3;
 const FORTY_EIGHT = 48.0;
 const SPAWN_CHECKS = 6.0;
-// beside the east launcher, where penance can't reach, so the 42s stays lured onto the defender by the cannon (user)
+// beside the east launcher, where penance can't reach, so the 42s stays lured onto the defender by the cannon
 const BY_THE_CANNON = tile(40, 33);
 
 /**
@@ -98,7 +98,7 @@ function* pickUpFood(d: DefenderApi, food: Food): ScriptSteps {
   yield* d.take(PICKUP_FOOD_TILE, food);
 }
 
-// Stays on the x=43 column until the healer player poisons the 42s 3 times (user), then takes it to the cannon
+// Stays on the x=43 column until the healer player poisons the 42s 3 times, then takes it to the cannon
 function* lureFortyTwo(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(TOWARD_LURE);
   yield* d.walkTo(LURE);

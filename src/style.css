@@ -50,7 +50,7 @@ body {
   min-height: 0;
 }
 
-/* the timeline sits below the view, since the client's interface takes the view's edges */
+/* the timeline is below the view, since the client's interface takes the view's edges */
 .view-scroll {
   flex: 1 1 auto;
   min-height: 0;

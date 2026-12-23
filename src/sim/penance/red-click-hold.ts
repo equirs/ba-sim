@@ -6,8 +6,8 @@ import type { Player } from "../player/player";
 import { sameTile, type Tile } from "../tile";
 
 /**
- * Returns whether the NPC can't path this tick: a player who last cast at it stands under it while red clicking (the
- * def guide's "Red clicks"). Red clicking means pathing to an interact click's target, or having made one last tick.
+ * Returns whether the NPC can't path this tick: a player who last cast at it stands under it while red clicking. Red
+ * clicking means pathing to an interact click's target, or having made one last tick.
  */
 export function heldByRedClick(game: Game, npc: NpcRef, at: Tile): boolean {
   return game.participants.some(
@@ -25,8 +25,8 @@ function redClicking(player: Player, tick: number): boolean {
 }
 
 /**
- * Returns the NPC the player last interacted with after clicking the target. Casts and attacks set it; feeding or using an
- * item on another NPC clears it (user).
+ * Returns the NPC the player last interacted with after clicking the target. Casts and attacks set it; feeding or using
+ * an item on another NPC clears it.
  */
 export function castAtAfter(castAt: NpcRef | null, target: Target): NpcRef | null {
   if (target.kind === "cast") {

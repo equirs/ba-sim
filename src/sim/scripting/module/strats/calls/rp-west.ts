@@ -6,7 +6,7 @@ import { dodged, moves, type Dodge } from "../moving/rp-dodge";
 import { heardChat } from "./chat-calls";
 import { followsMe } from "../penance/healer-targets";
 
-/** What a west side player types once an rp healer sprays them out west, so the healer player comes for it (user). */
+/** What a west side player types once an rp healer sprays them out west, so the healer player comes for it. */
 export const RP_WEST = "rp w";
 
 // an rp this close gets a step away before it can come beside the player and spray
@@ -18,8 +18,8 @@ const SPRAYED_WITHIN = 2;
 
 /**
  * Runs the west side player's steps, keeping a healer that follows them lured so it comes back to the cannon with them
- * for its rp (user). Walks go around it, and the player steps away once it comes within 3 tiles, even mid-fight, to the
- * tile it takes longest to reach, e.g. behind the west cannon. Once one sprays them anyway, the player calls "rp w".
+ * for its rp. Walks go around it, and the player steps away once it comes within 3 tiles, even mid-fight, to the tile
+ * it takes longest to reach, e.g. behind the west cannon. Once one sprays them anyway, the player calls "rp w".
  */
 export function* holdRpLures<T>(p: PlayerApi, steps: ScriptSteps<T>): ScriptSteps<T> {
   const hold: Hold = { following: new Set(), called: false, stepped: false, dodge: { held: [], detour: null } };
@@ -74,7 +74,7 @@ function holding(p: PlayerApi, hold: Hold, sent: readonly Command[], rp: HealerV
     return [p.clicks.walk(away)];
   }
   if (hold.stepped && p.me.destination === null) {
-    // the walk or fight goes on from the tile stepped to, e.g. a dark bow on the 48s fighter (user)
+    // the walk or fight goes on from the tile stepped to, e.g. a dark bow on the 48s fighter
     hold.stepped = false;
     return [...hold.dodge.held];
   }

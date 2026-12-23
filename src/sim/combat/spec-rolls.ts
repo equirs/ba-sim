@@ -19,7 +19,7 @@ export interface PlannedSpec {
 
 /**
  * Returns the spec's rolls once the player wears the weapon and the switch's items they hold, with the potion boosts
- * holding on the tick. Claws use the style that answers the call, and the magic shortbow Rapid.
+ * holding on the tick. Claws use the style that matches the call, and the magic shortbow Rapid.
  */
 export function plannedSpecRolls(player: Player, tick: number, { weapon, wield, call }: PlannedSpec): AttackRolls {
   const equipment = switchedEquipment(player, [weapon, ...wield]);

@@ -56,8 +56,8 @@ function nextStep(a: PlayerApi, { kind, position, target }: CombatNpcView): Tile
 /**
  * The tiles a fight attacks from without standing on off-limits tiles, worked out once a tick for each npc. An attack
  * clicked from a spot can't walk the player onto one: it lands whatever the npc does next, or it lands now from a tile
- * a run's 2 steps can't take off-limits. Of the spots a walk reaches soonest, the westmost goes first, so attackers stay
- * as far west as they can (user, W10).
+ * a run's 2 steps can't take off-limits. Of the spots a walk reaches soonest, the westmost goes first, so attackers
+ * stay as far west as they can.
  */
 export class AttackSpots {
   readonly #a: PlayerApi;
@@ -106,8 +106,8 @@ export class AttackSpots {
   }
 
   /**
-   * Returns whether the player could land on an off-limits tile next tick: on the walk, or on the steps an attack on the
-   * npc takes when the weapon (the worn one by default) may not land from here.
+   * Returns whether the player could land on an off-limits tile next tick, by walking or by stepping toward the npc to
+   * attack it with the weapon (the worn one by default).
    */
   steppingOff(npc?: CombatNpcView, range = rangeOf(this.#a.me.weapon)): boolean {
     const a = this.#a;
@@ -126,8 +126,8 @@ export class AttackSpots {
   }
 
   /**
-   * Returns whether the player has to leave its tile now: it's off-limits, or no walk out reaches a tile that stays
-   * allowed with every landing allowed on its tick, e.g. in the spawn's sight with a spawn coming.
+   * Returns whether the player has to leave its tile now. It's off-limits, or waiting longer would leave no allowed way
+   * out, e.g. in the spawn's sight with a spawn coming.
    */
   offHere(): boolean {
     this.#refresh();

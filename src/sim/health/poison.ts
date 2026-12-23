@@ -1,7 +1,7 @@
-// a penance healer's spray poisons at this severity, which logs show as 2 damage for five hits, then 1 for five
+// a penance healer's spray poisons at this severity: 2 damage for five hits, then 1 for five
 export const HEALER_POISON = 10;
 export const HIT_INTERVAL = 30;
-// logs put the first hit 31 ticks after the spray
+// the first hit lands 31 ticks after the spray
 const FIRST_HIT_DELAY = 31;
 
 /**
@@ -16,7 +16,7 @@ export class PlayerPoison {
     return this.severity > 0;
   }
 
-  /** Raises the severity to the given one. A poison already running keeps its hit timer (logs). */
+  /** Raises the severity to the given one. A poison already running keeps its hit timer. */
   poison(severity: number, tick: number): void {
     if (!this.active) {
       this.nextHitOn = tick + FIRST_HIT_DELAY;

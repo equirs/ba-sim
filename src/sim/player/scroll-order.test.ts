@@ -4,7 +4,7 @@ import { isScroller, seatName, startTile } from "./scroll-order";
 import { tile } from "../tile";
 
 describe("scroll orders", () => {
-  it("spawn each seat on its slot, as the plugin logs show", () => {
+  it("spawn each seat on its slot", () => {
     expect(startTile(WAVES_ONE_TO_NINE, "AAHCD", "main attacker")).toEqual(tile(31, 18));
     expect(startTile(WAVES_ONE_TO_NINE, "AAHCD", "collector")).toEqual(tile(29, 16));
     expect(startTile(WAVES_ONE_TO_NINE, "AHHCD", "2nd healer")).toEqual(tile(30, 17));

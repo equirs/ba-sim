@@ -12,7 +12,7 @@ export {
   WEST_TRAP,
 } from "./scripting/module/tiles";
 
-// in game coordinates from the plugin logs, the same in every wave unless the layout below says otherwise
+// in game coordinates, the same in every wave unless the layout below says otherwise
 
 /** The tile players stand on to use the defender dispenser, which is the object south of it. */
 export const DEFENDER_DISPENSER = tile(34, 15);
@@ -63,13 +63,13 @@ export const WAVES_ONE_TO_NINE: ArenaLayout = {
 };
 
 export const WAVE_TEN: ArenaLayout = {
-  // slots 1-3 sit a tile west of waves 1-9's, and slots 4 and 5 swap sides
+  // slots 1-3 are a tile west of waves 1-9's, and slots 4 and 5 swap sides
   startSlots: [tile(30, 18), tile(29, 17), tile(31, 17), tile(32, 16), tile(28, 16)],
   logSpawns: [tile(29, 47), tile(30, 46)],
   runnerSpawn: tile(42, 46),
   healerSpawn: tile(36, 47),
   blughRow: EAST_TRAP.y - 4,
-  // from BaSim; not yet seen in game logs
+  // unconfirmed in game
   eastLimit: EAST_TRAP.x - 1,
   penanceBlocked: [...WEST_CANNON, ...HORN_OF_GLORY],
   eggLaunchers: [tile(21, 34)],

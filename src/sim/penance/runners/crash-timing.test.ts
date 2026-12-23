@@ -6,8 +6,8 @@ import { testGame } from "../../test-game";
 import { tile, type Tile } from "../../tile";
 import { Runner } from "./runner";
 
-// The crash tables from the comprehensive defender guide ("Eating and crashes"), by how the food disappeared and the
-// cycle tick it happened on. `shortened` maps ticks to the fewer tiles a hard crash's free movement then covers.
+// The crash tables, by how the food disappeared and the cycle tick it happened on. `shortened` maps ticks to the fewer
+// tiles a hard crash's free movement then covers.
 type Removal = "player picks it up" | "lower ID runner eats it" | "higher ID runner eats it" | "runner eats it";
 interface Table {
   readonly multi: number[];
@@ -19,8 +19,8 @@ const GUIDE: Record<Removal, Table> = {
   "player picks it up": { multi: [2], soft: [5, 6, 7, 8], hard: [9, 10, 1, 3, 4], shortened: { 4: 4 } },
   "lower ID runner eats it": { multi: [4], soft: [7, 8, 9, 10], hard: [1, 2, 3, 5, 6], shortened: { 6: 4 } },
   "higher ID runner eats it": { multi: [3], soft: [6, 7, 8, 9], hard: [10, 1, 2, 4, 5], shortened: { 5: 4 } },
-  // the guide gives no tile count for tick 5, but its "notices the food disappearing the tick after it eats" rule
-  // makes the runner pause on tick 6, as when another runner's eat is noticed then
+  // a runner notices the food disappearing the tick after it eats, so tick 5 makes it pause on tick 6, as when another
+  // runner's eat is noticed then
   "runner eats it": { multi: [3], soft: [7, 8, 9], hard: [10, 1, 2, 4, 5, 6], shortened: { 5: 4, 6: 3 } },
 };
 

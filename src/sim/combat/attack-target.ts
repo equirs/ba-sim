@@ -30,8 +30,8 @@ export function tryAttack(game: Game, player: Player, target: AttackTarget): voi
 }
 
 /**
- * Attacks from the tile the player just stepped to, if it is in range. Logs show attacks on the step-in tick, after
- * both steps of a run (e.g. an msb at 6 tiles from 8 away).
+ * Attacks from the tile the player just stepped to, if it is in range. Attacks land on the step-in tick, after both
+ * steps of a run (e.g. an msb at 6 tiles from 8 away).
  */
 export function attackAfterMove(game: Game, player: Player): void {
   const target = player.interaction;

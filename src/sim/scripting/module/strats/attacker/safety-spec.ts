@@ -6,8 +6,8 @@ import { npcKey } from "./combat-tags";
 export const LOW_FIRST_HIT = 7;
 
 /**
- * A claw spec on a 6s spawn the player's first hit on was very low, so it dies in time for the 18s spawn (user, W2).
- * The spec costs the energy for the first of the player's two later specs, which the plan then skips (`used`).
+ * A claw spec on a 6s spawn the player's first hit on was very low, so it dies in time for the 18s spawn. The spec
+ * costs the energy for the first of the player's two later specs, which the plan then skips (`used`).
  */
 export class SafetySpec {
   readonly #a: PlayerApi;

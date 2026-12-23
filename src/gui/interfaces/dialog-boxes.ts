@@ -29,9 +29,7 @@ interface BoxLayout {
   readonly continueTop: number;
 }
 
-// the text areas from the widget dumps (229.3, 193.2 and 217.6), and the offsets and continue lines measured against
-// the user's screenshots of 2026-11-19, since 229 nests in offset containers and 193's continue line is a script's
-// child. 217's offset comes from its centered containers, unchecked
+// the text areas, and the offsets and continue lines in them. 217's offset is unchecked
 const LAYOUTS: Readonly<Record<"message" | "item" | "player", BoxLayout>> = {
   message: { offset: { x: 0, y: 0 }, text: { x: 0, y: 0, width: 479, height: 80 }, continueTop: 81 },
   item: { offset: { x: 1, y: 1 }, text: { x: 96, y: 9, width: 380, height: 69 }, continueTop: 76 },

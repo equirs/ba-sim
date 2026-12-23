@@ -8,8 +8,8 @@ export function cssScale(element: HTMLElement): { x: number; y: number } {
 }
 
 /**
- * Returns the canvas pixels per CSS pixel that keep the element sharp on screen: the screen's ratio times its CSS
- * scale, e.g. so the 3D view draws at Stretched Mode's full size like RuneLite's GPU plugin.
+ * Returns the canvas pixels per CSS pixel that keep the element sharp on screen, which is the screen's ratio times its
+ * CSS scale. With it, the 3D view draws at Stretched Mode's full size like RuneLite's GPU plugin.
  */
 export function sharpPixelRatio(element: HTMLElement): number {
   const { x, y } = cssScale(element);

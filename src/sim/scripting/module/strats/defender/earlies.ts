@@ -9,8 +9,8 @@ const NORTH_OF_HAMMER = tile(HAMMER_SPAWN.x, HAMMER_SPAWN.y + 2);
 const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 
 /**
- * Plays the Earlies defender's red call up to the shots: hides from the 6s, drops good trap food 3 - 1 - 1 from north of
- * the hammer, then opens the west launcher from the tile south of the east cannon platform.
+ * Plays the Earlies defender's red call up to the shots. Hides from the 6s and drops good trap food 3 - 1 - 1 from
+ * north of the hammer. Then opens the west launcher from the tile south of the east cannon platform.
  */
 export function* earliesToWestCannon(d: DefenderApi, openFrom: Tile): ScriptSteps {
   yield* d.startWalking(HIDE_FROM_THE_6S);

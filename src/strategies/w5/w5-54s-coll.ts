@@ -18,9 +18,9 @@ import {
 } from "ba-sim/strats";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
-// at least 4 reds, and more while time allows (user), up to the 5 the cannon holds, which won't need a reload (user)
+// at least 4 reds, and more while time allows, up to the 5 the cannon holds, which won't need a reload
 const CANNON_HOLDS = 5;
-// the collector stays out of the healer spawn's sight until the 24s spawns, then may go straight to the cannon (user)
+// the collector stays out of the healer spawn's sight until the 24s spawns, then may go straight to the cannon
 const FREE_TO_LEAVE = 24.0;
 // the latest a red pickup starts and still loads the cannon well before the 36s arrives
 const GIVE_UP_ON_REDS = 27.0;
@@ -28,19 +28,18 @@ const GIVE_UP_ON_REDS = 27.0;
 const LEAVE_TO_CONVERT = 21.0;
 // down the west side, out of the healer spawn's sight, on the way to the converter
 const WEST_SIDE_SOUTH = tile(22, 28);
-// the bag is emptied this many ticks before the converter, since an egg taken after the empty stays in the bag (user)
+// the bag is emptied this many ticks before the converter, since an egg taken after the empty stays in the bag
 const EMPTY_BAG_TICKS_OUT = 3;
 // where the collector waits for the 36s healer, out of the healer spawn's sight
 const NORTH_EAST_OF_CANNON = tile(43, 30);
 const OPEN_LAUNCHER = 36.0;
 const THIRTY_SIX_SECOND = 5;
-// 1 red for the 18s or 24s, and 1 left loaded for the shots during the main's cape, which keeps the egg count (user)
+// 1 red for the 18s or 24s, and 1 left loaded for the shots during the main's cape, which keeps the egg count
 const FIFTY_ONE_REDS = 2;
 
-// The 36s on the collector, or on another player but the healer (e.g. relured onto the main, who brings it to the
-// cannon), with enough reds loaded means a 51.0 is possible, which the main and healer react to (user). The main's cape
-// then moves the check to 51.0. The defender calls it for a 36s on them, since only they know whether their multikill
-// waits until 42.0, which makes it a 54 (user).
+// A 51.0 is possible with enough reds loaded and the 36s on the collector or another player but the healer. The main
+// and healer react to it. The main's cape then moves the check to 51.0. The defender calls it for a 36s on them, since
+// only they know whether their multikill waits until 42.0, which makes it a 54.
 function fiftyOnePossible(c: PlayerApi): boolean {
   const healer = livingHealer(c, THIRTY_SIX_SECOND);
   const onRole = (role: "healer" | "defender") => healer !== undefined && luredOntoRole(c, healer, role);
@@ -71,8 +70,8 @@ function* converted(c: PlayerApi, from: ItemKind, to: ItemKind): ScriptSteps {
   yield* c.waitUntil(() => c.me.count(to) > 0 || (c.me.idle && c.me.count(from) === 0), Infinity);
 }
 
-// Greens or blues from the first call, converted into reds by a way out of the healer spawn's sight. Blues convert twice,
-// into greens and then reds (user). Each pass converts every egg held, so each holds one color.
+// Greens or blues from the first call, converted into reds by a way out of the healer spawn's sight. Blues convert
+// twice, into greens and then reds. Each pass converts every egg held, so each holds one color.
 function* convertedEggs(c: PlayerApi): ScriptSteps {
   const color = yield* hearEgg(c);
   yield* takeEggs(c, CANNON_HOLDS, () => c.time >= LEAVE_TO_CONVERT - TICK / 2, outOfSpawnSight(c));
@@ -101,7 +100,7 @@ function callFiftyOne(c: PlayerApi): void {
 }
 
 // 2 reds saved for the 36s as it reaches the cannon, or 1 after a 51p, left loaded for the shots during the main's
-// cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p (user).
+// cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p.
 function heardFiftyOne(p: PlayerApi): boolean {
   return heardChat(p, "51p");
 }

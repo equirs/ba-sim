@@ -17,9 +17,9 @@ import { EAST_HOPPER, EAST_LAUNCHER, NEXT_TO_TRAP, WEST_EGG_WAIT } from "ba-sim/
 const SEARCH_RADIUS = 6;
 // the eggs west of this stay out of the healer spawn's sight
 const EAST_EDGE = 25;
-// leaves the eggs in time to convert before the call changes, as the recording does
+// leaves the eggs in time to convert before the call changes
 const LAST_PICKUP_LANDING = 45;
-// the 6s and 12s, whose deaths before the 36.0 check would bring the 42s out at 36.0 and break the lures (user)
+// the 6s and 12s, whose deaths before the 36.0 check would bring the 42s out at 36.0 and break the lures
 const EARLY_HEALERS = [1, 2];
 const THIRTY_SIX_CHECK = 36.0;
 const SPLASH_RADIUS = 3;
@@ -70,7 +70,7 @@ function redCouldKillEarly(c: PlayerApi): boolean {
 }
 
 // With an "rp" call, reds wait for an 18s or 24s that outlives the goal on poison, e.g. one following an attacker east
-// late (user)
+// late
 function savedForRps(c: PlayerApi): boolean {
   if (!heardChat(c, "rp")) {
     return false;
@@ -94,8 +94,8 @@ function* shootReds(c: PlayerApi): ScriptSteps {
 }
 
 /**
- * Runs up with the attackers and takes the first call's eggs they drop, converts them to red unless they are red, loads
- * the east hopper and shoots the reds at the healers, keeping two for a stray runner, then shoots during a stall.
+ * Runs up with the attackers and takes the first call's eggs they drop, converting them unless they're red. Then loads
+ * the east hopper and shoots the healers, keeping two reds for a stray runner, and shoots during a stall.
  */
 export default teammateScript({
   id: "w6-60s-coll",

@@ -19,7 +19,7 @@ const NORTH_EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 1);
 const WEST_CANNON_TILE = tile(WEST_LAUNCHER.x, WEST_LAUNCHER.y - 1);
 const RED_SHOTS = [30.0, 36.0];
 
-// blue, from the user's recording: a lure tile, the 12s block, and the trap food times
+// blue: a lure tile, the 12s block, and the trap food times
 const BLUE_LURE = tile(40, 38);
 const SOUTH_SIXES_ARRIVES = 11.4;
 const BLOCK_ENDS = 15.6;
@@ -28,7 +28,7 @@ const NORTH_EAST_DROP = 22.2;
 const BLUE_TO_TRAP = 27.0;
 const BLUE_LAST_DROP = 31.8;
 
-// green, from the user's recordings
+// green
 const BUMP_EAST_6S = tile(37, 45);
 const NORTH_OF_TRAP_EDGE = tile(44, 36);
 const SOUTH_WEST_OF_HEALER_SPAWN = tile(HEALER_SPAWN.x - 2, HEALER_SPAWN.y - 2);
@@ -49,7 +49,7 @@ function* blueMainstack(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(NORTH_WEST_OF_TRAP);
   yield* d.dropOnArrival(2, BLUE_LURE);
   yield* d.dropOnArrival(1, null);
-  // a south 6s runner's movement ends on Henke's mainstack at 11.4, so the defender arrives then and not before (user)
+  // a south 6s runner's movement ends on Henke's mainstack at 11.4, so the defender arrives then and not before
   if ((yield* d.firstMovementOf(1)) === "south") {
     const run = Math.ceil(chebyshev(HENKE_MAINSTACK, d.me.position) / 2);
     yield* d.waitUntilTime(SOUTH_SIXES_ARRIVES - run * TICK);
@@ -57,7 +57,7 @@ function* blueMainstack(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(HENKE_MAINSTACK);
   yield* d.dropOnArrival(2);
   yield* d.send(d.clicks.walk(WEST_OF_RUNNER_SPAWN));
-  // a west 12s runner needs the whole movement blocked (user)
+  // a west 12s runner needs the whole movement blocked
   const blockEnds = (yield* d.firstMovementOf(2)) === "west" ? WEST_BLOCK_ENDS : BLOCK_ENDS;
   yield* d.waitUntilTime(blockEnds);
   yield* d.send(d.clicks.walk(BLUE_LURE));
@@ -91,7 +91,7 @@ function* repairThenLauncher(d: DefenderApi, jogreBones: boolean): ScriptSteps {
     yield* d.send(d.clicks.openLauncher(WEST_LAUNCHER));
     return;
   }
-  // the burn steps a tile west along y = 36, a tick sooner to the launcher (user's recordings)
+  // the burn steps a tile west along y = 36, a tick sooner to the launcher
   yield* d.send(d.clicks.walk(WEST_CANNON_TILE));
   yield* d.wait();
   yield* d.send(...d.clicks.use("kebbit-claws", "black-dhide-vambraces"));
@@ -119,7 +119,7 @@ function* repairFromNorth(d: DefenderApi): ScriptSteps {
   yield* repairThenLauncher(d, true);
 }
 
-// first runner south: toward the healer spawn after logs, then by the second runner: west repairs from the west, east
+// first runner south: toward the healer spawn after logs, then by the second runner. West repairs from the west. East
 // or south gets one good food 2 south-west of the healer spawn, which keeps it off the trap until the 36s spawn
 function* southFirst(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(13.8);
@@ -149,7 +149,7 @@ function* convertedReds(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(9.6);
   yield* d.send(...d.clicks.drop(d.badFood));
   yield* d.waitUntilTime(10.8);
-  // the collector blocks a west 6s runner, which then counts as an east one (user)
+  // the collector blocks a west 6s runner, which then counts as an east one
   const moved = yield* d.firstMovementOf(1);
   if (moved === "east") {
     yield* d.send(...d.clicks.drop(yield* d.hearCall(), 3), d.clicks.walk(BUMP_EAST_6S));

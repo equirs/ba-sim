@@ -24,7 +24,7 @@ import {
 } from "ba-sim/strats";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
-// the column has no trap tiles, so the run north to restock passes the defender at the trap (user)
+// the column has no trap tiles, so the run north to restock passes the defender at the trap
 const RESTOCK_LANE_X = 43;
 const NORTH_EAST_OF_DISPENSER = tile(36, 16);
 // passes (36, 26) at 42.0, for the click on the 36s
@@ -52,13 +52,13 @@ const LEAVE_THE_DISPENSER = 38.4;
 const FIRST_TWENTY_FOUR_CLICK = 25.2;
 // where the 42s walks up the lane to the player, 1 south of the 36s's lure tile
 const BLOCK_THE_42S = tile(37, 34);
-// a late player who reaches the block tile by then still stops the 42s there (user)
+// a late player who reaches the block tile by then still stops the 42s there
 const LATEST_BLOCK = 48.0;
 // from the arrival at the dispenser to the 4th take
 const TAKES_TIME = LEAVE_THE_DISPENSER - LATEST_DISPENSER_ARRIVAL;
 // a later leave from the dispenser runs straight to the block tile, which beats the lure route from then
 const LATEST_LURE_LEAVE = 40.2;
-// the later end a late restock calls (user)
+// the later end a late restock calls
 const LATE_END_CALL = "60";
 const ON_THE_36S = 42.0;
 const SPAWN_WALKS_UP = 2 * TICK;
@@ -178,7 +178,7 @@ function* feedRestOfCode(h: HealerApi, leaveBy: (healerId: number) => number): S
 }
 
 // A first food lands in its window, and the last at or after 27.0, which a 3rd food from the first click meets. Food
-// still short of the code by the restock is worth a late restock (user). Returns whether the restock runs late for it.
+// still short of the code by the restock is worth a late restock. Returns whether the restock runs late for it.
 function* feedTwentyFourSecond(h: HealerApi): ScriptSteps<boolean> {
   const onTime = (healerId: number) => feedThenRestockBy(h, healerId);
   yield* h.waitUntilTime(FIRST_TWENTY_FOUR_CLICK);
@@ -215,7 +215,7 @@ function* joinRestockLane(h: HealerApi): ScriptSteps {
   }
 }
 
-// tells the team the 18s or 24s missed its code's food, so the 42s or 48s comes late and the wave runs long (user)
+// tells the team the 18s or 24s missed its code's food, so the 42s or 48s comes late and the wave runs long
 function callRp(h: HealerApi): void {
   if (
     foodsEaten(h, EIGHTEEN_SECOND) < EIGHTEEN_SECOND_FOODS ||

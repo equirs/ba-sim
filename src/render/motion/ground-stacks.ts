@@ -128,8 +128,8 @@ export const PILE_MODELS = 3;
 
 /**
  * Returns the stacks whose models the client draws, each with its place in its tile's pile, from stacks in the order
- * their oldest items landed. The top (0) is the priciest kind (the oldest of ties), then come the next two kinds (client
- * `ar.en`). The client paints the pile's models from the bottom up, so the top one covers the others where they overlap.
+ * their oldest items landed. The top (0) is the priciest kind (the oldest of ties), then come the next two kinds. The
+ * client paints the pile's models from the bottom up, so the top one covers the others where they overlap.
  */
 export function pileLayers(stacks: readonly GroundStack[]): Map<GroundStack, number> {
   const tiles = new Map<string, GroundStack[]>();

@@ -44,8 +44,8 @@ export function feedEstimate(healer: PoisonEstimate, tick: number): void {
 }
 
 /**
- * Returns the tick the healer dies on after `from`, with `damage` returning any other damage on each tick (e.g. eggs) and
- * a food landing on each tick of `fedOn`, or `from` plus 100 ticks if it lives that long.
+ * Returns the tick the healer dies on after `from`, or `from` plus 100 ticks if it lives that long. `damage` returns
+ * any other damage on each tick (e.g. eggs), and a food lands on each tick of `fedOn`.
  */
 export function deathTick(
   healer: PoisonEstimate,
@@ -202,7 +202,7 @@ export function outlivesPoison(
 /**
  * Returns the tick the healer dies on, played from its spawn with a food landing on each tick of `fedOn`, as a healer
  * player who counts their own foods knows it. It beats the health bar, e.g. it tells a 12s rp'd on 27.6 after 4 foods
- * dies on 42.0 (user). Eggs aren't counted.
+ * dies on 42.0. Eggs aren't counted.
  *
  * @example
  * ```ts

@@ -7,9 +7,9 @@ import type { TeamMember } from "./game-view";
 const CALLS = { fighter: "fe", ranger: "re" } as const;
 
 /**
- * Tracks a non-attacker's "Fe" and "Re" calls: one for each fighter or ranger that takes the player as its target in
- * view while no attacker is in render distance of the player or the npc, so the 2nd attacker knows to clean it up
- * later. One the attackers can still see and shoot, e.g. by its spawn, needs no call (user).
+ * Tracks a non-attacker's "Fe" and "Re" calls, so the 2nd attacker can clean them up later. Each is for a fighter or
+ * ranger that targets the player with no attacker in render distance. One the attackers can still see and shoot, e.g.
+ * by its spawn, needs no call.
  */
 export class CombatCalls {
   readonly #called = new Set<CombatNpc>();

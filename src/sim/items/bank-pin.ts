@@ -5,13 +5,13 @@ import type { StallName } from "../wave/stalls";
 /** The digits in a bank PIN, which the client sends together once the last is clicked. */
 export const PIN_LENGTH = 4;
 
-/** The wrong PINs a main types before the wave unless set, so the next is the 3rd, the standard stall (user). */
+/** The wrong PINs a main types before the wave unless set, so the next is the 3rd, the standard stall. */
 export const DEFAULT_PRETYPED_WRONG_PINS = 2;
 
-// the stall each wrong PIN in a row starts as the pad closes (user, 2026-12-15). The first starts none.
+// the stall each wrong PIN in a row starts as the pad closes. The first starts none.
 const WRONG_PIN_STALLS: Readonly<Record<number, StallName>> = { 2: "wrong-pin-2x", 3: "wrong-pin-3x" };
 
-/** Opens the bank PIN pad (213), as the Bond Pouch button does. It doesn't hold the wave's checks (user). */
+/** Opens the bank PIN pad (213), as the Bond Pouch button does. It doesn't hold the wave's checks. */
 export function openPinPad(game: Game, player: Player): void {
   player.pinPadOpenedOn = game.ticks;
 }

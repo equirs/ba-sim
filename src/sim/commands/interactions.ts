@@ -38,8 +38,8 @@ type ActorTarget =
 
 /**
  * Sets the player walking to the closest tile they can operate the target from, to face it once there. A click reads an
- * actor's tile before it steps this tick, and only a path of one waypoint re-aims at its new tile (see `reachActor`), so
- * a path with a turn keeps going where the actor was. Logs match this on 280 of 283 ticks.
+ * actor's tile before it steps this tick. Only a path of one waypoint re-aims at its new tile (see `reachActor`), so a
+ * path with a turn keeps going where the actor was.
  */
 export function startInteraction(game: Game, player: Player, target: Target): void {
   player.interaction = target;
@@ -103,7 +103,7 @@ function tryUse(game: Game, player: Player, { item, on }: UseTarget): void {
   }
 }
 
-// an egg used on the hopper loads just that egg (user); anything else does nothing
+// an egg used on the hopper loads just that egg; anything else does nothing
 function useOnObject(game: Game, player: Player, item: ItemKind, on: UseOn): void {
   if (on.kind === "egg-hopper" && isEggItem(item)) {
     player.interaction = null;
@@ -150,8 +150,9 @@ function actorOf(game: Game, on: UseOn | ActorTarget): Actor | null | undefined 
 }
 
 /**
- * Returns whether the player's pending action lands before the tick's clicks can replace it. Logs show this for a stock
- * that waited out its arrive delay and for food on a healer in reach, with a walk clicked then starting a tick later.
+ * Returns whether the player's pending action lands before the tick's clicks can replace it. This also holds for a
+ * stock that waited out its arrive delay and for food on a healer in reach, with a walk clicked then starting a tick
+ * later.
  */
 export function landsBeforeClicks(game: Game, player: Player): boolean {
   const target = player.interaction;
@@ -164,7 +165,7 @@ export function landsBeforeClicks(game: Game, player: Player): boolean {
 
 /**
  * Returns whether a click on this target does nothing on the tick a pending action lands, unlike a walk, which starts a
- * tick later. Logs show this for food on a healer. The dispensers follow the user's report of the same rule in game.
+ * tick later. This holds for food on a healer and for the dispensers.
  */
 export function isLostWhileHeld(target: Target): boolean {
   return target.kind === "healer" || target.kind === "dispenser" || target.kind === "healer-dispenser";
@@ -181,7 +182,7 @@ export function interactionActor(game: Game, target: Target): Actor | null {
 // returns whether the player can operate the target this tick, once in range and past the arrive delay
 function readyToOperate(game: Game, player: Player, target: Placed): boolean {
   if (!inRange(game, player, target)) {
-    // a pickup after an emote stall from anywhere but beside the item doesn't walk on, as seen in game (user)
+    // a pickup after an emote stall from anywhere but beside the item doesn't walk on
     const stalledPickup = target.kind === "ground-item" && player.stalledLastTick;
     if (stalledPickup) {
       player.stop();
@@ -192,7 +193,7 @@ function readyToOperate(game: Game, player: Player, target: Placed): boolean {
     }
     return false;
   }
-  // a hopper load lands the tick after arrival, as a pickup does (14 of 15 logged loads, the other from standing)
+  // a hopper load lands the tick after arrival, as a pickup does
   if (target.kind !== "ground-item" && target.kind !== "hopper" && player.movedLastTick) {
     player.arriving = true;
     return false;
@@ -241,8 +242,8 @@ function inRange(game: Game, player: Player, target: Placed): boolean {
   if (sameTile(player.position, target.tile)) {
     return true;
   }
-  // a pickup that waited out an emote stall lands from a tile beside the item, not diagonal to it (user), which defenders
-  // use to avoid stepping on food
+  // a pickup that waited out an emote stall lands from a tile beside the item, not diagonal to it, which defenders use
+  // to avoid stepping on food
   return player.stalledLastTick && besideItem(game, player, target.tile);
 }
 
@@ -329,7 +330,7 @@ function standingTile(
     case "ground-item":
       return target.tile;
     case "launcher":
-      // players can only shoot from 1 south of it, not from its open west and north sides (user)
+      // players can only shoot from 1 south of it, not from its open west and north sides
       return tile(target.tile.x, target.tile.y - 1);
     case "dispenser":
       return DEFENDER_DISPENSER;

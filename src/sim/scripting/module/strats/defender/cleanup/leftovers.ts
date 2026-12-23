@@ -50,7 +50,7 @@ export function* repairIfBroken(d: DefenderApi, logs: Tile = EAST_LOGS): ScriptS
  * Repairs the east trap and feeds it again while runners are left, e.g. after a crash or a multikill breaks the trap
  * before every runner dies. The trap food gets topped up first, then runners that wandered off out of its reach get
  * lured back, a food at a time, except those far south, which escape. For those, and for runners out of view, the
- * defender readies the trap food, the mainstack and its food for a respawn (user). Tiles left out take the usual ones.
+ * defender readies the trap food, the mainstack and its food for a respawn. Tiles left out take the usual ones.
  */
 export function* killLeftoverRunners(d: DefenderApi, tiles: Partial<LeftoverTiles> = {}): ScriptSteps {
   const t = { ...DEFAULT_TILES, ...tiles };
@@ -87,9 +87,9 @@ function* goTo(d: DefenderApi, at: Tile): ScriptSteps {
 }
 
 /**
- * Readies the trap for runners that escape or are out of view and spawn again (user): carries enough food, and logs
- * when the trap can't kill every runner left, keeps the call on the mainstack and the trap food, then waits beside the
- * trap, which keeps the runner spawn in view.
+ * Readies the trap for runners that escape or are out of view and spawn again. Carries enough food, and logs when the
+ * trap can't kill every runner left. Keeps the call on the mainstack and trap food, then waits beside the trap with the
+ * runner spawn in view.
  */
 function* readyForRespawn(d: DefenderApi, { tiles: t, food, watch }: Cleanup): ScriptSteps {
   yield* fetchAhead(d, t);

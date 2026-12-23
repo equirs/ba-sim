@@ -3,7 +3,7 @@ import type { ForcingItem } from "../items/items";
 /**
  * An interface on the scroller: a forcing item's first (e.g. the note itself), the second it queues when the scroller
  * closes the first (e.g. "The rest of the note has been destroyed by the fire."), BA's prayer message box, or the pet
- * rock's chat interface, assumed to hold checks like the others (user).
+ * rock's chat interface, assumed to hold checks like the others.
  */
 export interface ScrollerInterface {
   readonly kind: "first" | "second" | "prayer" | "pet-rock";
@@ -20,9 +20,9 @@ const PRAYER_BOX: ScrollerInterface = { kind: "prayer", item: null };
 const PET_ROCK: ScrollerInterface = { kind: "pet-rock", item: null };
 
 /**
- * The scroller's open interface and the queue behind it, which holds the wave's spawn checks while either has one (RuneLite
- * logs, 2026-11-19). An interface stays open until something closes it. When a forcing item's first closes, its second
- * joins the queue, unless something clears them all.
+ * The scroller's open interface and the queue behind it, which holds the wave's spawn checks while either has one. An
+ * interface stays open until something closes it. When a forcing item's first closes, its second joins the queue,
+ * unless something clears them all.
  */
 export class ScrollerInterfaces {
   private current: ScrollerInterface | null = null;
@@ -61,14 +61,14 @@ export class ScrollerInterfaces {
 
   /**
    * Breaks the open interface and the front of the queue, as a strong event does (e.g. a shot). A broken first still
-   * queues its second (RuneLite logs, 2026-11-06 and 2026-12-23).
+   * queues its second.
    */
   breakOpen(): void {
     this.queue.shift();
     this.close();
   }
 
-  /** Clears the open interface and the whole queue, as a call change or a ranged hit does to a free scroller (user). */
+  /** Clears the open interface and the whole queue, as a call change or a ranged hit does to a free scroller. */
   clear(): void {
     this.current = null;
     this.queue = [];
@@ -92,7 +92,7 @@ export class ScrollerInterfaces {
     }
   }
 
-  /** Clears the queue except the prayers clicked after the tick, as a ranged hit fired then does during a stall (logs). */
+  /** Clears the queue except the prayers clicked after the tick, as a ranged hit fired then does during a stall. */
   clearQueuedThrough(tick: number): void {
     this.queue = this.queue.filter(({ clickedOn }) => clickedOn !== undefined && clickedOn > tick);
   }
@@ -124,7 +124,7 @@ export class ScrollerInterfaces {
 
   /**
    * Feels a locator orb, which closes what the scroller's queue opens next, as their own click would, so a first still
-   * queues its second (RuneLite logs, 2026-11-06 and 2026-11-19).
+   * queues its second.
    */
   feelOrb(): void {
     this.orbClose = true;
@@ -141,9 +141,9 @@ export class ScrollerInterfaces {
   }
 
   /**
-   * Opens the front of the queue if nothing is open, as the scroller's queue runs. A locator orb then closes it, and the
-   * queue runs again. A stall's prayers all open at its end, each closing the one before, which leaves the last box up
-   * (RuneLite logs, 2026-12-23). Returns whether one is open.
+   * Opens the front of the queue if nothing is open, as the scroller's queue runs. A locator orb then closes it, and
+   * the queue runs again. A stall's prayers all open at its end, each closing the one before, which leaves the last box
+   * up. Returns whether one is open.
    */
   process(): boolean {
     this.current ??= this.queue.shift() ?? null;

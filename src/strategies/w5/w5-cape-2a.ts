@@ -24,9 +24,9 @@ import { FIGHTER_SPAWN, RUN_UP_WEST_START, WEST_MOVEMENT_END } from "ba-sim/tile
 
 // beside the ranger spawn, a tile south of the main's
 const BY_THE_RANGERS = tile(17, 45);
-// the 2a kills the 24s fighter, and the main the 24s ranger (user)
+// the 2a kills the 24s fighter, and the main the 24s ranger
 const TWENTY_FOUR = 24.0;
-// 1 south-west of the fighter spawn by 30.0, for the 30s fighter's spec (user)
+// 1 south-west of the fighter spawn by 30.0, for the 30s fighter's spec
 const BY_THE_FIGHTER_SPAWN = tile(FIGHTER_SPAWN.x - 1, FIGHTER_SPAWN.y - 1);
 const THIRTY = 30.0;
 const TO_THE_BLOCK = 32.4;
@@ -40,7 +40,7 @@ const LAST_RUNNER = 5;
 // the main's cape holds the last spawns until then
 const LAST_SPAWN = 39.0;
 
-// the 2a saves its specs for the last two fighters (user)
+// the 2a saves its specs for the last two fighters
 const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, THIRTY);
 const twentyFour = (npc: CombatNpcView) => spawnedFrom(npc, TWENTY_FOUR) && !spawnedFrom(npc, THIRTY);
 
@@ -54,7 +54,7 @@ function thirtySecond(a: PlayerApi, kind: "fighter" | "ranger"): CombatNpcView |
 }
 
 // Bow tags the 30s ranger as it spawns, so it turns on the 2a during the main's cape, then claw specs the 30s fighter
-// until leaving for the block (user)
+// until leaving for the block
 function* thirtySeconds(a: PlayerApi): ScriptSteps {
   yield* a.waitUntil(() => thirtySecond(a, "ranger") !== undefined || a.time > THIRTY);
   const ranger = thirtySecond(a, "ranger");
@@ -68,8 +68,8 @@ function* thirtySeconds(a: PlayerApi): ScriptSteps {
 }
 
 // Blocks a last runner that goes west and calls its end, or heads back to the fighters. One that goes east dies then
-// too, which the 2a calls for the main, who can't see it (user). The call only matters for the 45 code, which the healer
-// plays after alching its horn before stocking, since the 48 code's healers outlive the runner (user).
+// too, which the 2a calls for the main, who can't see it. The call only matters for the 45 code, which the healer plays
+// after alching its horn before stocking, since the 48 code's healers outlive the runner.
 function* blockLastWest(a: PlayerApi): ScriptSteps {
   yield* a.send(a.clicks.walk(WEST_MOVEMENT_END));
   const first = yield* a.firstMovementOf(LAST_RUNNER);
@@ -91,9 +91,9 @@ function* blockLastWest(a: PlayerApi): ScriptSteps {
 
 /**
  * Tags fresh rangers and bows them from beside the ranger spawn until 24.0, then fighters, leaving the 24s ranger to
- * the main. Is 1 south-west of the fighter spawn by 30.0, bow tags the 30s ranger and claw specs the 30s fighter, then
- * blocks a last runner that goes west and calls "46.2" for the 45 code, as for one that goes east. Claw specs the last
- * fighter, which the cape holds until 39.0.
+ * the main. Gets 1 south-west of the fighter spawn by 30.0, bow tags the 30s ranger and claw specs the 30s fighter.
+ * Then blocks a last runner that goes west and calls "46.2" for the 45 code, as for one that goes east. Claw specs the
+ * last fighter, which the cape holds until 39.0.
  */
 export default teammateScript({
   id: "w5-cape-2a",

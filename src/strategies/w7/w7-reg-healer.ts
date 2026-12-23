@@ -35,9 +35,9 @@ import {
 } from "ba-sim/strats";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
-// Closer to the healer spawn for its first foods, east of the arena's middle (user). A healer spawning beside the player
-// sprays them at once, and a 48s then has no runner in range to relure from: from here it stayed on the defender in 69
-// of 100 seeds (60 from beside the spawn).
+// Closer to the healer spawn for its first foods, east of the arena's middle. A healer spawning beside the player
+// sprays them at once, and a 48s then has no runner in range to relure from: from here it stays on the defender more
+// often.
 const OFF_THE_SPAWN = tile(45, 42);
 const REG_CODE: RegCode = {
   twelveFrom: SPAWN_MEET,
@@ -46,11 +46,11 @@ const REG_CODE: RegCode = {
   spawnSide: OFF_THE_SPAWN,
   atSpawn: OFF_THE_SPAWN,
   fortyTwoRp: 48.0,
-  // a 48s at 54.0 gets its food before a late restock (user)
+  // a 48s at 54.0 gets its food before a late restock
   waitForReserveBy: 54.0,
   rpCallsBy: 75.0,
 };
-// where the 48s sticks while it follows the defender on (40,33), which penance can't reach (user)
+// where the 48s sticks while it follows the defender on (40,33), which penance can't reach
 const FORTY_EIGHT_SPOT = tile(43, 33);
 const BY_THE_CUBBY = tile(45, 33);
 const LURED_REACH = 3;
@@ -64,13 +64,13 @@ const DETOUR_REACH = 4;
 // how long the player goes after one before running on
 const DETOUR_SECONDS = 3.0;
 const RUN_BACK_LIMIT = 60;
-// the run back goes up the east side of the east cannon (40,34), not past its west side (user)
+// the run back goes up the east side of the east cannon (40,34), not past its west side
 const EAST_OF_CANNON = tile(43, 31);
 const WEST_OF_CANNON_X = 40;
 const CANNON_ROWS = { from: 26, to: 38 };
-// the end the main stalls for, unless the healer player warns them it's late (user)
+// the end the main stalls for, unless the healer player warns them it's late
 const GOAL_END = waveTick(75.0);
-// a rough estimate of a late end, typical for this code (user)
+// a rough estimate of a late end, typical for this code
 const LATE_CALL = "81+";
 // when the healer player judges the end, which the main reads before its cape on 61.8
 const LATE_CALL_AT = 60.6;
@@ -91,7 +91,7 @@ function lured(h: HealerApi): boolean {
 
 /**
  * Types a rough late end for the main as the last call comes: when the restock is late, the 48s in view and unlured, or
- * an earlier healer won't die to poison by 75.0. A late spawn's call already told them (user).
+ * an earlier healer won't die to poison by 75.0. A late spawn's call already told them.
  */
 function callIfLate(h: HealerApi): void {
   const warned = heardChat(h, /sp$/, { role: "healer" });
@@ -124,17 +124,17 @@ function* restockThenFeed(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
 }
 
 /**
- * The last call, 0-0-0-0-0 - 1 - spam: 1 food on the 48s, then the 60s until it dies (user). Red splash usually
- * finishes the 48s by 75.0, so food left after the 60s goes to whichever healer poison kills last. A 48s the defender
- * didn't relure waits until then, since chasing it costs the 60s's spam.
+ * The last call, 0-0-0-0-0 - 1 - spam: 1 food on the 48s, then the 60s until it dies. Red splash usually finishes the
+ * 48s by 75.0, so food left after the 60s goes to whichever healer poison kills last. A 48s the defender didn't relure
+ * waits until then, since chasing it costs the 60s's spam.
  */
 function* feedLastCall(h: HealerApi): ScriptSteps {
   yield* runBackToTheFortyEight(h);
   const call = yield* h.hearCall();
   // The spam stops early for an earlier healer that poison kills well after the 60s, e.g. a wandered 6s, unless 75.0 is
-  // still on: then red splash may finish the 48s (user).
+  // still on: then red splash may finish the 48s.
   const cutShort = () => outlivesSixty(h) && !seventyFiveOn(h);
-  // With a narnia rp, the 60s gets only what it needs to die as late as the narnia rp will, since more reds come (user)
+  // With a narnia rp, the 60s gets only what it needs to die as late as the narnia rp will, since more reds come
   const done = () => (narniaRps(h, GOAL_END).length > 0 ? sixtyDiesBeforeNarnia(h) : cutShort());
   yield* feedUpTo(h, SIXTY, h.me.count(call), { deadline: () => (done() ? -Infinity : Infinity) });
   yield* killLateHealers(h);
@@ -183,10 +183,10 @@ function strayNearby(h: HealerApi, rpd: ReadonlySet<number>): HealerView | undef
 }
 
 /**
- * Runs from the dispenser to the 48s for its food, or to the cubby without a lured 48s. A stray healer near the way gets
- * its rp first, since it may have wandered somewhere far by the time the 48s and 60s are dead (user). One rp each, so
- * the 60s's spam isn't spent on them (user). A 48s lured north of the cannon takes red eggs instead, so it gets no food,
- * as in a narnia wave, where the food goes to the narnia rp (user).
+ * Runs from the dispenser to the 48s for its food, or to the cubby without a lured 48s. A stray healer near the way
+ * gets its rp first, since it may have wandered somewhere far by the time the 48s and 60s are dead. One rp each, so the
+ * 60s's spam isn't spent on them. A 48s lured north of the cannon takes red eggs instead, so it gets no food, as in a
+ * narnia wave, where the food goes to the narnia rp.
  */
 function* runBackToTheFortyEight(h: HealerApi): ScriptSteps {
   const foodsOnIt = () => foodsEaten(h, FORTY_EIGHT);
@@ -226,7 +226,7 @@ function westOfTheCannon({ x, y }: Tile): boolean {
   return x < WEST_OF_CANNON_X && y >= CANNON_ROWS.from && y <= CANNON_ROWS.to;
 }
 
-// the command, or a walk to the east side of the east cannon while the command's path runs up its west side (user)
+// the command, or a walk to the east side of the east cannon while the command's path runs up its west side
 function viaTheEastSide(h: HealerApi, command: Command): Command {
   const south = h.me.position.y < EAST_OF_CANNON.y;
   return south && h.previewSteps(command).some(westOfTheCannon) ? h.clicks.walk(EAST_OF_CANNON) : command;
@@ -242,7 +242,7 @@ function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* h.alchHorn();
   yield* stockFirstCall(h, 0);
   yield* feedRegFirstCall(h, REG_CODE);
-  // a heads up for the team once an rp goes narnia, e.g. "6s narnia" (user)
+  // a heads up for the team once an rp goes narnia, e.g. "6s narnia"
   const callNarnia = callNarnias(h, GOAL_END);
   yield* eachTick(callNarnia, secondAndLastCalls(h, tracker));
 }

@@ -9,13 +9,12 @@ import {
   outlivesPoison,
 } from "ba-sim/strats";
 
-// by the cannon, in view of the trap and the 36s (recording)
+// by the cannon, in view of the trap and the 36s
 const BY_THE_CANNON = tile(38, 31);
 // a few ticks before the check at 48.0, when the healers in view show whether they die by then
 const READ_THE_HEALERS = 46.2;
 
 // Whether the wave outlasts the check at 48.0: on a bad yolo, a later typed end, or healers in view that live past it
-// (user)
 function endsLate(m: PlayerApi): boolean {
   const end = waveTick(GOOD_YOLO_END);
   const outlive = () => m.game.healers.some((healer) => outlivesPoison(healer, m.game.tick, end));

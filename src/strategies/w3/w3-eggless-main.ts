@@ -16,13 +16,13 @@ const NEAR_FIGHTER_SPAWN = tile(26, 45);
 const FIGHTER_WAIT = tile(24, 44);
 // a shrink then pushes the 18s spawn check back, so the reserve runners spawn early, at 19.8 and 25.8
 const SHRINK_AT = 17.4;
-// a 1-tick stall then moves the 30.0 spawn to 30.6 (user)
+// a 1-tick stall then moves the 30.0 spawn to 30.6
 const MIND_SHIELD_AT = 29.4;
 // the 24s and 30s fighters, by spawn order, which the main claw specs
 const SPECCED_FIGHTERS = [4, 5];
 const LAST_FIGHTER = 5;
 // in render range of the trap, the runner spawn and the healers, west of the runners' way to the trap, so the main sees
-// when the last penance will die and stops forcing (user)
+// when the last penance will die and stops forcing
 const IN_RENDER_RANGE = tile(33, 41);
 // the specced fighters' usual spawn times. The claws go on between attacks from the spawn before, and the rangers are
 // left to the 2a from then
@@ -77,13 +77,13 @@ export default teammateScript({
       skip: (npc) => npc.kind === "ranger" && m.time >= RANGERS_LEFT_FROM,
     };
     yield* fightCombatNpcs(m, { ...fighters, done: () => m.time >= SHRINK_AT });
-    // the solo defender's blocks need the reserves on time (user)
+    // the solo defender's blocks need the reserves on time
     const stalls = collectorBlocksWest(m);
     if (stalls && firstTwoGo(m, "south")) {
       yield* m.stall("shrink");
     }
     yield* fightCombatNpcs(m, { ...fighters, done: () => m.time >= MIND_SHIELD_AT });
-    // the defender's "e e fixed" gets the reserves out on time without the stall (user)
+    // the defender's "e e fixed" gets the reserves out on time without the stall
     if (stalls && firstTwoGo(m, "east") && !heardChat(m, "e e fixed") && m.me.canStall("mind-shield")) {
       yield* m.stall("mind-shield");
     }

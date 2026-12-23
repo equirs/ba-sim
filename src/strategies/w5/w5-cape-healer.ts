@@ -19,7 +19,7 @@ import { HEALER_DISPENSER } from "ba-sim/tiles";
 // the latest click for the 6s's first food, after which the code's first 6s step catches up one that missed
 const FIRST_SIX_FOOD_BY = 13.2;
 // the tile to feed fresh healers from, unless a healer stands on the one south, which the player then takes so they
-// don't stack up and need right clicks (user)
+// don't stack up and need right clicks
 const HOLD = tile(45, 41);
 const HOLD_SOUTH = tile(45, 42);
 // the main's herblore cape holds the first call until then
@@ -33,16 +33,16 @@ const BLOCKED_END = 46.2;
 const TO_TWENTY_FOUR = 23.4;
 const TO_THIRTY = 29.4;
 
-// how far the player goes after a healer for an rp, which comes back to a player once it tags a runner (user)
+// how far the player goes after a healer for an rp, which comes back to a player once it tags a runner
 const REACH = 4;
 
-// The 45 code, 3-7-4-6-8, starts with the 6s's first food and the 12s's (user). Each step can end past the next one's
-// start, which waits.
+// The 45 code, 3-7-4-6-8, starts with the 6s's first food and the 12s's. Each step can end past the next one's start,
+// which waits.
 const FIRST_FOODS: readonly CodeStep[] = [
   { healer: 1, foods: 1, from: 11.4, until: 13.2 },
   { healer: TWELVE_SECOND, foods: 1, from: 13.2, until: 13.8 },
 ];
-// then 6 more on the 12s, and one on the 6s before the 18s's poison (user)
+// then 6 more on the 12s, and one on the 6s before the 18s's poison
 const NO_SWAP: readonly CodeStep[] = [
   { healer: 2, foods: 6, from: 13.8, until: 18.6 },
   { healer: 1, foods: 1, from: 18.0, until: 18.6 },
@@ -54,12 +54,12 @@ const NO_SWAP: readonly CodeStep[] = [
   { healer: 5, foods: 8, from: 30.0, until: CAPE_END, hold: true, meet: true },
   { owed: true, from: 30.0, until: CAPE_END, reach: Infinity, extra: true },
 ];
-// 8-2-4-6-8 when the 12s is on the healer: 7 more on the 6s, 4 on the 18s, then the 12s's rp (user)
+// 8-2-4-6-8 when the 12s is on the healer: 7 more on the 6s, 4 on the 18s, then the 12s's rp
 const SWAP: readonly CodeStep[] = [
   { healer: 1, foods: 7, from: 13.8, until: 19.2 },
   { healer: 3, foods: 4, from: 18.0, until: 22.8 },
   // the 12s's rp lands any time before 39.0, so the player only goes after it nearby, as it relures onto a player after
-  // tagging a runner (user)
+  // tagging a runner
   { healer: 2, foods: 1, from: 18.0, until: TO_TWENTY_FOUR, hold: true, reach: REACH },
   { owed: true, from: 21.6, until: TO_TWENTY_FOUR, toHold: true },
   { healer: 4, foods: 6, from: 24.0, until: TO_THIRTY, hold: true, meet: true },
@@ -67,7 +67,7 @@ const SWAP: readonly CodeStep[] = [
   { healer: 5, foods: 8, from: 30.0, until: CAPE_END, hold: true, meet: true },
   { owed: true, from: 30.0, until: CAPE_END, reach: Infinity, extra: true },
 ];
-// The 48 code, 2-7-3-3-7 // 0-0-0-2-0: the 6s's rp after the 18s's first 2, and the 18s's rp at 24 (user)
+// The 48 code, 2-7-3-3-7 // 0-0-0-2-0: the 6s's rp after the 18s's first 2, and the 18s's rp at 24
 const EASY_FIRST_CALL: readonly CodeStep[] = [
   { healer: 1, foods: 1, from: 11.4, until: 13.2 },
   { healer: 2, foods: 7, from: 13.2, until: 19.2 },
@@ -75,7 +75,7 @@ const EASY_FIRST_CALL: readonly CodeStep[] = [
   { healer: 1, foods: 1, from: 21.6, until: 23.4 },
   { owed: true, from: 21.6, until: 23.4 },
   // the 18s's rp clicked at 23.4 lands at 24.0, the first tick it still brings a 48.0, which leaves time to block the
-  // 24s (user)
+  // 24s
   { healer: 3, foods: 1, from: 23.4, until: 24.0, reach: REACH, toHold: true },
   // a 12s short of its 7 foods by now lives past the 30.0 check, which holds the 30s back until the cape ends
   { healer: 4, foods: 3, from: 24.0, until: TO_THIRTY, hold: true, meet: true, alsoFeeds: { healer: 2, reach: 3 } },
@@ -103,7 +103,7 @@ function twelveOnMe(h: HealerApi): boolean {
   return twelve !== undefined && followsMe(h, twelve);
 }
 
-// The wave end the healers allow, typed so the main can force a check past 45.0 (user)
+// The wave end the healers allow, typed so the main can force a check past 45.0
 function callWaveEnd(h: HealerApi, play: CodePlay, steps: readonly CodeStep[]): void {
   if (h.game.healersOut === h.game.healersTotal) {
     h.chat(typedTime(lastHealerDeath(h, play, steps)));
@@ -111,7 +111,7 @@ function callWaveEnd(h: HealerApi, play: CodePlay, steps: readonly CodeStep[]): 
 }
 
 // The 45 code's end, typed once the player's food is used up, or when the cape ends. Healers dying by the 2a's "46.2"
-// need no call, since the main already forces that check (user).
+// need no call, since the main already forces that check.
 function callFortyFiveEnd(h: HealerApi, play: CodePlay): (force?: boolean) => void {
   let called = false;
   return (force = false) => {
@@ -168,7 +168,7 @@ export default healerScript({
   waves: [5],
   formats: ["DuoAtt"],
   codes: [
-    // the 6s's first food lands from 12.6 in both codes, since the healer stocks for longer (user)
+    // the 6s's first food lands from 12.6 in both codes, since the healer stocks for longer
     { text: "W5 4x (30)\n2(22.2) 7 3(24) 3 7\n0 0 0 2 0", end: EASY_END, latePoison: [1] },
     // the 12s on the healer sprays them within a few seconds of spawning
     {
@@ -182,7 +182,7 @@ export default healerScript({
   params: { fortyFive: { kind: "toggle", label: "45 code", default: false } },
   *run(h, { fortyFive }) {
     h.keepCalling();
-    // the healer heads for the dispenser at once and calls on the way (user)
+    // the healer heads for the dispenser at once and calls on the way
     yield* h.send(h.clicks.walk(HEALER_DISPENSER));
     yield* fortyFive ? stockForFortyFive(h) : stockFirstCall(h, 4);
     const end = waveTick(fortyFive ? FORTY_FIVE_END : EASY_END);

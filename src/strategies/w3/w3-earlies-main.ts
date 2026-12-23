@@ -37,7 +37,7 @@ const FIGHTERS = 5;
 // the call change, when the main guesses first and the 2a a tick later
 const MAIN_GUESS = 30.0;
 const SECOND_GUESS = 30.6;
-// green and blue: the main stands at the end of a west 24s runner's movement at 28.8 (user)
+// green and blue: the main stands at the end of a west 24s runner's movement at 28.8
 const BLOCK_AT = 28.8;
 const BLOCKED_SPAWN = 24.0;
 const SPECCED_SPAWNS = [6.0, 30.0];
@@ -45,7 +45,7 @@ const SHRINK_AT = 36.0;
 // when the defender is on the west cannon tile if it shoots at 36.0
 const DEFENDER_CHECK = 34.8;
 const END_CHECK = 42.0;
-// the wave ends on the 42.0 check, so the main walks into the lobby ahead of it (user)
+// the wave ends on the 42.0 check, so the main walks into the lobby ahead of it
 const LOBBY_WALK = { plannedEnd: END_CHECK };
 // ticks the swing at a fresh fighter may take to go off before the main steps aside anyway
 const SWING_WAIT = 3;
@@ -72,8 +72,8 @@ function unhit(m: PlayerApi, fighters: Fighters): CombatNpcView | undefined {
   return livingFighters(m).find((npc) => !fighters.hit.has(npc.id));
 }
 
-// waits beside the spawn for the next fighter, leaving in time for the run there plus a still tick; it keeps swinging
-// until then, since a swing still cooling down when the fighter spawns costs less than a held one (user)
+// waits beside the spawn for the next fighter, leaving in time for the run there plus a still tick. It keeps swinging
+// until then, since a swing on cooldown costs less than a held one
 function waitsForSpawn(m: PlayerApi, fighters: Fighters): boolean {
   if (fighters.spawned >= FIGHTERS) {
     return false;
@@ -102,7 +102,7 @@ function* tagSixes(m: PlayerApi, npc: CombatNpcView, fighters: Fighters): Script
 }
 
 // a claw swing at a fighter on its spawn tick, then a step aside once it goes off. A specced spawn (the 30s) gets the
-// spec on that swing, not a normal one first (user).
+// spec on that swing, not a normal one first.
 function* hitAtSpawn(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style: AttackStyle): ScriptSteps {
   fighters.hit.add(npc.id);
   const readyBefore = m.me.attackReadyOn;
@@ -117,7 +117,7 @@ function* hitAtSpawn(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style
 }
 
 // the 6s fighter gets the blowpipe tag; a later one a claw swing, unless it would start on a call change tick, which
-// waits for the new call (user)
+// waits for the new call
 function* hitFresh(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style: AttackStyle): ScriptSteps {
   if (npc.id === 1) {
     yield* tagSixes(m, npc, fighters);
@@ -130,9 +130,9 @@ function* hitFresh(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style: 
 
 /**
  * Claws each fighter on its spawn tick from beside the spawn, steps aside, and claws the nearest one between spawns.
- * Only the 6s fighter gets the blowpipe (user). Claw specs the 6s and 30s fighters. Helps with rangers once every
- * fighter is dead. Without a given call, a fresh fighter after a call change waits for the collector's call, since a
- * guess costs more than it saves when the collector calls (user, g3).
+ * Only the 6s fighter gets the blowpipe. Claw specs the 6s and 30s fighters. Helps with rangers once every fighter is
+ * dead. Without a given call, a fresh fighter after a call change waits for the collector's call, since a guess costs
+ * more than it saves when the collector calls.
  */
 function* fightFighters(m: PlayerApi, fighters: Fighters, done: () => boolean, call?: () => AttackStyle): ScriptSteps {
   const style = call === undefined ? {} : { call };
@@ -159,10 +159,9 @@ function* fightFighters(m: PlayerApi, fighters: Fighters, done: () => boolean, c
   }
 }
 
-// guesses the new call with a claw swing at the 30s fighter as it spawns, with the 2a's guess a tick later, then fights
-// in the call the splats show
-// red: the coll needs the 6s ranger's reds, so the main claws it once the 6s fighter is dead, if the 2a hasn't killed
-// it yet (user). It helps with no other ranger.
+// guesses the new call with a claw swing at the 30s fighter as it spawns, and the 2a guesses a tick later. The splats
+// then show the call. On red the coll needs the 6s ranger's reds, so the main claws it once the 6s fighter is dead. It
+// helps with no other ranger.
 function* helpWithSixesRanger(m: PlayerApi, fighters: Fighters, call: () => AttackStyle): ScriptSteps {
   const sixesDead = () => fighters.spawned >= 1 && !livingFighters(m).some((npc) => npc.id === 1);
   yield* fightFighters(m, fighters, sixesDead, call);
@@ -203,7 +202,7 @@ function* guessCall(m: PlayerApi, fighters: Fighters, firstCall: AttackStyle): S
   );
 }
 
-// the collector's call after converting, e.g. "1r", since players can't see what's loaded in the cannon (user)
+// the collector's call after converting, e.g. "1r", since players can't see what's loaded in the cannon
 function collectorCalledOneRed(m: PlayerApi): boolean {
   return heardChat(m, "1r", { role: "collector", channel: "friends" });
 }
@@ -213,7 +212,7 @@ function* blockAndFight(m: PlayerApi, fighters: Fighters, green: boolean): Scrip
   const ticksToBlock = () => Math.ceil(chebyshev(WEST_MOVEMENT_END, m.me.position) / 2);
   yield* fightFighters(m, fighters, () => m.time + (ticksToBlock() + 2) * TICK >= BLOCK_AT);
   yield* m.send(m.clicks.walk(WEST_MOVEMENT_END));
-  // the block only matters for a west 24s runner, so another first movement sends the main back to the fighters (user)
+  // the block only matters for a west 24s runner, so another first movement sends the main back to the fighters
   const movedElsewhere = () => {
     const [first] = m.game.runners.find((runner) => spawnedAt(runner, BLOCKED_SPAWN))?.freeMovements ?? [];
     return first !== undefined && first !== "west";
@@ -229,11 +228,11 @@ function* blockAndFight(m: PlayerApi, fighters: Fighters, green: boolean): Scrip
   }
   yield* fightFighters(m, fighters, () => m.time >= DEFENDER_CHECK);
   // a late defender shoots a tick late: the shrink follows it, and a stall over the 42.0 check gives the 36s runner the
-  // tick it dies late (user)
+  // tick it dies late
   const late = defenderLateToWestCannon(m);
   const shrinkAt = late ? SHRINK_AT + TICK : SHRINK_AT;
   yield* fightFighters(m, fighters, () => m.time >= shrinkAt);
-  // a shot during the shrink leaves its egg loaded, which gives a lone red a second shot (user)
+  // a shot during the shrink leaves its egg loaded, which gives a lone red a second shot
   if (collectorCalledOneRed(m)) {
     yield* m.stall("shrink");
   }

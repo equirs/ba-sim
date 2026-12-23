@@ -5,7 +5,7 @@ export interface PenanceCounts {
   readonly total: number;
 }
 
-// from the OSRS Wiki's wave information table (initial spawns + reserves)
+// initial spawns + reserves
 const RUNNERS: Record<number, PenanceCounts> = {
   1: { cap: 2, total: 2 },
   2: { cap: 2, total: 3 },
@@ -31,7 +31,6 @@ export interface HealerCounts extends PenanceCounts {
   readonly hitpoints: number;
 }
 
-// from the OSRS Wiki's wave information table, whose hitpoints match the damage logged on killed healers
 const HEALERS: Record<number, HealerCounts> = {
   1: { cap: 2, total: 2, hitpoints: 27 },
   2: { cap: 3, total: 3, hitpoints: 32 },
@@ -54,11 +53,10 @@ export function healerCounts(wave: number): HealerCounts {
 }
 
 export interface CombatCounts extends HealerCounts {
-  /** The defence level, from the OSRS Wiki. Penance have no defence bonuses. */
+  /** The defence level. Penance have no defence bonuses. */
   readonly defence: number;
 }
 
-// from the OSRS Wiki's wave information table and the attacker doc, which agree
 const FIGHTERS: Record<number, CombatCounts> = {
   1: { cap: 2, total: 4, hitpoints: 28, defence: 25 },
   2: { cap: 2, total: 5, hitpoints: 29, defence: 27 },

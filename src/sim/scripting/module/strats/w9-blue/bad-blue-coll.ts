@@ -17,15 +17,15 @@ import { heardEgg } from "../calls/heard-calls";
 import { waitOffRunnerPaths, wouldBlockRunner } from "../moving/moving";
 import { crossesDefender, keepOffDefendersTile } from "../moving/phasing";
 
-// W9 bad blue, the collector's part once neither of the first two calls is blue (user).
+// W9 bad blue, the collector's part once neither of the first two calls is blue.
 
 // where the 36s and 42s lure onto the collector at their spawns, and stick on (45,42) until it moves out, while the
-// healers lured on it before lose it (user)
+// healers lured on it before lose it
 const TRAP_TILE = tile(46, 41);
 const FORTY_TWO = 7;
-// the collector leaves the trap tile then, or once the healer player poisons the 42s (user)
+// the collector leaves the trap tile then, or once the healer player poisons the 42s
 const LEAVE_TRAP_AT = 45.0;
-// how far the collector goes for a red, and until when, so the eggs are loaded by about 60.0 (user)
+// how far the collector goes for a red, and until when, so the eggs are loaded by about 60.0
 const RED_REACH = 6;
 const REDS_UNTIL = 55.0;
 // the reds worth holding: a full hopper of 5 and 1 for the reload
@@ -34,11 +34,11 @@ const REDS_WANTED = 6;
 const SHOT_LEAVES_COUNT = 5;
 
 /**
- * Holds the 36s and 42s on (45,42) from (46,41) until the healer player poisons the 42s, and with red called takes
- * more reds. Then it goes straight to the stand and loads its reds one at a time until it holds one, for the reload
- * after the cape. Until the cape it shoots healers with all but one of the loaded reds, which the main's stall then
- * fires all through the cape, and brings healers that come onto it north of the cannon to the pocket. It shoots during
- * the cape, and reloads after it unless the wave is about to end, for the main's short cape (user).
+ * Holds the 36s and 42s on (45,42) from (46,41) until the healer player poisons the 42s, and with red called takes more
+ * reds. Then it goes straight to the stand and loads its reds one at a time until it holds one, for the reload after
+ * the cape. Until the cape it shoots healers with all but one of the loaded reds, which fires all through the main's
+ * cape stall. It leads healers that come onto it north of the cannon to the pocket. It shoots during the cape, and
+ * reloads after it unless the wave is about to end, for the main's short cape.
  */
 export function* playBadBlueColl(c: PlayerApi): ScriptSteps {
   yield* walkGuarded(c, TRAP_TILE);
@@ -58,7 +58,7 @@ export function* playBadBlueColl(c: PlayerApi): ScriptSteps {
 }
 
 // Loads reds one at a time from the stand until the collector holds one, or until the hopper is full. One goes in even
-// when it's the last, since the cape needs a red loaded. With more than the hopper takes, they all load at once (user).
+// when it's the last, since the cape needs a red loaded. With more than the hopper takes, they all load at once.
 function* loadRedsButOne(c: PlayerApi): ScriptSteps {
   if (c.me.bagEggs > 0) {
     yield* c.send(c.clicks.emptyBag());
@@ -82,7 +82,7 @@ function* loadRedsButOne(c: PlayerApi): ScriptSteps {
 }
 
 // Until the launcher opens for the cape, shoots the healer nearest the launcher while the hopper holds 2 or more reds,
-// so 1 stays for the cape, and leads healers that come onto the collector north of the cannon to the pocket (user)
+// so 1 stays for the cape. Leads healers that come onto the collector north of the cannon to the pocket
 function* shootEarly(c: PlayerApi): ScriptSteps {
   let shotOn = -Infinity;
   while (c.time < OPEN_LAUNCHER_AT) {
@@ -103,7 +103,7 @@ function* shootEarly(c: PlayerApi): ScriptSteps {
 }
 
 // With red called, takes the reds near the collector while there's time, up to what the hopper takes and one for the
-// reload, keeping off the runners' ways and the defender's tile, and waiting while they block every red (user)
+// reload. Keeps off the runners' ways and the defender's tile, and waits while they block every red
 function* takeReds(c: PlayerApi): ScriptSteps {
   const held = () => c.me.bagEggs + c.me.count("red-egg");
   while (heardEgg(c) === "red-egg" && c.time < REDS_UNTIL && held() < REDS_WANTED) {

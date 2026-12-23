@@ -20,7 +20,7 @@ export function bowFor(a: PlayerApi, npc: CombatNpcView): "venator" | "bow" {
 
 /**
  * Returns the dark bow for the last fighter or ranger left, as a finisher, else the bow {@link bowFor} picks, so the
- * bows clean up the rest (user).
+ * bows clean up the rest.
  */
 export function finishingBow(a: PlayerApi, npc: CombatNpcView): "venator" | "bow" | "dark-bow" {
   return lastPenanceLeft(a) ? "dark-bow" : bowFor(a, npc);
@@ -43,9 +43,9 @@ function bouncesTo(a: PlayerApi, { kind, id }: CombatNpcView): CombatNpcView[] {
 }
 
 /**
- * Returns the npc to aim a venator shot at instead of the npc: the one with the most hitpoints among it and those the
- * shot would bounce to, in the bow's range, since a second bounce can come back to the first target (user). Returns the
- * npc itself when the venator bow isn't the pick.
+ * Returns the npc to aim a venator shot at instead of the npc. It has the most hitpoints among the npc and those the
+ * shot would bounce to, since a second bounce can come back to the first target. Returns the npc itself when the
+ * venator bow isn't the pick.
  */
 export function venatorTarget(
   a: PlayerApi,

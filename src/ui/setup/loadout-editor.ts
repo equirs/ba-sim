@@ -9,8 +9,8 @@ import { clashingSlot, GEAR, type EquipmentSlot } from "../../sim/combat/gear";
 import { isGear, type GearKind, type ItemKind } from "../../sim/items/items";
 
 /**
- * Where an item in the loadout window sits: the window's item list (with no item off the list's icons), an inventory
- * slot or a worn slot.
+ * Where an item in the loadout window is: the window's item list (with no item off the list's icons), an inventory slot
+ * or a worn slot.
  */
 export type LoadoutPlace =
   | { readonly kind: "list"; readonly item: ItemKind | null }
@@ -44,7 +44,6 @@ export class LoadoutEditor {
     this.slots.splice(0, this.slots.length, ...inventory);
   }
 
-  /** The loadout as it stands. */
   get loadout(): AttackerLoadout {
     return { worn: [...this.worn.values()], inventory: [...this.slots] };
   }
@@ -84,8 +83,8 @@ export class LoadoutEditor {
   }
 
   /**
-   * Clicks an item: one in the list goes in the first free slot unless the loadout already holds it, gear in the
-   * inventory is worn, and worn gear goes back in the inventory, as Wield and Remove do.
+   * Clicks an item. One in the list goes in the first free slot unless the loadout already holds it. Gear in the
+   * inventory is worn, and worn gear goes back in the inventory.
    */
   click(place: LoadoutPlace): void {
     const free = this.slots.indexOf(null);
@@ -105,8 +104,8 @@ export class LoadoutEditor {
     }
   }
 
-  // wears gear in its own slot, as Wield does: the gear it replaces goes to the inventory slot it came from, and a
-  // two-handed clash's other gear goes to a free slot, without which nothing changes
+  // wears gear in its own slot, as Wield does. The gear it replaces goes to the inventory slot it came from. A
+  // two-handed clash's other gear goes to a free slot, and without one nothing changes
   private wear(item: ItemKind, from: LoadoutPlace): void {
     if (!isGear(item) || from.kind === "worn") {
       return;

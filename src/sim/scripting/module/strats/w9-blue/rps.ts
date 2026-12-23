@@ -9,9 +9,9 @@ const RPS = [5, 6, 7];
 const FIRST_CALL_DEATHS_BY = waveTick(78.0);
 
 /**
- * Returns whether the healer is one of the 30s, 36s and 42s the team leads to the spam: by its spawn order when the
- * player knows it for sure, else by its health bar and poison, as its poison alone won't kill it by 78.0, unlike the
- * first call's healers. Their health bars make it plain, even when the player can't tell which is which (user).
+ * Returns whether the healer is one of the 30s, 36s and 42s the team leads to the spam. It goes by spawn order when the
+ * player knows it for sure. Otherwise its poison alone must not kill it by 78.0, unlike the first call's healers. Their
+ * health bars make it plain, even when the player can't tell which is which.
  */
 export function isRp(p: PlayerApi, healer: HealerView): boolean {
   if (healer.dying || healer.zombie) {

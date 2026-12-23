@@ -23,8 +23,8 @@ import {
 } from "ba-sim/strats";
 import { EAST_TRAP, HEALER_SPAWN } from "ba-sim/tiles";
 
-// the user's spots: the 6s healer's path; then the 12s's, waiting for the reserve and near the runner cave, which keeps
-// the red trap food 2 west of the hammer within render distance of runners; or in blue beside the healer spawn
+// the healer's spots: the 6s's path, the 12s's, and in blue beside the healer spawn. The reserve's is near the runner
+// cave, which keeps the red trap food within render distance of runners
 const BY_TRAP = tile(46, 37);
 const SIXES_PATH = tile(44, 41);
 const TWELVES_PATH = tile(42, 43);
@@ -55,8 +55,8 @@ interface Plan {
 }
 
 /**
- * Feeds 1-6-1 (1-6-2 on tofu or worms) from the user's recorded spots, then after the call change only healers that
- * would outlive the 42.0 check. Never bumps a runner: feeds and walks hold while the next steps would block one.
+ * Feeds 1-6-1 (1-6-2 on tofu or worms) from fixed spots, then after the call change only healers that would outlive the
+ * 42.0 check. Never bumps a runner: feeds and walks hold while the next steps would block one.
  */
 export default healerScript({
   id: "w3-earlies-healer",
@@ -76,7 +76,7 @@ export default healerScript({
     const firstCall = yield* h.hearCall();
     const plan: Plan = {
       guard,
-      // the dispenser stocks 9 tofu, 9 worms and 8 meat, so tofu and worms leave a spare for the 24s healer (user)
+      // the dispenser stocks 9 tofu, 9 worms and 8 meat, so tofu and worms leave a spare for the 24s healer
       spare: Math.max(0, h.me.count(firstCall) - FIRST_CALL.reduce((sum, foods) => sum + foods, 0)),
       walkUntil: (to, seconds) => walkOffRunnerPaths(h, to, Math.max(0, waveTick(seconds - h.time)), guard),
     };
@@ -92,8 +92,8 @@ export default healerScript({
     // shorter way to its food never broke a run (bump oracle), which lets the player feed beside its path.
     const lateKeepOff = egg === "blue-egg" ? { keepOff: () => "holding" as const } : {};
     const lateGuard = { ...guard, ...lateKeepOff, food: guessPoison(h, firstCall) };
-    // Only healers that would outlive the check get more food, since feeding the rest risks bumping runners (user).
-    // The last healer first, since it has the least time left on its poison (user)
+    // Only healers that would outlive the check get more food, since feeding the rest risks bumping runners. The last
+    // healer first, since it has the least time left on its poison
     for (const { id } of [...h.game.healers].reverse()) {
       while (outlivesWaveEnd(h, id) && h.me.count(lateGuard.food()) > 0) {
         yield* feedBlocking(h, id, 1, lateGuard);
@@ -103,7 +103,7 @@ export default healerScript({
   },
 });
 
-// the recorded red healer's way: the 12s's path, then by the cave for the 24s
+// the red healer's way: the 12s's path, then by the cave for the 24s
 function* feedReserves(h: HealerApi, { guard, spare, walkUntil }: Plan): ScriptSteps {
   const feed = (healerId: number, foods: number) =>
     feedAroundRunners(h, healerId, foods, { deadline: CALL_CHANGE, ...guard });
@@ -116,21 +116,21 @@ function* feedReserves(h: HealerApi, { guard, spare, walkUntil }: Plan): ScriptS
   yield* feed(RESERVE, FIRST_CALL[2]! + spare);
 }
 
-// The user's blue way: the 12s and 24s are fed beside the healer spawn, and one heading for the defender is stopped in
-// its way and fed beside the player. Nothing lures the 24s out west, so it targets the healer or the defender (user).
+// In blue: the 12s and 24s are fed beside the healer spawn, and one heading for the defender is stopped in its way and
+// fed beside the player. Nothing lures the 24s out west, so it targets the healer or the defender.
 function* blockReserves(h: HealerApi, { guard, spare, walkUntil }: Plan, firstCall: PoisonFood): ScriptSteps {
   yield* walkUntil(TWELVES_SPAWN_SIDE, 12.0);
   yield* h.waitUntilTime(12.0);
   yield* feedBlocking(h, 2, FIRST_CALL[1]!, { deadline: CALL_CHANGE, ...guard });
   yield* walkOffRunnerPaths(h, RESERVE_SPAWN_SIDE, undefined, guard);
   yield* feedBlocking(h, RESERVE, FIRST_CALL[2]! + spare, { deadline: CALL_CHANGE, ...guard });
-  // the player keeps by the 24s to feed it in the next call, unless its poison kills it in time (user)
+  // the player keeps by the 24s to feed it in the next call, unless its poison kills it in time
   yield* followHealer(h, RESERVE, () => h.heard !== firstCall || !outlivesWaveEnd(h, RESERVE), guard);
 }
 
-// the runners the healer keeps out of the way of: blue lures runners past its spots, so it keeps out of standing
-// runners' way too; red's cannon kills the 30s and 36s runners at spawn, so their way doesn't matter, nor the 4th
-// runner's in green and blue (user), nor the 3rd's in green
+// the runners the healer keeps out of the way of. Blue lures runners past its spots, so standing runners count too.
+// Red's cannon kills the 30s and 36s runners at spawn. The 4th runner's way doesn't matter in green and blue, nor the
+// 3rd's in green
 function guardFor(h: HealerApi, egg: string): RunnerGuard {
   return { ...eggGuard(h, egg), plan: true };
 }
@@ -143,13 +143,13 @@ function eggGuard(h: HealerApi, egg: string): RunnerGuard {
     return { wary: true, ignore: ({ id }) => id >= LAST_RUNNER, anyReaim: true };
   }
   // Green needs the reserves at 24.0 and 36.0, which only runners 1 and 2 decide (bump oracle). The 12s healer must die
-  // by 24.0 for the 24s spawn, so the player follows it across runner 2's way right behind the runner (user's seed 4).
+  // by 24.0 for the 24s spawn, so the player follows it across runner 2's way right behind the runner.
   return { ignore: ({ id }) => id >= GREEN_FREE_FROM, timed: true, lure: greenLure(h) };
 }
 
 // The defender drops one food 2 south-west of the healer spawn at 17.4 for a south 6s and an east or south 12s, which
-// holds the 12s off the trap until the 36s spawn (user). Drops show only to the dropper at first, so the healer knows
-// it from the strat, until the 12s reaches it.
+// holds the 12s off the trap until the 36s spawn. Drops show only to the dropper at first, so the healer knows it from
+// the strat, until the 12s reaches it.
 function greenLure(h: HealerApi): (runner: RunnerView) => Tile {
   let reached = false;
   return ({ id, position, freeMovements }) => {

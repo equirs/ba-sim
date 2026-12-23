@@ -43,9 +43,9 @@ interface Grid {
 }
 
 /**
- * Returns the spells that pass the filters, laid out as client script 2611 does. The explorer's ring lights the alchemy
- * icons, but the runes filter ignores it, as in the client. Players have max stats and every spell's requirements, so
- * those two filters hide nothing.
+ * Returns the spells that pass the filters, laid out as the client does. The explorer's ring lights the alchemy icons,
+ * but the runes filter ignores it, as in the client. Players have max stats and every spell's requirements, so those
+ * two filters hide nothing.
  */
 export function placeSpells(
   isOn: (filter: SpellFilter) => boolean,

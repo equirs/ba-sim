@@ -38,10 +38,10 @@ import {
 import { NORTH_WEST_OF_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const PLANNED_END = 78.0;
-// west of the ranger spawn, headed for at once, so first call healers don't relure onto the 2a (user)
+// west of the ranger spawn, headed for at once, so first call healers don't relure onto the 2a
 const RANGER_HOME = tile(16, 45);
 const FIRST_CALL_END = 30.6;
-// the 2a claw specs the rangers that spawn then, the reserves (user)
+// the 2a claw specs the rangers that spawn then, the reserves
 const SPECCED_SPAWNS = [42.0, 48.0];
 // the 2a leaves a ranger still alive then for its cleanup
 const LATEST_LEAVE = 51.0;
@@ -49,10 +49,10 @@ const LATEST_LEAVE = 51.0;
 const CHASE_FROM = 63.0;
 const LAST_RUNNER = 9;
 // west of the east cannon, which keeps the important healers out of sight, so the 2a doesn't pull an rp, and within
-// render distance of the runner spawn and the trap (user, recording)
+// render distance of the runner spawn and the trap
 const RENDER_TILE = tile(37, 32);
 // the 2a waits here, or steps back here, when a healer lured onto a teammate, often the main, would walk through the
-// render tile (user). The others are for when it would walk through that too, all on y=32 or higher for the render.
+// render tile. The others are for when it would walk through that too, all on y=32 or higher for the render.
 const OUT_OF_THE_WAY = tile(36, 32);
 const ASIDE = [OUT_OF_THE_WAY, tile(35, 32), tile(35, 33)];
 const TO_RENDER_TILE = [tile(23, 37), tile(24, 36), tile(26, 32), OUT_OF_THE_WAY];
@@ -69,10 +69,10 @@ const specced = (npc: CombatNpcView) =>
   npc.kind === "ranger" && SPECCED_SPAWNS.some((at) => spawnedFrom(npc, at) && !spawnedFrom(npc, at + 6));
 
 /**
- * Wave 9 blue. Takes arrows and runs up the west side, killing rangers and helping with fighters, and claw specs the 42s
- * and 48s rangers. Then renders the runners and cleans up every fighter and ranger left from west of the cannon, which
- * keeps the important healers out of sight, so the collector can fetch them instead (user). Stands on the north-west trap food when the last runner goes west, and steps off at 72.0 to
- * multikill it.
+ * Wave 9 blue. Takes arrows and runs up the west side, killing rangers and helping with fighters, and claw specs the
+ * 42s and 48s rangers. Then renders the runners and cleans up every fighter and ranger left from west of the cannon,
+ * which keeps the important healers out of sight, so the collector can fetch them instead. Stands on the north-west
+ * trap food when the last runner goes west, and steps off at 72.0 to multikill it.
  */
 export default teammateScript({
   id: "w9-blue-2a",
@@ -81,7 +81,7 @@ export default teammateScript({
   waves: [9],
   formats: ["DuoAtt"],
   *run(a) {
-    // the 2a calls before taking arrows (user)
+    // the 2a calls before taking arrows
     a.keepCalling({ firstCall: "asap" });
     let led = yield* fight(a);
     if (badBlue(a)) {
@@ -91,7 +91,7 @@ export default teammateScript({
     const hold = (done: () => boolean) => (led ? a.waitUntil(done, Infinity) : holdRenderSpot(a, done));
     yield* hold(() => seenMoves(a, LAST_RUNNER).length > 0);
     if (seenMoves(a, LAST_RUNNER)[0] !== "west") {
-      // a late rp lured onto the 2a still goes to the horn while the collector renders (user)
+      // a late rp lured onto the 2a still goes to the horn while the collector renders
       if (
         !led &&
         (yield* stopWhen(
@@ -107,7 +107,7 @@ export default teammateScript({
       return;
     }
     if (led) {
-      // the healer player feeds the rp on the platform first (user)
+      // the healer player feeds the rp on the platform first
       yield* a.waitUntil(() => rpOnMe(a) === undefined || a.time >= LEAVE_FOR_MULTI_BY);
     }
     yield* a.walkTo(NORTH_WEST_OF_TRAP);
@@ -133,12 +133,12 @@ function* fight(a: PlayerApi): ScriptSteps<boolean> {
   yield* takeArrows(a, RUN_UP_WEST_START);
   yield* runUpWest(a, RANGER_HOME);
   yield* fightCombatNpcs(a, { ...plan, chase: false, kiteTo: RANGER_HOME, done: () => a.time >= FIRST_CALL_END });
-  // the player leaves once its own hits in flight kill the last one (recording)
+  // the player leaves once its own hits in flight kill the last one
   const lastRangerDead = () =>
     a.game.combatNpcsToSpawn === 0 &&
     !a.game.combatNpcs.some((npc) => npc.kind === "ranger" && !npc.dying && !ownHitsKill(a, npc));
   yield* fightCombatNpcs(a, { ...plan, done: () => lastRangerDead() || a.time >= LATEST_LEAVE });
-  // the main leaves combat to the 2a after its 48s spec, so whatever attacks the main goes first (user)
+  // the main leaves combat to the 2a after its 48s spec, so whatever attacks the main goes first
   yield* fightCombatNpcs(a, {
     ...plan,
     skip: (npc) => !onMain(a, npc),
@@ -151,7 +151,7 @@ function* fight(a: PlayerApi): ScriptSteps<boolean> {
     a.chat(RP_ME_NEED_RENDER);
     yield* leadToPlatform(a);
   }
-  // whatever is left gets chased down, or the wave can't end (user)
+  // whatever is left gets chased down, or the wave can't end
   yield* fightCombatNpcs(a, {
     ...plan,
     done: () => combatCleared(a),
@@ -162,7 +162,7 @@ function* fight(a: PlayerApi): ScriptSteps<boolean> {
   return lure;
 }
 
-// renders the runners from west of the cannon and cleans up from there, as the collector may leave the cannon (user)
+// renders the runners from west of the cannon and cleans up from there, as the collector may leave the cannon
 function* renderAndCleanUp(a: PlayerApi): ScriptSteps {
   for (const spot of TO_RENDER_TILE) {
     yield* a.walkTo(spot);
@@ -214,9 +214,9 @@ function onMain(a: PlayerApi, { target, dying }: CombatNpcView): boolean {
 // a lure later than this stays where it is, as the healer player's spam is on by then
 const WATCH_UNTIL = 57.0;
 // south from west of the cannon, away from an rp coming from the east, so it follows rather than reaching the 2a and
-// spraying it (recording)
+// spraying it
 const TO_PLATFORM = [tile(36, 23), tile(46, 18)];
-// onto the column of lure tile (47,23), once the main and defender stand on the platform (recording)
+// onto the column of lure tile (47,23), once the main and defender stand on the platform
 const PLATFORM = tile(47, 18);
 const ONTO_COLUMN_AT = 58.8;
 
@@ -237,8 +237,8 @@ function lateLead(a: PlayerApi): boolean {
 }
 
 /**
- * Leads a 30s, 36s or 42s that lured onto the 2a on its way to render to the horn of glory platform, for the healer
- * player's spam, while the collector or main renders the runners from the cannon (user).
+ * Leads a 30s, 36s or 42s that lured onto the 2a to the horn of glory platform for the healer player's spam. The
+ * collector or main renders the runners from the cannon meanwhile.
  */
 function* leadToPlatform(a: PlayerApi): ScriptSteps {
   a.note(`2a led the ${(rpOnMe(a)?.id ?? 0) * 6}s to the platform`);
@@ -249,19 +249,18 @@ function* leadToPlatform(a: PlayerApi): ScriptSteps {
   yield* a.walkTo(PLATFORM);
 }
 
-// the main takes the 8th healer from these, or holds its rps on the other, and the 2a takes it otherwise (user)
+// the main takes the 8th healer from these, or holds its rps on the other, and the 2a takes it otherwise
 const MAIN_EIGHTH_TILES = [tile(43, 30), tile(42, 29)];
 const MAIN_RP_HOLD = tile(40, 31);
 // the main picks by then, on its way from (32,33)
 const MAIN_PICKS_BY = 57.0;
-// the 2a walks to the launcher once the 8th targets someone, or this many ticks after it spawns (recording 3)
+// the 2a walks to the launcher once the 8th targets someone, or this many ticks after it spawns
 const EIGHTH_WAIT = 2;
 
 /**
  * Bad blue: renders until the main picks its tile by the cannon, then stands by the east launcher with the defender and
- * collector, so healers lured onto them gather at the cannon (user). With the main holding rps west of the 8th's lure
- * tile, it first waits on (36,32) for the 8th healer, which follows it to the launcher. It fires reds during the cape,
- * as in the recordings.
+ * collector, so healers lured onto them gather at the cannon. With the main holding rps west of the 8th's lure tile, it
+ * first waits on (36,32) for the 8th healer, which follows it to the launcher. It fires reds during the cape.
  */
 function* standByTheLauncher(a: PlayerApi): ScriptSteps {
   yield* holdRenderSpot(a, () => mainOn(a, [...MAIN_EIGHTH_TILES, MAIN_RP_HOLD]) || a.time >= MAIN_PICKS_BY);

@@ -3,7 +3,7 @@ import type { AlchSpell } from "./commands";
 
 /**
  * The standard spellbook's spells that target an NPC, from the game cache's spell list. Players cast them without runes
- * to make an NPC the last one they interacted with, for red click lures (user).
+ * to make an NPC the last one they interacted with, for red click lures.
  */
 export const NPC_SPELLS = [
   "Wind Strike",

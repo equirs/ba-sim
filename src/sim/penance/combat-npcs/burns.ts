@@ -1,4 +1,4 @@
-// a burn deals 10 damage over 40 ticks and up to 5 stack (OSRS Wiki); 1 damage every 4 ticks is a stand-in
+// a burn deals 10 damage over 40 ticks and up to 5 stack; 1 damage every 4 ticks is a stand-in
 const DAMAGE = 10;
 const INTERVAL = 4;
 const MAX_STACK = 5;

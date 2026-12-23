@@ -24,8 +24,8 @@ export function xSevenCapeAt(p: PlayerApi): number {
 
 /**
  * Returns the main's cape click once the healer player called an on-time end (e.g. "63" for 54.0), which teammates can
- * shoot on, since the shot lands in the stall (user). The main's "66" in the 3x code moves it to the 2x code's 56.4, when
- * they wait for the 54s's target (user). Returns null before the call.
+ * shoot on, since the shot lands in the stall. The main's "66" in the 3x code moves it to the 2x code's 56.4, when they
+ * wait for the 54s's target. Returns null before the call.
  */
 export function xSevenCalledCapeClick(p: PlayerApi): number | null {
   if (heardChat(p, xSevenEndCall(TWO_X_END), { role: "attacker" })) {

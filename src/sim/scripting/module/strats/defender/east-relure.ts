@@ -12,7 +12,7 @@ export interface EastRelure {
   readonly important: () => readonly number[];
   /** The time the pull south starts, or earlier for a last healer due. */
   readonly pullFrom: number;
-  /** The spawn order of the last healer, which mustn't see the defender at its spawn (user). */
+  /** The spawn order of the last healer, which mustn't see the defender at its spawn. */
   readonly lastHealer: number;
   /** The most healers out at once in the wave. */
   readonly healersAtOnce: number;
@@ -24,7 +24,7 @@ export interface EastRelure {
 
 // South of the trap and east of the cannon, out of the healer spawn's sight. Healers following the defender here come
 // down east of the trap, so they follow it onto the cannon's east side (43,33) or into the cubby (42,31), not north of
-// it (user).
+// it.
 const PULL_SOUTH = tile(46, 30);
 // followers this far south come around the cannon from the south
 const SOUTH_ENOUGH = 33;
@@ -34,13 +34,13 @@ const HIDDEN_ROUTE = [tile(47, 28), tile(41, 28)];
 const TICKS_TO_HIDE = 3;
 // a healer this close can reach the defender and spray it before a step lands, which loses it
 const SPRAY_REACH = 3;
-// still on the launcher by a last healer's spawn on 60.0, out of its sight (user)
+// still on the launcher by a last healer's spawn on 60.0, out of its sight
 const LEAVE_BY = 57.6;
 
 /**
  * Waits where the defender stands, e.g. east of the trap on (47,34), then pulls the important healers following it
- * south until they come around the cannon from the south. Returns before one sprays the defender, which loses it, or once
- * the last healer is out or time runs short, so the last healer never sees the defender (user). The defender heads for
+ * south until they come around the cannon from the south. Returns before one sprays the defender, which loses it, or
+ * once the last healer is out or time runs short, so the last healer never sees the defender. The defender heads for
  * the launcher next.
  */
 export function* relureEastOfCannon(d: DefenderApi, plan: EastRelure): ScriptSteps {
@@ -69,7 +69,7 @@ export function* relureEastOfCannon(d: DefenderApi, plan: EastRelure): ScriptSte
   }, Infinity);
 }
 
-// whether the last healer spawns on the next spawn check, which the defender must be out of its sight for (user)
+// whether the last healer spawns on the next spawn check, which the defender must be out of its sight for
 function lastHealerDue(d: DefenderApi, { lastHealer, healersAtOnce }: EastRelure): boolean {
   const check = d.game.nextSpawnCheck;
   // a healer dying on the check's tick dies before it

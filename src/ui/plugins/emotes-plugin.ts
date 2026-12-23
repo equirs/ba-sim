@@ -3,7 +3,7 @@ import type { EmoteScrollMode } from "../../gui/tabs/emotes-tab";
 import { required } from "../dom";
 import { isPluginOn } from "./plugin-switches";
 
-// every player has sit down
+// every player has the sit down emote
 const DEFAULT_EMOTE = "Sit down";
 
 /** The Emotes plugin's settings: the emote the emotes tab scrolls to when it resets, and where it places it. */

@@ -28,7 +28,7 @@ import {
 } from "ba-sim/strats";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
-// after the first stock. The 6s takes several foods here even when the defender lures it a tick late (user)
+// after the first stock. The 6s takes several foods here even when the defender lures it a tick late
 const RUN_UP = tile(46, 37);
 // body blocks the 42s healer here, once the defender steps out to repair
 const BLOCK_TILE = tile(46, 39);
@@ -45,7 +45,7 @@ const FORTY_EIGHT_SECOND = 6;
 // the 6s's last food has to land at or after 18.0
 const SIX_SECOND_LAST_CLICK = 17.4;
 const SIX_SECOND_FOODS = 3;
-// with a tofu first call, 4 food on the 6s right away need no food at 18.0 (user)
+// with a tofu first call, 4 food on the 6s right away need no food at 18.0
 const TOFU_SIX_SECOND_FOODS = 4;
 const TWELVE_SECOND_FOODS = 5;
 const EIGHTEEN_SECOND_SPAWN = 18.0;
@@ -73,9 +73,9 @@ interface Code {
   readonly eighteenSecondAt: number | null;
   /** Whether a tofu first call puts 4 on the 6s at once, which takes a food the 1x code doesn't have. */
   readonly tofuSix: boolean;
-  /** Ticks before the walk to the dispenser, so the defender lures the 6s rather than the player (user). */
+  /** Ticks before the walk to the dispenser, so the defender lures the 6s rather than the player. */
   readonly stockDelay: number;
-  /** Whether the healer player always calls "rp", since the code leaves the 18s and 24s to rp (user). */
+  /** Whether the healer player always calls "rp", since the code leaves the 18s and 24s to rp. */
   readonly alwaysRp: boolean;
   readonly blockRun: BlockRun;
 }
@@ -93,10 +93,10 @@ const ONE_X: Code = {
     block: BLOCK_TILE,
     rps: RP_HEALERS,
     deathAfter: GOAL,
-    // reds can do without the 18s's rp (user)
+    // reds can do without the 18s's rp
     reach: (id) => (id === TWENTY_FOUR_SECOND ? 8 : 2),
     rpsFrom: 0,
-    // the rps leave little time, and the 42s's first food can land 2 ticks later (sweep)
+    // the rps leave little time, and the 42s's first food can land 2 ticks later
     onBlockBy: FORTY_TWO_STANDING_CLICK + 2 * TICK,
   },
 };
@@ -184,9 +184,9 @@ function* feedFirstCall(h: HealerApi, code: Code): ScriptSteps {
   const sixFoods = tofu ? TOFU_SIX_SECOND_FOODS : SIX_SECOND_FOODS;
   yield* h.send(h.clicks.walk(RUN_UP));
   yield* h.waitUntilTime(10.2);
-  // with tofu all 4 go on at once, which still leaves time to reach the 12s for its 5 (user)
+  // with tofu all 4 go on at once, which still leaves time to reach the 12s for its 5
   yield* feedUpTo(h, SIX_SECOND, tofu ? TOFU_SIX_SECOND_FOODS : 2, { deadline: tofu ? SIX_SECOND_LAST_CLICK : 12.0 });
-  // with tofu the 12s's first food is clicked straight after the 6s's last, since a walk first makes it late (user)
+  // with tofu the 12s's first food is clicked straight after the 6s's last, since a walk first makes it late
   if (!tofu) {
     yield* h.send(h.clicks.walk(SPAWN_MEET));
     yield* h.waitUntilTime(13.2);
@@ -196,7 +196,7 @@ function* feedFirstCall(h: HealerApi, code: Code): ScriptSteps {
   const twelveUntil = () => (tofu ? leaveForEighteen() : Math.min(SIX_SECOND_LAST_CLICK, leaveForEighteen()));
   yield* feedUpTo(h, TWELVE_SECOND, TWELVE_SECOND_FOODS, { deadline: twelveUntil });
   if (tofu) {
-    // nothing is left to feed until the 18s, so the healer waits close to its spawn (user)
+    // nothing is left to feed until the 18s, so the healer waits close to its spawn
     yield* h.send(h.clicks.walk(AWAIT_SPAWN));
   } else {
     yield* followUntil(h, SIX_SECOND, SIX_SECOND_LAST_CLICK, leaveForEighteen);
@@ -207,7 +207,7 @@ function* feedFirstCall(h: HealerApi, code: Code): ScriptSteps {
   yield* feedTwentyFourSecond(h, sixFoods, code);
 }
 
-// tells the team the 18s or 24s missed its code's food, or always with the 1x code, so the rps get reds (user)
+// tells the team the 18s or 24s missed its code's food, or always with the 1x code, so the rps get reds
 function callRp(h: HealerApi, code: Code): void {
   if (
     code.alwaysRp ||
@@ -254,8 +254,8 @@ function* returnWithSecondCall(h: HealerApi, tracker: PoisonTracker, code: Code)
   yield* rpThenBlock(h, tracker, code.blockRun);
 }
 
-// Keeps walking to the block, since an earlier click would aim at the 42s's tile and arrive later. A click with a tick of
-// the walk left lands on arrival, and a player already there waits for the 42s to step next to them, since a click on a
+// Keeps walking to the block, since an earlier click would aim at the 42s's tile and arrive later. A click with a tick
+// of the walk left lands on arrival. A player already there waits for the 42s to step next to them, since a click on a
 // diagonal healer would pull them off the block.
 function* awaitFortyTwoOnBlock(h: HealerApi): ScriptSteps {
   yield* h.waitUntil(() => {
@@ -322,8 +322,8 @@ function* playWave(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptStep
 }
 
 /**
- * The healer's half of the 60s wave 6, with the 1x code 3(18) 5 2(21) 2 // 0 0 1 1 10 11: a take and a Stock-Up leave 12
- * of the first call, and the 18s and 24s always get an rp. The 2x code (toggle) is 3(18) 5 3 4 // 0 0 0 0 10 12, or
+ * The healer's half of the 60s wave 6, with the 1x code 3(18) 5 2(21) 2 // 0 0 1 1 10 11. A take and a Stock-Up leave
+ * 12 of the first call, and the 18s and 24s always get an rp. The 2x code (toggle) is 3(18) 5 3 4 // 0 0 0 0 10 12, or
  * 4 5 3 4 with a tofu first call. Three takes and a Stock-Up leave at least 22 of the second, with other food for rps
  * after the call changes. A restock that gets back after 46.8 can't end the wave by 60.0.
  */

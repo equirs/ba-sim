@@ -19,13 +19,13 @@ const NEAR_FIGHTER_SPAWN = tile(26, 45);
 const SHRINK_AT = 30.0;
 // a click that puts up the prayer box before the 36.0 check, for a "force" call
 const FORCE_PRAYER_AT = 35.4;
-// the check the wave ends on, which the eggs' kills make it to (user)
+// the check the wave ends on, which the eggs' kills make it to
 const END_CHECK = 36.0;
 // the 6s and 24s fighters, by spawn order
 const SPECCED_FIGHTERS = [1, 4];
 
-// A healed runner dies after the 36.0 check, so the main forces the check onto its death (user). With everything else
-// dead by then, a prayer box put up before the check holds it until the runner's death breaks it (user).
+// A healed runner dies after the 36.0 check, so the main forces the check onto its death. With everything else dead by
+// then, a prayer box put up before the check holds it until the runner's death breaks it.
 function* forceHealedRunner(m: PlayerApi): ScriptSteps {
   yield* m.waitUntil(() => forceCalled(m), Infinity);
   yield* m.waitUntilTime(FORCE_PRAYER_AT);
@@ -50,7 +50,7 @@ export default teammateScript({
     yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
     const firstCall = yield* hearStyle(m);
     yield* meleeThenBlowpipe(m, firstCall);
-    // the coll can't tell the next call while shooting, so the attackers guess it (user)
+    // the coll can't tell the next call while shooting, so the attackers guess it
     const call = guessedCall(m, firstCall);
     yield* m.waitUntil(() => m.me.position.x <= 26);
     yield* m.startWalking(NEAR_FIGHTER_SPAWN);
@@ -62,7 +62,7 @@ export default teammateScript({
       prefer: "fighter",
       loadout: () => "claws",
       spec: (npc) => npc.kind === "fighter" && SPECCED_FIGHTERS.includes(npc.id),
-      // the 24s fighter's spec comes before lingering fighters (user)
+      // the 24s fighter's spec comes before lingering fighters
       specFirst: true,
       call,
       home: NEAR_FIGHTER_SPAWN,

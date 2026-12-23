@@ -2,7 +2,7 @@ import { rgbaCss } from "../../markers/marker-color";
 import type { Camera } from "../camera";
 import type { MarkedShape } from "../view";
 
-// how far hulls and clickboxes sit inside the footprint, as a share of a tile, like the view's object boxes
+// how far hulls and clickboxes are inside the footprint, as a share of a tile, like the view's object boxes
 const OBJECT_INSET = 0.15;
 
 /** Draws marked objects as the top-down view's stand-ins for their shapes: a box for the model, the footprint for tiles. */

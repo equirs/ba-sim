@@ -8,12 +8,12 @@ export interface RunUp {
   readonly turnX: number;
 }
 
-/** The run-up from wave 2 on (user). */
+/** The run-up from wave 2 on. */
 export const RUN_UP_WEST: RunUp = { start: RUN_UP_WEST_START, turnX: 26 };
 
 /**
  * Wave 10's attacker run-up: straight northwest from the dispenser to (17,31), turning north there with no stop, since
- * its healer spawn sees more of the west side (user).
+ * its healer spawn sees more of the west side.
  */
 export const TEN_RUN_UP: RunUp = { start: tile(17, 31), turnX: 17 };
 

@@ -16,7 +16,7 @@ export interface LeftoverTiles {
 export const RECOVERY_TICKS = 25;
 // food this close to the trap food can draw runners off it, since they take the first food in zone order
 const CLEAR_RADIUS = 5;
-// south of the zones around the trap, where a runner rolls on south toward the cave and escapes (user)
+// south of the zones around the trap, where a runner rolls on south toward the cave and escapes
 const ESCAPE_BAND_TOP = 23;
 // a runner this long down there without escaping is stuck short of the cave
 const LINGER_TICKS = 50;
@@ -31,8 +31,8 @@ const FREE_SLOTS = 4;
 const MULTIKILL_TICKS = 4;
 
 /**
- * Tells runners far enough south that they roll on toward the cave and escape (user) from those that linger there, e.g.
- * in a wave 10 pocket.
+ * Tells runners far enough south that they roll on toward the cave and escape from those that linger there, e.g. in a
+ * wave 10 pocket.
  */
 export class EscapeWatch {
   readonly #enteredOn = new Map<number, number>();

@@ -14,7 +14,7 @@ const MAINSTACK_FOOD = 3;
  * The 57s wave 6 strat, which kills every runner by 57.0. It uses the mid start, then hides from the
  * healers that spawn at 36.0 and 42.0, so they lure onto teammates instead, and shoots during the main's cape.
  *
- * Fails about 1 in 300 waves, when four of runners 2 to 6 go west.
+ * Fails rarely, when four of runners 2 to 6 go west.
  */
 export default defenderScript({
   id: "w6-57s-def",

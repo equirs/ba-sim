@@ -13,7 +13,6 @@ import { waveTick } from "../../core/time";
 import type { OffLimits } from "./off-limits";
 
 const FIRST_CALL_END = 30.6;
-// the spawns of the second call
 const SECOND_CALL = 30.0;
 const THIRD_CALL = 60.0;
 // the rapid 3rd age bow's ticks between attacks
@@ -22,7 +21,7 @@ const BOW_TICKS = 3;
 /** An attacker's fight from the west side in the first call, with the npcs of its kind it claw specs. */
 export interface WestStart {
   readonly kind: CombatKind;
-  /** West of the ranger spawn, headed for at once, so first call healers don't relure onto the attacker (user). */
+  /** West of the ranger spawn, headed for at once, so first call healers don't relure onto the attacker. */
   readonly home: Tile;
   /** The spawn times of the npcs the attacker claw specs. */
   readonly specs: readonly number[];
@@ -43,9 +42,9 @@ export interface WestFight extends WestStart {
   readonly leaveForDarkBow: number;
   /** A last npc of the kind still alive at the leave time gets finished until this. */
   readonly latestLeave: number;
-  /** Whether a 3rd age bow shot tags the last spawn before the dark bow (user, wave 8's 48s ranger). */
+  /** Whether a 3rd age bow shot tags the last spawn before the dark bow (e.g. wave 8's 48s ranger). */
   readonly tagBeforeDarkBow?: true;
-  /** Whether the attacker leaves the last spawn to the other attacker, e.g. to keep an rp lured (user). */
+  /** Whether the attacker leaves the last spawn to the other attacker, e.g. to keep an rp lured. */
   readonly skipDarkBow?: () => boolean;
   /** The bow for the last spawn, the dark bow by default (e.g. the W8 X main's magic shortbow spec). */
   readonly lastBow?: LastBow;
@@ -53,7 +52,7 @@ export interface WestFight extends WestStart {
 
 /**
  * Fights from the west like {@link fightWest}, then dark bows the last spawn of its kind. With the other attacker gone
- * with an rp healer, it fights every fighter and ranger left instead (user).
+ * with an rp healer, it fights every fighter and ranger left instead.
  *
  * @example
  * ```ts
@@ -122,7 +121,7 @@ export function* fightWest(
     ready: clawsBefore(a, specs),
     home,
     tagWandering: (npc) => npc.kind === kind && !specced(npc),
-    // the second call's fighters, which a main far from their spawn tags to bring in (user)
+    // the second call's fighters, which a main far from their spawn tags to bring in
     ...(kind === "fighter" ? { lures: new SpecLures(specs.filter((at) => at >= SECOND_CALL && at < THIRD_CALL)) } : {}),
     ...(fight.tagFresh === undefined ? {} : { tagFresh: fight.tagFresh }),
     ...(fight.skip === undefined ? {} : { skip: fight.skip }),
@@ -130,7 +129,7 @@ export function* fightWest(
     ...(fight.tagAt === undefined ? {} : { tagAt: fight.tagAt }),
   };
   // Only what's in bow range during the first call, walking on toward home between attacks, so the attacker gets west
-  // soon and keeps hitting (user). Combat npcs left alone would wander the arena.
+  // soon and keeps hitting. Combat npcs left alone would wander the arena.
   if (!resumed) {
     const runUp = fight.runUp ?? RUN_UP_WEST;
     yield* takeArrows(a, runUp.start);
@@ -140,7 +139,7 @@ export function* fightWest(
   yield* fightCombatNpcs(a, { ...plan, done });
 }
 
-// bows any npc in range on the way to the dark bow tile while the bow is ready again by the last spawn (user)
+// bows any npc in range on the way to the dark bow tile while the bow is ready again by the last spawn
 function* bowBeforeDarkBow(a: PlayerApi, { darkBowTile, lastSpawn }: WestFight): ScriptSteps {
   const spawn = waveTick(lastSpawn);
   yield* a.send(a.clicks.walk(darkBowTile));

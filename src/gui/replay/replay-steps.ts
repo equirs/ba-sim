@@ -95,7 +95,6 @@ export function replaySteps(command: Command, surface: ReplaySurface, early = fa
   }
 }
 
-// the clicks on an interface in the chatbox
 const CHATBOX_CLICKS: ReadonlySet<Command["type"]> = new Set<Command["type"]>([
   "fire",
   "close-launcher",
@@ -234,8 +233,8 @@ function useItemSteps(from: number, to: number): TimedStep[] {
   ];
 }
 
-// the spell in the spellbook, which opens the inventory (client script 2617), then the item. The cast reopens the
-// spellbook as it lands, and the player goes back to the inventory
+// the spell in the spellbook, which opens the inventory, then the item. The cast reopens the spellbook as it lands, and
+// the player goes back to the inventory
 function alchSteps(spell: AlchSpell, slot: number, surface: ReplaySurface): TimedStep[] {
   const point = surface.find("spellbook", (option) => option.selectSpell === spell);
   return [

@@ -16,18 +16,18 @@ import {
 } from "ba-sim/strats";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
-// the 6s spawn sees the collector here, and follows it south down x=45 (user)
+// the 6s spawn sees the collector here, and follows it south down x=45
 const LURE_START = tile(45, 32);
 const LURE_END = tile(45, 29);
 const LURE_DOWN = 6.0;
-// puts the 6s in the pocket while the collector goes for eggs (user)
+// puts the 6s in the pocket while the collector goes for eggs
 const POCKET = tile(38, 30);
 const SIX = 1;
 const FORTY_TWO = 5;
 const TO_POCKET_BY = 12.0;
-// from the pocket to here, then on x <= 26 to the eggs, out of the 18s's sight (user)
+// from the pocket to here, then on x <= 26 to the eggs, out of the 18s's sight
 const OUT_OF_EIGHTEEN_SIGHT = tile(26, 38);
-// 5 reds fill the hopper, which isn't loaded again (user), and taking 7 did better than 5 (200 seeds)
+// 5 reds fill the hopper, which isn't loaded again, and taking 7 did better than 5
 const REDS_WANTED = 7;
 const OTHERS_WANTED = 8;
 // the first call's eggs stop dropping at 30.0
@@ -37,9 +37,9 @@ const WEST_OF_WEST_CANNON = tile(17, 36);
 const WEST_SIDE_NORTH = tile(18, 28);
 
 /**
- * Wave 7 X. Lures the 6s down x=45 to the healer player and leaves it in the pocket, then takes the first call's eggs
+ * Wave 7 X. Lures the 6s down x=45 to the healer player and leaves it in the pocket. Then takes the first call's eggs
  * on the west side, out of the healers' sight, and converts them unless they're red. Loads the east hopper and shoots
- * reds at the 42s before the main's stall, topping the hopper up and keeping 1 loaded, then any healer during it (user).
+ * reds at the 42s before the main's stall, topping the hopper up and keeping 1 loaded, then any healer during it.
  */
 export default teammateScript({
   id: "w7-x-coll",
@@ -59,8 +59,8 @@ export default teammateScript({
 });
 
 /**
- * Shoots reds at the 42s, lured onto the defender by the cannon, the shots its call left the collector before the stall
- * (user), waiting with the launcher open.
+ * Shoots reds at the 42s, lured onto the defender by the cannon, the shots its call left the collector before the
+ * stall, waiting with the launcher open.
  */
 function* shootBeforeStall(c: PlayerApi, plan: CannonPlan, shots: number): ScriptSteps {
   let shot = 0;
@@ -88,7 +88,7 @@ function* lureTheSix(c: PlayerApi): ScriptSteps {
 }
 
 // Takes eggs on the west side, converts the others, loads the east hopper, and returns the reds it loads. Calls them
-// once known: after the take, or the convert (user).
+// once known: after the take, or the convert.
 function* toTheHopper(c: PlayerApi): ScriptSteps<number> {
   yield* c.walkTo(OUT_OF_EIGHTEEN_SIGHT);
   const done = () => c.time >= LEAVE_BY;
@@ -106,7 +106,7 @@ function* toTheHopper(c: PlayerApi): ScriptSteps<number> {
   return reds;
 }
 
-// the reds the hopper takes, which isn't loaded again so the calls keep its last red for the stall (user)
+// the reds the hopper takes, which isn't loaded again so the calls keep its last red for the stall
 function hopperReds(c: PlayerApi): number {
   return Math.min(c.me.count("red-egg"), HOPPER_SIZE);
 }

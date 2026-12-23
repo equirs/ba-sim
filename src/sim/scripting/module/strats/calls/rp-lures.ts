@@ -7,7 +7,7 @@ import { livingHealer } from "../penance/last-seen";
 import { chatCalls, heardChat } from "./chat-calls";
 import { followsMe, luredOnto } from "../penance/healer-targets";
 
-/** What a player types after taking an rp healer's aggro, so the healer player comes to repoison it (user). */
+/** What a player types after taking an rp healer's aggro, so the healer player comes to repoison it. */
 export const RP_ME = "rp me";
 
 /** Returns the healer following the player that poison won't kill by the tick, from its health bar. */
@@ -52,7 +52,7 @@ const THERE = 3;
 
 /**
  * Returns a check, to call each tick an rp healer follows the player, that types "rp me" once the healer player isn't
- * on the way to it already (user).
+ * on the way to it already.
  */
 export function rpCall(p: PlayerApi): (healer: HealerView) => void {
   let called = false;
@@ -73,8 +73,8 @@ export function rpCall(p: PlayerApi): (healer: HealerView) => void {
   };
 }
 
-// The pull into the cubby east of the east cannon, (42,31) (user): wait south of the cannon for the healer to close in,
-// step onto the ramp so it walks along the ramp's south edge, then stand where it rounds the corner into the cubby
+// The pull into the cubby east of the east cannon, (42,31). Wait south of the cannon for the healer to close in, then
+// step onto the ramp so it walks along the ramp's south edge. Last, stand where it rounds the corner into the cubby
 const CUBBY_WAIT = tile(42, 29);
 const ON_RAMP = tile(41, 31);
 // penance can't reach it, so the player holds the healer there without a spray
@@ -83,8 +83,8 @@ const CUBBY_HOLD = tile(42, 33);
 const CLOSE_ENOUGH = 3;
 
 /**
- * Pulls the healer into the cubby east of the east cannon, calling "rp me" unless the healer player is on the way, then
- * holds it there until it eats, dies, stops following or the time passes. Returns whether the player called.
+ * Pulls the healer into the cubby east of the east cannon, and holds it there until it eats, dies, stops following or
+ * the time passes. Calls "rp me" unless the healer player is on the way. Returns whether the player called.
  */
 export function* bringRpHealer(p: PlayerApi, healerId: number, until: number): ScriptSteps<boolean> {
   const healer = () => livingHealer(p, healerId);
@@ -125,7 +125,7 @@ export interface RpLures {
 /**
  * Runs the attacker's fight, leaving it to bring an rp healer that follows the player to the cannon unless the other
  * attacker did. Without a call, e.g. when the healer player rps it on the way, the player fights on (resumed). Returns
- * whether the player called "rp me", after which the other attacker fights the rest (user).
+ * whether the player called "rp me", after which the other attacker fights the rest.
  */
 export function* fightOrBringRps(
   p: PlayerApi,
@@ -174,7 +174,7 @@ export function* stopWhen<T>(stop: () => boolean, steps: ScriptSteps<T>): Script
 
 /**
  * Runs the steps, walking around an rp healer that follows the player so it can't spray them on the way, e.g. a
- * collector's run to the converter and the hopper (user). Calls "rp me" for it unless the healer player is on the way.
+ * collector's run to the converter and the hopper. Calls "rp me" for it unless the healer player is on the way.
  */
 export function* dodgeRpHealers<T>(p: PlayerApi, byTick: number, steps: ScriptSteps<T>): ScriptSteps<T> {
   const call = rpCall(p);

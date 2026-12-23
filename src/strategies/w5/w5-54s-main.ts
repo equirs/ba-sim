@@ -13,14 +13,14 @@ import { EAST_LAUNCHER } from "ba-sim/tiles";
 const MAX_CAPE_TICKS = 8;
 const CAPE_REDS = { launcher: EAST_LAUNCHER, shooters: 3 };
 
-// a max cape clicked then moves the check to 51.0 (user); forcing items hold it for a 54.0 if the 51.0 misses
+// a max cape clicked then moves the check to 51.0; forcing items hold it for a 54.0 if the 51.0 misses
 const FIFTY_ONE_CAPE = 45.6;
 // with the guaranteed interface the main capes a tick sooner, since its second holds the check a tick past the stall
 const FORCED_FIFTY_ONE_CAPE = 45.0;
-// where the main heads after the last claw spec, which brings a 36s that relures onto them into the reds' range (user)
+// where the main heads after the last claw spec, which brings a 36s that relures onto them into the reds' range
 const TOWARD_THE_CANNON = tile(38, 31);
-// the cape goes on then, a tick ahead of the first emote (user), and a walk still going stops, since a cape started
-// while moving stalls a tick longer
+// the cape goes on then, a tick ahead of the first emote, and a walk still going stops, since a cape started while
+// moving stalls a tick longer
 const STOP_FOR_THE_CAPE = 44.4;
 const USUAL_END = 54.0;
 
@@ -48,7 +48,7 @@ export default teammateScript({
     yield* mainWestSpecs(m);
     yield* m.startWalking(TOWARD_THE_CANNON);
     yield* standByForTheCape(m);
-    // the healer types the end when the healers outlive 54.0, or 51.0 after a 51p (user)
+    // the healer types the end when the healers outlive 54.0, or 51.0 after a 51p
     const healersEnd = () => {
       const end = lastTypedTime(m, "healer");
       return end === null ? null : waveTick(end);

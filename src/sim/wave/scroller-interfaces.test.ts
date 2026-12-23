@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ScrollerInterfaces } from "./scroller-interfaces";
 
-// a tick's clicks and events in order, after which the scroller's queue runs (RuneLite logs, 2026-11-19)
+// a tick's clicks and events in order, after which the scroller's queue runs
 type Step = "note" | "tablet" | "orb" | "close" | "break";
 
 function label(interfaces: ScrollerInterfaces): string | null {
@@ -32,7 +32,7 @@ function tick(interfaces: ScrollerInterfaces, ...steps: Step[]): string | null {
   return label(interfaces);
 }
 
-// closes one interface a tick until none is left, as the logged Escape drains did
+// closes one interface a tick until none is left
 function drain(interfaces: ScrollerInterfaces): (string | null)[] {
   const shown = [];
   do {

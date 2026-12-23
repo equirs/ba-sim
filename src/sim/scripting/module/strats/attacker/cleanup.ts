@@ -9,8 +9,8 @@ const SAFE_RANGE = 9;
 
 /**
  * Shoots any fighter or ranger in range from the tile, walking back onto it after each shot, until none is left or the
- * time comes. It waits on the tile for ones out of view. Only the last one alive gets the dark bow, since its attacks are slow, and the rest the 3rd age bow (user).
- * The tile may change each tick, e.g. to keep out of a healer's way.
+ * time comes. It waits on the tile for ones out of view. Only the last one alive gets the dark bow, since its attacks
+ * are slow, and the rest the 3rd age bow. The tile may change each tick, e.g. to keep out of a healer's way.
  *
  * @example
  * ```ts
@@ -34,9 +34,9 @@ export function* cleanUpFrom(a: PlayerApi, spotNow: Tile | (() => Tile), until: 
 }
 
 /**
- * Waits until `until` holds, dark bowing any fighter or ranger in reach from the player's tile that no attacker is the
- * target of whenever the attack is ready, e.g. while the main waits in the healer spawn's sight to lure fresh healers (user). It never leaves the tile
- * for a shot, so the wait ends on time and lured healers don't get to spray the player.
+ * Waits until `until` holds, and dark bows any fighter or ranger in reach that isn't targeting an attacker, e.g. while
+ * the main waits to lure fresh healers. It never leaves the tile for a shot, so the wait ends on time and lured healers
+ * don't get to spray the player.
  *
  * @example
  * ```ts
@@ -47,7 +47,7 @@ export function* darkBowWhileWaiting(a: PlayerApi, until: () => boolean): Script
   const spots = new AttackSpots(a, (p, at) => !sameTile(at, p.me.position));
   const holdsDarkBow = () => a.me.weapon === "dark-bow" || a.me.count("dark-bow") > 0;
   const ready = () => a.me.destination === null && a.me.attackReadyOn <= a.tick + 1 && holdsDarkBow();
-  // the ones on an attacker come to the attackers anyway, e.g. the main's own specced fighter (user)
+  // the ones on an attacker come to the attackers anyway, e.g. the main's own specced fighter
   const wandering = ({ target }: CombatNpcView) => target === null || a.game.player(target).role !== "attacker";
   const inReach = () =>
     a.game.combatNpcs.find((npc) => !npc.dying && wandering(npc) && spots.reachesFromHere(npc, "dark-bow"));

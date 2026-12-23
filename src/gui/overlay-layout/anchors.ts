@@ -18,8 +18,8 @@ export interface Anchors {
 }
 
 /**
- * Returns the anchors of the layout. The HUD container (164.15) matches the viewport container in the modern layout's
- * widget dumps, and is assumed to in the classic one.
+ * Returns the anchors of the layout. The HUD container (164.15) matches the viewport container in the modern layout,
+ * and is assumed to in the classic one.
  */
 export function anchorsOf(canvas: Size, layout: ClientLayout): Anchors {
   return {
@@ -29,7 +29,7 @@ export function anchorsOf(canvas: Size, layout: ClientLayout): Anchors {
   };
 }
 
-/** Returns the canvas point of a position counted from the origins (RuneLite's convertOriginToAbsolute). */
+/** Returns the canvas point of a position counted from the origins. */
 export function toAbsolute(p: Point, originX: OriginX, originY: OriginY, anchors: Anchors): Point {
   return { x: originXOf(originX, anchors) + p.x, y: originYOf(originY, anchors) + p.y };
 }

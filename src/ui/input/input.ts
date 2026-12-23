@@ -248,7 +248,7 @@ export class ViewInput {
     const { selection, timeline } = this.parts;
     selection.choose(option, timeline.shownInventory);
     option.act?.();
-    // as in the client, a spell cast on items opens the inventory (client script 2617)
+    // as in the client, a spell cast on items opens the inventory
     if (option.selectSpell !== undefined) {
       this.parts.gui.showTab("inventory");
     }

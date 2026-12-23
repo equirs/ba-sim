@@ -20,8 +20,8 @@ export function luredOntoRole(p: PlayerApi, healer: HealerView, role: Role): boo
 const RELURE_RANGE = 7;
 
 /**
- * Returns whether the healer has no target and no runner is close enough to relure it, e.g. one wandering south of
- * the cannon or by the dispenser. Only these need the healer player to go out of its way (user).
+ * Returns whether the healer has no target and no runner is close enough to relure it, e.g. one wandering south of the
+ * cannon or by the dispenser. Only these need the healer player to go out of its way.
  */
 export function isNarnia(p: PlayerApi, healer: HealerView): boolean {
   const relurable = p.game.runners.some(

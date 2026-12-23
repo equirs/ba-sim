@@ -96,7 +96,7 @@ describe("cape wave 5", () => {
 });
 
 describe("the cape's healer and main", () => {
-  // the user's recordings, with potted attackers so the last fighters and rangers die by 45.0
+  // potted attackers, so the last fighters and rangers die by 45.0
   function recorded(seed: number, movements: string[], fortyFive = true) {
     const options = {
       ...presetWave(CAPE, { params: { healer: { fortyFive } } }),

@@ -11,7 +11,7 @@ const DEFENDER_CALLS_FIRST_FROM = 4;
 
 /**
  * Returns whether the seat is still to make the wave's first call before any other click. A quick start's tick 0 has no
- * call yet, so a defender can click then (recording: a step toward the dispenser).
+ * call yet, so a defender can click then (a step toward the dispenser).
  */
 export function holdsForFirstCall(game: Game, player: Player, role: Role): boolean {
   return (
@@ -32,9 +32,9 @@ export interface Caller {
 }
 
 /**
- * Returns whether the seat's owed call goes out with the clicks it sends this tick, by the user's rules for each role.
- * After a call change, calls go out at once, except an attacker's, which waits for a tick with no click and no attack
- * due, and a healer's, which waits out a feed.
+ * Returns whether the seat's owed call goes out with the clicks it sends this tick. After a call change, calls go out
+ * at once, except an attacker's, which waits for a tick with no click and no attack due, and a healer's, which waits
+ * out a feed.
  */
 export function callGoesOut(game: Game, caller: Caller): boolean {
   const { player, role } = caller;

@@ -105,7 +105,7 @@ describe("food", () => {
     expect(game.defender.inventory.count("tofu")).toBe(1);
   });
 
-  // as in logs: an emote, a pickup clicked the next tick, and the food taken the tick after that
+  // an emote, a pickup clicked the next tick, and the food taken the tick after that
   it("is picked up from an adjacent tile after an emote stall, without moving", () => {
     const { game, input } = testGame();
     const food = tile(34, 16);
@@ -209,7 +209,7 @@ describe("trap repair", () => {
     expect(game.defender.activity).not.toBeNull();
   });
 
-  // as in logs of walk clicks spammed during a repair
+  // walk clicks spammed during a repair
   it("charges the trap 4 ticks after starting and frees the player the tick after", () => {
     const { game, input } = brokenTrapGame();
     input.push({ type: "interact", target: { kind: "trap", trap: "east" } });

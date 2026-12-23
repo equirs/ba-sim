@@ -6,7 +6,7 @@ import { Pool } from "../pool";
 import { spotAnimMesh } from "./spray-puffs";
 
 const TICK_SECONDS = 0.6;
-// the graphic's height above the caster's feet in tiles, which no log has recorded yet
+// the graphic's height above the caster's feet in tiles, a stand-in
 const GRAPHIC_HEIGHT = 92 / 128;
 const SPELL_MODELS = { "low-alch": "lowAlch", "high-alch": "highAlch" } as const satisfies Record<
   string,

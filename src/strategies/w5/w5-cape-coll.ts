@@ -3,7 +3,7 @@ import { EAST_OF_TRAP } from "ba-sim/tiles";
 import { livingHealer } from "ba-sim/strats";
 
 // after the 18s spawns, which brings a 12s on the collector somewhere the healer can rp it after a swap, or before the
-// 24s spawns otherwise (user)
+// 24s spawns otherwise
 const MOVE_UP_FOR_RP = 19.8;
 const MOVE_UP = 23.4;
 const BY_THE_HEALER = tile(46, 41);

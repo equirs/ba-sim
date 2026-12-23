@@ -25,8 +25,8 @@ import {
 import { RUNNER_SPAWN } from "ba-sim/tiles";
 
 const EAST_OF_RUNNER_SPAWN = tile(RUNNER_SPAWN.x + 1, RUNNER_SPAWN.y);
-// The pocket by the runner cave, off the runners' ways to the trap food, where the healers come to the player (user's
-// recording). The player waits for the 12s and the 18s on its east side, and for the 6s's 2nd beside the cave.
+// The pocket by the runner cave, off the runners' ways to the trap food, where the healers come to the player. The
+// player waits for the 12s and the 18s on its east side, and for the 6s's 2nd beside the cave.
 const POCKET = tile(37, 45);
 const EAST_POCKET = tile(39, 46);
 const NEAR_CAVE = tile(37, 46);
@@ -44,7 +44,7 @@ const POISON_INTERVAL = 5;
 const NO_HEALING_BY = waveTick(30.0) - POISON_INTERVAL;
 const END_BY = waveTick(36.0) - 1 - POISON_INTERVAL;
 // Runners whose way the healer player may walk into, by spawn order: always, or only while feeding the 18s. The 24s
-// runner's way doesn't matter once the block stops its first move east (user).
+// runner's way doesn't matter once the block stops its first move east.
 type Bump = "always" | "feeding the 18s";
 const BUMPABLE: Readonly<Record<number, Bump>> = { 2: "feeding the 18s", 3: "always" };
 // The step tiles the healer keeps off, by spawn order. Runner 1 must die by 24.0 for the 24s spawn, and a side step
@@ -94,8 +94,8 @@ function farFromRunners(h: HealerApi, healer: HealerView): boolean {
   );
 }
 
-// Whether the healer needs another food: poison alone won't kill it by the end check, or it stays near the runners
-// past 30.0, where it may heal them. A worst case healer far from every runner can't (user).
+// Whether the healer needs another food: poison alone won't kill it by the end check, or it stays near the runners past
+// 30.0, where it may heal them. A worst case healer far from every runner can't.
 function needsFood(h: HealerApi, healerId: number): boolean {
   const healer = livingHealer(h, healerId);
   if (healer === undefined) {
@@ -134,13 +134,13 @@ function* greenCode(h: HealerApi): ScriptSteps {
   // the 12s follows the defender west from 15.0, so both its foods go first
   yield* waitForHealer(h, TWELVE_SECOND, 13.8);
   let twelveFed = yield* feedAroundRunners(h, TWELVE_SECOND, 1, { ...runnerGuard(false), deadline: TWELVE_RP });
-  // its second food rps it on or after its 15.0 poison hit, so it dies by 30.0 (user)
+  // its second food rps it on or after its 15.0 poison hit, so it dies by 30.0
   yield* landAtOrAfter(h, TWELVE_RP);
   twelveFed += yield* feedAroundRunners(h, TWELVE_SECOND, 2 - twelveFed, {
     ...runnerGuard(false),
     deadline: TWELVE_RP + TICK,
   });
-  // the 18s must eat early to die by 36.0, so the player is back in the pocket by its spawn (user)
+  // the 18s must eat early to die by 36.0, so the player is back in the pocket by its spawn
   const backForEighteen = () => leaveFor(h, EAST_POCKET, EIGHTEEN_SPAWN);
   yield* walkOffRunnerPaths(h, NEAR_CAVE, 3, runnerGuard(false));
   yield* waitForHealer(h, SIX_SECOND, 16.8);
@@ -152,7 +152,7 @@ function* greenCode(h: HealerApi): ScriptSteps {
     yield* feedAroundRunners(h, TWELVE_SECOND, 2 - twelveFed, { ...runnerGuard(false), deadline: backForEighteen });
   }
   // Close to the block after the 2-2 even when late, so the 18s comes to the player there. An 18s fed away from the
-  // block can roam too far by the time the player stands on it (user).
+  // block can roam too far by the time the player stands on it.
   const eighteenBeside = () =>
     h.game.healers.some(
       ({ id, dying, position }) => id === EIGHTEEN_SECOND && !dying && chebyshev(position, h.me.position) <= 1,
@@ -178,8 +178,8 @@ function* greenCode(h: HealerApi): ScriptSteps {
   yield* spareFoods(h);
 }
 
-// Feeds a spare food to each healer still by the runners that would live past 30.0, nearest first, since it may heal
-// a runner hit by a green (user)
+// Feeds a spare food to each healer still by the runners that would live past 30.0, nearest first, since it may heal a
+// runner hit by a green
 function* spareFoods(h: HealerApi): ScriptSteps {
   const needing = () =>
     h.game.healers

@@ -2,13 +2,13 @@ import type { Game } from "../game";
 import { POTIONS, type ItemKind, type PotionDose, type PotionKind } from "./items";
 import type { Player } from "../player/player";
 
-// a divine potion deals this much on each dose, and refuses a player who wouldn't survive it (wiki)
+// a divine potion deals this much on each dose, and refuses a player who wouldn't survive it
 const DIVINE_DAMAGE = 10;
 const TOO_WEAK = "You need more hitpoints to survive the effects of the divine potion.";
 const FINISHED = "You have finished your potion.";
-// potions share a timer apart from food's, and don't delay attacks (wiki)
+// potions share a timer apart from food's, and don't delay attacks
 const POTION_DELAY = 3;
-/** How long a divine potion holds its boost, after which the levels return to normal (wiki: 5 minutes). */
+/** How long a divine potion holds its boost, after which the levels return to normal (5 minutes). */
 export const DIVINE_TICKS = 500;
 const MESSAGE_NAMES: Readonly<Record<PotionKind, string>> = {
   "divine-super-combat": "divine super combat potion",

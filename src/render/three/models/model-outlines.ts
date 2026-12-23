@@ -65,7 +65,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-/** Draws outlines around models' silhouettes over everything drawn so far, whatever stands in front of them. */
+/** Draws outlines around models' silhouettes over everything drawn so far. */
 export class ModelOutlines {
   private readonly mask = new WebGLRenderTarget(1, 1, {
     minFilter: NearestFilter,

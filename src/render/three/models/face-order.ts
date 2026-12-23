@@ -47,9 +47,9 @@ export function prioritiesOf(geometry: BufferGeometry): Uint8Array | undefined {
 }
 
 /**
- * Orders a model's faces as the client draws an actor (RuneLite's GPU plugin ModelUploader.uploadSortedModel): front
- * faces far to near within each priority, priorities low to high, and the dynamic ones (10 and 11) between by distance.
- * The front faces fill the start of the index and the draw range, and back faces follow for clickbox tests.
+ * Orders a model's faces as the client draws an actor: front faces far to near within each priority, priorities low to
+ * high, and the dynamic ones (10 and 11) between by distance. The front faces fill the start of the index and the draw
+ * range, and back faces follow for clickbox tests.
  */
 export function orderFaces(geometry: BufferGeometry, modelView: Matrix4): void {
   const position = geometry.getAttribute("position");

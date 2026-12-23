@@ -54,7 +54,7 @@ const RELURE_TILE = tile(45, 38);
 // step south, since stepping north can block an east last runner, unless that blocks one coming from the south
 const MULTI_STEP_OFF = tile(NEXT_TO_TRAP.x, NEXT_TO_TRAP.y - 2);
 const NORTH_MULTI_STEP_OFF = tile(NEXT_TO_TRAP.x, NEXT_TO_TRAP.y + 2);
-// ensures stepping off n food soft crashes
+// stepping off the north food then soft crashes
 const STEP_OFF_CYCLE_TICK = 4;
 // where the player healer body blocks the 42 and 48
 const HEALER_BLOCK = tile(46, 39);
@@ -74,7 +74,7 @@ const LAST_RUNNER_ID = 6;
 // 42.0
 const LATE_RUNNER_SPAWN_TICK = 70;
 const MULTIKILL = 54.0;
-// a later multikill that kills every runner beats a shot at a stray (user)
+// a later multikill that kills every runner beats a shot at a stray
 const LATEST_HELD_MULTIKILL = 63.0;
 // runners stand on the stack before the lead steps onto the food, or they crash on it
 const STACK_MARGIN = 2 * TICK;
@@ -88,9 +88,9 @@ const STACK_DIES_CLICK = 55.8;
  * late (but uncommon) runner deaths. Because there is typically no coll lure, the def helps lure the 6s healer
  * to the east wall while delaying the 12s, dipping east of the ms for the 18s, and hiding from the 24s.
  *
- * A simple relure maneuever helps keep the 42 and 48 reserves on optimal body block spots while waiting along the
- * east wall. Typically, the defender wants to multikill at 54.0 to end the wave on time, but some crashes and bad
- * perms require a later mk (as late as 60 if getting a last w runner spawning at 42).
+ * A simple relure maneuever helps keep the 42 and 48 reserves on optimal body block spots while waiting along the east
+ * wall. The defender usually multikills at 54.0 to end the wave on time. Some crashes and bad perms need a later one,
+ * up to 60 with a last west runner spawning at 42.
  */
 export default defenderScript({
   id: "w6-60s-def",
@@ -185,8 +185,8 @@ function earlierRunnerIsLate(living: readonly RunnerView[]): boolean {
   );
 }
 
-// A hard crashed runner searches again on its next cycle and targets the food item another runner is about to eat, so it
-// crashes again. The hold lets it retarget first (user).
+// A hard crashed runner searches again on its next cycle and targets the food item another runner is about to eat, so
+// it crashes again. The hold lets it retarget first.
 function crashedRunnerSharesFood(living: readonly RunnerView[]): boolean {
   const crashed = living.filter((runner) => runner.target === null && !onTheStack(runner));
   // an earlier runner on the stack eats on the step-off, before the crashed runner searches
@@ -248,7 +248,7 @@ function* executeSecondCall(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(RELURE_CLICK);
   yield* d.waitUntil(() => softCrashes() || d.time > RELURE_CLICK + TICK / 2);
   yield* d.time > RELURE_CLICK + TICK / 2 ? lateRelure(d) : relure(d);
-  // a late west last runner is known well before the multikill, so the call goes out once the cannon is ready (user)
+  // a late west last runner is known well before the multikill, so the call goes out once the cannon is ready
   const callsEarly = () => lastRunnerIsLateAndWest(d) && cannonReady(d, EAST_LAUNCHER);
   yield* d.waitUntil(() => callsEarly() || d.time >= MULTIKILL - TICK / 2);
   if (d.time < MULTIKILL - TICK / 2) {
@@ -261,8 +261,8 @@ function* executeSecondCall(d: DefenderApi): ScriptSteps {
   yield* callForEmptyTrap(d);
 }
 
-// a runner still alive once the trap is spent can be shot from the cannon instead (user). The defender waits for the
-// last runner to die, since the wave counts as lost once the defender is done with the trap empty
+// a runner still alive once the trap is spent can be shot from the cannon instead. The defender waits for the last
+// runner to die, since the wave counts as lost once the defender is done with the trap empty
 function* callForEmptyTrap(d: DefenderApi): ScriptSteps {
   const living = () => d.game.runners.filter(({ dying }) => !dying);
   const spent = () => d.game.traps.east.charges === 0 && living().length > 0;
@@ -275,7 +275,7 @@ function* callForEmptyTrap(d: DefenderApi): ScriptSteps {
 
 /**
  * Holds the multikill when runners would share food, for a slow multi once the last of them reaches the stack, by 63.0.
- * A lone stray that won't reach it by then gets a shot from the cannon instead (user).
+ * A lone stray that won't reach it by then gets a shot from the cannon instead.
  */
 function* holdOrShootStray(d: DefenderApi): ScriptSteps {
   const living = d.game.runners.filter(({ dying }) => !dying);
@@ -303,8 +303,8 @@ function* holdOrShootStray(d: DefenderApi): ScriptSteps {
   }
 }
 
-// public chat, since a shooter with the launcher open still sees the overhead text (user). The time is the shooters'
-// first click, which reads a tick after the call
+// public chat, since a shooter with the launcher open still sees the overhead text. The time is the shooters' first
+// click, which reads a tick after the call
 function callShootRunner(d: DefenderApi, at: number, note: string): void {
   d.note(note);
   d.chat(`shoot runner at ${at.toFixed(1)}`, "public");

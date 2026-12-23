@@ -5,7 +5,7 @@ export const PLAYER_COMBAT_LEVEL = 126;
 
 /**
  * Returns the " (level-N)" the client writes after a player's or NPC's name, colored by how the level compares to the
- * viewer's (client `xl` and `ap.fc`). The space before it makes two after the name.
+ * viewer's. The space before it makes two after the name.
  */
 export function levelSuffix(level: number): SuffixRun[] {
   return [{ text: ` (level-${level})`, color: levelColor(PLAYER_COMBAT_LEVEL - level) }];

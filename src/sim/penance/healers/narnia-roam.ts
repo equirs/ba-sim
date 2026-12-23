@@ -36,9 +36,7 @@ function penanceFloor(game: Game): readonly Tile[] {
   return floor;
 }
 
-/**
- * Returns a rolled floor tile among the farthest from the healer players, where a worst-case healer roams (user).
- */
+/** Returns a rolled floor tile among the farthest from the healer players, where a worst-case healer roams. */
 export function narniaDestination(game: Game): Tile {
   const healers = game.participants.filter(({ role }) => role === "healer").map(({ player }) => player.position);
   const floor = penanceFloor(game);

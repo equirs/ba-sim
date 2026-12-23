@@ -5,7 +5,7 @@ import { testGame } from "../test-game";
 import { tile } from "../tile";
 
 describe("attacker loadouts", () => {
-  it("default to the user's saved main loadout, with free slots for the arrows", () => {
+  it("default to the main loadout, with free slots for the arrows", () => {
     const main = defaultLoadout("main").inventory;
     expect(main.slice(0, 2)).toEqual(["attacker-horn", "amulet-of-rancour"]);
     expect([8, 9, 12, 13].map((slot) => main[slot])).toEqual([null, null, null, null]);

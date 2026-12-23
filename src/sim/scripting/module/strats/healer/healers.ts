@@ -74,9 +74,9 @@ function feedOffDefender(h: HealerApi, healerId: number, food: PoisonFood): Comm
 }
 
 /**
- * Returns a reader of the poison to feed after a call change: the heard call once the defender tells it, and before
- * that a guess at one of the other two, the one the player holds most of first. A guess the penance don't eat (a fed
- * food that left the inventory while none ate) is wrong, which leaves the other. Read it every tick.
+ * Returns a reader of the poison to feed after a call change. It's the heard call once the defender tells it. Before
+ * that it's a guess at one of the other two, starting with the one the player holds most of. A guess the penance don't
+ * eat (a fed food that left the inventory while none ate) is wrong, which leaves the other. Read it every tick.
  *
  * @example
  * ```ts
@@ -236,7 +236,7 @@ function healerSteps(h: HealerApi, healer: HealerView): Tile[] {
 
 /**
  * Feeds like {@link feedAroundRunners}, but while the healer heads for a teammate (e.g. the defender), the player first
- * stands in its way and feeds it once it's stuck beside them, which keeps it from walking off.
+ * blocks its way. They feed it once it's stuck beside them, so it can't walk off.
  */
 export function feedBlocking(
   h: HealerApi,

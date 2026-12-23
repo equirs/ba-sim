@@ -5,8 +5,8 @@ import { UNSUPPORTED, type GuiCanvas } from "../gui-canvas";
 import type { Rect } from "./side-panel-layout";
 import { ACCOUNT_TAB_SPRITES as SPRITES } from "../sprites";
 
-// interface 109's Account page from its widget dump, in pixels from the tab's top-left: the sub-tab bar (109.1), then
-// the page's sections under it (109.28), each with a heading and a button whose icons sit 7 pixels in from each side
+// interface 109's Account page, in pixels from the tab's top-left. The page's sections (109.28) are under the sub-tab
+// bar (109.1), each with a heading and a button whose icons are 7 pixels in from each side
 const WIDTH = 190;
 const SUB_TABS = { top: 3, width: 60, pieceWidth: 20, iconTop: 5, lefts: [2, 65, 128] };
 // the unpicked sub-tabs' black overlay, whose opacity a script sets (stand-in)
