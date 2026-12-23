@@ -32,6 +32,7 @@ export class WaveSchedule {
   private nextSpawn = SPAWN_INTERVAL;
   private callChangeOn: number | null = null;
   private guaranteedInStall = false;
+  private brokenOn: number | null = null;
 
   /** Stalls the wave for the ticks from `from`, e.g. the main's skillcape emote. */
   stall(from: number, ticks: number): void {
@@ -93,8 +94,8 @@ export class WaveSchedule {
   }
 
   /** Clicks a prayer. A free scroller opens its message box, and a busy one queues it. */
-  clickPrayer(busy: boolean): void {
-    this.interfaces.clickPrayer(busy);
+  clickPrayer(busy: boolean, tick: number): void {
+    this.interfaces.clickPrayer(busy, tick);
   }
 
   /** Reads a forcing item while the scroller is free. */
@@ -113,18 +114,34 @@ export class WaveSchedule {
   }
 
   /**
-   * Breaks the open interface and a queued prayer box, as a strong event does (e.g. a shot, hopper load, splat or penance
-   * death). While the scroller is frozen it breaks the front of the queue instead, any interface but a guaranteed one:
-   * once the note's and tablet's seconds were both queued in the stall, one of them always stays (user, 2026-11-27 and
-   * 2026-12-09). The freeze lasts through the tick after the stall, until the queue opens one.
+   * Breaks the open interface and the next one queued, as a strong event does (e.g. a shot, hopper load, splat or penance
+   * death). All of a tick's events break them once, and a locator orb's close is that break, so a note, tablet and orb
+   * always leave one up (user, RuneLite logs). While the scroller is frozen it breaks the front of the queue instead, any
+   * interface but a guaranteed one: once the note's and tablet's seconds were both queued in the stall, one of them always
+   * stays (user, 2026-11-27 and 2026-12-09). The freeze lasts through the tick after the stall, until the queue opens one.
    */
   breakInterface(tick: number): void {
     if (!this.frozen(tick)) {
-      this.interfaces.breakOpen();
+      if (this.brokenOn !== tick && !this.interfaces.orbPending) {
+        this.interfaces.breakOpen();
+      }
+      this.brokenOn = tick;
       return;
     }
     this.guaranteedInStall ||= this.interfaces.guaranteed;
     this.interfaces.breakQueued(this.guaranteedInStall);
+  }
+
+  /**
+   * Clears every interface, as a ranged hit does (user), even a guaranteed one. While the scroller is frozen, prayers
+   * clicked after the shot was fired stay queued (RuneLite logs, 2026-12-23).
+   */
+  clearInterfaces(tick: number, firedOn: number): void {
+    if (this.frozen(tick)) {
+      this.interfaces.clearQueuedThrough(firedOn);
+    } else {
+      this.interfaces.clear();
+    }
   }
 
   private frozen(tick: number): boolean {
@@ -147,6 +164,9 @@ export class WaveSchedule {
     if (tick <= this.stalledThrough) {
       this.interfaces.clearOrbClose();
       return { spawn: false, callChange };
+    }
+    if (this.interfaces.orbPending) {
+      this.brokenOn = tick;
     }
     if (this.interfaces.process()) {
       return { spawn: false, callChange };

@@ -15,6 +15,8 @@ export interface PendingPlayerHit {
   readonly style: HitStyle;
   /** A locator orb's splat, which doesn't break the scroller's interface like other splats. */
   readonly fromOrb?: true;
+  /** The tick a ranged attack was fired. Its hit clears all the scroller's interfaces. */
+  readonly rangedFiredOn?: number;
   /** A penance attack's or wrong-style recoil's hit, which puts the player in combat (logs, user). Poison doesn't. */
   readonly combat?: true;
 }

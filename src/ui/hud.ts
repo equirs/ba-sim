@@ -10,11 +10,12 @@ import { required } from "./dom";
 
 const NONE = "–";
 const NOT_SPAWNING = "off";
+const FEWEST_DOTS = 2;
 
 /** Shows the seat's tile and the rows for the seat (e.g. the trap for a defender). */
 export class Hud {
   private readonly stall: HTMLElement;
-  private readonly interfaceDots: readonly HTMLElement[];
+  private readonly interfaces: HTMLElement;
   private readonly nextCheck: HTMLElement;
   private readonly trap: HTMLElement;
   private readonly runners: HTMLElement;
@@ -31,7 +32,7 @@ export class Hud {
     private readonly timeline: Timeline,
   ) {
     this.stall = required(root, "[data-hud=stall]");
-    this.interfaceDots = [...required(root, "[data-hud=interfaces]").children] as HTMLElement[];
+    this.interfaces = required(root, "[data-hud=interfaces]");
     this.nextCheck = required(root, "[data-hud=next-check]");
     this.trap = required(root, "[data-hud=trap]");
     this.runners = required(root, "[data-hud=runners]");
@@ -47,12 +48,7 @@ export class Hud {
   update(hoveredTile: Tile | null): void {
     const { game, player } = this.timeline;
     this.stall.textContent = stallText(game);
-    const dots = interfaceDots(game.schedule.interfaces);
-    this.interfaceDots.forEach((dot, i) => {
-      const state = dots[i] ?? "empty";
-      dot.dataset.state = state;
-      dot.title = DOT_TITLES[state];
-    });
+    this.drawInterfaces(interfaceDots(game.schedule.interfaces));
     this.nextCheck.textContent = nextCheckText(game);
     const repairing = player.activity?.kind === "repair";
     this.trap.textContent = repairing ? "repairing" : `${game.traps.east.charges} / 2`;
@@ -65,6 +61,23 @@ export class Hud {
     this.position.textContent = `(${player.position.x}, ${player.position.y})`;
     this.hovered.textContent = hoveredTile === null ? "–" : `(${hoveredTile.x}, ${hoveredTile.y})`;
     this.action.textContent = actionLabel(game, player);
+  }
+
+  private drawInterfaces(dots: readonly InterfaceDot[]): void {
+    const { children } = this.interfaces;
+    while (children.length > dots.length) {
+      this.interfaces.lastElementChild!.remove();
+    }
+    while (children.length < dots.length) {
+      const dot = document.createElement("span");
+      dot.className = "interfaces__dot";
+      this.interfaces.append(dot);
+    }
+    dots.forEach((state, i) => {
+      const dot = children[i] as HTMLElement;
+      dot.dataset.state = state;
+      dot.title = DOT_TITLES[state];
+    });
   }
 }
 
@@ -88,14 +101,16 @@ export type InterfaceDot = "empty" | "open" | "queued" | "guaranteed";
 const DOT_TITLES: Readonly<Record<InterfaceDot, string>> = {
   empty: "No interface",
   open: "Open, holding spawn checks until something closes it",
-  queued: "Queued prayer box, which a strong event (e.g. a shot or a penance death) drops",
+  queued: "Queued prayer box. All of them open as one once the stall ends",
   guaranteed: "Queued second interface, which opens once the one before it closes",
 };
 
-/** Returns the dots for the scroller's first two interfaces, open or queued, in the order they open. */
+/** Returns a dot for each of the scroller's interfaces in the order they open, with empty ones up to two. */
 export function interfaceDots({ open, queued }: ScrollerInterfaces): InterfaceDot[] {
   const waiting = queued.map(({ kind }): InterfaceDot => (kind === "second" ? "guaranteed" : "queued"));
-  return [...(open === null ? [] : ["open" as const]), ...waiting].slice(0, 2);
+  const dots: InterfaceDot[] = [...(open === null ? [] : ["open" as const]), ...waiting];
+  const missing = Math.max(0, FEWEST_DOTS - dots.length);
+  return [...dots, ...Array.from({ length: missing }, () => "empty" as const)];
 }
 
 /** Returns the wave time of the next spawn check, a dash once the wave has ended, or when a death failed it. */

@@ -49,7 +49,7 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
 /** Opens the message box BA gives for a prayer click, which holds the wave when the scroller clicks, or queues it. */
 export function clickPrayer(game: Game, player: Player, scroller: boolean): void {
   if (scroller) {
-    game.schedule.clickPrayer(player.activity !== null);
+    game.schedule.clickPrayer(player.activity !== null, game.ticks);
   }
 }
 

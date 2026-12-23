@@ -122,7 +122,7 @@ describe("loading with an interface open", () => {
     const { game } = testGame();
     const input = new InputQueue();
     giveEggs(game.addPlayer(tile(41, 33), "collector", input));
-    game.schedule.clickPrayer(false);
+    game.schedule.clickPrayer(false, game.ticks);
     input.push({ type: "interact", target: { kind: "hopper", tile: tile(41, 34) } });
     game.tick();
     expect(game.schedule.interfaces.open).toBeNull();

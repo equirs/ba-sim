@@ -69,11 +69,10 @@ describe("scroller interfaces", () => {
     expect(shown).toEqual(["tablet", "note 2", "tablet 2", "tablet", "note 2", "tablet 2"]);
   });
 
-  it("leave only the tablet's second after a note, the tablet and a locator orb, even after an earlier break", () => {
+  it("leave only the tablet's second after a note, the tablet and a locator orb", () => {
     const interfaces = new ScrollerInterfaces();
     const shown = Array.from({ length: 3 }, () => tick(interfaces, "note", "tablet", "orb"));
     expect(shown).toEqual(["tablet 2", "tablet 2", "tablet 2"]);
-    expect(tick(interfaces, "note", "tablet", "orb", "break")).toBe("tablet 2");
     expect(interfaces.queued).toEqual([]);
   });
 
@@ -93,13 +92,13 @@ describe("scroller interfaces", () => {
     expect(tick(interfaces, "orb", "note")).toBe("note 2");
   });
 
-  it("lose a first's second when a strong event breaks it", () => {
-    const lone = new ScrollerInterfaces();
-    tick(lone, "note");
-    expect(tick(lone, "break")).toBeNull();
+  it("lose the open one and one queued to a break, while a broken first still queues its second", () => {
     const pair = new ScrollerInterfaces();
     tick(pair, "note", "tablet");
-    expect([tick(pair, "break"), tick(pair, "break")]).toEqual(["note 2", null]);
+    expect([tick(pair, "break"), tick(pair, "break")]).toEqual(["tablet 2", null]);
+    const seconds = new ScrollerInterfaces();
+    tick(seconds, "note", "tablet", "tablet");
+    expect(tick(seconds, "break")).toBeNull();
   });
 
   it("keep both seconds queued behind a stall started on the same tick", () => {
@@ -110,14 +109,22 @@ describe("scroller interfaces", () => {
     expect(interfaces.queued.map(({ item }) => item)).toEqual(["scrawled-note", "stone-tablet"]);
   });
 
-  it("queue one prayer box while busy, which a break drops while seconds stay", () => {
+  it("open one box for all the prayers clicked while busy, even after a break", () => {
+    const interfaces = new ScrollerInterfaces();
+    [1, 2, 3].forEach((clickedOn) => interfaces.clickPrayer(true, clickedOn));
+    expect(interfaces.up).toBe(1);
+    interfaces.breakQueued(false);
+    expect(tick(interfaces)).toBe("prayer");
+    expect(drain(interfaces)).toEqual([null]);
+  });
+
+  it("leave the tablet's second queued behind a stall's prayer box", () => {
     const interfaces = new ScrollerInterfaces();
     interfaces.read("scrawled-note");
+    interfaces.read("stone-tablet");
     interfaces.close();
-    interfaces.clickPrayer(true);
-    interfaces.clickPrayer(true);
-    expect(interfaces.queued.map(({ kind }) => kind)).toEqual(["second", "prayer"]);
-    interfaces.breakOpen();
-    expect(interfaces.queued.map(({ kind }) => kind)).toEqual(["second"]);
+    interfaces.clickPrayer(true, 1);
+    expect(tick(interfaces)).toBe("prayer");
+    expect(drain(interfaces)).toEqual(["tablet 2", null]);
   });
 });

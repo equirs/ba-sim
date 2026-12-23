@@ -3,7 +3,8 @@ import { InputQueue } from "../sim/controller";
 import { testGame } from "../sim/test-game";
 import { pushStall } from "../sim/test-stalls";
 import { tile } from "../sim/tile";
-import { killSummary, nextCheckText, stallEndText, stallText } from "./hud";
+import { ScrollerInterfaces } from "../sim/wave/scroller-interfaces";
+import { interfaceDots, killSummary, nextCheckText, stallEndText, stallText } from "./hud";
 
 describe("side panel info", () => {
   it("shows the scroller's stall until it ends", () => {
@@ -38,6 +39,17 @@ describe("side panel info", () => {
       game.tick();
     }
     expect(nextCheckText(game)).toBe("13.8s");
+  });
+
+  it("shows a dot for each interface, and at least two", () => {
+    const interfaces = new ScrollerInterfaces();
+    expect(interfaceDots(interfaces)).toEqual(["empty", "empty"]);
+    interfaces.read("scrawled-note");
+    interfaces.close();
+    [1, 2, 3].forEach((clickedOn) => interfaces.clickPrayer(true, clickedOn));
+    expect(interfaceDots(interfaces)).toEqual(["guaranteed", "queued", "queued", "queued"]);
+    interfaces.process();
+    expect(interfaceDots(interfaces)).toEqual(["open", "empty"]);
   });
 
   it("counts healers, then shows when the last died", () => {

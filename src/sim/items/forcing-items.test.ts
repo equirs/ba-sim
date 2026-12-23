@@ -43,6 +43,45 @@ describe("forcing items on the wave schedule", () => {
     expect(schedule.interfaces.queued).toEqual([{ kind: "second", item: "stone-tablet" }]);
   });
 
+  it("leave one up after a note, the tablet and a locator orb, whatever else breaks them that tick", () => {
+    const schedule = new WaveSchedule();
+    for (let tick = 1; tick <= 3; tick++) {
+      schedule.closeInterface();
+      schedule.readForcingItem("scrawled-note");
+      schedule.readForcingItem("stone-tablet");
+      schedule.closeInterface();
+      schedule.feelOrb();
+      schedule.breakInterface(tick);
+      schedule.advance(tick);
+      schedule.breakInterface(tick);
+      expect(schedule.interfaces.up).toBe(1);
+    }
+    schedule.breakInterface(4);
+    expect(schedule.interfaces.holding).toBe(false);
+  });
+
+  it("lose once to all of a tick's breaks", () => {
+    const schedule = new WaveSchedule();
+    schedule.readForcingItem("scrawled-note");
+    schedule.readForcingItem("stone-tablet");
+    schedule.breakInterface(1);
+    schedule.breakInterface(1);
+    expect(schedule.interfaces.queued).toEqual([{ kind: "second", item: "stone-tablet" }]);
+  });
+
+  it("lose even guaranteed seconds to a ranged hit during a stall, but not prayers clicked after the shot", () => {
+    const schedule = new WaveSchedule();
+    schedule.readForcingItem("scrawled-note");
+    schedule.readForcingItem("stone-tablet");
+    schedule.stall(1, 5);
+    schedule.closeInterface();
+    schedule.clickPrayer(true, 3);
+    schedule.clearInterfaces(4, 2);
+    expect(schedule.interfaces.queued.map(({ kind }) => kind)).toEqual(["prayer"]);
+    schedule.clearInterfaces(5, 3);
+    expect(schedule.interfaces.holding).toBe(false);
+  });
+
   it("break on a call change", () => {
     const schedule = new WaveSchedule();
     advanceTo(schedule, 1, FIRST_CALL_CHANGE - 1);
@@ -97,6 +136,19 @@ describe("forcing kit", () => {
     };
     expect(moved("stone-tablet")).toBe(false);
     expect(moved("scrawled-note")).toBe(true);
+  });
+
+  it("holds the check with the note's second while a walk clicked after the note moves the player each tick", () => {
+    const { game, input, player, read } = main("stone-tablet");
+    for (let i = 0; i < 3; i++) {
+      const from = player.position;
+      input.push(read("scrawled-note"));
+      input.push({ type: "walk", target: tile(34, 46) });
+      game.tick();
+      expect(player.position).not.toEqual(from);
+      expect(game.schedule.interfaces.open).toEqual({ kind: "second", item: "scrawled-note" });
+      expect(game.schedule.interfaces.queued).toEqual([]);
+    }
   });
 
   it("feels the locator orb for a 0 splat, which leaves only the tablet's second up", () => {

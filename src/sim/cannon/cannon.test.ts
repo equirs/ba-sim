@@ -175,7 +175,7 @@ describe("a shot's effect on the scroller's stalls", () => {
 
   it("breaks the scroller's open interface", () => {
     const { game, input } = atLauncher([tile(42, 31)]);
-    game.schedule.clickPrayer(false);
+    game.schedule.clickPrayer(false, game.ticks);
     input.push({ type: "fire", egg: "red", at: "healer" });
     game.tick();
     expect(game.schedule.interfaces.open).toBeNull();

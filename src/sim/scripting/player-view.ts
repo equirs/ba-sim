@@ -68,8 +68,7 @@ export class PlayerView implements BaSim.PlayerView {
 
   get interfacesUp(): number {
     const scroller = this.#game.participants.some(({ player, scroller }) => player === this.#player && scroller);
-    const { open, queued } = this.#game.schedule.interfaces;
-    return scroller ? (open === null ? 0 : 1) + queued.length : 0;
+    return scroller ? this.#game.schedule.interfaces.up : 0;
   }
 
   get bagEggs(): number {

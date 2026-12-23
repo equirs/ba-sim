@@ -49,12 +49,26 @@ describe("hits on players", () => {
   it("break the scroller's open interface on any splat", () => {
     const { game } = testGame({ spawnHealers: false, spawnRunners: false });
     const scroller = game.addPlayer(tile(30, 30), "attacker", new InputQueue(), { scroller: true });
-    game.schedule.clickPrayer(false);
+    game.schedule.clickPrayer(false, game.ticks);
     scroller.health.queue({ amount: 0, landsOn: 5, style: "damage" });
     runTo(game, 4);
     expect(game.schedule.interfaces.open).not.toBeNull();
     game.tick();
     expect(game.schedule.interfaces.open).toBeNull();
+  });
+
+  it("clear every interface on a ranged hit, but only one queued behind the open one on others", () => {
+    const upAfter = (ranged: { rangedFiredOn?: number }) => {
+      const { game } = testGame({ spawnHealers: false, spawnRunners: false });
+      const scroller = game.addPlayer(tile(30, 30), "attacker", new InputQueue(), { scroller: true });
+      game.schedule.readForcingItem("scrawled-note");
+      game.schedule.readForcingItem("stone-tablet");
+      scroller.health.queue({ amount: 0, landsOn: 2, style: "damage", ...ranged });
+      runTo(game, 2);
+      return game.schedule.interfaces.up;
+    };
+    expect(upAfter({})).toBe(1);
+    expect(upAfter({ rangedFiredOn: 1 })).toBe(0);
   });
 
   it("fail the wave once a player's hitpoints run out, and the dead player no longer acts", () => {

@@ -4,14 +4,17 @@ import { lastChat } from "../calls/chat-calls";
 import { lateRunnerLeft } from "../calls/late-runner";
 import { mainsLeftoverStall } from "../leftovers/leftover-stall";
 import { lobbyWalk } from "../moving/lobby-walk";
+import { noteWalk } from "./note-walk";
 
 export { typedTime } from "../../core/time";
 
 const SPAWN_INTERVAL = 10;
 // a dying runner dies once it has stood still this long
 const RUNNER_DEATH_STILL_TICKS = 3;
-// the freeze's last ticks, when a main with nothing queued spams a prayer, since breaks drop the one it queues
-const PRAYER_SPAM_TICKS = 3;
+// the freeze's last ticks, when a main with nothing queued spams prayers, since each break takes one
+const PRAYER_SPAM_TICKS = 2;
+// how many prayers a main clicks a tick (logs)
+const PRAYERS_PER_TICK = 2;
 // A dying fighter or ranger counts dead within this: its death animation starts once it has stood still 3 ticks, and it
 // counts 2 ticks in (logs, 2026-11-08)
 const DYING_TICKS = 5;
@@ -341,16 +344,20 @@ function clickLandsFrozen({ game }: PlayerApi): boolean {
   return game.stallEndsOn !== null && game.tick + 1 <= game.stallEndsOn;
 }
 
-// The death breaks the one left up, unless another waits behind it or the deaths came before the queue opened it (e.g.
-// on a stall's last tick). Escape can't reach seconds still queued behind a stall, which the orb clears (recording: Feel
-// on the cape stall's last tick ended on 75.0). With the death tick certain, a walk closes the last one just ahead of the
-// death instead, so the wave ends that tick with the main walking (user).
+// The death breaks the open one and one behind it, unless an orb's close is the tick's break or the deaths came before
+// the queue opened it (e.g. on a stall's last tick). Escape can't reach seconds still queued behind a stall, which the
+// orb clears (recording: Feel on the cape stall's last tick ended on 75.0). With the death tick certain, a walk closes
+// the last one just ahead of the death instead, so the wave ends that tick with the main walking (user). On a guess, the
+// note takes its place with a walk, which holds on if the death comes later.
 function deathTickClicks(m: PlayerApi, up: number, certain: boolean): Command[] {
   const orb = m.clicks.feel("locator-orb");
   if (up > 1) {
     return orb.length > 0 ? orb : [m.clicks.closeInterface()];
   }
-  return up === 1 && certain ? [releasingClick(m)] : [];
+  if (up === 0) {
+    return [];
+  }
+  return certain ? [releasingClick(m)] : noteWalk(m);
 }
 
 // the ticks ahead of a check that ends the wave on its own a lobby walk goes out
@@ -394,8 +401,8 @@ function releasingClick(m: PlayerApi): Command {
   return m.me.interfacesUp === 1 ? lobbyWalk(m) : m.clicks.closeInterface();
 }
 
-// The clicks while a stall runs or penance are left to spawn, which the check has to bring out. During a stall, a prayer
-// near its end when nothing is queued holds the check it delays past a death after it.
+// The clicks while a stall runs or penance are left to spawn, which the check has to bring out. During a stall, prayers
+// near its end when nothing is queued hold the check it delays past a death after it. A break takes only one of them.
 function heldClicks(m: PlayerApi, dieWithin: (ticks: number) => boolean): Command[] {
   const toSpawn = penanceLeftToSpawn(m);
   if (!clickLandsFrozen(m)) {
@@ -403,7 +410,7 @@ function heldClicks(m: PlayerApi, dieWithin: (ticks: number) => boolean): Comman
   }
   const checkIn = (m.game.stallEndsOn ?? m.game.tick) - m.game.tick;
   const queues = m.me.interfacesUp === 0 && checkIn <= PRAYER_SPAM_TICKS && !toSpawn;
-  return queues && !dieWithin(checkIn) ? [m.clicks.prayer("Smite")] : [];
+  return queues && !dieWithin(checkIn) ? Array.from({ length: PRAYERS_PER_TICK }, () => m.clicks.prayer("Smite")) : [];
 }
 
 // a tick's clicks that leave the tablet's second up, or with no orb one open and another queued, or a lone prayer box

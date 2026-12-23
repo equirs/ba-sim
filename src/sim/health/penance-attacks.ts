@@ -40,5 +40,6 @@ export function attackPlayer(game: Game, npc: CombatNpc, player: Player): void {
       tick: game.ticks,
     });
   }
-  player.health.queue({ amount, landsOn: game.ticks + delay, style: "damage", combat: true });
+  const ranged = npc.kind === "ranger" ? { rangedFiredOn: game.ticks } : {};
+  player.health.queue({ amount, landsOn: game.ticks + delay, style: "damage", combat: true, ...ranged });
 }
