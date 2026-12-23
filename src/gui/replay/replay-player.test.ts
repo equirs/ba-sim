@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { GuiCanvas } from "../gui-canvas";
 import { ReplayPlayer, type ReplayHost, type TimedStep } from "./replay-player";
 import type { RightClickMenu } from "../right-click-menu";
-
-// a canvas that records where images are drawn
-function canvas(drawn: { x: number; y: number }[]): GuiCanvas {
-  const ctx = { drawImage: (_image: unknown, x: number, y: number) => drawn.push({ x, y }) };
-  const assets = { frames: { cross: Array.from({ length: 8 }, () => ({})) } };
-  return { ctx, assets, view: { width: 800, height: 600 } } as unknown as GuiCanvas;
-}
 
 const menu = { open: () => {}, close: () => {}, draw: () => {}, pointOnLine: () => null } as unknown as RightClickMenu;
 
@@ -56,13 +48,10 @@ describe("replay player", () => {
     expect(tabs).toEqual(["spellbook", "inventory"]);
   });
 
-  it("draws a cross over an interface click and rests the pointer there for a moment", () => {
+  it("rests the pointer on an interface click for a moment", () => {
     const player = new ReplayPlayer(menu, host([]));
     player.play([{ afterMs: 0, step: { kind: "emote", index: 3 } }], 0);
     player.update(0);
-    const drawn: { x: number; y: number }[] = [];
-    player.drawOver(canvas(drawn), 50, 255);
-    expect(drawn).toEqual([{ x: 42, y: 52 }]);
     expect(player.interfacePointer(50)).toEqual({ x: 50, y: 60 });
     expect(player.interfacePointer(400)).toBeNull();
   });

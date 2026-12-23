@@ -92,22 +92,22 @@ describe("replay steps", () => {
     ]);
   });
 
-  it("pick a style on the combat tab without a cross, since the button lights", () => {
+  it("pick a style on the combat tab", () => {
     const style: Command = { type: "attack-style", button: 1 };
     const steps = replaySteps(style, surface([], { combat: [option("Lunge", style)] }));
     expect(steps.map(({ step }) => step)).toEqual([
       { kind: "tab", tab: "combat" },
-      { kind: "interface", point: { x: 10, y: 20 }, cross: false },
+      { kind: "interface", point: { x: 10, y: 20 } },
       { kind: "return" },
     ]);
   });
 
-  it("click a prayer on the prayer tab without a cross, since it lights", () => {
+  it("click a prayer on the prayer tab", () => {
     const prayer: Command = { type: "prayer", prayer: "Smite" };
     const steps = replaySteps(prayer, surface([], { prayer: [option("Activate", prayer)] }));
     expect(steps.map(({ step }) => step)).toEqual([
       { kind: "tab", tab: "prayer" },
-      { kind: "interface", point: { x: 10, y: 20 }, cross: false },
+      { kind: "interface", point: { x: 10, y: 20 } },
       { kind: "return" },
     ]);
   });
@@ -125,7 +125,22 @@ describe("replay steps", () => {
   it("click the launcher's line in the chatbox", () => {
     const fire: Command = { type: "fire", egg: "red", at: "runner" };
     const steps = replaySteps(fire, surface([], { chatbox: [option("Explosive egg", fire)] }));
-    expect(steps.map(({ step }) => step)).toEqual([{ kind: "interface", point: { x: 10, y: 20 }, cross: true }]);
+    expect(steps.map(({ step }) => step)).toEqual([{ kind: "interface", point: { x: 10, y: 20 } }]);
+  });
+});
+
+describe("replayed dialogs", () => {
+  const close: Command = { type: "close-interface" };
+  const dialog = surface([], { chatbox: [option("Continue", close)] });
+
+  it("click the continue line", () => {
+    expect(replaySteps(close, dialog).map(({ step }) => step)).toEqual([
+      { kind: "interface", point: { x: 10, y: 20 } },
+    ]);
+  });
+
+  it("show no click for Escape", () => {
+    expect(replaySteps({ ...close, escape: true }, dialog)).toEqual([]);
   });
 });
 

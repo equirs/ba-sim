@@ -124,8 +124,8 @@ export type Command =
   | { readonly type: "enter-pin"; readonly pin: string }
   /** Performs the Skill Cape emote, which stalls with the worn cape's emote. */
   | { readonly type: "cape-emote" }
-  /** Closes the open interface, as Escape or a click on a dialog's "Click here to continue" does. */
-  | { readonly type: "close-interface" }
+  /** Closes the open interface, as Escape (marked) or a click on a dialog's "Click here to continue" does. */
+  | { readonly type: "close-interface"; readonly escape?: true }
   /** Clicks a prayer. BA forbids prayer: the server turns off what the client lit and opens a message box instead. */
   | { readonly type: "prayer"; readonly prayer: PrayerName }
   /** Examines a thing by its menu name, which sends the viewer its examine text. */

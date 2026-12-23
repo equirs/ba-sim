@@ -89,7 +89,7 @@ export function replaySteps(command: Command, surface: ReplaySurface, early = fa
     default:
       if (CHATBOX_CLICKS.has(command.type)) {
         const point = surface.find("chatbox", matches(command));
-        return point === null ? [] : [at(0, { kind: "interface", point, cross: true })];
+        return point === null ? [] : [at(0, { kind: "interface", point })];
       }
       return panelSteps(command, surface, early);
   }
@@ -138,11 +138,11 @@ function panelSteps(command: Command, surface: ReplaySurface, early: boolean): T
       return alchSteps(command.spell, command.slot, surface);
     case "attack-style":
     case "toggle-spec":
-      return litAtOnceSteps("combat", command, surface);
+      return tabButtonSteps("combat", command, surface);
     case "prayer":
-      return litAtOnceSteps("prayer", command, surface);
+      return tabButtonSteps("prayer", command, surface);
     case "bond-pouch":
-      return tabButtonSteps("account", command, surface, true);
+      return tabButtonSteps("account", command, surface);
     default:
       // a PIN's digits are the client's, so only the pad's last click sends it, and it isn't shown
       return [];
@@ -187,7 +187,7 @@ function chooseSteps(used: Used, surface: ReplaySurface): TimedStep[] {
   const point = surface.find("spellbook", (option) => option.selectSpell === used.spell);
   return [
     at(0, { kind: "tab", tab: "spellbook" }),
-    ...(point === null ? [] : [at(STEP_MS, { kind: "interface", point, cross: true } as const)]),
+    ...(point === null ? [] : [at(STEP_MS, { kind: "interface", point } as const)]),
     at(STEP_MS, { kind: "select", slot: null, spell: used.spell }),
   ];
 }
@@ -241,7 +241,7 @@ function alchSteps(spell: AlchSpell, slot: number, surface: ReplaySurface): Time
   return [
     at(0, { kind: "cast" }),
     at(0, { kind: "tab", tab: "spellbook" }),
-    ...(point === null ? [] : [at(STEP_MS, { kind: "interface", point, cross: true })]),
+    ...(point === null ? [] : [at(STEP_MS, { kind: "interface", point })]),
     at(STEP_MS, { kind: "select", slot: null, spell }),
     at(2 * STEP_MS, toInventory),
     at(3 * STEP_MS, { kind: "press", slot }),
@@ -249,20 +249,9 @@ function alchSteps(spell: AlchSpell, slot: number, surface: ReplaySurface): Time
   ];
 }
 
-// a click the tab shows lighting the button (e.g. a style button or prayer at once, the spec bar on the tick) needs no
-// cross
-function litAtOnceSteps(tab: "combat" | "prayer", command: Command, surface: ReplaySurface): TimedStep[] {
-  return tabButtonSteps(tab, command, surface, false);
-}
-
-function tabButtonSteps(
-  tab: "combat" | "prayer" | "account",
-  command: Command,
-  surface: ReplaySurface,
-  cross: boolean,
-): TimedStep[] {
+function tabButtonSteps(tab: "combat" | "prayer" | "account", command: Command, surface: ReplaySurface): TimedStep[] {
   const point = surface.find(tab, matches(command));
-  const click = point === null ? [] : [at(STEP_MS, { kind: "interface", point, cross } as const)];
+  const click = point === null ? [] : [at(STEP_MS, { kind: "interface", point } as const)];
   return [at(0, { kind: "tab", tab }), ...click, at(2 * STEP_MS, back)];
 }
 

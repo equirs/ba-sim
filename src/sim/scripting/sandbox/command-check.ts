@@ -46,7 +46,7 @@ const COMMAND_CHECKS: Record<Command["type"], (command: Fields) => boolean> = {
   "bond-pouch": () => true,
   "enter-pin": (command) => typeof command.pin === "string" && /^\d{4}$/.test(command.pin),
   "cape-emote": () => true,
-  "close-interface": () => true,
+  "close-interface": (command) => command.escape === undefined || command.escape === true,
   remove: (command) => (EQUIPMENT_SLOTS as readonly unknown[]).includes(command.slot),
   "toggle-spec": () => true,
   "attack-style": (command) => Number.isInteger(command.button),

@@ -7,6 +7,7 @@ import { destroyConfirmOptions, drawDestroyConfirm } from "../interfaces/destroy
 import { dialogBoxOptions, drawDialogBox, type DialogBox } from "../interfaces/dialog-boxes";
 import { drawLauncherInterface, launcherOptions } from "../interfaces/egg-launcher-interface";
 import type { GuiCanvas, Size } from "../gui-canvas";
+import type { GuiFrame } from "../gui-frame";
 import { scrollerInterfaceOf } from "../interfaces/main-modals";
 import { drawRockOptions, rockOptionsAt } from "../interfaces/rock-options";
 import { ROCK_LINES, rockDialogOf } from "../../sim/items/pet-rock";
@@ -53,13 +54,19 @@ function scrollerDialogOf(game: Game, player: Player): DialogBox | null {
     : { text: NOTE_SECOND_TEXT };
 }
 
-export function drawChatModal(canvas: GuiCanvas, modal: ChatModal, game: Game, pointer: Point | null): void {
+/** Draws the modal, with what the pointer is over lit and what was clicked for the next tick marked. */
+export function drawChatModal(
+  canvas: GuiCanvas,
+  modal: ChatModal,
+  { game, clicks }: Pick<GuiFrame, "game" | "clicks">,
+  pointer: Point | null,
+): void {
   if (modal.kind === "destroy-confirm") {
-    drawDestroyConfirm(canvas, modal.item, pointer);
+    drawDestroyConfirm(canvas, modal.item, pointer, clicks);
   } else if (modal.kind === "rock-options") {
-    drawRockOptions(canvas, pointer);
+    drawRockOptions(canvas, pointer, clicks);
   } else if (modal.kind === "dialog") {
-    drawDialogBox(canvas, modal.box, pointer);
+    drawDialogBox(canvas, modal.box, pointer, clicks);
   } else {
     drawLauncherInterface(canvas, game, modal.viewer, pointer);
   }

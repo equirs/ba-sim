@@ -1,9 +1,11 @@
 import type { Point } from "../../render/camera";
 import { ROCK_OPTIONS, type RockOption } from "../../sim/items/pet-rock";
+import type { Command } from "../../sim/commands/commands";
 import type { MenuOption } from "../../ui/menus/menu-options";
 import { CHATBOX } from "../chat/chatbox";
 import type { GuiCanvas, Size } from "../gui-canvas";
 import { SPRITES } from "../sprites";
+import { WAITING_TEXT } from "./dialog-boxes";
 
 // interface 219's layout for 5 options, from client scripts 58 and 59 (chatbox_multi_init and _addoption). Its root
 // sits at its own (20, 12) in the chatbox, not centered in the modal slot (user's screenshot, 2026-12-15)
@@ -22,8 +24,8 @@ const LABELS: Readonly<Record<RockOption, string>> = {
 const TEXT = "#000000";
 const HOVERED_TEXT = "#ffffff";
 
-/** Draws the pet rock's options menu in the chatbox, with the option under the pointer lit. */
-export function drawRockOptions(canvas: GuiCanvas, pointer: Point | null): void {
+/** Draws the pet rock's options menu in the chatbox, with the option under the pointer lit and the clicked one waiting. */
+export function drawRockOptions(canvas: GuiCanvas, pointer: Point | null, clicks: readonly Command[]): void {
   const { ctx, assets, view } = canvas;
   const origin = menuOrigin(view);
   const quill = assets.fonts.quill8;
@@ -38,8 +40,10 @@ export function drawRockOptions(canvas: GuiCanvas, pointer: Point | null): void 
   const right = MODAL_WIDTH - (left + DECOR.width);
   ctx.drawImage(assets.sprites.get(SPRITES.swordDecorRight)!, origin.x + right, origin.y + DECOR.top);
   const hovered = pointer === null ? null : optionAt(view, pointer);
+  const picked = clicks.find((click) => click.type === "rock-option")?.option;
   ROCK_OPTIONS.forEach((option, i) => {
-    centered(LABELS[option], ROWS.top + i * ROWS.height, ROWS.height, option === hovered ? HOVERED_TEXT : TEXT);
+    const text = option === picked ? WAITING_TEXT : LABELS[option];
+    centered(text, ROWS.top + i * ROWS.height, ROWS.height, option === hovered ? HOVERED_TEXT : TEXT);
   });
 }
 

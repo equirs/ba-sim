@@ -231,9 +231,10 @@ export type Command =
   | { readonly type: "cape-emote" }
   /**
    * Closes the scroller's open interface, as Escape or a click on "Click here to continue" does. A forcing item's first
-   * interface queues its second when closed this way. Most other clicks close it too (e.g. a walk or an equip).
+   * interface queues its second when closed this way. Most other clicks close it too (e.g. a walk or an equip). `escape`
+   * marks Escape, which replays don't show as a click.
    */
-  | { readonly type: "close-interface" }
+  | { readonly type: "close-interface"; readonly escape?: true }
   /**
    * Clicks a prayer, which BA answers with a message box. The scroller's holds spawn checks and the wave end check until
    * something closes it, and a strong event (a shot, hopper load, splat, call change or penance death) breaks it. A click while busy

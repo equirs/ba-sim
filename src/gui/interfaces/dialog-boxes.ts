@@ -43,9 +43,16 @@ const CONTINUE_HEIGHT = 17;
 const LINE_HEIGHT = 16;
 const TEXT_COLOR = "#000000";
 const CONTINUE = { text: "Click here to continue", color: "#0000ff", hovered: "#ffffff" };
+/** The text a line changes to from its click until the server responds. */
+export const WAITING_TEXT = "Please wait...";
 
-/** Draws the dialog in the chatbox, with its continue line lit under the pointer. */
-export function drawDialogBox(canvas: GuiCanvas, box: DialogBox, pointer: Point | null): void {
+/** Draws the dialog in the chatbox, with its continue line lit under the pointer and waiting once clicked. */
+export function drawDialogBox(
+  canvas: GuiCanvas,
+  box: DialogBox,
+  pointer: Point | null,
+  clicks: readonly Command[],
+): void {
   const { ctx, assets, view } = canvas;
   const origin = boxOrigin(box, view);
   const font = assets.fonts.quill8;
@@ -66,16 +73,30 @@ export function drawDialogBox(canvas: GuiCanvas, box: DialogBox, pointer: Point 
     font.draw(ctx, runs, { x, y: first + i * LINE_HEIGHT }, false);
   });
   const line = continueLine(box, origin);
-  const color = pointer !== null && within(line, pointer) ? CONTINUE.hovered : CONTINUE.color;
-  const x = line.x + Math.trunc((line.width - font.width(CONTINUE.text)) / 2);
-  font.draw(ctx, [{ text: CONTINUE.text, color }], { x, y: font.middleBaseline(line.y, line.height) }, false);
+  const waiting = continued(box, clicks);
+  const text = waiting ? WAITING_TEXT : CONTINUE.text;
+  // an item box's script turns the waiting text white (objbox_listener)
+  const lit = (waiting && box.image !== undefined) || (pointer !== null && within(line, pointer));
+  const color = lit ? CONTINUE.hovered : CONTINUE.color;
+  const x = line.x + Math.trunc((line.width - font.width(text)) / 2);
+  font.draw(ctx, [{ text, color }], { x, y: font.middleBaseline(line.y, line.height) }, false);
 }
 
 /** Returns the dialog's Continue option on its continue line, which sends the box's own click or closes it. */
 export function dialogBoxOptions(view: Size, box: DialogBox, point: Point): MenuOption[] {
   return within(continueLine(box, boxOrigin(box, view)), point)
-    ? [{ action: "Continue", target: null, command: box.continues ?? { type: "close-interface" } }]
+    ? [{ action: "Continue", target: null, command: continueCommand(box) }]
     : [];
+}
+
+function continueCommand(box: DialogBox): Command {
+  return box.continues ?? { type: "close-interface" };
+}
+
+// Escape closes the box without a click on its line
+function continued(box: DialogBox, clicks: readonly Command[]): boolean {
+  const { type } = continueCommand(box);
+  return clicks.some((click) => click.type === type && !(click.type === "close-interface" && click.escape === true));
 }
 
 function layoutOf(box: DialogBox): BoxLayout {

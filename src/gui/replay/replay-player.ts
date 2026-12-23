@@ -1,6 +1,5 @@
 import type { Point } from "../../render/camera";
 import type { SelectedSpell } from "../../sim/commands/spells";
-import { ClickCross } from "../overlays/click-cross";
 import type { MenuEntry } from "../../ui/menus/context-menu";
 import type { ReplayedClick } from "../../ui/replayed-clicks";
 import type { GuiCanvas, Size } from "../gui-canvas";
@@ -23,11 +22,8 @@ export type ReplayStep =
   | { readonly kind: "menu"; readonly entries: readonly MenuEntry[]; readonly point: Point; readonly line: number }
   | { readonly kind: "close-menu" }
   | { readonly kind: "cross"; readonly point: Point; readonly red: boolean }
-  /**
-   * A click on an interface, which the client marks with nothing, so a replay shows the pointer there, and a cross
-   * unless the interface lights what was clicked (e.g. a style button).
-   */
-  | { readonly kind: "interface"; readonly point: Point; readonly cross: boolean }
+  /** A click on an interface, which rests the pointer there. The client draws no cross for these. */
+  | { readonly kind: "interface"; readonly point: Point }
   /** A click on an emote, scrolled into view first. */
   | { readonly kind: "emote"; readonly index: number }
   /** Shows the inventory again after a click on another tab, unless a later click has opened a tab since. */
@@ -67,8 +63,6 @@ export class ReplayPlayer {
   private castAt: number | null = null;
   // a menu opened ahead of its click: the steps that open it, and the steps after it, which wait for the click
   private waiting: { readonly opening: readonly QueuedStep[]; readonly rest: readonly TimedStep[] } | null = null;
-  // the cross on interface clicks, which draws over the interface, unlike the game view's
-  private readonly interfaceCross = new ClickCross();
   /** The slot or spell a replayed click has chosen to use. */
   selection: { readonly slot: number | null; readonly spell: SelectedSpell | null } = { slot: null, spell: null };
 
@@ -168,12 +162,8 @@ export class ReplayPlayer {
     return this.pointer !== null && now < this.pointer.until ? this.pointer.point : null;
   }
 
-  /**
-   * Draws what shows over the interface: the cross on an interface click, and the menu with its line hovered, without
-   * the call highlight, which only helps a live player.
-   */
-  drawOver(canvas: GuiCanvas, now: number, alpha: number): void {
-    this.interfaceCross.draw(canvas, now);
+  /** Draws the menu with its line hovered, without the call highlight, which only helps a live player. */
+  drawMenu(canvas: GuiCanvas, alpha: number): void {
     this.menu.draw(canvas, this.menu.pointOnLine(this.hoveredLine), undefined, alpha);
   }
 
@@ -209,10 +199,10 @@ export class ReplayPlayer {
         this.host.showCross(step.point, step.red, now);
         break;
       case "interface":
-        this.clickInterface(step.point, step.cross, now);
+        this.pointAt(step.point, now);
         break;
       case "emote":
-        this.clickInterface(this.host.showEmote(step.index), true, now);
+        this.pointAt(this.host.showEmote(step.index), now);
         break;
       case "return":
         this.host.showTab("inventory");
@@ -223,10 +213,7 @@ export class ReplayPlayer {
     }
   }
 
-  private clickInterface(point: Point, cross: boolean, now: number): void {
+  private pointAt(point: Point, now: number): void {
     this.pointer = { point, until: now + POINTER_MS };
-    if (cross) {
-      this.interfaceCross.showAt(point, false, now);
-    }
   }
 }

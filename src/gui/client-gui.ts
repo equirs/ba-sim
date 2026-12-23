@@ -101,7 +101,7 @@ export class ClientGui {
 
   /**
    * Shows a recorded click as the player would have made it: the tab it needs, the item chosen to use, a held item, the
-   * right-click menu with its line hovered, and a cross where it lands, interface clicks too.
+   * right-click menu with its line hovered, and a cross where it lands in the game view.
    */
   showReplayedClick(replayed: ReplayedClick, scene: ReplayScene, click: ReplayClick, now: number): void {
     const layout = {
@@ -269,7 +269,7 @@ export class ClientGui {
     const livePointer = this.menu.isOpen ? null : pointer;
     this.chat.draw(canvas, frame, { livePointer, modalOpen: this.modal !== null, now });
     if (this.modal !== null) {
-      drawChatModal(canvas, this.modal, game, this.replay.interfacePointer(now) ?? livePointer);
+      drawChatModal(canvas, this.modal, frame, this.replay.interfacePointer(now) ?? livePointer);
     }
     this.drawPanelTab(canvas, frame, now);
     this.overlays.drawAboveWidgets(canvas, frame, { layout: this.panel(), tab: this.openTab(), drag: this.drag, now });
@@ -282,7 +282,7 @@ export class ClientGui {
       }
       this.menu.draw(canvas, pointer, highlight, this.display.menuAlpha);
     } else {
-      this.replay.drawOver(canvas, now, this.display.menuAlpha);
+      this.replay.drawMenu(canvas, this.display.menuAlpha);
       const { slots, selectedSlot, selectedSpell, options } = frame;
       const selection = selectionText(slots, selectedSlot, selectedSpell);
       drawHoverText(canvas, highlight(options), pointer, { selection, tooltips: this.display.mouseTooltips });

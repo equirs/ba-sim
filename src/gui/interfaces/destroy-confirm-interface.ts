@@ -1,5 +1,6 @@
 import type { Point } from "../../render/camera";
 import { ITEM_NAMES, type ItemKind } from "../../sim/items/items";
+import type { Command } from "../../sim/commands/commands";
 import type { MenuOption } from "../../ui/menus/menu-options";
 import { chatModalOrigin } from "../chat/chatbox";
 import type { GuiCanvas, Size } from "../gui-canvas";
@@ -21,9 +22,16 @@ const NOTE = { top: 58, height: 38, color: "#000088" };
 const NOTES: Partial<Record<ItemKind, string>> = { vial: "You can get another from the Healer dispenser." };
 const BUTTON_TEXT = "#000000";
 const HOVERED_BUTTON_TEXT = "#ffffff";
+// a clicked button's text, in the hovered color (client script 1651)
+const CLICKED_BUTTON_LABEL = "...";
 
 /** Draws the destroy confirm (interface 584) in the chatbox for the item. */
-export function drawDestroyConfirm(canvas: GuiCanvas, item: ItemKind, pointer: Point | null): void {
+export function drawDestroyConfirm(
+  canvas: GuiCanvas,
+  item: ItemKind,
+  pointer: Point | null,
+  clicks: readonly Command[],
+): void {
   const { ctx, assets, view } = canvas;
   const origin = chatModalOrigin(view);
   const local = pointer === null ? null : { x: pointer.x - origin.x, y: pointer.y - origin.y };
@@ -38,11 +46,16 @@ export function drawDestroyConfirm(canvas: GuiCanvas, item: ItemKind, pointer: P
   const middle = (MODAL_WIDTH - DECOR.width) >> 1;
   ctx.drawImage(assets.sprites.get(SPRITES.swordDecorLeft)!, origin.x + middle - offset, origin.y + DECOR.top);
   ctx.drawImage(assets.sprites.get(SPRITES.swordDecorRight)!, origin.x + middle + offset, origin.y + DECOR.top);
-  for (const { label, at, model } of BUTTONS) {
+  const answer = clicks.find((click) => click.type === "confirm-destroy")?.yes;
+  for (const { label, yes, at, model } of BUTTONS) {
     ctx.drawImage(assets.widgets.get(model)!, origin.x + at.x, origin.y + at.y);
-    const color = within(local, at) ? HOVERED_BUTTON_TEXT : BUTTON_TEXT;
-    const y = quill.middleBaseline(origin.y + at.y, BUTTON.height);
-    quill.draw(ctx, [{ text: label, color }], { x: origin.x + at.x + BUTTON.modelWidth, y }, false);
+    const clicked = yes === answer;
+    const color = clicked || within(local, at) ? HOVERED_BUTTON_TEXT : BUTTON_TEXT;
+    const textAt = {
+      x: origin.x + at.x + BUTTON.modelWidth,
+      y: quill.middleBaseline(origin.y + at.y, BUTTON.height),
+    };
+    quill.draw(ctx, [{ text: clicked ? CLICKED_BUTTON_LABEL : label, color }], textAt, false);
   }
   ctx.drawImage(assets.items[item], origin.x + ICON_AT.x, origin.y + ICON_AT.y);
   const plain = assets.fonts.plain12;

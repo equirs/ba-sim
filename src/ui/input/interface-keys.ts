@@ -28,7 +28,7 @@ export function bindInterfaceKeys(timeline: Timeline): void {
 
 function keyCommand({ game, player }: Timeline, key: string): Command | null {
   if (key === "Escape") {
-    return hasOpenInterface(game, player) ? { type: "close-interface" } : null;
+    return hasOpenInterface(game, player) ? { type: "close-interface", escape: true } : null;
   }
   const modal = chatModalOf(game, player);
   if (key === " " && modal?.kind === "dialog") {
