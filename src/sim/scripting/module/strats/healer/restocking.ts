@@ -1,4 +1,4 @@
-import type { HealerApi, HealerView, PoisonFood, ScriptSteps, Tile } from "../../core/api";
+import type { Command, HealerApi, HealerView, PoisonFood, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { HEALER_DISPENSER } from "../../tiles";
 import { destroyOtherFood } from "./healers";
@@ -55,17 +55,57 @@ export function* takeThenStock(h: HealerApi, food: PoisonFood, stocked = 0): Scr
 /**
  * Destroys every food, or all but the new call's once it came, then waits for the call to change from `previous`. Takes
  * the new call `takes` times and stocks up, which leaves a few of each food in case it changes again (user, e.g. a "4x
- * left click restock"). The player stands at the dispenser.
+ * left click restock"). The player stands at the dispenser. With 5 or more of the new call already held, 5 of them stand
+ * in for a take and the rest get destroyed, so the player ends up with the same food (user).
  */
 export function* takeOnCallChange(h: HealerApi, previous: PoisonFood, takes: number): ScriptSteps {
   const changed = () => h.heard !== null && h.heard !== previous;
   yield* changed() ? destroyOtherFood(h) : destroyAllFood(h);
   yield* h.waitUntil(changed, Infinity);
   const call = yield* h.hearCall();
-  for (let take = 0; take < takes; take++) {
+  const kept = keptOfCall(h, call);
+  yield* destroyDownTo(h, call, kept);
+  for (let take = kept / TAKE_FOODS; take < takes; take++) {
     yield* h.takePoison(call);
   }
   yield* h.stockPoison();
+}
+
+// how much of the new call to keep, where 5 stand in for a take
+function keptOfCall(h: HealerApi, call: PoisonFood): number {
+  return h.me.count(call) >= TAKE_FOODS ? TAKE_FOODS : 0;
+}
+
+/**
+ * Runs the steps back to the dispenser, destroying leftover food on the way, before a {@link takeOnCallChange}. A player
+ * who gets back before the call changes destroys all of it, and a later one keeps 5 of any food that can be called (user).
+ */
+export function* destroyOnTheWayBack(h: HealerApi, previous: PoisonFood, steps: ScriptSteps): ScriptSteps {
+  // read ahead of the change, as the player hears the new call only a tick after it
+  const change = h.game.nextCallChange;
+  let next = steps.next();
+  while (next.done !== true) {
+    const destroys = destroysOnTheWay(h, previous, change);
+    const commands = destroys.length === 0 ? next.value : [...destroys, ...h.clicks.again(), ...next.value];
+    next = steps.next(yield commands);
+  }
+}
+
+// the destroys of one kind of leftover food the restock has no use for
+function destroysOnTheWay(h: HealerApi, previous: PoisonFood, change: number): Command[] {
+  const ticksBack = Math.ceil(chebyshev(h.me.position, HEALER_DISPENSER) / 2);
+  const early = h.game.tick + ticksBack < change;
+  // until a late player hears the new call, it can be either other food. No call is heard on the tick it changes.
+  const unheard = h.heard === null || h.heard === previous;
+  const mayBeCalled = (food: PoisonFood) => !early && food !== previous && (unheard || food === h.heard);
+  for (const food of POISON_FOODS) {
+    const extra = h.me.count(food) - (mayBeCalled(food) ? keptOfCall(h, food) : 0);
+    if (extra > 0) {
+      const slot = h.me.inventory.lastIndexOf(food);
+      return Array.from({ length: extra }, () => ({ type: "destroy", slot }) as const);
+    }
+  }
+  return [];
 }
 
 /** Takes 10 of the first call's food on 1.2 and 2.4, then stocks on 3.0, a double overstock. */

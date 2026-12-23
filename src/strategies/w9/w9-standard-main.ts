@@ -7,7 +7,7 @@ import {
   deathAfter,
   spawnTicks,
   unseenDeaths,
-  holdWaveEndCheck,
+  holdWithMoreTime,
   lastHealerOut,
   spawnedFrom,
   type WestFight,
@@ -35,6 +35,10 @@ const ROUTE = [tile(36, 30), tile(40, 30)];
 const EIGHTH_WAIT = tile(43, 30);
 // 2 ticks from the wait reach the tile on 66.0
 const STEP_TO_EIGHTH_WAIT = 64.8;
+// An rp lured onto the main stops north of the cannon while the main waits west of it. The main steps over this early
+// instead, so the rp comes down the east side and leaves the north to the 66s (user).
+const BRING_RP_EAST = 61.2;
+const NORTH_OF_CANNON_FROM = 35;
 // A healer dying before the 60.0 check brings the 8th out then, which the main lures as it would a 66s (user). The
 // step comes 2 ticks early like the 66s's.
 const EARLY_EIGHTH = 60.0;
@@ -73,7 +77,8 @@ export default teammateScript({
     yield* holdRpLures(m, westThenBack(m));
     yield* m.send(...m.clicks.wield(CAPE));
     // an 8th the main didn't see coming (e.g. after a death out of view) still gets the step once it's out
-    const stepDue = () => m.time >= STEP_TO_EIGHTH_WAIT - TICK / 2 || earlyEighthDue(m) || lastHealerOut(m);
+    const stepDue = () =>
+      m.time >= STEP_TO_EIGHTH_WAIT - TICK / 2 || earlyEighthDue(m) || lastHealerOut(m) || rpNorthOfCannon(m);
     yield* m.waitUntil(stepDue, Infinity);
     yield* m.walkTo(EIGHTH_WAIT);
     const eighth = () => m.game.healer(m.game.healersTotal);
@@ -88,7 +93,7 @@ export default teammateScript({
     yield* m.walkTo(elsewhere ? RP_HOLD : STALL_TILE);
     yield* m.waitUntilTime(Math.max(spawn, USUAL_EIGHTH) + CAPE_AFTER_SPAWN);
     yield* capeWithGuaranteedInterface(m, CAPE);
-    yield* holdWaveEndCheck(m);
+    yield* holdWithMoreTime(m);
   },
 });
 
@@ -108,6 +113,12 @@ function earlyEighthDue(m: PlayerApi): boolean {
   const living = m.game.healers.filter(({ dying }) => !dying);
   const deaths = [...living.map((healer) => deathAfter(healer, 0, m.game.tick)), ...unseenDeaths(m)];
   return spawnTicks(m.game, deaths, HEALER_CAP)[0] === waveTick(EARLY_EIGHTH);
+}
+
+// whether it's time to bring an rp stopped north of the cannon down its east side
+function rpNorthOfCannon(m: PlayerApi): boolean {
+  const rp = rpFollower(m);
+  return rp !== undefined && rp.position.y >= NORTH_OF_CANNON_FROM && m.time >= BRING_RP_EAST - TICK / 2;
 }
 
 // whether the 66s targets the main

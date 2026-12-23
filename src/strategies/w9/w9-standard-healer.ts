@@ -10,9 +10,11 @@ import {
 } from "ba-sim";
 import {
   bringOutReserves,
+  callMoreTime,
   checksOff,
   deathAfter,
   distanceTo,
+  destroyOnTheWayBack,
   eachTick,
   feedCodeFoods,
   feedFromTile,
@@ -160,12 +162,12 @@ function* play(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   const firstCall = yield* stockFirstCall(h, 1);
   yield* feedFirstCall(h);
   const secondCall = yield* feedSecondCall(h, firstCall, tracker);
-  yield* toTheDispenserAround(h, RPS, Infinity);
+  yield* destroyOnTheWayBack(h, secondCall, toTheDispenserAround(h, RPS, Infinity));
   yield* takeOnCallChange(h, secondCall, RESTOCK_TAKES);
   const spam = lastSpam(h, tracker);
   // a healer that followed the player to the dispenser, or lies on the way back, gets fed on the way
   yield* rpOnTheWay(h, spam, { to: SPAM_AT, until: Infinity });
-  yield* spamToTheEnd(h, spam);
+  yield* eachTick(callMoreTime(h, spam), spamToTheEnd(h, spam));
   // runners on their way to the trap pass the spam tiles north of the cannon
   yield* waitOffRunnerPaths(h, () => h.game.runnersLeft === 0);
 }

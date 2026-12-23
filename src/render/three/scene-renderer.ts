@@ -146,6 +146,7 @@ export class SceneRenderer implements GameView {
         ? hopperEggLabels(game, player).map(({ tile, runs }) => ({
             runs,
             small: true,
+            counts: true,
             at: terrain.tileCenter(tile, HOPPER_LABEL_HEIGHT),
           }))
         : []),

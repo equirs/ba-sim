@@ -1,10 +1,13 @@
 import type { Camera, Vector3 } from "three";
 import type { TextRun } from "../text-run";
 
-/** Text at a point, in one color or in colored runs. */
-export type Label = { readonly at: Vector3; readonly small?: boolean; readonly opacity?: number } & (
-  { readonly text: string; readonly color: string } | { readonly runs: readonly TextRun[] }
-);
+/** Text at a point, in one color or in colored runs. `counts` sets the runs slightly apart, e.g. egg counts. */
+export type Label = {
+  readonly at: Vector3;
+  readonly small?: boolean;
+  readonly counts?: boolean;
+  readonly opacity?: number;
+} & ({ readonly text: string; readonly color: string } | { readonly runs: readonly TextRun[] });
 
 /** Draws text over the 3D view as HTML, e.g. runners' overhead text. */
 export class LabelLayer {
@@ -26,6 +29,7 @@ export class LabelLayer {
       div.style.top = `${((1 - projected.y) / 2) * size.height}px`;
       const runs = "runs" in label ? label.runs : [label];
       div.classList.toggle("view__label--small", label.small === true);
+      div.classList.toggle("view__label--counts", label.counts === true);
       div.style.opacity = label.opacity === undefined ? "" : `${label.opacity}`;
       div.replaceChildren(...runs.map(({ text, color }) => colored(text, color)));
     });

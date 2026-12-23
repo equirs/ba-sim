@@ -172,6 +172,10 @@ body {
   font-size: 11px;
 }
 
+.view__label--counts span + span {
+  margin-left: 2px;
+}
+
 .view__label {
   position: absolute;
   transform: translate(-50%, -50%);

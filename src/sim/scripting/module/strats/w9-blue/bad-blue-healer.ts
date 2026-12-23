@@ -6,6 +6,7 @@ import { deadlinePassed, deadlineTime, type Deadline } from "../healer/healers";
 import { lastFreshSpawnClick, leaveForFreshSpawn } from "../penance/spawn-timing";
 import { stepOffRunnerPaths } from "../moving/moving";
 import { rpOnTheWay, spamEnd, spamToTheEnd, type Spam } from "../healer/natural-ends";
+import { callMoreTime } from "../calls/more-time";
 import { eachTick } from "../each-tick";
 import { typedTime } from "../penance/wave-end";
 import { deathTick, regenOn, type PoisonTracker } from "../penance/poison";
@@ -72,7 +73,8 @@ function* feedAndSpam(h: HealerApi, tracker: PoisonTracker, foods: BadBlueFoods)
   // end the spam can make
   aimForSoonestEnd(h, spam);
   yield* eachTick(aim, rpOnTheWay(h, spam, { to: CREVICE, until: Infinity }));
-  const spamming = () => eachTick(aim, spamToTheEnd(h, spam));
+  const callTime = callMoreTime(h, spam);
+  const spamming = () => eachTick(callTime, eachTick(aim, spamToTheEnd(h, spam)));
   yield* spamHidingFromEighth(h, tracker, CREVICE, spamming);
 }
 

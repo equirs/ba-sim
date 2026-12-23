@@ -7,6 +7,8 @@ import { groundStacks, QUARTERS, type GroundStack } from "../motion/ground-stack
 import { ITEM_COLORS, PALETTE } from "../palette";
 
 const EGG_LABEL_SIZE = 0.5;
+// between the counts of a label, in tiles
+const COUNT_GAP = 0.07;
 
 /** Draws ground items as a colored square per kind with its count, then the tile labels. */
 export function paintGroundItems(
@@ -27,14 +29,15 @@ export function paintCountLabel(ctx: CanvasRenderingContext2D, camera: Camera, {
   ctx.font = `${Math.floor(camera.tileSize * EGG_LABEL_SIZE)}px system-ui, sans-serif`;
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
-  const width = runs.reduce((sum, { text }) => sum + ctx.measureText(text).width, 0);
+  const gap = camera.tileSize * COUNT_GAP;
+  const width = runs.reduce((sum, { text }) => sum + ctx.measureText(text).width, gap * (runs.length - 1));
   let x = corner.x + (camera.tileSize - width) / 2;
   ctx.fillStyle = PALETTE.eggLabelBack;
   ctx.fillRect(x - 1, corner.y, width + 2, camera.tileSize * EGG_LABEL_SIZE + 1);
   for (const { text, color } of runs) {
     ctx.fillStyle = color;
     ctx.fillText(text, x, corner.y);
-    x += ctx.measureText(text).width;
+    x += ctx.measureText(text).width + gap;
   }
 }
 

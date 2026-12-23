@@ -9,7 +9,7 @@ import { stepOffRunnerPaths } from "../moving/moving";
 import { restockStep } from "./restocking";
 import { EAST_TRAP, HEALER_DISPENSER } from "../../tiles";
 import { TICK } from "../../core/time";
-import { followsMe } from "../penance/healer-targets";
+import { followsMe, isNarnia } from "../penance/healer-targets";
 
 const POISON_INTERVAL = 5;
 const MOST_FOODS = 12;
@@ -119,18 +119,17 @@ function soonestEnd(p: PlayerApi, spam: Spam, healer: HealerView, from: number):
   return best;
 }
 
-// a runner this close can still relure an unlured healer, which searches for runners within 5 tiles
-const RELURE_RANGE = 7;
-
-/**
- * Returns whether the healer has no target and no runner is close enough to relure it, e.g. one wandering south of
- * the cannon or by the dispenser. Only these need the healer player to go out of its way (user).
- */
-export function isNarnia(p: PlayerApi, healer: HealerView): boolean {
-  const relurable = p.game.runners.some(
-    ({ position, dying }) => !dying && chebyshev(position, healer.position) <= RELURE_RANGE,
-  );
-  return !healer.dying && !healer.zombie && healer.target === null && !relurable;
+/** Returns how many foods, one a tick, the healers in view still take to all die by the tick. */
+export function foodsToEndBy(p: PlayerApi, spam: Spam, end: number): number {
+  const most = spam.mostFoods ?? MOST_FOODS;
+  const foodsFor = (healer: HealerView) => {
+    let foods = 0;
+    while (foods < most && deathAfter(p, spam, healer, { foods }) > end) {
+      foods++;
+    }
+    return foods;
+  };
+  return p.game.healers.reduce((sum, healer) => sum + (healer.dying || healer.zombie ? 0 : foodsFor(healer)), 0);
 }
 
 // where the player meets the healer: on the spam tile, unless it's held away or roams far from it. Teammates by the

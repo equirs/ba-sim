@@ -21,6 +21,7 @@ import {
   guaranteedInterface,
   heardChat,
   holdWaveEndCheck,
+  holdWithMoreTime,
   lastHealerOut,
   lastTypedTime,
   MAIN_RENDER_TILE,
@@ -85,7 +86,7 @@ export default teammateScript({
     }
     if (badBlue(m)) {
       yield* capeAfterTheEighth(m);
-      yield* holdWaveEndCheck(m);
+      yield* holdWithMoreTime(m);
       return;
     }
     const stand = yield* platformUnlessBothLead(m);

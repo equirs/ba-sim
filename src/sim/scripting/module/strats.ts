@@ -61,6 +61,7 @@ export * from "./strats/calls/heard-calls";
 export * from "./strats/calls/chat-calls";
 export * from "./strats/calls/rp-lures";
 export * from "./strats/calls/late-runner";
+export * from "./strats/calls/more-time";
 export * from "./strats/calls/rp-west";
 export * from "./strats/attacker/cleanup";
 export * from "./strats/healer/narnia";

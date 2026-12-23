@@ -69,6 +69,7 @@ export class GroundItemsView {
     const labels: Label[] = tileLabels.map(({ tile, runs }) => ({
       runs,
       small: true,
+      counts: true,
       at: terrain.tileCenter(tile, ITEM_HEIGHT + TILE_LABEL_LIFT),
     }));
     const kindsOnTile = new Map<string, number>();
