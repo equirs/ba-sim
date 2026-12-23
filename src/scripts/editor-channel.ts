@@ -42,14 +42,9 @@ export type EditorMessage =
   /** Asks the game window to outline the tiles, e.g. the ones under the editor's pointer and cursor. */
   | { readonly type: "point-at-tiles"; readonly tiles: readonly Tile[] };
 
-/** The channel between a tab's game window and the script editor it opened, which only same-origin pages can use. */
+/** The channel between the game window and the script editor, which only same-origin pages can use. */
 export class EditorChannel {
-  private readonly channel: BroadcastChannel;
-
-  /** Takes the game window's tab id. */
-  constructor(readonly tab: string) {
-    this.channel = new BroadcastChannel(`ba-sim.editor.${tab}`);
-  }
+  private readonly channel = new BroadcastChannel("ba-sim.editor");
 
   post(message: EditorMessage): void {
     this.channel.postMessage(message);

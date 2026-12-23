@@ -5,7 +5,6 @@ import { PickStore } from "../scripts/team-picks";
 import { browserStorage, required } from "../ui/dom";
 import { saveSettings, watchSettings } from "../ui/settings/saved-settings";
 import { createEditor, setUpMonaco } from "./monaco-setup";
-import { becomeOnlyEditor } from "./only-editor";
 import { ProblemsPane } from "./problems-pane";
 import { savedTeam } from "./saved-team";
 import { ScriptEditor } from "./script-editor";
@@ -21,17 +20,13 @@ const storage = browserStorage();
 const monaco = setUpMonaco();
 const scriptStore = new ScriptStore(storage);
 const picks = new PickStore(storage);
-const address = new URLSearchParams(location.search);
-// an editor opened by its address alone has no game window
-const channel = new EditorChannel(address.get("tab") ?? "none");
+const channel = new EditorChannel();
 const library = await ScriptLibrary.load(scriptStore);
 const root = required(document, ".editor");
 const editor = createEditor(required(root, "[data-editor=code]"));
 const models = new ScriptModels(monaco, library);
-const overlay = required(document, "[data-editor=overlay]");
-await becomeOnlyEditor(overlay, () => models.hasUnsaved());
 new ProblemsPane(required<HTMLDetailsElement>(root, "[data-editor=problems]"), monaco, editor);
-const slot = address.get("slot");
+const slot = new URLSearchParams(location.search).get("slot");
 const scriptEditor = new ScriptEditor(root, { monaco, editor, models }, library, {
   load: () => savedTeam(storage, slot),
   saveWave: (wave) => saveSettings(storage, { wave: String(wave) }),
@@ -85,4 +80,4 @@ window.addEventListener("beforeunload", (event) => {
     event.preventDefault();
   }
 });
-overlay.hidden = true;
+required(document, "[data-editor=overlay]").hidden = true;

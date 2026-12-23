@@ -34,7 +34,6 @@ import { PresetSelect } from "./ui/setup/preset-select";
 import { EditorLink } from "./ui/setup/editor-link";
 import { EditorChannel } from "./scripts/editor-channel";
 import { PresetMemory } from "./scripts/preset-memory";
-import { tabId } from "./scripts/tab-id";
 import { PickStore } from "./scripts/team-picks";
 import { TeamSelect } from "./ui/setup/team-select";
 import { loadBuiltInScripts } from "./scripts/built-in-scripts";
@@ -177,7 +176,7 @@ const resetEmotes = () => clientGui.resetEmotes(emotes.scrollTo());
 emotes.onChange(resetEmotes);
 resetEmotes();
 
-const editorLink = new EditorLink(new EditorChannel(tabId()), {
+const editorLink = new EditorLink(new EditorChannel(), {
   library,
   team,
   timeline,

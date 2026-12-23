@@ -5,7 +5,7 @@ import type { Tile } from "../../sim/tile";
 import type { Timeline } from "../../timeline";
 import type { TeamSelect } from "./team-select";
 
-// the editor window, which opening it again from the same tab reuses
+// one editor window, which opening it again reuses
 const EDITOR_WINDOW = "ba-sim-editor";
 // a popup has no tabs or toolbars, though browsers always show its address
 const EDITOR_FEATURES = "popup,width=960,height=800";
@@ -56,14 +56,14 @@ export class EditorLink {
     }
   }
 
-  /** Opens the editor at the slot, or shows the slot in the editor this tab has open. */
+  /** Opens the editor at the slot, or shows the slot in the editor that is open. */
   open(slot: number): void {
     const editor = window.open("", EDITOR_WINDOW, EDITOR_FEATURES);
     if (editor === null) {
       return;
     }
     if (editor.location.href === "about:blank") {
-      editor.location.href = new URL(`editor.html?slot=${slot}&tab=${this.channel.tab}`, location.href).href;
+      editor.location.href = new URL(`editor.html?slot=${slot}`, location.href).href;
     } else {
       this.channel.post({ type: "show-seat", slot });
       editor.focus();
