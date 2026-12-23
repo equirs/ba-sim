@@ -28,14 +28,15 @@ export interface HealerSight {
  * comes at each spawn check while fewer than the cap are alive as far as the player knows, or when the strat's plan has a
  * reserve due. Kills are the ones seen, at least as many as the spawns needed, and all of them once the end the healer
  * last called, or the plan's, has come (user). Sightings fill in spawns missed, as does a teammate's call of a check a
- * healer came out on (e.g. "60sp"), and the "All of the Penance Healers have been killed!" message settles both. A
+ * healer came out on (e.g. "60sp"). No more are expected than the plan's reserves, since a blue zombie's second death
+ * can stand in for the last healer's. The "All of the Penance Healers have been killed!" message settles both spawns and kills. A
  * teammate's "no 66" takes back a counted spawn only if the player hasn't seen that healer. The healer player can tell
  * which healers out of view still live from their poison, so they expect spawns only from that, not from the plan or a
  * teammate's "no 66", and don't take the end as every death.
  */
 export class HealerSpawns {
   readonly #counts: HealerCounts;
-  readonly #plan: HealerPlan | null;
+  #plan: HealerPlan | null;
   readonly #spawnedOn = new Map<number, number>();
   #lastCheck: number | null = null;
   #allKilled = false;
@@ -91,7 +92,7 @@ export class HealerSpawns {
   }
 
   get toSpawn(): number {
-    return this.#allKilled ? 0 : this.#counts.total - this.out;
+    return this.#allKilled ? 0 : Math.max(0, this.#planned - this.out);
   }
 
   /** Returns the tick the player takes the healer with the spawn order to have spawned on, or undefined. */
@@ -116,7 +117,17 @@ export class HealerSpawns {
     );
   }
 
+  // how many healers the plan has spawn in all, or the wave's total for a plan without reserves
+  get #planned(): number {
+    const { cap, total } = this.#counts;
+    const reserves = this.#plan?.reserves.length ?? 0;
+    return reserves === 0 ? total : Math.min(total, cap + reserves);
+  }
+
   #expectsSpawn(check: number, { dead, alive }: HealerSight): boolean {
+    if (this.out >= this.#planned) {
+      return false;
+    }
     // the healer player knows of deaths out of view from the poison, e.g. while at the dispenser
     if (this.#watcher) {
       return Math.min(alive, this.out - dead) < this.#counts.cap;
@@ -150,6 +161,8 @@ export class HealerSpawns {
     if (role === "healer" && TYPED_TIME.test(text)) {
       this.#calledEnd = Number(text);
     }
+    const swap = this.#plan?.swaps?.find(({ chat }) => chat.some((call) => call.toLowerCase() === text.toLowerCase()));
+    this.#plan = swap?.plan ?? this.#plan;
     if (from === viewer) {
       return;
     }

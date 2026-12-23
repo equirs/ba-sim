@@ -210,8 +210,8 @@ export interface GameView {
    */
   readonly combatNpcsLeft: number;
   /**
-   * How many healers are still to spawn, as the player knows it (see {@link GameView.healersOut}). It stays above 0 when
-   * a blue zombie's second death leaves the last healer never to spawn, until the healers' kill message.
+   * How many healers are still to spawn, as the player knows it (see {@link GameView.healersOut}). Reserves missing from
+   * the healer code's header don't count, e.g. a last healer that a blue zombie's second death stands in for.
    */
   readonly healersToSpawn: number;
   /**

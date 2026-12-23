@@ -13,10 +13,20 @@ export function pickCode(codes: readonly HealerCode[], values: Partial<ParamValu
 export interface HealerPlan {
   readonly reserves: readonly number[];
   readonly end: number | null;
+  /** The plans the team switches to on a chat call, e.g. "bad". */
+  readonly swaps?: readonly { readonly chat: readonly string[]; readonly plan: HealerPlan }[];
 }
 
 /** Returns the plan the code's header and end give, e.g. reserves at 36 and 42 from "W6 3x (36 42)". */
 export function healerPlanOf(code: HealerCode): HealerPlan {
+  const swaps = (code.swaps ?? []).flatMap((swap) =>
+    "chat" in swap ? [{ chat: swap.chat, plan: planOf({ text: swap.text, end: swap.end ?? code.end }) }] : [],
+  );
+  const plan = planOf(code);
+  return swaps.length === 0 ? plan : { ...plan, swaps };
+}
+
+function planOf(code: { readonly text: string; readonly end?: number | undefined }): HealerPlan {
   const header = code.text.split("\n")[0] ?? "";
   const times = /\(([\d. ]+)\)\s*$/.exec(header)?.[1] ?? "";
   return {

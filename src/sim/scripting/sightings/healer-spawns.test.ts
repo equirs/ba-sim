@@ -53,6 +53,17 @@ describe("healer spawns", () => {
     expect(spawns.toSpawn).toBe(1);
   });
 
+  it("expects no more healers than the plan's reserves, until a call swaps the plan", () => {
+    const counts = { ...COUNTS, total: 4 };
+    const swaps = [{ chat: ["bad"], plan: { reserves: [18, 30], end: 36 } }];
+    const spawns = new HealerSpawns(counts, { ...PLAN, swaps });
+    const game = played(spawns, 1);
+    expect(spawns.toSpawn).toBe(0);
+    game.messages.push({ tick: 31, text: "Bad", to: null, from: healer, channel: "friends" });
+    spawns.observe(at(game, 31), viewer, { sawSpawn: false, dead: 0, alive: 1 });
+    expect(spawns.toSpawn).toBe(1);
+  });
+
   it("takes the reserve back on a teammate's no-spawn call", () => {
     const spawns = new HealerSpawns(COUNTS, PLAN);
     const game = played(spawns, 1);
