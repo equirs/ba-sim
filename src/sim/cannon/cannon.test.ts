@@ -187,7 +187,7 @@ describe("a shot's effect on the scroller's stalls", () => {
 });
 
 describe("green poison", () => {
-  it("hits a healer for 1 every 30 ticks, 4 more times, and another green restarts it", () => {
+  it("hits a healer for 1 every 30 ticks, 4 more times", () => {
     const { game, healers, player } = atLauncher([tile(42, 31)]);
     const healer = healers[0]!;
     game.cannon.fire(game, { by: player, from: EAST_LAUNCHER, color: "green", at: "healer" });

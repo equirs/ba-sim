@@ -8,6 +8,8 @@ const FOOD_DAMAGE = 4;
 const POISON_INTERVAL = 5;
 const HITS_PER_POISON_LEVEL = 5;
 const REGEN_INTERVAL = 100;
+/** The damage of a green egg's hit and of each poison hit after it. */
+export const GREEN_DAMAGE = 1;
 
 export type HealerTarget =
   { readonly kind: "player"; readonly player: Player } | { readonly kind: "runner"; readonly runner: Runner };
@@ -50,6 +52,10 @@ export class Healer {
   nextPoisonOn: number;
   /** The poison hits at the current damage, which drops after the fifth. */
   poisonHits = 0;
+  /** The green egg hits left on the food poison's timer, which come every 5 ticks instead of 30. */
+  greenHits = 0;
+  /** Whether the poison timer runs without food poison, as it does once a green egg's poison moved to it. */
+  timerRuns = false;
 
   constructor(
     /** The spawn order, which also orders healers' actions within a tick. */
@@ -85,16 +91,26 @@ export class Healer {
 
   /**
    * Eats poisoned food, which resets the poison. A healer spawns with its 5-tick timer running, so a first food within
-   * 5 ticks of the spawn keeps the spawn's timing, and a later one starts the timer over.
+   * 5 ticks of the spawn keeps the spawn's timing, and a later one starts the timer over. A timer that ran a green
+   * egg's hits keeps its timing too, and the food replaces those hits.
    */
   eatFood(tick: number): void {
-    if (!this.poisoned && tick >= this.nextPoisonOn) {
+    if (!this.poisoned && !this.timerRuns && tick >= this.nextPoisonOn) {
       this.nextPoisonOn = tick + POISON_INTERVAL;
     }
+    this.timerRuns = false;
+    this.greenHits = 0;
     this.foodsEaten++;
     this.poisonDamage = FOOD_DAMAGE;
     this.poisonHits = 0;
     this.takeHit(FOOD_DAMAGE, tick, DEALT_POISON);
+  }
+
+  /** Takes over a green egg's hits, with the first on the tick given and the rest every 5 ticks. */
+  startGreenHits(hits: number, firstOn: number): void {
+    this.greenHits = hits;
+    this.nextPoisonOn = firstOn;
+    this.timerRuns = true;
   }
 
   /** Applies a due poison hit, which weakens after every fifth hit, and the natural regeneration. */
@@ -147,15 +163,15 @@ export class Healer {
       if (state.hitpoints === 0 && !zombie) {
         return tick;
       }
-      if (state.poisonDamage === 0) {
+      if (state.poisonDamage === 0 && state.greenHits === 0) {
         return null;
       }
     }
   }
 
   private poisonState(): PoisonState {
-    const { hitpoints, poisonDamage, poisonHits, nextPoisonOn } = this;
-    return { hitpoints, poisonDamage, poisonHits, nextPoisonOn };
+    const { hitpoints, poisonDamage, poisonHits, nextPoisonOn, greenHits, timerRuns } = this;
+    return { hitpoints, poisonDamage, poisonHits, nextPoisonOn, greenHits, timerRuns };
   }
 
   /** Takes a hit, up to the hitpoints left. An egg's splash can hit for 0, and so does a hit after the killing one. */
@@ -171,6 +187,8 @@ interface PoisonState {
   poisonDamage: number;
   poisonHits: number;
   nextPoisonOn: number;
+  greenHits: number;
+  readonly timerRuns: boolean;
 }
 
 interface Regen {
@@ -186,11 +204,23 @@ function stepPoison(state: PoisonState, tick: number, { regenFrom, maxHitpoints,
   if (tick > regenFrom && (tick - regenFrom) % REGEN_INTERVAL === 0 && regenerates) {
     state.hitpoints++;
   }
-  if (state.poisonDamage === 0 || tick < state.nextPoisonOn) {
+  if ((state.poisonDamage === 0 && !state.timerRuns) || tick < state.nextPoisonOn) {
     return 0;
   }
-  const damage = state.poisonDamage;
   state.nextPoisonOn = tick + POISON_INTERVAL;
+  return state.poisonDamage > 0 ? foodPoisonHit(state) : greenHit(state);
+}
+
+function greenHit(state: PoisonState): number {
+  if (state.greenHits === 0) {
+    return 0;
+  }
+  state.greenHits--;
+  return GREEN_DAMAGE;
+}
+
+function foodPoisonHit(state: PoisonState): number {
+  const damage = state.poisonDamage;
   state.poisonHits++;
   if (state.poisonHits === HITS_PER_POISON_LEVEL) {
     state.poisonHits = 0;

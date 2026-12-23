@@ -49,6 +49,7 @@ export class Healers extends PenanceGroup<Healer, HealerCounts> {
   /** Feeds the healer the called food, and logs it under the current call. */
   feed(game: Game, healer: Healer): void {
     healer.eatFood(game.ticks);
+    game.cannon.greenPoison.delayForFood(healer);
     this.foods.push({ healer: healer.id, tick: game.ticks, call: game.callStarts.length - 1 });
   }
 

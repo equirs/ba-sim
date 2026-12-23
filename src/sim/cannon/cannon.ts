@@ -1,8 +1,10 @@
 import type { Game } from "../game";
-import { DEALT_POISON, damageBy, POISON } from "../penance/hits";
+import { DEALT_POISON, damageBy } from "../penance/hits";
+import { GREEN_DAMAGE } from "../penance/healers/healer";
 import type { Player } from "../player/player";
 import { chebyshev, type Tile } from "../tile";
 import { pickEggTarget, splashOrder, type EggAim, type EggTarget } from "./egg-targets";
+import { GreenPoison } from "./green-poison";
 
 export const EGG_COLORS = ["red", "green", "blue"] as const;
 export type EggColor = (typeof EGG_COLORS)[number];
@@ -11,12 +13,10 @@ export type EggColor = (typeof EGG_COLORS)[number];
 export const MAX_LOADED_EGGS = 5;
 /** Ticks from a shot until its egg leaves the shooter's own count. Everyone else sees it leave at once. */
 const SHOOTER_COUNT_LAG = 4;
-const DAMAGE: Record<EggColor, number> = { red: 3, green: 1, blue: 0 };
+const DAMAGE: Record<EggColor, number> = { red: 3, green: GREEN_DAMAGE, blue: 0 };
 const SPLASH_DAMAGE = 1;
 const SPLASH_RADIUS = 3;
 const SPLASH_ODDS = 2;
-const GREEN_POISON_HITS = 4;
-const GREEN_POISON_INTERVAL = { runner: 5, healer: 30 } as const;
 
 const FLIGHT_CYCLES = 100;
 const FLIGHT_CYCLES_PER_TILE = 5;
@@ -44,12 +44,6 @@ export interface EggFlight {
 
 const hitTick = ({ color, landsOn }: EggFlight) => (color === "red" ? landsOn + 1 : landsOn);
 
-interface GreenPoison {
-  readonly interval: number;
-  nextOn: number;
-  hitsLeft: number;
-}
-
 /** The launchers' shared eggs, the eggs in flight, and the poison from green eggs. */
 export class Cannon {
   flights: EggFlight[] = [];
@@ -61,7 +55,7 @@ export class Cannon {
   /** Shots during the scroller's stall, which leave the count when it ends. */
   private readonly heldShots: Record<EggColor, number> = { red: 0, green: 0, blue: 0 };
   private shooterLags: { readonly by: Player; readonly color: EggColor; readonly until: number }[] = [];
-  private readonly poison = new Map<EggTarget, GreenPoison>();
+  readonly greenPoison = new GreenPoison();
 
   count(color: EggColor): number {
     return this.loaded[color];
@@ -149,7 +143,7 @@ export class Cannon {
    * NPC goes down on the tick it is hit.
    */
   land(game: Game): void {
-    this.hitPoisoned(game.ticks);
+    this.greenPoison.hit(game.ticks, game.runners.list);
     for (const flight of this.takeDue(game.ticks, ["red", "green"])) {
       if (flight.target.stun.holds(game.ticks)) {
         continue;
@@ -178,30 +172,9 @@ export class Cannon {
     return due;
   }
 
-  /** Returns whether a green egg's poison still has hits left on the target. */
-  poisons(target: EggTarget): boolean {
-    return this.poison.has(target);
-  }
-
   private landGreen(game: Game, target: EggTarget): void {
     target.takeHit(DAMAGE.green, game.ticks, DEALT_POISON);
-    // only runners and healers have known rates, so fighters and rangers use the healers'
-    const isRunner = game.runners.list.some((runner) => runner === target);
-    const interval = GREEN_POISON_INTERVAL[isRunner ? "runner" : "healer"];
-    this.poison.set(target, { interval, nextOn: game.ticks + interval, hitsLeft: GREEN_POISON_HITS });
-  }
-
-  private hitPoisoned(tick: number): void {
-    for (const [target, poison] of this.poison) {
-      if (poison.nextOn === tick) {
-        target.takeHit(DAMAGE.green, tick, POISON);
-        poison.nextOn += poison.interval;
-        poison.hitsLeft--;
-        if (poison.hitsLeft === 0) {
-          this.poison.delete(target);
-        }
-      }
-    }
+    this.greenPoison.start(target, game.ticks, game.runners.list);
   }
 
   private landRed(game: Game, { target, by }: EggFlight): void {

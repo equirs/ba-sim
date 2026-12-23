@@ -306,7 +306,7 @@ export class ScriptedGame {
     const scriptFinished = this.seated("defender")?.script?.isFinished ?? false;
     const noTrap = scriptFinished && traps.east.charges === 0 && defender.activity === null;
     // a green's poison can still kill a runner, e.g. one a healer healed
-    const poisoned = runners.list.some((runner) => !runner.dying && cannon.poisons(runner));
+    const poisoned = runners.list.some((runner) => !runner.dying && cannon.greenPoison.has(runner));
     return noTrap && runners.left > 0 && cannon.flights.length === 0 && !poisoned;
   }
 
