@@ -18,10 +18,8 @@ export class Hud {
   private readonly interfaces: HTMLElement;
   private readonly nextCheck: HTMLElement;
   private readonly trap: HTMLElement;
-  private readonly runners: HTMLElement;
-  private readonly healers: HTMLElement;
-  private readonly fighters: HTMLElement;
-  private readonly rangers: HTMLElement;
+  private readonly westSide: HTMLElement;
+  private readonly eastSide: HTMLElement;
   private readonly seatRows: readonly HTMLElement[];
   private readonly position: HTMLElement;
   private readonly hovered: HTMLElement;
@@ -35,10 +33,8 @@ export class Hud {
     this.interfaces = required(root, "[data-hud=interfaces]");
     this.nextCheck = required(root, "[data-hud=next-check]");
     this.trap = required(root, "[data-hud=trap]");
-    this.runners = required(root, "[data-hud=runners]");
-    this.healers = required(root, "[data-hud=healers]");
-    this.fighters = required(root, "[data-hud=fighters]");
-    this.rangers = required(root, "[data-hud=rangers]");
+    this.westSide = required(root, "[data-hud=west-side]");
+    this.eastSide = required(root, "[data-hud=east-side]");
     this.seatRows = [...root.querySelectorAll<HTMLElement>("[data-hud-seats]")];
     this.position = required(root, "[data-hud=position]");
     this.hovered = required(root, "[data-hud=hovered]");
@@ -52,10 +48,8 @@ export class Hud {
     this.nextCheck.textContent = nextCheckText(game);
     const repairing = player.activity?.kind === "repair";
     this.trap.textContent = repairing ? "repairing" : `${game.traps.east.charges} / 2`;
-    this.runners.textContent = runnerSummary(game);
-    this.healers.textContent = killSummary(game.healers);
-    this.fighters.textContent = killSummary(game.combat.fighter);
-    this.rangers.textContent = killSummary(game.combat.ranger);
+    drawCounts(this.westSide, westSideCounts(game));
+    drawCounts(this.eastSide, eastSideCounts(game));
     const { seat } = this.timeline;
     this.seatRows.forEach((row) => (row.hidden = !row.dataset.hudSeats!.split(", ").includes(seat)));
     this.position.textContent = `(${player.position.x}, ${player.position.y})`;
@@ -121,17 +115,29 @@ export function nextCheckText(game: Game): string {
   return game.waveEndTick === null ? `${waveSeconds(game.schedule.nextSpawnCheck).toFixed(1)}s` : NONE;
 }
 
-function runnerSummary({ runners }: Game): string {
-  const { escaped, allDeadTick } = runners;
-  return escaped > 0 && allDeadTick === null ? `${killSummary(runners)} · ${escaped} escaped` : killSummary(runners);
+/** Returns the fighter and ranger kills, or when the last of each died (e.g. "54.0 F" and "3 / 7 R"). */
+export function westSideCounts({ combat }: Game): string[] {
+  return [`${killText(combat.fighter)} F`, `${killText(combat.ranger)} R`];
 }
 
-/** Returns how many of the group are dead, or when the last one died. */
-export function killSummary({ killed, allDeadTick, counts }: PenanceGroup<unknown, PenanceCounts>): string {
+/** Returns the runner and healer kills like {@link westSideCounts}. */
+export function eastSideCounts({ runners, healers }: Game): string[] {
+  return [`${killText(runners)} R`, `${killText(healers)} H`];
+}
+
+function drawCounts(row: HTMLElement, counts: readonly string[]): void {
+  row.replaceChildren(
+    ...counts.map((count) => {
+      const span = document.createElement("span");
+      span.textContent = count;
+      return span;
+    }),
+  );
+}
+
+function killText({ killed, allDeadTick, counts }: PenanceGroup<unknown, PenanceCounts>): string {
   if (counts.total === 0) {
     return NOT_SPAWNING;
   }
-  return allDeadTick === null
-    ? `${killed} / ${counts.total} killed`
-    : `all dead at ${waveSeconds(allDeadTick).toFixed(1)}s`;
+  return allDeadTick === null ? `${killed} / ${counts.total}` : waveSeconds(allDeadTick).toFixed(1);
 }

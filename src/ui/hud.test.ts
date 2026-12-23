@@ -4,7 +4,7 @@ import { testGame } from "../sim/test-game";
 import { pushStall } from "../sim/test-stalls";
 import { tile } from "../sim/tile";
 import { ScrollerInterfaces } from "../sim/wave/scroller-interfaces";
-import { interfaceDots, killSummary, nextCheckText, stallEndText, stallText } from "./hud";
+import { eastSideCounts, interfaceDots, nextCheckText, stallEndText, stallText, westSideCounts } from "./hud";
 
 describe("side panel info", () => {
   it("shows the scroller's stall until it ends", () => {
@@ -52,18 +52,23 @@ describe("side panel info", () => {
     expect(interfaceDots(interfaces)).toEqual(["open", "empty"]);
   });
 
-  it("counts healers, then shows when the last died", () => {
+  it("counts kills by side, then shows when the last of each kind died", () => {
     const { game } = testGame();
-    const { total } = game.healers.counts;
-    expect(killSummary(game.healers)).toBe(`0 / ${total} killed`);
-    game.healers.killed = 1;
-    expect(killSummary(game.healers)).toBe(`1 / ${total} killed`);
-    game.healers.allDeadTick = 50;
-    expect(killSummary(game.healers)).toBe("all dead at 30.0s");
+    const { runners, healers } = game;
+    const { fighter, ranger } = game.combat;
+    [fighter, ranger, runners, healers].forEach((group) => (group.allDeadTick = null));
+    [fighter, ranger, runners, healers].forEach((group) => Object.assign(group, { counts: { total: 7, cap: 5 } }));
+    expect(westSideCounts(game)).toEqual(["0 / 7 F", "0 / 7 R"]);
+    expect(eastSideCounts(game)).toEqual(["0 / 7 R", "0 / 7 H"]);
+    ranger.killed = 2;
+    fighter.allDeadTick = 90;
+    healers.allDeadTick = 95;
+    expect(westSideCounts(game)).toEqual(["54.0 F", "2 / 7 R"]);
+    expect(eastSideCounts(game)).toEqual(["0 / 7 R", "57.0 H"]);
   });
 
   it("shows healers as off when they don't spawn", () => {
     const { game } = testGame({ spawnHealers: false });
-    expect(killSummary(game.healers)).toBe("off");
+    expect(eastSideCounts(game)[1]).toBe("off H");
   });
 });

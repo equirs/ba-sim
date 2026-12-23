@@ -410,6 +410,11 @@ summary {
   display: none;
 }
 
+.kill-counts {
+  display: inline-flex;
+  gap: 14px;
+}
+
 .interfaces {
   display: inline-flex;
   flex-wrap: wrap;
