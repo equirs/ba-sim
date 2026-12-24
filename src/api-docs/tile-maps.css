@@ -1,0 +1,41 @@
+.tile-map svg {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+}
+
+.tile-map svg.close-up {
+  max-width: 480px;
+}
+
+.tile-map rect {
+  fill: #ffd43b;
+  fill-opacity: 0.35;
+  stroke: #ffd43b;
+  stroke-width: 1.5;
+}
+
+.tile-map path {
+  fill: none;
+  stroke: #ffd43b;
+  stroke-opacity: 0.7;
+}
+
+.tile-map text {
+  dominant-baseline: central;
+  fill: var(--color-link);
+  font: 12.5px monospace;
+}
+
+.tile-map a:hover text {
+  text-decoration: underline;
+}
+
+.tile-map a:hover rect {
+  fill-opacity: 0.8;
+}
+
+.tile-map a:hover path {
+  stroke-width: 2;
+  stroke-opacity: 1;
+}

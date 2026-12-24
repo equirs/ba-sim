@@ -12,6 +12,7 @@ import {
   SHIR_MAINSTACK,
   SOUTH_WEST_OF_TRAP,
   WEST_OF_RUNNER_SPAWN,
+  WEST_OF_TRAP,
 } from "ba-sim/tiles";
 
 // by perm: s s e e and e e e e
@@ -45,7 +46,6 @@ const STEP_OFF_AFTER_SPAWN = 12.0;
 const FIXED_MAINSTACK_FOOD = 2;
 // 3 north of the cannon
 const REVERSE_TRAIL = tile(40, 38);
-const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 const FIXED_TO_TRAP = 23.4;
 
 // Plays solo for an idle collector, which gets the runners of any perm on time. It drops no trap food on the way down,

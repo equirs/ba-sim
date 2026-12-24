@@ -12,6 +12,7 @@ import {
   WEST_LAUNCHER,
   WEST_OF_TRAP,
 } from "ba-sim/tiles";
+import { CANNON_LURE, EAST_LOGS, RENDER_EDGE } from "ba-sim/tiles/w10";
 
 const LOOP_ENTRY = tile(39, 41);
 // 2 north of the loop's entry, under the healer player's 12s feeds
@@ -28,18 +29,13 @@ const BY_THE_VENT = tile(43, 38);
 const UNDER_THE_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y - 3);
 const TRAP_DROP = 37.8;
 const TRAP_FOOD = 5;
-// the farthest west that renders the stack on the trap food: out of the healer spawn's sight, and in it one south
-const RENDER_EDGE = tile(31, 31);
-const RENDER_LURE = tile(31, 32);
+// a step north of the render edge, in the healer spawn's sight
+const RENDER_LURE = tile(RENDER_EDGE.x, RENDER_EDGE.y + 1);
 // the 48s follows the defender to the cannon from then
 const EARLIEST_LEAVE = 49.2;
 const FIRST_RESERVE = 5;
 const MAIN_CALLED_BY = 43.8;
-// in the healer spawn's sight beside the cannon, left by the main
-const BY_THE_CANNON = tile(24, 32);
 const LAST_LATE_LURE = 66.0;
-// the logs nearer the trap on wave 10
-const TEN_LOGS = tile(30, 46);
 const SHOTS = [55.8, 58.8, 61.8];
 
 /**
@@ -82,7 +78,7 @@ export default defenderScript({
     yield* d.send(d.clicks.openLauncher(WEST_LAUNCHER));
     yield* late ? shootDuringStall(d, WEST_LAUNCHER) : shootOnTimes(d, WEST_LAUNCHER, SHOTS);
     // a runner that left the stack still has to die
-    yield* killLeftoverRunners(d, { logs: TEN_LOGS, trapFood: WEST_OF_TRAP });
+    yield* killLeftoverRunners(d, { logs: EAST_LOGS, trapFood: WEST_OF_TRAP });
     yield* shootLeftovers(d, WEST_SIDE_CANNON);
   },
 });
@@ -123,7 +119,7 @@ function* lureFortyEightAndFiftyFour(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(RENDER_LURE);
   yield* lureHealerSpawn(d, 48.0);
   yield* d.waitUntilTime(EARLIEST_LEAVE);
-  yield* d.walkTo(BY_THE_CANNON);
+  yield* d.walkTo(CANNON_LURE);
   yield* lureHealerSpawn(d, 54.0);
   // with no 54s either, the 48s would spray the defender waiting here, so it goes to the launcher and the collector
   // lures the 60s

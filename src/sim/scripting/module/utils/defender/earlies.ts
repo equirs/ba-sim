@@ -1,12 +1,11 @@
 import type { DefenderApi, ScriptSteps, Tile } from "../../core/api";
 import { tile } from "../../core/tile";
-import { EAST_TRAP, HAMMER_SPAWN, NORTH_WEST_OF_TRAP, WEST_LAUNCHER } from "../../tiles";
+import { HAMMER_SPAWN, NORTH_WEST_OF_TRAP, WEST_LAUNCHER, WEST_OF_TRAP } from "../../tiles";
 
 // along the west of the east platform, out of the 6s healer's sight
 const HIDE_FROM_THE_6S = tile(37, 29);
 const LEAVE_HIDING = tile(37, 33);
 const NORTH_OF_HAMMER = tile(HAMMER_SPAWN.x, HAMMER_SPAWN.y + 2);
-const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 
 /**
  * Plays the Earlies defender's red call up to the shots. Hides from the 6s and drops good trap food 3 - 1 - 1 from

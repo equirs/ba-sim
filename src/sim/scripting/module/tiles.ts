@@ -1,5 +1,6 @@
 /**
- * Named tiles: landmarks of the arena, then tiles the built-in strats use.
+ * Named tiles of the waves 1-9 arena: landmarks, then tiles the built-in strats use. Wave 10 has the same traps,
+ * dispensers and west cannon, and its own spawns and logs are in `ba-sim/tiles/w10`.
  *
  * @module ba-sim/tiles
  * @category Core
@@ -43,11 +44,7 @@ export const EAST_HOPPER = tile(41, 34);
  * @category Penance spawns
  */
 export const HEALER_SPAWN = tile(42, 45);
-/**
- * Where the west and east logs spawn on waves 1-9.
- *
- * @category Arena
- */
+/** @category Arena */
 export const COLLECTOR_CONVERTER = tile(36, 14);
 /**
  * The tile a healer stands on to use the healer item machine.
@@ -63,7 +60,11 @@ export const HEALER_DISPENSER = tile(35, 15);
 export const FIGHTER_SPAWN = tile(24, 47);
 /** @category Penance spawns */
 export const RANGER_SPAWN = tile(18, 45);
-/** @category Arena */
+/**
+ * Where the west and east logs spawn on waves 1-9.
+ *
+ * @category Arena
+ */
 export const WEST_LOGS = tile(28, 47);
 /** @category Arena */
 export const EAST_LOGS = tile(29, 46);
@@ -89,7 +90,7 @@ export const DISTRACTION_FOOD = tile(42, 38);
  */
 export const NORTH_WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y + 1);
 /**
- * The wave 10 trap food tile for leftover runners, west of the east trap.
+ * The food tile west of the east trap, e.g. for leftover runners.
  *
  * @category Around the east trap
  */
@@ -210,7 +211,7 @@ export const EAST_CANNON_APPROACH = tile(37, 29);
  */
 export const AT_CONVERTER = tile(COLLECTOR_CONVERTER.x, COLLECTOR_CONVERTER.y + 1);
 /**
- * By the west cannon, where wave 10 strats lure a healer.
+ * South of the west launcher, where players shoot from.
  *
  * @category Attackers and collector
  */

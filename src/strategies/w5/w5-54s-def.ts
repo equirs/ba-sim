@@ -24,11 +24,11 @@ import {
   EAST_LAUNCHER,
   EAST_LOGS,
   EAST_OF_TRAP,
-  EAST_TRAP,
-  WEST_OF_HAMMER,
   HENKE_MAINSTACK,
   NORTH_OF_TRAP,
   SHIR_MAINSTACK,
+  WEST_OF_HAMMER,
+  WEST_OF_TRAP,
 } from "ba-sim/tiles";
 
 const FOODS: readonly ItemKind[] = ["crackers", "tofu", "worms"];
@@ -45,7 +45,6 @@ const LOGS_TICKS = 30;
 const BY_EGG_LAUNCHER = tile(40, 33);
 // a food dropped here as the stack would eat pulls it off the trap food, and the food west of the trap brings it back
 const NORTH_OF_STACK = tile(NORTH_OF_TRAP.x, NORTH_OF_TRAP.y + 3);
-const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 const FIRST_SPAWN_CHECK = 30.0;
 // a runner that eats during a later repair spends its charge before the repair fills the trap
 const WEST_REPAIR = 31.2;

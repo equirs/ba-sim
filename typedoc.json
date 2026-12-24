@@ -3,6 +3,7 @@
   "entryPoints": [
     "src/sim/scripting/module/index.ts",
     "src/sim/scripting/module/tiles.ts",
+    "src/sim/scripting/module/tiles/w10.ts",
     "src/sim/scripting/module/utils/basics.ts",
     "src/sim/scripting/module/utils/movement.ts",
     "src/sim/scripting/module/utils/penance.ts",
@@ -13,6 +14,8 @@
     "src/sim/scripting/module/utils/cannon.ts",
     "src/sim/scripting/module/utils/wave-end.ts"
   ],
+  "plugin": ["./src/api-docs/typedoc-plugin.js"],
+  "customCss": "src/api-docs/tile-maps.css",
   "out": "public/api",
   "name": "ba-sim",
   "readme": "none",
@@ -41,6 +44,7 @@
     "By the runner spawn",
     "Healer player",
     "Attackers and collector",
+    "Lures and rendering",
     "Game and player",
     "Wave and calls",
     "Finding penance",
@@ -83,7 +87,7 @@
     "Rp calls",
     "Late runners",
     "Stocking",
-    "Restocking",
+    "Restock routing",
     "Feeding",
     "Fresh spawns",
     "Healer codes",

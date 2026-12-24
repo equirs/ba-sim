@@ -6,6 +6,7 @@ import { compileScript } from "./compile";
 export const SCRIPT_MODULES: Readonly<Record<string, string>> = {
   "ba-sim": "./index",
   "ba-sim/tiles": "./tiles",
+  "ba-sim/tiles/w10": "./tiles/w10",
   "ba-sim/utils/basics": "./utils/basics",
   "ba-sim/utils/movement": "./utils/movement",
   "ba-sim/utils/penance": "./utils/penance",

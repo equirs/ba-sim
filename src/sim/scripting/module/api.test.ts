@@ -96,7 +96,13 @@ function exampleScript(file: string, code: string): string {
   const shared = new Set(packages.flatMap(({ exports }) => exports));
   const path = file.replace(/\.ts$/, "");
   const own = { name: `ba-sim/${path}`, exports: exportsOf(`./${path}`).filter((name) => !shared.has(name)) };
-  const imports = [...packages, own].map(({ name, exports }) => `import { ${exports.join(", ")} } from "${name}";`);
+  // ba-sim/tiles/w10 has its own tiles by some of the names in ba-sim/tiles, which examples use
+  const taken = new Set<string>();
+  const imports = [...packages, own].map(({ name, exports }) => {
+    const names = exports.filter((exported) => !taken.has(exported));
+    names.forEach((exported) => taken.add(exported));
+    return `import { ${names.join(", ")} } from "${name}";`;
+  });
   const api = (["a", "c", "h"] as const).find((name) => new RegExp(`\\b${name}\\b[.,)]`).test(code)) ?? "d";
   const role = EXAMPLE_ROLES[api];
   return `${imports.join("\n")}

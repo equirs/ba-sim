@@ -10,10 +10,9 @@ import {
 } from "ba-sim/utils/cannon";
 import { reserveFollows } from "ba-sim/presets";
 import { WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
+import { WEST_EGG_WAIT } from "ba-sim/tiles/w10";
 
 const WEST_RUN = tile(15, 33);
-// with the attackers, out of the healers' sight
-const EGG_WAIT = tile(15, 44);
 // the last pickup lands before the first call changes at 30.6, when uncalled eggs explode
 const LAST_PICKUP_LANDING = 50;
 const FIRST_CALL_CHANGE = 30.6;
@@ -99,7 +98,7 @@ export default collectorScript({
   *run(c) {
     c.keepCalling();
     yield* c.walkTo(WEST_RUN);
-    yield* c.send(c.clicks.walk(EGG_WAIT));
+    yield* c.send(c.clicks.walk(WEST_EGG_WAIT));
     yield* gatherEggs(c);
     if (c.me.bagEggs > 0) {
       yield* c.send(c.clicks.emptyBag());

@@ -11,6 +11,7 @@ import { chebyshev, sameTile, TICK, stopWhen } from "ba-sim/utils/basics";
 import { heardChat, lastTypedTime } from "ba-sim/utils/calls";
 import { TEN_RUN_UP } from "ba-sim/utils/movement";
 import { capeToEnd, guaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
+import { CANNON_LURE } from "ba-sim/tiles/w10";
 
 // the 6s fighter, which the main clicks to tag at 9.0 so it doesn't wander off to a teammate
 const SIX_FIGHTER = { kind: "fighter", spawn: 6.0, at: 9.0 } as const;
@@ -37,8 +38,6 @@ const FORTY_TWO_OUT = 42.0;
 // friends chat calls for a reserve that missed its spawn, so the team plays for 69.0
 const NO_THIRTY_SIX = "no 36";
 const NO_FORTY_TWO = "no 42";
-// in the spawn's sight beside the cannon, where the 42s follows the main too
-const LURE_TILE = tile(24, 32);
 // on the cannon's ramp, where the 36s pockets on (23,31), then one south so the 42s settles on (24,32)
 const RAMP = tile(21, 31);
 const POCKET = tile(23, 31);
@@ -73,7 +72,7 @@ export default attackerScript({
       yield* m.walkTo(FIGHT.darkBowTile);
       yield* darkBowLast(m, "fighter", FIGHT.lastSpawn, { bow: "msb" });
     }
-    yield* m.send(...m.clicks.wield(CAPE), m.clicks.walk(LURE_TILE));
+    yield* m.send(...m.clicks.wield(CAPE), m.clicks.walk(CANNON_LURE));
     // leftovers in reach of the lure tile take a dark bow shot while the main waits
     yield* darkBowWhileWaiting(m, () => m.time >= 36.6);
     if (m.game.healersOut < THIRTY_SIX) {

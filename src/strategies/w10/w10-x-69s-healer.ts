@@ -20,6 +20,7 @@ import { stepAsideFromRunners, type RunnerGuard } from "ba-sim/utils/movement";
 import { poisonTracker, type PoisonTracker } from "ba-sim/utils/penance";
 import { SIXTY_NINE_SPAM, spamTenReserves } from "ba-sim/presets";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
+import { BESIDE_HEALER_SPAWN } from "ba-sim/tiles/w10";
 
 const SIX = 1;
 const TWELVE = 2;
@@ -37,7 +38,6 @@ const SIX_FIRST_BY = 12.0;
 const TWELVE_EARLY_FOODS = 3;
 // the player blocks the 18s at the cave every time, even with only 2 or 3 foods on the 12s
 const LEAVE_FOR_EIGHTEEN = 16.2;
-const AT_THE_CAVE = tile(37, 46);
 const EIGHTEEN_FOODS = 6;
 // before the 24s spawns at 24.0
 const BEFORE_TWENTY_FOUR = 23.4;
@@ -111,10 +111,10 @@ function* feedFirstCall(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* h.send(h.clicks.walk(NEAR_SPAWN));
   yield* feedUpTo(h, SIX, 1, { deadline: SIX_FIRST_BY });
   yield* feedSparingRunnerTwo(h, TWELVE, TWELVE_EARLY_FOODS, LEAVE_FOR_EIGHTEEN);
-  yield* headForSpawn(h, EIGHTEEN, AT_THE_CAVE);
+  yield* headForSpawn(h, EIGHTEEN, BESIDE_HEALER_SPAWN);
   yield* feedSparingRunnerTwo(h, EIGHTEEN, EIGHTEEN_FOODS, BEFORE_TWENTY_FOUR);
   yield* feedNear(h, SIX, foodsOwed(h, SIX, 2), { deadline: BEFORE_TWENTY_FOUR, reach: SIX_RP_REACH, direct: true });
-  yield* headForSpawn(h, TWENTY_FOUR, AT_THE_CAVE);
+  yield* headForSpawn(h, TWENTY_FOUR, BESIDE_HEALER_SPAWN);
   yield* feedOnceOut(h, TWENTY_FOUR, 1, { deadline: TWENTY_FOUR_FIRST_BY, direct: true });
   yield* feedNear(h, SIX, foodsOwed(h, SIX, SIX_FOODS), { deadline: SIX_LAST_BY, reach: CATCH_UP_REACH, direct: true });
   yield* feedUpTo(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), { deadline: FIRST_CALL_ENDS - TICK });

@@ -125,7 +125,7 @@ export function* feedCodeFoods(
  * Walks to the dispenser by the time, around the cannon's east side once a watched healer with no target sees the way.
  * One that relures onto the player would follow it there and miss the reds.
  *
- * @category Restocking
+ * @category Restock routing
  */
 export function* toTheDispenserAround(h: HealerApi, watched: readonly number[], by: number): ScriptSteps {
   let around = false;

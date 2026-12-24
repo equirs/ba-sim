@@ -15,9 +15,9 @@ import {
   SOUTH_WEST_OF_TRAP,
   WEST_LAUNCHER,
   WEST_OF_RUNNER_SPAWN,
+  WEST_OF_TRAP,
 } from "ba-sim/tiles";
 
-const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 const SOUTH_OF_CANNON_PLATFORM = tile(36, 29);
 const NORTH_EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 1);
 const WEST_CANNON_TILE = tile(WEST_LAUNCHER.x, WEST_LAUNCHER.y - 1);

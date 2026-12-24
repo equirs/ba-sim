@@ -11,12 +11,11 @@ import {
 } from "ba-sim/utils/cannon";
 import { runUpWest, type RunUp } from "ba-sim/utils/movement";
 import { WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
+import { WEST_EGG_WAIT } from "ba-sim/tiles/w10";
 
 // the collector's run-up, out of the healer spawn's sight
 const RUN_UP: RunUp = { start: tile(15, 33), turnX: 18 };
 
-// beside the ranger cave, out of the healer spawn's sight
-const EGG_WAIT = tile(15, 44);
 const REDS_WANTED = 6;
 const OTHERS_WANTED = 8;
 const LEAVE_THE_EGGS = 26.4;
@@ -45,7 +44,7 @@ export default collectorScript({
   formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
-    yield* runUpWest(c, EGG_WAIT, RUN_UP);
+    yield* runUpWest(c, WEST_EGG_WAIT, RUN_UP);
     const wanted = (yield* c.hearCall()) === "red-egg" ? REDS_WANTED : OTHERS_WANTED;
     yield* takeEggs(
       c,

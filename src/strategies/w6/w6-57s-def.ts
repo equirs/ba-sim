@@ -3,10 +3,9 @@ import { shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils
 import { midStart } from "ba-sim/utils/defender";
 import { hideFromHealerSpawn } from "ba-sim/utils/penance";
 import { LURE } from "ba-sim/presets";
-import { EAST_LAUNCHER, EAST_OF_TRAP, EAST_TRAP, NEXT_TO_TRAP, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
+import { EAST_LAUNCHER, EAST_OF_TRAP, NEXT_TO_TRAP, NORTH_WEST_OF_TRAP, WEST_OF_TRAP } from "ba-sim/tiles";
 
 const NORTH_OF_LURE = tile(LURE.x, LURE.y + 2);
-const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 // out of sight of the healer spawn
 const HIDING_TILE = tile(42, 31);
 const EAST_CANNON = tile(40, 33);

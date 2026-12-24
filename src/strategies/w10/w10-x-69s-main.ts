@@ -11,6 +11,7 @@ import { TICK, stopWhen } from "ba-sim/utils/basics";
 import { chatCalls } from "ba-sim/utils/calls";
 import { TEN_RUN_UP } from "ba-sim/utils/movement";
 import { capeToEnd, guaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
+import { CANNON_LURE } from "ba-sim/tiles/w10";
 
 // the 6s fighter, which the main clicks to tag at 9.0 so it doesn't wander off to a teammate
 const SIX_FIGHTER = { kind: "fighter", spawn: 6.0, at: 9.0 } as const;
@@ -31,8 +32,6 @@ const FIGHT: WestFight = {
   offLimits: inSpawnSightBefore(SECOND_CALL),
 };
 const IN_SIGHT_BY = 40.8;
-// in the spawn's sight beside the cannon, where the 42s follows the main
-const LURE_TILE = tile(24, 32);
 // on the cannon's ramp, where the 42s and 48s settle beside the healer player
 const AT_THE_CANNON = tile(21, 32);
 const TO_THE_CANNON = 48.0;
@@ -65,7 +64,7 @@ export default attackerScript({
       yield* m.walkTo(FIGHT.darkBowTile);
       yield* darkBowLast(m, "fighter", FIGHT.lastSpawn, { tag: true });
     }
-    yield* m.send(...m.clicks.wield(CAPE), m.clicks.walk(LURE_TILE));
+    yield* m.send(...m.clicks.wield(CAPE), m.clicks.walk(CANNON_LURE));
     // leftovers in reach of the lure tile take a dark bow shot while the main waits
     yield* darkBowWhileWaiting(m, () => m.time >= TO_THE_CANNON);
     yield* m.walkTo(AT_THE_CANNON);

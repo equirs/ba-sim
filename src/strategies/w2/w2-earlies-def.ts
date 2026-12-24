@@ -10,9 +10,9 @@ import {
   TRAIL,
   WEST_LAUNCHER,
   WEST_OF_RUNNER_SPAWN,
+  WEST_OF_TRAP,
 } from "ba-sim/tiles";
 
-const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
 const SOUTH_OF_CANNON_PLATFORM = tile(37, 29);
 const EAST_OF_SHIR_MAINSTACK = tile(SHIR_MAINSTACK.x + 1, SHIR_MAINSTACK.y);
 // 2 south of the trap food, in the way of runners crashing north

@@ -13,6 +13,12 @@ import type { Tile } from "../sim/tile";
 import type { Camera } from "./camera";
 import { PALETTE } from "./palette";
 
+/** What the arena needs of a 2D canvas, which the API docs implement to draw it as an SVG. */
+export type ArenaContext = Pick<
+  CanvasRenderingContext2D,
+  "fillStyle" | "strokeStyle" | "lineWidth" | "fillRect" | "strokeRect" | "beginPath" | "moveTo" | "lineTo" | "stroke"
+>;
+
 const ZONE_SIZE = 8;
 
 type Segment = readonly [number, number, number, number];
@@ -32,7 +38,7 @@ const WALL_EDGES: readonly (readonly [number, Segment])[] = [
 ];
 
 /** Draws the floor, blocked tiles, walls and tile lines of the visible part of a map, and its 8x8 zone lines if asked. */
-export function paintMap(ctx: CanvasRenderingContext2D, camera: Camera, map: CollisionMap, zones: boolean): void {
+export function paintMap(ctx: ArenaContext, camera: Camera, map: CollisionMap, zones: boolean): void {
   const sw = camera.toTile({ x: 0, y: camera.height });
   const ne = camera.toTile({ x: camera.width, y: 0 });
   const xs = range(Math.max(sw.x, 0), Math.min(ne.x, map.size - 1));
@@ -65,7 +71,7 @@ function tileColor(flags: number): string {
   return (flags & (OBJECT | FLOOR_DECORATION)) !== 0 ? PALETTE.object : PALETTE.floor;
 }
 
-function paintGrid(ctx: CanvasRenderingContext2D, camera: Camera, tiles: TileRanges, zones: boolean): void {
+function paintGrid(ctx: ArenaContext, camera: Camera, tiles: TileRanges, zones: boolean): void {
   const { xs, ys } = tiles;
   ctx.lineWidth = 1;
   const style = (at: number) => (zones && at % ZONE_SIZE === 0 ? PALETTE.zone : PALETTE.grid);
@@ -79,7 +85,7 @@ function paintGrid(ctx: CanvasRenderingContext2D, camera: Camera, tiles: TileRan
   }
 }
 
-function traceWalls(ctx: CanvasRenderingContext2D, camera: Camera, map: CollisionMap, { x, y }: Tile): void {
+function traceWalls(ctx: ArenaContext, camera: Camera, map: CollisionMap, { x, y }: Tile): void {
   const flags = map.flagsAt(x, y);
   if (flags === UNLOADED) {
     return;
@@ -94,7 +100,7 @@ function traceWalls(ctx: CanvasRenderingContext2D, camera: Camera, map: Collisio
   }
 }
 
-function line(ctx: CanvasRenderingContext2D, camera: Camera, [x0, y0, x1, y1]: Segment): void {
+function line(ctx: ArenaContext, camera: Camera, [x0, y0, x1, y1]: Segment): void {
   const from = camera.toScreen({ x: x0, y: y0 });
   const to = camera.toScreen({ x: x1, y: y1 });
   ctx.beginPath();

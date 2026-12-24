@@ -1,6 +1,7 @@
 import { EAST_CANNON, HORN_OF_GLORY, WEST_CANNON } from "./map/platforms";
 import { SHARED_SCENERY, WAVE_TEN_SCENERY, type Scenery } from "./map/scenery";
 import { EAST_TRAP, WEST_LOGS, EAST_LOGS, RUNNER_SPAWN } from "./scripting/module/tiles";
+import * as w10 from "./scripting/module/tiles/w10";
 import { area, inArea, tile, type Area, type Tile } from "./tile";
 
 export {
@@ -65,9 +66,9 @@ export const WAVES_ONE_TO_NINE: ArenaLayout = {
 export const WAVE_TEN: ArenaLayout = {
   // slots 1-3 are a tile west of waves 1-9's, and slots 4 and 5 swap sides
   startSlots: [tile(30, 18), tile(29, 17), tile(31, 17), tile(32, 16), tile(28, 16)],
-  logSpawns: [tile(29, 47), tile(30, 46)],
-  runnerSpawn: tile(42, 46),
-  healerSpawn: tile(36, 47),
+  logSpawns: [w10.WEST_LOGS, w10.EAST_LOGS],
+  runnerSpawn: w10.RUNNER_SPAWN,
+  healerSpawn: w10.HEALER_SPAWN,
   blughRow: EAST_TRAP.y - 4,
   // unconfirmed in game
   eastLimit: EAST_TRAP.x - 1,

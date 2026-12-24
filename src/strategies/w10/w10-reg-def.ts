@@ -5,16 +5,15 @@ import { kiteAway, stackInLoop } from "ba-sim/utils/defender";
 import { followsMe, targetsTile } from "ba-sim/utils/penance";
 import { fortyEightOnMain, LOOP_EAST, LOOP_WEST } from "ba-sim/presets";
 import { EAST_TRAP, WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
+import { RENDER_EDGE } from "ba-sim/tiles/w10";
 
 const SOUTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y - 1);
 // keeps healers that target the defender stuck north of the trap, on (45, 39)
 const STEP_SOUTH = tile(SOUTH_OF_TRAP.x, SOUTH_OF_TRAP.y - 1);
-// the farthest west that still renders the stack on the trap food, out of the 60s's sight like the X presets
-const RENDER_EDGE = tile(31, 31);
 // Out of the 60s's sight right after the trap food, while the main has no 48s. A straight click west from y=32 would
 // path along y=32 in the 60s's sight.
 const ONTO_ROW_31 = tile(STEP_SOUTH.x, RENDER_EDGE.y);
-// one south of the render edge, in the 60s's sight, for when the main keeps the 48s in the pocket
+// one north of the render edge, in the 60s's sight, for when the main keeps the 48s in the pocket
 const RENDER_LURE = tile(RENDER_EDGE.x, RENDER_EDGE.y + 1);
 const STEP_TO_THE_LURE = 59.4;
 const SIXTY_SECOND = 7;
