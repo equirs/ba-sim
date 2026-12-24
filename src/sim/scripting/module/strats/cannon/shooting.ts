@@ -105,11 +105,11 @@ export function* shootOnTimes(p: PlayerApi, launcher: Tile, times: readonly numb
 }
 
 /**
- * Fires from the open launcher each tick until a shot goes off or the launcher closes, e.g. while eggs just loaded
- * aren't ready or nothing is in range.
+ * Fires from the open launcher each tick until a shot goes off, the launcher closes or no eggs of the color are loaded,
+ * e.g. while eggs just loaded aren't ready or nothing is in range.
  */
 export function* fireWhenReady(p: PlayerApi, egg: EggColor, at: EggAim): ScriptSteps {
-  while (p.me.idle && p.me.launcherOpen) {
+  while (p.me.idle && p.me.launcherOpen && p.game.eggsLoaded(egg) > 0) {
     yield* p.send(p.clicks.fire(egg, at));
   }
 }

@@ -10,6 +10,7 @@ import type {
 } from "../../render/view";
 import type { ViewSwitch } from "../../render/view-switch";
 import type { Timeline } from "../../timeline";
+import type { EggConversion } from "../../sim/cannon/collector-level";
 import type { GameOptions } from "../../sim/game-options";
 import type { HealerRoam } from "../../sim/penance/healers/healer-control";
 import type { PidOrder } from "../../sim/player/pid";
@@ -266,6 +267,8 @@ export function readOptions(root: HTMLElement): GameOptions {
     attackersPotted: required<HTMLInputElement>(root, "[data-setting=attackers-potted]").checked,
     alwaysMaxHit: required<HTMLInputElement>(root, "[data-setting=always-max-hit]").checked,
     defenderLevel: Number(required<HTMLSelectElement>(root, "[data-setting=level]").value),
+    collectorLevel: Number(required<HTMLSelectElement>(root, "[data-setting=collector-level]").value),
+    eggConversion: required<HTMLSelectElement>(root, "[data-setting=egg-conversion]").value as EggConversion,
     runnerMovements: parseMovements(required<HTMLInputElement>(root, "[data-setting=movements]").value),
     spawnRunners: required<HTMLInputElement>(root, "[data-setting=spawn-runners]").checked,
     spawnHealers: required<HTMLInputElement>(root, "[data-setting=spawn-healers]").checked,

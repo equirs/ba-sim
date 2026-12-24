@@ -1,3 +1,4 @@
+import { collectorLevelOf } from "../../sim/cannon/collector-level";
 import { ROLES } from "../../sim/game";
 import type { GameOptions } from "../../sim/game-options";
 import type { Timeline } from "../../timeline";
@@ -78,6 +79,9 @@ function writeOptions(root: HTMLElement, options: GameOptions): void {
     set(`calls-${role}`, formatCalls(options.forcedCalls?.[role] ?? []));
   }
   set("level", String(options.defenderLevel));
+  // conditions without a collector level were played at the highest
+  set("collector-level", String(collectorLevelOf(options)));
+  set("egg-conversion", options.eggConversion ?? "level");
   set("hammer", options.hammerEquipped);
   set("bones-kit", options.bonesKit);
   // conditions without loadouts were played with the defaults

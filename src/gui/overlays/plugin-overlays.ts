@@ -1,4 +1,5 @@
 import type { DisplayOptions } from "../../render/view";
+import { collectorLevelOf } from "../../sim/cannon/collector-level";
 import type { Game } from "../../sim/game";
 import { stallEndText } from "../../ui/hud";
 import { attackTimerText, cannonShotTimerText, drawAttackTimer } from "./attack-timer";
@@ -62,7 +63,9 @@ export class PluginOverlays {
     this.arranger.drawMoved(canvas.ctx, this.arranged);
     const { pointer, slots, player } = frame;
     const quantityAt = (slot: number) => player.inventory.quantityAt(slot);
-    this.inventoryGrid.draw(canvas, { ...inventory, pointer, slots, quantityAt }, frame.inventoryGrid);
+    const collectorLevel = collectorLevelOf(frame.game.options);
+    const items = { slots, quantityAt, collectorLevel };
+    this.inventoryGrid.draw(canvas, { ...inventory, ...items, pointer }, frame.inventoryGrid);
   }
 
   /** Draws the overlays under the interface: the panels in their snap corners, and those over the game view. */

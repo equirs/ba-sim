@@ -1,5 +1,5 @@
 import { chebyshev, defenderScript, TICK, tile, type DefenderApi, type Direction, type ScriptSteps } from "ba-sim";
-import { earliesToWestCannon, fireWhenReady, waitForChattedEgg } from "ba-sim/strats";
+import { earliesToWestCannon, fireWhenReady, killLeftoverRunners, waitForChattedEgg } from "ba-sim/strats";
 import {
   EAST_LOGS,
   EAST_TRAP,
@@ -168,6 +168,8 @@ function* convertedReds(d: DefenderApi): ScriptSteps {
   // a late repair opens the launcher a tick or two after 36.0, which still shoots the 36s runner
   yield* d.waitUntil(() => d.me.launcherOpen, LATE_SHOT_TICKS);
   yield* fireWhenReady(d, "red", "runner");
+  // e.g. the 36s runner, when no egg survived the converter
+  yield* killLeftoverRunners(d);
 }
 
 /**

@@ -74,8 +74,8 @@ export class SwitchedAssets {
       get selectedItems() {
         return active().selectedItems;
       },
-      get stackIcons() {
-        return active().stackIcons;
+      get variantIcons() {
+        return active().variantIcons;
       },
       get frames() {
         return active().frames;

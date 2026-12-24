@@ -2,7 +2,7 @@ import type { Point } from "../../render/camera";
 import type { Rgba } from "../../render/view";
 import type { ItemKind } from "../../sim/items/items";
 import type { ItemDrag } from "../../ui/input/item-drag";
-import { itemIcon } from "../gui-assets";
+import { inventoryIcon } from "../gui-assets";
 import type { GuiCanvas } from "../gui-canvas";
 import { slotBounds } from "../tabs/side-panel";
 import type { Rect, SidePanelLayout, SideTab } from "../tabs/side-panel-layout";
@@ -28,6 +28,7 @@ export interface InventoryGridFrame {
   readonly drag: ItemDrag;
   readonly slots: readonly (ItemKind | null)[];
   readonly quantityAt: (slot: number) => number;
+  readonly collectorLevel: number;
   readonly pointer: Point | null;
   readonly now: number;
 }
@@ -49,7 +50,7 @@ export class InventoryGrid {
     }
     const dragged = frame.slots[press.slot] ?? null;
     if (dragged !== null && frame.pointer !== null && this.shows(frame, press.from, frame.pointer)) {
-      drawSlots(canvas, frame, { slot: press.slot, item: dragged, pointer: frame.pointer }, options);
+      drawSlots(canvas, frame, { slot: press.slot, pointer: frame.pointer }, options);
     }
   }
 
@@ -66,16 +67,20 @@ export class InventoryGrid {
 function drawSlots(
   canvas: GuiCanvas,
   frame: InventoryGridFrame,
-  dragged: { readonly slot: number; readonly item: ItemKind; readonly pointer: Point },
+  dragged: { readonly slot: number; readonly pointer: Point },
   options: InventoryGridOptions,
 ): void {
   const from = slotBounds(frame.layout, dragged.slot);
+  const preview = (slot: number, bounds: Rect) => {
+    const { collectorLevel } = frame;
+    drawPreview(canvas, frame.slots[slot] ?? null, { quantity: frame.quantityAt(slot), collectorLevel }, bounds);
+  };
   for (let slot = 0; slot < SLOT_COUNT; slot++) {
     const bounds = slotBounds(frame.layout, slot);
     const hovered = contains(bounds, dragged.pointer);
     if (options.showItem && hovered) {
-      drawPreview(canvas, { item: dragged.item, quantity: frame.quantityAt(dragged.slot) }, bounds);
-      drawPreview(canvas, { item: frame.slots[slot] ?? null, quantity: frame.quantityAt(slot) }, from);
+      preview(dragged.slot, bounds);
+      preview(slot, from);
     }
     if (options.showHighlight && hovered) {
       fill(canvas.ctx, bounds, options.highlightColor);
@@ -88,14 +93,15 @@ function drawSlots(
 // the item's icon without its quantity, faint
 function drawPreview(
   { ctx, assets }: GuiCanvas,
-  { item, quantity }: { readonly item: ItemKind | null; readonly quantity: number },
+  item: ItemKind | null,
+  look: { readonly quantity: number; readonly collectorLevel: number },
   { x, y }: Rect,
 ): void {
   if (item === null) {
     return;
   }
   ctx.globalAlpha = PREVIEW_ALPHA;
-  ctx.drawImage(itemIcon(assets, item, quantity), x, y);
+  ctx.drawImage(inventoryIcon(assets, item, look), x, y);
   ctx.globalAlpha = 1;
 }
 

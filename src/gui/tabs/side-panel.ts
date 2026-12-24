@@ -4,12 +4,13 @@ import type { Point } from "../../render/camera";
 import { PALETTE } from "../../render/palette";
 import type { ItemKind } from "../../sim/items/items";
 import type { Player } from "../../sim/player/player";
+import type { BagView } from "./bag-view";
 import { drawCombatTab } from "./combat-tab";
 import { drawAccountTab } from "./account-tab";
 import { drawEquipmentTab } from "./equipment-tab";
 import type { FixedGear } from "./fixed-gear";
 import { drawQuantity } from "../item-quantity";
-import { itemIcon } from "../gui-assets";
+import { inventoryIcon } from "../gui-assets";
 import { drawEmotesTab } from "./emotes-tab";
 import { fillTiled, type GuiCanvas } from "../gui-canvas";
 import { itemOutline } from "../item-outline";
@@ -18,7 +19,6 @@ import type { PrayerFrame, PrayerTab } from "./prayer-tab";
 import type { Rect, SidePanelLayout, SideTab } from "./side-panel-layout";
 import type { SpellbookFrame, SpellbookTab } from "./spellbook-tab";
 import { BUILT_TAB_ICONS, SPRITES } from "../sprites";
-import type { TextRun } from "../../render/text-run";
 
 /** The open tab's size, under its top-left (`SidePanelLayout.content`). */
 export const TAB_CONTENT_SIZE = { width: 190, height: 261 } as const;
@@ -45,8 +45,7 @@ export interface SidePanelFrame {
   readonly fixedGear: FixedGear;
   /** The item held down with the mouse and how far it has been dragged from its slot. */
   readonly held: { readonly slot: number; readonly offset: Point } | null;
-  /** The counts drawn over the collection bag's icon, empty for none. */
-  readonly bagEggs: readonly TextRun[];
+  readonly bag: BagView;
   /** The kind of item to outline in the inventory and worn equipment, if any, other than in the selected slot. */
   readonly highlighted: ItemKind | null;
   /** The Inventory Tags plugin's tags and settings, or null while it's off. */
@@ -188,16 +187,21 @@ export function drawSidePanel(canvas: GuiCanvas, layout: SidePanelLayout, frame:
 
 function drawInventory(canvas: GuiCanvas, content: Point, frame: SidePanelFrame): void {
   const { ctx, assets } = canvas;
-  const { slots, held, highlighted, selected, quantityAt, bagEggs, tags } = frame;
+  const { slots, held, highlighted, selected, quantityAt, bag, tags } = frame;
   const drawItem = (item: ItemKind, at: Point, slot: number) => {
-    const image = itemIcon(assets, item, quantityAt(slot), slot === selected);
+    const image = inventoryIcon(
+      assets,
+      item,
+      { quantity: quantityAt(slot), collectorLevel: bag.collectorLevel },
+      slot === selected,
+    );
     if (item === highlighted && slot !== selected) {
       ctx.drawImage(itemOutline(image, PALETTE.goodFood), at.x - 1, at.y - 1);
     }
     ctx.drawImage(image, at.x, at.y);
     drawQuantity(canvas, quantityAt(slot), at);
     if (item === "collection-bag") {
-      assets.fonts.plain11.draw(ctx, bagEggs, { x: at.x + BAG_TEXT.x, y: at.y + BAG_TEXT.y });
+      assets.fonts.plain11.draw(ctx, bag.eggs, { x: at.x + BAG_TEXT.x, y: at.y + BAG_TEXT.y });
     }
     if (tags !== null) {
       drawItemTag(ctx, { item, image, at }, tags);

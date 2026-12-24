@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import type { Role } from "../game";
+import type { GameOptions } from "../game-options";
 import { EGG_ITEMS } from "../items/items";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
 
 const CONVERT = { type: "interact", target: { kind: "converter" } } as const;
 
-function nextToConverter(standing = true, role: Role = "collector") {
-  const { game } = testGame();
+function nextToConverter(standing = true, role: Role = "collector", options: Partial<GameOptions> = {}) {
+  const { game } = testGame(options);
   const input = new InputQueue();
   const player = game.addPlayer(tile(36, standing ? 15 : 16), role, input);
   for (const egg of EGG_ITEMS) {
@@ -55,6 +56,37 @@ describe("the collector converter", () => {
     game.tick();
     expect(counts(player)).toEqual([0, 0, 0]);
     expect(game.messages.at(-1)!.text).toBe("Not all eggs survived the process...");
+  });
+
+  it.each([
+    [1, 25],
+    [2, 25],
+    [3, 40],
+    [4, 60],
+    [5, 85],
+  ])("keeps an egg at level %i on a roll below %i", (collectorLevel, percent) => {
+    const eggsLeft = (roll: number) => {
+      const { game, input, player } = nextToConverter(true, "collector", { collectorLevel });
+      game.cannonRng.nextInt = () => roll;
+      input.push(CONVERT);
+      game.tick();
+      game.tick();
+      return counts(player);
+    };
+    expect(eggsLeft(percent - 1)).toEqual([5, 10, 0]);
+    expect(eggsLeft(percent)).toEqual([0, 0, 0]);
+  });
+
+  it.each([
+    ["always", 99, [5, 10, 0]],
+    ["never", 0, [0, 0, 0]],
+  ] as const)("%s keeps eggs when the options say so", (eggConversion, roll, left) => {
+    const { game, input, player } = nextToConverter(true, "collector", { eggConversion });
+    game.cannonRng.nextInt = () => roll;
+    input.push(CONVERT);
+    game.tick();
+    game.tick();
+    expect(counts(player)).toEqual(left);
   });
 
   it("says so at once with no eggs", () => {

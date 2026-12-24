@@ -1,4 +1,5 @@
 import type { Game } from "../game";
+import { survivalPercent } from "./collector-level";
 import { EGG_ITEMS, type EggItem } from "../items/items";
 import type { Player } from "../player/player";
 import { refusesRole } from "../commands/role-refusal";
@@ -8,8 +9,6 @@ const CONVERTS_TO: Record<EggItem, EggItem> = {
   "green-egg": "red-egg",
   "blue-egg": "green-egg",
 };
-// the odds an egg survives at collector level 5, of any color
-const SURVIVAL_PERCENT = 85;
 
 /** Starts converting the player's eggs, which finishes next tick. */
 export function startConverting(game: Game, player: Player): void {
@@ -28,12 +27,13 @@ export function startConverting(game: Game, player: Player): void {
 /** Converts every egg in the inventory at once. */
 export function finishConverting(game: Game, player: Player): void {
   const held = EGG_ITEMS.map((egg) => [egg, player.inventory.count(egg)] as const);
+  const percent = survivalPercent(game.options);
   const results: EggItem[] = [];
   let lost = false;
   for (const [egg, count] of held) {
     for (let i = 0; i < count; i++) {
       player.inventory.remove(egg);
-      if (game.cannonRng.nextInt(100) < SURVIVAL_PERCENT) {
+      if (game.cannonRng.nextInt(100) < percent) {
         results.push(CONVERTS_TO[egg]);
       } else {
         lost = true;

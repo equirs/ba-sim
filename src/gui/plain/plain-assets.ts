@@ -53,7 +53,7 @@ export function plainGuiAssets(): GuiAssets {
     kind: "plain",
     sprites: plainSprites(),
     ...plainItems(GUI_ITEMS),
-    stackIcons: new Map(),
+    variantIcons: new Map(),
     frames: { cross: frames("cross"), mapDots: frames("mapDots"), mapMarker: frames("mapMarker") },
     minimaps: new Map(),
     widgets: plainWidgets(WIDGET_MODELS),

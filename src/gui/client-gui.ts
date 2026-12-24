@@ -31,7 +31,7 @@ import { inEmotesTab, type EmoteScrollMode } from "./tabs/emotes-tab";
 import { PanelTabs } from "./tabs/panel-tabs";
 import { litPrayers } from "./tabs/prayer-tab";
 import { TabContents } from "./tabs/tab-contents";
-import { bagEggRuns } from "../render/motion/count-labels";
+import { bagView } from "./tabs/bag-view";
 import { drawSidePanel, inSidePanel, slotAt, tabAt, tabStoneOptions } from "./tabs/side-panel";
 import { ReplayPlayer } from "./replay/replay-player";
 import { replaySteps, type ReplayScene } from "./replay/replay-steps";
@@ -320,7 +320,7 @@ export class ClientGui {
       player,
       fixedGear: fixedGear(seat, game.options),
       held: this.loadout?.window.heldSlot ?? this.drag.held ?? this.replay.held(now),
-      bagEggs: this.display.showBagEggs ? bagEggRuns(player.eggBag) : [],
+      bag: bagView(game, player, this.display),
       selected: selectedSlot ?? this.replay.selection.slot,
       highlighted: calledItem(game, player, this.display),
       tags: frame.inventoryTags,

@@ -4,9 +4,8 @@ import type { Game } from "../game";
 import type { EggItem } from "../items/items";
 import type { Player } from "../player/player";
 import type { Tile } from "../tile";
+import { bagCapacity } from "./collector-level";
 
-/** The eggs the collection bag holds. */
-const BAG_CAPACITY = 8;
 // a wrong egg's splat lands a tick after the pickup
 const WRONG_EGG_DAMAGE = 5;
 
@@ -28,7 +27,7 @@ export function takeEgg(game: Game, player: Player, from: Tile, kind: EggItem): 
   if (kind !== game.eggCall) {
     game.message("The egg exploded.", player);
     player.health.queue({ amount: WRONG_EGG_DAMAGE, landsOn: game.ticks + 1, style: "damage" });
-  } else if (player.eggBag.length < BAG_CAPACITY) {
+  } else if (player.eggBag.length < bagCapacity(game.options)) {
     player.eggBag.push(kind);
   } else if (!player.inventory.add(kind)) {
     game.ground.add(item);

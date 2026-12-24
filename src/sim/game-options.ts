@@ -1,3 +1,4 @@
+import type { EggConversion } from "./cannon/collector-level";
 import type { ForcedCalls } from "./wave/calls";
 import type { HealerControl } from "./penance/healers/healer-control";
 import type { AttackerLoadouts } from "./player/attacker-loadout";
@@ -14,6 +15,10 @@ export interface GameOptions {
   readonly alwaysMaxHit?: boolean;
   /** From level 2, runners notice food 5 tiles away instead of 4. */
   readonly defenderLevel: number;
+  /** Sets the collection bag's size and the odds that eggs survive the converter. 5 by default. */
+  readonly collectorLevel?: number;
+  /** Overrides the level's odds that eggs survive the converter, which apply by default. */
+  readonly eggConversion?: EggConversion;
   /** Free movements to force per runner in spawn order, as letters (e.g. "ws" for west then south). */
   readonly runnerMovements: readonly string[];
   /** Forced healer choices, for tests. */

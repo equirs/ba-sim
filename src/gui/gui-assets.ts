@@ -11,6 +11,7 @@ import {
   WEAPONS,
   type ItemKind,
 } from "../sim/items/items";
+import { MAX_COLLECTOR_LEVEL } from "../sim/cannon/collector-level";
 import { arenaRegion } from "../sim/map/arenas";
 import { BitmapFont, type FontExport, type GuiFont } from "./bitmap-font";
 import { LAUNCHER_MODEL_LAYERS } from "./interfaces/egg-launcher-layout";
@@ -86,8 +87,11 @@ export interface GuiAssets {
   readonly items: Readonly<Record<ItemKind, ImageBitmap>>;
   /** The icons as the client draws an item selected with Use, in a white outline. */
   readonly selectedItems: Readonly<Record<ItemKind, ImageBitmap>>;
-  /** Icons for stacks of 2 or more, by "<kind>-<count>" with "-selected" for the selected outline. */
-  readonly stackIcons: ReadonlyMap<string, ImageBitmap>;
+  /**
+   * Icons for stacks of 2 or more by "<kind>-<count>", and for the bags of lower collector levels by
+   * "collection-bag-<level>", with "-selected" for the selected outline.
+   */
+  readonly variantIcons: ReadonlyMap<string, ImageBitmap>;
   readonly frames: Readonly<Record<keyof typeof FRAMED_SPRITES, readonly ImageBitmap[]>>;
   /** Each region's ground as the minimap draws it, 4 pixels a tile with north up. */
   readonly minimaps: ReadonlyMap<number, ImageBitmap>;
@@ -104,12 +108,12 @@ export interface GuiAssets {
  */
 export async function loadGuiAssets(): Promise<GuiAssets | null> {
   try {
-    const [sprites, items, selectedItems, stackIcons, frames, minimaps, widgets, fonts, skillIcons] = await Promise.all(
-      [
+    const [sprites, items, selectedItems, variantIcons, frames, minimaps, widgets, fonts, skillIcons] =
+      await Promise.all([
         Promise.all(ALL_SPRITES.map(async (id) => [id, await image(`sprite-${id}`)] as const)),
         Promise.all(GUI_ITEMS.map(async (kind) => [kind, await image(`item-${kind}`)] as const)),
         Promise.all(GUI_ITEMS.map(async (kind) => [kind, await image(`item-${kind}-selected`)] as const)),
-        loadStackIcons(),
+        loadVariantIcons(),
         Promise.all(
           Object.entries(FRAMED_SPRITES).map(async ([name, [id, count]]) => {
             return [
@@ -122,14 +126,13 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
         Promise.all(WIDGET_MODELS.map(async (name) => [name, await image(`widget-${name}`)] as const)),
         Promise.all(Object.entries(FONT_IDS).map(async ([name, id]) => [name, await font(id)] as const)),
         loadSkillIcons(),
-      ],
-    );
+      ]);
     return {
       kind: "jagex",
       sprites: new Map(sprites),
       items: Object.fromEntries(items) as Record<ItemKind, ImageBitmap>,
       selectedItems: Object.fromEntries(selectedItems) as Record<ItemKind, ImageBitmap>,
-      stackIcons,
+      variantIcons,
       frames: Object.fromEntries(frames) as Record<keyof typeof FRAMED_SPRITES, ImageBitmap[]>,
       minimaps: new Map(minimaps),
       widgets: new Map(widgets),
@@ -143,14 +146,32 @@ export async function loadGuiAssets(): Promise<GuiAssets | null> {
 
 /** Returns the item's icon for its stack size, e.g. three arrows for a stack of 3 and five for any more. */
 export function itemIcon(assets: GuiAssets, kind: ItemKind, quantity: number, selected = false): ImageBitmap {
-  const count = Math.min(quantity, STACK_ICONS);
-  const stacked = count > 1 ? assets.stackIcons.get(`${kind}-${count}${selected ? "-selected" : ""}`) : undefined;
-  return stacked ?? (selected ? assets.selectedItems[kind] : assets.items[kind]);
+  return variantIcon(assets, kind, Math.min(quantity, STACK_ICONS), selected);
 }
 
-async function loadStackIcons(): Promise<Map<string, ImageBitmap>> {
+/** Returns the icon of an item in the inventory, where the collection bag's depends on the collector's level. */
+export function inventoryIcon(
+  assets: GuiAssets,
+  kind: ItemKind,
+  { quantity, collectorLevel }: { readonly quantity: number; readonly collectorLevel: number },
+  selected = false,
+): ImageBitmap {
+  return kind === "collection-bag"
+    ? variantIcon(assets, kind, collectorLevel, selected)
+    : itemIcon(assets, kind, quantity, selected);
+}
+
+// the plain icon stands for a single item, the highest level's bag, and any variant the art lacks
+function variantIcon(assets: GuiAssets, kind: ItemKind, variant: number, selected: boolean): ImageBitmap {
+  const icon = assets.variantIcons.get(`${kind}-${variant}${selected ? "-selected" : ""}`);
+  return icon ?? (selected ? assets.selectedItems[kind] : assets.items[kind]);
+}
+
+async function loadVariantIcons(): Promise<Map<string, ImageBitmap>> {
   const counts = Array.from({ length: STACK_ICONS - 1 }, (_, i) => i + 2);
-  const names = ARROWS.flatMap((kind) => counts.flatMap((count) => [`${kind}-${count}`, `${kind}-${count}-selected`]));
+  const stacks = ARROWS.flatMap((kind) => counts.map((count) => `${kind}-${count}`));
+  const bags = Array.from({ length: MAX_COLLECTOR_LEVEL - 1 }, (_, i) => `collection-bag-${i + 1}`);
+  const names = [...stacks, ...bags].flatMap((name) => [name, `${name}-selected`]);
   return new Map(await Promise.all(names.map(async (name) => [name, await image(`item-${name}`)] as const)));
 }
 

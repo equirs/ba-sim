@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
+import type { GameOptions } from "../game-options";
 import type { GroundItem } from "../items/ground-items";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
 
 const eggs = (items: readonly GroundItem[]) => items.filter(({ kind }) => kind.endsWith("-egg"));
 
-function withDrop(shape: number) {
-  const { game } = testGame({ spawnHealers: false, spawnRunners: false });
+function withDrop(shape: number, options: Partial<GameOptions> = {}) {
+  const { game } = testGame({ spawnHealers: false, spawnRunners: false, ...options });
   game.eggRng.nextInt = () => shape;
   game.eggDrops.drop(game, tile(30, 30));
   return game;
@@ -56,8 +57,8 @@ describe("egg drops", () => {
 });
 
 describe("taking an egg", () => {
-  const onEgg = (role: "collector" | "attacker") => {
-    const game = withDrop(0);
+  const onEgg = (role: "collector" | "attacker", options: Partial<GameOptions> = {}) => {
+    const game = withDrop(0, options);
     const input = new InputQueue();
     const player = game.addPlayer(tile(29, 30), role, input);
     const take = { type: "interact", target: { kind: "ground-item", tile: tile(29, 30), item: "red-egg" } } as const;
@@ -93,13 +94,19 @@ describe("taking an egg", () => {
     expect(game.messages.at(-1)!.text).toBe("Only the Collector can pick up penance eggs.");
   });
 
-  it("goes in the inventory once 8 fill the bag", () => {
-    const { game, input, player, take } = onEgg("collector");
+  it.each([
+    [1, 2],
+    [2, 4],
+    [3, 6],
+    [4, 7],
+    [5, 8],
+  ])("goes in the inventory once a level %i bag holds %i", (collectorLevel, capacity) => {
+    const { game, input, player, take } = onEgg("collector", { collectorLevel });
     game.eggCall = "red-egg";
-    player.eggBag = Array.from({ length: 8 }, () => "red-egg" as const);
+    player.eggBag = Array.from({ length: capacity }, () => "red-egg" as const);
     input.push(take);
     game.tick();
-    expect(player.eggBag).toHaveLength(8);
+    expect(player.eggBag).toHaveLength(capacity);
     expect(player.inventory.count("red-egg")).toBe(1);
   });
 });

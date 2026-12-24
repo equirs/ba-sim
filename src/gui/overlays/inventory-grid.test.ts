@@ -31,13 +31,13 @@ function recordingCanvas(): { canvas: GuiCanvas; fills: string[]; previews: numb
       previews.push(this.globalAlpha);
     },
   };
-  const assets = { items: { tofu: "tofu", worms: "worms" }, selectedItems: {}, stackIcons: new Map() };
+  const assets = { items: { tofu: "tofu", worms: "worms" }, selectedItems: {}, variantIcons: new Map() };
   return { canvas: { ctx, assets } as unknown as GuiCanvas, fills, previews };
 }
 
 function frame(drag: ItemDrag, pointer: { x: number; y: number }, now: number): InventoryGridFrame {
   const slots = ["tofu", "worms", ...Array.from({ length: 26 }, () => null)] as const;
-  return { layout: LAYOUT, tab: "inventory", drag, slots, quantityAt: () => 1, pointer, now };
+  return { layout: LAYOUT, tab: "inventory", drag, slots, quantityAt: () => 1, collectorLevel: 5, pointer, now };
 }
 
 function pressedDrag(): ItemDrag {
