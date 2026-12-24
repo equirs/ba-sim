@@ -4,6 +4,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- blocks remote images, which a shared script's comments could load on hover to log who reads them -->
+  <meta http-equiv="Content-Security-Policy" content="img-src 'self' data:" />
   <title>BA Sim Script Editor</title>
   <!-- linked rather than imported, so the page has its styles while the scripts load -->
   <link rel="stylesheet" href="/src/style.css" />
