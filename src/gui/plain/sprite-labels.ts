@@ -12,7 +12,7 @@ import {
 import { EMOTES } from "../tabs/emote-list";
 import { playsEmote } from "../tabs/emotes-tab";
 import { PRAYER_INFO } from "../tabs/prayer-list";
-import { isAlchemy, SPELLS } from "../tabs/spell-list";
+import { SPELLS } from "../tabs/spell-list";
 
 /** An icon's stand-in: its text, empty for an icon the sim doesn't act on, and whether it shows lit or dimmed. */
 export interface IconLabel {
@@ -41,24 +41,30 @@ const NAMED_ICONS: Readonly<Record<number, string>> = {
   [ACCOUNT_TAB_SPRITES.nameIcon]: "Name",
 };
 
+// the spells players use: alchemy on the healer horn, and a spell to hold a healer in place
+const SPELL_LABELS: Readonly<Record<string, string>> = {
+  "High Level Alchemy": "High Alch",
+  "Low Level Alchemy": "Low Alch",
+  "Wind Strike": "Wind Strike",
+};
+
 /** Returns each icon sprite's label, from the tables that name what it shows. */
 export function iconLabels(): ReadonlyMap<number, IconLabel> {
   const labels = new Map<number, IconLabel>();
   const add = (id: number, text: string, tone: IconLabel["tone"] = "plain") => labels.set(id, { text, tone });
-  // only what the sim acts on is labeled: built tabs, played emotes and castable spells, and no prayers
+  // only what the sim acts on is labeled: built tabs, played emotes and a few spells, and no prayers
   const built = (id: number, text: string) => add(id, BUILT_TAB_ICONS.has(id) ? text : "");
   TAB_ICONS.top.forEach((id, i) => built(id, TAB_NAMES.top[i]!));
   TAB_ICONS.bottom.forEach((id, i) => built(id, TAB_NAMES.bottom[i]!));
   Object.entries(NAMED_ICONS).forEach(([id, text]) => add(Number(id), text));
   EMOTES.forEach(({ name, sprite }) => add(sprite, playsEmote(name) ? name : ""));
   Object.values(PRAYER_INFO).forEach(({ sprite }) => add(sprite, ""));
-  for (const spell of SPELLS) {
-    const { name, icons } = spell;
-    const castable = !spell.needsRunes || isAlchemy(spell);
-    add(icons.on, castable ? name : "", "lit");
-    add(icons.largeOn, castable ? name : "", "lit");
-    add(icons.off, castable ? name : "", "dim");
-    add(icons.largeOff, castable ? name : "", "dim");
+  for (const { name, icons } of SPELLS) {
+    const text = SPELL_LABELS[name] ?? "";
+    add(icons.on, text, "lit");
+    add(icons.largeOn, text, "lit");
+    add(icons.off, text, "dim");
+    add(icons.largeOff, text, "dim");
   }
   // the combat tab writes each style's name under its icon
   Object.values(COMBAT_SPRITES).forEach((id) => add(id, ""));
