@@ -24,9 +24,7 @@ import { PenanceViews } from "./penance-views";
 import { TeamPlans, type SeatsShared } from "./team-plans";
 import type { HealerPlan } from "./healer-plan";
 import { ScriptRunner, type RoleScript, type ScriptSteps } from "./script";
-import type { LineTrace } from "./line-trace";
-import type { ScriptFailure } from "./script-failure";
-import type { MarkChange, ScriptMark } from "./script-marks";
+import type { SeatFailure, SeatMark, SeatMarkLog, SeatTrace, SeatTutorials } from "./seat-logs";
 
 /** A script per seat, each written for the seat's role. */
 export type SeatScripts = { readonly [S in Seat]?: RoleScript | undefined };
@@ -64,30 +62,6 @@ export interface Recording {
   readonly runnerMovements: readonly string[];
   /** Whether every runner died before the wave ended. */
   readonly allRunnersDead: boolean;
-}
-
-/** A tile a seat's script marked. */
-export interface SeatMark extends ScriptMark {
-  readonly seat: Seat;
-}
-
-/** A seat's script's mark calls and the tick it ended on. */
-export interface SeatMarkLog {
-  readonly seat: Seat;
-  readonly changes: readonly MarkChange[];
-  readonly endTick: number | null;
-}
-
-/** Where a seat's script waited. */
-export interface SeatTrace {
-  readonly seat: Seat;
-  readonly trace: LineTrace;
-}
-
-/** The error that stopped a seat's script. */
-export interface SeatFailure {
-  readonly seat: Seat;
-  readonly failure: ScriptFailure;
 }
 
 export interface RecordedSeat {
@@ -190,6 +164,11 @@ export class ScriptedGame {
   /** Returns where each seat's script waited, those of scripts taken over included. */
   get traces(): SeatTrace[] {
     return this.scripts().map(({ seat, script }) => ({ seat, trace: script.trace }));
+  }
+
+  /** Returns the tutorials each seat's script showed, those of scripts taken over included. */
+  get tutorials(): SeatTutorials[] {
+    return this.scripts().map(({ seat, script }) => ({ seat, shown: script.tutorials }));
   }
 
   get failures(): SeatFailure[] {

@@ -46,9 +46,11 @@ export class LosMarker {
   /** Returns the marked tile's sight lines, or null when no tile in the region is marked. */
   sightLines(map: CollisionMap, regionId: number): SightLines | null {
     const origin = this.marked.get(regionId);
-    if (origin === undefined) {
-      return null;
-    }
+    return origin === undefined ? null : this.sightLinesFrom(map, origin);
+  }
+
+  /** Returns the tile's sight lines, whether or not it is marked. */
+  sightLinesFrom(map: CollisionMap, origin: Tile): SightLines {
     if (this.cached?.map !== map || !sameTile(this.cached.lines.origin, origin)) {
       this.cached = { map, lines: { origin, visible: tilesInNpcSight(map, origin) } };
     }

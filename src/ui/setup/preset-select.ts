@@ -100,6 +100,14 @@ export class PresetSelect {
     this.wave.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
+  /** Picks the preset with its format, as if in the pickers, without a restart. */
+  pick(preset: Preset): void {
+    this.scrollOrder.value = preset.scrollOrder;
+    this.scrollOrder.dispatchEvent(new Event("change", { bubbles: true }));
+    this.presets.value = presetKey(preset);
+    this.presets.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
   /** Calls the listener when a preset is picked in this window, with null when none is. */
   onPresetPick(listener: (preset: Preset | null) => void): void {
     this.presets.addEventListener("change", (event) => {

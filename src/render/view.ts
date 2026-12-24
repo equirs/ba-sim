@@ -281,6 +281,9 @@ export interface TargetQuery {
   readonly player: Player;
 }
 
+/** Something a tutorial can outline in the scene. */
+export type OutlineTarget = UseOn | { readonly kind: "tile"; readonly tile: Tile };
+
 /** A way of drawing the game onto its own canvas, e.g. top-down 2D or 3D. */
 export interface GameView {
   readonly canvas: HTMLCanvasElement;
@@ -295,6 +298,11 @@ export interface GameView {
   playerAnchors(game: Game, progress: number): ReadonlyMap<Player, PlayerAnchor>;
   /** Returns where a click for a walk or interaction would land in canvas pixels, or null when it is out of view. */
   clickPoint(command: Command, game: Game): Point | null;
+  /**
+   * Returns the target's outline in canvas pixels, which can lie out of view, or null when the view doesn't draw it
+   * (e.g. a dead NPC).
+   */
+  targetOutline(target: OutlineTarget, frame: Pick<Frame, "game" | "player" | "progress">): Point[] | null;
   /** Zooms by mouse wheel notches, in when positive. */
   zoom(notches: number): void;
   /** Returns the camera's turn in radians, clockwise from north looking down. */

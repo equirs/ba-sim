@@ -1,6 +1,6 @@
 import type { EggColor } from "../cannon/cannon";
 import type { CombatNpcView } from "./module/core/api";
-import type { TrapName } from "../commands/commands";
+import type { TrapName, UseOn } from "../commands/commands";
 import type { Game, Role } from "../game";
 import { blocksPenance } from "../arena-layout";
 import { hasLineOfSight, npcCanSee } from "../map/line-of-sight";
@@ -184,6 +184,11 @@ export class GameView implements BaSim.GameView {
    */
   withTrueIds(command: Command): Command {
     return this.#sightings?.withTrueIds(command) ?? command;
+  }
+
+  /** Returns the target with an NPC's guessed id changed to the true one. Only the host calls it. */
+  trueTarget(target: UseOn): UseOn {
+    return this.#sightings?.trueTarget(target) ?? target;
   }
 
   healer(id: number): HealerView | undefined {

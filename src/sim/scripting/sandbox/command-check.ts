@@ -6,6 +6,7 @@ import type { Command, Target, UseOn } from "../../commands/commands";
 import { isNpcSpell } from "../../commands/spells";
 import { HORNS } from "../../wave/horn-calls";
 import { INVENTORY_SIZE } from "../../player/inventory";
+import type { Tile } from "../../tile";
 import { FOODS, ITEM_NAMES, POISON_FOODS } from "../../items/items";
 import { PRAYERS } from "../../wave/prayers";
 import { ROCK_OPTIONS } from "../../items/pet-rock";
@@ -122,7 +123,8 @@ const USE_ON_CHECKS: Record<UseOn["kind"], (on: Fields) => boolean> = {
     Number.isInteger(on.height),
 };
 
-function isUseOn(value: unknown): boolean {
+/** Returns whether the value names something an item can be used on. */
+export function isUseOn(value: unknown): boolean {
   const kind = isObject(value) ? value.kind : null;
   return (
     typeof kind === "string" &&
@@ -131,7 +133,7 @@ function isUseOn(value: unknown): boolean {
   );
 }
 
-function isItem(value: unknown): boolean {
+export function isItem(value: unknown): boolean {
   return typeof value === "string" && Object.hasOwn(ITEM_NAMES, value);
 }
 
@@ -148,7 +150,7 @@ function isPoisonFood(value: unknown): boolean {
   return (POISON_FOODS as readonly unknown[]).includes(value);
 }
 
-function isTile(value: unknown): boolean {
+export function isTile(value: unknown): value is Tile {
   const t = value as Record<string, unknown>;
   return typeof value === "object" && value !== null && Number.isInteger(t.x) && Number.isInteger(t.y);
 }

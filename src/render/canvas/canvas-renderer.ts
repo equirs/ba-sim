@@ -20,6 +20,7 @@ import { drawnGroundItems } from "../motion/ground-stacks";
 import { paintHighlights } from "./highlight-painter";
 import { paintMarkedShapes } from "./marked-shape-painter";
 import { actorAlong, positionAlong } from "../motion/interpolate";
+import { targetCenter } from "../motion/target-center";
 import { paintMap } from "../map-painter";
 import { showsChunkLines } from "../chunk-lines";
 import { paintMarkers } from "./marker-painter";
@@ -30,6 +31,7 @@ import { paintPlayers } from "./player-painter";
 import { paintRunners } from "./runner-painter";
 import { trapOutlines } from "../trap-outlines";
 import type {
+  OutlineTarget,
   ActorAnchor,
   ClickTarget,
   DisplayOptions,
@@ -56,6 +58,8 @@ const PROJECTILE_LENGTH = 0.4;
 // the size of an egg in flight, in tiles
 const EGG_RADIUS = 0.25;
 const EGG_FILLS: Record<EggColor, string> = { red: PALETTE.eggRed, green: PALETTE.eggGreen, blue: PALETTE.eggBlue };
+
+type OutlineFrame = Pick<Frame, "game" | "player" | "progress">;
 
 /** Draws the game top-down onto a 2D canvas, following your player. */
 export class CanvasRenderer implements GameView {
@@ -217,6 +221,11 @@ export class CanvasRenderer implements GameView {
     const point = this.camera.toScreen({ x: t.x + 0.5, y: t.y + 0.5 });
     const inView = point.x >= 0 && point.y >= 0 && point.x < this.camera.width && point.y < this.camera.height;
     return inView ? point : null;
+  }
+
+  targetOutline(target: OutlineTarget, frame: OutlineFrame): Point[] | null {
+    const center = targetCenter(target, frame, this.options);
+    return center === null ? null : this.tileCorners({ x: center.x - 0.5, y: center.y - 0.5 });
   }
 
   zoom(notches: number): void {

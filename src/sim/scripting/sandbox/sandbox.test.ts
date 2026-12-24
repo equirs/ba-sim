@@ -174,7 +174,7 @@ describe("sandbox", () => {
 
   it("bridges every member of the script API", () => {
     const hostOnly = ["constructor", "operate", "waitFor", "notes", "dueCalls", "holdsForFirstCall", "observe"];
-    hostOnly.push("withTrueIds");
+    hostOnly.push("withTrueIds", "trueTarget");
     const members = (type: { prototype: object }, prefix = "") =>
       Object.getOwnPropertyNames(type.prototype)
         .filter((name) => !hostOnly.includes(name))
@@ -247,6 +247,20 @@ describe("sandbox", () => {
     }
     expect(game.marksAt(5)).toEqual([]);
     game.dispose();
+  });
+
+  it("shows a listed tutorial from the sandbox, past the script's end", () => {
+    const slide = '{ title: "Opening", body: "Stock up." }';
+    const show = `d.showTutorial(${slide}, { ticks: 3, points: [{ at: { kind: "player", slot: 5 } }] });`;
+    const listed = defenderOnly(show).replace("waves: [1],", `waves: [1], tutorials: [${slide}],`);
+    const info = sandbox.script(listed);
+    expect(info).toMatchObject({ tutorials: [{ title: "Opening" }] });
+    const game = new ScriptedGame(OPTIONS, [{ seat: "defender", script: scriptOf(info) }]);
+    const defender = game.tutorials.find(({ seat }) => seat === "defender")!;
+    const index = game.game.participants.findIndex(({ player }) => player === game.game.defender);
+    expect(defender.shown).toMatchObject([{ from: 1, to: 4, points: [{ at: { kind: "player", index } }] }]);
+    game.dispose();
+    expect(() => sandbox.script(listed.replace(`[${slide}]`, "[{}]"))).toThrow(/tutorials/);
   });
 
   it("stops a script that yields something other than commands", () => {

@@ -128,8 +128,10 @@ function isActorTarget(target: Placed): target is ActorTarget {
   return ["healer", "runner", "player", "egg-launcher", "fighter", "ranger", "cast"].includes(target.kind);
 }
 
-// the NPC or player a use target moves with, undefined if they have left, or null for a target that stays put
-function actorOf(game: Game, on: UseOn | ActorTarget): Actor | null | undefined {
+/**
+ * Returns the NPC or player a use target moves with, undefined if they have left, or null for a target that stays put.
+ */
+export function actorOf(game: Game, on: UseOn | ActorTarget): Actor | null | undefined {
   switch (on.kind) {
     case "cast":
       return castNpc(game, on.npc);

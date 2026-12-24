@@ -40,6 +40,7 @@ export const PLAYER_MEMBERS = {
   callStallEnd: "act",
   mark: "act",
   unmark: "act",
+  showTutorial: "act",
   ticksToArrive: "read",
   previewLandings: "read",
   previewSteps: "read",

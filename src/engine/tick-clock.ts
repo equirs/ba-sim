@@ -7,6 +7,8 @@ const MAX_CATCH_UP = 5;
 export class TickClock {
   private lastTickAt: number | null = null;
   private paused = false;
+  // whether the paused tick shows its end at once instead of playing out
+  private ended = false;
 
   constructor(
     private readonly onTick: () => void,
@@ -17,10 +19,29 @@ export class TickClock {
     return this.paused;
   }
 
-  /** Pauses or resumes. A resumed clock waits a full tick before the next one. */
-  setPaused(paused: boolean, now: number): void {
-    this.paused = paused;
-    this.lastTickAt = now;
+  /** Pauses once the current tick has played out. No tick runs after it. */
+  pause(): void {
+    if (!this.paused) {
+      this.paused = true;
+      this.ended = false;
+    }
+  }
+
+  /** Pauses at the current tick's end at once, e.g. to step through ticks. */
+  stop(): void {
+    this.paused = true;
+    this.ended = true;
+  }
+
+  /** Resumes where the clock paused, so the next tick runs once the current one has played out, or after a full tick. */
+  resume(now: number, { fullTick }: { readonly fullTick: boolean }): void {
+    const playedOut = this.progress(now) === 1;
+    this.paused = false;
+    if (fullTick) {
+      this.lastTickAt = now;
+    } else if (playedOut) {
+      this.lastTickAt = now - this.tickMs;
+    }
   }
 
   update(now: number): void {
@@ -49,9 +70,9 @@ export class TickClock {
     return this.paused ? 0 : this.progress(now) * this.tickMs;
   }
 
-  /** Returns how far the current tick has progressed, from 0 to 1. A paused clock shows the tick's end. */
+  /** Returns how far the current tick has progressed, from 0 to 1. A paused clock ends at 1. */
   progress(now: number): number {
-    if (this.paused) {
+    if (this.paused && this.ended) {
       return 1;
     }
     if (this.lastTickAt === null) {

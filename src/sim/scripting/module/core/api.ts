@@ -3,11 +3,13 @@
 
 import type { Command, NpcSpell, PrayerName, RockOption } from "./commands";
 import type { CombatKind, CombatNpcView, HealerView, RunnerView } from "./npc-views";
+import type { TutorialOptions, TutorialSlide } from "./tutorials";
 import type { EggItem, Food, HealerStock, ItemKind, PoisonFood, StallName, WeaponKind } from "./items";
 
 export * from "./npc-views";
 export * from "./items";
 export * from "./commands";
+export * from "./tutorials";
 
 /** A tile in region-local coordinates, with y increasing to the north. */
 export interface Tile {
@@ -700,6 +702,22 @@ export interface PlayerApi {
   mark(at: Tile, label?: string, color?: string): void;
   unmark(at: Tile): void;
   /**
+   * Shows a tutorial over the game view of whoever plays or watches this seat, in place of any it already shows. The
+   * script keeps playing. List the slide in the script info's `tutorials`, so the tutorial browser offers it too, unless
+   * it's `simOnly`.
+   *
+   * @example
+   * ```ts
+   * const opening = { title: "Opening", body: "Stock before you move." };
+   * d.showTutorial(opening, {
+   *   ticks: 5,
+   *   dim: true,
+   *   points: [{ at: { kind: "dispenser" }, label: "Stock here" }],
+   * });
+   * ```
+   */
+  showTutorial(slide: TutorialSlide, options?: TutorialOptions): void;
+  /**
    * Returns how many ticks the player's current path takes, 0 when standing still.
    *
    * @example
@@ -1114,6 +1132,29 @@ interface ScriptInfoBase<P extends Params> {
    * ```
    */
   readonly params?: P;
+  /**
+   * The tutorials the script can show, in order, for the tutorial browser.
+   *
+   * @example
+   * ```ts
+   * import { defenderScript } from "ba-sim";
+   *
+   * const OPENING = { title: "Opening", body: "Stock before you move.\n\nStrat by [Henke](https://example.com)." };
+   *
+   * export default defenderScript({
+   *   id: "my-defender",
+   *   name: "My defender",
+   *   role: "defender",
+   *   waves: [1],
+   *   tutorials: [OPENING],
+   *   *run(d) {
+   *     d.showTutorial(OPENING, { ticks: 3 });
+   *     yield* d.stock();
+   *   },
+   * });
+   * ```
+   */
+  readonly tutorials?: readonly TutorialSlide[];
 }
 
 export interface DefenderScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {

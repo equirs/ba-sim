@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatMovements, parseMovements, parseSeed } from "./settings-panel";
+import { parseSeed } from "../setup/seed-field";
+import { formatMovements, parseMovements } from "./settings-panel";
 
 describe("parseMovements", () => {
   it("splits runners on commas or spaces and keeps only direction letters", () => {

@@ -3,10 +3,19 @@ import { waveSeconds } from "../sim/wave/schedule";
 import type { Timeline } from "../timeline";
 import { copyText } from "./settings/clipboard";
 import { isTextField, required } from "./dom";
+import type { ShownTutorial } from "../sim/scripting/tutorial-log";
+import type { SeatTutorials } from "./tutorials/seat-tutorials";
 import { DEATH_TICKS } from "../sim/health/land-hits";
 
 /** How the timeline shows ticks: as tick numbers or as wave time. */
 export type TickDisplay = "ticks" | "seconds";
+
+/** What the controls play. */
+export interface PlayedWave {
+  readonly timeline: Timeline;
+  readonly clock: TickClock;
+  readonly tutorials: SeatTutorials;
+}
 
 /**
  * Binds play/pause, single-tick steps and the scrubber. Ctrl+Space toggles play and Ctrl with the left and right arrows
@@ -15,25 +24,28 @@ export type TickDisplay = "ticks" | "seconds";
  * from tick 0 when resumed there, and no step goes past it.
  */
 export class TimelineControls {
+  private readonly timeline: Timeline;
+  private readonly clock: TickClock;
+  private readonly tutorials: SeatTutorials;
   private readonly play: HTMLButtonElement;
   private readonly back: HTMLButtonElement;
   private readonly forward: HTMLButtonElement;
   private readonly scrubber: HTMLInputElement;
+  private readonly strip: HTMLElement;
   private readonly position: HTMLElement;
   private readonly total: HTMLElement;
   private readonly stopAtWaveEnd: HTMLInputElement;
   private readonly tickDisplay: HTMLSelectElement;
 
-  constructor(
-    root: HTMLElement,
-    settings: HTMLElement,
-    private readonly timeline: Timeline,
-    private readonly clock: TickClock,
-  ) {
+  constructor(root: HTMLElement, settings: HTMLElement, { timeline, clock, tutorials }: PlayedWave) {
+    this.timeline = timeline;
+    this.clock = clock;
+    this.tutorials = tutorials;
     this.stopAtWaveEnd = required(settings, "[data-setting=stop-at-wave-end]");
     this.tickDisplay = required(settings, "[data-setting=tick-display]");
     this.play = required(root, "[data-timeline=play]");
     this.scrubber = required(root, "[data-timeline=scrubber]");
+    this.strip = required(root, "[data-timeline=strip]");
     this.position = required(root, "[data-timeline=position]");
     this.total = required(root, "[data-timeline=total]");
     this.play.addEventListener("click", () => this.togglePlay());
@@ -44,7 +56,7 @@ export class TimelineControls {
     const copy = required<HTMLButtonElement>(root, "[data-timeline=copy-script]");
     copy.addEventListener("click", () => void copyText(copy, () => timeline.scriptSource()));
     this.scrubber.addEventListener("input", () => {
-      this.pause();
+      clock.stop();
       timeline.seek(Number(this.scrubber.value));
     });
     // capture runs before the focused element sees the key, so the shortcuts work wherever focus is
@@ -60,25 +72,40 @@ export class TimelineControls {
     this.forward.disabled = this.endStopsSteps();
     this.scrubber.max = String(Math.max(latest, ticks));
     this.scrubber.value = String(ticks);
+    this.showTutorials();
     const display = this.tickDisplay.value as TickDisplay;
     this.position.textContent = tickLabel(ticks, display);
     this.total.textContent = tickLabel(latest, display);
     this.total.classList.toggle("timeline__total--cleared", this.timeline.cleared);
   }
 
-  /** Plays a tick, pausing on the wave's end tick if set to stop there, or once a death fails the wave. */
+  // the strip turns yellow while a tutorial shows, and marks the ticks that have one
+  private showTutorials(): void {
+    this.strip.classList.toggle("timeline__strip--tutorial", this.tutorials.shown !== null);
+    const marks = tutorialStrip(this.tutorials.all, Number(this.scrubber.max));
+    if (this.strip.style.getPropertyValue("--tutorials") !== marks) {
+      this.strip.style.setProperty("--tutorials", marks);
+    }
+  }
+
+  /** Plays a tick, pausing where the wave ends or a tutorial starts if set to stop there, or once a death fails it. */
   playTick(): void {
     this.timeline.step();
-    if (this.atWaveEnd()) {
-      this.pause();
+    if (this.atWaveEnd() || this.tutorials.pausesHere) {
+      this.clock.pause();
     }
   }
 
   private togglePlay(): void {
-    if (this.clock.isPaused && this.atWaveEnd()) {
+    if (!this.clock.isPaused) {
+      this.clock.pause();
+      return;
+    }
+    if (this.atWaveEnd()) {
       this.timeline.seek(0);
     }
-    this.clock.setPaused(!this.clock.isPaused, performance.now());
+    // the wave's first tick leaves time to click after Play
+    this.clock.resume(performance.now(), { fullTick: this.timeline.game.ticks === 0 });
   }
 
   // a shown tick past the end counts too, e.g. after stepping there by hand. A death stops the wave once its animation
@@ -95,14 +122,8 @@ export class TimelineControls {
     return this.stopAtWaveEnd.checked && this.atWaveEnd();
   }
 
-  private pause(): void {
-    if (!this.clock.isPaused) {
-      this.clock.setPaused(true, performance.now());
-    }
-  }
-
   private step(direction: 1 | -1): void {
-    this.pause();
+    this.clock.stop();
     if (direction === 1) {
       if (!this.endStopsSteps()) {
         this.timeline.step();
@@ -125,6 +146,24 @@ export class TimelineControls {
       this.step(1);
     }
   }
+}
+
+const STRIP_GAP = "3px";
+
+/** Returns the CSS background that marks the tutorials' ticks along a strip that ends on the latest tick. */
+export function tutorialStrip(tutorials: readonly Pick<ShownTutorial, "from" | "to">[], latest: number): string {
+  const shown = tutorials.filter(({ from }) => from <= latest);
+  if (shown.length === 0 || latest === 0) {
+    return "none";
+  }
+  const percent = (tick: number) => `${Number(((Math.min(tick, latest) / latest) * 100).toFixed(2))}%`;
+  const stops = shown.map(({ from, to }, i) => {
+    const start = percent(from);
+    // a gap keeps back-to-back tutorials apart
+    const end = shown[i + 1]?.from === to ? `calc(${percent(to)} - ${STRIP_GAP})` : percent(to);
+    return `transparent ${start}, var(--tutorial) ${start} ${end}, transparent ${end}`;
+  });
+  return `linear-gradient(to right, ${stops.join(", ")})`;
 }
 
 /** Returns the tick as the timeline shows it, e.g. "125" or "75.0". Wave time never shows minutes. */

@@ -37,6 +37,16 @@ const COMPASS_CENTER = 25;
 const DOTS = { item: 0, npc: 1, player: 2 } as const;
 const LOCAL_PLAYER = "#ffffff";
 
+// how far from the map's center a place beyond its edge is marked, in pixels
+const EDGE_RANGE = 66;
+
+/** Where a world point shows on the minimap, in view pixels. */
+export interface MinimapPlace {
+  readonly at: Point;
+  /** The way to a point beyond the map, clockwise in degrees from right, whose place is then on the map's edge. */
+  readonly beyond: number | null;
+}
+
 /** The game as the minimap shows it this frame. */
 export interface MinimapFrame {
   readonly game: Game;
@@ -107,6 +117,17 @@ export class Minimap {
     const { center, yaw } = this.shown;
     const { east, north } = fromMinimap({ right: at.x - MAP.size / 2, up: MAP.size / 2 - at.y }, yaw);
     return tile(Math.floor(center.x + east / this.zoom), Math.floor(center.y + north / this.zoom));
+  }
+
+  /** Returns where the world point shows on the map as last drawn, or null while there is no map. */
+  placeOf(view: Size, world: Point): MinimapPlace | null {
+    if (!this.drawn() || this.shown === null) {
+      return null;
+    }
+    const { center, yaw } = this.shown;
+    const offset = { east: (world.x - center.x) * this.zoom, north: (world.y - center.y) * this.zoom };
+    const { right, down, beyond } = withinEdge(toMinimap(offset, yaw));
+    return { at: { x: mapLeft(view) + MAP.size / 2 + right, y: MAP.y + MAP.size / 2 + down }, beyond };
   }
 
   // the point's pixel in the map, or null when the map's mask leaves it out
@@ -236,6 +257,20 @@ export function toMinimap(
 ): { right: number; up: number } {
   const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
   return { right: east * cos - north * sin, up: east * sin + north * cos };
+}
+
+/** Returns the offset pulled in to the map's edge if it lies beyond, with the way there in degrees, or null within. */
+export function withinEdge({ right, up }: { right: number; up: number }): {
+  right: number;
+  down: number;
+  beyond: number | null;
+} {
+  const distance = Math.hypot(right, up);
+  if (distance <= EDGE_RANGE) {
+    return { right, down: -up, beyond: null };
+  }
+  const scale = EDGE_RANGE / distance;
+  return { right: right * scale, down: -up * scale, beyond: (Math.atan2(-up, right) * 180) / Math.PI };
 }
 
 /** Returns the offset on the ground that shows at an offset on the turned minimap. */

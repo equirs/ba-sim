@@ -39,7 +39,8 @@ function trueTarget(target: Target, trueIds: TrueIds): Target {
   }
 }
 
-function trueNpc<T extends { readonly kind: string }>(npc: T, trueIds: TrueIds): T {
+/** Returns the target with the NPC's guessed spawn order changed to the true one, as {@link withTrueIds} does. */
+export function trueNpc<T extends { readonly kind: string }>(npc: T, trueIds: TrueIds): T {
   if (!isNpcKind(npc.kind)) {
     return npc;
   }

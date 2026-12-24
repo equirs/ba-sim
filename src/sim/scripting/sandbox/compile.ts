@@ -1,7 +1,8 @@
 import { transform } from "sucrase";
 import { ROLES } from "../../game";
 import { FORMATS } from "../formats";
-import type { Format } from "../module/core/api";
+import type { Format, TutorialSlide } from "../module/core/api";
+import { isSlide } from "../tutorial-log";
 import type { HealerCode, Params } from "../script-info";
 
 /** A script's info without `run`, as a sandbox reports it. */
@@ -14,6 +15,7 @@ export interface ScriptMetadata {
   readonly params: Params;
   readonly bonesKit?: boolean;
   readonly codes?: readonly HealerCode[];
+  readonly tutorials?: readonly TutorialSlide[];
 }
 
 /** Compiles a TypeScript script module to CommonJS, which both the sandbox and the dev build's native loader run. */
@@ -35,6 +37,7 @@ const RULES: readonly (readonly [string, (info: Fields) => boolean])[] = [
   ["params, if any", (info) => info.params === undefined || isParams(info.params)],
   ["bonesKit true or false, if given", (info) => info.bonesKit === undefined || typeof info.bonesKit === "boolean"],
   ["codes, if any", (info) => info.codes === undefined || (Array.isArray(info.codes) && info.codes.every(isCode))],
+  ["tutorials with a title and body, if any", ({ tutorials }) => tutorials === undefined || areSlides(tutorials)],
 ];
 
 /** Returns the metadata of a script's default export, or throws if it isn't a script info. */
@@ -53,6 +56,7 @@ export function checkMetadata(value: unknown): ScriptMetadata {
     params = {},
     bonesKit,
     codes,
+    tutorials,
   } = info as unknown as Omit<ScriptMetadata, "params"> & { readonly params?: Params };
   return {
     id,
@@ -63,7 +67,12 @@ export function checkMetadata(value: unknown): ScriptMetadata {
     ...(formats ? { formats } : {}),
     ...(bonesKit === true ? { bonesKit } : {}),
     ...(codes ? { codes } : {}),
+    ...(tutorials ? { tutorials } : {}),
   };
+}
+
+function areSlides(slides: unknown): boolean {
+  return Array.isArray(slides) && slides.every(isSlide);
 }
 
 function areFormats(formats: unknown): boolean {

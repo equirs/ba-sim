@@ -22,7 +22,8 @@ import { required } from "../dom";
 import { bindCallTabs, readForcedCalls } from "../setup/forced-calls";
 import { parseHealerLures } from "../plugins/healer-lures";
 import { isPluginOn, pluginSwitches } from "../plugins/plugin-switches";
-import { waveRestarter } from "../setup/wave-restart";
+import { bindSeedReuse, readSeed } from "../setup/seed-field";
+import { waveRestarter, type RestartWave, type SeedSearch } from "../setup/wave-restart";
 
 // a runner without free movements, when listing each runner's
 const NONE = "-";
@@ -113,7 +114,7 @@ export function bindSettings(
   timeline: Timeline,
   targets: SettingsTargets,
   onRestart: () => void,
-): () => Promise<void> {
+): RestartWave {
   const { display, views } = targets;
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
   const steelBorder = required<HTMLInputElement>(root, "[data-setting=steel-panel-border]").closest("label")!;
@@ -154,19 +155,19 @@ function bindRestart(
   timeline: Timeline,
   { selectedTeam, selectedTeamSpec, selectedSeat }: SettingsTargets,
   onRestart: () => void,
-): () => Promise<void> {
+): RestartWave {
   const movements = required<HTMLInputElement>(root, "[data-setting=movements]");
   const movementsHint = movements.placeholder;
   const syncSeedReuse = bindSeedReuse(root);
   const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-setting=restart]")];
   const restartWave = waveRestarter(buttons, timeline);
-  const restart = async () => {
+  const restart = async (search?: SeedSearch) => {
     const options = readOptions(root);
     const team = selectedTeam();
     const seat = selectedSeat(team.scrollOrder ?? "AAHCD");
-    const restarted = await restartWave({ options, team, spec: selectedTeamSpec(), seat });
+    const restarted = await restartWave({ options, team, spec: selectedTeamSpec(), seat }, search);
     if (restarted === null) {
-      return;
+      return false;
     }
     const { recording } = restarted;
     // a played-out wave shows the movements it rolled, so they can be typed back in
@@ -176,6 +177,7 @@ function bindRestart(
         : movementsHint;
     syncSeedReuse();
     onRestart();
+    return true;
   };
   for (const button of buttons) {
     button.addEventListener("click", () => void restart());
@@ -290,38 +292,6 @@ function healerControl(root: HTMLElement): Pick<GameOptions, "healerControl"> {
     return lures === undefined ? {} : { healerControl: lures };
   }
   return { healerControl: { ...lures, all: { roam } } };
-}
-
-// a blank seed rolls a new one, shown in the placeholder so the wave can be replayed
-function readSeed(input: HTMLInputElement): number {
-  const typed = parseSeed(input.value);
-  if (typed !== null) {
-    return typed;
-  }
-  const seed = Date.now();
-  input.placeholder = `random (last ${seed})`;
-  input.dataset.lastSeed = String(seed);
-  return seed;
-}
-
-// the reuse button types in the last random seed. Returns a sync that enables it once a seed has rolled.
-function bindSeedReuse(root: HTMLElement): () => void {
-  const input = required<HTMLInputElement>(root, "[data-setting=seed]");
-  const button = required<HTMLButtonElement>(root, "[data-seed=reuse]");
-  button.addEventListener("click", () => {
-    input.value = input.dataset.lastSeed ?? "";
-    input.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-  return () => {
-    button.disabled = input.dataset.lastSeed === undefined;
-    button.title = button.disabled ? "Use last seed" : `Use last seed (${input.dataset.lastSeed})`;
-  };
-}
-
-/** Parses a typed seed, or returns null for a blank or invalid one. */
-export function parseSeed(text: string): number | null {
-  const seed = Number(text.trim());
-  return text.trim() !== "" && Number.isSafeInteger(seed) ? seed : null;
 }
 
 /**

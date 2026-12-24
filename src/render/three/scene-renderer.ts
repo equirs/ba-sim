@@ -1,8 +1,6 @@
 import { sharpPixelRatio } from "../css-scale";
 import {
   Box3,
-  DirectionalLight,
-  HemisphereLight,
   type Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
@@ -22,13 +20,20 @@ import { sameTile, type Tile } from "../../sim/tile";
 import type { Point } from "../camera";
 import { positionAlong } from "../motion/interpolate";
 import { PALETTE } from "../palette";
-import type { ActorAnchor, ClickTarget, DisplayOptions, Frame, GameView, OverheadNpc, PlayerAnchor } from "../view";
+import type {
+  ActorAnchor,
+  ClickTarget,
+  DisplayOptions,
+  Frame,
+  GameView,
+  OutlineTarget,
+  OverheadNpc,
+  PlayerAnchor,
+} from "../view";
 import { actorAnchor, modelHeight, pointAbove } from "./actors/actor-anchor";
 import { ArenaObjects, TARGET_OBJECT_IDS } from "./arena/arena-objects";
-import type { CacheAnimations, CacheModels, ModelLoader } from "./models/cache-models";
-import type { RigLoader } from "./models/rig/rig-loader";
+import type { ClientAssets } from "./client-assets";
 import { updateTextureCycle } from "./models/model-textures";
-import type { ObjectNames, ObjectSizes, SceneDump } from "./models/client-dump";
 import { hopperEggLabels, tileLabels } from "../motion/count-labels";
 import { showsChunkLines } from "../chunk-lines";
 import { clickTargetOf } from "../click-targets";
@@ -38,7 +43,9 @@ import { GroundItemsView } from "./effects/ground-items";
 import { sceneClickables } from "./scene-clickables";
 import { LabelLayer } from "./labels";
 import { indicatedTiles } from "../tile-indicators";
-import { ScreenShapeLayer } from "./screen-shapes";
+import { withLights } from "./scene-lights";
+import { ScreenShapeLayer, type ShapeSources } from "./screen-shapes";
+import { targetOutline } from "./target-outline";
 import { ModelOutlines } from "./models/model-outlines";
 import { hidesDead } from "../entity-hider";
 import { bindCameraDrag, OrbitCamera } from "./orbit-camera";
@@ -47,21 +54,6 @@ import { TileOverlays } from "./arena/tile-overlays";
 import { Players } from "./actors/players";
 import { arenaParts, buildShownArena, type ShownArena } from "./arena/shown-arena";
 import { Units } from "./actors/units";
-
-/**
- * Assets from the game: cache models and their animations, and by region terrain and scenes dumped from the client.
- */
-export interface ClientAssets {
-  readonly models: CacheModels;
-  readonly animations: CacheAnimations;
-  /** Loads models the view only needs sometimes, e.g. an attacker's loadouts. */
-  readonly loadModel: ModelLoader;
-  readonly loadRig: RigLoader;
-  readonly terrains: ReadonlyMap<number, Terrain>;
-  readonly scenes: ReadonlyMap<number, SceneDump>;
-  readonly objectSizes: ObjectSizes;
-  readonly objectNames: ObjectNames;
-}
 
 // writes the arena objects' depth alone, so they hide the units behind them
 const HOPPER_LABEL_HEIGHT = 1.1;
@@ -169,9 +161,17 @@ export class SceneRenderer implements GameView {
     this.renderer.render(this.overlayScene, this.camera);
     const outlines = frame.highlights.map((highlight) => ({ ...highlight, meshes: this.meshesOf(highlight.target) }));
     this.outlines.draw(this.renderer, this.camera, outlines, size);
-    const sources = { camera: this.camera, size, terrain, meshesOf: (t: UseOn) => this.meshesOf(t) };
-    this.shapes.draw(indicatedTiles(frame), frame.objectMarkers, sources);
+    this.shapes.draw(indicatedTiles(frame), frame.objectMarkers, this.shapeSources());
     this.labels.show(labels, this.camera, size);
+  }
+
+  private shapeSources(): ShapeSources {
+    return {
+      camera: this.camera,
+      size: { width: this.canvas.clientWidth, height: this.canvas.clientHeight },
+      terrain: this.arena?.terrain ?? Terrain.FLAT,
+      meshesOf: (target) => this.meshesOf(target),
+    };
   }
 
   // an item's own model in its pile, or the model of anything else, scenery included
@@ -267,6 +267,10 @@ export class SceneRenderer implements GameView {
       : null;
   }
 
+  targetOutline(target: OutlineTarget): Point[] | null {
+    return targetOutline(target, this.shapeSources());
+  }
+
   // the center of the target's model when one is drawn, or else of its tile
   private targetCenter(target: Target, game: Game, terrain: Terrain): Vector3 {
     const key = JSON.stringify(clickTargetOf(target, game.layout.scenery));
@@ -333,11 +337,4 @@ export class SceneRenderer implements GameView {
     this.camera.aspect = width / Math.max(height, 1);
     return { width, height };
   }
-}
-
-function withLights(scene: Scene): Scene {
-  const sun = new DirectionalLight(0xffffff, 1.6);
-  sun.position.set(-20, 40, 15);
-  scene.add(new HemisphereLight(0xffffff, 0x3a3226, 1.6), sun);
-  return scene;
 }

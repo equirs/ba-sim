@@ -24,14 +24,42 @@
             </div>
           </div>
         </div>
+        <section id="tutorials" class="tutorials" aria-label="Tutorials" hidden>
+          <header class="tutorials__header">
+            <label>Role <select data-tutorials="role"></select></label>
+            <button type="button" class="side__close" data-tutorials="close" aria-label="Close tutorials">✕</button>
+          </header>
+          <nav class="tutorials__list" data-tutorials="list"></nav>
+          <div class="tutorials__page">
+            <article class="slide" data-tutorials="slide"></article>
+            <form class="tutorials__search" data-tutorials="search" autocomplete="off" hidden>
+              <details class="tutorials__conditions">
+                <summary>Conditions</summary>
+                <label>Runner movements <input name="movements" placeholder="e.g. s, ws, e" spellcheck="false" /></label>
+                <label>Healer lures <input name="healer-lures" placeholder="e.g. c1d h" spellcheck="false" /></label>
+                <label>Healer roam <select name="healer-roam">
+                    <option value="random">Random</option>
+                    <option value="stay">Stay (best case)</option>
+                    <option value="narnia">Far from the healer (worst case)</option>
+                  </select></label>
+                <label>Attacker calls <input name="calls-attacker" placeholder="e.g. acc, agg" spellcheck="false" /></label>
+                <label>Collector calls <input name="calls-collector" placeholder="e.g. r, g, b" spellcheck="false" /></label>
+                <label>Defender calls <input name="calls-defender" placeholder="e.g. t, c, w" spellcheck="false" /></label>
+                <label>Healer calls <input name="calls-healer" placeholder="e.g. t, w, m" spellcheck="false" /></label>
+              </details>
+              <button type="submit" class="button">Show in sim</button>
+              <span class="panel__note" role="status"></span>
+            </form>
+          </div>
+        </section>
       </div>
       <div id="timeline" class="timeline">
         <button type="button" class="button" data-timeline="back" title="Step back (Ctrl+←)">◀</button>
         <button type="button" class="button timeline__play" data-timeline="play"
           title="Play or pause (Ctrl+Space)">Play</button>
         <button type="button" class="button" data-timeline="forward" title="Step forward (Ctrl+→)">▶</button>
-        <input type="range" class="timeline__scrubber" data-timeline="scrubber" min="0" max="0" value="0"
-          aria-label="Tick" />
+        <span class="timeline__strip" data-timeline="strip"><input type="range" class="timeline__scrubber"
+            data-timeline="scrubber" min="0" max="0" value="0" aria-label="Tick" /></span>
         <span class="timeline__position"><span data-timeline="position"></span> / <span
             data-timeline="total"></span></span>
         <button type="button" class="button" data-timeline="copy-script"
@@ -187,6 +215,14 @@
               <option value="seconds">Seconds</option>
             </select>
           </label>
+        </div>
+        <div class="panel">
+          <span class="panel__heading">Tutorials</span>
+          <label class="panel__check"><input type="checkbox" data-setting="show-tutorials" /> Show
+            tutorials</label>
+          <label class="panel__check"><input type="checkbox" data-setting="pause-on-tutorials" /> Pause when a tutorial
+            starts</label>
+          <button type="button" class="button" data-tutorials="open">Browse tutorials</button>
         </div>
         <div class="panel">
           <span class="panel__heading">Game</span>

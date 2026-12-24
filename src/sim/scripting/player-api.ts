@@ -23,6 +23,7 @@ import { Clicks } from "./clicks";
 import { stallCapeWield, stallClicks } from "./stall-clicks";
 import type { LineWait } from "./line-trace";
 import { markChange, type MarkChange } from "./script-marks";
+import { gameTargets, shownTutorial, type ShownTutorial } from "./tutorial-log";
 import { GameView, missedReservesOf, type TeamMember } from "./game-view";
 import { PlayerView } from "./player-view";
 
@@ -45,6 +46,8 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   readonly notes: ScriptNote[] = [];
   /** The tiles the script marked and unmarked. */
   readonly markChanges: MarkChange[] = [];
+  /** The tutorials the script showed. */
+  readonly tutorials: ShownTutorial[] = [];
   /** Where the script waited, which its loader records. */
   readonly waits: LineWait[] = [];
   readonly clicks: Clicks;
@@ -113,6 +116,10 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
 
   unmark(at: Tile): void {
     this.markChanges.push(markChange(this.tick, at, null));
+  }
+
+  showTutorial(slide: BaSim.TutorialSlide, options?: BaSim.TutorialOptions): void {
+    this.tutorials.push(shownTutorial(this.tick, slide, options, gameTargets(this.#game, this.#team, this.game)));
   }
 
   keepCalling({ firstCall = "role" }: { readonly firstCall?: FirstCall } = {}): void {

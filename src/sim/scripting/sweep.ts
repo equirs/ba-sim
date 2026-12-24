@@ -6,7 +6,8 @@ import type { PidOrder } from "../player/pid";
 import type { Seat } from "../player/scroll-order";
 import { runnerCounts } from "../waves";
 import type { ScriptNote } from "./player-api";
-import { ScriptedGame, teamPlays, type SeatFailure, type Team } from "./scripted-game";
+import { ScriptedGame, teamPlays, type Team } from "./scripted-game";
+import type { SeatFailure } from "./seat-logs";
 
 export interface SweepOptions extends Team {
   readonly wave: number;

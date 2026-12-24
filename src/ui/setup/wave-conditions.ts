@@ -5,6 +5,7 @@ import { copyText, flashLabel, pastedText } from "../settings/clipboard";
 import { required } from "../dom";
 import { formatCalls } from "./forced-calls";
 import { formatHealerLures } from "../plugins/healer-lures";
+import type { RestartWave } from "./wave-restart";
 import { formatMovements } from "../settings/settings-panel";
 
 /**
@@ -12,14 +13,14 @@ import { formatMovements } from "../settings/settings-panel";
  * The conditions are every setting that changes how a wave plays out, with the seed it rolled, so an imported wave plays
  * out the same given the same clicks.
  */
-export function bindWaveConditions(root: HTMLElement, timeline: Timeline, restart: () => void): void {
+export function bindWaveConditions(root: HTMLElement, timeline: Timeline, restart: RestartWave): void {
   const exportButton = required<HTMLButtonElement>(root, "[data-conditions=export]");
   exportButton.addEventListener("click", () => void copyText(exportButton, () => JSON.stringify(timeline.settings)));
   const importButton = required<HTMLButtonElement>(root, "[data-conditions=import]");
   importButton.addEventListener("click", () => void importConditions(root, importButton, restart));
 }
 
-async function importConditions(root: HTMLElement, button: HTMLButtonElement, restart: () => void): Promise<void> {
+async function importConditions(root: HTMLElement, button: HTMLButtonElement, restart: RestartWave): Promise<void> {
   const text = await pastedText("Paste the wave's conditions");
   if (text === null) {
     return;
@@ -30,7 +31,18 @@ async function importConditions(root: HTMLElement, button: HTMLButtonElement, re
     return;
   }
   writeOptions(root, options);
-  restart();
+  void restart();
+}
+
+/** Sets the field of a setting, and fires its change event so it saves. */
+export function writeSetting(root: HTMLElement, setting: string, value: string | boolean): void {
+  const field = required<HTMLInputElement | HTMLSelectElement>(root, `[data-setting=${setting}]`);
+  if (typeof value === "boolean") {
+    (field as HTMLInputElement).checked = value;
+  } else {
+    field.value = value;
+  }
+  field.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 /** Parses exported conditions, or returns null for text that isn't them. */
@@ -53,16 +65,9 @@ export function parseConditions(text: string): GameOptions | null {
 // field the conditions leave out keeps its setting.
 function writeOptions(root: HTMLElement, options: GameOptions): void {
   const set = (setting: string, value: string | boolean | undefined) => {
-    if (value === undefined) {
-      return;
+    if (value !== undefined) {
+      writeSetting(root, setting, value);
     }
-    const field = required<HTMLInputElement | HTMLSelectElement>(root, `[data-setting=${setting}]`);
-    if (typeof value === "boolean") {
-      (field as HTMLInputElement).checked = value;
-    } else {
-      field.value = value;
-    }
-    field.dispatchEvent(new Event("change", { bubbles: true }));
   };
   set("wave", String(options.wave));
   set("seed", String(options.seed));

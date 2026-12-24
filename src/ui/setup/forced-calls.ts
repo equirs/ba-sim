@@ -35,11 +35,16 @@ export function bindCallTabs(root: HTMLElement): void {
 }
 
 export function readForcedCalls(root: HTMLElement): ForcedCalls {
+  return forcedCalls((role) => callField(root, role).value);
+}
+
+/** Returns the calls typed for each role. */
+export function forcedCalls(textOf: (role: CalledRole) => string): ForcedCalls {
   return {
-    attacker: parseCalls(callField(root, "attacker").value, CALLS.attacker),
-    collector: parseCalls(callField(root, "collector").value, CALLS.collector),
-    defender: parseCalls(callField(root, "defender").value, CALLS.defender),
-    healer: parseCalls(callField(root, "healer").value, CALLS.healer),
+    attacker: parseCalls(textOf("attacker"), CALLS.attacker),
+    collector: parseCalls(textOf("collector"), CALLS.collector),
+    defender: parseCalls(textOf("defender"), CALLS.defender),
+    healer: parseCalls(textOf("healer"), CALLS.healer),
   };
 }
 

@@ -1,0 +1,60 @@
+// The tutorials scripts show, as the "ba-sim" module types them.
+
+import type { ItemKind, Role, Slot, Tile, TrapName } from "./api";
+import type { CombatKind } from "./npc-views";
+
+/** What a slide needs of a wave to show in it, each written as its field in the Conditions panel takes it. */
+export interface TutorialConditions {
+  /** E.g. "e, e". */
+  readonly runnerMovements?: string;
+  /** E.g. "c1d h". */
+  readonly healerLures?: string;
+  readonly healerRoam?: "random" | "stay" | "narnia";
+  /** The calls to force per role, e.g. `{ defender: "t, c" }`. */
+  readonly calls?: Partial<Record<Role, string>>;
+  /** Parameter values for the preset's scripts by seat, e.g. `{ collector: { idle: true } }`. */
+  readonly params?: Readonly<Record<string, Readonly<Record<string, number | boolean | Tile>>>>;
+}
+
+/** A tutorial's text, which the tutorial browser also lists. */
+export interface TutorialSlide {
+  readonly title: string;
+  /**
+   * The text, with a blank line between paragraphs. Write a link that opens in a new tab as `[text](https://...)`, e.g.
+   * to credit the strat's creator.
+   */
+  readonly body: string;
+  /** Fills in the conditions the browser's Show in sim looks for a seed with, for a slide few waves show. */
+  readonly conditions?: TutorialConditions;
+  /** Keeps the slide out of the tutorial browser, e.g. for a note on which wave shows the real tutorial. */
+  readonly simOnly?: boolean;
+}
+
+/** Something a tutorial points at. NPCs are named by the ids of the script's views. */
+export type TutorialTarget =
+  | { readonly kind: "tile"; readonly tile: Tile }
+  /** The item in your inventory, while its tab is open. */
+  | { readonly kind: "item"; readonly item: ItemKind }
+  | { readonly kind: "player"; readonly slot: Slot }
+  | { readonly kind: "runner" | "healer" | CombatKind; readonly id: number }
+  | { readonly kind: "trap"; readonly trap: TrapName }
+  | { readonly kind: "egg-launcher" | "egg-hopper"; readonly tile: Tile }
+  | { readonly kind: "dispenser" | "healer-dispenser" | "attacker-dispenser" | "converter" };
+
+/** An outline around a target, with an arrow from the label if there is one. */
+export interface TutorialPoint {
+  readonly at: TutorialTarget;
+  readonly label?: string;
+  /** CSS hex, e.g. "#ff4d4d", and yellow by default. */
+  readonly color?: string;
+}
+
+export interface TutorialOptions {
+  /** How many ticks it shows for, from the last finished one, or from tick 1 before the wave starts. 1 by default. */
+  readonly ticks?: number;
+  /** Whether the game dims behind the tutorial, except at its points. */
+  readonly dim?: boolean;
+  readonly points?: readonly TutorialPoint[];
+  /** A tile whose line of sight shows, in place of the one marked in the game view. */
+  readonly los?: Tile;
+}

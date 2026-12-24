@@ -1,3 +1,4 @@
+import { BAD_FOOD_COLOR, GOOD_FOOD_COLOR } from "../sim/scripting/module/strats/defender/food-colors";
 import type { ItemKind } from "../sim/items/items";
 
 export const PALETTE = {
@@ -28,8 +29,8 @@ export const PALETTE = {
   eggGreen: "#58c23a",
   eggBlue: "#3a7fd8",
   projectile: "#e8e4d0",
-  goodFood: "#3fd46b",
-  badFood: "#ff4d4d",
+  goodFood: GOOD_FOOD_COLOR,
+  badFood: BAD_FOOD_COLOR,
   trap: "#c9b48a",
   trapDamaged: "#ffff00",
   trapBroken: "#ff4d4d",

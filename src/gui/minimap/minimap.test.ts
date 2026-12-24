@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromMinimap, toMinimap, zoomedBy } from "./minimap";
+import { fromMinimap, toMinimap, zoomedBy, withinEdge } from "./minimap";
 import { compassOptions } from "./compass";
 
 describe("minimap", () => {
@@ -38,5 +38,19 @@ describe("compass", () => {
     options.forEach((option) => option.act?.());
     expect(options.map(({ action }) => action)).toEqual(["Look North", "Look East", "Look South", "Look West"]);
     expect(yaws).toEqual([0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]);
+  });
+});
+
+describe("withinEdge", () => {
+  it("keeps a place on the map", () => {
+    expect(withinEdge({ right: 30, up: 40 })).toEqual({ right: 30, down: -40, beyond: null });
+  });
+
+  it("pulls a place beyond the map to its edge, with the way there", () => {
+    const south = withinEdge({ right: 0, up: -200 });
+    expect(south.right).toBeCloseTo(0);
+    expect(south.down).toBeGreaterThan(50);
+    expect(south.down).toBeLessThan(76);
+    expect(south.beyond).toBe(90);
   });
 });

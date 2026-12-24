@@ -107,8 +107,11 @@ export class ScreenShapeLayer {
   }
 }
 
-// the footprint's corners on the ground, or null when one is behind the camera
-function footprintCorners({ tile, width, height }: Footprint, { terrain, camera, size }: ShapeSources): Point[] | null {
+/** Returns the footprint's corners on the ground in canvas pixels, or null when one is behind the camera. */
+export function footprintCorners(
+  { tile, width, height }: Footprint,
+  { terrain, camera, size }: ShapeSources,
+): Point[] | null {
   const corners = terrain.corners(tile, width, height).map((corner) => toCanvas(corner, camera, size));
   return corners.every((corner) => corner !== null) ? (corners as Point[]) : null;
 }

@@ -55,7 +55,7 @@ export class ClientGui {
   readonly drag = new ItemDrag(() => dragDelay(this.display, this.keys));
   readonly cross = new ClickCross();
   // the plain art leaves out the minimap, its compass and the XP orb
-  private readonly minimap = new Minimap(() => this.assets.kind === "jagex");
+  readonly minimap = new Minimap(() => this.assets.kind === "jagex");
   readonly overlays: PluginOverlays;
   private readonly orbs: Orbs;
   private readonly ctx: CanvasRenderingContext2D;

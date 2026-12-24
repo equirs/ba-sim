@@ -9,11 +9,12 @@ import type { Tile } from "../../tile";
 import { inRenderDistance } from "../../player/render-distance";
 import type { Slot } from "../../player/scroll-order";
 import type { CombatNpcView, HealerView, RunnerView } from "../module/core/api";
+import type { UseOn } from "../../commands/commands";
 import type { Command } from "../module/core/commands";
 import { viewCombatNpc, viewRunner } from "../penance-view-builders";
 import { HealerSightings } from "./healer-sightings";
 import { NpcSightings } from "./npc-sightings";
-import { withTrueIds } from "./npc-ids";
+import { trueNpc, withTrueIds, type TrueIds } from "./npc-ids";
 
 /** One player's view of the penance, as they could tell them apart. */
 /** What the viewer knows of their team. */
@@ -111,12 +112,21 @@ export class ObservedPenance {
 
   /** Returns the command with the NPC it names by the player's guess changed to the true one. */
   withTrueIds(command: Command): Command {
-    return withTrueIds(command, {
+    return withTrueIds(command, this.#trueIds);
+  }
+
+  /** Returns the target with the NPC's guessed id, if it is one, changed to the true one. */
+  trueTarget(target: UseOn): UseOn {
+    return trueNpc(target, this.#trueIds);
+  }
+
+  get #trueIds(): TrueIds {
+    return {
       healer: (guess) => this.#healers.trueId(guess),
       runner: (guess) => this.#runners.trueId(guess),
       fighter: (guess) => this.#fighters.trueId(guess),
       ranger: (guess) => this.#rangers.trueId(guess),
-    });
+    };
   }
 
   #withRunnerGuess(healer: HealerView): HealerView {

@@ -56,6 +56,11 @@ import { MAX_VOLUME, Metronomes, TICK_SOUND, TOCK_SOUND } from "./metronome/metr
 import { SoundEffects } from "./metronome/sound-effects";
 import { bindMetronomeSettings } from "./ui/plugins/metronome-settings";
 import { DEFAULT_DISPLAY } from "./ui/settings/display-defaults";
+import { SeatTutorials } from "./ui/tutorials/seat-tutorials";
+import { slideFinder } from "./ui/tutorials/show-in-sim";
+import { TutorialBrowser } from "./ui/tutorials/tutorial-browser";
+import { tutorialLayer } from "./ui/tutorials/tutorial-layer";
+import { PRESETS } from "./strategies/catalog";
 import { bindCrosshairCursor } from "./ui/plugins/crosshair-cursor";
 import { shownAnchors } from "./render/canvas/render-fade";
 
@@ -147,12 +152,14 @@ timeline.clicksLate = () => clock.msSinceTick(performance.now()) + display.ping 
 const cameraKeys = new CameraKeys();
 
 // waves start paused, so the first clicks can be lined up before any time passes
-const pause = () => clock.setPaused(true, performance.now());
+const pause = () => clock.stop();
 pause();
 
-const controls = new TimelineControls(required(document, "#timeline"), side, timeline, clock);
+const tutorials = new SeatTutorials(side, timeline);
+const controls = new TimelineControls(required(document, "#timeline"), side, { timeline, clock, tutorials });
 const replayed = new ReplayedClicks();
 const clientGui = new ClientGui(view, art.assets, display, storage);
+const shownTutorial = tutorialLayer(view, { tutorials, timeline, views, gui: clientGui, los, display });
 const artSwitch = new GuiArtSwitch(art, {
   views,
   display,
@@ -183,7 +190,7 @@ const editorLink = new EditorLink(new EditorChannel(), {
   wave: () => presets.selectedWave(),
   setWave: (wave) => presets.setWave(wave),
   // bound below, before any message from the editor arrives
-  restart: () => restartWave(),
+  restart: async () => void (await restartWave()),
   onApply: () => {
     syncSeats();
     pause();
@@ -216,6 +223,12 @@ const restartWave = bindSettings(
   restarted,
 );
 bindWaveConditions(side, timeline, restartWave);
+new TutorialBrowser(required(document, "#tutorials"), required(side, "[data-tutorials=open]"), {
+  presets: PRESETS,
+  seat: () => timeline.seat,
+  onOpen: pause,
+  find: slideFinder(side, { timeline, presets, seats, team, restart: restartWave }),
+});
 // listens after the team select, which the preset fills first
 presets.onUserPick(() => void restartWave());
 const updateLoadoutButton = bindLoadoutButton(side, {
@@ -272,7 +285,6 @@ function frame(now: number): void {
   const clicks = [...timeline.pending, ...replayed.clicked];
   const preview = previewMovement(game, player, clicks);
   const shown = groundMarkers(game.region);
-  const sightLines = display.showMarkedLos ? los.sightLines(game.map, game.region) : null;
   const interact = { game, player, clicks, destination: preview.destination };
   views.render({
     game,
@@ -281,7 +293,7 @@ function frame(now: number): void {
     playing: !clock.isPaused,
     preview,
     markers: shown,
-    sightLines,
+    sightLines: shownTutorial.sightLines(),
     ...scenePlugins.frame(interact, hover.hoveredTarget(), now),
     cameraTurn: cameraKeys.turn,
   });
@@ -308,6 +320,7 @@ function frame(now: number): void {
     inventoryTags: inventoryTagsPlugin.view(),
     buffs: buffPlugins.options(),
   });
+  shownTutorial.update(progress);
   hud.update(views.hoveredTile);
   controls.update();
   updateLoadoutButton();

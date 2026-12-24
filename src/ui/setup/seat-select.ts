@@ -27,6 +27,13 @@ export class SeatSelect {
     return seatsOf(order)[this.slot - 1]!;
   }
 
+  /** Picks the seat of the scroll order, as if in the picker. */
+  pick(order: ScrollOrder, seat: Seat): void {
+    this.show(order);
+    this.select.value = String(seatsOf(order).indexOf(seat) + 1);
+    this.select.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
   /** Lists the order's seats by name, keeping the picked slot. */
   show(order: ScrollOrder): void {
     const picked = this.select.value;

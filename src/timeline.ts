@@ -14,12 +14,11 @@ import {
   ScriptedGame,
   type Recording,
   type ScriptPlay,
-  type SeatFailure,
-  type SeatMark,
   type SeatPlay,
-  type SeatTrace,
   type Team,
 } from "./sim/scripting/scripted-game";
+import type { SeatFailure, SeatMark, SeatTrace } from "./sim/scripting/seat-logs";
+import type { ShownTutorial } from "./sim/scripting/tutorial-log";
 
 /** A seat's clicks, or its script until a click for the seat takes it over. */
 interface SeatTrack {
@@ -282,6 +281,12 @@ export class Timeline {
   /** The tiles scripts have marked by the shown tick, which scrubbing reads from the scripts' last run. */
   get scriptMarks(): readonly SeatMark[] {
     return this.run === null ? this.frontier.marksAt(this.game.ticks) : runMarksAt(this.run, this.game.ticks);
+  }
+
+  /** The tutorials your seat's script shows on the current branch, in order. */
+  get tutorials(): readonly ShownTutorial[] {
+    const seats = this.run?.tutorials ?? this.frontier.tutorials;
+    return seats.filter(({ seat }) => seat === this.you).flatMap(({ shown }) => shown);
   }
 
   /** Where the scripts waited on the current branch, which grows as the frontier plays on. */

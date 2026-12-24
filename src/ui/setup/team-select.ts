@@ -93,6 +93,17 @@ export class TeamSelect {
     this.show();
   }
 
+  /** Sets parameters of the seats' picked scripts, as if typed. */
+  setParams(params: Readonly<Record<string, Readonly<Record<string, number | boolean | Tile>>>>): void {
+    for (const [seat, values] of Object.entries(params) as [Seat, Record<string, number | boolean | Tile>][]) {
+      const info = this.pickedScript(seat);
+      if (info !== null) {
+        Object.entries(values).forEach(([name, value]) => this.params.set(seat, info, name, value));
+      }
+    }
+    this.show();
+  }
+
   /** Returns the id of the seat's picked script, or null when it plays idle. */
   pickedId(seat: Seat): string | null {
     return this.pickedScript(seat)?.id ?? null;
