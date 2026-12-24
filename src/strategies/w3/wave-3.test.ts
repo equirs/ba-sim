@@ -4,6 +4,7 @@ import type { EggItem } from "../../sim/items/items";
 import { waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../sim/scripting/preset";
 import { play, sweep } from "../../sim/scripting/sweep";
+import { sameTile, type Tile } from "../../sim/tile";
 import { preset } from "../catalog";
 
 // blue still misses 42.0 on some seeds
@@ -64,6 +65,38 @@ describe("eggless wave 3", () => {
     const result = play({ ...options, seed: 1797006226610 }, ["e", "e", "e", "e"]);
     expect(result.failures).toEqual([]);
     expect(result.waveEndTick).toBe(waveTick(46.8));
+  });
+
+  // held for runners on its catch tile, the healer would feed a 12s healer on the defender late
+  it("feeds the 12s healer in its window when it goes to the defender after a south runner", () => {
+    let onDefender = false;
+    let fedOn = Infinity;
+    play({ ...options, seed: 7 }, ["s", "s", "e", "e"], (game) => {
+      const twelve = game.healers.list.find(({ id }) => id === 2);
+      onDefender ||= twelve?.target?.kind === "player" && twelve.target.player === game.defender;
+      if (fedOn === Infinity && (twelve?.foodsEaten ?? 0) > 0) {
+        fedOn = game.ticks;
+      }
+    });
+    expect(onDefender).toBe(true);
+    expect(fedOn).toBeLessThanOrEqual(waveTick(14.4));
+  });
+
+  it("keeps the defender from phasing the healer by the cave on the way back from the logs", () => {
+    let healerAt: Tile | null = null;
+    const phasedOn: number[] = [];
+    play({ ...options, seed: 1 }, ["s", "s", "e", "e"], (game) => {
+      const at = healerAt;
+      if (
+        at !== null &&
+        game.ticks > waveTick(17.4) &&
+        game.defender.stepsThisTick.some((step) => sameTile(step, at))
+      ) {
+        phasedOn.push(game.ticks);
+      }
+      healerAt = game.participants.find(({ role }) => role === "healer")!.player.position;
+    });
+    expect(phasedOn).toEqual([]);
   });
 
   // the healer walking back to the cave through the defender on the south-west food would let the 3rd runner eat before

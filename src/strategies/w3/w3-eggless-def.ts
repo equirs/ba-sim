@@ -7,7 +7,7 @@ import {
   type Direction,
   type ScriptSteps,
 } from "ba-sim";
-import { collectorBlocksWest } from "ba-sim/strats";
+import { collectorBlocksWest, followsMe } from "ba-sim/strats";
 import {
   EAST_LOGS,
   EAST_TRAP,
@@ -15,6 +15,7 @@ import {
   HENKE_TRAIL,
   NORTH_OF_TRAP,
   NORTH_WEST_OF_TRAP,
+  SHIR_MAINSTACK,
   SOUTH_WEST_OF_TRAP,
   WEST_OF_RUNNER_SPAWN,
 } from "ba-sim/tiles";
@@ -22,14 +23,19 @@ import {
 // by perm: s s e e and e e e e
 const TRAP_FOOD = 4;
 const MAINSTACK_FOOD = 4;
-const LEAVE_MAINSTACK = 12.6;
-const TO_LOGS = 13.8;
+// where the defender loses the 12s healer after a south or blocked west 6s runner, and until when at least
+const LOSE_TWELVE = tile(39, 43);
+const LOSE_TWELVE_UNTIL = 13.8;
 // an east or blocked west 6s runner gets bumped for a tick on its way to the trap, as in W2 eggless
 const BUMP_EAST = tile(37, 45);
-const BUMP_WEST = tile(33, 45);
-const SOUTH_OF_MAINSTACK = tile(38, 43);
+const EAST_BUMPED = 13.8;
+const BUMP_WEST = SHIR_MAINSTACK;
+const WEST_BUMPED = 15.0;
+const TWELVE = 2;
 // back from the logs, the north side by the healer cave for a south 12s runner, else north of the cannon
 const BY_HEALER_CAVE = tile(42, 44);
+// on the way there, since a straight walk phases the healer player on (40,46)
+const SOUTH_OF_CAVE = tile(39, 45);
 const BY_HEALER_CAVE_UNTIL = 24.0;
 const NORTH_OF_CANNON = tile(38, 36);
 const EAST_OF_CANNON = tile(45, 36);
@@ -81,10 +87,11 @@ const east = (direction: Direction | null) => direction !== null && direction !=
 
 /**
  * Wave 3 without egg strats. Trap food that both first runners reach unblocked, then Henke's mainstack. Bumps an east or
- * blocked west 6s runner, takes logs and returns to the trap off the runners' paths. Calls "e e" when both first
- * runners went east. Repairs once two runners die. An east 3rd runner gets 1 food south-west of the trap, and an east
- * 4th too is multikilled from it. "Fix e e" leads an east first runner to the trap instead of bumping it, and calls
- * "e e fixed" so the main doesn't stall the reserves.
+ * blocked west 6s runner. Unless it's east, first waits for the 12s healer to spray them. Takes logs and
+ * returns to the trap off the runners' paths. Calls "e e" when both first runners went east. Repairs once two runners
+ * die. An east 3rd runner gets 1 food south-west of the trap, and an east 4th too is multikilled from it. "Fix e e"
+ * leads an east first runner to the trap instead of bumping it, and calls "e e fixed" so the main doesn't stall the
+ * reserves.
  */
 export default defenderScript({
   id: "w3-eggless-def",
@@ -176,10 +183,28 @@ function* solo(d: DefenderApi): ScriptSteps {
 }
 
 function* bumpFirstRunner(d: DefenderApi, first: Direction | null): ScriptSteps {
-  yield* d.dropOnArrival(MAINSTACK_FOOD);
-  yield* d.waitUntilTime(LEAVE_MAINSTACK);
-  yield* d.send(d.clicks.walk(first === "east" ? BUMP_EAST : first === "west" ? BUMP_WEST : SOUTH_OF_MAINSTACK));
-  yield* d.waitUntilTime(TO_LOGS);
+  if (first === "east") {
+    yield* d.dropOnArrival(MAINSTACK_FOOD, BUMP_EAST);
+    yield* d.waitUntilTime(EAST_BUMPED);
+    return;
+  }
+  yield* d.dropOnArrival(MAINSTACK_FOOD, LOSE_TWELVE);
+  // leaving sooner would bump a south first runner
+  yield* d.waitUntilTime(LOSE_TWELVE_UNTIL);
+  if (first === "west") {
+    yield* d.startWalking(BUMP_WEST);
+    yield* d.waitUntilTime(WEST_BUMPED);
+  } else {
+    yield* loseTwelve(d);
+  }
+}
+
+// waits for the 12s healer to spray the defender, if it went to them
+function* loseTwelve(d: DefenderApi): ScriptSteps {
+  yield* d.waitUntil(() => {
+    const twelve = d.game.healer(TWELVE);
+    return twelve === undefined || !followsMe(d, twelve);
+  }, Infinity);
 }
 
 function* leadFirstRunner(d: DefenderApi): ScriptSteps {
@@ -227,6 +252,7 @@ function* backToTrap(d: DefenderApi, second: Direction | null): ScriptSteps {
     yield* d.startWalking(EAST_OF_CANNON);
     yield* d.waitUntilTime(EAST_OF_CANNON_UNTIL);
   } else {
+    yield* d.walkTo(SOUTH_OF_CAVE);
     yield* d.startWalking(BY_HEALER_CAVE);
     yield* d.waitUntilTime(BY_HEALER_CAVE_UNTIL);
   }

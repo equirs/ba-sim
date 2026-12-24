@@ -20,6 +20,8 @@ const SIXES_PATH = tile(43, 43);
 // collector. Elsewhere, the 12s still gets poisoned on time
 const CATCH_TWELVE = tile(39, 46);
 const CATCH_WALK_LIMIT = 30;
+// 2 tiles south of the catch tile, beside a 12s healer that went to a defender on (39,43)
+const BESIDE_DEFENDERS_TWELVE = tile(39, 44);
 // With the solo defender, the 24s runner goes for food at (41,38) after the call change. The healer heads out
 // south-east to the 24s healer first, so it doesn't bump the runner into a hard crash there.
 const EAST_OF_RESERVE_WAY = tile(42, 44);
@@ -108,7 +110,8 @@ function twelvesGuard(h: HealerApi): RunnerGuard {
   return { timed: true, anyReaim: true, ignore: ({ id }) => id === 1 && pinning() };
 }
 
-// the 12s healer lured onto the defender won't come by, so the healer stops on the way to feed it at once
+// The 12s healer lured onto the defender may not come by, so the healer stops on the way to feed it at once. With the
+// defender south of the catch tile, it steps south first, since a feed from the catch tile would hold for runners.
 function* walkToCatchTwelve(h: HealerApi): ScriptSteps {
   const onDefender = () => {
     const twelve = livingHealer(h, 2);
@@ -116,6 +119,12 @@ function* walkToCatchTwelve(h: HealerApi): ScriptSteps {
   };
   for (let ticks = 0; ticks < CATCH_WALK_LIMIT && !sameTile(h.me.position, CATCH_TWELVE) && !onDefender(); ticks++) {
     yield* stepOffRunnerPaths(h, CATCH_TWELVE, twelvesGuard(h));
+  }
+  const defenderSouth = h.game
+    .players("defender")
+    .some(({ position }) => chebyshev(position, BESIDE_DEFENDERS_TWELVE) <= 1);
+  if (onDefender() && defenderSouth) {
+    yield* stepOffRunnerPaths(h, BESIDE_DEFENDERS_TWELVE, twelvesGuard(h));
   }
 }
 
