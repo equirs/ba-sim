@@ -1,3 +1,5 @@
+import { commandText } from "../log/command-text";
+import { at, record } from "../log/wave-log";
 import { applyStall } from "./apply-command";
 import { preach } from "../items/book-of-egg";
 import { closeNuffsInterface } from "../items/nuffs-certificate";
@@ -33,6 +35,7 @@ export function readInput(game: Game, { player, controller, scroller }: Particip
   const click: Click = { game, player, scroller };
   const turn: Command[] = [];
   for (const command of commands) {
+    record(game, player, `clicks ${commandText(game, player, command)}`, "click");
     // packets apply in order, so a wield clicked before a stall (e.g. a skillcape, then its emote) applies first
     const stalls = command.type === "cape-emote" || stallOfClick(game, player, command) !== null;
     if (player.activity === null && stalls) {
@@ -166,12 +169,19 @@ export function takePlayerTurn(game: Game, { player, scroller }: Participant, co
   }
   tryInteract(game, player);
   if (player.heldOn !== game.ticks) {
-    const from = player.position;
-    const earlier = player.stepsThisTick.length;
-    player.move(game.map);
-    notePhasing(game, player, from, player.stepsThisTick.slice(earlier));
-    if (player.stepsThisTick.length > earlier) {
-      attackAfterMove(game, player);
-    }
+    movePlayer(game, player);
+  }
+}
+
+// moves the player along their path, and attacks once they step into range
+function movePlayer(game: Game, player: Player): void {
+  const from = player.position;
+  const earlier = player.stepsThisTick.length;
+  player.move(game.map);
+  const steps = player.stepsThisTick.slice(earlier);
+  notePhasing(game, player, from, steps);
+  if (steps.length > 0) {
+    record(game, player, `${steps.length > 1 ? "runs" : "walks"} to ${at(player.position)}`, "move");
+    attackAfterMove(game, player);
   }
 }

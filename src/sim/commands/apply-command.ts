@@ -1,3 +1,4 @@
+import { record } from "../log/wave-log";
 import type { Command } from "./commands";
 import { closeDestroyConfirm } from "../items/destroy-confirm";
 import type { Game } from "../game";
@@ -26,6 +27,7 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
     startedOn: game.ticks,
     finishesOn: game.ticks + freezeTicks(name, moving) - 1,
   };
+  record(game, player, `stalls with ${name.replaceAll("-", " ")} through tick ${player.activity.finishesOn}`, "stall");
   // a stall closes the pet rock's interface, and below, the scroller's open one
   player.rockDialog = null;
   startStall(game, player, name);

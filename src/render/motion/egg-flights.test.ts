@@ -11,6 +11,8 @@ const target = (position: Tile, previousPosition = position) => ({
   previousPosition,
   dying: false,
   stun: new Stun(),
+  hits: [],
+  hitpoints: 1,
   takeHit: () => {},
   takeBlue: () => {},
 });

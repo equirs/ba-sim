@@ -20,6 +20,6 @@ export function preach(game: Game, player: Player): void {
   const since = game.ticks - activity.startedOn;
   const line = since % LINE_TICKS === 0 ? PREACH_LINES[since / LINE_TICKS] : undefined;
   if (line !== undefined) {
-    game.messages.push({ tick: game.ticks, text: line, to: null, from: player, forced: true });
+    game.post({ tick: game.ticks, text: line, to: null, from: player, forced: true });
   }
 }

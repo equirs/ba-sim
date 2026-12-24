@@ -1,0 +1,100 @@
+:root {
+  color-scheme: dark;
+  font:
+    13px/1.5 system-ui,
+    sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+  color: #c9b48a;
+  background: #2e2820;
+}
+
+button {
+  padding: 6px 10px;
+  font: inherit;
+  text-align: left;
+  color: #ff981f;
+  background: #3e3529;
+  border: 0;
+  border-bottom: 1px solid #1e1a14;
+  cursor: pointer;
+}
+
+[popover] {
+  inset: 34px auto auto 6px;
+  margin: 0;
+  padding: 8px 12px;
+  color: inherit;
+  background: #3e3529;
+  border: 1px solid #1e1a14;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+[popover]:popover-open {
+  display: flex;
+  gap: 24px;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  color: #ff981f;
+}
+
+label {
+  display: block;
+}
+
+main {
+  flex: 1;
+  overflow: auto;
+}
+
+h2 {
+  position: sticky;
+  top: 0;
+  margin: 0;
+  padding: 2px 10px;
+  font-size: inherit;
+  color: #ff981f;
+  background: #3e3529;
+}
+
+p {
+  margin: 0;
+  padding: 0 10px 0 22px;
+  text-indent: -12px;
+}
+
+b {
+  font-weight: 600;
+  color: #fff;
+}
+
+[data-kind="click"] {
+  color: #8fb8d8;
+}
+
+[data-kind="move"] {
+  color: #8d8069;
+}
+
+/* the shown tick, and those after it */
+[data-shown] h2 {
+  color: #14110d;
+  background: #ff981f;
+}
+
+[data-shown] ~ section {
+  opacity: 0.5;
+}

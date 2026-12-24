@@ -1,3 +1,5 @@
+import { itemName } from "../log/target-label";
+import { record, subjectName } from "../log/wave-log";
 import type { Command } from "../commands/commands";
 import type { Game } from "../game";
 import type { EggItem } from "../items/items";
@@ -16,6 +18,7 @@ export function shootEgg(game: Game, player: Player, { egg, at }: Extract<Comman
   }
   const stall = game.cannon.fire(game, { by: player, from: player.launcher, color: egg, at });
   if (stall !== null) {
+    record(game, player, `fires a ${egg} egg at ${subjectName(game, game.cannon.shots.at(-1)!.target)}`, "combat");
     game.schedule.breakInterface(game.ticks);
     player.stop();
     player.activity = { kind: "shoot", color: egg, at, finishesOn: game.ticks + stall };
@@ -38,6 +41,9 @@ export function loadHopper(game: Game, player: Player): void {
       player.inventory.remove(item);
     }
     loadedAny ||= fitting > 0;
+    if (fitting > 0) {
+      record(game, player, `loads ${fitting} × ${itemName(item)}`, "item");
+    }
     if (carried > fitting) {
       game.message(`You can't load any more ${FULL_NAMES[item]} eggs.`, player);
     }
@@ -59,6 +65,7 @@ export function loadOneEgg(game: Game, player: Player, item: EggItem): boolean {
     return false;
   }
   player.inventory.remove(item);
+  record(game, player, `loads 1 × ${itemName(item)}`, "item");
   game.schedule.breakInterface(game.ticks);
   game.message("You load the hopper.", player);
   player.appearance.play("reach", game.ticks);

@@ -1,3 +1,5 @@
+import { foodQuality, itemName } from "../log/target-label";
+import { at, record } from "../log/wave-log";
 import { finishConverting } from "../cannon/converter";
 import { asksToDestroy, openDestroyConfirm } from "./destroy-confirm";
 import { takeEgg } from "../cannon/egg-pickup";
@@ -41,8 +43,10 @@ export function finishActivity(game: Game, player: Player): void {
   if (activity?.kind === "repair") {
     player.inventory.remove("logs");
     activity.trap.charges = MAX_TRAP_CHARGES;
+    record(game, player, `repairs the ${activity.trap.name}`, "item");
   }
   if (activity?.kind === "stall") {
+    record(game, player, `finishes ${activity.stall.replaceAll("-", " ")}`, "stall");
     finishStall(game, player, activity.stall);
   }
 }
@@ -60,6 +64,7 @@ export function drop(game: Game, player: Player, slot: number): void {
   player.inventory.takeFrom(slot);
   const good = isFood(kind) && kind === game.call;
   game.ground.add({ kind, tile: player.position, good, dropped: { by: player, on: game.ticks } });
+  record(game, player, `drops ${foodQuality({ kind, good })}${itemName(kind)} at ${at(player.position)}`, "item");
 }
 
 /**
@@ -75,19 +80,22 @@ export function destroy(player: Player, slot: number): void {
   }
 }
 
-export function take(game: Game, player: Player, at: Tile, kind: ItemKind): void {
+export function take(game: Game, player: Player, from: Tile, kind: ItemKind): void {
   if (isEgg(kind)) {
-    takeEgg(game, player, at, kind);
+    takeEgg(game, player, from, kind);
     return;
   }
-  const item = game.ground.takeOldest(at, kind, { player, tick: game.ticks });
+  const item = game.ground.takeOldest(from, kind, { player, tick: game.ticks });
   if (item === null) {
     return;
   }
   if (!player.inventory.add(kind)) {
     game.ground.add(item);
     game.message("You don't have enough inventory space.", player);
-  } else if (!sameTile(player.position, at)) {
+    return;
+  }
+  record(game, player, `picks up ${itemName(kind)} at ${at(from)}`, "item");
+  if (!sameTile(player.position, from)) {
     player.appearance.play("reach", game.ticks);
   }
 }
@@ -102,5 +110,6 @@ export function startRepair(game: Game, player: Player, trap: Trap): void {
   } else {
     player.activity = { kind: "repair", trap, finishesOn: game.ticks + REPAIR_TICKS };
     player.appearance.play("repair", game.ticks);
+    record(game, player, `starts repairing the ${trap.name}`, "item");
   }
 }

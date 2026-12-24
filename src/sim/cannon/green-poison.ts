@@ -36,19 +36,22 @@ export class GreenPoison {
     this.poisoned.set(target, { nextOn: running?.nextOn ?? tick + interval, hitsLeft: HITS });
   }
 
-  /** Deals the hits due on the tick. */
-  hit(tick: number, runners: readonly Runner[]): void {
+  /** Deals the hits due on the tick, and returns who took them. */
+  hit(tick: number, runners: readonly Runner[]): EggTarget[] {
+    const hit: EggTarget[] = [];
     for (const [target, poison] of this.poisoned) {
       if (poison.nextOn !== tick) {
         continue;
       }
       target.takeHit(GREEN_DAMAGE, tick, POISON);
+      hit.push(target);
       poison.nextOn += intervalOf(target, runners);
       poison.hitsLeft--;
       if (poison.hitsLeft === 0) {
         this.poisoned.delete(target);
       }
     }
+    return hit;
   }
 
   /** Ends the runner's poison, as a crash does (unconfirmed). */

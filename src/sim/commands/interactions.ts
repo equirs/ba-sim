@@ -1,3 +1,4 @@
+import { record } from "../log/wave-log";
 import {
   ATTACKER_DISPENSER,
   ATTACKER_DISPENSER_OBJECT,
@@ -218,6 +219,7 @@ function operate(game: Game, player: Player, target: Exclude<Target, { kind: "he
       break;
     case "launcher":
       player.launcher = target.tile;
+      record(game, player, "opens the egg launcher", "item");
       break;
     case "hopper":
       loadHopper(game, player);

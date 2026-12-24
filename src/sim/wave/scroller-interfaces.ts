@@ -25,12 +25,26 @@ const PET_ROCK: ScrollerInterface = { kind: "pet-rock", item: null };
  * unless something clears them all.
  */
 export class ScrollerInterfaces {
-  private current: ScrollerInterface | null = null;
+  /** Runs when the open interface changes, with the one that closed and the one that opened. */
+  onChange: ((closed: ScrollerInterface | null, opened: ScrollerInterface | null) => void) | null = null;
+  private shown: ScrollerInterface | null = null;
   private queue: QueuedInterface[] = [];
   private orbClose = false;
 
   get open(): ScrollerInterface | null {
-    return this.current;
+    return this.shown;
+  }
+
+  private get current(): ScrollerInterface | null {
+    return this.shown;
+  }
+
+  private set current(next: ScrollerInterface | null) {
+    const closed = this.shown;
+    this.shown = next;
+    if (closed !== next) {
+      this.onChange?.(closed, next);
+    }
   }
 
   /** Returns the queued interfaces in the order they open. */

@@ -1,3 +1,5 @@
+import { itemName } from "../log/target-label";
+import { at, record } from "../log/wave-log";
 import type { Game } from "../game";
 import type { GroundItem } from "../items/ground-items";
 import { type EggItem } from "../items/items";
@@ -47,11 +49,12 @@ export class EggDrops {
   private drops: { readonly item: GroundItem; readonly expiresOn: number }[] = [];
 
   /** Drops 6 eggs around a dead penance. An egg whose tile is blocked falls on the penance's own tile. */
-  drop(game: Game, at: Tile): void {
+  drop(game: Game, from: Tile): void {
+    record(game, "Eggs", `drop centered on ${at(from)}`, "item");
     const shape = SHAPES[game.eggRng.nextInt(SHAPES.length)]!;
     for (const [kind, dx, dy] of shape) {
-      const spot = tile(at.x + dx, at.y + dy);
-      const item = { kind, tile: isBlocked(game, spot) ? at : spot, good: false };
+      const spot = tile(from.x + dx, from.y + dy);
+      const item = { kind, tile: isBlocked(game, spot) ? from : spot, good: false };
       game.ground.add(item);
       this.drops.push({ item, expiresOn: game.ticks + EGG_LIFETIME_TICKS });
     }
@@ -64,7 +67,10 @@ export class EggDrops {
       npcs.filter((npc) => npc.dying && npc.despawnIn === 0).forEach((npc) => this.drop(game, npc.position));
     }
     const expired = this.drops.filter(({ expiresOn }) => expiresOn <= game.ticks);
-    expired.forEach(({ item }) => game.ground.remove(item));
+    for (const { item } of expired.filter((each) => game.ground.contains(each.item))) {
+      game.ground.remove(item);
+      record(game, "Eggs", `${itemName(item.kind)} at ${at(item.tile)} disappears`, "item");
+    }
     this.drops = this.drops.filter(({ expiresOn }) => expiresOn > game.ticks);
   }
 }

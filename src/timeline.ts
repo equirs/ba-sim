@@ -1,3 +1,4 @@
+import type { WaveLog } from "./sim/log/wave-log";
 import type { HealerPlan } from "./sim/scripting/healer-plan";
 import type { Command } from "./sim/commands/commands";
 import { InputQueue, type Controller } from "./sim/controller";
@@ -292,6 +293,11 @@ export class Timeline {
   /** Where the scripts waited on the current branch, which grows as the frontier plays on. */
   get traces(): readonly SeatTrace[] {
     return this.run?.traces ?? this.frontier.traces;
+  }
+
+  /** Everything that happened on the current branch, up to its latest tick. */
+  get log(): WaveLog {
+    return this.frontier.game.log;
   }
 
   /** Changes when the scripts' run changes: when the frontier is rebuilt or plays on. */

@@ -1,3 +1,4 @@
+import { record, recordHits } from "../log/wave-log";
 import type { Game } from "../game";
 import { DEALT_POISON, damageBy } from "../penance/hits";
 import { GREEN_DAMAGE } from "../penance/healers/healer";
@@ -143,9 +144,10 @@ export class Cannon {
    * NPC goes down on the tick it is hit.
    */
   land(game: Game): void {
-    this.greenPoison.hit(game.ticks, game.runners.list);
+    this.greenPoison.hit(game.ticks, game.runners.list).forEach((target) => recordHits(game, target));
     for (const flight of this.takeDue(game.ticks, ["red", "green"])) {
       if (flight.target.stun.holds(game.ticks)) {
+        record(game, flight.target, `is stunned, so the ${flight.color} egg misses`, "combat");
         continue;
       }
       if (flight.color === "green") {
@@ -161,6 +163,7 @@ export class Cannon {
     for (const { target, from } of this.takeDue(game.ticks, ["blue"])) {
       if (penance(game).includes(target) && !target.stun.holds(game.ticks)) {
         target.takeBlue(game.ticks, from);
+        record(game, target, "is hit by a blue egg", "combat");
       }
     }
   }
@@ -174,11 +177,13 @@ export class Cannon {
 
   private landGreen(game: Game, target: EggTarget): void {
     target.takeHit(DAMAGE.green, game.ticks, DEALT_POISON);
+    recordHits(game, target);
     this.greenPoison.start(target, game.ticks, game.runners.list);
   }
 
   private landRed(game: Game, { target, by }: EggFlight): void {
     target.takeHit(DAMAGE.red, game.ticks, damageBy(by));
+    recordHits(game, target);
     const near = penance(game).filter(
       (npc) =>
         npc !== target &&
@@ -191,6 +196,7 @@ export class Cannon {
     for (const npc of splashOrder(game, near)) {
       rolling &&= game.cannonRng.nextInt(SPLASH_ODDS) === 0;
       npc.takeHit(rolling ? SPLASH_DAMAGE : 0, game.ticks, damageBy(by));
+      recordHits(game, npc);
     }
   }
 }

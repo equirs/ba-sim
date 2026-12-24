@@ -1,3 +1,5 @@
+import { itemName } from "../log/target-label";
+import { at, record } from "../log/wave-log";
 import type { Game } from "../game";
 import type { EggItem } from "../items/items";
 import type { Player } from "../player/player";
@@ -12,16 +14,17 @@ const WRONG_EGG_DAMAGE = 5;
  * Takes an egg off the floor into the bag, or the inventory once the bag is full. An egg of another color than the call
  * explodes.
  */
-export function takeEgg(game: Game, player: Player, at: Tile, kind: EggItem): void {
+export function takeEgg(game: Game, player: Player, from: Tile, kind: EggItem): void {
   const collector = game.participants.find((seat) => seat.player === player)?.role === "collector";
   if (!collector) {
     game.message("Only the Collector can pick up penance eggs.", player);
     return;
   }
-  const item = game.ground.takeOldest(at, kind, { player, tick: game.ticks });
+  const item = game.ground.takeOldest(from, kind, { player, tick: game.ticks });
   if (item === null) {
     return;
   }
+  record(game, player, `picks up ${itemName(kind)} at ${at(from)}`, "item");
   if (kind !== game.eggCall) {
     game.message("The egg exploded.", player);
     player.health.queue({ amount: WRONG_EGG_DAMAGE, landsOn: game.ticks + 1, style: "damage" });

@@ -1,3 +1,4 @@
+import { recordHits, recordRegen } from "../log/wave-log";
 import type { Game } from "../game";
 import type { PendingPlayerHit } from "./player-health";
 
@@ -10,7 +11,10 @@ export const DEATH_TICKS = 4;
  */
 export function landPlayerHits(game: Game): void {
   for (const { player, scroller } of game.participants) {
+    const before = player.health.hitpoints;
     const landed = player.health.land(game.ticks);
+    recordRegen(game, player, before);
+    recordHits(game, player);
     if (scroller) {
       breakInterfaces(game, landed);
     }

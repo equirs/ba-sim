@@ -1,3 +1,5 @@
+import type { Game } from "../game";
+import { record, recordHits, subjectName } from "../log/wave-log";
 import type { CombatNpc } from "../penance/combat-npcs/combat-npc";
 import { damageBy } from "../penance/hits";
 import type { Player } from "../player/player";
@@ -50,19 +52,25 @@ export class AttackHits {
    * Lands the hits due this tick. A hit on an npc killed this tick shows a 0, and one on an npc killed earlier is lost.
    * The npc may turn on the hitter.
    */
-  land(tick: number): void {
+  land(game: Game): void {
+    const tick = game.ticks;
     for (const hit of this.pending.filter((pending) => pending.landsOn === tick)) {
       if (hit.npc.dying) {
         continue;
       }
       const overkill = hit.npc.hitpoints === 0;
       hit.npc.takeHit(dealtDamage(hit), tick, damageBy(hit.by, hit.attackedOn));
+      recordHits(game, hit.npc);
       if (hit.burns === true && hit.correct) {
         hit.npc.burns.start(tick);
       }
       if (!overkill) {
         this.wrongHits += hit.correct ? 0 : 1;
+        const idle = hit.npc.target === null;
         hit.npc.retaliate(hit.by);
+        if (idle) {
+          record(game, hit.npc, `targets ${subjectName(game, hit.by)}`, "target");
+        }
       }
     }
     this.pending = this.pending.filter((pending) => pending.landsOn > tick);

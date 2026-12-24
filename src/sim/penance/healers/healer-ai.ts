@@ -1,3 +1,4 @@
+import { at, record, recordHits, recordRegen, subjectName } from "../../log/wave-log";
 import type { Game } from "../../game";
 import { npcCanSee } from "../../map/line-of-sight";
 import { HEALER_POISON } from "../../health/poison";
@@ -29,7 +30,10 @@ export function tickHealer(game: Game, healer: Healer): void {
     return;
   }
   const wasPoisoned = healer.poisoned;
+  const { hitpoints } = healer;
   healer.tickPoisonAndRegen(game.ticks);
+  recordRegen(game, healer, hitpoints);
+  recordHits(game, healer);
   if (wasPoisoned) {
     game.cannon.greenPoison.quicken(healer, healer.nextPoisonOn);
   }
@@ -46,8 +50,11 @@ export function tickHealer(game: Game, healer: Healer): void {
   healer.target = validTarget(game, healer);
   if (healer.target === null) {
     healer.target = search(game, healer);
-    healer.targetsTaken += healer.target === null ? 0 : 1;
-    healer.narniaPicked &&= healer.target === null;
+    if (healer.target !== null) {
+      healer.targetsTaken++;
+      healer.narniaPicked = false;
+      record(game, healer, `targets ${targetName(game, healer.target)}`, "target");
+    }
   }
   if (healer.target !== null) {
     pursue(game, healer, healer.target);
@@ -74,6 +81,7 @@ function validTarget(game: Game, healer: Healer): HealerTarget | null {
   const { target } = healer;
   if (target?.kind === "runner" && !game.runners.list.includes(target.runner)) {
     healer.lastSprayed = "runner";
+    record(game, healer, `loses ${targetName(game, target)}`, "target");
     healer.nextSearchOn = game.ticks;
     game.cannon.greenPoison.quicken(healer, game.ticks + POISON_RESTART);
     return null;
@@ -165,6 +173,7 @@ function spray(game: Game, healer: Healer, target: HealerTarget): boolean {
   healer.target = null;
   healer.lastSprayed = target.kind;
   healer.sprayedOn = game.ticks;
+  record(game, healer, `sprays ${targetName(game, target)}`, "target");
   healer.nextSearchOn = game.ticks + (target.kind === "player" ? RUNNER_SEARCH_DELAY : PLAYER_SEARCH_DELAY);
   if (target.kind === "runner") {
     target.runner.heal();
@@ -178,6 +187,10 @@ function spray(game: Game, healer: Healer, target: HealerTarget): boolean {
     poison.poison(HEALER_POISON, game.ticks);
   }
   return true;
+}
+
+function targetName(game: Game, target: HealerTarget): string {
+  return subjectName(game, target.kind === "player" ? target.player : target.runner);
 }
 
 function targetTile(target: HealerTarget): Tile {
@@ -218,6 +231,7 @@ function step(game: Game, healer: Healer): void {
   const next = penanceStep(game, healer.position, healer.destination);
   if (!sameTile(next, healer.position)) {
     healer.steppedOn = game.ticks;
+    record(game, healer, `moves to ${at(next)}`, "move");
   }
   healer.position = next;
 }

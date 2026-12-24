@@ -188,22 +188,26 @@
             aria-label="Close settings">✕</button>
           <span class="panel__note">Many settings apply on the next wave restart (Ctrl+Enter).</span></header>
         <div class="panel">
-          <span class="panel__heading">Spawns</span>
-          <label class="panel__check"><input type="checkbox" data-setting="spawn-runners" checked /> Runners</label>
-          <label class="panel__check"><input type="checkbox" data-setting="spawn-healers" checked /> Healers</label>
-          <label class="panel__check"><input type="checkbox" data-setting="spawn-combat" checked /> Fighters and rangers</label>
+          <span class="panel__heading">Tutorials</span>
+          <label class="panel__check"><input type="checkbox" data-setting="show-tutorials" /> Show
+            tutorials</label>
+          <label class="panel__check"><input type="checkbox" data-setting="pause-on-tutorials" /> Pause when a tutorial
+            starts</label>
+          <button type="button" class="button" data-tutorials="open">Browse tutorials</button>
         </div>
         <div class="panel">
-          <span class="panel__heading">PID</span>
-          <label class="panel__row"><span class="panel__label">Turn order</span>
-            <select data-setting="pid-order">
-              <option value="rolled" selected>Rolled</option>
-              <option value="scroller-first">Scroller first</option>
-              <option value="scroller-last">Scroller last</option>
-            </select>
+          <span class="panel__heading">View</span>
+          <label class="panel__check"><input type="checkbox" data-setting="three-d" /> 3D view</label>
+          <label class="panel__check" hidden><input type="checkbox" data-setting="flat-client-gui" checked /> Jagex
+            interface art</label>
+          <label class="panel__field"><span class="panel__label">Client width</span>
+            <input type="text" data-setting="client-width" placeholder="fit window (min 765)" spellcheck="false"
+              inputmode="numeric" />
           </label>
-          <span class="panel__note">Food landing on a call change tick counts for the old call if you act before the
-            scroller.</span>
+          <label class="panel__field"><span class="panel__label">Client height</span>
+            <input type="text" data-setting="client-height" placeholder="fit window (min 503)" spellcheck="false"
+              inputmode="numeric" />
+          </label>
         </div>
         <div class="panel">
           <span class="panel__heading">Timeline</span>
@@ -215,14 +219,7 @@
               <option value="seconds">Seconds</option>
             </select>
           </label>
-        </div>
-        <div class="panel">
-          <span class="panel__heading">Tutorials</span>
-          <label class="panel__check"><input type="checkbox" data-setting="show-tutorials" /> Show
-            tutorials</label>
-          <label class="panel__check"><input type="checkbox" data-setting="pause-on-tutorials" /> Pause when a tutorial
-            starts</label>
-          <button type="button" class="button" data-tutorials="open">Browse tutorials</button>
+          <button type="button" class="button" data-logs="open">Logs</button>
         </div>
         <div class="panel">
           <span class="panel__heading">Game</span>
@@ -247,31 +244,6 @@
           <label class="panel__row"><span class="panel__label">Ping (ms)</span>
             <input type="number" data-setting="ping" value="20" min="0" max="200" step="1"
               title="Round trip to the server. A click this close to the next tick applies a tick later" /></label>
-        </div>
-        <div class="panel">
-          <span class="panel__heading">Attacker</span>
-          <label class="panel__check"><input type="checkbox" data-setting="attackers-potted" /> Start wave potted
-            (divine ranging and divine super combat)</label>
-          <label class="panel__check"><input type="checkbox" data-setting="always-max-hit" /> Always max hit</label>
-          <input type="hidden" data-setting="attacker-loadouts" value="{}" />
-        </div>
-        <div class="panel">
-          <span class="panel__heading">Defender</span>
-          <label class="panel__row"><span class="panel__label">Level</span>
-            <select data-setting="level">
-              <option>1</option>
-              <option>2</option>
-              <option>3</option>
-              <option>4</option>
-              <option selected>5</option>
-            </select>
-          </label>
-          <label class="panel__check"><input type="checkbox" data-setting="hammer" checked /> Imcando hammer</label>
-        </div>
-        <div class="panel">
-          <span class="panel__heading">Healer</span>
-          <label class="panel__check"><input type="checkbox" data-setting="low-alch-first" checked /> Place Low Level
-            Alchemy first in the spellbook</label>
         </div>
         <div class="panel">
           <span class="panel__heading">Interface</span>
@@ -320,18 +292,47 @@
             <select data-setting="key-account"></select></label>
         </div>
         <div class="panel">
-          <span class="panel__heading">View</span>
-          <label class="panel__check"><input type="checkbox" data-setting="three-d" /> 3D view</label>
-          <label class="panel__check" hidden><input type="checkbox" data-setting="flat-client-gui" checked /> Jagex
-            interface art</label>
-          <label class="panel__field"><span class="panel__label">Client width</span>
-            <input type="text" data-setting="client-width" placeholder="fit window (min 765)" spellcheck="false"
-              inputmode="numeric" />
+          <span class="panel__heading">Spawns</span>
+          <label class="panel__check"><input type="checkbox" data-setting="spawn-runners" checked /> Runners</label>
+          <label class="panel__check"><input type="checkbox" data-setting="spawn-healers" checked /> Healers</label>
+          <label class="panel__check"><input type="checkbox" data-setting="spawn-combat" checked /> Fighters and rangers</label>
+        </div>
+        <div class="panel">
+          <span class="panel__heading">PID</span>
+          <label class="panel__row"><span class="panel__label">Turn order</span>
+            <select data-setting="pid-order">
+              <option value="rolled" selected>Rolled</option>
+              <option value="scroller-first">Scroller first</option>
+              <option value="scroller-last">Scroller last</option>
+            </select>
           </label>
-          <label class="panel__field"><span class="panel__label">Client height</span>
-            <input type="text" data-setting="client-height" placeholder="fit window (min 503)" spellcheck="false"
-              inputmode="numeric" />
+          <span class="panel__note">Food landing on a call change tick counts for the old call if you act before the
+            scroller.</span>
+        </div>
+        <div class="panel">
+          <span class="panel__heading">Attacker</span>
+          <label class="panel__check"><input type="checkbox" data-setting="attackers-potted" /> Start wave potted
+            (divine ranging and divine super combat)</label>
+          <label class="panel__check"><input type="checkbox" data-setting="always-max-hit" /> Always max hit</label>
+          <input type="hidden" data-setting="attacker-loadouts" value="{}" />
+        </div>
+        <div class="panel">
+          <span class="panel__heading">Defender</span>
+          <label class="panel__row"><span class="panel__label">Level</span>
+            <select data-setting="level">
+              <option>1</option>
+              <option>2</option>
+              <option>3</option>
+              <option>4</option>
+              <option selected>5</option>
+            </select>
           </label>
+          <label class="panel__check"><input type="checkbox" data-setting="hammer" checked /> Imcando hammer</label>
+        </div>
+        <div class="panel">
+          <span class="panel__heading">Healer</span>
+          <label class="panel__check"><input type="checkbox" data-setting="low-alch-first" checked /> Place Low Level
+            Alchemy first in the spellbook</label>
         </div>
       </section>
       <section class="side__view" data-view="plugins" aria-label="Plugins" hidden>

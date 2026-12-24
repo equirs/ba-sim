@@ -57,10 +57,9 @@ import { SoundEffects } from "./metronome/sound-effects";
 import { bindMetronomeSettings } from "./ui/plugins/metronome-settings";
 import { DEFAULT_DISPLAY } from "./ui/settings/display-defaults";
 import { SeatTutorials } from "./ui/tutorials/seat-tutorials";
-import { slideFinder } from "./ui/tutorials/show-in-sim";
-import { TutorialBrowser } from "./ui/tutorials/tutorial-browser";
+import { bindTutorialBrowser } from "./ui/tutorials/bind-tutorial-browser";
+import { LogWindow } from "./ui/logs/log-window";
 import { tutorialLayer } from "./ui/tutorials/tutorial-layer";
-import { PRESETS } from "./strategies/catalog";
 import { bindCrosshairCursor } from "./ui/plugins/crosshair-cursor";
 import { shownAnchors } from "./render/canvas/render-fade";
 
@@ -223,12 +222,8 @@ const restartWave = bindSettings(
   restarted,
 );
 bindWaveConditions(side, timeline, restartWave);
-new TutorialBrowser(required(document, "#tutorials"), required(side, "[data-tutorials=open]"), {
-  presets: PRESETS,
-  seat: () => timeline.seat,
-  onOpen: pause,
-  find: slideFinder(side, { timeline, presets, seats, team, restart: restartWave }),
-});
+bindTutorialBrowser(side, { timeline, presets, seats, team, restart: restartWave }, pause);
+const logWindow = new LogWindow(required(side, "[data-logs=open]"), timeline);
 // listens after the team select, which the preset fills first
 presets.onUserPick(() => void restartWave());
 const updateLoadoutButton = bindLoadoutButton(side, {
@@ -325,6 +320,7 @@ function frame(now: number): void {
   controls.update();
   updateLoadoutButton();
   editorLink.update();
+  logWindow.update();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

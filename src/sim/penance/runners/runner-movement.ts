@@ -1,3 +1,4 @@
+import { at, record } from "../../log/wave-log";
 import { WEST_TRAP } from "../../arena-layout";
 import type { Game } from "../../game";
 import { penanceStep } from "../penance-step";
@@ -14,6 +15,7 @@ export function stepRunner(game: Game, runner: Runner): void {
   if (!sameTile(next, runner.position)) {
     runner.position = next;
     runner.ticksStandingStill = 0;
+    record(game, runner, `moves to ${at(next)}`, "move");
   }
 }
 

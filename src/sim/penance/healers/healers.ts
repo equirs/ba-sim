@@ -1,3 +1,5 @@
+import { itemName } from "../../log/target-label";
+import { at, record, recordHits } from "../../log/wave-log";
 import type { Game } from "../../game";
 import type { Player } from "../../player/player";
 import type { HealerCounts } from "../../waves";
@@ -32,7 +34,8 @@ export class Healers extends PenanceGroup<Healer, HealerCounts> {
   }
 
   /** Removes the healers whose death has finished, once every NPC has acted. */
-  removeDeparted(): void {
+  removeDeparted(game: Game): void {
+    this.list.filter(({ despawnIn }) => despawnIn === 0).forEach((healer) => record(game, healer, "despawns", "life"));
     this.list = this.list.filter((healer) => healer.despawnIn !== 0);
   }
 
@@ -42,13 +45,17 @@ export class Healers extends PenanceGroup<Healer, HealerCounts> {
       return;
     }
     this.spawned++;
-    this.list.push(new Healer(this.spawned, game.layout.healerSpawn, this.counts.hitpoints, game.ticks));
+    const healer = new Healer(this.spawned, game.layout.healerSpawn, this.counts.hitpoints, game.ticks);
+    this.list.push(healer);
+    record(game, healer, `spawns at ${at(healer.position)}`, "life");
     this.alive++;
   }
 
   /** Feeds the healer the called food, and logs it under the current call. */
   feed(game: Game, healer: Healer): void {
+    record(game, healer, `eats ${itemName(game.poisonCall)}`, "item");
     healer.eatFood(game.ticks);
+    recordHits(game, healer);
     game.cannon.greenPoison.delayForFood(healer);
     this.foods.push({ healer: healer.id, tick: game.ticks, call: game.callStarts.length - 1 });
   }
@@ -56,6 +63,7 @@ export class Healers extends PenanceGroup<Healer, HealerCounts> {
   /** Kills the healer, whose death took effect on the tick given (e.g. a tick back for an overkill). */
   kill(game: Game, healer: Healer, diedOn = game.ticks): void {
     healer.diedOn = diedOn;
+    record(game, healer, "dies", "life");
     healer.animatesOn = deathAnimationTick(diedOn, healer.steppedOn);
     healer.despawnIn = healer.animatesOn + DEATH_ANIMATION_TICKS - game.ticks;
     healer.target = null;

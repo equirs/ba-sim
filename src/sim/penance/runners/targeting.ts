@@ -1,3 +1,5 @@
+import { foodQuality, itemName } from "../../log/target-label";
+import { at, record } from "../../log/wave-log";
 import type { Game } from "../../game";
 import { ZONE_SIZE, type GroundItem, type GroundItems } from "../../items/ground-items";
 import { isFood } from "../../items/items";
@@ -35,6 +37,7 @@ export function tryTarget(game: Game, runner: Runner): void {
     runner.target = target;
     runner.destination = target.tile;
     runner.timers.stopHunt();
+    record(game, runner, `targets ${foodQuality(target)}${itemName(target.kind)} at ${at(target.tile)}`, "target");
   }
 }
 
@@ -46,24 +49,24 @@ export function tryTarget(game: Game, runner: Runner): void {
 export function chooseTarget(
   map: CollisionMap,
   ground: GroundItems,
-  at: Tile,
+  from: Tile,
   sniffDistance: number,
 ): GroundItem | null {
-  const visible = visibleFood(map, ground, at);
+  const visible = visibleFood(map, ground, from);
   const first = visible[0];
-  if (first === undefined || !visible.some((food) => chebyshev(food.tile, at) <= sniffDistance)) {
+  if (first === undefined || !visible.some((food) => chebyshev(food.tile, from) <= sniffDistance)) {
     return null;
   }
   return first;
 }
 
-function visibleFood(map: CollisionMap, ground: GroundItems, at: Tile): GroundItem[] {
-  const zoneX = Math.floor(at.x / ZONE_SIZE);
-  const zoneY = Math.floor(at.y / ZONE_SIZE);
+function visibleFood(map: CollisionMap, ground: GroundItems, from: Tile): GroundItem[] {
+  const zoneX = Math.floor(from.x / ZONE_SIZE);
+  const zoneY = Math.floor(from.y / ZONE_SIZE);
   const zoneCount = map.size / ZONE_SIZE;
   return ZONE_ORDER.filter(([dx, dy]) => inRange(zoneX + dx, zoneCount) && inRange(zoneY + dy, zoneCount))
     .flatMap(([dx, dy]) => ground.inZoneOf(tile((zoneX + dx) * ZONE_SIZE, (zoneY + dy) * ZONE_SIZE)))
-    .filter((item) => isFood(item.kind) && hasLineOfSight(map, at, item.tile));
+    .filter((item) => isFood(item.kind) && hasLineOfSight(map, from, item.tile));
 }
 
 function inRange(zone: number, count: number): boolean {

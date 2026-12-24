@@ -1,6 +1,6 @@
 import type { Game } from "../game";
 import { ZONE_SIZE } from "../items/ground-items";
-import type { HitCause } from "../penance/hits";
+import type { Hit, HitCause } from "../penance/hits";
 import { chebyshev, type Tile } from "../tile";
 import type { Stun } from "./stun";
 
@@ -17,6 +17,8 @@ export interface EggTarget {
   readonly previousPosition: Tile;
   readonly dying: boolean;
   readonly stun: Stun;
+  readonly hits: readonly Hit[];
+  readonly hitpoints: number;
   takeHit(amount: number, tick: number, cause: HitCause): void;
   takeBlue(tick: number, launcher: Tile): void;
 }

@@ -1,3 +1,4 @@
+import { record } from "../../log/wave-log";
 import type { Game } from "../../game";
 import type { Runner } from "./runner";
 import { stepRunner } from "./runner-movement";
@@ -89,6 +90,7 @@ function tickDeath(game: Game, runner: Runner): void {
     game.runners.kill(game, runner);
     runner.diedOn = game.ticks;
     runner.say("Urghhh!", game.ticks);
+    record(game, runner, "dies", "life");
     // a runner that ate the tick it arrived dies a tick sooner, but takes a tick longer to leave
     runner.despawnIn = runner.diedThisTick ? 3 : 2;
     runner.animatesOn = game.ticks + runner.despawnIn - DEATH_ANIMATION_TICKS;

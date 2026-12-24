@@ -31,9 +31,9 @@ export function chat(game: Game, player: Player, channel: ChatChannel, text: str
     const nearby = game.participants
       .map((seat) => seat.player)
       .filter((other) => chebyshev(other.position, player.position) <= RENDER_DISTANCE);
-    game.messages.push({ ...message, nearby });
+    game.post({ ...message, nearby });
   } else {
-    game.messages.push(message);
+    game.post(message);
   }
 }
 

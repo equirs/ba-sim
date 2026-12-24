@@ -1,3 +1,5 @@
+import { recordCalls, watchInterfaces } from "./log/wave-events";
+import { record, recordMessage, WaveLog } from "./log/wave-log";
 import type { ChatChannel } from "./wave/chat";
 import type { ItemMachine } from "./commands/item-machines";
 import { arenaLayout, EAST_TRAP, HAMMER_SPAWN, WEST_TRAP, type ArenaLayout } from "./arena-layout";
@@ -107,6 +109,8 @@ export class Game {
   /** The tick each item machine was last used, whose arm turns down from then (5420). */
   readonly machineUsedOn: Partial<Record<ItemMachine, number>> = {};
   readonly messages: GameMessage[] = [];
+  /** Everything that happened, for the logs window. */
+  readonly log = new WaveLog();
   /** The players' combat experience by tick, which the client shows as XP drops. */
   readonly xpGains: XpGain[] = [];
   private readonly zoneEntries = new ZoneEntries();
@@ -199,7 +203,9 @@ export class Game {
     this.healers = new Healers(options.spawnHealers === false ? { ...healerTotals, ...NO_PENANCE } : healerTotals);
     this.ground.restock("logs", this.layout.logSpawns);
     this.ground.add({ kind: "hammer", tile: HAMMER_SPAWN, good: false });
+    watchInterfaces(this);
     this.announce(`---- Wave: ${options.wave} ----`);
+    recordCalls(this);
   }
 
   /** Whether the wave has a call yet. */
@@ -241,17 +247,23 @@ export class Game {
 
   /** Sends a game message to one player. */
   message(text: string, to: Player): void {
-    this.messages.push({ tick: this.ticks, text, to });
+    this.post({ tick: this.ticks, text, to });
   }
 
   /** Sends a game message to every player. */
   announce(text: string): void {
-    this.messages.push({ tick: this.ticks, text, to: null });
+    this.post({ tick: this.ticks, text, to: null });
   }
 
   /** Says the text in public chat as the player. */
   say(player: Player, text: string): void {
-    this.messages.push({ tick: this.ticks, text, to: null, from: player });
+    this.post({ tick: this.ticks, text, to: null, from: player });
+  }
+
+  /** Sends a message to those it names. */
+  post(message: GameMessage): void {
+    this.messages.push(message);
+    recordMessage(this, message);
   }
 
   /** Breaks the scroller's open interface and takes every player out of combat, as every penance death does. */
@@ -293,6 +305,7 @@ export class Game {
     this.participants.forEach(({ player }) => player.appearance.settleFacing(player));
     if (this.waveEndTick === this.ticks) {
       this.walkingAtWaveEnd = walkingSeats(this.participants);
+      record(this, "Wave", "ends", "wave");
     }
     this.updateNpcViews();
   }
@@ -319,8 +332,10 @@ export class Game {
       this.eggCalls.push(this.eggCall);
       this.attackCall = this.calls.attacker.next();
       this.horns.clear();
+      recordCalls(this);
     }
     if (spawn) {
+      record(this, "Wave", "checks for spawns", "wave");
       if (this.allPenanceDead() && this.failedOn === null) {
         this.waveEndTick ??= this.ticks;
       }

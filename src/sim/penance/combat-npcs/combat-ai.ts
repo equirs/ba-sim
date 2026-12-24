@@ -1,3 +1,4 @@
+import { at, record, recordHits, subjectName } from "../../log/wave-log";
 import type { Game } from "../../game";
 import { attackPlayer } from "../../health/penance-attacks";
 import { npcCanSee } from "../../map/line-of-sight";
@@ -25,6 +26,7 @@ function pickTarget(game: Game, npc: CombatNpc): void {
   const seen = game.participants.filter(({ player }) => npcCanSee(game.map, npc.position, player.position));
   if (seen.length > 0) {
     npc.target = seen[game.combatRng.nextInt(seen.length)]!.player;
+    record(game, npc, `targets ${subjectName(game, npc.target)}`, "target");
   }
 }
 
@@ -36,11 +38,13 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
   }
   for (let burns = npc.burns.tick(game.ticks); burns > 0; burns--) {
     npc.takeHit(1, game.ticks, BURN);
+    recordHits(game, npc);
   }
   if (npc.hitpoints === 0) {
     const diedOn = deathTick(npc.hits, (tick) => game.attacks.isDue(npc, tick)) ?? game.ticks;
     if (diedOn <= game.ticks) {
       group.kill(npc, diedOn);
+      record(game, npc, "dies", "life");
       return;
     }
   }
@@ -62,31 +66,32 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
   if (canAttack(game, npc, target.position) && game.ticks >= npc.nextAttackOn) {
     npc.attackedOn = game.ticks;
     npc.nextAttackOn = game.ticks + ATTACK_INTERVAL;
+    record(game, npc, `attacks ${subjectName(game, target)}`, "combat");
     attackPlayer(game, npc, target);
   }
 }
 
 // fighters melee only from a side tile, like players
-function canAttack(game: Game, npc: CombatNpc, at: Tile): boolean {
+function canAttack(game: Game, npc: CombatNpc, target: Tile): boolean {
   if (npc.kind === "ranger") {
-    return chebyshev(npc.position, at) <= RANGER_RANGE;
+    return chebyshev(npc.position, target) <= RANGER_RANGE;
   }
-  return tilesNextTo(game.map, at).some((t) => sameTile(t, npc.position));
+  return tilesNextTo(game.map, target).some((t) => sameTile(t, npc.position));
 }
 
-function approach(game: Game, npc: CombatNpc, at: Tile): void {
+function approach(game: Game, npc: CombatNpc, target: Tile): void {
   const { x, y } = npc.position;
-  if (npc.kind === "ranger" || chebyshev(npc.position, at) > 1) {
-    step(game, npc, at);
-  } else if (sameTile(npc.position, at)) {
+  if (npc.kind === "ranger" || chebyshev(npc.position, target) > 1) {
+    step(game, npc, target);
+  } else if (sameTile(npc.position, target)) {
     // a fighter under its target steps to a random side
-    const sides = tilesNextTo(game.map, at);
+    const sides = tilesNextTo(game.map, target);
     if (sides.length > 0) {
       step(game, npc, sides[game.combatRng.nextInt(sides.length)]!);
     }
-  } else if (!step(game, npc, tile(at.x, y))) {
+  } else if (!step(game, npc, tile(target.x, y))) {
     // diagonal fighters step on the x axis
-    step(game, npc, tile(x, at.y));
+    step(game, npc, tile(x, target.y));
   }
 }
 
@@ -97,5 +102,6 @@ function step(game: Game, npc: CombatNpc, to: Tile): boolean {
   }
   npc.position = next;
   npc.steppedOn = game.ticks;
+  record(game, npc, `moves to ${at(next)}`, "move");
   return true;
 }

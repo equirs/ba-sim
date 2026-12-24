@@ -1,3 +1,4 @@
+import { at, record } from "../../log/wave-log";
 import { FIGHTER_SPAWN, RANGER_SPAWN } from "../../arena-layout";
 import type { Game } from "../../game";
 import type { Tile } from "../../tile";
@@ -28,14 +29,14 @@ export class CombatNpcs extends PenanceGroup<CombatNpc, CombatCounts> {
   spawnIfRoom(game: Game): void {
     if (this.hasRoom()) {
       this.spawned++;
-      this.list.push(
-        new CombatNpc(this.kind, this.spawned, {
-          tile: this.spawnTile,
-          hitpoints: this.counts.hitpoints,
-          defence: this.counts.defence,
-          tick: game.ticks,
-        }),
-      );
+      const npc = new CombatNpc(this.kind, this.spawned, {
+        tile: this.spawnTile,
+        hitpoints: this.counts.hitpoints,
+        defence: this.counts.defence,
+        tick: game.ticks,
+      });
+      this.list.push(npc);
+      record(game, npc, `spawns at ${at(npc.position)}`, "life");
       this.alive++;
     }
   }
@@ -54,6 +55,7 @@ export class CombatNpcs extends PenanceGroup<CombatNpc, CombatCounts> {
   tickDeaths(game: Game): void {
     const finished = (npc: CombatNpc) => npc.deadOn !== null && game.ticks >= npc.deadOn;
     for (const npc of this.list.filter(finished)) {
+      record(game, npc, "despawns", "life");
       this.markDead(game);
       game.eggDrops.drop(game, npc.position);
     }

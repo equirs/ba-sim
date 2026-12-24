@@ -1,3 +1,4 @@
+import { record, subjectName } from "../log/wave-log";
 import type { AttackStyle } from "../wave/calls";
 import type { CombatNpc } from "../penance/combat-npcs/combat-npc";
 import type { Game } from "../game";
@@ -80,7 +81,9 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
   for (const { npc: hit, damage, delay, burns } of swings) {
     const landsOn = game.ticks + delay + 1;
     game.attacks.add({ npc: hit, by: player, damage, correct, attackedOn: game.ticks, landsOn, burns: burns === true });
-    gainXp(game, player, { npc: hit, damage: Math.min(dealtDamage({ damage, correct }), hit.hitpoints) }, style);
+    const dealt = dealtDamage({ damage, correct });
+    record(game, player, `attacks ${subjectName(game, hit)} for ${dealt}, landing on tick ${landsOn}`, "combat");
+    gainXp(game, player, { npc: hit, damage: Math.min(dealt, hit.hitpoints) }, style);
   }
   if (!correct) {
     player.health.queue({ amount: WRONG_STYLE_RECOIL, landsOn: game.ticks + 1, style: "damage", combat: true });

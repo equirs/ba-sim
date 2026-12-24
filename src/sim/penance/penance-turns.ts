@@ -19,8 +19,8 @@ export function tickPenance(game: Game): void {
   }
   game.eggDrops.tickDepartures(game);
   game.runners.removeDeparted(game);
-  game.healers.removeDeparted();
-  game.attacks.land(game.ticks);
+  game.healers.removeDeparted(game);
+  game.attacks.land(game);
   for (const group of Object.values(game.combat)) {
     group.list.forEach((npc) => tickCombatNpc(game, group, npc));
     group.tickDeaths(game);
