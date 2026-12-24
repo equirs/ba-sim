@@ -33,7 +33,7 @@ export type EggColor = "red" | "green" | "blue";
 /**
  * The kind of penance a shot aims at.
  *
- * @category What a player can do
+ * @category Basic actions
  */
 export type EggAim = "runner" | "healer" | "fighter" | "ranger";
 
@@ -71,6 +71,6 @@ export type TrapName = "east" | "west";
 /**
  * The weapons whose spec can kill a fighter or ranger outright.
  *
- * @category What a player can do
+ * @category Basic actions
  */
 export type KillingSpec = "dragon-claws" | "burning-claws" | "magic-shortbow-i";

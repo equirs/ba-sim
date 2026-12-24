@@ -7,14 +7,14 @@ import type { CombatKind } from "./npc-views";
 /**
  * An option on the pet rock's options menu, in its order.
  *
- * @category What a player can do
+ * @category Basic actions
  */
 export type RockOption = "talk" | "stroke" | "feed" | "fetch" | "stay";
 
 /**
  * A standard spellbook spell that targets an NPC, which scripts cast without runes for red click lures.
  *
- * @category What a player can do
+ * @category Basic actions
  */
 export type NpcSpell =
   | "Wind Strike"
@@ -56,7 +56,7 @@ export type NpcSpell =
 /**
  * A prayer in the prayer tab, with every prayer unlocked.
  *
- * @category What a player can do
+ * @category Basic actions
  */
 export type PrayerName =
   | "Thick Skin"
@@ -92,7 +92,7 @@ export type PrayerName =
 /**
  * Something a player can walk to and operate.
  *
- * @category What a player can do
+ * @category Basic actions
  */
 export type Target =
   | { readonly kind: "ground-item"; readonly tile: Tile; readonly item: ItemKind }
@@ -129,7 +129,7 @@ export type Target =
 /**
  * Something a player can use an inventory item on.
  *
- * @category What a player can do
+ * @category Basic actions
  */
 export type UseOn =
   | { readonly kind: "ground-item"; readonly tile: Tile; readonly item: ItemKind }
@@ -158,7 +158,7 @@ export type UseOn =
  * A click, applied on the tick after it is sent. `slot` counts inventory slots from 0. `ctrl` marks a click with ctrl
  * held, which walks when run is on, or runs when it is off, until the path ends.
  *
- * @category What a player can do
+ * @category Basic actions
  */
 export type Command =
   | { readonly type: "walk"; readonly target: Tile; readonly ctrl?: true }

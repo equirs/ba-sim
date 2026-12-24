@@ -1,7 +1,7 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView, type AttackerApi, type ScriptSteps, type Tile } from "ba-sim";
 import { bowFor, clawsBefore, fightCombatNpcs, tagWithBow, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
 import { typedTime } from "ba-sim/utils/basics";
-import { guessOrder, heardStyle, waitForEggToTell } from "ba-sim/utils/calls";
+import { guessOrder, waitForEggToTell } from "ba-sim/utils/calls";
 import { runUpWest } from "ba-sim/utils/movement";
 import { spawnedFrom } from "ba-sim/utils/penance";
 import { guaranteedInterface, holdWaveEndCheck, penanceLeftToSpawn, waitForHealerOut } from "ba-sim/utils/wave-end";
@@ -35,7 +35,7 @@ const THIRTY_SIX = 36.0;
 const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_FROM);
 
 // fighters first, back to the spot between bow attacks, and the melee switch for the specs
-function fightersFrom(m: PlayerApi, spot: Tile, done: () => boolean, chase = true): FightPlan {
+function fightersFrom(m: AttackerApi, spot: Tile, done: () => boolean, chase = true): FightPlan {
   return {
     prefer: "fighter",
     loadout: (npc) => (specced(npc) ? "claws" : bowFor(m, npc)),
@@ -50,14 +50,14 @@ function fightersFrom(m: PlayerApi, spot: Tile, done: () => boolean, chase = tru
   };
 }
 
-function* waitUntilTick(m: PlayerApi, tick: number): ScriptSteps {
+function* waitUntilTick(m: AttackerApi, tick: number): ScriptSteps {
   yield* m.waitUntil(() => m.game.tick >= tick, Infinity);
 }
 
 // A strength cape over the next check moves it to the cape's end. The note and tablet read just before it queue their
 // seconds, which force the check from the cape's end to the last death. A cape after 46.8 ends the wave late, so the
 // main calls the end time, e.g. "66" for a cape at 57.0.
-function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
+function* forceWaveEnd(m: AttackerApi, lastSpawn: number): ScriptSteps {
   let check = lastSpawn;
   while (penanceLeftToSpawn(m)) {
     check += SPAWN_INTERVAL_TICKS;
@@ -80,8 +80,8 @@ function* forceWaveEnd(m: PlayerApi, lastSpawn: number): ScriptSteps {
 // A shrink at 30.0 holds a first call of red or green eggs until 32.4, so the collector can take them, and the 2a tags
 // the 30s fighter. Blue eggs don't help this strat, so the collector waits for the next call instead, and the main tags
 // the 30s fighter at 30.0 with the first guess at the new call. The scroller's attack then always answers the new call.
-function* holdEggCall(m: PlayerApi): ScriptSteps {
-  const firstCall = heardStyle(m);
+function* holdEggCall(m: AttackerApi): ScriptSteps {
+  const firstCall = m.heard;
   yield* m.waitUntilTime(FIRST_CALL_END);
   if ((yield* waitForEggToTell(m)) !== "blue-egg") {
     yield* m.expectedStall("shrink");
@@ -100,7 +100,7 @@ function* holdEggCall(m: PlayerApi): ScriptSteps {
  * down the lane to the healer player, and forces the wave end once every healer is out. If the 36s or 42s spawn late,
  * each step follows the actual spawn.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w6-57s-main",
   name: "57s main",
   role: "attacker",

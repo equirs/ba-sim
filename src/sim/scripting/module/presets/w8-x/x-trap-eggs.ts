@@ -1,9 +1,8 @@
 import { callReds } from "../../utils/cannon/red-calls";
-import type { PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import type { CollectorApi, ScriptSteps, Tile } from "../../core/api";
 import { TICK } from "../../core/time";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { AT_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, NORTH_OF_TRAP } from "../../tiles";
-import { hearEgg } from "../../utils/calls/heard-calls";
 import { convertToRed, eggsHeld, HOPPER_CAP, nearestEgg, takeEggs } from "../../utils/cannon/collecting";
 import { wouldBlockRunner } from "../../utils/movement/moving";
 
@@ -19,10 +18,10 @@ const AT_LAUNCHER = tile(EAST_LAUNCHER.x, EAST_LAUNCHER.y - 1);
  * Refills a W8 X collector whose eggs all broke converting with the call's eggs that runners dropped around the trap,
  * then goes to the launcher. Greens load as they are, since converting them takes until after the main's cape.
  */
-export function* takeTrapEggs(c: PlayerApi): ScriptSteps {
+export function* takeTrapEggs(c: CollectorApi): ScriptSteps {
   c.note("no reds left, took eggs around the trap");
   yield* c.walkTo(BY_THE_TRAP);
-  const color = yield* hearEgg(c);
+  const color = yield* c.hearCall();
   const allowed = (spot: Tile) => offRunnersWay(c, spot);
   const done = () => {
     const any =
@@ -37,7 +36,7 @@ export function* takeTrapEggs(c: PlayerApi): ScriptSteps {
 }
 
 // empties the bag on the way to the hopper, by the converter for blues, which the shooters have no use for
-function* loadBag(c: PlayerApi, blue: boolean): ScriptSteps {
+function* loadBag(c: CollectorApi, blue: boolean): ScriptSteps {
   if (blue) {
     yield* c.send(c.clicks.emptyBag(), c.clicks.walk(AT_CONVERTER));
     yield* c.waitUntilOn(AT_CONVERTER);
@@ -57,7 +56,7 @@ function* loadBag(c: PlayerApi, blue: boolean): ScriptSteps {
 
 // Not the column east of the trap, which runners come down, nor past the trap food tile. The defender mustn't get
 // phased there.
-function offRunnersWay(c: PlayerApi, spot: Tile): boolean {
+function offRunnersWay(c: CollectorApi, spot: Tile): boolean {
   const { x, y } = NORTH_OF_TRAP;
   const defender = c.game.players("defender")[0]?.position;
   const onTrapFood = sameTile(spot, NORTH_OF_TRAP) && defender !== undefined && chebyshev(defender, spot) <= 1;

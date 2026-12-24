@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView, type AttackerApi, type ScriptSteps, type Tile } from "ba-sim";
 import { bowFor, clawsBefore, cleanUpFrom, fightCombatNpcs, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
 import { chebyshev, sameTile, stopWhen } from "ba-sim/utils/basics";
 import { EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
@@ -55,7 +55,7 @@ const specced = (npc: CombatNpcView) =>
  * which keeps the important healers out of sight, so the collector can fetch them instead. Stands on the north-west
  * trap food when the last runner goes west, and steps off at 72.0 to multikill it.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w9-blue-2a",
   name: "Blue 2a",
   role: "attacker",
@@ -102,7 +102,7 @@ export default teammateScript({
 });
 
 // returns whether the 2a led a lured rp to the platform
-function* fight(a: PlayerApi): ScriptSteps<boolean> {
+function* fight(a: AttackerApi): ScriptSteps<boolean> {
   const plan: FightPlan = {
     prefer: "ranger",
     loadout: (npc) => (specced(npc) ? "claws" : bowFor(a, npc)),
@@ -144,7 +144,7 @@ function* fight(a: PlayerApi): ScriptSteps<boolean> {
 }
 
 // renders the runners from west of the cannon and cleans up from there, as the collector may leave the cannon
-function* renderAndCleanUp(a: PlayerApi): ScriptSteps {
+function* renderAndCleanUp(a: AttackerApi): ScriptSteps {
   for (const spot of TO_RENDER_TILE) {
     yield* a.walkTo(spot);
   }
@@ -157,7 +157,7 @@ function* renderAndCleanUp(a: PlayerApi): ScriptSteps {
 }
 
 // the render tile, or the first tile beside it that no healer lured onto a teammate would walk through
-function renderSpot(a: PlayerApi): Tile {
+function renderSpot(a: AttackerApi): Tile {
   const inTheWay = (on: Tile) =>
     a.game.healers.some(
       (healer) =>
@@ -174,20 +174,20 @@ function renderSpot(a: PlayerApi): Tile {
   return spot;
 }
 
-function* holdRenderSpot(a: PlayerApi, done: () => boolean): ScriptSteps {
+function* holdRenderSpot(a: AttackerApi, done: () => boolean): ScriptSteps {
   while (!done()) {
     yield* stepOnto(a, renderSpot(a));
   }
 }
 
 // one tick toward the tile, or a wait on it
-function stepOnto(a: PlayerApi, spot: Tile): ScriptSteps {
+function stepOnto(a: AttackerApi, spot: Tile): ScriptSteps {
   const heading = a.me.destination !== null && sameTile(a.me.destination, spot);
 
   return sameTile(a.me.position, spot) || heading ? a.wait() : a.send(a.clicks.walk(spot));
 }
 
-function onMain(a: PlayerApi, { target, dying }: CombatNpcView): boolean {
+function onMain(a: AttackerApi, { target, dying }: CombatNpcView): boolean {
   const main = a.game.players("attacker").find(({ name }) => name === "main attacker");
   return !dying && main !== undefined && target === main.slot;
 }
@@ -207,7 +207,7 @@ const COLLECTOR_RENDER = tile(42, 33);
 // a late lure that far off takes too long to follow the 2a around the cannon, so the healer player feeds it there
 const CLOSE = 4;
 
-function lateLead(a: PlayerApi): boolean {
+function lateLead(a: AttackerApi): boolean {
   const collector = a.game.players("collector")[0];
   const renders = (at: Tile | null) => at === null || chebyshev(at, COLLECTOR_RENDER) <= 2;
   const collectorRenders = collector !== undefined && renders(collector.position) && renders(collector.destination);
@@ -221,7 +221,7 @@ function lateLead(a: PlayerApi): boolean {
  * Leads a 30s, 36s or 42s that lured onto the 2a to the horn of glory platform for the healer player's spam. The
  * collector or main renders the runners from the cannon meanwhile.
  */
-function* leadToPlatform(a: PlayerApi): ScriptSteps {
+function* leadToPlatform(a: AttackerApi): ScriptSteps {
   a.note(`2a led the ${(rpOnMe(a)?.id ?? 0) * 6}s to the platform`);
   for (const spot of TO_PLATFORM) {
     yield* a.walkTo(spot);
@@ -243,7 +243,7 @@ const EIGHTH_WAIT = 2;
  * collector, so healers lured onto them gather at the cannon. With the main holding rps west of the 8th's lure tile, it
  * first waits on (36,32) for the 8th healer, which follows it to the launcher. It fires reds during the cape.
  */
-function* standByTheLauncher(a: PlayerApi): ScriptSteps {
+function* standByTheLauncher(a: AttackerApi): ScriptSteps {
   yield* holdRenderSpot(a, () => mainOn(a, [...MAIN_EIGHTH_TILES, MAIN_RP_HOLD]) || a.time >= MAIN_PICKS_BY);
   if (!mainOn(a, MAIN_EIGHTH_TILES)) {
     a.note("2a takes the 8th");

@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { collectorScript, tile, type CollectorApi, type ScriptSteps } from "ba-sim";
 import { waveTick } from "ba-sim/utils/basics";
 import { EAST_SIDE_CANNON, fetchEggsForLeftovers } from "ba-sim/utils/cannon";
 import { BAD_YOLO_END, badYolo, GOOD_YOLO_END, YOLO_LURE_SPOT } from "ba-sim/presets";
@@ -17,7 +17,7 @@ const CLEAR_OF_RUNNERS = tile(44, 40);
 const SOUTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y - 1);
 const REPAIRED = 40.2;
 
-function* lureTheThirtySix(c: PlayerApi): ScriptSteps {
+function* lureTheThirtySix(c: CollectorApi): ScriptSteps {
   yield* c.walkTo(CLEAR_OF_RUNNERS);
   yield* c.walkTo(SOUTH_OF_TRAP);
   yield* c.waitUntilTime(REPAIRED);
@@ -28,7 +28,7 @@ function* lureTheThirtySix(c: PlayerApi): ScriptSteps {
  * Lures the first healers to the east wall, like W5 Cape, then holds back a 30s runner that goes west by a tick. After a
  * good yolo they go back beside the healer. After a "bad" call they lure the 36s down the cannon's east side.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w5-yolo-coll",
   name: "Yolo coll",
   role: "collector",

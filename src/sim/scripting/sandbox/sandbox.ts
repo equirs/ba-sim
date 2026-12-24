@@ -53,7 +53,7 @@ export class Sandbox {
     }
     const members = roleMembers(metadata.role);
     const run = (api: PlayerApi, values: ParamValues) => this.play(code, members, values, api);
-    return { ...metadata, run } as ScriptInfo;
+    return { ...metadata, run } as unknown as ScriptInfo;
   }
 
   private *play(code: string, members: Members, values: ParamValues, api: PlayerApi): ScriptSteps {

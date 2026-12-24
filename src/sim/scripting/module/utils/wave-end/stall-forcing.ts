@@ -17,24 +17,24 @@ const MOST_TICKS = 100;
  * yield* d.stall("strength-cape", ...guaranteedInterface(d));
  * ```
  *
- * @category Forcing in a stall
+ * @category Stalling
  */
 export function guaranteedInterface(m: PlayerApi): Command[] {
   return [...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet")];
 }
 
 /**
- * Tells the new call, if any, with the first click and emotes the cape with {@link guaranteedInterface}, so its second
- * interface holds the check. A carried cape goes on a tick ahead of the emote, as mains do.
+ * Emotes the cape with {@link guaranteedInterface}, so its second interface holds the check. A carried cape goes on a
+ * tick ahead of the emote, as mains do, along with the horn call for a new call.
  *
- * @category Forcing in a stall
+ * @category Stalling
  */
 export function* capeWithGuaranteedInterface(m: PlayerApi, cape: Extract<ItemKind, `${string}-cape`>): ScriptSteps {
-  const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
   if (m.me.wears(cape)) {
-    yield* m.send(...tell, ...guaranteedInterface(m), m.clicks.capeEmote());
+    yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
     return;
   }
+  const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
   yield* m.send(...tell, ...m.clicks.wield(cape));
   yield* m.send(...guaranteedInterface(m), m.clicks.capeEmote());
 }
@@ -42,7 +42,7 @@ export function* capeWithGuaranteedInterface(m: PlayerApi, cape: Extract<ItemKin
 /**
  * What else the main counts on when guessing whether a stall outlasts the wave.
  *
- * @category Forcing in a stall
+ * @category Stalling
  */
 export interface StallGuess {
   readonly runnersDieWithin?: (m: PlayerApi, ticks: number) => boolean;
@@ -66,7 +66,7 @@ export interface StallGuess {
  * yield* d.stall("max-cape", ...(outlastsStall(d, 8, { reds }) ? guaranteedInterface(d) : []));
  * ```
  *
- * @category Forcing in a stall
+ * @category Stalling
  */
 export function outlastsStall(m: PlayerApi, ticks: number, guess: StallGuess = {}): boolean {
   if (penanceLeftToSpawn(m)) {

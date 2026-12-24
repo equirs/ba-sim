@@ -1,6 +1,5 @@
-import { teammateScript, tile, type EggColor, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { collectorScript, tile, type EggColor, type CollectorApi, type ScriptSteps, type Tile } from "ba-sim";
 import { chebyshev, TICK, waveTick } from "ba-sim/utils/basics";
-import { hearEgg } from "ba-sim/utils/calls";
 import { FIGHTER_EGG_SIDES, fireWhenReady, groundEggs, takeEggs } from "ba-sim/utils/cannon";
 import { defenderLateToWestCannon } from "ba-sim/presets";
 import {
@@ -39,19 +38,19 @@ const convertByTick = waveTick(CONVERT_BY);
 const runTicks = (from: Tile) => Math.ceil((distanceFrom(from)(COLLECTOR_CONVERTER) - 1) / 2);
 
 // whether waiting another tick still reaches the converter by 26.4
-function canStay(c: PlayerApi): boolean {
+function canStay(c: CollectorApi): boolean {
   return c.tick + 1 + c.previewLandings(c.clicks.convertEggs()).length <= convertByTick;
 }
 
 // whether greens landing on the tile and tick still reach the converter by 26.4
-function inTime(c: PlayerApi, spot: Tile, landsOn: number, pickups = 1): boolean {
+function inTime(c: CollectorApi, spot: Tile, landsOn: number, pickups = 1): boolean {
   const there = Math.max(landsOn, c.tick + Math.ceil(distanceFrom(c.me.position)(spot) / 2));
   return there + pickups + runTicks(spot) <= convertByTick;
 }
 
 // the tile where a fighter's greens most likely land, and the soonest they can: a dying fighter's 2 ticks after its
 // death, a living one's as if it died next tick
-function greensOf(c: PlayerApi): { spot: Tile; landsOn: number }[] {
+function greensOf(c: CollectorApi): { spot: Tile; landsOn: number }[] {
   const side = FIGHTER_EGG_SIDES["green-egg"]!;
   return c.game.combatNpcs
     .filter((npc) => npc.kind === "fighter")
@@ -64,8 +63,8 @@ function greensOf(c: PlayerApi): { spot: Tile; landsOn: number }[] {
 
 // takes greens off the floor while each still reaches the converter by 26.4, and waits on the likeliest tile of a
 // fighter's greens while they could. With neither, it heads for the converter, watching for greens that land in time.
-function* takeGreens(c: PlayerApi): ScriptSteps {
-  const color = yield* hearEgg(c);
+function* takeGreens(c: CollectorApi): ScriptSteps {
+  const color = yield* c.hearCall();
   let converting = false;
   while (canStay(c) && !(converting && c.ticksToArrive() <= EMPTY_BAG_TICKS_OUT)) {
     const distance = distanceFrom(c.me.position);
@@ -89,14 +88,14 @@ function* takeGreens(c: PlayerApi): ScriptSteps {
 }
 
 // converts the greens, emptying the bag on the way
-function* convert(c: PlayerApi): ScriptSteps {
+function* convert(c: CollectorApi): ScriptSteps {
   yield* c.send(c.clicks.convertEggs());
   yield* c.waitUntil(() => c.ticksToArrive() <= EMPTY_BAG_TICKS_OUT, Infinity);
   yield* c.send(c.clicks.emptyBag(), ...c.clicks.again());
   yield* c.waitUntil(() => c.me.count("red-egg") > 0 || (c.me.idle && c.me.count("green-egg") === 0), Infinity);
 }
 
-function* loadAndOpen(c: PlayerApi, hopper: Tile, launcher: Tile, color: EggColor): ScriptSteps {
+function* loadAndOpen(c: CollectorApi, hopper: Tile, launcher: Tile, color: EggColor): ScriptSteps {
   yield* c.send(c.clicks.loadHopper(hopper));
   yield* c.send(c.clicks.emptyBag(), ...c.clicks.again());
   yield* c.waitUntil(() => c.game.eggsLoaded(color) > 0 || c.me.idle);
@@ -104,7 +103,7 @@ function* loadAndOpen(c: PlayerApi, hopper: Tile, launcher: Tile, color: EggColo
 }
 
 // stops a west 6s runner a tile short of its west movement, then makes way at 10.8
-function* blockWestRunner(c: PlayerApi): ScriptSteps {
+function* blockWestRunner(c: CollectorApi): ScriptSteps {
   yield* c.waitUntilTime(3.0);
   yield* c.send(c.clicks.walk(tile(25, 47)));
   // known once it moves at 9.0, which still leaves time to reach the tile first
@@ -116,7 +115,7 @@ function* blockWestRunner(c: PlayerApi): ScriptSteps {
 }
 
 // 4 reds into the west cannon, for the collector's and defender's shots at 30.0 and 36.0
-function* westCannonRed(c: PlayerApi): ScriptSteps {
+function* westCannonRed(c: CollectorApi): ScriptSteps {
   yield* c.waitUntilTime(3.0);
   yield* c.send(c.clicks.walk(BY_FIGHTER_SPAWN));
   yield* takeEggs(c, 4, () => c.time >= GIVE_UP_ON_EGGS);
@@ -128,7 +127,7 @@ function* westCannonRed(c: PlayerApi): ScriptSteps {
 }
 
 // converts greens into reds by 26.4 and shoots one from the west cannon at 36.0
-function* convertedRed(c: PlayerApi): ScriptSteps {
+function* convertedRed(c: CollectorApi): ScriptSteps {
   yield* blockWestRunner(c);
   yield* takeGreens(c);
   yield* convert(c);
@@ -144,7 +143,7 @@ function* convertedRed(c: PlayerApi): ScriptSteps {
 }
 
 // 1 blue from the east cannon at 27.0
-function* eastCannonBlue(c: PlayerApi): ScriptSteps {
+function* eastCannonBlue(c: CollectorApi): ScriptSteps {
   yield* blockWestRunner(c);
   yield* takeEggs(c, 1, () => c.time >= GIVE_UP_ON_EGGS);
   yield* loadAndOpen(c, EAST_HOPPER, EAST_LAUNCHER, "blue");
@@ -158,7 +157,7 @@ function* eastCannonBlue(c: PlayerApi): ScriptSteps {
  * eggs into reds by 26.4 and shoots a runner from the west cannon at 36.0. Blue loads 1 into the east cannon and shoots
  * a runner at 27.0.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w3-earlies-coll",
   name: "Earlies coll",
   role: "collector",
@@ -167,7 +166,7 @@ export default teammateScript({
   *run(c) {
     c.keepCalling();
     yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
-    const egg = yield* hearEgg(c);
+    const egg = yield* c.hearCall();
     // the team's custom, e.g. "r" for red
     c.chat(egg.charAt(0));
     const methods = { "red-egg": westCannonRed, "green-egg": convertedRed, "blue-egg": eastCannonBlue };

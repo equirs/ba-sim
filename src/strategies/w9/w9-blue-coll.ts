@@ -1,6 +1,6 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { collectorScript, tile, type CollectorApi, type EggItem, type ScriptSteps, type Tile } from "ba-sim";
 import { chebyshev, sameTile, TICK, eachTick } from "ba-sim/utils/basics";
-import { heardChat, heardEgg, hearEgg, type CalledEgg } from "ba-sim/utils/calls";
+import { heardChat } from "ba-sim/utils/calls";
 import { groundEggs, launcherTarget, EAST_SIDE_CANNON, fetchEggsForLeftovers } from "ba-sim/utils/cannon";
 import { deathTick, livingHealer, poisonTracker, regenOn, type PoisonTracker } from "ba-sim/utils/penance";
 import {
@@ -36,7 +36,7 @@ const SIX = 1;
  * so it lands as the 6s dies, which makes a zombie that dies again with the rest. Then renders the runners from the
  * cannon.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w9-blue-coll",
   name: "Blue coll",
   role: "collector",
@@ -75,14 +75,14 @@ interface EggChat {
   readonly settled: () => boolean;
 }
 
-function eggChat(c: PlayerApi): EggChat {
-  let first: CalledEgg | null = null;
+function eggChat(c: CollectorApi): EggChat {
+  let first: EggItem | null = null;
   let changed = false;
   let secondHeard = false;
   let zombieBy: number | null = null;
   // the heard call clears on the call change, which a stall (e.g. the main's Nuff's) holds past 30.6
   const typeCalls = () => {
-    const egg = heardEgg(c);
+    const egg = c.heard;
     if (first === null && egg !== null) {
       first = egg;
       c.chat(`${egg[0]}1`);
@@ -116,13 +116,13 @@ function eggChat(c: PlayerApi): EggChat {
   };
 }
 
-function* play(c: PlayerApi, tracker: PoisonTracker, chat: EggChat): ScriptSteps {
+function* play(c: CollectorApi, tracker: PoisonTracker, chat: EggChat): ScriptSteps {
   yield* c.send(c.clicks.walk(LURE_TILE));
   yield* c.waitUntilTime(HIDE_AT);
   yield* c.send(c.clicks.walk(HIDE_TILE));
   yield* c.waitUntilTime(BACK_AT);
   yield* c.send(c.clicks.walk(LURE_TILE));
-  const firstEgg = yield* hearEgg(c);
+  const firstEgg = yield* c.hearCall();
   if (firstEgg === "blue-egg") {
     yield* takeEgg(c, "blue-egg", () => c.time >= FIRST_CALL_END, true);
     // out of the 30s's sight, so it doesn't lure onto the collector
@@ -133,14 +133,14 @@ function* play(c: PlayerApi, tracker: PoisonTracker, chat: EggChat): ScriptSteps
   } else {
     yield* waitForSecondBlue(c, firstEgg);
   }
-  const noBlue = firstEgg !== "blue-egg" && heardEgg(c) !== null && heardEgg(c) !== "blue-egg";
+  const noBlue = firstEgg !== "blue-egg" && c.heard !== null && c.heard !== "blue-egg";
   if (noBlue || badBlue(c)) {
     yield* playBadBlueColl(c);
     return;
   }
   if (c.me.bagEggs + c.me.count("blue-egg") === 0) {
     c.note("no blue egg");
-    if (firstEgg === "blue-egg" || heardEgg(c) === "blue-egg") {
+    if (firstEgg === "blue-egg" || c.heard === "blue-egg") {
       chat.expectZombie();
     }
     yield* renderAndLead(c);
@@ -173,7 +173,7 @@ const ONTO_COLUMN_AT = 58.2;
  * Renders the runners from the cannon. An rp lured onto the collector there gets led to the platform for the healer
  * player's spam, unless the 2nd attacker called first for a render.
  */
-function* renderAndLead(c: PlayerApi): ScriptSteps {
+function* renderAndLead(c: CollectorApi): ScriptSteps {
   const luredRp = () => rpOnMe(c)?.id;
   const leads = () => c.time >= LEAD_FROM && luredRp() !== undefined && mayLeaveCannon(c, RP_ME_NEED_RENDER);
   yield* c.walkTo(RENDER_TILE);
@@ -201,7 +201,7 @@ function* renderAndLead(c: PlayerApi): ScriptSteps {
 const SHOOT_BY = 37.8;
 // the zombie hand's emote goes a tick before the call change, and its pickup once the collector sees the change. The
 // egg lands on the call's second tick, which no PID order makes too early
-function* zombieHandOnChange(c: PlayerApi, blue: Tile, changed: () => boolean): ScriptSteps {
+function* zombieHandOnChange(c: CollectorApi, blue: Tile, changed: () => boolean): ScriptSteps {
   for (;;) {
     yield* c.send(c.clicks.emote());
     // a late Nuff's holds the change another 2 ticks, so the emote goes again
@@ -228,7 +228,7 @@ const BLUE_NORTH_EAST = tile(47, 33);
  * one waiting by an uncharged trap. Going straight to the cannon from there keeps the 6s lured north, as the defender
  * bumps it from (46,38).
  */
-function* waitForSecondBlue(c: PlayerApi, firstEgg: CalledEgg): ScriptSteps {
+function* waitForSecondBlue(c: CollectorApi, firstEgg: EggItem): ScriptSteps {
   const nuff = () => heardChat(c, "nuff", { role: "healer" });
   const changeAt = () => (nuff() ? NUFF_CALL_CHANGE : CALL_CHANGE);
   const onNorthEast = () => groundEggs(c, "blue-egg").some((at) => sameTile(at, BLUE_NORTH_EAST));
@@ -238,7 +238,7 @@ function* waitForSecondBlue(c: PlayerApi, firstEgg: CalledEgg): ScriptSteps {
   const held = () => c.me.bagEggs + c.me.count("blue-egg");
   const start = held();
   // the heard call clears on the change, and the collector takes the blue then without waiting to hear it
-  const changed = () => heardEgg(c) !== firstEgg;
+  const changed = () => c.heard !== firstEgg;
   yield* c.waitUntil(() => changed() || c.time >= changeAt() - TICK - TICK / 2);
   const [beside] = groundEggs(c, "blue-egg").filter((at) => besideMe(c, at));
   if (onNorthEast()) {
@@ -248,7 +248,7 @@ function* waitForSecondBlue(c: PlayerApi, firstEgg: CalledEgg): ScriptSteps {
     yield* c.waitUntil(() => held() > start || c.me.idle);
   }
   yield* c.waitUntil(changed);
-  const notBlue = () => heardEgg(c) !== null && heardEgg(c) !== "blue-egg";
+  const notBlue = () => c.heard !== null && c.heard !== "blue-egg";
   if (held() === start) {
     yield* takeEgg(c, "blue-egg", () => c.time >= SHOOT_BY || notBlue(), false);
   }
@@ -260,7 +260,7 @@ const FIRST_CALL_EGGS = 2;
 
 // zombie hands each egg of the kind that lies west beside the collector, or on any side until it holds 2, starting by
 // the time, and never steps out
-function* zombieHandWest(c: PlayerApi, kind: CalledEgg, startBy: () => number): ScriptSteps {
+function* zombieHandWest(c: CollectorApi, kind: EggItem, startBy: () => number): ScriptSteps {
   // greens can wait, since the collector always takes reds in a red second call
   const few = () => kind === "red-egg" && c.me.bagEggs + c.me.count(kind) < FIRST_CALL_EGGS;
   const west = () => groundEggs(c, kind).find((at) => (few() || at.x < c.me.position.x) && besideMe(c, at));
@@ -277,7 +277,7 @@ function* zombieHandWest(c: PlayerApi, kind: CalledEgg, startBy: () => number): 
 }
 
 // the zombie hand reaches an egg straight beside the player, not a diagonal one
-function besideMe(c: PlayerApi, { x, y }: Tile): boolean {
+function besideMe(c: CollectorApi, { x, y }: Tile): boolean {
   return Math.abs(x - c.me.position.x) + Math.abs(y - c.me.position.y) === 1;
 }
 
@@ -285,7 +285,7 @@ function besideMe(c: PlayerApi, { x, y }: Tile): boolean {
  * Takes the nearest egg of the kind by the trap. With the zombie hand, one beside the collector is taken with the
  * emote, which picks it up without stepping off the tile, so the healers it lured stay stuck on the wall north.
  */
-function* takeEgg(c: PlayerApi, kind: CalledEgg, done: () => boolean, zombieHand: boolean): ScriptSteps {
+function* takeEgg(c: CollectorApi, kind: EggItem, done: () => boolean, zombieHand: boolean): ScriptSteps {
   const held = () => c.me.bagEggs + c.me.count(kind);
   const start = held();
   while (held() === start && !done()) {
@@ -313,7 +313,7 @@ function flightTicks(distance: number): number {
  * Fires the blue once it lands on or after the 6s's death from poison, read from its health bar, while the 6s is the
  * healer nearest the launcher. A blue on a dying healer makes a zombie.
  */
-function* shootSix(c: PlayerApi, tracker: PoisonTracker): ScriptSteps {
+function* shootSix(c: CollectorApi, tracker: PoisonTracker): ScriptSteps {
   for (;;) {
     const six = livingHealer(c, SIX);
     if (six === undefined) {

@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView } from "ba-sim";
 import { bowFor, clawsBefore, fightCombatNpcs, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
 import { runUpWest } from "ba-sim/utils/movement";
 import { spawnedFrom } from "ba-sim/utils/penance";
@@ -16,7 +16,7 @@ const specced = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc
  * Takes arrows and kills rangers from the far west, out of the healer spawn's sight, helping with fighters. Claw specs
  * the 30s and 36s rangers.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w4-standard-2a",
   name: "Standard 2a",
   role: "attacker",

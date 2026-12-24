@@ -1,6 +1,6 @@
-import { teammateScript, tile, type CombatNpcView } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView } from "ba-sim";
 import { clawsBefore, fightCombatNpcs, SafetySpec, takeArrows } from "ba-sim/utils/attacker";
-import { guessedCall, hearStyle } from "ba-sim/utils/calls";
+import { guessedCall } from "ba-sim/utils/calls";
 import { spawnedAt } from "ba-sim/utils/penance";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
@@ -22,7 +22,7 @@ const skippedAfter = (safety: SafetySpec, { kind, id }: CombatNpcView) =>
  * the 24s ranger, and the 30s fighter on its spawn, whose call stays until 32.4 since the main shrinks at 30.0. Guesses the next call with the main if penance
  * outlive it, since the coll is shooting then.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w2-earlies-2a",
   name: "Earlies 2a",
   role: "attacker",
@@ -35,7 +35,7 @@ export default teammateScript({
     yield* m.waitUntil(() => m.me.position.x <= 26);
     yield* m.startWalking(NEAR_RANGER_SPAWN);
     // the coll can't tell the next call while shooting, so the attackers guess it
-    const call = guessedCall(m, yield* hearStyle(m));
+    const call = guessedCall(m, yield* m.hearCall());
     const safety = new SafetySpec(m, (npc) => npc.kind === "ranger" && spawnedAt(npc, SIX_SECOND_SPAWN));
     yield* fightCombatNpcs(m, {
       prefer: "ranger",

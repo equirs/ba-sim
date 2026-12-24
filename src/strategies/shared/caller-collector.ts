@@ -1,7 +1,7 @@
-import { teammateScript } from "ba-sim";
+import { collectorScript } from "ba-sim";
 
 /** A stand-in collector who stays where they start and calls with their horn, so their partner hears the calls. */
-export default teammateScript({
+export default collectorScript({
   id: "caller-collector",
   name: "Caller",
   role: "collector",

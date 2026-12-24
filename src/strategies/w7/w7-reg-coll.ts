@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { collectorScript, tile, type CollectorApi, type ScriptSteps } from "ba-sim";
 import { waveTick } from "ba-sim/utils/basics";
 import { dodgeRpHealers } from "ba-sim/utils/calls";
 import {
@@ -31,7 +31,7 @@ const GOAL_END = waveTick(75.0);
  * cannon. With reds, it runs around the healers' sight to the cannon instead. Loads the east hopper and shoots reds at
  * the healers, reloading reds left over once the hopper runs empty.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w7-reg-coll",
   name: "Reg coll",
   role: "collector",
@@ -51,7 +51,7 @@ export default teammateScript({
 });
 
 // takes eggs on the west side, converts them, and loads the east hopper
-function* toTheHopper(c: PlayerApi): ScriptSteps {
+function* toTheHopper(c: CollectorApi): ScriptSteps {
   yield* runUpWest(c, WEST_EGG_WAIT);
   const done = () => c.me.bagEggs >= REDS_WANTED && c.time >= LEAVE_BY;
   yield* takeWestEggs(c, { wait: WEST_EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done });

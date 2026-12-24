@@ -1,4 +1,4 @@
-import { teammateScript, tile, type AttackStyle, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { attackerScript, tile, type AttackStyle, type CombatNpcView, type AttackerApi, type ScriptSteps } from "ba-sim";
 import {
   fightCombatNpcs,
   fightOne,
@@ -8,15 +8,7 @@ import {
   tag,
 } from "ba-sim/utils/attacker";
 import { chebyshev, TICK } from "ba-sim/utils/basics";
-import {
-  guessOrder,
-  heardChat,
-  hearStyle,
-  heardStyle,
-  readCallFromGuesses,
-  styleReader,
-  waitForEggToTell,
-} from "ba-sim/utils/calls";
+import { guessOrder, heardChat, readCallFromGuesses, styleReader, waitForEggToTell } from "ba-sim/utils/calls";
 import { livingCombatNpc, spawnedAt } from "ba-sim/utils/penance";
 import { endWithLobbyWalk } from "ba-sim/utils/wave-end";
 import { defenderLateToWestCannon } from "ba-sim/presets";
@@ -51,15 +43,15 @@ interface Fighters {
   spawned: number;
 }
 
-function livingFighters(m: PlayerApi): CombatNpcView[] {
+function livingFighters(m: AttackerApi): CombatNpcView[] {
   return m.game.combatNpcs.filter((npc) => npc.kind === "fighter" && !npc.dying);
 }
 
-function nearest(m: PlayerApi, npcs: CombatNpcView[]): CombatNpcView | undefined {
+function nearest(m: AttackerApi, npcs: CombatNpcView[]): CombatNpcView | undefined {
   return [...npcs].sort((p, q) => chebyshev(p.position, m.me.position) - chebyshev(q.position, m.me.position))[0];
 }
 
-function unhit(m: PlayerApi, fighters: Fighters): CombatNpcView | undefined {
+function unhit(m: AttackerApi, fighters: Fighters): CombatNpcView | undefined {
   const ids = m.game.combatNpcs.filter((npc) => npc.kind === "fighter").map((npc) => npc.id);
   fighters.spawned = Math.max(fighters.spawned, ...ids);
   return livingFighters(m).find((npc) => !fighters.hit.has(npc.id));
@@ -67,7 +59,7 @@ function unhit(m: PlayerApi, fighters: Fighters): CombatNpcView | undefined {
 
 // waits beside the spawn for the next fighter, leaving in time for the run there plus a still tick. It keeps swinging
 // until then, since a swing on cooldown costs less than a held one
-function waitsForSpawn(m: PlayerApi, fighters: Fighters): boolean {
+function waitsForSpawn(m: AttackerApi, fighters: Fighters): boolean {
   if (fighters.spawned >= FIGHTERS) {
     return false;
   }
@@ -77,7 +69,7 @@ function waitsForSpawn(m: PlayerApi, fighters: Fighters): boolean {
 }
 
 // steps 2 tiles south-west off the fighter, so it follows and the 2a can left-click it
-function* stepAside(m: PlayerApi): ScriptSteps {
+function* stepAside(m: AttackerApi): ScriptSteps {
   const { x, y } = m.me.position;
   const aside = [tile(x - 2, y - 2), tile(x - 1, y - 1)].find((spot) => m.game.isWalkable(spot));
   if (aside !== undefined) {
@@ -86,7 +78,7 @@ function* stepAside(m: PlayerApi): ScriptSteps {
 }
 
 // the 6s fighter: a blowpipe tag from range as the main runs up, with a step aside if it is close
-function* tagSixes(m: PlayerApi, npc: CombatNpcView, fighters: Fighters): ScriptSteps {
+function* tagSixes(m: AttackerApi, npc: CombatNpcView, fighters: Fighters): ScriptSteps {
   fighters.hit.add(npc.id);
   yield* tag(m, npc);
   if (chebyshev(m.me.position, npc.position) <= 2) {
@@ -96,7 +88,7 @@ function* tagSixes(m: PlayerApi, npc: CombatNpcView, fighters: Fighters): Script
 
 // a claw swing at a fighter on its spawn tick, then a step aside once it goes off. A specced spawn (the 30s) gets the
 // spec on that swing, not a normal one first.
-function* hitAtSpawn(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style: AttackStyle): ScriptSteps {
+function* hitAtSpawn(m: AttackerApi, npc: CombatNpcView, fighters: Fighters, style: AttackStyle): ScriptSteps {
   fighters.hit.add(npc.id);
   const readyBefore = m.me.attackReadyOn;
   const swung = () => m.me.attackReadyOn !== readyBefore;
@@ -111,7 +103,7 @@ function* hitAtSpawn(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style
 
 // the 6s fighter gets the blowpipe tag; a later one a claw swing, unless it would start on a call change tick, which
 // waits for the new call
-function* hitFresh(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style: AttackStyle): ScriptSteps {
+function* hitFresh(m: AttackerApi, npc: CombatNpcView, fighters: Fighters, style: AttackStyle): ScriptSteps {
   if (npc.id === 1) {
     yield* tagSixes(m, npc, fighters);
   } else if (swingsOffCallChange(m)) {
@@ -127,10 +119,15 @@ function* hitFresh(m: PlayerApi, npc: CombatNpcView, fighters: Fighters, style: 
  * dead. Without a given call, a fresh fighter after a call change waits for the collector's call, since a guess costs
  * more than it saves when the collector calls.
  */
-function* fightFighters(m: PlayerApi, fighters: Fighters, done: () => boolean, call?: () => AttackStyle): ScriptSteps {
+function* fightFighters(
+  m: AttackerApi,
+  fighters: Fighters,
+  done: () => boolean,
+  call?: () => AttackStyle,
+): ScriptSteps {
   const style = call === undefined ? {} : { call };
   const callNow = yield* styleReader(m, call);
-  const awaitingCall = () => call === undefined && heardStyle(m) === null;
+  const awaitingCall = () => call === undefined && m.heard === null;
   while (!done()) {
     const fresh = unhit(m, fighters);
     if (fresh !== undefined) {
@@ -155,7 +152,7 @@ function* fightFighters(m: PlayerApi, fighters: Fighters, done: () => boolean, c
 // guesses the new call with a claw swing at the 30s fighter as it spawns, and the 2a guesses a tick later. The splats
 // then show the call. On red the coll needs the 6s ranger's reds, so the main claws it once the 6s fighter is dead. It
 // helps with no other ranger.
-function* helpWithSixesRanger(m: PlayerApi, fighters: Fighters, call: () => AttackStyle): ScriptSteps {
+function* helpWithSixesRanger(m: AttackerApi, fighters: Fighters, call: () => AttackStyle): ScriptSteps {
   const sixesDead = () => fighters.spawned >= 1 && !livingFighters(m).some((npc) => npc.id === 1);
   yield* fightFighters(m, fighters, sixesDead, call);
   const ranger = livingCombatNpc(m, "ranger", 1);
@@ -164,7 +161,7 @@ function* helpWithSixesRanger(m: PlayerApi, fighters: Fighters, call: () => Atta
   }
 }
 
-function* guessCall(m: PlayerApi, fighters: Fighters, firstCall: AttackStyle): ScriptSteps {
+function* guessCall(m: AttackerApi, fighters: Fighters, firstCall: AttackStyle): ScriptSteps {
   yield* helpWithSixesRanger(m, fighters, () => firstCall);
   yield* fightFighters(
     m,
@@ -196,12 +193,12 @@ function* guessCall(m: PlayerApi, fighters: Fighters, firstCall: AttackStyle): S
 }
 
 // the collector's call after converting, e.g. "1r", since players can't see what's loaded in the cannon
-function collectorCalledOneRed(m: PlayerApi): boolean {
+function collectorCalledOneRed(m: AttackerApi): boolean {
   return heardChat(m, "1r", { role: "collector", channel: "friends" });
 }
 
 // leaves the fight in time to stand on the end of a west 24s runner's movement at 28.8
-function* blockAndFight(m: PlayerApi, fighters: Fighters, green: boolean): ScriptSteps {
+function* blockAndFight(m: AttackerApi, fighters: Fighters, green: boolean): ScriptSteps {
   const ticksToBlock = () => Math.ceil(chebyshev(WEST_MOVEMENT_END, m.me.position) / 2);
   yield* fightFighters(m, fighters, () => m.time + (ticksToBlock() + 2) * TICK >= BLOCK_AT);
   yield* m.send(m.clicks.walk(WEST_MOVEMENT_END));
@@ -250,7 +247,7 @@ function* blockAndFight(m: PlayerApi, fighters: Fighters, green: boolean): Scrip
  * with the 2a on the 30s fighter. Green and
  * blue stand on (31,47) at 28.8 to block a west 24s runner. Green shrinks at 36.0 when the collector calls 1 red.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w3-earlies-main",
   name: "Earlies main",
   role: "attacker",
@@ -259,7 +256,7 @@ export default teammateScript({
   *run(m) {
     m.keepCalling();
     yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
-    const firstCall = yield* hearStyle(m);
+    const firstCall = yield* m.hearCall();
     yield* meleeThenBlowpipe(m, firstCall);
     const egg = yield* waitForEggToTell(m);
     yield* m.waitUntil(() => m.me.position.x <= 26);

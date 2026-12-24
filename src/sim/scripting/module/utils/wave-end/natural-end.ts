@@ -18,7 +18,7 @@ function canEndOnNextCheck(m: PlayerApi): boolean {
 /**
  * How {@link endWithLobbyWalk} picks the checks to walk ahead of.
  *
- * @category Holding the wave end check
+ * @category Forcing
  */
 export interface LobbyWalkPlan {
   /** The check the strat ends the wave on, e.g. 36.0, which gets the walk even with penance in view still up. */
@@ -35,10 +35,10 @@ export interface LobbyWalkPlan {
  *
  * @example
  * ```ts
- * yield* endWithLobbyWalk(d, fightCombatNpcs(d, { prefer: "fighter" }));
+ * yield* endWithLobbyWalk(a, fightCombatNpcs(a, { prefer: "fighter" }));
  * ```
  *
- * @category Holding the wave end check
+ * @category Forcing
  */
 export function* endWithLobbyWalk(
   m: PlayerApi,

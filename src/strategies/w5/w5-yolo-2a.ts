@@ -1,4 +1,4 @@
-import { teammateScript, tile } from "ba-sim";
+import { attackerScript, tile } from "ba-sim";
 import { EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { secondWestSpecs } from "ba-sim/presets";
 
@@ -9,7 +9,7 @@ const BY_THE_LAUNCHER = tile(40, 33);
  * Fights from far west and claw specs the 30s and 36s rangers, then waits by the east cannon to shoot leftover penance
  * once the collector loads reds.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w5-yolo-2a",
   name: "Yolo 2a",
   role: "attacker",

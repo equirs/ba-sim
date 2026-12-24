@@ -1,8 +1,7 @@
-import type { PlayerApi, ScriptSteps } from "../../core/api";
+import type { CollectorApi, ScriptSteps } from "../../core/api";
 import { TICK } from "../../core/time";
 import { tile } from "../../core/tile";
 import { AT_CONVERTER, EAST_HOPPER } from "../../tiles";
-import { heardEgg, hearEgg } from "../../utils/calls/heard-calls";
 import {
   convertToRed,
   eggsHeld,
@@ -29,16 +28,16 @@ const UP_NORTH_EAST = tile(42, 21);
  * worth it. Stays west for the rest of the first call's eggs, or the second call's when those are too few, converts
  * them if they aren't red, calls the reds in chat (e.g. "5r") and loads them by 54.0.
  */
-export function* loadLateEggs(c: PlayerApi): ScriptSteps {
-  const first = yield* hearEgg(c);
+export function* loadLateEggs(c: CollectorApi): ScriptSteps {
+  const first = yield* c.hearCall();
   yield* takeEggs(c, yield* wanted(c), () => false, westOfHealerSight);
   if (c.me.bagEggs + eggsHeld(c) < ENOUGH) {
     // the converter turns reds green, so two colors held never both come out red
     yield* emptyBag(c);
     yield* c.send(...c.clicks.drop(first, c.me.count(first)));
-    yield* c.waitUntil(() => heardEgg(c) !== null && heardEgg(c) !== first);
+    yield* c.waitUntil(() => c.heard !== null && c.heard !== first);
     c.note("took the second call's eggs");
-    const leave = LEAVE[yield* hearEgg(c)];
+    const leave = LEAVE[yield* c.hearCall()];
     yield* takeEggs(c, yield* wanted(c), () => c.time >= leave - TICK / 2, westOfHealerSight);
   }
   yield* emptyBag(c);
@@ -55,11 +54,11 @@ export function* loadLateEggs(c: PlayerApi): ScriptSteps {
   yield* loadReds(c, EAST_HOPPER);
 }
 
-function* wanted(c: PlayerApi): ScriptSteps<number> {
-  return (yield* hearEgg(c)) === "red-egg" ? HOPPER_CAP : OTHERS_WANTED;
+function* wanted(c: CollectorApi): ScriptSteps<number> {
+  return (yield* c.hearCall()) === "red-egg" ? HOPPER_CAP : OTHERS_WANTED;
 }
 
-function* emptyBag(c: PlayerApi): ScriptSteps {
+function* emptyBag(c: CollectorApi): ScriptSteps {
   yield* c.send(c.clicks.emptyBag());
   yield* c.waitUntil(() => c.me.bagEggs === 0);
 }

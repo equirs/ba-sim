@@ -36,7 +36,7 @@ export function lastTypedTime(p: PlayerApi, role: Role): number | null {
  * Returns whether a spawn check still has penance to bring out. A runner left to spawn comes in time unless a teammate
  * called it late.
  *
- * @category What's left
+ * @category Spawns and deaths
  */
 export function penanceLeftToSpawn(m: PlayerApi): boolean {
   const lateRunner = m.game.runnersToSpawn > 0 && lateRunnerLeft(m);
@@ -62,7 +62,7 @@ export function healersOutOfView(m: PlayerApi): boolean {
 /**
  * Waits, from a spawn check's tick, for the check that brings out the healer. One spawns late while too many are alive.
  *
- * @category What's left
+ * @category Spawns and deaths
  */
 export function* waitForHealerOut(m: PlayerApi, healer: number): ScriptSteps {
   while (m.game.healersOut < healer) {
@@ -111,7 +111,7 @@ function countsDeadOn(healer: HealerView, hitpoints: number): number {
  * Returns whether the runners in view are all dead, or go down within the ticks from food or the eggs flying at them.
  * Runners out of view or still to spawn die in time, as a teammate calls one that would die last.
  *
- * @category What's left
+ * @category Spawns and deaths
  */
 export function dyingRunnersDieWithin(m: PlayerApi, ticks: number): boolean {
   const now = m.game.tick;
@@ -127,7 +127,7 @@ export function dyingRunnersDieWithin(m: PlayerApi, ticks: number): boolean {
  * Returns the tick the last runner's death counts, from food or the eggs flying at it, or Infinity if one isn't going
  * down.
  *
- * @category What's left
+ * @category Spawns and deaths
  */
 export function runnersDeathTick(m: PlayerApi): number {
   const now = m.game.tick;
@@ -185,7 +185,7 @@ function eggDeathTick({ eggHits, hitpoints, ticksStandingStill }: RunnerView, no
  * it, as a teammate calls one that dies last. It stops holding once the defender calls "raa" for a runner that escapes,
  * which only spawns again on a check.
  *
- * @category Holding the wave end check
+ * @category Forcing
  */
 export function* holdWaveEndCheck(
   m: PlayerApi,
@@ -459,7 +459,7 @@ function loneHold(m: PlayerApi, up: number): Command[] {
  * yield* capeToEnd(d, ...guaranteedInterface(d));
  * ```
  *
- * @category Holding the wave end check
+ * @category Forcing
  */
 export function* capeToEnd(m: PlayerApi, ...first: Command[]): ScriptSteps {
   const cape = m.me.capeStall;

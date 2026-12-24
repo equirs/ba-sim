@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView, type AttackerApi, type ScriptSteps } from "ba-sim";
 import {
   AttackSpots,
   attackOnce,
@@ -38,7 +38,7 @@ const SHOTS = [52.8, 55.8, 58.8, 61.8];
  * Wave 10 X 66s. Runs up the west side and fights rangers out of the healers' sight, claw speccing the 36s and 42s.
  * Tags and dark bows the 42s fighter, cleans up anything left, then shoots reds from the cannon on the team's times.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w10-x-66s-2a",
   name: "X 66s 2a",
   role: "attacker",
@@ -60,7 +60,7 @@ export default teammateScript({
 
 // Tags the 42s fighter and dark bows it once the bow is ready, walking north between attacks. Each attack waits for the
 // fighter to come in reach from the 2a's tile, and one that doesn't is left to the cleanup.
-function* tagThenDarkBow(a: PlayerApi): ScriptSteps {
+function* tagThenDarkBow(a: AttackerApi): ScriptSteps {
   const spots = new AttackSpots(a, inSpawnSight);
   const fighter = () => livingSpawnedFrom(a, "fighter", LAST_SPAWN);
   yield* a.waitUntil(() => fighter() !== undefined || a.time > LAST_SPAWN + TICK);
@@ -80,7 +80,7 @@ function* tagThenDarkBow(a: PlayerApi): ScriptSteps {
 
 // attacks the fighter once it's in reach from the player's tile, and returns whether it was in time
 function* attackInReach(
-  a: PlayerApi,
+  a: AttackerApi,
   spots: AttackSpots,
   fighter: () => CombatNpcView | undefined,
   loadout: "bow" | "dark-bow",
@@ -100,13 +100,13 @@ function* attackInReach(
   return true;
 }
 
-function doomed(a: PlayerApi): boolean {
+function doomed(a: AttackerApi): boolean {
   const living = a.game.combatNpcs.filter(({ dying }) => !dying);
   return a.game.combatNpcsLeft === a.game.combatNpcs.length && living.every((npc) => ownHitsKill(a, npc));
 }
 
 // the 42s ranger's spec in flight kills it, so the 2a turns to the fighter
-function rangersDone(a: PlayerApi): boolean {
+function rangersDone(a: AttackerApi): boolean {
   const living = a.game.combatNpcs.filter(({ kind, dying }) => kind === "ranger" && !dying);
   return a.time >= LAST_SPAWN + TICK && living.every((npc) => ownHitsKill(a, npc));
 }

@@ -1,4 +1,4 @@
-import type { CombatNpcView, PlayerApi } from "../../core/api";
+import type { CombatNpcView, AttackerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { lastPenanceLeft, livingCombatNpc, ownHitsKill } from "../penance/combat-npcs";
 
@@ -16,7 +16,7 @@ const drift = ({ moving }: CombatNpcView) => (moving ? 1 : 0);
  *
  * @category Weapons and gear
  */
-export function bowFor(a: PlayerApi, npc: CombatNpcView): "venator" | "bow" {
+export function bowFor(a: AttackerApi, npc: CombatNpcView): "venator" | "bow" {
   return bouncesTo(a, npc).length > 0 ? "venator" : "bow";
 }
 
@@ -26,12 +26,12 @@ export function bowFor(a: PlayerApi, npc: CombatNpcView): "venator" | "bow" {
  *
  * @category Weapons and gear
  */
-export function finishingBow(a: PlayerApi, npc: CombatNpcView): "venator" | "bow" | "dark-bow" {
+export function finishingBow(a: AttackerApi, npc: CombatNpcView): "venator" | "bow" | "dark-bow" {
   return lastPenanceLeft(a) ? "dark-bow" : bowFor(a, npc);
 }
 
 // the other npcs a venator shot at the npc bounces to, or none when it's out of the venator bow's range
-function bouncesTo(a: PlayerApi, { kind, id }: CombatNpcView): CombatNpcView[] {
+function bouncesTo(a: AttackerApi, { kind, id }: CombatNpcView): CombatNpcView[] {
   // a view taken when the fight started holds old positions
   const npc = livingCombatNpc(a, kind, id);
   if (npc === undefined || chebyshev(a.me.position, npc.position) > VENATOR_RANGE - drift(npc)) {
@@ -52,7 +52,7 @@ function bouncesTo(a: PlayerApi, { kind, id }: CombatNpcView): CombatNpcView[] {
  * venator bow isn't the pick.
  */
 export function venatorTarget(
-  a: PlayerApi,
+  a: AttackerApi,
   npc: CombatNpcView,
   allowed: (other: CombatNpcView) => boolean = () => true,
 ): CombatNpcView {

@@ -1,4 +1,4 @@
-import { teammateScript, tile } from "ba-sim";
+import { attackerScript, tile } from "ba-sim";
 import { bowFor, cleanUpFrom, fightCombatNpcs, fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
 import { waveTick } from "ba-sim/utils/basics";
 import { fightOrBringRps, type RpLures } from "ba-sim/utils/calls";
@@ -34,7 +34,7 @@ const RP_LURES: RpLures = { from: 30.0, byTick: waveTick(75.0), until: SHOOT_FRO
  * while it can, then shoots reds at the healers. An rp healer that follows the 2nd attacker from 30.0 gets pulled to
  * the cannon instead, and the main fights the rest.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w7-reg-2a",
   name: "Reg 2a",
   role: "attacker",

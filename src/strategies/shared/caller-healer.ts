@@ -1,7 +1,7 @@
-import { teammateScript } from "ba-sim";
+import { healerScript } from "ba-sim";
 
 /** A stand-in healer who stays where they start and calls with their horn, so their partner hears the calls. */
-export default teammateScript({
+export default healerScript({
   id: "caller-healer",
   name: "Caller",
   role: "healer",

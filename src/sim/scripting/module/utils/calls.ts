@@ -5,16 +5,7 @@
  * @category Utilities
  */
 
-export {
-  heardStyle,
-  hearStyle,
-  styleReader,
-  waitForEggToTell,
-  heardEgg,
-  hearEgg,
-  type CalledEgg,
-  waitForChattedEgg,
-} from "./calls/heard-calls";
+export { styleReader, waitForEggToTell, waitForChattedEgg } from "./calls/heard-calls";
 export { guessOrder, readCallFromGuesses, guessedCall, type CallGuess } from "./calls/call-guess";
 export { guessPoison } from "./healer/healers";
 export { waitForNewCall } from "./healer/one-x-healer";

@@ -1,15 +1,19 @@
 import type {
+  AttackerScriptInfo,
+  CollectorScriptInfo,
   DefenderScriptInfo,
   HealerScriptInfo,
   Params,
   ParamValues,
   PlayerApi,
-  TeammateScriptInfo,
 } from "./module/core/api";
-import type { DefenderScript, HealerScript, RoleScript, Script, ScriptSteps } from "./script";
+import type { AttackerScript, CollectorScript, DefenderScript, HealerScript, RoleScript, ScriptSteps } from "./script";
+import type { Role } from "../game";
 
 export type {
   CodeSwap,
+  AttackerScriptInfo,
+  CollectorScriptInfo,
   DefenderScriptInfo,
   HealerCode,
   HealerScriptInfo,
@@ -17,14 +21,21 @@ export type {
   Params,
   ParamValues,
   SecondsParam,
-  TeammateScriptInfo,
   TileParam,
   ToggleParam,
 } from "./module/core/api";
 
-export { defenderScript, healerScript, teammateScript } from "./module/core/scripts";
+export { attackerScript, collectorScript, defenderScript, healerScript } from "./module/core/scripts";
 
-export type ScriptInfo = DefenderScriptInfo | HealerScriptInfo | TeammateScriptInfo;
+export type ScriptInfo = AttackerScriptInfo | CollectorScriptInfo | DefenderScriptInfo | HealerScriptInfo;
+
+/** The function each role's scripts default-export the result of. */
+export const SCRIPT_HELPERS: Readonly<Record<Role, string>> = {
+  attacker: "attackerScript",
+  collector: "collectorScript",
+  defender: "defenderScript",
+  healer: "healerScript",
+};
 
 /** Returns the parameter defaults with the overrides applied. */
 export function paramValues<P extends Params>(
@@ -44,10 +55,17 @@ export function scriptOf<P extends Params>(
   info: HealerScriptInfo<P>,
   overrides?: Partial<ParamValues<P>>,
 ): HealerScript;
-export function scriptOf<P extends Params>(info: TeammateScriptInfo<P>, overrides?: Partial<ParamValues<P>>): Script;
+export function scriptOf<P extends Params>(
+  info: AttackerScriptInfo<P>,
+  overrides?: Partial<ParamValues<P>>,
+): AttackerScript;
+export function scriptOf<P extends Params>(
+  info: CollectorScriptInfo<P>,
+  overrides?: Partial<ParamValues<P>>,
+): CollectorScript;
 export function scriptOf(info: ScriptInfo, overrides?: Partial<ParamValues>): RoleScript;
 export function scriptOf<P extends Params>(
-  info: DefenderScriptInfo<P> | HealerScriptInfo<P> | TeammateScriptInfo<P>,
+  info: AttackerScriptInfo<P> | CollectorScriptInfo<P> | DefenderScriptInfo<P> | HealerScriptInfo<P>,
   overrides?: Partial<ParamValues<P>>,
 ): RoleScript {
   const values = paramValues(info.params, overrides);

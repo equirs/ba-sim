@@ -16,14 +16,15 @@ export function missingYieldStar(method: string): string {
  * API step it calls without `yield*`.
  */
 export function traced(info: ScriptInfo): ScriptInfo {
-  const run = info.run.bind(info) as (api: PlayerApi, values: ParamValues) => ScriptSteps;
+  // a script's run takes the API of its own role
+  const run = info.run.bind(info) as unknown as (api: PlayerApi, values: ParamValues) => ScriptSteps;
   return {
     ...info,
     run: (api: PlayerApi, values: ParamValues) => {
       const unstarted = new Set<Error>();
       return failOnUnstarted(run(tracedApi(api, unstarted), values), unstarted);
     },
-  } as ScriptInfo;
+  } as unknown as ScriptInfo;
 }
 
 // API methods run on the API itself, since a proxy can't reach its # fields. Each step's error is made when the script

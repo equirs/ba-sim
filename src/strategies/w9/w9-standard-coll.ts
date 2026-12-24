@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { collectorScript, tile, type CollectorApi, type ScriptSteps } from "ba-sim";
 import { waveTick } from "ba-sim/utils/basics";
 import { dodgeRpHealers } from "ba-sim/utils/calls";
 import {
@@ -33,7 +33,7 @@ const GOAL_END = waveTick(87.0);
  * healers' sight. That's 6 reds, or up to 8 of another color, which it converts to red up the west side. Loads the east
  * hopper, shoots spare reds at the 30s, 36s and 48s before the main's cape, then shoots reds at the healers during it.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w9-standard-coll",
   name: "Standard coll",
   role: "collector",
@@ -54,7 +54,7 @@ export default teammateScript({
 });
 
 // takes eggs on the west side, converts them, and loads the east hopper
-function* toTheHopper(c: PlayerApi): ScriptSteps {
+function* toTheHopper(c: CollectorApi): ScriptSteps {
   yield* runUpWest(c, WEST_EGG_WAIT);
   const done = () => c.me.bagEggs >= REDS_WANTED && c.time >= LEAVE_BY;
   yield* takeWestEggs(c, { wait: WEST_EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done });

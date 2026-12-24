@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { CombatNpcView, ItemKind, PlayerApi, WeaponKind } from "../../core/api";
+import type { CombatNpcView, ItemKind, AttackerApi, WeaponKind } from "../../core/api";
 import { fightingBow, taggingBow, tagsFirst } from "./bows";
 
 // a player wearing the weapon and carrying the items
-function holding(weapon: WeaponKind | null, ...items: ItemKind[]): PlayerApi {
-  return { me: { weapon, count: (kind: ItemKind) => (items.includes(kind) ? 1 : 0) } } as unknown as PlayerApi;
+function holding(weapon: WeaponKind | null, ...items: ItemKind[]): AttackerApi {
+  return { me: { weapon, count: (kind: ItemKind) => (items.includes(kind) ? 1 : 0) } } as unknown as AttackerApi;
 }
 
 describe("bows", () => {
@@ -25,7 +25,7 @@ describe("first shots", () => {
   const at = (distance: number, hit = false, ...bows: ItemKind[]) => {
     const me = { weapon: null, position: { x: 0, y: 0 }, count: (kind: ItemKind) => (bows.includes(kind) ? 1 : 0) };
     const npc = { position: { x: distance, y: 0 }, hitsplats: hit ? [{}] : [] } as unknown as CombatNpcView;
-    return tagsFirst({ me } as unknown as PlayerApi, npc);
+    return tagsFirst({ me } as unknown as AttackerApi, npc);
   };
 
   it("tag with the scorching bow beyond the fighting bow's range", () => {

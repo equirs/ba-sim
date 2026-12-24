@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi } from "ba-sim";
+import { attackerScript, tile, type AttackerApi } from "ba-sim";
 import { TICK, waveTick } from "ba-sim/utils/basics";
 import { lastTypedTime } from "ba-sim/utils/calls";
 import { outlivesPoison } from "ba-sim/utils/penance";
@@ -11,7 +11,7 @@ const BY_THE_CANNON = tile(38, 31);
 const READ_THE_HEALERS = 46.2;
 
 // Whether the wave outlasts the check at 48.0: on a bad yolo, a later typed end, or healers in view that live past it
-function endsLate(m: PlayerApi): boolean {
+function endsLate(m: AttackerApi): boolean {
   const end = waveTick(GOOD_YOLO_END);
   const outlive = () => m.game.healers.some((healer) => outlivesPoison(healer, m.game.tick, end));
   return (
@@ -26,7 +26,7 @@ function endsLate(m: PlayerApi): boolean {
  * on the check at 48.0 with the main walking into the lobby. After a "bad" call or a later typed end, holds that check
  * with forcing items until the last death.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w5-yolo-main",
   name: "Yolo main",
   role: "attacker",

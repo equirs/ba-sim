@@ -36,7 +36,7 @@ function feedSide(p: PlayerApi, healer: HealerView, on: Tile): Tile | null {
 /**
  * Where {@link rpOnTheWay} walks, until when it feeds, which healers and from how far.
  *
- * @category Walking to the dispenser
+ * @category Restocking
  */
 export interface OnTheWay {
   readonly to: Tile;
@@ -49,7 +49,7 @@ export interface OnTheWay {
  * Walks to the dispenser as {@link rpOnTheWay} does, a tick at a time on {@link restockStep}'s way when `around`, which
  * keeps the player out of the trap's healers' sight.
  *
- * @category Walking to the dispenser
+ * @category Restocking
  */
 export function* rpToTheDispenser(
   h: HealerApi,
@@ -71,7 +71,7 @@ export function* rpToTheDispenser(
  * (e.g. a take) can queue during the rest of the walk. `only` limits which healers, e.g. to leave lured ones alone, and
  * `reach` sets how far the player goes for one, e.g. further for a narnia.
  *
- * @category Walking to the dispenser
+ * @category Restocking
  */
 export function* rpOnTheWay(
   h: HealerApi,

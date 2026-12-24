@@ -31,7 +31,7 @@ export function healerInLine({ game }: PlayerApi, launcher: Tile): HealerView | 
  * Returns whether a click sent now lands during the scroller's stall. A stall holds the egg count, so a shot then leaves
  * the eggs loaded. A shot after it would dismiss an interface holding the wave end check, so teams stop before it ends.
  *
- * @category Shooting in a stall
+ * @category Stalled shots
  */
 export function clickLandsInStall({ game }: PlayerApi): boolean {
   return game.stallEndsOn !== null && game.tick + 1 < game.stallEndsOn;
@@ -78,7 +78,7 @@ function healerAlive({ game }: PlayerApi): boolean {
 /**
  * Waits for the scroller's stall, then shoots the healers until it is about to end.
  *
- * @category Shooting in a stall
+ * @category Stalled shots
  */
 export function* shootDuringStall(p: PlayerApi, launcher: Tile): ScriptSteps {
   yield* p.waitUntil(() => clickLandsInStall(p) || !healerAlive(p), Infinity);
@@ -173,7 +173,7 @@ export interface CannonPlan {
 /**
  * Returns whether a click now lands in the stall, or on the plan's known stall click.
  *
- * @category Shooting in a stall
+ * @category Stalled shots
  */
 export function clickInKnownStall(p: PlayerApi, { stallClick }: Pick<CannonPlan, "stallClick">): boolean {
   const click = stallClick?.() ?? null;

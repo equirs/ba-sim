@@ -7,6 +7,7 @@ import { waveSeconds } from "../wave/schedule";
 import { SEAT_ROLES, seatName, type Seat } from "../player/scroll-order";
 import type { Tile } from "../tile";
 import { formatOf } from "./formats";
+import { SCRIPT_HELPERS } from "./script-info";
 import type { CommandLog, ScriptedGame } from "./scripted-game";
 
 /**
@@ -32,7 +33,7 @@ export function scriptSource(replay: ScriptedGame, seat: Seat, log: CommandLog):
   }
   const movements = game.runners.freeMovements().map((movement) => movement || "-");
   const name = seatName(replay.scrollOrder, seat);
-  const helper = defender ? "defenderScript" : "teammateScript";
+  const helper = SCRIPT_HELPERS[SEAT_ROLES[seat]];
   const imports = body.some((line) => line.includes("tile(")) ? `${helper}, tile` : helper;
   return [
     `import { ${imports} } from "ba-sim";`,

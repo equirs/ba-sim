@@ -4,7 +4,7 @@ import type { GameOptions } from "../game-options";
 import type { Seat } from "../player/scroll-order";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
-import type { DefenderScript, HealerScript, RoleScript, Script } from "./script";
+import type { AttackerScript, DefenderScript, HealerScript, RoleScript, Script } from "./script";
 import { recordedCommands, ScriptedGame } from "./scripted-game";
 
 // the ticks a seat's commands of the type applied on, over the wave's first ticks
@@ -56,7 +56,7 @@ describe("the first call", () => {
   });
 
   it("comes from an attacker once it holds arrows, or at once when it calls first", () => {
-    const arrows = (firstCall: "role" | "asap"): Script =>
+    const arrows = (firstCall: "role" | "asap"): AttackerScript =>
       function* (a) {
         a.keepCalling({ firstCall });
         yield* a.send(a.clicks.takeArrows());
@@ -65,6 +65,37 @@ describe("the first call", () => {
     const [took] = ticksOf("main attacker", arrows("role"), "interact");
     expect(ticksOf("main attacker", arrows("role"), "tell")[0]).toBeGreaterThan(took! + 1);
     expect(ticksOf("main attacker", arrows("asap"), "tell")).toEqual([2]);
+  });
+});
+
+describe("a later call", () => {
+  // returns the ticks a defender calls on after the first call change, during a repair that lasts through the tick, if given
+  function laterCalls(repairUntil: number | null): number[] {
+    const script: DefenderScript = function* (d) {
+      d.keepCalling();
+      yield* d.wait(60);
+    };
+    const scripted = new ScriptedGame({ ...testGame().game.options }, [{ seat: "defender", script }]);
+    while (scripted.game.ticks < 60) {
+      if (scripted.game.ticks === 48 && repairUntil !== null) {
+        const trap = scripted.game.traps.east;
+        scripted.playerOf("defender")!.activity = { kind: "repair", trap, finishesOn: repairUntil };
+      }
+      scripted.tick();
+    }
+    scripted.dispose();
+    const commands = [...recordedCommands(scripted.recording(), "defender")];
+    return commands
+      .filter(([tick, sent]) => tick >= 50 && sent.some(({ type }) => type === "tell"))
+      .map(([tick]) => tick);
+  }
+
+  it("goes out once, when the call changes", () => {
+    expect(laterCalls(null)).toEqual([52]);
+  });
+
+  it("waits for a repair to finish", () => {
+    expect(laterCalls(54)).toEqual([55]);
   });
 });
 

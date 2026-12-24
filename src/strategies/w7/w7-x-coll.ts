@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { collectorScript, tile, type CollectorApi, type ScriptSteps } from "ba-sim";
 import {
   type CannonPlan,
   clickInKnownStall,
@@ -39,7 +39,7 @@ const WEST_SIDE_NORTH = tile(18, 28);
  * on the west side, out of the healers' sight, and converts them unless they're red. Loads the east hopper and shoots
  * reds at the 42s before the main's stall, topping the hopper up and keeping 1 loaded, then any healer during it.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w7-x-coll",
   name: "X coll",
   role: "collector",
@@ -60,7 +60,7 @@ export default teammateScript({
  * Shoots reds at the 42s, lured onto the defender by the cannon, the shots its call left the collector before the
  * stall, waiting with the launcher open.
  */
-function* shootBeforeStall(c: PlayerApi, plan: CannonPlan, shots: number): ScriptSteps {
+function* shootBeforeStall(c: CollectorApi, plan: CannonPlan, shots: number): ScriptSteps {
   let shot = 0;
   while (shot < shots && !clickInKnownStall(c, plan) && c.game.healers.some(({ dying }) => !dying)) {
     if (plan.holdFire?.() === false && !keepsLastEgg(c, "red")) {
@@ -76,7 +76,7 @@ function* shootBeforeStall(c: PlayerApi, plan: CannonPlan, shots: number): Scrip
 }
 
 // brings the 6s down x=45 until the healer player poisons it, then into the pocket
-function* lureTheSix(c: PlayerApi): ScriptSteps {
+function* lureTheSix(c: CollectorApi): ScriptSteps {
   yield* c.send(c.clicks.walk(LURE_START));
   yield* c.waitUntilTime(LURE_DOWN);
   yield* c.send(c.clicks.walk(LURE_END));
@@ -87,7 +87,7 @@ function* lureTheSix(c: PlayerApi): ScriptSteps {
 
 // Takes eggs on the west side, converts the others, loads the east hopper, and returns the reds it loads. Calls them
 // once known: after the take, or the convert.
-function* toTheHopper(c: PlayerApi): ScriptSteps<number> {
+function* toTheHopper(c: CollectorApi): ScriptSteps<number> {
   yield* c.walkTo(OUT_OF_EIGHTEEN_SIGHT);
   const done = () => c.time >= LEAVE_BY;
   yield* takeWestEggs(c, { wait: WEST_EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done });
@@ -105,6 +105,6 @@ function* toTheHopper(c: PlayerApi): ScriptSteps<number> {
 }
 
 // the reds the hopper takes, which isn't loaded again so the calls keep its last red for the stall
-function hopperReds(c: PlayerApi): number {
+function hopperReds(c: CollectorApi): number {
   return Math.min(c.me.count("red-egg"), HOPPER_SIZE);
 }

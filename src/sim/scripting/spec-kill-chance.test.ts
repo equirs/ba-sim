@@ -3,14 +3,14 @@ import { InputQueue } from "../controller";
 import type { ItemKind } from "../items/items";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
-import { PlayerView } from "./player-view";
+import { AttackerView } from "./attacker-api";
 
 // a wave's attacker view, with the items carried
 function attacker(wave: number, ...items: ItemKind[]) {
   const { game } = testGame({ wave });
   const player = game.addPlayer(tile(30, 30), "attacker", new InputQueue());
   items.forEach((item) => player.inventory.add(item));
-  return { game, player, me: new PlayerView(game, player, 3) };
+  return { game, player, me: new AttackerView(game, player, 3) };
 }
 
 describe("spec kill chance", () => {

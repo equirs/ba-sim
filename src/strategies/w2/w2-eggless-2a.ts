@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView, type AttackerApi } from "ba-sim";
 import { clawsBefore, fightCombatNpcs, SafetySpec, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
 import { runUpWest } from "ba-sim/utils/movement";
 import { seenMoves, spawnedAt } from "ba-sim/utils/penance";
@@ -22,7 +22,7 @@ const skippedAfter = (safety: SafetySpec, { kind, id }: CombatNpcView) =>
   safety.used && kind === "ranger" && id === TWENTY_FOUR_SECOND_RANGER;
 
 // returns whether the npc has spawned and is dying or gone
-function diedOnce(m: PlayerApi, kind: "fighter" | "ranger", id: number): () => boolean {
+function diedOnce(m: AttackerApi, kind: "fighter" | "ranger", id: number): () => boolean {
   let spawned = false;
   return () => {
     const npc = m.game.combatNpcs.find((other) => other.kind === kind && other.id === id);
@@ -38,7 +38,7 @@ function diedOnce(m: PlayerApi, kind: "fighter" | "ranger", id: number): () => b
  * main shrinks at 30.0, so the first call's style works on the last fighter through the call change. A forced runner
  * moves the last fighter into the second call, where it's still specced.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w2-eggless-2a",
   name: "Eggless 2a",
   role: "attacker",

@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView } from "ba-sim";
 import { clawsBefore, fightCombatNpcs, takeArrows, tagThenClawSpec, withinClickRange } from "ba-sim/utils/attacker";
 import { livingCombatNpc, spawnedFrom } from "ba-sim/utils/penance";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
@@ -15,7 +15,7 @@ const lastRanger = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(
  * the reserves spawn on time. Bows rangers first, waiting beside the ranger spawn between kills, and claw specs the 24s
  * ranger.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w1-standard-2a",
   name: "Standard 2a",
   role: "attacker",

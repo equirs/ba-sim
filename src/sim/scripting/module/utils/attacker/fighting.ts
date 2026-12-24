@@ -4,7 +4,7 @@ import type {
   CombatNpcView,
   Command,
   ItemKind,
-  PlayerApi,
+  AttackerApi,
   ScriptSteps,
   Tile,
   WeaponKind,
@@ -14,7 +14,7 @@ import { livingCombatNpc, livingSpawnedFrom } from "../penance/combat-npcs";
 import type { SpecLures } from "./spec-lures";
 import type { AttackSpots, OffLimits } from "./off-limits";
 import { stepOut } from "./step-out";
-import { heardStyle, styleReader } from "../calls/heard-calls";
+import { styleReader } from "../calls/heard-calls";
 import { bowFor } from "./venator";
 import { fightingBow, rangeOf, taggingBow, tagsFirst } from "./bows";
 import { clawsOf, clawSwitchOf, specCostOf, type ClawFill } from "./claw-switch";
@@ -116,12 +116,12 @@ const SWAPPED_PIECES: readonly (readonly [melee: ItemKind, ranged: ItemKind])[] 
   ["ultor-ring", "venator-ring"],
 ];
 
-function wieldAll(a: PlayerApi, ...kinds: ItemKind[]): Command[] {
+function wieldAll(a: AttackerApi, ...kinds: ItemKind[]): Command[] {
   return kinds.flatMap((kind) => a.clicks.wield(kind));
 }
 
 // the pieces for the style whose counterparts are worn, which leaves alone e.g. a main's worn skillcape
-function swappedPieces(a: PlayerApi, style: "melee" | "ranged"): ItemKind[] {
+function swappedPieces(a: AttackerApi, style: "melee" | "ranged"): ItemKind[] {
   return SWAPPED_PIECES.filter(([melee, ranged]) => a.me.wears(style === "melee" ? ranged : melee)).map(
     ([melee, ranged]) => (style === "melee" ? melee : ranged),
   );
@@ -134,9 +134,9 @@ function swappedPieces(a: PlayerApi, style: "melee" | "ranged"): ItemKind[] {
  * @category Weapons and gear
  */
 export function switchTo(
-  a: PlayerApi,
+  a: AttackerApi,
   loadout: Loadout,
-  call: AttackStyle | null = heardStyle(a),
+  call: AttackStyle | null = a.heard,
   target?: CombatKind,
 ): Command[] {
   const filled = resolved(a, loadout, target, call);
@@ -149,7 +149,7 @@ export function switchTo(
 }
 
 // the items a switch to the loadout wields besides its weapon
-function switchGear(a: PlayerApi, loadout: Loadout, call: AttackStyle | null): ItemKind[] {
+function switchGear(a: AttackerApi, loadout: Loadout, call: AttackStyle | null): ItemKind[] {
   if (isClaws(loadout)) {
     return loadout === "claws" ? ["void-melee-helm", "amulet-of-rancour", ...swappedPieces(a, "melee")] : [];
   }
@@ -158,12 +158,7 @@ function switchGear(a: PlayerApi, loadout: Loadout, call: AttackStyle | null): I
 }
 
 // the msb's spec in place of a claws loadout, for a player whose claw spec it fills
-function resolved(
-  a: PlayerApi,
-  loadout: Loadout,
-  target?: CombatKind,
-  call: AttackStyle | null = heardStyle(a),
-): Loadout {
+function resolved(a: AttackerApi, loadout: Loadout, target?: CombatKind, call: AttackStyle | null = a.heard): Loadout {
   if (!isClaws(loadout)) {
     return loadout;
   }
@@ -172,7 +167,7 @@ function resolved(
 }
 
 /** Returns the weapon the loadout attacks with. */
-export function weaponOf(a: PlayerApi, loadout: Loadout): WeaponKind {
+export function weaponOf(a: AttackerApi, loadout: Loadout): WeaponKind {
   if (isClaws(loadout)) {
     return clawsOf(a);
   }
@@ -180,7 +175,7 @@ export function weaponOf(a: PlayerApi, loadout: Loadout): WeaponKind {
 }
 
 /** Wields the loadout ahead of the attack that needs it, e.g. the dark bow while waiting for a ranger to spawn. */
-export function* readyLoadout(a: PlayerApi, loadout: Loadout): ScriptSteps {
+export function* readyLoadout(a: AttackerApi, loadout: Loadout): ScriptSteps {
   const clicks = switchTo(a, loadout);
   if (clicks.length > 0) {
     yield* a.send(...clicks);
@@ -202,7 +197,7 @@ const SPAWN_INTERVAL = 6.0;
  * @category Weapons and gear
  */
 export function clawsBefore(
-  a: PlayerApi,
+  a: AttackerApi,
   spawns: readonly number[],
   claws: "claws" | "claws-only" = "claws",
 ): () => Loadout {
@@ -215,18 +210,18 @@ export function clawsBefore(
  *
  * @category Weapons and gear
  */
-export function* meleeThenBlowpipe(a: PlayerApi, style: AttackStyle): ScriptSteps {
+export function* meleeThenBlowpipe(a: AttackerApi, style: AttackStyle): ScriptSteps {
   yield* a.send(...switchTo(a, "claws", style));
   yield* a.send(...switchToBlowpipe(a));
 }
 
 /** Returns the clicks that wield the toxic blowpipe on longrange, for tagging. */
-export function switchToBlowpipe(a: PlayerApi): Command[] {
+export function switchToBlowpipe(a: AttackerApi): Command[] {
   return [...a.clicks.wield("toxic-blowpipe"), ...pickStyle(a, "toxic-blowpipe", LONGRANGE)];
 }
 
 // the style click, unless the weapon is already on that style
-function pickStyle(a: PlayerApi, weapon: WeaponKind, button: number): Command[] {
+function pickStyle(a: AttackerApi, weapon: WeaponKind, button: number): Command[] {
   return a.me.styleFor(weapon) === button ? [] : [a.clicks.attackStyle(button)];
 }
 
@@ -235,13 +230,13 @@ function pickStyle(a: PlayerApi, weapon: WeaponKind, button: number): Command[] 
  *
  * @category Tagging
  */
-export function* tag(a: PlayerApi, npc: CombatNpcView): ScriptSteps {
+export function* tag(a: AttackerApi, npc: CombatNpcView): ScriptSteps {
   const readyBefore = a.me.attackReadyOn;
   yield* a.send(...switchToBlowpipe(a), a.clicks.attack(npc));
   yield* a.waitUntil(() => a.me.attackReadyOn !== readyBefore || isGone(a, npc), Infinity);
 }
 
-function isGone(a: PlayerApi, { kind, id }: CombatNpcView): boolean {
+function isGone(a: AttackerApi, { kind, id }: CombatNpcView): boolean {
   return livingCombatNpc(a, kind, id) === undefined;
 }
 
@@ -251,7 +246,7 @@ function isGone(a: PlayerApi, { kind, id }: CombatNpcView): boolean {
  *
  * @category Single attacks
  */
-export function swingsOffCallChange(a: PlayerApi): boolean {
+export function swingsOffCallChange(a: AttackerApi): boolean {
   return Math.max(a.tick + 1, a.me.attackReadyOn) !== a.game.nextCallChange;
 }
 
@@ -281,7 +276,7 @@ export interface FightOneOptions {
  * @category Single attacks
  */
 export function* fightOne(
-  a: PlayerApi,
+  a: AttackerApi,
   npc: CombatNpcView,
   { loadout, spec = false, done = () => false, call, holdOverCallChange = true, kiteTo, spots }: FightOneOptions,
 ): ScriptSteps {
@@ -299,7 +294,7 @@ export function* fightOne(
   // a weapon switch unlights the bar
   const lit = () => a.me.weapon === weaponOf(a, worn) && a.me.specArmed;
   // the heard call blanks at a call change, and a swing then would still answer the old call
-  const awaitingCall = () => call === undefined && heardStyle(a) === null;
+  const awaitingCall = () => call === undefined && a.heard === null;
   const holding = () => holdOverCallChange && (!swingsOffCallChange(a) || awaitingCall());
   const armSpec = () => (specLeft() && !lit() && !holding() ? [a.clicks.toggleSpec()] : []);
   const attack = () => (holding() ? [] : [a.clicks.attack(npc)]);
@@ -345,7 +340,7 @@ export function* fightOne(
  * of the bow's range, goes out with the tagging bow.
  */
 function loadoutFor(
-  a: PlayerApi,
+  a: AttackerApi,
   npc: CombatNpcView,
   wanted: Loadout,
   { specLeft, firstShot }: { specLeft: boolean; firstShot: boolean },
@@ -356,11 +351,11 @@ function loadoutFor(
 }
 
 // the bar is still as full as before the fight, and holds enough for the loadout's spec
-function hasSpec(a: PlayerApi, loadout: Loadout, energyBefore: number, target: CombatKind): boolean {
+function hasSpec(a: AttackerApi, loadout: Loadout, energyBefore: number, target: CombatKind): boolean {
   return a.me.specEnergy >= Math.max(energyBefore, specCostOf(weaponOf(a, resolved(a, loadout, target))));
 }
 
-export const carriesArrows = (a: PlayerApi) => Object.values(ARROW_FOR_CALL).some((arrows) => a.me.count(arrows) > 0);
+export const carriesArrows = (a: AttackerApi) => Object.values(ARROW_FOR_CALL).some((arrows) => a.me.count(arrows) > 0);
 
 const isClaws = (loadout: Loadout) => loadout === "claws" || loadout === "claws-only";
 
@@ -372,11 +367,11 @@ function readerOf(loadout: Loadout | (() => Loadout)): () => Loadout {
 }
 
 // a bow user walks between attacks until the tick before the next one is ready, then clicks the npc again for it
-function kitesNow(a: PlayerApi, loadout: Loadout, kiteTo: Tile | undefined): boolean {
+function kitesNow(a: AttackerApi, loadout: Loadout, kiteTo: Tile | undefined): boolean {
   return kiteTo !== undefined && !isClaws(loadout) && a.me.attackReadyOn - a.tick >= 2;
 }
 
-function* kiteStep(a: PlayerApi, kiteTo: Tile): ScriptSteps {
+function* kiteStep(a: AttackerApi, kiteTo: Tile): ScriptSteps {
   const walking = a.me.destination !== null && sameTile(a.me.destination, kiteTo);
   yield* walking || sameTile(a.me.position, kiteTo) ? a.wait() : a.send(a.clicks.walk(kiteTo));
 }
@@ -388,7 +383,7 @@ function* kiteStep(a: PlayerApi, kiteTo: Tile): ScriptSteps {
  * @category Single attacks
  */
 export function* attackOnce(
-  a: PlayerApi,
+  a: AttackerApi,
   npc: CombatNpcView,
   {
     loadout,
@@ -412,7 +407,7 @@ const CLICK_RANGE = BOW_RANGE + 2;
  *
  * @category Tagging
  */
-export function withinClickRange(a: PlayerApi, npc: CombatNpcView | undefined): boolean {
+export function withinClickRange(a: AttackerApi, npc: CombatNpcView | undefined): boolean {
   return npc !== undefined && chebyshev(a.me.position, npc.position) <= CLICK_RANGE;
 }
 
@@ -422,7 +417,7 @@ export function withinClickRange(a: PlayerApi, npc: CombatNpcView | undefined): 
  *
  * @category Tagging
  */
-export function* tagWithBow(a: PlayerApi, npc: CombatNpcView, style?: AttackStyle): ScriptSteps {
+export function* tagWithBow(a: AttackerApi, npc: CombatNpcView, style?: AttackStyle): ScriptSteps {
   const readyBefore = a.me.attackReadyOn;
   const done = () => a.me.attackReadyOn !== readyBefore;
   yield* fightOne(a, npc, {
@@ -438,7 +433,7 @@ export function* tagWithBow(a: PlayerApi, npc: CombatNpcView, style?: AttackStyl
  *
  * @category Tagging
  */
-export function* tagThenClawSpec(a: PlayerApi, npc: CombatNpcView): ScriptSteps {
+export function* tagThenClawSpec(a: AttackerApi, npc: CombatNpcView): ScriptSteps {
   yield* attackOnce(a, npc, { loadout: "bow" });
   yield* fightOne(a, npc, { loadout: "claws-only", spec: true });
 }
@@ -457,7 +452,7 @@ export type LastBow = "dark-bow" | "msb";
  * @category Last spawns
  */
 export function* darkBowLast(
-  a: PlayerApi,
+  a: AttackerApi,
   kind: "fighter" | "ranger",
   spawnTime: number,
   { tag = false, bow = "dark-bow" }: { tag?: boolean; bow?: LastBow } = {},
@@ -480,7 +475,7 @@ export function* darkBowLast(
  *
  * @category Single attacks
  */
-export function* bowFromSpot(p: PlayerApi, spot: Tile): ScriptSteps<boolean> {
+export function* bowFromSpot(p: AttackerApi, spot: Tile): ScriptSteps<boolean> {
   const near = p.game.combatNpcs.find((npc) => !npc.dying && chebyshev(npc.position, p.me.position) <= BOW_RANGE);
   if (near === undefined || p.me.attackReadyOn > p.tick + 1) {
     return false;

@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi } from "ba-sim";
+import { attackerScript, tile, type AttackerApi } from "ba-sim";
 import { heardChat } from "ba-sim/utils/calls";
 import { redStep, type RedPlan } from "ba-sim/utils/cannon";
 import { nearsEastCannonWall, secondWestSpecs, holdsForRezonedRp, redTargets, type RedTargets } from "ba-sim/presets";
@@ -9,12 +9,12 @@ const BY_THE_LAUNCHER = tile(40, 33);
 const THIRTY_SIX_SECOND = 5;
 // 2 reds saved for the 36s as it reaches the cannon, or 1 after a 51p, left loaded for the shots during the main's
 // cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p.
-function heardFiftyOne(p: PlayerApi): boolean {
+function heardFiftyOne(p: AttackerApi): boolean {
   return heardChat(p, "51p");
 }
 
 // a shooter on the stand also holds for a teammate rezoning an rp
-function redPlan(a: PlayerApi, seen?: RedTargets): RedPlan {
+function redPlan(a: AttackerApi, seen?: RedTargets): RedPlan {
   const plan = {
     savedFor: THIRTY_SIX_SECOND,
     saved: heardFiftyOne(a) ? 1 : 2,
@@ -30,7 +30,7 @@ function redPlan(a: PlayerApi, seen?: RedTargets): RedPlan {
  * fighters or rangers left before the 36s, it specs the 36s ranger from 1 west of its spawn and leaves at once. Then runs
  * to the east cannon, shoots spare reds at the 18s and 24s, and saves 2 for the 36s as it reaches the platform.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w5-54s-2a",
   name: "54s 2a",
   role: "attacker",

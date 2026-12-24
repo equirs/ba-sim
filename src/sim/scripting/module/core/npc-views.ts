@@ -1,7 +1,7 @@
 import type { Direction, Slot, Tile } from "./game-terms";
 import type { ItemView } from "./game-view";
 
-/** @category What a player sees */
+/** @category Reading game state */
 export interface RunnerView {
   /**
    * The spawn order, from 1: the player's best guess for a runner that was out of render distance, or 0 when none fits.
@@ -43,7 +43,7 @@ export type CombatKind = "fighter" | "ranger";
 /**
  * A hitsplat from a player's attack on a fighter or ranger. A wrong-style hit shows 0, and a right one never does.
  *
- * @category What a player sees
+ * @category Reading game state
  */
 export interface HitsplatView {
   readonly damage: number;
@@ -57,7 +57,7 @@ export interface HitsplatView {
 /**
  * A penance fighter or ranger.
  *
- * @category What a player sees
+ * @category Reading game state
  */
 export interface CombatNpcView {
   readonly kind: CombatKind;
@@ -90,12 +90,12 @@ export interface CombatNpcView {
 /**
  * A penance healer's target: a player's tile, or a runner by its spawn order.
  *
- * @category What a player sees
+ * @category Reading game state
  */
 export type HealerTargetView =
   { readonly kind: "player"; readonly position: Tile } | { readonly kind: "runner"; readonly id: number };
 
-/** @category What a player sees */
+/** @category Reading game state */
 export interface HealerView {
   /**
    * The spawn order, from 1: the player's best guess for a healer that was out of render distance, or 0 when none fits.

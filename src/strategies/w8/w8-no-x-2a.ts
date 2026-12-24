@@ -1,4 +1,4 @@
-import { teammateScript, tile } from "ba-sim";
+import { attackerScript, tile } from "ba-sim";
 import { bowFor, cleanUpFrom, fightCombatNpcs, fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
 import { shootHealers, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { combatCleared } from "ba-sim/utils/penance";
@@ -30,7 +30,7 @@ const SHOOT_FROM = 61.2;
  * sight in the first call. Claw specs the 30s and 36s rangers, finishes the 42s ranger and fighter, and tags then dark
  * bows the 48s ranger. Then cleans up on its way to the cannon and shoots reds at the healers.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w8-no-x-2a",
   name: "No X 2a",
   role: "attacker",

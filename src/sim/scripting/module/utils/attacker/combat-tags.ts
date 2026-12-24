@@ -1,4 +1,4 @@
-import type { CombatNpcView, PlayerApi } from "../../core/api";
+import type { CombatNpcView, AttackerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { FIGHTER_SPAWN, RANGER_SPAWN } from "../../tiles";
 import { carriesArrows, type FightPlan } from "./fighting";
@@ -26,7 +26,7 @@ export function npcKey({ kind, id }: CombatNpcView): string {
 // attacker and wasn't tagged lately. Fresh ones go first, since the plan names them (e.g. W10's 6s fighter before a
 // wandering 6s ranger), then the nearest.
 export function freshToTag(
-  a: PlayerApi,
+  a: AttackerApi,
   plan: FightPlan,
   tagged: ReadonlyMap<string, number>,
   fought: CombatNpcView | undefined,
@@ -55,6 +55,6 @@ export function freshToTag(
 
 // Fresh npcs of the plan's preferred kind, which a tag takes off random teammates before their first pick. A player
 // without arrows can't tag.
-function preferredFresh(a: PlayerApi, { prefer }: FightPlan): (npc: CombatNpcView) => boolean {
+function preferredFresh(a: AttackerApi, { prefer }: FightPlan): (npc: CombatNpcView) => boolean {
   return (npc) => npc.kind === prefer && carriesArrows(a);
 }

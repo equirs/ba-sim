@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView } from "ba-sim";
 import { clawsBefore, fightCombatNpcs, takeArrows } from "ba-sim/utils/attacker";
 import { runUpWest } from "ba-sim/utils/movement";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
@@ -15,7 +15,7 @@ const isSpecced = ({ kind, id }: CombatNpcView) => kind === "ranger" && SPECCED_
  * Takes arrows, moves up beside the ranger spawn and kills rangers until the wave ends, helping with fighters when no
  * ranger is up. Claw specs the 30s and 36s rangers.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w3-eggless-2a",
   name: "Eggless 2a",
   role: "attacker",

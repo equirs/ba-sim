@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi } from "ba-sim";
+import { attackerScript, tile, type AttackerApi } from "ba-sim";
 import { fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
 import { TICK, waveTick, stopWhen } from "ba-sim/utils/basics";
 import { chatCalls, heardChat, lateRunnerLeft, rpCalledBy } from "ba-sim/utils/calls";
@@ -47,7 +47,7 @@ const LATEST_CAPE = 60.0;
  * interface from the spawn, and forces the wave end on the
  * last death.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w8-x-main",
   name: "X main",
   role: "attacker",
@@ -97,7 +97,7 @@ export default teammateScript({
  * Returns whether the wave can't end by 69.0. The healer player called a later end, or the 2nd attacker called "rp me"
  * for a 30s or 36s west of the cannon.
  */
-function lateEnd(m: PlayerApi): boolean {
+function lateEnd(m: AttackerApi): boolean {
   const called = chatCalls(m, /\+$/).some(({ text }) => Number(text.slice(0, -1)) >= LATE_END);
   return called || rpCalledBy(m, "attacker");
 }

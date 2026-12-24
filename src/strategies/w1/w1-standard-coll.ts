@@ -1,11 +1,11 @@
-import { teammateScript, tile } from "ba-sim";
+import { collectorScript, tile } from "ba-sim";
 import { RUN_UP_WEST_START, WEST_OF_RUNNER_SPAWN } from "ba-sim/tiles";
 
 /**
  * Runs up the west side of the arena, blocks the second runner from moving west. Idle, it only calls from the spawn, so
  * the defender blocks instead.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w1-standard-coll",
   name: "Standard coll",
   role: "collector",

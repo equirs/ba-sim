@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView, type AttackerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   attackOnce,
   BOW_RANGE,
@@ -44,7 +44,7 @@ const FORTY_TWO = 5;
 const FORTY_EIGHT_SPAWN = 48.0;
 
 // Returns whether the 42s ranger is dead, or dies to the hits in flight, by the XP drop a tick after the shot
-function* rangerDown(a: PlayerApi): ScriptSteps<boolean> {
+function* rangerDown(a: AttackerApi): ScriptSteps<boolean> {
   yield* a.wait();
   const ranger = livingSpawnedFrom(a, "ranger", FIGHT.lastSpawn);
   return ranger === undefined || ownHitsKill(a, ranger);
@@ -52,14 +52,14 @@ function* rangerDown(a: PlayerApi): ScriptSteps<boolean> {
 
 // The next spawn check that brings out a healer, which mustn't see the 2nd attacker on its tick. Between checks the
 // player may step into the spawn's sight.
-function spawnHideAt(a: PlayerApi): number | null {
+function spawnHideAt(a: AttackerApi): number | null {
   const spawning = a.game.healersOut < a.game.healersTotal;
   return spawning && spawnHideDue(a, a.game.nextSpawnCheck * TICK, SAFE_ZONE) ? a.game.nextSpawnCheck * TICK : null;
 }
 
 // Dark bows a surviving 42s ranger again from the safe zone once the 48s is out, even if the shot steps into the
 // spawn's sight. Returns whether it's down.
-function* darkBowAgain(a: PlayerApi): ScriptSteps<boolean> {
+function* darkBowAgain(a: AttackerApi): ScriptSteps<boolean> {
   yield* a.walkTo(SAFE_ZONE);
   yield* a.waitUntilTime(FORTY_EIGHT_SPAWN);
   const ranger = livingSpawnedFrom(a, "ranger", FIGHT.lastSpawn);
@@ -69,7 +69,7 @@ function* darkBowAgain(a: PlayerApi): ScriptSteps<boolean> {
   return yield* rangerDown(a);
 }
 
-function left(a: PlayerApi, npc: CombatNpcView): boolean {
+function left(a: AttackerApi, npc: CombatNpcView): boolean {
   return !npc.dying && !ownHitsKill(a, npc);
 }
 
@@ -79,7 +79,7 @@ function lastFighter(npc: CombatNpcView): boolean {
 
 // A fighter or ranger the 2nd attacker cleans up from the cannon: one in sight of the tile, or after its reds, one not
 // targeting the main
-function cleanupTarget(a: PlayerApi, spot: Tile, redsLeft: boolean): CombatNpcView | undefined {
+function cleanupTarget(a: AttackerApi, spot: Tile, redsLeft: boolean): CombatNpcView | undefined {
   const [main] = a.game.players("attacker").filter(({ slot }) => slot !== a.me.slot);
   const inSight = (npc: CombatNpcView) =>
     chebyshev(npc.position, spot) <= BOW_RANGE && a.game.lineOfSight(spot, npc.position);
@@ -91,7 +91,7 @@ function cleanupTarget(a: PlayerApi, spot: Tile, redsLeft: boolean): CombatNpcVi
  * Shoots the called reds at the 42s before the stall, and bows fighters and rangers in sight from the launcher's tile
  * between them. After the reds, it goes after one left that isn't on the main. Returns the reds shot.
  */
-function* beforeStall(a: PlayerApi, plan: CannonPlan): ScriptSteps<number> {
+function* beforeStall(a: AttackerApi, plan: CannonPlan): ScriptSteps<number> {
   const spot = a.me.position;
   let shot = 0;
   while (!clickInKnownStall(a, plan) && a.game.healers.some(({ dying }) => !dying)) {
@@ -115,7 +115,7 @@ function* beforeStall(a: PlayerApi, plan: CannonPlan): ScriptSteps<number> {
 
 // Chases the fighters and rangers left besides the 42s fighter, which is the main's, and hides on the safe zone out of
 // the healer spawn's sight for its checks
-function* cleanUp(a: PlayerApi): ScriptSteps {
+function* cleanUp(a: AttackerApi): ScriptSteps {
   const others = () => a.game.combatNpcs.some((npc) => left(a, npc) && !lastFighter(npc));
   while (others()) {
     const spawn = spawnHideAt(a);
@@ -137,7 +137,7 @@ function* cleanUp(a: PlayerApi): ScriptSteps {
  * rangers left, it goes away from the healers by the safe zone south-west of the cannon and finishes them from there
  * first. Shoots the reds the collector calls before the main's stall, then any during it.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w7-x-2a",
   name: "X 2a",
   role: "attacker",

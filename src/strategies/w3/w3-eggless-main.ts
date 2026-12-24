@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView, type AttackerApi } from "ba-sim";
 import { clawsBefore, fightCombatNpcs, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
 import { heardChat } from "ba-sim/utils/calls";
 import { collectorBlocksWest } from "ba-sim/utils/defender";
@@ -27,7 +27,7 @@ const RANGERS_LEFT_FROM = 18.0;
 const isSpecced = ({ kind, id }: CombatNpcView) => kind === "fighter" && SPECCED_FIGHTERS.includes(id);
 
 // the first two runners' first movements, where known; a blocked west counts as east
-function firstTwoGo(m: PlayerApi, direction: "south" | "east"): boolean {
+function firstTwoGo(m: AttackerApi, direction: "south" | "east"): boolean {
   return [1, 2].every((id) => {
     const first = seenMoves(m, id)[0];
     return first !== undefined && (direction === "south" ? first === "south" : first !== "south");
@@ -35,7 +35,7 @@ function firstTwoGo(m: PlayerApi, direction: "south" | "east"): boolean {
 }
 
 // returns whether the last fighter has spawned and is dying or gone
-function lastFighterDead(m: PlayerApi): () => boolean {
+function lastFighterDead(m: AttackerApi): () => boolean {
   let spawned = false;
   return () => {
     const last = m.game.combatNpcs.find(({ kind, id }) => kind === "fighter" && id === LAST_FIGHTER);
@@ -51,7 +51,7 @@ function lastFighterDead(m: PlayerApi): () => boolean {
  * Neither stalls without the collector blocking west runners. Never shrinks at 30.0. Once the 30s fighter dies, moves in to render the healers and runners, and holds the wave end
  * check with forcing items until the last death.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w3-eggless-main",
   name: "Eggless main",
   role: "attacker",

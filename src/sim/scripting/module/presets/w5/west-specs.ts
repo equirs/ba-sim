@@ -1,4 +1,4 @@
-import type { CombatNpcView, PlayerApi, ScriptSteps } from "../../core/api";
+import type { CombatNpcView, AttackerApi, ScriptSteps } from "../../core/api";
 import { tile } from "../../core/tile";
 import { TICK } from "../../core/time";
 import { FIGHTER_SPAWN, RANGER_SPAWN, RUN_UP_WEST_START } from "../../tiles";
@@ -33,7 +33,7 @@ const BY_THE_RANGERS = tile(RANGER_SPAWN.x - 1, RANGER_SPAWN.y);
  * fighters first and rangers otherwise. Claw specs the 30s fighter, and the 36s fighter from beside its spawn. Returns
  * once no fighters or rangers are left.
  */
-export function* mainWestSpecs(m: PlayerApi): ScriptSteps {
+export function* mainWestSpecs(m: AttackerApi): ScriptSteps {
   yield* takeArrows(m, RUN_UP_WEST_START);
   yield* runUpWest(m, MAIN_HOME);
   const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_FROM);
@@ -61,15 +61,15 @@ export function* mainWestSpecs(m: PlayerApi): ScriptSteps {
   });
 }
 
-const noneAlive = (a: PlayerApi) => a.game.combatNpcs.every(({ dying }) => dying);
+const noneAlive = (a: AttackerApi) => a.game.combatNpcs.every(({ dying }) => dying);
 // fighters or rangers left from before the last spawn
-const leftovers = (a: PlayerApi) => a.game.combatNpcs.some((npc) => !npc.dying && !spawnedFrom(npc, LAST_SPAWN));
+const leftovers = (a: AttackerApi) => a.game.combatNpcs.some((npc) => !npc.dying && !spawnedFrom(npc, LAST_SPAWN));
 
 /**
  * Plays the 2nd attacker's fights: like {@link mainWestSpecs}, with rangers first and claw specs on the 30s and 36s
  * rangers. With nothing left before the 36s, specs that ranger from 1 west of its spawn and returns at once.
  */
-export function* secondWestSpecs(a: PlayerApi): ScriptSteps {
+export function* secondWestSpecs(a: AttackerApi): ScriptSteps {
   yield* takeArrows(a, RUN_UP_WEST_START);
   yield* runUpWest(a, SECOND_HOME);
   const specced = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc, SPECCED_FROM);

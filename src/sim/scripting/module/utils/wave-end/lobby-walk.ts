@@ -25,7 +25,7 @@ const DIRECTIONS = [
  * yield* d.send(lobbyWalk(d));
  * ```
  *
- * @category Holding the wave end check
+ * @category Forcing
  */
 export function lobbyWalk(p: PlayerApi, ticks = 2): Command {
   let longest: { readonly to: Tile; readonly lasts: number } = { to: p.me.position, lasts: 0 };

@@ -1,6 +1,5 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { collectorScript, tile, type CollectorApi, type ScriptSteps, type Tile } from "ba-sim";
 import { sameTile } from "ba-sim/utils/basics";
-import { heardEgg, hearEgg } from "ba-sim/utils/calls";
 import {
   clickLandsInStall,
   loadedEgg,
@@ -41,15 +40,15 @@ function clearOfDefender(spot: Tile): boolean {
 // Blue eggs don't help this strat, so a blue first call waits for the next call, which then holds until the collector must
 // leave.
 // A red or green first call holds until the main's shrink ends, and an egg landing after that would explode.
-function* grabEggs(c: PlayerApi): ScriptSteps {
-  const first = yield* hearEgg(c);
+function* grabEggs(c: CollectorApi): ScriptSteps {
+  const first = yield* c.hearCall();
   // as soon as it's heard, the team's custom, e.g. "r" for red
   c.chat(first.charAt(0));
   const blueFirst = first === "blue-egg";
   const lastLanding = blueFirst ? LAST_LANDING_AFTER_BLUE : LAST_LANDING_ON_THE_HELD_CALL;
   yield* c.waitUntilTime(blueFirst ? CALL_CHANGE : STEP_OUT);
   while (c.me.bagEggs < WANTED_EGGS && c.game.tick < lastLanding) {
-    const spot = nearestEgg(c, heardEgg(c), { radius: SEARCH_RADIUS, allowed: clearOfDefender });
+    const spot = nearestEgg(c, c.heard, { radius: SEARCH_RADIUS, allowed: clearOfDefender });
     if (spot === undefined) {
       yield* c.wait();
     } else if (pickupLandsOn(c, spot) > lastLanding) {
@@ -57,7 +56,7 @@ function* grabEggs(c: PlayerApi): ScriptSteps {
     } else {
       const landsOn = pickupLandsOn(c, spot);
       const before = c.me.bagEggs;
-      yield* c.send(c.clicks.take(spot, heardEgg(c)!));
+      yield* c.send(c.clicks.take(spot, c.heard!));
       yield* c.waitUntil(() => c.me.bagEggs > before || c.game.tick >= landsOn, Infinity);
     }
   }
@@ -65,7 +64,7 @@ function* grabEggs(c: PlayerApi): ScriptSteps {
 }
 
 // With a spare egg, a shot before the cape is free, as long as one stays loaded for the stall to hold.
-function* shootSpareEggs(c: PlayerApi): ScriptSteps {
+function* shootSpareEggs(c: CollectorApi): ScriptSteps {
   while (!clickLandsInStall(c)) {
     const egg = loadedEgg(c);
     if (egg !== null && c.game.eggsLoaded(egg) > 1) {
@@ -80,7 +79,7 @@ function* shootSpareEggs(c: PlayerApi): ScriptSteps {
  * Grabs 1 or 2 eggs by the trap, then lures the 36s, late or not, to just west of the east cannon. It loads the hopper just
  * after the 36s spawns, which readies the eggs a little sooner, then shoots.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w6-57s-coll",
   name: "57s coll",
   role: "collector",

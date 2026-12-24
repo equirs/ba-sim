@@ -1,4 +1,4 @@
-import type { DefenderScriptInfo, HealerScriptInfo, Params, TeammateScriptInfo } from "./api";
+import type { AttackerScriptInfo, CollectorScriptInfo, DefenderScriptInfo, HealerScriptInfo, Params } from "./api";
 
 /**
  * Returns the defender script info as given, typing `run`'s values from the params. Default-export the result.
@@ -21,7 +21,7 @@ import type { DefenderScriptInfo, HealerScriptInfo, Params, TeammateScriptInfo }
  * });
  * ```
  *
- * @category Writing a script
+ * @category Entry points
  */
 export function defenderScript<P extends Params = Record<never, never>>(
   info: DefenderScriptInfo<P>,
@@ -47,37 +47,65 @@ export function defenderScript<P extends Params = Record<never, never>>(
  * });
  * ```
  *
- * @category Writing a script
+ * @category Entry points
  */
 export function healerScript<P extends Params = Record<never, never>>(info: HealerScriptInfo<P>): HealerScriptInfo<P> {
   return info;
 }
 
 /**
- * Returns the teammate script info as given, typing `run`'s values from the params. Default-export the result.
+ * Returns the attacker script info as given, typing `run`'s values from the params. Default-export the result.
  *
  * @example
  * ```ts
- * import { teammateScript } from "ba-sim";
+ * import { attackerScript } from "ba-sim";
  * import { FIGHTER_CAVE } from "ba-sim/tiles";
  *
- * export default teammateScript({
+ * export default attackerScript({
  *   id: "my-attacker",
  *   name: "My attacker",
  *   role: "attacker",
  *   waves: [5],
- *   *run(m) {
- *     yield* m.walkTo(FIGHTER_CAVE);
- *     yield* m.waitUntilTime(30.0);
- *     yield* m.stall("herblore-cape");
+ *   *run(a) {
+ *     yield* a.walkTo(FIGHTER_CAVE);
+ *     yield* a.waitUntilTime(30.0);
+ *     yield* a.stall("herblore-cape");
  *   },
  * });
  * ```
  *
- * @category Writing a script
+ * @category Entry points
  */
-export function teammateScript<P extends Params = Record<never, never>>(
-  info: TeammateScriptInfo<P>,
-): TeammateScriptInfo<P> {
+export function attackerScript<P extends Params = Record<never, never>>(
+  info: AttackerScriptInfo<P>,
+): AttackerScriptInfo<P> {
+  return info;
+}
+
+/**
+ * Returns the collector script info as given, typing `run`'s values from the params. Default-export the result.
+ *
+ * @example
+ * ```ts
+ * import { collectorScript, tile } from "ba-sim";
+ *
+ * export default collectorScript({
+ *   id: "my-collector",
+ *   name: "My collector",
+ *   role: "collector",
+ *   waves: [1],
+ *   *run(c) {
+ *     c.keepCalling();
+ *     yield* c.waitUntilTime(20.4);
+ *     yield* c.take(tile(30, 40), yield* c.hearCall());
+ *   },
+ * });
+ * ```
+ *
+ * @category Entry points
+ */
+export function collectorScript<P extends Params = Record<never, never>>(
+  info: CollectorScriptInfo<P>,
+): CollectorScriptInfo<P> {
   return info;
 }

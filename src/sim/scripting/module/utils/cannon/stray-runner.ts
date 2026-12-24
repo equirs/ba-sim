@@ -57,7 +57,7 @@ function stalled(p: PlayerApi): boolean {
  * `hopper`, the player first loads the reds it carries for that runner once the cape's stall ends, as the collector
  * does with its last red. Ends once the reds run out after the cape.
  *
- * @category Shooting in a stall
+ * @category Stalled shots
  */
 export function* shootCapesAndStrayRunner(p: PlayerApi, { hopper }: { hopper?: Tile } = {}): ScriptSteps {
   let caped = false;

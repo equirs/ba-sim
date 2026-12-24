@@ -1,4 +1,5 @@
-import type { Command } from "../commands/commands";
+import type { Command, Target } from "../commands/commands";
+import { landsNextTick } from "../commands/interactions";
 import type { Game, Role } from "../game";
 import { ARROWS, FOODS, POISON_FOODS, type ItemKind } from "../items/items";
 import type { Player } from "../player/player";
@@ -20,6 +21,20 @@ export function holdsForFirstCall(game: Game, player: Player, role: Role): boole
     game.callsStarted &&
     game.callChangedOn === 0 &&
     game.horns.toldBy(player) === null
+  );
+}
+
+// operating these keeps the player busy from the tick it lands
+const BUSYING: readonly Target["kind"][] = ["trap", "converter"];
+
+/**
+ * Returns whether the player is too busy for a horn call on the next tick, e.g. repairing the trap, shooting or
+ * stalling, or about to start a repair. The game ignores the click then.
+ */
+export function busyNextTick(game: Game, player: Player): boolean {
+  const { activity, interaction } = player;
+  return (
+    activity !== null || (interaction !== null && BUSYING.includes(interaction.kind) && landsNextTick(game, player))
   );
 }
 

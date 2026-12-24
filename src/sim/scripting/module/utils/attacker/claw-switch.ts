@@ -1,4 +1,4 @@
-import type { AttackStyle, CombatKind, ItemKind, KillingSpec, PlayerApi, WeaponKind } from "../../core/api";
+import type { AttackStyle, CombatKind, ItemKind, KillingSpec, AttackerApi, WeaponKind } from "../../core/api";
 
 const CALLS: readonly AttackStyle[] = ["accurate", "aggressive", "controlled", "defensive"];
 const KINDS: readonly CombatKind[] = ["fighter", "ranger"];
@@ -28,7 +28,7 @@ export interface SpecPlan {
  * Returns what the player claw specs with: dragon claws, else burning claws or the magic shortbow (i)'s spec, whichever
  * kills the target more often with the player's gear. A player with neither claws nor the msb keeps claws.
  */
-export function clawSwitchOf(a: PlayerApi, plan: SpecPlan): ClawSwitch {
+export function clawSwitchOf(a: AttackerApi, plan: SpecPlan): ClawSwitch {
   const burning = holds(a, "burning-claws");
   const msb = holds(a, "magic-shortbow-i");
   if (holds(a, "dragon-claws") || (!burning && !msb)) {
@@ -41,7 +41,7 @@ export function clawSwitchOf(a: PlayerApi, plan: SpecPlan): ClawSwitch {
 }
 
 /** Returns the claws the player has, dragon claws first. */
-export function clawsOf(a: PlayerApi): WeaponKind {
+export function clawsOf(a: AttackerApi): WeaponKind {
   return holds(a, "dragon-claws") || !holds(a, "burning-claws") ? "dragon-claws" : "burning-claws";
 }
 
@@ -51,7 +51,7 @@ export function specCostOf(weapon: WeaponKind): number {
 }
 
 // the fill's chance to kill, averaged over the targets and calls the plan leaves open
-function killChance(a: PlayerApi, fill: ClawFill, { wield, target, call }: SpecPlan): number {
+function killChance(a: AttackerApi, fill: ClawFill, { wield, target, call }: SpecPlan): number {
   const weapon: KillingSpec = fill === "msb" ? "magic-shortbow-i" : fill;
   const kinds = target === undefined ? KINDS : [target];
   const calls = call === undefined || call === null ? CALLS : [call];
@@ -61,6 +61,6 @@ function killChance(a: PlayerApi, fill: ClawFill, { wield, target, call }: SpecP
   return chances.reduce((sum, chance) => sum + chance, 0) / chances.length;
 }
 
-function holds(a: PlayerApi, weapon: WeaponKind): boolean {
+function holds(a: AttackerApi, weapon: WeaponKind): boolean {
   return a.me.weapon === weapon || a.me.count(weapon) > 0;
 }

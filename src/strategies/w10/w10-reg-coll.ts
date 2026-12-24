@@ -1,6 +1,5 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { collectorScript, tile, type CollectorApi, type ScriptSteps } from "ba-sim";
 import { chebyshev } from "ba-sim/utils/basics";
-import { heardEgg } from "ba-sim/utils/calls";
 import {
   clickLandsInStall,
   nearestEgg,
@@ -30,27 +29,27 @@ const LATE_SIXTY = 60.6;
 // by the cannon, in sight of the healer spawn
 const LATE_LURE = tile(24, 35);
 
-function inInventory(c: PlayerApi): number {
+function inInventory(c: CollectorApi): number {
   return EGG_ITEMS.reduce((sum, egg) => sum + c.me.count(egg), 0);
 }
 
 // takes the first call's eggs that the fighters and rangers drop by the attackers, until the call changes
-function* gatherEggs(c: PlayerApi): ScriptSteps {
+function* gatherEggs(c: CollectorApi): ScriptSteps {
   while (c.game.tick < LAST_PICKUP_LANDING) {
-    const spot = nearestEgg(c, heardEgg(c), { radius: SEARCH_RADIUS, allowed: (spot) => spot.x <= EAST_EDGE });
+    const spot = nearestEgg(c, c.heard, { radius: SEARCH_RADIUS, allowed: (spot) => spot.x <= EAST_EDGE });
     if (spot === undefined || pickupLandsOn(c, spot) > LAST_PICKUP_LANDING) {
       yield* c.wait();
       continue;
     }
     const landsOn = pickupLandsOn(c, spot);
     const before = c.me.bagEggs + inInventory(c);
-    yield* c.send(c.clicks.take(spot, heardEgg(c)!));
+    yield* c.send(c.clicks.take(spot, c.heard!));
     yield* c.waitUntil(() => c.me.bagEggs + inInventory(c) > before || c.game.tick >= landsOn);
   }
 }
 
 // blue converts to green and green to red, so blue takes two rounds
-function* convertToRed(c: PlayerApi): ScriptSteps {
+function* convertToRed(c: CollectorApi): ScriptSteps {
   while (c.me.count("blue-egg") + c.me.count("green-egg") > 0) {
     const before = c.me.count("red-egg") + c.me.count("green-egg") + c.me.count("blue-egg");
     const blue = c.me.count("blue-egg");
@@ -59,23 +58,23 @@ function* convertToRed(c: PlayerApi): ScriptSteps {
   }
 }
 
-function healerAtTheCannon(c: PlayerApi): boolean {
+function healerAtTheCannon(c: CollectorApi): boolean {
   return c.game.healers.some(({ dying, position }) => !dying && chebyshev(position, WEST_LAUNCHER) <= AT_THE_CANNON);
 }
 
 // a 60s that spawns late needs someone in the spawn's sight, which is the collector if a reserve follows the defender
-function lateSixtyNeedsLure(c: PlayerApi): boolean {
+function lateSixtyNeedsLure(c: CollectorApi): boolean {
   return c.time >= LATE_SIXTY && c.game.healersOut < SIXTY_SECOND && reserveFollows(c, "defender");
 }
 
-function* lureLateSixty(c: PlayerApi): ScriptSteps {
+function* lureLateSixty(c: CollectorApi): ScriptSteps {
   yield* c.walkTo(LATE_LURE);
   yield* c.waitUntil(() => c.game.healersOut >= SIXTY_SECOND || !reserveFollows(c, "defender"));
   yield* c.send(c.clicks.openLauncher(WEST_LAUNCHER));
 }
 
 // keeps one red loaded for the stall to hold, and shoots the rest at the healers brought to the cannon
-function* shootExcessReds(c: PlayerApi): ScriptSteps {
+function* shootExcessReds(c: CollectorApi): ScriptSteps {
   while (!clickLandsInStall(c)) {
     if (lateSixtyNeedsLure(c)) {
       yield* lureLateSixty(c);
@@ -91,7 +90,7 @@ function* shootExcessReds(c: PlayerApi): ScriptSteps {
  * Takes the first call's eggs with the attackers, then converts them to red after the call changes, loads them, and
  * shoots the spare ones at the healers brought to the cannon. During the main's stall it dupes reds.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w10-reg-coll",
   name: "Reg coll",
   role: "collector",

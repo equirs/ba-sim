@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView, type AttackerApi, type ScriptSteps } from "ba-sim";
 import {
   bowFor,
   clawsBefore,
@@ -36,17 +36,17 @@ const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(np
 const twentyFour = (npc: CombatNpcView) => spawnedFrom(npc, TWENTY_FOUR) && !spawnedFrom(npc, THIRTY);
 
 // the last click that still runs to the tile by 30.0, with a spare tick
-function leaveForTheFighterSpawn(a: PlayerApi): number {
+function leaveForTheFighterSpawn(a: AttackerApi): number {
   return THIRTY - TICK * (Math.ceil(chebyshev(a.me.position, BY_THE_FIGHTER_SPAWN) / 2) + 2);
 }
 
-function thirtySecond(a: PlayerApi, kind: "fighter" | "ranger"): CombatNpcView | undefined {
+function thirtySecond(a: AttackerApi, kind: "fighter" | "ranger"): CombatNpcView | undefined {
   return livingSpawnedFrom(a, kind, THIRTY);
 }
 
 // Bow tags the 30s ranger as it spawns, so it turns on the 2a during the main's cape, then claw specs the 30s fighter
 // until leaving for the block
-function* thirtySeconds(a: PlayerApi): ScriptSteps {
+function* thirtySeconds(a: AttackerApi): ScriptSteps {
   yield* a.waitUntil(() => thirtySecond(a, "ranger") !== undefined || a.time > THIRTY);
   const ranger = thirtySecond(a, "ranger");
   if (ranger !== undefined) {
@@ -61,7 +61,7 @@ function* thirtySeconds(a: PlayerApi): ScriptSteps {
 // Blocks a last runner that goes west and calls its end, or heads back to the fighters. One that goes east dies then
 // too, which the 2a calls for the main, who can't see it. The call only matters for the 45 code, which the healer plays
 // after alching its horn before stocking, since the 48 code's healers outlive the runner.
-function* blockLastWest(a: PlayerApi): ScriptSteps {
+function* blockLastWest(a: AttackerApi): ScriptSteps {
   yield* a.send(a.clicks.walk(WEST_MOVEMENT_END));
   const first = yield* a.firstMovementOf(LAST_RUNNER);
   const healerAlched = a.game.players("healer").some(({ alchedOn }) => alchedOn !== null);
@@ -86,7 +86,7 @@ function* blockLastWest(a: PlayerApi): ScriptSteps {
  * Then blocks a last runner that goes west and calls "46.2" for the 45 code, as for one that goes east. Claw specs the
  * last fighter, which the cape holds until 39.0.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w5-cape-2a",
   name: "Cape 2a",
   role: "attacker",

@@ -5,7 +5,7 @@ import type { CombatKind, CombatNpcView, HealerView, RunnerView } from "./npc-vi
 /**
  * A message a player typed, as the reader's chatbox shows it.
  *
- * @category What a player sees
+ * @category Reading game state
  */
 export interface ChatMessageView {
   /** The tick it was sent on. */
@@ -17,7 +17,7 @@ export interface ChatMessageView {
   readonly text: string;
 }
 
-/** @category What a player sees */
+/** @category Reading game state */
 export interface ItemView {
   readonly kind: ItemKind;
   readonly tile: Tile;
@@ -27,7 +27,7 @@ export interface ItemView {
  * A player on the team, the script's own included. One out of render distance shows as the player last saw them, with no
  * destination.
  *
- * @category What a player sees
+ * @category Reading game state
  */
 export interface TeammateView {
   readonly slot: Slot;
@@ -61,7 +61,7 @@ export interface TeammateView {
  * A splat on a player, e.g. the 2 a wrong-style attack recoils a tick after it starts, before its hit lands. Fighters,
  * rangers and wrong eggs splat damage too, and a healer's poison splats green.
  *
- * @category What a player sees
+ * @category Reading game state
  */
 export interface PlayerHitsplatView {
   readonly damage: number;
@@ -72,7 +72,7 @@ export interface PlayerHitsplatView {
 /**
  * The experience of a tick's attacks, as damage, which a hit grants as it is rolled and caps at the target's hitpoints.
  *
- * @category What a player sees
+ * @category Reading game state
  */
 export interface XpDropView {
   readonly tick: number;
@@ -81,7 +81,7 @@ export interface XpDropView {
   readonly target: { readonly kind: CombatKind; readonly id: number } | null;
 }
 
-/** @category What a player sees */
+/** @category Reading game state */
 export interface TrapView {
   readonly charges: number;
   readonly needsRepair: boolean;
@@ -90,7 +90,7 @@ export interface TrapView {
 /**
  * A healer as the player last saw it.
  *
- * @category What a player sees
+ * @category Reading game state
  */
 export interface SeenHealer {
   readonly healer: HealerView;
@@ -100,7 +100,7 @@ export interface SeenHealer {
 /**
  * A runner as the player last saw it.
  *
- * @category What a player sees
+ * @category Reading game state
  */
 export interface SeenRunner {
   readonly runner: RunnerView;
@@ -112,7 +112,7 @@ export interface SeenRunner {
  * knows only their own call to tell and what their partner tells them (see {@link PlayerApi.heard}). Penance show only
  * within 15 tiles of the player, as the client draws them.
  *
- * @category What a player sees
+ * @category Reading game state
  */
 export interface GameView {
   /**

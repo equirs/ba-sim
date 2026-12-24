@@ -1,5 +1,4 @@
-import { teammateScript, tile, type EggColor, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { heardEgg, hearEgg } from "ba-sim/utils/calls";
+import { collectorScript, tile, type EggColor, type CollectorApi, type ScriptSteps, type Tile } from "ba-sim";
 import { fireWhenReady, nearestEgg } from "ba-sim/utils/cannon";
 import { livingCombatNpc } from "ba-sim/utils/penance";
 import {
@@ -18,25 +17,25 @@ const GIVE_UP_ON_EGGS = 18.0;
 const FIGHTER_SPAWN = 6.0;
 
 // takes called eggs dropped by the 6s fighter into the bag
-function* takeFighterEggs(c: PlayerApi, wanted: number): ScriptSteps {
+function* takeFighterEggs(c: CollectorApi, wanted: number): ScriptSteps {
   // the fighter can die and despawn while the collector blocks a runner
   const firstFighter = () => c.game.combatNpcs.some(({ kind, id }) => kind === "fighter" && id === 1);
   yield* c.waitUntil(() => firstFighter() || c.time > FIGHTER_SPAWN);
   yield* c.waitUntil(() => livingCombatNpc(c, "fighter", 1) === undefined);
   while (c.me.bagEggs < wanted && c.time < GIVE_UP_ON_EGGS) {
-    const spot = nearestEgg(c, heardEgg(c), { radius: SEARCH_RADIUS });
+    const spot = nearestEgg(c, c.heard, { radius: SEARCH_RADIUS });
     if (spot === undefined) {
       yield* c.wait();
     } else {
       const before = c.me.bagEggs;
-      yield* c.send(c.clicks.take(spot, heardEgg(c)!));
+      yield* c.send(c.clicks.take(spot, c.heard!));
       yield* c.waitUntil(() => c.me.bagEggs > before || c.me.idle, Infinity);
     }
   }
 }
 
 // 2 reds into the west cannon, shot at a runner with the defender's at 30.0
-function* westCannonRed(c: PlayerApi): ScriptSteps {
+function* westCannonRed(c: CollectorApi): ScriptSteps {
   yield* c.waitUntilTime(3.0);
   yield* c.send(c.clicks.walk(tile(25, 40)));
   yield* c.waitUntilTime(6.0);
@@ -48,7 +47,7 @@ function* westCannonRed(c: PlayerApi): ScriptSteps {
 }
 
 // stops a west 6s runner a tile short of its west movement, then makes way at 10.8
-function* blockWestRunner(c: PlayerApi): ScriptSteps {
+function* blockWestRunner(c: CollectorApi): ScriptSteps {
   yield* c.waitUntilTime(3.0);
   yield* c.send(c.clicks.walk(tile(25, 47)));
   // known once it moves at 9.0, which still leaves time to reach the tile first
@@ -59,7 +58,7 @@ function* blockWestRunner(c: PlayerApi): ScriptSteps {
   yield* c.send(c.clicks.walk(tile(26, 46)));
 }
 
-function* loadAndOpen(c: PlayerApi, hopper: Tile, launcher: Tile, color: EggColor): ScriptSteps {
+function* loadAndOpen(c: CollectorApi, hopper: Tile, launcher: Tile, color: EggColor): ScriptSteps {
   yield* c.send(c.clicks.loadHopper(hopper));
   yield* c.send(c.clicks.emptyBag(), ...c.clicks.again());
   yield* c.waitUntil(() => c.game.eggsLoaded(color) > 0 || c.me.idle);
@@ -67,7 +66,7 @@ function* loadAndOpen(c: PlayerApi, hopper: Tile, launcher: Tile, color: EggColo
 }
 
 // 1 blue from the east cannon at 23.4, onto a runner dying on the trap for a double kill
-function* eastCannonBlue(c: PlayerApi): ScriptSteps {
+function* eastCannonBlue(c: CollectorApi): ScriptSteps {
   yield* blockWestRunner(c);
   yield* takeFighterEggs(c, 1);
   yield* loadAndOpen(c, EAST_HOPPER, EAST_LAUNCHER, "blue");
@@ -79,7 +78,7 @@ function* eastCannonBlue(c: PlayerApi): ScriptSteps {
 
 // 2 greens into the west cannon. The defender shoots the 24s runner first, then both shoot at 30.0, or once the
 // defender's shot ends
-function* westCannonGreen(c: PlayerApi): ScriptSteps {
+function* westCannonGreen(c: CollectorApi): ScriptSteps {
   yield* blockWestRunner(c);
   yield* takeFighterEggs(c, 2);
   yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "green");
@@ -94,7 +93,7 @@ function* westCannonGreen(c: PlayerApi): ScriptSteps {
  * the defender. Blue and green block a west 6s runner first. Blue loads 1 into the east cannon to shoot a runner at
  * 23.4. Green loads 2 into the west cannon and shoots a runner with the defender's second green.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w2-earlies-coll",
   name: "Earlies coll",
   role: "collector",
@@ -103,7 +102,7 @@ export default teammateScript({
   *run(c) {
     c.keepCalling();
     yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
-    const egg = yield* hearEgg(c);
+    const egg = yield* c.hearCall();
     // the team's custom, e.g. "r" for red
     c.chat(egg.charAt(0));
     const methods = { "red-egg": westCannonRed, "green-egg": westCannonGreen, "blue-egg": eastCannonBlue };

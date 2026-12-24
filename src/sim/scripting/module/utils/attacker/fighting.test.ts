@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { Clicks } from "../../../clicks";
+import { AttackerClicks } from "../../../attacker-api";
 import { Player } from "../../../../player/player";
 import { tile } from "../../../../tile";
-import type { AttackStyle, ItemKind, PlayerApi, WeaponKind } from "../../core/api";
+import type { AttackStyle, ItemKind, AttackerApi, WeaponKind } from "../../core/api";
 import { addStartingItems } from "../../../../player/starting-items";
 import { defaultLoadout, type LoadoutSeat } from "../../../../player/attacker-loadout";
 import { clawsBefore, switchTo, switchToBlowpipe } from "./fighting";
 
 // an attacker wearing the weapon, with the claws on the style button given, who heard aggressive
-function attacker(weapon: WeaponKind, clawButton: number): PlayerApi {
+function attacker(weapon: WeaponKind, clawButton: number): AttackerApi {
   const player = new Player(tile(0, 0));
   player.equipment.wear("dragon-claws");
   player.attackStyle = clawButton;
   player.equipment.wear(weapon);
   return {
-    clicks: new Clicks(player),
+    clicks: new AttackerClicks(player),
     me: { ...holdings(player), styleFor: (kind: WeaponKind | null) => player.styleFor(kind) },
     game: { wave: 1 },
     heard: "aggressive" satisfies AttackStyle,
-  } as unknown as PlayerApi;
+  } as unknown as AttackerApi;
 }
 
 // what a player view reads of the player's gear for a switch
@@ -36,7 +36,7 @@ function clawSwitch(seat: LoadoutSeat): unknown[] {
   addStartingItems(player, "attacker", defaultLoadout(seat));
   const me = { ...holdings(player), styleFor: () => 1 };
   const commands = switchTo(
-    { clicks: new Clicks(player), me, game: { wave: 1 } } as unknown as PlayerApi,
+    { clicks: new AttackerClicks(player), me, game: { wave: 1 } } as unknown as AttackerApi,
     "claws",
     null,
   );
@@ -71,7 +71,7 @@ describe("weapon switches", () => {
 
 describe("ready loadouts", () => {
   it("hold the claws from the spawn before a specced one until it's out, else the bow", () => {
-    const at = (time: number) => clawsBefore({ time } as PlayerApi, [24.0], "claws-only")();
+    const at = (time: number) => clawsBefore({ time } as AttackerApi, [24.0], "claws-only")();
     expect([at(17.4), at(18.0), at(24.0), at(24.6)]).toEqual(["bow", "claws-only", "claws-only", "bow"]);
   });
 });

@@ -3,6 +3,10 @@
 
 export * from "./script-info";
 export * from "./player-api";
+export * from "./attacker-api";
+export * from "./collector-api";
+export * from "./defender-api";
+export * from "./healer-api";
 export * from "./clicks";
 export * from "./commands";
 export * from "./game-view";

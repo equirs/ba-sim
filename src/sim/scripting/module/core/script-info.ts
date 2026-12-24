@@ -1,12 +1,16 @@
-import type { Format, Role, Tile } from "./game-terms";
+import type { AttackerApi } from "./attacker-api";
+import type { CollectorApi } from "./collector-api";
+import type { DefenderApi } from "./defender-api";
+import type { Format, Tile } from "./game-terms";
+import type { HealerApi } from "./healer-api";
 import type { EggItem } from "./items";
-import type { DefenderApi, HealerApi, PlayerApi, ScriptSteps } from "./player-api";
+import type { ScriptSteps } from "./player-api";
 import type { TutorialSlide } from "./tutorials";
 
 /**
  * A time on the wave timer, in seconds, e.g. a stock click.
  *
- * @category Writing a script
+ * @category Entry points
  */
 export interface SecondsParam {
   readonly kind: "seconds";
@@ -14,7 +18,7 @@ export interface SecondsParam {
   readonly default: number;
 }
 
-/** @category Writing a script */
+/** @category Entry points */
 export interface TileParam {
   readonly kind: "tile";
   readonly label: string;
@@ -24,7 +28,7 @@ export interface TileParam {
 /**
  * An option that is on or off, e.g. a teammate that stays put.
  *
- * @category Writing a script
+ * @category Entry points
  */
 export interface ToggleParam {
   readonly kind: "toggle";
@@ -32,13 +36,13 @@ export interface ToggleParam {
   readonly default: boolean;
 }
 
-/** @category Writing a script */
+/** @category Entry points */
 export type Param = SecondsParam | TileParam | ToggleParam;
 
-/** @category Writing a script */
+/** @category Entry points */
 export type Params = Readonly<Record<string, Param>>;
 
-/** @category Writing a script */
+/** @category Entry points */
 export type ParamValues<P extends Params = Params> = { readonly [K in keyof P]: P[K]["default"] };
 
 interface ScriptInfoBase<P extends Params> {
@@ -95,7 +99,7 @@ interface ScriptInfoBase<P extends Params> {
   readonly tutorials?: readonly TutorialSlide[];
 }
 
-/** @category Writing a script */
+/** @category Entry points */
 export interface DefenderScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {
   readonly role: "defender";
   /** Whether the script can use the jogre bones kit, which the team panel then offers to bring. */
@@ -114,7 +118,7 @@ export interface DefenderScriptInfo<P extends Params = Params> extends ScriptInf
  * { text: "57s\n6 5 3(21) 4(27)\n0 0 0 0 spam spam" }
  * ```
  *
- * @category Writing a script
+ * @category Entry points
  */
 export interface HealerCode {
   readonly text: string;
@@ -136,7 +140,7 @@ export interface HealerCode {
  * first call's egg for the collector is the one given, or once a teammate says one of the calls in chat (e.g. "no b"),
  * ignoring case. Without an end of its own, it aims for the code's.
  *
- * @category Writing a script
+ * @category Entry points
  */
 export type CodeSwap = { readonly text: string; readonly end?: number } & (
   | { readonly sprayedBy: number; readonly before: number }
@@ -144,7 +148,7 @@ export type CodeSwap = { readonly text: string; readonly end?: number } & (
   | { readonly chat: readonly string[] }
 );
 
-/** @category Writing a script */
+/** @category Entry points */
 export interface HealerScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {
   readonly role: "healer";
   /** The codes the script plays, for the healer codes overlay. */
@@ -153,9 +157,16 @@ export interface HealerScriptInfo<P extends Params = Params> extends ScriptInfoB
   run(h: HealerApi, values: ParamValues<P>): ScriptSteps;
 }
 
-/** @category Writing a script */
-export interface TeammateScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {
-  readonly role: Exclude<Role, "defender">;
-  /** Plays the wave with the API, given the parameter values. Write it as a generator method, e.g. `*run(m) {}`. */
-  run(player: PlayerApi, values: ParamValues<P>): ScriptSteps;
+/** @category Entry points */
+export interface AttackerScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {
+  readonly role: "attacker";
+  /** Plays the wave with the API, given the parameter values. Write it as a generator method, e.g. `*run(a) {}`. */
+  run(a: AttackerApi, values: ParamValues<P>): ScriptSteps;
+}
+
+/** @category Entry points */
+export interface CollectorScriptInfo<P extends Params = Params> extends ScriptInfoBase<P> {
+  readonly role: "collector";
+  /** Plays the wave with the API, given the parameter values. Write it as a generator method, e.g. `*run(c) {}`. */
+  run(c: CollectorApi, values: ParamValues<P>): ScriptSteps;
 }

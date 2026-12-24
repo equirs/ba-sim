@@ -109,7 +109,7 @@ export function* lureHealerSpawn(d: PlayerApi, spawnTime: number): ScriptSteps {
 /**
  * Returns whether every healer of the wave has spawned, the 8th too.
  *
- * @category What's left
+ * @category Spawns and deaths
  */
 export function lastHealerOut(p: PlayerApi): boolean {
   return p.game.healersOut >= p.game.healersTotal;

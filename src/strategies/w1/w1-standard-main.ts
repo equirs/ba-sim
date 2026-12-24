@@ -1,4 +1,4 @@
-import { teammateScript, type CombatNpcView } from "ba-sim";
+import { attackerScript, type CombatNpcView } from "ba-sim";
 import {
   clawsBefore,
   fightCombatNpcs,
@@ -20,7 +20,7 @@ const lastFighter = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFro
  * the reserves spawn on time. Bows fighters first, then claw specs the 24s fighter. Walks into the lobby as the wave
  * ends.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w1-standard-main",
   name: "Standard main",
   role: "attacker",

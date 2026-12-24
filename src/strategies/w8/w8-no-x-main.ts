@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi } from "ba-sim";
+import { attackerScript, tile, type AttackerApi } from "ba-sim";
 import { fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
 import { chebyshev, waveTick } from "ba-sim/utils/basics";
 import { hasDied, livingHealer, spawnedFrom } from "ba-sim/utils/penance";
@@ -50,7 +50,7 @@ const NEAR_TRAP = 4;
  * finishes if it lives. Then runs north around the cannons to wait for the 60.0 healer spawn, stalls with a cape for the
  * likely end and forces the wave end on the last death.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w8-no-x-main",
   name: "No X main",
   role: "attacker",
@@ -74,7 +74,7 @@ export default teammateScript({
 });
 
 // whether the healer is dead, lured east of the cannon, or wandering close to the trap
-function wellPlaced(m: PlayerApi, healerId: number): boolean {
+function wellPlaced(m: AttackerApi, healerId: number): boolean {
   const healer = livingHealer(m, healerId);
   if (healer === undefined) {
     return hasDied(m, healerId);
@@ -89,7 +89,7 @@ function wellPlaced(m: PlayerApi, healerId: number): boolean {
  * Returns the woodcutting cape for 75.0 when the 30s and 36s are lured or near the trap, and the 60s spawned on time
  * and lured onto the main, else a longer cape.
  */
-function capeFor(m: PlayerApi): Cape {
+function capeFor(m: AttackerApi): Cape {
   const sixty = m.game.healer(SIXTY_HEALER);
   const onTime = sixty?.spawnedOn === waveTick(SIXTY_SPAWN);
   const onMe = sixty?.target?.kind === "player" && chebyshev(sixty.target.position, m.me.position) <= 1;

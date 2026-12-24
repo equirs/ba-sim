@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView, type AttackerApi, type ScriptSteps } from "ba-sim";
 import { fightCombatNpcs, ownFirstHit, SafetySpec, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
 import { waveTick } from "ba-sim/utils/basics";
 import { lastChat } from "ba-sim/utils/calls";
@@ -30,11 +30,11 @@ const WATCH_LAST_RUNNER = tile(30, 40);
 const isSpecced = ({ kind, id }: CombatNpcView) => kind === "fighter" && SPECCED_FIGHTERS.includes(id);
 // the 18s spec, which a safety spec on a 6s spawn leaves no energy for
 const skippedAfter = (safety: SafetySpec, { id }: CombatNpcView) => safety.used && id === SPECCED_FIGHTERS[0];
-const twentyFourDown = (m: PlayerApi) =>
+const twentyFourDown = (m: AttackerApi) =>
   m.game.combatNpcs.some(({ kind, id, dying }) => kind === "fighter" && id === SPECCED_FIGHTERS[1] && dying);
 
 // the wave end tick the defender calls with the last runner's walk, e.g. "e 40.2"
-function calledEnd(m: PlayerApi): number | null {
+function calledEnd(m: AttackerApi): number | null {
   const call = lastChat(m, /^[se] \d+\.\d$/i, { role: "defender" });
   return call === undefined ? null : waveTick(Number(call.text.slice(2)));
 }
@@ -46,7 +46,7 @@ function calledEnd(m: PlayerApi): number | null {
  * runner's chomp, or a tick before the defender's called end when out of view. The walk closes the box on the death, so
  * the wave ends with the main walking.
  */
-function* forceWaveEnd(m: PlayerApi): ScriptSteps {
+function* forceWaveEnd(m: AttackerApi): ScriptSteps {
   yield* m.waitUntil(() => m.game.tick >= WAVE_END_CHECK_TICK - 2);
   yield* m.send(lobbyWalk(m));
   yield* m.stall("shrink");
@@ -67,7 +67,7 @@ const isSixSecond = (kind: CombatNpcView["kind"]) => (npc: CombatNpcView) =>
 
 // Rangers once melee, the 6s ranger once the main has hit it, and the 30s fighter until the 2a's claw spec lands on it.
 // The 2a kills the 6s ranger while the main takes the 6s fighter.
-function leftToThe2a(m: PlayerApi, npc: CombatNpcView): boolean {
+function leftToThe2a(m: AttackerApi, npc: CombatNpcView): boolean {
   const { kind, id, hitsplats } = npc;
   const thirtySecond = kind === "fighter" && id === THIRTY_SECOND_FIGHTER && hitsplats.length === 0;
   const sixHit = isSixSecond("ranger")(npc) && ownFirstHit(m, npc) !== null;
@@ -81,7 +81,7 @@ function leftToThe2a(m: PlayerApi, npc: CombatNpcView): boolean {
  * Forces an early runner reserve if first runner s.
  * Forces wave end if an early runner wasn't forced, from (30,40) to see the last runner once the 24s fighter is down.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w2-eggless-main",
   name: "Eggless main",
   role: "attacker",

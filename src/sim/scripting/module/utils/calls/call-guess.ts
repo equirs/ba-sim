@@ -1,5 +1,4 @@
-import type { AttackStyle, PlayerApi, Slot } from "../../core/api";
-import { heardStyle } from "./heard-calls";
+import type { AttackerApi, AttackStyle, Slot } from "../../core/api";
 import { TICK, waveTick } from "../../core/time";
 
 const GUESS_ORDER: readonly AttackStyle[] = ["accurate", "aggressive", "defensive", "controlled"];
@@ -33,7 +32,7 @@ export function guessOrder(previous: AttackStyle): AttackStyle[] {
  * @category Guessing calls
  */
 export function readCallFromGuesses(
-  a: PlayerApi,
+  a: AttackerApi,
   previous: AttackStyle,
   guesses: readonly CallGuess[],
 ): () => AttackStyle | null {
@@ -75,18 +74,18 @@ const UNTOLD_TICKS = 2;
  *
  * @example
  * ```ts
- * const call = guessedCall(d, "accurate");
- * d.note(`attacking in ${call()}`);
+ * const call = guessedCall(a, "accurate");
+ * a.note(`attacking in ${call()}`);
  * ```
  *
  * @category Guessing calls
  */
-export function guessedCall(a: PlayerApi, first: AttackStyle): () => AttackStyle {
+export function guessedCall(a: AttackerApi, first: AttackStyle): () => AttackStyle {
   let previous = first;
   let untoldSince: number | null = null;
   let guess: { mine: AttackStyle; read: () => AttackStyle | null } | null = null;
   return () => {
-    const heard = heardStyle(a);
+    const heard = a.heard;
     if (heard !== null) {
       previous = heard;
       untoldSince = null;

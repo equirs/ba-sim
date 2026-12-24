@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView, type AttackerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   attackOnce,
   bowFor,
@@ -49,17 +49,17 @@ const LAST_RANGER_SPAWN = 42.0;
 
 const isSpecced = (npc: CombatNpcView) => npc.kind === "ranger" && SPECCED_SPAWNS.some((at) => spawnedAt(npc, at));
 
-function lastRanger(a: PlayerApi): CombatNpcView | undefined {
+function lastRanger(a: AttackerApi): CombatNpcView | undefined {
   return livingSpawnedFrom(a, "ranger", LAST_RANGER_SPAWN);
 }
 
-const rangerAlive = (a: PlayerApi) => a.game.combatNpcs.some(({ kind, dying }) => kind === "ranger" && !dying);
+const rangerAlive = (a: AttackerApi) => a.game.combatNpcs.some(({ kind, dying }) => kind === "ranger" && !dying);
 
 // a 42s ranger that lives through the dark bow follows the 2nd attacker, who waits on a hidden tile off the cannon
 // platform and dark bows it from there once it comes in range. From the cannon's safe zone it does the same for any
 // other fighter or ranger left near. Each shot ends with a walk back, which stops the attack following the ranger. No
 // shot goes off as the 48s spawns, when it could see the 2nd attacker leave the tile
-function* finishLeftovers(a: PlayerApi, spot: Tile): ScriptSteps {
+function* finishLeftovers(a: AttackerApi, spot: Tile): ScriptSteps {
   // the 42s ranger first, then any other fighter or ranger in range
   const inRange = () =>
     [lastRanger(a), ...a.game.combatNpcs].find(
@@ -83,7 +83,7 @@ function* finishLeftovers(a: PlayerApi, spot: Tile): ScriptSteps {
 }
 
 // waits for the dark bow's arrows to land, and returns whether the 42s ranger lived through them
-function* lastRangerLived(a: PlayerApi): ScriptSteps<boolean> {
+function* lastRangerLived(a: AttackerApi): ScriptSteps<boolean> {
   const shotOn = a.tick;
   const landed = () =>
     (lastRanger(a)?.hitsplats ?? []).filter(({ by, attackedOn }) => by === a.me.slot && attackedOn >= shotOn - 1)
@@ -95,7 +95,7 @@ function* lastRangerLived(a: PlayerApi): ScriptSteps<boolean> {
 }
 
 // follows the main's way to the block and holds the tile beside it, bowing any fighter or ranger left near
-function* holdBesideTheBlock(a: PlayerApi): ScriptSteps {
+function* holdBesideTheBlock(a: AttackerApi): ScriptSteps {
   yield* a.walkTo(ROUTE_START);
   yield* a.walkTo(LOOKOUT);
   yield* a.walkTo(BESIDE_BLOCK);
@@ -110,7 +110,7 @@ function* holdBesideTheBlock(a: PlayerApi): ScriptSteps {
 
 // from the cannon's safe zone, finishes any fighter or ranger that followed the team east, then shoots during a stall
 // and for a "shoot runner" call
-function* shootFromTheCannon(a: PlayerApi): ScriptSteps {
+function* shootFromTheCannon(a: AttackerApi): ScriptSteps {
   yield* a.send(a.clicks.walk(CANNON_SAFE_ZONE));
   yield* a.waitUntil(() => sameTile(a.me.position, CANNON_SAFE_ZONE) || clickLandsInStall(a));
   yield* finishLeftovers(a, CANNON_SAFE_ZONE);
@@ -126,7 +126,7 @@ function* shootFromTheCannon(a: PlayerApi): ScriptSteps {
  * just outside the healers' sight, then takes the main's way to the block and holds the tile beside it. If the 42s
  * ranger lived, waits off the cannon platform at (36,31) and dark bows it again, then shoots from the east cannon.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w6-60s-2a",
   name: "60s 2a",
   role: "attacker",

@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { attackerScript, tile, type AttackerApi, type ScriptSteps, type Tile } from "ba-sim";
 import { attackOnce, BOW_RANGE, fightCombatNpcs, fightOne, fightWest, switchTo } from "ba-sim/utils/attacker";
 import { chebyshev, sameTile, TICK, waveTick, letLand, stopWhen } from "ba-sim/utils/basics";
 import { rpHealerOn, RP_ME } from "ba-sim/utils/calls";
@@ -27,7 +27,7 @@ const RP_BY = waveTick(69.0);
  * sight in the first call. Claw specs the 42s ranger, and the 48s as it spawns. Then goes straight to the cannon, bows
  * what's left in range (the dark bow on the last one) and shoots reds during the main's cape stall.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w8-x-2a",
   name: "X 2a",
   role: "attacker",
@@ -57,12 +57,12 @@ export default teammateScript({
 });
 
 // the 3rd age bow, or the dark bow on the last fighter or ranger
-function bowNow(a: PlayerApi): "bow" | "dark-bow" {
+function bowNow(a: AttackerApi): "bow" | "dark-bow" {
   return lastPenanceLeft(a) ? "dark-bow" : "bow";
 }
 
 // Waits a tile east of the ranger spawn with the claws on and the spec bar lit, and specs the 48s ranger as it spawns
-function* specLastRanger(a: PlayerApi): ScriptSteps {
+function* specLastRanger(a: AttackerApi): ScriptSteps {
   yield* a.send(a.clicks.walk(BESIDE_RANGER_SPAWN), ...switchTo(a, "claws"), a.clicks.toggleSpec());
   yield* a.waitUntilOn(BESIDE_RANGER_SPAWN);
   const last = () => livingSpawnedFrom(a, "ranger", LAST_SPAWN);
@@ -75,7 +75,7 @@ function* specLastRanger(a: PlayerApi): ScriptSteps {
   }
 }
 
-function followers(a: PlayerApi) {
+function followers(a: AttackerApi) {
   return a.game.healers.filter((healer) => !healer.dying && follows(a, healer));
 }
 
@@ -84,7 +84,7 @@ function followers(a: PlayerApi) {
  * unless a healer following the player is close enough to spray it, which would lose the lure. Calls "rp me" once for
  * an rp healer.
  */
-function* walkShooting(a: PlayerApi, to: Tile, { shoot }: { shoot: boolean }): ScriptSteps {
+function* walkShooting(a: AttackerApi, to: Tile, { shoot }: { shoot: boolean }): ScriptSteps {
   while (!sameTile(a.me.position, to)) {
     if (rpHealerOn(a, RP_BY) !== undefined && !called(a)) {
       a.chat(RP_ME);
@@ -102,16 +102,16 @@ function* walkShooting(a: PlayerApi, to: Tile, { shoot }: { shoot: boolean }): S
   }
 }
 
-function* shootInRange(a: PlayerApi): ScriptSteps {
+function* shootInRange(a: AttackerApi): ScriptSteps {
   for (let target = inRange(a); target !== undefined; target = inRange(a)) {
     yield* attackOnce(a, target, { loadout: bowNow(a) });
   }
 }
 
-function inRange(a: PlayerApi) {
+function inRange(a: AttackerApi) {
   return a.game.combatNpcs.find((npc) => !npc.dying && chebyshev(npc.position, a.me.position) <= BOW_RANGE);
 }
 
-function called(a: PlayerApi): boolean {
+function called(a: AttackerApi): boolean {
   return a.chatMessages.some(({ from, text }) => from === a.me.slot && text.toLowerCase() === RP_ME);
 }

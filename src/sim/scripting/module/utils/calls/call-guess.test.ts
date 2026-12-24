@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { HitsplatView, PlayerApi } from "../../core/api";
+import type { HitsplatView, AttackerApi } from "../../core/api";
 import { guessOrder, readCallFromGuesses } from "./call-guess";
 
 // the main clicks at 30.0 (tick 50) and the 2a at 30.6 (tick 51), so their guesses count from ticks 51 and 52
@@ -12,7 +12,7 @@ function splat(by: 1 | 2, attackedOn: number, damage: number): HitsplatView {
   return { by, attackedOn, landedOn: attackedOn + 1, damage };
 }
 
-function playerSeeing(splats: HitsplatView[][], recoils: Record<number, number[]> = {}): PlayerApi {
+function playerSeeing(splats: HitsplatView[][], recoils: Record<number, number[]> = {}): AttackerApi {
   const shown = [...splats];
   return {
     game: {
@@ -23,7 +23,7 @@ function playerSeeing(splats: HitsplatView[][], recoils: Record<number, number[]
         hitsplats: (recoils[slot] ?? []).map((landedOn) => ({ damage: 2, landedOn, poison: false })),
       }),
     },
-  } as unknown as PlayerApi;
+  } as unknown as AttackerApi;
 }
 
 describe("call guesses", () => {

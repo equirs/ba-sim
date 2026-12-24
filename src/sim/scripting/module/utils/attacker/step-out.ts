@@ -1,4 +1,4 @@
-import type { Command, CombatNpcView, PlayerApi } from "../../core/api";
+import type { Command, CombatNpcView, AttackerApi } from "../../core/api";
 import { sameTile, tile } from "../../core/tile";
 import type { AttackSpots } from "./off-limits";
 
@@ -6,7 +6,7 @@ import type { AttackSpots } from "./off-limits";
 const STEP_OUT = 2;
 
 // a walk to the tile 2 away from the npc, straight back from it or off the off-limits tiles, if the player can reach it
-export function stepOut(a: PlayerApi, npc: CombatNpcView, spots: AttackSpots | undefined): Command[] {
+export function stepOut(a: AttackerApi, npc: CombatNpcView, spots: AttackSpots | undefined): Command[] {
   if (spots !== undefined) {
     const to = spots.stepOut(npc);
     return to === null || sameTile(to, a.me.position) ? [] : [a.clicks.walk(to)];

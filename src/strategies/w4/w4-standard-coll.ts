@@ -1,4 +1,4 @@
-import { teammateScript, tile } from "ba-sim";
+import { collectorScript, tile } from "ba-sim";
 import { RUN_UP_WEST_START, SHIR_MAINSTACK, WEST_MOVEMENT_END, WEST_OF_RUNNER_SPAWN } from "ba-sim/tiles";
 
 const TO_FIGHTER_CAVE = 3.0;
@@ -17,7 +17,7 @@ const THIRTY_SECOND_LURE = tile(46, 41);
  * mainstack (the delay tile) to help spread healers. Blocks the last runner west for a tick, then lures the 30s healer. Idle, it only
  * calls from the spawn, so the defender plays its solo strat.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w4-standard-coll",
   name: "Standard coll",
   role: "collector",

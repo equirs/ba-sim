@@ -1,4 +1,4 @@
-import type { CombatNpcView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import type { CombatNpcView, AttackerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
 import { combatCleared, lastPenanceLeft } from "../penance/combat-npcs";
 import { attackOnce, fightOne } from "./fighting";
@@ -14,12 +14,12 @@ const SAFE_RANGE = 9;
  *
  * @example
  * ```ts
- * yield* cleanUpFrom(d, tile(36, 31), 59.4);
+ * yield* cleanUpFrom(a, tile(36, 31), 59.4);
  * ```
  *
  * @category Whole fights
  */
-export function* cleanUpFrom(a: PlayerApi, spotNow: Tile | (() => Tile), until: number): ScriptSteps {
+export function* cleanUpFrom(a: AttackerApi, spotNow: Tile | (() => Tile), until: number): ScriptSteps {
   const living = () => a.game.combatNpcs.filter(({ dying }) => !dying);
   while (!combatCleared(a) && a.time < until) {
     const spot = typeof spotNow === "function" ? spotNow() : spotNow;
@@ -42,12 +42,12 @@ export function* cleanUpFrom(a: PlayerApi, spotNow: Tile | (() => Tile), until: 
  *
  * @example
  * ```ts
- * yield* darkBowWhileWaiting(d, () => d.time >= 48.0);
+ * yield* darkBowWhileWaiting(a, () => a.time >= 48.0);
  * ```
  *
  * @category Last spawns
  */
-export function* darkBowWhileWaiting(a: PlayerApi, until: () => boolean): ScriptSteps {
+export function* darkBowWhileWaiting(a: AttackerApi, until: () => boolean): ScriptSteps {
   const spots = new AttackSpots(a, (p, at) => !sameTile(at, p.me.position));
   const holdsDarkBow = () => a.me.weapon === "dark-bow" || a.me.count("dark-bow") > 0;
   const ready = () => a.me.destination === null && a.me.attackReadyOn <= a.tick + 1 && holdsDarkBow();

@@ -1,13 +1,15 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { Clicks } from "../clicks";
-import { DefenderApi } from "../defender-api";
-import { HealerApi } from "../healer-api";
+import { AttackerApi, AttackerClicks, AttackerView } from "../attacker-api";
+import { CollectorApi, CollectorClicks, CollectorView } from "../collector-api";
+import { DefenderApi, DefenderClicks } from "../defender-api";
+import { HealerApi, HealerClicks } from "../healer-api";
 import { GameView } from "../game-view";
 import { PlayerView } from "../player-view";
 import { PlayerApi } from "../player-api";
 import { scriptOf, type ScriptInfo } from "../script-info";
 import { recordedCommands, recordWave, ScriptedGame, type Recording } from "../scripted-game";
-import { DEFENDER_MEMBERS, HEALER_MEMBERS, PLAYER_MEMBERS } from "./members";
+import { ATTACKER_MEMBERS, COLLECTOR_MEMBERS, DEFENDER_MEMBERS, HEALER_MEMBERS, PLAYER_MEMBERS } from "./members";
 import { loadNativeScript } from "./native-script";
 import { loadSandbox, type Sandbox } from "./sandbox";
 import { SCRIPTS } from "../../../strategies/catalog";
@@ -83,9 +85,9 @@ export default defenderScript({
 
 // a collector who walks off once a runner dies or 30 ticks pass, on any wave
 const COLLECTOR = `
-import { teammateScript, tile } from "ba-sim";
+import { collectorScript, tile } from "ba-sim";
 
-export default teammateScript({
+export default collectorScript({
   id: "collector",
   name: "Collector",
   role: "collector",
@@ -186,9 +188,19 @@ describe("sandbox", () => {
       ...members(PlayerView, "me."),
       ...members(Clicks, "clicks."),
     ];
+    const attacker = [...members(AttackerApi), ...members(AttackerView, "me."), ...members(AttackerClicks, "clicks.")];
+    const collector = [
+      ...members(CollectorApi),
+      ...members(CollectorView, "me."),
+      ...members(CollectorClicks, "clicks."),
+    ];
+    const defender = [...members(DefenderApi), ...members(DefenderClicks, "clicks.")];
+    const healer = [...members(HealerApi), ...members(HealerClicks, "clicks.")];
     expect(Object.keys(PLAYER_MEMBERS).sort()).toEqual(player.sort());
-    expect(Object.keys(DEFENDER_MEMBERS).sort()).toEqual([...player, ...members(DefenderApi)].sort());
-    expect(Object.keys(HEALER_MEMBERS).sort()).toEqual([...player, ...members(HealerApi)].sort());
+    expect(Object.keys(ATTACKER_MEMBERS).sort()).toEqual([...player, ...attacker].sort());
+    expect(Object.keys(COLLECTOR_MEMBERS).sort()).toEqual([...player, ...collector].sort());
+    expect(Object.keys(DEFENDER_MEMBERS).sort()).toEqual([...player, ...defender].sort());
+    expect(Object.keys(HEALER_MEMBERS).sort()).toEqual([...player, ...healer].sort());
   });
 
   it("keeps scripts from the host, the network and the clock", () => {

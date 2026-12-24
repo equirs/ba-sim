@@ -1,9 +1,9 @@
 import {
-  teammateScript,
+  attackerScript,
   tile,
   type CombatNpcView,
   type HealerView,
-  type PlayerApi,
+  type AttackerApi,
   type Role,
   type ScriptSteps,
   type Tile,
@@ -67,7 +67,7 @@ const ON_TIME_TWO_X = 66.0;
 // The healers spawned before the 48s, which poison and the team's reds kill during the stall. The runners almost always
 // die to the defender's multikill by 62.4, which the main can't see coming. Counting fewer of the 3 shooters makes up
 // for the guess's misses: 2 in the 3x code and 3 in the 2x code did best.
-function redsKill(m: PlayerApi): StallGuess {
+function redsKill(m: AttackerApi): StallGuess {
   return {
     reds: { launcher: EAST_LAUNCHER, shooters: xSevenEnd(m) < ON_TIME_TWO_X ? 2 : 3 },
     counts: ({ spawnedOn }) => spawnedOn < waveTick(FORTY_EIGHT),
@@ -86,24 +86,24 @@ const CAPES: readonly [Cape, number][] = [
 const SPAWN_CHECKS = 6.0;
 
 // the next spawn check at or after now that a healer still to spawn can come out on
-function nextSpawnCheck(m: PlayerApi): number {
+function nextSpawnCheck(m: AttackerApi): number {
   return Math.ceil((m.time + TICK / 2) / SPAWN_CHECKS) * SPAWN_CHECKS;
 }
 
 // the latest end the healer player called, e.g. 69 for "69+", or 0
-function calledEnd(m: PlayerApi): number {
+function calledEnd(m: AttackerApi): number {
   const ends = chatCalls(m, /\+$/, { role: "healer" }).map(({ text }) => Number(text.slice(0, -1)));
   return Math.max(0, ...ends);
 }
 
 // the last spawn by the healer player's latest call (e.g. "60sp"), on which the main capes, so the stall doesn't hold it
 // back
-function calledSpawn(m: PlayerApi): number | null {
+function calledSpawn(m: AttackerApi): number | null {
   const spawn = lastChat(m, /sp$/, { role: "healer" });
   return spawn === undefined ? null : Math.max(LATEST_CAPE, Number(spawn.text.slice(0, -2)));
 }
 
-function unluredFortyEight(m: PlayerApi): boolean {
+function unluredFortyEight(m: AttackerApi): boolean {
   const fifth = m.game.healer(FIFTH);
   if (fifth === undefined || fifth.spawnedOn < waveTick(FORTY_EIGHT) || fifth.target === null) {
     return false;
@@ -117,7 +117,7 @@ interface Watched {
   last: Tile;
 }
 
-function onHealerPlayer(m: PlayerApi, healer: HealerView): boolean {
+function onHealerPlayer(m: AttackerApi, healer: HealerView): boolean {
   return luredOntoRole(m, healer, "healer");
 }
 
@@ -133,7 +133,7 @@ interface HealerWatch {
  * Watches the 48s and 54s spawns for one that goes for the healer player, then bounces off west or keeps walking about.
  * One that keeps walking near the pinning tiles still dies on time more often than not.
  */
-function roamingOnHealer(m: PlayerApi): HealerWatch {
+function roamingOnHealer(m: AttackerApi): HealerWatch {
   const watched = new Map<number, Watched>();
   let bounced = false;
   let walked = false;
@@ -159,7 +159,7 @@ function roamingOnHealer(m: PlayerApi): HealerWatch {
  * Returns whether a 48s or 54s that went for the healer player bounced off west of their (45,41) area. One that relures
  * onto a runner there gets pinned by the healer player south of it and still dies on time.
  */
-function bouncedWest(m: PlayerApi, watched: ReadonlyMap<number, Watched>): boolean {
+function bouncedWest(m: AttackerApi, watched: ReadonlyMap<number, Watched>): boolean {
   return m.game.healers.some(
     (healer) =>
       watched.get(healer.id)?.onHealer === true &&
@@ -169,7 +169,7 @@ function bouncedWest(m: PlayerApi, watched: ReadonlyMap<number, Watched>): boole
   );
 }
 
-function fiftyFourOnHealer(m: PlayerApi): boolean {
+function fiftyFourOnHealer(m: AttackerApi): boolean {
   const player = m.game.players("healer")[0]?.position;
   return m.game.healers.some(
     ({ spawnedOn, dying, target }) =>
@@ -183,7 +183,7 @@ function fiftyFourOnHealer(m: PlayerApi): boolean {
 }
 
 /** Returns the end the main expects from what it sees: the healer player's late call, and a 54s lured onto them. */
-function expectedEnd(m: PlayerApi, onTime: number): number {
+function expectedEnd(m: AttackerApi, onTime: number): number {
   const lured = fiftyFourOnHealer(m) ? onTime + LURED_FIFTY_FOUR_LATE : 0;
   return Math.max(onTime, calledEnd(m), lured, unluredFortyEight(m) ? onTime + UNLURED_FORTY_EIGHT_LATE : 0);
 }
@@ -204,7 +204,7 @@ interface CapePlan {
  * code's 54.0 click. The healer player's calls tell the end of the healers they feed, and the main judges the rest by
  * their poison and the team's reds.
  */
-function capePlan(m: PlayerApi, roaming: () => boolean, onTime = xSevenEnd(m)): CapePlan {
+function capePlan(m: AttackerApi, roaming: () => boolean, onTime = xSevenEnd(m)): CapePlan {
   const cleaningUp = m.game.combatNpcs.some((npc) => !npc.dying && !ownHitsKill(m, npc));
   const end = Math.max(expectedEnd(m, onTime), roaming() ? onTime + ROAMING_LATE : 0);
   const spawn = calledSpawn(m) ?? (m.game.healersOut < m.game.healersTotal ? nextSpawnCheck(m) : null);
@@ -224,7 +224,7 @@ function capePlan(m: PlayerApi, roaming: () => boolean, onTime = xSevenEnd(m)): 
  * target as in the 2x code. It does with an unsettled 48s on the healer player, or a 42s with 1 food or fewer by 50.4.
  * A late call from the healer player already picks a longer cape at 54.0.
  */
-function cautious(m: PlayerApi, roaming: () => boolean): boolean {
+function cautious(m: AttackerApi, roaming: () => boolean): boolean {
   if (xSevenEnd(m) >= ON_TIME_TWO_X || calledEnd(m) > xSevenEnd(m)) {
     return false;
   }
@@ -242,7 +242,7 @@ function cautious(m: PlayerApi, roaming: () => boolean): boolean {
  * Watches for a cautious cape from 48.0 until the cape's click, and types "66" as soon as the main knows, so the team
  * knows to shoot on 56.4 instead.
  */
-function cautionCall(m: PlayerApi, roaming: () => boolean): { update: () => void; cautious: () => boolean } {
+function cautionCall(m: AttackerApi, roaming: () => boolean): { update: () => void; cautious: () => boolean } {
   let called = false;
   const update = () => {
     const deciding = m.time >= FORTY_EIGHT - TICK / 2 && m.time < xSevenCapeAt(m) - TICK / 2;
@@ -259,7 +259,7 @@ function cautionCall(m: PlayerApi, roaming: () => boolean): { update: () => void
  * Capes by the plan, which it reads again each tick until the click is a tick off, wearing the cape a tick ahead of the
  * emote.
  */
-function* cape(m: PlayerApi, roaming: () => boolean, cautious: () => boolean): ScriptSteps {
+function* cape(m: AttackerApi, roaming: () => boolean, cautious: () => boolean): ScriptSteps {
   yield* m.waitUntilTime(xSevenCapeAt(m) - TICK);
   const onTime = cautious() ? ON_TIME_TWO_X : xSevenEnd(m);
   let locked: CapePlan | null = null;
@@ -289,7 +289,7 @@ function* cape(m: PlayerApi, roaming: () => boolean, cautious: () => boolean): S
  * range and sight, as late as a tick before the cape's click. The main doesn't hold for it, since a healer spawning at
  * 48.0 would lure onto them. The cape goes on while waiting, so a late shot doesn't hold the emote.
  */
-function* darkBowFighterAgain(m: PlayerApi, cape: () => Cape): ScriptSteps {
+function* darkBowFighterAgain(m: AttackerApi, cape: () => Cape): ScriptSteps {
   const capeClick = xSevenCapeAt(m);
   const before = () => m.time < capeClick - TICK / 2;
   yield* m.send(m.clicks.walk(BY_THE_HEALER));
@@ -320,7 +320,7 @@ function* darkBowFighterAgain(m: PlayerApi, cape: () => Cape): ScriptSteps {
 
 // Whether the standing main's dark bow is ready, and the fighter in sight now and in range and sight after its next
 // step, which comes before the click lands. Then the shot doesn't pull the main off their tile.
-function canShoot(m: PlayerApi, fighter: CombatNpcView): boolean {
+function canShoot(m: AttackerApi, fighter: CombatNpcView): boolean {
   if (m.me.destination !== null || m.me.attackReadyOn > m.tick + 1 || nearSpawnInSight(m)) {
     return false;
   }
@@ -333,7 +333,7 @@ function canShoot(m: PlayerApi, fighter: CombatNpcView): boolean {
 }
 
 // Whether a shot would stop the main in the healer spawn's sight around a spawn, so the fresh healer lures onto them
-function nearSpawnInSight(m: PlayerApi): boolean {
+function nearSpawnInSight(m: AttackerApi): boolean {
   if (!m.game.healerSpawnCanSee(m.me.position)) {
     return false;
   }
@@ -349,7 +349,7 @@ function nearSpawnInSight(m: PlayerApi): boolean {
  * specs the 30s and 36s fighters and dark bows the 42s fighter, then stalls beside the healer player with the strength
  * cape for a 66.0 end, or a later one in a late wave. Forces the wave end on the last death.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w7-x-main",
   name: "X main",
   role: "attacker",

@@ -27,7 +27,7 @@ const CAPES: readonly StallName[] = ["ranged-cape", "herblore-cape", "strength-c
  * food the healers still need, so the main capes over it. There's no call when the healers can die around 93.0 or
  * sooner, since the main extends the call a little anyway.
  *
- * @category Asking for more time
+ * @category Requesting X
  */
 export function callMoreTime(h: HealerApi, spam: Spam): () => void {
   return () => {
@@ -66,7 +66,7 @@ export function moreTimeCalled(p: PlayerApi): boolean {
  * Holds the wave end check as {@link holdWaveEndCheck} does, and capes just before a call change the healer player
  * called "x" for, so the call lasts until the stall ends. The note and tablet go with it to keep the force.
  *
- * @category Asking for more time
+ * @category Requesting X
  */
 export function* holdWithMoreTime(m: PlayerApi): ScriptSteps {
   const cape = () => CAPES.find((name) => m.me.canStall(name));

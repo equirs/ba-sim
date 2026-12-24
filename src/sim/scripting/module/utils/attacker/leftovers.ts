@@ -1,4 +1,4 @@
-import type { PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import type { AttackerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
 import { EAST_CANNON_APPROACH, FIGHTER_SPAWN, TRAIL } from "../../tiles";
 import { heardChat } from "../calls/chat-calls";
@@ -17,7 +17,7 @@ const EAST_CALL = /^[fr]e$/i;
 const EAST_LOOKOUTS = [TRAIL, EAST_CANNON_APPROACH];
 
 /** Returns whether fighters or rangers are left to kill, none still to spawn and none alive in view. */
-export function leftoversOutOfView(a: PlayerApi): boolean {
+export function leftoversOutOfView(a: AttackerApi): boolean {
   return a.game.combatNpcsToSpawn === 0 && !combatCleared(a) && a.game.combatNpcs.every(({ dying }) => dying);
 }
 
@@ -26,10 +26,10 @@ export function leftoversOutOfView(a: PlayerApi): boolean {
  * lookouts in turn. A teammate's "Fe" or "Re" puts the east lookouts before the fighter spawn.
  */
 export class LeftoverSearch {
-  readonly #a: PlayerApi;
+  readonly #a: AttackerApi;
   readonly #looked: Tile[] = [];
 
-  constructor(a: PlayerApi) {
+  constructor(a: AttackerApi) {
     this.#a = a;
   }
 

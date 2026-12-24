@@ -1,8 +1,8 @@
 import type { Clicks } from "./clicks";
 import type { Command } from "./commands";
-import type { ChatChannel, Direction, EggAim, EggColor, HornCall, Tile, TrapName } from "./game-terms";
+import type { ChatChannel, Direction, EggAim, EggColor, HornCall, Tile } from "./game-terms";
 import type { ChatMessageView, GameView } from "./game-view";
-import type { Food, HealerStock, ItemKind, PoisonFood, StallName } from "./items";
+import type { ItemKind, StallName } from "./items";
 import type { PlayerView } from "./player-view";
 import type { TutorialOptions, TutorialSlide } from "./tutorials";
 
@@ -18,14 +18,14 @@ import type { TutorialOptions, TutorialSlide } from "./tutorials";
  * }
  * ```
  *
- * @category Writing a script
+ * @category Entry points
  */
 export type ScriptSteps<Result = void> = Generator<readonly Command[], Result, void>;
 
 /**
  * What a script can see and do in any role.
  *
- * @category What a player can do
+ * @category Basic actions
  */
 export interface PlayerApi {
   /** @category Game and player */
@@ -91,7 +91,8 @@ export interface PlayerApi {
    * Calls go out when the role's players make them. The first comes after stocking (healers, and defenders on waves
    * 1-3), after taking arrows (attackers) or right after the first click (collectors). From wave 4 a defender calls
    * before anything else, so its other clicks wait a tick. After a call change, collectors and defenders call at once,
-   * healers once they aren't feeding, and attackers on a tick with no click and no attack due. `firstCall: "asap"` makes
+   * healers once they aren't feeding, and attackers on a tick with no click and no attack due. A horn call waits while
+   * the player is busy, e.g. repairing or shooting. `firstCall: "asap"` makes
    * the first call as soon as the call shows, e.g. an attacker who calls before taking arrows.
    *
    * @example
@@ -447,153 +448,4 @@ export interface PlayerApi {
    * @category Waiting
    */
   firstMovementOf(n: number): ScriptSteps<Direction | null>;
-}
-
-/**
- * What a defender script can see and do: the player API, plus food and trap actions.
- *
- * @category What a player can do
- */
-export interface DefenderApi extends PlayerApi {
-  /** @category Game and player */
-  readonly heard: Food | null;
-  /** @category Game and player */
-  readonly toTell: PoisonFood | null;
-  /** @category Waiting */
-  hearCall(): ScriptSteps<Food>;
-  /**
-   * The food that doesn't match the heard call, e.g. for a trail nothing should eat. Throws before a call is heard.
-   *
-   * @category Food and items
-   */
-  readonly badFood: Food;
-  /**
-   * Stocks up and waits until the food is in the inventory.
-   *
-   * @example
-   * ```ts
-   * yield* d.waitUntilTime(0.6);
-   * yield* d.stock();
-   * ```
-   *
-   * @category Food and items
-   */
-  stock(): ScriptSteps;
-  /**
-   * Repairs the trap and waits until the repair finishes.
-   *
-   * @example
-   * ```ts
-   * if (d.game.traps.east.needsRepair) {
-   *   yield* d.repair();
-   * }
-   * ```
-   *
-   * @category Food and items
-   */
-  repair(trap?: TrapName): ScriptSteps;
-}
-
-/**
- * The API for scripts in the healer role.
- *
- * @category What a player can do
- */
-export interface HealerApi extends PlayerApi {
-  /** @category Game and player */
-  readonly heard: PoisonFood | null;
-  /** @category Game and player */
-  readonly toTell: Food | null;
-  /** @category Waiting */
-  hearCall(): ScriptSteps<PoisonFood>;
-  /**
-   * Stocks up from the healer dispenser and waits until the food is in the inventory.
-   *
-   * @example
-   * ```ts
-   * import { healerScript } from "ba-sim";
-   *
-   * export default healerScript({
-   *   id: "my-healer",
-   *   name: "My healer",
-   *   role: "healer",
-   *   waves: [1],
-   *   *run(h) {
-   *     yield* h.stockPoison();
-   *   },
-   * });
-   * ```
-   *
-   * @category Food and items
-   */
-  stockPoison(): ScriptSteps;
-  /**
-   * Takes a vial or five of a food from the healer dispenser and waits until it is in the inventory.
-   *
-   * @example
-   * ```ts
-   * import { healerScript } from "ba-sim";
-   *
-   * export default healerScript({
-   *   id: "my-overstock",
-   *   name: "My overstock",
-   *   role: "healer",
-   *   waves: [6],
-   *   *run(h) {
-   *     yield* h.takePoison(yield* h.hearCall());
-   *     yield* h.stockPoison();
-   *   },
-   * });
-   * ```
-   *
-   * @category Food and items
-   */
-  takePoison(item: HealerStock): ScriptSteps;
-  /**
-   * Uses food on the healer with the spawn order, the called food unless given another, and waits until it is used or
-   * the healer dies.
-   *
-   * @example
-   * ```ts
-   * import { healerScript } from "ba-sim";
-   *
-   * export default healerScript({
-   *   id: "my-spam",
-   *   name: "My spam",
-   *   role: "healer",
-   *   waves: [1],
-   *   *run(h) {
-   *     yield* h.stockPoison();
-   *     yield* h.waitUntil(() => h.game.healers.length > 0);
-   *     yield* h.feed(1);
-   *   },
-   * });
-   * ```
-   *
-   * @category Food and items
-   */
-  feed(healer: number, food?: PoisonFood): ScriptSteps;
-  /**
-   * Casts alchemy on the healer horn with the explorer's ring, for 0 gp, which frees its slot. It applies on the next
-   * tick and doesn't stop a walk. It does nothing once the horn is gone.
-   *
-   * @example
-   * ```ts
-   * import { healerScript } from "ba-sim";
-   *
-   * export default healerScript({
-   *   id: "my-healer",
-   *   name: "My healer",
-   *   role: "healer",
-   *   waves: [1],
-   *   *run(h) {
-   *     yield* h.alchHorn();
-   *     yield* h.stockPoison();
-   *   },
-   * });
-   * ```
-   *
-   * @category Food and items
-   */
-  alchHorn(spell?: "low" | "high"): ScriptSteps;
 }

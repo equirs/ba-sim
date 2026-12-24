@@ -1,7 +1,6 @@
-import type { EggItem, PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import type { CollectorApi, EggItem, PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
 import { AT_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, WEST_HOPPER, WEST_LAUNCHER } from "../../tiles";
-import { heardEgg } from "../calls/heard-calls";
 import { convertToRed, eggsHeld, groundEggs, HOPPER_CAP, loadReds } from "./collecting";
 import { wouldBlockRunner } from "../movement/moving";
 import { callReds } from "./red-calls";
@@ -88,7 +87,7 @@ class LeftoverShots {
  *
  * @category Leftover penance
  */
-export function* fetchEggsForLeftovers(c: PlayerApi, cannon: LeftoverCannon): ScriptSteps {
+export function* fetchEggsForLeftovers(c: CollectorApi, cannon: LeftoverCannon): ScriptSteps {
   const shots = new LeftoverShots(cannon.launcher);
   while (healersOrRunnersLeft(c)) {
     if (c.game.eggsLoaded("red") > 0) {
@@ -103,23 +102,27 @@ export function* fetchEggsForLeftovers(c: PlayerApi, cannon: LeftoverCannon): Sc
   }
 }
 
-function tripPays(c: PlayerApi): boolean {
-  const color = heardEgg(c);
+function tripPays(c: CollectorApi): boolean {
+  const color = c.heard;
   const ticks = color === "red-egg" ? RED_TRIP_TICKS : CONVERTED_TRIP_TICKS;
   return color !== null && leftoversOutlive(c, ticks) && eggsInReach(c, color) >= FEWEST_EGGS;
 }
 
-function eggsInReach(c: PlayerApi, color: EggItem): number {
+function eggsInReach(c: CollectorApi, color: EggItem): number {
   return groundEggs(c, color, SEARCH_RADIUS).reduce((sum, at) => sum + eggsAt(c, at, color), 0);
 }
 
-function eggsAt(c: PlayerApi, spot: Tile, color: EggItem): number {
+function eggsAt(c: CollectorApi, spot: Tile, color: EggItem): number {
   return c.game.groundAt(spot).filter(({ kind }) => kind === color).length;
 }
 
 // The tile to take an egg from next, out of the runners' way: the one that gets the most eggs soonest, e.g. the pile a
 // multikill leaves, on the way to the next tile. Walks are timed, since the cannon's platform makes some near eggs a long way round.
-function bestEggTile(c: PlayerApi, color: EggItem, { wanted, next }: { wanted: number; next: Tile }): Tile | undefined {
+function bestEggTile(
+  c: CollectorApi,
+  color: EggItem,
+  { wanted, next }: { wanted: number; next: Tile },
+): Tile | undefined {
   const eggsOn = (spot: Tile) => eggsAt(c, spot, color);
   const spots = groundEggs(c, color, SEARCH_RADIUS);
   const ticks = (spot: Tile) => {
@@ -137,30 +140,30 @@ function bestEggTile(c: PlayerApi, color: EggItem, { wanted, next }: { wanted: n
 }
 
 // takes the eggs the leftovers need, or fewer once the call changes, since the old color would explode
-function* takeLeftoverEggs(c: PlayerApi, hopper: Tile): ScriptSteps {
-  const color = heardEgg(c)!;
+function* takeLeftoverEggs(c: CollectorApi, hopper: Tile): ScriptSteps {
+  const color = c.heard!;
   c.note("took eggs for leftover penance");
-  for (let left = eggsNeeded(c, color); left > 0 && heardEgg(c) === color; left = eggsNeeded(c, color) - c.me.bagEggs) {
+  for (let left = eggsNeeded(c, color); left > 0 && c.heard === color; left = eggsNeeded(c, color) - c.me.bagEggs) {
     const spot = bestEggTile(c, color, { wanted: left, next: color === "red-egg" ? hopper : AT_CONVERTER });
     if (spot === undefined) {
       break;
     }
     const bagged = c.me.bagEggs;
     yield* c.send(c.clicks.take(spot, color));
-    yield* c.waitUntil(() => c.me.bagEggs > bagged || c.me.idle || heardEgg(c) !== color);
+    yield* c.waitUntil(() => c.me.bagEggs > bagged || c.me.idle || c.heard !== color);
   }
   yield* c.send(c.clicks.emptyBag());
   yield* c.waitUntil(() => c.me.bagEggs === 0);
 }
 
 // enough reds for the leftovers' hitpoints, with a spare for one that breaks converting
-function eggsNeeded(c: PlayerApi, color: EggItem): number {
+function eggsNeeded(c: CollectorApi, color: EggItem): number {
   const reds = Math.ceil(leftoverHitpoints(c) / RED_DAMAGE);
   return Math.min(HOPPER_CAP, Math.max(FEWEST_EGGS, reds) + (color === "red-egg" ? 0 : 1));
 }
 
 // one step at a time, so a call change or the last death shows in between
-function* loadHeld(c: PlayerApi, hopper: Tile): ScriptSteps {
+function* loadHeld(c: CollectorApi, hopper: Tile): ScriptSteps {
   if (c.me.count("green-egg") + c.me.count("blue-egg") > 0) {
     yield* c.walkTo(AT_CONVERTER);
     yield* convertToRed(c);

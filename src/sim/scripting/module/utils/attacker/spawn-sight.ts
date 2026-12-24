@@ -1,4 +1,4 @@
-import type { PlayerApi, Tile } from "../../core/api";
+import type { AttackerApi, Tile } from "../../core/api";
 import { tile } from "../../core/tile";
 import { waveTick } from "../../core/time";
 import type { OffLimits } from "./off-limits";
@@ -32,7 +32,7 @@ export const inSpawnSight: OffLimits = (a, at, ticksAhead) => {
 
 // The ticks a run takes from the tile to the nearest walkable tile out of the spawn's sight, by a search over walkable
 // tiles. Kept per wave, since each wave's arena and healer spawn never change.
-function ticksOutOfSight(a: PlayerApi, at: Tile): number {
+function ticksOutOfSight(a: AttackerApi, at: Tile): number {
   const known = stepsOut.get(a.game.wave) ?? new Map<string, number>();
   stepsOut.set(a.game.wave, known);
   const key = `${at.x},${at.y}`;
@@ -44,7 +44,7 @@ function ticksOutOfSight(a: PlayerApi, at: Tile): number {
 
 const stepsOut = new Map<number, Map<string, number>>();
 
-function searchStepsOut(a: PlayerApi, from: Tile): number {
+function searchStepsOut(a: AttackerApi, from: Tile): number {
   const walkable = (t: Tile) => a.game.isWalkable(t);
   const key = (t: Tile) => `${t.x},${t.y}`;
   const seen = new Set([key(from)]);

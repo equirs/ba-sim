@@ -1,6 +1,6 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim";
 import { fightCombatNpcs, fightOne, meleeThenBlowpipe, switchTo, tag, type FightPlan } from "ba-sim/utils/attacker";
-import { guessedCall, hearStyle } from "ba-sim/utils/calls";
+import { guessedCall } from "ba-sim/utils/calls";
 import { forceCalled } from "ba-sim/utils/healer";
 import { combatCleared, livingCombatNpc } from "ba-sim/utils/penance";
 import { endWithLobbyWalk } from "ba-sim/utils/wave-end";
@@ -17,7 +17,7 @@ const SPECCED_FIGHTERS = [1, 4];
 
 // A healed runner dies after the 36.0 check, so the main forces the check onto its death. With everything else dead by
 // then, a prayer box put up before the check holds it until the runner's death breaks it.
-function* forceHealedRunner(m: PlayerApi): ScriptSteps {
+function* forceHealedRunner(m: AttackerApi): ScriptSteps {
   yield* m.waitUntil(() => forceCalled(m), Infinity);
   yield* m.waitUntilTime(FORCE_PRAYER_AT);
   yield* m.send(m.clicks.prayer("Smite"));
@@ -30,7 +30,7 @@ function* forceHealedRunner(m: PlayerApi): ScriptSteps {
  * stays. Guesses the next call with the 2a, since the coll is shooting then. On a "force" call, forces the end check.
  * Walks into the lobby as the wave ends.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w2-earlies-main",
   name: "Earlies main",
   role: "attacker",
@@ -39,7 +39,7 @@ export default teammateScript({
   *run(m) {
     m.keepCalling();
     yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
-    const firstCall = yield* hearStyle(m);
+    const firstCall = yield* m.hearCall();
     yield* meleeThenBlowpipe(m, firstCall);
     // the coll can't tell the next call while shooting, so the attackers guess it
     const call = guessedCall(m, firstCall);

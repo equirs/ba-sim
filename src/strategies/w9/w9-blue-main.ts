@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView, type AttackerApi, type ScriptSteps, type Tile } from "ba-sim";
 import { bowFor, clawsBefore, fightCombatNpcs, type FightPlan, takeArrows } from "ba-sim/utils/attacker";
 import { sameTile, TICK } from "ba-sim/utils/basics";
 import { heardChat, lastTypedTime } from "ba-sim/utils/calls";
@@ -49,7 +49,7 @@ const specced = (npc: CombatNpcView) =>
  * so the 2nd attacker and collector can both lead rps to the platform. Capes there so the stall holds until the healer
  * player's called end, 75.0 unless it calls later.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w9-blue-main",
   name: "Blue main",
   role: "attacker",
@@ -72,7 +72,7 @@ export default teammateScript({
   },
 });
 
-function* fight(m: PlayerApi): ScriptSteps {
+function* fight(m: AttackerApi): ScriptSteps {
   const plan: FightPlan = {
     prefer: "fighter",
     loadout: (npc) => (specced(npc) ? "claws" : bowFor(m, npc)),
@@ -113,7 +113,7 @@ function* fight(m: PlayerApi): ScriptSteps {
  * Walks to the platform with the cooking cape worn. Turns back to render by the cannon when the 2nd attacker and
  * collector both lead rps away and no healer is lured onto the main. Returns the tile the main capes on.
  */
-function* platformUnlessBothLead(m: PlayerApi): ScriptSteps<Tile> {
+function* platformUnlessBothLead(m: AttackerApi): ScriptSteps<Tile> {
   yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(PLATFORM));
   const renders = () => !healerOnMe(m) && bothLeadRps(m);
   yield* m.waitUntil(() => renders() || m.time >= RENDER_BY);
@@ -126,7 +126,7 @@ function* platformUnlessBothLead(m: PlayerApi): ScriptSteps<Tile> {
 }
 
 // the last end the healer player typed in friends chat, e.g. "78"
-function calledEnd(m: PlayerApi): number | null {
+function calledEnd(m: AttackerApi): number | null {
   return lastTypedTime(m, "healer");
 }
 
@@ -135,7 +135,7 @@ function calledEnd(m: PlayerApi): number | null {
  * the note and tablet for 75.0, else the achievement cape, whose stall ends 19.8s after its click, up to 79.2. It wears
  * the cape for the latest call a tick ahead of the emote.
  */
-function* cape(m: PlayerApi, stand: Tile): ScriptSteps {
+function* cape(m: AttackerApi, stand: Tile): ScriptSteps {
   yield* m.waitUntilTime(WEAR_FROM);
   for (;;) {
     const { cape, click, end, forced } = capeForCall(m);
@@ -163,7 +163,7 @@ function* cape(m: PlayerApi, stand: Tile): ScriptSteps {
 // The cape for the healer player's called end so far, when to click its emote, and whether the note and tablet go with
 // it. Their second holds the check a tick past the stall, so a forced achievement cape goes a tick sooner, which only
 // fits ends after 78.0 since the call is final at 58.2. A 78.0 cape goes without them, its last deaths due on its check.
-function capeForCall(m: PlayerApi) {
+function capeForCall(m: AttackerApi) {
   const end = calledEnd(m);
   if (end === null || end <= ON_TIME || !m.me.canStall("achievement-cape")) {
     return { cape: "cooking-cape", click: CAPE_CLICK, end, forced: true } as const;
@@ -174,7 +174,7 @@ function capeForCall(m: PlayerApi) {
   return { cape: "achievement-cape", click, end, forced } as const;
 }
 
-function healerOnMe(m: PlayerApi, ids?: readonly number[]): boolean {
+function healerOnMe(m: AttackerApi, ids?: readonly number[]): boolean {
   return m.game.healers.some(
     ({ id, dying, zombie, target }) =>
       (ids === undefined || ids.includes(id)) &&
@@ -199,7 +199,7 @@ const RPS = [5, 6, 7];
  * cape's stall would hold its spawn check. It waits on (43,30) to take the 8th, or on (40,31) with an rp lured onto it.
  * Then it capes with the note and tablet, whose second interface holds the check after the stall.
  */
-function* capeAfterTheEighth(m: PlayerApi): ScriptSteps {
+function* capeAfterTheEighth(m: AttackerApi): ScriptSteps {
   const takesTheEighth = !healerOnMe(m, RPS);
   m.note(takesTheEighth ? "main takes the 8th" : "main holds its rps");
   yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(takesTheEighth ? EIGHTH_LURE : RP_HOLD));
@@ -221,7 +221,7 @@ const RELOAD_WAIT = 4;
  * Bad blue, a wave not about to end: once the collector reloads the cannon after the cooking cape, capes again with the
  * short herblore cape. Its stall dupes the reloaded reds and takes the wave a little past 90.0.
  */
-function* herbloreAfterReload(m: PlayerApi): ScriptSteps {
+function* herbloreAfterReload(m: AttackerApi): ScriptSteps {
   if (!m.me.canStall("herblore-cape")) {
     return;
   }
@@ -241,6 +241,6 @@ function* herbloreAfterReload(m: PlayerApi): ScriptSteps {
   yield* m.stall("herblore-cape", ...guaranteedInterface(m));
 }
 
-function nuffCalled(m: PlayerApi): boolean {
+function nuffCalled(m: AttackerApi): boolean {
   return heardChat(m, NUFF_CALL, { role: "healer" });
 }

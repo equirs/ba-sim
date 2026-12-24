@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim";
 import {
   darkBowLast,
   darkBowWhileWaiting,
@@ -59,7 +59,7 @@ const SIXTY_CAPE_CLICK = 60.0;
  * shortbow speccing the 36s from the spawn's sight. Brings the 36s and 42s healers to the cannon, pocketing the 36s on
  * (23,31), and capes cooking at 50.4 for 66.0. It calls a missing 36s or 42s and ends like X 69s then.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w10-x-66s-main",
   name: "X 66s main",
   role: "attacker",
@@ -112,24 +112,24 @@ export default teammateScript({
 });
 
 // the main wasn't watching the spawn before the 36s, so the call isn't always made for them
-function callMissing(m: PlayerApi, call: string): void {
+function callMissing(m: AttackerApi, call: string): void {
   if (!heardChat(m, call)) {
     m.chat(call);
   }
 }
 
-function thirtySixNear(m: PlayerApi): boolean {
+function thirtySixNear(m: AttackerApi): boolean {
   const healer = m.game.healer(THIRTY_SIX);
   return healer !== undefined && chebyshev(healer.position, m.me.position) <= THIRTY_SIX_NEAR;
 }
 
-function pocketed(m: PlayerApi): boolean {
+function pocketed(m: AttackerApi): boolean {
   const healer = m.game.healer(THIRTY_SIX);
   return healer === undefined || healer.dying || sameTile(healer.position, POCKET);
 }
 
 // lures the 42s and 48s from the cannon and ends like X 69s
-function* lateEnding(m: PlayerApi): ScriptSteps {
+function* lateEnding(m: AttackerApi): ScriptSteps {
   m.note("first reserve late");
   yield* m.waitUntilTime(48.0);
   yield* m.walkTo(RAMP_SOUTH);
@@ -137,7 +137,7 @@ function* lateEnding(m: PlayerApi): ScriptSteps {
 }
 
 // capes woodcutting at 56.4 for 69.0, or cooking at 60.0 for a 60 spawn, like X 69s
-function* lateCape(m: PlayerApi): ScriptSteps {
+function* lateCape(m: AttackerApi): ScriptSteps {
   yield* m.waitUntilTime(LATE_CAPE_CLICK - TICK);
   if (m.game.healersOut < m.game.healersTotal) {
     yield* m.waitUntilTime(SIXTY_CAPE_CLICK);

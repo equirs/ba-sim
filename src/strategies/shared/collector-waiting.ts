@@ -1,10 +1,10 @@
-import { teammateScript, tile } from "ba-sim";
+import { collectorScript, tile } from "ba-sim";
 
 // a dead end north of where west runners stop, out of every runner's way
 const WAITING_TILE = tile(30, 48);
 
 /** A stand-in collector who walks to a tile and waits there, keeping runners near it rendered. */
-export default teammateScript({
+export default collectorScript({
   id: "collector-waiting",
   name: "Waiting collector",
   role: "collector",

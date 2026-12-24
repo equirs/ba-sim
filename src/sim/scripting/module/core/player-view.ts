@@ -1,22 +1,15 @@
-import type { AttackStyle, KillingSpec, Slot, Tile } from "./game-terms";
-import type { PlayerHitsplatView, XpDropView } from "./game-view";
-import type { ItemKind, StallName, WeaponKind } from "./items";
-import type { CombatKind } from "./npc-views";
+import type { Slot, Tile } from "./game-terms";
+import type { PlayerHitsplatView } from "./game-view";
+import type { ItemKind, StallName } from "./items";
 
 /**
  * What a script sees of its own player.
  *
- * @category What a player sees
+ * @category Reading game state
  */
 export interface PlayerView {
   /** @category Movement */
   readonly slot: Slot;
-  /**
-   * The eggs in a collector's collection bag.
-   *
-   * @category Inventory
-   */
-  readonly bagEggs: number;
   /**
    * The true tile.
    *
@@ -68,30 +61,6 @@ export interface PlayerView {
    */
   readonly inventory: (ItemKind | null)[];
   /**
-   * The worn weapon, if any.
-   *
-   * @category Fighting
-   */
-  readonly weapon: WeaponKind | null;
-  /**
-   * The special attack energy, in percent.
-   *
-   * @category Fighting
-   */
-  readonly specEnergy: number;
-  /**
-   * Whether the spec bar is lit, so the next attack specs.
-   *
-   * @category Fighting
-   */
-  readonly specArmed: boolean;
-  /**
-   * The first tick the next attack can start on, 0 before any attack.
-   *
-   * @category Fighting
-   */
-  readonly attackReadyOn: number;
-  /**
    * The splats the player took, oldest first, e.g. the recoil of a wrong-style attack.
    *
    * @category Health
@@ -118,12 +87,6 @@ export interface PlayerView {
    * @category Health
    */
   readonly inCombat: boolean;
-  /**
-   * The player's XP drops, oldest first. A drop equal to the target's hitpoints means the hit kills it.
-   *
-   * @category Fighting
-   */
-  readonly xpDrops: readonly XpDropView[];
   /**
    * @example
    * ```ts
@@ -161,26 +124,4 @@ export interface PlayerView {
    * @category Stalls and interfaces
    */
   canStall(name: StallName): boolean;
-  /**
-   * Returns the combat tab button picked for the weapon, which it starts on when wielded, from 0 at the top left.
-   *
-   * @category Fighting
-   */
-  styleFor(weapon: WeaponKind | null): number;
-  /**
-   * Returns the chance the weapon's spec alone kills a full-health fighter or ranger of the wave, answering the call.
-   * It counts the gear worn now with the weapon and the `wield` items the player holds put on, and the potion boosts
-   * holding now. Claws swing in the style the call needs, and the magic shortbow (i) on Rapid.
-   *
-   * @example
-   * ```ts
-   * const melee = ["void-melee-helm", "amulet-of-rancour"] as const;
-   * const ranged = ["void-ranger-helm", "necklace-of-rupture", "bullet-arrow"] as const;
-   * const claws = d.me.specKillChance("burning-claws", "fighter", "controlled", melee);
-   * const msb = d.me.specKillChance("magic-shortbow-i", "fighter", "controlled", ranged);
-   * ```
-   *
-   * @category Fighting
-   */
-  specKillChance(weapon: KillingSpec, target: CombatKind, call: AttackStyle, wield?: readonly ItemKind[]): number;
 }

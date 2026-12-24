@@ -3,9 +3,21 @@ import { FOODS, isFood, type Food, type PoisonFood } from "../items/items";
 import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
 import type { PlayerView } from "./player-view";
+import type { Command } from "../commands/commands";
+import type { Game } from "../game";
+import { Clicks } from "./clicks";
+import type { TeamMember } from "./game-view";
 import { PlayerApi } from "./player-api";
+import type { SeatsShared } from "./team-plans";
 
 export class DefenderApi extends PlayerApi<Food, PoisonFood> implements BaSim.DefenderApi {
+  override readonly clicks: DefenderClicks;
+
+  constructor(game: Game, me: TeamMember, team: readonly TeamMember[], shared: SeatsShared | null = null) {
+    super(game, me, team, shared);
+    this.clicks = new DefenderClicks(me.player);
+  }
+
   get badFood(): Food {
     const heard = this.heard;
     if (heard === null) {
@@ -22,6 +34,16 @@ export class DefenderApi extends PlayerApi<Food, PoisonFood> implements BaSim.De
   *repair(trap: TrapName = "east"): ScriptSteps {
     yield* this.send(this.clicks.repair(trap));
     yield* this.waitUntil(() => this.me.idle);
+  }
+}
+
+export class DefenderClicks extends Clicks implements BaSim.DefenderClicks {
+  stock(): Command {
+    return { type: "interact", target: { kind: "dispenser" } };
+  }
+
+  takeFood(food: Food): Command {
+    return { type: "interact", target: { kind: "dispenser", take: food } };
   }
 }
 

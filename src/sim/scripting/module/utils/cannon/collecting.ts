@@ -1,7 +1,6 @@
-import type { Command, ItemKind, PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import type { CollectorApi, Command, ItemKind, PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { AT_CONVERTER, EAST_CANNON_APPROACH, HIDDEN_RUN } from "../../tiles";
-import { hearEgg, heardEgg } from "../calls/heard-calls";
 
 const SEARCH_RADIUS = 8;
 
@@ -118,15 +117,15 @@ function nextEggClick(
  * @category Picking up eggs
  */
 export function* takeEggs(
-  c: PlayerApi,
+  c: CollectorApi,
   wanted: number,
   done: () => boolean,
   allowed: EggTileFilter = () => true,
 ): ScriptSteps {
-  const color = yield* hearEgg(c);
+  const color = yield* c.hearCall();
   let heading: Tile | undefined;
   let bagged = c.me.bagEggs;
-  while (c.me.bagEggs < wanted && !done() && heardEgg(c) === color) {
+  while (c.me.bagEggs < wanted && !done() && c.heard === color) {
     if (c.me.bagEggs > bagged || c.me.idle) {
       heading = undefined;
       bagged = c.me.bagEggs;
@@ -169,11 +168,11 @@ export interface WestEggs {
  *
  * @category Picking up eggs
  */
-export function* takeWestEggs(c: PlayerApi, { wait, reds, others, done }: WestEggs): ScriptSteps {
+export function* takeWestEggs(c: CollectorApi, { wait, reds, others, done }: WestEggs): ScriptSteps {
   if (c.me.destination === null || !sameTile(c.me.destination, wait)) {
     yield* c.send(c.clicks.walk(wait));
   }
-  const wanted = (yield* hearEgg(c)) === "red-egg" ? reds : others;
+  const wanted = (yield* c.hearCall()) === "red-egg" ? reds : others;
   yield* takeEggs(c, wanted, done, westOfHealerSight);
   yield* c.send(c.clicks.emptyBag());
 }
@@ -184,7 +183,7 @@ export function* takeWestEggs(c: PlayerApi, { wait, reds, others, done }: WestEg
  *
  * @category Converting and loading
  */
-export function* eggsToEastCannon(c: PlayerApi, westSide: readonly Tile[]): ScriptSteps {
+export function* eggsToEastCannon(c: CollectorApi, westSide: readonly Tile[]): ScriptSteps {
   if (c.me.count("blue-egg") + c.me.count("green-egg") === 0) {
     yield* c.walkTo(HIDDEN_RUN);
     yield* c.walkTo(EAST_CANNON_APPROACH);
@@ -212,7 +211,7 @@ export function eggsHeld(c: PlayerApi): number {
  *
  * @category Converting and loading
  */
-export function* convertToRed(c: PlayerApi): ScriptSteps {
+export function* convertToRed(c: CollectorApi): ScriptSteps {
   while (c.me.count("blue-egg") + c.me.count("green-egg") > 0) {
     const before = eggsHeld(c);
     const blue = c.me.count("blue-egg");

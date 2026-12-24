@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
-import type { CombatKind, ItemKind, KillingSpec, PlayerApi } from "../../core/api";
+import type { CombatKind, ItemKind, KillingSpec, AttackerApi } from "../../core/api";
 import { clawSwitchOf, type SpecPlan } from "./claw-switch";
 
 type Odds = Partial<Record<KillingSpec, Partial<Record<CombatKind, number>>>>;
 
 // a player carrying the items, whose spec kill chances are the odds given
-function carrying(odds: Odds, ...items: ItemKind[]): PlayerApi {
+function carrying(odds: Odds, ...items: ItemKind[]): AttackerApi {
   const me = {
     weapon: null,
     count: (kind: ItemKind) => (items.includes(kind) ? 1 : 0),
     specKillChance: (weapon: KillingSpec, target: CombatKind) => odds[weapon]?.[target] ?? 0,
   };
-  return { me } as unknown as PlayerApi;
+  return { me } as unknown as AttackerApi;
 }
 
 const PLAN: SpecPlan = { wield: () => [] };

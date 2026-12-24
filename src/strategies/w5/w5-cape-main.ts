@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView, type AttackerApi, type ScriptSteps } from "ba-sim";
 import { bowFor, clawsBefore, fightCombatNpcs, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
 import { waveTick } from "ba-sim/utils/basics";
 import { lastTypedTime } from "ba-sim/utils/calls";
@@ -35,13 +35,13 @@ const twentyFourRanger = (npc: CombatNpcView) => npc.kind === "ranger" && twenty
 const lastRanger = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc, CAPE_END);
 
 // the last time typed in friends chat by the role, e.g. the healers' end "48" or the 2a's blocked runner's "46.2"
-function typedEnd(m: PlayerApi, role: "healer" | "attacker"): number | null {
+function typedEnd(m: AttackerApi, role: "healer" | "attacker"): number | null {
   return lastTypedTime(m, role);
 }
 
 // A last runner that goes east, or west into the 2a's block, reaches the trap food two ticks after the multikill and dies
 // at 46.2, which the 2a calls. Healers called past 45.0 or a runner past the block need the check forced.
-function* forceWaveEnd(m: PlayerApi): ScriptSteps {
+function* forceWaveEnd(m: AttackerApi): ScriptSteps {
   const direction = seenMoves(m, LAST_RUNNER)[0];
   const blocked = typedEnd(m, "attacker") === NUFFS_CHECK;
   const healersLate = (typedEnd(m, "healer") ?? 0) > USUAL_END;
@@ -59,7 +59,7 @@ function* forceWaveEnd(m: PlayerApi): ScriptSteps {
   }
 }
 
-function* wearCape(m: PlayerApi): ScriptSteps {
+function* wearCape(m: AttackerApi): ScriptSteps {
   const wield = m.clicks.wield("herblore-cape");
   if (wield.length > 0) {
     yield* m.send(...wield);
@@ -72,7 +72,7 @@ function* wearCape(m: PlayerApi): ScriptSteps {
  * holds the first call until 39.0. Claw specs the last ranger and kills rangers after the cape. At 44.4 it studies
  * Nuff's certificate for a last runner due at 46.2, or forces the check when the healers' typed end comes later.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w5-cape-main",
   name: "Cape main",
   role: "attacker",

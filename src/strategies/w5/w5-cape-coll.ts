@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi } from "ba-sim";
+import { collectorScript, tile, type CollectorApi } from "ba-sim";
 import { livingHealer } from "ba-sim/utils/penance";
 import { EAST_OF_TRAP } from "ba-sim/tiles";
 
@@ -12,13 +12,13 @@ const TWELVE_SECOND = 2;
 const SWAPPED_HEALTH = 25;
 
 // whether the healer swapped the 6s's and 12s's foods, from the 12s's health bar
-function healerSwapped(c: PlayerApi): boolean {
+function healerSwapped(c: CollectorApi): boolean {
   const twelve = livingHealer(c, TWELVE_SECOND);
   return twelve !== undefined && twelve.estimatedHitpoints > SWAPPED_HEALTH;
 }
 
 /** Waits east of the trap, then moves up beside the healer: at 19.8 when the healer swapped to the 8-2 code, else 23.4. */
-export default teammateScript({
+export default collectorScript({
   id: "w5-cape-coll",
   name: "Cape coll",
   role: "collector",

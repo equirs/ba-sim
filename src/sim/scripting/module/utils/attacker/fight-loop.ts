@@ -1,4 +1,4 @@
-import type { CombatNpcView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import type { CombatNpcView, AttackerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
 import { freshToTag, npcKey } from "./combat-tags";
 import { attackOnce, fightOne, switchTo, weaponOf, type FightPlan, type Loadout } from "./fighting";
@@ -9,7 +9,7 @@ import { AttackSpots } from "./off-limits";
 import { TeammateChase, teammateRank } from "./teammate-chase";
 import { livingCombatNpc } from "../penance/combat-npcs";
 
-function nextTarget(a: PlayerApi, plan: FightPlan, chase: TeammateChase): CombatNpcView | undefined {
+function nextTarget(a: AttackerApi, plan: FightPlan, chase: TeammateChase): CombatNpcView | undefined {
   const { prefer, first = () => false } = plan;
   const specFirst = (npc: CombatNpcView) => plan.specFirst === true && (plan.spec?.(npc) ?? false);
   const score = (npc: CombatNpcView) =>
@@ -27,7 +27,7 @@ function nextTarget(a: PlayerApi, plan: FightPlan, chase: TeammateChase): Combat
  *
  * @category Whole fights
  */
-export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptSteps {
+export function* fightCombatNpcs(a: AttackerApi, plan: FightPlan = {}): ScriptSteps {
   const { done = () => false } = plan;
   const fight = new CombatFight(a, plan);
   while (!done()) {
@@ -42,7 +42,7 @@ export function* fightCombatNpcs(a: PlayerApi, plan: FightPlan = {}): ScriptStep
 
 // one fight's state across its steps
 class CombatFight {
-  readonly #a: PlayerApi;
+  readonly #a: AttackerApi;
   readonly #plan: FightPlan;
   readonly #spots: AttackSpots | undefined;
   readonly #tagged = new Map<string, number>();
@@ -53,7 +53,7 @@ class CombatFight {
   // the npc the last attack click went to, which the player keeps walking after until another click
   #attacking: CombatNpcView | undefined;
 
-  constructor(a: PlayerApi, plan: FightPlan) {
+  constructor(a: AttackerApi, plan: FightPlan) {
     this.#a = a;
     this.#search = new LeftoverSearch(a);
     this.#spots = plan.offLimits === undefined ? undefined : new AttackSpots(a, plan.offLimits);
@@ -190,7 +190,7 @@ class CombatFight {
   }
 }
 
-function* walkOn(a: PlayerApi, to: Tile): ScriptSteps {
+function* walkOn(a: AttackerApi, to: Tile): ScriptSteps {
   yield* a.me.destination !== null && sameTile(a.me.destination, to) ? a.wait() : a.send(a.clicks.walk(to));
 }
 
@@ -202,7 +202,7 @@ const isClaws = (loadout: Loadout) => loadout === "claws" || loadout === "claws-
 // with nothing up to fight, searches for leftovers out of view, or wears the plan's ready loadout and walks home. A
 // plan that stays put (no chase) leaves the search to a later one.
 function* standBy(
-  a: PlayerApi,
+  a: AttackerApi,
   { ready, home, chase = true, offLimits }: FightPlan,
   search: LeftoverSearch,
   spots?: AttackSpots,
@@ -217,7 +217,7 @@ function* standBy(
 }
 
 // a venator shot aims at the npc with the most hitpoints that it bounces to, the plan's other picks at the npc itself
-function aimedAt(a: PlayerApi, plan: FightPlan, npc: CombatNpcView | undefined): CombatNpcView | undefined {
+function aimedAt(a: AttackerApi, plan: FightPlan, npc: CombatNpcView | undefined): CombatNpcView | undefined {
   const venator = (each: CombatNpcView) => (plan.loadout?.(each) ?? "bow") === "venator";
   if (npc === undefined || !venator(npc)) {
     return npc;
@@ -227,7 +227,7 @@ function aimedAt(a: PlayerApi, plan: FightPlan, npc: CombatNpcView | undefined):
 
 // how the plan fights the npc, until it's done or a preferred kind is up
 function fightFor(
-  a: PlayerApi,
+  a: AttackerApi,
   npc: CombatNpcView,
   plan: FightPlan,
   chase: TeammateChase,

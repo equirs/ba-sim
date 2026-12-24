@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi } from "ba-sim";
+import { attackerScript, tile, type AttackerApi } from "ba-sim";
 import {
   darkBowLast,
   darkBowWhileWaiting,
@@ -51,7 +51,7 @@ const LATE_CAPE_CLICK = 60.0;
  * woodcutting cape at 56.4 for a 69.0 end, or cooking for the healer player's "72+", with the guaranteed interface for
  * a later call. With a spawn still to come at 60.0, it capes cooking on 60.0 instead.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w10-x-69s-main",
   name: "X 69s main",
   role: "attacker",
@@ -90,6 +90,6 @@ export default teammateScript({
 });
 
 // the latest end the healer player called, e.g. 72 for "72+", or the goal
-function calledEnd(m: PlayerApi): number {
+function calledEnd(m: AttackerApi): number {
   return Math.max(GOAL, ...chatCalls(m, /^\d+\+$/).map(({ text }) => Number(text.slice(0, -1))));
 }

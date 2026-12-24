@@ -13,7 +13,7 @@ import type { StallName } from "../wave/stalls";
 import { sameTile, type Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
-import { callGoesOut, holdsForFirstCall, type FirstCall } from "./call-timing";
+import { busyNextTick, callGoesOut, holdsForFirstCall, type FirstCall } from "./call-timing";
 import { TeamCalls } from "./team-calls";
 import type { SeatsShared, TeamPlans } from "./team-plans";
 import { sureNextSpawn } from "./next-spawn";
@@ -170,7 +170,7 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
       return [];
     }
     if (this.#player.inventory.count(HORNS[this.#role].horn) > 0) {
-      return [this.clicks.tell(call)];
+      return busyNextTick(this.#game, this.#player) ? [] : [this.clicks.tell(call)];
     }
     const typed = CHAT_CALL_LETTERS[call];
     const changedOn = this.#game.callChangedOn;

@@ -16,6 +16,8 @@ import {
 import { POISON_FOODS } from "../items/items";
 import type { Player } from "../player/player";
 import type { Tile } from "../tile";
+import { AttackerApi } from "./attacker-api";
+import { CollectorApi } from "./collector-api";
 import { DefenderApi } from "./defender-api";
 import type { GameView, TeamMember } from "./game-view";
 import { HealerApi } from "./healer-api";
@@ -308,11 +310,15 @@ export class ScriptedGame {
   }
 }
 
+const ROLE_APIS = {
+  attacker: AttackerApi,
+  collector: CollectorApi,
+  defender: DefenderApi,
+  healer: HealerApi,
+} as const satisfies Record<Role, unknown>;
+
 function apiFor(game: Game, me: TeamMember, team: readonly TeamMember[], shared: SeatsShared): PlayerApi {
-  if (me.role === "defender") {
-    return new DefenderApi(game, me, team, shared);
-  }
-  return me.role === "healer" ? new HealerApi(game, me, team, shared) : new PlayerApi(game, me, team, shared);
+  return new ROLE_APIS[me.role](game, me, team, shared);
 }
 
 // a seat without a script or a controller stands still and calls, as any teammate would, never stocking first

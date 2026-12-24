@@ -1,4 +1,4 @@
-import type { CombatNpcView, PlayerApi } from "../../core/api";
+import type { AttackerApi, CombatNpcView, PlayerApi } from "../../core/api";
 import { waveTick } from "../../core/time";
 
 /**
@@ -41,7 +41,7 @@ export function livingSpawnedFrom(a: PlayerApi, kind: "fighter" | "ranger", time
  * Returns whether every fighter and ranger left is dying in view, so none is left to fight. One alive in view counts even
  * when the player's own count says they're all dead, since it can miss one.
  *
- * @category What's left
+ * @category Spawns and deaths
  */
 export function combatCleared({ game }: PlayerApi): boolean {
   return game.combatNpcs.every(({ dying }) => dying) && game.combatNpcsLeft <= game.combatNpcs.length;
@@ -50,7 +50,7 @@ export function combatCleared({ game }: PlayerApi): boolean {
 /**
  * Returns whether one fighter or ranger is left to kill, with none left to spawn, e.g. for a dark bow finish.
  *
- * @category What's left
+ * @category Spawns and deaths
  */
 export function lastPenanceLeft(a: PlayerApi): boolean {
   return a.game.combatNpcsLeft - a.game.combatNpcs.filter(({ dying }) => dying).length === 1;
@@ -62,7 +62,7 @@ export function lastPenanceLeft(a: PlayerApi): boolean {
  *
  * @category Poison and deaths
  */
-export function ownHitsKill(a: PlayerApi, npc: CombatNpcView): boolean {
+export function ownHitsKill(a: AttackerApi, npc: CombatNpcView): boolean {
   const { slot } = a.me;
   const landed = (tick: number) => npc.hitsplats.some(({ by, attackedOn }) => by === slot && attackedOn === tick);
   const pending = a.me.xpDrops

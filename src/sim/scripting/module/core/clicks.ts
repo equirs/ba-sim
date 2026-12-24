@@ -1,7 +1,7 @@
 import type { Command, NpcSpell, PrayerName, RockOption } from "./commands";
 import type { ChatChannel, EggAim, EggColor, HornCall, Tile, TrapName } from "./game-terms";
-import type { EggItem, Food, HealerStock, ItemKind, PoisonFood } from "./items";
-import type { CombatKind, CombatNpcView } from "./npc-views";
+import type { EggItem, ItemKind } from "./items";
+import type { CombatKind } from "./npc-views";
 
 /**
  * Builds the commands for single clicks, to send several in one tick with `send`.
@@ -12,7 +12,7 @@ import type { CombatKind, CombatNpcView } from "./npc-views";
  * yield* d.send(...d.clicks.drop(d.badFood), d.clicks.walk(tile(40, 33)));
  * ```
  *
- * @category What a player can do
+ * @category Basic actions
  */
 export interface Clicks {
   /** @category Walking */
@@ -20,29 +20,7 @@ export interface Clicks {
   /** @category Food and items */
   take(at: Tile, item: ItemKind): Command;
   /** @category Food and items */
-  stock(): Command;
-  /** @category Food and items */
   repair(trap?: TrapName): Command;
-  /**
-   * Returns a Take option on the defender dispenser, which hands out five of the food.
-   *
-   * @category Food and items
-   */
-  takeFood(food: Food): Command;
-  /** @category Food and items */
-  stockPoison(): Command;
-  /**
-   * Returns a Take option on the healer dispenser, which hands out a vial or five of a food.
-   *
-   * @category Food and items
-   */
-  takePoison(item: HealerStock): Command;
-  /**
-   * Returns a use of the food on the healer with the spawn order.
-   *
-   * @category Food and items
-   */
-  feed(healer: number, food: PoisonFood): Command;
   /**
    * Returns drops of the first `count` items of the kind in the inventory, fewer if it holds fewer.
    *
@@ -67,43 +45,11 @@ export interface Clicks {
    */
   loadOneEgg(at: Tile, egg: EggItem): Command;
   /**
-   * Returns a click on the collection bag, which moves its eggs into the inventory.
-   *
-   * @category Eggs and cannon
-   */
-  emptyBag(): Command;
-  /**
-   * Returns a click that walks to the attacker item machine and takes arrows.
-   *
-   * @category Food and items
-   */
-  takeArrows(): Command;
-  /**
-   * Returns an attack on a fighter or ranger, which walks into range and attacks with the worn weapon until it dies.
-   *
-   * @example
-   * ```ts
-   * const fighter = d.game.combatNpcs.find((npc) => npc.kind === "fighter" && !npc.dying);
-   * if (fighter !== undefined) {
-   *   yield* d.send(...d.clicks.wield("dragon-claws"), d.clicks.attack(fighter));
-   * }
-   * ```
-   *
-   * @category Fighting
-   */
-  attack(npc: CombatNpcView): Command;
-  /**
    * Returns a wield of the first item of the kind in the inventory, or nothing if it holds none.
    *
    * @category Fighting
    */
   wield(kind: ItemKind): Command[];
-  /**
-   * Returns a click on the combat tab button, from 0 at the top left.
-   *
-   * @category Fighting
-   */
-  attackStyle(button: number): Command;
   /**
    * Returns a use of the first item of a kind on the first of another, or nothing if the inventory lacks either.
    *
@@ -191,18 +137,6 @@ export interface Clicks {
    * @category Food and items
    */
   again(): Command[];
-  /**
-   * Returns a click on the spec bar, which lights or unlights it.
-   *
-   * @category Fighting
-   */
-  toggleSpec(): Command;
-  /**
-   * Returns a click that walks to the collector converter and converts the eggs held.
-   *
-   * @category Eggs and cannon
-   */
-  convertEggs(): Command;
   /**
    * Returns a click that casts the spell at the NPC, which walks into range if needed. It fails for want of runes, but
    * makes the NPC the last one the player interacted with. While the player stands under it and paths from another

@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi } from "ba-sim";
+import { attackerScript, tile, type AttackerApi } from "ba-sim";
 import { fightCombatNpcs, fightWest, inSpawnSight, tagSpawnFirst } from "ba-sim/utils/attacker";
 import { shootDuringStall, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { TEN_RUN_UP } from "ba-sim/utils/movement";
@@ -11,7 +11,7 @@ const RANGER_WAIT = tile(16, 45);
 const SIX_RANGER = { kind: "ranger", spawn: 6.0, at: 9.0 } as const;
 const LAST_COMBAT_SPAWN = 42.0;
 
-function rangersDone(a: PlayerApi): boolean {
+function rangersDone(a: AttackerApi): boolean {
   return a.time >= LAST_COMBAT_SPAWN && !a.game.combatNpcs.some(({ kind, dying }) => kind === "ranger" && !dying);
 }
 
@@ -20,7 +20,7 @@ function rangersDone(a: PlayerApi): boolean {
  * cleans up any fighter or ranger left, since one alive holds up the wave end, runs up the west side to the cannon and
  * shoots during the stall.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w10-reg-2a",
   name: "Reg 2a",
   role: "attacker",

@@ -15,11 +15,11 @@ const LAST_CALL = 60.0;
  *
  * @example
  * ```ts
- * import { teammateScript } from "ba-sim";
+ * import { attackerScript } from "ba-sim";
  * import { eachTick } from "ba-sim/utils/basics";
  * import { FortyEightLure } from "ba-sim/presets";
  *
- * export default teammateScript({
+ * export default attackerScript({
  *   id: "48-watch",
  *   name: "48 watch",
  *   role: "attacker",

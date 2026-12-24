@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps, type StallName } from "ba-sim";
+import { attackerScript, tile, type AttackerApi, type ScriptSteps, type StallName } from "ba-sim";
 import { darkBowWhileWaiting, fightWest, inSpawnSightBefore, tagSpawnFirst } from "ba-sim/utils/attacker";
 import { chebyshev, sameTile, waveTick, eachTick, typedTime } from "ba-sim/utils/basics";
 import { launcherDistance } from "ba-sim/utils/cannon";
@@ -74,14 +74,14 @@ interface Estimate extends PoisonEstimate {
 }
 
 // the living healers' health bars
-function estimates(m: PlayerApi): Estimate[] {
+function estimates(m: AttackerApi): Estimate[] {
   return Array.from({ length: m.game.healersOut }, (_, i) => estimate(m, i + 1)).filter(
     (healer): healer is Estimate => healer !== undefined && healer.hitpoints > 0,
   );
 }
 
 // the healer's health bar, with the poison played out since the main last saw it, e.g. an 18s dying out of view
-function estimate(m: PlayerApi, id: number): Estimate | undefined {
+function estimate(m: AttackerApi, id: number): Estimate | undefined {
   const inView = m.game.healer(id);
   const seen = inView === undefined ? m.game.lastSeenHealer(id) : { healer: inView, seenOn: m.game.tick };
   if (seen === undefined || seen.healer.dying) {
@@ -98,14 +98,14 @@ function estimate(m: PlayerApi, id: number): Estimate | undefined {
 }
 
 // whether the healer in view targets the main
-function luredOnMe(m: PlayerApi, id: number): boolean {
+function luredOnMe(m: AttackerApi, id: number): boolean {
   const healer = m.game.healer(id);
   return healer?.target?.kind === "player" && sameTile(healer.target.position, m.me.position);
 }
 
 // Lures the 60s beside the cannon, then pins it diagonally on (24, 34). A 48s on the main stays in the pocket only
 // while the main stays on the ramp, so the defender takes the 60s then. The 48s can come late, e.g. after a spray.
-function* lureTheSixty(m: PlayerApi, lure: FortyEightLure): ScriptSteps {
+function* lureTheSixty(m: AttackerApi, lure: FortyEightLure): ScriptSteps {
   if (!lure.onMe) {
     yield* m.send(m.clicks.walk(LURE_THE_60S));
     yield* m.waitUntil(() => m.game.healersOut >= SIXTY_SECOND || lure.onMe, Infinity);
@@ -122,7 +122,7 @@ function* lureTheSixty(m: PlayerApi, lure: FortyEightLure): ScriptSteps {
 }
 
 // the tick the healer player starts feeding at the cannon, running 2 tiles a tick
-function firstFoodTick(m: PlayerApi): number {
+function firstFoodTick(m: AttackerApi): number {
   const healer = m.game.players("healer")[0]?.position;
   const distance = healer === undefined ? 0 : chebyshev(healer, m.me.position);
   return m.game.tick + Math.ceil(distance / 2) + FIRST_FOOD_TICKS;
@@ -134,7 +134,7 @@ function firstFoodTick(m: PlayerApi): number {
  * player feeds the healthiest healer once a tick after arriving, for the last call's food. Red eggs from every shooter
  * during the stall hit the healer nearest the cannon.
  */
-function lastDeath(m: PlayerApi, start: number, ticks: number): number {
+function lastDeath(m: AttackerApi, start: number, ticks: number): number {
   const healers = estimates(m);
   const feedFrom = firstFoodTick(m);
   let foods = LAST_CALL_FOODS;
@@ -163,13 +163,13 @@ function checkFrom(lastSpawn: number, tick: number): number {
 }
 
 // the capes the main has, with the achievement cape where its emote has room
-function capes(m: PlayerApi): readonly Stall[] {
+function capes(m: AttackerApi): readonly Stall[] {
   const { x, y } = m.me.position;
   const clearSouth = m.game.isWalkable(tile(x, y - 1)) && m.game.isWalkable(tile(x, y - 2));
   return held(m, clearSouth ? [...CAPES, ACHIEVEMENT_CAPE] : CAPES);
 }
 
-function held(m: PlayerApi, stalls: readonly Stall[]): readonly Stall[] {
+function held(m: AttackerApi, stalls: readonly Stall[]): readonly Stall[] {
   return stalls.filter(([, name]) => m.me.canStall(name));
 }
 
@@ -179,7 +179,7 @@ function held(m: PlayerApi, stalls: readonly Stall[]): readonly Stall[] {
  * pushes a check due during it to the tick it ends, and the wave ends on a check with every healer dead. Stacked
  * interfaces then hold the check for the last death.
  */
-function chooseStall(m: PlayerApi, lastSpawn: number): { readonly stall: Stall; readonly end: number } | null {
+function chooseStall(m: AttackerApi, lastSpawn: number): { readonly stall: Stall; readonly end: number } | null {
   const start = m.game.tick + 1;
   const end = ([ticks]: Stall) => {
     const pushed = checkFrom(lastSpawn, start) < start + ticks;
@@ -192,7 +192,7 @@ function chooseStall(m: PlayerApi, lastSpawn: number): { readonly stall: Stall; 
   return stall === undefined ? null : { stall, end: end(stall) };
 }
 
-function* forceWaveEnd(m: PlayerApi): ScriptSteps {
+function* forceWaveEnd(m: AttackerApi): ScriptSteps {
   const lastSpawn = m.game.lastSeenHealer(SIXTY_SECOND)?.healer.spawnedOn ?? m.game.tick;
   const chosen = chooseStall(m, lastSpawn);
   if (chosen === null) {
@@ -217,7 +217,7 @@ function* forceWaveEnd(m: PlayerApi): ScriptSteps {
   yield* holdWaveEndCheck(m);
 }
 
-function fightersDone(m: PlayerApi): boolean {
+function fightersDone(m: AttackerApi): boolean {
   const fightersLeft = m.game.combatNpcs.some(({ kind, dying }) => kind === "fighter" && !dying);
   return (m.time >= LAST_COMBAT_SPAWN && !fightersLeft) || m.time >= LEAVE_THE_FIGHTERS;
 }
@@ -227,7 +227,7 @@ function fightersDone(m: PlayerApi): boolean {
  * pocket on (23, 31) from the cannon's ramp. Without it, it lures the 60s beside the cannon and pins it on (24, 34) for
  * direct reds. Once the call changes, it picks a stall that dupes red eggs until about when the healers die.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w10-reg-main",
   name: "Reg main",
   role: "attacker",

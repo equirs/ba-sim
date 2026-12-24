@@ -1,13 +1,7 @@
-import { plannedSpecRolls } from "../combat/spec-rolls";
 import { landsNextTick } from "../commands/interactions";
-import { specKillChance, type KillingSpec } from "../combat/spec-odds";
 import type { Game } from "../game";
-import type { CombatKind } from "../penance/combat-npcs/combat-npc";
-import type { AttackStyle } from "../wave/calls";
-import { fighterCounts, rangerCounts } from "../waves";
-import type { ItemKind, WeaponKind } from "../items/items";
+import type { ItemKind } from "../items/items";
 import type { Player } from "../player/player";
-import { roleLevel } from "../player/role-level";
 import type { Slot } from "../player/scroll-order";
 import type { StallName } from "../wave/stalls";
 import type { Tile } from "../tile";
@@ -77,38 +71,8 @@ export class PlayerView implements BaSim.PlayerView {
     return scroller ? this.#game.schedule.interfaces.up : 0;
   }
 
-  get bagEggs(): number {
-    return this.#player.eggBag.length;
-  }
-
   get inventory(): (ItemKind | null)[] {
     return [...this.#player.inventory.slots];
-  }
-
-  get weapon(): WeaponKind | null {
-    return this.#player.equipment.weapon;
-  }
-
-  get specEnergy(): number {
-    return this.#player.spec.energy;
-  }
-
-  get specArmed(): boolean {
-    return this.#player.spec.armed;
-  }
-
-  get attackReadyOn(): number {
-    return this.#player.attackReadyOn;
-  }
-
-  get xpDrops(): BaSim.XpDropView[] {
-    return this.#game.xpGains
-      .filter(({ player }) => player === this.#player)
-      .map(({ tick, damage, targets }) => ({
-        tick,
-        damage,
-        target: targets.length === 1 ? { kind: targets[0]!.kind, id: targets[0]!.id } : null,
-      }));
   }
 
   count(kind: ItemKind): number {
@@ -125,17 +89,6 @@ export class PlayerView implements BaSim.PlayerView {
 
   get capeStall(): StallName | null {
     return capeStall(this.#player);
-  }
-
-  styleFor(weapon: WeaponKind | null): number {
-    return this.#player.styleFor(weapon);
-  }
-
-  specKillChance(weapon: KillingSpec, target: CombatKind, call: AttackStyle, wield: readonly ItemKind[] = []): number {
-    const { wave } = this.#game.options;
-    const counts = target === "fighter" ? fighterCounts(wave) : rangerCounts(wave);
-    const rolls = plannedSpecRolls(this.#player, this.#game.ticks, { weapon, wield, call });
-    return specKillChance(weapon, rolls, counts, roleLevel(this.#game.options, "attacker"));
   }
 }
 

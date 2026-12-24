@@ -1,10 +1,9 @@
 import type { ChatChannel } from "../wave/chat";
-import type { CombatKind } from "../penance/combat-npcs/combat-npc";
 import type { EggColor } from "../cannon/cannon";
 import type { EggAim } from "../cannon/egg-targets";
 import type { Command, TrapName } from "../commands/commands";
 import type { NpcRef, NpcSpell } from "../commands/spells";
-import type { EggItem, Food, HealerStock, ItemKind, PoisonFood } from "../items/items";
+import type { EggItem, ItemKind } from "../items/items";
 import type { Player } from "../player/player";
 import type { HornCall } from "../wave/horn-calls";
 import type { PrayerName } from "../wave/prayers";
@@ -36,28 +35,8 @@ export class Clicks implements BaSim.Clicks {
     return { type: "interact", target: { kind: "ground-item", tile: at, item } };
   }
 
-  stock(): Command {
-    return { type: "interact", target: { kind: "dispenser" } };
-  }
-
   repair(trap: TrapName = "east"): Command {
     return { type: "interact", target: { kind: "trap", trap } };
-  }
-
-  takeFood(food: Food): Command {
-    return { type: "interact", target: { kind: "dispenser", take: food } };
-  }
-
-  stockPoison(): Command {
-    return { type: "interact", target: { kind: "healer-dispenser" } };
-  }
-
-  takePoison(item: HealerStock): Command {
-    return { type: "interact", target: { kind: "healer-dispenser", take: item } };
-  }
-
-  feed(healer: number, food: PoisonFood): Command {
-    return { type: "interact", target: { kind: "healer", id: healer, food } };
   }
 
   openLauncher(at: Tile): Command {
@@ -72,14 +51,6 @@ export class Clicks implements BaSim.Clicks {
     return { type: "interact", target: { kind: "use", item: egg, on: { kind: "egg-hopper", tile: at } } };
   }
 
-  emptyBag(): Command {
-    return { type: "empty-bag" };
-  }
-
-  takeArrows(): Command {
-    return { type: "interact", target: { kind: "attacker-dispenser" } };
-  }
-
   tell(call: HornCall): Command {
     return { type: "tell", call };
   }
@@ -88,17 +59,9 @@ export class Clicks implements BaSim.Clicks {
     return { type: "chat", channel, text };
   }
 
-  attack({ kind, id }: { readonly kind: CombatKind; readonly id: number }): Command {
-    return { type: "interact", target: { kind: "attack", npc: kind, id } };
-  }
-
   wield(kind: ItemKind): Command[] {
     const slot = this.#player.inventory.slots.indexOf(kind);
     return slot === -1 ? [] : [{ type: "wield", slot }];
-  }
-
-  attackStyle(button: number): Command {
-    return { type: "attack-style", button };
   }
 
   use(item: ItemKind, on: ItemKind): Command[] {
@@ -143,14 +106,6 @@ export class Clicks implements BaSim.Clicks {
 
   closeInterface(): Command {
     return { type: "close-interface" };
-  }
-
-  toggleSpec(): Command {
-    return { type: "toggle-spec" };
-  }
-
-  convertEggs(): Command {
-    return { type: "interact", target: { kind: "converter" } };
   }
 
   cast(npc: NpcRef, spell: NpcSpell = "Wind Strike"): Command {

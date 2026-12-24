@@ -292,7 +292,7 @@ const WEST_TO_X = 39;
  * the trap, then to the dispenser. The tile is the farthest one whose path keeps to the way, as a player clicks far out
  * rather than every 2 tiles.
  *
- * @category Walking to the dispenser
+ * @category Restocking
  */
 export function restockStep(h: HealerApi): Tile {
   const way = restockWay(h.me.position);

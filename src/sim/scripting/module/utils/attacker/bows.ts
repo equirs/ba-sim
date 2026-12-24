@@ -1,4 +1,4 @@
-import type { CombatNpcView, PlayerApi, WeaponKind } from "../../core/api";
+import type { CombatNpcView, AttackerApi, WeaponKind } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 
 // the bows that fight on 3 ticks on Rapid first, then the scorching bow's 4
@@ -21,12 +21,12 @@ export function rangeOf(weapon: WeaponKind | null): number {
 }
 
 /** Returns the bow the player fights with: the first they hold of the 3rd age bow, the msb and the scorching bow. */
-export function fightingBow(a: PlayerApi): WeaponKind {
+export function fightingBow(a: AttackerApi): WeaponKind {
   return firstHeld(a, FIGHTING_BOWS);
 }
 
 /** Returns the bow the player tags with: the scorching bow if they hold it, else the bow they fight with. */
-export function taggingBow(a: PlayerApi): WeaponKind {
+export function taggingBow(a: AttackerApi): WeaponKind {
   return firstHeld(a, TAGGING_BOWS);
 }
 
@@ -36,12 +36,12 @@ export function taggingBow(a: PlayerApi): WeaponKind {
  *
  * @category Weapons and gear
  */
-export function tagsFirst(a: PlayerApi, npc: CombatNpcView): boolean {
+export function tagsFirst(a: AttackerApi, npc: CombatNpcView): boolean {
   const fighting = rangeOf(fightingBow(a));
   const distance = chebyshev(a.me.position, npc.position);
   return npc.hitsplats.length === 0 && distance > fighting && rangeOf(taggingBow(a)) > fighting;
 }
 
-function firstHeld(a: PlayerApi, bows: readonly WeaponKind[]): WeaponKind {
+function firstHeld(a: AttackerApi, bows: readonly WeaponKind[]): WeaponKind {
   return bows.find((bow) => a.me.weapon === bow || a.me.count(bow) > 0) ?? bows[0]!;
 }

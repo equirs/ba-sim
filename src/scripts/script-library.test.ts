@@ -18,8 +18,8 @@ function memoryStorage(): Storage {
 }
 
 function collector(id: string, name: string): string {
-  return `import { teammateScript } from "ba-sim";
-export default teammateScript({ id: "${id}", name: "${name}", role: "collector", waves: [5], *run(c) {
+  return `import { collectorScript } from "ba-sim";
+export default collectorScript({ id: "${id}", name: "${name}", role: "collector", waves: [5], *run(c) {
   yield* c.wait(1);
 } });`;
 }

@@ -1,4 +1,4 @@
-import type { PlayerApi, ScriptSteps } from "../../core/api";
+import type { CollectorApi, ScriptSteps } from "../../core/api";
 import { chebyshev, tile } from "../../core/tile";
 import { EAST_HOPPER, EAST_LAUNCHER } from "../../tiles";
 import {
@@ -13,7 +13,6 @@ import {
 } from "./bad-blue";
 import { launcherTarget } from "../../utils/cannon/cannon-cues";
 import { groundEggs, HOPPER_CAP, loadReds } from "../../utils/cannon/collecting";
-import { heardEgg } from "../../utils/calls/heard-calls";
 import { waitOffRunnerPaths, wouldBlockRunner } from "../../utils/movement/moving";
 import { crossesDefender, keepOffDefendersTile } from "../../utils/movement/phasing";
 
@@ -40,7 +39,7 @@ const SHOT_LEAVES_COUNT = 5;
  * cape stall. It leads healers that come onto it north of the cannon to the pocket. It shoots during the cape, and
  * reloads after it unless the wave is about to end, for the main's short cape.
  */
-export function* playBadBlueColl(c: PlayerApi): ScriptSteps {
+export function* playBadBlueColl(c: CollectorApi): ScriptSteps {
   yield* walkGuarded(c, TRAP_TILE);
   const fortyTwoPoisoned = () => c.game.healers.some(({ id, foodsEaten }) => id === FORTY_TWO && foodsEaten > 0);
   yield* waitOffRunnerPaths(c, () => c.time >= LEAVE_TRAP_AT || fortyTwoPoisoned());
@@ -59,7 +58,7 @@ export function* playBadBlueColl(c: PlayerApi): ScriptSteps {
 
 // Loads reds one at a time from the stand until the collector holds one, or until the hopper is full. One goes in even
 // when it's the last, since the cape needs a red loaded. With more than the hopper takes, they all load at once.
-function* loadRedsButOne(c: PlayerApi): ScriptSteps {
+function* loadRedsButOne(c: CollectorApi): ScriptSteps {
   if (c.me.bagEggs > 0) {
     yield* c.send(c.clicks.emptyBag());
   }
@@ -83,7 +82,7 @@ function* loadRedsButOne(c: PlayerApi): ScriptSteps {
 
 // Until the launcher opens for the cape, shoots the healer nearest the launcher while the hopper holds 2 or more reds,
 // so 1 stays for the cape. Leads healers that come onto the collector north of the cannon to the pocket
-function* shootEarly(c: PlayerApi): ScriptSteps {
+function* shootEarly(c: CollectorApi): ScriptSteps {
   let shotOn = -Infinity;
   while (c.time < OPEN_LAUNCHER_AT) {
     if (pullNeeded(c)) {
@@ -104,9 +103,9 @@ function* shootEarly(c: PlayerApi): ScriptSteps {
 
 // With red called, takes the reds near the collector while there's time, up to what the hopper takes and one for the
 // reload. Keeps off the runners' ways and the defender's tile, and waits while they block every red
-function* takeReds(c: PlayerApi): ScriptSteps {
+function* takeReds(c: CollectorApi): ScriptSteps {
   const held = () => c.me.bagEggs + c.me.count("red-egg");
-  while (heardEgg(c) === "red-egg" && c.time < REDS_UNTIL && held() < REDS_WANTED) {
+  while (c.heard === "red-egg" && c.time < REDS_UNTIL && held() < REDS_WANTED) {
     const near = groundEggs(c, "red-egg").filter((at) => chebyshev(at, c.me.position) <= RED_REACH);
     if (near.length === 0) {
       return;

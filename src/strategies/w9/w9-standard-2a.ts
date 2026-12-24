@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView } from "ba-sim";
 import { cleanUpFrom, fightCombatNpcs, fightWest, finishingBow, type WestStart } from "ba-sim/utils/attacker";
 import { shootCapesAndStrayRunner, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { combatCleared } from "ba-sim/utils/penance";
@@ -27,7 +27,7 @@ const HOLD_STAND_UNTIL = 70.8;
  * leaves, dark bowing only the last penance left. Then goes to the east launcher without luring healers, leading any
  * lured onto it down the cannon's east side, and shoots reds during the main's cape.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w9-standard-2a",
   name: "Standard 2a",
   role: "attacker",

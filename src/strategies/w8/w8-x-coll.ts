@@ -1,6 +1,5 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { collectorScript, tile, type CollectorApi, type ScriptSteps } from "ba-sim";
 import { TICK } from "ba-sim/utils/basics";
-import { hearEgg } from "ba-sim/utils/calls";
 import {
   clickLandsInStall,
   convertToRed,
@@ -59,7 +58,7 @@ const SPARE_AT = [THIRTY, THIRTY_SIX];
  * the rest to red and comes up north-east to the hopper. With no eggs, or a single blue, it skips the 36s and stays
  * west for more. Loads by 54.0, shoots spare reds, then shoots during the main's stall.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w8-x-coll",
   name: "X coll",
   role: "collector",
@@ -68,7 +67,7 @@ export default teammateScript({
   *run(c) {
     c.keepCalling();
     yield* runUpWest(c, WEST_EGG_WAIT);
-    const first = yield* hearEgg(c);
+    const first = yield* c.hearCall();
     yield* takeWestEggs(c, eggsUntil(c, LEAVE[first]));
     if (eggsHeld(c) < WORTH_LURING[first]) {
       c.note("too few eggs from the first call");
@@ -88,7 +87,7 @@ export default teammateScript({
 });
 
 // comes along the south to the cannon's west side and shows itself to the 36s spawn on the way in
-function* redsFromTheWest(c: PlayerApi): ScriptSteps {
+function* redsFromTheWest(c: CollectorApi): ScriptSteps {
   yield* c.walkTo(WEST_SIDE);
   yield* c.walkTo(BY_WEST_LURE);
   yield* c.waitUntilTime(THIRTY_SIX_SPAWN - TICK);
@@ -102,7 +101,7 @@ function* redsFromTheWest(c: PlayerApi): ScriptSteps {
  * Converts blues to green first, then shows itself to the 36s spawn on 36.0 and loops it out east while converting to
  * red.
  */
-function* lureFromTheEast(c: PlayerApi, blue: boolean): ScriptSteps {
+function* lureFromTheEast(c: CollectorApi, blue: boolean): ScriptSteps {
   if (blue) {
     yield* c.walkTo(AT_CONVERTER);
     if (c.time > BLUE_CONVERTED_BY) {
@@ -125,19 +124,19 @@ function* lureFromTheEast(c: PlayerApi, blue: boolean): ScriptSteps {
   }
 }
 
-function eggsUntil(c: PlayerApi, leave: number) {
+function eggsUntil(c: CollectorApi, leave: number) {
   return { wait: WEST_EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done: () => c.time >= leave };
 }
 
 // one round at the converter, e.g. blues to green
-function* convertOnce(c: PlayerApi): ScriptSteps {
+function* convertOnce(c: CollectorApi): ScriptSteps {
   const blue = c.me.count("blue-egg");
   yield* c.send(c.clicks.convertEggs());
   yield* c.waitUntil(() => c.me.count("blue-egg") < blue || blue === 0);
 }
 
 // fires the spare reds before the main's cape stall, as the launcher would hit the 30s or 36s
-function* shootSpareReds(c: PlayerApi): ScriptSteps {
+function* shootSpareReds(c: CollectorApi): ScriptSteps {
   const plan: RedPlan = { savedFor: FIFTY_FOUR, saved: KEPT_FOR_STALL, spareAt: SPARE_AT, cue: () => false };
   const sixMayBeHit = () => c.time < SIX_SAFE_FROM && redMayHit(c, EAST_LAUNCHER, SIX);
   while (!clickLandsInStall(c) && c.game.eggsLoaded("red") > KEPT_FOR_STALL) {

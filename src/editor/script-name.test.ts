@@ -3,9 +3,9 @@ import { idFor, withField } from "./script-name";
 
 describe("withField", () => {
   it("replaces the field's first string, quotes and escapes included", () => {
-    const source = `export default teammateScript({ id: "c", name: 'Old \\'one\\'', params: { at: { name: "x" } } });`;
+    const source = `export default collectorScript({ id: "c", name: 'Old \\'one\\'', params: { at: { name: "x" } } });`;
     expect(withField(source, "name", `New "one"`)).toBe(
-      `export default teammateScript({ id: "c", name: "New \\"one\\"", params: { at: { name: "x" } } });`,
+      `export default collectorScript({ id: "c", name: "New \\"one\\"", params: { at: { name: "x" } } });`,
     );
     expect(withField(source, "id", "d")).toContain(`{ id: "d", name:`);
   });

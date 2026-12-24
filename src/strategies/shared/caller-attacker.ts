@@ -1,7 +1,7 @@
-import { teammateScript } from "ba-sim";
+import { attackerScript } from "ba-sim";
 
 /** A stand-in attacker who stays where they start and calls with their horn, so their partner hears the calls. */
-export default teammateScript({
+export default attackerScript({
   id: "caller-attacker",
   name: "Caller",
   role: "attacker",

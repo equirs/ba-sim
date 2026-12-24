@@ -1,4 +1,4 @@
-import type { CombatNpcView, PlayerApi } from "../../core/api";
+import type { CombatNpcView, AttackerApi } from "../../core/api";
 import { livingCombatNpc } from "../penance/combat-npcs";
 import { npcKey } from "./combat-tags";
 
@@ -12,12 +12,12 @@ export const LOW_FIRST_HIT = 7;
  * @category Specs
  */
 export class SafetySpec {
-  readonly #a: PlayerApi;
+  readonly #a: AttackerApi;
   readonly #covers: (npc: CombatNpcView) => boolean;
   #chosen: string | null = null;
   #energyBefore = 0;
 
-  constructor(a: PlayerApi, covers: (npc: CombatNpcView) => boolean) {
+  constructor(a: AttackerApi, covers: (npc: CombatNpcView) => boolean) {
     this.#a = a;
     this.#covers = covers;
   }
@@ -49,7 +49,7 @@ export class SafetySpec {
  *
  * @category Specs
  */
-export function ownFirstHit(a: PlayerApi, npc: CombatNpcView): number | null {
+export function ownFirstHit(a: AttackerApi, npc: CombatNpcView): number | null {
   const drops = a.me.xpDrops
     .filter(({ target }) => target?.kind === npc.kind && target.id === npc.id)
     .map(({ tick, damage }) => ({ tick, damage }));

@@ -83,8 +83,11 @@ function exportsOf(path: string): string[] {
   return [...own, ...named.filter((name) => name !== ""), ...others.flatMap(exportsOf)];
 }
 
-// a whole script as it is, and anything else as the body of a defender script's run, with every export imported, those
-// of the example's own file included
+// the roles by the name their examples give the API, e.g. `a.walkTo`
+const EXAMPLE_ROLES = { a: "attacker", c: "collector", h: "healer", d: "defender" } as const;
+
+// a whole script as it is, and anything else as the body of a run in the role its API's name stands for, with every
+// export imported, those of the example's own file included
 function exampleScript(file: string, code: string): string {
   if (code.includes("export default")) {
     return code;
@@ -94,8 +97,10 @@ function exampleScript(file: string, code: string): string {
   const path = file.replace(/\.ts$/, "");
   const own = { name: `ba-sim/${path}`, exports: exportsOf(`./${path}`).filter((name) => !shared.has(name)) };
   const imports = [...packages, own].map(({ name, exports }) => `import { ${exports.join(", ")} } from "${name}";`);
+  const api = (["a", "c", "h"] as const).find((name) => new RegExp(`\\b${name}\\b[.,)]`).test(code)) ?? "d";
+  const role = EXAMPLE_ROLES[api];
   return `${imports.join("\n")}
-export default defenderScript({ id: "example", name: "Example", role: "defender", waves: [1], *run(d) {
+export default ${role}Script({ id: "example", name: "Example", role: "${role}", waves: [1], *run(${api}) {
 ${code}
 } });`;
 }
@@ -128,8 +133,8 @@ export default defenderScript({
 `;
 
 function collector(body: string): string {
-  return `import { teammateScript } from "ba-sim";
-export default teammateScript({ id: "c", name: "C", role: "collector", waves: [1], *run(c) { ${body} } });`;
+  return `import { collectorScript } from "ba-sim";
+export default collectorScript({ id: "c", name: "C", role: "collector", waves: [1], *run(c) { ${body} } });`;
 }
 
 describe("the ba-sim module", () => {
@@ -153,6 +158,8 @@ describe("the ba-sim module", () => {
   it.each([
     ["a member outside the API", "c.notes;", "Property 'notes' does not exist"],
     ["another role's action", "yield* c.stock();", "Property 'stock' does not exist"],
+    ["another role's click", "c.clicks.takeArrows();", "Property 'takeArrows' does not exist"],
+    ["another role's call", 'c.heard === "accurate";', "no overlap"],
     ["a browser global", "fetch('x');", "Cannot find name 'fetch'"],
   ])("flag %s", (_, body, message) => {
     expect(check(collector(body)).join("\n")).toContain(message);

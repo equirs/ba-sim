@@ -1,4 +1,4 @@
-import { teammateScript, tile } from "ba-sim";
+import { collectorScript, tile } from "ba-sim";
 import { WEST_OF_RUNNER_SPAWN, WEST_MOVEMENT_END, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 /**
@@ -6,7 +6,7 @@ import { WEST_OF_RUNNER_SPAWN, WEST_MOVEMENT_END, RUN_UP_WEST_START } from "ba-s
  * Blocks first west runner for 1 tile, blocks remaining west runners from spawn. Idle, it only calls from the spawn, so
  * the defender handles west runners itself.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w2-eggless-coll",
   name: "Eggless coll",
   role: "collector",

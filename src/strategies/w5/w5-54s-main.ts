@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi, type Role, type ScriptSteps } from "ba-sim";
+import { attackerScript, tile, type AttackerApi, type Role, type ScriptSteps } from "ba-sim";
 import { TICK, waveTick } from "ba-sim/utils/basics";
 import { heardChat, lastTypedTime } from "ba-sim/utils/calls";
 import { guaranteedInterface, endWithLobbyWalk, holdWaveEndCheck, outlastsStall } from "ba-sim/utils/wave-end";
@@ -20,7 +20,7 @@ const STOP_FOR_THE_CAPE = 44.4;
 const USUAL_END = 54.0;
 
 // the collector's or defender's call that the 36s healer is on them, so the reds can bring a 51.0
-function heardFiftyOne(m: PlayerApi): boolean {
+function heardFiftyOne(m: AttackerApi): boolean {
   const from = (role: Role) => heardChat(m, "51p", { role, channel: "friends" });
   return from("collector") || from("defender");
 }
@@ -32,7 +32,7 @@ function heardFiftyOne(m: PlayerApi): boolean {
  * range. On a "51p" call it max capes at 45.6 and holds the check with forcing items until the last death, which the
  * healer types when it comes after 51.0. Without one, it holds the check to a typed end past 54.0.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w5-54s-main",
   name: "54s main",
   role: "attacker",
@@ -66,7 +66,7 @@ export default teammateScript({
 // The guaranteed interface goes with the cape when the healers look set to outlive the 51.0 check, counting the reds
 // the collector, defender and 2nd attacker dupe during it. The defender's fake multi takes the runners. A forced cape
 // goes at 45.0, so the check its second holds a tick past the stall is still 51.0, else the cape waits for 45.6.
-function* fiftyOneCape(m: PlayerApi): ScriptSteps {
+function* fiftyOneCape(m: AttackerApi): ScriptSteps {
   const outlasts = () => outlastsStall(m, MAX_CAPE_TICKS, { reds: CAPE_REDS, runnersDieWithin: () => true });
   if (!outlasts()) {
     yield* m.waitUntilTime(FIFTY_ONE_CAPE);
@@ -75,7 +75,7 @@ function* fiftyOneCape(m: PlayerApi): ScriptSteps {
 }
 
 // waits until 45.0. When a cape will follow, it wears the cape at 44.4 and stops a walk still going then
-function* standByForTheCape(m: PlayerApi): ScriptSteps {
+function* standByForTheCape(m: AttackerApi): ScriptSteps {
   while (m.time < FORCED_FIFTY_ONE_CAPE - TICK / 2) {
     const setUp = heardFiftyOne(m) && m.time >= STOP_FOR_THE_CAPE - TICK / 2;
     const stop = setUp && m.ticksToArrive() > 0 ? [m.clicks.walk(m.me.position)] : [];

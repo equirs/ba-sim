@@ -1,4 +1,4 @@
-import type { CombatNpcView, PlayerApi, Tile, WeaponKind } from "../../core/api";
+import type { CombatNpcView, AttackerApi, Tile, WeaponKind } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { rangeOf } from "./bows";
 import { npcKey } from "./combat-tags";
@@ -9,7 +9,7 @@ import { MOST_STEPS_OUT, ringAround } from "./spawn-sight";
  *
  * @category Staying out of sight
  */
-export type OffLimits = (a: PlayerApi, at: Tile, ticksAhead: number) => boolean;
+export type OffLimits = (a: AttackerApi, at: Tile, ticksAhead: number) => boolean;
 
 // the most walks previewed for a spot, nearest first
 const MAX_PREVIEWS = 8;
@@ -28,7 +28,7 @@ const NPC_RANGE = { fighter: 1, ranger: 7 } as const;
  * Returns whether an attack with the range lands from the tile `at` on an npc standing on `position`: melee (range 1)
  * from a tile beside it, a bow in range and line of sight.
  */
-export function hitsFrom(a: PlayerApi, at: Tile, position: Tile, range: number): boolean {
+export function hitsFrom(a: AttackerApi, at: Tile, position: Tile, range: number): boolean {
   const distance = chebyshev(at, position);
   if (range === 1) {
     return Math.abs(at.x - position.x) + Math.abs(at.y - position.y) === 1;
@@ -39,7 +39,7 @@ export function hitsFrom(a: PlayerApi, at: Tile, position: Tile, range: number):
 // Whether the attack lands from the tile now and after the npc's next step, so the attack's path can't move the player.
 // One with a target steps toward it. One without could step anywhere, so a bow keeps a tile in hand and claws can't
 // count on it. A fighter re-picks its target at random, so a bow keeps the tile in hand against any npc.
-function landsAfterStep(a: PlayerApi, at: Tile, npc: CombatNpcView, range: number): boolean {
+function landsAfterStep(a: AttackerApi, at: Tile, npc: CombatNpcView, range: number): boolean {
   const { position, target, moving } = npc;
   const reach = range > 1 ? range - 1 : range;
   if (target === null) {
@@ -49,7 +49,7 @@ function landsAfterStep(a: PlayerApi, at: Tile, npc: CombatNpcView, range: numbe
 }
 
 // the tile an npc with a target steps to next: toward the target until in its range, ignoring what blocks it
-function nextStep(a: PlayerApi, { kind, position, target }: CombatNpcView): Tile {
+function nextStep(a: AttackerApi, { kind, position, target }: CombatNpcView): Tile {
   const to = target === null ? position : a.game.player(target).position;
   if (chebyshev(position, to) <= NPC_RANGE[kind]) {
     return position;
@@ -66,14 +66,14 @@ function nextStep(a: PlayerApi, { kind, position, target }: CombatNpcView): Tile
  * @category Staying out of sight
  */
 export class AttackSpots {
-  readonly #a: PlayerApi;
+  readonly #a: AttackerApi;
   readonly #offLimits: OffLimits;
   #tick = -1;
   readonly #spots = new Map<string, Tile | null>();
   readonly #kept = new Map<string, boolean>();
   #mustLeave: boolean | undefined;
 
-  constructor(a: PlayerApi, offLimits: OffLimits) {
+  constructor(a: AttackerApi, offLimits: OffLimits) {
     this.#a = a;
     this.#offLimits = offLimits;
   }

@@ -1,9 +1,21 @@
 import type { Food, HealerStock, PoisonFood } from "../items/items";
 import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
+import type { Command } from "../commands/commands";
+import type { Game } from "../game";
+import { Clicks } from "./clicks";
+import type { TeamMember } from "./game-view";
 import { PlayerApi } from "./player-api";
+import type { SeatsShared } from "./team-plans";
 
 export class HealerApi extends PlayerApi<PoisonFood, Food> implements BaSim.HealerApi {
+  override readonly clicks: HealerClicks;
+
+  constructor(game: Game, me: TeamMember, team: readonly TeamMember[], shared: SeatsShared | null = null) {
+    super(game, me, team, shared);
+    this.clicks = new HealerClicks(me.player);
+  }
+
   *stockPoison(): ScriptSteps {
     const before = this.me.inventory.filter((item) => item !== null).length;
     yield* this.operate(
@@ -28,5 +40,19 @@ export class HealerApi extends PlayerApi<PoisonFood, Food> implements BaSim.Heal
     if (slot !== -1) {
       yield* this.send({ type: "alch", spell, slot });
     }
+  }
+}
+
+export class HealerClicks extends Clicks implements BaSim.HealerClicks {
+  stockPoison(): Command {
+    return { type: "interact", target: { kind: "healer-dispenser" } };
+  }
+
+  takePoison(item: HealerStock): Command {
+    return { type: "interact", target: { kind: "healer-dispenser", take: item } };
+  }
+
+  feed(healer: number, food: PoisonFood): Command {
+    return { type: "interact", target: { kind: "healer", id: healer, food } };
   }
 }

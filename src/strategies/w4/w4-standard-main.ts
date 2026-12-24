@@ -1,4 +1,4 @@
-import { teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim";
+import { attackerScript, tile, type CombatNpcView, type AttackerApi } from "ba-sim";
 import { bowFor, clawsBefore, fightCombatNpcs, SpecLures, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
 import { heardChat } from "ba-sim/utils/calls";
 import { runUpWest } from "ba-sim/utils/movement";
@@ -18,7 +18,7 @@ const SPECCED_SPAWNS = [30.0, 36.0];
 const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_SPAWNS[0]!);
 
 // the healer's chat call for a 1-tick stall at 30.0, which keeps the first call for its food on the 30s healer
-function healerAskedForShield(m: PlayerApi): boolean {
+function healerAskedForShield(m: AttackerApi): boolean {
   return heardChat(m, "sh", { role: "healer" });
 }
 
@@ -27,7 +27,7 @@ function healerAskedForShield(m: PlayerApi): boolean {
  * 30s and 36s fighters. When the healer calls "sh", walks in beside the fighter spawn and clicks the mind shield at 30.0.
  * Otherwise lures the 30s fighter with a bow tag from afar.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w4-standard-main",
   name: "Standard main",
   role: "attacker",

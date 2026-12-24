@@ -1,6 +1,6 @@
-import { teammateScript, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { collectorScript, type CollectorApi, type ScriptSteps, type Tile } from "ba-sim";
 import { chebyshev, sameTile, waveTick } from "ba-sim/utils/basics";
-import { heardChat, heardEgg } from "ba-sim/utils/calls";
+import { heardChat } from "ba-sim/utils/calls";
 import { eggsHeld, eggsToEastCannon, loadReds, nearestEgg, pickupLandsOn, shootAtTheCannon } from "ba-sim/utils/cannon";
 import { runUpWest } from "ba-sim/utils/movement";
 import { outlivesPoison } from "ba-sim/utils/penance";
@@ -24,10 +24,10 @@ const GOAL = waveTick(60.0);
 
 // Takes the first call's eggs that the fighters and rangers drop by the attackers, out of the healers' sight. Steps
 // back to the wait tile once a healer can see the collector.
-function* gatherEggs(c: PlayerApi): ScriptSteps {
+function* gatherEggs(c: CollectorApi): ScriptSteps {
   while (c.game.tick < LAST_PICKUP_LANDING) {
     const allowed = (spot: Tile) => spot.x <= EAST_EDGE && unseen(c, spot);
-    const spot = nearestEgg(c, heardEgg(c), { radius: SEARCH_RADIUS, allowed });
+    const spot = nearestEgg(c, c.heard, { radius: SEARCH_RADIUS, allowed });
     if (spot === undefined || pickupLandsOn(c, spot) > LAST_PICKUP_LANDING) {
       const seen = !unseen(c, c.me.position) && !sameTile(c.me.destination ?? c.me.position, WEST_EGG_WAIT);
       yield* seen ? c.send(c.clicks.walk(WEST_EGG_WAIT)) : c.wait();
@@ -35,18 +35,18 @@ function* gatherEggs(c: PlayerApi): ScriptSteps {
     }
     const landsOn = pickupLandsOn(c, spot);
     const before = c.me.bagEggs + eggsHeld(c);
-    yield* c.send(c.clicks.take(spot, heardEgg(c)!));
+    yield* c.send(c.clicks.take(spot, c.heard!));
     yield* c.waitUntil(() => c.me.bagEggs + eggsHeld(c) > before || c.game.tick >= landsOn);
   }
 }
 
 // whether no healer in view can see the tile, e.g. the 12s following a runner west
-function unseen(c: PlayerApi, spot: Tile): boolean {
+function unseen(c: CollectorApi, spot: Tile): boolean {
   return c.game.healers.every(({ dying, position }) => dying || !c.game.npcCanSee(position, spot));
 }
 
 // a red hits the healer nearest the launcher, and may splash the healers within 3 tiles of it
-function redCouldKillEarly(c: PlayerApi): boolean {
+function redCouldKillEarly(c: CollectorApi): boolean {
   if (c.time >= THIRTY_SIX_CHECK) {
     return false;
   }
@@ -64,7 +64,7 @@ function redCouldKillEarly(c: PlayerApi): boolean {
 
 // With an "rp" call, reds wait for an 18s or 24s that outlives the goal on poison, e.g. one following an attacker east
 // late
-function savedForRps(c: PlayerApi): boolean {
+function savedForRps(c: CollectorApi): boolean {
   if (!heardChat(c, "rp")) {
     return false;
   }
@@ -76,7 +76,7 @@ function savedForRps(c: PlayerApi): boolean {
 }
 
 // shoots the reds at the healers but two, which kill a stray runner on a "shoot runner" call
-function* shootReds(c: PlayerApi): ScriptSteps {
+function* shootReds(c: CollectorApi): ScriptSteps {
   const plan = {
     healerShots: c.game.eggsLoaded("red") - RESERVED_REDS,
     holdFire: () => redCouldKillEarly(c) || savedForRps(c),
@@ -90,7 +90,7 @@ function* shootReds(c: PlayerApi): ScriptSteps {
  * Runs up with the attackers and takes the first call's eggs they drop, converting them unless they're red. Then loads
  * the east hopper and shoots the healers, keeping two reds for a stray runner, and shoots during a stall.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w6-60s-coll",
   name: "60s coll",
   role: "collector",

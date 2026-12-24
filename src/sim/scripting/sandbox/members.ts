@@ -1,4 +1,4 @@
-import type { Clicks, DefenderApi, GameView, HealerApi, PlayerApi, PlayerView, Role } from "../module/core/api";
+import type { AttackerApi, CollectorApi, DefenderApi, GameView, HealerApi, PlayerApi, Role } from "../module/core/api";
 
 /**
  * How a sandboxed script reaches an API member: a property read (`get`), a call that only reads (`read`), a call with
@@ -23,8 +23,8 @@ type Prefixed<T, Prefix extends string> = { [K in keyof T & string as `${Prefix}
 /** Every member of the API, by path, so the lists below can't miss or add one. */
 type MembersOf<Api extends PlayerApi> = Prefixed<Omit<Api, "game" | "me" | "clicks">, ""> &
   Prefixed<GameView, "game."> &
-  Prefixed<PlayerView, "me."> &
-  Prefixed<Clicks, "clicks.">;
+  Prefixed<Api["me"], "me."> &
+  Prefixed<Api["clicks"], "clicks.">;
 
 export const PLAYER_MEMBERS = {
   tick: "get",
@@ -103,46 +103,27 @@ export const PLAYER_MEMBERS = {
   "me.launcherOpen": "get",
   "me.destroyConfirmOpen": "get",
   "me.interfacesUp": "get",
-  "me.bagEggs": "get",
   "me.inventory": "get",
-  "me.weapon": "get",
-  "me.specEnergy": "get",
-  "me.specArmed": "get",
-  "me.attackReadyOn": "get",
   "me.hitsplats": "get",
   "me.hitpoints": "get",
   "me.poisoned": "get",
   "me.inCombat": "get",
-  "me.xpDrops": "get",
   "me.count": "read",
   "me.wears": "read",
   "me.capeStall": "get",
   "me.canStall": "read",
-  "me.styleFor": "read",
-  "me.specKillChance": "read",
   "clicks.walk": "read",
   "clicks.again": "read",
   "clicks.take": "read",
-  "clicks.stock": "read",
   "clicks.repair": "read",
-  "clicks.takeFood": "read",
-  "clicks.stockPoison": "read",
-  "clicks.takePoison": "read",
-  "clicks.feed": "read",
   "clicks.drop": "read",
   "clicks.emote": "read",
   "clicks.loadHopper": "read",
   "clicks.loadOneEgg": "read",
-  "clicks.convertEggs": "read",
   "clicks.scenery": "read",
   "clicks.cast": "read",
-  "clicks.takeArrows": "read",
-  "clicks.emptyBag": "read",
-  "clicks.attack": "read",
   "clicks.wield": "read",
-  "clicks.attackStyle": "read",
   "clicks.use": "read",
-  "clicks.toggleSpec": "read",
   "clicks.openLauncher": "read",
   "clicks.fire": "read",
   "clicks.closeLauncher": "read",
@@ -168,11 +149,35 @@ export const PLAYER_MEMBERS = {
   "clicks.chat": "read",
 } as const satisfies MembersOf<PlayerApi>;
 
+export const ATTACKER_MEMBERS = {
+  ...PLAYER_MEMBERS,
+  "me.weapon": "get",
+  "me.specEnergy": "get",
+  "me.specArmed": "get",
+  "me.attackReadyOn": "get",
+  "me.xpDrops": "get",
+  "me.styleFor": "read",
+  "me.specKillChance": "read",
+  "clicks.takeArrows": "read",
+  "clicks.attack": "read",
+  "clicks.attackStyle": "read",
+  "clicks.toggleSpec": "read",
+} as const satisfies MembersOf<AttackerApi>;
+
+export const COLLECTOR_MEMBERS = {
+  ...PLAYER_MEMBERS,
+  "me.bagEggs": "get",
+  "clicks.emptyBag": "read",
+  "clicks.convertEggs": "read",
+} as const satisfies MembersOf<CollectorApi>;
+
 export const DEFENDER_MEMBERS = {
   ...PLAYER_MEMBERS,
   badFood: "get",
   stock: "step",
   repair: "step",
+  "clicks.stock": "read",
+  "clicks.takeFood": "read",
 } as const satisfies MembersOf<DefenderApi>;
 
 export const HEALER_MEMBERS = {
@@ -181,16 +186,26 @@ export const HEALER_MEMBERS = {
   takePoison: "step",
   feed: "step",
   alchHorn: "step",
+  "clicks.stockPoison": "read",
+  "clicks.takePoison": "read",
+  "clicks.feed": "read",
 } as const satisfies MembersOf<HealerApi>;
+
+const ROLE_MEMBERS: Readonly<Record<Role, Members>> = {
+  attacker: ATTACKER_MEMBERS,
+  collector: COLLECTOR_MEMBERS,
+  defender: DEFENDER_MEMBERS,
+  healer: HEALER_MEMBERS,
+};
 
 /** The names of the API methods that return steps, in any role. */
 export const STEP_METHODS: ReadonlySet<string> = new Set(
-  Object.entries({ ...DEFENDER_MEMBERS, ...HEALER_MEMBERS }).flatMap(([path, kind]) => (kind === "step" ? [path] : [])),
+  Object.values(ROLE_MEMBERS).flatMap((members) =>
+    Object.entries(members).flatMap(([path, kind]) => (kind === "step" ? [path] : [])),
+  ),
 );
-
-const ROLE_MEMBERS: Partial<Record<Role, Members>> = { defender: DEFENDER_MEMBERS, healer: HEALER_MEMBERS };
 
 /** Returns the members a script in the role reaches. */
 export function roleMembers(role: Role): Members {
-  return ROLE_MEMBERS[role] ?? PLAYER_MEMBERS;
+  return ROLE_MEMBERS[role];
 }

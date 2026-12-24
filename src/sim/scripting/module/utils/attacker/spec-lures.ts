@@ -1,8 +1,7 @@
-import type { AttackStyle, CombatNpcView, PlayerApi, ScriptSteps } from "../../core/api";
+import type { AttackStyle, CombatNpcView, AttackerApi, ScriptSteps } from "../../core/api";
 import { FIGHTER_CAVE } from "../../tiles";
 import { guessOrder } from "../calls/call-guess";
 import { switchTo, tagWithBow } from "./fighting";
-import { heardStyle } from "../calls/heard-calls";
 import { TICK } from "../../core/time";
 import { livingSpawnedFrom } from "../penance/combat-npcs";
 
@@ -38,14 +37,14 @@ export class SpecLures {
   }
 
   /** Returns whether the lure has a step to take this tick, which breaks off a fight. */
-  due(a: PlayerApi): boolean {
+  due(a: AttackerApi): boolean {
     this.dropMissed(a);
     // half a tick of margin, since times are floats
     return this.armed !== null || (this.spawns[0] !== undefined && a.time >= this.spawns[0] - TICK - TICK / 2);
   }
 
   /** Takes the lure's step for this tick, or returns null when it has none. */
-  step(a: PlayerApi): ScriptSteps | null {
+  step(a: AttackerApi): ScriptSteps | null {
     if (!this.due(a)) {
       return null;
     }
@@ -66,7 +65,7 @@ export class SpecLures {
   }
 
   // a spawn whose wield time passed before any fight looked (e.g. one starting later), or a lure skipped after all
-  private dropMissed(a: PlayerApi): void {
+  private dropMissed(a: AttackerApi): void {
     if (this.unless()) {
       this.armed = null;
     }
@@ -75,17 +74,17 @@ export class SpecLures {
     }
   }
 
-  private arm(a: PlayerApi, spawnTime: number): ScriptSteps | null {
+  private arm(a: AttackerApi, spawnTime: number): ScriptSteps | null {
     if (this.unless() || a.previewLandings(a.clicks.walk(FIGHTER_CAVE)).length <= LURE_FROM_TICKS) {
       return null;
     }
-    const current = heardStyle(a);
+    const current = a.heard;
     const guess = current === null ? null : guessOrder(current)[0]!;
     this.armed = { spawnTime, guess };
     return a.send(...switchTo(a, "tag-bow", guess));
   }
 }
 
-function spawnedFighter(a: PlayerApi, spawnTime: number): CombatNpcView | undefined {
+function spawnedFighter(a: AttackerApi, spawnTime: number): CombatNpcView | undefined {
   return livingSpawnedFrom(a, "fighter", spawnTime);
 }

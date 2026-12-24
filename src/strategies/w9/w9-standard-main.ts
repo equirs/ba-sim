@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim";
 import { fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
 import { chebyshev, TICK, waveTick } from "ba-sim/utils/basics";
 import { holdRpLures, rpFollower } from "ba-sim/utils/calls";
@@ -57,7 +57,7 @@ const CAPE = "cooking-cape";
  * before that check, and lures it onto the cannon platform. Stalls with the cooking cape for an 87.0 end, and forces
  * the wave end on the last death.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w9-standard-main",
   name: "Standard main",
   role: "attacker",
@@ -89,7 +89,7 @@ export default teammateScript({
   },
 });
 
-function* westThenBack(m: PlayerApi): ScriptSteps {
+function* westThenBack(m: AttackerApi): ScriptSteps {
   // the 2a kills the 48s fighter while the main brings an rp back, since the dark bow's walks lose it
   yield* fightWestThenDarkBow(m, { ...FIGHT, skipDarkBow: () => rpFollower(m) !== undefined });
   for (const at of ROUTE) {
@@ -98,7 +98,7 @@ function* westThenBack(m: PlayerApi): ScriptSteps {
 }
 
 // whether it's time to step to the wait for an 8th that comes on the 60.0 check, by the healers' health bars
-function earlyEighthDue(m: PlayerApi): boolean {
+function earlyEighthDue(m: AttackerApi): boolean {
   if (m.time < STEP_TO_EARLY_WAIT - TICK / 2 || m.time >= EARLY_EIGHTH || m.game.healersToSpawn === 0) {
     return false;
   }
@@ -108,13 +108,13 @@ function earlyEighthDue(m: PlayerApi): boolean {
 }
 
 // whether it's time to bring an rp stopped north of the cannon down its east side
-function rpNorthOfCannon(m: PlayerApi): boolean {
+function rpNorthOfCannon(m: AttackerApi): boolean {
   const rp = rpFollower(m);
   return rp !== undefined && rp.position.y >= NORTH_OF_CANNON_FROM && m.time >= BRING_RP_EAST - TICK / 2;
 }
 
 // whether the 66s targets the main
-function luredOnMe(m: PlayerApi): boolean {
+function luredOnMe(m: AttackerApi): boolean {
   const eighth = m.game.healer(m.game.healersTotal);
   return eighth?.target?.kind === "player" && chebyshev(eighth.target.position, m.me.position) <= 1;
 }

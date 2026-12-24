@@ -1,4 +1,4 @@
-import type { CombatKind, CombatNpcView, PlayerApi } from "../../core/api";
+import type { CombatKind, CombatNpcView, AttackerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { spawnedFrom } from "../penance/combat-npcs";
 import type { FightPlan } from "./fighting";
@@ -28,10 +28,10 @@ export interface FirstTag {
  *
  * @example
  * ```ts
- * import { teammateScript } from "ba-sim";
+ * import { attackerScript } from "ba-sim";
  * import { fightCombatNpcs, tagSpawnFirst } from "ba-sim/utils/attacker";
  *
- * export default teammateScript({
+ * export default attackerScript({
  *   id: "six-fighter",
  *   name: "6s fighter first",
  *   role: "attacker",
@@ -45,7 +45,7 @@ export interface FirstTag {
  * @category Tagging
  */
 export function tagSpawnFirst(
-  a: PlayerApi,
+  a: AttackerApi,
   { kind, spawn, at }: FirstTag,
 ): Required<Pick<FightPlan, "tagAt" | "skip">> {
   const ofSpawn = (npc: CombatNpcView) => spawnedFrom(npc, spawn) && !spawnedFrom(npc, spawn + SPAWN_INTERVAL);

@@ -1,6 +1,5 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { collectorScript, tile, type CollectorApi, type ScriptSteps, type Tile } from "ba-sim";
 import { chebyshev, sameTile, TICK, stopWhen } from "ba-sim/utils/basics";
-import { heardEgg } from "ba-sim/utils/calls";
 import {
   convertToRed,
   eggsHeld,
@@ -69,7 +68,7 @@ const LATE_LURE_LEAD = 2.4;
  * without a spray, pocketing it north-west of the poison pool. Keeps it there for the healer player's rp, taking the
  * trap's reds, or greens to convert when no red is called. Loads the west hopper, then shoots on the team's times.
  */
-export default teammateScript({
+export default collectorScript({
   id: "w10-x-66s-coll",
   name: "X 66s coll",
   role: "collector",
@@ -94,7 +93,7 @@ export default teammateScript({
   },
 });
 
-function* shootOnPlan(c: PlayerApi): ScriptSteps {
+function* shootOnPlan(c: CollectorApi): ScriptSteps {
   if (c.game.eggsLoaded("red") > 1) {
     yield* c.waitUntilTime(SPARE_SHOT);
     yield* c.shoot(WEST_LAUNCHER, "red", "healer");
@@ -102,18 +101,18 @@ function* shootOnPlan(c: PlayerApi): ScriptSteps {
   yield* shootOnTimes(c, WEST_LAUNCHER, SHOTS);
 }
 
-function lateLureDue(c: PlayerApi): boolean {
+function lateLureDue(c: CollectorApi): boolean {
   const spawn = unluredSpawn(c);
   return spawn !== undefined && c.time >= spawn - LATE_LURE_LEAD - TICK / 2;
 }
 
-function sixWithin(c: PlayerApi, reach: number): boolean {
+function sixWithin(c: CollectorApi, reach: number): boolean {
   const six = c.game.healer(SIX);
   return six !== undefined && chebyshev(six.position, c.me.position) <= reach;
 }
 
 // casts at the 6s once in range, then red clicks mushrooms past it, so it can't spray the collector
-function* redXSix(c: PlayerApi): ScriptSteps {
+function* redXSix(c: CollectorApi): ScriptSteps {
   const inRange = () => {
     const six = c.game.healer(SIX);
     return six !== undefined && sixWithin(c, SPELL_RANGE) && c.game.npcCanSee(six.position, c.me.position);
@@ -134,7 +133,7 @@ function* redXSix(c: PlayerApi): ScriptSteps {
 // Takes eggs on tiles that keep the 6s pocketed until the healer player comes for its rp. The first call's eggs go in
 // whatever their color: blues for a blue then green call, which convert to green, then all greens to red. The second
 // call's go in when red or green.
-function* pocketSix(c: PlayerApi): ScriptSteps {
+function* pocketSix(c: CollectorApi): ScriptSteps {
   const released = () => rpReached(c) || c.time >= LATEST_POCKET - TICK / 2;
   // the 36s mustn't see the collector, so the main lures it
   const hiding = () => spawnHideDue(c, THIRTY_SIX_SPAWN, BY_THE_TRAP);
@@ -144,7 +143,7 @@ function* pocketSix(c: PlayerApi): ScriptSteps {
     yield* c.send(c.clicks.emptyBag());
   }
   // after a blue call the next is green or red, so the collector stands on a green for it
-  const green = heardEgg(c) === "blue-egg" ? nearestEgg(c, "green-egg", { allowed }) : undefined;
+  const green = c.heard === "blue-egg" ? nearestEgg(c, "green-egg", { allowed }) : undefined;
   if (green !== undefined && !released()) {
     yield* c.send(c.clicks.walk(green));
   }
@@ -157,7 +156,7 @@ function* pocketSix(c: PlayerApi): ScriptSteps {
 
 // Eggs to convert wait south of the 6s, closer to the converter, and leave west once the healer player body blocks the
 // 6s from following. Reds wait by the trap.
-function* waitForRp(c: PlayerApi, released: () => boolean): ScriptSteps {
+function* waitForRp(c: CollectorApi, released: () => boolean): ScriptSteps {
   if (released()) {
     return;
   }
@@ -174,12 +173,12 @@ function* waitForRp(c: PlayerApi, released: () => boolean): ScriptSteps {
   yield* c.send(c.clicks.walk(WEST_OF_THE_POCKET));
 }
 
-function arrived(c: PlayerApi): boolean {
+function arrived(c: CollectorApi): boolean {
   return c.ticksToArrive() === 0;
 }
 
 // whether the 6s stays put however the collector walks west to the converter
-function westBlocked(c: PlayerApi): boolean {
+function westBlocked(c: CollectorApi): boolean {
   const west = stepsTo(c.me.position, WEST_OF_THE_POCKET);
   return [...west, ...stepsTo(WEST_OF_THE_POCKET, AT_CONVERTER)].every((spot) => keepsPocketed(c, spot));
 }
@@ -195,22 +194,22 @@ function stepsTo(from: Tile, to: Tile): Tile[] {
   return steps;
 }
 
-function sixDone(c: PlayerApi): boolean {
+function sixDone(c: CollectorApi): boolean {
   const six = c.game.healer(SIX);
   return six === undefined || six.dying || six.foodsEaten >= SIX_FOODS;
 }
 
-function redsHeld(c: PlayerApi): boolean {
-  return c.me.count("red-egg") > 0 || (c.me.bagEggs > 0 && heardEgg(c) === "red-egg");
+function redsHeld(c: CollectorApi): boolean {
+  return c.me.count("red-egg") > 0 || (c.me.bagEggs > 0 && c.heard === "red-egg");
 }
 
-function wantedEgg(c: PlayerApi): boolean {
-  const egg = heardEgg(c);
+function wantedEgg(c: CollectorApi): boolean {
+  const egg = c.heard;
   return egg === "red-egg" || egg === "green-egg";
 }
 
 // whether the healer player is beside the 6s, or it needs no rp
-function rpReached(c: PlayerApi): boolean {
+function rpReached(c: CollectorApi): boolean {
   const six = c.game.healer(SIX);
   if (six === undefined || sixDone(c)) {
     return true;
@@ -219,7 +218,7 @@ function rpReached(c: PlayerApi): boolean {
 }
 
 // whether the 6s stays on its tile with the collector headed for the spot
-function keepsPocketed(c: PlayerApi, spot: Tile): boolean {
+function keepsPocketed(c: CollectorApi, spot: Tile): boolean {
   const six = c.game.healer(SIX);
   return six === undefined || sameTile(penanceStep(c, six.position, spot), six.position);
 }
@@ -227,7 +226,7 @@ function keepsPocketed(c: PlayerApi, spot: Tile): boolean {
 // The first call's blues turn green while the second call's greens wait in the bag, then all greens turn red, since a
 // red turns back to green. Without time for both rounds before the main capes, the greens go in one round with the
 // blues left green.
-function* convertForReds(c: PlayerApi): ScriptSteps {
+function* convertForReds(c: CollectorApi): ScriptSteps {
   const blues = c.me.count("blue-egg") > 0;
   yield* c.send(c.clicks.convertEggs());
   yield* c.wait();
@@ -245,7 +244,7 @@ function* convertForReds(c: PlayerApi): ScriptSteps {
 }
 
 // waits for the converter round under way to change the eggs held
-function* converted(c: PlayerApi): ScriptSteps {
+function* converted(c: CollectorApi): ScriptSteps {
   const held = (egg: "blue-egg" | "green-egg" | "red-egg") => c.me.count(egg);
   const before = [held("blue-egg"), held("green-egg"), held("red-egg")].join();
   yield* c.waitUntil(() => [held("blue-egg"), held("green-egg"), held("red-egg")].join() !== before, CONVERT_TICKS);
@@ -253,7 +252,7 @@ function* converted(c: PlayerApi): ScriptSteps {
 
 // converts the eggs held when no red came, loads the hopper and opens the launcher. Before the 36s picks, the way west goes
 // along the row out of the spawn's sight
-function* loadTheCannon(c: PlayerApi): ScriptSteps {
+function* loadTheCannon(c: CollectorApi): ScriptSteps {
   if (c.time < THIRTY_SIX_PICKED - TICK / 2 && c.me.position.y > BY_THE_TRAP.y) {
     yield* c.walkTo(tile(c.me.position.x, BY_THE_TRAP.y));
   }

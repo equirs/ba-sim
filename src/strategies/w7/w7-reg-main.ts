@@ -1,9 +1,9 @@
 import {
-  teammateScript,
+  attackerScript,
   tile,
   type HealerView,
   type ItemKind,
-  type PlayerApi,
+  type AttackerApi,
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
@@ -56,7 +56,7 @@ const LATE_SPAWN_CAPE: Cape = "cooking-cape";
  * the wave end on the last death. An rp healer that follows the main from 30.0 gets pulled to the cannon instead, and
  * the 2nd attacker fights the rest.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w7-reg-main",
   name: "Reg main",
   role: "attacker",
@@ -88,7 +88,7 @@ export default teammateScript({
 type Late = "spawn" | "end" | null;
 
 // the healer player's late call: a reserve later than the code's, e.g. "54sp", or a rough end, e.g. "81+"
-function lateCall(m: PlayerApi): Late {
+function lateCall(m: AttackerApi): Late {
   if (heardChat(m, /sp$/, { role: "healer" })) {
     return "spawn";
   }
@@ -100,7 +100,7 @@ function lateCall(m: PlayerApi): Late {
  * eggs, else the woodcutting cape, which can still end on 75.0. A cooking cape after "81+" too, or the achievement cape
  * after a late spawn, ends fewer waves by 78.0 or 81.0.
  */
-function capeFor(m: PlayerApi, late: Late): Cape {
+function capeFor(m: AttackerApi, late: Late): Cape {
   // a narnia rp means a late end, with time for the reds
   const longer = late === "spawn" || narniaCalled(m);
   return longer && m.me.canStall(LATE_SPAWN_CAPE) ? LATE_SPAWN_CAPE : ON_TIME_CAPE;
@@ -126,7 +126,7 @@ const CAPE_STALLS: Partial<Record<CapeItem, number>> = {
  * rp lives. The stall keeps the reds from running out, so the 60s takes them while the healer player goes for the
  * narnia rp.
  */
-function* holdWithSecondCape(m: PlayerApi): ScriptSteps {
+function* holdWithSecondCape(m: AttackerApi): ScriptSteps {
   let emptied = false;
   const reloaded = () => {
     const stalled = m.game.stallEndsOn !== null && m.game.stallEndsOn > m.game.tick;
@@ -152,7 +152,7 @@ function* holdWithSecondCape(m: PlayerApi): ScriptSteps {
 
 // The longest carried cape whose stall ends by the rough wave end, since a stall past the last death holds the end back.
 // None when the end is too close.
-function secondCape(m: PlayerApi): CapeItem | undefined {
+function secondCape(m: AttackerApi): CapeItem | undefined {
   const ticks = roughEnd(m) - m.game.tick;
   return (Object.entries(CAPE_STALLS) as [CapeItem, number][])
     .filter(([cape, stall]) => m.me.inventory.includes(cape) && stall <= ticks)
@@ -161,7 +161,7 @@ function secondCape(m: PlayerApi): CapeItem | undefined {
 
 // The main's guess at the wave end: the healer player runs to each narnia rp and feeds it a food a tick until it dies.
 // A guess on the early side, since a stall past the last death holds the end back.
-function roughEnd(m: PlayerApi): number {
+function roughEnd(m: AttackerApi): number {
   const healerPlayer = m.game.players("healer")[0]?.position ?? m.me.position;
   const run = (at: Tile) => Math.ceil(chebyshev(healerPlayer, at) / 2);
   const spammed = (healer: HealerView) =>
@@ -173,7 +173,7 @@ function roughEnd(m: PlayerApi): number {
  * Capes for the late call. The guaranteed interface's second comes after the cape's stall and holds the check, so the
  * emote goes a tick before 62.4 for 75.0.
  */
-function* capeForTheEnd(m: PlayerApi): ScriptSteps {
+function* capeForTheEnd(m: AttackerApi): ScriptSteps {
   const late = lateCall(m);
   const cape = capeFor(m, late);
   if (late !== null) {

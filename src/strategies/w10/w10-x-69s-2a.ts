@@ -1,4 +1,4 @@
-import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim";
 import { fightCombatNpcs, fightWest, inSpawnSight, tagSpawnFirst } from "ba-sim/utils/attacker";
 import { TICK } from "ba-sim/utils/basics";
 import { heardChat } from "ba-sim/utils/calls";
@@ -27,7 +27,7 @@ const ONE_SHOT = 55.8;
  * up any fighter or ranger left, then goes to the cannon. Fires a red at 55.8 when the collector calls "1", and shoots
  * during the main's cape stall.
  */
-export default teammateScript({
+export default attackerScript({
   id: "w10-x-69s-2a",
   name: "X 69s 2a",
   role: "attacker",
@@ -47,11 +47,11 @@ export default teammateScript({
   },
 });
 
-function rangersDone(a: PlayerApi): boolean {
+function rangersDone(a: AttackerApi): boolean {
   return a.time >= LAST_SPAWN + TICK && !a.game.combatNpcs.some(({ kind, dying }) => kind === "ranger" && !dying);
 }
 
-function* oneShot(a: PlayerApi): ScriptSteps {
+function* oneShot(a: AttackerApi): ScriptSteps {
   if (!heardChat(a, ONE_SHOT_CALL, { role: "collector" }) || a.time > ONE_SHOT) {
     return;
   }

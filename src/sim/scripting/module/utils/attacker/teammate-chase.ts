@@ -1,4 +1,4 @@
-import type { CombatNpcView, PlayerApi } from "../../core/api";
+import type { CombatNpcView, AttackerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { rangeOf } from "./bows";
 import { BOW_RANGE, weaponOf, type FightPlan } from "./fighting";
@@ -14,7 +14,7 @@ const UNRANKED = 2;
 const SPAWN_SIGHT_WAVE = 5;
 
 /** Returns the npc's rank by its target, lowest first. */
-export function teammateRank(a: PlayerApi, { target }: CombatNpcView): number {
+export function teammateRank(a: AttackerApi, { target }: CombatNpcView): number {
   const role = target === null ? null : a.game.player(target).role;
   return role === null || role === "attacker" ? UNRANKED : TEAMMATE_RANK[role];
 }
@@ -25,12 +25,12 @@ export function teammateRank(a: PlayerApi, { target }: CombatNpcView): number {
  * tiles.
  */
 export class TeammateChase {
-  readonly #a: PlayerApi;
+  readonly #a: AttackerApi;
   readonly #plan: FightPlan;
   /** The tiles a chase of an npc on a teammate keeps off, if the plan doesn't name its own. */
   readonly spots: AttackSpots | undefined;
 
-  constructor(a: PlayerApi, plan: FightPlan) {
+  constructor(a: AttackerApi, plan: FightPlan) {
     this.#a = a;
     this.#plan = plan;
     const limited = plan.chase === false && plan.offLimits === undefined && a.game.wave >= SPAWN_SIGHT_WAVE;

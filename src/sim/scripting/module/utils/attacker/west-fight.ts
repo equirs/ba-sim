@@ -1,4 +1,4 @@
-import type { CombatKind, CombatNpcView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import type { CombatKind, CombatNpcView, AttackerApi, ScriptSteps, Tile } from "../../core/api";
 import { sameTile } from "../../core/tile";
 import { RUN_UP_WEST, runUpWest, type RunUp } from "../movement/run-up";
 import { takeArrows } from "./attacking";
@@ -65,10 +65,10 @@ export interface WestFight extends WestStart {
  *
  * @example
  * ```ts
- * import { teammateScript, tile } from "ba-sim";
+ * import { attackerScript, tile } from "ba-sim";
  * import { fightWestThenDarkBow } from "ba-sim/utils/attacker";
  *
- * export default teammateScript({
+ * export default attackerScript({
  *   id: "rangers",
  *   name: "Rangers",
  *   role: "attacker",
@@ -89,7 +89,7 @@ export interface WestFight extends WestStart {
  *
  * @category Whole fights
  */
-export function* fightWestThenDarkBow(a: PlayerApi, fight: WestFight, resumed = false): ScriptSteps {
+export function* fightWestThenDarkBow(a: AttackerApi, fight: WestFight, resumed = false): ScriptSteps {
   const kindAlive = () => a.game.combatNpcs.some((npc) => npc.kind === fight.kind && !npc.dying);
   const alone = () => rpCalledBy(a, "attacker");
   const done = () =>
@@ -123,7 +123,7 @@ export interface WestFightPlan {
  * @category Whole fights
  */
 export function* fightWest(
-  a: PlayerApi,
+  a: AttackerApi,
   fight: WestStart,
   { done, resumed = false, loadout }: WestFightPlan,
 ): ScriptSteps {
@@ -157,7 +157,7 @@ export function* fightWest(
 }
 
 // bows any npc in range on the way to the dark bow tile while the bow is ready again by the last spawn
-function* bowBeforeDarkBow(a: PlayerApi, { darkBowTile, lastSpawn }: WestFight): ScriptSteps {
+function* bowBeforeDarkBow(a: AttackerApi, { darkBowTile, lastSpawn }: WestFight): ScriptSteps {
   const spawn = waveTick(lastSpawn);
   yield* a.send(a.clicks.walk(darkBowTile));
   yield* fightCombatNpcs(a, {

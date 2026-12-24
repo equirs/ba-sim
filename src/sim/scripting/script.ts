@@ -12,10 +12,12 @@ export type { ScriptSteps };
 /** Programmed play for a player, written with the API for their role. */
 export type Script<Api extends BaSim.PlayerApi = BaSim.PlayerApi> = (api: Api) => ScriptSteps;
 
+export type AttackerScript = Script<BaSim.AttackerApi>;
+export type CollectorScript = Script<BaSim.CollectorApi>;
 export type DefenderScript = Script<BaSim.DefenderApi>;
 export type HealerScript = Script<BaSim.HealerApi>;
 /** A script for any role, which runs with the API of its seat's role. */
-export type RoleScript = Script | DefenderScript | HealerScript;
+export type RoleScript = Script | AttackerScript | CollectorScript | DefenderScript | HealerScript;
 
 /**
  * Runs a script for a player between ticks, so it sees what a person would before clicking. An error stops the script,
