@@ -33,6 +33,7 @@ const OPAQUE = 255;
 // the display options by the checkbox that sets each
 const DISPLAY_TOGGLES = {
   "flat-client-gui": "flatClientGui",
+  "plugin-ground-items": "labelGroundItems",
   "defender-food": "labelDefenderFood",
   "collector-eggs": "labelCollectorEggs",
   "label-single-items": "labelSingleItems",
@@ -48,6 +49,7 @@ const DISPLAY_TOGGLES = {
   "color-healer-codes": "colorHealerCodes",
   "damaged-traps": "outlineDamagedTraps",
   "wave-timer": "showWaveTimer",
+  "call-timer": "showCallTimer",
   "message-times": "showMessageTimes",
   "low-alch-first": "lowAlchFirst",
   "swap-collector-defensive": "swapCollectorDefensive",

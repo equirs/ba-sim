@@ -9,7 +9,7 @@ import {
   ReplaceStencilOp,
 } from "three";
 import type { GroundItem } from "../../../sim/items/ground-items";
-import { isEgg, isFood, type ItemKind } from "../../../sim/items/items";
+import type { ItemKind } from "../../../sim/items/items";
 import type { Tile } from "../../../sim/tile";
 import type { TileLabels } from "../../motion/count-labels";
 import { groundStacks, PILE_MODELS, pileLayers } from "../../motion/ground-stacks";
@@ -60,12 +60,9 @@ export class GroundItemsView {
     return this.shown;
   }
 
-  /**
-   * Places the items and returns their labels: the tile labels, then each kind's count. Eggs never get a kind's count,
-   * and food doesn't once tile labels count it.
-   */
+  /** Places the items and returns their labels: the tile labels, then the stacks' own counts. */
   update(ground: readonly GroundItem[], terrain: Terrain, tiles: TileLabels): Label[] {
-    const { labels: tileLabels, foodLabeled } = tiles;
+    const { labels: tileLabels, countsKind } = tiles;
     const labels: Label[] = tileLabels.map(({ tile, runs }) => ({
       runs,
       small: true,
@@ -90,7 +87,7 @@ export class GroundItemsView {
         paintInPile(mesh, pile, layer);
         this.shown.push({ mesh, target: { kind: "ground-items", tile }, item: kind });
       }
-      if (count > 1 && !isEgg(kind) && !(foodLabeled && isFood(kind))) {
+      if (count > 1 && countsKind(kind)) {
         labels.push({
           text: String(count),
           at: terrain.tileCenter(tile, ITEM_HEIGHT + 0.15 + index * LABEL_SPACING),

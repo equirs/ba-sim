@@ -1,7 +1,7 @@
 import { EGG_COLORS } from "../../sim/cannon/cannon";
 import type { Game } from "../../sim/game";
 import type { GroundItem } from "../../sim/items/ground-items";
-import { EGG_ITEMS, isEgg, isFood, type EggItem } from "../../sim/items/items";
+import { EGG_ITEMS, isEgg, isFood, type EggItem, type ItemKind } from "../../sim/items/items";
 import type { Player } from "../../sim/player/player";
 import type { Tile } from "../../sim/tile";
 import { ITEM_COLORS, PALETTE } from "../palette";
@@ -15,13 +15,16 @@ export interface CountLabel {
 }
 
 /** The Ground Items plugin's label toggles. */
-export type CountLabelOptions = Pick<DisplayOptions, "labelDefenderFood" | "labelCollectorEggs" | "labelSingleItems">;
+export type CountLabelOptions = Pick<
+  DisplayOptions,
+  "labelGroundItems" | "labelDefenderFood" | "labelCollectorEggs" | "labelSingleItems"
+>;
 
-/** The tile labels a player sees, and whether they count food. */
+/** The tile labels a player sees, and which kinds of items get their own count. */
 export interface TileLabels {
   readonly labels: readonly CountLabel[];
-  /** Whether the labels count food, which takes the place of each food kind's own count. */
-  readonly foodLabeled: boolean;
+  /** Returns whether a stack of the kind shows its count. */
+  readonly countsKind: (kind: ItemKind) => boolean;
 }
 
 /** Returns the food or egg labels the player sees, for the role they play. */
@@ -29,11 +32,14 @@ export function tileLabels(game: Game, player: Player, options: CountLabelOption
   const role = game.roleOf(player);
   const items = game.ground.seenBy(player, game.ticks);
   const singles = options.labelSingleItems;
+  // eggs, and the defender's food, have only their tile labels
+  const countsKind = (kind: ItemKind) =>
+    options.labelGroundItems && !isEgg(kind) && !(role === "defender" && isFood(kind));
   if (role === "defender" && options.labelDefenderFood) {
-    return { labels: foodLabels(items, singles), foodLabeled: true };
+    return { labels: foodLabels(items, singles), countsKind };
   }
   const eggs = role === "collector" && options.labelCollectorEggs;
-  return { labels: eggs ? eggLabels(items, singles) : [], foodLabeled: false };
+  return { labels: eggs ? eggLabels(items, singles) : [], countsKind };
 }
 
 /** Returns each tile's egg counts in red, green, blue order, leaving out colors with none. */

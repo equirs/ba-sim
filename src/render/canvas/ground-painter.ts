@@ -1,5 +1,5 @@
 import type { GroundItem } from "../../sim/items/ground-items";
-import { isEgg, isFood, type ItemKind } from "../../sim/items/items";
+import type { ItemKind } from "../../sim/items/items";
 import type { Tile } from "../../sim/tile";
 import type { Camera } from "../camera";
 import type { CountLabel, TileLabels } from "../motion/count-labels";
@@ -18,7 +18,7 @@ export function paintGroundItems(
   tiles: TileLabels,
 ): void {
   for (const stack of groundStacks(items)) {
-    paintStack(ctx, camera, stack, !(tiles.foodLabeled && isFood(stack.kind)));
+    paintStack(ctx, camera, stack, tiles.countsKind(stack.kind));
   }
   tiles.labels.forEach((label) => paintCountLabel(ctx, camera, label));
 }
@@ -58,7 +58,7 @@ function paintStack(
   const { x: left, y: top, size } = stackSquare(camera, tile, kind);
   ctx.fillStyle = ITEM_COLORS[kind];
   ctx.fillRect(left, top, size, size);
-  if (counted && count > 1 && size >= 8 && !isEgg(kind)) {
+  if (counted && count > 1 && size >= 8) {
     ctx.fillStyle = PALETTE.label;
     ctx.font = `${Math.floor(size * 0.8)}px system-ui, sans-serif`;
     ctx.textAlign = "center";

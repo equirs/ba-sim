@@ -1,6 +1,6 @@
 import type { AttackStyle } from "../../sim/wave/calls";
-import type { Game } from "../../sim/game";
-import { callToTell, heardCall, isAttackStyle, type HornCall } from "../../sim/wave/horn-calls";
+import type { Game, Role } from "../../sim/game";
+import { callToTell, heardCall, HORNS, isAttackStyle, type HornCall } from "../../sim/wave/horn-calls";
 import { isPoisonFood, ITEM_NAMES, type PoisonFood } from "../../sim/items/items";
 import type { Player } from "../../sim/player/player";
 import { callTimerSeconds, waveSeconds } from "../../sim/wave/schedule";
@@ -14,7 +14,7 @@ const MINIMAP_WIDTH = 211;
 const XP_BAR_HEIGHT = 50;
 
 /** The options the role interface draws with. */
-export interface BaWidgetOptions extends Pick<DisplayOptions, "callAlwaysVisible" | "showWaveTimer"> {
+export interface BaWidgetOptions extends Pick<DisplayOptions, "callAlwaysVisible" | "showWaveTimer" | "showCallTimer"> {
   /** Whether the XP drops' bar shows above the interface. */
   readonly xpDrops: boolean;
 }
@@ -26,21 +26,34 @@ interface Row {
   readonly lineYs: readonly number[];
 }
 
-// the wave, heard, call and partner rows, the last of which RuneLite's plugin fills with the call countdown. The
-// defender's interface (487) holds one line each; the attacker's (485) splits the heard style over two, and shows the
-// collector's horn by the countdown. Healers and collectors use the defender's for now.
-const DEFENDER_ROWS: readonly Row[] = [
-  { icon: SPRITES.waveIcon, iconY: 1, lineYs: [-9] },
-  { icon: SPRITES.listenIcon, iconY: 24, lineYs: [11] },
-  { icon: SPRITES.callIcon, iconY: 46, lineYs: [33] },
-  { icon: SPRITES.timerIcon, iconY: 66, lineYs: [56] },
-];
-const ATTACKER_ROWS: readonly Row[] = [
-  { icon: SPRITES.waveIcon, iconY: 1, lineYs: [-9] },
-  { icon: SPRITES.listenIcon, iconY: 28, lineYs: [10, 25] },
-  { icon: SPRITES.callIcon, iconY: 56, lineYs: [45] },
-  { icon: SPRITES.collectorHornIcon, iconY: 75, lineYs: [66] },
-];
+// each role's wave, heard, call and partner rows (interfaces 485 to 488), the last of which can show
+// the call countdown. The attacker's splits the heard style over two lines.
+const ROWS: Readonly<Record<Role, readonly Row[]>> = {
+  attacker: [
+    { icon: SPRITES.waveIcon, iconY: 1, lineYs: [-9] },
+    { icon: SPRITES.listenIcon, iconY: 28, lineYs: [10, 25] },
+    { icon: SPRITES.callIcon, iconY: 56, lineYs: [45] },
+    { icon: SPRITES.collectorHornIcon, iconY: 75, lineYs: [66] },
+  ],
+  collector: [
+    { icon: SPRITES.waveIcon, iconY: 1, lineYs: [-9] },
+    { icon: SPRITES.listenIcon, iconY: 24, lineYs: [11] },
+    { icon: SPRITES.callIcon, iconY: 44, lineYs: [32] },
+    { icon: SPRITES.attackerHornIcon, iconY: 64, lineYs: [54] },
+  ],
+  defender: [
+    { icon: SPRITES.waveIcon, iconY: 1, lineYs: [-9] },
+    { icon: SPRITES.listenIcon, iconY: 24, lineYs: [11] },
+    { icon: SPRITES.callIcon, iconY: 46, lineYs: [33] },
+    { icon: SPRITES.healerHornIcon, iconY: 66, lineYs: [56] },
+  ],
+  healer: [
+    { icon: SPRITES.waveIcon, iconY: 0, lineYs: [-9] },
+    { icon: SPRITES.listenIcon, iconY: 22, lineYs: [11] },
+    { icon: SPRITES.callIcon, iconY: 46, lineYs: [34] },
+    { icon: SPRITES.defenderHornIcon, iconY: 67, lineYs: [57] },
+  ],
+};
 const ICON_RIGHT = 3;
 const ICON_WIDTH = 17;
 const TEXT_RIGHT = 24;
@@ -56,16 +69,17 @@ const POISON_CALL_NAMES: Record<PoisonFood, string> = {
 };
 
 /**
- * Draws the role interface: the wave, what the partner told the player by horn, the player's own call and the time
- * until the calls change. The wave timer and call countdown are what RuneLite's Barbarian Assault plugin adds. The own
- * call stays white until the player tells it, which is how players check they've called. The game's newer flash box
- * behind it isn't drawn, since many players hide it. With "Call always visible", the heard call shows the moment it
- * changes and the own call never whitens. With XP drops on, it is lower, where the XP bar pushes it in game.
+ * Draws the role interface: the wave, what the partner told the player by horn, the player's own call and their
+ * partner's role. As with the BA Minigame plugin, the wave timer follows the wave, and the call countdown takes the
+ * place of the partner's role beside their horn. The own call stays white until the player tells it, which is how
+ * players check they've called. The game's newer flash box behind it isn't drawn, since many players hide it. With
+ * "Call always visible", the heard call shows the moment it changes and the own call never whitens. With XP drops on,
+ * it is lower, where the XP bar pushes it in game.
  */
 export function drawBaWidget(
   { ctx, assets, view }: GuiCanvas,
   { game, player, msSinceTick }: { readonly game: Game; readonly player: Player; readonly msSinceTick: number },
-  { callAlwaysVisible, showWaveTimer, xpDrops }: BaWidgetOptions,
+  { callAlwaysVisible, showWaveTimer, showCallTimer, xpDrops }: BaWidgetOptions,
 ): void {
   const right = view.width - MINIMAP_WIDTH;
   const top = xpDrops ? XP_BAR_HEIGHT : 0;
@@ -74,12 +88,12 @@ export function drawBaWidget(
   const heard = heardCall(game, player, callAlwaysVisible);
   const toTell = role === null ? null : callToTell(game, role);
   const untold = !callAlwaysVisible && toTell !== null && game.horns.toldBy(player) !== toTell;
-  const rows = role === "attacker" ? ATTACKER_ROWS : DEFENDER_ROWS;
+  const rows = ROWS[role ?? "defender"];
   const texts = [
     [waveText(game, showWaveTimer)],
     heardLines(heard, rows[1]!.lineYs.length),
     [toTell === null ? NO_CALL : callName(toTell)],
-    [countdown(callTimerSeconds(game.ticks, msSinceTick))],
+    [showCallTimer ? countdown(callTimerSeconds(game.ticks, msSinceTick)) : partnerName(role)],
   ];
   rows.forEach((row, i) => {
     ctx.drawImage(assets.sprites.get(row.icon)!, right - ICON_RIGHT - ICON_WIDTH, top + row.iconY);
@@ -94,6 +108,15 @@ export function drawBaWidget(
 /** Returns the wave line, e.g. "Wave 7 / 75.0", or "Wave 7" without the timer. */
 export function waveText({ options, ticks }: Game, timer: boolean): string {
   return timer ? `Wave ${options.wave} / ${waveSeconds(ticks).toFixed(1)}` : `Wave ${options.wave}`;
+}
+
+/** Returns the role whose calls the player hears, as the interface writes it, e.g. "Healer" for a defender. */
+export function partnerName(role: Role | null): string {
+  if (role === null) {
+    return "";
+  }
+  const { partner } = HORNS[role];
+  return partner.charAt(0).toUpperCase() + partner.slice(1);
 }
 
 // the heard call over the row's lines: a style splits after its first slash ("Controlled/" over "Bullet/Wind"), and

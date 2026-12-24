@@ -60,6 +60,8 @@ export interface DisplayOptions {
   lowAlchFirst: boolean;
   /** Whether the role interface shows the wave time after the wave, e.g. "Wave 7 / 75.0". */
   showWaveTimer: boolean;
+  /** Whether the role interface shows the time to the next call change in place of the partner's role. */
+  showCallTimer: boolean;
   /** Whether game messages start with their wave time. */
   showMessageTimes: boolean;
   /** Whether the marked LOS and its menu option show. */
@@ -87,6 +89,8 @@ export interface DisplayOptions {
   showNpcTrueTiles: boolean;
   healerLabel: NpcLabel;
   combatLabel: NpcLabel;
+  /** Whether ground items show any counts, i.e. the Ground Items plugin is on. */
+  labelGroundItems: boolean;
   /** Whether the defender sees each tile's good and bad food counts. */
   labelDefenderFood: boolean;
   /** Whether the collector sees each tile's egg counts. */

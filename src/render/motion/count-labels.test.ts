@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InputQueue } from "../../sim/controller";
 import type { GroundItem } from "../../sim/items/ground-items";
 import { testGame } from "../../sim/test-game";
+import type { Player } from "../../sim/player/player";
 import { tile } from "../../sim/tile";
 import { bagEggRuns, eggLabels, foodLabels, hopperEggLabels, tileLabels, type CountLabel } from "./count-labels";
 import { ITEM_COLORS, PALETTE } from "../palette";
@@ -59,24 +60,37 @@ describe("food labels", () => {
 });
 
 describe("tile labels", () => {
-  const options = { labelDefenderFood: true, labelCollectorEggs: true, labelSingleItems: false };
+  const options = {
+    labelGroundItems: true,
+    labelDefenderFood: true,
+    labelCollectorEggs: true,
+    labelSingleItems: false,
+  };
 
   it("count food for the defender and eggs for the collector", () => {
     const { game } = testGame();
     const collector = game.addPlayer(tile(30, 30), "collector", new InputQueue());
     [item("tofu"), item("tofu"), item("red-egg", 31), item("red-egg", 31)].forEach((it) => game.ground.add(it));
     expect(tileLabels(game, game.defender, options)).toMatchObject({
-      foodLabeled: true,
       labels: [{ tile: tile(30, 30) }],
     });
     expect(tileLabels(game, collector, options)).toMatchObject({
-      foodLabeled: false,
       labels: [{ tile: tile(31, 30) }],
     });
-    expect(tileLabels(game, game.defender, { ...options, labelDefenderFood: false })).toEqual({
-      labels: [],
-      foodLabeled: false,
-    });
+    expect(tileLabels(game, game.defender, { ...options, labelDefenderFood: false }).labels).toEqual([]);
+  });
+
+  it("leave stack counts to items without a tile label, and to the plugin being on", () => {
+    const { game } = testGame();
+    const collector = game.addPlayer(tile(30, 30), "collector", new InputQueue());
+    const counted = (player: Player, labelGroundItems: boolean) => {
+      const { countsKind } = tileLabels(game, player, { ...options, labelDefenderFood: false, labelGroundItems });
+      return (["tofu", "logs", "red-egg"] as const).filter(countsKind);
+    };
+    expect(counted(game.defender, true)).toEqual(["logs"]);
+    expect(counted(collector, true)).toEqual(["tofu", "logs"]);
+    expect(counted(game.defender, false)).toEqual([]);
+    expect(counted(collector, false)).toEqual([]);
   });
 });
 

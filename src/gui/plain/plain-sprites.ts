@@ -96,8 +96,10 @@ function backdrops(): Map<number, Paint> {
     [SPRITES.waveIcon, blank],
     [SPRITES.listenIcon, blank],
     [SPRITES.callIcon, blank],
-    [SPRITES.timerIcon, blank],
+    [SPRITES.attackerHornIcon, blank],
+    [SPRITES.defenderHornIcon, blank],
     [SPRITES.collectorHornIcon, blank],
+    [SPRITES.healerHornIcon, blank],
   ]);
   Object.values(PANEL_BORDER_SPRITES).forEach((parts) => Object.values(parts).forEach((id) => paints.set(id, blank)));
   Object.values(FILTER_BORDER_SPRITES).forEach((id) => paints.set(id, fill(PLAIN.stone)));
