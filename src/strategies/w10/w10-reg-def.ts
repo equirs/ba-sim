@@ -1,16 +1,9 @@
-import { chebyshev, defenderScript, sameTile, TICK, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
-import {
-  followsMe,
-  fortyEightOnMain,
-  kiteAway,
-  LOOP_EAST,
-  LOOP_WEST,
-  shootDuringStall,
-  stackInLoop,
-  targetsTile,
-  WEST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
+import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
+import { shootDuringStall, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { kiteAway, stackInLoop } from "ba-sim/utils/defender";
+import { followsMe, targetsTile } from "ba-sim/utils/penance";
+import { fortyEightOnMain, LOOP_EAST, LOOP_WEST } from "ba-sim/presets";
 import { EAST_TRAP, WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 
 const SOUTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y - 1);

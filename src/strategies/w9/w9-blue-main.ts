@@ -1,34 +1,11 @@
-import {
-  sameTile,
-  teammateScript,
-  TICK,
-  tile,
-  type CombatNpcView,
-  type PlayerApi,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
-import {
-  badBlue,
-  bothLeadRps,
-  bowFor,
-  CAPE_FROM,
-  capeToEnd,
-  clawsBefore,
-  endsSoon,
-  fightCombatNpcs,
-  type FightPlan,
-  guaranteedInterface,
-  heardChat,
-  holdWaveEndCheck,
-  holdWithMoreTime,
-  lastHealerOut,
-  lastTypedTime,
-  MAIN_RENDER_TILE,
-  runUpWest,
-  spawnedFrom,
-  takeArrows,
-} from "ba-sim/strats";
+import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { bowFor, clawsBefore, fightCombatNpcs, type FightPlan, takeArrows } from "ba-sim/utils/attacker";
+import { sameTile, TICK } from "ba-sim/utils/basics";
+import { heardChat, lastTypedTime } from "ba-sim/utils/calls";
+import { runUpWest } from "ba-sim/utils/movement";
+import { lastHealerOut, spawnedFrom } from "ba-sim/utils/penance";
+import { capeToEnd, guaranteedInterface, holdWaveEndCheck, holdWithMoreTime } from "ba-sim/utils/wave-end";
+import { badBlue, bothLeadRps, CAPE_FROM, endsSoon, MAIN_RENDER_TILE } from "ba-sim/presets";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // west of the ranger spawn, headed for at once, so first call healers don't relure onto the main

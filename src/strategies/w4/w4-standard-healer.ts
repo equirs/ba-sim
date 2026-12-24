@@ -1,23 +1,8 @@
-import {
-  chebyshev,
-  healerScript,
-  TICK,
-  tile,
-  waveTick,
-  type HealerApi,
-  type PoisonFood,
-  type ScriptSteps,
-} from "ba-sim";
-import {
-  deathAfter,
-  feedAroundRunners,
-  livingHealer,
-  stockFirstCall,
-  walkOffRunnerPaths,
-  type Deadline,
-  type RunnerGuard,
-  eachTick,
-} from "ba-sim/strats";
+import { healerScript, tile, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
+import { chebyshev, TICK, waveTick, eachTick } from "ba-sim/utils/basics";
+import { feedAroundRunners, stockFirstCall, type Deadline } from "ba-sim/utils/healer";
+import { walkOffRunnerPaths, type RunnerGuard } from "ba-sim/utils/movement";
+import { deathAfter, livingHealer } from "ba-sim/utils/penance";
 import { HEALER_DISPENSER, RUNNER_SPAWN } from "ba-sim/tiles";
 
 const BY_TRAP = tile(46, 38);

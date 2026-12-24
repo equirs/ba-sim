@@ -1,5 +1,5 @@
 import { healerScript, tile } from "ba-sim";
-import { feedUpTo } from "ba-sim/strats";
+import { feedUpTo } from "ba-sim/utils/healer";
 
 /** Simple 2-2-4 code, kills healers by 36 */
 export default healerScript({

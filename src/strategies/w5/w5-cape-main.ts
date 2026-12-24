@@ -1,16 +1,10 @@
-import { teammateScript, tile, waveTick, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
-import {
-  bowFor,
-  clawsBefore,
-  fightCombatNpcs,
-  holdWaveEndCheck,
-  lastTypedTime,
-  runUpWest,
-  seenMoves,
-  spawnedFrom,
-  takeArrows,
-  type FightPlan,
-} from "ba-sim/strats";
+import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { bowFor, clawsBefore, fightCombatNpcs, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
+import { waveTick } from "ba-sim/utils/basics";
+import { lastTypedTime } from "ba-sim/utils/calls";
+import { runUpWest } from "ba-sim/utils/movement";
+import { seenMoves, spawnedFrom } from "ba-sim/utils/penance";
+import { holdWaveEndCheck } from "ba-sim/utils/wave-end";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // beside the ranger spawn, which keeps the main from reluring healers

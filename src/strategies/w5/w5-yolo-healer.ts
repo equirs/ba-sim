@@ -1,24 +1,20 @@
-import { healerScript, tile, waveTick, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
+import { healerScript, tile, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
+import { waveTick, eachTick, letLand, typedTime } from "ba-sim/utils/basics";
+import { waitForNewCall } from "ba-sim/utils/calls";
+import { redsWillKill } from "ba-sim/utils/cannon";
 import {
-  BAD_YOLO_END,
-  callBadYolo,
   destroyAllFood,
-  eachTick,
   finishHealers,
-  GOOD_YOLO_END,
   lastHealerDeath,
-  letLand,
   meetSix,
   playCode,
-  poisonTracker,
-  redsWillKill,
   restockStep,
-  typedTime,
-  waitForNewCall,
-  waitOffRunnerPaths,
   type CodePlay,
   type CodeStep,
-} from "ba-sim/strats";
+} from "ba-sim/utils/healer";
+import { waitOffRunnerPaths } from "ba-sim/utils/movement";
+import { poisonTracker } from "ba-sim/utils/penance";
+import { BAD_YOLO_END, callBadYolo, GOOD_YOLO_END } from "ba-sim/presets";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 const TOFU: PoisonFood = "poisoned-tofu";

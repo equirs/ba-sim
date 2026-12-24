@@ -1,14 +1,7 @@
 import { teammateScript, tile, type PlayerApi } from "ba-sim";
-import {
-  heardChat,
-  nearsEastCannonWall,
-  redStep,
-  secondWestSpecs,
-  holdsForRezonedRp,
-  redTargets,
-  type RedPlan,
-  type RedTargets,
-} from "ba-sim/strats";
+import { heardChat } from "ba-sim/utils/calls";
+import { redStep, type RedPlan } from "ba-sim/utils/cannon";
+import { nearsEastCannonWall, secondWestSpecs, holdsForRezonedRp, redTargets, type RedTargets } from "ba-sim/presets";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 
 // 1 south of the east launcher, the only tile to shoot it from

@@ -1,0 +1,86 @@
+/**
+ * Parts of single presets that their scripts share. The docs leave these out, since they fit few other strats.
+ *
+ * @module ba-sim/presets
+ */
+
+export { fortyEightOnMain, FortyEightLure } from "./presets/w10-reg/reg-reserves";
+export { sixtySixReservesBehind, lureLateSpawn, unluredSpawn } from "./presets/w10-x/x-66s";
+export { SIXTY_NINE_SPAM, spamTenReserves, type TenSpam } from "./presets/w10-x/x-healer-spam";
+export { secondWestSpecs, mainWestSpecs } from "./presets/w5/west-specs";
+export { BAD_YOLO_END, badYolo, GOOD_YOLO_END, YOLO_LURE_SPOT, callBadYolo } from "./presets/w5/yolo";
+export { rpThenBlock, type BlockRun } from "./presets/w6-60s/rps-before-block";
+export { spamWithRps } from "./presets/w6-60s/rps-on-block";
+export {
+  xSevenCalledCapeClick,
+  xSevenEndCall,
+  capeClickFor,
+  xSevenCapeAt,
+  xSevenCautiousCall,
+  xSevenEnd,
+} from "./presets/w7-x/x-codes";
+export {
+  X_SEVEN_THREE_X,
+  X_SEVEN_TWENTY_FOUR_STEP,
+  X_SEVEN_TWO_X,
+  xSevenFirstCall,
+  xSevenFirstCallEnd,
+  xSevenFortyTwoFirst,
+  xSevenReserves,
+  type XSevenCode,
+} from "./presets/w7-x/x-healer-codes";
+export {
+  planXSevenReserves,
+  X_SEVEN_CODE_SPAWNS,
+  X_SEVEN_LATEST_SPAWN,
+  xSevenLastSpawn,
+  type FoodTicks,
+  type XSevenReservePlan,
+} from "./presets/w7-x/x-reserve-plan";
+export { playXEightLastFoods } from "./presets/w8-x/x-healer-last-foods";
+export { restockXEight } from "./presets/w8-x/x-healer-restock";
+export { calledRp, foodsSparingOne } from "./presets/w8-x/x-healer-rps";
+export { loadLateEggs } from "./presets/w8-x/x-late-eggs";
+export { takeTrapEggs } from "./presets/w8-x/x-trap-eggs";
+export { playBadBlueColl } from "./presets/w9-blue/bad-blue-coll";
+export { playBadBlue } from "./presets/w9-blue/bad-blue-healer";
+export {
+  badBlue,
+  holdTheStand,
+  mainOn,
+  OPEN_LAUNCHER_AT,
+  shootDuringCapes,
+  toTheLauncherStand,
+  BAD_BLUE,
+  NO_BLUE,
+  CAPE_FROM,
+  endsSoon,
+} from "./presets/w9-blue/bad-blue";
+export { BLUE_ONE_X, BLUE_TWO_X, blueFoodsDue, feedBlueRps, type BlueCode } from "./presets/w9-blue/blue-codes";
+export {
+  mayLeaveCannon,
+  RP_ME_NEED_RENDER,
+  TWO_A_RENDER,
+  mainRenders,
+  heldAwayFrom,
+  onCollector,
+  bothLeadRps,
+  MAIN_RENDER_TILE,
+} from "./presets/w9-blue/cannon-render";
+export { staggerLures } from "./presets/w9-blue/lure-staggers";
+export { rpOnMe } from "./presets/w9-blue/rps";
+export { stallReds } from "./presets/w9-blue/stall-reds";
+export { nearsEastCannonWall, healerOnMe } from "./utils/cannon/cannon-cues";
+export { redsCalledFor, collectorRedShots, redsCall } from "./utils/cannon/red-calls";
+export { holdsForRezonedRp, redTargets, type RedTargets } from "./utils/cannon/rp-sidestep";
+export { cannonReady, runnerShotCalled, stackArrival } from "./utils/cannon/runner-shot";
+export { defenderLateToWestCannon, healerInLine } from "./utils/cannon/shooting";
+export { earliesToWestCannon } from "./utils/defender/earlies";
+export { follows } from "./utils/defender/east-relure";
+export { LURE } from "./utils/defender/mid-start";
+export { reserveFollows, LOOP_EAST, LOOP_WEST } from "./utils/defender/tordont";
+export { westStart, westTrail } from "./utils/defender/west-start";
+export { feedHeldByRunners, deadlinePassed } from "./utils/healer/healers";
+export { endsLate, spamEnd } from "./utils/healer/natural-ends";
+export { seenOnTheWay } from "./utils/healer/restocking";
+export { checksOff } from "./utils/penance/reserves";

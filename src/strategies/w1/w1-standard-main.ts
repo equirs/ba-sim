@@ -1,15 +1,14 @@
 import { teammateScript, type CombatNpcView } from "ba-sim";
 import {
   clawsBefore,
-  endWithLobbyWalk,
   fightCombatNpcs,
-  livingCombatNpc,
-  spawnedFrom,
   takeArrows,
   tagThenClawSpec,
   withinClickRange,
   type FightPlan,
-} from "ba-sim/strats";
+} from "ba-sim/utils/attacker";
+import { livingCombatNpc, spawnedFrom } from "ba-sim/utils/penance";
+import { endWithLobbyWalk } from "ba-sim/utils/wave-end";
 import { FIGHTER_CAVE, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // the last fighter and ranger spawn, which the attackers claw spec

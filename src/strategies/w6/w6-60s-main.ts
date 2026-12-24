@@ -1,10 +1,6 @@
 import {
-  chebyshev,
-  sameTile,
   teammateScript,
-  TICK,
   tile,
-  waveTick,
   type CombatNpcView,
   type PlayerApi,
   type ScriptSteps,
@@ -17,22 +13,21 @@ import {
   bowFromSpot,
   clawsBefore,
   darkBowLast,
-  dyingRunnersDieWithin,
   fightCombatNpcs,
+  switchTo,
+  takeArrows,
+} from "ba-sim/utils/attacker";
+import { chebyshev, sameTile, TICK, waveTick, typedTime } from "ba-sim/utils/basics";
+import { pinningTile, runUpWest } from "ba-sim/utils/movement";
+import { luredOntoRole, spawnedAt, ticksToKillHealers } from "ba-sim/utils/penance";
+import {
+  dyingRunnersDieWithin,
   guaranteedInterface,
   holdWaveEndCheck,
   lobbyWalk,
-  luredOntoRole,
-  pinningTile,
-  runnerShotCalled,
   runnersDeathTick,
-  runUpWest,
-  spawnedAt,
-  switchTo,
-  takeArrows,
-  ticksToKillHealers,
-  typedTime,
-} from "ba-sim/strats";
+} from "ba-sim/utils/wave-end";
+import { runnerShotCalled } from "ba-sim/presets";
 import { FIGHTER_CAVE, NEXT_TO_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // by the fighter spawn, out of the healers' sight

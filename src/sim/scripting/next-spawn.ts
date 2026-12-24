@@ -1,5 +1,5 @@
 import type * as BaSim from "./module/core/api";
-import { deathAfter, unseenDeaths } from "./module/strats/penance/reserves";
+import { deathAfter, unseenDeaths } from "./module/utils/penance/reserves";
 
 /**
  * Returns the next spawn check if the player is sure a healer comes out on it: with no more food, poison leaves fewer

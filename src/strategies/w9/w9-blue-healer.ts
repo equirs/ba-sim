@@ -1,57 +1,49 @@
+import { healerScript, tile, type HealerApi, type HealerView, type PoisonFood, type ScriptSteps } from "ba-sim";
+import { chebyshev, TICK, waveTick, eachTick, stopWhen, typedTime } from "ba-sim/utils/basics";
 import {
-  chebyshev,
-  healerScript,
-  TICK,
-  tile,
-  waveTick,
-  type HealerApi,
-  type HealerView,
-  type PoisonFood,
-  type ScriptSteps,
-} from "ba-sim";
-import {
-  BAD_BLUE,
-  badBlue,
-  deadlinePassed,
   destroyOtherFood,
-  eachTick,
-  endsLate,
   feedAroundRunners,
   feedNear,
   feedOnceOut,
   feedUpTo,
+  foodsOwed,
+  landAtOrAfter,
+  rpToTheDispenser,
+  spamToTheEnd,
+  stockFirstCall,
+  type Deadline,
+  type Spam,
+  type Catch,
+} from "ba-sim/utils/healer";
+import { waitOffRunnerPaths } from "ba-sim/utils/movement";
+import {
   followsMe,
   foodsEaten,
-  foodsOwed,
   healerNear,
-  heldAwayFrom,
   isNarnia,
-  landAtOrAfter,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
   livingHealer,
+  poisonTracker,
+  type PoisonTracker,
+} from "ba-sim/utils/penance";
+import {
+  BAD_BLUE,
+  badBlue,
+  deadlinePassed,
+  endsLate,
+  heldAwayFrom,
   NO_BLUE,
   onCollector,
   playBadBlue,
-  poisonTracker,
-  rpToTheDispenser,
   seenOnTheWay,
   spamEnd,
-  spamToTheEnd,
-  stockFirstCall,
-  stopWhen,
-  typedTime,
-  waitOffRunnerPaths,
-  type Catch,
-  type Deadline,
-  type PoisonTracker,
   BLUE_ONE_X,
   BLUE_TWO_X,
   blueFoodsDue,
   feedBlueRps,
   type BlueCode,
-  type Spam,
-} from "ba-sim/strats";
+} from "ba-sim/presets";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 const BY_TRAP = tile(46, 39);

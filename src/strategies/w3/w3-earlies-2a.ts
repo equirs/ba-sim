@@ -1,28 +1,15 @@
+import { teammateScript, tile, type AttackStyle, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { fightOne, swingsOffCallChange, switchTo, tagsFirst, takeArrows } from "ba-sim/utils/attacker";
+import { chebyshev, waveTick } from "ba-sim/utils/basics";
 import {
-  chebyshev,
-  teammateScript,
-  tile,
-  waveTick,
-  type AttackStyle,
-  type CombatNpcView,
-  type PlayerApi,
-  type ScriptSteps,
-} from "ba-sim";
-import {
-  fightOne,
   guessOrder,
   hearStyle,
   heardStyle,
-  ownHitsKill,
   readCallFromGuesses,
-  spawnedAt,
   styleReader,
-  swingsOffCallChange,
-  switchTo,
-  tagsFirst,
-  takeArrows,
   waitForEggToTell,
-} from "ba-sim/strats";
+} from "ba-sim/utils/calls";
+import { ownHitsKill, spawnedAt } from "ba-sim/utils/penance";
 import { RANGER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // east of the ranger spawn, where the 2a shoots rangers as they spawn

@@ -1,9 +1,14 @@
 // The tutorials scripts show, as the "ba-sim" module types them.
 
-import type { ItemKind, Role, Slot, Tile, TrapName } from "./api";
+import type { Role, Slot, Tile, TrapName } from "./game-terms";
+import type { ItemKind } from "./items";
 import type { CombatKind } from "./npc-views";
 
-/** What a slide needs of a wave to show in it, each written as its field in the Conditions panel takes it. */
+/**
+ * What a slide needs of a wave to show in it, each written as its field in the Conditions panel takes it.
+ *
+ * @category Tutorials
+ */
 export interface TutorialConditions {
   /** E.g. "e, e". */
   readonly runnerMovements?: string;
@@ -16,7 +21,11 @@ export interface TutorialConditions {
   readonly params?: Readonly<Record<string, Readonly<Record<string, number | boolean | Tile>>>>;
 }
 
-/** A tutorial's text, which the tutorial browser also lists. */
+/**
+ * A tutorial's text, which the tutorial browser also lists.
+ *
+ * @category Tutorials
+ */
 export interface TutorialSlide {
   readonly title: string;
   /**
@@ -30,7 +39,11 @@ export interface TutorialSlide {
   readonly simOnly?: boolean;
 }
 
-/** Something a tutorial points at. NPCs are named by the ids of the script's views. */
+/**
+ * Something a tutorial points at. NPCs are named by the ids of the script's views.
+ *
+ * @category Tutorials
+ */
 export type TutorialTarget =
   | { readonly kind: "tile"; readonly tile: Tile }
   /** The item in your inventory, while its tab is open. */
@@ -41,7 +54,11 @@ export type TutorialTarget =
   | { readonly kind: "egg-launcher" | "egg-hopper"; readonly tile: Tile }
   | { readonly kind: "dispenser" | "healer-dispenser" | "attacker-dispenser" | "converter" };
 
-/** An outline around a target, with an arrow from the label if there is one. */
+/**
+ * An outline around a target, with an arrow from the label if there is one.
+ *
+ * @category Tutorials
+ */
 export interface TutorialPoint {
   readonly at: TutorialTarget;
   readonly label?: string;
@@ -49,6 +66,7 @@ export interface TutorialPoint {
   readonly color?: string;
 }
 
+/** @category Tutorials */
 export interface TutorialOptions {
   /** How many ticks it shows for, from the last finished one, or from tick 1 before the wave starts. 1 by default. */
   readonly ticks?: number;

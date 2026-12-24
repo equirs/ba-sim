@@ -76,25 +76,32 @@ function exportsOf(path: string): string[] {
   const own = [...source.matchAll(/^export (?:class|const|function\*?|interface|type) (\w+)/gm)].map(
     (match) => match[1]!,
   );
+  const named = [...source.matchAll(/^export (?:type )?\{([^}]*)\}/gm)].flatMap((match) =>
+    match[1]!.split(",").map((name) => name.trim().replace(/^type /, "")),
+  );
   const others = [...source.matchAll(/^export \* from "([^"]+)"/gm)].map((match) => compiled.requires[match[1]!]!);
-  return [...own, ...others.flatMap(exportsOf)];
+  return [...own, ...named.filter((name) => name !== ""), ...others.flatMap(exportsOf)];
 }
 
-// a whole script as it is, and anything else as the body of a defender script's run, with every export imported
-function exampleScript(code: string): string {
+// a whole script as it is, and anything else as the body of a defender script's run, with every export imported, those
+// of the example's own file included
+function exampleScript(file: string, code: string): string {
   if (code.includes("export default")) {
     return code;
   }
-  const imports = Object.entries(SCRIPT_MODULES).map(
-    ([name, path]) => `import { ${exportsOf(path).join(", ")} } from "${name}";`,
-  );
+  const packages = Object.entries(SCRIPT_MODULES).map(([name, path]) => ({ name, exports: exportsOf(path) }));
+  const shared = new Set(packages.flatMap(({ exports }) => exports));
+  const path = file.replace(/\.ts$/, "");
+  const own = { name: `ba-sim/${path}`, exports: exportsOf(`./${path}`).filter((name) => !shared.has(name)) };
+  const imports = [...packages, own].map(({ name, exports }) => `import { ${exports.join(", ")} } from "${name}";`);
   return `${imports.join("\n")}
 export default defenderScript({ id: "example", name: "Example", role: "defender", waves: [1], *run(d) {
 ${code}
 } });`;
 }
 
-const DEFENDER = `import { defenderScript, tile, sameTile } from "ba-sim";
+const DEFENDER = `import { defenderScript, tile } from "ba-sim";
+import { sameTile } from "ba-sim/utils/basics";
 
 const MAINSTACK = tile(36, 30);
 
@@ -155,7 +162,9 @@ describe("the ba-sim module", () => {
   it("type-check every example in the docs", () => {
     const all = examples();
     expect(all.length).toBeGreaterThan(30);
-    const scripts = Object.fromEntries(all.map(({ file, code }, i) => [`/examples/${i}-${file}`, exampleScript(code)]));
+    const scripts = Object.fromEntries(
+      all.map(({ file, code }, i) => [`/examples/${i}-${file}`, exampleScript(file, code)]),
+    );
     expect(checkAll(scripts)).toEqual([]);
   }, 30_000);
 

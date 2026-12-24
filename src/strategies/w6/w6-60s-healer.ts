@@ -1,31 +1,15 @@
+import { healerScript, tile, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, sameTile, TICK, waveTick, eachTick } from "ba-sim/utils/basics";
+import { destroyOtherFood, feedUpTo, finishHealers, landAtOrAfter, stockFirstCall } from "ba-sim/utils/healer";
 import {
-  chebyshev,
-  healerScript,
-  sameTile,
-  TICK,
-  tile,
-  waveTick,
-  type HealerApi,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
-import {
-  destroyOtherFood,
-  eachTick,
-  feedUpTo,
   foodsEaten,
-  finishHealers,
-  landAtOrAfter,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
   poisonTracker,
-  rpThenBlock,
-  soonest,
-  spamWithRps,
-  stockFirstCall,
-  type BlockRun,
   type PoisonTracker,
-} from "ba-sim/strats";
+  soonest,
+} from "ba-sim/utils/penance";
+import { rpThenBlock, spamWithRps, type BlockRun } from "ba-sim/presets";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 // after the first stock. The 6s takes several foods here even when the defender lures it a tick late

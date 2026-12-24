@@ -1,12 +1,7 @@
-import { teammateScript, tile, waveTick, type PlayerApi, type ScriptSteps } from "ba-sim";
-import {
-  BAD_YOLO_END,
-  badYolo,
-  EAST_SIDE_CANNON,
-  fetchEggsForLeftovers,
-  GOOD_YOLO_END,
-  YOLO_LURE_SPOT,
-} from "ba-sim/strats";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { waveTick } from "ba-sim/utils/basics";
+import { EAST_SIDE_CANNON, fetchEggsForLeftovers } from "ba-sim/utils/cannon";
+import { BAD_YOLO_END, badYolo, GOOD_YOLO_END, YOLO_LURE_SPOT } from "ba-sim/presets";
 import { EAST_OF_TRAP, EAST_TRAP } from "ba-sim/tiles";
 
 // beside the healer, where the lured healers stay by the east wall

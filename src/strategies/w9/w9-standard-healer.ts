@@ -1,51 +1,42 @@
-import {
-  healerScript,
-  sameTile,
-  TICK,
-  tile,
-  waveTick,
-  type HealerApi,
-  type PoisonFood,
-  type ScriptSteps,
-} from "ba-sim";
+import { healerScript, tile, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
+import { sameTile, TICK, waveTick, eachTick, stopWhen } from "ba-sim/utils/basics";
 import {
   bringOutReserves,
-  callMoreTime,
-  checksOff,
-  deathAfter,
   destroyOnTheWayBack,
-  distanceTo,
-  eachTick,
   feedCodeFoods,
   feedFromTile,
   feedGuessingCall,
   feedNear,
   feedOnceOut,
-  foodsEaten,
   foodsOwed,
   headForSpawn,
-  isLiving,
   landAtOrAfter,
-  lastFreshSpawnClick,
-  leaveForFreshSpawn,
-  livingHealer,
   meetOnTile,
   meetSix,
-  poisonTracker,
   rpOnTheWay,
   settleUntil,
   spamToTheEnd,
-  spawnCheckAfter,
-  stallReds,
   stockFirstCall,
-  stopWhen,
   takeOnCallChange,
   toTheDispenserAround,
-  waitOffRunnerPaths,
-  type PoisonTracker,
   type ReserveGoal,
   type Spam,
-} from "ba-sim/strats";
+} from "ba-sim/utils/healer";
+import { waitOffRunnerPaths } from "ba-sim/utils/movement";
+import {
+  deathAfter,
+  distanceTo,
+  foodsEaten,
+  isLiving,
+  lastFreshSpawnClick,
+  leaveForFreshSpawn,
+  livingHealer,
+  poisonTracker,
+  spawnCheckAfter,
+  type PoisonTracker,
+} from "ba-sim/utils/penance";
+import { callMoreTime } from "ba-sim/utils/wave-end";
+import { checksOff, stallReds } from "ba-sim/presets";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 const SIX = 1;

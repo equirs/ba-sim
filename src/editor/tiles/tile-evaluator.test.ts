@@ -47,7 +47,7 @@ describe("tileAt", () => {
 
   it("follows imported constants through re-exports", () => {
     const source = `import { NORTH_WEST_OF_TRAP, EAST_LOGS } from "ba-sim/tiles";
-import { LURE } from "ba-sim/strats";
+import { LURE } from "ba-sim/presets";
 NORTH_WEST_OF_TRAP;
 EAST_LOGS;
 LURE;`;

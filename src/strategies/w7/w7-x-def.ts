@@ -1,17 +1,8 @@
 import { defenderScript, tile, type DefenderApi, type Food, type ScriptSteps } from "ba-sim";
-import {
-  killLeftoverRunners,
-  midStart,
-  PICKUP_FOOD_TILE,
-  redsCalledFor,
-  shootAtTheCannon,
-  shotsAtHealer,
-  spareBadFood,
-  stopWhen,
-  xSevenCalledCapeClick,
-  EAST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+import { stopWhen } from "ba-sim/utils/basics";
+import { shootAtTheCannon, shotsAtHealer, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { killLeftoverRunners, midStart, PICKUP_FOOD_TILE, spareBadFood } from "ba-sim/utils/defender";
+import { redsCalledFor, xSevenCalledCapeClick } from "ba-sim/presets";
 import { EAST_LAUNCHER, EAST_TRAP, NORTH_OF_TRAP } from "ba-sim/tiles";
 
 const EMOTE_TILE = tile(EAST_TRAP.x, EAST_TRAP.y + 2);

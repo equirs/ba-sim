@@ -1,26 +1,10 @@
-import {
-  chebyshev,
-  defenderScript,
-  sameTile,
-  TICK,
-  tile,
-  type DefenderApi,
-  type Direction,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
-import {
-  callLateRunner,
-  follows,
-  grabLogs,
-  killLeftoverRunners,
-  seenMoves,
-  shootDuringStall,
-  strandedRunners,
-  wentWestTwice,
-  EAST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+import { defenderScript, tile, type DefenderApi, type Direction, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
+import { callLateRunner } from "ba-sim/utils/calls";
+import { shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { grabLogs, killLeftoverRunners, strandedRunners } from "ba-sim/utils/defender";
+import { seenMoves, wentWestTwice } from "ba-sim/utils/penance";
+import { follows } from "ba-sim/presets";
 import {
   EAST_LAUNCHER,
   EAST_LOGS,

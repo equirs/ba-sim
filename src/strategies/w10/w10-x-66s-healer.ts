@@ -1,15 +1,7 @@
+import { healerScript, tile, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
+import { sameTile, TICK, waveTick } from "ba-sim/utils/basics";
+import { waitForNewCall } from "ba-sim/utils/calls";
 import {
-  healerScript,
-  sameTile,
-  TICK,
-  tile,
-  waveTick,
-  type HealerApi,
-  type PoisonFood,
-  type ScriptSteps,
-} from "ba-sim";
-import {
-  deathTick,
   destroyOtherFood,
   destroyVial,
   feedUpTo,
@@ -17,16 +9,11 @@ import {
   headForSpawn,
   killLateHealers,
   landAtOrAfter,
-  luredOntoRole,
-  outlivesPoison,
-  poisonEstimate,
   restockCalledFood,
-  SIXTY_NINE_SPAM,
-  spamTenReserves,
   stockFirstCall,
-  waitForNewCall,
-  type TenSpam,
-} from "ba-sim/strats";
+} from "ba-sim/utils/healer";
+import { deathTick, luredOntoRole, outlivesPoison, poisonEstimate } from "ba-sim/utils/penance";
+import { SIXTY_NINE_SPAM, spamTenReserves, type TenSpam } from "ba-sim/presets";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 
 const SIX = 1;

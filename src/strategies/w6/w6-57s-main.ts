@@ -1,22 +1,10 @@
 import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import {
-  bowFor,
-  clawsBefore,
-  fightCombatNpcs,
-  guaranteedInterface,
-  guessOrder,
-  heardStyle,
-  holdWaveEndCheck,
-  penanceLeftToSpawn,
-  runUpWest,
-  spawnedFrom,
-  tagWithBow,
-  takeArrows,
-  typedTime,
-  waitForEggToTell,
-  waitForHealerOut,
-  type FightPlan,
-} from "ba-sim/strats";
+import { bowFor, clawsBefore, fightCombatNpcs, tagWithBow, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
+import { typedTime } from "ba-sim/utils/basics";
+import { guessOrder, heardStyle, waitForEggToTell } from "ba-sim/utils/calls";
+import { runUpWest } from "ba-sim/utils/movement";
+import { spawnedFrom } from "ba-sim/utils/penance";
+import { guaranteedInterface, holdWaveEndCheck, penanceLeftToSpawn, waitForHealerOut } from "ba-sim/utils/wave-end";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // far west by the ranger spawn, where the main stands during the first call unless moving out to claw spec

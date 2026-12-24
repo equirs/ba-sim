@@ -1,32 +1,18 @@
-import {
-  chebyshev,
-  defenderScript,
-  sameTile,
-  TICK,
-  tile,
-  waveTick,
-  type DefenderApi,
-  type Food,
-  type RunnerView,
-  type ScriptSteps,
-} from "ba-sim";
+import { defenderScript, tile, type DefenderApi, type Food, type RunnerView, type ScriptSteps } from "ba-sim";
+import { chebyshev, sameTile, TICK, waveTick, stopWhen, typedTime } from "ba-sim/utils/basics";
+import { shootCapesAndStrayRunner, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import {
   blockWestCrash,
   dropMainstack,
   holdTheTrap,
   killLeftoverRunners,
-  lastHealerOut,
   multikillAlignedRunners,
-  follows,
-  phaseWatch,
-  shootCapesAndStrayRunner,
-  stopWhen,
   strandedRunners,
-  typedTime,
   waitForSoftStepOff,
-  EAST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/utils/defender";
+import { phaseWatch } from "ba-sim/utils/movement";
+import { lastHealerOut } from "ba-sim/utils/penance";
+import { follows } from "ba-sim/presets";
 import { DISTRACTION_FOOD, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL, WEST_LOGS } from "ba-sim/tiles";
 
 const TOWARD_DISPENSER = tile(33, 16);

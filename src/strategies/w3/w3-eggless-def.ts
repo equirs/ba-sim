@@ -1,13 +1,7 @@
-import {
-  defenderScript,
-  sameTile,
-  tile,
-  waveSeconds,
-  type DefenderApi,
-  type Direction,
-  type ScriptSteps,
-} from "ba-sim";
-import { collectorBlocksWest, followsMe } from "ba-sim/strats";
+import { defenderScript, tile, type DefenderApi, type Direction, type ScriptSteps } from "ba-sim";
+import { sameTile, waveSeconds } from "ba-sim/utils/basics";
+import { collectorBlocksWest } from "ba-sim/utils/defender";
+import { followsMe } from "ba-sim/utils/penance";
 import {
   EAST_LOGS,
   EAST_TRAP,

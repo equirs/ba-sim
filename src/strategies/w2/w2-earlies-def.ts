@@ -1,5 +1,8 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
-import { earliesToWestCannon, fireWhenReady, killLeftoverRunners, waitForChattedEgg } from "ba-sim/strats";
+import { waitForChattedEgg } from "ba-sim/utils/calls";
+import { fireWhenReady } from "ba-sim/utils/cannon";
+import { killLeftoverRunners } from "ba-sim/utils/defender";
+import { earliesToWestCannon } from "ba-sim/presets";
 import {
   EAST_TRAP,
   NORTH_WEST_OF_TRAP,

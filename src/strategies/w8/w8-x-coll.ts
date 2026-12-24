@@ -1,21 +1,21 @@
-import { teammateScript, TICK, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { TICK } from "ba-sim/utils/basics";
+import { hearEgg } from "ba-sim/utils/calls";
 import {
   clickLandsInStall,
   convertToRed,
   eggsHeld,
-  hearEgg,
-  loadLateEggs,
   loadReds,
   redMayHit,
   redStep,
-  runUpWest,
   shootDuringStall,
-  takeTrapEggs,
   takeWestEggs,
   type RedPlan,
   EAST_SIDE_CANNON,
   fetchEggsForLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/utils/cannon";
+import { runUpWest } from "ba-sim/utils/movement";
+import { loadLateEggs, takeTrapEggs } from "ba-sim/presets";
 import { AT_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
 const REDS_WANTED = 6;

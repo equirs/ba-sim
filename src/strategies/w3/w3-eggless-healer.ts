@@ -1,17 +1,11 @@
-import { chebyshev, healerScript, sameTile, tile, waveTick, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
-import {
-  collectorBlocksWest,
-  deathAfter,
-  feedAroundRunners,
-  feedHeldByRunners,
-  guessPoison,
-  livingHealer,
-  luredOntoRole,
-  stepAsideFromRunners,
-  stepOffRunnerPaths,
-  walkOffRunnerPaths,
-  type RunnerGuard,
-} from "ba-sim/strats";
+import { healerScript, tile, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, sameTile, waveTick } from "ba-sim/utils/basics";
+import { guessPoison } from "ba-sim/utils/calls";
+import { collectorBlocksWest } from "ba-sim/utils/defender";
+import { feedAroundRunners } from "ba-sim/utils/healer";
+import { stepAsideFromRunners, stepOffRunnerPaths, walkOffRunnerPaths, type RunnerGuard } from "ba-sim/utils/movement";
+import { deathAfter, livingHealer, luredOntoRole } from "ba-sim/utils/penance";
+import { feedHeldByRunners } from "ba-sim/presets";
 
 // the W2 eggless healer's spots: by the trap, then the 6s healer's path
 const BY_TRAP = tile(46, 36);

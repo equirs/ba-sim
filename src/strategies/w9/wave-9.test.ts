@@ -3,7 +3,7 @@ import { waveSeconds } from "../../sim/wave/schedule";
 import { recordWave } from "../../sim/scripting/scripted-game";
 import { defenderScript } from "../../sim/scripting/module/core/scripts";
 import { scriptOf } from "../../sim/scripting/script-info";
-import { stopWhen } from "../../sim/scripting/module/strats";
+import { stopWhen } from "../../sim/scripting/module/utils/basics/each-tick";
 import blueDefender from "./w9-blue-def";
 import { presetWave } from "../../sim/scripting/preset";
 import { play, sweep, type SweepResult } from "../../sim/scripting/sweep";

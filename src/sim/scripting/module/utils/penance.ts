@@ -1,0 +1,45 @@
+/**
+ * Finding runners, healers, fighters and rangers, and working out when they spawn and die.
+ *
+ * @module ba-sim/utils/penance
+ * @category Utilities
+ */
+
+export { livingHealer, hasDied, isLiving, distanceTo, foodsEaten } from "./penance/last-seen";
+export {
+  livingCombatNpc,
+  livingSpawnedFrom,
+  spawnedFrom,
+  spawnedAt,
+  combatCleared,
+  lastPenanceLeft,
+  ownHitsKill,
+} from "./penance/combat-npcs";
+export { healerNear } from "./healer/code-feeding";
+export {
+  lastHealerOut,
+  hideFromHealerSpawn,
+  hideForSpawn,
+  spawnHideDue,
+  lureHealerSpawn,
+  lastFreshSpawnClick,
+  leaveForFreshSpawn,
+  soonest,
+} from "./penance/spawn-timing";
+export { seenMoves, wentWestTwice, wentWestAndSouth } from "./penance/runner-moves";
+export { targetsTile } from "./defender/tordont";
+export { followsMe, luredOntoRole, isNarnia } from "./penance/healer-targets";
+export { playerSearchOn } from "./healer/healer-search";
+export {
+  poisonTracker,
+  type PoisonTracker,
+  poisonEstimate,
+  type PoisonEstimate,
+  poisonHit,
+  feedEstimate,
+  regenOn,
+  deathTick,
+  outlivesPoison,
+} from "./penance/poison";
+export { deathAfter, unseenDeaths, spawnCheckAfter, spawnTicks } from "./penance/reserves";
+export { ticksToKillHealers } from "./penance/healer-deaths";

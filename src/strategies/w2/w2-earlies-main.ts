@@ -1,18 +1,9 @@
 import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
-import {
-  combatCleared,
-  endWithLobbyWalk,
-  fightCombatNpcs,
-  fightOne,
-  forceCalled,
-  guessedCall,
-  hearStyle,
-  livingCombatNpc,
-  meleeThenBlowpipe,
-  switchTo,
-  tag,
-  type FightPlan,
-} from "ba-sim/strats";
+import { fightCombatNpcs, fightOne, meleeThenBlowpipe, switchTo, tag, type FightPlan } from "ba-sim/utils/attacker";
+import { guessedCall, hearStyle } from "ba-sim/utils/calls";
+import { forceCalled } from "ba-sim/utils/healer";
+import { combatCleared, livingCombatNpc } from "ba-sim/utils/penance";
+import { endWithLobbyWalk } from "ba-sim/utils/wave-end";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_FIGHTER_SPAWN = tile(26, 45);

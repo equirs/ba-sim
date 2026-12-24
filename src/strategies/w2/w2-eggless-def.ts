@@ -1,5 +1,6 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
-import { collectorBlocksWest, RECOVERY_FOOD, recoverWestRunner, seenMoves } from "ba-sim/strats";
+import { collectorBlocksWest, RECOVERY_FOOD, recoverWestRunner } from "ba-sim/utils/defender";
+import { seenMoves } from "ba-sim/utils/penance";
 import {
   DELAY_POST_MAINSTACK,
   EAST_LOGS,

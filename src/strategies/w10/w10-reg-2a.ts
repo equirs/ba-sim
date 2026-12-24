@@ -1,15 +1,8 @@
 import { teammateScript, tile, type PlayerApi } from "ba-sim";
-import {
-  combatCleared,
-  fightCombatNpcs,
-  fightWest,
-  inSpawnSight,
-  shootDuringStall,
-  tagSpawnFirst,
-  TEN_RUN_UP,
-  WEST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+import { fightCombatNpcs, fightWest, inSpawnSight, tagSpawnFirst } from "ba-sim/utils/attacker";
+import { shootDuringStall, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { TEN_RUN_UP } from "ba-sim/utils/movement";
+import { combatCleared } from "ba-sim/utils/penance";
 import { WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 
 // out of the healers' sight, beside the ranger spawn

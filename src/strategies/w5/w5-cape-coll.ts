@@ -1,6 +1,6 @@
 import { teammateScript, tile, type PlayerApi } from "ba-sim";
+import { livingHealer } from "ba-sim/utils/penance";
 import { EAST_OF_TRAP } from "ba-sim/tiles";
-import { livingHealer } from "ba-sim/strats";
 
 // after the 18s spawns, which brings a 12s on the collector somewhere the healer can rp it after a swap, or before the
 // 24s spawns otherwise

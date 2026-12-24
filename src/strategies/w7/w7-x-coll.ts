@@ -2,18 +2,16 @@ import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
   type CannonPlan,
   clickInKnownStall,
-  collectorRedShots,
   eggsToEastCannon,
   keepsLastEgg,
   loadReds,
-  redsCall,
   shootAtTheCannon,
   shotsAtHealer,
   takeWestEggs,
-  xSevenCalledCapeClick,
   EAST_SIDE_CANNON,
   fetchEggsForLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/utils/cannon";
+import { collectorRedShots, redsCall, xSevenCalledCapeClick } from "ba-sim/presets";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
 // the 6s spawn sees the collector here, and follows it south down x=45

@@ -1,13 +1,7 @@
 import { teammateScript, tile, type CombatNpcView } from "ba-sim";
-import {
-  bowFor,
-  clawsBefore,
-  fightCombatNpcs,
-  runUpWest,
-  spawnedFrom,
-  takeArrows,
-  type FightPlan,
-} from "ba-sim/strats";
+import { bowFor, clawsBefore, fightCombatNpcs, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
+import { runUpWest } from "ba-sim/utils/movement";
+import { spawnedFrom } from "ba-sim/utils/penance";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // a tile south of the main's, so players can tell the attackers apart

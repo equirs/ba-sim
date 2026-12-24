@@ -1,17 +1,9 @@
-import { chebyshev, teammateScript, TICK, tile, waveTick, type PlayerApi, type ScriptSteps } from "ba-sim";
-import {
-  fightWestThenDarkBow,
-  holdRpLures,
-  rpFollower,
-  capeWithGuaranteedInterface,
-  deathAfter,
-  spawnTicks,
-  unseenDeaths,
-  holdWithMoreTime,
-  lastHealerOut,
-  spawnedFrom,
-  type WestFight,
-} from "ba-sim/strats";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
+import { chebyshev, TICK, waveTick } from "ba-sim/utils/basics";
+import { holdRpLures, rpFollower } from "ba-sim/utils/calls";
+import { deathAfter, spawnTicks, unseenDeaths, lastHealerOut, spawnedFrom } from "ba-sim/utils/penance";
+import { capeWithGuaranteedInterface, holdWithMoreTime } from "ba-sim/utils/wave-end";
 
 // the fighters the main claw specs spawn then
 const SPECCED_SPAWNS = [30.0, 36.0];

@@ -1,5 +1,9 @@
-import { chebyshev, defenderScript, TICK, tile, type DefenderApi, type Direction, type ScriptSteps } from "ba-sim";
-import { earliesToWestCannon, fireWhenReady, killLeftoverRunners, waitForChattedEgg } from "ba-sim/strats";
+import { defenderScript, tile, type DefenderApi, type Direction, type ScriptSteps } from "ba-sim";
+import { chebyshev, TICK } from "ba-sim/utils/basics";
+import { waitForChattedEgg } from "ba-sim/utils/calls";
+import { fireWhenReady } from "ba-sim/utils/cannon";
+import { killLeftoverRunners } from "ba-sim/utils/defender";
+import { earliesToWestCannon } from "ba-sim/presets";
 import {
   EAST_LOGS,
   EAST_TRAP,

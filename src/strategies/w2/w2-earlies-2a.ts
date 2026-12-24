@@ -1,5 +1,7 @@
 import { teammateScript, tile, type CombatNpcView } from "ba-sim";
-import { clawsBefore, fightCombatNpcs, guessedCall, hearStyle, SafetySpec, spawnedAt, takeArrows } from "ba-sim/strats";
+import { clawsBefore, fightCombatNpcs, SafetySpec, takeArrows } from "ba-sim/utils/attacker";
+import { guessedCall, hearStyle } from "ba-sim/utils/calls";
+import { spawnedAt } from "ba-sim/utils/penance";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_RANGER_SPAWN = tile(26, 45);

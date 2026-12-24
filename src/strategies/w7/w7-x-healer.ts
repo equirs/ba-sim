@@ -1,35 +1,28 @@
 import {
   healerScript,
-  sameTile,
-  TICK,
   tile,
-  waveTick,
   type HealerApi,
   type HealerView,
   type PoisonFood,
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
+import { sameTile, TICK, waveTick, eachTick, stopWhen, typedTime } from "ba-sim/utils/basics";
+import { guessPoison, heardChat } from "ba-sim/utils/calls";
 import {
   destroyOtherFood,
   destroyVial,
-  eachTick,
   feedAroundRunners,
-  guessPoison,
-  heardChat,
-  hideForSpawn,
   inNarnia,
   killLateHealers,
   lastDeathWithFoods,
-  livingHealer,
-  luredOntoRole,
   playCode,
-  poisonTracker,
-  spawnHideDue,
-  stopWhen,
   takeThenStock,
-  typedTime,
-  waitOffRunnerPaths,
+  type CodePlay,
+} from "ba-sim/utils/healer";
+import { waitOffRunnerPaths } from "ba-sim/utils/movement";
+import { hideForSpawn, livingHealer, luredOntoRole, poisonTracker, spawnHideDue } from "ba-sim/utils/penance";
+import {
   xSevenEndCall,
   X_SEVEN_THREE_X,
   X_SEVEN_TWENTY_FOUR_STEP,
@@ -44,9 +37,8 @@ import {
   xSevenLastSpawn,
   type FoodTicks,
   type XSevenReservePlan,
-  type CodePlay,
   type XSevenCode,
-} from "ba-sim/strats";
+} from "ba-sim/presets";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 // The tile north, for the 18s, and taken as the 54s spawns, so the player can spam it there without right clicks, then

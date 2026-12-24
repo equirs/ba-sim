@@ -1,33 +1,19 @@
-import {
-  chebyshev,
-  teammateScript,
-  TICK,
-  tile,
-  type CombatNpcView,
-  type PlayerApi,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
+import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   bowFor,
   clawsBefore,
   fightCombatNpcs,
   fightOne,
-  guessOrder,
-  heardStyle,
-  livingCombatNpc,
-  livingSpawnedFrom,
-  runUpWest,
-  shootDuringStall,
-  spawnedFrom,
   switchTo,
   tagWithBow,
   takeArrows,
-  waitForEggToTell,
   type FightPlan,
-  EAST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/utils/attacker";
+import { chebyshev, TICK } from "ba-sim/utils/basics";
+import { guessOrder, heardStyle, waitForEggToTell } from "ba-sim/utils/calls";
+import { shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { runUpWest } from "ba-sim/utils/movement";
+import { livingCombatNpc, livingSpawnedFrom, spawnedFrom } from "ba-sim/utils/penance";
 import { EAST_LAUNCHER, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // far west beside the ranger spawn, as far west as the attackers reasonably get during the first call

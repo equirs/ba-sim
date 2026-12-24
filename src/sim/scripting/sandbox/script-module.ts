@@ -6,7 +6,16 @@ import { compileScript } from "./compile";
 export const SCRIPT_MODULES: Readonly<Record<string, string>> = {
   "ba-sim": "./index",
   "ba-sim/tiles": "./tiles",
-  "ba-sim/strats": "./strats",
+  "ba-sim/utils/basics": "./utils/basics",
+  "ba-sim/utils/movement": "./utils/movement",
+  "ba-sim/utils/penance": "./utils/penance",
+  "ba-sim/utils/calls": "./utils/calls",
+  "ba-sim/utils/healer": "./utils/healer",
+  "ba-sim/utils/defender": "./utils/defender",
+  "ba-sim/utils/attacker": "./utils/attacker",
+  "ba-sim/utils/cannon": "./utils/cannon",
+  "ba-sim/utils/wave-end": "./utils/wave-end",
+  "ba-sim/presets": "./presets",
 };
 
 const NAMES = Object.keys(SCRIPT_MODULES).map((name) => `"${name}"`);
@@ -43,7 +52,7 @@ export function compiledModule(): readonly CompiledFile[] {
   return compiled;
 }
 
-/** Returns the path of the file another file imports by the name, e.g. "./tiles" for "../tiles" in "./strats/x". */
+/** Returns the path of the file another file imports by the name, e.g. "./tiles" for "../tiles" in "./utils/x". */
 export function joinPath(from: string, name: string): string {
   const parts = from.split("/").slice(0, -1);
   for (const part of name.split("/")) {

@@ -1,29 +1,17 @@
-import {
-  chebyshev,
-  sameTile,
-  teammateScript,
-  TICK,
-  tile,
-  type CombatNpcView,
-  type PlayerApi,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
+import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   attackOnce,
   bowFor,
   bowFromSpot,
   clawsBefore,
-  clickLandsInStall,
-  combatCleared,
   darkBowLast,
   fightCombatNpcs,
-  livingSpawnedFrom,
-  runUpWest,
-  shootAtTheCannon,
-  spawnedAt,
   takeArrows,
-} from "ba-sim/strats";
+} from "ba-sim/utils/attacker";
+import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
+import { clickLandsInStall, shootAtTheCannon } from "ba-sim/utils/cannon";
+import { runUpWest } from "ba-sim/utils/movement";
+import { combatCleared, livingSpawnedFrom, spawnedAt } from "ba-sim/utils/penance";
 import { EAST_LAUNCHER, NEXT_TO_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // by the ranger spawn, where the rangers come to the attackers out of the healers' sight

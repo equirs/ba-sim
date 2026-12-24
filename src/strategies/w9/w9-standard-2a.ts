@@ -1,17 +1,8 @@
 import { teammateScript, tile, type CombatNpcView } from "ba-sim";
-import {
-  cleanUpFrom,
-  combatCleared,
-  fightCombatNpcs,
-  fightWest,
-  finishingBow,
-  holdTheStand,
-  shootCapesAndStrayRunner,
-  toTheLauncherStand,
-  type WestStart,
-  EAST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+import { cleanUpFrom, fightCombatNpcs, fightWest, finishingBow, type WestStart } from "ba-sim/utils/attacker";
+import { shootCapesAndStrayRunner, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { combatCleared } from "ba-sim/utils/penance";
+import { holdTheStand, toTheLauncherStand } from "ba-sim/presets";
 
 const FIGHT: WestStart = {
   kind: "ranger",

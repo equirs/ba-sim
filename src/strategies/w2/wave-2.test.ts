@@ -3,7 +3,7 @@ import { HEALER_SCENARIOS } from "../../sim/penance/healers/healer-control";
 import type { EggItem } from "../../sim/items/items";
 import { waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../sim/scripting/preset";
-import { FORCE_NOTE } from "../../sim/scripting/module/strats/healer/runner-heals";
+import { FORCE_NOTE } from "../../sim/scripting/module/utils/healer/runner-heals";
 import { ScriptedGame, teamPlays } from "../../sim/scripting/scripted-game";
 import { play, sweep } from "../../sim/scripting/sweep";
 import { preset } from "../catalog";

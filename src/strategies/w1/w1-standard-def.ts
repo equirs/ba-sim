@@ -1,5 +1,7 @@
-import { chebyshev, defenderScript, type DefenderApi, type ScriptSteps } from "ba-sim";
-import { BAD_FOOD_COLOR, GOOD_FOOD_COLOR, seenMoves } from "ba-sim/strats";
+import { defenderScript, type DefenderApi, type ScriptSteps } from "ba-sim";
+import { chebyshev } from "ba-sim/utils/basics";
+import { BAD_FOOD_COLOR, GOOD_FOOD_COLOR } from "ba-sim/utils/defender";
+import { seenMoves } from "ba-sim/utils/penance";
 import { EAST_OF_TRAP, EAST_TRAP, HENKE_TRAIL, SHIR_MAINSTACK, TRAIL, WEST_OF_RUNNER_SPAWN } from "ba-sim/tiles";
 
 const TRAP_FOOD = 2;

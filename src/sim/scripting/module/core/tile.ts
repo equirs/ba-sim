@@ -5,6 +5,8 @@ import type { Tile } from "./api";
  * ```ts
  * const MAINSTACK = tile(36, 42);
  * ```
+ *
+ * @category Tiles and game terms
  */
 export function tile(x: number, y: number): Tile {
   return { x, y };
@@ -17,6 +19,8 @@ export function tile(x: number, y: number): Tile {
  *   yield* d.drop(1);
  * }
  * ```
+ *
+ * @category Comparing tiles
  */
 export function sameTile(a: Tile, b: Tile): boolean {
   return a.x === b.x && a.y === b.y;
@@ -29,6 +33,8 @@ export function sameTile(a: Tile, b: Tile): boolean {
  * ```ts
  * const nearby = d.game.runners.filter((runner) => chebyshev(runner.position, d.me.position) <= 5);
  * ```
+ *
+ * @category Comparing tiles
  */
 export function chebyshev(a: Tile, b: Tile): number {
   return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
@@ -42,6 +48,8 @@ export function chebyshev(a: Tile, b: Tile): number {
  * ```ts
  * const beside = d.game.healers.filter((healer) => manhattan(healer.position, d.me.position) === 1);
  * ```
+ *
+ * @category Comparing tiles
  */
 export function manhattan(a: Tile, b: Tile): number {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);

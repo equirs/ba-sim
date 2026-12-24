@@ -1,5 +1,5 @@
 import { healerScript, tile } from "ba-sim";
-import { feedUpTo } from "ba-sim/strats";
+import { feedUpTo } from "ba-sim/utils/healer";
 
 /** Puts 1 food on each of the 2 healers. */
 export default healerScript({

@@ -1,5 +1,6 @@
-import { defenderScript, sameTile, tile, type DefenderApi, type Food, type ScriptSteps } from "ba-sim";
-import { killLeftoverRunners, midStart, PICKUP_FOOD_TILE, strandedRunners } from "ba-sim/strats";
+import { defenderScript, tile, type DefenderApi, type Food, type ScriptSteps } from "ba-sim";
+import { sameTile } from "ba-sim/utils/basics";
+import { killLeftoverRunners, midStart, PICKUP_FOOD_TILE, strandedRunners } from "ba-sim/utils/defender";
 import {
   EAST_OF_TRAP,
   EAST_TRAP,

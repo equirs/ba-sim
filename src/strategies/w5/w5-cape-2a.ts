@@ -1,25 +1,16 @@
-import {
-  chebyshev,
-  sameTile,
-  teammateScript,
-  TICK,
-  tile,
-  type CombatNpcView,
-  type PlayerApi,
-  type ScriptSteps,
-} from "ba-sim";
+import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
   bowFor,
   clawsBefore,
   fightCombatNpcs,
   fightOne,
-  livingSpawnedFrom,
-  runUpWest,
-  spawnedFrom,
   tagWithBow,
   takeArrows,
   type FightPlan,
-} from "ba-sim/strats";
+} from "ba-sim/utils/attacker";
+import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
+import { runUpWest } from "ba-sim/utils/movement";
+import { livingSpawnedFrom, spawnedFrom } from "ba-sim/utils/penance";
 import { FIGHTER_SPAWN, RUN_UP_WEST_START, WEST_MOVEMENT_END } from "ba-sim/tiles";
 
 // beside the ranger spawn, a tile south of the main's

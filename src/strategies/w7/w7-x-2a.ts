@@ -1,37 +1,31 @@
-import {
-  TICK,
-  chebyshev,
-  teammateScript,
-  tile,
-  type CombatNpcView,
-  type PlayerApi,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
+import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
 import {
   attackOnce,
   BOW_RANGE,
   bowFor,
-  type CannonPlan,
-  clickInKnownStall,
-  combatCleared,
   fightCombatNpcs,
   fightWestThenDarkBow,
-  hideForSpawn,
+  type WestFight,
+} from "ba-sim/utils/attacker";
+import { TICK, chebyshev, stopWhen } from "ba-sim/utils/basics";
+import {
+  type CannonPlan,
+  clickInKnownStall,
   keepsLastEgg,
-  livingSpawnedFrom,
-  ownHitsKill,
-  redsCalledFor,
   shootAtTheCannon,
   shotsAtHealer,
-  spawnedFrom,
-  spawnHideDue,
-  stopWhen,
-  type WestFight,
-  xSevenCalledCapeClick,
   EAST_SIDE_CANNON,
   shootLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/utils/cannon";
+import {
+  combatCleared,
+  hideForSpawn,
+  livingSpawnedFrom,
+  ownHitsKill,
+  spawnedFrom,
+  spawnHideDue,
+} from "ba-sim/utils/penance";
+import { redsCalledFor, xSevenCalledCapeClick } from "ba-sim/presets";
 import { EAST_LAUNCHER, NORTH_OF_TRAP } from "ba-sim/tiles";
 
 const FIGHT: WestFight = {

@@ -1,17 +1,10 @@
-import { chebyshev, sameTile, teammateScript, waveTick, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import {
-  eggsHeld,
-  eggsToEastCannon,
-  healerInLine,
-  heardChat,
-  heardEgg,
-  loadReds,
-  nearestEgg,
-  outlivesPoison,
-  pickupLandsOn,
-  runUpWest,
-  shootAtTheCannon,
-} from "ba-sim/strats";
+import { teammateScript, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, sameTile, waveTick } from "ba-sim/utils/basics";
+import { heardChat, heardEgg } from "ba-sim/utils/calls";
+import { eggsHeld, eggsToEastCannon, loadReds, nearestEgg, pickupLandsOn, shootAtTheCannon } from "ba-sim/utils/cannon";
+import { runUpWest } from "ba-sim/utils/movement";
+import { outlivesPoison } from "ba-sim/utils/penance";
+import { healerInLine } from "ba-sim/presets";
 import { EAST_HOPPER, EAST_LAUNCHER, NEXT_TO_TRAP, WEST_EGG_WAIT } from "ba-sim/tiles";
 
 const SEARCH_RADIUS = 6;

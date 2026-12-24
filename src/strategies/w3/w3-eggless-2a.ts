@@ -1,5 +1,6 @@
 import { teammateScript, tile, type CombatNpcView } from "ba-sim";
-import { clawsBefore, fightCombatNpcs, runUpWest, takeArrows } from "ba-sim/strats";
+import { clawsBefore, fightCombatNpcs, takeArrows } from "ba-sim/utils/attacker";
+import { runUpWest } from "ba-sim/utils/movement";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // beside the ranger spawn (18, 45), where a claw spec reaches it

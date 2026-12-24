@@ -1,0 +1,352 @@
+import type { HealerApi, HealerView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import { chebyshev, sameTile } from "../../core/tile";
+import { destroyOtherFood, feedAroundRunners, feedUpTo } from "./healers";
+import { SPAM_GUARD, UnheldTargets } from "../movement/unheld-targets";
+import { SpamHeading } from "./spam-heading";
+import { deathTick, regenOn, type PoisonTracker } from "../penance/poison";
+import { catchFor, landing, type Catch } from "./lure-catching";
+import { letLand } from "../movement/landing";
+import { EAST_TRAP, HEALER_DISPENSER } from "../../tiles";
+import { TICK } from "../../core/time";
+import { followsMe, isNarnia } from "../penance/healer-targets";
+
+const POISON_INTERVAL = 5;
+const MOST_FOODS = 12;
+// a healer this close to the spam tile is met there
+const NEAR_SPAM = 8;
+// how far from the healer player the spam feeds before the rest
+const SPAM_REACH = 6;
+
+/**
+ * Returns the first tick at or after `tick` on the goal's poison clock, which ticks every 3.0s (e.g. 78.0 or 81.0 after a
+ * 75.0 goal). Healers poisoned on time all die on it.
+ */
+export function naturalEndFrom(goal: number, tick: number): number {
+  return tick <= goal ? goal : goal + Math.ceil((tick - goal) / POISON_INTERVAL) * POISON_INTERVAL;
+}
+
+/**
+ * A healer player's last spam: the healers it feeds and where, and the end it aims for, which a script may push back.
+ *
+ * @category Last foods
+ */
+export interface Spam {
+  readonly tracker: PoisonTracker;
+  /** The tick the healers should die by, on the poison clock of the best end. */
+  goal: number;
+  /**
+   * The best end, e.g. 75.0. A healer whose natural end on its clock more foods can still bring forward keeps getting
+   * them past the goal, as a later called end is only a guess.
+   */
+  readonly best?: number;
+  /** A healer dying before this tick would bring out another reserve, so a food that would do so waits. */
+  readonly lastCheck: number;
+  /** Where teammates bring the healers to spam. */
+  readonly at: Tile;
+  /** Returns the healer's place in the feeding order, lowest first, within reach of the player. */
+  readonly group: (healer: HealerView) => number;
+  /** Returns whether a teammate holds the healer away from the spam tile, e.g. one that called it at the cannon. */
+  readonly heldAway?: (healer: HealerView) => boolean;
+  /**
+   * The tiles the player waits and feeds from instead of the spam tile, each beside lure tiles, e.g. (46,23) and
+   * (47,24) by the horn of glory platform. A healer on its way to a lure tile gets no food until it lands.
+   */
+  readonly catches?: readonly Catch[];
+  /** The most foods in a row the estimate gives a healer, 12 by default. A fresh healer can need more (e.g. W9's 8th). */
+  readonly mostFoods?: number;
+  /** Damage the healer takes on the tick besides poison, e.g. from reds fired during a stall. None by default. */
+  readonly eggDamage?: (healer: HealerView, tick: number) => number;
+  /** Whether the feeds keep out of runners' way, e.g. for a spam beside the runners' way to the trap. */
+  readonly aroundRunners?: true;
+  /**
+   * Whether a healer the player feeds without a step goes before any group, so the player walks between healers less,
+   * e.g. ones spread over the horn of glory platform's lure tiles.
+   */
+  readonly stayPut?: true;
+}
+
+// the healer's death on its counted poison after the foods, one a tick from the tick after `from` (now by default)
+function deathAfter(p: PlayerApi, spam: Spam, healer: HealerView, { foods, from = p.game.tick }: Feeding): number {
+  spam.tracker.update(p.game.tick, p.game.healers);
+  const fedOn = Array.from({ length: foods }, (_, i) => from + 1 + i);
+  const damage = (tick: number) => regenOn(healer, tick) + (spam.eggDamage?.(healer, tick) ?? 0);
+  return deathTick(spam.tracker.estimate(healer), p.game.tick, damage, fedOn);
+}
+
+interface Feeding {
+  readonly foods: number;
+  readonly from?: number;
+}
+
+// whether the healer outlives the goal, with a zombie left alone since food would start its poison over
+function needsFood(p: PlayerApi, spam: Spam, healer: HealerView): boolean {
+  return !healer.dying && !healer.zombie && deathAfter(p, spam, healer, { foods: 0 }) > spam.goal;
+}
+
+// whether more foods bring the healer's natural end on the best end's clock forward, past what the goal needs
+function soonerEnd(p: PlayerApi, spam: Spam, healer: HealerView): boolean {
+  if (spam.best === undefined || healer.dying || healer.zombie) {
+    return false;
+  }
+  const now = naturalEndFrom(spam.best, deathAfter(p, spam, healer, { foods: 0 }));
+  for (let foods = 1; foods <= (spam.mostFoods ?? MOST_FOODS); foods++) {
+    if (naturalEndFrom(spam.best, deathAfter(p, spam, healer, { foods })) < now) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Returns the healers that need food for the goal, without those one more food would kill by the last check. */
+export function needing(p: PlayerApi, spam: Spam, wants = needsFood): HealerView[] {
+  return p.game.healers.filter(
+    (healer) => wants(p, spam, healer) && deathAfter(p, spam, healer, { foods: 1 }) > spam.lastCheck,
+  );
+}
+
+// the healers that outlive the goal, or once none do, those that more foods would kill at a sooner natural end
+function spamLeft(p: PlayerApi, spam: Spam): HealerView[] {
+  const left = needing(p, spam);
+  return left.length > 0 ? left : needing(p, spam, soonerEnd);
+}
+
+// the fewest foods, one a tick from the tick after `from`, that kill the healer at its soonest natural end, and that end
+function soonestEnd(p: PlayerApi, spam: Spam, healer: HealerView, from: number): { foods: number; end: number } {
+  let best = { foods: 0, end: Infinity };
+  for (let foods = 0; foods <= (spam.mostFoods ?? MOST_FOODS); foods++) {
+    const end = naturalEndFrom(spam.goal, deathAfter(p, spam, healer, { foods, from }));
+    if (end < best.end) {
+      best = { foods, end };
+    }
+  }
+  return best;
+}
+
+/** Returns how many foods, one a tick, the healers in view still take to all die by the tick. */
+export function foodsToEndBy(p: PlayerApi, spam: Spam, end: number): number {
+  const most = spam.mostFoods ?? MOST_FOODS;
+  const foodsFor = (healer: HealerView) => {
+    let foods = 0;
+    while (foods < most && deathAfter(p, spam, healer, { foods }) > end) {
+      foods++;
+    }
+    return foods;
+  };
+  return p.game.healers.reduce((sum, healer) => sum + (healer.dying || healer.zombie ? 0 : foodsFor(healer)), 0);
+}
+
+// where the player meets the healer: on the spam tile, unless it's held away or roams far from it. Teammates by the
+// trap relure a roaming healer near the player there, but one elsewhere stays put.
+function meetingTile(p: PlayerApi, spam: Spam, healer: HealerView): Tile {
+  const near = (at: Tile) => chebyshev(healer.position, at) <= NEAR_SPAM;
+  const roams = healer.target === null && !near(spam.at) && !(near(p.me.position) && near(EAST_TRAP));
+  return (spam.heldAway?.(healer) ?? false) || roams ? healer.position : spam.at;
+}
+
+/**
+ * Returns whether the wave won't end on time, judged as the player reaches the dispenser. It won't when two or more of
+ * the healers with the ids follow the player, or one is a narnia far from the spam tile. Such b1 waves almost never end
+ * by 75.0.
+ */
+export function endsLate(p: PlayerApi, ids: readonly number[], spamAt: Tile): boolean {
+  const watched = p.game.healers.filter(({ id, dying, zombie }) => ids.includes(id) && !dying && !zombie);
+  const followers = watched.filter((healer) => followsMe(p, healer)).length;
+  const farNarnia = watched.some((healer) => isNarnia(p, healer) && chebyshev(healer.position, spamAt) > NEAR_SPAM);
+  return followers >= 2 || farNarnia;
+}
+
+/**
+ * Returns the spam moved to the nearest narnia when every healer left is one or follows the player, since none waits on
+ * the spam tile.
+ */
+function spamWhere(p: PlayerApi, spam: Spam, left: readonly HealerView[]): Spam {
+  const far = (healer: HealerView) => isNarnia(p, healer) && chebyshev(healer.position, spam.at) > NEAR_SPAM;
+  const narnias = left.filter(far);
+  if (narnias.length === 0 || !left.every((healer) => followsMe(p, healer) || far(healer))) {
+    return spam;
+  }
+  const distance = (healer: HealerView) => chebyshev(healer.position, p.me.position);
+  const [nearest] = [...narnias].sort((a, b) => distance(a) - distance(b));
+  return { ...spam, at: nearest!.position, catches: [] };
+}
+
+/**
+ * Returns the natural end of the spam if it starts on the tick. The player feeds the healers on the spam tile, then
+ * those held away, one food a tick. They cover 2 tiles a tick between healers, or 1 to catch a narnia. Each gets the
+ * fewest foods that kill it at its soonest natural end, from its counted poison. A spam that starts elsewhere (e.g. at
+ * the dispenser with a follower) feeds the healers nearest the start first.
+ */
+export function spamEnd(p: PlayerApi, given: Spam, from: number, start?: Tile): number {
+  const spam = spamWhere(p, given, needing(p, given));
+  const first = start ?? spam.at;
+  const order = needing(p, spam)
+    .map((healer) => ({ healer, at: meetingTile(p, spam, healer) }))
+    .sort((a, b) => chebyshev(a.at, first) - chebyshev(b.at, first) || spam.group(a.healer) - spam.group(b.healer));
+  let tick = from;
+  let at = first;
+  let end = spam.goal;
+  for (const { healer, at: meet } of order) {
+    // the player runs 2 tiles a tick, and a narnia may walk 1 a tick away from it
+    tick += Math.ceil(chebyshev(at, meet) / (isNarnia(p, healer) ? 1 : 2));
+    at = meet;
+    const soonest = soonestEnd(p, spam, healer, tick);
+    tick += soonest.foods;
+    end = Math.max(end, soonest.end);
+  }
+  return end;
+}
+
+/** The rp a healer player spams in a row: a follower that reached the player, which then sprays and may wander off. */
+interface Rp {
+  readonly id: number;
+  readonly at: Tile;
+}
+
+// how far from where the rp reached the player it gets followed, so the other lured rps still get fed
+const RP_LEASH = 4;
+
+// the healer to feed next, or null to go to the spam tile first: an rp that reached the player, then those on the spam
+// tile, and those held away or elsewhere once they're fed
+function spamTarget(p: PlayerApi, spam: Spam, left: readonly HealerView[], rps: readonly Rp[]): HealerView | null {
+  const distance = (healer: HealerView) => chebyshev(healer.position, p.me.position);
+  // a sprayed rp that starts to roam off goes first, before it leaves reach
+  const queued = left.filter(({ id }) => rps.some((rp) => rp.id === id));
+  const leaving = queued.find((healer) => chebyshev(healer.nextPosition, p.me.position) > distance(healer));
+  const spammed = leaving ?? queued.find(({ id }) => id === rps[0]?.id);
+  if (spammed !== undefined) {
+    return spammed;
+  }
+  // a follower comes along to the spam tile and gets no food until it reaches the player. One a wall stops (e.g. west
+  // of W9's crevice) never reaches it.
+  const stuck = (healer: HealerView) => sameTile(healer.nextPosition, healer.position);
+  const coming = (healer: HealerView) => followsMe(p, healer) && distance(healer) > 1 && !stuck(healer);
+  const awayWithMe = (healer: HealerView) => coming(healer) && chebyshev(healer.position, spam.at) > SPAM_REACH;
+  if (left.some(awayWithMe) && !onWaitTile(p, spam)) {
+    return null;
+  }
+  // walking into a healer on its way down to a lure tile body blocks it, which wastes the player's steps
+  const comingDown = (healer: HealerView) => landing(p, healer, spam.catches ?? []);
+  const nearSpam = (healer: HealerView) =>
+    chebyshev(healer.position, spam.at) <= SPAM_REACH && !(spam.heldAway?.(healer) ?? false);
+  const feedable = left.filter((healer) => !coming(healer) && !comingDown(healer));
+  const near = feedable.filter(nearSpam);
+  // the player waits for one coming down rather than leave for a healer elsewhere
+  if (near.length === 0 && left.some(comingDown)) {
+    return null;
+  }
+  const candidates = near.length > 0 ? near : feedable;
+  const inReach = candidates.filter((healer) => distance(healer) <= SPAM_REACH);
+  if (inReach.length === 0 && chebyshev(p.me.position, spam.at) > SPAM_REACH) {
+    return null;
+  }
+  return firstByGroup(p, spam, inReach.length > 0 ? inReach : candidates);
+}
+
+// the healer first by its group, then nearest, or one beside the player first when the spam stays put
+function firstByGroup(p: PlayerApi, spam: Spam, healers: readonly HealerView[]): HealerView | null {
+  const distance = (healer: HealerView) => chebyshev(healer.position, p.me.position);
+  const byGroup = (a: HealerView, b: HealerView) => spam.group(a) - spam.group(b) || distance(a) - distance(b);
+  const beside = healers.filter((healer) => besideMe(p, healer));
+  return [...(spam.stayPut && beside.length > 0 ? beside : healers)].sort(byGroup)[0] ?? null;
+}
+
+/**
+ * Returns whether the healer stands still beside the player, north, south, east or west, where a feed needs no step.
+ *
+ * @category Feeding
+ */
+export function besideMe(p: PlayerApi, { position, nextPosition }: HealerView): boolean {
+  const { x, y } = p.me.position;
+  return sameTile(position, nextPosition) && Math.abs(position.x - x) + Math.abs(position.y - y) === 1;
+}
+
+// where the player waits for healers: the catch beside the most of their lure tiles, else the spam tile
+function waitTile(p: PlayerApi, spam: Spam, left: readonly HealerView[]): Tile {
+  return spam.catches === undefined || spam.catches.length === 0 ? spam.at : catchFor(p, spam.catches, left);
+}
+
+function onWaitTile(p: PlayerApi, spam: Spam): boolean {
+  const tiles = spam.catches?.length ? spam.catches.map(({ at }) => at) : [spam.at];
+  return tiles.some((at) => sameTile(at, p.me.position));
+}
+
+// a follower that stopped following within this many tiles of the player sprayed it, a run's tick ago at most
+const SPRAYED_WITHIN = 3;
+
+// the followers that reached the player since the last check: those beside the player, and those that sprayed it
+function reachedRps(p: PlayerApi, left: readonly HealerView[], followers: ReadonlySet<number>): Rp[] {
+  const near = (healer: HealerView, within: number) => chebyshev(healer.position, p.me.position) <= within;
+  const sprayed = (healer: HealerView) =>
+    followers.has(healer.id) && !followsMe(p, healer) && near(healer, SPRAYED_WITHIN);
+  const beside = (healer: HealerView) => followsMe(p, healer) && near(healer, 1);
+  return left.filter((healer) => sprayed(healer) || beside(healer)).map(({ id }) => ({ id, at: p.me.position }));
+}
+
+// Keeps the call's food and stocks up the free slots, which gives some of each food in case the call changes again, in
+// one click
+function* restockMix(h: HealerApi): ScriptSteps {
+  yield* destroyOtherFood(h);
+  yield* h.stockPoison();
+}
+
+/**
+ * Feeds the healers that would outlive the goal a food at a time, those in reach first by their group, then nearest,
+ * and those held away last. An rp following the player gets no food until it reaches the player, then gets spammed in a
+ * row. With none in reach, it waits on the spam tile or a catch, and goes from there after the nearest. Out of the
+ * call's food, e.g. after the call holding the spam changes, it restocks a mix of foods.
+ *
+ * @category Last foods
+ */
+export function* spamToTheEnd(h: HealerApi, spam: Spam): ScriptSteps {
+  // the followers that reached the player, spammed in turn
+  let rps: Rp[] = [];
+  let followers = new Set<number>();
+  const unheld = new UnheldTargets();
+  const heading = new SpamHeading(h);
+  for (;;) {
+    yield* letLand(h);
+    const call = yield* h.hearCall();
+    const left = spamLeft(h, spam);
+    if (left.length > 0 && h.me.count(call) === 0) {
+      h.note("restocked late");
+      yield* h.walkTo(HEALER_DISPENSER);
+      yield* restockMix(h);
+      continue;
+    }
+    if (left.length === 0) {
+      if (h.game.healersKilled >= h.game.healersTotal) {
+        return;
+      }
+      yield* waitForHealers(h, spam);
+      continue;
+    }
+    const leashed = (at: Rp) => left.some(({ id, position }) => id === at.id && chebyshev(position, at.at) <= RP_LEASH);
+    const reached = reachedRps(h, left, followers).filter(({ id }) => !rps.some((rp) => rp.id === id));
+    rps = [...rps, ...reached].filter(leashed);
+    followers = new Set(left.filter((healer) => followsMe(h, healer)).map(({ id }) => id));
+    const here = spamWhere(h, spam, left);
+    const pick = (options: readonly HealerView[]) => heading.kept(options) ?? spamTarget(h, here, options, rps);
+    const target = spam.aroundRunners ? unheld.next(h, call, left, pick) : pick(left);
+    heading.setOut(target);
+    if (target === null) {
+      const at = waitTile(h, here, left);
+      yield* sameTile(h.me.destination ?? h.me.position, at) ? h.wait() : h.send(h.clicks.walk(at));
+      continue;
+    }
+    const tick = h.game.tick;
+    // around runners, the target is picked again each tick, since a runner's way can hold its feed for long
+    const aroundRunners = () => feedAroundRunners(h, target.id, 1, { ...SPAM_GUARD, deadline: h.time + TICK });
+    yield* spam.aroundRunners ? aroundRunners() : feedUpTo(h, target.id, 1);
+    // a feed that can't start returns at once
+    if (h.game.tick === tick) {
+      yield* h.wait();
+    }
+  }
+}
+
+// Waits on the spam tile for healers to need food. Healers out of view, e.g. after a late restock, are still by it.
+function* waitForHealers(h: HealerApi, spam: Spam): ScriptSteps {
+  const away = chebyshev(h.me.position, spam.at) > SPAM_REACH;
+  const heading = sameTile(h.me.destination ?? h.me.position, spam.at);
+  yield* away && !heading ? h.send(h.clicks.walk(spam.at)) : h.wait();
+}

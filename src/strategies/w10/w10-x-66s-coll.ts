@@ -1,23 +1,20 @@
-import { chebyshev, sameTile, teammateScript, TICK, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, sameTile, TICK, stopWhen } from "ba-sim/utils/basics";
+import { heardEgg } from "ba-sim/utils/calls";
 import {
   convertToRed,
   eggsHeld,
-  heardEgg,
-  luredOntoRole,
-  lureLateSpawn,
   loadReds,
   nearestEgg,
-  penanceStep,
   shootDuringStall,
   shootOnTimes,
-  sixtySixReservesBehind,
-  spawnHideDue,
-  stopWhen,
   takeEggs,
-  unluredSpawn,
   WEST_SIDE_CANNON,
   fetchEggsForLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/utils/cannon";
+import { penanceStep } from "ba-sim/utils/movement";
+import { luredOntoRole, spawnHideDue } from "ba-sim/utils/penance";
+import { lureLateSpawn, sixtySixReservesBehind, unluredSpawn } from "ba-sim/presets";
 import { AT_CONVERTER, WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
 
 const SIX = 1;

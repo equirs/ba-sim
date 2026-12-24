@@ -1,22 +1,8 @@
-import {
-  chebyshev,
-  teammateScript,
-  TICK,
-  tile,
-  waveTick,
-  type EggColor,
-  type PlayerApi,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
-import {
-  defenderLateToWestCannon,
-  FIGHTER_EGG_SIDES,
-  fireWhenReady,
-  groundEggs,
-  hearEgg,
-  takeEggs,
-} from "ba-sim/strats";
+import { teammateScript, tile, type EggColor, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, TICK, waveTick } from "ba-sim/utils/basics";
+import { hearEgg } from "ba-sim/utils/calls";
+import { FIGHTER_EGG_SIDES, fireWhenReady, groundEggs, takeEggs } from "ba-sim/utils/cannon";
+import { defenderLateToWestCannon } from "ba-sim/presets";
 import {
   COLLECTOR_CONVERTER,
   EAST_HOPPER,

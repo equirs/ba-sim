@@ -1,13 +1,7 @@
 import { defenderScript, tile } from "ba-sim";
-import {
-  hideFromHealerSpawn,
-  killLeftoverRunners,
-  lureHealerSpawn,
-  shootDuringStall,
-  stackInLoop,
-  WEST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+import { shootDuringStall, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { killLeftoverRunners, stackInLoop } from "ba-sim/utils/defender";
+import { hideFromHealerSpawn, lureHealerSpawn } from "ba-sim/utils/penance";
 import { NORTH_WEST_OF_TRAP, SOUTH_EAST_OF_TRAP, WEST_CANNON, WEST_LAUNCHER, WEST_OF_TRAP } from "ba-sim/tiles";
 
 const TRAP_FOOD = 5;

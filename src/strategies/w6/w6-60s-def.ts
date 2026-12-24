@@ -1,8 +1,5 @@
 import {
-  chebyshev,
   defenderScript,
-  sameTile,
-  TICK,
   tile,
   type DefenderApi,
   type Food,
@@ -10,19 +7,11 @@ import {
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
-import {
-  cannonReady,
-  canShootRunner,
-  followsMe,
-  hideFromHealerSpawn,
-  PERFECT_STOCK_CLICK,
-  runnerShotCalled,
-  runnerTarget,
-  slowMultiClick,
-  stackArrival,
-  wentWestAndSouth,
-  wentWestTwice,
-} from "ba-sim/strats";
+import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
+import { canShootRunner, runnerTarget } from "ba-sim/utils/cannon";
+import { PERFECT_STOCK_CLICK, slowMultiClick } from "ba-sim/utils/defender";
+import { followsMe, hideFromHealerSpawn, wentWestAndSouth, wentWestTwice } from "ba-sim/utils/penance";
+import { cannonReady, runnerShotCalled, stackArrival } from "ba-sim/presets";
 import {
   EAST_OF_TRAP,
   EAST_TRAP,

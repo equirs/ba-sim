@@ -1,16 +1,9 @@
 import { teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim";
-import {
-  bowFor,
-  clawsBefore,
-  endWithLobbyWalk,
-  fightCombatNpcs,
-  heardChat,
-  runUpWest,
-  spawnedFrom,
-  SpecLures,
-  takeArrows,
-  type FightPlan,
-} from "ba-sim/strats";
+import { bowFor, clawsBefore, fightCombatNpcs, SpecLures, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
+import { heardChat } from "ba-sim/utils/calls";
+import { runUpWest } from "ba-sim/utils/movement";
+import { spawnedFrom } from "ba-sim/utils/penance";
+import { endWithLobbyWalk } from "ba-sim/utils/wave-end";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const WEST_OF_RANGER_SPAWN = tile(16, 44);

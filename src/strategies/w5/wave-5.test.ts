@@ -5,7 +5,7 @@ import { waveSeconds, waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../sim/scripting/preset";
 import { scriptOf } from "../../sim/scripting/script-info";
 import { permutations, play, sweep, type SweepResult } from "../../sim/scripting/sweep";
-import { typedTime } from "../../sim/scripting/module/strats/penance/wave-end";
+import { typedTime } from "../../sim/scripting/module/utils/wave-end/wave-end";
 import { EAST_OF_TRAP } from "../../sim/scripting/module/tiles";
 import { chebyshev, sameTile, tile, type Tile } from "../../sim/tile";
 import callerHealer from "../shared/caller-healer";

@@ -1,13 +1,8 @@
-import { chebyshev, defenderScript, tile, TICK, type DefenderApi, type ScriptSteps } from "ba-sim";
-import {
-  badYolo,
-  killLeftoverRunners,
-  livingHealer,
-  seenMoves,
-  strandedRunners,
-  westTrail,
-  YOLO_LURE_SPOT,
-} from "ba-sim/strats";
+import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
+import { chebyshev, TICK } from "ba-sim/utils/basics";
+import { killLeftoverRunners, strandedRunners } from "ba-sim/utils/defender";
+import { livingHealer, seenMoves } from "ba-sim/utils/penance";
+import { badYolo, westTrail, YOLO_LURE_SPOT } from "ba-sim/presets";
 import { EAST_OF_TRAP, EAST_TRAP, NORTH_EAST_OF_TRAP } from "ba-sim/tiles";
 
 const TRAP_FOOD = 2;

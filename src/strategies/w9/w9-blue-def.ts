@@ -1,20 +1,18 @@
-import { defenderScript, sameTile, tile, type DefenderApi, type Food, type ScriptSteps, type Tile } from "ba-sim";
+import { defenderScript, tile, type DefenderApi, type Food, type ScriptSteps, type Tile } from "ba-sim";
+import { sameTile } from "ba-sim/utils/basics";
+import { EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { killLeftoverRunners, PERFECT_STOCK_CLICK, strandedRunners } from "ba-sim/utils/defender";
+import { holdsUpHealer } from "ba-sim/utils/movement";
+import { hideFromHealerSpawn } from "ba-sim/utils/penance";
 import {
   badBlue,
-  hideFromHealerSpawn,
-  holdsUpHealer,
   holdTheStand,
-  killLeftoverRunners,
   rpOnMe,
   OPEN_LAUNCHER_AT,
-  PERFECT_STOCK_CLICK,
   shootDuringCapes,
   staggerLures,
-  strandedRunners,
   toTheLauncherStand,
-  EAST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/presets";
 import {
   EAST_OF_TRAP,
   HENKE_MAINSTACK,

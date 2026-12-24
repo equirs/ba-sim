@@ -1,16 +1,16 @@
-import { teammateScript, TICK, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { TICK } from "ba-sim/utils/basics";
+import { hearEgg } from "ba-sim/utils/calls";
 import {
   clickLandsInStall,
   convertToRed,
-  hearEgg,
   loadReds,
-  runUpWest,
   shootDuringStall,
   takeEggs,
-  type RunUp,
   WEST_SIDE_CANNON,
   fetchEggsForLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/utils/cannon";
+import { runUpWest, type RunUp } from "ba-sim/utils/movement";
 import { WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
 
 // the collector's run-up, out of the healer spawn's sight

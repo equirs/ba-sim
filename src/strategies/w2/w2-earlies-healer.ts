@@ -1,27 +1,9 @@
-import {
-  chebyshev,
-  healerScript,
-  TICK,
-  tile,
-  waveTick,
-  type HealerApi,
-  type HealerView,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
-import {
-  callForceOnRunnerHeal,
-  feedAroundRunners,
-  feedUpTo,
-  landAtOrAfter,
-  livingHealer,
-  outlivesPoison,
-  stopWhen,
-  waitForChattedEgg,
-  walkOffRunnerPaths,
-  type KeepOff,
-  type RunnerGuard,
-} from "ba-sim/strats";
+import { healerScript, tile, type HealerApi, type HealerView, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, TICK, waveTick, stopWhen } from "ba-sim/utils/basics";
+import { waitForChattedEgg } from "ba-sim/utils/calls";
+import { callForceOnRunnerHeal, feedAroundRunners, feedUpTo, landAtOrAfter } from "ba-sim/utils/healer";
+import { walkOffRunnerPaths, type KeepOff, type RunnerGuard } from "ba-sim/utils/movement";
+import { livingHealer, outlivesPoison } from "ba-sim/utils/penance";
 import { RUNNER_SPAWN } from "ba-sim/tiles";
 
 const EAST_OF_RUNNER_SPAWN = tile(RUNNER_SPAWN.x + 1, RUNNER_SPAWN.y);

@@ -1,14 +1,15 @@
-import { chebyshev, teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { chebyshev } from "ba-sim/utils/basics";
+import { heardEgg } from "ba-sim/utils/calls";
 import {
   clickLandsInStall,
-  heardEgg,
   nearestEgg,
   pickupLandsOn,
-  reserveFollows,
   shootDuringStall,
   WEST_SIDE_CANNON,
   fetchEggsForLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/utils/cannon";
+import { reserveFollows } from "ba-sim/presets";
 import { WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
 
 const WEST_RUN = tile(15, 33);

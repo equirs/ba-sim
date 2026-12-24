@@ -1,46 +1,37 @@
-import {
-  chebyshev,
-  healerScript,
-  TICK,
-  tile,
-  waveTick,
-  type HealerApi,
-  type HealerView,
-  type PoisonFood,
-  type ScriptSteps,
-} from "ba-sim";
+import { healerScript, tile, type HealerApi, type HealerView, type PoisonFood, type ScriptSteps } from "ba-sim";
+import { chebyshev, TICK, waveTick, eachTick, stopWhen } from "ba-sim/utils/basics";
+import { waitForNewCall } from "ba-sim/utils/calls";
 import {
   bringOutReserves,
-  deathAfter,
-  deathTick,
-  eachTick,
   feedCodeFoods,
   feedFromTile,
   feedGuessingCall,
   feedNear,
   feedOnceOut,
   feedUpTo,
-  foodsEaten,
   foodsOwed,
   headForSpawn,
   killLateHealers,
   landAtOrAfter,
+  meetSix,
+  restockLastCall,
+  settleUntil,
+  stockFirstCall,
+  toTheDispenserAround,
+  type ReserveGoal,
+} from "ba-sim/utils/healer";
+import {
+  deathAfter,
+  deathTick,
+  foodsEaten,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
   livingHealer,
-  meetSix,
   poisonEstimate,
   poisonTracker,
-  restockLastCall,
-  settleUntil,
   spawnCheckAfter,
-  stockFirstCall,
-  stopWhen,
-  toTheDispenserAround,
-  waitForNewCall,
   type PoisonTracker,
-  type ReserveGoal,
-} from "ba-sim/strats";
+} from "ba-sim/utils/penance";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 const SIX = 1;

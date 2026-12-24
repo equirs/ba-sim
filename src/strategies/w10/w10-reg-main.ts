@@ -1,31 +1,11 @@
-import {
-  chebyshev,
-  sameTile,
-  teammateScript,
-  tile,
-  waveTick,
-  type PlayerApi,
-  type ScriptSteps,
-  type StallName,
-} from "ba-sim";
-import {
-  darkBowWhileWaiting,
-  eachTick,
-  feedEstimate,
-  FortyEightLure,
-  fightWest,
-  guaranteedInterface,
-  inSpawnSightBefore,
-  launcherDistance,
-  holdWaveEndCheck,
-  poisonEstimate,
-  type PoisonEstimate,
-  poisonHit,
-  tagSpawnFirst,
-  TEN_RUN_UP,
-  typedTime,
-  waitForHealerOut,
-} from "ba-sim/strats";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps, type StallName } from "ba-sim";
+import { darkBowWhileWaiting, fightWest, inSpawnSightBefore, tagSpawnFirst } from "ba-sim/utils/attacker";
+import { chebyshev, sameTile, waveTick, eachTick, typedTime } from "ba-sim/utils/basics";
+import { launcherDistance } from "ba-sim/utils/cannon";
+import { TEN_RUN_UP } from "ba-sim/utils/movement";
+import { feedEstimate, poisonEstimate, type PoisonEstimate, poisonHit } from "ba-sim/utils/penance";
+import { guaranteedInterface, holdWaveEndCheck, waitForHealerOut } from "ba-sim/utils/wave-end";
+import { FortyEightLure } from "ba-sim/presets";
 import { WEST_LAUNCHER } from "ba-sim/tiles";
 
 // out of the healers' sight, in range of the fighter spawn

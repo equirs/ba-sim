@@ -1,18 +1,10 @@
-import { teammateScript, tile, waveTick, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
-import {
-  endWithLobbyWalk,
-  fightCombatNpcs,
-  lastChat,
-  lobbyWalk,
-  ownFirstHit,
-  runUpWest,
-  SafetySpec,
-  seenMoves,
-  spawnedAt,
-  spawnedFrom,
-  takeArrows,
-  type FightPlan,
-} from "ba-sim/strats";
+import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { fightCombatNpcs, ownFirstHit, SafetySpec, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
+import { waveTick } from "ba-sim/utils/basics";
+import { lastChat } from "ba-sim/utils/calls";
+import { runUpWest } from "ba-sim/utils/movement";
+import { seenMoves, spawnedAt, spawnedFrom } from "ba-sim/utils/penance";
+import { endWithLobbyWalk, lobbyWalk } from "ba-sim/utils/wave-end";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // beside the fighter spawn (24, 47), where the main settles

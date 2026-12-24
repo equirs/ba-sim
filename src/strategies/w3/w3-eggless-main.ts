@@ -1,15 +1,10 @@
 import { teammateScript, tile, type CombatNpcView, type PlayerApi } from "ba-sim";
-import {
-  clawsBefore,
-  collectorBlocksWest,
-  fightCombatNpcs,
-  heardChat,
-  holdWaveEndCheck,
-  runUpWest,
-  seenMoves,
-  takeArrows,
-  type FightPlan,
-} from "ba-sim/strats";
+import { clawsBefore, fightCombatNpcs, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
+import { heardChat } from "ba-sim/utils/calls";
+import { collectorBlocksWest } from "ba-sim/utils/defender";
+import { runUpWest } from "ba-sim/utils/movement";
+import { seenMoves } from "ba-sim/utils/penance";
+import { holdWaveEndCheck } from "ba-sim/utils/wave-end";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_FIGHTER_SPAWN = tile(26, 45);

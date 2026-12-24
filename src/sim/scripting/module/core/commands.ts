@@ -1,24 +1,21 @@
 // The clicks scripts send, as the "ba-sim" module types them.
 
-import type {
-  ChatChannel,
-  EggAim,
-  EggColor,
-  EquipmentSlot,
-  Food,
-  HealerStock,
-  HornCall,
-  ItemKind,
-  PoisonFood,
-  Tile,
-  TrapName,
-} from "./api";
+import type { ChatChannel, EggAim, EggColor, HornCall, Tile, TrapName } from "./game-terms";
+import type { EquipmentSlot, Food, HealerStock, ItemKind, PoisonFood } from "./items";
 import type { CombatKind } from "./npc-views";
 
-/** An option on the pet rock's options menu, in its order. */
+/**
+ * An option on the pet rock's options menu, in its order.
+ *
+ * @category What a player can do
+ */
 export type RockOption = "talk" | "stroke" | "feed" | "fetch" | "stay";
 
-/** A standard spellbook spell that targets an NPC, which scripts cast without runes for red click lures. */
+/**
+ * A standard spellbook spell that targets an NPC, which scripts cast without runes for red click lures.
+ *
+ * @category What a player can do
+ */
 export type NpcSpell =
   | "Wind Strike"
   | "Confuse"
@@ -56,7 +53,11 @@ export type NpcSpell =
   | "Earth Surge"
   | "Fire Surge";
 
-/** A prayer in the prayer tab, with every prayer unlocked. */
+/**
+ * A prayer in the prayer tab, with every prayer unlocked.
+ *
+ * @category What a player can do
+ */
 export type PrayerName =
   | "Thick Skin"
   | "Burst of Strength"
@@ -88,7 +89,11 @@ export type PrayerName =
   | "Rigour"
   | "Augury";
 
-/** Something a player can walk to and operate. */
+/**
+ * Something a player can walk to and operate.
+ *
+ * @category What a player can do
+ */
 export type Target =
   | { readonly kind: "ground-item"; readonly tile: Tile; readonly item: ItemKind }
   | { readonly kind: "dispenser"; readonly take?: Food }
@@ -121,7 +126,11 @@ export type Target =
       readonly npc: { readonly kind: "healer" | "runner" | CombatKind; readonly id: number };
     };
 
-/** Something a player can use an inventory item on. */
+/**
+ * Something a player can use an inventory item on.
+ *
+ * @category What a player can do
+ */
 export type UseOn =
   | { readonly kind: "ground-item"; readonly tile: Tile; readonly item: ItemKind }
   | { readonly kind: "dispenser" }
@@ -148,6 +157,8 @@ export type UseOn =
 /**
  * A click, applied on the tick after it is sent. `slot` counts inventory slots from 0. `ctrl` marks a click with ctrl
  * held, which walks when run is on, or runs when it is off, until the path ends.
+ *
+ * @category What a player can do
  */
 export type Command =
   | { readonly type: "walk"; readonly target: Tile; readonly ctrl?: true }

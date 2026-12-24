@@ -1,19 +1,16 @@
-import { chebyshev, sameTile, teammateScript, TICK, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
-  capeToEnd,
   darkBowLast,
   darkBowWhileWaiting,
   fightWestThenDarkBow,
-  guaranteedInterface,
-  heardChat,
-  holdWaveEndCheck,
   inSpawnSightBefore,
-  lastTypedTime,
-  stopWhen,
   tagSpawnFirst,
-  TEN_RUN_UP,
   type WestFight,
-} from "ba-sim/strats";
+} from "ba-sim/utils/attacker";
+import { chebyshev, sameTile, TICK, stopWhen } from "ba-sim/utils/basics";
+import { heardChat, lastTypedTime } from "ba-sim/utils/calls";
+import { TEN_RUN_UP } from "ba-sim/utils/movement";
+import { capeToEnd, guaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
 
 // the 6s fighter, which the main clicks to tag at 9.0 so it doesn't wander off to a teammate
 const SIX_FIGHTER = { kind: "fighter", spawn: 6.0, at: 9.0 } as const;

@@ -20,6 +20,8 @@ import type { DefenderScriptInfo, HealerScriptInfo, Params, TeammateScriptInfo }
  *   },
  * });
  * ```
+ *
+ * @category Writing a script
  */
 export function defenderScript<P extends Params = Record<never, never>>(
   info: DefenderScriptInfo<P>,
@@ -44,6 +46,8 @@ export function defenderScript<P extends Params = Record<never, never>>(
  *   },
  * });
  * ```
+ *
+ * @category Writing a script
  */
 export function healerScript<P extends Params = Record<never, never>>(info: HealerScriptInfo<P>): HealerScriptInfo<P> {
   return info;
@@ -69,6 +73,8 @@ export function healerScript<P extends Params = Record<never, never>>(info: Heal
  *   },
  * });
  * ```
+ *
+ * @category Writing a script
  */
 export function teammateScript<P extends Params = Record<never, never>>(
   info: TeammateScriptInfo<P>,

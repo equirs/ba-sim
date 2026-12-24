@@ -1,18 +1,16 @@
-import { teammateScript, TICK, tile, type PlayerApi } from "ba-sim";
+import { teammateScript, tile, type PlayerApi } from "ba-sim";
 import {
-  capeToEnd,
-  chatCalls,
   darkBowLast,
   darkBowWhileWaiting,
   fightWestThenDarkBow,
-  guaranteedInterface,
-  holdWaveEndCheck,
   inSpawnSightBefore,
-  stopWhen,
   tagSpawnFirst,
-  TEN_RUN_UP,
   type WestFight,
-} from "ba-sim/strats";
+} from "ba-sim/utils/attacker";
+import { TICK, stopWhen } from "ba-sim/utils/basics";
+import { chatCalls } from "ba-sim/utils/calls";
+import { TEN_RUN_UP } from "ba-sim/utils/movement";
+import { capeToEnd, guaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
 
 // the 6s fighter, which the main clicks to tag at 9.0 so it doesn't wander off to a teammate
 const SIX_FIGHTER = { kind: "fighter", spawn: 6.0, at: 9.0 } as const;

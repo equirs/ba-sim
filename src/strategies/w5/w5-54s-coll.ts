@@ -1,21 +1,10 @@
-import { teammateScript, TICK, tile, type ItemKind, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import {
-  eachTick,
-  healerOnMe,
-  heardChat,
-  hearEgg,
-  livingHealer,
-  luredOntoRole,
-  nearsEastCannonWall,
-  redStep,
-  runUpWest,
-  takeEggs,
-  holdsForRezonedRp,
-  redTargets,
-  toEastLauncher,
-  type RedPlan,
-  type RedTargets,
-} from "ba-sim/strats";
+import { teammateScript, tile, type ItemKind, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { TICK, eachTick } from "ba-sim/utils/basics";
+import { heardChat, hearEgg } from "ba-sim/utils/calls";
+import { redStep, takeEggs, toEastLauncher, type RedPlan } from "ba-sim/utils/cannon";
+import { runUpWest } from "ba-sim/utils/movement";
+import { livingHealer, luredOntoRole } from "ba-sim/utils/penance";
+import { healerOnMe, nearsEastCannonWall, holdsForRezonedRp, redTargets, type RedTargets } from "ba-sim/presets";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
 // at least 4 reds, and more while time allows, up to the 5 the cannon holds, which won't need a reload

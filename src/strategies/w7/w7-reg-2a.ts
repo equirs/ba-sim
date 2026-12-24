@@ -1,17 +1,9 @@
-import { teammateScript, tile, waveTick } from "ba-sim";
-import {
-  bowFor,
-  cleanUpFrom,
-  combatCleared,
-  fightCombatNpcs,
-  fightOrBringRps,
-  fightWestThenDarkBow,
-  shootHealers,
-  type RpLures,
-  type WestFight,
-  EAST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+import { teammateScript, tile } from "ba-sim";
+import { bowFor, cleanUpFrom, fightCombatNpcs, fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
+import { waveTick } from "ba-sim/utils/basics";
+import { fightOrBringRps, type RpLures } from "ba-sim/utils/calls";
+import { shootHealers, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { combatCleared } from "ba-sim/utils/penance";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 
 const FIGHT: WestFight = {

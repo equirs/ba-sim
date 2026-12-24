@@ -1,21 +1,18 @@
-import { chebyshev, healerScript, sameTile, tile, type HealerApi, type HealerView, type ScriptSteps } from "ba-sim";
+import { healerScript, tile, type HealerApi, type HealerView, type ScriptSteps } from "ba-sim";
+import { chebyshev, sameTile, eachTick } from "ba-sim/utils/basics";
+import { launcherDistance } from "ba-sim/utils/cannon";
 import {
   besideMe,
-  deathTick,
-  eachTick,
   feedRegFirstCall,
   feedRegSecondCall,
   feedWithOneClick,
   finishHealers,
-  launcherDistance,
-  poisonEstimate,
-  poisonTracker,
   restockRegLastCall,
-  fortyEightOnMain,
   stockFirstCall,
-  type PoisonTracker,
   type RegCode,
-} from "ba-sim/strats";
+} from "ba-sim/utils/healer";
+import { deathTick, poisonEstimate, poisonTracker, type PoisonTracker } from "ba-sim/utils/penance";
+import { fortyEightOnMain } from "ba-sim/presets";
 import { HEALER_DISPENSER, WEST_LAUNCHER } from "ba-sim/tiles";
 
 const BY_THE_TRAP = tile(44, 38);

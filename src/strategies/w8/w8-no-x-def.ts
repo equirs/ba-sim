@@ -1,5 +1,4 @@
 import {
-  chebyshev,
   defenderScript,
   tile,
   type DefenderApi,
@@ -8,6 +7,8 @@ import {
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
+import { chebyshev, stopWhen } from "ba-sim/utils/basics";
+import { shootHealers, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import {
   blockWestCrash,
   dropMainstack,
@@ -15,13 +16,9 @@ import {
   killLeftoverRunners,
   multikillAlignedRunners,
   relureEastOfCannon,
-  shootHealers,
-  stopWhen,
   strandedRunners,
   type EastRelure,
-  EAST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/utils/defender";
 import { EAST_LAUNCHER, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL } from "ba-sim/tiles";
 
 const TOWARD_DISPENSER = tile(33, 16);

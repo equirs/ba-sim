@@ -1,14 +1,25 @@
 // The items and stalls of the "ba-sim" module that scripts import.
 
+/** @category Tiles and game terms */
 export type Food = "crackers" | "tofu" | "worms";
 
+/** @category Tiles and game terms */
 export type PoisonFood = "poisoned-tofu" | "poisoned-worms" | "poisoned-meat";
-/** What the healer dispenser's Take options hand out. */
+/**
+ * What the healer dispenser's Take options hand out.
+ *
+ * @category Tiles and game terms
+ */
 export type HealerStock = PoisonFood | "vial";
 
-/** An egg a collector carries and loads. */
+/**
+ * An egg a collector carries and loads.
+ *
+ * @category Tiles and game terms
+ */
 export type EggItem = "red-egg" | "green-egg" | "blue-egg";
 
+/** @category Tiles and game terms */
 export type ItemKind =
   | Food
   | PoisonFood
@@ -96,10 +107,15 @@ export type ItemKind =
   | "imcando-hammer"
   | "pet-rock";
 
+/** @category Tiles and game terms */
 export type EquipmentSlot =
   "head" | "cape" | "neck" | "weapon" | "body" | "shield" | "legs" | "hands" | "feet" | "ring" | "ammo";
 
-/** The attacker's weapons. */
+/**
+ * The attacker's weapons.
+ *
+ * @category Tiles and game terms
+ */
 export type WeaponKind =
   | "3rd-age-bow"
   | "venator-bow"
@@ -110,7 +126,11 @@ export type WeaponKind =
   | "toxic-blowpipe"
   | "scorching-bow";
 
-/** A skillcape emote or other action that freezes the player. A scroller's stall delays the wave's spawns and calls. */
+/**
+ * A skillcape emote or other action that freezes the player. A scroller's stall delays the wave's spawns and calls.
+ *
+ * @category Tiles and game terms
+ */
 export type StallName =
   | "achievement-cape"
   | "cooking-cape"

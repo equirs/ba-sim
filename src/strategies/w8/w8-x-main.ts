@@ -1,17 +1,9 @@
-import { teammateScript, TICK, tile, waveTick, type PlayerApi } from "ba-sim";
-import {
-  capeToEnd,
-  chatCalls,
-  fightWestThenDarkBow,
-  guaranteedInterface,
-  heardChat,
-  holdWaveEndCheck,
-  lateRunnerLeft,
-  rpCalledBy,
-  spawnedFrom,
-  stopWhen,
-  type WestFight,
-} from "ba-sim/strats";
+import { teammateScript, tile, type PlayerApi } from "ba-sim";
+import { fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
+import { TICK, waveTick, stopWhen } from "ba-sim/utils/basics";
+import { chatCalls, heardChat, lateRunnerLeft, rpCalledBy } from "ba-sim/utils/calls";
+import { spawnedFrom } from "ba-sim/utils/penance";
+import { capeToEnd, guaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
 
 const NUFF_CALL = "nuff";
 const NUFF_CLICK = 30.0;

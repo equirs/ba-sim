@@ -1,9 +1,10 @@
-import { healerScript, TICK, tile, waveTick, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
+import { healerScript, tile, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
+import { TICK, waveTick, eachTick } from "ba-sim/utils/basics";
+import { waitForNewCall } from "ba-sim/utils/calls";
 import {
   bringOutReserves,
   destroyOtherFood,
   destroyVial,
-  eachTick,
   feedAroundRunners,
   feedNear,
   feedOnceOut,
@@ -11,17 +12,13 @@ import {
   foodsOwed,
   headForSpawn,
   killLateHealers,
-  poisonTracker,
   restockCalledFood,
-  SIXTY_NINE_SPAM,
-  spamTenReserves,
-  stepAsideFromRunners,
   stockFirstCall,
-  waitForNewCall,
-  type PoisonTracker,
   type ReserveGoal,
-  type RunnerGuard,
-} from "ba-sim/strats";
+} from "ba-sim/utils/healer";
+import { stepAsideFromRunners, type RunnerGuard } from "ba-sim/utils/movement";
+import { poisonTracker, type PoisonTracker } from "ba-sim/utils/penance";
+import { SIXTY_NINE_SPAM, spamTenReserves } from "ba-sim/presets";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 
 const SIX = 1;

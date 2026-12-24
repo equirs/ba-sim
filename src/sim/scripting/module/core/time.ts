@@ -1,4 +1,8 @@
-/** A game tick's length in seconds. */
+/**
+ * A game tick's length in seconds.
+ *
+ * @category Wave times
+ */
 export const TICK = 0.6;
 
 /**
@@ -8,6 +12,8 @@ export const TICK = 0.6;
  * ```ts
  * const sixtySpawn = waveTick(60.0); // 100
  * ```
+ *
+ * @category Wave times
  */
 export function waveTick(seconds: number): number {
   return Math.round(seconds / TICK);
@@ -16,6 +22,8 @@ export function waveTick(seconds: number): number {
 /**
  * Returns the tick's wave time in seconds, as the Ba Minigame plugin's in-wave timer shows it: 0.0 at the start, 6.0 on
  * the first penance spawn.
+ *
+ * @category Wave times
  */
 export function waveSeconds(tick: number): number {
   return tick * TICK;
@@ -29,6 +37,8 @@ export function waveSeconds(tick: number): number {
  * // "66" for tick 110, "62.4" for tick 104
  * d.chat(typedTime(110));
  * ```
+ *
+ * @category Wave times
  */
 export function typedTime(tick: number): string {
   const tenths = Math.round(tick * TICK * 10);

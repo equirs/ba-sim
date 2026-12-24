@@ -1,33 +1,10 @@
-import {
-  chebyshev,
-  sameTile,
-  teammateScript,
-  TICK,
-  tile,
-  waveTick,
-  type PlayerApi,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
-import {
-  attackOnce,
-  BOW_RANGE,
-  combatCleared,
-  fightCombatNpcs,
-  fightOne,
-  fightWest,
-  follows,
-  lastPenanceLeft,
-  livingSpawnedFrom,
-  rpHealerOn,
-  RP_ME,
-  shootDuringStall,
-  letLand,
-  stopWhen,
-  switchTo,
-  EAST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { attackOnce, BOW_RANGE, fightCombatNpcs, fightOne, fightWest, switchTo } from "ba-sim/utils/attacker";
+import { chebyshev, sameTile, TICK, waveTick, letLand, stopWhen } from "ba-sim/utils/basics";
+import { rpHealerOn, RP_ME } from "ba-sim/utils/calls";
+import { shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { combatCleared, lastPenanceLeft, livingSpawnedFrom } from "ba-sim/utils/penance";
+import { follows } from "ba-sim/presets";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 
 // the 2nd attacker claw specs the 42s ranger, and the 48s as it spawns from a tile east of the spawn

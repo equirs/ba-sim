@@ -1,16 +1,17 @@
-import { teammateScript, tile, waveTick, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { waveTick } from "ba-sim/utils/basics";
+import { dodgeRpHealers } from "ba-sim/utils/calls";
 import {
-  dodgeRpHealers,
   eggsToEastCannon,
   loadRedsSavingOne,
   redMayHit,
-  runUpWest,
   shootCapesAndStrayRunner,
   shootRpsEarly,
   takeWestEggs,
   EAST_SIDE_CANNON,
   fetchEggsForLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/utils/cannon";
+import { runUpWest } from "ba-sim/utils/movement";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 
 // 6 reds or more, but 7-8 of another color convert to more reds

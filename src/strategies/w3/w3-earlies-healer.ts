@@ -1,26 +1,17 @@
 import {
   healerScript,
-  sameTile,
   tile,
-  waveTick,
   type HealerApi,
   type PoisonFood,
   type RunnerView,
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
-import {
-  deathAfter,
-  feedAroundRunners,
-  feedBlocking,
-  followHealer,
-  guessPoison,
-  livingHealer,
-  seenMoves,
-  waitForChattedEgg,
-  walkOffRunnerPaths,
-  type RunnerGuard,
-} from "ba-sim/strats";
+import { sameTile, waveTick } from "ba-sim/utils/basics";
+import { guessPoison, waitForChattedEgg } from "ba-sim/utils/calls";
+import { feedAroundRunners, feedBlocking, followHealer } from "ba-sim/utils/healer";
+import { walkOffRunnerPaths, type RunnerGuard } from "ba-sim/utils/movement";
+import { deathAfter, livingHealer, seenMoves } from "ba-sim/utils/penance";
 import { EAST_TRAP, HEALER_SPAWN } from "ba-sim/tiles";
 
 // the healer's spots: the 6s's path, the 12s's, and in blue beside the healer spawn. The reserve's is near the runner

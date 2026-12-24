@@ -1,26 +1,9 @@
-import {
-  chebyshev,
-  defenderScript,
-  sameTile,
-  TICK,
-  tile,
-  type DefenderApi,
-  type HealerView,
-  type ScriptSteps,
-} from "ba-sim";
-import {
-  distractCrashedRunners,
-  follows,
-  livingHealer,
-  playerSearchOn,
-  relureEastOfCannon,
-  shootHealers,
-  stackHardCrashes,
-  wentWestTwice,
-  type EastRelure,
-  EAST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+import { defenderScript, tile, type DefenderApi, type HealerView, type ScriptSteps } from "ba-sim";
+import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
+import { shootHealers, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { distractCrashedRunners, relureEastOfCannon, stackHardCrashes, type EastRelure } from "ba-sim/utils/defender";
+import { livingHealer, playerSearchOn, wentWestTwice } from "ba-sim/utils/penance";
+import { follows } from "ba-sim/presets";
 import { EAST_LAUNCHER, EAST_LOGS, NORTH_OF_TRAP, WEST_OF_HAMMER } from "ba-sim/tiles";
 
 const TOWARD_DISPENSER = tile(33, 16);

@@ -1,32 +1,25 @@
+import { teammateScript, tile, type AttackStyle, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
-  chebyshev,
-  teammateScript,
-  TICK,
-  tile,
-  type AttackStyle,
-  type CombatNpcView,
-  type PlayerApi,
-  type ScriptSteps,
-} from "ba-sim";
-import {
-  defenderLateToWestCannon,
-  endWithLobbyWalk,
   fightCombatNpcs,
   fightOne,
+  meleeThenBlowpipe,
+  swingsOffCallChange,
+  switchTo,
+  tag,
+} from "ba-sim/utils/attacker";
+import { chebyshev, TICK } from "ba-sim/utils/basics";
+import {
   guessOrder,
   heardChat,
   hearStyle,
   heardStyle,
-  livingCombatNpc,
-  meleeThenBlowpipe,
   readCallFromGuesses,
-  spawnedAt,
   styleReader,
-  swingsOffCallChange,
-  switchTo,
-  tag,
   waitForEggToTell,
-} from "ba-sim/strats";
+} from "ba-sim/utils/calls";
+import { livingCombatNpc, spawnedAt } from "ba-sim/utils/penance";
+import { endWithLobbyWalk } from "ba-sim/utils/wave-end";
+import { defenderLateToWestCannon } from "ba-sim/presets";
 import { RUN_UP_WEST_START, WEST_MOVEMENT_END } from "ba-sim/tiles";
 
 // south of the fighter spawn, where a claw swing reaches a fighter on its spawn tick

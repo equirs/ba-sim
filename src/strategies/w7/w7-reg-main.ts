@@ -1,31 +1,18 @@
 import {
-  chebyshev,
   teammateScript,
   tile,
-  waveTick,
   type HealerView,
   type ItemKind,
   type PlayerApi,
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
-import {
-  capeToEnd,
-  capeWithGuaranteedInterface,
-  cleanUpFrom,
-  deathAfter,
-  fightOrBringRps,
-  fightWestThenDarkBow,
-  guaranteedInterface,
-  heardChat,
-  holdWaveEndCheck,
-  narniaCalled,
-  narniaRps,
-  type RpLures,
-  spawnedFrom,
-  stopWhen,
-  type WestFight,
-} from "ba-sim/strats";
+import { cleanUpFrom, fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
+import { chebyshev, waveTick, stopWhen } from "ba-sim/utils/basics";
+import { fightOrBringRps, heardChat, type RpLures } from "ba-sim/utils/calls";
+import { narniaCalled, narniaRps } from "ba-sim/utils/healer";
+import { deathAfter, spawnedFrom } from "ba-sim/utils/penance";
+import { capeToEnd, capeWithGuaranteedInterface, guaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
 
 // the fighters the main claw specs spawn then
 const SPECCED_SPAWNS = [30.0, 36.0];

@@ -1,28 +1,21 @@
-import {
-  chebyshev,
-  healerScript,
-  sameTile,
-  TICK,
-  tile,
-  type HealerApi,
-  type PoisonFood,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
+import { healerScript, tile, type HealerApi, type PoisonFood, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
 import {
   destroyOtherFood,
-  distanceTo,
   feedWithOneClick,
   finishHealers,
+  headForSpawn,
+  meetSix,
+  stockFirstCall,
+} from "ba-sim/utils/healer";
+import {
+  distanceTo,
   foodsEaten,
   hasDied,
-  headForSpawn,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
-  meetSix,
   soonest,
-  stockFirstCall,
-} from "ba-sim/strats";
+} from "ba-sim/utils/penance";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 // the column has no trap tiles, so the run north to restock passes the defender at the trap

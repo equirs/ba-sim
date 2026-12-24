@@ -1,40 +1,21 @@
-import {
-  chebyshev,
-  sameTile,
-  teammateScript,
-  tile,
-  type CombatNpcView,
-  type PlayerApi,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
+import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { bowFor, clawsBefore, cleanUpFrom, fightCombatNpcs, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
+import { chebyshev, sameTile, stopWhen } from "ba-sim/utils/basics";
+import { EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { holdsUpHealer, runUpWest } from "ba-sim/utils/movement";
+import { combatCleared, ownHitsKill, seenMoves, spawnedFrom } from "ba-sim/utils/penance";
 import {
   badBlue,
-  bowFor,
-  clawsBefore,
-  cleanUpFrom,
-  combatCleared,
-  fightCombatNpcs,
   rpOnMe,
-  holdsUpHealer,
   holdTheStand,
   mainOn,
   mayLeaveCannon,
   OPEN_LAUNCHER_AT,
-  ownHitsKill,
   RP_ME_NEED_RENDER,
-  runUpWest,
-  seenMoves,
   shootDuringCapes,
-  spawnedFrom,
-  stopWhen,
-  takeArrows,
   toTheLauncherStand,
   TWO_A_RENDER,
-  type FightPlan,
-  EAST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/presets";
 import { NORTH_WEST_OF_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const PLANNED_END = 78.0;

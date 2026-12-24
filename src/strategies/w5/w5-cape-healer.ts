@@ -1,19 +1,17 @@
-import { chebyshev, healerScript, sameTile, tile, waveTick, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { healerScript, tile, type HealerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, sameTile, waveTick, eachTick, typedTime } from "ba-sim/utils/basics";
+import { lastTypedTime } from "ba-sim/utils/calls";
 import {
   finishHealers,
-  eachTick,
-  followsMe,
   lastHealerDeath,
-  lastTypedTime,
   playCode,
-  poisonTracker,
   stockFirstCall,
-  typedTime,
-  waitOffRunnerPaths,
   type CodePlay,
   type CodeStep,
   meetSix,
-} from "ba-sim/strats";
+} from "ba-sim/utils/healer";
+import { waitOffRunnerPaths } from "ba-sim/utils/movement";
+import { followsMe, poisonTracker } from "ba-sim/utils/penance";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 
 // the latest click for the 6s's first food, after which the code's first 6s step catches up one that missed

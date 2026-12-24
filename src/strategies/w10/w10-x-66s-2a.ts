@@ -1,22 +1,18 @@
-import { teammateScript, TICK, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
+import { teammateScript, tile, type CombatNpcView, type PlayerApi, type ScriptSteps } from "ba-sim";
 import {
   AttackSpots,
-  combatCleared,
   attackOnce,
   fightCombatNpcs,
   fightWest,
   inSpawnSight,
-  livingSpawnedFrom,
-  ownHitsKill,
-  shootDuringStall,
   tagSpawnFirst,
-  shootOnTimes,
-  sixtySixReservesBehind,
   switchTo,
-  TEN_RUN_UP,
-  WEST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/utils/attacker";
+import { TICK } from "ba-sim/utils/basics";
+import { shootDuringStall, shootOnTimes, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { TEN_RUN_UP } from "ba-sim/utils/movement";
+import { combatCleared, livingSpawnedFrom, ownHitsKill } from "ba-sim/utils/penance";
+import { sixtySixReservesBehind } from "ba-sim/presets";
 import { WEST_LAUNCHER } from "ba-sim/tiles";
 
 // the 6s ranger, which the 2a clicks to tag at 9.0 so it doesn't wander off to a teammate

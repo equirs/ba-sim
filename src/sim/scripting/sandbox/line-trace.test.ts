@@ -8,7 +8,7 @@ import { loadBuiltInScript, loadNativeScript } from "./native-script";
 import { loadSandbox, type Sandbox } from "./sandbox";
 
 const SOURCE = `import { defenderScript } from "ba-sim";
-import { hideFromHealerSpawn } from "ba-sim/strats";
+import { hideFromHealerSpawn } from "ba-sim/utils/penance";
 
 function* twice(d) {
   yield* d.wait(1); // twice 1
@@ -62,7 +62,7 @@ describe("line traces", () => {
       { tick: 2, frames: [line("call"), line("twice 2")], newStep: true },
       {
         tick: 3,
-        frames: [line("helper"), helperLine("strats/penance/spawn-timing.ts", "waitUntilTime")],
+        frames: [line("helper"), helperLine("utils/penance/spawn-timing.ts", "waitUntilTime")],
         newStep: true,
       },
     ]);
@@ -78,8 +78,8 @@ describe("line traces", () => {
     const trace = traceOf(await load("w10-x-69s-def"));
     expect(trace.waits.map((wait) => wait.frames)).toContainEqual([
       call,
-      helperLine("strats/defender/tordont.ts", "hideFromHealerSpawn(d, 12.0)"),
-      helperLine("strats/penance/spawn-timing.ts", "waitUntilTime"),
+      helperLine("utils/defender/tordont.ts", "hideFromHealerSpawn(d, 12.0)"),
+      helperLine("utils/penance/spawn-timing.ts", "waitUntilTime"),
     ]);
   });
 });

@@ -15,7 +15,8 @@ import { builtInSource } from "../../../strategies/sources";
 
 // the def block wave 1 strat, which kills every runner with a multikill at 24.0
 const DEF_BLOCK = `
-import { chebyshev, defenderScript, tile } from "ba-sim";
+import { defenderScript, tile } from "ba-sim";
+import { chebyshev } from "ba-sim/utils/basics";
 
 const EAST_TRAP = tile(45, 34);
 const SHIR_MAINSTACK = tile(35, 43);
@@ -292,7 +293,9 @@ describe("sandbox", () => {
       /can only import "ba-sim"/,
     );
     const internal = `import { tile } from "ba-sim/core/tile"; export default tile;`;
-    expect(() => sandbox.script(internal)).toThrow(/can only import "ba-sim", "ba-sim\/tiles" or "ba-sim\/strats"/);
+    expect(() => sandbox.script(internal)).toThrow(
+      /can only import "ba-sim", "ba-sim\/tiles", .* or "ba-sim\/presets"/,
+    );
     expect(() => loadNativeScript(internal)).toThrow(/can only import/);
     expect(() =>
       sandbox.script(`export default { id: "x", name: "X", role: "pilot", waves: [1], params: {} };`),

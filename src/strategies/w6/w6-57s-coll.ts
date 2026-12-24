@@ -1,16 +1,16 @@
-import { sameTile, teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { sameTile } from "ba-sim/utils/basics";
+import { heardEgg, hearEgg } from "ba-sim/utils/calls";
 import {
   clickLandsInStall,
-  heardEgg,
-  hearEgg,
   loadedEgg,
   nearestEgg,
   pickupLandsOn,
   shootDuringStall,
-  waitForHealerOut,
   EAST_SIDE_CANNON,
   fetchEggsForLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/utils/cannon";
+import { waitForHealerOut } from "ba-sim/utils/wave-end";
 import { EAST_HOPPER, EAST_LAUNCHER, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
 
 const EAST_WALL = tile(47, 34);

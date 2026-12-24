@@ -1,15 +1,9 @@
-import { defenderScript, TICK, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
-import {
-  heardChat,
-  hideFromHealerSpawn,
-  killLeftoverRunners,
-  lureHealerSpawn,
-  PERFECT_STOCK_CLICK,
-  shootDuringStall,
-  shootOnTimes,
-  WEST_SIDE_CANNON,
-  shootLeftovers,
-} from "ba-sim/strats";
+import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
+import { TICK } from "ba-sim/utils/basics";
+import { heardChat } from "ba-sim/utils/calls";
+import { shootDuringStall, shootOnTimes, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { killLeftoverRunners, PERFECT_STOCK_CLICK } from "ba-sim/utils/defender";
+import { hideFromHealerSpawn, lureHealerSpawn } from "ba-sim/utils/penance";
 import {
   EAST_TRAP,
   NORTH_WEST_OF_TRAP,

@@ -1,27 +1,17 @@
-import { chebyshev, sameTile, teammateScript, TICK, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { teammateScript, tile, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, sameTile, TICK, eachTick } from "ba-sim/utils/basics";
+import { heardChat, heardEgg, hearEgg, type CalledEgg } from "ba-sim/utils/calls";
+import { groundEggs, launcherTarget, EAST_SIDE_CANNON, fetchEggsForLeftovers } from "ba-sim/utils/cannon";
+import { deathTick, livingHealer, poisonTracker, regenOn, type PoisonTracker } from "ba-sim/utils/penance";
 import {
   badBlue,
-  deathTick,
-  eachTick,
-  groundEggs,
-  heardChat,
-  heardEgg,
-  hearEgg,
-  launcherTarget,
-  livingHealer,
   mainRenders,
   mayLeaveCannon,
   playBadBlueColl,
-  poisonTracker,
-  regenOn,
   rpOnMe,
   RP_ME_NEED_RENDER,
   TWO_A_RENDER,
-  type CalledEgg,
-  type PoisonTracker,
-  EAST_SIDE_CANNON,
-  fetchEggsForLeftovers,
-} from "ba-sim/strats";
+} from "ba-sim/presets";
 import { EAST_HOPPER, EAST_LAUNCHER } from "ba-sim/tiles";
 
 const PLANNED_END = 78.0;

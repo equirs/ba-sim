@@ -1,13 +1,9 @@
-import { teammateScript, TICK, tile, waveTick, type PlayerApi } from "ba-sim";
-import {
-  badYolo,
-  endWithLobbyWalk,
-  GOOD_YOLO_END,
-  holdWaveEndCheck,
-  lastTypedTime,
-  mainWestSpecs,
-  outlivesPoison,
-} from "ba-sim/strats";
+import { teammateScript, tile, type PlayerApi } from "ba-sim";
+import { TICK, waveTick } from "ba-sim/utils/basics";
+import { lastTypedTime } from "ba-sim/utils/calls";
+import { outlivesPoison } from "ba-sim/utils/penance";
+import { endWithLobbyWalk, holdWaveEndCheck } from "ba-sim/utils/wave-end";
+import { badYolo, GOOD_YOLO_END, mainWestSpecs } from "ba-sim/presets";
 
 // by the cannon, in view of the trap and the 36s
 const BY_THE_CANNON = tile(38, 31);

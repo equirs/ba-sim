@@ -1,10 +1,6 @@
 import {
-  chebyshev,
-  sameTile,
   teammateScript,
-  TICK,
   tile,
-  waveTick,
   type CombatNpcView,
   type HealerView,
   type PlayerApi,
@@ -12,29 +8,19 @@ import {
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
+import { attackOnce, fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
+import { chebyshev, sameTile, TICK, waveTick, eachTick, stopWhen } from "ba-sim/utils/basics";
+import { chatCalls, lastChat } from "ba-sim/utils/calls";
+import { penanceStep } from "ba-sim/utils/movement";
+import { livingSpawnedFrom, luredOntoRole, ownHitsKill, spawnedFrom } from "ba-sim/utils/penance";
 import {
-  attackOnce,
-  capeClickFor,
   capeToEnd,
-  chatCalls,
-  eachTick,
-  fightWestThenDarkBow,
   guaranteedInterface,
   holdWaveEndCheck,
-  lastChat,
-  livingSpawnedFrom,
-  luredOntoRole,
   outlastsStall,
-  ownHitsKill,
-  penanceStep,
-  spawnedFrom,
   type StallGuess,
-  stopWhen,
-  type WestFight,
-  xSevenCapeAt,
-  xSevenCautiousCall,
-  xSevenEnd,
-} from "ba-sim/strats";
+} from "ba-sim/utils/wave-end";
+import { capeClickFor, xSevenCapeAt, xSevenCautiousCall, xSevenEnd } from "ba-sim/presets";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 
 // the fighters the main claw specs spawn then

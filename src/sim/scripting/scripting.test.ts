@@ -6,7 +6,7 @@ import type { DefenderScript, HealerScript } from "./script";
 import { ScriptedGame } from "./scripted-game";
 import waveOneDefBlock from "../../strategies/w1/w1-standard-def";
 import { scriptOf } from "./script-info";
-import { letLand } from "./module/strats/moving/landing";
+import { letLand } from "./module/utils/movement/landing";
 import { permutations, play, sweep } from "./sweep";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";

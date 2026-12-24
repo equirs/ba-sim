@@ -1,7 +1,5 @@
 import {
-  chebyshev,
   defenderScript,
-  sameTile,
   tile,
   type Command,
   type DefenderApi,
@@ -9,25 +7,19 @@ import {
   type RunnerView,
   type ScriptSteps,
 } from "ba-sim";
+import { chebyshev, sameTile, eachTick } from "ba-sim/utils/basics";
+import { heardChat } from "ba-sim/utils/calls";
+import { redStep, toEastLauncher, type RedPlan } from "ba-sim/utils/cannon";
+import { grabLogs, killLeftoverRunners, repairIfBroken } from "ba-sim/utils/defender";
+import { seenMoves, wentWestAndSouth, wentWestTwice } from "ba-sim/utils/penance";
 import {
-  eachTick,
-  grabLogs,
   healerOnMe,
-  heardChat,
-  killLeftoverRunners,
   nearsEastCannonWall,
-  redStep,
-  repairIfBroken,
-  seenMoves,
-  wentWestAndSouth,
-  wentWestTwice,
   westStart,
   holdsForRezonedRp,
   redTargets,
-  toEastLauncher,
-  type RedPlan,
   type RedTargets,
-} from "ba-sim/strats";
+} from "ba-sim/presets";
 import {
   EAST_LAUNCHER,
   EAST_LOGS,

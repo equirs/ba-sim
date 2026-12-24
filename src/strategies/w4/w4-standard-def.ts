@@ -1,5 +1,8 @@
-import { chebyshev, defenderScript, tile, type DefenderApi, type ScriptSteps, type Tile } from "ba-sim";
-import { collectorBlocksWest, holdTile, RECOVERY_FOOD, recoverWestRunner, seenMoves } from "ba-sim/strats";
+import { defenderScript, tile, type DefenderApi, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev } from "ba-sim/utils/basics";
+import { collectorBlocksWest, RECOVERY_FOOD, recoverWestRunner } from "ba-sim/utils/defender";
+import { holdTile } from "ba-sim/utils/movement";
+import { seenMoves } from "ba-sim/utils/penance";
 import {
   DELAY_POST_MAINSTACK,
   EAST_OF_TRAP,

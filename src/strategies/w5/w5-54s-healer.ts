@@ -1,33 +1,20 @@
-import {
-  chebyshev,
-  healerScript,
-  sameTile,
-  TICK,
-  tile,
-  waveTick,
-  type HealerApi,
-  type HealerView,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
+import { healerScript, tile, type HealerApi, type HealerView, type ScriptSteps, type Tile } from "ba-sim";
+import { chebyshev, sameTile, TICK, waveTick, letLand, typedTime } from "ba-sim/utils/basics";
+import { heardChat } from "ba-sim/utils/calls";
+import { redsWillKill } from "ba-sim/utils/cannon";
+import { meetSix, stockFirstCall } from "ba-sim/utils/healer";
+import { waitOffRunnerPaths } from "ba-sim/utils/movement";
 import {
   feedEstimate,
   foodsEaten,
-  heardChat,
   isLiving,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
-  letLand,
-  meetSix,
   livingHealer,
   poisonEstimate,
   poisonHit,
-  redsWillKill,
   soonest,
-  stockFirstCall,
-  typedTime,
-  waitOffRunnerPaths,
-} from "ba-sim/strats";
+} from "ba-sim/utils/penance";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 // a food clicked at 36.6 finds the 36s stepped to a diagonal, so the player steps east and traps it against the wall

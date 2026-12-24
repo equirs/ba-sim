@@ -1,10 +1,6 @@
 import {
-  chebyshev,
   healerScript,
-  sameTile,
-  TICK,
   tile,
-  waveTick,
   type Command,
   type HealerApi,
   type HealerView,
@@ -12,28 +8,30 @@ import {
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
+import { chebyshev, sameTile, TICK, waveTick, eachTick } from "ba-sim/utils/basics";
+import { heardChat } from "ba-sim/utils/calls";
 import {
   callNarnias,
-  deathAfter,
-  deathTick,
-  eachTick,
   feedRegFirstCall,
   feedRegSecondCall,
   feedUpTo,
-  foodsEaten,
-  heardChat,
-  isLiving,
   killLateHealers,
-  livingHealer,
   narniaRps,
-  poisonEstimate,
-  poisonTracker,
   restockRegLastCall,
   stockFirstCall,
   type AfterFirstCall,
-  type PoisonTracker,
   type RegCode,
-} from "ba-sim/strats";
+} from "ba-sim/utils/healer";
+import {
+  deathAfter,
+  deathTick,
+  foodsEaten,
+  isLiving,
+  livingHealer,
+  poisonEstimate,
+  poisonTracker,
+  type PoisonTracker,
+} from "ba-sim/utils/penance";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 // Closer to the healer spawn for its first foods, east of the arena's middle. A healer spawning beside the player

@@ -1,5 +1,7 @@
 import { teammateScript, tile, type EggColor, type PlayerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { fireWhenReady, heardEgg, hearEgg, livingCombatNpc, nearestEgg } from "ba-sim/strats";
+import { heardEgg, hearEgg } from "ba-sim/utils/calls";
+import { fireWhenReady, nearestEgg } from "ba-sim/utils/cannon";
+import { livingCombatNpc } from "ba-sim/utils/penance";
 import {
   EAST_HOPPER,
   EAST_LAUNCHER,

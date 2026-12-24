@@ -1,13 +1,8 @@
-import { teammateScript, TICK, tile, waveTick, type PlayerApi, type Role, type ScriptSteps } from "ba-sim";
-import {
-  guaranteedInterface,
-  heardChat,
-  endWithLobbyWalk,
-  holdWaveEndCheck,
-  lastTypedTime,
-  mainWestSpecs,
-  outlastsStall,
-} from "ba-sim/strats";
+import { teammateScript, tile, type PlayerApi, type Role, type ScriptSteps } from "ba-sim";
+import { TICK, waveTick } from "ba-sim/utils/basics";
+import { heardChat, lastTypedTime } from "ba-sim/utils/calls";
+import { guaranteedInterface, endWithLobbyWalk, holdWaveEndCheck, outlastsStall } from "ba-sim/utils/wave-end";
+import { mainWestSpecs } from "ba-sim/presets";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 
 const MAX_CAPE_TICKS = 8;
