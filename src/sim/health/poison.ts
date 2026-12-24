@@ -24,6 +24,10 @@ export class PlayerPoison {
     this.severity = Math.max(this.severity, severity);
   }
 
+  cure(): void {
+    this.severity = 0;
+  }
+
   /** Returns the damage of the poison hit due on the tick, if any, and counts the hit. */
   hitOn(tick: number): number | null {
     if (!this.active || tick !== this.nextHitOn) {

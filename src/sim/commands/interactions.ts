@@ -17,13 +17,15 @@ import { startRepair, take } from "../items/defender-actions";
 import type { Game } from "../game";
 import { tryFeed } from "../items/healer-actions";
 import { operateMachine } from "./item-machines";
-import { isPoisonFood, type ItemKind } from "../items/items";
+import { healWithVial, startSpring } from "../items/healing-vial";
+import { isPoisonFood, isVial, type ItemKind } from "../items/items";
 import { findPath, pathToClosest } from "../player/pathing";
 import type { Player } from "../player/player";
-import { canReach, reachActor, tilesAroundObject, tilesNextTo, type Actor } from "../player/reach";
+import { canReach, isNextTo, reachActor, tilesAroundObject, tilesNextTo, walkToActor, type Actor } from "../player/reach";
 import { sameTile, tile, type Tile } from "../tile";
 import { closeDestroyConfirm } from "../items/destroy-confirm";
-import { sceneryAt } from "../map/scenery";
+import { HEALER_SPRING, sceneryAt } from "../map/scenery";
+import { operateScenery } from "./scenery-ops";
 import { castNpc, tryCast } from "./spell-cast";
 
 /** The client's reply to using an item on something with no use for it. */
@@ -98,18 +100,53 @@ function tryUse(game: Game, player: Player, { item, on }: UseTarget): void {
     player.interaction = null;
     player.stop();
   } else if (actor !== null) {
-    reachActor(game, player, actor, () => finishUse(game, player, useReply(item, on)));
+    if (!healsTeammate(player.interaction)) {
+      reachActor(game, player, actor, () => useOnActor(game, player, item, on));
+    } else if (isNextTo(player.position, actor.position)) {
+      useOnActor(game, player, item, on);
+    } else {
+      walkToActor(game, player, actor);
+    }
   } else if (readyToOperate(game, player, on)) {
     useOnObject(game, player, item, on);
   }
 }
 
-// an egg used on the hopper loads just that egg; anything else does nothing
+/** Uses a vial on a teammate the player's move brought them next to, which has no arrive delay. */
+export function healAfterMove(game: Game, player: Player): void {
+  const target = player.interaction;
+  const actor = healsTeammate(target) ? interactionActor(game, target) : null;
+  if (actor !== null && isNextTo(player.position, actor.position)) {
+    tryInteract(game, player);
+  }
+}
+
+function healsTeammate(target: Target | null): target is UseTarget {
+  return target?.kind === "use" && target.on.kind === "player" && isVial(target.item);
+}
+
+// a vial heals a teammate; anything else does nothing
+function useOnActor(game: Game, player: Player, item: ItemKind, on: UseOn): void {
+  const target = on.kind === "player" ? game.participants[on.index]?.player : undefined;
+  if (target !== undefined && isVial(item)) {
+    player.interaction = null;
+    player.stop();
+    healWithVial(game, player, item, target);
+  } else {
+    finishUse(game, player, useReply(item, on));
+  }
+}
+
+// an egg used on the hopper loads just that egg, and a vial fills at the spring; anything else does nothing
 function useOnObject(game: Game, player: Player, item: ItemKind, on: UseOn): void {
   if (on.kind === "egg-hopper" && isEggItem(item)) {
     player.interaction = null;
     player.stop();
     loadOneEgg(game, player, item);
+  } else if (on.kind === "object" && on.name === HEALER_SPRING && isVial(item)) {
+    player.interaction = null;
+    player.stop();
+    startSpring(game, player, "use-vial");
   } else {
     finishUse(game, player, NOTHING_INTERESTING);
   }
@@ -153,25 +190,16 @@ export function actorOf(game: Game, on: UseOn | ActorTarget): Actor | null | und
 }
 
 /**
- * Returns whether the player's pending action lands before the tick's clicks can replace it. This also holds for a
- * stock that waited out its arrive delay and for food on a healer in reach, with a walk clicked then starting a tick
- * later.
+ * Returns whether the player's pending action lands before the tick's clicks can replace it, which also loses any walk
+ * or action clicked then. This holds after an arrive delay and for food on a healer in reach.
  */
 export function landsBeforeClicks(game: Game, player: Player): boolean {
   const target = player.interaction;
-  if (target === null) {
+  if (target === null || healsTeammate(target)) {
     return false;
   }
   const actor = interactionActor(game, target);
   return player.arriving || (actor !== null && canReach(player, actor));
-}
-
-/**
- * Returns whether a click on this target does nothing on the tick a pending action lands, unlike a walk, which starts a
- * tick later. This holds for food on a healer and for the dispensers.
- */
-export function isLostWhileHeld(target: Target): boolean {
-  return target.kind === "healer" || target.kind === "dispenser" || target.kind === "healer-dispenser";
 }
 
 /** Returns the NPC or player the player is walking to use an item on, if any. */
@@ -228,15 +256,9 @@ function operate(game: Game, player: Player, target: Exclude<Target, { kind: "he
       startConverting(game, player);
       break;
     case "scenery":
-      game.message(sceneryPlaceholder(game, target), player);
+      operateScenery(game, player, target);
       break;
   }
-}
-
-// a stand-in reply until the op does something
-function sceneryPlaceholder(game: Game, { tile: at, op }: Extract<Target, { kind: "scenery" }>): string {
-  const name = sceneryAt(game.layout.scenery, at)?.name ?? "scenery";
-  return `${op} ${name.toLowerCase()}: not in the sim yet.`;
 }
 
 function inRange(game: Game, player: Player, target: Placed): boolean {

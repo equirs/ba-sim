@@ -1,5 +1,5 @@
 import type { Game } from "../game";
-import { FORCING_ITEMS, STALL_ITEMS, type ItemKind } from "./items";
+import { FORCING_ITEMS, STALL_ITEMS, VIALS, type ItemKind } from "./items";
 import type { Player } from "../player/player";
 
 /** An item's destroy confirm, which the client shows in the chatbox (interface 584). */
@@ -11,7 +11,7 @@ export interface DestroyConfirm {
 
 // items whose Destroy asks first, unlike food, which goes at once. The commorb v2 drops instead
 const CONFIRMED_ITEMS: readonly ItemKind[] = [
-  "vial",
+  ...VIALS,
   ...FORCING_ITEMS,
   "locator-orb",
   ...STALL_ITEMS.filter((kind) => kind !== "commorb-v2"),

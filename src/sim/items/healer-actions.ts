@@ -2,6 +2,7 @@ import type { Target } from "../commands/commands";
 import type { Command } from "../commands/commands";
 import type { Game } from "../game";
 import type { Healer } from "../penance/healers/healer";
+import { holdsVial } from "./healing-vial";
 import { ITEM_NAMES, POISON_FOODS, type HealerStock, type PoisonFood } from "./items";
 import type { Player } from "../player/player";
 import { reachActor } from "../player/reach";
@@ -10,7 +11,7 @@ const FOOD_TAKE_AMOUNT = 5;
 
 /** Operates the healer dispenser, which adds a vial if needed and fills free slots with tofu, worms and meat in turn. */
 export function stockPoison(game: Game, player: Player): void {
-  if (player.inventory.count("vial") === 0) {
+  if (!holdsVial(player)) {
     player.inventory.add("vial");
   }
   const free = player.inventory.freeSlots;
@@ -28,8 +29,10 @@ export function takePoison(game: Game, player: Player, item: HealerStock): void 
     player.inventory.add(item);
   }
   player.appearance.play("stock", game.ticks);
-  // the game spells it this way
-  game.message(`You take some ${ITEM_NAMES[item]} from the dispensor.`, player);
+  if (item !== "vial") {
+    // the game spells it this way
+    game.message(`You take some ${ITEM_NAMES[item]} from the dispensor.`, player);
+  }
 }
 
 /**

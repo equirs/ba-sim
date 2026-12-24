@@ -2,6 +2,7 @@ import { foodQuality, itemName } from "../log/target-label";
 import { at, record } from "../log/wave-log";
 import { finishConverting } from "../cannon/converter";
 import { asksToDestroy, openDestroyConfirm } from "./destroy-confirm";
+import { finishSpring } from "./healing-vial";
 import { takeEgg } from "../cannon/egg-pickup";
 import type { Game } from "../game";
 import { FOODS, isFood, isPoisonFood, ITEM_NAMES, type Food, type ItemKind, isEgg } from "./items";
@@ -39,6 +40,9 @@ export function finishActivity(game: Game, player: Player): void {
   player.activity = null;
   if (activity?.kind === "convert") {
     finishConverting(game, player);
+  }
+  if (activity?.kind === "spring") {
+    finishSpring(game, player, activity.use);
   }
   if (activity?.kind === "repair") {
     player.inventory.remove("logs");

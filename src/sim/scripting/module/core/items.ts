@@ -15,6 +15,10 @@ export type ItemKind =
   | "horn"
   | "healer-horn"
   | "vial"
+  | "vial-1"
+  | "vial-2"
+  | "vial-3"
+  | "vial-4"
   | "logs"
   | "hammer"
   | EggItem

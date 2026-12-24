@@ -10,17 +10,22 @@ export interface SpecTarget {
   readonly defence: number;
 }
 
-// every hit that matches the call deals 5 more
-const LEVEL_BONUS = 5;
+// how many hits get the attacker's level bonus
+const SPEC_HITS: Readonly<Record<KillingSpec, number>> = {
+  "dragon-claws": 4,
+  "burning-claws": 3,
+  "magic-shortbow-i": 2,
+};
 
 /**
  * Returns the exact chance the spec kills the target on its own, from the spec rolls in claw-spec.ts,
- * burning-claw-spec.ts and the magic shortbow's two snapshot arrows. Every hit matches the call.
+ * burning-claw-spec.ts and the magic shortbow's two snapshot arrows. Every hit matches the call, so it
+ * deals the attacker's level more.
  */
-export function specKillChance(spec: KillingSpec, rolls: AttackRolls, target: SpecTarget): number {
+export function specKillChance(spec: KillingSpec, rolls: AttackRolls, target: SpecTarget, level: number): number {
   const p = hitChance(rolls.attackRoll, npcDefenceRoll(target.defence));
   const odds = { "dragon-claws": dragonClaws, "burning-claws": burningClaws, "magic-shortbow-i": snapshot }[spec];
-  return odds(p, rolls.maxHit, target.hitpoints);
+  return odds(p, rolls.maxHit, target.hitpoints - SPEC_HITS[spec] * level);
 }
 
 /** Returns the chance an attack roll beats the defence roll, each rolled from 0 to its value. */
@@ -29,8 +34,7 @@ export function hitChance(attack: number, defence: number): number {
 }
 
 // Slice and Dice: the first of four swings to land sets the split; four misses deal 2 two times in three
-function dragonClaws(p: number, max: number, hitpoints: number): number {
-  const needed = hitpoints - 4 * LEVEL_BONUS;
+function dragonClaws(p: number, max: number, needed: number): number {
   const f = Math.floor;
   const landed = [
     uniformKill(f(max / 2), max - 1, (h) => h + f(h / 2) + 2 * f(f(h / 2) / 2) + 1, needed),
@@ -43,8 +47,7 @@ function dragonClaws(p: number, max: number, hitpoints: number): number {
 }
 
 // Burning barrage: the first of three swings to land sets the total's range and split; three misses deal 0 to 2
-function burningClaws(p: number, max: number, hitpoints: number): number {
-  const needed = hitpoints - 3 * LEVEL_BONUS;
+function burningClaws(p: number, max: number, needed: number): number {
   const f = Math.floor;
   const landed = [
     uniformKill(f((max * 3) / 4), f((max * 7) / 4), (t) => 2 * f(t / 4) + f(t / 2), needed),
@@ -56,8 +59,7 @@ function burningClaws(p: number, max: number, hitpoints: number): number {
 }
 
 // two arrows that each land for 0 to the max hit
-function snapshot(p: number, max: number, hitpoints: number): number {
-  const needed = hitpoints - 2 * LEVEL_BONUS;
+function snapshot(p: number, max: number, needed: number): number {
   const arrow = (damage: number) => (damage === 0 ? 1 - p : 0) + p / (max + 1);
   let kill = 0;
   for (let first = 0; first <= max; first++) {

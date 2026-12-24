@@ -116,6 +116,8 @@ function* holdBesideTheBlock(a: PlayerApi): ScriptSteps {
       yield* a.wait();
     }
   }
+  // the 42s ranger can live through the dark bow out of view
+  yield* fightCombatNpcs(a, { done: () => combatCleared(a) });
 }
 
 // from the cannon's safe zone, finishes any fighter or ranger that followed the team east, then shoots during a stall

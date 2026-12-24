@@ -56,7 +56,6 @@ export class Healers extends PenanceGroup<Healer, HealerCounts> {
     record(game, healer, `eats ${itemName(game.poisonCall)}`, "item");
     healer.eatFood(game.ticks);
     recordHits(game, healer);
-    game.cannon.greenPoison.delayForFood(healer);
     this.foods.push({ healer: healer.id, tick: game.ticks, call: game.callStarts.length - 1 });
   }
 

@@ -1,7 +1,7 @@
 import type { DisplayOptions } from "../../render/view";
 import { bagEggRuns } from "../../render/motion/count-labels";
 import type { TextRun } from "../../render/text-run";
-import { collectorLevelOf } from "../../sim/cannon/collector-level";
+import { roleLevel } from "../../sim/player/role-level";
 import type { Game } from "../../sim/game";
 import type { Player } from "../../sim/player/player";
 
@@ -15,7 +15,7 @@ export interface BagView {
 
 export function bagView(game: Game, player: Player, display: DisplayOptions): BagView {
   return {
-    collectorLevel: collectorLevelOf(game.options),
+    collectorLevel: roleLevel(game.options, "collector"),
     eggs: display.showBagEggs ? bagEggRuns(player.eggBag) : [],
   };
 }

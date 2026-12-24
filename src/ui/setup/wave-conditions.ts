@@ -1,6 +1,6 @@
-import { collectorLevelOf } from "../../sim/cannon/collector-level";
 import { ROLES } from "../../sim/game";
 import type { GameOptions } from "../../sim/game-options";
+import { roleLevel } from "../../sim/player/role-level";
 import type { Timeline } from "../../timeline";
 import { copyText, flashLabel, pastedText } from "../settings/clipboard";
 import { required } from "../dom";
@@ -79,8 +79,10 @@ function writeOptions(root: HTMLElement, options: GameOptions): void {
     set(`calls-${role}`, formatCalls(options.forcedCalls?.[role] ?? []));
   }
   set("level", String(options.defenderLevel));
-  // conditions without a collector level were played at the highest
-  set("collector-level", String(collectorLevelOf(options)));
+  // conditions without these roles' levels were played at the highest
+  for (const role of ["attacker", "collector", "healer"] as const) {
+    set(`${role}-level`, String(roleLevel(options, role)));
+  }
   set("egg-conversion", options.eggConversion ?? "level");
   set("hammer", options.hammerEquipped);
   set("bones-kit", options.bonesKit);

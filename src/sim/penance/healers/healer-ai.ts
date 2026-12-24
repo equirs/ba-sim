@@ -19,7 +19,7 @@ const PLAYER_SEARCH_DELAY = 3;
 const RUNNER_SEARCH_DELAY = 5;
 const RUNNER_SEARCH_INTERVAL = 3;
 const RUNNER_SEARCH_RANGE = 5;
-// ticks after losing its target until the first hit of a green egg's poison, as after a spawn
+// ticks after its target died until the first hit of a green egg's poison, as after a spawn
 const POISON_RESTART = 5;
 
 /** Advances a healer one tick: poison and death first, then its targets, as Healer Mechanics and Micro describes. */
@@ -76,14 +76,17 @@ function dies(game: Game, healer: Healer): boolean {
   return true;
 }
 
-// a target runner that left the arena sends the healer to the players at once, and restarts its poison timer
+// a target runner that left the arena sends the healer to the players at once. If it died instead of escaping, the
+// healer's poison timer restarts too
 function validTarget(game: Game, healer: Healer): HealerTarget | null {
   const { target } = healer;
   if (target?.kind === "runner" && !game.runners.list.includes(target.runner)) {
     healer.lastSprayed = "runner";
     record(game, healer, `loses ${targetName(game, target)}`, "target");
     healer.nextSearchOn = game.ticks;
-    game.cannon.greenPoison.quicken(healer, game.ticks + POISON_RESTART);
+    if (target.runner.diedOn !== null) {
+      game.cannon.greenPoison.quicken(healer, game.ticks + POISON_RESTART);
+    }
     return null;
   }
   return target;

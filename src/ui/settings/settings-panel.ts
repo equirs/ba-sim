@@ -266,6 +266,8 @@ export function readOptions(root: HTMLElement): GameOptions {
     ...attackerLoadouts(required<HTMLInputElement>(root, "[data-setting=attacker-loadouts]").value),
     attackersPotted: required<HTMLInputElement>(root, "[data-setting=attackers-potted]").checked,
     alwaysMaxHit: required<HTMLInputElement>(root, "[data-setting=always-max-hit]").checked,
+    attackerLevel: Number(required<HTMLSelectElement>(root, "[data-setting=attacker-level]").value),
+    healerLevel: Number(required<HTMLSelectElement>(root, "[data-setting=healer-level]").value),
     defenderLevel: Number(required<HTMLSelectElement>(root, "[data-setting=level]").value),
     collectorLevel: Number(required<HTMLSelectElement>(root, "[data-setting=collector-level]").value),
     eggConversion: required<HTMLSelectElement>(root, "[data-setting=egg-conversion]").value as EggConversion,

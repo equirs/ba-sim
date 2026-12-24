@@ -55,6 +55,13 @@ export class PlayerHealth {
     this.combatHitOn = null;
   }
 
+  /** Heals up to full health and returns how much it healed. */
+  heal(amount: number): number {
+    const healed = Math.min(amount, this.maxHitpoints - this.hitpoints);
+    this.hitpoints += healed;
+    return healed;
+  }
+
   /** Lands the tick's hits and poison, then heals by regen. Each splat caps at the hitpoints left. Returns those landed. */
   land(tick: number): PendingPlayerHit[] {
     if (this.dead) {

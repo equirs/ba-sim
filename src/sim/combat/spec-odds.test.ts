@@ -8,7 +8,12 @@ import { hitChance, specKillChance, type KillingSpec, type SpecTarget } from "./
 const SAMPLES = 40000;
 
 // the share of sampled specs from the sim's own rolls that kill the target, each hit answering the call
-function sampledKills(spec: KillingSpec, attackRoll: number, maxHit: number, target: SpecTarget): number {
+function sampledKills(
+  spec: KillingSpec,
+  { attackRoll, maxHit }: { attackRoll: number; maxHit: number },
+  target: SpecTarget,
+  level: number,
+): number {
   const rng = new Rng(7);
   const defence = npcDefenceRoll(target.defence);
   const arrow = () => (rollsHit(rng, attackRoll, defence) ? rng.nextInt(maxHit + 1) : 0);
@@ -20,7 +25,7 @@ function sampledKills(spec: KillingSpec, attackRoll: number, maxHit: number, tar
         : [arrow(), arrow()];
   let kills = 0;
   for (let i = 0; i < SAMPLES; i++) {
-    kills += hits().reduce((sum, hit) => sum + hit + 5, 0) >= target.hitpoints ? 1 : 0;
+    kills += hits().reduce((sum, hit) => sum + hit + level, 0) >= target.hitpoints ? 1 : 0;
   }
   return kills / SAMPLES;
 }
@@ -47,8 +52,11 @@ describe("spec kill odds", () => {
     ["burning-claws", 19000, 28, { hitpoints: 50, defence: 54 }],
     ["burning-claws", 19000, 28, { hitpoints: 37, defence: 37 }],
     ["magic-shortbow-i", 44000, 36, { hitpoints: 58, defence: 80 }],
-  ] as const)("match sampled %s specs", (spec, attackRoll, maxHit, target) => {
-    const exact = specKillChance(spec, { attackRoll, maxHit }, target);
-    expect(Math.abs(exact - sampledKills(spec, attackRoll, maxHit, target))).toBeLessThan(0.01);
+  ] as const)("match sampled %s specs at attacker levels 5 and 1", (spec, attackRoll, maxHit, target) => {
+    const rolls = { attackRoll, maxHit };
+    for (const level of [5, 1]) {
+      const exact = specKillChance(spec, rolls, target, level);
+      expect(Math.abs(exact - sampledKills(spec, rolls, target, level))).toBeLessThan(0.01);
+    }
   });
 });

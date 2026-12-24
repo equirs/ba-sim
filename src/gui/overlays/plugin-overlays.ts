@@ -1,5 +1,5 @@
 import type { DisplayOptions } from "../../render/view";
-import { collectorLevelOf } from "../../sim/cannon/collector-level";
+import { roleLevel } from "../../sim/player/role-level";
 import type { Game } from "../../sim/game";
 import { stallEndText } from "../../ui/hud";
 import { attackTimerText, cannonShotTimerText, drawAttackTimer } from "./attack-timer";
@@ -63,7 +63,7 @@ export class PluginOverlays {
     this.arranger.drawMoved(canvas.ctx, this.arranged);
     const { pointer, slots, player } = frame;
     const quantityAt = (slot: number) => player.inventory.quantityAt(slot);
-    const collectorLevel = collectorLevelOf(frame.game.options);
+    const collectorLevel = roleLevel(frame.game.options, "collector");
     const items = { slots, quantityAt, collectorLevel };
     this.inventoryGrid.draw(canvas, { ...inventory, ...items, pointer }, frame.inventoryGrid);
   }

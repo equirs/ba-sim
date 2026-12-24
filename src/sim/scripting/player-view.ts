@@ -6,6 +6,7 @@ import type { AttackStyle } from "../wave/calls";
 import { fighterCounts, rangerCounts } from "../waves";
 import type { ItemKind, WeaponKind } from "../items/items";
 import type { Player } from "../player/player";
+import { roleLevel } from "../player/role-level";
 import type { Slot } from "../player/scroll-order";
 import type { StallName } from "../wave/stalls";
 import type { Tile } from "../tile";
@@ -129,7 +130,7 @@ export class PlayerView implements BaSim.PlayerView {
     const { wave } = this.#game.options;
     const counts = target === "fighter" ? fighterCounts(wave) : rangerCounts(wave);
     const rolls = plannedSpecRolls(this.#player, this.#game.ticks, { weapon, wield, call });
-    return specKillChance(weapon, rolls, counts);
+    return specKillChance(weapon, rolls, counts, roleLevel(this.#game.options, "attacker"));
   }
 }
 

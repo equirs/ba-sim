@@ -7,6 +7,10 @@ export type PoisonFood = (typeof POISON_FOODS)[number];
 /** What the healer dispenser's Take options hand out. */
 export type HealerStock = PoisonFood | "vial";
 
+/** The healing vial by how many doses it holds, from empty to full. */
+export const VIALS = ["vial", "vial-1", "vial-2", "vial-3", "vial-4"] as const;
+export type Vial = (typeof VIALS)[number];
+
 /** The eggs a collector carries to the hopper. */
 export const EGG_ITEMS = ["red-egg", "green-egg", "blue-egg"] as const;
 export type EggItem = (typeof EGG_ITEMS)[number];
@@ -126,7 +130,7 @@ export type ItemKind =
   | PoisonFood
   | "horn"
   | "healer-horn"
-  | "vial"
+  | Vial
   | "logs"
   | "hammer"
   | EggItem
@@ -154,6 +158,10 @@ export const ITEM_NAMES: Record<ItemKind, string> = {
   horn: "Defender horn",
   "healer-horn": "Healer horn",
   vial: "Healing vial",
+  "vial-1": "Healing vial(1)",
+  "vial-2": "Healing vial(2)",
+  "vial-3": "Healing vial(3)",
+  "vial-4": "Healing vial(4)",
   logs: "Logs",
   hammer: "Hammer",
   "red-egg": "Red egg",
@@ -252,6 +260,10 @@ export function isEgg(kind: ItemKind): kind is EggItem {
 
 export function isFood(kind: ItemKind): kind is Food {
   return (FOODS as readonly string[]).includes(kind);
+}
+
+export function isVial(kind: ItemKind): kind is Vial {
+  return (VIALS as readonly string[]).includes(kind);
 }
 
 export function isPoisonFood(kind: ItemKind): kind is PoisonFood {

@@ -1,16 +1,18 @@
 import type { SceneObject } from "../commands/commands";
 import { sameTile, tile, type Tile } from "../tile";
 
-/** Scenery with menu ops, which the sim walks players to but answers only with a placeholder message. */
+/** Scenery with menu ops, most of which only show a placeholder message. */
 export interface Scenery extends SceneObject {
   /** The ops in the client's menu order, from the game cache. */
   readonly ops: readonly string[];
 }
 
+export const HEALER_SPRING = "Healer spring";
+
 type SceneryKind = Pick<Scenery, "id" | "name" | "ops" | "width" | "height">;
 
 // object ids, names and ops from the game cache; tiles and sizes from the client's scene dumps of both arenas
-const SPRING: SceneryKind = { id: 20150, name: "Healer spring", ops: ["Drink-from", "Take-from"], width: 1, height: 1 };
+const SPRING: SceneryKind = { id: 20150, name: HEALER_SPRING, ops: ["Drink-from", "Take-from"], width: 1, height: 1 };
 const HORN: SceneryKind = { id: 20247, name: "Horn of glory", ops: ["Call"], width: 2, height: 1 };
 const CAVE: SceneryKind = { id: 20237, name: "Penance cave", ops: ["Block"], width: 3, height: 2 };
 const LAVA: SceneryKind = { id: 20232, name: "Lava crater", ops: ["Dunk"], width: 1, height: 1 };

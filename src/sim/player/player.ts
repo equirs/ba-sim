@@ -10,6 +10,7 @@ import type { BonesState } from "../items/jogre-bones";
 import type { DestroyConfirm } from "../items/destroy-confirm";
 import type { NuffsInterface } from "../items/nuffs-certificate";
 import type { OpenRockDialog } from "../items/pet-rock";
+import type { SpringUse } from "../items/healing-vial";
 import { DEFAULT_PRETYPED_WRONG_PINS } from "../items/bank-pin";
 import { Equipment } from "../combat/equipment";
 import { SpecialAttack } from "../combat/special-attack";
@@ -25,7 +26,8 @@ export type Activity =
   | { readonly kind: "repair"; readonly trap: Trap; readonly finishesOn: number }
   | { readonly kind: "stall"; readonly stall: StallName; readonly startedOn: number; readonly finishesOn: number }
   | { readonly kind: "shoot"; readonly color: EggColor; readonly at: EggAim; readonly finishesOn: number }
-  | { readonly kind: "convert"; readonly finishesOn: number };
+  | { readonly kind: "convert"; readonly finishesOn: number }
+  | { readonly kind: "spring"; readonly use: SpringUse; readonly finishesOn: number };
 
 export class Player {
   running = true;
@@ -39,7 +41,7 @@ export class Player {
   phased = false;
   /** Whether the player spent this tick on an arrive delay, so their action comes before next tick's clicks. */
   arriving = false;
-  /** The tick an action that landed before the tick's clicks holds the player, so a walk clicked then starts a tick later. */
+  /** The tick an action that landed before the tick's clicks holds the player, which loses walks and actions clicked then. */
   heldOn: number | null = null;
   /** Each tile entered this tick, in order. */
   stepsThisTick: Tile[] = [];

@@ -13,6 +13,10 @@ export interface GameOptions {
   readonly attackersPotted?: boolean;
   /** Whether every player hit lands for its max with the gear and levels it has. */
   readonly alwaysMaxHit?: boolean;
+  /** Adds this much damage to each hit that matches the call. 5 by default, for both attackers. */
+  readonly attackerLevel?: number;
+  /** Sets how much the healing vial and the healer spring heal. 5 by default. */
+  readonly healerLevel?: number;
   /** From level 2, runners notice food 5 tiles away instead of 4. */
   readonly defenderLevel: number;
   /** Sets the collection bag's size and the odds that eggs survive the converter. 5 by default. */

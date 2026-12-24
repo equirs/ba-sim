@@ -81,7 +81,7 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
   for (const { npc: hit, damage, delay, burns } of swings) {
     const landsOn = game.ticks + delay + 1;
     game.attacks.add({ npc: hit, by: player, damage, correct, attackedOn: game.ticks, landsOn, burns: burns === true });
-    const dealt = dealtDamage({ damage, correct });
+    const dealt = dealtDamage(game.options, { damage, correct });
     record(game, player, `attacks ${subjectName(game, hit)} for ${dealt}, landing on tick ${landsOn}`, "combat");
     gainXp(game, player, { npc: hit, damage: Math.min(dealt, hit.hitpoints) }, style);
   }

@@ -162,6 +162,16 @@ describe("attacks", () => {
     expect(fighter.hits.map((hit) => hit.amount)).toEqual([Math.min(36 + 5, fighter.maxHitpoints)]);
   });
 
+  it.each([1, 3])("add the attacker's level %i to a hit that matches the call", (attackerLevel) => {
+    const { game, input, fighter } = armed(tile(24, 44), "bullet-arrow", { alwaysMaxHit: true, attackerLevel });
+    fighter.hitpoints = 1000;
+    input.push(ATTACK);
+    while (fighter.hits.length === 0) {
+      game.tick();
+    }
+    expect(fighter.hits[0]!.amount).toBe(39 + attackerLevel);
+  });
+
   it("split a max claw spec from the top of the first swing's range", () => {
     expect(maxClawSpecDamage(30)).toEqual([29, 14, 7, 8]);
   });

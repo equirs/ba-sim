@@ -8,11 +8,12 @@ import {
   SKILLCAPES,
   STALL_ITEMS,
   STALL_SHIELDS,
+  VIALS,
   WEAPONS,
   type ItemKind,
 } from "../sim/items/items";
-import { MAX_COLLECTOR_LEVEL } from "../sim/cannon/collector-level";
 import { arenaRegion } from "../sim/map/arenas";
+import { MAX_ROLE_LEVEL } from "../sim/player/role-level";
 import { BitmapFont, type FontExport, type GuiFont } from "./bitmap-font";
 import { LAUNCHER_MODEL_LAYERS } from "./interfaces/egg-launcher-layout";
 import { ALL_SPRITES, FRAMED_SPRITES } from "./sprites";
@@ -22,7 +23,7 @@ import { BOOSTED_SKILLS } from "./overlays/boosts";
 export const GUI_ITEMS: readonly ItemKind[] = [
   "horn",
   "healer-horn",
-  "vial",
+  ...VIALS,
   "crackers",
   "tofu",
   "worms",
@@ -170,7 +171,7 @@ function variantIcon(assets: GuiAssets, kind: ItemKind, variant: number, selecte
 async function loadVariantIcons(): Promise<Map<string, ImageBitmap>> {
   const counts = Array.from({ length: STACK_ICONS - 1 }, (_, i) => i + 2);
   const stacks = ARROWS.flatMap((kind) => counts.map((count) => `${kind}-${count}`));
-  const bags = Array.from({ length: MAX_COLLECTOR_LEVEL - 1 }, (_, i) => `collection-bag-${i + 1}`);
+  const bags = Array.from({ length: MAX_ROLE_LEVEL - 1 }, (_, i) => `collection-bag-${i + 1}`);
   const names = [...stacks, ...bags].flatMap((name) => [name, `${name}-selected`]);
   return new Map(await Promise.all(names.map(async (name) => [name, await image(`item-${name}`)] as const)));
 }

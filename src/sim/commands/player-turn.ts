@@ -11,7 +11,7 @@ import type { Command } from "./commands";
 import { finishActivity } from "../items/defender-actions";
 import { finishDestroy } from "../items/destroy-confirm";
 import type { Game, Participant } from "../game";
-import { isLostWhileHeld, landsBeforeClicks, tryInteract } from "./interactions";
+import { healAfterMove, landsBeforeClicks, tryInteract } from "./interactions";
 import { tickBones } from "../items/jogre-bones";
 import { notePhasing } from "../player/phasing";
 import type { Player } from "../player/player";
@@ -162,7 +162,8 @@ export function takePlayerTurn(game: Game, { player, scroller }: Participant, co
     return;
   }
   const lost = (command: Command) =>
-    player.heldOn === game.ticks && command.type === "interact" && isLostWhileHeld(command.target);
+    player.heldOn === game.ticks && (command.type === "walk" || command.type === "interact");
+  commands.filter(lost).forEach((command) => (globalThis as any).lostClick?.(game, player, command));
   commands.filter((command) => !lost(command)).forEach((command) => applyCommand(click, command));
   if (player.holdForStall()) {
     return;
@@ -183,5 +184,6 @@ function movePlayer(game: Game, player: Player): void {
   if (steps.length > 0) {
     record(game, player, `${steps.length > 1 ? "runs" : "walks"} to ${at(player.position)}`, "move");
     attackAfterMove(game, player);
+    healAfterMove(game, player);
   }
 }

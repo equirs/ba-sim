@@ -3,19 +3,21 @@ import { GREEN_DAMAGE, Healer } from "../penance/healers/healer";
 import type { Runner } from "../penance/runners/runner";
 import type { EggTarget } from "./egg-targets";
 
-const HITS = 4;
-// only runners and healers have known rates, so fighters and rangers use the healers'
+// the hits after the landing one
+const HITS = 5;
+// fighters use the rangers' rate, since theirs is unknown
 const INTERVAL = { runner: 5, other: 30 } as const;
-/** How much a food holds back the green poison's next hit on a healer. */
-const FOOD_DELAY = 5;
 
 interface Poison {
-  nextOn: number;
+  /** The tick of the next hit, or null while a healer's timer hasn't started. */
+  nextOn: number | null;
   hitsLeft: number;
+  /** Whether the timer has hit since the last egg landed. */
+  hitSinceLanding: boolean;
 }
 
 /**
- * The green eggs' poison, on a timer apart from the poisoned food's. Losing its target or running out of food poison
+ * The green eggs' poison, on a timer apart from the poisoned food's. Its target's death or running out of food poison
  * moves a healer's green poison to the food's 5-tick timer (see {@link Healer.startGreenHits}).
  */
 export class GreenPoison {
@@ -25,15 +27,23 @@ export class GreenPoison {
     return this.poisoned.has(target) || (target instanceof Healer && target.greenHits > 0);
   }
 
-  /** Poisons the target. On a healer already poisoned by a green, this refills the hits and keeps the timer. */
+  /**
+   * Poisons the target. A healer's timer only starts if food or an earlier green already poisoned it. Later greens
+   * refill its hits, and restart the timer only if it has hit since the last one landed.
+   */
   start(target: EggTarget, tick: number, runners: readonly Runner[]): void {
     if (target instanceof Healer && target.greenHits > 0) {
       target.greenHits = HITS;
       return;
     }
-    const interval = intervalOf(target, runners);
     const running = target instanceof Healer ? this.poisoned.get(target) : undefined;
-    this.poisoned.set(target, { nextOn: running?.nextOn ?? tick + interval, hitsLeft: HITS });
+    let nextOn: number | null = tick + intervalOf(target, runners);
+    if (target instanceof Healer && running === undefined && !target.poisoned) {
+      nextOn = null;
+    } else if (running !== undefined && !running.hitSinceLanding) {
+      nextOn = running.nextOn ?? nextOn;
+    }
+    this.poisoned.set(target, { nextOn, hitsLeft: HITS, hitSinceLanding: false });
   }
 
   /** Deals the hits due on the tick, and returns who took them. */
@@ -45,7 +55,8 @@ export class GreenPoison {
       }
       target.takeHit(GREEN_DAMAGE, tick, POISON);
       hit.push(target);
-      poison.nextOn += intervalOf(target, runners);
+      poison.nextOn = tick + intervalOf(target, runners);
+      poison.hitSinceLanding = true;
       poison.hitsLeft--;
       if (poison.hitsLeft === 0) {
         this.poisoned.delete(target);
@@ -54,17 +65,9 @@ export class GreenPoison {
     return hit;
   }
 
-  /** Ends the runner's poison, as a crash does (unconfirmed). */
+  /** Ends the runner's poison, as a crash does. */
   cure(runner: Runner): void {
     this.poisoned.delete(runner);
-  }
-
-  /** Holds back the healer's next hit after it ate a food. */
-  delayForFood(healer: Healer): void {
-    const poison = this.poisoned.get(healer);
-    if (poison !== undefined) {
-      poison.nextOn += FOOD_DELAY;
-    }
   }
 
   /** Moves the healer's green poison to its 5-tick timer, with the first hit on the tick given. */

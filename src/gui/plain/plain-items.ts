@@ -35,12 +35,16 @@ function colorOf(kind: ItemKind): string {
   return groups.find(([kinds]) => kinds.includes(kind))?.[1] ?? "#a89470";
 }
 
-// the arrows' initials would all be "BA" but the field arrow's, so they take their first word's start
+// the arrows and the vial's doses would share initials
 const ABBREVIATIONS: Partial<Record<ItemKind, string>> = {
   "bullet-arrow": "Bul",
   "field-arrow": "Fld",
   "blunt-arrow": "Blu",
   "barbed-arrow": "Bar",
+  "vial-1": "HV1",
+  "vial-2": "HV2",
+  "vial-3": "HV3",
+  "vial-4": "HV4",
 };
 
 // the name's initials, or its first letters for one word, e.g. "Poisoned tofu" -> "PT"

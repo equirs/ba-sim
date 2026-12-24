@@ -29,7 +29,14 @@ export function reachActor(game: Game, player: Player, actor: Actor, act: () => 
     // arrive delay: the player has reached the true tile, but the drawn one is a tick behind
     player.arriving = true;
     player.stop();
-  } else if (player.path.length <= 1) {
+  } else {
+    walkToActor(game, player, actor);
+  }
+}
+
+/** Keeps the player walking to the actor, updating the path once it runs out. */
+export function walkToActor(game: Game, player: Player, actor: Actor): void {
+  if (player.path.length <= 1) {
     player.follow(pathToClosest(game.map, player.position, tilesNextTo(game.map, actor.position)));
   }
 }
@@ -51,7 +58,8 @@ export function canReach(player: Player, actor: Actor): boolean {
   );
 }
 
-function isNextTo(a: Tile, b: Tile): boolean {
+/** Returns whether the tiles share an edge. */
+export function isNextTo(a: Tile, b: Tile): boolean {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1;
 }
 

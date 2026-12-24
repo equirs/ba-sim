@@ -3,10 +3,8 @@ import { record, recordHits, subjectName } from "../log/wave-log";
 import type { CombatNpc } from "../penance/combat-npcs/combat-npc";
 import { damageBy } from "../penance/hits";
 import type { Player } from "../player/player";
+import { roleLevel, type LevelOptions } from "../player/role-level";
 import type { Rng } from "../rng";
-
-// attacker level 5 adds 5 to every correct hit, misses included
-const LEVEL_BONUS = 5;
 
 /** A player's hit on its way to a fighter or ranger. */
 export interface PendingHit {
@@ -25,9 +23,9 @@ export interface PendingHit {
   readonly burns?: boolean;
 }
 
-/** Returns the damage a hit deals: its roll plus the level bonus if it answered the call, else nothing. */
-export function dealtDamage(hit: Pick<PendingHit, "damage" | "correct">): number {
-  return hit.correct ? hit.damage + LEVEL_BONUS : 0;
+/** Returns the damage a hit deals: its roll plus the attacker's level if it answered the call, else nothing. */
+export function dealtDamage(options: LevelOptions, hit: Pick<PendingHit, "damage" | "correct">): number {
+  return hit.correct ? hit.damage + roleLevel(options, "attacker") : 0;
 }
 
 /** The players' hits on fighters and rangers, which land after a delay. */
@@ -59,7 +57,7 @@ export class AttackHits {
         continue;
       }
       const overkill = hit.npc.hitpoints === 0;
-      hit.npc.takeHit(dealtDamage(hit), tick, damageBy(hit.by, hit.attackedOn));
+      hit.npc.takeHit(dealtDamage(game.options, hit), tick, damageBy(hit.by, hit.attackedOn));
       recordHits(game, hit.npc);
       if (hit.burns === true && hit.correct) {
         hit.npc.burns.start(tick);
