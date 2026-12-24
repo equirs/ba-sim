@@ -187,15 +187,21 @@ describe("a shot's effect on the scroller's stalls", () => {
 });
 
 describe("green poison", () => {
-  it("hits a healer for 1 every 30 ticks, 4 more times", () => {
+  it("hits a clean healer once until a second green starts its timer, then 5 more times", () => {
     const { game, healers, player } = atLauncher([tile(42, 31)]);
     const healer = healers[0]!;
     game.cannon.fire(game, { by: player, from: EAST_LAUNCHER, color: "green", at: "healer" });
     const landed = game.ticks + 4;
-    while (game.ticks < landed + 150) {
+    while (game.ticks < landed + 40) {
       game.tick();
     }
-    expect(healer.hits.map(({ tick }) => tick - landed)).toEqual([0, 30, 60, 90, 120]);
+    expect(healer.hits.map(({ tick }) => tick - landed)).toEqual([0]);
+    game.cannon.fire(game, { by: player, from: EAST_LAUNCHER, color: "green", at: "healer" });
+    const second = game.ticks + 4;
+    while (game.ticks < second + 200) {
+      game.tick();
+    }
+    expect(healer.hits.map(({ tick }) => tick - second)).toEqual([landed - second, 0, 30, 60, 90, 120, 150]);
   });
 
   it("hits a runner for 1 every 5 ticks, which kills it", () => {

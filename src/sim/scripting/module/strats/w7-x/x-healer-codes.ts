@@ -1,7 +1,7 @@
 import type { HealerApi, ScriptSteps, Tile } from "../../core/api";
 import { TICK } from "../../core/time";
 import { tile } from "../../core/tile";
-import type { CodeStep } from "../healer/healer-codes";
+import type { CodeStep } from "../healer/code-steps";
 import { stockFirstCall } from "../healer/first-stock";
 import { doubleOverstock } from "../healer/restocking";
 

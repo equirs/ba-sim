@@ -7,9 +7,9 @@ import { closePinPad } from "../items/bank-pin";
 import { closeRockDialog } from "../items/pet-rock";
 import { attackAfterMove } from "../combat/attack-target";
 import { applyCommand, ruleOf, type Click } from "./command-rules";
-import type { Command } from "./commands";
+import { isMove, type Command } from "./commands";
 import { finishActivity } from "../items/defender-actions";
-import { finishDestroy } from "../items/destroy-confirm";
+import { closeDestroyConfirm, finishDestroy } from "../items/destroy-confirm";
 import type { Game, Participant } from "../game";
 import { healAfterMove, landsBeforeClicks, tryInteract } from "./interactions";
 import { tickBones } from "../items/jogre-bones";
@@ -49,8 +49,8 @@ export function readInput(game: Game, { player, controller, scroller }: Particip
   return turn;
 }
 
-// closes the interfaces a click closes outside the scroller's: Nuff's and the PIN pad for any click but chat or a PIN, and
-// a teammate's pet rock interface as the scroller's interfaces close
+// closes the interfaces a click closes outside the scroller's: Nuff's and the PIN pad for any click but chat or a PIN, a
+// destroy confirm for a walk or action, and a teammate's pet rock interface as the scroller's interfaces close
 function closeOwnInterfaces({ game, player, scroller }: Click, command: Command): void {
   if (command.type === "chat") {
     return;
@@ -58,6 +58,9 @@ function closeOwnInterfaces({ game, player, scroller }: Click, command: Command)
   closeNuffsInterface(player);
   if (command.type !== "enter-pin") {
     closePinPad(player);
+  }
+  if (player.activity === null && isMove(command)) {
+    closeDestroyConfirm(player);
   }
   if (!scroller && player.activity === null && ruleOf(command).closes !== "never") {
     closeRockDialog(game, player);
@@ -141,13 +144,7 @@ export function takePlayerTurn(game: Game, { player, scroller }: Participant, co
   tickBones(game, player);
   preach(game, player);
   player.spec.regenerate(game.ticks);
-  if (player.activity === null && player.stallTicks === 0 && landsBeforeClicks(game, player)) {
-    const pending = player.interaction;
-    tryInteract(game, player);
-    if (player.interaction !== pending) {
-      player.heldOn = game.ticks;
-    }
-  }
+  const landed = landPending(game, player);
   if (player.dropsInteraction) {
     player.interaction = null;
     player.dropsInteraction = false;
@@ -161,17 +158,26 @@ export function takePlayerTurn(game: Game, { player, scroller }: Participant, co
     }
     return;
   }
-  const lost = (command: Command) =>
-    player.heldOn === game.ticks && (command.type === "walk" || command.type === "interact");
-  commands.filter(lost).forEach((command) => (globalThis as any).lostClick?.(game, player, command));
-  commands.filter((command) => !lost(command)).forEach((command) => applyCommand(click, command));
+  // a walk or action clicked on the tick another landed is lost
+  const kept = landed ? commands.filter((command) => !isMove(command)) : commands;
+  kept.forEach((command) => applyCommand(click, command));
   if (player.holdForStall()) {
     return;
   }
   tryInteract(game, player);
-  if (player.heldOn !== game.ticks) {
+  if (!landed) {
     movePlayer(game, player);
   }
+}
+
+// lands an action that comes before the tick's clicks, and returns whether one landed
+function landPending(game: Game, player: Player): boolean {
+  const pending = player.interaction;
+  if (player.activity !== null || player.stallTicks > 0 || !landsBeforeClicks(game, player)) {
+    return false;
+  }
+  tryInteract(game, player);
+  return player.interaction !== pending;
 }
 
 // moves the player along their path, and attacks once they step into range

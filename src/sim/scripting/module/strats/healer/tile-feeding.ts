@@ -101,6 +101,15 @@ export function* tagFromTile(
   yield* feedWithOneClick(h, healerId, 1, { deadline });
 }
 
+/**
+ * Walks to the tile, if given, to wait for a spawn's first food. With the healer already out, feed it at once instead.
+ */
+export function* headForSpawn(h: HealerApi, healerId: number, at: Tile | undefined): ScriptSteps {
+  if (at !== undefined && h.game.healersOut < healerId) {
+    yield* h.send(keepOffDefender(h, h.clicks.walk(at)));
+  }
+}
+
 // the walkable tile on the player's far side from the healer, or null
 function awayFrom(h: HealerApi, healerId: number): Tile | null {
   const healer = livingHealer(h, healerId)!;

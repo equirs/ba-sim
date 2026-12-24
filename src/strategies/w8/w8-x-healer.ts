@@ -16,12 +16,13 @@ import {
   feedGuessingCall,
   feedNear,
   feedOnceOut,
-  guessPoison,
   feedUpTo,
   feedWithOneClick,
   foodsEaten,
   foodsOwed,
   foodsSparingOne,
+  guessPoison,
+  headForSpawn,
   healerNear,
   killLateHealers,
   landAtOrAfter,
@@ -29,12 +30,12 @@ import {
   leaveForFreshSpawn,
   livingHealer,
   luredOntoRole,
+  playXEightLastFoods,
   poisonTracker,
+  restockXEight,
   stockFirstCall,
   type PoisonTracker,
   type ReserveGoal,
-  playXEightLastFoods,
-  restockXEight,
 } from "ba-sim/strats";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
@@ -196,7 +197,7 @@ function* feedFirstCall(h: HealerApi, firstCall: PoisonFood, code: Code): Script
   yield* feedUpTo(h, SIX, SIX_FIRST_FOODS, { deadline: TO_EIGHTEEN });
   // one click for the 12s on the tick the 6s's 3rd food lands, which meets it by (45,41) in time
   yield* feedWithOneClick(h, TWELVE, TWELVE_EARLY_FOODS, { deadline: TO_EIGHTEEN });
-  yield* h.send(h.clicks.walk(BY_EIGHTEEN_SPAWN));
+  yield* headForSpawn(h, EIGHTEEN, BY_EIGHTEEN_SPAWN);
   yield* feedOnceOut(h, EIGHTEEN, 1, { deadline: lastFreshSpawnClick(18.0), direct: true });
   yield* feedOnceOut(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), {
     deadline: () => leaveForFreshSpawn(h, TWENTY_FOUR, 24.0),
@@ -277,7 +278,7 @@ function* feedSecondCall(h: HealerApi, { firstCall, twentyFour, code, tracker }:
   if (atThirtyThree > 0) {
     yield* feedNear(h, TWENTY_FOUR, foodsSparingOne(h, foodsOwed(h, TWENTY_FOUR, atThirtyThree), THIRTY_SIX), near);
   }
-  yield* h.send(h.clicks.walk(SPAWN_SIDE));
+  yield* headForSpawn(h, THIRTY_SIX, SPAWN_SIDE);
   yield* feedOnceOut(h, THIRTY_SIX, 1, { deadline: lastFreshSpawnClick(36.0), direct: true });
   const beforeRestock = { deadline: LEAVE_FOR_RESTOCK, reach: SECOND_CALL_REACH, direct: true } as const;
   yield* feedNear(h, THIRTY_SIX, foodsOwed(h, THIRTY_SIX, code.thirtySixSecondCall), beforeRestock);

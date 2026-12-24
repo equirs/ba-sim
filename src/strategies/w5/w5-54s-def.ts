@@ -137,9 +137,8 @@ function* defend(d: DefenderApi, choice: MultiChoice, { west, firstCall, repairA
 function* eastStart(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(0.6);
   yield* d.send(d.clicks.stock());
-  yield* d.waitUntilTime(2.4);
+  yield* d.waitUntilTime(3.0);
   yield* d.send(d.clicks.walk(SAFETY_FOOD));
-  // on arrival, since the wave's first call holds the stock a tick and the walk starts late
   yield* d.waitUntilOn(SAFETY_FOOD);
   yield* d.send(...d.clicks.drop(d.badFood), d.clicks.walk(tile(42, 29)));
   yield* d.send(d.clicks.walk(tile(42, 31)));

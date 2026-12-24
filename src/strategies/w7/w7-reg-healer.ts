@@ -30,6 +30,7 @@ import {
   poisonTracker,
   restockRegLastCall,
   stockFirstCall,
+  type AfterFirstCall,
   type PoisonTracker,
   type RegCode,
 } from "ba-sim/strats";
@@ -232,8 +233,8 @@ function viaTheEastSide(h: HealerApi, command: Command): Command {
   return south && h.previewSteps(command).some(westOfTheCannon) ? h.clicks.walk(EAST_OF_CANNON) : command;
 }
 
-function* secondAndLastCalls(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
-  const secondCall = yield* feedRegSecondCall(h, REG_CODE, tracker);
+function* secondAndLastCalls(h: HealerApi, after: AfterFirstCall): ScriptSteps {
+  const secondCall = yield* feedRegSecondCall(h, REG_CODE, after);
   yield* playLastCall(h, secondCall);
 }
 
@@ -241,10 +242,10 @@ function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   yield* h.alchHorn();
   yield* stockFirstCall(h, 0);
-  yield* feedRegFirstCall(h, REG_CODE);
+  const firstCall = yield* feedRegFirstCall(h, REG_CODE);
   // a heads up for the team once an rp goes narnia, e.g. "6s narnia"
   const callNarnia = callNarnias(h, GOAL_END);
-  yield* eachTick(callNarnia, secondAndLastCalls(h, tracker));
+  yield* eachTick(callNarnia, secondAndLastCalls(h, { firstCall, tracker }));
 }
 
 /**

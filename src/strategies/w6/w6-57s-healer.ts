@@ -11,16 +11,17 @@ import {
 } from "ba-sim";
 import {
   destroyOtherFood,
-  feedWithOneClick,
   distanceTo,
+  feedWithOneClick,
+  finishHealers,
   foodsEaten,
   hasDied,
-  finishHealers,
+  headForSpawn,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
+  meetSix,
   soonest,
   stockFirstCall,
-  meetSix,
 } from "ba-sim/strats";
 import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
@@ -201,7 +202,7 @@ function* feedFirstCall(h: HealerApi): ScriptSteps<boolean> {
   yield* feedWithOneClick(h, SIX_SECOND, 5 - foodsEaten(h, SIX_SECOND), {
     deadline: () => Math.min(18.6, leaveForEighteen()),
   });
-  yield* h.send(h.clicks.walk(SPAWN_MEET));
+  yield* headForSpawn(h, EIGHTEEN_SECOND, SPAWN_MEET);
   yield* feedEighteenSecond(h);
   return yield* feedTwentyFourSecond(h);
 }

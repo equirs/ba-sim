@@ -1,6 +1,6 @@
 import type { Footprint, MarkedShape, ModelHighlight, Rgba } from "../render/view";
 import type { Game } from "../sim/game";
-import { targetTile } from "../sim/commands/interactions";
+import { targetTile } from "../sim/commands/target-tiles";
 import { rgbaOf } from "./marker-color";
 import type { MarkableObject, MarkStyle, ObjectMark } from "./object-markers";
 

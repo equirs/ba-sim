@@ -13,7 +13,7 @@ import {
 import { ActorStacks } from "../actor-stacks";
 import type { Command, Target, UseOn } from "../../sim/commands/commands";
 import type { Game } from "../../sim/game";
-import { targetTile } from "../../sim/commands/interactions";
+import { targetTile } from "../../sim/commands/target-tiles";
 import type { CollisionMap } from "../../sim/map/collision-map";
 import type { Player } from "../../sim/player/player";
 import { sameTile, type Tile } from "../../sim/tile";

@@ -99,6 +99,7 @@ export const PLAYER_MEMBERS = {
   "me.position": "get",
   "me.destination": "get",
   "me.idle": "get",
+  "me.landing": "get",
   "me.launcherOpen": "get",
   "me.destroyConfirmOpen": "get",
   "me.interfacesUp": "get",

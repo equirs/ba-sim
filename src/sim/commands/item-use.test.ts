@@ -46,11 +46,11 @@ describe("using an item with no effect", () => {
   });
 
   it("walks next to a teammate and follows them", () => {
-    const { game, input, player } = usePlayer("vial");
+    const { game, input, player } = usePlayer("tofu");
     player.position = OPEN_FLOOR;
     const start = tile(OPEN_FLOOR.x + 5, OPEN_FLOOR.y);
     game.addPlayer(start, "collector", new InputQueue());
-    input.push({ type: "interact", target: { kind: "use", item: "vial", on: { kind: "player", index: 1 } } });
+    input.push({ type: "interact", target: { kind: "use", item: "tofu", on: { kind: "player", index: 1 } } });
     game.tick();
     for (let tick = 0; tick < 10 && player.interaction !== null; tick++) {
       game.tick();
@@ -136,13 +136,13 @@ describe("clicks around an arrive delay", () => {
     expect(player.inventory.count("tofu")).toBe(9);
   });
 
-  it("starts that walk the tick after the stock", () => {
+  it("loses that walk", () => {
     const { game, input, player } = waitingToStock();
     input.push({ type: "walk", target: AWAY });
     game.tick();
-    expect(sameTile(player.position, DEFENDER_DISPENSER)).toBe(true);
     game.tick();
-    expect(sameTile(player.position, DEFENDER_DISPENSER)).toBe(false);
+    expect(player.position).toEqual(DEFENDER_DISPENSER);
+    expect(player.destination).toBeNull();
   });
 
   it("lets a click during the delay tick replace the action", () => {
@@ -201,13 +201,13 @@ describe("clicks around an arrive delay", () => {
     expect(healer.lastHit).toMatchObject({ amount: 4 });
   });
 
-  it("starts that walk the tick after the food", () => {
+  it("loses a walk clicked on the tick the food lands", () => {
     const { game, input, player } = ranUpToHealer();
     input.push({ type: "walk", target: tile(OPEN_FLOOR.x - 8, OPEN_FLOOR.y) });
     game.tick();
     expect(player.stepsThisTick).toEqual([]);
     game.tick();
-    expect(player.stepsThisTick.length).toBeGreaterThan(0);
+    expect(player.stepsThisTick).toEqual([]);
   });
 
   it("loses a food click on the tick a pending food lands", () => {

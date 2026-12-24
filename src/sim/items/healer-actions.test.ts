@@ -31,14 +31,15 @@ describe("healer role", () => {
     expect(healer.inventory.count("poisoned-worms")).toBe(5);
   });
 
-  it("takes one vial", () => {
+  it("takes one vial without a message", () => {
     const { game } = testGame();
     const healer = healerSeat(game, tile(35, 15));
     healer.interaction = { kind: "healer-dispenser", take: "vial" };
+    const before = game.messages.length;
     game.tick();
     game.tick();
     expect(healer.inventory.count("vial")).toBe(1);
-    expect(game.messages.at(-1)!.text).toBe("You take some Healing vial from the dispensor.");
+    expect(game.messages).toHaveLength(before);
   });
 
   describe("a dispenser click on the tick a pending take lands", () => {

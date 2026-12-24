@@ -1,6 +1,6 @@
 import type { Command } from "../commands/commands";
 import type { Game } from "../game";
-import { interactionPath } from "../commands/interactions";
+import { interactionPath } from "../commands/target-tiles";
 import { Player } from "./player";
 import type { Tile } from "../tile";
 import { freezeTicks } from "../wave/stalls";

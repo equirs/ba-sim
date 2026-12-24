@@ -4,7 +4,7 @@ import type { ActorStacks } from "../../actor-stacks";
 import type { Point } from "../../camera";
 import type { Player } from "../../../sim/player/player";
 import { type ActionAnimation, showsWithCape } from "../../../sim/player/appearance";
-import { interactionActor } from "../../../sim/commands/interactions";
+import { interactionActor } from "../../../sim/commands/target-tiles";
 import { actorAlong, positionAlong } from "../../motion/interpolate";
 import { PALETTE } from "../../palette";
 import { AttackerLoadouts, BODY_ACTIONS } from "./attacker-loadouts";

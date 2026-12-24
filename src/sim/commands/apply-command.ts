@@ -1,6 +1,5 @@
 import { record } from "../log/wave-log";
 import type { Command } from "./commands";
-import { closeDestroyConfirm } from "../items/destroy-confirm";
 import type { Game } from "../game";
 import { castAtAfter } from "../penance/red-click-hold";
 import { NOTHING_INTERESTING, startInteraction } from "./interactions";
@@ -92,12 +91,11 @@ export function feelOrb(game: Game, player: Player, slot: number, scroller: bool
   }
 }
 
-/** Walks to the tile, which drops the interaction, the launcher's menu and the destroy confirm. */
+/** Walks to the tile, which drops the interaction and the launcher's menu. */
 export function startWalk(game: Game, player: Player, { target, ctrl }: Extract<Command, { type: "walk" }>): void {
   player.interaction = null;
   player.redClickedOn = null;
   player.launcher = null;
-  closeDestroyConfirm(player);
   player.walkTo(game.map, target);
   player.setPathSpeed(ctrl);
 }

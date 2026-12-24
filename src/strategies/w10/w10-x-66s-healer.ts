@@ -1,10 +1,20 @@
-import { healerScript, sameTile, TICK, tile, waveTick, type HealerApi, type ScriptSteps } from "ba-sim";
+import {
+  healerScript,
+  sameTile,
+  TICK,
+  tile,
+  waveTick,
+  type HealerApi,
+  type PoisonFood,
+  type ScriptSteps,
+} from "ba-sim";
 import {
   deathTick,
   destroyOtherFood,
   destroyVial,
   feedUpTo,
   foodsOwed,
+  headForSpawn,
   killLateHealers,
   landAtOrAfter,
   luredOntoRole,
@@ -98,9 +108,9 @@ export default healerScript({
     h.keepCalling();
     yield* h.send(h.clicks.walk(HEALER_DISPENSER));
     yield* h.alchHorn();
-    yield* stockFirstCall(h, FIRST_TAKES);
+    const firstCall = yield* stockFirstCall(h, FIRST_TAKES);
     yield* feedFirstCall(h);
-    yield* rpSix(h);
+    yield* rpSix(h, firstCall);
     yield* restock(h);
     yield* spamTenReserves(h, spamPlan(h));
     yield* killLateHealers(h);
@@ -115,7 +125,7 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.walk(NEAR_SPAWN));
   const walkingOff = () => twelveWalksOff(h) && (h.game.healer(TWELVE)?.foodsEaten ?? 0) >= TWELVE_WALKING_FOODS;
   yield* feedUpTo(h, TWELVE, TWELVE_EARLY_FOODS, { deadline: () => (walkingOff() ? 0 : LEAVE_FOR_EIGHTEEN) });
-  yield* h.send(h.clicks.walk(AT_THE_CAVE));
+  yield* headForSpawn(h, EIGHTEEN, AT_THE_CAVE);
   yield* feedUpTo(h, EIGHTEEN, EIGHTEEN_FOODS, { deadline: BEFORE_TWENTY_FOUR });
   // the (27)s: the 24s's last food lands on 27.0, then the 12s's
   yield* feedUpTo(h, TWENTY_FOUR, TWENTY_FOUR_FOODS - 1, { deadline: FIRST_CALL_FOODS_BY - TICK });
@@ -165,8 +175,7 @@ function twelveWalksOff(h: HealerApi): boolean {
 }
 
 // heads for the pocketed 6s, destroying the vial on the way, and feeds it the second call
-function* rpSix(h: HealerApi): ScriptSteps {
-  const firstCall = yield* h.hearCall();
+function* rpSix(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
   yield* h.send(h.clicks.walk(TO_THE_POCKET));
   yield* destroyVial(h);
   yield* waitForNewCall(h, firstCall);

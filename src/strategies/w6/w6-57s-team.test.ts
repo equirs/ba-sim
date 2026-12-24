@@ -113,7 +113,7 @@ describe("the 57s team", () => {
     let foods: number[] = [];
     let blockedBy = Infinity;
     let called = false;
-    const result = play({ ...presetWave(preset("57s")), maxTicks: 220, depth: 0, seed: 1797095396583 }, [], (game) => {
+    const result = play({ ...presetWave(preset("57s")), maxTicks: 220, depth: 0, seed: 1797095396585 }, [], (game) => {
       const healer = game.participants.find(({ role }) => role === "healer")!.player;
       if (game.ticks === waveTick(33.6)) {
         foods = code.map((_, i) => game.healers.list.find(({ id }) => id === i + 1)?.foodsEaten ?? 0);

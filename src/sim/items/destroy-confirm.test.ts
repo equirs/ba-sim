@@ -47,6 +47,14 @@ describe("the destroy confirm", () => {
     expect(player.inventory.count("vial")).toBe(1);
   });
 
+  it("stays open for a walk clicked before the destroy on the same tick", () => {
+    const { game, input, player, slot } = withVial();
+    input.push({ type: "walk", target: { x: player.position.x, y: player.position.y + 2 } });
+    input.push({ type: "destroy", slot });
+    game.tick();
+    expect(player.destroyConfirm).not.toBeNull();
+  });
+
   it("can't drop the vial", () => {
     const { game, input, player, slot } = withVial();
     input.push({ type: "drop", slot });

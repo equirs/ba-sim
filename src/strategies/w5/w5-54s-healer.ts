@@ -17,6 +17,7 @@ import {
   isLiving,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
+  letLand,
   meetSix,
   livingHealer,
   poisonEstimate,
@@ -219,6 +220,7 @@ function* feedBy(h: HealerApi, id: number, leaveBy: LeaveBy): ScriptSteps {
   yield* h.send(h.clicks.feed(id, food));
   // half a tick of margin, since times are floats
   yield* h.waitUntil(() => h.me.count(food) < before || h.me.idle || h.time >= leaveBy() - TICK / 2);
+  yield* letLand(h);
 }
 
 // feeds at the times until the deadline, and stops if a chase runs past the time to leave

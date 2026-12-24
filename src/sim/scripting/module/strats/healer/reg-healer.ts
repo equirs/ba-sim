@@ -4,10 +4,10 @@ import { deadlineTime, feedUpTo, feedWithOneClick, foodsEaten, type Deadline } f
 import { lastFreshSpawnClick, leaveForFreshSpawn } from "../penance/spawn-timing";
 import { approach, waitOffRunnerPaths } from "../moving/moving";
 import { landAtOrAfter } from "../w9-blue/blue-feeding";
-import { feedFromTile, meetOnTile, rpFromTile, tagFromTile } from "./tile-feeding";
+import { feedFromTile, headForSpawn, meetOnTile, rpFromTile, tagFromTile } from "./tile-feeding";
 import { meetSix } from "./one-x-healer";
 import { poisonUnfed, poisonUnfedNearby } from "./unfed-healers";
-import { keepOffDefender, walkOffDefender } from "../moving/phasing";
+import { walkOffDefender } from "../moving/phasing";
 import { calledRps } from "../calls/rp-lures";
 import {
   checksOff,
@@ -257,20 +257,14 @@ function* feed(h: HealerApi, healerId: number, foods: number, deadline: Deadline
   yield* feedWithOneClick(h, healerId, foods, { deadline });
 }
 
-// waits on the tile, if given, for a spawn's first food
-function* toSpawnSide(h: HealerApi, at: Tile | undefined, healerId: number): ScriptSteps {
-  if (at !== undefined && h.game.healersOut < healerId) {
-    yield* h.send(keepOffDefender(h, h.clicks.walk(at)));
-  }
-}
-
 const TWELVE_RP = 27.0;
 
 /**
  * Feeds the first call, 2 - 5(27) - 1 - 1, from 7.8, with the 6s's spacing if the code asks for it. A tracker updated
- * each tick from the first spawn spaces it better than health bars.
+ * each tick from the first spawn spaces it better than health bars. Returns the call.
  */
-export function* feedRegFirstCall(h: HealerApi, code: RegCode, tracker?: PoisonTracker): ScriptSteps {
+export function* feedRegFirstCall(h: HealerApi, code: RegCode, tracker?: PoisonTracker): ScriptSteps<PoisonFood> {
+  const call = yield* h.hearCall();
   const { nearSpawn, twelveFrom, spawnSide } = code;
   const toTwelve = () => leaveForFreshSpawn(h, TWELVE, 12.0);
   if (nearSpawn === undefined) {
@@ -284,7 +278,7 @@ export function* feedRegFirstCall(h: HealerApi, code: RegCode, tracker?: PoisonT
     yield* feedFromTile(h, TWELVE, 4, { at: twelveFrom, deadline: () => leaveForFreshSpawn(h, EIGHTEEN, 18.0) });
   }
   yield* feed(h, TWELVE, 4 - foodsEaten(h, TWELVE), () => leaveForFreshSpawn(h, EIGHTEEN, 18.0));
-  yield* toSpawnSide(h, spawnSide, EIGHTEEN);
+  yield* headForSpawn(h, EIGHTEEN, spawnSide);
   yield* feed(h, EIGHTEEN, 1, lastFreshSpawnClick(18.0));
   // a 6s far off isn't chased, and the code adapts instead
   const sixDeadline = () => (wanderedOff(h, SIX) ? -Infinity : leaveForFreshSpawn(h, TWENTY_FOUR, 24.0));
@@ -292,7 +286,7 @@ export function* feedRegFirstCall(h: HealerApi, code: RegCode, tracker?: PoisonT
     yield* spaceSecondSixFood(h, sixDeadline, tracker);
   }
   yield* feed(h, SIX, 2 - foodsEaten(h, SIX), sixDeadline);
-  yield* toSpawnSide(h, spawnSide, TWENTY_FOUR);
+  yield* headForSpawn(h, TWENTY_FOUR, spawnSide);
   yield* feed(h, TWENTY_FOUR, 1, lastFreshSpawnClick(24.0));
   // the food a far 6s skipped goes on the 18s before the 12s's rp, keeping what the 12s and 24s still need
   const owed = (id: number, foods: number) => (isLiving(h, id) ? Math.max(foods - foodsEaten(h, id), 0) : 0);
@@ -302,6 +296,7 @@ export function* feedRegFirstCall(h: HealerApi, code: RegCode, tracker?: PoisonT
   yield* landAtOrAfter(h, TWELVE_RP);
   yield* feed(h, TWELVE, 5 - foodsEaten(h, TWELVE), 30.0);
   yield* moveRpOffWanderingSix(h);
+  return call;
 }
 
 // The 6s's 1(33). Waiting to leave it slack (e.g. 2(21) over 2(19.8)) costs more than it saves: the wait lands the second
@@ -358,14 +353,23 @@ function* moveRpOffWanderingSix(h: HealerApi): ScriptSteps {
   }
 }
 
+/** What the second call follows: the first call, and a poison tracker if the script keeps one. */
+export interface AfterFirstCall {
+  readonly firstCall: PoisonFood;
+  readonly tracker?: PoisonTracker;
+}
+
 /**
  * Feeds the second call, 1(33) - 0 - 1(33) - 1 - 5 - 1, with the 42s's and 48s's first foods in their windows, and
  * returns its food. A tracker updated each tick from the first spawn plans the reserves better than health bars.
  */
-export function* feedRegSecondCall(h: HealerApi, code: RegCode, tracker?: PoisonTracker): ScriptSteps<PoisonFood> {
-  const call = yield* h.hearCall();
-  yield* approach(h, TWENTY_FOUR, () => h.heard !== call);
-  yield* waitOffRunnerPaths(h, () => h.heard !== call);
+export function* feedRegSecondCall(
+  h: HealerApi,
+  code: RegCode,
+  { firstCall, tracker }: AfterFirstCall,
+): ScriptSteps<PoisonFood> {
+  yield* approach(h, TWENTY_FOUR, () => h.heard !== firstCall);
+  yield* waitOffRunnerPaths(h, () => h.heard !== firstCall);
   const secondCall = yield* h.hearCall();
   const leaveForFortyTwo = () => leaveForFreshSpawn(h, FORTY_TWO, 42.0);
   // the 24s's food isn't timed, so it fills the wait for 33.0

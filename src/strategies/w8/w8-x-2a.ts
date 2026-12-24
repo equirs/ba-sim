@@ -22,6 +22,7 @@ import {
   rpHealerOn,
   RP_ME,
   shootDuringStall,
+  letLand,
   stopWhen,
   switchTo,
   EAST_SIDE_CANNON,
@@ -66,8 +67,10 @@ export default teammateScript({
     yield* walkShooting(a, AT_LAUNCHER, { shoot: true });
     yield* shootInRange(a);
     yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
+    yield* a.waitUntil(() => a.me.launcherOpen || a.me.idle);
     // fighters and rangers that come in range go before the reds too
     while (yield* stopWhen(() => inRange(a) !== undefined, shootDuringStall(a, EAST_LAUNCHER))) {
+      yield* letLand(a);
       yield* shootInRange(a);
     }
     // whatever is left gets chased down, or the wave can't end

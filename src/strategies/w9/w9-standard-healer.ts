@@ -13,8 +13,8 @@ import {
   callMoreTime,
   checksOff,
   deathAfter,
-  distanceTo,
   destroyOnTheWayBack,
+  distanceTo,
   eachTick,
   feedCodeFoods,
   feedFromTile,
@@ -23,6 +23,7 @@ import {
   feedOnceOut,
   foodsEaten,
   foodsOwed,
+  headForSpawn,
   isLiving,
   landAtOrAfter,
   lastFreshSpawnClick,
@@ -179,7 +180,7 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   const twelveAt = () => h.game.healer(TWELVE)?.position ?? h.me.position;
   const toEighteen = () => leaveForFreshSpawn(h, EIGHTEEN, 18.0, twelveAt());
   yield* feedFromTile(h, TWELVE, TWELVE_EARLY_FOODS, { at: SPAWN_MEET, deadline: toEighteen });
-  yield* h.send(h.clicks.walk(SPAWN_SIDE));
+  yield* headForSpawn(h, EIGHTEEN, SPAWN_SIDE);
   yield* feedOnceOut(h, EIGHTEEN, 1, { deadline: lastFreshSpawnClick(18.0), direct: true });
   const toTwentyFour = () => leaveForFreshSpawn(h, TWENTY_FOUR, 24.0);
   // a near 12s gets its rp before a wandering 6s, which may go off with no runner to relure it
@@ -280,7 +281,7 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   const lastFood = () => h.me.count(call) <= owedLater();
   const early = () => (isLiving(h, SIX) ? FORTY_EIGHT_GOAL : RESERVE_GOAL);
   yield* stopWhen(lastFood, bringOutReserves(h, early(), toThirtySix, tracker));
-  yield* h.send(h.clicks.walk(SPAWN_SIDE));
+  yield* headForSpawn(h, THIRTY_SIX, SPAWN_SIDE);
   yield* feedOnceOut(h, THIRTY_SIX, 1, { deadline: lastFreshSpawnClick(36.0), direct: true });
   yield* stopWhen(lastFood, bringOutReserves(h, early(), EIGHTH_FOODS_BY, tracker));
   yield* feedCodeFoods(h, RESERVE_GOAL, [EIGHTEEN, EIGHTEEN_FOODS], { ...near, deadline: EIGHTH_FOODS_BY });

@@ -130,3 +130,10 @@ export type Command =
   | { readonly type: "prayer"; readonly prayer: PrayerName }
   /** Examines a thing by its menu name, which sends the viewer its examine text. */
   | { readonly type: "examine"; readonly kind: ExamineKind; readonly name: string };
+
+/** A click that sets where the player goes, which replaces the last one. */
+type MoveCommand = Extract<Command, { type: "walk" | "interact" }>;
+
+export function isMove(command: Command): command is MoveCommand {
+  return command.type === "walk" || command.type === "interact";
+}

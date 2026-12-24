@@ -1,5 +1,5 @@
 import type { Game } from "../../sim/game";
-import { targetTile } from "../../sim/commands/interactions";
+import { targetTile } from "../../sim/commands/target-tiles";
 import type { Camera } from "../camera";
 import { stackSquare } from "./ground-painter";
 import { objectBox } from "./object-painter";

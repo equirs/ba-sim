@@ -1,4 +1,5 @@
 import { plannedSpecRolls } from "../combat/spec-rolls";
+import { landsNextTick } from "../commands/interactions";
 import { specKillChance, type KillingSpec } from "../combat/spec-odds";
 import type { Game } from "../game";
 import type { CombatKind } from "../penance/combat-npcs/combat-npc";
@@ -57,6 +58,10 @@ export class PlayerView implements BaSim.PlayerView {
 
   get idle(): boolean {
     return isIdle(this.#player);
+  }
+
+  get landing(): boolean {
+    return landsNextTick(this.#game, this.#player);
   }
 
   get launcherOpen(): boolean {

@@ -348,6 +348,11 @@ export interface PlayerView {
   readonly interfacesUp: number;
   /** Whether the player is neither walking to operate something nor busy with an activity, e.g. a repair. */
   readonly idle: boolean;
+  /**
+   * Whether the clicked action lands on the next tick, e.g. a stock on arrival or food beside a healer. A walk or action
+   * sent now is lost, so wait a tick first.
+   */
+  readonly landing: boolean;
   /** The inventory's 28 slots, empty ones null. */
   readonly inventory: (ItemKind | null)[];
   /** The worn weapon, if any. */

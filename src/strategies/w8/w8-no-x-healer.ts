@@ -22,6 +22,7 @@ import {
   feedUpTo,
   foodsEaten,
   foodsOwed,
+  headForSpawn,
   killLateHealers,
   landAtOrAfter,
   lastFreshSpawnClick,
@@ -143,7 +144,7 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   // the 12s comes up to the player here, so the player never goes up to its spawn
   const toEighteen = () => leaveForFreshSpawn(h, EIGHTEEN, 18.0);
   yield* feedFromTile(h, TWELVE, TWELVE_EARLY_FOODS, { at: SPAWN_MEET, deadline: toEighteen });
-  yield* h.send(h.clicks.walk(SPAWN_SIDE));
+  yield* headForSpawn(h, EIGHTEEN, SPAWN_SIDE);
   yield* feedOnceOut(h, EIGHTEEN, 1, { deadline: lastFreshSpawnClick(18.0), direct: true });
   yield* feedOnceOut(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), {
     deadline: () => leaveForFreshSpawn(h, TWENTY_FOUR, 24.0),
@@ -189,7 +190,7 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   const toThirtySix = () => leaveForFreshSpawn(h, THIRTY_SIX, thirtySixSpawn(h));
   yield* landAtOrAfter(h, SIX_RP);
   yield* bringOutReserves(h, RESERVE_GOAL, toThirtySix, tracker);
-  yield* h.send(h.clicks.walk(SPAWN_SIDE));
+  yield* headForSpawn(h, THIRTY_SIX, SPAWN_SIDE);
   yield* feedOnceOut(h, THIRTY_SIX, 1, { deadline: () => lastFreshSpawnClick(thirtySixSpawn(h)), direct: true });
   yield* bringOutReserves(h, RESERVE_GOAL, SIXTY_FOODS_BY, tracker);
   // a far healer, e.g. one relured onto the collector, waits until the others are done

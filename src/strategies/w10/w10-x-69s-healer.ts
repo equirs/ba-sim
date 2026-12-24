@@ -9,17 +9,18 @@ import {
   feedOnceOut,
   feedUpTo,
   foodsOwed,
+  headForSpawn,
   killLateHealers,
   poisonTracker,
   restockCalledFood,
   SIXTY_NINE_SPAM,
   spamTenReserves,
+  stepAsideFromRunners,
   stockFirstCall,
   waitForNewCall,
   type PoisonTracker,
   type ReserveGoal,
   type RunnerGuard,
-  stepAsideFromRunners,
 } from "ba-sim/strats";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 
@@ -113,10 +114,10 @@ function* feedFirstCall(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* h.send(h.clicks.walk(NEAR_SPAWN));
   yield* feedUpTo(h, SIX, 1, { deadline: SIX_FIRST_BY });
   yield* feedSparingRunnerTwo(h, TWELVE, TWELVE_EARLY_FOODS, LEAVE_FOR_EIGHTEEN);
-  yield* h.send(h.clicks.walk(AT_THE_CAVE));
+  yield* headForSpawn(h, EIGHTEEN, AT_THE_CAVE);
   yield* feedSparingRunnerTwo(h, EIGHTEEN, EIGHTEEN_FOODS, BEFORE_TWENTY_FOUR);
   yield* feedNear(h, SIX, foodsOwed(h, SIX, 2), { deadline: BEFORE_TWENTY_FOUR, reach: SIX_RP_REACH, direct: true });
-  yield* h.send(h.clicks.walk(AT_THE_CAVE));
+  yield* headForSpawn(h, TWENTY_FOUR, AT_THE_CAVE);
   yield* feedOnceOut(h, TWENTY_FOUR, 1, { deadline: TWENTY_FOUR_FIRST_BY, direct: true });
   yield* feedNear(h, SIX, foodsOwed(h, SIX, SIX_FOODS), { deadline: SIX_LAST_BY, reach: CATCH_UP_REACH, direct: true });
   yield* feedUpTo(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), { deadline: FIRST_CALL_ENDS - TICK });

@@ -85,6 +85,25 @@ describe("green poison on a runner", () => {
   it("ends when the runner crashes", () => {
     expect(playRunner(true)).toEqual([5]);
   });
+
+  it.each([true, false])("still hits the tick after the runner eats, then ends (good food: %s)", (good) => {
+    const { game } = testGame({ spawnHealers: false });
+    const food = { kind: "tofu", tile: tile(36, 34), good } as const;
+    game.ground.add(food);
+    const runner = new Runner(99, tile(36, 38), 5);
+    runner.target = food;
+    runner.destination = food.tile;
+    game.runners.add(runner);
+    const start = game.ticks;
+    // the runner eats on 5
+    for (let at = 0; at < 20; at++) {
+      if (at === 1) {
+        game.cannon.greenPoison.start(runner, game.ticks, game.runners.list);
+      }
+      game.tick();
+    }
+    expect(runner.hits.map((hit) => hit.tick - start)).toEqual([6]);
+  });
 });
 
 describe("green poison on a healer", () => {
@@ -98,11 +117,17 @@ describe("green poison on a healer", () => {
     expect(hits).toEqual(["0:1", "25:1", "30:1", "33:4", "35:4", "40:4"]);
   });
 
-  it("keeps its timer when another green lands", () => {
-    expect(play({ greens: [0, 17], until: 61 })).toEqual(["0:1", "17:1", "30:1", "60:1"]);
+  it("only starts the timer of a clean healer with the second green", () => {
+    expect(play({ until: 61 })).toEqual(["0:1"]);
+    expect(play({ greens: [0, 17], until: 80 })).toEqual(["0:1", "17:1", "47:1", "77:1"]);
   });
 
-  it("runs beside the food poison, which holds back its next hit by 5 ticks", () => {
+  it("keeps its timer for a green that lands before the first timed hit, and restarts it for a later one", () => {
+    expect(play({ greens: [0, 17, 30], until: 50 })).toEqual(["0:1", "17:1", "30:1", "47:1"]);
+    expect(play({ greens: [0, 17, 50], until: 85 })).toEqual(["0:1", "17:1", "47:1", "50:1", "80:1"]);
+  });
+
+  it("runs beside the food poison", () => {
     const hits = play({ greens: [0, 5, 10, 15], foods: [21], until: 40 });
     expect(hits).toEqual(["0:1", "5:1", "10:1", "15:1", "21:4", "26:4", "31:4", "35:1", "36:4"]);
   });

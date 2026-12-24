@@ -5,7 +5,8 @@ import { feedNear, feedOnceOut, foodsOwed, healerNear, landAtOrAfter } from "./b
 import { deadlinePassed, deadlineTime, type Deadline } from "../healer/healers";
 import { lastFreshSpawnClick, leaveForFreshSpawn } from "../penance/spawn-timing";
 import { stepOffRunnerPaths } from "../moving/moving";
-import { rpOnTheWay, spamEnd, spamToTheEnd, type Spam } from "../healer/natural-ends";
+import { spamEnd, spamToTheEnd, type Spam } from "../healer/natural-ends";
+import { rpOnTheWay } from "../healer/rp-on-the-way";
 import { callMoreTime } from "../calls/more-time";
 import { eachTick } from "../each-tick";
 import { typedTime } from "../penance/wave-end";

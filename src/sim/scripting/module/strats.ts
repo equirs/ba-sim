@@ -6,6 +6,7 @@
 
 export * from "./strats/healer/healers";
 export * from "./strats/penance/spawn-timing";
+export * from "./strats/healer/code-steps";
 export * from "./strats/healer/healer-codes";
 export * from "./strats/defender/mid-start";
 export * from "./strats/defender/west-start";
@@ -18,6 +19,7 @@ export * from "./strats/cannon/cannon-cues";
 export * from "./strats/cannon/collecting";
 export * from "./strats/cannon/launcher-distance";
 export * from "./strats/each-tick";
+export * from "./strats/moving/landing";
 export * from "./strats/moving/pinning";
 export * from "./strats/moving/planning";
 export * from "./strats/cannon/runner-shot";
@@ -66,6 +68,7 @@ export * from "./strats/calls/rp-west";
 export * from "./strats/attacker/cleanup";
 export * from "./strats/healer/narnia";
 export * from "./strats/healer/natural-ends";
+export * from "./strats/healer/rp-on-the-way";
 export * from "./strats/penance/healer-targets";
 export * from "./strats/w9-blue/cannon-render";
 export * from "./strats/w9-blue/blue-feeding";

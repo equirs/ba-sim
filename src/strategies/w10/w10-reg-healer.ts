@@ -173,8 +173,8 @@ function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* h.alchHorn();
   yield* stockFirstCall(h, 0);
   yield* h.send(h.clicks.walk(BY_THE_TRAP));
-  yield* feedRegFirstCall(h, REG_CODE, tracker);
-  const secondCall = yield* feedRegSecondCall(h, REG_CODE, tracker);
+  const firstCall = yield* feedRegFirstCall(h, REG_CODE, tracker);
+  const secondCall = yield* feedRegSecondCall(h, REG_CODE, { firstCall, tracker });
   yield* restockRegLastCall(h, secondCall, REG_CODE, reserveShort(h));
   yield* feedThirdCall(h);
   yield* finishHealers(h);

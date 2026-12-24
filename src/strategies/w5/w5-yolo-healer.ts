@@ -7,6 +7,7 @@ import {
   finishHealers,
   GOOD_YOLO_END,
   lastHealerDeath,
+  letLand,
   meetSix,
   playCode,
   poisonTracker,
@@ -70,6 +71,7 @@ function* stockTwoFoods(h: HealerApi): ScriptSteps<PoisonFood> {
 // runs down the east side toward the dispenser, which saves the time on a bad yolo, until the call changes
 function* runForRestock(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
   while (h.heard === null || h.heard === firstCall) {
+    yield* letLand(h);
     yield* h.send(h.clicks.walk(restockStep(h)));
   }
 }

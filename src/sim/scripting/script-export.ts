@@ -1,4 +1,4 @@
-import type { Command, Target } from "../commands/commands";
+import { isMove, type Command, type Target } from "../commands/commands";
 import type { Game } from "../game";
 import { FOODS, isFood, type ItemKind } from "../items/items";
 import { knownCall, type HornCall } from "../wave/horn-calls";
@@ -62,8 +62,7 @@ interface Drops {
 // replaces
 function clicksFor(game: Game, player: Player, defender: boolean, commands: readonly Command[]): string[] {
   const naming: Naming = { defender, heard: knownCall(game, player) };
-  const moves = (command: Command) => command.type === "walk" || command.type === "interact";
-  const lastMove = commands.map(moves).lastIndexOf(true);
+  const lastMove = commands.map(isMove).lastIndexOf(true);
   const kept = commands.filter((command, i) =>
     command.type === "examine"
       ? false

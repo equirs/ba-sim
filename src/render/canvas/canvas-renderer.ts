@@ -3,7 +3,7 @@ import type { Tile } from "../../sim/tile";
 import type { Command } from "../../sim/commands/commands";
 import type { Game } from "../../sim/game";
 import type { Player } from "../../sim/player/player";
-import { targetTile } from "../../sim/commands/interactions";
+import { targetTile } from "../../sim/commands/target-tiles";
 import { Camera, type Point } from "../camera";
 import { tileTargets } from "../click-targets";
 import { eggPlace } from "../motion/egg-flights";

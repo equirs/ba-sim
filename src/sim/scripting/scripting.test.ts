@@ -6,6 +6,7 @@ import type { DefenderScript, HealerScript } from "./script";
 import { ScriptedGame } from "./scripted-game";
 import waveOneDefBlock from "../../strategies/w1/w1-standard-def";
 import { scriptOf } from "./script-info";
+import { letLand } from "./module/strats/moving/landing";
 import { permutations, play, sweep } from "./sweep";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
@@ -136,6 +137,24 @@ describe("scripts", () => {
     };
     play({ wave: 1, scripts: { defender: script }, depth: 1, maxTicks: 60 }, ["s", "s"]);
     expect(seen).toEqual([false, false, true, true]);
+  });
+
+  it("see an action that lands on the next tick, and keep a walk sent after waiting for it", () => {
+    const stocked: number[] = [];
+    let end: Tile | null = null;
+    const script: DefenderScript = function* (d) {
+      yield* d.send(d.clicks.stock());
+      yield* d.waitUntil(() => d.me.landing);
+      stocked.push(d.me.count("tofu"));
+      yield* letLand(d);
+      stocked.push(d.me.count("tofu"));
+      yield* d.send(d.clicks.walk(tile(35, 24)));
+      end = d.me.destination ?? d.me.position;
+    };
+    play({ wave: 1, scripts: { defender: script }, depth: 0, maxTicks: 20 }, []);
+    expect(stocked[0]).toBe(0);
+    expect(stocked[1]).toBeGreaterThan(0);
+    expect(end).toEqual(tile(35, 24));
   });
 
   it("can't change the game through what they read", () => {

@@ -1,4 +1,4 @@
-import { actorOf, targetTile } from "../../sim/commands/interactions";
+import { actorOf, targetTile } from "../../sim/commands/target-tiles";
 import type { Point } from "../camera";
 import { actorOpacity, type RenderRangeOptions } from "../canvas/render-fade";
 import type { Frame, OutlineTarget } from "../view";

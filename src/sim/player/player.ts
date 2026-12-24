@@ -41,8 +41,6 @@ export class Player {
   phased = false;
   /** Whether the player spent this tick on an arrive delay, so their action comes before next tick's clicks. */
   arriving = false;
-  /** The tick an action that landed before the tick's clicks holds the player, which loses walks and actions clicked then. */
-  heldOn: number | null = null;
   /** Each tile entered this tick, in order. */
   stepsThisTick: Tile[] = [];
   movedLastTick = false;

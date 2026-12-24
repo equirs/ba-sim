@@ -9,6 +9,7 @@ import {
   type RunnerGuard,
 } from "../moving/moving";
 import { crossesDefender, feedReaimTile, feedReaimTiles, keepOffDefender, nearestBeside } from "../moving/phasing";
+import { letLand } from "../moving/landing";
 import { blockingTile } from "../moving/pinning";
 import { stepAroundRunners } from "../moving/planning";
 import { TICK } from "../../core/time";
@@ -36,6 +37,7 @@ export interface FeedOptions {
 }
 
 const POISON_FOODS: readonly PoisonFood[] = ["poisoned-tofu", "poisoned-worms", "poisoned-meat"];
+
 // feeds until the foods land or it can't, clicking when `shouldClick` says, and returns how many the healer ate. A food
 // reader is followed as it changes, while the heard call stops the feeding when it changes (it blanks then)
 function* feedWhile(
@@ -48,6 +50,7 @@ function* feedWhile(
   const start = foodsEaten(h, healerId);
   const landed = () => foodsEaten(h, healerId) - start;
   const going = () => h.me.count(food) > 0 && !hasDied(h, healerId);
+  yield* letLand(h);
   while (landed() < foods && !deadlinePassed(h, deadline)) {
     const now = reader === undefined ? h.heard : reader();
     if (reader !== undefined) {
@@ -63,6 +66,7 @@ function* feedWhile(
     // a click that waits on the current path still checks it each tick, since the path follows a moving healer
     const feed = feedOffDefender(h, healerId, food);
     yield* feed.type === "interact" && !crossesDefender(h) ? nextStep(feed) : h.send(feed);
+    yield* letLand(h);
   }
   return Math.max(landed(), 0);
 }

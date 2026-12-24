@@ -1,6 +1,6 @@
 import type { HealerApi, HealerView } from "../../core/api";
 import { TICK, waveTick } from "../../core/time";
-import type { CodeStep } from "../healer/healer-codes";
+import type { CodeStep } from "../healer/code-steps";
 import { deathFromFoods } from "../penance/poison";
 import { reserveSpawnTimes, spawnCheckAfter } from "../penance/reserves";
 
