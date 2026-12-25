@@ -253,8 +253,8 @@ function checkedIfEnabled(input: HTMLInputElement): boolean {
 }
 
 function syncPluginSettings(pluginSwitch: HTMLInputElement): void {
-  const settings = pluginSwitch.closest(".plugin")?.querySelector("fieldset");
-  if (settings) {
+  const settings = pluginSwitch.closest("summary, .panel__heading")?.nextElementSibling;
+  if (settings instanceof HTMLFieldSetElement) {
     settings.disabled = !isPluginOn(pluginSwitch);
   }
 }

@@ -62,8 +62,11 @@
             data-timeline="scrubber" min="0" max="0" value="0" aria-label="Tick" /></span>
         <span class="timeline__position"><span data-timeline="position"></span> / <span
             data-timeline="total"></span></span>
-        <button type="button" class="button" data-timeline="copy-script"
-          title="Copy current POV's clicks as a script">Copy script</button>
+        <button type="button" class="button button--clipboard" data-timeline="copy-script"
+          title="Copy current POV's clicks as a script" aria-label="Copy current POV's clicks as a script"><svg
+            viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M5.5 2.5h-2v12h9v-12h-2M5.5 1.5h5v3h-5z" />
+          </svg></button>
       </div>
     </div>
     <aside id="side" class="side">
@@ -416,33 +419,37 @@
               <input type="color" data-setting="los-color" value="#4f7dff" /></label>
             <span class="panel__heading">Debug / Cheat <span class="panel__info" role="img"
                 title="These settings are for convenience while testing. Using similar features in the real game is considered cheating."
-                aria-label="These settings are for convenience while testing. Using similar features in the real game is considered cheating.">i</span></span>
-            <label class="panel__check"><input type="checkbox" data-setting="runner-state" /> Show runner
-              timers</label>
-            <label class="panel__check"><input type="checkbox" data-setting="runner-target-lines" /> Show runner target
-              lines</label>
-            <label class="panel__row"><span class="panel__label">Label healers</span>
-              <select data-setting="healer-label">
-                <option value="none">None</option>
-                <option value="index">Index</option>
-                <option value="spawn">Spawn</option>
-              </select>
-            </label>
-            <label class="panel__row"><span class="panel__label">Label fighters/rangers</span>
-              <select data-setting="combat-label">
-                <option value="none">None</option>
-                <option value="index">Index</option>
-                <option value="spawn">Spawn</option>
-              </select>
-            </label>
-            <label class="panel__check"><input type="checkbox" data-setting="poison-counts" /> Show poison
-              counts</label>
-            <label class="panel__check"><input type="checkbox" data-setting="healer-death-times" /> Show healer
-              death times</label>
-            <label class="panel__check"><input type="checkbox" data-setting="healer-menu-info" /> Show healer info in
-              menus</label>
-            <label class="panel__check"><input type="checkbox" data-setting="color-healer-codes" /> Color code healer
-              codes</label>
+                aria-label="These settings are for convenience while testing. Using similar features in the real game is considered cheating.">i</span><input
+                type="checkbox" role="switch" class="plugin__switch" data-setting="debug-settings"
+                aria-label="Enable Debug / Cheat" checked /></span>
+            <fieldset class="plugin__settings">
+              <label class="panel__check"><input type="checkbox" data-setting="runner-state" /> Show runner
+                timers</label>
+              <label class="panel__check"><input type="checkbox" data-setting="runner-target-lines" /> Show runner
+                target lines</label>
+              <label class="panel__row"><span class="panel__label">Label healers</span>
+                <select data-setting="healer-label">
+                  <option value="none">None</option>
+                  <option value="index">Index</option>
+                  <option value="spawn">Spawn</option>
+                </select>
+              </label>
+              <label class="panel__row"><span class="panel__label">Label fighters/rangers</span>
+                <select data-setting="combat-label">
+                  <option value="none">None</option>
+                  <option value="index">Index</option>
+                  <option value="spawn">Spawn</option>
+                </select>
+              </label>
+              <label class="panel__check"><input type="checkbox" data-setting="poison-counts" /> Show poison
+                counts</label>
+              <label class="panel__check"><input type="checkbox" data-setting="healer-death-times" /> Show healer
+                death times</label>
+              <label class="panel__check"><input type="checkbox" data-setting="healer-menu-info" /> Show healer info
+                in menus</label>
+              <label class="panel__check"><input type="checkbox" data-setting="color-healer-codes" /> Color code healer
+                codes</label>
+            </fieldset>
           </fieldset>
         </details>
         <details class="plugin">

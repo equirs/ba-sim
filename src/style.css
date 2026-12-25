@@ -528,8 +528,17 @@ summary {
   border: 0;
 }
 
+.plugin__settings .plugin__settings {
+  margin: 0;
+}
+
 .plugin__settings:disabled {
   opacity: 0.5;
+}
+
+/* a section of a switched-off plugin fades once, with the rest */
+.plugin__settings:disabled :is(.plugin__settings, .plugin__switch) {
+  opacity: 1;
 }
 
 .plugin__switch {
@@ -779,6 +788,19 @@ summary {
 
 .button--icon {
   padding: 0 8px;
+}
+
+/* keeps its width while the result of a copy replaces the icon */
+.button--clipboard {
+  width: 32px;
+}
+
+.button--clipboard svg {
+  display: block;
+  height: 1lh;
+  margin: 0 auto;
+  fill: none;
+  stroke: currentColor;
 }
 
 .button:disabled {

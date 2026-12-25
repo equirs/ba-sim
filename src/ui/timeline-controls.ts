@@ -1,7 +1,7 @@
 import type { TickClock } from "../engine/tick-clock";
 import { waveSeconds } from "../sim/wave/schedule";
 import type { Timeline } from "../timeline";
-import { copyText } from "./settings/clipboard";
+import { COPY_MARKS, copyText } from "./settings/clipboard";
 import { isTextField, required } from "./dom";
 import type { ShownTutorial } from "../sim/scripting/tutorial-log";
 import type { SeatTutorials } from "./tutorials/seat-tutorials";
@@ -54,7 +54,7 @@ export class TimelineControls {
     this.forward = required(root, "[data-timeline=forward]");
     this.forward.addEventListener("click", () => this.step(1));
     const copy = required<HTMLButtonElement>(root, "[data-timeline=copy-script]");
-    copy.addEventListener("click", () => void copyText(copy, () => timeline.scriptSource()));
+    copy.addEventListener("click", () => void copyText(copy, () => timeline.scriptSource(), COPY_MARKS));
     this.scrubber.addEventListener("input", () => {
       clock.stop();
       timeline.seek(Number(this.scrubber.value));

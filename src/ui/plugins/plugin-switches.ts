@@ -1,6 +1,6 @@
 import { required } from "../dom";
 
-/** Returns each plugin's own switch, without the one for all plugins. */
+/** Returns the switches of each plugin and of the sections in one, without the one for all plugins. */
 export function pluginSwitches(root: HTMLElement): HTMLInputElement[] {
   return [...root.querySelectorAll<HTMLInputElement>(".plugin .plugin__switch")];
 }
