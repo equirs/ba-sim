@@ -1,7 +1,8 @@
 import type { EggAim, PlayerApi, RunnerView, ScriptSteps, Tile } from "../../core/api";
 import { launcherDistance } from "./launcher-distance";
 import { chebyshev } from "../../core/tile";
-import { EAST_LAUNCHER, NORTH_OF_TRAP } from "../../tiles";
+import { TICK } from "../../core/time";
+import { EAST_LAUNCHER, EAST_TRAP, NORTH_OF_TRAP } from "../../tiles";
 import { lastHealerOut } from "../penance/spawn-timing";
 import { launcherTarget } from "./cannon-cues";
 import { loadReds } from "./collecting";
@@ -17,13 +18,35 @@ const CANNON_RANGE = 15;
 // an unlured healer this close to a runner can retarget it
 const HEALER_NEAR = 7;
 
+// from this close, a runner's next search finds the trap food, and it dies about this long after
+const SNIFF_DISTANCE = 5;
+const BACK_FROM_NEAR = 6.0;
+// a runner with no food north of this row still comes past the trap food, while one south of it has missed it
+const MISSED_TRAP_SOUTH_OF = 40;
+// about how long a runner takes to the trap food after eating elsewhere, or from the north without food
+const BACK_TO_TRAP = 10.8;
+// the best end, which a runner dying at the trap by then doesn't hold up
+const TRAP_KILLS_BY = 87.0;
+
+// Whether the runner should die at the trap in time without a red, e.g. one that ate the bad food and walks a few tiles
+// off before it comes back
+function diesAtTrap(p: PlayerApi, { position, target }: RunnerView): boolean {
+  if (chebyshev(position, EAST_TRAP) <= SNIFF_DISTANCE) {
+    return p.time + BACK_FROM_NEAR <= TRAP_KILLS_BY;
+  }
+  const eats = target === null ? 0 : chebyshev(position, target.tile) * TICK;
+  const missed = target === null && position.y < MISSED_TRAP_SOUTH_OF;
+  return !missed && p.time + eats + BACK_TO_TRAP <= TRAP_KILLS_BY;
+}
+
 /**
- * Returns a living runner the trap won't kill soon: one crashed by the trap with no food to walk to, or one walking to
- * food away from the trap, e.g. the mainstack's leftovers. A fresh runner on its way in isn't one.
+ * Returns a living runner the trap won't kill by about 87.0: one crashed by the trap with no food to walk to, or one
+ * walking to food away from the trap, e.g. the mainstack's leftovers. A fresh runner on its way in isn't one.
  */
 export function strayRunner(p: PlayerApi): RunnerView | undefined {
   const stray = (runner: RunnerView) =>
     !runner.dying &&
+    !diesAtTrap(p, runner) &&
     (runner.target === null ? chebyshev(runner.position, NORTH_OF_TRAP) <= CRASHED_WITHIN : !headsForTrapFood(runner));
   return p.game.runners.find(stray);
 }

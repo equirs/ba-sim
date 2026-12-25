@@ -27,7 +27,7 @@ import { bindSeedReuse, readSeed } from "../setup/seed-field";
 import { waveRestarter, type RestartWave, type SeedSearch } from "../setup/wave-restart";
 
 // a runner without free movements, when listing each runner's
-const NONE = "-";
+const NONE = "x";
 const OPAQUE = 255;
 
 // the display options by the checkbox that sets each
@@ -303,13 +303,13 @@ function healerControl(root: HTMLElement): Pick<GameOptions, "healerControl"> {
 }
 
 /**
- * Parses forced movements like "s, ws, e" into one string of direction letters per runner, dropping other letters. A
- * runner with no direction letters (e.g. "-" or "x") gets no forced movements.
+ * Parses forced movements like "s ws e" into one string of direction letters per runner. An "x" leaves a movement
+ * rolled, and other letters get dropped. A runner with no direction letters (e.g. "x") gets no forced movements.
  */
 export function parseMovements(text: string): string[] {
   const runners = text.toLowerCase().split(/[\s,]+/);
   // a leading or trailing separator splits off an empty word
-  return runners.filter((runner) => runner !== "").map((runner) => runner.replace(/[^swe]/g, ""));
+  return runners.filter((runner) => runner !== "").map((runner) => runner.replace(/[^swex]/g, "").replace(/x+$/, ""));
 }
 
 /** Writes runners' movements the way {@link parseMovements} reads them, leaving out runners without any at the end. */
@@ -321,5 +321,5 @@ export function formatMovements(movements: readonly string[]): string {
   return movements
     .slice(0, end)
     .map((runner) => (runner === "" ? NONE : runner))
-    .join(", ");
+    .join(" ");
 }

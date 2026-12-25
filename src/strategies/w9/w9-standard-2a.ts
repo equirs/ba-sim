@@ -8,6 +8,7 @@ import {
   type WestStart,
 } from "ba-sim/utils/attacker";
 import { shootCapesAndStrayRunner, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
+import { rpCalledBy } from "ba-sim/utils/calls";
 import { combatCleared } from "ba-sim/utils/penance";
 import { holdTheStand, toTheLauncherStand } from "ba-sim/presets";
 
@@ -44,7 +45,9 @@ export default attackerScript({
     a.keepCalling();
     // the dark bow only finishes the last penance left, the bows clean up the rest
     const loadout = (npc: CombatNpcView) => finishingBow(a, npc);
-    yield* fightWest(a, FIGHT, { done: () => combatCleared(a) || a.time >= LEAVE_WEST, loadout });
+    // with the main gone with an rp, the rest is left to the 2nd attacker
+    const leaves = () => a.time >= LEAVE_WEST && !rpCalledBy(a, "attacker");
+    yield* fightWest(a, FIGHT, { done: () => combatCleared(a) || leaves(), loadout });
     // clicks on from the corner's row before it stops there
     yield* cleanUpAlong(a, TOWARD_SAFE_ZONE, { past: () => a.me.position.y <= TOWARD_SAFE_ZONE.y });
     yield* cleanUpAlong(a, SAFE_ZONE);

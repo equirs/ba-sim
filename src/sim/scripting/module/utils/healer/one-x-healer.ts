@@ -82,7 +82,7 @@ export function* bringOutReserves(
       .filter(([, foods]) => foods > 0)
       .map(([id]) => id)
       .sort((a, b) => distanceTo(h, a) - distanceTo(h, b));
-    if (needed.length === 0) {
+    if (needed.length === 0 || plan.checksOff > (goal.mostOff ?? Infinity)) {
       return;
     }
     // sticks with one healer, since switching wastes the walks between them

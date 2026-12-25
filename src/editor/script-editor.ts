@@ -203,7 +203,9 @@ export class ScriptEditor {
     this.renameButton.disabled = yours?.info == null;
     const unsaved = shown !== null && this.parts.models.isUnsaved(shown);
     if (shown?.builtIn != null) {
-      this.status.textContent = unsaved ? "Unsaved copy of a built-in script" : "Built-in: edits make a copy";
+      this.status.textContent = unsaved
+        ? "Unsaved copy of a built-in script"
+        : "Built-in: edit to create new working copy";
     } else if (shown?.id === null) {
       this.status.textContent = `Didn't load: ${shown.yours!.error}`;
     } else {

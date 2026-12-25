@@ -14,7 +14,16 @@ import {
 import { phaseWatch } from "ba-sim/utils/movement";
 import { lastHealerOut } from "ba-sim/utils/penance";
 import { follows } from "ba-sim/presets";
-import { DISTRACTION_FOOD, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL, WEST_LOGS } from "ba-sim/tiles";
+import {
+  DELAY_POST_MAINSTACK,
+  DISTRACTION_FOOD,
+  EAST_LOGS,
+  EAST_TRAP,
+  NORTH_OF_TRAP,
+  SHIR_MAINSTACK,
+  TRAIL,
+  WEST_LOGS,
+} from "ba-sim/tiles";
 
 const TOWARD_DISPENSER = tile(33, 16);
 // bad food south of the trap, then the cubby out of the 6s's sight
@@ -23,6 +32,16 @@ const CUBBY = tile(42, 31);
 const TO_TRAP = 12.0;
 const TRAP_FOOD = 4;
 const TO_LOGS = 18.6;
+const EIGHTEEN = 3;
+// the 12s's and 18s's foods by the end of the second call
+const CODE_FOODS = [
+  [2, 8],
+  [EIGHTEEN, 2],
+] as const;
+// the most ticks the defender waits for the 18s to spray it
+const SPRAY_WAIT = 5;
+// the way back from the west logs around the healers behind the defender, then straight east to the trap
+const AROUND_FOLLOWERS = [tile(26, 45), tile(31, 37)];
 // the runners that die before the defender holds the trap food
 const FIRST_DEATHS = 2;
 // the step off the trap food that lets one runner eat while the rest take the distraction food, and the take back
@@ -97,9 +116,15 @@ export default defenderScript({
     yield* d.dropAndWalk(1, SHIR_MAINSTACK, d.badFood);
     yield* dropMainstack(d);
     yield* d.waitUntilTime(TO_LOGS);
+    if (sameTile(d.me.position, DELAY_POST_MAINSTACK)) {
+      yield* d.waitUntil(() => !eighteenStaysOn(d), SPRAY_WAIT);
+    }
     yield* d.take(EAST_LOGS, "logs");
     yield* d.take(WEST_LOGS, "logs");
-    yield* blockWestCrash(d, { spareThird: true });
+    // the way around gets the defender back too late for the block
+    if (!(yield* aroundFollowers(d))) {
+      yield* blockWestCrash(d, { spareThird: true });
+    }
     yield* multikillAlignedRunners(d);
     yield* holdTheTrap(d, FIRST_DEATHS, KEPT_FOOD);
     yield* killOneRunner(d);
@@ -123,6 +148,35 @@ export default defenderScript({
     yield* shootLeftovers(d, EAST_SIDE_CANNON);
   },
 });
+
+// whether the 18s follows the defender and doesn't spray it next tick, so it would follow the defender to the logs
+function eighteenStaysOn(d: DefenderApi): boolean {
+  const eighteen = d.game.healer(EIGHTEEN);
+  if (eighteen === undefined || eighteen.dying || !follows(d, eighteen)) {
+    return false;
+  }
+  // a healer sprays from the four sides, not from a corner
+  const { x, y } = eighteen.nextPosition;
+  return Math.abs(x - d.me.position.x) + Math.abs(y - d.me.position.y) !== 1;
+}
+
+// Goes around the 12s or 18s that followed the defender to the logs with foods still to eat, so they spray it by the
+// trap, with runners there to bounce off, rather than out west, where they'd wander off
+function* aroundFollowers(d: DefenderApi): ScriptSteps<boolean> {
+  const unfed = CODE_FOODS.some(([id, foods]) => {
+    const healer = d.game.healer(id);
+    return healer !== undefined && !healer.dying && healer.foodsEaten < foods && follows(d, healer);
+  });
+  if (!unfed) {
+    return false;
+  }
+  d.note("led healers around from the logs");
+  for (const at of AROUND_FOLLOWERS) {
+    yield* d.startWalking(at);
+    yield* d.waitUntil(() => d.ticksToArrive() === 0);
+  }
+  return true;
+}
 
 /**
  * Steps off the trap food at 39.0 and drops distraction food, so one runner dies at the trap, leaving it a charge, and

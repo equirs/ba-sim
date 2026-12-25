@@ -42,5 +42,5 @@ export {
   deathTick,
   outlivesPoison,
 } from "./penance/poison";
-export { deathAfter, unseenDeaths, spawnCheckAfter, spawnTicks } from "./penance/reserves";
+export { deathAfter, nextHealerSpawn, unseenDeaths, spawnCheckAfter, spawnTicks } from "./penance/reserves";
 export { ticksToKillHealers } from "./penance/healer-deaths";

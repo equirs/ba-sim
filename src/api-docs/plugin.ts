@@ -10,6 +10,7 @@ import {
 } from "typedoc";
 import type { Tile } from "../sim/tile";
 import { ARENA_WAVES, arenaImage, type ArenaWave } from "./arena-image";
+import { addOverview } from "./overview";
 import { categoryMap, closeUpMap } from "./tile-maps";
 import { isTile, valueText } from "./value-text";
 
@@ -29,9 +30,10 @@ const MODULES = import.meta.glob<Readonly<Record<string, unknown>>>(
   { eager: true },
 );
 
-/** Shows the values of the API's constants, and draws its tiles on the arena. */
+/** Adds the overview, shows the values of the API's constants, and draws its tiles on the arena. */
 export function load(app: Application): void {
   app.converter.on(Converter.EVENT_RESOLVE_END, ({ project }: Context) => {
+    addOverview(project);
     for (const constant of project.getReflectionsByKind(ReflectionKind.Variable)) {
       showValue(constant as DeclarationReflection);
     }

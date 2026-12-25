@@ -1,16 +1,19 @@
-import type { HealerApi, HealerView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import type { HealerApi, HealerView, PlayerApi, PoisonFood, ScriptSteps, Tile } from "../../core/api";
 import { poisonToFeed } from "../calls/unheard-calls";
 import { chebyshev, sameTile, tile } from "../../core/tile";
+import { foodsOwed } from "./code-feeding";
 import { feedUpTo } from "./healers";
 import { needing, type Spam } from "./natural-ends";
 import { restockStep } from "./restocking";
 import { letLand } from "../movement/landing";
 import { stepOffRunnerPaths } from "../movement/moving";
+import { distanceTo, livingHealer } from "../penance/last-seen";
 import { HEALER_DISPENSER } from "../../tiles";
 import { TICK } from "../../core/time";
 
 // how close to the player's way a healer gets an rp on the way
 const ON_THE_WAY = 3;
+const RUN_TILES = 2;
 
 /**
  * Returns the tile beside a standing healer that the player feeds it from on the way. It picks the one reached soonest,
@@ -66,6 +69,22 @@ export function* rpToTheDispenser(
   }
 }
 
+// the healer in reach to feed next, with those farther off after those on the way
+function nextOnTheWay(
+  h: HealerApi,
+  spam: Spam,
+  { only, reach, food }: Required<Pick<OnTheWay, "only" | "reach">> & { readonly food: PoisonFood | null },
+): HealerView | undefined {
+  if (food === null || h.me.count(food) === 0) {
+    return undefined;
+  }
+  const distance = (healer: HealerView) => chebyshev(healer.position, h.me.position);
+  const inReach = needing(h, spam).filter(
+    (healer) => only(healer) && !healer.stunned && distance(healer) <= reach(healer),
+  );
+  return inReach.find((healer) => distance(healer) <= ON_THE_WAY) ?? inReach[0];
+}
+
 /**
  * Walks to the tile around runners, feeding a food at a time to the healers within 3 tiles that would outlive the goal,
  * e.g. those lured to the cannon on the way to the dispenser. It returns on the tile or at the time, so the next click
@@ -84,10 +103,7 @@ export function* rpOnTheWay(
     yield* letLand(h);
     // a player out of the call's food walks on
     const food = poisonToFeed(h);
-    const fed = food !== null && h.me.count(food) > 0;
-    const [near] = needing(h, spam).filter(
-      (healer) => fed && only(healer) && !healer.stunned && chebyshev(healer.position, h.me.position) <= reach(healer),
-    );
+    const near = nextOnTheWay(h, spam, { only, reach, food });
     if (near === undefined) {
       // the run passes runners on their way to the trap, and a bumped one loses its timing (e.g. on x=45)
       yield* stepOffRunnerPaths(h, to, { plan: true });
@@ -104,6 +120,58 @@ export function* rpOnTheWay(
       if (h.game.tick === tick) {
         yield* h.wait();
       }
+    }
+  }
+}
+
+/**
+ * When a healer player has to be back at the dispenser, and which foods {@link rpsOnTheWayBack} may give.
+ *
+ * @category Restock routing
+ */
+export interface WayBack {
+  /** The time the player has to be back by, e.g. just before the call changes. */
+  readonly by: number;
+  /** Returns whether the healer may take the foods, e.g. not when its death would bring a reserve out off time. */
+  readonly fits: (healerId: number, foods: number) => boolean;
+}
+
+/**
+ * Feeds the call's leftover food to the healers short of their foods for the wave so far, nearest first, as long as the
+ * player still gets back to the dispenser in time.
+ *
+ * @example
+ * ```ts
+ * // the 18s and 24s have a 2nd food by the end of the second call
+ * yield* rpsOnTheWayBack(h, [[3, 2], [4, 2]], { by: 60.0, fits: () => true });
+ * ```
+ *
+ * @category Restock routing
+ */
+export function* rpsOnTheWayBack(
+  h: HealerApi,
+  totals: readonly (readonly [number, number])[],
+  { by, fits }: WayBack,
+): ScriptSteps {
+  const run = (from: Tile, to: Tile) => Math.ceil(Math.max(chebyshev(from, to) - 1, 0) / RUN_TILES) * TICK;
+  // the latest click on the healer that gets the player back in time
+  const lastClick = (id: number) => by - run(livingHealer(h, id)?.position ?? h.me.position, HEALER_DISPENSER) - TICK;
+  const inTime = (id: number) =>
+    h.time + run(h.me.position, livingHealer(h, id)?.position ?? h.me.position) <= lastClick(id) + TICK / 2;
+  for (;;) {
+    const food = poisonToFeed(h);
+    const [next] = totals
+      .map(([id, foods]) => [id, foodsOwed(h, id, foods)] as const)
+      .filter(([id, foods]) => foods > 0 && inTime(id) && fits(id, foods))
+      .sort(([a], [b]) => distanceTo(h, a) - distanceTo(h, b));
+    if (food === null || h.me.count(food) === 0 || next === undefined) {
+      return;
+    }
+    const tick = h.game.tick;
+    yield* feedUpTo(h, next[0], 1, { deadline: () => lastClick(next[0]) });
+    // a feed that can't start returns at once
+    if (h.game.tick === tick) {
+      return;
     }
   }
 }

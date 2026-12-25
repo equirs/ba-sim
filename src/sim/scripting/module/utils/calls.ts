@@ -14,4 +14,5 @@ export { heardChat, lastChat, chatCalls, type ChatFrom } from "./calls/chat-call
 export { lastTypedTime } from "./wave-end/wave-end";
 export { RP_ME, rpCalledBy, rpHealerOn, fightOrBringRps, type RpLures, dodgeRpHealers } from "./calls/rp-lures";
 export { holdRpLures, rpFollower } from "./calls/rp-west";
+export type { AvoidedTiles } from "./movement/rp-dodge";
 export { callLateRunner, lateRunnerLeft } from "./calls/late-runner";

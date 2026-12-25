@@ -96,10 +96,15 @@ const CUBBY_HOLD = tile(42, 33);
 const CLOSE_ENOUGH = 3;
 
 /**
- * Pulls the healer into the cubby east of the east cannon, and holds it there until it eats, dies, stops following or
- * the time passes. Calls "rp me" unless the healer player is on the way. Returns whether the player called.
+ * Pulls the healer to the hold tile, by default the cubby east of the east cannon, and holds it there until it eats,
+ * dies, stops following or the time passes. Calls "rp me" unless the healer player is on the way. Returns whether the
+ * player called.
  */
-export function* bringRpHealer(p: PlayerApi, healerId: number, until: number): ScriptSteps<boolean> {
+export function* bringRpHealer(
+  p: PlayerApi,
+  healerId: number,
+  { until, holdOn }: Pick<RpLures, "until" | "holdOn">,
+): ScriptSteps<boolean> {
   const healer = () => livingHealer(p, healerId);
   const foods = healer()?.foodsEaten ?? 0;
   const held = () => {
@@ -116,7 +121,7 @@ export function* bringRpHealer(p: PlayerApi, healerId: number, until: number): S
         call(now);
       }
     },
-    pullIntoCubby(p, held, close),
+    holdOn === undefined ? pullIntoCubby(p, held, close) : pullTo(p, holdOn, held),
   );
   return calledRp(p);
 }
@@ -137,6 +142,8 @@ export interface RpLures {
   readonly byTick: number;
   /** The time the player stops holding one. */
   readonly until: number;
+  /** Where the player holds it, out of its reach, instead of the cubby east of the east cannon. */
+  readonly holdOn?: Tile;
 }
 
 /**
@@ -148,14 +155,16 @@ export interface RpLures {
  */
 export function* fightOrBringRps(
   p: PlayerApi,
-  { from, byTick, until }: RpLures,
+  { from, byTick, ...hold }: RpLures,
   fight: (resumed: boolean) => ScriptSteps,
 ): ScriptSteps<boolean> {
   let rp: HealerView | undefined;
-  const takesRp = () => p.time >= from && !rpCalledBy(p, "attacker") && (rp = rpHealerOn(p, byTick)) !== undefined;
+  // past the hold's end, bringing one ends on the same tick, which would repeat forever
+  const inTime = () => p.time >= from && p.time < hold.until;
+  const takesRp = () => inTime() && !rpCalledBy(p, "attacker") && (rp = rpHealerOn(p, byTick)) !== undefined;
   let steps = fight(false);
   while (yield* stopWhen(takesRp, steps)) {
-    if (yield* bringRpHealer(p, rp!.id, until)) {
+    if (yield* bringRpHealer(p, rp!.id, hold)) {
       return true;
     }
     steps = fight(true);
@@ -168,6 +177,11 @@ function* pullIntoCubby(p: PlayerApi, held: () => boolean, close: () => boolean)
   yield* p.waitUntil(() => !held() || close(), Infinity);
   yield* walkWhile(p, ON_RAMP, held);
   yield* walkWhile(p, CUBBY_HOLD, held);
+  yield* p.waitUntil(() => !held(), Infinity);
+}
+
+function* pullTo(p: PlayerApi, at: Tile, held: () => boolean): ScriptSteps {
+  yield* walkWhile(p, at, held);
   yield* p.waitUntil(() => !held(), Infinity);
 }
 

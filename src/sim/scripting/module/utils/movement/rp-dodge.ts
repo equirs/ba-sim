@@ -17,7 +17,11 @@ function safeFrom(healer: Tile, path: readonly Tile[]): boolean {
   return path.slice(0, DODGE_LOOKAHEAD).every((at, i) => chebyshev(at, healer) - Math.ceil((i + 1) / 2) >= SPRAY_REACH);
 }
 
-/** Returns whether the player keeps off the tile for now, e.g. one the healer spawn sees. */
+/**
+ * Returns whether the player keeps off the tile for now, e.g. one the healer spawn sees.
+ *
+ * @category Rp calls
+ */
 export type AvoidedTiles = (at: Tile) => boolean;
 
 // the tile to walk around the healer through, by the shortest safe way to the path's end

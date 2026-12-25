@@ -35,12 +35,12 @@
             <form class="tutorials__search" data-tutorials="search" autocomplete="off" hidden>
               <details class="tutorials__conditions">
                 <summary>Conditions</summary>
-                <label>Runner movements <input name="movements" placeholder="e.g. s, ws, e" spellcheck="false" /></label>
+                <label>Runner moves <input name="movements" placeholder="e.g. s ws e" spellcheck="false" /></label>
                 <label>Healer lures <input name="healer-lures" placeholder="e.g. c1d h" spellcheck="false" /></label>
                 <label>Healer roam <select name="healer-roam">
                     <option value="random">Random</option>
-                    <option value="stay">Stay (best case)</option>
-                    <option value="narnia">Far from the healer (worst case)</option>
+                    <option value="stay">Stay</option>
+                    <option value="narnia">Narnia</option>
                   </select></label>
                 <label>Attacker calls <input name="calls-attacker" placeholder="e.g. acc, agg" spellcheck="false" /></label>
                 <label>Collector calls <input name="calls-collector" placeholder="e.g. r, g, b" spellcheck="false" /></label>
@@ -123,19 +123,28 @@
         <details class="plugin" data-conditions="section" open>
           <summary>Conditions</summary>
           <div class="panel__body">
-            <label class="panel__field"><span class="panel__label">Forced runner movements</span>
-              <input type="text" data-setting="movements" placeholder="e.g. s, ws, e" spellcheck="false" />
+            <div class="panel__field"><label class="panel__label" for="seed">Seed</label>
+              <div class="panel__inline">
+                <input id="seed" type="text" data-setting="seed" placeholder="random" spellcheck="false"
+                  inputmode="numeric" />
+                <button type="button" class="button button--icon" data-seed="reuse" title="Use last seed"
+                  aria-label="Use last seed" disabled><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 5.5A5 5 0 1 1 3 9M4 2v3.5h3.5" /></svg></button>
+              </div>
+            </div>
+            <label class="panel__field"><span class="panel__label">Runner moves</span>
+              <input type="text" data-setting="movements" placeholder="e.g. s ws e" spellcheck="false"
+                title="Forces runner movements, space separated per runner. Also affects post-crash moves. &quot;x&quot; for doesn't matter" />
             </label>
             <label class="panel__field"><span class="panel__label">Healer lures</span>
               <input type="text" data-setting="healer-lures" placeholder="e.g. c1d h" spellcheck="false"
-                title="A word per healer in spawn order. Letters alternate the players and runners it targets, starting with a player: m, 2, h, c, d for players, 1-9 for runners by spawn order, x for any" />
+                title="Forces healers to target a player in range (m 2 h c d) or a runner by index 1-9, space separated per healer. &quot;x&quot; for doesn't matter" />
             </label>
             <label class="panel__field"><span class="panel__label">Healer roam</span>
               <select data-setting="healer-roam"
-                title="Where healers walk once they have no target: rolled as in game, staying where their last spray left them, or to a tile far from the healer player">
+                title="Alters how healers choose destination tiles when wandering. Random matches the real game, stay always rolls the current tile, narnia always avoids the player healer">
                 <option value="random" selected>Random</option>
-                <option value="stay">Stay (best case)</option>
-                <option value="narnia">Far from the healer (worst case)</option>
+                <option value="stay">Stay</option>
+                <option value="narnia">Narnia</option>
               </select>
             </label>
             <div class="panel__field"><span class="panel__label">Forced calls</span>
@@ -158,19 +167,11 @@
               <input type="text" data-setting="calls-healer" placeholder="e.g. t, w, m"
                 aria-label="Forced healer calls" spellcheck="false" hidden />
             </div>
-            <div class="panel__field"><label class="panel__label" for="seed">Seed</label>
-              <div class="panel__inline">
-                <input id="seed" type="text" data-setting="seed" placeholder="random" spellcheck="false"
-                  inputmode="numeric" />
-                <button type="button" class="button button--icon" data-seed="reuse" title="Use last seed"
-                  aria-label="Use last seed" disabled><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 5.5A5 5 0 1 1 3 9M4 2v3.5h3.5" /></svg></button>
-              </div>
-            </div>
             <div class="panel__buttons">
               <button type="button" class="button" data-conditions="export"
-                title="Copy the last wave's conditions, so others can play it out the same way">Export</button>
+                title="Copies all conditions and settings that affect RNG, allows others to replay the same outcome">Export</button>
               <button type="button" class="button" data-conditions="import"
-                title="Fill in copied conditions and restart the wave">Import</button>
+                title="Fills in copied conditions and restarts wave. May change your settings">Import</button>
             </div>
           </div>
         </details>

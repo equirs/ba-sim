@@ -1,8 +1,8 @@
 import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim";
-import { fightWestThenDarkBow, inSpawnSight, type WestFight } from "ba-sim/utils/attacker";
+import { cleanUpWhileWaiting, fightWestThenDarkBow, inSpawnSight, type WestFight } from "ba-sim/utils/attacker";
 import { chebyshev, TICK, waveTick } from "ba-sim/utils/basics";
-import { holdRpLures, rpFollower } from "ba-sim/utils/calls";
-import { deathAfter, spawnTicks, unseenDeaths, lastHealerOut, spawnedFrom } from "ba-sim/utils/penance";
+import { fightOrBringRps, holdRpLures, rpFollower, type RpLures } from "ba-sim/utils/calls";
+import { lastHealerOut, nextHealerSpawn, spawnedFrom } from "ba-sim/utils/penance";
 import { capeWithGuaranteedInterface, holdWithMoreTime } from "ba-sim/utils/wave-end";
 
 // the fighters the main claw specs spawn then
@@ -24,6 +24,10 @@ const FIGHT: WestFight = {
   tagFresh: (npc) =>
     npc.kind === "fighter" && spawnedFrom(npc, SPECCED_SPAWNS[0]!) && !spawnedFrom(npc, SPECCED_SPAWNS[1]!),
 };
+// an rp healer that follows the main out west from then gets brought to the cannon, where the healer player can reach it
+// on the cannon platform, which pins the healer west of it on (37,35)
+const RP_PIN = tile(39, 35);
+const RP_LURES: RpLures = { from: 30.0, byTick: waveTick(84.0), until: 48.0, holdOn: RP_PIN };
 // north-east toward the cannon, then south-west of it, out of the usual relure range of the 30s, 36s and 48s
 const ROUTE = [tile(36, 30), tile(40, 30)];
 // in range of the 66s's spawn
@@ -58,7 +62,8 @@ const CAPE = "cooking-cape";
  * healers' sight in the first call. Claw specs the 30s and 36s fighters and dark bows the 48s fighter from the edge of
  * the healers' sight. Then waits south-west of the cannon for the 66.0 healer spawn, or the 60.0 one when a healer dies
  * before that check, and lures it onto the cannon platform. Stalls with the cooking cape for an 87.0 end, and forces
- * the wave end on the last death.
+ * the wave end on the last death. An rp healer that follows the main out west gets pulled to the cannon instead, and the
+ * 2nd attacker fights the rest.
  */
 export default attackerScript({
   id: "w9-standard-main",
@@ -68,18 +73,17 @@ export default attackerScript({
   formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
-    // an rp lured onto the main comes back to the cannon with it
-    let west = true;
-    const untilBack = westThenBack(m, () => (west = false));
-    yield* holdRpLures(m, untilBack, (at) => west && m.game.healerSpawnCanSee(at));
+    if (yield* fightOrBringRps(m, RP_LURES, (resumed) => westThenBack(m, resumed))) {
+      yield* backToTheCannon(m);
+    }
     yield* m.send(...m.clicks.wield(CAPE));
     // an 8th the main didn't see coming (e.g. after a death out of view) still gets the step once it's out
     const stepDue = () =>
       m.time >= STEP_TO_EIGHTH_WAIT - TICK / 2 || earlyEighthDue(m) || lastHealerOut(m) || rpNorthOfCannon(m);
-    yield* m.waitUntil(stepDue, Infinity);
+    yield* cleanUpWhileWaiting(m, stepDue);
     yield* m.walkTo(EIGHTH_WAIT);
     const eighth = () => m.game.healer(m.game.healersTotal);
-    yield* m.waitUntil(() => eighth() !== undefined, Infinity);
+    yield* cleanUpWhileWaiting(m, () => eighth() !== undefined);
     const spawn = eighth()!.spawnedOn * TICK;
     const lured = yield* m.waitUntil(() => luredOnMe(m), LURE_WAIT);
     // a 60s that went to the defender stays on the cannon's east side, so the main takes rps from the hold tile
@@ -88,16 +92,26 @@ export default attackerScript({
       m.note("main holds its rps");
     }
     yield* m.walkTo(elsewhere ? RP_HOLD : STALL_TILE);
-    yield* m.waitUntilTime(Math.max(spawn, USUAL_EIGHTH) + CAPE_AFTER_SPAWN);
+    const capeAt = Math.max(spawn, USUAL_EIGHTH) + CAPE_AFTER_SPAWN;
+    yield* cleanUpWhileWaiting(m, () => m.time >= capeAt - TICK / 2);
     yield* capeWithGuaranteedInterface(m, CAPE);
     yield* holdWithMoreTime(m);
   },
 });
 
-// out of the healers' sight until the dark bow's shot, then back toward the cannon
-function* westThenBack(m: AttackerApi, onShot: () => void): ScriptSteps {
-  yield* fightWestThenDarkBow(m, FIGHT);
-  onShot();
+// Out of the healers' sight until the dark bow's shot, then back toward the cannon. An rp lured onto the main after the
+// fight comes back with it.
+function* westThenBack(m: AttackerApi, resumed: boolean): ScriptSteps {
+  let west = true;
+  function* steps(): ScriptSteps {
+    yield* fightWestThenDarkBow(m, FIGHT, resumed);
+    west = false;
+    yield* backToTheCannon(m);
+  }
+  yield* holdRpLures(m, steps(), (at) => west && m.game.healerSpawnCanSee(at));
+}
+
+function* backToTheCannon(m: AttackerApi): ScriptSteps {
   for (const at of ROUTE) {
     yield* m.walkTo(at);
   }
@@ -108,9 +122,7 @@ function earlyEighthDue(m: AttackerApi): boolean {
   if (m.time < STEP_TO_EARLY_WAIT - TICK / 2 || m.time >= EARLY_EIGHTH || m.game.healersToSpawn === 0) {
     return false;
   }
-  const living = m.game.healers.filter(({ dying }) => !dying);
-  const deaths = [...living.map((healer) => deathAfter(healer, 0, m.game.tick)), ...unseenDeaths(m)];
-  return spawnTicks(m.game, deaths, HEALER_CAP)[0] === waveTick(EARLY_EIGHTH);
+  return nextHealerSpawn(m, HEALER_CAP) === waveTick(EARLY_EIGHTH);
 }
 
 // whether it's time to bring an rp stopped north of the cannon down its east side

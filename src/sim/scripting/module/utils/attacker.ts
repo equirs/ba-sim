@@ -32,7 +32,13 @@ export {
   type WestFightPlan,
   type WestStart,
 } from "./attacker/west-fight";
-export { cleanUpAlong, cleanUpFrom, darkBowWhileWaiting, type CleanUpRun } from "./attacker/cleanup";
+export {
+  cleanUpAlong,
+  cleanUpFrom,
+  cleanUpWhileWaiting,
+  darkBowWhileWaiting,
+  type CleanUpRun,
+} from "./attacker/cleanup";
 export { takeArrows } from "./attacker/attacking";
 export { drinkPotions } from "./attacker/potions";
 export { bowFor, cleanUpBow, finishingBow } from "./attacker/venator";

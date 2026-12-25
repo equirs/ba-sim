@@ -159,6 +159,25 @@ export function unseenDeaths(p: PlayerApi, tracker?: PoisonTracker): number[] {
 }
 
 /**
+ * Returns the tick the next healer spawns on if the living ones get no more food, those out of view as last seen, or
+ * Infinity if none comes within 100 ticks. It assumes no stalls, like {@link spawnTicks}.
+ *
+ * @example
+ * ```ts
+ * // wave 9 has at most 6 healers out at once
+ * const late = nextHealerSpawn(d, 6) > waveTick(54.0);
+ * ```
+ *
+ * @category Healer spawns
+ */
+export function nextHealerSpawn(p: PlayerApi, cap: number, tracker?: PoisonTracker): number {
+  const estimate = estimates(p, tracker);
+  const living = p.game.healers.filter(({ dying }) => !dying);
+  const deaths = living.map((healer) => deathAfterEstimate(estimate(healer), 0, p.game.tick));
+  return spawnTicks(p.game, [...deaths, ...unseenDeaths(p, tracker)], cap)[0] ?? Infinity;
+}
+
+/**
  * Returns the estimates to play healers forward from: the tracker's, counted up to the tick, or the health bars'.
  *
  * @example
@@ -191,6 +210,10 @@ export interface ReserveGoal {
   readonly code: Readonly<Record<number, number>>;
   /** The healer that takes foods beyond the code before the others, e.g. W9's 18s for a 6s gone off. */
   readonly standIn?: number;
+  /** The most checks late, in all, that are still worth feeding for. No limit by default. */
+  readonly mostOff?: number;
+  /** Returns how many of the called foods to keep for later, none by default. A plan needing them doesn't start. */
+  readonly kept?: () => number;
 }
 
 /**
@@ -319,7 +342,7 @@ export function planReserves(
   });
   // the heard poison, which is none during the blank after a call change
   const heard = p.heard;
-  const foodsLeft = heard === null ? 0 : p.me.count(heard as ItemKind);
+  const foodsLeft = heard === null ? 0 : Math.max(p.me.count(heard as ItemKind) - (goal.kept?.() ?? 0), 0);
   const walk = (healer: HealerView) => ticksToReach(p, healer);
   let best: ReservePlan & { readonly cost: number } = { foods: new Map(), checksOff: Infinity, cost: Infinity };
   for (const split of foodSplits(candidates.length)) {

@@ -9,7 +9,7 @@ import { presetWave } from "../../sim/scripting/preset";
 import { play, sweep, type SweepResult } from "../../sim/scripting/sweep";
 import { HENKE_MAINSTACK, NORTH_OF_TRAP } from "../../sim/scripting/module/tiles";
 import { isFood } from "../../sim/items/items";
-import { chebyshev, sameTile } from "../../sim/tile";
+import { chebyshev, sameTile, tile } from "../../sim/tile";
 import { waveTick } from "../../sim/wave/schedule";
 import { preset } from "../catalog";
 
@@ -98,7 +98,7 @@ describe("Blue wave 9", () => {
 
 describe("Wave 9's last healer", () => {
   it.each([
-    { name: "Standard", seed: 164, by: 114.0 },
+    { name: "Standard", seed: 88, by: 95.4 },
     { name: "Blue", seed: 188, by: 105.0 },
   ])("gets found by the healer player after it wanders off ($name)", ({ name, seed, by }) => {
     const wave = { ...presetWave(preset(name, 9)), depth: 1, attackersPotted: true, seed, maxTicks: waveTick(by) };
@@ -122,6 +122,87 @@ describe("W9 Standard", () => {
     });
     expect(reached).toBe(true);
     expect(raaa).toBe(false);
+  });
+
+  it("has the defender lead a short-fed 12s around from the logs to the trap, then step onto the trap food", () => {
+    let sprayedOut = false;
+    let onTheFood = false;
+    const wave = { ...standard, attackersPotted: false, seed: 63, maxTicks: waveTick(42.0) };
+    const result = play(wave, [], (game) => {
+      const target = game.healers.list.find(({ id }) => id === 2)?.target;
+      const following = target?.kind === "player" && target.player === game.defender;
+      sprayedOut ||= game.ticks >= waveTick(24.0) && game.ticks <= waveTick(33.0) && !following;
+      onTheFood ||= game.ticks === waveTick(31.8) && sameTile(game.defender.position, NORTH_OF_TRAP);
+    });
+    expect(noted(result, "led healers around from the logs")).toBe(true);
+    expect(sprayedOut).toBe(false);
+    expect(onTheFood).toBe(true);
+  });
+
+  it("poisons a 30s missed in its window in the second call", () => {
+    let foods = 0;
+    play({ ...standard, attackersPotted: false, seed: 368, maxTicks: waveTick(42.0) }, [], (game) => {
+      foods = game.healers.list.find(({ id }) => id === 5)?.foodsEaten ?? foods;
+    });
+    expect(foods).toBeGreaterThan(0);
+  });
+
+  it("has the main pin an rp healer that follows it west of the cannon until the healer player feeds it", () => {
+    let pinned = 0;
+    let fed = false;
+    const wave = { ...standard, attackersPotted: false, seed: 63, maxTicks: waveTick(42.0) };
+    const result = play(wave, [], (game) => {
+      const eighteen = game.healers.list.find(({ id }) => id === 3);
+      if (eighteen !== undefined && sameTile(eighteen.position, tile(37, 35))) {
+        pinned++;
+        fed ||= eighteen.foodsEaten === 2;
+      }
+    });
+    expect(result.notes.some(({ label }) => /^called the \d's rp$/.test(label))).toBe(true);
+    expect(pinned).toBeGreaterThan(3);
+    expect(fed).toBe(true);
+  });
+
+  it("has the waiting main shoot a fighter in reach, then stall with its cape", () => {
+    let hitpoints = Infinity;
+    let stalled = false;
+    const wave = { ...standard, attackersPotted: false, seed: 52, maxTicks: waveTick(75.0) };
+    play(wave, [], (game) => {
+      const six = game.combat.fighter.list.find(({ id }) => id === 1);
+      hitpoints = six?.hitpoints ?? hitpoints;
+      stalled ||= game.ticks === waveTick(74.4) && game.schedule.stallEndsOn > game.ticks;
+    });
+    expect(hitpoints).toBe(0);
+    expect(stalled).toBe(true);
+  });
+
+  it("has the main stall for the last red only once it can be fired", () => {
+    let shots = 0;
+    const result = play({ ...standard, attackersPotted: false, seed: 52 }, [], (game) => {
+      shots = game.cannon.shots.filter(({ firedOn }) => firedOn >= waveTick(87.0)).length;
+    });
+    expect(result.waveEndTick).toBeLessThanOrEqual(waveTick(99.0));
+    expect(shots).toBeGreaterThan(1);
+  });
+
+  it("shoots no runner that comes back to the trap after the bad food", () => {
+    let shots = 0;
+    let killed: number | null = null;
+    play({ ...standard, seed: 15, maxTicks: waveTick(80.4) }, [], (game) => {
+      const eighth = game.runners.list.find(({ id }) => id === 8);
+      killed ??= eighth?.dying === true ? game.ticks : null;
+      shots = game.cannon.shots.filter(({ target }) => target === eighth).length || shots;
+    });
+    expect(shots).toBe(0);
+    expect(killed).not.toBeNull();
+  });
+
+  it("has the healer give the 48s's food to the others when the 48s can't come by 54.0", () => {
+    const foods = new Map<number, number>();
+    play({ ...standard, attackersPotted: false, seed: 545, maxTicks: waveTick(59.4) }, [], (game) => {
+      game.healers.list.forEach(({ id, foodsEaten }) => foods.set(id, foodsEaten));
+    });
+    expect([3, 4, 5, 6].map((id) => foods.get(id))).toEqual([2, 2, 2, 2]);
   });
 
   it("has the defender add all but 4 of the second call's food to the trap in one tick before the one-kill", () => {

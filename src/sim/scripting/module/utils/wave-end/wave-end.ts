@@ -194,6 +194,7 @@ export function* holdWaveEndCheck(
   const start = m.game.tick;
   const escaped = () => escapeCalledSince(m, start - RESPAWNED_TICKS);
   const runnersLeft = () => m.game.runners.some(unkilled) || (escaped() && m.game.runnersLeft > 0) || lateRunnerLeft(m);
+  let redsBefore = 0;
   while (m.game.healersKilled < m.game.healersTotal || runnersLeft() || combatLeft()) {
     const drops = new Map(m.game.healers.map(({ id, hitpoints }) => [id, (seen.get(id) ?? hitpoints) - hitpoints]));
     seen = new Map(m.game.healers.map(({ id, hitpoints }) => [id, hitpoints]));
@@ -204,7 +205,10 @@ export function* holdWaveEndCheck(
       runnersDieWithin(m, ticks) &&
       healersDieWithin(m, ticks, trends);
     const known = (ticks: number) => deathsKnown(m, calledEnd(), ticks);
+    const redReady = redsBefore > 0;
+    redsBefore = m.game.eggsLoaded("red");
     yield* holdTick(m, {
+      redReady,
       dieWithin,
       known,
       drops,
@@ -231,6 +235,8 @@ function* releaseIntoLobby(m: PlayerApi): ScriptSteps {
 }
 
 interface HoldState {
+  /** Whether a red was already loaded a tick ago. One loaded on the tick can't be fired in a stall that starts next. */
+  readonly redReady: boolean;
   readonly dieWithin: (ticks: number, trends?: ReadonlyMap<number, number>) => boolean;
   /** Returns whether the deaths within the ticks are certain, rather than guessed. */
   readonly known: (ticks: number) => boolean;
@@ -244,8 +250,11 @@ interface HoldState {
 }
 
 // One tick of the hold. A main can't time a blind force, which risks as much anti as it saves.
-function* holdTick(m: PlayerApi, { dieWithin, known, drops, runnersDieWithin, blind }: HoldState): ScriptSteps {
-  const stall = clickLandsFrozen(m) ? null : mainsLeftoverStall(m);
+function* holdTick(
+  m: PlayerApi,
+  { redReady, dieWithin, known, drops, runnersDieWithin, blind }: HoldState,
+): ScriptSteps {
+  const stall = clickLandsFrozen(m) || !redReady ? null : mainsLeftoverStall(m);
   if (stall !== null) {
     m.note(`stalled with the ${stall} for the leftovers`);
     yield* m.stall(stall);

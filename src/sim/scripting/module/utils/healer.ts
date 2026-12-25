@@ -38,7 +38,7 @@ export {
   feedGuessingCall,
   bringOutReserves,
 } from "./healer/one-x-healer";
-export { rpToTheDispenser, rpOnTheWay, type OnTheWay } from "./healer/rp-on-the-way";
+export { rpToTheDispenser, rpOnTheWay, rpsOnTheWayBack, type OnTheWay, type WayBack } from "./healer/rp-on-the-way";
 export {
   feedNear,
   type NearPlan,

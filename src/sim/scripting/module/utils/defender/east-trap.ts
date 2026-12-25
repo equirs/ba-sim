@@ -18,6 +18,9 @@ const OFF_THIRD_RUNNER_PATH = tile(44, 38);
 const BY_THE_TRAP = tile(46, 36);
 // the step off the trap food that lets runners aligned on the Henke mainstack eat together
 const ALIGNED_MULTIKILL = 30.0;
+const TRAP_CHARGES = 2;
+// the defender steps onto the trap food within a tick from this close
+const STEP_ON_REACH = 2;
 // the most a dying runner takes for its death to count
 const DEATH_COUNT_TICKS = 10;
 
@@ -107,11 +110,11 @@ export function* multikillAlignedRunners(d: DefenderApi): ScriptSteps {
  * @category Trap and multikills
  */
 export function* holdTheTrap(d: DefenderApi, deaths: number, keptFood = Infinity): ScriptSteps {
-  yield* d.walkTo(BY_THE_TRAP);
-  const arrives = lastArrivesAlone(d, deaths);
-  yield* d.waitUntil(() => arrives() || d.game.runnersKilled >= deaths, Infinity);
+  // a defender still on the way goes straight to the food once enough runners die
+  yield* d.startWalking(BY_THE_TRAP);
+  yield* d.waitUntil(() => firstDeaths(d) >= deaths || canStepOn(d, deaths), Infinity);
   yield* d.walkTo(NORTH_OF_TRAP);
-  yield* d.waitUntil(() => d.game.runnersKilled >= deaths, DEATH_COUNT_TICKS);
+  yield* d.waitUntil(() => firstDeaths(d) >= deaths, DEATH_COUNT_TICKS);
   if (d.game.runners.some(({ dying, position }) => !dying && sameTile(position, NORTH_OF_TRAP))) {
     d.note("drew a runner off the trap food");
     yield* drawOffTheTrapFood(d);
@@ -140,23 +143,32 @@ export function* dropAllBut(d: DefenderApi, kept: number): ScriptSteps {
   }
 }
 
-// Returns whether the last runner of the deaths steps onto the trap food next tick, with no other runner coming with
-// it. Runners step before players, so a step clicked now lands behind it and blocks the rest. Deaths count those before
-// the first check and the runners seen starting to die since, since a dying runner stays listed after its death counts.
-function lastArrivesAlone(d: DefenderApi, deaths: number): () => boolean {
-  const before = d.game.runnersKilled;
-  const dyingBefore = new Set(d.game.runners.filter(({ dying }) => dying).map(({ id }) => id));
-  const seenDying = new Set<number>();
-  return () => {
-    d.game.runners.filter(({ id, dying }) => dying && !dyingBefore.has(id)).forEach(({ id }) => seenDying.add(id));
-    const living = d.game.runners.filter(({ dying }) => !dying);
-    const onTheFood = living.some(({ position }) => sameTile(position, NORTH_OF_TRAP));
-    const coming = living.filter(
-      ({ position, target }) =>
-        chebyshev(position, NORTH_OF_TRAP) === 1 && target !== null && sameTile(target.tile, NORTH_OF_TRAP),
-    );
-    return before + seenDying.size === deaths - 1 && !onTheFood && coming.length === 1;
-  };
+// The deaths before the first repair. The trap's spent charges show those out of the defender's view, e.g. from the logs.
+function firstDeaths(d: DefenderApi): number {
+  return Math.max(d.game.runnersKilled, TRAP_CHARGES - d.game.traps.east.charges);
+}
+
+// The deaths with the runners still dying at the trap, which spend their charges as they leave
+function startedDying(d: DefenderApi): number {
+  const dying = d.game.runners.filter((runner) => runner.dying && chebyshev(runner.position, EAST_TRAP) <= 1);
+  return Math.max(d.game.runnersKilled, TRAP_CHARGES - d.game.traps.east.charges + dying.length);
+}
+
+// Returns whether the defender can step onto the trap food before the deaths count: once enough runners are dying, or
+// as the last one steps onto it with no other runner coming with it. Runners step before players, so a step clicked now
+// from beside the food lands behind it and blocks the rest. A crashed runner on the food may still walk off by itself.
+function canStepOn(d: DefenderApi, deaths: number): boolean {
+  const living = d.game.runners.filter(({ dying }) => !dying);
+  if (living.some(({ position }) => sameTile(position, NORTH_OF_TRAP))) {
+    return false;
+  }
+  const dying = startedDying(d);
+  const coming = living.filter(
+    ({ position, target }) =>
+      chebyshev(position, NORTH_OF_TRAP) === 1 && target !== null && sameTile(target.tile, NORTH_OF_TRAP),
+  );
+  const beside = chebyshev(d.me.position, NORTH_OF_TRAP) <= STEP_ON_REACH;
+  return dying >= deaths || (beside && dying === deaths - 1 && coming.length === 1);
 }
 
 /**
