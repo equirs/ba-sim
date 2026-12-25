@@ -3,7 +3,7 @@ import type { Game } from "../game";
 import type { ItemKind } from "../items/items";
 import type { Player } from "../player/player";
 import type { Slot } from "../player/scroll-order";
-import type { StallName } from "../wave/stalls";
+import { EMOTE_BLOCK_TICKS, type StallName } from "../wave/stalls";
 import type { Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
 import { copyTile } from "./penance-view-builders";
@@ -96,9 +96,9 @@ export function playerSplats({ health }: Player): BaSim.PlayerHitsplatView[] {
   return health.hits.map(({ amount, tick, style }) => ({ damage: amount, landedOn: tick, poison: style === "poison" }));
 }
 
-// a stall sent now is checked as the next tick starts
+// an emote sent now is checked as the next tick starts
 export function inCombat(game: Game, player: Player): boolean {
-  return player.health.inCombat(game.ticks + 1);
+  return player.health.inCombat(game.ticks + 1, EMOTE_BLOCK_TICKS);
 }
 
 export function isIdle(player: Player): boolean {

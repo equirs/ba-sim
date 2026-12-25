@@ -75,8 +75,8 @@ export interface PlayerView {
    */
   readonly poisoned: boolean;
   /**
-   * Whether combat refuses a skillcape emote, the Uri transform, the commorb or a pet rock stall sent now. It does for
-   * 8 ticks after a fighter's or ranger's hit or a wrong-style recoil, unless a penance died since.
+   * Whether combat refuses a skillcape emote or the Uri transform sent now. It does for 15 ticks after a fighter's or
+   * ranger's hit or a wrong-style recoil, unless a penance died since. The commorb and pet rock work again on the 8th.
    *
    * @example
    * ```ts

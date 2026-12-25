@@ -5,8 +5,6 @@ import { PlayerPoison } from "./poison";
 export const PLAYER_HITPOINTS = 99;
 // natural regen heals 1 every 100 ticks, on a timer each player brings into the wave
 export const REGEN_INTERVAL = 100;
-// how long a combat hit keeps the player in combat, as OSRS's combat timer
-const COMBAT_TICKS = 8;
 
 /** A hit on its way to a player, which shows on the tick it lands. */
 export interface PendingPlayerHit {
@@ -15,7 +13,7 @@ export interface PendingPlayerHit {
   readonly style: HitStyle;
   /** A locator orb's splat, which doesn't break the scroller's interface like other splats. */
   readonly fromOrb?: true;
-  /** The tick a ranged attack was fired. Its hit clears all the scroller's interfaces. */
+  /** The tick a ranged attack was fired. It keeps the scroller's interfaces closed until it lands. */
   readonly rangedFiredOn?: number;
   /** A penance attack's or wrong-style recoil's hit, which puts the player in combat. Poison doesn't. */
   readonly combat?: true;
@@ -45,9 +43,14 @@ export class PlayerHealth {
     this.pending.push(hit);
   }
 
-  /** Returns whether a combat hit landed in the last 8 ticks, which blocks emotes and other peaceful stalls. */
-  inCombat(tick: number): boolean {
-    return this.combatHitOn !== null && tick < this.combatHitOn + COMBAT_TICKS;
+  /** Returns whether a combat hit landed within the last ticks given, which blocks emotes and other peaceful stalls. */
+  inCombat(tick: number, within: number): boolean {
+    return this.combatHitOn !== null && tick < this.combatHitOn + within;
+  }
+
+  /** Returns whether a ranged attack is still on its way to the player after the tick. */
+  shotInFlight(tick: number): boolean {
+    return this.pending.some(({ rangedFiredOn, landsOn }) => rangedFiredOn !== undefined && landsOn > tick);
   }
 
   /** Takes the player out of combat, as any penance death does in BA. */

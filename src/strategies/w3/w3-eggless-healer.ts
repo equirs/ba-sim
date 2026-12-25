@@ -2,7 +2,7 @@ import { healerScript, tile, type HealerApi, type ScriptSteps, type Tile } from 
 import { chebyshev, sameTile, waveTick } from "ba-sim/utils/basics";
 import { guessPoison } from "ba-sim/utils/calls";
 import { collectorBlocksWest } from "ba-sim/utils/defender";
-import { feedAroundRunners } from "ba-sim/utils/healer";
+import { feedAroundRunners, followHealer } from "ba-sim/utils/healer";
 import { stepAsideFromRunners, stepOffRunnerPaths, walkOffRunnerPaths, type RunnerGuard } from "ba-sim/utils/movement";
 import { deathAfter, livingHealer, luredOntoRole } from "ba-sim/utils/penance";
 import { feedHeldByRunners } from "ba-sim/presets";
@@ -74,6 +74,7 @@ export default healerScript({
     const secondCall = [...SECOND_CALL];
     secondCall[2] = Math.max(0, secondCall[2]! - Math.max(0, thirdFed - FIRST_CALL[2]!));
     // the heard call blanks when the call changes. The food is a guess until the defender calls
+    yield* followHealer(h, TWENTY_FOUR, () => h.heard !== firstCall, GUARD);
     yield* h.waitUntil(() => h.heard !== firstCall, Infinity);
     const food = guessPoison(h, firstCall);
     if (!collectorBlocksWest(h) && h.me.position.x < EAST_OF_RESERVE_WAY.x) {

@@ -1,5 +1,12 @@
 import { attackerScript, tile, type CombatNpcView } from "ba-sim";
-import { cleanUpFrom, fightCombatNpcs, fightWest, finishingBow, type WestStart } from "ba-sim/utils/attacker";
+import {
+  cleanUpAlong,
+  cleanUpFrom,
+  fightCombatNpcs,
+  fightWest,
+  finishingBow,
+  type WestStart,
+} from "ba-sim/utils/attacker";
 import { shootCapesAndStrayRunner, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { combatCleared } from "ba-sim/utils/penance";
 import { holdTheStand, toTheLauncherStand } from "ba-sim/presets";
@@ -12,7 +19,7 @@ const FIGHT: WestStart = {
 };
 // the latest the 2nd attacker fights from the west before heading for the cannon
 const LEAVE_WEST = 54.0;
-// up the west side and along the north of the cannons
+// down between the cannons and along the south of the east one
 const TOWARD_SAFE_ZONE = tile(26, 29);
 // south-west of the cannon, out of the 30s's, 36s's and 48s's sight and the 66s's spawn range
 const SAFE_ZONE = tile(36, 31);
@@ -38,8 +45,9 @@ export default attackerScript({
     // the dark bow only finishes the last penance left, the bows clean up the rest
     const loadout = (npc: CombatNpcView) => finishingBow(a, npc);
     yield* fightWest(a, FIGHT, { done: () => combatCleared(a) || a.time >= LEAVE_WEST, loadout });
-    yield* a.walkTo(TOWARD_SAFE_ZONE);
-    yield* a.walkTo(SAFE_ZONE);
+    // clicks on from the corner's row before it stops there
+    yield* cleanUpAlong(a, TOWARD_SAFE_ZONE, { past: () => a.me.position.y <= TOWARD_SAFE_ZONE.y });
+    yield* cleanUpAlong(a, SAFE_ZONE);
     yield* cleanUpFrom(a, SAFE_ZONE, TO_LAUNCHER);
     // whatever is left gets chased down before the shots, or the wave can't end
     yield* fightCombatNpcs(a, { loadout, done: () => combatCleared(a) });

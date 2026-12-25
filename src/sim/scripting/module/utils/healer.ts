@@ -48,6 +48,7 @@ export {
   landAtOrAfter,
   settleUntil,
 } from "./healer/code-feeding";
+export { standBy } from "./healer/standing-by";
 export { feedFromTile, headForSpawn, meetOnTile } from "./healer/tile-feeding";
 export { poisonUnfed, poisonUnfedNearby } from "./healer/unfed-healers";
 export { besideMe, spamToTheEnd, type Spam } from "./healer/natural-ends";

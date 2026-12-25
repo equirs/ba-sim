@@ -2,7 +2,7 @@ import { healerScript, tile, type HealerApi, type HealerView, type ScriptSteps, 
 import { chebyshev, sameTile, TICK, waveTick, letLand, typedTime } from "ba-sim/utils/basics";
 import { heardChat } from "ba-sim/utils/calls";
 import { redsWillKill } from "ba-sim/utils/cannon";
-import { meetSix, stockFirstCall } from "ba-sim/utils/healer";
+import { meetSix, standBy, stockFirstCall } from "ba-sim/utils/healer";
 import { waitOffRunnerPaths } from "ba-sim/utils/movement";
 import {
   feedEstimate,
@@ -138,7 +138,7 @@ function* lastFoodForFiftyOne(h: HealerApi, thirtySix: number): ScriptSteps {
       yield* h.feed(first.healer.id);
       return;
     }
-    yield* h.wait();
+    yield* standBy(h, first.healer.id, () => h.game.tick > now);
   }
 }
 
@@ -156,7 +156,7 @@ function callLateEnd(h: HealerApi): void {
 function* feedTheThirtySix(h: HealerApi): ScriptSteps {
   const foods = THIRTY_SIX_SECOND.slice(0, h.me.count(yield* h.hearCall()));
   for (const [index, [time, healer]] of foods.entries()) {
-    yield* h.waitUntilTime(time);
+    yield* standBy(h, healer, () => h.game.tick >= waveTick(time));
     yield* index === foods.length - 1 && heardFiftyOne(h) ? lastFoodForFiftyOne(h, healer) : h.feed(healer);
   }
 }
@@ -241,7 +241,7 @@ function* feedThroughEighteen(h: HealerApi): ScriptSteps {
   yield* h.waitUntilTime(first);
   yield* feedBy(h, EIGHTEEN_SECOND_ID, () => lastFreshSpawnClick(EIGHTEEN_SECOND_SPAWN) + TICK);
   yield* feedRest(h, TWELVE_SECOND_ID, TWELVE_SECOND_TIMES.length, leaveForTwentyFour);
-  yield* h.waitUntilTime(second);
+  yield* standBy(h, EIGHTEEN_SECOND_ID, () => h.game.tick >= waveTick(second));
   yield* feedBy(h, EIGHTEEN_SECOND_ID, leaveForTwentyFour);
 }
 

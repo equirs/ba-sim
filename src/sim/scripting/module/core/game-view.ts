@@ -51,7 +51,7 @@ export interface TeammateView {
   readonly hitpoints: number;
   /** Exact for the player's own. A teammate counts as poisoned for 30 ticks after a poison splat seen on them. */
   readonly poisoned: boolean;
-  /** Whether combat refuses the player's skillcape emote or other peaceful stall sent now, as `me.inCombat`. */
+  /** Whether combat refuses the player's skillcape emote sent now, as `me.inCombat`. */
   readonly inCombat: boolean;
   /** The tick the player last cast alchemy, which teammates see by its animation. */
   readonly alchedOn: number | null;

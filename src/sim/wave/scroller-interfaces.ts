@@ -82,7 +82,7 @@ export class ScrollerInterfaces {
     this.close();
   }
 
-  /** Clears the open interface and the whole queue, as a call change or a ranged hit does to a free scroller. */
+  /** Clears the open interface and the whole queue, as a call change or a ranged attack in flight does to a free scroller. */
   clear(): void {
     this.current = null;
     this.queue = [];

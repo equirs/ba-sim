@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import { GroundItems } from "./ground-items";
 import { GameView } from "../scripting/game-view";
+import type { Player } from "../player/player";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
 
@@ -33,16 +34,19 @@ describe("GroundItems", () => {
     ]);
   });
 
-  it("shows a drop only to its dropper for 100 ticks, then to everyone", () => {
+  it("shows a drop only to its dropper for 100 ticks, and dropped food for good", () => {
     const { game } = testGame();
     const healer = game.addPlayer(tile(30, 40), "healer", new InputQueue());
     const at = tile(3, 3);
-    game.ground.add({ kind: "tofu", tile: at, good: true, dropped: { by: game.defender, on: 10 } });
-    game.ground.add({ kind: "hammer", tile: at, good: false });
-    expect(game.ground.seenAt(at, game.defender, 10).map(({ kind }) => kind)).toEqual(["hammer", "tofu"]);
-    expect(game.ground.seenAt(at, healer, 109).map(({ kind }) => kind)).toEqual(["hammer"]);
-    expect(game.ground.seenAt(at, healer, 110)).toHaveLength(2);
-    expect(game.ground.takeOldest(at, "tofu", { player: healer, tick: 109 })).toBeNull();
+    const dropped = { by: game.defender, on: 10 };
+    game.ground.add({ kind: "tofu", tile: at, good: true, dropped });
+    game.ground.add({ kind: "hammer", tile: at, good: false, dropped });
+    const seen = (player: Player, tick: number) => game.ground.seenAt(at, player, tick).map(({ kind }) => kind);
+    expect(seen(game.defender, 10)).toEqual(["hammer", "tofu"]);
+    expect(seen(healer, 109)).toEqual([]);
+    expect(seen(healer, 110)).toEqual(["hammer"]);
+    expect(seen(healer, 1000)).toEqual(["hammer"]);
+    expect(game.ground.takeOldest(at, "tofu", { player: healer, tick: 1000 })).toBeNull();
     expect(game.ground.at(at)).toHaveLength(2);
   });
 

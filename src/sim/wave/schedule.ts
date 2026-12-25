@@ -132,16 +132,26 @@ export class WaveSchedule {
     this.interfaces.breakQueued(this.guaranteedInStall);
   }
 
-  /**
-   * Clears every interface, as a ranged hit does, even a guaranteed one. While the scroller is frozen, prayers clicked
-   * after the shot was fired stay queued.
-   */
-  clearInterfaces(tick: number, firedOn: number): void {
-    if (this.frozen(tick)) {
-      this.interfaces.clearQueuedThrough(firedOn);
-    } else {
+  /** Clears every interface, as a ranged attack on its way to the scroller does each tick, unless a stall holds it off. */
+  clearForShot(tick: number): void {
+    if (!this.isStalled(tick)) {
       this.interfaces.clear();
     }
+  }
+
+  /**
+   * Closes the open interface, as a ranged hit does. While the scroller is frozen it clears the queue instead, even a
+   * guaranteed second, except the prayers clicked after the shot was fired.
+   */
+  landShot(tick: number, firedOn: number): void {
+    if (this.frozen(tick)) {
+      this.interfaces.clearQueuedThrough(firedOn);
+      return;
+    }
+    if (this.brokenOn !== tick && !this.interfaces.orbPending) {
+      this.interfaces.close();
+    }
+    this.brokenOn = tick;
   }
 
   private frozen(tick: number): boolean {

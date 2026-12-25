@@ -1,9 +1,9 @@
-import type { ItemKind } from "./items";
+import { isFood, isPoisonFood, type ItemKind } from "./items";
 import type { Player } from "../player/player";
 import { sameTile, type Tile } from "../tile";
 
 export const ZONE_SIZE = 8;
-// how long a dropped item shows only to the player who dropped it, as in OSRS
+// how long a tradeable item shows only to the player who dropped it
 const PRIVATE_TICKS = 100;
 
 export interface GroundItem {
@@ -11,13 +11,19 @@ export interface GroundItem {
   readonly tile: Tile;
   /** Whether food matched the call when it was dropped. Always false for other items. */
   readonly good: boolean;
-  /** The player who dropped it and the tick they did, which hides it from the others for 100 ticks (60s). */
+  /** The player who dropped it and the tick they did, which hides it from the others (see {@link seesItem}). */
   readonly dropped?: { readonly by: Player; readonly on: number };
 }
 
-/** Returns whether the player sees the item on the tick: anything not dropped, their own drops, and others' later. */
-export function seesItem(viewer: Player, tick: number, { dropped }: GroundItem): boolean {
-  return dropped === undefined || dropped.by === viewer || tick >= dropped.on + PRIVATE_TICKS;
+/**
+ * Returns whether the player sees the item on the tick: anything not dropped, their own drops, and others' after 100
+ * ticks (60s). Dropped food never shows to others.
+ */
+export function seesItem(viewer: Player, tick: number, { kind, dropped }: GroundItem): boolean {
+  if (dropped === undefined || dropped.by === viewer) {
+    return true;
+  }
+  return !isFood(kind) && !isPoisonFood(kind) && tick >= dropped.on + PRIVATE_TICKS;
 }
 
 /** Items on the floor, kept per 8x8 zone in the order they appeared, as runners search them. */

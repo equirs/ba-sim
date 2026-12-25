@@ -77,7 +77,7 @@ export default healerScript({
     yield* plan.walkUntil(SIXES_PATH, 8.4);
     yield* h.waitUntilTime(8.4);
     yield* feedAroundRunners(h, 1, FIRST_CALL[0]!, { deadline: CALL_CHANGE, ...guard });
-    yield* egg === "blue-egg" ? blockReserves(h, plan, firstCall) : feedReserves(h, plan);
+    yield* egg === "blue-egg" ? blockReserves(h, plan, firstCall) : feedReserves(h, plan, firstCall);
     yield* h.waitUntil(() => h.heard !== firstCall, Infinity);
     // In blue the 24s can heal runner 3 standing at the cave mouth, so the guard stays wary. A runner's side tile on its
     // shorter way to its food never broke a run (bump oracle), which lets the player feed beside its path.
@@ -95,7 +95,7 @@ export default healerScript({
 });
 
 // the red healer's way: the 12s's path, then by the cave for the 24s
-function* feedReserves(h: HealerApi, { guard, spare, walkUntil }: Plan): ScriptSteps {
+function* feedReserves(h: HealerApi, { guard, spare, walkUntil }: Plan, firstCall: PoisonFood): ScriptSteps {
   const feed = (healerId: number, foods: number) =>
     feedAroundRunners(h, healerId, foods, { deadline: CALL_CHANGE, ...guard });
   yield* walkUntil(TWELVES_PATH, 12.0);
@@ -105,6 +105,7 @@ function* feedReserves(h: HealerApi, { guard, spare, walkUntil }: Plan): ScriptS
   yield* h.waitUntilTime(20.4);
   yield* walkOffRunnerPaths(h, BY_CAVE, undefined, guard);
   yield* feed(RESERVE, FIRST_CALL[2]! + spare);
+  yield* followReserve(h, guard, firstCall);
 }
 
 // In blue: the 12s and 24s are fed beside the healer spawn, and one heading for the defender is stopped in its way and
@@ -115,8 +116,12 @@ function* blockReserves(h: HealerApi, { guard, spare, walkUntil }: Plan, firstCa
   yield* feedBlocking(h, 2, FIRST_CALL[1]!, { deadline: CALL_CHANGE, ...guard });
   yield* walkOffRunnerPaths(h, RESERVE_SPAWN_SIDE, undefined, guard);
   yield* feedBlocking(h, RESERVE, FIRST_CALL[2]! + spare, { deadline: CALL_CHANGE, ...guard });
-  // the player keeps by the 24s to feed it in the next call, unless its poison kills it in time
-  yield* followHealer(h, RESERVE, () => h.heard !== firstCall || !outlivesWaveEnd(h, RESERVE), guard);
+  yield* followReserve(h, guard, firstCall);
+}
+
+// keeps by the 24s to feed it in the next call, unless its poison kills it in time
+function followReserve(h: HealerApi, guard: RunnerGuard, firstCall: PoisonFood): ScriptSteps {
+  return followHealer(h, RESERVE, () => h.heard !== firstCall || !outlivesWaveEnd(h, RESERVE), guard);
 }
 
 // the runners the healer keeps out of the way of. Blue lures runners past its spots, so standing runners count too.

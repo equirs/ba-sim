@@ -4,7 +4,7 @@ import { presetWave } from "../../sim/scripting/preset";
 import { play } from "../../sim/scripting/sweep";
 import { inRenderDistance } from "../../sim/player/render-distance";
 import { HENKE_MAINSTACK } from "../../sim/scripting/module/tiles";
-import { sameTile } from "../../sim/tile";
+import { sameTile, tile } from "../../sim/tile";
 import { preset } from "../catalog";
 
 const options = { ...presetWave(preset("No X", 8)), depth: 1, attackersPotted: true };
@@ -18,6 +18,19 @@ describe("W8 No X", () => {
       }
     });
     expect(reached).toBe(true);
+  });
+
+  it("has the 2a dark bow a surviving 48s ranger again on its way to the safe zone", () => {
+    let diedOn: number | null = null;
+    let onSafeZone: number | null = null;
+    play({ ...options, seed: 47, maxTicks: waveTick(63.0) }, [], (game) => {
+      const second = game.participants.find(({ name }) => name === "2nd Attacker")!.player;
+      const ranger = game.combat.ranger.list.find(({ spawnedOn }) => spawnedOn === waveTick(48.0));
+      diedOn ??= ranger?.diedOn ?? null;
+      onSafeZone ??= sameTile(second.position, tile(36, 31)) ? game.ticks : null;
+    });
+    expect(diedOn).toBe(waveTick(57.6));
+    expect(onSafeZone).toBe(waveTick(60.6));
   });
 });
 
@@ -48,7 +61,7 @@ describe("W8 X", () => {
     let loaded = 0;
     let seen = false;
     const calls = new Set<string>();
-    play({ ...threeX, seed: 1797869577315, attackersPotted: true, maxTicks: waveTick(54.0) }, [], (game) => {
+    play({ ...threeX, seed: 30, attackersPotted: true, maxTicks: waveTick(54.0) }, [], (game) => {
       const { player } = game.participants.find(({ role }) => role === "collector")!;
       seen ||= game.ticks === waveTick(36.0) && inRenderDistance(player.position, game.layout.healerSpawn);
       loaded = game.cannon.count("red");
@@ -92,7 +105,7 @@ describe("W8 X", () => {
   });
 
   it("ends on 72.0 when the 30s follows the healer player to the restock", () => {
-    const wave = { ...presetWave(preset("X", 8)), depth: 1, seed: 1797875174575 };
+    const wave = { ...presetWave(preset("X", 8)), depth: 1, seed: 268 };
     const { waveEndTick } = play({ ...wave, attackersPotted: true, maxTicks: waveTick(90.0) }, []);
     expect(waveEndTick).toBe(waveTick(72.0));
   });

@@ -23,7 +23,7 @@ export class CombatNpc {
   position: Tile;
   previousPosition: Tile;
   readonly spawnTile: Tile;
-  /** Where it roams to while it has no target. */
+  /** Where it walks to: its target, or where it roams to without one. */
   destination: Tile;
   readonly maxHitpoints: number;
   readonly spawnedOn: number;
@@ -69,8 +69,7 @@ export class CombatNpc {
   }
 
   /**
-   * Turns an idle npc on the player whose hit just landed. How npcs that already have a target react is unknown, so
-   * they keep it. Eggs don't count.
+   * Turns an idle npc on the player whose hit just landed. One that already has a target keeps it. Eggs don't count.
    */
   retaliate(player: Player): void {
     this.target ??= player;

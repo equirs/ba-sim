@@ -2,12 +2,13 @@ import type { HealerApi, PoisonFood, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { deadlineTime, feedUpTo, feedWithOneClick, foodsEaten, type Deadline } from "./healers";
 import { lastFreshSpawnClick, leaveForFreshSpawn } from "../penance/spawn-timing";
-import { approach, waitOffRunnerPaths } from "../movement/moving";
+import { waitOffRunnerPaths } from "../movement/moving";
 import { landAtOrAfter } from "./code-feeding";
 import { feedFromTile, headForSpawn, meetOnTile, rpFromTile, tagFromTile } from "./tile-feeding";
 import { meetSix } from "./one-x-healer";
 import { poisonUnfed, poisonUnfedNearby } from "./unfed-healers";
 import { walkOffDefender } from "../movement/phasing";
+import { standBy } from "./standing-by";
 import { calledRps } from "../calls/rp-lures";
 import {
   checksOff,
@@ -109,6 +110,12 @@ function reservePlan(h: HealerApi, tracker: PoisonTracker | undefined, reach = t
   return reach
     ? planReserves(h, RESERVE_GOAL, ticks, { endAt: h.game.healerSpawn, tracker })
     : planReserves(h, RESERVE_GOAL, Infinity, { tracker });
+}
+
+// the nearest healer whose death the plan needs, else the 6s
+function nextRp(h: HealerApi, tracker: PoisonTracker | undefined): number {
+  const planned = [...reservePlan(h, tracker).foods].filter(([, foods]) => foods > 0).map(([id]) => id);
+  return planned.sort((a, b) => distanceTo(h, a) - distanceTo(h, b))[0] ?? SIX;
 }
 
 // whether a healer out of reach might come back in time for a better plan
@@ -238,7 +245,7 @@ function* feedReserves(
     // a 42s with only 1 food to get, e.g. after food went on the 24s for a 48s, gets it on time, not at the rp time
     if (i === 0 && fortyTwoRp !== undefined && foods() > 1) {
       yield* feedFresh(foods() - 1);
-      yield* meetAt === undefined ? landAtOrAfter(h, fortyTwoRp) : rpFromTile(h, [meetAt, id], fortyTwoRp);
+      yield* meetAt === undefined ? landAtOrAfter(h, fortyTwoRp, id) : rpFromTile(h, [meetAt, id], fortyTwoRp);
     }
     yield* feedFresh(foods());
   }
@@ -299,7 +306,7 @@ export function* feedRegFirstCall(h: HealerApi, code: RegCode, tracker?: PoisonT
   const left = () => (h.heard === null ? 0 : h.me.count(h.heard)) - owed(TWELVE, 5) - owed(TWENTY_FOUR, 1);
   const spare = () => Math.min(left(), owed(SIX, 2));
   yield* feed(h, EIGHTEEN, spare(), TWELVE_RP - TICK);
-  yield* landAtOrAfter(h, TWELVE_RP);
+  yield* landAtOrAfter(h, TWELVE_RP, TWELVE);
   yield* feed(h, TWELVE, 5 - foodsEaten(h, TWELVE), 30.0);
   yield* moveRpOffWanderingSix(h);
   return call;
@@ -325,7 +332,7 @@ function* spaceSecondSixFood(h: HealerApi, deadline: Deadline, tracker: PoisonTr
     start: tracker?.estimate(six),
   };
   const landOn = spacedFoodTick(six, FORTY_EIGHT_WINDOW, spacing) * TICK;
-  yield* waitOffRunnerPaths(h, () => h.time >= landOn - TICK - TICK / 2 || deadlinePassed(h, deadline));
+  yield* standBy(h, SIX, () => h.time >= landOn - TICK - TICK / 2 || deadlinePassed(h, deadline));
 }
 
 // a healer this far from the healer player with no player to follow has wandered off
@@ -380,15 +387,14 @@ export function* feedRegSecondCall(
   code: RegCode,
   { firstCall, tracker }: AfterFirstCall,
 ): ScriptSteps<PoisonFood> {
-  yield* approach(h, TWENTY_FOUR, () => h.heard !== firstCall);
-  yield* waitOffRunnerPaths(h, () => h.heard !== firstCall);
+  yield* standBy(h, TWENTY_FOUR, () => h.heard !== firstCall);
   const secondCall = yield* h.hearCall();
   const leaveForFortyTwo = () => leaveForFreshSpawn(h, FORTY_TWO, 42.0);
   // the 24s's food isn't timed, so it fills the wait for 33.0
   yield* feed(h, TWENTY_FOUR, 1, 33.0 - TICK);
   // a 24s missed in the first call and still far off goes first, since it can't stay unpoisoned
   yield* poisonUnfed(h, TWENTY_FOUR, leaveForFortyTwo);
-  yield* landAtOrAfter(h, 33.0);
+  yield* landAtOrAfter(h, 33.0, () => nextRp(h, tracker));
   yield* bringOutReserves(h, leaveForFortyTwo, code, tracker);
   yield* feedTwentyFour(h, leaveForFortyTwo, tracker);
   // A reserve that comes after 48.0, e.g. a 48s at 54.0, gets its food in the last call. Waiting for it would make the

@@ -107,7 +107,7 @@ describe("the collector converter", () => {
     game.tick();
     expect(counts(player)).toEqual([5, 5, 5]);
     expect(game.messages.at(-1)).toMatchObject({
-      text: "You must be the collector to use the Collector Converter.",
+      text: "You need to be a Collector to use the converter.",
       to: player,
     });
   });

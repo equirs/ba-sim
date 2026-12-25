@@ -28,15 +28,15 @@ export class GreenPoison {
   }
 
   /**
-   * Poisons the target. A healer's timer only starts if food or an earlier green already poisoned it. Later greens
-   * refill its hits, and restart the timer only if it has hit since the last one landed.
+   * Poisons the target. Later greens refill the hits, and restart the timer only if it has hit since the last one
+   * landed. A healer's timer only starts if food or an earlier green already poisoned it.
    */
   start(target: EggTarget, tick: number, runners: readonly Runner[]): void {
     if (target instanceof Healer && target.greenHits > 0) {
       target.greenHits = HITS;
       return;
     }
-    const running = target instanceof Healer ? this.poisoned.get(target) : undefined;
+    const running = this.poisoned.get(target);
     let nextOn: number | null = tick + intervalOf(target, runners);
     if (target instanceof Healer && running === undefined && !target.poisoned) {
       nextOn = null;

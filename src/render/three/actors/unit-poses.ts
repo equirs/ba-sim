@@ -46,8 +46,8 @@ export class UnitPoses {
     const running = player.stepsThisTick.length > 1;
     const step = player.stepsThisTick.length === 0 ? null : (turn.walkClip ?? "walk");
     const movement = this.moving(player, playerClip(step, running, turn.turning, clips), now);
-    if (action !== null && clip !== undefined && now - action.tick * TICK_SECONDS < clip.seconds) {
-      const seconds = now - action.tick * TICK_SECONDS;
+    const seconds = action === null ? 0 : now - action.tick * TICK_SECONDS;
+    if (action !== null && clip !== undefined && seconds >= 0 && seconds < clip.seconds) {
       return clip.blends === undefined
         ? { clip: action.kind, seconds, loop: false }
         : { ...movement, over: { clip: action.kind, seconds } };

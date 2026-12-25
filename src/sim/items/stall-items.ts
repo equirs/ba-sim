@@ -48,6 +48,7 @@ export const CAPE_STALLS: Readonly<Partial<Record<GearKind, StallName>>> = {
 
 // the commorb's message once its Scan's stall ends
 export const NOTHING_TO_SCAN = "You have nothing to scan for...";
+export const ORB_IN_COMBAT = "You can't use the orb while you're in combat!";
 
 // messages as a stall starts and ends
 const STALL_MESSAGES: Readonly<Partial<Record<StallName, { readonly start?: string; readonly end?: string }>>> = {

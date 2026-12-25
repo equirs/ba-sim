@@ -15,7 +15,7 @@ import {
 import { deathTick, luredOntoRole, outlivesPoison, poisonEstimate } from "ba-sim/utils/penance";
 import { SIXTY_NINE_SPAM, spamTenReserves, type TenSpam } from "ba-sim/presets";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
-import { BESIDE_HEALER_SPAWN } from "ba-sim/tiles/w10";
+import { BESIDE_HEALER_SPAWN, BETWEEN_SPAWNS } from "ba-sim/tiles/w10";
 
 const SIX = 1;
 const TWELVE = 2;
@@ -29,7 +29,7 @@ const FIRST_TAKES = 3;
 const POISON_VENT = tile(45, 38);
 const TO_THE_SIX = 9.0;
 const SIX_FIRST_BY = 12.0;
-const NEAR_SPAWN = tile(39, 45);
+
 // 4 on a 12s standing still after its spray, else 3, so the player reaches the cave for the 18s
 const TWELVE_EARLY_FOODS = 4;
 const TWELVE_WALKING_FOODS = 3;
@@ -108,7 +108,7 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.scenery(POISON_VENT, "Dunk"));
   yield* h.waitUntilTime(TO_THE_SIX);
   yield* feedUpTo(h, SIX, 1, { deadline: SIX_FIRST_BY });
-  yield* h.send(h.clicks.walk(NEAR_SPAWN));
+  yield* h.send(h.clicks.walk(BETWEEN_SPAWNS));
   const walkingOff = () => twelveWalksOff(h) && (h.game.healer(TWELVE)?.foodsEaten ?? 0) >= TWELVE_WALKING_FOODS;
   yield* feedUpTo(h, TWELVE, TWELVE_EARLY_FOODS, { deadline: () => (walkingOff() ? 0 : LEAVE_FOR_EIGHTEEN) });
   yield* headForSpawn(h, EIGHTEEN, BESIDE_HEALER_SPAWN);

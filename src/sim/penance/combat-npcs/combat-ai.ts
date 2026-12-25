@@ -11,14 +11,14 @@ import { chebyshev, sameTile, tile, type Tile } from "../../tile";
 import type { CombatNpc } from "./combat-npc";
 import type { CombatNpcs } from "./combat-npcs";
 
-// holds on one target peak at exactly 10 ticks. Whether it counts from the spawn is untested
+// counts from the spawn
 const RETARGET_INTERVAL = 10;
 const ATTACK_INTERVAL = 4;
 // rangers stand at distance 6 or less and walk from 7
 const RANGER_RANGE = 6;
 
 // Picks a player in sight by the healers' rule, so a player on a cannon platform is never picked. With nobody in sight
-// it keeps its target, which is unconfirmed.
+// it drops its target and wanders.
 function pickTarget(game: Game, npc: CombatNpc): void {
   if ((game.ticks - npc.spawnedOn) % RETARGET_INTERVAL !== 0 || game.ticks <= npc.spawnedOn) {
     return;
@@ -27,6 +27,9 @@ function pickTarget(game: Game, npc: CombatNpc): void {
   if (seen.length > 0) {
     npc.target = seen[game.combatRng.nextInt(seen.length)]!.player;
     record(game, npc, `targets ${subjectName(game, npc.target)}`, "target");
+  } else if (npc.target !== null) {
+    record(game, npc, `loses sight of ${subjectName(game, npc.target)}`, "target");
+    npc.target = null;
   }
 }
 
@@ -59,6 +62,8 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
     return;
   }
   const target = npc.target;
+  // where it goes on to if it loses the target
+  npc.destination = target.position;
   if (!canAttack(game, npc, target.position)) {
     approach(game, npc, target.position);
   }

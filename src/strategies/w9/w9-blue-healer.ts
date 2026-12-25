@@ -179,7 +179,7 @@ function* feedFirstCall(h: HealerApi, { firstCall }: BlueCode): ScriptSteps {
   for (const [id, foods] of firstCall) {
     yield* feedNear(h, id, foodsOwed(h, id, foods), { deadline: SIX_RP });
   }
-  yield* landAtOrAfter(h, SIX_RP);
+  yield* landAtOrAfter(h, SIX_RP, SIX);
   yield* feedOnceOut(h, SIX, foodsOwed(h, SIX, SIX_FOODS + 1), { deadline: 30.0 - TICK });
   // a 12s that followed the defender west comes back with it, and needs its food most
   yield* feedNear(h, TWELVE, foodsOwed(h, TWELVE, 1), { deadline: TO_THIRTY, reach: FAR_REACH });

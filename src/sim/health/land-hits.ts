@@ -30,7 +30,7 @@ export function landPlayerHits(game: Game): void {
 function breakInterfaces(game: Game, landed: readonly PendingPlayerHit[]): void {
   const shots = landed.flatMap(({ rangedFiredOn }) => rangedFiredOn ?? []);
   if (shots.length > 0) {
-    game.schedule.clearInterfaces(game.ticks, Math.max(...shots));
+    game.schedule.landShot(game.ticks, Math.max(...shots));
   } else if (landed.some(({ fromOrb }) => fromOrb !== true)) {
     game.schedule.breakInterface(game.ticks);
   }

@@ -4,7 +4,7 @@ import { applyStall } from "./apply-command";
 import { preach } from "../items/book-of-egg";
 import { closeNuffsInterface } from "../items/nuffs-certificate";
 import { closePinPad } from "../items/bank-pin";
-import { closeRockDialog } from "../items/pet-rock";
+import { closeRockDialog, isRockStall } from "../items/pet-rock";
 import { attackAfterMove } from "../combat/attack-target";
 import { applyCommand, ruleOf, type Click } from "./command-rules";
 import { isMove, type Command } from "./commands";
@@ -15,11 +15,16 @@ import { healAfterMove, landsBeforeClicks, tryInteract } from "./interactions";
 import { tickBones } from "../items/jogre-bones";
 import { notePhasing } from "../player/phasing";
 import type { Player } from "../player/player";
-import { hasDiaryEmoteRoom, NO_DIARY_EMOTE_ROOM, NO_SKILLCAPE, stallOfClick } from "../items/stall-items";
-import { blockedInCombat, type StallName } from "../wave/stalls";
+import {
+  hasDiaryEmoteRoom,
+  NO_DIARY_EMOTE_ROOM,
+  NO_SKILLCAPE,
+  ORB_IN_COMBAT,
+  stallOfClick,
+} from "../items/stall-items";
+import { combatBlockTicks, type StallName } from "../wave/stalls";
 
-// the refusal of an emote in combat; the commorb's and pet rock's are assumed the same
-const IN_COMBAT = "You can't perform that emote now.";
+const EMOTE_IN_COMBAT = "You can't perform that emote now.";
 
 /**
  * Reads the player's clicks. Inventory clicks, stalls, prayers and chat apply at once, so drops land where the player
@@ -112,7 +117,10 @@ function applyFreeClick(click: Click, command: Command): void {
     // refused, but the click still clears the destination
     player.stop();
     player.interaction = null;
-    game.message(refusal, player);
+    refusal.forEach((text) => game.message(text, player));
+    if (stall !== null && isRockStall(stall)) {
+      closeRockDialog(game, player);
+    }
   } else if (stall !== null) {
     if (ruleOf(command).appliesWithStall === true) {
       applyCommand(click, command);
@@ -123,15 +131,23 @@ function applyFreeClick(click: Click, command: Command): void {
   }
 }
 
-// the message refusing a stall click, or null if it isn't refused
-function refusalOf(game: Game, player: Player, command: Command, stall: StallName | null): string | null {
+// the messages refusing a stall click, or null if it isn't refused
+function refusalOf(game: Game, player: Player, command: Command, stall: StallName | null): readonly string[] | null {
   if (stall === null) {
-    return command.type === "cape-emote" ? NO_SKILLCAPE : null;
+    return command.type === "cape-emote" ? [NO_SKILLCAPE] : null;
   }
-  if (blockedInCombat(stall) && player.health.inCombat(game.ticks)) {
-    return IN_COMBAT;
+  if (player.health.inCombat(game.ticks, combatBlockTicks(stall))) {
+    return combatRefusal(stall);
   }
-  return stall === "achievement-cape" && !hasDiaryEmoteRoom(game.map, player) ? NO_DIARY_EMOTE_ROOM : null;
+  return stall === "achievement-cape" && !hasDiaryEmoteRoom(game.map, player) ? [NO_DIARY_EMOTE_ROOM] : null;
+}
+
+// a pet rock's options do nothing in combat, without a message
+function combatRefusal(stall: StallName): readonly string[] {
+  if (isRockStall(stall)) {
+    return [];
+  }
+  return [stall === "commorb" ? ORB_IN_COMBAT : EMOTE_IN_COMBAT];
 }
 
 /** Takes the player's turn: their other clicks, then operating a target in range, then moving. */

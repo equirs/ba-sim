@@ -38,7 +38,8 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
   if (animation !== undefined) {
     player.appearance.play(animation, game.ticks);
   } else if (cape !== undefined && capeStall(player) === name) {
-    player.appearance.playCapeEmote(cape, game.ticks);
+    // the wave stalls from the click, but the emote starts once the player stands still
+    player.appearance.playCapeEmote(cape, moving ? game.ticks + 1 : game.ticks);
   }
   if (scroller) {
     game.scrollerStall = name;

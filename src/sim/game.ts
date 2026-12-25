@@ -314,6 +314,9 @@ export class Game {
     if (!this.schedule.holdsCannonEvents(this.ticks)) {
       this.cannon.runQueued();
     }
+    if (this.participants.some(({ player, scroller }) => scroller && player.health.shotInFlight(this.ticks))) {
+      this.schedule.clearForShot(this.ticks);
+    }
     const { spawn, callChange } = this.schedule.advance(this.ticks);
     // after the queue runs, so a locator orb's close of the last interface shows them this tick
     if (!this.schedule.holdsChecks(this.ticks)) {

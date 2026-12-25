@@ -3,6 +3,7 @@ import { chebyshev } from "../../core/tile";
 import { deadlinePassed, deadlineTime, feedAroundRunners, feedUpTo, type Deadline } from "./healers";
 import { distanceTo, foodsEaten, isLiving, livingHealer } from "../penance/last-seen";
 import { waitOffRunnerPaths } from "../movement/moving";
+import { standBy } from "./standing-by";
 import { TICK } from "../../core/time";
 
 // W9 blue. The healer player's feeds by its code, shared by the blue and bad blue plans.
@@ -61,7 +62,7 @@ export function* feedOnceOut(h: HealerApi, healerId: number, foods: number, feed
     return;
   }
   const spawned = () => h.game.healer(healerId) !== undefined;
-  yield* waitOffRunnerPaths(h, () => spawned() || deadlinePassed(h, feed.deadline));
+  yield* standBy(h, healerId, () => spawned() || deadlinePassed(h, feed.deadline));
   yield* feedDirectly(h, healerId, foods, feed);
 }
 
@@ -78,16 +79,18 @@ export function* settleUntil(h: HealerApi, [at, healerId]: readonly [Tile, numbe
     yield* h.send(h.clicks.walk(at));
     yield* waitOffRunnerPaths(h, () => h.time >= seconds - walk() - TICK);
   }
-  yield* landAtOrAfter(h, seconds);
+  yield* landAtOrAfter(h, seconds, healerId);
 }
 
 /**
- * Paces so the next food lands at or after the time, as a code's (t) asks.
+ * Paces so the next food lands at or after the time, as a code's (t) asks. Given the healer that gets it, the player
+ * waits near that one.
  *
  * @category Healer codes
  */
-export function* landAtOrAfter(h: HealerApi, seconds: number): ScriptSteps {
-  yield* waitOffRunnerPaths(h, () => h.time >= seconds - TICK - TICK / 2);
+export function* landAtOrAfter(h: HealerApi, seconds: number, healerId?: number | (() => number)): ScriptSteps {
+  const due = () => h.time >= seconds - TICK - TICK / 2;
+  yield* healerId === undefined ? waitOffRunnerPaths(h, due) : standBy(h, healerId, due);
 }
 
 /**

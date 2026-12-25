@@ -33,7 +33,7 @@ export function* holdRpLures<T>(p: PlayerApi, steps: ScriptSteps<T>): ScriptStep
     yield [];
   }
   if (hold.stepped) {
-    yield [...hold.dodge.held];
+    yield dodged(p, hold.dodge, hold.dodge.held, rpFollower(p));
   }
   while (hold.dodge.detour !== null || p.me.destination !== null) {
     yield dodged(p, hold.dodge, [], rpFollower(p));
@@ -81,7 +81,7 @@ function holding(p: PlayerApi, hold: Hold, sent: readonly Command[], rp: HealerV
   if (hold.stepped && p.me.destination === null) {
     // the walk or fight goes on from the tile stepped to, e.g. a dark bow on the 48s fighter
     hold.stepped = false;
-    return [...hold.dodge.held];
+    return dodged(p, hold.dodge, hold.dodge.held, rp);
   }
   return dodged(p, hold.dodge, sent, rp);
 }

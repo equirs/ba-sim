@@ -90,9 +90,9 @@ export class Runner {
   }
 
   /**
-   * Takes a blue egg that landed this tick, after the runner acted. The stun pauses its cycle and drops its food, and
-   * saves a dying runner. A dead one becomes a zombie that heads for the launcher. It never despawns, so the trap
-   * keeps its charge, and its death stays counted.
+   * Takes a blue egg that landed this tick, after the runner acted. The stun pauses its cycle and saves a dying runner.
+   * A dead one becomes a zombie, which never despawns, so the trap keeps its charge, and its death stays counted. A
+   * zombie or a runner with no food target then heads for the launcher, and any other runner keeps its target.
    */
   takeBlue(tick: number, launcher: Tile): void {
     if (this.despawnIn !== null && !this.dying) {
@@ -105,12 +105,14 @@ export class Runner {
       this.diedOn = null;
       this.animatesOn = null;
       this.despawnIn = null;
+      this.target = null;
+    }
+    if (this.target === null) {
       this.destination = launcher;
     }
     this.dying = false;
     this.trapKill = false;
     this.diedThisTick = false;
-    this.target = null;
     this.stun.start(tick);
   }
 

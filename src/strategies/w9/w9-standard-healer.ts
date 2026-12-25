@@ -235,7 +235,7 @@ function* firstCallLeftovers(h: HealerApi): ScriptSteps {
 function* feedTwelve(h: HealerApi, deadline: number | (() => number)): ScriptSteps {
   yield* feedOnceOut(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS - 1), { deadline, direct: true });
   if (foodsOwed(h, TWELVE, TWELVE_FOODS) === 1 && foodsOwed(h, TWELVE, TWELVE_FOODS - 1) === 0) {
-    yield* landAtOrAfter(h, TWELVE_LAST_FROM);
+    yield* landAtOrAfter(h, TWELVE_LAST_FROM, TWELVE);
     yield* feedOnceOut(h, TWELVE, 1, { deadline, direct: true });
   }
 }
@@ -262,7 +262,7 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   for (const [id, foods] of FIRST_CALL_FOODS) {
     yield* feedNear(h, id, foodsOwed(h, id, foods), { deadline: toThirtySix, reach: NEAR_REACH, direct: true });
   }
-  yield* landAtOrAfter(h, RPS_FROM);
+  yield* landAtOrAfter(h, RPS_FROM, SIX);
   const near = { deadline: toThirtySix, tracker, reach: NEAR_REACH };
   // a 6s that missed its 2nd food in the first call can't die by 66.0 on its food at 54 alone
   yield* feedCodeFoods(h, RESERVE_GOAL, [SIX, SIX_FIRST_CALL_FOODS], near);

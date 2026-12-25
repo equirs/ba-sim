@@ -58,7 +58,7 @@ function applyToGhost(game: Game, ghost: Player, command: Command, moving: boole
       ghost.setPathSpeed(command.ctrl);
       break;
     case "toggle-run":
-      ghost.running = !ghost.running;
+      ghost.toggleRun();
       break;
     case "emote":
       ghost.stallTicks = EMOTE_STALL_TICKS;

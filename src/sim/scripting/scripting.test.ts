@@ -222,13 +222,13 @@ describe("GameView", () => {
 });
 
 describe("PlayerView", () => {
-  it("is in combat while a stall sent now would be refused, up to 8 ticks after a combat hit", () => {
+  it("is in combat while a stall sent now would be refused, up to 16 ticks after a combat hit", () => {
     const { game } = testGame();
     const me = new PlayerView(game, game.defender, 5);
     game.defender.health.queue({ amount: 0, landsOn: game.ticks + 1, style: "damage", combat: true });
     game.tick();
     expect(me.inCombat).toBe(true);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 14; i++) {
       game.tick();
     }
     expect(me.inCombat).toBe(true);

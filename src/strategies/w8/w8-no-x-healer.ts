@@ -179,7 +179,7 @@ const SIXTY_FOODS_BY = 45.0;
 function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTracker): ScriptSteps<PoisonFood> {
   const call = yield* feedGuessingCall(h, [THIRTY, 30.0], firstCall);
   const toThirtySix = () => leaveForFreshSpawn(h, THIRTY_SIX, thirtySixSpawn(h));
-  yield* landAtOrAfter(h, SIX_RP);
+  yield* landAtOrAfter(h, SIX_RP, SIX);
   yield* bringOutReserves(h, RESERVE_GOAL, toThirtySix, tracker);
   yield* headForSpawn(h, THIRTY_SIX, SPAWN_SIDE);
   yield* feedOnceOut(h, THIRTY_SIX, 1, { deadline: () => lastFreshSpawnClick(thirtySixSpawn(h)), direct: true });

@@ -20,14 +20,21 @@ export function bowFor(a: AttackerApi, npc: CombatNpcView): "venator" | "bow" {
   return bouncesTo(a, npc).length > 0 ? "venator" : "bow";
 }
 
+// The hitpoints the dark bow's two arrows usually finish, and a single arrow often doesn't. Its long cooldown holds up
+// the fight otherwise.
+const FINISH_FROM = 11;
+const FINISH_UP_TO = 35;
+
 /**
- * Returns the dark bow for the last fighter or ranger left, as a finisher, else the bow {@link bowFor} picks, so the
- * bows clean up the rest.
+ * Returns the dark bow as a finisher, for the last fighter or ranger left or one its two arrows likely kill, else the
+ * bow {@link bowFor} picks.
  *
  * @category Weapons and gear
  */
 export function finishingBow(a: AttackerApi, npc: CombatNpcView): "venator" | "bow" | "dark-bow" {
-  return lastPenanceLeft(a) ? "dark-bow" : bowFor(a, npc);
+  const { hitpoints } = livingCombatNpc(a, npc.kind, npc.id) ?? npc;
+  const finishes = hitpoints >= FINISH_FROM && hitpoints <= FINISH_UP_TO;
+  return finishes || lastPenanceLeft(a) ? "dark-bow" : bowFor(a, npc);
 }
 
 // the other npcs a venator shot at the npc bounces to, or none when it's out of the venator bow's range

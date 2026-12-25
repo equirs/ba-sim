@@ -8,7 +8,7 @@ import blueDefender from "./w9-blue-def";
 import { presetWave } from "../../sim/scripting/preset";
 import { play, sweep, type SweepResult } from "../../sim/scripting/sweep";
 import { HENKE_MAINSTACK } from "../../sim/scripting/module/tiles";
-import { sameTile } from "../../sim/tile";
+import { chebyshev, sameTile } from "../../sim/tile";
 import { waveTick } from "../../sim/wave/schedule";
 import { preset } from "../catalog";
 
@@ -109,5 +109,22 @@ describe("W9 Standard", () => {
     });
     expect(reached).toBe(true);
     expect(raaa).toBe(false);
+  });
+
+  it("has the main bring a 30s lured onto it out west back to the cannon without a spray", () => {
+    let sprayedOn: number | null = null;
+    let closest = Infinity;
+    const seeded = { ...standard, attackersPotted: false, seed: 1798159617421, maxTicks: waveTick(55.2) };
+    play(seeded, [], (game) => {
+      const main = game.participants.find(({ name }) => name === "Main Attacker")!.player;
+      const healer = game.healers.list.find(({ spawnedOn }) => spawnedOn === waveTick(30.0));
+      if (healer === undefined || game.ticks < waveTick(39.6)) {
+        return;
+      }
+      sprayedOn ??= healer.target === null ? game.ticks : null;
+      closest = Math.min(closest, chebyshev(healer.position, main.position));
+    });
+    expect(sprayedOn).toBeNull();
+    expect(closest).toBeGreaterThan(1);
   });
 });

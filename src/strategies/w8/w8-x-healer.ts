@@ -259,7 +259,7 @@ function* feedSecondCall(h: HealerApi, { firstCall, twentyFour, code, tracker }:
   const toThirtySix = () => leaveForFreshSpawn(h, THIRTY_SIX, 36.0);
   yield* bringOutReserves(h, SIX_BY_FIFTY_FOUR, toThirtySix, tracker);
   const near = { deadline: toThirtySix, reach: SECOND_CALL_REACH, direct: true } as const;
-  yield* landAtOrAfter(h, EIGHTEEN_RP);
+  yield* landAtOrAfter(h, EIGHTEEN_RP, EIGHTEEN);
   // one food of the call stays for the 36s's first, and a healer it cuts short is an rp
   yield* feedNear(h, EIGHTEEN, foodsSparingOne(h, foodsOwed(h, EIGHTEEN, EIGHTEEN_FOODS), THIRTY_SIX), near);
   const twentyFourTotal = twentyFour.first + twentyFour.second;
@@ -275,7 +275,7 @@ function* feedSecondCall(h: HealerApi, { firstCall, twentyFour, code, tracker }:
   yield* bringOutReserves(h, SIX_BY_FIFTY_FOUR, LEAVE_FOR_RESTOCK, tracker);
   // e.g. a 2x code's second rp, or a 3x code's first call food the 24s missed
   if (atThirtyThree < twentyFourTotal && foodsOwed(h, TWENTY_FOUR, twentyFourTotal) > 0) {
-    yield* landAtOrAfter(h, TWENTY_FOUR_RP);
+    yield* landAtOrAfter(h, TWENTY_FOUR_RP, TWENTY_FOUR);
   }
   // one by the dispenser's way, e.g. on the collector west of the cannon, gets its rp on the way
   const onTheWay = towardTheDispenser(h, TWENTY_FOUR);

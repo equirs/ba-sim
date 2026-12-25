@@ -120,7 +120,7 @@ export const COMMAND_RULES: CommandRules = {
   },
   emote: { atOnce: false, closes: "always", apply: ({ game, player }) => emote(game, player) },
   "uri-transform": { atOnce: true, closes: "never" },
-  "toggle-run": { atOnce: false, closes: "never", whileBusy: true, apply: ({ player }) => toggleRun(player) },
+  "toggle-run": { atOnce: false, closes: "never", whileBusy: true, apply: ({ player }) => player.toggleRun() },
   read: {
     atOnce: true,
     closes: "never",
@@ -199,8 +199,4 @@ export function applyCommand(click: Click, command: Command): void {
     }
   }
   rule.apply?.(click, command);
-}
-
-function toggleRun(player: Player): void {
-  player.running = !player.running;
 }

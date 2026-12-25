@@ -2,7 +2,6 @@ import type { Game } from "../game";
 import { survivalPercent } from "./collector-level";
 import { EGG_ITEMS, type EggItem } from "../items/items";
 import type { Player } from "../player/player";
-import { refusesRole } from "../commands/role-refusal";
 
 const CONVERTS_TO: Record<EggItem, EggItem> = {
   "red-egg": "green-egg",
@@ -12,7 +11,8 @@ const CONVERTS_TO: Record<EggItem, EggItem> = {
 
 /** Starts converting the player's eggs, which finishes next tick. */
 export function startConverting(game: Game, player: Player): void {
-  if (refusesRole(game, player, "collector", "Collector Converter")) {
+  if (game.roleOf(player) !== "collector") {
+    game.message("You need to be a Collector to use the converter.", player);
     return;
   }
   if (EGG_ITEMS.every((egg) => player.inventory.count(egg) === 0)) {

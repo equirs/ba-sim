@@ -53,6 +53,18 @@ describe("Game", () => {
     expect(game.defender.position).toEqual(tile(33, 18));
   });
 
+  it("runs a ctrl-clicked walk on once the run toggle turns on", () => {
+    const { game, input } = testGame();
+    input.push({ type: "walk", target: tile(33, 26), ctrl: true });
+    game.tick();
+    input.push({ type: "toggle-run" });
+    game.tick();
+    input.push({ type: "toggle-run" });
+    const from = game.defender.position;
+    game.tick();
+    expect(game.defender.position.y - from.y).toBe(2);
+  });
+
   it("goes back to the run setting on the next click without ctrl", () => {
     const { game, input } = testGame();
     input.push({ type: "walk", target: tile(33, 26), ctrl: true });

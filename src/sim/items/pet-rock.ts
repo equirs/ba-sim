@@ -79,6 +79,11 @@ export function rockStall(game: Game, player: Player, click: RockClick): StallNa
   return open === "fetch" || open === "stay" ? DIALOG_STALLS[open] : null;
 }
 
+/** Returns whether a pet rock option starts the stall. */
+export function isRockStall(stall: StallName): boolean {
+  return [...Object.values(OPTION_STALLS), ...Object.values(DIALOG_STALLS)].includes(stall);
+}
+
 /** A click on the pet rock's chat interface. */
 export type RockClick = { readonly type: "rock-option"; readonly option: RockOption } | { readonly type: "continue" };
 

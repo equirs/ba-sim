@@ -32,16 +32,24 @@ function runnerAtTrap(): { game: Game; runner: Runner } {
 }
 
 describe("a blue egg on a runner", () => {
-  it("freezes it and its cycle for 10 ticks and drops its food", () => {
+  it("freezes it and its cycle for 10 ticks, then lets it go on to its food", () => {
     const { game, runner } = runnerAtTrap();
     landsOn(game, runner, 1);
     game.tick();
     const { position, cycleTick } = runner;
-    expect(runner.target).toBeNull();
     tickUntil(game, 11);
     expect(runner).toMatchObject({ position, cycleTick });
     game.tick();
     expect(runner.cycleTick).toBe(cycleTick + 1);
+    expect(runner.position.y).toBe(position.y - 1);
+  });
+
+  it("sends one with no food target to the launcher", () => {
+    const { game, runner } = runnerAtTrap();
+    runner.target = null;
+    landsOn(game, runner, 1);
+    game.tick();
+    expect(runner.destination).toEqual(EAST_LAUNCHER);
   });
 
   it("can't be targeted or hit while the stun holds", () => {

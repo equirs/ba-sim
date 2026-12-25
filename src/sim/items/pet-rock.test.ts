@@ -45,6 +45,18 @@ describe("pet rock", () => {
     expect(game.messages.at(-1)).toMatchObject({ text: "Your rock seems much happier.", tick: start + 5 });
   });
 
+  it("closes its menu without a stroke for 8 ticks after a combat hit", () => {
+    const { game, player, click, interact } = rockHolder();
+    player.health.queue({ amount: 0, landsOn: game.ticks + 1, style: "damage", combat: true });
+    game.tick();
+    const messages = game.messages.length;
+    click(interact);
+    click({ type: "rock-option", option: "stroke" });
+    expect(rockDialogOf(game, player)).toBeNull();
+    expect(player.activity).toBeNull();
+    expect(game.messages).toHaveLength(messages);
+  });
+
   it("shows Fetch's line, then stalls 18 ticks once it's continued", () => {
     const { game, player, click, interact } = rockHolder();
     click(interact);

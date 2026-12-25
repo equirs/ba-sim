@@ -9,6 +9,7 @@ import {
   type CodePlay,
   type CodeStep,
   meetSix,
+  standBy,
 } from "ba-sim/utils/healer";
 import { waitOffRunnerPaths } from "ba-sim/utils/movement";
 import { followsMe, poisonTracker } from "ba-sim/utils/penance";
@@ -23,6 +24,7 @@ const HOLD_SOUTH = tile(45, 42);
 // the main's herblore cape holds the first call until then
 const CAPE_END = 39.0;
 const TWELVE_SECOND = 2;
+const TWENTY_FOUR_SECOND = 4;
 const FORTY_FIVE_END = 45.0;
 const EASY_END = 48.0;
 // the 2a's call for a last runner blocked or gone east, which the main forces the check to with Nuff's certificate
@@ -148,7 +150,7 @@ function* playFortyFive(h: HealerApi, play: CodePlay): ScriptSteps {
 function* playFortyEight(h: HealerApi, play: CodePlay): ScriptSteps {
   yield* meetSix(h, FIRST_SIX_FOOD_BY);
   yield* playCode(h, play, EASY_FIRST_CALL);
-  yield* h.waitUntilTime(CAPE_END);
+  yield* standBy(h, TWENTY_FOUR_SECOND, () => h.game.tick >= waveTick(CAPE_END));
   callWaveEnd(h, play, EASY_SECOND_CALL);
   yield* playCode(h, play, EASY_SECOND_CALL);
 }

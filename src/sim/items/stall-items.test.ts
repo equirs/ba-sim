@@ -106,6 +106,19 @@ describe("stall items", () => {
     expect(stallFrom({ type: "cape-emote" })).toBe(14);
   });
 
+  it("refuses the Skill Cape emote until 16 ticks after a combat hit", () => {
+    const { game, input, player, slot, stallFrom } = main();
+    input.push({ type: "wield", slot: slot("herblore-cape") });
+    player.health.queue({ amount: 0, landsOn: game.ticks + 1, style: "damage", combat: true });
+    game.tick();
+    const hitOn = game.ticks;
+    while (game.ticks < hitOn + 14) {
+      game.tick();
+    }
+    expect(stallFrom({ type: "cape-emote" })).toBeLessThan(0);
+    expect(stallFrom({ type: "cape-emote" })).toBe(14);
+  });
+
   it("refuses the Skill Cape emote without a cape worn, still clearing the destination", () => {
     const { game, input, player } = main();
     input.push({ type: "remove", slot: "cape" });

@@ -30,6 +30,12 @@ export const HEALER_SPAWN = tile(36, 47);
  */
 export const BESIDE_HEALER_SPAWN = tile(37, 46);
 /**
+ * Between the healer and runner spawns, where the healer player settles with no healer to feed.
+ *
+ * @category Healer player
+ */
+export const BETWEEN_SPAWNS = tile(39, 45);
+/**
  * Beside the ranger cave, out of the healer spawn's sight, where the collector takes the first call's eggs.
  *
  * @category Attackers and collector

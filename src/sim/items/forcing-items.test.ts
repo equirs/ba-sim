@@ -76,10 +76,25 @@ describe("forcing items on the wave schedule", () => {
     schedule.stall(1, 5);
     schedule.closeInterface();
     schedule.clickPrayer(true, 3);
-    schedule.clearInterfaces(4, 2);
+    schedule.landShot(4, 2);
     expect(schedule.interfaces.queued.map(({ kind }) => kind)).toEqual(["prayer"]);
-    schedule.clearInterfaces(5, 3);
+    schedule.landShot(5, 3);
     expect(schedule.interfaces.holding).toBe(false);
+  });
+
+  it("stay closed while a shot is on its way, and lose only the open one as it lands", () => {
+    const schedule = new WaveSchedule();
+    const read = () => {
+      schedule.readForcingItem("scrawled-note");
+      schedule.readForcingItem("stone-tablet");
+    };
+    read();
+    schedule.clearForShot(1);
+    expect(schedule.interfaces.holding).toBe(false);
+    read();
+    schedule.landShot(2, 1);
+    expect(schedule.interfaces.open).toBeNull();
+    expect(schedule.interfaces.queued.map(({ item }) => item)).toEqual(["scrawled-note", "stone-tablet"]);
   });
 
   it("break on a call change", () => {

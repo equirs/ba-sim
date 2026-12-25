@@ -82,6 +82,23 @@ describe("green poison on a runner", () => {
     expect(playRunner(false)).toEqual([5, 10]);
   });
 
+  it.each([
+    { name: "keeps its timer for a green that lands before the first timed hit", second: 2, hits: [5, 10, 15] },
+    { name: "restarts its timer for a green after a timed hit", second: 7, hits: [5, 12, 17] },
+  ])("$name", ({ second, hits }) => {
+    const { game } = testGame({ spawnHealers: false, spawnRunners: false });
+    const runner = new Runner(99, tile(36, 38), 9);
+    game.runners.add(runner);
+    const start = game.ticks;
+    for (let at = 0; at < 17; at++) {
+      if (at === 0 || at === second) {
+        game.cannon.greenPoison.start(runner, game.ticks, game.runners.list);
+      }
+      game.tick();
+    }
+    expect(runner.hits.map((hit) => hit.tick - start)).toEqual(hits);
+  });
+
   it("ends when the runner crashes", () => {
     expect(playRunner(true)).toEqual([5]);
   });

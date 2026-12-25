@@ -57,14 +57,14 @@ describe("hits on players", () => {
     expect(game.schedule.interfaces.open).toBeNull();
   });
 
-  it("clear every interface on a ranged hit, but only one queued behind the open one on others", () => {
+  it("clear every interface as a ranged attack is fired, but only one queued behind the open one on other hits", () => {
     const upAfter = (ranged: { rangedFiredOn?: number }) => {
       const { game } = testGame({ spawnHealers: false, spawnRunners: false });
       const scroller = game.addPlayer(tile(30, 30), "attacker", new InputQueue(), { scroller: true });
       game.schedule.readForcingItem("scrawled-note");
       game.schedule.readForcingItem("stone-tablet");
       scroller.health.queue({ amount: 0, landsOn: 2, style: "damage", ...ranged });
-      runTo(game, 2);
+      runTo(game, "rangedFiredOn" in ranged ? 1 : 2);
       return game.schedule.interfaces.up;
     };
     expect(upAfter({})).toBe(1);

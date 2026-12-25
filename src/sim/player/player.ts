@@ -31,7 +31,7 @@ export type Activity =
 
 export class Player {
   running = true;
-  /** The speed a ctrl-click set for the current path, which overrides `running` until the path ends. */
+  /** The speed a ctrl-click set for the current path, which overrides `running` until the path ends or the run toggles. */
   pathRunning: boolean | null = null;
   /** The tile at the start of the current tick. */
   previousPosition: Tile;
@@ -186,6 +186,12 @@ export class Player {
   /** Sets the speed for a path a click just started. Ctrl inverts the run setting until the path ends. */
   setPathSpeed(ctrl: boolean | undefined): void {
     this.pathRunning = ctrl === true ? !this.running : null;
+  }
+
+  /** Toggles the run setting, which also ends a ctrl-click's speed for the current path. */
+  toggleRun(): void {
+    this.running = !this.running;
+    this.pathRunning = null;
   }
 
   private step(map: CollisionMap, target: Tile): void {

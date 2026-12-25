@@ -120,7 +120,8 @@ export function* feedBlueRps(h: HealerApi, rps: readonly BlueRp[], deadline: Dea
   while (left.length > 0) {
     const due = left.filter(({ from }) => canLandFrom(h.time, from));
     if (due.length === 0) {
-      yield* landAtOrAfter(h, Math.min(...left.map(({ from }) => from)));
+      const next = left.reduce((first, rp) => (rp.from < first.from ? rp : first));
+      yield* landAtOrAfter(h, next.from, next.id);
       continue;
     }
     const { id, foods } = due.sort((a, b) => distanceTo(h, a.id) - distanceTo(h, b.id))[0]!;
