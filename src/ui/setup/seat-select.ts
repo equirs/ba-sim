@@ -4,7 +4,7 @@ import { isTextField, option, required } from "../dom";
 // the defender's slot, last in every order
 const DEFENDER_SLOT = "5";
 
-// Ctrl with these keys moves the pick by one slot, wrapping at the ends
+// Ctrl with these keys moves the pick by one slot
 const SLOT_STEPS: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
 
 /** The POV picker. It picks a slot of the scroll order, so the pick stays with the slot when the order changes. */
@@ -34,6 +34,14 @@ export class SeatSelect {
     this.select.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
+  /** Moves the pick by a number of slots, wrapping at the ends. */
+  move(steps: number): void {
+    const count = this.select.options.length;
+    this.select.selectedIndex = (this.select.selectedIndex + steps + count) % count;
+    // settings save from a listener further up the page
+    this.select.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
   /** Lists the order's seats by name, keeping the picked slot. */
   show(order: ScrollOrder): void {
     const picked = this.select.value;
@@ -52,9 +60,6 @@ export class SeatSelect {
     }
     event.preventDefault();
     event.stopPropagation();
-    const count = this.select.options.length;
-    this.select.selectedIndex = (this.select.selectedIndex + step + count) % count;
-    // settings save from a listener further up the page
-    this.select.dispatchEvent(new Event("change", { bubbles: true }));
+    this.move(step);
   }
 }

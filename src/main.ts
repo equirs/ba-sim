@@ -240,7 +240,7 @@ bindCrosshairCursor(side, view);
 bindOverlayHotkey(clientGui);
 bindPinPadKeys(timeline, clientGui);
 bindSideViews(side);
-bindSideCollapse(side, storage);
+bindSideCollapse(side, storage, { restart: () => void restartWave(), movePov: (steps) => seats.move(steps) });
 bindMarkersPanel(required(document, "#markers"), markers);
 
 // shows the recorded clicks due by the progress. Menus open ahead of their clicks only while playing, so a scrub or a

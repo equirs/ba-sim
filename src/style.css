@@ -433,7 +433,7 @@ body {
   background: var(--panel);
 }
 
-/* only the button that expands it stays */
+/* a strip of icon buttons */
 .side--collapsed {
   width: auto;
 }
@@ -446,7 +446,8 @@ body {
 }
 
 .side--collapsed .side__content > :not(.side__menu),
-.side--collapsed [data-open] {
+.side--collapsed [data-open],
+.side:not(.side--collapsed) [data-strip] {
   display: none;
 }
 
@@ -810,6 +811,11 @@ summary {
     max-height: 45vh;
   }
 
+  .side--collapsed .side__menu {
+    grid-auto-columns: 28px;
+    grid-auto-flow: column;
+  }
+
   /* the panel is below the view here, so it collapses downward */
   [data-side="toggle"] .icon {
     rotate: 90deg;
@@ -901,7 +907,8 @@ summary {
 }
 
 /* a restart playing the wave out in the worker */
-.button--busy {
+.button--busy,
+.side:has([data-setting="restart"].button--busy) [data-strip="restart"] {
   color: var(--muted);
   cursor: progress;
 }
