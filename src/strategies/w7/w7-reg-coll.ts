@@ -23,7 +23,8 @@ const WEST_OF_WEST_CANNON = tile(17, 36);
 const WEST_SIDE_NORTH = tile(18, 28);
 // the collector shoots reds at the healers from then
 const SHOOT_FROM = 59.4;
-const GOAL_END = waveTick(75.0);
+const GOAL_END_TIME = 75.0;
+const GOAL_END = waveTick(GOAL_END_TIME);
 
 /**
  * Wave 7 reg. Runs up the west side with the attackers and takes the first call's eggs by the rangers, out of the
@@ -41,8 +42,8 @@ export default collectorScript({
     c.keepCalling();
     // an rp healer that follows the collector comes along to the cannon, where penance can't reach the hopper's tile
     yield* dodgeRpHealers(c, GOAL_END, toTheHopper(c));
-    // reds on the rps, ideally the 48s, before the main's cape, which keeps the hopper's last egg from running out
-    yield* shootRpsEarly(c, EAST_LAUNCHER, GOAL_END, { until: SHOOT_FROM });
+    // spare reds only on the rps, ideally the 48s, until the main's cape keeps the hopper's last egg from running out
+    yield* shootRpsEarly(c, EAST_LAUNCHER, GOAL_END, { until: GOAL_END_TIME });
     yield* c.waitUntilTime(SHOOT_FROM);
     // a red left over goes in once the hopper runs empty, e.g. for the main's second cape in a narnia wave
     yield* shootAndReload(c, EAST_LAUNCHER, EAST_HOPPER);

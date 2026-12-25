@@ -2,12 +2,10 @@ import type { EggAim, EggColor, HealerView, PlayerApi, Role, ScriptSteps, Tile }
 import { chebyshev, sameTile } from "../../core/tile";
 import { outlivesPoison } from "../penance/poison";
 import { EAST_LAUNCHER, WEST_CANNON, WEST_LAUNCHER } from "../../tiles";
+import { leftoversOutlive, LONGEST_FLIGHT_TICKS, WORTH_EGGS_TICKS } from "./leftover-penance";
 import { launcherDistance } from "./launcher-distance";
 import { runnerShotsEach, runnerShotTime, runnerTarget, strayId } from "./runner-shot";
 import { TICK } from "../../core/time";
-
-// an egg's longest flight, at 10 tiles or more
-const LONGEST_FLIGHT_TICKS = 6;
 
 /**
  * Returns the color of egg to fire: red if any are loaded, else green, else none.
@@ -300,8 +298,8 @@ function stallSeen(p: PlayerApi): () => boolean {
 
 /**
  * Fires reds like {@link shootHealers}, and loads the reds still carried once the hopper runs empty, e.g. a 6th red that
- * didn't fit. The scroller's stall keeps the hopper's reds from running out, so a reload comes after their stall. Ends
- * once those run out too.
+ * didn't fit, unless the penance die soon anyway. The scroller's stall keeps the hopper's reds from running out, so a
+ * reload comes after their stall. Ends once those run out too.
  *
  * @category Shooting
  */
@@ -309,7 +307,8 @@ export function* shootAndReload(c: PlayerApi, launcher: Tile, hopper: Tile): Scr
   const sawStall = stallSeen(c);
   while (c.game.healersKilled < c.game.healersTotal && !redsSpent(c, sawStall())) {
     const free = sawStall() || !keepsLastEgg(c, "red");
-    if (c.game.eggsLoaded("red") === 0 && c.me.count("red-egg") > 0) {
+    const reloads = c.game.eggsLoaded("red") === 0 && c.me.count("red-egg") > 0;
+    if (reloads && leftoversOutlive(c, WORTH_EGGS_TICKS)) {
       const reds = c.me.count("red-egg");
       yield* c.send(c.clicks.loadHopper(hopper));
       yield* c.waitUntil(() => c.me.count("red-egg") < reds || c.game.healersKilled >= c.game.healersTotal);
@@ -321,9 +320,10 @@ export function* shootAndReload(c: PlayerApi, launcher: Tile, hopper: Tile): Scr
 }
 
 /**
- * Fires reds until the scroller's next stall while the nearest healer is one poison won't kill by the tick, e.g. the
- * 48s, until the time comes. It leaves one egg in the hopper, which the stall keeps from running out. Only one player
- * should fire these, since each counts the spare reds when it starts. Shots wait while `hold` is true.
+ * Opens the launcher, then fires reds until the scroller's next stall while the nearest healer is one poison won't kill
+ * by the tick, e.g. the 48s, until the time comes. It leaves one egg in the hopper, which the stall keeps from running
+ * out. Only one player should fire these, since each counts the spare reds when it starts. Shots wait while `hold` is
+ * true.
  *
  * @category Shooting
  */
@@ -335,15 +335,13 @@ export function* shootRpsEarly(
 ): ScriptSteps {
   let spare = p.game.eggsLoaded("red") - 1;
   const stallBefore = p.game.stallEndsOn;
-  const nearest = () =>
-    p.game.healers
-      .filter(({ dying }) => !dying)
-      .sort((a, b) => chebyshev(a.position, launcher) - chebyshev(b.position, launcher))[0];
   while (spare > 0 && p.game.stallEndsOn === stallBefore && p.time < until) {
-    const healer = nearest();
+    const healer = healerInLine(p, launcher);
     if (healer !== undefined && outlivesPoison(healer, p.game.tick, byTick) && !hold() && !keepsLastEgg(p, "red")) {
       yield* p.shoot(launcher, "red", "healer");
       spare--;
+    } else if (!p.me.launcherOpen && p.me.idle) {
+      yield* p.send(p.clicks.openLauncher(launcher));
     } else {
       yield* p.wait();
     }

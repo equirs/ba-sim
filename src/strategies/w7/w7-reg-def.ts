@@ -38,6 +38,9 @@ const FORTY_EIGHT = 6;
 // bad spread. The 60s mustn't see the defender.
 const RELURE: Omit<EastRelure, "important"> = { pullFrom: 55.2, lastHealer: 7, healersAtOnce: 4 };
 const EARLIEST_PULL = 54.0;
+// Penance following the defender west step diagonally, so one at least this many tiles further east than north (e.g. on
+// (46,39)) rounds the cannon's east side. It takes one more step south before it turns.
+const EAST_SIDE_OFFSET = 7;
 // how many ticks before a 48s's search for a player the defender starts moving out
 const RELURE_SOON = 1;
 // where the defender stands for the reds, which penance can't reach, so the 48s sticks on (43,33)
@@ -135,7 +138,12 @@ function* relure(d: DefenderApi): ScriptSteps {
   const early = () => d.time >= EARLIEST_PULL - TICK / 2 && fortyEightComing(d);
   yield* releaseFortyTwo(d, () => d.time >= RELURE.pullFrom - TICK / 2 || early());
   const leads = leadsOf(d).map(({ id }) => id);
-  yield* relureEastOfCannon(d, { ...RELURE, pullFrom: d.time, important: () => leads });
+  yield* relureEastOfCannon(d, {
+    ...RELURE,
+    pullFrom: d.time,
+    important: () => leads,
+    holdWhile: () => fortyEightNorth(d),
+  });
   yield* d.startWalking(RED_SPOT);
 }
 
@@ -154,6 +162,17 @@ function fortyEightComing(d: DefenderApi): boolean {
     return false;
   }
   return leadsOf(d).every(({ position }) => position.y < fortyEight.position.y);
+}
+
+// whether the 48s would follow the defender to the launcher around the cannon's north side
+function fortyEightNorth(d: DefenderApi): boolean {
+  const fortyEight = livingHealer(d, FORTY_EIGHT);
+  if (fortyEight === undefined || !follows(d, fortyEight)) {
+    return false;
+  }
+  const { x, y } = fortyEight.position;
+  // from the pen it steps west before south
+  return sameTile(fortyEight.position, PEN) || x - y < EAST_SIDE_OFFSET;
 }
 
 // whether the healer follows the defender, or searches for a player to follow within a tick

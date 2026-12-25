@@ -1,7 +1,7 @@
 import type { CombatNpcView, Command, HealerView, PlayerApi, Role, RunnerView, ScriptSteps } from "../../core/api";
 import { deathTick, poisonEstimate, regenOn } from "../penance/poison";
 import { lastChat } from "../calls/chat-calls";
-import { lateRunnerLeft } from "../calls/late-runner";
+import { escapeCalledSince, lateRunnerLeft, RESPAWNED_TICKS } from "../calls/late-runner";
 import { mainsLeftoverStall } from "./leftover-stall";
 import { lobbyWalk } from "./lobby-walk";
 import { noteWalk } from "./note-walk";
@@ -18,9 +18,6 @@ const PRAYERS_PER_TICK = 2;
 // A dying fighter or ranger counts dead within this: its death animation starts once it has stood still 3 ticks, and it
 // counts 2 ticks in
 const DYING_TICKS = 5;
-const ESCAPE_CALL = "raa";
-// a runner called this long before the hold has spawned again by then
-const RESPAWNED_TICKS = 67;
 
 /**
  * Returns the last time in seconds the role typed in friends chat as `typedTime` writes it, e.g. "78", or null.
@@ -244,11 +241,6 @@ interface HoldState {
    * view.
    */
   readonly blind: boolean;
-}
-
-function escapeCalledSince(m: PlayerApi, tick: number): boolean {
-  const called = lastChat(m, ESCAPE_CALL, { role: "defender" });
-  return called !== undefined && called.tick >= tick;
 }
 
 // One tick of the hold. A main can't time a blind force, which risks as much anti as it saves.

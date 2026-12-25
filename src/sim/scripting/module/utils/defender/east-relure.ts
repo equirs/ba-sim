@@ -20,6 +20,8 @@ export interface EastRelure {
   readonly healersAtOnce: number;
   /** The tile the pull south walks to, (46,30) by default. */
   readonly pullTo?: Tile;
+  /** Whether the pull must go on, e.g. while a healer would still round the cannon's north side. Never by default. */
+  readonly holdWhile?: () => boolean;
   /** The latest time the pull ends, 57.6 by default (on the launcher by a last healer's spawn on 60.0). */
   readonly leaveBy?: number;
 }
@@ -59,7 +61,7 @@ export function* relureEastOfCannon(d: DefenderApi, plan: EastRelure): ScriptSte
     return;
   }
   const important = plan.important();
-  const { pullTo = PULL_SOUTH, leaveBy = LEAVE_BY } = plan;
+  const { pullTo = PULL_SOUTH, leaveBy = LEAVE_BY, holdWhile = () => false } = plan;
   yield* d.send(d.clicks.walk(pullTo));
   yield* d.waitUntil(() => {
     const following = d.game.healers.filter(
@@ -69,7 +71,7 @@ export function* relureEastOfCannon(d: DefenderApi, plan: EastRelure): ScriptSte
     const close = following.some(({ position }) => chebyshev(position, d.me.position) <= SPRAY_REACH);
     // the launcher's path from further north goes around the north of the cannon
     const south = d.me.position.y <= pullTo.y + 1;
-    return (south && (ready || close)) || lastOut() || d.time >= leaveBy - TICK / 2;
+    return (south && (ready || close) && !holdWhile()) || lastOut() || d.time >= leaveBy - TICK / 2;
   }, Infinity);
 }
 

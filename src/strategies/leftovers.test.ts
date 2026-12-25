@@ -39,4 +39,26 @@ describe("leftover penance after the main's cape", () => {
     expect(waveSeconds(spawnTicks.at(-1)!)).toBeLessThan(69);
     expect(waveSeconds(waveEndTick!)).toBeLessThan(90);
   });
+
+  it("doesn't make the collector reload for penance that die soon", () => {
+    const seeds = [5, 6, 29];
+    seeds.forEach((seed) => {
+      const { redsHeld, waveEndTick } = redsAfterTheCape(seed);
+      expect(waveEndTick).not.toBeNull();
+      expect(new Set(redsHeld)).toEqual(new Set([1]));
+    });
+  });
 });
+
+// the reds the W7 Reg collector still carries on each tick from the cape's last ticks to the wave's end
+function redsAfterTheCape(seed: number) {
+  const redsHeld: number[] = [];
+  const options = { ...presetWave(preset("Reg", 7)), depth: 1, attackersPotted: true, maxTicks: 280, seed };
+  const { waveEndTick } = play(options, [], (game) => {
+    if (waveSeconds(game.ticks) > 74 && game.healers.list.length > 0) {
+      const { player } = game.participants.find(({ role }) => role === "collector")!;
+      redsHeld.push(player.inventory.slots.filter((item) => item === "red-egg").length);
+    }
+  });
+  return { redsHeld, waveEndTick };
+}
