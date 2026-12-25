@@ -538,10 +538,20 @@
               role</label>
             <label class="panel__check"><input type="checkbox" data-markers="per-wave" /> Mark new tiles per
               wave</label>
+            <label class="panel__check"><input type="checkbox" data-markers="per-preset" /> Mark new tiles per
+              preset</label>
             <div class="panel__buttons panel__buttons--three">
               <button type="button" class="button" data-markers="export">Copy</button>
               <button type="button" class="button" data-markers="import">Paste</button>
               <button type="button" class="button" data-markers="clear">Clear</button>
+            </div>
+            <div class="panel__buttons panel__buttons--three">
+              <a class="panel__link" href="https://runelite.net/plugin-hub/show/ba-tiles" target="_blank"
+                rel="noopener noreferrer">BA Tiles</a>
+              <button type="button" class="button" data-markers="ba-tiles-export"
+                title="Copy all markers for BA Tiles to import">Export</button>
+              <button type="button" class="button" data-markers="ba-tiles-import"
+                title="Add the tiles BA Tiles copied with Export or Export all">Import</button>
             </div>
             <span class="panel__note" data-markers="status" aria-live="polite"></span>
           </fieldset>

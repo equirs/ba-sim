@@ -1,6 +1,6 @@
-import { ROLES, type Role } from "../sim/game";
+import type { Role } from "../sim/game";
 import type { Tile } from "../sim/tile";
-import { isArgb } from "./marker-color";
+import { parseDefaults, parseMarkers } from "./marker-json";
 
 /** A marked tile, in RuneLite ground marker form so markers move between the two. */
 export interface TileMarker {
@@ -15,15 +15,19 @@ export interface TileMarker {
   readonly waves?: readonly number[];
   /** The roles that see the marker, or all of them when absent. */
   readonly roles?: readonly Role[];
+  /** The key of the preset that shows the marker, or any preset and none when absent. */
+  readonly preset?: string;
 }
 
-/** The role and wave in play, which decide the markers shown. */
+/** The role, wave and preset in play, which decide the markers shown. */
 export interface MarkerScope {
   readonly role: Role;
   readonly wave: number;
+  /** The picked preset's key, or null without one. */
+  readonly preset: string | null;
 }
 
-/** A tile as seen from a role and wave. */
+/** A tile as seen from a role, wave and preset. */
 export interface MarkerPlace extends MarkerScope {
   readonly region: number;
   readonly tile: Tile;
@@ -35,20 +39,19 @@ export interface MarkerDefaults {
   readonly color: string;
   readonly perRole: boolean;
   readonly perWave: boolean;
+  /** Applies only while a preset is picked. */
+  readonly perPreset: boolean;
 }
 
 // a change's undefined fields are removed from the marker
-type MarkerChanges = { [K in "color" | "label" | "waves" | "roles"]?: TileMarker[K] | undefined };
-
-/** RuneLite's default ground marker color, opaque yellow. */
-export const DEFAULT_MARKER_COLOR = "#FFFFFF00";
+type MarkerChanges = { [K in "color" | "label" | "waves" | "roles" | "preset"]?: TileMarker[K] | undefined };
 
 const STORAGE_KEY = "ba-sim.tile-markers";
 const DEFAULTS_KEY = "ba-sim.tile-marker-defaults";
 
 /**
- * Tile markers kept in local storage, independent of any renderer. A tile can hold markers for different roles and
- * waves. Where more than one applies, the newest shows and takes edits.
+ * Tile markers kept in local storage, independent of any renderer. A tile can hold markers for different roles,
+ * waves and presets. Where more than one applies, the newest shows and takes edits.
  */
 export class TileMarkers {
   private markers: TileMarker[];
@@ -62,6 +65,11 @@ export class TileMarkers {
 
   get defaults(): MarkerDefaults {
     return this.newMarkers;
+  }
+
+  /** Returns every marker, for all regions, roles, waves and presets. */
+  get all(): readonly TileMarker[] {
+    return this.markers;
   }
 
   setDefaults(changes: Partial<MarkerDefaults>): void {
@@ -86,8 +94,8 @@ export class TileMarkers {
   }
 
   /** Returns the marker shown on the place's tile, if any. */
-  markerAt({ region, tile, role, wave }: MarkerPlace): TileMarker | undefined {
-    const shown = this.shownIn(region, { role, wave });
+  markerAt({ region, tile, ...scope }: MarkerPlace): TileMarker | undefined {
+    const shown = this.shownIn(region, scope);
     return shown.find((marker) => marker.regionX === tile.x && marker.regionY === tile.y);
   }
 
@@ -102,14 +110,17 @@ export class TileMarkers {
     this.setDefaults({ color });
   }
 
-  /** Limits the marker to the place's role, or lifts its role limit. */
-  togglePerRole(place: MarkerPlace): void {
-    this.update(place, (marker) => ({ roles: marker.roles === undefined ? [place.role] : undefined }));
+  /** Changes the waves or roles that show the marker, where undefined is all of them. Returns the changed marker. */
+  setLimits(marker: TileMarker, limits: Pick<MarkerChanges, "waves" | "roles">): TileMarker {
+    const limited = revised(marker, limits);
+    this.markers = this.markers.map((each) => (each === marker ? limited : each));
+    this.save();
+    return limited;
   }
 
-  /** Limits the marker to the place's wave, or lifts its wave limit. */
-  togglePerWave(place: MarkerPlace): void {
-    this.update(place, (marker) => ({ waves: marker.waves === undefined ? [place.wave] : undefined }));
+  /** Limits the marker to the place's preset, or lifts its preset limit. */
+  togglePerPreset(place: MarkerPlace): void {
+    this.update(place, (marker) => ({ preset: marker.preset === undefined ? (place.preset ?? undefined) : undefined }));
   }
 
   toggle(place: MarkerPlace): void {
@@ -138,14 +149,19 @@ export class TileMarkers {
     if (incoming === null) {
       throw new Error("not a list of RuneLite ground markers");
     }
+    return this.add(incoming);
+  }
+
+  /** Adds the markers, skipping any the list already holds. Returns how many were added. */
+  add(incoming: readonly TileMarker[]): number {
     const added = incoming.filter((marker) => !this.markers.some((held) => isSameMark(held, marker)));
     this.markers.push(...added);
     this.save();
     return added.length;
   }
 
-  private newMarker({ region, tile, role, wave }: MarkerPlace): TileMarker {
-    const { color, perRole, perWave } = this.newMarkers;
+  private newMarker({ region, tile, role, wave, preset }: MarkerPlace): TileMarker {
+    const { color, perRole, perWave, perPreset } = this.newMarkers;
     return {
       regionId: region,
       regionX: tile.x,
@@ -154,6 +170,7 @@ export class TileMarkers {
       color,
       ...(perWave ? { waves: [wave] } : {}),
       ...(perRole ? { roles: [role] } : {}),
+      ...(perPreset && preset !== null ? { preset } : {}),
     };
   }
 
@@ -168,8 +185,9 @@ export class TileMarkers {
   }
 }
 
-function appliesIn(marker: TileMarker, { role, wave }: MarkerScope): boolean {
-  return (marker.roles?.includes(role) ?? true) && (marker.waves?.includes(wave) ?? true);
+function appliesIn(marker: TileMarker, { role, wave, preset }: MarkerScope): boolean {
+  const inPreset = marker.preset === undefined || marker.preset === preset;
+  return inPreset && (marker.roles?.includes(role) ?? true) && (marker.waves?.includes(wave) ?? true);
 }
 
 function isSameMark(a: TileMarker, b: TileMarker): boolean {
@@ -178,7 +196,9 @@ function isSameMark(a: TileMarker, b: TileMarker): boolean {
     a.regionX === b.regionX &&
     a.regionY === b.regionY &&
     a.z === b.z &&
-    JSON.stringify(a.waves) === JSON.stringify(b.waves) &&
+    a.preset === b.preset &&
+    // a preset is for one wave, so it limits the wave too
+    (a.preset !== undefined || JSON.stringify(a.waves) === JSON.stringify(b.waves)) &&
     JSON.stringify(a.roles) === JSON.stringify(b.roles)
   );
 }
@@ -202,48 +222,6 @@ function write(storage: Storage | null, key: string, value: string): void {
   } catch {
     // storage can be full or blocked; markers still work for this visit
   }
-}
-
-function parseJson(json: string | null): unknown {
-  try {
-    return json === null ? null : JSON.parse(json);
-  } catch {
-    return null;
-  }
-}
-
-function parseMarkers(json: string | null): TileMarker[] | null {
-  const value = parseJson(json);
-  return Array.isArray(value) && value.every(isMarker) ? value : null;
-}
-
-function parseDefaults(json: string | null): MarkerDefaults {
-  const saved = (parseJson(json) ?? {}) as Partial<Record<keyof MarkerDefaults, unknown>>;
-  const { color, perRole, perWave } = saved;
-  return {
-    color: typeof color === "string" && isArgb(color) ? color : DEFAULT_MARKER_COLOR,
-    perRole: perRole === true,
-    perWave: perWave === true,
-  };
-}
-
-function isMarker(value: unknown): value is TileMarker {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  const marker = value as Record<string, unknown>;
-  const numbers = ["regionId", "regionX", "regionY", "z"].every((key) => Number.isInteger(marker[key]));
-  return (
-    numbers &&
-    typeof marker.color === "string" &&
-    (marker.label === undefined || typeof marker.label === "string") &&
-    isListOf(marker.waves, Number.isInteger) &&
-    isListOf(marker.roles, (role) => ROLES.includes(role as Role))
-  );
-}
-
-function isListOf(value: unknown, isItem: (item: unknown) => boolean): boolean {
-  return value === undefined || (Array.isArray(value) && value.every(isItem));
 }
 
 /** Returns the markers to draw: yours, with scripts' marks in place of yours on the same tiles while they last. */

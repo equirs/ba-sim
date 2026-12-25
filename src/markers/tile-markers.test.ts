@@ -4,7 +4,7 @@ import { alphaOf, argbOf, cssColor, opaqueColor } from "./marker-color";
 import { MemoryStorage } from "./memory-storage";
 import { scriptMarker, shownMarkers, TileMarkers, type MarkerPlace } from "./tile-markers";
 
-const scope = { role: "defender", wave: 3 } as const;
+const scope = { role: "defender", wave: 3, preset: null } as const;
 const place = (x = 45, y = 35, region = 7509): MarkerPlace => ({ region, tile: tile(x, y), ...scope });
 
 describe("TileMarkers", () => {
@@ -36,7 +36,7 @@ describe("TileMarkers", () => {
       '[{"regionId":7509,"regionX":45,"regionY":35,"z":0,"color":"#FFFF0000","roles":["healer"],"waves":[2]}]';
     expect(markers.import(healer)).toBe(1);
     expect(markers.import(healer)).toBe(0);
-    expect(markers.shownIn(7509, { role: "healer", wave: 2 })[0]?.color).toBe("#FFFF0000");
+    expect(markers.shownIn(7509, { ...scope, role: "healer", wave: 2 })[0]?.color).toBe("#FFFF0000");
     expect(markers.shownIn(7509, scope)[0]?.color).toBe("#FFFFFF00");
   });
 
@@ -83,18 +83,40 @@ describe("TileMarkers", () => {
     expect(reports).toBe(1);
   });
 
-  it("limits a toggled tile to the role and wave in play, and lifts each limit", () => {
+  it("limits a marker to roles and waves, even ones out of play, and lifts each limit", () => {
     const markers = new TileMarkers(new MemoryStorage());
     markers.toggle(place());
-    markers.togglePerRole(place());
-    markers.togglePerWave(place());
-    expect(markers.markerAt(place())).toMatchObject({ roles: ["defender"], waves: [3] });
-    expect(markers.shownIn(7509, { role: "healer", wave: 3 })).toEqual([]);
-    expect(markers.shownIn(7509, { role: "defender", wave: 4 })).toEqual([]);
-    markers.togglePerRole(place());
-    markers.togglePerWave(place());
+    let marker = markers.setLimits(markers.markerAt(place())!, { waves: [4, 5] });
+    expect(markers.markerAt(place())).toBeUndefined();
+    marker = markers.setLimits(marker, { roles: ["healer", "defender"] });
+    expect(markers.all).toEqual([marker]);
+    expect(markers.shownIn(7509, { ...scope, role: "healer", wave: 5 })).toEqual([marker]);
+    expect(markers.shownIn(7509, { ...scope, role: "attacker", wave: 5 })).toEqual([]);
+    markers.setLimits(markers.setLimits(marker, { waves: undefined }), { roles: undefined });
     expect(markers.markerAt(place())).not.toHaveProperty("roles");
     expect(markers.markerAt(place())).not.toHaveProperty("waves");
+  });
+
+  it("shows a preset's markers only with it, and lifts the limit", () => {
+    const markers = new TileMarkers(new MemoryStorage());
+    const eggless = { ...place(), preset: "3:Eggless" };
+    const earlies = { ...place(), preset: "3:Earlies" };
+    markers.toggle(eggless);
+    expect(markers.markerAt(earlies)).toBeDefined();
+    markers.togglePerPreset(eggless);
+    expect(markers.markerAt(eggless)).toMatchObject({ preset: "3:Eggless" });
+    expect(markers.markerAt(earlies)).toBeUndefined();
+    expect(markers.markerAt(place())).toBeUndefined();
+    markers.togglePerPreset(eggless);
+    expect(markers.markerAt(place())).not.toHaveProperty("preset");
+  });
+
+  it("limits new markers to the preset only while one is picked", () => {
+    const markers = new TileMarkers(new MemoryStorage());
+    markers.setDefaults({ perPreset: true });
+    markers.toggle({ ...place(), preset: "3:Eggless" });
+    markers.toggle(place(1, 1));
+    expect(markers.all.map((marker) => marker.preset)).toEqual(["3:Eggless", undefined]);
   });
 
   it("limits new markers per the defaults", () => {

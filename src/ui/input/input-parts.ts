@@ -2,7 +2,7 @@ import type { ClientGui } from "../../gui/client-gui";
 import type { LosMarker } from "../../markers/los-marker";
 import type { InventoryTagsPlugin } from "../plugins/inventory-tags-plugin";
 import type { ObjectMarkersPlugin } from "../plugins/object-markers-plugin";
-import type { TileMarkers } from "../../markers/tile-markers";
+import type { MarkerScope, TileMarkers } from "../../markers/tile-markers";
 import type { HealerInfoOptions } from "../../render/healer-info";
 import type { DisplayOptions } from "../../render/view";
 import type { ViewSwitch } from "../../render/view-switch";
@@ -14,6 +14,7 @@ export interface ViewInputParts {
   readonly views: ViewSwitch;
   readonly timeline: Timeline;
   readonly markers: TileMarkers;
+  readonly markerScope: () => MarkerScope;
   readonly los: LosMarker;
   readonly display: HealerInfoOptions &
     Pick<

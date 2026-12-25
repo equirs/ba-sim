@@ -764,6 +764,11 @@ summary {
   grid-template-columns: 1fr 1fr 1fr;
 }
 
+.panel__link {
+  align-self: center;
+  color: var(--text);
+}
+
 .panel__note {
   min-height: 1.2em;
   font-size: 12px;
@@ -836,7 +841,7 @@ summary {
   outline: 1px solid #d9534f;
 }
 
-.color-popover {
+.popover {
   position: fixed;
   z-index: 2;
   display: flex;
@@ -846,6 +851,53 @@ summary {
   color: var(--text);
   background: var(--panel);
   border: 1px solid #000;
+}
+
+.limit-editor {
+  display: grid;
+  gap: 6px 12px;
+}
+
+/* asks which presets imported BA Tiles belong to */
+.preset-matches {
+  width: min(480px, 90vw);
+  padding: 12px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid #000;
+}
+
+.preset-matches::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.preset-matches form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preset-matches p {
+  margin: 0;
+}
+
+.preset-matches__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  /* room for the pickers' focus outlines, which scrolling would cut off */
+  padding: 2px;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.preset-matches .panel__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.preset-matches select {
+  flex: none;
 }
 
 /* a restart playing the wave out in the worker */

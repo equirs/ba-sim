@@ -117,6 +117,7 @@ const syncSeats = () => {
 };
 seats.onChange(() => timeline.play(seats.seatIn(timeline.order)));
 const markers = new TileMarkers(storage);
+const scopeOfMarkers = () => markerScope(timeline, presets.preset());
 const los = new LosMarker(storage);
 const display: DisplayOptions = { ...DEFAULT_DISPLAY };
 
@@ -169,6 +170,7 @@ const hover = new ViewInput(view, {
   views,
   timeline,
   markers,
+  markerScope: scopeOfMarkers,
   los,
   display,
   selection,
@@ -263,7 +265,7 @@ function groundMarkers(region: number): TileMarker[] {
     return [];
   }
   const scriptMarks = timeline.scriptMarks.map((mark) => scriptMarker(region, mark));
-  return shownMarkers(markers.shownIn(region, markerScope(timeline)), scriptMarks);
+  return shownMarkers(markers.shownIn(region, scopeOfMarkers()), scriptMarks);
 }
 
 function frame(now: number): void {

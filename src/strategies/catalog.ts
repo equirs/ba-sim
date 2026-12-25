@@ -20,6 +20,11 @@ export function preset(name: string, wave?: number): Preset {
   return found;
 }
 
+/** Returns the preset with the key, if there still is one. */
+export function presetOfKey(key: string): Preset | undefined {
+  return PRESETS.find((p) => presetKey(p) === key);
+}
+
 /** Returns a key that names the preset among all waves, since names repeat across waves (e.g. Earlies). */
 export function presetKey({ name, wave }: Preset): string {
   return `${wave}:${name}`;
