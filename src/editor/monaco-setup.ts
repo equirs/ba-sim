@@ -8,11 +8,15 @@ export type Monaco = typeof monaco;
 const THEME = "ba-sim";
 const MODULE_DIRECTORY = "/node_modules/ba-sim/";
 
+const MONO_FONT = getComputedStyle(document.documentElement).getPropertyValue("--mono");
+const FONT_SIZE = 13;
+
 // shared by the script editor and the helper peeks
 const EDITOR_OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions = {
   theme: THEME,
   automaticLayout: true,
-  fontSize: 13,
+  fontFamily: MONO_FONT,
+  fontSize: FONT_SIZE,
   minimap: { enabled: false },
   // room for line progress, e.g. "✓ 24.0"
   lineDecorationsWidth: 52,
@@ -51,6 +55,8 @@ export function setUpMonaco(): Monaco {
       "editorLineNumber.activeForeground": "#c9b48a",
     },
   });
+  // Monaco measures its characters once, maybe before the font loads
+  void document.fonts.load(`${FONT_SIZE}px ${MONO_FONT}`).then(() => monaco.editor.remeasureFonts());
   return monaco;
 }
 

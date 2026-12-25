@@ -58,13 +58,13 @@ describe("side panel info", () => {
     const { fighter, ranger } = game.combat;
     [fighter, ranger, runners, healers].forEach((group) => (group.allDeadTick = null));
     [fighter, ranger, runners, healers].forEach((group) => Object.assign(group, { counts: { total: 7, cap: 5 } }));
-    expect(westSideCounts(game)).toEqual(["0 / 7 F", "0 / 7 R"]);
-    expect(eastSideCounts(game)).toEqual(["0 / 7 R", "0 / 7 H"]);
+    expect(westSideCounts(game)).toEqual(["0/7 F", "0/7 R"]);
+    expect(eastSideCounts(game)).toEqual(["0/7 R", "0/7 H"]);
     ranger.killed = 2;
     fighter.allDeadTick = 90;
     healers.allDeadTick = 95;
-    expect(westSideCounts(game)).toEqual(["54.0 F", "2 / 7 R"]);
-    expect(eastSideCounts(game)).toEqual(["0 / 7 R", "57.0 H"]);
+    expect(westSideCounts(game)).toEqual(["54.0 F", "2/7 R"]);
+    expect(eastSideCounts(game)).toEqual(["0/7 R", "57.0 H"]);
   });
 
   it("shows healers as off when they don't spawn", () => {

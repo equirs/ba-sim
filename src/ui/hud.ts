@@ -47,7 +47,7 @@ export class Hud {
     this.drawInterfaces(interfaceDots(game.schedule.interfaces));
     this.nextCheck.textContent = nextCheckText(game);
     const repairing = player.activity?.kind === "repair";
-    this.trap.textContent = repairing ? "repairing" : `${game.traps.east.charges} / 2`;
+    this.trap.textContent = repairing ? "repairing" : `${game.traps.east.charges}/2`;
     drawCounts(this.westSide, westSideCounts(game));
     drawCounts(this.eastSide, eastSideCounts(game));
     const { seat } = this.timeline;
@@ -115,7 +115,7 @@ export function nextCheckText(game: Game): string {
   return game.waveEndTick === null ? `${waveSeconds(game.schedule.nextSpawnCheck).toFixed(1)}s` : NONE;
 }
 
-/** Returns the fighter and ranger kills, or when the last of each died (e.g. "54.0 F" and "3 / 7 R"). */
+/** Returns the fighter and ranger kills, or when the last of each died (e.g. "54.0 F" and "3/7 R"). */
 export function westSideCounts({ combat }: Game): string[] {
   return [`${killText(combat.fighter)} F`, `${killText(combat.ranger)} R`];
 }
@@ -139,5 +139,5 @@ function killText({ killed, allDeadTick, counts }: PenanceGroup<unknown, Penance
   if (counts.total === 0) {
     return NOT_SPAWNING;
   }
-  return allDeadTick === null ? `${killed} / ${counts.total}` : waveSeconds(allDeadTick).toFixed(1);
+  return allDeadTick === null ? `${killed}/${counts.total}` : waveSeconds(allDeadTick).toFixed(1);
 }

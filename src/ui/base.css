@@ -1,0 +1,198 @@
+/* The fonts, colors and form controls every page shares, drawn here so browsers don't use their own looks. */
+@import "@fontsource-variable/ubuntu-sans/wght.css";
+@import "@fontsource-variable/ubuntu-sans-mono/wght.css";
+
+:root {
+  --bg: #14110d;
+  --panel: #3e3529;
+  --panel-border: #1e1a14;
+  --slot: #2e2820;
+  --text: #ff981f;
+  --muted: #c9b48a;
+  --menu: #5d5447;
+  --good-food: #3fd46b;
+  --tutorial: #ffff00;
+  --sans: "Ubuntu Sans Variable", sans-serif;
+  /* for logs, codes and values that line up */
+  --mono: "Ubuntu Sans Mono Variable", monospace;
+  color-scheme: dark;
+  /* the same in every browser, unlike each one's default line height */
+  font: 14px/1.4 var(--sans);
+  scrollbar-width: thin;
+  scrollbar-color: var(--menu) transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button,
+input,
+select,
+textarea {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  border-radius: 0;
+}
+
+:focus-visible {
+  outline: 1px solid var(--text);
+  outline-offset: 1px;
+}
+
+select,
+textarea,
+input:not([type]),
+input:is([type="text"], [type="number"]) {
+  padding: 3px 6px;
+  color: var(--text);
+  background-color: var(--panel-border);
+  border: 1px solid #000;
+}
+
+textarea,
+input:not([type]),
+input:is([type="text"], [type="number"]) {
+  font-family: var(--mono);
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 0.55;
+}
+
+select {
+  padding-right: 18px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ff981f' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 5px center;
+  background-size: 9px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+option,
+optgroup {
+  color: var(--text);
+  background: var(--panel-border);
+}
+
+:is(select, textarea, input):disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* a typed number needs no arrows, which only some browsers show without hovering */
+input[type="number"] {
+  appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+input[type="checkbox"]:not([role="switch"]) {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  appearance: none;
+  background: var(--panel-border) center / 10px no-repeat;
+  border: 1px solid var(--menu);
+  cursor: pointer;
+}
+
+input[type="checkbox"]:not([role="switch"]):checked {
+  background-color: var(--text);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5l2.5 2.5L8.5 2.5' fill='none' stroke='%231e1a14' stroke-width='2'/%3E%3C/svg%3E");
+  border-color: var(--text);
+}
+
+input[type="color"] {
+  flex: none;
+  width: 44px;
+  height: 22px;
+  padding: 2px;
+  appearance: none;
+  background: var(--panel-border);
+  border: 1px solid #000;
+  cursor: pointer;
+}
+
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+
+input[type="color"]::-moz-color-swatch {
+  border: 0;
+  border-radius: 0;
+}
+
+/* the browsers' parts of a slider can't share a rule, since one unknown selector drops the whole rule */
+input[type="range"] {
+  height: 16px;
+  appearance: none;
+  background: var(--track, linear-gradient(var(--menu), var(--menu))) center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  appearance: none;
+  background: var(--text);
+  border: 1px solid #000;
+  border-radius: 50%;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: var(--text);
+  border: 1px solid #000;
+  border-radius: 50%;
+}
+
+summary {
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 9px;
+  margin-right: 7px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+details[open] > summary::before {
+  rotate: 90deg;
+}
+
+/* a line icon the height of the text beside it */
+.icon {
+  display: block;
+  width: 1em;
+  height: 1lh;
+  margin: 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.icon--solid {
+  fill: currentColor;
+  stroke: none;
+}

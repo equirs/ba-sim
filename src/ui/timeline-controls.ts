@@ -70,8 +70,10 @@ export class TimelineControls {
     this.play.textContent = this.clock.isPaused ? "Play" : "Pause";
     this.back.disabled = ticks === 0;
     this.forward.disabled = this.endStopsSteps();
-    this.scrubber.max = String(Math.max(latest, ticks));
+    const last = Math.max(latest, ticks);
+    this.scrubber.max = String(last);
     this.scrubber.value = String(ticks);
+    this.scrubber.style.setProperty("--played", String(last === 0 ? 0 : ticks / last));
     this.showTutorials();
     const display = this.tickDisplay.value as TickDisplay;
     this.position.textContent = tickLabel(ticks, display);

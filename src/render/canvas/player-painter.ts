@@ -3,6 +3,7 @@ import type { Player } from "../../sim/player/player";
 import type { Seat } from "../../sim/player/scroll-order";
 import type { StackedActor } from "../actor-stacks";
 import type { Camera, Point } from "../camera";
+import { SANS_FONT } from "../fonts";
 import { positionAlong } from "../motion/interpolate";
 import { PALETTE } from "../palette";
 import { ROLE_COLORS } from "../tile-indicators";
@@ -63,7 +64,7 @@ function paintPlayer(ctx: CanvasRenderingContext2D, camera: Camera, at: Point, c
 function paintLabel(ctx: CanvasRenderingContext2D, camera: Camera, at: Point, text: string): void {
   const center = camera.toScreen(at);
   ctx.fillStyle = PALETTE.label;
-  ctx.font = `bold ${Math.round(camera.tileSize * LABEL_SIZE)}px system-ui, sans-serif`;
+  ctx.font = `bold ${Math.round(camera.tileSize * LABEL_SIZE)}px ${SANS_FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(text, center.x, center.y + 1);

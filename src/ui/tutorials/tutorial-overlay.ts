@@ -1,11 +1,12 @@
 import type { Point } from "../../render/camera";
+import { SANS_FONT } from "../../render/fonts";
 import type { ShownTutorial } from "../../sim/scripting/tutorial-log";
 import { inView, labelPlaces, type LabelPlace, type OutlinedPoint } from "./label-places";
 import { minimapMarks, outlinedPoints, type MinimapMark, type OutlineSources } from "./outlined-points";
 import { slideElements } from "./slide-text";
 
 const SVG = "http://www.w3.org/2000/svg";
-const LABEL_FONT = "bold 14px system-ui, sans-serif";
+const LABEL_FONT = `bold 14px ${SANS_FONT}`;
 const ARROW_HEAD = 9;
 const DOT_RADIUS = 3;
 

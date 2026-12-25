@@ -1,20 +1,4 @@
-:root {
-  --bg: #14110d;
-  --panel: #3e3529;
-  --panel-border: #1e1a14;
-  --slot: #2e2820;
-  --text: #ff981f;
-  --muted: #c9b48a;
-  --menu: #5d5447;
-  --good-food: #3fd46b;
-  --tutorial: #ffff00;
-  color-scheme: dark;
-  font-family: system-ui, sans-serif;
-}
-
-* {
-  box-sizing: border-box;
-}
+@import "./ui/base.css";
 
 html,
 body {
@@ -41,7 +25,7 @@ body {
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-columns: minmax(0, 1fr) 280px;
   height: 100%;
 }
 
@@ -165,9 +149,7 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  font:
-    bold 12px system-ui,
-    sans-serif;
+  font: bold 12px var(--sans);
 }
 
 .view__label--small {
@@ -228,7 +210,7 @@ body {
 }
 
 .tutorial__label {
-  font: bold 14px system-ui, sans-serif;
+  font: bold 14px var(--sans);
   text-anchor: middle;
   dominant-baseline: central;
   stroke: #000;
@@ -256,8 +238,6 @@ body {
 
 .slide {
   color: #f1e6cb;
-  font-size: 14px;
-  line-height: 1.4;
 }
 
 .slide__title {
@@ -296,6 +276,12 @@ body {
   border-bottom: 1px solid var(--panel-border);
 }
 
+.tutorials__header label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .tutorials__list {
   overflow: auto;
   padding: 0 12px 12px;
@@ -317,7 +303,6 @@ body {
   display: block;
   width: 100%;
   padding: 4px 8px;
-  font: inherit;
   font-size: 14px;
   text-align: left;
   color: #fff;
@@ -366,11 +351,7 @@ body {
 .tutorials__conditions input,
 .tutorials__conditions select {
   width: 220px;
-  padding: 4px 6px;
-  font: inherit;
-  color: var(--text);
-  background: var(--slot);
-  border: 1px solid #000;
+  background-color: var(--slot);
 }
 
 .timeline {
@@ -387,10 +368,12 @@ body {
   min-width: 64px;
 }
 
+/* the track is lighter up to the middle of the thumb, which stops half its width from each end */
 .timeline__scrubber {
+  --thumb: calc(8px + (100% - 16px) * var(--played, 0));
+  --track: linear-gradient(to right, var(--muted) var(--thumb), var(--menu) var(--thumb));
   flex: 1;
   min-width: 0;
-  accent-color: var(--text);
 }
 
 .timeline__strip {
@@ -400,7 +383,7 @@ body {
   min-width: 0;
 }
 
-/* the ticks with tutorials, under the track. The thumb's middle stops half its width from each end */
+/* the ticks with tutorials, under the track */
 .timeline__strip::after {
   content: "";
   position: absolute;
@@ -481,7 +464,6 @@ body {
 
 .side__close {
   padding: 0 4px;
-  font: inherit;
   color: var(--muted);
   background: none;
   border: 0;
@@ -515,8 +497,8 @@ summary {
   cursor: default;
 }
 
-.plugin summary:only-child::marker {
-  color: transparent;
+.plugin summary:only-child::before {
+  visibility: hidden;
 }
 
 .plugin__settings {
@@ -666,6 +648,12 @@ summary {
   color: var(--muted);
 }
 
+/* values and times, whose digits line up */
+.panel__label + span[data-hud],
+.timeline__position {
+  font-family: var(--mono);
+}
+
 .panel__heading {
   font-weight: 600;
 }
@@ -691,22 +679,11 @@ summary {
 }
 
 .panel__row input[type="number"] {
-  width: 5em;
+  width: 9ch;
 }
 
 .panel__field textarea {
   resize: vertical;
-}
-
-.panel__field input,
-.panel__field textarea,
-.panel__row input[type="number"],
-.panel__field select {
-  font: inherit;
-  padding: 4px 6px;
-  color: var(--text);
-  background: var(--panel-border);
-  border: 1px solid #000;
 }
 
 .tabs {
@@ -716,7 +693,6 @@ summary {
 
 .tabs__tab {
   padding: 4px 2px;
-  font: inherit;
   color: var(--muted);
   background: var(--panel-border);
   border: 1px solid #000;
@@ -748,16 +724,11 @@ summary {
   min-width: 0;
 }
 
-.panel__inline select {
-  padding-inline: 2px;
-}
-
 .panel__check {
   display: flex;
   align-items: center;
   gap: 6px;
   color: var(--muted);
-  accent-color: var(--text);
 }
 
 .panel__buttons {
@@ -778,8 +749,7 @@ summary {
 }
 
 .button {
-  padding: 6px;
-  font: inherit;
+  padding: 5px 6px;
   color: var(--text);
   background: var(--panel-border);
   border: 1px solid #000;
@@ -793,14 +763,6 @@ summary {
 /* keeps its width while the result of a copy replaces the icon */
 .button--clipboard {
   width: 32px;
-}
-
-.button--clipboard svg {
-  display: block;
-  height: 1lh;
-  margin: 0 auto;
-  fill: none;
-  stroke: currentColor;
 }
 
 .button:disabled {
@@ -829,20 +791,13 @@ summary {
 
 .panel__team .panel__row {
   display: grid;
-  grid-template-columns: 7em minmax(0, 1fr);
+  grid-template-columns: 6.2em minmax(0, 1fr);
+  gap: 6px;
 }
 
 .panel__team select,
 .panel__team input {
   min-width: 0;
-}
-
-.panel__team input {
-  font: inherit;
-  padding: 2px 4px;
-  color: var(--text);
-  background: var(--panel-border);
-  border: 1px solid #000;
 }
 
 .panel__input--invalid {

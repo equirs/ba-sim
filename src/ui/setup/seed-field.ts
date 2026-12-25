@@ -13,7 +13,7 @@ export function readSeed(input: HTMLInputElement): number {
 
 /** Shows the seed as the last one played, which the reuse button types in. */
 export function showLastSeed(input: HTMLInputElement, seed: number): void {
-  input.placeholder = `random (last ${seed})`;
+  input.placeholder = String(seed);
   input.dataset.lastSeed = String(seed);
 }
 

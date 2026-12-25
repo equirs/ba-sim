@@ -22,11 +22,6 @@
 
 .editor__field select {
   max-width: 260px;
-  font: inherit;
-  padding: 4px 6px;
-  color: var(--text);
-  background: var(--panel-border);
-  border: 1px solid #000;
 }
 
 .editor__status {
@@ -63,10 +58,9 @@
   font-weight: normal;
   color: var(--muted);
   cursor: default;
-  list-style: none;
 }
 
-.editor__problems[data-empty="true"] summary::-webkit-details-marker {
+.editor__problems[data-empty="true"] summary::before {
   display: none;
 }
 
@@ -82,9 +76,7 @@
   display: block;
   width: 100%;
   padding: 2px 0;
-  font:
-    12px/1.4 ui-monospace,
-    monospace;
+  font: 12px/1.4 var(--mono);
   text-align: left;
   color: var(--muted);
   background: none;
@@ -170,7 +162,6 @@
 .helper-peek__crumb,
 .helper-peek__close {
   padding: 0;
-  font: inherit;
   color: var(--muted);
   background: none;
   border: 0;
