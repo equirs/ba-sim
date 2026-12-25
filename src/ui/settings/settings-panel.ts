@@ -83,6 +83,7 @@ const DISPLAY_TOGGLES = {
   "mouse-tooltips": "mouseTooltips",
   "call-always-visible": "callAlwaysVisible",
   "ctrl-click-run": "ctrlClickRun",
+  "plugin-low-detail": "lowDetail",
   "hide-dead-npcs": "hideDeadNpcs",
   "show-out-of-render": "showOutOfRender",
   "fade-out-of-render": "fadeOutOfRender",

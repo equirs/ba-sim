@@ -64,6 +64,7 @@ export const DEFAULT_DISPLAY: Readonly<DisplayOptions> = {
   mouseTooltips: true,
   callAlwaysVisible: false,
   ctrlClickRun: true,
+  lowDetail: true,
   hideDeadNpcs: false,
   showOutOfRender: true,
   fadeOutOfRender: true,

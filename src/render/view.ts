@@ -120,6 +120,8 @@ export interface DisplayOptions {
   /** Whether the mouse wheel over the chat scrolls it, as in the client, instead of zooming the camera. */
   scrollChatWithWheel: boolean;
   transparentSidePanel: boolean;
+  /** Whether the 3D view leaves out ground decorations, like RuneLite's Low Detail plugin. */
+  lowDetail: boolean;
   /** Whether Entity Hider hides dying fighters and rangers. */
   hideDeadNpcs: boolean;
   /** Whether npcs and players beyond your render distance show, which the client wouldn't draw. */

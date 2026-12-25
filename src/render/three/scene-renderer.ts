@@ -1,15 +1,5 @@
 import { sharpPixelRatio } from "../css-scale";
-import {
-  Box3,
-  type Mesh,
-  MeshBasicMaterial,
-  PerspectiveCamera,
-  Raycaster,
-  Scene,
-  Vector2,
-  Vector3,
-  WebGLRenderer,
-} from "three";
+import { Box3, type Mesh, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { ActorStacks } from "../actor-stacks";
 import type { Command, Target, UseOn } from "../../sim/commands/commands";
 import type { Game } from "../../sim/game";
@@ -52,12 +42,12 @@ import { bindCameraDrag, OrbitCamera } from "./orbit-camera";
 import { Terrain } from "./arena/terrain";
 import { TileOverlays } from "./arena/tile-overlays";
 import { Players } from "./actors/players";
-import { arenaParts, buildShownArena, type ShownArena } from "./arena/shown-arena";
+import { GroundDetail } from "./arena/ground-detail";
+import { renderObjectsDepth } from "./arena/objects-depth";
+import { arenaParts, buildShownArena, disposeArena, type ShownArena } from "./arena/shown-arena";
 import { Units } from "./actors/units";
 
-// writes the arena objects' depth alone, so they hide the units behind them
 const HOPPER_LABEL_HEIGHT = 1.1;
-const DEPTH_ONLY = new MeshBasicMaterial({ colorWrite: false });
 // a player's logical height in fine units, and how far above it Attack Timer draws
 const PLAYER_LOGICAL_HEIGHT = 200;
 const ATTACK_TIMER_ABOVE = 20;
@@ -82,6 +72,7 @@ export class SceneRenderer implements GameView {
   private readonly objects: ArenaObjects;
   private readonly overlays = new TileOverlays();
   private readonly outlines = new ModelOutlines();
+  private readonly groundDetail = new GroundDetail();
   private arena: ShownArena | null = null;
   private lastFrameTime: number | null = null;
 
@@ -156,7 +147,7 @@ export class SceneRenderer implements GameView {
     this.renderer.clear();
     this.renderer.render(this.arenaScene, this.camera);
     this.renderer.clearDepth();
-    this.renderArenaObjectsDepth();
+    renderObjectsDepth(this.renderer, this.arenaScene, this.camera, arena);
     this.renderer.render(this.scene, this.camera);
     this.renderer.render(this.overlayScene, this.camera);
     const outlines = frame.highlights.map((highlight) => ({ ...highlight, meshes: this.meshesOf(highlight.target) }));
@@ -299,32 +290,20 @@ export class SceneRenderer implements GameView {
     this.shapes.canvas.hidden = !shown;
   }
 
-  /** Shows the region's arena and returns it. */
+  /** Shows the region's arena at the chosen detail and returns it. */
   private showArena(map: CollisionMap, region: number): ShownArena {
-    if (this.arena?.region === region) {
+    const decorations = this.groundDetail.shown(region, this.options.lowDetail);
+    if (this.arena?.region === region && this.arena.decorations === decorations) {
       return this.arena;
     }
     if (this.arena !== null) {
       this.arenaScene.remove(...arenaParts(this.arena));
+      disposeArena(this.arena);
     }
-    this.arena = buildShownArena(map, region, this.assets);
+    this.arena = buildShownArena(map, region, this.assets, decorations);
     this.arenaScene.add(...arenaParts(this.arena));
     this.objects.useSceneDump(this.assets.scenes.get(region));
     return this.arena;
-  }
-
-  private renderArenaObjectsDepth(): void {
-    if (this.arena === null) {
-      return;
-    }
-    const { floors, translucent, chunkLines } = this.arena;
-    const skipped = [floors, translucent, chunkLines];
-    const shown = skipped.map((part) => part.visible);
-    skipped.forEach((part) => (part.visible = false));
-    this.arenaScene.overrideMaterial = DEPTH_ONLY;
-    this.renderer.render(this.arenaScene, this.camera);
-    this.arenaScene.overrideMaterial = null;
-    skipped.forEach((part, i) => (part.visible = shown[i]!));
   }
 
   private resize(): { width: number; height: number } {

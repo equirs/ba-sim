@@ -97,6 +97,11 @@ export function dumpBrightness(dumps: ReadonlyMap<number, SceneDump>): number {
   return [...dumps.values()][0]?.camera.brightness ?? BRIGHTNESS.high;
 }
 
+/** Loads the region's ground decorations that the client leaves out in low detail, or null without an export of them. */
+export function loadGroundDetail(region: number): Promise<readonly ObjectDump[] | null> {
+  return fetchClientJson<readonly ObjectDump[]>(`client-dumps/ground-detail-${region}.json`);
+}
+
 /** Loads the client's dump of each region's scene. The view falls back to its stand-in arena without one. */
 export async function loadSceneDumps(regions: readonly number[]): Promise<Map<number, SceneDump>> {
   const dumps = new Map<number, SceneDump>();
