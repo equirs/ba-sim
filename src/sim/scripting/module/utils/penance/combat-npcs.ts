@@ -57,16 +57,25 @@ export function lastPenanceLeft(a: PlayerApi): boolean {
 }
 
 /**
- * Returns whether the player's own hits still in flight will kill the npc, from XP drops whose splats haven't shown yet.
- * A drop spread over several npcs (e.g. venator bounces) can't tell, so it counts for none.
+ * Returns whether the player's own hits still in flight will kill the npc.
  *
  * @category Poison and deaths
  */
 export function ownHitsKill(a: AttackerApi, npc: CombatNpcView): boolean {
+  const pending = damageInFlight(a, npc);
+  return pending > 0 && pending >= npc.hitpoints;
+}
+
+/**
+ * Returns the damage of the player's own hits still in flight at the npc, from XP drops whose splats haven't shown yet.
+ * A drop spread over several npcs (e.g. venator bounces) can't tell, so it counts for none.
+ *
+ * @category Poison and deaths
+ */
+export function damageInFlight(a: AttackerApi, npc: CombatNpcView): number {
   const { slot } = a.me;
   const landed = (tick: number) => npc.hitsplats.some(({ by, attackedOn }) => by === slot && attackedOn === tick);
-  const pending = a.me.xpDrops
+  return a.me.xpDrops
     .filter(({ target, tick }) => target?.kind === npc.kind && target.id === npc.id && !landed(tick))
     .reduce((sum, { damage }) => sum + damage, 0);
-  return pending > 0 && pending >= npc.hitpoints;
 }

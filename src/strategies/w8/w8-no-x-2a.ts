@@ -5,7 +5,7 @@ import {
   cleanUpFrom,
   fightCombatNpcs,
   fightWestThenDarkBow,
-  finishingBow,
+  cleanUpBow,
   type WestFight,
 } from "ba-sim/utils/attacker";
 import { shootHealers, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
@@ -50,7 +50,7 @@ function* leaveWest(a: AttackerApi): ScriptSteps {
     yield* a.waitUntilOn(WAY_OUT);
     yield* a.waitUntil(() => a.me.attackReadyOn <= a.tick + 1 || following() === undefined);
   }
-  const loadout = (npc: CombatNpcView) => (npc.kind === "ranger" ? "dark-bow" : finishingBow(a, npc));
+  const loadout = (npc: CombatNpcView) => (npc.kind === "ranger" ? "dark-bow" : cleanUpBow(a, npc));
   yield* cleanUpAlong(a, SAFE_ZONE, { loadout });
 }
 

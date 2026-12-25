@@ -3,15 +3,14 @@ import { chebyshev, sameTile } from "../../core/tile";
 import { combatCleared, livingCombatNpc, ownHitsKill } from "../penance/combat-npcs";
 import { attackOnce, BOW_RANGE, fightOne, type Loadout } from "./fighting";
 import { AttackSpots } from "./off-limits";
-import { finishingBow } from "./venator";
+import { cleanUpBow } from "./venator";
 
 // a tile short of the bows' 10, so an npc stepping away can't pull the player off the tile
 const SAFE_RANGE = 9;
 
 /**
  * Shoots any fighter or ranger in range from the tile, walking back onto it after each shot, until none is left or the
- * time comes. It waits on the tile for ones out of view. Only the last one alive gets the dark bow, since its attacks
- * are slow, and the rest the 3rd age bow. The tile may change each tick, e.g. to keep out of a healer's way.
+ * time comes. It waits on the tile for ones out of view. {@link cleanUpBow} picks the bow. The tile may change each tick, e.g. to keep out of a healer's way.
  *
  * @example
  * ```ts
@@ -26,7 +25,7 @@ export function* cleanUpFrom(a: AttackerApi, spotNow: Tile | (() => Tile), until
     const spot = typeof spotNow === "function" ? spotNow() : spotNow;
     const target = living().find(({ position }) => chebyshev(position, a.me.position) <= SAFE_RANGE);
     if (target !== undefined && sameTile(a.me.position, spot)) {
-      yield* attackOnce(a, target, { loadout: finishingBow(a, target) });
+      yield* attackOnce(a, target, { loadout: cleanUpBow(a, target) });
       yield* a.send(a.clicks.walk(spot));
     } else {
       const heading = a.me.destination !== null && sameTile(a.me.destination, spot);
@@ -41,7 +40,7 @@ export function* cleanUpFrom(a: AttackerApi, spotNow: Tile | (() => Tile), until
  * @category Whole fights
  */
 export interface CleanUpRun {
-  /** Picks the bow, {@link finishingBow} by default. */
+  /** Picks the bow, {@link cleanUpBow} by default. */
   readonly loadout?: (npc: CombatNpcView) => Loadout;
   /** Ends the run early, e.g. to click on from a corner before the player stops there. */
   readonly past?: () => boolean;
@@ -73,7 +72,7 @@ export function* cleanUpAlong(a: AttackerApi, to: Tile, { loadout, past }: Clean
     const npc = readyOn <= a.tick + 1 ? a.game.combatNpcs.find(inReach) : undefined;
     if (npc !== undefined) {
       const done = () => a.me.attackReadyOn !== readyOn || lost(npc);
-      yield* fightOne(a, npc, { loadout: loadout?.(npc) ?? finishingBow(a, npc), done });
+      yield* fightOne(a, npc, { loadout: loadout?.(npc) ?? cleanUpBow(a, npc), done });
     } else if (a.me.destination !== null && sameTile(a.me.destination, to)) {
       yield* a.wait();
     } else {

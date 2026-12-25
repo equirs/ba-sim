@@ -31,7 +31,7 @@ const HOLD_STAND_UNTIL = 70.8;
 /**
  * Wave 9 Standard. Takes arrows and runs up the west side, killing rangers and helping with fighters, out of the
  * healers' sight in the first call. Claw specs the 30s and 36s rangers and cleans up with the bows once the main
- * leaves, dark bowing only the last penance left. Then goes to the east launcher without luring healers, leading any
+ * leaves, dark bowing the last penance left. Then goes to the east launcher without luring healers, leading any
  * lured onto it down the cannon's east side, and shoots reds during the main's cape.
  */
 export default attackerScript({

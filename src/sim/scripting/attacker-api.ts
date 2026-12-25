@@ -2,7 +2,8 @@ import type { AttackStyle } from "../wave/calls";
 import { plannedSpecRolls } from "../combat/spec-rolls";
 import { specKillChance, type KillingSpec } from "../combat/spec-odds";
 import { fighterCounts, rangerCounts } from "../waves";
-import type { EggItem, ItemKind, WeaponKind } from "../items/items";
+import type { EggItem, ItemKind, PotionKind, WeaponKind } from "../items/items";
+import { boostTicksLeft } from "../items/potions";
 import type { CombatKind } from "../penance/combat-npcs/combat-npc";
 import { roleLevel } from "../player/role-level";
 import type { Game } from "../game";
@@ -69,6 +70,10 @@ export class AttackerView extends PlayerView implements BaSim.AttackerView {
 
   get attackReadyOn(): number {
     return this.#player.attackReadyOn;
+  }
+
+  boostTicks(potion: PotionKind): number {
+    return boostTicksLeft(this.#player, potion, this.#game.ticks);
   }
 
   get xpDrops(): BaSim.XpDropView[] {

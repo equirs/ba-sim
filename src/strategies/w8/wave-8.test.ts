@@ -32,6 +32,19 @@ describe("W8 No X", () => {
     expect(diedOn).toBe(waveTick(57.6));
     expect(onSafeZone).toBe(waveTick(60.6));
   });
+
+  it("has the 2a kill a surviving 42s fighter on its way to the safe zone", () => {
+    let killedFrom: number | null = null;
+    play({ ...options, seed: 1, maxTicks: waveTick(63.0) }, [], (game) => {
+      const second = game.participants.find(({ name }) => name === "2nd Attacker")!.player;
+      const fighter = game.combat.fighter.list.find(({ spawnedOn }) => spawnedOn === waveTick(42.0));
+      if (fighter?.diedOn === game.ticks) {
+        killedFrom = second.position.x;
+      }
+    });
+    expect(killedFrom).not.toBeNull();
+    expect(killedFrom!).toBeLessThan(36);
+  });
 });
 
 describe("W8 X", () => {

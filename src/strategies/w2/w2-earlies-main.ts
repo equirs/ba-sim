@@ -1,5 +1,13 @@
-import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim";
-import { fightCombatNpcs, fightOne, meleeThenBlowpipe, switchTo, tag, type FightPlan } from "ba-sim/utils/attacker";
+import { attackerScript, tile, type AttackerApi, type AttackStyle, type ScriptSteps } from "ba-sim";
+import {
+  drinkPotions,
+  fightCombatNpcs,
+  fightOne,
+  meleeThenBlowpipe,
+  switchTo,
+  tag,
+  type FightPlan,
+} from "ba-sim/utils/attacker";
 import { guessedCall } from "ba-sim/utils/calls";
 import { forceCalled } from "ba-sim/utils/healer";
 import { combatCleared, livingCombatNpc } from "ba-sim/utils/penance";
@@ -24,6 +32,14 @@ function* forceHealedRunner(m: AttackerApi): ScriptSteps {
   yield* m.waitUntil(() => m.me.interfacesUp === 0, Infinity);
 }
 
+// starts the run-up in the melee gear, then switches to the blowpipe for the tag. Returns the first call.
+function* readyGear(m: AttackerApi): ScriptSteps<AttackStyle> {
+  yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
+  const firstCall = yield* m.hearCall();
+  yield* meleeThenBlowpipe(m, firstCall);
+  return firstCall;
+}
+
 /**
  * Skips arrows and runs up the west side out of healer sight, readying the melee gear, then the blowpipe. Tags the 6s fighter with the blowpipe, then claw specs
  * it. Kills the other fighters with claw swipes, since it has no arrows, specs the 24s fighter as it spawns and shrinks at 30.0, so the call
@@ -38,9 +54,7 @@ export default attackerScript({
   formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
-    yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
-    const firstCall = yield* m.hearCall();
-    yield* meleeThenBlowpipe(m, firstCall);
+    const firstCall = yield* drinkPotions(m, readyGear(m), ["divine-super-combat"]);
     // the coll can't tell the next call while shooting, so the attackers guess it
     const call = guessedCall(m, firstCall);
     yield* m.waitUntil(() => m.me.position.x <= 26);

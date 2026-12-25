@@ -34,7 +34,8 @@ export {
 } from "./attacker/west-fight";
 export { cleanUpAlong, cleanUpFrom, darkBowWhileWaiting, type CleanUpRun } from "./attacker/cleanup";
 export { takeArrows } from "./attacker/attacking";
-export { bowFor, finishingBow } from "./attacker/venator";
+export { drinkPotions } from "./attacker/potions";
+export { bowFor, cleanUpBow, finishingBow } from "./attacker/venator";
 export { tagsFirst } from "./attacker/bows";
 export { tagSpawnFirst, type FirstTag } from "./attacker/first-tag";
 export { SpecLures } from "./attacker/spec-lures";

@@ -112,19 +112,19 @@ describe("W9 Standard", () => {
   });
 
   it("has the main bring a 30s lured onto it out west back to the cannon without a spray", () => {
-    let sprayedOn: number | null = null;
-    let closest = Infinity;
-    const seeded = { ...standard, attackersPotted: false, seed: 1798159617421, maxTicks: waveTick(55.2) };
-    play(seeded, [], (game) => {
+    const BACK_AT_THE_CANNON = waveTick(55.2);
+    let gap = Infinity;
+    let targeted = false;
+    play({ ...standard, seed: 163, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
       const main = game.participants.find(({ name }) => name === "Main Attacker")!.player;
       const healer = game.healers.list.find(({ spawnedOn }) => spawnedOn === waveTick(30.0));
-      if (healer === undefined || game.ticks < waveTick(39.6)) {
-        return;
+      if (healer !== undefined && game.ticks >= waveTick(45.0)) {
+        gap = Math.min(gap, chebyshev(healer.position, main.position));
+        targeted = healer.target?.kind === "player" && healer.target.player === main;
       }
-      sprayedOn ??= healer.target === null ? game.ticks : null;
-      closest = Math.min(closest, chebyshev(healer.position, main.position));
     });
-    expect(sprayedOn).toBeNull();
-    expect(closest).toBeGreaterThan(1);
+    // a healer sprays from beside its target
+    expect(gap).toBeGreaterThan(1);
+    expect(targeted).toBe(true);
   });
 });

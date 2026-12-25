@@ -19,6 +19,13 @@ export type HealerStock = PoisonFood | "vial";
  */
 export type EggItem = "red-egg" | "green-egg" | "blue-egg";
 
+/**
+ * The divine potions, which boost an attacker's levels.
+ *
+ * @category Tiles and game terms
+ */
+export type PotionKind = "divine-super-combat" | "divine-ranging";
+
 /** @category Tiles and game terms */
 export type ItemKind =
   | Food

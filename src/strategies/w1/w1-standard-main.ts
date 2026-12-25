@@ -29,7 +29,8 @@ export default attackerScript({
   *run(m) {
     m.keepCalling();
     // the run-up, west then up the middle, out of the healers' sight
-    yield* takeArrows(m, RUN_UP_WEST_START);
+    // the claw specs always kill, so they need no super combat
+    yield* takeArrows(m, RUN_UP_WEST_START, ["divine-ranging"]);
     yield* m.waitUntilTime(6.0);
     yield* m.startWalking(FIGHTER_CAVE);
     // clicks the fighter a tick before it's in bow range, so the attack's path barely leaves the run-up

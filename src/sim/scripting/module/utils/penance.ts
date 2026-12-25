@@ -13,6 +13,7 @@ export {
   spawnedAt,
   combatCleared,
   lastPenanceLeft,
+  damageInFlight,
   ownHitsKill,
 } from "./penance/combat-npcs";
 export { healerNear } from "./healer/code-feeding";

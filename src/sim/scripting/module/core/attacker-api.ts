@@ -2,7 +2,7 @@ import type { Clicks } from "./clicks";
 import type { Command } from "./commands";
 import type { AttackStyle, KillingSpec } from "./game-terms";
 import type { XpDropView } from "./game-view";
-import type { EggItem, ItemKind, WeaponKind } from "./items";
+import type { EggItem, ItemKind, PotionKind, WeaponKind } from "./items";
 import type { CombatKind, CombatNpcView } from "./npc-views";
 import type { PlayerApi, ScriptSteps } from "./player-api";
 import type { PlayerView } from "./player-view";
@@ -95,6 +95,12 @@ export interface AttackerView extends PlayerView {
    * @category Fighting
    */
   readonly attackReadyOn: number;
+  /**
+   * Returns how many more ticks the potion's boost holds, or 0 without one.
+   *
+   * @category Fighting
+   */
+  boostTicks(potion: PotionKind): number;
   /**
    * The player's XP drops, oldest first. A drop equal to the target's hitpoints means the hit kills it.
    *

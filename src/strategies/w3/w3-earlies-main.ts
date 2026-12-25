@@ -1,5 +1,6 @@
 import { attackerScript, tile, type AttackStyle, type CombatNpcView, type AttackerApi, type ScriptSteps } from "ba-sim";
 import {
+  drinkPotions,
   fightCombatNpcs,
   fightOne,
   meleeThenBlowpipe,
@@ -241,6 +242,18 @@ function* blockAndFight(m: AttackerApi, fighters: Fighters, green: boolean): Scr
   );
 }
 
+// Runs up in the melee gear, switches to the blowpipe for the tag and turns north. Returns the first call and the
+// first egg.
+function* runUp(m: AttackerApi) {
+  yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
+  const firstCall = yield* m.hearCall();
+  yield* meleeThenBlowpipe(m, firstCall);
+  const egg = yield* waitForEggToTell(m);
+  yield* m.waitUntil(() => m.me.position.x <= 26);
+  yield* m.startWalking(SPAWN_SIDE);
+  return { firstCall, egg };
+}
+
 /**
  * Skips arrows and runs up the west side, readying the melee gear, then the blowpipe. Tags the 6s fighter with the blowpipe, claws each later fighter on its spawn
  * tick and steps aside, and claw specs the 6s and 30s fighters, leaving rangers to the 2a. Red guesses the 30.0 call
@@ -255,12 +268,7 @@ export default attackerScript({
   formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
-    yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
-    const firstCall = yield* m.hearCall();
-    yield* meleeThenBlowpipe(m, firstCall);
-    const egg = yield* waitForEggToTell(m);
-    yield* m.waitUntil(() => m.me.position.x <= 26);
-    yield* m.startWalking(SPAWN_SIDE);
+    const { firstCall, egg } = yield* drinkPotions(m, runUp(m));
     const fighters: Fighters = { hit: new Set(), spawned: 0 };
     if (egg === "red-egg") {
       yield* guessCall(m, fighters, firstCall);

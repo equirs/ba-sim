@@ -1,6 +1,6 @@
 import type { CombatNpcView, AttackerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
-import { lastPenanceLeft, livingCombatNpc, ownHitsKill } from "../penance/combat-npcs";
+import { damageInFlight, lastPenanceLeft, livingCombatNpc, ownHitsKill } from "../penance/combat-npcs";
 
 // how far the venator bow's arrows bounce from the npc they hit
 const BOUNCE_RANGE = 2;
@@ -20,21 +20,42 @@ export function bowFor(a: AttackerApi, npc: CombatNpcView): "venator" | "bow" {
   return bouncesTo(a, npc).length > 0 ? "venator" : "bow";
 }
 
-// The hitpoints the dark bow's two arrows usually finish, and a single arrow often doesn't. Its long cooldown holds up
-// the fight otherwise.
-const FINISH_FROM = 11;
-const FINISH_UP_TO = 35;
-
 /**
- * Returns the dark bow as a finisher, for the last fighter or ranger left or one its two arrows likely kill, else the
- * bow {@link bowFor} picks.
+ * Returns the dark bow for the last fighter or ranger left, as a finisher, else the bow {@link bowFor} picks, so the
+ * bows clean up the rest.
  *
  * @category Weapons and gear
  */
 export function finishingBow(a: AttackerApi, npc: CombatNpcView): "venator" | "bow" | "dark-bow" {
-  const { hitpoints } = livingCombatNpc(a, npc.kind, npc.id) ?? npc;
-  const finishes = hitpoints >= FINISH_FROM && hitpoints <= FINISH_UP_TO;
-  return finishes || lastPenanceLeft(a) ? "dark-bow" : bowFor(a, npc);
+  return lastPenanceLeft(a) ? "dark-bow" : bowFor(a, npc);
+}
+
+// the hitpoints left that the dark bow's two arrows likely finish, and one arrow of a faster bow likely doesn't
+const FINISH_FROM = 21;
+const FINISH_UP_TO = 45;
+// an npc this close to the player gets shot next, which the dark bow's long cooldown would hold up
+const SHOT_NEXT_RANGE = 12;
+
+/**
+ * Returns the bow for leftovers. Besides the last one left, the dark bow finishes one it likely kills with no other
+ * nearby, once all have spawned.
+ *
+ * @category Weapons and gear
+ */
+export function cleanUpBow(a: AttackerApi, npc: CombatNpcView): "venator" | "bow" | "dark-bow" {
+  const left = npc.hitpoints - damageInFlight(a, npc);
+  const finishes = a.game.combatNpcsToSpawn === 0 && left >= FINISH_FROM && left <= FINISH_UP_TO;
+  return finishes && !othersNearby(a, npc) ? "dark-bow" : finishingBow(a, npc);
+}
+
+function othersNearby(a: AttackerApi, { sighting }: CombatNpcView): boolean {
+  return a.game.combatNpcs.some(
+    (other) =>
+      other.sighting !== sighting &&
+      !other.dying &&
+      !ownHitsKill(a, other) &&
+      chebyshev(a.me.position, other.position) <= SHOT_NEXT_RANGE,
+  );
 }
 
 // the other npcs a venator shot at the npc bounces to, or none when it's out of the venator bow's range

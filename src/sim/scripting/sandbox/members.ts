@@ -156,6 +156,7 @@ export const ATTACKER_MEMBERS = {
   "me.specArmed": "get",
   "me.attackReadyOn": "get",
   "me.xpDrops": "get",
+  "me.boostTicks": "read",
   "me.styleFor": "read",
   "me.specKillChance": "read",
   "clicks.takeArrows": "read",
