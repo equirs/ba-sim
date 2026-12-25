@@ -2,7 +2,7 @@ import { collectorScript, tile, type CollectorApi, type ScriptSteps } from "ba-s
 import { waveTick } from "ba-sim/utils/basics";
 import { EAST_SIDE_CANNON, fetchEggsForLeftovers } from "ba-sim/utils/cannon";
 import { BAD_YOLO_END, badYolo, GOOD_YOLO_END, YOLO_LURE_SPOT } from "ba-sim/presets";
-import { EAST_OF_TRAP, EAST_TRAP } from "ba-sim/tiles";
+import { EAST_TRAP, TWO_EAST_OF_TRAP } from "ba-sim/tiles";
 
 // beside the healer, where the lured healers stay by the east wall
 const MOVE_UP = 23.4;
@@ -36,7 +36,7 @@ export default collectorScript({
   formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
-    yield* c.startWalking(EAST_OF_TRAP);
+    yield* c.startWalking(TWO_EAST_OF_TRAP);
     yield* c.waitUntilTime(MOVE_UP);
     yield* c.startWalking(BY_THE_HEALER);
     yield* c.waitUntilTime(TO_THE_BLOCK);

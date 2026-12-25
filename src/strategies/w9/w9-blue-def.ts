@@ -14,12 +14,12 @@ import {
   toTheLauncherStand,
 } from "ba-sim/presets";
 import {
-  EAST_OF_TRAP,
+  TWO_EAST_OF_TRAP,
   HENKE_MAINSTACK,
   HENKE_TRAIL,
   WEST_LOGS,
   EAST_LOGS,
-  NEXT_TO_TRAP,
+  EAST_OF_TRAP,
   NORTH_OF_TRAP,
   NORTH_WEST_OF_TRAP,
 } from "ba-sim/tiles";
@@ -55,7 +55,7 @@ export default defenderScript({
     yield* d.waitUntilTime(41.4);
     yield* d.dropOnArrival(1);
     yield* d.waitUntilTime(43.8);
-    yield* d.walkTo(NEXT_TO_TRAP);
+    yield* d.walkTo(EAST_OF_TRAP);
     yield* repairAgain(d);
     yield* dropLastFood(d);
     if (badBlue(d)) {
@@ -155,7 +155,7 @@ function* setUpAndRepair(d: DefenderApi): ScriptSteps {
     yield* hideFromHealerSpawn(d, 24.0);
     yield* relure(d);
   }
-  yield* d.walkTo(NEXT_TO_TRAP);
+  yield* d.walkTo(EAST_OF_TRAP);
   yield* repairIfNeeded(d, "repaired the trap");
 }
 
@@ -168,12 +168,12 @@ function* repairAgain(d: DefenderApi): ScriptSteps {
 function* dropLastFood(d: DefenderApi): ScriptSteps {
   // when call 2 is the bad food dropped under the trap food, the defender is 1 short of it
   const food = yield* d.hearCall();
-  if (d.me.count(food) === 0 && d.game.groundAt(NEXT_TO_TRAP).some((item) => item.kind === food)) {
-    yield* d.take(NEXT_TO_TRAP, food);
+  if (d.me.count(food) === 0 && d.game.groundAt(EAST_OF_TRAP).some((item) => item.kind === food)) {
+    yield* d.take(EAST_OF_TRAP, food);
     d.note("took back the old bad food next to the trap");
   }
   yield* d.waitUntilTime(48.0);
-  yield* d.walkTo(EAST_OF_TRAP);
+  yield* d.walkTo(TWO_EAST_OF_TRAP);
   yield* d.waitUntilTime(49.8);
   yield* d.drop(1);
 }
@@ -183,7 +183,7 @@ function* dropLastFood(d: DefenderApi): ScriptSteps {
  * runners 2 and 3 from multikilling.
  */
 function* setUpFood(d: DefenderApi): ScriptSteps {
-  yield* d.startWalking(NEXT_TO_TRAP);
+  yield* d.startWalking(EAST_OF_TRAP);
   yield* d.waitUntil(() => d.ticksToArrive() === 0);
   const food = yield* d.hearCall();
   yield* d.send(...d.clicks.drop(otherBadFood(d)), ...d.clicks.drop(food, 2), d.clicks.walk(HENKE_TRAIL));
@@ -225,10 +225,10 @@ function* relure(d: DefenderApi): ScriptSteps {
   const lure = d.badFood;
   if ((yield* d.firstMovementOf(2)) === "west") {
     yield* d.startWalking(RELURE_TILE);
-    yield* d.dropOnArrival(1, NEXT_TO_TRAP, lure);
+    yield* d.dropOnArrival(1, EAST_OF_TRAP, lure);
     yield* d.dropOnArrival(1, RELURE_TILE);
   } else {
-    yield* d.startWalking(NEXT_TO_TRAP);
+    yield* d.startWalking(EAST_OF_TRAP);
     yield* d.dropOnArrival(1, RELURE_TILE);
     yield* d.dropOnArrival(1, null, lure);
   }

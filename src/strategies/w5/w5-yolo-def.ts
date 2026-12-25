@@ -3,7 +3,7 @@ import { chebyshev, TICK } from "ba-sim/utils/basics";
 import { killLeftoverRunners, strandedRunners } from "ba-sim/utils/defender";
 import { livingHealer, seenMoves } from "ba-sim/utils/penance";
 import { badYolo, westTrail, YOLO_LURE_SPOT } from "ba-sim/presets";
-import { EAST_OF_TRAP, EAST_TRAP, NORTH_EAST_OF_TRAP } from "ba-sim/tiles";
+import { EAST_TRAP, NORTH_EAST_OF_TRAP, TWO_EAST_OF_TRAP } from "ba-sim/tiles";
 
 const TRAP_FOOD = 2;
 // steps off the trap food for the first runner to eat, onto the north-east food for the rest
@@ -24,7 +24,7 @@ const BAD_RUNNERS_DOWN = 46.2;
 
 function* multikillAll(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(MULTI);
-  yield* d.startWalking(EAST_OF_TRAP);
+  yield* d.startWalking(TWO_EAST_OF_TRAP);
   yield* d.waitUntil(() => d.game.runnersLeft === 0 || strandedRunners(d, RUNNERS_DOWN), Infinity);
 }
 

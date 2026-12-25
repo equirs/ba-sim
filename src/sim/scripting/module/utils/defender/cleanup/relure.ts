@@ -1,6 +1,6 @@
 import type { DefenderApi, Food, RunnerView, ScriptSteps, Tile } from "../../../core/api";
 import { chebyshev, sameTile, tile } from "../../../core/tile";
-import { EAST_OF_TRAP } from "../../../tiles";
+import { TWO_EAST_OF_TRAP } from "../../../tiles";
 import { penanceStep } from "../../movement/moving";
 import { firstFoodOrder, searchOrder } from "../../penance/food-search";
 import type { TrapFood } from "./trap-food";
@@ -45,7 +45,7 @@ export function* lureBack(d: DefenderApi, { sighting }: RunnerView, trapFood: Tr
     yield* d.stock();
     return;
   }
-  yield* d.send(...d.clicks.drop(kind), d.clicks.walk(toward(at, EAST_OF_TRAP, LURE_STEP)));
+  yield* d.send(...d.clicks.drop(kind), d.clicks.walk(toward(at, TWO_EAST_OF_TRAP, LURE_STEP)));
   yield* d.waitUntil(() => runner()?.target != null || runner() === undefined, LURE_TICKS);
   if (kind !== call) {
     yield* takeBack(d, at, kind);

@@ -13,13 +13,13 @@ import { PERFECT_STOCK_CLICK, slowMultiClick } from "ba-sim/utils/defender";
 import { followsMe, hideFromHealerSpawn, wentWestAndSouth, wentWestTwice } from "ba-sim/utils/penance";
 import { cannonReady, runnerShotCalled, stackArrival } from "ba-sim/presets";
 import {
-  EAST_OF_TRAP,
+  TWO_EAST_OF_TRAP,
   EAST_TRAP,
   WEST_OF_HAMMER,
   HENKE_MAINSTACK,
   WEST_LOGS,
   EAST_LOGS,
-  NEXT_TO_TRAP,
+  EAST_OF_TRAP,
   NORTH_OF_TRAP,
   SHIR_MAINSTACK,
   SOUTH_EAST_OF_TRAP,
@@ -41,8 +41,8 @@ const BESIDE_NORTH_FOOD = tile(46, 36);
 // keeps runners from dying and allows them to stack n of the e trap food
 const RELURE_TILE = tile(45, 38);
 // step south, since stepping north can block an east last runner, unless that blocks one coming from the south
-const MULTI_STEP_OFF = tile(NEXT_TO_TRAP.x, NEXT_TO_TRAP.y - 2);
-const NORTH_MULTI_STEP_OFF = tile(NEXT_TO_TRAP.x, NEXT_TO_TRAP.y + 2);
+const MULTI_STEP_OFF = tile(EAST_OF_TRAP.x, EAST_OF_TRAP.y - 2);
+const NORTH_MULTI_STEP_OFF = tile(EAST_OF_TRAP.x, EAST_OF_TRAP.y + 2);
 // stepping off the north food then soft crashes
 const STEP_OFF_CYCLE_TICK = 4;
 // where the player healer body blocks the 42 and 48
@@ -201,10 +201,10 @@ function* relure(d: DefenderApi): ScriptSteps {
   // normally click to step-off at 37.8
   yield* d.startWalking(SOUTH_EAST_OF_TRAP);
   yield* d.dropOnArrival(1, RELURE_TILE);
-  yield* d.dropOnArrival(1, EAST_OF_TRAP);
+  yield* d.dropOnArrival(1, TWO_EAST_OF_TRAP);
   yield* d.waitUntilTime(45.0);
   yield* d.waitUntil(() => fortyTwoIsBlocked(d) || d.time >= LAST_STEP_OUT);
-  yield* d.startWalking(NEXT_TO_TRAP);
+  yield* d.startWalking(EAST_OF_TRAP);
   yield* d.dropOnArrival(4);
   yield* d.repair();
   d.note("repaired next to the trap");
@@ -214,12 +214,12 @@ function* relure(d: DefenderApi): ScriptSteps {
 function* lateRelure(d: DefenderApi): ScriptSteps {
   d.note("late relure from next to the trap");
   yield* d.waitUntilTime(LATE_STEP_TO_TRAP);
-  yield* d.startWalking(NEXT_TO_TRAP);
+  yield* d.startWalking(EAST_OF_TRAP);
   yield* d.dropOnArrival(4);
   yield* d.waitUntilTime(LATE_STEP_EAST);
-  yield* d.startWalking(EAST_OF_TRAP);
+  yield* d.startWalking(TWO_EAST_OF_TRAP);
   yield* d.waitUntil(() => fortyTwoIsBlocked(d) || d.time >= LAST_STEP_OUT);
-  yield* d.walkTo(NEXT_TO_TRAP);
+  yield* d.walkTo(EAST_OF_TRAP);
   // runners that reached the food during the step east die on the trap, so a repair before that does nothing
   yield* d.waitUntil(() => d.game.traps.east.needsRepair || d.time >= LAST_LATE_REPAIR);
   yield* d.repair();
@@ -301,11 +301,11 @@ function callShootRunner(d: DefenderApi, at: number, note: string): void {
 
 function multiStepOff(d: DefenderApi): Tile {
   const fromTheSouth = d.game.runners.some(
-    (runner) => !runner.dying && !onTheStack(runner) && runner.position.y < NEXT_TO_TRAP.y,
+    (runner) => !runner.dying && !onTheStack(runner) && runner.position.y < EAST_OF_TRAP.y,
   );
   return fromTheSouth ? NORTH_MULTI_STEP_OFF : MULTI_STEP_OFF;
 }
 
 function onTheStack(runner: RunnerView): boolean {
-  return Math.abs(runner.position.x - NEXT_TO_TRAP.x) + Math.abs(runner.position.y - NEXT_TO_TRAP.y) <= 1;
+  return Math.abs(runner.position.x - EAST_OF_TRAP.x) + Math.abs(runner.position.y - EAST_OF_TRAP.y) <= 1;
 }

@@ -2,7 +2,7 @@ import { defenderScript, type DefenderApi, type ScriptSteps } from "ba-sim";
 import { chebyshev } from "ba-sim/utils/basics";
 import { BAD_FOOD_COLOR, GOOD_FOOD_COLOR } from "ba-sim/utils/defender";
 import { seenMoves } from "ba-sim/utils/penance";
-import { EAST_OF_TRAP, EAST_TRAP, HENKE_TRAIL, SHIR_MAINSTACK, TRAIL, WEST_OF_RUNNER_SPAWN } from "ba-sim/tiles";
+import { EAST_TRAP, HENKE_TRAIL, SHIR_MAINSTACK, TRAIL, TWO_EAST_OF_TRAP, WEST_OF_RUNNER_SPAWN } from "ba-sim/tiles";
 
 const TRAP_FOOD = 2;
 const MAINSTACK_FOOD = 2;
@@ -86,7 +86,7 @@ export default defenderScript({
       yield* d.waitUntilTime(14.4);
     }
     if (!(yield* needsMultikill(d))) {
-      yield* d.walkTo(EAST_OF_TRAP);
+      yield* d.walkTo(TWO_EAST_OF_TRAP);
       yield* d.waitUntilTime(18.6);
       d.showTutorial(NO_MULTIKILL, { ticks: TUTORIAL_TICKS });
       return;
@@ -99,7 +99,7 @@ export default defenderScript({
     });
     d.note("on the trap");
     yield* d.waitUntilTime(24.0);
-    yield* d.startWalking(EAST_OF_TRAP);
+    yield* d.startWalking(TWO_EAST_OF_TRAP);
   },
 });
 

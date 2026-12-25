@@ -29,7 +29,7 @@ import {
   runnersDeathTick,
 } from "ba-sim/utils/wave-end";
 import { runnerShotCalled } from "ba-sim/presets";
-import { FIGHTER_CAVE, NEXT_TO_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { EAST_OF_TRAP, FIGHTER_CAVE, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // by the fighter spawn, out of the healers' sight
 const FIGHTER_SIDE = tile(18, 44);
@@ -159,7 +159,7 @@ function runnersDieWithin(m: PlayerApi, ticks: number): boolean {
   if (
     ticksToMultikill >= 1 &&
     ticksToMultikill <= ticks &&
-    m.game.runners.every(({ position }) => sameTile(position, NEXT_TO_TRAP))
+    m.game.runners.every(({ position }) => sameTile(position, EAST_OF_TRAP))
   ) {
     return true;
   }

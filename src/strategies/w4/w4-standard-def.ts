@@ -5,12 +5,12 @@ import { holdTile } from "ba-sim/utils/movement";
 import { seenMoves } from "ba-sim/utils/penance";
 import {
   DELAY_POST_MAINSTACK,
-  EAST_OF_TRAP,
   EAST_TRAP,
   HENKE_MAINSTACK,
   HENKE_TRAIL,
   NORTH_OF_TRAP,
   NORTH_WEST_OF_TRAP,
+  TWO_EAST_OF_TRAP,
   WEST_OF_RUNNER_SPAWN,
 } from "ba-sim/tiles";
 
@@ -170,7 +170,7 @@ function* multikill(d: DefenderApi): ScriptSteps {
     yield* d.waitUntilTime(at);
     if (ready()) break;
   }
-  yield* d.startWalking(EAST_OF_TRAP);
+  yield* d.startWalking(TWO_EAST_OF_TRAP);
 }
 
 // where to head after the mainstack, once the first runner's direction is known

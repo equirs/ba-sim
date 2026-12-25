@@ -14,7 +14,7 @@ import type { TutorialOptions, TutorialSlide } from "./tutorials";
  * ```ts
  * function* stockAndLeave(d: DefenderApi): ScriptSteps {
  *   yield* d.stock();
- *   yield* d.walkTo(EAST_OF_TRAP);
+ *   yield* d.walkTo(TWO_EAST_OF_TRAP);
  * }
  * ```
  *
@@ -242,7 +242,7 @@ export interface PlayerApi {
    * @example
    * ```ts
    * yield* d.waitUntilTime(24.0);
-   * yield* d.walkTo(EAST_OF_TRAP);
+   * yield* d.walkTo(TWO_EAST_OF_TRAP);
    * ```
    *
    * @category Waiting
@@ -291,7 +291,7 @@ export interface PlayerApi {
    *
    * @example
    * ```ts
-   * yield* d.walkTo(EAST_OF_TRAP);
+   * yield* d.walkTo(TWO_EAST_OF_TRAP);
    * ```
    *
    * @category Walking
@@ -323,7 +323,7 @@ export interface PlayerApi {
    * // trap food, then on to the mainstack in the same tick
    * yield* d.dropOnArrival(4, HENKE_MAINSTACK);
    * // picks the next tile on arrival
-   * yield* d.dropOnArrival(3, () => (d.game.runnersKilled > 0 ? EAST_OF_TRAP : null));
+   * yield* d.dropOnArrival(3, () => (d.game.runnersKilled > 0 ? TWO_EAST_OF_TRAP : null));
    * ```
    *
    * @category Food and items
@@ -346,7 +346,7 @@ export interface PlayerApi {
    *
    * @example
    * ```ts
-   * yield* d.take(NEXT_TO_TRAP, yield* d.hearCall());
+   * yield* d.take(EAST_OF_TRAP, yield* d.hearCall());
    * ```
    *
    * @category Food and items

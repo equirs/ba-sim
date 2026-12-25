@@ -2,11 +2,11 @@ import { defenderScript, tile, type DefenderApi, type Food, type ScriptSteps } f
 import { sameTile } from "ba-sim/utils/basics";
 import { killLeftoverRunners, midStart, PICKUP_FOOD_TILE, strandedRunners } from "ba-sim/utils/defender";
 import {
-  EAST_OF_TRAP,
   EAST_TRAP,
   NORTH_OF_TRAP,
   NORTH_WEST_OF_TRAP,
   RUNNER_SPAWN,
+  TWO_EAST_OF_TRAP,
   WEST_MOVEMENT_END,
 } from "ba-sim/tiles";
 
@@ -47,7 +47,7 @@ export default defenderScript({
     }
     d.note("restocked the trap food");
     yield* d.waitUntilTime(42.0);
-    yield* d.startWalking(EAST_OF_TRAP);
+    yield* d.startWalking(TWO_EAST_OF_TRAP);
     if (lastUnblockedWest) {
       // the multikill breaks the trap's last charge, so a repair finishing after it charges the trap for the last runner
       yield* d.waitUntil(() => d.game.runners.some((runner) => runner.dying));

@@ -5,7 +5,7 @@ import { eggsHeld, eggsToEastCannon, loadReds, nearestEgg, pickupLandsOn, shootA
 import { runUpWest } from "ba-sim/utils/movement";
 import { outlivesPoison } from "ba-sim/utils/penance";
 import { healerInLine } from "ba-sim/presets";
-import { EAST_HOPPER, EAST_LAUNCHER, NEXT_TO_TRAP, WEST_EGG_WAIT } from "ba-sim/tiles";
+import { EAST_HOPPER, EAST_LAUNCHER, EAST_OF_TRAP, WEST_EGG_WAIT } from "ba-sim/tiles";
 
 const SEARCH_RADIUS = 6;
 // the eggs west of this stay out of the healer spawn's sight
@@ -81,7 +81,7 @@ function* shootReds(c: CollectorApi): ScriptSteps {
     healerShots: c.game.eggsLoaded("red") - RESERVED_REDS,
     holdFire: () => redCouldKillEarly(c) || savedForRps(c),
     runnerCallBy: RUNNER_CALL_BY,
-    stack: NEXT_TO_TRAP,
+    stack: EAST_OF_TRAP,
   };
   yield* shootAtTheCannon(c, EAST_LAUNCHER, plan);
 }

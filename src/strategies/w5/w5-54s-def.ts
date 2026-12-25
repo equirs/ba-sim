@@ -23,10 +23,10 @@ import {
 import {
   EAST_LAUNCHER,
   EAST_LOGS,
-  EAST_OF_TRAP,
   HENKE_MAINSTACK,
   NORTH_OF_TRAP,
   SHIR_MAINSTACK,
+  TWO_EAST_OF_TRAP,
   WEST_OF_HAMMER,
   WEST_OF_TRAP,
 } from "ba-sim/tiles";
@@ -172,7 +172,7 @@ function* stepOffForTheMultikill(d: DefenderApi): ScriptSteps {
     yield* toEastLauncher(d, redPlan(d));
     yield* atTheLauncher(d);
   } else {
-    yield* d.send(...restock, d.clicks.walk(EAST_OF_TRAP));
+    yield* d.send(...restock, d.clicks.walk(TWO_EAST_OF_TRAP));
   }
 }
 

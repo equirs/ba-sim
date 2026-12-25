@@ -6,7 +6,7 @@ import { presetWave } from "../../sim/scripting/preset";
 import { scriptOf } from "../../sim/scripting/script-info";
 import { permutations, play, sweep, type SweepResult } from "../../sim/scripting/sweep";
 import { typedTime } from "../../sim/scripting/module/utils/wave-end/wave-end";
-import { EAST_OF_TRAP } from "../../sim/scripting/module/tiles";
+import { TWO_EAST_OF_TRAP } from "../../sim/scripting/module/tiles";
 import { chebyshev, sameTile, tile, type Tile } from "../../sim/tile";
 import callerHealer from "../shared/caller-healer";
 import { preset } from "../catalog";
@@ -78,8 +78,8 @@ describe("cape wave 5", () => {
       play({ ...fortyFive, depth: 1, seed }, movements, (game) => {
         tiles.push(game.participants.find(({ role }) => role === "collector")!.player.position);
       });
-      const arrival = tiles.findIndex((at) => sameTile(at, EAST_OF_TRAP));
-      const left = tiles.findIndex((at, tick) => tick > arrival && !sameTile(at, EAST_OF_TRAP));
+      const arrival = tiles.findIndex((at) => sameTile(at, TWO_EAST_OF_TRAP));
+      const left = tiles.findIndex((at, tick) => tick > arrival && !sameTile(at, TWO_EAST_OF_TRAP));
       expect(chebyshev(tiles[0]!, arenaLayout(5).startSlots[3]!)).toBeLessThanOrEqual(2);
       expect(arrival).toBeGreaterThan(0);
       // tiles[i] is where the collector stands after tick i + 1, and the move's click walks on the next tick

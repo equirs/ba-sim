@@ -12,7 +12,7 @@ import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
 import { clickLandsInStall, shootAtTheCannon } from "ba-sim/utils/cannon";
 import { runUpWest } from "ba-sim/utils/movement";
 import { combatCleared, livingSpawnedFrom, spawnedAt } from "ba-sim/utils/penance";
-import { EAST_LAUNCHER, NEXT_TO_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { EAST_LAUNCHER, EAST_OF_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // by the ranger spawn, where the rangers come to the attackers out of the healers' sight
 const RANGER_SIDE = tile(23, 45);
@@ -115,7 +115,7 @@ function* shootFromTheCannon(a: AttackerApi): ScriptSteps {
   yield* a.waitUntil(() => sameTile(a.me.position, CANNON_SAFE_ZONE) || clickLandsInStall(a));
   yield* finishLeftovers(a, CANNON_SAFE_ZONE);
   yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
-  yield* shootAtTheCannon(a, EAST_LAUNCHER, { healerShots: 0, runnerCallBy: RUNNER_CALL_BY, stack: NEXT_TO_TRAP });
+  yield* shootAtTheCannon(a, EAST_LAUNCHER, { healerShots: 0, runnerCallBy: RUNNER_CALL_BY, stack: EAST_OF_TRAP });
   // a fighter or ranger still alive holds up the wave, so the 2nd attacker finishes it after the stall
   yield* fightCombatNpcs(a, { done: () => combatCleared(a) });
 }

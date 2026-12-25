@@ -102,7 +102,7 @@ export const WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y);
  */
 export const NORTH_EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 1);
 /** @category Around the east trap */
-export const NEXT_TO_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y);
+export const EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y);
 /** @category Around the east trap */
 export const SOUTH_EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y - 1);
 /**
@@ -112,11 +112,11 @@ export const SOUTH_EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y - 1);
  */
 export const SOUTH_WEST_OF_TRAP = tile(EAST_TRAP.x - 1, EAST_TRAP.y - 1);
 /**
- * Where the defender waits out of the way, two tiles east of the trap.
+ * Where the defender waits out of the way.
  *
  * @category Around the east trap
  */
-export const EAST_OF_TRAP = tile(EAST_TRAP.x + 2, EAST_TRAP.y);
+export const TWO_EAST_OF_TRAP = tile(EAST_TRAP.x + 2, EAST_TRAP.y);
 /**
  * One tile north-west of where a runner stops after one south movement.
  *

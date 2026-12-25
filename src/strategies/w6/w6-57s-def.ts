@@ -3,7 +3,7 @@ import { shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils
 import { midStart } from "ba-sim/utils/defender";
 import { hideFromHealerSpawn } from "ba-sim/utils/penance";
 import { LURE } from "ba-sim/presets";
-import { EAST_LAUNCHER, EAST_OF_TRAP, NEXT_TO_TRAP, NORTH_WEST_OF_TRAP, WEST_OF_TRAP } from "ba-sim/tiles";
+import { EAST_LAUNCHER, EAST_OF_TRAP, NORTH_WEST_OF_TRAP, TWO_EAST_OF_TRAP, WEST_OF_TRAP } from "ba-sim/tiles";
 
 const NORTH_OF_LURE = tile(LURE.x, LURE.y + 2);
 // out of sight of the healer spawn
@@ -27,10 +27,10 @@ export default defenderScript({
   *run(d) {
     d.keepCalling();
     yield* midStart(d, MAINSTACK_FOOD, () => NORTH_OF_LURE);
-    yield* d.dropOnArrival(1, NEXT_TO_TRAP);
+    yield* d.dropOnArrival(1, EAST_OF_TRAP);
     yield* d.dropOnArrival(1);
     yield* d.waitUntilTime(25.8);
-    yield* d.startWalking(EAST_OF_TRAP);
+    yield* d.startWalking(TWO_EAST_OF_TRAP);
     yield* d.dropOnArrival(1);
     yield* d.waitUntilTime(27.6);
     yield* d.startWalking(NORTH_WEST_OF_TRAP);

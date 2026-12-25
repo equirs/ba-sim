@@ -8,9 +8,9 @@ import { follows } from "ba-sim/presets";
 import {
   EAST_LAUNCHER,
   EAST_LOGS,
+  EAST_OF_TRAP,
   HENKE_MAINSTACK,
   HENKE_TRAIL,
-  NEXT_TO_TRAP,
   NORTH_OF_TRAP,
   SHIR_MAINSTACK,
 } from "ba-sim/tiles";
@@ -208,8 +208,8 @@ function* stackAndSlowMulti(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilOn(onTheWay);
   yield* d.drop(1);
   yield* d.dropOnArrival(1, north);
-  yield* d.dropOnArrival(1, NEXT_TO_TRAP);
-  yield* d.walkTo(NEXT_TO_TRAP);
+  yield* d.dropOnArrival(1, EAST_OF_TRAP);
+  yield* d.walkTo(EAST_OF_TRAP);
   yield* repairIfNeeded(d);
 }
 

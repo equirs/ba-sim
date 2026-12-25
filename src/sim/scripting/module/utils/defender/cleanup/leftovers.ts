@@ -1,6 +1,6 @@
 import type { DefenderApi, RunnerView, ScriptSteps, Tile } from "../../../core/api";
 import { chebyshev, sameTile } from "../../../core/tile";
-import { EAST_LOGS, EAST_OF_TRAP, NORTH_OF_TRAP, SHIR_MAINSTACK } from "../../../tiles";
+import { EAST_LOGS, NORTH_OF_TRAP, SHIR_MAINSTACK, TWO_EAST_OF_TRAP } from "../../../tiles";
 import {
   EscapeWatch,
   fetchAhead,
@@ -78,7 +78,7 @@ export function* killLeftoverRunners(d: DefenderApi, tiles: Partial<LeftoverTile
       yield* lastStray === null ? readyForRespawn(d, c) : goTo(d, lastStray);
       lastStray = null;
     } else if (food.short()) {
-      yield* food.topUp(stray === undefined ? EAST_OF_TRAP : stray.position);
+      yield* food.topUp(stray === undefined ? TWO_EAST_OF_TRAP : stray.position);
     } else if (stray !== undefined) {
       lastStray = stray.position;
       yield* lureBack(d, stray, food);
@@ -105,10 +105,10 @@ function* readyForRespawn(d: DefenderApi, { tiles: t, food, watch }: Cleanup): S
     yield* d.drop(MAINSTACK_FOOD, call);
   }
   if (food.short()) {
-    yield* food.topUp(EAST_OF_TRAP);
+    yield* food.topUp(TWO_EAST_OF_TRAP);
   }
-  if (!sameTile(d.me.position, EAST_OF_TRAP)) {
-    yield* d.walkTo(EAST_OF_TRAP);
+  if (!sameTile(d.me.position, TWO_EAST_OF_TRAP)) {
+    yield* d.walkTo(TWO_EAST_OF_TRAP);
   }
   const back = () => d.game.runners.some((r) => !r.dying && !watch.escapes(r));
   yield* d.waitUntil(() => back() || d.game.runnersLeft === 0 || d.game.traps.east.charges === 0, READY_TICKS);
@@ -123,7 +123,7 @@ function* waitForTheTrap(d: DefenderApi, c: Cleanup): ScriptSteps {
   const due = () => fetchDue(d, t.trapFood, watch);
   if (sameTile(d.me.position, food.tile)) {
     // standing on the trap food blocks the runners
-    yield* d.send(d.clicks.walk(EAST_OF_TRAP));
+    yield* d.send(d.clicks.walk(TWO_EAST_OF_TRAP));
   }
   yield* d.waitUntil(() => done() || due(), RECOVERY_TICKS);
   if (!done() && due()) {

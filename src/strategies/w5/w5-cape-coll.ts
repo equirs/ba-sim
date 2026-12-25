@@ -1,6 +1,6 @@
 import { collectorScript, tile, type CollectorApi } from "ba-sim";
 import { livingHealer } from "ba-sim/utils/penance";
-import { EAST_OF_TRAP } from "ba-sim/tiles";
+import { TWO_EAST_OF_TRAP } from "ba-sim/tiles";
 
 // after the 18s spawns, which brings a 12s on the collector somewhere the healer can rp it after a swap, or before the
 // 24s spawns otherwise
@@ -26,7 +26,7 @@ export default collectorScript({
   formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
-    yield* c.startWalking(EAST_OF_TRAP);
+    yield* c.startWalking(TWO_EAST_OF_TRAP);
     yield* c.waitUntilTime(MOVE_UP_FOR_RP);
     if (healerSwapped(c)) {
       c.note("moved up for the 12s's rp");

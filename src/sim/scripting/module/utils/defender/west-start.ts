@@ -1,6 +1,6 @@
 import type { DefenderApi, ScriptSteps } from "../../core/api";
 import { sameTile, tile } from "../../core/tile";
-import { NEXT_TO_TRAP, NORTH_OF_TRAP, RUN_UP_WEST_START, WEST_LOGS } from "../../tiles";
+import { EAST_OF_TRAP, NORTH_OF_TRAP, RUN_UP_WEST_START, WEST_LOGS } from "../../tiles";
 import { runUpWest } from "../movement/run-up";
 import { PERFECT_STOCK_CLICK, spareBadFood } from "./mid-start";
 
@@ -58,7 +58,7 @@ function* letOneRunnerOn(d: DefenderApi): ScriptSteps {
   if (d.game.runnersLeft < RUNNERS) {
     return;
   }
-  yield* d.send(d.clicks.walk(NEXT_TO_TRAP));
+  yield* d.send(d.clicks.walk(EAST_OF_TRAP));
   const onFood = () => d.game.runners.some(({ position }) => sameTile(position, NORTH_OF_TRAP));
   yield* d.waitUntil(() => onFood() || d.game.runnersLeft < RUNNERS || d.time >= LAST_SPAWN, LOGS_TICKS);
   yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
