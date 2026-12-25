@@ -5,7 +5,7 @@ import { hasDied, lookWhereLastSeen } from "../penance/last-seen";
 import { outlivesPoison } from "../penance/poison";
 import { healersOutOfView } from "../wave-end/wave-end";
 import { feedUpTo } from "./healers";
-import { POISON_FOODS } from "./restocking";
+import { hearOrGuessPoison, POISON_FOODS } from "../calls/unheard-calls";
 
 // what one dispenser take hands out
 const TAKE = 5;
@@ -25,7 +25,7 @@ const SPAWN_LOOKED = 3;
 export function* finishHealers(h: HealerApi): ScriptSteps {
   while (h.game.healersToSpawn > 0 || h.game.healersOut > h.game.healersKilled) {
     const tick = h.game.tick;
-    const call = yield* h.hearCall();
+    const call = yield* hearOrGuessPoison(h);
     const living = h.game.healers.filter(({ dying }) => !dying);
     const [nearest] = living.sort(
       (p, q) => chebyshev(p.position, h.me.position) - chebyshev(q.position, h.me.position),

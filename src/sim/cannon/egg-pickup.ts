@@ -1,7 +1,7 @@
 import { itemName } from "../log/target-label";
 import { at, record } from "../log/wave-log";
 import type { Game } from "../game";
-import type { EggItem } from "../items/items";
+import { EGG_ITEMS, type EggItem } from "../items/items";
 import type { Player } from "../player/player";
 import type { Tile } from "../tile";
 import { bagCapacity } from "./collector-level";
@@ -23,6 +23,7 @@ export function takeEgg(game: Game, player: Player, from: Tile, kind: EggItem): 
   if (item === null) {
     return;
   }
+  game.horns.tryOut(player, kind, game.eggCall, EGG_ITEMS);
   record(game, player, `picks up ${itemName(kind)} at ${at(from)}`, "item");
   if (kind !== game.eggCall) {
     game.message("The egg exploded.", player);

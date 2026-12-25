@@ -1,11 +1,11 @@
 import type { Command, HealerApi, HealerView, PoisonFood, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { HEALER_DISPENSER } from "../../tiles";
+import { POISON_FOODS } from "../calls/unheard-calls";
 import { destroyOtherFood } from "./healers";
 import type { RegCode } from "./reg-healer";
 import { TICK } from "../../core/time";
 
-export const POISON_FOODS: readonly PoisonFood[] = ["poisoned-tofu", "poisoned-worms", "poisoned-meat"];
 // a Take-X click on the healer machine gives this many
 const TAKE_FOODS = 5;
 // the reg code's restock, keeping 4 of one food

@@ -1,4 +1,5 @@
 import type { Command, HealerApi, HealerView, PlayerApi, PoisonFood, ScriptSteps, Tile } from "../../core/api";
+import { hearOrGuessPoison, poisonToFeed, POISON_FOODS } from "../calls/unheard-calls";
 import { chebyshev, sameTile } from "../../core/tile";
 import { foodsEaten, hasDied, isLiving, livingHealer, lookWhereLastSeen } from "../penance/last-seen";
 import {
@@ -44,27 +45,22 @@ export interface FeedOptions {
   readonly food?: () => PoisonFood;
 }
 
-const POISON_FOODS: readonly PoisonFood[] = ["poisoned-tofu", "poisoned-worms", "poisoned-meat"];
-
-// feeds until the foods land or it can't, clicking when `shouldClick` says, and returns how many the healer ate. A food
-// reader is followed as it changes, while the heard call stops the feeding when it changes (it blanks then)
+// feeds the food the reader gives until the foods land or it can't, clicking when `shouldClick` says, and returns how
+// many the healer ate
 function* feedWhile(
   h: HealerApi,
   healerId: number,
   { foods, deadline = Infinity, food: reader }: FeedOptions & { readonly foods: number },
   nextStep: (feed: Command) => ScriptSteps,
 ): ScriptSteps<number> {
-  let food = reader === undefined ? yield* h.hearCall() : reader();
+  const read = yield* calledFood(h, reader);
   const start = foodsEaten(h, healerId);
   const landed = () => foodsEaten(h, healerId) - start;
-  const going = () => h.me.count(food) > 0 && !hasDied(h, healerId);
+  const canFeed = (food: PoisonFood | null) => food !== null && h.me.count(food) > 0;
   yield* letLand(h);
   while (landed() < foods && !deadlinePassed(h, deadline)) {
-    const now = reader === undefined ? h.heard : reader();
-    if (reader !== undefined) {
-      food = now!;
-    }
-    if (now !== food || !going()) {
+    const food = read();
+    if (!canFeed(food) || hasDied(h, healerId)) {
       break;
     }
     if (!isLiving(h, healerId)) {
@@ -72,11 +68,21 @@ function* feedWhile(
       continue;
     }
     // a click that waits on the current path still checks it each tick, since the path follows a moving healer
-    const feed = feedOffDefender(h, healerId, food);
+    const feed = feedOffDefender(h, healerId, food!);
     yield* feed.type === "interact" && !crossesDefender(h) ? nextStep(feed) : h.send(feed);
     yield* letLand(h);
   }
   return Math.max(landed(), 0);
+}
+
+// Returns the reader given, or else one of the food called now, which gives null once that call changes. While the call is unheard, it reads
+// the guess instead, then the call once it's heard.
+function* calledFood(h: HealerApi, reader?: () => PoisonFood): ScriptSteps<() => PoisonFood | null> {
+  if (reader !== undefined) {
+    return reader;
+  }
+  const food = yield* hearOrGuessPoison(h);
+  return h.heard === null ? () => poisonToFeed(h) : () => (h.heard === food ? food : null);
 }
 
 // the feed, or a walk beside the healer that keeps off the defender standing on the trap food

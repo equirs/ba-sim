@@ -1,4 +1,5 @@
 import { RunnerSpawns } from "./runner-spawns";
+import type { HealerNews } from "../needed-calls";
 import type { HealerPlan } from "../healer-plan";
 import type { Game } from "../../game";
 import type { CombatNpc } from "../../penance/combat-npcs/combat-npc";
@@ -88,6 +89,7 @@ export class ObservedPenance {
     readonly killed: number;
     readonly toSpawn: number;
     readonly missedReserves: readonly number[];
+    readonly healerNews: HealerNews;
   } {
     return this.#healers;
   }

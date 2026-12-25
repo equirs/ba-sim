@@ -1,4 +1,5 @@
 import type { HealerApi, HealerView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import { hearOrGuessPoison } from "../calls/unheard-calls";
 import { chebyshev, sameTile } from "../../core/tile";
 import { destroyOtherFood, feedAroundRunners, feedUpTo } from "./healers";
 import { SPAM_GUARD, UnheldTargets } from "../movement/unheld-targets";
@@ -305,7 +306,7 @@ export function* spamToTheEnd(h: HealerApi, spam: Spam): ScriptSteps {
   const heading = new SpamHeading(h);
   for (;;) {
     yield* letLand(h);
-    const call = yield* h.hearCall();
+    const call = yield* hearOrGuessPoison(h);
     const left = spamLeft(h, spam);
     if (left.length > 0 && h.me.count(call) === 0) {
       h.note("restocked late");

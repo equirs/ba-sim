@@ -20,6 +20,7 @@ import { ObservedPenance } from "./sightings/observed-penance";
 import { TeammateHealth } from "./teammate-health";
 import { StallKnowledge } from "./stall-knowledge";
 import { KnownCombat } from "./known-counts";
+import type { HealerNews } from "./needed-calls";
 import { DEATH_STILL_TICKS } from "./sightings/runner-spawns";
 import type { SeatsShared } from "./team-plans";
 
@@ -34,6 +35,8 @@ export interface TeamMember {
 
 /** Returns the healer code's reserves, in seconds, the view's player knows are late. Scripts can't reach it. */
 export let missedReservesOf: (view: GameView) => readonly number[];
+/** Returns what the view's player goes by to call for the healers. Scripts can't reach it. */
+export let healerNewsOf: (view: GameView) => HealerNews | null;
 
 export class GameView implements BaSim.GameView {
   // # fields, unlike TypeScript's private ones, are out of a script's reach at runtime
@@ -243,6 +246,7 @@ export class GameView implements BaSim.GameView {
 
   static {
     missedReservesOf = (view) => view.#sightings?.healerCounts.missedReserves ?? [];
+    healerNewsOf = (view) => view.#sightings?.healerCounts.healerNews ?? null;
   }
 
   get healersOut(): number {

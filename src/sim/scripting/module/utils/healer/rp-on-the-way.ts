@@ -1,4 +1,5 @@
-import type { HealerApi, HealerView, PlayerApi, PoisonFood, ScriptSteps, Tile } from "../../core/api";
+import type { HealerApi, HealerView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
+import { poisonToFeed } from "../calls/unheard-calls";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { feedUpTo } from "./healers";
 import { needing, type Spam } from "./natural-ends";
@@ -82,7 +83,8 @@ export function* rpOnTheWay(
   while ((chebyshev(h.me.position, to) > 1 || h.me.destination !== null) && h.time < until) {
     yield* letLand(h);
     // a player out of the call's food walks on
-    const fed = h.heard !== null && h.me.count(h.heard) > 0;
+    const food = poisonToFeed(h);
+    const fed = food !== null && h.me.count(food) > 0;
     const [near] = needing(h, spam).filter(
       (healer) => fed && only(healer) && !healer.stunned && chebyshev(healer.position, h.me.position) <= reach(healer),
     );
@@ -91,9 +93,9 @@ export function* rpOnTheWay(
       yield* stepOffRunnerPaths(h, to, { plan: true });
     } else {
       const side = feedSide(h, near, to);
-      if (side !== null && !sameTile(h.me.position, side) && h.heard !== null) {
+      if (side !== null && !sameTile(h.me.position, side) && food !== null) {
         // the feed keeps the walk's path until it runs out, so it lands from that side as the player arrives
-        yield* h.send(h.clicks.walk(side), h.clicks.feed(near.id, h.heard as PoisonFood));
+        yield* h.send(h.clicks.walk(side), h.clicks.feed(near.id, food));
         continue;
       }
       const tick = h.game.tick;

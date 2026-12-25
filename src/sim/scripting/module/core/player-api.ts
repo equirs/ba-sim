@@ -23,6 +23,20 @@ import type { TutorialOptions, TutorialSlide } from "./tutorials";
 export type ScriptSteps<Result = void> = Generator<readonly Command[], Result, void>;
 
 /**
+ * What a player knows of a call they haven't heard.
+ *
+ * @category Game and player
+ */
+export interface UnheardCall {
+  /** The ticks since the call changed. */
+  readonly ticks: number;
+  /**
+   * The calls it can't be: the one heard before the change, and those ruled out by trying a poisoned food or an egg since.
+   */
+  readonly ruledOut: readonly HornCall[];
+}
+
+/**
  * What a script can see and do in any role.
  *
  * @category Basic actions
@@ -54,6 +68,17 @@ export interface PlayerApi {
    * @category Game and player
    */
   readonly heard: HornCall | null;
+  /**
+   * The call that changed without the partner telling the new one yet, or null once the player hears it.
+   *
+   * @example
+   * ```ts
+   * const silent = (h.unheardCall?.ticks ?? 0) > 5;
+   * ```
+   *
+   * @category Game and player
+   */
+  readonly unheardCall: UnheardCall | null;
   /**
    * The call the role tells its partner, which its interface shows, or null before the first call.
    *
@@ -94,6 +119,10 @@ export interface PlayerApi {
    * healers once they aren't feeding, and attackers on a tick with no click and no attack due. A horn call waits while
    * the player is busy, e.g. repairing or shooting. `firstCall: "asap"` makes
    * the first call as soon as the call shows, e.g. an attacker who calls before taking arrows.
+   *
+   * After the first call, horn calls stop once the partner's penance are dead or about to die, as far as the player
+   * knows. From 60.0 on, a collector goes by the fighters and rangers in view. Egg calls are only for leftovers then, so
+   * with a healer code they wait for its end.
    *
    * @example
    * ```ts

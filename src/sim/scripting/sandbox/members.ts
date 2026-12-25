@@ -30,6 +30,7 @@ export const PLAYER_MEMBERS = {
   tick: "get",
   time: "get",
   heard: "get",
+  unheardCall: "get",
   toTell: "get",
   hearCall: "step",
   note: "act",

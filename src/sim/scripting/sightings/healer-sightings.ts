@@ -1,3 +1,4 @@
+import type { HealerNews } from "../needed-calls";
 import type { Game } from "../../game";
 import type { Healer } from "../../penance/healers/healer";
 import type { Player } from "../../player/player";
@@ -75,6 +76,10 @@ export class HealerSightings {
 
   get missedReserves(): readonly number[] {
     return this.#spawns.missedReserves;
+  }
+
+  get healerNews(): HealerNews {
+    return this.#spawns.healerNews;
   }
 
   /** Takes in what the player sees this tick. The game calls it once a tick, before the scripts read. */

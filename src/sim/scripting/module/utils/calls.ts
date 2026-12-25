@@ -8,6 +8,7 @@
 export { styleReader, waitForEggToTell, waitForChattedEgg } from "./calls/heard-calls";
 export { guessOrder, readCallFromGuesses, guessedCall, type CallGuess } from "./calls/call-guess";
 export { guessPoison } from "./healer/healers";
+export { poisonToFeed, hearOrGuessPoison, eggsToTry } from "./calls/unheard-calls";
 export { waitForNewCall } from "./healer/one-x-healer";
 export { heardChat, lastChat, chatCalls, type ChatFrom } from "./calls/chat-calls";
 export { lastTypedTime } from "./wave-end/wave-end";

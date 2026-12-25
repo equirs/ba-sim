@@ -1,4 +1,5 @@
 import type { HealerApi, HealerView, ScriptSteps, Tile } from "../../core/api";
+import { hearOrGuessPoison } from "../calls/unheard-calls";
 import { chebyshev, manhattan, sameTile, tile } from "../../core/tile";
 import { NORTH_OF_TRAP } from "../../tiles";
 import type { CodePlay, CodeStep } from "./code-steps";
@@ -184,7 +185,7 @@ function* intercept(h: HealerApi, id: number, until: number): ScriptSteps {
     }
     const walking = !sameTile(healer.nextPosition, healer.position);
     if (!walking || manhattan(healer.position, h.me.position) === 1) {
-      yield* h.send(h.clicks.feed(id, yield* h.hearCall()));
+      yield* h.send(h.clicks.feed(id, yield* hearOrGuessPoison(h)));
     } else {
       const ahead = besideOf(h, healer.nextPosition);
       yield* sameTile(ahead, h.me.position) ? h.wait() : h.send(h.clicks.walk(ahead));
@@ -292,7 +293,7 @@ function* feedFrom(h: HealerApi, play: CodePlay, hold: Hold): ScriptSteps {
       yield* h.me.destination === null ? h.wait() : h.send(h.clicks.walk(h.me.position));
     } else {
       const target = h.game.healer(action.feed);
-      yield* h.send(keepOffDefender(h, h.clicks.feed(action.feed, yield* h.hearCall()), target));
+      yield* h.send(keepOffDefender(h, h.clicks.feed(action.feed, yield* hearOrGuessPoison(h)), target));
     }
     yield* letLand(h);
   }

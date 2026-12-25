@@ -4,6 +4,7 @@ import { inRenderDistance } from "../../player/render-distance";
 import { TICK, waveTick } from "../module/core/time";
 import type { HealerCounts } from "../../waves";
 import type { HealerPlan } from "../healer-plan";
+import type { HealerNews } from "../needed-calls";
 import { TYPED_TIME } from "../stall-knowledge";
 
 const KILLED_MESSAGE = /^All of the Penance .*Healers.* have been killed!/;
@@ -51,6 +52,7 @@ export class HealerSpawns {
   #lateSpawn: number | null = null;
   #calledEnd: number | null = null;
   #killed = 0;
+  #deathsSeen = 0;
   #seen: ReadonlySet<number> = new Set();
 
   readonly #watcher: boolean;
@@ -79,6 +81,7 @@ export class HealerSpawns {
     this.#lastCheck = check;
     this.#seen = sight.seen ?? new Set();
     this.#readMessages(game, viewer);
+    this.#deathsSeen = sight.dead;
     this.#killed = this.#knownKills(game.ticks, sight);
   }
 
@@ -112,6 +115,12 @@ export class HealerSpawns {
    */
   get missedReserves(): readonly number[] {
     return this.#missed;
+  }
+
+  /** What a caller goes by: the strat's end, after any swap called in chat, the last one typed, and the deaths seen. */
+  get healerNews(): HealerNews {
+    const deathsSeen = this.#allKilled ? this.#counts.total : this.#deathsSeen;
+    return { plannedEnd: this.#plan?.end ?? null, calledEnd: this.#calledEnd, deathsSeen };
   }
 
   // the plan's reserves due since the last check that aren't out, usually one at most

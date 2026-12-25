@@ -3,6 +3,7 @@ import { chebyshev, sameTile } from "../../core/tile";
 import { AT_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, WEST_HOPPER, WEST_LAUNCHER } from "../../tiles";
 import { convertToRed, eggsHeld, groundEggs, HOPPER_CAP, loadReds } from "./collecting";
 import { wouldBlockRunner } from "../movement/moving";
+import { eggsToTry } from "../calls/unheard-calls";
 import { callReds } from "./red-calls";
 import { leftoverStall } from "../wave-end/leftover-stall";
 import {
@@ -94,18 +95,16 @@ export function* fetchEggsForLeftovers(c: CollectorApi, cannon: LeftoverCannon):
       yield* shots.step(c);
     } else if (eggsHeld(c) > 0 && leftoversOutlive(c, WORTH_EGGS_TICKS)) {
       yield* loadHeld(c, cannon.hopper);
-    } else if (tripPays(c)) {
-      yield* takeLeftoverEggs(c, cannon.hopper);
     } else {
-      yield* c.wait();
+      const color = eggsToTry(c).find((egg) => tripPays(c, egg));
+      yield* color === undefined ? c.wait() : takeLeftoverEggs(c, color, cannon.hopper);
     }
   }
 }
 
-function tripPays(c: CollectorApi): boolean {
-  const color = c.heard;
+function tripPays(c: CollectorApi, color: EggItem): boolean {
   const ticks = color === "red-egg" ? RED_TRIP_TICKS : CONVERTED_TRIP_TICKS;
-  return color !== null && leftoversOutlive(c, ticks) && eggsInReach(c, color) >= FEWEST_EGGS;
+  return leftoversOutlive(c, ticks) && eggsInReach(c, color) >= FEWEST_EGGS;
 }
 
 function eggsInReach(c: CollectorApi, color: EggItem): number {
@@ -139,18 +138,18 @@ function bestEggTile(
     .sort((a, b) => a.takes - b.takes)[0]?.spot;
 }
 
-// takes the eggs the leftovers need, or fewer once the call changes, since the old color would explode
-function* takeLeftoverEggs(c: CollectorApi, hopper: Tile): ScriptSteps {
-  const color = c.heard!;
+// takes the eggs the leftovers need, or fewer once the call changes or a guessed color explodes
+function* takeLeftoverEggs(c: CollectorApi, color: EggItem, hopper: Tile): ScriptSteps {
+  const called = () => eggsToTry(c).includes(color);
   c.note("took eggs for leftover penance");
-  for (let left = eggsNeeded(c, color); left > 0 && c.heard === color; left = eggsNeeded(c, color) - c.me.bagEggs) {
+  for (let left = eggsNeeded(c, color); left > 0 && called(); left = eggsNeeded(c, color) - c.me.bagEggs) {
     const spot = bestEggTile(c, color, { wanted: left, next: color === "red-egg" ? hopper : AT_CONVERTER });
     if (spot === undefined) {
       break;
     }
     const bagged = c.me.bagEggs;
     yield* c.send(c.clicks.take(spot, color));
-    yield* c.waitUntil(() => c.me.bagEggs > bagged || c.me.idle || c.heard !== color);
+    yield* c.waitUntil(() => c.me.bagEggs > bagged || c.me.idle || !called());
   }
   yield* c.send(c.clicks.emptyBag());
   yield* c.waitUntil(() => c.me.bagEggs === 0);

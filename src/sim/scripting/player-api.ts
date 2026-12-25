@@ -3,7 +3,7 @@ import type { EggAim } from "../cannon/egg-targets";
 import type { Command, Target } from "../commands/commands";
 import type { Game, Role } from "../game";
 import { showsInChatbox, type ChatChannel } from "../wave/chat";
-import { callToTell, CHAT_CALL_LETTERS, HORNS, isAttackStyle, knownCall, type HornCall } from "../wave/horn-calls";
+import { callToTell, isAttackStyle, knownCall, type HornCall } from "../wave/horn-calls";
 import type { ItemKind } from "../items/items";
 import type { Player } from "../player/player";
 import { previewMovement } from "../player/prediction";
@@ -13,7 +13,7 @@ import type { StallName } from "../wave/stalls";
 import { sameTile, type Tile } from "../tile";
 import type * as BaSim from "./module/core/api";
 import type { ScriptSteps } from "./module/core/api";
-import { busyNextTick, callGoesOut, holdsForFirstCall, type FirstCall } from "./call-timing";
+import { callGoesOut, holdsForFirstCall, type FirstCall } from "./call-timing";
 import { TeamCalls } from "./team-calls";
 import type { SeatsShared, TeamPlans } from "./team-plans";
 import { sureNextSpawn } from "./next-spawn";
@@ -24,7 +24,8 @@ import { stallCapeWield, stallClicks } from "./stall-clicks";
 import type { LineWait } from "./line-trace";
 import { markChange, type MarkChange } from "./script-marks";
 import { gameTargets, shownTutorial, type ShownTutorial } from "./tutorial-log";
-import { GameView, missedReservesOf, type TeamMember } from "./game-view";
+import { OwedHornCall } from "./owed-horn-call";
+import { GameView, healerNewsOf, missedReservesOf, type TeamMember } from "./game-view";
 import { PlayerView } from "./player-view";
 
 export interface ScriptNote {
@@ -60,8 +61,7 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   readonly #team: readonly TeamMember[];
   #calling = false;
   #firstCall: FirstCall = "role";
-  // the call change whose call the seat typed in friends chat, after alching its horn
-  #chattedOn: number | null = null;
+  readonly #hornCall: OwedHornCall;
   // messages the script typed, which go out with its next commands
   #typed: Command[] = [];
   readonly #teamCalls: TeamCalls;
@@ -78,6 +78,7 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     this.game = new GameView(game, team, me.player, shared);
     this.me = new PlayerView(game, me.player, me.slot);
     this.clicks = new Clicks(me.player);
+    this.#hornCall = new OwedHornCall(game, me.player, me.role, this.clicks);
   }
 
   get tick(): number {
@@ -90,6 +91,14 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
 
   get heard(): Heard | null {
     return knownCall(this.#game, this.#player) as Heard | null;
+  }
+
+  get unheardCall(): BaSim.UnheardCall | null {
+    const { callChangedOn, horns, ticks } = this.#game;
+    if (callChangedOn === 0 || this.heard !== null) {
+      return null;
+    }
+    return { ticks: ticks - callChangedOn, ruledOut: horns.ruledOutBy(this.#role, this.#player) };
   }
 
   get toTell(): ToTell | null {
@@ -155,30 +164,10 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     const typed = this.#typed;
     this.#typed = [];
     const caller = { player: this.#player, role: this.#role, sent, first: this.#firstCall };
-    const calls = callGoesOut(this.#game, caller) ? this.#owedCall() : [];
+    const goesOut = this.#calling && callGoesOut(this.#game, caller);
+    const calls = goesOut ? this.#hornCall.due(this, healerNewsOf(this.game)) : [];
     const told = calls.some(({ type }) => type === "tell");
     return [...typed, ...this.#owedTeamCalls(typed), ...calls, ...(told ? this.clicks.again() : [])];
-  }
-
-  /**
-   * Returns the call the seat owes, if it keeps calling and hasn't told the current call since the change: by horn, or
-   * in friends chat for a healer who alched the horn.
-   */
-  #owedCall(): Command[] {
-    const call = callToTell(this.#game, this.#role);
-    if (!this.#calling || call === null || this.#game.horns.toldBy(this.#player) === call) {
-      return [];
-    }
-    if (this.#player.inventory.count(HORNS[this.#role].horn) > 0) {
-      return busyNextTick(this.#game, this.#player) ? [] : [this.clicks.tell(call)];
-    }
-    const typed = CHAT_CALL_LETTERS[call];
-    const changedOn = this.#game.callChangedOn;
-    if (this.#role !== "healer" || typed === undefined || this.#chattedOn === changedOn) {
-      return [];
-    }
-    this.#chattedOn = changedOn;
-    return [this.clicks.chat(typed)];
   }
 
   // A scroller who keeps calling types the end of a stall that holds a call change, with its click. A time the script

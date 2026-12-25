@@ -53,6 +53,7 @@ function feed(game: Game, player: Player, healer: Healer, food: PoisonFood): voi
   player.interaction = null;
   player.stop();
   player.inventory.remove(food);
+  game.horns.tryOut(player, food, game.poisonCall, POISON_FOODS);
   if (food === game.poisonCall) {
     game.healers.feed(game, healer);
   } else {

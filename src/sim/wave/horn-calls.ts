@@ -26,6 +26,10 @@ export const HORNS: Readonly<Record<Role, { horn: ItemKind; partner: Role; calls
 export class HornCalls {
   private readonly heard = new Map<Role, HornCall>();
   private readonly told = new Map<Player, HornCall>();
+  // what each role heard before the last change
+  private readonly heardBefore = new Map<Role, HornCall>();
+  // the calls each player ruled out by trying items since the change
+  private readonly triedOut = new Map<Player, Set<HornCall>>();
 
   /** Returns what the role last heard since the change, if anything. Both players of a doubled role hear it. */
   heardBy(role: Role): HornCall | null {
@@ -42,8 +46,27 @@ export class HornCalls {
     this.told.set(player, call);
   }
 
+  /**
+   * Notes that the player tried an item of one of the calls, e.g. fed a poisoned food. A right one rules out the other
+   * calls, and a wrong one itself.
+   */
+  tryOut(player: Player, tried: HornCall, right: HornCall, calls: readonly HornCall[]): void {
+    const out = this.triedOut.get(player) ?? new Set();
+    calls.filter((call) => (call === tried) !== (tried === right)).forEach((call) => out.add(call));
+    this.triedOut.set(player, out);
+  }
+
+  /** Returns the calls the player's current one can't be: the one their role heard last, and the ones they ruled out. */
+  ruledOutBy(role: Role, player: Player): HornCall[] {
+    const before = this.heardBefore.get(role);
+    return [...new Set([...(before === undefined ? [] : [before]), ...(this.triedOut.get(player) ?? [])])];
+  }
+
   /** Blanks every call, as a call change does. */
   clear(): void {
+    this.heardBefore.clear();
+    this.heard.forEach((call, role) => this.heardBefore.set(role, call));
+    this.triedOut.clear();
     this.heard.clear();
     this.told.clear();
   }

@@ -3,7 +3,8 @@ import { HEALER_DISPENSER } from "../../tiles";
 import { feedUpTo, type FeedOptions } from "./healers";
 import { deathTick, outlivesPoison, poisonEstimate, regenOn } from "../penance/poison";
 import { healersOutOfView } from "../wave-end/wave-end";
-import { destroyAllFood, POISON_FOODS } from "./restocking";
+import { hearOrGuessPoison, POISON_FOODS } from "../calls/unheard-calls";
+import { destroyAllFood } from "./restocking";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 
 // from these in turn the player sees the whole west side, where narnia healers end up
@@ -74,7 +75,7 @@ export function lastDeathWithFoods(
 export function* killLateHealers(h: HealerApi, { food }: Pick<FeedOptions, "food"> = {}): ScriptSteps {
   let search = newSearch();
   while (h.game.healersKilled < h.game.healersTotal) {
-    const call = food === undefined ? yield* h.hearCall() : food();
+    const call = food === undefined ? yield* hearOrGuessPoison(h) : food();
     const target = lastToDie(h);
     const tick = h.game.tick;
     if (h.me.count(call) === 0 && !worthRestocking(h, call)) {
