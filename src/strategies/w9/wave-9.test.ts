@@ -96,6 +96,18 @@ describe("Blue wave 9", () => {
   }, 180_000);
 });
 
+describe("Wave 9's last healer", () => {
+  it.each([
+    { name: "Standard", seed: 164, by: 114.0 },
+    { name: "Blue", seed: 188, by: 105.0 },
+  ])("gets found by the healer player after it wanders off ($name)", ({ name, seed, by }) => {
+    const wave = { ...presetWave(preset(name, 9)), depth: 1, attackersPotted: true, seed, maxTicks: waveTick(by) };
+    const result = play(wave, []);
+    expect(noted(result, "went after a healer out of view")).toBe(true);
+    expect(result.waveEndTick).not.toBeNull();
+  });
+});
+
 describe("W9 Standard", () => {
   const standard = { ...presetWave(preset("Standard", 9)), depth: 1, attackersPotted: true };
 
@@ -150,7 +162,7 @@ describe("W9 Standard", () => {
     const BACK_AT_THE_CANNON = waveTick(55.2);
     let gap = Infinity;
     let targeted = false;
-    play({ ...standard, seed: 6, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
+    play({ ...standard, seed: 14, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
       const main = game.participants.find(({ name }) => name === "Main Attacker")!.player;
       const healer = game.healers.list.find(({ spawnedOn }) => spawnedOn === waveTick(30.0));
       if (healer !== undefined && game.ticks >= waveTick(45.0)) {

@@ -68,6 +68,15 @@ describe("W8 X", () => {
     expect(thirtyFed).toBe(waveTick(30.6));
   });
 
+  it("poisons the 30s before 33.0 after a wrong guess at the second call", () => {
+    let poisonedOn: number | null = null;
+    play({ ...xOptions, seed: 1798222401844, maxTicks: waveTick(33.0) }, [], (game) => {
+      const thirty = game.healers.list.find(({ spawnedOn }) => spawnedOn === waveTick(30.0));
+      poisonedOn ??= thirty !== undefined && thirty.foodsEaten > 0 ? game.ticks : null;
+    });
+    expect(poisonedOn).toBe(waveTick(32.4));
+  });
+
   it("has a collector with no first call eggs skip the 36s and load converted reds by 54.0", () => {
     // no blues within reach by 19.2
     const threeX = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1 };
@@ -114,11 +123,11 @@ describe("W8 X", () => {
     play({ ...threeX, seed: 1797873477900, attackersPotted: true, maxTicks: waveTick(57.0) }, [], (game) => {
       foods = game.healers.list.find(({ id }) => id === 5)?.foodsEaten ?? foods;
     });
-    expect(foods).toBe(4);
+    expect(foods).toBe(5);
   });
 
   it("ends on 72.0 when the 30s follows the healer player to the restock", () => {
-    const wave = { ...presetWave(preset("X", 8)), depth: 1, seed: 268 };
+    const wave = { ...presetWave(preset("X", 8)), depth: 1, seed: 76 };
     const { waveEndTick } = play({ ...wave, attackersPotted: true, maxTicks: waveTick(90.0) }, []);
     expect(waveEndTick).toBe(waveTick(72.0));
   });

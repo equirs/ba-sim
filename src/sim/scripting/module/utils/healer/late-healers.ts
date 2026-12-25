@@ -1,7 +1,7 @@
 import type { HealerApi, HealerView, PoisonFood, ScriptSteps, SeenHealer, Tile } from "../../core/api";
 import { HEALER_DISPENSER } from "../../tiles";
 import { feedUpTo, type FeedOptions } from "./healers";
-import { deathTick, outlivesPoison, poisonEstimate, regenOn } from "../penance/poison";
+import { deathTick, outlivesPoison, poisonEstimate, regenOn, type PoisonTracker } from "../penance/poison";
 import { healersOutOfView } from "../wave-end/wave-end";
 import { hearOrGuessPoison, POISON_FOODS } from "../calls/unheard-calls";
 import { destroyAllFood } from "./restocking";
@@ -97,6 +97,41 @@ export function* killLateHealers(h: HealerApi, { food }: Pick<FeedOptions, "food
   }
 }
 
+/** The poison a healer player counted, and the tick the healers should die by. */
+interface Goal {
+  readonly tracker: PoisonTracker;
+  readonly goal: number;
+}
+
+/**
+ * Returns whether a healer out of view, e.g. an rp that wandered off, outlives the goal on its poison, with none still
+ * to spawn. Past the goal, any healer out of view does.
+ */
+export function hasWanderer(h: HealerApi, { tracker, goal }: Goal): boolean {
+  if (!healersOutOfView(h)) {
+    return false;
+  }
+  const outlives = ({ healer, seenOn }: SeenHealer) => outlivesPoison(healer, seenOn, goal, tracker.estimate(healer));
+  return h.game.tick > goal || (h.game.healersToSpawn === 0 && sightings(h).some(outlives));
+}
+
+/**
+ * Looks for a healer out of view that would outlive the goal: where it was last seen, then on the west side. Then kills
+ * the healers left like {@link killLateHealers}.
+ */
+export function* killWanderers(h: HealerApi, aim: Goal): ScriptSteps {
+  const search = newSearch();
+  const found = () => h.game.healers.some((healer) => outlivesPoison(healer, h.game.tick, aim.goal));
+  while (hasWanderer(h, aim) && !found()) {
+    const tick = h.game.tick;
+    yield* searchStep(h, search);
+    if (h.game.tick === tick) {
+      yield* h.wait();
+    }
+  }
+  yield* killLateHealers(h);
+}
+
 /**
  * Returns whether healers need a trip to the dispenser. They don't when poison kills them before the player is back, or
  * when the player holds food for a sooner call change, e.g. as the main's stall ends.
@@ -133,11 +168,18 @@ function* searchStep(h: HealerApi, search: Search): ScriptSteps {
   }
 }
 
+// the last sighting of each healer out of view that was alive then
+function sightings(h: HealerApi): SeenHealer[] {
+  return Array.from({ length: h.game.healersOut }, (_, i) => i + 1)
+    .filter((id) => h.game.healer(id) === undefined)
+    .map((id) => h.game.lastSeenHealer(id))
+    .filter((last) => last !== undefined && !last.healer.dying) as SeenHealer[];
+}
+
 // Returns the tile of the healer seen latest that its poison hasn't killed. Marks healers gone from their tile as lost.
 function lastSeenAlive(h: HealerApi, lost: Set<string>): Tile | undefined {
   const key = ({ healer, seenOn }: SeenHealer) => `${healer.id}@${seenOn}`;
-  const seen = Array.from({ length: h.game.healersOut }, (_, i) => h.game.lastSeenHealer(i + 1))
-    .filter((last) => last !== undefined)
+  const seen = sightings(h)
     .filter((last) => !lost.has(key(last)) && outlivesPoison(last.healer, last.seenOn, h.game.tick))
     .sort((a, b) => b.seenOn - a.seenOn);
   seen

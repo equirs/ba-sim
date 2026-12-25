@@ -5,6 +5,7 @@ import { destroyOtherFood, feedAroundRunners, feedUpTo } from "./healers";
 import { SPAM_GUARD, UnheldTargets } from "../movement/unheld-targets";
 import { SpamHeading } from "./spam-heading";
 import { deathTick, regenOn, type PoisonTracker } from "../penance/poison";
+import { hasWanderer, killWanderers } from "./late-healers";
 import { catchFor, landing, type Catch } from "./lure-catching";
 import { letLand } from "../movement/landing";
 import { EAST_TRAP, HEALER_DISPENSER } from "../../tiles";
@@ -293,8 +294,9 @@ function* restockMix(h: HealerApi): ScriptSteps {
 /**
  * Feeds the healers that would outlive the goal a food at a time, those in reach first by their group, then nearest,
  * and those held away last. An rp following the player gets no food until it reaches the player, then gets spammed in a
- * row. With none in reach, it waits on the spam tile or a catch, and goes from there after the nearest. Out of the
- * call's food, e.g. after the call holding the spam changes, it restocks a mix of foods.
+ * row. With none in reach, it waits on the spam tile or a catch, and goes from there after the nearest. Once no healer in
+ * view needs food, it goes after one out of view that outlives the goal. Out of the call's food, e.g. after the call
+ * holding the spam changes, it restocks a mix of foods.
  *
  * @category Last foods
  */
@@ -315,10 +317,9 @@ export function* spamToTheEnd(h: HealerApi, spam: Spam): ScriptSteps {
       continue;
     }
     if (left.length === 0) {
-      if (h.game.healersKilled >= h.game.healersTotal) {
+      if (yield* finishSpam(h, spam)) {
         return;
       }
-      yield* waitForHealers(h, spam);
       continue;
     }
     const leashed = (at: Rp) => left.some(({ id, position }) => id === at.id && chebyshev(position, at.at) <= RP_LEASH);
@@ -343,6 +344,22 @@ export function* spamToTheEnd(h: HealerApi, spam: Spam): ScriptSteps {
       yield* h.wait();
     }
   }
+}
+
+// With no healer in view in need of food, goes after one that wandered off, or waits a tick. Returns whether every
+// healer is dead.
+function* finishSpam(h: HealerApi, spam: Spam): ScriptSteps<boolean> {
+  if (h.game.healersKilled >= h.game.healersTotal) {
+    return true;
+  }
+  // from farther off, e.g. at the dispenser, the healers by the spam tile are out of view too
+  if (chebyshev(h.me.position, spam.at) <= SPAM_REACH && hasWanderer(h, spam)) {
+    h.note("went after a healer out of view");
+    yield* killWanderers(h, spam);
+    return true;
+  }
+  yield* waitForHealers(h, spam);
+  return false;
 }
 
 // Waits on the spam tile for healers to need food. Healers out of view, e.g. after a late restock, are still by it.

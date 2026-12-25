@@ -44,7 +44,8 @@ const SIXTY = 7;
 // the player leaves the 6s then to wait for the 12s
 const TO_TWELVE = 11.4;
 const SPAWN_SIDE = tile(43, 43);
-const THIRTY_WAIT = tile(43, 44);
+// one click from the 30s, so a wrong guess still leaves time for the other food
+const THIRTY_WAIT = tile(44, 43);
 // the 12s's foods, which kill it by 36.0 for the 36s
 const TWELVE_FOODS = 9;
 // the 12s's foods before the 18s's first, then the rest after it

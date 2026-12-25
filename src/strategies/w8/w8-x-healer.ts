@@ -49,7 +49,10 @@ const SPAWN_SIDE = tile(43, 43);
 // beside the 18s's spawn, as it chases the defender west
 const BY_EIGHTEEN_SPAWN = tile(42, 44);
 const TO_EIGHTEEN = 17.4;
-const THIRTY_WAIT = tile(43, 44);
+// one click from the 30s, so a wrong guess still leaves time for the other food
+const THIRTY_WAIT = tile(44, 43);
+// beside the 30s's spawn, for the food held by the main's Nuff's, which needs no guess
+const NUFF_WAIT = tile(43, 44);
 const FIRST_CALL_ENDS = 29.4;
 // the 24s picks its first target by then
 const FIRST_PICK_BY = 25.2;
@@ -218,7 +221,7 @@ function* feedFirstCall(h: HealerApi, firstCall: PoisonFood, code: Code): Script
   ] as const) {
     yield* feedNear(h, id, foodsOwed(h, id, foods), firstCallFoods);
   }
-  yield* h.send(h.clicks.walk(THIRTY_WAIT));
+  yield* h.send(h.clicks.walk(twentyFour.nuff ? NUFF_WAIT : THIRTY_WAIT));
   if (twentyFour.nuff) {
     yield* feedOnceOut(h, THIRTY, 1, { deadline: lastFreshSpawnClick(30.0), direct: true });
   }

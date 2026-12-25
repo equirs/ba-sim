@@ -53,7 +53,8 @@ const SPAWN_SIDE = tile(43, 43);
 // The defender lures the 36s off its spawn right away, so the player leaves as for a spawn 2 ticks earlier and gets
 // there as it comes.
 const THIRTY_SIX_LEAVE_AS = 34.8;
-const THIRTY_WAIT = tile(43, 44);
+// one click from the 30s, so a wrong guess still leaves time for the other food
+const THIRTY_WAIT = tile(44, 43);
 // the 12s's foods, which kill it after the 42.0 check and by 48.0 for the 48s, its last one landing from 21.0 (code)
 const TWELVE_FOODS = 8;
 const TWELVE_LAST_FROM = 21.0;
