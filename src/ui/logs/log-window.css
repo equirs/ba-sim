@@ -87,7 +87,7 @@ b {
 }
 
 [data-kind="move"] {
-  color: #8d8069;
+  color: #a3947a;
 }
 
 /* the shown tick, and those after it */
@@ -97,5 +97,5 @@ b {
 }
 
 [data-shown] ~ section {
-  opacity: 0.5;
+  opacity: 0.8;
 }

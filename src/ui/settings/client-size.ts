@@ -15,20 +15,26 @@ export function parseClientSide(text: string, { min, max }: SideBounds): number 
   return text.trim() === "" || !Number.isFinite(side) ? null : Math.min(Math.max(side, min), max);
 }
 
+/** Whether the client always has the set size, or shrinks below it to fit the window. */
+export type ClientSizing = "exact" | "max";
+
 /** The client size settings, where null fits the window. */
 export interface ClientSize {
+  readonly sizing: ClientSizing;
   readonly width: number | null;
   readonly height: number | null;
 }
 
 /**
- * Binds the client size inputs, showing each side in use (e.g. 765 after typing 400). Returns a reader of the sizes,
+ * Binds the client size settings, showing each side in use (e.g. 765 after typing 400). Returns a reader of the sizes,
  * and calls back on each change after the first read.
  */
 export function bindClientSizeInputs(root: HTMLElement, onChange: () => void): () => ClientSize {
   const width = required<HTMLInputElement>(root, "[data-setting=client-width]");
   const height = required<HTMLInputElement>(root, "[data-setting=client-height]");
+  const sizing = required<HTMLSelectElement>(root, "[data-setting=client-sizing]");
   const read = (): ClientSize => ({
+    sizing: sizing.value as ClientSizing,
     width: parseClientSide(width.value, CLIENT_WIDTH),
     height: parseClientSide(height.value, CLIENT_HEIGHT),
   });
@@ -43,6 +49,7 @@ export function bindClientSizeInputs(root: HTMLElement, onChange: () => void): (
       onChange();
     });
   }
+  sizing.addEventListener("change", onChange);
   normalize();
   return read;
 }

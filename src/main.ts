@@ -42,6 +42,7 @@ import { ScriptStore } from "./scripts/script-store";
 import { SeatSelect } from "./ui/setup/seat-select";
 import { persistSettings } from "./ui/settings/saved-settings";
 import { bindSettings, readOptions } from "./ui/settings/settings-panel";
+import { bindSideCollapse } from "./ui/settings/side-collapse";
 import { bindSideViews } from "./ui/settings/side-views";
 import { TabKeys } from "./ui/input/tab-keys";
 import { bindDestroyConfirmKeys } from "./ui/input/destroy-confirm-keys";
@@ -237,6 +238,7 @@ bindCrosshairCursor(side, view);
 bindOverlayHotkey(clientGui);
 bindPinPadKeys(timeline, clientGui);
 bindSideViews(side);
+bindSideCollapse(side, storage);
 bindMarkersPanel(required(document, "#markers"), markers);
 
 // shows the recorded clicks due by the progress. Menus open ahead of their clicks only while playing, so a scrub or a

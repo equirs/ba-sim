@@ -59,7 +59,7 @@ export default defenderScript({
   formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
-    // the quick start's first tick has no call to make, so the defender steps toward the dispenser first
+    // an insta's first tick has no call to make, so the defender steps toward the dispenser first
     yield* d.send(d.clicks.walk(TOWARD_DISPENSER));
     yield* d.stock();
     yield* d.walkTo(SAFETY_FOOD);

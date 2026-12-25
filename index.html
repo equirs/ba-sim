@@ -72,6 +72,7 @@
     <aside id="side" class="side">
       <div class="side__content">
         <div class="side__menu">
+          <button type="button" class="button" data-side="toggle" aria-controls="side"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5L8 8l-4.5 4.5M8.5 3.5L13 8l-4.5 4.5" /></svg></button>
           <button type="button" class="button" data-open="settings">Settings</button>
           <button type="button" class="button" data-open="plugins">Plugins</button>
         </div>
@@ -203,6 +204,14 @@
           <label class="panel__check"><input type="checkbox" data-setting="three-d" /> 3D view</label>
           <label class="panel__check" hidden><input type="checkbox" data-setting="flat-client-gui" checked /> Jagex
             interface art</label>
+          <label class="panel__row"
+            title="Exact keeps the width and height below, scrolling in a smaller window. Max shrinks to fit the window"><span
+              class="panel__label">Client sizing</span>
+            <select data-setting="client-sizing">
+              <option value="exact" selected>Exact</option>
+              <option value="max">Max</option>
+            </select>
+          </label>
           <label class="panel__field"><span class="panel__label">Client width</span>
             <input type="text" data-setting="client-width" placeholder="fit window (min 765)" spellcheck="false"
               inputmode="numeric" />
@@ -226,8 +235,8 @@
         </div>
         <div class="panel">
           <span class="panel__heading">Game</span>
-          <label class="panel__check"><input type="checkbox" data-setting="quick-start" checked /> Quick start (no
-            call on tick 0)</label>
+          <label class="panel__check"><input type="checkbox" data-setting="quick-start" checked /> Insta (no call
+            on tick 0)</label>
           <label class="panel__row"><span class="panel__label">Pretyped wrong PINs</span>
             <select data-setting="pretyped-wrong-pins"
               title="Wrong bank PINs typed before the wave. The 2nd wrong PIN in a row stalls 20 ticks, the 3rd 30">
@@ -244,6 +253,13 @@
             players out of render distance</label>
           <label class="panel__check"><input type="checkbox" data-setting="fade-out-of-render" checked /> Fade NPCs and
             players out of render distance</label>
+          <label class="panel__row"><span class="panel__label">PID</span>
+            <select data-setting="pid-order" title="Whether the scroller acts before or after the rest of the team each tick">
+              <option value="rolled" selected>Rolled</option>
+              <option value="scroller-first">Scroller first</option>
+              <option value="scroller-last">Scroller last</option>
+            </select>
+          </label>
           <label class="panel__row"><span class="panel__label">Ping (ms)</span>
             <input type="number" data-setting="ping" value="20" min="0" max="200" step="1"
               title="Round trip to the server. A click this close to the next tick applies a tick later" /></label>
@@ -299,18 +315,6 @@
           <label class="panel__check"><input type="checkbox" data-setting="spawn-runners" checked /> Runners</label>
           <label class="panel__check"><input type="checkbox" data-setting="spawn-healers" checked /> Healers</label>
           <label class="panel__check"><input type="checkbox" data-setting="spawn-combat" checked /> Fighters and rangers</label>
-        </div>
-        <div class="panel">
-          <span class="panel__heading">PID</span>
-          <label class="panel__row"><span class="panel__label">Turn order</span>
-            <select data-setting="pid-order">
-              <option value="rolled" selected>Rolled</option>
-              <option value="scroller-first">Scroller first</option>
-              <option value="scroller-last">Scroller last</option>
-            </select>
-          </label>
-          <span class="panel__note">Food landing on a call change tick counts for the old call if you act before the
-            scroller.</span>
         </div>
         <div class="panel">
           <span class="panel__heading">Attacker</span>

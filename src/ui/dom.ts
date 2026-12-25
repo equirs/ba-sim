@@ -34,21 +34,27 @@ export function optionGroup(label: string, options: readonly HTMLOptionElement[]
 
 /** Restores whether the section is open from storage, and saves it whenever it opens or closes. */
 export function persistOpen(section: HTMLDetailsElement, storage: Storage | null, key: string): void {
+  section.open = savedFlag(storage, key) ?? section.open;
+  section.addEventListener("toggle", () => saveFlag(storage, key, section.open));
+}
+
+/** Returns the saved on or off state, or null when there's none or the browser blocks storage. */
+export function savedFlag(storage: Storage | null, key: string): boolean | null {
   try {
-    const saved = storage?.getItem(key);
-    if (saved !== null && saved !== undefined) {
-      section.open = saved === "true";
-    }
+    const saved = storage?.getItem(key) ?? null;
+    return saved === null ? null : saved === "true";
   } catch {
-    // keeps the section's default
+    return null;
   }
-  section.addEventListener("toggle", () => {
-    try {
-      storage?.setItem(key, String(section.open));
-    } catch {
-      // the section stays as it is for this visit
-    }
-  });
+}
+
+/** Saves an on or off state, which is lost after this visit when the browser blocks storage. */
+export function saveFlag(storage: Storage | null, key: string, on: boolean): void {
+  try {
+    storage?.setItem(key, String(on));
+  } catch {
+    // kept for this visit only
+  }
 }
 
 /** Returns the browser's local storage, or null when the browser blocks site data, which makes reading it throw. */

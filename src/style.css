@@ -25,7 +25,7 @@ body {
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) auto;
   height: 100%;
 }
 
@@ -411,6 +411,7 @@ body {
 
 .side {
   position: relative;
+  width: 280px;
   min-height: 0;
   background: var(--panel-border);
   border-left: 3px solid var(--panel-border);
@@ -426,10 +427,31 @@ body {
 
 .side__menu {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 28px 1fr 1fr;
   gap: 6px;
   padding: 6px 12px;
   background: var(--panel);
+}
+
+/* only the button that expands it stays */
+.side--collapsed {
+  width: auto;
+}
+
+.side--collapsed .side__menu {
+  grid-template-columns: 28px;
+  flex: 1;
+  align-content: start;
+  padding: 6px 4px;
+}
+
+.side--collapsed .side__content > :not(.side__menu),
+.side--collapsed [data-open] {
+  display: none;
+}
+
+.side--collapsed [data-side="toggle"] .icon {
+  rotate: 180deg;
 }
 
 /* settings and plugins open over the rest of the side panel */
@@ -777,9 +799,19 @@ summary {
   }
 
   .side {
+    width: auto;
     border-left: 0;
     border-top: 3px solid var(--panel-border);
     max-height: 45vh;
+  }
+
+  /* the panel is below the view here, so it collapses downward */
+  [data-side="toggle"] .icon {
+    rotate: 90deg;
+  }
+
+  .side--collapsed [data-side="toggle"] .icon {
+    rotate: 270deg;
   }
 }
 

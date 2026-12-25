@@ -1,6 +1,6 @@
 import { required } from "../dom";
 import { isPluginOn } from "../plugins/plugin-switches";
-import { bindClientSizeInputs, CLIENT_HEIGHT, CLIENT_WIDTH, type ClientSize } from "./client-size";
+import { bindClientSizeInputs, CLIENT_HEIGHT, CLIENT_WIDTH, type ClientSize, type ClientSizing } from "./client-size";
 
 export interface Size {
   readonly width: number;
@@ -16,9 +16,9 @@ export interface StretchOptions {
 }
 
 /**
- * Returns the size the game draws at and the size it's stretched to in a parent of the given size. A set client side
- * is drawn at as is. A blank one is the parent's shrunk by the scaling factor, but never below the fixed client, as
- * RuneLite's stretched mode does in resizable mode.
+ * Returns the size the game draws at and the size it's stretched to in a parent of the given size. A blank client side
+ * is the parent's shrunk by the scaling factor, but never below the fixed client, as RuneLite's stretched mode does in
+ * resizable mode. A set one is drawn at as is, or caps the shrunk one with "max" sizing.
  */
 export function stretchedSizes(
   parent: Size,
@@ -30,7 +30,9 @@ export function stretchedSizes(
   if (shrunk.width < CLIENT_WIDTH.min || shrunk.height < CLIENT_HEIGHT.min) {
     shrunk = scaled(parent, Math.min(parent.width / CLIENT_WIDTH.min, parent.height / CLIENT_HEIGHT.min));
   }
-  const real = { width: client.width ?? shrunk.width, height: client.height ?? shrunk.height };
+  const drawn = (set: number | null, fit: number) =>
+    set === null ? fit : client.sizing === "max" ? Math.min(set, fit) : set;
+  const real = { width: drawn(client.width, shrunk.width), height: drawn(client.height, shrunk.height) };
   let { width, height } = parent;
   if (options.keepAspectRatio) {
     const ratio = real.width / real.height;
@@ -52,9 +54,17 @@ function scaled({ width, height }: Size, factor: number): Size {
   return { width: Math.trunc(width / factor), height: Math.trunc(height / factor) };
 }
 
+// a blank string keeps the stylesheet's full size
+function frameSide(side: number | null, sizing: ClientSizing): string {
+  if (side === null) {
+    return "";
+  }
+  return sizing === "max" ? `min(100%, ${side}px)` : `${side}px`;
+}
+
 /**
- * Sizes the client's area. Without Stretched Mode the area takes the client size, and its wrapper scrolls when the
- * window is smaller. With it, the area fits the window and the view draws at the client size, scaled by CSS to fill
+ * Sizes the client's area. Without Stretched Mode the area takes the client size. In a smaller window it shrinks with
+ * "max" sizing, and otherwise its wrapper scrolls. With Stretched Mode, the area fits the window and the view draws at the client size, scaled by CSS to fill
  * it. "Increased performance mode" scales canvases by nearest neighbor. The area keeps the fixed client's size.
  */
 export function bindClientArea(root: HTMLElement, frame: HTMLElement, view: HTMLElement): void {
@@ -71,8 +81,8 @@ export function bindClientArea(root: HTMLElement, frame: HTMLElement, view: HTML
   const sync = () => {
     const on = isPluginOn(enabled);
     const client = clientSize();
-    frame.style.width = on || client.width === null ? "" : `${client.width}px`;
-    frame.style.height = on || client.height === null ? "" : `${client.height}px`;
+    frame.style.width = on ? "" : frameSide(client.width, client.sizing);
+    frame.style.height = on ? "" : frameSide(client.height, client.sizing);
     view.classList.toggle("view--stretched", on);
     view.classList.toggle("view--pixelated", on && fast.checked);
     if (!on) {

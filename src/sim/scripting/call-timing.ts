@@ -11,7 +11,7 @@ export type FirstCall = "role" | "asap";
 const DEFENDER_CALLS_FIRST_FROM = 4;
 
 /**
- * Returns whether the seat is still to make the wave's first call before any other click. A quick start's tick 0 has no
+ * Returns whether the seat is still to make the wave's first call before any other click. An insta's tick 0 has no
  * call yet, so a defender can click then (a step toward the dispenser).
  */
 export function holdsForFirstCall(game: Game, player: Player, role: Role): boolean {
