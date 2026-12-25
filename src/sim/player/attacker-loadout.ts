@@ -46,8 +46,7 @@ const DEFAULT_MAIN_WORN: readonly GearKind[] = [
   "avernic-treads-max",
   "ultor-ring",
 ];
-// the default main loadout, slot by slot, with the achievement cape in its slot. Slots 8, 9, 12 and 13 stay free for
-// the four arrows, as in their logs.
+// the default main loadout, slot by slot, with 8, 9, 12 and 13 free for the arrows
 const DEFAULT_MAIN_INVENTORY: readonly (ItemKind | null)[] = [
   HORN,
   "amulet-of-rancour",
@@ -70,13 +69,13 @@ const DEFAULT_MAIN_INVENTORY: readonly (ItemKind | null)[] = [
   "magic-shortbow-i",
   SCROLL,
   "divine-ranging-4",
-  "achievement-cape",
   "ranging-cape",
-  "herblore-cape",
-  "divine-super-combat-4",
-  "woodcutting-cape",
   "strength-cape",
   "cooking-cape",
+  "divine-super-combat-4",
+  "herblore-cape",
+  "woodcutting-cape",
+  "achievement-cape",
 ];
 // the 2nd attacker's kit: full ranged gear worn, and a 5-way melee switch, since the 2nd attacker needs no room for
 // forcing or stall items
