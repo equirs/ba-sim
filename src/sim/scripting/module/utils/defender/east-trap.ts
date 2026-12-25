@@ -101,11 +101,12 @@ export function* multikillAlignedRunners(d: DefenderApi): ScriptSteps {
  * Waits by the trap, which helps the healers' spread, until the runners die, e.g. 2 for a multikill that needs both of
  * W8's reserve runners out, then holds the trap food and repairs. The defender steps on right behind the last runner as
  * it reaches the food, so none crashes on it, unless another runner comes with it. A runner crashed there anyway gets
- * drawn off with distraction food.
+ * drawn off with distraction food. Before the repair, drops all but `keptFood` of the call there, so runners still
+ * come for it after a later step off lets one eat.
  *
  * @category Trap and multikills
  */
-export function* holdTheTrap(d: DefenderApi, deaths: number): ScriptSteps {
+export function* holdTheTrap(d: DefenderApi, deaths: number, keptFood = Infinity): ScriptSteps {
   yield* d.walkTo(BY_THE_TRAP);
   const arrives = lastArrivesAlone(d, deaths);
   yield* d.waitUntil(() => arrives() || d.game.runnersKilled >= deaths, Infinity);
@@ -115,11 +116,27 @@ export function* holdTheTrap(d: DefenderApi, deaths: number): ScriptSteps {
     d.note("drew a runner off the trap food");
     yield* drawOffTheTrapFood(d);
   }
+  if (Number.isFinite(keptFood)) {
+    yield* dropAllBut(d, keptFood);
+  }
   // a dead runner spends its charge as it leaves, a few ticks after it dies
   const leaving = () => d.game.runners.some(({ dying, position }) => dying && chebyshev(position, EAST_TRAP) <= 1);
   yield* d.waitUntil(() => !leaving(), DEATH_COUNT_TICKS);
   if (d.game.traps.east.needsRepair) {
     yield* d.repair("east");
+  }
+}
+
+/**
+ * Drops all but the kept number of the call on the player's tile in one tick, once they hear it.
+ *
+ * @category Trap and multikills
+ */
+export function* dropAllBut(d: DefenderApi, kept: number): ScriptSteps {
+  const call = yield* d.hearCall();
+  const extra = d.me.count(call) - kept;
+  if (extra > 0) {
+    yield* d.drop(extra, call, extra);
   }
 }
 

@@ -12,6 +12,7 @@ export {
   multikillAlignedRunners,
   strandedRunners,
   blockWestCrash,
+  dropAllBut,
 } from "./defender/east-trap";
 export { slowMultiClick, stackHardCrashes, waitForSoftStepOff, distractCrashedRunners } from "./defender/trap-crash";
 export { stackInLoop } from "./defender/tordont";

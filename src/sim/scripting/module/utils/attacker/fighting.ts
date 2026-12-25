@@ -15,6 +15,7 @@ import type { SpecLures } from "./spec-lures";
 import type { AttackSpots, OffLimits } from "./off-limits";
 import { stepOut } from "./step-out";
 import { styleReader } from "../calls/heard-calls";
+import { styleToTry } from "../calls/unheard-calls";
 import { bowFor } from "./venator";
 import { fightingBow, rangeOf, taggingBow, tagsFirst } from "./bows";
 import { clawsOf, clawSwitchOf, specCostOf, type ClawFill } from "./claw-switch";
@@ -104,7 +105,7 @@ export interface FightPlan {
   readonly tagWandering?: (npc: CombatNpcView) => boolean;
   /** Lures fighters the player claw specs from afar, ahead of fighting anything else. */
   readonly lures?: SpecLures;
-  /** Never stands on these tiles, and fights only npcs it can hit from the others (e.g. `inSpawnSight`). */
+  /** Never stands on these tiles, and fights only npcs it can hit from the others. `inSightAtSpawnChecks` by default. */
   readonly offLimits?: OffLimits;
   /** Clicks a bow tag on a fresh npc this holds for once the time comes, wherever it is (e.g. `tagSpawnFirst`). */
   readonly tagAt?: { readonly time: number; readonly npc: (npc: CombatNpcView) => boolean };
@@ -294,7 +295,7 @@ export function* fightOne(
   // a weapon switch unlights the bar
   const lit = () => a.me.weapon === weaponOf(a, worn) && a.me.specArmed;
   // the heard call blanks at a call change, and a swing then would still answer the old call
-  const awaitingCall = () => call === undefined && a.heard === null;
+  const awaitingCall = () => call === undefined && styleToTry(a) === null;
   const holding = () => holdOverCallChange && (!swingsOffCallChange(a) || awaitingCall());
   const armSpec = () => (specLeft() && !lit() && !holding() ? [a.clicks.toggleSpec()] : []);
   const attack = () => (holding() ? [] : [a.clicks.attack(npc)]);

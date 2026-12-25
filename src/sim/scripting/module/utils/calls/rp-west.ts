@@ -2,7 +2,7 @@ import type { Command, HealerView, PlayerApi, ScriptSteps, Tile } from "../../co
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { EAST_LAUNCHER } from "../../tiles";
 import { penanceStep } from "../movement/moving";
-import { dodged, moves, type Dodge } from "../movement/rp-dodge";
+import { dodged, moves, newDodge, type AvoidedTiles, type Dodge } from "../movement/rp-dodge";
 import { followsMe } from "../penance/healer-targets";
 
 /** What a west side player types once an rp healer sprays them out west, so the healer player comes for it. */
@@ -18,12 +18,13 @@ const SPRAYED_WITHIN = 2;
 /**
  * Runs the west side player's steps, keeping a healer that follows them lured so it comes back to the cannon with them
  * for its rp. Walks go around it, and the player steps away once it comes within 3 tiles, even mid-fight, to the tile
- * it takes longest to reach, e.g. behind the west cannon. Once one sprays them anyway, the player calls "rp w".
+ * it takes longest to reach, e.g. behind the west cannon. Neither leads over the tiles to `avoid`. Once one sprays them
+ * anyway, the player calls "rp w".
  *
  * @category Rp calls
  */
-export function* holdRpLures<T>(p: PlayerApi, steps: ScriptSteps<T>): ScriptSteps<T> {
-  const hold: Hold = { following: new Set(), called: false, stepped: false, dodge: { held: [], detour: null } };
+export function* holdRpLures<T>(p: PlayerApi, steps: ScriptSteps<T>, avoid?: AvoidedTiles): ScriptSteps<T> {
+  const hold: Hold = { following: new Set(), called: false, stepped: false, dodge: newDodge(avoid) };
   let next = steps.next();
   while (next.done !== true) {
     next = steps.next(yield holding(p, hold, next.value, rpFollower(p)));
@@ -73,10 +74,13 @@ function holding(p: PlayerApi, hold: Hold, sent: readonly Command[], rp: HealerV
   }
   callOnSpray(p, hold);
   hold.following = new Set(rp === undefined ? [] : [rp.id]);
-  const away = rp !== undefined && chebyshev(rp.position, p.me.position) <= KEEP_AWAY ? stepAway(p, rp) : null;
+  // one tile further off, a shot still goes out before the healer is beside the player
+  const keepAway = hold.dodge.held.some(({ type }) => type === "interact") ? KEEP_AWAY - 1 : KEEP_AWAY;
+  const close = rp !== undefined && chebyshev(rp.position, p.me.position) <= keepAway;
+  const away = close ? stepAway(p, rp, hold.dodge.avoid) : null;
   if (away !== null) {
     hold.stepped = true;
-    return [p.clicks.walk(away)];
+    return [...sent.filter((command) => !moves(command)), p.clicks.walk(away)];
   }
   if (hold.stepped && p.me.destination === null) {
     // the walk or fight goes on from the tile stepped to, e.g. a dark bow on the 48s fighter
@@ -99,7 +103,7 @@ const HEALER_STEPS = 4;
 
 // The tile within a run's tick the healer is furthest from after its next steps toward it, e.g. with the west cannon
 // between them, nearest the east launcher among equals. Null if none is further than the healer is now.
-function stepAway(p: PlayerApi, healer: HealerView): Tile | null {
+function stepAway(p: PlayerApi, healer: HealerView, avoid: AvoidedTiles): Tile | null {
   const { x, y } = p.me.position;
   const gap = (at: Tile) => {
     let from = healer.position;
@@ -116,7 +120,7 @@ function stepAway(p: PlayerApi, healer: HealerView): Tile | null {
   for (let dx = -STEP_AWAY; dx <= STEP_AWAY; dx++) {
     for (let dy = -STEP_AWAY; dy <= STEP_AWAY; dy++) {
       const at = tile(x + dx, y + dy);
-      if (p.game.isWalkable(at) && !sameTile(at, p.me.position)) {
+      if (p.game.isWalkable(at) && !avoid(at) && !sameTile(at, p.me.position)) {
         candidates.push({ at, gap: gap(at) });
       }
     }

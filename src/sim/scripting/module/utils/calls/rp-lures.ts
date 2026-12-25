@@ -2,7 +2,7 @@ import { stopWhen } from "../basics/each-tick";
 import type { HealerView, PlayerApi, Role, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { eachTick } from "../basics/each-tick";
-import { dodged, moves, type Dodge } from "../movement/rp-dodge";
+import { dodged, moves, newDodge } from "../movement/rp-dodge";
 import { outlivesPoison } from "../penance/poison";
 import { livingHealer } from "../penance/last-seen";
 import { chatCalls, heardChat } from "./chat-calls";
@@ -187,7 +187,7 @@ function* walkWhile(p: PlayerApi, to: Tile, going: () => boolean): ScriptSteps {
  */
 export function* dodgeRpHealers<T>(p: PlayerApi, byTick: number, steps: ScriptSteps<T>): ScriptSteps<T> {
   const call = rpCall(p);
-  const dodge: Dodge = { held: [], detour: null };
+  const dodge = newDodge();
   let next = steps.next();
   while (next.done !== true) {
     const sent = next.value;

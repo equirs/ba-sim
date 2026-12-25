@@ -40,5 +40,5 @@ export { tagsFirst } from "./attacker/bows";
 export { tagSpawnFirst, type FirstTag } from "./attacker/first-tag";
 export { SpecLures } from "./attacker/spec-lures";
 export { SafetySpec, ownFirstHit } from "./attacker/safety-spec";
-export { inSpawnSight, inSpawnSightBefore } from "./attacker/spawn-sight";
+export { inSightAtSpawnChecks, inSpawnSight, inSpawnSightBefore } from "./attacker/spawn-sight";
 export { AttackSpots, type OffLimits } from "./attacker/off-limits";

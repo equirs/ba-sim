@@ -2,12 +2,12 @@ import type { CombatKind, CombatNpcView, AttackerApi, ScriptSteps, Tile } from "
 import { sameTile } from "../../core/tile";
 import { RUN_UP_WEST, runUpWest, type RunUp } from "../movement/run-up";
 import { takeArrows } from "./attacking";
+import { ticksToBowRange } from "./bow-reach";
 import { combatCleared } from "../penance/combat-npcs";
 import { fightCombatNpcs } from "./fight-loop";
 import { clawsBefore, darkBowLast, type FightPlan, type LastBow, type Loadout } from "./fighting";
 import { spawnedFrom } from "../penance/combat-npcs";
 import { rpCalledBy } from "../calls/rp-lures";
-import { stopWhen } from "../basics/each-tick";
 import { SpecLures } from "./spec-lures";
 import { bowFor } from "./venator";
 import { waveTick } from "../../core/time";
@@ -53,8 +53,6 @@ export interface WestFight extends WestStart {
   readonly latestLeave: number;
   /** Whether a 3rd age bow shot tags the last spawn before the dark bow (e.g. wave 8's 48s ranger). */
   readonly tagBeforeDarkBow?: true;
-  /** Whether the attacker leaves the last spawn to the other attacker, e.g. to keep an rp lured. */
-  readonly skipDarkBow?: () => boolean;
   /** The bow for the last spawn, the dark bow by default (e.g. the W8 X main's magic shortbow spec). */
   readonly lastBow?: LastBow;
 }
@@ -95,10 +93,12 @@ export function* fightWestThenDarkBow(a: AttackerApi, fight: WestFight, resumed 
   const done = () =>
     alone() ? combatCleared(a) : (a.time >= fight.leaveForDarkBow && !kindAlive()) || a.time >= fight.latestLeave;
   yield* fightWest(a, fight, { done, resumed });
-  const skip = fight.skipDarkBow ?? (() => false);
-  if (!alone() && !(yield* stopWhen(skip, bowBeforeDarkBow(a, fight)))) {
-    const last = { tag: fight.tagBeforeDarkBow === true, bow: fight.lastBow ?? "dark-bow" };
-    yield* stopWhen(skip, darkBowLast(a, fight.kind, fight.lastSpawn, last));
+  if (!alone()) {
+    yield* bowBeforeDarkBow(a, fight);
+    yield* darkBowLast(a, fight.kind, fight.lastSpawn, {
+      tag: fight.tagBeforeDarkBow === true,
+      bow: fight.lastBow ?? "dark-bow",
+    });
   }
 }
 
@@ -151,13 +151,22 @@ export function* fightWest(
     const runUp = fight.runUp ?? RUN_UP_WEST;
     yield* takeArrows(a, runUp.start);
     yield* runUpWest(a, home, runUp);
-    yield* fightCombatNpcs(a, { ...plan, chase: false, kiteTo: home, done: () => a.time >= FIRST_CALL_END });
+    const first = sixRangerFirst(a);
+    yield* fightCombatNpcs(a, { ...plan, first, chase: false, kiteTo: home, done: () => a.time >= FIRST_CALL_END });
   }
   yield* fightCombatNpcs(a, { ...plan, done });
 }
 
+// Holds for the 6s ranger until the attacker's first shot, if the run-up leads into its range. Tagging a fighter that
+// roams east first gains nothing, since it can still pick someone there.
+function sixRangerFirst(a: AttackerApi): (npc: CombatNpcView) => boolean {
+  const readyBefore = a.me.attackReadyOn;
+  return (npc) =>
+    a.me.attackReadyOn === readyBefore && npc.kind === "ranger" && npc.id === 1 && ticksToBowRange(a, npc) < Infinity;
+}
+
 // bows any npc in range on the way to the dark bow tile while the bow is ready again by the last spawn
-function* bowBeforeDarkBow(a: AttackerApi, { darkBowTile, lastSpawn }: WestFight): ScriptSteps {
+function* bowBeforeDarkBow(a: AttackerApi, { darkBowTile, lastSpawn, offLimits }: WestFight): ScriptSteps {
   const spawn = waveTick(lastSpawn);
   yield* a.send(a.clicks.walk(darkBowTile));
   yield* fightCombatNpcs(a, {
@@ -165,6 +174,7 @@ function* bowBeforeDarkBow(a: AttackerApi, { darkBowTile, lastSpawn }: WestFight
     chase: false,
     home: darkBowTile,
     kiteTo: darkBowTile,
+    ...(offLimits === undefined ? {} : { offLimits }),
     done: () => Math.max(a.tick + 1, a.me.attackReadyOn) + BOW_TICKS > spawn,
   });
   // a bow shot stops the walk

@@ -7,7 +7,8 @@ import { stopWhen } from "../../sim/scripting/module/utils/basics/each-tick";
 import blueDefender from "./w9-blue-def";
 import { presetWave } from "../../sim/scripting/preset";
 import { play, sweep, type SweepResult } from "../../sim/scripting/sweep";
-import { HENKE_MAINSTACK } from "../../sim/scripting/module/tiles";
+import { HENKE_MAINSTACK, NORTH_OF_TRAP } from "../../sim/scripting/module/tiles";
+import { isFood } from "../../sim/items/items";
 import { chebyshev, sameTile } from "../../sim/tile";
 import { waveTick } from "../../sim/wave/schedule";
 import { preset } from "../catalog";
@@ -68,7 +69,7 @@ describe("Blue wave 9", () => {
   it("has the defender feed runners left after the trap breaks", () => {
     const recording = recordWave(brokenTrap, options);
     expect(recording.allRunnersDead).toBe(true);
-    expect(waveSeconds(recording.ticks)).toBeCloseTo(110.4);
+    expect(waveSeconds(recording.ticks)).toBeCloseTo(111.0);
   });
 
   // the Blue defender's plan without its finish, as it ended before the finish came in
@@ -111,11 +112,45 @@ describe("W9 Standard", () => {
     expect(raaa).toBe(false);
   });
 
+  it("has the defender add all but 4 of the second call's food to the trap in one tick before the one-kill", () => {
+    const { kept, onTheTrap } = trapFood(1798229281376, 36.0);
+    expect(kept).toBe(4);
+    expect(onTheTrap).toBe(6);
+  });
+
+  it("has the defender drop the last 4 and the bad food under them in one tick", () => {
+    const before = trapFood(1798229281376, 51.0);
+    const after = trapFood(1798229281376, 51.6);
+    expect([before.kept, after.kept]).toEqual([4, 0]);
+    expect(after.onTheTrap - before.onTheTrap).toBe(5);
+  });
+
+  it.each([42, 303])("has the healer restock around the defender on the trap food (seed %d)", (seed) => {
+    let onTheFood = 0;
+    play({ ...standard, seed, maxTicks: waveTick(59.4) }, [], (game) => {
+      const held = game.ticks > waveTick(48.0) && sameTile(game.defender.position, NORTH_OF_TRAP);
+      const runners = game.runners.list.filter(({ dying, position }) => !dying && sameTile(position, NORTH_OF_TRAP));
+      onTheFood += held ? runners.length : 0;
+    });
+    expect(onTheFood).toBe(0);
+  });
+
+  // the second call's food the defender holds, and all the food on the trap food tile
+  function trapFood(seed: number, time: number): { kept: number; onTheTrap: number } {
+    let kept = 0;
+    let onTheTrap = 0;
+    play({ ...standard, seed, maxTicks: waveTick(time) }, [], (game) => {
+      kept = game.defender.inventory.count(game.call);
+      onTheTrap = game.ground.at(NORTH_OF_TRAP).filter(({ kind }) => isFood(kind)).length;
+    });
+    return { kept, onTheTrap };
+  }
+
   it("has the main bring a 30s lured onto it out west back to the cannon without a spray", () => {
     const BACK_AT_THE_CANNON = waveTick(55.2);
     let gap = Infinity;
     let targeted = false;
-    play({ ...standard, seed: 163, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
+    play({ ...standard, seed: 6, maxTicks: BACK_AT_THE_CANNON }, [], (game) => {
       const main = game.participants.find(({ name }) => name === "Main Attacker")!.player;
       const healer = game.healers.list.find(({ spawnedOn }) => spawnedOn === waveTick(30.0));
       if (healer !== undefined && game.ticks >= waveTick(45.0)) {

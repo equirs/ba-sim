@@ -2,7 +2,7 @@ import type { CombatNpcView, AttackerApi, Tile, WeaponKind } from "../../core/ap
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { rangeOf } from "./bows";
 import { npcKey } from "./combat-tags";
-import { MOST_STEPS_OUT, ringAround } from "./spawn-sight";
+import { tilesBySteps } from "./tiles-by-steps";
 
 /**
  * Returns whether the player must not stand on the tile the given ticks from now, e.g. one the healer spawn sees.
@@ -15,6 +15,8 @@ export type OffLimits = (a: AttackerApi, at: Tile, ticksAhead: number) => boolea
 const MAX_PREVIEWS = 8;
 // the most walks previewed for a way out, which may have to go around walls
 const EXIT_PREVIEWS = 16;
+// the most steps to a way out
+const EXIT_STEPS = 24;
 // ticks ahead a way out has to stay allowed, past the next of spawns 6 seconds apart
 const EXIT_HORIZON = 12;
 // how far a claw spec steps the player away from the npc
@@ -86,6 +88,11 @@ export class AttackSpots {
       this.#spots.set(key, this.#find(npc, range));
     }
     return this.#spots.get(key)!;
+  }
+
+  /** Returns whether an attack clicked now gets into the range, or one from another allowed tile does. */
+  reaches(npc: CombatNpcView, range: number): boolean {
+    return this.attackPathClear(npc, range) || this.spot(npc, range) !== null;
   }
 
   /** Returns whether the weapon hits the npc from the player's tile without the attack walking the player off-limits. */
@@ -163,8 +170,10 @@ export class AttackSpots {
       return here;
     }
     const around: Tile[] = [];
-    for (let radius = 1; radius <= MOST_STEPS_OUT; radius++) {
-      around.push(...ringAround(here, radius).filter((t) => this.#staysAllowed(t)));
+    for (const { at } of tilesBySteps(this.#a, here, EXIT_STEPS)) {
+      if (this.#staysAllowed(at) && around.push(at) === EXIT_PREVIEWS) {
+        break;
+      }
     }
     return this.#reachable(around, strict, EXIT_PREVIEWS);
   }

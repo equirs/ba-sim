@@ -1,4 +1,13 @@
-import type { CollectorApi, EggItem, HealerApi, PoisonFood, ScriptSteps } from "../../core/api";
+import type {
+  AttackerApi,
+  AttackStyle,
+  CollectorApi,
+  EggItem,
+  HealerApi,
+  PoisonFood,
+  ScriptSteps,
+} from "../../core/api";
+import { GUESS_ORDER } from "./call-guess";
 
 export const POISON_FOODS: readonly PoisonFood[] = ["poisoned-tofu", "poisoned-worms", "poisoned-meat"];
 // reds need no converting, and greens one round less than blues
@@ -48,8 +57,19 @@ export function eggsToTry(c: CollectorApi): readonly EggItem[] {
   return c.heard !== null ? [c.heard] : stillPossible(c, EGGS_BY_WORTH);
 }
 
-function stillPossible<Call extends PoisonFood | EggItem>(
-  { unheardCall }: HealerApi | CollectorApi,
+/**
+ * Returns the style the attacker attacks in now: the heard call, or a guess once the collector has stayed silent a few
+ * ticks after a call change. A wrong guess deals no damage and recoils on the attacker. Null while they wait for the
+ * call.
+ *
+ * @category Guessing calls
+ */
+export function styleToTry(a: AttackerApi): AttackStyle | null {
+  return a.heard ?? stillPossible(a, GUESS_ORDER)[0] ?? null;
+}
+
+function stillPossible<Call extends PoisonFood | EggItem | AttackStyle>(
+  { unheardCall }: HealerApi | CollectorApi | AttackerApi,
   calls: readonly Call[],
 ): Call[] {
   if (unheardCall === null) {

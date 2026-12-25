@@ -1,5 +1,5 @@
 import { record, subjectName } from "../log/wave-log";
-import type { AttackStyle } from "../wave/calls";
+import { ATTACK_STYLES, type AttackStyle } from "../wave/calls";
 import type { CombatNpc } from "../penance/combat-npcs/combat-npc";
 import type { Game } from "../game";
 import type { Arrow, WeaponKind } from "../items/items";
@@ -74,10 +74,7 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
   const style = styleOf(weapon, player.attackStyle);
   const attack = { game, player, npc, weapon, style, spec: useSpec(game, player, weapon) };
   const swings = ownAmmo === true ? throwDart(attack) : isRanged(weapon) ? shoot(attack) : slash(attack);
-  // a dart matches no call, so it always counts as a wrong hit
-  const answers =
-    ownAmmo === true ? null : ammo !== null && isRanged(weapon) ? ARROW_CALLS[ammo] : calledStyleOf(style.stance)!;
-  const correct = answers === game.attackCall;
+  const correct = answersCall(attack, ammo);
   for (const { npc: hit, damage, delay, burns } of swings) {
     const landsOn = game.ticks + delay + 1;
     game.attacks.add({ npc: hit, by: player, damage, correct, attackedOn: game.ticks, landsOn, burns: burns === true });
@@ -90,6 +87,17 @@ export function attackNpc(game: Game, player: Player, npc: CombatNpc, weapon: We
   }
   player.attackReadyOn = game.ticks + attackSpeed(weapon, style);
   player.appearance.play(attack.spec ? "spec" : "attack", game.ticks);
+}
+
+// whether the attack is in the called style, which also tells the player what the call can still be. A dart matches no
+// call, so it always counts as a wrong hit.
+function answersCall({ game, player, weapon, style }: Attack, ammo: Arrow | null): boolean {
+  if (WEAPONS[weapon].ownAmmo === true) {
+    return false;
+  }
+  const answer = ammo !== null && isRanged(weapon) ? ARROW_CALLS[ammo] : calledStyleOf(style.stance)!;
+  game.horns.tryOut(player, answer, game.attackCall, ATTACK_STYLES);
+  return answer === game.attackCall;
 }
 
 /**

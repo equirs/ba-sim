@@ -31,7 +31,7 @@ describe("W5 54s", () => {
 
   it("specs the 36s fighter from 1 south of its spawn, and the 2a leaves right after its 36s ranger spec", () => {
     const at: Record<string, Tile> = {};
-    play({ ...options, seed: 1 }, [], (game) => {
+    play({ ...options, seed: 2 }, [], (game) => {
       for (const { seat, player } of game.participants) {
         if (game.ticks === waveTick(36.0) && seat === "main attacker") {
           at.main = { ...player.position };
@@ -62,7 +62,7 @@ describe("W5 54s", () => {
 
   it("fake multis at 36.0 when a runner died by 30.0, and reaches the egg launcher sooner", () => {
     let at43: Tile = tile(0, 0);
-    const result = play({ ...options, seed: 1 }, ["s", "s", "s", "s", "s"], (game) => {
+    const result = play({ ...options, seed: 2 }, ["s", "s", "s", "s", "s"], (game) => {
       if (game.ticks === waveTick(43.2)) {
         at43 = game.defender.position;
       }

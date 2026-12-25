@@ -1,7 +1,8 @@
 import type { AttackerApi, AttackStyle, Slot } from "../../core/api";
 import { TICK, waveTick } from "../../core/time";
 
-const GUESS_ORDER: readonly AttackStyle[] = ["accurate", "aggressive", "defensive", "controlled"];
+/** The styles in the order attackers guess them. */
+export const GUESS_ORDER: readonly AttackStyle[] = ["accurate", "aggressive", "defensive", "controlled"];
 const RECOIL = 2;
 
 /**

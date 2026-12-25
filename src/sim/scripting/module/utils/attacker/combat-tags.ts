@@ -1,10 +1,8 @@
 import type { CombatNpcView, AttackerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { FIGHTER_SPAWN, RANGER_SPAWN } from "../../tiles";
-import { carriesArrows, type FightPlan } from "./fighting";
+import { BOW_RANGE, carriesArrows, type FightPlan } from "./fighting";
 
-// the 3rd age bow's range
-const BOW_RANGE = 9;
 // the ticks a tagged npc gets to take the player as its target before another tag
 const TAG_RETRY = 4;
 
@@ -23,7 +21,7 @@ export function npcKey({ kind, id }: CombatNpcView): string {
 }
 
 // An npc the plan tags within reach: a fresh one nobody has hit or tagged, or one that wanders without targeting an
-// attacker and wasn't tagged lately. Fresh ones go first, since the plan names them (e.g. W10's 6s fighter before a
+// attacker and wasn't tagged lately. A roaming one of the other kind gets one tag, then it's the other attacker's. Fresh ones go first, since the plan names them (e.g. W10's 6s fighter before a
 // wandering 6s ranger), then the nearest.
 export function freshToTag(
   a: AttackerApi,
@@ -35,8 +33,11 @@ export function freshToTag(
   const tagFresh = plan.tagFresh ?? preferredFresh(a, plan);
   const fresh = (npc: CombatNpcView) => tagFresh(npc) && npc.hitsplats.length === 0 && !tagged.has(npcKey(npc));
   const onAttacker = ({ target }: CombatNpcView) => target !== null && a.game.player(target).role === "attacker";
+  const ownKind = ({ kind }: CombatNpcView) => plan.prefer === undefined || kind === plan.prefer;
+  const roaming = (npc: CombatNpcView) =>
+    roamingEast(npc) && carriesArrows(a) && (ownKind(npc) || !tagged.has(npcKey(npc)));
   const wandering = (npc: CombatNpcView) =>
-    ((tagWandering?.(npc) ?? false) || (roamingEast(npc) && carriesArrows(a))) &&
+    ((tagWandering?.(npc) ?? false) || roaming(npc)) &&
     !onAttacker(npc) &&
     a.tick - (tagged.get(npcKey(npc)) ?? -TAG_RETRY) >= TAG_RETRY;
   const up = a.game.combatNpcs.filter((npc) => !npc.dying && !(skip?.(npc) ?? false));

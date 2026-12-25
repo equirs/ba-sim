@@ -1,40 +1,39 @@
 import type { CombatNpcView, AttackerApi } from "../../core/api";
-import { chebyshev } from "../../core/tile";
-import { rangeOf } from "./bows";
-import { BOW_RANGE, weaponOf, type FightPlan } from "./fighting";
-import { AttackSpots } from "./off-limits";
-import { inSpawnSight } from "./spawn-sight";
-import { bowFor } from "./venator";
+import { ticksToBowRange } from "./bow-reach";
+import type { FightPlan } from "./fighting";
 
 // fighters and rangers on a teammate who isn't an attacker go first, most of all the defender's and healer's, who tend
 // to stay east and out of the attackers' view
 const TEAMMATE_RANK = { defender: 0, healer: 0, collector: 1 } as const;
 const UNRANKED = 2;
-// from wave 5, attackers keep out of the healer spawn's sight in the first call
-const SPAWN_SIGHT_WAVE = 5;
 
-/** Returns the npc's rank by its target, lowest first. */
-export function teammateRank(a: AttackerApi, { target }: CombatNpcView): number {
+// the npc's rank by its target, lowest first
+function teammateRank(a: AttackerApi, { target }: CombatNpcView): number {
   const role = target === null ? null : a.game.player(target).role;
   return role === null || role === "attacker" ? UNRANKED : TEAMMATE_RANK[role];
 }
 
 /**
  * Which npcs a fight chases. A plan that stays put chases only those in bow range and those on a teammate who isn't an
- * attacker. From wave 5 such a chase keeps out of the healer spawn's sight, unless the plan has its own off-limits
- * tiles.
+ * attacker.
  */
 export class TeammateChase {
   readonly #a: AttackerApi;
   readonly #plan: FightPlan;
-  /** The tiles a chase of an npc on a teammate keeps off, if the plan doesn't name its own. */
-  readonly spots: AttackSpots | undefined;
 
   constructor(a: AttackerApi, plan: FightPlan) {
     this.#a = a;
     this.#plan = plan;
-    const limited = plan.chase === false && plan.offLimits === undefined && a.game.wave >= SPAWN_SIGHT_WAVE;
-    this.spots = limited ? new AttackSpots(a, inSpawnSight) : undefined;
+  }
+
+  /**
+   * Returns the npc's rank by its target, lowest first. A plan that stays put for rangers leaves the fighters on
+   * teammates to the attacker who fights those.
+   */
+  rank(npc: CombatNpcView): number {
+    const { chase, prefer } = this.#plan;
+    const left = chase === false && prefer === "ranger" && npc.kind === "fighter";
+    return left ? UNRANKED : teammateRank(this.#a, npc);
   }
 
   /** Returns whether the fight goes after the npc from where the player stands. */
@@ -45,14 +44,15 @@ export class TeammateChase {
 
   /** Returns whether a plan that stays put chases the npc only because it's on a teammate. */
   onTeammate(npc: CombatNpcView): boolean {
-    const a = this.#a;
-    if (this.#plan.chase !== false || this.inRange(npc) || teammateRank(a, npc) === UNRANKED) {
-      return false;
-    }
-    return this.spots === undefined || this.spots.spot(npc, rangeOf(weaponOf(a, bowFor(a, npc)))) !== null;
+    return this.#plan.chase === false && !this.inRange(npc) && this.rank(npc) !== UNRANKED;
+  }
+
+  /** Returns the ticks until a plan that stays put can shoot the npc, and 0 for one it chases anyway. */
+  ticksToRange(npc: CombatNpcView): number {
+    return this.#plan.chase !== false || this.onTeammate(npc) ? 0 : ticksToBowRange(this.#a, npc);
   }
 
   inRange(npc: CombatNpcView): boolean {
-    return chebyshev(this.#a.me.position, npc.position) <= BOW_RANGE;
+    return ticksToBowRange(this.#a, npc) < Infinity;
   }
 }

@@ -1,5 +1,5 @@
 import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim";
-import { fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
+import { fightWestThenDarkBow, inSpawnSight, type WestFight } from "ba-sim/utils/attacker";
 import { chebyshev, TICK, waveTick } from "ba-sim/utils/basics";
 import { holdRpLures, rpFollower } from "ba-sim/utils/calls";
 import { deathAfter, spawnTicks, unseenDeaths, lastHealerOut, spawnedFrom } from "ba-sim/utils/penance";
@@ -7,6 +7,7 @@ import { capeWithGuaranteedInterface, holdWithMoreTime } from "ba-sim/utils/wave
 
 // the fighters the main claw specs spawn then
 const SPECCED_SPAWNS = [30.0, 36.0];
+const RAN_UP = 12.0;
 const FIGHT: WestFight = {
   kind: "fighter",
   home: tile(16, 44),
@@ -17,6 +18,8 @@ const FIGHT: WestFight = {
   leaveForDarkBow: 42.6,
   // still reaches the dark bow tile by 48.0
   latestLeave: 44.4,
+  // the run-up passes beside the healers' sight, where the 6s ranger still gets its shot
+  offLimits: (m, at, ticksAhead) => (m.time < RAN_UP ? inSpawnSight(m, at, ticksAhead) : m.game.healerSpawnCanSee(at)),
   // a bow shot brings the 30s fighter closer before its spec
   tagFresh: (npc) =>
     npc.kind === "fighter" && spawnedFrom(npc, SPECCED_SPAWNS[0]!) && !spawnedFrom(npc, SPECCED_SPAWNS[1]!),
@@ -66,7 +69,9 @@ export default attackerScript({
   *run(m) {
     m.keepCalling();
     // an rp lured onto the main comes back to the cannon with it
-    yield* holdRpLures(m, westThenBack(m));
+    let west = true;
+    const untilBack = westThenBack(m, () => (west = false));
+    yield* holdRpLures(m, untilBack, (at) => west && m.game.healerSpawnCanSee(at));
     yield* m.send(...m.clicks.wield(CAPE));
     // an 8th the main didn't see coming (e.g. after a death out of view) still gets the step once it's out
     const stepDue = () =>
@@ -89,9 +94,10 @@ export default attackerScript({
   },
 });
 
-function* westThenBack(m: AttackerApi): ScriptSteps {
-  // the 2a kills the 48s fighter while the main brings an rp back, since the dark bow's walks lose it
-  yield* fightWestThenDarkBow(m, { ...FIGHT, skipDarkBow: () => rpFollower(m) !== undefined });
+// out of the healers' sight until the dark bow's shot, then back toward the cannon
+function* westThenBack(m: AttackerApi, onShot: () => void): ScriptSteps {
+  yield* fightWestThenDarkBow(m, FIGHT);
+  onShot();
   for (const at of ROUTE) {
     yield* m.walkTo(at);
   }

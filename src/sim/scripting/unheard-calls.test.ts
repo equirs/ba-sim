@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { ATTACK_STYLES } from "../wave/calls";
 import type { Seat } from "../player/scroll-order";
 import { testGame } from "../test-game";
-import type { CollectorApi, EggItem, HealerApi, PoisonFood } from "./module/core/api";
-import { eggsToTry, poisonToFeed } from "./module/utils/calls/unheard-calls";
+import type { AttackerApi, CollectorApi, EggItem, HealerApi, PoisonFood } from "./module/core/api";
+import { eggsToTry, poisonToFeed, styleToTry } from "./module/utils/calls/unheard-calls";
 import type { Script } from "./script";
 import { ScriptedGame } from "./scripted-game";
 
@@ -71,5 +72,20 @@ describe("an unheard call", () => {
     for (const { eggs, call } of [tries(true), tries(false)]) {
       expect(eggs).toEqual([call]);
     }
+  });
+
+  it("leaves an attacker waiting a few ticks, then trying the styles not ruled out", () => {
+    const { reads } = afterSilentChange("main attacker", "collector", (a: AttackerApi, game) => {
+      const style = styleToTry(a);
+      if (style !== null) {
+        const { player } = game.participants.find(({ seat }) => seat === "main attacker")!;
+        game.horns.tryOut(player, style, game.attackCall, ATTACK_STYLES);
+      }
+      return { style, before: a.unheardCall!.ruledOut[0], call: game.attackCall };
+    });
+    expect(reads.slice(0, 4).map(({ style }) => style)).toEqual([null, null, null, null]);
+    const tried = reads.map(({ style }) => style).filter((style) => style !== null);
+    expect(tried).not.toContain(reads[0]!.before);
+    expect(tried.at(-1)).toBe(reads[0]!.call);
   });
 });

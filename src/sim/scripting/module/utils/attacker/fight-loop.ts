@@ -6,16 +6,18 @@ import { rangeOf } from "./bows";
 import { bowFor, venatorTarget } from "./venator";
 import { LeftoverSearch, leftoversOutOfView } from "./leftovers";
 import { AttackSpots } from "./off-limits";
-import { TeammateChase, teammateRank } from "./teammate-chase";
+import { inSightAtSpawnChecks } from "./spawn-sight";
+import { TeammateChase } from "./teammate-chase";
 import { livingCombatNpc } from "../penance/combat-npcs";
 
 function nextTarget(a: AttackerApi, plan: FightPlan, chase: TeammateChase): CombatNpcView | undefined {
   const { prefer, first = () => false } = plan;
   const specFirst = (npc: CombatNpcView) => plan.specFirst === true && (plan.spec?.(npc) ?? false);
   const score = (npc: CombatNpcView) =>
+    chase.ticksToRange(npc) * 32000 +
     (first(npc) ? 0 : 16000) +
     (specFirst(npc) ? 0 : 8000) +
-    teammateRank(a, npc) * 2000 +
+    chase.rank(npc) * 2000 +
     (npc.kind === prefer ? 0 : 1000) +
     chebyshev(a.me.position, npc.position);
   const reachable = (npc: CombatNpcView) => !npc.dying && !(plan.skip?.(npc) ?? false) && chase.chases(npc);
@@ -44,7 +46,7 @@ export function* fightCombatNpcs(a: AttackerApi, plan: FightPlan = {}): ScriptSt
 class CombatFight {
   readonly #a: AttackerApi;
   readonly #plan: FightPlan;
-  readonly #spots: AttackSpots | undefined;
+  readonly #spots: AttackSpots;
   readonly #tagged = new Map<string, number>();
   readonly #search: LeftoverSearch;
   readonly #chase: TeammateChase;
@@ -56,8 +58,8 @@ class CombatFight {
   constructor(a: AttackerApi, plan: FightPlan) {
     this.#a = a;
     this.#search = new LeftoverSearch(a);
-    this.#spots = plan.offLimits === undefined ? undefined : new AttackSpots(a, plan.offLimits);
-    this.#plan = this.#spots === undefined ? plan : this.#offLimitsPlan(plan, this.#spots);
+    this.#spots = new AttackSpots(a, plan.offLimits ?? inSightAtSpawnChecks);
+    this.#plan = this.#offLimitsPlan({ offLimits: inSightAtSpawnChecks, ...plan }, this.#spots);
     this.#chase = new TeammateChase(a, this.#plan);
   }
 
@@ -95,7 +97,7 @@ class CombatFight {
   // e.g. with a healer spawn coming
   #stopOffLimits(): Tile | null {
     const spots = this.#spots;
-    if (spots === undefined || !spots.steppingOff(this.#attacking)) {
+    if (!spots.steppingOff(this.#attacking)) {
       return null;
     }
     return (spots.offHere() ? spots.escape() : null) ?? this.#a.me.position;
@@ -112,7 +114,7 @@ class CombatFight {
       (each) => tagAt.npc(each) && !each.dying && each.hitsplats.length === 0 && retry(each),
     );
     const range = npc === undefined ? 0 : rangeOf(weaponOf(this.#a, bowFor(this.#a, npc)));
-    return npc !== undefined && (this.#spots?.attackPathClear(npc, range) ?? true) ? npc : undefined;
+    return npc !== undefined && this.#spots.attackPathClear(npc, range) ? npc : undefined;
   }
 
   // the npc being fought needs no tag
@@ -120,36 +122,31 @@ class CombatFight {
     return freshToTag(this.#a, this.#plan, this.#tagged, fought);
   }
 
-  get #withSpots(): { spots?: AttackSpots } {
-    return this.#spots === undefined ? {} : { spots: this.#spots };
-  }
-
-  // the plan's spots, else the chase's for an npc it chases only because it's on a teammate
-  #spotsFor(npc: CombatNpcView): { spots?: AttackSpots } {
-    const spots = this.#spots ?? (this.#chase.onTeammate(npc) ? this.#chase.spots : undefined);
-    return spots === undefined ? {} : { spots };
-  }
-
   *#tag(npc: CombatNpcView): ScriptSteps {
     this.#tagged.set(npcKey(npc), this.#a.tick);
     this.#attacking = npc;
     const kite = this.#plan.kiteTo === undefined ? {} : { kiteTo: this.#plan.kiteTo };
-    yield* attackOnce(this.#a, npc, { loadout: () => bowFor(this.#a, npc), ...kite, ...this.#withSpots });
+    yield* attackOnce(this.#a, npc, { loadout: () => bowFor(this.#a, npc), ...kite, spots: this.#spots });
   }
 
   *#fight(npc: CombatNpcView): ScriptSteps {
     const fight = fightFor(this.#a, npc, this.#plan, this.#chase);
     this.#attacking = npc;
     const energy = this.#a.me.specEnergy;
+    const readyBefore = this.#a.me.attackReadyOn;
     const spec = fight.spec === true && !this.#specced.has(npcKey(npc));
     const lureDue = () => this.#plan.lures?.due(this.#a) ?? false;
     const tagDue = () => this.#timedTag() !== undefined;
     // e.g. a safety spec after a low first hit, which a fresh fight arms
     const specTurnedOn = () => !spec && (this.#plan.spec?.(npc) ?? false) && !this.#specced.has(npcKey(npc));
     const stop = () => fight.done!() || this.#fresh(npc) !== undefined || lureDue() || tagDue() || specTurnedOn();
-    yield* fightOne(this.#a, npc, { ...fight, spec, done: stop, ...this.#spotsFor(npc) });
+    yield* fightOne(this.#a, npc, { ...fight, spec, done: stop, spots: this.#spots });
     if (this.#a.me.specEnergy < energy) {
       this.#specced.add(npcKey(npc));
+    }
+    // a shot does what a tag would
+    if (this.#a.me.attackReadyOn !== readyBefore) {
+      this.#tagged.set(npcKey(npc), this.#a.tick);
     }
   }
 
@@ -164,9 +161,8 @@ class CombatFight {
   // The plan with the npcs no allowed tile reaches skipped. A claw spec no allowed tile beside the npc reaches goes to
   // the bow instead.
   #offLimitsPlan(plan: FightPlan, spots: AttackSpots): FightPlan {
-    const reaches = (npc: CombatNpcView) => spots.spot(npc, this.#rangeFor(plan, npc)) !== null;
-    const bowReaches = (npc: CombatNpcView) =>
-      spots.spot(npc, rangeOf(weaponOf(this.#a, bowFor(this.#a, npc)))) !== null;
+    const reaches = (npc: CombatNpcView) => spots.reaches(npc, this.#rangeFor(plan, npc));
+    const bowReaches = (npc: CombatNpcView) => spots.reaches(npc, rangeOf(weaponOf(this.#a, bowFor(this.#a, npc))));
     return {
       ...plan,
       skip: (npc) => (plan.skip?.(npc) ?? false) || (!reaches(npc) && !bowReaches(npc)),
@@ -177,7 +173,7 @@ class CombatFight {
 
   // the allowed tile to attack the npc from, when it isn't the player's own. Tags go out with the bow
   #spotAway(npc: CombatNpcView | undefined, tag: boolean): Tile | null {
-    if (this.#spots === undefined || npc === undefined) {
+    if (npc === undefined) {
       return null;
     }
     const range = tag ? rangeOf(weaponOf(this.#a, bowFor(this.#a, npc))) : this.#rangeFor(this.#plan, npc);
@@ -194,6 +190,11 @@ function* walkOn(a: AttackerApi, to: Tile): ScriptSteps {
   yield* a.me.destination !== null && sameTile(a.me.destination, to) ? a.wait() : a.send(a.clicks.walk(to));
 }
 
+// whether the player stands on the tile or walks to it
+function headedFor(a: AttackerApi, to: Tile): boolean {
+  return sameTile(a.me.destination ?? a.me.position, to);
+}
+
 // the ticks a tag gets to land before it's clicked again
 const TAG_RETRY = 4;
 
@@ -205,14 +206,14 @@ function* standBy(
   a: AttackerApi,
   { ready, home, chase = true, offLimits }: FightPlan,
   search: LeftoverSearch,
-  spots?: AttackSpots,
+  spots: AttackSpots,
 ): ScriptSteps {
   if (chase && leftoversOutOfView(a)) {
     return yield* search.step(offLimits);
   }
-  const homeClear = () => spots === undefined || spots.walkClear(a.previewLandings(a.clicks.walk(home!)));
-  const walkHome = home !== undefined && a.me.idle && !sameTile(a.me.position, home) && homeClear();
-  const clicks = [...(ready === undefined ? [] : switchTo(a, ready())), ...(walkHome ? [a.clicks.walk(home)] : [])];
+  const homeClear = () => spots.walkClear(a.previewLandings(a.clicks.walk(home!)));
+  const homeward = home !== undefined && a.me.idle && !headedFor(a, home) && homeClear() ? [a.clicks.walk(home)] : [];
+  const clicks = [...(ready === undefined ? [] : switchTo(a, ready())), ...homeward];
   yield* clicks.length > 0 ? a.send(...clicks) : a.wait();
 }
 
@@ -253,7 +254,7 @@ function fightFor(
   };
   const firstUp = () => !first(npc) && next() !== undefined && first(next()!);
   const specUp = () => plan.specFirst === true && !spec(npc) && next() !== undefined && spec(next()!);
-  const teammateUp = () => next() !== undefined && teammateRank(a, next()!) < teammateRank(a, npc);
+  const teammateUp = () => next() !== undefined && chase.rank(next()!) < chase.rank(npc);
   const preferredUp = () => firstUp() || specUp() || teammateUp() || (npc.kind !== prefer && next()?.kind === prefer);
   const now = () => livingCombatNpc(a, npc.kind, npc.id) ?? npc;
   const outOfRange = () => !chase.chases(now());

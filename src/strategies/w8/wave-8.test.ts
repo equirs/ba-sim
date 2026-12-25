@@ -23,7 +23,7 @@ describe("W8 No X", () => {
   it("has the 2a dark bow a surviving 48s ranger again on its way to the safe zone", () => {
     let diedOn: number | null = null;
     let onSafeZone: number | null = null;
-    play({ ...options, seed: 47, maxTicks: waveTick(63.0) }, [], (game) => {
+    play({ ...options, seed: 5, maxTicks: waveTick(63.0) }, [], (game) => {
       const second = game.participants.find(({ name }) => name === "2nd Attacker")!.player;
       const ranger = game.combat.ranger.list.find(({ spawnedOn }) => spawnedOn === waveTick(48.0));
       diedOn ??= ranger?.diedOn ?? null;
@@ -74,7 +74,7 @@ describe("W8 X", () => {
     let loaded = 0;
     let seen = false;
     const calls = new Set<string>();
-    play({ ...threeX, seed: 30, attackersPotted: true, maxTicks: waveTick(54.0) }, [], (game) => {
+    play({ ...threeX, seed: 124, attackersPotted: true, maxTicks: waveTick(54.0) }, [], (game) => {
       const { player } = game.participants.find(({ role }) => role === "collector")!;
       seen ||= game.ticks === waveTick(36.0) && inRenderDistance(player.position, game.layout.healerSpawn);
       loaded = game.cannon.count("red");
@@ -97,7 +97,7 @@ describe("W8 X", () => {
   });
 
   it.each([
-    { name: "a single first call blue, by staying west for more", seed: 518, wanted: 5 },
+    { name: "a single first call blue, by staying west for more", seed: 54, wanted: 5 },
     { name: "eggs that all broke converting, from around the trap", seed: 199, wanted: 1 },
   ])("has the collector make up for $name", ({ seed, wanted }) => {
     const threeX = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1, seed };

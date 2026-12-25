@@ -31,7 +31,8 @@ export interface UnheardCall {
   /** The ticks since the call changed. */
   readonly ticks: number;
   /**
-   * The calls it can't be: the one heard before the change, and those ruled out by trying a poisoned food or an egg since.
+   * The calls it can't be: the one heard before the change, and those ruled out by trying a poisoned food, an egg or an
+   * attack style since.
    */
   readonly ruledOut: readonly HornCall[];
 }

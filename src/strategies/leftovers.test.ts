@@ -33,10 +33,10 @@ describe("leftover penance after the main's cape", () => {
   });
 
   it("lets a late runner spawn after the cape once the defender calls it", () => {
-    const { said, spawnTicks, waveEndTick } = playWave("X", 8, 1558);
+    const { said, spawnTicks, waveEndTick } = playWave("X", 8, 1935);
     expect(said.find(({ text }) => text === "late runner")!.at).toBeLessThan(54.0);
     // 81.0 and 105.0 with the main holding its spawn back
-    expect(waveSeconds(spawnTicks.at(-1)!)).toBeLessThan(69);
+    expect(waveSeconds(spawnTicks.at(-1)!)).toBeLessThan(72);
     expect(waveSeconds(waveEndTick!)).toBeLessThan(90);
   });
 

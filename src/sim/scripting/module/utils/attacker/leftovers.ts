@@ -1,6 +1,6 @@
 import type { AttackerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
-import { EAST_CANNON_APPROACH, FIGHTER_SPAWN, TRAIL } from "../../tiles";
+import { EAST_CANNON_APPROACH, FIGHTER_SPAWN, HEALER_DISPENSER, TRAIL } from "../../tiles";
 import { heardChat } from "../calls/chat-calls";
 import { combatCleared } from "../penance/combat-npcs";
 import type { OffLimits } from "./off-limits";
@@ -15,6 +15,8 @@ const VIEW = 15;
 const EAST_CALL = /^[fr]e$/i;
 // between them, these see the arena east of the fighter spawn and its north end
 const EAST_LOOKOUTS = [TRAIL, EAST_CANNON_APPROACH];
+// sees the south end, where few leftovers stray
+const SOUTH_LOOKOUT = HEALER_DISPENSER;
 
 /** Returns whether fighters or rangers are left to kill, none still to spawn and none alive in view. */
 export function leftoversOutOfView(a: AttackerApi): boolean {
@@ -63,7 +65,9 @@ export class LeftoverSearch {
   #nextLookout(): Tile {
     const a = this.#a;
     const called = heardChat(a, EAST_CALL, { mine: false });
-    const lookouts = called ? [...EAST_LOOKOUTS, FIGHTER_SPAWN] : [FIGHTER_SPAWN, ...EAST_LOOKOUTS];
+    const lookouts = called
+      ? [...EAST_LOOKOUTS, FIGHTER_SPAWN, SOUTH_LOOKOUT]
+      : [FIGHTER_SPAWN, ...EAST_LOOKOUTS, SOUTH_LOOKOUT];
     const here = lookouts.find((at) => chebyshev(a.me.position, at) <= LOOKED);
     if (here !== undefined && !this.#looked.some((at) => sameTile(at, here))) {
       this.#looked.push(here);

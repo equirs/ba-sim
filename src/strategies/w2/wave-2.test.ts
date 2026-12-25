@@ -76,7 +76,7 @@ describe("eggless wave 2", () => {
 
   // a first hit of 5 is a missed roll, so the attacker claw specs the 6s spawn and skips their next spec
   it.each([
-    [2, ["2a fighter 5", "2a ranger 4", "main fighter 1", "main fighter 4"]],
+    [3, ["2a fighter 5", "2a ranger 4", "main fighter 1", "main fighter 4"]],
     [18, ["2a fighter 5", "2a ranger 1", "main fighter 3", "main fighter 4"]],
   ])("claw specs a 6s spawn after a very low first hit on seed %i", (seed, specs) => {
     expect(egglessSpecs(seed)).toEqual(specs);

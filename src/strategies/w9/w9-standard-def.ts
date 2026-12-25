@@ -3,6 +3,7 @@ import { chebyshev, sameTile, TICK, waveTick, stopWhen, typedTime } from "ba-sim
 import { shootCapesAndStrayRunner, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import {
   blockWestCrash,
+  dropAllBut,
   dropMainstack,
   holdTheTrap,
   killLeftoverRunners,
@@ -65,11 +66,11 @@ const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
 
 /**
  * Wave 9 Standard. Stocks after calling, drops safety food south of the trap, then trap food, bad food on the trail and
- * a mainstack, takes two logs and waits by the trap until 2 runners die. Then holds the trap food and repairs. At 39.0
- * it lets one runner die while the rest take distraction food, then holds the trap food again, drops the call there and
- * bad food for the 48s runner. On the call change it steps south of the trap and repairs for a multikill. Then lures
- * the 30s, 36s and 48s east of the cannon, or goes right to the cannon with a 60s, and shoots reds during the main's
- * cape.
+ * a mainstack, takes two logs and waits by the trap until 2 runners die. Then holds the trap food, adds all but 4 of the
+ * second call's and repairs. At 39.0 it lets one runner die while the rest take distraction food, then holds the trap
+ * food again and drops bad food for the 48s runner and the last 4. On the call change it steps south of the trap and
+ * repairs for a multikill. Then lures the 30s, 36s and 48s east of the cannon, or goes right to the cannon with a 60s,
+ * and shoots reds during the main's cape.
  */
 export default defenderScript({
   id: "w9-standard-def",
@@ -100,7 +101,7 @@ export default defenderScript({
     yield* d.take(WEST_LOGS, "logs");
     yield* blockWestCrash(d, { spareThird: true });
     yield* multikillAlignedRunners(d);
-    yield* holdTheTrap(d, FIRST_DEATHS);
+    yield* holdTheTrap(d, FIRST_DEATHS, KEPT_FOOD);
     yield* killOneRunner(d);
     yield* dropTrapFood(d);
     yield* stepOffForMultikill(d);
@@ -220,22 +221,17 @@ function* backOntoTrapFood(d: DefenderApi): ScriptSteps {
 }
 
 /**
- * Drops all but 4 of the call on the trap food at 48.0, then the last 4 once the 48s runner moves, with bad food under
- * them unless it walks west first. The runner that eats the bad food can relure healers.
+ * Drops any more than 4 of the call on the trap food at 48.0, then the last 4 once the 48s runner moves, with bad food
+ * under them unless it walks west first. The runner that eats the bad food can relure healers.
  */
 function* dropTrapFood(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(TRAP_DROP);
   const call = yield* d.hearCall();
-  const extra = d.me.count(call) - KEPT_FOOD;
-  if (extra > 0) {
-    yield* d.drop(extra, call);
-  }
+  yield* dropAllBut(d, KEPT_FOOD);
   const last = yield* lastRunnerOut(d);
   const move = last === undefined ? null : yield* d.firstMovementOf(last.id);
-  if (move !== null && move !== "west") {
-    yield* d.drop(1, heldBadFood(d));
-  }
-  yield* d.drop(Math.min(KEPT_FOOD, d.me.count(call)), call);
+  const badFood = move !== null && move !== "west" ? d.clicks.drop(heldBadFood(d)) : [];
+  yield* d.send(...badFood, ...d.clicks.drop(call, Math.min(KEPT_FOOD, d.me.count(call))));
 }
 
 // a food other than the call that the defender holds, since the stock-up's mix can lack one of the two

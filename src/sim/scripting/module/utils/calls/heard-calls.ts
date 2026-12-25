@@ -1,19 +1,12 @@
 import type { AttackerApi, AttackStyle, EggItem, PlayerApi, ScriptSteps } from "../../core/api";
 import { lastChat } from "./chat-calls";
+import { styleToTry } from "./unheard-calls";
 
 const EGGS: readonly EggItem[] = ["red-egg", "green-egg", "blue-egg"];
 
 /**
- * Returns a reader of the style last heard, which keeps it through the blank after a call change, starting from the
- * style given.
- */
-export function lastHeardStyle(a: AttackerApi, first: AttackStyle): () => AttackStyle {
-  let last = first;
-  return () => (last = a.heard ?? last);
-}
-
-/**
- * Returns the reader given, or else one of the last heard style, after waiting for the first.
+ * Returns the reader given, or else one of the style heard or guessed (see {@link styleToTry}), after waiting for the
+ * first. It keeps the last style through the blank after a call change.
  *
  * @category Horn calls
  */
@@ -21,7 +14,9 @@ export function* styleReader(a: AttackerApi, given?: () => AttackStyle): ScriptS
   if (given !== undefined) {
     return given;
   }
-  return lastHeardStyle(a, yield* a.hearCall());
+  yield* a.waitUntil(() => styleToTry(a) !== null);
+  let last = styleToTry(a)!;
+  return () => (last = styleToTry(a) ?? last);
 }
 
 /**

@@ -5,6 +5,7 @@ import { feedOnceOut, foodsOwed } from "./code-feeding";
 import { deadlinePassed, deadlineTime, feedUpTo, guessPoison, type Deadline } from "./healers";
 import { lastFreshSpawnClick } from "../penance/spawn-timing";
 import { distanceTo } from "../penance/last-seen";
+import { keepOffDefender } from "../movement/phasing";
 import type { PoisonTracker } from "../penance/poison";
 import { checksOff, planReserves, type ReserveGoal } from "../penance/reserves";
 import { restockStep, seenOnTheWay } from "./restocking";
@@ -122,8 +123,8 @@ export function* feedCodeFoods(
 }
 
 /**
- * Walks to the dispenser by the time, around the cannon's east side once a watched healer with no target sees the way.
- * One that relures onto the player would follow it there and miss the reds.
+ * Walks to the dispenser by the time, around the defender on the trap food, and around the cannon's east side once a
+ * watched healer with no target sees the way. One that relures onto the player would follow it there and miss the reds.
  *
  * @category Restock routing
  */
@@ -132,6 +133,8 @@ export function* toTheDispenserAround(h: HealerApi, watched: readonly number[], 
   while (chebyshev(h.me.position, HEALER_DISPENSER) > 1 && h.time < by - TICK / 2) {
     around ||= seenOnTheWay(h, ({ id, target }) => watched.includes(id) && target === null);
     const to = around ? restockStep(h) : HEALER_DISPENSER;
-    yield* sameTile(h.me.destination ?? h.me.position, to) ? h.wait() : h.send(h.clicks.walk(to));
+    const walk = keepOffDefender(h, h.clicks.walk(to));
+    const heading = walk.type === "walk" ? walk.target : to;
+    yield* sameTile(h.me.destination ?? h.me.position, heading) ? h.wait() : h.send(walk);
   }
 }
