@@ -7,11 +7,11 @@
   --panel: #3e3529;
   --panel-border: #1e1a14;
   --slot: #2e2820;
-  --text: #ff981f;
+  --text: #f1e6cb;
   --muted: #c9b48a;
-  /* paragraphs, which are hard to read in orange */
-  --prose: #f1e6cb;
   --menu: #5d5447;
+  /* marks what's on, selected or in progress */
+  --accent: #d98a3a;
   --good-food: #3fd46b;
   --tutorial: #ffff00;
   --sans: "Ubuntu Sans Variable", sans-serif;
@@ -39,7 +39,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 1px solid var(--text);
+  outline: 1px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -85,7 +85,7 @@ input:is([type="text"], [type="number"]) {
 select {
   padding-right: 18px;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ff981f' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c9b48a' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 5px center;
   background-size: 9px;
@@ -124,9 +124,9 @@ input[type="checkbox"]:not([role="switch"]) {
 }
 
 input[type="checkbox"]:not([role="switch"]):checked {
-  background-color: var(--text);
+  background-color: var(--accent);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.5 5l2.5 2.5L8.5 2.5' fill='none' stroke='%231e1a14' stroke-width='2'/%3E%3C/svg%3E");
-  border-color: var(--text);
+  border-color: var(--accent);
 }
 
 input[type="color"] {
@@ -166,7 +166,7 @@ input[type="range"]::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   appearance: none;
-  background: var(--text);
+  background: var(--accent);
   border: 1px solid #000;
   border-radius: 50%;
 }
@@ -174,7 +174,7 @@ input[type="range"]::-webkit-slider-thumb {
 input[type="range"]::-moz-range-thumb {
   width: 16px;
   height: 16px;
-  background: var(--text);
+  background: var(--accent);
   border: 1px solid #000;
   border-radius: 50%;
 }
@@ -193,7 +193,7 @@ summary::before {
   width: 7px;
   height: 9px;
   margin-right: 7px;
-  background: currentColor;
+  background: var(--accent);
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 

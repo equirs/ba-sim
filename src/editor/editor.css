@@ -123,29 +123,29 @@
 
 .line-waiting-gutter::before {
   content: "▶";
-  color: var(--text);
+  color: var(--accent);
 }
 
 .line-waiting {
-  background: rgba(255, 152, 31, 0.12);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 /* a "ba-sim" helper's code under the call that opened it, tinted and edged apart from the script around it */
 .helper-peek {
-  border-top: 1px solid rgba(255, 152, 31, 0.35);
-  border-bottom: 1px solid rgba(255, 152, 31, 0.35);
+  border-top: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .helper-peek__body {
   box-sizing: border-box;
-  border-left: 3px solid rgba(255, 152, 31, 0.45);
+  border-left: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 /* Monaco's theme applies to every editor, so the peek's own colors override its variables */
 .helper-peek .monaco-editor {
-  --vscode-editor-background: #211c15;
-  --vscode-editorGutter-background: #211c15;
-  --vscode-editor-lineHighlightBackground: #342d23;
+  --vscode-editor-background: var(--panel-border);
+  --vscode-editorGutter-background: var(--panel-border);
+  --vscode-editor-lineHighlightBackground: var(--slot);
 }
 
 .helper-peek__header {

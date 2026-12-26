@@ -28,7 +28,8 @@ const BUTTONS: readonly { readonly name: LoadoutButton; readonly rect: Rect }[] 
 const CLOSE: Rect = { x: BOX.x + BOX.width - 30, y: BOX.y + 4, width: 26, height: 23 };
 const CLOSE_SPRITES = CLOSE_BUTTON_SPRITES.tablet;
 const LABELS: Readonly<Record<LoadoutButton, string>> = { save: "Save", reset: "Reset", close: "Close" };
-const COLORS = { background: "rgba(62, 53, 41, 0.92)", border: "#000000", title: "#ff981f", text: "#ffffff" };
+// the page's colors, since the client has no such window
+const COLORS = { background: "rgba(62, 53, 41, 0.92)", border: "#000000", title: "#f1e6cb", text: "#ffffff" };
 // a press moves this far before it drags, as in the client
 const DRAG_DISTANCE = 5;
 const TITLES = { main: "Main attacker's loadout", second: "2nd attacker's loadout" } as const;

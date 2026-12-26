@@ -24,15 +24,19 @@
 
 .about__body {
   padding: 4px 16px 16px;
-  color: var(--prose);
   line-height: 1.5;
+  background: var(--slot);
   overflow-y: auto;
 }
 
 .about__body h3 {
   margin: 20px 0 0;
   font-size: 14px;
-  color: var(--text);
+  color: var(--accent);
+}
+
+.about__body .link:not(:hover) {
+  color: var(--accent);
 }
 
 .about__body p {
@@ -66,5 +70,10 @@
 
 .about__license {
   flex: none;
+  color: var(--muted);
+}
+
+/* quieter than the projects' links */
+.about__license .link:not(:hover) {
   color: var(--muted);
 }

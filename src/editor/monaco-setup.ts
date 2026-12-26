@@ -8,7 +8,8 @@ export type Monaco = typeof monaco;
 const THEME = "ba-sim";
 const MODULE_DIRECTORY = "/node_modules/ba-sim/";
 
-const MONO_FONT = getComputedStyle(document.documentElement).getPropertyValue("--mono");
+const PAGE_STYLE = getComputedStyle(document.documentElement);
+const MONO_FONT = PAGE_STYLE.getPropertyValue("--mono");
 const FONT_SIZE = 13;
 
 // shared by the script editor and the helper peeks
@@ -49,10 +50,10 @@ export function setUpMonaco(): Monaco {
     inherit: true,
     rules: [],
     colors: {
-      "editor.background": "#14110d",
-      "editor.lineHighlightBackground": "#2e2820",
+      "editor.background": PAGE_STYLE.getPropertyValue("--bg"),
+      "editor.lineHighlightBackground": PAGE_STYLE.getPropertyValue("--slot"),
       "editorLineNumber.foreground": "#7d6f58",
-      "editorLineNumber.activeForeground": "#c9b48a",
+      "editorLineNumber.activeForeground": PAGE_STYLE.getPropertyValue("--muted"),
     },
   });
   // Monaco measures its characters once, maybe before the font loads
