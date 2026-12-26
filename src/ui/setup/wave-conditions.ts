@@ -8,6 +8,22 @@ import { formatHealerLures } from "../plugins/healer-lures";
 import type { RestartWave } from "./wave-restart";
 import { formatMovements } from "../settings/settings-panel";
 
+/** Marks the section's title while any of its fields differs from a fresh page's. */
+export function bindConditionsMark(section: HTMLElement): void {
+  const title = required(section, "summary");
+  const fields = [...section.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-setting]")];
+  const sync = () => title.toggleAttribute("data-filled", fields.some(isChanged));
+  section.addEventListener("input", sync);
+  section.addEventListener("change", sync);
+  sync();
+}
+
+function isChanged(field: HTMLInputElement | HTMLSelectElement): boolean {
+  return field instanceof HTMLSelectElement
+    ? !field.selectedOptions[0]?.defaultSelected
+    : field.value.trim() !== field.defaultValue;
+}
+
 /**
  * Binds Export, which copies the last wave's conditions, and Import, which fills them into the settings and restarts.
  * The conditions are every setting that changes how a wave plays out, with the seed it rolled, so an imported wave plays

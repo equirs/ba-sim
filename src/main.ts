@@ -48,7 +48,7 @@ import { bindInterfaceKeys } from "./ui/input/interface-keys";
 import { bindOverlayHotkey } from "./ui/input/overlay-hotkey";
 import { bindPinPadKeys } from "./ui/input/pin-pad-keys";
 import { ChatInput } from "./ui/input/chat-input";
-import { bindWaveConditions } from "./ui/setup/wave-conditions";
+import { bindConditionsMark, bindWaveConditions } from "./ui/setup/wave-conditions";
 import { chatModalOf } from "./gui/chat/chat-modal";
 import { TimelineControls } from "./ui/timeline-controls";
 import { MAX_VOLUME, Metronomes, TICK_SOUND, TOCK_SOUND } from "./metronome/metronomes";
@@ -199,7 +199,9 @@ const editorLink = new EditorLink(new EditorChannel(), {
 });
 
 persistOpen(required<HTMLDetailsElement>(side, "[data-team=section]"), storage, "ba-sim.team-open");
-persistOpen(required<HTMLDetailsElement>(side, "[data-conditions=section]"), storage, "ba-sim.conditions-open");
+const conditions = required<HTMLDetailsElement>(side, "[data-conditions=section]");
+persistOpen(conditions, storage, "ba-sim.conditions-open");
+bindConditionsMark(conditions);
 required(side, "[data-team=open-editor]").addEventListener("click", () => editorLink.open(seats.slot));
 const restarted = () => {
   display.scriptHealerCodes = team.healerCodes();
