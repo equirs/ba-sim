@@ -260,12 +260,16 @@ export class ScriptedGame {
     return { slot: slotOf(this.scrollOrder, seat)!, role, name: seatName(this.scrollOrder, seat), player };
   }
 
-  // scripts see the game between ticks, as a person would before clicking
+  // scripts see the game between ticks, as a person would before clicking. Only scripts read the views, so a replay
+  // skips the cost of observing
   private runScripts(): void {
     this.shared.penance.clear();
-    this.views.forEach((view) => view.observe());
-    this.players.forEach(({ input, script }, i) => {
-      script?.next().forEach((command) => input.push(this.views[i]!.withTrueIds(command)));
+    const scripted = this.players.flatMap(({ input, script }, i) =>
+      script === null ? [] : [{ input, script, view: this.views[i]! }],
+    );
+    scripted.forEach(({ view }) => view.observe());
+    scripted.forEach(({ input, script, view }) => {
+      script.next().forEach((command) => input.push(view.withTrueIds(command)));
     });
   }
 

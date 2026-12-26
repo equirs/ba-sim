@@ -24,7 +24,7 @@ const UNVISITED = -1;
  * destination or the closest reachable tile to it. Returns an empty list when there is nowhere to go.
  */
 export function findPath(map: CollisionMap, start: Tile, destination: Tile): Tile[] {
-  const search = breadthFirst(map, start, (t) => sameTile(t, destination));
+  const search = breadthFirst(map, start, [destination]);
   const end = search.reached ?? closestReachable(search, destination);
   if (end === null || sameTile(end, start)) {
     return [];
@@ -40,29 +40,55 @@ interface Search {
   readonly reached: Tile | null;
 }
 
-function breadthFirst(map: CollisionMap, start: Tile, isGoal: (t: Tile) => boolean): Search {
+// tiles are indexes into the map (x + y * size), as a search visits thousands of them
+function breadthFirst(map: CollisionMap, start: Tile, goals: readonly Tile[]): Search {
   const size = map.size;
+  const steps = openSteps(map);
+  const goalIndexes = goals.filter(({ x, y }) => inMap(size, x, y)).map(({ x, y }) => x + y * size);
   const distances = new Int32Array(size * size).fill(UNVISITED);
   const via = new Int8Array(size * size).fill(UNVISITED);
-  const queue: Tile[] = [start];
-  distances[start.x + start.y * size] = 0;
+  const queue = new Int32Array(size * size);
+  queue[0] = start.x + start.y * size;
+  distances[queue[0]] = 0;
 
-  for (let head = 0; head < queue.length; head++) {
+  for (let head = 0, tail = 1; head < tail; head++) {
     const current = queue[head]!;
-    if (isGoal(current)) {
-      return { size, distances, via, reached: current };
+    if (goalIndexes.includes(current)) {
+      return { size, distances, via, reached: tile(current % size, Math.trunc(current / size)) };
     }
-    const distance = distances[current.x + current.y * size]! + 1;
-    DIRECTIONS.forEach(([dx, dy], direction) => {
-      const index = current.x + dx + (current.y + dy) * size;
-      if (distances[index] === UNVISITED && map.canStep(current, dx, dy)) {
-        distances[index] = distance;
-        via[index] = direction;
-        queue.push(tile(current.x + dx, current.y + dy));
+    const distance = distances[current]! + 1;
+    for (let direction = 0; direction < DIRECTIONS.length; direction++) {
+      const [dx, dy] = DIRECTIONS[direction]!;
+      const next = current + dx + dy * size;
+      if ((steps[current]! & (1 << direction)) !== 0 && distances[next] === UNVISITED) {
+        distances[next] = distance;
+        via[next] = direction;
+        queue[tail++] = next;
       }
-    });
+    }
   }
   return { size, distances, via, reached: null };
+}
+
+const stepsByMap = new WeakMap<CollisionMap, Uint8Array>();
+
+// a bit per direction for each tile, set when the map allows that step
+function openSteps(map: CollisionMap): Uint8Array {
+  const known = stepsByMap.get(map);
+  if (known !== undefined) {
+    return known;
+  }
+  const { size } = map;
+  const steps = Uint8Array.from({ length: size * size }, (_, index) => {
+    const from = tile(index % size, Math.trunc(index / size));
+    return DIRECTIONS.reduce((bits, [dx, dy], direction) => bits | (map.canStep(from, dx, dy) ? 1 << direction : 0), 0);
+  });
+  stepsByMap.set(map, steps);
+  return steps;
+}
+
+function inMap(size: number, x: number, y: number): boolean {
+  return x >= 0 && y >= 0 && x < size && y < size;
 }
 
 function closestReachable(search: Search, destination: Tile): Tile | null {
@@ -87,7 +113,7 @@ function closestReachable(search: Search, destination: Tile): Tile | null {
 }
 
 function distanceAt(search: Search, x: number, y: number): number {
-  if (x < 0 || y < 0 || x >= search.size || y >= search.size) {
+  if (!inMap(search.size, x, y)) {
     return UNVISITED;
   }
   return search.distances[x + y * search.size]!;
@@ -115,7 +141,7 @@ function traceCheckpoints(search: Search, start: Tile, end: Tile): Tile[] {
  * at the same distance go by search order (e.g. east before north).
  */
 export function pathToClosest(map: CollisionMap, from: Tile, goals: Tile[]): Tile[] {
-  const search = breadthFirst(map, from, (t) => goals.some((goal) => sameTile(goal, t)));
+  const search = breadthFirst(map, from, goals);
   const end = search.reached;
   return end === null || sameTile(end, from) ? [] : traceCheckpoints(search, from, end);
 }

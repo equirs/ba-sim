@@ -1,4 +1,5 @@
 import { clientFileProgress, loadClientFileSizes } from "./assets/client-files";
+import { runFrames } from "./engine/idle-frames";
 import { TICK_MS, TickClock } from "./engine/tick-clock";
 import { ClientGui } from "./gui/client-gui";
 import { loadGuiAssets } from "./gui/gui-assets";
@@ -323,9 +324,8 @@ function frame(now: number): void {
   updateLoadoutButton();
   editorLink.update();
   logWindow.update();
-  requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+runFrames(frame, () => !clock.isPaused || views.loadingThreeD);
 // runs after the first frame is drawn
 requestAnimationFrame(() => {
   required(document, "#page-loading").hidden = true;
