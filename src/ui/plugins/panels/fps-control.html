@@ -1,0 +1,12 @@
+<details class="plugin">
+  <summary>FPS Control<input type="checkbox" role="switch" class="plugin__switch"
+      data-setting="plugin-fps-control" aria-label="Enable FPS Control" /></summary>
+  <fieldset class="plugin__settings">
+    <label class="panel__check"><input type="checkbox" data-setting="fps-limit" /> Limit FPS</label>
+    <label class="panel__row"><span class="panel__label">FPS target</span>
+      <input type="number" data-setting="fps-max" value="50" min="1" max="360" step="1" /></label>
+    <label class="panel__check"
+      title="Shows the FPS in the top right corner, in red while limited. A paused wave drops to 20 without input"><input
+        type="checkbox" data-setting="fps-indicator" checked /> Draw FPS indicator</label>
+  </fieldset>
+</details>

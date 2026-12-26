@@ -19,6 +19,7 @@ import type { MainModal } from "./interfaces/main-modal-layouts";
 import { mainModalCovers, mainModalOptions } from "./interfaces/main-modals";
 import { drawGameViewLayer } from "./game-view-layer";
 import { ClickCross } from "./overlays/click-cross";
+import { drawFpsIndicator } from "./overlays/fps-indicator";
 import type { GuiAssets } from "./gui-assets";
 import { Minimap } from "./minimap/minimap";
 import { PluginOverlays } from "./overlays/plugin-overlays";
@@ -38,7 +39,7 @@ import { replaySteps, type ReplayScene } from "./replay/replay-steps";
 import { replaySurface } from "./replay/replay-surface";
 import { shownAttackStyle } from "./tabs/combat-tab";
 import { sidePanelLayout, type SidePanelLayout, type SideTab } from "./tabs/side-panel-layout";
-import { fitCanvas, type GuiCanvas, type Size } from "./gui-canvas";
+import { startFrame, type GuiCanvas, type Size } from "./gui-canvas";
 import type { LoadoutSession, LoadoutView } from "./interfaces/loadout-session";
 import { PinPad } from "./interfaces/pin-pad";
 import type { GuiFrame, InterfaceClick, ReplayClick } from "./gui-frame";
@@ -248,12 +249,8 @@ export class ClientGui {
   render(frame: GuiFrame): void {
     const { game, player, progress, msSinceTick, pointer, yaw, destination } = frame;
     const view = this.size();
-    const ratio = fitCanvas(this.canvas, view);
+    startFrame(this.canvas, this.ctx, view);
     const canvas: GuiCanvas = { ctx: this.ctx, assets: this.assets, view };
-    this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    // the client's art is pixel art, so it scales without blurring
-    this.ctx.imageSmoothingEnabled = false;
-    this.ctx.clearRect(0, 0, view.width, view.height);
     const now = performance.now();
     this.replay.update(now, this.tabs.reopenSpellbook(player, game.ticks));
     this.mainModal = drawGameViewLayer(canvas, frame, this.display, this.menu.isOpen ? null : frame.pointer);
@@ -272,6 +269,7 @@ export class ClientGui {
     }
     this.drawPanelTab(canvas, frame, now);
     this.overlays.drawAboveWidgets(canvas, frame, { layout: this.panel(), tab: this.openTab(), drag: this.drag, now });
+    drawFpsIndicator(canvas, frame.frameRate, this.display.clientLayout);
     this.loadout?.window.draw(canvas, this.display.clientLayout, this.menu.isOpen ? null : pointer);
     const highlight = <T extends { readonly command?: Command | null }>(options: readonly T[]) =>
       highlightCallOption(options, game, player, this.display);

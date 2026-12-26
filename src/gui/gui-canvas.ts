@@ -54,7 +54,7 @@ export function drawOptionsButton(
  * Keeps the canvas at the view's size in device pixels, or in whole blocks while stretched. Returns the pixels per
  * client pixel.
  */
-export function fitCanvas(canvas: HTMLCanvasElement, view: Size): number {
+function fitCanvas(canvas: HTMLCanvasElement, view: Size): number {
   const ratio = blockPixelRatio(canvas);
   const [width, height] = [Math.round(view.width * ratio), Math.round(view.height * ratio)];
   if (canvas.width !== width || canvas.height !== height) {
@@ -62,4 +62,13 @@ export function fitCanvas(canvas: HTMLCanvasElement, view: Size): number {
     canvas.height = height;
   }
   return ratio;
+}
+
+/** Clears the canvas for a frame, fitted to the view and drawing in client pixels. */
+export function startFrame(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, view: Size): void {
+  const ratio = fitCanvas(canvas, view);
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  // the client's art is pixel art, so it scales without blurring
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, view.width, view.height);
 }

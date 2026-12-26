@@ -1,3 +1,4 @@
+import type { FrameRate } from "../engine/frame-loop";
 import type { Point } from "../render/camera";
 import type { ActorAnchor, OverheadNpc, PlayerAnchor } from "../render/view";
 import type { Command } from "../sim/commands/commands";
@@ -73,4 +74,6 @@ export interface GuiFrame {
   /** The Inventory Tags plugin's tags and settings, or null while it's off. */
   readonly inventoryTags: InventoryTagsView | null;
   readonly buffs: BuffOverlayOptions;
+  /** The frame rate FPS Control shows, or null while it shows none. */
+  readonly frameRate: FrameRate | null;
 }

@@ -1,5 +1,5 @@
 import { clientFileProgress, loadClientFileSizes } from "./assets/client-files";
-import { runFrames } from "./engine/idle-frames";
+import { FrameLoop } from "./engine/frame-loop";
 import { TICK_MS, TickClock } from "./engine/tick-clock";
 import { ClientGui } from "./gui/client-gui";
 import { loadGuiAssets } from "./gui/gui-assets";
@@ -26,11 +26,9 @@ import { ReplayedClicks } from "./ui/replayed-clicks";
 import { markerScope } from "./ui/menus/marker-menu";
 import { bindMarkersPanel } from "./ui/settings/markers-panel";
 import { EmotesPlugin } from "./ui/plugins/emotes-plugin";
-import { InventoryGridPlugin } from "./ui/plugins/inventory-grid-plugin";
-import { InventoryTagsPlugin } from "./ui/plugins/inventory-tags-plugin";
+import { InterfacePlugins } from "./ui/plugins/interface-plugins";
 import { bindAllPluginsSwitch } from "./ui/plugins/plugin-switches";
 import { ScenePlugins } from "./ui/plugins/scene-plugins";
-import { BuffPlugins } from "./ui/plugins/buff-plugins";
 import { PresetSelect } from "./ui/setup/preset-select";
 import { EditorLink } from "./ui/setup/editor-link";
 import { EditorChannel } from "./scripts/editor-channel";
@@ -75,10 +73,8 @@ const library = await ScriptLibrary.load(scriptStore, await loadBuiltInScripts()
 const presets = new PresetSelect(side, new PresetMemory(storage));
 const seats = new SeatSelect(side);
 const emotes = new EmotesPlugin(side);
-const inventoryGridPlugin = new InventoryGridPlugin(side);
-const inventoryTagsPlugin = new InventoryTagsPlugin(side, storage);
+const interfacePlugins = new InterfacePlugins(side, storage);
 const scenePlugins = new ScenePlugins(side, storage);
-const buffPlugins = new BuffPlugins(side);
 const tabKeys = new TabKeys(side);
 persistSettings(side, storage);
 presets.restored();
@@ -174,7 +170,7 @@ const hover = new ViewInput(view, {
   los,
   display,
   selection,
-  inventoryTags: inventoryTagsPlugin,
+  inventoryTags: interfacePlugins.inventoryTags,
   objectMarkers: scenePlugins.objectMarkers,
   gui: clientGui,
 });
@@ -267,15 +263,16 @@ function groundMarkers(region: number): TileMarker[] {
   return shownMarkers(markers.shownIn(region, scopeOfMarkers()), scriptMarks);
 }
 
-function frame(now: number): void {
+function update(now: number): void {
   clock.update(now);
+  const play = (sound: number, volume: number) => sounds.play(sound, volume, MAX_VOLUME);
+  metronomes.update(timeline.game.ticks, display.metronomes, { playing: !clock.isPaused, play });
+}
+
+function draw(now: number): void {
   artSwitch.sync();
   loadingScreen.update(views.loadingThreeD, () => clientFileProgress.current());
   const { game, player } = timeline;
-  metronomes.update(game.ticks, display.metronomes, {
-    playing: !clock.isPaused,
-    play: (sound, volume) => sounds.play(sound, volume, MAX_VOLUME),
-  });
   const progress = clock.progress(now);
   selection.sync(timeline.shownInventory);
   showReplayedClicks(progress, now);
@@ -314,9 +311,7 @@ function frame(now: number): void {
     npcAnchors: shownAnchors(views.active.npcAnchors(game, player, progress), player, display),
     playerAnchors: shownAnchors(views.active.playerAnchors(game, progress), player, display),
     visualMetronome: metronomes.view(display.metronomes),
-    inventoryGrid: inventoryGridPlugin.options(),
-    inventoryTags: inventoryTagsPlugin.view(),
-    buffs: buffPlugins.options(),
+    ...interfacePlugins.frame(frames.rate),
   });
   shownTutorial.update(progress);
   hud.update(views.hoveredTile);
@@ -325,7 +320,13 @@ function frame(now: number): void {
   editorLink.update();
   logWindow.update();
 }
-runFrames(frame, () => !clock.isPaused || views.loadingThreeD);
+const frames = new FrameLoop(window, {
+  update,
+  draw,
+  isBusy: () => !clock.isPaused || views.loadingThreeD,
+  limit: () => interfacePlugins.fpsControl.limit,
+});
+frames.start();
 // runs after the first frame is drawn
 requestAnimationFrame(() => {
   required(document, "#page-loading").hidden = true;

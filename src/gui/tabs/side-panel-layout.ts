@@ -78,12 +78,15 @@ const CLASSIC = {
   ],
 } as const;
 
+/** The width of the modern layout's logout button, in the view's top right corner. */
+export const LOGOUT_WIDTH = 26;
+
 // interface 164
 const MODERN = {
   // the background centered in the panel (164.70)
   backgroundInset: 1,
   row: { width: 231, stones: 7 },
-  logout: { sprite: SPRITES.logoutButton, right: 2, y: 2, width: 26, height: 23 },
+  logout: { sprite: SPRITES.logoutButton, right: 2, y: 2, width: LOGOUT_WIDTH, height: 23 },
   // the chatbox's width and the two rows' width together
   oneRowMinWidth: 519 + 429,
 } as const;
