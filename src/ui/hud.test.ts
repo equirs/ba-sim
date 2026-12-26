@@ -15,7 +15,7 @@ describe("side panel info", () => {
     pushStall(input, main, "herblore-cape");
     game.tick();
     const endsOn = game.ticks + 14;
-    expect(stallText(game)).toBe(`Herblore cape, ends ${(endsOn * 0.6).toFixed(1)}s`);
+    expect(stallText(game)).toBe(`Herb cape, ends ${(endsOn * 0.6).toFixed(1)}s`);
     expect(stallEndText(game)).toBe(`${(endsOn * 0.6).toFixed(1)}s`);
     while (game.ticks < endsOn) {
       game.tick();
