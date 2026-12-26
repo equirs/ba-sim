@@ -1,0 +1,28 @@
+<section id="tutorials" class="tutorials" aria-label="Tutorials" hidden>
+  <header class="tutorials__header">
+    <label>Role <select data-tutorials="role"></select></label>
+    <button type="button" class="side__close" data-tutorials="close" aria-label="Close tutorials"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+  </header>
+  <nav class="tutorials__list" data-tutorials="list"></nav>
+  <div class="tutorials__page">
+    <article class="slide" data-tutorials="slide"></article>
+    <form class="tutorials__search" data-tutorials="search" autocomplete="off" hidden>
+      <details class="tutorials__conditions">
+        <summary>Conditions</summary>
+        <label>Runner moves <input name="movements" placeholder="e.g. s ws e" spellcheck="false" /></label>
+        <label>Healer lures <input name="healer-lures" placeholder="e.g. c1d h" spellcheck="false" /></label>
+        <label>Healer roam <select name="healer-roam">
+            <option value="random">Random</option>
+            <option value="stay">Stay</option>
+            <option value="narnia">Narnia</option>
+          </select></label>
+        <label>Attacker calls <input name="calls-attacker" placeholder="e.g. acc, agg" spellcheck="false" /></label>
+        <label>Collector calls <input name="calls-collector" placeholder="e.g. r, g, b" spellcheck="false" /></label>
+        <label>Defender calls <input name="calls-defender" placeholder="e.g. t, c, w" spellcheck="false" /></label>
+        <label>Healer calls <input name="calls-healer" placeholder="e.g. t, w, m" spellcheck="false" /></label>
+      </details>
+      <button type="submit" class="button">Show in sim</button>
+      <span class="panel__note" role="status"></span>
+    </form>
+  </div>
+</section>

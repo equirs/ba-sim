@@ -1,0 +1,188 @@
+<section class="side__view" data-view="settings" aria-label="Settings" hidden>
+  <header class="side__view-header">Settings<button type="button" class="side__close" data-close
+      aria-label="Close settings"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
+    <span class="panel__note">Many settings apply on the next wave restart (Ctrl+Enter).</span></header>
+  <div class="panel">
+    <span class="panel__heading">Tutorials</span>
+    <label class="panel__check"><input type="checkbox" data-setting="show-tutorials" /> Show
+      tutorials</label>
+    <label class="panel__check"><input type="checkbox" data-setting="pause-on-tutorials" /> Pause when a tutorial
+      starts</label>
+    <button type="button" class="button" data-tutorials="open">Browse tutorials</button>
+  </div>
+  <div class="panel">
+    <span class="panel__heading">View</span>
+    <label class="panel__check"><input type="checkbox" data-setting="three-d" /> 3D view</label>
+    <label class="panel__check" hidden><input type="checkbox" data-setting="flat-client-gui" checked /> Jagex
+      interface art</label>
+    <label class="panel__field"><span class="panel__label">Client width</span>
+      <input type="text" data-setting="client-width" placeholder="fit window (min 765)" spellcheck="false"
+        inputmode="numeric" />
+    </label>
+    <label class="panel__field"><span class="panel__label">Client height</span>
+      <input type="text" data-setting="client-height" placeholder="fit window (min 503)" spellcheck="false"
+        inputmode="numeric" />
+    </label>
+    <label class="panel__row"
+      title="Use exact width and height above or grow to a max size"><span
+        class="panel__label">Client sizing</span>
+      <select data-setting="client-sizing">
+        <option value="exact" selected>Exact</option>
+        <option value="max">Max</option>
+      </select>
+    </label>
+  </div>
+  <div class="panel">
+    <span class="panel__heading">Timeline</span>
+    <label class="panel__check"><input type="checkbox" data-setting="stop-at-wave-end" checked /> Stop at wave
+      end</label>
+    <label class="panel__row"><span class="panel__label">Show time as</span>
+      <select data-setting="tick-display">
+        <option value="seconds" selected>Seconds</option>
+        <option value="ticks">Ticks</option>
+      </select>
+    </label>
+    <button type="button" class="button" data-logs="open">Logs</button>
+  </div>
+  <div class="panel">
+    <span class="panel__heading">Game</span>
+    <label class="panel__check"><input type="checkbox" data-setting="quick-start" checked /> Insta QS (no call
+      on tick 0)</label>
+    <label class="panel__check"><input type="checkbox" data-setting="call-always-visible" /> Call always
+      visible</label>
+    <label class="panel__check"><input type="checkbox" data-setting="ctrl-click-run" checked /> Ctrl-click
+      to invert run</label>
+    <label class="panel__check"><input type="checkbox" data-setting="show-out-of-render" checked /> Show actors out of render</label>
+    <label class="panel__check"><input type="checkbox" data-setting="fade-out-of-render" checked /> Fade actors out of render</label>
+    <label class="panel__row"><span class="panel__label">PID</span>
+      <select data-setting="pid-order" title="Whether the scroller acts before or after the rest of the team each tick">
+        <option value="rolled" selected>Rolled</option>
+        <option value="scroller-first">Scroller first</option>
+        <option value="scroller-last">Scroller last</option>
+      </select>
+    </label>
+    <label class="panel__row"><span class="panel__label">Ping (ms)</span>
+      <input type="number" data-setting="ping" value="20" min="0" max="200" step="1"
+        title="Simulated server ping" /></label>
+    <label class="panel__row"><span class="panel__label">Pretyped wrong PINs</span>
+      <select data-setting="pretyped-wrong-pins"
+        title="Wrong bank PINs scroller has before the wave. 2 wrong PINs stalls for 20t, 3 for 30t">
+        <option value="0">0</option>
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+      </select></label>
+  </div>
+  <div class="panel">
+    <span class="panel__heading">Interface</span>
+    <label class="panel__row"><span class="panel__label">Layout</span>
+      <select data-setting="client-layout">
+        <option value="classic">Resizable - classic</option>
+        <option value="modern">Resizable - modern</option>
+      </select>
+    </label>
+    <label class="panel__row"><span class="panel__label">NPC 'Attack' options</span>
+      <select data-setting="npc-attack-options">
+        <option value="role">Attacker only</option>
+        <option value="left-click">Left-click</option>
+        <option value="right-click">Right-click</option>
+        <option value="hidden">Hidden</option>
+      </select>
+    </label>
+    <label class="panel__check"><input type="checkbox" data-setting="steel-panel-border" checked /> Steel side
+      panel border</label>
+    <label class="panel__check"><input type="checkbox" data-setting="transparent-chatbox" checked /> Transparent
+      chatbox</label>
+    <label class="panel__check"><input type="checkbox" data-setting="click-through-chatbox" checked /> Click
+      through transparent chatbox</label>
+    <label class="panel__check"><input type="checkbox" data-setting="scroll-chat-with-wheel" /> Scroll chat
+      with mouse wheel</label>
+    <label class="panel__check"><input type="checkbox" data-setting="transparent-side-panel" checked />
+      Transparent side panel</label>
+    <label class="panel__check"><input type="checkbox" data-setting="chat-scrollbar-left" checked /> Chatbox
+      scrollbar on left</label>
+  </div>
+  <div class="panel">
+    <span class="panel__heading">Function keys</span>
+    <label class="panel__row"><span class="panel__label">Inventory</span>
+      <select data-setting="key-inventory"></select></label>
+    <label class="panel__row"><span class="panel__label">Worn equipment</span>
+      <select data-setting="key-equipment"></select></label>
+    <label class="panel__row"><span class="panel__label">Prayer</span>
+      <select data-setting="key-prayer"></select></label>
+    <label class="panel__row"><span class="panel__label">Spellbook</span>
+      <select data-setting="key-spellbook"></select></label>
+    <label class="panel__row"><span class="panel__label">Attack styles</span>
+      <select data-setting="key-combat"></select></label>
+    <label class="panel__row"><span class="panel__label">Emotes</span>
+      <select data-setting="key-emotes"></select></label>
+    <label class="panel__row"><span class="panel__label">Account management</span>
+      <select data-setting="key-account"></select></label>
+  </div>
+  <div class="panel">
+    <span class="panel__heading">Spawns</span>
+    <label class="panel__check"><input type="checkbox" data-setting="spawn-runners" checked /> Runners</label>
+    <label class="panel__check"><input type="checkbox" data-setting="spawn-healers" checked /> Healers</label>
+    <label class="panel__check"><input type="checkbox" data-setting="spawn-combat" checked /> Fighters + rangers</label>
+  </div>
+  <div class="panel">
+    <span class="panel__heading">Attacker</span>
+    <label class="panel__row"><span class="panel__label">Level</span>
+      <select data-setting="attacker-level">
+        <option>1</option>
+        <option>2</option>
+        <option>3</option>
+        <option>4</option>
+        <option selected>5</option>
+      </select>
+    </label>
+    <label class="panel__check"><input type="checkbox" data-setting="attackers-potted" /> Start wave potted (divines)</label>
+    <label class="panel__check"><input type="checkbox" data-setting="always-max-hit" /> Always max hit</label>
+    <input type="hidden" data-setting="attacker-loadouts" value="{}" />
+  </div>
+  <div class="panel">
+    <span class="panel__heading">Collector</span>
+    <label class="panel__row"><span class="panel__label">Level</span>
+      <select data-setting="collector-level">
+        <option>1</option>
+        <option>2</option>
+        <option>3</option>
+        <option>4</option>
+        <option selected>5</option>
+      </select>
+    </label>
+    <label class="panel__row"><span class="panel__label">Egg conversion</span>
+      <select data-setting="egg-conversion">
+        <option value="level" selected>Use level</option>
+        <option value="always">100%</option>
+        <option value="never">0%</option>
+      </select>
+    </label>
+  </div>
+  <div class="panel">
+    <span class="panel__heading">Defender</span>
+    <label class="panel__row"><span class="panel__label">Level</span>
+      <select data-setting="level">
+        <option>1</option>
+        <option>2</option>
+        <option>3</option>
+        <option>4</option>
+        <option selected>5</option>
+      </select>
+    </label>
+    <label class="panel__check"><input type="checkbox" data-setting="hammer" checked /> Imcando hammer</label>
+  </div>
+  <div class="panel">
+    <span class="panel__heading">Healer</span>
+    <label class="panel__row"><span class="panel__label">Level</span>
+      <select data-setting="healer-level">
+        <option>1</option>
+        <option>2</option>
+        <option>3</option>
+        <option>4</option>
+        <option selected>5</option>
+      </select>
+    </label>
+    <label class="panel__check"><input type="checkbox" data-setting="low-alch-first" checked /> Place Low
+      Alch first in spells</label>
+  </div>
+</section>

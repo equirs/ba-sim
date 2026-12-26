@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
-import page from "../../../index.html?raw";
+import { readPage } from "../../../html-includes.js";
 import type { GameOptions } from "../../sim/game-options";
 import { DEFAULT_CONDITIONS, formatConditions, parseConditions } from "./default-conditions";
 
 const DEFAULTS: GameOptions = { wave: 3, seed: 1794595682264, ...DEFAULT_CONDITIONS };
+
+const page = readPage("index.html");
 
 describe("formatConditions", () => {
   it("writes only the wave and seed of a wave with the defaults", () => {

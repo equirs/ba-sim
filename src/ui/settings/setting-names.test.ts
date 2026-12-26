@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import page from "../../../index.html?raw";
+import { readPage } from "../../../html-includes.js";
+
+const page = readPage("index.html");
 
 describe("index.html settings", () => {
   // saving keys fields by name, so a second field of a name would overwrite the first's saved value

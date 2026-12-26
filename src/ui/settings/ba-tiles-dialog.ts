@@ -12,7 +12,7 @@ const SKIP = "skip";
 export function askPresetMatches(presets: readonly ImportedPreset[]): Promise<Map<string, PresetMatch> | null> {
   const pickers = presets.map((preset) => ({ preset, select: matchSelect(preset.wave) }));
   const dialog = document.createElement("dialog");
-  dialog.className = "preset-matches";
+  dialog.className = "dialog preset-matches";
   const form = document.createElement("form");
   form.method = "dialog";
   const intro = document.createElement("p");

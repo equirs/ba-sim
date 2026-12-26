@@ -9,6 +9,8 @@
   --slot: #2e2820;
   --text: #ff981f;
   --muted: #c9b48a;
+  /* paragraphs, which are hard to read in orange */
+  --prose: #f1e6cb;
   --menu: #5d5447;
   --good-food: #3fd46b;
   --tutorial: #ffff00;
@@ -39,6 +41,24 @@ textarea {
 :focus-visible {
   outline: 1px solid var(--text);
   outline-offset: 1px;
+}
+
+.link {
+  padding: 0;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--muted);
+}
+
+.link[hidden] {
+  display: none;
 }
 
 select,
@@ -179,6 +199,18 @@ summary::before {
 
 details[open] > summary::before {
   rotate: 90deg;
+}
+
+.dialog {
+  width: min(480px, 90vw);
+  padding: 12px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid #000;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
 }
 
 /* a line icon the height of the text beside it */

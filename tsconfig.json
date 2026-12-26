@@ -15,6 +15,7 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowJs": true,
     "paths": {
       "ba-sim": ["./src/sim/scripting/module/index.ts"],
       "ba-sim/*": ["./src/sim/scripting/module/*.ts"]

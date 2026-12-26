@@ -1,4 +1,5 @@
 @import "./ui/base.css";
+@import "./ui/about/about.css";
 
 html,
 body {
@@ -237,7 +238,7 @@ body {
 }
 
 .slide {
-  color: #f1e6cb;
+  color: var(--prose);
 }
 
 .slide__title {
@@ -495,6 +496,11 @@ body {
 
 .side__close:hover {
   color: var(--text);
+}
+
+.side__footer {
+  padding: 8px 12px;
+  color: var(--muted);
 }
 
 .plugin {
@@ -865,18 +871,6 @@ summary {
 }
 
 /* asks which presets imported BA Tiles belong to */
-.preset-matches {
-  width: min(480px, 90vw);
-  padding: 12px;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid #000;
-}
-
-.preset-matches::backdrop {
-  background: rgb(0 0 0 / 50%);
-}
-
 .preset-matches form {
   display: flex;
   flex-direction: column;
