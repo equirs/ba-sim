@@ -1,5 +1,6 @@
 import { required } from "../dom";
 import { isPluginOn } from "../plugins/plugin-switches";
+import { bindClientPosition, positionMargins } from "./client-position";
 import { bindClientSizeInputs, CLIENT_HEIGHT, CLIENT_WIDTH, type ClientSize, type ClientSizing } from "./client-size";
 
 export interface Size {
@@ -63,9 +64,10 @@ function frameSide(side: number | null, sizing: ClientSizing): string {
 }
 
 /**
- * Sizes the client's area. Without Stretched Mode the area takes the client size. In a smaller window it shrinks with
- * "max" sizing, and otherwise its wrapper scrolls. With Stretched Mode, the area fits the window and the view draws at the client size, scaled by CSS to fill
- * it. "Increased performance mode" scales canvases by nearest neighbor. The area keeps the fixed client's size.
+ * Sizes and places the client's area. Without Stretched Mode the area takes the client size. In a smaller window it
+ * shrinks with "max" sizing, and otherwise its wrapper scrolls. With Stretched Mode, the area fits the window and the
+ * view draws at the client size, scaled by CSS to fill it. "Increased performance mode" scales canvases by nearest
+ * neighbor. The area is never smaller than the fixed client.
  */
 export function bindClientArea(root: HTMLElement, frame: HTMLElement, view: HTMLElement): void {
   const field = (setting: string) => required<HTMLInputElement>(root, `[data-setting=${setting}]`);
@@ -81,14 +83,14 @@ export function bindClientArea(root: HTMLElement, frame: HTMLElement, view: HTML
   const sync = () => {
     const on = isPluginOn(enabled);
     const client = clientSize();
+    const position = clientPosition();
+    frame.style.margin = positionMargins(position);
     frame.style.width = on ? "" : frameSide(client.width, client.sizing);
     frame.style.height = on ? "" : frameSide(client.height, client.sizing);
     view.classList.toggle("view--stretched", on);
     view.classList.toggle("view--pixelated", on && fast.checked);
     if (!on) {
-      view.style.removeProperty("width");
-      view.style.removeProperty("height");
-      view.style.removeProperty("transform");
+      ["width", "height", "left", "top", "transform"].forEach((name) => view.style.removeProperty(name));
       return;
     }
     const parent = { width: frame.clientWidth, height: frame.clientHeight };
@@ -100,10 +102,14 @@ export function bindClientArea(root: HTMLElement, frame: HTMLElement, view: HTML
     const { real, stretched } = stretchedSizes(parent, client, options);
     view.style.width = `${real.width}px`;
     view.style.height = `${real.height}px`;
+    // whole pixels, so the view stays sharp
+    view.style.left = `${Math.round((parent.width - stretched.width) * position.x)}px`;
+    view.style.top = `${Math.round((parent.height - stretched.height) * position.y)}px`;
     view.style.transform = `scale(${stretched.width / real.width}, ${stretched.height / real.height})`;
   };
   // the inputs only call back on a change, once sync can read them
   const clientSize = bindClientSizeInputs(root, () => sync());
+  const clientPosition = bindClientPosition(root, () => sync());
   for (const input of [enabled, aspect, fast, integer, factor]) {
     input.addEventListener("change", sync);
   }

@@ -39,6 +39,7 @@ body {
 /* the timeline is below the view, since the client's interface takes the view's edges */
 .view-scroll {
   position: relative;
+  display: flex;
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
@@ -47,6 +48,7 @@ body {
 /* the client's area, which Stretched Mode fills with a smaller view scaled up */
 .view-frame {
   position: relative;
+  flex: none;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -60,11 +62,9 @@ body {
   overflow: hidden;
 }
 
-/* drawn at the top left of its frame, at the smaller size Stretched Mode sets */
+/* drawn at the smaller size Stretched Mode sets, which also places it in its frame */
 .view--stretched {
   position: absolute;
-  top: 0;
-  left: 0;
   transform-origin: 0 0;
 }
 
@@ -717,6 +717,29 @@ summary {
 
 .panel__field textarea {
   resize: vertical;
+}
+
+.position-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 16px);
+  grid-auto-rows: 16px;
+  gap: 2px;
+}
+
+.position-grid button {
+  padding: 0;
+  background: var(--panel-border);
+  border: 1px solid var(--menu);
+  cursor: pointer;
+}
+
+.position-grid button:hover {
+  background: var(--menu);
+}
+
+.position-grid button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .tabs {
