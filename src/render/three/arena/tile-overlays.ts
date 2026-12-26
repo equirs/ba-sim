@@ -32,7 +32,11 @@ export class TileOverlays {
   private readonly outlines = new Pool(this.group, () => outline());
 
   /** Draws the frame's overlays and returns labels for the tile markers. */
-  update({ game, editorTiles, markers, sightLines }: Frame, terrain: Terrain, options: DisplayOptions): Label[] {
+  update(
+    { game, player, editorTiles, markers, sightLines }: Frame,
+    terrain: Terrain,
+    options: DisplayOptions,
+  ): Label[] {
     if (sightLines !== null) {
       sightLines.visible.forEach((t) => this.shade(terrain, t, options.losColor, LOS_OPACITY));
       this.outline(terrain, sightLines.origin, options.losColor);
@@ -52,7 +56,7 @@ export class TileOverlays {
       this.outline(terrain, t, PALETTE.editorTile);
     }
     if (options.showNpcTrueTiles) {
-      npcTrueTiles(game).forEach(({ tile, color }) => this.outline(terrain, tile, color));
+      npcTrueTiles(game, player, options).forEach(({ tile, color }) => this.outline(terrain, tile, color));
     }
     this.fills.finish();
     this.outlines.finish();

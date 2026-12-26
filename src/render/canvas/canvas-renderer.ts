@@ -114,7 +114,7 @@ export class CanvasRenderer implements GameView {
     for (const { tile: t, style } of indicatedTiles(frame)) {
       paintTile(ctx, this.tileCorners(t), style);
     }
-    this.outlineNpcTrueTiles(game);
+    this.outlineNpcTrueTiles(game, player);
     const opacity = actorOpacity(player, options);
     // as in the 3D view, only the first actor the client added to a still stack draws
     const { drawn } = new ActorStacks(game, player, options);
@@ -136,10 +136,10 @@ export class CanvasRenderer implements GameView {
     this.camera.follow(playerAt);
   }
 
-  private outlineNpcTrueTiles(game: Game): void {
+  private outlineNpcTrueTiles(game: Game, player: Player): void {
     const { options } = this;
     if (options.showNpcTrueTiles) {
-      npcTrueTiles(game).forEach(({ tile: t, color }) => this.outlineTile(t, color));
+      npcTrueTiles(game, player, options).forEach(({ tile: t, color }) => this.outlineTile(t, color));
     }
   }
 
