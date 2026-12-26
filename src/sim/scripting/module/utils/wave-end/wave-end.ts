@@ -5,10 +5,10 @@ import { escapeCalledSince, lateRunnerLeft, RESPAWNED_TICKS } from "../calls/lat
 import { mainsLeftoverStall } from "./leftover-stall";
 import { lobbyWalk } from "./lobby-walk";
 import { noteWalk } from "./note-walk";
+import { SPAWN_INTERVAL } from "../../mechanics";
 
 export { typedTime } from "../../core/time";
 
-const SPAWN_INTERVAL = 10;
 // a dying runner dies once it has stood still this long
 const RUNNER_DEATH_STILL_TICKS = 3;
 // the freeze's last ticks, when a main with nothing queued spams prayers, since each break takes one

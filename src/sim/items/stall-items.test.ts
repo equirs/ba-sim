@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import type { Command } from "../commands/commands";
 import { SKILLCAPES, type ItemKind } from "./items";
-import { STALLS } from "../wave/stalls";
+import { STALL_TICKS } from "../scripting/module/mechanics";
 import { Clicks } from "../scripting/clicks";
 import { stallClicks } from "../scripting/stall-clicks";
 import { CAPE_STALLS, NOTHING_TO_SCAN } from "./stall-items";
@@ -45,6 +45,10 @@ describe("stall items", () => {
     expect(preach.stallFrom({ type: "preach", slot: preach.slot("book-of-egg") })).toBe(6);
     expect(drink.player.inventory.count("shrink-me-quick")).toBe(1);
     expect(drink.player.appearance.animation).toEqual({ kind: "shrink", tick: drink.game.ticks });
+  });
+
+  it("stall for the Uri emote's 12 ticks", () => {
+    expect(main().stallFrom({ type: "uri-transform" })).toBe(12);
   });
 
   it("scans with the commorb v2 for 2 ticks, then says there's nothing to scan for", () => {
@@ -207,7 +211,7 @@ describe("stall items", () => {
   });
 
   it("list the skillcapes longest stall first", () => {
-    const ticks = SKILLCAPES.map((cape) => STALLS[CAPE_STALLS[cape]!].ticks);
+    const ticks = SKILLCAPES.map((cape) => STALL_TICKS[CAPE_STALLS[cape]!]);
     expect(ticks).toEqual([...ticks].sort((a, b) => b - a));
   });
 

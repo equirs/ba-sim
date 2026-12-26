@@ -1,5 +1,6 @@
 import type { AttackStyle } from "../wave/calls";
 import type { WeaponKind } from "../items/items";
+import { WEAPON_RANGES } from "../scripting/module/mechanics";
 
 /** A combat tab button's stance, which sets its level bonuses and, for melee, the call it counts as. */
 export type Stance = "accurate" | "aggressive" | "controlled" | "defensive" | "rapid" | "longrange";
@@ -20,8 +21,6 @@ export interface Weapon {
   readonly category: Exclude<WeaponCategory, "Unarmed">;
   /** Ticks between attacks on a style other than rapid. */
   readonly speed: number;
-  /** The furthest attack in tiles, before longrange adds to it. Melee reaches 1. */
-  readonly range: number;
   /** The styles by combat tab button, with null for a button the weapon lacks. */
   readonly styles: readonly (WeaponStyle | null)[];
   /** The special attack's energy cost in percent, if the weapon has one. */
@@ -50,15 +49,15 @@ const CLAW_STYLES: readonly WeaponStyle[] = [
 const MAX_RANGE = 10;
 
 export const WEAPONS: Record<WeaponKind, Weapon> = {
-  "3rd-age-bow": { category: "Bow", speed: 4, range: 9, styles: BOW_STYLES, specCost: null },
-  "venator-bow": { category: "Bow", speed: 5, range: 6, styles: BOW_STYLES, specCost: null },
-  "dark-bow": { category: "Bow", speed: 9, range: 10, styles: BOW_STYLES, specCost: 55 },
-  "magic-shortbow-i": { category: "Bow", speed: 4, range: 7, styles: BOW_STYLES, specCost: 50 },
-  "dragon-claws": { category: "Claw", speed: 4, range: 1, styles: CLAW_STYLES, specCost: 50 },
-  "burning-claws": { category: "Claw", speed: 4, range: 1, styles: CLAW_STYLES, specCost: 35 },
+  "3rd-age-bow": { category: "Bow", speed: 4, styles: BOW_STYLES, specCost: null },
+  "venator-bow": { category: "Bow", speed: 5, styles: BOW_STYLES, specCost: null },
+  "dark-bow": { category: "Bow", speed: 9, styles: BOW_STYLES, specCost: 55 },
+  "magic-shortbow-i": { category: "Bow", speed: 4, styles: BOW_STYLES, specCost: 50 },
+  "dragon-claws": { category: "Claw", speed: 4, styles: CLAW_STYLES, specCost: 50 },
+  "burning-claws": { category: "Claw", speed: 4, styles: CLAW_STYLES, specCost: 35 },
   // its darts never match a call in BA, so it only tags
-  "toxic-blowpipe": { category: "Thrown", speed: 3, range: 5, styles: BOW_STYLES, specCost: 50, ownAmmo: true },
-  "scorching-bow": { category: "Bow", speed: 5, range: 10, styles: BOW_STYLES, specCost: 25, specOnDemonsOnly: true },
+  "toxic-blowpipe": { category: "Thrown", speed: 3, styles: BOW_STYLES, specCost: 50, ownAmmo: true },
+  "scorching-bow": { category: "Bow", speed: 5, styles: BOW_STYLES, specCost: 25, specOnDemonsOnly: true },
 };
 
 /** The combat tab's styles with no weapon worn, by button. Players can pick them, but the sim's attacks need a weapon. */
@@ -101,7 +100,7 @@ export function attackSpeed(weapon: WeaponKind, style: WeaponStyle): number {
 }
 
 export function attackRange(weapon: WeaponKind, style: WeaponStyle): number {
-  const { range } = WEAPONS[weapon];
+  const range = WEAPON_RANGES[weapon];
   return style.stance === "longrange" ? Math.min(range + 2, MAX_RANGE) : range;
 }
 

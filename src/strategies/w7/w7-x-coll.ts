@@ -13,6 +13,7 @@ import {
 } from "ba-sim/utils/cannon";
 import { collectorRedShots, redsCall, xSevenCalledCapeClick } from "ba-sim/presets";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
+import { HOPPER_CAP } from "ba-sim/mechanics";
 
 // the 6s spawn sees the collector here, and follows it south down x=45
 const LURE_START = tile(45, 32);
@@ -30,7 +31,6 @@ const REDS_WANTED = 7;
 const OTHERS_WANTED = 8;
 // the first call's eggs stop dropping at 30.0
 const LEAVE_BY = 28.2;
-const HOPPER_SIZE = 5;
 const WEST_OF_WEST_CANNON = tile(17, 36);
 const WEST_SIDE_NORTH = tile(18, 28);
 
@@ -106,5 +106,5 @@ function* toTheHopper(c: CollectorApi): ScriptSteps<number> {
 
 // the reds the hopper takes, which isn't loaded again so the calls keep its last red for the stall
 function hopperReds(c: CollectorApi): number {
-  return Math.min(c.me.count("red-egg"), HOPPER_SIZE);
+  return Math.min(c.me.count("red-egg"), HOPPER_CAP);
 }

@@ -1,11 +1,11 @@
 import type { PlayerApi } from "../../core/api";
 import { heardChat } from "../../utils/calls/chat-calls";
 import { TICK } from "../../core/time";
+import { STALL_TICKS } from "../../mechanics";
 
 // the 3x code's end, which the healer player types as "63"
 const THREE_X_END = 63.6;
 const TWO_X_END = 66.0;
-const STRENGTH_STALL = 15;
 
 /** Returns the on-time end the W7 X healer player types around the call change, e.g. "63" for 63.6, as typed. */
 export function xSevenEndCall(end: number): string {
@@ -42,5 +42,5 @@ export function xSevenCautiousCall(): string {
 
 /** Returns the strength cape's click for an on-time end, e.g. 56.4 for 66.0. */
 export function capeClickFor(end: number): number {
-  return end - TICK * (STRENGTH_STALL + 1);
+  return end - TICK * (STALL_TICKS["strength-cape"] + 1);
 }

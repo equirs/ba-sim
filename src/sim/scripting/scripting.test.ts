@@ -219,6 +219,18 @@ describe("GameView", () => {
     game.defender.position = tile(46, 40);
     expect(new GameView(game).healers[0]!.nextPosition).toEqual(tile(44, 40));
   });
+
+  it("shows how many penance the wave has", () => {
+    const { game } = testGame({ wave: 9, spawnCombatNpcs: true });
+    const { runnersTotal, healersTotal, healersAtOnce, fightersTotal, rangersTotal } = new GameView(game);
+    expect({ runnersTotal, healersTotal, healersAtOnce, fightersTotal, rangersTotal }).toEqual({
+      runnersTotal: 9,
+      healersTotal: 8,
+      healersAtOnce: 6,
+      fightersTotal: 8,
+      rangersTotal: 8,
+    });
+  });
 });
 
 describe("PlayerView", () => {

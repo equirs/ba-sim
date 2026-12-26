@@ -14,7 +14,18 @@ import {
 import { phaseWatch } from "ba-sim/utils/movement";
 import { lastHealerOut } from "ba-sim/utils/penance";
 import { follows } from "ba-sim/presets";
-import { DELAY_POST_MAINSTACK, DISTRACTION_FOOD, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP, WEST_LOGS } from "ba-sim/tiles";
+import {
+  DELAY_POST_MAINSTACK,
+  DISTRACTION_FOOD,
+  EAST_LOGS,
+  EAST_OF_CANNON,
+  EAST_TRAP,
+  NORTH_EAST_OF_TRAP,
+  NORTH_OF_TRAP,
+  SOUTH_OF_TRAP,
+  WEST_LOGS,
+} from "ba-sim/tiles";
+import { FOODS } from "ba-sim/mechanics";
 
 const TO_LOGS = 18.6;
 const EIGHTEEN = 3;
@@ -39,8 +50,6 @@ const DISTRACTION_HOLD = DISTRACTION_BACK - ONE_KILL_FROM;
 const CRASHED_NEAR = 2;
 // with a stack of runners on their way, the distraction food goes down later
 const LATE_DISTRACTION = 45.0;
-// where the defender steps off the trap food to let one runner eat, out of the runners' way from the west
-const BESIDE_TRAP_FOOD = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 1);
 // how far out a stack of runners gets blocked, since the step back on lands a tick later
 const STACK_BLOCK = 2;
 // a phased defender steps beside the trap food and back unless a runner this close could take it meanwhile
@@ -52,13 +61,10 @@ const KEPT_FOOD = 4;
 const LAST_RUNNER_SPAWN = 48.0;
 // the step south of the trap on the call change, with the call and the repair after it
 const STEP_OFF = 60.0;
-const SOUTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y - 1);
 // South of the trap and out of the 66s's sight, where healers bounce off the blughhhed runner onto the defender
 const RELURE_SPOT = tile(EAST_TRAP.x, 29);
 // the 8th's usual spawn
 const USUAL_EIGHTH = 66.0;
-// the cannon's east side, on the way to the launcher
-const EAST_OF_CANNON = tile(43, 31);
 // the 30s, 36s and 48s, which the reds and the healer player's spam east of the cannon need
 const IMPORTANT = [5, 6, 7];
 // a follower this close trails the defender into the pocket or onto the cannon's east side
@@ -66,7 +72,6 @@ const TRAILING = 3;
 // the defender leaves for the launcher by then, ahead of the main's cape
 const TO_LAUNCHER_BY = 69.6;
 const LEFTOVERS_FROM = 87.0;
-const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
 
 /**
  * Wave 9 Standard. Stocks after calling, drops safety food south of the trap, then trap food, bad food on the trail and
@@ -180,7 +185,7 @@ function* killOneRunner(d: DefenderApi): ScriptSteps {
  * comes by the late distraction. A stack is blocked a tile further out, so none of it eats.
  */
 function* letOneRunnerEat(d: DefenderApi): ScriptSteps<boolean> {
-  yield* d.walkTo(BESIDE_TRAP_FOOD);
+  yield* d.walkTo(NORTH_EAST_OF_TRAP);
   const distances = () =>
     d.game.runners
       .filter(({ dying, target }) => !dying && target !== null && sameTile(target.tile, NORTH_OF_TRAP))
@@ -239,7 +244,7 @@ function* backOntoTrapFood(d: DefenderApi): ScriptSteps {
   );
   if (isPhased && !near) {
     d.note("stepped off the trap food and back after a phase");
-    yield* d.walkTo(BESIDE_TRAP_FOOD);
+    yield* d.walkTo(NORTH_EAST_OF_TRAP);
     yield* d.walkTo(NORTH_OF_TRAP);
   }
 }

@@ -8,13 +8,13 @@ import { launcherTarget } from "./cannon-cues";
 import { loadReds } from "./collecting";
 import { headsForTrapFood } from "../penance/runner-moves";
 import { keepsLastEgg } from "./shooting";
+import { CANNON_RANGE } from "../../mechanics";
 
 // W9 Standard: a runner that outlives the main's cape, e.g. one runner 8 hard crashed to (38,36), gets shot by the team
 // with the reds left.
 
 // a runner with no food this close to the trap food crashed there
 const CRASHED_WITHIN = 8;
-const CANNON_RANGE = 15;
 // an unlured healer this close to a runner can retarget it
 const HEALER_NEAR = 7;
 

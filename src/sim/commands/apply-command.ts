@@ -16,7 +16,7 @@ import { tile } from "../tile";
 export function applyStall(game: Game, player: Player, name: StallName, scroller: boolean): void {
   const moving = player.stepsThisTick.length > 0;
   const ticks = stallTicks(name, moving);
-  if (!STALLS[name].keepsDestination) {
+  if (!STALLS[name]?.keepsDestination) {
     player.stop();
     player.interaction = null;
   }
@@ -30,10 +30,10 @@ export function applyStall(game: Game, player: Player, name: StallName, scroller
   // a stall closes the pet rock's interface, and below, the scroller's open one
   player.rockDialog = null;
   startStall(game, player, name);
-  if (STALLS[name].facesSouth) {
+  if (STALLS[name]?.facesSouth) {
     player.appearance.face(tile(player.position.x, player.position.y - 1));
   }
-  const animation = STALLS[name].animation;
+  const animation = STALLS[name]?.animation;
   const cape = player.equipment.get("cape")?.kind;
   if (animation !== undefined) {
     player.appearance.play(animation, game.ticks);

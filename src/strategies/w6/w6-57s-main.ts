@@ -5,10 +5,9 @@ import { guessOrder, waitForEggToTell } from "ba-sim/utils/calls";
 import { runUpWest } from "ba-sim/utils/movement";
 import { spawnedFrom } from "ba-sim/utils/penance";
 import { guaranteedInterface, holdWaveEndCheck, penanceLeftToSpawn, waitForHealerOut } from "ba-sim/utils/wave-end";
-import { RUN_UP_WEST_START } from "ba-sim/tiles";
+import { MAIN_FAR_WEST, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { SPAWN_INTERVAL, STALL_TICKS } from "ba-sim/mechanics";
 
-// far west by the ranger spawn, where the main stands during the first call unless moving out to claw spec
-const WEST_WAIT = tile(16, 44);
 // by the fighter cave, where the main shrinks and claw specs, close enough to keep runners rendered
 const NEAR_RUNNER_SPAWN = tile(24, 46);
 // in the 42s's sight at its spawn, so it targets the main
@@ -17,12 +16,10 @@ const LURE_THE_42S = tile(36, 32);
 const END_OF_THE_LANE = tile(37, 30);
 const THIRTY_SIX_SECOND = 5;
 const FORTY_TWO_SECOND = 6;
-const SPAWN_INTERVAL_TICKS = 10;
 // from the 36s's spawn, which leaves it on the collector
 const LURE_DELAY_TICKS = 2;
 // from the last spawn, which is 46.8 when the 42s comes at 42.0
 const EMOTE_DELAY_TICKS = 8;
-const STRENGTH_CAPE_TICKS = 15;
 // 57.0, the end of a cape at 46.8
 const USUAL_END_TICK = 95;
 // the walk in toward the fighter cave, a tick before a shrink
@@ -60,7 +57,7 @@ function* waitUntilTick(m: AttackerApi, tick: number): ScriptSteps {
 function* forceWaveEnd(m: AttackerApi, lastSpawn: number): ScriptSteps {
   let check = lastSpawn;
   while (penanceLeftToSpawn(m)) {
-    check += SPAWN_INTERVAL_TICKS;
+    check += SPAWN_INTERVAL;
     yield* waitUntilTick(m, check);
   }
   // mains wear the cape at least a tick ahead of the emote
@@ -69,7 +66,7 @@ function* forceWaveEnd(m: AttackerApi, lastSpawn: number): ScriptSteps {
   yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS);
   // a fighter or ranger's attack refuses the cape for a while, so the cape waits it out and goes on late
   yield* m.waitUntil(() => !m.me.inCombat, Infinity);
-  const firstCheck = m.game.tick + 1 + STRENGTH_CAPE_TICKS;
+  const firstCheck = m.game.tick + 1 + STALL_TICKS["strength-cape"];
   if (firstCheck > USUAL_END_TICK) {
     m.chat(typedTime(firstCheck));
   }
@@ -109,11 +106,11 @@ export default attackerScript({
   *run(m) {
     m.keepCalling();
     yield* takeArrows(m, RUN_UP_WEST_START);
-    yield* runUpWest(m, WEST_WAIT);
+    yield* runUpWest(m, MAIN_FAR_WEST);
     // only what's in bow range during the first call, so the main stays west
     yield* fightCombatNpcs(
       m,
-      fightersFrom(m, WEST_WAIT, () => m.time >= TOWARD_THE_RUNNERS, false),
+      fightersFrom(m, MAIN_FAR_WEST, () => m.time >= TOWARD_THE_RUNNERS, false),
     );
     // a main who shrinks moves in first; one who tags the 30s fighter from the spot moves in after
     const shrinks = (yield* waitForEggToTell(m)) !== "blue-egg";
@@ -132,7 +129,7 @@ export default attackerScript({
       fightersFrom(m, NEAR_RUNNER_SPAWN, () => m.game.tick >= thirtySix + LURE_DELAY_TICKS),
     );
     yield* m.send(m.clicks.walk(LURE_THE_42S));
-    yield* waitUntilTick(m, thirtySix + SPAWN_INTERVAL_TICKS);
+    yield* waitUntilTick(m, thirtySix + SPAWN_INTERVAL);
     yield* waitForHealerOut(m, FORTY_TWO_SECOND);
     const fortyTwo = m.game.tick;
     yield* m.send(m.clicks.walk(END_OF_THE_LANE));

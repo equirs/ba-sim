@@ -1,6 +1,13 @@
 import type { ChatChannel, ChatMessageView, PlayerApi, Role } from "../../core/api";
 
 /**
+ * The healer player's friends chat call for the main to extend the call with Nuff's certificate.
+ *
+ * @category Chat calls
+ */
+export const NUFF_CALL = "nuff";
+
+/**
  * Which messages a chat call read takes, by the sender's role, by the player or not, the channel, or their age.
  *
  * @category Chat calls

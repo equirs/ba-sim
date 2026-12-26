@@ -5,6 +5,7 @@ import type { Game } from "../game";
 import type { Arrow, WeaponKind } from "../items/items";
 import { boostingPotions } from "../items/potions";
 import type { Player } from "../player/player";
+import { BOUNCE_RANGE } from "../scripting/module/mechanics";
 import { chebyshev } from "../tile";
 import { burningClawSpecDamage, maxBurningClawSpecDamage } from "./burning-claw-spec";
 import { clawSpecDamage, maxClawSpecDamage } from "./claw-spec";
@@ -31,8 +32,6 @@ const NO_AMMO = "There is no ammo left in your quiver.";
 const NON_DEMON = "Scorching shackles won't work against a non-demon enemy.";
 const NO_POWER = "You don't have enough power left.";
 const DARK_BOW_SPEC_MIN = 5;
-// venator bounces reach this far from the npc they leave
-const BOUNCE_RANGE = 2;
 
 export const ARROW_CALLS: Record<Arrow, AttackStyle> = {
   "bullet-arrow": "controlled",

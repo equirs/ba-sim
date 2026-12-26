@@ -1,5 +1,6 @@
 import { BoxGeometry, Group, Mesh, MeshLambertMaterial } from "three";
-import { MAX_LOADED_EGGS, type Cannon } from "../../../sim/cannon/cannon";
+import type { Cannon } from "../../../sim/cannon/cannon";
+import { HOPPER_CAP } from "../../../sim/scripting/module/mechanics";
 import type { Game } from "../../../sim/game";
 import { PALETTE } from "../../palette";
 import { modelMesh, type CacheModelName, type CacheModels } from "../models/cache-models";
@@ -62,7 +63,7 @@ export function hopperState(cannon: Cannon): 0 | 1 | 2 {
   if (counts.every((count) => count === 0)) {
     return 0;
   }
-  return counts.every((count) => count === MAX_LOADED_EGGS) ? 2 : 1;
+  return counts.every((count) => count === HOPPER_CAP) ? 2 : 1;
 }
 
 function standIn(): Mesh {

@@ -15,7 +15,6 @@ const SHRINK_AT = 17.4;
 const MIND_SHIELD_AT = 29.4;
 // the 24s and 30s fighters, by spawn order, which the main claw specs
 const SPECCED_FIGHTERS = [4, 5];
-const LAST_FIGHTER = 5;
 // in render range of the trap, the runner spawn and the healers, west of the runners' way to the trap, so the main sees
 // when the last penance will die and stops forcing
 const IN_RENDER_RANGE = tile(33, 41);
@@ -38,7 +37,7 @@ function firstTwoGo(m: AttackerApi, direction: "south" | "east"): boolean {
 function lastFighterDead(m: AttackerApi): () => boolean {
   let spawned = false;
   return () => {
-    const last = m.game.combatNpcs.find(({ kind, id }) => kind === "fighter" && id === LAST_FIGHTER);
+    const last = m.game.combatNpcs.find(({ kind, id }) => kind === "fighter" && id === m.game.fightersTotal);
     spawned ||= last !== undefined;
     return spawned && (last === undefined || last.dying);
   };

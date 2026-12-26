@@ -6,10 +6,10 @@ import { feedAroundRunners, followHealer } from "ba-sim/utils/healer";
 import { stepAsideFromRunners, stepOffRunnerPaths, walkOffRunnerPaths, type RunnerGuard } from "ba-sim/utils/movement";
 import { deathAfter, livingHealer, luredOntoRole } from "ba-sim/utils/penance";
 import { feedHeldByRunners } from "ba-sim/presets";
+import { AWAIT_SPAWN } from "ba-sim/tiles";
 
 // the W2 eggless healer's spots: by the trap, then the 6s healer's path
 const BY_TRAP = tile(46, 36);
-const SIXES_PATH = tile(43, 43);
 // after the 6s healer's poison, where the healer often catches the 12s healer and pins it if it lures onto the blocking
 // collector. Elsewhere, the 12s still gets poisoned on time
 const CATCH_TWELVE = tile(39, 46);
@@ -64,7 +64,7 @@ export default healerScript({
     yield* h.waitUntilTime(2.4);
     yield* walkUntil(BY_TRAP, 6.6);
     yield* h.waitUntilTime(6.6);
-    yield* walkUntil(SIXES_PATH, 9.0);
+    yield* walkUntil(AWAIT_SPAWN, 9.0);
     yield* feed(1, FIRST_CALL[0]!);
     yield* walkToCatchTwelve(h);
     yield* h.waitUntilTime(12.0);

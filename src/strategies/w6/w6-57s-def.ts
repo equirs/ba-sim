@@ -3,12 +3,17 @@ import { shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils
 import { midStart } from "ba-sim/utils/defender";
 import { hideFromHealerSpawn } from "ba-sim/utils/penance";
 import { LURE } from "ba-sim/presets";
-import { EAST_LAUNCHER, EAST_OF_TRAP, NORTH_WEST_OF_TRAP, TWO_EAST_OF_TRAP, WEST_OF_TRAP } from "ba-sim/tiles";
+import {
+  CANNON_CUBBY,
+  EAST_CANNON,
+  EAST_LAUNCHER,
+  EAST_OF_TRAP,
+  NORTH_WEST_OF_TRAP,
+  TWO_EAST_OF_TRAP,
+  WEST_OF_TRAP,
+} from "ba-sim/tiles";
 
 const NORTH_OF_LURE = tile(LURE.x, LURE.y + 2);
-// out of sight of the healer spawn
-const HIDING_TILE = tile(42, 31);
-const EAST_CANNON = tile(40, 33);
 // the stock holds 9 of the call, all dropped before it changes
 const MAINSTACK_FOOD = 3;
 
@@ -36,12 +41,12 @@ export default defenderScript({
     yield* d.startWalking(NORTH_WEST_OF_TRAP);
     yield* d.dropOnArrival(1);
     yield* d.waitUntilTime(31.8);
-    yield* d.startWalking(HIDING_TILE);
+    yield* d.startWalking(CANNON_CUBBY);
     yield* hideFromHealerSpawn(d, 36.0);
     yield* d.repair();
     d.note("repaired the trap");
     yield* d.waitUntilTime(40.8);
-    yield* d.startWalking(HIDING_TILE);
+    yield* d.startWalking(CANNON_CUBBY);
     yield* hideFromHealerSpawn(d, 42.0);
     yield* restockTrapFood(d);
     yield* d.walkTo(EAST_CANNON);

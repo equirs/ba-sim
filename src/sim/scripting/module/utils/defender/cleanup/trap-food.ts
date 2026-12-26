@@ -1,8 +1,9 @@
 import type { DefenderApi, Food, RunnerView, ScriptSteps, Tile } from "../../../core/api";
 import { chebyshev, sameTile } from "../../../core/tile";
 import { EAST_TRAP } from "../../../tiles";
-import { FOODS, foodsAt } from "./foods";
+import { foodsAt } from "./foods";
 import { clearOtherFood } from "./leftover-prep";
+import { FOODS } from "../../../mechanics";
 
 /**
  * The trap food of a leftover runner cleanup, which has to be good food. The defender only knows the food it drops here

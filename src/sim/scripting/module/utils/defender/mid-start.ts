@@ -3,8 +3,8 @@ import { tile } from "../../core/tile";
 import { EAST_TRAP, HENKE_MAINSTACK, WEST_LOGS, NORTH_OF_TRAP, TRAIL } from "../../tiles";
 import { hideFromHealerSpawn } from "../penance/spawn-timing";
 import { stockAtStart } from "./first-stock";
+import { FOODS } from "../../mechanics";
 
-const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
 // any tile far enough north of the dispenser
 const NORTH_OF_DISPENSER = tile(34, 40);
 const SOUTH_WEST_OF_LOGS = tile(WEST_LOGS.x - 2, WEST_LOGS.y - 2);

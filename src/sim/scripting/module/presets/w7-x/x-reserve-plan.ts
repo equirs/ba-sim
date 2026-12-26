@@ -3,18 +3,15 @@ import { TICK, waveTick } from "../../core/time";
 import type { CodeStep } from "../../utils/healer/code-steps";
 import { deathFromFoods } from "../../utils/penance/poison";
 import { reserveSpawnTimes, spawnCheckAfter } from "../../utils/penance/reserves";
+import { SPAWN_INTERVAL_SECONDS } from "../../mechanics";
 
 const CALL_CHANGE = 30.0;
-// spawn checks come every 6 seconds, and the code's reserves are out by 54.0
-const SPAWN_CHECKS = 6.0;
+// the code's reserves are out by 54.0
 /** The W7 X code's reserve spawns. */
 export const X_SEVEN_CODE_SPAWNS = [42.0, 48.0, 54.0];
 /** The latest spawn a slow first call healer may hold the last reserve to. */
 export const X_SEVEN_LATEST_SPAWN = 60.0;
-const SIX = 1;
-const TWELVE = 2;
-const EIGHTEEN = 3;
-const TWENTY_FOUR = 4;
+const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR] = [1, 2, 3, 4];
 // the 18s's first food is due by then
 const EIGHTEEN_FED_BY = 20.4;
 // a late 18s dies after 48.0 on 6 foods, so 7 make its spawn
@@ -64,7 +61,7 @@ export function planXSevenReserves(h: HealerApi, fed: FoodTicks): XSevenReserveP
   [...deaths.keys()]
     .sort((a, b) => deaths.get(a)! - deaths.get(b)!)
     .forEach((healer, i) => {
-      const by = X_SEVEN_LATEST_SPAWN - SPAWN_CHECKS * (X_SEVEN_CODE_SPAWNS.length - 1 - dead - i);
+      const by = X_SEVEN_LATEST_SPAWN - SPAWN_INTERVAL_SECONDS * (X_SEVEN_CODE_SPAWNS.length - 1 - dead - i);
       const late = lateEighteen && healer.id === EIGHTEEN && i === 1 - dead && healer.foodsEaten < LATE_EIGHTEEN_FOODS;
       const foods = late
         ? LATE_EIGHTEEN_FOODS - healer.foodsEaten
@@ -73,7 +70,7 @@ export function planXSevenReserves(h: HealerApi, fed: FoodTicks): XSevenReserveP
           : null;
       if (foods !== null) {
         rescues.push({ healer: healer.id, foods, from: CALL_CHANGE, until: RESCUE_BY, direct: true });
-        deaths.set(healer, late ? by - SPAWN_CHECKS : by);
+        deaths.set(healer, late ? by - SPAWN_INTERVAL_SECONDS : by);
       }
     });
   const spawns = reserveSpawnTimes([...Array<number>(dead).fill(0), ...deaths.values()], X_SEVEN_CODE_SPAWNS);

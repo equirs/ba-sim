@@ -8,10 +8,9 @@ import type {
   ScriptSteps,
 } from "../../core/api";
 import { GUESS_ORDER } from "./call-guess";
+import { EGG_ITEMS } from "../../mechanics";
 
 export const POISON_FOODS: readonly PoisonFood[] = ["poisoned-tofu", "poisoned-worms", "poisoned-meat"];
-// reds need no converting, and greens one round less than blues
-const EGGS_BY_WORTH: readonly EggItem[] = ["red-egg", "green-egg", "blue-egg"];
 // how long a player waits for a call before trying items
 const SILENT_TICKS = 5;
 
@@ -54,7 +53,7 @@ export function* hearOrGuessPoison(h: HealerApi): ScriptSteps<PoisonFood> {
  * @category Guessing calls
  */
 export function eggsToTry(c: CollectorApi): readonly EggItem[] {
-  return c.heard !== null ? [c.heard] : stillPossible(c, EGGS_BY_WORTH);
+  return c.heard !== null ? [c.heard] : stillPossible(c, EGG_ITEMS);
 }
 
 /**

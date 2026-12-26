@@ -306,7 +306,7 @@ describe("sandbox", () => {
     );
     const internal = `import { tile } from "ba-sim/core/tile"; export default tile;`;
     expect(() => sandbox.script(internal)).toThrow(
-      /can only import "ba-sim", "ba-sim\/tiles", .* or "ba-sim\/presets"/,
+      /can only import "ba-sim", "ba-sim\/mechanics", "ba-sim\/tiles", .* or "ba-sim\/presets"/,
     );
     expect(() => loadNativeScript(internal)).toThrow(/can only import/);
     expect(() =>

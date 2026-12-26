@@ -5,6 +5,7 @@ import { compileScript } from "./compile";
 /** The modules scripts import, by the name they import them by, each with the path of the file that loads it. */
 export const SCRIPT_MODULES: Readonly<Record<string, string>> = {
   "ba-sim": "./index",
+  "ba-sim/mechanics": "./mechanics",
   "ba-sim/tiles": "./tiles",
   "ba-sim/tiles/w10": "./tiles/w10",
   "ba-sim/utils/basics": "./utils/basics",

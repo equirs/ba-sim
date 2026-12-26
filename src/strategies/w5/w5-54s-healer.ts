@@ -19,8 +19,6 @@ import { SPAWN_MEET } from "ba-sim/tiles";
 
 // a food clicked at 36.6 finds the 36s stepped to a diagonal, so the player steps east and traps it against the wall
 const NEXT_TO_SPAWN = tile(43, 44);
-const NORTH_OF_SPAWN = tile(43, 45);
-const EAST_OF_SPAWN = tile(42, 44);
 
 /** A food in the code: the earliest time to click it, and the healer's spawn order. */
 type Food = readonly [time: number, healer: number];

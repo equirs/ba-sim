@@ -1,7 +1,8 @@
-export const AI_PERIOD = 5;
+import { RUNNER_CYCLE } from "../../scripting/module/mechanics";
+
+// a cycle spans two AI runs
+export const AI_PERIOD = RUNNER_CYCLE / 2;
 const HUNT_PERIOD = 3;
-// cycle ticks in a 10-tick cycle, which spans two AI runs
-export const CYCLE_LENGTH = 2 * AI_PERIOD;
 // Npc Int after bad food, which counts down 1 per AI run to the random walk at 1
 const BLUGH_NPC_INT = 4;
 // the hunt timer at the start of a hunt state, by the cycle model's movement count
@@ -104,7 +105,7 @@ export class RunnerTimers {
 
   /** Moves the cycle tick by the given ticks, keeping the movement count and blugh cooldown. */
   shiftCycle(ticks: number): void {
-    const cycleTick = ((this.cycleTick - 1 + ticks + CYCLE_LENGTH) % CYCLE_LENGTH) + 1;
+    const cycleTick = ((this.cycleTick - 1 + ticks + RUNNER_CYCLE) % RUNNER_CYCLE) + 1;
     this.setCycle(cycleTick, this.movementCount, this.blughCooldown);
   }
 

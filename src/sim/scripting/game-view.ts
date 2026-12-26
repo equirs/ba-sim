@@ -7,13 +7,12 @@ import { hasLineOfSight, npcCanSee } from "../map/line-of-sight";
 import type { Player } from "../player/player";
 import { waveSeconds } from "../wave/schedule";
 import type { Slot } from "../player/scroll-order";
-import type { Trap } from "../wave/trap";
 import type { Tile } from "../tile";
 import { inRenderDistance } from "../player/render-distance";
 import type * as BaSim from "./module/core/api";
 import type { PenanceViews, Views } from "./penance-views";
 import { copyTile, viewCombatNpc, viewHealer, viewItem, viewRunner } from "./penance-view-builders";
-import { inCombat, isIdle, playerSplats } from "./player-view";
+import { slotFinder, viewTeammate, viewTrap } from "./team-views";
 import type { HealerView, ItemView, RunnerView, TeammateView, TrapView } from "./module/core/api";
 import type { Command } from "./module/core/commands";
 import { ObservedPenance } from "./sightings/observed-penance";
@@ -217,6 +216,18 @@ export class GameView implements BaSim.GameView {
     return this.#game.healers.counts.total;
   }
 
+  get healersAtOnce(): number {
+    return this.#game.healers.counts.cap;
+  }
+
+  get fightersTotal(): number {
+    return this.#game.combat.fighter.counts.total;
+  }
+
+  get rangersTotal(): number {
+    return this.#game.combat.ranger.counts.total;
+  }
+
   get runners(): readonly RunnerView[] {
     if (this.#sightings !== null) {
       return this.#sightings.runners;
@@ -343,31 +354,4 @@ export class GameView implements BaSim.GameView {
   blocksPenance(at: Tile): boolean {
     return blocksPenance(this.#game.layout, at);
   }
-}
-
-function viewTeammate(game: Game, { slot, role, name, player }: TeamMember): TeammateView {
-  const { destination } = player;
-  return {
-    slot,
-    role,
-    name,
-    position: copyTile(player.position),
-    destination: destination === null ? null : copyTile(destination),
-    seenOn: game.ticks,
-    idle: isIdle(player),
-    hitsplats: playerSplats(player),
-    hitpoints: player.health.hitpoints,
-    poisoned: player.health.poison.active,
-    inCombat: inCombat(game, player),
-    alchedOn: player.alchedOn,
-  };
-}
-
-function viewTrap(trap: Trap): TrapView {
-  return { charges: trap.charges, needsRepair: trap.needsRepair };
-}
-
-// the slot of a player on the team, or null for one not on it
-function slotFinder(team: readonly TeamMember[]): (player: Player | null) => Slot | null {
-  return (player) => team.find((member) => member.player === player)?.slot ?? null;
 }

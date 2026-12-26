@@ -1,12 +1,4 @@
-import {
-  defenderScript,
-  tile,
-  type Command,
-  type DefenderApi,
-  type ItemKind,
-  type RunnerView,
-  type ScriptSteps,
-} from "ba-sim";
+import { defenderScript, tile, type Command, type DefenderApi, type RunnerView, type ScriptSteps } from "ba-sim";
 import { chebyshev, sameTile, eachTick } from "ba-sim/utils/basics";
 import { heardChat } from "ba-sim/utils/calls";
 import { redStep, toEastLauncher, type RedPlan } from "ba-sim/utils/cannon";
@@ -21,26 +13,24 @@ import {
   type RedTargets,
 } from "ba-sim/presets";
 import {
+  EAST_CANNON,
   EAST_LAUNCHER,
   EAST_LOGS,
   HENKE_MAINSTACK,
+  NORTH_OF_CANNON,
   NORTH_OF_TRAP,
   SHIR_MAINSTACK,
   TWO_EAST_OF_TRAP,
   WEST_OF_HAMMER,
   WEST_OF_TRAP,
 } from "ba-sim/tiles";
+import { TRAP_CHARGES, isFood } from "ba-sim/mechanics";
 
-const FOODS: readonly ItemKind[] = ["crackers", "tofu", "worms"];
 const MAINSTACK_FOOD = 4;
-const RUNNERS = 5;
 const SECOND_RUNNER = 2;
 const FOURTH_RUNNER = 4;
-const TRAP_CHARGES = 2;
 // the longest a run to the logs takes
 const LOGS_TICKS = 30;
-// where the defender stands to shoot
-const BY_EGG_LAUNCHER = tile(40, 33);
 // a food dropped here as the stack would eat pulls it off the trap food, and the food west of the trap brings it back
 const NORTH_OF_STACK = tile(NORTH_OF_TRAP.x, NORTH_OF_TRAP.y + 3);
 const FIRST_SPAWN_CHECK = 30.0;
@@ -50,8 +40,6 @@ const FAKE_MULTI = 36.0;
 const FAKE_MULTI_DROP = 37.2;
 // 4 rather than 3 for the 51s, which may kill runners sooner
 const FAKE_MULTI_FOOD = 4;
-// north of the cannon, on the row where the common ss s crash stops the second runner
-const NORTH_OF_CANNON = tile(38, 36);
 // where a dropped food relures a runner that went west twice
 // off the trap food, for a runner to eat and make room for the last spawn
 const BESIDE_NORTH_FOOD = tile(46, 36);
@@ -104,7 +92,7 @@ function* defend(d: DefenderApi, choice: MultiChoice, { west, firstCall, repairA
   yield* firstCall;
   yield* holdFood(d, FIRST_SPAWN_CHECK);
   // the last runner spawns at 30.0 only if a runner died before then
-  const lastSpawned = d.game.runner(RUNNERS) !== undefined;
+  const lastSpawned = d.game.runner(d.game.runnersTotal) !== undefined;
   if (lastSpawned) {
     yield* holdFood(d, repairAt);
     yield* repairIfDamaged(d);
@@ -157,7 +145,7 @@ function* stepOffForTheMultikill(d: DefenderApi): ScriptSteps {
   const restock = yield* missingTrapFood(d);
   if (everyRunnerStacked(d) && d.time < LAST_MULTI) {
     // leaving for the launcher steps off the food too, and lures the 36s healer there
-    yield* d.send(...restock, d.clicks.walk(BY_EGG_LAUNCHER));
+    yield* d.send(...restock, d.clicks.walk(EAST_CANNON));
     d.note("went to the egg launcher");
     yield* toEastLauncher(d, redPlan(d));
     yield* atTheLauncher(d);
@@ -169,18 +157,18 @@ function* stepOffForTheMultikill(d: DefenderApi): ScriptSteps {
 // Returns drops of the trap food short of one per runner left, which land as the defender steps off. The food left
 // counts the first call's, since the defender drops only good food there.
 function* missingTrapFood(d: DefenderApi): ScriptSteps<Command[]> {
-  const onTheTrap = d.game.groundAt(NORTH_OF_TRAP).filter(({ kind }) => FOODS.includes(kind)).length;
+  const onTheTrap = d.game.groundAt(NORTH_OF_TRAP).filter(({ kind }) => isFood(kind)).length;
   const missing = d.game.runnersLeft - onTheTrap;
   return missing > 0 ? d.clicks.drop(yield* d.hearCall(), missing) : [];
 }
 
 // only 4 runners fit at once, so holding the food before any has died keeps the last one from spawning
 function* letFirstRunnerEat(d: DefenderApi): ScriptSteps {
-  if (d.game.runnersLeft < RUNNERS) {
+  if (d.game.runnersLeft < d.game.runnersTotal) {
     return;
   }
   yield* d.send(d.clicks.walk(BESIDE_NORTH_FOOD));
-  yield* d.waitUntil(() => d.game.runnersLeft < RUNNERS || d.time >= LAST_SPAWN, LOGS_TICKS);
+  yield* d.waitUntil(() => d.game.runnersLeft < d.game.runnersTotal || d.time >= LAST_SPAWN, LOGS_TICKS);
 }
 
 // A second runner that crashes west from 2 tiles east of the defender steps next to them, and a stop blocks it there. It
@@ -216,7 +204,7 @@ function canFakeMulti(d: DefenderApi, west: boolean): boolean {
     d.time === FAKE_MULTI &&
     d.game.traps.east.charges === TRAP_CHARGES &&
     fourthMovement !== "east" &&
-    !(west && seenMoves(d, RUNNERS)[0] === "west") &&
+    !(west && seenMoves(d, d.game.runnersTotal)[0] === "west") &&
     earlier.every((runner) => isStacked(runner) || isHeadingToTrap(runner))
   );
 }
@@ -227,7 +215,7 @@ function* fakeMultiToLauncher(d: DefenderApi): ScriptSteps {
   yield* d.send(...d.clicks.drop(yield* d.hearCall()));
   yield* d.startWalking(WEST_OF_TRAP);
   yield* d.dropOnArrival(FAKE_MULTI_FOOD);
-  yield* d.send(d.clicks.walk(BY_EGG_LAUNCHER));
+  yield* d.send(d.clicks.walk(EAST_CANNON));
   d.note("fake multi, then the egg launcher");
   yield* toEastLauncher(d, redPlan(d));
   yield* atTheLauncher(d);

@@ -2,8 +2,8 @@ import {
   attackerScript,
   tile,
   type HealerView,
-  type ItemKind,
   type AttackerApi,
+  type StallName,
   type ScriptSteps,
   type Tile,
 } from "ba-sim";
@@ -12,7 +12,15 @@ import { chebyshev, waveTick, stopWhen } from "ba-sim/utils/basics";
 import { fightOrBringRps, heardChat, type RpLures } from "ba-sim/utils/calls";
 import { narniaCalled, narniaRps } from "ba-sim/utils/healer";
 import { deathAfter, spawnedFrom } from "ba-sim/utils/penance";
-import { capeToEnd, capeWithGuaranteedInterface, guaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
+import {
+  capeToEnd,
+  capeWithGuaranteedInterface,
+  guaranteedInterface,
+  holdWaveEndCheck,
+  heldCapes,
+} from "ba-sim/utils/wave-end";
+import { RESERVE_STALL, RESERVE_WAIT } from "ba-sim/tiles";
+import { STALL_TICKS } from "ba-sim/mechanics";
 
 // the fighters the main claw specs spawn then
 const SPECCED_SPAWNS = [30.0, 36.0];
@@ -32,7 +40,6 @@ const FIGHT: WestFight = {
 const CANNON_SIDE = tile(37, 31);
 // the best place to wait for the 60.0 healer spawn
 const TOWARD_SIXTY_WAIT = tile(36, 32);
-const SIXTY_WAIT = tile(43, 30);
 const TO_SIXTY_WAIT = 52.8;
 // out of the usual relure range, so the 48s doesn't lure onto the main
 const OUT_OF_RELURE_RANGE = tile(41, 30);
@@ -40,8 +47,6 @@ const OUT_OF_RELURE_RANGE = tile(41, 30);
 const STEP_TO_SIXTY_WAIT = 58.8;
 // wave 7's last healer, which spawns at 60.0
 const SIXTY_HEALER = 7;
-// after the 60s spawn
-const STALL_TILE = tile(42, 29);
 // an rp healer that follows the main from then gets brought to the cannon
 const GOAL_END = waveTick(75.0);
 const RP_LURES: RpLures = { from: 30.0, byTick: GOAL_END, until: TO_SIXTY_WAIT };
@@ -73,11 +78,11 @@ export default attackerScript({
     }
     yield* m.walkTo(OUT_OF_RELURE_RANGE);
     yield* m.waitUntilTime(STEP_TO_SIXTY_WAIT);
-    yield* m.walkTo(SIXTY_WAIT);
+    yield* m.walkTo(RESERVE_WAIT);
     yield* m.waitUntil(() => m.game.healer(SIXTY_HEALER) !== undefined, Infinity);
     // a tick to react to the spawn
     yield* m.wait();
-    yield* m.startWalking(STALL_TILE);
+    yield* m.startWalking(RESERVE_STALL);
     // The main waits for the 60s, so the cape can't hold back a spawn. It capes even after a late spawn call, since
     // skipping the cape then ended waves later.
     yield* capeForTheEnd(m);
@@ -106,20 +111,8 @@ function capeFor(m: AttackerApi, late: Late): Cape {
   return longer && m.me.canStall(LATE_SPAWN_CAPE) ? LATE_SPAWN_CAPE : ON_TIME_CAPE;
 }
 
-type CapeItem = Extract<ItemKind, `${string}-cape`>;
-
 // the food counts the healer player's spam on a narnia rp may take
 const SPAM_FOODS = [1, 2, 3, 4, 5, 6, 7, 8];
-
-// the stalls of the main's capes, in ticks
-const CAPE_STALLS: Partial<Record<CapeItem, number>> = {
-  "achievement-cape": 32,
-  "cooking-cape": 25,
-  "woodcutting-cape": 20,
-  "strength-cape": 15,
-  "herblore-cape": 14,
-  "ranging-cape": 9,
-};
 
 /**
  * Holds the wave end check, and capes again once the collector reloads the hopper after the first stall while a narnia
@@ -140,7 +133,7 @@ function* holdWithSecondCape(m: AttackerApi): ScriptSteps {
   if (cape !== undefined) {
     m.note(`second cape: ${cape}`);
     // the cape goes on a tick ahead of the emote
-    yield* m.send(m.clicks.closeInterface(), ...m.clicks.wield(cape));
+    yield* m.wearForStall(cape, m.clicks.closeInterface());
     while (m.me.interfacesUp > 0) {
       yield* m.send(m.clicks.closeInterface());
     }
@@ -152,11 +145,11 @@ function* holdWithSecondCape(m: AttackerApi): ScriptSteps {
 
 // The longest carried cape whose stall ends by the rough wave end, since a stall past the last death holds the end back.
 // None when the end is too close.
-function secondCape(m: AttackerApi): CapeItem | undefined {
+function secondCape(m: AttackerApi): StallName | undefined {
   const ticks = roughEnd(m) - m.game.tick;
-  return (Object.entries(CAPE_STALLS) as [CapeItem, number][])
-    .filter(([cape, stall]) => m.me.inventory.includes(cape) && stall <= ticks)
-    .sort((a, b) => b[1] - a[1])[0]?.[0];
+  return heldCapes(m)
+    .filter((name) => name !== m.me.capeStall && STALL_TICKS[name] <= ticks)
+    .at(-1);
 }
 
 // The main's guess at the wave end: the healer player runs to each narnia rp and feeds it a food a tick until it dies.

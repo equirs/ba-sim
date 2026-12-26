@@ -5,7 +5,6 @@ import type { EggTarget } from "./egg-targets";
 
 // the hits after the landing one
 const HITS = 5;
-// fighters use the rangers' rate, since theirs is unknown
 const INTERVAL = { runner: 5, other: 30 } as const;
 
 interface Poison {

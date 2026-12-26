@@ -1,8 +1,6 @@
 import type { HealerView } from "../../core/api";
+import { FOOD_DAMAGE, POISON_INTERVAL, HITS_PER_POISON_LEVEL, HEALER_REGEN_INTERVAL } from "../../mechanics";
 
-const FOOD_DAMAGE = 4;
-const POISON_INTERVAL = 5;
-const HITS_PER_POISON_LEVEL = 5;
 const MOST_TICKS = 100;
 
 /**
@@ -81,9 +79,6 @@ export function deathTick(
   return from + MOST_TICKS;
 }
 
-// a healer regenerates a hitpoint this often from the tick after it spawns
-const REGEN_INTERVAL = 100;
-
 /**
  * Returns the healer's regeneration on the tick as negative damage, for {@link deathTick}. Blue egg stuns aren't counted.
  *
@@ -91,7 +86,7 @@ const REGEN_INTERVAL = 100;
  */
 export function regenOn({ spawnedOn }: HealerView, tick: number): number {
   const from = spawnedOn + 1;
-  return tick > from && (tick - from) % REGEN_INTERVAL === 0 ? -1 : 0;
+  return tick > from && (tick - from) % HEALER_REGEN_INTERVAL === 0 ? -1 : 0;
 }
 
 interface Counted {

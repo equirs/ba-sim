@@ -1,10 +1,9 @@
 import type { Game } from "../game";
 import { ZONE_SIZE } from "../items/ground-items";
 import type { Hit, HitCause } from "../penance/hits";
+import { CANNON_RANGE } from "../scripting/module/mechanics";
 import { chebyshev, type Tile } from "../tile";
 import type { Stun } from "./stun";
-
-const CANNON_RANGE = 15;
 
 /** The kinds of penance a shot aims at, as the launcher's menu names them. */
 export const EGG_AIMS = ["runner", "healer", "fighter", "ranger"] as const;

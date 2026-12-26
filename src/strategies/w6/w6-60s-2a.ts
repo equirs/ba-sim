@@ -12,7 +12,8 @@ import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
 import { clickLandsInStall, shootAtTheCannon } from "ba-sim/utils/cannon";
 import { runUpWest } from "ba-sim/utils/movement";
 import { combatCleared, livingSpawnedFrom, spawnedAt } from "ba-sim/utils/penance";
-import { EAST_LAUNCHER, EAST_OF_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { EAST_LAUNCHER, EAST_OF_TRAP, RUN_UP_WEST_START, SAFE_ZONE, SECOND_FAR_WEST } from "ba-sim/tiles";
+import { WEAPON_RANGES } from "ba-sim/mechanics";
 
 // by the ranger spawn, where the rangers come to the attackers out of the healers' sight
 const RANGER_SIDE = tile(23, 45);
@@ -20,15 +21,12 @@ const RANGER_SIDE = tile(23, 45);
 const DARK_BOW_TILE = tile(26, 37);
 // south-west of the east launcher, out of the healer spawn's sight, which the 2nd attacker reaches before the 48s spawns
 const CANNON_SAFE_ZONE = tile(39, 32);
-// off the cannon platform and out of the healer spawn's sight, where the 2nd attacker waits for a 42s ranger that lived
-// through the dark bow
-const RANGER_WAIT = tile(36, 31);
 // the main's way to the block, and the tile beside it the 2nd attacker holds whomever the 48s targets
 const ROUTE_START = tile(38, 36);
 const LOOKOUT = tile(46, 36);
 const BESIDE_BLOCK = tile(46, 38);
-// a tile short of the dark bow's 10, so a ranger stepping away can't pull the 2nd attacker off the tile
-const SAFE_DARK_BOW_RANGE = 9;
+// a tile short of the bow's range, so a ranger stepping away can't pull the 2nd attacker off the tile
+const SAFE_DARK_BOW_RANGE = WEAPON_RANGES["dark-bow"] - 1;
 // the 48s's spawn and search, when a click that might move the 2nd attacker waits
 const QUIET_FROM = 47.4;
 const QUIET_UNTIL = 48.6;
@@ -38,8 +36,6 @@ const DARK_BOW_ARROWS = 2;
 // the defender calls "shoot runner" by its multikill at 54.0, a tick before this
 const RUNNER_CALL_BY = 54.6;
 const SPECCED_SPAWNS = [30.0, 36.0];
-// the arena's west edge, out of the healers' sight, which the rangers follow the 2nd attacker to between bow shots
-const WEST_EDGE = tile(16, 45);
 const LEAVE_THE_RANGERS = 37.8;
 // a ranger left alive at 37.8, e.g. a 36s that lived through its spec, gets finished until this, which still reaches the
 // dark bow tile for the 42s ranger
@@ -66,7 +62,7 @@ function* finishLeftovers(a: AttackerApi, spot: Tile): ScriptSteps {
       (npc) => npc !== undefined && !npc.dying && chebyshev(npc.position, a.me.position) <= SAFE_DARK_BOW_RANGE,
     );
   const quiet = () => a.time >= QUIET_FROM - TICK / 2 && a.time <= QUIET_UNTIL + TICK / 2;
-  const leftover = () => (sameTile(spot, RANGER_WAIT) && lastRanger(a) !== undefined) || inRange() !== undefined;
+  const leftover = () => (sameTile(spot, SAFE_ZONE) && lastRanger(a) !== undefined) || inRange() !== undefined;
   // a player passing over the tile on a walk elsewhere has to be stopped on it
   if (!sameTile(a.me.position, spot) || a.me.destination !== null) {
     yield* a.send(a.clicks.walk(spot));
@@ -141,14 +137,14 @@ export default attackerScript({
       loadout: (npc) => (isSpecced(npc) ? "claws" : bowFor(a, npc)),
       spec: isSpecced,
       ready: clawsBefore(a, SPECCED_SPAWNS),
-      kiteTo: WEST_EDGE,
+      kiteTo: SECOND_FAR_WEST,
       done: () => (a.time >= LEAVE_THE_RANGERS && !rangerAlive(a)) || a.time >= LATEST_LEAVE,
     });
     yield* a.send(a.clicks.walk(DARK_BOW_TILE));
     yield* darkBowLast(a, "ranger", LAST_RANGER_SPAWN);
     yield* a.send(a.clicks.walk(ROUTE_START));
     if (yield* lastRangerLived(a)) {
-      yield* finishLeftovers(a, RANGER_WAIT);
+      yield* finishLeftovers(a, SAFE_ZONE);
       yield* shootFromTheCannon(a);
     } else {
       yield* holdBesideTheBlock(a);

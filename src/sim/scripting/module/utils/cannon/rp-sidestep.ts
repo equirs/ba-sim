@@ -3,11 +3,10 @@ import { chebyshev, sameTile, tile } from "../../core/tile";
 import { penanceStep } from "../movement/moving";
 import { followsMe, luredOnto } from "../penance/healer-targets";
 import { launcherTarget, type RedPlan } from "./cannon-cues";
+import { EAST_CANNON, EAST_LAUNCHER } from "../../tiles";
+import { RED_DAMAGE } from "../../mechanics";
 
-/** Where a shooter stands for the east launcher. */
-export const EAST_LAUNCHER_STAND = tile(40, 33);
-const EAST_LAUNCHER = tile(40, 34);
-const WEST_OF_STAND = tile(EAST_LAUNCHER_STAND.x - 1, EAST_LAUNCHER_STAND.y);
+const WEST_OF_STAND = tile(EAST_CANNON.x - 1, EAST_CANNON.y);
 // an rp lured from the north onto the shooter west of the stand stops in this zone, by the platform's north wall
 const WEST_WALL_ZONE = tile(39, 36);
 // where healers lured from the north onto the stand stack
@@ -15,7 +14,6 @@ const STACK = tile(40, 36);
 const ZONE_SIZE = 8;
 // enough steps to cross the healer side of the arena
 const STEPS_TO_STOP = 20;
-const RED_DAMAGE = 3;
 
 const inZoneOf = (at: Tile, of: Tile) =>
   Math.floor(at.x / ZONE_SIZE) === Math.floor(of.x / ZONE_SIZE) &&
@@ -41,12 +39,12 @@ export function* toEastLauncher(p: PlayerApi, { savedFor, cue }: RedPlan): Scrip
       (h) => !h.dying && h.id !== savedFor && followsMe(p, h) && inWestWallZone(stopTile(p, h.position)),
     );
   // an rp may take the shooter on the way
-  while (!sameTile(p.me.position, EAST_LAUNCHER_STAND) && (northRps().length === 0 || savedOnMe())) {
-    const heading = p.me.destination !== null && sameTile(p.me.destination, EAST_LAUNCHER_STAND);
-    yield* heading ? p.wait() : p.send(p.clicks.walk(EAST_LAUNCHER_STAND));
+  while (!sameTile(p.me.position, EAST_CANNON) && (northRps().length === 0 || savedOnMe())) {
+    const heading = p.me.destination !== null && sameTile(p.me.destination, EAST_CANNON);
+    yield* heading ? p.wait() : p.send(p.clicks.walk(EAST_CANNON));
   }
   const rps = northRps();
-  if (rps.length > 0 && !sameTile(p.me.position, EAST_LAUNCHER_STAND)) {
+  if (rps.length > 0 && !sameTile(p.me.position, EAST_CANNON)) {
     yield* p.walkTo(WEST_OF_STAND);
     p.note("waiting out an rp west of the launcher");
     // a follower's destination catches up with a standing shooter a tick later
@@ -55,7 +53,7 @@ export function* toEastLauncher(p: PlayerApi, { savedFor, cue }: RedPlan): Scrip
     const savedInStack = () => inZoneOf(livingHealerOf(p, savedFor)?.position ?? WEST_WALL_ZONE, STACK);
     yield* p.waitUntil(() => cue() || savedOnMe() || (settled() && savedInStack()), Infinity);
   }
-  yield* p.walkTo(EAST_LAUNCHER_STAND);
+  yield* p.walkTo(EAST_CANNON);
 }
 
 /** The healers a shooter saw a red fly at. */

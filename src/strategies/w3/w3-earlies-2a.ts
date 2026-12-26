@@ -4,6 +4,7 @@ import { chebyshev, waveTick } from "ba-sim/utils/basics";
 import { guessOrder, readCallFromGuesses, styleReader, waitForEggToTell } from "ba-sim/utils/calls";
 import { ownHitsKill, spawnedAt } from "ba-sim/utils/penance";
 import { RANGER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { SPAWN_INTERVAL, WEAPON_RANGES, BOUNCE_RANGE } from "ba-sim/mechanics";
 
 // east of the ranger spawn, where the 2a shoots rangers as they spawn
 const BESIDE_RANGER_SPAWN = tile(RANGER_SPAWN.x + 1, RANGER_SPAWN.y);
@@ -13,9 +14,6 @@ const SECOND_GUESS = 30.6;
 // the last shot before the guess that leaves the bow ready for it
 const LAST_SHOT_BEFORE_GUESS = 29.4;
 const SPECCED_SPAWNS = [30.0, 36.0];
-// penance spawn checks come every 10 ticks, and wave 3 has 6 rangers
-const SPAWN_EVERY = 10;
-const RANGERS = 6;
 // the 3rd age bow's ticks between shots
 const SHOT_TICKS = 4;
 
@@ -36,9 +34,9 @@ function leftToMain(a: AttackerApi, npc: CombatNpcView): boolean {
 function rangerUp(a: AttackerApi): boolean {
   const rangers = a.game.combatNpcs.filter(({ kind }) => kind === "ranger");
   const spawned = Math.max(0, ...rangers.map(({ id }) => id));
-  const nextSpawn = (Math.floor(a.tick / SPAWN_EVERY) + 1) * SPAWN_EVERY;
+  const nextSpawn = (Math.floor(a.tick / SPAWN_INTERVAL) + 1) * SPAWN_INTERVAL;
   const spawnSoon = nextSpawn - a.tick <= SHOT_TICKS && nextSpawn + 1 < a.game.nextCallChange;
-  return rangers.some(({ dying }) => !dying) || (spawned < RANGERS && spawnSoon);
+  return rangers.some(({ dying }) => !dying) || (spawned < a.game.rangersTotal && spawnSoon);
 }
 
 // rangers first, nearest first, then fighters
@@ -52,10 +50,6 @@ const WANDER_RANGE = 4;
 // ticks before the same wandering fighter is re-tagged, and the most the 2a walks to get it in range
 const RETAG_TICKS = 6;
 const RETAG_WALK_TICKS = 8;
-const BOW_RANGE = 9;
-// the venator bow's reach, and how far its arrows bounce from the npc they hit
-const VENATOR_RANGE = 6;
-const BOUNCE_RANGE = 2;
 
 const sameNpc = (p: CombatNpcView, q: CombatNpcView) => p.kind === q.kind && p.id === q.id;
 
@@ -70,7 +64,7 @@ function driftingEast(a: AttackerApi, npc: CombatNpcView, retags: Retags): boole
   const [main] = a.game.players("attacker");
   const movedEast = npc.position.x > (retags.lastX.get(npc.id) ?? npc.position.x);
   const offMain = main === undefined || chebyshev(main.position, npc.position) > 1;
-  return movedEast && offMain && chebyshev(a.me.position, npc.position) <= BOW_RANGE;
+  return movedEast && offMain && chebyshev(a.me.position, npc.position) <= WEAPON_RANGES["3rd-age-bow"];
 }
 
 // A fighter with no target that wandered off both attackers, or is drifting east, not re-tagged lately. A hit lures it
@@ -94,7 +88,7 @@ function wanderingFighter(a: AttackerApi, retags: Retags): CombatNpcView | undef
 function venatorTarget(a: AttackerApi): CombatNpcView | undefined {
   const living = a.game.combatNpcs.filter((npc) => !npc.dying && !ownHitsKill(a, npc));
   return living
-    .filter((npc) => !leftToMain(a, npc) && chebyshev(npc.position, a.me.position) <= VENATOR_RANGE)
+    .filter((npc) => !leftToMain(a, npc) && chebyshev(npc.position, a.me.position) <= WEAPON_RANGES["venator-bow"])
     .filter((npc) =>
       living.some((other) => !sameNpc(other, npc) && chebyshev(other.position, npc.position) <= BOUNCE_RANGE),
     )
@@ -108,12 +102,12 @@ function bouncesOffNextSpawn(a: AttackerApi): boolean {
   const spawned = Math.max(0, ...a.game.combatNpcs.filter(({ kind }) => kind === "ranger").map(({ id }) => id));
   const specced = SPECCED_SPAWNS.some((seconds) => waveTick(seconds) === spawnTick);
   return (
-    spawnTick % SPAWN_EVERY === 0 &&
-    spawned < RANGERS &&
+    spawnTick % SPAWN_INTERVAL === 0 &&
+    spawned < a.game.rangersTotal &&
     !specced &&
     // the click on the fresh spawn goes off a tick after it spawns
     a.me.attackReadyOn <= spawnTick + 1 &&
-    chebyshev(a.me.position, RANGER_SPAWN) <= VENATOR_RANGE &&
+    chebyshev(a.me.position, RANGER_SPAWN) <= WEAPON_RANGES["venator-bow"] &&
     a.game.combatNpcs.some(
       (npc) => !npc.dying && !ownHitsKill(a, npc) && chebyshev(npc.position, RANGER_SPAWN) <= BOUNCE_RANGE,
     )

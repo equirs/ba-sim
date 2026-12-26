@@ -423,7 +423,7 @@ export interface PlayerApi {
   callStallEnd(name: StallName): void;
   /**
    * Wears the stall's skillcape if it's carried, which takes a tick, or does nothing when it's worn or the stall needs no
-   * cape. Mains wear the cape at least a tick ahead of the emote.
+   * cape. Mains wear the cape at least a tick ahead of the emote. The `first` clicks go out ahead of it, cape or not.
    *
    * @example
    * ```ts
@@ -434,7 +434,7 @@ export interface PlayerApi {
    *
    * @category Cannon and stalls
    */
-  wearForStall(name: StallName): ScriptSteps;
+  wearForStall(name: StallName, ...first: Command[]): ScriptSteps;
   /**
    * Starts a stall, e.g. a skillcape emote. A carried item's stall goes through the item: a stall item's option, or the
    * Skill Cape emote, wearing the cape on the same tick if it's still carried. Some take more ticks: a pet rock's

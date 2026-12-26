@@ -10,7 +10,7 @@ import {
 } from "ba-sim/utils/attacker";
 import { shootHealers, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { combatCleared, ownHitsKill } from "ba-sim/utils/penance";
-import { EAST_LAUNCHER } from "ba-sim/tiles";
+import { EAST_LAUNCHER, SAFE_ZONE } from "ba-sim/tiles";
 
 const FIGHT: WestFight = {
   kind: "ranger",
@@ -31,8 +31,6 @@ const LEAVE_WEST = 50.4;
 const WAY_OUT = tile(18, 30);
 // from this row on, a click on the safe zone paths along the south
 const TURN_EAST = 33;
-// south-west of the cannon, out of the 30s's and 36s's sight and the 60s's spawn range
-const SAFE_ZONE = tile(36, 31);
 // the 2nd attacker shoots reds at the healers once the main's cape stalls
 const SHOOT_FROM = 61.2;
 

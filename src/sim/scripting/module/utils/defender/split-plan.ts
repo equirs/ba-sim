@@ -1,9 +1,9 @@
 import type { DefenderApi, HealerView, PlayerApi, Tile } from "../../core/api";
 import { sameTile, tile } from "../../core/tile";
 import { TICK } from "../../core/time";
-import { EAST_LAUNCHER_STAND } from "../cannon/rp-sidestep";
 import { penanceStep } from "../movement/moving";
 import { follows } from "./east-relure";
+import { EAST_CANNON } from "../../tiles";
 
 /**
  * The north-east corner of the east cannon's platform, where penance can't spray the defender. Healers coming down the
@@ -44,7 +44,7 @@ export interface Exit {
  */
 export function bestExit(d: DefenderApi, important: readonly number[], arriveBy: number): Exit {
   const ticksLeft = Math.round((arriveBy - d.time) / TICK);
-  const exits = [EAST_LAUNCHER_STAND, EAST_HOLD]
+  const exits = [EAST_CANNON, EAST_HOLD]
     .flatMap((to) => waysTo(d, to).flatMap((way) => withPauses(d, way, ticksLeft)))
     .map((way) => ({ ...way, cost: exitCost(d, way.route, important) }));
   return exits.reduce((best, exit) => (exit.cost < best.cost ? exit : best));

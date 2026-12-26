@@ -7,14 +7,17 @@ import {
   relureEastOfCannon,
   stackHardCrashes,
   type EastRelure,
+  hendiTriangle,
 } from "ba-sim/utils/defender";
 import { livingHealer, playerSearchOn, wentWestTwice } from "ba-sim/utils/penance";
 import { follows } from "ba-sim/presets";
 import {
   DELAY_POST_MAINSTACK,
+  EAST_CANNON,
   EAST_LAUNCHER,
   EAST_LOGS,
   HENKE_MAINSTACK,
+  NORTH_OF_CANNON,
   NORTH_OF_TRAP,
   SHIR_MAINSTACK,
   TRAIL,
@@ -23,15 +26,12 @@ import {
 
 const MAINSTACK_FOOD = 5;
 const TO_LOGS = 19.8;
-const NORTH_OF_CANNON = tile(38, 36);
 const BACK_TO_TRAP = 26.4;
 const REPAIR = 31.2;
 const RESTOCK = 34.2;
 const RESTOCK_FOOD = 3;
 // the triangle starts on moving off the trap at either time
 const LEAVE_TRAP_TIMES = [36.0, 42.0];
-// the Hendi triangle's single good foods, which slow the runners into an automatic multikill (all four)
-const TRIANGLE = [tile(41, 39), tile(44, 41), tile(46, 38), tile(42, 38)];
 // East of the trap. Healers following the defender here wait on (47,39), and a step west lets them walk down.
 const RELURE_WAIT = tile(47, 34);
 const GATE_OPEN = tile(46, 34);
@@ -44,15 +44,13 @@ const FORTY_TWO = 5;
 const FORTY_EIGHT = 6;
 // The 48s goes east of the cannon for the reds, and the 42s with it, which needs them without the horn alch or after a
 // bad spread. The 60s mustn't see the defender.
-const RELURE: Omit<EastRelure, "important"> = { pullFrom: 55.2, lastHealer: 7, healersAtOnce: 4 };
+const RELURE: Omit<EastRelure, "important"> = { pullFrom: 55.2 };
 const EARLIEST_PULL = 54.0;
 // Penance following the defender west step diagonally, so one at least this many tiles further east than north (e.g. on
 // (46,39)) rounds the cannon's east side. It takes one more step south before it turns.
 const EAST_SIDE_OFFSET = 7;
 // how many ticks before a 48s's search for a player the defender starts moving out
 const RELURE_SOON = 1;
-// where the defender stands for the reds, which penance can't reach, so the 48s sticks on (43,33)
-const RED_SPOT = tile(40, 33);
 const FIRE_FROM = 61.2;
 // After runners crash on the trap food the defender multis from 48.0, with the triangle's first three foods
 const LATE_LEAVE_TRAP = 48.0;
@@ -94,7 +92,7 @@ export default defenderScript({
     yield* d.waitUntilTime(RESTOCK);
     yield* d.drop(RESTOCK_FOOD, undefined, RESTOCK_FOOD);
     yield* d.waitUntilTime(LEAVE_TRAP_TIMES.find((time) => time >= d.time) ?? d.time);
-    yield* triangle(d);
+    yield* hendiTriangle(d, RELURE_WAIT);
     yield* relure(d);
     yield* d.waitUntilTime(FIRE_FROM);
     yield* shootHealers(d, EAST_LAUNCHER);
@@ -114,18 +112,10 @@ function* dropMainstack(d: DefenderApi): ScriptSteps {
   d.note("recovered a ww first runner");
 }
 
-// drops a single good food on each of the triangle's tiles, then heads east of the trap to relure
-function* triangle(d: DefenderApi, tiles = TRIANGLE): ScriptSteps {
-  yield* d.startWalking(tiles[0]!);
-  for (const next of [...tiles.slice(1), RELURE_WAIT]) {
-    yield* d.dropOnArrival(1, next);
-  }
-}
-
 // the late multi after runners crashed on the trap food, then the shots from the east cannon
 function* lateMulti(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(LATE_LEAVE_TRAP);
-  yield* triangle(d, TRIANGLE.slice(0, 3));
+  yield* hendiTriangle(d, RELURE_WAIT, 3);
   yield* relure(d);
   yield* d.waitUntilTime(FIRE_FROM);
   yield* shootHealers(d, EAST_LAUNCHER);
@@ -145,7 +135,7 @@ function* relure(d: DefenderApi): ScriptSteps {
     important: () => leads,
     holdWhile: () => fortyEightNorth(d),
   });
-  yield* d.startWalking(RED_SPOT);
+  yield* d.startWalking(EAST_CANNON);
 }
 
 /**

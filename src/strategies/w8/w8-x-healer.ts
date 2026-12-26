@@ -1,6 +1,6 @@
 import { healerScript, tile, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
 import { chebyshev, TICK, waveTick, eachTick } from "ba-sim/utils/basics";
-import { guessPoison } from "ba-sim/utils/calls";
+import { guessPoison, NUFF_CALL } from "ba-sim/utils/calls";
 import {
   bringOutReserves,
   feedFromTile,
@@ -27,15 +27,9 @@ import {
   type PoisonTracker,
 } from "ba-sim/utils/penance";
 import { calledRp, foodsSparingOne, playXEightLastFoods, restockXEight } from "ba-sim/presets";
-import { SPAWN_MEET } from "ba-sim/tiles";
+import { AWAIT_SPAWN, SPAWN_MEET, THIRTY_WAIT } from "ba-sim/tiles";
 
-const SIX = 1;
-const TWELVE = 2;
-const EIGHTEEN = 3;
-const TWENTY_FOUR = 4;
-const THIRTY = 5;
-const THIRTY_SIX = 6;
-const FIFTY_FOUR = 7;
+const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR, THIRTY, THIRTY_SIX, FIFTY_FOUR] = [1, 2, 3, 4, 5, 6, 7];
 // where the player waits while the defender lures the 6s around the trap to the east wall
 const SIX_WAIT = tile(46, 37);
 // the 6s comes this close on its way to the defender before its first click
@@ -45,12 +39,9 @@ const SIX_FOODS = 4;
 // the 12s's foods before the 18s's first, then the rest, which kill it by 36.0 for the 36s
 const TWELVE_EARLY_FOODS = 6;
 const TWELVE_FOODS = 9;
-const SPAWN_SIDE = tile(43, 43);
 // beside the 18s's spawn, as it chases the defender west
 const BY_EIGHTEEN_SPAWN = tile(42, 44);
 const TO_EIGHTEEN = 17.4;
-// one click from the 30s, so a wrong guess still leaves time for the other food
-const THIRTY_WAIT = tile(44, 43);
 // beside the 30s's spawn, for the food held by the main's Nuff's, which needs no guess
 const NUFF_WAIT = tile(43, 44);
 const FIRST_CALL_ENDS = 29.4;
@@ -127,7 +118,6 @@ const THREE_X: Code = {
   thirtySixSecondCall: 2,
   thirtySixLast: 4,
 };
-const NUFF_CALL = "nuff";
 
 /**
  * The healer's half of W8 X, with the 2x code 4(24) 9 1 1/2 // 0 0 1(33) 2/1(39) 1 1 // 3x restock // 0 0 0 0 4(57)[63]
@@ -174,7 +164,7 @@ function* play(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptSteps {
 }
 
 // A 6s that missed its 4(24) gets extra second call food, so it dies by 54.0 for the 54s
-const SIX_BY_FIFTY_FOUR: ReserveGoal = { cap: 5, spawnOn: { [FIFTY_FOUR]: waveTick(54.0) }, code: { [SIX]: 0 } };
+const SIX_BY_FIFTY_FOUR: ReserveGoal = { spawnOn: { [FIFTY_FOUR]: waveTick(54.0) }, code: { [SIX]: 0 } };
 
 /**
  * Feeds the first call, 4(24) 9 1, and the 24s's foods met on (45,41), where the defender loops the 6s back for its rp.
@@ -268,7 +258,7 @@ function* feedSecondCall(h: HealerApi, { firstCall, twentyFour, code, tracker }:
   if (atThirtyThree > 0) {
     yield* feedNear(h, TWENTY_FOUR, foodsSparingOne(h, foodsOwed(h, TWENTY_FOUR, atThirtyThree), THIRTY_SIX), near);
   }
-  yield* headForSpawn(h, THIRTY_SIX, SPAWN_SIDE);
+  yield* headForSpawn(h, THIRTY_SIX, AWAIT_SPAWN);
   yield* feedOnceOut(h, THIRTY_SIX, 1, { deadline: lastFreshSpawnClick(36.0), direct: true });
   const beforeRestock = { deadline: LEAVE_FOR_RESTOCK, reach: SECOND_CALL_REACH, direct: true } as const;
   yield* feedNear(h, THIRTY_SIX, foodsOwed(h, THIRTY_SIX, code.thirtySixSecondCall), beforeRestock);

@@ -1,11 +1,9 @@
-import { attackerScript, tile, type AttackerApi } from "ba-sim";
+import { attackerScript, type AttackerApi } from "ba-sim";
 import { heardChat } from "ba-sim/utils/calls";
 import { redStep, type RedPlan } from "ba-sim/utils/cannon";
 import { nearsEastCannonWall, secondWestSpecs, holdsForRezonedRp, redTargets, type RedTargets } from "ba-sim/presets";
-import { EAST_LAUNCHER } from "ba-sim/tiles";
+import { EAST_CANNON, EAST_LAUNCHER } from "ba-sim/tiles";
 
-// 1 south of the east launcher, the only tile to shoot it from
-const BY_THE_LAUNCHER = tile(40, 33);
 const THIRTY_SIX_SECOND = 5;
 // 2 reds saved for the 36s as it reaches the cannon, or 1 after a 51p, left loaded for the shots during the main's
 // cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p.
@@ -39,7 +37,7 @@ export default attackerScript({
   *run(a) {
     a.keepCalling();
     yield* secondWestSpecs(a);
-    yield* a.startWalking(BY_THE_LAUNCHER);
+    yield* a.startWalking(EAST_CANNON);
     const seen = redTargets();
     while (a.game.eggsLoaded("red") > 0 && a.game.healers.some(({ dying }) => !dying)) {
       yield* redStep(a, EAST_LAUNCHER, redPlan(a, seen));

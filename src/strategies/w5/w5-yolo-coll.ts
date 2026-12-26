@@ -2,7 +2,7 @@ import { collectorScript, tile, type CollectorApi, type ScriptSteps } from "ba-s
 import { waveTick } from "ba-sim/utils/basics";
 import { EAST_SIDE_CANNON, fetchEggsForLeftovers } from "ba-sim/utils/cannon";
 import { BAD_YOLO_END, badYolo, GOOD_YOLO_END, YOLO_LURE_SPOT } from "ba-sim/presets";
-import { EAST_TRAP, TWO_EAST_OF_TRAP } from "ba-sim/tiles";
+import { SOUTH_OF_TRAP, TWO_EAST_OF_TRAP } from "ba-sim/tiles";
 
 // beside the healer, where the lured healers stay by the east wall
 const MOVE_UP = 23.4;
@@ -13,8 +13,6 @@ const WEST_OF_RUNNER_SPAWN = tile(35, 47);
 const BLOCKED = 32.4;
 // north-east of the runners' way to the trap. From (43,39) on, a west third runner gets bumped off the multikill
 const CLEAR_OF_RUNNERS = tile(44, 40);
-// with the defender by the trap until the repair is done, when both bring the 36s down the cannon's east side
-const SOUTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y - 1);
 const REPAIRED = 40.2;
 
 function* lureTheThirtySix(c: CollectorApi): ScriptSteps {

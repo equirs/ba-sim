@@ -22,7 +22,6 @@ const CAPE_END = 39.0;
 const NUFFS_CLICK = 44.4;
 const NUFFS_CHECK = 46.2;
 const USUAL_END = 45.0;
-const LAST_RUNNER = 5;
 
 const twentyFour = (npc: CombatNpcView) => spawnedFrom(npc, TWENTY_FOUR) && !spawnedFrom(npc, CAPE_CLICK);
 // the 6s and 12s fighters see the defender's mid start by the west logs, so the main tags them first
@@ -42,7 +41,7 @@ function typedEnd(m: AttackerApi, role: "healer" | "attacker"): number | null {
 // A last runner that goes east, or west into the 2a's block, reaches the trap food two ticks after the multikill and dies
 // at 46.2, which the 2a calls. Healers called past 45.0 or a runner past the block need the check forced.
 function* forceWaveEnd(m: AttackerApi): ScriptSteps {
-  const direction = seenMoves(m, LAST_RUNNER)[0];
+  const direction = seenMoves(m, m.game.runnersTotal)[0];
   const blocked = typedEnd(m, "attacker") === NUFFS_CHECK;
   const healersLate = (typedEnd(m, "healer") ?? 0) > USUAL_END;
   if (!healersLate && blocked && m.me.canStall("nuffs-study")) {

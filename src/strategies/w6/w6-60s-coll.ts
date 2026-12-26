@@ -6,6 +6,7 @@ import { runUpWest } from "ba-sim/utils/movement";
 import { outlivesPoison } from "ba-sim/utils/penance";
 import { healerInLine } from "ba-sim/presets";
 import { EAST_HOPPER, EAST_LAUNCHER, EAST_OF_TRAP, WEST_EGG_WAIT } from "ba-sim/tiles";
+import { SPLASH_RADIUS } from "ba-sim/mechanics";
 
 const SEARCH_RADIUS = 6;
 // the eggs west of this stay out of the healer spawn's sight
@@ -15,7 +16,6 @@ const LAST_PICKUP_LANDING = 45;
 // the 6s and 12s, whose deaths before the 36.0 check would bring the 42s out at 36.0 and break the lures
 const EARLY_HEALERS = [1, 2];
 const THIRTY_SIX_CHECK = 36.0;
-const SPLASH_RADIUS = 3;
 // the defender calls "shoot runner" by its multikill at 54.0, a tick before this
 const RUNNER_CALL_BY = 54.6;
 const RESERVED_REDS = 2;

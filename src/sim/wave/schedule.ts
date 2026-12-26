@@ -1,16 +1,16 @@
 import type { ForcingItem } from "../items/items";
 import { ScrollerInterfaces } from "./scroller-interfaces";
-import { waveSeconds } from "../scripting/module/core/time";
+import { waveSeconds, waveTick } from "../scripting/module/core/time";
+import { FIRST_CALL_CHANGE as FIRST_CHANGE_TIME, SPAWN_INTERVAL } from "../scripting/module/mechanics";
 
 export { waveSeconds, waveTick } from "../scripting/module/core/time";
 
 // Tick numbers match the ba-achievements plugin logs, where the wave's first tick is 1.
 
 const CALL_INTERVAL = 50;
-const SPAWN_INTERVAL = 10;
 const CALL_TIMER_SECONDS = 30;
 /** The tick the calls first change, at 30.6s. */
-export const FIRST_CALL_CHANGE = 51;
+export const FIRST_CALL_CHANGE = waveTick(FIRST_CHANGE_TIME);
 
 export interface ScheduledEvents {
   /** Whether penance and logs spawn. */

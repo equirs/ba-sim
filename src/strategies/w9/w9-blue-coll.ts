@@ -1,6 +1,6 @@
 import { collectorScript, tile, type CollectorApi, type EggItem, type ScriptSteps, type Tile } from "ba-sim";
 import { chebyshev, sameTile, TICK, eachTick } from "ba-sim/utils/basics";
-import { heardChat } from "ba-sim/utils/calls";
+import { heardChat, NUFF_CALL } from "ba-sim/utils/calls";
 import { groundEggs, launcherTarget, EAST_SIDE_CANNON, fetchEggsForLeftovers } from "ba-sim/utils/cannon";
 import { deathTick, livingHealer, poisonTracker, regenOn, type PoisonTracker } from "ba-sim/utils/penance";
 import {
@@ -13,6 +13,7 @@ import {
   TWO_A_RENDER,
 } from "ba-sim/presets";
 import { EAST_HOPPER, EAST_LAUNCHER } from "ba-sim/tiles";
+import { FIRST_CALL_CHANGE, eggFlightTicks } from "ba-sim/mechanics";
 
 const PLANNED_END = 78.0;
 // east of the trap, in sight of the 6s, 18s and 24s spawns to lure them
@@ -26,7 +27,6 @@ const BACK_AT = 13.2;
 const RENDER_TILE = tile(42, 33);
 // the blue eggs from the first runners' deaths drop by the trap
 const EGGS_EAST_OF = 44;
-const FIRST_CALL_END = 30.6;
 const LEAVE_AT = 28.8;
 const SIX = 1;
 
@@ -124,7 +124,7 @@ function* play(c: CollectorApi, tracker: PoisonTracker, chat: EggChat): ScriptSt
   yield* c.send(c.clicks.walk(LURE_TILE));
   const firstEgg = yield* c.hearCall();
   if (firstEgg === "blue-egg") {
-    yield* takeEgg(c, "blue-egg", () => c.time >= FIRST_CALL_END, true);
+    yield* takeEgg(c, "blue-egg", () => c.time >= FIRST_CALL_CHANGE, true);
     // out of the 30s's sight, so it doesn't lure onto the collector
     yield* c.send(c.clicks.walk(HIDE_TILE));
     // leaving x=47 for the hopper any sooner drags the healers on the collector into the pocket south-east of the
@@ -213,8 +213,7 @@ function* zombieHandOnChange(c: CollectorApi, blue: Tile, changed: () => boolean
   }
 }
 
-// the call changes then, or then when the main's Nuff's holds it
-const CALL_CHANGE = 30.6;
+// the first call's change when the main's Nuff's holds it
 const NUFF_CALL_CHANGE = 31.8;
 // an emote, the pickup's click and its landing, before the blue's first click
 const ZOMBIE_HAND_TICKS = 3;
@@ -229,8 +228,8 @@ const BLUE_NORTH_EAST = tile(47, 33);
  * bumps it from (46,38).
  */
 function* waitForSecondBlue(c: CollectorApi, firstEgg: EggItem): ScriptSteps {
-  const nuff = () => heardChat(c, "nuff", { role: "healer" });
-  const changeAt = () => (nuff() ? NUFF_CALL_CHANGE : CALL_CHANGE);
+  const nuff = () => heardChat(c, NUFF_CALL, { role: "healer" });
+  const changeAt = () => (nuff() ? NUFF_CALL_CHANGE : FIRST_CALL_CHANGE);
   const onNorthEast = () => groundEggs(c, "blue-egg").some((at) => sameTile(at, BLUE_NORTH_EAST));
   yield* zombieHandWest(c, firstEgg, () => changeAt() - ZOMBIE_HAND_TICKS * TICK);
   // the collector calls only after taking the blue, on the way to load it
@@ -304,11 +303,6 @@ function* takeEgg(c: CollectorApi, kind: EggItem, done: () => boolean, zombieHan
   }
 }
 
-// an egg's flight in ticks over the distance (the client's cycles over 30 per tick)
-function flightTicks(distance: number): number {
-  return Math.floor((100 + 5 * distance) / 30) + 1;
-}
-
 /**
  * Fires the blue once it lands on or after the 6s's death from poison, read from its health bar, while the 6s is the
  * healer nearest the launcher. A blue on a dying healer makes a zombie.
@@ -321,7 +315,7 @@ function* shootSix(c: CollectorApi, tracker: PoisonTracker): ScriptSteps {
       return;
     }
     // a click fires on the next tick
-    const lands = c.game.tick + 1 + flightTicks(chebyshev(six.position, EAST_LAUNCHER));
+    const lands = c.game.tick + 1 + eggFlightTicks(chebyshev(six.position, EAST_LAUNCHER));
     tracker.update(c.game.tick, c.game.healers);
     const dies = deathTick(tracker.estimate(six), c.game.tick, (tick) => regenOn(six, tick));
     if (lands >= dies) {

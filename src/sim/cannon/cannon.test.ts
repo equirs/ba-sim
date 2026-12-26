@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
-import { flightTicks, MAX_LOADED_EGGS } from "./cannon";
+import { eggFlightTicks, HOPPER_CAP } from "../scripting/module/mechanics";
 
 const EAST_LAUNCHER = tile(40, 34);
 const BELOW_LAUNCHER = tile(40, 33);
@@ -31,9 +31,9 @@ function atLauncher(healerTiles: readonly Tile[]) {
   return { game, input, player, healers: game.healers.list };
 }
 
-describe("flightTicks", () => {
+describe("eggFlightTicks", () => {
   it("lands on the first tick after the projectile's cycles", () => {
-    expect([2, 3, 4, 9, 10, 15, 16].map(flightTicks)).toEqual([4, 4, 5, 5, 6, 6, 7]);
+    expect([2, 3, 4, 9, 10, 15, 16].map(eggFlightTicks)).toEqual([4, 4, 5, 5, 6, 6, 7]);
   });
 });
 
@@ -160,7 +160,7 @@ describe("the egg count", () => {
   it("holds at most 5 of a color", () => {
     const { game } = atLauncher([]);
     expect(game.cannon.load("red", 2)).toBe(0);
-    expect(game.cannon.count("red")).toBe(MAX_LOADED_EGGS);
+    expect(game.cannon.count("red")).toBe(HOPPER_CAP);
   });
 });
 

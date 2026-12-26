@@ -32,7 +32,7 @@ import {
   poisonTracker,
   type PoisonTracker,
 } from "ba-sim/utils/penance";
-import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
+import { EAST_OF_CANNON, HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 // Closer to the healer spawn for its first foods, east of the arena's middle. A healer spawning beside the player
 // sprays them at once, and a 48s then has no runner in range to relure from: from here it stays on the defender more
@@ -53,9 +53,7 @@ const REG_CODE: RegCode = {
 const FORTY_EIGHT_SPOT = tile(43, 33);
 const BY_THE_CUBBY = tile(45, 33);
 const LURED_REACH = 3;
-const FORTY_TWO = 5;
-const FORTY_EIGHT = 6;
-const SIXTY = 7;
+const [FORTY_TWO, FORTY_EIGHT, SIXTY] = [5, 6, 7];
 // how many ticks later than the 60s a 42s or 48s may die before the spam stops for it
 const LATE_BY = 3;
 // how far off the run back the player goes for a stray
@@ -63,8 +61,6 @@ const DETOUR_REACH = 4;
 // how long the player goes after one before running on
 const DETOUR_SECONDS = 3.0;
 const RUN_BACK_LIMIT = 60;
-// the run back goes up the east side of the east cannon (40,34), not past its west side
-const EAST_OF_CANNON = tile(43, 31);
 const WEST_OF_CANNON_X = 40;
 const CANNON_ROWS = { from: 26, to: 38 };
 // the end the main stalls for, unless the healer player warns them it's late

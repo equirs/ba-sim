@@ -13,12 +13,11 @@ import {
 } from "ba-sim/utils/healer";
 import { waitOffRunnerPaths } from "ba-sim/utils/movement";
 import { followsMe, poisonTracker } from "ba-sim/utils/penance";
+import { SPAWN_MEET } from "ba-sim/tiles";
 
 // the latest click for the 6s's first food, after which the code's first 6s step catches up one that missed
 const FIRST_SIX_FOOD_BY = 13.2;
-// the tile to feed fresh healers from, unless a healer stands on the one south, which the player then takes so they
-// don't stack up and need right clicks
-const HOLD = tile(45, 41);
+// The player feeds from here when a healer stands on the meeting tile, so they don't stack up and need right clicks
 const HOLD_SOUTH = tile(45, 42);
 // the main's herblore cape holds the first call until then
 const CAPE_END = 39.0;
@@ -93,7 +92,7 @@ function holdSpot(h: HealerApi): Tile {
   const taken = h.game.healers.some(
     ({ position, dying }) => !dying && chebyshev(position, HOLD_SOUTH) <= (onSouth ? 1 : 0),
   );
-  return taken ? HOLD_SOUTH : HOLD;
+  return taken ? HOLD_SOUTH : SPAWN_MEET;
 }
 
 // whether the 12s targets the healer player, which it stops doing once it sprays them

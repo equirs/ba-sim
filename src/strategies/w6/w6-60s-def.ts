@@ -59,7 +59,6 @@ const LATE_STEP_TO_TRAP = 41.4;
 const LATE_STEP_EAST = 45.0;
 // the last repair that finishes before the 54.0 multikill
 const LAST_LATE_REPAIR = 51.0;
-const LAST_RUNNER_ID = 6;
 // 42.0
 const LATE_RUNNER_SPAWN_TICK = 70;
 const MULTIKILL = 54.0;
@@ -191,7 +190,7 @@ function targetsTrapFood(runner: RunnerView): boolean {
 
 // this dude can't reach the trap in time for a 54.0 or 57.0 mk
 function lastRunnerIsLateAndWest(d: DefenderApi): boolean {
-  const last = d.game.runner(LAST_RUNNER_ID);
+  const last = d.game.runner(d.game.runnersTotal);
   return last !== undefined && last.spawnedOn >= LATE_RUNNER_SPAWN_TICK && last.freeMovements[0] === "west";
 }
 

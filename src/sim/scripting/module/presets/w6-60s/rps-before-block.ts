@@ -1,8 +1,9 @@
 import type { HealerApi, HealerView, ScriptSteps, Tile } from "../../core/api";
-import { chebyshev, sameTile, tile } from "../../core/tile";
+import { chebyshev, sameTile } from "../../core/tile";
 import { TICK } from "../../core/time";
 import { feedUpTo } from "../../utils/healer/healers";
 import { outlivesPoison, type PoisonTracker } from "../../utils/penance/poison";
+import { CANNON_CUBBY } from "../../tiles";
 
 // W6 60s. The healer player's rps between the restock and the block for the 42s.
 
@@ -31,8 +32,6 @@ const FORTY_TWO = 5;
 const FORTY_TWO_SPAWN = 42.0;
 // the 42s spawns late after this, at 48.0
 const LATE_SPAWN_CHECK = 42.6;
-// hidden from the healer spawn, and on the way from the dispenser to the block
-const HIDING_TILE = tile(42, 31);
 
 const runTime = (from: Tile, to: Tile) => Math.ceil(chebyshev(from, to) / 2) * TICK;
 
@@ -46,7 +45,7 @@ function lastClick(h: HealerApi, run: BlockRun, rp: HealerView): number {
   if (run.wait !== undefined || fortyTwoChose(h) || !h.game.healerSpawnCanSee(rp.position)) {
     return toBlock;
   }
-  return Math.min(toBlock, FORTY_TWO_SPAWN - TICK - runTime(rp.position, HIDING_TILE));
+  return Math.min(toBlock, FORTY_TWO_SPAWN - TICK - runTime(rp.position, CANNON_CUBBY));
 }
 
 // the nearest rp that poison won't kill in time, within reach and with time left to feed it
@@ -70,7 +69,7 @@ function nextRp(h: HealerApi, tracker: PoisonTracker, run: BlockRun): HealerView
 
 function destination(h: HealerApi, run: BlockRun): Tile {
   if (run.wait === undefined) {
-    return fortyTwoChose(h) ? run.block : HIDING_TILE;
+    return fortyTwoChose(h) ? run.block : CANNON_CUBBY;
   }
   return h.time < run.wait.leaveAt - TICK / 2 ? run.wait.tile : run.block;
 }

@@ -4,13 +4,12 @@ import { EAST_CANNON_APPROACH, FIGHTER_SPAWN, HEALER_DISPENSER, TRAIL } from "..
 import { heardChat } from "../calls/chat-calls";
 import { combatCleared } from "../penance/combat-npcs";
 import type { OffLimits } from "./off-limits";
+import { RENDER_DISTANCE } from "../../mechanics";
 
 // ticks a teammate's splat still shows where a fighter or ranger is
 const RECENT_HIT = 10;
 // how close to a lookout counts as having looked from it
 const LOOKED = 3;
-// how far a player sees other players and npcs
-const VIEW = 15;
 // a teammate's call of a fighter or ranger that took them as its target out of the attackers' view
 const EAST_CALL = /^[fr]e$/i;
 // between them, these see the arena east of the fighter spawn and its north end
@@ -56,7 +55,7 @@ export class LeftoverSearch {
     const roles = ["defender", "healer", "collector", "attacker"] as const;
     return roles
       .flatMap((role) => a.game.players(role))
-      .filter(({ slot, position }) => slot !== a.me.slot && chebyshev(a.me.position, position) <= VIEW)
+      .filter(({ slot, position }) => slot !== a.me.slot && chebyshev(a.me.position, position) <= RENDER_DISTANCE)
       .filter(({ hitsplats }) => a.tick - hitOn(hitsplats) <= RECENT_HIT)
       .sort((p, q) => hitOn(q.hitsplats) - hitOn(p.hitsplats))[0]?.position;
   }

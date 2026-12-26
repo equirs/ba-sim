@@ -6,9 +6,8 @@ import { runUpWest } from "ba-sim/utils/movement";
 import { livingHealer, luredOntoRole } from "ba-sim/utils/penance";
 import { healerOnMe, nearsEastCannonWall, holdsForRezonedRp, redTargets, type RedTargets } from "ba-sim/presets";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
+import { HOPPER_CAP } from "ba-sim/mechanics";
 
-// at least 4 reds, and more while time allows, up to the 5 the cannon holds, which won't need a reload
-const CANNON_HOLDS = 5;
 // the collector stays out of the healer spawn's sight until the 24s spawns, then may go straight to the cannon
 const FREE_TO_LEAVE = 24.0;
 // the latest a red pickup starts and still loads the cannon well before the 36s arrives
@@ -49,7 +48,7 @@ function* loadTheHopper(c: CollectorApi): ScriptSteps {
 
 // reds from the first call, then straight to the hopper once the 24s is out
 function* firstCallReds(c: CollectorApi): ScriptSteps {
-  yield* takeEggs(c, CANNON_HOLDS, () => c.time >= GIVE_UP_ON_REDS - TICK / 2, outOfSpawnSight(c));
+  yield* takeEggs(c, HOPPER_CAP, () => c.time >= GIVE_UP_ON_REDS - TICK / 2, outOfSpawnSight(c));
   yield* c.waitUntilTime(FREE_TO_LEAVE);
   yield* loadTheHopper(c);
 }
@@ -63,7 +62,7 @@ function* converted(c: CollectorApi, from: ItemKind, to: ItemKind): ScriptSteps 
 // twice, into greens and then reds. Each pass converts every egg held, so each holds one color.
 function* convertedEggs(c: CollectorApi): ScriptSteps {
   const color = yield* c.hearCall();
-  yield* takeEggs(c, CANNON_HOLDS, () => c.time >= LEAVE_TO_CONVERT - TICK / 2, outOfSpawnSight(c));
+  yield* takeEggs(c, HOPPER_CAP, () => c.time >= LEAVE_TO_CONVERT - TICK / 2, outOfSpawnSight(c));
   yield* c.walkTo(WEST_SIDE_SOUTH);
   yield* c.send(c.clicks.convertEggs());
   yield* c.waitUntil(() => c.ticksToArrive() <= EMPTY_BAG_TICKS_OUT, Infinity);

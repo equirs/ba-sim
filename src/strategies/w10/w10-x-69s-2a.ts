@@ -1,5 +1,5 @@
 import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim";
-import { fightCombatNpcs, fightWest, inSpawnSight, tagSpawnFirst } from "ba-sim/utils/attacker";
+import { fightCombatNpcs, fightWest, inSpawnSight, tagSixFirst } from "ba-sim/utils/attacker";
 import { TICK } from "ba-sim/utils/basics";
 import { heardChat } from "ba-sim/utils/calls";
 import { shootDuringStall, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
@@ -7,8 +7,6 @@ import { TEN_RUN_UP } from "ba-sim/utils/movement";
 import { combatCleared } from "ba-sim/utils/penance";
 import { WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 
-// the 6s ranger, which the 2a clicks to tag at 9.0 so it doesn't wander off to a teammate
-const SIX_RANGER = { kind: "ranger", spawn: 6.0, at: 9.0 } as const;
 // the 2a never enters the healer spawn's sight while healers are still to spawn
 const FIGHT = {
   kind: "ranger",
@@ -35,7 +33,7 @@ export default attackerScript({
   formats: ["DuoAtt"],
   *run(a) {
     a.keepCalling();
-    yield* fightWest(a, { ...FIGHT, ...tagSpawnFirst(a, SIX_RANGER) }, { done: () => rangersDone(a) });
+    yield* fightWest(a, { ...FIGHT, ...tagSixFirst(a, "ranger") }, { done: () => rangersDone(a) });
     yield* fightCombatNpcs(a, { chase: true, offLimits: inSpawnSight, done: () => combatCleared(a) });
     yield* a.walkTo(WEST_CANNON);
     yield* a.send(a.clicks.openLauncher(WEST_LAUNCHER));

@@ -11,6 +11,7 @@ import { shootCapesAndStrayRunner, EAST_SIDE_CANNON, shootLeftovers } from "ba-s
 import { rpCalledBy } from "ba-sim/utils/calls";
 import { combatCleared } from "ba-sim/utils/penance";
 import { holdTheStand, toTheLauncherStand } from "ba-sim/presets";
+import { SAFE_ZONE } from "ba-sim/tiles";
 
 const FIGHT: WestStart = {
   kind: "ranger",
@@ -22,8 +23,6 @@ const FIGHT: WestStart = {
 const LEAVE_WEST = 54.0;
 // down between the cannons and along the south of the east one
 const TOWARD_SAFE_ZONE = tile(26, 29);
-// south-west of the cannon, out of the 30s's, 36s's and 48s's sight and the 66s's spawn range
-const SAFE_ZONE = tile(36, 31);
 // the 2nd attacker goes to the launcher then
 const TO_LAUNCHER = 58.8;
 // it holds the stand until the main's cape, which comes 4.8s after the 66s's 66.0 spawn

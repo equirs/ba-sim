@@ -2,10 +2,10 @@ import type { Command, HealerView, ItemKind, PlayerApi, ScriptSteps, Tile } from
 import { chebyshev } from "../../core/tile";
 import { poisonEstimate, poisonHit, regenOn, type PoisonEstimate } from "../penance/poison";
 import { combatDiesWithin, dyingRunnersDieWithin, penanceLeftToSpawn } from "./wave-end";
+import { RED_DAMAGE } from "../../mechanics";
 
-const RED_DAMAGE = 3;
-// a shooter's gap between shots, from the egg's flight and a tick to click again
-const SHOT_INTERVAL = 6;
+/** The ticks between a shooter's shots, from the egg's flight and a tick to click again. */
+export const SHOT_INTERVAL = 6;
 const MOST_TICKS = 100;
 
 /**

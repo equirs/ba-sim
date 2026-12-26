@@ -26,7 +26,7 @@ import {
   spawnHideDue,
 } from "ba-sim/utils/penance";
 import { redsCalledFor, xSevenCalledCapeClick } from "ba-sim/presets";
-import { EAST_LAUNCHER, NORTH_OF_TRAP } from "ba-sim/tiles";
+import { EAST_LAUNCHER, NORTH_OF_TRAP, SAFE_ZONE } from "ba-sim/tiles";
 
 const FIGHT: WestFight = {
   kind: "ranger",
@@ -38,8 +38,6 @@ const FIGHT: WestFight = {
   leaveForDarkBow: 37.8,
   latestLeave: 39.6,
 };
-// south-west of the cannon, out of the 42s and 48s healers' sight
-const SAFE_ZONE = tile(36, 31);
 const FORTY_TWO = 5;
 const FORTY_EIGHT_SPAWN = 48.0;
 

@@ -1,7 +1,7 @@
 import type { CollectorApi, EggItem, PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
 import { AT_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, WEST_HOPPER, WEST_LAUNCHER } from "../../tiles";
-import { convertToRed, eggsHeld, groundEggs, HOPPER_CAP, loadReds } from "./collecting";
+import { convertToRed, eggsHeld, groundEggs, loadReds } from "./collecting";
 import { wouldBlockRunner } from "../movement/moving";
 import { eggsToTry } from "../calls/unheard-calls";
 import { callReds } from "./red-calls";
@@ -13,6 +13,7 @@ import {
   leftoversOutlive,
   WORTH_EGGS_TICKS,
 } from "./leftover-penance";
+import { RED_DAMAGE, HOPPER_CAP } from "../../mechanics";
 
 /**
  * The cannon a team shoots leftover penance from.
@@ -31,7 +32,6 @@ export const WEST_SIDE_CANNON: LeftoverCannon = { launcher: WEST_LAUNCHER, hoppe
 
 // one red alone kills no leftover, so fewer eggs aren't worth the trip
 const FEWEST_EGGS = 2;
-const RED_DAMAGE = 3;
 // about how long another egg takes to get when it lies apart from the rest
 const EGG_APART_TICKS = 5;
 const SEARCH_RADIUS = 14;

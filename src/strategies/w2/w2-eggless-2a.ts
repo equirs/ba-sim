@@ -2,10 +2,8 @@ import { attackerScript, tile, type CombatNpcView, type AttackerApi } from "ba-s
 import { clawsBefore, fightCombatNpcs, SafetySpec, takeArrows, type FightPlan } from "ba-sim/utils/attacker";
 import { runUpWest } from "ba-sim/utils/movement";
 import { seenMoves, spawnedAt } from "ba-sim/utils/penance";
-import { RUN_UP_WEST_START } from "ba-sim/tiles";
+import { BY_THE_RANGER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
 
-// beside the ranger spawn (18, 45), where a claw spec reaches it
-const BY_THE_RANGER_SPAWN = tile(19, 45);
 // beside the fighter spawn (24, 47), next to the main, where the 30s fighter gets the spec as it spawns
 const BY_THE_FIGHTER_SPAWN = tile(23, 46);
 // the specced spawns by spawn order, and their usual spawn times

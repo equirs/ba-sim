@@ -1,12 +1,4 @@
-import {
-  defenderScript,
-  tile,
-  type DefenderApi,
-  type ItemKind,
-  type RunnerView,
-  type ScriptSteps,
-  type Tile,
-} from "ba-sim";
+import { defenderScript, tile, type DefenderApi, type RunnerView, type ScriptSteps } from "ba-sim";
 import { chebyshev, stopWhen } from "ba-sim/utils/basics";
 import { shootHealers, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import {
@@ -18,14 +10,16 @@ import {
   relureApart,
   strandedRunners,
   type ApartRelure,
+  hendiTriangle,
+  TRIANGLE_FOODS,
 } from "ba-sim/utils/defender";
 import { EAST_LAUNCHER, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP } from "ba-sim/tiles";
+import { isFood } from "ba-sim/mechanics";
 
 const TO_LOGS = 19.8;
 // wave 8's runners beyond the 5 out at once
 const RESERVE_RUNNERS = 2;
 const RESTOCK = 34.2;
-const FOODS: readonly ItemKind[] = ["crackers", "tofu", "worms"];
 // the triangle can skip its last tile when the trap needs the food
 const FEWEST_TRIANGLE_FOODS = 3;
 // the triangle starts on moving off the trap at the first of these times (runners die by 73.8 from 42.0)
@@ -34,8 +28,6 @@ const LEAVE_TRAP_TIMES = [42.0, 48.0];
 const CRASH_REACH = 6;
 // how far from the trap food a runner off tick from those beside it can still reach the trap during the triangle
 const COMING_REACH = 8;
-// the Hendi triangle's single good foods, which slow the runners into an automatic multikill (all four)
-const TRIANGLE = [tile(41, 39), tile(44, 41), tile(46, 38), tile(42, 38)];
 // East of the trap, where the defender waits for the 30s and 36s and loses healers it doesn't need
 const RELURE_WAIT = tile(47, 34);
 // Relures the 30s and 36s, which the reds after the code need, east of the cannon. The 60s mustn't see the defender.
@@ -45,8 +37,6 @@ const RELURE: ApartRelure = {
   leaveBy: 55.8,
   arriveBy: 60.0,
   holdUntil: 66.0,
-  lastHealer: 7,
-  healersAtOnce: 5,
 };
 const FIRE_FROM = 61.2;
 // the multikill is over by then (runners die by 73.8)
@@ -77,7 +67,7 @@ export default defenderScript({
     const leave = yield* leaveTheTrap(d);
     // a late triangle skips its last tile, or the runners die after 78.0
     const late = leave > LEAVE_TRAP_TIMES[0]!;
-    yield* triangle(d, TRIANGLE.slice(0, late ? Math.min(triangleFoods, FEWEST_TRIANGLE_FOODS) : triangleFoods));
+    yield* hendiTriangle(d, RELURE_WAIT, late ? Math.min(triangleFoods, FEWEST_TRIANGLE_FOODS) : triangleFoods);
     yield* relureApart(d, RELURE);
     yield* d.send(d.clicks.openLauncher(EAST_LAUNCHER));
     yield* d.waitUntilTime(FIRE_FROM);
@@ -134,21 +124,12 @@ function* leaveTheTrap(d: DefenderApi): ScriptSteps<number> {
 function* restockTheTrap(d: DefenderApi): ScriptSteps<number> {
   const call = yield* d.hearCall();
   // food stays good once dropped, so the first call's trap food still counts (the defender drops only good food there)
-  const onTheTrap = d.game.groundAt(NORTH_OF_TRAP).filter(({ kind }) => FOODS.includes(kind)).length;
+  const onTheTrap = d.game.groundAt(NORTH_OF_TRAP).filter(({ kind }) => isFood(kind)).length;
   const needed = d.game.runnersTotal - d.game.runnersKilled - onTheTrap;
   const held = d.me.count(call);
   const drop = Math.max(0, Math.min(needed, held - FEWEST_TRIANGLE_FOODS));
   if (drop > 0) {
     yield* d.drop(drop, call, drop);
   }
-  return Math.min(TRIANGLE.length, held - drop);
-}
-
-// drops a single good food on each of the triangle's tiles, then heads south of the trap to relure
-function* triangle(d: DefenderApi, tiles: readonly Tile[]): ScriptSteps {
-  const [first = RELURE_WAIT, ...rest] = tiles;
-  yield* d.startWalking(first);
-  for (const next of tiles.length === 0 ? [] : [...rest, RELURE_WAIT]) {
-    yield* d.dropOnArrival(1, next);
-  }
+  return Math.min(TRIANGLE_FOODS, held - drop);
 }

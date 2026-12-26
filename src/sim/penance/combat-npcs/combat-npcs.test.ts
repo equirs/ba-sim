@@ -54,7 +54,7 @@ describe("fighters and rangers", () => {
     expect(attacks[1]! - attacks[0]!).toBe(4);
   });
 
-  it("keep a target that leaves their sight until the next pick, then walk to where it was", () => {
+  it("keep and chase a target that stays out of their sight on their picks", () => {
     const { game, player } = waveWithFighters();
     game.participants.splice(0, 1);
     runTo(game, 20);
@@ -62,11 +62,9 @@ describe("fighters and rangers", () => {
     expect(ranger.target).toBe(player);
     player.position = tile(45, 25);
     runTo(game, 29);
-    expect(ranger.target).toBe(player);
-    game.tick();
-    expect(ranger.target).toBeNull();
     const { position } = ranger;
     runTo(game, 32);
+    expect(ranger.target).toBe(player);
     expect(ranger.position).not.toEqual(position);
   });
 

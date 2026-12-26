@@ -4,7 +4,8 @@ import { TICK } from "../../core/time";
 import { penanceStep } from "../movement/moving";
 import { livingHealer } from "../penance/last-seen";
 import { deathTick, poisonEstimate } from "../penance/poison";
-import { follows, hideFromLastHealer, lastHealerDue, type LastHealer } from "./east-relure";
+import { follows, hideFromLastHealer, lastHealerDue } from "./east-relure";
+import { lastHealerOut } from "../penance/spawn-timing";
 import { splitHealersEast, type HealerSplit } from "./split-healers";
 import { besideNearest, bestExit } from "./split-plan";
 
@@ -13,7 +14,7 @@ import { besideNearest, bestExit } from "./split-plan";
  *
  * @category Luring healers
  */
-export interface ApartRelure extends HealerSplit, LastHealer {
+export interface ApartRelure extends HealerSplit {
   /** The latest time the defender leaves the wait tile. */
   readonly leaveBy: number;
   /** The latest time it steps out to lose an unimportant healer. One shed later picks the main by the cannon. */
@@ -39,7 +40,7 @@ const DIES_WITHIN = 10.0;
  */
 export function* relureApart(d: DefenderApi, plan: ApartRelure): ScriptSteps {
   const { important, arriveBy } = plan;
-  const hides = () => d.game.healersOut >= plan.lastHealer || lastHealerDue(d, plan);
+  const hides = () => lastHealerOut(d) || lastHealerDue(d);
   yield* d.waitUntil(() => sameTile(d.me.position, WAIT_TILE) || hides(), Infinity);
   const allFollow = () => important.every((id) => followerIn(d, id) !== undefined);
   const parts = () => allFollow() && !sameTile(bestExit(d, important, arriveBy).click, d.me.position);

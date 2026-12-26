@@ -15,12 +15,10 @@ import {
 } from "ba-sim/utils/cannon";
 import { runUpWest } from "ba-sim/utils/movement";
 import { loadLateEggs, takeTrapEggs } from "ba-sim/presets";
-import { AT_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
+import { AT_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT, WEST_SIDE } from "ba-sim/tiles";
 
 const REDS_WANTED = 6;
 const OTHERS_WANTED = 8;
-// up the west side out of the healers' sight
-const WEST_SIDE = tile(18, 29);
 // along the south of the cannons to the cannon's west side, out of the spawn's sight a step from where a red first call
 // lures from
 const BY_WEST_LURE = tile(36, 29);
@@ -43,9 +41,7 @@ const LOADED_BY = 54.0;
 const SIX = 1;
 // a red landing after the 48.0 spawn check can't bring the 54s out early
 const SIX_SAFE_FROM = 47.4;
-const THIRTY = 5;
-const THIRTY_SIX = 6;
-const FIFTY_FOUR = 7;
+const [THIRTY, THIRTY_SIX, FIFTY_FOUR] = [5, 6, 7];
 // The main's cape stall keeps the hopper's last red from running out, so the reds past it are spare before the cape.
 // They go at the 30s or 36s.
 const KEPT_FOR_STALL = 1;

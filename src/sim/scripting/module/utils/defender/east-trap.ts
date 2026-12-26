@@ -1,15 +1,21 @@
 import type { DefenderApi, ScriptSteps } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
-import { DELAY_POST_MAINSTACK, EAST_TRAP, HENKE_MAINSTACK, NORTH_OF_TRAP, WEST_OF_HAMMER } from "../../tiles";
+import {
+  DELAY_POST_MAINSTACK,
+  EAST_TRAP,
+  HENKE_MAINSTACK,
+  NORTH_OF_CANNON,
+  NORTH_OF_TRAP,
+  WEST_OF_HAMMER,
+} from "../../tiles";
 import { seenMoves, wentWestAndSouth, wentWestTwice } from "../penance/runner-moves";
 import { drawOffTheTrapFood } from "./trap-crash";
+import { TRAP_CHARGES } from "../../mechanics";
 
 // A defender's first call on the late east waves (W8 No X, W9 Standard): the mainstack, the west crash block, the
 // Henke multikill and the trap held for the first deaths.
 
 const MAINSTACK_FOOD = 5;
-// north of the cannon, on the row where an ss s crash stops the second runner, until its roll west (as on wave 5)
-const NORTH_OF_CANNON = tile(38, 36);
 const WEST_ROLL_DONE = 27.6;
 // the most ticks the defender holds the tile past the roll for the runner to reach it
 const WEST_BLOCK_TICKS = 20;
@@ -18,7 +24,6 @@ const OFF_THIRD_RUNNER_PATH = tile(44, 38);
 const BY_THE_TRAP = tile(46, 36);
 // the step off the trap food that lets runners aligned on the Henke mainstack eat together
 const ALIGNED_MULTIKILL = 30.0;
-const TRAP_CHARGES = 2;
 // the defender steps onto the trap food within a tick from this close
 const STEP_ON_REACH = 2;
 // the most a dying runner takes for its death to count

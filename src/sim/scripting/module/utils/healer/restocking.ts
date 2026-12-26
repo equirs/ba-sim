@@ -5,6 +5,7 @@ import { POISON_FOODS } from "../calls/unheard-calls";
 import { destroyOtherFood } from "./healers";
 import type { RegCode } from "./reg-healer";
 import { TICK } from "../../core/time";
+import { SECOND_CALL_CHANGE } from "../../mechanics";
 
 // a Take-X click on the healer machine gives this many
 const TAKE_FOODS = 5;
@@ -186,15 +187,13 @@ export function* restockNextCallFoods(h: HealerApi, full: number, kept: number):
   }
 }
 
-// the last call's change, as the healer player hears it
-const LAST_CALL_CHANGE = 60.6;
 // the takes of the called food before a Stock-Up fills the rest
 const LATE_TAKES = 2;
 
 // whether the run to the dispenser, 2 tiles a tick, ends after the last call comes
 function arrivesAfterCallChange(h: HealerApi): boolean {
   const ticks = Math.ceil(chebyshev(h.me.position, HEALER_DISPENSER) / 2);
-  return h.time + ticks * TICK > LAST_CALL_CHANGE + TICK / 2;
+  return h.time + ticks * TICK > SECOND_CALL_CHANGE + TICK / 2;
 }
 
 // Destroys the food left once the last call comes, takes its food twice and stocks up

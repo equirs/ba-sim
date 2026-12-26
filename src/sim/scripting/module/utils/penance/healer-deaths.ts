@@ -1,9 +1,7 @@
 import type { PlayerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
+import { FOOD_DAMAGE, POISON_INTERVAL, RED_DAMAGE } from "../../mechanics";
 
-const FOOD_DAMAGE = 4;
-const POISON_INTERVAL = 5;
-const RED_DAMAGE = 3;
 // how close to the healer player a healer has to be to count on food
 const IN_REACH = 3;
 const MOST_TICKS = 60;

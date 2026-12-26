@@ -1,7 +1,8 @@
 import { at, record } from "../../log/wave-log";
 import type { Game } from "../../game";
 import { chebyshev } from "../../tile";
-import { MAX_TRAP_CHARGES, type Trap } from "../../wave/trap";
+import { TRAP_CHARGES } from "../../scripting/module/mechanics";
+import type { Trap } from "../../wave/trap";
 import type { PenanceCounts } from "../../waves";
 import { PenanceGroup } from "../penance-group";
 import { Runner } from "./runner";
@@ -108,7 +109,7 @@ export class Runners extends PenanceGroup<Runner, PenanceCounts> {
     for (const trap of Object.values(game.traps)) {
       if (runner.trapKill && trap.charges > 0 && isAtTrap(trap, runner)) {
         trap.spendCharge(game.ticks);
-        record(game, trap.name, `has ${trap.charges} of ${MAX_TRAP_CHARGES} charges left`, "item");
+        record(game, trap.name, `has ${trap.charges} of ${TRAP_CHARGES} charges left`, "item");
       }
     }
   }

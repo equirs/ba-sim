@@ -5,10 +5,8 @@ import { lastChat } from "ba-sim/utils/calls";
 import { runUpWest } from "ba-sim/utils/movement";
 import { seenMoves, spawnedAt, spawnedFrom } from "ba-sim/utils/penance";
 import { endWithLobbyWalk, lobbyWalk } from "ba-sim/utils/wave-end";
-import { RUN_UP_WEST_START } from "ba-sim/tiles";
+import { BY_THE_FIGHTER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
 
-// beside the fighter spawn (24, 47), where the main settles
-const BY_THE_FIGHTER_SPAWN = tile(25, 46);
 // the first fighter, which dies first so the 18s fighter spawns on time
 const FIRST_SPAWN = 6.0;
 // when to click shrink-me-quick if first runner went s, to force early spawn
@@ -17,7 +15,6 @@ const SHRINK_CHECK = 17.4;
 const LAST_FIGHTER_SPAWN = 30.0;
 // the 36.0 spawn check, which a shrink landing on it pushes back 3 ticks
 const WAVE_END_CHECK_TICK = 60;
-const LAST_RUNNER = 3;
 // the 18s and 24s fighters, by spawn order, which the main claw specs
 const SPECCED_FIGHTERS = [3, 4];
 // the main goes melee once the 12s fighter is up, ahead of the 18s spec, and leaves the rangers to the 2a from then
@@ -54,7 +51,7 @@ function* forceWaveEnd(m: AttackerApi): ScriptSteps {
   yield* m.send(m.clicks.prayer("Smite"));
   let chomped: number | null = null;
   yield* m.waitUntil(() => {
-    chomped ??= m.game.runner(LAST_RUNNER)?.dying === true ? m.game.tick : null;
+    chomped ??= m.game.runner(m.game.runnersTotal)?.dying === true ? m.game.tick : null;
     const end = calledEnd(m);
     const blindEnd = chomped === null && end !== null && m.game.tick >= end - 1;
     return (chomped !== null && m.game.tick > chomped) || blindEnd || m.game.runnersKilled === m.game.runnersTotal;

@@ -14,19 +14,14 @@ import { guessOrder, waitForEggToTell } from "ba-sim/utils/calls";
 import { shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { runUpWest } from "ba-sim/utils/movement";
 import { livingCombatNpc, livingSpawnedFrom, spawnedFrom } from "ba-sim/utils/penance";
-import { EAST_LAUNCHER, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { BY_THE_RANGER_SPAWN, EAST_LAUNCHER, RUN_UP_WEST_START, SECOND_FAR_WEST } from "ba-sim/tiles";
 
-// far west beside the ranger spawn, as far west as the attackers reasonably get during the first call
-const BY_THE_RANGERS = tile(16, 45);
 // the last shot before the 30.0 spawns, which leaves the bow ready for them
 const LAST_SHOT_BEFORE_THE_CHANGE = 29.4;
 const THIRTY_SECOND = 30.0;
 // an attack clicked at 30.0 answers the old call or the new one by PID, so the 2a guesses a tick later
 const SECOND_GUESS = 30.6;
 const LAST_SPAWN = 42.0;
-// 1 east of the ranger spawn, where the 2a specs the 42s ranger and leaves straight for the cannon, reached by its
-// spawn
-const EAST_OF_RANGER_SPAWN = tile(19, 45);
 const TO_THE_LAST_RANGER = 40.8;
 // once the main leaves its spots for the lure, what's this close to them goes first, so they cape on time. Rangers hit
 // from range, so it reaches past their range, and the 2a keeps a target until it's well clear of the main
@@ -130,8 +125,8 @@ function rangersFirst(a: AttackerApi, done: () => boolean, chase = true): FightP
     spec: specced,
     specFirst: true,
     ready: clawsBefore(a, [SPECCED_FROM, LAST_SPAWN]),
-    home: BY_THE_RANGERS,
-    kiteTo: BY_THE_RANGERS,
+    home: SECOND_FAR_WEST,
+    kiteTo: SECOND_FAR_WEST,
     chase,
     done,
   };
@@ -185,7 +180,7 @@ export default attackerScript({
   *run(a) {
     a.keepCalling();
     yield* takeArrows(a, RUN_UP_WEST_START);
-    yield* runUpWest(a, BY_THE_RANGERS);
+    yield* runUpWest(a, SECOND_FAR_WEST);
     // only what's in bow range during the first call, so the 2a stays west
     yield* fightCombatNpcs(
       a,
@@ -199,7 +194,7 @@ export default attackerScript({
     );
     // what's near the main still goes before the 42s ranger
     yield* protectTheMain(a, () => false);
-    yield* a.send(...switchTo(a, "claws"), a.clicks.walk(EAST_OF_RANGER_SPAWN));
+    yield* a.send(...switchTo(a, "claws"), a.clicks.walk(BY_THE_RANGER_SPAWN));
     // the 42s ranger, specced on its spawn, then whatever is left, near the main first
     yield* a.waitUntil(() => lastRanger(a) !== undefined || a.time >= LAST_SPAWN + TICK / 2, Infinity);
     const last = lastRanger(a);

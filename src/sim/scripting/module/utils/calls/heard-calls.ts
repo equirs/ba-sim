@@ -1,8 +1,7 @@
 import type { AttackerApi, AttackStyle, EggItem, PlayerApi, ScriptSteps } from "../../core/api";
 import { lastChat } from "./chat-calls";
 import { styleToTry } from "./unheard-calls";
-
-const EGGS: readonly EggItem[] = ["red-egg", "green-egg", "blue-egg"];
+import { EGG_ITEMS } from "../../mechanics";
 
 /**
  * Returns the reader given, or else one of the style heard or guessed (see {@link styleToTry}), after waiting for the
@@ -35,7 +34,7 @@ export function* waitForEggToTell(a: AttackerApi): ScriptSteps<EggItem> {
  */
 export function chattedEgg(p: PlayerApi): EggItem | null {
   const typed = lastChat(p, /^.$/, { role: "collector", channel: "friends" });
-  return EGGS.find((egg) => egg.charAt(0) === typed?.text.toLowerCase()) ?? null;
+  return EGG_ITEMS.find((egg) => egg.charAt(0) === typed?.text.toLowerCase()) ?? null;
 }
 
 /**

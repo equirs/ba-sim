@@ -4,10 +4,9 @@ import { shootDuringStall, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils
 import { kiteAway, stackInLoop } from "ba-sim/utils/defender";
 import { followsMe, targetsTile } from "ba-sim/utils/penance";
 import { fortyEightOnMain, LOOP_EAST, LOOP_WEST } from "ba-sim/presets";
-import { EAST_TRAP, WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
+import { SOUTH_OF_TRAP, WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 import { RENDER_EDGE } from "ba-sim/tiles/w10";
 
-const SOUTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y - 1);
 // keeps healers that target the defender stuck north of the trap, on (45, 39)
 const STEP_SOUTH = tile(SOUTH_OF_TRAP.x, SOUTH_OF_TRAP.y - 1);
 // Out of the 60s's sight right after the trap food, while the main has no 48s. A straight click west from y=32 would

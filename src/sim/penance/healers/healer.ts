@@ -1,13 +1,15 @@
 import { Stun } from "../../cannon/stun";
 import { DEALT_POISON, hitLands, POISON, recordHit, type Hit, type HitCause } from "../hits";
 import type { Player } from "../../player/player";
+import {
+  FOOD_DAMAGE,
+  HEALER_REGEN_INTERVAL,
+  HITS_PER_POISON_LEVEL,
+  POISON_INTERVAL,
+} from "../../scripting/module/mechanics";
 import type { Runner } from "../runners/runner";
 import type { Tile } from "../../tile";
 
-const FOOD_DAMAGE = 4;
-const POISON_INTERVAL = 5;
-const HITS_PER_POISON_LEVEL = 5;
-const REGEN_INTERVAL = 100;
 /** The damage of a green egg's hit and of each poison hit after it. */
 export const GREEN_DAMAGE = 1;
 
@@ -201,7 +203,7 @@ interface Regen {
 // brought to 0 hitpoints doesn't regenerate in the tick before it dies; a zombie does
 function stepPoison(state: PoisonState, tick: number, { regenFrom, maxHitpoints, zombie }: Regen): number {
   const regenerates = state.hitpoints < maxHitpoints && (state.hitpoints > 0 || zombie);
-  if (tick > regenFrom && (tick - regenFrom) % REGEN_INTERVAL === 0 && regenerates) {
+  if (tick > regenFrom && (tick - regenFrom) % HEALER_REGEN_INTERVAL === 0 && regenerates) {
     state.hitpoints++;
   }
   if ((state.poisonDamage === 0 && !state.timerRuns) || tick < state.nextPoisonOn) {

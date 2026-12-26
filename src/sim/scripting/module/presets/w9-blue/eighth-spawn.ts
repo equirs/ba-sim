@@ -10,18 +10,16 @@ import { deathAfterEstimate, estimates, spawnTicks, unseenDeaths } from "../../u
 import { foodsEaten, hasDied } from "../../utils/penance/last-seen";
 import { stepOffRunnerPaths } from "../../utils/movement/moving";
 import { feedNear, healerNear } from "../../utils/healer/code-feeding";
+import { SPAWN_INTERVAL } from "../../mechanics";
 
 const TWELVE = 2;
 const EIGHTEEN = 3;
 // a healer dying before one of these spawn checks brings out the 8th: the 66.0 if it can, else at least the 72.0
 const EIGHTH_SPAWNS = [66.0, 72.0];
-// the healers alive at once on wave 9, out of 8
-const HEALER_CAP = 6;
 // the 12s's foods all wave by the second call's code, 2(36)
 const TWELVE_FOODS = 3;
 // 2 extra foods on the 18s bring a 66.0 spawn most of the time
 const MOST_FOODS = 3;
-const SPAWN_INTERVAL = 10;
 // how far the player feeds the healer from, rather than walk up to it first
 const FEED_REACH = 4;
 
@@ -127,7 +125,7 @@ function eighthSpawn(h: HealerApi, tracker: PoisonTracker): number {
   const death = (healer: HealerView) =>
     healer.zombie ? Infinity : deathAfterEstimate(estimate(healer), 0, h.game.tick);
   const deaths = [...living.map(death), ...unseenDeaths(h, tracker)];
-  return spawnTicks(h.game, deaths, HEALER_CAP)[0] ?? Infinity;
+  return spawnTicks(h.game, deaths)[0] ?? Infinity;
 }
 
 // the healer's death on its counted poison from when it was last seen, with the foods fed one a tick after `from`

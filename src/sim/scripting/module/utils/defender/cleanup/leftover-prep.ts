@@ -1,7 +1,7 @@
 import type { DefenderApi, Food, ItemView, RunnerView, ScriptSteps, Tile } from "../../../core/api";
 import { chebyshev, sameTile, tile } from "../../../core/tile";
-import { FOODS } from "./foods";
 import { grabLogs } from "./logs";
+import { FOODS, isFood } from "../../../mechanics";
 
 /**
  * The tiles a leftover runner cleanup uses.
@@ -95,7 +95,7 @@ function otherFood(d: DefenderApi, call: Food, trapFood: Tile): ItemView | undef
       near.push(...d.game.groundAt(tile(trapFood.x + dx, trapFood.y + dy)));
     }
   }
-  return near.find(({ kind }) => kind !== call && (FOODS as readonly string[]).includes(kind));
+  return near.find(({ kind }) => kind !== call && isFood(kind));
 }
 
 /**
@@ -104,7 +104,7 @@ function otherFood(d: DefenderApi, call: Food, trapFood: Tile): ItemView | undef
  */
 export function* unstick(d: DefenderApi, { tile: at }: ItemView, mainstack: Tile): ScriptSteps {
   d.note("took back food a runner was stuck on");
-  const foods = () => d.game.groundAt(at).filter(({ kind }) => (FOODS as readonly string[]).includes(kind));
+  const foods = () => d.game.groundAt(at).filter(({ kind }) => isFood(kind));
   const room = foods().length - freeSlots(d);
   if (room > 0) {
     const spare = [...FOODS].sort((a, b) => d.me.count(b) - d.me.count(a))[0]!;

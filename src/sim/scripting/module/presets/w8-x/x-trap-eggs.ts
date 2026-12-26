@@ -2,9 +2,10 @@ import { callReds } from "../../utils/cannon/red-calls";
 import type { CollectorApi, ScriptSteps, Tile } from "../../core/api";
 import { TICK } from "../../core/time";
 import { chebyshev, sameTile, tile } from "../../core/tile";
-import { AT_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, NORTH_OF_TRAP } from "../../tiles";
-import { convertToRed, eggsHeld, HOPPER_CAP, nearestEgg, takeEggs } from "../../utils/cannon/collecting";
+import { AT_CONVERTER, EAST_CANNON, EAST_HOPPER, NORTH_OF_TRAP } from "../../tiles";
+import { convertToRed, eggsHeld, nearestEgg, takeEggs } from "../../utils/cannon/collecting";
 import { wouldBlockRunner } from "../../utils/movement/moving";
+import { HOPPER_CAP } from "../../mechanics";
 
 // south-west of the trap, off the runners' way
 const BY_THE_TRAP = tile(43, 33);
@@ -12,7 +13,6 @@ const BY_THE_TRAP = tile(43, 33);
 // cape stall, so the collector leaves with what it has by then.
 const LEAVE_WITH_ANY = 48.6;
 const LEAVE = 51.6;
-const AT_LAUNCHER = tile(EAST_LAUNCHER.x, EAST_LAUNCHER.y - 1);
 
 /**
  * Refills a W8 X collector whose eggs all broke converting with the call's eggs that runners dropped around the trap,
@@ -32,7 +32,7 @@ export function* takeTrapEggs(c: CollectorApi): ScriptSteps {
   if (c.me.bagEggs > 0) {
     yield* loadBag(c, color === "blue-egg");
   }
-  yield* c.walkTo(AT_LAUNCHER);
+  yield* c.walkTo(EAST_CANNON);
 }
 
 // empties the bag on the way to the hopper, by the converter for blues, which the shooters have no use for

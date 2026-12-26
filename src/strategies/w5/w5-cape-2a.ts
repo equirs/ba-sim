@@ -27,7 +27,6 @@ const BY_THE_FIGHTERS = tile(25, 47);
 const BLOCK_ENDS = 36.0;
 // when a blocked or east last runner dies, which the main forces the check to with Nuff's certificate
 const BLOCKED_END = "46.2";
-const LAST_RUNNER = 5;
 // the main's cape holds the last spawns until then
 const LAST_SPAWN = 39.0;
 
@@ -63,7 +62,7 @@ function* thirtySeconds(a: AttackerApi): ScriptSteps {
 // after alching its horn before stocking, since the 48 code's healers outlive the runner.
 function* blockLastWest(a: AttackerApi): ScriptSteps {
   yield* a.send(a.clicks.walk(WEST_MOVEMENT_END));
-  const first = yield* a.firstMovementOf(LAST_RUNNER);
+  const first = yield* a.firstMovementOf(a.game.runnersTotal);
   const healerAlched = a.game.players("healer").some(({ alchedOn }) => alchedOn !== null);
   if (first !== "west") {
     if (first === "east" && healerAlched) {
@@ -74,7 +73,7 @@ function* blockLastWest(a: AttackerApi): ScriptSteps {
   }
   a.note("attacker blocking");
   yield* a.waitUntilTime(BLOCK_ENDS);
-  const runner = a.game.runner(LAST_RUNNER);
+  const runner = a.game.runner(a.game.runnersTotal);
   if (runner !== undefined && !sameTile(runner.position, WEST_MOVEMENT_END) && healerAlched) {
     a.chat(BLOCKED_END);
   }

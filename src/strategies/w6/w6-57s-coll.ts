@@ -11,6 +11,7 @@ import {
 } from "ba-sim/utils/cannon";
 import { waitForHealerOut } from "ba-sim/utils/wave-end";
 import { EAST_HOPPER, EAST_LAUNCHER, NORTH_WEST_OF_TRAP } from "ba-sim/tiles";
+import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 
 const EAST_WALL = tile(47, 34);
 const NORTH_EAST_OF_CANNON = tile(43, 30);
@@ -20,7 +21,6 @@ const WEST_OF_HOPPER = tile(39, 31);
 const LURE_THE_36S = tile(37, 29);
 const THIRTY_SIX_SECOND = 5;
 const STEP_OUT = 28.8;
-const CALL_CHANGE = 30.6;
 const WANTED_EGGS = 2;
 // the shrink holds a red or green first call through 31.8, and the call changes at 32.4
 const LAST_LANDING_ON_THE_HELD_CALL = 53;
@@ -46,7 +46,7 @@ function* grabEggs(c: CollectorApi): ScriptSteps {
   c.chat(first.charAt(0));
   const blueFirst = first === "blue-egg";
   const lastLanding = blueFirst ? LAST_LANDING_AFTER_BLUE : LAST_LANDING_ON_THE_HELD_CALL;
-  yield* c.waitUntilTime(blueFirst ? CALL_CHANGE : STEP_OUT);
+  yield* c.waitUntilTime(blueFirst ? FIRST_CALL_CHANGE : STEP_OUT);
   while (c.me.bagEggs < WANTED_EGGS && c.game.tick < lastLanding) {
     const spot = nearestEgg(c, c.heard, { radius: SEARCH_RADIUS, allowed: clearOfDefender });
     if (spot === undefined) {

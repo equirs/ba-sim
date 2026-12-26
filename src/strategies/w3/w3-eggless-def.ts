@@ -7,6 +7,7 @@ import {
   EAST_TRAP,
   HENKE_MAINSTACK,
   HENKE_TRAIL,
+  NORTH_OF_CANNON,
   NORTH_OF_TRAP,
   NORTH_WEST_OF_TRAP,
   SHIR_MAINSTACK,
@@ -32,7 +33,6 @@ const BY_HEALER_CAVE = tile(42, 44);
 // on the way there, since a straight walk phases the healer player on (40,46)
 const SOUTH_OF_CAVE = tile(39, 45);
 const BY_HEALER_CAVE_UNTIL = 24.0;
-const NORTH_OF_CANNON = tile(38, 36);
 const EAST_OF_CANNON = tile(45, 36);
 const NORTH_OF_CANNON_UNTIL = 19.8;
 const EAST_OF_CANNON_UNTIL = 22.2;

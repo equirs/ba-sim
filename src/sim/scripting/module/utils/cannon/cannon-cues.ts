@@ -6,8 +6,8 @@ import { clickLandsInStall, fireWhenReady } from "./shooting";
 import { livingHealer } from "../penance/last-seen";
 import { followsMe } from "../penance/healer-targets";
 import { EAST_LAUNCHER } from "../../tiles";
+import { RED_DAMAGE, CANNON_RANGE, SPLASH_RADIUS, eggFlightTicks } from "../../mechanics";
 
-const CANNON_RANGE = 15;
 // a red's splash reach, with a tile a tick for the healers' steps during its flight
 const SPLASH_REACH = 3 + 2;
 
@@ -106,18 +106,6 @@ export function redShotDue(p: PlayerApi, launcher: Tile, plan: RedPlan): boolean
   return plan.cue() && reachesOnLanding(p, launcher, target, plan.savedFor);
 }
 
-// The cannon's flight time (cannon.ts flightTicks): the egg lands on the first tick after 100 + 5 * distance client
-// cycles, and a red hits the tick after it lands.
-const FLIGHT_CYCLES = 100;
-const FLIGHT_CYCLES_PER_TILE = 5;
-const CYCLES_PER_TICK = 30;
-const SPLASH_RADIUS = 3;
-
-function redHitTicks(launcher: Tile, target: Tile): number {
-  const distance = chebyshev(launcher, target);
-  return Math.floor((FLIGHT_CYCLES + FLIGHT_CYCLES_PER_TILE * distance) / CYCLES_PER_TICK) + 2;
-}
-
 // whether a red fired at the target now hits the healer with the spawn order, or lands within splash of it
 function reachesOnLanding(p: PlayerApi, launcher: Tile, target: HealerView, id: number): boolean {
   if (target.id === id) {
@@ -127,7 +115,8 @@ function reachesOnLanding(p: PlayerApi, launcher: Tile, target: HealerView, id: 
   if (healer === undefined) {
     return false;
   }
-  const ticks = redHitTicks(launcher, target.position);
+  // a red hits the tick after it lands
+  const ticks = eggFlightTicks(chebyshev(launcher, target.position)) + 1;
   return chebyshev(stepsAhead(p, healer, ticks), stepsAhead(p, target, ticks)) <= SPLASH_RADIUS;
 }
 
@@ -157,7 +146,6 @@ export function* redStep(p: PlayerApi, launcher: Tile, plan: RedPlan): ScriptSte
   }
 }
 
-const RED_DAMAGE = 3;
 // how near the launcher a healer or the player it follows is to count as at the cannon
 const AT_THE_CANNON = 3;
 const BESIDE_LAUNCHER = 1;

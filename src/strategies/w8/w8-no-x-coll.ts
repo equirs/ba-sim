@@ -1,4 +1,4 @@
-import { collectorScript, tile } from "ba-sim";
+import { collectorScript } from "ba-sim";
 import { waveTick } from "ba-sim/utils/basics";
 import { dodgeRpHealers } from "ba-sim/utils/calls";
 import {
@@ -9,12 +9,10 @@ import {
   EAST_SIDE_CANNON,
   fetchEggsForLeftovers,
 } from "ba-sim/utils/cannon";
-import { EAST_HOPPER, EAST_LAUNCHER } from "ba-sim/tiles";
+import { EAST_HOPPER, EAST_LAUNCHER, WEST_SIDE } from "ba-sim/tiles";
 
 // the first call's eggs stop dropping at 30.0, and converting takes time
 const LEAVE_BY = 27.6;
-// up the west side to the converter, out of the healers' sight
-const WEST_SIDE_NORTH = tile(18, 29);
 // a red landing after the 54.0 spawn check can't bring the 60s out early
 const SIX_SAFE_FROM = 53.4;
 const SIX = 1;
@@ -36,7 +34,7 @@ export default collectorScript({
   *run(c) {
     c.keepCalling();
     // the collector doesn't lure healers, and brings an rp that follows it to the cannon
-    yield* dodgeRpHealers(c, GOAL_END, westEggsToEastHopper(c, { leaveBy: LEAVE_BY, westSide: [WEST_SIDE_NORTH] }));
+    yield* dodgeRpHealers(c, GOAL_END, westEggsToEastHopper(c, { leaveBy: LEAVE_BY, westSide: [WEST_SIDE] }));
     yield* shootRpsEarly(c, EAST_LAUNCHER, GOAL_END, {
       until: SHOOT_FROM,
       hold: () => c.time < SIX_SAFE_FROM && redMayHit(c, EAST_LAUNCHER, SIX),

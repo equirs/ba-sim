@@ -1,19 +1,8 @@
 import type { DefenderApi, HealerView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, tile } from "../../core/tile";
 import { deathTick, poisonEstimate } from "../penance/poison";
+import { lastHealerOut } from "../penance/spawn-timing";
 import { TICK } from "../../core/time";
-
-/**
- * The wave's last healer, which mustn't see the defender at its spawn.
- *
- * @category Luring healers
- */
-export interface LastHealer {
-  /** Its spawn order. */
-  readonly lastHealer: number;
-  /** The most healers out at once in the wave. */
-  readonly healersAtOnce: number;
-}
 
 /**
  * How a defender relures the healers the reds need onto the east cannon's side, then gets out of the last spawn's
@@ -21,7 +10,7 @@ export interface LastHealer {
  *
  * @category Luring healers
  */
-export interface EastRelure extends LastHealer {
+export interface EastRelure {
   /** The healers to bring around the cannon from the south, read when the pull south starts. */
   readonly important: () => readonly number[];
   /** The time the pull south starts, or earlier for a last healer due. */
@@ -58,8 +47,8 @@ const LEAVE_BY = 57.6;
  * @category Luring healers
  */
 export function* relureEastOfCannon(d: DefenderApi, plan: EastRelure): ScriptSteps {
-  const lastOut = () => d.game.healersOut >= plan.lastHealer;
-  const lastDue = () => lastHealerDue(d, plan);
+  const lastOut = () => lastHealerOut(d);
+  const lastDue = () => lastHealerDue(d);
   yield* d.waitUntil(() => d.time >= plan.pullFrom - TICK / 2 || lastOut() || lastDue(), Infinity);
   if (lastOut() || lastDue()) {
     yield* hideFromLastHealer(d);
@@ -89,14 +78,15 @@ export function* hideFromLastHealer(d: DefenderApi): ScriptSteps {
 }
 
 /** Returns whether the last healer spawns on the next spawn check, which the defender must be out of its sight for. */
-export function lastHealerDue(d: DefenderApi, { lastHealer, healersAtOnce }: LastHealer): boolean {
+export function lastHealerDue(d: DefenderApi): boolean {
+  const { healersOut, healersTotal, healersAtOnce } = d.game;
   const check = d.game.nextSpawnCheck;
   // a healer dying on the check's tick dies before it
   const dead = d.game.healers.filter(
     (healer) => !healer.dying && deathTick(poisonEstimate(healer), d.game.tick) <= check,
   ).length;
-  const living = d.game.healersOut - d.game.healersKilled - dead;
-  return d.game.healersOut === lastHealer - 1 && living < healersAtOnce && check - d.game.tick <= TICKS_TO_HIDE;
+  const living = healersOut - d.game.healersKilled - dead;
+  return healersOut === healersTotal - 1 && living < healersAtOnce && check - d.game.tick <= TICKS_TO_HIDE;
 }
 
 /** Returns whether the healer targets the player, as its facing shows. */

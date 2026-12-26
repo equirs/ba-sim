@@ -1,8 +1,13 @@
 import { collectorScript, tile } from "ba-sim";
-import { RUN_UP_WEST_START, SHIR_MAINSTACK, WEST_MOVEMENT_END, WEST_OF_RUNNER_SPAWN } from "ba-sim/tiles";
+import {
+  BY_THE_FIGHTER_SPAWN,
+  RUN_UP_WEST_START,
+  SHIR_MAINSTACK,
+  WEST_MOVEMENT_END,
+  WEST_OF_RUNNER_SPAWN,
+} from "ba-sim/tiles";
 
 const TO_FIGHTER_CAVE = 3.0;
-const BESIDE_FIGHTER_CAVE = tile(25, 46);
 const TO_WEST_BLOCK = 7.8;
 const TO_HEALER_SPREADS = 10.8;
 // 4 east of Shir's mainstack, where the collector helps spread the healers
@@ -31,7 +36,7 @@ export default collectorScript({
     }
     yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
     yield* c.waitUntilTime(TO_FIGHTER_CAVE);
-    yield* c.send(c.clicks.walk(BESIDE_FIGHTER_CAVE));
+    yield* c.send(c.clicks.walk(BY_THE_FIGHTER_SPAWN));
     yield* c.waitUntilTime(TO_WEST_BLOCK);
     yield* c.send(c.clicks.walk(WEST_MOVEMENT_END));
     // only a west first runner needs the block, so a south or east one sends the collector straight on

@@ -1,4 +1,4 @@
-import { healerScript, tile, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
+import { healerScript, type HealerApi, type PoisonFood, type ScriptSteps } from "ba-sim";
 import { waveTick, eachTick, letLand, typedTime } from "ba-sim/utils/basics";
 import { waitForNewCall } from "ba-sim/utils/calls";
 import { redsWillKill } from "ba-sim/utils/cannon";
@@ -15,7 +15,7 @@ import {
 import { waitOffRunnerPaths } from "ba-sim/utils/movement";
 import { poisonTracker } from "ba-sim/utils/penance";
 import { BAD_YOLO_END, callBadYolo, GOOD_YOLO_END } from "ba-sim/presets";
-import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
+import { EAST_OF_CANNON, HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 const TOFU: PoisonFood = "poisoned-tofu";
 const WORMS: PoisonFood = "poisoned-worms";
@@ -26,8 +26,6 @@ const FIRST_SIX_FOOD_BY = 13.2;
 const TO_TWENTY_FOUR = 23.4;
 // the first call's last food, before the call changes at 30.6
 const FIRST_CALL_OVER = 30.0;
-// on the lane east of the cannon, where the defender brings the 36s after a bad yolo
-const EAST_OF_CANNON = tile(43, 31);
 
 const FIRST_CALL: readonly CodeStep[] = [
   { healer: 1, foods: 1, from: 10.8, until: FIRST_SIX_FOOD_BY },

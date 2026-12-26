@@ -4,7 +4,7 @@ import {
   darkBowWhileWaiting,
   fightWestThenDarkBow,
   inSpawnSightBefore,
-  tagSpawnFirst,
+  tagSixFirst,
   type WestFight,
 } from "ba-sim/utils/attacker";
 import { chebyshev, sameTile, TICK, stopWhen } from "ba-sim/utils/basics";
@@ -13,8 +13,6 @@ import { TEN_RUN_UP } from "ba-sim/utils/movement";
 import { capeToEnd, guaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
 import { CANNON_LURE } from "ba-sim/tiles/w10";
 
-// the 6s fighter, which the main clicks to tag at 9.0 so it doesn't wander off to a teammate
-const SIX_FIGHTER = { kind: "fighter", spawn: 6.0, at: 9.0 } as const;
 const SECOND_CALL = 30.0;
 const FIGHT: WestFight = {
   kind: "fighter",
@@ -68,7 +66,7 @@ export default attackerScript({
     m.keepCalling();
     // the 36s picks from the players its spawn sees, so the main steps into sight for it whatever it's fighting
     const outOfSight = () => m.time >= IN_SIGHT_BY && !m.game.healerSpawnCanSee(m.me.position);
-    if (yield* stopWhen(outOfSight, fightWestThenDarkBow(m, { ...FIGHT, ...tagSpawnFirst(m, SIX_FIGHTER) }))) {
+    if (yield* stopWhen(outOfSight, fightWestThenDarkBow(m, { ...FIGHT, ...tagSixFirst(m, "fighter") }))) {
       yield* m.walkTo(FIGHT.darkBowTile);
       yield* darkBowLast(m, "fighter", FIGHT.lastSpawn, { bow: "msb" });
     }

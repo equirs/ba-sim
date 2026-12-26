@@ -1,6 +1,6 @@
 import type { DefenderApi, Food, ScriptSteps, Tile } from "../../../core/api";
 import { chebyshev, sameTile, tile } from "../../../core/tile";
-import { FOODS } from "./foods";
+import { FOODS } from "../../../mechanics";
 
 // the longest a run to the logs takes
 const LOGS_TICKS = 30;

@@ -310,10 +310,10 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     this.#typed.push(this.clicks.chat(text, channel));
   }
 
-  *wearForStall(name: StallName): ScriptSteps {
-    const wield = stallCapeWield(this.#player, this.clicks, name);
-    if (wield.length > 0) {
-      yield* this.send(...wield);
+  *wearForStall(name: StallName, ...first: Command[]): ScriptSteps {
+    const clicks = [...first, ...stallCapeWield(this.#player, this.clicks, name)];
+    if (clicks.length > 0) {
+      yield* this.send(...clicks);
     }
   }
 

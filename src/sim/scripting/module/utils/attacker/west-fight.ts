@@ -12,8 +12,8 @@ import { SpecLures } from "./spec-lures";
 import { bowFor } from "./venator";
 import { waveTick } from "../../core/time";
 import type { OffLimits } from "./off-limits";
+import { FIRST_CALL_CHANGE } from "../../mechanics";
 
-const FIRST_CALL_END = 30.6;
 const SECOND_CALL = 30.0;
 const THIRD_CALL = 60.0;
 // the rapid 3rd age bow's ticks between attacks
@@ -152,7 +152,7 @@ export function* fightWest(
     yield* takeArrows(a, runUp.start);
     yield* runUpWest(a, home, runUp);
     const first = sixRangerFirst(a);
-    yield* fightCombatNpcs(a, { ...plan, first, chase: false, kiteTo: home, done: () => a.time >= FIRST_CALL_END });
+    yield* fightCombatNpcs(a, { ...plan, first, chase: false, kiteTo: home, done: () => a.time >= FIRST_CALL_CHANGE });
   }
   yield* fightCombatNpcs(a, { ...plan, done });
 }

@@ -14,5 +14,6 @@ declare module "monaco-editor/languages/features/typescript/tsWorker" {
   export class TypeScriptWorker {
     constructor(context: unknown, createData: unknown);
     getLanguageService(): LanguageService;
+    getScriptText(fileName: string): Promise<string | undefined>;
   }
 }

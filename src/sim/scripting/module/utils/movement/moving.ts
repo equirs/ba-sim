@@ -3,6 +3,7 @@ import { chebyshev, sameTile, tile } from "../../core/tile";
 import { EAST_TRAP } from "../../tiles";
 import { crossesDefender, keepOffDefender, onDefendersTile } from "./phasing";
 import { stepAroundRunners } from "./planning";
+import { RUNNER_CYCLE, RUNNER_SEARCHES } from "../../mechanics";
 
 // how close the player gets to a healer it waits to feed
 // a runner this many steps from the player's tile would walk into them soon
@@ -99,9 +100,6 @@ function standsStill(p: PlayerApi, { position, destination }: RunnerView): boole
   return sameTile(position, destination) || sameTile(penanceStep(p, position, destination), position);
 }
 
-// the movement count each cycle tick searches for food with, from the sim's runner AI
-const SEARCH_COUNTS: Partial<Record<number, number>> = { 2: 2, 3: 3, 4: 1, 5: 2, 6: 3 };
-const CYCLE_LENGTH = 10;
 // the cycle tick a runner without a target takes its free movement
 const FREE_MOVEMENT_TICK = 6;
 
@@ -112,11 +110,11 @@ const FREE_MOVEMENT_TICK = 6;
 function setsOffIn({ cycleTick, movementCount }: RunnerView, within: number): number | null {
   let count = movementCount;
   for (let k = 1; k <= within; k++) {
-    const tick = ((cycleTick - 1 + k) % CYCLE_LENGTH) + 1;
+    const tick = ((cycleTick - 1 + k) % RUNNER_CYCLE) + 1;
     if (tick === 1) {
       count = (count % 3) + 1;
     }
-    if (tick === FREE_MOVEMENT_TICK || SEARCH_COUNTS[tick] === count) {
+    if (tick === FREE_MOVEMENT_TICK || RUNNER_SEARCHES[tick] === count) {
       return k;
     }
   }

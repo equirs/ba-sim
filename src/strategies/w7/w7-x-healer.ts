@@ -40,25 +40,20 @@ import {
   type XSevenReservePlan,
   type XSevenCode,
 } from "ba-sim/presets";
-import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
+import { AWAIT_SPAWN, CANNON_CUBBY, HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 // The tile north, for the 18s, and taken as the 54s spawns, so the player can spam it there without right clicks, then
 // back
 const NORTH_SPOT = tile(45, 42);
-const TWENTY_FOUR_SPOT = tile(43, 43);
 const CANNON_X = 41;
 // beside the cubby (42,31), where the 6s waits for its rp
 const BY_THE_CUBBY = tile(43, 32);
-// the way back up from the dispenser, east of the cannon and out of the 42 spawn's sight
-const EAST_SIDE = tile(42, 31);
 // a 24s north of this, by the cubby, is worth the chase
 const SOUTH_OF_THE_CUBBY_Y = 36;
 // the way down x=43 to the 42s and 24s, east of the cannon
 const DOWN_THE_EAST_SIDE = tile(43, 33);
 const CALL_CHANGE = 30.0;
-const SIX = 1;
-const TWELVE = 2;
-const EIGHTEEN = 3;
+const [SIX, TWELVE, EIGHTEEN] = [1, 2, 3];
 const FIRST_CALL_FOODS = 6;
 const TWENTY_FOUR = 4;
 const FORTY_TWO = 5;
@@ -102,7 +97,7 @@ function* fifthFoods(h: HealerApi, first: number, { code }: XPlay): ScriptSteps<
 function hideSpot(h: HealerApi): Tile {
   const twentyFour = livingHealer(h, TWENTY_FOUR);
   const west = twentyFour !== undefined && twentyFour.position.x < CANNON_X && !h.game.healerSpawnCanSee(h.me.position);
-  return west ? h.me.position : EAST_SIDE;
+  return west ? h.me.position : CANNON_CUBBY;
 }
 
 // a 24s down by the 42 spawn, which comes up the east side to the player by itself
@@ -126,9 +121,9 @@ function holdSpot(h: HealerApi, play: CodePlay): Tile {
   const spots: [number, Tile][] = [
     [16.8, SPAWN_MEET],
     [22.8, NORTH_SPOT],
-    [24.6, TWENTY_FOUR_SPOT],
+    [24.6, AWAIT_SPAWN],
     [CALL_CHANGE, BY_THE_CUBBY],
-    [42.0, EAST_SIDE],
+    [42.0, CANNON_CUBBY],
   ];
   const early = spots.find(([until]) => h.time < until - TICK / 2)?.[1];
   return early ?? (fiftyFourOut(h, play) ? NORTH_SPOT : SPAWN_MEET);
@@ -145,7 +140,7 @@ function* restock(h: HealerApi, stock: () => boolean, end: number): ScriptSteps 
   yield* destroyOtherFood(h);
   yield* takeThenStock(h, call, stock() ? STOCKED_SLOTS : 0);
   callLateRestock(h, end);
-  yield* h.send(h.clicks.walk(EAST_SIDE));
+  yield* h.send(h.clicks.walk(CANNON_CUBBY));
 }
 
 /**
@@ -217,7 +212,7 @@ function* playSecondCall(h: HealerApi, play: XPlay, { spawns, rescues }: XSevenR
   } else if (twentyFourDownSouth(h)) {
     // the player meets it coming up x=43 after the spawn, instead of chasing it through the middle
     yield* playCode(h, play, rescues);
-    yield* hideForSpawn(h, first, EAST_SIDE);
+    yield* hideForSpawn(h, first, CANNON_CUBBY);
     yield* h.walkTo(DOWN_THE_EAST_SIDE);
     yield* playCode(h, play, [{ ...twentyFour, from: first }]);
   } else if (yield* stopWhen(() => spawnHideDue(h, first, hideSpot(h)), playCode(h, play, before))) {

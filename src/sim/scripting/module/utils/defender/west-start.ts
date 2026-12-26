@@ -19,7 +19,6 @@ const LOGS_TICKS = 30;
 // runners wait beside the trap food until the defender steps off it
 const STEP_OFF = 25.8;
 const LAST_SPAWN = 36.0;
-const RUNNERS = 5;
 
 /**
  * Plays the W5 west start, which needs no collector lure and kills a runner by 30.0 on every perm. After {@link
@@ -55,11 +54,11 @@ export function* westTrail(d: DefenderApi, trapFood: number): ScriptSteps {
 }
 
 function* letOneRunnerOn(d: DefenderApi): ScriptSteps {
-  if (d.game.runnersLeft < RUNNERS) {
+  if (d.game.runnersLeft < d.game.runnersTotal) {
     return;
   }
   yield* d.send(d.clicks.walk(EAST_OF_TRAP));
   const onFood = () => d.game.runners.some(({ position }) => sameTile(position, NORTH_OF_TRAP));
-  yield* d.waitUntil(() => onFood() || d.game.runnersLeft < RUNNERS || d.time >= LAST_SPAWN, LOGS_TICKS);
+  yield* d.waitUntil(() => onFood() || d.game.runnersLeft < d.game.runnersTotal || d.time >= LAST_SPAWN, LOGS_TICKS);
   yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
 }

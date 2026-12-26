@@ -300,6 +300,24 @@ export interface GameView {
    * @category Healers
    */
   readonly healersTotal: number;
+  /**
+   * The most healers alive at once in the wave. Reserves wait for one to die, then spawn on the next check.
+   *
+   * @category Healers
+   */
+  readonly healersAtOnce: number;
+  /**
+   * How many fighters the wave has in all, reserves included.
+   *
+   * @category Fighters and rangers
+   */
+  readonly fightersTotal: number;
+  /**
+   * How many rangers the wave has in all, reserves included.
+   *
+   * @category Fighters and rangers
+   */
+  readonly rangersTotal: number;
   /** @category Arena and items */
   readonly traps: Record<TrapName, TrapView>;
   /**

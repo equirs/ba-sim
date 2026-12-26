@@ -1,18 +1,14 @@
 import { attackerScript, tile, type CombatNpcView, type AttackerApi, type ScriptSteps, type Tile } from "ba-sim";
 import { bowFor, clawsBefore, fightCombatNpcs, type FightPlan, takeArrows } from "ba-sim/utils/attacker";
 import { sameTile, TICK } from "ba-sim/utils/basics";
-import { heardChat, lastTypedTime } from "ba-sim/utils/calls";
+import { heardChat, lastTypedTime, NUFF_CALL } from "ba-sim/utils/calls";
 import { runUpWest } from "ba-sim/utils/movement";
 import { lastHealerOut, spawnedFrom } from "ba-sim/utils/penance";
 import { capeToEnd, guaranteedInterface, holdWaveEndCheck, holdWithMoreTime } from "ba-sim/utils/wave-end";
 import { badBlue, bothLeadRps, CAPE_FROM, endsSoon, MAIN_RENDER_TILE } from "ba-sim/presets";
-import { RUN_UP_WEST_START } from "ba-sim/tiles";
+import { MAIN_FAR_WEST, RESERVE_STALL, RESERVE_WAIT, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 
-// west of the ranger spawn, headed for at once, so first call healers don't relure onto the main
-const WEST_HOME = tile(16, 44);
-const FIRST_CALL_END = 30.6;
-// the healer player's call for Nuff's, when the first call's spare food goes on the 30s
-const NUFF_CALL = "nuff";
 const NUFF_CLICK = 30.0;
 // Nuff's holds the call change until then at the latest
 const TELL_BY = 32.4;
@@ -79,19 +75,19 @@ function* fight(m: AttackerApi): ScriptSteps {
     spec: specced,
     specFirst: true,
     ready: clawsBefore(m, SPECCED_SPAWNS),
-    home: WEST_HOME,
+    home: MAIN_FAR_WEST,
     // a tagged fighter comes to the main, often into the 2nd attacker's venator bounces
     tagFresh: (npc) => npc.kind === "fighter" && !specced(npc),
   };
   yield* takeArrows(m, RUN_UP_WEST_START);
-  yield* runUpWest(m, WEST_HOME);
-  const firstCall = { ...plan, chase: false, kiteTo: WEST_HOME };
+  yield* runUpWest(m, MAIN_FAR_WEST);
+  const firstCall = { ...plan, chase: false, kiteTo: MAIN_FAR_WEST };
   yield* fightCombatNpcs(m, { ...firstCall, done: () => m.time >= NUFF_CLICK - 0.3 });
   if (nuffCalled(m) && m.me.canStall("nuffs-study")) {
     yield* m.stall("nuffs-study");
     m.note("studied Nuff's");
   }
-  yield* fightCombatNpcs(m, { ...firstCall, done: () => m.time >= FIRST_CALL_END });
+  yield* fightCombatNpcs(m, { ...firstCall, done: () => m.time >= FIRST_CALL_CHANGE });
   // the collector needs the second egg call at once, in case it's blue
   yield* m.waitUntil(() => m.toTell !== null || m.time >= TELL_BY);
   if (m.toTell !== null) {
@@ -185,10 +181,6 @@ function healerOnMe(m: AttackerApi, ids?: readonly number[]): boolean {
   );
 }
 
-// a bad blue's 8th healer spawns at 66.0, and the main takes it from here unless rps lured onto it keep it west
-const EIGHTH_LURE = tile(43, 30);
-// a tile south-west of the lure tile, where the main capes once the 8th is out
-const EIGHTH_CAPE = tile(42, 29);
 // where the main holds its rps by the cannon, with the 2nd attacker taking the 8th
 const RP_HOLD = tile(40, 31);
 // the 30s, 36s and 42s
@@ -202,12 +194,12 @@ const RPS = [5, 6, 7];
 function* capeAfterTheEighth(m: AttackerApi): ScriptSteps {
   const takesTheEighth = !healerOnMe(m, RPS);
   m.note(takesTheEighth ? "main takes the 8th" : "main holds its rps");
-  yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(takesTheEighth ? EIGHTH_LURE : RP_HOLD));
+  yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(takesTheEighth ? RESERVE_WAIT : RP_HOLD));
   // the step south-west goes on the 8th's spawn, so it stops north of the cannon on its way to the main. The cape holds
   // the checks for an 84.0-87.0 end, so a sooner 8th still waits for it.
   yield* m.waitUntil(() => lastHealerOut(m), Infinity);
   if (takesTheEighth) {
-    yield* m.send(m.clicks.walk(EIGHTH_CAPE));
+    yield* m.send(m.clicks.walk(RESERVE_STALL));
   }
   yield* m.waitUntilTime(CAPE_FROM);
   yield* capeToEnd(m, ...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"));

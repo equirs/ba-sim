@@ -1,6 +1,7 @@
 import type { PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { TICK } from "../../core/time";
 import { heardChat } from "../../utils/calls/chat-calls";
+import { SPAWN_INTERVAL_SECONDS } from "../../mechanics";
 
 // W10 X 66s. Whether the reserves keep the 66.0 plan's times.
 
@@ -8,7 +9,6 @@ import { heardChat } from "../../utils/calls/chat-calls";
 const FIRST_RESERVE = 5;
 // the 36s, 42s and 48s come out a tick after the 18s, 12s and 6s die on 36.0, 42.0 and 48.0
 const RESERVES_OUT = [36.6, 42.6, 48.6];
-const SPAWN_EVERY = 6.0;
 // a fresh spawn picks a target a tick after it spawns
 const PICK_TICKS = 2;
 
@@ -45,7 +45,8 @@ export function unluredSpawn(p: PlayerApi): number | undefined {
   if (healersOut === healersTotal || heardChat(p, "no 36")) {
     return undefined;
   }
-  const next = (Math.floor(p.time / SPAWN_EVERY + TICK / SPAWN_EVERY / 2) + 1) * SPAWN_EVERY;
+  const next =
+    (Math.floor(p.time / SPAWN_INTERVAL_SECONDS + TICK / SPAWN_INTERVAL_SECONDS / 2) + 1) * SPAWN_INTERVAL_SECONDS;
   if (heardChat(p, "no 42")) {
     return next >= 60 ? next : undefined;
   }

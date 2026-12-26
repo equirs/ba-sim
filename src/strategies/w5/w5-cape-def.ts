@@ -15,7 +15,6 @@ const EMOTE_TILE = tile(EAST_TRAP.x, EAST_TRAP.y + 2);
 const DECOY = tile(EAST_TRAP.x, EAST_TRAP.y + 4);
 // with 3, a fourth west runner finds the mainstack empty and eats the bad food next to it
 const MAINSTACK_FOOD = 4;
-const LAST_RUNNER = 5;
 // the multikill is over by then
 const LEFTOVERS_FROM = 48.0;
 
@@ -39,7 +38,7 @@ export default defenderScript({
     // a free movement ends by the cycle start, so a blocked west runner is a tile short by now
     yield* d.waitUntilTime(36.0);
     const lastUnblockedWest =
-      lastWentWest && sameTile(d.game.runner(LAST_RUNNER)?.position ?? RUNNER_SPAWN, WEST_MOVEMENT_END);
+      lastWentWest && sameTile(d.game.runner(d.game.runnersTotal)?.position ?? RUNNER_SPAWN, WEST_MOVEMENT_END);
     if (missing > 0) {
       // the heard call blanks when the call changes
       yield* d.waitUntil(() => d.heard !== firstCall);
@@ -84,7 +83,7 @@ function* holdTrapFood(d: DefenderApi): ScriptSteps<{ lastWentWest: boolean; fir
   yield* d.dropOnArrival(1);
   yield* d.waitUntilTime(32.4);
   yield* d.take(DECOY, decoy);
-  const lastWentWest = (yield* d.firstMovementOf(LAST_RUNNER)) === "west";
+  const lastWentWest = (yield* d.firstMovementOf(d.game.runnersTotal)) === "west";
   const firstCall = yield* d.hearCall();
   if (lastWentWest) {
     yield* d.startWalking(NORTH_WEST_OF_TRAP);

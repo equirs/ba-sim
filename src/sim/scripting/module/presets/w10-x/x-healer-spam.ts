@@ -6,6 +6,7 @@ import { feedFromTile } from "../../utils/healer/tile-feeding";
 import { feedUpTo } from "../../utils/healer/healers";
 import { deathTick, poisonEstimate } from "../../utils/penance/poison";
 import { foodsEaten, hasDied, livingHealer } from "../../utils/penance/last-seen";
+import { SPAWN_INTERVAL_SECONDS } from "../../mechanics";
 
 // W10 X. The healer player's spam of the reserves by the west cannon after the restock.
 
@@ -63,7 +64,6 @@ const MOVE_IN_REACH = 3;
 const AT_THE_CANNON = 5;
 // a fresh spawn picks a target a tick after it spawns
 const PICK_TICKS = 2;
-const SPAWN_EVERY = 6.0;
 // the run from a reserve south of the cannon back out of the spawn's sight
 const LATE_SPAWN_HIDE = 1.8;
 // the last reserve this close to the tile the player meets it on sends the player there
@@ -227,11 +227,11 @@ function lateSpawnDue(h: HealerApi, { lastPicked }: TenSpam): boolean {
     return false;
   }
   if (healersOut < healersTotal) {
-    const nextSpawn = Math.ceil(h.time / SPAWN_EVERY) * SPAWN_EVERY;
+    const nextSpawn = Math.ceil(h.time / SPAWN_INTERVAL_SECONDS) * SPAWN_INTERVAL_SECONDS;
     return nextSpawn - h.time <= LATE_SPAWN_HIDE + TICK / 2;
   }
   const last = h.game.healer(healersTotal);
-  const sinceSpawn = h.time - Math.floor(h.time / SPAWN_EVERY + TICK / 2) * SPAWN_EVERY;
+  const sinceSpawn = h.time - Math.floor(h.time / SPAWN_INTERVAL_SECONDS + TICK / 2) * SPAWN_INTERVAL_SECONDS;
   return last !== undefined && last.target === null && last.foodsEaten === 0 && sinceSpawn <= PICK_TICKS * TICK;
 }
 

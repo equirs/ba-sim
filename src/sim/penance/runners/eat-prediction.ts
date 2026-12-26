@@ -1,6 +1,6 @@
 import type { Game } from "../../game";
 import type { Runner } from "./runner";
-import { CYCLE_LENGTH } from "./runner-timers";
+import { RUNNER_CYCLE } from "../../scripting/module/mechanics";
 import { killsRunner } from "./runner-actions";
 import { runnerPath } from "./runner-movement";
 
@@ -31,7 +31,7 @@ export function predictEat(game: Game, runner: Runner): PredictedEat | null {
   }
   // a runner eats on the tick after it reaches the food
   const ticks = runnerPath(game, runner).length + 1;
-  const cycleTick = ((runner.cycleTick - 1 + ticks) % CYCLE_LENGTH) + 1;
+  const cycleTick = ((runner.cycleTick - 1 + ticks) % RUNNER_CYCLE) + 1;
   if (!target.good) {
     return { cycleTick, crash: "hard" };
   }

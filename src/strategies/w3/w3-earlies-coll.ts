@@ -3,6 +3,7 @@ import { chebyshev, TICK, waveTick } from "ba-sim/utils/basics";
 import { FIGHTER_EGG_SIDES, fireWhenReady, groundEggs, takeEggs } from "ba-sim/utils/cannon";
 import { defenderLateToWestCannon } from "ba-sim/presets";
 import {
+  BY_THE_FIGHTER_SPAWN,
   COLLECTOR_CONVERTER,
   EAST_HOPPER,
   EAST_LAUNCHER,
@@ -12,7 +13,6 @@ import {
   WEST_MOVEMENT_END,
 } from "ba-sim/tiles";
 
-const BY_FIGHTER_SPAWN = tile(25, 46);
 // leaves time to load and reach the launcher before the shot
 const GIVE_UP_ON_EGGS = 24.0;
 // the latest convert that still loads in time for the 36.0 shot
@@ -111,13 +111,13 @@ function* blockWestRunner(c: CollectorApi): ScriptSteps {
     yield* c.send(c.clicks.walk(WEST_MOVEMENT_END));
     yield* c.waitUntilTime(10.8);
   }
-  yield* c.send(c.clicks.walk(BY_FIGHTER_SPAWN));
+  yield* c.send(c.clicks.walk(BY_THE_FIGHTER_SPAWN));
 }
 
 // 4 reds into the west cannon, for the collector's and defender's shots at 30.0 and 36.0
 function* westCannonRed(c: CollectorApi): ScriptSteps {
   yield* c.waitUntilTime(3.0);
-  yield* c.send(c.clicks.walk(BY_FIGHTER_SPAWN));
+  yield* c.send(c.clicks.walk(BY_THE_FIGHTER_SPAWN));
   yield* takeEggs(c, 4, () => c.time >= GIVE_UP_ON_EGGS);
   yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "red");
   for (const shot of RED_SHOTS) {

@@ -1,10 +1,9 @@
 import type { CollectorApi, ScriptSteps } from "../../core/api";
 import { chebyshev, tile } from "../../core/tile";
-import { EAST_HOPPER, EAST_LAUNCHER } from "../../tiles";
+import { EAST_CANNON, EAST_HOPPER, EAST_LAUNCHER } from "../../tiles";
 import {
   OPEN_LAUNCHER_AT,
   endsSoon,
-  LAUNCHER_STAND,
   pullNeeded,
   shootDuringCape,
   shootDuringCapes,
@@ -12,9 +11,10 @@ import {
   walkGuarded,
 } from "./bad-blue";
 import { launcherTarget } from "../../utils/cannon/cannon-cues";
-import { groundEggs, HOPPER_CAP, loadReds } from "../../utils/cannon/collecting";
+import { groundEggs, loadReds } from "../../utils/cannon/collecting";
 import { waitOffRunnerPaths, wouldBlockRunner } from "../../utils/movement/moving";
 import { crossesDefender, keepOffDefendersTile } from "../../utils/movement/phasing";
+import { HOPPER_CAP } from "../../mechanics";
 
 // W9 bad blue, the collector's part once neither of the first two calls is blue.
 
@@ -63,7 +63,7 @@ function* loadRedsButOne(c: CollectorApi): ScriptSteps {
     yield* c.send(c.clicks.emptyBag());
   }
   // the walk keeps off the runners and the defender
-  yield* walkGuarded(c, LAUNCHER_STAND);
+  yield* walkGuarded(c, EAST_CANNON);
   const held = () => c.me.count("red-egg");
   if (held() + c.game.eggsLoaded("red") > HOPPER_CAP) {
     yield* loadReds(c, EAST_HOPPER);

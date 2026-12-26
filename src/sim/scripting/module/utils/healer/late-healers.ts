@@ -6,11 +6,10 @@ import { healersOutOfView } from "../wave-end/wave-end";
 import { hearOrGuessPoison, POISON_FOODS } from "../calls/unheard-calls";
 import { destroyAllFood } from "./restocking";
 import { chebyshev, sameTile, tile } from "../../core/tile";
+import { RENDER_DISTANCE } from "../../mechanics";
 
 // from these in turn the player sees the whole west side, where narnia healers end up
 const NARNIA_SEARCH = [tile(28, 29), tile(28, 33)];
-// players see penance this close
-const RENDER_DISTANCE = 15;
 // a run to the dispenser and back to the cannon, about
 const TRIP_TICKS = 25;
 const CHANGE_SOON = 15;

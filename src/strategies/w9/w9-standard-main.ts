@@ -4,6 +4,7 @@ import { chebyshev, TICK, waveTick } from "ba-sim/utils/basics";
 import { fightOrBringRps, holdRpLures, rpFollower, type RpLures } from "ba-sim/utils/calls";
 import { lastHealerOut, nextHealerSpawn, spawnedFrom } from "ba-sim/utils/penance";
 import { capeWithGuaranteedInterface, holdWithMoreTime } from "ba-sim/utils/wave-end";
+import { RESERVE_WAIT } from "ba-sim/tiles";
 
 // the fighters the main claw specs spawn then
 const SPECCED_SPAWNS = [30.0, 36.0];
@@ -30,8 +31,6 @@ const RP_PIN = tile(39, 35);
 const RP_LURES: RpLures = { from: 30.0, byTick: waveTick(84.0), until: 48.0, holdOn: RP_PIN };
 // north-east toward the cannon, then south-west of it, out of the usual relure range of the 30s, 36s and 48s
 const ROUTE = [tile(36, 30), tile(40, 30)];
-// in range of the 66s's spawn
-const EIGHTH_WAIT = tile(43, 30);
 // 2 ticks from the wait reach the tile on 66.0
 const STEP_TO_EIGHTH_WAIT = 64.8;
 // An rp lured onto the main stops north of the cannon while the main waits west of it. The main steps over this early
@@ -42,8 +41,6 @@ const NORTH_OF_CANNON_FROM = 35;
 // 2 ticks early like the 66s's.
 const EARLY_EIGHTH = 60.0;
 const STEP_TO_EARLY_WAIT = 58.8;
-// the healers alive at once on wave 9, out of 8
-const HEALER_CAP = 6;
 // The cannon platform, where the main stalls with the 66s lured north of the cannon. A step to (42,29) often loses the
 // 30s, 36s or 48s.
 const STALL_TILE = tile(42, 33);
@@ -81,7 +78,7 @@ export default attackerScript({
     const stepDue = () =>
       m.time >= STEP_TO_EIGHTH_WAIT - TICK / 2 || earlyEighthDue(m) || lastHealerOut(m) || rpNorthOfCannon(m);
     yield* cleanUpWhileWaiting(m, stepDue);
-    yield* m.walkTo(EIGHTH_WAIT);
+    yield* m.walkTo(RESERVE_WAIT);
     const eighth = () => m.game.healer(m.game.healersTotal);
     yield* cleanUpWhileWaiting(m, () => eighth() !== undefined);
     const spawn = eighth()!.spawnedOn * TICK;
@@ -122,7 +119,7 @@ function earlyEighthDue(m: AttackerApi): boolean {
   if (m.time < STEP_TO_EARLY_WAIT - TICK / 2 || m.time >= EARLY_EIGHTH || m.game.healersToSpawn === 0) {
     return false;
   }
-  return nextHealerSpawn(m, HEALER_CAP) === waveTick(EARLY_EIGHTH);
+  return nextHealerSpawn(m) === waveTick(EARLY_EIGHTH);
 }
 
 // whether it's time to bring an rp stopped north of the cannon down its east side

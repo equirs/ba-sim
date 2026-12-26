@@ -11,11 +11,11 @@ import {
 import { reserveFollows } from "ba-sim/presets";
 import { WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
 import { WEST_EGG_WAIT } from "ba-sim/tiles/w10";
+import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 
 const WEST_RUN = tile(15, 33);
 // the last pickup lands before the first call changes at 30.6, when uncalled eggs explode
 const LAST_PICKUP_LANDING = 50;
-const FIRST_CALL_CHANGE = 30.6;
 const SEARCH_RADIUS = 6;
 // the eggs west of this stay out of the healers' sight
 const EAST_EDGE = 20;

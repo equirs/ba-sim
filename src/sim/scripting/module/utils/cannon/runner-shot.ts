@@ -3,9 +3,8 @@ import { launcherDistance } from "./launcher-distance";
 import { chebyshev } from "../../core/tile";
 import { TICK } from "../../core/time";
 import { chatCalls } from "../calls/chat-calls";
+import { CANNON_RANGE, RUNNER_CYCLE, RUNNER_SEARCHES } from "../../mechanics";
 
-// the launcher's reach
-const CANNON_RANGE = 15;
 // how far from the launcher a teammate counts as at the cannon
 const AT_THE_CANNON = 2;
 // e.g. "shoot runner at 55.8", which gives the shooters' first click
@@ -37,21 +36,18 @@ export function runnerTarget(p: PlayerApi, launcher: Tile): RunnerView | null {
   return targets.sort((a, b) => reach(a) - reach(b))[0] ?? null;
 }
 
-const CYCLE_TICKS = 10;
-// the movement count a runner searches with on each cycle tick
-const SEARCH_COUNTS: Partial<Record<number, number>> = { 2: 2, 3: 3, 4: 1, 5: 2, 6: 3 };
 // at defender level 2 and up
 const SNIFF_DISTANCE = 5;
 
 /** Returns the ticks until the runner's next search, if a player keeps rendering it. */
 export function ticksToSearch(runner: RunnerView): number {
   let { cycleTick, movementCount } = runner;
-  for (let ticks = 1; ticks <= 3 * CYCLE_TICKS; ticks++) {
-    cycleTick = (cycleTick % CYCLE_TICKS) + 1;
+  for (let ticks = 1; ticks <= 3 * RUNNER_CYCLE; ticks++) {
+    cycleTick = (cycleTick % RUNNER_CYCLE) + 1;
     if (cycleTick === 1) {
       movementCount = (movementCount % 3) + 1;
     }
-    if (SEARCH_COUNTS[cycleTick] === movementCount) {
+    if (RUNNER_SEARCHES[cycleTick] === movementCount) {
       return ticks;
     }
   }

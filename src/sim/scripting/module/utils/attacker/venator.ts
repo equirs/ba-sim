@@ -1,10 +1,7 @@
 import type { CombatNpcView, AttackerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { damageInFlight, lastPenanceLeft, livingCombatNpc, ownHitsKill } from "../penance/combat-npcs";
-
-// how far the venator bow's arrows bounce from the npc they hit
-const BOUNCE_RANGE = 2;
-const VENATOR_RANGE = 6;
+import { BOUNCE_RANGE, WEAPON_RANGES } from "../../mechanics";
 
 // the tiles a walking npc may cover before the shot, which goes off a tick after the choice
 const drift = ({ moving }: CombatNpcView) => (moving ? 1 : 0);
@@ -62,7 +59,7 @@ function othersNearby(a: AttackerApi, { sighting }: CombatNpcView): boolean {
 function bouncesTo(a: AttackerApi, { kind, id }: CombatNpcView): CombatNpcView[] {
   // a view taken when the fight started holds old positions
   const npc = livingCombatNpc(a, kind, id);
-  if (npc === undefined || chebyshev(a.me.position, npc.position) > VENATOR_RANGE - drift(npc)) {
+  if (npc === undefined || chebyshev(a.me.position, npc.position) > WEAPON_RANGES["venator-bow"] - drift(npc)) {
     return [];
   }
   return a.game.combatNpcs.filter(

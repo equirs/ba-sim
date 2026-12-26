@@ -13,6 +13,7 @@ import { feedAroundRunners, feedBlocking, followHealer } from "ba-sim/utils/heal
 import { walkOffRunnerPaths, type RunnerGuard } from "ba-sim/utils/movement";
 import { deathAfter, livingHealer, seenMoves } from "ba-sim/utils/penance";
 import { EAST_TRAP, HEALER_SPAWN } from "ba-sim/tiles";
+import { POISON_INTERVAL } from "ba-sim/mechanics";
 
 // the healer's spots: the 6s's path, the 12s's, and in blue beside the healer spawn. The reserve's is near the runner
 // cave, which keeps the red trap food within render distance of runners
@@ -25,10 +26,8 @@ const TWELVES_SPAWN_SIDE = tile(41, 45);
 const RESERVE_SPAWN_SIDE = tile(43, 44);
 const CALL_CHANGE = 30.0;
 // a healer must die by the 42.0 check, with a poison hit to spare, since a health bar reads low
-const POISON_INTERVAL = 5;
 const LAST_SAFE_DEATH = waveTick(42.0) - POISON_INTERVAL;
 const CANNON_KILLS_FROM = 30.0;
-const LAST_RUNNER = 4;
 const GREEN_FREE_FROM = 3;
 const SOUTH_WEST_OF_HEALER_SPAWN = tile(HEALER_SPAWN.x - 2, HEALER_SPAWN.y - 2);
 const TWELVE_SECOND = 2;
@@ -136,7 +135,7 @@ function eggGuard(h: HealerApi, egg: string): RunnerGuard {
     return { ignore: ({ spawnedOn }) => spawnedOn >= waveTick(CANNON_KILLS_FROM) };
   }
   if (egg === "blue-egg") {
-    return { wary: true, ignore: ({ id }) => id >= LAST_RUNNER, anyReaim: true };
+    return { wary: true, ignore: ({ id }) => id >= h.game.runnersTotal, anyReaim: true };
   }
   // Green needs the reserves at 24.0 and 36.0, which only runners 1 and 2 decide (bump oracle). The 12s healer must die
   // by 24.0 for the 24s spawn, so the player follows it across runner 2's way right behind the runner.

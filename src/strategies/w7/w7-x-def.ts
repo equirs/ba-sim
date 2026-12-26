@@ -3,7 +3,8 @@ import { stopWhen } from "ba-sim/utils/basics";
 import { shootAtTheCannon, shotsAtHealer, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { killLeftoverRunners, midStart, PICKUP_FOOD_TILE, spareBadFood } from "ba-sim/utils/defender";
 import { redsCalledFor, xSevenCalledCapeClick } from "ba-sim/presets";
-import { EAST_LAUNCHER, EAST_TRAP, NORTH_OF_TRAP } from "ba-sim/tiles";
+import { EAST_CANNON, EAST_LAUNCHER, EAST_TRAP, NORTH_OF_TRAP } from "ba-sim/tiles";
+import { SPAWN_INTERVAL_SECONDS } from "ba-sim/mechanics";
 
 const EMOTE_TILE = tile(EAST_TRAP.x, EAST_TRAP.y + 2);
 const MAINSTACK_FOOD = 3;
@@ -26,9 +27,6 @@ const FORTY_TWO = 5;
 const LEAVE_BEFORE_FORTY_EIGHT = 46.8;
 const FORTY_TWO_FOODS = 3;
 const FORTY_EIGHT = 48.0;
-const SPAWN_CHECKS = 6.0;
-// beside the east launcher, where penance can't reach, so the 42s stays lured onto the defender by the cannon
-const BY_THE_CANNON = tile(40, 33);
 
 /**
  * Wave 7 X. Plays the mid start, picks up the food next to the trap during the zombie hand emote, and holds the trap
@@ -97,7 +95,7 @@ function* lureFortyTwo(d: DefenderApi): ScriptSteps {
   const done = () => fortyTwo() !== undefined && (fortyTwo()!.foodsEaten >= FORTY_TWO_FOODS || fortyTwo()!.dying);
   // the 5th is out by 42.6 when it spawned at 42.0
   const leave = () =>
-    d.time < FORTY_EIGHT - SPAWN_CHECKS || fortyTwo() !== undefined ? LEAVE_BEFORE_FORTY_EIGHT : FORTY_EIGHT;
+    d.time < FORTY_EIGHT - SPAWN_INTERVAL_SECONDS || fortyTwo() !== undefined ? LEAVE_BEFORE_FORTY_EIGHT : FORTY_EIGHT;
   yield* d.waitUntil(() => done() || d.time >= leave(), Infinity);
-  yield* d.walkTo(BY_THE_CANNON);
+  yield* d.walkTo(EAST_CANNON);
 }

@@ -16,14 +16,9 @@ import { deathTick, luredOntoRole, outlivesPoison, poisonEstimate } from "ba-sim
 import { SIXTY_NINE_SPAM, spamTenReserves, type TenSpam } from "ba-sim/presets";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 import { BESIDE_HEALER_SPAWN, BETWEEN_SPAWNS } from "ba-sim/tiles/w10";
+import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 
-const SIX = 1;
-const TWELVE = 2;
-const EIGHTEEN = 3;
-const TWENTY_FOUR = 4;
-const THIRTY_SIX = 5;
-const FORTY_TWO = 6;
-const FORTY_EIGHT = 7;
+const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR, THIRTY_SIX, FORTY_TWO, FORTY_EIGHT] = [1, 2, 3, 4, 5, 6, 7];
 const FIRST_TAKES = 3;
 // a far click on the poison vent, whose path goes up x=39 to meet the 6s
 const POISON_VENT = tile(45, 38);
@@ -39,7 +34,6 @@ const BEFORE_TWENTY_FOUR = 23.4;
 const TWENTY_FOUR_FOODS = 4;
 const TWELVE_FOODS = 5;
 const FIRST_CALL_FOODS_BY = 27.0;
-const FIRST_CALL_ENDS = 30.6;
 // toward the 6s, pocketed north-west of the poison pool by the collector
 const TO_THE_POCKET = tile(42, 23);
 const SIX_FOODS = 4;
@@ -122,7 +116,7 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* feedUpTo(h, TWENTY_FOUR, foodsOwed(h, TWENTY_FOUR, TWENTY_FOUR_FOODS), {
     deadline: FIRST_CALL_FOODS_BY + TICK,
   });
-  yield* feedUpTo(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), { deadline: FIRST_CALL_ENDS - TICK });
+  yield* feedUpTo(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), { deadline: FIRST_CALL_CHANGE - TICK });
 }
 
 function onThePlayer(h: HealerApi, id: number): boolean {

@@ -15,13 +15,13 @@ import { penanceStep } from "ba-sim/utils/movement";
 import { luredOntoRole, spawnHideDue } from "ba-sim/utils/penance";
 import { lureLateSpawn, sixtySixReservesBehind, unluredSpawn } from "ba-sim/presets";
 import { AT_CONVERTER, WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
+import { SPELL_RANGE, FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 
 const SIX = 1;
 // in the spawn's sight, so the 6s picks the collector, then 2 south out of it after the spawn
 const IN_SPAWN_SIGHT = tile(39, 32);
 const OUT_OF_SIGHT = tile(39, 30);
 const SIX_SPAWN = 6.0;
-const SPELL_RANGE = 10;
 const CAST_BY = 12.0;
 const SPIKES = "Get-Spikes";
 // the 6s this close sends the collector to the east mushroom, then back past it to the far south-west one
@@ -42,7 +42,6 @@ const WEST_OF_THE_POCKET = tile(40, 24);
 // the 6s's foods once the healer player rps it in the second call
 const SIX_FOODS = 4;
 const LATEST_POCKET = 37.2;
-const CALL_CHANGE = 30.6;
 const THIRTY_SIX_SPAWN = 36.0;
 const THIRTY_SIX_PICKED = 36.6;
 const EGGS_EACH = 2;
@@ -138,7 +137,7 @@ function* pocketSix(c: CollectorApi): ScriptSteps {
   // the 36s mustn't see the collector, so the main lures it
   const hiding = () => spawnHideDue(c, THIRTY_SIX_SPAWN, BY_THE_TRAP);
   const allowed = (spot: Tile) => keepsPocketed(c, spot);
-  yield* takeEggs(c, EGGS_EACH, () => released() || hiding() || c.time >= CALL_CHANGE - 2 * TICK, allowed);
+  yield* takeEggs(c, EGGS_EACH, () => released() || hiding() || c.time >= FIRST_CALL_CHANGE - 2 * TICK, allowed);
   if (c.me.bagEggs > 0) {
     yield* c.send(c.clicks.emptyBag());
   }
@@ -147,7 +146,7 @@ function* pocketSix(c: CollectorApi): ScriptSteps {
   if (green !== undefined && !released()) {
     yield* c.send(c.clicks.walk(green));
   }
-  yield* c.waitUntil(() => released() || c.time >= CALL_CHANGE + TICK);
+  yield* c.waitUntil(() => released() || c.time >= FIRST_CALL_CHANGE + TICK);
   if (wantedEgg(c)) {
     yield* takeEggs(c, c.me.bagEggs + EGGS_EACH, () => released() || hiding(), allowed);
   }

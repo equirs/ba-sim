@@ -1,6 +1,6 @@
-import { HOPPER_CAP } from "./collecting";
 import type { PlayerApi } from "../../core/api";
 import { lastChat } from "../calls/chat-calls";
+import { HOPPER_CAP } from "../../mechanics";
 
 const ONE_EACH = "1 each";
 // with this many reds, the defender and 2nd attacker shoot 1 each, and with one fewer only the defender shoots 1

@@ -45,22 +45,15 @@ import {
   type BlueCode,
 } from "ba-sim/presets";
 import { SPAWN_MEET } from "ba-sim/tiles";
+import { NUFF_CALL } from "ba-sim/utils/calls";
 
 const BY_TRAP = tile(46, 39);
 // where the healer waits for the 30s, 36s and 42s spawns
 const SPAWN_SIDE = tile(43, 44);
-const SIX = 1;
-const TWELVE = 2;
-const EIGHTEEN = 3;
-const TWENTY_FOUR = 4;
-const THIRTY = 5;
-const THIRTY_SIX = 6;
-const FORTY_TWO = 7;
+const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR, THIRTY, THIRTY_SIX, FORTY_TWO] = [1, 2, 3, 4, 5, 6, 7];
 // the 6s's foods before its rp, which lands at or after 27.0 and kills it for the collector's blue at 40.8
 const SIX_FOODS = 8;
 const SIX_RP = 27.0;
-// the main's Nuff's at 30.0 holds the first call, so its spare food lands on the 30s
-const NUFF_CALL = "nuff";
 // rps on the way to the dispenser go in until then (the 12s's at 46.2)
 const RPS_ON_THE_WAY_BY = 48.0;
 // and until then for healers lured onto the collector, about when the player passes the cannon's south side

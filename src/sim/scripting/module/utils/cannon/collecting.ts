@@ -1,6 +1,7 @@
 import type { CollectorApi, Command, ItemKind, PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { AT_CONVERTER, EAST_CANNON_APPROACH, HIDDEN_RUN } from "../../tiles";
+import { EGG_ITEMS, HOPPER_CAP } from "../../mechanics";
 
 const SEARCH_RADIUS = 8;
 
@@ -195,8 +196,6 @@ export function* eggsToEastCannon(c: CollectorApi, westSide: readonly Tile[]): S
   yield* convertToRed(c);
 }
 
-const EGG_ITEMS = ["red-egg", "green-egg", "blue-egg"] as const;
-
 /**
  * Returns the eggs in the inventory, of any color.
  *
@@ -219,9 +218,6 @@ export function* convertToRed(c: CollectorApi): ScriptSteps {
     yield* c.waitUntil(() => c.me.count("blue-egg") < blue || c.me.count("green-egg") === 0 || eggsHeld(c) < before);
   }
 }
-
-/** The eggs of one color a hopper holds. */
-export const HOPPER_CAP = 5;
 
 /**
  * Loads the inventory's reds into the hopper, keeping one back for a reload after the scroller's stall. With 6 or more

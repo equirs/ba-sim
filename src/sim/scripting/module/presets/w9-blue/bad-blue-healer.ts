@@ -17,13 +17,9 @@ import { livingHealer } from "../../utils/penance/last-seen";
 import { followsMe } from "../../utils/penance/healer-targets";
 import { redsComing, stallReds } from "./stall-reds";
 import { earlyEighthCall, eighthKill, killForEighth, spamHidingFromEighth, spawnCheckFrom } from "./eighth-spawn";
+import { SECOND_CALL_CHANGE } from "../../mechanics";
 
-const TWELVE = 2;
-const EIGHTEEN = 3;
-const TWENTY_FOUR = 4;
-const THIRTY = 5;
-const THIRTY_SIX = 6;
-const FORTY_TWO = 7;
+const [TWELVE, EIGHTEEN, TWENTY_FOUR, THIRTY, THIRTY_SIX, FORTY_TWO] = [2, 3, 4, 5, 6, 7];
 // the second call's rps land at or after these times (code)
 const TWELVE_RP = 33.0;
 const EIGHTEEN_RP = 36.0;
@@ -186,19 +182,17 @@ function* rpTwelve(h: HealerApi, call: PoisonFood, needs: TwelveNeeds, deadline:
   }
 }
 
-// the call change the 4 takes wait for, as the healer player hears it
-const CALL_CHANGE = 60.6;
 // ticks to spare on the way, e.g. for the walk around the cannon and the destroys
 const SPARE_TICKS = 3;
-// the player reaches the dispenser by then for the call change
-const DISPENSER_BY = waveTick(CALL_CHANGE) - SPARE_TICKS;
+// the player reaches the dispenser by then for the call change, which the 4 takes wait for
+const DISPENSER_BY = waveTick(SECOND_CALL_CHANGE) - SPARE_TICKS;
 // the southmost row where a healer that sprays the player is still near the trap's runners, which it relures from
 const SPRAYED_FROM_Y = 26;
 
 // whether the player can stop for healers lured onto it to spray it, and still reach the dispenser by the call change
 function sprayTime(h: HealerApi): boolean {
   const ticks = Math.ceil(chebyshev(h.me.position, HEALER_DISPENSER) / 2) + SPARE_TICKS;
-  return h.me.position.y >= SPRAYED_FROM_Y && h.time + ticks * TICK <= CALL_CHANGE;
+  return h.me.position.y >= SPRAYED_FROM_Y && h.time + ticks * TICK <= SECOND_CALL_CHANGE;
 }
 
 // the healers lured onto the player that can reach it, nearest first, as a wall stops some (e.g. in the pocket)

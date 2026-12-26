@@ -74,13 +74,7 @@ export interface RegCode {
   readonly rpCallsBy?: number;
 }
 
-const SIX = 1;
-const TWELVE = 2;
-const EIGHTEEN = 3;
-const TWENTY_FOUR = 4;
-const FORTY_TWO = 5;
-const FORTY_EIGHT = 6;
-const SIXTY = 7;
+const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR, FORTY_TWO, FORTY_EIGHT, SIXTY] = [1, 2, 3, 4, 5, 6, 7];
 const FORTY_TWO_FOODS = 5;
 // the latest reserve spawn the healer player waits for before running to the dispenser
 const LEAVE_FOR_RESTOCK = 48.0;
@@ -94,7 +88,6 @@ const FORTY_EIGHT_WINDOW: DeathWindow = { after: 60, by: 80 };
 // The 12s's last first call food brings out the 42s, and the 6s's and 18s's foods at 33.0 the 48s and 60s. Any other
 // healer of the four can stand in for one of them.
 const RESERVE_GOAL: ReserveGoal = {
-  cap: 4,
   spawnOn: { [FORTY_TWO]: 70, [FORTY_EIGHT]: 80, [SIXTY]: 100 },
   code: { [SIX]: 1, [TWELVE]: 0, [EIGHTEEN]: 1, [TWENTY_FOUR]: 0 },
 };
@@ -184,7 +177,7 @@ function spawnTime(h: HealerApi, healerId: number, tracker: PoisonTracker | unde
     ...living.map((healer) => deathAfterEstimate(estimate(healer), 0, h.game.tick)),
     ...unseenDeaths(h, tracker),
   ];
-  const spawns = spawnTicks(h.game, deaths, RESERVE_GOAL.cap);
+  const spawns = spawnTicks(h.game, deaths);
   return (spawns[healerId - out - 1] ?? Infinity) * TICK;
 }
 

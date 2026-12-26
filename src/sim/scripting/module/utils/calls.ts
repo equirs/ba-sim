@@ -10,7 +10,7 @@ export { guessOrder, readCallFromGuesses, guessedCall, type CallGuess } from "./
 export { guessPoison } from "./healer/healers";
 export { poisonToFeed, hearOrGuessPoison, eggsToTry, styleToTry } from "./calls/unheard-calls";
 export { waitForNewCall } from "./healer/one-x-healer";
-export { heardChat, lastChat, chatCalls, type ChatFrom } from "./calls/chat-calls";
+export { NUFF_CALL, heardChat, lastChat, chatCalls, type ChatFrom } from "./calls/chat-calls";
 export { lastTypedTime } from "./wave-end/wave-end";
 export { RP_ME, rpCalledBy, rpHealerOn, fightOrBringRps, type RpLures, dodgeRpHealers } from "./calls/rp-lures";
 export { holdRpLures, rpFollower } from "./calls/rp-west";

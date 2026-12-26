@@ -12,6 +12,7 @@ import {
 import { runUpWest, type RunUp } from "ba-sim/utils/movement";
 import { WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
 import { WEST_EGG_WAIT } from "ba-sim/tiles/w10";
+import { HOPPER_CAP, FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 
 // the collector's run-up, out of the healer spawn's sight
 const RUN_UP: RunUp = { start: tile(15, 33), turnX: 18 };
@@ -21,9 +22,7 @@ const OTHERS_WANTED = 8;
 const LEAVE_THE_EGGS = 26.4;
 // up the west side to the hopper, out of the healers' sight
 const WEST_SIDE = tile(17, 31);
-const FIRST_CALL_CHANGE = 30.6;
 // a full hopper leaves the 2nd attacker one shot before the cape
-const FULL_HOPPER = 5;
 const ONE_SHOT_CALL = "1";
 const FIRST_SHOT = 49.8;
 // a shot's flight and a click again
@@ -59,7 +58,7 @@ export default collectorScript({
     }
     yield* convertToRed(c);
     yield* loadReds(c, WEST_HOPPER);
-    const twoaShoots = c.game.eggsLoaded("red") >= FULL_HOPPER;
+    const twoaShoots = c.game.eggsLoaded("red") >= HOPPER_CAP;
     if (twoaShoots) {
       c.chat(ONE_SHOT_CALL);
     }

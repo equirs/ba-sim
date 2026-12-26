@@ -27,9 +27,11 @@ import {
   holdWaveEndCheck,
   lobbyWalk,
   runnersDeathTick,
+  heldCapes,
 } from "ba-sim/utils/wave-end";
 import { runnerShotCalled } from "ba-sim/presets";
-import { EAST_OF_TRAP, FIGHTER_CAVE, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { EAST_OF_TRAP, FIGHTER_CAVE, MAIN_FAR_WEST, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { STALL_TICKS } from "ba-sim/mechanics";
 
 // by the fighter spawn, out of the healers' sight
 const FIGHTER_SIDE = tile(18, 44);
@@ -42,9 +44,6 @@ const LEAVE_THE_FIGHTERS = 37.2;
 // how close the main has to be to a fresh specced fighter to walk in and claw spec it as its tag
 const SPEC_REACH = 4;
 const LAST_RANGER_SPAWN = 42.0;
-// the arena's west edge, out of the healers' sight, which the fighters follow the main to between bow shots. A tile
-// south of the 2nd attacker's, so players can tell the attackers apart
-const WEST_EDGE = tile(16, 44);
 // an attack takes a tick or two, which leaves the main free to pick a stall at 58.8
 const LAST_ATTACK = 57.6;
 // next to the healer player's block tile, reached as the 48s spawns
@@ -68,31 +67,13 @@ const LATE_RUNNER_MULTIKILL_DEATHS = 105;
 // after a "shoot runner" call at 54.0 the stack dies at 55.8, the reds hit the stray about 7 ticks later, and it dies 2
 // ticks after that
 const SHOT_RUNNER_DEATHS = 103;
-const LAST_RUNNER_ID = 6;
 // 42.0
 const LATE_RUNNER_SPAWN_TICK = 70;
-type TimedStall = readonly [ticks: number, name: StallName];
 // stalls the main starts at 60.0 to hold the call change, shortest first. Stacked interfaces hold the check after them,
 // as most mains do
-const SHORT_STALLS: readonly TimedStall[] = [
-  [1, "mind-shield"],
-  [2, "commorb"],
-  [3, "shrink"],
-];
-// capes for healers that outlive a shrink, which hold the call until the player healer's food is used
-const CAPES: readonly TimedStall[] = [
-  [5, "slayer-cape"],
-  [6, "attack-cape"],
-  [7, "agility-cape"],
-  [8, "defence-cape"],
-  [9, "ranged-cape"],
-  [10, "farming-cape"],
-  [12, "fishing-cape"],
-  [13, "crafting-cape"],
-  [14, "herblore-cape"],
-  [15, "quest-cape"],
-  [15, "strength-cape"],
-];
+const SHORT_STALLS: readonly StallName[] = ["mind-shield", "commorb", "shrink"];
+// healers that outlive a shrink need a cape, which holds the call until the player healer's food is used
+const LONGEST_CAPE_TICKS = 15;
 
 const isSpecced = (npc: CombatNpcView) => npc.kind === "fighter" && SPECCED_SPAWNS.some((at) => spawnedAt(npc, at));
 // claws for the specced fighters, else the venator bow when its arrows can bounce, else the bow
@@ -102,7 +83,7 @@ function multikillDeaths(m: PlayerApi): number {
   if (runnerShotCalled(m)) {
     return SHOT_RUNNER_DEATHS;
   }
-  const last = m.game.runner(LAST_RUNNER_ID);
+  const last = m.game.runner(m.game.runnersTotal);
   const lateAndWest =
     last !== undefined && last.spawnedOn >= LATE_RUNNER_SPAWN_TICK && last.freeMovements[0] === "west";
   return lateAndWest ? LATE_RUNNER_MULTIKILL_DEATHS : HELD_MULTIKILL_DEATHS;
@@ -110,14 +91,15 @@ function multikillDeaths(m: PlayerApi): number {
 
 // Returns the stall that holds the call until the last food lands and the runners die, or none if the note and tablet
 // will do. Healers that outlive a shrink get a cape over the call change.
-function chooseStall(m: AttackerApi): TimedStall | undefined {
+function chooseStall(m: AttackerApi): StallName | undefined {
   const healersDie = healerDeaths(m);
   if (healersDie <= FIRST_CHECK_TICK && runnerShotCalled(m)) {
     return shotRunnerStall(m);
   }
   const runnersDie = runnerDeaths(m);
-  const [short, capes] = [held(m, SHORT_STALLS), held(m, CAPES)];
-  const longestShort = short.at(-1)?.[0] ?? 0;
+  const short = shortStalls(m);
+  const capes = heldCapes(m).filter((name) => STALL_TICKS[name] <= LONGEST_CAPE_TICKS);
+  const longestShort = Math.max(0, ...short.map((name) => STALL_TICKS[name]));
   if (healersDie - FIRST_CHECK_TICK > longestShort && capes.length > 0) {
     return covering(capes, healersDie - FIRST_CHECK_TICK);
   }
@@ -127,12 +109,12 @@ function chooseStall(m: AttackerApi): TimedStall | undefined {
 
 // A call change breaks the note and tablet, so a shot runner that dies after the check needs a stall over it. Without
 // reds flying at it yet, it dies too late for any stall to hold the check.
-function shotRunnerStall(m: AttackerApi): TimedStall | undefined {
+function shotRunnerStall(m: AttackerApi): StallName | undefined {
   const runnersDie = runnersDeathTick(m);
   if (runnersDie <= FIRST_CHECK_TICK || runnersDie === Infinity) {
     return undefined;
   }
-  return covering(held(m, SHORT_STALLS), runnersDie - FIRST_CHECK_TICK);
+  return covering(shortStalls(m), runnersDie - FIRST_CHECK_TICK);
 }
 
 // the tick the main expects the last healer to die on, or 0 with none left
@@ -145,13 +127,13 @@ function runnerDeaths(m: AttackerApi): number {
 }
 
 // the shortest stall that lasts the ticks, else the longest
-function covering(stalls: readonly TimedStall[], ticks: number): TimedStall | undefined {
-  return stalls.find(([length]) => length >= ticks) ?? stalls.at(-1);
+function covering(stalls: readonly StallName[], ticks: number): StallName | undefined {
+  return stalls.find((name) => STALL_TICKS[name] >= ticks) ?? stalls.at(-1);
 }
 
-// the stalls the main has the items for, e.g. no commorb in the default loadout
-function held(m: AttackerApi, stalls: readonly TimedStall[]): readonly TimedStall[] {
-  return stalls.filter(([, name]) => m.me.canStall(name));
+// the short stalls the main has the items for, e.g. no commorb in the default loadout
+function shortStalls(m: AttackerApi): StallName[] {
+  return SHORT_STALLS.filter((name) => m.me.canStall(name));
 }
 
 function runnersDieWithin(m: PlayerApi, ticks: number): boolean {
@@ -180,24 +162,25 @@ function* extendWave(m: AttackerApi): ScriptSteps {
   if (short) {
     yield* m.wait();
   } else {
-    yield* m.wearForStall(stall[1]);
+    yield* m.wearForStall(stall);
     yield* m.waitUntilTime(ASSESS_TIME + TICK);
   }
   yield* stallAndHold(m, short ? chooseStall(m) : stall);
 }
 
-function* stallAndHold(m: AttackerApi, stall: TimedStall | undefined): ScriptSteps {
+function* stallAndHold(m: AttackerApi, stall: StallName | undefined): ScriptSteps {
   if (stall === undefined) {
     // A wave that ends on the 60.0 check only needs the main walking into the lobby then. The walk waits for the last
     // look, since a cape started while moving stalls a tick longer.
     yield* m.send(lobbyWalk(m));
     yield* holdWaveEndCheck(m, runnersDieWithin);
   } else {
-    m.note(`extended the wave by ${stall[0]} ticks`);
-    m.chat(typedTime(FIRST_CHECK_TICK + stall[0]));
+    const ends = FIRST_CHECK_TICK + STALL_TICKS[stall];
+    m.note(`extended the wave by ${STALL_TICKS[stall]} ticks`);
+    m.chat(typedTime(ends));
     // the guaranteed interface goes with a stall the last death looks set to outlast
-    const outlasts = Math.max(healerDeaths(m), runnerDeaths(m)) > FIRST_CHECK_TICK + stall[0];
-    yield* m.stall(stall[1], ...(outlasts ? guaranteedInterface(m) : []));
+    const outlasts = Math.max(healerDeaths(m), runnerDeaths(m)) > ends;
+    yield* m.stall(stall, ...(outlasts ? guaranteedInterface(m) : []));
     yield* holdWaveEndCheck(m, runnersDieWithin);
   }
 }
@@ -287,7 +270,7 @@ function* tagFresh(m: AttackerApi, fresh: CombatNpcView): ScriptSteps {
 function* killFighters(m: AttackerApi): ScriptSteps {
   const tagged = new Set<number>();
   const untagged = () => m.game.combatNpcs.find((npc) => npc.kind === "fighter" && !npc.dying && !tagged.has(npc.id));
-  const fightUntil = function* (until: number, home: typeof FIGHTER_SIDE, kiteTo?: typeof WEST_EDGE): ScriptSteps {
+  const fightUntil = function* (until: number, home: typeof FIGHTER_SIDE, kiteTo?: typeof MAIN_FAR_WEST): ScriptSteps {
     while (m.time < until) {
       const fresh = untagged();
       if (fresh !== undefined) {
@@ -301,7 +284,7 @@ function* killFighters(m: AttackerApi): ScriptSteps {
       }
     }
   };
-  yield* fightUntil(TO_THE_CAVE, FIGHTER_SIDE, WEST_EDGE);
+  yield* fightUntil(TO_THE_CAVE, FIGHTER_SIDE, MAIN_FAR_WEST);
   // the 36s spawns beside the main at the cave, where the claw spec is its tag
   yield* m.send(...switchTo(m, "claws"), m.clicks.walk(FIGHTER_CAVE));
   yield* m.waitUntil(() => sameTile(m.me.position, FIGHTER_CAVE) || untagged() !== undefined);

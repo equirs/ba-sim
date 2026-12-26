@@ -21,14 +21,9 @@ import { poisonTracker, type PoisonTracker } from "ba-sim/utils/penance";
 import { SIXTY_NINE_SPAM, spamTenReserves } from "ba-sim/presets";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 import { BESIDE_HEALER_SPAWN } from "ba-sim/tiles/w10";
+import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 
-const SIX = 1;
-const TWELVE = 2;
-const EIGHTEEN = 3;
-const TWENTY_FOUR = 4;
-const FORTY_TWO = 5;
-const FORTY_EIGHT = 6;
-const FIFTY_FOUR = 7;
+const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR, FORTY_TWO, FORTY_EIGHT, FIFTY_FOUR] = [1, 2, 3, 4, 5, 6, 7];
 // on the way from the dispenser to the spawn, then beside it, where the 6s picks the player
 const ON_THE_WAY = tile(44, 38);
 const TO_THE_SIX = 9.0;
@@ -49,7 +44,6 @@ const SIX_LAST_BY = 28.2;
 const TWELVE_FOODS = 5;
 // south after the first call, so the 24s runs south as the call changes
 const SOUTH = tile(39, 38);
-const FIRST_CALL_ENDS = 30.6;
 const CATCH_UP_REACH = 8;
 const TWENTY_FOUR_FOODS = 3;
 const SECOND_CALL_REACH = 8;
@@ -62,7 +56,6 @@ const LATE_RESTOCK = 46.8;
 const LATE_RESTOCK_CALL = "72+";
 // the 12s's, 18s's and 6s's deaths bring out the 42s, 48s and 54s on time
 const RESERVES: ReserveGoal = {
-  cap: 4,
   spawnOn: { [FORTY_TWO]: waveTick(42.0), [FORTY_EIGHT]: waveTick(48.0), [FIFTY_FOUR]: waveTick(54.0) },
   code: { [SIX]: 0, [TWELVE]: 0, [EIGHTEEN]: 0 },
 };
@@ -116,8 +109,8 @@ function* feedFirstCall(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* headForSpawn(h, TWENTY_FOUR, BESIDE_HEALER_SPAWN);
   yield* feedOnceOut(h, TWENTY_FOUR, 1, { deadline: TWENTY_FOUR_FIRST_BY, direct: true });
   yield* feedNear(h, SIX, foodsOwed(h, SIX, SIX_FOODS), { deadline: SIX_LAST_BY, reach: CATCH_UP_REACH, direct: true });
-  yield* feedUpTo(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), { deadline: FIRST_CALL_ENDS - TICK });
-  yield* bringOutReserves(h, SIX_BY_FIFTY_FOUR, FIRST_CALL_ENDS - TICK, tracker);
+  yield* feedUpTo(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), { deadline: FIRST_CALL_CHANGE - TICK });
+  yield* bringOutReserves(h, SIX_BY_FIFTY_FOUR, FIRST_CALL_CHANGE - TICK, tracker);
   yield* h.send(h.clicks.walk(SOUTH));
 }
 

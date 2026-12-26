@@ -1,11 +1,11 @@
 import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim";
 import { fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
 import { TICK, waveTick, stopWhen } from "ba-sim/utils/basics";
-import { chatCalls, heardChat, lateRunnerLeft, rpCalledBy } from "ba-sim/utils/calls";
+import { chatCalls, heardChat, lateRunnerLeft, rpCalledBy, NUFF_CALL } from "ba-sim/utils/calls";
 import { spawnedFrom } from "ba-sim/utils/penance";
 import { capeToEnd, guaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
+import { RESERVE_STALL, RESERVE_WAIT } from "ba-sim/tiles";
 
-const NUFF_CALL = "nuff";
 const NUFF_CLICK = 30.0;
 // the fighter the main claw specs spawns then
 const SPECCED_SPAWN = 30.0;
@@ -26,12 +26,8 @@ const FIGHT: WestFight = {
 const WEST_SIDE = tile(20, 29);
 // out of the 54s spawn's sight beside its wait tile
 const OUT_OF_SIGHT = tile(41, 30);
-// in the 54s spawn's sight, reached on 54.0
-const FIFTY_FOUR_WAIT = tile(43, 30);
 const FIFTY_FOUR_ON = 54.0;
 const FIFTY_FOUR = 7;
-// a step south-west once the 54s spawns
-const STALL_TILE = tile(42, 29);
 // the cape's stall starts on the spawn if the hopper has eggs, so they last from then, and holds the call past 60.0
 const CAPE = "woodcutting-cape";
 // the healer player's "72+" means a later end, so the cooking cape's longer stall dupes more reds
@@ -71,15 +67,15 @@ export default attackerScript({
     // the cooking cape goes on as soon as the wave looks late. The step lands on the 54s spawn's sight tile as it spawns,
     // also from further off when the main runs late
     const toWear = () => lateEnd(m) && !m.me.wears(LATE_CAPE);
-    const stepNow = () => m.tick + m.previewLandings(m.clicks.walk(FIFTY_FOUR_WAIT)).length >= waveTick(FIFTY_FOUR_ON);
+    const stepNow = () => m.tick + m.previewLandings(m.clicks.walk(RESERVE_WAIT)).length >= waveTick(FIFTY_FOUR_ON);
     yield* m.waitUntil(() => toWear() || stepNow(), Infinity);
     if (toWear() && !stepNow()) {
       yield* m.send(...m.clicks.wield(LATE_CAPE), ...m.clicks.again());
       yield* m.waitUntil(stepNow, Infinity);
     }
     // a wield with the step keeps the step's tick
-    yield* m.send(...(toWear() ? m.clicks.wield(LATE_CAPE) : []), m.clicks.walk(FIFTY_FOUR_WAIT));
-    yield* m.waitUntilOn(FIFTY_FOUR_WAIT);
+    yield* m.send(...(toWear() ? m.clicks.wield(LATE_CAPE) : []), m.clicks.walk(RESERVE_WAIT));
+    yield* m.waitUntilOn(RESERVE_WAIT);
     const spawned = () => m.game.healer(FIFTY_FOUR) !== undefined || m.time >= LATEST_STEP - TICK / 2;
     yield* m.waitUntil(() => spawned() || toWear(), Infinity);
     if (toWear() && !spawned()) {
@@ -88,7 +84,7 @@ export default attackerScript({
     }
     // a late sign on the spawn's tick puts the cape on with the step
     const eggsReady = eggsLoaded(m);
-    yield* m.send(...(toWear() ? m.clicks.wield(LATE_CAPE) : []), m.clicks.walk(STALL_TILE));
+    yield* m.send(...(toWear() ? m.clicks.wield(LATE_CAPE) : []), m.clicks.walk(RESERVE_STALL));
     if (!eggsReady) {
       yield* waitForEggs(m);
     }

@@ -1,6 +1,7 @@
 import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
 import { MODULE_FILES } from "../sim/scripting/module-files";
+import { registerFolding } from "./folding/folding";
 import ScriptWorker from "./worker/script-worker?worker";
 
 export type Monaco = typeof monaco;
@@ -41,10 +42,14 @@ export function setUpMonaco(): Monaco {
     module: ModuleKind.ESNext,
     moduleResolution: ModuleResolutionKind.NodeJs,
   });
+  // checking every "ba-sim" file would hold up the worker for seconds as the page opens, but it needs them for imports
+  typescriptDefaults.setDiagnosticsOptions({ onlyVisible: true });
+  typescriptDefaults.setEagerModelSync(true);
   // models rather than extra libs, so the helper peeks can show them
   for (const [file, source] of Object.entries(MODULE_FILES)) {
     monaco.editor.createModel(source, "typescript", monaco.Uri.file(`${MODULE_DIRECTORY}${file}`));
   }
+  registerFolding(monaco);
   monaco.editor.defineTheme(THEME, {
     base: "vs-dark",
     inherit: true,
@@ -61,9 +66,9 @@ export function setUpMonaco(): Monaco {
   return monaco;
 }
 
-/** Creates the editor in the element, with no model until a script is shown. */
+/** Creates the editor in the element, with no model until a script is shown. A script opens with its imports folded. */
 export function createEditor(element: HTMLElement): monaco.editor.IStandaloneCodeEditor {
-  return monaco.editor.create(element, { ...EDITOR_OPTIONS, model: null });
+  return monaco.editor.create(element, { ...EDITOR_OPTIONS, model: null, foldingImportsByDefault: true });
 }
 
 /** Creates a read-only editor for a helper peek, which passes the wheel on at its scroll limits. */

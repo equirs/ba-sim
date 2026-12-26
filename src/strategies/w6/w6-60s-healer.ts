@@ -10,22 +10,17 @@ import {
   soonest,
 } from "ba-sim/utils/penance";
 import { rpThenBlock, spamWithRps, type BlockRun } from "ba-sim/presets";
-import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
+import { AWAIT_SPAWN, HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
 // after the first stock. The 6s takes several foods here even when the defender lures it a tick late
 const RUN_UP = tile(46, 37);
 // body blocks the 42s healer here, once the defender steps out to repair
 const BLOCK_TILE = tile(46, 39);
-// 2 south of the healer spawn, where the healer waits for the 24s, and with tofu the 18s
-const AWAIT_SPAWN = tile(43, 43);
 const NORTH_OF_BLOCK = tile(46, 38);
 
-const SIX_SECOND = 1;
-const TWELVE_SECOND = 2;
-const EIGHTEEN_SECOND = 3;
-const TWENTY_FOUR_SECOND = 4;
-const FORTY_TWO_SECOND = 5;
-const FORTY_EIGHT_SECOND = 6;
+const [SIX_SECOND, TWELVE_SECOND, EIGHTEEN_SECOND, TWENTY_FOUR_SECOND, FORTY_TWO_SECOND, FORTY_EIGHT_SECOND] = [
+  1, 2, 3, 4, 5, 6,
+];
 // the 6s's last food has to land at or after 18.0
 const SIX_SECOND_LAST_CLICK = 17.4;
 const SIX_SECOND_FOODS = 3;

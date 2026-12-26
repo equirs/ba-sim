@@ -14,26 +14,25 @@ import {
   toTheLauncherStand,
 } from "ba-sim/presets";
 import {
-  TWO_EAST_OF_TRAP,
-  HENKE_MAINSTACK,
-  HENKE_TRAIL,
-  WEST_LOGS,
+  CANNON_CUBBY,
   EAST_LOGS,
   EAST_OF_TRAP,
+  HENKE_MAINSTACK,
+  HENKE_TRAIL,
   NORTH_OF_TRAP,
   NORTH_WEST_OF_TRAP,
+  TWO_EAST_OF_TRAP,
+  WEST_LOGS,
 } from "ba-sim/tiles";
+import { FOODS } from "ba-sim/mechanics";
 
 const PLANNED_END = 78.0;
 const HIDING_TILE = tile(26, 45);
 // south of the east cannon platform
 const CANNON_PATH = tile(40, 29);
 const CANNON_TURN_X = 38;
-// out of sight of the 24s healer spawn
-const CANNON_HIDING_TILE = tile(42, 31);
 const RELURE_TILE = tile(46, 38);
 const RELURE_FOOD = 2;
-const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
 
 /**
  * The Blue wave 9 strat. The defender hides from the 18s and 24s healers, sets up trap food and stall food, and repairs
@@ -150,7 +149,7 @@ function* setUpAndRepair(d: DefenderApi): ScriptSteps {
   if (yield* firstTwoGoEast(d)) {
     yield* softCrashSecondRunner(d);
   } else {
-    yield* d.walkTo(CANNON_HIDING_TILE);
+    yield* d.walkTo(CANNON_CUBBY);
     yield* hideFromHealerSpawn(d, 24.0);
     yield* relure(d);
   }

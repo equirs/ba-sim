@@ -1,7 +1,7 @@
 import { lastHealerOut } from "../../utils/penance/spawn-timing";
 import type { EggColor, HealerView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { sameTile, tile } from "../../core/tile";
-import { EAST_LAUNCHER } from "../../tiles";
+import { EAST_CANNON, EAST_LAUNCHER } from "../../tiles";
 import { launcherTarget } from "../../utils/cannon/cannon-cues";
 import { stepOffRunnerPaths } from "../../utils/movement/moving";
 import { keepOffDefender, keepOffDefendersTile } from "../../utils/movement/phasing";
@@ -23,7 +23,6 @@ export function badBlue(p: PlayerApi): boolean {
 }
 
 /** Where the collector, defender and 2nd attacker stand by the east launcher, with healers lured onto them. */
-export const LAUNCHER_STAND = tile(40, 33);
 
 // a healer lured onto a player on the stand stops north of the cannon, from this row on, nearer the launcher than the 8th
 const NORTH_OF_CANNON = 35;
@@ -54,7 +53,7 @@ export function* toTheLauncherStand(p: PlayerApi): ScriptSteps {
       p.game.healers.some((healer) => inTheEighthsWay(p, healer) && healer.position.y > NORTH_OF_CANNON);
     yield* p.waitUntil(() => !coming() || p.game.tick >= until);
   }
-  yield* walkGuarded(p, LAUNCHER_STAND);
+  yield* walkGuarded(p, EAST_CANNON);
 }
 
 // the most ticks a guarded walk takes

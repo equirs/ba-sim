@@ -1,10 +1,7 @@
-import { attackerScript, tile, type CombatNpcView } from "ba-sim";
+import { attackerScript, type CombatNpcView } from "ba-sim";
 import { clawsBefore, fightCombatNpcs, takeArrows, tagThenClawSpec, withinClickRange } from "ba-sim/utils/attacker";
 import { livingCombatNpc, spawnedFrom } from "ba-sim/utils/penance";
-import { RUN_UP_WEST_START } from "ba-sim/tiles";
-
-// beside the ranger spawn (18, 45), where a claw spec reaches it
-const BY_THE_RANGER_SPAWN = tile(19, 45);
+import { BY_THE_RANGER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
 
 // the last fighter and ranger spawn, which the attackers claw spec
 const LAST_SPAWN = 24.0;

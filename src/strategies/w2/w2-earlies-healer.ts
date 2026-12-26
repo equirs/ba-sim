@@ -5,6 +5,7 @@ import { callForceOnRunnerHeal, feedAroundRunners, feedUpTo, landAtOrAfter } fro
 import { walkOffRunnerPaths, type KeepOff, type RunnerGuard } from "ba-sim/utils/movement";
 import { livingHealer, outlivesPoison } from "ba-sim/utils/penance";
 import { RUNNER_SPAWN } from "ba-sim/tiles";
+import { POISON_INTERVAL } from "ba-sim/mechanics";
 
 const EAST_OF_RUNNER_SPAWN = tile(RUNNER_SPAWN.x + 1, RUNNER_SPAWN.y);
 // The pocket by the runner cave, off the runners' ways to the trap food, where the healers come to the player. The
@@ -22,7 +23,6 @@ const NO_SPARE_AFTER = 30.0;
 const EIGHTEEN_SECOND = 3;
 // The healers should die by 30.0, before they can heal runners hit by greens, and must die by the 36.0 end check.
 // Ticks of the last deaths that make each, with a poison hit to spare, since a health bar reads low.
-const POISON_INTERVAL = 5;
 const NO_HEALING_BY = waveTick(30.0) - POISON_INTERVAL;
 const END_BY = waveTick(36.0) - 1 - POISON_INTERVAL;
 // Runners whose way the healer player may walk into, by spawn order: always, or only while feeding the 18s. The 24s

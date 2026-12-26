@@ -20,6 +20,7 @@ import { bowFor } from "./venator";
 import { fightingBow, rangeOf, taggingBow, tagsFirst } from "./bows";
 import { clawsOf, clawSwitchOf, specCostOf, type ClawFill } from "./claw-switch";
 import { TICK } from "../../core/time";
+import { SPAWN_INTERVAL_SECONDS } from "../../mechanics";
 
 const CLAW_BUTTONS: Record<AttackStyle, number> = { accurate: 0, aggressive: 1, controlled: 2, defensive: 3 };
 const ARROW_FOR_CALL: Record<AttackStyle, ItemKind> = {
@@ -188,9 +189,6 @@ export function arrowsFor(style: AttackStyle): ItemKind {
   return ARROW_FOR_CALL[style];
 }
 
-// a fighter or ranger spawns every 6 seconds
-const SPAWN_INTERVAL = 6.0;
-
 /**
  * Returns claws from the spawn before each of the spawns until it's out, else the bow, for `FightPlan.ready`. A player
  * waiting on a spawn to claw spec has the claws on already, and goes back to the bow after the spec.
@@ -202,7 +200,7 @@ export function clawsBefore(
   spawns: readonly number[],
   claws: "claws" | "claws-only" = "claws",
 ): () => Loadout {
-  return () => (spawns.some((at) => a.time >= at - SPAWN_INTERVAL && a.time <= at) ? claws : "bow");
+  return () => (spawns.some((at) => a.time >= at - SPAWN_INTERVAL_SECONDS && a.time <= at) ? claws : "bow");
 }
 
 /**

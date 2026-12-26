@@ -2,9 +2,8 @@ import type { CombatKind, CombatNpcView, AttackerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { spawnedFrom } from "../penance/combat-npcs";
 import type { FightPlan } from "./fighting";
+import { SPAWN_INTERVAL_SECONDS } from "../../mechanics";
 
-// combat npcs spawn this many seconds apart
-const SPAWN_INTERVAL = 6;
 // the bows' range plus a couple of steps, within which the tagged npc is about to be in range
 const ABOUT_IN_RANGE = 11;
 // the seconds after the click a tag gets to land
@@ -48,7 +47,7 @@ export function tagSpawnFirst(
   a: AttackerApi,
   { kind, spawn, at }: FirstTag,
 ): Required<Pick<FightPlan, "tagAt" | "skip">> {
-  const ofSpawn = (npc: CombatNpcView) => spawnedFrom(npc, spawn) && !spawnedFrom(npc, spawn + SPAWN_INTERVAL);
+  const ofSpawn = (npc: CombatNpcView) => spawnedFrom(npc, spawn) && !spawnedFrom(npc, spawn + SPAWN_INTERVAL_SECONDS);
   let hit = false;
   const fresh = () => {
     const tagged = a.game.combatNpcs.find((npc) => npc.kind === kind && ofSpawn(npc));
@@ -60,4 +59,13 @@ export function tagSpawnFirst(
     tagAt: { time: at, npc: (npc) => npc.kind === kind && ofSpawn(npc) },
     skip: (npc) => npc.kind !== kind && ofSpawn(npc) && fresh(),
   };
+}
+
+/**
+ * Returns {@link tagSpawnFirst} for wave 10's 6s of the kind, clicked at 9.0 so it doesn't wander off to a teammate.
+ *
+ * @category Tagging
+ */
+export function tagSixFirst(a: AttackerApi, kind: CombatKind): ReturnType<typeof tagSpawnFirst> {
+  return tagSpawnFirst(a, { kind, spawn: 6.0, at: 9.0 });
 }

@@ -4,8 +4,8 @@ import { heardChat, lastTypedTime } from "ba-sim/utils/calls";
 import { guaranteedInterface, endWithLobbyWalk, holdWaveEndCheck, outlastsStall } from "ba-sim/utils/wave-end";
 import { mainWestSpecs } from "ba-sim/presets";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
+import { STALL_TICKS } from "ba-sim/mechanics";
 
-const MAX_CAPE_TICKS = 8;
 const CAPE_REDS = { launcher: EAST_LAUNCHER, shooters: 3 };
 
 // a max cape clicked then moves the check to 51.0; forcing items hold it for a 54.0 if the 51.0 misses
@@ -67,7 +67,7 @@ export default attackerScript({
 // the collector, defender and 2nd attacker dupe during it. The defender's fake multi takes the runners. A forced cape
 // goes at 45.0, so the check its second holds a tick past the stall is still 51.0, else the cape waits for 45.6.
 function* fiftyOneCape(m: AttackerApi): ScriptSteps {
-  const outlasts = () => outlastsStall(m, MAX_CAPE_TICKS, { reds: CAPE_REDS, runnersDieWithin: () => true });
+  const outlasts = () => outlastsStall(m, STALL_TICKS["max-cape"], { reds: CAPE_REDS, runnersDieWithin: () => true });
   if (!outlasts()) {
     yield* m.waitUntilTime(FIFTY_ONE_CAPE);
   }

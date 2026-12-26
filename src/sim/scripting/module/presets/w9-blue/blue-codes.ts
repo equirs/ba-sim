@@ -5,12 +5,7 @@ import type { Deadline } from "../../utils/healer/healers";
 import { distanceTo } from "../../utils/penance/last-seen";
 import { TICK } from "../../core/time";
 
-const TWELVE = 2;
-const EIGHTEEN = 3;
-const TWENTY_FOUR = 4;
-const THIRTY = 5;
-const THIRTY_SIX = 6;
-const FORTY_TWO = 7;
+const [TWELVE, EIGHTEEN, TWENTY_FOUR, THIRTY, THIRTY_SIX, FORTY_TWO] = [2, 3, 4, 5, 6, 7];
 
 /** A food of the second call: the healer's foods all wave once it's fed, landing at or after the time (code). */
 export interface BlueRp {

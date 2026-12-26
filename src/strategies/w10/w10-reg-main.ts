@@ -1,12 +1,19 @@
 import { attackerScript, tile, type AttackerApi, type ScriptSteps, type StallName } from "ba-sim";
-import { darkBowWhileWaiting, fightWest, inSpawnSightBefore, tagSpawnFirst } from "ba-sim/utils/attacker";
+import { darkBowWhileWaiting, fightWest, inSpawnSightBefore, tagSixFirst } from "ba-sim/utils/attacker";
 import { chebyshev, sameTile, waveTick, eachTick, typedTime } from "ba-sim/utils/basics";
 import { launcherDistance } from "ba-sim/utils/cannon";
 import { TEN_RUN_UP } from "ba-sim/utils/movement";
 import { feedEstimate, poisonEstimate, type PoisonEstimate, poisonHit } from "ba-sim/utils/penance";
-import { guaranteedInterface, holdWaveEndCheck, waitForHealerOut } from "ba-sim/utils/wave-end";
+import {
+  guaranteedInterface,
+  holdWaveEndCheck,
+  waitForHealerOut,
+  heldCapes,
+  SHOT_INTERVAL,
+} from "ba-sim/utils/wave-end";
 import { FortyEightLure } from "ba-sim/presets";
 import { WEST_LAUNCHER } from "ba-sim/tiles";
+import { RED_DAMAGE, SPAWN_INTERVAL, STALL_TICKS } from "ba-sim/mechanics";
 
 // out of the healers' sight, in range of the fighter spawn
 const FIGHTER_WAIT = tile(16, 44);
@@ -21,8 +28,6 @@ const PIN_THE_60S = tile(23, 33);
 const MOST_LURE_TICKS = 6;
 // the earliest Reg 10 ends, so the main calls 75.0-78.0 for a realistic end
 const EARLIEST_END = 75.0;
-// the 6s fighter, which the main clicks to tag at 9.0 so it doesn't wander off to a teammate
-const SIX_FIGHTER = { kind: "fighter", spawn: 6.0, at: 9.0 } as const;
 const SECOND_CALL = 30.0;
 const LAST_COMBAT_SPAWN = 42.0;
 // the latest the main leaves the fighters and still reaches the lure tile by 48.0
@@ -33,36 +38,8 @@ const LEAVE_THE_LURE_TICKS = 9;
 // the latest the main leaves the lure tile and parks a following 48s on (23, 31) before the 60s's lure. The walk goes
 // around the cannon and takes about 7 ticks
 const PARK_THE_48S_BY = 55.2;
-const SPAWN_INTERVAL = 10;
-type Stall = readonly [ticks: number, name: StallName];
-
-// the running stalls a main can use while standing still, which hold the egg count. Mains reach for capes first
-const CAPES: readonly Stall[] = [
-  [5, "slayer-cape"],
-  [6, "attack-cape"],
-  [7, "agility-cape"],
-  [8, "defence-cape"],
-  [9, "ranged-cape"],
-  [10, "farming-cape"],
-  [12, "fishing-cape"],
-  [13, "crafting-cape"],
-  [14, "herblore-cape"],
-  [15, "quest-cape"],
-  [15, "strength-cape"],
-  [20, "smithing-cape"],
-  [20, "woodcutting-cape"],
-  [25, "cooking-cape"],
-];
-// the achievement cape's emote needs 2 clear tiles south of the player
-const ACHIEVEMENT_CAPE: Stall = [32, "achievement-cape"];
-const ROCK_PETS: readonly Stall[] = [
-  [17, "stay-rock"],
-  [18, "fetch-rock"],
-];
+const ROCK_PETS: readonly StallName[] = ["stay-rock", "fetch-rock"];
 const MOST_TICKS = 60;
-const RED_DAMAGE = 3;
-// a shooter's gap between shots, from the egg's flight and a tick to click again
-const SHOT_INTERVAL = 6;
 const SHOOTERS = 3;
 // the healer player's last call: 3 more on the 48s and 7 on the 60s
 const LAST_CALL_FOODS = 10;
@@ -162,32 +139,23 @@ function checkFrom(lastSpawn: number, tick: number): number {
   return lastSpawn + Math.ceil(Math.max(tick - lastSpawn, 0) / SPAWN_INTERVAL) * SPAWN_INTERVAL;
 }
 
-// the capes the main has, with the achievement cape where its emote has room
-function capes(m: AttackerApi): readonly Stall[] {
-  const { x, y } = m.me.position;
-  const clearSouth = m.game.isWalkable(tile(x, y - 1)) && m.game.isWalkable(tile(x, y - 2));
-  return held(m, clearSouth ? [...CAPES, ACHIEVEMENT_CAPE] : CAPES);
-}
-
-function held(m: AttackerApi, stalls: readonly Stall[]): readonly Stall[] {
-  return stalls.filter(([, name]) => m.me.canStall(name));
-}
-
 /**
  * Returns the stall that ends the wave soonest, the longest among ties, so it dupes the most eggs, with the tick it ends
  * the wave on, or null without any. A rock pet stall only wins when it ends the wave sooner than every cape. A stall
  * pushes a check due during it to the tick it ends, and the wave ends on a check with every healer dead. Stacked
  * interfaces then hold the check for the last death.
  */
-function chooseStall(m: AttackerApi, lastSpawn: number): { readonly stall: Stall; readonly end: number } | null {
+function chooseStall(m: AttackerApi, lastSpawn: number): { readonly stall: StallName; readonly end: number } | null {
   const start = m.game.tick + 1;
-  const end = ([ticks]: Stall) => {
+  const end = (stall: StallName) => {
+    const ticks = STALL_TICKS[stall];
     const pushed = checkFrom(lastSpawn, start) < start + ticks;
     return Math.max(pushed ? start + ticks : 0, lastDeath(m, start, ticks), waveTick(EARLIEST_END));
   };
-  const best = (stalls: readonly Stall[]) => [...stalls].sort((a, b) => end(a) - end(b) || b[0] - a[0])[0];
-  const cape = best(capes(m));
-  const rock = best(held(m, ROCK_PETS));
+  const best = (stalls: readonly StallName[]) =>
+    [...stalls].sort((a, b) => end(a) - end(b) || STALL_TICKS[b] - STALL_TICKS[a])[0];
+  const cape = best(heldCapes(m));
+  const rock = best(ROCK_PETS.filter((name) => m.me.canStall(name)));
   const stall = cape === undefined || (rock !== undefined && end(rock) < end(cape)) ? rock : cape;
   return stall === undefined ? null : { stall, end: end(stall) };
 }
@@ -200,20 +168,18 @@ function* forceWaveEnd(m: AttackerApi): ScriptSteps {
     yield* holdWaveEndCheck(m);
     return;
   }
-  const {
-    stall: [ticks, name],
-    end,
-  } = chosen;
+  const { stall, end } = chosen;
+  const ticks = STALL_TICKS[stall];
   m.note(`stalled ${ticks} ticks`);
   // mains wear a cape at least a tick ahead of its emote, which puts the stall off by that tick
   const chosenOn = m.game.tick;
-  yield* m.wearForStall(name);
+  yield* m.wearForStall(stall);
   // the end varies a lot on wave 10, so the main always calls it
   m.chat(typedTime(end + m.game.tick - chosenOn));
   // the guaranteed interface goes with a stall the last healer looks set to outlive
   const start = m.game.tick + 1;
   const outlasts = lastDeath(m, start, ticks) > start + ticks;
-  yield* m.stall(name, ...(outlasts ? guaranteedInterface(m) : []));
+  yield* m.stall(stall, ...(outlasts ? guaranteedInterface(m) : []));
   yield* holdWaveEndCheck(m);
 }
 
@@ -244,7 +210,7 @@ export default attackerScript({
       // only the main enters the healer spawn's sight, and never in the first call
       offLimits: inSpawnSightBefore(SECOND_CALL),
     } as const;
-    yield* fightWest(m, { ...fight, ...tagSpawnFirst(m, SIX_FIGHTER) }, { done: () => fightersDone(m) });
+    yield* fightWest(m, { ...fight, ...tagSixFirst(m, "fighter") }, { done: () => fightersDone(m) });
     yield* m.send(m.clicks.walk(LURE_THE_48S));
     // leftovers in reach of the lure tile take a dark bow shot while the main waits
     yield* darkBowWhileWaiting(m, () => m.time >= 48.0);

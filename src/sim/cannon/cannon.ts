@@ -3,6 +3,7 @@ import type { Game } from "../game";
 import { DEALT_POISON, damageBy } from "../penance/hits";
 import { GREEN_DAMAGE } from "../penance/healers/healer";
 import type { Player } from "../player/player";
+import { eggFlightTicks, HOPPER_CAP, RED_DAMAGE, SPLASH_RADIUS } from "../scripting/module/mechanics";
 import { chebyshev, type Tile } from "../tile";
 import { pickEggTarget, splashOrder, type EggAim, type EggTarget } from "./egg-targets";
 import { GreenPoison } from "./green-poison";
@@ -10,26 +11,11 @@ import { GreenPoison } from "./green-poison";
 export const EGG_COLORS = ["red", "green", "blue"] as const;
 export type EggColor = (typeof EGG_COLORS)[number];
 
-/** The eggs of one color both launchers share at most. */
-export const MAX_LOADED_EGGS = 5;
 /** Ticks from a shot until its egg leaves the shooter's own count. Everyone else sees it leave at once. */
 const SHOOTER_COUNT_LAG = 4;
-const DAMAGE: Record<EggColor, number> = { red: 3, green: GREEN_DAMAGE, blue: 0 };
+const DAMAGE: Record<EggColor, number> = { red: RED_DAMAGE, green: GREEN_DAMAGE, blue: 0 };
 const SPLASH_DAMAGE = 1;
-const SPLASH_RADIUS = 3;
 const SPLASH_ODDS = 2;
-
-const FLIGHT_CYCLES = 100;
-const FLIGHT_CYCLES_PER_TILE = 5;
-const CYCLES_PER_TICK = 30;
-
-/**
- * Returns the ticks an egg flies, which end when a green egg hits. The egg lands on the first tick after its 100 + 5 *
- * distance client cycles, so a flight of exactly 4 ticks (distance 4) lands on the 5th.
- */
-export function flightTicks(distance: number): number {
-  return Math.floor((FLIGHT_CYCLES + FLIGHT_CYCLES_PER_TILE * distance) / CYCLES_PER_TICK) + 1;
-}
 
 /** An egg on its way, which follows its target wherever it goes. Red hits the tick after it lands. */
 export interface EggFlight {
@@ -72,7 +58,7 @@ export class Cannon {
    * Adds eggs up to the limit, and returns how many fit. Eggs loaded during a stall stay out of the count until it ends.
    */
   load(color: EggColor, eggs: number, stalled = false): number {
-    const fitting = Math.min(eggs, MAX_LOADED_EGGS - this.loaded[color] - this.heldLoads[color]);
+    const fitting = Math.min(eggs, HOPPER_CAP - this.loaded[color] - this.heldLoads[color]);
     if (stalled) {
       this.heldLoads[color] += fitting;
     } else {
@@ -98,7 +84,7 @@ export class Cannon {
       return null;
     }
     const distance = chebyshev(from, target.previousPosition);
-    const flight = flightTicks(distance);
+    const flight = eggFlightTicks(distance);
     const shot = { color, by, from, target, firedOn: game.ticks, landsOn: game.ticks + flight, distance };
     this.flights.push(shot);
     this.shots.push(shot);

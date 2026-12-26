@@ -2,6 +2,7 @@ import { collectorScript, tile, type EggColor, type CollectorApi, type ScriptSte
 import { fireWhenReady, nearestEgg } from "ba-sim/utils/cannon";
 import { livingCombatNpc } from "ba-sim/utils/penance";
 import {
+  BY_THE_FIGHTER_SPAWN,
   EAST_HOPPER,
   EAST_LAUNCHER,
   RUN_UP_WEST_START,
@@ -10,7 +11,6 @@ import {
   WEST_MOVEMENT_END,
 } from "ba-sim/tiles";
 
-const BY_FIGHTER_SPAWN = tile(25, 46);
 const SEARCH_RADIUS = 4;
 // leaves time to load and reach the launcher before the shot
 const GIVE_UP_ON_EGGS = 18.0;
@@ -39,7 +39,7 @@ function* westCannonRed(c: CollectorApi): ScriptSteps {
   yield* c.waitUntilTime(3.0);
   yield* c.send(c.clicks.walk(tile(25, 40)));
   yield* c.waitUntilTime(6.0);
-  yield* c.send(c.clicks.walk(BY_FIGHTER_SPAWN));
+  yield* c.send(c.clicks.walk(BY_THE_FIGHTER_SPAWN));
   yield* takeFighterEggs(c, 2);
   yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "red");
   yield* c.waitUntilTime(30.0);

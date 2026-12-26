@@ -1,16 +1,10 @@
 import type { CollectorApi, ScriptSteps } from "../../core/api";
 import { TICK } from "../../core/time";
 import { tile } from "../../core/tile";
-import { AT_CONVERTER, EAST_HOPPER } from "../../tiles";
-import {
-  convertToRed,
-  eggsHeld,
-  HOPPER_CAP,
-  loadReds,
-  takeEggs,
-  westOfHealerSight,
-} from "../../utils/cannon/collecting";
+import { AT_CONVERTER, EAST_HOPPER, WEST_SIDE } from "../../tiles";
+import { convertToRed, eggsHeld, loadReds, takeEggs, westOfHealerSight } from "../../utils/cannon/collecting";
 import { callReds } from "../../utils/cannon/red-calls";
+import { HOPPER_CAP } from "../../mechanics";
 
 // what the bag holds, as some eggs break converting
 const OTHERS_WANTED = 8;
@@ -18,8 +12,6 @@ const OTHERS_WANTED = 8;
 const ENOUGH = 4;
 // Each leaves time to convert and load by 54.0. The main's cape stall holds back reds loaded later until it ends.
 const LEAVE = { "red-egg": 41.4, "green-egg": 35.4, "blue-egg": 34.2 };
-// down the west side and along the south, out of the healer spawn's sight
-const WEST_SIDE = tile(18, 29);
 const SOUTH_OF_CANNON = tile(36, 29);
 const UP_NORTH_EAST = tile(42, 21);
 

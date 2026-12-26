@@ -5,7 +5,7 @@ import {
   fightCombatNpcs,
   fightWest,
   inSpawnSight,
-  tagSpawnFirst,
+  tagSixFirst,
   switchTo,
 } from "ba-sim/utils/attacker";
 import { TICK } from "ba-sim/utils/basics";
@@ -15,8 +15,6 @@ import { combatCleared, livingSpawnedFrom, ownHitsKill } from "ba-sim/utils/pena
 import { sixtySixReservesBehind } from "ba-sim/presets";
 import { WEST_LAUNCHER } from "ba-sim/tiles";
 
-// the 6s ranger, which the 2a clicks to tag at 9.0 so it doesn't wander off to a teammate
-const SIX_RANGER = { kind: "ranger", spawn: 6.0, at: 9.0 } as const;
 // the 2a never enters the healer spawn's sight while healers are still to spawn
 const FIGHT = {
   kind: "ranger",
@@ -46,7 +44,7 @@ export default attackerScript({
   formats: ["DuoAtt"],
   *run(a) {
     a.keepCalling();
-    yield* fightWest(a, { ...FIGHT, ...tagSpawnFirst(a, SIX_RANGER) }, { done: () => rangersDone(a) });
+    yield* fightWest(a, { ...FIGHT, ...tagSixFirst(a, "ranger") }, { done: () => rangersDone(a) });
     yield* tagThenDarkBow(a);
     // leaves for the cannon once its arrows in flight kill whatever is left
     yield* fightCombatNpcs(a, { chase: true, offLimits: inSpawnSight, done: () => doomed(a) });

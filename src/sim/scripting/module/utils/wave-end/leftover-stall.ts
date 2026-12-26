@@ -3,26 +3,15 @@ import { chebyshev } from "../../core/tile";
 import { EAST_LAUNCHER, WEST_LAUNCHER } from "../../tiles";
 import { healersOutOfView, unseenHealersDie } from "./wave-end";
 import { expectedDeath, leftoverAim, leftoversInRange } from "../cannon/leftover-penance";
+import { RED_DAMAGE, STALL_TICKS } from "../../mechanics";
+import { SHOT_INTERVAL } from "./stall-forcing";
 
-const RED_DAMAGE = 3;
-// a shooter's gap between shots, from the egg's flight and a tick to click again
-const SHOT_INTERVAL = 6;
 const AT_LAUNCHER = 1;
 // how much sooner a stall has to end the wave to be worth it
 const SAVES_TICKS = 20;
 
-interface LeftoverStall {
-  readonly name: StallName;
-  readonly ticks: number;
-}
-
 // from the shortest: one volley, then one more each
-const STALLS: readonly LeftoverStall[] = [
-  { name: "shrink", ticks: 3 },
-  { name: "ranged-cape", ticks: 9 },
-  { name: "strength-cape", ticks: 15 },
-  { name: "woodcutting-cape", ticks: 20 },
-];
+const STALLS: readonly StallName[] = ["shrink", "ranged-cape", "strength-cape", "woodcutting-cape"];
 
 /**
  * Returns the main's stall for the reds loaded at leftover healers and runners, or null when the reds do as well
@@ -43,12 +32,13 @@ export function leftoverStall(p: PlayerApi, launcher: Tile): StallName | null {
     return null;
   }
   const hitpoints = left.reduce((sum, penance) => sum + penance.hitpoints, 0);
-  const kills = ({ ticks }: LeftoverStall) => shooters * RED_DAMAGE * Math.ceil(ticks / SHOT_INTERVAL) >= hitpoints;
+  const kills = (name: StallName) => shooters * RED_DAMAGE * Math.ceil(STALL_TICKS[name] / SHOT_INTERVAL) >= hitpoints;
   const stall = STALLS.find(kills);
   // the wave can't end before the stall does, and the healer player's food can beat the poison to the kill
   const short = p.game.eggsLoaded("red") * RED_DAMAGE < hitpoints;
-  const pays = short && stall !== undefined && p.game.tick + stall.ticks + SAVES_TICKS < lastDeathWithoutStall(p, left);
-  return pays ? stall.name : null;
+  const pays =
+    short && stall !== undefined && p.game.tick + STALL_TICKS[stall] + SAVES_TICKS < lastDeathWithoutStall(p, left);
+  return pays ? stall : null;
 }
 
 // a stall for the ones in range only delays the end while another lives elsewhere

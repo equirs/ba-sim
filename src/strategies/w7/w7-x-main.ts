@@ -22,6 +22,7 @@ import {
 } from "ba-sim/utils/wave-end";
 import { capeClickFor, xSevenCapeAt, xSevenCautiousCall, xSevenEnd } from "ba-sim/presets";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
+import { WEAPON_RANGES, SPAWN_INTERVAL, SPAWN_INTERVAL_SECONDS, STALL_TICKS } from "ba-sim/mechanics";
 
 // the fighters the main claw specs spawn then
 const SPECCED_SPAWNS = [30.0, 36.0];
@@ -38,7 +39,6 @@ const FIGHT: WestFight = {
   tagFresh: (npc) =>
     npc.kind === "fighter" && spawnedFrom(npc, SPECCED_SPAWNS[0]!) && !spawnedFrom(npc, SPECCED_SPAWNS[1]!),
 };
-const DARK_BOW_RANGE = 10;
 // a fresh healer picks its target within this many ticks of the spawn
 const SPAWN_TARGET_TICKS = 2;
 // beside the healer player's spot, reached from the south-west so the main doesn't phase them
@@ -76,18 +76,12 @@ function redsKill(m: AttackerApi): StallGuess {
 }
 
 type Cape = "strength-cape" | "woodcutting-cape" | "cooking-cape";
-// the capes' stalls in ticks, longest first, since a longer stall dupes more reds and holds the call longer
-const CAPES: readonly [Cape, number][] = [
-  ["cooking-cape", 25],
-  ["woodcutting-cape", 20],
-  ["strength-cape", 15],
-];
-// spawn checks come every 6 seconds
-const SPAWN_CHECKS = 6.0;
+// longest first, since a longer stall dupes more reds and holds the call longer
+const CAPES: readonly Cape[] = ["cooking-cape", "woodcutting-cape", "strength-cape"];
 
 // the next spawn check at or after now that a healer still to spawn can come out on
 function nextSpawnCheck(m: AttackerApi): number {
-  return Math.ceil((m.time + TICK / 2) / SPAWN_CHECKS) * SPAWN_CHECKS;
+  return Math.ceil((m.time + TICK / 2) / SPAWN_INTERVAL_SECONDS) * SPAWN_INTERVAL_SECONDS;
 }
 
 // the latest end the healer player called, e.g. 69 for "69+", or 0
@@ -210,12 +204,12 @@ function capePlan(m: AttackerApi, roaming: () => boolean, onTime = xSevenEnd(m))
   const spawn = calledSpawn(m) ?? (m.game.healersOut < m.game.healersTotal ? nextSpawnCheck(m) : null);
   const capeAt = capeClickFor(onTime);
   const earliest = Math.max(spawn ?? 0, capeAt);
-  const held = CAPES.filter(([cape]) => m.me.canStall(cape));
-  const clickFor = ([, ticks]: [Cape, number]) => end - TICK * (ticks + 1);
-  const [cape, ticks] = held.find((each) => clickFor(each) >= earliest - TICK / 2) ?? held.at(-1)!;
-  const click = Math.min(Math.max(clickFor([cape, ticks]), earliest), Math.max(LATEST_CAPE, earliest));
+  const held = CAPES.filter((cape) => m.me.canStall(cape));
+  const clickFor = (cape: Cape) => end - TICK * (STALL_TICKS[cape] + 1);
+  const cape = held.find((each) => clickFor(each) >= earliest - TICK / 2) ?? held.at(-1)!;
+  const click = Math.min(Math.max(clickFor(cape), earliest), Math.max(LATEST_CAPE, earliest));
   const lateSpawn = spawn !== null && spawn > capeAt + TICK / 2;
-  const late = end > onTime + TICK / 2 || outlastsStall(m, ticks, redsKill(m));
+  const late = end > onTime + TICK / 2 || outlastsStall(m, STALL_TICKS[cape], redsKill(m));
   return { cape, click, forced: cleaningUp || lateSpawn || late };
 }
 
@@ -329,7 +323,7 @@ function canShoot(m: AttackerApi, fighter: CombatNpcView): boolean {
   const target = roles.flatMap((role) => m.game.players(role)).find(({ slot }) => slot === fighter.target);
   const next = target === undefined ? fighter.position : penanceStep(m, fighter.position, target.position);
   const sees = (at: Tile) => m.game.lineOfSight(from, at);
-  return sees(fighter.position) && sees(next) && chebyshev(next, from) <= DARK_BOW_RANGE;
+  return sees(fighter.position) && sees(next) && chebyshev(next, from) <= WEAPON_RANGES["dark-bow"];
 }
 
 // Whether a shot would stop the main in the healer spawn's sight around a spawn, so the fresh healer lures onto them
@@ -339,9 +333,7 @@ function nearSpawnInSight(m: AttackerApi): boolean {
   }
   const next = m.game.nextSpawnCheck;
   const spawning = m.game.healersOut < m.game.healersTotal;
-  return (
-    (spawning && next - m.tick <= SPAWN_TARGET_TICKS) || m.tick - (next - waveTick(SPAWN_CHECKS)) <= SPAWN_TARGET_TICKS
-  );
+  return (spawning && next - m.tick <= SPAWN_TARGET_TICKS) || m.tick - (next - SPAWN_INTERVAL) <= SPAWN_TARGET_TICKS;
 }
 
 /**

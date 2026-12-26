@@ -105,6 +105,8 @@ export const NORTH_EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 1);
 export const EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y);
 /** @category Around the east trap */
 export const SOUTH_EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y - 1);
+/** @category Around the east trap */
+export const SOUTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y - 1);
 /**
  * Where a defender drops food for a late runner and holds it there for a multikill, e.g. on W3 eggless.
  *
@@ -216,3 +218,88 @@ export const AT_CONVERTER = tile(COLLECTOR_CONVERTER.x, COLLECTOR_CONVERTER.y + 
  * @category Attackers and collector
  */
 export const WEST_CANNON = tile(21, 33);
+/**
+ * North of the east cannon, on the row where an ss s crash stops the second runner.
+ *
+ * @category Around the east cannon
+ */
+export const NORTH_OF_CANNON = tile(38, 36);
+/**
+ * On the lane along the east cannon's east side.
+ *
+ * @category Around the east cannon
+ */
+export const EAST_OF_CANNON = tile(43, 31);
+/**
+ * The cubby on the east cannon's east side, which renders the healer spawn from out of its sight.
+ *
+ * @category Around the east cannon
+ */
+export const CANNON_CUBBY = tile(42, 31);
+/**
+ * South-east of the healer spawn, where the healer player waits for a fresh healer.
+ *
+ * @category Healer player
+ */
+export const AWAIT_SPAWN = tile(43, 43);
+/**
+ * One click from the 30s as it spawns, so a wrong guess still leaves time for the other food.
+ *
+ * @category Healer player
+ */
+export const THIRTY_WAIT = tile(44, 43);
+/**
+ * South of the east launcher, where players shoot from. Penance can't reach it, so healers lured onto a player
+ * there stay by the cannon.
+ *
+ * @category Attackers and collector
+ */
+export const EAST_CANNON = tile(40, 33);
+/**
+ * South-west of the east cannon, out of the healer spawn's sight, where the 2nd attacker waits for late spawns.
+ *
+ * @category Attackers and collector
+ */
+export const SAFE_ZONE = tile(36, 31);
+/**
+ * In a late healer spawn's sight, where the main draws a reserve before its stall.
+ *
+ * @category Attackers and collector
+ */
+export const RESERVE_WAIT = tile(43, 30);
+/**
+ * A step south-west of `RESERVE_WAIT`, out of the healer spawn's sight, where the main stalls once the reserve is out.
+ *
+ * @category Attackers and collector
+ */
+export const RESERVE_STALL = tile(42, 29);
+/**
+ * Beside the ranger spawn, where a claw spec reaches it.
+ *
+ * @category Attackers and collector
+ */
+export const BY_THE_RANGER_SPAWN = tile(RANGER_SPAWN.x + 1, RANGER_SPAWN.y);
+/**
+ * Beside the fighter spawn, out of the healer spawn's sight.
+ *
+ * @category Attackers and collector
+ */
+export const BY_THE_FIGHTER_SPAWN = tile(25, 46);
+/**
+ * By the ranger spawn at the arena's west edge, out of the healers' sight, where the main spends the first call.
+ *
+ * @category Attackers and collector
+ */
+export const MAIN_FAR_WEST = tile(16, 44);
+/**
+ * The 2nd attacker's `MAIN_FAR_WEST`, a tile north so players can tell the attackers apart.
+ *
+ * @category Attackers and collector
+ */
+export const SECOND_FAR_WEST = tile(16, 45);
+/**
+ * South-west of the west cannon, on the collector's way along the west side out of the healers' sight.
+ *
+ * @category Attackers and collector
+ */
+export const WEST_SIDE = tile(18, 29);

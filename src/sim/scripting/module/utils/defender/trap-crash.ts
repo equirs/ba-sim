@@ -2,8 +2,8 @@ import type { DefenderApi, Food, RunnerView, ScriptSteps } from "../../core/api"
 import { chebyshev, sameTile } from "../../core/tile";
 import { DISTRACTION_FOOD, NORTH_OF_TRAP } from "../../tiles";
 import { TICK } from "../../core/time";
+import { RUNNER_CYCLE, FOODS } from "../../mechanics";
 
-const CYCLE_TICKS = 10;
 // the cycle ticks the rest of a stack multis and soft crashes on when its lowest id runner dies eating
 const STACK_MULTI_TICK = 4;
 const STACK_SOFT_TICKS = [7, 8, 9, 10];
@@ -15,7 +15,6 @@ const RESTOCK_FOOD = 3;
 const RETARGET_LIMIT = 20;
 // the cycle tick after the one a crashed runner starts its free movement on
 const AFTER_FREE_MOVEMENT_TICK = 7;
-const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
 // the stack's lead eats this long after the step-off click: the defender steps off, then the lead steps on and eats
 const STEP_OFF_EAT_TICKS = 3;
 
@@ -41,7 +40,7 @@ export function stackHardCrashes(d: DefenderApi): boolean {
     return false;
   }
   const ticks = chebyshev(lead.position, NORTH_OF_TRAP) + 1;
-  const eatsOn = ((lead.cycleTick - 1 + ticks) % CYCLE_TICKS) + 1;
+  const eatsOn = ((lead.cycleTick - 1 + ticks) % RUNNER_CYCLE) + 1;
   return eatsOn !== STACK_MULTI_TICK && !STACK_SOFT_TICKS.includes(eatsOn);
 }
 
@@ -58,14 +57,14 @@ export function* drawOffTheTrapFood(d: DefenderApi): ScriptSteps<boolean> {
   yield* d.drop(1, food);
   const crashed = () => d.game.runners.filter(({ dying, position }) => !dying && sameTile(position, NORTH_OF_TRAP));
   // crashed runners that walk off on their free movement leave the tile for the defender to block
-  yield* d.waitUntil(() => cycleTick(d) === AFTER_FREE_MOVEMENT_TICK, CYCLE_TICKS);
+  yield* d.waitUntil(() => cycleTick(d) === AFTER_FREE_MOVEMENT_TICK, RUNNER_CYCLE);
   if (crashed().length === 0) {
     yield* d.take(DISTRACTION_FOOD, food);
     return false;
   }
   const drawn = ({ target }: RunnerView) => target !== null && sameTile(target.tile, DISTRACTION_FOOD);
   yield* d.waitUntil(() => crashed().every(drawn), RETARGET_LIMIT);
-  yield* d.waitUntil(() => cycleTick(d) === TAKE_CLICK_TICK, CYCLE_TICKS);
+  yield* d.waitUntil(() => cycleTick(d) === TAKE_CLICK_TICK, RUNNER_CYCLE);
   yield* d.take(DISTRACTION_FOOD, food);
   yield* d.walkTo(NORTH_OF_TRAP);
   return true;
@@ -85,7 +84,7 @@ function multiAfterEat(eatsOn: number): number | null {
   if (eatsOn === STACK_MULTI_TICK) {
     return 0;
   }
-  return STACK_SOFT_TICKS.includes(eatsOn) ? CYCLE_TICKS + STACK_MULTI_TICK - eatsOn : null;
+  return STACK_SOFT_TICKS.includes(eatsOn) ? RUNNER_CYCLE + STACK_MULTI_TICK - eatsOn : null;
 }
 
 /**
@@ -95,8 +94,8 @@ function multiAfterEat(eatsOn: number): number | null {
  * @category Trap crashes
  */
 export function* waitForSoftStepOff(d: DefenderApi): ScriptSteps {
-  const eatsOn = () => ((cycleTick(d) - 1 + STEP_OFF_EAT_TICKS) % CYCLE_TICKS) + 1;
-  yield* d.waitUntil(() => STACK_SOFT_TICKS.includes(eatsOn()), CYCLE_TICKS);
+  const eatsOn = () => ((cycleTick(d) - 1 + STEP_OFF_EAT_TICKS) % RUNNER_CYCLE) + 1;
+  yield* d.waitUntil(() => STACK_SOFT_TICKS.includes(eatsOn()), RUNNER_CYCLE);
 }
 
 /**
@@ -108,7 +107,7 @@ export function* waitForSoftStepOff(d: DefenderApi): ScriptSteps {
 export function slowMultiClick(d: DefenderApi, onTheStackBy: number, latest: number): number | null {
   const now = cycleTick(d);
   for (let ticks = 0; d.time + (ticks + STEP_OFF_EAT_TICKS) * TICK <= latest + TICK / 2; ticks++) {
-    const eatsOn = ((now - 1 + ticks + STEP_OFF_EAT_TICKS) % CYCLE_TICKS) + 1;
+    const eatsOn = ((now - 1 + ticks + STEP_OFF_EAT_TICKS) % RUNNER_CYCLE) + 1;
     const after = multiAfterEat(eatsOn);
     const multi = after === null ? null : d.time + (ticks + STEP_OFF_EAT_TICKS + after) * TICK;
     if (multi !== null && multi >= onTheStackBy - TICK / 2 && multi <= latest + TICK / 2) {
@@ -136,7 +135,7 @@ export function* distractCrashedRunners(d: DefenderApi): ScriptSteps<boolean> {
   if (!(yield* drawOffTheTrapFood(d))) {
     return false;
   }
-  yield* d.waitUntil(() => cycleTick(d) === RESTOCK_CLICK_TICK, CYCLE_TICKS);
+  yield* d.waitUntil(() => cycleTick(d) === RESTOCK_CLICK_TICK, RUNNER_CYCLE);
   const call = yield* d.hearCall();
   const repair = d.game.traps.east.needsRepair ? [d.clicks.repair()] : [];
   yield* d.send(...d.clicks.drop(call, RESTOCK_FOOD), ...repair);

@@ -1,10 +1,8 @@
-import { attackerScript, tile, type CombatNpcView } from "ba-sim";
+import { attackerScript, type CombatNpcView } from "ba-sim";
 import { clawsBefore, fightCombatNpcs, takeArrows } from "ba-sim/utils/attacker";
 import { runUpWest } from "ba-sim/utils/movement";
-import { RUN_UP_WEST_START } from "ba-sim/tiles";
+import { BY_THE_RANGER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
 
-// beside the ranger spawn (18, 45), where a claw spec reaches it
-const BY_THE_RANGER_SPAWN = tile(19, 45);
 // the last two rangers, by spawn order, which the 2a claw specs, and their usual spawn times
 const SPECCED_RANGERS = [5, 6];
 const SPECCED_SPAWNS = [30.0, 36.0];

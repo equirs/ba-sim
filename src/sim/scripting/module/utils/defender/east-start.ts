@@ -1,13 +1,11 @@
 import type { DefenderApi, ScriptSteps } from "../../core/api";
 import { tile } from "../../core/tile";
-import { NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL } from "../../tiles";
+import { CANNON_CUBBY, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL } from "../../tiles";
 import { dropMainstack } from "./east-trap";
 import { stockAtStart } from "./first-stock";
 
 // bad food south of the trap, which brings back runners that crash
 const SAFETY_FOOD = tile(43, 29);
-// renders the healer spawn from out of its sight
-const CUBBY = tile(42, 31);
 const TO_TRAP = 12.0;
 const TRAP_FOOD = 4;
 
@@ -21,7 +19,7 @@ export function* eastStart(d: DefenderApi): ScriptSteps {
   yield* stockAtStart(d);
   yield* d.startWalking(SAFETY_FOOD);
   yield* d.waitUntilOn(SAFETY_FOOD);
-  yield* d.dropAndWalk(1, CUBBY, d.badFood);
+  yield* d.dropAndWalk(1, CANNON_CUBBY, d.badFood);
   yield* d.waitUntilTime(TO_TRAP);
   yield* d.startWalking(NORTH_OF_TRAP);
 }

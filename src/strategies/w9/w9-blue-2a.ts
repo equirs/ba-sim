@@ -16,19 +16,16 @@ import {
   toTheLauncherStand,
   TWO_A_RENDER,
 } from "ba-sim/presets";
-import { NORTH_WEST_OF_TRAP, RUN_UP_WEST_START } from "ba-sim/tiles";
+import { NORTH_WEST_OF_TRAP, RUN_UP_WEST_START, SECOND_FAR_WEST } from "ba-sim/tiles";
+import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 
 const PLANNED_END = 78.0;
-// west of the ranger spawn, headed for at once, so first call healers don't relure onto the 2a
-const RANGER_HOME = tile(16, 45);
-const FIRST_CALL_END = 30.6;
 // the 2a claw specs the rangers that spawn then, the reserves
 const SPECCED_SPAWNS = [42.0, 48.0];
 // the 2a leaves a ranger still alive then for its cleanup
 const LATEST_LEAVE = 51.0;
 // the 2a chases what's left from then, once the runners have their food
 const CHASE_FROM = 63.0;
-const LAST_RUNNER = 9;
 // west of the east cannon, which keeps the important healers out of sight, so the 2a doesn't pull an rp, and within
 // render distance of the runner spawn and the trap
 const RENDER_TILE = tile(37, 32);
@@ -70,8 +67,8 @@ export default attackerScript({
       return;
     }
     const hold = (done: () => boolean) => (led ? a.waitUntil(done, Infinity) : holdRenderSpot(a, done));
-    yield* hold(() => seenMoves(a, LAST_RUNNER).length > 0);
-    if (seenMoves(a, LAST_RUNNER)[0] !== "west") {
+    yield* hold(() => seenMoves(a, a.game.runnersTotal).length > 0);
+    if (seenMoves(a, a.game.runnersTotal)[0] !== "west") {
       // a late rp lured onto the 2a still goes to the horn while the collector renders
       if (
         !led &&
@@ -109,11 +106,16 @@ function* fight(a: AttackerApi): ScriptSteps<boolean> {
     spec: specced,
     specFirst: true,
     ready: clawsBefore(a, SPECCED_SPAWNS),
-    home: RANGER_HOME,
+    home: SECOND_FAR_WEST,
   };
   yield* takeArrows(a, RUN_UP_WEST_START);
-  yield* runUpWest(a, RANGER_HOME);
-  yield* fightCombatNpcs(a, { ...plan, chase: false, kiteTo: RANGER_HOME, done: () => a.time >= FIRST_CALL_END });
+  yield* runUpWest(a, SECOND_FAR_WEST);
+  yield* fightCombatNpcs(a, {
+    ...plan,
+    chase: false,
+    kiteTo: SECOND_FAR_WEST,
+    done: () => a.time >= FIRST_CALL_CHANGE,
+  });
   // the player leaves once its own hits in flight kill the last one
   const lastRangerDead = () =>
     a.game.combatNpcsToSpawn === 0 &&

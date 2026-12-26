@@ -4,7 +4,7 @@ import { EGG_ITEMS } from "../items/items";
 import type { Player } from "../player/player";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
-import { MAX_LOADED_EGGS } from "./cannon";
+import { HOPPER_CAP } from "../scripting/module/mechanics";
 
 const EAST_LAUNCHER = tile(40, 34);
 
@@ -59,7 +59,7 @@ describe("the egg hopper", () => {
     input.push(load);
     game.tick();
     game.tick();
-    expect(game.cannon.count("red")).toBe(MAX_LOADED_EGGS);
+    expect(game.cannon.count("red")).toBe(HOPPER_CAP);
     expect(player.inventory.count("red-egg")).toBe(3);
     expect(game.messages.map(({ text }) => text)).toContain("You can't load any more explosive eggs.");
   });
@@ -71,7 +71,7 @@ describe("the egg hopper", () => {
     input.push(load);
     game.tick();
     game.tick();
-    expect(game.cannon.count("red")).toBe(MAX_LOADED_EGGS);
+    expect(game.cannon.count("red")).toBe(HOPPER_CAP);
     expect(player.eggBag).toEqual([]);
     expect(player.inventory.count("red-egg")).toBe(5);
     expect(player.inventory.count("green-egg")).toBe(1);

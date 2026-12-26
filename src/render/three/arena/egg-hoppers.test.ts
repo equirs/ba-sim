@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Cannon, MAX_LOADED_EGGS } from "../../../sim/cannon/cannon";
+import { Cannon } from "../../../sim/cannon/cannon";
+import { HOPPER_CAP } from "../../../sim/scripting/module/mechanics";
 import { hopperState } from "./egg-hoppers";
 
 describe("hopper state", () => {
@@ -8,10 +9,10 @@ describe("hopper state", () => {
     expect(hopperState(cannon)).toBe(0);
     cannon.load("green", 1);
     expect(hopperState(cannon)).toBe(1);
-    cannon.load("green", MAX_LOADED_EGGS);
-    cannon.load("red", MAX_LOADED_EGGS);
+    cannon.load("green", HOPPER_CAP);
+    cannon.load("red", HOPPER_CAP);
     expect(hopperState(cannon)).toBe(1);
-    cannon.load("blue", MAX_LOADED_EGGS);
+    cannon.load("blue", HOPPER_CAP);
     expect(hopperState(cannon)).toBe(2);
   });
 });

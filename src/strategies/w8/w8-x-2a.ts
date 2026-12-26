@@ -5,18 +5,15 @@ import { rpHealerOn, RP_ME } from "ba-sim/utils/calls";
 import { shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { combatCleared, lastPenanceLeft, livingSpawnedFrom } from "ba-sim/utils/penance";
 import { follows } from "ba-sim/presets";
-import { EAST_LAUNCHER } from "ba-sim/tiles";
+import { BY_THE_RANGER_SPAWN, EAST_CANNON, EAST_LAUNCHER } from "ba-sim/tiles";
 
 // the 2nd attacker claw specs the 42s ranger, and the 48s as it spawns from a tile east of the spawn
 const FIGHT = { kind: "ranger", home: tile(16, 45), specs: [42.0] } as const;
 const LAST_SPAWN = 48.0;
-const BESIDE_RANGER_SPAWN = tile(19, 45);
 const TO_LAST_SPEC = 45.6;
 // On the way to the cannon, where the 54s spawn can't see the player. The cleanup starts there, since a stop for a shot
 // before it leaves the player in the 54s's sight when it picks a target.
 const SAFE_FROM_SPAWN = tile(37, 30);
-// south of the launcher, where the shooters stand
-const AT_LAUNCHER = tile(40, 33);
 // a healer following the player this far behind can't reach it to spray while it stops for a shot
 const CLEAR_OF_FOLLOWER = 3;
 // an rp healer poison won't kill by then is the healer player's to feed (the target end)
@@ -41,7 +38,7 @@ export default attackerScript({
     yield* walkShooting(a, SAFE_FROM_SPAWN, { shoot: false });
     // fighters and rangers left in range hold the wave end, so they go before the reds
     yield* shootInRange(a);
-    yield* walkShooting(a, AT_LAUNCHER, { shoot: true });
+    yield* walkShooting(a, EAST_CANNON, { shoot: true });
     yield* shootInRange(a);
     yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
     yield* a.waitUntil(() => a.me.launcherOpen || a.me.idle);
@@ -63,8 +60,8 @@ function bowNow(a: AttackerApi): "bow" | "dark-bow" {
 
 // Waits a tile east of the ranger spawn with the claws on and the spec bar lit, and specs the 48s ranger as it spawns
 function* specLastRanger(a: AttackerApi): ScriptSteps {
-  yield* a.send(a.clicks.walk(BESIDE_RANGER_SPAWN), ...switchTo(a, "claws"), a.clicks.toggleSpec());
-  yield* a.waitUntilOn(BESIDE_RANGER_SPAWN);
+  yield* a.send(a.clicks.walk(BY_THE_RANGER_SPAWN), ...switchTo(a, "claws"), a.clicks.toggleSpec());
+  yield* a.waitUntilOn(BY_THE_RANGER_SPAWN);
   const last = () => livingSpawnedFrom(a, "ranger", LAST_SPAWN);
   yield* a.waitUntil(() => last() !== undefined || a.time > LAST_SPAWN + TICK, Infinity);
   const ranger = last();

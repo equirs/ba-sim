@@ -11,8 +11,8 @@ import { letLand } from "../movement/landing";
 import { EAST_TRAP, HEALER_DISPENSER } from "../../tiles";
 import { TICK } from "../../core/time";
 import { followsMe, isNarnia } from "../penance/healer-targets";
+import { POISON_INTERVAL } from "../../mechanics";
 
-const POISON_INTERVAL = 5;
 const MOST_FOODS = 12;
 // a healer this close to the spam tile is met there
 const NEAR_SPAM = 8;

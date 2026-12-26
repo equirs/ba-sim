@@ -3,6 +3,7 @@ import { chebyshev } from "../../core/tile";
 import { penanceStep } from "../movement/moving";
 import { deathTick, feedEstimate, poisonEstimate, poisonHit, type PoisonEstimate, type PoisonTracker } from "./poison";
 import { typedTime } from "../wave-end/wave-end";
+import { SPAWN_INTERVAL } from "../../mechanics";
 
 const MOST_FOODS = 8;
 // poison.ts plays a healer forward this long
@@ -53,8 +54,6 @@ export function foodsToDieIn(healer: HealerView, window: DeathWindow, now: numbe
   return null;
 }
 
-const SPAWN_INTERVAL = 10;
-
 /**
  * Returns the healer's death tick after `foods` foods, one a tick from the tick after `delay` ticks (e.g. a chase), or
  * Infinity if it lives on. It plays out the poison from the health bar.
@@ -101,20 +100,20 @@ export function deathAfterEstimate(start: PoisonEstimate, foods: number, now: nu
 
 /**
  * Returns the ticks the healers yet to spawn come out on, in spawn order, if the living ones die on the ticks given
- * (Infinity for one that lives), out of view ones too. A spawn check brings out one healer while fewer than `cap` are
- * alive. It assumes the checks stay 10 ticks apart, so a stall throws it off. Infinity marks a healer that doesn't come
+ * (Infinity for one that lives), out of view ones too. A spawn check brings out one healer while fewer than `healersAtOnce`
+ * are alive. It assumes the checks stay 10 ticks apart, so a stall throws it off. Infinity marks a healer that doesn't come
  * out within 100 ticks.
  *
  * @example
  * ```ts
  * const living = d.game.healers.filter(({ dying }) => !dying);
  * const deaths = [...living.map((healer) => deathAfter(healer, 0, d.game.tick)), ...unseenDeaths(d)];
- * const [next] = spawnTicks(d.game, deaths, 4);
+ * const [next] = spawnTicks(d.game, deaths);
  * ```
  *
  * @category Healer spawns
  */
-export function spawnTicks(game: GameView, deaths: readonly number[], cap: number): number[] {
+export function spawnTicks(game: GameView, deaths: readonly number[]): number[] {
   const left = game.healersToSpawn;
   // every healer spawned on a check
   const phase = game.healers[0]?.spawnedOn ?? game.lastSeenHealer(1)?.healer.spawnedOn ?? 0;
@@ -123,7 +122,7 @@ export function spawnTicks(game: GameView, deaths: readonly number[], cap: numbe
   let check = game.tick + (untilCheck === 0 ? SPAWN_INTERVAL : untilCheck);
   for (; spawns.length < left && check <= game.tick + MOST_TICKS; check += SPAWN_INTERVAL) {
     const alive = deaths.length + spawns.length - deaths.filter((death) => death <= check).length;
-    if (alive < cap) {
+    if (alive < game.healersAtOnce) {
       spawns.push(check);
     }
   }
@@ -164,17 +163,16 @@ export function unseenDeaths(p: PlayerApi, tracker?: PoisonTracker): number[] {
  *
  * @example
  * ```ts
- * // wave 9 has at most 6 healers out at once
- * const late = nextHealerSpawn(d, 6) > waveTick(54.0);
+ * const late = nextHealerSpawn(d) > waveTick(54.0);
  * ```
  *
  * @category Healer spawns
  */
-export function nextHealerSpawn(p: PlayerApi, cap: number, tracker?: PoisonTracker): number {
+export function nextHealerSpawn(p: PlayerApi, tracker?: PoisonTracker): number {
   const estimate = estimates(p, tracker);
   const living = p.game.healers.filter(({ dying }) => !dying);
   const deaths = living.map((healer) => deathAfterEstimate(estimate(healer), 0, p.game.tick));
-  return spawnTicks(p.game, [...deaths, ...unseenDeaths(p, tracker)], cap)[0] ?? Infinity;
+  return spawnTicks(p.game, [...deaths, ...unseenDeaths(p, tracker)])[0] ?? Infinity;
 }
 
 /**
@@ -202,8 +200,6 @@ export function estimates(p: PlayerApi, tracker?: PoisonTracker): (healer: Heale
  * @category Healer codes
  */
 export interface ReserveGoal {
-  /** The most healers out at once, e.g. 4 on wave 10. */
-  readonly cap: number;
   /** The tick each healer yet to spawn should come out on, by spawn order (e.g. 70 for wave 10's 5th, the 42s). */
   readonly spawnOn: Readonly<Record<number, number>>;
   /** The healers the player may feed, with the foods the code gives each. Foods beyond those cost a little more. */
@@ -222,7 +218,7 @@ export interface ReserveGoal {
  *
  * @example
  * ```ts
- * const goal = { cap: 4, spawnOn: { 5: 70, 6: 80 }, code: {} };
+ * const goal = { spawnOn: { 5: 70, 6: 80 }, code: {} };
  * lateReserveCalls(goal, (id) => (id === 6 ? 90 : 70)).forEach((call) => d.chat(call));
  * ```
  */
@@ -264,7 +260,7 @@ export function checksOff(
 
 // the checks each of the goal's reserves yet to spawn comes off its tick, by spawn order
 function checksOffFor(game: GameView, goal: ReserveGoal, deaths: readonly number[]): number[] {
-  const spawns = spawnTicks(game, deaths, goal.cap);
+  const spawns = spawnTicks(game, deaths);
   const firstId = game.healersTotal - spawns.length + 1;
   return spawns.flatMap((at, i) => {
     const target = goal.spawnOn[firstId + i];
@@ -313,7 +309,7 @@ function foodSplits(healers: number): number[][] {
  * @example
  * ```ts
  * // the 6s and 18s each take a food in wave 10's second call so the 48s and 60s spawn on time
- * const goal = { cap: 4, spawnOn: { 5: 70, 6: 80, 7: 100 }, code: { 1: 1, 2: 0, 3: 1, 4: 0 } };
+ * const goal = { spawnOn: { 5: 70, 6: 80, 7: 100 }, code: { 1: 1, 2: 0, 3: 1, 4: 0 } };
  * const plan = planReserves(d, goal, 12, { tracker: poisonTracker() });
  * ```
  */

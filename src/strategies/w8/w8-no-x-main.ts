@@ -3,7 +3,7 @@ import { fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
 import { chebyshev, waveTick } from "ba-sim/utils/basics";
 import { hasDied, livingHealer, spawnedFrom } from "ba-sim/utils/penance";
 import { capeWithGuaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
-import { EAST_TRAP } from "ba-sim/tiles";
+import { EAST_TRAP, RESERVE_STALL, RESERVE_WAIT } from "ba-sim/tiles";
 
 // the fighters the main claw specs spawn then
 const SPECCED_SPAWNS = [30.0, 36.0];
@@ -25,13 +25,9 @@ const FIGHT: WestFight = {
 const ROUTE = [tile(17, 29), tile(30, 29)];
 // out of the usual relure range of the 30s and 36s by the east cannon (as on wave 7)
 const OUT_OF_RELURE_RANGE = tile(41, 30);
-// in range of the 60s's spawn
-const SIXTY_WAIT = tile(43, 30);
 // 2 ticks from the relure-safe tile reach the wait tile on 60.0
 const STEP_TO_SIXTY_WAIT = 58.8;
 const SIXTY_HEALER = 7;
-// a step south-west once the 60s spawns
-const STALL_TILE = tile(42, 29);
 type Cape = "woodcutting-cape" | "cooking-cape" | "achievement-cape";
 const ON_TIME_CAPE: Cape = "woodcutting-cape";
 const LATE_CAPE: Cape = "cooking-cape";
@@ -65,9 +61,9 @@ export default attackerScript({
     yield* m.walkTo(OUT_OF_RELURE_RANGE);
     yield* m.send(...m.clicks.wield(ON_TIME_CAPE));
     yield* m.waitUntilTime(STEP_TO_SIXTY_WAIT);
-    yield* m.walkTo(SIXTY_WAIT);
+    yield* m.walkTo(RESERVE_WAIT);
     yield* m.waitUntil(() => m.game.healer(SIXTY_HEALER) !== undefined, Infinity);
-    yield* m.startWalking(STALL_TILE);
+    yield* m.startWalking(RESERVE_STALL);
     yield* capeWithGuaranteedInterface(m, capeFor(m));
     yield* holdWaveEndCheck(m);
   },

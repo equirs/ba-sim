@@ -1,7 +1,7 @@
 import type { HealerApi, HealerView, PoisonFood, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { TICK, waveTick } from "../../core/time";
-import { EAST_LAUNCHER } from "../../tiles";
+import { CANNON_CUBBY, EAST_LAUNCHER } from "../../tiles";
 import { feedUpTo, guessPoison } from "../../utils/healer/healers";
 import { deathAfter } from "../../utils/penance/reserves";
 import { foodsEaten, livingHealer } from "../../utils/penance/last-seen";
@@ -25,9 +25,7 @@ import {
 const FIFTY_FOUR = 7;
 // south-east of the cannon, out of the 54s spawn's sight, where the player comes back to after the restock
 const OUT_OF_SPAWN_SIGHT = tile(42, 29);
-// The cubby, out of the 54s spawn's sight and nearer the rps at the cannon, for a player back by the spawn; below it
-// when a healer stands on it
-const CUBBY = tile(42, 31);
+// where the player waits when a healer stands on the cubby
 const BELOW_CUBBY = tile(42, 30);
 const FIFTY_FOUR_SPAWN = waveTick(54.0);
 const FIFTY_FOUR_TARGETS = 54.6;
@@ -59,8 +57,8 @@ export interface XEightLastFoods {
  * up on 69.0 for a safe 72.0.
  */
 export function* playXEightLastFoods(h: HealerApi, plan: XEightLastFoods): ScriptSteps {
-  const back = plan.toTheCubby && h.tick + h.previewLandings(h.clicks.walk(CUBBY)).length <= FIFTY_FOUR_SPAWN;
-  const backTo = () => (!back ? OUT_OF_SPAWN_SIGHT : healerOn(h, CUBBY) ? BELOW_CUBBY : CUBBY);
+  const back = plan.toTheCubby && h.tick + h.previewLandings(h.clicks.walk(CANNON_CUBBY)).length <= FIFTY_FOUR_SPAWN;
+  const backTo = () => (!back ? OUT_OF_SPAWN_SIGHT : healerOn(h, CANNON_CUBBY) ? BELOW_CUBBY : CANNON_CUBBY);
   yield* feedRps(h, plan.rps, backTo);
   const walkedBack = yield* walkBack(h, plan.restocked, backTo);
   yield* feedLastFoods(h, { ...plan, ...walkedBack, backTo });

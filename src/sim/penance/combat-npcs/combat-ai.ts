@@ -18,7 +18,7 @@ const ATTACK_INTERVAL = 4;
 const RANGER_RANGE = 6;
 
 // Picks a player in sight by the healers' rule, so a player on a cannon platform is never picked. With nobody in sight
-// it drops its target and wanders.
+// it keeps chasing its target.
 function pickTarget(game: Game, npc: CombatNpc): void {
   if ((game.ticks - npc.spawnedOn) % RETARGET_INTERVAL !== 0 || game.ticks <= npc.spawnedOn) {
     return;
@@ -27,9 +27,6 @@ function pickTarget(game: Game, npc: CombatNpc): void {
   if (seen.length > 0) {
     npc.target = seen[game.combatRng.nextInt(seen.length)]!.player;
     record(game, npc, `targets ${subjectName(game, npc.target)}`, "target");
-  } else if (npc.target !== null) {
-    record(game, npc, `loses sight of ${subjectName(game, npc.target)}`, "target");
-    npc.target = null;
   }
 }
 
@@ -62,7 +59,6 @@ export function tickCombatNpc(game: Game, group: CombatNpcs, npc: CombatNpc): vo
     return;
   }
   const target = npc.target;
-  // where it goes on to if it loses the target
   npc.destination = target.position;
   if (!canAttack(game, npc, target.position)) {
     approach(game, npc, target.position);

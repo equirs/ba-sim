@@ -19,6 +19,8 @@ export {
   guaranteedInterface,
   capeWithGuaranteedInterface,
   outlastsStall,
+  SHOT_INTERVAL,
   type StallGuess,
 } from "./wave-end/stall-forcing";
+export { heldCapes } from "./wave-end/stalls";
 export { callMoreTime, holdWithMoreTime } from "./wave-end/more-time";

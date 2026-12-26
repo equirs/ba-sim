@@ -43,7 +43,7 @@ export { takeArrows } from "./attacker/attacking";
 export { drinkPotions } from "./attacker/potions";
 export { bowFor, cleanUpBow, finishingBow } from "./attacker/venator";
 export { tagsFirst } from "./attacker/bows";
-export { tagSpawnFirst, type FirstTag } from "./attacker/first-tag";
+export { tagSixFirst, tagSpawnFirst, type FirstTag } from "./attacker/first-tag";
 export { SpecLures } from "./attacker/spec-lures";
 export { SafetySpec, ownFirstHit } from "./attacker/safety-spec";
 export { inSightAtSpawnChecks, inSpawnSight, inSpawnSightBefore } from "./attacker/spawn-sight";

@@ -9,6 +9,7 @@ import {
   EAST_TRAP,
   HEALER_SPAWN,
   HENKE_MAINSTACK,
+  NORTH_EAST_OF_TRAP,
   NORTH_OF_TRAP,
   NORTH_WEST_OF_TRAP,
   SHIR_MAINSTACK,
@@ -19,7 +20,6 @@ import {
 } from "ba-sim/tiles";
 
 const SOUTH_OF_CANNON_PLATFORM = tile(36, 29);
-const NORTH_EAST_OF_TRAP = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 1);
 const WEST_CANNON_TILE = tile(WEST_LAUNCHER.x, WEST_LAUNCHER.y - 1);
 const RED_SHOTS = [30.0, 36.0];
 

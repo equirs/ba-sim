@@ -13,7 +13,6 @@ import {
 
 const TRAP_FOOD = 3;
 const MAINSTACK_FOOD = 3;
-const LAST_RUNNER = 3;
 // the wave end the main holds the check for by the last runner's walk, which the defender calls with it
 const WAVE_END_BY_LAST_WALK = { s: "37.8", e: "40.2" };
 
@@ -63,13 +62,13 @@ export default defenderScript({
     }
     yield* d.take(EAST_LOGS, "logs");
     if (solo) {
-      yield* blockFirstMovement(d, LAST_RUNNER);
+      yield* blockFirstMovement(d, d.game.runnersTotal);
     }
     yield* d.walkTo(NORTH_OF_TRAP);
     yield* d.waitUntil(() => d.game.traps.east.charges < 2);
     yield* d.repair("east");
     if (!forced) {
-      const walk = (yield* d.firstMovementOf(LAST_RUNNER)) === "south" ? "s" : "e";
+      const walk = (yield* d.firstMovementOf(d.game.runnersTotal)) === "south" ? "s" : "e";
       d.chat(`${walk} ${WAVE_END_BY_LAST_WALK[walk]}`);
       yield* d.wait();
     }

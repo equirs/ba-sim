@@ -4,7 +4,7 @@ import { waveTick } from "ba-sim/utils/basics";
 import { fightOrBringRps, type RpLures } from "ba-sim/utils/calls";
 import { shootHealers, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { combatCleared } from "ba-sim/utils/penance";
-import { EAST_LAUNCHER } from "ba-sim/tiles";
+import { EAST_LAUNCHER, SAFE_ZONE } from "ba-sim/tiles";
 
 const FIGHT: WestFight = {
   kind: "ranger",
@@ -19,8 +19,6 @@ const FIGHT: WestFight = {
 // along the south of the cannon's west side, which keeps a path a tile off out of the 48s's spawn sight too
 const SOUTH_OF_CANNON = tile(32, 30);
 const TOWARD_SAFE_ZONE = tile(38, 30);
-// south-west of the cannon, out of the 42s and 48s healers' sight
-const SAFE_ZONE = tile(36, 31);
 // the 2nd attacker shoots reds at the healers from then
 const SHOOT_FROM = 59.4;
 

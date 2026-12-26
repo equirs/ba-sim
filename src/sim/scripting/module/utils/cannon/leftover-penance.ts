@@ -7,8 +7,8 @@ import { healerCouldHeal } from "./stray-runner";
 import { poisonEstimate } from "../penance/poison";
 import { headsForTrapFood } from "../penance/runner-moves";
 import { deathAfterEstimate } from "../penance/reserves";
+import { CANNON_RANGE } from "../../mechanics";
 
-const CANNON_RANGE = 15;
 // an egg's longest flight, at 10 tiles or more
 export const LONGEST_FLIGHT_TICKS = 6;
 // a healer player this close is about to feed the healer, about this many foods

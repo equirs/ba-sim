@@ -1,9 +1,8 @@
+import { TRAP_CHARGES } from "../scripting/module/mechanics";
 import type { Tile } from "../tile";
 
-export const MAX_TRAP_CHARGES = 2;
-
 export class Trap {
-  charges = MAX_TRAP_CHARGES;
+  charges = TRAP_CHARGES;
   private leftFullOn = -1;
 
   constructor(
@@ -12,11 +11,11 @@ export class Trap {
   ) {}
 
   get needsRepair(): boolean {
-    return this.charges < MAX_TRAP_CHARGES;
+    return this.charges < TRAP_CHARGES;
   }
 
   spendCharge(tick: number): void {
-    if (this.charges === MAX_TRAP_CHARGES) {
+    if (this.charges === TRAP_CHARGES) {
       this.leftFullOn = tick;
     }
     this.charges--;
