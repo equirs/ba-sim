@@ -2,7 +2,7 @@ import type { AttackStyle, CombatNpcView, AttackerApi, ScriptSteps } from "../..
 import { FIGHTER_CAVE } from "../../tiles";
 import { guessOrder } from "../calls/call-guess";
 import { switchTo, tagWithBow } from "./fighting";
-import { TICK } from "../../core/time";
+import { TICK, waveTick } from "../../core/time";
 import { livingSpawnedFrom } from "../penance/combat-npcs";
 
 // the most ticks' run to beside the fighter spawn from which the player claw specs a fresh fighter without a lure
@@ -12,16 +12,17 @@ const LATE_SPAWN_LIMIT = 3.0;
 
 interface Armed {
   readonly spawnTime: number;
+  /** The style to tag in if the call changes first, or null when it doesn't. */
   readonly guess: AttackStyle | null;
 }
 
 /**
  * Lures the fighters a player claw specs, spawning at the times given (e.g. 30.0). A player more than 2 ticks' run from
- * beside the fighter spawn a tick before one wields a guess at the next call's arrows, then tags the fighter with the
- * bow as it spawns. The guess is right 1 time in 3, but mainly it brings the fighter in to be specced. It guesses the
- * first style of `guessOrder`, like the main's other guesses at a new call. Pass one to every fight of a script as
- * `FightPlan.lures`, so a lure carries over between them (e.g. past a stall at 30.0). A lure is skipped while `unless`
- * holds, e.g. when the main moves in for the spec instead.
+ * beside the fighter spawn a tick before one wields the called arrows, then tags the fighter with the bow as it spawns,
+ * which brings it in to be specced. When the call changes before the tag (e.g. at 30.0), the arrows are a guess at the
+ * new call, right 1 time in 3: the first style of `guessOrder`, like the main's other guesses. Pass one to every fight
+ * of a script as `FightPlan.lures`, so a lure carries over between them (e.g. past a stall at 30.0). A lure is skipped
+ * while `unless` holds, e.g. when the main moves in for the spec instead.
  *
  * @category Specs
  */
@@ -55,7 +56,8 @@ export class SpecLures {
     const fighter = spawnedFighter(a, spawnTime);
     if (fighter !== undefined) {
       this.armed = null;
-      return tagWithBow(a, fighter, guess ?? undefined);
+      const attacksOn = Math.max(a.tick + 1, a.me.attackReadyOn);
+      return tagWithBow(a, fighter, knowsCallOn(a, attacksOn) ? undefined : (guess ?? undefined));
     }
     if (a.time > spawnTime + LATE_SPAWN_LIMIT) {
       this.armed = null;
@@ -79,10 +81,16 @@ export class SpecLures {
       return null;
     }
     const current = a.heard;
-    const guess = current === null ? null : guessOrder(current)[0]!;
+    // the tag is clicked as the fighter spawns, and attacks a tick later
+    const guess = current === null || knowsCallOn(a, waveTick(spawnTime) + 1) ? null : guessOrder(current)[0]!;
     this.armed = { spawnTime, guess };
-    return a.send(...switchTo(a, "tag-bow", guess));
+    return a.send(...switchTo(a, "tag-bow", guess ?? current));
   }
+}
+
+// whether the call the player hears now still holds for an attack on the tick
+function knowsCallOn(a: AttackerApi, tick: number): boolean {
+  return a.heard !== null && tick < a.game.nextCallChange;
 }
 
 function spawnedFighter(a: AttackerApi, spawnTime: number): CombatNpcView | undefined {
