@@ -5,7 +5,7 @@
  * @category Utilities
  */
 
-export { stockFirstCall } from "./healer/first-stock";
+export { stockFirstCall, type FirstStock } from "./healer/first-stock";
 export {
   takeThenStock,
   takeOnCallChange,

@@ -1,7 +1,7 @@
 import { defenderScript, tile, type DefenderApi, type Food, type ScriptSteps, type Tile } from "ba-sim";
 import { sameTile } from "ba-sim/utils/basics";
 import { EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
-import { killLeftoverRunners, PERFECT_STOCK_CLICK, strandedRunners } from "ba-sim/utils/defender";
+import { killLeftoverRunners, stockAtStart, strandedRunners } from "ba-sim/utils/defender";
 import { holdsUpHealer } from "ba-sim/utils/movement";
 import { hideFromHealerSpawn } from "ba-sim/utils/penance";
 import {
@@ -140,8 +140,7 @@ function waitSpot(d: DefenderApi): Tile {
 
 // stocks, sets up food, hides from the 18s and 24s healers, relures and repairs the trap
 function* setUpAndRepair(d: DefenderApi): ScriptSteps {
-  yield* d.waitUntilTime(PERFECT_STOCK_CLICK);
-  yield* d.stock();
+  yield* stockAtStart(d);
   yield* setUpFood(d);
   yield* takeLogs(d);
   yield* d.walkTo(HIDING_TILE);

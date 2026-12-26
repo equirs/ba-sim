@@ -15,7 +15,7 @@ import {
   poisonHit,
   soonest,
 } from "ba-sim/utils/penance";
-import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
+import { SPAWN_MEET } from "ba-sim/tiles";
 
 // a food clicked at 36.6 finds the 36s stepped to a diagonal, so the player steps east and traps it against the wall
 const NEXT_TO_SPAWN = tile(43, 44);
@@ -295,7 +295,6 @@ export default healerScript({
   codes: [{ text: "W5 1x (36)\n2 5 2(21) 3(30)\n0 0 0 0 7", end: 54.0 }],
   *run(h) {
     h.keepCalling();
-    yield* h.send(h.clicks.walk(HEALER_DISPENSER));
     yield* stockFirstCall(h, 1);
     yield* meetSix(h, SIX_SECOND_DEADLINE);
     const leaveForTwelve = soonest(() => leaveForFreshSpawn(h, TWELVE_SECOND_ID, TWELVE_SECOND_SPAWN));

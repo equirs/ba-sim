@@ -3,7 +3,7 @@ import { chebyshev, TICK, waveTick, eachTick } from "ba-sim/utils/basics";
 import { feedAroundRunners, stockFirstCall, type Deadline } from "ba-sim/utils/healer";
 import { walkOffRunnerPaths, type RunnerGuard } from "ba-sim/utils/movement";
 import { deathAfter, livingHealer } from "ba-sim/utils/penance";
-import { HEALER_DISPENSER, RUNNER_SPAWN } from "ba-sim/tiles";
+import { RUNNER_SPAWN } from "ba-sim/tiles";
 
 const BY_TRAP = tile(46, 38);
 const FEED_SIXES = 9.0;
@@ -45,8 +45,6 @@ export default healerScript({
   codes: [{ text: "W4 1x (30)\n2 5 4 0/1\n0 0 0 7/6", end: 42.0 }],
   *run(h) {
     h.keepCalling();
-    // the healer heads for the dispenser at once and calls on the way
-    yield* h.send(h.clicks.walk(HEALER_DISPENSER));
     const firstCall = yield* stockFirstCall(h, 1);
     yield* h.send(h.clicks.walk(BY_TRAP));
     yield* h.waitUntilTime(FEED_SIXES);

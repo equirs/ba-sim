@@ -44,7 +44,7 @@ import {
   feedBlueRps,
   type BlueCode,
 } from "ba-sim/presets";
-import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
+import { SPAWN_MEET } from "ba-sim/tiles";
 
 const BY_TRAP = tile(46, 39);
 // where the healer waits for the 30s, 36s and 42s spawns
@@ -128,9 +128,7 @@ export default healerScript({
 });
 
 function* play(h: HealerApi, tracker: PoisonTracker, code: BlueCode): ScriptSteps {
-  // the healer heads for the dispenser at once and calls on the way
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  const firstCall = yield* stock(h, code);
+  const firstCall = yield* stockFirstCall(h, code.takes, { alch: code.alch });
   // the 6s comes to the collector east of the trap, so the healer meets it there and clicks it on the way
   yield* h.send(h.clicks.walk(BY_TRAP));
   yield* h.waitUntilTime(SIX_CLICK);
@@ -146,15 +144,6 @@ function* play(h: HealerApi, tracker: PoisonTracker, code: BlueCode): ScriptStep
     return;
   }
   yield* restockAndSpam(h, tracker, code);
-}
-
-// Alches the horn for the 2x code, then takes the first call and stocks up
-function* stock(h: HealerApi, code: BlueCode): ScriptSteps<PoisonFood> {
-  if (code.alch) {
-    yield* h.waitUntilTime(0.6);
-    yield* h.alchHorn();
-  }
-  return yield* stockFirstCall(h, code.takes);
 }
 
 /**

@@ -2,6 +2,7 @@ import type { DefenderApi, Food, ScriptSteps, Tile } from "../../core/api";
 import { tile } from "../../core/tile";
 import { EAST_TRAP, HENKE_MAINSTACK, WEST_LOGS, NORTH_OF_TRAP, TRAIL } from "../../tiles";
 import { hideFromHealerSpawn } from "../penance/spawn-timing";
+import { stockAtStart } from "./first-stock";
 
 const FOODS: readonly Food[] = ["crackers", "tofu", "worms"];
 // any tile far enough north of the dispenser
@@ -14,13 +15,6 @@ export const LURE = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 2);
  * @category Openings
  */
 export const PICKUP_FOOD_TILE = tile(44, 36);
-
-/**
- * The earliest stock click after calling for the healer, which has the food in the inventory at 2.4.
- *
- * @category Openings
- */
-export const PERFECT_STOCK_CLICK = 0.6;
 
 /**
  * Returns the uncalled food the defender holds most of. Bad food dropped this way keeps enough of either for the next
@@ -52,8 +46,7 @@ export function* midStart(
   afterLure: () => Tile | null,
   badFood: () => Food = () => d.badFood,
 ): ScriptSteps<Food> {
-  yield* d.waitUntilTime(PERFECT_STOCK_CLICK);
-  yield* d.stock();
+  yield* stockAtStart(d);
   yield* dropOnTheWayToLogs(d, badFood);
   yield* d.take(WEST_LOGS, "logs");
   yield* dropHenkeMainstack(d, mainstackFood, badFood);

@@ -1,5 +1,6 @@
 import type { HealerApi, PoisonFood, ScriptSteps } from "../../core/api";
 import { TICK } from "../../core/time";
+import { HEALER_DISPENSER } from "../../tiles";
 
 // the healer reaches the dispenser by then
 const FIRST_CLICK = 1.2;
@@ -8,10 +9,19 @@ const SECOND_CLICK = 2.4;
 
 const clickTime = (i: number) => (i === 0 ? FIRST_CLICK : SECOND_CLICK + (i - 1) * TICK);
 
+/** How a healer stocks for the first call. */
+export interface FirstStock {
+  /** Whether to end with a Stock-Up, which is the default. */
+  readonly stock?: boolean;
+  /** Whether to alch the horn on the way, which leaves room for a food. */
+  readonly alch?: boolean;
+  /** The ticks to wait before setting off, e.g. so the defender lures the 6s. */
+  readonly delay?: number;
+}
+
 /**
- * Takes the first call's food `takes` times, then stocks up unless `stock` is false, a click a tick from 1.2. Returns
- * the call on the tick after the last click, when the walk out can start. `delay` ticks shift every click, e.g. for a
- * walk to the dispenser that starts late so the defender lures the 6s.
+ * Walks to the dispenser at the wave's start, takes the first call's food `takes` times and stocks up, a click a tick
+ * from 1.2. Returns the call on the tick after the last click, when the walk out can start.
  *
  * @example
  * ```ts
@@ -36,8 +46,13 @@ const clickTime = (i: number) => (i === 0 ? FIRST_CLICK : SECOND_CLICK + (i - 1)
 export function* stockFirstCall(
   h: HealerApi,
   takes: number,
-  { stock = true, delay = 0 } = {},
+  { stock = true, alch = false, delay = 0 }: FirstStock = {},
 ): ScriptSteps<PoisonFood> {
+  yield* h.wait(delay);
+  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
+  if (alch) {
+    yield* h.alchHorn();
+  }
   const call = yield* h.hearCall();
   const clicks = [
     ...Array.from({ length: takes }, () => h.clicks.takePoison(call)),

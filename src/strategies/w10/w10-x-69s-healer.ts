@@ -95,7 +95,6 @@ export default healerScript({
 });
 
 function* play(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   const firstCall = yield* stockFirstCall(h, 2);
   yield* feedFirstCall(h, tracker);
   yield* feedSecondCall(h, firstCall, tracker);

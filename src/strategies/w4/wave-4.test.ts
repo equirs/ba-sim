@@ -7,7 +7,8 @@ import { tile } from "../../sim/tile";
 import { presetWave } from "../../sim/scripting/preset";
 import { preset } from "../catalog";
 import { RECOVERY_FOOD, recoverWestRunner } from "../../sim/scripting/module/utils/defender/west-runners";
-import soloWaveFour, { henkeSetUp } from "./w4-standard-def";
+import { HENKE_MAINSTACK, HENKE_TRAIL, NORTH_WEST_OF_TRAP } from "../../sim/scripting/module/tiles";
+import soloWaveFour from "./w4-standard-def";
 
 function seconds(tick: number | null | undefined): number {
   return tick === null || tick === undefined ? Infinity : waveSeconds(tick);
@@ -18,13 +19,21 @@ function slowest(results: SweepResult[]): number {
 }
 
 describe("west runner recovery with a Henke mainstack", () => {
+  const setUp: DefenderScript = function* (d) {
+    yield* d.stock();
+    yield* d.startWalking(NORTH_WEST_OF_TRAP);
+    yield* d.dropOnArrival(4, HENKE_MAINSTACK);
+    yield* d.waitUntilOn(HENKE_TRAIL);
+    yield* d.drop(1, d.badFood);
+    yield* d.dropOnArrival(3, RECOVERY_FOOD);
+  };
   const recovery: DefenderScript = function* (d) {
-    yield* henkeSetUp(d, () => RECOVERY_FOOD);
+    yield* setUp(d);
     yield* recoverWestRunner(d);
   };
   // the same food, waiting north-east of it so the runner passes unbumped
   const noBump: DefenderScript = function* (d) {
-    yield* henkeSetUp(d, () => RECOVERY_FOOD);
+    yield* setUp(d);
     yield* d.startWalking(RECOVERY_FOOD);
     yield* d.dropOnArrival(1);
     yield* d.walkTo(tile(RECOVERY_FOOD.x + 1, RECOVERY_FOOD.y + 1));

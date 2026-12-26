@@ -4,7 +4,7 @@ import { shootCapesAndStrayRunner, EAST_SIDE_CANNON, shootLeftovers } from "ba-s
 import {
   blockWestCrash,
   dropAllBut,
-  dropMainstack,
+  eastStartToMainstack,
   holdTheTrap,
   killLeftoverRunners,
   multikillAlignedRunners,
@@ -14,23 +14,8 @@ import {
 import { phaseWatch } from "ba-sim/utils/movement";
 import { lastHealerOut } from "ba-sim/utils/penance";
 import { follows } from "ba-sim/presets";
-import {
-  DELAY_POST_MAINSTACK,
-  DISTRACTION_FOOD,
-  EAST_LOGS,
-  EAST_TRAP,
-  NORTH_OF_TRAP,
-  SHIR_MAINSTACK,
-  TRAIL,
-  WEST_LOGS,
-} from "ba-sim/tiles";
+import { DELAY_POST_MAINSTACK, DISTRACTION_FOOD, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP, WEST_LOGS } from "ba-sim/tiles";
 
-const TOWARD_DISPENSER = tile(33, 16);
-// bad food south of the trap, then the cubby out of the 6s's sight
-const SAFETY_FOOD = tile(43, 29);
-const CUBBY = tile(42, 31);
-const TO_TRAP = 12.0;
-const TRAP_FOOD = 4;
 const TO_LOGS = 18.6;
 const EIGHTEEN = 3;
 // the 12s's and 18s's foods by the end of the second call
@@ -99,22 +84,7 @@ export default defenderScript({
   formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
-    // an insta's first tick has no call to make, so the defender steps toward the dispenser first
-    yield* d.send(d.clicks.walk(TOWARD_DISPENSER));
-    yield* d.stock();
-    yield* d.send(d.clicks.walk(SAFETY_FOOD));
-    yield* d.waitUntilOn(SAFETY_FOOD);
-    yield* d.drop(1, d.badFood);
-    yield* d.send(d.clicks.walk(CUBBY));
-    yield* d.waitUntilTime(TO_TRAP);
-    yield* d.startWalking(NORTH_OF_TRAP);
-    // a tick on the trap food, as most players take, so a ws s second runner reaches the Henke mainstack with the
-    // defender rather than stopping short behind them and crashing the first
-    yield* d.dropOnArrival(TRAP_FOOD);
-    yield* d.startWalking(SHIR_MAINSTACK);
-    yield* d.waitUntilOn(TRAIL);
-    yield* d.dropAndWalk(1, SHIR_MAINSTACK, d.badFood);
-    yield* dropMainstack(d);
+    yield* eastStartToMainstack(d);
     yield* d.waitUntilTime(TO_LOGS);
     if (sameTile(d.me.position, DELAY_POST_MAINSTACK)) {
       yield* d.waitUntil(() => !eighteenStaysOn(d), SPRAY_WAIT);

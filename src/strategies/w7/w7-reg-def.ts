@@ -1,19 +1,27 @@
 import { defenderScript, tile, type DefenderApi, type HealerView, type ScriptSteps } from "ba-sim";
 import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
 import { shootHealers, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
-import { distractCrashedRunners, relureEastOfCannon, stackHardCrashes, type EastRelure } from "ba-sim/utils/defender";
+import {
+  distractCrashedRunners,
+  eastStart,
+  relureEastOfCannon,
+  stackHardCrashes,
+  type EastRelure,
+} from "ba-sim/utils/defender";
 import { livingHealer, playerSearchOn, wentWestTwice } from "ba-sim/utils/penance";
 import { follows } from "ba-sim/presets";
-import { EAST_LAUNCHER, EAST_LOGS, NORTH_OF_TRAP, WEST_OF_HAMMER } from "ba-sim/tiles";
+import {
+  DELAY_POST_MAINSTACK,
+  EAST_LAUNCHER,
+  EAST_LOGS,
+  HENKE_MAINSTACK,
+  NORTH_OF_TRAP,
+  SHIR_MAINSTACK,
+  TRAIL,
+  WEST_OF_HAMMER,
+} from "ba-sim/tiles";
 
-const TOWARD_DISPENSER = tile(33, 16);
-const SAFETY_FOOD = tile(43, 29);
-const TO_TRAP = 12.0;
-const TOWARD_MAINSTACK = tile(35, 43);
-const TRAIL_BAD_FOOD = tile(39, 39);
-const MAINSTACK = tile(36, 42);
 const MAINSTACK_FOOD = 5;
-const OFF_MAINSTACK = tile(39, 43);
 const TO_LOGS = 19.8;
 const NORTH_OF_CANNON = tile(38, 36);
 const BACK_TO_TRAP = 26.4;
@@ -50,7 +58,7 @@ const FIRE_FROM = 61.2;
 const LATE_LEAVE_TRAP = 48.0;
 
 /**
- * Wave 7 reg. Stocks after calling, drops safety food north of the trap, trap food, bad food on the trail and a
+ * Wave 7 reg. Stocks after calling, drops safety food south of the trap, trap food, bad food on the trail and a
  * mainstack, takes logs and repairs once the first call ends. Then restocks the trap and leaves it at 36.0 for the Hendi
  * triangle, relures the 42s and 48s east of the trap, and shoots reds from the east cannon.
  */
@@ -62,17 +70,10 @@ export default defenderScript({
   formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
-    // an insta's first tick has no call to make, so the defender steps toward the dispenser first
-    yield* d.send(d.clicks.walk(TOWARD_DISPENSER));
-    yield* d.stock();
-    yield* d.walkTo(SAFETY_FOOD);
-    yield* d.hearCall();
-    yield* d.drop(1, d.badFood);
-    yield* d.waitUntilTime(TO_TRAP);
-    yield* d.startWalking(NORTH_OF_TRAP);
-    yield* d.dropOnArrival(4, TOWARD_MAINSTACK);
-    yield* d.waitUntilOn(TRAIL_BAD_FOOD);
-    yield* d.dropAndWalk(1, MAINSTACK, d.badFood);
+    yield* eastStart(d);
+    yield* d.dropOnArrival(4, SHIR_MAINSTACK);
+    yield* d.waitUntilOn(TRAIL);
+    yield* d.dropAndWalk(1, HENKE_MAINSTACK, d.badFood);
     yield* dropMainstack(d);
     yield* d.waitUntilTime(TO_LOGS);
     yield* d.take(EAST_LOGS, "logs");
@@ -105,7 +106,7 @@ export default defenderScript({
 // which draws the runner back to the mainstack
 function* dropMainstack(d: DefenderApi): ScriptSteps {
   if (!wentWestTwice(d, 1)) {
-    yield* d.dropOnArrival(MAINSTACK_FOOD, OFF_MAINSTACK);
+    yield* d.dropOnArrival(MAINSTACK_FOOD, DELAY_POST_MAINSTACK);
     return;
   }
   yield* d.dropOnArrival(MAINSTACK_FOOD - 1, WEST_OF_HAMMER);

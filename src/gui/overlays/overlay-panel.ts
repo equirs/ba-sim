@@ -1,11 +1,8 @@
-// RuneLite's top-left overlay corner and its panel: border, least width, line height, and colors
-export const CORNER = { x: 5, y: 20 };
+// RuneLite's overlay panel: border, least width, line height, and colors
 export const BORDER = 4;
 export const MIN_WIDTH = 129;
 // the RuneScape font's line height in RuneLite overlays, which the client's 12 point font stands in for
 export const LINE_HEIGHT = 16;
-/** The space between overlays stacked in one corner. */
-export const GAP = 2;
 const BACKGROUND = {
   fill: "rgba(70, 61, 50, 0.612)",
   outside: "rgba(56, 48, 40, 0.855)",

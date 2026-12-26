@@ -188,7 +188,7 @@ export class HealerSightings {
       sighting.poison = afterSplat(this.#poisonOf(sighting), amount, tick);
     }
     if (healer.foodsEaten > sighting.foodsEaten) {
-      this.#seeFood(healer, sighting, healer.foodsEaten - sighting.foodsEaten, tick);
+      this.#seeFood(sighting, healer.foodsEaten - sighting.foodsEaten, tick);
     }
     sighting.foodsEaten = healer.foodsEaten;
   }
@@ -218,7 +218,7 @@ export class HealerSightings {
     return afterDamage(memory.health, damage, this.#game.healers.counts.hitpoints);
   }
 
-  #seeFood(healer: Healer, sighting: Sighting, foods: number, tick: number): void {
+  #seeFood(sighting: Sighting, foods: number, tick: number): void {
     sighting.foods += foods;
     sighting.poisonEvents.push({ kind: "food", tick });
     sighting.poison = afterFood(this.#poisonOf(sighting), this.#spawnedOn(sighting, tick), tick);

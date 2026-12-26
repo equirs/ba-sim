@@ -128,11 +128,6 @@ function* feedNearestFirst(h: HealerApi, leaveBy: (healerId: number) => number):
   }
 }
 
-function* stock(h: HealerApi): ScriptSteps<PoisonFood> {
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  return yield* stockFirstCall(h, 3);
-}
-
 // Food on the 6s and 12s kills them by 36.0 and 42.0, which brings out the 36s and 42s on time, so these come before the
 // rest of the 18s's and 24s's.
 function* feedSixAndTwelve(h: HealerApi, leaveBy: (healerId: number) => number): ScriptSteps {
@@ -280,7 +275,7 @@ export default healerScript({
   codes: [{ text: "W6 3x (36 42)\n6 5 3(21) 4(27)\n4x restock\n0 0 0 0 spam spam", end: 57.0 }],
   *run(h) {
     h.keepCalling();
-    const firstCall = yield* stock(h);
+    const firstCall = yield* stockFirstCall(h, 3);
     if (yield* feedFirstCall(h)) {
       h.chat(LATE_END_CALL);
     }

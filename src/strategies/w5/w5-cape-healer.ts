@@ -13,7 +13,6 @@ import {
 } from "ba-sim/utils/healer";
 import { waitOffRunnerPaths } from "ba-sim/utils/movement";
 import { followsMe, poisonTracker } from "ba-sim/utils/penance";
-import { HEALER_DISPENSER } from "ba-sim/tiles";
 
 // the latest click for the 6s's first food, after which the code's first 6s step catches up one that missed
 const FIRST_SIX_FOOD_BY = 13.2;
@@ -127,13 +126,6 @@ function callFortyFiveEnd(h: HealerApi, play: CodePlay): (force?: boolean) => vo
   };
 }
 
-// takes 30 of the first call's food after alching the horn, which fills the inventory with 28
-function* stockForFortyFive(h: HealerApi): ScriptSteps {
-  yield* h.waitUntilTime(0.6);
-  yield* h.alchHorn();
-  yield* stockFirstCall(h, 6, { stock: false });
-}
-
 function* playFortyFive(h: HealerApi, play: CodePlay): ScriptSteps {
   yield* meetSix(h, FIRST_SIX_FOOD_BY);
   let swap = false;
@@ -182,9 +174,8 @@ export default healerScript({
   params: { fortyFive: { kind: "toggle", label: "45 code", default: false } },
   *run(h, { fortyFive }) {
     h.keepCalling();
-    // the healer heads for the dispenser at once and calls on the way
-    yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-    yield* fortyFive ? stockForFortyFive(h) : stockFirstCall(h, 4);
+    // the 45 code's takes fill the inventory with 28 of the call
+    yield* fortyFive ? stockFirstCall(h, 6, { stock: false, alch: true }) : stockFirstCall(h, 4);
     const end = waveTick(fortyFive ? FORTY_FIVE_END : EASY_END);
     const play: CodePlay = { foods: new Map(), end, tracker: poisonTracker(), hold: () => holdSpot(h) };
     const count = () => play.tracker.update(h.game.tick, h.game.healers);

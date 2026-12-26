@@ -151,12 +151,6 @@ function* restock(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.stockPoison());
 }
 
-function* stock(h: HealerApi, code: Code): ScriptSteps {
-  yield* h.wait(code.stockDelay);
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  yield* stockFirstCall(h, code.takes, { delay: code.stockDelay });
-}
-
 // Foods on the 6s and 12s bring out the 42s and 48s on time, so these come before the rest of the 18s's and 24s's.
 function* feedSixAndTwelve(h: HealerApi, sixFoods: number, leaveBy: () => number): ScriptSteps {
   yield* feedUpTo(h, SIX_SECOND, sixFoods - foodsEaten(h, SIX_SECOND), { deadline: leaveBy });
@@ -297,7 +291,7 @@ function* killLastHealers(h: HealerApi, tracker: PoisonTracker, code: Code): Scr
 }
 
 function* playWave(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptSteps {
-  yield* stock(h, code);
+  yield* stockFirstCall(h, code.takes, { delay: code.stockDelay });
   yield* feedFirstCall(h, code);
   callRp(h, code);
   yield* returnWithSecondCall(h, tracker, code);

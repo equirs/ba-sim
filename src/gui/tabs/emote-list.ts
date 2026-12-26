@@ -57,5 +57,3 @@ export const EMOTES = [
   { name: "Sit down", sprite: 5248 },
   { name: "Crab dance", sprite: 5245 },
 ] as const;
-
-export type EmoteName = (typeof EMOTES)[number]["name"];

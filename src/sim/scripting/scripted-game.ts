@@ -177,11 +177,6 @@ export class ScriptedGame {
     return this.players.flatMap(({ seat, script }) => (script?.failure ? [{ seat, failure: script.failure }] : []));
   }
 
-  /** Returns the seats in play, in the order their players act. */
-  get seats(): Seat[] {
-    return this.players.map((player) => player.seat);
-  }
-
   /** Returns the seat's player, or null if the seat isn't in play. */
   playerOf(seat: Seat): Player | null {
     return this.seated(seat)?.player ?? null;

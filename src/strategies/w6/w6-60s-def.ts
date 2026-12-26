@@ -9,7 +9,7 @@ import {
 } from "ba-sim";
 import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
 import { canShootRunner, runnerTarget } from "ba-sim/utils/cannon";
-import { PERFECT_STOCK_CLICK, slowMultiClick } from "ba-sim/utils/defender";
+import { slowMultiClick, stockAtStart } from "ba-sim/utils/defender";
 import { followsMe, hideFromHealerSpawn, wentWestAndSouth, wentWestTwice } from "ba-sim/utils/penance";
 import { cannonReady, runnerShotCalled, stackArrival } from "ba-sim/presets";
 import {
@@ -89,8 +89,7 @@ export default defenderScript({
   formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
-    yield* d.waitUntilTime(PERFECT_STOCK_CLICK);
-    yield* d.stock();
+    yield* stockAtStart(d);
     yield* d.walkTo(WALL_APPROACH);
     yield* d.startWalking(EAST_WALL);
     yield* d.waitUntilOn(EAST_WALL);

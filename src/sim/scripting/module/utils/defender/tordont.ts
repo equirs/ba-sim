@@ -1,6 +1,6 @@
 import type { DefenderApi, PlayerApi, Role, RunnerView, ScriptSteps, Tile } from "../../core/api";
 import { hideFromHealerSpawn } from "../penance/spawn-timing";
-import { PERFECT_STOCK_CLICK } from "./mid-start";
+import { PERFECT_STOCK_CLICK } from "./first-stock";
 import { sameTile, tile } from "../../core/tile";
 import { NORTH_WEST_OF_TRAP } from "../../tiles";
 import { luredOntoRole } from "../penance/healer-targets";

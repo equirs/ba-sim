@@ -2,7 +2,8 @@ import type { DefenderApi, ScriptSteps } from "../../core/api";
 import { sameTile, tile } from "../../core/tile";
 import { EAST_OF_TRAP, NORTH_OF_TRAP, RUN_UP_WEST_START, WEST_LOGS } from "../../tiles";
 import { runUpWest } from "../movement/run-up";
-import { PERFECT_STOCK_CLICK, spareBadFood } from "./mid-start";
+import { stockAtStart } from "./first-stock";
+import { spareBadFood } from "./mid-start";
 
 // the run north stays on x = 24, out of the healer spawn's sight
 const WEST_LANE = { start: RUN_UP_WEST_START, turnX: 24 };
@@ -35,8 +36,7 @@ export function* westStart(d: DefenderApi): ScriptSteps {
  * and stays on it.
  */
 export function* westTrail(d: DefenderApi, trapFood: number): ScriptSteps {
-  yield* d.waitUntilTime(PERFECT_STOCK_CLICK);
-  yield* d.stock();
+  yield* stockAtStart(d);
   yield* runUpWest(d, BEFORE_LOGS, WEST_LANE);
   yield* d.waitUntilOn(BEFORE_LOGS);
   yield* d.send(...d.clicks.drop(d.badFood), d.clicks.take(WEST_LOGS, "logs"));

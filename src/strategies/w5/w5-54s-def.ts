@@ -10,7 +10,7 @@ import {
 import { chebyshev, sameTile, eachTick } from "ba-sim/utils/basics";
 import { heardChat } from "ba-sim/utils/calls";
 import { redStep, toEastLauncher, type RedPlan } from "ba-sim/utils/cannon";
-import { grabLogs, killLeftoverRunners, repairIfBroken } from "ba-sim/utils/defender";
+import { eastStart, grabLogs, killLeftoverRunners, repairIfBroken } from "ba-sim/utils/defender";
 import { seenMoves, wentWestAndSouth, wentWestTwice } from "ba-sim/utils/penance";
 import {
   healerOnMe,
@@ -37,8 +37,6 @@ const RUNNERS = 5;
 const SECOND_RUNNER = 2;
 const FOURTH_RUNNER = 4;
 const TRAP_CHARGES = 2;
-// bad food north of the trap, which brings back runners that crash
-const SAFETY_FOOD = tile(44, 29);
 // the longest a run to the logs takes
 const LOGS_TICKS = 30;
 // where the defender stands to shoot
@@ -87,7 +85,7 @@ export default defenderScript({
     const choice = { fakeMulti: false };
     const start = west
       ? { west, firstCall: westStart(d), repairAt: WEST_REPAIR }
-      : { west, firstCall: eastStart(d), repairAt: 0 };
+      : { west, firstCall: eastFirstCall(d), repairAt: 0 };
     yield* eachTick(() => callFiftyOne(d, choice), defend(d, choice, start));
   },
 });
@@ -125,16 +123,8 @@ function* defend(d: DefenderApi, choice: MultiChoice, { west, firstCall, repairA
   yield* killLeftoverRunners(d);
 }
 
-function* eastStart(d: DefenderApi): ScriptSteps {
-  yield* d.waitUntilTime(0.6);
-  yield* d.send(d.clicks.stock());
-  yield* d.waitUntilTime(3.0);
-  yield* d.send(d.clicks.walk(SAFETY_FOOD));
-  yield* d.waitUntilOn(SAFETY_FOOD);
-  yield* d.send(...d.clicks.drop(d.badFood), d.clicks.walk(tile(42, 29)));
-  yield* d.send(d.clicks.walk(tile(42, 31)));
-  yield* d.waitUntilTime(12.0);
-  yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
+function* eastFirstCall(d: DefenderApi): ScriptSteps {
+  yield* eastStart(d);
   yield* d.waitUntilTime(13.8);
   yield* d.send(...d.clicks.drop(yield* d.hearCall(), MAINSTACK_FOOD), d.clicks.walk(SHIR_MAINSTACK));
   yield* d.waitUntilTime(15.6);

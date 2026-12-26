@@ -13,7 +13,7 @@ import {
 } from "ba-sim/utils/healer";
 import { deathTick, poisonEstimate, poisonTracker, type PoisonTracker } from "ba-sim/utils/penance";
 import { fortyEightOnMain } from "ba-sim/presets";
-import { HEALER_DISPENSER, WEST_LAUNCHER } from "ba-sim/tiles";
+import { WEST_LAUNCHER } from "ba-sim/tiles";
 
 const BY_THE_TRAP = tile(44, 38);
 // beside the pocket on (23, 31), off the followers' way in from the east
@@ -166,9 +166,7 @@ export default healerScript({
 });
 
 function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  yield* h.alchHorn();
-  yield* stockFirstCall(h, 0);
+  yield* stockFirstCall(h, 0, { alch: true });
   yield* h.send(h.clicks.walk(BY_THE_TRAP));
   const firstCall = yield* feedRegFirstCall(h, REG_CODE, tracker);
   const secondCall = yield* feedRegSecondCall(h, REG_CODE, { firstCall, tracker });

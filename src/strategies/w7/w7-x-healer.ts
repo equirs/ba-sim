@@ -19,6 +19,7 @@ import {
   playCode,
   takeThenStock,
   type CodePlay,
+  stockFirstCall,
 } from "ba-sim/utils/healer";
 import { waitOffRunnerPaths } from "ba-sim/utils/movement";
 import { hideForSpawn, livingHealer, luredOntoRole, poisonTracker, spawnHideDue } from "ba-sim/utils/penance";
@@ -335,8 +336,7 @@ export default healerScript({
   *run(h, { threeX }) {
     h.keepCalling();
     const code = threeX ? X_SEVEN_THREE_X : X_SEVEN_TWO_X;
-    yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-    yield* code.overstock(h);
+    yield* stockFirstCall(h, code.takes);
     for (const { at, to } of code.runUp) {
       yield* h.waitUntilTime(at);
       yield* h.send(h.clicks.walk(to));

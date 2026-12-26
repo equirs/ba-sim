@@ -1,9 +1,7 @@
-import type { HealerApi, ScriptSteps, Tile } from "../../core/api";
+import type { Tile } from "../../core/api";
 import { TICK } from "../../core/time";
 import { tile } from "../../core/tile";
 import type { CodeStep } from "../../utils/healer/code-steps";
-import { stockFirstCall } from "../../utils/healer/first-stock";
-import { doubleOverstock } from "../../utils/healer/restocking";
 
 const CALL_CHANGE = 30.0;
 const TWENTY_FOUR = 4;
@@ -11,8 +9,9 @@ const TO_HOLD = { toHold: true, stay: true } as const;
 
 /** What the W7 X healer's 2x and 3x codes do differently. */
 export interface XSevenCode {
-  readonly overstock: (h: HealerApi) => ScriptSteps;
-  /** The walks to the 6s, which the collector brings down x=45, clicked right after the overstock or at a time. */
+  /** The takes of the first call's food before the Stock-Up. */
+  readonly takes: number;
+  /** The walks to the 6s, which the collector brings down x=45, clicked right after the Stock-Up or at a time. */
   readonly runUp: readonly { readonly at: number; readonly to: Tile }[];
   /** The 6s's first food's step, from once the 6s is in view. */
   readonly six: { readonly from: number; readonly oneClick?: true };
@@ -34,7 +33,7 @@ export interface XSevenCode {
 
 /** 2(27) 6 6 1 // 0 0 0 1 1-3 9 11, a double overstock. */
 export const X_SEVEN_TWO_X: XSevenCode = {
-  overstock: doubleOverstock,
+  takes: 2,
   // up the east side, then toward the 6s
   runUp: [
     { at: 0, to: tile(45, 37) },
@@ -48,9 +47,7 @@ export const X_SEVEN_TWO_X: XSevenCode = {
 
 /** 2(27) 6 6 2 // 0 0 0 1 3 10 12, takes on 1.2, 2.4 and 3.0 and a stock on 3.6. */
 export const X_SEVEN_THREE_X: XSevenCode = {
-  overstock: function* (h) {
-    yield* stockFirstCall(h, 3);
-  },
+  takes: 3,
   // 1 south-west of the trap
   runUp: [{ at: 0, to: tile(44, 33) }],
   sixFrom: tile(44, 33),

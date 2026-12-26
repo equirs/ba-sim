@@ -237,9 +237,7 @@ function* secondAndLastCalls(h: HealerApi, after: AfterFirstCall): ScriptSteps {
 }
 
 function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  yield* h.alchHorn();
-  yield* stockFirstCall(h, 0);
+  yield* stockFirstCall(h, 0, { alch: true });
   const firstCall = yield* feedRegFirstCall(h, REG_CODE);
   // a heads up for the team once an rp goes narnia, e.g. "6s narnia"
   const callNarnia = callNarnias(h, GOAL_END);

@@ -38,7 +38,7 @@ import {
 } from "ba-sim/utils/penance";
 import { callMoreTime } from "ba-sim/utils/wave-end";
 import { checksOff, stallReds } from "ba-sim/presets";
-import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
+import { SPAWN_MEET } from "ba-sim/tiles";
 
 const SIX = 1;
 const TWELVE = 2;
@@ -167,7 +167,6 @@ export default healerScript({
 });
 
 function* play(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   // the 1x: 5 of the call and a Stock-Up, which leaves 12 of it
   const firstCall = yield* stockFirstCall(h, 1);
   yield* feedFirstCall(h);

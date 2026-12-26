@@ -63,7 +63,7 @@ export class ArenaObjects {
 
   constructor(
     private readonly models: CacheModels,
-    private readonly animations: CacheAnimations,
+    animations: CacheAnimations,
   ) {
     this.dispensers = new Dispensers(models, animations);
     this.launchers = new EggLaunchers(models, animations);

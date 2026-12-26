@@ -123,17 +123,6 @@ function destroysOnTheWay(h: HealerApi, previous: PoisonFood, change: number): C
   return [];
 }
 
-/** Takes 10 of the first call's food on 1.2 and 2.4, then stocks on 3.0, a double overstock. */
-export function* doubleOverstock(h: HealerApi): ScriptSteps {
-  const call = yield* h.hearCall();
-  for (const time of [1.2, 2.4]) {
-    yield* h.waitUntilTime(time);
-    yield* h.takePoison(call);
-  }
-  yield* h.waitUntilTime(3.0);
-  yield* h.stockPoison();
-}
-
 /**
  * Destroys all but the heard food, then takes it until the player holds `full`, taking at most `mostTakes` times.
  *

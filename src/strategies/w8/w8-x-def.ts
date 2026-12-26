@@ -2,7 +2,7 @@ import { defenderScript, tile, type DefenderApi, type Direction, type ScriptStep
 import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
 import { callLateRunner } from "ba-sim/utils/calls";
 import { shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
-import { grabLogs, killLeftoverRunners, splitHealersEast, strandedRunners } from "ba-sim/utils/defender";
+import { grabLogs, killLeftoverRunners, splitHealersEast, stockAtStart, strandedRunners } from "ba-sim/utils/defender";
 import { seenMoves, wentWestTwice } from "ba-sim/utils/penance";
 import { follows } from "ba-sim/presets";
 import {
@@ -15,7 +15,6 @@ import {
   SHIR_MAINSTACK,
 } from "ba-sim/tiles";
 
-const TOWARD_DISPENSER = tile(33, 16);
 // the 6s comes for the defender on the trap food, and loops around it to wait by the east wall for its foods
 const SIX_LOOP = [tile(47, 33), tile(47, 29)];
 const FIRST_TRAP_FOOD = 3;
@@ -80,9 +79,7 @@ export default defenderScript({
   formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
-    // an insta's first tick has no call to make, so the defender steps toward the dispenser first
-    yield* d.send(d.clicks.walk(TOWARD_DISPENSER));
-    yield* d.stock();
+    yield* stockAtStart(d);
     yield* loopTheSix(d);
     yield* d.waitUntilTime(TO_MAINSTACK);
     yield* dropMainstack(d);

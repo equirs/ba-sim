@@ -92,9 +92,7 @@ export default healerScript({
   codes: [{ text: "W10 alch 3x (36 42 48)\n1 5(27) 9 4(27)\n5x restock\n3 0 0 0 9 10 6", end: 66.0 }],
   *run(h) {
     h.keepCalling();
-    yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-    yield* h.alchHorn();
-    const firstCall = yield* stockFirstCall(h, FIRST_TAKES);
+    const firstCall = yield* stockFirstCall(h, FIRST_TAKES, { alch: true });
     yield* feedFirstCall(h);
     yield* rpSix(h, firstCall);
     yield* restock(h);

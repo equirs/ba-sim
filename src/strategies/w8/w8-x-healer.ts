@@ -27,7 +27,7 @@ import {
   type PoisonTracker,
 } from "ba-sim/utils/penance";
 import { calledRp, foodsSparingOne, playXEightLastFoods, restockXEight } from "ba-sim/presets";
-import { HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
+import { SPAWN_MEET } from "ba-sim/tiles";
 
 const SIX = 1;
 const TWELVE = 2;
@@ -163,10 +163,7 @@ export default healerScript({
 });
 
 function* play(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptSteps {
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  yield* h.waitUntilTime(0.6);
-  yield* h.alchHorn();
-  const firstCall = yield* stockFirstCall(h, code.takes);
+  const firstCall = yield* stockFirstCall(h, code.takes, { alch: true });
   const twentyFour = yield* feedFirstCall(h, firstCall, code);
   const call = yield* feedSecondCall(h, { firstCall, twentyFour, code, tracker });
   const restocked = yield* restockXEight(h, { call, southWest: code.southWestRestock });

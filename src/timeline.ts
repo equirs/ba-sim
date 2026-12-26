@@ -70,11 +70,6 @@ export class Timeline {
     return this.frontier.game.ticks;
   }
 
-  /** Returns whether every runner dies by the latest tick reached on the current branch. */
-  get allRunnersDead(): boolean {
-    return this.frontier.game.runners.allDeadTick !== null;
-  }
-
   /** Returns whether the wave ends by the latest tick reached on the current branch, with all penance dead. */
   get cleared(): boolean {
     return this.frontier.game.waveEndTick !== null;

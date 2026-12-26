@@ -11,7 +11,7 @@ import { chebyshev, stopWhen } from "ba-sim/utils/basics";
 import { shootHealers, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import {
   blockWestCrash,
-  dropMainstack,
+  eastStartToMainstack,
   holdTheTrap,
   killLeftoverRunners,
   multikillAlignedRunners,
@@ -19,13 +19,8 @@ import {
   strandedRunners,
   type ApartRelure,
 } from "ba-sim/utils/defender";
-import { EAST_LAUNCHER, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL } from "ba-sim/tiles";
+import { EAST_LAUNCHER, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP } from "ba-sim/tiles";
 
-const TOWARD_DISPENSER = tile(33, 16);
-// bad food south of the trap, as in scripts that don't lure the 6s
-const SAFETY_FOOD = tile(43, 29);
-const TO_TRAP = 12.0;
-const TRAP_FOOD = 4;
 const TO_LOGS = 19.8;
 // wave 8's runners beyond the 5 out at once
 const RESERVE_RUNNERS = 2;
@@ -71,21 +66,7 @@ export default defenderScript({
   formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
-    // an insta's first tick has no call to make, so the defender steps toward the dispenser first
-    yield* d.send(d.clicks.walk(TOWARD_DISPENSER));
-    yield* d.stock();
-    yield* d.send(d.clicks.walk(SAFETY_FOOD));
-    yield* d.waitUntilOn(SAFETY_FOOD);
-    yield* d.drop(1, d.badFood);
-    yield* d.waitUntilTime(TO_TRAP);
-    yield* d.startWalking(NORTH_OF_TRAP);
-    // a tick on the trap food, as most players take, so a ws s second runner reaches the Henke mainstack with the
-    // defender rather than stopping short behind them and crashing the first
-    yield* d.dropOnArrival(TRAP_FOOD);
-    yield* d.startWalking(SHIR_MAINSTACK);
-    yield* d.waitUntilOn(TRAIL);
-    yield* d.dropAndWalk(1, SHIR_MAINSTACK, d.badFood);
-    yield* dropMainstack(d);
+    yield* eastStartToMainstack(d);
     yield* d.waitUntilTime(TO_LOGS);
     yield* d.take(EAST_LOGS, "logs");
     yield* blockWestCrash(d);

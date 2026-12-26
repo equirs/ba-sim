@@ -21,6 +21,7 @@ export {
   loadReds,
   loadRedsSavingOne,
 } from "./cannon/collecting";
+export { westEggsToEastHopper, type WestEggTrip } from "./cannon/west-eggs";
 export { toEastLauncher } from "./cannon/rp-sidestep";
 export {
   shootHealers,

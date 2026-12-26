@@ -83,7 +83,7 @@ function clicksFor(game: Game, player: Player, defender: boolean, commands: read
       continue;
     }
     if (command.type !== "drop") {
-      parts.push(clickSource(game, naming, command));
+      parts.push(clickSource(naming, command));
       continue;
     }
     const kind = player.inventory.slots[command.slot] ?? null;
@@ -135,12 +135,12 @@ function dropSource(naming: Naming, { kind, count }: Drops): string {
 }
 
 // a ctrl-click wraps the plain one, e.g. d.clicks.ctrl(d.clicks.walk(tile(40, 33)))
-function clickSource(game: Game, naming: Naming, command: Exclude<Command, { type: "drop" }>): string {
-  const source = plainClickSource(game, naming, command);
+function clickSource(naming: Naming, command: Exclude<Command, { type: "drop" }>): string {
+  const source = plainClickSource(naming, command);
   return "ctrl" in command && command.ctrl ? `d.clicks.ctrl(${source})` : source;
 }
 
-function plainClickSource(game: Game, naming: Naming, command: Exclude<Command, { type: "drop" }>): string {
+function plainClickSource(naming: Naming, command: Exclude<Command, { type: "drop" }>): string {
   switch (command.type) {
     case "walk":
       return `d.clicks.walk(${tileSource(command.target)})`;

@@ -88,7 +88,7 @@ export default defenderScript({
         return;
       }
     }
-    yield* d.dropOnArrival(DEFAULT_FOOD.trap, HENKE_MAINSTACK);
+    yield* d.dropOnArrival(TRAP_FOOD, HENKE_MAINSTACK);
     if (collectorBlocksWest(d)) {
       yield* henkeMainstack(d, () => WEST_OF_WAIT, TEAM_MAINSTACK_FOOD);
       yield* withCollector(d);
@@ -201,29 +201,11 @@ function* dropForNextRunners(d: DefenderApi, firstWentSouth: boolean): ScriptSte
 const BESIDE_DELAY_TILE = tile(DELAY_POST_MAINSTACK.x - 1, DELAY_POST_MAINSTACK.y);
 const BESIDE_NORTH_FOOD = tile(NORTH_FOOD.x - 1, NORTH_FOOD.y);
 
-interface HenkeFood {
-  readonly trap: number;
-  readonly mainstack: number;
-}
+const TRAP_FOOD = 4;
+const MAINSTACK_FOOD = 3;
 
-const DEFAULT_FOOD: HenkeFood = { trap: 4, mainstack: 3 };
-
-/**
- * Stocks, then drops trap food north-west of the trap, a bad trail and the Henke mainstack. The mainstack drop walks
- * on to the next tile in the same tick, if there is one by then.
- */
-export function* henkeSetUp(d: DefenderApi, next: () => Tile | null = () => null, food = DEFAULT_FOOD): ScriptSteps {
-  yield* trapFoodSetUp(d, food.trap);
-  yield* henkeMainstack(d, next, food.mainstack);
-}
-
-function* trapFoodSetUp(d: DefenderApi, trap = DEFAULT_FOOD.trap): ScriptSteps {
-  yield* d.stock();
-  yield* d.startWalking(NORTH_WEST_OF_TRAP);
-  yield* d.dropOnArrival(trap, HENKE_MAINSTACK);
-}
-
-function* henkeMainstack(d: DefenderApi, next: () => Tile | null, mainstack = DEFAULT_FOOD.mainstack): ScriptSteps {
+// drops a bad trail and the Henke mainstack, and walks on to the next tile in the same tick, if there is one by then
+function* henkeMainstack(d: DefenderApi, next: () => Tile | null, mainstack = MAINSTACK_FOOD): ScriptSteps {
   yield* d.waitUntilOn(HENKE_TRAIL);
   yield* d.drop(1, d.badFood);
   yield* d.dropOnArrival(mainstack, next);

@@ -5,7 +5,9 @@
  * @category Utilities
  */
 
-export { midStart, PERFECT_STOCK_CLICK, PICKUP_FOOD_TILE, spareBadFood } from "./defender/mid-start";
+export { PERFECT_STOCK_CLICK, stockAtStart } from "./defender/first-stock";
+export { eastStart, eastStartToMainstack } from "./defender/east-start";
+export { midStart, PICKUP_FOOD_TILE, spareBadFood } from "./defender/mid-start";
 export {
   dropMainstack,
   holdTheTrap,

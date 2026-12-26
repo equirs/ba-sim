@@ -3,10 +3,8 @@ import { chebyshev, sameTile, tile } from "../../core/tile";
 import { EAST_TRAP } from "../../tiles";
 import { crossesDefender, keepOffDefender, onDefendersTile } from "./phasing";
 import { stepAroundRunners } from "./planning";
-import { livingHealer } from "../penance/last-seen";
 
 // how close the player gets to a healer it waits to feed
-const APPROACH_RANGE = 2;
 // a runner this many steps from the player's tile would walk into them soon
 const BLOCK_STEPS = 4;
 // a tile a runner reaches in more steps than this is clear to step to
@@ -366,18 +364,6 @@ export function* waitOffRunnerPaths(p: PlayerApi, done: () => boolean): ScriptSt
     const stepsAside = p.me.idle && !onDefendersTile(p) && onRunnerPath(p, p.me.position, BLOCK_STEPS);
     const aside = stepsAside ? tileAside(p) : null;
     yield* aside === null ? p.wait() : p.send(p.clicks.walk(aside));
-  }
-}
-
-/** Walks toward the healer until it is close or the condition holds, e.g. to feed it as soon as the call changes. */
-export function* approach(p: PlayerApi, healerId: number, done: () => boolean): ScriptSteps {
-  const healer = () => livingHealer(p, healerId);
-  while (!done()) {
-    const target = healer();
-    if (target === undefined || chebyshev(target.position, p.me.position) <= APPROACH_RANGE) {
-      return;
-    }
-    yield* p.send(keepOffDefender(p, p.clicks.walk(target.position), target));
   }
 }
 
