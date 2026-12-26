@@ -154,6 +154,26 @@ describe("W8 X", () => {
     expect(loaded).toBeGreaterThanOrEqual(wanted);
   });
 
+  it("has the main cape once a red loaded after the 54s spawn can be fired", () => {
+    let readyAtCape: number | null = null;
+    const { waveEndTick } = play({ ...xOptions, seed: 1798317867954 }, [], (game) => {
+      if (game.scrollerStall === "woodcutting-cape") {
+        readyAtCape ??= game.cannon.ready("red");
+      }
+    });
+    expect(readyAtCape).toBe(1);
+    expect(waveEndTick).toBe(waveTick(73.8));
+  });
+
+  it("has the main cape on the last click before the call change without eggs", () => {
+    let stalledFrom: number | null = null;
+    const scripts = { ...xOptions.scripts, collector: undefined };
+    play({ ...xOptions, scripts, seed: 1, maxTicks: waveTick(63.0) }, [], (game) => {
+      stalledFrom ??= game.scrollerStall === "woodcutting-cape" ? game.ticks : null;
+    });
+    expect(stalledFrom).toBe(waveTick(60.6));
+  });
+
   it("feeds a 30s that walks past the healer player on the way back from the restock", () => {
     const threeX = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1 };
     let foods = 0;
