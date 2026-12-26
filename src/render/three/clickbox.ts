@@ -1,8 +1,9 @@
-import { Box3, type Camera, Mesh, Vector3 } from "three";
+import { type Camera, Mesh, Vector3 } from "three";
 import type { ItemKind } from "../../sim/items/items";
 import type { Point } from "../camera";
 import type { Rect } from "../clickbox-edges";
 import type { ClickTarget } from "../view";
+import { posedBox } from "./models/posed-box";
 
 // pixels RuneLite pads each face's screen bounds by
 const FACE_PADDING = 5;
@@ -28,7 +29,7 @@ export interface ViewSize {
  */
 export function inClickbox(mesh: Mesh, camera: Camera, size: ViewSize, point: Point): boolean {
   const project = projector(mesh, camera, size);
-  const box = new Box3().setFromObject(mesh, true);
+  const box = posedBox(mesh);
   const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
     project(
       new Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z),
@@ -49,7 +50,7 @@ export interface ClickboxShape {
 
 /** Returns the mesh's clickbox in canvas pixels, or null when part of its bounding box is behind the camera. */
 export function clickboxShape(mesh: Mesh, camera: Camera, size: ViewSize): ClickboxShape | null {
-  const box = new Box3().setFromObject(mesh, true);
+  const box = posedBox(mesh);
   const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((i) =>
     toCanvas(
       new Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z),

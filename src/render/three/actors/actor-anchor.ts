@@ -1,7 +1,8 @@
-import { Box3, type Camera, type Mesh } from "three";
+import type { Camera, Mesh } from "three";
 import type { Point } from "../../camera";
 import type { ActorAnchor } from "../../view";
 import { toCanvas, type ViewSize } from "../clickbox";
+import { posedBox } from "../models/posed-box";
 
 const FINE = 128;
 // fine units the client places a health bar above a model
@@ -14,7 +15,7 @@ export const PLAYER_LIFT = 8 / FINE;
 
 /** Returns how tall a model stands in its current pose. */
 export function modelHeight(body: Mesh): number {
-  return new Box3().setFromObject(body, true).max.y - body.position.y;
+  return posedBox(body).max.y - body.position.y;
 }
 
 /** Returns where the client draws a model's overhead graphics, or null when they are behind the camera. */

@@ -1,5 +1,5 @@
 import { sharpPixelRatio } from "../css-scale";
-import { Box3, type Mesh, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
+import { type Mesh, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from "three";
 import { ActorStacks } from "../actor-stacks";
 import type { Command, Target, UseOn } from "../../sim/commands/commands";
 import type { Game } from "../../sim/game";
@@ -37,6 +37,7 @@ import { withLights } from "./scene-lights";
 import { ScreenShapeLayer, type ShapeSources } from "./screen-shapes";
 import { targetOutline } from "./target-outline";
 import { ModelOutlines } from "./models/model-outlines";
+import { posedBox } from "./models/posed-box";
 import { hidesDead } from "../entity-hider";
 import { bindCameraDrag, OrbitCamera } from "./orbit-camera";
 import { Terrain } from "./arena/terrain";
@@ -268,7 +269,7 @@ export class SceneRenderer implements GameView {
     const drawn = this.drawnClickables().find((clickable) => JSON.stringify(clickable.target) === key);
     return drawn === undefined
       ? terrain.tileCenter(targetTile(game, target))
-      : new Box3().setFromObject(drawn.mesh, true).getCenter(new Vector3());
+      : posedBox(drawn.mesh).getCenter(new Vector3());
   }
 
   zoom(notches: number): void {

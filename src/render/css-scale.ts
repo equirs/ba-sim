@@ -1,10 +1,12 @@
 /** Returns how many page pixels each of the element's own pixels covers, e.g. 1.5 while Stretched Mode scales it up. */
 export function cssScale(element: HTMLElement): { x: number; y: number } {
   const { width, height } = element.getBoundingClientRect();
-  return {
-    x: element.offsetWidth > 0 ? width / element.offsetWidth : 1,
-    y: element.offsetHeight > 0 ? height / element.offsetHeight : 1,
-  };
+  return { x: sideScale(width, element.offsetWidth), y: sideScale(height, element.offsetHeight) };
+}
+
+/** Returns the scale of one side. The unscaled side is rounded, so a difference under a pixel isn't a scale. */
+export function sideScale(shown: number, unscaled: number): number {
+  return unscaled === 0 || Math.abs(shown - unscaled) < 1 ? 1 : shown / unscaled;
 }
 
 /**
