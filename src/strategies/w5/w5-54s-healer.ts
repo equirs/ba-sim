@@ -316,10 +316,6 @@ export default healerScript({
     yield* followUntil(h, TWENTY_FOUR_SECOND_ID, LAST_TWENTY_FOUR_SECOND_CLICK);
     yield* lastTwentyFourFood(h);
     yield* h.waitUntilTime(31.2);
-    yield* h.send(h.clicks.walk(NORTH_OF_SPAWN));
-    yield* h.waitUntilTime(31.8);
-    yield* h.send(h.clicks.walk(EAST_OF_SPAWN));
-    yield* h.waitUntilTime(33.0);
     yield* h.send(h.clicks.walk(NEXT_TO_SPAWN));
     yield* feedTheThirtySix(h);
     callLateEnd(h);
