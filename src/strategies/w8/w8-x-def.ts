@@ -2,7 +2,7 @@ import { defenderScript, tile, type DefenderApi, type Direction, type ScriptStep
 import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
 import { callLateRunner } from "ba-sim/utils/calls";
 import { shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
-import { grabLogs, killLeftoverRunners, strandedRunners } from "ba-sim/utils/defender";
+import { grabLogs, killLeftoverRunners, splitHealersEast, strandedRunners } from "ba-sim/utils/defender";
 import { seenMoves, wentWestTwice } from "ba-sim/utils/penance";
 import { follows } from "ba-sim/presets";
 import {
@@ -62,15 +62,15 @@ const PULL_FROM = 46.2;
 // The latest the defender leaves for the launcher: the healers it pulls must have settled by the healer player's return,
 // or the player's feeds chase them
 const LATEST_PULL = 51.6;
-// the way to the launcher along the south, out of the spawn's sight
-const TO_LAUNCHER = tile(41, 29);
+// the 30s and 36s need the healer player's last foods and the reds, on tiles of their own
+const SPLIT = { important: [5, 6], arriveBy: 55.2, holdUntil: 58.2 };
 const LEFTOVERS_FROM = 72.0;
 
 /**
  * Wave 8 X, an east start. Drops trap food while the 6s comes for the defender, loops it around the trap to the east
  * wall for the healer player. Then takes it west to a Henke mainstack, takes logs and drags the early healers back into
  * the cubby. Sets up a soft automatic multikill around the trap in the second call, relures the 30s and 36s east of the
- * cannon, and shoots reds.
+ * cannon on different tiles, and shoots reds.
  */
 export default defenderScript({
   id: "w8-x-def",
@@ -94,7 +94,7 @@ export default defenderScript({
     }
     yield* pullEastOfCannon(d);
     const lateRunner = callLateRunner(d);
-    yield* d.walkTo(TO_LAUNCHER);
+    yield* splitHealersEast(d, SPLIT);
     yield* d.send(d.clicks.openLauncher(EAST_LAUNCHER));
     // reds before the main's stall would empty the hopper
     yield* shootDuringStall(d, EAST_LAUNCHER);

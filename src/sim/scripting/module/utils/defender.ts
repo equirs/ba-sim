@@ -18,6 +18,7 @@ export { slowMultiClick, stackHardCrashes, waitForSoftStepOff, distractCrashedRu
 export { stackInLoop } from "./defender/tordont";
 export { collectorBlocksWest, recoverWestRunner, RECOVERY_FOOD } from "./defender/west-runners";
 export { relureEastOfCannon, type EastRelure } from "./defender/east-relure";
+export { splitHealersEast, type HealerSplit } from "./defender/split-healers";
 export { kiteAway } from "./defender/kite-healer";
 export { killLeftoverRunners, repairIfBroken } from "./defender/cleanup/leftovers";
 export type { LeftoverTiles } from "./defender/cleanup/leftover-prep";

@@ -55,6 +55,21 @@ describe("W8 X", () => {
     expect(deathTicks.every((tick) => tick !== null && tick <= waveTick(67.8))).toBe(true);
   });
 
+  it("has the defender hold the 30s and 36s apart east of the cannon until both eat", () => {
+    const apart: boolean[] = [];
+    let ate = 0;
+    play({ ...xOptions, seed: 1798242654095, maxTicks: waveTick(58.2) }, [], (game) => {
+      if (game.ticks >= waveTick(54.6)) {
+        const [thirty, thirtySix] = [5, 6].map((id) => game.healers.list.find((healer) => healer.id === id)!);
+        apart.push(!sameTile(thirty!.position, thirtySix!.position));
+        ate = thirty!.foodsEaten;
+      }
+    });
+    expect(apart.length).toBeGreaterThan(0);
+    expect(apart.every(Boolean)).toBe(true);
+    expect(ate).toBeGreaterThan(1);
+  });
+
   it("has the main study Nuff's in the 3x code for a 24s on the healer, so the 30s eats in the first call", () => {
     const threeX = { ...presetWave(preset("X", 8), { params: { healer: { threeX: true } } }), depth: 1, seed: 3 };
     let thirtyFed: number | null = null;

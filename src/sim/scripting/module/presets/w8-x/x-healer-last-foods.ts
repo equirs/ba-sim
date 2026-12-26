@@ -6,6 +6,7 @@ import { feedUpTo, guessPoison } from "../../utils/healer/healers";
 import { deathAfter } from "../../utils/penance/reserves";
 import { foodsEaten, livingHealer } from "../../utils/penance/last-seen";
 import { luredOntoRole } from "../../utils/penance/healer-targets";
+import { launcherDistance } from "../../utils/cannon/launcher-distance";
 import { rpCalledBy } from "../../utils/calls/rp-lures";
 import { stopWhen } from "../../utils/basics/each-tick";
 import type { XEightRestocked } from "./x-healer-restock";
@@ -80,7 +81,7 @@ function* feedRps(h: HealerApi, rps: XEightLastFoods["rps"], backTo: () => Tile)
 // how far a healer is from the launcher, which shoots reds at the nearest
 function fromLauncher(h: HealerApi, id: number): number {
   const healer = livingHealer(h, id);
-  return healer === undefined ? Infinity : chebyshev(healer.position, EAST_LAUNCHER);
+  return healer === undefined ? Infinity : launcherDistance(healer.position, EAST_LAUNCHER);
 }
 
 interface LastFoods extends XEightLastFoods, XEightWalkBack {

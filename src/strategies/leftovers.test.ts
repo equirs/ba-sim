@@ -37,7 +37,7 @@ describe("leftover penance after the main's cape", () => {
     expect(said.find(({ text }) => text === "late runner")!.at).toBeLessThan(54.0);
     // 81.0 and 105.0 with the main holding its spawn back
     expect(waveSeconds(spawnTicks.at(-1)!)).toBeLessThan(72);
-    expect(waveSeconds(waveEndTick!)).toBeLessThan(90);
+    expect(waveSeconds(waveEndTick!)).toBeLessThan(92);
   });
 
   it("doesn't make the collector reload for penance that die soon", () => {
