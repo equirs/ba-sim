@@ -4,20 +4,28 @@ import { deathTick, poisonEstimate } from "../penance/poison";
 import { TICK } from "../../core/time";
 
 /**
+ * The wave's last healer, which mustn't see the defender at its spawn.
+ *
+ * @category Luring healers
+ */
+export interface LastHealer {
+  /** Its spawn order. */
+  readonly lastHealer: number;
+  /** The most healers out at once in the wave. */
+  readonly healersAtOnce: number;
+}
+
+/**
  * How a defender relures the healers the reds need onto the east cannon's side, then gets out of the last spawn's
  * sight.
  *
  * @category Luring healers
  */
-export interface EastRelure {
+export interface EastRelure extends LastHealer {
   /** The healers to bring around the cannon from the south, read when the pull south starts. */
   readonly important: () => readonly number[];
   /** The time the pull south starts, or earlier for a last healer due. */
   readonly pullFrom: number;
-  /** The spawn order of the last healer, which mustn't see the defender at its spawn. */
-  readonly lastHealer: number;
-  /** The most healers out at once in the wave. */
-  readonly healersAtOnce: number;
   /** The tile the pull south walks to, (46,30) by default. */
   readonly pullTo?: Tile;
   /** Whether the pull must go on, e.g. while a healer would still round the cannon's north side. Never by default. */
@@ -54,10 +62,7 @@ export function* relureEastOfCannon(d: DefenderApi, plan: EastRelure): ScriptSte
   const lastDue = () => lastHealerDue(d, plan);
   yield* d.waitUntil(() => d.time >= plan.pullFrom - TICK / 2 || lastOut() || lastDue(), Infinity);
   if (lastOut() || lastDue()) {
-    d.note("hid from an early last healer");
-    for (const at of HIDDEN_ROUTE) {
-      yield* d.walkTo(at);
-    }
+    yield* hideFromLastHealer(d);
     return;
   }
   const important = plan.important();
@@ -75,8 +80,16 @@ export function* relureEastOfCannon(d: DefenderApi, plan: EastRelure): ScriptSte
   }, Infinity);
 }
 
-// whether the last healer spawns on the next spawn check, which the defender must be out of its sight for
-function lastHealerDue(d: DefenderApi, { lastHealer, healersAtOnce }: EastRelure): boolean {
+/** Walks around the south toward the launcher, out of an early last healer's sight. */
+export function* hideFromLastHealer(d: DefenderApi): ScriptSteps {
+  d.note("hid from an early last healer");
+  for (const at of HIDDEN_ROUTE) {
+    yield* d.walkTo(at);
+  }
+}
+
+/** Returns whether the last healer spawns on the next spawn check, which the defender must be out of its sight for. */
+export function lastHealerDue(d: DefenderApi, { lastHealer, healersAtOnce }: LastHealer): boolean {
   const check = d.game.nextSpawnCheck;
   // a healer dying on the check's tick dies before it
   const dead = d.game.healers.filter(

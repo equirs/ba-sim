@@ -45,6 +45,28 @@ describe("W8 No X", () => {
     expect(killedFrom).not.toBeNull();
     expect(killedFrom!).toBeLessThan(36);
   });
+
+  it("has the defender leave the trap in time to bring the 30s and 36s to tiles of their own", () => {
+    let tiles: string[] = [];
+    play({ ...options, seed: 3, maxTicks: waveTick(63.6) }, [], (game) => {
+      const rps = game.healers.list.filter(({ id }) => id === 5 || id === 6);
+      tiles = rps.map(({ position }) => `${position.x},${position.y}`);
+    });
+    expect(tiles).toEqual(["42,31", "43,33"]);
+  });
+
+  it("has the defender step out for an unimportant healer's spray, not the 30s's or 36s's", () => {
+    const sprayers: number[] = [];
+    const { notes } = play({ ...options, seed: 12, maxTicks: waveTick(53.4) }, [], (game) => {
+      const onDefender = game.healers.playerSprays.filter(
+        ({ tick, player }) => tick === game.ticks && player === game.defender,
+      );
+      sprayers.push(...onDefender.filter(({ tick }) => tick >= waveTick(52.2)).map(({ healer }) => healer));
+    });
+    expect(notes.map(({ label }) => label)).toContain("lost a healer beside the trap");
+    expect(sprayers.length).toBeGreaterThan(0);
+    expect(sprayers.every((id) => id < 5)).toBe(true);
+  });
 });
 
 describe("W8 X", () => {

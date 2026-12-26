@@ -15,9 +15,9 @@ import {
   holdTheTrap,
   killLeftoverRunners,
   multikillAlignedRunners,
-  relureEastOfCannon,
+  relureApart,
   strandedRunners,
-  type EastRelure,
+  type ApartRelure,
 } from "ba-sim/utils/defender";
 import { EAST_LAUNCHER, EAST_LOGS, EAST_TRAP, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL } from "ba-sim/tiles";
 
@@ -43,8 +43,16 @@ const COMING_REACH = 8;
 const TRIANGLE = [tile(41, 39), tile(44, 41), tile(46, 38), tile(42, 38)];
 // East of the trap, where the defender waits for the 30s and 36s and loses healers it doesn't need
 const RELURE_WAIT = tile(47, 34);
-// Pulls the 30s and 36s, which the reds after the code need, east of the cannon. The 60s mustn't see the defender.
-const RELURE: EastRelure = { important: () => [5, 6], pullFrom: 55.8, lastHealer: 7, healersAtOnce: 5 };
+// Relures the 30s and 36s, which the reds after the code need, east of the cannon. The 60s mustn't see the defender.
+const RELURE: ApartRelure = {
+  important: [5, 6],
+  shedUntil: 52.8,
+  leaveBy: 55.8,
+  arriveBy: 60.0,
+  holdUntil: 66.0,
+  lastHealer: 7,
+  healersAtOnce: 5,
+};
 const FIRE_FROM = 61.2;
 // the multikill is over by then (runners die by 73.8)
 const LEFTOVERS_FROM = 75.0;
@@ -52,7 +60,8 @@ const LEFTOVERS_FROM = 75.0;
 /**
  * Wave 8 No X. Stocks after calling, drops safety food south of the trap, then trap food, bad food on the trail and a
  * Shir mainstack, takes logs and waits by the trap until 2 runners die. Then repairs, restocks the trap and leaves it
- * at 42.0 for the Hendi triangle, lures the 30s and 36s east of the cannon, and shoots reds from the east cannon.
+ * at 42.0 for the Hendi triangle, lures the 30s and 36s east of the cannon on
+ * different tiles, and shoots reds from the east cannon.
  */
 export default defenderScript({
   id: "w8-no-x-def",
@@ -88,7 +97,7 @@ export default defenderScript({
     // a late triangle skips its last tile, or the runners die after 78.0
     const late = leave > LEAVE_TRAP_TIMES[0]!;
     yield* triangle(d, TRIANGLE.slice(0, late ? Math.min(triangleFoods, FEWEST_TRIANGLE_FOODS) : triangleFoods));
-    yield* relureEastOfCannon(d, RELURE);
+    yield* relureApart(d, RELURE);
     yield* d.send(d.clicks.openLauncher(EAST_LAUNCHER));
     yield* d.waitUntilTime(FIRE_FROM);
     if (yield* stopWhen(() => strandedRunners(d, LEFTOVERS_FROM), shootHealers(d, EAST_LAUNCHER))) {
