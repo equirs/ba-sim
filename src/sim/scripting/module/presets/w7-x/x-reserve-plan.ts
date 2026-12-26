@@ -30,18 +30,6 @@ export interface XSevenReservePlan {
   readonly rescues: CodeStep[];
 }
 
-// the fewest second-call foods, landing from the restock on, that make poison kill the healer by the time
-function rescueFoods(healer: HealerView, fed: readonly number[], time: number): number | null {
-  const from = waveTick(RESTOCKED_BY);
-  for (let foods = 1; foods <= MOST_RESCUE_FOODS; foods++) {
-    const fedOn = Array.from({ length: foods }, (_, i) => from + i);
-    if (deathFromFoods(healer, [...fed, ...fedOn]) * TICK <= time + TICK / 2) {
-      return foods;
-    }
-  }
-  return null;
-}
-
 /**
  * Plans the W7 X reserves from the deaths of the 6s, 12s and 18s, which the player knows from their own food ticks.
  * With one reserve a check, the deaths in order have to come by 48.0, 54.0 and 60.0 for the last reserve to be out by
@@ -75,6 +63,18 @@ export function planXSevenReserves(h: HealerApi, fed: FoodTicks): XSevenReserveP
     });
   const spawns = reserveSpawnTimes([...Array<number>(dead).fill(0), ...deaths.values()], X_SEVEN_CODE_SPAWNS);
   return { spawns, rescues };
+}
+
+// the fewest second-call foods, landing from the restock on, that make poison kill the healer by the time
+function rescueFoods(healer: HealerView, fed: readonly number[], time: number): number | null {
+  const from = waveTick(RESTOCKED_BY);
+  for (let foods = 1; foods <= MOST_RESCUE_FOODS; foods++) {
+    const fedOn = Array.from({ length: foods }, (_, i) => from + i);
+    if (deathFromFoods(healer, [...fed, ...fedOn]) * TICK <= time + TICK / 2) {
+      return foods;
+    }
+  }
+  return null;
 }
 
 /**

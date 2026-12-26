@@ -30,46 +30,8 @@ const skippedAfter = (safety: SafetySpec, { id }: CombatNpcView) => safety.used 
 const twentyFourDown = (m: AttackerApi) =>
   m.game.combatNpcs.some(({ kind, id, dying }) => kind === "fighter" && id === SPECCED_FIGHTERS[1] && dying);
 
-// the wave end tick the defender calls with the last runner's walk, e.g. "e 40.2"
-function calledEnd(m: AttackerApi): number | null {
-  const call = lastChat(m, /^[se] \d+\.\d$/i, { role: "defender" });
-  return call === undefined ? null : waveTick(Number(call.text.slice(2)));
-}
-
-/**
- * Walks into the lobby a tick ahead of the shrink, which keeps the walk going through its freeze, so a wave the shrink
- * ends at 37.8 ends with the main walking. Shrinks over the 36.0 check and queues a prayer box on the freeze's last
- * tick. The box isn't guaranteed, but with only the last runner alive nothing breaks it. Walks again a tick after the
- * runner's chomp, or a tick before the defender's called end when out of view. The walk closes the box on the death, so
- * the wave ends with the main walking.
- */
-function* forceWaveEnd(m: AttackerApi): ScriptSteps {
-  yield* m.waitUntil(() => m.game.tick >= WAVE_END_CHECK_TICK - 2);
-  yield* m.send(lobbyWalk(m));
-  yield* m.stall("shrink");
-  yield* m.waitUntil(() => m.game.stallEndsOn !== null && m.game.tick >= m.game.stallEndsOn - 1);
-  yield* m.send(m.clicks.prayer("Smite"));
-  let chomped: number | null = null;
-  yield* m.waitUntil(() => {
-    chomped ??= m.game.runner(m.game.runnersTotal)?.dying === true ? m.game.tick : null;
-    const end = calledEnd(m);
-    const blindEnd = chomped === null && end !== null && m.game.tick >= end - 1;
-    return (chomped !== null && m.game.tick > chomped) || blindEnd || m.game.runnersKilled === m.game.runnersTotal;
-  });
-  yield* m.send(lobbyWalk(m));
-}
-
 const isSixSecond = (kind: CombatNpcView["kind"]) => (npc: CombatNpcView) =>
   npc.kind === kind && spawnedAt(npc, FIRST_SPAWN);
-
-// Rangers once melee, the 6s ranger once the main has hit it, and the 30s fighter until the 2a's claw spec lands on it.
-// The 2a kills the 6s ranger while the main takes the 6s fighter.
-function leftToThe2a(m: AttackerApi, npc: CombatNpcView): boolean {
-  const { kind, id, hitsplats } = npc;
-  const thirtySecond = kind === "fighter" && id === THIRTY_SECOND_FIGHTER && hitsplats.length === 0;
-  const sixHit = isSixSecond("ranger")(npc) && ownFirstHit(m, npc) !== null;
-  return thirtySecond || sixHit || (kind === "ranger" && m.time >= MELEE_FROM);
-}
 
 /**
  * Takes arrows, settles beside the fighter spawn to kill fighters, and helps kill rangers until the 12s spawn. The 6s
@@ -126,3 +88,41 @@ export default attackerScript({
     }
   },
 });
+
+// Rangers once melee, the 6s ranger once the main has hit it, and the 30s fighter until the 2a's claw spec lands on it.
+// The 2a kills the 6s ranger while the main takes the 6s fighter.
+function leftToThe2a(m: AttackerApi, npc: CombatNpcView): boolean {
+  const { kind, id, hitsplats } = npc;
+  const thirtySecond = kind === "fighter" && id === THIRTY_SECOND_FIGHTER && hitsplats.length === 0;
+  const sixHit = isSixSecond("ranger")(npc) && ownFirstHit(m, npc) !== null;
+  return thirtySecond || sixHit || (kind === "ranger" && m.time >= MELEE_FROM);
+}
+
+/**
+ * Walks into the lobby a tick ahead of the shrink, which keeps the walk going through its freeze, so a wave the shrink
+ * ends at 37.8 ends with the main walking. Shrinks over the 36.0 check and queues a prayer box on the freeze's last
+ * tick. The box isn't guaranteed, but with only the last runner alive nothing breaks it. Walks again a tick after the
+ * runner's chomp, or a tick before the defender's called end when out of view. The walk closes the box on the death, so
+ * the wave ends with the main walking.
+ */
+function* forceWaveEnd(m: AttackerApi): ScriptSteps {
+  yield* m.waitUntil(() => m.game.tick >= WAVE_END_CHECK_TICK - 2);
+  yield* m.send(lobbyWalk(m));
+  yield* m.stall("shrink");
+  yield* m.waitUntil(() => m.game.stallEndsOn !== null && m.game.tick >= m.game.stallEndsOn - 1);
+  yield* m.send(m.clicks.prayer("Smite"));
+  let chomped: number | null = null;
+  yield* m.waitUntil(() => {
+    chomped ??= m.game.runner(m.game.runnersTotal)?.dying === true ? m.game.tick : null;
+    const end = calledEnd(m);
+    const blindEnd = chomped === null && end !== null && m.game.tick >= end - 1;
+    return (chomped !== null && m.game.tick > chomped) || blindEnd || m.game.runnersKilled === m.game.runnersTotal;
+  });
+  yield* m.send(lobbyWalk(m));
+}
+
+// the wave end tick the defender calls with the last runner's walk, e.g. "e 40.2"
+function calledEnd(m: AttackerApi): number | null {
+  const call = lastChat(m, /^[se] \d+\.\d$/i, { role: "defender" });
+  return call === undefined ? null : waveTick(Number(call.text.slice(2)));
+}

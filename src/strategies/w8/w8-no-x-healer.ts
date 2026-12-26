@@ -137,16 +137,6 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.walk(THIRTY_WAIT));
 }
 
-// the 36s comes on the first spawn check after the 12s dies
-function thirtySixSpawn(h: HealerApi): number {
-  if (h.game.healersOut >= THIRTY_SIX) {
-    return (h.game.healer(THIRTY_SIX)?.spawnedOn ?? 0) * TICK;
-  }
-  const twelve = livingHealer(h, TWELVE);
-  const death = twelve === undefined ? h.game.tick : deathAfter(twelve, 0, h.game.tick);
-  return Math.max(spawnCheckAfter(death * TICK), 36.0);
-}
-
 // The 6s's two foods kill it between 54.0 and 60.0, which brings out the 60s on 60.0. The 18s or 24s can stand in for a
 // 6s that wanders off.
 const RESERVE_GOAL: ReserveGoal = {
@@ -192,19 +182,14 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   return call;
 }
 
-// the fewest foods in the code's range that let poison kill the 36s by the goal, else the most
-function thirtySixFoods(h: HealerApi): number {
-  const healer = livingHealer(h, THIRTY_SIX);
-  if (healer === undefined) {
-    return 0;
+// the 36s comes on the first spawn check after the 12s dies
+function thirtySixSpawn(h: HealerApi): number {
+  if (h.game.healersOut >= THIRTY_SIX) {
+    return (h.game.healer(THIRTY_SIX)?.spawnedOn ?? 0) * TICK;
   }
-  const { fewest, most } = THIRTY_SIX_LAST_FOODS;
-  for (let foods = fewest; foods < most; foods++) {
-    if (deathAfter(healer, foods, h.game.tick) <= GOAL_END) {
-      return foods;
-    }
-  }
-  return most;
+  const twelve = livingHealer(h, TWELVE);
+  const death = twelve === undefined ? h.game.tick : deathAfter(twelve, 0, h.game.tick);
+  return Math.max(spawnCheckAfter(death * TICK), 36.0);
 }
 
 /**
@@ -218,20 +203,6 @@ function* feedLastCall(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
   yield* feedRpingStrays(h, [THIRTY_SIX, thirtySixFoods(h)], rpd);
   yield* feedRpingStrays(h, [SIXTY, h.me.count(call)], rpd);
   yield* killLateHealers(h);
-}
-
-// an earlier healer near the player that missed an rp and poison won't kill by the goal, e.g. a 30s, not rp'd yet
-function strayNearby(h: HealerApi, rpd: ReadonlySet<number>, feeding: number): HealerView | undefined {
-  return h.game.healers.find(
-    (healer) =>
-      !healer.dying &&
-      healer.id < THIRTY_SIX &&
-      healer.id !== feeding &&
-      !rpd.has(healer.id) &&
-      chebyshev(healer.position, h.me.position) <= STRAY_REACH &&
-      foodsEaten(h, healer.id) < (CODE_FOODS[healer.id] ?? 0) &&
-      deathTick(poisonEstimate(healer), h.game.tick) > GOAL_END,
-  );
 }
 
 /**
@@ -251,4 +222,33 @@ function* feedRpingStrays(h: HealerApi, [healerId, foods]: readonly [number, num
     h.note(`rp'd the ${stray!.id}'s stray in the last call`);
     yield* feedUpTo(h, stray!.id, 1, { deadline: h.time + STRAY_SECONDS });
   }
+}
+
+// an earlier healer near the player that missed an rp and poison won't kill by the goal, e.g. a 30s, not rp'd yet
+function strayNearby(h: HealerApi, rpd: ReadonlySet<number>, feeding: number): HealerView | undefined {
+  return h.game.healers.find(
+    (healer) =>
+      !healer.dying &&
+      healer.id < THIRTY_SIX &&
+      healer.id !== feeding &&
+      !rpd.has(healer.id) &&
+      chebyshev(healer.position, h.me.position) <= STRAY_REACH &&
+      foodsEaten(h, healer.id) < (CODE_FOODS[healer.id] ?? 0) &&
+      deathTick(poisonEstimate(healer), h.game.tick) > GOAL_END,
+  );
+}
+
+// the fewest foods in the code's range that let poison kill the 36s by the goal, else the most
+function thirtySixFoods(h: HealerApi): number {
+  const healer = livingHealer(h, THIRTY_SIX);
+  if (healer === undefined) {
+    return 0;
+  }
+  const { fewest, most } = THIRTY_SIX_LAST_FOODS;
+  for (let foods = fewest; foods < most; foods++) {
+    if (deathAfter(healer, foods, h.game.tick) <= GOAL_END) {
+      return foods;
+    }
+  }
+  return most;
 }

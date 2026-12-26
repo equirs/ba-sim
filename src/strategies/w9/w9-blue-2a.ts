@@ -98,6 +98,12 @@ export default attackerScript({
   },
 });
 
+// a lure later than this stays where it is, as the healer player's spam is on by then
+const WATCH_UNTIL = 57.0;
+
+// onto the column of lure tile (47,23), once the main and defender stand on the platform
+const PLATFORM = tile(47, 18);
+
 // returns whether the 2a led a lured rp to the platform
 function* fight(a: AttackerApi): ScriptSteps<boolean> {
   const plan: FightPlan = {
@@ -145,6 +151,27 @@ function* fight(a: AttackerApi): ScriptSteps<boolean> {
   return lure;
 }
 
+function onMain(a: AttackerApi, { target, dying }: CombatNpcView): boolean {
+  const main = a.game.players("attacker").find(({ name }) => name === "main attacker");
+  return !dying && main !== undefined && target === main.slot;
+}
+
+// a close lure until then still gets led to the horn, while the collector renders by the cannon
+const LATE_WATCH_UNTIL = 66.0;
+const COLLECTOR_RENDER = tile(42, 33);
+// a late lure that far off takes too long to follow the 2a around the cannon, so the healer player feeds it there
+const CLOSE = 4;
+
+function lateLead(a: AttackerApi): boolean {
+  const collector = a.game.players("collector")[0];
+  const renders = (at: Tile | null) => at === null || chebyshev(at, COLLECTOR_RENDER) <= 2;
+  const collectorRenders = collector !== undefined && renders(collector.position) && renders(collector.destination);
+  const rp = rpOnMe(a);
+  return (
+    a.time < LATE_WATCH_UNTIL && collectorRenders && rp !== undefined && chebyshev(rp.position, a.me.position) <= CLOSE
+  );
+}
+
 // renders the runners from west of the cannon and cleans up from there, as the collector may leave the cannon
 function* renderAndCleanUp(a: AttackerApi): ScriptSteps {
   for (const spot of TO_RENDER_TILE) {
@@ -156,6 +183,19 @@ function* renderAndCleanUp(a: AttackerApi): ScriptSteps {
     yield* stepOnto(a, renderSpot(a));
     yield* cleanUpFrom(a, () => renderSpot(a), CHASE_FROM);
   }
+}
+
+function* holdRenderSpot(a: AttackerApi, done: () => boolean): ScriptSteps {
+  while (!done()) {
+    yield* stepOnto(a, renderSpot(a));
+  }
+}
+
+// one tick toward the tile, or a wait on it
+function stepOnto(a: AttackerApi, spot: Tile): ScriptSteps {
+  const heading = a.me.destination !== null && sameTile(a.me.destination, spot);
+
+  return sameTile(a.me.position, spot) || heading ? a.wait() : a.send(a.clicks.walk(spot));
 }
 
 // the render tile, or the first tile beside it that no healer lured onto a teammate would walk through
@@ -176,48 +216,11 @@ function renderSpot(a: AttackerApi): Tile {
   return spot;
 }
 
-function* holdRenderSpot(a: AttackerApi, done: () => boolean): ScriptSteps {
-  while (!done()) {
-    yield* stepOnto(a, renderSpot(a));
-  }
-}
-
-// one tick toward the tile, or a wait on it
-function stepOnto(a: AttackerApi, spot: Tile): ScriptSteps {
-  const heading = a.me.destination !== null && sameTile(a.me.destination, spot);
-
-  return sameTile(a.me.position, spot) || heading ? a.wait() : a.send(a.clicks.walk(spot));
-}
-
-function onMain(a: AttackerApi, { target, dying }: CombatNpcView): boolean {
-  const main = a.game.players("attacker").find(({ name }) => name === "main attacker");
-  return !dying && main !== undefined && target === main.slot;
-}
-
-// a lure later than this stays where it is, as the healer player's spam is on by then
-const WATCH_UNTIL = 57.0;
 // south from west of the cannon, away from an rp coming from the east, so it follows rather than reaching the 2a and
 // spraying it
 const TO_PLATFORM = [tile(36, 23), tile(46, 18)];
-// onto the column of lure tile (47,23), once the main and defender stand on the platform
-const PLATFORM = tile(47, 18);
+
 const ONTO_COLUMN_AT = 58.8;
-
-// a close lure until then still gets led to the horn, while the collector renders by the cannon
-const LATE_WATCH_UNTIL = 66.0;
-const COLLECTOR_RENDER = tile(42, 33);
-// a late lure that far off takes too long to follow the 2a around the cannon, so the healer player feeds it there
-const CLOSE = 4;
-
-function lateLead(a: AttackerApi): boolean {
-  const collector = a.game.players("collector")[0];
-  const renders = (at: Tile | null) => at === null || chebyshev(at, COLLECTOR_RENDER) <= 2;
-  const collectorRenders = collector !== undefined && renders(collector.position) && renders(collector.destination);
-  const rp = rpOnMe(a);
-  return (
-    a.time < LATE_WATCH_UNTIL && collectorRenders && rp !== undefined && chebyshev(rp.position, a.me.position) <= CLOSE
-  );
-}
 
 /**
  * Leads a 30s, 36s or 42s that lured onto the 2a to the horn of glory platform for the healer player's spam. The

@@ -95,6 +95,19 @@ export default attackerScript({
 });
 
 /**
+ * Returns whether the wave can't end by 69.0. The healer player called a later end, or the 2nd attacker called "rp me"
+ * for a 30s or 36s west of the cannon.
+ */
+function lateEnd(m: AttackerApi): boolean {
+  const called = chatCalls(m, /\+$/).some(({ text }) => Number(text.slice(0, -1)) >= LATE_END);
+  return called || rpCalledBy(m, "attacker");
+}
+
+function eggsLoaded(m: AttackerApi): boolean {
+  return m.game.eggsLoaded("red") + m.game.eggsLoaded("green") > 0;
+}
+
+/**
  * Waits for the collector to load the hopper, as eggs loaded during the cape's stall stay out until it ends. With no
  * eggs, waits until the last click that holds the call change.
  */
@@ -105,17 +118,4 @@ function* waitForEggs(m: AttackerApi): ScriptSteps {
   if (!lastClick()) {
     yield* m.wait();
   }
-}
-
-function eggsLoaded(m: AttackerApi): boolean {
-  return m.game.eggsLoaded("red") + m.game.eggsLoaded("green") > 0;
-}
-
-/**
- * Returns whether the wave can't end by 69.0. The healer player called a later end, or the 2nd attacker called "rp me"
- * for a 30s or 36s west of the cannon.
- */
-function lateEnd(m: AttackerApi): boolean {
-  const called = chatCalls(m, /\+$/).some(({ text }) => Number(text.slice(0, -1)) >= LATE_END);
-  return called || rpCalledBy(m, "attacker");
 }

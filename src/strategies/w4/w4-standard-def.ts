@@ -63,6 +63,8 @@ const PERMLESS_DROP = 30.0;
 const PERMLESS_TRAP_STACK = 3;
 const OFF_TRAP_FOOD = tile(EAST_TRAP.x, EAST_TRAP.y + 7);
 
+const TRAP_FOOD = 4;
+
 /**
  * Standard wave 4, which kills every runner by 42.0 without logs or repairs. Drops trap food north-west of the trap, a
  * bad trail and the Henke mainstack. With the collector blocking west runners, it waits beside the trap food, stands on
@@ -128,6 +130,15 @@ function* permless(d: DefenderApi): ScriptSteps {
   yield* d.send(...d.clicks.drop(yield* d.hearCall(), PERMLESS_TRAP_STACK), d.clicks.walk(OFF_TRAP_FOOD));
 }
 
+const MAINSTACK_FOOD = 3;
+
+// drops a bad trail and the Henke mainstack, and walks on to the next tile in the same tick, if there is one by then
+function* henkeMainstack(d: DefenderApi, next: () => Tile | null, mainstack = MAINSTACK_FOOD): ScriptSteps {
+  yield* d.waitUntilOn(HENKE_TRAIL);
+  yield* d.drop(1, d.badFood);
+  yield* d.dropOnArrival(mainstack, next);
+}
+
 function* withCollector(d: DefenderApi): ScriptSteps {
   const sixesFed = () => (d.game.healer(1)?.foodsEaten ?? 0) >= SIXES_FOODS;
   yield* d.waitUntil(() => sixesFed() || d.time >= TO_TRAP_FOOD, Infinity);
@@ -137,25 +148,6 @@ function* withCollector(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(TO_TRAP_FOOD);
   yield* d.walkTo(BESIDE_TRAP_FOOD);
   yield* d.waitUntil(() => d.game.runners.some(({ dying }) => dying), Infinity);
-  // a walk, as with shift-click, since a left-click on the food would take it
-  yield* d.walkTo(NORTH_WEST_OF_TRAP);
-  yield* multikill(d);
-}
-
-function* solo(d: DefenderApi): ScriptSteps {
-  const first = yield* d.firstMovementOf(1);
-  if (first === "west") {
-    yield* recoverWestRunner(d);
-  } else if (first === "east") {
-    yield* d.walkTo(EAST_RUNNER_BLOCK);
-    yield* d.waitUntilTime(13.8);
-  }
-  yield* dropForNextRunners(d, first === "south");
-  yield* d.walkTo(WEST_OF_RUNNER_SPAWN);
-  d.note("blocking the spawn");
-  yield* d.waitUntilTime(26.4);
-  yield* d.walkTo(WAITING_TILE);
-  yield* d.waitUntilTime(TRAP_FOOD_CLICK);
   // a walk, as with shift-click, since a left-click on the food would take it
   yield* d.walkTo(NORTH_WEST_OF_TRAP);
   yield* multikill(d);
@@ -180,6 +172,28 @@ function firstReaction(d: DefenderApi): Tile | null {
   return first === undefined ? null : reactions[first];
 }
 
+function* solo(d: DefenderApi): ScriptSteps {
+  const first = yield* d.firstMovementOf(1);
+  if (first === "west") {
+    yield* recoverWestRunner(d);
+  } else if (first === "east") {
+    yield* d.walkTo(EAST_RUNNER_BLOCK);
+    yield* d.waitUntilTime(13.8);
+  }
+  yield* dropForNextRunners(d, first === "south");
+  yield* d.walkTo(WEST_OF_RUNNER_SPAWN);
+  d.note("blocking the spawn");
+  yield* d.waitUntilTime(26.4);
+  yield* d.walkTo(WAITING_TILE);
+  yield* d.waitUntilTime(TRAP_FOOD_CLICK);
+  // a walk, as with shift-click, since a left-click on the food would take it
+  yield* d.walkTo(NORTH_WEST_OF_TRAP);
+  yield* multikill(d);
+}
+
+const BESIDE_DELAY_TILE = tile(DELAY_POST_MAINSTACK.x - 1, DELAY_POST_MAINSTACK.y);
+const BESIDE_NORTH_FOOD = tile(NORTH_FOOD.x - 1, NORTH_FOOD.y);
+
 /**
  * Waits, then drops once the first runner has eaten trap food, since food dropped earlier would draw it away. A first
  * south runner gets food further south, and a second if the next runner went south or east.
@@ -196,17 +210,4 @@ function* dropForNextRunners(d: DefenderApi, firstWentSouth: boolean): ScriptSte
     yield* d.walkTo(NORTH_FOOD);
     yield* d.drop(1);
   }
-}
-
-const BESIDE_DELAY_TILE = tile(DELAY_POST_MAINSTACK.x - 1, DELAY_POST_MAINSTACK.y);
-const BESIDE_NORTH_FOOD = tile(NORTH_FOOD.x - 1, NORTH_FOOD.y);
-
-const TRAP_FOOD = 4;
-const MAINSTACK_FOOD = 3;
-
-// drops a bad trail and the Henke mainstack, and walks on to the next tile in the same tick, if there is one by then
-function* henkeMainstack(d: DefenderApi, next: () => Tile | null, mainstack = MAINSTACK_FOOD): ScriptSteps {
-  yield* d.waitUntilOn(HENKE_TRAIL);
-  yield* d.drop(1, d.badFood);
-  yield* d.dropOnArrival(mainstack, next);
 }

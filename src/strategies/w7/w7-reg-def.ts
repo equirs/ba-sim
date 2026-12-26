@@ -155,17 +155,6 @@ function fortyEightComing(d: DefenderApi): boolean {
   return leadsOf(d).every(({ position }) => position.y < fortyEight.position.y);
 }
 
-// whether the 48s would follow the defender to the launcher around the cannon's north side
-function fortyEightNorth(d: DefenderApi): boolean {
-  const fortyEight = livingHealer(d, FORTY_EIGHT);
-  if (fortyEight === undefined || !follows(d, fortyEight)) {
-    return false;
-  }
-  const { x, y } = fortyEight.position;
-  // from the pen it steps west before south
-  return sameTile(fortyEight.position, PEN) || x - y < EAST_SIDE_OFFSET;
-}
-
 // whether the healer follows the defender, or searches for a player to follow within a tick
 function aboutToFollow(d: DefenderApi, healer: HealerView): boolean {
   const searchOn = playerSearchOn(healer);
@@ -197,4 +186,15 @@ function* releaseFortyTwo(d: DefenderApi, done: () => boolean): ScriptSteps {
     const heading = d.me.destination !== null && sameTile(d.me.destination, to);
     yield* sameTile(d.me.position, to) || heading ? d.wait() : d.send(d.clicks.walk(to));
   }
+}
+
+// whether the 48s would follow the defender to the launcher around the cannon's north side
+function fortyEightNorth(d: DefenderApi): boolean {
+  const fortyEight = livingHealer(d, FORTY_EIGHT);
+  if (fortyEight === undefined || !follows(d, fortyEight)) {
+    return false;
+  }
+  const { x, y } = fortyEight.position;
+  // from the pen it steps west before south
+  return sameTile(fortyEight.position, PEN) || x - y < EAST_SIDE_OFFSET;
 }

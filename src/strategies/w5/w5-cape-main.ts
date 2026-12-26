@@ -33,38 +33,6 @@ const twentyFourRanger = (npc: CombatNpcView) => npc.kind === "ranger" && twenty
 // the cape holds the last spawns until 39.0
 const lastRanger = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc, CAPE_END);
 
-// the last time typed in friends chat by the role, e.g. the healers' end "48" or the 2a's blocked runner's "46.2"
-function typedEnd(m: AttackerApi, role: "healer" | "attacker"): number | null {
-  return lastTypedTime(m, role);
-}
-
-// A last runner that goes east, or west into the 2a's block, reaches the trap food two ticks after the multikill and dies
-// at 46.2, which the 2a calls. Healers called past 45.0 or a runner past the block need the check forced.
-function* forceWaveEnd(m: AttackerApi): ScriptSteps {
-  const direction = seenMoves(m, m.game.runnersTotal)[0];
-  const blocked = typedEnd(m, "attacker") === NUFFS_CHECK;
-  const healersLate = (typedEnd(m, "healer") ?? 0) > USUAL_END;
-  if (!healersLate && blocked && m.me.canStall("nuffs-study")) {
-    yield* m.stall("nuffs-study");
-    yield* m.waitUntilTime(NUFFS_CHECK);
-  }
-  if (healersLate || (direction !== undefined && direction !== "south")) {
-    // the healers are out of view from the ranger spawn
-    const healersEnd = () => {
-      const end = typedEnd(m, "healer");
-      return end === null ? null : waveTick(end);
-    };
-    yield* holdWaveEndCheck(m, undefined, healersEnd);
-  }
-}
-
-function* wearCape(m: AttackerApi): ScriptSteps {
-  const wield = m.clicks.wield("herblore-cape");
-  if (wield.length > 0) {
-    yield* m.send(...wield);
-  }
-}
-
 /**
  * Tags fresh fighters and bows them from beside the ranger spawn, so they come over to the rangers. Claw specs the 24s
  * ranger, wears the herblore cape once that's done (27.0 at the latest), and stands still to emote at 30.0, which
@@ -127,3 +95,35 @@ export default attackerScript({
     yield* fightCombatNpcs(m, rangers);
   },
 });
+
+function* wearCape(m: AttackerApi): ScriptSteps {
+  const wield = m.clicks.wield("herblore-cape");
+  if (wield.length > 0) {
+    yield* m.send(...wield);
+  }
+}
+
+// A last runner that goes east, or west into the 2a's block, reaches the trap food two ticks after the multikill and dies
+// at 46.2, which the 2a calls. Healers called past 45.0 or a runner past the block need the check forced.
+function* forceWaveEnd(m: AttackerApi): ScriptSteps {
+  const direction = seenMoves(m, m.game.runnersTotal)[0];
+  const blocked = typedEnd(m, "attacker") === NUFFS_CHECK;
+  const healersLate = (typedEnd(m, "healer") ?? 0) > USUAL_END;
+  if (!healersLate && blocked && m.me.canStall("nuffs-study")) {
+    yield* m.stall("nuffs-study");
+    yield* m.waitUntilTime(NUFFS_CHECK);
+  }
+  if (healersLate || (direction !== undefined && direction !== "south")) {
+    // the healers are out of view from the ranger spawn
+    const healersEnd = () => {
+      const end = typedEnd(m, "healer");
+      return end === null ? null : waveTick(end);
+    };
+    yield* holdWaveEndCheck(m, undefined, healersEnd);
+  }
+}
+
+// the last time typed in friends chat by the role, e.g. the healers' end "48" or the 2a's blocked runner's "46.2"
+function typedEnd(m: AttackerApi, role: "healer" | "attacker"): number | null {
+  return lastTypedTime(m, role);
+}

@@ -64,55 +64,40 @@ const BOUNCED_WEST_X = 42;
 const ROAMING_LATE = 3.0;
 const FORTY_EIGHT = 48.0;
 const ON_TIME_TWO_X = 66.0;
-// The healers spawned before the 48s, which poison and the team's reds kill during the stall. The runners almost always
-// die to the defender's multikill by 62.4, which the main can't see coming. Counting fewer of the 3 shooters makes up
-// for the guess's misses: 2 in the 3x code and 3 in the 2x code did best.
-function redsKill(m: AttackerApi): StallGuess {
-  return {
-    reds: { launcher: EAST_LAUNCHER, shooters: xSevenEnd(m) < ON_TIME_TWO_X ? 2 : 3 },
-    counts: ({ spawnedOn }) => spawnedOn < waveTick(FORTY_EIGHT),
-    runnersDieWithin: () => true,
-  };
-}
 
-type Cape = "strength-cape" | "woodcutting-cape" | "cooking-cape";
-// longest first, since a longer stall dupes more reds and holds the call longer
-const CAPES: readonly Cape[] = ["cooking-cape", "woodcutting-cape", "strength-cape"];
-
-// the next spawn check at or after now that a healer still to spawn can come out on
-function nextSpawnCheck(m: AttackerApi): number {
-  return Math.ceil((m.time + TICK / 2) / SPAWN_INTERVAL_SECONDS) * SPAWN_INTERVAL_SECONDS;
-}
-
-// the latest end the healer player called, e.g. 69 for "69+", or 0
-function calledEnd(m: AttackerApi): number {
-  const ends = chatCalls(m, /\+$/, { role: "healer" }).map(({ text }) => Number(text.slice(0, -1)));
-  return Math.max(0, ...ends);
-}
-
-// the last spawn by the healer player's latest call (e.g. "60sp"), on which the main capes, so the stall doesn't hold it
-// back
-function calledSpawn(m: AttackerApi): number | null {
-  const spawn = lastChat(m, /sp$/, { role: "healer" });
-  return spawn === undefined ? null : Math.max(LATEST_CAPE, Number(spawn.text.slice(0, -2)));
-}
-
-function unluredFortyEight(m: AttackerApi): boolean {
-  const fifth = m.game.healer(FIFTH);
-  if (fifth === undefined || fifth.spawnedOn < waveTick(FORTY_EIGHT) || fifth.target === null) {
-    return false;
-  }
-  return !luredOntoRole(m, fifth, "defender");
-}
+/**
+ * Wave 7 X. Takes arrows and runs up the west side, killing fighters out of the healers' sight in the first call. Claw
+ * specs the 30s and 36s fighters and dark bows the 42s fighter, then stalls beside the healer player with the strength
+ * cape for a 66.0 end, or a later one in a late wave. Forces the wave end on the last death.
+ */
+export default attackerScript({
+  id: "w7-x-main",
+  name: "X main",
+  role: "attacker",
+  waves: [7],
+  formats: ["DuoAtt"],
+  *run(m) {
+    m.keepCalling();
+    yield* fightWestThenDarkBow(m, FIGHT);
+    const watch = roamingOnHealer(m);
+    const caution = cautionCall(m, () => watch.roaming() || watch.walked());
+    const update = () => {
+      watch.update();
+      caution.update();
+    };
+    yield* eachTick(
+      update,
+      darkBowFighterAgain(m, () => capePlan(m, watch.roaming).cape),
+    );
+    yield* eachTick(update, cape(m, watch.roaming, caution.cautious));
+    yield* holdWaveEndCheck(m);
+  },
+});
 
 interface Watched {
   onHealer: boolean;
   moves: number;
   last: Tile;
-}
-
-function onHealerPlayer(m: AttackerApi, healer: HealerView): boolean {
-  return luredOntoRole(m, healer, "healer");
 }
 
 interface HealerWatch {
@@ -149,6 +134,10 @@ function roamingOnHealer(m: AttackerApi): HealerWatch {
   return { update, roaming: () => bounced, walked: () => walked };
 }
 
+function onHealerPlayer(m: AttackerApi, healer: HealerView): boolean {
+  return luredOntoRole(m, healer, "healer");
+}
+
 /**
  * Returns whether a 48s or 54s that went for the healer player bounced off west of their (45,41) area. One that relures
  * onto a runner there gets pinned by the healer player south of it and still dies on time.
@@ -163,54 +152,21 @@ function bouncedWest(m: AttackerApi, watched: ReadonlyMap<number, Watched>): boo
   );
 }
 
-function fiftyFourOnHealer(m: AttackerApi): boolean {
-  const player = m.game.players("healer")[0]?.position;
-  return m.game.healers.some(
-    ({ spawnedOn, dying, target }) =>
-      !dying &&
-      spawnedOn >= waveTick(FIFTY_FOUR) &&
-      target?.kind === "player" &&
-      player !== undefined &&
-      target.position.x === player.x &&
-      target.position.y === player.y,
-  );
-}
-
-/** Returns the end the main expects from what it sees: the healer player's late call, and a 54s lured onto them. */
-function expectedEnd(m: AttackerApi, onTime: number): number {
-  const lured = fiftyFourOnHealer(m) ? onTime + LURED_FIFTY_FOUR_LATE : 0;
-  return Math.max(onTime, calledEnd(m), lured, unluredFortyEight(m) ? onTime + UNLURED_FORTY_EIGHT_LATE : 0);
-}
-
-interface CapePlan {
-  readonly cape: Cape;
-  readonly click: number;
-  readonly forced: boolean;
-}
-
 /**
- * Picks the longest cape whose stall doesn't pass the expected end, and clicks it so the check it holds comes on that
- * end. The click comes between the strength cape's on-time click and 60.0, the last one that extends the call. E.g. in
- * the 2x code, strength at 56.4 for 66.0, woodcutting for 69.0, cooking for 72.0 and cooking at 59.4 for 75.0. While a
- * healer is still to spawn, a stall over its check would hold it back, so the click waits for the check, and a called
- * last spawn (e.g. "60sp") gets it on the spawn. If the wave looks to outlast the stall, a spawn is late, or fighters
- * or rangers live, the main opens the guaranteed interface too. That costs a tick, since it can't come before the 3x
- * code's 54.0 click. The healer player's calls tell the end of the healers they feed, and the main judges the rest by
- * their poison and the team's reds.
+ * Watches for a cautious cape from 48.0 until the cape's click, and types "66" as soon as the main knows, so the team
+ * knows to shoot on 56.4 instead.
  */
-function capePlan(m: AttackerApi, roaming: () => boolean, onTime = xSevenEnd(m)): CapePlan {
-  const cleaningUp = m.game.combatNpcs.some((npc) => !npc.dying && !ownHitsKill(m, npc));
-  const end = Math.max(expectedEnd(m, onTime), roaming() ? onTime + ROAMING_LATE : 0);
-  const spawn = calledSpawn(m) ?? (m.game.healersOut < m.game.healersTotal ? nextSpawnCheck(m) : null);
-  const capeAt = capeClickFor(onTime);
-  const earliest = Math.max(spawn ?? 0, capeAt);
-  const held = CAPES.filter((cape) => m.me.canStall(cape));
-  const clickFor = (cape: Cape) => end - TICK * (STALL_TICKS[cape] + 1);
-  const cape = held.find((each) => clickFor(each) >= earliest - TICK / 2) ?? held.at(-1)!;
-  const click = Math.min(Math.max(clickFor(cape), earliest), Math.max(LATEST_CAPE, earliest));
-  const lateSpawn = spawn !== null && spawn > capeAt + TICK / 2;
-  const late = end > onTime + TICK / 2 || outlastsStall(m, STALL_TICKS[cape], redsKill(m));
-  return { cape, click, forced: cleaningUp || lateSpawn || late };
+function cautionCall(m: AttackerApi, roaming: () => boolean): { update: () => void; cautious: () => boolean } {
+  let called = false;
+  const update = () => {
+    const deciding = m.time >= FORTY_EIGHT - TICK / 2 && m.time < xSevenCapeAt(m) - TICK / 2;
+    if (!called && deciding && cautious(m, roaming)) {
+      called = true;
+      // public chat shows over the main's head, which teammates with the cannon's interface open still see
+      m.chat(xSevenCautiousCall(), "public");
+    }
+  };
+  return { update, cautious: () => called };
 }
 
 /**
@@ -232,51 +188,13 @@ function cautious(m: AttackerApi, roaming: () => boolean): boolean {
   return roaming() || unfed;
 }
 
-/**
- * Watches for a cautious cape from 48.0 until the cape's click, and types "66" as soon as the main knows, so the team
- * knows to shoot on 56.4 instead.
- */
-function cautionCall(m: AttackerApi, roaming: () => boolean): { update: () => void; cautious: () => boolean } {
-  let called = false;
-  const update = () => {
-    const deciding = m.time >= FORTY_EIGHT - TICK / 2 && m.time < xSevenCapeAt(m) - TICK / 2;
-    if (!called && deciding && cautious(m, roaming)) {
-      called = true;
-      // public chat shows over the main's head, which teammates with the cannon's interface open still see
-      m.chat(xSevenCautiousCall(), "public");
-    }
-  };
-  return { update, cautious: () => called };
+// the latest end the healer player called, e.g. 69 for "69+", or 0
+function calledEnd(m: AttackerApi): number {
+  const ends = chatCalls(m, /\+$/, { role: "healer" }).map(({ text }) => Number(text.slice(0, -1)));
+  return Math.max(0, ...ends);
 }
 
-/**
- * Capes by the plan, which it reads again each tick until the click is a tick off, wearing the cape a tick ahead of the
- * emote.
- */
-function* cape(m: AttackerApi, roaming: () => boolean, cautious: () => boolean): ScriptSteps {
-  yield* m.waitUntilTime(xSevenCapeAt(m) - TICK);
-  const onTime = cautious() ? ON_TIME_TWO_X : xSevenEnd(m);
-  let locked: CapePlan | null = null;
-  for (;;) {
-    const plan: CapePlan = locked ?? capePlan(m, roaming, onTime);
-    if (plan.click <= m.time + TICK + TICK / 2) {
-      locked = plan;
-    }
-    if (m.me.inventory.includes(plan.cape)) {
-      const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
-      yield* m.send(...tell, ...m.clicks.wield(plan.cape));
-      continue;
-    }
-    if (m.time >= plan.click - TICK / 2) {
-      // read on the emote's tick, e.g. a fighter dead by then
-      const forced = capePlan(m, roaming, onTime).forced;
-      m.note(`${plan.cape} at ${m.time.toFixed(1)}${forced ? " with the guaranteed interface" : ""}`);
-      yield* capeToEnd(m, ...(forced ? guaranteedInterface(m) : []));
-      break;
-    }
-    yield* m.wait();
-  }
-}
+type Cape = "strength-cape" | "woodcutting-cape" | "cooking-cape";
 
 /**
  * Walks over beside the healer player, and dark bows the 42s fighter again if it survives the first shot and comes in
@@ -336,31 +254,115 @@ function nearSpawnInSight(m: AttackerApi): boolean {
   return (spawning && next - m.tick <= SPAWN_TARGET_TICKS) || m.tick - (next - SPAWN_INTERVAL) <= SPAWN_TARGET_TICKS;
 }
 
+// longest first, since a longer stall dupes more reds and holds the call longer
+const CAPES: readonly Cape[] = ["cooking-cape", "woodcutting-cape", "strength-cape"];
+
+interface CapePlan {
+  readonly cape: Cape;
+  readonly click: number;
+  readonly forced: boolean;
+}
+
 /**
- * Wave 7 X. Takes arrows and runs up the west side, killing fighters out of the healers' sight in the first call. Claw
- * specs the 30s and 36s fighters and dark bows the 42s fighter, then stalls beside the healer player with the strength
- * cape for a 66.0 end, or a later one in a late wave. Forces the wave end on the last death.
+ * Picks the longest cape whose stall doesn't pass the expected end, and clicks it so the check it holds comes on that
+ * end. The click comes between the strength cape's on-time click and 60.0, the last one that extends the call. E.g. in
+ * the 2x code, strength at 56.4 for 66.0, woodcutting for 69.0, cooking for 72.0 and cooking at 59.4 for 75.0. While a
+ * healer is still to spawn, a stall over its check would hold it back, so the click waits for the check, and a called
+ * last spawn (e.g. "60sp") gets it on the spawn. If the wave looks to outlast the stall, a spawn is late, or fighters
+ * or rangers live, the main opens the guaranteed interface too. That costs a tick, since it can't come before the 3x
+ * code's 54.0 click. The healer player's calls tell the end of the healers they feed, and the main judges the rest by
+ * their poison and the team's reds.
  */
-export default attackerScript({
-  id: "w7-x-main",
-  name: "X main",
-  role: "attacker",
-  waves: [7],
-  formats: ["DuoAtt"],
-  *run(m) {
-    m.keepCalling();
-    yield* fightWestThenDarkBow(m, FIGHT);
-    const watch = roamingOnHealer(m);
-    const caution = cautionCall(m, () => watch.roaming() || watch.walked());
-    const update = () => {
-      watch.update();
-      caution.update();
-    };
-    yield* eachTick(
-      update,
-      darkBowFighterAgain(m, () => capePlan(m, watch.roaming).cape),
-    );
-    yield* eachTick(update, cape(m, watch.roaming, caution.cautious));
-    yield* holdWaveEndCheck(m);
-  },
-});
+function capePlan(m: AttackerApi, roaming: () => boolean, onTime = xSevenEnd(m)): CapePlan {
+  const cleaningUp = m.game.combatNpcs.some((npc) => !npc.dying && !ownHitsKill(m, npc));
+  const end = Math.max(expectedEnd(m, onTime), roaming() ? onTime + ROAMING_LATE : 0);
+  const spawn = calledSpawn(m) ?? (m.game.healersOut < m.game.healersTotal ? nextSpawnCheck(m) : null);
+  const capeAt = capeClickFor(onTime);
+  const earliest = Math.max(spawn ?? 0, capeAt);
+  const held = CAPES.filter((cape) => m.me.canStall(cape));
+  const clickFor = (cape: Cape) => end - TICK * (STALL_TICKS[cape] + 1);
+  const cape = held.find((each) => clickFor(each) >= earliest - TICK / 2) ?? held.at(-1)!;
+  const click = Math.min(Math.max(clickFor(cape), earliest), Math.max(LATEST_CAPE, earliest));
+  const lateSpawn = spawn !== null && spawn > capeAt + TICK / 2;
+  const late = end > onTime + TICK / 2 || outlastsStall(m, STALL_TICKS[cape], redsKill(m));
+  return { cape, click, forced: cleaningUp || lateSpawn || late };
+}
+
+/** Returns the end the main expects from what it sees: the healer player's late call, and a 54s lured onto them. */
+function expectedEnd(m: AttackerApi, onTime: number): number {
+  const lured = fiftyFourOnHealer(m) ? onTime + LURED_FIFTY_FOUR_LATE : 0;
+  return Math.max(onTime, calledEnd(m), lured, unluredFortyEight(m) ? onTime + UNLURED_FORTY_EIGHT_LATE : 0);
+}
+
+function fiftyFourOnHealer(m: AttackerApi): boolean {
+  const player = m.game.players("healer")[0]?.position;
+  return m.game.healers.some(
+    ({ spawnedOn, dying, target }) =>
+      !dying &&
+      spawnedOn >= waveTick(FIFTY_FOUR) &&
+      target?.kind === "player" &&
+      player !== undefined &&
+      target.position.x === player.x &&
+      target.position.y === player.y,
+  );
+}
+
+function unluredFortyEight(m: AttackerApi): boolean {
+  const fifth = m.game.healer(FIFTH);
+  if (fifth === undefined || fifth.spawnedOn < waveTick(FORTY_EIGHT) || fifth.target === null) {
+    return false;
+  }
+  return !luredOntoRole(m, fifth, "defender");
+}
+
+// the last spawn by the healer player's latest call (e.g. "60sp"), on which the main capes, so the stall doesn't hold it
+// back
+function calledSpawn(m: AttackerApi): number | null {
+  const spawn = lastChat(m, /sp$/, { role: "healer" });
+  return spawn === undefined ? null : Math.max(LATEST_CAPE, Number(spawn.text.slice(0, -2)));
+}
+
+// the next spawn check at or after now that a healer still to spawn can come out on
+function nextSpawnCheck(m: AttackerApi): number {
+  return Math.ceil((m.time + TICK / 2) / SPAWN_INTERVAL_SECONDS) * SPAWN_INTERVAL_SECONDS;
+}
+
+// The healers spawned before the 48s, which poison and the team's reds kill during the stall. The runners almost always
+// die to the defender's multikill by 62.4, which the main can't see coming. Counting fewer of the 3 shooters makes up
+// for the guess's misses: 2 in the 3x code and 3 in the 2x code did best.
+function redsKill(m: AttackerApi): StallGuess {
+  return {
+    reds: { launcher: EAST_LAUNCHER, shooters: xSevenEnd(m) < ON_TIME_TWO_X ? 2 : 3 },
+    counts: ({ spawnedOn }) => spawnedOn < waveTick(FORTY_EIGHT),
+    runnersDieWithin: () => true,
+  };
+}
+
+/**
+ * Capes by the plan, which it reads again each tick until the click is a tick off, wearing the cape a tick ahead of the
+ * emote.
+ */
+function* cape(m: AttackerApi, roaming: () => boolean, cautious: () => boolean): ScriptSteps {
+  yield* m.waitUntilTime(xSevenCapeAt(m) - TICK);
+  const onTime = cautious() ? ON_TIME_TWO_X : xSevenEnd(m);
+  let locked: CapePlan | null = null;
+  for (;;) {
+    const plan: CapePlan = locked ?? capePlan(m, roaming, onTime);
+    if (plan.click <= m.time + TICK + TICK / 2) {
+      locked = plan;
+    }
+    if (m.me.inventory.includes(plan.cape)) {
+      const tell = m.toTell === null ? [] : [m.clicks.tell(m.toTell)];
+      yield* m.send(...tell, ...m.clicks.wield(plan.cape));
+      continue;
+    }
+    if (m.time >= plan.click - TICK / 2) {
+      // read on the emote's tick, e.g. a fighter dead by then
+      const forced = capePlan(m, roaming, onTime).forced;
+      m.note(`${plan.cape} at ${m.time.toFixed(1)}${forced ? " with the guaranteed interface" : ""}`);
+      yield* capeToEnd(m, ...(forced ? guaranteedInterface(m) : []));
+      break;
+    }
+    yield* m.wait();
+  }
+}

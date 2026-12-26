@@ -13,10 +13,23 @@ const FIRST_COLUMN = 1;
 // the most healers a lure tile should take, so the healer player can tell them apart by their health bars
 const MOST_ON_A_TILE = 2;
 
-// the lure tile a healer following a player on the tile lands on, by index, or null off the platform
-function lureIndex(at: Tile): number | null {
-  const onPlatform = at.y >= PLATFORM_ROWS.top && at.y <= PLATFORM_ROWS.bottom && at.x >= LURE_TILES[0]!.x;
-  return onPlatform ? Math.min(at.x - LURE_TILES[0]!.x, LURE_TILES.length - 1) : null;
+/**
+ * Stands on the platform above the first lure tile from (47,23) east that has room for another healer. At most 2
+ * healers then share a tile, so the healer player can tell them apart. With every tile full, it takes the least loaded.
+ * It only moves east, since a step west pulls the landed healers off their tiles. Stops once none of the healers with
+ * the ids is alive.
+ */
+export function* staggerLures(p: PlayerApi, ids: readonly number[]): ScriptSteps {
+  let column = FIRST_COLUMN;
+  while (p.game.healers.some(({ id, dying }) => ids.includes(id) && !dying)) {
+    const loads = lureLoads(p);
+    const east = loads.map((load, i) => ({ load, i })).filter(({ i }) => i >= column);
+    const open = east.find(({ load }) => load < MOST_ON_A_TILE);
+    column = (open ?? [...east].sort((a, b) => a.load - b.load)[0]!).i;
+    const spot = tile(LURE_TILES[column]!.x, LURE_ROW);
+    const heading = p.me.destination !== null && sameTile(p.me.destination, spot);
+    yield* sameTile(p.me.position, spot) || heading ? p.wait() : p.send(p.clicks.walk(spot));
+  }
 }
 
 /**
@@ -44,21 +57,8 @@ function comingDown(p: PlayerApi, { target }: HealerView): number | null {
   return teammate ? lureIndex(target.position) : null;
 }
 
-/**
- * Stands on the platform above the first lure tile from (47,23) east that has room for another healer. At most 2
- * healers then share a tile, so the healer player can tell them apart. With every tile full, it takes the least loaded.
- * It only moves east, since a step west pulls the landed healers off their tiles. Stops once none of the healers with
- * the ids is alive.
- */
-export function* staggerLures(p: PlayerApi, ids: readonly number[]): ScriptSteps {
-  let column = FIRST_COLUMN;
-  while (p.game.healers.some(({ id, dying }) => ids.includes(id) && !dying)) {
-    const loads = lureLoads(p);
-    const east = loads.map((load, i) => ({ load, i })).filter(({ i }) => i >= column);
-    const open = east.find(({ load }) => load < MOST_ON_A_TILE);
-    column = (open ?? [...east].sort((a, b) => a.load - b.load)[0]!).i;
-    const spot = tile(LURE_TILES[column]!.x, LURE_ROW);
-    const heading = p.me.destination !== null && sameTile(p.me.destination, spot);
-    yield* sameTile(p.me.position, spot) || heading ? p.wait() : p.send(p.clicks.walk(spot));
-  }
+// the lure tile a healer following a player on the tile lands on, by index, or null off the platform
+function lureIndex(at: Tile): number | null {
+  const onPlatform = at.y >= PLATFORM_ROWS.top && at.y <= PLATFORM_ROWS.bottom && at.x >= LURE_TILES[0]!.x;
+  return onPlatform ? Math.min(at.x - LURE_TILES[0]!.x, LURE_TILES.length - 1) : null;
 }

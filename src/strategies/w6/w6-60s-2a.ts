@@ -45,76 +45,7 @@ const LAST_RANGER_SPAWN = 42.0;
 
 const isSpecced = (npc: CombatNpcView) => npc.kind === "ranger" && SPECCED_SPAWNS.some((at) => spawnedAt(npc, at));
 
-function lastRanger(a: AttackerApi): CombatNpcView | undefined {
-  return livingSpawnedFrom(a, "ranger", LAST_RANGER_SPAWN);
-}
-
 const rangerAlive = (a: AttackerApi) => a.game.combatNpcs.some(({ kind, dying }) => kind === "ranger" && !dying);
-
-// a 42s ranger that lives through the dark bow follows the 2nd attacker, who waits on a hidden tile off the cannon
-// platform and dark bows it from there once it comes in range. From the cannon's safe zone it does the same for any
-// other fighter or ranger left near. Each shot ends with a walk back, which stops the attack following the ranger. No
-// shot goes off as the 48s spawns, when it could see the 2nd attacker leave the tile
-function* finishLeftovers(a: AttackerApi, spot: Tile): ScriptSteps {
-  // the 42s ranger first, then any other fighter or ranger in range
-  const inRange = () =>
-    [lastRanger(a), ...a.game.combatNpcs].find(
-      (npc) => npc !== undefined && !npc.dying && chebyshev(npc.position, a.me.position) <= SAFE_DARK_BOW_RANGE,
-    );
-  const quiet = () => a.time >= QUIET_FROM - TICK / 2 && a.time <= QUIET_UNTIL + TICK / 2;
-  const leftover = () => (sameTile(spot, SAFE_ZONE) && lastRanger(a) !== undefined) || inRange() !== undefined;
-  // a player passing over the tile on a walk elsewhere has to be stopped on it
-  if (!sameTile(a.me.position, spot) || a.me.destination !== null) {
-    yield* a.send(a.clicks.walk(spot));
-  }
-  while (leftover() && !clickLandsInStall(a)) {
-    const target = inRange();
-    if (sameTile(a.me.position, spot) && target !== undefined && !quiet()) {
-      yield* attackOnce(a, target, { loadout: "dark-bow" });
-      yield* a.send(a.clicks.walk(spot));
-    } else {
-      yield* a.wait();
-    }
-  }
-}
-
-// waits for the dark bow's arrows to land, and returns whether the 42s ranger lived through them
-function* lastRangerLived(a: AttackerApi): ScriptSteps<boolean> {
-  const shotOn = a.tick;
-  const landed = () =>
-    (lastRanger(a)?.hitsplats ?? []).filter(({ by, attackedOn }) => by === a.me.slot && attackedOn >= shotOn - 1)
-      .length;
-  yield* a.waitUntil(
-    () => lastRanger(a) === undefined || landed() >= DARK_BOW_ARROWS || a.tick >= shotOn + DARK_BOW_LANDING_TICKS,
-  );
-  return lastRanger(a) !== undefined;
-}
-
-// follows the main's way to the block and holds the tile beside it, bowing any fighter or ranger left near
-function* holdBesideTheBlock(a: AttackerApi): ScriptSteps {
-  yield* a.walkTo(ROUTE_START);
-  yield* a.walkTo(LOOKOUT);
-  yield* a.walkTo(BESIDE_BLOCK);
-  while (a.game.combatNpcs.some(({ dying }) => !dying)) {
-    if (!(yield* bowFromSpot(a, BESIDE_BLOCK))) {
-      yield* a.wait();
-    }
-  }
-  // the 42s ranger can live through the dark bow out of view
-  yield* fightCombatNpcs(a, { done: () => combatCleared(a) });
-}
-
-// from the cannon's safe zone, finishes any fighter or ranger that followed the team east, then shoots during a stall
-// and for a "shoot runner" call
-function* shootFromTheCannon(a: AttackerApi): ScriptSteps {
-  yield* a.send(a.clicks.walk(CANNON_SAFE_ZONE));
-  yield* a.waitUntil(() => sameTile(a.me.position, CANNON_SAFE_ZONE) || clickLandsInStall(a));
-  yield* finishLeftovers(a, CANNON_SAFE_ZONE);
-  yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
-  yield* shootAtTheCannon(a, EAST_LAUNCHER, { healerShots: 0, runnerCallBy: RUNNER_CALL_BY, stack: EAST_OF_TRAP });
-  // a fighter or ranger still alive holds up the wave, so the 2nd attacker finishes it after the stall
-  yield* fightCombatNpcs(a, { done: () => combatCleared(a) });
-}
 
 /**
  * Takes arrows and kills rangers in the west, with the venator bow when its arrows can bounce, moving toward the west
@@ -151,3 +82,72 @@ export default attackerScript({
     }
   },
 });
+
+// waits for the dark bow's arrows to land, and returns whether the 42s ranger lived through them
+function* lastRangerLived(a: AttackerApi): ScriptSteps<boolean> {
+  const shotOn = a.tick;
+  const landed = () =>
+    (lastRanger(a)?.hitsplats ?? []).filter(({ by, attackedOn }) => by === a.me.slot && attackedOn >= shotOn - 1)
+      .length;
+  yield* a.waitUntil(
+    () => lastRanger(a) === undefined || landed() >= DARK_BOW_ARROWS || a.tick >= shotOn + DARK_BOW_LANDING_TICKS,
+  );
+  return lastRanger(a) !== undefined;
+}
+
+function lastRanger(a: AttackerApi): CombatNpcView | undefined {
+  return livingSpawnedFrom(a, "ranger", LAST_RANGER_SPAWN);
+}
+
+// a 42s ranger that lives through the dark bow follows the 2nd attacker, who waits on a hidden tile off the cannon
+// platform and dark bows it from there once it comes in range. From the cannon's safe zone it does the same for any
+// other fighter or ranger left near. Each shot ends with a walk back, which stops the attack following the ranger. No
+// shot goes off as the 48s spawns, when it could see the 2nd attacker leave the tile
+function* finishLeftovers(a: AttackerApi, spot: Tile): ScriptSteps {
+  // the 42s ranger first, then any other fighter or ranger in range
+  const inRange = () =>
+    [lastRanger(a), ...a.game.combatNpcs].find(
+      (npc) => npc !== undefined && !npc.dying && chebyshev(npc.position, a.me.position) <= SAFE_DARK_BOW_RANGE,
+    );
+  const quiet = () => a.time >= QUIET_FROM - TICK / 2 && a.time <= QUIET_UNTIL + TICK / 2;
+  const leftover = () => (sameTile(spot, SAFE_ZONE) && lastRanger(a) !== undefined) || inRange() !== undefined;
+  // a player passing over the tile on a walk elsewhere has to be stopped on it
+  if (!sameTile(a.me.position, spot) || a.me.destination !== null) {
+    yield* a.send(a.clicks.walk(spot));
+  }
+  while (leftover() && !clickLandsInStall(a)) {
+    const target = inRange();
+    if (sameTile(a.me.position, spot) && target !== undefined && !quiet()) {
+      yield* attackOnce(a, target, { loadout: "dark-bow" });
+      yield* a.send(a.clicks.walk(spot));
+    } else {
+      yield* a.wait();
+    }
+  }
+}
+
+// from the cannon's safe zone, finishes any fighter or ranger that followed the team east, then shoots during a stall
+// and for a "shoot runner" call
+function* shootFromTheCannon(a: AttackerApi): ScriptSteps {
+  yield* a.send(a.clicks.walk(CANNON_SAFE_ZONE));
+  yield* a.waitUntil(() => sameTile(a.me.position, CANNON_SAFE_ZONE) || clickLandsInStall(a));
+  yield* finishLeftovers(a, CANNON_SAFE_ZONE);
+  yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
+  yield* shootAtTheCannon(a, EAST_LAUNCHER, { healerShots: 0, runnerCallBy: RUNNER_CALL_BY, stack: EAST_OF_TRAP });
+  // a fighter or ranger still alive holds up the wave, so the 2nd attacker finishes it after the stall
+  yield* fightCombatNpcs(a, { done: () => combatCleared(a) });
+}
+
+// follows the main's way to the block and holds the tile beside it, bowing any fighter or ranger left near
+function* holdBesideTheBlock(a: AttackerApi): ScriptSteps {
+  yield* a.walkTo(ROUTE_START);
+  yield* a.walkTo(LOOKOUT);
+  yield* a.walkTo(BESIDE_BLOCK);
+  while (a.game.combatNpcs.some(({ dying }) => !dying)) {
+    if (!(yield* bowFromSpot(a, BESIDE_BLOCK))) {
+      yield* a.wait();
+    }
+  }
+  // the 42s ranger can live through the dark bow out of view
+  yield* fightCombatNpcs(a, { done: () => combatCleared(a) });
+}

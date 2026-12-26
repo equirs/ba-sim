@@ -66,6 +66,19 @@ export function eighthKill(
   return null;
 }
 
+/**
+ * Returns the tick the 8th comes out on with no more food, as the player works it out from the healers alive, those out
+ * of view too, or Infinity.
+ */
+function eighthSpawn(h: HealerApi, tracker: PoisonTracker): number {
+  const estimate = estimates(h, tracker);
+  const living = h.game.healers.filter(({ dying }) => !dying);
+  const death = (healer: HealerView) =>
+    healer.zombie ? Infinity : deathAfterEstimate(estimate(healer), 0, h.game.tick);
+  const deaths = [...living.map(death), ...unseenDeaths(h, tracker)];
+  return spawnTicks(h.game, deaths)[0] ?? Infinity;
+}
+
 interface KillPlan {
   readonly id: number;
   readonly check: number;
@@ -113,19 +126,6 @@ function knownHealer(h: HealerApi, id: number): KnownHealer | undefined {
     return undefined;
   }
   return seen;
-}
-
-/**
- * Returns the tick the 8th comes out on with no more food, as the player works it out from the healers alive, those out
- * of view too, or Infinity.
- */
-function eighthSpawn(h: HealerApi, tracker: PoisonTracker): number {
-  const estimate = estimates(h, tracker);
-  const living = h.game.healers.filter(({ dying }) => !dying);
-  const death = (healer: HealerView) =>
-    healer.zombie ? Infinity : deathAfterEstimate(estimate(healer), 0, h.game.tick);
-  const deaths = [...living.map(death), ...unseenDeaths(h, tracker)];
-  return spawnTicks(h.game, deaths)[0] ?? Infinity;
 }
 
 // the healer's death on its counted poison from when it was last seen, with the foods fed one a tick after `from`
@@ -189,22 +189,6 @@ export function earlyEighthCall(h: HealerApi): () => void {
   };
 }
 
-// the spawn check that brings out the 8th once the 66.0 check passed without it, or null
-function laterEighthCheck(h: HealerApi, tracker: PoisonTracker): number | null {
-  if (h.game.healersOut >= h.game.healersTotal || h.game.nextSpawnCheck <= waveTick(EIGHTH_SPAWNS[0]!)) {
-    return null;
-  }
-  const eighth = eighthSpawn(h, tracker);
-  return Number.isFinite(eighth) ? eighth : null;
-}
-
-// whether the player has to leave for the tile now to be out of the spawn's sight on the check, and gets there in time
-function hideDue(h: HealerApi, check: number, spot: Tile): boolean {
-  const seconds = check * TICK;
-  const reaches = h.time + Math.ceil(chebyshev(h.me.position, spot) / 2) * TICK <= seconds;
-  return h.time < seconds && reaches && spawnHideDue(h, seconds, spot);
-}
-
 /**
  * Runs the spam, and once the 66.0 check passes without the 8th, calls the check that brings it (e.g. "72sp") and steps
  * onto the tile out of the spawn's sight in time for it, if the player can, so the 8th lures onto the main.
@@ -228,4 +212,20 @@ export function* spamHidingFromEighth(
     h.note(`hides from the ${typedTime(called!)}s spawn`);
     yield* hideForSpawn(h, called! * TICK, spot);
   }
+}
+
+// the spawn check that brings out the 8th once the 66.0 check passed without it, or null
+function laterEighthCheck(h: HealerApi, tracker: PoisonTracker): number | null {
+  if (h.game.healersOut >= h.game.healersTotal || h.game.nextSpawnCheck <= waveTick(EIGHTH_SPAWNS[0]!)) {
+    return null;
+  }
+  const eighth = eighthSpawn(h, tracker);
+  return Number.isFinite(eighth) ? eighth : null;
+}
+
+// whether the player has to leave for the tile now to be out of the spawn's sight on the check, and gets there in time
+function hideDue(h: HealerApi, check: number, spot: Tile): boolean {
+  const seconds = check * TICK;
+  const reaches = h.time + Math.ceil(chebyshev(h.me.position, spot) / 2) * TICK <= seconds;
+  return h.time < seconds && reaches && spawnHideDue(h, seconds, spot);
 }

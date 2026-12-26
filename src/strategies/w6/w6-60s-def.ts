@@ -130,10 +130,6 @@ function* dropTrailAndMs(d: DefenderApi): ScriptSteps {
   }
 }
 
-function targetsNorthFood(runner: RunnerView): boolean {
-  return runner.target !== null && sameTile(runner.target.tile, NORTH_OF_TRAP);
-}
-
 /**
  * Waits for a runner to die before stepping 1n of trap. Potentially drops 2nd call food, repairs ASAP
  */
@@ -149,79 +145,6 @@ function* waitAndRepairNorth(d: DefenderApi, firstCall: Food): ScriptSteps {
   yield* d.waitUntil(lastKill);
   yield* d.repair();
   d.note("repaired on the north food");
-}
-
-// wait for the player healer to get into position next to the 42 and land a food on it. Only then can you step out.
-// a human healer clicks the 42 after arriving, so their arrival is too early
-// if no 42, then it doesn't matter, just step out.
-function fortyTwoIsBlocked(d: DefenderApi): boolean {
-  const healer = d.game.healer(FORTY_TWO_SECOND_ID);
-  if (healer === undefined) {
-    return true;
-  }
-  const onBlock = d.game.players("healer").some(({ position }) => sameTile(position, HEALER_BLOCK));
-  const chasing = followsMe(d, healer);
-  return onBlock && healer.foodsEaten > 0 && (!chasing || sameTile(healer.position, BLOCKED_SPOT));
-}
-
-// if an early runner crashed beforehand and will eat later than other runners, it won't insta-retarget on the multi.
-// instead it'll just crash
-function earlierRunnerIsLate(living: readonly RunnerView[]): boolean {
-  return living.some(
-    (runner) => !onTheStack(runner) && living.some((other) => onTheStack(other) && other.id > runner.id),
-  );
-}
-
-// A hard crashed runner searches again on its next cycle and targets the food item another runner is about to eat, so
-// it crashes again. The hold lets it retarget first.
-function crashedRunnerSharesFood(living: readonly RunnerView[]): boolean {
-  const crashed = living.filter((runner) => runner.target === null && !onTheStack(runner));
-  // an earlier runner on the stack eats on the step-off, before the crashed runner searches
-  const eatsLater = (runner: RunnerView, other: RunnerView) =>
-    targetsTrapFood(other) && (other.id > runner.id || !onTheStack(other));
-  return (
-    crashed.length > 1 || crashed.some((runner) => living.some((other) => other !== runner && eatsLater(runner, other)))
-  );
-}
-
-function targetsTrapFood(runner: RunnerView): boolean {
-  return runner.target !== null && chebyshev(runner.target.tile, EAST_TRAP) <= 1;
-}
-
-// this dude can't reach the trap in time for a 54.0 or 57.0 mk
-function lastRunnerIsLateAndWest(d: DefenderApi): boolean {
-  const last = d.game.runner(d.game.runnersTotal);
-  return last !== undefined && last.spawnedOn >= LATE_RUNNER_SPAWN_TICK && last.freeMovements[0] === "west";
-}
-
-// waits on the east wall until the healer has the 42 body blocked, then steps back to drop and repair
-function* relure(d: DefenderApi): ScriptSteps {
-  // normally click to step-off at 37.8
-  yield* d.startWalking(SOUTH_EAST_OF_TRAP);
-  yield* d.dropOnArrival(1, RELURE_TILE);
-  yield* d.dropOnArrival(1, TWO_EAST_OF_TRAP);
-  yield* d.waitUntilTime(45.0);
-  yield* d.waitUntil(() => fortyTwoIsBlocked(d) || d.time >= LAST_STEP_OUT);
-  yield* d.startWalking(EAST_OF_TRAP);
-  yield* d.dropOnArrival(4);
-  yield* d.repair();
-  d.note("repaired next to the trap");
-}
-
-// too late to drop at the relure tile, which would lose the 42, so this lures it from next to the trap
-function* lateRelure(d: DefenderApi): ScriptSteps {
-  d.note("late relure from next to the trap");
-  yield* d.waitUntilTime(LATE_STEP_TO_TRAP);
-  yield* d.startWalking(EAST_OF_TRAP);
-  yield* d.dropOnArrival(4);
-  yield* d.waitUntilTime(LATE_STEP_EAST);
-  yield* d.startWalking(TWO_EAST_OF_TRAP);
-  yield* d.waitUntil(() => fortyTwoIsBlocked(d) || d.time >= LAST_STEP_OUT);
-  yield* d.walkTo(EAST_OF_TRAP);
-  // runners that reached the food during the step east die on the trap, so a repair before that does nothing
-  yield* d.waitUntil(() => d.game.traps.east.needsRepair || d.time >= LAST_LATE_REPAIR);
-  yield* d.repair();
-  d.note("repaired next to the trap");
 }
 
 /**
@@ -248,16 +171,64 @@ function* executeSecondCall(d: DefenderApi): ScriptSteps {
   yield* callForEmptyTrap(d);
 }
 
-// a runner still alive once the trap is spent can be shot from the cannon instead. The defender waits for the last
-// runner to die, since the wave counts as lost once the defender is done with the trap empty
-function* callForEmptyTrap(d: DefenderApi): ScriptSteps {
-  const living = () => d.game.runners.filter(({ dying }) => !dying);
-  const spent = () => d.game.traps.east.charges === 0 && living().length > 0;
-  yield* d.waitUntil(() => living().length === 0 || spent());
-  if (spent() && !runnerShotCalled(d)) {
-    callShootRunner(d, d.time + TICK, "called shoot runner for the empty trap");
+function targetsNorthFood(runner: RunnerView): boolean {
+  return runner.target !== null && sameTile(runner.target.tile, NORTH_OF_TRAP);
+}
+
+// waits on the east wall until the healer has the 42 body blocked, then steps back to drop and repair
+function* relure(d: DefenderApi): ScriptSteps {
+  // normally click to step-off at 37.8
+  yield* d.startWalking(SOUTH_EAST_OF_TRAP);
+  yield* d.dropOnArrival(1, RELURE_TILE);
+  yield* d.dropOnArrival(1, TWO_EAST_OF_TRAP);
+  yield* d.waitUntilTime(45.0);
+  yield* d.waitUntil(() => fortyTwoIsBlocked(d) || d.time >= LAST_STEP_OUT);
+  yield* d.startWalking(EAST_OF_TRAP);
+  yield* d.dropOnArrival(4);
+  yield* d.repair();
+  d.note("repaired next to the trap");
+}
+
+// wait for the player healer to get into position next to the 42 and land a food on it. Only then can you step out.
+// a human healer clicks the 42 after arriving, so their arrival is too early
+// if no 42, then it doesn't matter, just step out.
+function fortyTwoIsBlocked(d: DefenderApi): boolean {
+  const healer = d.game.healer(FORTY_TWO_SECOND_ID);
+  if (healer === undefined) {
+    return true;
   }
-  yield* d.waitUntil(() => living().length === 0);
+  const onBlock = d.game.players("healer").some(({ position }) => sameTile(position, HEALER_BLOCK));
+  const chasing = followsMe(d, healer);
+  return onBlock && healer.foodsEaten > 0 && (!chasing || sameTile(healer.position, BLOCKED_SPOT));
+}
+
+// too late to drop at the relure tile, which would lose the 42, so this lures it from next to the trap
+function* lateRelure(d: DefenderApi): ScriptSteps {
+  d.note("late relure from next to the trap");
+  yield* d.waitUntilTime(LATE_STEP_TO_TRAP);
+  yield* d.startWalking(EAST_OF_TRAP);
+  yield* d.dropOnArrival(4);
+  yield* d.waitUntilTime(LATE_STEP_EAST);
+  yield* d.startWalking(TWO_EAST_OF_TRAP);
+  yield* d.waitUntil(() => fortyTwoIsBlocked(d) || d.time >= LAST_STEP_OUT);
+  yield* d.walkTo(EAST_OF_TRAP);
+  // runners that reached the food during the step east die on the trap, so a repair before that does nothing
+  yield* d.waitUntil(() => d.game.traps.east.needsRepair || d.time >= LAST_LATE_REPAIR);
+  yield* d.repair();
+  d.note("repaired next to the trap");
+}
+
+// this dude can't reach the trap in time for a 54.0 or 57.0 mk
+function lastRunnerIsLateAndWest(d: DefenderApi): boolean {
+  const last = d.game.runner(d.game.runnersTotal);
+  return last !== undefined && last.spawnedOn >= LATE_RUNNER_SPAWN_TICK && last.freeMovements[0] === "west";
+}
+
+// public chat, since a shooter with the launcher open still sees the overhead text. The time is the shooters' first
+// click, which reads a tick after the call
+function callShootRunner(d: DefenderApi, at: number, note: string): void {
+  d.note(note);
+  d.chat(`shoot runner at ${at.toFixed(1)}`, "public");
 }
 
 /**
@@ -290,11 +261,32 @@ function* holdOrShootStray(d: DefenderApi): ScriptSteps {
   }
 }
 
-// public chat, since a shooter with the launcher open still sees the overhead text. The time is the shooters' first
-// click, which reads a tick after the call
-function callShootRunner(d: DefenderApi, at: number, note: string): void {
-  d.note(note);
-  d.chat(`shoot runner at ${at.toFixed(1)}`, "public");
+// if an early runner crashed beforehand and will eat later than other runners, it won't insta-retarget on the multi.
+// instead it'll just crash
+function earlierRunnerIsLate(living: readonly RunnerView[]): boolean {
+  return living.some(
+    (runner) => !onTheStack(runner) && living.some((other) => onTheStack(other) && other.id > runner.id),
+  );
+}
+
+function onTheStack(runner: RunnerView): boolean {
+  return Math.abs(runner.position.x - EAST_OF_TRAP.x) + Math.abs(runner.position.y - EAST_OF_TRAP.y) <= 1;
+}
+
+// A hard crashed runner searches again on its next cycle and targets the food item another runner is about to eat, so
+// it crashes again. The hold lets it retarget first.
+function crashedRunnerSharesFood(living: readonly RunnerView[]): boolean {
+  const crashed = living.filter((runner) => runner.target === null && !onTheStack(runner));
+  // an earlier runner on the stack eats on the step-off, before the crashed runner searches
+  const eatsLater = (runner: RunnerView, other: RunnerView) =>
+    targetsTrapFood(other) && (other.id > runner.id || !onTheStack(other));
+  return (
+    crashed.length > 1 || crashed.some((runner) => living.some((other) => other !== runner && eatsLater(runner, other)))
+  );
+}
+
+function targetsTrapFood(runner: RunnerView): boolean {
+  return runner.target !== null && chebyshev(runner.target.tile, EAST_TRAP) <= 1;
 }
 
 function multiStepOff(d: DefenderApi): Tile {
@@ -304,6 +296,14 @@ function multiStepOff(d: DefenderApi): Tile {
   return fromTheSouth ? NORTH_MULTI_STEP_OFF : MULTI_STEP_OFF;
 }
 
-function onTheStack(runner: RunnerView): boolean {
-  return Math.abs(runner.position.x - EAST_OF_TRAP.x) + Math.abs(runner.position.y - EAST_OF_TRAP.y) <= 1;
+// a runner still alive once the trap is spent can be shot from the cannon instead. The defender waits for the last
+// runner to die, since the wave counts as lost once the defender is done with the trap empty
+function* callForEmptyTrap(d: DefenderApi): ScriptSteps {
+  const living = () => d.game.runners.filter(({ dying }) => !dying);
+  const spent = () => d.game.traps.east.charges === 0 && living().length > 0;
+  yield* d.waitUntil(() => living().length === 0 || spent());
+  if (spent() && !runnerShotCalled(d)) {
+    callShootRunner(d, d.time + TICK, "called shoot runner for the empty trap");
+  }
+  yield* d.waitUntil(() => living().length === 0);
 }

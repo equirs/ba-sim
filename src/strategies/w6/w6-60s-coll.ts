@@ -22,6 +22,29 @@ const RESERVED_REDS = 2;
 const RP_HEALERS = [3, 4];
 const GOAL = waveTick(60.0);
 
+/**
+ * Runs up with the attackers and takes the first call's eggs they drop, converting them unless they're red. Then loads
+ * the east hopper and shoots the healers, keeping two reds for a stray runner, and shoots during a stall.
+ */
+export default collectorScript({
+  id: "w6-60s-coll",
+  name: "60s coll",
+  role: "collector",
+  waves: [6],
+  formats: ["DuoAtt"],
+  *run(c) {
+    c.keepCalling();
+    yield* runUpWest(c, WEST_EGG_WAIT);
+    yield* gatherEggs(c);
+    if (c.me.bagEggs > 0) {
+      yield* c.send(c.clicks.emptyBag());
+    }
+    yield* eggsToEastCannon(c, []);
+    yield* loadReds(c, EAST_HOPPER);
+    yield* shootReds(c);
+  },
+});
+
 // Takes the first call's eggs that the fighters and rangers drop by the attackers, out of the healers' sight. Steps
 // back to the wait tile once a healer can see the collector.
 function* gatherEggs(c: CollectorApi): ScriptSteps {
@@ -43,6 +66,17 @@ function* gatherEggs(c: CollectorApi): ScriptSteps {
 // whether no healer in view can see the tile, e.g. the 12s following a runner west
 function unseen(c: CollectorApi, spot: Tile): boolean {
   return c.game.healers.every(({ dying, position }) => dying || !c.game.npcCanSee(position, spot));
+}
+
+// shoots the reds at the healers but two, which kill a stray runner on a "shoot runner" call
+function* shootReds(c: CollectorApi): ScriptSteps {
+  const plan = {
+    healerShots: c.game.eggsLoaded("red") - RESERVED_REDS,
+    holdFire: () => redCouldKillEarly(c) || savedForRps(c),
+    runnerCallBy: RUNNER_CALL_BY,
+    stack: EAST_OF_TRAP,
+  };
+  yield* shootAtTheCannon(c, EAST_LAUNCHER, plan);
 }
 
 // a red hits the healer nearest the launcher, and may splash the healers within 3 tiles of it
@@ -74,37 +108,3 @@ function savedForRps(c: CollectorApi): boolean {
   const inLine = healerInLine(c, EAST_LAUNCHER);
   return late.length > 0 && !late.some(({ id }) => id === inLine?.id);
 }
-
-// shoots the reds at the healers but two, which kill a stray runner on a "shoot runner" call
-function* shootReds(c: CollectorApi): ScriptSteps {
-  const plan = {
-    healerShots: c.game.eggsLoaded("red") - RESERVED_REDS,
-    holdFire: () => redCouldKillEarly(c) || savedForRps(c),
-    runnerCallBy: RUNNER_CALL_BY,
-    stack: EAST_OF_TRAP,
-  };
-  yield* shootAtTheCannon(c, EAST_LAUNCHER, plan);
-}
-
-/**
- * Runs up with the attackers and takes the first call's eggs they drop, converting them unless they're red. Then loads
- * the east hopper and shoots the healers, keeping two reds for a stray runner, and shoots during a stall.
- */
-export default collectorScript({
-  id: "w6-60s-coll",
-  name: "60s coll",
-  role: "collector",
-  waves: [6],
-  formats: ["DuoAtt"],
-  *run(c) {
-    c.keepCalling();
-    yield* runUpWest(c, WEST_EGG_WAIT);
-    yield* gatherEggs(c);
-    if (c.me.bagEggs > 0) {
-      yield* c.send(c.clicks.emptyBag());
-    }
-    yield* eggsToEastCannon(c, []);
-    yield* loadReds(c, EAST_HOPPER);
-    yield* shootReds(c);
-  },
-});

@@ -80,18 +80,21 @@ export default defenderScript({
   },
 });
 
-// Returns whether a runner coming to the trap searches on other ticks than those beside the trap food, so it can eat
-// the trap food alone during the triangle
-function offTick(living: readonly RunnerView[]): boolean {
-  const beside = living.filter(({ position }) => chebyshev(position, NORTH_OF_TRAP) <= 1);
-  const counts = new Set(beside.map(({ movementCount }) => movementCount));
-  return living.some(
-    ({ position, movementCount }) =>
-      chebyshev(position, NORTH_OF_TRAP) > 1 &&
-      chebyshev(position, NORTH_OF_TRAP) <= COMING_REACH &&
-      counts.size > 0 &&
-      !counts.has(movementCount),
-  );
+/**
+ * Drops enough trap food to kill every runner left, keeping 4 of the call for the triangle, or 3 when the trap needs
+ * more. Returns how many triangle foods are left.
+ */
+function* restockTheTrap(d: DefenderApi): ScriptSteps<number> {
+  const call = yield* d.hearCall();
+  // food stays good once dropped, so the first call's trap food still counts (the defender drops only good food there)
+  const onTheTrap = d.game.groundAt(NORTH_OF_TRAP).filter(({ kind }) => isFood(kind)).length;
+  const needed = d.game.runnersTotal - d.game.runnersKilled - onTheTrap;
+  const held = d.me.count(call);
+  const drop = Math.max(0, Math.min(needed, held - FEWEST_TRIANGLE_FOODS));
+  if (drop > 0) {
+    yield* d.drop(drop, call, drop);
+  }
+  return Math.min(TRIANGLE_FOODS, held - drop);
 }
 
 /**
@@ -117,19 +120,16 @@ function* leaveTheTrap(d: DefenderApi): ScriptSteps<number> {
   return later[0]!;
 }
 
-/**
- * Drops enough trap food to kill every runner left, keeping 4 of the call for the triangle, or 3 when the trap needs
- * more. Returns how many triangle foods are left.
- */
-function* restockTheTrap(d: DefenderApi): ScriptSteps<number> {
-  const call = yield* d.hearCall();
-  // food stays good once dropped, so the first call's trap food still counts (the defender drops only good food there)
-  const onTheTrap = d.game.groundAt(NORTH_OF_TRAP).filter(({ kind }) => isFood(kind)).length;
-  const needed = d.game.runnersTotal - d.game.runnersKilled - onTheTrap;
-  const held = d.me.count(call);
-  const drop = Math.max(0, Math.min(needed, held - FEWEST_TRIANGLE_FOODS));
-  if (drop > 0) {
-    yield* d.drop(drop, call, drop);
-  }
-  return Math.min(TRIANGLE_FOODS, held - drop);
+// Returns whether a runner coming to the trap searches on other ticks than those beside the trap food, so it can eat
+// the trap food alone during the triangle
+function offTick(living: readonly RunnerView[]): boolean {
+  const beside = living.filter(({ position }) => chebyshev(position, NORTH_OF_TRAP) <= 1);
+  const counts = new Set(beside.map(({ movementCount }) => movementCount));
+  return living.some(
+    ({ position, movementCount }) =>
+      chebyshev(position, NORTH_OF_TRAP) > 1 &&
+      chebyshev(position, NORTH_OF_TRAP) <= COMING_REACH &&
+      counts.size > 0 &&
+      !counts.has(movementCount),
+  );
 }

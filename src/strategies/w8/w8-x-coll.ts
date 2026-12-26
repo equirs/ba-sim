@@ -82,6 +82,10 @@ export default collectorScript({
   },
 });
 
+function eggsUntil(c: CollectorApi, leave: number) {
+  return { wait: WEST_EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done: () => c.time >= leave };
+}
+
 // comes along the south to the cannon's west side and shows itself to the 36s spawn on the way in
 function* redsFromTheWest(c: CollectorApi): ScriptSteps {
   yield* c.walkTo(WEST_SIDE);
@@ -118,10 +122,6 @@ function* lureFromTheEast(c: CollectorApi, blue: boolean): ScriptSteps {
   if (c.time > LOADED_BY) {
     c.note("loaded late");
   }
-}
-
-function eggsUntil(c: CollectorApi, leave: number) {
-  return { wait: WEST_EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done: () => c.time >= leave };
 }
 
 // one round at the converter, e.g. blues to green

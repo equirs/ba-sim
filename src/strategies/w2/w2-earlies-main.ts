@@ -23,23 +23,6 @@ const END_CHECK = 36.0;
 // the 6s and 24s fighters, by spawn order
 const SPECCED_FIGHTERS = [1, 4];
 
-// A healed runner dies after the 36.0 check, so the main forces the check onto its death. With everything else dead by
-// then, a prayer box put up before the check holds it until the runner's death breaks it.
-function* forceHealedRunner(m: AttackerApi): ScriptSteps {
-  yield* m.waitUntil(() => forceCalled(m), Infinity);
-  yield* m.waitUntilTime(FORCE_PRAYER_AT);
-  yield* m.send(m.clicks.prayer("Smite"));
-  yield* m.waitUntil(() => m.me.interfacesUp === 0, Infinity);
-}
-
-// starts the run-up in the melee gear, then switches to the blowpipe for the tag. Returns the first call.
-function* readyGear(m: AttackerApi): ScriptSteps<AttackStyle> {
-  yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
-  const firstCall = yield* m.hearCall();
-  yield* meleeThenBlowpipe(m, firstCall);
-  return firstCall;
-}
-
 /**
  * Skips arrows and runs up the west side out of healer sight, readying the melee gear, then the blowpipe. Tags the 6s fighter with the blowpipe, then claw specs
  * it. Kills the other fighters with claw swipes, since it has no arrows, specs the 24s fighter as it spawns and shrinks at 30.0, so the call
@@ -78,3 +61,20 @@ export default attackerScript({
     yield* endWithLobbyWalk(m, forceHealedRunner(m), { plannedEnd: END_CHECK, holds: () => forceCalled(m) });
   },
 });
+
+// starts the run-up in the melee gear, then switches to the blowpipe for the tag. Returns the first call.
+function* readyGear(m: AttackerApi): ScriptSteps<AttackStyle> {
+  yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
+  const firstCall = yield* m.hearCall();
+  yield* meleeThenBlowpipe(m, firstCall);
+  return firstCall;
+}
+
+// A healed runner dies after the 36.0 check, so the main forces the check onto its death. With everything else dead by
+// then, a prayer box put up before the check holds it until the runner's death breaks it.
+function* forceHealedRunner(m: AttackerApi): ScriptSteps {
+  yield* m.waitUntil(() => forceCalled(m), Infinity);
+  yield* m.waitUntilTime(FORCE_PRAYER_AT);
+  yield* m.send(m.clicks.prayer("Smite"));
+  yield* m.waitUntil(() => m.me.interfacesUp === 0, Infinity);
+}

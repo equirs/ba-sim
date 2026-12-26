@@ -31,12 +31,6 @@ const EAST_PULL = tile(43, 28);
 // the most ticks the player waits there for its healers to come down
 const PULL_WAIT = 8;
 
-// whether the healer lured onto the player would stop north of the cannon, where the reds meant for the 8th hit it
-function inTheEighthsWay(p: PlayerApi, healer: HealerView): boolean {
-  const eighth = healer.id === p.game.healersTotal;
-  return !healer.zombie && !eighth && followsMe(p, healer) && northOfCannon(healer);
-}
-
 /**
  * Walks to the launcher stand. With healers lured onto the player north of the cannon, it first leads them down the
  * east side. They stop in the pocket (42,31) or on the east side (43,33), which leaves the north side to the 8th.
@@ -54,6 +48,12 @@ export function* toTheLauncherStand(p: PlayerApi): ScriptSteps {
     yield* p.waitUntil(() => !coming() || p.game.tick >= until);
   }
   yield* walkGuarded(p, EAST_CANNON);
+}
+
+// whether the healer lured onto the player would stop north of the cannon, where the reds meant for the 8th hit it
+function inTheEighthsWay(p: PlayerApi, healer: HealerView): boolean {
+  const eighth = healer.id === p.game.healersTotal;
+  return !healer.zombie && !eighth && followsMe(p, healer) && northOfCannon(healer);
 }
 
 // the most ticks a guarded walk takes
@@ -96,6 +96,16 @@ export function* holdTheStand(p: PlayerApi, until: number): ScriptSteps {
   }
 }
 
+// whether the main's cape, which waits for the 8th healer, has started its stall
+function capeStarted(p: PlayerApi): boolean {
+  return lastHealerOut(p) && stalled(p);
+}
+
+// a click sent now lands during the main's stall, which holds the egg count, so shots then cost no eggs
+function stalled(p: PlayerApi): boolean {
+  return (p.game.stallEndsOn ?? 0) > p.game.tick + 1;
+}
+
 /** The main capes once the 8th healer spawns, at 66.0 or a check sooner, and the reds fire during its stall. */
 export const CAPE_FROM = 66.6;
 /** The shooters stop holding the stand then, to open the launcher's menu ahead of the cape. */
@@ -109,20 +119,6 @@ export function mainOn(p: PlayerApi, tiles: readonly { x: number; y: number }[])
 }
 
 const DAMAGING_EGGS: readonly EggColor[] = ["red", "green"];
-
-// a click sent now lands during the main's stall, which holds the egg count, so shots then cost no eggs
-function stalled(p: PlayerApi): boolean {
-  return (p.game.stallEndsOn ?? 0) > p.game.tick + 1;
-}
-
-// whether the main's cape, which waits for the 8th healer, has started its stall
-function capeStarted(p: PlayerApi): boolean {
-  return lastHealerOut(p) && stalled(p);
-}
-
-function healersLeft(p: PlayerApi): boolean {
-  return p.game.healers.some(({ dying }) => !dying);
-}
 
 /**
  * Opens the launcher's menu and keeps it open, then fires the loaded eggs from the first tick of the main's next stall
@@ -143,6 +139,10 @@ export function* shootDuringCape(p: PlayerApi): ScriptSteps {
     // the stall holds the count, so every shot is free, even at a healer dying soon anyway
     yield* launcherTarget(p, EAST_LAUNCHER) === undefined ? p.wait() : p.shoot(EAST_LAUNCHER, color, "healer");
   }
+}
+
+function healersLeft(p: PlayerApi): boolean {
+  return p.game.healers.some(({ dying }) => !dying);
 }
 
 /** Fires during each of the main's stalls from the cape on, e.g. a herblore cape after a reload, until the healers die. */

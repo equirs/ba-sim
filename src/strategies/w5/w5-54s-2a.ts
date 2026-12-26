@@ -5,22 +5,6 @@ import { nearsEastCannonWall, secondWestSpecs, holdsForRezonedRp, redTargets, ty
 import { EAST_CANNON, EAST_LAUNCHER } from "ba-sim/tiles";
 
 const THIRTY_SIX_SECOND = 5;
-// 2 reds saved for the 36s as it reaches the cannon, or 1 after a 51p, left loaded for the shots during the main's
-// cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p.
-function heardFiftyOne(p: AttackerApi): boolean {
-  return heardChat(p, "51p");
-}
-
-// a shooter on the stand also holds for a teammate rezoning an rp
-function redPlan(a: AttackerApi, seen?: RedTargets): RedPlan {
-  const plan = {
-    savedFor: THIRTY_SIX_SECOND,
-    saved: heardFiftyOne(a) ? 1 : 2,
-    spareAt: [3, 4],
-    cue: () => nearsEastCannonWall(a, THIRTY_SIX_SECOND),
-  };
-  return seen === undefined ? plan : { ...plan, hold: () => holdsForRezonedRp(a, plan, seen) };
-}
 
 /**
  * Takes arrows and runs up to west of the ranger spawn, out of the healers' sight. Bows rangers first and fighters
@@ -44,3 +28,20 @@ export default attackerScript({
     }
   },
 });
+
+// a shooter on the stand also holds for a teammate rezoning an rp
+function redPlan(a: AttackerApi, seen?: RedTargets): RedPlan {
+  const plan = {
+    savedFor: THIRTY_SIX_SECOND,
+    saved: heardFiftyOne(a) ? 1 : 2,
+    spareAt: [3, 4],
+    cue: () => nearsEastCannonWall(a, THIRTY_SIX_SECOND),
+  };
+  return seen === undefined ? plan : { ...plan, hold: () => holdsForRezonedRp(a, plan, seen) };
+}
+
+// 2 reds saved for the 36s as it reaches the cannon, or 1 after a 51p, left loaded for the shots during the main's
+// cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p.
+function heardFiftyOne(p: AttackerApi): boolean {
+  return heardChat(p, "51p");
+}

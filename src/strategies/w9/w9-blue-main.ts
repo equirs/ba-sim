@@ -105,6 +105,73 @@ function* fight(m: AttackerApi): ScriptSteps {
   yield* fightCombatNpcs(m, { ...plan, home: CAVE_SIDE, done: () => specDone() || m.time >= LATEST_LEAVE });
 }
 
+function nuffCalled(m: AttackerApi): boolean {
+  return heardChat(m, NUFF_CALL, { role: "healer" });
+}
+
+// where the main holds its rps by the cannon, with the 2nd attacker taking the 8th
+const RP_HOLD = tile(40, 31);
+// the 30s, 36s and 42s
+const RPS = [5, 6, 7];
+
+/**
+ * Bad blue: walks to the east cannon with the cooking cape worn, and waits there until the 8th healer spawns, since the
+ * cape's stall would hold its spawn check. It waits on (43,30) to take the 8th, or on (40,31) with an rp lured onto it.
+ * Then it capes with the note and tablet, whose second interface holds the check after the stall.
+ */
+function* capeAfterTheEighth(m: AttackerApi): ScriptSteps {
+  const takesTheEighth = !healerOnMe(m, RPS);
+  m.note(takesTheEighth ? "main takes the 8th" : "main holds its rps");
+  yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(takesTheEighth ? RESERVE_WAIT : RP_HOLD));
+  // the step south-west goes on the 8th's spawn, so it stops north of the cannon on its way to the main. The cape holds
+  // the checks for an 84.0-87.0 end, so a sooner 8th still waits for it.
+  yield* m.waitUntil(() => lastHealerOut(m), Infinity);
+  if (takesTheEighth) {
+    yield* m.send(m.clicks.walk(RESERVE_STALL));
+  }
+  yield* m.waitUntilTime(CAPE_FROM);
+  yield* capeToEnd(m, ...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"));
+  yield* herbloreAfterReload(m);
+}
+
+function healerOnMe(m: AttackerApi, ids?: readonly number[]): boolean {
+  return m.game.healers.some(
+    ({ id, dying, zombie, target }) =>
+      (ids === undefined || ids.includes(id)) &&
+      !dying &&
+      !zombie &&
+      target?.kind === "player" &&
+      sameTile(target.position, m.me.position),
+  );
+}
+
+// the ticks the main gives the collector to reload once the cooking cape's stall ends
+const RELOAD_WAIT = 4;
+
+/**
+ * Bad blue, a wave not about to end: once the collector reloads the cannon after the cooking cape, capes again with the
+ * short herblore cape. Its stall dupes the reloaded reds and takes the wave a little past 90.0.
+ */
+function* herbloreAfterReload(m: AttackerApi): ScriptSteps {
+  if (!m.me.canStall("herblore-cape")) {
+    return;
+  }
+  // the stall's shots leave the count once it ends, so a reload shows after that
+  yield* m.waitUntil(() => (m.game.stallEndsOn ?? 0) <= m.game.tick, Infinity);
+  // the collector judges the wave as the cape ends and reloads only when it looks really bad, so the main holds the
+  // check at once otherwise
+  if (endsSoon(m)) {
+    return;
+  }
+  const reloaded = yield* m.waitUntil(() => m.game.eggsLoaded("red") > 0, RELOAD_WAIT);
+  if (!reloaded) {
+    return;
+  }
+  m.note("herblore cape after the reload");
+  yield* m.wearForStall("herblore-cape");
+  yield* m.stall("herblore-cape", ...guaranteedInterface(m));
+}
+
 /**
  * Walks to the platform with the cooking cape worn. Turns back to render by the cannon when the 2nd attacker and
  * collector both lead rps away and no healer is lured onto the main. Returns the tile the main capes on.
@@ -119,11 +186,6 @@ function* platformUnlessBothLead(m: AttackerApi): ScriptSteps<Tile> {
   m.note("main renders by the cannon");
   yield* m.send(m.clicks.walk(MAIN_RENDER_TILE));
   return MAIN_RENDER_TILE;
-}
-
-// the last end the healer player typed in friends chat, e.g. "78"
-function calledEnd(m: AttackerApi): number | null {
-  return lastTypedTime(m, "healer");
 }
 
 /**
@@ -170,69 +232,7 @@ function capeForCall(m: AttackerApi) {
   return { cape: "achievement-cape", click, end, forced } as const;
 }
 
-function healerOnMe(m: AttackerApi, ids?: readonly number[]): boolean {
-  return m.game.healers.some(
-    ({ id, dying, zombie, target }) =>
-      (ids === undefined || ids.includes(id)) &&
-      !dying &&
-      !zombie &&
-      target?.kind === "player" &&
-      sameTile(target.position, m.me.position),
-  );
-}
-
-// where the main holds its rps by the cannon, with the 2nd attacker taking the 8th
-const RP_HOLD = tile(40, 31);
-// the 30s, 36s and 42s
-const RPS = [5, 6, 7];
-
-/**
- * Bad blue: walks to the east cannon with the cooking cape worn, and waits there until the 8th healer spawns, since the
- * cape's stall would hold its spawn check. It waits on (43,30) to take the 8th, or on (40,31) with an rp lured onto it.
- * Then it capes with the note and tablet, whose second interface holds the check after the stall.
- */
-function* capeAfterTheEighth(m: AttackerApi): ScriptSteps {
-  const takesTheEighth = !healerOnMe(m, RPS);
-  m.note(takesTheEighth ? "main takes the 8th" : "main holds its rps");
-  yield* m.send(...m.clicks.wield("cooking-cape"), m.clicks.walk(takesTheEighth ? RESERVE_WAIT : RP_HOLD));
-  // the step south-west goes on the 8th's spawn, so it stops north of the cannon on its way to the main. The cape holds
-  // the checks for an 84.0-87.0 end, so a sooner 8th still waits for it.
-  yield* m.waitUntil(() => lastHealerOut(m), Infinity);
-  if (takesTheEighth) {
-    yield* m.send(m.clicks.walk(RESERVE_STALL));
-  }
-  yield* m.waitUntilTime(CAPE_FROM);
-  yield* capeToEnd(m, ...m.clicks.read("scrawled-note"), ...m.clicks.read("stone-tablet"));
-  yield* herbloreAfterReload(m);
-}
-
-// the ticks the main gives the collector to reload once the cooking cape's stall ends
-const RELOAD_WAIT = 4;
-
-/**
- * Bad blue, a wave not about to end: once the collector reloads the cannon after the cooking cape, capes again with the
- * short herblore cape. Its stall dupes the reloaded reds and takes the wave a little past 90.0.
- */
-function* herbloreAfterReload(m: AttackerApi): ScriptSteps {
-  if (!m.me.canStall("herblore-cape")) {
-    return;
-  }
-  // the stall's shots leave the count once it ends, so a reload shows after that
-  yield* m.waitUntil(() => (m.game.stallEndsOn ?? 0) <= m.game.tick, Infinity);
-  // the collector judges the wave as the cape ends and reloads only when it looks really bad, so the main holds the
-  // check at once otherwise
-  if (endsSoon(m)) {
-    return;
-  }
-  const reloaded = yield* m.waitUntil(() => m.game.eggsLoaded("red") > 0, RELOAD_WAIT);
-  if (!reloaded) {
-    return;
-  }
-  m.note("herblore cape after the reload");
-  yield* m.wearForStall("herblore-cape");
-  yield* m.stall("herblore-cape", ...guaranteedInterface(m));
-}
-
-function nuffCalled(m: AttackerApi): boolean {
-  return heardChat(m, NUFF_CALL, { role: "healer" });
+// the last end the healer player typed in friends chat, e.g. "78"
+function calledEnd(m: AttackerApi): number | null {
+  return lastTypedTime(m, "healer");
 }

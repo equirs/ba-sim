@@ -56,6 +56,31 @@ export function* playBadBlueColl(c: CollectorApi): ScriptSteps {
   yield* shootDuringCapes(c);
 }
 
+// With red called, takes the reds near the collector while there's time, up to what the hopper takes and one for the
+// reload. Keeps off the runners' ways and the defender's tile, and waits while they block every red
+function* takeReds(c: CollectorApi): ScriptSteps {
+  const held = () => c.me.bagEggs + c.me.count("red-egg");
+  while (c.heard === "red-egg" && c.time < REDS_UNTIL && held() < REDS_WANTED) {
+    const near = groundEggs(c, "red-egg").filter((at) => chebyshev(at, c.me.position) <= RED_REACH);
+    if (near.length === 0) {
+      return;
+    }
+    const take = near
+      .map((at) => c.clicks.take(at, "red-egg"))
+      .find(
+        (click) =>
+          !wouldBlockRunner(c, [click]) && !crossesDefender(c, click) && keepOffDefendersTile(c, click) === click,
+      );
+    if (take === undefined) {
+      yield* c.wait();
+      continue;
+    }
+    const before = held();
+    yield* c.send(take);
+    yield* c.waitUntil(() => held() > before || c.me.idle);
+  }
+}
+
 // Loads reds one at a time from the stand until the collector holds one, or until the hopper is full. One goes in even
 // when it's the last, since the cape needs a red loaded. With more than the hopper takes, they all load at once.
 function* loadRedsButOne(c: CollectorApi): ScriptSteps {
@@ -98,30 +123,5 @@ function* shootEarly(c: CollectorApi): ScriptSteps {
     }
     shotOn = c.game.tick;
     yield* c.shoot(EAST_LAUNCHER, "red", "healer");
-  }
-}
-
-// With red called, takes the reds near the collector while there's time, up to what the hopper takes and one for the
-// reload. Keeps off the runners' ways and the defender's tile, and waits while they block every red
-function* takeReds(c: CollectorApi): ScriptSteps {
-  const held = () => c.me.bagEggs + c.me.count("red-egg");
-  while (c.heard === "red-egg" && c.time < REDS_UNTIL && held() < REDS_WANTED) {
-    const near = groundEggs(c, "red-egg").filter((at) => chebyshev(at, c.me.position) <= RED_REACH);
-    if (near.length === 0) {
-      return;
-    }
-    const take = near
-      .map((at) => c.clicks.take(at, "red-egg"))
-      .find(
-        (click) =>
-          !wouldBlockRunner(c, [click]) && !crossesDefender(c, click) && keepOffDefendersTile(c, click) === click,
-      );
-    if (take === undefined) {
-      yield* c.wait();
-      continue;
-    }
-    const before = held();
-    yield* c.send(take);
-    yield* c.waitUntil(() => held() > before || c.me.idle);
   }
 }

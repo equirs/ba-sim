@@ -35,55 +35,6 @@ const LATE_SPAWN_CHECK = 42.6;
 
 const runTime = (from: Tile, to: Tile) => Math.ceil(chebyshev(from, to) / 2) * TICK;
 
-function fortyTwoChose(h: HealerApi): boolean {
-  return h.game.healer(FORTY_TWO) !== undefined || h.time >= LATE_SPAWN_CHECK - TICK / 2;
-}
-
-// the last click on the rp that leaves time to run to the block, and to get out of sight before the 42s spawns
-function lastClick(h: HealerApi, run: BlockRun, rp: HealerView): number {
-  const toBlock = run.onBlockBy - TICK - runTime(rp.position, run.block);
-  if (run.wait !== undefined || fortyTwoChose(h) || !h.game.healerSpawnCanSee(rp.position)) {
-    return toBlock;
-  }
-  return Math.min(toBlock, FORTY_TWO_SPAWN - TICK - runTime(rp.position, CANNON_CUBBY));
-}
-
-// the nearest rp that poison won't kill in time, within reach and with time left to feed it
-function nextRp(h: HealerApi, tracker: PoisonTracker, run: BlockRun): HealerView | undefined {
-  if (h.time < run.rpsFrom - TICK / 2) {
-    return undefined;
-  }
-  // eachTick updates the tracker after the steps, so it lags a tick here
-  tracker.update(h.game.tick, h.game.healers);
-  const me = h.me.position;
-  const direct = chebyshev(me, run.block);
-  const rps = h.game.healers.filter(
-    (healer) =>
-      run.rps.includes(healer.id) &&
-      outlivesPoison(healer, h.game.tick, run.deathAfter, tracker.estimate(healer)) &&
-      chebyshev(me, healer.position) + chebyshev(healer.position, run.block) - direct <= run.reach(healer.id) &&
-      h.time < lastClick(h, run, healer) - TICK / 2,
-  );
-  return rps.sort((a, b) => chebyshev(me, a.position) - chebyshev(me, b.position))[0];
-}
-
-function destination(h: HealerApi, run: BlockRun): Tile {
-  if (run.wait === undefined) {
-    return fortyTwoChose(h) ? run.block : CANNON_CUBBY;
-  }
-  return h.time < run.wait.leaveAt - TICK / 2 ? run.wait.tile : run.block;
-}
-
-function* feedRp(h: HealerApi, tracker: PoisonTracker, run: BlockRun, rp: HealerView): ScriptSteps {
-  // switches to the other rp once it's nearer
-  const deadline = () => (nextRp(h, tracker, run)?.id === rp.id ? lastClick(h, run, h.game.healer(rp.id) ?? rp) : 0);
-  const before = h.game.tick;
-  yield* feedUpTo(h, rp.id, 1, { deadline });
-  if (h.game.tick === before) {
-    yield* h.wait();
-  }
-}
-
 /**
  * Rps from the restock, nearest first, and runs to the block once the wait is over. Ends on the block, or on the way
  * there when the block is due. An rp may pull the player back toward the dispenser, since there's leeway in the run to
@@ -116,4 +67,53 @@ export function* rpThenBlock(h: HealerApi, tracker: PoisonTracker, run: BlockRun
       yield* h.wait();
     }
   }
+}
+
+// the nearest rp that poison won't kill in time, within reach and with time left to feed it
+function nextRp(h: HealerApi, tracker: PoisonTracker, run: BlockRun): HealerView | undefined {
+  if (h.time < run.rpsFrom - TICK / 2) {
+    return undefined;
+  }
+  // eachTick updates the tracker after the steps, so it lags a tick here
+  tracker.update(h.game.tick, h.game.healers);
+  const me = h.me.position;
+  const direct = chebyshev(me, run.block);
+  const rps = h.game.healers.filter(
+    (healer) =>
+      run.rps.includes(healer.id) &&
+      outlivesPoison(healer, h.game.tick, run.deathAfter, tracker.estimate(healer)) &&
+      chebyshev(me, healer.position) + chebyshev(healer.position, run.block) - direct <= run.reach(healer.id) &&
+      h.time < lastClick(h, run, healer) - TICK / 2,
+  );
+  return rps.sort((a, b) => chebyshev(me, a.position) - chebyshev(me, b.position))[0];
+}
+
+// the last click on the rp that leaves time to run to the block, and to get out of sight before the 42s spawns
+function lastClick(h: HealerApi, run: BlockRun, rp: HealerView): number {
+  const toBlock = run.onBlockBy - TICK - runTime(rp.position, run.block);
+  if (run.wait !== undefined || fortyTwoChose(h) || !h.game.healerSpawnCanSee(rp.position)) {
+    return toBlock;
+  }
+  return Math.min(toBlock, FORTY_TWO_SPAWN - TICK - runTime(rp.position, CANNON_CUBBY));
+}
+
+function fortyTwoChose(h: HealerApi): boolean {
+  return h.game.healer(FORTY_TWO) !== undefined || h.time >= LATE_SPAWN_CHECK - TICK / 2;
+}
+
+function* feedRp(h: HealerApi, tracker: PoisonTracker, run: BlockRun, rp: HealerView): ScriptSteps {
+  // switches to the other rp once it's nearer
+  const deadline = () => (nextRp(h, tracker, run)?.id === rp.id ? lastClick(h, run, h.game.healer(rp.id) ?? rp) : 0);
+  const before = h.game.tick;
+  yield* feedUpTo(h, rp.id, 1, { deadline });
+  if (h.game.tick === before) {
+    yield* h.wait();
+  }
+}
+
+function destination(h: HealerApi, run: BlockRun): Tile {
+  if (run.wait === undefined) {
+    return fortyTwoChose(h) ? run.block : CANNON_CUBBY;
+  }
+  return h.time < run.wait.leaveAt - TICK / 2 ? run.wait.tile : run.block;
 }

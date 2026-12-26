@@ -1,5 +1,5 @@
 // fetched the first time a built-in script is viewed
-const FILES = import.meta.glob<string>(["./w*/*.ts", "./shared/*.ts", "!./**/*.test.ts"], {
+const FILES = import.meta.glob<string>(["./w*/*.ts", "!./**/*.test.ts"], {
   query: "?raw",
   import: "default",
 });

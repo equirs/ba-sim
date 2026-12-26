@@ -98,6 +98,11 @@ function* holdRowThirtyOne(d: DefenderApi): ScriptSteps<boolean> {
   return false;
 }
 
+// the stack eats together on a search tick, which needs it rendered
+function multikilled(d: DefenderApi): boolean {
+  return d.game.runners.every((runner) => runner.dying);
+}
+
 // steps into the 60s's sight, then brings it and the followers along y=32 to the cannon
 function* lureFromRowThirtyTwo(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(LEAVE_FOR_THE_RENDER_EDGE);
@@ -113,9 +118,4 @@ function* lureFromRowThirtyTwo(d: DefenderApi): ScriptSteps {
 function sixtyOnMe(d: DefenderApi): boolean {
   const healer = d.game.healer(SIXTY_SECOND);
   return healer?.target?.kind === "player" && sameTile(healer.target.position, d.me.position);
-}
-
-// the stack eats together on a search tick, which needs it rendered
-function multikilled(d: DefenderApi): boolean {
-  return d.game.runners.every((runner) => runner.dying);
 }

@@ -159,59 +159,36 @@ function* play(c: CollectorApi, tracker: PoisonTracker, chat: EggChat): ScriptSt
   yield* renderAndLead(c);
 }
 
-// the collector leaves with the defender, once it drops its last food
-const LEAD_FROM = 50.4;
-// a lure later than this stays where it is, as the healer player's spam is on by then
-const LEAD_UNTIL = 57.0;
-// north up the cannon's east side to the horn of glory platform
-const TO_PLATFORM = [tile(43, 26), tile(45, 18)];
-// onto the main's column, once the main stands on the platform, so followers come down onto lure tile (46,22)
-const PLATFORM = tile(46, 17);
-const ONTO_COLUMN_AT = 58.2;
-
 /**
- * Renders the runners from the cannon. An rp lured onto the collector there gets led to the platform for the healer
- * player's spam, unless the 2nd attacker called first for a render.
+ * Takes the nearest egg of the kind by the trap. With the zombie hand, one beside the collector is taken with the
+ * emote, which picks it up without stepping off the tile, so the healers it lured stay stuck on the wall north.
  */
-function* renderAndLead(c: CollectorApi): ScriptSteps {
-  const luredRp = () => rpOnMe(c)?.id;
-  const leads = () => c.time >= LEAD_FROM && luredRp() !== undefined && mayLeaveCannon(c, RP_ME_NEED_RENDER);
-  yield* c.walkTo(RENDER_TILE);
-  yield* c.waitUntil(() => c.time >= LEAD_UNTIL || leads() || badBlue(c));
-  if (badBlue(c)) {
-    yield* playBadBlueColl(c);
-    return;
+function* takeEgg(c: CollectorApi, kind: EggItem, done: () => boolean, zombieHand: boolean): ScriptSteps {
+  const held = () => c.me.bagEggs + c.me.count(kind);
+  const start = held();
+  while (held() === start && !done()) {
+    const [spot] = groundEggs(c, kind)
+      .filter(({ x }) => x >= EGGS_EAST_OF)
+      .sort((a, b) => chebyshev(a, c.me.position) - chebyshev(b, c.me.position));
+    if (spot === undefined) {
+      yield* c.wait();
+    } else if (zombieHand && besideMe(c, spot) && c.me.idle) {
+      yield* c.send(c.clicks.emote());
+      yield* c.send(c.clicks.take(spot, kind));
+      yield* c.waitUntil(() => held() > start || c.me.idle);
+    } else {
+      yield* c.send(c.clicks.take(spot, kind));
+    }
   }
-  const rp = luredRp();
-  if (rp === undefined || c.time >= LEAD_UNTIL) {
-    return;
-  }
-  if (!mainRenders(c)) {
-    c.chat(TWO_A_RENDER);
-  }
-  c.note(`coll led the ${rp * 6}s to the platform`);
-  for (const spot of TO_PLATFORM) {
-    yield* c.walkTo(spot);
-  }
-  yield* c.waitUntilTime(ONTO_COLUMN_AT);
-  yield* c.walkTo(PLATFORM);
+}
+
+// the zombie hand reaches an egg straight beside the player, not a diagonal one
+function besideMe(c: CollectorApi, { x, y }: Tile): boolean {
+  return Math.abs(x - c.me.position.x) + Math.abs(y - c.me.position.y) === 1;
 }
 
 // the latest a blue taken in the second call still reaches the 6s's death
 const SHOOT_BY = 37.8;
-// the zombie hand's emote goes a tick before the call change, and its pickup once the collector sees the change. The
-// egg lands on the call's second tick, which no PID order makes too early
-function* zombieHandOnChange(c: CollectorApi, blue: Tile, changed: () => boolean): ScriptSteps {
-  for (;;) {
-    yield* c.send(c.clicks.emote());
-    // a late Nuff's holds the change another 2 ticks, so the emote goes again
-    yield* c.waitUntil(changed, 1);
-    if (changed()) {
-      yield* c.send(c.clicks.take(blue, "blue-egg"));
-      return;
-    }
-  }
-}
 
 // the first call's change when the main's Nuff's holds it
 const NUFF_CALL_CHANGE = 31.8;
@@ -275,32 +252,56 @@ function* zombieHandWest(c: CollectorApi, kind: EggItem, startBy: () => number):
   }
 }
 
-// the zombie hand reaches an egg straight beside the player, not a diagonal one
-function besideMe(c: CollectorApi, { x, y }: Tile): boolean {
-  return Math.abs(x - c.me.position.x) + Math.abs(y - c.me.position.y) === 1;
-}
-
-/**
- * Takes the nearest egg of the kind by the trap. With the zombie hand, one beside the collector is taken with the
- * emote, which picks it up without stepping off the tile, so the healers it lured stay stuck on the wall north.
- */
-function* takeEgg(c: CollectorApi, kind: EggItem, done: () => boolean, zombieHand: boolean): ScriptSteps {
-  const held = () => c.me.bagEggs + c.me.count(kind);
-  const start = held();
-  while (held() === start && !done()) {
-    const [spot] = groundEggs(c, kind)
-      .filter(({ x }) => x >= EGGS_EAST_OF)
-      .sort((a, b) => chebyshev(a, c.me.position) - chebyshev(b, c.me.position));
-    if (spot === undefined) {
-      yield* c.wait();
-    } else if (zombieHand && besideMe(c, spot) && c.me.idle) {
-      yield* c.send(c.clicks.emote());
-      yield* c.send(c.clicks.take(spot, kind));
-      yield* c.waitUntil(() => held() > start || c.me.idle);
-    } else {
-      yield* c.send(c.clicks.take(spot, kind));
+// the zombie hand's emote goes a tick before the call change, and its pickup once the collector sees the change. The
+// egg lands on the call's second tick, which no PID order makes too early
+function* zombieHandOnChange(c: CollectorApi, blue: Tile, changed: () => boolean): ScriptSteps {
+  for (;;) {
+    yield* c.send(c.clicks.emote());
+    // a late Nuff's holds the change another 2 ticks, so the emote goes again
+    yield* c.waitUntil(changed, 1);
+    if (changed()) {
+      yield* c.send(c.clicks.take(blue, "blue-egg"));
+      return;
     }
   }
+}
+
+// the collector leaves with the defender, once it drops its last food
+const LEAD_FROM = 50.4;
+// a lure later than this stays where it is, as the healer player's spam is on by then
+const LEAD_UNTIL = 57.0;
+// north up the cannon's east side to the horn of glory platform
+const TO_PLATFORM = [tile(43, 26), tile(45, 18)];
+// onto the main's column, once the main stands on the platform, so followers come down onto lure tile (46,22)
+const PLATFORM = tile(46, 17);
+const ONTO_COLUMN_AT = 58.2;
+
+/**
+ * Renders the runners from the cannon. An rp lured onto the collector there gets led to the platform for the healer
+ * player's spam, unless the 2nd attacker called first for a render.
+ */
+function* renderAndLead(c: CollectorApi): ScriptSteps {
+  const luredRp = () => rpOnMe(c)?.id;
+  const leads = () => c.time >= LEAD_FROM && luredRp() !== undefined && mayLeaveCannon(c, RP_ME_NEED_RENDER);
+  yield* c.walkTo(RENDER_TILE);
+  yield* c.waitUntil(() => c.time >= LEAD_UNTIL || leads() || badBlue(c));
+  if (badBlue(c)) {
+    yield* playBadBlueColl(c);
+    return;
+  }
+  const rp = luredRp();
+  if (rp === undefined || c.time >= LEAD_UNTIL) {
+    return;
+  }
+  if (!mainRenders(c)) {
+    c.chat(TWO_A_RENDER);
+  }
+  c.note(`coll led the ${rp * 6}s to the platform`);
+  for (const spot of TO_PLATFORM) {
+    yield* c.walkTo(spot);
+  }
+  yield* c.waitUntilTime(ONTO_COLUMN_AT);
+  yield* c.walkTo(PLATFORM);
 }
 
 /**

@@ -18,12 +18,6 @@ export function stallReds(h: HealerApi): (healer: HealerView, tick: number) => n
   return (healer, tick) => flyingAt(healer, tick) + unfiredReds(h, healer, tick);
 }
 
-/** Returns whether reds fly at the healer, or the shots fired next go to it, so food on it can wait. */
-export function redsComing(h: HealerApi, healer: HealerView): boolean {
-  const next = h.game.tick + 1;
-  return healer.eggHits.some(({ landsOn }) => landsOn >= next) || unfiredReds(h, healer, lastLanding(h) + 1) > 0;
-}
-
 function flyingAt(healer: HealerView, tick: number): number {
   return healer.eggHits.filter(({ landsOn }) => landsOn === tick).reduce((sum, { damage }) => sum + damage, 0);
 }
@@ -47,4 +41,10 @@ function lastLanding(h: HealerApi): number {
 
 function isTarget(h: HealerApi, healer: HealerView): boolean {
   return launcherTarget(h, EAST_LAUNCHER)?.id === healer.id;
+}
+
+/** Returns whether reds fly at the healer, or the shots fired next go to it, so food on it can wait. */
+export function redsComing(h: HealerApi, healer: HealerView): boolean {
+  const next = h.game.tick + 1;
+  return healer.eggHits.some(({ landsOn }) => landsOn >= next) || unfiredReds(h, healer, lastLanding(h) + 1) > 0;
 }

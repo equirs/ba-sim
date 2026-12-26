@@ -49,45 +49,6 @@ const BAD_SECOND_CALL: readonly CodeStep[] = [
 ];
 
 /**
- * Takes tofu twice before hearing the call, then fills up to 15 of the call and 10 of one other food. Returns the call.
- */
-function* stockTwoFoods(h: HealerApi): ScriptSteps<PoisonFood> {
-  yield* h.send(h.clicks.takePoison(TOFU));
-  yield* h.waitUntilTime(SECOND_TAKE);
-  const call = yield* h.hearCall();
-  const rest = call === TOFU ? [TOFU, WORMS, WORMS] : [call, call, call];
-  for (const food of [TOFU, ...rest]) {
-    yield* h.send(h.clicks.takePoison(food));
-  }
-  return call;
-}
-
-// runs down the east side toward the dispenser, which saves the time on a bad yolo, until the call changes
-function* runForRestock(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
-  while (h.heard === null || h.heard === firstCall) {
-    yield* letLand(h);
-    yield* h.send(h.clicks.walk(restockStep(h)));
-  }
-}
-
-function* restock(h: HealerApi, call: PoisonFood): ScriptSteps {
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  yield* destroyAllFood(h);
-  yield* h.takePoison(call);
-  yield* h.stockPoison();
-}
-
-// Types the healers' end when it's later than the yolo's, which the main then forces the check to. Healers the reds
-// will kill are left out, since poison alone would call them late.
-function callLateEnd(h: HealerApi, play: CodePlay): void {
-  const outlasted = h.game.healers.every((healer) => healer.dying || redsWillKill(h, healer));
-  const end = lastHealerDeath(h, play, []);
-  if (h.game.healersOut === h.game.healersTotal && !outlasted && end > play.end) {
-    h.chat(typedTime(end));
-  }
-}
-
-/**
  * The healer's half of W5 Yolo, with the code 2(22.2)-5-4-4 // 0-0-0-1-9. Stocks 15 of the first call and 10 of one other
  * food, hoping it's the second call. If it isn't, calls "bad", destroys it, takes the call once, stocks up and meets the
  * 36s east of the cannon. Types the healers' end if it comes after 48.0, or after 51.0 on a bad yolo.
@@ -140,3 +101,42 @@ export default healerScript({
     yield* finishHealers(h);
   },
 });
+
+/**
+ * Takes tofu twice before hearing the call, then fills up to 15 of the call and 10 of one other food. Returns the call.
+ */
+function* stockTwoFoods(h: HealerApi): ScriptSteps<PoisonFood> {
+  yield* h.send(h.clicks.takePoison(TOFU));
+  yield* h.waitUntilTime(SECOND_TAKE);
+  const call = yield* h.hearCall();
+  const rest = call === TOFU ? [TOFU, WORMS, WORMS] : [call, call, call];
+  for (const food of [TOFU, ...rest]) {
+    yield* h.send(h.clicks.takePoison(food));
+  }
+  return call;
+}
+
+// runs down the east side toward the dispenser, which saves the time on a bad yolo, until the call changes
+function* runForRestock(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
+  while (h.heard === null || h.heard === firstCall) {
+    yield* letLand(h);
+    yield* h.send(h.clicks.walk(restockStep(h)));
+  }
+}
+
+function* restock(h: HealerApi, call: PoisonFood): ScriptSteps {
+  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
+  yield* destroyAllFood(h);
+  yield* h.takePoison(call);
+  yield* h.stockPoison();
+}
+
+// Types the healers' end when it's later than the yolo's, which the main then forces the check to. Healers the reds
+// will kill are left out, since poison alone would call them late.
+function callLateEnd(h: HealerApi, play: CodePlay): void {
+  const outlasted = h.game.healers.every((healer) => healer.dying || redsWillKill(h, healer));
+  const end = lastHealerDeath(h, play, []);
+  if (h.game.healersOut === h.game.healersTotal && !outlasted && end > play.end) {
+    h.chat(typedTime(end));
+  }
+}

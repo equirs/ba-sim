@@ -145,6 +145,12 @@ function* toTheCubby(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(CUBBY);
 }
 
+// Whether the defender drops the relure food in the cubby: not when no south runner comes into the central chunk, about
+// 10.5% of perms
+function dropsRelureFood(d: DefenderApi): boolean {
+  return !(NO_RELURE_FIRSTS.includes(movesOf(d, 1, 2)) && NO_RELURE_SECONDS.includes(movesOf(d, 2, 1)));
+}
+
 const MOVE_LETTER: Record<Direction, string> = { south: "s", east: "e", west: "w" };
 
 // a runner's first free movements as letters, e.g. "ws"
@@ -153,12 +159,6 @@ function movesOf(d: DefenderApi, runner: number, count: number): string {
     .slice(0, count)
     .map((move) => MOVE_LETTER[move])
     .join("");
-}
-
-// Whether the defender drops the relure food in the cubby: not when no south runner comes into the central chunk, about
-// 10.5% of perms
-function dropsRelureFood(d: DefenderApi): boolean {
-  return !(NO_RELURE_FIRSTS.includes(movesOf(d, 1, 2)) && NO_RELURE_SECONDS.includes(movesOf(d, 2, 1)));
 }
 
 /**
@@ -188,6 +188,31 @@ function* relureAndSlowMulti(d: DefenderApi): ScriptSteps {
 }
 
 /**
+ * Waits off the trap food while a runner comes for it before the second death, which brings out the last reserve runner
+ * in time for the multikill. A defender standing on it blocks the runners.
+ */
+function* letRunnersEat(d: DefenderApi): ScriptSteps {
+  const coming = () =>
+    d.game.runners.some(
+      ({ dying, position, target }) =>
+        !dying &&
+        chebyshev(position, NORTH_OF_TRAP) <= COMING_REACH &&
+        target !== null &&
+        sameTile(target.tile, NORTH_OF_TRAP),
+    );
+  if (d.game.runnersKilled < EARLY_DEATHS && coming()) {
+    d.note("let runners reach the trap food");
+  }
+  yield* d.waitUntil(() => d.game.runnersKilled >= EARLY_DEATHS || !coming() || d.time >= LATEST_RESTOCK, Infinity);
+}
+
+function* repairIfNeeded(d: DefenderApi): ScriptSteps {
+  if (d.game.traps.east.needsRepair) {
+    yield* d.repair("east");
+  }
+}
+
+/**
  * Without the relure food, steps out west earlier, stacks food north-east of the trap, then drops single foods down the
  * trap's east side and repairs from beside it.
  */
@@ -211,25 +236,6 @@ function* stackAndSlowMulti(d: DefenderApi): ScriptSteps {
 }
 
 /**
- * Waits off the trap food while a runner comes for it before the second death, which brings out the last reserve runner
- * in time for the multikill. A defender standing on it blocks the runners.
- */
-function* letRunnersEat(d: DefenderApi): ScriptSteps {
-  const coming = () =>
-    d.game.runners.some(
-      ({ dying, position, target }) =>
-        !dying &&
-        chebyshev(position, NORTH_OF_TRAP) <= COMING_REACH &&
-        target !== null &&
-        sameTile(target.tile, NORTH_OF_TRAP),
-    );
-  if (d.game.runnersKilled < EARLY_DEATHS && coming()) {
-    d.note("let runners reach the trap food");
-  }
-  yield* d.waitUntil(() => d.game.runnersKilled >= EARLY_DEATHS || !coming() || d.time >= LATEST_RESTOCK, Infinity);
-}
-
-/**
  * Pulls the healers following the defender south of the trap until they've all come down the cannon's east side, so
  * they stay there once the defender goes to the launcher.
  */
@@ -245,10 +251,4 @@ function* pullEastOfCannon(d: DefenderApi): ScriptSteps {
     () => (sameTile(d.me.position, PULL_SOUTH) && !behind()) || d.time >= LATEST_PULL - TICK / 2,
     Infinity,
   );
-}
-
-function* repairIfNeeded(d: DefenderApi): ScriptSteps {
-  if (d.game.traps.east.needsRepair) {
-    yield* d.repair("east");
-  }
 }

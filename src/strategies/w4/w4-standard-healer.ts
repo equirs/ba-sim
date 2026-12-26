@@ -75,6 +75,11 @@ export default healerScript({
   },
 });
 
+function collectorBlocks(h: HealerApi): boolean {
+  const [collector] = h.game.players("collector");
+  return collector !== undefined && chebyshev(collector.position, RUNNER_SPAWN) <= COLLECTOR_BLOCKING;
+}
+
 // Feeds the 12s and 18s the rest of the first call by spawn deadlines, and returns whether the player called "sh"
 function* feedRestOfFirstCall(
   h: HealerApi,
@@ -128,6 +133,23 @@ function* feedRestOfFirstCall(
   return shielding;
 }
 
+// a healer whose foods came late outlives the 42.0 end
+function outlivesWaveEnd(h: HealerApi, healerId: number, call: PoisonFood): boolean {
+  const healer = livingHealer(h, healerId);
+  return healer !== undefined && h.me.count(call) > 0 && deathAfter(healer, 0, h.game.tick) > WAVE_END;
+}
+
+// The shield's food only lands on the 30s with the player beside its spawn a tick before the 30.0 feed, since a feed
+// clicked on the arrival tick lands late. A feed still under way lands first, and the walk starts a tick later.
+function inTimeForShield(h: HealerApi): boolean {
+  const landingFeed = h.me.idle ? 0 : 1;
+  const arrival = h.time + TICK * (h.previewLandings(h.clicks.walk(BY_HEALER_SPAWN)).length + landingFeed);
+  return arrival <= LAST_ARRIVAL + TICK / 2;
+}
+
+const OTHER_POISONS = (call: PoisonFood): PoisonFood[] =>
+  (["poisoned-tofu", "poisoned-worms", "poisoned-meat"] as const).filter((food) => food !== call);
+
 // Feeds the 30s the first call's food with the shield on, and both other foods on the next two ticks. A guess's result
 // shows only after the next click, so the other guess follows at once. The rest follow what the 30s ate, or the heard
 // call, without waiting for the defender. The 30s's total covers a first call food that didn't land, e.g. clicked on
@@ -173,28 +195,6 @@ function newCallFood(h: HealerApi, firstCall: PoisonFood, healerId: number): () 
   };
 }
 
-const OTHER_POISONS = (call: PoisonFood): PoisonFood[] =>
-  (["poisoned-tofu", "poisoned-worms", "poisoned-meat"] as const).filter((food) => food !== call);
-
-// The shield's food only lands on the 30s with the player beside its spawn a tick before the 30.0 feed, since a feed
-// clicked on the arrival tick lands late. A feed still under way lands first, and the walk starts a tick later.
-function inTimeForShield(h: HealerApi): boolean {
-  const landingFeed = h.me.idle ? 0 : 1;
-  const arrival = h.time + TICK * (h.previewLandings(h.clicks.walk(BY_HEALER_SPAWN)).length + landingFeed);
-  return arrival <= LAST_ARRIVAL + TICK / 2;
-}
-
-function collectorBlocks(h: HealerApi): boolean {
-  const [collector] = h.game.players("collector");
-  return collector !== undefined && chebyshev(collector.position, RUNNER_SPAWN) <= COLLECTOR_BLOCKING;
-}
-
 function foodsEaten(h: HealerApi, healerId: number): number {
   return h.game.healer(healerId)?.foodsEaten ?? 0;
-}
-
-// a healer whose foods came late outlives the 42.0 end
-function outlivesWaveEnd(h: HealerApi, healerId: number, call: PoisonFood): boolean {
-  const healer = livingHealer(h, healerId);
-  return healer !== undefined && h.me.count(call) > 0 && deathAfter(healer, 0, h.game.tick) > WAVE_END;
 }

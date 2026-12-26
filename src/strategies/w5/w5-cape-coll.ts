@@ -11,12 +11,6 @@ const TWELVE_SECOND = 2;
 // a 12s fed 7 by then shows this little health, and one the healer swapped to the 6s shows much more
 const SWAPPED_HEALTH = 25;
 
-// whether the healer swapped the 6s's and 12s's foods, from the 12s's health bar
-function healerSwapped(c: CollectorApi): boolean {
-  const twelve = livingHealer(c, TWELVE_SECOND);
-  return twelve !== undefined && twelve.estimatedHitpoints > SWAPPED_HEALTH;
-}
-
 /** Waits east of the trap, then moves up beside the healer: at 19.8 when the healer swapped to the 8-2 code, else 23.4. */
 export default collectorScript({
   id: "w5-cape-coll",
@@ -36,3 +30,9 @@ export default collectorScript({
     yield* c.walkTo(BY_THE_HEALER);
   },
 });
+
+// whether the healer swapped the 6s's and 12s's foods, from the 12s's health bar
+function healerSwapped(c: CollectorApi): boolean {
+  const twelve = livingHealer(c, TWELVE_SECOND);
+  return twelve !== undefined && twelve.estimatedHitpoints > SWAPPED_HEALTH;
+}

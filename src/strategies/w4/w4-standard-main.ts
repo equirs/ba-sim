@@ -14,11 +14,6 @@ const SPECCED_SPAWNS = [30.0, 36.0];
 
 const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_SPAWNS[0]!);
 
-// the healer's chat call for a 1-tick stall at 30.0, which keeps the first call for its food on the 30s healer
-function healerAskedForShield(m: AttackerApi): boolean {
-  return heardChat(m, "sh", { role: "healer" });
-}
-
 /**
  * Takes arrows and kills fighters from the far west, out of the healer spawn's sight, bowing them and claw speccing the
  * 30s and 36s fighters. When the healer calls "sh", walks in beside the fighter spawn and clicks the mind shield at 30.0.
@@ -61,3 +56,8 @@ export default attackerScript({
     yield* endWithLobbyWalk(m, fightCombatNpcs(m, rest));
   },
 });
+
+// the healer's chat call for a 1-tick stall at 30.0, which keeps the first call for its food on the 30s healer
+function healerAskedForShield(m: AttackerApi): boolean {
+  return heardChat(m, "sh", { role: "healer" });
+}

@@ -98,13 +98,6 @@ export default healerScript({
   },
 });
 
-// The 12s healer often walks along the 12s runner's way to the trap food, so a tile counts only for the tick the runner
-// would step onto it. The pin by the catch tile can bump the first runner.
-function twelvesGuard(h: HealerApi): RunnerGuard {
-  const pinning = () => chebyshev(h.me.position, CATCH_TWELVE) <= PIN_REACH;
-  return { timed: true, anyReaim: true, ignore: ({ id }) => id === 1 && pinning() };
-}
-
 // The 12s healer lured onto the defender may not come by, so the healer stops on the way to feed it at once. With the
 // defender south of the catch tile, it steps south first, since a feed from the catch tile would hold for runners.
 function* walkToCatchTwelve(h: HealerApi): ScriptSteps {
@@ -121,6 +114,13 @@ function* walkToCatchTwelve(h: HealerApi): ScriptSteps {
   if (onDefender() && defenderSouth) {
     yield* stepOffRunnerPaths(h, BESIDE_DEFENDERS_TWELVE, twelvesGuard(h));
   }
+}
+
+// The 12s healer often walks along the 12s runner's way to the trap food, so a tile counts only for the tick the runner
+// would step onto it. The pin by the catch tile can bump the first runner.
+function twelvesGuard(h: HealerApi): RunnerGuard {
+  const pinning = () => chebyshev(h.me.position, CATCH_TWELVE) <= PIN_REACH;
+  return { timed: true, anyReaim: true, ignore: ({ id }) => id === 1 && pinning() };
 }
 
 // stands still while held, stepping aside from runners about to walk into the player, standing ones included

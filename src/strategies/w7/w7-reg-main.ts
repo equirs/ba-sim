@@ -90,6 +90,19 @@ export default attackerScript({
   },
 });
 
+/**
+ * Capes for the late call. The guaranteed interface's second comes after the cape's stall and holds the check, so the
+ * emote goes a tick before 62.4 for 75.0.
+ */
+function* capeForTheEnd(m: AttackerApi): ScriptSteps {
+  const late = lateCall(m);
+  const cape = capeFor(m, late);
+  if (late !== null) {
+    m.note(`late ${late}: ${cape}`);
+  }
+  yield* capeWithGuaranteedInterface(m, cape);
+}
+
 type Late = "spawn" | "end" | null;
 
 // the healer player's late call: a reserve later than the code's, e.g. "54sp", or a rough end, e.g. "81+"
@@ -110,9 +123,6 @@ function capeFor(m: AttackerApi, late: Late): Cape {
   const longer = late === "spawn" || narniaCalled(m);
   return longer && m.me.canStall(LATE_SPAWN_CAPE) ? LATE_SPAWN_CAPE : ON_TIME_CAPE;
 }
-
-// the food counts the healer player's spam on a narnia rp may take
-const SPAM_FOODS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 /**
  * Holds the wave end check, and capes again once the collector reloads the hopper after the first stall while a narnia
@@ -152,6 +162,9 @@ function secondCape(m: AttackerApi): StallName | undefined {
     .at(-1);
 }
 
+// the food counts the healer player's spam on a narnia rp may take
+const SPAM_FOODS = [1, 2, 3, 4, 5, 6, 7, 8];
+
 // The main's guess at the wave end: the healer player runs to each narnia rp and feeds it a food a tick until it dies.
 // A guess on the early side, since a stall past the last death holds the end back.
 function roughEnd(m: AttackerApi): number {
@@ -160,17 +173,4 @@ function roughEnd(m: AttackerApi): number {
   const spammed = (healer: HealerView) =>
     Math.min(...SPAM_FOODS.map((foods) => deathAfter(healer, foods, m.game.tick, run(healer.position))));
   return Math.max(m.game.tick, ...narniaRps(m, GOAL_END).map(spammed));
-}
-
-/**
- * Capes for the late call. The guaranteed interface's second comes after the cape's stall and holds the check, so the
- * emote goes a tick before 62.4 for 75.0.
- */
-function* capeForTheEnd(m: AttackerApi): ScriptSteps {
-  const late = lateCall(m);
-  const cape = capeFor(m, late);
-  if (late !== null) {
-    m.note(`late ${late}: ${cape}`);
-  }
-  yield* capeWithGuaranteedInterface(m, cape);
 }

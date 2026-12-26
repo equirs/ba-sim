@@ -8,7 +8,6 @@ import { permutations, play, sweep, type SweepResult } from "../../sim/scripting
 import { typedTime } from "../../sim/scripting/module/utils/wave-end/wave-end";
 import { TWO_EAST_OF_TRAP } from "../../sim/scripting/module/tiles";
 import { chebyshev, sameTile, tile, type Tile } from "../../sim/tile";
-import callerHealer from "../shared/caller-healer";
 import { preset } from "../catalog";
 import mainStallingWithCape from "./w5-cape-main";
 
@@ -19,8 +18,10 @@ const CAPE_END = 39.0;
 // the healer spawn sees nothing south of this row
 const SEEN_FROM_ROW = 30;
 const cape = { ...presetWave(CAPE), attackersPotted: true };
-// the runners' part of the strat, with a healer who only calls, since one chasing a healer can bump a runner
-const results = sweep({ ...cape, scripts: { ...cape.scripts, healer: scriptOf(callerHealer) }, depth: 1 });
+// the runners' part of the strat, with the healer seat empty, since a player chasing a healer can bump a runner
+const withoutHealer = { ...cape.scripts };
+delete withoutHealer.healer;
+const results = sweep({ ...cape, scripts: withoutHealer, depth: 1 });
 const unblocked = sweep({
   ...cape,
   scripts: { "main attacker": scriptOf(mainStallingWithCape), defender: cape.scripts.defender },

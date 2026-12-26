@@ -99,57 +99,37 @@ const TWO_X: Code = {
   },
 };
 
-// the last time the player can click to leave and still reach the dispenser by the latest arrival, at 2 tiles a tick
-function leaveForRestockBy(h: HealerApi): number {
-  const runTicks = Math.ceil(chebyshev(h.me.position, HEALER_DISPENSER) / 2);
-  return LATEST_DISPENSER_ARRIVAL - runTicks * TICK;
-}
+/**
+ * The healer's half of the 60s wave 6, with the 1x code 3(18) 5 2(21) 2 // 0 0 1 1 10 11. A take and a Stock-Up leave
+ * 12 of the first call, and the 18s and 24s always get an rp. The 2x code (toggle) is 3(18) 5 3 4 // 0 0 0 0 10 12, or
+ * 4 5 3 4 with a tofu first call. Three takes and a Stock-Up leave at least 22 of the second, with other food for rps
+ * after the call changes. A restock that gets back after 46.8 can't end the wave by 60.0.
+ */
+export default healerScript({
+  id: "w6-60s-healer",
+  name: "60s healer",
+  role: "healer",
+  waves: [6],
+  formats: ["DuoAtt"],
+  codes: [
+    { text: "W6 1x (42 48)\n3(18) 5 2(21) 2\n3x left click restock\n0 0 1 1 10 11", end: 60.0 },
+    { text: "W6 2x (42 48)\n3(18)/4 5 3 4\n3x left click restock\n0 0 0 0 10 12", end: 60.0, toggle: "twoX" },
+  ],
+  params: { twoX: { kind: "toggle", label: "2x code", default: false } },
+  *run(h, { twoX }) {
+    h.keepCalling();
+    const tracker = poisonTracker();
+    yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), playWave(h, tracker, twoX ? TWO_X : ONE_X));
+  },
+});
 
-// stays beside the healer's next tile until the click, so the food lands on its first tick
-function* followUntil(h: HealerApi, id: number, click: number, leaveBy: () => number): ScriptSteps {
-  while (h.time < Math.min(click, leaveBy() - TICK / 2)) {
-    const healer = h.game.healer(id);
-    if (healer !== undefined && manhattan(h.me.position, healer.nextPosition) !== 1) {
-      yield* h.send(h.clicks.walk(besideOf(h, healer.nextPosition)));
-    } else {
-      yield* h.wait();
-    }
-  }
-}
-
-function manhattan(a: Tile, b: Tile): number {
-  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-}
-
-// the closest tile the player can stand on north, south, east or west of the target, other than their own
-function besideOf(h: HealerApi, target: Tile): Tile {
-  const from = h.me.position;
-  const around = [
-    tile(target.x, target.y + 1),
-    tile(target.x, target.y - 1),
-    tile(target.x + 1, target.y),
-    tile(target.x - 1, target.y),
-  ].filter((t) => h.game.isWalkable(t) && !sameTile(t, from));
-  return around.reduce((best, t) => (manhattan(from, t) < manhattan(from, best) ? t : best));
-}
-
-// Three takes and a Stock-Up, with the first clicked on the way. A click on the tick the first take lands is lost, so
-// the next click waits for the food.
-function* restock(h: HealerApi): ScriptSteps {
-  const food = yield* h.hearCall();
-  yield* h.send(h.clicks.takePoison(food));
-  yield* h.waitUntilOn(HEALER_DISPENSER);
-  yield* h.wait();
-  yield* h.wait();
-  yield* h.send(h.clicks.takePoison(food));
-  yield* h.send(h.clicks.takePoison(food));
-  yield* h.send(h.clicks.stockPoison());
-}
-
-// Foods on the 6s and 12s bring out the 42s and 48s on time, so these come before the rest of the 18s's and 24s's.
-function* feedSixAndTwelve(h: HealerApi, sixFoods: number, leaveBy: () => number): ScriptSteps {
-  yield* feedUpTo(h, SIX_SECOND, sixFoods - foodsEaten(h, SIX_SECOND), { deadline: leaveBy });
-  yield* feedUpTo(h, TWELVE_SECOND, TWELVE_SECOND_FOODS - foodsEaten(h, TWELVE_SECOND), { deadline: leaveBy });
+function* playWave(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptSteps {
+  yield* stockFirstCall(h, code.takes, { delay: code.stockDelay });
+  yield* feedFirstCall(h, code);
+  callRp(h, code);
+  yield* returnWithSecondCall(h, tracker, code);
+  yield* killLastHealers(h, tracker, code);
+  yield* finishHealers(h);
 }
 
 function* feedFirstCall(h: HealerApi, code: Code): ScriptSteps {
@@ -180,15 +160,38 @@ function* feedFirstCall(h: HealerApi, code: Code): ScriptSteps {
   yield* feedTwentyFourSecond(h, sixFoods, code);
 }
 
-// tells the team the 18s or 24s missed its code's food, or always with the 1x code, so the rps get reds
-function callRp(h: HealerApi, code: Code): void {
-  if (
-    code.alwaysRp ||
-    foodsEaten(h, EIGHTEEN_SECOND) < code.eighteenFoods ||
-    foodsEaten(h, TWENTY_FOUR_SECOND) < code.twentyFourFoods
-  ) {
-    h.chat("rp");
+// stays beside the healer's next tile until the click, so the food lands on its first tick
+function* followUntil(h: HealerApi, id: number, click: number, leaveBy: () => number): ScriptSteps {
+  while (h.time < Math.min(click, leaveBy() - TICK / 2)) {
+    const healer = h.game.healer(id);
+    if (healer !== undefined && manhattan(h.me.position, healer.nextPosition) !== 1) {
+      yield* h.send(h.clicks.walk(besideOf(h, healer.nextPosition)));
+    } else {
+      yield* h.wait();
+    }
   }
+}
+
+function manhattan(a: Tile, b: Tile): number {
+  return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+}
+
+// the closest tile the player can stand on north, south, east or west of the target, other than their own
+function besideOf(h: HealerApi, target: Tile): Tile {
+  const from = h.me.position;
+  const around = [
+    tile(target.x, target.y + 1),
+    tile(target.x, target.y - 1),
+    tile(target.x + 1, target.y),
+    tile(target.x - 1, target.y),
+  ].filter((t) => h.game.isWalkable(t) && !sameTile(t, from));
+  return around.reduce((best, t) => (manhattan(from, t) < manhattan(from, best) ? t : best));
+}
+
+// Foods on the 6s and 12s bring out the 42s and 48s on time, so these come before the rest of the 18s's and 24s's.
+function* feedSixAndTwelve(h: HealerApi, sixFoods: number, leaveBy: () => number): ScriptSteps {
+  yield* feedUpTo(h, SIX_SECOND, sixFoods - foodsEaten(h, SIX_SECOND), { deadline: leaveBy });
+  yield* feedUpTo(h, TWELVE_SECOND, TWELVE_SECOND_FOODS - foodsEaten(h, TWELVE_SECOND), { deadline: leaveBy });
 }
 
 // the first food has to land in its window, and a last food at or after 21.0 kills it by 60.0 even if it wanders
@@ -219,6 +222,23 @@ function* feedTwentyFourSecond(h: HealerApi, sixFoods: number, code: Code): Scri
   yield* feedUpTo(h, TWENTY_FOUR_SECOND, code.twentyFourFoods - first, { deadline: leaveBy });
 }
 
+// the last time the player can click to leave and still reach the dispenser by the latest arrival, at 2 tiles a tick
+function leaveForRestockBy(h: HealerApi): number {
+  const runTicks = Math.ceil(chebyshev(h.me.position, HEALER_DISPENSER) / 2);
+  return LATEST_DISPENSER_ARRIVAL - runTicks * TICK;
+}
+
+// tells the team the 18s or 24s missed its code's food, or always with the 1x code, so the rps get reds
+function callRp(h: HealerApi, code: Code): void {
+  if (
+    code.alwaysRp ||
+    foodsEaten(h, EIGHTEEN_SECOND) < code.eighteenFoods ||
+    foodsEaten(h, TWENTY_FOUR_SECOND) < code.twentyFourFoods
+  ) {
+    h.chat("rp");
+  }
+}
+
 function* returnWithSecondCall(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptSteps {
   yield* h.send(h.clicks.walk(HEALER_DISPENSER));
   yield* h.waitUntilTime(30.6);
@@ -227,17 +247,28 @@ function* returnWithSecondCall(h: HealerApi, tracker: PoisonTracker, code: Code)
   yield* rpThenBlock(h, tracker, code.blockRun);
 }
 
-// Keeps walking to the block, since an earlier click would aim at the 42s's tile and arrive later. A click with a tick
-// of the walk left lands on arrival. A player already there waits for the 42s to step next to them, since a click on a
-// diagonal healer would pull them off the block.
-function* awaitFortyTwoOnBlock(h: HealerApi): ScriptSteps {
-  yield* h.waitUntil(() => {
-    const ticksLeft = h.ticksToArrive();
-    const margin = TICK / 2;
-    return (
-      (h.time > FORTY_TWO_STANDING_CLICK - margin && ticksLeft <= 1) || (h.time > 45.0 - margin && ticksLeft === 1)
-    );
-  });
+// Three takes and a Stock-Up, with the first clicked on the way. A click on the tick the first take lands is lost, so
+// the next click waits for the food.
+function* restock(h: HealerApi): ScriptSteps {
+  const food = yield* h.hearCall();
+  yield* h.send(h.clicks.takePoison(food));
+  yield* h.waitUntilOn(HEALER_DISPENSER);
+  yield* h.wait();
+  yield* h.wait();
+  yield* h.send(h.clicks.takePoison(food));
+  yield* h.send(h.clicks.takePoison(food));
+  yield* h.send(h.clicks.stockPoison());
+}
+
+type Spam = (id: number, foods: number, deadline: number) => ScriptSteps<number>;
+
+function* killLastHealers(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptSteps {
+  yield* h.waitUntilTime(LATE_SPAWN_CHECK);
+  const onTime = h.game.healer(FORTY_TWO_SECOND) !== undefined;
+  const spam: Spam = code.alwaysRp
+    ? (id, foods, deadline) => spamWithRps(h, tracker, code.blockRun, { id, foods, deadline })
+    : (id, foods, deadline) => feedUpTo(h, id, foods, { deadline });
+  yield* onTime ? spamLastHealers(h, spam) : spamLateHealers(h);
 }
 
 // Holds the block for the 42s and 48s, whatever else is alive. Rps wait until they're dead or the call has changed,
@@ -253,7 +284,18 @@ function* spamLastHealers(h: HealerApi, spam: Spam): ScriptSteps {
   yield* spam(FORTY_TWO_SECOND, FORTY_TWO_FOODS - early - late, Infinity);
 }
 
-type Spam = (id: number, foods: number, deadline: number) => ScriptSteps<number>;
+// Keeps walking to the block, since an earlier click would aim at the 42s's tile and arrive later. A click with a tick
+// of the walk left lands on arrival. A player already there waits for the 42s to step next to them, since a click on a
+// diagonal healer would pull them off the block.
+function* awaitFortyTwoOnBlock(h: HealerApi): ScriptSteps {
+  yield* h.waitUntil(() => {
+    const ticksLeft = h.ticksToArrive();
+    const margin = TICK / 2;
+    return (
+      (h.time > FORTY_TWO_STANDING_CLICK - margin && ticksLeft <= 1) || (h.time > 45.0 - margin && ticksLeft === 1)
+    );
+  });
+}
 
 // Misses 60.0 either way, so this only ends the wave sooner. Waits off the block for the first of the late healers and
 // clicks once it's close, then steps a tile north for the second unless the first is chasing the player. The second's
@@ -275,45 +317,3 @@ function* spamLateHealers(h: HealerApi): ScriptSteps {
   yield* feedUpTo(h, FORTY_EIGHT_SECOND, Infinity);
   yield* feedUpTo(h, FORTY_TWO_SECOND, FORTY_TWO_FOODS - early - late);
 }
-
-function* killLastHealers(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptSteps {
-  yield* h.waitUntilTime(LATE_SPAWN_CHECK);
-  const onTime = h.game.healer(FORTY_TWO_SECOND) !== undefined;
-  const spam: Spam = code.alwaysRp
-    ? (id, foods, deadline) => spamWithRps(h, tracker, code.blockRun, { id, foods, deadline })
-    : (id, foods, deadline) => feedUpTo(h, id, foods, { deadline });
-  yield* onTime ? spamLastHealers(h, spam) : spamLateHealers(h);
-}
-
-function* playWave(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptSteps {
-  yield* stockFirstCall(h, code.takes, { delay: code.stockDelay });
-  yield* feedFirstCall(h, code);
-  callRp(h, code);
-  yield* returnWithSecondCall(h, tracker, code);
-  yield* killLastHealers(h, tracker, code);
-  yield* finishHealers(h);
-}
-
-/**
- * The healer's half of the 60s wave 6, with the 1x code 3(18) 5 2(21) 2 // 0 0 1 1 10 11. A take and a Stock-Up leave
- * 12 of the first call, and the 18s and 24s always get an rp. The 2x code (toggle) is 3(18) 5 3 4 // 0 0 0 0 10 12, or
- * 4 5 3 4 with a tofu first call. Three takes and a Stock-Up leave at least 22 of the second, with other food for rps
- * after the call changes. A restock that gets back after 46.8 can't end the wave by 60.0.
- */
-export default healerScript({
-  id: "w6-60s-healer",
-  name: "60s healer",
-  role: "healer",
-  waves: [6],
-  formats: ["DuoAtt"],
-  codes: [
-    { text: "W6 1x (42 48)\n3(18) 5 2(21) 2\n3x left click restock\n0 0 1 1 10 11", end: 60.0 },
-    { text: "W6 2x (42 48)\n3(18)/4 5 3 4\n3x left click restock\n0 0 0 0 10 12", end: 60.0, toggle: "twoX" },
-  ],
-  params: { twoX: { kind: "toggle", label: "2x code", default: false } },
-  *run(h, { twoX }) {
-    h.keepCalling();
-    const tracker = poisonTracker();
-    yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), playWave(h, tracker, twoX ? TWO_X : ONE_X));
-  },
-});

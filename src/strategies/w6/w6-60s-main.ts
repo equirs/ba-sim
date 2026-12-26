@@ -79,170 +79,27 @@ const isSpecced = (npc: CombatNpcView) => npc.kind === "fighter" && SPECCED_SPAW
 // claws for the specced fighters, else the venator bow when its arrows can bounce, else the bow
 const loadoutFor = (m: AttackerApi) => (npc: CombatNpcView) => (isSpecced(npc) ? "claws" : bowFor(m, npc));
 
-function multikillDeaths(m: PlayerApi): number {
-  if (runnerShotCalled(m)) {
-    return SHOT_RUNNER_DEATHS;
-  }
-  const last = m.game.runner(m.game.runnersTotal);
-  const lateAndWest =
-    last !== undefined && last.spawnedOn >= LATE_RUNNER_SPAWN_TICK && last.freeMovements[0] === "west";
-  return lateAndWest ? LATE_RUNNER_MULTIKILL_DEATHS : HELD_MULTIKILL_DEATHS;
-}
-
-// Returns the stall that holds the call until the last food lands and the runners die, or none if the note and tablet
-// will do. Healers that outlive a shrink get a cape over the call change.
-function chooseStall(m: AttackerApi): StallName | undefined {
-  const healersDie = healerDeaths(m);
-  if (healersDie <= FIRST_CHECK_TICK && runnerShotCalled(m)) {
-    return shotRunnerStall(m);
-  }
-  const runnersDie = runnerDeaths(m);
-  const short = shortStalls(m);
-  const capes = heldCapes(m).filter((name) => STALL_TICKS[name] <= LONGEST_CAPE_TICKS);
-  const longestShort = Math.max(0, ...short.map((name) => STALL_TICKS[name]));
-  if (healersDie - FIRST_CHECK_TICK > longestShort && capes.length > 0) {
-    return covering(capes, healersDie - FIRST_CHECK_TICK);
-  }
-  const needed = Math.max(healersDie, runnersDie) - FIRST_CHECK_TICK;
-  return needed < 1 ? undefined : (covering(short, needed) ?? capes[0]);
-}
-
-// A call change breaks the note and tablet, so a shot runner that dies after the check needs a stall over it. Without
-// reds flying at it yet, it dies too late for any stall to hold the check.
-function shotRunnerStall(m: AttackerApi): StallName | undefined {
-  const runnersDie = runnersDeathTick(m);
-  if (runnersDie <= FIRST_CHECK_TICK || runnersDie === Infinity) {
-    return undefined;
-  }
-  return covering(shortStalls(m), runnersDie - FIRST_CHECK_TICK);
-}
-
-// the tick the main expects the last healer to die on, or 0 with none left
-function healerDeaths(m: AttackerApi): number {
-  return m.game.healers.some((healer) => !healer.dying) ? m.game.tick + ticksToKillHealers(m) : 0;
-}
-
-function runnerDeaths(m: AttackerApi): number {
-  return m.game.runnersLeft > 0 ? multikillDeaths(m) : 0;
-}
-
-// the shortest stall that lasts the ticks, else the longest
-function covering(stalls: readonly StallName[], ticks: number): StallName | undefined {
-  return stalls.find((name) => STALL_TICKS[name] >= ticks) ?? stalls.at(-1);
-}
-
-// the short stalls the main has the items for, e.g. no commorb in the default loadout
-function shortStalls(m: AttackerApi): StallName[] {
-  return SHORT_STALLS.filter((name) => m.me.canStall(name));
-}
-
-function runnersDieWithin(m: PlayerApi, ticks: number): boolean {
-  const ticksToMultikill = multikillDeaths(m) - m.game.tick;
-  if (
-    ticksToMultikill >= 1 &&
-    ticksToMultikill <= ticks &&
-    m.game.runners.every(({ position }) => sameTile(position, EAST_OF_TRAP))
-  ) {
-    return true;
-  }
-  return dyingRunnersDieWithin(m, ticks);
-}
-
 /**
- * Picks a stall at 58.8 for a wave that won't end by 60.0, which has to be running at 60.0 to push back the check. A
- * cape is worn on the tick between, as mains wear it at least a tick ahead of the emote, so the click lands at 60.0.
- * Then the check is held for the last death. The main calls the stall's end, when the wave ends at the earliest, e.g.
- * "61.8". A wave that ends on the 60.0 check ends with the main walking into the lobby.
+ * Tags the 6s ranger, kills fighters in the west, then dark bows the 42s ranger from out of the healers' sight. Gives
+ * the 48s another target beside the healer player, and extends the wave as needed.
  */
-function* extendWave(m: AttackerApi): ScriptSteps {
-  yield* m.waitUntilTime(ASSESS_TIME);
-  const stall = chooseStall(m);
-  // a short stall needs no cape, so it goes by a tick fresher look
-  const short = stall === undefined || SHORT_STALLS.includes(stall);
-  if (short) {
-    yield* m.wait();
-  } else {
-    yield* m.wearForStall(stall);
-    yield* m.waitUntilTime(ASSESS_TIME + TICK);
-  }
-  yield* stallAndHold(m, short ? chooseStall(m) : stall);
-}
-
-function* stallAndHold(m: AttackerApi, stall: StallName | undefined): ScriptSteps {
-  if (stall === undefined) {
-    // A wave that ends on the 60.0 check only needs the main walking into the lobby then. The walk waits for the last
-    // look, since a cape started while moving stalls a tick longer.
-    yield* m.send(lobbyWalk(m));
-    yield* holdWaveEndCheck(m, runnersDieWithin);
-  } else {
-    const ends = FIRST_CHECK_TICK + STALL_TICKS[stall];
-    m.note(`extended the wave by ${STALL_TICKS[stall]} ticks`);
-    m.chat(typedTime(ends));
-    // the guaranteed interface goes with a stall the last death looks set to outlast
-    const outlasts = Math.max(healerDeaths(m), runnerDeaths(m)) > ends;
-    yield* m.stall(stall, ...(outlasts ? guaranteedInterface(m) : []));
-    yield* holdWaveEndCheck(m, runnersDieWithin);
-  }
-}
-
-// leaves the 60.0 check alone until 58.8, so the stall fits the wave end as it nears
-function* finishWave(m: AttackerApi): ScriptSteps {
-  const spot = yield* takeBlockSpot(m);
-  if (sameTile(spot, HEMMING_TILE)) {
-    yield* pinFortyEight(m);
-  }
-  yield* fightFromTheBlock(m, sameTile(spot, HEMMING_TILE) ? m.me.position : spot);
-  yield* extendWave(m);
-}
-
-const fortyEight = (m: AttackerApi) => m.game.healers.find(({ spawnedOn }) => spawnedOn >= waveTick(FORTY_EIGHT_SPAWN));
-
-// a 48s that bounces off the healer player gets pinned against a wall or the healer player where it can
-function* pinFortyEight(m: AttackerApi): ScriptSteps {
-  yield* m.waitUntil(() => sameTile(m.me.position, HEMMING_TILE) || m.time >= LAST_ATTACK);
-  for (let healer = fortyEight(m); healer !== undefined && !healer.dying; healer = fortyEight(m)) {
-    if (m.time >= LAST_ATTACK - TICK / 2) {
-      return;
-    }
-    const spot = pinningTile(m, healer);
-    if (!sameTile(spot, m.me.position) && !sameTile(spot, m.me.destination ?? m.me.position)) {
-      yield* m.send(m.clicks.walk(spot));
-    } else if (!(yield* bowFromSpot(m, m.me.position))) {
-      yield* m.wait();
-    }
-  }
-}
-
-// Walks along the way to the block until the 48s has a target, then returns the main's spot by the block. A 48s on the
-// healer player gets hemmed in from 50.4, which limits where it walks. The path to that tile passes west of the healer
-// player, never over them.
-function* takeBlockSpot(m: AttackerApi): ScriptSteps<Tile> {
-  yield* m.walkTo(ROUTE_START);
-  yield* m.send(m.clicks.walk(LOOKOUT));
-  yield* m.waitUntil(() => (fortyEight(m)?.target ?? null) !== null || m.time >= HEMMING_CLICK);
-  const healer = fortyEight(m);
-  const onHealer = healer !== undefined && luredOntoRole(m, healer, "healer");
-  if (!onHealer) {
-    yield* m.send(m.clicks.walk(BESIDE_BLOCK));
-    return BESIDE_BLOCK;
-  }
-  m.note("hemmed in the 48s");
-  yield* m.walkTo(HEMMING_APPROACH);
-  yield* m.waitUntilTime(HEMMING_CLICK);
-  yield* m.send(m.clicks.walk(HEMMING_TILE));
-  return HEMMING_TILE;
-}
-
-// a fighter or ranger that outlived the west follows the main east, e.g. a 36s fighter that lived through its spec. The
-// main bows it from beside the block, and walks back after each attack
-function* fightFromTheBlock(m: AttackerApi, spot: Tile): ScriptSteps {
-  yield* m.waitUntil(() => sameTile(m.me.position, spot) || m.time >= LAST_ATTACK);
-  while (m.time < LAST_ATTACK - TICK / 2) {
-    if (!(yield* bowFromSpot(m, spot))) {
-      yield* m.wait();
-    }
-  }
-}
+export default attackerScript({
+  id: "w6-60s-main",
+  name: "60s main",
+  role: "attacker",
+  waves: [6],
+  formats: ["DuoAtt"],
+  *run(m) {
+    m.keepCalling();
+    yield* takeArrows(m, RUN_UP_WEST_START);
+    yield* runUpWest(m, FIGHTER_SIDE);
+    yield* tagSixesRanger(m);
+    yield* killFighters(m);
+    yield* m.send(m.clicks.walk(WAITING_TILE));
+    yield* darkBowLast(m, "ranger", LAST_RANGER_SPAWN);
+    yield* finishWave(m);
+  },
+});
 
 // the 6s ranger is in bow range a tick before the 6s fighter, so the main tags it once first
 function* tagSixesRanger(m: AttackerApi): ScriptSteps {
@@ -251,15 +108,6 @@ function* tagSixesRanger(m: AttackerApi): ScriptSteps {
   if (ranger !== undefined) {
     yield* attackOnce(m, ranger, { loadout: "bow" });
   }
-}
-
-// a specced fighter spawning near the main, the 36s at the cave, gets the claw spec as its tag. Any other gets a bow
-// tag from range at once, and the 30s its claw spec once the main fights it
-function* tagFresh(m: AttackerApi, fresh: CombatNpcView): ScriptSteps {
-  const beside = chebyshev(m.me.position, fresh.position) <= SPEC_REACH;
-  yield* isSpecced(fresh) && beside
-    ? attackOnce(m, fresh, { loadout: "claws", spec: true })
-    : attackOnce(m, fresh, { loadout: () => bowFor(m, fresh) });
 }
 
 /**
@@ -291,24 +139,176 @@ function* killFighters(m: AttackerApi): ScriptSteps {
   yield* fightUntil(LEAVE_THE_FIGHTERS, FIGHTER_CAVE);
 }
 
+// a specced fighter spawning near the main, the 36s at the cave, gets the claw spec as its tag. Any other gets a bow
+// tag from range at once, and the 30s its claw spec once the main fights it
+function* tagFresh(m: AttackerApi, fresh: CombatNpcView): ScriptSteps {
+  const beside = chebyshev(m.me.position, fresh.position) <= SPEC_REACH;
+  yield* isSpecced(fresh) && beside
+    ? attackOnce(m, fresh, { loadout: "claws", spec: true })
+    : attackOnce(m, fresh, { loadout: () => bowFor(m, fresh) });
+}
+
+// leaves the 60.0 check alone until 58.8, so the stall fits the wave end as it nears
+function* finishWave(m: AttackerApi): ScriptSteps {
+  const spot = yield* takeBlockSpot(m);
+  if (sameTile(spot, HEMMING_TILE)) {
+    yield* pinFortyEight(m);
+  }
+  yield* fightFromTheBlock(m, sameTile(spot, HEMMING_TILE) ? m.me.position : spot);
+  yield* extendWave(m);
+}
+
+const fortyEight = (m: AttackerApi) => m.game.healers.find(({ spawnedOn }) => spawnedOn >= waveTick(FORTY_EIGHT_SPAWN));
+
+// Walks along the way to the block until the 48s has a target, then returns the main's spot by the block. A 48s on the
+// healer player gets hemmed in from 50.4, which limits where it walks. The path to that tile passes west of the healer
+// player, never over them.
+function* takeBlockSpot(m: AttackerApi): ScriptSteps<Tile> {
+  yield* m.walkTo(ROUTE_START);
+  yield* m.send(m.clicks.walk(LOOKOUT));
+  yield* m.waitUntil(() => (fortyEight(m)?.target ?? null) !== null || m.time >= HEMMING_CLICK);
+  const healer = fortyEight(m);
+  const onHealer = healer !== undefined && luredOntoRole(m, healer, "healer");
+  if (!onHealer) {
+    yield* m.send(m.clicks.walk(BESIDE_BLOCK));
+    return BESIDE_BLOCK;
+  }
+  m.note("hemmed in the 48s");
+  yield* m.walkTo(HEMMING_APPROACH);
+  yield* m.waitUntilTime(HEMMING_CLICK);
+  yield* m.send(m.clicks.walk(HEMMING_TILE));
+  return HEMMING_TILE;
+}
+
+// a 48s that bounces off the healer player gets pinned against a wall or the healer player where it can
+function* pinFortyEight(m: AttackerApi): ScriptSteps {
+  yield* m.waitUntil(() => sameTile(m.me.position, HEMMING_TILE) || m.time >= LAST_ATTACK);
+  for (let healer = fortyEight(m); healer !== undefined && !healer.dying; healer = fortyEight(m)) {
+    if (m.time >= LAST_ATTACK - TICK / 2) {
+      return;
+    }
+    const spot = pinningTile(m, healer);
+    if (!sameTile(spot, m.me.position) && !sameTile(spot, m.me.destination ?? m.me.position)) {
+      yield* m.send(m.clicks.walk(spot));
+    } else if (!(yield* bowFromSpot(m, m.me.position))) {
+      yield* m.wait();
+    }
+  }
+}
+
+// a fighter or ranger that outlived the west follows the main east, e.g. a 36s fighter that lived through its spec. The
+// main bows it from beside the block, and walks back after each attack
+function* fightFromTheBlock(m: AttackerApi, spot: Tile): ScriptSteps {
+  yield* m.waitUntil(() => sameTile(m.me.position, spot) || m.time >= LAST_ATTACK);
+  while (m.time < LAST_ATTACK - TICK / 2) {
+    if (!(yield* bowFromSpot(m, spot))) {
+      yield* m.wait();
+    }
+  }
+}
+
 /**
- * Tags the 6s ranger, kills fighters in the west, then dark bows the 42s ranger from out of the healers' sight. Gives
- * the 48s another target beside the healer player, and extends the wave as needed.
+ * Picks a stall at 58.8 for a wave that won't end by 60.0, which has to be running at 60.0 to push back the check. A
+ * cape is worn on the tick between, as mains wear it at least a tick ahead of the emote, so the click lands at 60.0.
+ * Then the check is held for the last death. The main calls the stall's end, when the wave ends at the earliest, e.g.
+ * "61.8". A wave that ends on the 60.0 check ends with the main walking into the lobby.
  */
-export default attackerScript({
-  id: "w6-60s-main",
-  name: "60s main",
-  role: "attacker",
-  waves: [6],
-  formats: ["DuoAtt"],
-  *run(m) {
-    m.keepCalling();
-    yield* takeArrows(m, RUN_UP_WEST_START);
-    yield* runUpWest(m, FIGHTER_SIDE);
-    yield* tagSixesRanger(m);
-    yield* killFighters(m);
-    yield* m.send(m.clicks.walk(WAITING_TILE));
-    yield* darkBowLast(m, "ranger", LAST_RANGER_SPAWN);
-    yield* finishWave(m);
-  },
-});
+function* extendWave(m: AttackerApi): ScriptSteps {
+  yield* m.waitUntilTime(ASSESS_TIME);
+  const stall = chooseStall(m);
+  // a short stall needs no cape, so it goes by a tick fresher look
+  const short = stall === undefined || SHORT_STALLS.includes(stall);
+  if (short) {
+    yield* m.wait();
+  } else {
+    yield* m.wearForStall(stall);
+    yield* m.waitUntilTime(ASSESS_TIME + TICK);
+  }
+  yield* stallAndHold(m, short ? chooseStall(m) : stall);
+}
+
+// Returns the stall that holds the call until the last food lands and the runners die, or none if the note and tablet
+// will do. Healers that outlive a shrink get a cape over the call change.
+function chooseStall(m: AttackerApi): StallName | undefined {
+  const healersDie = healerDeaths(m);
+  if (healersDie <= FIRST_CHECK_TICK && runnerShotCalled(m)) {
+    return shotRunnerStall(m);
+  }
+  const runnersDie = runnerDeaths(m);
+  const short = shortStalls(m);
+  const capes = heldCapes(m).filter((name) => STALL_TICKS[name] <= LONGEST_CAPE_TICKS);
+  const longestShort = Math.max(0, ...short.map((name) => STALL_TICKS[name]));
+  if (healersDie - FIRST_CHECK_TICK > longestShort && capes.length > 0) {
+    return covering(capes, healersDie - FIRST_CHECK_TICK);
+  }
+  const needed = Math.max(healersDie, runnersDie) - FIRST_CHECK_TICK;
+  return needed < 1 ? undefined : (covering(short, needed) ?? capes[0]);
+}
+
+// the tick the main expects the last healer to die on, or 0 with none left
+function healerDeaths(m: AttackerApi): number {
+  return m.game.healers.some((healer) => !healer.dying) ? m.game.tick + ticksToKillHealers(m) : 0;
+}
+
+// A call change breaks the note and tablet, so a shot runner that dies after the check needs a stall over it. Without
+// reds flying at it yet, it dies too late for any stall to hold the check.
+function shotRunnerStall(m: AttackerApi): StallName | undefined {
+  const runnersDie = runnersDeathTick(m);
+  if (runnersDie <= FIRST_CHECK_TICK || runnersDie === Infinity) {
+    return undefined;
+  }
+  return covering(shortStalls(m), runnersDie - FIRST_CHECK_TICK);
+}
+
+// the shortest stall that lasts the ticks, else the longest
+function covering(stalls: readonly StallName[], ticks: number): StallName | undefined {
+  return stalls.find((name) => STALL_TICKS[name] >= ticks) ?? stalls.at(-1);
+}
+
+// the short stalls the main has the items for, e.g. no commorb in the default loadout
+function shortStalls(m: AttackerApi): StallName[] {
+  return SHORT_STALLS.filter((name) => m.me.canStall(name));
+}
+
+function runnerDeaths(m: AttackerApi): number {
+  return m.game.runnersLeft > 0 ? multikillDeaths(m) : 0;
+}
+
+function multikillDeaths(m: PlayerApi): number {
+  if (runnerShotCalled(m)) {
+    return SHOT_RUNNER_DEATHS;
+  }
+  const last = m.game.runner(m.game.runnersTotal);
+  const lateAndWest =
+    last !== undefined && last.spawnedOn >= LATE_RUNNER_SPAWN_TICK && last.freeMovements[0] === "west";
+  return lateAndWest ? LATE_RUNNER_MULTIKILL_DEATHS : HELD_MULTIKILL_DEATHS;
+}
+
+function* stallAndHold(m: AttackerApi, stall: StallName | undefined): ScriptSteps {
+  if (stall === undefined) {
+    // A wave that ends on the 60.0 check only needs the main walking into the lobby then. The walk waits for the last
+    // look, since a cape started while moving stalls a tick longer.
+    yield* m.send(lobbyWalk(m));
+    yield* holdWaveEndCheck(m, runnersDieWithin);
+  } else {
+    const ends = FIRST_CHECK_TICK + STALL_TICKS[stall];
+    m.note(`extended the wave by ${STALL_TICKS[stall]} ticks`);
+    m.chat(typedTime(ends));
+    // the guaranteed interface goes with a stall the last death looks set to outlast
+    const outlasts = Math.max(healerDeaths(m), runnerDeaths(m)) > ends;
+    yield* m.stall(stall, ...(outlasts ? guaranteedInterface(m) : []));
+    yield* holdWaveEndCheck(m, runnersDieWithin);
+  }
+}
+
+function runnersDieWithin(m: PlayerApi, ticks: number): boolean {
+  const ticksToMultikill = multikillDeaths(m) - m.game.tick;
+  if (
+    ticksToMultikill >= 1 &&
+    ticksToMultikill <= ticks &&
+    m.game.runners.every(({ position }) => sameTile(position, EAST_OF_TRAP))
+  ) {
+    return true;
+  }
+  return dyingRunnersDieWithin(m, ticks);
+}

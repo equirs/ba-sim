@@ -56,25 +56,6 @@ export default collectorScript({
   },
 });
 
-/**
- * Shoots reds at the 42s, lured onto the defender by the cannon, the shots its call left the collector before the
- * stall, waiting with the launcher open.
- */
-function* shootBeforeStall(c: CollectorApi, plan: CannonPlan, shots: number): ScriptSteps {
-  let shot = 0;
-  while (shot < shots && !clickInKnownStall(c, plan) && c.game.healers.some(({ dying }) => !dying)) {
-    if (plan.holdFire?.() === false && !keepsLastEgg(c, "red")) {
-      yield* c.shoot(EAST_LAUNCHER, "red", "healer");
-      shot++;
-    } else if (!c.me.launcherOpen) {
-      yield* c.send(c.clicks.openLauncher(EAST_LAUNCHER));
-      yield* c.waitUntil(() => c.me.launcherOpen || c.me.idle);
-    } else {
-      yield* c.wait();
-    }
-  }
-}
-
 // brings the 6s down x=45 until the healer player poisons it, then into the pocket
 function* lureTheSix(c: CollectorApi): ScriptSteps {
   yield* c.send(c.clicks.walk(LURE_START));
@@ -107,4 +88,23 @@ function* toTheHopper(c: CollectorApi): ScriptSteps<number> {
 // the reds the hopper takes, which isn't loaded again so the calls keep its last red for the stall
 function hopperReds(c: CollectorApi): number {
   return Math.min(c.me.count("red-egg"), HOPPER_CAP);
+}
+
+/**
+ * Shoots reds at the 42s, lured onto the defender by the cannon, the shots its call left the collector before the
+ * stall, waiting with the launcher open.
+ */
+function* shootBeforeStall(c: CollectorApi, plan: CannonPlan, shots: number): ScriptSteps {
+  let shot = 0;
+  while (shot < shots && !clickInKnownStall(c, plan) && c.game.healers.some(({ dying }) => !dying)) {
+    if (plan.holdFire?.() === false && !keepsLastEgg(c, "red")) {
+      yield* c.shoot(EAST_LAUNCHER, "red", "healer");
+      shot++;
+    } else if (!c.me.launcherOpen) {
+      yield* c.send(c.clicks.openLauncher(EAST_LAUNCHER));
+      yield* c.waitUntil(() => c.me.launcherOpen || c.me.idle);
+    } else {
+      yield* c.wait();
+    }
+  }
 }

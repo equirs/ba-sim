@@ -34,24 +34,6 @@ const TURN_EAST = 33;
 // the 2nd attacker shoots reds at the healers once the main's cape stalls
 const SHOOT_FROM = 61.2;
 
-// Runs to the safe zone. With a fighter or ranger left that follows, it first waits on the way out for the dark bow's
-// cooldown to shoot it, and shoots on along the way.
-function* leaveWest(a: AttackerApi): ScriptSteps {
-  const following = () =>
-    a.game.combatNpcs.find((npc) => !npc.dying && npc.target === a.me.slot && !ownHitsKill(a, npc));
-  // the last shot's XP drop shows a tick after it, so the run starts before the 2nd attacker knows
-  yield* a.send(a.clicks.walk(WAY_OUT));
-  if (following() === undefined) {
-    // clicks on before it stops, since an odd number of steps would cost a walk tick
-    yield* a.waitUntil(() => a.me.position.y <= TURN_EAST);
-  } else {
-    yield* a.waitUntilOn(WAY_OUT);
-    yield* a.waitUntil(() => a.me.attackReadyOn <= a.tick + 1 || following() === undefined);
-  }
-  const loadout = (npc: CombatNpcView) => (npc.kind === "ranger" ? "dark-bow" : cleanUpBow(a, npc));
-  yield* cleanUpAlong(a, SAFE_ZONE, { loadout });
-}
-
 /**
  * Wave 8 No X. Takes arrows and runs up the west side, killing rangers and helping with fighters, out of the healers'
  * sight in the first call. Claw specs the 30s and 36s rangers, finishes the 42s ranger and fighter, and tags then dark
@@ -86,3 +68,21 @@ export default attackerScript({
     yield* shootLeftovers(a, EAST_SIDE_CANNON);
   },
 });
+
+// Runs to the safe zone. With a fighter or ranger left that follows, it first waits on the way out for the dark bow's
+// cooldown to shoot it, and shoots on along the way.
+function* leaveWest(a: AttackerApi): ScriptSteps {
+  const following = () =>
+    a.game.combatNpcs.find((npc) => !npc.dying && npc.target === a.me.slot && !ownHitsKill(a, npc));
+  // the last shot's XP drop shows a tick after it, so the run starts before the 2nd attacker knows
+  yield* a.send(a.clicks.walk(WAY_OUT));
+  if (following() === undefined) {
+    // clicks on before it stops, since an odd number of steps would cost a walk tick
+    yield* a.waitUntil(() => a.me.position.y <= TURN_EAST);
+  } else {
+    yield* a.waitUntilOn(WAY_OUT);
+    yield* a.waitUntil(() => a.me.attackReadyOn <= a.tick + 1 || following() === undefined);
+  }
+  const loadout = (npc: CombatNpcView) => (npc.kind === "ranger" ? "dark-bow" : cleanUpBow(a, npc));
+  yield* cleanUpAlong(a, SAFE_ZONE, { loadout });
+}

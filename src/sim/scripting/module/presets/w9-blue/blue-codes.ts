@@ -103,6 +103,11 @@ export function blueFoodsDue({ rps }: BlueCode, seconds: number): (readonly [num
   ];
 }
 
+// whether a food clicked at the time lands at or after `from`
+function canLandFrom(seconds: number, from: number): boolean {
+  return seconds >= from - TICK - TICK / 2;
+}
+
 // how far the player goes for a second call rp
 const RP_REACH = 8;
 
@@ -123,9 +128,4 @@ export function* feedBlueRps(h: HealerApi, rps: readonly BlueRp[], deadline: Dea
     left = left.filter((rp) => rp !== due[0]);
     yield* feedNear(h, id, foodsOwed(h, id, foods), { deadline, reach: RP_REACH });
   }
-}
-
-// whether a food clicked at the time lands at or after `from`
-function canLandFrom(seconds: number, from: number): boolean {
-  return seconds >= from - TICK - TICK / 2;
 }

@@ -38,133 +38,6 @@ const SPECCED_FROM = 36.0;
 
 const specced = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc, SPECCED_FROM);
 
-// the living ranger that spawned at 42.0
-function lastRanger(a: AttackerApi): CombatNpcView | undefined {
-  return livingSpawnedFrom(a, "ranger", LAST_SPAWN);
-}
-
-function nothingLeftToKill(a: AttackerApi): boolean {
-  return a.time >= LAST_SPAWN && a.game.combatNpcs.every(({ dying }) => dying);
-}
-
-// a fighter or ranger lured onto or near the main once they've left for the lure
-function nearTheMain(a: AttackerApi): CombatNpcView | undefined {
-  const main = a.game.players("attacker").find(({ name }) => name === "main attacker");
-  if (main === undefined || main.position.x < MAIN_LEFT_X) {
-    return undefined;
-  }
-  return a.game.combatNpcs
-    .filter((npc) => !npc.dying && chebyshev(npc.position, main.position) <= NEAR_THE_MAIN)
-    .sort((p, q) => chebyshev(p.position, main.position) - chebyshev(q.position, main.position))[0];
-}
-
-// whether the npc is alive, still close enough to the main to keep at it, and no other is clearly closer to them
-function stillOnTheMain(a: AttackerApi, { kind, id }: CombatNpcView): boolean {
-  const main = a.game.players("attacker").find(({ name }) => name === "main attacker");
-  const npc = livingCombatNpc(a, kind, id);
-  if (main === undefined || npc === undefined) {
-    return false;
-  }
-  const distance = chebyshev(npc.position, main.position);
-  const nearest = nearTheMain(a);
-  const closer = nearest !== undefined && chebyshev(nearest.position, main.position) + CLEARLY_CLOSER <= distance;
-  return distance <= CLEAR_OF_THE_MAIN && !closer;
-}
-
-// before the 42s spawns, the nearest tile in reach of the npc that the healer spawn can't see
-function unseenSpotFor(a: AttackerApi, npc: CombatNpcView): Tile | undefined {
-  if (a.time >= FORTY_TWO_SECOND_SPAWN) {
-    return undefined;
-  }
-  const spots: Tile[] = [];
-  for (let dx = -SPOT_RANGE; dx <= SPOT_RANGE; dx++) {
-    for (let dy = -SPOT_RANGE; dy <= SPOT_RANGE; dy++) {
-      const spot = tile(npc.position.x + dx, npc.position.y + dy);
-      if (a.game.isWalkable(spot) && !a.game.healerSpawnCanSee(spot)) {
-        spots.push(spot);
-      }
-    }
-  }
-  return spots.sort((p, q) => chebyshev(p, a.me.position) - chebyshev(q, a.me.position))[0];
-}
-
-// Kills what's near the main, shooting from out of the healer spawn's sight before 42.0. Returns once nothing is near
-// them.
-function* protectTheMain(a: AttackerApi, done: () => boolean): ScriptSteps {
-  for (let npc = nearTheMain(a); npc !== undefined && !done(); npc = nearTheMain(a)) {
-    const spot = unseenSpotFor(a, npc);
-    if (spot !== undefined && chebyshev(a.me.position, spot) > 0) {
-      yield* a.walkTo(spot);
-    }
-    const target = npc;
-    yield* fightOne(a, target, {
-      loadout: () => bowFor(a, target),
-      done: () => done() || !stillOnTheMain(a, target),
-      ...(spot === undefined ? {} : { kiteTo: spot }),
-    });
-  }
-}
-
-// fights by the plan, turning to what's near the main whenever something is
-function* fightAndProtect(a: AttackerApi, plan: FightPlan, done: () => boolean): ScriptSteps {
-  while (!done()) {
-    yield* protectTheMain(a, done);
-    yield* fightCombatNpcs(a, { ...plan, done: () => done() || nearTheMain(a) !== undefined });
-  }
-}
-
-function thirtySecond(a: AttackerApi, kind: "fighter" | "ranger"): CombatNpcView | undefined {
-  return livingSpawnedFrom(a, kind, THIRTY_SECOND);
-}
-
-// rangers first, back beside their spawn between bow attacks, and the melee switch for the specs
-function rangersFirst(a: AttackerApi, done: () => boolean, chase = true): FightPlan {
-  return {
-    prefer: "ranger",
-    loadout: (npc) => (specced(npc) ? "claws" : bowFor(a, npc)),
-    spec: specced,
-    specFirst: true,
-    ready: clawsBefore(a, [SPECCED_FROM, LAST_SPAWN]),
-    home: SECOND_FAR_WEST,
-    kiteTo: SECOND_FAR_WEST,
-    chase,
-    done,
-  };
-}
-
-// what's left after the 42s ranger, rangers first, without walking back between attacks
-function cleanUp(a: AttackerApi): FightPlan {
-  return {
-    prefer: "ranger",
-    loadout: (npc) => (specced(npc) ? "claws" : bowFor(a, npc)),
-    spec: specced,
-    specFirst: true,
-  };
-}
-
-// A main shrinking at 30.0 holds the call, so the 2a tags the 30s fighter to keep it from wandering, then the 30s
-// ranger. Otherwise the 2a tags the 30s ranger at 30.6 with the second guess at the new call, which the main guesses
-// first.
-function* tagTheThirtySeconds(a: AttackerApi): ScriptSteps {
-  const firstCall = a.heard;
-  const mainShrinks = (yield* waitForEggToTell(a)) !== "blue-egg";
-  if (mainShrinks) {
-    yield* a.waitUntilTime(THIRTY_SECOND);
-    for (const kind of ["fighter", "ranger"] as const) {
-      const target = thirtySecond(a, kind);
-      if (target !== undefined) {
-        yield* tagWithBow(a, target);
-      }
-    }
-    return;
-  }
-  yield* a.waitUntilTime(SECOND_GUESS);
-  const ranger = thirtySecond(a, "ranger");
-  if (ranger !== undefined) {
-    yield* tagWithBow(a, ranger, firstCall === null ? undefined : guessOrder(firstCall)[1]);
-  }
-}
-
 /**
  * Runs up to beside the ranger spawn and focuses rangers there. Tags a 30s spawn across the call change, claw specs the
  * 36s ranger, and the 42s from 1 east of its spawn. Once the main leaves for the lure, the 2a cleans up, killing what's
@@ -209,3 +82,130 @@ export default attackerScript({
     yield* shootLeftovers(a, EAST_SIDE_CANNON);
   },
 });
+
+// rangers first, back beside their spawn between bow attacks, and the melee switch for the specs
+function rangersFirst(a: AttackerApi, done: () => boolean, chase = true): FightPlan {
+  return {
+    prefer: "ranger",
+    loadout: (npc) => (specced(npc) ? "claws" : bowFor(a, npc)),
+    spec: specced,
+    specFirst: true,
+    ready: clawsBefore(a, [SPECCED_FROM, LAST_SPAWN]),
+    home: SECOND_FAR_WEST,
+    kiteTo: SECOND_FAR_WEST,
+    chase,
+    done,
+  };
+}
+
+// A main shrinking at 30.0 holds the call, so the 2a tags the 30s fighter to keep it from wandering, then the 30s
+// ranger. Otherwise the 2a tags the 30s ranger at 30.6 with the second guess at the new call, which the main guesses
+// first.
+function* tagTheThirtySeconds(a: AttackerApi): ScriptSteps {
+  const firstCall = a.heard;
+  const mainShrinks = (yield* waitForEggToTell(a)) !== "blue-egg";
+  if (mainShrinks) {
+    yield* a.waitUntilTime(THIRTY_SECOND);
+    for (const kind of ["fighter", "ranger"] as const) {
+      const target = thirtySecond(a, kind);
+      if (target !== undefined) {
+        yield* tagWithBow(a, target);
+      }
+    }
+    return;
+  }
+  yield* a.waitUntilTime(SECOND_GUESS);
+  const ranger = thirtySecond(a, "ranger");
+  if (ranger !== undefined) {
+    yield* tagWithBow(a, ranger, firstCall === null ? undefined : guessOrder(firstCall)[1]);
+  }
+}
+
+function thirtySecond(a: AttackerApi, kind: "fighter" | "ranger"): CombatNpcView | undefined {
+  return livingSpawnedFrom(a, kind, THIRTY_SECOND);
+}
+
+// fights by the plan, turning to what's near the main whenever something is
+function* fightAndProtect(a: AttackerApi, plan: FightPlan, done: () => boolean): ScriptSteps {
+  while (!done()) {
+    yield* protectTheMain(a, done);
+    yield* fightCombatNpcs(a, { ...plan, done: () => done() || nearTheMain(a) !== undefined });
+  }
+}
+
+// Kills what's near the main, shooting from out of the healer spawn's sight before 42.0. Returns once nothing is near
+// them.
+function* protectTheMain(a: AttackerApi, done: () => boolean): ScriptSteps {
+  for (let npc = nearTheMain(a); npc !== undefined && !done(); npc = nearTheMain(a)) {
+    const spot = unseenSpotFor(a, npc);
+    if (spot !== undefined && chebyshev(a.me.position, spot) > 0) {
+      yield* a.walkTo(spot);
+    }
+    const target = npc;
+    yield* fightOne(a, target, {
+      loadout: () => bowFor(a, target),
+      done: () => done() || !stillOnTheMain(a, target),
+      ...(spot === undefined ? {} : { kiteTo: spot }),
+    });
+  }
+}
+
+// a fighter or ranger lured onto or near the main once they've left for the lure
+function nearTheMain(a: AttackerApi): CombatNpcView | undefined {
+  const main = a.game.players("attacker").find(({ name }) => name === "main attacker");
+  if (main === undefined || main.position.x < MAIN_LEFT_X) {
+    return undefined;
+  }
+  return a.game.combatNpcs
+    .filter((npc) => !npc.dying && chebyshev(npc.position, main.position) <= NEAR_THE_MAIN)
+    .sort((p, q) => chebyshev(p.position, main.position) - chebyshev(q.position, main.position))[0];
+}
+
+// before the 42s spawns, the nearest tile in reach of the npc that the healer spawn can't see
+function unseenSpotFor(a: AttackerApi, npc: CombatNpcView): Tile | undefined {
+  if (a.time >= FORTY_TWO_SECOND_SPAWN) {
+    return undefined;
+  }
+  const spots: Tile[] = [];
+  for (let dx = -SPOT_RANGE; dx <= SPOT_RANGE; dx++) {
+    for (let dy = -SPOT_RANGE; dy <= SPOT_RANGE; dy++) {
+      const spot = tile(npc.position.x + dx, npc.position.y + dy);
+      if (a.game.isWalkable(spot) && !a.game.healerSpawnCanSee(spot)) {
+        spots.push(spot);
+      }
+    }
+  }
+  return spots.sort((p, q) => chebyshev(p, a.me.position) - chebyshev(q, a.me.position))[0];
+}
+
+// whether the npc is alive, still close enough to the main to keep at it, and no other is clearly closer to them
+function stillOnTheMain(a: AttackerApi, { kind, id }: CombatNpcView): boolean {
+  const main = a.game.players("attacker").find(({ name }) => name === "main attacker");
+  const npc = livingCombatNpc(a, kind, id);
+  if (main === undefined || npc === undefined) {
+    return false;
+  }
+  const distance = chebyshev(npc.position, main.position);
+  const nearest = nearTheMain(a);
+  const closer = nearest !== undefined && chebyshev(nearest.position, main.position) + CLEARLY_CLOSER <= distance;
+  return distance <= CLEAR_OF_THE_MAIN && !closer;
+}
+
+// the living ranger that spawned at 42.0
+function lastRanger(a: AttackerApi): CombatNpcView | undefined {
+  return livingSpawnedFrom(a, "ranger", LAST_SPAWN);
+}
+
+// what's left after the 42s ranger, rangers first, without walking back between attacks
+function cleanUp(a: AttackerApi): FightPlan {
+  return {
+    prefer: "ranger",
+    loadout: (npc) => (specced(npc) ? "claws" : bowFor(a, npc)),
+    spec: specced,
+    specFirst: true,
+  };
+}
+
+function nothingLeftToKill(a: AttackerApi): boolean {
+  return a.time >= LAST_SPAWN && a.game.combatNpcs.every(({ dying }) => dying);
+}

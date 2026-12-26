@@ -37,28 +37,74 @@ const convertByTick = waveTick(CONVERT_BY);
 // the run to a tile beside the converter, roughly, since paths there run about straight south
 const runTicks = (from: Tile) => Math.ceil((distanceFrom(from)(COLLECTOR_CONVERTER) - 1) / 2);
 
-// whether waiting another tick still reaches the converter by 26.4
-function canStay(c: CollectorApi): boolean {
-  return c.tick + 1 + c.previewLandings(c.clicks.convertEggs()).length <= convertByTick;
+/**
+ * Runs up the west side and takes eggs from dying fighters and rangers. Red loads 4 into the west cannon and shoots
+ * runners spawning at 30.0 and 36.0 with the defender. Green and blue block a west 6s runner first. Green converts its
+ * eggs into reds by 26.4 and shoots a runner from the west cannon at 36.0. Blue loads 1 into the east cannon and shoots
+ * a runner at 27.0.
+ */
+export default collectorScript({
+  id: "w3-earlies-coll",
+  name: "Earlies coll",
+  role: "collector",
+  waves: [3],
+  formats: ["DuoAtt"],
+  *run(c) {
+    c.keepCalling();
+    yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
+    const egg = yield* c.hearCall();
+    // the team's custom, e.g. "r" for red
+    c.chat(egg.charAt(0));
+    const methods = { "red-egg": westCannonRed, "green-egg": convertedRed, "blue-egg": eastCannonBlue };
+    yield* methods[egg](c);
+  },
+});
+
+// 4 reds into the west cannon, for the collector's and defender's shots at 30.0 and 36.0
+function* westCannonRed(c: CollectorApi): ScriptSteps {
+  yield* c.waitUntilTime(3.0);
+  yield* c.send(c.clicks.walk(BY_THE_FIGHTER_SPAWN));
+  yield* takeEggs(c, 4, () => c.time >= GIVE_UP_ON_EGGS);
+  yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "red");
+  for (const shot of RED_SHOTS) {
+    yield* c.waitUntilTime(shot);
+    yield* fireWhenReady(c, "red", "runner");
+  }
 }
 
-// whether greens landing on the tile and tick still reach the converter by 26.4
-function inTime(c: CollectorApi, spot: Tile, landsOn: number, pickups = 1): boolean {
-  const there = Math.max(landsOn, c.tick + Math.ceil(distanceFrom(c.me.position)(spot) / 2));
-  return there + pickups + runTicks(spot) <= convertByTick;
+function* loadAndOpen(c: CollectorApi, hopper: Tile, launcher: Tile, color: EggColor): ScriptSteps {
+  yield* c.send(c.clicks.loadHopper(hopper));
+  yield* c.send(c.clicks.emptyBag(), ...c.clicks.again());
+  yield* c.waitUntil(() => c.game.eggsLoaded(color) > 0 || c.me.idle);
+  yield* c.send(c.clicks.openLauncher(launcher));
 }
 
-// the tile where a fighter's greens most likely land, and the soonest they can: a dying fighter's 2 ticks after its
-// death, a living one's as if it died next tick
-function greensOf(c: CollectorApi): { spot: Tile; landsOn: number }[] {
-  const side = FIGHTER_EGG_SIDES["green-egg"]!;
-  return c.game.combatNpcs
-    .filter((npc) => npc.kind === "fighter")
-    .map((npc) => ({
-      spot: tile(npc.position.x + side.x, npc.position.y + side.y),
-      landsOn: c.tick + (npc.dying ? 0 : 1) + EGGS_LAND_TICKS,
-    }))
-    .filter(({ spot, landsOn }) => c.game.isWalkable(spot) && inTime(c, spot, landsOn, PICKUP_TICKS));
+// converts greens into reds by 26.4 and shoots one from the west cannon at 36.0
+function* convertedRed(c: CollectorApi): ScriptSteps {
+  yield* blockWestRunner(c);
+  yield* takeGreens(c);
+  yield* convert(c);
+  // tells the team how many reds came out, e.g. "2r", or that the green strat is off
+  const reds = c.me.count("red-egg");
+  c.chat(reds === 0 ? "abort" : `${reds}r`);
+  yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "red");
+  // a late defender shoots a tick late, so the shots land together
+  yield* c.waitUntilTime(DEFENDER_CHECK);
+  const late = defenderLateToWestCannon(c);
+  yield* c.waitUntilTime(late ? GREEN_SHOT + TICK : GREEN_SHOT);
+  yield* fireWhenReady(c, "red", "runner");
+}
+
+// stops a west 6s runner a tile short of its west movement, then makes way at 10.8
+function* blockWestRunner(c: CollectorApi): ScriptSteps {
+  yield* c.waitUntilTime(3.0);
+  yield* c.send(c.clicks.walk(tile(25, 47)));
+  // known once it moves at 9.0, which still leaves time to reach the tile first
+  if ((yield* c.firstMovementOf(1)) === "west") {
+    yield* c.send(c.clicks.walk(WEST_MOVEMENT_END));
+    yield* c.waitUntilTime(10.8);
+  }
+  yield* c.send(c.clicks.walk(BY_THE_FIGHTER_SPAWN));
 }
 
 // takes greens off the floor while each still reaches the converter by 26.4, and waits on the likeliest tile of a
@@ -87,59 +133,36 @@ function* takeGreens(c: CollectorApi): ScriptSteps {
   }
 }
 
+// whether waiting another tick still reaches the converter by 26.4
+function canStay(c: CollectorApi): boolean {
+  return c.tick + 1 + c.previewLandings(c.clicks.convertEggs()).length <= convertByTick;
+}
+
+// whether greens landing on the tile and tick still reach the converter by 26.4
+function inTime(c: CollectorApi, spot: Tile, landsOn: number, pickups = 1): boolean {
+  const there = Math.max(landsOn, c.tick + Math.ceil(distanceFrom(c.me.position)(spot) / 2));
+  return there + pickups + runTicks(spot) <= convertByTick;
+}
+
+// the tile where a fighter's greens most likely land, and the soonest they can: a dying fighter's 2 ticks after its
+// death, a living one's as if it died next tick
+function greensOf(c: CollectorApi): { spot: Tile; landsOn: number }[] {
+  const side = FIGHTER_EGG_SIDES["green-egg"]!;
+  return c.game.combatNpcs
+    .filter((npc) => npc.kind === "fighter")
+    .map((npc) => ({
+      spot: tile(npc.position.x + side.x, npc.position.y + side.y),
+      landsOn: c.tick + (npc.dying ? 0 : 1) + EGGS_LAND_TICKS,
+    }))
+    .filter(({ spot, landsOn }) => c.game.isWalkable(spot) && inTime(c, spot, landsOn, PICKUP_TICKS));
+}
+
 // converts the greens, emptying the bag on the way
 function* convert(c: CollectorApi): ScriptSteps {
   yield* c.send(c.clicks.convertEggs());
   yield* c.waitUntil(() => c.ticksToArrive() <= EMPTY_BAG_TICKS_OUT, Infinity);
   yield* c.send(c.clicks.emptyBag(), ...c.clicks.again());
   yield* c.waitUntil(() => c.me.count("red-egg") > 0 || (c.me.idle && c.me.count("green-egg") === 0), Infinity);
-}
-
-function* loadAndOpen(c: CollectorApi, hopper: Tile, launcher: Tile, color: EggColor): ScriptSteps {
-  yield* c.send(c.clicks.loadHopper(hopper));
-  yield* c.send(c.clicks.emptyBag(), ...c.clicks.again());
-  yield* c.waitUntil(() => c.game.eggsLoaded(color) > 0 || c.me.idle);
-  yield* c.send(c.clicks.openLauncher(launcher));
-}
-
-// stops a west 6s runner a tile short of its west movement, then makes way at 10.8
-function* blockWestRunner(c: CollectorApi): ScriptSteps {
-  yield* c.waitUntilTime(3.0);
-  yield* c.send(c.clicks.walk(tile(25, 47)));
-  // known once it moves at 9.0, which still leaves time to reach the tile first
-  if ((yield* c.firstMovementOf(1)) === "west") {
-    yield* c.send(c.clicks.walk(WEST_MOVEMENT_END));
-    yield* c.waitUntilTime(10.8);
-  }
-  yield* c.send(c.clicks.walk(BY_THE_FIGHTER_SPAWN));
-}
-
-// 4 reds into the west cannon, for the collector's and defender's shots at 30.0 and 36.0
-function* westCannonRed(c: CollectorApi): ScriptSteps {
-  yield* c.waitUntilTime(3.0);
-  yield* c.send(c.clicks.walk(BY_THE_FIGHTER_SPAWN));
-  yield* takeEggs(c, 4, () => c.time >= GIVE_UP_ON_EGGS);
-  yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "red");
-  for (const shot of RED_SHOTS) {
-    yield* c.waitUntilTime(shot);
-    yield* fireWhenReady(c, "red", "runner");
-  }
-}
-
-// converts greens into reds by 26.4 and shoots one from the west cannon at 36.0
-function* convertedRed(c: CollectorApi): ScriptSteps {
-  yield* blockWestRunner(c);
-  yield* takeGreens(c);
-  yield* convert(c);
-  // tells the team how many reds came out, e.g. "2r", or that the green strat is off
-  const reds = c.me.count("red-egg");
-  c.chat(reds === 0 ? "abort" : `${reds}r`);
-  yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "red");
-  // a late defender shoots a tick late, so the shots land together
-  yield* c.waitUntilTime(DEFENDER_CHECK);
-  const late = defenderLateToWestCannon(c);
-  yield* c.waitUntilTime(late ? GREEN_SHOT + TICK : GREEN_SHOT);
-  yield* fireWhenReady(c, "red", "runner");
 }
 
 // 1 blue from the east cannon at 27.0
@@ -150,26 +173,3 @@ function* eastCannonBlue(c: CollectorApi): ScriptSteps {
   yield* c.waitUntilTime(BLUE_SHOT);
   yield* c.send(c.clicks.fire("blue", "runner"));
 }
-
-/**
- * Runs up the west side and takes eggs from dying fighters and rangers. Red loads 4 into the west cannon and shoots
- * runners spawning at 30.0 and 36.0 with the defender. Green and blue block a west 6s runner first. Green converts its
- * eggs into reds by 26.4 and shoots a runner from the west cannon at 36.0. Blue loads 1 into the east cannon and shoots
- * a runner at 27.0.
- */
-export default collectorScript({
-  id: "w3-earlies-coll",
-  name: "Earlies coll",
-  role: "collector",
-  waves: [3],
-  formats: ["DuoAtt"],
-  *run(c) {
-    c.keepCalling();
-    yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
-    const egg = yield* c.hearCall();
-    // the team's custom, e.g. "r" for red
-    c.chat(egg.charAt(0));
-    const methods = { "red-egg": westCannonRed, "green-egg": convertedRed, "blue-egg": eastCannonBlue };
-    yield* methods[egg](c);
-  },
-});

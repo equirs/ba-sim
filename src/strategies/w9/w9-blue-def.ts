@@ -34,6 +34,9 @@ const CANNON_TURN_X = 38;
 const RELURE_TILE = tile(46, 38);
 const RELURE_FOOD = 2;
 
+// the 30s, 36s and 42s, which the team relures to the platform for the healer player's spam
+const RPS = [5, 6, 7];
+
 /**
  * The Blue wave 9 strat. The defender hides from the 18s and 24s healers, sets up trap food and stall food, and repairs
  * twice before leaving around 49.8 to relure healers, while a collector renders the runners. The last 5 runners eat the
@@ -70,73 +73,6 @@ export default defenderScript({
   },
 });
 
-// as late as W9 Standard's, so the plan's own kills come first
-const LEFTOVERS_FROM = 87.0;
-
-// feeds runners the plan left alive, once none is dying
-function* finishRunners(d: DefenderApi): ScriptSteps {
-  yield* d.waitUntil(() => d.game.runnersLeft === 0 || strandedRunners(d, LEFTOVERS_FROM), Infinity);
-  if (d.game.runnersLeft > 0) {
-    d.note("fed leftover runners");
-    yield* killLeftoverRunners(d);
-  }
-}
-
-// past the trap's healers on the way to the launcher, which they may relure onto
-const TO_LAUNCHER = tile(45, 28);
-
-/**
- * Bad blue: takes the healers lured onto the defender to the east cannon, stands by the launcher with the collector and
- * fires reds during the cape, then waits there for the runners.
- */
-function* toTheLauncher(d: DefenderApi): ScriptSteps {
-  yield* d.walkTo(TO_LAUNCHER);
-  yield* shootFromTheStand(d);
-}
-
-function* shootFromTheStand(d: DefenderApi): ScriptSteps {
-  yield* toTheLauncherStand(d);
-  yield* holdTheStand(d, OPEN_LAUNCHER_AT);
-  yield* shootDuringCapes(d);
-}
-
-// south of the ramp up to the horn of glory platform, and the tile beside it out of the ramp's column
-const RP_WAIT_TILE = tile(46, 26);
-const OUT_OF_THE_WAY = tile(45, 26);
-// the 30s, 36s and 42s, which the team relures to the platform for the healer player's spam
-const RPS = [5, 6, 7];
-// how many of a lured healer's steps the defender looks ahead, which leaves a tick to step aside
-const HEALER_LOOKAHEAD = 3;
-
-/**
- * Waits south of the ramp until a 30s, 36s or 42s lures onto the defender, for as long as any is alive. Earlier healers
- * lured onto it don't count, since their poison mostly kills them on time.
- */
-function* waitForRps(d: DefenderApi): ScriptSteps {
-  const rpsLeft = () => d.game.healers.some(({ id, dying }) => RPS.includes(id) && !dying);
-  while (rpOnMe(d) === undefined && rpsLeft()) {
-    const spot = waitSpot(d);
-    const heading = d.me.destination !== null && sameTile(d.me.destination, spot);
-    yield* sameTile(d.me.position, spot) || heading ? d.wait() : d.send(d.clicks.walk(spot));
-  }
-  if (rpOnMe(d) !== undefined) {
-    d.note("def caught an rp south of the ramp");
-  }
-}
-
-// the wait tile, or the one beside it while a healer lured onto a teammate would walk through it
-function waitSpot(d: DefenderApi): Tile {
-  const inTheWay = (on: Tile) =>
-    d.game.healers.some(
-      (healer) =>
-        !healer.dying &&
-        healer.target?.kind === "player" &&
-        !sameTile(healer.target.position, d.me.position) &&
-        holdsUpHealer(d, healer, on, HEALER_LOOKAHEAD),
-    );
-  return inTheWay(RP_WAIT_TILE) && !inTheWay(OUT_OF_THE_WAY) ? OUT_OF_THE_WAY : RP_WAIT_TILE;
-}
-
 // stocks, sets up food, hides from the 18s and 24s healers, relures and repairs the trap
 function* setUpAndRepair(d: DefenderApi): ScriptSteps {
   yield* stockAtStart(d);
@@ -155,25 +91,6 @@ function* setUpAndRepair(d: DefenderApi): ScriptSteps {
   }
   yield* d.walkTo(EAST_OF_TRAP);
   yield* repairIfNeeded(d, "repaired the trap");
-}
-
-function* repairAgain(d: DefenderApi): ScriptSteps {
-  // a trap still full here, e.g. after a multikill at 31.8, loses a charge to the runner on the food north of it
-  yield* d.waitUntil(() => d.game.traps.east.needsRepair || d.time >= 49.8);
-  yield* repairIfNeeded(d, "repaired the trap again");
-}
-
-function* dropLastFood(d: DefenderApi): ScriptSteps {
-  // when call 2 is the bad food dropped under the trap food, the defender is 1 short of it
-  const food = yield* d.hearCall();
-  if (d.me.count(food) === 0 && d.game.groundAt(EAST_OF_TRAP).some((item) => item.kind === food)) {
-    yield* d.take(EAST_OF_TRAP, food);
-    d.note("took back the old bad food next to the trap");
-  }
-  yield* d.waitUntilTime(48.0);
-  yield* d.walkTo(TWO_EAST_OF_TRAP);
-  yield* d.waitUntilTime(49.8);
-  yield* d.drop(1);
 }
 
 /**
@@ -234,6 +151,15 @@ function* relure(d: DefenderApi): ScriptSteps {
   yield* d.take(RELURE_TILE, lure);
 }
 
+function* repairIfNeeded(d: DefenderApi, note: string): ScriptSteps {
+  if (!d.game.traps.east.needsRepair) {
+    d.note("trap already charged");
+    return;
+  }
+  yield* d.repair();
+  d.note(note);
+}
+
 // at the times a POV shows: on the north-west tile at 38.4, and the relure food drop click at 40.2
 function* restockTrapFood(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(37.8);
@@ -243,11 +169,87 @@ function* restockTrapFood(d: DefenderApi): ScriptSteps {
   yield* d.dropOnArrival(RELURE_FOOD, NORTH_OF_TRAP);
 }
 
-function* repairIfNeeded(d: DefenderApi, note: string): ScriptSteps {
-  if (!d.game.traps.east.needsRepair) {
-    d.note("trap already charged");
-    return;
+function* repairAgain(d: DefenderApi): ScriptSteps {
+  // a trap still full here, e.g. after a multikill at 31.8, loses a charge to the runner on the food north of it
+  yield* d.waitUntil(() => d.game.traps.east.needsRepair || d.time >= 49.8);
+  yield* repairIfNeeded(d, "repaired the trap again");
+}
+
+function* dropLastFood(d: DefenderApi): ScriptSteps {
+  // when call 2 is the bad food dropped under the trap food, the defender is 1 short of it
+  const food = yield* d.hearCall();
+  if (d.me.count(food) === 0 && d.game.groundAt(EAST_OF_TRAP).some((item) => item.kind === food)) {
+    yield* d.take(EAST_OF_TRAP, food);
+    d.note("took back the old bad food next to the trap");
   }
-  yield* d.repair();
-  d.note(note);
+  yield* d.waitUntilTime(48.0);
+  yield* d.walkTo(TWO_EAST_OF_TRAP);
+  yield* d.waitUntilTime(49.8);
+  yield* d.drop(1);
+}
+
+// past the trap's healers on the way to the launcher, which they may relure onto
+const TO_LAUNCHER = tile(45, 28);
+
+/**
+ * Bad blue: takes the healers lured onto the defender to the east cannon, stands by the launcher with the collector and
+ * fires reds during the cape, then waits there for the runners.
+ */
+function* toTheLauncher(d: DefenderApi): ScriptSteps {
+  yield* d.walkTo(TO_LAUNCHER);
+  yield* shootFromTheStand(d);
+}
+
+function* shootFromTheStand(d: DefenderApi): ScriptSteps {
+  yield* toTheLauncherStand(d);
+  yield* holdTheStand(d, OPEN_LAUNCHER_AT);
+  yield* shootDuringCapes(d);
+}
+
+/**
+ * Waits south of the ramp until a 30s, 36s or 42s lures onto the defender, for as long as any is alive. Earlier healers
+ * lured onto it don't count, since their poison mostly kills them on time.
+ */
+function* waitForRps(d: DefenderApi): ScriptSteps {
+  const rpsLeft = () => d.game.healers.some(({ id, dying }) => RPS.includes(id) && !dying);
+  while (rpOnMe(d) === undefined && rpsLeft()) {
+    const spot = waitSpot(d);
+    const heading = d.me.destination !== null && sameTile(d.me.destination, spot);
+    yield* sameTile(d.me.position, spot) || heading ? d.wait() : d.send(d.clicks.walk(spot));
+  }
+  if (rpOnMe(d) !== undefined) {
+    d.note("def caught an rp south of the ramp");
+  }
+}
+
+// south of the ramp up to the horn of glory platform, and the tile beside it out of the ramp's column
+const RP_WAIT_TILE = tile(46, 26);
+const OUT_OF_THE_WAY = tile(45, 26);
+
+// how many of a lured healer's steps the defender looks ahead, which leaves a tick to step aside
+const HEALER_LOOKAHEAD = 3;
+
+// the wait tile, or the one beside it while a healer lured onto a teammate would walk through it
+function waitSpot(d: DefenderApi): Tile {
+  const inTheWay = (on: Tile) =>
+    d.game.healers.some(
+      (healer) =>
+        !healer.dying &&
+        healer.target?.kind === "player" &&
+        !sameTile(healer.target.position, d.me.position) &&
+        holdsUpHealer(d, healer, on, HEALER_LOOKAHEAD),
+    );
+  return inTheWay(RP_WAIT_TILE) && !inTheWay(OUT_OF_THE_WAY) ? OUT_OF_THE_WAY : RP_WAIT_TILE;
+}
+
+// as late as W9 Standard's, so the plan's own kills come first
+const LEFTOVERS_FROM = 87.0;
+
+// feeds runners the plan left alive, once none is dying
+function* finishRunners(d: DefenderApi): ScriptSteps {
+  yield* d.waitUntil(() => d.game.runnersLeft === 0 || strandedRunners(d, LEFTOVERS_FROM), Infinity);
+  if (d.game.runnersLeft > 0) {
+    d.note("fed leftover runners");
+    yield* killLeftoverRunners(d);
+  }
 }

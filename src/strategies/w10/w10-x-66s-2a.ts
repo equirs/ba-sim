@@ -56,6 +56,12 @@ export default attackerScript({
   },
 });
 
+// the 42s ranger's spec in flight kills it, so the 2a turns to the fighter
+function rangersDone(a: AttackerApi): boolean {
+  const living = a.game.combatNpcs.filter(({ kind, dying }) => kind === "ranger" && !dying);
+  return a.time >= LAST_SPAWN + TICK && living.every((npc) => ownHitsKill(a, npc));
+}
+
 // Tags the 42s fighter and dark bows it once the bow is ready, walking north between attacks. Each attack waits for the
 // fighter to come in reach from the 2a's tile, and one that doesn't is left to the cleanup.
 function* tagThenDarkBow(a: AttackerApi): ScriptSteps {
@@ -101,10 +107,4 @@ function* attackInReach(
 function doomed(a: AttackerApi): boolean {
   const living = a.game.combatNpcs.filter(({ dying }) => !dying);
   return a.game.combatNpcsLeft === a.game.combatNpcs.length && living.every((npc) => ownHitsKill(a, npc));
-}
-
-// the 42s ranger's spec in flight kills it, so the 2a turns to the fighter
-function rangersDone(a: AttackerApi): boolean {
-  const living = a.game.combatNpcs.filter(({ kind, dying }) => kind === "ranger" && !dying);
-  return a.time >= LAST_SPAWN + TICK && living.every((npc) => ownHitsKill(a, npc));
 }

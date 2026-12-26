@@ -9,10 +9,6 @@ import { WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 const RANGER_WAIT = tile(16, 45);
 const LAST_COMBAT_SPAWN = 42.0;
 
-function rangersDone(a: AttackerApi): boolean {
-  return a.time >= LAST_COMBAT_SPAWN && !a.game.combatNpcs.some(({ kind, dying }) => kind === "ranger" && !dying);
-}
-
 /**
  * Kills rangers from out of the healer spawn's sight, which it never enters while healers are still to spawn. Then it
  * cleans up any fighter or ranger left, since one alive holds up the wave end, runs up the west side to the cannon and
@@ -38,3 +34,7 @@ export default attackerScript({
     yield* shootLeftovers(a, WEST_SIDE_CANNON);
   },
 });
+
+function rangersDone(a: AttackerApi): boolean {
+  return a.time >= LAST_COMBAT_SPAWN && !a.game.combatNpcs.some(({ kind, dying }) => kind === "ranger" && !dying);
+}

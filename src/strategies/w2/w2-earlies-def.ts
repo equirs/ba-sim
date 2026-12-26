@@ -20,24 +20,31 @@ const CRASH_BLOCK = tile(44, 32);
 // on the way to the west cannon from the runner spawn
 const WEST_CANNON_APPROACH = tile(26, 37);
 
+/**
+ * Red hides from the 6s healer, drops good food 2 north of the hammer and by the trap, then shoots a runner from the
+ * west cannon at 30.0. Blue drops a mainstack 1 east of Shir's, stands on it until 13.8, then drops trap food and
+ * blocks crashing runners. Green drops trap food and Shir's mainstack, blocks the 12s runner, then shoots greens from
+ * the west cannon.
+ */
+export default defenderScript({
+  id: "w2-earlies-def",
+  name: "Earlies def",
+  role: "defender",
+  waves: [2],
+  formats: ["DuoAtt"],
+  *run(d) {
+    d.keepCalling();
+    yield* d.stock();
+    const methods = { "red-egg": westCannonRed, "green-egg": westCannonGreen, "blue-egg": blueMainstack };
+    yield* methods[yield* waitForChattedEgg(d)](d);
+  },
+});
+
 // good food only, then to the west cannon to shoot a runner with the collector at 30.0
 function* westCannonRed(d: DefenderApi): ScriptSteps {
   yield* earliesToWestCannon(d, SOUTH_OF_CANNON_PLATFORM);
   yield* d.waitUntilTime(30.0);
   yield* d.send(d.clicks.fire("red", "runner"));
-}
-
-// skips trap food for a mainstack the collector's blue double kills on
-function* blueMainstack(d: DefenderApi): ScriptSteps {
-  yield* d.startWalking(EAST_TRAP);
-  yield* d.waitUntilTime(6.0);
-  yield* d.startWalking(EAST_OF_SHIR_MAINSTACK);
-  yield* d.dropOnArrival(3);
-  // stepping off soft crashes the runner
-  yield* d.waitUntilTime(13.8);
-  yield* d.startWalking(NORTH_WEST_OF_TRAP);
-  yield* d.dropOnArrival(2, WEST_OF_TRAP);
-  yield* d.dropOnArrival(1, CRASH_BLOCK);
 }
 
 // trap food, a trail and Shir's mainstack, blocks the 12s runner west, then shoots the 24s runner as soon as a green is
@@ -62,22 +69,15 @@ function* westCannonGreen(d: DefenderApi): ScriptSteps {
   yield* killLeftoverRunners(d);
 }
 
-/**
- * Red hides from the 6s healer, drops good food 2 north of the hammer and by the trap, then shoots a runner from the
- * west cannon at 30.0. Blue drops a mainstack 1 east of Shir's, stands on it until 13.8, then drops trap food and
- * blocks crashing runners. Green drops trap food and Shir's mainstack, blocks the 12s runner, then shoots greens from
- * the west cannon.
- */
-export default defenderScript({
-  id: "w2-earlies-def",
-  name: "Earlies def",
-  role: "defender",
-  waves: [2],
-  formats: ["DuoAtt"],
-  *run(d) {
-    d.keepCalling();
-    yield* d.stock();
-    const methods = { "red-egg": westCannonRed, "green-egg": westCannonGreen, "blue-egg": blueMainstack };
-    yield* methods[yield* waitForChattedEgg(d)](d);
-  },
-});
+// skips trap food for a mainstack the collector's blue double kills on
+function* blueMainstack(d: DefenderApi): ScriptSteps {
+  yield* d.startWalking(EAST_TRAP);
+  yield* d.waitUntilTime(6.0);
+  yield* d.startWalking(EAST_OF_SHIR_MAINSTACK);
+  yield* d.dropOnArrival(3);
+  // stepping off soft crashes the runner
+  yield* d.waitUntilTime(13.8);
+  yield* d.startWalking(NORTH_WEST_OF_TRAP);
+  yield* d.dropOnArrival(2, WEST_OF_TRAP);
+  yield* d.dropOnArrival(1, CRASH_BLOCK);
+}

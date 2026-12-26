@@ -15,13 +15,6 @@ const BLOCKED = 32.4;
 const CLEAR_OF_RUNNERS = tile(44, 40);
 const REPAIRED = 40.2;
 
-function* lureTheThirtySix(c: CollectorApi): ScriptSteps {
-  yield* c.walkTo(CLEAR_OF_RUNNERS);
-  yield* c.walkTo(SOUTH_OF_TRAP);
-  yield* c.waitUntilTime(REPAIRED);
-  yield* c.walkTo(YOLO_LURE_SPOT);
-}
-
 /**
  * Lures the first healers to the east wall, like W5 Cape, then holds back a 30s runner that goes west by a tick. After a
  * good yolo they go back beside the healer. After a "bad" call they lure the 36s down the cannon's east side.
@@ -47,3 +40,10 @@ export default collectorScript({
     yield* fetchEggsForLeftovers(c, EAST_SIDE_CANNON);
   },
 });
+
+function* lureTheThirtySix(c: CollectorApi): ScriptSteps {
+  yield* c.walkTo(CLEAR_OF_RUNNERS);
+  yield* c.walkTo(SOUTH_OF_TRAP);
+  yield* c.waitUntilTime(REPAIRED);
+  yield* c.walkTo(YOLO_LURE_SPOT);
+}

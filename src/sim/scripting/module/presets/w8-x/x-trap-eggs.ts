@@ -35,6 +35,16 @@ export function* takeTrapEggs(c: CollectorApi): ScriptSteps {
   yield* c.walkTo(EAST_CANNON);
 }
 
+// Not the column east of the trap, which runners come down, nor past the trap food tile. The defender mustn't get
+// phased there.
+function offRunnersWay(c: CollectorApi, spot: Tile): boolean {
+  const { x, y } = NORTH_OF_TRAP;
+  const defender = c.game.players("defender")[0]?.position;
+  const onTrapFood = sameTile(spot, NORTH_OF_TRAP) && defender !== undefined && chebyshev(defender, spot) <= 1;
+  const aside = spot.x < x || (spot.x === x && spot.y <= y && !onTrapFood);
+  return aside && !wouldBlockRunner(c, [c.clicks.walk(spot)]);
+}
+
 // empties the bag on the way to the hopper, by the converter for blues, which the shooters have no use for
 function* loadBag(c: CollectorApi, blue: boolean): ScriptSteps {
   if (blue) {
@@ -52,14 +62,4 @@ function* loadBag(c: CollectorApi, blue: boolean): ScriptSteps {
     yield* c.send(c.clicks.loadHopper(EAST_HOPPER));
     yield* c.waitUntil(() => eggsHeld(c) < eggs);
   }
-}
-
-// Not the column east of the trap, which runners come down, nor past the trap food tile. The defender mustn't get
-// phased there.
-function offRunnersWay(c: CollectorApi, spot: Tile): boolean {
-  const { x, y } = NORTH_OF_TRAP;
-  const defender = c.game.players("defender")[0]?.position;
-  const onTrapFood = sameTile(spot, NORTH_OF_TRAP) && defender !== undefined && chebyshev(defender, spot) <= 1;
-  const aside = spot.x < x || (spot.x === x && spot.y <= y && !onTrapFood);
-  return aside && !wouldBlockRunner(c, [c.clicks.walk(spot)]);
 }

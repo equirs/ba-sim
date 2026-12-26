@@ -205,6 +205,15 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* firstCallLeftovers(h);
 }
 
+// the 12s's foods left, the last landing from 21.0, so it doesn't die before the 42.0 check (code)
+function* feedTwelve(h: HealerApi, deadline: number | (() => number)): ScriptSteps {
+  yield* feedOnceOut(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS - 1), { deadline, direct: true });
+  if (foodsOwed(h, TWELVE, TWELVE_FOODS) === 1 && foodsOwed(h, TWELVE, TWELVE_FOODS - 1) === 0) {
+    yield* landAtOrAfter(h, TWELVE_LAST_FROM, TWELVE);
+    yield* feedOnceOut(h, TWELVE, 1, { deadline, direct: true });
+  }
+}
+
 // Waits for the 30s by its spawn, feeding the first call's owed foods to healers as they come within reach, e.g. a 6s
 // that wanders back to the player
 function* firstCallLeftovers(h: HealerApi): ScriptSteps {
@@ -235,23 +244,6 @@ function* firstCallLeftovers(h: HealerApi): ScriptSteps {
     }
   }
   yield* h.send(h.clicks.walk(THIRTY_WAIT));
-}
-
-// the 12s's foods left, the last landing from 21.0, so it doesn't die before the 42.0 check (code)
-function* feedTwelve(h: HealerApi, deadline: number | (() => number)): ScriptSteps {
-  yield* feedOnceOut(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS - 1), { deadline, direct: true });
-  if (foodsOwed(h, TWELVE, TWELVE_FOODS) === 1 && foodsOwed(h, TWELVE, TWELVE_FOODS - 1) === 0) {
-    yield* landAtOrAfter(h, TWELVE_LAST_FROM, TWELVE);
-    yield* feedOnceOut(h, TWELVE, 1, { deadline, direct: true });
-  }
-}
-
-// when the 48s spawns, by the healers' poison so far, but not before its code's time
-function fortyEightSpawn(h: HealerApi, tracker: PoisonTracker): number {
-  if (h.game.healersOut >= FORTY_EIGHT) {
-    return (h.game.healer(FORTY_EIGHT)?.spawnedOn ?? 0) * TICK;
-  }
-  return Math.max(nextHealerSpawn(h, tracker) * TICK, 48.0);
 }
 
 /**
@@ -317,11 +309,6 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   return call;
 }
 
-// whether the foods on the healer bring the reserves out no later than without them
-function bringsOnTime(h: HealerApi, tracker: PoisonTracker, foods: readonly [number, number]): boolean {
-  return checksOff(h, RESERVE_GOAL, new Map([foods]), tracker) <= checksOff(h, RESERVE_GOAL, new Map(), tracker);
-}
-
 // Feeds the near 6s its owed code foods once they bring out the 66s exactly on time, since it can take them any time
 // before 54. The last chance after the 30s's rp takes them if they only bring it closer.
 function* sixOnTime(h: HealerApi, tracker: PoisonTracker, deadline: number | (() => number)): ScriptSteps {
@@ -330,6 +317,19 @@ function* sixOnTime(h: HealerApi, tracker: PoisonTracker, deadline: number | (()
   if (owed > 0 && distanceTo(h, SIX) <= NEAR_REACH && onTime()) {
     yield* feedNear(h, SIX, owed, { deadline, reach: NEAR_REACH, direct: true });
   }
+}
+
+// when the 48s spawns, by the healers' poison so far, but not before its code's time
+function fortyEightSpawn(h: HealerApi, tracker: PoisonTracker): number {
+  if (h.game.healersOut >= FORTY_EIGHT) {
+    return (h.game.healer(FORTY_EIGHT)?.spawnedOn ?? 0) * TICK;
+  }
+  return Math.max(nextHealerSpawn(h, tracker) * TICK, 48.0);
+}
+
+// whether the foods on the healer bring the reserves out no later than without them
+function bringsOnTime(h: HealerApi, tracker: PoisonTracker, foods: readonly [number, number]): boolean {
+  return checksOff(h, RESERVE_GOAL, new Map([foods]), tracker) <= checksOff(h, RESERVE_GOAL, new Map(), tracker);
 }
 
 // The last call's spam east of the cannon. The rps lured there get their first foods before the 66s, which takes the

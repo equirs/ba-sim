@@ -31,67 +31,6 @@ const THIRTY_SIX = 36.0;
 
 const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_FROM);
 
-// fighters first, back to the spot between bow attacks, and the melee switch for the specs
-function fightersFrom(m: AttackerApi, spot: Tile, done: () => boolean, chase = true): FightPlan {
-  return {
-    prefer: "fighter",
-    loadout: (npc) => (specced(npc) ? "claws" : bowFor(m, npc)),
-    spec: specced,
-    specFirst: true,
-    // not ahead of the 30s, which a blue first call has the main tag with the bow
-    ready: clawsBefore(m, [THIRTY_SIX]),
-    home: spot,
-    kiteTo: spot,
-    chase,
-    done,
-  };
-}
-
-function* waitUntilTick(m: AttackerApi, tick: number): ScriptSteps {
-  yield* m.waitUntil(() => m.game.tick >= tick, Infinity);
-}
-
-// A strength cape over the next check moves it to the cape's end. The note and tablet read just before it queue their
-// seconds, which force the check from the cape's end to the last death. A cape after 46.8 ends the wave late, so the
-// main calls the end time, e.g. "66" for a cape at 57.0.
-function* forceWaveEnd(m: AttackerApi, lastSpawn: number): ScriptSteps {
-  let check = lastSpawn;
-  while (penanceLeftToSpawn(m)) {
-    check += SPAWN_INTERVAL;
-    yield* waitUntilTick(m, check);
-  }
-  // mains wear the cape at least a tick ahead of the emote
-  yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS - 1);
-  yield* m.wearForStall("strength-cape");
-  yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS);
-  // a fighter or ranger's attack refuses the cape for a while, so the cape waits it out and goes on late
-  yield* m.waitUntil(() => !m.me.inCombat, Infinity);
-  const firstCheck = m.game.tick + 1 + STALL_TICKS["strength-cape"];
-  if (firstCheck > USUAL_END_TICK) {
-    m.chat(typedTime(firstCheck));
-  }
-  yield* m.stall("strength-cape", ...guaranteedInterface(m));
-  yield* holdWaveEndCheck(m);
-}
-
-// A shrink at 30.0 holds a first call of red or green eggs until 32.4, so the collector can take them, and the 2a tags
-// the 30s fighter. Blue eggs don't help this strat, so the collector waits for the next call instead, and the main tags
-// the 30s fighter at 30.0 with the first guess at the new call. The scroller's attack then always answers the new call.
-function* holdEggCall(m: AttackerApi): ScriptSteps {
-  const firstCall = m.heard;
-  yield* m.waitUntilTime(FIRST_CALL_END);
-  if ((yield* waitForEggToTell(m)) !== "blue-egg") {
-    yield* m.expectedStall("shrink");
-    return;
-  }
-  const fighter = m.game.combatNpcs.find(
-    (npc) => npc.kind === "fighter" && !npc.dying && spawnedFrom(npc, FIRST_CALL_END),
-  );
-  if (fighter !== undefined) {
-    yield* tagWithBow(m, fighter, firstCall === null ? undefined : guessOrder(firstCall)[0]);
-  }
-}
-
 /**
  * Helps kill fighters from out of the healer spawn's sight, and claw specs the 30s and 36s ones. Then lures the 42s
  * down the lane to the healer player, and forces the wave end once every healer is out. If the 36s or 42s spawn late,
@@ -136,3 +75,64 @@ export default attackerScript({
     yield* forceWaveEnd(m, fortyTwo);
   },
 });
+
+// fighters first, back to the spot between bow attacks, and the melee switch for the specs
+function fightersFrom(m: AttackerApi, spot: Tile, done: () => boolean, chase = true): FightPlan {
+  return {
+    prefer: "fighter",
+    loadout: (npc) => (specced(npc) ? "claws" : bowFor(m, npc)),
+    spec: specced,
+    specFirst: true,
+    // not ahead of the 30s, which a blue first call has the main tag with the bow
+    ready: clawsBefore(m, [THIRTY_SIX]),
+    home: spot,
+    kiteTo: spot,
+    chase,
+    done,
+  };
+}
+
+// A shrink at 30.0 holds a first call of red or green eggs until 32.4, so the collector can take them, and the 2a tags
+// the 30s fighter. Blue eggs don't help this strat, so the collector waits for the next call instead, and the main tags
+// the 30s fighter at 30.0 with the first guess at the new call. The scroller's attack then always answers the new call.
+function* holdEggCall(m: AttackerApi): ScriptSteps {
+  const firstCall = m.heard;
+  yield* m.waitUntilTime(FIRST_CALL_END);
+  if ((yield* waitForEggToTell(m)) !== "blue-egg") {
+    yield* m.expectedStall("shrink");
+    return;
+  }
+  const fighter = m.game.combatNpcs.find(
+    (npc) => npc.kind === "fighter" && !npc.dying && spawnedFrom(npc, FIRST_CALL_END),
+  );
+  if (fighter !== undefined) {
+    yield* tagWithBow(m, fighter, firstCall === null ? undefined : guessOrder(firstCall)[0]);
+  }
+}
+
+function* waitUntilTick(m: AttackerApi, tick: number): ScriptSteps {
+  yield* m.waitUntil(() => m.game.tick >= tick, Infinity);
+}
+
+// A strength cape over the next check moves it to the cape's end. The note and tablet read just before it queue their
+// seconds, which force the check from the cape's end to the last death. A cape after 46.8 ends the wave late, so the
+// main calls the end time, e.g. "66" for a cape at 57.0.
+function* forceWaveEnd(m: AttackerApi, lastSpawn: number): ScriptSteps {
+  let check = lastSpawn;
+  while (penanceLeftToSpawn(m)) {
+    check += SPAWN_INTERVAL;
+    yield* waitUntilTick(m, check);
+  }
+  // mains wear the cape at least a tick ahead of the emote
+  yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS - 1);
+  yield* m.wearForStall("strength-cape");
+  yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS);
+  // a fighter or ranger's attack refuses the cape for a while, so the cape waits it out and goes on late
+  yield* m.waitUntil(() => !m.me.inCombat, Infinity);
+  const firstCheck = m.game.tick + 1 + STALL_TICKS["strength-cape"];
+  if (firstCheck > USUAL_END_TICK) {
+    m.chat(typedTime(firstCheck));
+  }
+  yield* m.stall("strength-cape", ...guaranteedInterface(m));
+  yield* holdWaveEndCheck(m);
+}

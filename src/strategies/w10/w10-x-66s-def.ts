@@ -125,6 +125,14 @@ function* lureFortyEightAndFiftyFour(d: DefenderApi): ScriptSteps {
   // lures the 60s
 }
 
+// with the first reserve late, hides from the 48s and lures the 54s and any 60s from the render edge, like X 69s
+function* lureFiftyFour(d: DefenderApi): ScriptSteps {
+  yield* hideFromHealerSpawn(d, 48.0);
+  yield* d.waitUntilTime(49.8);
+  yield* d.walkTo(tile(RENDER_EDGE.x - 1, RENDER_EDGE.y + 1));
+  yield* lureLastSpawns(d);
+}
+
 // lures the 54s, and a 60s if one is still to come
 function* lureLastSpawns(d: DefenderApi): ScriptSteps {
   yield* lureHealerSpawn(d, 54.0);
@@ -132,12 +140,4 @@ function* lureLastSpawns(d: DefenderApi): ScriptSteps {
     yield* lureHealerSpawn(d, 60.0);
     yield* d.waitUntil(() => d.game.healersOut === d.game.healersTotal || d.time >= LAST_LATE_LURE);
   }
-}
-
-// with the first reserve late, hides from the 48s and lures the 54s and any 60s from the render edge, like X 69s
-function* lureFiftyFour(d: DefenderApi): ScriptSteps {
-  yield* hideFromHealerSpawn(d, 48.0);
-  yield* d.waitUntilTime(49.8);
-  yield* d.walkTo(tile(RENDER_EDGE.x - 1, RENDER_EDGE.y + 1));
-  yield* lureLastSpawns(d);
 }

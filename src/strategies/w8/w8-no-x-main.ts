@@ -69,18 +69,6 @@ export default attackerScript({
   },
 });
 
-// whether the healer is dead, lured east of the cannon, or wandering close to the trap
-function wellPlaced(m: AttackerApi, healerId: number): boolean {
-  const healer = livingHealer(m, healerId);
-  if (healer === undefined) {
-    return hasDied(m, healerId);
-  }
-  const { position } = healer;
-  return (
-    LURE_SPOTS.some((spot) => chebyshev(position, spot) <= LURED_REACH) || chebyshev(position, EAST_TRAP) <= NEAR_TRAP
-  );
-}
-
 /**
  * Returns the woodcutting cape for 75.0 when the 30s and 36s are lured or near the trap, and the 60s spawned on time
  * and lured onto the main, else a longer cape.
@@ -93,4 +81,16 @@ function capeFor(m: AttackerApi): Cape {
   const cape = onTime && onMe && placed ? ON_TIME_CAPE : LATE_CAPE;
   m.note(`cape: ${cape}`);
   return m.me.canStall(cape) ? cape : ON_TIME_CAPE;
+}
+
+// whether the healer is dead, lured east of the cannon, or wandering close to the trap
+function wellPlaced(m: AttackerApi, healerId: number): boolean {
+  const healer = livingHealer(m, healerId);
+  if (healer === undefined) {
+    return hasDied(m, healerId);
+  }
+  const { position } = healer;
+  return (
+    LURE_SPOTS.some((spot) => chebyshev(position, spot) <= LURED_REACH) || chebyshev(position, EAST_TRAP) <= NEAR_TRAP
+  );
 }

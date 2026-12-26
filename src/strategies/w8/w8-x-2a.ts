@@ -53,11 +53,6 @@ export default attackerScript({
   },
 });
 
-// the 3rd age bow, or the dark bow on the last fighter or ranger
-function bowNow(a: AttackerApi): "bow" | "dark-bow" {
-  return lastPenanceLeft(a) ? "dark-bow" : "bow";
-}
-
 // Waits a tile east of the ranger spawn with the claws on and the spec bar lit, and specs the 48s ranger as it spawns
 function* specLastRanger(a: AttackerApi): ScriptSteps {
   yield* a.send(a.clicks.walk(BY_THE_RANGER_SPAWN), ...switchTo(a, "claws"), a.clicks.toggleSpec());
@@ -70,10 +65,6 @@ function* specLastRanger(a: AttackerApi): ScriptSteps {
     const clicked = a.tick;
     yield* fightOne(a, ranger, { loadout: "claws", spec: true, done: () => a.tick > clicked });
   }
-}
-
-function followers(a: AttackerApi) {
-  return a.game.healers.filter((healer) => !healer.dying && follows(a, healer));
 }
 
 /**
@@ -99,16 +90,25 @@ function* walkShooting(a: AttackerApi, to: Tile, { shoot }: { shoot: boolean }):
   }
 }
 
-function* shootInRange(a: AttackerApi): ScriptSteps {
-  for (let target = inRange(a); target !== undefined; target = inRange(a)) {
-    yield* attackOnce(a, target, { loadout: bowNow(a) });
-  }
+function called(a: AttackerApi): boolean {
+  return a.chatMessages.some(({ from, text }) => from === a.me.slot && text.toLowerCase() === RP_ME);
 }
 
 function inRange(a: AttackerApi) {
   return a.game.combatNpcs.find((npc) => !npc.dying && chebyshev(npc.position, a.me.position) <= BOW_RANGE);
 }
 
-function called(a: AttackerApi): boolean {
-  return a.chatMessages.some(({ from, text }) => from === a.me.slot && text.toLowerCase() === RP_ME);
+function followers(a: AttackerApi) {
+  return a.game.healers.filter((healer) => !healer.dying && follows(a, healer));
+}
+
+// the 3rd age bow, or the dark bow on the last fighter or ranger
+function bowNow(a: AttackerApi): "bow" | "dark-bow" {
+  return lastPenanceLeft(a) ? "dark-bow" : "bow";
+}
+
+function* shootInRange(a: AttackerApi): ScriptSteps {
+  for (let target = inRange(a); target !== undefined; target = inRange(a)) {
+    yield* attackOnce(a, target, { loadout: bowNow(a) });
+  }
 }

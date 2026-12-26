@@ -119,37 +119,15 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* feedUpTo(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), { deadline: FIRST_CALL_CHANGE - TICK });
 }
 
-function onThePlayer(h: HealerApi, id: number): boolean {
-  const healer = h.game.healer(id);
-  return healer !== undefined && luredOntoRole(h, healer, "healer");
-}
-
-// whether the 36s or 42s missed its spawn. Before the 42s is due, the 12s's poison as last seen tells
-function reserveLate(h: HealerApi): boolean {
-  const out = h.game.healersOut;
-  if (out < THIRTY_SIX || h.time >= FORTY_TWO_OUT - TICK / 2) {
-    return out < FORTY_TWO;
-  }
-  const seen = h.game.lastSeenHealer(TWELVE);
-  const twelveDiesBy = h.game.tick + Math.round((TWELVE_DIES_BY - h.time) / TICK);
-  return seen !== undefined && outlivesPoison(seen.healer, seen.seenOn, twelveDiesBy);
-}
-
-// the spam for the reserves out, which the player knows from their own foods: with no 36s the team plays X 69s, with no
-// 42s only the last two go like it
-function spamPlan(h: HealerApi): TenSpam {
-  const first = h.game.healer(THIRTY_SIX) ?? h.game.lastSeenHealer(THIRTY_SIX)?.healer;
-  const noThirtySix = h.game.healersOut < THIRTY_SIX || (first?.spawnedOn ?? 0) >= waveTick(FORTY_TWO_SPAWN);
-  if (noThirtySix) {
-    return SIXTY_NINE_SPAM;
-  }
-  return h.game.healersOut < FORTY_TWO ? NO_FORTY_TWO_SPAM : SPAM;
-}
-
 // whether the 12s walks off after spraying the player
 function twelveWalksOff(h: HealerApi): boolean {
   const twelve = h.game.healer(TWELVE);
   return twelve !== undefined && twelve.sprayed !== null && !sameTile(twelve.nextPosition, twelve.position);
+}
+
+function onThePlayer(h: HealerApi, id: number): boolean {
+  const healer = h.game.healer(id);
+  return healer !== undefined && luredOntoRole(h, healer, "healer");
 }
 
 // heads for the pocketed 6s, destroying the vial on the way, and feeds it the second call
@@ -201,4 +179,26 @@ function* restock(h: HealerApi): ScriptSteps {
   if (h.time >= LATE_RESTOCK_END - TICK / 2) {
     h.chat(LATE_END_CALL);
   }
+}
+
+// whether the 36s or 42s missed its spawn. Before the 42s is due, the 12s's poison as last seen tells
+function reserveLate(h: HealerApi): boolean {
+  const out = h.game.healersOut;
+  if (out < THIRTY_SIX || h.time >= FORTY_TWO_OUT - TICK / 2) {
+    return out < FORTY_TWO;
+  }
+  const seen = h.game.lastSeenHealer(TWELVE);
+  const twelveDiesBy = h.game.tick + Math.round((TWELVE_DIES_BY - h.time) / TICK);
+  return seen !== undefined && outlivesPoison(seen.healer, seen.seenOn, twelveDiesBy);
+}
+
+// the spam for the reserves out, which the player knows from their own foods: with no 36s the team plays X 69s, with no
+// 42s only the last two go like it
+function spamPlan(h: HealerApi): TenSpam {
+  const first = h.game.healer(THIRTY_SIX) ?? h.game.lastSeenHealer(THIRTY_SIX)?.healer;
+  const noThirtySix = h.game.healersOut < THIRTY_SIX || (first?.spawnedOn ?? 0) >= waveTick(FORTY_TWO_SPAWN);
+  if (noThirtySix) {
+    return SIXTY_NINE_SPAM;
+  }
+  return h.game.healersOut < FORTY_TWO ? NO_FORTY_TWO_SPAM : SPAM;
 }

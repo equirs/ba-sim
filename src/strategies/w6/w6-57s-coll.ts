@@ -32,49 +32,6 @@ const TO_THE_LURE_TICKS = 5;
 const TO_THE_LAUNCHER_TICKS = 9;
 const SEARCH_RADIUS = 4;
 
-// an egg tile that doesn't mean phasing the defender, 1 north-west of the trap: not on their tile or past it
-function clearOfDefender(spot: Tile): boolean {
-  return spot.x >= NORTH_WEST_OF_TRAP.x && !sameTile(spot, NORTH_WEST_OF_TRAP);
-}
-
-// Blue eggs don't help this strat, so a blue first call waits for the next call, which then holds until the collector must
-// leave.
-// A red or green first call holds until the main's shrink ends, and an egg landing after that would explode.
-function* grabEggs(c: CollectorApi): ScriptSteps {
-  const first = yield* c.hearCall();
-  // as soon as it's heard, the team's custom, e.g. "r" for red
-  c.chat(first.charAt(0));
-  const blueFirst = first === "blue-egg";
-  const lastLanding = blueFirst ? LAST_LANDING_AFTER_BLUE : LAST_LANDING_ON_THE_HELD_CALL;
-  yield* c.waitUntilTime(blueFirst ? FIRST_CALL_CHANGE : STEP_OUT);
-  while (c.me.bagEggs < WANTED_EGGS && c.game.tick < lastLanding) {
-    const spot = nearestEgg(c, c.heard, { radius: SEARCH_RADIUS, allowed: clearOfDefender });
-    if (spot === undefined) {
-      yield* c.wait();
-    } else if (pickupLandsOn(c, spot) > lastLanding) {
-      break;
-    } else {
-      const landsOn = pickupLandsOn(c, spot);
-      const before = c.me.bagEggs;
-      yield* c.send(c.clicks.take(spot, c.heard!));
-      yield* c.waitUntil(() => c.me.bagEggs > before || c.game.tick >= landsOn, Infinity);
-    }
-  }
-  yield* c.send(c.clicks.emptyBag());
-}
-
-// With a spare egg, a shot before the cape is free, as long as one stays loaded for the stall to hold.
-function* shootSpareEggs(c: CollectorApi): ScriptSteps {
-  while (!clickLandsInStall(c)) {
-    const egg = loadedEgg(c);
-    if (egg !== null && c.game.eggsLoaded(egg) > 1) {
-      yield* c.shoot(EAST_LAUNCHER, egg, "healer");
-    } else {
-      yield* c.wait();
-    }
-  }
-}
-
 /**
  * Grabs 1 or 2 eggs by the trap, then lures the 36s, late or not, to just west of the east cannon. It loads the hopper just
  * after the 36s spawns, which readies the eggs a little sooner, then shoots.
@@ -105,3 +62,46 @@ export default collectorScript({
     yield* fetchEggsForLeftovers(c, EAST_SIDE_CANNON);
   },
 });
+
+// Blue eggs don't help this strat, so a blue first call waits for the next call, which then holds until the collector must
+// leave.
+// A red or green first call holds until the main's shrink ends, and an egg landing after that would explode.
+function* grabEggs(c: CollectorApi): ScriptSteps {
+  const first = yield* c.hearCall();
+  // as soon as it's heard, the team's custom, e.g. "r" for red
+  c.chat(first.charAt(0));
+  const blueFirst = first === "blue-egg";
+  const lastLanding = blueFirst ? LAST_LANDING_AFTER_BLUE : LAST_LANDING_ON_THE_HELD_CALL;
+  yield* c.waitUntilTime(blueFirst ? FIRST_CALL_CHANGE : STEP_OUT);
+  while (c.me.bagEggs < WANTED_EGGS && c.game.tick < lastLanding) {
+    const spot = nearestEgg(c, c.heard, { radius: SEARCH_RADIUS, allowed: clearOfDefender });
+    if (spot === undefined) {
+      yield* c.wait();
+    } else if (pickupLandsOn(c, spot) > lastLanding) {
+      break;
+    } else {
+      const landsOn = pickupLandsOn(c, spot);
+      const before = c.me.bagEggs;
+      yield* c.send(c.clicks.take(spot, c.heard!));
+      yield* c.waitUntil(() => c.me.bagEggs > before || c.game.tick >= landsOn, Infinity);
+    }
+  }
+  yield* c.send(c.clicks.emptyBag());
+}
+
+// an egg tile that doesn't mean phasing the defender, 1 north-west of the trap: not on their tile or past it
+function clearOfDefender(spot: Tile): boolean {
+  return spot.x >= NORTH_WEST_OF_TRAP.x && !sameTile(spot, NORTH_WEST_OF_TRAP);
+}
+
+// With a spare egg, a shot before the cape is free, as long as one stays loaded for the stall to hold.
+function* shootSpareEggs(c: CollectorApi): ScriptSteps {
+  while (!clickLandsInStall(c)) {
+    const egg = loadedEgg(c);
+    if (egg !== null && c.game.eggsLoaded(egg) > 1) {
+      yield* c.shoot(EAST_LAUNCHER, egg, "healer");
+    } else {
+      yield* c.wait();
+    }
+  }
+}

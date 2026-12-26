@@ -120,6 +120,9 @@ export default healerScript({
   },
 });
 
+// the healer leaves the 6s then for the 12s's spawn, and chases the 12s until it eats
+const SIX_CLICK = 9.0;
+
 function* play(h: HealerApi, tracker: PoisonTracker, code: BlueCode): ScriptSteps {
   const firstCall = yield* stockFirstCall(h, code.takes, { alch: code.alch });
   // the 6s comes to the collector east of the trap, so the healer meets it there and clicks it on the way
@@ -138,6 +141,15 @@ function* play(h: HealerApi, tracker: PoisonTracker, code: BlueCode): ScriptStep
   }
   yield* restockAndSpam(h, tracker, code);
 }
+
+// the latest the healer leaves for the 30s's spawn
+const TO_THIRTY = 29.4;
+// how far the healer player goes for a 12s still owed its first call food
+const FAR_REACH = 8;
+
+const TO_TWELVE = 11.4;
+const TWELVE_SIDE = tile(44, 41);
+const TWELVE_BY = 15.0;
 
 /**
  * Feeds the first call, 9(27) for the 6s and the code's foods for the others. Each spawn gets its foods as it comes to
@@ -170,21 +182,6 @@ function* feedFirstCall(h: HealerApi, { firstCall }: BlueCode): ScriptSteps {
   }
 }
 
-// the latest the healer leaves for the 30s's spawn
-const TO_THIRTY = 29.4;
-// how far the healer player goes for a 12s still owed its first call food
-const FAR_REACH = 8;
-const BESIDE = 2;
-
-// the healer leaves the 6s then for the 12s's spawn, and chases the 12s until it eats
-const SIX_CLICK = 9.0;
-const TO_TWELVE = 11.4;
-const TWELVE_SIDE = tile(44, 41);
-const TWELVE_BY = 15.0;
-
-// how far the player goes for a healer that isn't the 6s
-const REACH = 4;
-
 /**
  * Waits on the spawn side for a fresh healer to come up rather than moving in, then feeds it while it stays within
  * reach. The first click goes once its next step is beside the player, so the food lands as it arrives.
@@ -207,6 +204,11 @@ function* feedThirtyOnSpawn(h: HealerApi, spare: boolean): ScriptSteps {
     yield* feedOnceOut(h, THIRTY, 1, { deadline: lastFreshSpawnClick(30.0) });
   }
 }
+
+const BESIDE = 2;
+
+// how far the player goes for a healer that isn't the 6s
+const REACH = 4;
 
 /** Feeds the second call: the code's rps between the fresh spawns, and 1 each for the 30s, 36s and 42s. */
 function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, code: BlueCode): ScriptSteps {
@@ -238,6 +240,12 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, code: BlueCode): S
   }
 }
 
+// waits for the call to change from the first, and returns the new one
+function* waitForNewCall(h: HealerApi, first: PoisonFood): ScriptSteps<PoisonFood> {
+  yield* h.waitUntil(() => h.heard !== null && h.heard !== first, Infinity);
+  return yield* h.hearCall();
+}
+
 /**
  * Waits off runner paths, feeding a 30s or 36s that missed its first food in its window when it comes within reach,
  * e.g. one that walks up while the player waits for the 42s.
@@ -259,35 +267,6 @@ function* waitFeedingMissed(h: HealerApi, done: () => boolean): ScriptSteps {
   }
 }
 
-// waits for the call to change from the first, and returns the new one
-function* waitForNewCall(h: HealerApi, first: PoisonFood): ScriptSteps<PoisonFood> {
-  yield* h.waitUntil(() => h.heard !== null && h.heard !== first, Infinity);
-  return yield* h.hearCall();
-}
-
-/** Destroys the food the call doesn't need, then takes the call by the code and stocks up. */
-function* restock(h: HealerApi, spam: Spam, { restockTakes }: BlueCode): ScriptSteps {
-  yield* destroyOtherFood(h);
-  // rps passed on the way beat a dash to the dispenser. That's only the 12s, 18s and 24s, as food pulls a lured 30s,
-  // 36s or 42s off its lure. The collector's come later, as a trip back to the cannon costs more, and narnias count
-  // from further away
-  const narnia = (healer: HealerView) => isNarnia(h, healer);
-  const early = (healer: HealerView) =>
-    healer.id < THIRTY && (h.time < RPS_ON_THE_WAY_BY || (h.time < COLLECTOR_RPS_BY && onCollector(h, healer)));
-  const only = (healer: HealerView) => narnia(healer) || early(healer);
-  const reach = (healer: HealerView) => (narnia(healer) ? NARNIA_REACH : ON_THE_WAY);
-  // the way down keeps the player out of sight of the 30s, 36s and 42s with no target, which may relure onto it
-  const around = seenOnTheWay(h, ({ id, target }) => id >= THIRTY && target === null);
-  yield* rpToTheDispenser(h, spam, { around, until: NARNIA_RPS_BY, only, reach });
-  const call = yield* h.hearCall();
-  // a wave sure to end late takes one less, so the stock-up leaves food for the calls after 75.0
-  const takes = endsLate(h, [THIRTY, THIRTY_SIX, FORTY_TWO], SPAM_TILE) ? restockTakes - 1 : restockTakes;
-  for (let take = 0; take < takes; take++) {
-    yield* h.takePoison(call);
-  }
-  yield* h.stockPoison();
-}
-
 // the healer player calls the end as it leaves for the restock, and again when it knows more by then, before the main's
 // cape
 const RECALL_BY = 57.6;
@@ -295,19 +274,14 @@ const SPAM_FROM = waveTick(57.6);
 // the restock clicks left, about, when the end is called during the restock
 const RESTOCK_LEFT = 1;
 
-/**
- * Sets the goal to the soonest natural end the spam can make, and types it when it changes, so the main picks a longer
- * cape. Ends of 78.0, 81.0 and 84.0 are fine, and later ones are bad. Each estimate starts over from the code's best
- * end, so a later one can take back an early call.
- */
-function callEnd(h: HealerApi, spam: Spam & { readonly best: number }, from: number): void {
-  const end = spamEnd(h, { ...spam, goal: spam.best }, from);
-  if (end !== spam.goal) {
-    spam.goal = end;
-    h.chat(typedTime(end));
-    h.note(`called ${typedTime(end)}`);
-  }
-}
+// the horn of glory platform's lure tiles, west to east, where healers following a player on the platform land
+const LURES = [tile(46, 22), tile(47, 23), tile(48, 24)];
+// the player waits and feeds from these, each beside two lure tiles, so it doesn't body block healers on their way down
+const CATCHES: readonly Catch[] = [
+  { at: tile(46, 23), lures: [LURES[0]!, LURES[1]!] },
+  { at: tile(47, 24), lures: [LURES[1]!, LURES[2]!] },
+];
+const SPAM_TILE = CATCHES[0]!.at;
 
 /**
  * Restocks, then feeds the 30s and 36s first, since an rp on each before 66 saves a food. The rest follow, with the 42s
@@ -345,18 +319,46 @@ function* restockAndSpam(h: HealerApi, tracker: PoisonTracker, code: BlueCode): 
   yield* spamToTheEnd(h, spam);
 }
 
-// the horn of glory platform's lure tiles, west to east, where healers following a player on the platform land
-const LURES = [tile(46, 22), tile(47, 23), tile(48, 24)];
-// the player waits and feeds from these, each beside two lure tiles, so it doesn't body block healers on their way down
-const CATCHES: readonly Catch[] = [
-  { at: tile(46, 23), lures: [LURES[0]!, LURES[1]!] },
-  { at: tile(47, 24), lures: [LURES[1]!, LURES[2]!] },
-];
-const SPAM_TILE = CATCHES[0]!.at;
+/** Destroys the food the call doesn't need, then takes the call by the code and stocks up. */
+function* restock(h: HealerApi, spam: Spam, { restockTakes }: BlueCode): ScriptSteps {
+  yield* destroyOtherFood(h);
+  // rps passed on the way beat a dash to the dispenser. That's only the 12s, 18s and 24s, as food pulls a lured 30s,
+  // 36s or 42s off its lure. The collector's come later, as a trip back to the cannon costs more, and narnias count
+  // from further away
+  const narnia = (healer: HealerView) => isNarnia(h, healer);
+  const early = (healer: HealerView) =>
+    healer.id < THIRTY && (h.time < RPS_ON_THE_WAY_BY || (h.time < COLLECTOR_RPS_BY && onCollector(h, healer)));
+  const only = (healer: HealerView) => narnia(healer) || early(healer);
+  const reach = (healer: HealerView) => (narnia(healer) ? NARNIA_REACH : ON_THE_WAY);
+  // the way down keeps the player out of sight of the 30s, 36s and 42s with no target, which may relure onto it
+  const around = seenOnTheWay(h, ({ id, target }) => id >= THIRTY && target === null);
+  yield* rpToTheDispenser(h, spam, { around, until: NARNIA_RPS_BY, only, reach });
+  const call = yield* h.hearCall();
+  // a wave sure to end late takes one less, so the stock-up leaves food for the calls after 75.0
+  const takes = endsLate(h, [THIRTY, THIRTY_SIX, FORTY_TWO], SPAM_TILE) ? restockTakes - 1 : restockTakes;
+  for (let take = 0; take < takes; take++) {
+    yield* h.takePoison(call);
+  }
+  yield* h.stockPoison();
+}
 
 function spamGroup(h: HealerApi, { id }: HealerView, { fortyTwoFrom }: BlueCode): number {
   if (id === FORTY_TWO && h.time >= fortyTwoFrom - TICK / 2) {
     return 0;
   }
   return id === THIRTY || id === THIRTY_SIX ? 1 : 2;
+}
+
+/**
+ * Sets the goal to the soonest natural end the spam can make, and types it when it changes, so the main picks a longer
+ * cape. Ends of 78.0, 81.0 and 84.0 are fine, and later ones are bad. Each estimate starts over from the code's best
+ * end, so a later one can take back an early call.
+ */
+function callEnd(h: HealerApi, spam: Spam & { readonly best: number }, from: number): void {
+  const end = spamEnd(h, { ...spam, goal: spam.best }, from);
+  if (end !== spam.goal) {
+    spam.goal = end;
+    h.chat(typedTime(end));
+    h.note(`called ${typedTime(end)}`);
+  }
 }

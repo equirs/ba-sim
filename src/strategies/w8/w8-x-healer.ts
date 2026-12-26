@@ -163,9 +163,6 @@ function* play(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptSteps {
   yield* killLateHealers(h, { food: guessPoison(h, call) });
 }
 
-// A 6s that missed its 4(24) gets extra second call food, so it dies by 54.0 for the 54s
-const SIX_BY_FIFTY_FOUR: ReserveGoal = { spawnOn: { [FIFTY_FOUR]: waveTick(54.0) }, code: { [SIX]: 0 } };
-
 /**
  * Feeds the first call, 4(24) 9 1, and the 24s's foods met on (45,41), where the defender loops the 6s back for its rp.
  * Returns the 24s's plan.
@@ -215,13 +212,6 @@ function* feedFirstCall(h: HealerApi, firstCall: PoisonFood, code: Code): Script
   return twentyFour;
 }
 
-// whether the unfed healer follows neither the healer player nor the defender by the time they'd meet it
-function staysAway(h: HealerApi, id: number): boolean {
-  const healer = livingHealer(h, id);
-  const coming = healer !== undefined && (luredOntoRole(h, healer, "defender") || luredOntoRole(h, healer, "healer"));
-  return !coming && foodsEaten(h, id) === 0 && h.time >= STAYS_AWAY_FROM - TICK / 2;
-}
-
 // Walks to (45,41) to meet the 24s, and returns whether its first target is the defender
 function* meetTwentyFour(h: HealerApi): ScriptSteps<boolean> {
   yield* h.send(h.clicks.walk(SPAWN_MEET));
@@ -231,6 +221,16 @@ function* meetTwentyFour(h: HealerApi): ScriptSteps<boolean> {
   const spawned = healer();
   return spawned !== undefined && luredOntoRole(h, spawned, "defender");
 }
+
+// whether the unfed healer follows neither the healer player nor the defender by the time they'd meet it
+function staysAway(h: HealerApi, id: number): boolean {
+  const healer = livingHealer(h, id);
+  const coming = healer !== undefined && (luredOntoRole(h, healer, "defender") || luredOntoRole(h, healer, "healer"));
+  return !coming && foodsEaten(h, id) === 0 && h.time >= STAYS_AWAY_FROM - TICK / 2;
+}
+
+// A 6s that missed its 4(24) gets extra second call food, so it dies by 54.0 for the 54s
+const SIX_BY_FIFTY_FOUR: ReserveGoal = { spawnOn: { [FIFTY_FOUR]: waveTick(54.0) }, code: { [SIX]: 0 } };
 
 interface SecondCall {
   readonly firstCall: PoisonFood;
@@ -277,18 +277,6 @@ function* feedSecondCall(h: HealerApi, { firstCall, twentyFour, code, tracker }:
   return call;
 }
 
-// the 18s and 24s left short when a food stayed for the 36s, by the foods they're owed
-function rpsOwed(h: HealerApi, twentyFourTotal: number): ReadonlyMap<number, number> {
-  if (!calledRp(h)) {
-    return new Map();
-  }
-  const owed = [
-    [EIGHTEEN, foodsOwed(h, EIGHTEEN, EIGHTEEN_FOODS)],
-    [TWENTY_FOUR, foodsOwed(h, TWENTY_FOUR, twentyFourTotal)],
-  ] as const;
-  return new Map(owed.filter(([, foods]) => foods > 0));
-}
-
 // The 24s's foods by 33: after Nuff's, all of them. Spaced foods poison longer, so after a 1 food first call the 2x code's
 // second rp waits for 39 too.
 function twentyFourAtThirtyThree({ first, second, nuff }: TwentyFourPlan, besideEarly: boolean): number {
@@ -305,4 +293,16 @@ function twentyFourAtThirtyThree({ first, second, nuff }: TwentyFourPlan, beside
 function towardTheDispenser(h: HealerApi, id: number): boolean {
   const healer = livingHealer(h, id);
   return healer !== undefined && healer.position.y < h.me.position.y && healer.position.x <= h.me.position.x;
+}
+
+// the 18s and 24s left short when a food stayed for the 36s, by the foods they're owed
+function rpsOwed(h: HealerApi, twentyFourTotal: number): ReadonlyMap<number, number> {
+  if (!calledRp(h)) {
+    return new Map();
+  }
+  const owed = [
+    [EIGHTEEN, foodsOwed(h, EIGHTEEN, EIGHTEEN_FOODS)],
+    [TWENTY_FOUR, foodsOwed(h, TWENTY_FOUR, twentyFourTotal)],
+  ] as const;
+  return new Map(owed.filter(([, foods]) => foods > 0));
 }

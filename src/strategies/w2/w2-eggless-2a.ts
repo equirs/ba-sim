@@ -19,16 +19,6 @@ const isSpecced = ({ kind, id }: CombatNpcView) =>
 const skippedAfter = (safety: SafetySpec, { kind, id }: CombatNpcView) =>
   safety.used && kind === "ranger" && id === TWENTY_FOUR_SECOND_RANGER;
 
-// returns whether the npc has spawned and is dying or gone
-function diedOnce(m: AttackerApi, kind: "fighter" | "ranger", id: number): () => boolean {
-  let spawned = false;
-  return () => {
-    const npc = m.game.combatNpcs.find((other) => other.kind === kind && other.id === id);
-    spawned ||= npc !== undefined;
-    return spawned && (npc === undefined || npc.dying);
-  };
-}
-
 /**
  * Takes arrows, settles beside the ranger spawn to kill rangers and help kill fighters, the 6s spawns first, with a
  * safety spec on one after a very low first hit. Claw specs the 24s ranger (unless the safety spec went out), then
@@ -67,3 +57,13 @@ export default attackerScript({
     yield* fightCombatNpcs(m, { ...plan, home: BY_THE_FIGHTER_SPAWN });
   },
 });
+
+// returns whether the npc has spawned and is dying or gone
+function diedOnce(m: AttackerApi, kind: "fighter" | "ranger", id: number): () => boolean {
+  let spawned = false;
+  return () => {
+    const npc = m.game.combatNpcs.find((other) => other.kind === kind && other.id === id);
+    spawned ||= npc !== undefined;
+    return spawned && (npc === undefined || npc.dying);
+  };
+}

@@ -19,12 +19,6 @@ const TOWARD_THE_CANNON = tile(38, 31);
 const STOP_FOR_THE_CAPE = 44.4;
 const USUAL_END = 54.0;
 
-// the collector's or defender's call that the 36s healer is on them, so the reds can bring a 51.0
-function heardFiftyOne(m: AttackerApi): boolean {
-  const from = (role: Role) => heardChat(m, "51p", { role, channel: "friends" });
-  return from("collector") || from("defender");
-}
-
 /**
  * Takes arrows and runs up to west of the ranger spawn, out of the healers' sight. Bows fighters first and rangers
  * otherwise, from there during the first call, and claw specs the 30s fighter and the 36s fighter, from beside its spawn,
@@ -63,6 +57,22 @@ export default attackerScript({
   },
 });
 
+// waits until 45.0. When a cape will follow, it wears the cape at 44.4 and stops a walk still going then
+function* standByForTheCape(m: AttackerApi): ScriptSteps {
+  while (m.time < FORCED_FIFTY_ONE_CAPE - TICK / 2) {
+    const setUp = heardFiftyOne(m) && m.time >= STOP_FOR_THE_CAPE - TICK / 2;
+    const stop = setUp && m.ticksToArrive() > 0 ? [m.clicks.walk(m.me.position)] : [];
+    const clicks = setUp ? [...stop, ...m.clicks.wield("infernal-max-cape")] : [];
+    yield* clicks.length > 0 ? m.send(...clicks) : m.wait();
+  }
+}
+
+// the collector's or defender's call that the 36s healer is on them, so the reds can bring a 51.0
+function heardFiftyOne(m: AttackerApi): boolean {
+  const from = (role: Role) => heardChat(m, "51p", { role, channel: "friends" });
+  return from("collector") || from("defender");
+}
+
 // The guaranteed interface goes with the cape when the healers look set to outlive the 51.0 check, counting the reds
 // the collector, defender and 2nd attacker dupe during it. The defender's fake multi takes the runners. A forced cape
 // goes at 45.0, so the check its second holds a tick past the stall is still 51.0, else the cape waits for 45.6.
@@ -72,14 +82,4 @@ function* fiftyOneCape(m: AttackerApi): ScriptSteps {
     yield* m.waitUntilTime(FIFTY_ONE_CAPE);
   }
   yield* m.stall("max-cape", ...(outlasts() ? guaranteedInterface(m) : []));
-}
-
-// waits until 45.0. When a cape will follow, it wears the cape at 44.4 and stops a walk still going then
-function* standByForTheCape(m: AttackerApi): ScriptSteps {
-  while (m.time < FORCED_FIFTY_ONE_CAPE - TICK / 2) {
-    const setUp = heardFiftyOne(m) && m.time >= STOP_FOR_THE_CAPE - TICK / 2;
-    const stop = setUp && m.ticksToArrive() > 0 ? [m.clicks.walk(m.me.position)] : [];
-    const clicks = setUp ? [...stop, ...m.clicks.wield("infernal-max-cape")] : [];
-    yield* clicks.length > 0 ? m.send(...clicks) : m.wait();
-  }
 }

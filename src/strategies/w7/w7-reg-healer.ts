@@ -73,15 +73,52 @@ const LATE_CALL_AT = 60.6;
 // a 48s this far north is past the east cannon, not on its spot east of it
 const NORTH_OF_CANNON_Y = 36;
 
-function northOfTheCannon(h: HealerApi): boolean {
-  const fortyEight = livingHealer(h, FORTY_EIGHT);
-  return fortyEight !== undefined && fortyEight.position.y >= NORTH_OF_CANNON_Y;
+/**
+ * The healer's half of W7 reg, with the code 2(18) - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5(48) - 1 // 0-0-0-0-0 -
+ * 1 - spam. It alchs the horn before stocking, which leaves room for 14 of the last call's food after the restock.
+ */
+export default healerScript({
+  id: "w7-reg-healer",
+  name: "Reg healer",
+  role: "healer",
+  waves: [7],
+  formats: ["DuoAtt"],
+  codes: [
+    {
+      text: "W7 alch reg (42 48 60)\n2(18) 5(27) 1 1\n1(33) 0 1(33) 1 5(48) 1\n14-14 restock\n0 0 0 0 0 1 spam",
+      end: 75.0,
+    },
+  ],
+  *run(h) {
+    h.keepCalling();
+    const tracker = poisonTracker();
+    yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), playWave(h, tracker));
+  },
+});
+
+function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
+  yield* stockFirstCall(h, 0, { alch: true });
+  const firstCall = yield* feedRegFirstCall(h, REG_CODE);
+  // a heads up for the team once an rp goes narnia, e.g. "6s narnia"
+  const callNarnia = callNarnias(h, GOAL_END);
+  yield* eachTick(callNarnia, secondAndLastCalls(h, { firstCall, tracker }));
 }
 
-function lured(h: HealerApi): boolean {
-  return h.game.healers.some(
-    ({ id, dying, position }) => id === FORTY_EIGHT && !dying && chebyshev(position, FORTY_EIGHT_SPOT) <= LURED_REACH,
-  );
+function* secondAndLastCalls(h: HealerApi, after: AfterFirstCall): ScriptSteps {
+  const secondCall = yield* feedRegSecondCall(h, REG_CODE, after);
+  yield* playLastCall(h, secondCall);
+}
+
+// restocks and plays the last call, calling a late end in time for the main's cape on 61.8
+function* playLastCall(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
+  let judged = false;
+  const judge = () => {
+    if (!judged && h.time >= LATE_CALL_AT - TICK / 2) {
+      judged = true;
+      callIfLate(h);
+    }
+  };
+  yield* eachTick(judge, restockThenFeed(h, secondCall));
 }
 
 /**
@@ -101,16 +138,10 @@ function callIfLate(h: HealerApi): void {
   }
 }
 
-// restocks and plays the last call, calling a late end in time for the main's cape on 61.8
-function* playLastCall(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
-  let judged = false;
-  const judge = () => {
-    if (!judged && h.time >= LATE_CALL_AT - TICK / 2) {
-      judged = true;
-      callIfLate(h);
-    }
-  };
-  yield* eachTick(judge, restockThenFeed(h, secondCall));
+function lured(h: HealerApi): boolean {
+  return h.game.healers.some(
+    ({ id, dying, position }) => id === FORTY_EIGHT && !dying && chebyshev(position, FORTY_EIGHT_SPOT) <= LURED_REACH,
+  );
 }
 
 function* restockThenFeed(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
@@ -133,48 +164,6 @@ function* feedLastCall(h: HealerApi): ScriptSteps {
   const done = () => (narniaRps(h, GOAL_END).length > 0 ? sixtyDiesBeforeNarnia(h) : cutShort());
   yield* feedUpTo(h, SIXTY, h.me.count(call), { deadline: () => (done() ? -Infinity : Infinity) });
   yield* killLateHealers(h);
-}
-
-// whether poison kills the 60s by the time the narnia rps die once the player runs to them and feeds them
-function sixtyDiesBeforeNarnia(h: HealerApi): boolean {
-  const run = (at: Tile) => Math.ceil(chebyshev(h.me.position, at) / 2);
-  const narniaEnd = Math.max(
-    ...narniaRps(h, GOAL_END).map((healer) => deathAfter(healer, 1, h.game.tick, run(healer.position))),
-  );
-  return (deathsOf(h).get(SIXTY) ?? -Infinity) <= narniaEnd;
-}
-
-// whether the 60s, with the rest of the food, and the 42s, by poison, can die by 75.0
-function seventyFiveOn(h: HealerApi): boolean {
-  const sixty = livingHealer(h, SIXTY);
-  const call = h.heard;
-  const foods = call === null ? 0 : h.me.count(call);
-  const sixtyDies = sixty === undefined || deathAfter(sixty, foods, h.game.tick) <= GOAL_END;
-  return sixtyDies && (deathsOf(h).get(FORTY_TWO) ?? 0) <= GOAL_END;
-}
-
-function deathsOf(h: HealerApi): Map<number, number> {
-  const living = h.game.healers.filter(({ dying }) => !dying);
-  return new Map(living.map((healer) => [healer.id, deathTick(poisonEstimate(healer), h.game.tick)]));
-}
-
-function outlivesSixty(h: HealerApi): boolean {
-  const deaths = deathsOf(h);
-  const sixty = deaths.get(SIXTY);
-  return sixty !== undefined && [...deaths].some(([id, death]) => id !== SIXTY && death > sixty + LATE_BY);
-}
-
-// an earlier healer near the player that poison won't kill by 75.0, e.g. one that wandered off, not rp'd on this run
-function strayNearby(h: HealerApi, rpd: ReadonlySet<number>): HealerView | undefined {
-  const deaths = deathsOf(h);
-  return h.game.healers.find(
-    ({ id, dying, position }) =>
-      !dying &&
-      id <= FORTY_TWO &&
-      !rpd.has(id) &&
-      chebyshev(position, h.me.position) <= DETOUR_REACH &&
-      (deaths.get(id) ?? 0) > GOAL_END,
-  );
 }
 
 /**
@@ -203,6 +192,29 @@ function* runBackToTheFortyEight(h: HealerApi): ScriptSteps {
   }
 }
 
+function northOfTheCannon(h: HealerApi): boolean {
+  const fortyEight = livingHealer(h, FORTY_EIGHT);
+  return fortyEight !== undefined && fortyEight.position.y >= NORTH_OF_CANNON_Y;
+}
+
+// an earlier healer near the player that poison won't kill by 75.0, e.g. one that wandered off, not rp'd on this run
+function strayNearby(h: HealerApi, rpd: ReadonlySet<number>): HealerView | undefined {
+  const deaths = deathsOf(h);
+  return h.game.healers.find(
+    ({ id, dying, position }) =>
+      !dying &&
+      id <= FORTY_TWO &&
+      !rpd.has(id) &&
+      chebyshev(position, h.me.position) <= DETOUR_REACH &&
+      (deaths.get(id) ?? 0) > GOAL_END,
+  );
+}
+
+function deathsOf(h: HealerApi): Map<number, number> {
+  const living = h.game.healers.filter(({ dying }) => !dying);
+  return new Map(living.map((healer) => [healer.id, deathTick(poisonEstimate(healer), h.game.tick)]));
+}
+
 // A tick toward a lured 48s's food, clicked once since the path follows a moving healer, or toward the cubby. Returns
 // whether the feed was clicked.
 function* towardTheFortyEight(h: HealerApi, clicked: boolean, feedsIt: boolean): ScriptSteps<boolean> {
@@ -217,48 +229,36 @@ function* towardTheFortyEight(h: HealerApi, clicked: boolean, feedsIt: boolean):
   return false;
 }
 
-function westOfTheCannon({ x, y }: Tile): boolean {
-  return x < WEST_OF_CANNON_X && y >= CANNON_ROWS.from && y <= CANNON_ROWS.to;
-}
-
 // the command, or a walk to the east side of the east cannon while the command's path runs up its west side
 function viaTheEastSide(h: HealerApi, command: Command): Command {
   const south = h.me.position.y < EAST_OF_CANNON.y;
   return south && h.previewSteps(command).some(westOfTheCannon) ? h.clicks.walk(EAST_OF_CANNON) : command;
 }
 
-function* secondAndLastCalls(h: HealerApi, after: AfterFirstCall): ScriptSteps {
-  const secondCall = yield* feedRegSecondCall(h, REG_CODE, after);
-  yield* playLastCall(h, secondCall);
+function westOfTheCannon({ x, y }: Tile): boolean {
+  return x < WEST_OF_CANNON_X && y >= CANNON_ROWS.from && y <= CANNON_ROWS.to;
 }
 
-function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
-  yield* stockFirstCall(h, 0, { alch: true });
-  const firstCall = yield* feedRegFirstCall(h, REG_CODE);
-  // a heads up for the team once an rp goes narnia, e.g. "6s narnia"
-  const callNarnia = callNarnias(h, GOAL_END);
-  yield* eachTick(callNarnia, secondAndLastCalls(h, { firstCall, tracker }));
+function outlivesSixty(h: HealerApi): boolean {
+  const deaths = deathsOf(h);
+  const sixty = deaths.get(SIXTY);
+  return sixty !== undefined && [...deaths].some(([id, death]) => id !== SIXTY && death > sixty + LATE_BY);
 }
 
-/**
- * The healer's half of W7 reg, with the code 2(18) - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5(48) - 1 // 0-0-0-0-0 -
- * 1 - spam. It alchs the horn before stocking, which leaves room for 14 of the last call's food after the restock.
- */
-export default healerScript({
-  id: "w7-reg-healer",
-  name: "Reg healer",
-  role: "healer",
-  waves: [7],
-  formats: ["DuoAtt"],
-  codes: [
-    {
-      text: "W7 alch reg (42 48 60)\n2(18) 5(27) 1 1\n1(33) 0 1(33) 1 5(48) 1\n14-14 restock\n0 0 0 0 0 1 spam",
-      end: 75.0,
-    },
-  ],
-  *run(h) {
-    h.keepCalling();
-    const tracker = poisonTracker();
-    yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), playWave(h, tracker));
-  },
-});
+// whether the 60s, with the rest of the food, and the 42s, by poison, can die by 75.0
+function seventyFiveOn(h: HealerApi): boolean {
+  const sixty = livingHealer(h, SIXTY);
+  const call = h.heard;
+  const foods = call === null ? 0 : h.me.count(call);
+  const sixtyDies = sixty === undefined || deathAfter(sixty, foods, h.game.tick) <= GOAL_END;
+  return sixtyDies && (deathsOf(h).get(FORTY_TWO) ?? 0) <= GOAL_END;
+}
+
+// whether poison kills the 60s by the time the narnia rps die once the player runs to them and feeds them
+function sixtyDiesBeforeNarnia(h: HealerApi): boolean {
+  const run = (at: Tile) => Math.ceil(chebyshev(h.me.position, at) / 2);
+  const narniaEnd = Math.max(
+    ...narniaRps(h, GOAL_END).map((healer) => deathAfter(healer, 1, h.game.tick, run(healer.position))),
+  );
+  return (deathsOf(h).get(SIXTY) ?? -Infinity) <= narniaEnd;
+}

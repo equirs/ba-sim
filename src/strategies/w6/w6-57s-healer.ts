@@ -54,209 +54,6 @@ const LATE_END_CALL = "60";
 const ON_THE_36S = 42.0;
 const SPAWN_WALKS_UP = 2 * TICK;
 
-function runTicks(from: Tile, to: Tile): number {
-  return Math.ceil(chebyshev(from, to) / 2);
-}
-
-// The tile beside the healer on the player's side, or the player's own tile when already beside it. A walk there takes
-// a tick, so it goes by the healer's next tile.
-function besideHealer(h: HealerApi, healerId: number): Tile {
-  const me = h.me.position;
-  const healer = h.game.healer(healerId);
-  if (healer === undefined || chebyshev(me, healer.position) <= 1) {
-    return me;
-  }
-  const at = healer.nextPosition;
-  return tile(at.x + Math.sign(me.x - at.x), at.y + Math.sign(me.y - at.y));
-}
-
-// the last time the player can click to feed the healer and still run from beside it to the tile by the time
-function feedThenLeaveBy(h: HealerApi, healerId: number, to: Tile, arriveBy: number): number {
-  const from = besideHealer(h, healerId);
-  return arriveBy - (runTicks(h.me.position, from) + runTicks(from, to)) * TICK;
-}
-
-// The player waits on the spawn meeting tile so the 24s walks up for a first food in its window. A click right after a
-// step waits, so a walk there needs a spare tick.
-function feedThenMeetTwentyFourBy(h: HealerApi, healerId: number): number {
-  const walks = !sameTile(besideHealer(h, healerId), SPAWN_MEET);
-  const lastClick = lastFreshSpawnClick(TWENTY_FOUR_SECOND_SPAWN);
-  return feedThenLeaveBy(h, healerId, SPAWN_MEET, lastClick - (walks ? TICK : 0));
-}
-
-// a healer on the way north to the dispenser costs no time
-function feedThenRestockBy(h: HealerApi, healerId: number, arriveBy = LATEST_DISPENSER_ARRIVAL): number {
-  return feedThenLeaveBy(h, healerId, HEALER_DISPENSER, arriveBy);
-}
-
-// the latest arrival at the dispenser that leaves time for the takes and the run to the block tile
-function latestLateArrival(): number {
-  return LATEST_BLOCK - runTicks(HEALER_DISPENSER, BLOCK_THE_42S) * TICK - TAKES_TIME;
-}
-
-// each first call healer with the foods its code gives it
-const CODE: readonly (readonly [healerId: number, foods: number])[] = [
-  [SIX_SECOND, SIX_SECOND_FOODS],
-  [TWELVE_SECOND, TWELVE_SECOND_FOODS],
-  [EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS],
-  [TWENTY_FOUR_SECOND, TWENTY_FOUR_SECOND_FOODS],
-];
-
-// the healers short of their code's food, nearest first
-function shortOfCode(h: HealerApi): (readonly [healerId: number, foods: number])[] {
-  return CODE.filter(([id, foods]) => !hasDied(h, id) && foodsEaten(h, id) < foods).sort(
-    ([a], [b]) => distanceTo(h, a) - distanceTo(h, b),
-  );
-}
-
-// Feeds each healer short of the code once, nearest first, until its deadline passes. A late restock can feed the rest
-// in any order, so the nearest goes first.
-function* feedNearestFirst(h: HealerApi, leaveBy: (healerId: number) => number): ScriptSteps<number> {
-  const tried = new Set<number>();
-  let landed = 0;
-  for (;;) {
-    const next = shortOfCode(h).find(([id]) => !tried.has(id));
-    if (next === undefined) {
-      return landed;
-    }
-    const [id, foods] = next;
-    tried.add(id);
-    landed += yield* feedWithOneClick(h, id, foods - foodsEaten(h, id), { deadline: () => leaveBy(id) });
-  }
-}
-
-// Food on the 6s and 12s kills them by 36.0 and 42.0, which brings out the 36s and 42s on time, so these come before the
-// rest of the 18s's and 24s's.
-function* feedSixAndTwelve(h: HealerApi, leaveBy: (healerId: number) => number): ScriptSteps {
-  yield* feedWithOneClick(h, SIX_SECOND, SIX_SECOND_FOODS - foodsEaten(h, SIX_SECOND), {
-    deadline: () => leaveBy(SIX_SECOND),
-  });
-  yield* feedWithOneClick(h, TWELVE_SECOND, TWELVE_SECOND_FOODS - foodsEaten(h, TWELVE_SECOND), {
-    deadline: () => leaveBy(TWELVE_SECOND),
-  });
-}
-
-// a first food lands in its window, then the last food at or after 21.0
-function* feedEighteenSecond(h: HealerApi): ScriptSteps {
-  const leaveBy = (healerId: number) => feedThenMeetTwentyFourBy(h, healerId);
-  yield* feedWithOneClick(h, EIGHTEEN_SECOND, 1, { deadline: lastFreshSpawnClick(EIGHTEEN_SECOND_SPAWN) });
-  yield* h.waitUntilTime(20.4);
-  yield* feedWithOneClick(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS - foodsEaten(h, EIGHTEEN_SECOND), {
-    deadline: () => leaveBy(EIGHTEEN_SECOND),
-  });
-  yield* feedSixAndTwelve(h, leaveBy);
-  yield* h.send(h.clicks.walk(SPAWN_MEET));
-}
-
-function* feedTwentyFour(h: HealerApi, foods: number, leaveBy: (healerId: number) => number): ScriptSteps {
-  yield* feedWithOneClick(h, TWENTY_FOUR_SECOND, foods - foodsEaten(h, TWENTY_FOUR_SECOND), {
-    deadline: () => leaveBy(TWENTY_FOUR_SECOND),
-  });
-}
-
-// A 6s or 12s short of the code costs more than the 24s's 4th food, so they come first.
-function* feedRestOfCode(h: HealerApi, leaveBy: (healerId: number) => number): ScriptSteps {
-  yield* feedSixAndTwelve(h, leaveBy);
-  yield* feedTwentyFour(h, TWENTY_FOUR_SECOND_FOODS, leaveBy);
-  yield* feedWithOneClick(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS - foodsEaten(h, EIGHTEEN_SECOND), {
-    deadline: () => leaveBy(EIGHTEEN_SECOND),
-  });
-}
-
-// A first food lands in its window, and the last at or after 27.0, which a 3rd food from the first click meets. Food
-// still short of the code by the restock is worth a late restock. Returns whether the restock runs late for it.
-function* feedTwentyFourSecond(h: HealerApi): ScriptSteps<boolean> {
-  const onTime = (healerId: number) => feedThenRestockBy(h, healerId);
-  yield* h.waitUntilTime(FIRST_TWENTY_FOUR_CLICK);
-  yield* feedTwentyFour(h, TWENTY_FOUR_SECOND_FOODS - 1, onTime);
-  yield* feedRestOfCode(h, onTime);
-  const landed = yield* feedNearestFirst(h, (healerId) => feedThenRestockBy(h, healerId, latestLateArrival()));
-  return landed > 0 && h.time + runTicks(h.me.position, HEALER_DISPENSER) * TICK > LATEST_DISPENSER_ARRIVAL;
-}
-
-function* feedFirstCall(h: HealerApi): ScriptSteps<boolean> {
-  // the 18s walks up to the player, which allows a 5th food on the 6s at 18.6 from the block tile
-  const leaveForEighteen = soonest(
-    () => leaveForFreshSpawn(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_SPAWN) + SPAWN_WALKS_UP,
-  );
-  yield* meetSix(h, 13.2);
-  yield* feedWithOneClick(h, SIX_SECOND, 3 - foodsEaten(h, SIX_SECOND), { deadline: 13.2 });
-  yield* feedWithOneClick(h, TWELVE_SECOND, TWELVE_SECOND_FOODS, {
-    deadline: () => Math.min(16.8, leaveForEighteen()),
-  });
-  yield* feedWithOneClick(h, SIX_SECOND, 5 - foodsEaten(h, SIX_SECOND), {
-    deadline: () => Math.min(18.6, leaveForEighteen()),
-  });
-  yield* headForSpawn(h, EIGHTEEN_SECOND, SPAWN_MEET);
-  yield* feedEighteenSecond(h);
-  return yield* feedTwentyFourSecond(h);
-}
-
-// steps onto the lane as far north as it goes west, in whole ticks of running, so the run takes no longer
-function* joinRestockLane(h: HealerApi): ScriptSteps {
-  const { x, y } = h.me.position;
-  const west = x - RESTOCK_LANE_X;
-  if (west > 0) {
-    yield* h.walkTo(tile(RESTOCK_LANE_X, y - 2 * Math.ceil(west / 2)));
-  }
-}
-
-// tells the team the 18s or 24s missed its code's food, so the 42s or 48s comes late and the wave runs long
-function callRp(h: HealerApi): void {
-  if (
-    foodsEaten(h, EIGHTEEN_SECOND) < EIGHTEEN_SECOND_FOODS ||
-    foodsEaten(h, TWENTY_FOUR_SECOND) < TWENTY_FOUR_SECOND_FOODS
-  ) {
-    h.chat("rp");
-  }
-}
-
-// Runs to the dispenser, destroying the other food on the way, for four takes and no Stock-Up. The destroy waits for the
-// new call, since a main's shrink can hold the first call to 32.4. Clicks on the dispenser wait for each take, since a
-// click on the tick one lands is lost.
-function* restock(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
-  yield* joinRestockLane(h);
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
-  yield* h.waitUntilTime(31.8);
-  yield* h.waitUntil(() => h.heard !== null && h.heard !== firstCall, Infinity);
-  yield* destroyOtherFood(h);
-  yield* h.waitUntilTime(FIRST_RESTOCK_CLICK);
-  yield* h.takePoison(yield* h.hearCall());
-  for (let take = 0; take < 3; take++) {
-    yield* h.send(h.clicks.takePoison(yield* h.hearCall()));
-  }
-}
-
-function fortyTwoArrivesNextTick(h: HealerApi): boolean {
-  const healer = h.game.healer(FORTY_TWO_SECOND);
-  const { x, y } = h.me.position;
-  return healer !== undefined && Math.abs(healer.nextPosition.x - x) + Math.abs(healer.nextPosition.y - y) === 1;
-}
-
-// Loaded eggs will deal the 3 damage that saves a food during the cape, before they could show as hits on the 36s.
-function thirtySixFoods(h: HealerApi): number {
-  const loaded = h.game.eggsLoaded("red") + h.game.eggsLoaded("green");
-  return loaded > 0 ? THIRTY_SIX_SECOND_FOODS_WITH_EGGS : THIRTY_SIX_SECOND_FOODS;
-}
-
-// A first food on the 42s as the main brings it up to the player starts its poison early, and each is in reach from the
-// same tile. Eggs and poison finish the 36s after its last food, so the rest go on the 42s.
-function* spamLastHealers(h: HealerApi): ScriptSteps {
-  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, thirtySixFoods(h), {
-    deadline: () => (fortyTwoArrivesNextTick(h) ? 0 : Infinity),
-  });
-  yield* feedWithOneClick(h, FORTY_TWO_SECOND, 1);
-  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, thirtySixFoods(h) - foodsEaten(h, THIRTY_SIX_SECOND));
-  yield* feedWithOneClick(h, FORTY_TWO_SECOND, Infinity);
-}
-
-function* lureTheThirtySix(h: HealerApi): ScriptSteps {
-  yield* h.waitUntilTime(LEAVE_THE_DISPENSER);
-  yield* h.send(h.clicks.walk(NORTH_EAST_OF_DISPENSER));
-  yield* h.send(h.clicks.walk(NORTH_ALONG_THE_LANE));
-  yield* h.waitUntilTime(ON_THE_36S);
-}
-
 /**
  * The healer's half of the 57s wave 6, with the code 6-5-3(21)-4(27) // 0-0-0-0-spam-spam. The step 1 north-east of the
  * dispenser at 38.4 times the run north. A click on the 36s at 42.0 aims at the tile south of it, (37, 34). The 36s walks
@@ -287,3 +84,206 @@ export default healerScript({
     yield* finishHealers(h);
   },
 });
+
+function* feedFirstCall(h: HealerApi): ScriptSteps<boolean> {
+  // the 18s walks up to the player, which allows a 5th food on the 6s at 18.6 from the block tile
+  const leaveForEighteen = soonest(
+    () => leaveForFreshSpawn(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_SPAWN) + SPAWN_WALKS_UP,
+  );
+  yield* meetSix(h, 13.2);
+  yield* feedWithOneClick(h, SIX_SECOND, 3 - foodsEaten(h, SIX_SECOND), { deadline: 13.2 });
+  yield* feedWithOneClick(h, TWELVE_SECOND, TWELVE_SECOND_FOODS, {
+    deadline: () => Math.min(16.8, leaveForEighteen()),
+  });
+  yield* feedWithOneClick(h, SIX_SECOND, 5 - foodsEaten(h, SIX_SECOND), {
+    deadline: () => Math.min(18.6, leaveForEighteen()),
+  });
+  yield* headForSpawn(h, EIGHTEEN_SECOND, SPAWN_MEET);
+  yield* feedEighteenSecond(h);
+  return yield* feedTwentyFourSecond(h);
+}
+
+// a first food lands in its window, then the last food at or after 21.0
+function* feedEighteenSecond(h: HealerApi): ScriptSteps {
+  const leaveBy = (healerId: number) => feedThenMeetTwentyFourBy(h, healerId);
+  yield* feedWithOneClick(h, EIGHTEEN_SECOND, 1, { deadline: lastFreshSpawnClick(EIGHTEEN_SECOND_SPAWN) });
+  yield* h.waitUntilTime(20.4);
+  yield* feedWithOneClick(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS - foodsEaten(h, EIGHTEEN_SECOND), {
+    deadline: () => leaveBy(EIGHTEEN_SECOND),
+  });
+  yield* feedSixAndTwelve(h, leaveBy);
+  yield* h.send(h.clicks.walk(SPAWN_MEET));
+}
+
+// Food on the 6s and 12s kills them by 36.0 and 42.0, which brings out the 36s and 42s on time, so these come before the
+// rest of the 18s's and 24s's.
+function* feedSixAndTwelve(h: HealerApi, leaveBy: (healerId: number) => number): ScriptSteps {
+  yield* feedWithOneClick(h, SIX_SECOND, SIX_SECOND_FOODS - foodsEaten(h, SIX_SECOND), {
+    deadline: () => leaveBy(SIX_SECOND),
+  });
+  yield* feedWithOneClick(h, TWELVE_SECOND, TWELVE_SECOND_FOODS - foodsEaten(h, TWELVE_SECOND), {
+    deadline: () => leaveBy(TWELVE_SECOND),
+  });
+}
+
+// The player waits on the spawn meeting tile so the 24s walks up for a first food in its window. A click right after a
+// step waits, so a walk there needs a spare tick.
+function feedThenMeetTwentyFourBy(h: HealerApi, healerId: number): number {
+  const walks = !sameTile(besideHealer(h, healerId), SPAWN_MEET);
+  const lastClick = lastFreshSpawnClick(TWENTY_FOUR_SECOND_SPAWN);
+  return feedThenLeaveBy(h, healerId, SPAWN_MEET, lastClick - (walks ? TICK : 0));
+}
+
+// The tile beside the healer on the player's side, or the player's own tile when already beside it. A walk there takes
+// a tick, so it goes by the healer's next tile.
+function besideHealer(h: HealerApi, healerId: number): Tile {
+  const me = h.me.position;
+  const healer = h.game.healer(healerId);
+  if (healer === undefined || chebyshev(me, healer.position) <= 1) {
+    return me;
+  }
+  const at = healer.nextPosition;
+  return tile(at.x + Math.sign(me.x - at.x), at.y + Math.sign(me.y - at.y));
+}
+
+// the last time the player can click to feed the healer and still run from beside it to the tile by the time
+function feedThenLeaveBy(h: HealerApi, healerId: number, to: Tile, arriveBy: number): number {
+  const from = besideHealer(h, healerId);
+  return arriveBy - (runTicks(h.me.position, from) + runTicks(from, to)) * TICK;
+}
+
+function runTicks(from: Tile, to: Tile): number {
+  return Math.ceil(chebyshev(from, to) / 2);
+}
+
+// A first food lands in its window, and the last at or after 27.0, which a 3rd food from the first click meets. Food
+// still short of the code by the restock is worth a late restock. Returns whether the restock runs late for it.
+function* feedTwentyFourSecond(h: HealerApi): ScriptSteps<boolean> {
+  const onTime = (healerId: number) => feedThenRestockBy(h, healerId);
+  yield* h.waitUntilTime(FIRST_TWENTY_FOUR_CLICK);
+  yield* feedTwentyFour(h, TWENTY_FOUR_SECOND_FOODS - 1, onTime);
+  yield* feedRestOfCode(h, onTime);
+  const landed = yield* feedNearestFirst(h, (healerId) => feedThenRestockBy(h, healerId, latestLateArrival()));
+  return landed > 0 && h.time + runTicks(h.me.position, HEALER_DISPENSER) * TICK > LATEST_DISPENSER_ARRIVAL;
+}
+
+function* feedTwentyFour(h: HealerApi, foods: number, leaveBy: (healerId: number) => number): ScriptSteps {
+  yield* feedWithOneClick(h, TWENTY_FOUR_SECOND, foods - foodsEaten(h, TWENTY_FOUR_SECOND), {
+    deadline: () => leaveBy(TWENTY_FOUR_SECOND),
+  });
+}
+
+// A 6s or 12s short of the code costs more than the 24s's 4th food, so they come first.
+function* feedRestOfCode(h: HealerApi, leaveBy: (healerId: number) => number): ScriptSteps {
+  yield* feedSixAndTwelve(h, leaveBy);
+  yield* feedTwentyFour(h, TWENTY_FOUR_SECOND_FOODS, leaveBy);
+  yield* feedWithOneClick(h, EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS - foodsEaten(h, EIGHTEEN_SECOND), {
+    deadline: () => leaveBy(EIGHTEEN_SECOND),
+  });
+}
+
+// Feeds each healer short of the code once, nearest first, until its deadline passes. A late restock can feed the rest
+// in any order, so the nearest goes first.
+function* feedNearestFirst(h: HealerApi, leaveBy: (healerId: number) => number): ScriptSteps<number> {
+  const tried = new Set<number>();
+  let landed = 0;
+  for (;;) {
+    const next = shortOfCode(h).find(([id]) => !tried.has(id));
+    if (next === undefined) {
+      return landed;
+    }
+    const [id, foods] = next;
+    tried.add(id);
+    landed += yield* feedWithOneClick(h, id, foods - foodsEaten(h, id), { deadline: () => leaveBy(id) });
+  }
+}
+
+// each first call healer with the foods its code gives it
+const CODE: readonly (readonly [healerId: number, foods: number])[] = [
+  [SIX_SECOND, SIX_SECOND_FOODS],
+  [TWELVE_SECOND, TWELVE_SECOND_FOODS],
+  [EIGHTEEN_SECOND, EIGHTEEN_SECOND_FOODS],
+  [TWENTY_FOUR_SECOND, TWENTY_FOUR_SECOND_FOODS],
+];
+
+// the healers short of their code's food, nearest first
+function shortOfCode(h: HealerApi): (readonly [healerId: number, foods: number])[] {
+  return CODE.filter(([id, foods]) => !hasDied(h, id) && foodsEaten(h, id) < foods).sort(
+    ([a], [b]) => distanceTo(h, a) - distanceTo(h, b),
+  );
+}
+
+// a healer on the way north to the dispenser costs no time
+function feedThenRestockBy(h: HealerApi, healerId: number, arriveBy = LATEST_DISPENSER_ARRIVAL): number {
+  return feedThenLeaveBy(h, healerId, HEALER_DISPENSER, arriveBy);
+}
+
+// the latest arrival at the dispenser that leaves time for the takes and the run to the block tile
+function latestLateArrival(): number {
+  return LATEST_BLOCK - runTicks(HEALER_DISPENSER, BLOCK_THE_42S) * TICK - TAKES_TIME;
+}
+
+// tells the team the 18s or 24s missed its code's food, so the 42s or 48s comes late and the wave runs long
+function callRp(h: HealerApi): void {
+  if (
+    foodsEaten(h, EIGHTEEN_SECOND) < EIGHTEEN_SECOND_FOODS ||
+    foodsEaten(h, TWENTY_FOUR_SECOND) < TWENTY_FOUR_SECOND_FOODS
+  ) {
+    h.chat("rp");
+  }
+}
+
+// Runs to the dispenser, destroying the other food on the way, for four takes and no Stock-Up. The destroy waits for the
+// new call, since a main's shrink can hold the first call to 32.4. Clicks on the dispenser wait for each take, since a
+// click on the tick one lands is lost.
+function* restock(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
+  yield* joinRestockLane(h);
+  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
+  yield* h.waitUntilTime(31.8);
+  yield* h.waitUntil(() => h.heard !== null && h.heard !== firstCall, Infinity);
+  yield* destroyOtherFood(h);
+  yield* h.waitUntilTime(FIRST_RESTOCK_CLICK);
+  yield* h.takePoison(yield* h.hearCall());
+  for (let take = 0; take < 3; take++) {
+    yield* h.send(h.clicks.takePoison(yield* h.hearCall()));
+  }
+}
+
+// steps onto the lane as far north as it goes west, in whole ticks of running, so the run takes no longer
+function* joinRestockLane(h: HealerApi): ScriptSteps {
+  const { x, y } = h.me.position;
+  const west = x - RESTOCK_LANE_X;
+  if (west > 0) {
+    yield* h.walkTo(tile(RESTOCK_LANE_X, y - 2 * Math.ceil(west / 2)));
+  }
+}
+
+function* lureTheThirtySix(h: HealerApi): ScriptSteps {
+  yield* h.waitUntilTime(LEAVE_THE_DISPENSER);
+  yield* h.send(h.clicks.walk(NORTH_EAST_OF_DISPENSER));
+  yield* h.send(h.clicks.walk(NORTH_ALONG_THE_LANE));
+  yield* h.waitUntilTime(ON_THE_36S);
+}
+
+// A first food on the 42s as the main brings it up to the player starts its poison early, and each is in reach from the
+// same tile. Eggs and poison finish the 36s after its last food, so the rest go on the 42s.
+function* spamLastHealers(h: HealerApi): ScriptSteps {
+  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, thirtySixFoods(h), {
+    deadline: () => (fortyTwoArrivesNextTick(h) ? 0 : Infinity),
+  });
+  yield* feedWithOneClick(h, FORTY_TWO_SECOND, 1);
+  yield* feedWithOneClick(h, THIRTY_SIX_SECOND, thirtySixFoods(h) - foodsEaten(h, THIRTY_SIX_SECOND));
+  yield* feedWithOneClick(h, FORTY_TWO_SECOND, Infinity);
+}
+
+// Loaded eggs will deal the 3 damage that saves a food during the cape, before they could show as hits on the 36s.
+function thirtySixFoods(h: HealerApi): number {
+  const loaded = h.game.eggsLoaded("red") + h.game.eggsLoaded("green");
+  return loaded > 0 ? THIRTY_SIX_SECOND_FOODS_WITH_EGGS : THIRTY_SIX_SECOND_FOODS;
+}
+
+function fortyTwoArrivesNextTick(h: HealerApi): boolean {
+  const healer = h.game.healer(FORTY_TWO_SECOND);
+  const { x, y } = h.me.position;
+  return healer !== undefined && Math.abs(healer.nextPosition.x - x) + Math.abs(healer.nextPosition.y - y) === 1;
+}

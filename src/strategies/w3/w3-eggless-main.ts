@@ -25,24 +25,6 @@ const RANGERS_LEFT_FROM = 18.0;
 
 const isSpecced = ({ kind, id }: CombatNpcView) => kind === "fighter" && SPECCED_FIGHTERS.includes(id);
 
-// the first two runners' first movements, where known; a blocked west counts as east
-function firstTwoGo(m: AttackerApi, direction: "south" | "east"): boolean {
-  return [1, 2].every((id) => {
-    const first = seenMoves(m, id)[0];
-    return first !== undefined && (direction === "south" ? first === "south" : first !== "south");
-  });
-}
-
-// returns whether the last fighter has spawned and is dying or gone
-function lastFighterDead(m: AttackerApi): () => boolean {
-  let spawned = false;
-  return () => {
-    const last = m.game.combatNpcs.find(({ kind, id }) => kind === "fighter" && id === m.game.fightersTotal);
-    spawned ||= last !== undefined;
-    return spawned && (last === undefined || last.dying);
-  };
-}
-
 /**
  * Takes arrows, moves up to bow fighters, and helps kill rangers until the 18s spawn. Claw specs the 24s and 30s
  * fighters, with the claws on ahead of each. Shrinks at 17.4 when the first two runners went south, to force early
@@ -86,3 +68,21 @@ export default attackerScript({
     yield* holdWaveEndCheck(m);
   },
 });
+
+// the first two runners' first movements, where known; a blocked west counts as east
+function firstTwoGo(m: AttackerApi, direction: "south" | "east"): boolean {
+  return [1, 2].every((id) => {
+    const first = seenMoves(m, id)[0];
+    return first !== undefined && (direction === "south" ? first === "south" : first !== "south");
+  });
+}
+
+// returns whether the last fighter has spawned and is dying or gone
+function lastFighterDead(m: AttackerApi): () => boolean {
+  let spawned = false;
+  return () => {
+    const last = m.game.combatNpcs.find(({ kind, id }) => kind === "fighter" && id === m.game.fightersTotal);
+    spawned ||= last !== undefined;
+    return spawned && (last === undefined || last.dying);
+  };
+}

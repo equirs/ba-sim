@@ -176,6 +176,24 @@ function* solo(d: DefenderApi): ScriptSteps {
   yield* d.send(...d.clicks.drop(yield* d.hearCall()), d.clicks.walk(EAST_TRAP));
 }
 
+// the runners that died or are dying, which the trap counts a tick or two later
+function runnersDown(d: DefenderApi): number {
+  return d.game.runnersTotal - d.game.runnersLeft;
+}
+
+function* leadFirstRunner(d: DefenderApi): ScriptSteps {
+  yield* d.dropOnArrival(FIXED_MAINSTACK_FOOD, REVERSE_TRAIL);
+  yield* d.dropOnArrival(1);
+  // a runner targets the newest food it sees in a zone, so the food north-west of the trap waits for its search
+  yield* d.waitUntil(() => d.game.runner(1)?.target !== null, Infinity);
+  yield* d.startWalking(NORTH_WEST_OF_TRAP);
+  yield* d.dropOnArrival(1);
+  if (east(yield* d.firstMovementOf(2))) {
+    yield* d.startWalking(WEST_OF_TRAP);
+    yield* d.dropOnArrival(1);
+  }
+}
+
 function* bumpFirstRunner(d: DefenderApi, first: Direction | null): ScriptSteps {
   if (first === "east") {
     yield* d.dropOnArrival(MAINSTACK_FOOD, BUMP_EAST);
@@ -201,19 +219,6 @@ function* loseTwelve(d: DefenderApi): ScriptSteps {
   }, Infinity);
 }
 
-function* leadFirstRunner(d: DefenderApi): ScriptSteps {
-  yield* d.dropOnArrival(FIXED_MAINSTACK_FOOD, REVERSE_TRAIL);
-  yield* d.dropOnArrival(1);
-  // a runner targets the newest food it sees in a zone, so the food north-west of the trap waits for its search
-  yield* d.waitUntil(() => d.game.runner(1)?.target !== null, Infinity);
-  yield* d.startWalking(NORTH_WEST_OF_TRAP);
-  yield* d.dropOnArrival(1);
-  if (east(yield* d.firstMovementOf(2))) {
-    yield* d.startWalking(WEST_OF_TRAP);
-    yield* d.dropOnArrival(1);
-  }
-}
-
 // a bumped first runner retargets the trap food and leaves the reverse trail food for later runners
 function* pickUpReverseTrailFood(d: DefenderApi): ScriptSteps {
   const targetsIt = () => {
@@ -232,11 +237,6 @@ function* backAfterFix(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(NORTH_OF_CANNON);
   yield* d.waitUntilTime(FIXED_TO_TRAP);
   yield* d.walkTo(NORTH_OF_TRAP);
-}
-
-// the runners that died or are dying, which the trap counts a tick or two later
-function runnersDown(d: DefenderApi): number {
-  return d.game.runnersTotal - d.game.runnersLeft;
 }
 
 function* backToTrap(d: DefenderApi, second: Direction | null): ScriptSteps {

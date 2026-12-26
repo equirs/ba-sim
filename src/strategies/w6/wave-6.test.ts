@@ -2,19 +2,31 @@ import { describe, expect, it } from "vitest";
 import { npcCanSee } from "../../sim/map/line-of-sight";
 import { waveSeconds, waveTick } from "../../sim/wave/schedule";
 import { HEALER_SCENARIOS } from "../../sim/penance/healers/healer-control";
-import { defenderScript } from "../../sim/scripting/module/core/scripts";
+import { collectorScript, defenderScript } from "../../sim/scripting/module/core/scripts";
 import { presetWave } from "../../sim/scripting/preset";
 import { scriptOf } from "../../sim/scripting/script-info";
 import { play, sweep, type SweepResult } from "../../sim/scripting/sweep";
-import type { Tile } from "../../sim/tile";
+import { tile, type Tile } from "../../sim/tile";
 import { preset } from "../catalog";
-import collectorWaiting from "../shared/collector-waiting";
 import waveSixFiftySeven from "./w6-57s-def";
 
 // these tests play the 2x code
 const TWO_X = { params: { healer: { twoX: true } } };
 
-const collector = scriptOf(collectorWaiting);
+// waits in a dead end north of where west runners stop, which keeps runners near it rendered
+const collector = scriptOf(
+  collectorScript({
+    id: "collector-waiting",
+    name: "Waiting collector",
+    role: "collector",
+    waves: [6],
+    formats: ["DuoAtt"],
+    *run(c) {
+      c.keepCalling();
+      yield* c.walkTo(tile(30, 48));
+    },
+  }),
+);
 const results = sweep({ wave: 6, scripts: { collector, defender: scriptOf(waveSixFiftySeven) }, depth: 1 });
 
 function westRunnersAfterFirst(result: SweepResult): number {

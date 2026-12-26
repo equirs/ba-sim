@@ -86,66 +86,6 @@ const EASY_SECOND_CALL: readonly CodeStep[] = [
   { healer: 4, foods: 1, from: 44.4, until: Infinity },
 ];
 
-// the south tile while a healer stands on it, or just stepped off it for the player
-function holdSpot(h: HealerApi): Tile {
-  const onSouth = sameTile(h.me.position, HOLD_SOUTH);
-  const taken = h.game.healers.some(
-    ({ position, dying }) => !dying && chebyshev(position, HOLD_SOUTH) <= (onSouth ? 1 : 0),
-  );
-  return taken ? HOLD_SOUTH : SPAWN_MEET;
-}
-
-// whether the 12s targets the healer player, which it stops doing once it sprays them
-function twelveOnMe(h: HealerApi): boolean {
-  const twelve = h.game.healer(TWELVE_SECOND);
-  return twelve !== undefined && followsMe(h, twelve);
-}
-
-// The wave end the healers allow, typed so the main can force a check past 45.0
-function callWaveEnd(h: HealerApi, play: CodePlay, steps: readonly CodeStep[]): void {
-  if (h.game.healersOut === h.game.healersTotal) {
-    h.chat(typedTime(lastHealerDeath(h, play, steps)));
-  }
-}
-
-// The 45 code's end, typed once the player's food is used up, or when the cape ends. Healers dying by the 2a's "46.2"
-// need no call, since the main already forces that check.
-function callFortyFiveEnd(h: HealerApi, play: CodePlay): (force?: boolean) => void {
-  let called = false;
-  return (force = false) => {
-    const outOfFood = !h.me.inventory.some((item) => item?.startsWith("poisoned-"));
-    if (called || !(force || outOfFood) || h.game.healersOut < h.game.healersTotal) {
-      return;
-    }
-    called = true;
-    const end = lastHealerDeath(h, play, []);
-    if (lastTypedTime(h, "attacker") !== BLOCKED_END || end > waveTick(BLOCKED_END)) {
-      h.chat(typedTime(end));
-    }
-  };
-}
-
-function* playFortyFive(h: HealerApi, play: CodePlay): ScriptSteps {
-  yield* meetSix(h, FIRST_SIX_FOOD_BY);
-  let swap = false;
-  yield* eachTick(() => (swap ||= twelveOnMe(h)), playCode(h, play, FIRST_FOODS));
-  if (swap) {
-    h.note("the 12s is on the healer, so the 6s gets its foods");
-  }
-  const callEnd = callFortyFiveEnd(h, play);
-  yield* eachTick(callEnd, playCode(h, play, swap ? SWAP : NO_SWAP));
-  yield* eachTick(callEnd, h.waitUntilTime(CAPE_END));
-  callEnd(true);
-}
-
-function* playFortyEight(h: HealerApi, play: CodePlay): ScriptSteps {
-  yield* meetSix(h, FIRST_SIX_FOOD_BY);
-  yield* playCode(h, play, EASY_FIRST_CALL);
-  yield* standBy(h, TWENTY_FOUR_SECOND, () => h.game.tick >= waveTick(CAPE_END));
-  callWaveEnd(h, play, EASY_SECOND_CALL);
-  yield* playCode(h, play, EASY_SECOND_CALL);
-}
-
 /**
  * Plays the healer's half of the wave 5 cape, where the main's herblore cape holds the first call until 39.0. The 45
  * code feeds 3-7-4-6-8 of the first call, or swaps the 6s's and 12s's foods to 8-2-4-6-8 when the 12s is on the healer.
@@ -185,3 +125,63 @@ export default healerScript({
     yield* finishHealers(h);
   },
 });
+
+// the south tile while a healer stands on it, or just stepped off it for the player
+function holdSpot(h: HealerApi): Tile {
+  const onSouth = sameTile(h.me.position, HOLD_SOUTH);
+  const taken = h.game.healers.some(
+    ({ position, dying }) => !dying && chebyshev(position, HOLD_SOUTH) <= (onSouth ? 1 : 0),
+  );
+  return taken ? HOLD_SOUTH : SPAWN_MEET;
+}
+
+function* playFortyFive(h: HealerApi, play: CodePlay): ScriptSteps {
+  yield* meetSix(h, FIRST_SIX_FOOD_BY);
+  let swap = false;
+  yield* eachTick(() => (swap ||= twelveOnMe(h)), playCode(h, play, FIRST_FOODS));
+  if (swap) {
+    h.note("the 12s is on the healer, so the 6s gets its foods");
+  }
+  const callEnd = callFortyFiveEnd(h, play);
+  yield* eachTick(callEnd, playCode(h, play, swap ? SWAP : NO_SWAP));
+  yield* eachTick(callEnd, h.waitUntilTime(CAPE_END));
+  callEnd(true);
+}
+
+// whether the 12s targets the healer player, which it stops doing once it sprays them
+function twelveOnMe(h: HealerApi): boolean {
+  const twelve = h.game.healer(TWELVE_SECOND);
+  return twelve !== undefined && followsMe(h, twelve);
+}
+
+// The 45 code's end, typed once the player's food is used up, or when the cape ends. Healers dying by the 2a's "46.2"
+// need no call, since the main already forces that check.
+function callFortyFiveEnd(h: HealerApi, play: CodePlay): (force?: boolean) => void {
+  let called = false;
+  return (force = false) => {
+    const outOfFood = !h.me.inventory.some((item) => item?.startsWith("poisoned-"));
+    if (called || !(force || outOfFood) || h.game.healersOut < h.game.healersTotal) {
+      return;
+    }
+    called = true;
+    const end = lastHealerDeath(h, play, []);
+    if (lastTypedTime(h, "attacker") !== BLOCKED_END || end > waveTick(BLOCKED_END)) {
+      h.chat(typedTime(end));
+    }
+  };
+}
+
+function* playFortyEight(h: HealerApi, play: CodePlay): ScriptSteps {
+  yield* meetSix(h, FIRST_SIX_FOOD_BY);
+  yield* playCode(h, play, EASY_FIRST_CALL);
+  yield* standBy(h, TWENTY_FOUR_SECOND, () => h.game.tick >= waveTick(CAPE_END));
+  callWaveEnd(h, play, EASY_SECOND_CALL);
+  yield* playCode(h, play, EASY_SECOND_CALL);
+}
+
+// The wave end the healers allow, typed so the main can force a check past 45.0
+function callWaveEnd(h: HealerApi, play: CodePlay, steps: readonly CodeStep[]): void {
+  if (h.game.healersOut === h.game.healersTotal) {
+    h.chat(typedTime(lastHealerDeath(h, play, steps)));
+  }
+}

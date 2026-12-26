@@ -42,16 +42,28 @@ export function* walkBack(h: HealerApi, restocked: XEightRestocked, backTo: () =
   return { wandering, safe };
 }
 
-// the 30s and 36s far off the cannon that poison won't kill by 69.0
-function wanderers(h: HealerApi): number[] {
-  return [THIRTY, THIRTY_SIX].filter((id) => {
-    const healer = livingHealer(h, id);
-    return (
-      healer !== undefined &&
-      chebyshev(healer.position, EAST_LAUNCHER) > FAR_OFF &&
-      deathAfter(healer, 0, h.game.tick) > GOAL_END
-    );
-  });
+// Calls the late end and walks back, feeding the followers as they catch up and the rps it passes. Returns the followers.
+function* backForSafeEnd(
+  h: HealerApi,
+  { followers }: XEightRestocked,
+  backTo: () => Tile,
+): ScriptSteps<readonly number[]> {
+  h.chat(LATE_CALL);
+  const passed = new PassedRps(LATE_END, followers);
+  while (!sameTile(h.me.position, backTo()) && h.time < BACK_BY - TICK / 2) {
+    yield* walkBackFeeding(h, passed, backTo());
+  }
+  return followers;
+}
+
+// a tick toward the tile, or the foods of an rp in reach
+function* walkBackFeeding(h: HealerApi, passed: PassedRps, to: Tile): ScriptSteps {
+  const rp = passed.next(h);
+  if (rp !== undefined) {
+    yield* passed.feed(h, rp);
+  } else {
+    yield* sameTile(h.me.destination ?? h.me.position, to) ? h.wait() : h.send(h.clicks.walk(to));
+  }
 }
 
 /**
@@ -76,28 +88,16 @@ function* backFromRestock(h: HealerApi, backTo: () => Tile): ScriptSteps<number[
   return wandering;
 }
 
-// Calls the late end and walks back, feeding the followers as they catch up and the rps it passes. Returns the followers.
-function* backForSafeEnd(
-  h: HealerApi,
-  { followers }: XEightRestocked,
-  backTo: () => Tile,
-): ScriptSteps<readonly number[]> {
-  h.chat(LATE_CALL);
-  const passed = new PassedRps(LATE_END, followers);
-  while (!sameTile(h.me.position, backTo()) && h.time < BACK_BY - TICK / 2) {
-    yield* walkBackFeeding(h, passed, backTo());
-  }
-  return followers;
-}
-
-// a tick toward the tile, or the foods of an rp in reach
-function* walkBackFeeding(h: HealerApi, passed: PassedRps, to: Tile): ScriptSteps {
-  const rp = passed.next(h);
-  if (rp !== undefined) {
-    yield* passed.feed(h, rp);
-  } else {
-    yield* sameTile(h.me.destination ?? h.me.position, to) ? h.wait() : h.send(h.clicks.walk(to));
-  }
+// the 30s and 36s far off the cannon that poison won't kill by 69.0
+function wanderers(h: HealerApi): number[] {
+  return [THIRTY, THIRTY_SIX].filter((id) => {
+    const healer = livingHealer(h, id);
+    return (
+      healer !== undefined &&
+      chebyshev(healer.position, EAST_LAUNCHER) > FAR_OFF &&
+      deathAfter(healer, 0, h.game.tick) > GOAL_END
+    );
+  });
 }
 
 // Feeds the wanderers that followed the player some of their foods by the dispenser, then heads back for the 54s. The

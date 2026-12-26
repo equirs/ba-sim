@@ -33,75 +33,28 @@ const BUMPABLE: Readonly<Record<number, Bump>> = { 2: "feeding the 18s", 3: "alw
 // costs it no time. Runner 2 loses its trap food when runner 1 eats it, and a column off it searches into west food.
 const KEEP_OFF: Readonly<Record<number, KeepOff>> = { 1: "holding", 2: "side" };
 
-function runnerGuard(wary: boolean, eighteen = false): RunnerGuard {
-  const bumps = (bump: Bump | undefined) => bump === "always" || (eighteen && bump === "feeding the 18s");
-  return { wary, ignore: ({ id }) => bumps(BUMPABLE[id]), keepOff: ({ id }) => KEEP_OFF[id] ?? "every" };
-}
+/** Feeds 2-2-4 and keeps out of the runners' way. On a green call, finishes the first two later and blocks the 24s runner. */
+export default healerScript({
+  id: "w2-earlies-healer",
+  name: "Earlies healer",
+  role: "healer",
+  waves: [2],
+  formats: ["DuoAtt"],
+  codes: [{ text: "W2\n2 2 4", end: 36.0, swaps: [{ text: "W2\n2(14) 2(15) 4", firstEgg: "green-egg" }] }],
+  *run(h) {
+    h.keepCalling();
+    yield* h.send(h.clicks.stockPoison());
+    yield* h.waitUntilTime(2.4);
+    yield* h.send(h.clicks.walk(tile(46, 36)));
+    yield* h.waitUntilTime(6.6);
+    const egg = yield* waitForChattedEgg(h);
+    yield* callForceOnRunnerHeal(h, egg === "green-egg" ? greenCode(h) : twoTwoFour(h));
+  },
+});
 
-// a healer this far from every runner can't target one, since healers only see runners within 5
-const FAR_FROM_RUNNERS = 8;
 // the 24s runner's first movement
 const FIRST_MOVEMENT = 27.0;
 const EIGHTEEN_SPAWN = 18.0;
-
-// the last click on a healer that still runs the player to the tile by the time. A spare tick covers the click
-// carrying the player 2 tiles further away.
-function leaveFor(h: HealerApi, to: Tile, by: number): number {
-  return by - (Math.ceil(chebyshev(to, h.me.position) / 2) + 1) * TICK;
-}
-
-// the last click on a healer that still reaches the block the tick before the 24s runner's first movement, since
-// runners move before players
-function leaveForBlock(h: HealerApi): number {
-  return leaveFor(h, EAST_OF_RUNNER_SPAWN, FIRST_MOVEMENT - 2 * TICK);
-}
-
-// 2-2-4, then out of the runners' way
-function* twoTwoFour(h: HealerApi): ScriptSteps {
-  yield* h.send(h.clicks.walk(tile(43, 43)));
-  yield* h.waitUntilTime(9.0);
-  yield* feedUpTo(h, 1, 2);
-  yield* h.send(h.clicks.walk(tile(42, 44)));
-  yield* h.waitUntilTime(12.0);
-  yield* feedUpTo(h, 2, 2);
-  yield* h.waitUntilTime(18.0);
-  yield* feedUpTo(h, 3, 4);
-  yield* h.walkTo(tile(44, 45));
-}
-
-function farFromRunners(h: HealerApi, healer: HealerView): boolean {
-  return (
-    healer.target?.kind !== "runner" &&
-    h.game.runners.every(({ dying, position }) => dying || chebyshev(position, healer.position) > FAR_FROM_RUNNERS)
-  );
-}
-
-// Whether the healer needs another food: poison alone won't kill it by the end check, or it stays near the runners past
-// 30.0, where it may heal them. A worst case healer far from every runner can't.
-function needsFood(h: HealerApi, healerId: number): boolean {
-  const healer = livingHealer(h, healerId);
-  if (healer === undefined) {
-    return false;
-  }
-  const tick = h.game.tick;
-  return (
-    outlivesPoison(healer, tick, END_BY) || (outlivesPoison(healer, tick, NO_HEALING_BY) && !farFromRunners(h, healer))
-  );
-}
-
-// waits in the pocket until the healer comes within reach, or the time
-function* waitForHealer(h: HealerApi, healerId: number, by: number): ScriptSteps {
-  const near = () => {
-    const healer = livingHealer(h, healerId);
-    return healer === undefined || chebyshev(healer.position, h.me.position) <= POCKET_REACH;
-  };
-  yield* h.waitUntil(() => near() || h.time >= by - TICK / 2);
-}
-
-// a deadline that passes at once while the healer needs no food
-function whileNeeded(h: HealerApi, healerId: number, by: number | (() => number)): () => number {
-  return () => (needsFood(h, healerId) ? (typeof by === "number" ? by : by()) : -Infinity);
-}
 
 // 2(14.4)-2(15)-4, so the healers die by 30.0 and can't heal runners hit by greens. After the 6s's first food, feeds
 // from the pocket by the runner cave, and leaves the 18s in time to block the 24s runner's east movement. Feeds off
@@ -160,6 +113,60 @@ function* greenCode(h: HealerApi): ScriptSteps {
   yield* spareFoods(h);
 }
 
+// waits in the pocket until the healer comes within reach, or the time
+function* waitForHealer(h: HealerApi, healerId: number, by: number): ScriptSteps {
+  const near = () => {
+    const healer = livingHealer(h, healerId);
+    return healer === undefined || chebyshev(healer.position, h.me.position) <= POCKET_REACH;
+  };
+  yield* h.waitUntil(() => near() || h.time >= by - TICK / 2);
+}
+
+function runnerGuard(wary: boolean, eighteen = false): RunnerGuard {
+  const bumps = (bump: Bump | undefined) => bump === "always" || (eighteen && bump === "feeding the 18s");
+  return { wary, ignore: ({ id }) => bumps(BUMPABLE[id]), keepOff: ({ id }) => KEEP_OFF[id] ?? "every" };
+}
+
+// the last click on a healer that still runs the player to the tile by the time. A spare tick covers the click
+// carrying the player 2 tiles further away.
+function leaveFor(h: HealerApi, to: Tile, by: number): number {
+  return by - (Math.ceil(chebyshev(to, h.me.position) / 2) + 1) * TICK;
+}
+
+// a deadline that passes at once while the healer needs no food
+function whileNeeded(h: HealerApi, healerId: number, by: number | (() => number)): () => number {
+  return () => (needsFood(h, healerId) ? (typeof by === "number" ? by : by()) : -Infinity);
+}
+
+// Whether the healer needs another food: poison alone won't kill it by the end check, or it stays near the runners past
+// 30.0, where it may heal them. A worst case healer far from every runner can't.
+function needsFood(h: HealerApi, healerId: number): boolean {
+  const healer = livingHealer(h, healerId);
+  if (healer === undefined) {
+    return false;
+  }
+  const tick = h.game.tick;
+  return (
+    outlivesPoison(healer, tick, END_BY) || (outlivesPoison(healer, tick, NO_HEALING_BY) && !farFromRunners(h, healer))
+  );
+}
+
+// a healer this far from every runner can't target one, since healers only see runners within 5
+const FAR_FROM_RUNNERS = 8;
+
+function farFromRunners(h: HealerApi, healer: HealerView): boolean {
+  return (
+    healer.target?.kind !== "runner" &&
+    h.game.runners.every(({ dying, position }) => dying || chebyshev(position, healer.position) > FAR_FROM_RUNNERS)
+  );
+}
+
+// the last click on a healer that still reaches the block the tick before the 24s runner's first movement, since
+// runners move before players
+function leaveForBlock(h: HealerApi): number {
+  return leaveFor(h, EAST_OF_RUNNER_SPAWN, FIRST_MOVEMENT - 2 * TICK);
+}
+
 // Feeds a spare food to each healer still by the runners that would live past 30.0, nearest first, since it may heal a
 // runner hit by a green
 function* spareFoods(h: HealerApi): ScriptSteps {
@@ -173,21 +180,15 @@ function* spareFoods(h: HealerApi): ScriptSteps {
   }
 }
 
-/** Feeds 2-2-4 and keeps out of the runners' way. On a green call, finishes the first two later and blocks the 24s runner. */
-export default healerScript({
-  id: "w2-earlies-healer",
-  name: "Earlies healer",
-  role: "healer",
-  waves: [2],
-  formats: ["DuoAtt"],
-  codes: [{ text: "W2\n2 2 4", end: 36.0, swaps: [{ text: "W2\n2(14) 2(15) 4", firstEgg: "green-egg" }] }],
-  *run(h) {
-    h.keepCalling();
-    yield* h.send(h.clicks.stockPoison());
-    yield* h.waitUntilTime(2.4);
-    yield* h.send(h.clicks.walk(tile(46, 36)));
-    yield* h.waitUntilTime(6.6);
-    const egg = yield* waitForChattedEgg(h);
-    yield* callForceOnRunnerHeal(h, egg === "green-egg" ? greenCode(h) : twoTwoFour(h));
-  },
-});
+// 2-2-4, then out of the runners' way
+function* twoTwoFour(h: HealerApi): ScriptSteps {
+  yield* h.send(h.clicks.walk(tile(43, 43)));
+  yield* h.waitUntilTime(9.0);
+  yield* feedUpTo(h, 1, 2);
+  yield* h.send(h.clicks.walk(tile(42, 44)));
+  yield* h.waitUntilTime(12.0);
+  yield* feedUpTo(h, 2, 2);
+  yield* h.waitUntilTime(18.0);
+  yield* feedUpTo(h, 3, 4);
+  yield* h.walkTo(tile(44, 45));
+}

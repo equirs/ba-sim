@@ -20,37 +20,6 @@ const THIRTY_SIX_SECOND = 5;
 const RUNNERS_DOWN = 48.0;
 const BAD_RUNNERS_DOWN = 46.2;
 
-function* multikillAll(d: DefenderApi): ScriptSteps {
-  yield* d.waitUntilTime(MULTI);
-  yield* d.startWalking(TWO_EAST_OF_TRAP);
-  yield* d.waitUntil(() => d.game.runnersLeft === 0 || strandedRunners(d, RUNNERS_DOWN), Infinity);
-}
-
-// whether a runner that went east is still on its way down to the stack
-function eastRunnerComing(d: DefenderApi): boolean {
-  return d.game.runners.some(
-    ({ id, dying, position }) =>
-      id !== d.game.runnersTotal &&
-      !dying &&
-      seenMoves(d, id)[0] === "east" &&
-      chebyshev(position, NORTH_EAST_OF_TRAP) > 1,
-  );
-}
-
-// multikills the runners stacked by 36.0 and repairs for the last one, then lures the 36s to the healer player until it
-// dies or a runner needs the defender
-function* lureTheThirtySix(d: DefenderApi): ScriptSteps {
-  if (eastRunnerComing(d)) {
-    // a tick's detour, since more would lose the 36s
-    yield* d.send(d.clicks.walk(TWO_NORTH));
-  }
-  yield* d.walkTo(SOUTH_OF_TRAP);
-  yield* d.repair("east");
-  yield* d.walkTo(YOLO_LURE_SPOT);
-  const healerDown = () => d.time >= BAD_RUNNERS_DOWN - TICK / 2 && livingHealer(d, THIRTY_SIX_SECOND) === undefined;
-  yield* d.waitUntil(() => d.game.runnersLeft === 0 || healerDown() || strandedRunners(d, BAD_RUNNERS_DOWN), Infinity);
-}
-
 /**
  * The defender's half of W5 Yolo: the west start's trail with 2 foods north of the trap, and the rest north-east of it,
  * where the runners stack from 27.0. After a good yolo they step off at 42.0 for a multikill of every runner left. After a
@@ -75,3 +44,34 @@ export default defenderScript({
     yield* killLeftoverRunners(d);
   },
 });
+
+// multikills the runners stacked by 36.0 and repairs for the last one, then lures the 36s to the healer player until it
+// dies or a runner needs the defender
+function* lureTheThirtySix(d: DefenderApi): ScriptSteps {
+  if (eastRunnerComing(d)) {
+    // a tick's detour, since more would lose the 36s
+    yield* d.send(d.clicks.walk(TWO_NORTH));
+  }
+  yield* d.walkTo(SOUTH_OF_TRAP);
+  yield* d.repair("east");
+  yield* d.walkTo(YOLO_LURE_SPOT);
+  const healerDown = () => d.time >= BAD_RUNNERS_DOWN - TICK / 2 && livingHealer(d, THIRTY_SIX_SECOND) === undefined;
+  yield* d.waitUntil(() => d.game.runnersLeft === 0 || healerDown() || strandedRunners(d, BAD_RUNNERS_DOWN), Infinity);
+}
+
+// whether a runner that went east is still on its way down to the stack
+function eastRunnerComing(d: DefenderApi): boolean {
+  return d.game.runners.some(
+    ({ id, dying, position }) =>
+      id !== d.game.runnersTotal &&
+      !dying &&
+      seenMoves(d, id)[0] === "east" &&
+      chebyshev(position, NORTH_EAST_OF_TRAP) > 1,
+  );
+}
+
+function* multikillAll(d: DefenderApi): ScriptSteps {
+  yield* d.waitUntilTime(MULTI);
+  yield* d.startWalking(TWO_EAST_OF_TRAP);
+  yield* d.waitUntil(() => d.game.runnersLeft === 0 || strandedRunners(d, RUNNERS_DOWN), Infinity);
+}

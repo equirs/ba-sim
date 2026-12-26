@@ -179,25 +179,6 @@ function* killOneRunner(d: DefenderApi): ScriptSteps {
   }
 }
 
-/**
- * Steps off the trap food and back on as the first runner comes within a tile of it. Runners step before players, so
- * the step lands behind it and blocks the rest. Returns false, back on the food, if a stack comes together or none
- * comes by the late distraction. A stack is blocked a tile further out, so none of it eats.
- */
-function* letOneRunnerEat(d: DefenderApi): ScriptSteps<boolean> {
-  yield* d.walkTo(NORTH_EAST_OF_TRAP);
-  const distances = () =>
-    d.game.runners
-      .filter(({ dying, target }) => !dying && target !== null && sameTile(target.tile, NORTH_OF_TRAP))
-      .map(({ position }) => chebyshev(position, NORTH_OF_TRAP));
-  const lead = () => Math.min(...distances());
-  const stacked = () => lead() <= STACK_BLOCK && distances().filter((at) => at === lead()).length > 1;
-  yield* d.waitUntil(() => lead() <= 1 || stacked() || d.time >= LATE_DISTRACTION - TICK, Infinity);
-  const alone = !stacked() && lead() <= 1;
-  yield* d.walkTo(NORTH_OF_TRAP);
-  return alone;
-}
-
 // drops distraction food so one runner dies on the trap food, then takes it back at the time `backFrom` gives for the
 // drop's time
 function* distract(d: DefenderApi, backFrom: (dropped: number) => number): ScriptSteps {
@@ -229,6 +210,11 @@ function* distract(d: DefenderApi, backFrom: (dropped: number) => number): Scrip
   yield* backOntoTrapFood(d);
 }
 
+// a food other than the call that the defender holds, since the stock-up's mix can lack one of the two
+function heldBadFood(d: DefenderApi): Food {
+  return FOODS.find((food) => food !== d.heard && d.me.count(food) > 0) ?? d.badFood;
+}
+
 // Walks back onto the trap food. A teammate running through it on the way phases the defender, so it steps beside it
 // and back when no runner could take the food meanwhile.
 function* backOntoTrapFood(d: DefenderApi): ScriptSteps {
@@ -250,6 +236,25 @@ function* backOntoTrapFood(d: DefenderApi): ScriptSteps {
 }
 
 /**
+ * Steps off the trap food and back on as the first runner comes within a tile of it. Runners step before players, so
+ * the step lands behind it and blocks the rest. Returns false, back on the food, if a stack comes together or none
+ * comes by the late distraction. A stack is blocked a tile further out, so none of it eats.
+ */
+function* letOneRunnerEat(d: DefenderApi): ScriptSteps<boolean> {
+  yield* d.walkTo(NORTH_EAST_OF_TRAP);
+  const distances = () =>
+    d.game.runners
+      .filter(({ dying, target }) => !dying && target !== null && sameTile(target.tile, NORTH_OF_TRAP))
+      .map(({ position }) => chebyshev(position, NORTH_OF_TRAP));
+  const lead = () => Math.min(...distances());
+  const stacked = () => lead() <= STACK_BLOCK && distances().filter((at) => at === lead()).length > 1;
+  yield* d.waitUntil(() => lead() <= 1 || stacked() || d.time >= LATE_DISTRACTION - TICK, Infinity);
+  const alone = !stacked() && lead() <= 1;
+  yield* d.walkTo(NORTH_OF_TRAP);
+  return alone;
+}
+
+/**
  * Drops any more than 4 of the call on the trap food at 48.0, then the last 4 once the 48s runner moves, with bad food
  * under them unless it walks west first. The runner that eats the bad food can relure healers.
  */
@@ -261,11 +266,6 @@ function* dropTrapFood(d: DefenderApi): ScriptSteps {
   const move = last === undefined ? null : yield* d.firstMovementOf(last.id);
   const badFood = move !== null && move !== "west" ? d.clicks.drop(heldBadFood(d)) : [];
   yield* d.send(...badFood, ...d.clicks.drop(call, Math.min(KEPT_FOOD, d.me.count(call))));
-}
-
-// a food other than the call that the defender holds, since the stock-up's mix can lack one of the two
-function heldBadFood(d: DefenderApi): Food {
-  return FOODS.find((food) => food !== d.heard && d.me.count(food) > 0) ?? d.badFood;
 }
 
 // the most ticks the defender waits for the 48.0 spawn check's runner
