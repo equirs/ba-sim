@@ -111,7 +111,7 @@ function useOnActor(game: Game, player: Player, item: ItemKind, on: UseOn): void
 
 // an egg used on the hopper loads just that egg, and a vial fills at the spring; anything else does nothing
 function useOnObject(game: Game, player: Player, item: ItemKind, on: UseOn): void {
-  if (on.kind === "egg-hopper" && isEggItem(item)) {
+  if (on.kind === "hopper" && isEggItem(item)) {
     player.interaction = null;
     player.stop();
     loadOneEgg(game, player, item);
@@ -147,7 +147,9 @@ export function landsBeforeClicks(game: Game, player: Player): boolean {
   return player.arriving || (actor !== null && canReach(player, actor));
 }
 
-/** Returns whether the pending action is sure to land on the next tick: after an arrive delay, or food beside a healer. */
+/**
+ * Returns whether the pending action is sure to land on the next tick: after an arrive delay, or food beside a healer.
+ */
 export function landsNextTick(game: Game, player: Player): boolean {
   const target = player.interaction;
   if (target === null || healsTeammate(target)) {

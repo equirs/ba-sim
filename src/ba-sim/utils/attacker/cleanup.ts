@@ -9,9 +9,9 @@ import { cleanUpBow } from "./venator";
 const SAFE_RANGE = 9;
 
 /**
- * Shoots any fighter or ranger in range from the tile, walking back onto it after each shot, until none is left or the
- * time's up. It waits on the tile for npcs out of view. {@link cleanUpBow} chooses a bow. The tile may change each
- * tick, e.g. to keep out of a healer's way.
+ * Shoots any fighter or ranger in range from the tile, walking back onto it after each shot, until none are left or
+ * it's `until`, in seconds. Waits on the tile for npcs out of view. {@link cleanUpBow} chooses a bow. The tile may
+ * change each tick, e.g. to keep out of a healer's way.
  *
  * @example
  * ```ts
@@ -83,7 +83,7 @@ export function* cleanUpAlong(a: AttackerApi, to: Tile, { loadout, past }: Clean
 }
 
 /**
- * Waits until `until`, and dark bows any fighter or ranger in reach that isn't targeting an attacker, e.g. while
+ * Waits until `done` holds, and dark bows any fighter or ranger in reach that isn't targeting an attacker, e.g. while
  * the main waits to lure fresh healers. It never leaves the tile to shoot, since that may unintentionally lure healers.
  *
  * @example
@@ -93,30 +93,30 @@ export function* cleanUpAlong(a: AttackerApi, to: Tile, { loadout, past }: Clean
  *
  * @category Last spawns
  */
-export function* darkBowWhileWaiting(a: AttackerApi, until: () => boolean): ScriptSteps {
+export function* darkBowWhileWaiting(a: AttackerApi, done: () => boolean): ScriptSteps {
   const holdsDarkBow = () => a.me.weapon === "dark-bow" || a.me.count("dark-bow") > 0;
   // the ones on an attacker come to the attackers anyway, e.g. the main's own specced fighter
   const wandering = ({ target }: CombatNpcView) => target === null || a.game.player(target).role !== "attacker";
   const bow = (npc: CombatNpcView) => (holdsDarkBow() && wandering(npc) ? "dark-bow" : null);
-  yield* shootFromHere(a, until, bow, "dark bowed a leftover while waiting");
+  yield* shootFromHere(a, done, bow, "dark bowed a leftover while waiting");
 }
 
 /**
- * Waits until `until`, and shoots any fighter or ranger in reach until it dies, e.g. before one hits the main, thus
- * preventing the cape emote due to combat cooldown. Like {@link darkBowWhileWaiting}, it never leaves the tile to
+ * Waits until `done` holds, and shoots any fighter or ranger in reach until it dies, e.g. before one hits the main,
+ * thus preventing the cape emote due to combat cooldown. Like {@link darkBowWhileWaiting}, it never leaves the tile to
  * shoot.
  *
  * @category Leftover penance
  */
-export function* cleanUpWhileWaiting(a: AttackerApi, until: () => boolean): ScriptSteps {
+export function* cleanUpWhileWaiting(a: AttackerApi, done: () => boolean): ScriptSteps {
   const bow = (npc: CombatNpcView) => (ownHitsKill(a, npc) ? null : cleanUpBow(a, npc));
-  yield* shootFromHere(a, until, bow, "shot a leftover while waiting");
+  yield* shootFromHere(a, done, bow, "shot a leftover while waiting");
 }
 
-// waits on the tile until `until` holds, shooting any npc in reach that `bow` picks a bow for
+// waits on the tile until `done` holds, shooting any npc in reach that `bow` picks a bow for
 function* shootFromHere(
   a: AttackerApi,
-  until: () => boolean,
+  done: () => boolean,
   bow: (npc: CombatNpcView) => Loadout | null,
   note: string,
 ): ScriptSteps {
@@ -128,9 +128,9 @@ function* shootFromHere(
   };
   const target = () => (ready() ? a.game.combatNpcs.find(reaches) : undefined);
   // a wait that never ends fails the script like any other
-  while (yield* a.waitUntil(() => until() || target() !== undefined)) {
+  while (yield* a.waitUntil(() => done() || target() !== undefined)) {
     const npc = target();
-    if (until()) {
+    if (done()) {
       return;
     }
     if (npc === undefined) {
@@ -139,9 +139,9 @@ function* shootFromHere(
     const before = a.me.attackReadyOn;
     const from = a.me.position;
     a.note(note);
-    yield* fightOne(a, npc, { loadout: bow(npc)!, spots, done: () => until() || a.me.attackReadyOn !== before });
+    yield* fightOne(a, npc, { loadout: bow(npc)!, spots, done: () => done() || a.me.attackReadyOn !== before });
     // the attack goes on after the shot, and would walk the player after an npc that leaves the range
-    if (!until()) {
+    if (!done()) {
       yield* a.startWalking(from);
     }
   }

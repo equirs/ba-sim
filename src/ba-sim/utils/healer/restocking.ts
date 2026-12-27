@@ -16,10 +16,8 @@ const KEPT_FOR_RESTOCK = 4;
 /** Destroys the food until the player holds `kept` of it, without interrupting an action they're walking to. */
 export function* destroyDownTo(h: HealerApi, food: PoisonFood, kept: number): ScriptSteps {
   const extra = h.me.count(food) - kept;
-  // destroying removes the first food of the kind, so clicks on the last slot keep landing
-  const slot = h.me.inventory.lastIndexOf(food);
-  if (extra > 0 && slot !== -1) {
-    yield* h.send(...Array.from({ length: extra }, () => ({ type: "destroy", slot }) as const), ...h.clicks.again());
+  if (extra > 0) {
+    yield* h.send(...h.clicks.destroy(extra, food), ...h.clicks.again());
   }
 }
 
@@ -40,9 +38,8 @@ export function* destroyAllFood(h: HealerApi): ScriptSteps {
  * @category Stocking
  */
 export function* destroyVial(h: HealerApi): ScriptSteps {
-  const slot = h.me.inventory.indexOf("vial");
-  if (slot !== -1) {
-    yield* h.send({ type: "destroy", slot }, ...h.clicks.again());
+  if (h.me.count("vial") > 0) {
+    yield* h.send(...h.clicks.destroy(1, "vial"), ...h.clicks.again());
     yield* h.send(h.clicks.confirmDestroy());
   }
 }
@@ -97,7 +94,7 @@ function keptOfCall(h: HealerApi, call: PoisonFood): number {
  */
 export function* destroyOnTheWayBack(h: HealerApi, previous: PoisonFood, steps: ScriptSteps): ScriptSteps {
   // read the change ahead of time, since the player only hears the new call a tick after it
-  const change = h.game.nextCallChange;
+  const change = h.game.nextCallChangeTick;
   let next = steps.next();
   while (next.done !== true) {
     const destroys = destroysOnTheWay(h, previous, change);
@@ -117,8 +114,7 @@ function destroysOnTheWay(h: HealerApi, previous: PoisonFood, change: number): C
   for (const food of POISON_FOODS) {
     const extra = h.me.count(food) - (mayBeCalled(food) ? keptOfCall(h, food) : 0);
     if (extra > 0) {
-      const slot = h.me.inventory.lastIndexOf(food);
-      return Array.from({ length: extra }, () => ({ type: "destroy", slot }) as const);
+      return h.clicks.destroy(extra, food);
     }
   }
   return [];

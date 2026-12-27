@@ -3,7 +3,7 @@ import { chebyshev } from "../../core/tile";
 import { penanceStep } from "../movement/moving";
 import { deathTick, feedEstimate, poisonEstimate, poisonHit, type PoisonEstimate, type PoisonTracker } from "./poison";
 import { typedTime } from "../wave-end/wave-end";
-import { SPAWN_INTERVAL } from "../../mechanics";
+import { SPAWN_INTERVAL_TICKS } from "../../mechanics";
 
 const MOST_FOODS = 8;
 // matches how far ahead poison.ts predicts a death
@@ -55,13 +55,13 @@ export function foodsToDieIn(healer: HealerView, window: DeathWindow, now: numbe
 }
 
 /**
- * Returns the tick the healer dies on after `foods` foods, one a tick once `delay` ticks pass, e.g. for a chase.
+ * Returns the tick the healer dies on after `foods` foods, one a tick once `delayTicks` pass, e.g. for a chase.
  * Returns Infinity if it survives. Judged by the health bar.
  *
  * @category Poison and deaths
  */
-export function deathAfter(healer: HealerView, foods: number, now: number, delay = 0): number {
-  return deathAfterEstimate(poisonEstimate(healer), foods, now, delay);
+export function deathTickAfter(healer: HealerView, foods: number, nowTick: number, delayTicks = 0): number {
+  return deathAfterEstimate(poisonEstimate(healer), foods, nowTick, delayTicks);
 }
 
 /**
@@ -77,7 +77,7 @@ export function deathAfter(healer: HealerView, foods: number, now: number, delay
  */
 export function foodsToDieBy(healer: HealerView, most: number, now: number, goal: number): number {
   for (let foods = 1; foods < most; foods++) {
-    if (deathAfter(healer, foods, now) <= goal) {
+    if (deathTickAfter(healer, foods, now) <= goal) {
       return foods;
     }
   }
@@ -85,7 +85,7 @@ export function foodsToDieBy(healer: HealerView, most: number, now: number, goal
 }
 
 /**
- * Returns the death tick like {@link deathAfter}, but from an estimate, e.g. a tracker's.
+ * Returns the death tick like {@link deathTickAfter}, but from an estimate, e.g. a tracker's.
  *
  * @example
  * ```ts
@@ -100,7 +100,7 @@ export function deathAfterEstimate(start: PoisonEstimate, foods: number, now: nu
 }
 
 /**
- * Returns the ticks that the healers yet to spawn come out on, in spawn order. `deaths` has the death tick of every
+ * Returns the ticks that the healers yet to spawn come out on, in spawn order. `deathTicks` has the death tick of every
  * living healer, including ones out of view, with Infinity for one that survives. Each spawn check brings out one
  * healer if fewer than `healersAtOnce` are alive. This assumes that checks stay 10 ticks apart, so a stall throws it
  * off. Infinity marks a healer that doesn't spawn within 100 ticks.
@@ -108,21 +108,21 @@ export function deathAfterEstimate(start: PoisonEstimate, foods: number, now: nu
  * @example
  * ```ts
  * const living = d.game.healers.filter(({ dying }) => !dying);
- * const deaths = [...living.map((healer) => deathAfter(healer, 0, d.game.tick)), ...unseenDeaths(d)];
+ * const deaths = [...living.map((healer) => deathTickAfter(healer, 0, d.game.tick)), ...unseenDeathTicks(d)];
  * const [next] = spawnTicks(d.game, deaths);
  * ```
  *
  * @category Healer spawns
  */
-export function spawnTicks(game: GameView, deaths: readonly number[]): number[] {
+export function spawnTicks(game: GameView, deathTicks: readonly number[]): number[] {
   const left = game.healersToSpawn;
   // every healer spawned on a check, so any spawn tick gives the timing of the checks
   const phase = game.healers[0]?.spawnedOn ?? game.lastSeenHealer(1)?.healer.spawnedOn ?? 0;
-  const untilCheck = (((phase - game.tick) % SPAWN_INTERVAL) + SPAWN_INTERVAL) % SPAWN_INTERVAL;
+  const untilCheck = (((phase - game.tick) % SPAWN_INTERVAL_TICKS) + SPAWN_INTERVAL_TICKS) % SPAWN_INTERVAL_TICKS;
   const spawns: number[] = [];
-  let check = game.tick + (untilCheck === 0 ? SPAWN_INTERVAL : untilCheck);
-  for (; spawns.length < left && check <= game.tick + MOST_TICKS; check += SPAWN_INTERVAL) {
-    const alive = deaths.length + spawns.length - deaths.filter((death) => death <= check).length;
+  let check = game.tick + (untilCheck === 0 ? SPAWN_INTERVAL_TICKS : untilCheck);
+  for (; spawns.length < left && check <= game.tick + MOST_TICKS; check += SPAWN_INTERVAL_TICKS) {
+    const alive = deathTicks.length + spawns.length - deathTicks.filter((death) => death <= check).length;
     if (alive < game.healersAtOnce) {
       spawns.push(check);
     }
@@ -137,12 +137,12 @@ export function spawnTicks(game: GameView, deaths: readonly number[]): number[] 
  *
  * @example
  * ```ts
- * const outOfView = unseenDeaths(d).length;
+ * const outOfView = unseenDeathTicks(d).length;
  * ```
  *
  * @category Poison and deaths
  */
-export function unseenDeaths(p: PlayerApi, tracker?: PoisonTracker): number[] {
+export function unseenDeathTicks(p: PlayerApi, tracker?: PoisonTracker): number[] {
   const estimate = estimates(p, tracker);
   const visible = new Set(p.game.healers.map(({ id }) => id));
   const living = p.game.healers.filter(({ dying }) => !dying).length;
@@ -165,16 +165,16 @@ export function unseenDeaths(p: PlayerApi, tracker?: PoisonTracker): number[] {
  *
  * @example
  * ```ts
- * const late = nextHealerSpawn(d) > waveTick(54.0);
+ * const late = nextHealerSpawnTick(d) > waveTick(54.0);
  * ```
  *
  * @category Healer spawns
  */
-export function nextHealerSpawn(p: PlayerApi, tracker?: PoisonTracker): number {
+export function nextHealerSpawnTick(p: PlayerApi, tracker?: PoisonTracker): number {
   const estimate = estimates(p, tracker);
   const living = p.game.healers.filter(({ dying }) => !dying);
   const deaths = living.map((healer) => deathAfterEstimate(estimate(healer), 0, p.game.tick));
-  return spawnTicks(p.game, [...deaths, ...unseenDeaths(p, tracker)])[0] ?? Infinity;
+  return spawnTicks(p.game, [...deaths, ...unseenDeathTicks(p, tracker)])[0] ?? Infinity;
 }
 
 /**
@@ -258,7 +258,7 @@ export function checksOff(
   const living = p.game.healers.filter(({ dying }) => !dying);
   const offs = checksOffFor(p.game, goal, [
     ...living.map((healer) => deathAfterEstimate(estimate(healer), foods.get(healer.id) ?? 0, p.game.tick)),
-    ...unseenDeaths(p, tracker),
+    ...unseenDeathTicks(p, tracker),
   ]);
   return sum(offs);
 }
@@ -269,7 +269,7 @@ function checksOffFor(game: GameView, goal: ReserveGoal, deaths: readonly number
   const firstId = game.healersTotal - spawns.length + 1;
   return spawns.flatMap((at, i) => {
     const target = goal.spawnOn[firstId + i];
-    return target === undefined ? [] : [Math.min(Math.abs(at - target) / SPAWN_INTERVAL, NEVER_CHECKS)];
+    return target === undefined ? [] : [Math.min(Math.abs(at - target) / SPAWN_INTERVAL_TICKS, NEVER_CHECKS)];
   });
 }
 
@@ -332,7 +332,7 @@ export function planReserves(
     ...living
       .filter((healer) => !candidates.includes(healer))
       .map((healer) => deathAfterEstimate(estimate(healer), 0, p.game.tick)),
-    ...unseenDeaths(p, tracker),
+    ...unseenDeathTicks(p, tracker),
   ];
   // foods only land once the player reaches the healer, so count the poison hits on the way
   const deathsByFoods = candidates.map((healer) => {

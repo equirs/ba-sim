@@ -5,7 +5,7 @@ import { callForceOnRunnerHeal, feedAroundRunners, feedUpTo, landAtOrAfter } fro
 import { walkOffRunnerPaths, type KeepOff, type RunnerGuard } from "ba-sim/utils/movement";
 import { livingHealer, outlivesPoison } from "ba-sim/utils/penance";
 import { RUNNER_SPAWN } from "ba-sim/tiles";
-import { POISON_INTERVAL } from "ba-sim/mechanics";
+import { POISON_INTERVAL_TICKS } from "ba-sim/mechanics";
 // which runners (by index) are safe to bump: always, or only while feeding the 18s
 type Bump = "always" | "feeding the 18s";
 
@@ -134,9 +134,9 @@ function whileNeeded(h: HealerApi, healerId: number, by: number | (() => number)
 }
 
 // subtracting one poison splat as health bar reading may be off
-const NO_HEALING_BY = waveTick(30.0) - POISON_INTERVAL;
+const NO_HEALING_BY = waveTick(30.0) - POISON_INTERVAL_TICKS;
 // if healers are out of range of runners, they can die later than 30 but before wave end at 36
-const END_BY = waveTick(36.0) - 1 - POISON_INTERVAL;
+const END_BY = waveTick(36.0) - 1 - POISON_INTERVAL_TICKS;
 
 // Whether the healer needs another food: poison alone won't kill it by the end check, or it stays near the runners past
 // 30.0, where it may heal them. A worst case healer far from every runner can't.

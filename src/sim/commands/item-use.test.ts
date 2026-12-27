@@ -61,7 +61,7 @@ describe("using an item with no effect", () => {
 
   it("reaches an egg launcher on its blocked tile", () => {
     const { game, input, player } = usePlayer("vial");
-    const on = { kind: "egg-launcher", tile: game.layout.eggLaunchers[0]! } as const;
+    const on = { kind: "launcher", tile: game.layout.eggLaunchers[0]! } as const;
     expect(game.map.isWalkable(on.tile)).toBe(false);
     input.push({ type: "interact", target: { kind: "use", item: "vial", on } });
     game.tick();

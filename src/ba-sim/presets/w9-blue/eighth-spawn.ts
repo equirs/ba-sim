@@ -6,17 +6,17 @@ import { typedTime } from "../../utils/wave-end/wave-end";
 import { hideForSpawn, spawnHideDue } from "../../utils/penance/spawn-timing";
 import { HEALER_DISPENSER } from "../../tiles";
 import { deathTick, regenOn, type PoisonTracker } from "../../utils/penance/poison";
-import { deathAfterEstimate, estimates, spawnTicks, unseenDeaths } from "../../utils/penance/reserves";
+import { deathAfterEstimate, estimates, spawnTicks, unseenDeathTicks } from "../../utils/penance/reserves";
 import { foodsEaten, hasDied } from "../../utils/penance/last-seen";
 import { stepOffRunnerPaths } from "../../utils/movement/moving";
 import { feedNear, healerNear } from "../../utils/healer/code-feeding";
-import { SPAWN_INTERVAL } from "../../mechanics";
+import { SPAWN_INTERVAL_TICKS } from "../../mechanics";
 
 /** Returns the tick of the first spawn check at or after this time, stalls can shift them. */
 export function spawnCheckFrom(h: HealerApi, seconds: number): number {
   const at = waveTick(seconds);
-  const next = h.game.nextSpawnCheck;
-  return at <= next ? next : next + Math.ceil((at - next) / SPAWN_INTERVAL) * SPAWN_INTERVAL;
+  const next = h.game.nextSpawnCheckTick;
+  return at <= next ? next : next + Math.ceil((at - next) / SPAWN_INTERVAL_TICKS) * SPAWN_INTERVAL_TICKS;
 }
 
 /** Who to kill to bring out the 8th, and how many foods in a row it needs once you get there. */
@@ -69,7 +69,7 @@ function eighthSpawn(h: HealerApi, tracker: PoisonTracker): number {
   const living = h.game.healers.filter(({ dying }) => !dying);
   const death = (healer: HealerView) =>
     healer.zombie ? Infinity : deathAfterEstimate(estimate(healer), 0, h.game.tick);
-  const deaths = [...living.map(death), ...unseenDeaths(h, tracker)];
+  const deaths = [...living.map(death), ...unseenDeathTicks(h, tracker)];
   return spawnTicks(h.game, deaths)[0] ?? Infinity;
 }
 
@@ -183,7 +183,7 @@ export function earlyEighthCall(h: HealerApi): () => void {
     }
     called = true;
     // if you didn't see it spawn, it came on the latest check
-    const check = h.game.nextSpawnCheck - SPAWN_INTERVAL;
+    const check = h.game.nextSpawnCheckTick - SPAWN_INTERVAL_TICKS;
     if (check < waveTick(EIGHTH_SPAWNS[0]!)) {
       h.chat(`${typedTime(check)}sp`);
     }
@@ -217,7 +217,7 @@ export function* spamHidingFromEighth(
 
 // which check brings the 8th if it missed 66.0, or null
 function laterEighthCheck(h: HealerApi, tracker: PoisonTracker): number | null {
-  if (h.game.healersOut >= h.game.healersTotal || h.game.nextSpawnCheck <= waveTick(EIGHTH_SPAWNS[0]!)) {
+  if (h.game.healersOut >= h.game.healersTotal || h.game.nextSpawnCheckTick <= waveTick(EIGHTH_SPAWNS[0]!)) {
     return null;
   }
   const eighth = eighthSpawn(h, tracker);

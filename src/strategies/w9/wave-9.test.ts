@@ -6,7 +6,7 @@ import { scriptOf } from "../../scripting/script-info";
 import { stopWhen } from "../../ba-sim/utils/basics/each-tick";
 import blueDefender from "./w9-blue-def";
 import { presetWave } from "../../scripting/preset";
-import { play, sweep, type SweepResult } from "../../scripting/run/sweep";
+import { permutations, play, sweep, type SweepResult } from "../../scripting/run/sweep";
 import { HENKE_MAINSTACK, NORTH_OF_TRAP } from "../../ba-sim/tiles";
 import { isFood } from "../../sim/items/items";
 import { chebyshev, sameTile, tile } from "../../sim/tile";
@@ -87,13 +87,14 @@ describe("Blue wave 9", () => {
   });
 
   // the main stalls just before the 60.0 spawn check
-  it("stays out of sight of the 18s healer and has every runner out by 54.0", () => {
-    const results = sweep({ ...options, runners: 5 });
-    expect(results.flatMap((result) => result.notes).filter((note) => note.label.startsWith("seen"))).toEqual([]);
-    const finished = results.filter((result) => result.allDeadTick !== null);
-    expect(Math.max(...finished.map((result) => waveSeconds(result.spawnTicks[8]!)))).toBeCloseTo(54.0);
-    // the sweep takes about 60s alone
-  }, 180_000);
+  it.each(permutations(2, 1).map((moves) => moves.join(" ")))(
+    "stays out of sight of the 18s healer and has every runner out by 54.0 on %s",
+    (moves) => {
+      const results = sweep({ ...options, runners: 5, prefix: moves.split(" "), maxTicks: waveTick(54.6) });
+      expect(results.flatMap((result) => result.notes).filter((note) => note.label.startsWith("seen"))).toEqual([]);
+      expect(new Set(results.map((result) => result.spawnTicks[8]))).toEqual(new Set([waveTick(54.0)]));
+    },
+  );
 });
 
 describe("Wave 9's last healer", () => {

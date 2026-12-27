@@ -62,9 +62,9 @@ export interface PlayerApi {
    */
   readonly time: number;
   /**
-   * The call the partner told by horn since the call change, or null until they tell it. It's an attack style for an
-   * attacker, an egg for a collector, poison for a healer and food for a defender. A defender also reads the healer's
-   * food letter in friends chat (e.g. "T"), which a healer without a horn types.
+   * The call the partner told since the last call change, or null until they tell it: an attack style for an attacker,
+   * an egg for a collector, poison for a healer and food for a defender. If a healer has no horn, the defender reads
+   * the food letter they type in friends chat instead, e.g. "T".
    *
    * @category Game and player
    */
@@ -105,25 +105,31 @@ export interface PlayerApi {
    */
   readonly chatMessages: readonly ChatMessageView[];
   /**
-   * Tells the partner each call with the role's horn from now on, even after the script ends. Partners otherwise hear
-   * nothing, as with a player who never calls. A healer who alched the horn types the call's first letter in friends
-   * chat instead (e.g. "t" for tofu, which shows as "T"). Other roles than attackers also type "fe" or "re" once for each
-   * fighter or ranger that targets them in view while no attacker is in render distance. The first teammate of the healer
-   * to see a reserve of the healer code miss its spawn types it, e.g. "no 42", unless they can see that the healer is in
-   * render distance of the spawn. The healer then types when it comes instead, e.g. "48sp", or "no 42" if unsure, for a
-   * main who can't see the spawn. A defender types "raa" for each runner that
-   * goes far enough south to escape.
+   * Tells the partner each call with the role's horn from now on, even after the script ends. Partners hear nothing
+   * without it. The first call goes out when the role's players make it, or as soon as it shows with
+   * `firstCall: "asap"`:
    *
-   * Calls go out when the role's players make them. The first comes after stocking (healers, and defenders on waves
-   * 1-3), after taking arrows (attackers) or right after the first click (collectors). From wave 4 a defender calls
-   * before anything else, so its other clicks wait a tick. After a call change, collectors and defenders call at once,
-   * healers once they aren't feeding, and attackers on a tick with no click and no attack due. A horn call waits while
-   * the player is busy, e.g. repairing or shooting. `firstCall: "asap"` makes
-   * the first call as soon as the call shows, e.g. an attacker who calls before taking arrows.
+   * - Collectors: right after the first click.
+   * - Attackers: after taking arrows.
+   * - Healers: after stocking.
+   * - Defenders: after stocking on waves 1-3. From wave 4 on, before anything else, so their other clicks wait a tick.
    *
-   * After the first call, horn calls stop once the partner's penance are dead or about to die, as far as the player
-   * knows. From 60.0 on, a collector goes by the fighters and rangers in view. Egg calls are only for leftovers then, so
-   * with a healer code they wait for its end.
+   * After a call change, collectors and defenders call at once, healers once they aren't feeding, and attackers on a
+   * tick with no click and no attack due. A call waits while the player is busy, e.g. repairing or shooting.
+   *
+   * Calls stop once the partner's penance are dead or about to die, as far as the player knows. From 60.0 on,
+   * collectors only call for fighters and rangers in view or still to spawn. Egg calls are only for leftovers by then,
+   * so attackers wait for the healer code's end, if there is one.
+   *
+   * It also types some calls in friends chat:
+   *
+   * - Healers who alched the horn type the call's first letter, e.g. "t" for tofu, which shows as "T".
+   * - All but attackers type "fe" or "re" once for each fighter or ranger that targets them in view while no attacker
+   *   is in render distance.
+   * - Defenders type "raa" for each runner that goes far enough south to escape.
+   * - The first teammate to see a reserve of the healer code miss its spawn types it, e.g. "no 42". If they can see
+   *   that the healer is in render distance of the spawn, the healer types when it comes instead, e.g. "48sp", or
+   *   "no 42" if unsure, for a main who can't see the spawn.
    *
    * @example
    * ```ts
@@ -135,8 +141,8 @@ export interface PlayerApi {
    */
   keepCalling(options?: { readonly firstCall?: "role" | "asap" }): void;
   /**
-   * Stops calling until {@link PlayerApi.keepCalling} again, e.g. a collector who picks up an egg on the call change and
-   * calls on the way to load it.
+   * Stops calling until {@link PlayerApi.keepCalling} again, e.g. a collector who picks up an egg on the call change
+   * and calls on the way to load it.
    *
    * @example
    * ```ts
@@ -176,9 +182,8 @@ export interface PlayerApi {
   /** @category Notes, marks and tutorials */
   unmark(at: Tile): void;
   /**
-   * Shows a tutorial over the game view of whoever plays or watches this seat, in place of any it already shows. The
-   * script keeps playing. List the slide in the script info's `tutorials`, so the tutorial browser offers it too, unless
-   * it's `simOnly`.
+   * Shows a tutorial over the game view of whoever plays or watches this seat, replacing any it already shows. The
+   * script keeps playing. List the slide in the script info's `tutorials` too, so the tutorial browser offers it.
    *
    * @example
    * ```ts
@@ -241,6 +246,8 @@ export interface PlayerApi {
    */
   send(...commands: Command[]): ScriptSteps;
   /**
+   * Waits a number of ticks, 1 by default.
+   *
    * @example
    * ```ts
    * yield* d.wait(2);
@@ -265,7 +272,7 @@ export interface PlayerApi {
    *
    * @category Waiting
    */
-  waitUntil(condition: () => boolean, limit?: number): ScriptSteps<boolean>;
+  waitUntil(condition: () => boolean, limitTicks?: number): ScriptSteps<boolean>;
   /**
    * Waits until the wave timer shows the time, so a command sent next is a click at that time (e.g. 24.0).
    *
@@ -328,8 +335,8 @@ export interface PlayerApi {
    */
   walkTo(to: Tile): ScriptSteps;
   /**
-   * Drops the first `count` items of the kind in one tick, the heard food unless given another kind. A player walking
-   * before the food is heard stops on their tile to wait for it, then walks on with the drop.
+   * Drops the first `count` items of the heard food, or of another kind if given, in one tick. If no food is heard yet,
+   * a walking player stops and waits for it, then walks on with the drop.
    *
    * @example
    * ```ts
@@ -341,8 +348,8 @@ export interface PlayerApi {
    */
   drop(count: number, kind?: ItemKind): ScriptSteps;
   /**
-   * Drops items on the destination all at once when the player arrives, the heard food unless given another kind. Given a next tile, walks on in the same tick, as fast players click both while standing there: the drop lands
-   * before that tick's movement. A function picks the next tile on arrival, or none by returning null.
+   * Drops the heard food, or another kind if given, all at once when the player arrives. Given a next tile, walks on in
+   * the same tick, after the drop lands. If that's a function, it picks the tile on arrival, or null to stay.
    *
    * @example
    * ```ts
@@ -357,8 +364,8 @@ export interface PlayerApi {
    */
   dropOnArrival(count: number, thenWalkTo?: Tile | (() => Tile | null) | null, kind?: ItemKind): ScriptSteps;
   /**
-   * Drops items and walks on in the same tick, so they land on the player's tile before they move. Without a heard food
-   * to drop, the player stops on their tile until they hear one.
+   * Drops the heard food, or another kind if given, and walks on in the same tick, so it lands before the player moves.
+   * If no food is heard yet, a walking player stops and waits for it.
    *
    * @example
    * ```ts
@@ -406,8 +413,8 @@ export interface PlayerApi {
    */
   chat(text: string, channel?: ChatChannel): void;
   /**
-   * Types the end of the stall a click sent now would start, as `typedTime` writes it, e.g. a main's stall that holds
-   * the wave end check. It goes out with the script's next commands, so the stall click should be one of them.
+   * Types when a stall started now would end, e.g. a main's stall that holds the wave end check. It goes out with the
+   * script's next commands, so send the stall's click next.
    *
    * @example
    * ```ts
@@ -419,8 +426,8 @@ export interface PlayerApi {
    */
   callStallEnd(name: StallName): void;
   /**
-   * Wears the stall's skillcape if it's carried, which takes a tick, or does nothing when it's worn or the stall needs no
-   * cape. Mains wear the cape at least a tick ahead of the emote. The `first` clicks go out ahead of it, cape or not.
+   * Wears the stall's skillcape if the player carries it, which takes a tick. Mains wear it at least a tick ahead of
+   * the emote. The `first` clicks go out either way, ahead of the wield.
    *
    * @example
    * ```ts
@@ -433,12 +440,15 @@ export interface PlayerApi {
    */
   wearForStall(name: StallName, ...first: Command[]): ScriptSteps;
   /**
-   * Starts a stall, e.g. a skillcape emote. A carried item's stall goes through the item: a stall item's option, or the
-   * Skill Cape emote, wearing the cape on the same tick if it's still carried. Some take more ticks: a pet rock's
-   * option goes a tick after its Interact, and Fetch's and Stay's continue a tick later. A wrong PIN stall enters its
-   * PIN 2 ticks after opening the pad, after any wrong PINs before it. The `first` clicks go out on the first tick
-   * ahead of the stall's. A scroller who keeps calling types the stall's end in friends chat with the click when the
-   * stall will hold a call change (e.g. "31.8"), unless the script typed a time for that tick.
+   * Starts a stall, e.g. a skillcape emote, wearing the cape on the same tick if it's still carried. The `first` clicks
+   * go out on the first tick, ahead of the stall's.
+   *
+   * Some stalls take more ticks to start. The pet rock's option goes a tick after its Interact, and Fetch and Stay need
+   * one more to continue the chat. A wrong PIN stall enters its PIN 2 ticks after opening the pad, after any wrong PINs
+   * before it.
+   *
+   * If the stall will hold a call change, a scroller who keeps calling types its end in friends chat with the click,
+   * e.g. "31.8", unless the script typed a time on that tick.
    *
    * @example
    * ```ts
@@ -451,8 +461,8 @@ export interface PlayerApi {
    */
   stall(name: StallName, ...first: Command[]): ScriptSteps;
   /**
-   * Starts a stall the team expects, like {@link PlayerApi.stall} but without calling its end: one the healer called
-   * for (e.g. a shield or Nuff's) or one the strat always runs. Every teammate knows when it ends.
+   * Starts a stall like {@link PlayerApi.stall}, but without calling its end, since the team expects it. That's one the
+   * healer called for, e.g. a shield or Nuff's, or one the strat always runs. Every teammate knows when it ends.
    *
    * @example
    * ```ts

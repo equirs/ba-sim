@@ -1,5 +1,6 @@
 /**
- * Parts of single presets that their scripts share. The docs leave these out, since they fit few other strats.
+ * Parts of single presets that their scripts share. The docs leave these out, since they fit few other strats. They can
+ * change at any time, so be aware that your own scripts may break.
  *
  * @module ba-sim/presets
  */

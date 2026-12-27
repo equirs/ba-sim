@@ -42,7 +42,7 @@ describe("the egg hopper", () => {
     const { game, input, player } = atHopper();
     input.push({
       type: "interact",
-      target: { kind: "use", item: "red-egg", on: { kind: "egg-hopper", tile: EAST_HOPPER } },
+      target: { kind: "use", item: "red-egg", on: { kind: "hopper", tile: EAST_HOPPER } },
     });
     game.tick();
     for (let tick = 0; tick < 10 && player.interaction !== null; tick++) {

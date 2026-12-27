@@ -114,10 +114,6 @@ export function highlightedTarget(target: Target, scenery: readonly Scenery[] = 
       return { kind: "healer-dispenser" };
     case "healer":
       return { kind: "healer", id: target.id };
-    case "launcher":
-      return { kind: "egg-launcher", tile: target.tile };
-    case "hopper":
-      return { kind: "egg-hopper", tile: target.tile };
     case "attack":
       return { kind: target.npc, id: target.id };
     case "cast":
@@ -176,7 +172,7 @@ function sectionKey(target: UseOn): "npcs" | "players" | "objects" | "items" {
       return "items";
     case "healer":
     case "runner":
-    case "egg-launcher":
+    case "launcher":
     case "fighter":
     case "ranger":
       return "npcs";

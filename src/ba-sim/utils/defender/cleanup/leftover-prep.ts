@@ -9,9 +9,9 @@ import { FOODS, isFood } from "../../../mechanics";
  * @category Leftover runners
  */
 export interface LeftoverTiles {
-  // where the repair's logs spawn
+  /** Where the logs for a repair spawn. */
   readonly logs: Tile;
-  // where food draws respawned runners toward the trap food
+  /** Where to drop food that draws respawned runners toward the trap food. */
   readonly mainstack: Tile;
   readonly trapFood: Tile;
 }

@@ -2,7 +2,7 @@ import { attackerScript, tile, type AttackerApi, type ScriptSteps } from "ba-sim
 import { cleanUpWhileWaiting, fightWestThenDarkBow, inSpawnSight, type WestFight } from "ba-sim/utils/attacker";
 import { chebyshev, TICK, waveTick } from "ba-sim/utils/basics";
 import { fightOrBringRps, holdRpLures, rpFollower, type RpLures } from "ba-sim/utils/calls";
-import { lastHealerOut, nextHealerSpawn, spawnedFrom } from "ba-sim/utils/penance";
+import { lastHealerOut, nextHealerSpawnTick, spawnedFrom } from "ba-sim/utils/penance";
 import { capeWithGuaranteedInterface, holdWithMoreTime } from "ba-sim/utils/wave-end";
 import { RESERVE_WAIT } from "ba-sim/tiles";
 // If an rp follows you out west from here, bring it to the cannon platform. This tile pins it at (37,35) where healer
@@ -113,7 +113,7 @@ function earlyEighthDue(m: AttackerApi): boolean {
   if (m.time < STEP_TO_EARLY_WAIT - TICK / 2 || m.time >= EARLY_EIGHTH || m.game.healersToSpawn === 0) {
     return false;
   }
-  return nextHealerSpawn(m) === waveTick(EARLY_EIGHTH);
+  return nextHealerSpawnTick(m) === waveTick(EARLY_EIGHTH);
 }
 
 // An rp on you gets stuck north of the cannon while you wait on the west side. Step over early so it comes down the

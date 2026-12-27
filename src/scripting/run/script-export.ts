@@ -11,8 +11,9 @@ import { SCRIPT_HELPERS } from "../script-info";
 import type { CommandLog, ScriptedGame } from "./scripted-game";
 
 /**
- * Returns the source of a script for the seat that sends the logged clicks on the same ticks, which the Scripts view can
- * add. It plays the replay, which must click the same, to name dropped items by kind, relative to the call where it can.
+ * Returns the source of a script for the seat that sends the logged clicks on the same ticks, which the Scripts view
+ * can add. It plays the replay, which must click the same, to name dropped items by kind, relative to the call where it
+ * can.
  */
 export function scriptSource(replay: ScriptedGame, seat: Seat, log: CommandLog): string {
   const { game } = replay;
@@ -108,9 +109,13 @@ function useSource(player: Player, { from, to }: Extract<Command, { type: "use-i
     : literalSource({ type: "use-item", from, to });
 }
 
-type ItemOp = Extract<Command, { type: "read" | "feel" | "drink" | "study" | "preach" | "scan" | "pet-rock" }>;
+type ItemOp = Extract<
+  Command,
+  { type: "destroy" | "read" | "feel" | "drink" | "study" | "preach" | "scan" | "pet-rock" }
+>;
 // each item op's click method
 const ITEM_OPS: Readonly<Partial<Record<Command["type"], string>>> = {
+  destroy: "destroy",
   read: "read",
   feel: "feel",
   drink: "drink",
@@ -127,11 +132,12 @@ function isItemOp(command: Command): command is ItemOp {
 // names the item, since slots shift as the inventory changes
 function itemOpSource(player: Player, command: ItemOp): string {
   const item = player.inventory.slots[command.slot];
-  return item ? `...d.clicks.${ITEM_OPS[command.type]}(${JSON.stringify(item)})` : literalSource(command);
+  const count = command.type === "destroy" ? "1, " : "";
+  return item ? `...d.clicks.${ITEM_OPS[command.type]}(${count}${JSON.stringify(item)})` : literalSource(command);
 }
 
 function dropSource(naming: Naming, { kind, count }: Drops): string {
-  return `...d.clicks.drop(${kindSource(naming, kind)}${count === 1 ? "" : `, ${count}`})`;
+  return `...d.clicks.drop(${count}, ${kindSource(naming, kind)})`;
 }
 
 // a ctrl-click wraps the plain one, e.g. d.clicks.ctrl(d.clicks.walk(tile(40, 33)))

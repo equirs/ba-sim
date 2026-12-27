@@ -377,11 +377,9 @@ function anyReaimBlocksRunner(h: HealerApi, healerId: number, guard: RunnerGuard
 export function* destroyOtherFood(h: HealerApi): ScriptSteps {
   const heard = yield* h.hearCall();
   for (const food of POISON_FOODS.filter((kind) => kind !== heard)) {
-    // destroying removes the first food of the kind, so clicks on the last slot keep landing
-    const slot = h.me.inventory.lastIndexOf(food);
-    if (slot !== -1) {
-      const destroys = Array.from({ length: h.me.count(food) }, () => ({ type: "destroy", slot }) as const);
-      yield* h.send(...destroys, ...h.clicks.again());
+    const held = h.me.count(food);
+    if (held > 0) {
+      yield* h.send(...h.clicks.destroy(held, food), ...h.clicks.again());
     }
   }
 }

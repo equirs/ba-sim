@@ -4,8 +4,8 @@ import type { ItemView } from "./game-view";
 /** @category Reading game state */
 export interface RunnerView {
   /**
-   * The spawn order, from 1: the player's best guess for a runner that was out of render distance, or 0 when none fits.
-   * See {@link RunnerView.idCertain}.
+   * The spawn order, from 1. After a runner leaves render distance, this is the player's best guess, or 0 if they can't
+   * tell. See {@link RunnerView.idCertain}.
    */
   readonly id: number;
   /** A number that stays the same while the runner stays in the player's render distance. */
@@ -16,11 +16,11 @@ export interface RunnerView {
   readonly destination: Tile;
   /** The food the runner walks to eat, if any. */
   readonly target: ItemView | null;
-  /** The tick of the runner's 10-tick cycle, from 1 on the tick it spawns. */
+  /** The tick of the runner's 10-tick cycle, from 1 to 10. It spawns on tick 1. */
   readonly cycleTick: number;
   /**
-   * The count that sets the cycle ticks the runner searches for food on: 1 on tick 4, 2 on ticks 2 and 5, 3 on ticks 3
-   * and 6. It goes up by one at each cycle's start while a player renders the runner, back to 1 after 3.
+   * Which cycle ticks the runner looks for food on, from 1 to 3: tick 4 at 1, ticks 2 and 5 at 2, or ticks 3 and 6 at
+   * 3. It goes up by one as each cycle starts, and from 3 back to 1, but only while a player is in render distance.
    */
   readonly movementCount: number;
   readonly hitpoints: number;
@@ -62,8 +62,8 @@ export interface HitsplatView {
 export interface CombatNpcView {
   readonly kind: CombatKind;
   /**
-   * The spawn order among its kind, from 1: the player's best guess for one that was out of render distance, or 0 when
-   * none fits. See {@link CombatNpcView.idCertain}.
+   * The spawn order among its kind, from 1. After it leaves render distance, this is the player's best guess, or 0 if
+   * they can't tell. See {@link CombatNpcView.idCertain}.
    */
   readonly id: number;
   /** A number that stays the same while the npc stays in the player's render distance. */
@@ -78,7 +78,7 @@ export interface CombatNpcView {
   readonly hitpoints: number;
   /** Whether it is dying, or its health bar shows empty. */
   readonly dying: boolean;
-  /** The tick a dying npc's death animation has played long enough to count it dead, or null while it lives. */
+  /** The tick its death counts, once its death animation has played for long enough, or null while it lives. */
   readonly deadOn: number | null;
   /** Whether a blue egg's stun holds it this tick. */
   readonly stunned: boolean;
@@ -98,8 +98,8 @@ export type HealerTargetView =
 /** @category Reading game state */
 export interface HealerView {
   /**
-   * The spawn order, from 1: the player's best guess for a healer that was out of render distance, or 0 when none fits.
-   * See {@link HealerView.idCertain}.
+   * The spawn order, from 1. After a healer leaves render distance, this is the player's best guess, or 0 if they can't
+   * tell. See {@link HealerView.idCertain}.
    */
   readonly id: number;
   /** A number that stays the same while the healer stays in the player's render distance. */
@@ -113,15 +113,11 @@ export interface HealerView {
   readonly target: HealerTargetView | null;
   /** The hitpoints the player can tell from its health bars and the hitsplats seen since. */
   readonly hitpoints: number;
-  /** The same as {@link HealerView.hitpoints}. */
-  readonly estimatedHitpoints: number;
   readonly maxHitpoints: number;
   /** The damage of the next poison hit, as the player can tell from its hitsplats and food, or 0 when not poisoned. */
   readonly poisonDamage: number;
   /** The tick of the next poison hit, as the player times it from its hitsplats and food. */
-  readonly nextPoisonHit: number;
-  /** The damage of eggs that hit next tick, not counting a red egg's splash. */
-  readonly eggDamageNextTick: number;
+  readonly nextPoisonHitTick: number;
   /** The eggs flying at the healer, with the tick each lands and its damage, not counting a red egg's splash. */
   readonly eggHits: readonly { readonly landsOn: number; readonly damage: number }[];
   /** How many foods of the called type the player saw it eat. */

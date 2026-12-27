@@ -132,7 +132,7 @@ export default defenderScript({
       yield* d.repair();
     }
     yield* d.waitUntil(() => d.game.runners.some((r) => r.dying || sameTile(r.position, MAINSTACK)));
-    yield* d.send(...d.clicks.drop(d.badFood), d.clicks.walk(tile(30, 30)));
+    yield* d.send(...d.clicks.drop(1, d.badFood), d.clicks.walk(tile(30, 30)));
     d.note("done at " + d.time.toFixed(1));
   },
 });

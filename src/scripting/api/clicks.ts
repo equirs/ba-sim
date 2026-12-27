@@ -48,7 +48,7 @@ export class Clicks implements BaSim.Clicks {
   }
 
   loadOneEgg(at: Tile, egg: EggItem): Command {
-    return { type: "interact", target: { kind: "use", item: egg, on: { kind: "egg-hopper", tile: at } } };
+    return { type: "interact", target: { kind: "use", item: egg, on: { kind: "hopper", tile: at } } };
   }
 
   tell(call: HornCall): Command {
@@ -128,9 +128,17 @@ export class Clicks implements BaSim.Clicks {
     return { type: "confirm-destroy", yes };
   }
 
-  drop(kind: ItemKind, count = 1): Command[] {
+  drop(count: number, kind: ItemKind): Command[] {
     const slots = this.#player.inventory.slots.flatMap((item, slot) => (item === kind ? [slot] : [])).slice(0, count);
     return slots.map((slot) => ({ type: "drop", slot }));
+  }
+
+  destroy(count: number, kind: ItemKind): Command[] {
+    const { slots } = this.#player.inventory;
+    const held = slots.filter((item) => item === kind).length;
+    // destroying removes the first of the kind, so clicks on the last slot keep landing
+    const slot = slots.lastIndexOf(kind);
+    return Array.from({ length: Math.min(count, held) }, () => ({ type: "destroy", slot }));
   }
 
   emote(): Command {

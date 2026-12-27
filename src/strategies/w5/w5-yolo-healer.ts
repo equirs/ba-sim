@@ -5,7 +5,7 @@ import { redsWillKill } from "ba-sim/utils/cannon";
 import {
   destroyAllFood,
   finishHealers,
-  lastHealerDeath,
+  lastHealerDeathTick,
   meetSix,
   playCode,
   restockStep,
@@ -71,7 +71,7 @@ export default healerScript({
     let hold = SPAWN_MEET;
     const tracker = poisonTracker();
     const foods = new Map<number, number>();
-    const good: CodePlay = { foods, end: waveTick(GOOD_YOLO_END), tracker, hold: () => hold };
+    const good: CodePlay = { foods, endTick: waveTick(GOOD_YOLO_END), tracker, hold: () => hold };
     const count = () => tracker.update(h.game.tick, h.game.healers);
     function* play(): ScriptSteps {
       yield* meetSix(h, FIRST_SIX_FOOD_BY);
@@ -133,8 +133,8 @@ function* restock(h: HealerApi, call: PoisonFood): ScriptSteps {
 // poison alone would make the call too late.
 function callLateEnd(h: HealerApi, play: CodePlay): void {
   const outlasted = h.game.healers.every((healer) => healer.dying || redsWillKill(h, healer));
-  const end = lastHealerDeath(h, play, []);
-  if (h.game.healersOut === h.game.healersTotal && !outlasted && end > play.end) {
+  const end = lastHealerDeathTick(h, play, []);
+  if (h.game.healersOut === h.game.healersTotal && !outlasted && end > play.endTick) {
     h.chat(typedTime(end));
   }
 }

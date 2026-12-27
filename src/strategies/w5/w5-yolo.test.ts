@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Game } from "../../sim/game";
 import type { PoisonFood } from "../../sim/items/items";
 import { presetWave } from "../../scripting/preset";
-import { play } from "../../scripting/run/sweep";
+import { permutations, play } from "../../scripting/run/sweep";
 import { sameTile, tile } from "../../sim/tile";
 import { waveTick } from "../../sim/wave/schedule";
 import { preset } from "../catalog";
@@ -43,14 +43,13 @@ describe("W5 Yolo", () => {
     expect(result.waveEndTick).toBe(waveTick(51.0));
   });
 
+  const thirds = ["s", "e", "w"];
   it.each([
-    { name: "good yolo", wave: good },
-    { name: "bad yolo", wave: bad },
-  ])("kills every runner by 51.0 after a $name, whichever way the last three go first", ({ wave }) => {
-    const moves = ["s", "e", "w"];
-    const perms = moves.flatMap((third) => moves.flatMap((fourth) => moves.map((fifth) => [third, fourth, fifth])));
-    const late = perms.filter((perm) => {
-      const { deathTicks } = play({ ...wave, seed: 1 }, ["s", "s", ...perm]);
+    ...thirds.map((third) => ({ name: "good yolo", third, wave: good })),
+    ...thirds.map((third) => ({ name: "bad yolo", third, wave: bad })),
+  ])("kills every runner by 51.0 after a $name and a 3rd that goes $third", ({ third, wave }) => {
+    const late = permutations(2, 1).filter((lastTwo) => {
+      const { deathTicks } = play({ ...wave, seed: 1 }, ["s", "s", third, ...lastTwo]);
       return deathTicks.some((tick) => tick === null || tick > waveTick(51.0));
     });
     expect(late).toEqual([]);

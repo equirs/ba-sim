@@ -9,7 +9,7 @@ import type { CombatKind } from "./npc-views";
  * @example
  * ```ts
  * // drops bad food and walks away in the same tick
- * yield* d.send(...d.clicks.drop(d.badFood), d.clicks.walk(tile(40, 33)));
+ * yield* d.send(...d.clicks.drop(1, d.badFood), d.clicks.walk(tile(40, 33)));
  * ```
  *
  * @category Basic actions
@@ -19,14 +19,30 @@ export interface Clicks {
   walk(to: Tile): Command;
   /** @category Food and items */
   take(at: Tile, item: ItemKind): Command;
-  /** @category Food and items */
-  repair(trap?: TrapName): Command;
   /**
-   * Returns drops of the first `count` items of the kind in the inventory, fewer if it holds fewer.
+   * Returns a repair of the trap, the east one by default.
    *
    * @category Food and items
    */
-  drop(kind: ItemKind, count?: number): Command[];
+  repair(trap?: TrapName): Command;
+  /**
+   * Returns drops of the first `count` items of the kind in the inventory, or as many as it holds.
+   *
+   * @category Food and items
+   */
+  drop(count: number, kind: ItemKind): Command[];
+  /**
+   * Returns destroys of `count` items of the kind in the inventory, or as many as it holds. Food goes at once. Other
+   * items, e.g. a healer's vial, open a confirm that {@link Clicks.confirmDestroy} answers.
+   *
+   * @example
+   * ```ts
+   * yield* h.send(...h.clicks.destroy(2, "poisoned-tofu"));
+   * ```
+   *
+   * @category Food and items
+   */
+  destroy(count: number, kind: ItemKind): Command[];
   /**
    * Returns a click that walks to an egg hopper and loads every egg that fits.
    *
@@ -69,7 +85,7 @@ export interface Clicks {
    *
    * @example
    * ```ts
-   * // the note's second queues as the tablet closes the note, and the tablet's queues as its own second read closes it
+   * // each read closes the interface before it, which leaves the second interfaces of the note and tablet queued
    * yield* d.send(...d.clicks.read("scrawled-note"), ...d.clicks.read("stone-tablet"), ...d.clicks.read("stone-tablet"));
    * ```
    *
@@ -77,7 +93,8 @@ export interface Clicks {
    */
   read(item: ItemKind): Command[];
   /**
-   * Returns a Feel of the first item of the kind, a locator orb, or nothing if the inventory holds none. See {@link Command}.
+   * Returns a Feel of the first item of the kind, a locator orb, or nothing if the inventory holds none. See
+   * {@link Command}.
    *
    * @category Stalls and forcing
    */
@@ -125,22 +142,22 @@ export interface Clicks {
    */
   closeInterface(): Command;
   /**
-   * Returns a click on what the player walks to operate, or nothing. Inventory clicks such as drops, destroys, wields and
-   * horn calls drop it but keep the path, so this goes after them to carry on.
+   * Returns the player's last interact click again, or nothing if they aren't walking to operate something. Clicks on
+   * the inventory or horn, e.g. a drop, cancel that click but keep the path, so send this after them.
    *
    * @example
    * ```ts
    * // drops a food on the way to the logs without losing the logs' click
-   * yield* d.send(...d.clicks.drop("tofu", 1), ...d.clicks.again());
+   * yield* d.send(...d.clicks.drop(1, "tofu"), ...d.clicks.again());
    * ```
    *
    * @category Food and items
    */
   again(): Command[];
   /**
-   * Returns a click that casts the spell at the NPC, which walks into range if needed. It fails for want of runes, but
-   * makes the NPC the last one the player interacted with. While the player stands under it and paths from another
-   * interact click (a red click), it can't path, e.g. to keep a lured healer from poisoning them.
+   * Returns a click that casts the spell at the NPC, walking into range if needed. It fails for lack of runes, but
+   * makes the NPC the last one the player interacted with. While the player then stands under it on the way to another
+   * interact click (a red click), the NPC can't move, e.g. so a lured healer can't poison them.
    *
    * @example
    * ```ts
@@ -152,8 +169,8 @@ export interface Clicks {
    */
   cast(npc: { readonly kind: "healer" | "runner" | CombatKind; readonly id: number }, spell?: NpcSpell): Command;
   /**
-   * Returns a click on an op of the scenery whose south-west corner is on the tile, which walks beside it. It only shows
-   * a message so far.
+   * Returns a click on an op of the scenery whose south-west corner is on the tile, which walks beside it. It only
+   * shows a message so far.
    *
    * @example
    * ```ts

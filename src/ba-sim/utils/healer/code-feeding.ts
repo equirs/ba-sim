@@ -36,12 +36,13 @@ export function healerNear(h: HealerApi, healerId: number, reach = REACH): boole
 }
 
 /**
- * When a feed stops, and whether it walks straight at the healer, even if that bumps runners.
+ * How a feed walks to the healer, and when it stops.
  *
  * @category Feeding
  */
 export interface DirectFeed {
   readonly deadline: Deadline;
+  /** Whether to walk straight at the healer, even if that bumps runners. */
   readonly direct?: true;
 }
 
@@ -73,7 +74,11 @@ export function* feedOnceOut(h: HealerApi, healerId: number, foods: number, feed
  *
  * @category Healer codes
  */
-export function* settleUntil(h: HealerApi, [at, healerId]: readonly [Tile, number], seconds: number): ScriptSteps {
+export function* settleUntil(
+  h: HealerApi,
+  seconds: number,
+  { at, healerId }: { readonly at: Tile; readonly healerId: number },
+): ScriptSteps {
   const healer = () => livingHealer(h, healerId);
   const walk = () => (chebyshev(at, healer()?.position ?? h.me.position) / RUN_TILES) * TICK;
   if (seconds - h.time > walk() + SETTLE_SLACK) {

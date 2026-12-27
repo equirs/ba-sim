@@ -1,5 +1,5 @@
 import type * as BaSim from "../../ba-sim/core/api";
-import { deathAfter, unseenDeaths } from "../../ba-sim/utils/penance/reserves";
+import { deathTickAfter, unseenDeathTicks } from "../../ba-sim/utils/penance/reserves";
 
 /**
  * Returns the next spawn check if the player is sure a healer comes out on it: with no more food, poison leaves fewer
@@ -8,6 +8,6 @@ import { deathAfter, unseenDeaths } from "../../ba-sim/utils/penance/reserves";
 export function sureNextSpawn(p: BaSim.PlayerApi, cap: number): number | null {
   const { game } = p;
   const living = game.healers.filter(({ dying }) => !dying);
-  const deaths = [...living.map((healer) => deathAfter(healer, 0, game.tick)), ...unseenDeaths(p)];
-  return deaths.filter((death) => death > game.nextSpawnCheck).length < cap ? game.nextSpawnCheck : null;
+  const deaths = [...living.map((healer) => deathTickAfter(healer, 0, game.tick)), ...unseenDeathTicks(p)];
+  return deaths.filter((death) => death > game.nextSpawnCheckTick).length < cap ? game.nextSpawnCheckTick : null;
 }

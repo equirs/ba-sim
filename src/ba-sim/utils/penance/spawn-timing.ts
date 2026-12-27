@@ -39,17 +39,17 @@ export function soonest(time: () => number): () => number {
 }
 
 /**
- * Waits until a healer spawns, and adds a note if it can see the player.
+ * Waits for a healer's spawn time, then adds a note if the healer can see the player. It doesn't move the player.
  *
  * @example
  * ```ts
  * yield* d.walkTo(tile(45, 37));
- * yield* hideFromHealerSpawn(d, 12.0);
+ * yield* checkHiddenAtSpawn(d, 12.0);
  * ```
  *
  * @category Healer spawns
  */
-export function* hideFromHealerSpawn(d: PlayerApi, spawnTime: number): ScriptSteps {
+export function* checkHiddenAtSpawn(d: PlayerApi, spawnTime: number): ScriptSteps {
   yield* d.waitUntilTime(spawnTime);
   if (d.game.healerSpawnCanSee(d.me.position)) {
     d.note(`seen by the healer at ${spawnTime.toFixed(1)}`);
@@ -88,18 +88,19 @@ export function* hideForSpawn(p: PlayerApi, spawnTime: number, spot: Tile): Scri
 }
 
 /**
- * Waits until a healer spawns, and adds a note if it can't see the player, e.g. to lure it to a cannon.
+ * Waits for a healer's spawn time, then adds a note if the healer can't see the player, e.g. one they want to lure to a
+ * cannon. It doesn't move the player.
  *
  * @example
  * ```ts
  * yield* d.walkTo(tile(30, 32));
- * yield* lureHealerSpawn(d, 54.0);
+ * yield* checkSeenAtSpawn(d, 54.0);
  * yield* d.walkTo(WEST_CANNON);
  * ```
  *
  * @category Healer spawns
  */
-export function* lureHealerSpawn(d: PlayerApi, spawnTime: number): ScriptSteps {
+export function* checkSeenAtSpawn(d: PlayerApi, spawnTime: number): ScriptSteps {
   yield* d.waitUntilTime(spawnTime);
   if (!d.game.healerSpawnCanSee(d.me.position)) {
     d.note(`unseen by the healer at ${spawnTime.toFixed(1)}`);

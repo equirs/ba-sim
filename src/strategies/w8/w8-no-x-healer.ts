@@ -21,7 +21,7 @@ import {
   type ReserveGoal,
 } from "ba-sim/utils/healer";
 import {
-  deathAfter,
+  deathTickAfter,
   deathTick,
   foodsEaten,
   lastFreshSpawnClick,
@@ -140,7 +140,7 @@ const FAR_RPS_BY = 52.8;
  * 60s, rps at or after their times. Returns the call.
  */
 function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTracker): ScriptSteps<PoisonFood> {
-  const call = yield* feedGuessingCall(h, [THIRTY, 30.0], firstCall);
+  const call = yield* feedGuessingCall(h, firstCall, { healerId: THIRTY, spawnTime: 30.0 });
   const toThirtySix = () => leaveForFreshSpawn(h, THIRTY_SIX, thirtySixSpawn(h));
   yield* landAtOrAfter(h, SIX_RP, SIX);
   yield* bringOutReserves(h, RESERVE_GOAL, toThirtySix, tracker);
@@ -149,23 +149,20 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   yield* bringOutReserves(h, RESERVE_GOAL, SIXTY_FOODS_BY, tracker);
   // leave far healers until the others are done, e.g. one on the coll
   const near = { deadline: SIXTY_FOODS_BY, tracker, reach: NEAR_REACH };
-  yield* feedCodeFoods(h, RESERVE_GOAL, [EIGHTEEN, EIGHTEEN_FOODS], near);
-  yield* settleUntil(h, [SPAWN_MEET, TWENTY_FOUR], TWENTY_FOUR_RP);
-  yield* feedCodeFoods(h, RESERVE_GOAL, [TWENTY_FOUR, TWENTY_FOUR_FOODS], near);
+  yield* feedCodeFoods(h, RESERVE_GOAL, { ...near, healerId: EIGHTEEN, foods: EIGHTEEN_FOODS });
+  yield* settleUntil(h, TWENTY_FOUR_RP, { at: SPAWN_MEET, healerId: TWENTY_FOUR });
+  yield* feedCodeFoods(h, RESERVE_GOAL, { ...near, healerId: TWENTY_FOUR, foods: TWENTY_FOUR_FOODS });
   // if you missed the 36s's window, still feed it before the 30s's rp
   yield* feedNear(h, THIRTY_SIX, foodsOwed(h, THIRTY_SIX, 1), {
     deadline: THIRTY_RP - 2 * TICK,
     reach: REACH,
     direct: true,
   });
-  yield* settleUntil(h, [SPAWN_MEET, THIRTY], THIRTY_RP);
+  yield* settleUntil(h, THIRTY_RP, { at: SPAWN_MEET, healerId: THIRTY });
   yield* feedOnceOut(h, THIRTY, foodsOwed(h, THIRTY, THIRTY_FOODS), { deadline: 51.0, direct: true });
-  for (const code of [
-    [EIGHTEEN, EIGHTEEN_FOODS],
-    [TWENTY_FOUR, TWENTY_FOUR_FOODS],
-  ] as const) {
-    yield* feedCodeFoods(h, RESERVE_GOAL, code, { deadline: FAR_RPS_BY, tracker, reach: Infinity });
-  }
+  const far = { deadline: FAR_RPS_BY, tracker, reach: Infinity };
+  yield* feedCodeFoods(h, RESERVE_GOAL, { ...far, healerId: EIGHTEEN, foods: EIGHTEEN_FOODS });
+  yield* feedCodeFoods(h, RESERVE_GOAL, { ...far, healerId: TWENTY_FOUR, foods: TWENTY_FOUR_FOODS });
   return call;
 }
 
@@ -175,7 +172,7 @@ function thirtySixSpawn(h: HealerApi): number {
     return (h.game.healer(THIRTY_SIX)?.spawnedOn ?? 0) * TICK;
   }
   const twelve = livingHealer(h, TWELVE);
-  const death = twelve === undefined ? h.game.tick : deathAfter(twelve, 0, h.game.tick);
+  const death = twelve === undefined ? h.game.tick : deathTickAfter(twelve, 0, h.game.tick);
   return Math.max(spawnCheckAfter(death * TICK), 36.0);
 }
 
@@ -251,7 +248,7 @@ function thirtySixFoods(h: HealerApi): number {
   }
   const { fewest, most } = THIRTY_SIX_LAST_FOODS;
   for (let foods = fewest; foods < most; foods++) {
-    if (deathAfter(healer, foods, h.game.tick) <= GOAL_END) {
+    if (deathTickAfter(healer, foods, h.game.tick) <= GOAL_END) {
       return foods;
     }
   }

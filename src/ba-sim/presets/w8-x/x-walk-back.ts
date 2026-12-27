@@ -5,7 +5,7 @@ import { EAST_LAUNCHER } from "../../tiles";
 import { follows } from "../../utils/defender/east-relure";
 import { feedUpTo } from "../../utils/healer/healers";
 import { livingHealer } from "../../utils/penance/last-seen";
-import { deathAfter, foodsToDieBy } from "../../utils/penance/reserves";
+import { deathTickAfter, foodsToDieBy } from "../../utils/penance/reserves";
 import type { XEightRestocked } from "./x-healer-restock";
 import { PassedRps } from "./x-passed-rps";
 
@@ -97,7 +97,7 @@ function wanderers(h: HealerApi): number[] {
     return (
       healer !== undefined &&
       chebyshev(healer.position, EAST_LAUNCHER) > FAR_OFF &&
-      deathAfter(healer, 0, h.game.tick) > GOAL_END
+      deathTickAfter(healer, 0, h.game.tick) > GOAL_END
     );
   });
 }

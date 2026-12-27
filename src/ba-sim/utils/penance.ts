@@ -12,24 +12,24 @@ export {
   spawnedFrom,
   spawnedAt,
   combatCleared,
-  lastPenanceLeft,
+  lastCombatNpcLeft,
   damageInFlight,
   ownHitsKill,
 } from "./penance/combat-npcs";
 export { healerNear } from "./healer/code-feeding";
 export {
   lastHealerOut,
-  hideFromHealerSpawn,
+  checkHiddenAtSpawn,
   hideForSpawn,
   spawnHideDue,
-  lureHealerSpawn,
+  checkSeenAtSpawn,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
   soonest,
 } from "./penance/spawn-timing";
 export { seenMoves, wentWestTwice, wentWestAndSouth } from "./penance/runner-moves";
 export { targetsTile } from "./defender/tordont";
-export { followsMe, luredOntoRole, isNarnia } from "./penance/healer-targets";
+export { followsMe, luredOntoRole, isCrashed } from "./penance/healer-targets";
 export { playerSearchOn } from "./healer/healer-search";
 export {
   poisonTracker,
@@ -42,5 +42,5 @@ export {
   deathTick,
   outlivesPoison,
 } from "./penance/poison";
-export { deathAfter, nextHealerSpawn, unseenDeaths, spawnCheckAfter, spawnTicks } from "./penance/reserves";
+export { deathTickAfter, nextHealerSpawnTick, unseenDeathTicks, spawnCheckAfter, spawnTicks } from "./penance/reserves";
 export { ticksToKillHealers } from "./penance/healer-deaths";

@@ -53,6 +53,7 @@ export function redMayHit(p: PlayerApi, launcher: Tile, id: number): boolean {
 export interface RedPlan {
   /** The healer the saved reds are for, by spawn order. */
   readonly savedFor: number;
+  /** How many reds to save for that healer. */
   readonly saved: number;
   /** Spare reds only fire while the launcher targets one of these healers. */
   readonly spareAt: readonly number[];
@@ -161,5 +162,5 @@ export function redsWillKill(p: PlayerApi, healer: HealerView): boolean {
     ({ slot, position, seenOn }) => slot !== p.me.slot && seenOn === p.game.tick && near(position, BESIDE_LAUNCHER),
   );
   const reds = p.game.eggsLoaded("red");
-  return coming && shooter && reds > 0 && (clickLandsInStall(p) || reds * RED_DAMAGE >= healer.estimatedHitpoints);
+  return coming && shooter && reds > 0 && (clickLandsInStall(p) || reds * RED_DAMAGE >= healer.hitpoints);
 }

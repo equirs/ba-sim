@@ -3,7 +3,7 @@ import { chebyshev, sameTile, tile } from "../../core/tile";
 import { EAST_TRAP } from "../../tiles";
 import { crossesDefender, keepOffDefender, onDefendersTile } from "./phasing";
 import { stepAroundRunners } from "./planning";
-import { RUNNER_CYCLE, RUNNER_SEARCHES } from "../../mechanics";
+import { RUNNER_CYCLE_TICKS, RUNNER_SEARCHES } from "../../mechanics";
 
 // a runner this many steps from the player's tile is about to walk into them
 const BLOCK_STEPS = 4;
@@ -110,7 +110,7 @@ const FREE_MOVEMENT_TICK = 6;
 function setsOffIn({ cycleTick, movementCount }: RunnerView, within: number): number | null {
   let count = movementCount;
   for (let k = 1; k <= within; k++) {
-    const tick = ((cycleTick - 1 + k) % RUNNER_CYCLE) + 1;
+    const tick = ((cycleTick - 1 + k) % RUNNER_CYCLE_TICKS) + 1;
     if (tick === 1) {
       count = (count % 3) + 1;
     }

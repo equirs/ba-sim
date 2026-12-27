@@ -46,7 +46,7 @@ runNatively/info.create/<@http://localhost:5199/src/scripting/sandbox/native-scr
 
 describe("scriptLine", () => {
   it("returns the innermost line of the script's own source, past the helpers'", () => {
-    const stack = `    at hideFromHealerSpawn (ba-sim/healers.ts:7:9)
+    const stack = `    at checkHiddenAtSpawn (ba-sim/healers.ts:7:9)
     at <anonymous> (<input>:70:7)`;
     expect(scriptLine(stack)).toBe(68);
   });

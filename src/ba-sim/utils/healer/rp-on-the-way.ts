@@ -44,8 +44,11 @@ function feedSide(p: PlayerApi, healer: HealerView, on: Tile): Tile | null {
  */
 export interface OnTheWay {
   readonly to: Tile;
+  /** When to stop feeding and return, in seconds. */
   readonly until: number;
+  /** Returns whether to feed the healer, e.g. to leave lured ones alone. Feeds any healer by default. */
   readonly only?: (healer: HealerView) => boolean;
+  /** Returns how far to go for the healer, 3 tiles by default. */
   readonly reach?: (healer: HealerView) => number;
 }
 
@@ -88,8 +91,7 @@ function nextOnTheWay(
 /**
  * Walks to the tile around runners, feeding one food at a time to healers within 3 tiles that would outlive the goal,
  * e.g. ones lured to the cannon on the way to the dispenser. Returns on the tile or at the time, so the next click,
- * e.g. a take, can queue during the rest of the walk. `only` limits which healers get fed, e.g. to leave lured ones
- * alone. `reach` sets how far the player goes for one, e.g. farther for a narnia.
+ * e.g. a take, can queue during the rest of the walk.
  *
  * @category Restock routing
  */
@@ -138,19 +140,19 @@ export interface WayBack {
 
 /**
  * Feeds leftover called food to the healers that are short of their foods so far this wave, nearest first, as long as
- * the player can still get back to the dispenser in time.
+ * the player can still get back to the dispenser in time. `foods` gives each healer's total by spawn order.
  *
  * @example
  * ```ts
  * // the 18s and 24s have a 2nd food by the end of the second call
- * yield* rpsOnTheWayBack(h, [[3, 2], [4, 2]], { by: 60.0, fits: () => true });
+ * yield* rpsOnTheWayBack(h, { 3: 2, 4: 2 }, { by: 60.0, fits: () => true });
  * ```
  *
  * @category Restock routing
  */
 export function* rpsOnTheWayBack(
   h: HealerApi,
-  totals: readonly (readonly [number, number])[],
+  foods: Readonly<Record<number, number>>,
   { by, fits }: WayBack,
 ): ScriptSteps {
   const run = (from: Tile, to: Tile) => Math.ceil(Math.max(chebyshev(from, to) - 1, 0) / RUN_TILES) * TICK;
@@ -160,9 +162,9 @@ export function* rpsOnTheWayBack(
     h.time + run(h.me.position, livingHealer(h, id)?.position ?? h.me.position) <= lastClick(id) + TICK / 2;
   for (;;) {
     const food = poisonToFeed(h);
-    const [next] = totals
-      .map(([id, foods]) => [id, foodsOwed(h, id, foods)] as const)
-      .filter(([id, foods]) => foods > 0 && inTime(id) && fits(id, foods))
+    const [next] = Object.entries(foods)
+      .map(([id, total]) => [Number(id), foodsOwed(h, Number(id), total)] as const)
+      .filter(([id, owed]) => owed > 0 && inTime(id) && fits(id, owed))
       .sort(([a], [b]) => distanceTo(h, a) - distanceTo(h, b));
     if (food === null || h.me.count(food) === 0 || next === undefined) {
       return;

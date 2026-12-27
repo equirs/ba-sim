@@ -33,7 +33,10 @@ export interface TutorialSlide {
    * to credit the strat's creator.
    */
   readonly body: string;
-  /** Fills in the conditions the browser's Show in sim looks for a seed with, for a slide few waves show. */
+  /**
+   * Fills in the conditions that the browser's "Show in sim" searches for a seed with. Use it if few waves show the
+   * slide.
+   */
   readonly conditions?: TutorialConditions;
   /** Keeps the slide out of the tutorial browser, e.g. for a note on which wave shows the real tutorial. */
   readonly simOnly?: boolean;
@@ -51,7 +54,7 @@ export type TutorialTarget =
   | { readonly kind: "player"; readonly slot: Slot }
   | { readonly kind: "runner" | "healer" | CombatKind; readonly id: number }
   | { readonly kind: "trap"; readonly trap: TrapName }
-  | { readonly kind: "egg-launcher" | "egg-hopper"; readonly tile: Tile }
+  | { readonly kind: "launcher" | "hopper"; readonly tile: Tile }
   | { readonly kind: "dispenser" | "healer-dispenser" | "attacker-dispenser" | "converter" };
 
 /**

@@ -40,7 +40,7 @@ describe("scriptSource", () => {
       expect.arrayContaining([
         "    yield* d.waitUntilTime(0.6);",
         "    yield* d.send(d.clicks.stock());",
-        "    yield* d.send(...d.clicks.drop(d.badFood, 2), d.clicks.walk(tile(40, 33)));",
+        "    yield* d.send(...d.clicks.drop(2, d.badFood), d.clicks.walk(tile(40, 33)));",
       ]),
     );
   });

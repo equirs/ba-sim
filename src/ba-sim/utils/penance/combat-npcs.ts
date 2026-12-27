@@ -38,13 +38,13 @@ export function livingSpawnedFrom(a: PlayerApi, kind: "fighter" | "ranger", time
 }
 
 /**
- * Returns whether every fighter and ranger left is in view and dying, so there's nothing left to fight. A living one in
+ * Returns whether every fighter and ranger is dead or dying, so there's nothing left to fight. A living one in
  * view counts even if the player's own count says they're all dead, since that count can miss one.
  *
  * @category Spawns and deaths
  */
 export function combatCleared({ game }: PlayerApi): boolean {
-  return game.combatNpcs.every(({ dying }) => dying) && game.combatNpcsLeft <= game.combatNpcs.length;
+  return game.combatNpcs.every(({ dying }) => dying) && game.combatNpcsLeft === 0;
 }
 
 /**
@@ -52,8 +52,8 @@ export function combatCleared({ game }: PlayerApi): boolean {
  *
  * @category Spawns and deaths
  */
-export function lastPenanceLeft(a: PlayerApi): boolean {
-  return a.game.combatNpcsLeft - a.game.combatNpcs.filter(({ dying }) => dying).length === 1;
+export function lastCombatNpcLeft(a: PlayerApi): boolean {
+  return a.game.combatNpcsLeft === 1;
 }
 
 /**

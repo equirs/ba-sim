@@ -55,7 +55,8 @@ export class Cannon {
   }
 
   /**
-   * Adds eggs up to the limit, and returns how many fit. Eggs loaded during a stall stay out of the count until it ends.
+   * Adds eggs up to the limit, and returns how many fit. Eggs loaded during a stall stay out of the count until it
+   * ends.
    */
   load(color: EggColor, eggs: number, stalled = false): number {
     const fitting = Math.min(eggs, HOPPER_CAP - this.loaded[color] - this.heldLoads[color]);
@@ -74,9 +75,9 @@ export class Cannon {
   }
 
   /**
-   * Fires an egg from a launcher, if the count allows and it has a target, and returns the ticks the shooter is stalled,
-   * or null. The egg leaves the count at once, unless the scroller is stalled. Targets are read from their tiles before
-   * this tick's step, as a click reads them.
+   * Fires an egg from a launcher, if the count allows and it has a target, and returns the ticks the shooter is
+   * stalled, or null. The egg leaves the count at once, unless the scroller is stalled. Targets are read from their
+   * tiles before this tick's step, as a click reads them.
    */
   fire(game: Game, { by, from, color, at }: { by: Player; from: Tile; color: EggColor; at: EggAim }): number | null {
     const target = this.ready(color) > 0 ? pickEggTarget(game, from, at) : null;
@@ -98,14 +99,9 @@ export class Cannon {
     return flight;
   }
 
-  /** Returns the damage of the eggs that hit the target on the tick after this one. */
-  damageNextTick(target: EggTarget, tick: number): number {
-    return this.hitsOn(target)
-      .filter(({ landsOn }) => landsOn === tick + 1)
-      .reduce((total, { damage }) => total + damage, 0);
-  }
-
-  /** Returns the eggs flying at the target, with the tick each lands and its damage, not counting a red egg's splash. */
+  /**
+   * Returns the eggs flying at the target, with the tick each lands and its damage, not counting a red egg's splash.
+   */
   hitsOn(target: EggTarget): { readonly landsOn: number; readonly damage: number }[] {
     return this.flights
       .filter((flight) => flight.target === target)
@@ -113,8 +109,9 @@ export class Cannon {
   }
 
   /**
-   * Readies loaded eggs and takes out the shots the scroller's stall held. These go through the scroller's queue, so eggs
-   * loaded by a collector with a later turn wait a tick. After a stall, loads land first, which can leave the count at 0.
+   * Readies loaded eggs and takes out the shots the scroller's stall held. These go through the scroller's queue, so
+   * eggs loaded by a collector with a later turn wait a tick. After a stall, loads land first, which can leave the
+   * count at 0.
    */
   runQueued(): void {
     for (const color of EGG_COLORS) {
@@ -144,7 +141,9 @@ export class Cannon {
     }
   }
 
-  /** Applies the blue eggs that landed this tick. This runs after NPCs act, so one that died this tick can be revived. */
+  /**
+   * Applies the blue eggs that landed this tick. This runs after NPCs act, so one that died this tick can be revived.
+   */
   landBlue(game: Game): void {
     for (const { target, from } of this.takeDue(game.ticks, ["blue"])) {
       if (penance(game).includes(target) && !target.stun.holds(game.ticks)) {

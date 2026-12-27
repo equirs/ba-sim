@@ -16,7 +16,7 @@ export interface FirstStock {
   /** Whether to alch the horn on the way, which makes room for another food. */
   readonly alch?: boolean;
   /** The ticks to wait before setting off, e.g. so the defender lures the 6s. */
-  readonly delay?: number;
+  readonly delayTicks?: number;
 }
 
 /**
@@ -46,9 +46,9 @@ export interface FirstStock {
 export function* stockFirstCall(
   h: HealerApi,
   takes: number,
-  { stock = true, alch = false, delay = 0 }: FirstStock = {},
+  { stock = true, alch = false, delayTicks = 0 }: FirstStock = {},
 ): ScriptSteps<PoisonFood> {
-  yield* h.wait(delay);
+  yield* h.wait(delayTicks);
   yield* h.startWalking(HEALER_DISPENSER);
   if (alch) {
     yield* h.alchHorn();
@@ -58,7 +58,7 @@ export function* stockFirstCall(
     ...Array.from({ length: takes }, () => h.clicks.takePoison(call)),
     ...(stock ? [h.clicks.stockPoison()] : []),
   ];
-  const at = (i: number) => clickTime(i) + delay * TICK;
+  const at = (i: number) => clickTime(i) + delayTicks * TICK;
   for (const [i, click] of clicks.entries()) {
     yield* h.waitUntilTime(at(i));
     yield* h.send(click);

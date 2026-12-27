@@ -1,5 +1,10 @@
 import type { HealerView } from "../../core/api";
-import { FOOD_DAMAGE, POISON_INTERVAL, HITS_PER_POISON_LEVEL, HEALER_REGEN_INTERVAL } from "../../mechanics";
+import {
+  FOOD_DAMAGE,
+  POISON_INTERVAL_TICKS,
+  HITS_PER_POISON_LEVEL,
+  HEALER_REGEN_INTERVAL_TICKS,
+} from "../../mechanics";
 
 const MOST_TICKS = 100;
 
@@ -11,14 +16,20 @@ const MOST_TICKS = 100;
  */
 export interface PoisonEstimate {
   hitpoints: number;
+  /** The damage of the next poison hit, or 0 when not poisoned. */
   poison: number;
-  nextHit: number;
+  nextHitTick: number;
+  /** The hits so far at the current damage. */
   hitsAtLevel: number;
 }
 
-/** @category Poison and deaths */
-export function poisonEstimate({ estimatedHitpoints, poisonDamage, nextPoisonHit }: HealerView): PoisonEstimate {
-  return { hitpoints: estimatedHitpoints, poison: poisonDamage, nextHit: nextPoisonHit, hitsAtLevel: 0 };
+/**
+ * Returns an estimate from the healer's current health bar and poison.
+ *
+ * @category Poison and deaths
+ */
+export function poisonEstimate({ hitpoints, poisonDamage, nextPoisonHitTick }: HealerView): PoisonEstimate {
+  return { hitpoints, poison: poisonDamage, nextHitTick: nextPoisonHitTick, hitsAtLevel: 0 };
 }
 
 /**
@@ -27,11 +38,11 @@ export function poisonEstimate({ estimatedHitpoints, poisonDamage, nextPoisonHit
  * @category Poison and deaths
  */
 export function poisonHit(healer: PoisonEstimate, tick: number): void {
-  if (healer.poison === 0 || tick < healer.nextHit) {
+  if (healer.poison === 0 || tick < healer.nextHitTick) {
     return;
   }
   healer.hitpoints -= healer.poison;
-  healer.nextHit = tick + POISON_INTERVAL;
+  healer.nextHitTick = tick + POISON_INTERVAL_TICKS;
   if (++healer.hitsAtLevel === HITS_PER_POISON_LEVEL) {
     healer.hitsAtLevel = 0;
     healer.poison--;
@@ -45,8 +56,8 @@ export function poisonHit(healer: PoisonEstimate, tick: number): void {
  * @category Poison and deaths
  */
 export function feedEstimate(healer: PoisonEstimate, tick: number): void {
-  if (healer.poison === 0 && tick >= healer.nextHit) {
-    healer.nextHit = tick + POISON_INTERVAL;
+  if (healer.poison === 0 && tick >= healer.nextHitTick) {
+    healer.nextHitTick = tick + POISON_INTERVAL_TICKS;
   }
   healer.hitpoints -= FOOD_DAMAGE;
   healer.poison = FOOD_DAMAGE;
@@ -54,19 +65,19 @@ export function feedEstimate(healer: PoisonEstimate, tick: number): void {
 }
 
 /**
- * Returns the tick the healer dies on after `from`, or `from` plus 100 ticks if it lives that long. A food lands on
- * each tick in `fedOn`, and `damage` returns any other damage on a tick, e.g. from eggs.
+ * Returns the tick the healer dies on after `fromTick`, or `fromTick` plus 100 ticks if it lives that long. A food
+ * lands on each tick in `fedOn`, and `damage` returns any other damage on a tick, e.g. from eggs.
  *
  * @category Poison and deaths
  */
 export function deathTick(
   healer: PoisonEstimate,
-  from: number,
+  fromTick: number,
   damage: (tick: number) => number = () => 0,
   fedOn: readonly number[] = [],
 ): number {
   const played = { ...healer };
-  for (let tick = from + 1; tick <= from + MOST_TICKS; tick++) {
+  for (let tick = fromTick + 1; tick <= fromTick + MOST_TICKS; tick++) {
     // a poison hit lands before a food on the same tick, since npcs act before players
     poisonHit(played, tick);
     if (fedOn.includes(tick)) {
@@ -77,7 +88,7 @@ export function deathTick(
       return tick;
     }
   }
-  return from + MOST_TICKS;
+  return fromTick + MOST_TICKS;
 }
 
 /**
@@ -88,7 +99,7 @@ export function deathTick(
  */
 export function regenOn({ spawnedOn }: HealerView, tick: number): number {
   const from = spawnedOn + 1;
-  return tick > from && (tick - from) % HEALER_REGEN_INTERVAL === 0 ? -1 : 0;
+  return tick > from && (tick - from) % HEALER_REGEN_INTERVAL_TICKS === 0 ? -1 : 0;
 }
 
 interface Counted {
@@ -165,11 +176,11 @@ export function poisonTracker(): PoisonTracker {
         return poisonEstimate(healer);
       }
       const { hitpoints, hitsSinceFood } = count;
-      const { poisonDamage, nextPoisonHit } = healer;
+      const { poisonDamage, nextPoisonHitTick } = healer;
       return {
         hitpoints,
         poison: poisonDamage,
-        nextHit: nextPoisonHit,
+        nextHitTick: nextPoisonHitTick,
         hitsAtLevel: hitsSinceFood % HITS_PER_POISON_LEVEL,
       };
     },
@@ -181,7 +192,7 @@ function fromSpawn(view: HealerView): Counted {
 }
 
 function fromView(view: HealerView, tick: number): Counted {
-  return { hitpoints: view.estimatedHitpoints, hitsSinceFood: 0, foodsEaten: view.foodsEaten, view, tick };
+  return { hitpoints: view.hitpoints, hitsSinceFood: 0, foodsEaten: view.foodsEaten, view, tick };
 }
 
 // a poison hit due since the last tick lands before a food on the same tick, and the food then restarts the count
@@ -196,7 +207,7 @@ function countHits(count: Counted, view: HealerView, tick: number): void {
   // hits land every interval and lower the poison level as they add up; several may be due if the healer was out of
   // view
   let poison = last.poisonDamage;
-  for (let at = last.nextPoisonHit; poison > 0 && at <= tick; at += POISON_INTERVAL) {
+  for (let at = last.nextPoisonHitTick; poison > 0 && at <= tick; at += POISON_INTERVAL_TICKS) {
     count.hitpoints -= poison;
     if (++count.hitsSinceFood % HITS_PER_POISON_LEVEL === 0) {
       poison--;
@@ -220,11 +231,11 @@ function countHits(count: Counted, view: HealerView, tick: number): void {
  */
 export function outlivesPoison(
   healer: HealerView,
-  now: number,
+  nowTick: number,
   tick: number,
   estimate: PoisonEstimate = poisonEstimate(healer),
 ): boolean {
-  return !healer.dying && deathTick(estimate, now, (t) => regenOn(healer, t)) > tick;
+  return !healer.dying && deathTick(estimate, nowTick, (t) => regenOn(healer, t)) > tick;
 }
 
 /**
@@ -242,6 +253,6 @@ export function outlivesPoison(
  */
 export function deathFromFoods(healer: HealerView, fedOn: readonly number[]): number {
   const { spawnedOn, maxHitpoints } = healer;
-  const fresh = { hitpoints: maxHitpoints, poison: 0, nextHit: spawnedOn + POISON_INTERVAL, hitsAtLevel: 0 };
+  const fresh = { hitpoints: maxHitpoints, poison: 0, nextHitTick: spawnedOn + POISON_INTERVAL_TICKS, hitsAtLevel: 0 };
   return deathTick(fresh, spawnedOn, (tick) => regenOn(healer, tick), fedOn);
 }

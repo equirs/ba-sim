@@ -108,15 +108,16 @@ export interface AttackerView extends PlayerView {
    */
   readonly xpDrops: readonly XpDropView[];
   /**
-   * Returns the combat tab button picked for the weapon, which it starts on when wielded, from 0 at the top left.
+   * Returns the combat tab button the weapon starts on when wielded, which is the last one picked for it, from 0 at the
+   * top left.
    *
    * @category Fighting
    */
   styleFor(weapon: WeaponKind | null): number;
   /**
-   * Returns the chance the weapon's spec alone kills a full-health fighter or ranger of the wave, answering the call.
-   * It counts the gear worn now with the weapon and the `wield` items the player holds put on, and the potion boosts
-   * holding now. Claws swing in the style the call needs, and the magic shortbow (i) on Rapid.
+   * Returns the chance that the weapon's spec alone kills a full-health fighter or ranger of the wave in the called
+   * style. Counts the potion boosts active now and the gear worn now, with the weapon and any `wield` items the player
+   * holds put on. Claws use the style that the call needs, and the magic shortbow (i) uses Rapid.
    *
    * @example
    * ```ts

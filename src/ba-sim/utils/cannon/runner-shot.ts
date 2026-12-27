@@ -3,7 +3,7 @@ import { launcherDistance } from "./launcher-distance";
 import { chebyshev } from "../../core/tile";
 import { TICK } from "../../core/time";
 import { chatCalls } from "../calls/chat-calls";
-import { CANNON_RANGE, RUNNER_CYCLE, RUNNER_SEARCHES } from "../../mechanics";
+import { CANNON_RANGE, RUNNER_CYCLE_TICKS, RUNNER_SEARCHES } from "../../mechanics";
 
 // how close to the launcher a teammate must be to count as at the cannon
 const AT_THE_CANNON = 2;
@@ -44,8 +44,8 @@ const SNIFF_DISTANCE = 5;
 /** Returns the ticks until the runner's next search, if a player keeps rendering it. */
 export function ticksToSearch(runner: RunnerView): number {
   let { cycleTick, movementCount } = runner;
-  for (let ticks = 1; ticks <= 3 * RUNNER_CYCLE; ticks++) {
-    cycleTick = (cycleTick % RUNNER_CYCLE) + 1;
+  for (let ticks = 1; ticks <= 3 * RUNNER_CYCLE_TICKS; ticks++) {
+    cycleTick = (cycleTick % RUNNER_CYCLE_TICKS) + 1;
     if (cycleTick === 1) {
       movementCount = (movementCount % 3) + 1;
     }

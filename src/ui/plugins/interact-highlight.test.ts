@@ -159,7 +159,7 @@ describe("highlightedTarget", () => {
 
   it("names click-only targets as their models do", () => {
     expect(highlightedTarget({ kind: "attack", npc: "ranger", id: 2 })).toEqual({ kind: "ranger", id: 2 });
-    expect(highlightedTarget({ kind: "hopper", tile: TILE })).toEqual({ kind: "egg-hopper", tile: TILE });
+    expect(highlightedTarget({ kind: "hopper", tile: TILE })).toEqual({ kind: "hopper", tile: TILE });
     expect(highlightedTarget({ kind: "converter" })).toEqual({ kind: "converter" });
     expect(highlightedTarget({ kind: "attacker-dispenser" })).toEqual({ kind: "attacker-dispenser" });
   });

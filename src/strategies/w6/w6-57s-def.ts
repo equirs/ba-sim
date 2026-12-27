@@ -1,7 +1,7 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
 import { shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { midStart } from "ba-sim/utils/defender";
-import { hideFromHealerSpawn } from "ba-sim/utils/penance";
+import { checkHiddenAtSpawn } from "ba-sim/utils/penance";
 import { LURE } from "ba-sim/presets";
 import {
   CANNON_CUBBY,
@@ -40,12 +40,12 @@ export default defenderScript({
     yield* d.dropOnArrival(1);
     yield* d.waitUntilTime(31.8);
     yield* d.startWalking(CANNON_CUBBY);
-    yield* hideFromHealerSpawn(d, 36.0);
+    yield* checkHiddenAtSpawn(d, 36.0);
     yield* d.repair();
     d.note("repaired the trap");
     yield* d.waitUntilTime(40.8);
     yield* d.startWalking(CANNON_CUBBY);
-    yield* hideFromHealerSpawn(d, 42.0);
+    yield* checkHiddenAtSpawn(d, 42.0);
     yield* restockTrapFood(d);
     yield* d.walkTo(EAST_CANNON);
     yield* shootDuringStall(d, EAST_LAUNCHER);

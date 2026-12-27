@@ -4,7 +4,7 @@ import { chebyshev, waveTick } from "ba-sim/utils/basics";
 import { guessOrder, readCallFromGuesses, styleReader, waitForEggToTell } from "ba-sim/utils/calls";
 import { ownHitsKill, spawnedAt } from "ba-sim/utils/penance";
 import { RANGER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
-import { SPAWN_INTERVAL, WEAPON_RANGES, BOUNCE_RANGE } from "ba-sim/mechanics";
+import { SPAWN_INTERVAL_TICKS, WEAPON_RANGES, BOUNCE_RANGE } from "ba-sim/mechanics";
 
 // 1e of ranger spawn, shoot rangers as they spawn
 const BESIDE_RANGER_SPAWN = tile(RANGER_SPAWN.x + 1, RANGER_SPAWN.y);
@@ -132,8 +132,8 @@ const SHOT_TICKS = 4;
 function rangerUp(a: AttackerApi): boolean {
   const rangers = a.game.combatNpcs.filter(({ kind }) => kind === "ranger");
   const spawned = Math.max(0, ...rangers.map(({ id }) => id));
-  const nextSpawn = (Math.floor(a.tick / SPAWN_INTERVAL) + 1) * SPAWN_INTERVAL;
-  const spawnSoon = nextSpawn - a.tick <= SHOT_TICKS && nextSpawn + 1 < a.game.nextCallChange;
+  const nextSpawn = (Math.floor(a.tick / SPAWN_INTERVAL_TICKS) + 1) * SPAWN_INTERVAL_TICKS;
+  const spawnSoon = nextSpawn - a.tick <= SHOT_TICKS && nextSpawn + 1 < a.game.nextCallChangeTick;
   return rangers.some(({ dying }) => !dying) || (spawned < a.game.rangersTotal && spawnSoon);
 }
 
@@ -153,7 +153,7 @@ function bouncesOffNextSpawn(a: AttackerApi): boolean {
   const spawned = Math.max(0, ...a.game.combatNpcs.filter(({ kind }) => kind === "ranger").map(({ id }) => id));
   const specced = SPECCED_SPAWNS.some((seconds) => waveTick(seconds) === spawnTick);
   return (
-    spawnTick % SPAWN_INTERVAL === 0 &&
+    spawnTick % SPAWN_INTERVAL_TICKS === 0 &&
     spawned < a.game.rangersTotal &&
     !specced &&
     // the click on a fresh spawn goes off a tick after it spawns

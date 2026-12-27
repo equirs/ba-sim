@@ -8,7 +8,7 @@ import { loadBuiltInScript, loadNativeScript } from "./native-script";
 import { loadSandbox, type Sandbox } from "./sandbox";
 
 const SOURCE = `import { defenderScript } from "ba-sim";
-import { hideFromHealerSpawn } from "ba-sim/utils/penance";
+import { checkHiddenAtSpawn } from "ba-sim/utils/penance";
 
 function* twice(d) {
   yield* d.wait(1); // twice 1
@@ -18,7 +18,7 @@ function* twice(d) {
 export default defenderScript({ id: "t", name: "T", role: "defender", waves: [10], *run(d) {
   yield* d.wait(1); // first
   yield* twice(d); // call
-  yield* hideFromHealerSpawn(d, 3.0); // helper
+  yield* checkHiddenAtSpawn(d, 3.0); // helper
 } });`;
 
 const OPTIONS = { wave: 10, seed: 1, hammerEquipped: true, defenderLevel: 5, runnerMovements: [] };
@@ -78,7 +78,7 @@ describe("line traces", () => {
     const trace = traceOf(await load("w10-x-69s-def"));
     expect(trace.waits.map((wait) => wait.frames)).toContainEqual([
       call,
-      helperLine("utils/defender/tordont.ts", "hideFromHealerSpawn(d, 12.0)"),
+      helperLine("utils/defender/tordont.ts", "checkHiddenAtSpawn(d, 12.0)"),
       helperLine("utils/penance/spawn-timing.ts", "waitUntilTime"),
     ]);
   });

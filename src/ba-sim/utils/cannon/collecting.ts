@@ -51,6 +51,7 @@ export type EggTileFilter = (spot: Tile) => boolean;
  */
 export interface EggSearch {
   readonly radius?: number;
+  /** Returns whether to look on the tile. */
   readonly allowed?: EggTileFilter;
 }
 
@@ -95,7 +96,7 @@ function nextEggClick(
   const spot = nearestEgg(c, color, { allowed });
   const distance = distanceFrom(c.me.position);
   // an egg picked up after the call change would explode
-  if (spot !== undefined && pickupLandsOn(c, spot) >= c.game.nextCallChange) {
+  if (spot !== undefined && pickupLandsOn(c, spot) >= c.game.nextCallChangeTick) {
     return null;
   }
   if (spot !== undefined) {
@@ -157,6 +158,7 @@ export function westOfHealerSight(spot: Tile): boolean {
 export interface WestEggs {
   /** Where the collector waits for eggs, out of the healers' sight. */
   readonly wait: Tile;
+  /** How many reds to take. */
   readonly reds: number;
   /** The eggs of another color worth taking, which convert to more reds. */
   readonly others: number;

@@ -13,7 +13,7 @@ import {
 } from "ba-sim/utils/wave-end";
 import { FortyEightLure } from "ba-sim/presets";
 import { WEST_LAUNCHER } from "ba-sim/tiles";
-import { RED_DAMAGE, SPAWN_INTERVAL, STALL_TICKS } from "ba-sim/mechanics";
+import { RED_DAMAGE, SPAWN_INTERVAL_TICKS, STALL_TICKS } from "ba-sim/mechanics";
 
 // in range of the fighter spawn, out of healer los
 const FIGHTER_WAIT = tile(16, 44);
@@ -164,7 +164,7 @@ function chooseStall(m: AttackerApi, lastSpawn: number): { readonly stall: Stall
 
 // first check at or after this tick, counting from the last healer's spawn
 function checkFrom(lastSpawn: number, tick: number): number {
-  return lastSpawn + Math.ceil(Math.max(tick - lastSpawn, 0) / SPAWN_INTERVAL) * SPAWN_INTERVAL;
+  return lastSpawn + Math.ceil(Math.max(tick - lastSpawn, 0) / SPAWN_INTERVAL_TICKS) * SPAWN_INTERVAL_TICKS;
 }
 
 const MOST_TICKS = 60;

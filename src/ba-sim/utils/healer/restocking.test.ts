@@ -7,7 +7,7 @@ const [OLD, NEW]: PoisonFood[] = ["poisoned-tofu", "poisoned-worms"];
 type Sent = string | readonly Command[];
 
 // a healer player at the dispenser who holds the food, with takes and stocks sent as their names
-function healerPlayer(held: PoisonFood[], heard: PoisonFood | null, nextCallChange = 150) {
+function healerPlayer(held: PoisonFood[], heard: PoisonFood | null, nextCallChangeTick = 150) {
   const inventory: (PoisonFood | null)[] = [...held];
   const me = {
     position: HEALER_DISPENSER,
@@ -17,8 +17,12 @@ function healerPlayer(held: PoisonFood[], heard: PoisonFood | null, nextCallChan
   const h = {
     me,
     heard,
-    game: { tick: 102, nextCallChange },
-    clicks: { again: () => [] },
+    game: { tick: 102, nextCallChangeTick },
+    clicks: {
+      again: () => [],
+      destroy: (count: number, food: PoisonFood) =>
+        Array.from({ length: count }, () => ({ type: "destroy", slot: inventory.lastIndexOf(food) })),
+    },
     // eslint-disable-next-line require-yield -- the call is already heard
     *hearCall() {
       return heard;

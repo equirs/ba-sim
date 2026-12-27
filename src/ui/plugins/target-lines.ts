@@ -42,8 +42,7 @@ const PLAYER_OPTIONS = ["Follow", "Trade with"];
 type Machine = Extract<
   ClickTarget,
   {
-    kind:
-      "dispenser" | "healer-dispenser" | "trap" | "egg-launcher" | "egg-hopper" | "converter" | "attacker-dispenser";
+    kind: "dispenser" | "healer-dispenser" | "trap" | "launcher" | "hopper" | "converter" | "attacker-dispenser";
   }
 >;
 
@@ -51,8 +50,8 @@ const MACHINES: ReadonlySet<ClickTarget["kind"]> = new Set<Machine["kind"]>([
   "dispenser",
   "healer-dispenser",
   "trap",
-  "egg-launcher",
-  "egg-hopper",
+  "launcher",
+  "hopper",
   "converter",
   "attacker-dispenser",
 ]);
@@ -107,10 +106,10 @@ function machineLines(game: Game, target: Machine): TargetLines {
       return healerDispenserLines();
     case "trap":
       return trapLines(game, target.trap);
-    case "egg-launcher":
-      return object("Shoot", LAUNCHER, { kind: "launcher", tile: target.tile });
-    case "egg-hopper":
-      return object("Load", HOPPER, { kind: "hopper", tile: target.tile });
+    case "launcher":
+      return object("Shoot", LAUNCHER, target);
+    case "hopper":
+      return object("Load", HOPPER, target);
     case "converter":
       return object("Convert", CONVERTER, target);
     case "attacker-dispenser":
@@ -152,9 +151,9 @@ const NAMED: Readonly<Record<Named, MenuTarget>> = {
   dispenser: { name: DEFENDER_MACHINE, kind: "object" },
   "healer-dispenser": { name: HEALER_MACHINE, kind: "object" },
   "attacker-dispenser": { name: ATTACKER_MACHINE, kind: "object" },
-  "egg-hopper": { name: HOPPER, kind: "object" },
+  hopper: { name: HOPPER, kind: "object" },
   converter: { name: CONVERTER, kind: "object" },
-  "egg-launcher": { name: LAUNCHER, kind: "npc" },
+  launcher: { name: LAUNCHER, kind: "npc" },
   runner: { name: RUNNER, kind: "npc" },
 };
 const COMBAT_NAMES: Readonly<Record<CombatKind, string>> = { fighter: "Penance Fighter", ranger: "Penance Ranger" };

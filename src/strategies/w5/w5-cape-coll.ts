@@ -35,5 +35,5 @@ const SWAPPED_HEALTH = 25;
 // check the 12s's health bar to see if healer swapped the 6s and 12s foods
 function healerSwapped(c: CollectorApi): boolean {
   const twelve = livingHealer(c, TWELVE_SECOND);
-  return twelve !== undefined && twelve.estimatedHitpoints > SWAPPED_HEALTH;
+  return twelve !== undefined && twelve.hitpoints > SWAPPED_HEALTH;
 }

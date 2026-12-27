@@ -1,7 +1,12 @@
 import { Stun } from "../../cannon/stun";
 import { DEALT_POISON, hitLands, POISON, recordHit, type Hit, type HitCause } from "../hits";
 import type { Player } from "../../player/player";
-import { FOOD_DAMAGE, HEALER_REGEN_INTERVAL, HITS_PER_POISON_LEVEL, POISON_INTERVAL } from "../../../ba-sim/mechanics";
+import {
+  FOOD_DAMAGE,
+  HEALER_REGEN_INTERVAL_TICKS,
+  HITS_PER_POISON_LEVEL,
+  POISON_INTERVAL_TICKS,
+} from "../../../ba-sim/mechanics";
 import type { Runner } from "../runners/runner";
 import type { Tile } from "../../tile";
 
@@ -64,7 +69,7 @@ export class Healer {
     this.previousPosition = position;
     this.destination = position;
     this.hitpoints = maxHitpoints;
-    this.nextPoisonOn = spawnedOn + POISON_INTERVAL;
+    this.nextPoisonOn = spawnedOn + POISON_INTERVAL_TICKS;
     // a 6s healer regenerates at 66.6s
     this.regenFrom = spawnedOn + 1;
   }
@@ -93,7 +98,7 @@ export class Healer {
    */
   eatFood(tick: number): void {
     if (!this.poisoned && !this.timerRuns && tick >= this.nextPoisonOn) {
-      this.nextPoisonOn = tick + POISON_INTERVAL;
+      this.nextPoisonOn = tick + POISON_INTERVAL_TICKS;
     }
     this.timerRuns = false;
     this.greenHits = 0;
@@ -198,13 +203,13 @@ interface Regen {
 // brought to 0 hitpoints doesn't regenerate in the tick before it dies; a zombie does
 function stepPoison(state: PoisonState, tick: number, { regenFrom, maxHitpoints, zombie }: Regen): number {
   const regenerates = state.hitpoints < maxHitpoints && (state.hitpoints > 0 || zombie);
-  if (tick > regenFrom && (tick - regenFrom) % HEALER_REGEN_INTERVAL === 0 && regenerates) {
+  if (tick > regenFrom && (tick - regenFrom) % HEALER_REGEN_INTERVAL_TICKS === 0 && regenerates) {
     state.hitpoints++;
   }
   if ((state.poisonDamage === 0 && !state.timerRuns) || tick < state.nextPoisonOn) {
     return 0;
   }
-  state.nextPoisonOn = tick + POISON_INTERVAL;
+  state.nextPoisonOn = tick + POISON_INTERVAL_TICKS;
   return state.poisonDamage > 0 ? foodPoisonHit(state) : greenHit(state);
 }
 
@@ -226,7 +231,10 @@ function foodPoisonHit(state: PoisonState): number {
   return damage;
 }
 
-/** Returns the lowest hitpoints that fit the health bar of an NPC with the hitpoints. The bar's 30 steps show 1 + 29 * hitpoints / max. */
+/**
+ * Returns the lowest hitpoints that fit the health bar of an NPC with the hitpoints. The bar's 30 steps show 1 + 29 *
+ * hitpoints / max.
+ */
 export function barHitpoints(hitpoints: number, maxHitpoints: number): number {
   if (hitpoints <= 0) {
     return 0;

@@ -18,7 +18,7 @@ export interface ChatFrom {
   readonly mine?: boolean;
   readonly channel?: ChatChannel;
   /** Only messages sent at most this many ticks ago. */
-  readonly within?: number;
+  readonly withinTicks?: number;
 }
 
 /**
@@ -27,7 +27,7 @@ export interface ChatFrom {
  *
  * @example
  * ```ts
- * const rpCalls = chatCalls(d, "rp me", { mine: false, within: 10 });
+ * const rpCalls = chatCalls(d, "rp me", { mine: false, withinTicks: 10 });
  * ```
  *
  * @category Chat calls
@@ -56,11 +56,11 @@ export function lastChat(p: PlayerApi, call: string | RegExp, from: ChatFrom = {
   return chatCalls(p, call, from).at(-1);
 }
 
-function isFrom(p: PlayerApi, message: ChatMessageView, { role, mine, channel, within }: ChatFrom): boolean {
+function isFrom(p: PlayerApi, message: ChatMessageView, { role, mine, channel, withinTicks }: ChatFrom): boolean {
   return (
     (role === undefined || message.role === role) &&
     (mine === undefined || (message.from === p.me.slot) === mine) &&
     (channel === undefined || message.channel === channel) &&
-    (within === undefined || p.game.tick - message.tick <= within)
+    (withinTicks === undefined || p.game.tick - message.tick <= withinTicks)
   );
 }

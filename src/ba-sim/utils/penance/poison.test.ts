@@ -13,11 +13,9 @@ function healer(overrides: Partial<HealerView>): HealerView {
     nextPosition: tile(48, 24),
     target: null,
     hitpoints: 40,
-    estimatedHitpoints: 40,
     maxHitpoints: 76,
     poisonDamage: 0,
-    nextPoisonHit: 200,
-    eggDamageNextTick: 0,
+    nextPoisonHitTick: 200,
     eggHits: [],
     foodsEaten: 1,
     spawnedOn: 60,
@@ -34,18 +32,18 @@ function healer(overrides: Partial<HealerView>): HealerView {
 describe("poisonTracker", () => {
   it("counts a healer from its view while another sighting holds its spawn order", () => {
     const tracker = poisonTracker();
-    const fortyTwo = healer({ id: 7, sighting: 2, estimatedHitpoints: 8, foodsEaten: 9 });
-    tracker.update(100, [healer({ estimatedHitpoints: 40 }), fortyTwo]);
-    tracker.update(101, [healer({ sighting: 2, estimatedHitpoints: 8, foodsEaten: 9 }), healer({ id: 7 })]);
-    tracker.update(102, [healer({ estimatedHitpoints: 32, foodsEaten: 2 }), fortyTwo]);
-    expect(tracker.estimate(healer({ estimatedHitpoints: 32, foodsEaten: 2 })).hitpoints).toBe(32);
+    const fortyTwo = healer({ id: 7, sighting: 2, hitpoints: 8, foodsEaten: 9 });
+    tracker.update(100, [healer({ hitpoints: 40 }), fortyTwo]);
+    tracker.update(101, [healer({ sighting: 2, hitpoints: 8, foodsEaten: 9 }), healer({ id: 7 })]);
+    tracker.update(102, [healer({ hitpoints: 32, foodsEaten: 2 }), fortyTwo]);
+    expect(tracker.estimate(healer({ hitpoints: 32, foodsEaten: 2 })).hitpoints).toBe(32);
   });
 
   it("keeps counting a healer back in view under the same spawn order", () => {
     const counted = (back: number) => {
       const tracker = poisonTracker();
       tracker.update(100, [healer({})]);
-      tracker.update(101, [healer({ sighting: back, estimatedHitpoints: 30 })]);
+      tracker.update(101, [healer({ sighting: back, hitpoints: 30 })]);
       return tracker.estimate(healer({ sighting: back })).hitpoints;
     };
     expect(counted(3)).toBe(counted(1));

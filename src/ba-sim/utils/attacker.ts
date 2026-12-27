@@ -17,7 +17,6 @@ export {
   type Loadout,
   clawsBefore,
   meleeThenBlowpipe,
-  BOW_RANGE,
   tag,
   tagWithBow,
   tagThenClawSpec,

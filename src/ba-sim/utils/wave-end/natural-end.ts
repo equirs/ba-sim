@@ -10,7 +10,7 @@ const LOBBY_WALK_LEAD = 3;
 // whether the next spawn check can end the wave, with nothing left to spawn, every fighter and ranger dying in view,
 // and the runners in view dying by then
 function canEndOnNextCheck(m: PlayerApi): boolean {
-  const ticks = m.game.nextSpawnCheck - m.game.tick;
+  const ticks = m.game.nextSpawnCheckTick - m.game.tick;
   const spawnsLeft = m.game.runnersToSpawn + m.game.healersToSpawn + m.game.combatNpcsToSpawn;
   return spawnsLeft === 0 && combatCleared(m) && dyingRunnersDieWithin(m, ticks);
 }
@@ -55,7 +55,7 @@ export function* endWithLobbyWalk(
   let walkedFor = -1;
   let next = steps.next();
   while (next.done !== true) {
-    const check = m.game.nextSpawnCheck;
+    const check = m.game.nextSpawnCheckTick;
     const ahead = check - m.game.tick;
     const free = next.value.length === 0 && m.me.interfacesUp === 0 && walkedFor !== check && !holds();
     if (free && ahead >= 1 && ahead <= LOBBY_WALK_LEAD && (planned(check) || canEndOnNextCheck(m))) {

@@ -11,9 +11,9 @@ import { sameTile, waveTick } from "ba-sim/utils/basics";
 import { guessPoison, waitForChattedEgg } from "ba-sim/utils/calls";
 import { feedAroundRunners, feedBlocking, followHealer } from "ba-sim/utils/healer";
 import { walkOffRunnerPaths, type RunnerGuard } from "ba-sim/utils/movement";
-import { deathAfter, livingHealer, seenMoves } from "ba-sim/utils/penance";
+import { deathTickAfter, livingHealer, seenMoves } from "ba-sim/utils/penance";
 import { EAST_TRAP, HEALER_SPAWN } from "ba-sim/tiles";
-import { POISON_INTERVAL } from "ba-sim/mechanics";
+import { POISON_INTERVAL_TICKS } from "ba-sim/mechanics";
 
 // where to stand
 const BY_TRAP = tile(46, 37);
@@ -136,12 +136,12 @@ function followReserve(h: HealerApi, guard: RunnerGuard, firstCall: PoisonFood):
 }
 
 // subtracting one poison splat as health bar reading may be off
-const LAST_SAFE_DEATH = waveTick(42.0) - POISON_INTERVAL;
+const LAST_SAFE_DEATH = waveTick(42.0) - POISON_INTERVAL_TICKS;
 
 // whether it outlives the 42.0 check, e.g. first food was late (27.6)
 function outlivesWaveEnd(h: HealerApi, healerId: number): boolean {
   const healer = livingHealer(h, healerId);
-  return healer !== undefined && deathAfter(healer, 0, h.game.tick) > LAST_SAFE_DEATH;
+  return healer !== undefined && deathTickAfter(healer, 0, h.game.tick) > LAST_SAFE_DEATH;
 }
 
 const TWELVES_PATH = tile(42, 43);

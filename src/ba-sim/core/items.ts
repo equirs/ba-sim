@@ -155,7 +155,7 @@ export type StallName =
   | "farming-cape"
   | "prayer-cape"
   | "runecrafting-cape"
-  | "ranged-cape"
+  | "ranging-cape"
   | "banana-cape"
   | "defence-cape"
   | "max-cape"

@@ -24,7 +24,7 @@ export function roleOperates(role: Role, target: ClickTarget): boolean {
   switch (target.kind) {
     case "trap":
       return role === "defender";
-    case "egg-hopper":
+    case "hopper":
       return role === "collector";
     default:
       return true;

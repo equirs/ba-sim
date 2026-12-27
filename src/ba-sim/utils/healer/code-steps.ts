@@ -71,7 +71,7 @@ export type CodeStep = (
 export interface CodePlay {
   readonly foods: Map<number, number>;
   /** The code's best end tick. Healers that would die later get fed first. */
-  readonly end: number;
+  readonly endTick: number;
   /** Counts the healers' hitsplats. The script has to update it every tick. */
   readonly tracker: PoisonTracker;
   /** Returns the tile to feed fresh healers from. */

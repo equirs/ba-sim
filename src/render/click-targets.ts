@@ -18,10 +18,10 @@ import type { ClickTarget } from "./view";
 export function tileTargets(game: Game, t: Tile, player: Player): ClickTarget[] {
   const targets = npcTargets(npcMenuOrder(game.npcOrder(player)).filter((npc) => sameTile(t, npc.position)));
   if (game.layout.eggLaunchers.some((launcher) => sameTile(t, launcher))) {
-    targets.push({ kind: "egg-launcher", tile: t });
+    targets.push({ kind: "launcher", tile: t });
   }
   if (game.layout.eggHoppers.some((hopper) => sameTile(t, hopper))) {
-    targets.push({ kind: "egg-hopper", tile: t });
+    targets.push({ kind: "hopper", tile: t });
   }
   if (sameTile(t, COLLECTOR_CONVERTER)) {
     targets.push({ kind: "converter" });
@@ -82,9 +82,7 @@ function placedClickTarget(target: Exclude<Target, { kind: "scenery" | "cast" }>
     case "healer":
       return { kind: "healer", id: target.id };
     case "launcher":
-      return { kind: "egg-launcher", tile: target.tile };
     case "hopper":
-      return { kind: "egg-hopper", tile: target.tile };
     case "converter":
     case "attacker-dispenser":
       return target;

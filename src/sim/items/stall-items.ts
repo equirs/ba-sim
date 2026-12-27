@@ -35,7 +35,7 @@ export const CAPE_STALLS: Readonly<Partial<Record<GearKind, StallName>>> = {
   "woodcutting-cape": "woodcutting-cape",
   "strength-cape": "strength-cape",
   "herblore-cape": "herblore-cape",
-  "ranging-cape": "ranged-cape",
+  "ranging-cape": "ranging-cape",
   "magic-cape": "magic-cape",
   "crafting-cape": "crafting-cape",
   "construction-cape": "construction-cape",

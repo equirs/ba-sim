@@ -10,7 +10,7 @@ import {
 import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
 import { canShootRunner, runnerTarget } from "ba-sim/utils/cannon";
 import { slowMultiClick, stockAtStart } from "ba-sim/utils/defender";
-import { followsMe, hideFromHealerSpawn, wentWestAndSouth, wentWestTwice } from "ba-sim/utils/penance";
+import { followsMe, checkHiddenAtSpawn, wentWestAndSouth, wentWestTwice } from "ba-sim/utils/penance";
 import { cannonReady, runnerShotCalled, stackArrival } from "ba-sim/presets";
 import {
   TWO_EAST_OF_TRAP,
@@ -57,14 +57,14 @@ export default defenderScript({
     const firstCall = yield* d.hearCall();
     // safety food to bring back runners that crash s
     yield* d.drop(1, d.badFood);
-    yield* hideFromHealerSpawn(d, 12.0);
+    yield* checkHiddenAtSpawn(d, 12.0);
     yield* d.startWalking(NORTH_OF_TRAP);
     yield* d.dropOnArrival(4);
     yield* dropTrailAndMs(d);
     yield* d.take(EAST_LOGS, "logs");
     yield* d.walkTo(LOGS_HIDING_TILE);
     // helps healer put 4 food on it before running back to restock
-    yield* hideFromHealerSpawn(d, 24.0);
+    yield* checkHiddenAtSpawn(d, 24.0);
     yield* d.take(WEST_LOGS, "logs");
     yield* waitAndRepairNorth(d, firstCall);
     yield* executeSecondCall(d);

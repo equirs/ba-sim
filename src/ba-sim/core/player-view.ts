@@ -48,8 +48,8 @@ export interface PlayerView {
    */
   readonly idle: boolean;
   /**
-   * Whether the clicked action lands on the next tick, e.g. a stock on arrival or food beside a healer. A walk or action
-   * sent now is lost, so wait a tick first.
+   * Whether the clicked action lands on the next tick, e.g. a stock on arrival or food beside a healer. A walk or
+   * action sent now is lost, so wait a tick first.
    *
    * @category Movement
    */
@@ -75,8 +75,9 @@ export interface PlayerView {
    */
   readonly poisoned: boolean;
   /**
-   * Whether combat refuses a skillcape emote or the Uri transform sent now. It does for 15 ticks after a fighter's or
-   * ranger's hit or a wrong-style recoil, unless a penance died since. The commorb and pet rock work again on the 8th.
+   * Whether combat blocks skillcape emotes and the Uri transform. It does for 15 ticks after a fighter or ranger hits
+   * the player or a wrong-style attack recoils, unless a penance has died since. The commorb and pet rock work again on
+   * the 8th tick.
    *
    * @example
    * ```ts
@@ -88,6 +89,8 @@ export interface PlayerView {
    */
   readonly inCombat: boolean;
   /**
+   * Returns how many of the item the inventory holds.
+   *
    * @example
    * ```ts
    * if (d.me.count(yield* d.hearCall()) < 2) {
@@ -111,8 +114,8 @@ export interface PlayerView {
    */
   readonly capeStall: StallName | null;
   /**
-   * Returns whether the player has what the stall needs. The Uri transform needs no item, and a wrong PIN stall needs
-   * no more wrong PINs yet than come before it.
+   * Returns whether the player has what the stall needs. The Uri transform needs no item. A wrong PIN stall can't start
+   * once the player has entered too many wrong PINs, e.g. `wrong-pin-2x` after two.
    *
    * @example
    * ```ts

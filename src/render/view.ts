@@ -24,10 +24,14 @@ export type ClientLayout = "classic" | "modern";
 /** How Opponent Information labels its health bar. */
 export type OpponentHitpointsStyle = "hitpoints" | "percentage" | "both";
 
-/** Whom Orb Hider hides its checked orbs from: every role but the attacker, every role, or no one with the plugin off. */
+/**
+ * Whom Orb Hider hides its checked orbs from: every role but the attacker, every role, or no one with the plugin off.
+ */
 export type HideOrbs = "non-attacker" | "all" | "none";
 
-/** The client's NPC 'Attack' options setting, or "role" to show it left-click to attackers and hide it from the rest. */
+/**
+ * The client's NPC 'Attack' options setting, or "role" to show it left-click to attackers and hide it from the rest.
+ */
 export type NpcAttackOptions = "role" | "left-click" | "right-click" | "hidden";
 
 /** Toggles from the settings panel for how the views draw and turn, shared by every view. */
@@ -140,7 +144,9 @@ export interface DisplayOptions {
   antiDrag: boolean;
   /** The Anti Drag delay in client cycles of 20 ms. */
   dragDelay: number;
-  /** The round trip to the server in milliseconds, which makes clicks this close to the next tick apply a tick later. */
+  /**
+   * The round trip to the server in milliseconds, which makes clicks this close to the next tick apply a tick later.
+   */
   ping: number;
   metronomes: MetronomeOptions;
   /** Whether Anti Drag applies only while shift is held. */
@@ -149,7 +155,9 @@ export interface DisplayOptions {
   dragDisableOnCtrl: boolean;
   /** The right-click menu's opacity from 0 to 255, like Interface Styles' Menu alpha. Its text stays opaque. */
   menuAlpha: number;
-  /** Whether ctrl held on a click inverts run for that path, as in the client. Off keeps the timeline's ctrl keys safe. */
+  /**
+   * Whether ctrl held on a click inverts run for that path, as in the client. Off keeps the timeline's ctrl keys safe.
+   */
   ctrlClickRun: boolean;
   /** Whether the chatbox scrollbar is on its left, like the client's Chatbox scrollbar position setting. */
   chatScrollbarLeft: boolean;
@@ -272,8 +280,8 @@ export type ClickTarget =
   | { readonly kind: "healer"; readonly id: number }
   | { readonly kind: "trap"; readonly trap: TrapName }
   | { readonly kind: "runner"; readonly id: number }
-  | { readonly kind: "egg-launcher"; readonly tile: Tile }
-  | { readonly kind: "egg-hopper"; readonly tile: Tile }
+  | { readonly kind: "launcher"; readonly tile: Tile }
+  | { readonly kind: "hopper"; readonly tile: Tile }
   | { readonly kind: "converter" }
   | { readonly kind: "attacker-dispenser" }
   | { readonly kind: "fighter" | "ranger"; readonly id: number }

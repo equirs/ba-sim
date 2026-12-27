@@ -14,7 +14,7 @@ import { livingCombatNpc, spawnedAt } from "ba-sim/utils/penance";
 import { endWithLobbyWalk } from "ba-sim/utils/wave-end";
 import { defenderLateToWestCannon } from "ba-sim/presets";
 import { RUN_UP_WEST_START, WEST_MOVEMENT_END } from "ba-sim/tiles";
-import { SPAWN_INTERVAL } from "ba-sim/mechanics";
+import { SPAWN_INTERVAL_TICKS } from "ba-sim/mechanics";
 
 /** Which fighters the main has hit, and how many spawned. */
 interface Fighters {
@@ -212,7 +212,7 @@ function waitsForSpawn(m: AttackerApi, fighters: Fighters): boolean {
   if (fighters.spawned >= m.game.fightersTotal) {
     return false;
   }
-  const spawnTick = (Math.floor(m.tick / SPAWN_INTERVAL) + 1) * SPAWN_INTERVAL;
+  const spawnTick = (Math.floor(m.tick / SPAWN_INTERVAL_TICKS) + 1) * SPAWN_INTERVAL_TICKS;
   const run = Math.ceil(chebyshev(m.me.position, SPAWN_SIDE) / 2) + 1;
   return spawnTick - m.tick <= run;
 }

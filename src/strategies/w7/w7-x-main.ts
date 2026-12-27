@@ -22,7 +22,7 @@ import {
 } from "ba-sim/utils/wave-end";
 import { capeClickFor, xSevenCapeAt, xSevenCautiousCall, xSevenEnd } from "ba-sim/presets";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
-import { WEAPON_RANGES, SPAWN_INTERVAL, SPAWN_INTERVAL_SECONDS, STALL_TICKS } from "ba-sim/mechanics";
+import { WEAPON_RANGES, SPAWN_INTERVAL_TICKS, SPAWN_INTERVAL_SECONDS, STALL_TICKS } from "ba-sim/mechanics";
 
 const SPECCED_SPAWNS = [30.0, 36.0];
 const FIGHT: WestFight = {
@@ -243,9 +243,11 @@ function nearSpawnInSight(m: AttackerApi): boolean {
   if (!m.game.healerSpawnCanSee(m.me.position)) {
     return false;
   }
-  const next = m.game.nextSpawnCheck;
+  const next = m.game.nextSpawnCheckTick;
   const spawning = m.game.healersOut < m.game.healersTotal;
-  return (spawning && next - m.tick <= SPAWN_TARGET_TICKS) || m.tick - (next - SPAWN_INTERVAL) <= SPAWN_TARGET_TICKS;
+  return (
+    (spawning && next - m.tick <= SPAWN_TARGET_TICKS) || m.tick - (next - SPAWN_INTERVAL_TICKS) <= SPAWN_TARGET_TICKS
+  );
 }
 
 interface CapePlan {

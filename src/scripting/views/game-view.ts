@@ -114,11 +114,11 @@ export class GameView implements BaSim.GameView {
     return this.#stall.endsOn;
   }
 
-  get nextSpawnCheck(): number {
+  get nextSpawnCheckTick(): number {
     return this.#game.schedule.nextSpawnCheck;
   }
 
-  get nextCallChange(): number {
+  get nextCallChangeTick(): number {
     return this.#stall.nextCallChange;
   }
 
@@ -282,10 +282,9 @@ export class GameView implements BaSim.GameView {
 
   get combatNpcsLeft(): number {
     if (this.#viewer !== null) {
-      return this.#combatCounts.left(this.#game.ticks);
+      return this.#combatCounts.left;
     }
-    const { fighter, ranger } = this.#game.combat;
-    return fighter.counts.total - fighter.killed + ranger.counts.total - ranger.killed;
+    return this.#game.combat.fighter.left + this.#game.combat.ranger.left;
   }
 
   get runnersLeft(): number {

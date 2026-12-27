@@ -1,9 +1,10 @@
 import { attackerScript, tile, type AttackerApi, type ScriptSteps, type Tile } from "ba-sim";
-import { attackOnce, BOW_RANGE, fightCombatNpcs, fightOne, fightWest, switchTo } from "ba-sim/utils/attacker";
+import { attackOnce, fightCombatNpcs, fightOne, fightWest, switchTo } from "ba-sim/utils/attacker";
 import { chebyshev, sameTile, TICK, waveTick, letLand, stopWhen } from "ba-sim/utils/basics";
 import { rpHealerOn, RP_ME } from "ba-sim/utils/calls";
 import { shootDuringStall, EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
-import { combatCleared, lastPenanceLeft, livingSpawnedFrom } from "ba-sim/utils/penance";
+import { WEAPON_RANGES } from "ba-sim/mechanics";
+import { combatCleared, lastCombatNpcLeft, livingSpawnedFrom } from "ba-sim/utils/penance";
 import { follows } from "ba-sim/presets";
 import { BY_THE_RANGER_SPAWN, EAST_CANNON, EAST_LAUNCHER } from "ba-sim/tiles";
 
@@ -92,7 +93,9 @@ function called(a: AttackerApi): boolean {
 }
 
 function inRange(a: AttackerApi) {
-  return a.game.combatNpcs.find((npc) => !npc.dying && chebyshev(npc.position, a.me.position) <= BOW_RANGE);
+  return a.game.combatNpcs.find(
+    (npc) => !npc.dying && chebyshev(npc.position, a.me.position) <= WEAPON_RANGES["3rd-age-bow"],
+  );
 }
 
 function followers(a: AttackerApi) {
@@ -101,7 +104,7 @@ function followers(a: AttackerApi) {
 
 // 3rd age bow, dark bow for the last one
 function bowNow(a: AttackerApi): "bow" | "dark-bow" {
-  return lastPenanceLeft(a) ? "dark-bow" : "bow";
+  return lastCombatNpcLeft(a) ? "dark-bow" : "bow";
 }
 
 function* shootInRange(a: AttackerApi): ScriptSteps {

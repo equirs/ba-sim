@@ -32,13 +32,21 @@ export function distanceTo(p: PlayerApi, healerId: number): number {
   return healer === undefined ? Infinity : chebyshev(healer.position, p.me.position);
 }
 
-/** @category Finding penance */
+/**
+ * Returns whether the healer with the spawn order is in view and alive.
+ *
+ * @category Finding penance
+ */
 export function isLiving(h: PlayerApi, healerId: number): boolean {
   return livingHealer(h, healerId) !== undefined;
 }
 
-// Whether the healer spawned and died, or isn't where the player last saw it. Healers spawn in id order.
-/** @category Finding penance */
+/**
+ * Returns whether the healer has spawned and is probably dead: the player saw it dying, never saw it, or is standing
+ * where they last saw it and it's gone.
+ *
+ * @category Finding penance
+ */
 export function hasDied(h: PlayerApi, healerId: number): boolean {
   if (healerId > h.game.healersOut || isLiving(h, healerId)) {
     return false;

@@ -9,8 +9,8 @@ const NEWS: HealerNews = { plannedEnd: 75.0, calledEnd: null, deathsSeen: 0 };
 
 function healer(hitpoints: number, seen: Partial<HealerView> = {}): HealerView {
   const at = { x: 41, y: 33 };
-  const poison = { poisonDamage: 4, nextPoisonHit: CHANGE + 2 };
-  const view = { id: 1, position: at, dying: false, hitpoints, estimatedHitpoints: hitpoints, foodsEaten: 1 };
+  const poison = { poisonDamage: 4, nextPoisonHitTick: CHANGE + 2 };
+  const view = { id: 1, position: at, dying: false, hitpoints, foodsEaten: 1 };
   return { ...view, eggHits: [], ...poison, ...seen } as unknown as HealerView;
 }
 
@@ -48,8 +48,8 @@ describe("a call after a change", () => {
   it("goes to the attackers unless every fighter and ranger left is dying", () => {
     const dying = { dying: true, deadOn: CHANGE + 2 } as CombatNpcView;
     const early = waveTick(30.6);
-    expect(needs("collector", { combatNpcs: [dying], combatNpcsLeft: 1 }, NEWS, early)).toBe(false);
-    expect(needs("collector", { combatNpcs: [dying], combatNpcsLeft: 2 }, NEWS, early)).toBe(true);
+    expect(needs("collector", { combatNpcs: [dying], combatNpcsLeft: 0 }, NEWS, early)).toBe(false);
+    expect(needs("collector", { combatNpcs: [dying], combatNpcsLeft: 1 }, NEWS, early)).toBe(true);
   });
 
   it("goes to the attackers late in the wave only for a fighter or ranger in view or to spawn", () => {

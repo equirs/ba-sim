@@ -25,14 +25,17 @@ const BOW_TICKS = 3;
  * @category Whole fights
  */
 export interface WestStart {
+  /** Which kind the attacker fights first and claw specs. */
   readonly kind: CombatKind;
   /** West of the ranger spawn, headed for at once, so first call healers don't relure onto the attacker. */
   readonly home: Tile;
   /** The spawn times of the npcs the attacker claw specs. */
   readonly specs: readonly number[];
+  /** Picks the fresh npcs to tag, as in {@link FightPlan}. */
   readonly tagFresh?: (npc: CombatNpcView) => boolean;
   /** Leaves the npcs this holds for alone, e.g. a ranger until a fighter is tagged (`tagSpawnFirst`). */
   readonly skip?: (npc: CombatNpcView) => boolean;
+  /** Tags one npc at a set time, as in {@link FightPlan}. */
   readonly tagAt?: FightPlan["tagAt"];
   /** Never stands on these tiles, e.g. the healer spawn's sight on W10 (`inSpawnSight`). */
   readonly offLimits?: OffLimits;
@@ -46,10 +49,13 @@ export interface WestStart {
  * @category Whole fights
  */
 export interface WestFight extends WestStart {
+  /** When the last npc of the kind spawns, in seconds. */
   readonly lastSpawn: number;
+  /** The tile to dark bow the last spawn from. */
   readonly darkBowTile: Tile;
+  /** When to leave for that tile, in seconds. */
   readonly leaveForDarkBow: number;
-  /** A last npc of the kind still alive at the leave time gets finished until this. */
+  /** The latest time to leave, if an npc of the kind is still alive at `leaveForDarkBow`. */
   readonly latestLeave: number;
   /** Whether a 3rd age bow shot tags the last spawn before the dark bow (e.g. wave 8's 48s ranger). */
   readonly tagBeforeDarkBow?: true;

@@ -50,7 +50,7 @@ describe("actor menus", () => {
 
   it("leaves only Examine on targets the role doesn't operate", () => {
     const { game } = testGame();
-    const options = menuOptions(game, [{ kind: "egg-hopper", tile: tile(21, 34) }], tile(21, 33), {
+    const options = menuOptions(game, [{ kind: "hopper", tile: tile(21, 34) }], tile(21, 33), {
       canOperate: () => false,
     });
     expect(options.map(menuLabel)).toEqual(["Walk here", "Examine Egg hopper"]);
@@ -62,7 +62,7 @@ describe("use lines", () => {
     const { game } = testGame();
     const targets = [
       { kind: "fighter", id: 1 },
-      { kind: "egg-hopper", tile: tile(22, 34) },
+      { kind: "hopper", tile: tile(22, 34) },
       { kind: "converter" },
       { kind: "attacker-dispenser" },
     ] as const;

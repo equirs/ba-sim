@@ -2,7 +2,7 @@ import { healerScript, tile, type HealerApi, type PoisonFood, type ScriptSteps }
 import { chebyshev, TICK, waveTick, eachTick } from "ba-sim/utils/basics";
 import { feedAroundRunners, stockFirstCall, type Deadline } from "ba-sim/utils/healer";
 import { walkOffRunnerPaths, type RunnerGuard } from "ba-sim/utils/movement";
-import { deathAfter, livingHealer } from "ba-sim/utils/penance";
+import { deathTickAfter, livingHealer } from "ba-sim/utils/penance";
 import { RUNNER_SPAWN } from "ba-sim/tiles";
 
 const BY_TRAP = tile(46, 38);
@@ -132,7 +132,7 @@ const WAVE_END = waveTick(42.0);
 // whether it outlives the 42.0 end, e.g. its foods were late
 function outlivesWaveEnd(h: HealerApi, healerId: number, call: PoisonFood): boolean {
   const healer = livingHealer(h, healerId);
-  return healer !== undefined && h.me.count(call) > 0 && deathAfter(healer, 0, h.game.tick) > WAVE_END;
+  return healer !== undefined && h.me.count(call) > 0 && deathTickAfter(healer, 0, h.game.tick) > WAVE_END;
 }
 
 // latest arrival at the healer spawn that still gets a first call food on the 30s

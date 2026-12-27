@@ -102,7 +102,7 @@ export default healerScript({
 });
 
 function* playWave(h: HealerApi, tracker: PoisonTracker, code: Code): ScriptSteps {
-  yield* stockFirstCall(h, code.takes, { delay: code.stockDelay });
+  yield* stockFirstCall(h, code.takes, { delayTicks: code.stockDelay });
   yield* feedFirstCall(h, code);
   callRp(h, code);
   yield* returnWithSecondCall(h, tracker, code);

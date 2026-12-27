@@ -18,7 +18,7 @@ import {
   lateReserveCalls,
   planReserves,
   spawnTicks,
-  unseenDeaths,
+  unseenDeathTicks,
   type DeathWindow,
   type ReserveGoal,
 } from "../penance/reserves";
@@ -175,7 +175,7 @@ function spawnTime(h: HealerApi, healerId: number, tracker: PoisonTracker | unde
   const living = h.game.healers.filter(({ dying }) => !dying);
   const deaths = [
     ...living.map((healer) => deathAfterEstimate(estimate(healer), 0, h.game.tick)),
-    ...unseenDeaths(h, tracker),
+    ...unseenDeathTicks(h, tracker),
   ];
   const spawns = spawnTicks(h.game, deaths);
   return (spawns[healerId - out - 1] ?? Infinity) * TICK;
@@ -238,7 +238,9 @@ function* feedReserves(
     // a 42s that only needs 1 food, e.g. after the 24s took food for a 48s, gets it on time instead of at the rp time
     if (i === 0 && fortyTwoRp !== undefined && foods() > 1) {
       yield* feedFresh(foods() - 1);
-      yield* meetAt === undefined ? landAtOrAfter(h, fortyTwoRp, id) : rpFromTile(h, [meetAt, id], fortyTwoRp);
+      yield* meetAt === undefined
+        ? landAtOrAfter(h, fortyTwoRp, id)
+        : rpFromTile(h, fortyTwoRp, { at: meetAt, healerId: id });
     }
     yield* feedFresh(foods());
   }

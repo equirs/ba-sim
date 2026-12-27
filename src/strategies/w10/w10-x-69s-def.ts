@@ -1,7 +1,7 @@
 import { defenderScript, tile } from "ba-sim";
 import { shootDuringStall, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { killLeftoverRunners, stackInLoop } from "ba-sim/utils/defender";
-import { hideFromHealerSpawn, lureHealerSpawn } from "ba-sim/utils/penance";
+import { checkHiddenAtSpawn, checkSeenAtSpawn } from "ba-sim/utils/penance";
 import { NORTH_WEST_OF_TRAP, SOUTH_EAST_OF_TRAP, WEST_CANNON, WEST_LAUNCHER, WEST_OF_TRAP } from "ba-sim/tiles";
 import { EAST_LOGS, RENDER_EDGE } from "ba-sim/tiles/w10";
 
@@ -33,14 +33,14 @@ export default defenderScript({
     yield* d.dropOnArrival(TRAP_FOOD - 1, outOfSight);
     yield* d.waitUntilOn(outOfSight);
     yield* d.startWalking(RENDER_EDGE);
-    yield* hideFromHealerSpawn(d, 42.0);
-    yield* hideFromHealerSpawn(d, 48.0);
+    yield* checkHiddenAtSpawn(d, 42.0);
+    yield* checkHiddenAtSpawn(d, 48.0);
     yield* d.waitUntilTime(49.8);
     yield* d.walkTo(tile(RENDER_EDGE.x - 1, RENDER_EDGE.y + 1));
-    yield* lureHealerSpawn(d, 54.0);
+    yield* checkSeenAtSpawn(d, 54.0);
     // if a reserve is missing at 42, 48 or 54, it comes at 60.0. lure that from here too
     if (d.game.healersOut < d.game.healersTotal) {
-      yield* lureHealerSpawn(d, 60.0);
+      yield* checkSeenAtSpawn(d, 60.0);
       yield* d.waitUntil(() => d.game.healersOut === d.game.healersTotal || d.time >= LAST_LATE_LURE);
     }
     // kill any runner that left the stack

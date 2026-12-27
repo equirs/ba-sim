@@ -40,26 +40,41 @@ interface Search {
   readonly reached: Tile | null;
 }
 
-// tiles are indexes into the map (x + y * size), as a search visits thousands of them
+// what the searches on a map share. New arrays for each search would be the sim's biggest cost.
+interface Workspace {
+  // a bit per direction for each tile, set when the map allows that step
+  readonly steps: Uint8Array;
+  readonly distances: Int32Array;
+  readonly via: Int8Array;
+  readonly queue: Int32Array;
+  // how many tiles the last search queued, whose distances the next one clears
+  queued: number;
+}
+
+/**
+ * Searches from the start until it reaches a goal. The result holds only until the next search on the map, which reuses
+ * its arrays. Tiles are indexes into the map (x + y * size), as a search visits thousands of them.
+ */
 function breadthFirst(map: CollisionMap, start: Tile, goals: readonly Tile[]): Search {
   const size = map.size;
-  const steps = openSteps(map);
+  const workspace = clearedWorkspace(map);
+  const { steps, distances, via, queue } = workspace;
   const goalIndexes = goals.filter(({ x, y }) => inMap(size, x, y)).map(({ x, y }) => x + y * size);
-  const distances = new Int32Array(size * size).fill(UNVISITED);
-  const via = new Int8Array(size * size).fill(UNVISITED);
-  const queue = new Int32Array(size * size);
+  const offsets = DIRECTIONS.map(([dx, dy]) => dx + dy * size);
   queue[0] = start.x + start.y * size;
   distances[queue[0]] = 0;
 
-  for (let head = 0, tail = 1; head < tail; head++) {
+  let tail = 1;
+  let reached: Tile | null = null;
+  for (let head = 0; head < tail && reached === null; head++) {
     const current = queue[head]!;
     if (goalIndexes.includes(current)) {
-      return { size, distances, via, reached: tile(current % size, Math.trunc(current / size)) };
+      reached = tile(current % size, Math.trunc(current / size));
+      continue;
     }
     const distance = distances[current]! + 1;
-    for (let direction = 0; direction < DIRECTIONS.length; direction++) {
-      const [dx, dy] = DIRECTIONS[direction]!;
-      const next = current + dx + dy * size;
+    for (let direction = 0; direction < offsets.length; direction++) {
+      const next = current + offsets[direction]!;
       if ((steps[current]! & (1 << direction)) !== 0 && distances[next] === UNVISITED) {
         distances[next] = distance;
         via[next] = direction;
@@ -67,24 +82,37 @@ function breadthFirst(map: CollisionMap, start: Tile, goals: readonly Tile[]): S
       }
     }
   }
-  return { size, distances, via, reached: null };
+  workspace.queued = tail;
+  return { size, distances, via, reached };
 }
 
-const stepsByMap = new WeakMap<CollisionMap, Uint8Array>();
+const workspaces = new WeakMap<CollisionMap, Workspace>();
 
-// a bit per direction for each tile, set when the map allows that step
-function openSteps(map: CollisionMap): Uint8Array {
-  const known = stepsByMap.get(map);
-  if (known !== undefined) {
-    return known;
+function clearedWorkspace(map: CollisionMap): Workspace {
+  let workspace = workspaces.get(map);
+  if (workspace === undefined) {
+    const tiles = map.size * map.size;
+    workspace = {
+      steps: openSteps(map),
+      distances: new Int32Array(tiles).fill(UNVISITED),
+      via: new Int8Array(tiles),
+      queue: new Int32Array(tiles),
+      queued: 0,
+    };
+    workspaces.set(map, workspace);
   }
+  for (let i = 0; i < workspace.queued; i++) {
+    workspace.distances[workspace.queue[i]!] = UNVISITED;
+  }
+  return workspace;
+}
+
+function openSteps(map: CollisionMap): Uint8Array {
   const { size } = map;
-  const steps = Uint8Array.from({ length: size * size }, (_, index) => {
+  return Uint8Array.from({ length: size * size }, (_, index) => {
     const from = tile(index % size, Math.trunc(index / size));
     return DIRECTIONS.reduce((bits, [dx, dy], direction) => bits | (map.canStep(from, dx, dy) ? 1 << direction : 0), 0);
   });
-  stepsByMap.set(map, steps);
-  return steps;
 }
 
 function inMap(size: number, x: number, y: number): boolean {

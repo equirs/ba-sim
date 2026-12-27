@@ -1,6 +1,6 @@
 import type { PlayerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
-import { FOOD_DAMAGE, POISON_INTERVAL, RED_DAMAGE } from "../../mechanics";
+import { FOOD_DAMAGE, POISON_INTERVAL_TICKS, RED_DAMAGE } from "../../mechanics";
 
 // how close to the healer player a healer has to be to get fed
 const IN_REACH = 3;
@@ -17,10 +17,10 @@ function estimates(p: PlayerApi): Estimate[] {
   const player = p.game.players("healer")[0]?.position;
   return p.game.healers
     .filter((healer) => !healer.dying)
-    .map(({ estimatedHitpoints, poisonDamage, nextPoisonHit, position }) => ({
-      hitpoints: estimatedHitpoints,
+    .map(({ hitpoints, poisonDamage, nextPoisonHitTick, position }) => ({
+      hitpoints,
       poison: poisonDamage,
-      nextHit: nextPoisonHit,
+      nextHit: nextPoisonHitTick,
       inReach: player !== undefined && chebyshev(position, player) <= IN_REACH,
     }));
 }
@@ -38,7 +38,7 @@ export function ticksToKillHealers(p: PlayerApi, reds: ReadonlyMap<number, numbe
   for (let ticks = 1; ticks < MOST_TICKS; ticks++) {
     const tick = p.game.tick + ticks;
     healers
-      .filter(({ nextHit }) => nextHit <= tick && (tick - nextHit) % POISON_INTERVAL === 0)
+      .filter(({ nextHit }) => nextHit <= tick && (tick - nextHit) % POISON_INTERVAL_TICKS === 0)
       .forEach((healer) => (healer.hitpoints -= healer.poison));
     for (let red = 0; red < (reds.get(tick) ?? 0); red++) {
       const most = healers.reduce<Estimate | undefined>(

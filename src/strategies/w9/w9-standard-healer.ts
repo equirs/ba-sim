@@ -32,7 +32,7 @@ import {
   isLiving,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
-  nextHealerSpawn,
+  nextHealerSpawnTick,
   poisonTracker,
   type PoisonTracker,
 } from "ba-sim/utils/penance";
@@ -198,12 +198,8 @@ const EIGHTEEN_FOODS = 2;
 const TWENTY_FOUR_FOODS = 2;
 const THIRTY_FOODS = 2;
 // total foods by the end of second call, for leftover rps
-const SECOND_CALL_FOODS: readonly (readonly [number, number])[] = [
-  [EIGHTEEN, EIGHTEEN_FOODS],
-  [TWENTY_FOUR, TWENTY_FOUR_FOODS],
-  [THIRTY, THIRTY_FOODS],
-  [THIRTY_SIX, 2],
-];
+const FOODS_BESIDES_THIRTY = { [EIGHTEEN]: EIGHTEEN_FOODS, [TWENTY_FOUR]: TWENTY_FOUR_FOODS, [THIRTY_SIX]: 2 };
+const SECOND_CALL_FOODS = { ...FOODS_BESIDES_THIRTY, [THIRTY]: THIRTY_FOODS };
 // Second call rps land at or after these. 18s waits until the 36s is fed so it still dies before 87.0, 6s's make-up
 // foods can land from 33.0.
 const RPS_FROM = 33.0;
@@ -246,7 +242,7 @@ const FAR_RPS_BY = 52.8;
  * 6s's kills it in time for the 66s, rps at or after their times. Returns the call.
  */
 function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTracker): ScriptSteps<PoisonFood> {
-  const call = yield* feedGuessingCall(h, [THIRTY, 30.0], firstCall);
+  const call = yield* feedGuessingCall(h, firstCall, { healerId: THIRTY, spawnTime: 30.0 });
   const toThirtySix = () => leaveForFreshSpawn(h, THIRTY_SIX, THIRTY_SIX_LEAVE_AS);
   // if you missed the 30s's window, it'd go without poison until its rp
   yield* poisonUnfed(h, THIRTY, toThirtySix);
@@ -257,7 +253,7 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   yield* landAtOrAfter(h, RPS_FROM, SIX);
   const near = { deadline: toThirtySix, tracker, reach: NEAR_REACH };
   // if the 6s missed its 2nd first call food, one at 54 isn't enough for a 66.0 spawn
-  yield* feedCodeFoods(h, RESERVE_GOAL, [SIX, SIX_FIRST_CALL_FOODS], near);
+  yield* feedCodeFoods(h, RESERVE_GOAL, { ...near, healerId: SIX, foods: SIX_FIRST_CALL_FOODS });
   yield* sixOnTime(h, tracker, toThirtySix);
   // later code foods to save (including the 48s's) when feeding extras
   const owedLater = () => KEPT_FOR_48S + foodsOwed(h, THIRTY_SIX, 1) + foodsOwed(h, TWENTY_FOUR, TWENTY_FOUR_FOODS);
@@ -267,14 +263,20 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   yield* feedOnceOut(h, THIRTY_SIX, 1, { deadline: lastFreshSpawnClick(36.0), direct: true });
   yield* poisonUnfed(h, THIRTY, EIGHTH_FOODS_BY);
   yield* bringOutReserves(h, early(), EIGHTH_FOODS_BY, tracker);
-  yield* feedCodeFoods(h, RESERVE_GOAL, [EIGHTEEN, EIGHTEEN_FOODS], { ...near, deadline: EIGHTH_FOODS_BY });
-  yield* feedCodeFoods(h, RESERVE_GOAL, [SIX, SIX_FIRST_CALL_FOODS], { ...near, deadline: EIGHTH_FOODS_BY });
+  const forEighth = { ...near, deadline: EIGHTH_FOODS_BY };
+  yield* feedCodeFoods(h, RESERVE_GOAL, { ...forEighth, healerId: EIGHTEEN, foods: EIGHTEEN_FOODS });
+  yield* feedCodeFoods(h, RESERVE_GOAL, { ...forEighth, healerId: SIX, foods: SIX_FIRST_CALL_FOODS });
   yield* sixOnTime(h, tracker, EIGHTH_FOODS_BY);
-  yield* settleUntil(h, [SPAWN_MEET, TWENTY_FOUR], TWENTY_FOUR_RP);
+  yield* settleUntil(h, TWENTY_FOUR_RP, { at: SPAWN_MEET, healerId: TWENTY_FOUR });
   const fortyEight = () => fortyEightSpawn(h, tracker);
   const leftovers: WayBack = { by: RESTOCK_BY, fits: (id, foods) => bringsOnTime(h, tracker, [id, foods]) };
   const toFortyEight = () => leaveForFreshSpawn(h, FORTY_EIGHT, fortyEight());
-  yield* feedCodeFoods(h, RESERVE_GOAL, [TWENTY_FOUR, TWENTY_FOUR_FOODS], { ...near, deadline: toFortyEight });
+  yield* feedCodeFoods(h, RESERVE_GOAL, {
+    ...near,
+    healerId: TWENTY_FOUR,
+    foods: TWENTY_FOUR_FOODS,
+    deadline: toFortyEight,
+  });
   // if you missed the 36s's window, still feed it before the 48s
   yield* feedNear(h, THIRTY_SIX, foodsOwed(h, THIRTY_SIX, 1), { deadline: toFortyEight, reach: REACH, direct: true });
   if (fortyEight() <= FORTY_EIGHT_BY) {
@@ -283,23 +285,22 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
     yield* meetOnTile(h, FORTY_EIGHT, 1, { at: SPAWN_MEET, firstBy, deadline: () => firstBy() + TICK });
   } else {
     // give its food to the others, except the 30s, its rp has its own time
-    yield* rpsOnTheWayBack(
-      h,
-      SECOND_CALL_FOODS.filter(([id]) => id !== THIRTY),
-      leftovers,
-    );
+    yield* rpsOnTheWayBack(h, FOODS_BESIDES_THIRTY, leftovers);
   }
   yield* sixOnTime(h, tracker, THIRTY_RP - SETTLE_BACK);
-  yield* settleUntil(h, [SPAWN_MEET, THIRTY], THIRTY_RP);
+  yield* settleUntil(h, THIRTY_RP, { at: SPAWN_MEET, healerId: THIRTY });
   yield* feedOnceOut(h, THIRTY, foodsOwed(h, THIRTY, THIRTY_FOODS), { deadline: THIRTY_RP_BY, direct: true });
-  yield* feedCodeFoods(h, RESERVE_GOAL, [SIX, SIX_FOODS], { deadline: SIX_FOOD_BY, tracker, reach: Infinity });
+  yield* feedCodeFoods(h, RESERVE_GOAL, {
+    healerId: SIX,
+    foods: SIX_FOODS,
+    deadline: SIX_FOOD_BY,
+    tracker,
+    reach: Infinity,
+  });
   yield* bringOutReserves(h, RESERVE_GOAL, LATE_RESERVES_BY, tracker);
-  for (const code of [
-    [EIGHTEEN, EIGHTEEN_FOODS],
-    [TWENTY_FOUR, TWENTY_FOUR_FOODS],
-  ] as const) {
-    yield* feedCodeFoods(h, RESERVE_GOAL, code, { deadline: FAR_RPS_BY, tracker, reach: Infinity });
-  }
+  const far = { deadline: FAR_RPS_BY, tracker, reach: Infinity };
+  yield* feedCodeFoods(h, RESERVE_GOAL, { ...far, healerId: EIGHTEEN, foods: EIGHTEEN_FOODS });
+  yield* feedCodeFoods(h, RESERVE_GOAL, { ...far, healerId: TWENTY_FOUR, foods: TWENTY_FOUR_FOODS });
   yield* rpsOnTheWayBack(h, SECOND_CALL_FOODS, leftovers);
   return call;
 }
@@ -319,7 +320,7 @@ function fortyEightSpawn(h: HealerApi, tracker: PoisonTracker): number {
   if (h.game.healersOut >= FORTY_EIGHT) {
     return (h.game.healer(FORTY_EIGHT)?.spawnedOn ?? 0) * TICK;
   }
-  return Math.max(nextHealerSpawn(h, tracker) * TICK, 48.0);
+  return Math.max(nextHealerSpawnTick(h, tracker) * TICK, 48.0);
 }
 
 // whether these foods keep the reserves at least as early as without them
@@ -341,9 +342,9 @@ function lastSpam(h: HealerApi, tracker: PoisonTracker): Spam {
   return {
     tracker,
     eggDamage: stallReds(h),
-    goal: GOAL_END,
+    goalTick: GOAL_END,
     // 66s is the last reserve
-    lastCheck: 0,
+    lastCheckTick: 0,
     at: SPAM_AT,
     // a fresh 66s can take 15 foods in a row
     mostFoods: 16,

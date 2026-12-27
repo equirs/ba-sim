@@ -22,17 +22,7 @@ export interface HealerApi extends PlayerApi {
    *
    * @example
    * ```ts
-   * import { healerScript } from "ba-sim";
-   *
-   * export default healerScript({
-   *   id: "my-healer",
-   *   name: "My healer",
-   *   role: "healer",
-   *   waves: [1],
-   *   *run(h) {
-   *     yield* h.stockPoison();
-   *   },
-   * });
+   * yield* h.stockPoison();
    * ```
    *
    * @category Food and items
@@ -43,18 +33,8 @@ export interface HealerApi extends PlayerApi {
    *
    * @example
    * ```ts
-   * import { healerScript } from "ba-sim";
-   *
-   * export default healerScript({
-   *   id: "my-overstock",
-   *   name: "My overstock",
-   *   role: "healer",
-   *   waves: [6],
-   *   *run(h) {
-   *     yield* h.takePoison(yield* h.hearCall());
-   *     yield* h.stockPoison();
-   *   },
-   * });
+   * yield* h.takePoison(yield* h.hearCall());
+   * yield* h.stockPoison();
    * ```
    *
    * @category Food and items
@@ -66,19 +46,9 @@ export interface HealerApi extends PlayerApi {
    *
    * @example
    * ```ts
-   * import { healerScript } from "ba-sim";
-   *
-   * export default healerScript({
-   *   id: "my-spam",
-   *   name: "My spam",
-   *   role: "healer",
-   *   waves: [1],
-   *   *run(h) {
-   *     yield* h.stockPoison();
-   *     yield* h.waitUntil(() => h.game.healers.length > 0);
-   *     yield* h.feed(1);
-   *   },
-   * });
+   * yield* h.stockPoison();
+   * yield* h.waitUntil(() => h.game.healers.length > 0);
+   * yield* h.feed(1);
    * ```
    *
    * @category Food and items
@@ -90,18 +60,8 @@ export interface HealerApi extends PlayerApi {
    *
    * @example
    * ```ts
-   * import { healerScript } from "ba-sim";
-   *
-   * export default healerScript({
-   *   id: "my-healer",
-   *   name: "My healer",
-   *   role: "healer",
-   *   waves: [1],
-   *   *run(h) {
-   *     yield* h.alchHorn();
-   *     yield* h.stockPoison();
-   *   },
-   * });
+   * yield* h.alchHorn();
+   * yield* h.stockPoison();
    * ```
    *
    * @category Food and items

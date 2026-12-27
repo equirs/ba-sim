@@ -23,5 +23,7 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
+    // tests that play many waves can come close to 5 seconds, the default, when every core is busy
+    testTimeout: 10_000,
   },
 });

@@ -34,20 +34,27 @@ export function* meetSix(h: HealerApi, deadline: Deadline, wait: Tile = SIX_WAIT
 }
 
 /**
- * Guesses the second call's food on the healer spawning then, instead of waiting for the defender's call. Only calls
- * for the defender after that. Returns the call.
+ * Feeds the healer that spawns as the second call starts a guess at the new food, instead of waiting for the defender's
+ * call. Holds the player's own horn call until then. Returns the food called.
+ *
+ * @example
+ * ```ts
+ * const firstCall = yield* h.hearCall();
+ * // ... the first call's feeds
+ * const call = yield* feedGuessingCall(h, firstCall, { healerId: 5, spawnTime: 30.0 });
+ * ```
  *
  * @category Healer codes
  */
 export function* feedGuessingCall(
   h: HealerApi,
-  [healerId, spawn]: readonly [number, number],
   firstCall: PoisonFood,
+  { healerId, spawnTime }: { readonly healerId: number; readonly spawnTime: number },
 ): ScriptSteps<PoisonFood> {
   h.holdCalls();
   yield* h.waitUntil(() => h.heard !== firstCall, Infinity);
   const food = guessPoison(h, firstCall);
-  yield* feedUpTo(h, healerId, 1, { deadline: lastFreshSpawnClick(spawn) + TICK, food });
+  yield* feedUpTo(h, healerId, 1, { deadline: lastFreshSpawnClick(spawnTime) + TICK, food });
   h.keepCalling();
   return food();
 }
@@ -92,11 +99,14 @@ export function* bringOutReserves(
 }
 
 /**
- * When and how far a healer player goes for a code's foods.
+ * A healer's foods in the code, and when and how far the player goes to feed them.
  *
  * @category Healer codes
  */
 export interface CodeFoods {
+  readonly healerId: number;
+  /** How many foods the code gives the healer so far this wave. */
+  readonly foods: number;
   readonly deadline: Deadline;
   readonly tracker: PoisonTracker;
   /** How far from the player the healer may be. */
@@ -111,8 +121,7 @@ export interface CodeFoods {
 export function* feedCodeFoods(
   h: HealerApi,
   goal: ReserveGoal,
-  [healerId, foods]: readonly [number, number],
-  { deadline, tracker, reach }: CodeFoods,
+  { healerId, foods, deadline, tracker, reach }: CodeFoods,
 ): ScriptSteps {
   const owed = foodsOwed(h, healerId, foods);
   const off = () => checksOff(h, goal, new Map([[healerId, owed]]), tracker);

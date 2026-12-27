@@ -1,5 +1,5 @@
 import type { DefenderApi, PlayerApi, Role, RunnerView, ScriptSteps, Tile } from "../../core/api";
-import { hideFromHealerSpawn } from "../penance/spawn-timing";
+import { checkHiddenAtSpawn } from "../penance/spawn-timing";
 import { PERFECT_STOCK_CLICK } from "./first-stock";
 import { sameTile, tile } from "../../core/tile";
 import { NORTH_WEST_OF_TRAP } from "../../tiles";
@@ -30,7 +30,7 @@ export function* stackInLoop(d: DefenderApi, next: Tile): ScriptSteps {
   yield* d.stock();
   yield* d.startWalking(NORTH_WEST_OF_TRAP);
   yield* d.dropOnArrival(1, HIDING_TILE);
-  yield* hideFromHealerSpawn(d, 12.0);
+  yield* checkHiddenAtSpawn(d, 12.0);
   // this also lands the loop's first food just after runner 1 searches on tick 23, so it doesn't see the loop
   yield* d.startWalking(LOOP_ENTRY);
   yield* d.dropOnArrival(1);

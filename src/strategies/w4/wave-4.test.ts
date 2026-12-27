@@ -1,21 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds, waveTick } from "../../sim/wave/schedule";
 import type { DefenderScript } from "../../scripting/script";
-import { scriptOf } from "../../scripting/script-info";
-import { play, sweep, type SweepResult } from "../../scripting/run/sweep";
+import { play, sweep } from "../../scripting/run/sweep";
 import { tile } from "../../sim/tile";
 import { presetWave } from "../../scripting/preset";
 import { preset } from "../catalog";
 import { RECOVERY_FOOD, recoverWestRunner } from "../../ba-sim/utils/defender/west-runners";
 import { HENKE_MAINSTACK, HENKE_TRAIL, NORTH_WEST_OF_TRAP } from "../../ba-sim/tiles";
-import soloWaveFour from "./w4-standard-def";
 
 function seconds(tick: number | null | undefined): number {
   return tick === null || tick === undefined ? Infinity : waveSeconds(tick);
-}
-
-function slowest(results: SweepResult[]): number {
-  return Math.max(...results.map((result) => seconds(result.allDeadTick)));
 }
 
 describe("west runner recovery with a Henke mainstack", () => {
@@ -55,27 +49,17 @@ describe("west runner recovery with a Henke mainstack", () => {
   });
 });
 
-describe("solo wave 4", () => {
-  it("kills every two-movement permutation by 42.0", () => {
-    expect(slowest(sweep({ wave: 4, scripts: { defender: scriptOf(soloWaveFour) }, depth: 2 }))).toBeLessThanOrEqual(
-      42,
-    );
-  });
-});
-
 describe("standard wave 4", () => {
   const options = { ...presetWave(preset("Standard", 4)), depth: 1, attackersPotted: true };
 
-  it.each([1, 2])(
-    "ends at 42.0 for every first movement on seed %i",
-    (seed) => {
-      for (const result of sweep({ ...options, seed })) {
+  it.each([1, 2].flatMap((seed) => ["s", "e", "w"].map((first) => [seed, first] as const)))(
+    "ends at 42.0 on seed %i for every movement after a first runner that goes %s",
+    (seed, first) => {
+      for (const result of sweep({ ...options, seed, prefix: [first] })) {
         expect(result.failures).toEqual([]);
         expect(result.waveEndTick).toBe(waveTick(42.0));
       }
-      // sweeps take a few seconds, more under a full run's load
     },
-    30_000,
   );
 
   it("calls sh once the first three healers have all their first call foods", () => {

@@ -226,31 +226,32 @@ export interface GameView {
    */
   readonly combatNpcs: readonly CombatNpcView[];
   /**
-   * How many fighters and rangers are still to spawn, as players work it out. One of each comes at each spawn check
-   * while fewer than the wave's cap are alive, and sightings fill in missed ones.
+   * How many fighters and rangers are still to spawn, as far as the player can tell. They assume one of each at every
+   * spawn check while fewer than the wave's cap are alive, and correct that when they see one they missed.
    *
    * @category Fighters and rangers
    */
   readonly combatNpcsToSpawn: number;
   /**
-   * How many fighters and rangers are still to kill, counting ones not spawned yet and dying ones. Players count only
-   * the deaths they see, until the "All of the Penance Fighters have been killed!" message for the group.
+   * How many fighters and rangers are still to kill, counting ones not spawned yet but not ones dying. Players
+   * only know of the deaths they see, until the "All of the Penance Fighters have been killed!" message.
    *
    * @category Fighters and rangers
    */
   readonly combatNpcsLeft: number;
   /**
-   * How many healers are still to spawn, as the player knows it (see {@link GameView.healersOut}). Reserves missing
-   * from the healer code's header don't count, e.g. a last healer that a blue zombie's second death stands in for.
+   * How many healers are still to spawn, as far as the player can tell (see {@link GameView.healersOut}). Leaves out
+   * reserves missing from the healer code's header, e.g. a last healer that never comes because a blue zombie's second
+   * death counts in its place.
    *
    * @category Healers
    */
   readonly healersToSpawn: number;
   /**
-   * How many healers have spawned so far, dead ones included, as the player knows it. A spawn shows when the healer
-   * spawn is in view. Otherwise one comes at each spawn check while fewer than the cap are alive as far as the player
-   * knows, or when the healer code's header has a reserve due (e.g. "(36 42)"), unless every healer that could live is
-   * in view. A teammate's "no 42" says the reserve planned then isn't out, and healers in view fill in spawns missed.
+   * How many healers have spawned so far, including dead ones, as far as the player can tell. They count the spawns
+   * they see. For the rest, they assume one at each spawn check while fewer than the cap are alive, or when the healer
+   * code has a reserve due, unless every healer that could be alive is in view. A teammate's "no 42" corrects a wrong
+   * guess.
    *
    * @category Healers
    */
@@ -262,15 +263,16 @@ export interface GameView {
    */
   readonly runnersToSpawn: number;
   /**
-   * How many healers have died, as far as the player can tell. It counts deaths seen and those the spawns imply. For
-   * all but the healer player, every healer out of view counts once the called or code end comes.
+   * How many healers have died, as far as the player can tell from the deaths they see and the spawns that need one.
+   * Once the called end or the healer code's end comes, all but the healer player count every healer out of view as
+   * dead.
    *
    * @category Healers
    */
   readonly healersKilled: number;
   /**
-   * The eggs of a color both launchers share. A shot takes its egg out at once, unless the scroller is stalled, but the
-   * shooter sees it go 4 ticks later.
+   * Returns how many eggs of the color are loaded, which both launchers share. A shot takes its egg out at once, unless
+   * the scroller is stalled. The shooter only sees it go 4 ticks later.
    *
    * @category Arena and items
    */
@@ -283,20 +285,20 @@ export interface GameView {
    */
   readonly stallEndsOn: number | null;
   /**
-   * The tick of the next spawn check, which also ends the wave once every penance is dead. A check the scroller's
-   * interfaces hold stays at the tick it came due.
+   * The tick of the next spawn check, which also ends the wave once all penance are dead. If the scroller's interfaces
+   * hold a check, this stays at the tick it was due.
    *
    * @category Wave and calls
    */
-  readonly nextSpawnCheck: number;
+  readonly nextSpawnCheckTick: number;
   /**
-   * The tick of the next call change, as the call timer shows it. A stall over it delays it to the stall's end, which
-   * players other than the scroller only see once they know that end (see `stallEndsOn`). It clears the scroller's
-   * interfaces unless the stall's freeze still holds them.
+   * The tick of the next call change, as the call timer shows it. A stall over the change delays it to the stall's end.
+   * Only the scroller knows that at once, and others do once they know the end (see {@link GameView.stallEndsOn}). The
+   * change closes the scroller's interfaces, unless the stall still freezes them.
    *
    * @category Wave and calls
    */
-  readonly nextCallChange: number;
+  readonly nextCallChangeTick: number;
   /**
    * How many healers the wave has in all, reserves included.
    *
@@ -363,7 +365,8 @@ export interface GameView {
    */
   isWalkable(at: Tile): boolean;
   /**
-   * Returns whether a healer spawning now would see the tile. Temporary, until healers make their own sight checks.
+   * Returns whether a healer that spawns now would see the tile, so it could target a player there. It's
+   * {@link GameView.npcCanSee} from the healer spawn.
    *
    * @example
    * ```ts

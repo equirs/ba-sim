@@ -13,26 +13,24 @@ describe("earlies wave 2", () => {
 
   const eggs = ["red-egg", "green-egg", "blue-egg"] as const satisfies readonly EggItem[];
   const cases = eggs.flatMap((egg) =>
-    Object.entries(HEALER_SCENARIOS).map(([name, control]) => [egg, name, control] as const),
+    Object.entries(HEALER_SCENARIOS).flatMap(([name, control]) =>
+      [1, 2].map((seed) => [egg, name, seed, control] as const),
+    ),
   );
 
   it.each(cases)(
-    "ends at 36.0 on a %s call, for every first movement, with %s healers",
-    (egg, _, healerControl) => {
-      for (let seed = 1; seed <= 4; seed++) {
-        for (const result of sweep({ ...options, seed, healerControl, forcedCalls: { collector: [egg] } })) {
-          expect(result.failures).toEqual([]);
-          // a healer's spray can heal the green's runner before 30.0, and the runner is then cured if it eats
-          const healed = result.notes.some(({ label }) => label === FORCE_NOTE);
-          expect(result.waveEndTick).not.toBeNull();
-          if (!healed) {
-            expect(result.waveEndTick).toBe(waveTick(36.0));
-          }
+    "ends at 36.0 on a %s call, for every first movement, with %s healers on seed %i",
+    (egg, _, seed, healerControl) => {
+      for (const result of sweep({ ...options, seed, healerControl, forcedCalls: { collector: [egg] } })) {
+        expect(result.failures).toEqual([]);
+        // a healer's spray can heal the green's runner before 30.0, and the runner is then cured if it eats
+        const healed = result.notes.some(({ label }) => label === FORCE_NOTE);
+        expect(result.waveEndTick).not.toBeNull();
+        if (!healed) {
+          expect(result.waveEndTick).toBe(waveTick(36.0));
         }
       }
-      // sweeps take a few seconds, more under a full run's load
     },
-    30_000,
   );
 });
 

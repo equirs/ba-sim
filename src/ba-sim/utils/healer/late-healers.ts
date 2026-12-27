@@ -30,7 +30,7 @@ export function lastToDie(h: HealerApi): HealerView | undefined {
  *
  * @category Last foods
  */
-export function lastDeathWithFoods(
+export function lastDeathTickWithFoods(
   h: HealerApi,
   owed: (healer: HealerView) => number,
   skip: (healer: HealerView) => boolean = () => false,
@@ -99,19 +99,20 @@ export function* killLateHealers(h: HealerApi, { food }: Pick<FeedOptions, "food
 /** The poison a healer player counted, and the tick the healers should die by. */
 interface Goal {
   readonly tracker: PoisonTracker;
-  readonly goal: number;
+  readonly goalTick: number;
 }
 
 /**
  * Returns whether a healer out of view would outlive the goal on its poison, e.g. an rp that wandered off, with none
  * left to spawn. Past the goal, any healer out of view counts.
  */
-export function hasWanderer(h: HealerApi, { tracker, goal }: Goal): boolean {
+export function hasWanderer(h: HealerApi, { tracker, goalTick }: Goal): boolean {
   if (!healersOutOfView(h)) {
     return false;
   }
-  const outlives = ({ healer, seenOn }: SeenHealer) => outlivesPoison(healer, seenOn, goal, tracker.estimate(healer));
-  return h.game.tick > goal || (h.game.healersToSpawn === 0 && sightings(h).some(outlives));
+  const outlives = ({ healer, seenOn }: SeenHealer) =>
+    outlivesPoison(healer, seenOn, goalTick, tracker.estimate(healer));
+  return h.game.tick > goalTick || (h.game.healersToSpawn === 0 && sightings(h).some(outlives));
 }
 
 /**
@@ -120,7 +121,7 @@ export function hasWanderer(h: HealerApi, { tracker, goal }: Goal): boolean {
  */
 export function* killWanderers(h: HealerApi, aim: Goal): ScriptSteps {
   const search = newSearch();
-  const found = () => h.game.healers.some((healer) => outlivesPoison(healer, h.game.tick, aim.goal));
+  const found = () => h.game.healers.some((healer) => outlivesPoison(healer, h.game.tick, aim.goalTick));
   while (hasWanderer(h, aim) && !found()) {
     const tick = h.game.tick;
     yield* searchStep(h, search);
@@ -142,7 +143,7 @@ function worthRestocking(h: HealerApi, call: PoisonFood): boolean {
     return false;
   }
   const holdsOther = POISON_FOODS.some((food) => food !== call && h.me.count(food) > 0);
-  const change = h.game.nextCallChange - now;
+  const change = h.game.nextCallChangeTick - now;
   return !(holdsOther && change >= 0 && change <= CHANGE_SOON);
 }
 

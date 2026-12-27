@@ -8,7 +8,9 @@ import { RUN_UP_WEST_START } from "../../tiles";
  * @category Run-up
  */
 export interface RunUp {
+  /** The tile to run west toward. */
   readonly start: Tile;
+  /** The x to turn north at. */
   readonly turnX: number;
 }
 

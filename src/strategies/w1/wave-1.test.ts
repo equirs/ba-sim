@@ -23,16 +23,20 @@ describe("wave 1 defender without a collector", () => {
   });
 });
 
+const cases = Object.entries(HEALER_SCENARIOS).flatMap(([name, control]) =>
+  ["s", "e", "w"].map((first) => [name, first, control] as const),
+);
+
 describe("standard wave 1", () => {
   const preset = PRESETS.find(({ name }) => name === "Standard")!;
   const options = { ...presetWave(preset), depth: 2, attackersPotted: true };
 
   // a run of seeds covers every first call and first poison call
-  it.each(Object.entries(HEALER_SCENARIOS))(
-    "ends at 30.0 on every seed and movement, with %s healers",
-    (_, healerControl) => {
+  it.each(cases)(
+    "ends at 30.0 on every seed, with %s healers and a first runner that goes %s",
+    (_, first, healerControl) => {
       for (let seed = 1; seed <= 12; seed++) {
-        for (const result of sweep({ ...options, seed, healerControl })) {
+        for (const result of sweep({ ...options, seed, healerControl, prefix: [first] })) {
           expect(result.failures).toEqual([]);
           expect(result.waveEndTick).toBe(waveTick(30.0));
           expect(result.healerDeathTicks.every((tick) => tick !== null)).toBe(true);
@@ -62,11 +66,11 @@ describe("standard wave 1 with an idle collector", () => {
     expect(notes.find((note) => note.label === "west of the runner spawn")?.tick).toBe(waveTick(13.2));
   });
 
-  it.each(Object.entries(HEALER_SCENARIOS))(
-    "ends at 30.0 on every seed and movement, with %s healers",
-    (_, healerControl) => {
+  it.each(cases)(
+    "ends at 30.0 on every seed, with %s healers and a first runner that goes %s",
+    (_, first, healerControl) => {
       for (let seed = 1; seed <= 12; seed++) {
-        for (const result of sweep({ ...options, seed, healerControl })) {
+        for (const result of sweep({ ...options, seed, healerControl, prefix: [first] })) {
           expect(result.failures).toEqual([]);
           expect(result.waveEndTick).toBe(waveTick(30.0));
         }

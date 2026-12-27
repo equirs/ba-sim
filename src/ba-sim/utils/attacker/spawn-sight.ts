@@ -2,7 +2,7 @@ import type { AttackerApi, Tile } from "../../core/api";
 import { waveTick } from "../../core/time";
 import type { OffLimits } from "./off-limits";
 import { tilesBySteps } from "./tiles-by-steps";
-import { SPAWN_INTERVAL } from "../../mechanics";
+import { SPAWN_INTERVAL_TICKS } from "../../mechanics";
 
 // the tiles a run covers in a tick
 const RUN_STEPS = 2;
@@ -46,9 +46,9 @@ export const inSightAtSpawnChecks: OffLimits = (a, at, ticksAhead) => {
   }
   const then = a.tick + ticksAhead;
   // a healer from the last check may still pick
-  let check = a.game.nextSpawnCheck - SPAWN_INTERVAL;
+  let check = a.game.nextSpawnCheckTick - SPAWN_INTERVAL_TICKS;
   while (check + PICK_TICKS < then) {
-    check += SPAWN_INTERVAL;
+    check += SPAWN_INTERVAL_TICKS;
   }
   return !leavesInTime(a, at, check - then);
 };
@@ -56,7 +56,7 @@ export const inSightAtSpawnChecks: OffLimits = (a, at, ticksAhead) => {
 // Whether a healer is still to spawn, or may have spawned out of view on the last check and still pick. Reserves the
 // plan doesn't expect count too, until the message that all healers were killed.
 function healersToPick({ game, tick }: AttackerApi): boolean {
-  const lastCheck = game.nextSpawnCheck - SPAWN_INTERVAL;
+  const lastCheck = game.nextSpawnCheckTick - SPAWN_INTERVAL_TICKS;
   const toPick = game.healersOut < game.healersTotal || tick <= lastCheck + PICK_TICKS;
   return toPick && game.healersKilled < game.healersTotal;
 }

@@ -4,7 +4,7 @@ import { presetWave } from "../../../scripting/preset";
 import { preset } from "../../../strategies/catalog";
 import { waveTick } from "../../../sim/wave/schedule";
 
-const CAPED = "ranged-cape for the healer's food";
+const CAPED = "ranging-cape for the healer's food";
 const run = (seed: number) => play({ ...presetWave(preset("Standard", 9)), depth: 1, attackersPotted: true, seed }, []);
 
 describe("the healer's x call", () => {

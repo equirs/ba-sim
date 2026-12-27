@@ -16,7 +16,9 @@ const TAG_WINDOW = 1.8;
  */
 export interface FirstTag {
   readonly kind: CombatKind;
+  /** When the npc spawns, in seconds. */
   readonly spawn: number;
+  /** When to click the tag, in seconds. */
   readonly at: number;
 }
 

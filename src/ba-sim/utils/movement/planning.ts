@@ -21,6 +21,12 @@ export interface PathGoal {
 
 type Blocked = (at: Tile, landing: number) => boolean;
 
+// an option for this tick, with the tile it lands the player on. A null click keeps the current path.
+interface FirstLanding {
+  readonly click: Tile | null;
+  readonly landing: Tile;
+}
+
 interface Search {
   readonly inBox: (at: Tile) => boolean;
   readonly accepts: (at: Tile, landing: number) => boolean;
@@ -37,15 +43,9 @@ export function stepAroundRunners(p: PlayerApi, goal: PathGoal, guard: RunnerGua
   const accepts = goal.accepts ?? ((at: Tile) => sameTile(at, goal.aim));
   const search: Search = { inBox: searchBox(p.me.position, goal.aim), accepts, blocked: blockedTiles(p, guard) };
   const firsts = firstLandings(p, goal.aim).filter(({ landing }) => !search.blocked(landing, 0));
-  let best: { click: Tile | null; arrival: number; left: number } | null = null;
-  for (const { click, landing } of firsts) {
-    const arrival = earliestArrival(p, landing, search);
-    const left = chebyshev(landing, goal.aim);
-    if (best === null || arrival < best.arrival || (arrival === best.arrival && left < best.left)) {
-      best = { click, arrival, left };
-    }
-  }
-  return best?.click === null || best === null ? null : p.clicks.walk(best.click);
+  const left = ({ landing }: FirstLanding) => chebyshev(landing, goal.aim);
+  const [best] = soonest(p, firsts, search).sort((a, b) => left(a) - left(b));
+  return best === undefined || best.click === null ? null : p.clicks.walk(best.click);
 }
 
 // the tiles where the player would block a runner, for each landing
@@ -58,12 +58,12 @@ function blockedTiles(p: PlayerApi, guard: RunnerGuard): Blocked {
 
 // Every option for this tick, along with the tile the client's pathing lands on: no click, a click on the aim,
 // stopping, or a click on a tile within a run.
-function firstLandings(p: PlayerApi, aim: Tile): { click: Tile | null; landing: Tile }[] {
+function firstLandings(p: PlayerApi, aim: Tile): FirstLanding[] {
   const me = p.me.position;
   const going = p.previewLandings()[0] ?? me;
   const clicks = [aim, me, ...runReach(p, me)];
   const seen = new Set([key(going)]);
-  const firsts: { click: Tile | null; landing: Tile }[] = [{ click: null, landing: going }];
+  const firsts: FirstLanding[] = [{ click: null, landing: going }];
   for (const click of clicks) {
     const landing = p.previewLandings(p.clicks.walk(click))[0] ?? me;
     if (!seen.has(key(landing))) {
@@ -74,21 +74,42 @@ function firstLandings(p: PlayerApi, aim: Tile): { click: Tile | null; landing: 
   return firsts;
 }
 
-// the first landing on a tile that the goal accepts and that stays clear, or Infinity if it's too many ticks ahead
-function earliestArrival(p: PlayerApi, start: Tile, { inBox, accepts, blocked }: Search): number {
-  let frontier = [start];
-  for (let landing = 0; landing <= HORIZON; landing++) {
-    if (frontier.some((at) => accepts(at, landing) && staysClear(at, landing, blocked))) {
-      return landing;
-    }
+// Returns the options that can reach the goal soonest, or all of them if none can in time. One search covers every
+// option: it goes ahead tick by tick until one arrives, then back to see which options lead there.
+function soonest(p: PlayerApi, firsts: FirstLanding[], { inBox, accepts, blocked }: Search): FirstLanding[] {
+  const reach = remembered((at) => [at, ...runReach(p, at)].filter(inBox));
+  const arrives = (at: Tile, landing: number) => accepts(at, landing) && staysClear(at, landing, blocked);
+  const layers = [firsts.map(({ landing }) => landing)];
+  let arrived = layers[0]!.filter((at) => arrives(at, 0));
+  for (let landing = 1; arrived.length === 0 && landing <= HORIZON; landing++) {
     const next = new Map<string, Tile>();
-    const open = (to: Tile) => inBox(to) && !blocked(to, landing + 1);
-    for (const to of frontier.flatMap((at) => [at, ...runReach(p, at)]).filter(open)) {
+    for (const to of layers
+      .at(-1)!
+      .flatMap(reach)
+      .filter((at) => !blocked(at, landing))) {
       next.set(key(to), to);
     }
-    frontier = [...next.values()];
+    layers.push([...next.values()]);
+    arrived = layers.at(-1)!.filter((at) => arrives(at, landing));
   }
-  return Infinity;
+  if (arrived.length === 0) {
+    return firsts;
+  }
+  let onTheWay = new Set(arrived.map(key));
+  for (const layer of layers.slice(0, -1).reverse()) {
+    const leadsThere = (at: Tile) => reach(at).some((to) => onTheWay.has(key(to)));
+    onTheWay = new Set(layer.filter(leadsThere).map(key));
+  }
+  return firsts.filter(({ landing }) => onTheWay.has(key(landing)));
+}
+
+function remembered(reach: (at: Tile) => Tile[]): (at: Tile) => Tile[] {
+  const known = new Map<string, Tile[]>();
+  return (at) => {
+    const tiles = known.get(key(at)) ?? reach(at);
+    known.set(key(at), tiles);
+    return tiles;
+  };
 }
 
 function staysClear(at: Tile, landing: number, blocked: Blocked): boolean {

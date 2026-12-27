@@ -4,7 +4,7 @@ import { guessPoison } from "ba-sim/utils/calls";
 import { collectorBlocksWest } from "ba-sim/utils/defender";
 import { feedAroundRunners, followHealer } from "ba-sim/utils/healer";
 import { stepAsideFromRunners, stepOffRunnerPaths, walkOffRunnerPaths, type RunnerGuard } from "ba-sim/utils/movement";
-import { deathAfter, livingHealer, luredOntoRole } from "ba-sim/utils/penance";
+import { deathTickAfter, livingHealer, luredOntoRole } from "ba-sim/utils/penance";
 import { feedHeldByRunners } from "ba-sim/presets";
 import { AWAIT_SPAWN } from "ba-sim/tiles";
 
@@ -137,6 +137,6 @@ function outlivesWaveEnd(h: HealerApi, healerId: number): boolean {
   const healer = livingHealer(h, healerId);
   const heard = h.heard;
   return (
-    healer !== undefined && heard !== null && h.me.count(heard) > 0 && deathAfter(healer, 0, h.game.tick) > WAVE_END
+    healer !== undefined && heard !== null && h.me.count(heard) > 0 && deathTickAfter(healer, 0, h.game.tick) > WAVE_END
   );
 }

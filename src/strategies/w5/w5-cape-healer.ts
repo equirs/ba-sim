@@ -3,7 +3,7 @@ import { chebyshev, sameTile, waveTick, eachTick, typedTime } from "ba-sim/utils
 import { lastTypedTime } from "ba-sim/utils/calls";
 import {
   finishHealers,
-  lastHealerDeath,
+  lastHealerDeathTick,
   playCode,
   stockFirstCall,
   type CodePlay,
@@ -48,7 +48,7 @@ export default healerScript({
     // 45 code fills your inventory with 28 of the call
     yield* fortyFive ? stockFirstCall(h, 6, { stock: false, alch: true }) : stockFirstCall(h, 4);
     const end = waveTick(fortyFive ? FORTY_FIVE_END : EASY_END);
-    const play: CodePlay = { foods: new Map(), end, tracker: poisonTracker(), hold: () => holdSpot(h) };
+    const play: CodePlay = { foods: new Map(), endTick: end, tracker: poisonTracker(), hold: () => holdSpot(h) };
     const count = () => play.tracker.update(h.game.tick, h.game.healers);
     yield* eachTick(count, fortyFive ? playFortyFive(h, play) : playFortyEight(h, play));
     // standing between a runner and trap food holds it off, don't get in the way
@@ -141,7 +141,7 @@ function callFortyFiveEnd(h: HealerApi, play: CodePlay): (force?: boolean) => vo
       return;
     }
     called = true;
-    const end = lastHealerDeath(h, play, []);
+    const end = lastHealerDeathTick(h, play, []);
     if (lastTypedTime(h, "attacker") !== BLOCKED_END || end > waveTick(BLOCKED_END)) {
       h.chat(typedTime(end));
     }
@@ -180,6 +180,6 @@ function* playFortyEight(h: HealerApi, play: CodePlay): ScriptSteps {
 // type when healers will end so main can force a check past 45.0
 function callWaveEnd(h: HealerApi, play: CodePlay, steps: readonly CodeStep[]): void {
   if (h.game.healersOut === h.game.healersTotal) {
-    h.chat(typedTime(lastHealerDeath(h, play, steps)));
+    h.chat(typedTime(lastHealerDeathTick(h, play, steps)));
   }
 }

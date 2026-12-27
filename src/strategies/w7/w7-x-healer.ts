@@ -15,7 +15,7 @@ import {
   feedAroundRunners,
   inNarnia,
   killLateHealers,
-  lastDeathWithFoods,
+  lastDeathTickWithFoods,
   playCode,
   takeThenStock,
   type CodePlay,
@@ -73,7 +73,7 @@ export default healerScript({
     const play: XPlay = {
       code,
       foods: new Map(),
-      end: waveTick(code.end),
+      endTick: waveTick(code.end),
       tracker: poisonTracker(),
       hold: () => holdSpot(h, play),
     };
@@ -247,8 +247,8 @@ function callIfLate(h: HealerApi, play: XPlay): void {
     return;
   }
   const owed = ({ id, foodsEaten }: HealerView) => Math.max(0, (play.foods.get(id) ?? 0) - foodsEaten);
-  const end = lastDeathWithFoods(h, owed, ({ id }) => id === FORTY_TWO);
-  if (end > play.end) {
+  const end = lastDeathTickWithFoods(h, owed, ({ id }) => id === FORTY_TWO);
+  if (end > play.endTick) {
     h.chat(`${typedTime(end)}+`);
   }
 }

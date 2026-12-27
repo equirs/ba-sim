@@ -11,7 +11,7 @@ const AT_LAUNCHER = 1;
 const SAVES_TICKS = 20;
 
 // from the shortest, which fits one volley, with one more volley for each after it
-const STALLS: readonly StallName[] = ["shrink", "ranged-cape", "strength-cape", "woodcutting-cape"];
+const STALLS: readonly StallName[] = ["shrink", "ranging-cape", "strength-cape", "woodcutting-cape"];
 
 /**
  * Returns the main's stall for shooting the loaded reds at leftover healers and runners, or null if a stall wouldn't

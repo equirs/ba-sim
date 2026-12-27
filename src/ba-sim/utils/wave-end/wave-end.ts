@@ -5,7 +5,7 @@ import { escapeCalledSince, lateRunnerLeft, RESPAWNED_TICKS } from "../calls/lat
 import { mainsLeftoverStall } from "./leftover-stall";
 import { lobbyWalk } from "./lobby-walk";
 import { noteWalk } from "./note-walk";
-import { SPAWN_INTERVAL } from "../../mechanics";
+import { SPAWN_INTERVAL_TICKS } from "../../mechanics";
 
 export { typedTime } from "../../core/time";
 
@@ -64,7 +64,7 @@ export function healersOutOfView(m: PlayerApi): boolean {
  */
 export function* waitForHealerOut(m: PlayerApi, healer: number): ScriptSteps {
   while (m.game.healersOut < healer) {
-    yield* m.wait(SPAWN_INTERVAL);
+    yield* m.wait(SPAWN_INTERVAL_TICKS);
   }
 }
 
@@ -86,7 +86,7 @@ function countsDeadOn(healer: HealerView, hitpoints: number): number {
   if (hitpoints <= 0) {
     return 0;
   }
-  const poisonOn = healer.poisonDamage > 0 ? healer.nextPoisonHit : null;
+  const poisonOn = healer.poisonDamage > 0 ? healer.nextPoisonHitTick : null;
   const lands = healer.eggHits.map(({ landsOn }) => landsOn);
   const ticks = [...new Set(poisonOn === null ? lands : [...lands, poisonOn])].sort((a, b) => a - b);
   let left = hitpoints;
@@ -170,30 +170,31 @@ function eggDeathTick({ eggHits, hitpoints, ticksStandingStill }: RunnerView, no
 }
 
 /**
- * Holds the wave end check with forcing items until the last penance dies, so the check runs on that tick.
+ * Holds the wave end check with forcing items until the last penance dies, so the wave ends on that tick. Then walks
+ * into the lobby.
  *
- * Each tick, reads the note and the tablet and feels the locator orb, which closes the note's second interface as it
- * opens. That leaves one interface up for the last death to break, even if a shot or hitsplat came earlier in the tick.
- * It also leaves little to close after the wave. Without an orb, reads the tablet twice, which can leave two up, and
- * drops to one when the last death looks 2 ticks away.
+ * Each tick, reads the note and the tablet, and feels the locator orb. That leaves one interface up, which the last
+ * death closes. Without an orb, it can leave two up, and drops to one when the last death looks 2 ticks away.
  *
- * Doesn't hold while penance are left to spawn, since the check brings them out. A call change breaks the interfaces.
- * Reads do nothing while a stall freezes the scroller, so only interfaces queued before it carry the force through.
- * Without any, spams a prayer over the freeze's last ticks if the wave won't end on that check.
+ * Lets the checks run instead in these cases:
  *
- * If a healer is alive out of view and no teammate called when the last death is (`calledEnd`), only holds for the
- * penance in view, then lets the checks run. Runners out of view don't count, since a teammate calls one that dies
- * last. Stops holding once the defender calls "raa" for an escaping runner, which needs a check to respawn.
+ * - Penance are left to spawn, since the checks bring them out.
+ * - A runner escaped ("raa"), since it needs a check to respawn.
+ * - The only penance left are healers out of view, and `calledEndTick` returns null. It gives the tick that a teammate
+ *   called the end for.
  *
- * Once every penance is dead, closes the interfaces with the orb if two are up, and the last one with a lobby walk. If
- * none are up, walks before the check.
+ * Reads do nothing during a stall, so queue interfaces before it to hold the check after it. With none queued, spams a
+ * prayer over the stall's last ticks, unless the wave would end on that check.
+ *
+ * `runnersDieWithin` returns whether the runners will be dead in that many ticks. By default, only the runners in view
+ * matter, since a teammate calls one that would die last.
  *
  * @category Forcing
  */
 export function* holdWaveEndCheck(
   m: PlayerApi,
   runnersDieWithin: (m: PlayerApi, ticks: number) => boolean = dyingRunnersDieWithin,
-  calledEnd: () => number | null = () => null,
+  calledEndTick: () => number | null = () => null,
 ): ScriptSteps {
   let seen = new Map<number, number>();
   const combatLeft = () => m.game.combatNpcsToSpawn > 0 || m.game.combatNpcs.length > 0;
@@ -204,13 +205,13 @@ export function* holdWaveEndCheck(
   while (m.game.healersKilled < m.game.healersTotal || runnersLeft() || combatLeft()) {
     const drops = new Map(m.game.healers.map(({ id, hitpoints }) => [id, (seen.get(id) ?? hitpoints) - hitpoints]));
     seen = new Map(m.game.healers.map(({ id, hitpoints }) => [id, hitpoints]));
-    const blind = healersOutOfView(m) && calledEnd() === null;
+    const blind = healersOutOfView(m) && calledEndTick() === null;
     const dieWithin = (ticks: number, trends?: ReadonlyMap<number, number>) =>
-      unseenDieWithin(m, ticks, calledEnd(), blind) &&
+      unseenDieWithin(m, ticks, calledEndTick(), blind) &&
       combatDiesWithin(m, ticks) &&
       runnersDieWithin(m, ticks) &&
       healersDieWithin(m, ticks, trends);
-    const known = (ticks: number) => deathsKnown(m, calledEnd(), ticks);
+    const known = (ticks: number) => deathsKnown(m, calledEndTick(), ticks);
     const redReady = redsBefore > 0;
     redsBefore = m.game.eggsLoaded("red");
     yield* holdTick(m, {
@@ -228,8 +229,8 @@ export function* holdWaveEndCheck(
 // Lets the check end the wave with every penance dead and the main walking into the lobby. The walk closes the last
 // interface, or starts before the check if none are open.
 function* releaseIntoLobby(m: PlayerApi): ScriptSteps {
-  if (m.me.interfacesUp === 0 && m.game.nextSpawnCheck > m.game.tick) {
-    const check = m.game.nextSpawnCheck;
+  if (m.me.interfacesUp === 0 && m.game.nextSpawnCheckTick > m.game.tick) {
+    const check = m.game.nextSpawnCheckTick;
     yield* m.waitUntil(() => check - m.game.tick <= LOBBY_WALK_LEAD, Infinity);
     yield* m.send(lobbyWalk(m, check - m.game.tick + 1));
   }
@@ -335,7 +336,7 @@ function shrinkDue(
   dieWithin: (ticks: number) => boolean,
   runnersDieWithin: (m: PlayerApi, ticks: number) => boolean,
 ): boolean {
-  const toCall = m.game.nextCallChange - m.game.tick;
+  const toCall = m.game.nextCallChangeTick - m.game.tick;
   const stalled = (m.game.stallEndsOn ?? 0) > m.game.tick;
   const healersLeft = !dieWithin(toCall) && runnersDieWithin(m, toCall);
   return !stalled && toCall <= SHRINK_LEAD && healersLeft && m.me.canStall("shrink");
@@ -359,7 +360,7 @@ function forceClicks(
   if (m.clicks.feel("locator-orb").length === 0 && dieWithin(2, drops)) {
     return up === 1 ? [] : loneHold(m, up);
   }
-  return up > 0 || m.game.nextSpawnCheck <= m.game.tick + 1 ? stackedHold(m) : [];
+  return up > 0 || m.game.nextSpawnCheckTick <= m.game.tick + 1 ? stackedHold(m) : [];
 }
 
 // the scroller stays frozen through the tick that the delayed checks run on
@@ -389,13 +390,13 @@ const LOBBY_WALK_LEAD = 3;
 // Whether the next check ends the wave without holding it, based on deaths that are certain by then. The main walks
 // into the lobby before it.
 function checkEndsWave(m: PlayerApi, surelyDieWithin: (ticks: number) => boolean): boolean {
-  const ahead = m.game.nextSpawnCheck - m.game.tick;
+  const ahead = m.game.nextSpawnCheckTick - m.game.tick;
   return ahead >= 1 && ahead <= LOBBY_WALK_LEAD && surelyDieWithin(ahead);
 }
 
 // a lobby walk that's still going on the next check, unless the main is already walking
 function walkAheadOfCheck(m: PlayerApi): Command[] {
-  return m.me.destination === null ? [lobbyWalk(m, m.game.nextSpawnCheck - m.game.tick + 1)] : [];
+  return m.me.destination === null ? [lobbyWalk(m, m.game.nextSpawnCheckTick - m.game.tick + 1)] : [];
 }
 
 // Whether the deaths within the ticks are certain rather than guessed. Deaths in view are, but healers out of view need

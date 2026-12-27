@@ -42,15 +42,14 @@ describe("known combat counts", () => {
     expect(known.toSpawn).toBe(0);
   });
 
-  it("counts seen deaths from their dead tick until the kill message", () => {
+  it("leaves out seen deaths at once, and all of them after the kill message", () => {
     const known = new KnownCombatGroup(COUNTS, "Fighters");
     const game = stubGame();
     known.observe([npc(1, 15)], at(game, 12, false), viewer);
-    expect(known.left(14)).toBe(3);
-    expect(known.left(15)).toBe(2);
+    expect(known.left).toBe(2);
     game.messages.push({ tick: 16, text: "All of the Penance @mes_hl_red@Fighters</col> have been killed!", to: null });
     known.observe([], at(game, 16, false), viewer);
-    expect(known.left(16)).toBe(0);
+    expect(known.left).toBe(0);
     expect(known.toSpawn).toBe(0);
   });
 });

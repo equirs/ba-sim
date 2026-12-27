@@ -266,10 +266,10 @@ function cannonSpam(h: HealerApi, tracker: PoisonTracker): Spam {
   return {
     tracker,
     eggDamage: stallReds(h),
-    goal: GOAL_END,
+    goalTick: GOAL_END,
     best: GOAL_END,
     // 12s's death brings out the 8th, so there's always a reserve left until then
-    lastCheck: 0,
+    lastCheckTick: 0,
     at: CREVICE,
     // a fresh 8th can take 15 foods in a row
     mostFoods: 16,
@@ -283,9 +283,9 @@ function cannonSpam(h: HealerApi, tracker: PoisonTracker): Spam {
  * 4x restock, it's usually 87.0. Starts from where you're standing, e.g. at the dispenser with a follower.
  */
 function aimForSoonestEnd(h: HealerApi, spam: Spam): void {
-  const end = spamEnd(h, { ...spam, goal: GOAL_END }, h.game.tick, h.me.position);
-  if (end !== spam.goal) {
-    spam.goal = end;
+  const end = spamEnd(h, { ...spam, goalTick: GOAL_END }, h.game.tick, h.me.position);
+  if (end !== spam.goalTick) {
+    spam.goalTick = end;
     h.note(`aims for ${typedTime(end)}`);
   }
 }

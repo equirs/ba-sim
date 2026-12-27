@@ -11,7 +11,7 @@ import { cleanUpFrom, fightWestThenDarkBow, type WestFight } from "ba-sim/utils/
 import { chebyshev, waveTick, stopWhen } from "ba-sim/utils/basics";
 import { fightOrBringRps, heardChat, type RpLures } from "ba-sim/utils/calls";
 import { narniaCalled, narniaRps } from "ba-sim/utils/healer";
-import { deathAfter, spawnedFrom } from "ba-sim/utils/penance";
+import { deathTickAfter, spawnedFrom } from "ba-sim/utils/penance";
 import {
   capeToEnd,
   capeWithGuaranteedInterface,
@@ -167,6 +167,6 @@ function roughEnd(m: AttackerApi): number {
   const healerPlayer = m.game.players("healer")[0]?.position ?? m.me.position;
   const run = (at: Tile) => Math.ceil(chebyshev(healerPlayer, at) / 2);
   const spammed = (healer: HealerView) =>
-    Math.min(...SPAM_FOODS.map((foods) => deathAfter(healer, foods, m.game.tick, run(healer.position))));
+    Math.min(...SPAM_FOODS.map((foods) => deathTickAfter(healer, foods, m.game.tick, run(healer.position))));
   return Math.max(m.game.tick, ...narniaRps(m, GOAL_END).map(spammed));
 }

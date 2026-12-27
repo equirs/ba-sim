@@ -15,7 +15,7 @@ function followed(time: number): PlayerApi {
     hitpoints: 60,
     estimatedHitpoints: 60,
     poisonDamage: 0,
-    nextPoisonHit: 0,
+    nextPoisonHitTick: 0,
     eggHits: [],
   } as unknown as HealerView;
   return {

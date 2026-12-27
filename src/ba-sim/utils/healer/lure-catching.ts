@@ -8,7 +8,9 @@ import { penanceStep } from "../movement/moving";
  * @category Last foods
  */
 export interface Catch {
+  /** Where the player waits. */
   readonly at: Tile;
+  /** The tiles beside it that healers get lured to. */
   readonly lures: readonly Tile[];
 }
 

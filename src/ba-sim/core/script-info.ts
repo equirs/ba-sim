@@ -110,8 +110,12 @@ export interface DefenderScriptInfo<P extends Params = Params> extends ScriptInf
 
 /**
  * A healer code as players write it, which the healer codes overlay shows. Each line is a call, with the healers' foods
- * in spawn order split by spaces. "(t)" means the last food lands at or after t seconds, and "[t]" that the rp lands
- * strictly before t. A line starting with "+" continues the call above. Other lines show as text, the first as a name.
+ * in spawn order, separated by spaces:
+ *
+ * - `3(21)`: the last food lands at 21 seconds or later.
+ * - `1[54]`: the rp lands before 54 seconds.
+ * - A line that starts with "+" continues the call above it.
+ * - Other lines show as text, and the first one is the code's name.
  *
  * @example
  * ```ts
@@ -124,11 +128,13 @@ export interface HealerCode {
   readonly text: string;
   /** The toggle param that picks this code. A code without one plays while no other code's toggle is on. */
   readonly toggle?: string;
-  /** The wave end the code aims for, in seconds. The last call shows healers whose poison kills them by then as done. */
+  /**
+   * The wave end the code aims for, in seconds. The last call shows healers whose poison kills them by then as done.
+   */
   readonly end?: number;
   /**
-   * The healers by spawn order whose first food the code lands after their spawn's poison timer, e.g. the 6s in W5 Cape.
-   * The first call shows other healers poisoned late as missed.
+   * The healers, by spawn order, that the code feeds after their first poison timer on purpose, e.g. the 6s in W5 Cape.
+   * The overlay marks any other healer poisoned that late as missed.
    */
   readonly latePoison?: readonly number[];
   /** Codes played instead on a call or event, e.g. a 12s spraying the player, which swaps the 6s's and 12s's foods. */
@@ -136,9 +142,12 @@ export interface HealerCode {
 }
 
 /**
- * A code played instead once the healer with the spawn order sprays the player before the time, in seconds, when the
- * first call's egg for the collector is the one given, or once a teammate says one of the calls in chat (e.g. "no b"),
- * ignoring case. Without an end of its own, it aims for the code's.
+ * A code that replaces the main one once something happens in the wave. Without its own `end`, it keeps the main
+ * code's. The trigger is one of these:
+ *
+ * - `sprayedBy` and `before`: the healer with that spawn order sprays the player before that time, in seconds.
+ * - `firstEgg`: the collector's first call is for that egg.
+ * - `chat`: a teammate types one of the calls, ignoring case, e.g. "no b".
  *
  * @category Entry points
  */

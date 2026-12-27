@@ -1,12 +1,5 @@
 import { attackerScript, tile, type CombatNpcView, type AttackerApi, type ScriptSteps, type Tile } from "ba-sim";
-import {
-  attackOnce,
-  BOW_RANGE,
-  bowFor,
-  fightCombatNpcs,
-  fightWestThenDarkBow,
-  type WestFight,
-} from "ba-sim/utils/attacker";
+import { attackOnce, bowFor, fightCombatNpcs, fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
 import { TICK, chebyshev, stopWhen } from "ba-sim/utils/basics";
 import {
   type CannonPlan,
@@ -17,6 +10,7 @@ import {
   EAST_SIDE_CANNON,
   shootLeftovers,
 } from "ba-sim/utils/cannon";
+import { WEAPON_RANGES } from "ba-sim/mechanics";
 import {
   combatCleared,
   hideForSpawn,
@@ -123,7 +117,9 @@ function lastFighter(npc: CombatNpcView): boolean {
 // next check that spawns a healer, don't be in its los on that tick. in between it's fine
 function spawnHideAt(a: AttackerApi): number | null {
   const spawning = a.game.healersOut < a.game.healersTotal;
-  return spawning && spawnHideDue(a, a.game.nextSpawnCheck * TICK, SAFE_ZONE) ? a.game.nextSpawnCheck * TICK : null;
+  return spawning && spawnHideDue(a, a.game.nextSpawnCheckTick * TICK, SAFE_ZONE)
+    ? a.game.nextSpawnCheckTick * TICK
+    : null;
 }
 
 /**
@@ -157,7 +153,7 @@ function* beforeStall(a: AttackerApi, plan: CannonPlan): ScriptSteps<number> {
 function cleanupTarget(a: AttackerApi, spot: Tile, redsLeft: boolean): CombatNpcView | undefined {
   const [main] = a.game.players("attacker").filter(({ slot }) => slot !== a.me.slot);
   const inSight = (npc: CombatNpcView) =>
-    chebyshev(npc.position, spot) <= BOW_RANGE && a.game.lineOfSight(spot, npc.position);
+    chebyshev(npc.position, spot) <= WEAPON_RANGES["3rd-age-bow"] && a.game.lineOfSight(spot, npc.position);
   const living = a.game.combatNpcs.filter((npc) => left(a, npc));
   return living.find(inSight) ?? (redsLeft ? undefined : living.find(({ target }) => target !== main?.slot));
 }

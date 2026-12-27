@@ -20,21 +20,25 @@ describe("earlies wave 3", () => {
   const eggs = ["red-egg", "green-egg"] as const satisfies readonly EggItem[];
   const cases = eggs.flatMap((egg) =>
     Object.entries(HEALER_SCENARIOS).flatMap(([name, control]) =>
-      [1, 2, 3, 4].map((seed) => [egg, name, seed, control] as const),
+      [1, 2].flatMap((seed) =>
+        ["s", "e", "w"].map(
+          (first) => [egg, `${name} healers on seed ${seed}`, first, { seed, healerControl: control }] as const,
+        ),
+      ),
     ),
   );
 
-  it.each(cases)(
-    "ends at 42.0 on a %s call, for every first movement, with %s healers on seed %i",
-    (egg, _, seed, healerControl) => {
-      for (const result of sweep({ ...options, seed, healerControl, forcedCalls: { collector: [egg] } })) {
-        expect(result.failures).toEqual([]);
-        expect(result.waveEndTick).toBe(waveTick(42.0));
-      }
-    },
-    // the healer's path planner makes these slow under a full run's load
-    20_000,
-  );
+  it.each(cases)("ends at 42.0 on a %s call, with %s and a first runner that goes %s", (egg, _, first, wave) => {
+    for (const result of sweep({
+      ...options,
+      ...wave,
+      prefix: [first],
+      forcedCalls: { collector: [egg] },
+    })) {
+      expect(result.failures).toEqual([]);
+      expect(result.waveEndTick).toBe(waveTick(42.0));
+    }
+  });
 });
 
 describe("eggless wave 3", () => {

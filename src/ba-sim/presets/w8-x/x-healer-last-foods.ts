@@ -3,7 +3,7 @@ import { chebyshev, sameTile, tile } from "../../core/tile";
 import { TICK, waveTick } from "../../core/time";
 import { CANNON_CUBBY, EAST_LAUNCHER } from "../../tiles";
 import { feedUpTo, guessPoison } from "../../utils/healer/healers";
-import { deathAfter } from "../../utils/penance/reserves";
+import { deathTickAfter } from "../../utils/penance/reserves";
 import { foodsEaten, livingHealer } from "../../utils/penance/last-seen";
 import { luredOntoRole } from "../../utils/penance/healer-targets";
 import { launcherDistance } from "../../utils/cannon/launcher-distance";
@@ -211,7 +211,7 @@ const SPAM_TILE = tile(43, 36);
 function* feedRpsUntilSettled(h: HealerApi, goal: number, food: () => PoisonFood): ScriptSteps {
   const gone = () => h.game.healersOut >= FIFTY_FOUR && livingHealer(h, FIFTY_FOUR) === undefined;
   const settled = () => fiftyFourSettled(h) || gone();
-  const deaths = (healer: HealerView) => deathAfter(healer, 0, h.game.tick);
+  const deaths = (healer: HealerView) => deathTickAfter(healer, 0, h.game.tick);
   while (!settled()) {
     const [rp] = h.game.healers
       .filter((healer) => !healer.dying && healer.id !== FIFTY_FOUR && deaths(healer) > goal)

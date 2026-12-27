@@ -17,6 +17,11 @@ export class CombatNpcs extends PenanceGroup<CombatNpc, CombatCounts> {
     return this.counts.total - this.spawned;
   }
 
+  /** Returns how many npcs are still to kill, counting ones not spawned yet but not ones dying. */
+  get left(): number {
+    return this.counts.total - this.killed - this.list.filter(({ dying }) => dying).length;
+  }
+
   constructor(
     readonly kind: CombatKind,
     counts: CombatCounts,

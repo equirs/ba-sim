@@ -85,7 +85,7 @@ export function* hideFromLastHealer(d: DefenderApi): ScriptSteps {
 /** Returns whether the last healer spawns on the next spawn check, which the defender has to be out of sight for. */
 export function lastHealerDue(d: DefenderApi): boolean {
   const { healersOut, healersTotal, healersAtOnce } = d.game;
-  const check = d.game.nextSpawnCheck;
+  const check = d.game.nextSpawnCheckTick;
   // a healer dying on the check's tick dies before it
   const dead = d.game.healers.filter(
     (healer) => !healer.dying && deathTick(poisonEstimate(healer), d.game.tick) <= check,

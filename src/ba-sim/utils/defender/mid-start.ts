@@ -1,7 +1,7 @@
 import type { DefenderApi, Food, ScriptSteps, Tile } from "../../core/api";
 import { tile } from "../../core/tile";
 import { EAST_TRAP, HENKE_MAINSTACK, WEST_LOGS, NORTH_OF_TRAP, TRAIL } from "../../tiles";
-import { hideFromHealerSpawn } from "../penance/spawn-timing";
+import { checkHiddenAtSpawn } from "../penance/spawn-timing";
 import { stockAtStart } from "./first-stock";
 import { FOODS } from "../../mechanics";
 
@@ -70,7 +70,7 @@ function* dropOnTheWayToLogs(d: DefenderApi, badFood: () => Food): ScriptSteps {
   yield* d.drop(1, badFood());
   yield* d.waitUntilOn(SOUTH_WEST_OF_LOGS);
   // a perfect stock arrives a tick early
-  yield* hideFromHealerSpawn(d, 12.0);
+  yield* checkHiddenAtSpawn(d, 12.0);
 }
 
 function* dropHenkeMainstack(d: DefenderApi, food: number, badFood: () => Food): ScriptSteps {

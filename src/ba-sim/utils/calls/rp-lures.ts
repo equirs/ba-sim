@@ -36,7 +36,7 @@ const NEAR_CALLER = 6;
  * the one following the caller, or else the one nearest to them.
  */
 export function calledRps(p: PlayerApi, byTick: number): HealerView[] {
-  const calls = chatCalls(p, RP_ME, { mine: false, within: CALL_TICKS });
+  const calls = chatCalls(p, RP_ME, { mine: false, withinTicks: CALL_TICKS });
   const living = p.game.healers.filter((healer) => !healer.dying && outlivesPoison(healer, p.game.tick, byTick));
   return calls.flatMap(({ from }) => {
     const caller = p.game.player(from).position;

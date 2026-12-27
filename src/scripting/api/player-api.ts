@@ -157,8 +157,8 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
   }
 
   /**
-   * Returns the messages the script typed since its last commands, and the call the seat owes if it goes out now. A horn
-   * call drops the action the player walks to, so the player clicks it again on the same tick.
+   * Returns the messages the script typed since its last commands, and the call the seat owes if it goes out now. A
+   * horn call drops the action the player walks to, so the player clicks it again on the same tick.
    */
   dueCalls(sent: readonly Command[]): Command[] {
     const typed = this.#typed;
@@ -269,7 +269,7 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     // the sandbox passes a missing kind as null
     const named = kind ?? null;
     const { item, walkOn } = named === null ? yield* this.#hearItemHere() : { item: named, walkOn: null };
-    const commands = [...this.clicks.drop(item, count), ...(walkOn === null ? [] : [this.clicks.walk(walkOn)])];
+    const commands = [...this.clicks.drop(count, item), ...(walkOn === null ? [] : [this.clicks.walk(walkOn)])];
     if (commands.length > 0) {
       yield commands;
     }
@@ -288,12 +288,12 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     yield* this.waitFor(() => this.ticksToArrive() === 0, "to arrive");
     const dropped = kind ?? (yield* this.#hearItem());
     const next = typeof thenWalkTo === "function" ? thenWalkTo() : thenWalkTo;
-    yield [...this.clicks.drop(dropped, count), ...(next === null ? [] : [this.clicks.walk(next)])];
+    yield [...this.clicks.drop(count, dropped), ...(next === null ? [] : [this.clicks.walk(next)])];
   }
 
   *dropAndWalk(count: number, to: Tile, kind?: ItemKind): ScriptSteps {
     const item = kind ?? (yield* this.#hearItemHere()).item;
-    yield [...this.clicks.drop(item, count), this.clicks.walk(to)];
+    yield [...this.clicks.drop(count, item), this.clicks.walk(to)];
   }
 
   *take(at: Tile, kind: ItemKind): ScriptSteps {

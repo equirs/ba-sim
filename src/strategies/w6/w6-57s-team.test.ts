@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { Game } from "../../sim/game";
 import { HEALER_SCENARIOS } from "../../sim/penance/healers/healer-control";
 import { waveTick } from "../../sim/wave/schedule";
 import { presetWave } from "../../scripting/preset";
-import { play } from "../../scripting/run/sweep";
+import { play, sweep } from "../../scripting/run/sweep";
 import { preset } from "../catalog";
 
 const SOUTH = ["s", "s", "s", "s", "s", "s"];
@@ -17,94 +17,110 @@ const team = {
 };
 const seeds = Array.from({ length: 24 }, (_, i) => i + 1);
 
-function watch(seed: number, onTick: (game: Game) => void) {
-  return play({ ...team, seed }, SOUTH, onTick);
+// what the tests check of a wave
+interface Watched {
+  firstEgg: string;
+  callChangedOn: number;
+  loadedAt39: number;
+  loadedAtCape: number;
+  shotsBeforeCape: number;
+  /** The roles that shot during the cape. */
+  readonly shooters: Set<string>;
+  /** How many foods the 36s healer ate. */
+  thirtySixFoods: number;
+  healersDeadTick: number | null;
+}
+
+function watch(seed: number): Watched {
+  const seen: Watched = {
+    firstEgg: "",
+    callChangedOn: 0,
+    loadedAt39: 0,
+    loadedAtCape: 0,
+    shotsBeforeCape: 0,
+    shooters: new Set(),
+    thirtySixFoods: 0,
+    healersDeadTick: null,
+  };
+  let firstFood = "";
+  const { healersDeadTick } = play({ ...team, seed }, SOUTH, (game) => {
+    seen.firstEgg ||= game.eggCall;
+    firstFood ||= game.call;
+    if (seen.callChangedOn === 0 && game.call !== firstFood) {
+      seen.callChangedOn = game.ticks;
+    }
+    seen.thirtySixFoods = game.healers.list.find(({ id }) => id === 5)?.foodsEaten ?? seen.thirtySixFoods;
+    watchCannon(game, seen);
+  });
+  return { ...seen, healersDeadTick };
+}
+
+function watchCannon(game: Game, seen: Watched): void {
+  const loaded = game.cannon.count("red") + game.cannon.count("green");
+  if (game.ticks === waveTick(39.0)) {
+    seen.loadedAt39 = loaded;
+  }
+  if (game.ticks === CAPE_START) {
+    seen.loadedAtCape = loaded;
+  }
+  for (const { player, role } of game.participants) {
+    const { animation } = player.appearance;
+    const shot = animation?.kind === "shoot" && animation.tick === game.ticks && player.activity?.kind === "shoot";
+    if (shot && game.ticks < CAPE_START) {
+      seen.shotsBeforeCape++;
+    } else if (shot) {
+      seen.shooters.add(role);
+    }
+  }
 }
 
 describe("the 57s team", () => {
+  let waves: Watched[];
+  beforeAll(() => {
+    waves = seeds.map(watch);
+  });
+
   it("holds a first call of red or green eggs until 32.4, and leaves blue to change at 30.6", () => {
-    const seen = new Set<string>();
-    for (const seed of seeds) {
-      let first = "";
-      let change = 0;
-      let foods = "";
-      watch(seed, (game) => {
-        first ||= game.eggCall;
-        foods ||= game.call;
-        if (change === 0 && game.call !== foods) {
-          change = game.ticks;
-        }
-      });
-      seen.add(first);
-      expect(change).toBe(waveTick(first === "blue-egg" ? 30.6 : 32.4));
+    for (const { firstEgg, callChangedOn } of waves) {
+      expect(callChangedOn).toBe(waveTick(firstEgg === "blue-egg" ? 30.6 : 32.4));
     }
-    expect(seen.size).toBe(3);
+    expect(new Set(waves.map(({ firstEgg }) => firstEgg)).size).toBe(3);
   });
 
   it("has the collector load a real red or green egg just after the 36s spawns, on every first call", () => {
-    const loads = seeds.map((seed) => {
-      let loadedBy = 0;
-      watch(seed, (game) => {
-        if (game.ticks === waveTick(39.0)) {
-          loadedBy = game.cannon.count("red") + game.cannon.count("green");
-        }
-      });
-      return loadedBy;
-    });
+    const loads = waves.map(({ loadedAt39 }) => loadedAt39);
     expect(loads.every((count) => count > 0)).toBe(true);
     expect(Math.max(...loads)).toBeLessThanOrEqual(2);
   });
 
   // the 2a joins when its cleanup leaves time, which comes first when attacker rng is bad
   it("keeps an egg loaded until the cape, which holds the count while the collector and defender fire", () => {
-    for (const seed of seeds) {
-      const shooters = new Set<string>();
-      let loadedAtCape = 0;
-      let early = 0;
-      let loadedBefore = 0;
-      watch(seed, (game) => {
-        const count = game.cannon.count("red") + game.cannon.count("green");
-        if (game.ticks === waveTick(39.0)) {
-          loadedBefore = count;
-        }
-        if (game.ticks === CAPE_START) {
-          loadedAtCape = count;
-        }
-        for (const { player, role } of game.participants) {
-          if (
-            player.appearance.animation?.kind === "shoot" &&
-            player.appearance.animation.tick === game.ticks &&
-            player.activity?.kind === "shoot"
-          ) {
-            if (game.ticks < CAPE_START) {
-              early++;
-            } else {
-              shooters.add(role);
-            }
-          }
-        }
-      });
-      if (loadedBefore > 0) {
+    for (const { loadedAt39, loadedAtCape, shotsBeforeCape, shooters } of waves) {
+      if (loadedAt39 > 0) {
         expect(loadedAtCape).toBeGreaterThan(0);
-        expect(early).toBeLessThan(loadedBefore);
+        expect(shotsBeforeCape).toBeLessThan(loadedAt39);
         expect([...shooters]).toEqual(expect.arrayContaining(["collector", "defender"]));
       }
     }
   });
 
   it("gives the 36s 9 foods with eggs loaded, so the healers die by 57.0 unless another healer takes the shots", () => {
-    const ends = seeds.map((seed) => {
-      let foods = 0;
-      const result = watch(seed, (game) => {
-        foods = game.healers.list.find(({ id }) => id === 5)?.foodsEaten ?? foods;
-      });
+    const onTime = waves.filter(({ healersDeadTick }) => healersDeadTick === waveTick(57.0));
+    for (const wave of waves) {
       // a healer taking the 36s's eggs leaves it alive past 57.0, and it gets another food
-      expect(foods).toBeLessThanOrEqual(result.healersDeadTick === waveTick(57.0) ? 9 : 10);
-      return result.healersDeadTick;
-    });
+      expect(wave.thirtySixFoods).toBeLessThanOrEqual(onTime.includes(wave) ? 9 : 10);
+    }
     // the cannon hits the nearest healer, so a healer closer to the launcher than the 36s takes its eggs. The main
     // can hold the check a few ticks past the last death when the healers are out of view.
-    expect(ends.filter((tick) => tick === waveTick(57.0)).length).toBeGreaterThanOrEqual(seeds.length * 0.9);
+    expect(onTime.length).toBeGreaterThanOrEqual(seeds.length * 0.9);
+  });
+
+  it.each(["s", "e", "w"])("ends at 57.0 whatever runners 2 to 4 do first after one that goes %s", (first) => {
+    for (const result of sweep({ ...team, seed: 1, runners: 4, prefix: [first] })) {
+      expect(result.failures).toEqual([]);
+      expect(result.waveEndTick).toBe(waveTick(57.0));
+      expect(result.notes.filter(({ label }) => label.startsWith("seen"))).toEqual([]);
+    }
   });
 
   it("restocks late to finish the first call's code, calls 60 and blocks the 42s on (37, 34) by 48.0", () => {

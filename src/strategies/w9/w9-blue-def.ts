@@ -3,7 +3,7 @@ import { sameTile } from "ba-sim/utils/basics";
 import { EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { killLeftoverRunners, stockAtStart, strandedRunners } from "ba-sim/utils/defender";
 import { holdsUpHealer } from "ba-sim/utils/movement";
-import { hideFromHealerSpawn } from "ba-sim/utils/penance";
+import { checkHiddenAtSpawn } from "ba-sim/utils/penance";
 import {
   badBlue,
   holdTheStand,
@@ -77,13 +77,13 @@ function* setUpAndRepair(d: DefenderApi): ScriptSteps {
   yield* takeLogs(d);
   yield* d.walkTo(HIDING_TILE);
   yield* d.startWalking(CANNON_PATH);
-  yield* hideFromHealerSpawn(d, 18.0);
+  yield* checkHiddenAtSpawn(d, 18.0);
   yield* d.waitUntil(() => d.me.position.x >= CANNON_TURN_X);
   if (yield* firstTwoGoEast(d)) {
     yield* softCrashSecondRunner(d);
   } else {
     yield* d.walkTo(CANNON_CUBBY);
-    yield* hideFromHealerSpawn(d, 24.0);
+    yield* checkHiddenAtSpawn(d, 24.0);
     yield* relure(d);
   }
   yield* d.walkTo(EAST_OF_TRAP);
@@ -98,7 +98,7 @@ function* setUpFood(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(EAST_OF_TRAP);
   yield* d.waitUntil(() => d.ticksToArrive() === 0);
   const food = yield* d.hearCall();
-  yield* d.send(...d.clicks.drop(otherBadFood(d)), ...d.clicks.drop(food, 2), d.clicks.walk(HENKE_TRAIL));
+  yield* d.send(...d.clicks.drop(1, otherBadFood(d)), ...d.clicks.drop(2, food), d.clicks.walk(HENKE_TRAIL));
   yield* d.dropOnArrival(1, HENKE_MAINSTACK);
   yield* d.dropOnArrival(5);
 }

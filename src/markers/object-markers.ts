@@ -8,14 +8,14 @@ const MAX_USED_COLORS = 5;
 /** Something the plugin can mark: an object whose menu lists "Examine" as an object. */
 export type MarkableObject = Extract<
   UseOn,
-  { kind: "dispenser" | "healer-dispenser" | "trap" | "egg-hopper" | "converter" | "attacker-dispenser" | "object" }
+  { kind: "dispenser" | "healer-dispenser" | "trap" | "hopper" | "converter" | "attacker-dispenser" | "object" }
 >;
 
 const MARKABLE_KINDS: ReadonlySet<string> = new Set<MarkableObject["kind"]>([
   "dispenser",
   "healer-dispenser",
   "trap",
-  "egg-hopper",
+  "hopper",
   "converter",
   "attacker-dispenser",
   "object",

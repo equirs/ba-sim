@@ -54,9 +54,9 @@ export class KnownCombatGroup {
     return this.#allKilled ? 0 : this.#counts.total - this.#spawned;
   }
 
-  /** How many are still to kill on the tick, counting ones not spawned yet and dying ones. */
-  left(tick: number): number {
-    return this.#allKilled ? 0 : this.#counts.total - this.#deadBy(tick);
+  /** How many are still to kill, counting ones not spawned yet but not ones seen dying. */
+  get left(): number {
+    return this.#allKilled ? 0 : this.#counts.total - this.#deaths.size;
   }
 
   #observeDeaths(inView: readonly SeenNpc[], tick: number, viewer: Tile): void {
@@ -108,7 +108,7 @@ export class KnownCombat {
     return this.#groups.fighter.toSpawn + this.#groups.ranger.toSpawn;
   }
 
-  left(tick: number): number {
-    return this.#groups.fighter.left(tick) + this.#groups.ranger.left(tick);
+  get left(): number {
+    return this.#groups.fighter.left + this.#groups.ranger.left;
   }
 }

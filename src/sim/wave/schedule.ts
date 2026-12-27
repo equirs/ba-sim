@@ -1,7 +1,7 @@
 import type { ForcingItem } from "../items/items";
 import { ScrollerInterfaces } from "./scroller-interfaces";
 import { waveSeconds, waveTick } from "../../ba-sim/core/time";
-import { FIRST_CALL_CHANGE as FIRST_CHANGE_TIME, SPAWN_INTERVAL } from "../../ba-sim/mechanics";
+import { FIRST_CALL_CHANGE as FIRST_CHANGE_TIME, SPAWN_INTERVAL_TICKS } from "../../ba-sim/mechanics";
 
 export { waveSeconds, waveTick } from "../../ba-sim/core/time";
 
@@ -21,15 +21,15 @@ export interface ScheduledEvents {
 /**
  * The wave's spawn checks (every 6s) and call changes (30.6s, then every 30s), which the scroller's stalls delay. A
  * check or change due during a stall happens on the tick after it ends. Later spawn checks keep the delay, but call
- * changes go back to their usual ticks. Chained stalls hold a spawn check, but not a call change, which happens once the
- * stall it came due in ends. The scroller's interfaces hold spawn checks too, but a call change breaks them. Stalls also
- * hold the hopper and egg depletion.
+ * changes go back to their usual ticks. Chained stalls hold a spawn check, but not a call change, which happens once
+ * the stall it came due in ends. The scroller's interfaces hold spawn checks too, but a call change breaks them. Stalls
+ * also hold the hopper and egg depletion.
  */
 export class WaveSchedule {
   readonly interfaces = new ScrollerInterfaces();
   private stalledThrough = 0;
   private stallStart = 0;
-  private nextSpawn = SPAWN_INTERVAL;
+  private nextSpawn = SPAWN_INTERVAL_TICKS;
   private callChangeOn: number | null = null;
   private guaranteedInStall = false;
   private brokenOn: number | null = null;
@@ -132,7 +132,9 @@ export class WaveSchedule {
     this.interfaces.breakQueued(this.guaranteedInStall);
   }
 
-  /** Clears every interface, as a ranged attack on its way to the scroller does each tick, unless a stall holds it off. */
+  /**
+   * Clears every interface, as a ranged attack on its way to the scroller does each tick, unless a stall holds it off.
+   */
   clearForShot(tick: number): void {
     if (!this.isStalled(tick)) {
       this.interfaces.clear();
@@ -183,7 +185,7 @@ export class WaveSchedule {
     }
     const spawn = tick >= this.nextSpawn;
     if (spawn) {
-      this.nextSpawn = tick + SPAWN_INTERVAL;
+      this.nextSpawn = tick + SPAWN_INTERVAL_TICKS;
       this.lastSpawnCheck = tick;
     }
     return { spawn, callChange };

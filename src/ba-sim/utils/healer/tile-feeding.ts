@@ -69,7 +69,11 @@ export function* meetOnTile(
  * player stays pinned, even on a runner's path, until the player steps away 4 ticks before the time. It then leads the
  * next spawn instead of stacking with it.
  */
-export function* rpFromTile(h: HealerApi, [at, healerId]: readonly [Tile, number], seconds: number): ScriptSteps {
+export function* rpFromTile(
+  h: HealerApi,
+  seconds: number,
+  { at, healerId }: { readonly at: Tile; readonly healerId: number },
+): ScriptSteps {
   const release = () => h.time >= seconds - RELEASE_BEFORE - TICK / 2;
   while (pinned(h, healerId) && !release()) {
     yield* h.wait();
@@ -82,7 +86,7 @@ export function* rpFromTile(h: HealerApi, [at, healerId]: readonly [Tile, number
       yield* h.wait();
     }
   } else if (!release()) {
-    yield* settleUntil(h, [at, healerId], seconds);
+    yield* settleUntil(h, seconds, { at, healerId });
   } else {
     yield* landAtOrAfter(h, seconds);
   }

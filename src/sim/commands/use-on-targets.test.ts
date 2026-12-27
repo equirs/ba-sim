@@ -13,7 +13,7 @@ describe("using an item on a target that otherwise only takes clicks", () => {
     const player = game.defender;
     player.inventory.add("vial");
     const hopper = game.layout.eggHoppers[0]!;
-    input.push({ type: "interact", target: { kind: "use", item: "vial", on: { kind: "egg-hopper", tile: hopper } } });
+    input.push({ type: "interact", target: { kind: "use", item: "vial", on: { kind: "hopper", tile: hopper } } });
     game.tick();
     for (let tick = 0; tick < 60 && player.interaction !== null; tick++) {
       game.tick();

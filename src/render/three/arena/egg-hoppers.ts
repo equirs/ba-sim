@@ -39,7 +39,7 @@ export class EggHoppers {
         mesh.visible = tile !== undefined && (shown === state || states.length === 1);
         if (tile !== undefined && mesh.visible) {
           mesh.position.copy(terrain.tileCenter(tile));
-          clickables.push({ mesh, target: { kind: "egg-hopper", tile } });
+          clickables.push({ mesh, target: { kind: "hopper", tile } });
         }
       });
     });

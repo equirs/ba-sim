@@ -19,8 +19,7 @@ import { castNpc } from "./spell-cast";
 // a target's place in the world, which using an item on it shares with operating it
 export type Placed = Target | UseOn;
 type ActorTarget =
-  | Extract<UseOn, { kind: "healer" | "runner" | "player" | "egg-launcher" | CombatKind }>
-  | Extract<Target, { kind: "cast" }>;
+  Extract<UseOn, { kind: "healer" | "runner" | "player" | CombatKind }> | Extract<Target, { kind: "cast" }>;
 
 /**
  * Returns the checkpoints from a tile to the closest tile the target can be operated from. An item used on something
@@ -34,7 +33,7 @@ export function interactionPath(game: Game, from: Tile, target: Target, lastTick
 }
 
 function isActorTarget(target: Placed): target is ActorTarget {
-  return ["healer", "runner", "player", "egg-launcher", "fighter", "ranger", "cast"].includes(target.kind);
+  return ["healer", "runner", "player", "fighter", "ranger", "cast"].includes(target.kind);
 }
 
 /**
@@ -50,7 +49,7 @@ export function actorOf(game: Game, on: UseOn | ActorTarget): Actor | null | und
       return game.runners.list.find((runner) => runner.id === on.id && !runner.dying);
     case "player":
       return game.participants[on.index]?.player;
-    case "egg-launcher":
+    case "launcher":
       return { position: on.tile, previousPosition: on.tile };
     case "fighter":
     case "ranger":
@@ -88,10 +87,10 @@ export function targetTile(game: Game, target: Placed): Tile {
   }
 }
 
-type OperatedFromBeside = Extract<Placed, { kind: "hopper" | "egg-hopper" | "converter" | "attack" }>;
+type OperatedFromBeside = Extract<Placed, { kind: "hopper" | "converter" | "attack" }>;
 
 function isOperatedFromBeside(target: Placed): target is OperatedFromBeside {
-  return ["hopper", "egg-hopper", "converter", "attack"].includes(target.kind);
+  return ["hopper", "converter", "attack"].includes(target.kind);
 }
 
 const MACHINE_TILES = {
@@ -125,7 +124,7 @@ export function operableTiles(game: Game, target: Placed, lastTick = false): Til
       return object === undefined ? [] : tilesAroundObject(game.map, object);
     }
     case "use":
-      return operableTiles(game, target.on, lastTick);
+      return usableTiles(game, target.on, lastTick);
     case "trap": {
       const { x, y } = game.traps[target.trap].tile;
       const around = [tile(x, y), tile(x, y + 1), tile(x + 1, y), tile(x, y - 1), tile(x - 1, y)];
@@ -134,6 +133,12 @@ export function operableTiles(game: Game, target: Placed, lastTick = false): Til
     default:
       return [standingTile(target)];
   }
+}
+
+// Returns the tiles an item can be used on the target from. An egg launcher is an NPC, so items work on it from any
+// side, though it only opens from one.
+function usableTiles(game: Game, on: UseOn, lastTick: boolean): Tile[] {
+  return on.kind === "launcher" ? tilesNextTo(game.map, on.tile) : operableTiles(game, on, lastTick);
 }
 
 function standingTile(

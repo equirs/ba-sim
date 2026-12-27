@@ -302,7 +302,7 @@ function* stepOffForTheMultikill(d: DefenderApi): ScriptSteps {
 function* missingTrapFood(d: DefenderApi): ScriptSteps<Command[]> {
   const onTheTrap = d.game.groundAt(NORTH_OF_TRAP).filter(({ kind }) => isFood(kind)).length;
   const missing = d.game.runnersLeft - onTheTrap;
-  return missing > 0 ? d.clicks.drop(yield* d.hearCall(), missing) : [];
+  return missing > 0 ? d.clicks.drop(missing, yield* d.hearCall()) : [];
 }
 
 // 1 for the 18s or 24s, 1 stays loaded to shoot during the main's cape

@@ -49,7 +49,7 @@ export class EggLaunchers {
     });
     this.clickables = eggLaunchers.map((tile, i) => ({
       mesh: this.launchers[i]!.mesh,
-      target: { kind: "egg-launcher", tile },
+      target: { kind: "launcher", tile },
     }));
   }
 

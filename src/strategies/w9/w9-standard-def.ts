@@ -254,8 +254,8 @@ function* dropTrapFood(d: DefenderApi): ScriptSteps {
   yield* dropAllBut(d, KEPT_FOOD);
   const last = yield* lastRunnerOut(d);
   const move = last === undefined ? null : yield* d.firstMovementOf(last.id);
-  const badFood = move !== null && move !== "west" ? d.clicks.drop(heldBadFood(d)) : [];
-  yield* d.send(...badFood, ...d.clicks.drop(call, Math.min(KEPT_FOOD, d.me.count(call))));
+  const badFood = move !== null && move !== "west" ? d.clicks.drop(1, heldBadFood(d)) : [];
+  yield* d.send(...badFood, ...d.clicks.drop(KEPT_FOOD, call));
 }
 
 // how long to wait for the 48.0 runner

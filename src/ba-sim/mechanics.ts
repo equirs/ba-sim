@@ -40,7 +40,7 @@ export const STALL_TICKS: Readonly<Record<StallName, number>> = {
   "farming-cape": 10,
   "prayer-cape": 10,
   "runecrafting-cape": 10,
-  "ranged-cape": 9,
+  "ranging-cape": 9,
   "banana-cape": 9,
   "defence-cape": 8,
   "max-cape": 8,
@@ -81,16 +81,24 @@ export function isCapeStall(name: StallName): boolean {
  * @category Stalls and calls
  */
 export const FIRST_CALL_CHANGE = 30.6;
-/** @category Stalls and calls */
+/**
+ * The time the second call changes, if no stall holds it.
+ *
+ * @category Stalls and calls
+ */
 export const SECOND_CALL_CHANGE = 60.6;
 /**
  * The ticks between spawn checks, when penance spawn and the wave can end.
  *
  * @category Stalls and calls
  */
-export const SPAWN_INTERVAL = 10;
-/** @category Stalls and calls */
-export const SPAWN_INTERVAL_SECONDS = SPAWN_INTERVAL * TICK;
+export const SPAWN_INTERVAL_TICKS = 10;
+/**
+ * {@link SPAWN_INTERVAL_TICKS} in seconds.
+ *
+ * @category Stalls and calls
+ */
+export const SPAWN_INTERVAL_SECONDS = SPAWN_INTERVAL_TICKS * TICK;
 
 /**
  * How far players see penance, items and each other.
@@ -138,7 +146,11 @@ export function isFood(kind: ItemKind): kind is Food {
  * @category Items
  */
 export const EGG_ITEMS: readonly EggItem[] = ["red-egg", "green-egg", "blue-egg"];
-/** @category Items */
+/**
+ * The runners a repaired trap can kill before it breaks.
+ *
+ * @category Items
+ */
 export const TRAP_CHARGES = 2;
 
 /**
@@ -153,7 +165,11 @@ export const HOPPER_CAP = 5;
  * @category Cannon
  */
 export const CANNON_RANGE = 15;
-/** @category Cannon */
+/**
+ * What a red egg deals to its target.
+ *
+ * @category Cannon
+ */
 export const RED_DAMAGE = 3;
 /**
  * How far from its target an egg splashes.
@@ -190,7 +206,7 @@ export const FOOD_DAMAGE = 4;
  *
  * @category Penance
  */
-export const POISON_INTERVAL = 5;
+export const POISON_INTERVAL_TICKS = 5;
 /**
  * The poison hits before their damage drops by 1.
  *
@@ -202,13 +218,13 @@ export const HITS_PER_POISON_LEVEL = 5;
  *
  * @category Penance
  */
-export const HEALER_REGEN_INTERVAL = 100;
+export const HEALER_REGEN_INTERVAL_TICKS = 100;
 /**
  * The ticks in a runner's cycle (see `cycleTick`).
  *
  * @category Penance
  */
-export const RUNNER_CYCLE = 10;
+export const RUNNER_CYCLE_TICKS = 10;
 /**
  * The movement count a runner looks for food with on each tick of its cycle. It looks on no other ticks.
  *

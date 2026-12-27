@@ -2,7 +2,7 @@ import type { HealerApi, PlayerApi, ScriptSteps, StallName } from "../../core/ap
 import { foodsToEndBy, type Spam } from "../healer/natural-ends";
 import { guaranteedInterface } from "./stall-forcing";
 import { capeToEnd, holdWaveEndCheck } from "./wave-end";
-import { unseenDeaths } from "../penance/reserves";
+import { unseenDeathTicks } from "../penance/reserves";
 import { chebyshev } from "../../core/tile";
 import { stopWhen } from "../basics/each-tick";
 import { heardChat, lastChat } from "../calls/chat-calls";
@@ -20,7 +20,7 @@ const UNSEEN_FOODS = 2;
 // how much of the called food the player must hold to call for more time
 const STRANDED_FOODS = 5;
 // the capes a main still has after the cooking cape, by preference; longer ones delay the wave end check too much
-const CAPES: readonly StallName[] = ["ranged-cape", "herblore-cape", "strength-cape", "woodcutting-cape"];
+const CAPES: readonly StallName[] = ["ranging-cape", "herblore-cape", "strength-cape", "woodcutting-cape"];
 
 /**
  * Returns a check to run on each tick of the last spam. It types "x" when the next call change would leave the player
@@ -31,8 +31,8 @@ const CAPES: readonly StallName[] = ["ranged-cape", "herblore-cape", "strength-c
  */
 export function callMoreTime(h: HealerApi, spam: Spam): () => void {
   return () => {
-    const toChange = h.game.nextCallChange - h.game.tick;
-    const called = heardChat(h, MORE_TIME, { mine: true, within: CALL_LEAD });
+    const toChange = h.game.nextCallChangeTick - h.game.tick;
+    const called = heardChat(h, MORE_TIME, { mine: true, withinTicks: CALL_LEAD });
     if (!called && toChange <= CALL_LEAD && toChange >= LATEST_CALL && strandsFood(h, spam, toChange)) {
       h.chat(MORE_TIME);
     }
@@ -42,8 +42,8 @@ export function callMoreTime(h: HealerApi, spam: Spam): () => void {
 // whether the call would change while the player still has food that the healers need to die by the end of a cape
 function strandsFood(h: HealerApi, spam: Spam, toChange: number): boolean {
   const held = h.heard === null ? 0 : h.me.count(h.heard);
-  const end = h.game.nextCallChange + STALL_PAST_CHANGE;
-  const unseen = unseenDeaths(h, spam.tracker).filter((death) => death > end).length;
+  const end = h.game.nextCallChangeTick + STALL_PAST_CHANGE;
+  const unseen = unseenDeathTicks(h, spam.tracker).filter((death) => death > end).length;
   const needed = foodsToEndBy(h, spam, end) + unseen * UNSEEN_FOODS;
   return held >= STRANDED_FOODS && needed > Math.max(toChange - walkTicks(h), 0);
 }
@@ -59,7 +59,7 @@ function walkTicks(h: HealerApi): number {
 /** Returns whether the healer player called for more time before the next call change. */
 export function moreTimeCalled(p: PlayerApi): boolean {
   const call = lastChat(p, MORE_TIME, { role: "healer" });
-  return call !== undefined && p.game.nextCallChange - call.tick <= CALL_LEAD;
+  return call !== undefined && p.game.nextCallChangeTick - call.tick <= CALL_LEAD;
 }
 
 /**
@@ -72,7 +72,7 @@ export function moreTimeCalled(p: PlayerApi): boolean {
 export function* holdWithMoreTime(m: PlayerApi): ScriptSteps {
   const cape = () => CAPES.find((name) => m.me.canStall(name));
   const due = () => {
-    const toChange = m.game.nextCallChange - m.game.tick;
+    const toChange = m.game.nextCallChangeTick - m.game.tick;
     return toChange > 1 && toChange <= CAPE_LEAD && moreTimeCalled(m) && cape() !== undefined;
   };
   while (yield* stopWhen(due, holdWaveEndCheck(m))) {

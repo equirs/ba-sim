@@ -3,7 +3,7 @@ import { TICK } from "ba-sim/utils/basics";
 import { heardChat } from "ba-sim/utils/calls";
 import { shootDuringStall, shootOnTimes, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { killLeftoverRunners, PERFECT_STOCK_CLICK } from "ba-sim/utils/defender";
-import { hideFromHealerSpawn, lureHealerSpawn } from "ba-sim/utils/penance";
+import { checkHiddenAtSpawn, checkSeenAtSpawn } from "ba-sim/utils/penance";
 import {
   EAST_TRAP,
   NORTH_WEST_OF_TRAP,
@@ -32,7 +32,7 @@ export default defenderScript({
   *run(d) {
     d.keepCalling();
     yield* layTrail(d);
-    yield* hideFromHealerSpawn(d, 36.0);
+    yield* checkHiddenAtSpawn(d, 36.0);
     yield* d.startWalking(NORTH_WEST_OF_TRAP);
     yield* d.waitUntilTime(TRAP_DROP);
     yield* d.drop(1);
@@ -41,7 +41,7 @@ export default defenderScript({
     yield* d.dropOnArrival(TRAP_FOOD - 1, outOfSight);
     yield* d.waitUntilOn(outOfSight);
     yield* d.startWalking(RENDER_EDGE);
-    yield* hideFromHealerSpawn(d, 42.0);
+    yield* checkHiddenAtSpawn(d, 42.0);
     // a teammate who can see the spawn calls it if the 36s or 42s is missing
     const noFortyTwo = () => heardChat(d, "no 42");
     yield* d.waitUntil(() => noFortyTwo() || d.time >= MAIN_CALLED_BY - TICK / 2);
@@ -108,23 +108,23 @@ const FIRST_RESERVE = 5;
 function* lureFortyEight(d: DefenderApi): ScriptSteps {
   yield* d.waitUntil(() => d.game.healersOut > FIRST_RESERVE || d.time >= 42.6);
   yield* d.walkTo(RENDER_LURE);
-  yield* lureHealerSpawn(d, 48.0);
+  yield* checkSeenAtSpawn(d, 48.0);
   yield* d.waitUntilTime(EARLIEST_LEAVE);
 }
 
 // no 42s: lure the 48s from the render edge, then the 54s from beside the cannon
 function* lureFortyEightAndFiftyFour(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(RENDER_LURE);
-  yield* lureHealerSpawn(d, 48.0);
+  yield* checkSeenAtSpawn(d, 48.0);
   yield* d.waitUntilTime(EARLIEST_LEAVE);
   yield* d.walkTo(CANNON_LURE);
-  yield* lureHealerSpawn(d, 54.0);
+  yield* checkSeenAtSpawn(d, 54.0);
   // if there's no 54s either, the 48s would spray you while you wait, so go to the launcher and let coll lure the 60s
 }
 
 // first reserve is late: hide from the 48s, lure the 54s and any 60s from the render edge, like X 69s
 function* lureFiftyFour(d: DefenderApi): ScriptSteps {
-  yield* hideFromHealerSpawn(d, 48.0);
+  yield* checkHiddenAtSpawn(d, 48.0);
   yield* d.waitUntilTime(49.8);
   yield* d.walkTo(tile(RENDER_EDGE.x - 1, RENDER_EDGE.y + 1));
   yield* lureLastSpawns(d);
@@ -134,9 +134,9 @@ const LAST_LATE_LURE = 66.0;
 
 // lure the 54s, and a 60s if there's one left
 function* lureLastSpawns(d: DefenderApi): ScriptSteps {
-  yield* lureHealerSpawn(d, 54.0);
+  yield* checkSeenAtSpawn(d, 54.0);
   if (d.game.healersOut < d.game.healersTotal) {
-    yield* lureHealerSpawn(d, 60.0);
+    yield* checkSeenAtSpawn(d, 60.0);
     yield* d.waitUntil(() => d.game.healersOut === d.game.healersTotal || d.time >= LAST_LATE_LURE);
   }
 }

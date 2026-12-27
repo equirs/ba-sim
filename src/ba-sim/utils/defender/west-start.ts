@@ -39,12 +39,12 @@ export function* westTrail(d: DefenderApi, trapFood: number): ScriptSteps {
   yield* stockAtStart(d);
   yield* runUpWest(d, BEFORE_LOGS, WEST_LANE);
   yield* d.waitUntilOn(BEFORE_LOGS);
-  yield* d.send(...d.clicks.drop(d.badFood), d.clicks.take(WEST_LOGS, "logs"));
+  yield* d.send(...d.clicks.drop(1, d.badFood), d.clicks.take(WEST_LOGS, "logs"));
   yield* d.waitUntil(() => d.me.count("logs") > 0 || d.me.idle, LOGS_TICKS);
   yield* d.startWalking(TOWARD_TRAIL);
   yield* d.waitUntilOn(SPAWN_MAINSTACK);
   const call = yield* d.hearCall();
-  yield* d.send(...d.clicks.drop(spareBadFood(d)), ...d.clicks.drop(call, MAINSTACK_FOOD));
+  yield* d.send(...d.clicks.drop(1, spareBadFood(d)), ...d.clicks.drop(MAINSTACK_FOOD, call));
   yield* d.wait();
   yield* d.startWalking(NORTH_OF_TRAP);
   for (const at of TRAIL_FOOD) {

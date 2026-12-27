@@ -138,8 +138,8 @@ export type UseOn =
   | { readonly kind: "trap"; readonly trap: TrapName }
   | { readonly kind: "healer"; readonly id: number }
   | { readonly kind: "runner"; readonly id: number }
-  | { readonly kind: "egg-launcher"; readonly tile: Tile }
-  | { readonly kind: "egg-hopper"; readonly tile: Tile }
+  | { readonly kind: "launcher"; readonly tile: Tile }
+  | { readonly kind: "hopper"; readonly tile: Tile }
   | { readonly kind: "converter" }
   | { readonly kind: "attacker-dispenser" }
   | { readonly kind: CombatKind; readonly id: number }
@@ -195,22 +195,26 @@ export type Command =
   | { readonly type: "uri-transform" }
   | { readonly type: "toggle-run" }
   /**
-   * Reads a forcing item (scrawled note, translated note or stone tablet), which closes the open interface and opens the
-   * item's first. The scroller's interfaces hold spawn checks and the wave end check until something closes them. When
-   * the scroller closes a first, its second joins a queue that opens as the open interface closes. A strong event (a
-   * shot, hopper load, splat, call change or penance death) breaks the open interface without queueing its second. The tablet only
-   * closes the open interface while its second waits, and stops the player. Reading the scroll only sends a game message.
+   * Reads a forcing item: a scrawled note, translated note or stone tablet. This closes the open interface and opens
+   * the item's first one. The BA scroll only sends a game message.
+   *
+   * The scroller's interfaces hold spawn checks and the wave end check until something closes them. When the scroller
+   * closes a first interface, the item's second one queues and opens once nothing else is open. A strong event (a shot,
+   * hopper load, splat, call change or penance death) closes the open interface without queueing its second.
+   *
+   * If the tablet's second interface is already queued, reading it again only closes the open interface and stops the
+   * player.
    */
   | { readonly type: "read"; readonly slot: number }
   /**
-   * Feels a locator orb, which closes the open interface and splats the player for 0 in BA. On the scroller, it also
-   * closes the interface their queue opens next, so a first queues its second, and then the queue opens the one after.
+   * Feels a locator orb, which splats the player for 0 in BA and closes the open interface. For the scroller, it also
+   * closes the queued interface that opens next.
    */
   | { readonly type: "feel"; readonly slot: number }
   /**
-   * Drinks a dose of a potion, or the shrink-me-quick. Divine super combat boosts attack, strength and defence, and
-   * divine ranging boosts ranged, each for the rest of the wave and for 10 hitpoints. The shrink-me-quick stalls for 3
-   * ticks and keeps the player's path.
+   * Drinks a potion dose or the shrink-me-quick. Divine potions cost 10 hitpoints and last for the rest of the wave:
+   * super combat boosts attack, strength and defence, and ranging boosts ranged. The shrink-me-quick stalls for 3 ticks
+   * and keeps the player's path.
    */
   | { readonly type: "drink"; readonly slot: number }
   /** Studies Nuff's certificate, which stalls for 2 ticks and keeps the player's path. */
@@ -222,8 +226,8 @@ export type Command =
   /** Interacts with the pet rock, which opens its options menu, the scroller's open interface. */
   | { readonly type: "pet-rock"; readonly slot: number }
   /**
-   * Picks an option on the pet rock's open options menu. Stroke stalls for 5 ticks, and Fetch and Stay show a line whose
-   * continue stalls for 18 and 17 ticks. Combat refuses each stall.
+   * Picks an option on the pet rock's open options menu. Stroke stalls for 5 ticks, and Fetch and Stay show a line
+   * whose continue stalls for 18 and 17 ticks. Combat refuses each stall.
    */
   | { readonly type: "rock-option"; readonly option: RockOption }
   /** Clicks to continue the chat line open, which starts the pet rock's Fetch or Stay. */
@@ -241,16 +245,16 @@ export type Command =
    */
   | { readonly type: "cape-emote" }
   /**
-   * Closes the scroller's open interface, as Escape or a click on "Click here to continue" does. A forcing item's first
-   * interface queues its second when closed this way. Most other clicks close it too (e.g. a walk or an equip). `escape`
-   * marks Escape, which replays don't show as a click.
+   * Closes the scroller's open interface, as Escape or "Click here to continue" does. If it was a forcing item's first,
+   * its second queues. Most other clicks close it too, e.g. a walk or an equip. `escape` marks Escape, which replays
+   * don't show as a click.
    */
   | { readonly type: "close-interface"; readonly escape?: true }
   /**
-   * Clicks a prayer, which BA answers with a message box. The scroller's holds spawn checks and the wave end check until
-   * something closes it, and a strong event (a shot, hopper load, splat, call change or penance death) breaks it. A click while busy
-   * (e.g. a skillcape emote) queues the box for when the stall ends, one at a time, and strong events drop it from the
-   * queue.
+   * Clicks a prayer, which BA answers with a message box. The scroller's box holds spawn checks and the wave end check
+   * until something closes it, e.g. a strong event (a shot, hopper load, splat, call change or penance death). If the
+   * player is busy, e.g. with a skillcape emote, one box queues for when the stall ends, unless a strong event drops
+   * it.
    */
   | { readonly type: "prayer"; readonly prayer: PrayerName }
   /** Examines a thing by its menu name, which sends its examine text to the chatbox. */

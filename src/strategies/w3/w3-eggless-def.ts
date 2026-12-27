@@ -101,7 +101,7 @@ const TO_LAST_FOOD = 39.6;
 function* solo(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(HENKE_MAINSTACK);
   // a step off at a walk lands the bad food on the mainstack
-  yield* d.send(d.clicks.ctrl(d.clicks.walk(SOUTH_WEST_OF_TRAP)), ...d.clicks.drop(d.badFood));
+  yield* d.send(d.clicks.ctrl(d.clicks.walk(SOUTH_WEST_OF_TRAP)), ...d.clicks.drop(1, d.badFood));
   yield* d.startWalking(NORTH_WEST_OF_TRAP);
   yield* d.waitUntilOn(SOLO_BAD_FOOD);
   yield* d.drop(1, d.badFood);
@@ -115,7 +115,7 @@ function* solo(d: DefenderApi): ScriptSteps {
   }
   yield* d.waitUntilOn(SOUTH_WEST_OF_TRAP);
   const food = yield* d.hearCall();
-  yield* d.send(...d.clicks.drop(d.badFood), ...d.clicks.drop(food), d.clicks.walk(SOLO_BAD_FOOD));
+  yield* d.send(...d.clicks.drop(1, d.badFood), ...d.clicks.drop(1, food), d.clicks.walk(SOLO_BAD_FOOD));
   yield* d.waitUntilTime(OFF_BAD_FOOD);
   yield* d.startWalking(WEST_BUMP);
   yield* d.waitUntilTime(TO_LOGS_SIDE);

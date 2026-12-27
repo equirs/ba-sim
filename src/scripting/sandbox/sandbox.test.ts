@@ -74,7 +74,7 @@ export default defenderScript({
       }
       if (d.me.count(d.call) > 0) {
         yield* d.walkTo(MAINSTACK);
-        yield* d.send(...d.clicks.drop(d.call));
+        yield* d.send(...d.clicks.drop(1, d.call));
       } else {
         yield* d.wait(5);
       }
@@ -117,24 +117,23 @@ function play(defender: ScriptInfo, collector: ScriptInfo, wave: number, seed: n
 }
 
 describe("sandbox", () => {
-  it.each([
+  const scripts = [
     ["def block", DEF_BLOCK, 1],
     ["reactive", DEFENDER, 6],
-  ] as const)("clicks the same as the script run natively (%s)", (_, source, wave) => {
-    const native = [loadNativeScript(source), loadNativeScript(COLLECTOR)] as const;
-    const sandboxed = [sandbox.script(source), sandbox.script(COLLECTOR)] as const;
-    const runs = [1, 2, 3, 4, 5, 6].map(
-      (seed) => [play(...native, wave, seed), play(...sandboxed, wave, seed)] as const,
-    );
-    for (const [a, b] of runs) {
-      expect(b.ticks).toBe(a.ticks);
-      for (const seat of ["defender", "collector"] as const) {
-        expect([...recordedCommands(b, seat)]).toEqual([...recordedCommands(a, seat)]);
-      }
-      expect(b.notes).toEqual(a.notes);
+  ] as const;
+  const cases = scripts.flatMap(([name, source, wave]) =>
+    [1, 2, 3, 4, 5, 6].map((seed) => [name, seed, source, wave] as const),
+  );
+  it.each(cases)("clicks the same as the script run natively (%s, seed %i)", (_, seed, source, wave) => {
+    const native = play(loadNativeScript(source), loadNativeScript(COLLECTOR), wave, seed);
+    const sandboxed = play(sandbox.script(source), sandbox.script(COLLECTOR), wave, seed);
+    expect(sandboxed.ticks).toBe(native.ticks);
+    for (const seat of ["defender", "collector"] as const) {
+      expect([...recordedCommands(sandboxed, seat)]).toEqual([...recordedCommands(native, seat)]);
     }
-    // the runs got somewhere: the collector walked off
-    expect(runs.some(([a]) => recordedCommands(a, "collector").size > 0)).toBe(true);
+    expect(sandboxed.notes).toEqual(native.notes);
+    // the run got somewhere: the collector walked off
+    expect(recordedCommands(native, "collector").size).toBeGreaterThan(0);
   });
 
   it("kills every runner with the def block, as natively", () => {

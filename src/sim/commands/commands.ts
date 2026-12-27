@@ -35,8 +35,8 @@ export type UseOn =
   | { readonly kind: "trap"; readonly trap: TrapName }
   | { readonly kind: "healer"; readonly id: number }
   | { readonly kind: "runner"; readonly id: number }
-  | { readonly kind: "egg-launcher"; readonly tile: Tile }
-  | { readonly kind: "egg-hopper"; readonly tile: Tile }
+  | { readonly kind: "launcher"; readonly tile: Tile }
+  | { readonly kind: "hopper"; readonly tile: Tile }
   | { readonly kind: "converter" }
   | { readonly kind: "attacker-dispenser" }
   | { readonly kind: CombatKind; readonly id: number }

@@ -85,7 +85,7 @@ function* dropMainstack(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilOn(HENKE_TRAIL);
   yield* d.drop(1);
   yield* d.waitUntilOn(HENKE_MAINSTACK);
-  yield* d.send(...d.clicks.drop(yield* d.hearCall(), MAINSTACK_FOOD), d.clicks.take(EAST_LOGS, "logs"));
+  yield* d.send(...d.clicks.drop(MAINSTACK_FOOD, yield* d.hearCall()), d.clicks.take(EAST_LOGS, "logs"));
   yield* d.waitUntil(() => d.me.count("logs") > 0, Infinity);
   if (wentWestTwice(d, 1)) {
     d.note("dropped a bad food for a ww first runner");

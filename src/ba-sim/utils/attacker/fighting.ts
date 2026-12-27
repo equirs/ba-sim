@@ -20,7 +20,7 @@ import { bowFor } from "./venator";
 import { fightingBow, rangeOf, taggingBow, tagsFirst } from "./bows";
 import { clawsOf, clawSwitchOf, specCostOf, type ClawFill } from "./claw-switch";
 import { TICK } from "../../core/time";
-import { SPAWN_INTERVAL_SECONDS } from "../../mechanics";
+import { SPAWN_INTERVAL_SECONDS, WEAPON_RANGES } from "../../mechanics";
 
 const CLAW_BUTTONS: Record<AttackStyle, number> = { accurate: 0, aggressive: 1, controlled: 2, defensive: 3 };
 const ARROW_FOR_CALL: Record<AttackStyle, ItemKind> = {
@@ -30,12 +30,8 @@ const ARROW_FOR_CALL: Record<AttackStyle, ItemKind> = {
   defensive: "barbed-arrow",
 };
 const RAPID = 1;
-/**
- * The 3rd age bow's range on Rapid.
- *
- * @category Weapons and gear
- */
-export const BOW_RANGE = 9;
+/** The 3rd age bow's range on Rapid. */
+export const BOW_RANGE = WEAPON_RANGES["3rd-age-bow"];
 const LONGRANGE = 3;
 
 // the claws and bows loadouts' weapons depend on what the player holds (see `weaponOf`)
@@ -50,12 +46,17 @@ const WEAPONS: Record<Loadout, WeaponKind> = {
 };
 
 /**
- * What a player fights a fighter or ranger with: claws with the melee helm and amulet, claws alone (a quick switch for
- * a spec), or a bow with the called arrows, the ranged helm and necklace. A player without dragon claws fills the claws
- * with what `clawSwitchOf` gives. The bow is the fastest one held (`fightingBow`), and the tag bow the one to tag with
- * (`taggingBow`). A player who swaps their cape and ring too (e.g. the 2nd attacker's 5-way switch) also swaps those.
- * The venator bow's arrows bounce to npcs next to the target, and the dark bow fires two, as does the magic shortbow's
- * spec.
+ * What a player fights a fighter or ranger with:
+ *
+ * - `claws`: dragon claws with the melee helm and amulet. Players without them use burning claws or the magic shortbow.
+ * - `claws-only`: just the claws, a quicker switch for a spec.
+ * - `bow`: the fastest bow held, with the called arrows, ranged helm and necklace.
+ * - `tag-bow`: the scorching bow if held, which reaches farthest, or else the same as `bow`.
+ * - `venator`: the venator bow, whose arrows bounce to nearby npcs.
+ * - `dark-bow`: fires two arrows.
+ * - `msb`: the magic shortbow (i), whose spec fires two arrows.
+ *
+ * Players who also swap their cape and ring, e.g. the 2nd attacker's 5-way switch, swap those with each loadout.
  *
  * @category Weapons and gear
  */
@@ -251,7 +252,7 @@ function isGone(a: AttackerApi, { kind, id }: CombatNpcView): boolean {
  * @category Single attacks
  */
 export function swingsOffCallChange(a: AttackerApi): boolean {
-  return Math.max(a.tick + 1, a.me.attackReadyOn) !== a.game.nextCallChange;
+  return Math.max(a.tick + 1, a.me.attackReadyOn) !== a.game.nextCallChangeTick;
 }
 
 /**
@@ -260,22 +261,28 @@ export function swingsOffCallChange(a: AttackerApi): boolean {
  * @category Single attacks
  */
 export interface FightOneOptions {
+  /** What to fight with. A function is read again before each attack. */
   readonly loadout: Loadout | (() => Loadout);
+  /** Whether to use a spec, if the player has the energy. */
   readonly spec?: boolean;
   readonly done?: () => boolean;
+  /** Returns the style to attack in, e.g. a guess at a new call, instead of the last heard one. */
   readonly call?: () => AttackStyle;
+  /** Whether to hold attacks over a call change, which is the default. */
   readonly holdOverCallChange?: boolean;
+  /** A tile to walk toward between bow attacks, so the npc follows the player there. */
   readonly kiteTo?: Tile;
   /** Stops before the player lands on an off-limits tile, and steps out of a claw spec onto an allowed one. */
   readonly spots?: AttackSpots;
 }
 
 /**
- * Attacks the npc with the loadout until it dies or the plan is done, in the heard style, which it first waits for.
- * Holds any attack that would start on a call change tick, then attacks in the new call once heard; a guess at the new
- * call opts out. A spec lights the bar for an attack off the change tick. Switches style or arrows again when the style
- * to attack in changes, or its weapon came off. A loadout function is read again on the tick before each attack, which
- * switches gear if it changed.
+ * Attacks the npc until it dies or `done` holds, in the style the player last heard. Waits for the first call if there
+ * isn't one yet, and changes gear when the call or the loadout does.
+ *
+ * By default, holds attacks that would start on a call change tick, then waits to hear the new call. A spec goes out on
+ * the first attack off that tick. Claws are only for specs, so without one left, a player with arrows fights with a
+ * bow.
  *
  * @category Single attacks
  */

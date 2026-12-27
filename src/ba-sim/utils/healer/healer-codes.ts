@@ -38,7 +38,7 @@ export function* playCode(h: HealerApi, play: CodePlay, steps: readonly CodeStep
  *
  * @category Healer codes
  */
-export function lastHealerDeath(h: HealerApi, play: CodePlay, steps: readonly CodeStep[]): number {
+export function lastHealerDeathTick(h: HealerApi, play: CodePlay, steps: readonly CodeStep[]): number {
   const now = h.game.tick;
   const deaths = h.game.healers
     .filter(({ dying }) => !dying)
@@ -213,7 +213,7 @@ function estimateOf(h: HealerApi, play: CodePlay, healer: HealerView): PoisonEst
 // whether the healer's hitpoints and poison lead to a death after the code's end
 function diesAfter(h: HealerApi, play: CodePlay, id: number): boolean {
   const healer = livingHealer(h, id);
-  return healer !== undefined && deathTick(estimateOf(h, play, healer), h.game.tick) > play.end;
+  return healer !== undefined && deathTick(estimateOf(h, play, healer), h.game.tick) > play.endTick;
 }
 
 type HoldAction = { readonly feed: number } | "walk" | "stop" | "leave";

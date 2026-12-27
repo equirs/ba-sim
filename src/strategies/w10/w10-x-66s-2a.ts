@@ -108,5 +108,5 @@ function* attackInReach(
 
 function doomed(a: AttackerApi): boolean {
   const living = a.game.combatNpcs.filter(({ dying }) => !dying);
-  return a.game.combatNpcsLeft === a.game.combatNpcs.length && living.every((npc) => ownHitsKill(a, npc));
+  return a.game.combatNpcsLeft === living.length && living.every((npc) => ownHitsKill(a, npc));
 }

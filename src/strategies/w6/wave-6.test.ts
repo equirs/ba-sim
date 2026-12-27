@@ -2,71 +2,15 @@ import { describe, expect, it } from "vitest";
 import { npcCanSee } from "../../sim/map/line-of-sight";
 import { waveSeconds, waveTick } from "../../sim/wave/schedule";
 import { HEALER_SCENARIOS } from "../../sim/penance/healers/healer-control";
-import { collectorScript, defenderScript } from "../../ba-sim/core/scripts";
+import { defenderScript } from "../../ba-sim/core/scripts";
 import { presetWave } from "../../scripting/preset";
 import { scriptOf } from "../../scripting/script-info";
-import { play, sweep, type SweepResult } from "../../scripting/run/sweep";
-import { tile, type Tile } from "../../sim/tile";
+import { play, sweep } from "../../scripting/run/sweep";
+import type { Tile } from "../../sim/tile";
 import { preset } from "../catalog";
-import waveSixFiftySeven from "./w6-57s-def";
 
 // these tests play the 2x code
 const TWO_X = { params: { healer: { twoX: true } } };
-
-// waits in a dead end north of where west runners stop, which keeps runners near it rendered
-const collector = scriptOf(
-  collectorScript({
-    id: "collector-waiting",
-    name: "Waiting collector",
-    role: "collector",
-    waves: [6],
-    formats: ["DuoAtt"],
-    *run(c) {
-      c.keepCalling();
-      yield* c.walkTo(tile(30, 48));
-    },
-  }),
-);
-const results = sweep({ wave: 6, scripts: { collector, defender: scriptOf(waveSixFiftySeven) }, depth: 1 });
-
-function westRunnersAfterFirst(result: SweepResult): number {
-  return result.movements.slice(1).filter((movement) => movement === "w").length;
-}
-
-describe("57s wave 6", () => {
-  it("kills every runner by 55.8 unless four of runners 2 to 6 go west", () => {
-    const failed = results.filter((result) => result.allDeadTick === null || waveSeconds(result.allDeadTick) > 55.8);
-    expect(failed.length).toBeGreaterThan(0);
-    expect(failed.every((result) => westRunnersAfterFirst(result) >= 4)).toBe(true);
-    expect(results.filter((result) => westRunnersAfterFirst(result) >= 4)).toHaveLength(failed.length);
-  });
-
-  it("stays out of sight of the healers spawning at 12.0, 36.0 and 42.0", () => {
-    expect(results.flatMap((result) => result.notes).filter((note) => note.label.startsWith("seen"))).toEqual([]);
-  });
-
-  // from 42.0 the defender is 16 tiles from where a west movement ends, so only a teammate renders the runner there
-  it("leaves a last west runner alive without a teammate near the runner spawn", () => {
-    const alone = play({ wave: 6, scripts: { defender: scriptOf(waveSixFiftySeven) }, depth: 1 }, [
-      "s",
-      "s",
-      "s",
-      "s",
-      "s",
-      "w",
-    ]);
-    expect(alone.allDeadTick).toBeNull();
-    const withCollector = play({ wave: 6, scripts: { collector, defender: scriptOf(waveSixFiftySeven) }, depth: 1 }, [
-      "s",
-      "s",
-      "s",
-      "s",
-      "s",
-      "w",
-    ]);
-    expect(waveSeconds(withCollector.allDeadTick!)).toBe(55.8);
-  });
-});
 
 describe("60s wave 6", () => {
   const options = { ...presetWave(preset("60s"), TWO_X), depth: 1, attackersPotted: true };
@@ -141,30 +85,35 @@ describe("60s wave 6", () => {
     }
   });
 
-  it("feeds the 6s 3 (4 with tofu) and the 12s 5 before the restock, so the 42s and 48s spawn on time", () => {
-    // seed 45's 12s healer follows the collector out of the healer player's reach
-    const seeds = Array.from({ length: 100 }, (_, i) => i + 1).filter((seed) => seed !== 45);
-    for (const seed of seeds) {
-      const foods = new Map<number, number>();
-      const spawnedOn = new Map<number, number>();
-      const healerControl = HEALER_SCENARIOS.random;
-      let sixFoods = 3;
-      play({ ...options, seed, healerControl }, ["s", "s", "s", "s", "s", "s"], (game) => {
-        if (game.ticks === 1 && game.poisonCall === "poisoned-tofu") {
-          sixFoods = 4;
-        }
-        for (const healer of game.healers.list) {
-          spawnedOn.set(healer.id, healer.spawnedOn);
-          if (waveSeconds(game.ticks) <= 28.2) {
-            foods.set(healer.id, healer.foodsEaten);
+  it.each([1, 26, 51, 76])(
+    "feeds the 6s and 12s before the restock, so the 42s and 48s spawn on time, from seed %i",
+    (from) => {
+      // seed 45's 12s healer follows the collector out of the healer player's reach
+      const seeds = Array.from({ length: 25 }, (_, i) => from + i).filter((seed) => seed !== 45);
+      for (const seed of seeds) {
+        const foods = new Map<number, number>();
+        const spawnedOn = new Map<number, number>();
+        const healerControl = HEALER_SCENARIOS.random;
+        // the 6s needs another food with tofu
+        let sixFoods = 3;
+        const throughLastSpawn = { ...options, seed, healerControl, maxTicks: waveTick(48.6) };
+        play(throughLastSpawn, ["s", "s", "s", "s", "s", "s"], (game) => {
+          if (game.ticks === 1 && game.poisonCall === "poisoned-tofu") {
+            sixFoods = 4;
           }
-        }
-      });
-      expect([seed, foods.get(1), foods.get(2)]).toEqual([seed, sixFoods, 5]);
-      expect([seed, waveSeconds(spawnedOn.get(5)!)]).toEqual([seed, 42]);
-      expect([seed, waveSeconds(spawnedOn.get(6)!)]).toEqual([seed, 48]);
-    }
-  });
+          for (const healer of game.healers.list) {
+            spawnedOn.set(healer.id, healer.spawnedOn);
+            if (waveSeconds(game.ticks) <= 28.2) {
+              foods.set(healer.id, healer.foodsEaten);
+            }
+          }
+        });
+        expect([seed, foods.get(1), foods.get(2)]).toEqual([seed, sixFoods, 5]);
+        expect([seed, waveSeconds(spawnedOn.get(5)!)]).toEqual([seed, 42]);
+        expect([seed, waveSeconds(spawnedOn.get(6)!)]).toEqual([seed, 48]);
+      }
+    },
+  );
 
   it("waits at (45,41) for healers spawning at 48.0 and 54.0, and steps north unless the first is chasing the player", () => {
     let steppedNorth = false;

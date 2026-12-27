@@ -1,7 +1,7 @@
-import { RUNNER_CYCLE } from "../../../ba-sim/mechanics";
+import { RUNNER_CYCLE_TICKS } from "../../../ba-sim/mechanics";
 
 // a cycle spans two rounds of the core timer
-export const CORE_PERIOD = RUNNER_CYCLE / 2;
+export const CORE_PERIOD = RUNNER_CYCLE_TICKS / 2;
 const HUNT_PERIOD = 3;
 // Npc Int after bad food, which counts down 1 per round of the core timer to the random walk at 1
 const BLUGH_NPC_INT = 4;
@@ -105,7 +105,7 @@ export class RunnerTimers {
 
   /** Moves the cycle tick by the given ticks, keeping the movement count and blugh cooldown. */
   shiftCycle(ticks: number): void {
-    const cycleTick = ((this.cycleTick - 1 + ticks + RUNNER_CYCLE) % RUNNER_CYCLE) + 1;
+    const cycleTick = ((this.cycleTick - 1 + ticks + RUNNER_CYCLE_TICKS) % RUNNER_CYCLE_TICKS) + 1;
     this.setCycle(cycleTick, this.movementCount, this.blughCooldown);
   }
 

@@ -23,7 +23,7 @@ import {
   type RegCode,
 } from "ba-sim/utils/healer";
 import {
-  deathAfter,
+  deathTickAfter,
   deathTick,
   foodsEaten,
   isLiving,
@@ -255,7 +255,7 @@ function seventyFiveOn(h: HealerApi): boolean {
   const sixty = livingHealer(h, SIXTY);
   const call = h.heard;
   const foods = call === null ? 0 : h.me.count(call);
-  const sixtyDies = sixty === undefined || deathAfter(sixty, foods, h.game.tick) <= GOAL_END;
+  const sixtyDies = sixty === undefined || deathTickAfter(sixty, foods, h.game.tick) <= GOAL_END;
   return sixtyDies && (deathsOf(h).get(FORTY_TWO) ?? 0) <= GOAL_END;
 }
 
@@ -263,7 +263,7 @@ function seventyFiveOn(h: HealerApi): boolean {
 function sixtyDiesBeforeNarnia(h: HealerApi): boolean {
   const run = (at: Tile) => Math.ceil(chebyshev(h.me.position, at) / 2);
   const narniaEnd = Math.max(
-    ...narniaRps(h, GOAL_END).map((healer) => deathAfter(healer, 1, h.game.tick, run(healer.position))),
+    ...narniaRps(h, GOAL_END).map((healer) => deathTickAfter(healer, 1, h.game.tick, run(healer.position))),
   );
   return (deathsOf(h).get(SIXTY) ?? -Infinity) <= narniaEnd;
 }

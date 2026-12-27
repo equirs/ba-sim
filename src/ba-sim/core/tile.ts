@@ -27,7 +27,7 @@ export function sameTile(a: Tile, b: Tile): boolean {
 }
 
 /**
- * Returns the number of king moves between two tiles.
+ * Returns the distance between two tiles, where a diagonal step counts as 1.
  *
  * @example
  * ```ts

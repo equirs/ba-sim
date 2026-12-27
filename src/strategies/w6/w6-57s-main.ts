@@ -6,7 +6,7 @@ import { runUpWest } from "ba-sim/utils/movement";
 import { spawnedFrom } from "ba-sim/utils/penance";
 import { guaranteedInterface, holdWaveEndCheck, penanceLeftToSpawn, waitForHealerOut } from "ba-sim/utils/wave-end";
 import { MAIN_FAR_WEST, RUN_UP_WEST_START } from "ba-sim/tiles";
-import { SPAWN_INTERVAL, STALL_TICKS } from "ba-sim/mechanics";
+import { SPAWN_INTERVAL_TICKS, STALL_TICKS } from "ba-sim/mechanics";
 
 // by the fighter cave, shrink and spec here. close enough to keep runners rendered
 const NEAR_RUNNER_SPAWN = tile(24, 46);
@@ -58,7 +58,7 @@ export default attackerScript({
       fightersFrom(m, NEAR_RUNNER_SPAWN, () => m.game.tick >= thirtySix + LURE_DELAY_TICKS),
     );
     yield* m.startWalking(LURE_THE_42S);
-    yield* waitUntilTick(m, thirtySix + SPAWN_INTERVAL);
+    yield* waitUntilTick(m, thirtySix + SPAWN_INTERVAL_TICKS);
     yield* waitForHealerOut(m, FORTY_TWO_SECOND);
     const fortyTwo = m.game.tick;
     yield* m.startWalking(END_OF_THE_LANE);
@@ -122,7 +122,7 @@ const USUAL_END_TICK = 95;
 function* forceWaveEnd(m: AttackerApi, lastSpawn: number): ScriptSteps {
   let check = lastSpawn;
   while (penanceLeftToSpawn(m)) {
-    check += SPAWN_INTERVAL;
+    check += SPAWN_INTERVAL_TICKS;
     yield* waitUntilTick(m, check);
   }
   // wear the cape at least a tick before emoting

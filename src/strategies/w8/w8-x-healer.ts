@@ -245,7 +245,7 @@ const SIX_BY_FIFTY_FOUR: ReserveGoal = { spawnOn: { [FIFTY_FOUR]: waveTick(54.0)
  * 36s. Returns the call.
  */
 function* feedSecondCall(h: HealerApi, { firstCall, twentyFour, code, tracker }: SecondCall): ScriptSteps<PoisonFood> {
-  const call = yield* feedGuessingCall(h, [THIRTY, 30.0], firstCall);
+  const call = yield* feedGuessingCall(h, firstCall, { healerId: THIRTY, spawnTime: 30.0 });
   const toThirtySix = () => leaveForFreshSpawn(h, THIRTY_SIX, 36.0);
   yield* bringOutReserves(h, SIX_BY_FIFTY_FOUR, toThirtySix, tracker);
   const near = { deadline: toThirtySix, reach: SECOND_CALL_REACH, direct: true } as const;

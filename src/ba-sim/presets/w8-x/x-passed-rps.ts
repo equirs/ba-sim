@@ -3,7 +3,7 @@ import { chebyshev } from "../../core/tile";
 import { feedUpTo } from "../../utils/healer/healers";
 import { follows } from "../../utils/defender/east-relure";
 import { livingHealer } from "../../utils/penance/last-seen";
-import { deathAfter, foodsToDieBy } from "../../utils/penance/reserves";
+import { deathTickAfter, foodsToDieBy } from "../../utils/penance/reserves";
 
 // 18s, 24s, 30s and 36s
 const RPS = [3, 4, 5, 6];
@@ -29,7 +29,7 @@ export class PassedRps {
 
   /** The rp in reach that poison kills last, if there is one. */
   next(h: HealerApi): HealerView | undefined {
-    const death = (healer: HealerView) => deathAfter(healer, 0, h.game.tick);
+    const death = (healer: HealerView) => deathTickAfter(healer, 0, h.game.tick);
     return RPS.map((id) => livingHealer(h, id))
       .filter((healer) => healer !== undefined)
       .filter((healer) => !this.#fed.has(healer.id) && this.#takes(h, healer))

@@ -1,6 +1,6 @@
 import type { CombatNpcView, AttackerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
-import { damageInFlight, lastPenanceLeft, livingCombatNpc, ownHitsKill } from "../penance/combat-npcs";
+import { damageInFlight, lastCombatNpcLeft, livingCombatNpc, ownHitsKill } from "../penance/combat-npcs";
 import { BOUNCE_RANGE, WEAPON_RANGES } from "../../mechanics";
 
 // the tiles a walking npc may cover before the shot, which goes off a tick after the choice
@@ -24,7 +24,7 @@ export function bowFor(a: AttackerApi, npc: CombatNpcView): "venator" | "bow" {
  * @category Weapons and gear
  */
 export function finishingBow(a: AttackerApi, npc: CombatNpcView): "venator" | "bow" | "dark-bow" {
-  return lastPenanceLeft(a) ? "dark-bow" : bowFor(a, npc);
+  return lastCombatNpcLeft(a) ? "dark-bow" : bowFor(a, npc);
 }
 
 // the hitpoints left that the dark bow's two arrows likely finish, and one arrow of a faster bow likely doesn't
