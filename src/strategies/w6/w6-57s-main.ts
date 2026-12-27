@@ -8,33 +8,23 @@ import { guaranteedInterface, holdWaveEndCheck, penanceLeftToSpawn, waitForHeale
 import { MAIN_FAR_WEST, RUN_UP_WEST_START } from "ba-sim/tiles";
 import { SPAWN_INTERVAL, STALL_TICKS } from "ba-sim/mechanics";
 
-// by the fighter cave, where the main shrinks and claw specs, close enough to keep runners rendered
+// by the fighter cave, shrink and spec here. close enough to keep runners rendered
 const NEAR_RUNNER_SPAWN = tile(24, 46);
-// in the 42s's sight at its spawn, so it targets the main
+// in the 42s's los when it spawns, so it targets you
 const LURE_THE_42S = tile(36, 32);
-// down the x = 37 lane, which brings the 42s onto the healer player, 1 north of them
+// down the x = 37 lane, brings the 42s to 1n of the healer
 const END_OF_THE_LANE = tile(37, 30);
 const THIRTY_SIX_SECOND = 5;
 const FORTY_TWO_SECOND = 6;
-// from the 36s's spawn, which leaves it on the collector
+// counting from the 36s spawn, keeps it on the coll
 const LURE_DELAY_TICKS = 2;
-// from the last spawn, which is 46.8 when the 42s comes at 42.0
-const EMOTE_DELAY_TICKS = 8;
-// 57.0, the end of a cape at 46.8
-const USUAL_END_TICK = 95;
-// the walk in toward the fighter cave, a tick before a shrink
+// walk toward the fighter cave, a tick before shrinking
 const TOWARD_THE_RUNNERS = 29.4;
-const FIRST_CALL_END = 30.0;
-// the main claw specs the fighters spawning from then, the 30s and 36s
-const SPECCED_FROM = 30.0;
-const THIRTY_SIX = 36.0;
-
-const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_FROM);
 
 /**
- * Helps kill fighters from out of the healer spawn's sight, and claw specs the 30s and 36s ones. Then lures the 42s
- * down the lane to the healer player, and forces the wave end once every healer is out. If the 36s or 42s spawn late,
- * each step follows the actual spawn.
+ * Fight from the west, claw spec 30s and 36s fighters. Lure the 42s down the lane to the healer, then force the wave
+ * end once all healers are out.
+ * If the 36s or 42s spawn late, go by when they actually spawn.
  */
 export default attackerScript({
   id: "w6-57s-main",
@@ -46,15 +36,15 @@ export default attackerScript({
     m.keepCalling();
     yield* takeArrows(m, RUN_UP_WEST_START);
     yield* runUpWest(m, MAIN_FAR_WEST);
-    // only what's in bow range during the first call, so the main stays west
+    // only shoot what's in range during the first call, stay west
     yield* fightCombatNpcs(
       m,
       fightersFrom(m, MAIN_FAR_WEST, () => m.time >= TOWARD_THE_RUNNERS, false),
     );
-    // a main who shrinks moves in first; one who tags the 30s fighter from the spot moves in after
+    // if shrinking, move in first. otherwise tag the 30s fighter from here, then move in
     const shrinks = (yield* waitForEggToTell(m)) !== "blue-egg";
     if (shrinks) {
-      yield* m.send(m.clicks.walk(NEAR_RUNNER_SPAWN));
+      yield* m.startWalking(NEAR_RUNNER_SPAWN);
     }
     yield* holdEggCall(m);
     yield* fightCombatNpcs(
@@ -67,23 +57,28 @@ export default attackerScript({
       m,
       fightersFrom(m, NEAR_RUNNER_SPAWN, () => m.game.tick >= thirtySix + LURE_DELAY_TICKS),
     );
-    yield* m.send(m.clicks.walk(LURE_THE_42S));
+    yield* m.startWalking(LURE_THE_42S);
     yield* waitUntilTick(m, thirtySix + SPAWN_INTERVAL);
     yield* waitForHealerOut(m, FORTY_TWO_SECOND);
     const fortyTwo = m.game.tick;
-    yield* m.send(m.clicks.walk(END_OF_THE_LANE));
+    yield* m.startWalking(END_OF_THE_LANE);
     yield* forceWaveEnd(m, fortyTwo);
   },
 });
 
-// fighters first, back to the spot between bow attacks, and the melee switch for the specs
+// spec 30s and 36s fighters
+const SPECCED_FROM = 30.0;
+const THIRTY_SIX = 36.0;
+const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_FROM);
+
+// fighters first, back to the spot between shots, melee switch for specs
 function fightersFrom(m: AttackerApi, spot: Tile, done: () => boolean, chase = true): FightPlan {
   return {
     prefer: "fighter",
     loadout: (npc) => (specced(npc) ? "claws" : bowFor(m, npc)),
     spec: specced,
     specFirst: true,
-    // not ahead of the 30s, which a blue first call has the main tag with the bow
+    // not before the 30s, since you bow tag it if first call is blue
     ready: clawsBefore(m, [THIRTY_SIX]),
     home: spot,
     kiteTo: spot,
@@ -92,9 +87,11 @@ function fightersFrom(m: AttackerApi, spot: Tile, done: () => boolean, chase = t
   };
 }
 
-// A shrink at 30.0 holds a first call of red or green eggs until 32.4, so the collector can take them, and the 2a tags
-// the 30s fighter. Blue eggs don't help this strat, so the collector waits for the next call instead, and the main tags
-// the 30s fighter at 30.0 with the first guess at the new call. The scroller's attack then always answers the new call.
+const FIRST_CALL_END = 30.0;
+
+// Red/green first call: shrink at 30.0 to hold it until 32.4 so coll can grab eggs, 2a tags the 30s fighter.
+// Blue: useless here, so don't shrink. Guess the new call by tagging the 30s fighter at 30.0, scroller always hits on
+// the new call.
 function* holdEggCall(m: AttackerApi): ScriptSteps {
   const firstCall = m.heard;
   yield* m.waitUntilTime(FIRST_CALL_END);
@@ -114,20 +111,25 @@ function* waitUntilTick(m: AttackerApi, tick: number): ScriptSteps {
   yield* m.waitUntil(() => m.game.tick >= tick, Infinity);
 }
 
-// A strength cape over the next check moves it to the cape's end. The note and tablet read just before it queue their
-// seconds, which force the check from the cape's end to the last death. A cape after 46.8 ends the wave late, so the
-// main calls the end time, e.g. "66" for a cape at 57.0.
+// counting from the last spawn, 46.8 if the 42s is on time
+const EMOTE_DELAY_TICKS = 8;
+// 57.0, when a cape at 46.8 ends
+const USUAL_END_TICK = 95;
+
+// Strength cape over the next check moves it to when the cape ends. Read note and tablet right before so they queue and
+// force the check until the last death.
+// If you cape after 46.8, call the end time, e.g. "66" for a cape at 57.0.
 function* forceWaveEnd(m: AttackerApi, lastSpawn: number): ScriptSteps {
   let check = lastSpawn;
   while (penanceLeftToSpawn(m)) {
     check += SPAWN_INTERVAL;
     yield* waitUntilTick(m, check);
   }
-  // mains wear the cape at least a tick ahead of the emote
+  // wear the cape at least a tick before emoting
   yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS - 1);
   yield* m.wearForStall("strength-cape");
   yield* waitUntilTick(m, check + EMOTE_DELAY_TICKS);
-  // a fighter or ranger's attack refuses the cape for a while, so the cape waits it out and goes on late
+  // can't cape right after being hit, so wait it out
   yield* m.waitUntil(() => !m.me.inCombat, Infinity);
   const firstCheck = m.game.tick + 1 + STALL_TICKS["strength-cape"];
   if (firstCheck > USUAL_END_TICK) {

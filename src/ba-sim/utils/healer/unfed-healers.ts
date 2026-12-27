@@ -43,7 +43,7 @@ export function* poisonUnfed(h: HealerApi, healerId: number, deadline: Deadline)
     if (seen === undefined || sameTile(seen, h.me.position)) {
       return;
     }
-    yield* h.send(h.clicks.walk(seen));
+    yield* h.startWalking(seen);
   }
 }
 

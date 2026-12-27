@@ -7,36 +7,26 @@ import { eachTick } from "../../utils/basics/each-tick";
 import { livingHealer } from "../../utils/penance/last-seen";
 import { follows } from "../../utils/defender/east-relure";
 
-const THIRTY = 5;
-const THIRTY_SIX = 6;
-// the restock's takes of the call, then a Stock-Up for a mix in case the call changes (a "3x left click")
-const RESTOCK_TAKES = 3;
-// north-east of the cannon, then down its east side toward the dispenser
-const SOUTH_WEST_WAY = [tile(43, 40), tile(38, 26), tile(37, 24)];
-const RUN_STEP = 2;
-
-/** The W8 X healer's restock. */
+/** How to restock. */
 export interface XEightRestock {
   readonly call: PoisonFood;
-  /**
-   * Whether the player starts south-west when a 30s or 36s follows, which lets it spray the player and stay (3x code).
-   */
+  /** Whether to head southwest if a 30s or 36s is on you, so it can spray you and stay there (3x). */
   readonly southWest: boolean;
 }
 
-/** What the W8 X healer knows after the restock. */
+/** How the restock went. */
 export interface XEightRestocked {
   readonly call: PoisonFood;
-  /** When the player reached the dispenser, in wave seconds. */
+  /** When you reached the dispenser, in seconds. */
   readonly arrived: number;
-  /** The 30s and 36s that followed the player when last seen. */
+  /** 30s and 36s that were following you when last seen. */
   readonly followers: readonly number[];
 }
 
-/**
- * Restocks: destroys other food on the way, takes the call 3 times and stocks up, which leaves a few of each food in
- * case the call changes.
- */
+const THIRTY = 5;
+const THIRTY_SIX = 6;
+
+/** Destroy other food on the way, take 3 times and stock. Leaves a few of each food in case the call changes. */
 export function* restockXEight(h: HealerApi, restock: XEightRestock): ScriptSteps<XEightRestocked> {
   const following = new Set<number>();
   const watch = () => {
@@ -51,14 +41,17 @@ export function* restockXEight(h: HealerApi, restock: XEightRestock): ScriptStep
   return { call: restock.call, arrived, followers: [...following] };
 }
 
-// returns when the player reached the dispenser
+// 3x left click, then stock in case the call changes
+const RESTOCK_TAKES = 3;
+
+// returns when you reached the dispenser
 function* takeFoods(h: HealerApi, { call, southWest }: XEightRestock): ScriptSteps<number> {
   if (southWest) {
     yield* southWestIfFollowed(h);
   }
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
+  yield* h.startWalking(HEALER_DISPENSER);
   yield* destroyOtherFood(h);
-  // around the cannon once the 30s or 36s could follow, or it misses the reds
+  // go around the cannon if the 30s or 36s could follow you, otherwise it misses the reds
   yield* toTheDispenserAround(h, [THIRTY, THIRTY_SIX], Infinity);
   const arrived = h.time;
   for (let take = 0; take < RESTOCK_TAKES; take++) {
@@ -68,18 +61,22 @@ function* takeFoods(h: HealerApi, { call, southWest }: XEightRestock): ScriptSte
   return arrived;
 }
 
-// Starts toward (43,40), then on south-west if a 30s or 36s follows, each click a tick before the player reaches the
-// waypoint before
+// ne of the cannon, then down its east side to the dispenser
+const SOUTH_WEST_WAY = [tile(43, 40), tile(38, 26), tile(37, 24)];
+const RUN_STEP = 2;
+
+// Start toward (43,40), then go southwest if a 30s or 36s follows. Click each waypoint a tick before you reach the last
+// one.
 function* southWestIfFollowed(h: HealerApi): ScriptSteps {
   const [first, ...rest] = SOUTH_WEST_WAY;
-  yield* h.send(h.clicks.walk(first!));
+  yield* h.startWalking(first!);
   let at = first!;
   for (const next of rest) {
     yield* h.waitUntil(() => chebyshev(h.me.position, at) <= RUN_STEP, Infinity);
     if (next === rest[0] && !followed(h)) {
       return;
     }
-    yield* h.send(h.clicks.walk(next));
+    yield* h.startWalking(next);
     at = next;
   }
   yield* h.waitUntil(() => chebyshev(h.me.position, at) <= RUN_STEP, Infinity);

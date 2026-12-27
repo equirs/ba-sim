@@ -265,14 +265,13 @@ export class PlayerApi<Heard extends HornCall = HornCall, ToTell extends HornCal
     return previewMovement(this.#game, this.#player, named).steps.map(({ x, y }) => ({ x, y }));
   }
 
-  *drop(count: number, kind?: ItemKind, perTick = 1): ScriptSteps {
+  *drop(count: number, kind?: ItemKind): ScriptSteps {
     // the sandbox passes a missing kind as null
     const named = kind ?? null;
     const { item, walkOn } = named === null ? yield* this.#hearItemHere() : { item: named, walkOn: null };
-    const commands = this.clicks.drop(item, count);
-    for (let i = 0; i < commands.length; i += perTick) {
-      const last = i + perTick >= commands.length;
-      yield [...commands.slice(i, i + perTick), ...(last && walkOn !== null ? [this.clicks.walk(walkOn)] : [])];
+    const commands = [...this.clicks.drop(item, count), ...(walkOn === null ? [] : [this.clicks.walk(walkOn)])];
+    if (commands.length > 0) {
+      yield commands;
     }
   }
 

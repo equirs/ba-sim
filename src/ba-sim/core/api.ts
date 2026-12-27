@@ -1,5 +1,5 @@
-// The types of the "ba-sim" module that scripts import, whose docs script authors see. The sim's own classes implement
-// them.
+// The types of the "ba-sim" module that scripts import, with browsable docs for script authors.
+// The sim's own classes implement them.
 
 export * from "./script-info";
 export * from "./player-api";

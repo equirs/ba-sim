@@ -3,8 +3,8 @@ import { WEST_OF_RUNNER_SPAWN, WEST_MOVEMENT_END, RUN_UP_WEST_START } from "ba-s
 
 /**
  * Wave 2/3 collector with no early egg strats.
- * Blocks first west runner for 1 tile, blocks remaining west runners from spawn. Idle, it only calls from the spawn, so
- * the defender handles west runners itself.
+ * Block first runner for 1t if it's w, block remaining w runners from spawn.
+ * When idle, the def should block runners instead.
  */
 export default collectorScript({
   id: "w2-eggless-coll",
@@ -18,12 +18,12 @@ export default collectorScript({
     if (idle) {
       return;
     }
-    yield* d.send(d.clicks.walk(RUN_UP_WEST_START));
+    yield* d.startWalking(RUN_UP_WEST_START);
     yield* d.waitUntilTime(3.0);
-    yield* d.send(d.clicks.walk(tile(25, 46)));
+    yield* d.startWalking(tile(25, 46));
     yield* d.waitUntilTime(7.2);
-    yield* d.send(d.clicks.walk(WEST_MOVEMENT_END));
+    yield* d.startWalking(WEST_MOVEMENT_END);
     yield* d.waitUntilTime(10.8);
-    yield* d.send(d.clicks.walk(WEST_OF_RUNNER_SPAWN));
+    yield* d.startWalking(WEST_OF_RUNNER_SPAWN);
   },
 });

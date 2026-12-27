@@ -33,11 +33,11 @@ export function penanceStep(p: PlayerApi, at: Tile, destination: Tile): Tile {
 }
 
 /**
- * Which of a runner's step tiles a player keeps off: every one, the ones that hold the runner back a tick, or only the
- * side tile of a diagonal step. A player on the side tile doesn't hold the runner back, but it steps straight instead,
- * which shifts its path a column.
+ * Which kinds of runner bumps a player needs to avoid: all of them, ones that bump vertically on the way to the trap
+ * (which pushes back its death), or those that block from the side during diagonal movement (may not push back dying
+ * but can leave the runner in a different targeting zone).
  *
- * @category Keeping off runners
+ * @category Avoiding runner bumps
  */
 export type KeepOff = "every" | "holding" | "side";
 
@@ -151,7 +151,7 @@ function runnerStepTiles(p: PlayerApi, runner: RunnerView, steps: number, guard:
 /**
  * Which runners a player keeps out of the way of.
  *
- * @category Keeping off runners
+ * @category Avoiding runner bumps
  */
 export interface RunnerGuard {
   /** Also counts standing runners' steps toward the trap food, e.g. when lure food draws runners past the player. */
@@ -334,7 +334,7 @@ function stopsInWay(p: PlayerApi, commands: Command[], guard: RunnerGuard): bool
  * Returns a walk to a clear tile when the player would stand in a runner's coming steps after the commands, or null.
  * Runners move before players, so a player standing in a runner's next step blocks it unless they leave in time.
  *
- * @category Keeping off runners
+ * @category Avoiding runner bumps
  */
 export function stepAsideFromRunners(p: PlayerApi, commands: Command[] = [], guard: RunnerGuard = {}): Command | null {
   const movesOntoPath = stopsInWay(p, commands, guard);
@@ -355,13 +355,13 @@ export function stepAsideFromRunners(p: PlayerApi, commands: Command[] = [], gua
  * standing player blocks penance, which can split a stack the defender built. A player who ended up on the defender's
  * trap food tile stays until the defender steps off, since stepping off would phase them.
  *
- * @category Keeping off runners
+ * @category Avoiding runner bumps
  */
 export function* waitOffRunnerPaths(p: PlayerApi, done: () => boolean): ScriptSteps {
   while (!done()) {
     const stepsAside = p.me.idle && !onDefendersTile(p) && onRunnerPath(p, p.me.position, BLOCK_STEPS);
     const aside = stepsAside ? tileAside(p) : null;
-    yield* aside === null ? p.wait() : p.send(p.clicks.walk(aside));
+    yield* aside === null ? p.wait() : p.startWalking(aside);
   }
 }
 
@@ -369,7 +369,7 @@ export function* waitOffRunnerPaths(p: PlayerApi, done: () => boolean): ScriptSt
  * Walks to the tile around the defender's held tile, holding wherever the next steps would block a runner, and gives up
  * after the limit in ticks. A bumped runner takes another path, which can leave it without sight of the trap food.
  *
- * @category Keeping off runners
+ * @category Avoiding runner bumps
  */
 export function* walkOffRunnerPaths(p: PlayerApi, to: Tile, limit = WALK_LIMIT, guard: RunnerGuard = {}): ScriptSteps {
   for (let ticks = 0; ticks < limit && !sameTile(p.me.position, to); ticks++) {
@@ -380,7 +380,7 @@ export function* walkOffRunnerPaths(p: PlayerApi, to: Tile, limit = WALK_LIMIT, 
 /**
  * Takes one tick of {@link walkOffRunnerPaths}, e.g. inside a loop that also feeds healers on the way.
  *
- * @category Keeping off runners
+ * @category Avoiding runner bumps
  */
 export function* stepOffRunnerPaths(p: PlayerApi, to: Tile, guard: RunnerGuard = {}): ScriptSteps {
   const command = keepOffDefender(p, p.clicks.walk(to));

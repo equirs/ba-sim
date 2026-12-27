@@ -48,7 +48,7 @@ export function* westTrail(d: DefenderApi, trapFood: number): ScriptSteps {
   yield* d.startWalking(NORTH_OF_TRAP);
   for (const at of TRAIL_FOOD) {
     yield* d.waitUntilOn(at);
-    yield* d.send(...d.clicks.drop(yield* d.hearCall()));
+    yield* d.drop(1, yield* d.hearCall());
   }
   yield* d.dropOnArrival(trapFood);
 }
@@ -57,8 +57,8 @@ function* letOneRunnerOn(d: DefenderApi): ScriptSteps {
   if (d.game.runnersLeft < d.game.runnersTotal) {
     return;
   }
-  yield* d.send(d.clicks.walk(EAST_OF_TRAP));
+  yield* d.startWalking(EAST_OF_TRAP);
   const onFood = () => d.game.runners.some(({ position }) => sameTile(position, NORTH_OF_TRAP));
   yield* d.waitUntil(() => onFood() || d.game.runnersLeft < d.game.runnersTotal || d.time >= LAST_SPAWN, LOGS_TICKS);
-  yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
+  yield* d.startWalking(NORTH_OF_TRAP);
 }

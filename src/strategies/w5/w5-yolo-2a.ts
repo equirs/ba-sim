@@ -3,10 +3,7 @@ import { EAST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
 import { secondWestSpecs } from "ba-sim/presets";
 import { EAST_CANNON } from "ba-sim/tiles";
 
-/**
- * Fights from far west and claw specs the 30s and 36s rangers, then waits by the east cannon to shoot leftover penance
- * once the collector loads reds.
- */
+/** Fight from far west, claw spec 30s and 36s rangers. Wait at the east cannon in case leftovers need reds. */
 export default attackerScript({
   id: "w5-yolo-2a",
   name: "Yolo 2a",

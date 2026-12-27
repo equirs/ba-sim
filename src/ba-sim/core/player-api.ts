@@ -328,21 +328,18 @@ export interface PlayerApi {
    */
   walkTo(to: Tile): ScriptSteps;
   /**
-   * Drops the first `count` items of the kind, `perTick` per tick, and waits for the last to land. Drops the heard food
-   * unless given another kind (e.g. `d.drop(1, d.badFood)`). A player walking before the food is heard stops on their
-   * tile to wait for it, then walks on with the last drop.
+   * Drops the first `count` items of the kind in one tick, the heard food unless given another kind. A player walking
+   * before the food is heard stops on their tile to wait for it, then walks on with the drop.
    *
    * @example
    * ```ts
    * yield* d.drop(3);
    * yield* d.drop(1, d.badFood);
-   * // five in one tick
-   * yield* d.drop(5, yield* d.hearCall(), 5);
    * ```
    *
    * @category Food and items
    */
-  drop(count: number, kind?: ItemKind, perTick?: number): ScriptSteps;
+  drop(count: number, kind?: ItemKind): ScriptSteps;
   /**
    * Drops items on the destination all at once when the player arrives, the heard food unless given another kind. Given a next tile, walks on in the same tick, as fast players click both while standing there: the drop lands
    * before that tick's movement. A function picks the next tile on arrival, or none by returning null.

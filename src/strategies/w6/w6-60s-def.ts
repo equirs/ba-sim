@@ -27,58 +27,20 @@ import {
   EAST_LAUNCHER,
 } from "ba-sim/tiles";
 
-// the 60s strat's tiles, by the east wall, where the 6s healer aggros the defender
+// east wall, where the 6s aggros on you
 const WALL_APPROACH = tile(46, 31);
 // safety food drop spot, pulls 6s to east wall
 const EAST_WALL = tile(47, 29);
-const SHIR_MAINSTACK_FOOD = 5;
-// 4 east of shir mainstack
-const DELAY_18_HEALER = tile(SHIR_MAINSTACK.x + 4, SHIR_MAINSTACK.y);
-// two tiles west of the west logs, out of sight of the 24s
+// 2w of west logs, out of the 24s's sight
 const LOGS_HIDING_TILE = tile(26, 45);
-// 1 ne of the n trap food
-const BESIDE_NORTH_FOOD = tile(46, 36);
-// keeps runners from dying and allows them to stack n of the e trap food
-const RELURE_TILE = tile(45, 38);
-// step south, since stepping north can block an east last runner, unless that blocks one coming from the south
-const MULTI_STEP_OFF = tile(EAST_OF_TRAP.x, EAST_OF_TRAP.y - 2);
-const NORTH_MULTI_STEP_OFF = tile(EAST_OF_TRAP.x, EAST_OF_TRAP.y + 2);
-// stepping off the north food then soft crashes
-const STEP_OFF_CYCLE_TICK = 4;
-// where the player healer body blocks the 42 and 48
-const HEALER_BLOCK = tile(46, 39);
-const BLOCKED_SPOT = tile(47, 39);
-const FORTY_TWO_SECOND_ID = 5;
-// last possible step out that leaves time to drop, repair and mk at 54.0
-const LAST_STEP_OUT = 48.0;
-// a later step off the north food can't finish the relure before the 42 spawns
-const RELURE_CLICK = 37.8;
-// puts the defender 1e of the trap as the 42 spawns
-const LATE_STEP_TO_TRAP = 41.4;
-// brings the 42 to its body block spot
-const LATE_STEP_EAST = 45.0;
-// the last repair that finishes before the 54.0 multikill
-const LAST_LATE_REPAIR = 51.0;
-// 42.0
-const LATE_RUNNER_SPAWN_TICK = 70;
-const MULTIKILL = 54.0;
-// a later multikill that kills every runner beats a shot at a stray
-const LATEST_HELD_MULTIKILL = 63.0;
-// runners stand on the stack before the lead steps onto the food, or they crash on it
-const STACK_MARGIN = 2 * TICK;
-// the 54.0 multikill's runners die on 55.8, the first click whose shot passes them over for the stray
-const STACK_DIES_CLICK = 55.8;
 
 /**
  * Def strat for 60s w6. Healer can 1x or 2x OS for 42 and 48 reserve spawns.
- *
- * This is an east start strat, so it requires some fixes for early runner crashes and may result in some
- * late (but uncommon) runner deaths. Because there is typically no coll lure, the def helps lure the 6s healer
- * to the east wall while delaying the 12s, dipping east of the ms for the 18s, and hiding from the 24s.
- *
- * A simple relure maneuever helps keep the 42 and 48 reserves on optimal body block spots while waiting along the east
- * wall. The defender usually multikills at 54.0 to end the wave on time. Some crashes and bad perms need a later one,
- * up to 60 with a last west runner spawning at 42.
+ * East start, so it needs some fixes for early runner crashes and may result in some late (but uncommon) runner deaths.
+ * No coll lure, so help lure the 6s to the east wall while delaying the 12s, dip east of the ms for the 18s, hide from
+ * the 24s.
+ * A simple relure keeps the 42 and 48 on their body block spots along the east wall. Usually multi at 54.0. Some
+ * crashes and bad perms need a later one, up to 60 if a w last runner spawns at 42.
  */
 export default defenderScript({
   id: "w6-60s-def",
@@ -109,6 +71,10 @@ export default defenderScript({
   },
 });
 
+const SHIR_MAINSTACK_FOOD = 5;
+// 4 east of shir mainstack
+const DELAY_18_HEALER = tile(SHIR_MAINSTACK.x + 4, SHIR_MAINSTACK.y);
+
 // drops trail and Shir ms, recovers a first ww runner
 function* dropTrailAndMs(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(SHIR_MAINSTACK);
@@ -120,15 +86,18 @@ function* dropTrailAndMs(d: DefenderApi): ScriptSteps {
   }
   yield* d.dropOnArrival(recover ? SHIR_MAINSTACK_FOOD - 1 : SHIR_MAINSTACK_FOOD);
   if (recover) {
-    // in the zone the runner walks into, so it searches and finds the mainstack
+    // in the zone the runner walks into, so it finds the ms
     yield* d.startWalking(WEST_OF_HAMMER);
     yield* d.dropOnArrival(1);
     d.note("recovered a ww first runner");
   } else {
-    // where the 18s healer loses track of the defender
+    // 18s healer loses you here
     yield* d.walkTo(DELAY_18_HEALER);
   }
 }
+
+// 1 ne of the n trap food
+const BESIDE_NORTH_FOOD = tile(46, 36);
 
 /**
  * Waits for a runner to die before stepping 1n of trap. Potentially drops 2nd call food, repairs ASAP
@@ -138,7 +107,7 @@ function* waitAndRepairNorth(d: DefenderApi, firstCall: Food): ScriptSteps {
   yield* d.walkTo(BESIDE_NORTH_FOOD);
   yield* d.waitUntil(() => lastKill() || d.game.runners.some((runner) => sameTile(runner.position, NORTH_OF_TRAP)));
   yield* d.walkTo(NORTH_OF_TRAP);
-  // the heard call blanks when the call changes
+  // no call right after it changes
   if (d.heard !== firstCall) {
     yield* d.drop(1);
   }
@@ -147,18 +116,26 @@ function* waitAndRepairNorth(d: DefenderApi, firstCall: Food): ScriptSteps {
   d.note("repaired on the north food");
 }
 
+// stepping off the north food then soft crashes
+const STEP_OFF_CYCLE_TICK = 4;
+// any later and you can't finish the relure before the 42 spawns
+const RELURE_CLICK = 37.8;
+const MULTIKILL = 54.0;
+// runners from the 54.0 multi die on 55.8, first click that hits the stray instead of them
+const STACK_DIES_CLICK = 55.8;
+
 /**
- * Waits for a soft crash tick to do the relure sequence, which moves into the cubby to bring the 42 into position, and
- * then repairs and multikills at the first opportunity.
+ * Wait for a soft crash tick to start the relure, step into the cubby to bring the 42 into position, then repair and
+ * multi as soon as possible.
  */
 function* executeSecondCall(d: DefenderApi): ScriptSteps {
   const softCrashes = () =>
     d.game.runners.every((runner) => !targetsNorthFood(runner) || runner.cycleTick === STEP_OFF_CYCLE_TICK);
-  // an earlier step off leaves the runners' cycle tick 4 at 37.8 with the food gone, which crashes them
+  // stepping off earlier crashes the runners, food would be gone on their cycle tick 4 at 37.8
   yield* d.waitUntilTime(RELURE_CLICK);
   yield* d.waitUntil(() => softCrashes() || d.time > RELURE_CLICK + TICK / 2);
   yield* d.time > RELURE_CLICK + TICK / 2 ? lateRelure(d) : relure(d);
-  // a late west last runner is known well before the multikill, so the call goes out once the cannon is ready
+  // you know about a late w last runner well before the multi, so call it once the cannon is ready
   const callsEarly = () => lastRunnerIsLateAndWest(d) && cannonReady(d, EAST_LAUNCHER);
   yield* d.waitUntil(() => callsEarly() || d.time >= MULTIKILL - TICK / 2);
   if (d.time < MULTIKILL - TICK / 2) {
@@ -175,9 +152,14 @@ function targetsNorthFood(runner: RunnerView): boolean {
   return runner.target !== null && sameTile(runner.target.tile, NORTH_OF_TRAP);
 }
 
-// waits on the east wall until the healer has the 42 body blocked, then steps back to drop and repair
+// keeps runners alive, lets them stack n of the e trap food
+const RELURE_TILE = tile(45, 38);
+// last step out that leaves time to drop, repair and mk at 54.0
+const LAST_STEP_OUT = 48.0;
+
+// wait on the east wall until healer has the 42 body blocked, then step back to drop and repair
 function* relure(d: DefenderApi): ScriptSteps {
-  // normally click to step-off at 37.8
+  // usually step off at 37.8
   yield* d.startWalking(SOUTH_EAST_OF_TRAP);
   yield* d.dropOnArrival(1, RELURE_TILE);
   yield* d.dropOnArrival(1, TWO_EAST_OF_TRAP);
@@ -189,9 +171,13 @@ function* relure(d: DefenderApi): ScriptSteps {
   d.note("repaired next to the trap");
 }
 
-// wait for the player healer to get into position next to the 42 and land a food on it. Only then can you step out.
-// a human healer clicks the 42 after arriving, so their arrival is too early
-// if no 42, then it doesn't matter, just step out.
+// healer body blocks the 42 and 48 here
+const HEALER_BLOCK = tile(46, 39);
+const BLOCKED_SPOT = tile(47, 39);
+const FORTY_TWO_SECOND_ID = 5;
+
+// Wait for the healer to be next to the 42 with a food landed on it before stepping out. If there's no 42, just step
+// out.
 function fortyTwoIsBlocked(d: DefenderApi): boolean {
   const healer = d.game.healer(FORTY_TWO_SECOND_ID);
   if (healer === undefined) {
@@ -202,7 +188,14 @@ function fortyTwoIsBlocked(d: DefenderApi): boolean {
   return onBlock && healer.foodsEaten > 0 && (!chasing || sameTile(healer.position, BLOCKED_SPOT));
 }
 
-// too late to drop at the relure tile, which would lose the 42, so this lures it from next to the trap
+// puts you 1e of trap as the 42 spawns
+const LATE_STEP_TO_TRAP = 41.4;
+// brings the 42 to its body block spot
+const LATE_STEP_EAST = 45.0;
+// last repair that finishes before the 54.0 multi
+const LAST_LATE_REPAIR = 51.0;
+
+// too late to drop at the relure tile without losing the 42, so lure it from next to the trap instead
 function* lateRelure(d: DefenderApi): ScriptSteps {
   d.note("late relure from next to the trap");
   yield* d.waitUntilTime(LATE_STEP_TO_TRAP);
@@ -212,11 +205,14 @@ function* lateRelure(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(TWO_EAST_OF_TRAP);
   yield* d.waitUntil(() => fortyTwoIsBlocked(d) || d.time >= LAST_STEP_OUT);
   yield* d.walkTo(EAST_OF_TRAP);
-  // runners that reached the food during the step east die on the trap, so a repair before that does nothing
+  // runners that got to the food while you stepped east die on the trap, so wait for that before repairing
   yield* d.waitUntil(() => d.game.traps.east.needsRepair || d.time >= LAST_LATE_REPAIR);
   yield* d.repair();
   d.note("repaired next to the trap");
 }
+
+// 42.0
+const LATE_RUNNER_SPAWN_TICK = 70;
 
 // this dude can't reach the trap in time for a 54.0 or 57.0 mk
 function lastRunnerIsLateAndWest(d: DefenderApi): boolean {
@@ -224,16 +220,21 @@ function lastRunnerIsLateAndWest(d: DefenderApi): boolean {
   return last !== undefined && last.spawnedOn >= LATE_RUNNER_SPAWN_TICK && last.freeMovements[0] === "west";
 }
 
-// public chat, since a shooter with the launcher open still sees the overhead text. The time is the shooters' first
-// click, which reads a tick after the call
+// Public chat, shooters with the launcher open can still see it overhead. The time is their first click, a tick after
+// the call.
 function callShootRunner(d: DefenderApi, at: number, note: string): void {
   d.note(note);
   d.chat(`shoot runner at ${at.toFixed(1)}`, "public");
 }
 
+// a later multi that gets everyone is better than shooting a stray
+const LATEST_HELD_MULTIKILL = 63.0;
+// runners must be on the stack before the lead steps onto the food, otherwise they crash on it
+const STACK_MARGIN = 2 * TICK;
+
 /**
- * Holds the multikill when runners would share food, for a slow multi once the last of them reaches the stack, by 63.0.
- * A lone stray that won't reach it by then gets a shot from the cannon instead.
+ * Hold the multi if runners would share food, then slow multi once the last one stacks, up to 63.0. If a lone stray
+ * can't make it by then, call for a shot instead.
  */
 function* holdOrShootStray(d: DefenderApi): ScriptSteps {
   const living = d.game.runners.filter(({ dying }) => !dying);
@@ -241,7 +242,7 @@ function* holdOrShootStray(d: DefenderApi): ScriptSteps {
   const strays = living.filter((runner) => arrivals.get(runner)! > LATEST_HELD_MULTIKILL);
   const [stray] = strays;
   if (strays.length === 1 && canShootRunner(d, stray!, EAST_LAUNCHER)) {
-    // a stray nearer the launcher than the stack is already the target
+    // already the target if it's closer to the launcher than the stack
     const now = runnerTarget(d, EAST_LAUNCHER)?.id === stray!.id;
     callShootRunner(d, now ? d.time + TICK : STACK_DIES_CLICK, "called shoot runner");
   } else if (lastRunnerIsLateAndWest(d)) {
@@ -261,8 +262,7 @@ function* holdOrShootStray(d: DefenderApi): ScriptSteps {
   }
 }
 
-// if an early runner crashed beforehand and will eat later than other runners, it won't insta-retarget on the multi.
-// instead it'll just crash
+// if an early runner crashed and will eat later than the others, it won't insta-retarget on the multi, it'll just crash
 function earlierRunnerIsLate(living: readonly RunnerView[]): boolean {
   return living.some(
     (runner) => !onTheStack(runner) && living.some((other) => onTheStack(other) && other.id > runner.id),
@@ -273,11 +273,11 @@ function onTheStack(runner: RunnerView): boolean {
   return Math.abs(runner.position.x - EAST_OF_TRAP.x) + Math.abs(runner.position.y - EAST_OF_TRAP.y) <= 1;
 }
 
-// A hard crashed runner searches again on its next cycle and targets the food item another runner is about to eat, so
-// it crashes again. The hold lets it retarget first.
+// a hard crashed runner targets the food another runner is about to eat on its next cycle, then crashes again. holding
+// lets it retarget first
 function crashedRunnerSharesFood(living: readonly RunnerView[]): boolean {
   const crashed = living.filter((runner) => runner.target === null && !onTheStack(runner));
-  // an earlier runner on the stack eats on the step-off, before the crashed runner searches
+  // earlier runners on the stack eat on the step off, before the crashed one searches
   const eatsLater = (runner: RunnerView, other: RunnerView) =>
     targetsTrapFood(other) && (other.id > runner.id || !onTheStack(other));
   return (
@@ -289,6 +289,10 @@ function targetsTrapFood(runner: RunnerView): boolean {
   return runner.target !== null && chebyshev(runner.target.tile, EAST_TRAP) <= 1;
 }
 
+// step south, since stepping north can block an e last runner (unless one is coming from the south)
+const MULTI_STEP_OFF = tile(EAST_OF_TRAP.x, EAST_OF_TRAP.y - 2);
+const NORTH_MULTI_STEP_OFF = tile(EAST_OF_TRAP.x, EAST_OF_TRAP.y + 2);
+
 function multiStepOff(d: DefenderApi): Tile {
   const fromTheSouth = d.game.runners.some(
     (runner) => !runner.dying && !onTheStack(runner) && runner.position.y < EAST_OF_TRAP.y,
@@ -296,8 +300,8 @@ function multiStepOff(d: DefenderApi): Tile {
   return fromTheSouth ? NORTH_MULTI_STEP_OFF : MULTI_STEP_OFF;
 }
 
-// a runner still alive once the trap is spent can be shot from the cannon instead. The defender waits for the last
-// runner to die, since the wave counts as lost once the defender is done with the trap empty
+// If a runner is still alive once the trap is empty, it can be shot. Wait for the last runner to die, the wave counts
+// as lost if you're done with an empty trap.
 function* callForEmptyTrap(d: DefenderApi): ScriptSteps {
   const living = () => d.game.runners.filter(({ dying }) => !dying);
   const spent = () => d.game.traps.east.charges === 0 && living().length > 0;

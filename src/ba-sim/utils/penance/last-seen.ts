@@ -56,5 +56,5 @@ function lastSeenTile(h: PlayerApi, healerId: number): Tile | null {
 export function* lookWhereLastSeen(h: PlayerApi, healerId: number): ScriptSteps {
   const last = lastSeenTile(h, healerId);
   const heading = last !== null && sameTile(h.me.destination ?? h.me.position, last);
-  yield* last === null || heading ? h.wait() : h.send(h.clicks.walk(last));
+  yield* last === null || heading ? h.wait() : h.startWalking(last);
 }

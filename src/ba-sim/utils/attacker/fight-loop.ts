@@ -68,7 +68,7 @@ class CombatFight {
     const stop = this.#stopOffLimits();
     if (stop !== null) {
       this.#attacking = undefined;
-      return yield* a.send(a.clicks.walk(stop));
+      return yield* a.startWalking(stop);
     }
     const lure = this.#plan.lures?.step(a) ?? null;
     if (lure !== null) {
@@ -187,7 +187,7 @@ class CombatFight {
 }
 
 function* walkOn(a: AttackerApi, to: Tile): ScriptSteps {
-  yield* a.me.destination !== null && sameTile(a.me.destination, to) ? a.wait() : a.send(a.clicks.walk(to));
+  yield* a.me.destination !== null && sameTile(a.me.destination, to) ? a.wait() : a.startWalking(to);
 }
 
 // whether the player stands on the tile or walks to it

@@ -6,27 +6,12 @@ import { ownHitsKill, spawnedAt } from "ba-sim/utils/penance";
 import { RANGER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
 import { SPAWN_INTERVAL, WEAPON_RANGES, BOUNCE_RANGE } from "ba-sim/mechanics";
 
-// east of the ranger spawn, where the 2a shoots rangers as they spawn
+// 1e of ranger spawn, shoot rangers as they spawn
 const BESIDE_RANGER_SPAWN = tile(RANGER_SPAWN.x + 1, RANGER_SPAWN.y);
-// the call change, when the main guesses first and the 2a a tick later
-const MAIN_GUESS = 30.0;
-const SECOND_GUESS = 30.6;
-// the last shot before the guess that leaves the bow ready for it
-const LAST_SHOT_BEFORE_GUESS = 29.4;
-const SPECCED_SPAWNS = [30.0, 36.0];
-// the 3rd age bow's ticks between shots
-const SHOT_TICKS = 4;
-
-const isClawSpecced = (npc: CombatNpcView) =>
-  npc.kind === "ranger" && SPECCED_SPAWNS.some((seconds) => spawnedAt(npc, seconds));
-
-// the main claw specs the 6s fighter and kills it quickly, so the 2a leaves it alone
-const isSixesFighter = (npc: CombatNpcView) => npc.kind === "fighter" && npc.id === 1;
 
 /**
- * Takes arrows and runs up the west side, shooting rangers and then fighters while closing in on the ranger spawn.
- * Claw specs the 30s and 36s rangers. Red guesses the 30.0 call a tick after the main, shooting the 30s ranger with the
- * guess arrows from beside its spawn.
+ * Grab arrows, run up west side, move in on the ranger spawn as you shoot. Claw spec 30s and 36s rangers.
+ * On red, guess the 30.0 call a tick after the main.
  */
 export default attackerScript({
   id: "w3-earlies-2a",
@@ -35,7 +20,7 @@ export default attackerScript({
   waves: [3],
   formats: ["DuoAtt"],
   *run(a) {
-    // the 2a calls before taking arrows in earlies
+    // nice to have 2a call before taking arrows for earlies
     a.keepCalling({ firstCall: "asap" });
     yield* takeArrows(a, RUN_UP_WEST_START);
     const red = (yield* waitForEggToTell(a)) === "red-egg";
@@ -46,15 +31,24 @@ export default attackerScript({
   },
 });
 
-// beside the ranger spawn by 30.0 with the guess arrows, shoots the 30s ranger at 30.6, then fights in the call the
-// splats show. A wrong shot recoils on the 2a at 31.8, before it lands at 32.4.
+// call change. main guesses first, 2a a tick later
+const MAIN_GUESS = 30.0;
+const SECOND_GUESS = 30.6;
+// last shot before the guess, any later and the bow isn't ready for it
+const LAST_SHOT_BEFORE_GUESS = 29.4;
+const SPECCED_SPAWNS = [30.0, 36.0];
+const isClawSpecced = (npc: CombatNpcView) =>
+  npc.kind === "ranger" && SPECCED_SPAWNS.some((seconds) => spawnedAt(npc, seconds));
+
+// be at the ranger spawn by 30.0 with guess arrows, shoot 30s ranger at 30.6, then use the call the splats show. a
+// wrong guess recoils at 31.8, before the hit shows at 32.4
 function* guessCall(a: AttackerApi, firstCall: AttackStyle): ScriptSteps {
   yield* fightClosingIn(
     a,
     () => a.time >= LAST_SHOT_BEFORE_GUESS,
     () => firstCall,
   );
-  yield* a.send(a.clicks.walk(BESIDE_RANGER_SPAWN));
+  yield* a.startWalking(BESIDE_RANGER_SPAWN);
   yield* a.waitUntilTime(MAIN_GUESS);
   const [main, second] = a.game.players("attacker");
   const guesses = [
@@ -77,16 +71,16 @@ function* guessCall(a: AttackerApi, firstCall: AttackStyle): ScriptSteps {
   );
 }
 
-/** What the 2a tracks of fighters to re-tag them: when it last did, and where each stood last tick. */
+/** For re-tagging fighters: when it last did, and where each stood last tick. */
 interface Retags {
   readonly on: Map<number, number>;
   lastX: Map<number, number>;
 }
 
 /**
- * Shoots rangers, then fighters, walking toward the ranger spawn between shots. Re-tags fighters that wander off and
- * uses the venator bow on groups. Claw specs the 30s and 36s rangers. Without a given call, it holds its attacks after
- * a call change until the collector calls, since a guess costs more than it saves when the collector calls.
+ * Shoot rangers, then fighters, moving toward the ranger spawn between shots. Re-tag fighters that wander off, venator
+ * on groups.
+ * After a call change, wait for the coll's call unless one is given. A bad guess costs more than waiting.
  */
 function* fightClosingIn(a: AttackerApi, done: () => boolean, given?: () => AttackStyle): ScriptSteps {
   const call = yield* styleReader(a, given);
@@ -99,36 +93,42 @@ function* fightClosingIn(a: AttackerApi, done: () => boolean, given?: () => Atta
     const target = nextTarget(a);
     const there = chebyshev(a.me.position, BESIDE_RANGER_SPAWN) === 0;
     if (target === undefined) {
-      yield* there || !a.me.idle ? a.wait() : a.send(a.clicks.walk(BESIDE_RANGER_SPAWN));
+      yield* there || !a.me.idle ? a.wait() : a.startWalking(BESIDE_RANGER_SPAWN);
     } else if (isClawSpecced(target)) {
       yield* specRanger(a, target, () => done() || nextTarget(a)?.id !== target.id, given);
     } else if (awaitingCall()) {
-      yield* there ? a.wait() : a.send(a.clicks.walk(BESIDE_RANGER_SPAWN));
+      yield* there ? a.wait() : a.startWalking(BESIDE_RANGER_SPAWN);
     } else if (bouncesOffNextSpawn(a)) {
       yield* a.send(...switchTo(a, "venator", call()));
     } else if (a.me.attackReadyOn <= a.tick + 1 && swingsOffCallChange(a)) {
       yield* shoot(a, target, call(), retags);
     } else {
-      yield* there ? a.wait() : a.send(a.clicks.walk(BESIDE_RANGER_SPAWN));
+      yield* there ? a.wait() : a.startWalking(BESIDE_RANGER_SPAWN);
     }
     retags.lastX = xs;
   }
 }
 
-// rangers first, nearest first, then fighters
+// nearest ranger first, then fighters
 function nextTarget(a: AttackerApi): CombatNpcView | undefined {
   const score = (npc: CombatNpcView) => (npc.kind === "ranger" ? 0 : 1000) + chebyshev(npc.position, a.me.position);
   return a.game.combatNpcs.filter((npc) => !npc.dying && !leftToMain(a, npc)).sort((p, q) => score(p) - score(q))[0];
 }
 
-// In the first call the main finishes its fighters alone while a ranger is up or about to spawn. A shot at a fighter
-// can go out on a fresh ranger's spawn tick instead, leaving that ranger alive past the call.
+// main specs the 6s fighter, leave it alone
+const isSixesFighter = (npc: CombatNpcView) => npc.kind === "fighter" && npc.id === 1;
+
+// Leave fighters to the main in the first call if a ranger is up or about to spawn. Otherwise the bow may be on
+// cooldown when the ranger spawns, and it can outlive the call.
 function leftToMain(a: AttackerApi, npc: CombatNpcView): boolean {
   return npc.kind === "fighter" && (isSixesFighter(npc) || (a.time < MAIN_GUESS && rangerUp(a)));
 }
 
-// A ranger alive in view, or the next one spawning before a shot now would be ready again. One whose first shot falls
-// on or after the call change doesn't count, since that shot waits for the new call anyway.
+// 3rd age bow attack speed
+const SHOT_TICKS = 4;
+
+// Whether a ranger is in view, or spawns before the bow would be ready again. Doesn't count if its first shot would
+// land on or after the call change.
 function rangerUp(a: AttackerApi): boolean {
   const rangers = a.game.combatNpcs.filter(({ kind }) => kind === "ranger");
   const spawned = Math.max(0, ...rangers.map(({ id }) => id));
@@ -137,7 +137,7 @@ function rangerUp(a: AttackerApi): boolean {
   return rangers.some(({ dying }) => !dying) || (spawned < a.game.rangersTotal && spawnSoon);
 }
 
-// claw specs the ranger, in the given call or else the one heard, which it waits for after a call change
+// claw spec the ranger, waiting for the call if it just changed
 function* specRanger(
   a: AttackerApi,
   ranger: CombatNpcView,
@@ -147,8 +147,7 @@ function* specRanger(
   yield* fightOne(a, ranger, { loadout: "claws", spec: true, done, ...(call === undefined ? {} : { call }) });
 }
 
-// a ranger spawns next tick beside a living npc, so the venator wielded now hits the fresh spawn on its spawn tick and
-// bounces onto the other
+// a ranger spawns next tick next to another npc, so wield the venator now to hit it on spawn and bounce
 function bouncesOffNextSpawn(a: AttackerApi): boolean {
   const spawnTick = a.tick + 1;
   const spawned = Math.max(0, ...a.game.combatNpcs.filter(({ kind }) => kind === "ranger").map(({ id }) => id));
@@ -157,7 +156,7 @@ function bouncesOffNextSpawn(a: AttackerApi): boolean {
     spawnTick % SPAWN_INTERVAL === 0 &&
     spawned < a.game.rangersTotal &&
     !specced &&
-    // the click on the fresh spawn goes off a tick after it spawns
+    // the click on a fresh spawn goes off a tick after it spawns
     a.me.attackReadyOn <= spawnTick + 1 &&
     chebyshev(a.me.position, RANGER_SPAWN) <= WEAPON_RANGES["venator-bow"] &&
     a.game.combatNpcs.some(
@@ -170,11 +169,11 @@ const RETAG_WALK_TICKS = 8;
 
 const sameNpc = (p: CombatNpcView, q: CombatNpcView) => p.kind === q.kind && p.id === q.id;
 
-// the shot when the bow is ready: re-tagging a wandering fighter, the venator into a group, or the bow at the target
+// re-tag a wandering fighter, venator a group, or bow the target
 function* shoot(a: AttackerApi, target: CombatNpcView, call: AttackStyle, retags: Retags): ScriptSteps {
   const wanderer = wanderingFighter(a, retags);
   if (wanderer !== undefined) {
-    // walks into range if it must, and counts the re-tag once the shot leaves
+    // walks into range if needed, only counts as a re-tag once the shot goes off
     const readyBefore = a.me.attackReadyOn;
     yield* a.send(...switchTo(a, "bow", call), a.clicks.attack(wanderer));
     const gone = () => !a.game.combatNpcs.some((npc) => sameNpc(npc, wanderer) && !npc.dying);
@@ -183,19 +182,19 @@ function* shoot(a: AttackerApi, target: CombatNpcView, call: AttackStyle, retags
     return;
   }
   const grouped = venatorTarget(a);
-  // a fresh target out of the bow's range gets the tagging bow's longer reach first
+  // use the tagging bow's extra range if a fresh target is too far
   const bow = tagsFirst(a, target) ? "tag-bow" : "bow";
   const [loadout, npc] = grouped === undefined ? ([bow, target] as const) : (["venator", grouped] as const);
   yield* a.send(...switchTo(a, loadout, call), a.clicks.attack(npc));
 }
 
-// a fighter this far from both attackers has wandered off, e.g. after the defender at the cannon
+// a fighter this far from both attackers has wandered off, e.g. onto the def at the cannon
 const WANDER_RANGE = 4;
-// ticks before the same wandering fighter is re-tagged, and the most the 2a walks to get it in range
+// ticks between re-tags of the same fighter, and how far the 2a will walk for one
 const RETAG_TICKS = 6;
 
-// A fighter with no target that wandered off both attackers, or is drifting east, not re-tagged lately. A hit lures it
-// back, and only one with no target turns on the hitter.
+// Untargeted fighter that wandered off or is drifting east, and wasn't re-tagged recently. Hitting it lures it back,
+// only works if it has no target.
 function wanderingFighter(a: AttackerApi, retags: Retags): CombatNpcView | undefined {
   const attackers = a.game.players("attacker").map(({ position }) => position);
   return a.game.combatNpcs.find(
@@ -209,7 +208,7 @@ function wanderingFighter(a: AttackerApi, retags: Retags): CombatNpcView | undef
   );
 }
 
-// a fighter off the main that is heading east while still in bow range, which is cheaper to tag now than to chase later
+// heading east but still in bow range, cheaper to tag now than chase later
 function driftingEast(a: AttackerApi, npc: CombatNpcView, retags: Retags): boolean {
   const [main] = a.game.players("attacker");
   const movedEast = npc.position.x > (retags.lastX.get(npc.id) ?? npc.position.x);
@@ -217,9 +216,8 @@ function driftingEast(a: AttackerApi, npc: CombatNpcView, retags: Retags): boole
   return movedEast && offMain && chebyshev(a.me.position, npc.position) <= WEAPON_RANGES["3rd-age-bow"];
 }
 
-// the highest hitpoints npc in the venator's reach with another next to it, whose arrows bounce for more damage than
-// the 3rd age bow. Without a bounce, the venator is slower than the bow. Dying npcs and ones the 2a's own shots will
-// kill don't count, since the bounce would be wasted on them.
+// Highest hp npc in venator range with another next to it, since the bounce beats the 3rd age bow. Slower without a
+// bounce. Skip any that are dying or about to.
 function venatorTarget(a: AttackerApi): CombatNpcView | undefined {
   const living = a.game.combatNpcs.filter((npc) => !npc.dying && !ownHitsKill(a, npc));
   return living

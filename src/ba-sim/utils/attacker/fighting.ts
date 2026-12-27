@@ -372,7 +372,7 @@ function kitesNow(a: AttackerApi, loadout: Loadout, kiteTo: Tile | undefined): b
 
 function* kiteStep(a: AttackerApi, kiteTo: Tile): ScriptSteps {
   const walking = a.me.destination !== null && sameTile(a.me.destination, kiteTo);
-  yield* walking || sameTile(a.me.position, kiteTo) ? a.wait() : a.send(a.clicks.walk(kiteTo));
+  yield* walking || sameTile(a.me.position, kiteTo) ? a.wait() : a.startWalking(kiteTo);
 }
 
 /**
@@ -481,7 +481,7 @@ export function* bowFromSpot(p: AttackerApi, spot: Tile): ScriptSteps<boolean> {
   }
   yield* attackOnce(p, near, { loadout: "bow" });
   if (!sameTile(p.me.position, spot)) {
-    yield* p.send(p.clicks.walk(spot));
+    yield* p.startWalking(spot);
   }
   return true;
 }

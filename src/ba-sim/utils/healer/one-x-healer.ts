@@ -27,7 +27,7 @@ const SIX_CLICK_X = 45;
  */
 export function* meetSix(h: HealerApi, deadline: Deadline, wait: Tile = SIX_WAIT): ScriptSteps {
   if (h.me.destination === null || !sameTile(h.me.destination, wait)) {
-    yield* h.send(h.clicks.walk(wait));
+    yield* h.startWalking(wait);
   }
   yield* h.waitUntil(() => h.me.position.x >= SIX_CLICK_X);
   yield* feedUpTo(h, SIX, 1, { deadline });

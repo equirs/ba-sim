@@ -171,7 +171,7 @@ export interface WestEggs {
  */
 export function* takeWestEggs(c: CollectorApi, { wait, reds, others, done }: WestEggs): ScriptSteps {
   if (c.me.destination === null || !sameTile(c.me.destination, wait)) {
-    yield* c.send(c.clicks.walk(wait));
+    yield* c.startWalking(wait);
   }
   const wanted = (yield* c.hearCall()) === "red-egg" ? reds : others;
   yield* takeEggs(c, wanted, done, westOfHealerSight);

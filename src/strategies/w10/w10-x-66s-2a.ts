@@ -15,7 +15,7 @@ import { combatCleared, livingSpawnedFrom, ownHitsKill } from "ba-sim/utils/pena
 import { sixtySixReservesBehind } from "ba-sim/presets";
 import { WEST_LAUNCHER } from "ba-sim/tiles";
 
-// the 2a never enters the healer spawn's sight while healers are still to spawn
+// stay out of healer spawn los until all healers are out
 const FIGHT = {
   kind: "ranger",
   home: tile(16, 45),
@@ -23,18 +23,12 @@ const FIGHT = {
   runUp: TEN_RUN_UP,
   offLimits: inSpawnSight,
 } as const;
-const LAST_SPAWN = 42.0;
-// how long an attack on the 42s fighter waits for it to come in reach
-const REACH_WAIT_TICKS = 4;
-// on the way north toward the cannon, in bow and then dark bow range of the 42s fighter by its spawn
-const TAG_SPOT = tile(19, 41);
-const DARK_BOW_SPOT = tile(19, 37);
-// from 52.8 when at the cannon in time, 55.8 or 58.8 when late
+// from 52.8 if you're at the cannon in time, 55.8 or 58.8 if you're late
 const SHOTS = [52.8, 55.8, 58.8, 61.8];
 
 /**
- * Wave 10 X 66s. Runs up the west side and fights rangers out of the healers' sight, claw speccing the 36s and 42s.
- * Tags and dark bows the 42s fighter, cleans up anything left, then shoots reds from the cannon on the team's times.
+ * Run up west side, rangers first, out of healer los. Claw spec 36s and 42s rangers, tag and dark bow the 42s fighter.
+ * Clean up, then shoot reds from the cannon on the team's times.
  */
 export default attackerScript({
   id: "w10-x-66s-2a",
@@ -46,24 +40,29 @@ export default attackerScript({
     a.keepCalling();
     yield* fightWest(a, { ...FIGHT, ...tagSixFirst(a, "ranger") }, { done: () => rangersDone(a) });
     yield* tagThenDarkBow(a);
-    // leaves for the cannon once its arrows in flight kill whatever is left
+    // leave for the cannon once the arrows in the air will kill whatever's left
     yield* fightCombatNpcs(a, { chase: true, offLimits: inSpawnSight, done: () => doomed(a) });
     yield* a.send(a.clicks.openLauncher(WEST_LAUNCHER));
     yield* sixtySixReservesBehind(a) ? shootDuringStall(a, WEST_LAUNCHER) : shootOnTimes(a, WEST_LAUNCHER, SHOTS);
-    // anything spawned late still has to die for the wave to end
     yield* fightCombatNpcs(a, { chase: true, offLimits: inSpawnSight, done: () => combatCleared(a) });
     yield* shootLeftovers(a, WEST_SIDE_CANNON);
   },
 });
 
-// the 42s ranger's spec in flight kills it, so the 2a turns to the fighter
+const LAST_SPAWN = 42.0;
+
+// spec in the air will kill the 42s ranger, so move on to the fighter
 function rangersDone(a: AttackerApi): boolean {
   const living = a.game.combatNpcs.filter(({ kind, dying }) => kind === "ranger" && !dying);
   return a.time >= LAST_SPAWN + TICK && living.every((npc) => ownHitsKill(a, npc));
 }
 
-// Tags the 42s fighter and dark bows it once the bow is ready, walking north between attacks. Each attack waits for the
-// fighter to come in reach from the 2a's tile, and one that doesn't is left to the cleanup.
+// on the way north to the cannon, in bow and then dark bow range of the 42s fighter
+const TAG_SPOT = tile(19, 41);
+const DARK_BOW_SPOT = tile(19, 37);
+
+// Tag the 42s fighter, dark bow it once you can attack again, walk north in between. Wait for it to come in range each
+// time, if it doesn't, get it in the cleanup.
 function* tagThenDarkBow(a: AttackerApi): ScriptSteps {
   const spots = new AttackSpots(a, inSpawnSight);
   const fighter = () => livingSpawnedFrom(a, "fighter", LAST_SPAWN);
@@ -71,7 +70,7 @@ function* tagThenDarkBow(a: AttackerApi): ScriptSteps {
   if (fighter() === undefined) {
     return;
   }
-  // walks north-east while the spec's cooldown runs, still in bow range of the spawn
+  // walk northeast during the spec's cooldown, still in bow range of the spawn
   yield* a.send(...switchTo(a, "bow"), a.clicks.walk(TAG_SPOT));
   yield* a.waitUntil(() => a.ticksToArrive() === 0 || a.me.attackReadyOn <= a.tick + 1);
   if (!(yield* attackInReach(a, spots, fighter, "bow"))) {
@@ -82,7 +81,10 @@ function* tagThenDarkBow(a: AttackerApi): ScriptSteps {
   yield* attackInReach(a, spots, fighter, "dark-bow");
 }
 
-// attacks the fighter once it's in reach from the player's tile, and returns whether it was in time
+// how long to wait for the 42s fighter to come in range
+const REACH_WAIT_TICKS = 4;
+
+// attack once it's in range from where you're standing, returns whether it was in time
 function* attackInReach(
   a: AttackerApi,
   spots: AttackSpots,

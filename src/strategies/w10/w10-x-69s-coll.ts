@@ -14,26 +14,23 @@ import { WEST_HOPPER, WEST_LAUNCHER } from "ba-sim/tiles";
 import { WEST_EGG_WAIT } from "ba-sim/tiles/w10";
 import { HOPPER_CAP, FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 
-// the collector's run-up, out of the healer spawn's sight
+// run-up path, out of healer spawn los
 const RUN_UP: RunUp = { start: tile(15, 33), turnX: 18 };
 
 const REDS_WANTED = 6;
 const OTHERS_WANTED = 8;
 const LEAVE_THE_EGGS = 26.4;
-// up the west side to the hopper, out of the healers' sight
+// down the west side to the hopper, out of healer los
 const WEST_SIDE = tile(17, 31);
-// a full hopper leaves the 2nd attacker one shot before the cape
+// call this with a full hopper, 2a gets one shot before the cape
 const ONE_SHOT_CALL = "1";
-const FIRST_SHOT = 49.8;
-// a shot's flight and a click again
-const SHOT_INTERVAL = 3.0;
-// the main's cape stall holds the hopper's last red
+// main's stall holds the last red
 const KEPT_FOR_STALL = 1;
 
 /**
- * Wave 10 X. Takes the first call's eggs by the ranger cave out of the healers' sight, converts them to red after the
- * call changes and loads the hopper. With 5 reds it calls "1" for the 2nd attacker's shot before the cape. Shoots spare
- * reds from 49.8, then during the main's stall.
+ * Grab first call eggs by the ranger cave, convert to red after the call changes, load the hopper. Call "1" if you have
+ * 5, so 2a can shoot before the cape.
+ * Shoot spare reds from 49.8, then during main's stall.
  */
 export default collectorScript({
   id: "w10-x-69s-coll",
@@ -51,7 +48,7 @@ export default collectorScript({
       () => c.time >= LEAVE_THE_EGGS - TICK / 2,
       (spot) => unseen(c, spot),
     );
-    yield* c.send(c.clicks.walk(WEST_SIDE));
+    yield* c.startWalking(WEST_SIDE);
     yield* c.waitUntilTime(FIRST_CALL_CHANGE);
     if (c.me.bagEggs > 0) {
       yield* c.send(c.clicks.emptyBag());
@@ -69,13 +66,17 @@ export default collectorScript({
   },
 });
 
-// whether neither the healer spawn nor a healer in view can see the tile
+// whether neither healer spawn nor any visible healer can see the tile
 function unseen(c: CollectorApi, spot: Tile): boolean {
   const healers = c.game.healers.filter(({ dying }) => !dying);
   return !c.game.healerSpawnCanSee(spot) && healers.every(({ position }) => !c.game.npcCanSee(position, spot));
 }
 
-// shoots a red every 3 seconds from 49.8 while more than `kept` are loaded, until the stall
+const FIRST_SHOT = 49.8;
+// egg flight time plus the next click
+const SHOT_INTERVAL = 3.0;
+
+// shoot a red every 3 seconds from 49.8 while more than `kept` are loaded, until the stall
 function* shootSpareReds(c: CollectorApi, kept: number): ScriptSteps {
   for (let at = FIRST_SHOT; c.game.eggsLoaded("red") > kept && !clickLandsInStall(c); at += SHOT_INTERVAL) {
     yield* c.waitUntilTime(at);

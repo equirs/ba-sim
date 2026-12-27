@@ -14,30 +14,12 @@ import {
 import { collectorRedShots, redsCall, xSevenCalledCapeClick } from "ba-sim/presets";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 import { HOPPER_CAP } from "ba-sim/mechanics";
-
-// the 6s spawn sees the collector here, and follows it south down x=45
-const LURE_START = tile(45, 32);
-const LURE_END = tile(45, 29);
-const LURE_DOWN = 6.0;
-// puts the 6s in the pocket while the collector goes for eggs
-const POCKET = tile(38, 30);
-const SIX = 1;
 const FORTY_TWO = 5;
-const TO_POCKET_BY = 12.0;
-// from the pocket to here, then on x <= 26 to the eggs, out of the 18s's sight
-const OUT_OF_EIGHTEEN_SIGHT = tile(26, 38);
-// 5 reds fill the hopper, which isn't loaded again, and taking 7 did better than 5
-const REDS_WANTED = 7;
-const OTHERS_WANTED = 8;
-// the first call's eggs stop dropping at 30.0
-const LEAVE_BY = 28.2;
-const WEST_OF_WEST_CANNON = tile(17, 36);
-const WEST_SIDE_NORTH = tile(18, 28);
 
 /**
- * Wave 7 X. Lures the 6s down x=45 to the healer player and leaves it in the pocket. Then takes the first call's eggs
- * on the west side, out of the healers' sight, and converts them unless they're red. Loads the east hopper and shoots
- * reds at the 42s before the main's stall, topping the hopper up and keeping 1 loaded, then any healer during it.
+ * Lure the 6s down x=45 to the healer, leave it in the pocket. Grab first call eggs from the west, convert if not red,
+ * load east hopper.
+ * Shoot reds at the 42s before main's stall (keep 1 loaded), then any healer during it.
  */
 export default collectorScript({
   id: "w7-x-coll",
@@ -56,18 +38,36 @@ export default collectorScript({
   },
 });
 
-// brings the 6s down x=45 until the healer player poisons it, then into the pocket
+// 6s sees you here and follows you down x=45
+const LURE_START = tile(45, 32);
+const LURE_END = tile(45, 29);
+const LURE_DOWN = 6.0;
+// leave the 6s in the pocket here before going for eggs
+const POCKET = tile(38, 30);
+const SIX = 1;
+const TO_POCKET_BY = 12.0;
+
 function* lureTheSix(c: CollectorApi): ScriptSteps {
-  yield* c.send(c.clicks.walk(LURE_START));
+  yield* c.startWalking(LURE_START);
   yield* c.waitUntilTime(LURE_DOWN);
-  yield* c.send(c.clicks.walk(LURE_END));
+  yield* c.startWalking(LURE_END);
   const poisoned = () => c.game.healers.some(({ id, foodsEaten }) => id === SIX && foodsEaten > 0);
   yield* c.waitUntil(() => poisoned() || c.time >= TO_POCKET_BY, Infinity);
   yield* c.walkTo(POCKET);
 }
 
-// Takes eggs on the west side, converts the others, loads the east hopper, and returns the reds it loads. Calls them
-// once known: after the take, or the convert.
+// go here from the pocket, then stay on x <= 26, out of the 18s's los
+const OUT_OF_EIGHTEEN_SIGHT = tile(26, 38);
+// only 5 fit and you don't load again, but going for 7 worked out better
+const REDS_WANTED = 7;
+const OTHERS_WANTED = 8;
+// first call eggs stop dropping at 30.0
+const LEAVE_BY = 28.2;
+const WEST_OF_WEST_CANNON = tile(17, 36);
+const WEST_SIDE_NORTH = tile(18, 28);
+
+// Grab eggs on the west side, convert if needed, load the east hopper. Call how many reds as soon as you know. Returns
+// how many were loaded.
 function* toTheHopper(c: CollectorApi): ScriptSteps<number> {
   yield* c.walkTo(OUT_OF_EIGHTEEN_SIGHT);
   const done = () => c.time >= LEAVE_BY;
@@ -85,15 +85,12 @@ function* toTheHopper(c: CollectorApi): ScriptSteps<number> {
   return reds;
 }
 
-// the reds the hopper takes, which isn't loaded again so the calls keep its last red for the stall
+// reds the hopper will take. you won't load again, so the last one is saved for the stall
 function hopperReds(c: CollectorApi): number {
   return Math.min(c.me.count("red-egg"), HOPPER_CAP);
 }
 
-/**
- * Shoots reds at the 42s, lured onto the defender by the cannon, the shots its call left the collector before the
- * stall, waiting with the launcher open.
- */
+/** Shoot your share of reds at the 42s while def lures it by the cannon, with the launcher already open. */
 function* shootBeforeStall(c: CollectorApi, plan: CannonPlan, shots: number): ScriptSteps {
   let shot = 0;
   while (shot < shots && !clickInKnownStall(c, plan) && c.game.healers.some(({ dying }) => !dying)) {

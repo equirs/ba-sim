@@ -102,7 +102,7 @@ export function* multikillAlignedRunners(d: DefenderApi): ScriptSteps {
   yield* d.walkTo(NORTH_OF_TRAP);
   yield* d.waitUntilTime(ALIGNED_MULTIKILL);
   d.note("held the trap food for aligned runners");
-  yield* d.send(d.clicks.walk(BY_THE_TRAP));
+  yield* d.startWalking(BY_THE_TRAP);
 }
 
 /**
@@ -144,7 +144,7 @@ export function* dropAllBut(d: DefenderApi, kept: number): ScriptSteps {
   const call = yield* d.hearCall();
   const extra = d.me.count(call) - kept;
   if (extra > 0) {
-    yield* d.drop(extra, call, extra);
+    yield* d.drop(extra, call);
   }
 }
 

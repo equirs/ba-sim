@@ -16,28 +16,19 @@ import { waitOffRunnerPaths, wouldBlockRunner } from "../../utils/movement/movin
 import { crossesDefender, keepOffDefendersTile } from "../../utils/movement/phasing";
 import { HOPPER_CAP } from "../../mechanics";
 
-// W9 bad blue, the collector's part once neither of the first two calls is blue.
+// W9 bad blue: coll's part once neither of the first two calls is blue.
 
-// where the 36s and 42s lure onto the collector at their spawns, and stick on (45,42) until it moves out, while the
-// healers lured on it before lose it
+// 36s and 42s lure on you here and get stuck on (45,42) until you move out. healers you had before lose you
 const TRAP_TILE = tile(46, 41);
 const FORTY_TWO = 7;
-// the collector leaves the trap tile then, or once the healer player poisons the 42s
+// leave here, or as soon as healer poisons the 42s
 const LEAVE_TRAP_AT = 45.0;
-// how far the collector goes for a red, and until when, so the eggs are loaded by about 60.0
-const RED_REACH = 6;
-const REDS_UNTIL = 55.0;
-// the reds worth holding: a full hopper of 5 and 1 for the reload
-const REDS_WANTED = 6;
-// the ticks from a shot's click until its egg leaves the hopper's count
-const SHOT_LEAVES_COUNT = 5;
 
 /**
- * Holds the 36s and 42s on (45,42) from (46,41) until the healer player poisons the 42s, and with red called takes more
- * reds. Then it goes straight to the stand and loads its reds one at a time until it holds one, for the reload after
- * the cape. Until the cape it shoots healers with all but one of the loaded reds, which fires all through the main's
- * cape stall. It leads healers that come onto it north of the cannon to the pocket. It shoots during the cape, and
- * reloads after it unless the wave is about to end, for the main's short cape.
+ * Hold the 36s and 42s on (45,42) from (46,41) until healer poisons the 42s. Grab more reds if red is called.
+ * Go to the stand, load all but one red and save it for a reload. Shoot healers until the cape but keep 1 loaded. If a
+ * healer comes at you north of the cannon, lead it to the pocket.
+ * Shoot during the cape. Reload after for main's short cape, unless the wave is about to end.
  */
 export function* playBadBlueColl(c: CollectorApi): ScriptSteps {
   yield* walkGuarded(c, TRAP_TILE);
@@ -56,8 +47,14 @@ export function* playBadBlueColl(c: CollectorApi): ScriptSteps {
   yield* shootDuringCapes(c);
 }
 
-// With red called, takes the reds near the collector while there's time, up to what the hopper takes and one for the
-// reload. Keeps off the runners' ways and the defender's tile, and waits while they block every red
+// how far to go for a red, and until when, so you're loaded by about 60.0
+const RED_REACH = 6;
+const REDS_UNTIL = 55.0;
+// 5 for the hopper, 1 for the reload
+const REDS_WANTED = 6;
+
+// If red is called, grab reds near you while there's time. Stay out of runner paths and off the def's tile, wait if
+// they're in the way of every red.
 function* takeReds(c: CollectorApi): ScriptSteps {
   const held = () => c.me.bagEggs + c.me.count("red-egg");
   while (c.heard === "red-egg" && c.time < REDS_UNTIL && held() < REDS_WANTED) {
@@ -81,13 +78,13 @@ function* takeReds(c: CollectorApi): ScriptSteps {
   }
 }
 
-// Loads reds one at a time from the stand until the collector holds one, or until the hopper is full. One goes in even
-// when it's the last, since the cape needs a red loaded. With more than the hopper takes, they all load at once.
+// Load reds one at a time until you have one left or the hopper is full. If you only have one, load it anyway, you need
+// one in for the cape. If you have more than the hopper takes, load them all at once.
 function* loadRedsButOne(c: CollectorApi): ScriptSteps {
   if (c.me.bagEggs > 0) {
     yield* c.send(c.clicks.emptyBag());
   }
-  // the walk keeps off the runners and the defender
+  // path around runners and def
   yield* walkGuarded(c, EAST_CANNON);
   const held = () => c.me.count("red-egg");
   if (held() + c.game.eggsLoaded("red") > HOPPER_CAP) {
@@ -98,15 +95,18 @@ function* loadRedsButOne(c: CollectorApi): ScriptSteps {
     const carried = held();
     yield* c.send(c.clicks.loadOneEgg(EAST_HOPPER, "red-egg"));
     yield* c.waitUntil(() => held() < carried || c.me.idle, Infinity);
-    // a full hopper takes no more
+    // hopper is full
     if (held() === carried) {
       return;
     }
   }
 }
 
-// Until the launcher opens for the cape, shoots the healer nearest the launcher while the hopper holds 2 or more reds,
-// so 1 stays for the cape. Leads healers that come onto the collector north of the cannon to the pocket
+// ticks from clicking until the egg leaves the hopper's count
+const SHOT_LEAVES_COUNT = 5;
+
+// Until it's time to open the launcher for the cape, shoot the nearest healer while there are 2+ reds loaded. If a
+// healer comes at you north of the cannon, lead it to the pocket.
 function* shootEarly(c: CollectorApi): ScriptSteps {
   let shotOn = -Infinity;
   while (c.time < OPEN_LAUNCHER_AT) {
@@ -114,7 +114,7 @@ function* shootEarly(c: CollectorApi): ScriptSteps {
       yield* toTheLauncherStand(c);
       continue;
     }
-    // a shot leaves the count a few ticks later
+    // count updates a few ticks after a shot
     const counted = c.game.tick >= shotOn + SHOT_LEAVES_COUNT;
     const spare = counted && c.game.eggsLoaded("red") >= 2 && launcherTarget(c, EAST_LAUNCHER) !== undefined;
     if (!spare) {

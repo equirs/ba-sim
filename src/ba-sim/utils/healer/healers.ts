@@ -284,7 +284,7 @@ export function feedBlocking(
       return feedStepAroundRunners(h, healerId, feed, options);
     }
     if (!sameTile(spot, h.me.position)) {
-      return h.send(h.clicks.walk(spot));
+      return h.startWalking(spot);
     }
     // a feed on a healer not yet stuck beside the player would walk off the block
     return isBesideStraight(h.me.position, healer!.position) ? h.send(feed) : h.wait();

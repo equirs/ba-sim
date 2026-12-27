@@ -7,16 +7,16 @@ import { convertToRed, eggsHeld, nearestEgg, takeEggs } from "../../utils/cannon
 import { wouldBlockRunner } from "../../utils/movement/moving";
 import { HOPPER_CAP } from "../../mechanics";
 
-// south-west of the trap, off the runners' way
+// sw of trap, out of runner paths
 const BY_THE_TRAP = tile(43, 33);
-// The way around the south of the cannon to the hopper takes about 5 seconds. One egg loaded by 54.0 lasts the main's
-// cape stall, so the collector leaves with what it has by then.
+// Takes ~5 seconds to go around the south of the cannon to the hopper. One egg loaded by 54.0 is enough for main's
+// stall, so leave with whatever you have.
 const LEAVE_WITH_ANY = 48.6;
 const LEAVE = 51.6;
 
 /**
- * Refills a W8 X collector whose eggs all broke converting with the call's eggs that runners dropped around the trap,
- * then goes to the launcher. Greens load as they are, since converting them takes until after the main's cape.
+ * If all your eggs broke converting, grab eggs that runners dropped around trap, then go to the launcher. Load greens
+ * as is, there's no time to convert before main's cape.
  */
 export function* takeTrapEggs(c: CollectorApi): ScriptSteps {
   c.note("no reds left, took eggs around the trap");
@@ -35,8 +35,7 @@ export function* takeTrapEggs(c: CollectorApi): ScriptSteps {
   yield* c.walkTo(EAST_CANNON);
 }
 
-// Not the column east of the trap, which runners come down, nor past the trap food tile. The defender mustn't get
-// phased there.
+// Stay off the column east of trap (runners come down it) and don't go past trap food, you'd phase the def.
 function offRunnersWay(c: CollectorApi, spot: Tile): boolean {
   const { x, y } = NORTH_OF_TRAP;
   const defender = c.game.players("defender")[0]?.position;
@@ -45,7 +44,7 @@ function offRunnersWay(c: CollectorApi, spot: Tile): boolean {
   return aside && !wouldBlockRunner(c, [c.clicks.walk(spot)]);
 }
 
-// empties the bag on the way to the hopper, by the converter for blues, which the shooters have no use for
+// empty the bag on the way to the hopper. go by the converter if they're blue, blues are useless here
 function* loadBag(c: CollectorApi, blue: boolean): ScriptSteps {
   if (blue) {
     yield* c.send(c.clicks.emptyBag(), c.clicks.walk(AT_CONVERTER));

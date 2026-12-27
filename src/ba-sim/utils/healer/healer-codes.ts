@@ -188,7 +188,7 @@ function* intercept(h: HealerApi, id: number, until: number): ScriptSteps {
       yield* h.send(h.clicks.feed(id, yield* hearOrGuessPoison(h)));
     } else {
       const ahead = besideOf(h, healer.nextPosition);
-      yield* sameTile(ahead, h.me.position) ? h.wait() : h.send(h.clicks.walk(ahead));
+      yield* sameTile(ahead, h.me.position) ? h.wait() : h.startWalking(ahead);
     }
   }
 }

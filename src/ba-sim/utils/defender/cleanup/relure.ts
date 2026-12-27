@@ -30,9 +30,7 @@ export function* lureBack(d: DefenderApi, { sighting }: RunnerView, trapFood: Tr
     if (sameTile(d.me.position, spot.at)) {
       skipsLure = spot.skipsLure;
     } else {
-      yield* d.me.destination !== null && sameTile(d.me.destination, spot.at)
-        ? d.wait()
-        : d.send(d.clicks.walk(spot.at));
+      yield* d.me.destination !== null && sameTile(d.me.destination, spot.at) ? d.wait() : d.startWalking(spot.at);
     }
   }
   if (skipsLure === null) {
@@ -45,7 +43,7 @@ export function* lureBack(d: DefenderApi, { sighting }: RunnerView, trapFood: Tr
     yield* d.stock();
     return;
   }
-  yield* d.send(...d.clicks.drop(kind), d.clicks.walk(toward(at, TWO_EAST_OF_TRAP, LURE_STEP)));
+  yield* d.dropAndWalk(1, toward(at, TWO_EAST_OF_TRAP, LURE_STEP), kind);
   yield* d.waitUntil(() => runner()?.target != null || runner() === undefined, LURE_TICKS);
   if (kind !== call) {
     yield* takeBack(d, at, kind);

@@ -5,15 +5,12 @@ import { outlivesPoison } from "ba-sim/utils/penance";
 import { endWithLobbyWalk, holdWaveEndCheck } from "ba-sim/utils/wave-end";
 import { badYolo, GOOD_YOLO_END, mainWestSpecs } from "ba-sim/presets";
 
-// by the cannon, in view of the trap and the 36s
+// by the cannon, can see the trap and the 36s
 const BY_THE_CANNON = tile(38, 31);
-// a few ticks before the check at 48.0, when the healers in view show whether they die by then
-const READ_THE_HEALERS = 46.2;
 
 /**
- * Fights from far west and claw specs the 30s and 36s fighters, then waits by the cannon. After a good yolo the wave ends
- * on the check at 48.0 with the main walking into the lobby. After a "bad" call or a later typed end, holds that check
- * with forcing items until the last death.
+ * Fight from far west, claw spec 30s and 36s fighters, then wait by the cannon.
+ * Good yolo: wave ends on the 48.0 check, end it with movement. "bad" or a later end typed: force the check.
  */
 export default attackerScript({
   id: "w5-yolo-main",
@@ -34,7 +31,10 @@ export default attackerScript({
   },
 });
 
-// Whether the wave outlasts the check at 48.0: on a bad yolo, a later typed end, or healers in view that live past it
+// a few ticks before the 48.0 check, look at healers to see if they'll make it
+const READ_THE_HEALERS = 46.2;
+
+// bad yolo, a later end was typed, or you can see healers that will live past 48.0
 function endsLate(m: AttackerApi): boolean {
   const end = waveTick(GOOD_YOLO_END);
   const outlive = () => m.game.healers.some((healer) => outlivesPoison(healer, m.game.tick, end));

@@ -78,5 +78,5 @@ function* dropHenkeMainstack(d: DefenderApi, food: number, badFood: () => Food):
   yield* d.waitUntilOn(tile(34, 44));
   yield* d.drop(1, badFood());
   yield* d.waitUntilOn(HENKE_MAINSTACK);
-  yield* d.drop(food, undefined, food);
+  yield* d.drop(food);
 }

@@ -13,28 +13,22 @@ export const THIRTY = 5;
 export const THIRTY_SIX = 6;
 export const BACK_BY = 55.8;
 export const GOAL_END = waveTick(69.0);
-// A 30s or 36s this far off the launcher, as one that follows the player to the dispenser is, rules out 69.0. The
-// player calls 72 for the main's cape, feeds a follower there, and finishes it after the 54s's spam.
-const FAR_OFF = 7;
 export const LATE_END = waveTick(72.0);
-const LATE_CALL = "72+";
-// reaching the dispenser this late leaves almost no chance of 69.0, and going for it costs more than 72.0 would
-const TOO_LATE = 48.6;
-const WANDERER_FOODS_NOW = 3;
-const LEAVE_WANDERER = 53.4;
 export const MOST_LATE_FOODS = 5;
 
-/** How the W8 X healer came back from the restock. */
+/** How the walk back from the restock went. */
 export interface XEightWalkBack {
-  /** The 30s and 36s that need the late end's foods. */
+  /** 30s and 36s that need the full foods for a late end. */
   readonly wandering: readonly number[];
-  /** Whether the player plays for 72.0, with full foods in place of a tag. */
+  /** Whether you're playing for 72.0, with full foods instead of a tag. */
   readonly safe: boolean;
 }
 
+// 69.0 almost never happens if you reach the dispenser this late, and trying for it costs more than playing for 72.0
+const TOO_LATE = 48.6;
+
 /**
- * Walks back from the restock, for the safe 72.0 end after a late restock or with a 30s or 36s following, else for
- * 69.0.
+ * Walk back from the restock. Play for 72.0 if the restock was late or a 30s or 36s is following you, otherwise 69.0.
  */
 export function* walkBack(h: HealerApi, restocked: XEightRestocked, backTo: () => Tile): ScriptSteps<XEightWalkBack> {
   const safe = restocked.followers.length > 0 || restocked.arrived >= TOO_LATE - TICK / 2;
@@ -42,7 +36,9 @@ export function* walkBack(h: HealerApi, restocked: XEightRestocked, backTo: () =
   return { wandering, safe };
 }
 
-// Calls the late end and walks back, feeding the followers as they catch up and the rps it passes. Returns the followers.
+const LATE_CALL = "72+";
+
+// Call the late end and walk back. Feed followers as they catch up, and any rps you pass. Returns the followers.
 function* backForSafeEnd(
   h: HealerApi,
   { followers }: XEightRestocked,
@@ -56,19 +52,21 @@ function* backForSafeEnd(
   return followers;
 }
 
-// a tick toward the tile, or the foods of an rp in reach
+// walk a tick toward the tile, or feed an rp in reach
 function* walkBackFeeding(h: HealerApi, passed: PassedRps, to: Tile): ScriptSteps {
   const rp = passed.next(h);
   if (rp !== undefined) {
     yield* passed.feed(h, rp);
   } else {
-    yield* sameTile(h.me.destination ?? h.me.position, to) ? h.wait() : h.send(h.clicks.walk(to));
+    yield* sameTile(h.me.destination ?? h.me.position, to) ? h.wait() : h.startWalking(to);
   }
 }
 
+const LEAVE_WANDERER = 53.4;
+
 /**
- * Walks back south-east of the cannon, feeding the rps it passes and watching for wanderers, which can come into view on
- * the way. On seeing one it calls the late end and feeds the followers.
+ * Walk back southeast of the cannon, feed rps you pass, watch for wanderers. If you see one, call the late end and feed
+ * the followers.
  */
 function* backFromRestock(h: HealerApi, backTo: () => Tile): ScriptSteps<number[]> {
   const back = () => sameTile(h.me.position, backTo()) || h.time >= LEAVE_WANDERER - TICK / 2;
@@ -83,12 +81,16 @@ function* backFromRestock(h: HealerApi, backTo: () => Tile): ScriptSteps<number[
   if (wandering.length > 0) {
     h.chat(LATE_CALL);
     yield* feedFollowersNow(h, wandering);
-    yield* h.send(h.clicks.walk(backTo()));
+    yield* h.startWalking(backTo());
   }
   return wandering;
 }
 
-// the 30s and 36s far off the cannon that poison won't kill by 69.0
+// If a 30s or 36s is this far from the launcher (e.g. it followed you to the dispenser), 69.0 is out. Call 72 for
+// main's cape, feed it there if it's following you, finish it after the 54s.
+const FAR_OFF = 7;
+
+// 30s and 36s far from the cannon that won't die by 69.0
 function wanderers(h: HealerApi): number[] {
   return [THIRTY, THIRTY_SIX].filter((id) => {
     const healer = livingHealer(h, id);
@@ -100,8 +102,10 @@ function wanderers(h: HealerApi): number[] {
   });
 }
 
-// Feeds the wanderers that followed the player some of their foods by the dispenser, then heads back for the 54s. The
-// player sees each rp through, since one left to spray it wanders off unfed.
+const WANDERER_FOODS_NOW = 3;
+
+// Feed wanderers that followed you some of their food by the dispenser, then go back for the 54s. Don't leave one
+// behind to spray you, it'll wander off unfed.
 function* feedFollowersNow(h: HealerApi, wandering: readonly number[]): ScriptSteps {
   for (const id of wandering) {
     const healer = livingHealer(h, id);
@@ -112,7 +116,7 @@ function* feedFollowersNow(h: HealerApi, wandering: readonly number[]): ScriptSt
   }
 }
 
-// the fewest of the code's foods that let poison kill the healer by the goal, else all of them
+// fewest foods that kill it by the goal, otherwise all of them
 export function codedFoods(h: HealerApi, id: number, most: number, goal = GOAL_END): number {
   const healer = livingHealer(h, id);
   return healer === undefined ? 0 : foodsToDieBy(healer, most, h.game.tick, goal);

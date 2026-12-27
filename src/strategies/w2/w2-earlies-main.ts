@@ -16,18 +16,15 @@ import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_FIGHTER_SPAWN = tile(26, 45);
 const SHRINK_AT = 30.0;
-// a click that puts up the prayer box before the 36.0 check, for a "force" call
-const FORCE_PRAYER_AT = 35.4;
-// the check the wave ends on, which the eggs' kills make it to
+// wave should end on this check if the eggs kill
 const END_CHECK = 36.0;
-// the 6s and 24s fighters, by spawn order
+// 6s and 24s fighters, by spawn order
 const SPECCED_FIGHTERS = [1, 4];
 
 /**
- * Skips arrows and runs up the west side out of healer sight, readying the melee gear, then the blowpipe. Tags the 6s fighter with the blowpipe, then claw specs
- * it. Kills the other fighters with claw swipes, since it has no arrows, specs the 24s fighter as it spawns and shrinks at 30.0, so the call
- * stays. Guesses the next call with the 2a, since the coll is shooting then. On a "force" call, forces the end check.
- * Walks into the lobby as the wave ends.
+ * Skip arrows, run up west side. Blowpipe tag the 6s fighter, then claw spec it. Claw the rest, spec the 24s fighter as
+ * it spawns.
+ * Shrink at 30.0 to extend the first call. If the healer calls "force", force the end check.
  */
 export default attackerScript({
   id: "w2-earlies-main",
@@ -38,7 +35,7 @@ export default attackerScript({
   *run(m) {
     m.keepCalling();
     const firstCall = yield* drinkPotions(m, readyGear(m), ["divine-super-combat"]);
-    // the coll can't tell the next call while shooting, so the attackers guess it
+    // may need to guess if fighters survive and coll is shooting as call changes
     const call = guessedCall(m, firstCall);
     yield* m.waitUntil(() => m.me.position.x <= 26);
     yield* m.startWalking(NEAR_FIGHTER_SPAWN);
@@ -50,7 +47,7 @@ export default attackerScript({
       prefer: "fighter",
       loadout: () => "claws",
       spec: (npc) => npc.kind === "fighter" && SPECCED_FIGHTERS.includes(npc.id),
-      // the 24s fighter's spec comes before lingering fighters
+      // must prio the 24s fighter spec
       specFirst: true,
       call,
       home: NEAR_FIGHTER_SPAWN,
@@ -62,7 +59,7 @@ export default attackerScript({
   },
 });
 
-// starts the run-up in the melee gear, then switches to the blowpipe for the tag. Returns the first call.
+// run up in melee gear, then switch to blowpipe for the tag. returns the first call
 function* readyGear(m: AttackerApi): ScriptSteps<AttackStyle> {
   yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
   const firstCall = yield* m.hearCall();
@@ -70,8 +67,11 @@ function* readyGear(m: AttackerApi): ScriptSteps<AttackStyle> {
   return firstCall;
 }
 
-// A healed runner dies after the 36.0 check, so the main forces the check onto its death. With everything else dead by
-// then, a prayer box put up before the check holds it until the runner's death breaks it.
+// click to get a prayer box up before the 36.0 check, if "force" is called
+const FORCE_PRAYER_AT = 35.4;
+
+// A healed runner dies after the 36.0 check, so force the check onto its death. If everything else is dead, a prayer
+// box put up before the check holds it until the runner dies.
 function* forceHealedRunner(m: AttackerApi): ScriptSteps {
   yield* m.waitUntil(() => forceCalled(m), Infinity);
   yield* m.waitUntilTime(FORCE_PRAYER_AT);

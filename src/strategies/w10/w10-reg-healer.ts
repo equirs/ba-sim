@@ -15,31 +15,9 @@ import { deathTick, poisonEstimate, poisonTracker, type PoisonTracker } from "ba
 import { fortyEightOnMain } from "ba-sim/presets";
 import { WEST_LAUNCHER } from "ba-sim/tiles";
 
-const BY_THE_TRAP = tile(44, 38);
-// beside the pocket on (23, 31), off the followers' way in from the east
-const BY_THE_CANNON = tile(24, 31);
-// beside the 60s the main pins on (24, 34), where the healer player meets it and the defender's followers come in
-const BY_THE_PINNED_60S = tile(24, 33);
-const REG_CODE: RegCode = {
-  nearSpawn: tile(39, 46),
-  // beside the healer spawn, for the 42s's and 48s's first foods
-  atSpawn: tile(37, 46),
-  // on the way from the spawn to the dispenser, clear of the stack in the loop
-  restockVia: tile(34, 40),
-  // on the 48s's way to the defender by the trap, where it lures to
-  fortyEightToward: tile(40, 45),
-  // 2(21), computed from the 6s's first food
-  spacedSix: true,
-};
-// the second call's foods on the 42s and 48s
-const RESERVE_FOODS = [
-  [5, 5],
-  [6, 1],
-] as const;
-
 /**
- * The healer's half of W10 Reg, with the code 2(21) - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5 - 1 // 0/1 - 3 - 7.
- * It alchs the horn before stocking, which leaves room for 14 of the last call's food after the restock.
+ * 2(21) - 5(27) - 1 - 1 // 1(33) - 0 - 1(33) - 1 - 5 - 1 // 0/1 - 3 - 7.
+ * Alch the horn before stocking to fit 14 last call foods after the restock.
  */
 export default healerScript({
   id: "w10-reg-healer",
@@ -60,9 +38,22 @@ export default healerScript({
   },
 });
 
+const BY_THE_TRAP = tile(44, 38);
+const REG_CODE: RegCode = {
+  nearSpawn: tile(39, 46),
+  // beside healer spawn, for the 42s and 48s's first foods
+  atSpawn: tile(37, 46),
+  // way from the spawn to the dispenser, clear of the stack in the loop
+  restockVia: tile(34, 40),
+  // on the 48s's path to def by trap
+  fortyEightToward: tile(40, 45),
+  // 2(21), counting from the 6s's first food
+  spacedSix: true,
+};
+
 function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* stockFirstCall(h, 0, { alch: true });
-  yield* h.send(h.clicks.walk(BY_THE_TRAP));
+  yield* h.startWalking(BY_THE_TRAP);
   const firstCall = yield* feedRegFirstCall(h, REG_CODE, tracker);
   const secondCall = yield* feedRegSecondCall(h, REG_CODE, { firstCall, tracker });
   yield* restockRegLastCall(h, secondCall, REG_CODE, reserveShort(h));
@@ -70,7 +61,13 @@ function* playWave(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* finishHealers(h);
 }
 
-// whether a living 42s or 48s missed some of its second call foods, e.g. after a 42s wandered off
+// second call foods on the 42s and 48s
+const RESERVE_FOODS = [
+  [5, 5],
+  [6, 1],
+] as const;
+
+// whether the 42s or 48s is alive and still short, e.g. a 42s wandered off
 function reserveShort(h: HealerApi): boolean {
   return RESERVE_FOODS.some(([id, foods]) => {
     const healer = h.game.healer(id);
@@ -78,27 +75,32 @@ function reserveShort(h: HealerApi): boolean {
   });
 }
 
+// next to the pocket at (23,31), out of the way of healers coming from the east
+const BY_THE_CANNON = tile(24, 31);
+// beside the 60s that main pins on (24,34), def's healers come in here too
+const BY_THE_PINNED_60S = tile(24, 33);
+
 /**
- * The last call, 0/1 - 3 - 7 when every healer reaches the cannon. Each food goes to the healer that would die last, so
- * a healer that wanders off from the cannon's eggs gets more, and a 42s that poison finishes in time gets none.
+ * Last call, 0/1 - 3 - 7 if everyone makes it to the cannon. Always feed whoever would die last, so one that wanders
+ * off from the eggs gets more, and a 42s that will die to poison in time gets none.
  */
 function* feedThirdCall(h: HealerApi): ScriptSteps {
-  // the main's "48 me" leaves the 60s to the defender, else the main pins it
+  // "48 me" means def has the 60s, otherwise main pins it
   const pinned = !fortyEightOnMain(h);
   yield* h.walkTo(pinned ? BY_THE_PINNED_60S : BY_THE_CANNON);
   yield* h.waitUntilTime(60.6);
   const outOfFood = () => h.heard !== null && h.me.count(h.heard) === 0;
   const done = () => outOfFood() || h.game.healers.every(({ dying }) => dying);
   while (!done()) {
-    // on (24, 34)'s pin, the healer player feeds only from its tile, which the followers walk up to
+    // if it's pinned on (24,34), stay on your tile and let the others walk up to you
     const holding = pinned && sameTile(h.me.position, BY_THE_PINNED_60S) && holdsTheTile(h);
     const target = nextToFeed(h, (healer) => !holding || besideMe(h, healer));
     yield* target === undefined ? h.wait() : feedWithOneClick(h, target.id, 1);
   }
 }
 
-// Whether a healer beside the player, or one still walking to the cannon, is worth staying put for. One that stopped
-// elsewhere, e.g. on the player's own tile, needs a step.
+// Whether to stay put: a healer is beside you or still on its way to the cannon. If one stopped somewhere else (e.g. on
+// your tile), you need to step.
 function holdsTheTile(h: HealerApi): boolean {
   const walking = (healer: HealerView) => !sameTile(healer.position, healer.nextPosition);
   return h.game.healers.some(
@@ -106,21 +108,21 @@ function holdsTheTile(h: HealerApi): boolean {
   );
 }
 
-// a healer this close to the cannon that follows a player is on its way, and one farther may be stuck or wandering
+// this close and following a player means it's on its way, any further and it may be stuck or wandering
 const COMING_RANGE = 10;
 
 function comingToTheCannon({ position, target }: HealerView): boolean {
   return target?.kind === "player" && chebyshev(position, WEST_LAUNCHER) <= COMING_RANGE;
 }
 
-// how close a healer must be to feed it without chasing
+// how close to feed without chasing
 const IN_REACH = 2;
 const BY_THE_LAUNCHER = 5;
 
 /**
- * Returns the healer to feed next. A healer about to spray the healer player comes first. Then the healer that poison
- * and eggs kill last, if it is in reach or isn't coming to the cannon, else whoever in reach dies last. With none in
- * reach, the healer player goes after the one that dies last, rather than wait for it.
+ * Who to feed next. First, anyone about to spray you. Then whoever would die last, if they're in reach or not coming to
+ * the cannon. Otherwise, whoever in reach would die last. If nobody's in reach, go after the one that would die last
+ * instead of waiting.
  */
 function nextToFeed(h: HealerApi, feedable: (healer: HealerView) => boolean): HealerView | undefined {
   const living = h.game.healers.filter((healer) => !healer.dying && feedable(healer));
@@ -130,7 +132,7 @@ function nextToFeed(h: HealerApi, feedable: (healer: HealerView) => boolean): He
     return sprayer;
   }
   const lastFirst = (healers: readonly HealerView[]) => [...healers].sort((a, b) => deaths.get(b)! - deaths.get(a)!);
-  // a healer by the cannon is a short walk, though one that follows another player may stop a few tiles off
+  // healers by the cannon are a short walk, but ones on another player may stop a few tiles off
   const inReach = (healer: HealerView) =>
     chebyshev(healer.position, h.me.position) <= IN_REACH ||
     chebyshev(healer.position, WEST_LAUNCHER) <= BY_THE_LAUNCHER;
@@ -141,13 +143,13 @@ function nextToFeed(h: HealerApi, feedable: (healer: HealerView) => boolean): He
   return lastFirst(living.filter(inReach))[0] ?? last;
 }
 
-// the red eggs the shooters fire, as damage a tick on the healer nearest the cannon, e.g. the 60s pinned on (24, 34)
+// damage per tick from reds on the healer nearest the cannon, e.g. the 60s pinned on (24,34)
 const EGG_DAMAGE_PER_TICK = 1.5;
 
-// 78.0, the wave end the strat aims for
+// 78.0, the end to aim for
 const WAVE_END_GOAL = 130;
 
-// Returns when poison, and eggs on the healer nearest the cannon until the stall or the goal ends, kill each healer, from
+// When each healer will die from poison, plus eggs on the one nearest the cannon until the stall or goal ends. Goes by
 // health bars.
 function deathTicks(h: HealerApi, living: readonly HealerView[]): Map<HealerView, number> {
   const distance = ({ position }: HealerView) => launcherDistance(position, WEST_LAUNCHER);
@@ -163,8 +165,7 @@ function deathTicks(h: HealerApi, living: readonly HealerView[]): Map<HealerView
   );
 }
 
-// A healer that sprays the healer player loses its target and wanders, so one that won't die by 78.0 gets a food as it
-// comes up to spray.
+// Healers wander off after spraying you, so if one won't die by 78.0, feed it as it comes up to spray.
 function aboutToSpray(h: HealerApi, living: readonly HealerView[], deaths: ReadonlyMap<HealerView, number>) {
   return living
     .filter(

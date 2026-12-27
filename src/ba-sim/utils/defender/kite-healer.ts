@@ -20,7 +20,7 @@ const CLEAR_AHEAD = 4;
  * const area = [tile(40, 28), tile(32, 28), tile(36, 22)];
  * const away = kiteAway(d, d.game.healer(6), area);
  * if (away !== null) {
- *   yield* d.send(d.clicks.walk(away));
+ *   yield* d.startWalking(away);
  * }
  * ```
  *

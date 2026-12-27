@@ -17,65 +17,12 @@ import { SIXTY_NINE_SPAM, spamTenReserves, type TenSpam } from "ba-sim/presets";
 import { HEALER_DISPENSER } from "ba-sim/tiles";
 import { BESIDE_HEALER_SPAWN, BETWEEN_SPAWNS } from "ba-sim/tiles/w10";
 import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
-
-const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR, THIRTY_SIX, FORTY_TWO, FORTY_EIGHT] = [1, 2, 3, 4, 5, 6, 7];
 const FIRST_TAKES = 3;
-// a far click on the poison vent, whose path goes up x=39 to meet the 6s
-const POISON_VENT = tile(45, 38);
-const TO_THE_SIX = 9.0;
-const SIX_FIRST_BY = 12.0;
-
-// 4 on a 12s standing still after its spray, else 3, so the player reaches the cave for the 18s
-const TWELVE_EARLY_FOODS = 4;
-const TWELVE_WALKING_FOODS = 3;
-const LEAVE_FOR_EIGHTEEN = 16.2;
-const EIGHTEEN_FOODS = 9;
-const BEFORE_TWENTY_FOUR = 23.4;
-const TWENTY_FOUR_FOODS = 4;
-const TWELVE_FOODS = 5;
-const FIRST_CALL_FOODS_BY = 27.0;
-// toward the 6s, pocketed north-west of the poison pool by the collector
-const TO_THE_POCKET = tile(42, 23);
-const SIX_FOODS = 4;
-const LATEST_RESTOCK = 37.2;
-const SIX_DIES_BY = 48.0;
-const LATE_RESTOCK_END = 45.0;
-const LATE_END_CALL = "66.6";
-const FULL_INVENTORY = 27;
-// a 6th take's foods rarely get used with the reserves on time, so the tick goes to the spam
-const RESTOCK_TAKES = 5;
-const FORTY_TWO_OUT = 42.6;
-const FORTY_TWO_SPAWN = 42.0;
-const TWELVE_DIES_BY = 42.0;
-const SPAM: TenSpam = {
-  first: THIRTY_SIX,
-  last: FORTY_EIGHT,
-  spared: 0,
-  codeFoods: { [THIRTY_SIX]: 9, [FORTY_TWO]: 10, [FORTY_EIGHT]: 6 },
-  // the 48s picks a target a tick after it spawns, and a missing reserve comes at 54.0
-  lastPicked: 48.6,
-  lateCall: "54sp",
-  finishFirst: true,
-  stepOntoFirst: false,
-  // the 42s's first food waits for 50.4, so the player stays on (24,31) to finish the 36s
-  tagFrom: 50.4,
-  // beside the 48s and the 42s
-  meetLastOn: tile(24, 33),
-};
-// with no 42s, the 36s keeps its 9 and the 48s and 54s get X 69s's foods
-const NO_FORTY_TWO_SPAM: TenSpam = {
-  ...SIXTY_NINE_SPAM,
-  codeFoods: { [THIRTY_SIX]: 9, [FORTY_TWO]: 8, [FORTY_EIGHT]: 10 },
-  finishFirst: true,
-  stepOntoFirst: false,
-  spareForLater: true,
-};
 
 /**
- * The healer's half of W10 X 66s, with the code 1 5(27) 9 4(27) // 5x restock // 3 0 0 0 9 10 6. Alchs the horn before
- * taking the first call 3 times and stocking up. Feeds the 6s once on its way to the collector, blocks the 18s at the
- * cave, then rps the 6s in the collector's pocket. Restocks, then spams the 36s, 42s and 48s by the cannon during the
- * main's cape stall.
+ * 1 5(27) 9 4(27) // 5x restock // 3 0 0 0 9 10 6.
+ * Alch the horn, take 3 times and stock. Feed the 6s once on its way to coll, block the 18s at the cave, rp the 6s in
+ * coll's pocket. Restock, then spam the 36s, 42s and 48s by the cannon during main's cape.
  */
 export default healerScript({
   id: "w10-x-66s-healer",
@@ -95,19 +42,34 @@ export default healerScript({
   },
 });
 
-// Feeds the first call, 1 5(27) 9 4(27)
+const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR, THIRTY_SIX, FORTY_TWO, FORTY_EIGHT] = [1, 2, 3, 4, 5, 6, 7];
+// far click the poison vent, path goes up x=39 to meet the 6s
+const POISON_VENT = tile(45, 38);
+const TO_THE_SIX = 9.0;
+const SIX_FIRST_BY = 12.0;
+// 4 if the 12s stands still after spraying, otherwise 3 to make it to the cave for the 18s
+const TWELVE_EARLY_FOODS = 4;
+const TWELVE_WALKING_FOODS = 3;
+const LEAVE_FOR_EIGHTEEN = 16.2;
+const EIGHTEEN_FOODS = 9;
+const BEFORE_TWENTY_FOUR = 23.4;
+const TWENTY_FOUR_FOODS = 4;
+const TWELVE_FOODS = 5;
+const FIRST_CALL_FOODS_BY = 27.0;
+
+// first call, 1 5(27) 9 4(27)
 function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* h.send(h.clicks.scenery(POISON_VENT, "Dunk"));
   yield* h.waitUntilTime(TO_THE_SIX);
   yield* feedUpTo(h, SIX, 1, { deadline: SIX_FIRST_BY });
-  yield* h.send(h.clicks.walk(BETWEEN_SPAWNS));
+  yield* h.startWalking(BETWEEN_SPAWNS);
   const walkingOff = () => twelveWalksOff(h) && (h.game.healer(TWELVE)?.foodsEaten ?? 0) >= TWELVE_WALKING_FOODS;
   yield* feedUpTo(h, TWELVE, TWELVE_EARLY_FOODS, { deadline: () => (walkingOff() ? 0 : LEAVE_FOR_EIGHTEEN) });
   yield* headForSpawn(h, EIGHTEEN, BESIDE_HEALER_SPAWN);
   yield* feedUpTo(h, EIGHTEEN, EIGHTEEN_FOODS, { deadline: BEFORE_TWENTY_FOUR });
-  // the (27)s: the 24s's last food lands on 27.0, then the 12s's
+  // 24s's last food lands on 27.0, then the 12s's
   yield* feedUpTo(h, TWENTY_FOUR, TWENTY_FOUR_FOODS - 1, { deadline: FIRST_CALL_FOODS_BY - TICK });
-  // an arrive delay can leave the 18s short by the 24s's spawn, and with neither on the player it gets the rest now
+  // if the 18s is still short when the 24s spawns and neither is on you, finish the 18s now
   if (!onThePlayer(h, EIGHTEEN) && !onThePlayer(h, TWENTY_FOUR)) {
     const deadline = FIRST_CALL_FOODS_BY - TICK;
     yield* feedUpTo(h, EIGHTEEN, foodsOwed(h, EIGHTEEN, EIGHTEEN_FOODS), { deadline });
@@ -119,7 +81,7 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* feedUpTo(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), { deadline: FIRST_CALL_CHANGE - TICK });
 }
 
-// whether the 12s walks off after spraying the player
+// whether the 12s walks off after spraying you
 function twelveWalksOff(h: HealerApi): boolean {
   const twelve = h.game.healer(TWELVE);
   return twelve !== undefined && twelve.sprayed !== null && !sameTile(twelve.nextPosition, twelve.position);
@@ -130,21 +92,27 @@ function onThePlayer(h: HealerApi, id: number): boolean {
   return healer !== undefined && luredOntoRole(h, healer, "healer");
 }
 
-// heads for the pocketed 6s, destroying the vial on the way, and feeds it the second call
+// toward the 6s, coll pockets it nw of the poison pool
+const TO_THE_POCKET = tile(42, 23);
+const SIX_FOODS = 4;
+const LATEST_RESTOCK = 37.2;
+
+// go to the pocketed 6s, destroy the vial on the way, feed it the second call
 function* rpSix(h: HealerApi, firstCall: PoisonFood): ScriptSteps {
-  yield* h.send(h.clicks.walk(TO_THE_POCKET));
+  yield* h.startWalking(TO_THE_POCKET);
   yield* destroyVial(h);
   yield* waitForNewCall(h, firstCall);
   yield* feedUpTo(h, SIX, foodsOwed(h, SIX, SIX_FOODS), { deadline: LATEST_RESTOCK });
-  // a late rp still puts the owed foods on while they kill the 6s by 48.0, for the 48s
+  // if you're late, still feed it as long as that kills it by 48.0 for the 48s
   const lastFood = latestSixFood(h);
   if (lastFood > h.time) {
     yield* feedUpTo(h, SIX, foodsOwed(h, SIX, SIX_FOODS), { deadline: lastFood - TICK });
   }
 }
 
-// the latest time the 6s's last owed food can land, a tick after the one before, and still kill it by 48.0, or 0 when it
-// dies by then anyway or can't
+const SIX_DIES_BY = 48.0;
+
+// latest its last food can land and still kill it by 48.0, assuming one a tick. 0 if it dies by then anyway or can't
 function latestSixFood(h: HealerApi): number {
   const six = h.game.healer(SIX);
   const owed = SIX_FOODS - (six?.foodsEaten ?? SIX_FOODS);
@@ -165,23 +133,32 @@ function latestSixFood(h: HealerApi): number {
   return latest === 0 ? 0 : h.time + (latest - now) * TICK;
 }
 
-// destroys the other food on the way to the dispenser, then fills the inventory with the call
+const LATE_RESTOCK_END = 45.0;
+const LATE_END_CALL = "66.6";
+const FULL_INVENTORY = 27;
+// a 6th take rarely gets used if reserves are on time, better to start spamming a tick sooner
+const RESTOCK_TAKES = 5;
+
+// destroy other food on the way to the dispenser, fill up on the call
 function* restock(h: HealerApi): ScriptSteps {
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
+  yield* h.startWalking(HEALER_DISPENSER);
   yield* destroyOtherFood(h);
-  // the first take's click walks the rest of the way, landing on arrival
+  // click the dispenser from here, first take lands as you arrive
   yield* restockCalledFood(h, FULL_INVENTORY, RESTOCK_TAKES);
-  // a late reserve makes a longer spam, which uses the full inventory
+  // late reserve means a longer spam, so use the full inventory
   if (reserveLate(h)) {
     yield* restockCalledFood(h, FULL_INVENTORY);
   }
-  // a later restock needs the main's guaranteed interface on the cape
+  // if the restock is later than this, main needs the guaranteed interface with the cape
   if (h.time >= LATE_RESTOCK_END - TICK / 2) {
     h.chat(LATE_END_CALL);
   }
 }
 
-// whether the 36s or 42s missed its spawn. Before the 42s is due, the 12s's poison as last seen tells
+const FORTY_TWO_OUT = 42.6;
+const TWELVE_DIES_BY = 42.0;
+
+// Whether the 36s or 42s didn't spawn on time. Before the 42s is due, go by the 12s's poison when you last saw it.
 function reserveLate(h: HealerApi): boolean {
   const out = h.game.healersOut;
   if (out < THIRTY_SIX || h.time >= FORTY_TWO_OUT - TICK / 2) {
@@ -192,8 +169,33 @@ function reserveLate(h: HealerApi): boolean {
   return seen !== undefined && outlivesPoison(seen.healer, seen.seenOn, twelveDiesBy);
 }
 
-// the spam for the reserves out, which the player knows from their own foods: with no 36s the team plays X 69s, with no
-// 42s only the last two go like it
+const FORTY_TWO_SPAWN = 42.0;
+const SPAM: TenSpam = {
+  first: THIRTY_SIX,
+  last: FORTY_EIGHT,
+  spared: 0,
+  codeFoods: { [THIRTY_SIX]: 9, [FORTY_TWO]: 10, [FORTY_EIGHT]: 6 },
+  // 48s picks a target a tick after spawning, a missing reserve comes at 54.0
+  lastPicked: 48.6,
+  lateCall: "54sp",
+  finishFirst: true,
+  stepOntoFirst: false,
+  // don't feed the 42s before 50.4, stay on (24,31) to finish the 36s
+  tagFrom: 50.4,
+  // beside the 48s and 42s
+  meetLastOn: tile(24, 33),
+};
+// no 42s: still 9 on the 36s, use X 69s's foods for the 48s and 54s
+const NO_FORTY_TWO_SPAM: TenSpam = {
+  ...SIXTY_NINE_SPAM,
+  codeFoods: { [THIRTY_SIX]: 9, [FORTY_TWO]: 8, [FORTY_EIGHT]: 10 },
+  finishFirst: true,
+  stepOntoFirst: false,
+  spareForLater: true,
+};
+
+// Which spam to use for the reserves that came out, you know this from your own foods. No 36s: play X 69s. No 42s: only
+// the last two are like X 69s.
 function spamPlan(h: HealerApi): TenSpam {
   const first = h.game.healer(THIRTY_SIX) ?? h.game.lastSeenHealer(THIRTY_SIX)?.healer;
   const noThirtySix = h.game.healersOut < THIRTY_SIX || (first?.spawnedOn ?? 0) >= waveTick(FORTY_TWO_SPAWN);

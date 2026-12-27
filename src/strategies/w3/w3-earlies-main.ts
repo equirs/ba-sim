@@ -16,37 +16,16 @@ import { defenderLateToWestCannon } from "ba-sim/presets";
 import { RUN_UP_WEST_START, WEST_MOVEMENT_END } from "ba-sim/tiles";
 import { SPAWN_INTERVAL } from "ba-sim/mechanics";
 
-// south of the fighter spawn, where a claw swing reaches a fighter on its spawn tick
-const SPAWN_SIDE = tile(24, 46);
-// the call change, when the main guesses first and the 2a a tick later
-const MAIN_GUESS = 30.0;
-const SECOND_GUESS = 30.6;
-// green and blue: the main stands at the end of a west 24s runner's movement at 28.8
-const BLOCK_AT = 28.8;
-const BLOCKED_SPAWN = 24.0;
-const SPECCED_SPAWNS = [6.0, 30.0];
-const SHRINK_AT = 36.0;
-// when the defender is on the west cannon tile if it shoots at 36.0
-const DEFENDER_CHECK = 34.8;
-const END_CHECK = 42.0;
-// the wave ends on the 42.0 check, so the main walks into the lobby ahead of it
-const LOBBY_WALK = { plannedEnd: END_CHECK };
-// ticks the swing at a fresh fighter may take to go off before the main steps aside anyway
-const SWING_WAIT = 3;
-
-const isSpecced = (npc: CombatNpcView) => npc.kind === "fighter" && SPECCED_SPAWNS.some((at) => spawnedAt(npc, at));
-
-/** What the main knows of the fighters: which it hit and how many spawned. */
+/** Which fighters the main has hit, and how many spawned. */
 interface Fighters {
   readonly hit: Set<number>;
   spawned: number;
 }
 
 /**
- * Skips arrows and runs up the west side, readying the melee gear, then the blowpipe. Tags the 6s fighter with the blowpipe, claws each later fighter on its spawn
- * tick and steps aside, and claw specs the 6s and 30s fighters, leaving rangers to the 2a. Red guesses the 30.0 call
- * with the 2a on the 30s fighter. Green and
- * blue stand on (31,47) at 28.8 to block a west 24s runner. Green shrinks at 36.0 when the collector calls 1 red.
+ * Skip arrows, run up west side. Blowpipe tag the 6s fighter, claw spec it and the 30s, claw the rest as they spawn.
+ * Leave rangers to the 2a.
+ * On red, guess the 30.0 call. On green/blue, block a w 24s runner. On green, shrink at 36.0 if coll calls 1 red.
  */
 export default attackerScript({
   id: "w3-earlies-main",
@@ -66,8 +45,10 @@ export default attackerScript({
   },
 });
 
-// Runs up in the melee gear, switches to the blowpipe for the tag and turns north. Returns the first call and the
-// first egg.
+// south of the fighter spawn, claws reach from here on the spawn tick
+const SPAWN_SIDE = tile(24, 46);
+
+// run up in melee gear, switch to blowpipe for the tag. returns the first call and first egg
 function* runUp(m: AttackerApi) {
   yield* m.send(...switchTo(m, "claws", null), m.clicks.walk(RUN_UP_WEST_START));
   const firstCall = yield* m.hearCall();
@@ -77,6 +58,13 @@ function* runUp(m: AttackerApi) {
   yield* m.startWalking(SPAWN_SIDE);
   return { firstCall, egg };
 }
+
+// call change. main guesses first, 2a a tick later
+const MAIN_GUESS = 30.0;
+const SECOND_GUESS = 30.6;
+const END_CHECK = 42.0;
+// wave ends on the 42.0 check, start the lobby walk before it
+const LOBBY_WALK = { plannedEnd: END_CHECK };
 
 function* guessCall(m: AttackerApi, fighters: Fighters, firstCall: AttackStyle): ScriptSteps {
   yield* helpWithSixesRanger(m, fighters, () => firstCall);
@@ -109,9 +97,8 @@ function* guessCall(m: AttackerApi, fighters: Fighters, firstCall: AttackStyle):
   );
 }
 
-// guesses the new call with a claw swing at the 30s fighter as it spawns, and the 2a guesses a tick later. The splats
-// then show the call. On red the coll needs the 6s ranger's reds, so the main claws it once the 6s fighter is dead. It
-// helps with no other ranger.
+// Guess the new call by clawing the 30s fighter as it spawns, 2a guesses a tick later. Splats then show the call.
+// On red, coll needs the 6s ranger's reds, so help with that one after the 6s fighter dies.
 function* helpWithSixesRanger(m: AttackerApi, fighters: Fighters, call: () => AttackStyle): ScriptSteps {
   const sixesDead = () => fighters.spawned >= 1 && !livingFighters(m).some((npc) => npc.id === 1);
   yield* fightFighters(m, fighters, sixesDead, call);
@@ -125,11 +112,13 @@ function livingFighters(m: AttackerApi): CombatNpcView[] {
   return m.game.combatNpcs.filter((npc) => npc.kind === "fighter" && !npc.dying);
 }
 
+const SPECCED_SPAWNS = [6.0, 30.0];
+const isSpecced = (npc: CombatNpcView) => npc.kind === "fighter" && SPECCED_SPAWNS.some((at) => spawnedAt(npc, at));
+
 /**
- * Claws each fighter on its spawn tick from beside the spawn, steps aside, and claws the nearest one between spawns.
- * Only the 6s fighter gets the blowpipe. Claw specs the 6s and 30s fighters. Helps with rangers once every fighter is
- * dead. Without a given call, a fresh fighter after a call change waits for the collector's call, since a guess costs
- * more than it saves when the collector calls.
+ * Claw each fighter on spawn, step aside, claw the nearest one between spawns. Help with rangers once fighters are
+ * done.
+ * After a call change, wait for the coll's call unless one is given. A bad guess costs more than waiting.
  */
 function* fightFighters(
   m: AttackerApi,
@@ -153,7 +142,7 @@ function* fightFighters(
     }
     if (target === undefined || waitsForSpawn(m, fighters)) {
       const there = chebyshev(m.me.position, SPAWN_SIDE) === 0;
-      yield* there && m.me.idle ? m.wait() : m.send(m.clicks.walk(SPAWN_SIDE));
+      yield* there && m.me.idle ? m.wait() : m.startWalking(SPAWN_SIDE);
       continue;
     }
     const stop = () => done() || unhit(m, fighters) !== undefined || waitsForSpawn(m, fighters);
@@ -167,8 +156,7 @@ function unhit(m: AttackerApi, fighters: Fighters): CombatNpcView | undefined {
   return livingFighters(m).find((npc) => !fighters.hit.has(npc.id));
 }
 
-// the 6s fighter gets the blowpipe tag; a later one a claw swing, unless it would start on a call change tick, which
-// waits for the new call
+// blowpipe the 6s fighter, claw the rest. wait for the new call if the swing would go off on a call change
 function* hitFresh(m: AttackerApi, npc: CombatNpcView, fighters: Fighters, style: AttackStyle): ScriptSteps {
   if (npc.id === 1) {
     yield* tagSixes(m, npc, fighters);
@@ -179,7 +167,7 @@ function* hitFresh(m: AttackerApi, npc: CombatNpcView, fighters: Fighters, style
   }
 }
 
-// the 6s fighter: a blowpipe tag from range as the main runs up, with a step aside if it is close
+// tag the 6s fighter with blowpipe from range, step aside if it's close
 function* tagSixes(m: AttackerApi, npc: CombatNpcView, fighters: Fighters): ScriptSteps {
   fighters.hit.add(npc.id);
   yield* tag(m, npc);
@@ -188,17 +176,19 @@ function* tagSixes(m: AttackerApi, npc: CombatNpcView, fighters: Fighters): Scri
   }
 }
 
-// steps 2 tiles south-west off the fighter, so it follows and the 2a can left-click it
+// step 2sw off the fighter so 2a can left-click it
 function* stepAside(m: AttackerApi): ScriptSteps {
   const { x, y } = m.me.position;
   const aside = [tile(x - 2, y - 2), tile(x - 1, y - 1)].find((spot) => m.game.isWalkable(spot));
   if (aside !== undefined) {
-    yield* m.send(m.clicks.walk(aside));
+    yield* m.startWalking(aside);
   }
 }
 
-// a claw swing at a fighter on its spawn tick, then a step aside once it goes off. A specced spawn (the 30s) gets the
-// spec on that swing, not a normal one first.
+// step aside anyway if the swing takes longer than this
+const SWING_WAIT = 3;
+
+// claw the fighter as it spawns, step aside after. the 30s gets the spec right away
 function* hitAtSpawn(m: AttackerApi, npc: CombatNpcView, fighters: Fighters, style: AttackStyle): ScriptSteps {
   fighters.hit.add(npc.id);
   const readyBefore = m.me.attackReadyOn;
@@ -216,8 +206,8 @@ function nearest(m: AttackerApi, npcs: CombatNpcView[]): CombatNpcView | undefin
   return [...npcs].sort((p, q) => chebyshev(p.position, m.me.position) - chebyshev(q.position, m.me.position))[0];
 }
 
-// waits beside the spawn for the next fighter, leaving in time for the run there plus a still tick. It keeps swinging
-// until then, since a swing on cooldown costs less than a held one
+// wait beside the spawn for the next fighter, leaving in time to get there and stand still a tick. keep swinging until
+// then
 function waitsForSpawn(m: AttackerApi, fighters: Fighters): boolean {
   if (fighters.spawned >= m.game.fightersTotal) {
     return false;
@@ -227,12 +217,18 @@ function waitsForSpawn(m: AttackerApi, fighters: Fighters): boolean {
   return spawnTick - m.tick <= run;
 }
 
-// leaves the fight in time to stand on the end of a west 24s runner's movement at 28.8
+// green/blue: stand at the end of a w 24s runner's movement at 28.8
+const BLOCK_AT = 28.8;
+const BLOCKED_SPAWN = 24.0;
+const SHRINK_AT = 36.0;
+// def is on the west cannon tile by now if it can shoot at 36.0
+const DEFENDER_CHECK = 34.8;
+
 function* blockAndFight(m: AttackerApi, fighters: Fighters, green: boolean): ScriptSteps {
   const ticksToBlock = () => Math.ceil(chebyshev(WEST_MOVEMENT_END, m.me.position) / 2);
   yield* fightFighters(m, fighters, () => m.time + (ticksToBlock() + 2) * TICK >= BLOCK_AT);
-  yield* m.send(m.clicks.walk(WEST_MOVEMENT_END));
-  // the block only matters for a west 24s runner, so another first movement sends the main back to the fighters
+  yield* m.startWalking(WEST_MOVEMENT_END);
+  // only need to block if 24s runner is w, otherwise go back to fighters
   const movedElsewhere = () => {
     const [first] = m.game.runners.find((runner) => spawnedAt(runner, BLOCKED_SPAWN))?.freeMovements ?? [];
     return first !== undefined && first !== "west";
@@ -247,12 +243,12 @@ function* blockAndFight(m: AttackerApi, fighters: Fighters, green: boolean): Scr
     return;
   }
   yield* fightFighters(m, fighters, () => m.time >= DEFENDER_CHECK);
-  // a late defender shoots a tick late: the shrink follows it, and a stall over the 42.0 check gives the 36s runner the
-  // tick it dies late
+  // if def is late, so is the shot. shrink after it, and stall over the 42.0 check to give the 36s runner an extra tick
+  // to die
   const late = defenderLateToWestCannon(m);
   const shrinkAt = late ? SHRINK_AT + TICK : SHRINK_AT;
   yield* fightFighters(m, fighters, () => m.time >= shrinkAt);
-  // a shot during the shrink leaves its egg loaded, which gives a lone red a second shot
+  // a shot during the shrink leaves its egg loaded, so 1 red can shoot twice
   if (collectorCalledOneRed(m)) {
     yield* m.stall("shrink");
   }
@@ -271,7 +267,7 @@ function* blockAndFight(m: AttackerApi, fighters: Fighters, green: boolean): Scr
   );
 }
 
-// the collector's call after converting, e.g. "1r", since players can't see what's loaded in the cannon
+// coll calls this after converting, e.g. "1r"
 function collectorCalledOneRed(m: AttackerApi): boolean {
   return heardChat(m, "1r", { role: "collector", channel: "friends" });
 }

@@ -56,7 +56,7 @@ export function* relureEastOfCannon(d: DefenderApi, plan: EastRelure): ScriptSte
   }
   const important = plan.important();
   const { pullTo = PULL_SOUTH, leaveBy = LEAVE_BY, holdWhile = () => false } = plan;
-  yield* d.send(d.clicks.walk(pullTo));
+  yield* d.startWalking(pullTo);
   yield* d.waitUntil(() => {
     const following = d.game.healers.filter(
       (healer) => important.includes(healer.id) && !healer.dying && follows(d, healer),

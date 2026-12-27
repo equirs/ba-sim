@@ -6,21 +6,19 @@ import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_RANGER_SPAWN = tile(26, 45);
 const THIRTY_SECOND_FIGHTER = 5;
-// the specced spawns: the 24s ranger and the 30s fighter, which spawns on 30.6
-const SPECCED_SPAWNS = [24.0, 30.6];
+// spec 24s ranger and 30s fighter
+const SPECCED_SPAWNS = [24.0, 30.0];
 const TWENTY_FOUR_SECOND_RANGER = 4;
 const isClawSpecced = ({ kind, id }: CombatNpcView) =>
   (kind === "ranger" && id === TWENTY_FOUR_SECOND_RANGER) || (kind === "fighter" && id === THIRTY_SECOND_FIGHTER);
-// the 6s ranger, which gets a safety spec after a very low first hit
+// 6s ranger might require a claw spec if bow tag noodles
 const SIX_SECOND_SPAWN = 6.0;
-// the 24s ranger's spec, which the safety spec leaves no energy for
+// might not have enough spec energy for 24s ranger if 6s ranger needed it
 const skippedAfter = (safety: SafetySpec, { kind, id }: CombatNpcView) =>
   safety.used && kind === "ranger" && id === TWENTY_FOUR_SECOND_RANGER;
 
 /**
- * Takes arrows, kills rangers and shoots lingering fighters. Claw specs the 6s ranger after a very low first hit, else
- * the 24s ranger, and the 30s fighter on its spawn, whose call stays until 32.4 since the main shrinks at 30.0. Guesses the next call with the main if penance
- * outlive it, since the coll is shooting then.
+ * Take arrows, kill rangers, shoot lingering fighters to help main. Claw spec 24s ranger and 30s fighter with extended first call.
  */
 export default attackerScript({
   id: "w2-earlies-2a",
@@ -29,19 +27,19 @@ export default attackerScript({
   waves: [2],
   formats: ["DuoAtt"],
   *run(m) {
-    // the 2a calls before taking arrows in earlies
+    // nice to have 2a call before taking arrows for earlies
     m.keepCalling({ firstCall: "asap" });
     yield* takeArrows(m, RUN_UP_WEST_START);
     yield* m.waitUntil(() => m.me.position.x <= 26);
     yield* m.startWalking(NEAR_RANGER_SPAWN);
-    // the coll can't tell the next call while shooting, so the attackers guess it
+    // may need to guess if penance survive and coll is shooting as call changes
     const call = guessedCall(m, yield* m.hearCall());
     const safety = new SafetySpec(m, (npc) => npc.kind === "ranger" && spawnedAt(npc, SIX_SECOND_SPAWN));
     yield* fightCombatNpcs(m, {
       prefer: "ranger",
       loadout: (npc) => (safety.wants(npc) || isClawSpecced(npc) ? "claws" : "bow"),
       spec: (npc) => safety.wants(npc) || (isClawSpecced(npc) && !skippedAfter(safety, npc)),
-      // the 30s fighter's spec comes before lingering penance
+      // must prio the 30s fighter spec
       specFirst: true,
       call,
       ready: () => clawsBefore(m, safety.used ? SPECCED_SPAWNS.slice(1) : SPECCED_SPAWNS)(),

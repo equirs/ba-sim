@@ -76,7 +76,7 @@ export function* settleUntil(h: HealerApi, [at, healerId]: readonly [Tile, numbe
   const healer = () => livingHealer(h, healerId);
   const walk = () => (chebyshev(at, healer()?.position ?? h.me.position) / RUN_TILES) * TICK;
   if (seconds - h.time > walk() + SETTLE_SLACK) {
-    yield* h.send(h.clicks.walk(at));
+    yield* h.startWalking(at);
     yield* waitOffRunnerPaths(h, () => h.time >= seconds - walk() - TICK);
   }
   yield* landAtOrAfter(h, seconds, healerId);

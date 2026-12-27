@@ -7,17 +7,16 @@ import { endWithLobbyWalk } from "ba-sim/utils/wave-end";
 import { BY_THE_FIGHTER_SPAWN, MAIN_FAR_WEST, RUN_UP_WEST_START } from "ba-sim/tiles";
 import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 
-// the last healer spawns then, and the last call change follows
+// last healer spawn, last call change right after
 const LAST_HEALER_SPAWN = 30.0;
-// the fighters the main claw specs spawn from then, the 30s and 36s
 const SPECCED_SPAWNS = [30.0, 36.0];
 
 const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, SPECCED_SPAWNS[0]!);
 
 /**
- * Takes arrows and kills fighters from the far west, out of the healer spawn's sight, bowing them and claw speccing the
- * 30s and 36s fighters. When the healer calls "sh", walks in beside the fighter spawn and clicks the mind shield at 30.0.
- * Otherwise lures the 30s fighter with a bow tag from afar.
+ * Grab arrows, kill fighters from far west. Claw spec 30s and 36s fighters.
+ * If healer calls "sh", move beside the fighter spawn and mind shield at 30.0. Otherwise lure the 30s fighter in with a
+ * bow tag.
  */
 export default attackerScript({
   id: "w4-standard-main",
@@ -35,21 +34,21 @@ export default attackerScript({
       spec: specced,
       specFirst: true,
       ready: clawsBefore(m, SPECCED_SPAWNS),
-      // a main who shields at 30.0 moves in for the spec instead
+      // if shielding at 30.0, move in for the spec instead
       lures: new SpecLures(SPECCED_SPAWNS, () => healerAskedForShield(m)),
       home: MAIN_FAR_WEST,
-      // back to the spot between bow attacks, so the attackers never pull healers west
+      // return to spot between shots so you don't pull healers west
       kiteTo: MAIN_FAR_WEST,
     };
-    // only what's in bow range during the first call, so the main stays west
+    // only shoot what's in range during the first call, stay west
     const shieldAt = () => m.time >= LAST_HEALER_SPAWN || healerAskedForShield(m);
     yield* fightCombatNpcs(m, { ...plan, chase: false, done: shieldAt });
     const shields = healerAskedForShield(m) && m.me.canStall("mind-shield");
-    // a main who shields fights from beside the fighter spawn from then on, for the claw specs
+    // if shielding, stay beside the fighter spawn for the specs
     const rest = shields ? { ...plan, home: BY_THE_FIGHTER_SPAWN, kiteTo: BY_THE_FIGHTER_SPAWN } : plan;
     if (shields) {
       yield* fightCombatNpcs(m, { ...rest, done: () => m.time >= LAST_HEALER_SPAWN });
-      // the healer called for it
+      // healer called for it
       yield* m.expectedStall("mind-shield");
     }
     yield* fightCombatNpcs(m, { ...rest, chase: false, done: () => m.time >= FIRST_CALL_CHANGE });
@@ -57,7 +56,7 @@ export default attackerScript({
   },
 });
 
-// the healer's chat call for a 1-tick stall at 30.0, which keeps the first call for its food on the 30s healer
+// healer's call for a 1t stall at 30.0, extends the first call for its food on the 30s
 function healerAskedForShield(m: AttackerApi): boolean {
   return heardChat(m, "sh", { role: "healer" });
 }

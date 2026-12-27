@@ -11,6 +11,18 @@
     <button type="button" class="button" data-tutorials="open">Browse tutorials</button>
   </div>
   <div class="panel">
+    <span class="panel__heading">Timeline</span>
+    <label class="panel__check"><input type="checkbox" data-setting="stop-at-wave-end" checked /> Stop at wave
+      end</label>
+    <label class="panel__row"><span class="panel__label">Show time as</span>
+      <select data-setting="tick-display">
+        <option value="seconds" selected>Seconds</option>
+        <option value="ticks">Ticks</option>
+      </select>
+    </label>
+    <button type="button" class="button" data-logs="open">Logs</button>
+  </div>
+  <div class="panel">
     <span class="panel__heading">View</span>
     <label class="panel__check"><input type="checkbox" data-setting="three-d" /> 3D view</label>
     <label class="panel__check" hidden><input type="checkbox" data-setting="flat-client-gui" checked /> Jagex
@@ -48,18 +60,6 @@
     </div>
   </div>
   <div class="panel">
-    <span class="panel__heading">Timeline</span>
-    <label class="panel__check"><input type="checkbox" data-setting="stop-at-wave-end" checked /> Stop at wave
-      end</label>
-    <label class="panel__row"><span class="panel__label">Show time as</span>
-      <select data-setting="tick-display">
-        <option value="seconds" selected>Seconds</option>
-        <option value="ticks">Ticks</option>
-      </select>
-    </label>
-    <button type="button" class="button" data-logs="open">Logs</button>
-  </div>
-  <div class="panel">
     <span class="panel__heading">Game</span>
     <label class="panel__check"><input type="checkbox" data-setting="quick-start" checked /> Insta QS (no call
       on tick 0)</label>
@@ -81,7 +81,7 @@
         title="Simulated server ping" /></label>
     <label class="panel__row"><span class="panel__label">Pretyped wrong PINs</span>
       <select data-setting="pretyped-wrong-pins"
-        title="Wrong bank PINs scroller has before the wave. 2 wrong PINs stalls for 20t, 3 for 30t">
+        title="Wrong bank PINs scroller has typed before the wave. 2 wrong PINs stalls for 20t, 3 for 30t">
         <option value="0">0</option>
         <option value="1">1</option>
         <option value="2" selected>2</option>

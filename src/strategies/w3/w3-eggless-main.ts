@@ -9,28 +9,25 @@ import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
 const NEAR_FIGHTER_SPAWN = tile(26, 45);
 const FIGHTER_WAIT = tile(24, 44);
-// a shrink then pushes the 18s spawn check back, so the reserve runners spawn early, at 19.8 and 25.8
+// shrinking here pushes the 18s spawn check back, so reserve runners come early at 19.8 and 25.8
 const SHRINK_AT = 17.4;
-// a 1-tick stall then moves the 30.0 spawn to 30.6
+// 1t stall here moves the 30.0 spawn to 30.6
 const MIND_SHIELD_AT = 29.4;
-// the 24s and 30s fighters, by spawn order, which the main claw specs
+// spec 24s and 30s fighters (by spawn order)
 const SPECCED_FIGHTERS = [4, 5];
-// in render range of the trap, the runner spawn and the healers, west of the runners' way to the trap, so the main sees
-// when the last penance will die and stops forcing
+// can see the trap, runner spawn and healers from here without bumping runners, so you know when to stop forcing
 const IN_RENDER_RANGE = tile(33, 41);
-// the specced fighters' usual spawn times. The claws go on between attacks from the spawn before, and the rangers are
-// left to the 2a from then
+// usual spawn times. claws stay on between attacks from the spawn before, 2a handles rangers from then
 const SPECCED_SPAWNS = [24.0, 30.0];
 const RANGERS_LEFT_FROM = 18.0;
 
 const isSpecced = ({ kind, id }: CombatNpcView) => kind === "fighter" && SPECCED_FIGHTERS.includes(id);
 
 /**
- * Takes arrows, moves up to bow fighters, and helps kill rangers until the 18s spawn. Claw specs the 24s and 30s
- * fighters, with the claws on ahead of each. Shrinks at 17.4 when the first two runners went south, to force early
- * reserve runners, and stalls a tick at 29.4 with the mind shield when both went east, unless the defender fixed it.
- * Neither stalls without the collector blocking west runners. Never shrinks at 30.0. Once the 30s fighter dies, moves in to render the healers and runners, and holds the wave end
- * check with forcing items until the last death.
+ * Grab arrows, camp the fighter spawn, help with rangers until 18s. Claw spec 24s and 30s fighters.
+ * Shrink at 17.4 on s s to force early reserves. Mind shield at 29.4 on e e, unless def fixed it. No stalls if coll
+ * isn't blocking.
+ * Once fighters are done, move in to see runners and healers, force the wave end.
  */
 export default attackerScript({
   id: "w3-eggless-main",
@@ -53,23 +50,23 @@ export default attackerScript({
       skip: (npc) => npc.kind === "ranger" && m.time >= RANGERS_LEFT_FROM,
     };
     yield* fightCombatNpcs(m, { ...fighters, done: () => m.time >= SHRINK_AT });
-    // the solo defender's blocks need the reserves on time
+    // solo def needs reserves on time
     const stalls = collectorBlocksWest(m);
     if (stalls && firstTwoGo(m, "south")) {
       yield* m.stall("shrink");
     }
     yield* fightCombatNpcs(m, { ...fighters, done: () => m.time >= MIND_SHIELD_AT });
-    // the defender's "e e fixed" gets the reserves out on time without the stall
+    // "e e fixed" means reserves are on time, no stall needed
     if (stalls && firstTwoGo(m, "east") && !heardChat(m, "e e fixed") && m.me.canStall("mind-shield")) {
       yield* m.stall("mind-shield");
     }
     yield* fightCombatNpcs(m, { ...fighters, done: lastFighterDead(m) });
-    yield* m.send(m.clicks.walk(IN_RENDER_RANGE));
+    yield* m.startWalking(IN_RENDER_RANGE);
     yield* holdWaveEndCheck(m);
   },
 });
 
-// the first two runners' first movements, where known; a blocked west counts as east
+// first two runners' moves if known, blocked w counts as e
 function firstTwoGo(m: AttackerApi, direction: "south" | "east"): boolean {
   return [1, 2].every((id) => {
     const first = seenMoves(m, id)[0];
@@ -77,7 +74,7 @@ function firstTwoGo(m: AttackerApi, direction: "south" | "east"): boolean {
   });
 }
 
-// returns whether the last fighter has spawned and is dying or gone
+// whether the last fighter has spawned and is dying or gone
 function lastFighterDead(m: AttackerApi): () => boolean {
   let spawned = false;
   return () => {

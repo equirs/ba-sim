@@ -41,7 +41,7 @@ export class LeftoverSearch {
     const heading = a.me.destination !== null && sameTile(a.me.destination, to);
     const landings = a.previewLandings(a.clicks.walk(to));
     const blocked = offLimits !== undefined && landings.some((t, i) => offLimits(a, t, i + 1));
-    yield* sameTile(a.me.position, to) || heading || blocked ? a.wait() : a.send(a.clicks.walk(to));
+    yield* sameTile(a.me.position, to) || heading || blocked ? a.wait() : a.startWalking(to);
   }
 
   #searchTile(): Tile {

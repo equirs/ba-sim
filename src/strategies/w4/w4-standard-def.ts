@@ -13,64 +13,23 @@ import {
   TWO_EAST_OF_TRAP,
   WEST_OF_RUNNER_SPAWN,
 } from "ba-sim/tiles";
-
-// where standing until 13.8 delays a first east runner's walk to the trap food by a tick
-const EAST_RUNNER_BLOCK = tile(37, 45);
-const SOUTH_FOOD = tile(40, 44);
-const NORTH_FOOD = tile(40, 41);
-// the latest click onto the trap food depends on how far this is from it
-const WAITING_TILE = tile(EAST_TRAP.x - 1, 41);
-// clicking from the waiting tile onto the trap food any later lets a second east runner eat it first
-const TRAP_FOOD_CLICK = 31.2;
-
-// beside the trap food, where a first east or west runner gets bumped instead of crashing
-const BESIDE_TRAP_FOOD = tile(NORTH_WEST_OF_TRAP.x - 1, NORTH_WEST_OF_TRAP.y);
-// a few ticks on the delay tile let the healer get more food on the 12s healer
-const TO_TRAP_FOOD = 15.6;
-const MULTIKILL = 36.0;
-// how near the trap food every runner left must be to die in the multikill
-const MULTIKILL_REACH = 5;
-const MULTIKILL_RETRY = 6.0;
 const TEAM_MAINSTACK_FOOD = 4;
-// The collector waits on the delay tile, so the defender waits south of it, which still blocks. Sharing it gains
-// nothing, and either player leaving would phase the other and free the 12s healer.
+// Coll is on the delay tile, so stand south of it, still blocks. If you share the tile, whoever leaves first phases the
+// other and frees the 12s healer.
 const SOUTH_OF_DELAY_TILE = tile(DELAY_POST_MAINSTACK.x, DELAY_POST_MAINSTACK.y - 1);
-// The 6s healer stands there while the healer feeds it, so the defender waits a tile west until it has its 2 foods,
-// which keeps players from standing on top of it
+// 6s healer stands there while being fed, so wait 1w until it has its 2 foods to avoid stacking on it
 const WEST_OF_WAIT = tile(SOUTH_OF_DELAY_TILE.x - 1, SOUTH_OF_DELAY_TILE.y);
-const SIXES_FOODS = 2;
 
-// Plays the permless solo strat, which leads every runner of any perm onto the food north of the trap by 42.0. Its
-// clicks are tick-perfect. the collector heads for its block well before this, while an idle one stays at the start
+// coll leaves to block well before this, an idle one stays at the start
 const COLLECTOR_CHECK = 6.0;
-const PERMLESS_TRAP_FOOD = 1;
-const PERMLESS_BAD_FOOD = tile(39, 40);
-const TO_PERMLESS_WAIT = 12.0;
-// the bad food on (39,40) draws a runner in, and the defender takes it back before the runner can eat it
-const BACK_ON_BAD_FOOD = 16.2;
-const OFF_BAD_FOOD = 18.0;
-const BESIDE_PERMLESS_WAIT = tile(NORTH_FOOD.x + 1, NORTH_FOOD.y);
-const TAKE_BAD_FOOD = 19.8;
-const TO_SOUTH_WAIT = 21.0;
-const SOUTH_WAIT = tile(39, 42);
-const TO_LURE_FOOD = 24.0;
-const LURE_FOOD = tile(35, 45);
-const TO_SPAWN_BLOCK = 25.8;
-const TO_TRAP_SIDE = 26.4;
-const TRAP_SIDE = tile(EAST_TRAP.x, EAST_TRAP.y + 3);
-const ONTO_TRAP_FOOD = 28.8;
-const PERMLESS_DROP = 30.0;
-const PERMLESS_TRAP_STACK = 3;
-const OFF_TRAP_FOOD = tile(EAST_TRAP.x, EAST_TRAP.y + 7);
 
 const TRAP_FOOD = 4;
 
 /**
- * Standard wave 4, which kills every runner by 42.0 without logs or repairs. Drops trap food north-west of the trap, a
- * bad trail and the Henke mainstack. With the collector blocking west runners, it waits beside the trap food, stands on
- * it once a runner dies, and steps off for a multikill at 36.0. Without one, it plays the solo strat used in leeches: a
- * reaction to the first runner, food for the next two, a spawn block until 26.4, then the trap food until the
- * multikill. "Solo permless" plays the solo strat instead, the same for every runner perm.
+ * Standard wave 4, no logs or repairs. Place nw trap food, bad trail, Henke ms.
+ * If coll is blocking, wait beside trap food, stand on it once a runner dies, multi at 36.0.
+ * If not, react to first runner, drop for the next two, block spawn until 26.4, then multi. "Solo permless" replaces
+ * this with a strat that's the same for every perm.
  */
 export default defenderScript({
   id: "w4-standard-def",
@@ -101,6 +60,28 @@ export default defenderScript({
   },
 });
 
+const NORTH_FOOD = tile(40, 41);
+const PERMLESS_TRAP_FOOD = 1;
+const PERMLESS_BAD_FOOD = tile(39, 40);
+const TO_PERMLESS_WAIT = 12.0;
+// bad food on (39,40) lures a runner in, take it back before it can eat
+const BACK_ON_BAD_FOOD = 16.2;
+const OFF_BAD_FOOD = 18.0;
+const BESIDE_PERMLESS_WAIT = tile(NORTH_FOOD.x + 1, NORTH_FOOD.y);
+const TAKE_BAD_FOOD = 19.8;
+const TO_SOUTH_WAIT = 21.0;
+const SOUTH_WAIT = tile(39, 42);
+const TO_LURE_FOOD = 24.0;
+const LURE_FOOD = tile(35, 45);
+const TO_SPAWN_BLOCK = 25.8;
+const TO_TRAP_SIDE = 26.4;
+const TRAP_SIDE = tile(EAST_TRAP.x, EAST_TRAP.y + 3);
+const ONTO_TRAP_FOOD = 28.8;
+const PERMLESS_DROP = 30.0;
+const PERMLESS_TRAP_STACK = 3;
+const OFF_TRAP_FOOD = tile(EAST_TRAP.x, EAST_TRAP.y + 7);
+
+// permless solo strat, brings every runner to the food north of trap by 42.0. clicks are tick perfect
 function* permless(d: DefenderApi): ScriptSteps {
   yield* d.dropOnArrival(PERMLESS_TRAP_FOOD, HENKE_MAINSTACK);
   yield* d.waitUntilOn(HENKE_TRAIL);
@@ -108,53 +89,64 @@ function* permless(d: DefenderApi): ScriptSteps {
   yield* d.dropOnArrival(1, PERMLESS_BAD_FOOD, d.badFood);
   yield* d.dropOnArrival(1, null, d.badFood);
   yield* d.waitUntilTime(TO_PERMLESS_WAIT);
-  yield* d.send(d.clicks.walk(NORTH_FOOD));
+  yield* d.startWalking(NORTH_FOOD);
   yield* d.waitUntilTime(BACK_ON_BAD_FOOD);
-  yield* d.send(d.clicks.walk(PERMLESS_BAD_FOOD));
+  yield* d.startWalking(PERMLESS_BAD_FOOD);
   yield* d.waitUntilTime(OFF_BAD_FOOD);
-  yield* d.send(d.clicks.walk(BESIDE_PERMLESS_WAIT));
+  yield* d.startWalking(BESIDE_PERMLESS_WAIT);
   yield* d.waitUntilTime(TAKE_BAD_FOOD);
   yield* d.send(d.clicks.take(PERMLESS_BAD_FOOD, d.badFood));
   yield* d.waitUntilTime(TO_SOUTH_WAIT);
-  yield* d.send(d.clicks.walk(SOUTH_WAIT));
+  yield* d.startWalking(SOUTH_WAIT);
   yield* d.waitUntilTime(TO_LURE_FOOD);
   yield* d.startWalking(LURE_FOOD);
   yield* d.dropOnArrival(1);
   yield* d.waitUntilTime(TO_SPAWN_BLOCK);
-  yield* d.send(d.clicks.walk(WEST_OF_RUNNER_SPAWN));
+  yield* d.startWalking(WEST_OF_RUNNER_SPAWN);
   yield* d.waitUntilTime(TO_TRAP_SIDE);
-  yield* d.send(d.clicks.walk(TRAP_SIDE));
+  yield* d.startWalking(TRAP_SIDE);
   yield* d.waitUntilTime(ONTO_TRAP_FOOD);
-  yield* d.send(d.clicks.walk(NORTH_OF_TRAP));
+  yield* d.startWalking(NORTH_OF_TRAP);
   yield* d.waitUntilTime(PERMLESS_DROP);
-  yield* d.send(...d.clicks.drop(yield* d.hearCall(), PERMLESS_TRAP_STACK), d.clicks.walk(OFF_TRAP_FOOD));
+  yield* d.dropAndWalk(PERMLESS_TRAP_STACK, OFF_TRAP_FOOD, yield* d.hearCall());
 }
 
 const MAINSTACK_FOOD = 3;
 
-// drops a bad trail and the Henke mainstack, and walks on to the next tile in the same tick, if there is one by then
+// bad trail and Henke ms, then walk to the next tile on the same tick if known
 function* henkeMainstack(d: DefenderApi, next: () => Tile | null, mainstack = MAINSTACK_FOOD): ScriptSteps {
   yield* d.waitUntilOn(HENKE_TRAIL);
   yield* d.drop(1, d.badFood);
   yield* d.dropOnArrival(mainstack, next);
 }
 
+// beside trap food, bumps an e or w first runner instead of letting it crash
+const BESIDE_TRAP_FOOD = tile(NORTH_WEST_OF_TRAP.x - 1, NORTH_WEST_OF_TRAP.y);
+// a few ticks on the delay tile lets healer get more food on the 12s
+const TO_TRAP_FOOD = 15.6;
+const SIXES_FOODS = 2;
+
 function* withCollector(d: DefenderApi): ScriptSteps {
   const sixesFed = () => (d.game.healer(1)?.foodsEaten ?? 0) >= SIXES_FOODS;
   yield* d.waitUntil(() => sixesFed() || d.time >= TO_TRAP_FOOD, Infinity);
   if (d.time < TO_TRAP_FOOD) {
-    yield* d.send(d.clicks.walk(SOUTH_OF_DELAY_TILE));
+    yield* d.startWalking(SOUTH_OF_DELAY_TILE);
   }
   yield* d.waitUntilTime(TO_TRAP_FOOD);
   yield* d.walkTo(BESIDE_TRAP_FOOD);
   yield* d.waitUntil(() => d.game.runners.some(({ dying }) => dying), Infinity);
-  // a walk, as with shift-click, since a left-click on the food would take it
+  // walk (shift-click), left-clicking would take the food
   yield* d.walkTo(NORTH_WEST_OF_TRAP);
   yield* multikill(d);
 }
 
-// steps off the trap food once every runner left is near enough to die in the multikill, since a bumped first runner
-// delays the last spawn. It steps off on a spawn's 6s cadence, which keeps the runners eating together.
+const MULTIKILL = 36.0;
+// every runner left must be this close to trap food to die in the multi
+const MULTIKILL_REACH = 5;
+const MULTIKILL_RETRY = 6.0;
+
+// Step off once every runner left is close enough, since a bumped first runner delays the last spawn. Must be on a 6s
+// spawn cycle so they eat together.
 function* multikill(d: DefenderApi): ScriptSteps {
   const near = ({ position }: { position: Tile }) => chebyshev(position, NORTH_WEST_OF_TRAP) <= MULTIKILL_REACH;
   const ready = () => d.game.runnersToSpawn === 0 && d.game.runners.every((r) => r.dying || near(r));
@@ -165,12 +157,20 @@ function* multikill(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(TWO_EAST_OF_TRAP);
 }
 
-// where to head after the mainstack, once the first runner's direction is known
+// standing here until 13.8 delays an e first runner by a tick
+const EAST_RUNNER_BLOCK = tile(37, 45);
+
+// where to go after ms, once you see the first runner's move
 function firstReaction(d: DefenderApi): Tile | null {
   const reactions = { west: RECOVERY_FOOD, east: EAST_RUNNER_BLOCK, south: DELAY_POST_MAINSTACK } as const;
   const first = seenMoves(d, 1)[0];
   return first === undefined ? null : reactions[first];
 }
+
+// latest click back to trap food depends on the distance from here
+const WAITING_TILE = tile(EAST_TRAP.x - 1, 41);
+// any later and a second e runner eats the trap food first
+const TRAP_FOOD_CLICK = 31.2;
 
 function* solo(d: DefenderApi): ScriptSteps {
   const first = yield* d.firstMovementOf(1);
@@ -186,7 +186,6 @@ function* solo(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(26.4);
   yield* d.walkTo(WAITING_TILE);
   yield* d.waitUntilTime(TRAP_FOOD_CLICK);
-  // a walk, as with shift-click, since a left-click on the food would take it
   yield* d.walkTo(NORTH_WEST_OF_TRAP);
   yield* multikill(d);
 }
@@ -194,13 +193,14 @@ function* solo(d: DefenderApi): ScriptSteps {
 const BESIDE_DELAY_TILE = tile(DELAY_POST_MAINSTACK.x - 1, DELAY_POST_MAINSTACK.y);
 const BESIDE_NORTH_FOOD = tile(NORTH_FOOD.x - 1, NORTH_FOOD.y);
 
+const SOUTH_FOOD = tile(40, 44);
+
 /**
- * Waits, then drops once the first runner has eaten trap food, since food dropped earlier would draw it away. A first
- * south runner gets food further south, and a second if the next runner went south or east.
+ * Drop once the first runner has eaten trap food, any earlier would pull it away. If first was s, drop further south,
+ * plus a second if the next is s or e.
  */
 function* dropForNextRunners(d: DefenderApi, firstWentSouth: boolean): ScriptSteps {
-  // with a first south runner, the defender waits 4 east of Shir's mainstack. Otherwise they wait on its drop tile,
-  // which is off the second runner's way to the trap
+  // if first was s, wait 4e of Shir ms. otherwise wait on the drop tile, out of the second runner's path
   const [wait, aside] = firstWentSouth ? [DELAY_POST_MAINSTACK, BESIDE_DELAY_TILE] : [NORTH_FOOD, BESIDE_NORTH_FOOD];
   yield* holdTile(d, wait, aside, () => d.game.runner(1)?.dying !== false);
   d.note("first runner ate trap food");

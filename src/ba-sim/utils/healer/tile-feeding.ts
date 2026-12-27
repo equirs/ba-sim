@@ -76,7 +76,7 @@ export function* rpFromTile(h: HealerApi, [at, healerId]: readonly [Tile, number
   }
   const away = pinned(h, healerId) ? awayFrom(h, healerId) : null;
   if (away !== null) {
-    yield* h.send(h.clicks.walk(away));
+    yield* h.startWalking(away);
     // a step aside for a runner would leave the healer out of reach of the rp
     while (h.time < seconds - TICK - TICK / 2) {
       yield* h.wait();

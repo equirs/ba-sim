@@ -5,7 +5,6 @@ import { hasDied, livingHealer, spawnedFrom } from "ba-sim/utils/penance";
 import { capeWithGuaranteedInterface, holdWaveEndCheck } from "ba-sim/utils/wave-end";
 import { EAST_TRAP, RESERVE_STALL, RESERVE_WAIT } from "ba-sim/tiles";
 
-// the fighters the main claw specs spawn then
 const SPECCED_SPAWNS = [30.0, 36.0];
 const FIGHT: WestFight = {
   kind: "fighter",
@@ -15,36 +14,26 @@ const FIGHT: WestFight = {
   // far west, out of the healers' way
   darkBowTile: tile(17, 38),
   leaveForDarkBow: 39.6,
-  // still reaches the dark bow tile by 42.0
+  // must leave by now to make the dark bow tile by 42.0
   latestLeave: 40.2,
-  // a bow shot brings the 30s fighter closer before its spec
+  // bow tag brings the 30s fighter closer for the spec
   tagFresh: (npc) =>
     npc.kind === "fighter" && spawnedFrom(npc, SPECCED_SPAWNS[0]!) && !spawnedFrom(npc, SPECCED_SPAWNS[1]!),
 };
-// up the west side and along the north of the cannons, away from the 36s on the defender
+// down the west side and around the cannons, away from the 36s on def
 const ROUTE = [tile(17, 29), tile(30, 29)];
-// out of the usual relure range of the 30s and 36s by the east cannon (as on wave 7)
+// out of relure range of the 30s and 36s by the east cannon, same as W7
 const OUT_OF_RELURE_RANGE = tile(41, 30);
-// 2 ticks from the relure-safe tile reach the wait tile on 60.0
+// 2 ticks from here to the wait tile, arrive on 60.0
 const STEP_TO_SIXTY_WAIT = 58.8;
 const SIXTY_HEALER = 7;
 type Cape = "woodcutting-cape" | "cooking-cape" | "achievement-cape";
 const ON_TIME_CAPE: Cape = "woodcutting-cape";
-const LATE_CAPE: Cape = "cooking-cape";
-const SIXTY_SPAWN = 60.0;
-const THIRTY = 5;
-const THIRTY_SIX = 6;
-// where the defender lures the 30s and 36s, east of the cannon and in its cubby
-const LURE_SPOTS = [tile(43, 33), tile(42, 31)];
-const LURED_REACH = 3;
-// a 30s or 36s this close to the trap is fine too
-const NEAR_TRAP = 4;
 
 /**
- * Wave 8 No X. Takes arrows and runs up the west side, killing fighters and helping with rangers, out of the healers'
- * sight in the first call. Claw specs the 30s and 36s fighters and dark bows the 42s fighter, which the 2nd attacker
- * finishes if it lives. Then runs north around the cannons to wait for the 60.0 healer spawn, stalls with a cape for the
- * likely end and forces the wave end on the last death.
+ * Grab arrows, run up west side, fighters first. Claw spec 30s and 36s fighters, dark bow the 42s (2a finishes it if
+ * needed).
+ * Go around the cannons to wait for the 60s, cape for the likely end, force the wave end.
  */
 export default attackerScript({
   id: "w8-no-x-main",
@@ -69,9 +58,14 @@ export default attackerScript({
   },
 });
 
+const LATE_CAPE: Cape = "cooking-cape";
+const SIXTY_SPAWN = 60.0;
+const THIRTY = 5;
+const THIRTY_SIX = 6;
+
 /**
- * Returns the woodcutting cape for 75.0 when the 30s and 36s are lured or near the trap, and the 60s spawned on time
- * and lured onto the main, else a longer cape.
+ * Woodcutting cape for 75.0 if the 30s and 36s are lured or near trap and the 60s is on time and on you, otherwise a
+ * longer cape.
  */
 function capeFor(m: AttackerApi): Cape {
   const sixty = m.game.healer(SIXTY_HEALER);
@@ -83,7 +77,13 @@ function capeFor(m: AttackerApi): Cape {
   return m.me.canStall(cape) ? cape : ON_TIME_CAPE;
 }
 
-// whether the healer is dead, lured east of the cannon, or wandering close to the trap
+// def lures the 30s and 36s to these, east of cannon and in the cubby
+const LURE_SPOTS = [tile(43, 33), tile(42, 31)];
+const LURED_REACH = 3;
+// also fine if they're this close to trap
+const NEAR_TRAP = 4;
+
+// whether it's dead, lured east of cannon, or wandering near trap
 function wellPlaced(m: AttackerApi, healerId: number): boolean {
   const healer = livingHealer(m, healerId);
   if (healer === undefined) {

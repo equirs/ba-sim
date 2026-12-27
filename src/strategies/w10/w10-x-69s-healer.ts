@@ -23,55 +23,10 @@ import { HEALER_DISPENSER } from "ba-sim/tiles";
 import { BESIDE_HEALER_SPAWN } from "ba-sim/tiles/w10";
 import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 
-const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR, FORTY_TWO, FORTY_EIGHT, FIFTY_FOUR] = [1, 2, 3, 4, 5, 6, 7];
-// on the way from the dispenser to the spawn, then beside it, where the 6s picks the player
-const ON_THE_WAY = tile(44, 38);
-const TO_THE_SIX = 9.0;
-const NEAR_SPAWN = tile(39, 46);
-// the 6s's first food lands at 12.6 in this code
-const SIX_FIRST_BY = 12.0;
-const TWELVE_EARLY_FOODS = 3;
-// the player blocks the 18s at the cave every time, even with only 2 or 3 foods on the 12s
-const LEAVE_FOR_EIGHTEEN = 16.2;
-const EIGHTEEN_FOODS = 6;
-// before the 24s spawns at 24.0
-const BEFORE_TWENTY_FOUR = 23.4;
-// the 6s's rp once the 18s's foods are in, before the 24s spawns, when it is close
-const SIX_RP_REACH = 4;
-const SIX_FOODS = 3;
-const TWENTY_FOUR_FIRST_BY = 25.8;
-const SIX_LAST_BY = 28.2;
-const TWELVE_FOODS = 5;
-// south after the first call, so the 24s runs south as the call changes
-const SOUTH = tile(39, 38);
-const CATCH_UP_REACH = 8;
-const TWENTY_FOUR_FOODS = 3;
-const SECOND_CALL_REACH = 8;
-const LEAVE_FOR_RESTOCK = 33.6;
-// a rescue for a reserve's spawn may hold the restock until then
-const LATEST_RESTOCK = 37.2;
-const FULL_INVENTORY = 27;
-// the last take's landing from which the healer player calls the later end
-const LATE_RESTOCK = 46.8;
-const LATE_RESTOCK_CALL = "72+";
-// the 12s's, 18s's and 6s's deaths bring out the 42s, 48s and 54s on time
-const RESERVES: ReserveGoal = {
-  spawnOn: { [FORTY_TWO]: waveTick(42.0), [FORTY_EIGHT]: waveTick(48.0), [FIFTY_FOUR]: waveTick(54.0) },
-  code: { [SIX]: 0, [TWELVE]: 0, [EIGHTEEN]: 0 },
-};
-// in the second call, the 24s stands in for a healer gone off, e.g. a 6s that roamed away after its first food
-const SECOND_CALL_RESERVES: ReserveGoal = {
-  ...RESERVES,
-  code: { ...RESERVES.code, [TWENTY_FOUR]: 0 },
-  standIn: TWENTY_FOUR,
-};
-// a 6s short of its foods gets more, so it dies by 54.0 for the 54s
-const SIX_BY_FIFTY_FOUR: ReserveGoal = { ...RESERVES, code: { [SIX]: 0 } };
-
 /**
- * The healer's half of W10 X, with the code 3(24.6) 5(27) 6 1/2 // 0 0 0 2/1 // full restock // 0 0 0 0 8 8 10. Takes
- * the first call twice and stocks up, and blocks the 18s at the cave. Then restocks 27 of the second call's food and
- * spams the 42s, 48s and 54s by the cannon during the main's cape stall.
+ * 3(24.6) 5(27) 6 1/2 // 0 0 0 2/1 // full restock // 0 0 0 0 8 8 10.
+ * Take twice and stock, block the 18s at the cave. Restock 27 of the second call, spam the 42s, 48s and 54s by the
+ * cannon during main's cape.
  */
 export default healerScript({
   id: "w10-x-69s-healer",
@@ -96,11 +51,41 @@ function* play(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* killLateHealers(h);
 }
 
-// Feeds the first call, 3(24.6) 5(27) 6 1/2
+const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR, FORTY_TWO, FORTY_EIGHT, FIFTY_FOUR] = [1, 2, 3, 4, 5, 6, 7];
+// on the way from the dispenser to the spawn, then beside it so the 6s lures on you
+const ON_THE_WAY = tile(44, 38);
+const TO_THE_SIX = 9.0;
+const NEAR_SPAWN = tile(39, 46);
+// 6s's first food lands at 12.6 in this code
+const SIX_FIRST_BY = 12.0;
+const TWELVE_EARLY_FOODS = 3;
+// always block the 18s at the cave, even if the 12s only has 2 or 3 foods
+const LEAVE_FOR_EIGHTEEN = 16.2;
+const EIGHTEEN_FOODS = 6;
+// before the 24s spawns
+const BEFORE_TWENTY_FOUR = 23.4;
+// rp the 6s if it's close, once the 18s is done and before the 24s spawns
+const SIX_RP_REACH = 4;
+const SIX_FOODS = 3;
+const TWENTY_FOUR_FIRST_BY = 25.8;
+const SIX_LAST_BY = 28.2;
+const TWELVE_FOODS = 5;
+// go south after first call, so the 24s runs south as the call changes
+const SOUTH = tile(39, 38);
+const CATCH_UP_REACH = 8;
+// 12s, 18s and 6s have to die on time to bring out the 42s, 48s and 54s
+const RESERVES: ReserveGoal = {
+  spawnOn: { [FORTY_TWO]: waveTick(42.0), [FORTY_EIGHT]: waveTick(48.0), [FIFTY_FOUR]: waveTick(54.0) },
+  code: { [SIX]: 0, [TWELVE]: 0, [EIGHTEEN]: 0 },
+};
+// if the 6s is short, feed it more so it dies by 54.0 for the 54s
+const SIX_BY_FIFTY_FOUR: ReserveGoal = { ...RESERVES, code: { [SIX]: 0 } };
+
+// first call, 3(24.6) 5(27) 6 1/2
 function* feedFirstCall(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
-  yield* h.send(h.clicks.walk(ON_THE_WAY));
+  yield* h.startWalking(ON_THE_WAY);
   yield* h.waitUntilTime(TO_THE_SIX);
-  yield* h.send(h.clicks.walk(NEAR_SPAWN));
+  yield* h.startWalking(NEAR_SPAWN);
   yield* feedUpTo(h, SIX, 1, { deadline: SIX_FIRST_BY });
   yield* feedSparingRunnerTwo(h, TWELVE, TWELVE_EARLY_FOODS, LEAVE_FOR_EIGHTEEN);
   yield* headForSpawn(h, EIGHTEEN, BESIDE_HEALER_SPAWN);
@@ -111,14 +96,14 @@ function* feedFirstCall(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* feedNear(h, SIX, foodsOwed(h, SIX, SIX_FOODS), { deadline: SIX_LAST_BY, reach: CATCH_UP_REACH, direct: true });
   yield* feedUpTo(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), { deadline: FIRST_CALL_CHANGE - TICK });
   yield* bringOutReserves(h, SIX_BY_FIFTY_FOUR, FIRST_CALL_CHANGE - TICK, tracker);
-  yield* h.send(h.clicks.walk(SOUTH));
+  yield* h.startWalking(SOUTH);
 }
 
-// The second runner's free movements south mustn't be blocked: held up, it crashes on the loop's (40,45) food and
-// breaks the loop for the wave. A bump on its way to the food is fine.
+// Don't block the second runner's free movements south, otherwise it crashes on (40,45) and breaks the loop for the
+// rest of the wave. Bumping it on its way to the food is fine.
 const SECOND_RUNNER: RunnerGuard = { ignore: (runner) => runner.id !== 2 || runner.target !== null, timed: true };
 
-// waits for the healer to spawn, then feeds it, keeping off the second runner's way throughout
+// wait for the healer to spawn, then feed it, staying out of the second runner's way
 function* feedSparingRunnerTwo(h: HealerApi, id: number, foods: number, deadline: number): ScriptSteps {
   while (h.game.healer(id) === undefined && h.time < deadline - TICK / 2) {
     const aside = stepAsideFromRunners(h, [], SECOND_RUNNER);
@@ -127,7 +112,20 @@ function* feedSparingRunnerTwo(h: HealerApi, id: number, foods: number, deadline
   yield* feedAroundRunners(h, id, foods, { ...SECOND_RUNNER, deadline });
 }
 
-// Feeds the second call: the 24s's rp, 2 after a 1 food first call, else 1, then whatever brings the reserves out on time
+const TWENTY_FOUR_FOODS = 3;
+const SECOND_CALL_REACH = 8;
+const LEAVE_FOR_RESTOCK = 33.6;
+// can delay the restock until now to save a reserve's spawn
+const LATEST_RESTOCK = 37.2;
+// use the 24s in second call if another healer wanders off, e.g. a 6s that left after its first food
+const SECOND_CALL_RESERVES: ReserveGoal = {
+  ...RESERVES,
+  code: { ...RESERVES.code, [TWENTY_FOUR]: 0 },
+  standIn: TWENTY_FOUR,
+};
+
+// Second call: rp the 24s (2 if it had 1 in first call, otherwise 1), then whatever it takes to bring reserves out on
+// time.
 function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTracker): ScriptSteps {
   yield* waitForNewCall(h, firstCall);
   const near = { deadline: LEAVE_FOR_RESTOCK, reach: SECOND_CALL_REACH, direct: true } as const;
@@ -135,14 +133,19 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   yield* bringOutReserves(h, SECOND_CALL_RESERVES, LATEST_RESTOCK, tracker);
 }
 
-// destroys the vial and other food on the way to the dispenser, then fills the inventory with the call
+const FULL_INVENTORY = 27;
+// call the later end if your last take lands this late
+const LATE_RESTOCK = 46.8;
+const LATE_RESTOCK_CALL = "72+";
+
+// destroy the vial and other food on the way to the dispenser, fill up on the call
 function* restock(h: HealerApi): ScriptSteps {
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
+  yield* h.startWalking(HEALER_DISPENSER);
   yield* destroyVial(h);
   yield* destroyOtherFood(h);
   yield* h.walkTo(HEALER_DISPENSER);
   yield* restockCalledFood(h, FULL_INVENTORY);
-  // a later restock rarely makes 69.0 but mostly 72.0, so the main takes a longer cape
+  // a later restock rarely makes 69.0 but usually makes 72.0, so main uses a longer cape
   if (h.time >= LATE_RESTOCK - TICK / 2) {
     h.chat(LATE_RESTOCK_CALL);
   }

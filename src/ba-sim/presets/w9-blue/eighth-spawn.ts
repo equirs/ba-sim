@@ -12,35 +12,29 @@ import { stepOffRunnerPaths } from "../../utils/movement/moving";
 import { feedNear, healerNear } from "../../utils/healer/code-feeding";
 import { SPAWN_INTERVAL } from "../../mechanics";
 
-const TWELVE = 2;
-const EIGHTEEN = 3;
-// a healer dying before one of these spawn checks brings out the 8th: the 66.0 if it can, else at least the 72.0
-const EIGHTH_SPAWNS = [66.0, 72.0];
-// the 12s's foods all wave by the second call's code, 2(36)
-const TWELVE_FOODS = 3;
-// 2 extra foods on the 18s bring a 66.0 spawn most of the time
-const MOST_FOODS = 3;
-// how far the player feeds the healer from, rather than walk up to it first
-const FEED_REACH = 4;
-
-/** Returns the tick of the first spawn check at or after the time, as stalls shift them. */
+/** Returns the tick of the first spawn check at or after this time, stalls can shift them. */
 export function spawnCheckFrom(h: HealerApi, seconds: number): number {
   const at = waveTick(seconds);
   const next = h.game.nextSpawnCheck;
   return at <= next ? next : next + Math.ceil((at - next) / SPAWN_INTERVAL) * SPAWN_INTERVAL;
 }
 
-/** The healer to kill for the 8th's spawn, and the foods in a row it needs once the player reaches it. */
+/** Who to kill to bring out the 8th, and how many foods in a row it needs once you get there. */
 export interface EighthKill {
   readonly id: number;
   readonly foods: number;
 }
 
+const TWELVE = 2;
+const EIGHTEEN = 3;
+// the 8th comes out if a healer dies before one of these checks, 66.0 if possible, otherwise 72.0
+const EIGHTH_SPAWNS = [66.0, 72.0];
+
 /**
- * Returns the healer to kill for the 8th's spawn, from the player's position: the 12s with at least the code's rps,
- * before the 66.0 check or else the 72.0. The 18s takes extra food only when the 12s is too far to feed and still reach
- * the dispenser by the tick, e.g. by the ranger cave. Null once a healer dies before the check without more food, or
- * when none can.
+ * Returns who to kill to bring out the 8th. Usually the 12s, with at least the code's rps, before the 66.0 check or
+ * otherwise the 72.0. Only use the 18s if the 12s is too far away to feed and still make the dispenser, e.g. by the
+ * ranger cave.
+ * Null if a healer will already die in time without more food, or if nobody can.
  */
 export function eighthKill(
   h: HealerApi,
@@ -67,8 +61,8 @@ export function eighthKill(
 }
 
 /**
- * Returns the tick the 8th comes out on with no more food, as the player works it out from the healers alive, those out
- * of view too, or Infinity.
+ * When the 8th spawns with no more food, going by who should still be alive (including healers you can't see), or
+ * Infinity.
  */
 function eighthSpawn(h: HealerApi, tracker: PoisonTracker): number {
   const estimate = estimates(h, tracker);
@@ -86,7 +80,12 @@ interface KillPlan {
   readonly dispenserBy: number;
 }
 
-// the fewest foods that kill the healer before the check, if the player can feed them and reach the dispenser in time
+// 12s's total foods by second call, 2(36)
+const TWELVE_FOODS = 3;
+// 2 extra on the 18s usually brings a 66.0 spawn
+const MOST_FOODS = 3;
+
+// fewest foods that kill it before the check, if you have time to feed it and make the dispenser
 function killBefore(
   h: HealerApi,
   tracker: PoisonTracker,
@@ -97,7 +96,7 @@ function killBefore(
     return null;
   }
   const { position } = known.healer;
-  // the player runs 2 tiles a tick, and feeds from beside the healer
+  // running 2 tiles a tick, feeding from beside the healer
   const from = h.game.tick + Math.ceil(Math.max(chebyshev(position, h.me.position) - 1, 0) / 2);
   const back = Math.ceil(chebyshev(position, HEALER_DISPENSER) / 2);
   const least = Math.max(id === TWELVE ? TWELVE_FOODS - foodsEaten(h, TWELVE) : 0, 1);
@@ -112,13 +111,12 @@ function killBefore(
   return null;
 }
 
-/** A living healer as the player knows it: in view now, or alive where the player last saw it. */
+/** A living healer, either in view or where you last saw it. */
 interface KnownHealer {
   readonly healer: HealerView;
   readonly seenOn: number;
 }
 
-// the living healer in view, or where the player last saw it alive, e.g. a narnia out of render distance
 function knownHealer(h: HealerApi, id: number): KnownHealer | undefined {
   const inView = h.game.healer(id);
   const seen = inView === undefined ? h.game.lastSeenHealer(id) : { healer: inView, seenOn: h.game.tick };
@@ -128,7 +126,7 @@ function knownHealer(h: HealerApi, id: number): KnownHealer | undefined {
   return seen;
 }
 
-// the healer's death on its counted poison from when it was last seen, with the foods fed one a tick after `from`
+// when it dies going by poison since you last saw it, plus this many foods, one a tick after `from`
 function deathWith(
   tracker: PoisonTracker,
   { healer, seenOn }: KnownHealer,
@@ -138,9 +136,12 @@ function deathWith(
   return deathTick(tracker.estimate(healer), seenOn, (tick) => regenOn(healer, tick), fedOn);
 }
 
+// feed from this far away instead of walking up to it first
+const FEED_REACH = 4;
+
 /**
- * Walks to the healer {@link eighthKill} picks and feeds it a food at a time, planning again after each, until a healer
- * dies before the check or none can in time.
+ * Go to the healer {@link eighthKill} picks, feed it one at a time and re-check after each. Stops once a healer will
+ * die before the check, or none can in time.
  */
 export function* killForEighth(
   h: HealerApi,
@@ -163,7 +164,7 @@ export function* killForEighth(
     yield* healerNear(h, healer.id, FEED_REACH)
       ? feedNear(h, healer.id, 1, { deadline: Infinity, reach: FEED_REACH })
       : stepOffRunnerPaths(h, healer.position, { plan: true });
-    // a feed that can't start returns at once
+    // feed didn't start, so nothing used up the tick
     if (h.game.tick === tick) {
       yield* h.wait();
     }
@@ -171,8 +172,8 @@ export function* killForEighth(
 }
 
 /**
- * Returns a check to run each tick that calls the 8th's spawn in friends chat (e.g. "60sp") once the player counts it
- * out before the 66.0 check, which the team otherwise waits for.
+ * Checks each tick whether the 8th came out before 66.0 (going by your foods), and calls it in friends chat, e.g.
+ * "60sp". Otherwise the team waits for 66.0.
  */
 export function earlyEighthCall(h: HealerApi): () => void {
   let called = h.game.healersOut >= h.game.healersTotal;
@@ -181,7 +182,7 @@ export function earlyEighthCall(h: HealerApi): () => void {
       return;
     }
     called = true;
-    // a spawn counted out of view comes at the latest check
+    // if you didn't see it spawn, it came on the latest check
     const check = h.game.nextSpawnCheck - SPAWN_INTERVAL;
     if (check < waveTick(EIGHTH_SPAWNS[0]!)) {
       h.chat(`${typedTime(check)}sp`);
@@ -190,8 +191,8 @@ export function earlyEighthCall(h: HealerApi): () => void {
 }
 
 /**
- * Runs the spam, and once the 66.0 check passes without the 8th, calls the check that brings it (e.g. "72sp") and steps
- * onto the tile out of the spawn's sight in time for it, if the player can, so the 8th lures onto the main.
+ * Spam healers. If the 8th doesn't come at 66.0, call when it will (e.g. "72sp") and step out of its los in time so it
+ * lures on main.
  */
 export function* spamHidingFromEighth(
   h: HealerApi,
@@ -214,7 +215,7 @@ export function* spamHidingFromEighth(
   }
 }
 
-// the spawn check that brings out the 8th once the 66.0 check passed without it, or null
+// which check brings the 8th if it missed 66.0, or null
 function laterEighthCheck(h: HealerApi, tracker: PoisonTracker): number | null {
   if (h.game.healersOut >= h.game.healersTotal || h.game.nextSpawnCheck <= waveTick(EIGHTH_SPAWNS[0]!)) {
     return null;
@@ -223,7 +224,7 @@ function laterEighthCheck(h: HealerApi, tracker: PoisonTracker): number | null {
   return Number.isFinite(eighth) ? eighth : null;
 }
 
-// whether the player has to leave for the tile now to be out of the spawn's sight on the check, and gets there in time
+// whether you need to leave now to be out of los on this check, and can make it
 function hideDue(h: HealerApi, check: number, spot: Tile): boolean {
   const seconds = check * TICK;
   const reaches = h.time + Math.ceil(chebyshev(h.me.position, spot) / 2) * TICK <= seconds;

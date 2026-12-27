@@ -82,7 +82,7 @@ export function spawnHideDue(p: PlayerApi, spawnTime: number, spot: Tile): boole
  */
 export function* hideForSpawn(p: PlayerApi, spawnTime: number, spot: Tile): ScriptSteps {
   if (!sameTile(p.me.destination ?? p.me.position, spot)) {
-    yield* p.send(p.clicks.walk(spot));
+    yield* p.startWalking(spot);
   }
   yield* p.waitUntilTime(spawnTime);
 }

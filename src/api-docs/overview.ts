@@ -3,9 +3,9 @@ import { Comment, type CommentDisplayPart, type ProjectReflection } from "typedo
 // the text on the docs' first page, where [name] links to a package or a type of the core package
 const OVERVIEW = `TypeScript module for creating scripted BA players. Scripts start from the core [ba-sim], which dictates what
 each role does ([AttackerApi], [CollectorApi], [HealerApi], [DefenderApi]) and how scripted players see the game
-([GameView]). [ba-sim/mechanics] has the game's own numbers, e.g. how long each stall lasts. See [ba-sim/tiles] for
+([GameView]). [ba-sim/mechanics] contains game mechanic constants, e.g. how long each stall lasts. See [ba-sim/tiles] for
 common tiles, and [ba-sim/tiles/w10] for tiles exclusive to wave 10. The core APIs form the building blocks for more
-involved utilities found in the \`ba-sim/utils\` packages. Consult the preset scripts for examples of how scripts are built.`;
+involved utilities found in the \`ba-sim/utils\` packages. Consult the preset scripts for examples.`;
 
 const CORE = "ba-sim";
 const LINK = /\[([^\]]+)\]/;

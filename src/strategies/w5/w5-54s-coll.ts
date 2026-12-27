@@ -8,27 +8,9 @@ import { healerOnMe, nearsEastCannonWall, holdsForRezonedRp, redTargets, type Re
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT } from "ba-sim/tiles";
 import { HOPPER_CAP } from "ba-sim/mechanics";
 
-// the collector stays out of the healer spawn's sight until the 24s spawns, then may go straight to the cannon
-const FREE_TO_LEAVE = 24.0;
-// the latest a red pickup starts and still loads the cannon well before the 36s arrives
-const GIVE_UP_ON_REDS = 27.0;
-// the latest greens or blues leave and still convert and load in time
-const LEAVE_TO_CONVERT = 21.0;
-// down the west side, out of the healer spawn's sight, on the way to the converter
-const WEST_SIDE_SOUTH = tile(22, 28);
-// the bag is emptied this many ticks before the converter, since an egg taken after the empty stays in the bag
-const EMPTY_BAG_TICKS_OUT = 3;
-// where the collector waits for the 36s healer, out of the healer spawn's sight
-const NORTH_EAST_OF_CANNON = tile(43, 30);
-const OPEN_LAUNCHER = 36.0;
-const THIRTY_SIX_SECOND = 5;
-// 1 red for the 18s or 24s, and 1 left loaded for the shots during the main's cape, which keeps the egg count
-const FIFTY_ONE_REDS = 2;
-
 /**
- * Runs up the west side and takes 4 or 5 reds by the ranger spawn, out of the healer spawn's sight, then loads the
- * east hopper once the 24s is out. Greens or blues of the first call are converted into reds instead. Then waits north-east of the cannon for the 36s, shoots spare reds at the 18s and 24s from 36.0, and saves 2 for
- * the 36s as it reaches the platform.
+ * Run up west side, grab 4-5 reds by the ranger spawn (convert if not red). Load east hopper once the 24s is out.
+ * Lure the 36s from ne of cannon, shoot spare reds at the 18s and 24s from 36.0, save 2 for the 36s.
  */
 export default collectorScript({
   id: "w5-54s-coll",
@@ -42,22 +24,30 @@ export default collectorScript({
   },
 });
 
+// wait here for the 36s, out of healer spawn los
+const NORTH_EAST_OF_CANNON = tile(43, 30);
+
 function* collect(c: CollectorApi): ScriptSteps {
   yield* runUpWest(c, WEST_EGG_WAIT);
   const methods = { "red-egg": firstCallReds, "green-egg": convertedEggs, "blue-egg": convertedEggs };
   yield* methods[yield* c.hearCall()](c);
-  yield* c.send(c.clicks.walk(NORTH_EAST_OF_CANNON));
+  yield* c.startWalking(NORTH_EAST_OF_CANNON);
   yield* shootReds(c);
 }
 
-// reds from the first call, then straight to the hopper once the 24s is out
+// stay out of healer spawn los until the 24s spawns, then go straight to the cannon
+const FREE_TO_LEAVE = 24.0;
+// latest red pickup that still loads well before the 36s arrives
+const GIVE_UP_ON_REDS = 27.0;
+
+// grab first call reds, load once the 24s is out
 function* firstCallReds(c: CollectorApi): ScriptSteps {
   yield* takeEggs(c, HOPPER_CAP, () => c.time >= GIVE_UP_ON_REDS - TICK / 2, outOfSpawnSight(c));
   yield* c.waitUntilTime(FREE_TO_LEAVE);
   yield* loadTheHopper(c);
 }
 
-// first call eggs only from tiles the healer spawn can't see
+// only grab first call eggs from tiles outside healer spawn los
 function outOfSpawnSight(c: CollectorApi): (spot: Tile) => boolean {
   return (spot) => !c.game.healerSpawnCanSee(spot);
 }
@@ -68,8 +58,15 @@ function* loadTheHopper(c: CollectorApi): ScriptSteps {
   yield* c.waitUntil(() => c.me.idle, Infinity);
 }
 
-// Greens or blues from the first call, converted into reds by a way out of the healer spawn's sight. Blues convert
-// twice, into greens and then reds. Each pass converts every egg held, so each holds one color.
+// latest you can leave and still convert greens/blues and load in time
+const LEAVE_TO_CONVERT = 21.0;
+// go down the west side to the converter, avoids healer spawn los
+const WEST_SIDE_SOUTH = tile(22, 28);
+// empty the bag this many ticks before the converter, any eggs taken after stay in the bag
+const EMPTY_BAG_TICKS_OUT = 3;
+
+// Convert first call greens/blues into reds, staying out of healer spawn los. Blues have to convert twice. Every egg
+// you hold converts, so only hold one color.
 function* convertedEggs(c: CollectorApi): ScriptSteps {
   const color = yield* c.hearCall();
   yield* takeEggs(c, HOPPER_CAP, () => c.time >= LEAVE_TO_CONVERT - TICK / 2, outOfSpawnSight(c));
@@ -90,12 +87,14 @@ function* convertedEggs(c: CollectorApi): ScriptSteps {
   }
 }
 
-// waits for the converter to turn the eggs of one color into the next, or lose them all
+// wait for the eggs to convert to the next color, or blow up
 function* converted(c: CollectorApi, from: ItemKind, to: ItemKind): ScriptSteps {
   yield* c.waitUntil(() => c.me.count(to) > 0 || (c.me.idle && c.me.count(from) === 0), Infinity);
 }
 
-// shoots the reds from the launcher from 36.0
+const OPEN_LAUNCHER = 36.0;
+
+// shoot reds from 36.0
 function* shootReds(c: CollectorApi): ScriptSteps {
   yield* c.waitUntilTime(OPEN_LAUNCHER);
   yield* toEastLauncher(c, redPlan(c));
@@ -105,7 +104,9 @@ function* shootReds(c: CollectorApi): ScriptSteps {
   }
 }
 
-// a shooter on the stand also holds for a teammate rezoning an rp
+const THIRTY_SIX_SECOND = 5;
+
+// also hold reds if a teammate is rezoning an rp
 function redPlan(c: CollectorApi, seen?: RedTargets): RedPlan {
   const plan = {
     savedFor: THIRTY_SIX_SECOND,
@@ -116,22 +117,23 @@ function redPlan(c: CollectorApi, seen?: RedTargets): RedPlan {
   return seen === undefined ? plan : { ...plan, hold: () => holdsForRezonedRp(c, plan, seen) };
 }
 
-// 2 reds saved for the 36s as it reaches the cannon, or 1 after a 51p, left loaded for the shots during the main's
-// cape. Spares go at the 18s or 24s whenever the launcher would hit one, which can't hurt even without a 51p.
+// Save 2 reds for the 36s, or 1 after a 51p, to shoot during the main's cape. Shoot any spares at the 18s or 24s.
 function heardFiftyOne(p: CollectorApi): boolean {
   return heardChat(p, "51p");
 }
 
-// the 36s on the collector with enough reds loaded, unless the defender called it first
+// 36s is on you with enough reds loaded, unless def called it first
 function callFiftyOne(c: CollectorApi): void {
   if (!heardFiftyOne(c) && fiftyOnePossible(c)) {
     c.chat("51p");
   }
 }
 
-// A 51.0 is possible with enough reds loaded and the 36s on the collector or another player but the healer. The main
-// and healer react to it. The main's cape then moves the check to 51.0. The defender calls it for a 36s on them, since
-// only they know whether their multikill waits until 42.0, which makes it a 54.
+// 1 for the 18s or 24s, 1 stays loaded to shoot during the main's cape
+const FIFTY_ONE_REDS = 2;
+
+// 51.0 is possible with enough reds if the 36s lures on anyone but the healer. Main and healer react to the call,
+// main's cape moves the check to 51.0. If it's on the def, they make the call since it depends on their multi.
 function fiftyOnePossible(c: CollectorApi): boolean {
   const healer = livingHealer(c, THIRTY_SIX_SECOND);
   const onRole = (role: "healer" | "defender") => healer !== undefined && luredOntoRole(c, healer, role);

@@ -2,13 +2,13 @@ import type { HealerApi } from "../../core/api";
 import { heardChat } from "../../utils/calls/chat-calls";
 import { foodsEaten, hasDied } from "../../utils/penance/last-seen";
 
-/** The healer player's chat call for a healer left short of its code, for a teammate to relure to the cannon. */
+/** Healer calls this if someone is short on food, so a teammate can relure it to the cannon. */
 export const RP_CALL = "rp";
 
 /**
- * Returns how many of the owed foods the healer player can give while keeping one of the call for another healer's
- * first food, e.g. the 36s's, which keeps the next reserve on time. The first time that cuts a healer short, the player
- * calls "rp", and the healer gets the rest after the restock.
+ * Returns how many of the owed foods you can give while saving one for another healer's first food, e.g. the 36s's, so
+ * the next reserve is on time.
+ * Calls "rp" the first time someone is left short, feed them the rest after the restock.
  *
  * @example
  * ```ts
@@ -39,7 +39,7 @@ export function foodsSparingOne(h: HealerApi, owed: number, savedFor: number): n
   return foods;
 }
 
-/** Returns whether the healer player called "rp" this wave. */
+/** Returns whether you've called "rp" this wave. */
 export function calledRp(h: HealerApi): boolean {
   return heardChat(h, RP_CALL, { mine: true });
 }

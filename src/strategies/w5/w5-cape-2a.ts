@@ -13,32 +13,23 @@ import { runUpWest } from "ba-sim/utils/movement";
 import { livingSpawnedFrom, spawnedFrom } from "ba-sim/utils/penance";
 import { FIGHTER_SPAWN, RUN_UP_WEST_START, WEST_MOVEMENT_END } from "ba-sim/tiles";
 
-// beside the ranger spawn, a tile south of the main's
+// beside the ranger spawn, 1s of the main
 const BY_THE_RANGERS = tile(17, 45);
-// the 2a kills the 24s fighter, and the main the 24s ranger
+// 2a kills the 24s fighter, main kills the 24s ranger
 const TWENTY_FOUR = 24.0;
-// 1 south-west of the fighter spawn by 30.0, for the 30s fighter's spec
 const BY_THE_FIGHTER_SPAWN = tile(FIGHTER_SPAWN.x - 1, FIGHTER_SPAWN.y - 1);
 const THIRTY = 30.0;
-const TO_THE_BLOCK = 32.4;
-// beside the fighter spawn, once the last runner went another way
-const BY_THE_FIGHTERS = tile(25, 47);
-// a west movement ends by then, so a blocked runner has stopped short
-const BLOCK_ENDS = 36.0;
-// when a blocked or east last runner dies, which the main forces the check to with Nuff's certificate
-const BLOCKED_END = "46.2";
-// the main's cape holds the last spawns until then
+// main's cape delays the last spawns until here
 const LAST_SPAWN = 39.0;
 
-// the 2a saves its specs for the last two fighters
+// save specs for the last two fighters
 const specced = (npc: CombatNpcView) => npc.kind === "fighter" && spawnedFrom(npc, THIRTY);
 const twentyFour = (npc: CombatNpcView) => spawnedFrom(npc, TWENTY_FOUR) && !spawnedFrom(npc, THIRTY);
 
 /**
- * Tags fresh rangers and bows them from beside the ranger spawn until 24.0, then fighters, leaving the 24s ranger to
- * the main. Gets 1 south-west of the fighter spawn by 30.0, bow tags the 30s ranger and claw specs the 30s fighter.
- * Then blocks a last runner that goes west and calls "46.2" for the 45 code, as for one that goes east. Claw specs the
- * last fighter, which the cape holds until 39.0.
+ * Camp beside the ranger spawn, rangers first until 24.0, then fighters. Leave the 24s ranger to the main.
+ * Be at the fighter spawn by 30.0, tag the 30s ranger, claw spec the 30s fighter. Block the last runner if it's w and
+ * call "46.2" for the 45 code (same if it's e). Claw spec the last fighter at 39.0.
  */
 export default attackerScript({
   id: "w5-cape-2a",
@@ -56,7 +47,7 @@ export default attackerScript({
       tagFresh: (npc) => npc.kind === "ranger",
       home: BY_THE_RANGERS,
       kiteTo: BY_THE_RANGERS,
-      // only what's in bow range during the first call, so the 2a stays west
+      // only shoot what's in range during the first call, stay west
       chase: false,
     };
     yield* fightCombatNpcs(a, { ...plan, done: () => a.time >= TWENTY_FOUR });
@@ -77,19 +68,21 @@ export default attackerScript({
       specFirst: true,
       ready: clawsBefore(a, [LAST_SPAWN]),
     };
-    // the nearest first, which leaves no wounded 30s to wander off during the cape
+    // nearest first so a wounded 30s doesn't wander off during the cape
     yield* fightCombatNpcs(a, { ...rest, done: () => a.time >= LAST_SPAWN });
     yield* fightCombatNpcs(a, { ...rest, prefer: "fighter" });
   },
 });
 
-// the last click that still runs to the tile by 30.0, with a spare tick
+// last click that still gets you there by 30.0, with a tick to spare
 function leaveForTheFighterSpawn(a: AttackerApi): number {
   return THIRTY - TICK * (Math.ceil(chebyshev(a.me.position, BY_THE_FIGHTER_SPAWN) / 2) + 2);
 }
 
-// Bow tags the 30s ranger as it spawns, so it turns on the 2a during the main's cape, then claw specs the 30s fighter
-// until leaving for the block
+const TO_THE_BLOCK = 32.4;
+
+// tag the 30s ranger as it spawns so it's on you during the cape, then claw spec the 30s fighter until it's time to
+// block
 function* thirtySeconds(a: AttackerApi): ScriptSteps {
   yield* a.waitUntil(() => thirtySecond(a, "ranger") !== undefined || a.time > THIRTY);
   const ranger = thirtySecond(a, "ranger");
@@ -106,18 +99,25 @@ function thirtySecond(a: AttackerApi, kind: "fighter" | "ranger"): CombatNpcView
   return livingSpawnedFrom(a, kind, THIRTY);
 }
 
-// Blocks a last runner that goes west and calls its end, or heads back to the fighters. One that goes east dies then
-// too, which the 2a calls for the main, who can't see it. The call only matters for the 45 code, which the healer plays
-// after alching its horn before stocking, since the 48 code's healers outlive the runner.
+// go beside the fighter spawn if the last runner wasn't w
+const BY_THE_FIGHTERS = tile(25, 47);
+// w movement ends by now, so a blocked runner has stopped short
+const BLOCK_ENDS = 36.0;
+// when a blocked or e last runner dies, main forces the check to this with Nuff's
+const BLOCKED_END = "46.2";
+
+// Block the last runner if it's w, otherwise go back to fighters. If it's blocked or e, call its end for the main, who
+// can't see it. Only matters for the 45 code, which you know by the healer alching their horn. With the 48 code,
+// healers outlive the runner.
 function* blockLastWest(a: AttackerApi): ScriptSteps {
-  yield* a.send(a.clicks.walk(WEST_MOVEMENT_END));
+  yield* a.startWalking(WEST_MOVEMENT_END);
   const first = yield* a.firstMovementOf(a.game.runnersTotal);
   const healerAlched = a.game.players("healer").some(({ alchedOn }) => alchedOn !== null);
   if (first !== "west") {
     if (first === "east" && healerAlched) {
       a.chat(BLOCKED_END);
     }
-    yield* a.send(a.clicks.walk(BY_THE_FIGHTERS));
+    yield* a.startWalking(BY_THE_FIGHTERS);
     return;
   }
   a.note("attacker blocking");

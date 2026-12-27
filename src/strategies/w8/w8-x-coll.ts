@@ -16,43 +16,16 @@ import {
 import { runUpWest } from "ba-sim/utils/movement";
 import { loadLateEggs, takeTrapEggs } from "ba-sim/presets";
 import { AT_CONVERTER, EAST_HOPPER, EAST_LAUNCHER, WEST_EGG_WAIT, WEST_SIDE } from "ba-sim/tiles";
-
-const REDS_WANTED = 6;
-const OTHERS_WANTED = 8;
-// along the south of the cannons to the cannon's west side, out of the spawn's sight a step from where a red first call
-// lures from
-const BY_WEST_LURE = tile(36, 29);
-// in the 36s spawn's sight on the cannon's west side, on the way to the hopper
-const WEST_LURE = tile(35, 31);
-// A blue first call converts to green by 29.4, so the collector leaves in time to reach the converter. A green one
-// takes eggs a few seconds longer.
+// Leave times. Blues have to convert to green by 29.4, so leave earliest. Greens can wait a few seconds longer.
 const LEAVE = { "red-egg": 23.4, "green-egg": 22.2, "blue-egg": 19.2 };
-const BLUE_CONVERTED_BY = 29.4;
-// The eggs worth leaving with to lure the 36s. A lone blue often breaks in its two rounds at the converter.
+// How many eggs make the 36s lure worth it. A single blue often breaks since it converts twice.
 const WORTH_LURING = { "red-egg": 1, "green-egg": 1, "blue-egg": 2 };
-// out of the spawn's sight beside the lure tile, which the 36s sees on 36.0
-const BELOW_LURE = tile(44, 29);
-const EAST_LURE = tile(44, 30);
-const THIRTY_SIX_SPAWN = 36.0;
-// the 36s follows the collector out east and around by the converter, then up north-east to the hopper
-const LURE_LOOP = tile(48, 26);
-const UP_NORTH_EAST = tile(42, 21);
-const LOADED_BY = 54.0;
-const SIX = 1;
-// a red landing after the 48.0 spawn check can't bring the 54s out early
-const SIX_SAFE_FROM = 47.4;
-const [THIRTY, THIRTY_SIX, FIFTY_FOUR] = [5, 6, 7];
-// The main's cape stall keeps the hopper's last red from running out, so the reds past it are spare before the cape.
-// They go at the 30s or 36s.
-const KEPT_FOR_STALL = 1;
-const SPARE_AT = [THIRTY, THIRTY_SIX];
 
 /**
- * Wave 8 X. Runs up the west side with the attackers and takes the first call's eggs by the rangers. On reds, it lures
- * the 36s from the cannon's west side. On blues, it converts them to green by 29.4, and on greens it takes eggs a
- * little longer. Either way it shows itself to the 36s spawn from (44,30) and loops the 36s out east. Then it converts
- * the rest to red and comes up north-east to the hopper. With no eggs, or a single blue, it skips the 36s and stays
- * west for more. Loads by 54.0, shoots spare reds, then shoots during the main's stall.
+ * Run up with attackers, grab first call eggs by the rangers.
+ * Reds: lure the 36s from the west side of the cannon. Blues/greens: convert, lure it from (44,30) and loop it out
+ * east, then up to the hopper. If you have nothing or a single blue, skip the lure and stay west for more.
+ * Load by 54.0, shoot spare reds, then shoot during main's stall.
  */
 export default collectorScript({
   id: "w8-x-coll",
@@ -82,25 +55,40 @@ export default collectorScript({
   },
 });
 
+const REDS_WANTED = 6;
+const OTHERS_WANTED = 8;
+
 function eggsUntil(c: CollectorApi, leave: number) {
   return { wait: WEST_EGG_WAIT, reds: REDS_WANTED, others: OTHERS_WANTED, done: () => c.time >= leave };
 }
 
-// comes along the south to the cannon's west side and shows itself to the 36s spawn on the way in
+// come along the south of the cannons, a step away from the west lure tile but out of los
+const BY_WEST_LURE = tile(36, 29);
+// 36s sees you here on the west side of the cannon, on the way to the hopper
+const WEST_LURE = tile(35, 31);
+const THIRTY_SIX_SPAWN = 36.0;
+
+// come along the south, show yourself to the 36s on the way in
 function* redsFromTheWest(c: CollectorApi): ScriptSteps {
   yield* c.walkTo(WEST_SIDE);
   yield* c.walkTo(BY_WEST_LURE);
   yield* c.waitUntilTime(THIRTY_SIX_SPAWN - TICK);
   yield* c.walkTo(WEST_LURE);
-  // the 36s picks a player it sees once out
+  // 36s picks a target once it's out
   yield* c.waitUntilTime(THIRTY_SIX_SPAWN + TICK);
   yield* loadReds(c, EAST_HOPPER);
 }
 
-/**
- * Converts blues to green first, then shows itself to the 36s spawn on 36.0 and loops it out east while converting to
- * red.
- */
+const BLUE_CONVERTED_BY = 29.4;
+// next to the lure tile but out of los, 36s sees the lure tile on 36.0
+const BELOW_LURE = tile(44, 29);
+const EAST_LURE = tile(44, 30);
+// loop the 36s out east, around the converter, then up northeast to the hopper
+const LURE_LOOP = tile(48, 26);
+const UP_NORTH_EAST = tile(42, 21);
+const LOADED_BY = 54.0;
+
+/** Convert blues to green first, show yourself to the 36s on 36.0, then loop it out east while converting to red. */
 function* lureFromTheEast(c: CollectorApi, blue: boolean): ScriptSteps {
   if (blue) {
     yield* c.walkTo(AT_CONVERTER);
@@ -124,14 +112,22 @@ function* lureFromTheEast(c: CollectorApi, blue: boolean): ScriptSteps {
   }
 }
 
-// one round at the converter, e.g. blues to green
+// convert once, e.g. blues to green
 function* convertOnce(c: CollectorApi): ScriptSteps {
   const blue = c.me.count("blue-egg");
   yield* c.send(c.clicks.convertEggs());
   yield* c.waitUntil(() => c.me.count("blue-egg") < blue || blue === 0);
 }
 
-// fires the spare reds before the main's cape stall, as the launcher would hit the 30s or 36s
+const SIX = 1;
+// reds landing after the 48.0 check can't bring the 54s out early
+const SIX_SAFE_FROM = 47.4;
+const [THIRTY, THIRTY_SIX, FIFTY_FOUR] = [5, 6, 7];
+// Main's stall keeps the last red from running out, so anything past that is spare. Shoot those at the 30s or 36s.
+const KEPT_FOR_STALL = 1;
+const SPARE_AT = [THIRTY, THIRTY_SIX];
+
+// shoot spare reds before main's cape if they'd hit the 30s or 36s
 function* shootSpareReds(c: CollectorApi): ScriptSteps {
   const plan: RedPlan = { savedFor: FIFTY_FOUR, saved: KEPT_FOR_STALL, spareAt: SPARE_AT, cue: () => false };
   const sixMayBeHit = () => c.time < SIX_SAFE_FROM && redMayHit(c, EAST_LAUNCHER, SIX);

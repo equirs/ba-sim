@@ -3,14 +3,12 @@ import { clawsBefore, fightCombatNpcs, takeArrows, tagThenClawSpec, withinClickR
 import { livingCombatNpc, spawnedFrom } from "ba-sim/utils/penance";
 import { BY_THE_RANGER_SPAWN, RUN_UP_WEST_START } from "ba-sim/tiles";
 
-// the last fighter and ranger spawn, which the attackers claw spec
+// last spawn, claw spec these
 const LAST_SPAWN = 24.0;
 const lastRanger = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc, LAST_SPAWN);
 
 /**
- * Takes arrows and runs up out of the healers' sight. Tags the 6s ranger once it's in bow range, then claw specs it so
- * the reserves spawn on time. Bows rangers first, waiting beside the ranger spawn between kills, and claw specs the 24s
- * ranger.
+ * Grab arrows, run up west side, tag (and if not dead, spec) 6s ranger. Continue killing rangers, spec last one at 24s.
  */
 export default attackerScript({
   id: "w1-standard-2a",
@@ -20,12 +18,11 @@ export default attackerScript({
   formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
-    // the run-up, west then up the middle, out of the healers' sight
-    // the claw specs always kill, so they need no super combat
+    // claw specs on w1 don't require scb pots, they're guaranteed to kill at level 5 attacker
     yield* takeArrows(m, RUN_UP_WEST_START, ["divine-ranging"]);
     yield* m.waitUntilTime(6.0);
     yield* m.startWalking(BY_THE_RANGER_SPAWN);
-    // clicks the ranger a tick before it's in bow range, so the attack's path barely leaves the run-up
+    // wait until a tick before we're in tagging range to attack
     yield* m.waitUntil(() => withinClickRange(m, livingCombatNpc(m, "ranger", 1)));
     yield* tagThenClawSpec(m, livingCombatNpc(m, "ranger", 1)!);
     yield* fightCombatNpcs(m, {

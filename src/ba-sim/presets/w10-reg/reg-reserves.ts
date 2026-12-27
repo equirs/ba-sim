@@ -4,14 +4,14 @@ import { waveTick } from "../../core/time";
 import { heardChat } from "../../utils/calls/chat-calls";
 
 const FORTY_EIGHT = 6;
-// the main's call for a 48s on them, which tells the defender to lure the 60s
+// main calls this if the 48s is on them, so def lures the 60s
 const FORTY_EIGHT_CALL = "48 me";
-// a 48s on the main from then on is too late for the defender's 60s lure
+// too late for def to lure the 60s if the 48s only gets on main after this
 const LAST_CALL = 60.0;
 
 /**
- * Watches for W10 Reg's 48s following the main before the 60s spawns, first lure or relure, and calls "48 me" once it
- * does. The main then keeps it in the pocket on (23, 31), and the defender lures the 60s instead.
+ * Watches for the 48s following main before the 60s spawns (first lure or relure) and calls "48 me". Main then keeps it
+ * in the pocket at (23,31), def lures the 60s instead.
  *
  * @example
  * ```ts
@@ -39,7 +39,7 @@ export class FortyEightLure {
 
   constructor(private readonly m: PlayerApi) {}
 
-  /** Notes the 48s in view following the main, and calls it. */
+  /** Check if the 48s is following you, and call it. */
   watch(): void {
     const healer = this.m.game.healer(FORTY_EIGHT);
     const following =
@@ -53,13 +53,13 @@ export class FortyEightLure {
     }
   }
 
-  /** Whether the 48s followed the main before the 60s spawned. */
+  /** Whether the 48s was on you before the 60s spawned. */
   get onMe(): boolean {
     return this.#onMe;
   }
 }
 
-/** Returns whether the main called the 48s on them. */
+/** Returns whether main called "48 me". */
 export function fortyEightOnMain(p: PlayerApi): boolean {
   return heardChat(p, FORTY_EIGHT_CALL, { role: "attacker" });
 }

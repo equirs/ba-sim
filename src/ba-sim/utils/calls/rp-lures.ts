@@ -189,7 +189,7 @@ function* walkWhile(p: PlayerApi, to: Tile, going: () => boolean): ScriptSteps {
   if (!going()) {
     return;
   }
-  yield* p.send(p.clicks.walk(to));
+  yield* p.startWalking(to);
   yield* p.waitUntil(() => !going() || sameTile(p.me.position, to), Infinity);
 }
 

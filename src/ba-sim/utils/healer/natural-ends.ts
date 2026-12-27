@@ -332,7 +332,7 @@ export function* spamToTheEnd(h: HealerApi, spam: Spam): ScriptSteps {
     heading.setOut(target);
     if (target === null) {
       const at = waitTile(h, here, left);
-      yield* sameTile(h.me.destination ?? h.me.position, at) ? h.wait() : h.send(h.clicks.walk(at));
+      yield* sameTile(h.me.destination ?? h.me.position, at) ? h.wait() : h.startWalking(at);
       continue;
     }
     const tick = h.game.tick;
@@ -366,5 +366,5 @@ function* finishSpam(h: HealerApi, spam: Spam): ScriptSteps<boolean> {
 function* waitForHealers(h: HealerApi, spam: Spam): ScriptSteps {
   const away = chebyshev(h.me.position, spam.at) > SPAM_REACH;
   const heading = sameTile(h.me.destination ?? h.me.position, spam.at);
-  yield* away && !heading ? h.send(h.clicks.walk(spam.at)) : h.wait();
+  yield* away && !heading ? h.startWalking(spam.at) : h.wait();
 }

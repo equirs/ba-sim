@@ -62,7 +62,7 @@ export class TrapFood {
     yield* clearOtherFood(d, this.tile);
     while (this.short() && !sameTile(d.me.position, this.tile)) {
       const heading = d.me.destination !== null && sameTile(d.me.destination, this.tile);
-      yield* heading ? d.wait() : d.send(d.clicks.walk(this.tile));
+      yield* heading ? d.wait() : d.startWalking(this.tile);
     }
     if (!this.short()) {
       return;
@@ -70,6 +70,6 @@ export class TrapFood {
     const call = yield* d.hearCall();
     const foods = Math.min(d.me.count(call), d.game.runnersLeft - this.goodCount());
     this.#goodKinds.add(call);
-    yield* d.send(...d.clicks.drop(call, foods), d.clicks.walk(next));
+    yield* d.dropAndWalk(foods, next, call);
   }
 }

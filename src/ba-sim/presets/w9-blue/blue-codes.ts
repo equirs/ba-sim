@@ -7,38 +7,38 @@ import { TICK } from "../../core/time";
 
 const [TWELVE, EIGHTEEN, TWENTY_FOUR, THIRTY, THIRTY_SIX, FORTY_TWO] = [2, 3, 4, 5, 6, 7];
 
-/** A food of the second call: the healer's foods all wave once it's fed, landing at or after the time (code). */
+/** A second call rp: the healer's total foods once it's fed, landing at or after this time. */
 export interface BlueRp {
   readonly id: number;
   readonly foods: number;
   readonly from: number;
 }
 
-/** What the W9 Blue healer's 1x and 2x alch codes do differently. */
+/** Differences between the 1x and 2x alch codes. */
 export interface BlueCode {
   readonly alch: boolean;
-  /** The first call's takes before the Stock-Up. */
+  /** First call takes before stocking. */
   readonly takes: number;
-  /** The 12s's, 18s's and 24s's foods in the first call. */
+  /** 12s, 18s and 24s first call foods. */
   readonly firstCall: readonly (readonly [number, number])[];
-  /** The second call's rps before the 36s's first food, before the 42s's, and after it. */
+  /** Second call rps: before the 36s, before the 42s, and after it. */
   readonly rps: readonly [readonly BlueRp[], readonly BlueRp[], readonly BlueRp[]];
-  /** The latest the healer player leaves for the restock, which leaves time to spam the reserves. */
+  /** Latest you can leave for the restock and still have time to spam the reserves. */
   readonly leaveForRestock: number;
   readonly restockTakes: number;
-  /** The 42s comes first in the spam from then, after the 30s and 36s (code). */
+  /** Spam the 42s first from here, after the 30s and 36s. */
   readonly fortyTwoFrom: number;
-  /** The best end, in seconds. */
+  /** Best possible end, in seconds. */
   readonly end: number;
   /**
-   * Whether the spam feeds a healer beside the player before walking to one first in its order. This helps the 2x's
-   * 75.0 with healers staggered over three lure tiles, but not the 1x's timed spam rps.
+   * Whether to feed a healer that's already beside you before walking to a higher priority one. Helps 2x make 75.0 with
+   * healers spread over three lure tiles, but messes up 1x's timed rps.
    */
   readonly spamStaysPut: boolean;
   readonly badBlue: BadBlueFoods;
 }
 
-/** `9(27) 1 1 1 // 0 1 1(42) 2[45](45) 1 1 1`, a 1x overstock. */
+/** `9(27) 1 1 1 // 0 1 1(42) 2[45](45) 1 1 1`, 1x overstock. */
 export const BLUE_ONE_X: BlueCode = {
   alch: false,
   takes: 1,
@@ -53,7 +53,7 @@ export const BLUE_ONE_X: BlueCode = {
       { id: TWELVE, foods: 2, from: 0 },
       { id: TWENTY_FOUR, foods: 2, from: 0 },
     ],
-    // the 24s's first rp lands before 45.0 and its second after, so a missed first one goes in after the 42s's food
+    // 24s's first rp lands before 45.0, second after. if you miss the first, feed it after the 42s
     [
       { id: TWENTY_FOUR, foods: 2, from: 0 },
       { id: EIGHTEEN, foods: 2, from: 42.0 },
@@ -68,7 +68,7 @@ export const BLUE_ONE_X: BlueCode = {
   badBlue: { eighteen: 2, twentyFour: 2 },
 };
 
-/** 9(27) 1 2 3 1/0 // 0 1(33) 1(36) 1(42) 0/1 1 1, a 2x overstock after a horn alch. */
+/** 9(27) 1 2 3 1/0 // 0 1(33) 1(36) 1(42) 0/1 1 1, 2x overstock with a horn alch. */
 export const BLUE_TWO_X: BlueCode = {
   alch: true,
   takes: 2,
@@ -91,8 +91,8 @@ export const BLUE_TWO_X: BlueCode = {
 };
 
 /**
- * Returns each healer's foods all wave by the second call's rps that can land from the time on, and the 30s's, 36s's
- * and 42s's first, in spawn order.
+ * Returns how many total foods each healer should have, counting rps that can land from this time on and the first food
+ * on the 30s, 36s and 42s. In spawn order.
  */
 export function blueFoodsDue({ rps }: BlueCode, seconds: number): (readonly [number, number])[] {
   const due = rps.flat().filter(({ from }) => canLandFrom(seconds, from));
@@ -103,17 +103,17 @@ export function blueFoodsDue({ rps }: BlueCode, seconds: number): (readonly [num
   ];
 }
 
-// whether a food clicked at the time lands at or after `from`
+// whether a food clicked at this time lands at or after `from`
 function canLandFrom(seconds: number, from: number): boolean {
   return seconds >= from - TICK - TICK / 2;
 }
 
-// how far the player goes for a second call rp
+// how far to go for a second call rp
 const RP_REACH = 8;
 
 /**
- * Feeds the rps, each landing at or after its time, the nearest first of those that can land now, e.g. the 12s or the
- * 24s, whichever is closer. It waits for the next time when none can land yet, and skips healers out of reach.
+ * Rp whoever is closest out of those that can land now, e.g. the 12s or 24s. If it's too early for all of them, wait
+ * for the next one. Skips healers out of reach.
  */
 export function* feedBlueRps(h: HealerApi, rps: readonly BlueRp[], deadline: Deadline): ScriptSteps {
   let left = [...rps];

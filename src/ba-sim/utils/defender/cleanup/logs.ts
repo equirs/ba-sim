@@ -23,7 +23,7 @@ export function* grabLogs(d: DefenderApi, at: Tile): ScriptSteps {
     } else if (!d.me.idle) {
       yield* d.wait();
     } else if (d.me.inventory.every((item) => item !== null) && sameTile(d.me.position, from)) {
-      yield* d.send(...d.clicks.drop(spareFood(d)));
+      yield* d.drop(1, spareFood(d));
       from = null;
     } else {
       return;

@@ -14,62 +14,15 @@ import {
   NORTH_OF_TRAP,
   SHIR_MAINSTACK,
 } from "ba-sim/tiles";
-
-// the 6s comes for the defender on the trap food, and loops around it to wait by the east wall for its foods
-const SIX_LOOP = [tile(47, 33), tile(47, 29)];
-const FIRST_TRAP_FOOD = 3;
 const TO_MAINSTACK = 12.0;
-const MAINSTACK_FOOD = 4;
-// the click after the logs, toward the cubby once on its row
-const AFTER_LOGS = tile(39, 36);
-const CUBBY_ROW = 38;
-const CUBBY = tile(46, 41);
-// the good food on the way to the cubby
-const CUBBY_TRAIL = tile(41, 38);
-// a first runner's first moves and the second runner's first that leave no south runner in the central chunk, so the
-// defender drops no relure food in the cubby
-const NO_RELURE_FIRSTS = ["sw", "ws", "ee", "ew", "we", "ww"];
-const NO_RELURE_SECONDS = ["e", "w"];
-const RELURE_FOOD_BACK = 26.4;
-// a step west out of the cubby sets up the soft automatic multikill
-const WEST_OF_CUBBY = tile(45, 41);
-const STEP_OUT = 36.0;
-const EARLY_STEP_OUT = 33.0;
-const SOUTH_OF_CUBBY = tile(46, 40);
-const SOUTH_OF_CUBBY_DROP = 37.8;
-const TRAP_RESTOCK = 4;
-// both reserve runners come out before the multikill once two runners die
-const EARLY_DEATHS = 2;
-// how far from the trap food a runner coming for it holds the defender off
-const COMING_REACH = 4;
-const LATEST_RESTOCK = 42.6;
-const ON_THE_TRAIL = 43.2;
-const AUTO_MULTI_TILES = [tile(45, 39), tile(45, 36)];
-// without the relure food: the stack north-east of the trap, then single foods down the east side
-const NORTH_EAST_OF_TRAP = tile(46, 35);
-const NORTH_EAST_STACK = 6;
-const STACK_DROP = 35.4;
-const EAST_SIDE_WALK = 37.8;
-const EAST_SIDE_TILES = [tile(46, 39), tile(46, 40), tile(46, 36)];
-// South of the trap and out of the 54s spawn's sight. Healers following the defender come down the cannon's east side,
-// not its north side, where they'd take reds the 30s and 36s need
-const PULL_SOUTH = tile(46, 29);
-// followers this far east and south stay east of the cannon once the defender goes to the launcher
-const EAST_SIDE_X = 43;
-const SOUTH_ENOUGH = 33;
-const PULL_FROM = 46.2;
-// The latest the defender leaves for the launcher: the healers it pulls must have settled by the healer player's return,
-// or the player's feeds chase them
-const LATEST_PULL = 51.6;
-// the 30s and 36s need the healer player's last foods and the reds, on tiles of their own
+// 30s and 36s need healer's last foods and reds, put them on separate tiles
 const SPLIT = { important: [5, 6], arriveBy: 55.2, holdUntil: 58.2 };
 const LEFTOVERS_FROM = 72.0;
 
 /**
- * Wave 8 X, an east start. Drops trap food while the 6s comes for the defender, loops it around the trap to the east
- * wall for the healer player. Then takes it west to a Henke mainstack, takes logs and drags the early healers back into
- * the cubby. Sets up a soft automatic multikill around the trap in the second call, relures the 30s and 36s east of the
- * cannon on different tiles, and shoots reds.
+ * East start. Drop trap food, loop the 6s around trap to the east wall. Henke ms, logs, drag the early healers into the
+ * cubby.
+ * Soft automatic multi around trap in second call. Lure the 30s and 36s east of cannon on different tiles, shoot reds.
  */
 export default defenderScript({
   id: "w8-x-def",
@@ -93,10 +46,10 @@ export default defenderScript({
     const lateRunner = callLateRunner(d);
     yield* splitHealersEast(d, SPLIT);
     yield* d.send(d.clicks.openLauncher(EAST_LAUNCHER));
-    // reds before the main's stall would empty the hopper
+    // wait for main's stall, otherwise you'd empty the hopper
     yield* shootDuringStall(d, EAST_LAUNCHER);
     if (lateRunner) {
-      // the multikill uses up the trap before the late runner spawns
+      // multi uses up the trap before the late runner spawns
       yield* grabLogs(d, EAST_LOGS);
       const others = () => d.game.runners.filter(({ id }) => id < d.game.runnersTotal);
       yield* d.waitUntil(() => others().every(({ dying }) => dying), Infinity);
@@ -111,17 +64,22 @@ export default defenderScript({
   },
 });
 
-// drops the first trap food as the 6s comes for the defender, then leads it around to the east wall
+const SIX_LOOP = [tile(47, 33), tile(47, 29)];
+const FIRST_TRAP_FOOD = 3;
+
+// drop the first trap food as the 6s comes for you, then lead it to the east wall
 function* loopTheSix(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(NORTH_OF_TRAP);
   const [first, second] = SIX_LOOP as [Tile, Tile];
   yield* d.dropOnArrival(FIRST_TRAP_FOOD, first);
   yield* d.waitUntilOn(first);
-  yield* d.send(d.clicks.walk(second));
+  yield* d.startWalking(second);
 }
 
-// Drops a good food on the Henke trail and the Henke mainstack on the way to the Shir mainstack, then takes logs. A
-// first runner that went west twice gets a bad food beside the logs, since the last good one goes on the cubby trail.
+const MAINSTACK_FOOD = 4;
+
+// Drop 1 good on the Henke trail and Henke ms on the way to Shir ms, then logs. If first runner was w w, drop a bad
+// food by the logs too.
 function* dropMainstack(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(SHIR_MAINSTACK);
   yield* d.waitUntilOn(HENKE_TRAIL);
@@ -135,25 +93,34 @@ function* dropMainstack(d: DefenderApi): ScriptSteps {
   }
 }
 
-// walks toward (39,36), turns for the cubby on its row and drops a good food on the way
+const AFTER_LOGS = tile(39, 36);
+const CUBBY_ROW = 38;
+const CUBBY = tile(46, 41);
+const CUBBY_TRAIL = tile(41, 38);
+
+// walk toward (39,36), turn for the cubby once on its row, drop 1 good on the way
 function* toTheCubby(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(AFTER_LOGS);
   yield* d.waitUntil(() => d.me.position.y <= CUBBY_ROW, Infinity);
-  yield* d.send(d.clicks.walk(CUBBY));
+  yield* d.startWalking(CUBBY);
   yield* d.waitUntilOn(CUBBY_TRAIL);
   yield* d.drop(1);
   yield* d.walkTo(CUBBY);
 }
 
-// Whether the defender drops the relure food in the cubby: not when no south runner comes into the central chunk, about
-// 10.5% of perms
+// with these first moves (first runner's two, second runner's one) no runner ends up south in the central chunk, so
+// there's nothing to relure
+const NO_RELURE_FIRSTS = ["sw", "ws", "ee", "ew", "we", "ww"];
+const NO_RELURE_SECONDS = ["e", "w"];
+
+// need to drop relure food in the cubby? yes on all but ~10.5% of perms
 function dropsRelureFood(d: DefenderApi): boolean {
   return !(NO_RELURE_FIRSTS.includes(movesOf(d, 1, 2)) && NO_RELURE_SECONDS.includes(movesOf(d, 2, 1)));
 }
 
 const MOVE_LETTER: Record<Direction, string> = { south: "s", east: "e", west: "w" };
 
-// a runner's first free movements as letters, e.g. "ws"
+// first free movements as letters, e.g. "ws"
 function movesOf(d: DefenderApi, runner: number, count: number): string {
   return seenMoves(d, runner)
     .slice(0, count)
@@ -161,10 +128,18 @@ function movesOf(d: DefenderApi, runner: number, count: number): string {
     .join("");
 }
 
+const RELURE_FOOD_BACK = 26.4;
+const WEST_OF_CUBBY = tile(45, 41);
+const STEP_OUT = 36.0;
+const SOUTH_OF_CUBBY = tile(46, 40);
+const SOUTH_OF_CUBBY_DROP = 37.8;
+const TRAP_RESTOCK = 4;
+const ON_THE_TRAIL = 43.2;
+const AUTO_MULTI_TILES = [tile(45, 39), tile(45, 36)];
+
 /**
- * Drops the relure food in the cubby and takes it back, then steps out west for the soft automatic multikill. That
- * takes a food south of the cubby, the trap food (one more on ss s), a repair, and single foods down the trap's west
- * side.
+ * Drop relure food in the cubby and take it back, then step out west for the soft automatic multi: 1 south of cubby,
+ * trap food (1 extra on ss s), repair, then singles down the west side of trap.
  */
 function* relureAndSlowMulti(d: DefenderApi): ScriptSteps {
   yield* d.drop(1, d.badFood);
@@ -187,9 +162,15 @@ function* relureAndSlowMulti(d: DefenderApi): ScriptSteps {
   }
 }
 
+// both reserves are out before the multi once 2 runners die
+const EARLY_DEATHS = 2;
+// stay off trap food if a runner coming for it is this close
+const COMING_REACH = 4;
+const LATEST_RESTOCK = 42.6;
+
 /**
- * Waits off the trap food while a runner comes for it before the second death, which brings out the last reserve runner
- * in time for the multikill. A defender standing on it blocks the runners.
+ * Stay off trap food while a runner is coming for it and fewer than 2 are dead, since standing on it blocks them. The
+ * second death brings out the last reserve in time for the multi.
  */
 function* letRunnersEat(d: DefenderApi): ScriptSteps {
   const coming = () =>
@@ -212,18 +193,29 @@ function* repairIfNeeded(d: DefenderApi): ScriptSteps {
   }
 }
 
+const EARLY_STEP_OUT = 33.0;
+const NORTH_EAST_OF_TRAP = tile(46, 35);
+const NORTH_EAST_STACK = 6;
+const STACK_DROP = 35.4;
+const EAST_SIDE_WALK = 37.8;
+const EAST_SIDE_TILES = [tile(46, 39), tile(46, 40), tile(46, 36)];
+
 /**
- * Without the relure food, steps out west earlier, stacks food north-east of the trap, then drops single foods down the
- * trap's east side and repairs from beside it.
+ * No relure food: step out west earlier, stack ne of trap, then singles down the east side of trap, repair from beside
+ * it.
  */
 function* stackAndSlowMulti(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(EARLY_STEP_OUT);
   yield* d.walkTo(WEST_OF_CUBBY);
   yield* d.startWalking(NORTH_EAST_OF_TRAP);
   yield* d.waitUntilTime(STACK_DROP);
-  // the bad food for a ww first runner can turn out to be this call's, which leaves one fewer for the stack
+  // the bad food dropped on w w can be this call's good food, which leaves 1 fewer to stack
   const spare = d.me.count(yield* d.hearCall()) - EAST_SIDE_TILES.length;
-  yield* d.dropOnArrival(Math.min(NORTH_EAST_STACK, spare));
+  const stack = Math.min(NORTH_EAST_STACK, spare);
+  // split over 2 ticks, 6 clicks in one is a bit much
+  const firstDrop = Math.ceil(stack / 2);
+  yield* d.dropOnArrival(firstDrop);
+  yield* d.drop(stack - firstDrop);
   yield* d.waitUntilTime(EAST_SIDE_WALK);
   const [onTheWay, south, north] = EAST_SIDE_TILES as [Tile, Tile, Tile];
   yield* d.startWalking(south);
@@ -235,13 +227,24 @@ function* stackAndSlowMulti(d: DefenderApi): ScriptSteps {
   yield* repairIfNeeded(d);
 }
 
+// south of trap, out of the 54s's los. brings healers down the east side of cannon, on the north side they'd eat reds
+// meant for the 30s and 36s
+const PULL_SOUTH = tile(46, 29);
+// healers this far east and south stay on the east side once you go to the launcher
+const EAST_SIDE_X = 43;
+const SOUTH_ENOUGH = 33;
+const PULL_FROM = 46.2;
+// Latest you can leave for the launcher. Healers need to settle before healer gets back, otherwise they'd be chasing
+// them.
+const LATEST_PULL = 51.6;
+
 /**
- * Pulls the healers following the defender south of the trap until they've all come down the cannon's east side, so
- * they stay there once the defender goes to the launcher.
+ * Pull healers south of trap until they're all down the east side of cannon, so they stay there once you go to the
+ * launcher.
  */
 function* pullEastOfCannon(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(PULL_FROM);
-  yield* d.send(d.clicks.walk(PULL_SOUTH));
+  yield* d.startWalking(PULL_SOUTH);
   const behind = () =>
     d.game.healers.some(
       (healer) =>

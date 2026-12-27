@@ -11,24 +11,20 @@ import { runUpWest } from "../../utils/movement/run-up";
 import { combatCleared, spawnedFrom } from "../../utils/penance/combat-npcs";
 import { FIRST_CALL_CHANGE } from "../../mechanics";
 
-// The attackers' fights on W5 54s and Yolo: bows from far west in the first call, then a claw spec for each of the last
-// two spawns of their kind.
+// Attackers on W5 54s and Yolo: bow from far west in first call, then claw spec the last two spawns.
 
-// the last two spawns, which the attackers claw spec
+// last two spawns, claw spec these
 const SPECCED_FROM = 30.0;
 const LAST_SPAWN = 36.0;
 
-// 1 south of the fighter spawn, out of the healer spawn's sight, to claw spec the 36s fighter as it spawns
+// 1s of the fighter spawn, out of healer spawn los. claw spec the 36s fighter from here
 const BY_THE_FIGHTERS = tile(FIGHTER_SPAWN.x, FIGHTER_SPAWN.y - 1);
-// back by the fighter spawn before the 36s healer spawns (never in its sight at 36.0), to spec at 36.0
+// be back by the fighter spawn before the 36s healer spawns, stay out of its los
 const BACK_FOR_THE_LAST_SPAWN = 35.4;
-// where the 2a claw specs the 36s ranger from
-const BY_THE_RANGERS = tile(RANGER_SPAWN.x - 1, RANGER_SPAWN.y);
 
 /**
- * Plays the main attacker's fights: takes arrows, runs up to west of the ranger spawn out of the healers' sight, and bows
- * fighters first and rangers otherwise. Claw specs the 30s fighter, and the 36s fighter from beside its spawn. Returns
- * once no fighters or rangers are left.
+ * Main: grab arrows, camp west of the ranger spawn, fighters first. Claw spec 30s and 36s fighters, the last one from
+ * beside its spawn. Returns once everything is dead.
  */
 export function* mainWestSpecs(m: AttackerApi): ScriptSteps {
   yield* takeArrows(m, RUN_UP_WEST_START);
@@ -41,10 +37,10 @@ export function* mainWestSpecs(m: AttackerApi): ScriptSteps {
     ready: clawsBefore(m, [SPECCED_FROM, LAST_SPAWN]),
     lures: new SpecLures([SPECCED_FROM, LAST_SPAWN]),
     home: MAIN_FAR_WEST,
-    // back to the spot between bow attacks, so the attackers never pull healers west
+    // return to spot between shots so you don't pull healers west
     kiteTo: MAIN_FAR_WEST,
   } as const;
-  // only what's in bow range during the first call, so the main stays west
+  // only shoot what's in range during the first call, stay west
   yield* fightCombatNpcs(m, { ...plan, chase: false, done: () => m.time >= FIRST_CALL_CHANGE });
   const walkBack = () => TICK * m.previewLandings(m.clicks.walk(BY_THE_FIGHTERS)).length;
   yield* fightCombatNpcs(m, { ...plan, done: () => m.time + walkBack() >= BACK_FOR_THE_LAST_SPAWN - TICK / 2 });
@@ -59,12 +55,15 @@ export function* mainWestSpecs(m: AttackerApi): ScriptSteps {
 }
 
 const noneAlive = (a: AttackerApi) => a.game.combatNpcs.every(({ dying }) => dying);
-// fighters or rangers left from before the last spawn
+// anything left from before the last spawn
 const leftovers = (a: AttackerApi) => a.game.combatNpcs.some((npc) => !npc.dying && !spawnedFrom(npc, LAST_SPAWN));
 
+// claw spec the 36s ranger from here
+const BY_THE_RANGERS = tile(RANGER_SPAWN.x - 1, RANGER_SPAWN.y);
+
 /**
- * Plays the 2nd attacker's fights: like {@link mainWestSpecs}, with rangers first and claw specs on the 30s and 36s
- * rangers. With nothing left before the 36s, specs that ranger from 1 west of its spawn and returns at once.
+ * 2a: like {@link mainWestSpecs}, but rangers first, claw spec 30s and 36s rangers. If there's nothing left before the
+ * 36s, spec that ranger from 1w of its spawn and return right away.
  */
 export function* secondWestSpecs(a: AttackerApi): ScriptSteps {
   yield* takeArrows(a, RUN_UP_WEST_START);

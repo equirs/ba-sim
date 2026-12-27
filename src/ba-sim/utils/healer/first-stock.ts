@@ -49,7 +49,7 @@ export function* stockFirstCall(
   { stock = true, alch = false, delay = 0 }: FirstStock = {},
 ): ScriptSteps<PoisonFood> {
   yield* h.wait(delay);
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
+  yield* h.startWalking(HEALER_DISPENSER);
   if (alch) {
     yield* h.alchHorn();
   }

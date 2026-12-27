@@ -47,8 +47,8 @@ export function* relureApart(d: DefenderApi, plan: ApartRelure): ScriptSteps {
   while (!hides() && d.time < plan.leaveBy - TICK / 2 && !parts()) {
     if (d.time <= plan.shedUntil + TICK / 2 && shedsUnimportant(d, important)) {
       d.note("lost a healer beside the trap");
-      yield* d.send(d.clicks.walk(STEP_OUT));
-      yield* d.send(d.clicks.walk(WAIT_TILE));
+      yield* d.startWalking(STEP_OUT);
+      yield* d.startWalking(WAIT_TILE);
     } else {
       yield* d.wait();
     }

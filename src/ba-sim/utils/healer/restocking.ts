@@ -256,7 +256,7 @@ export function* restockLastCall(
   if (via !== undefined && h.me.position.y >= via.y) {
     yield* h.walkTo(via);
   }
-  yield* h.send(h.clicks.walk(HEALER_DISPENSER));
+  yield* h.startWalking(HEALER_DISPENSER);
   if (late || h.heard !== secondCall || arrivesAfterCallChange(h)) {
     yield* h.walkTo(HEALER_DISPENSER);
     yield* restockLate(h, secondCall);

@@ -22,7 +22,6 @@ import {
 import { RESERVE_STALL, RESERVE_WAIT } from "ba-sim/tiles";
 import { STALL_TICKS } from "ba-sim/mechanics";
 
-// the fighters the main claw specs spawn then
 const SPECCED_SPAWNS = [30.0, 36.0];
 const FIGHT: WestFight = {
   kind: "fighter",
@@ -31,35 +30,31 @@ const FIGHT: WestFight = {
   lastSpawn: 42.0,
   darkBowTile: tile(26, 38),
   leaveForDarkBow: 37.2,
-  // still reaches the dark bow tile by 42.0
+  // must leave by now to make the dark bow tile by 42.0
   latestLeave: 39.0,
-  // a bow shot brings the 30s fighter closer before its spec
+  // bow tag brings the 30s fighter closer for the spec
   tagFresh: (npc) =>
     npc.kind === "fighter" && spawnedFrom(npc, SPECCED_SPAWNS[0]!) && !spawnedFrom(npc, SPECCED_SPAWNS[1]!),
 };
 const CANNON_SIDE = tile(37, 31);
-// the best place to wait for the 60.0 healer spawn
+// best place to wait for the 60s
 const TOWARD_SIXTY_WAIT = tile(36, 32);
 const TO_SIXTY_WAIT = 52.8;
-// out of the usual relure range, so the 48s doesn't lure onto the main
+// out of relure range, so the 48s doesn't lure on you
 const OUT_OF_RELURE_RANGE = tile(41, 30);
-// 2 ticks from there reach the wait tile on 60.0
+// 2 ticks from here to the wait tile, arrive on 60.0
 const STEP_TO_SIXTY_WAIT = 58.8;
-// wave 7's last healer, which spawns at 60.0
+// last healer, spawns at 60.0
 const SIXTY_HEALER = 7;
-// an rp healer that follows the main from then gets brought to the cannon
 const GOAL_END = waveTick(75.0);
 const RP_LURES: RpLures = { from: 30.0, byTick: GOAL_END, until: TO_SIXTY_WAIT };
 type Cape = "woodcutting-cape" | "cooking-cape";
-const ON_TIME_CAPE: Cape = "woodcutting-cape";
-const LATE_SPAWN_CAPE: Cape = "cooking-cape";
 
 /**
- * Wave 7 reg. Takes arrows and runs up the west side, killing fighters and helping with rangers, out of the healers'
- * sight in the first call. Claw specs the 30s and 36s fighters and dark bows the 42s fighter, which the 2nd attacker
- * finishes if it lives. Then waits by the cannon for the 60.0 healer spawn, stalls with the woodcutting cape and forces
- * the wave end on the last death. An rp healer that follows the main from 30.0 gets pulled to the cannon instead, and
- * the 2nd attacker fights the rest.
+ * Grab arrows, run up west side, fighters first. Claw spec 30s and 36s fighters, dark bow the 42s (2a finishes it if
+ * needed).
+ * Wait by the cannon for the 60s, woodcutting cape, force the wave end.
+ * If an rp healer follows you from 30.0, pull it to the cannon and let 2a handle the rest.
  */
 export default attackerScript({
   id: "w7-reg-main",
@@ -71,7 +66,7 @@ export default attackerScript({
     m.keepCalling();
     if (!(yield* fightOrBringRps(m, RP_LURES, (resumed) => fightWestThenDarkBow(m, FIGHT, resumed)))) {
       yield* m.walkTo(CANNON_SIDE);
-      // the cannon side reaches combat npcs that wander up from the south
+      // can reach anything that wandered up from the south
       yield* cleanUpFrom(m, CANNON_SIDE, TO_SIXTY_WAIT);
       yield* m.waitUntilTime(TO_SIXTY_WAIT);
       yield* m.walkTo(TOWARD_SIXTY_WAIT);
@@ -80,19 +75,19 @@ export default attackerScript({
     yield* m.waitUntilTime(STEP_TO_SIXTY_WAIT);
     yield* m.walkTo(RESERVE_WAIT);
     yield* m.waitUntil(() => m.game.healer(SIXTY_HEALER) !== undefined, Infinity);
-    // a tick to react to the spawn
+    // takes a tick to react to the spawn
     yield* m.wait();
     yield* m.startWalking(RESERVE_STALL);
-    // The main waits for the 60s, so the cape can't hold back a spawn. It capes even after a late spawn call, since
-    // skipping the cape then ended waves later.
+    // Wait for the 60s so the cape can't delay its spawn. Always cape even if a late spawn was called, skipping it ends
+    // later.
     yield* capeForTheEnd(m);
     yield* holdWithSecondCape(m);
   },
 });
 
 /**
- * Capes for the late call. The guaranteed interface's second comes after the cape's stall and holds the check, so the
- * emote goes a tick before 62.4 for 75.0.
+ * Cape for the late call. The guaranteed interface holds the check after the cape, so emote a tick before 62.4 for a
+ * 75.0 end.
  */
 function* capeForTheEnd(m: AttackerApi): ScriptSteps {
   const late = lateCall(m);
@@ -105,7 +100,7 @@ function* capeForTheEnd(m: AttackerApi): ScriptSteps {
 
 type Late = "spawn" | "end" | null;
 
-// the healer player's late call: a reserve later than the code's, e.g. "54sp", or a rough end, e.g. "81+"
+// healer's late call: a late reserve like "54sp", or a rough end like "81+"
 function lateCall(m: AttackerApi): Late {
   if (heardChat(m, /sp$/, { role: "healer" })) {
     return "spawn";
@@ -113,21 +108,23 @@ function lateCall(m: AttackerApi): Late {
   return heardChat(m, /\+$/, { role: "healer" }) ? "end" : null;
 }
 
+const ON_TIME_CAPE: Cape = "woodcutting-cape";
+const LATE_SPAWN_CAPE: Cape = "cooking-cape";
+
 /**
- * Returns the cape to stall with: the cooking cape after a late spawn call, which leaves the shooters more time for red
- * eggs, else the woodcutting cape, which can still end on 75.0. A cooking cape after "81+" too, or the achievement cape
- * after a late spawn, ends fewer waves by 78.0 or 81.0.
+ * Which cape to use: cooking after a late spawn call for more red time, otherwise woodcutting, which can still make
+ * 75.0.
+ * Cooking after "81+" or achievement after a late spawn both did worse.
  */
 function capeFor(m: AttackerApi, late: Late): Cape {
-  // a narnia rp means a late end, with time for the reds
+  // narnia means a late end, gives more time for reds
   const longer = late === "spawn" || narniaCalled(m);
   return longer && m.me.canStall(LATE_SPAWN_CAPE) ? LATE_SPAWN_CAPE : ON_TIME_CAPE;
 }
 
 /**
- * Holds the wave end check, and capes again once the collector reloads the hopper after the first stall while a narnia
- * rp lives. The stall keeps the reds from running out, so the 60s takes them while the healer player goes for the
- * narnia rp.
+ * Hold the check. If there's a narnia, cape again once coll reloads after the first stall, so reds keep hitting the 60s
+ * while healer goes for the narnia.
  */
 function* holdWithSecondCape(m: AttackerApi): ScriptSteps {
   let emptied = false;
@@ -142,19 +139,19 @@ function* holdWithSecondCape(m: AttackerApi): ScriptSteps {
   const cape = secondCape(m);
   if (cape !== undefined) {
     m.note(`second cape: ${cape}`);
-    // the cape goes on a tick ahead of the emote
+    // wear the cape a tick before emoting
     yield* m.wearForStall(cape, m.clicks.closeInterface());
     while (m.me.interfacesUp > 0) {
       yield* m.send(m.clicks.closeInterface());
     }
-    // the cape ends before the last death, so the guaranteed interface goes with it
+    // use the guaranteed interface too, since the cape ends before the last death
     yield* capeToEnd(m, ...guaranteedInterface(m));
   }
   yield* holdWaveEndCheck(m);
 }
 
-// The longest carried cape whose stall ends by the rough wave end, since a stall past the last death holds the end back.
-// None when the end is too close.
+// Longest cape you have that finishes by the rough wave end, stalling past the last death holds it back. None if the
+// end is too close.
 function secondCape(m: AttackerApi): StallName | undefined {
   const ticks = roughEnd(m) - m.game.tick;
   return heldCapes(m)
@@ -162,11 +159,10 @@ function secondCape(m: AttackerApi): StallName | undefined {
     .at(-1);
 }
 
-// the food counts the healer player's spam on a narnia rp may take
+// how many foods a narnia might need
 const SPAM_FOODS = [1, 2, 3, 4, 5, 6, 7, 8];
 
-// The main's guess at the wave end: the healer player runs to each narnia rp and feeds it a food a tick until it dies.
-// A guess on the early side, since a stall past the last death holds the end back.
+// Guess the wave end: healer runs to each narnia and spams it until it dies. Errs on the early side.
 function roughEnd(m: AttackerApi): number {
   const healerPlayer = m.game.players("healer")[0]?.position ?? m.me.position;
   const run = (at: Tile) => Math.ceil(chebyshev(healerPlayer, at) / 2);

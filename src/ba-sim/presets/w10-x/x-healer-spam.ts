@@ -8,44 +8,44 @@ import { deathTick, poisonEstimate } from "../../utils/penance/poison";
 import { foodsEaten, hasDied, livingHealer } from "../../utils/penance/last-seen";
 import { SPAWN_INTERVAL_SECONDS } from "../../mechanics";
 
-// W10 X. The healer player's spam of the reserves by the west cannon after the restock.
+// W10 X: spamming the reserves by the west cannon after the restock.
 
-/** The reserves a W10 X healer player spams by the cannon, by spawn order. */
+/** Which reserves to spam by the cannon, by spawn order. */
 export interface TenSpam {
-  /** The reserve the player waits beside the cannon for. */
+  /** Wait beside the cannon for this one. */
   readonly first: number;
-  /** The last reserve, which may go `spared` foods short of its code when another outlives it. */
+  /** Last reserve, can be `spared` foods short if another one outlives it. */
   readonly last: number;
   readonly spared: number;
-  /** The reserves' foods in the code. */
+  /** How many foods each reserve gets. */
   readonly codeFoods: Readonly<Record<number, number>>;
-  /** When the last reserve has picked a target. The player stays out of the spawn's sight until then. */
+  /** When the last reserve has picked a target. Stay out of healer spawn los until then. */
   readonly lastPicked: number;
-  /** The team's heads up that a reserve missed its spawn (e.g. "60sp"). */
+  /** What to call if a reserve is missing, e.g. "60sp". */
   readonly lateCall: string;
   /**
-   * Whether the first reserve gets all its code foods before the others, past one food for each fresh one walking in.
-   * Otherwise a fresh one takes over the spam.
+   * Whether to finish the first reserve before the others, other than 1 food on each fresh one that walks in.
+   * Otherwise, switch to spamming the fresh one.
    */
   readonly finishFirst: boolean;
-  /** Whether the player steps onto the first reserve once its foods are in, so the next settles south of it. */
+  /** Whether to step onto the first reserve once it's done, so the next one stops south of it. */
   readonly stepOntoFirst: boolean;
   /**
-   * While the first reserve is owed foods, a fresh one's first food waits until then and for it to come beside the
-   * player, which keeps the player on its tile (the 66s's 42s at 50.4).
+   * While the first reserve still needs food, don't feed a fresh one until this time and until it's beside you, so you
+   * can stay on your tile. E.g. the 42s at 50.4 for X 66s.
    */
   readonly tagFrom: number;
-  /** The tile the player meets the last reserve on, beside the one fed after it, so neither feed moves the player. */
+  /** Meet the last reserve here, beside the next one to feed, so you don't have to move for either. */
   readonly meetLastOn: Tile | null;
-  /** Whether foods past the codes wait for every reserve to be out, e.g. with a lone 36s at the cannon. */
+  /** Whether to save extra foods until every reserve is out, e.g. if only the 36s is at the cannon. */
   readonly spareForLater?: true;
 }
 
-/** X 69s's spam of the 42s, 48s and 54s. The 54s picks a target a tick after it spawns, and a late one comes at 60.0. */
+/** X 69s: spam the 42s, 48s and 54s. The 54s picks a target a tick after spawning, a late one comes at 60.0. */
 export const SIXTY_NINE_SPAM: TenSpam = {
   first: 5,
   last: 7,
-  // the 54s may go 2 short of its 10
+  // can leave the 54s 2 short of its 10
   spared: 2,
   codeFoods: { 5: 8, 6: 8, 7: 10 },
   lastPicked: 54.6,
@@ -56,33 +56,22 @@ export const SIXTY_NINE_SPAM: TenSpam = {
   meetLastOn: null,
 };
 
-// beside the first reserve's spot by the main on the ramp, out of the healer spawn's sight
+// beside the first reserve's spot by main on the ramp, out of healer spawn los
 const BY_THE_CANNON = tile(24, 31);
-// a fresh reserve walking in this close gets a click, which moves the player in to spam it
-const MOVE_IN_REACH = 3;
-// healers this close to the launcher are in the spam
-const AT_THE_CANNON = 5;
-// a fresh spawn picks a target a tick after it spawns
-const PICK_TICKS = 2;
-// the run from a reserve south of the cannon back out of the spawn's sight
-const LATE_SPAWN_HIDE = 1.8;
-// the last reserve this close to the tile the player meets it on sends the player there
-const MEET_REACH = 2;
 
 /**
- * Waits by the cannon for the first reserve to come beside and spams the reserves as they come in. A fresh later
- * reserve walking in within 3 tiles gets a food at once, which moves the player in, and then the code's foods. Between
- * them, and after, each food goes to the healer at the cannon that poison kills last. The player stays out of the
- * spawn's sight until the last reserve picks a target, and makes the late call when a reserve missed its spawn. Returns
- * once no healer at the cannon needs food and every reserve is out.
+ * Wait by the cannon for the first reserve, spam each one as it comes in. If a fresh one walks within 3 tiles, feed it
+ * right away to move in, then give it the rest. Otherwise feed whoever poison kills last.
+ * Stay out of healer spawn los until the last reserve picks a target. Call it if a reserve is missing.
+ * Returns once every reserve is out and nobody at the cannon needs food.
  */
 export function* spamTenReserves(h: HealerApi, spam: TenSpam): ScriptSteps {
   const { first } = spam;
-  // a first reserve to finish that already waits by the cannon gets a click on the way
+  // if the first reserve is already waiting by the cannon, click it on the way
   const waiting = () => spam.finishFirst && settledAtTheCannon(h, first);
-  yield* h.send(h.clicks.walk(BY_THE_CANNON));
+  yield* h.startWalking(BY_THE_CANNON);
   yield* h.waitUntil(() => sameTile(h.me.position, BY_THE_CANNON) || waiting());
-  // one that settles off the player, e.g. north of the launcher, or follows no one, gets fed where it is
+  // if it stops away from you (e.g. north of the launcher) or isn't on anyone, go feed it there
   const offTheTile = () => notComing(h, first) || hasDied(h, first) || settledAway(h, first);
   const tagDue = () => freshToTag(h, spam) !== undefined;
   const deadline = () => (offTheTile() || tagDue() ? 0 : Infinity);
@@ -95,8 +84,11 @@ export function* spamTenReserves(h: HealerApi, spam: TenSpam): ScriptSteps {
   yield* spamUntilDone(h, spam);
 }
 
-// one settled beside the player's tile, e.g. pocketed on (23,31), gets a click on the way only when it paths onto the
-// tile, never to (23,30)
+// only spam healers this close to the launcher
+const AT_THE_CANNON = 5;
+
+// if it's settled beside your tile, e.g. pocketed on (23,31), only click it on the way if that paths onto your tile,
+// not (23,30)
 function settledAtTheCannon(h: HealerApi, id: number): boolean {
   const healer = livingHealer(h, id);
   return (
@@ -107,7 +99,7 @@ function settledAtTheCannon(h: HealerApi, id: number): boolean {
   );
 }
 
-// whether the tile is strictly the nearest side to feed the healer from, where a feed click paths
+// whether this is the closest side to feed it from, since that's where a click paths
 function pathsOntoTheTile(h: HealerApi, { x, y }: Tile): boolean {
   const me = h.me.position;
   const sides = [tile(x - 1, y), tile(x + 1, y), tile(x, y - 1), tile(x, y + 1)].filter(
@@ -116,7 +108,10 @@ function pathsOntoTheTile(h: HealerApi, { x, y }: Tile): boolean {
   return sides.every((side) => chebyshev(me, BY_THE_CANNON) < chebyshev(me, side));
 }
 
-// whether the healer follows no player, e.g. after spraying one, so it won't come to the cannon
+// fresh healers pick a target a tick after spawning
+const PICK_TICKS = 2;
+
+// healer isn't on anyone (e.g. it just sprayed), so it won't come to the cannon
 function notComing(h: HealerApi, id: number): boolean {
   const healer = livingHealer(h, id);
   return healer !== undefined && healer.target?.kind !== "player" && h.game.tick - healer.spawnedOn > PICK_TICKS;
@@ -131,8 +126,8 @@ function settledAway(h: HealerApi, id: number): boolean {
   );
 }
 
-// the fresh reserve due its first food: one coming in, or an unfed last reserve beside the player where it meets it.
-// While the first is owed, it's an unfed one coming beside from `tagFrom` on
+// Fresh reserve that needs its first food: one coming in, or the last one if it's beside you on the meet tile. If the
+// first reserve still needs food, only one that's coming beside you after `tagFrom`.
 function freshToTag(h: HealerApi, spam: TenSpam): HealerView | undefined {
   if (!firstOwed(h, spam)) {
     const last = livingHealer(h, spam.last);
@@ -159,7 +154,10 @@ function beside(h: HealerApi, healer: HealerView): boolean {
   return manhattan(healer.nextPosition, h.me.position) === 1;
 }
 
-// a fresh reserve after the first, following a player and still walking, within reach
+// click a fresh reserve once it's this close, which moves you in to spam it
+const MOVE_IN_REACH = 3;
+
+// fresh reserve (not the first) that's following someone, still walking and in reach
 function freshComingIn(h: HealerApi, first: number): HealerView | undefined {
   return h.game.healers.find(
     (healer) =>
@@ -172,7 +170,7 @@ function freshComingIn(h: HealerApi, first: number): HealerView | undefined {
   );
 }
 
-// waits for the last reserve to pick, then steps onto the first
+// wait for the last reserve to pick a target, then step onto the first
 function* stepOntoFirst(h: HealerApi, spam: TenSpam): ScriptSteps {
   const { first, lastPicked } = spam;
   if (owed(h, spam, first) > 0 || freshComingIn(h, first) !== undefined) {
@@ -197,17 +195,17 @@ function* spamUntilDone(h: HealerApi, spam: TenSpam): ScriptSteps {
     const hiding = lateSpawnDue(h, spam);
     const move = hiding && seenBySpawn(h) ? BY_THE_CANNON : meetLastTile(h, spam);
     if (move !== undefined) {
-      yield* h.send(h.clicks.walk(move));
+      yield* h.startWalking(move);
       continue;
     }
-    // one picked as dying last keeps the spam while it's owed code foods, since each switch costs a tick
+    // keep spamming the same one while it still needs food, each switch costs a tick
     const extraFoods = spam.spareForLater === undefined || h.game.healersOut === h.game.healersTotal;
     spammed = stillSpammed(h, spam, spammed) ?? (extraFoods ? lastToDieAtTheCannon(h)?.id : undefined);
     yield* spammed === undefined || !mayFeed(h, spam, spammed, hiding) ? h.wait() : feedOnce(h, spam, spammed);
   }
 }
 
-// returns a check that makes the late call once the last reserve is late
+// checks each tick whether the last reserve is late, and calls it
 function lateSpawnCaller(h: HealerApi, { lastPicked, lateCall }: TenSpam): () => void {
   let called = false;
   return () => {
@@ -218,7 +216,7 @@ function lateSpawnCaller(h: HealerApi, { lastPicked, lateCall }: TenSpam): () =>
   };
 }
 
-// the living healers by the cannon, leaving out unfed ones still walking in, which get fed once in reach
+// living healers by the cannon. skip unfed ones still walking in, they get fed once in reach
 function atTheCannon(h: HealerApi): HealerView[] {
   return h.game.healers.filter(
     (healer) =>
@@ -228,8 +226,10 @@ function atTheCannon(h: HealerApi): HealerView[] {
   );
 }
 
-// whether a late reserve is about to spawn, or just did and has yet to pick a target. The player stays out of its sight
-// meanwhile
+// time to run from a reserve south of the cannon back out of healer spawn los
+const LATE_SPAWN_HIDE = 1.8;
+
+// whether a late reserve is about to spawn, or just did and hasn't picked a target
 function lateSpawnDue(h: HealerApi, { lastPicked }: TenSpam): boolean {
   const { healersOut, healersTotal } = h.game;
   if (h.time < lastPicked - TICK / 2) {
@@ -244,7 +244,7 @@ function lateSpawnDue(h: HealerApi, { lastPicked }: TenSpam): boolean {
   return last !== undefined && last.target === null && last.foodsEaten === 0 && sinceSpawn <= PICK_TICKS * TICK;
 }
 
-// whether the unfed last reserve walks up near the tile the player meets it on, with the player elsewhere
+// whether you're in healer spawn los, or about to be
 function seenBySpawn(h: HealerApi): boolean {
   return h.game.healerSpawnCanSee(h.me.destination ?? h.me.position);
 }
@@ -252,6 +252,9 @@ function seenBySpawn(h: HealerApi): boolean {
 function meetLastTile(h: HealerApi, spam: TenSpam): Tile | undefined {
   return meetLastDue(h, spam) ? spam.meetLastOn! : undefined;
 }
+
+// go to the meet tile once the last reserve is this close to it
+const MEET_REACH = 2;
 
 function meetLastDue(h: HealerApi, { meetLastOn, last }: TenSpam): boolean {
   const reserve = livingHealer(h, last);
@@ -264,7 +267,7 @@ function meetLastDue(h: HealerApi, { meetLastOn, last }: TenSpam): boolean {
   );
 }
 
-// the reserve to spam: a fresh one coming in, else the one spammed while it's owed code foods and outlives the rest
+// Who to spam: a fresh one coming in, otherwise the same one as long as it still needs food and outlives the rest.
 function stillSpammed(h: HealerApi, spam: TenSpam, spammed: number | undefined): number | undefined {
   const fresh = freshToTag(h, spam);
   if (fresh !== undefined) {
@@ -276,26 +279,26 @@ function stillSpammed(h: HealerApi, spam: TenSpam, spammed: number | undefined):
   return spammed !== undefined && owed(h, spam, spammed) > 0 && !outlived(h, spam, spammed) ? spammed : undefined;
 }
 
-// whether a healer at the cannon dies later than the last reserve, by poison, so it takes the next food
+// someone else at the cannon will die later than the last reserve, so feed them next
 function outlived(h: HealerApi, spam: TenSpam, spammed: number): boolean {
   const last = lastToDieAtTheCannon(h);
   return spammed === spam.last && last !== undefined && last.id !== spammed && owed(h, spam, spammed) <= spam.spared;
 }
 
-// the healer at the cannon that poison kills last, which outlives the others' eggs and food
+// healer at the cannon that poison kills last
 function lastToDieAtTheCannon(h: HealerApi): HealerView | undefined {
   const deaths = new Map(atTheCannon(h).map((healer) => [healer, deathTick(poisonEstimate(healer), h.game.tick)]));
   return [...deaths.keys()].sort((a, b) => deaths.get(b)! - deaths.get(a)!)[0];
 }
 
-// until the last reserve picks its target, the player only feeds healers beside it, so it stays out of the spawn's sight
+// until the last reserve picks a target, only feed healers beside you
 function mayFeed(h: HealerApi, { lastPicked }: TenSpam, id: number, hiding: boolean): boolean {
   const healer = livingHealer(h, id);
   const picked = !hiding && h.time >= lastPicked - TICK / 2;
   return healer !== undefined && (picked || chebyshev(healer.position, h.me.position) <= 1);
 }
 
-// a food on the healer, stopped when another fresh reserve is due its first
+// feed it once, stop if another fresh reserve needs its first food
 function* feedOnce(h: HealerApi, spam: TenSpam, id: number): ScriptSteps {
   const tick = h.game.tick;
   yield* feedUpTo(h, id, 1, { deadline: () => (switchDue(h, spam, id) ? 0 : Infinity) });
@@ -304,7 +307,7 @@ function* feedOnce(h: HealerApi, spam: TenSpam, id: number): ScriptSteps {
   }
 }
 
-// whether another fresh reserve is due its first food, which takes the spam over
+// another fresh reserve needs its first food, so switch to it
 function switchDue(h: HealerApi, spam: TenSpam, feeding: number): boolean {
   const fresh = freshToTag(h, spam);
   return fresh !== undefined && fresh.id !== feeding;

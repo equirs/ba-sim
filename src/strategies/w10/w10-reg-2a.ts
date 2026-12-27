@@ -5,14 +5,12 @@ import { TEN_RUN_UP } from "ba-sim/utils/movement";
 import { combatCleared } from "ba-sim/utils/penance";
 import { WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 
-// out of the healers' sight, beside the ranger spawn
+// beside the ranger spawn, out of healer los
 const RANGER_WAIT = tile(16, 45);
-const LAST_COMBAT_SPAWN = 42.0;
 
 /**
- * Kills rangers from out of the healer spawn's sight, which it never enters while healers are still to spawn. Then it
- * cleans up any fighter or ranger left, since one alive holds up the wave end, runs up the west side to the cannon and
- * shoots during the stall.
+ * Kill rangers, stay out of healer spawn los until all healers are out. Clean up anything left, run down the west side
+ * to the cannon, shoot during the stall.
  */
 export default attackerScript({
   id: "w10-reg-2a",
@@ -22,18 +20,19 @@ export default attackerScript({
   formats: ["DuoAtt"],
   *run(a) {
     a.keepCalling();
-    // settles on its tile in the first call like the X 2as, beside the main
+    // stand beside main in first call, same as the X strats
     const fight = { kind: "ranger", home: RANGER_WAIT, specs: [], runUp: TEN_RUN_UP, offLimits: inSpawnSight } as const;
     yield* fightWest(a, { ...fight, ...tagSixFirst(a, "ranger") }, { done: () => rangersDone(a) });
     yield* fightCombatNpcs(a, { chase: true, offLimits: inSpawnSight, done: () => combatCleared(a) });
     yield* a.walkTo(WEST_CANNON);
     yield* a.send(a.clicks.openLauncher(WEST_LAUNCHER));
     yield* shootDuringStall(a, WEST_LAUNCHER);
-    // anything spawned late still has to die for the wave to end
     yield* fightCombatNpcs(a, { chase: true, offLimits: inSpawnSight });
     yield* shootLeftovers(a, WEST_SIDE_CANNON);
   },
 });
+
+const LAST_COMBAT_SPAWN = 42.0;
 
 function rangersDone(a: AttackerApi): boolean {
   return a.time >= LAST_COMBAT_SPAWN && !a.game.combatNpcs.some(({ kind, dying }) => kind === "ranger" && !dying);

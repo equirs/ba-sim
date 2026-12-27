@@ -123,7 +123,7 @@ function* waitForTheTrap(d: DefenderApi, c: Cleanup): ScriptSteps {
   const due = () => fetchDue(d, t.trapFood, watch);
   if (sameTile(d.me.position, food.tile)) {
     // standing on the trap food blocks the runners
-    yield* d.send(d.clicks.walk(TWO_EAST_OF_TRAP));
+    yield* d.startWalking(TWO_EAST_OF_TRAP);
   }
   yield* d.waitUntil(() => done() || due(), RECOVERY_TICKS);
   if (!done() && due()) {

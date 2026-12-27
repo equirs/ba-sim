@@ -17,65 +17,42 @@ import {
 } from "ba-sim/utils/penance";
 import { SPAWN_MEET } from "ba-sim/tiles";
 
-// a food clicked at 36.6 finds the 36s stepped to a diagonal, so the player steps east and traps it against the wall
+// 36s steps diagonal after a 36.6 food, step east to trap it against the wall
 const NEXT_TO_SPAWN = tile(43, 44);
 
-/** A food in the code: the earliest time to click it, and the healer's spawn order. */
+/** Earliest time to click the food, and which healer (by spawn order). */
 type Food = readonly [time: number, healer: number];
 
 type LeaveBy = () => number;
 
-/** The times to click a healer's foods, and the time to stop starting them. */
+/** When to click a healer's foods, and when to stop starting new ones. */
 interface Schedule {
   readonly times: readonly number[];
   readonly deadline: number;
 }
 
-const FIFTY_ONE = waveTick(51.0);
-const USUAL_END = waveTick(54.0);
-// the health bar only estimates hitpoints, so a death predicted this close to 51.0 might come after it
-const DEATH_MARGIN = 2;
-// ticks before the last click to decide, since a healer walking away can push the click back fast
-const DECIDE_EARLY = 3;
-// how far ahead a healer's death is played out
-const MOST_TICKS = 100;
-
 const SIX_SECOND_ID = 1;
 const SIX_SECOND_FOODS = 2;
-// the 6s's second food, which waits for the first to land
+// 6s's second food, wait for the first to land
 const SECOND_SIX_FOOD = 11.4;
-// the 12s's first food has to land before 15.0, so a later 6s food waits
+// 12s's first food must land before 15.0, so finish any 6s food after
 const SIX_SECOND_DEADLINE = 12.0;
 const TWELVE_SECOND_ID = 2;
 const TWELVE_SECOND_SPAWN = 12.0;
 const TWELVE_SECOND_TIMES = [13.2, 13.8, 14.4, 15.0, 15.6];
-const EIGHTEEN_SECOND_ID = 3;
-const EIGHTEEN_SECOND_SPAWN = 18.0;
-// a first food before 21.0 keeps the spawn's poison timer, and the second has to land after the hit at 21.0
-const EIGHTEEN_SECOND_TIMES = [18.0, 21.0] as const;
 const TWENTY_FOUR_SECOND_ID = 4;
-const TWENTY_FOUR_SECOND_SPAWN = 24.0;
 const TWENTY_FOUR_SECOND: readonly Food[] = [
   [24.0, TWENTY_FOUR_SECOND_ID],
   [24.6, TWENTY_FOUR_SECOND_ID],
 ];
-// the 24s's timing is precise: this click has to land at 30.0, so it goes out on the tick after a step
+// must land at 30.0, so click it the tick after a step
 const LAST_TWENTY_FOUR_SECOND_CLICK = 28.8;
-const THIRTY_SIX_SECOND: readonly Food[] = [
-  [36.6, 5],
-  [37.8, 5],
-  [39.0, 5],
-  [40.2, 5],
-  [40.8, 5],
-  [41.4, 5],
-  [42.0, 5],
-];
 
 /**
- * The healer's half of W5 54s, with the code 2-5-2(21)-3(30) // 0-0-0-0-7. They take five of the call before
- * stocking, which leaves twelve of it for the first call, and seven of each other food for the second. Missing the 30.0
- * and 30.6 foods changes the code to 2-5-2-2 // 0-0-0-1-6. A 51p call moves the 36s's last food to the 18s or 24s.
- * Types the healers' end once the food is used up, if it comes after 54.0, or after 51.0 with a 51p.
+ * 2-5-2(21)-3(30) // 0-0-0-0-7. Take 5 times before stocking: 12 of the first call, 7 of the others.
+ * If you miss the 30.0 and 30.6 foods it becomes 2-5-2-2 // 0-0-0-1-6. If someone calls 51p, the 36s's last food goes
+ * on the 18s or 24s instead.
+ * Type when healers will end if it's past 54.0 (51.0 after a 51p).
  */
 export default healerScript({
   id: "w5-54s-healer",
@@ -92,10 +69,10 @@ export default healerScript({
     if (foodsEaten(h, SIX_SECOND_ID) > 0) {
       yield* feedBefore(h, SIX_SECOND_ID, { times: [SECOND_SIX_FOOD], deadline: SIX_SECOND_DEADLINE }, leaveForTwelve);
     }
-    yield* h.send(h.clicks.walk(SPAWN_MEET));
+    yield* h.startWalking(SPAWN_MEET);
     yield* feedThroughEighteen(h);
     yield* h.waitUntilTime(21.6);
-    yield* h.send(h.clicks.walk(NEXT_TO_SPAWN));
+    yield* h.startWalking(NEXT_TO_SPAWN);
     yield* feedInOrder(h, TWENTY_FOUR_SECOND);
     const leaveToFollow = soonest(() => {
       const healer = h.game.healer(TWENTY_FOUR_SECOND_ID);
@@ -107,15 +84,15 @@ export default healerScript({
     yield* followUntil(h, TWENTY_FOUR_SECOND_ID, LAST_TWENTY_FOUR_SECOND_CLICK);
     yield* lastTwentyFourFood(h);
     yield* h.waitUntilTime(31.2);
-    yield* h.send(h.clicks.walk(NEXT_TO_SPAWN));
+    yield* h.startWalking(NEXT_TO_SPAWN);
     yield* feedTheThirtySix(h);
     callLateEnd(h);
-    // a healer left standing between a runner and the trap food holds it off the food
+    // standing between a runner and trap food holds it off, don't get in the way
     yield* waitOffRunnerPaths(h, () => h.game.runnersLeft === 0);
   },
 });
 
-// feeds at the times until the deadline, and stops if a chase runs past the time to leave
+// feed at these times, stop if a chase runs past when you need to leave
 function* feedBefore(h: HealerApi, id: number, { times, deadline }: Schedule, leaveBy: LeaveBy): ScriptSteps {
   for (const [index, time] of times.entries()) {
     yield* h.waitUntilTime(time);
@@ -126,7 +103,7 @@ function* feedBefore(h: HealerApi, id: number, { times, deadline }: Schedule, le
   }
 }
 
-// chases the healer until the food leaves the inventory or it's time to leave
+// chase until the food leaves your inventory or it's time to leave
 function* feedBy(h: HealerApi, id: number, leaveBy: LeaveBy): ScriptSteps {
   const food = yield* h.hearCall();
   const before = h.me.count(food);
@@ -136,15 +113,20 @@ function* feedBy(h: HealerApi, id: number, leaveBy: LeaveBy): ScriptSteps {
   yield* letLand(h);
 }
 
-// The 12s only has to die by 36.0, so foods it hasn't eaten by the 18s's spawn wait for the 18s's first. A healer done
-// early moves in on the spawn.
+const EIGHTEEN_SECOND_ID = 3;
+const EIGHTEEN_SECOND_SPAWN = 18.0;
+// first food before 21.0 keeps the poison timer, second must land after the hit at 21.0
+const EIGHTEEN_SECOND_TIMES = [18.0, 21.0] as const;
+const TWENTY_FOUR_SECOND_SPAWN = 24.0;
+
+// 12s only has to die by 36.0, so finish it after the 18s's first food. If you're done early, go wait at the spawn.
 function* feedThroughEighteen(h: HealerApi): ScriptSteps {
   const [first, second] = EIGHTEEN_SECOND_TIMES;
   const leaveForEighteen = soonest(() => leaveForFreshSpawn(h, EIGHTEEN_SECOND_ID, EIGHTEEN_SECOND_SPAWN));
   const leaveForTwentyFour = soonest(() => leaveForFreshSpawn(h, TWENTY_FOUR_SECOND_ID, TWENTY_FOUR_SECOND_SPAWN));
   yield* feedBefore(h, TWELVE_SECOND_ID, { times: TWELVE_SECOND_TIMES, deadline: first - TICK }, leaveForEighteen);
   if (foodsEaten(h, TWELVE_SECOND_ID) >= TWELVE_SECOND_TIMES.length && h.time < first - TICK) {
-    yield* h.send(h.clicks.walk(SPAWN_MEET));
+    yield* h.startWalking(SPAWN_MEET);
   }
   yield* h.waitUntilTime(first);
   yield* feedBy(h, EIGHTEEN_SECOND_ID, () => lastFreshSpawnClick(EIGHTEEN_SECOND_SPAWN) + TICK);
@@ -153,14 +135,14 @@ function* feedThroughEighteen(h: HealerApi): ScriptSteps {
   yield* feedBy(h, EIGHTEEN_SECOND_ID, leaveForTwentyFour);
 }
 
-// feeds until the healer has eaten this many, or it's time to leave
+// feed until it has eaten this many or it's time to leave
 function* feedRest(h: HealerApi, id: number, foods: number, leaveBy: LeaveBy): ScriptSteps {
   while (foodsEaten(h, id) < foods && isLiving(h, id) && h.time < leaveBy() - TICK / 2) {
     yield* feedBy(h, id, leaveBy);
   }
 }
 
-// each food chases its healer until it lands, since another click would cancel it
+// chase each healer until its food lands, clicking again would cancel it
 function* feedInOrder(h: HealerApi, foods: readonly Food[]): ScriptSteps {
   for (const [time, healer] of foods) {
     yield* h.waitUntilTime(time);
@@ -168,15 +150,14 @@ function* feedInOrder(h: HealerApi, foods: readonly Food[]): ScriptSteps {
   }
 }
 
-// Follows the healer, and steps beside its next tile on the tick before the click. A click right after a step can't land
-// on its own tick, and then lands on the next one wherever the healer steps.
+// Follow the healer, step beside its next tile a tick before the click. Clicking right after a step would land a tick
+// late, wherever the healer goes next.
 function* followUntil(h: HealerApi, id: number, click: number): ScriptSteps {
-  // half a tick of margin, since times are floats
   while (h.time < click - TICK / 2) {
     const healer = h.game.healer(id);
     const mustStep = h.time > click - TICK - TICK / 2;
     if (healer !== undefined && (mustStep || manhattan(h.me.position, healer.nextPosition) !== 1)) {
-      yield* h.send(h.clicks.walk(besideOf(h, healer.nextPosition)));
+      yield* h.startWalking(besideOf(h, healer.nextPosition));
     } else {
       yield* h.wait();
     }
@@ -187,7 +168,7 @@ function manhattan(a: Tile, b: Tile): number {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 }
 
-// the closest tile the player can stand on north, south, east or west of the target, other than their own
+// closest tile n/s/e/w of the target that isn't its own
 function besideOf(h: HealerApi, target: Tile): Tile {
   const from = h.me.position;
   const around = [
@@ -199,9 +180,9 @@ function besideOf(h: HealerApi, target: Tile): Tile {
   return around.reduce((best, t) => (manhattan(from, t) < manhattan(from, best) ? t : best));
 }
 
-// A food that misses 30.0 tries again for 30.6, which counts for the first call only if the healer's PID beats the
-// scroller's. Wrong food costs no hitpoints. A food of the second call lands the same poison hits up to 32.4, but then
-// the 36s gets only 6 foods and the wave ends at 60.0.
+// If the food misses 30.0, try again for 30.6, though it only counts if the healer has pid over the scroller. Wrong
+// food does no damage.
+// Second call food would poison the same up to 32.4, but leaves the 36s with 6 foods for a 60.0 end.
 function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
   if (h.time > LAST_TWENTY_FOUR_SECOND_CLICK + TICK / 2) {
     yield* h.feed(TWENTY_FOUR_SECOND_ID);
@@ -215,16 +196,16 @@ function* lastTwentyFourFood(h: HealerApi): ScriptSteps {
     return;
   }
   const hitpoints = twentyFourHitpoints(h);
-  // a click here would restart the wait, so the pending food gets this tick
+  // clicking now would restart the wait, let the pending food go through
   yield* h.wait();
   if (twentyFourHitpoints(h) < hitpoints) {
     h.note("landed the 24s's last first call food at 30.6");
     return;
   }
-  // a pending first call food out of reach would land later as wrong food, and a walk cancels it
+  // a pending first call food would land late as wrong food, walk to cancel it
   if (h.me.count(call) === before) {
     const healer = h.game.healer(TWENTY_FOUR_SECOND_ID);
-    yield* healer === undefined ? h.wait() : h.send(h.clicks.walk(besideOf(h, healer.nextPosition)));
+    yield* healer === undefined ? h.wait() : h.startWalking(besideOf(h, healer.nextPosition));
   }
   yield* h.feed(TWENTY_FOUR_SECOND_ID);
   h.note("missed the 30.0 food, so the 24s took a second call food");
@@ -234,6 +215,16 @@ function twentyFourHitpoints(h: HealerApi): number {
   return h.game.healer(TWENTY_FOUR_SECOND_ID)?.hitpoints ?? 0;
 }
 
+const THIRTY_SIX_SECOND: readonly Food[] = [
+  [36.6, 5],
+  [37.8, 5],
+  [39.0, 5],
+  [40.2, 5],
+  [40.8, 5],
+  [41.4, 5],
+  [42.0, 5],
+];
+
 function* feedTheThirtySix(h: HealerApi): ScriptSteps {
   const foods = THIRTY_SIX_SECOND.slice(0, h.me.count(yield* h.hearCall()));
   for (const [index, [time, healer]] of foods.entries()) {
@@ -242,15 +233,20 @@ function* feedTheThirtySix(h: HealerApi): ScriptSteps {
   }
 }
 
-// the call that the 36s is on a shooter with reds loaded, so a 51.0 is possible
+// someone called 51p: 36s is on them with reds loaded
 function heardFiftyOne(h: HealerApi): boolean {
   return heardChat(h, "51p");
 }
 
-// After a 51p, the 36s's last food goes to the 18s or 24s that would otherwise outlive 51.0, while the reds speed up
-// the 36s. The reds can still hit either, so it waits until shortly before the latest click that still works, or for
-// the reds to run out. The eggs in flight by then show which one needs it. When no food can make 51.0, the one living
-// longest gets it for the 54.0, and with neither outliving 51.0, the 36s does.
+const FIFTY_ONE = waveTick(51.0);
+// health bars are only an estimate, so any death predicted this close to 51.0 might miss it
+const DEATH_MARGIN = 2;
+// decide this many ticks early, since healers can walk away from you
+const DECIDE_EARLY = 3;
+
+// After a 51p, put the 36s's last food on the 18s or 24s if it would outlive 51.0, since reds speed up the 36s. Reds
+// can hit those too, so wait as long as possible before choosing.
+// If no food makes 51.0, feed whichever lives longest for a 54.0. If both die in time, the 36s gets it.
 function* lastFoodForFiftyOne(h: HealerApi, thirtySix: number): ScriptSteps {
   for (;;) {
     const now = h.game.tick;
@@ -263,11 +259,11 @@ function* lastFoodForFiftyOne(h: HealerApi, thirtySix: number): ScriptSteps {
         const lastClick = lastClickForFiftyOne(h, healer, now);
         return lastClick === null ? [] : [{ healer, death, lastClick }];
       })
-      // the one that would live longest needs it most, since one only just within the margin likely dies in time
+      // feed the longest living one, one that barely misses will probably die in time anyway
       .sort((a, b) => b.death - a.death);
     const first = needing[0];
     if (first === undefined) {
-      // no food makes 51.0 now, so it goes to the one that would live longest, for the 54.0, if either outlives 51.0
+      // 51.0 isn't possible anymore, so feed the longest living one for a 54.0
       const latest = deaths.filter(({ death }) => death > FIFTY_ONE).sort((a, b) => b.death - a.death)[0];
       yield* h.feed(latest?.healer.id ?? thirtySix);
       return;
@@ -281,8 +277,10 @@ function* lastFoodForFiftyOne(h: HealerApi, thirtySix: number): ScriptSteps {
   }
 }
 
-// the healer's death tick, played from its health bar with its poison, the eggs flying at it, and a food landing on
-// `fedOn` if given
+// how far ahead to simulate a death
+const MOST_TICKS = 100;
+
+// simulated death tick from its health bar, poison, eggs in the air and a food landing on `fedOn` if given
 function deathOf(healer: HealerView, now: number, fedOn?: number): number {
   const played = poisonEstimate(healer);
   for (let tick = now + 1; tick <= now + MOST_TICKS; tick++) {
@@ -300,7 +298,7 @@ function deathOf(healer: HealerView, now: number, fedOn?: number): number {
   return Infinity;
 }
 
-// the last tick to click a food on the healer that still kills it by 51.0, allowing for the run to it, or null
+// last tick to click a food that still kills it by 51.0, including the run to it, or null
 function lastClickForFiftyOne(h: HealerApi, healer: HealerView, now: number): number | null {
   const run = Math.ceil(chebyshev(h.me.position, healer.position) / 2) + 1;
   for (let fedOn = FIFTY_ONE; fedOn > now + run; fedOn--) {
@@ -311,8 +309,10 @@ function lastClickForFiftyOne(h: HealerApi, healer: HealerView, now: number): nu
   return null;
 }
 
-// Types the healers' end once the food is used up, when it comes after 54.0, or 51.0 after a 51p, so the main can hold
-// the check to it. A healer the reds will kill at the cannon doesn't set it, as poison alone would call it late.
+const USUAL_END = waveTick(54.0);
+
+// Type when healers will end if it's past 54.0 (51.0 after a 51p) so main can hold the check. Ignore any that reds will
+// kill, poison alone would make the call too late.
 function callLateEnd(h: HealerApi): void {
   const now = h.game.tick;
   const late = h.game.healers.filter((healer) => !healer.dying && !redsWillKill(h, healer));

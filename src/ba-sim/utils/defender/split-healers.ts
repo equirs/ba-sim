@@ -37,7 +37,7 @@ export function* splitHealersEast(d: DefenderApi, { important, arriveBy, holdUnt
   let exit = bestExit(d, important, arriveBy);
   while (!sameTile(d.me.position, exit.to)) {
     const going = d.me.destination ?? d.me.position;
-    yield* sameTile(going, exit.click) ? d.wait() : d.send(d.clicks.walk(exit.click));
+    yield* sameTile(going, exit.click) ? d.wait() : d.startWalking(exit.click);
     exit = bestExit(d, important, arriveBy);
   }
   if (sameTile(exit.to, EAST_HOLD)) {

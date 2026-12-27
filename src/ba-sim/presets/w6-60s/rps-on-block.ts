@@ -4,9 +4,9 @@ import { feedUpTo } from "../../utils/healer/healers";
 import { outlivesPoison, type PoisonTracker } from "../../utils/penance/poison";
 import type { BlockRun } from "./rps-before-block";
 
-// W6 60s. Rps the healer player feeds from the block during the spam of the 42s and 48s.
+// W6 60s: rps from the block while spamming the 42s and 48s.
 
-/** A healer to spam, the foods it gets and the deadline in seconds. */
+/** Who to spam, how many foods, and until when (in seconds). */
 export interface SpamFeed {
   readonly id: number;
   readonly foods: number;
@@ -14,8 +14,8 @@ export interface SpamFeed {
 }
 
 /**
- * Feeds the healer like `feedUpTo`, but an rp beside the player that poison won't kill in time gets a food first.
- * Returns the foods the spammed healer ate.
+ * Like `feedUpTo`, but if there's an rp beside you that won't die in time, feed it first. Returns how many foods the
+ * spammed healer ate.
  */
 export function* spamWithRps(
   h: HealerApi,
@@ -43,7 +43,7 @@ export function* spamWithRps(
   return fed;
 }
 
-// an rp north, south, east or west of the player, which a food reaches without a step off the block
+// rp directly n/s/e/w of you, can feed it without stepping off the block
 function rpBeside(
   h: HealerApi,
   tracker: PoisonTracker,

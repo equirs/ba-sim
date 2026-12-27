@@ -26,10 +26,10 @@ export function* cleanUpFrom(a: AttackerApi, spotNow: Tile | (() => Tile), until
     const target = living().find(({ position }) => chebyshev(position, a.me.position) <= SAFE_RANGE);
     if (target !== undefined && sameTile(a.me.position, spot)) {
       yield* attackOnce(a, target, { loadout: cleanUpBow(a, target) });
-      yield* a.send(a.clicks.walk(spot));
+      yield* a.startWalking(spot);
     } else {
       const heading = a.me.destination !== null && sameTile(a.me.destination, spot);
-      yield* sameTile(a.me.position, spot) || heading ? a.wait() : a.send(a.clicks.walk(spot));
+      yield* sameTile(a.me.position, spot) || heading ? a.wait() : a.startWalking(spot);
     }
   }
 }
@@ -76,7 +76,7 @@ export function* cleanUpAlong(a: AttackerApi, to: Tile, { loadout, past }: Clean
     } else if (a.me.destination !== null && sameTile(a.me.destination, to)) {
       yield* a.wait();
     } else {
-      yield* a.send(a.clicks.walk(to));
+      yield* a.startWalking(to);
     }
   }
 }
@@ -141,7 +141,7 @@ function* shootFromHere(
     yield* fightOne(a, npc, { loadout: bow(npc)!, spots, done: () => until() || a.me.attackReadyOn !== before });
     // the attack goes on after the shot, and would walk the player after an npc that leaves the range
     if (!until()) {
-      yield* a.send(a.clicks.walk(from));
+      yield* a.startWalking(from);
     }
   }
 }

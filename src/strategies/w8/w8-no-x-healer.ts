@@ -34,55 +34,10 @@ import {
 } from "ba-sim/utils/penance";
 import { AWAIT_SPAWN, CANNON_CUBBY, SPAWN_MEET, THIRTY_WAIT } from "ba-sim/tiles";
 
-const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR, THIRTY, THIRTY_SIX, SIXTY] = [1, 2, 3, 4, 5, 6, 7];
-// the player leaves the 6s then to wait for the 12s
-const TO_TWELVE = 11.4;
-// the 12s's foods, which kill it by 36.0 for the 36s
-const TWELVE_FOODS = 9;
-// the 12s's foods before the 18s's first, then the rest after it
-const TWELVE_EARLY_FOODS = 6;
-// the first call's foods for the 6s, 18s and 24s
-const FIRST_CALL_FOODS: readonly (readonly [number, number])[] = [
-  [SIX, 1],
-  [EIGHTEEN, 1],
-  [TWENTY_FOUR, 1],
-];
-// the second call's foods with the ones before, by the code
-const EIGHTEEN_FOODS = 2;
-const TWENTY_FOUR_FOODS = 2;
-const THIRTY_FOODS = 2;
-// the second call's rps land at or after these times (code)
-const TWENTY_FOUR_RP = 36.0;
-const THIRTY_RP = 48.0;
-// the restock: 13 of the two other foods, keeping 3 of the one held most
-const RESTOCK = { full: 13, kept: 3 };
-// the 36s's foods in the last call: excess reds bring its hitpoints down when it's lured east of the cannon
-const THIRTY_SIX_LAST_FOODS = { fewest: 1, most: 3 };
-// the last call's change
-const LAST_CALL = 60.0;
-// the end the main's cape stalls for
-const GOAL_END = waveTick(75.0);
-// how far the player goes for a healer owed food
-const REACH = 4;
-// each earlier healer's foods by the code's end, which one short of them missed an rp
-const CODE_FOODS: Readonly<Record<number, number>> = {
-  [SIX]: 3,
-  [TWELVE]: 9,
-  [EIGHTEEN]: 2,
-  [TWENTY_FOUR]: 2,
-  [THIRTY]: 2,
-};
-// how far, and how long, the player goes for a stray rp in the last call
-const STRAY_REACH = 4;
-const STRAY_SECONDS = 3.0;
-// how far the player goes for a code food before the 30s's rp, and until when after it for a farther one
-const NEAR_REACH = 8;
-const FAR_RPS_BY = 52.8;
-
 /**
- * The healer's half of W8 No X, with the code 1 - 9 - 1 - 1 // 2 - 0 - 1 - 1(36) - 2(48) - 1 // 0 - 0 - 0 - 0 - 0 - 1-3
- * - spam. The 12s's 9 foods bring out the 36s at 36.0, and the 6s's 3 the 60s at 60.0. After a 13-13 restock, it feeds
- * the 36s just enough and spams the 60s.
+ * 1 - 9 - 1 - 1 // 2 - 0 - 1 - 1(36) - 2(48) - 1 // 0 - 0 - 0 - 0 - 0 - 1-3 - spam.
+ * 9 on the 12s brings out the 36s at 36.0, 3 on the 6s brings out the 60s at 60.0. 13-13 restock, then just enough on
+ * the 36s and spam the 60s.
  */
 export default healerScript({
   id: "w8-no-x-healer",
@@ -98,14 +53,19 @@ export default healerScript({
   ],
   *run(h) {
     h.keepCalling();
-    // counts the healers' hitsplats from the start, as a healer player does
     const tracker = poisonTracker();
     yield* eachTick(() => tracker.update(h.game.tick, h.game.healers), play(h, tracker));
   },
 });
 
+const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR, THIRTY, THIRTY_SIX, SIXTY] = [1, 2, 3, 4, 5, 6, 7];
+// restock 13 of the other two foods, keep 3 of whichever you have most of
+const RESTOCK = { full: 13, kept: 3 };
+// last call change
+const LAST_CALL = 60.0;
+
 function* play(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
-  // the 1x: 5 of the call and a Stock-Up, which leaves 12 of it
+  // 1x: take 5 of the call and stock for a total of 12
   const firstCall = yield* stockFirstCall(h, 1);
   yield* feedFirstCall(h);
   const secondCall = yield* feedSecondCall(h, firstCall, tracker);
@@ -114,12 +74,28 @@ function* play(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* feedLastCall(h, secondCall);
 }
 
-/** Feeds the first call, 1 - 9 - 1 - 1, each spawn its first food in its window. */
-// The feeds walk straight at healers, since bumping runners doesn't matter here, only phasing the defender on the trap
-// food, which feedUpTo keeps off
+// leave the 6s to wait for the 12s
+const TO_TWELVE = 11.4;
+const TWELVE_FOODS = 9;
+// 12s's foods before the 18s's first, finish the rest after
+const TWELVE_EARLY_FOODS = 6;
+// first call foods for the 6s, 18s and 24s
+const FIRST_CALL_FOODS: readonly (readonly [number, number])[] = [
+  [SIX, 1],
+  [EIGHTEEN, 1],
+  [TWENTY_FOUR, 1],
+];
+// how far to go for a healer that still needs food
+const REACH = 4;
+
+/**
+ * First call, 1 - 9 - 1 - 1, first foods land in their windows.
+ * Walk straight at healers, bumping runners doesn't matter here. Just don't phase the def on trap food, feedUpTo
+ * handles that.
+ */
 function* feedFirstCall(h: HealerApi): ScriptSteps {
   yield* meetSix(h, TO_TWELVE);
-  // the 12s comes up to the player here, so the player never goes up to its spawn
+  // 12s comes to you here, don't go up to its spawn
   const toEighteen = () => leaveForFreshSpawn(h, EIGHTEEN, 18.0);
   yield* feedFromTile(h, TWELVE, TWELVE_EARLY_FOODS, { at: SPAWN_MEET, deadline: toEighteen });
   yield* headForSpawn(h, EIGHTEEN, AWAIT_SPAWN);
@@ -129,28 +105,39 @@ function* feedFirstCall(h: HealerApi): ScriptSteps {
     direct: true,
   });
   yield* feedOnceOut(h, TWENTY_FOUR, 1, { deadline: lastFreshSpawnClick(24.0), direct: true });
-  // the 12s's death by 36.0 brings out the 36s, so its foods go in first
+  // 12s must die by 36.0 for the 36s, so finish it first
   yield* feedOnceOut(h, TWELVE, foodsOwed(h, TWELVE, TWELVE_FOODS), { deadline: 29.4, direct: true });
   for (const [id, foods] of FIRST_CALL_FOODS) {
     yield* feedNear(h, id, foodsOwed(h, id, foods), { deadline: 29.4, reach: REACH, direct: true });
   }
-  yield* h.send(h.clicks.walk(THIRTY_WAIT));
+  yield* h.startWalking(THIRTY_WAIT);
 }
 
-// The 6s's two foods kill it between 54.0 and 60.0, which brings out the 60s on 60.0. The 18s or 24s can stand in for a
-// 6s that wanders off.
+// 6s's two foods kill it between 54.0 and 60.0 to bring out the 60s on 60.0. If it wanders off, use the 18s or 24s
+// instead.
 const RESERVE_GOAL: ReserveGoal = {
   spawnOn: { [SIXTY]: waveTick(60.0) },
   code: { [SIX]: 2, [EIGHTEEN]: 1, [TWENTY_FOUR]: 1 },
 };
-// the 6s's rps land at or after this, so they don't kill it before 54.0
+// rp the 6s at or after this so it doesn't die before 54.0
 const SIX_RP = 33.0;
-// the latest the healer player feeds for the 60s's spawn, which leaves time for the 30s's rp
+// latest food for the 60s's spawn, leaves time for the 30s's rp
 const SIXTY_FOODS_BY = 45.0;
 
+// second call foods, including the ones before
+const EIGHTEEN_FOODS = 2;
+const TWENTY_FOUR_FOODS = 2;
+const THIRTY_FOODS = 2;
+// second call rps land at or after these
+const TWENTY_FOUR_RP = 36.0;
+const THIRTY_RP = 48.0;
+// how far to go for a code food before the 30s's rp, and when to stop going further out after it
+const NEAR_REACH = 8;
+const FAR_RPS_BY = 52.8;
+
 /**
- * Feeds the second call, 2 - 0 - 1 - 1(36) - 2(48) - 1. The 30s's and 36s's first foods land in their windows, the 6s's
- * two kill it in time for the 60s, and the rps come at or after their times. Returns the call.
+ * Second call, 2 - 0 - 1 - 1(36) - 2(48) - 1. First foods on the 30s and 36s land in their windows, 6s gets 2 for the
+ * 60s, rps at or after their times. Returns the call.
  */
 function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTracker): ScriptSteps<PoisonFood> {
   const call = yield* feedGuessingCall(h, [THIRTY, 30.0], firstCall);
@@ -160,12 +147,12 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   yield* headForSpawn(h, THIRTY_SIX, AWAIT_SPAWN);
   yield* feedOnceOut(h, THIRTY_SIX, 1, { deadline: () => lastFreshSpawnClick(thirtySixSpawn(h)), direct: true });
   yield* bringOutReserves(h, RESERVE_GOAL, SIXTY_FOODS_BY, tracker);
-  // a far healer, e.g. one relured onto the collector, waits until the others are done
+  // leave far healers until the others are done, e.g. one on the coll
   const near = { deadline: SIXTY_FOODS_BY, tracker, reach: NEAR_REACH };
   yield* feedCodeFoods(h, RESERVE_GOAL, [EIGHTEEN, EIGHTEEN_FOODS], near);
   yield* settleUntil(h, [SPAWN_MEET, TWENTY_FOUR], TWENTY_FOUR_RP);
   yield* feedCodeFoods(h, RESERVE_GOAL, [TWENTY_FOUR, TWENTY_FOUR_FOODS], near);
-  // a 36s missed in its window still gets its food before the 30s's rp
+  // if you missed the 36s's window, still feed it before the 30s's rp
   yield* feedNear(h, THIRTY_SIX, foodsOwed(h, THIRTY_SIX, 1), {
     deadline: THIRTY_RP - 2 * TICK,
     reach: REACH,
@@ -182,7 +169,7 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, tracker: PoisonTra
   return call;
 }
 
-// the 36s comes on the first spawn check after the 12s dies
+// 36s comes on the first check after the 12s dies
 function thirtySixSpawn(h: HealerApi): number {
   if (h.game.healersOut >= THIRTY_SIX) {
     return (h.game.healer(THIRTY_SIX)?.spawnedOn ?? 0) * TICK;
@@ -193,11 +180,11 @@ function thirtySixSpawn(h: HealerApi): number {
 }
 
 /**
- * The last call, 0 - 0 - 0 - 0 - 0 - 1-3 - spam: the 36s's foods by the cubby, then the 60s until it dies, then
- * whichever healer poison kills last.
+ * Last call, 0 - 0 - 0 - 0 - 0 - 1-3 - spam: feed the 36s by the cubby, spam the 60s until it dies, then whoever poison
+ * kills last.
  */
 function* feedLastCall(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
-  yield* h.send(h.clicks.walk(CANNON_CUBBY));
+  yield* h.startWalking(CANNON_CUBBY);
   const call = yield* waitForNewCall(h, secondCall);
   const rpd = new Set<number>();
   yield* feedRpingStrays(h, [THIRTY_SIX, thirtySixFoods(h)], rpd);
@@ -205,9 +192,11 @@ function* feedLastCall(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
   yield* killLateHealers(h);
 }
 
+const STRAY_SECONDS = 3.0;
+
 /**
- * Feeds the healer like feedUpTo, giving one rp first to each earlier healer that comes within reach and that poison
- * won't kill by the goal, e.g. one that missed its rp after following a teammate.
+ * Like feedUpTo, but first rp any earlier healer that comes close and won't die by the goal, e.g. one that was
+ * following a teammate.
  */
 function* feedRpingStrays(h: HealerApi, [healerId, foods]: readonly [number, number], rpd: Set<number>): ScriptSteps {
   const target = foodsEaten(h, healerId) + foods;
@@ -224,7 +213,20 @@ function* feedRpingStrays(h: HealerApi, [healerId, foods]: readonly [number, num
   }
 }
 
-// an earlier healer near the player that missed an rp and poison won't kill by the goal, e.g. a 30s, not rp'd yet
+// main's cape stalls for this end
+const GOAL_END = waveTick(75.0);
+// how much food each healer should have by the end of the code, any less means it missed an rp
+const CODE_FOODS: Readonly<Record<number, number>> = {
+  [SIX]: 3,
+  [TWELVE]: 9,
+  [EIGHTEEN]: 2,
+  [TWENTY_FOUR]: 2,
+  [THIRTY]: 2,
+};
+// how far and how long to go for a stray rp in the last call
+const STRAY_REACH = 4;
+
+// earlier healer nearby that missed an rp and won't die by the goal, e.g. a 30s
 function strayNearby(h: HealerApi, rpd: ReadonlySet<number>, feeding: number): HealerView | undefined {
   return h.game.healers.find(
     (healer) =>
@@ -238,7 +240,10 @@ function strayNearby(h: HealerApi, rpd: ReadonlySet<number>, feeding: number): H
   );
 }
 
-// the fewest foods in the code's range that let poison kill the 36s by the goal, else the most
+// 36s's last call foods, depends on how many reds hit it while lured east of the cannon
+const THIRTY_SIX_LAST_FOODS = { fewest: 1, most: 3 };
+
+// fewest foods that still kill the 36s by the goal, otherwise the most
 function thirtySixFoods(h: HealerApi): number {
   const healer = livingHealer(h, THIRTY_SIX);
   if (healer === undefined) {

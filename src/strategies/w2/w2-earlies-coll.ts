@@ -11,15 +11,9 @@ import {
   WEST_MOVEMENT_END,
 } from "ba-sim/tiles";
 
-const SEARCH_RADIUS = 4;
-// leaves time to load and reach the launcher before the shot
-const GIVE_UP_ON_EGGS = 18.0;
-const FIGHTER_SPAWN = 6.0;
-
 /**
- * Runs up the west side and takes the 6s fighter's eggs. Red loads 2 into the west cannon to shoot a runner at 30.0 with
- * the defender. Blue and green block a west 6s runner first. Blue loads 1 into the east cannon to shoot a runner at
- * 23.4. Green loads 2 into the west cannon and shoots a runner with the defender's second green.
+ * Run up with attackers, prepare to grab eggs from 6s fighter as it dies. Block 6s runner if green/blue.
+ * Strat then varies depending on first egg call.
  */
 export default collectorScript({
   id: "w2-earlies-coll",
@@ -29,30 +23,58 @@ export default collectorScript({
   formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
-    yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
+    yield* c.startWalking(RUN_UP_WEST_START);
     const egg = yield* c.hearCall();
     // the team's custom, e.g. "r" for red
     c.chat(egg.charAt(0));
-    const methods = { "red-egg": westCannonRed, "green-egg": westCannonGreen, "blue-egg": eastCannonBlue };
+    const methods = { "red-egg": reds, "green-egg": greens, "blue-egg": blues };
     yield* methods[egg](c);
   },
 });
 
-// 2 reds into the west cannon, shot at a runner with the defender's at 30.0
-function* westCannonRed(c: CollectorApi): ScriptSteps {
+// 2 reds into the west cannon, shot at runner with defender at 30.0
+function* reds(c: CollectorApi): ScriptSteps {
   yield* c.waitUntilTime(3.0);
-  yield* c.send(c.clicks.walk(tile(25, 40)));
+  yield* c.startWalking(tile(25, 40));
   yield* c.waitUntilTime(6.0);
-  yield* c.send(c.clicks.walk(BY_THE_FIGHTER_SPAWN));
+  yield* c.startWalking(BY_THE_FIGHTER_SPAWN);
   yield* takeFighterEggs(c, 2);
   yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "red");
   yield* c.waitUntilTime(30.0);
   yield* c.send(c.clicks.fire("red", "runner"));
 }
 
-// takes called eggs dropped by the 6s fighter into the bag
+// 2 greens, west cannon. Def shoots 24s runner first, then you both shoot at 30.0 ideally.
+// if def is late, must time shot to sync with them
+function* greens(c: CollectorApi): ScriptSteps {
+  yield* blockWestRunner(c);
+  yield* takeFighterEggs(c, 2);
+  yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "green");
+  const [defender] = c.game.players("defender");
+  yield* c.waitUntilTime(30.0);
+  yield* c.waitUntil(() => defender === undefined || c.game.player(defender.slot).idle);
+  yield* fireWhenReady(c, "green", "runner");
+}
+
+// 1 blue, east cannon, shot at 23.4 as runner dies. will double-kill if done correctly
+function* blues(c: CollectorApi): ScriptSteps {
+  yield* blockWestRunner(c);
+  yield* takeFighterEggs(c, 1);
+  yield* loadAndOpen(c, EAST_HOPPER, EAST_LAUNCHER, "blue");
+  yield* c.waitUntilTime(23.4);
+  yield* c.send(c.clicks.fire("blue", "runner"));
+  yield* c.waitUntilTime(36.0);
+  yield* c.send(c.clicks.closeLauncher());
+}
+
+const SEARCH_RADIUS = 4;
+// leaves time to load and reach the launcher before the shot
+const GIVE_UP_ON_EGGS = 18.0;
+const FIGHTER_SPAWN = 6.0;
+
+// takes called eggs dropped by 6s fighter
 function* takeFighterEggs(c: CollectorApi, wanted: number): ScriptSteps {
-  // the fighter can die and despawn while the collector blocks a runner
+  // fighter can die while you block 6s runner
   const firstFighter = () => c.game.combatNpcs.some(({ kind, id }) => kind === "fighter" && id === 1);
   yield* c.waitUntil(() => firstFighter() || c.time > FIGHTER_SPAWN);
   yield* c.waitUntil(() => livingCombatNpc(c, "fighter", 1) === undefined);
@@ -75,37 +97,14 @@ function* loadAndOpen(c: CollectorApi, hopper: Tile, launcher: Tile, color: EggC
   yield* c.send(c.clicks.openLauncher(launcher));
 }
 
-// 2 greens into the west cannon. The defender shoots the 24s runner first, then both shoot at 30.0, or once the
-// defender's shot ends
-function* westCannonGreen(c: CollectorApi): ScriptSteps {
-  yield* blockWestRunner(c);
-  yield* takeFighterEggs(c, 2);
-  yield* loadAndOpen(c, WEST_HOPPER, WEST_LAUNCHER, "green");
-  const [defender] = c.game.players("defender");
-  yield* c.waitUntilTime(30.0);
-  yield* c.waitUntil(() => defender === undefined || c.game.player(defender.slot).idle);
-  yield* fireWhenReady(c, "green", "runner");
-}
-
-// stops a west 6s runner a tile short of its west movement, then makes way at 10.8
+// block 6s runner on the last tick of its movement if it goes west
 function* blockWestRunner(c: CollectorApi): ScriptSteps {
   yield* c.waitUntilTime(3.0);
-  yield* c.send(c.clicks.walk(tile(25, 47)));
+  yield* c.startWalking(tile(25, 47));
   // known once it moves at 9.0, which still leaves time to reach the tile first
   if ((yield* c.firstMovementOf(1)) === "west") {
-    yield* c.send(c.clicks.walk(WEST_MOVEMENT_END));
+    yield* c.startWalking(WEST_MOVEMENT_END);
     yield* c.waitUntilTime(10.8);
   }
-  yield* c.send(c.clicks.walk(tile(26, 46)));
-}
-
-// 1 blue from the east cannon at 23.4, onto a runner dying on the trap for a double kill
-function* eastCannonBlue(c: CollectorApi): ScriptSteps {
-  yield* blockWestRunner(c);
-  yield* takeFighterEggs(c, 1);
-  yield* loadAndOpen(c, EAST_HOPPER, EAST_LAUNCHER, "blue");
-  yield* c.waitUntilTime(23.4);
-  yield* c.send(c.clicks.fire("blue", "runner"));
-  yield* c.waitUntilTime(36.0);
-  yield* c.send(c.clicks.closeLauncher());
+  yield* c.startWalking(tile(26, 46));
 }

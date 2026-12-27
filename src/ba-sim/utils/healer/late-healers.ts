@@ -163,7 +163,7 @@ function* searchStep(h: HealerApi, search: Search): ScriptSteps {
   if (sameTile(h.me.position, spot)) {
     search.nth++;
   } else if (!sameTile(h.me.destination ?? h.me.position, spot)) {
-    yield* h.send(h.clicks.walk(spot));
+    yield* h.startWalking(spot);
   }
 }
 

@@ -5,40 +5,29 @@ import { feedUpTo } from "../../utils/healer/healers";
 import { outlivesPoison, type PoisonTracker } from "../../utils/penance/poison";
 import { CANNON_CUBBY } from "../../tiles";
 
-// W6 60s. The healer player's rps between the restock and the block for the 42s.
+// W6 60s: rps between the restock and blocking the 42s.
 
-/** How the healer player gets from the restock to the block, and which rps it feeds on the way. */
+/** How to get from the restock to the block, and who to rp on the way. */
 export interface BlockRun {
   readonly block: Tile;
-  /** The healers to rp, e.g. the 18s and 24s. */
+  /** Who to rp, e.g. the 18s and 24s. */
   readonly rps: readonly number[];
-  /** An rp that outlives this tick on poison gets a food. */
+  /** Rp them if poison won't kill them by this tick. */
   readonly deathAfter: number;
-  /** How many tiles an rp may add to the run to the block. */
+  /** How many extra tiles you can run for an rp. */
   readonly reach: (id: number) => number;
-  /** No rp before then. */
+  /** Don't rp before this. */
   readonly rpsFrom: number;
-  /** The player stands on the block by then, for the 42s's first food. */
+  /** Be on the block by now for the 42s's first food. */
   readonly onBlockBy: number;
-  /**
-   * Where the player waits until `leaveAt`. Without one, the player waits out of the 42s's sight until it spawns, so it
-   * never picks the player.
-   */
+  /** Where to wait until `leaveAt`. Without this, wait out of the 42s's los until it spawns so it can't lure on you. */
   readonly wait?: { readonly tile: Tile; readonly leaveAt: number };
 }
 
-const FORTY_TWO = 5;
-// the 42s picks a player it sees on its spawn tick
-const FORTY_TWO_SPAWN = 42.0;
-// the 42s spawns late after this, at 48.0
-const LATE_SPAWN_CHECK = 42.6;
-
-const runTime = (from: Tile, to: Tile) => Math.ceil(chebyshev(from, to) / 2) * TICK;
-
 /**
- * Rps from the restock, nearest first, and runs to the block once the wait is over. Ends on the block, or on the way
- * there when the block is due. An rp may pull the player back toward the dispenser, since there's leeway in the run to
- * the block.
+ * Rp from the restock, nearest first, then run to the block. There's some leeway, so an rp can bring you back toward
+ * the dispenser.
+ * Returns on the block, or on the way there if it's time to block.
  */
 export function* rpThenBlock(h: HealerApi, tracker: PoisonTracker, run: BlockRun): ScriptSteps {
   let walkingTo: Tile | null = null;
@@ -51,30 +40,30 @@ export function* rpThenBlock(h: HealerApi, tracker: PoisonTracker, run: BlockRun
     }
     const to = destination(h, run);
     const toBlock = sameTile(to, run.block);
-    // without a wait, the rps end once the player sets off for the block
+    // no wait tile, so no more rps once you're headed for the block
     if (toBlock && run.wait === undefined) {
-      yield* h.send(h.clicks.walk(run.block));
+      yield* h.startWalking(run.block);
       return;
     }
-    // hands over with a tick of the walk left, which lets the first food on the 42s land on arrival
+    // stop with 1 tick left to walk, so the first food on the 42s lands as you arrive
     if (toBlock && walkingTo !== null && (h.ticksToArrive() <= 1 || h.time >= run.onBlockBy - TICK / 2)) {
       return;
     }
     if (walkingTo === null || !sameTile(walkingTo, to)) {
       walkingTo = to;
-      yield* h.send(h.clicks.walk(to));
+      yield* h.startWalking(to);
     } else {
       yield* h.wait();
     }
   }
 }
 
-// the nearest rp that poison won't kill in time, within reach and with time left to feed it
+// nearest rp that won't die in time, in reach, with enough time to feed it
 function nextRp(h: HealerApi, tracker: PoisonTracker, run: BlockRun): HealerView | undefined {
   if (h.time < run.rpsFrom - TICK / 2) {
     return undefined;
   }
-  // eachTick updates the tracker after the steps, so it lags a tick here
+  // eachTick updates the tracker after this runs, so it'd be a tick behind
   tracker.update(h.game.tick, h.game.healers);
   const me = h.me.position;
   const direct = chebyshev(me, run.block);
@@ -88,7 +77,11 @@ function nextRp(h: HealerApi, tracker: PoisonTracker, run: BlockRun): HealerView
   return rps.sort((a, b) => chebyshev(me, a.position) - chebyshev(me, b.position))[0];
 }
 
-// the last click on the rp that leaves time to run to the block, and to get out of sight before the 42s spawns
+// 42s picks someone it can see as it spawns
+const FORTY_TWO_SPAWN = 42.0;
+const runTime = (from: Tile, to: Tile) => Math.ceil(chebyshev(from, to) / 2) * TICK;
+
+// last click on this rp that leaves time to run to the block, or to get out of the 42s's los
 function lastClick(h: HealerApi, run: BlockRun, rp: HealerView): number {
   const toBlock = run.onBlockBy - TICK - runTime(rp.position, run.block);
   if (run.wait !== undefined || fortyTwoChose(h) || !h.game.healerSpawnCanSee(rp.position)) {
@@ -97,12 +90,16 @@ function lastClick(h: HealerApi, run: BlockRun, rp: HealerView): number {
   return Math.min(toBlock, FORTY_TWO_SPAWN - TICK - runTime(rp.position, CANNON_CUBBY));
 }
 
+const FORTY_TWO = 5;
+// if the 42s isn't out by now, it's late and comes at 48.0
+const LATE_SPAWN_CHECK = 42.6;
+
 function fortyTwoChose(h: HealerApi): boolean {
   return h.game.healer(FORTY_TWO) !== undefined || h.time >= LATE_SPAWN_CHECK - TICK / 2;
 }
 
 function* feedRp(h: HealerApi, tracker: PoisonTracker, run: BlockRun, rp: HealerView): ScriptSteps {
-  // switches to the other rp once it's nearer
+  // switch to the other rp if it's closer
   const deadline = () => (nextRp(h, tracker, run)?.id === rp.id ? lastClick(h, run, h.game.healer(rp.id) ?? rp) : 0);
   const before = h.game.tick;
   yield* feedUpTo(h, rp.id, 1, { deadline });

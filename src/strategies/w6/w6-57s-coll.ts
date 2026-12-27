@@ -15,27 +15,17 @@ import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 
 const EAST_WALL = tile(47, 34);
 const NORTH_EAST_OF_CANNON = tile(43, 30);
-// a stop on the way to the lure tile, after loading the hopper
+// stop here on the way to the lure tile, after loading
 const WEST_OF_HOPPER = tile(39, 31);
-// where the 36s spawn lures to, down the x = 37 lane
+// lure the 36s here, down the x = 37 lane
 const LURE_THE_36S = tile(37, 29);
 const THIRTY_SIX_SECOND = 5;
-const STEP_OUT = 28.8;
-const WANTED_EGGS = 2;
-// the shrink holds a red or green first call through 31.8, and the call changes at 32.4
-const LAST_LANDING_ON_THE_HELD_CALL = 53;
-// leaves time to reach the hopper's area before the 36s spawns
-const LAST_LANDING_AFTER_BLUE = 56;
-// from the 36s's spawn, for the early load
+// counting from the 36s spawn, for the early load
 const LEAVE_HOPPER_TICKS = 4;
 const TO_THE_LURE_TICKS = 5;
 const TO_THE_LAUNCHER_TICKS = 9;
-const SEARCH_RADIUS = 4;
 
-/**
- * Grabs 1 or 2 eggs by the trap, then lures the 36s, late or not, to just west of the east cannon. It loads the hopper just
- * after the 36s spawns, which readies the eggs a little sooner, then shoots.
- */
+/** Grab 1-2 eggs by the trap, lure the 36s to just west of the east cannon. Load right after it spawns, then shoot. */
 export default collectorScript({
   id: "w6-57s-coll",
   name: "57s coll",
@@ -44,17 +34,17 @@ export default collectorScript({
   formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
-    yield* c.send(c.clicks.walk(EAST_WALL));
+    yield* c.startWalking(EAST_WALL);
     yield* grabEggs(c);
-    yield* c.send(c.clicks.walk(NORTH_EAST_OF_CANNON));
+    yield* c.startWalking(NORTH_EAST_OF_CANNON);
     yield* c.waitUntilTime(36.0);
     yield* waitForHealerOut(c, THIRTY_SIX_SECOND);
     const spawned = c.game.tick;
     yield* c.send(c.clicks.loadHopper(EAST_HOPPER));
     yield* c.waitUntil(() => c.game.tick >= spawned + LEAVE_HOPPER_TICKS, Infinity);
-    yield* c.send(c.clicks.walk(WEST_OF_HOPPER));
+    yield* c.startWalking(WEST_OF_HOPPER);
     yield* c.waitUntil(() => c.game.tick >= spawned + TO_THE_LURE_TICKS, Infinity);
-    yield* c.send(c.clicks.walk(LURE_THE_36S));
+    yield* c.startWalking(LURE_THE_36S);
     yield* c.waitUntil(() => c.game.tick >= spawned + TO_THE_LAUNCHER_TICKS, Infinity);
     yield* c.send(c.clicks.openLauncher(EAST_LAUNCHER));
     yield* shootSpareEggs(c);
@@ -63,12 +53,19 @@ export default collectorScript({
   },
 });
 
-// Blue eggs don't help this strat, so a blue first call waits for the next call, which then holds until the collector must
-// leave.
-// A red or green first call holds until the main's shrink ends, and an egg landing after that would explode.
+const STEP_OUT = 28.8;
+const WANTED_EGGS = 2;
+// main's shrink holds a red/green first call through 31.8, changes at 32.4
+const LAST_LANDING_ON_THE_HELD_CALL = 53;
+// leaves time to get near the hopper before the 36s spawns
+const LAST_LANDING_AFTER_BLUE = 56;
+const SEARCH_RADIUS = 4;
+
+// Blues are useless here, so if first call is blue, wait for the next one. Red/green holds until the main's shrink
+// ends, any egg landing after that would explode.
 function* grabEggs(c: CollectorApi): ScriptSteps {
   const first = yield* c.hearCall();
-  // as soon as it's heard, the team's custom, e.g. "r" for red
+  // call the egg asap, e.g. "r" for red
   c.chat(first.charAt(0));
   const blueFirst = first === "blue-egg";
   const lastLanding = blueFirst ? LAST_LANDING_AFTER_BLUE : LAST_LANDING_ON_THE_HELD_CALL;
@@ -89,12 +86,12 @@ function* grabEggs(c: CollectorApi): ScriptSteps {
   yield* c.send(c.clicks.emptyBag());
 }
 
-// an egg tile that doesn't mean phasing the defender, 1 north-west of the trap: not on their tile or past it
+// skip eggs that would make you phase the def (1nw of trap), i.e. on their tile or past it
 function clearOfDefender(spot: Tile): boolean {
   return spot.x >= NORTH_WEST_OF_TRAP.x && !sameTile(spot, NORTH_WEST_OF_TRAP);
 }
 
-// With a spare egg, a shot before the cape is free, as long as one stays loaded for the stall to hold.
+// with a spare egg you can shoot before the cape, just keep one loaded for the stall
 function* shootSpareEggs(c: CollectorApi): ScriptSteps {
   while (!clickLandsInStall(c)) {
     const egg = loadedEgg(c);

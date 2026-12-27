@@ -63,7 +63,7 @@ function* searchStep(h: HealerApi): ScriptSteps {
   }
   const to = searchTile(h);
   const heading = sameTile(h.me.destination ?? h.me.position, to);
-  yield* heading ? h.wait() : h.send(h.clicks.walk(to));
+  yield* heading ? h.wait() : h.startWalking(to);
 }
 
 function searchTile(h: HealerApi): Tile {

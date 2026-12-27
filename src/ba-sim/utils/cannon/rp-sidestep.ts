@@ -41,7 +41,7 @@ export function* toEastLauncher(p: PlayerApi, { savedFor, cue }: RedPlan): Scrip
   // an rp may take the shooter on the way
   while (!sameTile(p.me.position, EAST_CANNON) && (northRps().length === 0 || savedOnMe())) {
     const heading = p.me.destination !== null && sameTile(p.me.destination, EAST_CANNON);
-    yield* heading ? p.wait() : p.send(p.clicks.walk(EAST_CANNON));
+    yield* heading ? p.wait() : p.startWalking(EAST_CANNON);
   }
   const rps = northRps();
   if (rps.length > 0 && !sameTile(p.me.position, EAST_CANNON)) {

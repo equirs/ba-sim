@@ -3,29 +3,29 @@ import { heardChat } from "../../utils/calls/chat-calls";
 import { TICK } from "../../core/time";
 import { STALL_TICKS } from "../../mechanics";
 
-// the 3x code's end, which the healer player types as "63"
-const THREE_X_END = 63.6;
-const TWO_X_END = 66.0;
-
-/** Returns the on-time end the W7 X healer player types around the call change, e.g. "63" for 63.6, as typed. */
+/** Returns what healer types for this end around the call change, e.g. "63" for 63.6. */
 export function xSevenEndCall(end: number): string {
   return `${Math.floor(end)}`;
 }
 
-/** Returns the W7 X code's on-time end from the healer player's call, the 2x code's until they make one. */
+// healer types "63" for this
+const THREE_X_END = 63.6;
+const TWO_X_END = 66.0;
+
+/** Returns the end healer called, or 2x's end if they haven't called one yet. */
 export function xSevenEnd(p: PlayerApi): number {
   return heardChat(p, xSevenEndCall(THREE_X_END), { role: "healer" }) ? THREE_X_END : TWO_X_END;
 }
 
-/** Returns the main's strength cape click for the on-time end, e.g. 54.0 for 63.6. */
+/** Returns when main clicks strength cape for the called end, e.g. 54.0 for 63.6. */
 export function xSevenCapeAt(p: PlayerApi): number {
   return capeClickFor(xSevenEnd(p));
 }
 
 /**
- * Returns the main's cape click once the healer player called an on-time end (e.g. "63" for 54.0), which teammates can
- * shoot on, since the shot lands in the stall. The main's "66" in the 3x code moves it to the 2x code's 56.4, when they
- * wait for the 54s's target. Returns null before the call.
+ * Returns when main capes, going by healer's call (e.g. 54.0 for "63"), or null if there's no call yet. You can shoot
+ * on this time, the egg lands during the stall.
+ * If main calls "66" on 3x, they're waiting to see the 54s's target, so it moves to 56.4.
  */
 export function xSevenCalledCapeClick(p: PlayerApi): number | null {
   if (heardChat(p, xSevenEndCall(TWO_X_END), { role: "attacker" })) {
@@ -35,12 +35,12 @@ export function xSevenCalledCapeClick(p: PlayerApi): number | null {
   return called ? xSevenCapeAt(p) : null;
 }
 
-/** Returns the main's call that they wait for the 54s like the 2x code, which moves the cape to 56.4. */
+/** Returns main's call for playing it safe: wait for the 54s and cape at 56.4, like 2x. */
 export function xSevenCautiousCall(): string {
   return xSevenEndCall(TWO_X_END);
 }
 
-/** Returns the strength cape's click for an on-time end, e.g. 56.4 for 66.0. */
+/** Returns when to click strength cape for this end, e.g. 56.4 for 66.0. */
 export function capeClickFor(end: number): number {
   return end - TICK * (STALL_TICKS["strength-cape"] + 1);
 }

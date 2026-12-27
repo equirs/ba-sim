@@ -168,7 +168,7 @@ function sixRangerFirst(a: AttackerApi): (npc: CombatNpcView) => boolean {
 // bows any npc in range on the way to the dark bow tile while the bow is ready again by the last spawn
 function* bowBeforeDarkBow(a: AttackerApi, { darkBowTile, lastSpawn, offLimits }: WestFight): ScriptSteps {
   const spawn = waveTick(lastSpawn);
-  yield* a.send(a.clicks.walk(darkBowTile));
+  yield* a.startWalking(darkBowTile);
   yield* fightCombatNpcs(a, {
     loadout: () => "bow",
     chase: false,
@@ -179,6 +179,6 @@ function* bowBeforeDarkBow(a: AttackerApi, { darkBowTile, lastSpawn, offLimits }
   });
   // a bow shot stops the walk
   if (!sameTile(a.me.position, darkBowTile)) {
-    yield* a.send(a.clicks.walk(darkBowTile));
+    yield* a.startWalking(darkBowTile);
   }
 }

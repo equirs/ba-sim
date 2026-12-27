@@ -75,7 +75,7 @@ export { redsCalledFor, collectorRedShots, redsCall } from "./utils/cannon/red-c
 export { holdsForRezonedRp, redTargets, type RedTargets } from "./utils/cannon/rp-sidestep";
 export { cannonReady, runnerShotCalled, stackArrival } from "./utils/cannon/runner-shot";
 export { defenderLateToWestCannon, healerInLine } from "./utils/cannon/shooting";
-export { earliesToWestCannon } from "./utils/defender/earlies";
+export { earliesRedsUntilCannon } from "./utils/defender/earlies";
 export { follows } from "./utils/defender/east-relure";
 export { LURE } from "./utils/defender/mid-start";
 export { reserveFollows, LOOP_EAST, LOOP_WEST } from "./utils/defender/tordont";

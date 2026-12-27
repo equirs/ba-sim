@@ -6,24 +6,16 @@ import { badYolo, westTrail, YOLO_LURE_SPOT } from "ba-sim/presets";
 import { NORTH_EAST_OF_TRAP, SOUTH_OF_TRAP, TWO_EAST_OF_TRAP } from "ba-sim/tiles";
 
 const TRAP_FOOD = 2;
-// steps off the trap food for the first runner to eat, onto the north-east food for the rest
+// step off trap food so the first runner eats, onto the ne food for the rest
 const STEP_EAST = 27.0;
 const EAST_FOOD = 2;
 const CALL_CHANGED = 31.2;
-// when the defender steps off for the multikill: with every runner after a good yolo, or early enough after a bad one to
-// repair for the last runner and lure the 36s
-const MULTI = 42.0;
+// bad yolo: multi early so there's time to repair for the last runner and lure the 36s
 const BAD_MULTI = 36.0;
-const TWO_NORTH = tile(NORTH_EAST_OF_TRAP.x, NORTH_EAST_OF_TRAP.y + 2);
-const THIRTY_SIX_SECOND = 5;
-// the runners are down by then, unless one crashed
-const RUNNERS_DOWN = 48.0;
-const BAD_RUNNERS_DOWN = 46.2;
 
 /**
- * The defender's half of W5 Yolo: the west start's trail with 2 foods north of the trap, and the rest north-east of it,
- * where the runners stack from 27.0. After a good yolo they step off at 42.0 for a multikill of every runner left. After a
- * "bad" call they step off at 36.0, repair and lure the 36s east of the cannon.
+ * West start trail, 2 food north of trap and the rest ne of it, runners stack from 27.0.
+ * Good yolo: multi everything at 42.0. "bad": multi at 36.0, repair, lure the 36s east of cannon.
  */
 export default defenderScript({
   id: "w5-yolo-def",
@@ -45,12 +37,15 @@ export default defenderScript({
   },
 });
 
-// multikills the runners stacked by 36.0 and repairs for the last one, then lures the 36s to the healer player until it
-// dies or a runner needs the defender
+const TWO_NORTH = tile(NORTH_EAST_OF_TRAP.x, NORTH_EAST_OF_TRAP.y + 2);
+const THIRTY_SIX_SECOND = 5;
+const BAD_RUNNERS_DOWN = 46.2;
+
+// multi at 36.0, repair for the last runner, lure the 36s to the healer until it dies or a runner needs you
 function* lureTheThirtySix(d: DefenderApi): ScriptSteps {
   if (eastRunnerComing(d)) {
-    // a tick's detour, since more would lose the 36s
-    yield* d.send(d.clicks.walk(TWO_NORTH));
+    // 1 tick detour, any more and you lose the 36s
+    yield* d.startWalking(TWO_NORTH);
   }
   yield* d.walkTo(SOUTH_OF_TRAP);
   yield* d.repair("east");
@@ -59,7 +54,7 @@ function* lureTheThirtySix(d: DefenderApi): ScriptSteps {
   yield* d.waitUntil(() => d.game.runnersLeft === 0 || healerDown() || strandedRunners(d, BAD_RUNNERS_DOWN), Infinity);
 }
 
-// whether a runner that went east is still on its way down to the stack
+// whether an e runner is still on its way to the stack
 function eastRunnerComing(d: DefenderApi): boolean {
   return d.game.runners.some(
     ({ id, dying, position }) =>
@@ -69,6 +64,10 @@ function eastRunnerComing(d: DefenderApi): boolean {
       chebyshev(position, NORTH_EAST_OF_TRAP) > 1,
   );
 }
+
+const MULTI = 42.0;
+// runners are dead by now unless one crashed
+const RUNNERS_DOWN = 48.0;
 
 function* multikillAll(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(MULTI);

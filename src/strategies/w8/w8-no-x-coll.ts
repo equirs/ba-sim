@@ -11,19 +11,18 @@ import {
 } from "ba-sim/utils/cannon";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_SIDE } from "ba-sim/tiles";
 
-// the first call's eggs stop dropping at 30.0, and converting takes time
+// first call eggs stop dropping at 30.0, and converting takes time
 const LEAVE_BY = 27.6;
-// a red landing after the 54.0 spawn check can't bring the 60s out early
+// reds landing after the 54.0 check can't bring the 60s out early
 const SIX_SAFE_FROM = 53.4;
 const SIX = 1;
-// the main's cape stalls from 60.6, which keeps the hopper's reds from running out
+// main capes at 60.6, hopper won't run out from here
 const SHOOT_FROM = 61.2;
 const GOAL_END = waveTick(75.0);
 
 /**
- * Wave 8 No X. Runs up the west side with the attackers and takes the first call's eggs by the rangers, out of the
- * healers' sight. That's 6 reds, or up to 8 of another color, which it converts to red up the west side. Loads the east
- * hopper, shoots spare reds at the 30s and 36s, then shoots reds at the healers, the 60s once it comes in range.
+ * Run up with attackers, grab 6 reds, or up to 8 of another color and convert down the west side. Load east hopper.
+ * Shoot spare reds at the 30s and 36s, then at healers, 60s once it's in range.
  */
 export default collectorScript({
   id: "w8-no-x-coll",
@@ -33,7 +32,7 @@ export default collectorScript({
   formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
-    // the collector doesn't lure healers, and brings an rp that follows it to the cannon
+    // don't lure healers. bring any rp that's on you to the cannon
     yield* dodgeRpHealers(c, GOAL_END, westEggsToEastHopper(c, { leaveBy: LEAVE_BY, westSide: [WEST_SIDE] }));
     yield* shootRpsEarly(c, EAST_LAUNCHER, GOAL_END, {
       until: SHOOT_FROM,

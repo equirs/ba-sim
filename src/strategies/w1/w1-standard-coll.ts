@@ -2,8 +2,8 @@ import { collectorScript, tile } from "ba-sim";
 import { RUN_UP_WEST_START, WEST_OF_RUNNER_SPAWN } from "ba-sim/tiles";
 
 /**
- * Runs up the west side of the arena, blocks the second runner from moving west. Idle, it only calls from the spawn, so
- * the defender blocks instead.
+ * Run up west side, blocks the 12s runner from the west.
+ * When idle, the def should block runners instead.
  */
 export default collectorScript({
   id: "w1-standard-coll",
@@ -17,10 +17,10 @@ export default collectorScript({
     if (idle) {
       return;
     }
-    yield* c.send(c.clicks.walk(RUN_UP_WEST_START));
+    yield* c.startWalking(RUN_UP_WEST_START);
     yield* c.waitUntilTime(3.0);
-    yield* c.send(c.clicks.walk(tile(25, 46)));
+    yield* c.startWalking(tile(25, 46));
     yield* c.waitUntilTime(7.8);
-    yield* c.send(c.clicks.walk(WEST_OF_RUNNER_SPAWN));
+    yield* c.startWalking(WEST_OF_RUNNER_SPAWN);
   },
 });

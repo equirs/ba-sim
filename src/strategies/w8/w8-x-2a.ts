@@ -7,22 +7,15 @@ import { combatCleared, lastPenanceLeft, livingSpawnedFrom } from "ba-sim/utils/
 import { follows } from "ba-sim/presets";
 import { BY_THE_RANGER_SPAWN, EAST_CANNON, EAST_LAUNCHER } from "ba-sim/tiles";
 
-// the 2nd attacker claw specs the 42s ranger, and the 48s as it spawns from a tile east of the spawn
 const FIGHT = { kind: "ranger", home: tile(16, 45), specs: [42.0] } as const;
-const LAST_SPAWN = 48.0;
 const TO_LAST_SPEC = 45.6;
-// On the way to the cannon, where the 54s spawn can't see the player. The cleanup starts there, since a stop for a shot
-// before it leaves the player in the 54s's sight when it picks a target.
+// 54s can't see you here. Don't start shooting until you reach this, stopping earlier leaves you in its los when it
+// picks a target.
 const SAFE_FROM_SPAWN = tile(37, 30);
-// a healer following the player this far behind can't reach it to spray while it stops for a shot
-const CLEAR_OF_FOLLOWER = 3;
-// an rp healer poison won't kill by then is the healer player's to feed (the target end)
-const RP_BY = waveTick(69.0);
 
 /**
- * Wave 8 X. Takes arrows and runs up the west side, killing rangers and helping with fighters, out of the healers'
- * sight in the first call. Claw specs the 42s ranger, and the 48s as it spawns. Then goes straight to the cannon, bows
- * what's left in range (the dark bow on the last one) and shoots reds during the main's cape stall.
+ * Grab arrows, run up west side, rangers first. Claw spec the 42s ranger, and the 48s as it spawns.
+ * Straight to the cannon, bow anything in range (dark bow the last one), shoot reds during main's cape.
  */
 export default attackerScript({
   id: "w8-x-2a",
@@ -34,26 +27,26 @@ export default attackerScript({
     a.keepCalling();
     yield* fightWest(a, FIGHT, { done: () => a.time >= TO_LAST_SPEC - TICK / 2 });
     yield* specLastRanger(a);
-    // straight on the tick after the spec, to be in the cannon's blind spot when the 54s spawns
+    // leave right after the spec to be in the cannon's blind spot when the 54s spawns
     yield* walkShooting(a, SAFE_FROM_SPAWN, { shoot: false });
-    // fighters and rangers left in range hold the wave end, so they go before the reds
+    // anything in range holds up the wave, so kill it before shooting reds
     yield* shootInRange(a);
     yield* walkShooting(a, EAST_CANNON, { shoot: true });
     yield* shootInRange(a);
     yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
     yield* a.waitUntil(() => a.me.launcherOpen || a.me.idle);
-    // fighters and rangers that come in range go before the reds too
     while (yield* stopWhen(() => inRange(a) !== undefined, shootDuringStall(a, EAST_LAUNCHER))) {
       yield* letLand(a);
       yield* shootInRange(a);
     }
-    // whatever is left gets chased down, or the wave can't end
     yield* fightCombatNpcs(a, { loadout: () => bowNow(a), done: () => combatCleared(a) });
     yield* shootLeftovers(a, EAST_SIDE_CANNON);
   },
 });
 
-// Waits a tile east of the ranger spawn with the claws on and the spec bar lit, and specs the 48s ranger as it spawns
+const LAST_SPAWN = 48.0;
+
+// wait 1e of the ranger spawn with claws and spec on, spec the 48s ranger as it spawns
 function* specLastRanger(a: AttackerApi): ScriptSteps {
   yield* a.send(a.clicks.walk(BY_THE_RANGER_SPAWN), ...switchTo(a, "claws"), a.clicks.toggleSpec());
   yield* a.waitUntilOn(BY_THE_RANGER_SPAWN);
@@ -61,16 +54,20 @@ function* specLastRanger(a: AttackerApi): ScriptSteps {
   yield* a.waitUntil(() => last() !== undefined || a.time > LAST_SPAWN + TICK, Infinity);
   const ranger = last();
   if (ranger !== undefined) {
-    // the walk to the cannon goes on the next tick, as the spec swings
+    // start walking to the cannon the tick after, as the spec goes off
     const clicked = a.tick;
     yield* fightOne(a, ranger, { loadout: "claws", spec: true, done: () => a.tick > clicked });
   }
 }
 
+// a healer this far behind can't reach you if you stop to shoot
+const CLEAR_OF_FOLLOWER = 3;
+// if poison won't kill an rp by this (target end), healer has to feed it
+const RP_BY = waveTick(69.0);
+
 /**
- * Walks to the tile with the bow for what's left wielded. With shots on, stops to shoot a fighter or ranger in range,
- * unless a healer following the player is close enough to spray it, which would lose the lure. Calls "rp me" once for
- * an rp healer.
+ * Walk to the tile with the right bow equipped. If shooting, stop for anything in range, unless a healer behind you
+ * would spray you and lose the lure. Call "rp me" once if an rp is on you.
  */
 function* walkShooting(a: AttackerApi, to: Tile, { shoot }: { shoot: boolean }): ScriptSteps {
   while (!sameTile(a.me.position, to)) {
@@ -83,7 +80,7 @@ function* walkShooting(a: AttackerApi, to: Tile, { shoot }: { shoot: boolean }):
       yield* attackOnce(a, target, { loadout: bowNow(a) });
       continue;
     }
-    // a wield keeps the path
+    // switching doesn't stop your path
     const gear = switchTo(a, bowNow(a));
     const heading = a.me.destination !== null && sameTile(a.me.destination, to);
     yield* heading ? a.send(...gear) : a.send(...gear, a.clicks.walk(to));
@@ -102,7 +99,7 @@ function followers(a: AttackerApi) {
   return a.game.healers.filter((healer) => !healer.dying && follows(a, healer));
 }
 
-// the 3rd age bow, or the dark bow on the last fighter or ranger
+// 3rd age bow, dark bow for the last one
 function bowNow(a: AttackerApi): "bow" | "dark-bow" {
   return lastPenanceLeft(a) ? "dark-bow" : "bow";
 }

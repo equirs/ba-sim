@@ -8,23 +8,9 @@ import { healerInLine } from "ba-sim/presets";
 import { EAST_HOPPER, EAST_LAUNCHER, EAST_OF_TRAP, WEST_EGG_WAIT } from "ba-sim/tiles";
 import { SPLASH_RADIUS } from "ba-sim/mechanics";
 
-const SEARCH_RADIUS = 6;
-// the eggs west of this stay out of the healer spawn's sight
-const EAST_EDGE = 25;
-// leaves the eggs in time to convert before the call changes
-const LAST_PICKUP_LANDING = 45;
-// the 6s and 12s, whose deaths before the 36.0 check would bring the 42s out at 36.0 and break the lures
-const EARLY_HEALERS = [1, 2];
-const THIRTY_SIX_CHECK = 36.0;
-// the defender calls "shoot runner" by its multikill at 54.0, a tick before this
-const RUNNER_CALL_BY = 54.6;
-const RESERVED_REDS = 2;
-const RP_HEALERS = [3, 4];
-const GOAL = waveTick(60.0);
-
 /**
- * Runs up with the attackers and takes the first call's eggs they drop, converting them unless they're red. Then loads
- * the east hopper and shoots the healers, keeping two reds for a stray runner, and shoots during a stall.
+ * Run up with attackers, grab first call eggs, convert if not red. Load the east hopper, shoot healers.
+ * Save 2 reds for a stray runner, shoot during a stall.
  */
 export default collectorScript({
   id: "w6-60s-coll",
@@ -45,15 +31,20 @@ export default collectorScript({
   },
 });
 
-// Takes the first call's eggs that the fighters and rangers drop by the attackers, out of the healers' sight. Steps
-// back to the wait tile once a healer can see the collector.
+const SEARCH_RADIUS = 6;
+// eggs west of here are out of healer spawn los
+const EAST_EDGE = 25;
+// leave the eggs by now to convert before the call changes
+const LAST_PICKUP_LANDING = 45;
+
+// Grab first call eggs by the attackers, out of healer los. Go back to the wait tile if a healer can see you.
 function* gatherEggs(c: CollectorApi): ScriptSteps {
   while (c.game.tick < LAST_PICKUP_LANDING) {
     const allowed = (spot: Tile) => spot.x <= EAST_EDGE && unseen(c, spot);
     const spot = nearestEgg(c, c.heard, { radius: SEARCH_RADIUS, allowed });
     if (spot === undefined || pickupLandsOn(c, spot) > LAST_PICKUP_LANDING) {
       const seen = !unseen(c, c.me.position) && !sameTile(c.me.destination ?? c.me.position, WEST_EGG_WAIT);
-      yield* seen ? c.send(c.clicks.walk(WEST_EGG_WAIT)) : c.wait();
+      yield* seen ? c.startWalking(WEST_EGG_WAIT) : c.wait();
       continue;
     }
     const landsOn = pickupLandsOn(c, spot);
@@ -63,12 +54,16 @@ function* gatherEggs(c: CollectorApi): ScriptSteps {
   }
 }
 
-// whether no healer in view can see the tile, e.g. the 12s following a runner west
+// whether no visible healer can see the tile, e.g. a 12s following a runner west
 function unseen(c: CollectorApi, spot: Tile): boolean {
   return c.game.healers.every(({ dying, position }) => dying || !c.game.npcCanSee(position, spot));
 }
 
-// shoots the reds at the healers but two, which kill a stray runner on a "shoot runner" call
+// def calls "shoot runner" by the 54.0 multi, a tick before this
+const RUNNER_CALL_BY = 54.6;
+const RESERVED_REDS = 2;
+
+// shoot healers, save 2 reds for a stray runner in case def calls "shoot runner"
 function* shootReds(c: CollectorApi): ScriptSteps {
   const plan = {
     healerShots: c.game.eggsLoaded("red") - RESERVED_REDS,
@@ -79,7 +74,11 @@ function* shootReds(c: CollectorApi): ScriptSteps {
   yield* shootAtTheCannon(c, EAST_LAUNCHER, plan);
 }
 
-// a red hits the healer nearest the launcher, and may splash the healers within 3 tiles of it
+// if the 6s and 12s die before the 36.0 check, the 42s spawns at 36.0 and breaks the lures
+const EARLY_HEALERS = [1, 2];
+const THIRTY_SIX_CHECK = 36.0;
+
+// reds hit the healer nearest the launcher and splash up to 3 tiles
 function redCouldKillEarly(c: CollectorApi): boolean {
   if (c.time >= THIRTY_SIX_CHECK) {
     return false;
@@ -96,8 +95,10 @@ function redCouldKillEarly(c: CollectorApi): boolean {
   );
 }
 
-// With an "rp" call, reds wait for an 18s or 24s that outlives the goal on poison, e.g. one following an attacker east
-// late
+const RP_HEALERS = [3, 4];
+const GOAL = waveTick(60.0);
+
+// on an "rp" call, save reds for an 18s or 24s that would outlive the goal, e.g. one following an attacker east late
 function savedForRps(c: CollectorApi): boolean {
   if (!heardChat(c, "rp")) {
     return false;

@@ -5,29 +5,29 @@ import { follows } from "../../utils/defender/east-relure";
 import { livingHealer } from "../../utils/penance/last-seen";
 import { deathAfter, foodsToDieBy } from "../../utils/penance/reserves";
 
-// the 18s, 24s, 30s and 36s
+// 18s, 24s, 30s and 36s
 const RPS = [3, 4, 5, 6];
 const PASSING_REACH = 5;
-// a walking healer takes a food every 2 ticks, and more would hold up the 54s's spam
+// a walking healer only eats every 2 ticks, any more than this holds up the 54s's spam
 const PASSING_FOODS = 3;
 const FOLLOWER_FOODS = 5;
 const PASSING_UNTIL = 57.0;
 
 /**
- * Feeds the rps a W8 X healer player passes on the way back from the restock, once each. One that follows no player
- * walks on, e.g. a 30s to the west edge, and costs the wave far more later. Ones that follow the player only get fed
- * when named as followers.
+ * Feed rps you pass on the way back from the restock, once each. If nobody has it lured it'll wander off (e.g. a 30s to
+ * the west edge) and cost a lot more later.
+ * Only feeds healers on you if they're listed as followers.
  */
 export class PassedRps {
   readonly #fed = new Set<number>();
 
-  /** Takes the tick the wave should end by, since poison kills some rps by then without food. */
+  /** `goal` is the tick the wave should end by, some rps will die by then without food. */
   constructor(
     private readonly goal: number,
     private readonly followers: readonly number[] = [],
   ) {}
 
-  /** Returns the rp in reach that poison kills last, or undefined. */
+  /** The rp in reach that poison kills last, if there is one. */
   next(h: HealerApi): HealerView | undefined {
     const death = (healer: HealerView) => deathAfter(healer, 0, h.game.tick);
     return RPS.map((id) => livingHealer(h, id))
@@ -41,7 +41,7 @@ export class PassedRps {
     return healer.target?.kind !== "player" || (this.followers.includes(healer.id) && follows(h, healer));
   }
 
-  /** Feeds the rp as many foods as it needs to die by the goal, up to 3, or 5 for a follower. */
+  /** Feed it enough to die by the goal, up to 3, or 5 if it's following you. */
   *feed(h: HealerApi, rp: HealerView): ScriptSteps {
     this.#fed.add(rp.id);
     h.note(`fed the healer #${rp.id} passed on the way back`);

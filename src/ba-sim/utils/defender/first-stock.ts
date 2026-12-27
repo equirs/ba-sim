@@ -16,6 +16,6 @@ export const PERFECT_STOCK_CLICK = 0.6;
  * @category Openings
  */
 export function* stockAtStart(d: DefenderApi): ScriptSteps {
-  yield* d.send(d.clicks.walk(TOWARD_DISPENSER));
+  yield* d.startWalking(TOWARD_DISPENSER);
   yield* d.stock();
 }

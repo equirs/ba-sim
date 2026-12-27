@@ -277,7 +277,7 @@ export function* feedRegFirstCall(h: HealerApi, code: RegCode, tracker?: PoisonT
     yield* meetSix(h, toTwelve);
   } else {
     yield* h.waitUntilTime(7.8);
-    yield* h.send(h.clicks.walk(nearSpawn));
+    yield* h.startWalking(nearSpawn);
     yield* feed(h, SIX, 1, toTwelve);
   }
   if (twelveFrom !== undefined) {

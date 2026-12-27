@@ -13,15 +13,15 @@ import {
 
 const TRAP_FOOD = 3;
 const MAINSTACK_FOOD = 3;
-// the wave end the main holds the check for by the last runner's walk, which the defender calls with it
+// wave end times to call based on last runner's walk, main holds the check until then
 const WAVE_END_BY_LAST_WALK = { s: "37.8", e: "40.2" };
 
 /**
- * Wave 2 without egg strats. Places nw trap food and henke ms. Bumps first runner for 1t along its path to the trap if
- * e or blocked w. Grabs logs and repairs after a runner dies. Calls "s" for a south first runner, the main's cue to
- * force an early last runner. Without that force, calls the last runner's walk and the wave end, e.g. "e 40.2", where a
- * blocked west counts as east. Without a collector blocking west runners (e.g. an idle one), does Henke's west runner
- * relure for a first west runner and blocks the last runner's first movement west of the spawn.
+ * Wave 2 without egg strats. Place nw trap food and henke ms. Bump first runner for 1t if it's e or blocked w. Logs,
+ * repair after a runner dies.
+ * Call "s" if first runner is s so main can force an early last runner. Otherwise call the last runner's walk and wave
+ * end, e.g. "e 40.2" (blocked w counts as e).
+ * If coll isn't blocking, relure a w first runner and block the last runner from spawn.
  */
 export default defenderScript({
   id: "w2-eggless-def",
@@ -57,7 +57,7 @@ export default defenderScript({
       }
     }
     if (solo && forced) {
-      // the defender has time to stop a west 12s runner a tile short before the logs
+      // enough time to block a w 12s runner before logs
       yield* blockFirstMovement(d, 2);
     }
     yield* d.take(EAST_LOGS, "logs");
@@ -75,8 +75,7 @@ export default defenderScript({
   },
 });
 
-// Stands west of the spawn until the runner takes its first movement or targets food. A west one then ends its movement
-// a tile short, still in sight of food.
+// stand west of the spawn until the runner moves or targets food. if it's w, it ends 1 tile short and still sees food
 function* blockFirstMovement(d: DefenderApi, runner: number): ScriptSteps {
   yield* d.walkTo(WEST_OF_RUNNER_SPAWN);
   yield* d.waitUntil(() => {

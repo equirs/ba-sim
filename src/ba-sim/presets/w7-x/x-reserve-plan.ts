@@ -4,38 +4,34 @@ import type { CodeStep } from "../../utils/healer/code-steps";
 import { deathFromFoods } from "../../utils/penance/poison";
 import { reserveSpawnTimes, spawnCheckAfter } from "../../utils/penance/reserves";
 import { SPAWN_INTERVAL_SECONDS } from "../../mechanics";
-
-const CALL_CHANGE = 30.0;
-// the code's reserves are out by 54.0
-/** The W7 X code's reserve spawns. */
+/** When the reserves spawn if the code goes to plan. */
 export const X_SEVEN_CODE_SPAWNS = [42.0, 48.0, 54.0];
-/** The latest spawn a slow first call healer may hold the last reserve to. */
+/** Latest the last reserve can spawn if a first call healer dies late. */
 export const X_SEVEN_LATEST_SPAWN = 60.0;
-const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR] = [1, 2, 3, 4];
-// the 18s's first food is due by then
-const EIGHTEEN_FED_BY = 20.4;
-// a late 18s dies after 48.0 on 6 foods, so 7 make its spawn
-const LATE_EIGHTEEN_FOODS = 7;
-// when the second call's foods start landing, after the restock
-const RESTOCKED_BY = 39.0;
-const RESCUE_BY = 48.0;
-const MOST_RESCUE_FOODS = 6;
 
-/** The ticks the player's foods landed on, by the healer's spawn order. */
+/** Which ticks your foods landed on, by healer (spawn order). */
 export type FoodTicks = ReadonlyMap<number, readonly number[]>;
 
-/** The reserves' spawn times, and the foods for first call healers that would hold the last spawn past 54.0. */
+/** When reserves will spawn, and which first call healers need more food to keep the last one from being late. */
 export interface XSevenReservePlan {
   readonly spawns: number[];
   readonly rescues: CodeStep[];
 }
 
+const CALL_CHANGE = 30.0;
+const [SIX, TWELVE, EIGHTEEN, TWENTY_FOUR] = [1, 2, 3, 4];
+// 18s's first food must land by now
+const EIGHTEEN_FED_BY = 20.4;
+// a late 18s with 6 foods dies after 48.0, so it needs 7
+const LATE_EIGHTEEN_FOODS = 7;
+const RESCUE_BY = 48.0;
+
 /**
- * Plans the W7 X reserves from the deaths of the 6s, 12s and 18s, which the player knows from their own food ticks.
- * With one reserve a check, the deaths in order have to come by 48.0, 54.0 and 60.0 for the last reserve to be out by
- * 60.0. A healer that misses its time gets the fewest foods that make it, and the rest no more food, which is better
- * saved for healers that need it. A late 18s that the code needs for the 48s gets foods up to 7 before 48.0. The 24s
- * gets its second food later, so it isn't counted. Healers out of view, e.g. a 12s across the map, count as last seen.
+ * Works out when the 6s, 12s and 18s die from your own foods. Only one reserve can spawn per check, so they need to die
+ * by 48.0, 54.0 and 60.0 for the last one to be out by 60.0.
+ * If one won't make it, give it the fewest foods that fix it. If nothing fixes it, save the food for others. A late 18s
+ * gets up to 7 before 48.0 if you need it for the 48s.
+ * Ignores the 24s, since it gets its second food later. Healers you can't see count as last seen.
  */
 export function planXSevenReserves(h: HealerApi, fed: FoodTicks): XSevenReservePlan {
   const living = [SIX, TWELVE, EIGHTEEN]
@@ -65,7 +61,11 @@ export function planXSevenReserves(h: HealerApi, fed: FoodTicks): XSevenReserveP
   return { spawns, rescues };
 }
 
-// the fewest second-call foods, landing from the restock on, that make poison kill the healer by the time
+// second call foods land from here, after the restock
+const RESTOCKED_BY = 39.0;
+const MOST_RESCUE_FOODS = 6;
+
+// fewest second call foods after the restock that kill it by this time
 function rescueFoods(healer: HealerView, fed: readonly number[], time: number): number | null {
   const from = waveTick(RESTOCKED_BY);
   for (let foods = 1; foods <= MOST_RESCUE_FOODS; foods++) {
@@ -78,9 +78,9 @@ function rescueFoods(healer: HealerView, fed: readonly number[], time: number): 
 }
 
 /**
- * Returns the earliest the last W7 X reserve can spawn, in seconds, from the player's own foods on the first call healers
- * and those still owed, landing from now on. `codeFoods` gives the foods a healer gets in all. Each reserve needs one of
- * the 6s, 12s, 18s and 24s dead.
+ * Returns the earliest the last reserve can spawn (in seconds), going by foods landed and foods still owed. `codeFoods`
+ * is how many a healer gets in total.
+ * Each reserve needs one of the 6s, 12s, 18s or 24s dead.
  */
 export function xSevenLastSpawn(h: HealerApi, fed: FoodTicks, codeFoods: (id: number) => number): number {
   const from = Math.max(h.game.tick + 1, waveTick(RESTOCKED_BY));

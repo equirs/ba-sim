@@ -14,14 +14,12 @@ import {
 } from "ba-sim/tiles";
 
 const NORTH_OF_LURE = tile(LURE.x, LURE.y + 2);
-// the stock holds 9 of the call, all dropped before it changes
+// stock gives 9 of the call, drop them all before it changes
 const MAINSTACK_FOOD = 3;
 
 /**
- * The 57s wave 6 strat, which kills every runner by 57.0. It uses the mid start, then hides from the
- * healers that spawn at 36.0 and 42.0, so they lure onto teammates instead, and shoots during the main's cape.
- *
- * Fails rarely, when four of runners 2 to 6 go west.
+ * 57s wave 6 strat. Mid start, then hide from the 36s and 42s so they lure on teammates. Shoot during the main's cape.
+ * Rarely fails, needs 4 of runners 2 to 6 to go w.
  */
 export default defenderScript({
   id: "w6-57s-def",
@@ -55,7 +53,7 @@ export default defenderScript({
   },
 });
 
-/** Drops the last runner's trap food north-west of the trap, or west of it for a west runner. */
+/** Drop the last runner's trap food nw of trap, or west of it if the runner is w. */
 function* restockTrapFood(d: DefenderApi): ScriptSteps {
   yield* d.startWalking(NORTH_WEST_OF_TRAP);
   if ((yield* d.firstMovementOf(6)) === "west") {

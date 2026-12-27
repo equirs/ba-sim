@@ -9,28 +9,24 @@ import { EAST_LAUNCHER, SAFE_ZONE } from "ba-sim/tiles";
 const FIGHT: WestFight = {
   kind: "ranger",
   home: tile(16, 45),
-  // the rangers the 2nd attacker claw specs spawn then
   specs: [30.0, 36.0],
   lastSpawn: 42.0,
   darkBowTile: tile(26, 36),
   leaveForDarkBow: 37.8,
   latestLeave: 39.6,
 };
-// along the south of the cannon's west side, which keeps a path a tile off out of the 48s's spawn sight too
+// south of the cannon's west side, the path here also stays out of the 48s spawn's los
 const SOUTH_OF_CANNON = tile(32, 30);
 const TOWARD_SAFE_ZONE = tile(38, 30);
-// the 2nd attacker shoots reds at the healers from then
+// shoot reds at healers from here
 const SHOOT_FROM = 59.4;
 
-// an rp healer that follows the 2nd attacker from then gets brought to the cannon
 const RP_LURES: RpLures = { from: 30.0, byTick: waveTick(75.0), until: SHOOT_FROM };
 
 /**
- * Wave 7 reg. Takes arrows and runs up the west side, killing rangers and helping with fighters, out of the healers'
- * sight in the first call. Claw specs the 30s and 36s rangers and dark bows the 42s ranger, then waits in the safe zone
- * south-west of the cannon, out of the 42s and 48s healers' sight. Finishes any fighter or ranger left, from there
- * while it can, then shoots reds at the healers. An rp healer that follows the 2nd attacker from 30.0 gets pulled to
- * the cannon instead, and the main fights the rest.
+ * Grab arrows, run up west side, rangers first. Claw spec 30s and 36s rangers, dark bow the 42s.
+ * Wait in the safe zone sw of cannon, finish any leftovers from there, then shoot reds at healers.
+ * If an rp healer follows you from 30.0, pull it to the cannon and let main handle the rest.
  */
 export default attackerScript({
   id: "w7-reg-2a",
@@ -46,7 +42,6 @@ export default attackerScript({
       yield* a.walkTo(SAFE_ZONE);
     }
     yield* cleanUpFrom(a, SAFE_ZONE, SHOOT_FROM);
-    // whatever is left gets chased down before the shots, or the wave can't end
     yield* fightCombatNpcs(a, {
       loadout: (npc) => bowFor(a, npc),
       done: () => combatCleared(a),

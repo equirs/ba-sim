@@ -16,33 +16,15 @@ import { runUpWest } from "ba-sim/utils/movement";
 import { livingCombatNpc, livingSpawnedFrom, spawnedFrom } from "ba-sim/utils/penance";
 import { BY_THE_RANGER_SPAWN, EAST_LAUNCHER, RUN_UP_WEST_START, SECOND_FAR_WEST } from "ba-sim/tiles";
 
-// the last shot before the 30.0 spawns, which leaves the bow ready for them
+// last shot before the 30.0 spawns, any later and the bow isn't ready for them
 const LAST_SHOT_BEFORE_THE_CHANGE = 29.4;
-const THIRTY_SECOND = 30.0;
-// an attack clicked at 30.0 answers the old call or the new one by PID, so the 2a guesses a tick later
-const SECOND_GUESS = 30.6;
 const LAST_SPAWN = 42.0;
 const TO_THE_LAST_RANGER = 40.8;
-// once the main leaves its spots for the lure, what's this close to them goes first, so they cape on time. Rangers hit
-// from range, so it reaches past their range, and the 2a keeps a target until it's well clear of the main
-const MAIN_LEFT_X = 28;
-const NEAR_THE_MAIN = 10;
-const CLEAR_OF_THE_MAIN = 12;
-const CLEARLY_CLOSER = 2;
-// the 42s healer spawns then, and until then the 2a shoots from out of the healer spawn's sight
-const FORTY_TWO_SECOND_SPAWN = 42.0;
-// short of bow range, so the spot reaches a target that steps away
-const SPOT_RANGE = 8;
-// the 2a claw specs the 36s and 42s rangers
-const SPECCED_FROM = 36.0;
-
-const specced = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc, SPECCED_FROM);
 
 /**
- * Runs up to beside the ranger spawn and focuses rangers there. Tags a 30s spawn across the call change, claw specs the
- * 36s ranger, and the 42s from 1 east of its spawn. Once the main leaves for the lure, the 2a cleans up, killing what's
- * near the main first, from out of the healer spawn's sight before 42.0. Then it runs to the east cannon to shoot during
- * the cape, late if the cleanup takes long.
+ * Camp beside the ranger spawn, rangers first. Tag a 30s spawn on the call change, claw spec 36s and 42s rangers.
+ * Once main leaves for the lure, kill whatever's near them first, then clean up. Go to the east cannon to shoot during
+ * the cape.
  */
 export default attackerScript({
   id: "w6-57s-2a",
@@ -54,7 +36,7 @@ export default attackerScript({
     a.keepCalling();
     yield* takeArrows(a, RUN_UP_WEST_START);
     yield* runUpWest(a, SECOND_FAR_WEST);
-    // only what's in bow range during the first call, so the 2a stays west
+    // only shoot what's in range during the first call, stay west
     yield* fightCombatNpcs(
       a,
       rangersFirst(a, () => a.time >= LAST_SHOT_BEFORE_THE_CHANGE, false),
@@ -65,10 +47,10 @@ export default attackerScript({
       rangersFirst(a, () => false),
       () => a.time >= TO_THE_LAST_RANGER,
     );
-    // what's near the main still goes before the 42s ranger
+    // anything near the main still comes before the 42s ranger
     yield* protectTheMain(a, () => false);
     yield* a.send(...switchTo(a, "claws"), a.clicks.walk(BY_THE_RANGER_SPAWN));
-    // the 42s ranger, specced on its spawn, then whatever is left, near the main first
+    // spec the 42s ranger as it spawns, then clean up, nearest to the main first
     yield* a.waitUntil(() => lastRanger(a) !== undefined || a.time >= LAST_SPAWN + TICK / 2, Infinity);
     const last = lastRanger(a);
     if (last !== undefined) {
@@ -77,13 +59,16 @@ export default attackerScript({
     yield* fightAndProtect(a, cleanUp(a), () => nothingLeftToKill(a));
     yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
     yield* shootDuringStall(a, EAST_LAUNCHER);
-    // anything spawned late still has to die for the wave to end
     yield* fightCombatNpcs(a, { chase: true });
     yield* shootLeftovers(a, EAST_SIDE_CANNON);
   },
 });
 
-// rangers first, back beside their spawn between bow attacks, and the melee switch for the specs
+// spec 36s and 42s rangers
+const SPECCED_FROM = 36.0;
+const specced = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc, SPECCED_FROM);
+
+// rangers first, back to the spawn between shots, melee switch for specs
 function rangersFirst(a: AttackerApi, done: () => boolean, chase = true): FightPlan {
   return {
     prefer: "ranger",
@@ -98,9 +83,12 @@ function rangersFirst(a: AttackerApi, done: () => boolean, chase = true): FightP
   };
 }
 
-// A main shrinking at 30.0 holds the call, so the 2a tags the 30s fighter to keep it from wandering, then the 30s
-// ranger. Otherwise the 2a tags the 30s ranger at 30.6 with the second guess at the new call, which the main guesses
-// first.
+const THIRTY_SECOND = 30.0;
+// a 30.0 attack hits on the old or new call depending on pid, so guess a tick later
+const SECOND_GUESS = 30.6;
+
+// If main shrinks at 30.0, tag the 30s fighter so it doesn't wander, then the 30s ranger. Otherwise main guesses the
+// new call first and you guess with the 30s ranger at 30.6.
 function* tagTheThirtySeconds(a: AttackerApi): ScriptSteps {
   const firstCall = a.heard;
   const mainShrinks = (yield* waitForEggToTell(a)) !== "blue-egg";
@@ -125,7 +113,7 @@ function thirtySecond(a: AttackerApi, kind: "fighter" | "ranger"): CombatNpcView
   return livingSpawnedFrom(a, kind, THIRTY_SECOND);
 }
 
-// fights by the plan, turning to what's near the main whenever something is
+// fight as usual, switch to anything near the main when it shows up
 function* fightAndProtect(a: AttackerApi, plan: FightPlan, done: () => boolean): ScriptSteps {
   while (!done()) {
     yield* protectTheMain(a, done);
@@ -133,8 +121,7 @@ function* fightAndProtect(a: AttackerApi, plan: FightPlan, done: () => boolean):
   }
 }
 
-// Kills what's near the main, shooting from out of the healer spawn's sight before 42.0. Returns once nothing is near
-// them.
+// Kill what's near the main. Stay out of healer spawn los before 42.0. Returns once nothing is near them.
 function* protectTheMain(a: AttackerApi, done: () => boolean): ScriptSteps {
   for (let npc = nearTheMain(a); npc !== undefined && !done(); npc = nearTheMain(a)) {
     const spot = unseenSpotFor(a, npc);
@@ -150,7 +137,12 @@ function* protectTheMain(a: AttackerApi, done: () => boolean): ScriptSteps {
   }
 }
 
-// a fighter or ranger lured onto or near the main once they've left for the lure
+// once main leaves for the lure, anything this close to them goes first so they can cape on time. reaches past ranger
+// range
+const MAIN_LEFT_X = 28;
+const NEAR_THE_MAIN = 10;
+
+// fighter or ranger on or near the main once they've left for the lure
 function nearTheMain(a: AttackerApi): CombatNpcView | undefined {
   const main = a.game.players("attacker").find(({ name }) => name === "main attacker");
   if (main === undefined || main.position.x < MAIN_LEFT_X) {
@@ -161,7 +153,12 @@ function nearTheMain(a: AttackerApi): CombatNpcView | undefined {
     .sort((p, q) => chebyshev(p.position, main.position) - chebyshev(q.position, main.position))[0];
 }
 
-// before the 42s spawns, the nearest tile in reach of the npc that the healer spawn can't see
+// 42s healer spawns here, stay out of healer spawn los until then
+const FORTY_TWO_SECOND_SPAWN = 42.0;
+// a bit short of bow range, in case the target steps away
+const SPOT_RANGE = 8;
+
+// before the 42s spawns, nearest tile in range that's out of healer spawn los
 function unseenSpotFor(a: AttackerApi, npc: CombatNpcView): Tile | undefined {
   if (a.time >= FORTY_TWO_SECOND_SPAWN) {
     return undefined;
@@ -178,7 +175,11 @@ function unseenSpotFor(a: AttackerApi, npc: CombatNpcView): Tile | undefined {
   return spots.sort((p, q) => chebyshev(p, a.me.position) - chebyshev(q, a.me.position))[0];
 }
 
-// whether the npc is alive, still close enough to the main to keep at it, and no other is clearly closer to them
+// keep attacking until it's this far from the main
+const CLEAR_OF_THE_MAIN = 12;
+const CLEARLY_CLOSER = 2;
+
+// still alive, still near the main, and nothing else is clearly closer to them
 function stillOnTheMain(a: AttackerApi, { kind, id }: CombatNpcView): boolean {
   const main = a.game.players("attacker").find(({ name }) => name === "main attacker");
   const npc = livingCombatNpc(a, kind, id);
@@ -191,12 +192,12 @@ function stillOnTheMain(a: AttackerApi, { kind, id }: CombatNpcView): boolean {
   return distance <= CLEAR_OF_THE_MAIN && !closer;
 }
 
-// the living ranger that spawned at 42.0
+// living ranger that spawned at 42.0
 function lastRanger(a: AttackerApi): CombatNpcView | undefined {
   return livingSpawnedFrom(a, "ranger", LAST_SPAWN);
 }
 
-// what's left after the 42s ranger, rangers first, without walking back between attacks
+// rangers first, don't walk back between shots
 function cleanUp(a: AttackerApi): FightPlan {
   return {
     prefer: "ranger",

@@ -7,37 +7,34 @@ import { seenMoves, spawnedFrom } from "ba-sim/utils/penance";
 import { holdWaveEndCheck } from "ba-sim/utils/wave-end";
 import { RUN_UP_WEST_START } from "ba-sim/tiles";
 
-// beside the ranger spawn, which keeps the main from reluring healers
+// beside the ranger spawn, keeps you from reluring healers
 const BY_THE_RANGERS = tile(18, 44);
-// the main claw specs the 24s ranger, and the 2a kills the 24s fighter
+// main specs the 24s ranger, 2a kills the 24s fighter
 const TWENTY_FOUR = 24.0;
-// the herblore cape goes on by then at the latest
+// herblore cape on by now at the latest
 const CAPE_ON = 27.0;
-// stops a walk or kite first, since a cape started while moving stalls a tick longer
+// stop moving first, caping while moving stalls a tick longer
 const STAND_STILL = 29.4;
-// the stall starts on the call change tick, so the first call holds until 39.0
+// stall on the call change tick to hold the first call until 39.0
 const CAPE_CLICK = 30.0;
 const CAPE_END = 39.0;
 // moves the 45.0 check to 46.2
 const NUFFS_CLICK = 44.4;
-const NUFFS_CHECK = 46.2;
-const USUAL_END = 45.0;
 
 const twentyFour = (npc: CombatNpcView) => spawnedFrom(npc, TWENTY_FOUR) && !spawnedFrom(npc, CAPE_CLICK);
-// the 6s and 12s fighters see the defender's mid start by the west logs, so the main tags them first
+// 6s and 12s fighters can see the def's mid start by the west logs, so tag them first
 const SIX = 6.0;
 const EIGHTEEN = 18.0;
 const earlyFighter = (npc: CombatNpcView) =>
   npc.kind === "fighter" && spawnedFrom(npc, SIX) && !spawnedFrom(npc, EIGHTEEN);
 const twentyFourRanger = (npc: CombatNpcView) => npc.kind === "ranger" && twentyFour(npc);
-// the cape holds the last spawns until 39.0
+// your cape delays the last spawns until 39.0
 const lastRanger = (npc: CombatNpcView) => npc.kind === "ranger" && spawnedFrom(npc, CAPE_END);
 
 /**
- * Tags fresh fighters and bows them from beside the ranger spawn, so they come over to the rangers. Claw specs the 24s
- * ranger, wears the herblore cape once that's done (27.0 at the latest), and stands still to emote at 30.0, which
- * holds the first call until 39.0. Claw specs the last ranger and kills rangers after the cape. At 44.4 it studies
- * Nuff's certificate for a last runner due at 46.2, or forces the check when the healers' typed end comes later.
+ * Camp beside the ranger spawn, tag fighters to bring them over. Claw spec the 24s ranger.
+ * Herblore cape on by 27.0, emote at 30.0 to hold the first call until 39.0. Claw spec the last ranger after.
+ * Nuff's at 44.4 if the last runner is due at 46.2, or force the check if healers end later.
  */
 export default attackerScript({
   id: "w5-cape-main",
@@ -58,10 +55,10 @@ export default attackerScript({
       tagFresh: (npc) => npc.kind === "fighter" && !twentyFour(npc),
       home: BY_THE_RANGERS,
       kiteTo: BY_THE_RANGERS,
-      // only what's in bow range during the first call, so the main stays west
+      // only shoot what's in range during the first call, stay west
       chase: false,
     };
-    // rangers wait while an early fighter is untagged
+    // leave rangers until early fighters are tagged
     const untagged = () =>
       m.game.combatNpcs.some((npc) => earlyFighter(npc) && !npc.dying && npc.hitsplats.length === 0);
     yield* fightCombatNpcs(m, {
@@ -74,7 +71,7 @@ export default attackerScript({
       ...plan,
       prefer: "ranger",
       ready: () => "bow",
-      // the 24s ranger alone while it's up
+      // only the 24s ranger while it's up
       skip: (npc) => (npc.kind === "fighter" && twentyFour(npc)) || (rangerLeft() && !twentyFour(npc)),
       done: () => m.time >= CAPE_ON || (m.time > TWENTY_FOUR && !rangerLeft()),
     });
@@ -103,8 +100,11 @@ function* wearCape(m: AttackerApi): ScriptSteps {
   }
 }
 
-// A last runner that goes east, or west into the 2a's block, reaches the trap food two ticks after the multikill and dies
-// at 46.2, which the 2a calls. Healers called past 45.0 or a runner past the block need the check forced.
+const NUFFS_CHECK = 46.2;
+const USUAL_END = 45.0;
+
+// A last runner that's e or blocked w misses the multi and dies at 46.2, 2a calls it. If healers end past 45.0 or a
+// runner got past the block, force the check.
 function* forceWaveEnd(m: AttackerApi): ScriptSteps {
   const direction = seenMoves(m, m.game.runnersTotal)[0];
   const blocked = typedEnd(m, "attacker") === NUFFS_CHECK;
@@ -114,7 +114,7 @@ function* forceWaveEnd(m: AttackerApi): ScriptSteps {
     yield* m.waitUntilTime(NUFFS_CHECK);
   }
   if (healersLate || (direction !== undefined && direction !== "south")) {
-    // the healers are out of view from the ranger spawn
+    // can't see healers from the ranger spawn
     const healersEnd = () => {
       const end = typedEnd(m, "healer");
       return end === null ? null : waveTick(end);
@@ -123,7 +123,7 @@ function* forceWaveEnd(m: AttackerApi): ScriptSteps {
   }
 }
 
-// the last time typed in friends chat by the role, e.g. the healers' end "48" or the 2a's blocked runner's "46.2"
+// last time typed by the role, e.g. healer's "48" or 2a's "46.2" for a blocked runner
 function typedEnd(m: AttackerApi, role: "healer" | "attacker"): number | null {
   return lastTypedTime(m, role);
 }

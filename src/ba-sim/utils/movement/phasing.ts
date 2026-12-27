@@ -60,10 +60,10 @@ export function* holdTile(p: PlayerApi, at: Tile, aside: Tile, done: () => boole
     const isPhased = phased();
     const on = sameTile(p.me.position, at);
     if (on && isPhased) {
-      yield* p.send(p.clicks.walk(aside));
-      yield* p.send(p.clicks.walk(at));
+      yield* p.startWalking(aside);
+      yield* p.startWalking(at);
     } else if (!on && (p.me.destination === null || !sameTile(p.me.destination, at))) {
-      yield* p.send(p.clicks.walk(at));
+      yield* p.startWalking(at);
     } else {
       yield* p.wait();
     }

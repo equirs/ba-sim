@@ -11,19 +11,18 @@ import {
 } from "ba-sim/utils/cannon";
 import { EAST_HOPPER, EAST_LAUNCHER, WEST_SIDE } from "ba-sim/tiles";
 
-// the first call's eggs stop dropping at 30.0, and converting takes time
+// first call eggs stop dropping at 30.0, and converting takes time
 const LEAVE_BY = 27.6;
-// a red landing after the 60.0 spawn check can't bring the 66s out early
+// reds landing after the 60.0 check can't bring the 66s out early
 const SIX_SAFE_FROM = 59.4;
 const SIX = 1;
-// the main's cape, 4.8s after the 66s's spawn, stalls from then and keeps the hopper's reds from running out
+// main capes 4.8s after the 66s spawns, hopper won't run out from here
 const CAPE_FROM = 70.8;
 const GOAL_END = waveTick(87.0);
 
 /**
- * Wave 9 Standard. Runs up the west side with the attackers and takes the first call's eggs by the rangers, out of the
- * healers' sight. That's 6 reds, or up to 8 of another color, which it converts to red up the west side. Loads the east
- * hopper, shoots spare reds at the 30s, 36s and 48s before the main's cape, then shoots reds at the healers during it.
+ * Run up with attackers, grab 6 reds, or up to 8 of another color and convert down the west side. Load east hopper.
+ * Shoot spare reds at the 30s, 36s and 48s before main's cape, then at healers during it.
  */
 export default collectorScript({
   id: "w9-standard-coll",
@@ -33,13 +32,13 @@ export default collectorScript({
   formats: ["DuoAtt"],
   *run(c) {
     c.keepCalling();
-    // the collector doesn't keep rps lured, and brings one that follows it to the cannon
+    // don't hold on to rps, bring any that's on you to the cannon
     yield* dodgeRpHealers(c, GOAL_END, westEggsToEastHopper(c, { leaveBy: LEAVE_BY, westSide: [WEST_SIDE] }));
     yield* shootRpsEarly(c, EAST_LAUNCHER, GOAL_END, {
       until: CAPE_FROM,
       hold: () => c.time < SIX_SAFE_FROM && redMayHit(c, EAST_LAUNCHER, SIX),
     });
-    // the last red goes in once a runner outlives the main's cape
+    // load the last red if a runner outlives main's cape
     yield* shootCapesAndStrayRunner(c, { hopper: EAST_HOPPER });
     yield* fetchEggsForLeftovers(c, EAST_SIDE_CANNON);
   },

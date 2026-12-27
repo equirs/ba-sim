@@ -18,7 +18,7 @@ import type { PlayerApi, ScriptSteps } from "../../core/api";
  *     yield* h.stockPoison();
  *     yield* h.send(h.clicks.feed(1, yield* h.hearCall()));
  *     yield* letLand(h);
- *     yield* h.send(h.clicks.walk(SPAWN_MEET));
+ *     yield* h.startWalking(SPAWN_MEET);
  *   },
  * });
  * ```

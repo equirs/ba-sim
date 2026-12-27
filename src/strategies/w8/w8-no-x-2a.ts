@@ -15,29 +15,23 @@ import { EAST_LAUNCHER, SAFE_ZONE } from "ba-sim/tiles";
 const FIGHT: WestFight = {
   kind: "ranger",
   home: tile(16, 45),
-  // the rangers the 2nd attacker claw specs spawn then
   specs: [30.0, 36.0],
   lastSpawn: 48.0,
-  // in range of both spawns, where the 42s ranger and fighter die as the main runs off
+  // in range of both spawns, 42s ranger and fighter die here as main runs off
   darkBowTile: tile(16, 39),
   leaveForDarkBow: 37.8,
   latestLeave: 39.0,
   tagBeforeDarkBow: true,
 };
-// the latest the 2nd attacker fights from the west before heading for the cannon
+// must leave the west for the cannon by now
 const LEAVE_WEST = 50.4;
-// the way out, along the south of the cannons and out of the healers' sight. A fighter or ranger following from the west
-// is in sight and dark bow range of it.
-const WAY_OUT = tile(18, 30);
-// from this row on, a click on the safe zone paths along the south
-const TURN_EAST = 33;
-// the 2nd attacker shoots reds at the healers once the main's cape stalls
+// shoot reds at healers once main capes
 const SHOOT_FROM = 61.2;
 
 /**
- * Wave 8 No X. Takes arrows and runs up the west side, killing rangers and helping with fighters, out of the healers'
- * sight in the first call. Claw specs the 30s and 36s rangers, finishes the 42s ranger and fighter, and tags then dark
- * bows the 48s ranger. Then cleans up on its way to the cannon and shoots reds at the healers.
+ * Grab arrows, run up west side, rangers first. Claw spec 30s and 36s rangers, finish the 42s spawns, tag and dark bow
+ * the 48s ranger.
+ * Clean up on the way to the cannon, shoot reds at healers.
  */
 export default attackerScript({
   id: "w8-no-x-2a",
@@ -48,7 +42,7 @@ export default attackerScript({
   *run(a) {
     a.keepCalling();
     yield* fightWestThenDarkBow(a, FIGHT);
-    // the 42s and 48s die before the 2nd attacker leaves the west
+    // 42s and 48s must die before you leave the west
     yield* fightCombatNpcs(a, {
       loadout: (npc) => bowFor(a, npc),
       chase: false,
@@ -58,7 +52,6 @@ export default attackerScript({
     });
     yield* leaveWest(a);
     yield* cleanUpFrom(a, SAFE_ZONE, SHOOT_FROM);
-    // whatever is left gets chased down before the shots, or the wave can't end
     yield* fightCombatNpcs(a, {
       loadout: (npc) => bowFor(a, npc),
       done: () => combatCleared(a),
@@ -69,15 +62,19 @@ export default attackerScript({
   },
 });
 
-// Runs to the safe zone. With a fighter or ranger left that follows, it first waits on the way out for the dark bow's
-// cooldown to shoot it, and shoots on along the way.
+// way out along the south of the cannons, out of healer los. can still dark bow anything following from the west
+const WAY_OUT = tile(18, 30);
+// once you're on this row, clicking the safe zone paths along the south
+const TURN_EAST = 33;
+
+// Run to the safe zone. If something is following, wait on the way for dark bow to be ready, keep shooting as you go.
 function* leaveWest(a: AttackerApi): ScriptSteps {
   const following = () =>
     a.game.combatNpcs.find((npc) => !npc.dying && npc.target === a.me.slot && !ownHitsKill(a, npc));
-  // the last shot's XP drop shows a tick after it, so the run starts before the 2nd attacker knows
-  yield* a.send(a.clicks.walk(WAY_OUT));
+  // xp drop comes a tick after the last shot, so start running before you know
+  yield* a.startWalking(WAY_OUT);
   if (following() === undefined) {
-    // clicks on before it stops, since an odd number of steps would cost a walk tick
+    // click before you stop, an odd number of steps costs a tick
     yield* a.waitUntil(() => a.me.position.y <= TURN_EAST);
   } else {
     yield* a.waitUntilOn(WAY_OUT);

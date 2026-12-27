@@ -4,20 +4,20 @@ import { heardChat } from "../../utils/calls/chat-calls";
 import { luredOnto, luredOntoRole } from "../../utils/penance/healer-targets";
 import { isRp } from "./rps";
 
-// W9 blue. Runners only target food with a player within render distance, so someone stays by the east cannon while the
-// others lead rps to the horn of glory platform.
+// W9 blue: runners only see food if someone is rendering them, so one person stays by the east cannon while others lead
+// rps to the horn platform.
 
-/** The 2nd attacker's call as it leads an rp to the platform, so the collector stays by the cannon to render. */
+/** 2a calls this when leading an rp to the platform, coll stays by the cannon to render. */
 export const RP_ME_NEED_RENDER = "rp me, need render";
-/** The collector's call as it leads an rp to the platform, so the 2nd attacker stays by the cannon to render. */
+/** Coll calls this when leading an rp to the platform, 2a stays by the cannon to render. */
 export const TWO_A_RENDER = "2a render";
 /**
- * The tile the main attacker renders and capes from when no healer is lured onto it. Players by the cannon stay on y=32
- * or higher, in render distance of fresh runners that go west or east.
+ * Main renders and capes here if nobody is on them. Stay on y=32 or higher by the cannon to render fresh e and w
+ * runners.
  */
 export const MAIN_RENDER_TILE = tile(40, 32);
 
-/** Returns whether the main attacker stands on, or walks to, its render tile by the cannon. */
+/** Returns whether main is on their render tile by the cannon, or walking to it. */
 export function mainRenders(p: PlayerApi): boolean {
   const main = p.game.players("attacker").find(({ name }) => name === "main attacker");
   const on = (at: { x: number; y: number } | null) => at !== null && sameTile(at, MAIN_RENDER_TILE);
@@ -25,14 +25,17 @@ export function mainRenders(p: PlayerApi): boolean {
 }
 
 /**
- * Returns whether the player may lead an rp away from the cannon: the main renders there, or the teammate's call for a
- * render didn't come first.
+ * Returns whether you can lead an rp away from the cannon: main is rendering, or your teammate didn't call for a render
+ * first.
  */
 export function mayLeaveCannon(p: PlayerApi, othersCall: string): boolean {
   return mainRenders(p) || !heardChat(p, othersCall);
 }
 
-/** Returns whether the 2nd attacker and collector both called for a render or have a 30s, 36s or 42s lured onto them. */
+/**
+ * Returns whether 2a and coll are both leading rps, either by calling for a render or by having a 30s, 36s or 42s on
+ * them.
+ */
 export function bothLeadRps(p: PlayerApi): boolean {
   return needsRender(p, "2nd attacker", RP_ME_NEED_RENDER) && needsRender(p, "collector", TWO_A_RENDER);
 }
@@ -43,12 +46,12 @@ function needsRender(p: PlayerApi, name: string, call: string): boolean {
   return heardChat(p, call) || (seat !== undefined && rpOn(seat.position));
 }
 
-// a healer on a teammate this far from the platform stays there for its rps
+// if a healer is on someone this far from the platform, it isn't coming
 const HELD_AWAY = 10;
 
 /**
- * Returns whether the healer is lured onto a teammate who doesn't bring it to the platform tile: whoever renders by the
- * cannon. The defender takes its healers to the platform, as does the main unless it renders.
+ * Returns whether the healer is on someone who won't bring it to the platform, i.e. whoever is rendering by the cannon.
+ * Def always brings theirs, main does unless they're rendering.
  */
 export function heldAwayFrom(p: PlayerApi, { target }: HealerView, platform: Tile): boolean {
   if (target?.kind !== "player") {
@@ -61,7 +64,7 @@ export function heldAwayFrom(p: PlayerApi, { target }: HealerView, platform: Til
   return holder !== undefined && !toPlatform(holder.position) && !toPlatform(holder.destination);
 }
 
-/** Returns whether the healer is lured onto the collector, e.g. one it holds at the cannon. */
+/** Returns whether the healer is on coll, e.g. one they're holding at the cannon. */
 export function onCollector(p: PlayerApi, healer: HealerView): boolean {
   return !healer.dying && luredOntoRole(p, healer, "collector");
 }

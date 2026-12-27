@@ -36,7 +36,7 @@ export const TEN_RUN_UP: RunUp = { start: tile(17, 31), turnX: 17 };
 export function* runUpWest(p: PlayerApi, home: Tile, { start, turnX }: RunUp = RUN_UP_WEST): ScriptSteps {
   const heading = p.me.destination !== null && sameTile(p.me.destination, start);
   if (!heading) {
-    yield* p.send(p.clicks.walk(start));
+    yield* p.startWalking(start);
   }
   yield* p.waitUntil(() => p.me.position.x <= turnX);
   yield* p.startWalking(home);

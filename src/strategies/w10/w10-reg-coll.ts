@@ -14,23 +14,10 @@ import { WEST_EGG_WAIT } from "ba-sim/tiles/w10";
 import { FIRST_CALL_CHANGE } from "ba-sim/mechanics";
 
 const WEST_RUN = tile(15, 33);
-// the last pickup lands before the first call changes at 30.6, when uncalled eggs explode
-const LAST_PICKUP_LANDING = 50;
-const SEARCH_RADIUS = 6;
-// the eggs west of this stay out of the healers' sight
-const EAST_EDGE = 20;
-const EGG_ITEMS = ["red-egg", "green-egg", "blue-egg"] as const;
-// a healer this close to the launcher has been brought to the cannon
-const AT_THE_CANNON = 8;
-const SIXTY_SECOND = 7;
-// after the 60s's spawn check, by which it is late
-const LATE_SIXTY = 60.6;
-// by the cannon, in sight of the healer spawn
-const LATE_LURE = tile(24, 35);
 
 /**
- * Takes the first call's eggs with the attackers, then converts them to red after the call changes, loads them, and
- * shoots the spare ones at the healers brought to the cannon. During the main's stall it dupes reds.
+ * Grab first call eggs with attackers, convert to red after the call changes and load. Shoot spares at healers once
+ * they're at the cannon, dupe reds during main's stall.
  */
 export default collectorScript({
   id: "w10-reg-coll",
@@ -41,7 +28,7 @@ export default collectorScript({
   *run(c) {
     c.keepCalling();
     yield* c.walkTo(WEST_RUN);
-    yield* c.send(c.clicks.walk(WEST_EGG_WAIT));
+    yield* c.startWalking(WEST_EGG_WAIT);
     yield* gatherEggs(c);
     if (c.me.bagEggs > 0) {
       yield* c.send(c.clicks.emptyBag());
@@ -49,7 +36,7 @@ export default collectorScript({
     yield* c.waitUntilTime(FIRST_CALL_CHANGE);
     yield* convertToRed(c);
     if (c.me.count("red-egg") > 0) {
-      // the hopper takes 5 of a color, so spares stay in the inventory
+      // hopper only takes 5 of a color, keep spares in your inventory
       const reds = c.me.count("red-egg");
       yield* c.send(c.clicks.loadHopper(WEST_HOPPER));
       yield* c.waitUntil(() => c.me.count("red-egg") < reds);
@@ -61,7 +48,13 @@ export default collectorScript({
   },
 });
 
-// takes the first call's eggs that the fighters and rangers drop by the attackers, until the call changes
+// last pickup must land before the call changes at 30.6, eggs explode after
+const LAST_PICKUP_LANDING = 50;
+const SEARCH_RADIUS = 6;
+// eggs west of here are out of healer los
+const EAST_EDGE = 20;
+
+// grab first call eggs by the attackers until the call changes
 function* gatherEggs(c: CollectorApi): ScriptSteps {
   while (c.game.tick < LAST_PICKUP_LANDING) {
     const spot = nearestEgg(c, c.heard, { radius: SEARCH_RADIUS, allowed: (spot) => spot.x <= EAST_EDGE });
@@ -76,11 +69,13 @@ function* gatherEggs(c: CollectorApi): ScriptSteps {
   }
 }
 
+const EGG_ITEMS = ["red-egg", "green-egg", "blue-egg"] as const;
+
 function inInventory(c: CollectorApi): number {
   return EGG_ITEMS.reduce((sum, egg) => sum + c.me.count(egg), 0);
 }
 
-// blue converts to green and green to red, so blue takes two rounds
+// blues have to convert twice
 function* convertToRed(c: CollectorApi): ScriptSteps {
   while (c.me.count("blue-egg") + c.me.count("green-egg") > 0) {
     const before = c.me.count("red-egg") + c.me.count("green-egg") + c.me.count("blue-egg");
@@ -90,7 +85,7 @@ function* convertToRed(c: CollectorApi): ScriptSteps {
   }
 }
 
-// keeps one red loaded for the stall to hold, and shoots the rest at the healers brought to the cannon
+// keep one red loaded for the stall, shoot the rest at healers by the cannon
 function* shootExcessReds(c: CollectorApi): ScriptSteps {
   while (!clickLandsInStall(c)) {
     if (lateSixtyNeedsLure(c)) {
@@ -103,16 +98,26 @@ function* shootExcessReds(c: CollectorApi): ScriptSteps {
   }
 }
 
-// a 60s that spawns late needs someone in the spawn's sight, which is the collector if a reserve follows the defender
+const SIXTY_SECOND = 7;
+// 60s is late if it isn't out by now
+const LATE_SIXTY = 60.6;
+
+// a late 60s needs someone in its los. you do it if a reserve is already on def
 function lateSixtyNeedsLure(c: CollectorApi): boolean {
   return c.time >= LATE_SIXTY && c.game.healersOut < SIXTY_SECOND && reserveFollows(c, "defender");
 }
+
+// by the cannon, in healer spawn los
+const LATE_LURE = tile(24, 35);
 
 function* lureLateSixty(c: CollectorApi): ScriptSteps {
   yield* c.walkTo(LATE_LURE);
   yield* c.waitUntil(() => c.game.healersOut >= SIXTY_SECOND || !reserveFollows(c, "defender"));
   yield* c.send(c.clicks.openLauncher(WEST_LAUNCHER));
 }
+
+// a healer this close to the launcher counts as being at the cannon
+const AT_THE_CANNON = 8;
 
 function healerAtTheCannon(c: CollectorApi): boolean {
   return c.game.healers.some(({ dying, position }) => !dying && chebyshev(position, WEST_LAUNCHER) <= AT_THE_CANNON);

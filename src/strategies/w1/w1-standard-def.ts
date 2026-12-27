@@ -40,9 +40,8 @@ const MULTIKILL = {
 };
 
 /**
- * Drop center food so first runner e does not require bumping.
- * Second runner needs to be blocked if w. Coll usually does this, but if not, the def has time to do it.
- * Holds the trap for a multikill only on e e.
+ * Drop 2 center food, trail and ms. Block 2nd runner if it's west and if coll isn't blocking for you.
+ * Multi if runners are e e.
  */
 export default defenderScript({
   id: "w1-standard-def",
@@ -69,7 +68,6 @@ export default defenderScript({
         { at: { kind: "tile", tile: SHIR_MAINSTACK }, label: "2 good", color: GOOD_FOOD_COLOR },
       ],
     });
-    // running skips every other tile, so drop on the first tile the path stops on next to the trail
     yield* d.waitUntil(() => chebyshev(d.me.position, TRAIL) <= 1);
     yield* d.drop(1, d.badFood);
     yield* d.dropOnArrival(MAINSTACK_FOOD);
@@ -103,8 +101,7 @@ export default defenderScript({
   },
 });
 
-// Returns whether the runners go e e, where a west for the second runner counts as east since it's blocked. Waits for
-// the second runner's first move once the first went east.
+// Needed if runner perm is e e (blocked w counts as e).
 function* needsMultikill(d: DefenderApi): ScriptSteps<boolean> {
   if (seenMoves(d, 1)[0] !== "east") {
     return false;
