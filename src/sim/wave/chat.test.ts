@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { chat, FRIENDS_CHAT, MAX_CHAT_LENGTH, showsInChatbox, typedChat } from "./chat";
 import { InputQueue } from "../controller";
-import type { DefenderScript, HealerScript } from "../scripting/script";
-import { lateReserveCalls } from "../scripting/module/utils/penance/reserves";
-import { typedTime } from "../scripting/module/utils/wave-end/wave-end";
-import { ScriptedGame } from "../scripting/scripted-game";
+import type { DefenderScript, HealerScript } from "../../scripting/script";
+import { lateReserveCalls } from "../../ba-sim/utils/penance/reserves";
+import { typedTime } from "../../ba-sim/utils/wave-end/wave-end";
+import { ScriptedGame } from "../../scripting/run/scripted-game";
 import { testGame } from "../test-game";
-import { pushStall } from "../test-stalls";
+import { pushStall } from "../../scripting/api/test-stalls";
 import { tile } from "../tile";
 
 const chatOf = (game: ReturnType<typeof testGame>["game"]) =>

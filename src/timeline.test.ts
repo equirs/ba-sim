@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { Game, Role } from "./sim/game";
 import type { Player } from "./sim/player/player";
 import { HAMMER_SPAWN } from "./sim/arena-layout";
-import type { Script } from "./sim/scripting/script";
-import { recordWave, type Team } from "./sim/scripting/scripted-game";
+import type { Script } from "./scripting/script";
+import { recordWave, type Team } from "./scripting/run/scripted-game";
 import { tile, type Tile } from "./sim/tile";
-import { presetWave } from "./sim/scripting/preset";
-import { playOut } from "./sim/scripting/wave-run";
+import { presetWave } from "./scripting/preset";
+import { playOut } from "./scripting/run/wave-run";
 import { preset } from "./strategies/catalog";
 import { Timeline } from "./timeline";
 

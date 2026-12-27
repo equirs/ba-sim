@@ -1,5 +1,5 @@
 import type { WaveLog } from "./sim/log/wave-log";
-import type { HealerPlan } from "./sim/scripting/healer-plan";
+import type { HealerPlan } from "./scripting/healer-plan";
 import type { Command } from "./sim/commands/commands";
 import { InputQueue, type Controller } from "./sim/controller";
 import type { Game } from "./sim/game";
@@ -7,8 +7,8 @@ import type { GameOptions } from "./sim/game-options";
 import type { ItemKind } from "./sim/items/items";
 import type { Player } from "./sim/player/player";
 import { seatsOf, type ScrollOrder, type Seat } from "./sim/player/scroll-order";
-import { scriptSource } from "./sim/scripting/script-export";
-import { runMarksAt, type WaveRun } from "./sim/scripting/wave-run";
+import { scriptSource } from "./scripting/run/script-export";
+import { runMarksAt, type WaveRun } from "./scripting/run/wave-run";
 import {
   recordedCommands,
   replaying,
@@ -17,9 +17,9 @@ import {
   type ScriptPlay,
   type SeatPlay,
   type Team,
-} from "./sim/scripting/scripted-game";
-import type { SeatFailure, SeatMark, SeatTrace } from "./sim/scripting/seat-logs";
-import type { ShownTutorial } from "./sim/scripting/tutorial-log";
+} from "./scripting/run/scripted-game";
+import type { SeatFailure, SeatMark, SeatTrace } from "./scripting/run/seat-logs";
+import type { ShownTutorial } from "./scripting/run/tutorial-log";
 
 /** A seat's clicks, or its script until a click for the seat takes it over. */
 interface SeatTrack {

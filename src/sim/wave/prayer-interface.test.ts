@@ -3,7 +3,7 @@ import { InputQueue } from "../controller";
 import type { Game } from "../game";
 import { waveTick } from "./schedule";
 import { testGame } from "../test-game";
-import { pushStall } from "../test-stalls";
+import { pushStall } from "../../scripting/api/test-stalls";
 import { tile } from "../tile";
 
 const PRAYER = { type: "prayer", prayer: "Smite" } as const;

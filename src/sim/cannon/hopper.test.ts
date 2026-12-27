@@ -4,7 +4,7 @@ import { EGG_ITEMS } from "../items/items";
 import type { Player } from "../player/player";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
-import { HOPPER_CAP } from "../scripting/module/mechanics";
+import { HOPPER_CAP } from "../../ba-sim/mechanics";
 
 const EAST_LAUNCHER = tile(40, 34);
 

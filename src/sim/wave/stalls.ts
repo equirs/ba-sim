@@ -1,8 +1,8 @@
 import type { ActionAnimation } from "../player/appearance";
-import type { StallName } from "../scripting/module/core/items";
-import { isCapeStall, STALL_TICKS } from "../scripting/module/mechanics";
+import type { StallName } from "../../ba-sim/core/items";
+import { isCapeStall, STALL_TICKS } from "../../ba-sim/mechanics";
 
-export type { StallName } from "../scripting/module/core/items";
+export type { StallName } from "../../ba-sim/core/items";
 
 // the ticks after a combat hit that refuse a stall
 const COMBAT_BLOCK_TICKS = { emote: 16, item: 8 } as const;

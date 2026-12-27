@@ -1,6 +1,6 @@
 import type { Seat } from "../../sim/player/scroll-order";
-import type { Preset } from "../../sim/scripting/preset";
-import type { TutorialSlide } from "../../sim/scripting/module/core/tutorials";
+import type { Preset } from "../../scripting/preset";
+import type { TutorialSlide } from "../../ba-sim/core/tutorials";
 import { option, required } from "../dom";
 import { slideElements } from "./slide-text";
 import { SlideSearch, type FindSlide } from "./slide-search";

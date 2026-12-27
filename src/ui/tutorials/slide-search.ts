@@ -1,7 +1,7 @@
 import { ROLES } from "../../sim/game";
 import type { Seat } from "../../sim/player/scroll-order";
-import type { Preset } from "../../sim/scripting/preset";
-import type { TutorialSlide } from "../../sim/scripting/module/core/tutorials";
+import type { Preset } from "../../scripting/preset";
+import type { TutorialSlide } from "../../ba-sim/core/tutorials";
 import { required } from "../dom";
 
 /** A slide of a seat's script in a preset. */

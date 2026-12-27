@@ -1,8 +1,8 @@
-import { loadBuiltInScript } from "../sim/scripting/sandbox/native-script";
-import type { ScriptInfo } from "../sim/scripting/script-info";
-import { playOut } from "../sim/scripting/wave-run";
-import { userScriptLoader } from "../scripts/script-library";
-import { loadTeam } from "../scripts/team-spec";
+import { loadBuiltInScript } from "../scripting/sandbox/native-script";
+import type { ScriptInfo } from "../scripting/script-info";
+import { playOut } from "../scripting/run/wave-run";
+import { userScriptLoader } from "../script-library/script-library";
+import { loadTeam } from "../script-library/team-spec";
 import type { WaveReply, WaveRequest } from "./wave-messages";
 
 // Plays waves out with their scripts off the page's thread, as a restart does.

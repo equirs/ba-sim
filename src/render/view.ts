@@ -2,7 +2,7 @@ import type { CombatNpc } from "../sim/penance/combat-npcs/combat-npc";
 import type { Command, SceneObject, TrapName, UseOn } from "../sim/commands/commands";
 import type { Game } from "../sim/game";
 import type { Healer } from "../sim/penance/healers/healer";
-import type { HealerCode } from "../sim/scripting/script-info";
+import type { HealerCode } from "../scripting/script-info";
 import type { Seat } from "../sim/player/scroll-order";
 import type { Player } from "../sim/player/player";
 import type { Runner } from "../sim/penance/runners/runner";

@@ -17,8 +17,8 @@
     "noEmit": true,
     "allowJs": true,
     "paths": {
-      "ba-sim": ["./src/sim/scripting/module/index.ts"],
-      "ba-sim/*": ["./src/sim/scripting/module/*.ts"]
+      "ba-sim": ["./src/ba-sim/index.ts"],
+      "ba-sim/*": ["./src/ba-sim/*.ts"]
     }
   },
   "include": ["src", "vite.config.ts"]

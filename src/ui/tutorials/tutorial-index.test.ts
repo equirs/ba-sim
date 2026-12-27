@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { PRESETS } from "../../strategies/catalog";
-import { presetWave } from "../../sim/scripting/preset";
-import { playOut } from "../../sim/scripting/wave-run";
+import { presetWave } from "../../scripting/preset";
+import { playOut } from "../../scripting/run/wave-run";
 import type { GameOptions } from "../../sim/game-options";
 import type { HealerRoam } from "../../sim/penance/healers/healer-control";
-import type { TutorialSlide } from "../../sim/scripting/module/core/tutorials";
+import type { TutorialSlide } from "../../ba-sim/core/tutorials";
 import { parseHealerLures } from "../plugins/healer-lures";
 import { parseMovements } from "../settings/settings-panel";
 import { forcedCalls } from "../setup/forced-calls";

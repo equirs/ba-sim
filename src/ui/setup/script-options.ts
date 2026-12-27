@@ -1,4 +1,4 @@
-import type { ScriptInfo } from "../../sim/scripting/script-info";
+import type { ScriptInfo } from "../../scripting/script-info";
 import { option } from "../dom";
 
 /** The script picker value for a seat that plays idle. */

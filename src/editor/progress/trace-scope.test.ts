@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Frame, LineTrace } from "../../sim/scripting/line-trace";
+import type { Frame, LineTrace } from "../../scripting/run/line-trace";
 import { calledScope, SCRIPT_SCOPE, scopedTrace, type TraceScope } from "./trace-scope";
 
 const script = (line: number): Frame => ({ file: null, line });

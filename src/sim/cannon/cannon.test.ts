@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { InputQueue } from "../controller";
 import { testGame } from "../test-game";
 import { tile, type Tile } from "../tile";
-import { eggFlightTicks, HOPPER_CAP } from "../scripting/module/mechanics";
+import { eggFlightTicks, HOPPER_CAP } from "../../ba-sim/mechanics";
 
 const EAST_LAUNCHER = tile(40, 34);
 const BELOW_LAUNCHER = tile(40, 33);

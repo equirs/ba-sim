@@ -1,6 +1,6 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import type { ScriptEnd } from "../../sim/scripting/line-trace";
+import type { ScriptEnd } from "../../scripting/run/line-trace";
 import { lineMarks } from "./line-marks";
 import { statementTree } from "./statement-tree";
 import type { ScopedTrace } from "./trace-scope";

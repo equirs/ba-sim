@@ -1,4 +1,4 @@
-import type { Frame, LineTrace, ScriptEnd } from "../../sim/scripting/line-trace";
+import type { Frame, LineTrace, ScriptEnd } from "../../scripting/run/line-trace";
 
 /** The frames that called into a file, outermost first, and that file. */
 export interface TraceScope {

@@ -5,7 +5,7 @@ import type { Game } from "../game";
 import type { Arrow, WeaponKind } from "../items/items";
 import { boostingPotions } from "../items/potions";
 import type { Player } from "../player/player";
-import { BOUNCE_RANGE } from "../scripting/module/mechanics";
+import { BOUNCE_RANGE } from "../../ba-sim/mechanics";
 import { chebyshev } from "../tile";
 import { burningClawSpecDamage, maxBurningClawSpecDamage } from "./burning-claw-spec";
 import { clawSpecDamage, maxClawSpecDamage } from "./claw-spec";

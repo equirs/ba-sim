@@ -1,7 +1,7 @@
 import { showsInChatbox } from "../../sim/wave/chat";
 import type { Game } from "../../sim/game";
 import type { Player } from "../../sim/player/player";
-import type { HealerCode } from "../../sim/scripting/script-info";
+import type { HealerCode } from "../../scripting/script-info";
 import { SEAT_ROLES, type Seat } from "../../sim/player/scroll-order";
 import type { Point } from "../../render/camera";
 import type { GuiCanvas, Size } from "../gui-canvas";

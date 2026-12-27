@@ -1,6 +1,6 @@
 import type * as monaco from "monaco-editor";
-import type { TraceReport } from "../../scripts/editor-channel";
-import type { LineTrace } from "../../sim/scripting/line-trace";
+import type { TraceReport } from "../../script-library/editor-channel";
+import type { LineTrace } from "../../scripting/run/line-trace";
 import type { EditorParts, Selection } from "../script-editor";
 import { scriptAnalysis } from "../worker/script-analysis";
 import { lineMarks } from "./line-marks";

@@ -5,7 +5,7 @@ import { Healer } from "../penance/healers/healer";
 import type { Hit } from "../penance/hits";
 import { Runner } from "../penance/runners/runner";
 import type { Player } from "../player/player";
-import { typedTime } from "../scripting/module/core/time";
+import { typedTime } from "../../ba-sim/core/time";
 import type { Tile } from "../tile";
 
 /** What an entry is about, with the name of its filter in the logs window. */

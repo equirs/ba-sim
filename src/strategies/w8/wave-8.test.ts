@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { waveTick } from "../../sim/wave/schedule";
-import { presetWave } from "../../sim/scripting/preset";
-import { play } from "../../sim/scripting/sweep";
+import { presetWave } from "../../scripting/preset";
+import { play } from "../../scripting/run/sweep";
 import { inRenderDistance } from "../../sim/player/render-distance";
-import { HENKE_MAINSTACK } from "../../sim/scripting/module/tiles";
+import { HENKE_MAINSTACK } from "../../ba-sim/tiles";
 import { sameTile, tile } from "../../sim/tile";
 import { preset } from "../catalog";
 

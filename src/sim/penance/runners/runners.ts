@@ -1,7 +1,7 @@
 import { at, record } from "../../log/wave-log";
 import type { Game } from "../../game";
 import { chebyshev } from "../../tile";
-import { TRAP_CHARGES } from "../../scripting/module/mechanics";
+import { TRAP_CHARGES } from "../../../ba-sim/mechanics";
 import type { Trap } from "../../wave/trap";
 import type { PenanceCounts } from "../../waves";
 import { PenanceGroup } from "../penance-group";

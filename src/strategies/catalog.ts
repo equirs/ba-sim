@@ -1,5 +1,5 @@
-import type { Preset } from "../sim/scripting/preset";
-import type { ScriptInfo } from "../sim/scripting/script-info";
+import type { Preset } from "../scripting/preset";
+import type { ScriptInfo } from "../scripting/script-info";
 import { EARLY_PRESETS } from "./presets-early";
 import { LATE_PRESETS } from "./presets-late";
 

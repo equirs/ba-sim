@@ -1,4 +1,4 @@
-import type { Preset } from "../sim/scripting/preset";
+import type { Preset } from "../scripting/preset";
 import waveSixFiftySeven from "./w6/w6-57s-def";
 import fiftySevenCollector from "./w6/w6-57s-coll";
 import fiftySevenHealer from "./w6/w6-57s-healer";

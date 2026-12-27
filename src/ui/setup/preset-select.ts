@@ -1,7 +1,7 @@
-import type { PresetMemory } from "../../scripts/preset-memory";
-import type { Preset } from "../../sim/scripting/preset";
+import type { PresetMemory } from "../../script-library/preset-memory";
+import type { Preset } from "../../scripting/preset";
 import { SCROLL_ORDERS, type ScrollOrder } from "../../sim/player/scroll-order";
-import { FORMATS, formatOf } from "../../sim/scripting/formats";
+import { FORMATS, formatOf } from "../../scripting/formats";
 import { PRESETS, presetKey } from "../../strategies/catalog";
 import { option, required } from "../dom";
 import { SyncedChange } from "../settings/saved-settings";

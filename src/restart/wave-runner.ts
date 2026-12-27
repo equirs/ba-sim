@@ -1,6 +1,6 @@
 import type { GameOptions } from "../sim/game-options";
-import type { WaveRun } from "../sim/scripting/wave-run";
-import type { TeamSpec } from "../scripts/team-spec";
+import type { WaveRun } from "../scripting/run/wave-run";
+import type { TeamSpec } from "../script-library/team-spec";
 import type { WaveReply, WaveRequest } from "./wave-messages";
 
 interface Pending {

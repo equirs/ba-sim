@@ -1,5 +1,5 @@
 import type { Role } from "../sim/game";
-import type { Preset } from "../sim/scripting/preset";
+import type { Preset } from "../scripting/preset";
 import { presetKey, presetOfKey, PRESETS } from "../strategies/catalog";
 import { isTileMarker } from "./marker-json";
 import type { TileMarker } from "./tile-markers";

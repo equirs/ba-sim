@@ -1,6 +1,6 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { MODULE_FILES } from "../../sim/scripting/module-files";
+import { MODULE_FILES } from "../../scripting/module-files";
 import { tileAt } from "./tile-evaluator";
 
 const SCRIPT = "/scripts/script.ts";

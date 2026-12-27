@@ -4,7 +4,7 @@ import type { Game } from "../game";
 import { waveTick } from "./schedule";
 import type { StallName } from "./stalls";
 import { testGame } from "../test-game";
-import { pushStall } from "../test-stalls";
+import { pushStall } from "../../scripting/api/test-stalls";
 import { tile, type Tile } from "../tile";
 
 const MAIN_START = tile(24, 46);

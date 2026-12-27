@@ -6,7 +6,7 @@ import type { RenderRangeOptions } from "../../render/canvas/render-fade";
 import { targetCenter } from "../../render/motion/target-center";
 import type { Frame, GameView } from "../../render/view";
 import type { ItemKind } from "../../sim/items/items";
-import type { ShownPoint } from "../../sim/scripting/tutorial-log";
+import type { ShownPoint } from "../../scripting/run/tutorial-log";
 import type { OutlinedPoint } from "./label-places";
 
 /** What the outlines are found from. */

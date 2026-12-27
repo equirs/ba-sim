@@ -3,7 +3,7 @@ import { hasLineOfSight } from "../map/line-of-sight";
 import { pathToClosest } from "../player/pathing";
 import type { Player } from "../player/player";
 import { tilesNextTo, type Actor } from "../player/reach";
-import { SPELL_RANGE } from "../scripting/module/mechanics";
+import { SPELL_RANGE } from "../../ba-sim/mechanics";
 import { chebyshev, sameTile } from "../tile";
 import type { Target } from "./commands";
 import type { NpcRef } from "./spells";

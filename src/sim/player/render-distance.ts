@@ -1,4 +1,4 @@
-import { RENDER_DISTANCE } from "../scripting/module/mechanics";
+import { RENDER_DISTANCE } from "../../ba-sim/mechanics";
 import { chebyshev, type Tile } from "../tile";
 
 export { RENDER_DISTANCE };

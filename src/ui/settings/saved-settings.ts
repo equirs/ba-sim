@@ -1,5 +1,5 @@
 import { bindNumberLimits } from "./number-limits";
-import { watchKey } from "../../scripts/storage-events";
+import { watchKey } from "../../script-library/storage-events";
 
 const STORAGE_KEY = "ba-sim.settings";
 

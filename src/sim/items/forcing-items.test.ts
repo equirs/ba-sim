@@ -5,7 +5,7 @@ import type { Command } from "../commands/commands";
 import type { ForcingItem } from "./items";
 import { FIRST_CALL_CHANGE, WaveSchedule, waveTick } from "../wave/schedule";
 import { testGame } from "../test-game";
-import { pushStall } from "../test-stalls";
+import { pushStall } from "../../scripting/api/test-stalls";
 import { tile } from "../tile";
 
 // the first spawn check is due on tick 10

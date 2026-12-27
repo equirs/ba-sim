@@ -1,5 +1,5 @@
 import type * as monaco from "monaco-editor";
-import type { EditorChannel } from "../../scripts/editor-channel";
+import type { EditorChannel } from "../../script-library/editor-channel";
 import type { Tile } from "../../sim/tile";
 import type { Monaco } from "../monaco-setup";
 import { scriptAnalysis } from "../worker/script-analysis";

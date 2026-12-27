@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Game } from "../../sim/game";
 import { waveTick } from "../../sim/wave/schedule";
-import { presetWave } from "../../sim/scripting/preset";
-import { play, sweep } from "../../sim/scripting/sweep";
-import { HENKE_MAINSTACK, SHIR_MAINSTACK } from "../../sim/scripting/module/tiles";
+import { presetWave } from "../../scripting/preset";
+import { play, sweep } from "../../scripting/run/sweep";
+import { HENKE_MAINSTACK, SHIR_MAINSTACK } from "../../ba-sim/tiles";
 import { sameTile, tile, type Tile } from "../../sim/tile";
 import { preset } from "../catalog";
 

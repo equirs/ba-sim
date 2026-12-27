@@ -1,4 +1,4 @@
-import { RUNNER_CYCLE } from "../../scripting/module/mechanics";
+import { RUNNER_CYCLE } from "../../../ba-sim/mechanics";
 
 // a cycle spans two AI runs
 export const AI_PERIOD = RUNNER_CYCLE / 2;

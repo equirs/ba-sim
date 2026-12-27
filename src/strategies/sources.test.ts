@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SCRIPT_MODULES } from "../sim/scripting/sandbox/script-module";
+import { SCRIPT_MODULES } from "../scripting/sandbox/script-module";
 import { SCRIPTS } from "./catalog";
 import { builtInSource } from "./sources";
 

@@ -10,7 +10,7 @@ import type { Player } from "../player/player";
 import { finishStall } from "./stall-items";
 import { sameTile, type Tile } from "../tile";
 import { REPAIR_TICKS } from "../timings";
-import { TRAP_CHARGES } from "../scripting/module/mechanics";
+import { TRAP_CHARGES } from "../../ba-sim/mechanics";
 import type { Trap } from "../wave/trap";
 
 const FOOD_TAKE_AMOUNT = 5;

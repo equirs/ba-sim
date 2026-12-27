@@ -1,8 +1,8 @@
-import type { ScriptLibrary } from "../../scripts/script-library";
-import { pickCode } from "../../sim/scripting/healer-plan";
-import { formatParam, ParamStore, parseParam } from "../../scripts/team-params";
-import { fittingScripts, PickStore, type Picks } from "../../scripts/team-picks";
-import type { Preset } from "../../sim/scripting/preset";
+import type { ScriptLibrary } from "../../script-library/script-library";
+import { pickCode } from "../../scripting/healer-plan";
+import { formatParam, ParamStore, parseParam } from "../../script-library/team-params";
+import { fittingScripts, PickStore, type Picks } from "../../script-library/team-picks";
+import type { Preset } from "../../scripting/preset";
 import {
   type HealerCode,
   type ParamValues,
@@ -10,9 +10,9 @@ import {
   type SecondsParam,
   type TileParam,
   type ToggleParam,
-} from "../../sim/scripting/script-info";
-import type { Team } from "../../sim/scripting/scripted-game";
-import { teamOf, type TeamSpec } from "../../scripts/team-spec";
+} from "../../scripting/script-info";
+import type { Team } from "../../scripting/run/scripted-game";
+import { teamOf, type TeamSpec } from "../../script-library/team-spec";
 import { seatLabel, seatsOf, type ScrollOrder, type Seat } from "../../sim/player/scroll-order";
 import type { Tile } from "../../sim/tile";
 import { required } from "../dom";

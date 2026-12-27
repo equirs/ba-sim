@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Game } from "../../sim/game";
 import type { PoisonFood } from "../../sim/items/items";
-import { presetWave } from "../../sim/scripting/preset";
-import { play } from "../../sim/scripting/sweep";
+import { presetWave } from "../../scripting/preset";
+import { play } from "../../scripting/run/sweep";
 import { sameTile, tile } from "../../sim/tile";
 import { waveTick } from "../../sim/wave/schedule";
 import { preset } from "../catalog";

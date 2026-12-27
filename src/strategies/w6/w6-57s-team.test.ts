@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Game } from "../../sim/game";
 import { HEALER_SCENARIOS } from "../../sim/penance/healers/healer-control";
 import { waveTick } from "../../sim/wave/schedule";
-import { presetWave } from "../../sim/scripting/preset";
-import { play } from "../../sim/scripting/sweep";
+import { presetWave } from "../../scripting/preset";
+import { play } from "../../scripting/run/sweep";
 import { preset } from "../catalog";
 
 const SOUTH = ["s", "s", "s", "s", "s", "s"];

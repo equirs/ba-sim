@@ -1,4 +1,4 @@
-import { BAD_FOOD_COLOR, GOOD_FOOD_COLOR } from "../sim/scripting/module/utils/defender/food-colors";
+import { BAD_FOOD_COLOR, GOOD_FOOD_COLOR } from "../ba-sim/utils/defender/food-colors";
 import type { ItemKind } from "../sim/items/items";
 
 export const PALETTE = {

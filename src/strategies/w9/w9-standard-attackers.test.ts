@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { npcCanSee } from "../../sim/map/line-of-sight";
-import { presetWave } from "../../sim/scripting/preset";
-import { ScriptedGame, teamPlays } from "../../sim/scripting/scripted-game";
+import { presetWave } from "../../scripting/preset";
+import { ScriptedGame, teamPlays } from "../../scripting/run/scripted-game";
 import { waveTick } from "../../sim/wave/schedule";
 import { preset } from "../catalog";
 

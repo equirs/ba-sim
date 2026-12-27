@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { HEALER_SCENARIOS } from "../../sim/penance/healers/healer-control";
 import type { EggItem } from "../../sim/items/items";
 import { waveTick } from "../../sim/wave/schedule";
-import { presetWave } from "../../sim/scripting/preset";
-import { play, sweep } from "../../sim/scripting/sweep";
+import { presetWave } from "../../scripting/preset";
+import { play, sweep } from "../../scripting/run/sweep";
 import { sameTile, type Tile } from "../../sim/tile";
 import { preset } from "../catalog";
 

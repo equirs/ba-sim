@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { InputQueue } from "../sim/controller";
 import { testGame } from "../sim/test-game";
-import { pushStall } from "../sim/test-stalls";
+import { pushStall } from "../scripting/api/test-stalls";
 import { tile } from "../sim/tile";
 import { ScrollerInterfaces } from "../sim/wave/scroller-interfaces";
 import { eastSideCounts, interfaceDots, nextCheckText, stallEndText, stallText, westSideCounts } from "./hud";

@@ -1,6 +1,6 @@
 import type { Seat } from "../../sim/player/scroll-order";
-import type { Preset } from "../../sim/scripting/preset";
-import type { TutorialSlide } from "../../sim/scripting/module/core/tutorials";
+import type { Preset } from "../../scripting/preset";
+import type { TutorialSlide } from "../../ba-sim/core/tutorials";
 
 /** The slides of one seat in a strat. */
 export interface StratTutorials {

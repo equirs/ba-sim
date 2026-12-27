@@ -1,7 +1,7 @@
 import type { Game } from "../game";
 import { ZONE_SIZE } from "../items/ground-items";
 import type { Hit, HitCause } from "../penance/hits";
-import { CANNON_RANGE } from "../scripting/module/mechanics";
+import { CANNON_RANGE } from "../../ba-sim/mechanics";
 import { chebyshev, type Tile } from "../tile";
 import type { Stun } from "./stun";
 

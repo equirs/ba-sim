@@ -1,6 +1,6 @@
 import type { AttackStyle } from "../wave/calls";
 import type { WeaponKind } from "../items/items";
-import { WEAPON_RANGES } from "../scripting/module/mechanics";
+import { WEAPON_RANGES } from "../../ba-sim/mechanics";
 
 /** A combat tab button's stance, which sets its level bonuses and, for melee, the call it counts as. */
 export type Stance = "accurate" | "aggressive" | "controlled" | "defensive" | "rapid" | "longrange";

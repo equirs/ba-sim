@@ -1,4 +1,4 @@
-import { TRAP_CHARGES } from "../sim/scripting/module/mechanics";
+import { TRAP_CHARGES } from "../ba-sim/mechanics";
 import type { Trap } from "../sim/wave/trap";
 import type { Tile } from "../sim/tile";
 import { PALETTE } from "./palette";

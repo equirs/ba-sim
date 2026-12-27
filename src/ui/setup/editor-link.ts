@@ -1,5 +1,5 @@
-import type { EditorChannel, EditorMessage, FailureReport, TraceReport } from "../../scripts/editor-channel";
-import type { ScriptLibrary } from "../../scripts/script-library";
+import type { EditorChannel, EditorMessage, FailureReport, TraceReport } from "../../script-library/editor-channel";
+import type { ScriptLibrary } from "../../script-library/script-library";
 import { waveSeconds } from "../../sim/wave/schedule";
 import type { Tile } from "../../sim/tile";
 import type { Timeline } from "../../timeline";

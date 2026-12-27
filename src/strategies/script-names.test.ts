@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fittingScripts } from "../scripts/team-picks";
+import { fittingScripts } from "../script-library/team-picks";
 import { SEAT_ROLES, type Seat } from "../sim/player/scroll-order";
 import { SCRIPTS } from "./catalog";
 

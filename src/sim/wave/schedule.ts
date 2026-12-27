@@ -1,9 +1,9 @@
 import type { ForcingItem } from "../items/items";
 import { ScrollerInterfaces } from "./scroller-interfaces";
-import { waveSeconds, waveTick } from "../scripting/module/core/time";
-import { FIRST_CALL_CHANGE as FIRST_CHANGE_TIME, SPAWN_INTERVAL } from "../scripting/module/mechanics";
+import { waveSeconds, waveTick } from "../../ba-sim/core/time";
+import { FIRST_CALL_CHANGE as FIRST_CHANGE_TIME, SPAWN_INTERVAL } from "../../ba-sim/mechanics";
 
-export { waveSeconds, waveTick } from "../scripting/module/core/time";
+export { waveSeconds, waveTick } from "../../ba-sim/core/time";
 
 // Tick numbers match the ba-achievements plugin logs, where the wave's first tick is 1.
 

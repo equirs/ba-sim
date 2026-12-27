@@ -1,4 +1,4 @@
-import type { Preset } from "../sim/scripting/preset";
+import type { Preset } from "../scripting/preset";
 import waveFiveOneOverstock from "./w5/w5-54s-def";
 import oneOverstockCollector from "./w5/w5-54s-coll";
 import oneOverstockMain from "./w5/w5-54s-main";

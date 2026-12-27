@@ -1,4 +1,4 @@
-import { tutorialAt, type ShownTutorial } from "../../sim/scripting/tutorial-log";
+import { tutorialAt, type ShownTutorial } from "../../scripting/run/tutorial-log";
 import type { Timeline } from "../../timeline";
 import { required } from "../dom";
 

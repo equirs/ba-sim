@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ROLES } from "../sim/game";
-import { loadNativeScript } from "../sim/scripting/sandbox/native-script";
+import { loadNativeScript } from "../scripting/sandbox/native-script";
 import { scriptTemplate } from "./script-template";
 
 describe("scriptTemplate", () => {

@@ -1,8 +1,8 @@
 import type * as monaco from "monaco-editor";
-import type { FailureReport } from "../scripts/editor-channel";
-import type { ScriptLibrary, UserScript } from "../scripts/script-library";
+import type { FailureReport } from "../script-library/editor-channel";
+import type { ScriptLibrary, UserScript } from "../script-library/script-library";
 import { waveSeconds } from "../sim/wave/schedule";
-import type { ScriptInfo } from "../sim/scripting/script-info";
+import type { ScriptInfo } from "../scripting/script-info";
 import { builtInSource } from "../strategies/sources";
 import type { Monaco } from "./monaco-setup";
 

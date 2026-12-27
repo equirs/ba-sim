@@ -1,7 +1,7 @@
 import type * as monaco from "monaco-editor";
-import type { ScriptLibrary, UserScript } from "../scripts/script-library";
-import { fittingScripts, seatScripts } from "../scripts/team-picks";
-import type { ScriptInfo } from "../sim/scripting/script-info";
+import type { ScriptLibrary, UserScript } from "../script-library/script-library";
+import { fittingScripts, seatScripts } from "../script-library/team-picks";
+import type { ScriptInfo } from "../scripting/script-info";
 import { seatLabel, seatsOf, type ScrollOrder, type Seat } from "../sim/player/scroll-order";
 import { option, optionGroup, required } from "../ui/dom";
 import { IDLE, scriptOptions } from "../ui/setup/script-options";

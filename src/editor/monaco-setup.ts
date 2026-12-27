@@ -1,6 +1,6 @@
 import * as monaco from "monaco-editor";
 import EditorWorker from "monaco-editor/editor/editor.worker?worker";
-import { MODULE_FILES } from "../sim/scripting/module-files";
+import { MODULE_FILES } from "../scripting/module-files";
 import { registerFolding } from "./folding/folding";
 import ScriptWorker from "./worker/script-worker?worker";
 

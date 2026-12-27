@@ -1,8 +1,8 @@
 import type * as monaco from "monaco-editor";
-import type { EditorChannel, EditorMessage } from "../scripts/editor-channel";
-import type { ScriptLibrary } from "../scripts/script-library";
-import type { PickStore } from "../scripts/team-picks";
-import type { ScriptInfo } from "../sim/scripting/script-info";
+import type { EditorChannel, EditorMessage } from "../script-library/editor-channel";
+import type { ScriptLibrary } from "../script-library/script-library";
+import type { PickStore } from "../script-library/team-picks";
+import type { ScriptInfo } from "../scripting/script-info";
 import type { Seat } from "../sim/player/scroll-order";
 import { IDLE } from "../ui/setup/script-options";
 import { idFor, withField } from "./script-name";

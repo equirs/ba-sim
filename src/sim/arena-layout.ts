@@ -1,17 +1,10 @@
 import { EAST_CANNON, HORN_OF_GLORY, WEST_CANNON } from "./map/platforms";
 import { SHARED_SCENERY, WAVE_TEN_SCENERY, type Scenery } from "./map/scenery";
-import { EAST_TRAP, WEST_LOGS, EAST_LOGS, RUNNER_SPAWN } from "./scripting/module/tiles";
-import * as w10 from "./scripting/module/tiles/w10";
+import { EAST_TRAP, WEST_LOGS, EAST_LOGS, RUNNER_SPAWN } from "../ba-sim/tiles";
+import * as w10 from "../ba-sim/tiles/w10";
 import { area, inArea, tile, type Area, type Tile } from "./tile";
 
-export {
-  COLLECTOR_CONVERTER,
-  EAST_TRAP,
-  FIGHTER_SPAWN,
-  HAMMER_SPAWN,
-  RANGER_SPAWN,
-  WEST_TRAP,
-} from "./scripting/module/tiles";
+export { COLLECTOR_CONVERTER, EAST_TRAP, FIGHTER_SPAWN, HAMMER_SPAWN, RANGER_SPAWN, WEST_TRAP } from "../ba-sim/tiles";
 
 // in game coordinates, the same in every wave unless the layout below says otherwise
 

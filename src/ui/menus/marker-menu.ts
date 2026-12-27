@@ -1,7 +1,7 @@
 import type { LosMarker } from "../../markers/los-marker";
 import type { MarkerPlace, MarkerScope, TileMarker, TileMarkers } from "../../markers/tile-markers";
 import type { Point } from "../../render/camera";
-import type { Preset } from "../../sim/scripting/preset";
+import type { Preset } from "../../scripting/preset";
 import type { Role } from "../../sim/game";
 import { presetKey, presetOfKey } from "../../strategies/catalog";
 import { SEAT_ROLES } from "../../sim/player/scroll-order";

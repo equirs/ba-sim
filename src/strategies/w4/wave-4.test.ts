@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds, waveTick } from "../../sim/wave/schedule";
-import type { DefenderScript } from "../../sim/scripting/script";
-import { scriptOf } from "../../sim/scripting/script-info";
-import { play, sweep, type SweepResult } from "../../sim/scripting/sweep";
+import type { DefenderScript } from "../../scripting/script";
+import { scriptOf } from "../../scripting/script-info";
+import { play, sweep, type SweepResult } from "../../scripting/run/sweep";
 import { tile } from "../../sim/tile";
-import { presetWave } from "../../sim/scripting/preset";
+import { presetWave } from "../../scripting/preset";
 import { preset } from "../catalog";
-import { RECOVERY_FOOD, recoverWestRunner } from "../../sim/scripting/module/utils/defender/west-runners";
-import { HENKE_MAINSTACK, HENKE_TRAIL, NORTH_WEST_OF_TRAP } from "../../sim/scripting/module/tiles";
+import { RECOVERY_FOOD, recoverWestRunner } from "../../ba-sim/utils/defender/west-runners";
+import { HENKE_MAINSTACK, HENKE_TRAIL, NORTH_WEST_OF_TRAP } from "../../ba-sim/tiles";
 import soloWaveFour from "./w4-standard-def";
 
 function seconds(tick: number | null | undefined): number {

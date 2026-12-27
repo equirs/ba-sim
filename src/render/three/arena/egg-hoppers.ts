@@ -1,6 +1,6 @@
 import { BoxGeometry, Group, Mesh, MeshLambertMaterial } from "three";
 import type { Cannon } from "../../../sim/cannon/cannon";
-import { HOPPER_CAP } from "../../../sim/scripting/module/mechanics";
+import { HOPPER_CAP } from "../../../ba-sim/mechanics";
 import type { Game } from "../../../sim/game";
 import { PALETTE } from "../../palette";
 import { modelMesh, type CacheModelName, type CacheModels } from "../models/cache-models";

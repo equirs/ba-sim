@@ -3,7 +3,7 @@ import type { Game } from "../game";
 import { DEALT_POISON, damageBy } from "../penance/hits";
 import { GREEN_DAMAGE } from "../penance/healers/healer";
 import type { Player } from "../player/player";
-import { eggFlightTicks, HOPPER_CAP, RED_DAMAGE, SPLASH_RADIUS } from "../scripting/module/mechanics";
+import { eggFlightTicks, HOPPER_CAP, RED_DAMAGE, SPLASH_RADIUS } from "../../ba-sim/mechanics";
 import { chebyshev, type Tile } from "../tile";
 import { pickEggTarget, splashOrder, type EggAim, type EggTarget } from "./egg-targets";
 import { GreenPoison } from "./green-poison";

@@ -1,6 +1,6 @@
 import type { Point } from "../../render/camera";
 import { SANS_FONT } from "../../render/fonts";
-import type { ShownTutorial } from "../../sim/scripting/tutorial-log";
+import type { ShownTutorial } from "../../scripting/run/tutorial-log";
 import { inView, labelPlaces, type LabelPlace, type OutlinedPoint } from "./label-places";
 import { minimapMarks, outlinedPoints, type MinimapMark, type OutlineSources } from "./outlined-points";
 import { slideElements } from "./slide-text";

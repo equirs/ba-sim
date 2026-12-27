@@ -1,10 +1,10 @@
 import { WaveRunner } from "../../restart/wave-runner";
 import type { GameOptions } from "../../sim/game-options";
 import { waveSeconds } from "../../sim/wave/schedule";
-import type { WaveRun } from "../../sim/scripting/wave-run";
-import type { Recording, Team } from "../../sim/scripting/scripted-game";
+import type { WaveRun } from "../../scripting/run/wave-run";
+import type { Recording, Team } from "../../scripting/run/scripted-game";
 import type { Seat } from "../../sim/player/scroll-order";
-import type { TeamSpec } from "../../scripts/team-spec";
+import type { TeamSpec } from "../../script-library/team-spec";
 import type { Timeline } from "../../timeline";
 
 /** A restart's settings and team, with the team also as plain data for the worker. */

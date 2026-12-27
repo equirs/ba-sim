@@ -4,7 +4,7 @@ import { htmlIncludes } from "./html-includes.js";
 export default defineConfig({
   plugins: [htmlIncludes()],
   // built-in scripts import the "ba-sim" modules as shared scripts do, e.g. "ba-sim/tiles" from module/tiles.ts
-  resolve: { alias: { "ba-sim": "/src/sim/scripting/module" } },
+  resolve: { alias: { "ba-sim": "/src/ba-sim" } },
   // relative asset paths so the build works from any static host subpath (e.g. GitHub Pages)
   base: "./",
   build: {

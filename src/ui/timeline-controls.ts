@@ -3,7 +3,7 @@ import { waveSeconds } from "../sim/wave/schedule";
 import type { Timeline } from "../timeline";
 import { COPY_MARKS, copyText } from "./settings/clipboard";
 import { isTextField, required } from "./dom";
-import type { ShownTutorial } from "../sim/scripting/tutorial-log";
+import type { ShownTutorial } from "../scripting/run/tutorial-log";
 import type { SeatTutorials } from "./tutorials/seat-tutorials";
 import { DEATH_TICKS } from "../sim/health/land-hits";
 

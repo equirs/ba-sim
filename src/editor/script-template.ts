@@ -1,6 +1,6 @@
 import type { Role } from "../sim/game";
-import { SCRIPT_HELPERS } from "../sim/scripting/script-info";
-import type { Format } from "../sim/scripting/module/core/api";
+import { SCRIPT_HELPERS } from "../scripting/script-info";
+import type { Format } from "../ba-sim/core/api";
 
 /** Returns the source of a new script for the role, wave and format, with the first id `taken` says is free. */
 export function scriptTemplate(role: Role, wave: number, format: Format, taken: (id: string) => boolean): string {

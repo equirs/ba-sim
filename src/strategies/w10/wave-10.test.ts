@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds, waveTick } from "../../sim/wave/schedule";
-import { presetWave } from "../../sim/scripting/preset";
+import { presetWave } from "../../scripting/preset";
 import { preset } from "../catalog";
-import { play, sweep } from "../../sim/scripting/sweep";
-import { scriptOf } from "../../sim/scripting/script-info";
+import { play, sweep } from "../../scripting/run/sweep";
+import { scriptOf } from "../../scripting/script-info";
 import tordontDoubleTen from "./w10-x-69s-def";
 import tordontRegTen from "./w10-reg-def";
 

@@ -1,7 +1,7 @@
-import { EditorChannel } from "../scripts/editor-channel";
-import { ScriptLibrary } from "../scripts/script-library";
-import { ScriptStore } from "../scripts/script-store";
-import { PickStore } from "../scripts/team-picks";
+import { EditorChannel } from "../script-library/editor-channel";
+import { ScriptLibrary } from "../script-library/script-library";
+import { ScriptStore } from "../script-library/script-store";
+import { PickStore } from "../script-library/team-picks";
 import { browserStorage, required } from "../ui/dom";
 import { saveSettings, watchSettings } from "../ui/settings/saved-settings";
 import { createEditor, setUpMonaco } from "./monaco-setup";

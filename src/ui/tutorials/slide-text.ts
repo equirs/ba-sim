@@ -1,4 +1,4 @@
-import type { TutorialSlide } from "../../sim/scripting/module/core/tutorials";
+import type { TutorialSlide } from "../../ba-sim/core/tutorials";
 
 /** A piece of a paragraph, which is a link when it has a URL. */
 export interface TextPiece {

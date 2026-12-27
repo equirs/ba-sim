@@ -26,7 +26,7 @@ function imagePath(wave: ArenaWave): string {
 }
 
 const MODULES = import.meta.glob<Readonly<Record<string, unknown>>>(
-  ["../sim/scripting/module/{index,tiles}.ts", "../sim/scripting/module/{tiles,utils}/*.ts"],
+  ["../ba-sim/{index,tiles}.ts", "../ba-sim/{tiles,utils}/*.ts"],
   { eager: true },
 );
 
@@ -78,5 +78,5 @@ function arenaUrl(app: Application, page: Reflection, wave: ArenaWave): string {
 
 function valueOf({ name, parent }: Reflection): unknown {
   const file = parent?.name.replace(/^ba-sim\/?/, "") || "index";
-  return MODULES[`../sim/scripting/module/${file}.ts`]?.[name];
+  return MODULES[`../ba-sim/${file}.ts`]?.[name];
 }

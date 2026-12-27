@@ -1,12 +1,7 @@
 import { Stun } from "../../cannon/stun";
 import { DEALT_POISON, hitLands, POISON, recordHit, type Hit, type HitCause } from "../hits";
 import type { Player } from "../../player/player";
-import {
-  FOOD_DAMAGE,
-  HEALER_REGEN_INTERVAL,
-  HITS_PER_POISON_LEVEL,
-  POISON_INTERVAL,
-} from "../../scripting/module/mechanics";
+import { FOOD_DAMAGE, HEALER_REGEN_INTERVAL, HITS_PER_POISON_LEVEL, POISON_INTERVAL } from "../../../ba-sim/mechanics";
 import type { Runner } from "../runners/runner";
 import type { Tile } from "../../tile";
 

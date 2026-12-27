@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { presetWave } from "./sim/scripting/preset";
-import { playOut } from "./sim/scripting/wave-run";
+import { presetWave } from "./scripting/preset";
+import { playOut } from "./scripting/run/wave-run";
 import { tile } from "./sim/tile";
 import { preset } from "./strategies/catalog";
 import { Timeline } from "./timeline";

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { HEALER_SCENARIOS } from "../../sim/penance/healers/healer-control";
 import type { EggItem } from "../../sim/items/items";
 import { waveTick } from "../../sim/wave/schedule";
-import { presetWave } from "../../sim/scripting/preset";
-import { FORCE_NOTE } from "../../sim/scripting/module/utils/healer/runner-heals";
-import { ScriptedGame, teamPlays } from "../../sim/scripting/scripted-game";
-import { play, sweep } from "../../sim/scripting/sweep";
+import { presetWave } from "../../scripting/preset";
+import { FORCE_NOTE } from "../../ba-sim/utils/healer/runner-heals";
+import { ScriptedGame, teamPlays } from "../../scripting/run/scripted-game";
+import { play, sweep } from "../../scripting/run/sweep";
 import { preset } from "../catalog";
 
 describe("earlies wave 2", () => {

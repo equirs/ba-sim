@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Cannon } from "../../../sim/cannon/cannon";
-import { HOPPER_CAP } from "../../../sim/scripting/module/mechanics";
+import { HOPPER_CAP } from "../../../ba-sim/mechanics";
 import { hopperState } from "./egg-hoppers";
 
 describe("hopper state", () => {

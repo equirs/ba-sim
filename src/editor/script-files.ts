@@ -1,7 +1,7 @@
 import type * as monaco from "monaco-editor";
-import type { ScriptLibrary } from "../scripts/script-library";
+import type { ScriptLibrary } from "../script-library/script-library";
 import { SEAT_ROLES } from "../sim/player/scroll-order";
-import { formatOf } from "../sim/scripting/formats";
+import { formatOf } from "../scripting/formats";
 import type { ScriptEditor } from "./script-editor";
 import type { ScriptModels } from "./script-models";
 import { fieldRange, withField } from "./script-name";

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { waveSeconds, waveTick } from "../../sim/wave/schedule";
-import { play, sweep } from "../../sim/scripting/sweep";
-import { scriptOf } from "../../sim/scripting/script-info";
+import { play, sweep } from "../../scripting/run/sweep";
+import { scriptOf } from "../../scripting/script-info";
 import { HEALER_SCENARIOS } from "../../sim/penance/healers/healer-control";
-import { presetWave } from "../../sim/scripting/preset";
+import { presetWave } from "../../scripting/preset";
 import { PRESETS } from "../catalog";
 import waveOneDefBlock from "./w1-standard-def";
 

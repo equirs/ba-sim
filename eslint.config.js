@@ -17,7 +17,7 @@ export default tseslint.config(
   },
   {
     // type info only where scripts are written, since it slows linting
-    files: ["src/strategies/**/*.ts", "src/sim/scripting/module/**/*.ts"],
+    files: ["src/strategies/**/*.ts", "src/ba-sim/**/*.ts"],
     languageOptions: { parserOptions: { projectService: true } },
     plugins: { "ba-sim": { rules: { "require-yield-star": requireYieldStar } } },
     rules: { "ba-sim/require-yield-star": "error" },

@@ -1,4 +1,4 @@
-import { TRAP_CHARGES } from "../scripting/module/mechanics";
+import { TRAP_CHARGES } from "../../ba-sim/mechanics";
 import type { Tile } from "../tile";
 
 export class Trap {

@@ -1,4 +1,4 @@
-import { PickStore, type Picks } from "../scripts/team-picks";
+import { PickStore, type Picks } from "../script-library/team-picks";
 import { SCROLL_ORDERS, type ScrollOrder } from "../sim/player/scroll-order";
 import { savedSettings } from "../ui/settings/saved-settings";
 

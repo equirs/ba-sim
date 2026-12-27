@@ -1,4 +1,4 @@
-import { tile } from "./scripting/module/core/tile";
+import { tile } from "../ba-sim/core/tile";
 
 /** A tile in region-local coordinates, with y increasing to the north. */
 export interface Tile {
@@ -6,7 +6,7 @@ export interface Tile {
   readonly y: number;
 }
 
-export { chebyshev, sameTile, tile } from "./scripting/module/core/tile";
+export { chebyshev, sameTile, tile } from "../ba-sim/core/tile";
 
 /** A rectangle of tiles, including both corners. */
 export interface Area {

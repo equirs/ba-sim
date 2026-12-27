@@ -1,6 +1,6 @@
 import type { Game } from "../../game";
 import type { Runner } from "./runner";
-import { RUNNER_CYCLE } from "../../scripting/module/mechanics";
+import { RUNNER_CYCLE } from "../../../ba-sim/mechanics";
 import { killsRunner } from "./runner-actions";
 import { runnerPath } from "./runner-movement";
 
