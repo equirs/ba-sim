@@ -7,18 +7,18 @@ import { healersOutOfView } from "../wave-end/wave-end";
 import { feedUpTo } from "./healers";
 import { hearOrGuessPoison, POISON_FOODS } from "../calls/unheard-calls";
 
-// what one dispenser take hands out
+// how many foods one dispenser take gives
 const TAKE = 5;
-// about a dispenser trip and back, which a healer dying on its poison sooner isn't worth
+// roughly a dispenser trip and back, which isn't worth it for a healer that poison kills sooner
 const TRIP_TICKS = 40;
-// how close to the healer spawn counts as having looked there
+// how close to the healer spawn the player must get to have checked it
 const SPAWN_LOOKED = 3;
 
 /**
- * Feeds the healers left once the script's plan is done, so the wave ends: the nearest in view first. Out of the called
- * food, it takes each poison food it runs low on, so a call change needs no second trip. It doesn't when poison kills
- * the healers in view before a trip could matter. One out of view is looked for where it was last seen, else by the
- * healer spawn it roams around, else by the farthest teammate.
+ * Feeds the healers left once the script's plan is done so that the wave ends, the nearest in view first. When out of
+ * the called food, takes every poison food it's low on, so a call change doesn't need another trip. Skips the trip if
+ * poison will kill the healers in view before it could matter. For a healer out of view, looks where it was last seen,
+ * then by the healer spawn it roams around, then by the farthest teammate.
  *
  * @category Last foods
  */

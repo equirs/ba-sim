@@ -2,21 +2,21 @@ import type { HealerView } from "../../core/api";
 import { deathTick, poisonEstimate, regenOn, type PoisonEstimate } from "./poison";
 import type { DeathWindow } from "./reserves";
 
-/** When the healer's foods land: the one to place, by `by`, and a planned one after it, from `next` for `slack` ticks. */
+/** When the healer's foods land: the next one by `by`, then a planned one between `next` and `slack` ticks later. */
 export interface FoodSpacing {
   readonly now: number;
   readonly by: number;
   readonly next: number;
   readonly slack: number;
-  /** A tracker's estimate, since the health bar can be a tick off. The health bar's by default. */
+  /** A tracker's estimate, since the health bar can be a tick off. Uses the health bar by default. */
   readonly start?: PoisonEstimate | undefined;
 }
 
 /**
- * Returns the earliest tick, from the next tick to `by`, for the healer's next food. A planned food after it, anywhere
- * in its slack, still has to kill the healer in the window. A food soon after the last one can rule the planned one
- * out, e.g. W10 Reg's 6s on 2 rather than 2(21) before its 1(33). With no such tick, returns the one that leaves the
- * planned food the most of its slack.
+ * Returns the earliest tick for the healer's next food, from the next tick to `by`, that still lets the planned food
+ * kill it in the window at any point in its slack. Feeding too soon after the last food can prevent that, e.g. W10
+ * Reg's 6s on 2 rather than 2(21) before its 1(33). If no tick allows it, returns the one that keeps the most of the
+ * slack.
  *
  * @example
  * ```ts
@@ -30,7 +30,7 @@ export function spacedFoodTick(healer: HealerView, window: DeathWindow, spacing:
   const { now, by, next, slack, start = poisonEstimate(healer) } = spacing;
   const regen = (tick: number) => regenOn(healer, tick);
   const inWindow = (death: number) => death > window.after && death <= window.by;
-  // how many of the planned food's ticks, in a row from `next`, still kill the healer in the window
+  // how many ticks in a row, from `next`, the planned food can land on and still kill the healer in the window
   const covered = (tick: number) => {
     let ticks = 0;
     while (ticks <= slack && inWindow(deathTick(start, now, regen, [tick, Math.max(next + ticks, tick + 1)]))) {

@@ -24,8 +24,8 @@ export interface ItemView {
 }
 
 /**
- * A player on the team, the script's own included. One out of render distance shows as the player last saw them, with no
- * destination.
+ * A player on the team, the script's own included. One out of render distance shows as the player last saw them, with
+ * no destination.
  *
  * @category Reading game state
  */
@@ -136,7 +136,8 @@ export interface GameView {
    */
   readonly healerSpawn: Tile;
   /**
-   * The runners in the arena, in spawn order.
+   * The runners in the player's view, including dying ones, by spawn order. A runner that left the player's view has
+   * their best guess of its spawn order (see {@link RunnerView.idCertain}).
    *
    * @example
    * ```ts
@@ -147,7 +148,7 @@ export interface GameView {
    */
   readonly runners: readonly RunnerView[];
   /**
-   * Returns the runner that spawned nth, from 1, even after it has left the arena.
+   * Returns the runner in view that the player takes to have spawned nth, from 1, dying included.
    *
    * @example
    * ```ts
@@ -183,7 +184,8 @@ export interface GameView {
    */
   readonly runnersLeft: number;
   /**
-   * The penance healers in the arena, in spawn order, including dying ones.
+   * The penance healers in the player's view, including dying ones, by spawn order. A healer that left the player's
+   * view has their best guess of its spawn order (see {@link HealerView.idCertain}).
    *
    * @example
    * ```ts
@@ -194,7 +196,7 @@ export interface GameView {
    */
   readonly healers: readonly HealerView[];
   /**
-   * Returns the healer in view that spawned with the id, from 1, dying included.
+   * Returns the healer in view that the player takes to have spawned with the id, from 1, dying included.
    *
    * @example
    * ```ts
@@ -217,7 +219,8 @@ export interface GameView {
    */
   lastSeenHealer(id: number): SeenHealer | undefined;
   /**
-   * The fighters and rangers on the floor, dying ones included.
+   * The fighters and rangers in the player's view, including dying ones. One that left the player's view has their best
+   * guess of its spawn order (see {@link CombatNpcView.idCertain}).
    *
    * @category Fighters and rangers
    */
@@ -230,24 +233,24 @@ export interface GameView {
    */
   readonly combatNpcsToSpawn: number;
   /**
-   * How many fighters and rangers are still to kill, counting ones not spawned yet and dying ones. Players count only the
-   * deaths they see, until the "All of the Penance Fighters have been killed!" message for the group.
+   * How many fighters and rangers are still to kill, counting ones not spawned yet and dying ones. Players count only
+   * the deaths they see, until the "All of the Penance Fighters have been killed!" message for the group.
    *
    * @category Fighters and rangers
    */
   readonly combatNpcsLeft: number;
   /**
-   * How many healers are still to spawn, as the player knows it (see {@link GameView.healersOut}). Reserves missing from
-   * the healer code's header don't count, e.g. a last healer that a blue zombie's second death stands in for.
+   * How many healers are still to spawn, as the player knows it (see {@link GameView.healersOut}). Reserves missing
+   * from the healer code's header don't count, e.g. a last healer that a blue zombie's second death stands in for.
    *
    * @category Healers
    */
   readonly healersToSpawn: number;
   /**
-   * How many healers have spawned so far, dead ones included, as the player knows it. A spawn shows when the healer spawn
-   * is in view. Otherwise one comes at each spawn check while fewer than the cap are alive as far as the player knows,
-   * or when the healer code's header has a reserve due (e.g. "(36 42)"), unless every healer that could live is in view.
-   * A teammate's "no 42" says the reserve planned then isn't out, and healers in view fill in spawns missed.
+   * How many healers have spawned so far, dead ones included, as the player knows it. A spawn shows when the healer
+   * spawn is in view. Otherwise one comes at each spawn check while fewer than the cap are alive as far as the player
+   * knows, or when the healer code's header has a reserve due (e.g. "(36 42)"), unless every healer that could live is
+   * in view. A teammate's "no 42" says the reserve planned then isn't out, and healers in view fill in spawns missed.
    *
    * @category Healers
    */

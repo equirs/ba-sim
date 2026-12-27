@@ -3,7 +3,7 @@ import { chebyshev, sameTile } from "../../core/tile";
 import { penanceStep } from "../movement/moving";
 
 /**
- * A tile the healer player waits and feeds from, and the lure tiles beside it that it feeds healers on.
+ * A tile the healer player waits and feeds from, and the lure tiles beside it where healers get fed.
  *
  * @category Last foods
  */
@@ -12,12 +12,12 @@ export interface Catch {
   readonly lures: readonly Tile[];
 }
 
-// how many of a healer's steps toward the player it follows are checked for a lure tile
+// how many of a healer's steps to check for a lure tile on its way to the player it follows
 const LANDING_LOOKAHEAD = 12;
 
 /**
- * Returns the lure tile the healer stands on, or walks onto within its next steps toward the teammate it follows, or
- * null. One following the player itself comes to the player instead.
+ * Returns the lure tile the healer is on, or will walk onto within its next steps toward the teammate it follows, or
+ * null. A healer following the player doesn't count, since it comes to them instead.
  */
 export function landingOf(p: PlayerApi, healer: HealerView, catches: readonly Catch[]): Tile | null {
   const lures = catches.flatMap(({ lures }) => lures);
@@ -41,15 +41,15 @@ export function landingOf(p: PlayerApi, healer: HealerView, catches: readonly Ca
 }
 
 /**
- * Returns whether the healer is on its way to a lure tile, not yet on it. One beside the player counts as caught, as
- * the player on a catch tile body blocks a healer coming down the column.
+ * Returns whether the healer is on its way to a lure tile but not there yet. One beside the player already counts as
+ * caught, since a player on a catch tile body blocks a healer walking south to it.
  */
 export function landing(p: PlayerApi, healer: HealerView, catches: readonly Catch[]): boolean {
   const lure = landingOf(p, healer, catches);
   return lure !== null && !sameTile(lure, healer.position) && chebyshev(healer.position, p.me.position) > 1;
 }
 
-/** Returns the catch beside the most of the healers' lure tiles, the player's own on a tie. */
+/** Returns the catch beside the most lure tiles that the healers are heading for. Ties go to the player's own. */
 export function catchFor(p: PlayerApi, catches: readonly Catch[], healers: readonly HealerView[]): Tile {
   const lures = healers.flatMap((healer) => landingOf(p, healer, catches) ?? []);
   const score = ({ at, lures: beside }: Catch) =>

@@ -2,7 +2,7 @@ import type { HealerView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
 
 /**
- * Returns how much of the called food a healer has eaten, as last seen, or 0 if the player never saw it.
+ * Returns how much of the called food the player has seen the healer eat, or 0 if they never saw it.
  *
  * @category Poison and deaths
  */
@@ -22,7 +22,8 @@ export function livingHealer(p: PlayerApi, id: number): HealerView | undefined {
 }
 
 /**
- * Returns how many king moves the living healer is from the player, or Infinity if none is in view.
+ * Returns how many tiles away the living healer is from the player, counting diagonal steps as 1, or Infinity if it
+ * isn't in view.
  *
  * @category Finding penance
  */
@@ -46,13 +47,13 @@ export function hasDied(h: PlayerApi, healerId: number): boolean {
   return last === undefined || last.dying || sameTile(h.me.position, last.position);
 }
 
-// the healer's last seen tile while it's out of view, alive as last seen
+// where the player last saw the healer, if it's out of view and was alive then
 function lastSeenTile(h: PlayerApi, healerId: number): Tile | null {
   const last = h.game.lastSeenHealer(healerId)?.healer;
   return last === undefined || last.dying || isLiving(h, healerId) ? null : last.position;
 }
 
-// a tick toward the tile the player last saw the healer on, out of view now
+// spends a tick walking toward the tile where the player last saw the healer, which is out of view now
 export function* lookWhereLastSeen(h: PlayerApi, healerId: number): ScriptSteps {
   const last = lastSeenTile(h, healerId);
   const heading = last !== null && sameTile(h.me.destination ?? h.me.position, last);

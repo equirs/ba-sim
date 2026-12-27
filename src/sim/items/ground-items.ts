@@ -1,8 +1,8 @@
 import { isFood, isPoisonFood, type ItemKind } from "./items";
 import type { Player } from "../player/player";
 import { sameTile, type Tile } from "../tile";
+import { ZONE_SIZE } from "../../ba-sim/mechanics";
 
-export const ZONE_SIZE = 8;
 // how long a tradeable item shows only to the player who dropped it
 const PRIVATE_TICKS = 100;
 

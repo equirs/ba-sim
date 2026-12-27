@@ -11,39 +11,39 @@ import { FOODS, isFood } from "../../../mechanics";
 export interface LeftoverTiles {
   // where the repair's logs spawn
   readonly logs: Tile;
-  // where food draws a runner that spawns again toward the trap food
+  // where food draws respawned runners toward the trap food
   readonly mainstack: Tile;
   readonly trapFood: Tile;
 }
 
 // how long to wait for a dropped food to kill before dropping another
 export const RECOVERY_TICKS = 25;
-// food this close to the trap food can draw runners off it, since they take the first food in zone order
+// food this close to the trap food can draw runners away from it, since they pick food by zone order first
 const CLEAR_RADIUS = 5;
-// south of the zones around the trap, where a runner rolls on south toward the cave and escapes
+// south of the zones around the trap, where a runner keeps rolling south toward the cave and escapes
 const ESCAPE_BAND_TOP = 23;
-// a runner this long down there without escaping is stuck short of the cave
+// a runner this far south for this long without escaping is stuck short of the cave
 const LINGER_TICKS = 50;
-// the call food carried for the trap food, the mainstack and a spare
+// how much called food to carry: for the trap food, the mainstack and a spare
 const READY_FOOD = 4;
 // a runner standing still this long short of its food is stuck behind something, e.g. a wave 10 crater
 const STUCK_TICKS = 10;
-// a dispenser take, and the slots kept free for taking food back
+// the foods in a dispenser take, and the slots to keep free for picking food back up
 const STOCK_FOODS = 5;
 const FREE_SLOTS = 4;
 // a dying runner spends its trap charge about 5 ticks after eating, so others eating by then die on the same charge
 const MULTIKILL_TICKS = 4;
 
 /**
- * Tells runners far enough south that they roll on toward the cave and escape from those that linger there, e.g. in a
- * wave 10 pocket.
+ * Tells apart runners that are far enough south to roll toward the cave and escape from ones that linger there, e.g. in
+ * a wave 10 pocket.
  */
 export class EscapeWatch {
   readonly #enteredOn = new Map<number, number>();
 
   constructor(private readonly d: DefenderApi) {}
 
-  /** Notes when each runner in view entered the far south. */
+  /** Records when each runner in view entered the far south. */
   update(): void {
     const south = this.d.game.runners.filter(farSouth).map(({ sighting }) => sighting);
     [...this.#enteredOn.keys()]
@@ -68,14 +68,14 @@ export function isStuck({ dying, target, position, ticksStandingStill }: RunnerV
 }
 
 /**
- * Returns a runner stuck since the tick or longer, which leaves out runners the defender held off the trap food until
- * then.
+ * Returns a runner that's been stuck since the tick or longer. This leaves out runners the defender was holding off the
+ * trap food until then.
  */
 export function stuckSince(d: DefenderApi, since: number): RunnerView | undefined {
   return d.game.tick - since >= STUCK_TICKS ? d.game.runners.find(isStuck) : undefined;
 }
 
-/** Takes the food near the trap food that isn't the call, e.g. a lure's bad food, which sends a runner away. */
+/** Picks up food near the trap food that isn't the call, e.g. a lure's bad food, which would send a runner away. */
 export function* clearOtherFood(d: DefenderApi, trapFood: Tile): ScriptSteps {
   const call = yield* d.hearCall();
   for (let food = otherFood(d, call, trapFood); food !== undefined; food = otherFood(d, call, trapFood)) {
@@ -99,8 +99,8 @@ function otherFood(d: DefenderApi, call: Food, trapFood: Tile): ItemView | undef
 }
 
 /**
- * Takes back the food on the tile a stuck runner targets, so it loses it and moves on, then waits for it to move. A full
- * inventory first leaves spare food on the mainstack.
+ * Picks up the food that a stuck runner is targeting so it moves on, then waits for it to move. With a full inventory,
+ * drops spare food on the mainstack first.
  */
 export function* unstick(d: DefenderApi, { tile: at }: ItemView, mainstack: Tile): ScriptSteps {
   d.note("took back food a runner was stuck on");
@@ -127,8 +127,8 @@ function freeSlots(d: DefenderApi): number {
 }
 
 /**
- * Returns whether every runner in view walks to the trap food while the defender lacks logs, or lacks food for runners
- * out of view.
+ * Returns whether to fetch supplies: every runner in view is walking to the trap food, and the defender lacks logs, or
+ * food for runners out of view.
  */
 export function fetchDue(d: DefenderApi, trapFood: Tile, { escapes }: EscapeWatch): boolean {
   const living = d.game.runners.filter((r) => !r.dying && !escapes(r));
@@ -143,13 +143,14 @@ function needsLogs(d: DefenderApi, trapFood: Tile): boolean {
   return d.me.count("logs") === 0 && short && !multikillsAll(d, trapFood);
 }
 
-// whether every runner left is in view and eats the trap food close enough together to die on the trap's last charge
+// whether every runner left is in view and will eat the trap food close enough together to die on the trap's last
+// charge
 function multikillsAll(d: DefenderApi, trapFood: Tile): boolean {
   const counted = d.game.runners.filter(({ deathCounted }) => !deathCounted);
   if (d.game.traps.east.charges === 0 || counted.length < d.game.runnersLeft) {
     return false;
   }
-  // a dying runner ate as many ticks ago as it has stood still
+  // a dying runner has stood still since it ate
   const eatsIn = counted.map(({ dying, ticksStandingStill, target, position }) => {
     if (dying) {
       return -ticksStandingStill;
@@ -159,7 +160,8 @@ function multikillsAll(d: DefenderApi, trapFood: Tile): boolean {
   return Math.max(...eatsIn) - Math.min(...eatsIn) <= MULTIKILL_TICKS;
 }
 
-// short of the call, or out of a food the next call could ask for, with room to take more and keep slots free
+// whether the defender is low on the called food or out of a food the next call could be, with room to take more and
+// keep slots free
 function lowOnFood(d: DefenderApi): boolean {
   const low = (d.heard !== null && d.me.count(d.heard) < READY_FOOD) || FOODS.some((food) => d.me.count(food) === 0);
   return low && freeSlots(d) >= STOCK_FOODS + FREE_SLOTS;

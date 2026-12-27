@@ -2,7 +2,7 @@ import type { PlayerApi } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { FOOD_DAMAGE, POISON_INTERVAL, RED_DAMAGE } from "../../mechanics";
 
-// how close to the healer player a healer has to be to count on food
+// how close to the healer player a healer has to be to get fed
 const IN_REACH = 3;
 const MOST_TICKS = 60;
 
@@ -26,9 +26,10 @@ function estimates(p: PlayerApi): Estimate[] {
 }
 
 /**
- * Returns the ticks until the healers die, from their health bars, up to 60. Each tick poison hits and deaths come
- * first, then one food lands while any healer is within 3 tiles of the healer player, so a healer finished with food dies
- * a tick later. Reds landing on a tick, by tick, hit the healer with the most hitpoints left.
+ * Returns how many ticks until the healers die, judged by their health bars, up to 60. On each tick, poison hits and
+ * deaths come first. Then one food lands if a healer is within 3 tiles of the healer player, so a healer killed by food
+ * dies a tick later. `reds` gives the number of reds landing on each tick, which hit the healer with the most hitpoints
+ * left.
  *
  * @category Poison and deaths
  */

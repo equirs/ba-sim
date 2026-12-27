@@ -17,7 +17,7 @@ export const LURE = tile(EAST_TRAP.x + 1, EAST_TRAP.y + 2);
 export const PICKUP_FOOD_TILE = tile(44, 36);
 
 /**
- * Returns the uncalled food the defender holds most of. Bad food dropped this way keeps enough of either for the next
+ * Returns the uncalled food the defender holds most of. Dropping it as bad food leaves enough of both for the next
  * call.
  *
  * @category Openings
@@ -28,10 +28,10 @@ export function spareBadFood(d: DefenderApi): Food {
 }
 
 /**
- * Plays the mid start, which runs up the middle of the arena while the collector lures the 6s healer. Stocks after
- * calling, drops food on the way to the logs, hiding from the 12s healer by them, and the Henke mainstack. Then drops
- * food next to the trap and bad food on the lure tile. Walks on to the next tile as the lure lands, and returns the
- * kind of the food next to the trap. The bad food dropped is `d.badFood` unless `badFood` picks it.
+ * Plays the mid start, which runs up the middle of the arena while the collector lures the 6s healer. After calling and
+ * stocking, the defender drops food on the way to the logs, hides by them from the 12s healer, and drops the Henke
+ * mainstack. Then it drops food next to the trap and bad food on the lure tile, and walks on to the next tile as the
+ * lure lands. Returns the kind of food next to the trap. The bad food is `d.badFood` unless `badFood` picks another.
  *
  * @example
  * ```ts
@@ -59,7 +59,7 @@ export function* midStart(
   return food;
 }
 
-// each drop lands on the true tile it is clicked from, while running on
+// each drop lands on the true tile it was clicked from, while still running
 function* dropOnTheWayToLogs(d: DefenderApi, badFood: () => Food): ScriptSteps {
   yield* d.startWalking(NORTH_OF_DISPENSER);
   // the path runs north to (34,37), then north-west

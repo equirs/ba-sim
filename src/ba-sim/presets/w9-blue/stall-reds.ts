@@ -1,7 +1,7 @@
 import type { HealerApi, HealerView } from "../../core/api";
 import { chebyshev, tile } from "../../core/tile";
 import { EAST_LAUNCHER } from "../../tiles";
-import { launcherTarget } from "../../utils/cannon/cannon-cues";
+import { launcherTarget } from "../../utils/cannon/launcher-target";
 
 /**
  * Returns how much damage reds do to a healer each tick during the stall: ones in the air, then shots still to come

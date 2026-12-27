@@ -5,9 +5,9 @@ import { deadlinePassed, feedUpTo, foodsEaten, type Deadline } from "./healers";
 import { hasDied, livingHealer } from "../penance/last-seen";
 
 /**
- * Feeds the healer its first food if it never ate one, e.g. a 24s out of reach in the first call, which would otherwise
- * live through the wave at full health. Out of view, the player walks to where they last saw it, and gives up there or
- * by the deadline.
+ * Feeds the healer its first food if it hasn't eaten yet, e.g. a 24s that was out of reach in the first call and would
+ * otherwise live through the wave at full health. If it's out of view, the player walks to where they last saw it, and
+ * gives up there or at the deadline.
  *
  * @example
  * ```ts
@@ -52,8 +52,8 @@ const DETOUR_REACH = 8;
 const DETOUR_TICKS = 6;
 
 /**
- * Gives each healer in view within a short detour its first food if it never ate one, e.g. a 48s lured west to the main
- * past its fresh spawn window. A late first food still beats none.
+ * Feeds a first food to each healer in view that's within a short detour and hasn't eaten yet, e.g. a 48s lured west to
+ * the main past its fresh spawn window. A late first food is still better than none.
  *
  * @category Feeding
  */

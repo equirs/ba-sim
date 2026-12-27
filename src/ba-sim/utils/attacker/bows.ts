@@ -1,9 +1,9 @@
 import type { CombatNpcView, AttackerApi, WeaponKind } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 
-// the bows that fight on 3 ticks on Rapid first, then the scorching bow's 4
+// bows that are 3 tick on Rapid first, then the scorching bow (4 tick)
 const FIGHTING_BOWS: readonly WeaponKind[] = ["3rd-age-bow", "magic-shortbow-i", "scorching-bow"];
-// a tag is one attack, so the scorching bow's range counts and its speed doesn't
+// longer range is preferred when tagging, even if attack speed is slower
 const TAGGING_BOWS: readonly WeaponKind[] = ["scorching-bow", "3rd-age-bow", "magic-shortbow-i"];
 // on Rapid, which the presets fight in
 const RANGES: Readonly<Partial<Record<WeaponKind, number>>> = {
@@ -20,7 +20,7 @@ export function rangeOf(weapon: WeaponKind | null): number {
   return (weapon === null ? undefined : RANGES[weapon]) ?? 1;
 }
 
-/** Returns the bow the player fights with: the first they hold of the 3rd age bow, the msb and the scorching bow. */
+/** Returns the bow the player fights with: the first they hold of the 3ab, msb and scorching bow. */
 export function fightingBow(a: AttackerApi): WeaponKind {
   return firstHeld(a, FIGHTING_BOWS);
 }

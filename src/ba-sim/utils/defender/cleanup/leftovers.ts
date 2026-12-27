@@ -20,7 +20,7 @@ import { TrapFood } from "./trap-food";
 export { grabLogs } from "./logs";
 export { type LeftoverTiles } from "./leftover-prep";
 
-// runners go for food this close, by the defender's level (4 or 5)
+// how close food must be for runners to go for it, at the defender's level (4 or 5)
 const SNIFF = 4;
 const DEFAULT_TILES: LeftoverTiles = { logs: EAST_LOGS, mainstack: SHIR_MAINSTACK, trapFood: NORTH_OF_TRAP };
 const MAINSTACK_FOOD = 2;
@@ -51,10 +51,10 @@ export function* repairIfBroken(d: DefenderApi, logs: Tile = EAST_LOGS): ScriptS
 }
 
 /**
- * Repairs the east trap and feeds it again while runners are left, e.g. after a crash or a multikill breaks the trap
- * before every runner dies. The trap food gets topped up first, then runners that wandered off out of its reach get
- * lured back, a food at a time, except those far south, which escape. For those, and for runners out of view, the
- * defender readies the trap food, the mainstack and its food for a respawn. Tiles left out take the usual ones.
+ * Repairs the east trap and keeps it fed while runners are left, e.g. after a crash or when a multikill breaks the trap
+ * before every runner dies. Tops up the trap food first, then lures back runners that wandered out of its reach, one
+ * food at a time. Runners far to the south are left to escape. For those and runners out of view, the defender prepares
+ * the trap food, the mainstack and its own food for a respawn. Any tiles left out use the defaults.
  *
  * @category Leftover runners
  */
@@ -74,7 +74,7 @@ export function* killLeftoverRunners(d: DefenderApi, tiles: Partial<LeftoverTile
     if (stuck?.target) {
       yield* unstick(d, stuck.target, t.mainstack);
     } else if (living.every(watch.escapes)) {
-      // runners out of render distance don't look for food, so the defender goes after the last one seen first
+      // runners out of render distance don't search for food, so go after the last one seen first
       yield* lastStray === null ? readyForRespawn(d, c) : goTo(d, lastStray);
       lastStray = null;
     } else if (food.short()) {
@@ -93,9 +93,9 @@ function* goTo(d: DefenderApi, at: Tile): ScriptSteps {
 }
 
 /**
- * Readies the trap for runners that escape or are out of view and spawn again. Carries enough food, and logs when the
- * trap can't kill every runner left. Keeps the call on the mainstack and trap food, then waits beside the trap with the
- * runner spawn in view.
+ * Prepares the trap for runners that escape or are out of view to respawn. Carries enough food, plus logs if the trap
+ * can't kill every runner left. Keeps called food on the mainstack and the trap food, then waits beside the trap with
+ * the runner spawn in view.
  */
 function* readyForRespawn(d: DefenderApi, { tiles: t, food, watch }: Cleanup): ScriptSteps {
   yield* fetchAhead(d, t);
@@ -114,8 +114,8 @@ function* readyForRespawn(d: DefenderApi, { tiles: t, food, watch }: Cleanup): S
   yield* d.waitUntil(() => back() || d.game.runnersLeft === 0 || d.game.traps.east.charges === 0, READY_TICKS);
 }
 
-// Waits for the trap food to kill, unless a runner strayed out of its reach with none dying or the trap food runs short.
-// Fetches logs and food meanwhile once every runner in view walks to the trap food.
+// Waits for the trap food to kill. Stops if a runner strays out of its reach with none dying, or if the trap food runs
+// low. Once every runner in view is walking to the trap food, fetches logs and food in the meantime.
 function* waitForTheTrap(d: DefenderApi, c: Cleanup): ScriptSteps {
   const { tiles: t, food, watch } = c;
   const stranded = () => nearestStray(d, c) !== undefined && d.game.runners.every(({ dying }) => !dying);
@@ -132,9 +132,9 @@ function* waitForTheTrap(d: DefenderApi, c: Cleanup): ScriptSteps {
   }
 }
 
-// The living runner nearest the defender that no food draws back, leaving out those that escape. A runner within reach
-// of the mainstack's food targets the trap food from there. One near the trap food needs sight of it, which e.g. the
-// east cannon can block.
+// The living runner nearest to the defender that no food is drawing back, except ones that are escaping. A runner in
+// reach of the mainstack's food targets the trap food from there. One near the trap food needs sight of it, which e.g.
+// the east cannon can block.
 function nearestStray(d: DefenderApi, { tiles: { mainstack, trapFood }, watch }: Cleanup): RunnerView | undefined {
   const call = d.heard;
   const stocked = call !== null && foodsAt(d, mainstack, call) > 0;

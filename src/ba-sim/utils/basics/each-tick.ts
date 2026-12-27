@@ -1,8 +1,8 @@
 import type { ScriptSteps } from "../../core/api";
 
 /**
- * Runs the steps, calling the check before each tick's commands go out, e.g. to type a call in chat the first tick it
- * applies, whatever the steps are doing.
+ * Runs the `steps`, calling `check` before each tick's commands go out, e.g. to type a call in chat the first tick it
+ * applies, regardless of where the steps are.
  *
  * @example
  * ```ts
@@ -27,7 +27,7 @@ export function* eachTick<T>(check: () => void, steps: ScriptSteps<T>): ScriptSt
 }
 
 /**
- * Runs the steps until the check passes before a tick's commands, and returns whether it stopped them.
+ * Runs the `steps` until the `check` passes before a tick's commands, and returns whether it stopped them.
  *
  * @category Running steps
  */

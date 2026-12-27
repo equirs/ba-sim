@@ -3,7 +3,7 @@ import { tile } from "../../core/tile";
 
 // how far a lobby walk reaches, in tiles
 const LOBBY_WALK_REACH = 10;
-// southeast first, the way players move as they spawn out of a wave; any direction works
+// south-east first, which is how players walk as they spawn after a wave; any direction works
 const DIRECTIONS = [
   [1, -1],
   [0, -1],
@@ -16,9 +16,9 @@ const DIRECTIONS = [
 ] as const;
 
 /**
- * Returns a walk click that keeps the player walking for at least the ticks, southeast where it can. A walk still going
- * when the wave ends carries into the next wave's lobby, which gets the player to the ladder sooner. A walk that closes
- * the scroller's last interface still counts on the tick it ends the wave.
+ * Returns a walk click that keeps the player walking for at least the given ticks, south-east if possible. If the wave
+ * ends mid-walk, the walk carries on in the next wave's lobby, which gets the player to the ladder sooner. This also
+ * works for a walk that closes the scroller's last interface on the tick the wave ends.
  *
  * @example
  * ```ts

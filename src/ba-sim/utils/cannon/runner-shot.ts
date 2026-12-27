@@ -5,14 +5,15 @@ import { TICK } from "../../core/time";
 import { chatCalls } from "../calls/chat-calls";
 import { CANNON_RANGE, RUNNER_CYCLE, RUNNER_SEARCHES } from "../../mechanics";
 
-// how far from the launcher a teammate counts as at the cannon
+// how close to the launcher a teammate must be to count as at the cannon
 const AT_THE_CANNON = 2;
 // e.g. "shoot runner at 55.8", which gives the shooters' first click
 const RUNNER_CALL = /^shoot runner at (\d+(?:\.\d)?)$/i;
 
 /**
- * Returns the click time of the defender's "shoot runner" call, for a stray runner the trap won't kill in time, or null
- * without one. The call goes in public chat, which a shooter with the launcher open still sees overhead.
+ * Returns the click time from the defender's "shoot runner" call, or null without one. The defender calls it for a
+ * stray runner that the trap won't kill in time. It goes in public chat, which shooters can still see overhead with the
+ * launcher open.
  */
 export function runnerShotTime(p: PlayerApi): number | null {
   const [call] = chatCalls(p, RUNNER_CALL, { role: "defender" });
@@ -24,7 +25,8 @@ export function runnerShotCalled(p: PlayerApi): boolean {
 }
 
 /**
- * Returns the runner a shot from the launcher hits: the nearest living one in reach, by actual distance.
+ * Returns the runner that would currently be shot by the cannon: the nearest living one in range that isn't stunned, by
+ * straight-line distance.
  *
  * @category Aiming
  */
@@ -55,8 +57,9 @@ export function ticksToSearch(runner: RunnerView): number {
 }
 
 /**
- * Returns the time a runner reaches the trap's stack, for food beside the trap. Other runners come after their next
- * search if the trap is in sniff distance, though they may move out of it first. Null for a runner out of reach.
+ * Returns the time the runner reaches the trap's stack, or null if it's out of reach. A runner heading for food beside
+ * the trap only needs to walk there. Any other has to search first, with the trap in its sniff distance, though it may
+ * move out of range before then.
  */
 export function stackArrival(p: PlayerApi, runner: RunnerView, trap: Tile): number | null {
   const { target } = runner;
@@ -68,7 +71,7 @@ export function stackArrival(p: PlayerApi, runner: RunnerView, trap: Tile): numb
 }
 
 /**
- * Returns whether the cannon is ready and the runner in its reach.
+ * Returns whether the cannon is ready and the runner is in range.
  *
  * @category Aiming
  */
@@ -87,22 +90,22 @@ export function shootersAt(p: PlayerApi, launcher: Tile): number {
 }
 
 /**
- * Returns how many reds each shooter fires at a stray: two reds kill a runner, so one each for two shooters, or both
- * from a lone one.
+ * Returns how many reds each shooter fires at a stray runner. Two reds kill one, so two shooters fire one each, and a
+ * lone shooter fires both.
  */
 export function runnerShotsEach(p: PlayerApi, launcher: Tile): number {
   return shootersAt(p, launcher) >= 2 ? 1 : 2;
 }
 
 /**
- * Returns whether two shooters at the launcher have a red loaded, which kill a stray at once. A lone shooter's second
- * red waits out the first one's flight, which holding the multikill beats.
+ * Returns whether two shooters at the launcher have a red loaded, which lets them kill a stray at once. A lone
+ * shooter's second red has to wait for the first to land, so holding the multikill is better.
  */
 export function cannonReady(p: PlayerApi, launcher: Tile): boolean {
   return shootersAt(p, launcher) >= 2 && p.game.eggsLoaded("red") > 0;
 }
 
-/** Returns the id of the living runner furthest from the stack, which can walk onto it after the call. */
+/** Returns the id of the living runner farthest from the stack, which may still walk onto it after the call. */
 export function strayId(p: PlayerApi, stack: Tile): number | null {
   const living = p.game.runners.filter(({ dying }) => !dying);
   return living.sort((a, b) => stepsFrom(stack, b) - stepsFrom(stack, a))[0]?.id ?? null;

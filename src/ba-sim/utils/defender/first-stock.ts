@@ -4,7 +4,7 @@ import { tile } from "../../core/tile";
 const TOWARD_DISPENSER = tile(33, 16);
 
 /**
- * The earliest stock click after calling for the healer, which has the food in the inventory at 2.4.
+ * The earliest click to stock up after calling for the healer, which gets the food by 2.4.
  *
  * @category Openings
  */

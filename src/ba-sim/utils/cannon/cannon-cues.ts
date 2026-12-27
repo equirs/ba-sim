@@ -1,15 +1,15 @@
 import type { HealerView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
-import { launcherDistance } from "./launcher-distance";
+import { launcherTarget } from "./launcher-target";
 import { chebyshev } from "../../core/tile";
 import { penanceStep } from "../movement/moving";
 import { clickLandsInStall, fireWhenReady } from "./shooting";
 import { livingHealer } from "../penance/last-seen";
 import { followsMe } from "../penance/healer-targets";
 import { EAST_LAUNCHER } from "../../tiles";
-import { RED_DAMAGE, CANNON_RANGE, SPLASH_RADIUS, eggFlightTicks } from "../../mechanics";
+import { RED_DAMAGE, SPLASH_RADIUS, eggFlightTicks } from "../../mechanics";
 
-// a red's splash reach, with a tile a tick for the healers' steps during its flight
-const SPLASH_REACH = 3 + 2;
+// reds splash in a 3 tile radius, but healers can step by 2 during the egg's flight
+const SPLASH_POTENTIAL_RADIUS = 5;
 
 // 2 rows north of the east cannon platform's north wall (y = 35)
 const NORTH_WALL_APPROACH = 37;
@@ -22,7 +22,7 @@ export function healerOnMe(p: PlayerApi, id: number): boolean {
 
 /**
  * Returns whether the healer with the spawn order is about to reach the east cannon platform's north wall, coming from
- * its spawn. Shooting then lands a red on a healer lured to the cannon and splashes this one as it arrives.
+ * its spawn. Red eggs will either splash on this healer or directly target it as it arrives.
  */
 export function nearsEastCannonWall(p: PlayerApi, id: number): boolean {
   const healer = livingHealer(p, id);
@@ -30,33 +30,23 @@ export function nearsEastCannonWall(p: PlayerApi, id: number): boolean {
 }
 
 /**
- * Returns the healer a shot from the launcher hits now: the nearest in range, from the tiles a click reads. Ties go by
- * zones and ids, which this doesn't follow.
- *
- * @category Aiming
- */
-export function launcherTarget(p: PlayerApi, launcher: Tile): HealerView | undefined {
-  const distance = ({ position }: HealerView) => launcherDistance(position, launcher);
-  const inRange = ({ position }: HealerView) => chebyshev(position, launcher) <= CANNON_RANGE;
-  return p.game.healers
-    .filter((healer) => !healer.dying && inRange(healer))
-    .sort((a, b) => distance(a) - distance(b))[0];
-}
-
-/**
- * Returns whether a red shot from the launcher now could hit or splash the healer with the spawn order, e.g. a 6s whose
- * early death would bring the next spawn out early.
+ * Returns whether a red fired now could hit or splash the healer with the spawn order, e.g. a 6s whose early death
+ * would bring out the next spawn too soon.
  *
  * @category Aiming
  */
 export function redMayHit(p: PlayerApi, launcher: Tile, id: number): boolean {
   const target = launcherTarget(p, launcher);
   const healer = livingHealer(p, id);
-  return target !== undefined && healer !== undefined && chebyshev(target.position, healer.position) <= SPLASH_REACH;
+  return (
+    target !== undefined &&
+    healer !== undefined &&
+    chebyshev(target.position, healer.position) <= SPLASH_POTENTIAL_RADIUS
+  );
 }
 
 /**
- * What a shooter saves its reds for, and which healers its spare reds go to.
+ * How a shooter splits its reds: the healer some are saved for, and the healers the spare ones can hit.
  *
  * @category Shooting
  */
@@ -64,7 +54,7 @@ export interface RedPlan {
   /** The healer the saved reds are for, by spawn order. */
   readonly savedFor: number;
   readonly saved: number;
-  /** Spare reds fire while the launcher would hit one of these. */
+  /** Spare reds only fire while the launcher targets one of these healers. */
   readonly spareAt: readonly number[];
   /** Returns whether the saved reds can go now, e.g. as the healer they're for reaches the cannon. */
   readonly cue: () => boolean;
@@ -81,8 +71,8 @@ export function scrollerStallOver(p: PlayerApi): boolean {
 }
 
 /**
- * Returns whether a red fired now hits the plan's target. During the scroller's stall every shot is free, since the
- * stall holds the egg count, and none go after it.
+ * Returns whether to fire a red now, based on the plan. Every shot during the scroller's stall is free, since the stall
+ * holds the egg count. None are fired after it.
  */
 export function redShotDue(p: PlayerApi, launcher: Tile, plan: RedPlan): boolean {
   const loaded = p.game.eggsLoaded("red");
@@ -101,8 +91,8 @@ export function redShotDue(p: PlayerApi, launcher: Tile, plan: RedPlan): boolean
   if (savedForDead || (loaded > plan.saved && plan.spareAt.includes(target.id))) {
     return true;
   }
-  // A saved red goes on its cue, and only if it hits the healer it's saved for or splashes it as it lands. A red on
-  // another healer without it would leave that healer a food short.
+  // Fire a saved red on its cue, and only if it hits or splashes the healer it's saved for. Otherwise, that healer ends
+  // up a food short.
   return plan.cue() && reachesOnLanding(p, launcher, target, plan.savedFor);
 }
 
@@ -146,15 +136,15 @@ export function* redStep(p: PlayerApi, launcher: Tile, plan: RedPlan): ScriptSte
   }
 }
 
-// how near the launcher a healer or the player it follows is to count as at the cannon
+// how close a healer, or the player it follows, must be to the launcher to count as at the cannon
 const AT_THE_CANNON = 3;
 const BESIDE_LAUNCHER = 1;
 const ROLES = ["defender", "attacker", "healer", "collector"] as const;
 
 /**
- * Returns whether the reds will kill the healer. It has to be at the east cannon or lured onto a player there, with a
- * teammate beside the launcher. The scroller's stall makes every shot free, or else the reds loaded must cover its
- * health, e.g. a 36s lured onto the cannon for a 51p.
+ * Returns whether the reds will kill the healer. The healer must be at the east cannon or lured onto a player there,
+ * with a teammate beside the launcher. Either the scroller's stall makes every shot free, or the loaded reds must cover
+ * the healer's health, e.g. a 36s lured onto the cannon for a 51p.
  *
  * @example
  * ```ts

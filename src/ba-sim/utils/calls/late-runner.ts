@@ -7,8 +7,8 @@ const ESCAPE_CALL = "raa";
 export const RESPAWNED_TICKS = 67;
 
 /**
- * Calls "late runner" when a reserve runner won't come out on the next spawn check, since no runner is dying to make
- * room for it. The main then lets the spawn checks run after its cape. Returns whether it called.
+ * Calls "late runner" when a reserve runner won't come out by the wave's expected spawn check, due to a spawned runner
+ * dying late. The main uses this to let spawn checks run after caping. Returns whether it called.
  *
  * @category Late runners
  */

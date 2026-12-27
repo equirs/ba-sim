@@ -5,12 +5,13 @@ import { attackOnce, BOW_RANGE, fightOne, weaponOf, type Loadout } from "./fight
 import { AttackSpots } from "./off-limits";
 import { cleanUpBow } from "./venator";
 
-// a tile short of the bows' 10, so an npc stepping away can't pull the player off the tile
+// a tile short of the longest bow range, so an npc stepping away can't pull the player off the tile
 const SAFE_RANGE = 9;
 
 /**
  * Shoots any fighter or ranger in range from the tile, walking back onto it after each shot, until none is left or the
- * time comes. It waits on the tile for ones out of view. {@link cleanUpBow} picks the bow. The tile may change each tick, e.g. to keep out of a healer's way.
+ * time's up. It waits on the tile for npcs out of view. {@link cleanUpBow} chooses a bow. The tile may change each
+ * tick, e.g. to keep out of a healer's way.
  *
  * @example
  * ```ts
@@ -47,8 +48,8 @@ export interface CleanUpRun {
 }
 
 /**
- * Runs to the tile, and shoots any fighter or ranger in reach whenever the bow is ready. A shot stops the run for a
- * tick.
+ * Runs to the tile, and shoots any fighter or ranger in reach whenever the bow is ready.
+ * Shooting will cause the attacker to stand still for a tick.
  *
  * @example
  * ```ts
@@ -82,9 +83,8 @@ export function* cleanUpAlong(a: AttackerApi, to: Tile, { loadout, past }: Clean
 }
 
 /**
- * Waits until `until` holds, and dark bows any fighter or ranger in reach that isn't targeting an attacker, e.g. while
- * the main waits to lure fresh healers. It never leaves the tile for a shot, so the wait ends on time and lured healers
- * don't get to spray the player.
+ * Waits until `until`, and dark bows any fighter or ranger in reach that isn't targeting an attacker, e.g. while
+ * the main waits to lure fresh healers. It never leaves the tile to shoot, since that may unintentionally lure healers.
  *
  * @example
  * ```ts
@@ -102,8 +102,9 @@ export function* darkBowWhileWaiting(a: AttackerApi, until: () => boolean): Scri
 }
 
 /**
- * Waits until `until` holds, and shoots any fighter or ranger in reach until it dies, e.g. before one hits the main and
- * the hit blocks its cape. Like {@link darkBowWhileWaiting}, it never leaves the tile for a shot.
+ * Waits until `until`, and shoots any fighter or ranger in reach until it dies, e.g. before one hits the main, thus
+ * preventing the cape emote due to combat cooldown. Like {@link darkBowWhileWaiting}, it never leaves the tile to
+ * shoot.
  *
  * @category Leftover penance
  */

@@ -16,12 +16,12 @@ import { TICK } from "../../core/time";
 
 const SIX = 1;
 
-// the player clicks the 6s on reaching this column, which the walk to either wait tile crosses
+// the player clicks the 6s when they reach this column, which is on the way to either wait tile
 const SIX_CLICK_X = 45;
 
 /**
- * Feeds the 6s its first food: walks toward the wait tile and clicks the 6s on reaching x = 45 on the way. The deadline
- * only counts from there. The wait tile is (46,36) unless given, e.g. (46,38).
+ * Feeds the 6s its first food. Walks toward the wait tile, (46,36) by default, and clicks the 6s on reaching x = 45
+ * along the way. The deadline only counts from there.
  *
  * @category Fresh spawns
  */
@@ -34,8 +34,8 @@ export function* meetSix(h: HealerApi, deadline: Deadline, wait: Tile = SIX_WAIT
 }
 
 /**
- * Guesses the second call's food on the healer spawning then, rather than waiting for the defender's call, and only
- * then calls the defender. Returns the call.
+ * Guesses the second call's food on the healer spawning then, instead of waiting for the defender's call. Only calls
+ * for the defender after that. Returns the call.
  *
  * @category Healer codes
  */
@@ -53,7 +53,7 @@ export function* feedGuessingCall(
 }
 
 /**
- * Waits for the call to change from the one before, and returns the new one.
+ * Waits for the call to change from `previous`, and returns the new one.
  *
  * @category Guessing calls
  */
@@ -63,8 +63,8 @@ export function* waitForNewCall(h: HealerApi, previous: PoisonFood): ScriptSteps
 }
 
 /**
- * Feeds the healers whose deaths bring out the goal's reserves on time. Each tick it plans again, so a healer that
- * wanders off can come back, or another takes the food instead.
+ * Feeds the healers whose deaths bring out the goal's reserves on time. Plans again each tick, since a healer that
+ * wandered off can come back, or another can take the food instead.
  *
  * @category Healer codes
  */
@@ -85,7 +85,7 @@ export function* bringOutReserves(
     if (needed.length === 0 || plan.checksOff > (goal.mostOff ?? Infinity)) {
       return;
     }
-    // sticks with one healer, since switching wastes the walks between them
+    // stick with one healer, since switching wastes time walking between them
     feeding = needed.find((id) => id === feeding) ?? needed[0]!;
     yield* feedUpTo(h, feeding, 1, { deadline });
   }
@@ -104,7 +104,7 @@ export interface CodeFoods {
 }
 
 /**
- * Feeds the code's foods to the healer within reach, unless they would bring the goal's reserves out off time.
+ * Feeds the code's foods to the healer within reach, unless they would throw off the goal's reserve spawns.
  *
  * @category Healer codes
  */
@@ -123,8 +123,9 @@ export function* feedCodeFoods(
 }
 
 /**
- * Walks to the dispenser by the time, around the defender on the trap food, and around the cannon's east side once a
- * watched healer with no target sees the way. One that relures onto the player would follow it there and miss the reds.
+ * Walks to the dispenser by the time, avoiding the defender on the trap food. Goes around the cannon's east side if a
+ * watched healer with no target would see the player on the way. If it relured onto the player, it would follow them
+ * and miss the reds.
  *
  * @category Restock routing
  */

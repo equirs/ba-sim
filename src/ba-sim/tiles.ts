@@ -195,13 +195,14 @@ export const WEST_EGG_WAIT = tile(18, 46);
  */
 export const FIGHTER_CAVE = tile(24, 46);
 /**
- * The south end of the run up the arena at x 24 to 26, which the healer spawn can't see. Nothing south of it is seen either.
+ * The south end of the run up the arena at x 24 to 26, out of the healer spawn's sight. Everything south of it is also
+ * out of sight.
  *
  * @category Attackers and collector
  */
 export const HIDDEN_RUN = tile(26, 29);
 /**
- * North of the east cannon, from where the way down to the hopper stays out of the healer spawn's sight.
+ * South-west of the east cannon, from where the way up to the hopper stays out of the healer spawn's sight.
  *
  * @category Attackers and collector
  */

@@ -2,7 +2,7 @@ import type { AttackerApi, CombatNpcView, PlayerApi } from "../../core/api";
 import { waveTick } from "../../core/time";
 
 /**
- * Returns the spawned combat npc of the kind with the spawn order, if it is still alive.
+ * Returns the fighter or ranger with the spawn order, if it's out and alive.
  *
  * @category Finding penance
  */
@@ -11,7 +11,7 @@ export function livingCombatNpc(a: PlayerApi, kind: "fighter" | "ranger", id: nu
 }
 
 /**
- * Returns whether the npc spawned at the time or later, e.g. the 24s fighter or one held back by the cap.
+ * Returns whether the npc spawned at the time or later, e.g. the 24s fighter, or one that the cap delayed.
  *
  * @category Finding penance
  */
@@ -20,7 +20,7 @@ export function spawnedFrom({ spawnedOn }: { readonly spawnedOn: number }, time:
 }
 
 /**
- * Returns whether the npc spawned at the time, e.g. a claw specced spawn.
+ * Returns whether the npc spawned at the time, e.g. one to claw spec as it spawns.
  *
  * @category Finding penance
  */
@@ -38,8 +38,8 @@ export function livingSpawnedFrom(a: PlayerApi, kind: "fighter" | "ranger", time
 }
 
 /**
- * Returns whether every fighter and ranger left is dying in view, so none is left to fight. One alive in view counts even
- * when the player's own count says they're all dead, since it can miss one.
+ * Returns whether every fighter and ranger left is in view and dying, so there's nothing left to fight. A living one in
+ * view counts even if the player's own count says they're all dead, since that count can miss one.
  *
  * @category Spawns and deaths
  */
@@ -67,8 +67,9 @@ export function ownHitsKill(a: AttackerApi, npc: CombatNpcView): boolean {
 }
 
 /**
- * Returns the damage of the player's own hits still in flight at the npc, from XP drops whose splats haven't shown yet.
- * A drop spread over several npcs (e.g. venator bounces) can't tell, so it counts for none.
+ * Returns the damage of the player's own hits that are still in flight to the npc, from XP drops whose hitsplats
+ * haven't shown yet. Drops spread over several npcs, e.g. venator bounces, don't count for any of them, since the split
+ * is unknown.
  *
  * @category Poison and deaths
  */

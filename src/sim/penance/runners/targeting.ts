@@ -1,7 +1,8 @@
 import { foodQuality, itemName } from "../../log/target-label";
 import { at, record } from "../../log/wave-log";
 import type { Game } from "../../game";
-import { ZONE_SIZE, type GroundItem, type GroundItems } from "../../items/ground-items";
+import type { GroundItem, GroundItems } from "../../items/ground-items";
+import { ZONE_SIZE } from "../../../ba-sim/mechanics";
 import { isFood } from "../../items/items";
 import type { CollisionMap } from "../../map/collision-map";
 import { hasLineOfSight } from "../../map/line-of-sight";

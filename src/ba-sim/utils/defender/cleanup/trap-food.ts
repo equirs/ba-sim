@@ -6,9 +6,9 @@ import { clearOtherFood } from "./leftover-prep";
 import { FOODS } from "../../../mechanics";
 
 /**
- * The trap food of a leftover runner cleanup, which has to be good food. The defender only knows the food it drops here
- * under the same call to be good, since food left from before may be from an earlier call. Runners eat the newest food
- * in a zone first, so the older food goes last.
+ * The trap food during a leftover runner cleanup, which has to be good food. The defender only trusts food it dropped
+ * under the current call, since older food may be from an earlier one. Runners eat the newest food in a zone first, so
+ * the older food goes last.
  */
 export class TrapFood {
   readonly #older = new Map<Food, number>();
@@ -34,8 +34,9 @@ export class TrapFood {
   }
 
   /**
-   * Returns whether the tile lacks a good food for each runner left. While a runner walks to food next to the trap or
-   * stands on some, the top-up waits, since it could block the runner or draw others off a multikill.
+   * Returns whether the tile has fewer good foods than there are runners left. The top-up waits while a runner is
+   * walking to food next to the trap or standing on some, since it could block the runner or draw others off a
+   * multikill.
    */
   short(): boolean {
     const { d } = this;
@@ -50,8 +51,9 @@ export class TrapFood {
   }
 
   /**
-   * Drops good food here up to one for each runner left, then walks on to the tile off it. Stocks first without any of
-   * the call. Stops on the way once the tile no longer runs short, e.g. as runners pick other food next to the trap.
+   * Drops good food here until there's one for each runner left, then walks off the tile. Stocks up first if the
+   * defender has none of the called food. Stops on the way if the tile no longer runs short, e.g. as runners pick other
+   * food next to the trap.
    */
   *topUp(next: Tile): ScriptSteps {
     const { d } = this;

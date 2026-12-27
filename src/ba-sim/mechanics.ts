@@ -173,6 +173,13 @@ export function eggFlightTicks(distance: number): number {
 }
 
 /**
+ * The side of the square zones the arena splits into, in tiles, which order runners' food searches and the cannon's
+ * targets.
+ *
+ * @category Penance
+ */
+export const ZONE_SIZE = 8;
+/**
  * What a poisoned food's hit deals, and the first poison hits after it.
  *
  * @category Penance

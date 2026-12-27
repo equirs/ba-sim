@@ -5,21 +5,21 @@ import { penanceStep } from "../../movement/moving";
 import { firstFoodOrder, searchOrder } from "../../penance/food-search";
 import type { TrapFood } from "./trap-food";
 
-// how far from a stray runner the lure food goes, inside the sniff distance even after a step away
+// how far from a stray runner to drop the lure food, which is in sniff distance even if the runner steps away
 const LURE_STEP = 3;
-// a runner hunts on 2 of every 10 ticks, so the lure gets a few hunts
+// a runner searches on 2 of every 10 ticks, so this gives it a few chances to find the lure
 const LURE_TICKS = 20;
-// the longest the defender walks after a runner for the lure
+// the longest the defender chases a runner to lure it
 const CHASE_TICKS = 50;
-// the most steps a runner's walk to the trap food is checked for
+// the most steps of a runner's walk to the trap food to check
 const WALK_STEPS = 30;
 
 /**
- * Walks up to the runner, aiming at it again each tick as it wanders, and drops a food a few tiles from it. Where it
- * can, the food goes in a zone the runner searches after the trap food's, so the runner goes straight for the trap food
- * and the lure can be bad food. Otherwise the runner eats the lure on its way, so it has to be good food. Then the
- * defender steps on toward the tile east of the trap, which keeps it off the trap food, and waits for the runner to pick
- * a food.
+ * Walks up to the runner, re-aiming each tick as it wanders, and drops a food a few tiles from it. If possible, the
+ * food goes in a zone the runner searches after the trap food's. The runner then goes straight for the trap food, so
+ * the lure can be bad food. Otherwise, it eats the lure on its way, so the lure has to be good food. The defender then
+ * steps toward the tile east of the trap, which keeps them off the trap food, and waits for the runner to target a
+ * food.
  */
 export function* lureBack(d: DefenderApi, { sighting }: RunnerView, trapFood: TrapFood): ScriptSteps {
   const runner = () => d.game.runners.find((each) => each.sighting === sighting && !each.dying);
@@ -50,14 +50,14 @@ export function* lureBack(d: DefenderApi, { sighting }: RunnerView, trapFood: Tr
   }
 }
 
-// whether the defender has good food left over once the trap food has one for each runner left
+// whether the defender has good food to spare once the trap food has one for each runner left
 function spareGoodFood(d: DefenderApi, call: Food, trapFood: TrapFood): boolean {
   return d.me.count(call) > Math.max(0, d.game.runnersLeft - trapFood.goodCount());
 }
 
-// The tile to drop the lure on, one the runner sees and walks to, the defender's own if it can. A tile in a later zone
-// than the trap food's sends the runner straight to the trap food, if it walks there. Otherwise the lure goes on the way
-// to the trap food.
+// The tile to drop the lure on, which the runner must see and be able to walk to. The defender's own tile is preferred.
+// From a later zone than the trap food's, the runner goes straight to the trap food if it can walk there. Otherwise,
+// the lure goes on the way to the trap food.
 function lureSpot(d: DefenderApi, runner: Tile, trapFood: TrapFood): { at: Tile; skipsLure: boolean } {
   const near: Tile[] = [];
   for (let dx = -LURE_STEP; dx <= LURE_STEP; dx++) {
@@ -94,7 +94,7 @@ function nearest(tiles: Tile[], to: Tile): Tile | undefined {
   return [...tiles].sort((a, b) => chebyshev(a, to) - chebyshev(b, to))[0];
 }
 
-// takes back the bad food so no runner eats it later, since one that eats it walks off to the blugh row
+// picks the bad food back up so no runner eats it later, which would send it off to the blugh row
 function* takeBack(d: DefenderApi, at: Tile, kind: Food): ScriptSteps {
   if (d.game.groundAt(at).some((item) => item.kind === kind)) {
     yield* d.take(at, kind);

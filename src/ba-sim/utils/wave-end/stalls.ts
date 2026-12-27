@@ -7,8 +7,8 @@ const ALL_CAPES = (Object.keys(STALL_TICKS) as StallName[])
   .sort((a, b) => STALL_TICKS[a] - STALL_TICKS[b]);
 
 /**
- * Returns the skillcapes the player can emote now, worn or carried, from the shortest stall to the longest. The
- * achievement cape only counts where its emote has room.
+ * Returns the skillcapes the player can emote now, worn or in the inventory, from the shortest stall to the longest.
+ * The achievement cape only counts if there's room for its emote.
  *
  * @example
  * ```ts

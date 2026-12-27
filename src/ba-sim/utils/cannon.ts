@@ -38,7 +38,8 @@ export {
   clickLandsInStall,
   clickInKnownStall,
 } from "./cannon/shooting";
-export { redStep, type RedPlan, launcherTarget, redMayHit, redsWillKill } from "./cannon/cannon-cues";
+export { redStep, type RedPlan, redMayHit, redsWillKill } from "./cannon/cannon-cues";
+export { launcherTarget } from "./cannon/launcher-target";
 export { shootCapesAndStrayRunner } from "./cannon/stray-runner";
 export { launcherDistance } from "./cannon/launcher-distance";
 export { runnerTarget, canShootRunner } from "./cannon/runner-shot";

@@ -6,7 +6,8 @@ export const GUESS_ORDER: readonly AttackStyle[] = ["accurate", "aggressive", "d
 const RECOIL = 2;
 
 /**
- * An attacker's guess at a changed call, which it attacks in from its click on.
+ * An attacker's guess at a changed call.
+ * The click timing depends on whether or not the attacker is the scroller.
  *
  * @category Guessing calls
  */
@@ -17,7 +18,7 @@ export interface CallGuess {
 }
 
 /**
- * Returns the styles a call can change to, in the order attackers guess them.
+ * Returns the styles a call can change to, in the order attackers customarily guess them.
  *
  * @category Guessing calls
  */
@@ -26,9 +27,10 @@ export function guessOrder(previous: AttackStyle): AttackStyle[] {
 }
 
 /**
- * Returns a reader of the changed call, which finds it from the splats of the guesses without reading the call. The
- * nth guess takes the nth style of {@link guessOrder}. A splat above 0 shows a right guess, and a 0 or the attacker's
- * recoil a wrong one, so with every guess wrong the style none took is left. Read it every tick, since splats leave with their npc.
+ * Returns a reader of the changed call, which finds it from the splats of the guesses without reading the call. The nth
+ * guess takes the nth style of {@link guessOrder}. A splat above 0 indicates a correct guess, whereas a 0 or a recoil
+ * splat means the guess was wrong; eventually the correct guess is known by process of elimination. Read it every tick,
+ * since splats disappear with their npc.
  *
  * @category Guessing calls
  */
@@ -65,13 +67,13 @@ export function readCallFromGuesses(
   };
 }
 
-// how long attackers wait for the collector to tell a changed call before guessing it
+// how long attackers wait for the collector to call before guessing
 const UNTOLD_TICKS = 2;
 
 /**
- * Returns a reader of the style to attack in: the one heard, or after a call change the collector doesn't tell, e.g.
- * while they shoot, a guess. The main guesses the first style of {@link guessOrder} and the 2nd attacker the second,
- * until the splats show the call. Start it once a style is heard.
+ * Returns a reader of the style to attack in: the one heard, or a guess after a call change where the collector cannot
+ * call. The main guesses the first style of {@link guessOrder} and the 2nd attacker the second, until the splats reveal
+ * the correct style. Start it once a style is heard.
  *
  * @example
  * ```ts

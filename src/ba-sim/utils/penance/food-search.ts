@@ -1,7 +1,7 @@
 import type { GameView, Tile } from "../../core/api";
 import { tile } from "../../core/tile";
+import { ZONE_SIZE } from "../../mechanics";
 
-const ZONE_SIZE = 8;
 // the 3x3 zones around a runner's own zone, in its food search order: NE, E, SE, N, self, S, NW, W, SW
 const ZONE_ORDER: readonly (readonly [number, number])[] = [
   [1, 1],

@@ -3,15 +3,15 @@ import { EAST_HOPPER, WEST_EGG_WAIT } from "../../tiles";
 import { runUpWest } from "../movement/run-up";
 import { eggsToEastCannon, loadRedsSavingOne, takeWestEggs } from "./collecting";
 
-// 6 reds are enough, but 7-8 of another color convert to more reds
+// 6 reds are enough, but 7-8 of another color convert into more reds
 const REDS_WANTED = 6;
 const OTHERS_WANTED = 8;
 
-/** When a collector leaves the west side, and its way to the converter. */
+/** When a collector leaves the west side, and its route to the converter. */
 export interface WestEggTrip {
-  /** With enough reds, the collector leaves then, since the first call's eggs stop dropping at 30.0. */
+  /** When the collector leaves, if it has enough reds. The first call's eggs stop dropping at 30.0. */
   readonly leaveBy: number;
-  /** The tiles up the west side to the converter, out of the healers' sight. */
+  /** The tiles down the west side to the converter, out of the healers' sight. */
   readonly westSide: readonly Tile[];
 }
 

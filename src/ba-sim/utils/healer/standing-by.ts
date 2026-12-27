@@ -8,15 +8,15 @@ import { livingHealer } from "../penance/last-seen";
 
 // a healer this close gets its food within a tick or two of the click
 const NEAR = 2;
-// how far from the spawn cave still catches a fresh healer in its window
+// how far from the spawn cave the player can still catch a fresh healer in its window
 const NEAR_CAVE = 4;
-// a healer farther off than this pulls the player away from the rest
+// following a healer farther than this pulls the player away from the rest
 const FOLLOW_RANGE = 15;
 
 /**
- * Waits until the condition holds, moving to where the next food goes: near the healer, or near the spawn cave if it
- * hasn't spawned. With neither, the player settles in the east, which keeps healers from spreading west, or between the
- * spawns in wave 10. Stays out of runners' ways.
+ * Waits until `done`, moving to where the next food goes: near the healer, or near the spawn cave if it hasn't spawned.
+ * With neither, the player settles in the east, which keeps healers from spreading west, or between the spawns on wave
+ * 10. Stays out of runners' way.
  *
  * @category Feeding
  */
@@ -55,7 +55,7 @@ function settleTile(h: HealerApi): Tile {
   return h.game.wave === 10 ? BETWEEN_SPAWNS : SPAWN_MEET;
 }
 
-// the closest tile near the healer's next one, then the closest to the settle tile, or null once near
+// the closest tile near the healer's next one, preferring ones closer to the settle tile, or null if already near
 function nearTile(h: HealerApi, { nextPosition: { x, y } }: HealerView): Tile | null {
   if (chebyshev(h.me.position, tile(x, y)) <= NEAR) {
     return stop(h);

@@ -2,15 +2,19 @@ import type { HealerApi, HealerView } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 
 /**
- * The healer the spam set out for, kept until its food lands while the player closes in, so the player doesn't turn
- * back and forth between two healers on opposite sides (e.g. W9's 8th north of the cannon and a follower west of it).
+ * Remembers the healer the spam is heading for until its food lands, as long as the player is closing in. This stops
+ * the player from turning back and forth between two healers on opposite sides, e.g. W9's 8th north of the cannon and a
+ * follower west of it.
  */
 export class SpamHeading {
   private headed: { readonly id: number; readonly foods: number; readonly distance: number } | null = null;
 
   constructor(private readonly h: HealerApi) {}
 
-  /** Returns the healer set out for, if it's still among the options, not fed since and no farther off. */
+  /**
+   * Returns the healer the player is heading for, if it's still an option, hasn't been fed since and isn't farther
+   * away.
+   */
   kept(options: readonly HealerView[]): HealerView | undefined {
     const headed = this.headed;
     return headed === null
@@ -23,7 +27,7 @@ export class SpamHeading {
         );
   }
 
-  /** Sets out for the healer, or for none. */
+  /** Sets the healer to head for, or none. */
   setOut(target: HealerView | null): void {
     this.headed =
       target === null

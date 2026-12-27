@@ -30,18 +30,18 @@ export const EAST_SIDE_CANNON: LeftoverCannon = { launcher: EAST_LAUNCHER, hoppe
 /** @category Leftover penance */
 export const WEST_SIDE_CANNON: LeftoverCannon = { launcher: WEST_LAUNCHER, hopper: WEST_HOPPER };
 
-// one red alone kills no leftover, so fewer eggs aren't worth the trip
+// a single red can't kill a leftover, so fewer eggs aren't worth the trip
 const FEWEST_EGGS = 2;
-// about how long another egg takes to get when it lies apart from the rest
+// roughly how long it takes to pick up another egg that isn't near the rest
 const EGG_APART_TICKS = 5;
 const SEARCH_RADIUS = 14;
-// about how long eggs take from the floor to a shot landing, for reds and by the converter
+// roughly how long an egg on the ground takes to become a landed shot, for reds and for eggs that need converting
 const RED_TRIP_TICKS = 15;
 const CONVERTED_TRIP_TICKS = 32;
 
 /**
- * Shoots the reds loaded at leftover healers and runners until none are left. For any teammate done with its own job at
- * the end of a wave.
+ * Shoots the loaded reds at leftover healers and runners until none are left. Any teammate can use this once their own
+ * job is done at the end of a wave.
  *
  * @category Leftover penance
  */
@@ -52,10 +52,10 @@ export function* shootLeftovers(p: PlayerApi, { launcher }: LeftoverCannon): Scr
   }
 }
 
-// how long the shooters wait for the main's stall, which starts a tick after it sees the reds
+// how long shooters wait for the main's stall, which starts a tick after the main sees the reds
 const STALL_WAIT_TICKS = 3;
 
-// the shots at the leftovers, which wait a little for the main's stall when the reds loaded aren't enough without it
+// shoots at the leftovers, waiting briefly for the main's stall when the loaded reds aren't enough without one
 class LeftoverShots {
   #loadedOn: number | null = null;
 
@@ -68,13 +68,13 @@ class LeftoverShots {
     if (aim !== null) {
       yield* p.shoot(this.launcher, "red", aim);
     } else {
-      // with the launcher open, the shot goes off on the stall's first tick
+      // opening the launcher early lets the shot go off on the stall's first tick
       const opens = loaded && !p.me.launcherOpen && p.me.idle;
       yield* opens ? p.send(p.clicks.openLauncher(this.launcher)) : p.wait();
     }
   }
 
-  // whether a stall that pays off should start soon, with none running
+  // whether a worthwhile stall should start soon, with none running
   #holds(p: PlayerApi): boolean {
     const stalled = (p.game.stallEndsOn ?? 0) > p.game.tick;
     const waited = p.game.tick - (this.#loadedOn ?? p.game.tick);
@@ -83,8 +83,9 @@ class LeftoverShots {
 }
 
 /**
- * Plays the collector's part of the cleanup. With no reds loaded and penance that would live on, takes at least 2 of
- * the call's eggs and converts them unless they're red. Then calls the number, loads them and shoots.
+ * Plays the collector's part of the leftover cleanup. With no reds loaded and penance that would survive, takes at
+ * least 2 eggs of the current call and converts them unless they're red. Then calls the number of reds, loads them and
+ * shoots.
  *
  * @category Leftover penance
  */
@@ -115,8 +116,8 @@ function eggsAt(c: CollectorApi, spot: Tile, color: EggItem): number {
   return c.game.groundAt(spot).filter(({ kind }) => kind === color).length;
 }
 
-// The tile to take an egg from next, out of the runners' way: the one that gets the most eggs soonest, e.g. the pile a
-// multikill leaves, on the way to the next tile. Walks are timed, since the cannon's platform makes some near eggs a long way round.
+// The best tile to take the next egg from, out of the runners' way. It favors piles, e.g. from a multikill, and tiles
+// on the way to `next`. It compares walk times, since the cannon platform makes some nearby eggs a long walk.
 function bestEggTile(
   c: CollectorApi,
   color: EggItem,
@@ -138,7 +139,7 @@ function bestEggTile(
     .sort((a, b) => a.takes - b.takes)[0]?.spot;
 }
 
-// takes the eggs the leftovers need, or fewer once the call changes or a guessed color explodes
+// takes the eggs the leftovers need, stopping early once the call changes or a guessed color explodes
 function* takeLeftoverEggs(c: CollectorApi, color: EggItem, hopper: Tile): ScriptSteps {
   const called = () => eggsToTry(c).includes(color);
   c.note("took eggs for leftover penance");
@@ -155,13 +156,13 @@ function* takeLeftoverEggs(c: CollectorApi, color: EggItem, hopper: Tile): Scrip
   yield* c.waitUntil(() => c.me.bagEggs === 0);
 }
 
-// enough reds for the leftovers' hitpoints, with a spare for one that breaks converting
+// enough reds for the leftovers' hitpoints, plus a spare in case one breaks while converting
 function eggsNeeded(c: CollectorApi, color: EggItem): number {
   const reds = Math.ceil(leftoverHitpoints(c) / RED_DAMAGE);
   return Math.min(HOPPER_CAP, Math.max(FEWEST_EGGS, reds) + (color === "red-egg" ? 0 : 1));
 }
 
-// one step at a time, so a call change or the last death shows in between
+// takes one step at a time, to react to a call change or the last death in between
 function* loadHeld(c: CollectorApi, hopper: Tile): ScriptSteps {
   if (c.me.count("green-egg") + c.me.count("blue-egg") > 0) {
     yield* c.walkTo(AT_CONVERTER);

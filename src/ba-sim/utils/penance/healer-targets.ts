@@ -24,12 +24,12 @@ export function luredOntoRole(p: PlayerApi, healer: HealerView, role: Role): boo
   return p.game.players(role).some(({ position }) => luredOnto(healer, position));
 }
 
-// a runner this close can still relure an unlured healer, which searches for runners within 5 tiles
+// a runner this close can still relure a healer with no target, which searches for runners within 5 tiles
 const RELURE_RANGE = 7;
 
 /**
  * Returns whether the healer has no target and no runner is close enough to relure it, e.g. one wandering south of the
- * cannon or by the dispenser. Only these need the healer player to go out of its way.
+ * cannon or by the dispenser. The healer player only has to go out of their way for these.
  *
  * @category Healer targets
  */

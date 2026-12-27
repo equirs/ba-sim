@@ -3,9 +3,9 @@ import { arrowsFor } from "./fighting";
 import { drinkPotions } from "./potions";
 
 /**
- * Takes arrows from the attacker item machine and starts the run-up once they're in the inventory. Wields the heard
- * style's arrows on the next tick, so the first attack needs no switch, and drinks the potions
- * like {@link drinkPotions}. Returns while the player is still walking.
+ * Takes arrows and then starts the run-up. Wields the called style's arrows on the next tick,
+ * and drinks the potions with {@link drinkPotions} on the way to the west side caves.
+ * Returns while the player is mid-walk.
  *
  * @category Single attacks
  */

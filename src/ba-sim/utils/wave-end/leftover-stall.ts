@@ -7,16 +7,16 @@ import { RED_DAMAGE, STALL_TICKS } from "../../mechanics";
 import { SHOT_INTERVAL } from "./stall-forcing";
 
 const AT_LAUNCHER = 1;
-// how much sooner a stall has to end the wave to be worth it
+// how many ticks sooner a stall has to end the wave to be worth it
 const SAVES_TICKS = 20;
 
-// from the shortest: one volley, then one more each
+// from the shortest, which fits one volley, with one more volley for each after it
 const STALLS: readonly StallName[] = ["shrink", "ranged-cape", "strength-cape", "woodcutting-cape"];
 
 /**
- * Returns the main's stall for the reds loaded at leftover healers and runners, or null when the reds do as well
- * without one. A stall holds the egg count, so every shooter can fire the same red. It takes the shortest that kills
- * them: a shrink or ranged cape for one, and up to a strength or woodcutting cape for several.
+ * Returns the main's stall for shooting the loaded reds at leftover healers and runners, or null if a stall wouldn't
+ * help. A stall holds the egg count, so every shooter can fire the same red. This picks the shortest one that kills
+ * them all, e.g. a shrink or ranged cape for one leftover, or a strength or woodcutting cape for several.
  */
 export function leftoverStall(p: PlayerApi, launcher: Tile): StallName | null {
   const left = leftoversInRange(p, launcher);
@@ -34,28 +34,28 @@ export function leftoverStall(p: PlayerApi, launcher: Tile): StallName | null {
   const hitpoints = left.reduce((sum, penance) => sum + penance.hitpoints, 0);
   const kills = (name: StallName) => shooters * RED_DAMAGE * Math.ceil(STALL_TICKS[name] / SHOT_INTERVAL) >= hitpoints;
   const stall = STALLS.find(kills);
-  // the wave can't end before the stall does, and the healer player's food can beat the poison to the kill
+  // the wave can't end before the stall does, and the healer player's food can kill sooner than the current poison
   const short = p.game.eggsLoaded("red") * RED_DAMAGE < hitpoints;
   const pays =
     short && stall !== undefined && p.game.tick + STALL_TICKS[stall] + SAVES_TICKS < lastDeathWithoutStall(p, left);
   return pays ? stall : null;
 }
 
-// a stall for the ones in range only delays the end while another lives elsewhere
+// stalling for the ones in range only delays the wave's end while another is alive elsewhere
 function allInRange(p: PlayerApi, inRange: number): boolean {
   const alive = ({ dying }: { dying: boolean }) => !dying;
   const unseen = healersOutOfView(p) && !unseenHealersDie(p, p.game.tick);
   return !unseen && p.game.healers.filter(alive).length + p.game.runners.filter(alive).length === inRange;
 }
 
-/** Returns the stall for the launcher teammates shoot from, if the main has what it needs. */
+/** Returns the stall to use for the launcher that teammates are shooting from, if the main has the item for it. */
 export function mainsLeftoverStall(m: PlayerApi): StallName | null {
   const launcher = [EAST_LAUNCHER, WEST_LAUNCHER].find((at) => shootersAt(m, at) > 0);
   const stall = launcher === undefined ? null : leftoverStall(m, launcher);
   return stall !== null && m.me.canStall(stall) ? stall : null;
 }
 
-// the last leftover's death with each red loaded shot once, all at the one poison kills last
+// when the last leftover dies if each loaded red is fired once, all at the one that poison kills last
 function lastDeathWithoutStall(p: PlayerApi, left: readonly (HealerView | RunnerView)[]): number {
   const reds = p.game.eggsLoaded("red") * RED_DAMAGE;
   const deaths = left.map((penance) => ({ penance, death: expectedDeath(p, penance) }));

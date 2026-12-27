@@ -5,17 +5,17 @@ import { TICK } from "../../core/time";
 import { livingHealer } from "../penance/last-seen";
 import { heardChat } from "../calls/chat-calls";
 
-// a healer this far from the healer player and from the east side, with no player to follow, has gone narnia
+// a healer this far from the healer player and the east side with no player to follow has gone narnia
 const NARNIA_RANGE = 15;
-// where the healer player works, between the trap and the east cannon, which they leave only to restock
+// where the healer player works, between the trap and the east cannon, leaving only to restock
 const EAST_SIDE = tile(43, 36);
 const NARNIA = "narnia";
 
-// x=30 and west, far off from the east side where the healer player works
+// x = 30 and west, far from the east side where the healer player works
 const NARNIA_X = 30;
 
 /**
- * Returns whether the living healer with the spawn order roamed far off west, e.g. a 24s gone to narnia.
+ * Returns whether the living healer with the spawn order has roamed far to the west, e.g. a 24s that went narnia.
  *
  * @category Narnias and runner heals
  */
@@ -24,14 +24,15 @@ export function inNarnia(p: PlayerApi, id: number): boolean {
   return healer !== undefined && healer.position.x <= NARNIA_X;
 }
 
-/** Returns the healer's name in calls, its spawn time, e.g. "6s". */
+/** Returns what calls refer to the healer by, which is its spawn time, e.g. "6s". */
 export function spawnName({ spawnedOn }: HealerView): string {
   return `${Math.round(spawnedOn * TICK)}s`;
 }
 
 /**
- * Returns the healers that ate food but need another, since poison won't kill them by the tick. They wander far from
- * the healer player and the east side with no player to follow, the sign of a wave that ends late.
+ * Returns the healers that have eaten but need another food, since poison won't kill them by the tick, and that
+ * wandered far from the healer player and the east side with no player to follow. These usually mean the wave ends
+ * late.
  *
  * @category Narnias and runner heals
  */
@@ -52,7 +53,7 @@ export function narniaRps(p: PlayerApi, byTick: number): HealerView[] {
 }
 
 /**
- * Returns a check, to call every tick, that types "<spawn> narnia" once for each healer that goes narnia, e.g. "6s
+ * Returns a check to run every tick, which types "<spawn> narnia" once for each healer that goes narnia, e.g. "6s
  * narnia", as a heads up for the team.
  *
  * @example

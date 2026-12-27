@@ -13,17 +13,17 @@ import { bestExit, EAST_HOLD } from "./split-plan";
 export interface HealerSplit {
   /** The healers that still need food, which shouldn't share a tile with another. */
   readonly important: readonly number[];
-  /** The latest time the defender arrives at the cannon, unless the walk alone takes longer. */
+  /** The latest time to arrive at the cannon, unless the walk alone takes longer. */
   readonly arriveBy: number;
-  /** The latest time it stops holding (42,33) for the healer player's food. */
+  /** The latest time to keep holding (42,33) for the healer player to feed. */
   readonly holdUntil: number;
 }
 
 /**
- * Walks from the south to the east cannon so the healers following the defender stop on different tiles, for the healer
- * player to tell them apart. It pauses on the way so the unimportant ones end up in the cubby (42,31), out of the reds'
- * splash, and the others stay on (43,33). If important ones would still share a tile or end up in the cubby, it stands on
- * (42,33) until they ate.
+ * Walks to the east cannon from the south so that the healers following the defender stop on different tiles, which
+ * lets the healer player tell them apart. The defender pauses on the way so that the unimportant ones end up in the
+ * cubby (42,31), out of the reds' splash, and the others stop on (43,33). If important ones would still share a tile or
+ * end up in the cubby, it stands on (42,33) until they've eaten.
  *
  * @example
  * ```ts
@@ -33,7 +33,7 @@ export interface HealerSplit {
  * @category Luring healers
  */
 export function* splitHealersEast(d: DefenderApi, { important, arriveBy, holdUntil }: HealerSplit): ScriptSteps {
-  // a healer can still pick the defender on the way, which changes where the others should stop
+  // a healer can still target the defender on the way, which changes where the others should stop
   let exit = bestExit(d, important, arriveBy);
   while (!sameTile(d.me.position, exit.to)) {
     const going = d.me.destination ?? d.me.position;

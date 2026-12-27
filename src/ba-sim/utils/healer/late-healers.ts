@@ -8,13 +8,13 @@ import { destroyAllFood } from "./restocking";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { RENDER_DISTANCE } from "../../mechanics";
 
-// from these in turn the player sees the whole west side, where narnia healers end up
+// from these two tiles in turn, the player can see the whole west side, where narnia healers end up
 const NARNIA_SEARCH = [tile(28, 29), tile(28, 33)];
-// a run to the dispenser and back to the cannon, about
+// roughly a run to the dispenser and back to the cannon
 const TRIP_TICKS = 25;
 const CHANGE_SOON = 15;
 
-/** Returns the living healer that poison kills last, from health bars. */
+/** Returns the living healer that poison kills last, judged by health bars. */
 export function lastToDie(h: HealerApi): HealerView | undefined {
   const deaths = new Map(
     h.game.healers
@@ -25,8 +25,8 @@ export function lastToDie(h: HealerApi): HealerView | undefined {
 }
 
 /**
- * Returns the tick the last healer dies on from health bars, with the foods each is owed landing a tick apart from the
- * next tick, leaving out the healers `skip` passes.
+ * Returns the tick the last healer dies on, judged by health bars, if the foods each one is owed land a tick apart from
+ * the next tick. Leaves out healers that `skip` returns true for.
  *
  * @category Last foods
  */
@@ -46,11 +46,11 @@ export function lastDeathWithFoods(
 }
 
 /**
- * Feeds a food at a time to the healer that poison kills last, until every healer is dead. With none in view, the
- * player looks where they last saw one that poison hasn't killed, then on the west side. With none of the call's food
- * left, e.g. in a late wave's next call, the player destroys their food and stocks up for a mix. The call is likely to
- * change again before they catch up with the healers. They stay when that trip can't help. A `food` reader, e.g.
- * `guessPoison`'s, feeds a guess while the call is unheard.
+ * Feeds one food at a time to the healer that poison kills last, until every healer is dead. If none are in view, the
+ * player looks where they last saw one that poison hasn't killed, then on the west side. If they're out of the called
+ * food, e.g. in a late wave's next call, they destroy the rest and stock up on a mix. The call will likely change again
+ * before they catch up with the healers. They skip that trip if it can't help. Given a `food` reader, e.g. from
+ * `guessPoison`, feeds a guess until the call is heard.
  *
  * @example
  * ```ts
@@ -89,7 +89,7 @@ export function* killLateHealers(h: HealerApi, { food }: Pick<FeedOptions, "food
     } else if (h.game.healersOut > h.game.healersKilled) {
       yield* searchStep(h, search);
     }
-    // e.g. a call change ends the feed at once
+    // the feed can end at once, e.g. on a call change
     if (h.game.tick === tick) {
       yield* h.wait();
     }
@@ -103,8 +103,8 @@ interface Goal {
 }
 
 /**
- * Returns whether a healer out of view, e.g. an rp that wandered off, outlives the goal on its poison, with none still
- * to spawn. Past the goal, any healer out of view does.
+ * Returns whether a healer out of view would outlive the goal on its poison, e.g. an rp that wandered off, with none
+ * left to spawn. Past the goal, any healer out of view counts.
  */
 export function hasWanderer(h: HealerApi, { tracker, goal }: Goal): boolean {
   if (!healersOutOfView(h)) {
@@ -115,8 +115,8 @@ export function hasWanderer(h: HealerApi, { tracker, goal }: Goal): boolean {
 }
 
 /**
- * Looks for a healer out of view that would outlive the goal: where it was last seen, then on the west side. Then kills
- * the healers left like {@link killLateHealers}.
+ * Looks for a healer out of view that would outlive the goal, first where it was last seen and then on the west side.
+ * Then kills the healers left like {@link killLateHealers}.
  */
 export function* killWanderers(h: HealerApi, aim: Goal): ScriptSteps {
   const search = newSearch();
@@ -132,8 +132,8 @@ export function* killWanderers(h: HealerApi, aim: Goal): ScriptSteps {
 }
 
 /**
- * Returns whether healers need a trip to the dispenser. They don't when poison kills them before the player is back, or
- * when the player holds food for a sooner call change, e.g. as the main's stall ends.
+ * Returns whether the healers are worth a trip to the dispenser. They aren't if poison kills them before the player
+ * gets back, or if the player holds food for a call change that comes sooner, e.g. as the main's stall ends.
  */
 function worthRestocking(h: HealerApi, call: PoisonFood): boolean {
   const now = h.game.tick;
@@ -147,9 +147,9 @@ function worthRestocking(h: HealerApi, call: PoisonFood): boolean {
 }
 
 interface Search {
-  /** Healers gone from where they were last seen, by spawn order and the tick they were seen on. */
+  /** Healers that are no longer where they were last seen, by spawn order and the tick they were seen on. */
   readonly lost: Set<string>;
-  /** The tile of the narnia search the player heads for. */
+  /** Which tile of the narnia search the player is heading for. */
   nth: number;
 }
 
@@ -157,7 +157,7 @@ function newSearch(): Search {
   return { lost: new Set(), nth: 0 };
 }
 
-// a tick of looking for healers out of view: where the player last saw them, then on the west side
+// spends a tick looking for healers out of view, first where the player last saw them, then on the west side
 function* searchStep(h: HealerApi, search: Search): ScriptSteps {
   const spot = lastSeenAlive(h, search.lost) ?? NARNIA_SEARCH[Math.min(search.nth, NARNIA_SEARCH.length - 1)]!;
   if (sameTile(h.me.position, spot)) {
@@ -175,7 +175,8 @@ function sightings(h: HealerApi): SeenHealer[] {
     .filter((last) => last !== undefined && !last.healer.dying) as SeenHealer[];
 }
 
-// Returns the tile of the healer seen latest that its poison hasn't killed. Marks healers gone from their tile as lost.
+// Returns the tile of the most recently seen healer that poison hasn't killed. Marks healers that left their tile as
+// lost.
 function lastSeenAlive(h: HealerApi, lost: Set<string>): Tile | undefined {
   const key = ({ healer, seenOn }: SeenHealer) => `${healer.id}@${seenOn}`;
   const seen = sightings(h)

@@ -31,7 +31,7 @@ const ARROW_FOR_CALL: Record<AttackStyle, ItemKind> = {
 };
 const RAPID = 1;
 /**
- * The 3rd age bow's range.
+ * The 3rd age bow's range on Rapid.
  *
  * @category Weapons and gear
  */
@@ -50,11 +50,12 @@ const WEAPONS: Record<Loadout, WeaponKind> = {
 };
 
 /**
- * What a player fights a fighter or ranger with: claws with the melee helm and amulet, claws alone (a quick switch for a
- * spec), or a bow with the called arrows, the ranged helm and necklace. A player without dragon claws fills the claws
+ * What a player fights a fighter or ranger with: claws with the melee helm and amulet, claws alone (a quick switch for
+ * a spec), or a bow with the called arrows, the ranged helm and necklace. A player without dragon claws fills the claws
  * with what `clawSwitchOf` gives. The bow is the fastest one held (`fightingBow`), and the tag bow the one to tag with
- * (`taggingBow`). A player who swaps their cape and ring too (e.g. the 2nd attacker's 5-way switch) also swaps those. The
- * venator bow's arrows bounce to npcs next to the target, and the dark bow fires two, as does the magic shortbow's spec.
+ * (`taggingBow`). A player who swaps their cape and ring too (e.g. the 2nd attacker's 5-way switch) also swaps those.
+ * The venator bow's arrows bounce to npcs next to the target, and the dark bow fires two, as does the magic shortbow's
+ * spec.
  *
  * @category Weapons and gear
  */
@@ -92,7 +93,9 @@ export interface FightPlan {
   readonly kiteTo?: Tile;
   /** Leaves the npcs this holds for alone, e.g. one a teammate claw specs. */
   readonly skip?: (npc: CombatNpcView) => boolean;
-  /** Returns the loadout to wear while nothing is up to fight, so the next attack needs no switch (e.g. `clawsBefore`). */
+  /**
+   * Returns the loadout to wear while nothing is up to fight, so the next attack needs no switch (e.g. `clawsBefore`).
+   */
   readonly ready?: () => Loadout;
   /**
    * Tags the npcs this holds for with one bow attack each before anything else, while no player has hit them, e.g.
@@ -106,7 +109,9 @@ export interface FightPlan {
   readonly tagWandering?: (npc: CombatNpcView) => boolean;
   /** Lures fighters the player claw specs from afar, ahead of fighting anything else. */
   readonly lures?: SpecLures;
-  /** Never stands on these tiles, and fights only npcs it can hit from the others. `inSightAtSpawnChecks` by default. */
+  /**
+   * Never stands on these tiles, and fights only npcs it can hit from the others. `inSightAtSpawnChecks` by default.
+   */
   readonly offLimits?: OffLimits;
   /** Clicks a bow tag on a fresh npc this holds for once the time comes, wherever it is (e.g. `tagSpawnFirst`). */
   readonly tagAt?: { readonly time: number; readonly npc: (npc: CombatNpcView) => boolean };
@@ -268,8 +273,8 @@ export interface FightOneOptions {
 /**
  * Attacks the npc with the loadout until it dies or the plan is done, in the heard style, which it first waits for.
  * Holds any attack that would start on a call change tick, then attacks in the new call once heard; a guess at the new
- * call opts out. A spec lights the bar for an attack off the change tick. Switches style or arrows again when the style to
- * attack in changes, or its weapon came off. A loadout function is read again on the tick before each attack, which
+ * call opts out. A spec lights the bar for an attack off the change tick. Switches style or arrows again when the style
+ * to attack in changes, or its weapon came off. A loadout function is read again on the tick before each attack, which
  * switches gear if it changed.
  *
  * @category Single attacks
@@ -445,8 +450,8 @@ export function* tagThenClawSpec(a: AttackerApi, npc: CombatNpcView): ScriptStep
 export type LastBow = "dark-bow" | "msb";
 
 /**
- * Wields the dark bow, or the bow given, waits for the kind's last npc to spawn from its usual spawn time, and fires one
- * attack at it. With `tag`, a 3rd age bow shot goes first.
+ * Wields the dark bow, or the bow given, waits for the kind's last npc to spawn from its usual spawn time, and fires
+ * one attack at it. With `tag`, a 3rd age bow shot goes first.
  *
  * @category Last spawns
  */

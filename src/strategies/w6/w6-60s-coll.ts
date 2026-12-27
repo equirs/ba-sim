@@ -1,10 +1,17 @@
 import { collectorScript, type CollectorApi, type ScriptSteps, type Tile } from "ba-sim";
 import { chebyshev, sameTile, waveTick } from "ba-sim/utils/basics";
 import { heardChat } from "ba-sim/utils/calls";
-import { eggsHeld, eggsToEastCannon, loadReds, nearestEgg, pickupLandsOn, shootAtTheCannon } from "ba-sim/utils/cannon";
+import {
+  eggsHeld,
+  eggsToEastCannon,
+  launcherTarget,
+  loadReds,
+  nearestEgg,
+  pickupLandsOn,
+  shootAtTheCannon,
+} from "ba-sim/utils/cannon";
 import { runUpWest } from "ba-sim/utils/movement";
 import { outlivesPoison } from "ba-sim/utils/penance";
-import { healerInLine } from "ba-sim/presets";
 import { EAST_HOPPER, EAST_LAUNCHER, EAST_OF_TRAP, WEST_EGG_WAIT } from "ba-sim/tiles";
 import { SPLASH_RADIUS } from "ba-sim/mechanics";
 
@@ -106,6 +113,6 @@ function savedForRps(c: CollectorApi): boolean {
   const late = c.game.healers
     .filter(({ id }) => RP_HEALERS.includes(id))
     .filter((h) => outlivesPoison(h, c.game.tick, GOAL));
-  const inLine = healerInLine(c, EAST_LAUNCHER);
-  return late.length > 0 && !late.some(({ id }) => id === inLine?.id);
+  const target = launcherTarget(c, EAST_LAUNCHER);
+  return late.length > 0 && !late.some(({ id }) => id === target?.id);
 }

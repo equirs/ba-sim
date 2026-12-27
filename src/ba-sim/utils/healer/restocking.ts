@@ -9,14 +9,14 @@ import { SECOND_CALL_CHANGE } from "../../mechanics";
 
 // a Take-X click on the healer machine gives this many
 const TAKE_FOODS = 5;
-// the reg code's restock, keeping 4 of one food
+// the reg code's restock, which keeps 4 of one food
 const RESTOCKED = 14;
 const KEPT_FOR_RESTOCK = 4;
 
-/** Destroys food of the kind until the player holds `kept`, carrying on with any action it walks to. */
+/** Destroys the food until the player holds `kept` of it, without interrupting an action they're walking to. */
 export function* destroyDownTo(h: HealerApi, food: PoisonFood, kept: number): ScriptSteps {
   const extra = h.me.count(food) - kept;
-  // destroying deletes the first food of the kind, so clicks on the last slot keep landing
+  // destroying removes the first food of the kind, so clicks on the last slot keep landing
   const slot = h.me.inventory.lastIndexOf(food);
   if (extra > 0 && slot !== -1) {
     yield* h.send(...Array.from({ length: extra }, () => ({ type: "destroy", slot }) as const), ...h.clicks.again());
@@ -24,7 +24,7 @@ export function* destroyDownTo(h: HealerApi, food: PoisonFood, kept: number): Sc
 }
 
 /**
- * Destroys every food, so a restock before a call change leaves only the new call's takes and a Stock-Up mix.
+ * Destroys all food, so a restock before a call change leaves only what's taken of the new call and a Stock-Up mix.
  *
  * @category Stocking
  */
@@ -48,8 +48,8 @@ export function* destroyVial(h: HealerApi): ScriptSteps {
 }
 
 /**
- * Takes the food in fives until `stocked` slots are left, then stocks those, which fills them with each food in turn,
- * e.g. for food after the next call change.
+ * Takes the food in fives until `stocked` slots are left, then stocks up, which fills those with each food in turn,
+ * e.g. for after the next call change.
  *
  * @category Stocking
  */
@@ -64,10 +64,10 @@ export function* takeThenStock(h: HealerApi, food: PoisonFood, stocked = 0): Scr
 }
 
 /**
- * Destroys every food, or all but the new call's once it came, then waits for the call to change from `previous`. Takes
- * the new call `takes` times and stocks up, which leaves a few of each food in case it changes again (e.g. a "4x left
- * click restock"). The player stands at the dispenser. With 5 or more of the new call already held, 5 of them stand in
- * for a take and the rest get destroyed, so the player ends up with the same food.
+ * Waits for the call to change from `previous`, takes the new food `takes` times and stocks up, e.g. for a "4x left
+ * click restock". The Stock-Up leaves a few of each food in case the call changes again. The player should already be
+ * at the dispenser. Destroys all leftover food first, except that 5 of the new call stand in for a take if the player
+ * holds that many, so they end up with the same food.
  *
  * @category Stocking
  */
@@ -90,14 +90,13 @@ function keptOfCall(h: HealerApi, call: PoisonFood): number {
 }
 
 /**
- * Runs the steps back to the dispenser, destroying leftover food on the way, before a {@link takeOnCallChange}. A
- * player who gets back before the call changes destroys all of it, and a later one keeps 5 of any food that can be
- * called.
+ * Runs the steps back to the dispenser while destroying leftover food, before a {@link takeOnCallChange}. If the player
+ * gets back before the call changes, all of it goes. Otherwise, they keep 5 of any food that could be called.
  *
  * @category Stocking
  */
 export function* destroyOnTheWayBack(h: HealerApi, previous: PoisonFood, steps: ScriptSteps): ScriptSteps {
-  // read ahead of the change, as the player hears the new call only a tick after it
+  // read the change ahead of time, since the player only hears the new call a tick after it
   const change = h.game.nextCallChange;
   let next = steps.next();
   while (next.done !== true) {
@@ -107,11 +106,12 @@ export function* destroyOnTheWayBack(h: HealerApi, previous: PoisonFood, steps: 
   }
 }
 
-// the destroys of one kind of leftover food the restock has no use for
+// the clicks that destroy one kind of leftover food that the restock has no use for
 function destroysOnTheWay(h: HealerApi, previous: PoisonFood, change: number): Command[] {
   const ticksBack = Math.ceil(chebyshev(h.me.position, HEALER_DISPENSER) / 2);
   const early = h.game.tick + ticksBack < change;
-  // until a late player hears the new call, it can be either other food. No call is heard on the tick it changes.
+  // Until a late player hears the new call, it could be either of the other foods. No call is heard on the tick it
+  // changes.
   const unheard = h.heard === null || h.heard === previous;
   const mayBeCalled = (food: PoisonFood) => !early && food !== previous && (unheard || food === h.heard);
   for (const food of POISON_FOODS) {
@@ -125,7 +125,7 @@ function destroysOnTheWay(h: HealerApi, previous: PoisonFood, change: number): C
 }
 
 /**
- * Destroys all but the heard food, then takes it until the player holds `full`, taking at most `mostTakes` times.
+ * Destroys all but the heard food, then takes more of it until the player holds `full`, up to `mostTakes` times.
  *
  * @category Stocking
  */
@@ -138,9 +138,9 @@ export function* restockCalledFood(h: HealerApi, full: number, mostTakes = Infin
 }
 
 /**
- * Restocks `full` of each food the next call can be, which frees the inventory of the called food. The player keeps
- * `kept` of the uncalled food it has most of and takes more of it first, then takes the other. Once the call changes,
- * it stops when it has `full` of the new call.
+ * Restocks `full` of each food the next call can be, which clears the called food out of the inventory. The player
+ * keeps `kept` of the uncalled food they have most of and takes more of it first, then takes the other. Once the call
+ * changes, stops when they have `full` of the new call.
  *
  * @example
  * ```ts
@@ -187,16 +187,16 @@ export function* restockNextCallFoods(h: HealerApi, full: number, kept: number):
   }
 }
 
-// the takes of the called food before a Stock-Up fills the rest
+// how many times to take the called food before a Stock-Up fills the rest
 const LATE_TAKES = 2;
 
-// whether the run to the dispenser, 2 tiles a tick, ends after the last call comes
+// whether the player, running 2 tiles a tick, reaches the dispenser after the last call comes
 function arrivesAfterCallChange(h: HealerApi): boolean {
   const ticks = Math.ceil(chebyshev(h.me.position, HEALER_DISPENSER) / 2);
   return h.time + ticks * TICK > SECOND_CALL_CHANGE + TICK / 2;
 }
 
-// Destroys the food left once the last call comes, takes its food twice and stocks up
+// waits for the last call, destroys the other foods, takes the called food twice and stocks up
 function* restockLate(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
   yield* h.waitUntil(() => h.heard !== null && h.heard !== secondCall, Infinity);
   const call = yield* h.hearCall();
@@ -208,8 +208,8 @@ function* restockLate(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
 }
 
 /**
- * Restocks 14 of each food the last call can be, as {@link restockLastCall} does. With `late`, e.g. a reserve left short
- * of its foods, the player waits for the last call and fills up on its food, to catch the reserve up after the change.
+ * Restocks 14 of each food the last call can be, like {@link restockLastCall}. With `late`, the player waits for the
+ * last call and fills up on its food, e.g. to catch up a reserve that's short on foods after the change.
  *
  * @category Stocking
  */
@@ -219,7 +219,7 @@ export function* restockRegLastCall(
   { restockVia }: RegCode,
   late = false,
 ): ScriptSteps {
-  // with the horn alched, the vial's slot is the last one 14 of each food needs
+  // with the horn alched, 14 of each food needs every slot, including the vial's
   const restock = { full: RESTOCKED, kept: KEPT_FOR_RESTOCK, via: restockVia, alched: true, late };
   yield* restockLastCall(h, secondCall, restock);
 }
@@ -230,21 +230,23 @@ export function* restockRegLastCall(
  * @category Stocking
  */
 export interface LastCallRestock {
-  /** How many of each food the last call can be the player takes. */
+  /** How many to take of each food the last call can be. */
   readonly full: number;
-  /** How many of the uncalled food the player has most of it keeps. */
+  /** How many to keep of the uncalled food the player has most of. */
   readonly kept: number;
-  /** A tile to walk through on the way to the dispenser, when the player starts south of it. */
+  /** A tile to walk through on the way to the dispenser, if the player starts north of it. */
   readonly via?: Tile | undefined;
   /** Whether the horn was alched, which frees the vial's slot to destroy. */
   readonly alched?: boolean;
-  /** Whether the player waits for the last call and fills up on its food, as it does when it arrives after the change. */
+  /**
+   * Whether to wait for the last call and fill up on its food, as the player does when they arrive after the change.
+   */
   readonly late?: boolean;
 }
 
 /**
- * Restocks `full` of each food the last call can be. A healer player who reaches the dispenser after the last call came
- * only keeps that call's food, takes it twice and stocks up.
+ * Restocks `full` of each food the last call can be. A healer player who reaches the dispenser after the last call only
+ * keeps that call's food, takes it twice and stocks up.
  *
  * @category Stocking
  */
@@ -271,14 +273,14 @@ export function* restockLastCall(
 // the east cannon's east wall and south edge
 const CANNON_EAST_X = 42;
 const CANNON_SOUTH_Y = 30;
-// the player heads west no further than this before the dispenser
+// how far west the player goes before heading for the dispenser
 const WEST_TO_X = 39;
 
 /**
- * Returns the tile to click on the way to the dispenser from by the east trap. The way runs 2 tiles south a tick and as
- * far west as the run allows. It goes down the east cannon's east side, then to x=39, out of sight of the healers by
- * the trap, then to the dispenser. The tile is the farthest one whose path keeps to the way, as a player clicks far out
- * rather than every 2 tiles.
+ * Returns the tile to click on the way to the dispenser from the east trap. The route runs 2 tiles south a tick and as
+ * far west as the run allows. It goes down the east cannon's east side, then to x = 39, out of sight of the healers by
+ * the trap, then to the dispenser. The tile is the farthest one whose path keeps to the route, since players click far
+ * ahead rather than every 2 tiles.
  *
  * @category Restock routing
  */
@@ -289,22 +291,22 @@ export function restockStep(h: HealerApi): Tile {
   return far ?? nextRestockStep(h);
 }
 
-// the farthest west a step from the tile goes: the cannon's east side beside it, else x=39
+// the farthest west that a step from the tile goes: along the cannon's east side, else to x = 39
 function westmost({ x, y }: Tile): number {
   return x > CANNON_EAST_X && y - 2 >= CANNON_SOUTH_Y ? CANNON_EAST_X + 1 : WEST_TO_X;
 }
 
-// whether it heads straight for the dispenser from the tile
+// whether the route heads straight for the dispenser from the tile
 function pastTheWay({ x, y }: Tile): boolean {
   return x <= WEST_TO_X || y - 2 <= HEALER_DISPENSER.y;
 }
 
-// the way's next tile a tick away without walls: 2 south, and up to 2 west
+// the route's next tile a tick away, ignoring walls: 2 south, and up to 2 west
 function wayStep(at: Tile): Tile {
   return tile(Math.min(at.x, Math.max(at.x - 2, westmost(at))), at.y - 2);
 }
 
-// the way's tiles a tick apart without walls, up to where it heads straight for the dispenser
+// the route's tiles a tick apart, ignoring walls, until it heads straight for the dispenser
 function restockWay(from: Tile): Tile[] {
   const way: Tile[] = [];
   for (let at = from; !pastTheWay(at); way.push(at)) {
@@ -313,13 +315,12 @@ function restockWay(from: Tile): Tile[] {
   return way;
 }
 
-// Whether each landing is within a tile of the way's tile for its tick, until the way heads straight for the dispenser.
-// A tile off it, e.g. where a wall turns the path, keeps the timing.
+// whether each landing is on the route's tile for its tick, until the route heads straight for the dispenser
 function keepsToTheWay(way: readonly Tile[], landings: readonly Tile[]): boolean {
   return landings.length > 0 && landings.every((landing, i) => i >= way.length || chebyshev(landing, way[i]!) <= 0);
 }
 
-// the way's next tile a tick away, as far west as walls allow
+// the route's next tile a tick away, as far west as walls allow
 function nextRestockStep(h: HealerApi): Tile {
   const { x, y } = h.me.position;
   if (pastTheWay(h.me.position)) {
@@ -335,10 +336,13 @@ function nextRestockStep(h: HealerApi): Tile {
   return HEALER_DISPENSER;
 }
 
-// how many ticks of the walk to the dispenser the healers' sight is checked on
+// how many ticks of the walk to the dispenser to check for healers' sight
 const SIGHT_TICKS = 6;
 
-/** Returns whether any of the watched healers sees the coming ticks of a straight walk to the dispenser. */
+/**
+ * Returns whether any of the watched healers would see the player on the next ticks of a straight walk to the
+ * dispenser.
+ */
 export function seenOnTheWay(h: HealerApi, watched: (healer: HealerView) => boolean): boolean {
   const watching = h.game.healers.filter((healer) => !healer.dying && !healer.zombie && watched(healer));
   const landings = h.previewLandings(h.clicks.walk(HEALER_DISPENSER)).slice(0, SIGHT_TICKS);

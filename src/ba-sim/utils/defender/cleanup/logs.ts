@@ -8,8 +8,8 @@ const LOGS_TICKS = 30;
 const VIEW = 15;
 
 /**
- * Takes logs from the tile, or from the log spawn next to it if only that one has logs. Waits for them, since another
- * click on that tick would cancel the pickup. With a full inventory, drops a spare food there first.
+ * Takes logs from the tile, or from the other log spawn next to it if only that one has logs. Waits for the pickup,
+ * since another click on that tick would cancel it. With a full inventory, drops a spare food there first.
  *
  * @category Leftover runners
  */
@@ -31,12 +31,13 @@ export function* grabLogs(d: DefenderApi, at: Tile): ScriptSteps {
   }
 }
 
-// the logs' tile the defender stands on, since they're landing, else the logs in view nearest the tile
+// the log tile the defender is standing on, since the pickup is landing, else the logs in view nearest to the given
+// tile
 function logsAim(d: DefenderApi, at: Tile, from: Tile | null): Tile {
   return from !== null && sameTile(d.me.position, from) ? from : (logsNear(d, at) ?? from ?? at);
 }
 
-// the food the defender holds most of, other than the call if it holds any other
+// the food the defender holds most of, avoiding the call if possible
 function spareFood(d: DefenderApi): Food {
   const held = FOODS.filter((food) => d.me.count(food) > 0);
   const others = held.filter((food) => food !== d.heard);

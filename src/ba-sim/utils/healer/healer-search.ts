@@ -1,11 +1,11 @@
 import type { HealerView } from "../../core/api";
 
-// A healer that sprays a runner searches for a player this many ticks later, then every tick (Healer Mechanics)
+// a healer that sprays a runner searches for a player this many ticks later, then every tick
 const PLAYER_SEARCH_DELAY = 3;
 
 /**
- * Returns the first tick the healer searches for a player to follow, from its last spray, or null while it follows
- * something or searches for runners next. It picks one of the players it can see at random.
+ * Returns the first tick the healer searches for a player to follow after its last spray. Returns null while it follows
+ * something, or if it searches for runners next. It picks a random player from the ones it can see.
  *
  * @example
  * ```ts

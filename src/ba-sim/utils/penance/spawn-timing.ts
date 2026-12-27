@@ -2,11 +2,11 @@ import type { PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
 import { TICK } from "../../core/time";
 
-// a first food landing this long after a spawn keeps the spawn's poison timing
+// how long after a healer's spawn its first food can land and still keep the spawn's poison timing
 const FRESH_SPAWN_WINDOW = 2.4;
 
 /**
- * Returns the last click that lands a first food in a spawn's window, e.g. 19.8 for the 18s.
+ * Returns the last click that lands a healer's first food within its fresh spawn window, e.g. 19.8 for the 18s.
  *
  * @category Healer spawns
  */
@@ -15,9 +15,9 @@ export function lastFreshSpawnClick(spawnTime: number): number {
 }
 
 /**
- * Returns the last time a player can click something else and still land a first food on a healer in its window. It
- * leaves a spare tick, since a click on the tick a pending food lands is lost and a click right after a step waits.
- * `from` is where the player leaves from, e.g. beside a healer it is feeding.
+ * Returns the last time a player can click something else and still land a healer's first food within its window.
+ * `from` is where the player leaves from, e.g. beside a healer they're feeding. This includes a spare tick, since a
+ * click is lost on the tick a pending food lands, and a click right after a step has to wait.
  *
  * @category Healer spawns
  */
@@ -28,8 +28,8 @@ export function leaveForFreshSpawn(h: PlayerApi, healerId: number, spawnTime: nu
 }
 
 /**
- * Returns a time that only moves earlier. A healer walking up to the player would otherwise keep pushing a leave time
- * back until the player is chasing something else.
+ * Returns a version of `time` that never gets later. Without it, a healer walking toward the player keeps pushing back
+ * the time to leave, until the player is chasing something else.
  *
  * @category Healer spawns
  */
@@ -39,7 +39,7 @@ export function soonest(time: () => number): () => number {
 }
 
 /**
- * Waits until a healer spawns, and notes if it can see the player then.
+ * Waits until a healer spawns, and adds a note if it can see the player.
  *
  * @example
  * ```ts
@@ -57,8 +57,8 @@ export function* hideFromHealerSpawn(d: PlayerApi, spawnTime: number): ScriptSte
 }
 
 /**
- * Returns whether a player in the healer spawn's sight, or headed into it, has to leave for the tile now to be out of it
- * by the spawn time, running there.
+ * Returns whether the player has to run to the tile now to be out of the healer spawn's sight by the spawn time. Only
+ * true if the player is in its sight or heading into it.
  *
  * @example
  * ```ts
@@ -76,7 +76,7 @@ export function spawnHideDue(p: PlayerApi, spawnTime: number, spot: Tile): boole
 }
 
 /**
- * Walks to the tile, unless already headed there, and waits for the healer spawn.
+ * Walks to the tile, unless the player is already on the way, and waits for the healer to spawn.
  *
  * @category Healer spawns
  */
@@ -88,7 +88,7 @@ export function* hideForSpawn(p: PlayerApi, spawnTime: number, spot: Tile): Scri
 }
 
 /**
- * Waits until a healer spawns, and notes if it can't see the player then, e.g. to lure it to a cannon.
+ * Waits until a healer spawns, and adds a note if it can't see the player, e.g. to lure it to a cannon.
  *
  * @example
  * ```ts
@@ -107,7 +107,7 @@ export function* lureHealerSpawn(d: PlayerApi, spawnTime: number): ScriptSteps {
 }
 
 /**
- * Returns whether every healer of the wave has spawned, the 8th too.
+ * Returns whether every healer of the wave has spawned, including the 8th.
  *
  * @category Spawns and deaths
  */

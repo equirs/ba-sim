@@ -16,7 +16,7 @@ import { followsMe, luredOnto } from "../penance/healer-targets";
 export const RP_ME = "rp me";
 
 /**
- * Returns the healer following the player that poison won't kill by the tick, from its health bar.
+ * Returns the healer following the player that poison won't kill by the tick, judged by its hp bar.
  *
  * @category Rp calls
  */
@@ -28,12 +28,12 @@ export function rpHealerOn(p: PlayerApi, byTick: number): HealerView | undefined
 
 // how long the healer player answers an "rp me" call
 const CALL_TICKS = 25;
-// a healer this close to the caller is the one they called for, when none follows them
+// a healer this close to the caller is likely the one they called for, when none follows them
 const NEAR_CALLER = 6;
 
 /**
- * Returns the healers teammates called "rp me" for lately that poison still won't kill by the tick: the one following
- * the caller, or else the nearest to them.
+ * Returns the healers teammates recently called "rp me" for which poison still won't kill by the tick:
+ * the one following the caller, or else the one nearest to them.
  */
 export function calledRps(p: PlayerApi, byTick: number): HealerView[] {
   const calls = chatCalls(p, RP_ME, { mine: false, within: CALL_TICKS });
@@ -49,7 +49,7 @@ export function calledRps(p: PlayerApi, byTick: number): HealerView[] {
 }
 
 /**
- * Returns whether a teammate in the role, other than the player, called "rp me", which chat capitalizes.
+ * Returns whether a teammate in the role, other than the player, called "rp me".
  *
  * @category Rp calls
  */
@@ -60,7 +60,7 @@ export function rpCalledBy(p: PlayerApi, role: Role): boolean {
 // the ticks the healer player gets to show they're on the way, by closing in on the healer
 const ON_THE_WAY_TICKS = 3;
 const CLOSING = 2;
-// a healer player this close is already there
+// don't call an rp if the player healer is already close by
 const THERE = 3;
 
 /**
@@ -96,9 +96,9 @@ const CUBBY_HOLD = tile(42, 33);
 const CLOSE_ENOUGH = 3;
 
 /**
- * Pulls the healer to the hold tile, by default the cubby east of the east cannon, and holds it there until it eats,
- * dies, stops following or the time passes. Calls "rp me" unless the healer player is on the way. Returns whether the
- * player called.
+ * Pulls the healer to the hold tile, by default the cubby east of the east cannon, and holds it there until it's fed,
+ * it dies, it stops following or the time passes. Calls "rp me" unless the healer player is on the way. Returns whether
+ * the player called.
  */
 export function* bringRpHealer(
   p: PlayerApi,
@@ -147,9 +147,9 @@ export interface RpLures {
 }
 
 /**
- * Runs the attacker's fight, leaving it to bring an rp healer that follows the player to the cannon unless the other
- * attacker did. Without a call, e.g. when the healer player rps it on the way, the player fights on (resumed). Returns
- * whether the player called "rp me", after which the other attacker fights the rest.
+ * Runs the attacker's fight, abandoning it to bring a lured rp healer to the cannon unless the other
+ * attacker did as well. Without an rp call, e.g. when the healer player rps it on the way, the player resumes fighting.
+ * Returns whether the player called "rp me", after which the other attacker fights the remaining penance.
  *
  * @category Rp calls
  */

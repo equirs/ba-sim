@@ -8,25 +8,25 @@ const SPEC_COSTS: Readonly<Partial<Record<WeaponKind, number>>> = {
   "magic-shortbow-i": 50,
 };
 
-/** What fills a claw spec without dragon claws. */
+/** Spec weapon that replaces the dragon claws when they're missing from the loadout. */
 export type ClawFill = "burning-claws" | "msb";
 
-/** What a claw spec goes out with: dragon claws, or what fills in for them. */
+/** What a spec goes out with: dragon claws, or what fills in for them. */
 export type ClawSwitch = "dragon-claws" | ClawFill;
 
-/** What the claw spec is for, to compare what can fill it. */
+/** The target, call, and available gear for a spec. */
 export interface SpecPlan {
-  /** Returns the items a switch to the fill wields besides its weapon, for the call. */
+  /** Returns gear to equip for the spec, aside from the weapon. */
   readonly wield: (fill: ClawFill, call: AttackStyle) => readonly ItemKind[];
-  /** The npc the spec is for, else both kinds count alike. */
+  /** The type of npc the spec is for, absent if it doesn't matter. */
   readonly target?: CombatKind;
-  /** The call the spec answers, else every call counts alike. */
+  /** The current call, optionally used to compute kill chance. */
   readonly call?: AttackStyle | null;
 }
 
 /**
  * Returns what the player claw specs with: dragon claws, else burning claws or the magic shortbow (i)'s spec, whichever
- * kills the target more often with the player's gear. A player with neither claws nor the msb keeps claws.
+ * is more likely to kill with the player's gear. A player with neither claws nor the msb keeps claws.
  */
 export function clawSwitchOf(a: AttackerApi, plan: SpecPlan): ClawSwitch {
   const burning = holds(a, "burning-claws");
@@ -50,7 +50,7 @@ export function specCostOf(weapon: WeaponKind): number {
   return SPEC_COSTS[weapon] ?? 50;
 }
 
-// the fill's chance to kill, averaged over the targets and calls the plan leaves open
+// the chance for the replacement spec to kill, averaged over the target(s) and call(s) in the plan
 function killChance(a: AttackerApi, fill: ClawFill, { wield, target, call }: SpecPlan): number {
   const weapon: KillingSpec = fill === "msb" ? "magic-shortbow-i" : fill;
   const kinds = target === undefined ? KINDS : [target];

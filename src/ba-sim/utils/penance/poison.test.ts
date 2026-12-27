@@ -21,6 +21,7 @@ function healer(overrides: Partial<HealerView>): HealerView {
     eggHits: [],
     foodsEaten: 1,
     spawnedOn: 60,
+    zoneEnteredOn: 60,
     dying: false,
     stunned: false,
     deathCounted: false,

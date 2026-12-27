@@ -2,18 +2,18 @@ import type { HealerView, PlayerApi, Tile } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { followsMe } from "../penance/healer-targets";
 
-// A following healer this close can reach a tile beside the player before a run click lands, and spray them, which
-// drops its lure. It steps before the player on the tick the click applies.
+// A healer this close that's following the player can reach them and spray before a run click lands, which loses the
+// lure. It moves before the player on the tick the click applies.
 const KITE_NEAR = 3;
-// a run that passes this close to the healer could still end beside it
+// a run that passes this close to the healer could still end up beside it
 const PASS_GAP = 2;
-// a destination this far from the healer keeps the player clear for a few ticks
+// a destination this far from the healer keeps the player safe for a few ticks
 const CLEAR_AHEAD = 4;
 
 /**
- * Returns the tile to run to that keeps the healer following the player off the tiles beside them, or null for no
- * click. The healer walks a tile a tick and the player runs two, so a run to the tile farthest from it, along a path that
- * passes clear of it, keeps the lure. Null while the healer is farther off, or the player already runs clear of it.
+ * Returns the tile to run to that keeps a following healer from getting beside the player, or null for no click. The
+ * healer walks 1 tile a tick and the player runs 2. This picks the tile in `area` farthest from the healer with a path
+ * that stays clear of it. Returns null while the healer isn't close, or the player is already running clear of it.
  *
  * @example
  * ```ts

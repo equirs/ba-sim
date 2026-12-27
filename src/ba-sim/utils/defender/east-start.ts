@@ -4,14 +4,14 @@ import { CANNON_CUBBY, NORTH_OF_TRAP, SHIR_MAINSTACK, TRAIL } from "../../tiles"
 import { dropMainstack } from "./east-trap";
 import { stockAtStart } from "./first-stock";
 
-// bad food south of the trap, which brings back runners that crash
+// bad food south of the trap, to bring back runners that crash
 const SAFETY_FOOD = tile(43, 29);
 const TO_TRAP = 12.0;
 const TRAP_FOOD = 4;
 
 /**
  * Plays the east start of waves 5-9 for a defender who doesn't lure the 6s healer. Stocks, drops safety food south of
- * the trap, hides in the cubby east of the cannon until the 12s spawn, then heads for the trap.
+ * the trap, hides in the cubby east of the cannon until the 12s spawns, then heads for the trap.
  *
  * @category Openings
  */
@@ -31,8 +31,8 @@ export function* eastStart(d: DefenderApi): ScriptSteps {
  */
 export function* eastStartToMainstack(d: DefenderApi): ScriptSteps {
   yield* eastStart(d);
-  // a tick on the trap food, as most players take, so a ws s second runner reaches the Henke mainstack with the
-  // defender rather than stopping short behind them and crashing the first
+  // Wait a tick on the trap food, as most players do. A ws s second runner then reaches the Henke mainstack along with
+  // the defender, instead of stopping short behind them and crashing the first.
   yield* d.dropOnArrival(TRAP_FOOD);
   yield* d.startWalking(SHIR_MAINSTACK);
   yield* d.waitUntilOn(TRAIL);

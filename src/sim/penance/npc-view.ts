@@ -1,4 +1,4 @@
-import { ZONE_SIZE } from "../items/ground-items";
+import { ZONE_SIZE } from "../../ba-sim/mechanics";
 import { chebyshev, type Tile } from "../tile";
 
 /** The farthest an NPC can be from a player, in tiles, and still be in the player's view. */
@@ -10,23 +10,36 @@ interface Npc {
   readonly position: Tile;
 }
 
-/** Records when each NPC entered its 8x8 zone, as a count of zone entries across all NPCs. */
+interface ZoneEntry {
+  readonly zone: number;
+  /** A count of zone entries across all NPCs, which orders those of the same tick. */
+  readonly entry: number;
+  readonly tick: number;
+}
+
+/** Records when each NPC entered its 8x8 zone. */
 export class ZoneEntries {
-  private readonly zones = new WeakMap<Npc, { readonly zone: number; readonly entry: number }>();
+  private readonly zones = new WeakMap<Npc, ZoneEntry>();
   private entries = 0;
 
   /** Records the NPCs' entries after a tick's movement. */
-  update(npcs: readonly Npc[]): void {
+  update(npcs: readonly Npc[], tick: number): void {
     for (const npc of npcs) {
       const zone = zoneOf(npc.position);
       if (this.zones.get(npc)?.zone !== zone) {
-        this.zones.set(npc, { zone, entry: this.entries++ });
+        this.zones.set(npc, { zone, entry: this.entries++, tick });
       }
     }
   }
 
+  /** Returns the NPC's place in the order of all zone entries. */
   entryOf(npc: Npc): number {
     return this.zones.get(npc)?.entry ?? 0;
+  }
+
+  /** Returns the tick the NPC entered its zone. */
+  tickOf(npc: Npc): number {
+    return this.zones.get(npc)?.tick ?? 0;
   }
 }
 

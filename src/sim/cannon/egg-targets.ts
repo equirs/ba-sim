@@ -1,7 +1,6 @@
 import type { Game } from "../game";
-import { ZONE_SIZE } from "../items/ground-items";
 import type { Hit, HitCause } from "../penance/hits";
-import { CANNON_RANGE } from "../../ba-sim/mechanics";
+import { CANNON_RANGE, ZONE_SIZE } from "../../ba-sim/mechanics";
 import { chebyshev, type Tile } from "../tile";
 import type { Stun } from "./stun";
 
@@ -46,7 +45,7 @@ export function pickEggTarget(game: Game, launcher: Tile, at: EggAim): EggTarget
       distance(a) - distance(b) ||
       zoneA.x - zoneB.x ||
       zoneA.y - zoneB.y ||
-      game.zoneEntryOf(a) - game.zoneEntryOf(b) ||
+      game.zoneEntries.entryOf(a) - game.zoneEntries.entryOf(b) ||
       a.id - b.id
     );
   });
@@ -73,6 +72,8 @@ export function splashOrder(game: Game, near: readonly EggTarget[]): EggTarget[]
   return [...near].sort((a, b) => {
     const zoneA = zoneOf(a.position);
     const zoneB = zoneOf(b.position);
-    return zoneB.y - zoneA.y || zoneB.x - zoneA.x || game.zoneEntryOf(b) - game.zoneEntryOf(a) || b.id - a.id;
+    return (
+      zoneB.y - zoneA.y || zoneB.x - zoneA.x || game.zoneEntries.entryOf(b) - game.zoneEntries.entryOf(a) || b.id - a.id
+    );
   });
 }

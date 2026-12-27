@@ -2,7 +2,7 @@ import { lastHealerOut } from "../../utils/penance/spawn-timing";
 import type { EggColor, HealerView, PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { sameTile, tile } from "../../core/tile";
 import { EAST_CANNON, EAST_LAUNCHER } from "../../tiles";
-import { launcherTarget } from "../../utils/cannon/cannon-cues";
+import { launcherTarget } from "../../utils/cannon/launcher-target";
 import { stepOffRunnerPaths } from "../../utils/movement/moving";
 import { keepOffDefender, keepOffDefendersTile } from "../../utils/movement/phasing";
 import { heardChat } from "../../utils/calls/chat-calls";

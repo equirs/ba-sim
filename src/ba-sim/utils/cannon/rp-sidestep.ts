@@ -2,16 +2,16 @@ import type { PlayerApi, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile, tile } from "../../core/tile";
 import { penanceStep } from "../movement/moving";
 import { followsMe, luredOnto } from "../penance/healer-targets";
-import { launcherTarget, type RedPlan } from "./cannon-cues";
+import type { RedPlan } from "./cannon-cues";
+import { launcherTarget } from "./launcher-target";
 import { EAST_CANNON, EAST_LAUNCHER } from "../../tiles";
-import { RED_DAMAGE } from "../../mechanics";
+import { RED_DAMAGE, ZONE_SIZE } from "../../mechanics";
 
 const WEST_OF_STAND = tile(EAST_CANNON.x - 1, EAST_CANNON.y);
 // an rp lured from the north onto the shooter west of the stand stops in this zone, by the platform's north wall
 const WEST_WALL_ZONE = tile(39, 36);
 // where healers lured from the north onto the stand stack
 const STACK = tile(40, 36);
-const ZONE_SIZE = 8;
 // enough steps to cross the healer side of the arena
 const STEPS_TO_STOP = 20;
 
@@ -22,10 +22,10 @@ const inWestWallZone = (at: Tile) => inZoneOf(at, WEST_WALL_ZONE);
 const livingHealerOf = (p: PlayerApi, id: number) => p.game.healers.find((h) => h.id === id && !h.dying);
 
 /**
- * Walks to the east launcher's stand. An rp lured from the north stacks with the saved healer on (40,36), where the one
- * first into that zone takes the reds' direct hits. So with such an rp, the shooter waits 1 west of the stand until the
- * rp is in the zone of (39,36) and the saved healer in the stack's, so the rp comes back into it last. It doesn't work
- * with the saved healer lured onto the shooter too, so then the shooter goes straight to the stand.
+ * Walks to the east launcher's stand. An rp lured from the north stacks with the saved healer on (40,36), where reds
+ * directly hit whichever entered that zone first. To put the saved healer first, the shooter waits 1 west of the stand
+ * until the rp is in the zone of (39,36) and the saved healer is in the stack's. The rp then enters the stack's zone
+ * last. This doesn't work if the saved healer also follows the shooter, who then goes straight to the stand.
  *
  * @category Shooting
  */
@@ -38,7 +38,7 @@ export function* toEastLauncher(p: PlayerApi, { savedFor, cue }: RedPlan): Scrip
     p.game.healers.filter(
       (h) => !h.dying && h.id !== savedFor && followsMe(p, h) && inWestWallZone(stopTile(p, h.position)),
     );
-  // an rp may take the shooter on the way
+  // an rp may start following the shooter on the way
   while (!sameTile(p.me.position, EAST_CANNON) && (northRps().length === 0 || savedOnMe())) {
     const heading = p.me.destination !== null && sameTile(p.me.destination, EAST_CANNON);
     yield* heading ? p.wait() : p.startWalking(EAST_CANNON);
@@ -59,7 +59,7 @@ export function* toEastLauncher(p: PlayerApi, { savedFor, cue }: RedPlan): Scrip
 /** The healers a shooter saw a red fly at. */
 export type RedTargets = ReturnType<typeof redTargets>;
 
-/** The healers a red flew at, as a shooter sees them, for {@link holdsForRezonedRp}. */
+/** Returns a tracker of the healers a red flew at, as a shooter sees them, for {@link holdsForRezonedRp}. */
 export function redTargets(): { readonly see: (p: PlayerApi) => void; readonly hit: (id: number) => boolean } {
   const hit = new Set<number>();
   return {
@@ -72,8 +72,9 @@ export function redTargets(): { readonly see: (p: PlayerApi) => void; readonly h
 }
 
 /**
- * Returns whether a shooter on the stand holds its red while a teammate waits out an rp west of it, which the launcher
- * would hit. An 18s or 24s rp gets one direct red first, and any other waits for the saved healer.
+ * Returns whether a shooter on the stand should hold its red while a teammate waits out an rp to the west, which the
+ * launcher would hit. An rp that spare reds can go to, e.g. an 18s or 24s, gets one direct red first. Any other waits
+ * for the saved healer.
  */
 export function holdsForRezonedRp(p: PlayerApi, { savedFor, spareAt }: RedPlan, seen: RedTargets): boolean {
   seen.see(p);
@@ -99,7 +100,7 @@ function stopTile(p: PlayerApi, from: Tile): Tile {
   return at;
 }
 
-// whether the rp died or went for another target
+// whether the rp died or switched targets
 function gone(p: PlayerApi, id: number): boolean {
   const rp = livingHealerOf(p, id);
   return rp === undefined || chebyshev(rp.destination, p.me.position) > 1;

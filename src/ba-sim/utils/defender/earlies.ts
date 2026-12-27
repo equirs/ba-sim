@@ -2,7 +2,7 @@ import type { DefenderApi, ScriptSteps } from "../../core/api";
 import { tile } from "../../core/tile";
 import { HAMMER_SPAWN, NORTH_WEST_OF_TRAP, WEST_LAUNCHER, WEST_OF_TRAP } from "../../tiles";
 
-// along the west of the east platform, out of the 6s healer's sight
+// south-west of the east cannon platform, out of the 6s healer's sight
 const HIDE_FROM_THE_6S = tile(37, 29);
 const LEAVE_HIDING = tile(37, 33);
 const NORTH_OF_HAMMER = tile(HAMMER_SPAWN.x, HAMMER_SPAWN.y + 2);

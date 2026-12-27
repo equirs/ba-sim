@@ -8,24 +8,24 @@ import { stopWhen } from "../basics/each-tick";
 import { heardChat, lastChat } from "../calls/chat-calls";
 
 const MORE_TIME = "x";
-// how long before the call change the healer player sizes up its food, which leaves the main time to cape
+// how many ticks before the call change the healer player counts their food, which leaves the main time to cape
 const CALL_LEAD = 8;
 const LATEST_CALL = 4;
-// how long before the change the main starts, wearing the cape a tick ahead of the emote
+// how many ticks before the change the main starts, since the cape goes on a tick before the emote
 const CAPE_LEAD = 3;
-// about how long the main's cape holds the wave end check past the change
+// roughly how many ticks past the change the main's cape delays the wave end check
 const STALL_PAST_CHANGE = 10;
-// the foods a healer out of view is taken to need
+// how many foods to assume that a healer out of view needs
 const UNSEEN_FOODS = 2;
-// the called food the player has to hold for a call
+// how much of the called food the player must hold to call for more time
 const STRANDED_FOODS = 5;
-// the capes a main still carries after the cooking cape, by preference. Longer ones hold the wave end check for too long.
+// the capes a main still has after the cooking cape, by preference; longer ones delay the wave end check too much
 const CAPES: readonly StallName[] = ["ranged-cape", "herblore-cape", "strength-cape", "woodcutting-cape"];
 
 /**
- * Returns a check to run each tick of the last spam. It types "x" when the next call change would leave the player with
- * food the healers still need, so the main capes over it. There's no call when the healers can die around 93.0 or
- * sooner, since the main extends the call a little anyway.
+ * Returns a check to run on each tick of the last spam. It types "x" when the next call change would leave the player
+ * with food that the healers still need, so the main capes over the change. It doesn't call if the healers can die by
+ * about 93.0, since the main extends the call a little anyway.
  *
  * @category Requesting X
  */
@@ -39,7 +39,7 @@ export function callMoreTime(h: HealerApi, spam: Spam): () => void {
   };
 }
 
-// whether the call would change with food left that the healers need to die by the end of a cape
+// whether the call would change while the player still has food that the healers need to die by the end of a cape
 function strandsFood(h: HealerApi, spam: Spam, toChange: number): boolean {
   const held = h.heard === null ? 0 : h.me.count(h.heard);
   const end = h.game.nextCallChange + STALL_PAST_CHANGE;
@@ -48,7 +48,7 @@ function strandsFood(h: HealerApi, spam: Spam, toChange: number): boolean {
   return held >= STRANDED_FOODS && needed > Math.max(toChange - walkTicks(h), 0);
 }
 
-// how long the player walks to the nearest healer before it can feed
+// how many ticks the player walks to the nearest healer before feeding it
 function walkTicks(h: HealerApi): number {
   const distances = h.game.healers
     .filter(({ dying }) => !dying)
@@ -56,15 +56,16 @@ function walkTicks(h: HealerApi): number {
   return distances.length === 0 ? Infinity : Math.floor((Math.min(...distances) - 1) / 2);
 }
 
-/** Returns whether the healer player called for more time before the coming call change. */
+/** Returns whether the healer player called for more time before the next call change. */
 export function moreTimeCalled(p: PlayerApi): boolean {
   const call = lastChat(p, MORE_TIME, { role: "healer" });
   return call !== undefined && p.game.nextCallChange - call.tick <= CALL_LEAD;
 }
 
 /**
- * Holds the wave end check as {@link holdWaveEndCheck} does, and capes just before a call change the healer player
- * called "x" for, so the call lasts until the stall ends. The note and tablet go with it to keep the force.
+ * Holds the wave end check like {@link holdWaveEndCheck}. If the healer player calls "x" before a call change, capes
+ * just before it, so the call lasts until the stall ends. Also reads the note and tablet to keep the force through the
+ * stall.
  *
  * @category Requesting X
  */

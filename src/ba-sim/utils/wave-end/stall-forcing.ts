@@ -4,13 +4,13 @@ import { poisonEstimate, poisonHit, regenOn, type PoisonEstimate } from "../pena
 import { combatDiesWithin, dyingRunnersDieWithin, penanceLeftToSpawn } from "./wave-end";
 import { RED_DAMAGE } from "../../mechanics";
 
-/** The ticks between a shooter's shots, from the egg's flight and a tick to click again. */
+/** How many ticks apart a shooter's shots are: the egg's flight, plus a tick to click again. */
 export const SHOT_INTERVAL = 6;
 const MOST_TICKS = 100;
 
 /**
- * Returns the clicks that read the note and the tablet. Sent with a stall, they queue both seconds, which carry the force
- * through it, since nothing read during the stall counts.
+ * Returns the clicks that read the note and the tablet. When sent with a stall, both of their second interfaces queue
+ * up and carry the force through it. Reading them during the stall does nothing.
  *
  * @example
  * ```ts
@@ -24,8 +24,8 @@ export function guaranteedInterface(m: PlayerApi): Command[] {
 }
 
 /**
- * Emotes the cape with {@link guaranteedInterface}, so its second interface holds the check. A carried cape goes on a
- * tick ahead of the emote, as mains do, along with the horn call for a new call.
+ * Emotes the cape with {@link guaranteedInterface}, so the second interface holds the check. A cape in the inventory
+ * goes on a tick before the emote, as mains do, along with the horn call for a new call.
  *
  * @category Stalling
  */
@@ -40,25 +40,29 @@ export function* capeWithGuaranteedInterface(m: PlayerApi, cape: Extract<ItemKin
 }
 
 /**
- * What else the main counts on when guessing whether a stall outlasts the wave.
+ * What else to consider when guessing whether a stall outlasts the wave.
  *
  * @category Stalling
  */
 export interface StallGuess {
   readonly runnersDieWithin?: (m: PlayerApi, ticks: number) => boolean;
   /**
-   * The team's red eggs during the stall, from shooters at the launcher on the healer nearest it. The stall holds the
-   * egg count, so each shooter fires again as its last egg lands, while any reds are loaded.
+   * The launcher and the number of teammates shooting reds from it during the stall, at the healer nearest to it. The
+   * stall holds the egg count, so if any reds are loaded, each shooter fires again as their last egg lands.
    */
   readonly reds?: { readonly launcher: Tile; readonly shooters: number };
-  /** The healers the guess counts, e.g. leaving out the ones the healer player feeds, whose calls tell their end. */
+  /**
+   * Returns whether to count the healer, e.g. to leave out ones the healer player is feeding, since they call when
+   * those die.
+   */
   readonly counts?: (healer: HealerView) => boolean;
 }
 
 /**
- * Returns whether the main expects penance alive on the check that a stall of the ticks, clicked now, holds them to. The
- * guess uses what players see: health bars, poison, eggs in flight and dying runners, plus the reds the team will fire
- * during the stall, but no food. It's false while penance are left to spawn, since that check brings them out.
+ * Returns whether the main expects penance to still be alive on the check that a stall of this many ticks, clicked now,
+ * would delay. The guess uses what players can see: health bars, poison, eggs in flight and dying runners. It adds the
+ * reds the team will fire during the stall, but no food. Returns false while penance are left to spawn, since that
+ * check brings them out.
  *
  * @example
  * ```ts
@@ -74,7 +78,7 @@ export function outlastsStall(m: PlayerApi, ticks: number, guess: StallGuess = {
   }
   const within = ticks + 1;
   const runnersDieWithin = guess.runnersDieWithin ?? dyingRunnersDieWithin;
-  // a poison death on the check's tick still ends the wave then, but a food kill counts a tick after the death
+  // a poison death on the check's tick still ends the wave then, but a kill by food counts a tick after the death
   const healerLives = lastHealerDeath(m, ticks, guess) > m.game.tick + within;
   return healerLives || !runnersDieWithin(m, within - 1) || !combatDiesWithin(m, within);
 }

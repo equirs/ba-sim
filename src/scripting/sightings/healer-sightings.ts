@@ -352,6 +352,7 @@ export class HealerSightings {
       nextPoisonHit: nextHit,
       foodsEaten: remembered.foods + sighting.foods,
       spawnedOn,
+      zoneEnteredOn: Math.max(this.#game.zoneEntries.tickOf(healer), sighting.evidence.fromTick),
     };
   }
 }

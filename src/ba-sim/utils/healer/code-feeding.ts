@@ -11,16 +11,17 @@ import { TICK } from "../../core/time";
 // how far the player goes for a healer by default
 const REACH = 4;
 const RUN_TILES = 2;
-// the least downtime worth a walk to a settle tile
+// the least downtime worth walking to a settle tile for
 const SETTLE_SLACK = 1.2;
 
 /**
- * Returns how many of the foods the healer still needs, from the foods it ate all wave: all for one yet to spawn.
+ * Returns how many of the foods the healer still needs, counting everything it's eaten this wave. A healer that hasn't
+ * spawned yet needs all of them.
  *
  * @category Healer codes
  */
 export function foodsOwed(h: HealerApi, healerId: number, foods: number): number {
-  // healers spawn in id order, so a missing id above the spawn count hasn't spawned yet
+  // healers spawn in id order, so an id above the spawn count hasn't spawned yet
   const unspawned = healerId > h.game.healersOut;
   return isLiving(h, healerId) || unspawned ? Math.max(foods - foodsEaten(h, healerId), 0) : 0;
 }
@@ -35,7 +36,7 @@ export function healerNear(h: HealerApi, healerId: number, reach = REACH): boole
 }
 
 /**
- * When a feed stops, and whether it walks straight at the healer, bumping runners on the way.
+ * When a feed stops, and whether it walks straight at the healer, even if that bumps runners.
  *
  * @category Feeding
  */
@@ -52,8 +53,8 @@ function feedDirectly(h: HealerApi, healerId: number, foods: number, { deadline,
 }
 
 /**
- * Waits off runner paths for the healer to spawn, then feeds it up to the foods. The spawn count can't tell, since it
- * counts the 6s's zombie as alive.
+ * Stays out of runners' way until the healer spawns, then feeds it until it has eaten `foods`. The spawn count can't
+ * show the spawn, since it counts the 6s's zombie as alive.
  *
  * @category Fresh spawns
  */
@@ -67,8 +68,8 @@ export function* feedOnceOut(h: HealerApi, healerId: number, foods: number, feed
 }
 
 /**
- * Waits on the tile until the time, e.g. so healers relure onto the player away from the trap, then paces the healer's
- * food like {@link landAtOrAfter}. It leaves the tile in time to reach the healer, and skips it without time to spare.
+ * Waits on the tile until the time, e.g. so healers relure onto the player away from the trap, then times the healer's
+ * food like {@link landAtOrAfter}. Leaves the tile in time to reach the healer, or skips it if there isn't enough time.
  *
  * @category Healer codes
  */
@@ -83,8 +84,8 @@ export function* settleUntil(h: HealerApi, [at, healerId]: readonly [Tile, numbe
 }
 
 /**
- * Paces so the next food lands at or after the time, as a code's (t) asks. Given the healer that gets it, the player
- * waits near that one.
+ * Waits so that the next food lands at or after the time, for a code's (t). If given the healer that gets it, the
+ * player waits nearby.
  *
  * @category Healer codes
  */
@@ -94,7 +95,7 @@ export function* landAtOrAfter(h: HealerApi, seconds: number, healerId?: number 
 }
 
 /**
- * Where a feed near the player stops: by the deadline, or once the healer is out of reach.
+ * When a feed near the player stops: at the deadline, or once the healer is out of reach.
  *
  * @category Feeding
  */

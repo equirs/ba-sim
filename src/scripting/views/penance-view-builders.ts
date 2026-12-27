@@ -49,6 +49,7 @@ export function viewHealer(game: Game, healer: Healer): HealerView {
     eggHits: game.cannon.hitsOn(healer),
     foodsEaten: healer.foodsEaten,
     spawnedOn: healer.spawnedOn,
+    zoneEnteredOn: game.zoneEntries.tickOf(healer),
     dying: healer.dying,
     stunned: healer.stun.holds(game.ticks),
     deathCounted: healer.deathCounted,

@@ -6,29 +6,31 @@ import { follows } from "./east-relure";
 import { EAST_CANNON } from "../../tiles";
 
 /**
- * The north-east corner of the east cannon's platform, where penance can't spray the defender. Healers coming down the
- * east side stop on (43,34), (43,33) or (43,32) by how far behind they are, but the launcher is out of reach.
+ * The east side of the east cannon's platform, where penance can't spray the defender. Healers walking south beside the
+ * platform stop on (43,34), (43,33) or (43,32), depending on how far behind they are. The launcher is out of reach from
+ * here.
  */
 export const EAST_HOLD = tile(42, 33);
-// long enough for the walk from the trap, and for a follower to catch up
+// enough time for the walk from the trap, and for a follower to catch up
 const SETTLE_TICKS = 24;
-// the most ticks the defender stops on a tile along the way
+// the most ticks the defender pauses on a tile along the way
 const LONGEST_PAUSE = 9;
-// followers that stop this far north stay on the cannon's north side, and those this far west in the cubby
+// followers that stop this far north stay on the cannon's north side, and ones this far west are in the cubby
 const NORTH_SIDE = 35;
 const CUBBY_X = 42;
-// What each healer in a bad spot costs an exit: one that sprays the defender, one north of the cannon, two important
-// ones together, an important one with another, or one in the cubby, out of the reds' splash, with over half its health
+// The cost of each healer in a bad spot: one that sprays the defender, one north of the cannon, two important ones
+// together, an important one sharing with another, or one in the cubby with over half its health, out of the reds'
+// splash.
 const COST = { sprayed: 20, north: 5, together: 4, shared: 3, cubby: 2 };
-// The two ways from the trap to the ramp south of the cannon: straight, or south first, which brings followers from
-// further north around the east side. The launcher's own path goes around the north.
+// The two ways from the trap to the ramp south of the cannon: straight there, or south first. Going south first brings
+// followers from farther north around the east side. The launcher's own path goes around the north.
 const RAMP = tile(41, 30);
 const UP_THE_RAMP = tile(41, 32);
 const SOUTH_FIRST = tile(46, 30);
 const SOUTH_TO_RAMP = [tile(44, 30), tile(42, 29), RAMP];
 const EAST_SIDE = 43;
 
-/** A way to the cannon. */
+/** A route to the cannon. */
 export interface Exit {
   readonly to: Tile;
   /** The tile to click next, or the defender's own to pause. */
@@ -39,8 +41,8 @@ export interface Exit {
 }
 
 /**
- * Returns the exit that leaves the healers in the best spots and arrives by the time, the launcher and the shortest
- * first.
+ * Returns the exit that leaves the healers in the best spots and arrives by the time. Ties go to the launcher, then the
+ * shortest route.
  */
 export function bestExit(d: DefenderApi, important: readonly number[], arriveBy: number): Exit {
   const ticksLeft = Math.round((arriveBy - d.time) / TICK);
@@ -64,7 +66,7 @@ function waysTo(d: DefenderApi, to: Tile): Way[] {
   ];
 }
 
-// the way itself, and the same with a pause on any tile along it that still arrives in time
+// the route itself, plus versions that pause on a tile along it and still arrive in time
 function withPauses(d: DefenderApi, way: Way, ticksLeft: number): Way[] {
   const { route } = way;
   const spare = Math.max(0, Math.min(LONGEST_PAUSE, ticksLeft - (route.length - 1)));
@@ -85,7 +87,7 @@ interface Stop {
   readonly at: Tile | null;
 }
 
-// how badly the route leaves the healers, 0 with each important one on its own tile in the reds' splash
+// how badly the route leaves the healers, or 0 if each important one has its own tile in the reds' splash
 function exitCost(d: DefenderApi, route: readonly Tile[], important: readonly number[]): number {
   const stops = d.game.healers.flatMap((healer): Stop[] => {
     if (healer.dying || healer.target?.kind !== "player") {
@@ -125,8 +127,8 @@ function sharingCost({ healer, at }: Stop, stops: readonly Stop[], important: re
   return sharing.some((other) => important.includes(other.healer.id)) ? COST.together : COST.shared;
 }
 
-// The tile a healer following a player stops on, given the tile the player is on at the start of each tick. Null when
-// it reaches the player and sprays.
+// The tile a healer stops on while following a player, given the player's tile at the start of each tick. Null if it
+// reaches the player and sprays.
 function followerStop(p: PlayerApi, from: Tile, route: readonly Tile[]): Tile | null {
   let at = from;
   for (let tick = 0; tick < SETTLE_TICKS; tick++) {
@@ -139,7 +141,7 @@ function followerStop(p: PlayerApi, from: Tile, route: readonly Tile[]): Tile | 
   return at;
 }
 
-/** Returns the tile beside the player nearest the healer, which it walks to. */
+/** Returns the tile beside the player that's nearest to the healer, which it walks to. */
 export function besideNearest(from: Tile, { x, y }: Tile): Tile {
   const around = [tile(x, y + 1), tile(x, y - 1), tile(x + 1, y), tile(x - 1, y)];
   const distance = (t: Tile) => (t.x - from.x) ** 2 + (t.y - from.y) ** 2;

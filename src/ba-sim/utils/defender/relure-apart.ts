@@ -10,31 +10,31 @@ import { splitHealersEast, type HealerSplit } from "./split-healers";
 import { besideNearest, bestExit } from "./split-plan";
 
 /**
- * How a defender beside the trap relures the healers the reds need, on tiles of their own.
+ * How a defender beside the trap relures the healers that reds are needed for, each onto its own tile.
  *
  * @category Luring healers
  */
 export interface ApartRelure extends HealerSplit {
   /** The latest time the defender leaves the wait tile. */
   readonly leaveBy: number;
-  /** The latest time it steps out to lose an unimportant healer. One shed later picks the main by the cannon. */
+  /** The latest time to step out to lose an unimportant healer. One lost later targets the main by the cannon. */
   readonly shedUntil: number;
 }
 
-// followers stop on (46,35) without a spray, until the defender steps out beside them
+// followers stop on (46,35) and can't spray until the defender steps out beside them
 const WAIT_TILE = tile(47, 34);
 const STEP_OUT = tile(46, 34);
-// a healer this close to the defender means an unimportant one would soon share its tile
+// once an important healer is this close, an unimportant one would soon share its tile
 const COMING = 8;
-// an unimportant healer short of these foods would outlive the wave's end if lost
+// an unimportant healer that's eaten fewer foods than this would outlive the wave's end if lost
 const FOODS = 2;
-// one that poison kills this soon isn't worth the steps
+// a healer that poison kills this soon isn't worth stepping out for
 const DIES_WITHIN = 10.0;
 
 /**
- * Waits on (47,34) for the important healers, stepping out to (46,34) to let an unimportant one spray the defender
- * before it shares their tile. Leaves for the cannon as one important healer trails the other, so they stop on different
- * tiles, or by the latest time. Hides from an early last healer instead.
+ * Waits on (47,34) for the important healers. Steps out to (46,34) to let an unimportant one spray the defender before
+ * it shares their tile. Leaves for the cannon once one important healer trails the other, so they stop on different
+ * tiles, or at the latest time. Hides from the last healer instead if it's early.
  *
  * @category Luring healers
  */
@@ -65,7 +65,7 @@ function followerIn(d: DefenderApi, id: number): HealerView | undefined {
   return healer !== undefined && follows(d, healer) ? healer : undefined;
 }
 
-// whether a step out gets the defender sprayed by unimportant healers only, with an important one on its way
+// whether stepping out gets the defender sprayed by unimportant healers only, with an important one on its way
 function shedsUnimportant(d: DefenderApi, important: readonly number[]): boolean {
   const coming = important.some((id) => {
     const healer = followerIn(d, id);
@@ -80,8 +80,8 @@ function shedsUnimportant(d: DefenderApi, important: readonly number[]): boolean
   return coming && worthIt && sprayers.every(({ id, foodsEaten }) => !important.includes(id) && foodsEaten >= FOODS);
 }
 
-// Whether the healer sprays a defender that steps out now. It steps once toward the wait tile first, then sprays before
-// or after its next step.
+// Whether the healer would spray a defender that steps out now. It first steps once toward the wait tile, then sprays
+// before or after its next step.
 function spraysStepOut(d: DefenderApi, { position }: HealerView): boolean {
   const beside = ({ x, y }: { x: number; y: number }) => Math.abs(x - STEP_OUT.x) + Math.abs(y - STEP_OUT.y) === 1;
   const first = penanceStep(d, position, besideNearest(position, d.me.position));

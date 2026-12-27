@@ -5,44 +5,49 @@ import { lastHealerOut } from "../penance/spawn-timing";
 import { TICK } from "../../core/time";
 
 /**
- * How a defender relures the healers the reds need onto the east cannon's side, then gets out of the last spawn's
- * sight.
+ * How a defender relures the healers that reds are needed for onto the east side of the cannon, then gets out of the
+ * last spawn's sight.
  *
  * @category Luring healers
  */
 export interface EastRelure {
-  /** The healers to bring around the cannon from the south, read when the pull south starts. */
+  /** The healers to bring around the south of the cannon, read when the defender starts pulling them south. */
   readonly important: () => readonly number[];
-  /** The time the pull south starts, or earlier for a last healer due. */
+  /** When the defender starts pulling them south. If the last healer is due before then, the defender hides instead. */
   readonly pullFrom: number;
-  /** The tile the pull south walks to, (46,30) by default. */
+  /** The tile the defender pulls them toward, (46,30) by default. */
   readonly pullTo?: Tile;
-  /** Whether the pull must go on, e.g. while a healer would still round the cannon's north side. Never by default. */
+  /**
+   * Returns whether to keep pulling, e.g. while a healer would still go around the north side of the cannon. Never by
+   * default.
+   */
   readonly holdWhile?: () => boolean;
-  /** The latest time the pull ends, 57.6 by default (on the launcher by a last healer's spawn on 60.0). */
+  /**
+   * The latest time to stop pulling, 57.6 by default, which reaches the launcher before a last healer spawns at 60.0.
+   */
   readonly leaveBy?: number;
 }
 
-// South of the trap and east of the cannon, out of the healer spawn's sight. Healers following the defender here come
-// down east of the trap, so they follow it onto the cannon's east side (43,33) or into the cubby (42,31), not north of
-// it.
+// South of the trap and east of the cannon, out of the healer spawn's sight. Healers following the defender here walk
+// south, east of the trap. They then follow it to the cannon's east side (43,33) or into the cubby (42,31), rather than
+// around the north.
 const PULL_SOUTH = tile(46, 30);
-// followers this far south come around the cannon from the south
+// followers this far south go around the south of the cannon
 const SOUTH_ENOUGH = 33;
-// Out of the healer spawn's sight all the way to the launcher, which the launcher's own path from the east isn't. The
-// run south from the relure wait (47,34) takes 3 ticks.
+// This stays out of the healer spawn's sight all the way to the launcher, unlike the launcher's own path from the east.
+// The run south from the relure wait (47,34) takes 3 ticks.
 const HIDDEN_ROUTE = [tile(47, 28), tile(41, 28)];
 const TICKS_TO_HIDE = 3;
-// a healer this close can reach the defender and spray it before a step lands, which loses it
+// a healer this close can spray the defender before a step lands, which loses the lure
 const SPRAY_REACH = 3;
-// still on the launcher by a last healer's spawn on 60.0, out of its sight
+// gets to the launcher, out of sight, before a last healer spawns at 60.0
 const LEAVE_BY = 57.6;
 
 /**
  * Waits where the defender stands, e.g. east of the trap on (47,34), then pulls the important healers following it
- * south until they come around the cannon from the south. Returns before one sprays the defender, which loses it, or
- * once the last healer is out or time runs short, so the last healer never sees the defender. The defender heads for
- * the launcher next.
+ * south until they'd go around the south of the cannon. Returns before one sprays the defender, which would lose its
+ * lure. Also returns once the last healer is out or time runs short, so that healer never sees the defender. The
+ * defender should head for the launcher next.
  *
  * @category Luring healers
  */
@@ -63,13 +68,13 @@ export function* relureEastOfCannon(d: DefenderApi, plan: EastRelure): ScriptSte
     );
     const ready = following.every(({ position }) => position.y <= SOUTH_ENOUGH);
     const close = following.some(({ position }) => chebyshev(position, d.me.position) <= SPRAY_REACH);
-    // the launcher's path from further north goes around the north of the cannon
+    // from farther north, the launcher's path goes around the north of the cannon
     const south = d.me.position.y <= pullTo.y + 1;
     return (south && (ready || close) && !holdWhile()) || lastOut() || d.time >= leaveBy - TICK / 2;
   }, Infinity);
 }
 
-/** Walks around the south toward the launcher, out of an early last healer's sight. */
+/** Walks around the south toward the launcher, out of sight of a last healer that's early. */
 export function* hideFromLastHealer(d: DefenderApi): ScriptSteps {
   d.note("hid from an early last healer");
   for (const at of HIDDEN_ROUTE) {
@@ -77,7 +82,7 @@ export function* hideFromLastHealer(d: DefenderApi): ScriptSteps {
   }
 }
 
-/** Returns whether the last healer spawns on the next spawn check, which the defender must be out of its sight for. */
+/** Returns whether the last healer spawns on the next spawn check, which the defender has to be out of sight for. */
 export function lastHealerDue(d: DefenderApi): boolean {
   const { healersOut, healersTotal, healersAtOnce } = d.game;
   const check = d.game.nextSpawnCheck;

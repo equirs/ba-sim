@@ -1,7 +1,7 @@
 import type { EggAim, HealerView, PlayerApi, RunnerView, Tile } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { calledRunnerUnseen } from "../calls/late-runner";
-import { launcherTarget } from "./cannon-cues";
+import { launcherTarget } from "./launcher-target";
 import { runnerTarget } from "./runner-shot";
 import { healerCouldHeal } from "./stray-runner";
 import { poisonEstimate } from "../penance/poison";
@@ -9,24 +9,27 @@ import { headsForTrapFood } from "../penance/runner-moves";
 import { deathAfterEstimate } from "../penance/reserves";
 import { CANNON_RANGE } from "../../mechanics";
 
-// an egg's longest flight, at 10 tiles or more
+// the longest an egg can fly, at 10 tiles or more
 export const LONGEST_FLIGHT_TICKS = 6;
-// a healer player this close is about to feed the healer, about this many foods
+// a healer player this close is about to feed the healer, with roughly this many foods coming
 const FEEDING_REACH = 2;
 const FOODS_COMING = 3;
-// Loading an egg breaks the interface that holds the main's spawn check, and the next check is 10 ticks later. With the
-// egg's flight, more eggs only help against penance that lives longer.
+// Loading an egg breaks the interface holding the main's spawn check, and the next check is 10 ticks later. Counting
+// the egg's flight, more eggs only help against penance that live longer than this.
 export const WORTH_EGGS_TICKS = 16;
 
-/** Returns whether any healer or runner is still to kill, which eggs help with. Fighters and rangers are the attackers'. */
+/**
+ * Returns whether any healers or runners are left to kill, which eggs can help with. Fighters and rangers are left to
+ * the attackers.
+ */
 export function healersOrRunnersLeft({ game }: PlayerApi): boolean {
   return game.healersKilled < game.healersTotal || game.runnersLeft > 0;
 }
 
 /**
- * Returns whether a healer in view or a runner outlives the ticks without eggs. The launcher can't reach a healer out of
- * view, while a runner comes to the trap by it. A runner out of view counts only if the defender called it, since the
- * player may have missed its death.
+ * Returns whether a healer in view or a runner would outlive the given ticks without more eggs. Healers out of view
+ * don't count, since the launcher can't reach them. Runners out of view only count if the defender called them, since
+ * the player may have missed their death.
  */
 export function leftoversOutlive(p: PlayerApi, ticks: number): boolean {
   const lives = (healer: HealerView) => !healer.dying && expectedDeath(p, healer) > p.game.tick + ticks;
@@ -34,8 +37,8 @@ export function leftoversOutlive(p: PlayerApi, ticks: number): boolean {
 }
 
 /**
- * Returns the tick the healer or runner dies on from the eggs in flight, its poison and the foods a healer player beside
- * it is about to feed, after taking the damage. Infinity if it lives on.
+ * Returns the tick the healer or runner dies on after taking the damage, or Infinity if it survives. Counts eggs in
+ * flight, poison, and the foods a healer player beside it is about to feed.
  */
 export function expectedDeath(p: PlayerApi, penance: HealerView | RunnerView, damage = 0): number {
   const hitpoints = penance.hitpoints - damage - flyingDamage(penance);
@@ -61,7 +64,7 @@ export function leftoverHitpoints({ game }: PlayerApi): number {
     .reduce((sum, { hitpoints }) => sum + hitpoints, 0);
 }
 
-/** Returns the living healers and stray runners a shot from the launcher can reach. */
+/** Returns the living healers and stray runners in the launcher's range. */
 export function leftoversInRange({ game }: PlayerApi, launcher: Tile): readonly (HealerView | RunnerView)[] {
   const healers = game.healers.filter(({ dying }) => !dying);
   const near = ({ position }: HealerView | RunnerView) => chebyshev(position, launcher) <= CANNON_RANGE;
@@ -74,8 +77,8 @@ function strays(runner: RunnerView): boolean {
 }
 
 /**
- * Returns what a red from the launcher should aim at: the healer it hits if any leftover outlives the egg's flight, else
- * a stray runner no healer could heal, or null.
+ * Returns what to aim a red from the launcher at, or null for nothing. That's the healer it would hit if any leftover
+ * outlives the egg's flight, or else a stray runner that no healer could heal.
  */
 export function leftoverAim(p: PlayerApi, launcher: Tile): EggAim | null {
   if (!leftoversOutlive(p, LONGEST_FLIGHT_TICKS)) {

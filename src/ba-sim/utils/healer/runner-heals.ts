@@ -1,15 +1,15 @@
 import type { PlayerApi, ScriptSteps } from "../../core/api";
 import { heardChat } from "../calls/chat-calls";
 
-// what a player calls once a healer heals a runner, so the main forces the end check onto its late death
+// what a player calls once a healer heals a runner, so the main forces the wave end check until its late death
 const FORCE = "force";
 /** The note of a "force" call for a healed runner. */
 export const FORCE_NOTE = "called force for a healed runner";
 
 /**
- * Runs the steps, then waits for the runners to die, and calls "force" in chat the first time the player sees a healer's
- * spray heal a runner. A runner that keeps more hitpoints than last tick's minus the eggs that landed was healed, even
- * on an egg's landing tick.
+ * Runs the steps, then waits for the runners to die. Calls "force" in chat the first time the player sees a healer's
+ * spray heal a runner. A runner was healed if it has more hitpoints than last tick's minus the eggs that landed, even
+ * on a tick when an egg lands.
  *
  * @category Narnias and runner heals
  */

@@ -4,8 +4,8 @@ import { FOOD_DAMAGE, POISON_INTERVAL, HITS_PER_POISON_LEVEL, HEALER_REGEN_INTER
 const MOST_TICKS = 100;
 
 /**
- * A healer's health bar and poison, as players can see them, to play forward. Poison drops a level every 5 hits, which
- * this counts from when it was made.
+ * A healer's hitpoints and poison as players can see them, used to predict its death. Poison drops a level every 5
+ * hits, counted from when this estimate was made.
  *
  * @category Poison and deaths
  */
@@ -22,7 +22,7 @@ export function poisonEstimate({ estimatedHitpoints, poisonDamage, nextPoisonHit
 }
 
 /**
- * Applies the estimate's poison hit due on the tick, if any.
+ * Applies the poison hit due on the tick, if any.
  *
  * @category Poison and deaths
  */
@@ -39,7 +39,8 @@ export function poisonHit(healer: PoisonEstimate, tick: number): void {
 }
 
 /**
- * Applies a food landing on the tick. Food starts the poison over, and keeps the timer of a healer still poisoned.
+ * Applies a food landing on the tick. Food resets the poison's damage, but a healer that's still poisoned keeps its
+ * timer.
  *
  * @category Poison and deaths
  */
@@ -53,8 +54,8 @@ export function feedEstimate(healer: PoisonEstimate, tick: number): void {
 }
 
 /**
- * Returns the tick the healer dies on after `from`, or `from` plus 100 ticks if it lives that long. `damage` returns
- * any other damage on each tick (e.g. eggs), and a food lands on each tick of `fedOn`.
+ * Returns the tick the healer dies on after `from`, or `from` plus 100 ticks if it lives that long. A food lands on
+ * each tick in `fedOn`, and `damage` returns any other damage on a tick, e.g. from eggs.
  *
  * @category Poison and deaths
  */
@@ -66,7 +67,7 @@ export function deathTick(
 ): number {
   const played = { ...healer };
   for (let tick = from + 1; tick <= from + MOST_TICKS; tick++) {
-    // the poison hit lands before a food on the same tick, since npcs act before players
+    // a poison hit lands before a food on the same tick, since npcs act before players
     poisonHit(played, tick);
     if (fedOn.includes(tick)) {
       feedEstimate(played, tick);
@@ -80,7 +81,8 @@ export function deathTick(
 }
 
 /**
- * Returns the healer's regeneration on the tick as negative damage, for {@link deathTick}. Blue egg stuns aren't counted.
+ * Returns the healer's regeneration on the tick as negative damage, for {@link deathTick}. Doesn't account for blue egg
+ * stuns.
  *
  * @category Poison and deaths
  */
@@ -98,22 +100,22 @@ interface Counted {
 }
 
 /**
- * Counts healers' hitsplats from tick to tick, as a healer player does.
+ * Counts healers' hitsplats every tick, as a healer player does.
  *
  * @category Poison and deaths
  */
 export interface PoisonTracker {
-  /** Counts what landed since the last call. Call it every tick from before the first healer spawns. */
+  /** Counts what landed since the last call. Call this every tick, starting before the first healer spawns. */
   update(tick: number, healers: readonly HealerView[]): void;
-  /** Returns the healer's counted hitpoints and poison, or its health bar's if it wasn't counted from its spawn. */
+  /** Returns the healer's counted hitpoints and poison. Uses its health bar if it wasn't counted from its spawn. */
   estimate(healer: HealerView): PoisonEstimate;
-  /** Returns the healer as the player last saw it, e.g. once it walks out of view. */
+  /** Returns the healer as the player last saw it, e.g. after it walks out of view. */
   lastSeen(id: number): HealerView | undefined;
 }
 
 /**
- * Returns a tracker of each healer's hitpoints from its foods, poison hits and eggs, and of the poison hits since its
- * last food. Unlike {@link poisonEstimate}, it knows how soon the poison drops a level.
+ * Returns a tracker that counts each healer's hitpoints from its foods, poison hits and eggs, along with its poison
+ * hits since the last food. Unlike {@link poisonEstimate}, it knows how soon the poison drops a level.
  *
  * @example
  * ```ts
@@ -147,7 +149,7 @@ export function poisonTracker(): PoisonTracker {
     update(tick, healers) {
       for (const view of healers) {
         const known = counted.get(view.id);
-        // a healer seen under another spawn order now leaves this one to the healer now taken to have it
+        // the guessed spawn orders can swap once more is known, so the count for this one starts over
         const swapped = healers.some((other) => other.id !== view.id && other.sighting === known?.view.sighting);
         const count = known === undefined ? fromSpawn(view) : swapped ? fromView(view, tick) : known;
         countHits(count, view, tick);
@@ -182,7 +184,7 @@ function fromView(view: HealerView, tick: number): Counted {
   return { hitpoints: view.estimatedHitpoints, hitsSinceFood: 0, foodsEaten: view.foodsEaten, view, tick };
 }
 
-// a poison hit due since the last tick lands before a food on the same tick, which then starts the count over
+// a poison hit due since the last tick lands before a food on the same tick, and the food then restarts the count
 function countHits(count: Counted, view: HealerView, tick: number): void {
   if (tick <= count.tick) {
     return;
@@ -191,7 +193,8 @@ function countHits(count: Counted, view: HealerView, tick: number): void {
   for (let at = count.tick + 1; at <= tick; at++) {
     count.hitpoints -= regenOn(view, at);
   }
-  // hits land every interval, more than one since a healer was last seen, and the level drops as they count
+  // hits land every interval and lower the poison level as they add up; several may be due if the healer was out of
+  // view
   let poison = last.poisonDamage;
   for (let at = last.nextPoisonHit; poison > 0 && at <= tick; at += POISON_INTERVAL) {
     count.hitpoints -= poison;
@@ -210,7 +213,8 @@ function countHits(count: Counted, view: HealerView, tick: number): void {
 }
 
 /**
- * Returns whether the healer outlives the tick on its poison alone, with regeneration, from the health bar by default.
+ * Returns whether the healer outlives the tick on its current poison, including regeneration. Judged by the health bar
+ * by default.
  *
  * @category Poison and deaths
  */
@@ -224,9 +228,9 @@ export function outlivesPoison(
 }
 
 /**
- * Returns the tick the healer dies on, played from its spawn with a food landing on each tick of `fedOn`, as a healer
- * player who counts their own foods knows it. It beats the health bar, e.g. it tells a 12s rp'd on 27.6 after 4 foods
- * dies on 42.0. Eggs aren't counted.
+ * Returns the tick the healer dies on with a food landing on each tick in `fedOn` since its spawn, for a healer player
+ * who counts their own foods. This is more precise than the health bar, e.g. it shows that a 12s rp'd on 27.6 after 4
+ * foods dies on 42.0. Doesn't count eggs.
  *
  * @example
  * ```ts

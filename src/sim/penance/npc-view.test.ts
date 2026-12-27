@@ -16,11 +16,25 @@ function trackedView() {
   const zones = new ZoneEntries();
   const view = new NpcView<TestNpc>(zones);
   const update = (npcs: readonly TestNpc[], viewer: Tile) => {
-    zones.update(npcs);
+    zones.update(npcs, 0);
     view.update(npcs, viewer);
   };
   return { view, update };
 }
+
+describe("zone entries", () => {
+  it("keep the tick an NPC entered its zone while it stays inside", () => {
+    const zones = new ZoneEntries();
+    const a = npc("a", tile(40, 41));
+    zones.update([a], 5);
+    a.position = tile(40, 40);
+    zones.update([a], 6);
+    expect(zones.tickOf(a)).toBe(5);
+    a.position = tile(40, 39);
+    zones.update([a], 7);
+    expect(zones.tickOf(a)).toBe(7);
+  });
+});
 
 describe("NPC view", () => {
   it("adds NPCs as they come into view", () => {

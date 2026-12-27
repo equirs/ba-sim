@@ -11,14 +11,14 @@ import { distanceTo, livingHealer } from "../penance/last-seen";
 import { HEALER_DISPENSER } from "../../tiles";
 import { TICK } from "../../core/time";
 
-// how close to the player's way a healer gets an rp on the way
+// how close to the player's route a healer must be to get an rp on the way
 const ON_THE_WAY = 3;
 const RUN_TILES = 2;
 
 /**
- * Returns the tile beside a standing healer that the player feeds it from on the way. It picks the one reached soonest,
- * then the one nearest the way on, e.g. (43,36) for a healer on (42,36) on the way south. Null for a moving healer,
- * which a feed click chases.
+ * Returns the tile to feed a standing healer from on the way. That's the tile beside it that the player reaches
+ * soonest, then the one nearest to the destination, e.g. (43,36) for a healer on (42,36) on the way south. Returns null
+ * for a moving healer, which a feed click chases.
  */
 function feedSide(p: PlayerApi, healer: HealerView, on: Tile): Tile | null {
   if (!sameTile(healer.nextPosition, healer.position)) {
@@ -38,7 +38,7 @@ function feedSide(p: PlayerApi, healer: HealerView, on: Tile): Tile | null {
 }
 
 /**
- * Where {@link rpOnTheWay} walks, until when it feeds, which healers and from how far.
+ * Where {@link rpOnTheWay} walks, how long it feeds for, which healers it feeds and how far it goes for them.
  *
  * @category Restock routing
  */
@@ -50,8 +50,8 @@ export interface OnTheWay {
 }
 
 /**
- * Walks to the dispenser as {@link rpOnTheWay} does, a tick at a time on {@link restockStep}'s way when `around`, which
- * keeps the player out of the trap's healers' sight.
+ * Walks to the dispenser like {@link rpOnTheWay}. With `around`, goes a tick at a time along {@link restockStep}'s
+ * route, which keeps the player out of sight of the healers by the trap.
  *
  * @category Restock routing
  */
@@ -69,7 +69,7 @@ export function* rpToTheDispenser(
   }
 }
 
-// the healer in reach to feed next, with those farther off after those on the way
+// the next healer in reach to feed, with ones on the way before ones farther off
 function nextOnTheWay(
   h: HealerApi,
   spam: Spam,
@@ -86,10 +86,10 @@ function nextOnTheWay(
 }
 
 /**
- * Walks to the tile around runners, feeding a food at a time to the healers within 3 tiles that would outlive the goal,
- * e.g. those lured to the cannon on the way to the dispenser. It returns on the tile or at the time, so the next click
- * (e.g. a take) can queue during the rest of the walk. `only` limits which healers, e.g. to leave lured ones alone, and
- * `reach` sets how far the player goes for one, e.g. further for a narnia.
+ * Walks to the tile around runners, feeding one food at a time to healers within 3 tiles that would outlive the goal,
+ * e.g. ones lured to the cannon on the way to the dispenser. Returns on the tile or at the time, so the next click,
+ * e.g. a take, can queue during the rest of the walk. `only` limits which healers get fed, e.g. to leave lured ones
+ * alone. `reach` sets how far the player goes for one, e.g. farther for a narnia.
  *
  * @category Restock routing
  */
@@ -98,19 +98,19 @@ export function* rpOnTheWay(
   spam: Spam,
   { to, until, only = () => true, reach = () => ON_THE_WAY }: OnTheWay,
 ): ScriptSteps {
-  // an object's tile, e.g. the dispenser, is reached beside it
+  // an object's tile, e.g. the dispenser, is reached from beside it
   while ((chebyshev(h.me.position, to) > 1 || h.me.destination !== null) && h.time < until) {
     yield* letLand(h);
-    // a player out of the call's food walks on
+    // a player who's out of the called food keeps walking
     const food = poisonToFeed(h);
     const near = nextOnTheWay(h, spam, { only, reach, food });
     if (near === undefined) {
-      // the run passes runners on their way to the trap, and a bumped one loses its timing (e.g. on x=45)
+      // the run passes runners on their way to the trap, and bumping one ruins its timing (e.g. on x = 45)
       yield* stepOffRunnerPaths(h, to, { plan: true });
     } else {
       const side = feedSide(h, near, to);
       if (side !== null && !sameTile(h.me.position, side) && food !== null) {
-        // the feed keeps the walk's path until it runs out, so it lands from that side as the player arrives
+        // the feed follows the walk's path until it ends, so it lands from that side as the player arrives
         yield* h.send(h.clicks.walk(side), h.clicks.feed(near.id, food));
         continue;
       }
@@ -125,20 +125,20 @@ export function* rpOnTheWay(
 }
 
 /**
- * When a healer player has to be back at the dispenser, and which foods {@link rpsOnTheWayBack} may give.
+ * When the player has to be back at the dispenser, and which foods {@link rpsOnTheWayBack} may give.
  *
  * @category Restock routing
  */
 export interface WayBack {
   /** The time the player has to be back by, e.g. just before the call changes. */
   readonly by: number;
-  /** Returns whether the healer may take the foods, e.g. not when its death would bring a reserve out off time. */
+  /** Returns whether the healer may take the foods, e.g. not if its death would throw off a reserve's spawn. */
   readonly fits: (healerId: number, foods: number) => boolean;
 }
 
 /**
- * Feeds the call's leftover food to the healers short of their foods for the wave so far, nearest first, as long as the
- * player still gets back to the dispenser in time.
+ * Feeds leftover called food to the healers that are short of their foods so far this wave, nearest first, as long as
+ * the player can still get back to the dispenser in time.
  *
  * @example
  * ```ts

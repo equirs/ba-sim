@@ -17,22 +17,21 @@ import { TRAP_CHARGES } from "../../mechanics";
 
 const MAINSTACK_FOOD = 5;
 const WEST_ROLL_DONE = 27.6;
-// the most ticks the defender holds the tile past the roll for the runner to reach it
+// the most ticks past the roll that the defender holds the tile for the runner to reach it
 const WEST_BLOCK_TICKS = 20;
 // on the way to the trap, north of the third runner's path
 const OFF_THIRD_RUNNER_PATH = tile(44, 38);
 const BY_THE_TRAP = tile(46, 36);
-// the step off the trap food that lets runners aligned on the Henke mainstack eat together
+// when to step off the trap food so that runners aligned on the Henke mainstack eat together
 const ALIGNED_MULTIKILL = 30.0;
-// the defender steps onto the trap food within a tick from this close
+// close enough for the defender to step onto the trap food within a tick
 const STEP_ON_REACH = 2;
-// the most a dying runner takes for its death to count
+// the longest a dying runner takes for its death to count
 const DEATH_COUNT_TICKS = 10;
 
 /**
- * Drops the Shir mainstack. With a first runner that went west twice, the last food goes west of the hammer spawn
- * instead, which draws the runner back to the mainstack. A first runner that went sw or ws gets the Henke mainstack
- * instead.
+ * Drops the Shir mainstack, or the Henke mainstack if the first runner went sw or ws. If it went west twice, the last
+ * food goes west of the hammer spawn to draw the runner back to the mainstack.
  *
  * @category Openings
  */
@@ -50,10 +49,10 @@ export function* dropMainstack(d: DefenderApi): ScriptSteps {
 }
 
 /**
- * On ss s, blocks the second runner's crash west from north of the cannon, so it stays in sight of the trap food. A
- * runner still walking west at the roll's end, e.g. after a late first kill, gets held until it walks into the defender
- * and loses a tick. With `spareThird`, a second runner that crashed elsewhere leaves the defender to walk on north of
- * the third runner's path, since bumping the third can crash the second again.
+ * On ss s, stands north of the cannon to block the second runner's west crash, so it stays in sight of the trap food.
+ * If the runner is still walking west at the end of its roll, e.g. after a late first kill, the defender holds until it
+ * bumps into them and loses a tick. With `spareThird`, if the second runner crashed elsewhere, the defender walks on
+ * north of the third runner's path. Bumping the third can crash the second again.
  *
  * @category Trap crashes
  */
@@ -65,7 +64,7 @@ export function* blockWestCrash(d: DefenderApi, { spareThird = false } = {}): Sc
   }
   yield* d.walkTo(NORTH_OF_CANNON);
   const at = d.me.position;
-  // the runner walking west along the defender's row toward it, with no food to go to
+  // whether the runner is walking west toward the defender on their row, with no food to go to
   const coming = () => {
     const runner = d.game.runner(2);
     return (
@@ -81,17 +80,17 @@ export function* blockWestCrash(d: DefenderApi, { spareThird = false } = {}): Sc
   yield* d.waitUntilTime(WEST_ROLL_DONE);
   yield* d.waitUntil(() => !coming() || beside(), WEST_BLOCK_TICKS);
   if (beside()) {
-    // the bump costs it the tick
+    // the bump costs the runner this tick
     yield* d.wait();
   } else if (spareThird) {
-    // the path along row 36 blocks the third runner's diagonal step onto the trap food's row
+    // walking along row 36 would block the third runner's diagonal step onto the trap food's row
     yield* d.walkTo(OFF_THIRD_RUNNER_PATH);
   }
 }
 
 /**
- * On a Henke mainstack, holds the trap food until 30.0. The runners align there and would hard crash on the trap food,
- * so blocking it then stepping off lets them eat together for a multikill, sometimes of three.
+ * On a Henke mainstack, holds the trap food until 30.0. The runners align on the mainstack and would hard crash on the
+ * trap food. Blocking it and then stepping off lets them eat together for a multikill, sometimes of three.
  *
  * @category Trap and multikills
  */
@@ -106,16 +105,16 @@ export function* multikillAlignedRunners(d: DefenderApi): ScriptSteps {
 }
 
 /**
- * Waits by the trap, which helps the healers' spread, until the runners die, e.g. 2 for a multikill that needs both of
- * W8's reserve runners out, then holds the trap food and repairs. The defender steps on right behind the last runner as
- * it reaches the food, so none crashes on it, unless another runner comes with it. A runner crashed there anyway gets
- * drawn off with distraction food. Before the repair, drops all but `keptFood` of the call there, so runners still
- * come for it after a later step off lets one eat.
+ * Waits by the trap, which helps the healers' spread, until enough runners die, then holds the trap food and repairs.
+ * For example, wait for 2 deaths for a multikill that needs both of W8's reserve runners out. The defender steps on
+ * right behind the last runner as it reaches the food so that none crash on it, unless another runner comes with it. If
+ * a runner crashes there anyway, distraction food draws it off. Before the repair, drops all but `keptFood` of the call
+ * there, so runners still come for it after a later step off lets one eat.
  *
  * @category Trap and multikills
  */
 export function* holdTheTrap(d: DefenderApi, deaths: number, keptFood = Infinity): ScriptSteps {
-  // a defender still on the way goes straight to the food once enough runners die
+  // go straight to the food if enough runners die on the way
   yield* d.startWalking(BY_THE_TRAP);
   yield* d.waitUntil(() => firstDeaths(d) >= deaths || canStepOn(d, deaths), Infinity);
   yield* d.walkTo(NORTH_OF_TRAP);
@@ -127,7 +126,7 @@ export function* holdTheTrap(d: DefenderApi, deaths: number, keptFood = Infinity
   if (Number.isFinite(keptFood)) {
     yield* dropAllBut(d, keptFood);
   }
-  // a dead runner spends its charge as it leaves, a few ticks after it dies
+  // a dead runner uses up its charge as it leaves, a few ticks after it dies
   const leaving = () => d.game.runners.some(({ dying, position }) => dying && chebyshev(position, EAST_TRAP) <= 1);
   yield* d.waitUntil(() => !leaving(), DEATH_COUNT_TICKS);
   if (d.game.traps.east.needsRepair) {
@@ -136,7 +135,7 @@ export function* holdTheTrap(d: DefenderApi, deaths: number, keptFood = Infinity
 }
 
 /**
- * Drops all but the kept number of the call on the player's tile in one tick, once they hear it.
+ * Drops all but the kept number of the called food on the player's tile in one tick, once they hear the call.
  *
  * @category Trap and multikills
  */
@@ -148,20 +147,22 @@ export function* dropAllBut(d: DefenderApi, kept: number): ScriptSteps {
   }
 }
 
-// The deaths before the first repair. The trap's spent charges show those out of the defender's view, e.g. from the logs.
+// The deaths before the first repair. The trap's spent charges reveal deaths out of the defender's view, e.g. while at
+// the logs.
 function firstDeaths(d: DefenderApi): number {
   return Math.max(d.game.runnersKilled, TRAP_CHARGES - d.game.traps.east.charges);
 }
 
-// The deaths with the runners still dying at the trap, which spend their charges as they leave
+// the deaths plus the runners still dying at the trap, which use up their charges as they leave
 function startedDying(d: DefenderApi): number {
   const dying = d.game.runners.filter((runner) => runner.dying && chebyshev(runner.position, EAST_TRAP) <= 1);
   return Math.max(d.game.runnersKilled, TRAP_CHARGES - d.game.traps.east.charges + dying.length);
 }
 
-// Returns whether the defender can step onto the trap food before the deaths count: once enough runners are dying, or
-// as the last one steps onto it with no other runner coming with it. Runners step before players, so a step clicked now
-// from beside the food lands behind it and blocks the rest. A crashed runner on the food may still walk off by itself.
+// Returns whether the defender can step onto the trap food before the deaths count. That's once enough runners are
+// dying, or as the last one steps onto it with no other runner coming. Runners move before players, so a step clicked
+// from beside the food lands behind that runner and blocks the rest. A crashed runner on the food may still walk off by
+// itself.
 function canStepOn(d: DefenderApi, deaths: number): boolean {
   const living = d.game.runners.filter(({ dying }) => !dying);
   if (living.some(({ position }) => sameTile(position, NORTH_OF_TRAP))) {
@@ -177,8 +178,8 @@ function canStepOn(d: DefenderApi, deaths: number): boolean {
 }
 
 /**
- * Returns whether runners are left with none dying from the time, once the multikill should be over, e.g. after the
- * trap food ran out.
+ * Returns whether runners are left with none dying, at or after the given time. By then, the multikill should be over,
+ * e.g. after the trap food ran out.
  *
  * @category Trap and multikills
  */

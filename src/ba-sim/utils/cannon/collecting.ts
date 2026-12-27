@@ -67,7 +67,7 @@ export function nearestEgg(c: PlayerApi, color: string | null, { radius, allowed
 }
 
 /**
- * Returns the tick a take click on the tile now lands on, running there.
+ * Returns the tick an egg on the tile would be picked up if the player clicked it now and ran there.
  *
  * @category Picking up eggs
  */
@@ -75,7 +75,7 @@ export function pickupLandsOn(c: PlayerApi, spot: Tile): number {
   return c.game.tick + Math.ceil(chebyshev(c.me.position, spot) / 2) + 1;
 }
 
-// the tile beside the nearest dying fighter where its eggs of the color most often drop
+// the tile beside the nearest dying fighter where eggs of the color most often drop
 function eggSideOfDyingFighter(c: PlayerApi, color: string): Tile | undefined {
   const distance = distanceFrom(c.me.position);
   const dying = c.game.combatNpcs
@@ -85,7 +85,7 @@ function eggSideOfDyingFighter(c: PlayerApi, color: string): Tile | undefined {
   return dying === undefined ? undefined : tile(dying.position.x + side.x, dying.position.y + side.y);
 }
 
-// the click that heads for an egg, or for the likeliest egg tile of a dying fighter, or null to wait
+// the next click toward an egg or a dying fighter's likeliest egg tile, or null to wait
 function nextEggClick(
   c: PlayerApi,
   color: ItemKind,
@@ -94,7 +94,7 @@ function nextEggClick(
 ): { click: Command; to?: Tile } | null {
   const spot = nearestEgg(c, color, { allowed });
   const distance = distanceFrom(c.me.position);
-  // a take that lands after the call change would explode
+  // an egg picked up after the call change would explode
   if (spot !== undefined && pickupLandsOn(c, spot) >= c.game.nextCallChange) {
     return null;
   }
@@ -111,9 +111,9 @@ function nextEggClick(
 }
 
 /**
- * Takes eggs of the heard call dropped by dying fighters and rangers into the bag, turning to eggs that drop closer. It
- * stops with enough eggs, once done, or when the call changes, since the old color would explode. Waits for eggs beside
- * a dying fighter, where they most likely drop. Only heads for tiles the filter allows.
+ * Picks up eggs of the heard call dropped by dying fighters and rangers, switching to closer eggs as they drop. Waits
+ * for eggs beside a dying fighter, where they're most likely to drop. Only heads for tiles the filter allows. Stops
+ * once the player has enough eggs, `done` passes, or the call changes, since eggs of the old color would explode.
  *
  * @category Picking up eggs
  */
@@ -150,7 +150,7 @@ export function westOfHealerSight(spot: Tile): boolean {
 }
 
 /**
- * A collector's first call by the rangers: where it waits, the eggs it takes, and when it leaves.
+ * A collector's first call by the ranger spawn: where to wait, which eggs to take, and when to leave.
  *
  * @category Picking up eggs
  */
@@ -160,7 +160,7 @@ export interface WestEggs {
   readonly reds: number;
   /** The eggs of another color worth taking, which convert to more reds. */
   readonly others: number;
-  /** Stops taking eggs, e.g. at a time once the bag holds enough. */
+  /** Returns whether to stop taking eggs, e.g. at a set time once the bag holds enough. */
   readonly done: () => boolean;
 }
 
@@ -179,8 +179,8 @@ export function* takeWestEggs(c: CollectorApi, { wait, reds, others, done }: Wes
 }
 
 /**
- * Brings the eggs held to the east cannon out of the healer spawn's sight: by the converter along the west side tiles
- * when any need converting, else down the hidden run.
+ * Takes the held eggs toward the east hopper, out of the healer spawn's sight. Goes south along the `westSide` tiles to
+ * the converter if any need converting, and otherwise by `HIDDEN_RUN`.
  *
  * @category Converting and loading
  */
@@ -220,9 +220,9 @@ export function* convertToRed(c: CollectorApi): ScriptSteps {
 }
 
 /**
- * Loads the inventory's reds into the hopper, keeping one back for a reload after the scroller's stall. With 6 or more
- * between the inventory and the hopper, the full hopper keeps one back by itself, so they all load at once. Otherwise
- * they go in one at a time.
+ * Loads the inventory's reds into the hopper, keeping one back to reload after the scroller's stall. With 6 or more
+ * between the inventory and the hopper, they all load at once, since the full hopper leaves one behind. Otherwise, they
+ * load one at a time.
  *
  * @category Converting and loading
  */

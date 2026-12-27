@@ -10,7 +10,7 @@ import {
   toTheLauncherStand,
   walkGuarded,
 } from "./bad-blue";
-import { launcherTarget } from "../../utils/cannon/cannon-cues";
+import { launcherTarget } from "../../utils/cannon/launcher-target";
 import { groundEggs, loadReds } from "../../utils/cannon/collecting";
 import { waitOffRunnerPaths, wouldBlockRunner } from "../../utils/movement/moving";
 import { crossesDefender, keepOffDefendersTile } from "../../utils/movement/phasing";

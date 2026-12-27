@@ -1,7 +1,7 @@
 import type { PlayerApi, ScriptSteps } from "../../core/api";
 
 /**
- * Waits out a clicked action that lands on the next tick, which would lose a walk or action sent now.
+ * Waits for a clicked action that lands on the next tick, since a walk or action sent now would be lost.
  *
  * @example
  * ```ts

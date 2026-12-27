@@ -1,9 +1,9 @@
-import type { EggAim, EggColor, HealerView, PlayerApi, Role, ScriptSteps, Tile } from "../../core/api";
+import type { EggAim, EggColor, PlayerApi, Role, ScriptSteps, Tile } from "../../core/api";
 import { chebyshev, sameTile } from "../../core/tile";
 import { outlivesPoison } from "../penance/poison";
 import { EAST_LAUNCHER, WEST_CANNON, WEST_LAUNCHER } from "../../tiles";
 import { leftoversOutlive, LONGEST_FLIGHT_TICKS, WORTH_EGGS_TICKS } from "./leftover-penance";
-import { launcherDistance } from "./launcher-distance";
+import { launcherTarget } from "./launcher-target";
 import { runnerShotsEach, runnerShotTime, runnerTarget, strayId } from "./runner-shot";
 import { TICK } from "../../core/time";
 
@@ -19,15 +19,10 @@ export function loadedEgg({ game }: PlayerApi): EggColor | null {
   return game.eggsLoaded("green") > 0 ? "green" : null;
 }
 
-/** Returns the living healer a red fired from the launcher now hits: the nearest to it. */
-export function healerInLine({ game }: PlayerApi, launcher: Tile): HealerView | undefined {
-  const distance = ({ position }: HealerView) => launcherDistance(position, launcher);
-  return game.healers.filter(({ dying }) => !dying).sort((a, b) => distance(a) - distance(b))[0];
-}
-
 /**
- * Returns whether a click sent now lands during the scroller's stall. A stall holds the egg count, so a shot then leaves
- * the eggs loaded. A shot after it would dismiss an interface holding the wave end check, so teams stop before it ends.
+ * Returns whether a click sent now lands during the scroller's stall. The stall holds the egg count, so shots during it
+ * don't use up eggs. A shot after it would close an interface holding the wave end check, so teams stop shooting before
+ * it ends.
  *
  * @category Stalled shots
  */
@@ -36,9 +31,9 @@ export function clickLandsInStall({ game }: PlayerApi): boolean {
 }
 
 /**
- * Returns whether a shot now would fire the last egg of the color loaded outside the scroller's stall. Teams keep it
- * loaded until the main's cape, whose stall it holds for every shot during it. A teammate in view at a launcher who
- * comes first (collector, attacker, defender, healer) takes the last spare.
+ * Returns whether a shot now would fire the last loaded egg of the color outside the scroller's stall. Teams keep it
+ * loaded until the main's cape, since the stall lets everyone keep firing it. Teammates in view at a launcher take the
+ * spare eggs in order: collector, attacker, defender, healer.
  *
  * @example
  * ```ts
@@ -53,11 +48,11 @@ export function keepsLastEgg(p: PlayerApi, color: EggColor): boolean {
   return !clickLandsInStall(p) && p.game.eggsLoaded(color) <= 1 + shootersAhead(p);
 }
 
-// the order teammates at a launcher take a spare egg in, so two don't fire the last spare on the same tick
+// the order that teammates at a launcher take spare eggs in, so two don't fire the last spare on the same tick
 const SPARE_EGG_ORDER: readonly Role[] = ["collector", "attacker", "defender", "healer"];
 const AT_LAUNCHER = 1;
 
-// the teammates in view beside a launcher who take a spare egg before the player
+// how many teammates in view beside a launcher take a spare egg before the player
 function shootersAhead(p: PlayerApi): number {
   const team = SPARE_EGG_ORDER.flatMap((role) => p.game.players(role));
   const mine = team.findIndex((teammate) => teammate.slot === p.me.slot);
@@ -74,7 +69,7 @@ function healerAlive({ game }: PlayerApi): boolean {
 }
 
 /**
- * Waits for the scroller's stall, then shoots the healers until it is about to end.
+ * Waits for the scroller's stall, then shoots the healers until it's about to end.
  *
  * @category Stalled shots
  */
@@ -90,9 +85,9 @@ export function* shootDuringStall(p: PlayerApi, launcher: Tile): ScriptSteps {
 }
 
 /**
- * Fires a loaded egg at the healers on each of the times that lands in the scroller's stall, e.g. a team's set shot
- * times. A time already past, or with no egg loaded or the launcher not open yet, goes without a shot so the later ones
- * stay on time, e.g. while the collector loads late. Stops once no healer lives.
+ * Fires a loaded egg at the healers at each of the times that lands in the scroller's stall, e.g. a team's set shot
+ * times. Skips a time if it already passed, no egg is loaded, or the launcher isn't open yet, so the later shots stay
+ * on time. Stops once no healers are alive.
  *
  * @example
  * ```ts
@@ -117,8 +112,8 @@ export function* shootOnTimes(p: PlayerApi, launcher: Tile, times: readonly numb
 }
 
 /**
- * Fires from the open launcher each tick until a shot goes off, the launcher closes or no eggs of the color are loaded,
- * e.g. while eggs just loaded aren't ready or nothing is in range.
+ * Clicks the open launcher each tick until a shot goes off, the launcher closes, or no eggs of the color are loaded,
+ * e.g. while newly loaded eggs aren't ready or nothing is in range.
  *
  * @category Shooting
  */
@@ -129,8 +124,8 @@ export function* fireWhenReady(p: PlayerApi, egg: EggColor, at: EggAim): ScriptS
 }
 
 /**
- * Returns whether the defender is off the west cannon tile, read at 34.8: one that reaches it later opens the launcher
- * after 36.0 and shoots a tick late. Stands in for the defender calling it in chat.
+ * Returns whether the defender isn't on the west cannon tile yet, meant to be checked at 34.8. A defender who gets
+ * there later opens the launcher after 36.0 and shoots a tick late. This stands in for the defender calling it in chat.
  */
 export function defenderLateToWestCannon({ game }: PlayerApi): boolean {
   const [defender] = game.players("defender");
@@ -144,27 +139,33 @@ function* fireRed(p: PlayerApi, launcher: Tile, at: EggAim): ScriptSteps<boolean
     yield* p.waitUntil(() => p.me.launcherOpen || p.me.idle);
   }
   yield* p.send(p.clicks.fire("red", at));
-  // a shot stalls the shooter for its flight; with nothing in range the click does nothing
+  // a shot stalls the shooter while the egg flies; with nothing in range, the click does nothing
   const fired = !p.me.idle;
   yield* p.waitUntil(() => p.me.idle);
   return fired;
 }
 
 /**
- * What a shooter at the cannon does: reds at the healers before the stall, and the defender's runner call.
+ * What a shooter at the cannon does: how many reds to shoot at the healers before the stall, and how to handle the
+ * defender's runner call.
  *
  * @category Shooting
  */
 export interface CannonPlan {
   /** The reds to shoot at the healers before the scroller's stall. */
   readonly healerShots: number;
-  /** Holds healer shots before the stall while this returns true, e.g. while a shot could kill a healer too early. */
+  /** Returns whether to hold healer shots before the stall, e.g. while a shot could kill a healer too early. */
   readonly holdFire?: () => boolean;
-  /** Stays at the cannon until then for a "shoot runner" call, and after it while runners live. */
+  /** How long to stay at the cannon for a "shoot runner" call. The shooter stays longer while runners are alive. */
   readonly runnerCallBy: number;
-  /** The tile beside the trap the runners stack on. A "shoot runner" call means the one runner off it. */
+  /**
+   * The tile beside the trap that the runners stack on. A "shoot runner" call is for the one runner that isn't on it.
+   */
   readonly stack: Tile;
-  /** The scroller's known stall click, e.g. a called cape, which a click on the same tick lands in before it shows. */
+  /**
+   * Returns when the scroller is known to click its stall, e.g. from a called cape, or null. A click on the same tick
+   * lands in the stall before it shows.
+   */
   readonly stallClick?: () => number | null;
 }
 
@@ -180,15 +181,15 @@ export function clickInKnownStall(p: PlayerApi, { stallClick }: Pick<CannonPlan,
 }
 
 /**
- * Returns a plan that shoots the healer with the spawn order as many reds as it can before the scroller's stall. It
- * shoots while that healer is the one in line, and keeps a red loaded for the stall. Then any healer during the stall.
+ * Returns a plan that shoots as many reds as it can at the healer with the spawn order before the scroller's stall,
+ * while the launcher targets that healer. Keeps one red loaded for the stall, then shoots any healer during it.
  *
  * @category Shooting
  */
 export function shotsAtHealer(p: PlayerApi, launcher: Tile, healer: number): CannonPlan {
   return {
     healerShots: Infinity,
-    holdFire: () => healerInLine(p, launcher)?.id !== healer || p.game.eggsLoaded("red") <= 1,
+    holdFire: () => launcherTarget(p, launcher)?.id !== healer || p.game.eggsLoaded("red") <= 1,
     runnerCallBy: 0,
     stack: launcher,
   };
@@ -199,7 +200,7 @@ interface CannonState {
   runnerShot: boolean;
   runnerShots: number;
   sawStall: boolean;
-  /** The id of the runner the "shoot runner" call means, taken when the call is first seen. */
+  /** The id of the runner that the "shoot runner" call is for, set when the call is first seen. */
   strayId: number | null;
 }
 
@@ -208,7 +209,7 @@ function wantsRunnerShot(p: PlayerApi, state: CannonState): boolean {
   return !state.runnerShot && at !== null && p.time >= at - TICK / 2;
 }
 
-// a healer shot stalls the shooter for its flight, which mustn't run into a called runner shot
+// a healer shot stalls the shooter while the egg flies, which can't overlap with a called runner shot
 function healerShotDue(p: PlayerApi, plan: CannonPlan, state: CannonState, stalled: boolean): boolean {
   const at = state.runnerShot ? null : runnerShotTime(p);
   const clear = at === null || p.time + (LONGEST_FLIGHT_TICKS + 1) * TICK <= at + TICK / 2;
@@ -217,17 +218,17 @@ function healerShotDue(p: PlayerApi, plan: CannonPlan, state: CannonState, stall
   return clear && healerAlive(p) && p.game.eggsLoaded("red") > 0 && (stalled || beforeStall);
 }
 
-// the healers are dead or the stall is over, and a runner call is answered or no longer due
+// whether the healers are dead or the stall is over, and any runner call is handled or no longer expected
 function cannonDone(p: PlayerApi, plan: CannonPlan, state: CannonState, stalled: boolean): boolean {
   const healersDone = !healerAlive(p) || (state.sawStall && !stalled);
-  // the defender calls for a runner left alive by an empty trap, so the shooters stay while any lives
+  // the defender calls for a runner left alive by an empty trap, so shooters stay while any are alive
   const runnersLive = p.game.runners.some(({ dying }) => !dying);
   const runnerDone = state.runnerShot || (runnerShotTime(p) === null && p.time >= plan.runnerCallBy && !runnersLive);
   return healersDone && runnerDone;
 }
 
-// waits for the stray to be the target, which it becomes once the runners on the stack are dying. A dying or gone stray
-// needs no shot
+// Waits for the stray to become the launcher's target, which happens once the runners on the stack are dying. A stray
+// that's dying or gone doesn't need a shot.
 function* shootRunner(p: PlayerApi, launcher: Tile, stack: Tile, state: CannonState): ScriptSteps {
   state.strayId ??= strayId(p, stack);
   const stray = p.game.runners.find(({ id, dying }) => id === state.strayId && !dying);
@@ -244,9 +245,10 @@ function* shootRunner(p: PlayerApi, launcher: Tile, stack: Tile, state: CannonSt
 }
 
 /**
- * Shoots from the cannon until its jobs are done. A "shoot runner" call comes first: a red at the runner from the called
- * time, or two from a lone shooter, once it is the launcher's target, with no healer shot still in flight then. Then the healer shots before the scroller's stall, and any red loaded at the healers during
- * it, stopping before it ends.
+ * Shoots from the cannon until its jobs are done. A "shoot runner" call takes priority: from the called time, the
+ * shooter fires one red at the runner, or two if alone, once it's the launcher's target. No healer shot may still be in
+ * flight then. Otherwise, fires the plan's healer shots before the scroller's stall, then any loaded red at the healers
+ * during it, stopping before it ends.
  *
  * @category Shooting
  */
@@ -269,9 +271,8 @@ export function* shootAtTheCannon(p: PlayerApi, launcher: Tile, plan: CannonPlan
 }
 
 /**
- * Fires reds at the nearest healer whenever the cannon holds one and a healer lives. It stops once the wave's healers
- * are dead, or the reds run out after the scroller's first stall. The last red waits for that stall (see {@link
- * keepsLastEgg}).
+ * Fires reds at the nearest healer whenever one is loaded. Stops once the wave's healers are dead, or the reds run out
+ * after the scroller's first stall. The last red waits for that stall (see {@link keepsLastEgg}).
  *
  * @category Shooting
  */
@@ -284,22 +285,22 @@ export function* shootHealers(p: PlayerApi, launcher: Tile): ScriptSteps {
   }
 }
 
-// whether the reds loaded and carried are gone, with the scroller's stall seen and over
+// whether every loaded and carried red is gone, with the scroller's stall over
 function redsSpent(p: PlayerApi, sawStall: boolean): boolean {
   const stalled = (p.game.stallEndsOn ?? 0) > p.game.tick;
   return sawStall && !stalled && p.game.eggsLoaded("red") === 0 && p.me.count("red-egg") === 0;
 }
 
-// returns whether a click has landed in the scroller's stall since the call
+// returns a check for whether a click has landed in the scroller's stall since this was called
 function stallSeen(p: PlayerApi): () => boolean {
   let seen = false;
   return () => (seen ||= clickLandsInStall(p));
 }
 
 /**
- * Fires reds like {@link shootHealers}, and loads the reds still carried once the hopper runs empty, e.g. a 6th red that
- * didn't fit, unless the penance die soon anyway. The scroller's stall keeps the hopper's reds from running out, so a
- * reload comes after their stall. Ends once those run out too.
+ * Fires reds like {@link shootHealers}, then loads any reds still carried once the hopper is empty, e.g. a 6th red that
+ * didn't fit. Doesn't reload if the penance will die soon anyway. The hopper can't run out during the scroller's stall,
+ * so a reload comes after it. Stops once those reds run out too.
  *
  * @category Shooting
  */
@@ -320,10 +321,9 @@ export function* shootAndReload(c: PlayerApi, launcher: Tile, hopper: Tile): Scr
 }
 
 /**
- * Opens the launcher, then fires reds until the scroller's next stall while the nearest healer is one poison won't kill
- * by the tick, e.g. the 48s, until the time comes. It leaves one egg in the hopper, which the stall keeps from running
- * out. Only one player should fire these, since each counts the spare reds when it starts. Shots wait while `hold` is
- * true.
+ * Opens the launcher and fires spare reds while it targets a healer that poison won't kill by the tick, e.g. the 48s.
+ * Stops at `until` or the scroller's next stall, and leaves one red loaded for that stall. Shots wait while `hold` is
+ * true. Only one player should run this, since each counts the spare reds when it starts.
  *
  * @category Shooting
  */
@@ -336,7 +336,7 @@ export function* shootRpsEarly(
   let spare = p.game.eggsLoaded("red") - 1;
   const stallBefore = p.game.stallEndsOn;
   while (spare > 0 && p.game.stallEndsOn === stallBefore && p.time < until) {
-    const healer = healerInLine(p, launcher);
+    const healer = launcherTarget(p, launcher);
     if (healer !== undefined && outlivesPoison(healer, p.game.tick, byTick) && !hold() && !keepsLastEgg(p, "red")) {
       yield* p.shoot(launcher, "red", "healer");
       spare--;

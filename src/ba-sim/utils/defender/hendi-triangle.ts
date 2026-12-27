@@ -3,12 +3,12 @@ import { tile } from "../../core/tile";
 
 const TILES = [tile(41, 39), tile(44, 41), tile(46, 38), tile(42, 38)];
 
-/** The foods of the whole Hendi triangle. */
+/** The number of foods in a full Hendi triangle. */
 export const TRIANGLE_FOODS = TILES.length;
 
 /**
- * Drops a single good food on each tile of the Hendi triangle, from (41,39) on, then heads for the tile. The foods slow
- * the runners into an automatic multikill. With fewer foods it skips the last tiles.
+ * Drops one good food on each tile of the Hendi triangle, starting from (41,39), then heads for `next`. The foods slow
+ * the runners into an automatic multikill. With fewer foods, skips the last tiles.
  *
  * @example
  * ```ts

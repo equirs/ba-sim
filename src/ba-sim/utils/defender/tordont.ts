@@ -5,7 +5,7 @@ import { sameTile, tile } from "../../core/tile";
 import { NORTH_WEST_OF_TRAP } from "../../tiles";
 import { luredOntoRole } from "../penance/healer-targets";
 
-// the loop the wave 10 Tordont strats stack runners up in, eating back and forth between its west and east food
+// the loop that the wave 10 Tordont strats stack runners in, which eat back and forth between its west and east food
 const LOOP_ENTRY = tile(39, 41);
 export const LOOP_WEST = tile(36, 43);
 const LOOP_SOUTH = tile(40, 45);
@@ -14,7 +14,7 @@ export const LOOP_EAST = tile(39, 40);
 const HIDING_TILE = tile(45, 37);
 
 /**
- * Feeds wave 10's first runner on the trap and lays the loop the others stack up in, ending with food on the loop's
+ * Feeds wave 10's first runner on the trap and lays the loop that stacks the others. The last food lands on the loop's
  * east tile as the defender walks on to `next`.
  *
  * @example
@@ -31,7 +31,7 @@ export function* stackInLoop(d: DefenderApi, next: Tile): ScriptSteps {
   yield* d.startWalking(NORTH_WEST_OF_TRAP);
   yield* d.dropOnArrival(1, HIDING_TILE);
   yield* hideFromHealerSpawn(d, 12.0);
-  // also lands the loop's first food just after runner 1 searches on tick 23, so it doesn't see the loop
+  // this also lands the loop's first food just after runner 1 searches on tick 23, so it doesn't see the loop
   yield* d.startWalking(LOOP_ENTRY);
   yield* d.dropOnArrival(1);
   yield* d.startWalking(LOOP_WEST);
@@ -72,12 +72,13 @@ function wentWestTwice(runner: RunnerView | undefined): boolean {
   return first === "west" && second === "west";
 }
 
-// healers from this spawn order on (the 42s, 48s and 60s on time) are the ones the wave 10 strats bring to the cannon
+// healers from this spawn order on are the ones the wave 10 strats bring to the cannon (the 42s, 48s and 60s if on
+// time)
 const FIRST_RESERVE = 5;
 
 /**
  * Returns whether a reserve healer, which the wave 10 strats bring to the cannon, follows the player in the role. That
- * player would lose it by walking off to lure another.
+ * player would lose it by leaving to lure another.
  *
  * @example
  * ```ts

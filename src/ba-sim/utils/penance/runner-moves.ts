@@ -2,16 +2,16 @@ import type { Direction, PlayerApi, RunnerView } from "../../core/api";
 import { chebyshev } from "../../core/tile";
 import { EAST_TRAP } from "../../tiles";
 
-// how far from the trap teams drop food for a multikill, e.g. 2 east of it on W5 Yolo
+// how far from the trap teams drop food for a multikill, e.g. 2 tiles east of it on W5 Yolo
 const TRAP_FOOD_REACH = 2;
 
-/** Returns whether the runner walks to food by the east trap, where the defender's food kills it. */
+/** Returns whether the runner is walking to food by the east trap. */
 export function headsForTrapFood({ target }: RunnerView): boolean {
   return target !== null && chebyshev(target.tile, EAST_TRAP) <= TRAP_FOOD_REACH;
 }
 
 /**
- * Returns the runner's free movements as the player saw them, which stay known once it's out of view.
+ * Returns the runner's free movements that the player saw, even after it goes out of view.
  *
  * @category Runners
  */
@@ -25,7 +25,7 @@ function firstTwo(p: PlayerApi, runner: number) {
 }
 
 /**
- * Returns whether the runner's first two free movements were both west, e.g. a first runner the mainstack misses.
+ * Returns whether the runner's first two free movements were both west, e.g. a first runner that misses the mainstack.
  *
  * @category Runners
  */
@@ -35,7 +35,7 @@ export function wentWestTwice(p: PlayerApi, runner: number): boolean {
 }
 
 /**
- * Returns whether the runner's first two free movements were a west and a south, in either order.
+ * Returns whether the runner's first two free movements were west and south, in either order.
  *
  * @category Runners
  */

@@ -3,13 +3,13 @@ import { lastChat } from "../calls/chat-calls";
 import { HOPPER_CAP } from "../../mechanics";
 
 const ONE_EACH = "1 each";
-// with this many reds, the defender and 2nd attacker shoot 1 each, and with one fewer only the defender shoots 1
+// with at least this many reds, the defender and 2nd attacker shoot 1 each; with one fewer, only the defender shoots 1
 const ONE_EACH_FROM = 4;
 const DEFENDER_ONLY = 3;
 
 /**
- * Returns the collector's call for the reds the defender and 2nd attacker shoot before the main's cape, from the reds
- * the collector has. One stays loaded for the cape's stall, and the collector shoots the rest.
+ * Returns the collector's call for how many reds the defender and 2nd attacker shoot before the main's cape, based on
+ * the reds the collector has. One stays loaded for the cape's stall, and the collector shoots the rest.
  */
 export function redsCall(reds: number): string {
   if (reds >= ONE_EACH_FROM) {
@@ -19,8 +19,8 @@ export function redsCall(reds: number): string {
 }
 
 /**
- * Returns the reds the player shoots before the cape by the collector's call: "1 each" means 1 for the defender and
- * 2nd attacker, and a number means that many for the defender alone, e.g. "2". Returns 0 before the call.
+ * Returns how many reds the player shoots before the cape, from the collector's call. "1 each" means 1 for the defender
+ * and 1 for the 2nd attacker, while a number like "2" is for the defender alone. Returns 0 before the call.
  */
 export function redsCalledFor(p: PlayerApi, seat: "defender" | "2nd attacker"): number {
   const text = lastChat(p, /^(\d|1 each)$/, { role: "collector" })?.text;
@@ -33,7 +33,9 @@ export function redsCalledFor(p: PlayerApi, seat: "defender" | "2nd attacker"): 
   return seat === "defender" ? Number(text) : 0;
 }
 
-/** Returns the collector's own shots before the cape: all of its reds but the stall's one and the teammates' shots. */
+/**
+ * Returns how many reds the collector shoots before the cape: all but the one for the stall and the teammates' shots.
+ */
 export function collectorRedShots(reds: number): number {
   const call = redsCall(reds);
   const teammates = call === ONE_EACH ? 2 : Number(call);

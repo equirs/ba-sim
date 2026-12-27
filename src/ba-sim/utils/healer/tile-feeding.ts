@@ -7,15 +7,15 @@ import { keepOffDefender } from "../movement/phasing";
 import { TICK } from "../../core/time";
 import { luredOntoRole } from "../penance/healer-targets";
 
-// A healer player waiting on a tile for healers to come up, rather than moving in.
+// For a healer player who waits on a tile for healers to arrive, rather than moving in.
 
-// how long before the rp lands the player steps off a pinned healer, so it leaves well ahead of the next spawn
+// how long before the rp lands the player steps off a pinned healer, so that it leaves well ahead of the next spawn
 const RELEASE_BEFORE = 2.4;
 
 /**
- * Waits on the tile for the healer to come up rather than moving in, then feeds it the foods, clicking each tick to
- * follow it when it walks off, e.g. after spraying the player. The first click goes once its next step is beside the
- * player, so the food lands as it arrives.
+ * Waits on the tile for the healer to arrive, then feeds it the foods, clicking each tick to follow it if it walks off,
+ * e.g. after spraying the player. The first click goes out once its next step is beside the player, so the food lands
+ * as it arrives.
  *
  * @category Feeding
  */
@@ -35,9 +35,9 @@ export function* feedFromTile(
 }
 
 /**
- * Feeds a reserve the foods, meeting a fresh spawn on the tile. One following the defender past the tile gets fed as it
- * comes beside, since the player blocks its steps north. One that comes for the player, or goes for a runner, gets fed
- * at once. `firstBy` is the last click for its first food.
+ * Feeds a reserve the foods, meeting a fresh spawn on the tile. If it follows the defender past the tile, it gets fed
+ * as it comes beside the player, who blocks its way south. If it targets the player or a runner, it gets fed at once.
+ * `firstBy` is the latest click for its first food.
  *
  * @category Fresh spawns
  */
@@ -65,9 +65,9 @@ export function* meetOnTile(
 }
 
 /**
- * Paces the healer's next food to land at or after the time, like {@link settleUntil}. A healer pinned beside the
- * player stays pinned, even on a runner's path, until the player steps away from it 4 ticks before the time. Released
- * then, it leads the next spawn instead of stacking with it.
+ * Times the healer's next food to land at or after the time, like {@link settleUntil}. A healer pinned beside the
+ * player stays pinned, even on a runner's path, until the player steps away 4 ticks before the time. It then leads the
+ * next spawn instead of stacking with it.
  */
 export function* rpFromTile(h: HealerApi, [at, healerId]: readonly [Tile, number], seconds: number): ScriptSteps {
   const release = () => h.time >= seconds - RELEASE_BEFORE - TICK / 2;
@@ -77,7 +77,7 @@ export function* rpFromTile(h: HealerApi, [at, healerId]: readonly [Tile, number
   const away = pinned(h, healerId) ? awayFrom(h, healerId) : null;
   if (away !== null) {
     yield* h.startWalking(away);
-    // a step aside for a runner would leave the healer out of reach of the rp
+    // stepping aside for a runner would leave the healer out of reach of the rp
     while (h.time < seconds - TICK - TICK / 2) {
       yield* h.wait();
     }
@@ -89,8 +89,8 @@ export function* rpFromTile(h: HealerApi, [at, healerId]: readonly [Tile, number
 }
 
 /**
- * Waits on the tile, then clicks the healer's first food at the time, e.g. so it lands as the healer comes up. Arriving
- * on the click's tick would delay the click, so without time to get there first the player clicks at once.
+ * Waits on the tile, then clicks the healer's first food at the time, e.g. so it lands as the healer arrives. If the
+ * player can't get there before then, they click at once instead, since arriving on the click's tick would delay it.
  */
 export function* tagFromTile(
   h: HealerApi,
@@ -106,7 +106,8 @@ export function* tagFromTile(
 }
 
 /**
- * Walks to the tile, if given, to wait for a spawn's first food. With the healer already out, feed it at once instead.
+ * Walks to the tile, if given, to wait for a spawn's first food. Does nothing if the healer is already out, since it
+ * should be fed at once instead.
  *
  * @category Fresh spawns
  */
@@ -116,7 +117,7 @@ export function* headForSpawn(h: HealerApi, healerId: number, at: Tile | undefin
   }
 }
 
-// the walkable tile on the player's far side from the healer, or null
+// the walkable tile on the opposite side of the player from the healer, or null
 function awayFrom(h: HealerApi, healerId: number): Tile | null {
   const healer = livingHealer(h, healerId)!;
   const { x, y } = h.me.position;

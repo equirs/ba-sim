@@ -22,7 +22,8 @@ const LAST_SPAWN = 36.0;
 
 /**
  * Plays the W5 west start, which needs no collector lure and kills a runner by 30.0 on every perm. After {@link
- * westTrail}, it steps off the trap food at 25.8 until a runner reaches it, so one eats and the rest stay stacked.
+ * westTrail}, the defender steps off the trap food at 25.8 until a runner reaches it, so that one eats and the rest
+ * stay stacked.
  */
 export function* westStart(d: DefenderApi): ScriptSteps {
   yield* westTrail(d, TRAP_FOOD);

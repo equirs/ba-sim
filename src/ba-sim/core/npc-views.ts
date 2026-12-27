@@ -127,6 +127,8 @@ export interface HealerView {
   /** How many foods of the called type the player saw it eat. */
   readonly foodsEaten: number;
   readonly spawnedOn: number;
+  /** The tick the player saw it enter its 8x8 zone, or the tick it came into view if it was already in the zone. */
+  readonly zoneEnteredOn: number;
   readonly dying: boolean;
   /** Whether a blue egg's stun holds it this tick. */
   readonly stunned: boolean;

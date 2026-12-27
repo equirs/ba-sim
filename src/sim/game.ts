@@ -113,7 +113,7 @@ export class Game {
   readonly log = new WaveLog();
   /** The players' combat experience by tick, which the client shows as XP drops. */
   readonly xpGains: XpGain[] = [];
-  private readonly zoneEntries = new ZoneEntries();
+  readonly zoneEntries = new ZoneEntries();
   private readonly npcViews = new Map<Player, NpcView<Runner | Healer>>();
   readonly schedule = new WaveSchedule();
   /** Rolls red eggs' splash, apart from other streams so eggs can't change what else happens. */
@@ -350,11 +350,6 @@ export class Game {
     }
   }
 
-  /** Returns when an NPC entered its 8x8 zone, as an order across all NPCs. */
-  zoneEntryOf(npc: { readonly position: Tile }): number {
-    return this.zoneEntries.entryOf(npc);
-  }
-
   /** Returns the penance in a player's view, in the order their client lists them. */
   npcOrder(player: Player): readonly (Runner | Healer)[] {
     return this.npcViews.get(player)?.order ?? [];
@@ -362,7 +357,7 @@ export class Game {
 
   private updateNpcViews(): void {
     const npcs = this.npcsBySpawn();
-    this.zoneEntries.update(npcs);
+    this.zoneEntries.update(npcs, this.ticks);
     for (const { player } of this.participants) {
       let view = this.npcViews.get(player);
       if (view === undefined) {
