@@ -85,19 +85,17 @@ function* shootReds(c: CollectorApi): ScriptSteps {
 const EARLY_HEALERS = [1, 2];
 const THIRTY_SIX_CHECK = 36.0;
 
-// reds hit the healer nearest the launcher and splash up to 3 tiles
+// reds splash up to 3 tiles around the healer they hit
 function redCouldKillEarly(c: CollectorApi): boolean {
   if (c.time >= THIRTY_SIX_CHECK) {
     return false;
   }
-  const living = c.game.healers.filter(({ dying, stunned }) => !dying && !stunned);
-  const reach = ({ position }: { position: Tile }) =>
-    Math.hypot(position.x - EAST_LAUNCHER.x, position.y - EAST_LAUNCHER.y);
-  const target = [...living].sort((p, q) => reach(p) - reach(q))[0];
+  const target = launcherTarget(c, EAST_LAUNCHER);
   return (
     target !== undefined &&
-    living.some(
-      ({ id, position }) => EARLY_HEALERS.includes(id) && chebyshev(position, target.position) <= SPLASH_RADIUS,
+    c.game.healers.some(
+      ({ id, dying, position }) =>
+        !dying && EARLY_HEALERS.includes(id) && chebyshev(position, target.position) <= SPLASH_RADIUS,
     )
   );
 }

@@ -11,8 +11,8 @@ import { DEATH_ANIMATION_TICKS } from "../npc-death";
 const DEATH_STILL_TICKS = 3;
 
 /**
- * Advances a runner one tick by its AI and hunt timers. Within a tick the hunt comes before the AI run, since the
- * runner cycle chart has a runner hunt on the tick its hunt state ends but not on the tick it starts.
+ * Advances a runner one tick by its core and hunt timers. Within a tick, the hunt timer goes first, since the runner
+ * cycle chart has a runner hunt on the tick its hunt state ends but not on the tick it starts.
  */
 export function tickRunner(game: Game, runner: Runner): void {
   runner.previousPosition = runner.position;
@@ -27,7 +27,7 @@ export function tickRunner(game: Game, runner: Runner): void {
     timers.shiftCycle(1);
   } else if (runner.dying) {
     idle(game, runner, timers);
-  } else if (timers.aiRunsNextTick && escapeIfAtCave(game, runner)) {
+  } else if (timers.coreRunsNextTick && escapeIfAtCave(game, runner)) {
     timers.shiftCycle(1);
   } else {
     act(game, runner, timers);
@@ -45,18 +45,18 @@ export function searchesNextTick(game: Game, runner: Runner): boolean {
   return runner.timers.huntsNextTick;
 }
 
-// the hunt timer pauses while no player renders the runner, and the AI timer runs on
+// the hunt timer pauses while no player renders the runner, and the core timer runs on
 function advanceHunt(game: Game, runner: Runner, timers: RunnerTimers): boolean {
   return isRendered(game, runner) && timers.advanceHunt();
 }
 
 function act(game: Game, runner: Runner, timers: RunnerTimers): void {
-  const runsAi = timers.advanceAi();
+  const runsCore = timers.advanceCore();
   if (advanceHunt(game, runner, timers)) {
     tryTarget(game, runner);
   }
-  if (runsAi) {
-    timers.runAi();
+  if (runsCore) {
+    timers.runCore();
   }
   const outcome = eatOrLoseFood(game, runner);
   if (outcome === "lost") {
@@ -66,9 +66,9 @@ function act(game: Game, runner: Runner, timers: RunnerTimers): void {
     timers.blugh();
   }
   const busy = outcome !== null;
-  if (runsAi && timers.npcInt === 0 && runner.target === null) {
+  if (runsCore && timers.npcInt === 0 && runner.target === null) {
     runner.destination = runner.position;
-  } else if (runsAi && timers.npcInt === 1) {
+  } else if (runsCore && timers.npcInt === 1) {
     startFreeMovement(game, runner, busy);
   }
   if (!busy) {
@@ -78,10 +78,10 @@ function act(game: Game, runner: Runner, timers: RunnerTimers): void {
 
 // a dying runner keeps its timers going without acting, which shows once a blue makes it a zombie
 function idle(game: Game, runner: Runner, timers: RunnerTimers): void {
-  const runsAi = timers.advanceAi();
+  const runsCore = timers.advanceCore();
   advanceHunt(game, runner, timers);
-  if (runsAi) {
-    timers.runAi();
+  if (runsCore) {
+    timers.runCore();
   }
 }
 

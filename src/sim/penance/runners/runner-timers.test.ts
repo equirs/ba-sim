@@ -6,12 +6,12 @@ describe("runner timers", () => {
     const timers = new RunnerTimers();
     const hunts: number[] = [];
     for (let tick = 2; tick <= 50; tick++) {
-      const runsAi = timers.advanceAi();
+      const runsCore = timers.advanceCore();
       if (timers.advanceHunt()) {
         hunts.push(tick);
       }
-      if (runsAi) {
-        timers.runAi();
+      if (runsCore) {
+        timers.runCore();
       }
     }
     expect(hunts).toEqual([14, 22, 25, 33, 36, 44]);
