@@ -49,9 +49,12 @@ describe("TickClock", () => {
     const clock = new TickClock(() => ticks++, 600);
     clock.update(0);
     clock.pause();
+    expect(clock.isStopped).toBe(false);
     clock.stop();
+    expect(clock.isStopped).toBe(true);
     expect(clock.progress(100)).toBe(1);
     clock.resume(5000, { fullTick: true });
+    expect(clock.isStopped).toBe(false);
     clock.update(5599);
     expect(ticks).toBe(0);
     clock.update(5600);

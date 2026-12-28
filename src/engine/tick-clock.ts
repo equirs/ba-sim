@@ -19,6 +19,11 @@ export class TickClock {
     return this.paused;
   }
 
+  /** Whether the clock is paused at a tick's end without playing the tick out, e.g. on a restart. */
+  get isStopped(): boolean {
+    return this.paused && this.ended;
+  }
+
   /** Pauses once the current tick has played out. No tick runs after it. */
   pause(): void {
     if (!this.paused) {

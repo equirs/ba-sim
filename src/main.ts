@@ -241,18 +241,14 @@ bindSidePanel(side, storage, { restart: () => void restartWave(), movePov: (step
 bindMarkersPanel(required(document, "#markers"), markers);
 
 // shows the recorded clicks due by the progress. Menus open ahead of their clicks only while playing, so a scrub or a
-// pause doesn't leave one up
+// pause doesn't leave one up. A wave stopped at its start shows none until it plays, so a restart opens no menus
 function showReplayedClicks(progress: number, now: number): void {
-  const { game, player } = timeline;
+  const { game, player, seat, shownInventory: slots } = timeline;
+  const upcoming = clock.isStopped && game.ticks === 0 ? [] : timeline.upcoming;
   const after = clock.isPaused ? [] : timeline.afterUpcoming;
-  for (const click of replayed.update(game.ticks, progress, timeline.upcoming, after)) {
+  for (const click of replayed.update(game.ticks, progress, upcoming, after)) {
     const scene = { point: views.active.clickPoint(click.command, game), optionsAt: hover.optionsWith.bind(hover) };
-    clientGui.showReplayedClick(
-      click,
-      scene,
-      { game, slots: timeline.shownInventory, seat: timeline.seat, player },
-      now,
-    );
+    clientGui.showReplayedClick(click, scene, { game, slots, seat, player }, now);
   }
 }
 
