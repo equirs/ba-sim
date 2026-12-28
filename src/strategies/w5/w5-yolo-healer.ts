@@ -56,12 +56,16 @@ export default healerScript({
   formats: ["DuoAtt"],
   codes: [
     {
-      text: "W5 5x (36)\n2(22.2) 5 4 4\n0 0 0 1 9",
+      text: "W5 yolo (36)\n2(22.2) 5 4 4\n0 0 0 1 9",
       end: GOOD_YOLO_END,
       // 5 takes make the 6s's first food late
       latePoison: [1],
       swaps: [
-        { text: "W5 5x (36)\n2(22.2) 5 4 4\n1x left click restock\n0 0 0 0 spam", chat: ["bad"], end: BAD_YOLO_END },
+        {
+          text: "W5 bad yolo (36)\n2(22.2) 5 4 4\n1x left click restock\n0 0 0 0 spam",
+          chat: ["bad"],
+          end: BAD_YOLO_END,
+        },
       ],
     },
   ],

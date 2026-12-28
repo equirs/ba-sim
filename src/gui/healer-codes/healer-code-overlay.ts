@@ -20,6 +20,8 @@ export interface HealerCodeOptions {
   readonly scriptHealerCodes: Partial<Record<Seat, HealerCode>>;
   /** Whether each healer takes its status's color, or all show plain. */
   readonly colorHealerCodes: boolean;
+  /** Whether a script's code changes to its alternate one once that's played, e.g. on a bad yolo. */
+  readonly swapHealerCodes: boolean;
 }
 
 // RuneLite's colors
@@ -64,7 +66,8 @@ export function drawHealerCode(
     return null;
   }
   // a typed code aims for the script's end
-  const played = script === undefined ? null : playedCode(script, swapState(game, player), player);
+  const swaps = swapState(game, player, options);
+  const played = script === undefined ? null : playedCode(script, swaps, player);
   const { header, rows } = parseCode(typed !== "" ? typed : played!.text);
   const { plain12 } = assets.fonts;
   const statuses = options.colorHealerCodes
@@ -104,7 +107,10 @@ function plainStatuses(rows: readonly CodeRow[]): CodeStatus[][][] {
   return rows.map((row) => (row.kind === "text" ? [] : row.cells.map((cell) => cell.map((): CodeStatus => "none"))));
 }
 
-function swapState(game: Game, player: Player): SwapState {
+function swapState(game: Game, player: Player, { swapHealerCodes }: HealerCodeOptions): SwapState | null {
+  if (!swapHealerCodes) {
+    return null;
+  }
   const chat = game.messages.flatMap((message) =>
     message.channel !== undefined && showsInChatbox(message, player) ? [message.text.toLowerCase()] : [],
   );

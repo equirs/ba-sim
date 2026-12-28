@@ -48,6 +48,7 @@ export const DEFAULT_DISPLAY: Readonly<DisplayOptions> = {
   showHealerMenuInfo: false,
   showHealerCodes: false,
   colorHealerCodes: false,
+  swapHealerCodes: false,
   healerCodeText: "",
   scriptHealerCodes: {},
   invertYaw: false,

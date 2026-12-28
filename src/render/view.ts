@@ -113,6 +113,8 @@ export interface DisplayOptions {
   showHealerCodes: boolean;
   /** Whether the overlay colors each healer by whether its foods are owed, done or missed. */
   colorHealerCodes: boolean;
+  /** Whether the overlay changes to a code's alternate once that's played, e.g. on a bad yolo. */
+  swapHealerCodes: boolean;
   /** A healer code typed in the settings, which the overlay shows over the script's when it isn't blank. */
   healerCodeText: string;
   /** The codes of the healer scripts the wave plays with, by seat. */

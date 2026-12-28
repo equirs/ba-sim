@@ -39,6 +39,7 @@ type OverlayOptions = Pick<
   | "clientLayout"
   | "showHealerCodes"
   | "colorHealerCodes"
+  | "swapHealerCodes"
   | "healerCodeText"
   | "scriptHealerCodes"
 >;

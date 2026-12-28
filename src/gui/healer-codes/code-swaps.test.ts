@@ -25,6 +25,11 @@ describe("playedText", () => {
     expect(playedText(code, { sprays: [], firstEgg: "blue-egg", chat: [] }, me)).toBe("2 2 4");
   });
 
+  it("keeps the main code without a state", () => {
+    const code = { text: "2 2 4", end: 36, swaps: [{ text: "2 3 4", firstEgg: "green-egg", end: 42 } as const] };
+    expect(playedCode(code, null, new Player(tile(1, 1)))).toEqual({ text: "2 2 4", end: 36, latePoison: [] });
+  });
+
   it("swaps once a teammate says a call in chat, ignoring case", () => {
     const code = { text: "9(27) 1 2 3 1/0", swaps: [{ text: "bad blue", chat: ["no b", "Bad"] }] };
     const me = new Player(tile(1, 1));

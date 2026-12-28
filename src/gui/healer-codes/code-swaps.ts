@@ -20,10 +20,10 @@ export interface PlayedCode extends CodeAims {
 
 /**
  * Returns the code being played: the first swap whose call or event happened, with the code's end unless its own, and
- * the code's late poisons.
+ * the code's late poisons. Without a state, no swap applies.
  */
-export function playedCode(code: HealerCode, state: SwapState, player: Player): PlayedCode {
-  const swap = code.swaps?.find((each) => swapped(each, state, player));
+export function playedCode(code: HealerCode, state: SwapState | null, player: Player): PlayedCode {
+  const swap = state === null ? undefined : code.swaps?.find((each) => swapped(each, state, player));
   return { text: (swap ?? code).text, end: swap?.end ?? code.end ?? null, latePoison: code.latePoison ?? [] };
 }
 

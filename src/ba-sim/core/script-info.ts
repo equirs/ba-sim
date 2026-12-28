@@ -137,7 +137,10 @@ export interface HealerCode {
    * The overlay marks any other healer poisoned that late as missed.
    */
   readonly latePoison?: readonly number[];
-  /** Codes played instead on a call or event, e.g. a 12s spraying the player, which swaps the 6s's and 12s's foods. */
+  /**
+   * Codes played instead on a call or event, e.g. a 12s spraying the player, which swaps the 6s's and 12s's foods.
+   * The overlay only shows them with its swap setting on.
+   */
   readonly swaps?: readonly CodeSwap[];
 }
 

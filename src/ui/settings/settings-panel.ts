@@ -47,6 +47,7 @@ export const DISPLAY_TOGGLES = {
   "healer-menu-info": "showHealerMenuInfo",
   "healer-codes": "showHealerCodes",
   "color-healer-codes": "colorHealerCodes",
+  "swap-healer-codes": "swapHealerCodes",
   "damaged-traps": "outlineDamagedTraps",
   "wave-timer": "showWaveTimer",
   "call-timer": "showCallTimer",

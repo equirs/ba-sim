@@ -72,7 +72,7 @@ export default healerScript({
       end: BLUE_ONE_X.end,
       swaps: [
         {
-          text: "W9 1x (42 66)\n9(27) 1 1 1\n0 2(36) 1(36) 1(48) 1 1 1\n4x left click restock\n0 0 0 0 2[63]/3[72] 4[72] 5[72]",
+          text: "W9 bad blue 1x (42 66)\n9(27) 1 1 1\n0 2(36) 1(36) 1(48) 1 1 1\n4x left click restock\n0 0 0 0 2[63]/3[72] 4[72] 5[72]",
           chat: BAD_BLUE_CHAT,
           end: 87.0,
         },
@@ -84,7 +84,7 @@ export default healerScript({
       toggle: "twoX",
       swaps: [
         {
-          text: "W9 alch 2x (42 66)\n9(27) 1 2 3 1/0\n0 2(36) 1(36) 1(48)/0 0/1 1 1\n4x left click restock\n0 0 0 0/1[63] 2[63]/3[72] 4[72] 5[72]",
+          text: "W9 bad blue alch 2x (42 66)\n9(27) 1 2 3 1/0\n0 2(36) 1(36) 1(48)/0 0/1 1 1\n4x left click restock\n0 0 0 0/1[63] 2[63]/3[72] 4[72] 5[72]",
           chat: BAD_BLUE_CHAT,
           end: 87.0,
         },
