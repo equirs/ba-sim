@@ -21,8 +21,8 @@ const SECOND_MULTI_FOOD = { at: 38.4, to: tile(46, 36), foods: 2 };
 const FORTY_TWO = 5;
 
 /**
- * Mid start, zombie hand emote to pick up the food next to trap, hold trap food. Drop bad food off to the side, repair
- * after the first call, set up the multi east of trap.
+ * Mid start, zombie hand emote to pick up the food next to trap, stand on trap food. Drop bad food off to the side,
+ * repair after the first call, set up the multi east of trap.
  * Lure the 42s down x=43 to the healer, then shoot reds unless runners are left on a broken trap.
  */
 export default defenderScript({

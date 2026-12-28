@@ -145,8 +145,8 @@ const MULTIKILL = 36.0;
 const MULTIKILL_REACH = 5;
 const MULTIKILL_RETRY = 6.0;
 
-// Step off once every runner left is close enough, since a bumped first runner delays the last spawn. Must be on a 6s
-// spawn cycle so they eat together.
+// Step off once every runner left is close enough, since a bumped first runner delays the last spawn. Must be a
+// multiple of 6.0 so they eat together.
 function* multikill(d: DefenderApi): ScriptSteps {
   const near = ({ position }: { position: Tile }) => chebyshev(position, NORTH_WEST_OF_TRAP) <= MULTIKILL_REACH;
   const ready = () => d.game.runnersToSpawn === 0 && d.game.runners.every((r) => r.dying || near(r));

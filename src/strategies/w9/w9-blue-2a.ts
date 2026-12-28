@@ -69,7 +69,7 @@ export default attackerScript({
       yield* a.waitUntil(() => rpOnMe(a) === undefined || a.time >= LEAVE_FOR_MULTI_BY);
     }
     yield* a.walkTo(NORTH_WEST_OF_TRAP);
-    a.note("2a holding the trap food");
+    a.note("2a standing on trap food");
     yield* a.waitUntilTime(STEP_OFF);
     yield* a.startWalking(STEP_OFF_TILE);
     // every kill is planned up to here

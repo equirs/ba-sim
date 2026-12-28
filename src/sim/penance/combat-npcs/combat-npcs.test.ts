@@ -35,7 +35,7 @@ describe("fighters and rangers", () => {
     expect(game.combat.fighter.allDeadTick).toBe(0);
   });
 
-  it("pick a target on the 10 tick cycle, and fighters walk in to attack it every 4 ticks", () => {
+  it("pick a target every 10 ticks, and fighters walk in to attack it every 4 ticks", () => {
     const { game, player } = waveWithFighters();
     game.participants.splice(0, 1);
     runTo(game, 19);

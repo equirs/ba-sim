@@ -89,8 +89,8 @@ export function* blockWestCrash(d: DefenderApi, { spareThird = false } = {}): Sc
 }
 
 /**
- * On a Henke mainstack, holds the trap food until 30.0. The runners align on the mainstack and would hard crash on the
- * trap food. Blocking it and then stepping off lets them eat together for a multikill, sometimes of three.
+ * On a Henke mainstack, stands on the trap food until 30.0. The runners align on the mainstack and would hard crash on
+ * the trap food. Blocking it and then stepping off lets them eat together for a multikill, sometimes of three.
  *
  * @category Trap and multikills
  */
@@ -100,16 +100,16 @@ export function* multikillAlignedRunners(d: DefenderApi): ScriptSteps {
   }
   yield* d.walkTo(NORTH_OF_TRAP);
   yield* d.waitUntilTime(ALIGNED_MULTIKILL);
-  d.note("held the trap food for aligned runners");
+  d.note("stood on the trap food for aligned runners");
   yield* d.startWalking(BY_THE_TRAP);
 }
 
 /**
- * Waits by the trap, which helps the healers' spread, until enough runners die, then holds the trap food and repairs.
- * For example, wait for 2 deaths for a multikill that needs both of W8's reserve runners out. The defender steps on
- * right behind the last runner as it reaches the food so that none crash on it, unless another runner comes with it. If
- * a runner crashes there anyway, distraction food draws it off. Before the repair, drops all but `keptFood` of the call
- * there, so runners still come for it after a later step off lets one eat.
+ * Waits by the trap, which helps the healers' spread, until enough runners die, then stands on the trap food and
+ * repairs. For example, wait for 2 deaths for a multikill that needs both of W8's reserve runners out. The defender
+ * steps on right behind the last runner as it reaches the food so that none crash on it, unless another runner comes
+ * with it. If a runner crashes there anyway, distraction food draws it off. Before the repair, drops all but `keptFood`
+ * of the call there, so runners still come for it after a later step off lets one eat.
  *
  * @category Trap and multikills
  */

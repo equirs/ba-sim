@@ -71,7 +71,7 @@ describe("standard wave 4", () => {
     expect(calledOn).toBe(waveTick(22.8));
   });
 
-  // a bumped east first runner delays the last spawn past the 36.0 multikill, so the defender holds the trap food
+  // a bumped east first runner delays the last spawn past the 36.0 multikill, so the defender stands on the trap food
   it("ends at 48.0 on seed 104 with the last runner late", () => {
     const result = play({ ...options, seed: 104 }, []);
     expect(result.failures).toEqual([]);

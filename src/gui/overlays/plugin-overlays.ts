@@ -115,7 +115,15 @@ export class PluginOverlays {
             ),
           ]
         : []),
-      ...(buffs.compactBoosts ? [panel("boosts", PRIORITY.medium, (at) => drawCompactBoosts(canvas, boosts, at))] : []),
+      ...(buffs.compactBoosts
+        ? [
+            {
+              ...panel("boosts", PRIORITY.medium, (at) => drawCompactBoosts(canvas, boosts, at)),
+              // just above the chatbox
+              position: "bottom-left" as const,
+            },
+          ]
+        : []),
       ...(options.showHealerCodes
         ? [panel("healer-code", PRIORITY.default, (at) => drawHealerCode(canvas, frame, options, at))]
         : []),

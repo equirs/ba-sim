@@ -1,0 +1,175 @@
+<section class="glossary" data-tutorials="glossary" aria-labelledby="glossary-title" hidden>
+  <h2 id="glossary-title" class="slide__title">Glossary</h2>
+  <input type="text" data-glossary="search" placeholder="Find a term" aria-label="Find a term" autocomplete="off" spellcheck="false" />
+  <p class="panel__note" data-glossary="empty" hidden>No terms match.</p>
+  <section>
+    <h3>Team and roles</h3>
+    <dl>
+      <div><dt>Main</dt><dd>The main attacker in duo att, who mostly focuses on fighters. The main is the team's scroller and is responsible for forcing and stalling.</dd></div>
+      <div><dt>2a</dt><dd>The 2nd attacker in duo att, who kills rangers and cleans up combat penance whenever the main leaves.</dd></div>
+      <div><dt>Scroller</dt><dd>The player who filled out the scroll before the round. Only their stalls and interfaces affect the wave.</dd></div>
+      <div><dt>PID</dt><dd>Player ID, or the order the game runs player turns in each tick. Some actions are dependent on a player's PID relative to the scroller, e.g. an attack on the tick the call changes.</dd></div>
+      <div><dt>6s, 12s, 18s</dt><dd>Penance by spawn time, e.g. the 18s healer spawns 18 seconds in. When a penance type is not specified, usually refers to a healer.</dd></div>
+      <div><dt>Duo att</dt><dd>Also known as solo heal, a team format with 2 attackers. The primary format in funs and speedruns.</dd></div>
+      <div><dt>4 man</dt><dd>Also known as leech, a team format with 4 players. The 5th player is the leech who afks at the cannon.</dd></div>
+      <div><dt>Duo heal</dt><dd>A team format with 2 healers (these teams play duo att for waves 1-5 and then rescroll). Capable of the fastest times, but not as popular in the community.</dd></div>
+      <div><dt>Fun</dt><dd>Rounds played for fun by players with level 5 roles. Funs are formed in the Casual Ba chat channel in game.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3>Time and calls</h3>
+    <dl>
+      <div><dt>Call change</dt><dd>When the calls switch: first at 30.6, then every 30 seconds. A stall holds it back.</dd></div>
+      <div><dt>Spawn check</dt><dd>Every 6 seconds the game checks whether to spawn penance or end the wave. The scroller can push these checks back with interfaces and stalls.</dd></div>
+      <div><dt>Reserve</dt><dd>A penance that only spawns once another one of the same type dies. Reserve counts differ by wave number.</dd></div>
+      <div><dt>Late spawn</dt><dd>A reserve that missed its typical spawn check because the penance before it died too late.</dd></div>
+      <div><dt>Quick start</dt><dd>When the scroller manually enters the next wave from the wave lobby room, often abbreviated QS.</dd></div>
+      <div><dt>Insta (QS)</dt><dd>Starting the wave within 4 ticks (or 5 with certain stalls). This starts the wave before the call is ready, which lasts one tick.</dd></div>
+      <div><dt>OS call</dt><dd>Calling for overstock for the healer. The defender does this by calling ASAP on waves 4 and up so that the healer can stock more of the called food type.</dd></div>
+      <div><dt>b1, g1, r1</dt><dd>A chat call indicating first egg call is blue, green or red. An egg color and number can also refer to earlies waves 2 and 3, e.g., “g2” can mean green wave 2.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3>Runners</h3>
+    <dl>
+      <div><dt>Perm</dt><dd>One combination of the runners' free moves in a wave, often abbreviated. “ss w e” means the first runner goes south twice, the second west and the third east. Players sometimes separate runners with hyphens instead of spaces.</dd></div>
+      <div><dt>Permless</dt><dd>A strat that plays the same for every perm.</dd></div>
+      <div><dt>Raa</dt><dd>An escaping runner. Runners exclaim “Raaa!” when they reach the south cave and later respawn at the runner cave.</dd></div>
+      <div><dt>Bump</dt><dd>To stand in a runner's way, interrupting its path for at least 1 tick. Some bumps are essential for strategies while others can lose significant time.</dd></div>
+      <div><dt>Block</dt><dd>To stand where a penance is about to step so it can't move at all, e.g. 1w of the runner spawn so a runner can't go west.</dd></div>
+      <div><dt>Phase</dt><dd>When a player walks through a tile occupied by a teammate. This frees up npc movement through that tile, which can easily mess up the defender.</dd></div>
+      <div><dt>Zone</dt><dd>The arena is split into 8x8 squares. Runners search them in a fixed order, and the cannon uses them to break ties.</dd></div>
+      <div><dt>Render</dt><dd>Penance and items only show within 15 tiles of a player. Runners don't look for food while no player renders them.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3>Food and traps</h3>
+    <dl>
+      <div><dt>Mainstack (ms)</dt><dd>A stack of food near the runner spawn that pulls runners toward the trap.</dd></div>
+      <div><dt>Shir ms</dt><dd>The mainstack on (35,43).</dd></div>
+      <div><dt>Henke ms</dt><dd>The mainstack on (36,42).</dd></div>
+      <div><dt>Trail</dt><dd>Food between the mainstack and the trap, used to direct crashed runners to the trap when other food would be out of range.</dd></div>
+      <div><dt>Safety food</dt><dd>Food south of the trap that brings back runners that hard crash south.</dd></div>
+      <div><dt>Distraction food</dt><dd>Food away from the trap that keeps a stack of runners busy while one of them dies, or draws crashed runners off of a trap food tile.</dd></div>
+      <div><dt>Relure food</dt><dd>Food that pulls runners closer to healers, so that healers can easily retarget them.</dd></div>
+      <div><dt>Multikill (multi/mk)</dt><dd>Several runners eating together, so they all die before the trap breaks.</dd></div>
+      <div><dt>Auto multi</dt><dd>A mk set up with specific food drop sequences, without the defender needing to stand on the trap food.</dd></div>
+      <div><dt>Slow multi</dt><dd>A mk where the rest of the stack eats a few ticks after the first runner.</dd></div>
+      <div><dt>Fake multi</dt><dd>Timed like a mk, but involves quick food drops so that runners retarget before eating at the trap. Often used to set up auto multis.</dd></div>
+      <div><dt>Hendi triangle</dt><dd>Three (sometimes four) single good foods dropped so that runners walk 3 to 5 tiles each time and soft crash. These runners eventually stack up and auto multi but can be used to relure healers in the meantime.</dd></div>
+      <div><dt>Crash</dt><dd>Happens when a runner's food it was targeting disappears.</dd></div>
+      <div><dt>Soft crash</dt><dd>The runner pauses, then looks for food again.</dd></div>
+      <div><dt>Hard crash</dt><dd>The runner takes a free move before it looks for food again.</dd></div>
+      <div><dt>West start, mid start, east start</dt><dd>How the defender starts the wave. West and mid start are more advanced, but can kill runners and position healers more effectively.</dd></div>
+      <div><dt>Delay</dt><dd>Staying out of healer range in waves 5 and up, for the 6s and 12s healers.</dd></div>
+      <div><dt>Dip</dt><dd>A quick step away and back, e.g. east to lose a healer. Commonly done for the 18s after the defender drops the ms.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3>Penance healers</h3>
+    <dl>
+      <div><dt>Lure</dt><dd>Getting a healer to target you by being in its sight when it picks a target.</dd></div>
+      <div><dt>Spray</dt><dd>A healer's poison breath. It poisons players and heals runners to full. Healers alternate between spraying players and runners.</dd></div>
+      <div><dt>Relure</dt><dd>Staying in range of a healer after it targets a runner, usually to reposition it and keep it from wandering.</dd></div>
+      <div><dt>Lose a healer</dt><dd>To let it spray you so it stops following you.</dd></div>
+      <div><dt>Healer spawn's sight (los)</dt><dd>The tiles a fresh healer can see. It picks a random player it sees the tick it spawns. Staying out of this zone is often important.</dd></div>
+      <div><dt>Narnia</dt><dd>Refers to a healer that has wandered far off from the spawn cave. These usually cause waves to end late.</dd></div>
+      <div><dt>Pin</dt><dd>To hold a healer in place against a wall or another player, so it can be spammed or shot.</dd></div>
+      <div><dt>Pocket/cubby</dt><dd>Refers to a few different tiles in crevices. The cannon platforms have two beside their ramps, and there's one near the healer cave, which pins them along the wall.</dd></div>
+      <div><dt>Horn lures</dt><dd>Bringing healers to the horn of glory platform, used in Blue 9.</dd></div>
+      <div><dt>Red X</dt><dd>Attempting to use a spell on an npc (like a healer) so that it can't immediately move out while you stand under it. Can be used to keep healers lured when it may otherwise be impossible.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3>Feeding healers</h3>
+    <dl>
+      <div><dt>Spam</dt><dd>Repeatedly using poisoned food on a healer. The player healer can spam one food per tick.</dd></div>
+      <div><dt>Code</dt><dd>How many foods each healer gets, in spawn order. “2 5 4” is 2 on the first, 5 on the second and 4 on the third.</dd></div>
+      <div><dt>//</dt><dd>Denotes the call change in a code. In the sim, you can just use a new line or a second row of dashes.</dd></div>
+      <div><dt>Spacing</dt><dd>Refers to timing poisoned food usage, sometimes necessary to kill healers on time. “2(21)” means using 2 foods, with the last one landing at 21.0 or later. “1[54]” means 1 food that has to land strictly before 54.0.</dd></div>
+      <div><dt>1-3, 1/2, 0/1</dt><dd>Variable foods in a code. A range depends on how the wave goes, and a slash often on the call / stocked food count.</dd></div>
+      <div><dt>RP</dt><dd>Repoison. Another food on a healer you fed earlier, so that it restarts the poison counter. Can refer to the healer in need of repoisoning.</dd></div>
+      <div><dt>Overstock (OS), 1x, 2x, 3x</dt><dd>Taking the called food before you stock, so you have more of it. The number is how many takes: 3x is 3 takes, then a stock.</dd></div>
+      <div><dt>Reg stock</dt><dd>Left clicking on the dispenser rather than overstocking, gives roughly the same amount of each food.</dd></div>
+      <div><dt>Restock</dt><dd>The trip back to the dispenser for the next call's food.</dd></div>
+      <div><dt>Alch horn</dt><dd>Casting alchemy on the horn, which gives you an extra inventory slot for food. The healer types calls in chat.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3>Eggs and the cannon</h3>
+    <dl>
+      <div><dt>Zombie</dt><dd>A runner or healer that a blue egg stunned as it died. Its first “death” is counted by the wave even though it doesn't despawn, and it can die a second time.</dd></div>
+      <div><dt>Bad blue</dt><dd>A Blue 9 wave with no blue in the first two calls, or where the blue missed.</dd></div>
+      <div><dt>Dupe</dt><dd>Shots during the scroller's stall don't use up eggs, so one loaded red can be fired many times.</dd></div>
+      <div><dt>Splash</dt><dd>Damage (1 or 0) that a red egg may do to nearby penance, in a 3 tile radius from the target.</dd></div>
+      <div><dt>Rezone</dt><dd>To maneuver a healer into another 8x8 zone so the cannon picks a different target.</dd></div>
+      <div><dt>Zombie hand</dt><dd>An emote that lets you pick up an egg beside you without moving.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3>Attacking</h3>
+    <dl>
+      <div><dt>Tag</dt><dd>The first hit on a fighter or ranger, sometimes done with a longer-range bow. Sometimes used by healers when using a food on a fresh healer to start its poison on time.</dd></div>
+      <div><dt>Overkill</dt><dd>An extra hit on something at 0 hitpoints. It makes it die a tick sooner.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3>Stalls and forcing</h3>
+    <dl>
+      <div><dt>Stall</dt><dd>An action by the scroller that freezes them and holds the call change, spawn checks and wave end until the action ends.</dd></div>
+      <div><dt>Cape</dt><dd>A skillcape emote. Capes have different stall times, e.g. 25 ticks for cooking and 20 for woodcutting.</dd></div>
+      <div><dt>Shrink</dt><dd>The shrink-me-quick, a 3 tick stall.</dd></div>
+      <div><dt>Commorb</dt><dd>The commorb v2's Scan, a 2 tick stall.</dd></div>
+      <div><dt>Nuff's</dt><dd>Studying Nuff's certificate, a 2 tick stall.</dd></div>
+      <div><dt>Mind shield (sh)</dt><dd>Equipping the shield is a 1 tick stall.</dd></div>
+      <div><dt>X</dt><dd>A strat that extends a call with a long stall, e.g. W8 X. “No X” strats do not extend calls. Healers sometimes chat “x” or “no x” for the main mid-wave.</dd></div>
+      <div><dt>Force</dt><dd>To hold the wave end check with interfaces and/or stalls until the last penance dies, so the wave ends at a precise time instead of the next natural wave check.</dd></div>
+      <div><dt>Interface</dt><dd>UI that a note, tablet, orb or prayer opens. While the scroller has one open or queued, wave checks are pushed back.</dd></div>
+      <div><dt>Note, tab, orb</dt><dd>Common items a main uses to force: the scrawled or translated note, the stone tablet and the locator orb.</dd></div>
+      <div><dt>Guaranteed interface</dt><dd>An interface queued just before a stall that cannot normally be broken. Items that queue additional interfaces like the note/tab are used for this.</dd></div>
+      <div><dt>Break</dt><dd>When a hit, a loaded egg or a death closes the scroller's interface.</dd></div>
+      <div><dt>Anti</dt><dd>Time lost by forcing beyond the point where all penance have died.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3>Chat calls</h3>
+    <dl>
+      <div><dt>“48”, “72+”, “81+”</dt><dd>When the healer expects the wave to end. A plus means that time or later.</dd></div>
+      <div><dt>“no 42”</dt><dd>The 42s healer didn't spawn.</dd></div>
+      <div><dt>“54sp”</dt><dd>A healer spawns at 54.0.</dd></div>
+      <div><dt>“rp me/w/logs”</dt><dd>A healer that needs a food is on me, out to the west, or near logs.</dd></div>
+      <div><dt>“6s narnia”</dt><dd>The 6s healer wandered far off.</dd></div>
+      <div><dt>“fe”, “re”</dt><dd>A fighter or ranger aggroed to someone on the east side.</dd></div>
+      <div><dt>“raa”</dt><dd>A runner is escaping. The main should drop their force to let the runner respawn.</dd></div>
+      <div><dt>“late runner”</dt><dd>The last runner won't spawn in time.</dd></div>
+      <div><dt>“2r”</dt><dd>The coll is loading 2 reds.</dd></div>
+      <div><dt>“sh”</dt><dd>The healer wants a mind shield at 30.0, to get a first call food on the 30s.</dd></div>
+      <div><dt>“nuff”</dt><dd>The healer wants Nuff's certificate, for the same reason.</dd></div>
+      <div><dt>“x”</dt><dd>The healer wants the call extended with a cape.</dd></div>
+      <div><dt>“no x”</dt><dd>The healer does not want the call extended, even if they asked for it before the round.</dd></div>
+      <div><dt>“force”</dt><dd>Tells the main to start forcing, as the wave will end unexpectedly late, usually because of a runner.</dd></div>
+      <div><dt>“51p”</dt><dd>A 51.0 end is possible. Sometimes called on the 1x code for W5, when the 36s is lured to the cannon.</dd></div>
+      <div><dt>“bad”</dt><dd>A bad yolo or a bad blue.</dd></div>
+      <div><dt>“no b”</dt><dd>In Blue 9, the egg call was not blue for the first two calls.</dd></div>
+      <div><dt>“e e”, “s”</dt><dd>Runner moves (often last but sometimes first) called for the main to respond to.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3>Strat names</h3>
+    <dl>
+      <div><dt>Earlies</dt><dd>Waves 2 and 3 with egg strats, for 36.0 and 42.0 ends.</dd></div>
+      <div><dt>Eggless</dt><dd>Waves 2 and 3 without egg strats, slower than earlies but easier to execute.</dd></div>
+      <div><dt>57s, 60s, 66s, 69s</dt><dd>Named for the wave end they aim for.</dd></div>
+      <div><dt>Cape</dt><dd>Wave 5 with cape stall at 30.0, which holds the first call until around 39.0.</dd></div>
+      <div><dt>Yolo</dt><dd>Wave 5 where the healer stocks a second type of food and hopes it's the next call.</dd></div>
+      <div><dt>Blue</dt><dd>Wave 9 strat that uses a blue egg to double-kill the 6s healer so that the last spawn can be ignored.</dd></div>
+    </dl>
+  </section>
+  <section>
+    <h3>Tiles</h3>
+    <dl>
+      <div><dt>1w, 2n, 1ne</dt><dd>1 tile west, 2 tiles north, 1 tile north-east.</dd></div>
+      <div><dt>(45,34)</dt><dd>Tiles as x,y, with y pointing north. Note that BaSim's y is 8 lower.</dd></div>
+    </dl>
+  </section>
+</section>

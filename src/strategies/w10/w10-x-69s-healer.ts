@@ -99,8 +99,8 @@ function* feedFirstCall(h: HealerApi, tracker: PoisonTracker): ScriptSteps {
   yield* h.startWalking(SOUTH);
 }
 
-// Don't block the second runner's free movements south, otherwise it crashes on (40,45) and breaks the loop for the
-// rest of the wave. Bumping it on its way to the food is fine.
+// Don't block the second runner's free movements south, otherwise it crashes on (40,45) and breaks the auto multi for
+// the rest of the wave. Bumping it on its way to the food is fine.
 const SECOND_RUNNER: RunnerGuard = { ignore: (runner) => runner.id !== 2 || runner.target !== null, timed: true };
 
 // wait for the healer to spawn, then feed it, staying out of the second runner's way

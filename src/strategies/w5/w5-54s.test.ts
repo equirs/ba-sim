@@ -128,8 +128,8 @@ describe("W5 54s", () => {
   });
 
   it("holds the healer on the defender's trap food tile until the defender steps off, so runners can't phase through", () => {
-    // seed 21: the defender holds the trap food with runners left until 48.6. Sweeps never leave the healer there, so
-    // this puts it there, as a feed on a healer standing on the trap did
+    // seed 21: the defender stands on the trap food with runners left until 48.6. Sweeps never leave the healer there,
+    // so this puts it there, as a feed on a healer standing on the trap did
     let phasedOnTheTrap = false;
     let healerLeftOn = 0;
     const result = play({ ...options, seed: 21 }, [], (game) => {

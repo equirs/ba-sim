@@ -70,7 +70,7 @@ interface UnitFrame {
 
 /**
  * Draws runners and healers from their cache models, animated when the export has their animations, or as capsules
- * without them. Runners carry overhead text, and their numbers or, when asked, their cycle state. Healers carry their
+ * without them. Runners carry overhead text, and their numbers or, when asked, their timers. Healers carry their
  * numbers and hitpoints.
  */
 export class Units {

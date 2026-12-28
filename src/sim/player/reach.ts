@@ -43,7 +43,7 @@ export function walkToActor(game: Game, player: Player, actor: Actor): void {
 
 /**
  * Returns whether the player reaches the actor. A standing player reaches the actor's tile. So a click right after the
- * actor stepped to a diagonal makes them step instead, which can body block it, and a click right after a step of their
+ * actor stepped to a diagonal makes them step instead, which can block it, and a click right after a step of their
  * own waits a tick. An action clicked earlier also lands from next to the actor's previous tile, or its tile if the
  * player was next to that a tick ago too. This holds when the actor steps away on the landing tick.
  */

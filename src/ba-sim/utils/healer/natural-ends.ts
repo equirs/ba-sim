@@ -10,7 +10,7 @@ import { catchFor, landing, type Catch } from "./lure-catching";
 import { letLand } from "../movement/landing";
 import { EAST_TRAP, HEALER_DISPENSER } from "../../tiles";
 import { TICK } from "../../core/time";
-import { followsMe, isCrashed } from "../penance/healer-targets";
+import { followsMe, isWandering } from "../penance/healer-targets";
 import { POISON_INTERVAL_TICKS } from "../../mechanics";
 
 const MOST_FOODS = 12;
@@ -151,36 +151,38 @@ function meetingTile(p: PlayerApi, spam: Spam, healer: HealerView): Tile {
 
 /**
  * Returns whether the wave won't end on time, checked as the player reaches the dispenser. That's when two or more of
- * the healers with the ids follow the player, or one is crashed far from the spam tile. These b1 waves almost never
+ * the healers with the ids follow the player, or one is wandering far from the spam tile. These b1 waves almost never
  * end by 75.0.
  */
 export function endsLate(p: PlayerApi, ids: readonly number[], spamAt: Tile): boolean {
   const watched = p.game.healers.filter(({ id, dying, zombie }) => ids.includes(id) && !dying && !zombie);
   const followers = watched.filter((healer) => followsMe(p, healer)).length;
-  const farCrashed = watched.some((healer) => isCrashed(p, healer) && chebyshev(healer.position, spamAt) > NEAR_SPAM);
-  return followers >= 2 || farCrashed;
+  const farWanderer = watched.some(
+    (healer) => isWandering(p, healer) && chebyshev(healer.position, spamAt) > NEAR_SPAM,
+  );
+  return followers >= 2 || farWanderer;
 }
 
 /**
- * Returns the spam moved to the nearest crashed healer if every healer left is either crashed or following the player,
- * since none are waiting on the spam tile.
+ * Returns the spam moved to the nearest wandering healer if every healer left is either wandering or following the
+ * player, since none are waiting on the spam tile.
  */
 function spamWhere(p: PlayerApi, spam: Spam, left: readonly HealerView[]): Spam {
-  const far = (healer: HealerView) => isCrashed(p, healer) && chebyshev(healer.position, spam.at) > NEAR_SPAM;
-  const crashed = left.filter(far);
-  if (crashed.length === 0 || !left.every((healer) => followsMe(p, healer) || far(healer))) {
+  const far = (healer: HealerView) => isWandering(p, healer) && chebyshev(healer.position, spam.at) > NEAR_SPAM;
+  const wanderers = left.filter(far);
+  if (wanderers.length === 0 || !left.every((healer) => followsMe(p, healer) || far(healer))) {
     return spam;
   }
   const distance = (healer: HealerView) => chebyshev(healer.position, p.me.position);
-  const [nearest] = [...crashed].sort((a, b) => distance(a) - distance(b));
+  const [nearest] = [...wanderers].sort((a, b) => distance(a) - distance(b));
   return { ...spam, at: nearest!.position, catches: [] };
 }
 
 /**
  * Returns the natural end of the spam if it starts on the tick. The player feeds the healers on the spam tile, then the
- * ones held away, one food a tick. They cover 2 tiles a tick between healers, or 1 to catch a crashed one. Each healer
- * gets the fewest foods that kill it at its earliest natural end, based on its counted poison. A spam that starts
- * elsewhere, e.g. at the dispenser with a follower, feeds the healers nearest to the start first.
+ * ones held away, one food a tick. They cover 2 tiles a tick between healers, or 1 to catch a wandering one. Each
+ * healer gets the fewest foods that kill it at its earliest natural end, based on its counted poison. A spam that
+ * starts elsewhere, e.g. at the dispenser with a follower, feeds the healers nearest to the start first.
  */
 export function spamEnd(p: PlayerApi, given: Spam, from: number, start?: Tile): number {
   const spam = spamWhere(p, given, needing(p, given));
@@ -192,8 +194,8 @@ export function spamEnd(p: PlayerApi, given: Spam, from: number, start?: Tile): 
   let at = first;
   let end = spam.goalTick;
   for (const { healer, at: meet } of order) {
-    // the player runs 2 tiles a tick, and a crashed healer may walk 1 tile a tick away from them
-    tick += Math.ceil(chebyshev(at, meet) / (isCrashed(p, healer) ? 1 : 2));
+    // the player runs 2 tiles a tick, and a wandering healer may walk 1 tile a tick away from them
+    tick += Math.ceil(chebyshev(at, meet) / (isWandering(p, healer) ? 1 : 2));
     at = meet;
     const soonest = soonestEnd(p, spam, healer, tick);
     tick += soonest.foods;
@@ -230,7 +232,7 @@ function spamTarget(p: PlayerApi, spam: Spam, left: readonly HealerView[], rps: 
   if (left.some(awayWithMe) && !onWaitTile(p, spam)) {
     return null;
   }
-  // walking into a healer on its way to a lure tile body blocks it, which wastes the player's steps
+  // walking into a healer on its way to a lure tile blocks it, which wastes the player's steps
   const comingDown = (healer: HealerView) => landing(p, healer, spam.catches ?? []);
   const nearSpam = (healer: HealerView) =>
     chebyshev(healer.position, spam.at) <= SPAM_REACH && !(spam.heldAway?.(healer) ?? false);

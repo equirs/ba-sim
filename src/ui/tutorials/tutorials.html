@@ -3,8 +3,12 @@
     <label>Role <select data-tutorials="role"></select></label>
     <button type="button" class="side__close" data-tutorials="close" aria-label="Close tutorials"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
   </header>
-  <nav class="tutorials__list" data-tutorials="list"></nav>
+  <nav class="tutorials__list" data-tutorials="nav">
+    <button type="button" class="tutorials__link tutorials__link--glossary" data-tutorials="open-glossary">Glossary</button>
+    <div data-tutorials="list"></div>
+  </nav>
   <div class="tutorials__page">
+    <!--#include file="glossary.html" -->
     <article class="slide" data-tutorials="slide"></article>
     <form class="tutorials__search" data-tutorials="search" autocomplete="off" hidden>
       <details class="tutorials__conditions">

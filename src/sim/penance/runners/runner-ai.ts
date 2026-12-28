@@ -11,8 +11,8 @@ import { DEATH_ANIMATION_TICKS } from "../npc-death";
 const DEATH_STILL_TICKS = 3;
 
 /**
- * Advances a runner one tick by its core and hunt timers. Within a tick, the hunt timer goes first, since the runner
- * cycle chart has a runner hunt on the tick its hunt state ends but not on the tick it starts.
+ * Advances a runner one tick by its core and hunt timers. Within a tick, the hunt timer goes first, since a
+ * runner hunts on the tick its hunt state ends but not on the tick it starts.
  */
 export function tickRunner(game: Game, runner: Runner): void {
   runner.previousPosition = runner.position;
@@ -23,12 +23,12 @@ export function tickRunner(game: Game, runner: Runner): void {
   const { timers } = runner;
   if (runner.despawnIn !== null) {
     runner.despawnIn--;
-    // a leaving runner only counts cycle ticks, which a blue egg's shift undoes
-    timers.shiftCycle(1);
+    // a leaving runner's timers only count, which a blue egg's setback undoes
+    timers.shift(1);
   } else if (runner.dying) {
     idle(game, runner, timers);
   } else if (timers.coreRunsNextTick && escapeIfAtCave(game, runner)) {
-    timers.shiftCycle(1);
+    timers.shift(1);
   } else {
     act(game, runner, timers);
   }

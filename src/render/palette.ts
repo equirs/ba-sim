@@ -51,7 +51,7 @@ export const PALETTE = {
   runnerPath: "rgba(255, 140, 26, 0.6)",
   runnerTarget: "#3f8cff",
   runnerState: "#ffffff",
-  // a runner's cycle tick when it searched for food or will next tick, and its predicted eat by the crash that sets off
+  // a runner's hunt timer when it searched for food or will next tick, and its predicted eat by the crash that sets off
   runnerSearching: "#3fd46b",
   runnerSearchingNext: "#ffd84d",
   hardCrash: "#ff5c5c",

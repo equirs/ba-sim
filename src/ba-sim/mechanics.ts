@@ -220,14 +220,14 @@ export const HITS_PER_POISON_LEVEL = 5;
  */
 export const HEALER_REGEN_INTERVAL_TICKS = 100;
 /**
- * The ticks in a runner's cycle (see `cycleTick`).
+ * The ticks a runner's core timer takes to start over (see `coreTimer`).
  *
  * @category Penance
  */
-export const RUNNER_CYCLE_TICKS = 10;
+export const RUNNER_CORE_TICKS = 5;
 /**
- * The movement count a runner looks for food with on each tick of its cycle. It looks on no other ticks.
+ * The ticks a runner's hunt timer takes to start over (see `huntTimer`).
  *
  * @category Penance
  */
-export const RUNNER_SEARCHES: Readonly<Partial<Record<number, number>>> = { 2: 2, 3: 3, 4: 1, 5: 2, 6: 3 };
+export const RUNNER_HUNT_TICKS = 3;

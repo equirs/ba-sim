@@ -126,7 +126,7 @@ describe("healer role", () => {
     expect(target.foodsEaten).toBe(1);
   });
 
-  it("steps to a healer on a diagonal, which body blocks it against the wall", () => {
+  it("steps to a healer on a diagonal, which blocks it against the wall", () => {
     const { game } = testGame({ wave: 5, seed: 3, healerControl: { all: { prefer: ["defender"] } } });
     game.defender.position = tile(45, 35);
     const input = new InputQueue();

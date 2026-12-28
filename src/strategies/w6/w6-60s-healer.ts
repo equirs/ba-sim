@@ -11,7 +11,7 @@ import {
 } from "ba-sim/utils/penance";
 import { rpThenBlock, spamWithRps, type BlockRun } from "ba-sim/presets";
 import { AWAIT_SPAWN, HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
-// body block the 42s here once def steps out to repair
+// block the 42s here once def steps out to repair
 const BLOCK_TILE = tile(46, 39);
 const NORTH_OF_BLOCK = tile(46, 38);
 

@@ -1,6 +1,6 @@
 import { defenderScript, tile } from "ba-sim";
 import { shootDuringStall, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
-import { killLeftoverRunners, stackInLoop } from "ba-sim/utils/defender";
+import { killLeftoverRunners, setUpAutoMulti } from "ba-sim/utils/defender";
 import { checkHiddenAtSpawn, checkSeenAtSpawn } from "ba-sim/utils/penance";
 import { NORTH_WEST_OF_TRAP, SOUTH_EAST_OF_TRAP, WEST_CANNON, WEST_LAUNCHER, WEST_OF_TRAP } from "ba-sim/tiles";
 import { EAST_LOGS, RENDER_EDGE } from "ba-sim/tiles/w10";
@@ -9,8 +9,8 @@ const TRAP_FOOD = 5;
 const LAST_LATE_LURE = 66.0;
 
 /**
- * X strat for wave 10, needs healer to double overstock. Stack runners like Reg, but leave the loop early so they die
- * together at 49.8 on food se of trap.
+ * X strat for wave 10, needs healer to double overstock. Same auto multi setup as Reg, but cut it short so they
+ * die together at 49.8 on food se of trap.
  * Hide from the 12s, 42s and 48s, lure the 54s to the west cannon, shoot during main's stall.
  */
 export default defenderScript({
@@ -23,7 +23,7 @@ export default defenderScript({
     d.keepCalling();
     // on the way there, out of the 42s's los
     const outOfSight = tile(SOUTH_EAST_OF_TRAP.x - 2, RENDER_EDGE.y);
-    yield* stackInLoop(d, tile(37, 43));
+    yield* setUpAutoMulti(d, tile(37, 43));
     yield* d.dropOnArrival(1, tile(38, 41));
     yield* d.waitUntil(() => d.ticksToArrive() === 0);
     yield* d.walkTo(tile(38, 33));

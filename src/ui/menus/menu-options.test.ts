@@ -3,13 +3,6 @@ import { inventoryCall } from "../../sim/items/items";
 import { testGame } from "../../sim/test-game";
 import { tile } from "../../sim/tile";
 import { itemOptions, type MenuSwaps } from "./item-options";
-
-const NO_SWAPS: MenuSwaps = {
-  swapCollectorDefensive: false,
-  swapBagEmpty: false,
-  swapNuffsStudy: false,
-  swapBookPreach: false,
-};
 import {
   castOptions,
   menuLabel,
@@ -18,6 +11,15 @@ import {
   selectedItemText,
   selectedSpellText,
 } from "./menu-options";
+
+const allSwaps = (on: boolean): MenuSwaps => ({
+  swapCollectorDefensive: on,
+  swapBagEmpty: on,
+  swapNuffsStudy: on,
+  swapBookPreach: on,
+});
+const NO_SWAPS = allSwaps(false);
+const ALL_SWAPS = allSwaps(true);
 
 describe("menu options", () => {
   it("lists the targets under the pointer above walking to the tile there", () => {
@@ -67,7 +69,7 @@ describe("attacker and collector menus", () => {
   });
 
   it("offers Empty on the collection bag", () => {
-    const [option] = itemOptions(["collection-bag"], 0, false);
+    const [option] = itemOptions(["collection-bag"], 0, false, { swaps: ALL_SWAPS });
     expect(option!.command).toEqual({ type: "empty-bag" });
   });
 });
@@ -219,7 +221,7 @@ describe("dispenser menus", () => {
 
 describe("item options", () => {
   const actions = (item: Parameters<typeof itemOptions>[0][number], shift = false) =>
-    itemOptions([item], 0, shift).map(({ action }) => action);
+    itemOptions([item], 0, shift, { swaps: ALL_SWAPS }).map(({ action }) => action);
   const unswapped = (item: Parameters<typeof itemOptions>[0][number]) =>
     itemOptions([item], 0, false, { swaps: NO_SWAPS }).map(({ action }) => action);
 
@@ -286,7 +288,7 @@ describe("item options", () => {
     expect(unswapped("collection-bag")).toEqual(["Look-in", "Empty", "Use", "Drop", "Examine"]);
     expect(unswapped("nuffs-certificate")).toEqual(["Read", "Study", "Use", "Destroy", "Examine"]);
     expect(unswapped("book-of-egg")).toEqual(["Wield", "Preach", "Use", "Destroy", "Examine"]);
-    expect(itemOptions(["book-of-egg"], 0, false)[1]!.command).toEqual({ type: "wield", slot: 0 });
+    expect(itemOptions(["book-of-egg"], 0, false, { swaps: NO_SWAPS })[0]!.command).toEqual({ type: "wield", slot: 0 });
     expect(actions("collection-bag")).toEqual(["Empty", "Look-in", "Use", "Drop", "Examine"]);
   });
 

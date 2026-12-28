@@ -4,6 +4,7 @@ import type { Game } from "../game";
 import type { Healer } from "../penance/healers/healer";
 import { firstHealer, hiddenDefender, tickUntil } from "../penance/healers/healer-test-game";
 import { Runner } from "../penance/runners/runner";
+import { setTimers } from "../penance/runners/test-timers";
 import { testGame } from "../test-game";
 import { tile } from "../tile";
 import type { EggColor } from "./cannon";
@@ -24,7 +25,7 @@ function runnerAtTrap(): { game: Game; runner: Runner } {
   const food = { kind: "tofu", tile: NORTH_OF_TRAP, good: true } as const;
   game.ground.add(food);
   const runner = new Runner(1, tile(45, 37), 5);
-  runner.timers.setCycle(6, 0, 0);
+  setTimers(runner, { npcInt: 1, coreTimer: 0 });
   runner.target = food;
   runner.destination = food.tile;
   game.runners.add(runner);
@@ -32,15 +33,16 @@ function runnerAtTrap(): { game: Game; runner: Runner } {
 }
 
 describe("a blue egg on a runner", () => {
-  it("freezes it and its cycle for 10 ticks, then lets it go on to its food", () => {
+  it("freezes it and its timers for 10 ticks, then lets it go on to its food", () => {
     const { game, runner } = runnerAtTrap();
     landsOn(game, runner, 1);
     game.tick();
-    const { position, cycleTick } = runner;
+    const { position } = runner;
+    const { coreTimer } = runner.timers;
     tickUntil(game, 11);
-    expect(runner).toMatchObject({ position, cycleTick });
+    expect(runner).toMatchObject({ position, timers: { coreTimer } });
     game.tick();
-    expect(runner.cycleTick).toBe(cycleTick + 1);
+    expect(runner.timers.coreTimer).toBe(coreTimer + 1);
     expect(runner.position.y).toBe(position.y - 1);
   });
 
@@ -63,35 +65,40 @@ describe("a blue egg on a runner", () => {
     expect(pickEggTarget(game, EAST_LAUNCHER, "runner")).toBe(runner);
   });
 
-  it("saves a dying runner without counting a kill, and shifts its cycle back a tick", () => {
+  it("saves a dying runner without counting a kill, and sets its timers back a tick", () => {
     const { game, runner } = runnerAtTrap();
     landsOn(game, runner, 4);
     tickUntil(game, 4);
-    expect(runner).toMatchObject({ dying: false, diedOn: null, cycleTick: 9 });
+    expect(runner).toMatchObject({ dying: false, diedOn: null, timers: { npcInt: 1, coreTimer: 3 } });
     tickUntil(game, 20);
     expect(game.runners.killed).toBe(0);
   });
 
-  it.each([
-    { landing: 5, cycleTick: 10 },
-    { landing: 6, cycleTick: 10 },
-  ])("counts the death of a runner blued on tick $landing and makes it a zombie", ({ landing, cycleTick }) => {
-    const { game, runner } = runnerAtTrap();
-    landsOn(game, runner, landing);
-    tickUntil(game, landing);
-    expect(game.runners.killed).toBe(1);
-    expect(runner).toMatchObject({ dying: false, deathCounted: true, destination: EAST_LAUNCHER, cycleTick });
-    tickUntil(game, 30);
-    expect(game.runners.list).toEqual([runner]);
-    expect(game.traps.east.charges).toBe(2);
-  });
+  it.each([{ landing: 5 }, { landing: 6 }])(
+    "counts the death of a runner blued on tick $landing and makes it a zombie",
+    ({ landing }) => {
+      const { game, runner } = runnerAtTrap();
+      landsOn(game, runner, landing);
+      tickUntil(game, landing);
+      expect(game.runners.killed).toBe(1);
+      expect(runner).toMatchObject({
+        dying: false,
+        deathCounted: true,
+        destination: EAST_LAUNCHER,
+        timers: { npcInt: 1, coreTimer: 4 },
+      });
+      tickUntil(game, 30);
+      expect(game.runners.list).toEqual([runner]);
+      expect(game.traps.east.charges).toBe(2);
+    },
+  );
 
-  it("keeps the movement count a dying runner counted, so its zombie searches on schedule", () => {
+  it("keeps the hunt timer a dying runner counted, so its zombie searches on schedule", () => {
     const { game, runner } = runnerAtTrap();
     game.defender.position = tile(40, 34);
     landsOn(game, runner, 5);
     tickUntil(game, 5);
-    expect(runner).toMatchObject({ cycleTick: 10, movementCount: 1 });
+    expect(runner).toMatchObject({ timers: { npcInt: 1, coreTimer: 4, huntTimer: 2 } });
   });
 
   it("counts a zombie's second death without freeing another spawn slot", () => {

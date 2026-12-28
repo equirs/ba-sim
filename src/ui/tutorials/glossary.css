@@ -1,0 +1,41 @@
+.glossary {
+  max-width: 720px;
+  line-height: 1.5;
+}
+
+.glossary input {
+  width: min(260px, 100%);
+  margin-top: 12px;
+}
+
+.glossary h3 {
+  margin: 20px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.glossary dl {
+  margin: 4px 0 0;
+}
+
+.glossary dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  padding: 4px 0;
+}
+
+.glossary dl > div[hidden] {
+  display: none;
+}
+
+.glossary dt {
+  flex: 0 0 170px;
+  font-weight: 600;
+}
+
+/* moves under its term where the window is narrow */
+.glossary dd {
+  flex: 1 1 260px;
+  margin: 0;
+}

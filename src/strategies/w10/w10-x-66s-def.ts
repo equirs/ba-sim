@@ -62,15 +62,15 @@ export default defenderScript({
   },
 });
 
-const LOOP_ENTRY = tile(39, 41);
-// 2n of the loop's start, under healer's feeds on the 12s
+const AUTO_MULTI_FIRST = tile(39, 41);
+// 2n of the auto multi's first food, under healer's feeds on the 12s
 const TWELVE_FOOD = tile(39, 43);
 const TWELVE = 2;
 const TWELVE_FOODS = 4;
 const TWELVE_FED_BY = 16.2;
-const LOOP_EAST = tile(39, 40);
-const LOOP_EAST_DROP = 21.0;
-const LOOP_EAST_PICKUP = 27.0;
+const AUTO_MULTI_EAST = tile(39, 40);
+const AUTO_MULTI_EAST_DROP = 21.0;
+const AUTO_MULTI_EAST_PICKUP = 27.0;
 // 2w of the poison vent, drop before the call changes
 const BY_THE_VENT = tile(43, 38);
 // 3s of trap, out of the 36s's los
@@ -80,18 +80,18 @@ function* layTrail(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(PERFECT_STOCK_CLICK);
   yield* d.stock();
   yield* d.startWalking(SOUTH_WEST_OF_TRAP);
-  yield* d.dropOnArrival(1, LOOP_ENTRY);
+  yield* d.dropOnArrival(1, AUTO_MULTI_FIRST);
   // must land before the runners' second movement
   yield* d.dropOnArrival(1);
   yield* d.waitUntil(() => (d.game.healer(TWELVE)?.foodsEaten ?? 0) >= TWELVE_FOODS || d.time >= TWELVE_FED_BY - TICK);
   yield* d.startWalking(TWELVE_FOOD);
-  yield* d.dropOnArrival(2, LOOP_EAST);
-  yield* d.waitUntilTime(LOOP_EAST_DROP);
+  yield* d.dropOnArrival(2, AUTO_MULTI_EAST);
+  yield* d.waitUntilTime(AUTO_MULTI_EAST_DROP);
   yield* d.drop(1);
-  yield* d.waitUntilTime(LOOP_EAST_PICKUP);
+  yield* d.waitUntilTime(AUTO_MULTI_EAST_PICKUP);
   const food = yield* d.hearCall();
-  if (d.game.groundAt(LOOP_EAST).some(({ kind }) => kind === food)) {
-    yield* d.take(LOOP_EAST, food);
+  if (d.game.groundAt(AUTO_MULTI_EAST).some(({ kind }) => kind === food)) {
+    yield* d.take(AUTO_MULTI_EAST, food);
   }
   yield* d.startWalking(BY_THE_VENT);
   yield* d.dropOnArrival(1, UNDER_THE_TRAP);

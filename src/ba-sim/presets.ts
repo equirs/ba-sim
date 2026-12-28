@@ -79,7 +79,7 @@ export { defenderLateToWestCannon } from "./utils/cannon/shooting";
 export { earliesRedsUntilCannon } from "./utils/defender/earlies";
 export { follows } from "./utils/defender/east-relure";
 export { LURE } from "./utils/defender/mid-start";
-export { reserveFollows, LOOP_EAST, LOOP_WEST } from "./utils/defender/tordont";
+export { reserveFollows, AUTO_MULTI_EAST, AUTO_MULTI_WEST } from "./utils/defender/tordont";
 export { westStart, westTrail } from "./utils/defender/west-start";
 export { feedHeldByRunners, deadlinePassed } from "./utils/healer/healers";
 export { endsLate, spamEnd } from "./utils/healer/natural-ends";

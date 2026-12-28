@@ -30,7 +30,7 @@ import { FOODS } from "ba-sim/mechanics";
 const TO_LOGS = 18.6;
 // how long to wait for the 18s to spray you
 const SPRAY_WAIT = 5;
-// runners that die before you hold trap food
+// runners that die before you stand on trap food
 const FIRST_DEATHS = 2;
 // good food to save for the last drop, after the 48s runner's first move
 const KEPT_FOOD = 4;
@@ -38,9 +38,9 @@ const LEFTOVERS_FROM = 87.0;
 
 /**
  * Stock after calling. Drop safety food, trap food, bad trail and ms, get 2 logs, wait by trap until 2 runners die.
- * Hold trap food, drop all but 4 of the second call, repair.
- * At 39.0, let one runner die while distraction food holds the rest, then hold trap food again. Bad food and the last 4
- * for the 48s runner. Multi on the call change, repair.
+ * Stand on trap food, drop all but 4 of the second call, repair.
+ * At 39.0, let one runner die while distraction food holds the rest, then stand on trap food again. Bad food and the
+ * last 4 for the 48s runner. Multi on the call change, repair.
  * Lure the 30s, 36s and 48s east of the cannon, or go straight to the cannon if there's a 60s. Shoot reds during main's
  * cape.
  */
@@ -138,8 +138,8 @@ const LATE_DISTRACTION = 45.0;
 
 /**
  * Step off at 39.0 and drop distraction food so only one runner dies and the trap keeps a charge. Take it back at 45.0,
- * or 6.0 after a late drop, then hold trap food again. Go back sooner if another runner comes for trap food after that
- * one.
+ * or 6.0 after a late drop, then stand on trap food again. Go back sooner if another runner comes for trap food after
+ * that one.
  */
 function* killOneRunner(d: DefenderApi): ScriptSteps {
   yield* d.waitUntilTime(ONE_KILL_FROM);
@@ -275,7 +275,7 @@ function* lastRunnerOut(d: DefenderApi): ScriptSteps<RunnerView | undefined> {
 const STEP_OFF = 60.0;
 
 /**
- * Hold trap food until the call change, step south of trap before calling, then repair. Waiting runners all eat
+ * Stand on trap food until the call change, step south of trap before calling, then repair. Waiting runners all eat
  * together.
  */
 function* stepOffForMultikill(d: DefenderApi): ScriptSteps {

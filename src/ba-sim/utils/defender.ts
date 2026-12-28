@@ -17,7 +17,7 @@ export {
   dropAllBut,
 } from "./defender/east-trap";
 export { slowMultiClick, stackHardCrashes, waitForSoftStepOff, distractCrashedRunners } from "./defender/trap-crash";
-export { stackInLoop } from "./defender/tordont";
+export { setUpAutoMulti } from "./defender/tordont";
 export { collectorBlocksWest, recoverWestRunner, RECOVERY_FOOD } from "./defender/west-runners";
 export { hendiTriangle, TRIANGLE_FOODS } from "./defender/hendi-triangle";
 export { relureEastOfCannon, type EastRelure } from "./defender/east-relure";

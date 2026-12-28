@@ -47,7 +47,7 @@ export interface DisplayOptions {
   highlightCallOption: boolean;
   /** Whether an attacker sees the called melee style in the combat tab and the called arrows outlined. */
   highlightAttackStyle: boolean;
-  /** Whether runners show their cycle tick and movement count. */
+  /** Whether runners show their timers. */
   showRunnerState: boolean;
   /** Whether runners show a line along their path to where they are heading. */
   showRunnerTargetLines: boolean;

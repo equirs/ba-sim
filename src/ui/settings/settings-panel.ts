@@ -30,8 +30,8 @@ import { waveRestarter, type RestartWave, type SeedSearch } from "../setup/wave-
 const NONE = "x";
 const OPAQUE = 255;
 
-// the display options by the checkbox that sets each
-const DISPLAY_TOGGLES = {
+/** The display options by the checkbox that sets each. */
+export const DISPLAY_TOGGLES = {
   "flat-client-gui": "flatClientGui",
   "plugin-ground-items": "labelGroundItems",
   "defender-food": "labelDefenderFood",
@@ -122,6 +122,7 @@ export function bindSettings(
   const { display, views } = targets;
   const threeD = required<HTMLInputElement>(root, "[data-setting=three-d]");
   const steelBorder = required<HTMLInputElement>(root, "[data-setting=steel-panel-border]").closest("label")!;
+  const fadeOutOfRender = required<HTMLInputElement>(root, "[data-setting=fade-out-of-render]").closest("label")!;
   const fields = displayFields(root);
   const toggles = Object.entries(DISPLAY_TOGGLES).map(([setting, option]) => ({
     input: required<HTMLInputElement>(root, `[data-setting=${setting}]`),
@@ -142,6 +143,7 @@ export function bindSettings(
     fields.sync(display);
     // the steel border is the modern layout's alone
     steelBorder.hidden = display.clientLayout !== "modern";
+    fadeOutOfRender.hidden = !display.showOutOfRender;
   };
   const inputs = new Set([threeD, ...fields.inputs, ...switches, ...toggles.map((toggle) => toggle.input)]);
   for (const input of inputs) {

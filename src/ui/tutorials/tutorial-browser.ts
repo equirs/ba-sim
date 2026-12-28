@@ -2,6 +2,7 @@ import type { Seat } from "../../sim/player/scroll-order";
 import type { Preset } from "../../scripting/preset";
 import type { TutorialSlide } from "../../ba-sim/core/tutorials";
 import { option, required } from "../dom";
+import { Glossary } from "./glossary";
 import { slideElements } from "./slide-text";
 import { SlideSearch, type FindSlide } from "./slide-search";
 import { presetSeats, tutorialIndex, type StratTutorials } from "./tutorial-index";
@@ -16,10 +17,12 @@ export interface BrowserSources {
   readonly find: FindSlide;
 }
 
-/** The window over the game view that lists each seat's tutorials by wave and strat, and shows the picked one. */
+/** The window over the game view that lists the glossary and each seat's tutorials, and shows the picked page. */
 export class TutorialBrowser {
   private readonly role: HTMLSelectElement;
+  private readonly nav: HTMLElement;
   private readonly list: HTMLElement;
+  private readonly glossary: Glossary;
   private readonly slide: HTMLElement;
   private readonly search: SlideSearch;
 
@@ -29,11 +32,15 @@ export class TutorialBrowser {
     private readonly sources: BrowserSources,
   ) {
     this.role = required(root, "[data-tutorials=role]");
+    this.nav = required(root, "[data-tutorials=nav]");
     this.list = required(root, "[data-tutorials=list]");
+    this.glossary = new Glossary(required(root, "[data-tutorials=glossary]"));
     this.slide = required(root, "[data-tutorials=slide]");
     this.search = new SlideSearch(required(root, "[data-tutorials=search]"), sources.find, () => this.close());
     this.role.append(...presetSeats(sources.presets).map((seat) => option(seat, capitalized(seat))));
     this.role.addEventListener("change", () => this.showIndex());
+    const glossaryLink = required<HTMLButtonElement>(root, "[data-tutorials=open-glossary]");
+    glossaryLink.addEventListener("click", () => this.showGlossary(glossaryLink));
     openButton.addEventListener("click", () => this.open());
     required(root, "[data-tutorials=close]").addEventListener("click", () => this.close());
     root.addEventListener("keydown", (event) => {
@@ -62,6 +69,8 @@ export class TutorialBrowser {
     this.list.replaceChildren(...strats.flatMap((strat, i) => this.stratElements(strat, strats[i - 1]?.preset.wave)));
     const first = this.list.querySelector("button");
     if (first === null) {
+      this.markCurrent(null);
+      this.glossary.hide();
       this.slide.replaceChildren("No tutorials for this role yet.");
       this.search.show(null);
     } else {
@@ -84,12 +93,25 @@ export class TutorialBrowser {
     button.className = "tutorials__link";
     button.textContent = slide.title;
     button.addEventListener("click", () => {
-      this.list.querySelector("[aria-current]")?.removeAttribute("aria-current");
-      button.setAttribute("aria-current", "true");
+      this.markCurrent(button);
+      this.glossary.hide();
       this.slide.replaceChildren(...slideElements(slide));
       this.search.show({ preset, seat: this.role.value as Seat, slide });
     });
     return button;
+  }
+
+  private showGlossary(link: HTMLButtonElement): void {
+    this.markCurrent(link);
+    this.slide.replaceChildren();
+    this.search.show(null);
+    this.glossary.show();
+  }
+
+  // highlights the open page's link
+  private markCurrent(link: HTMLButtonElement | null): void {
+    this.nav.querySelector("[aria-current]")?.removeAttribute("aria-current");
+    link?.setAttribute("aria-current", "true");
   }
 }
 

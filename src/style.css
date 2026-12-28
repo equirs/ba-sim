@@ -1,5 +1,6 @@
 @import "./ui/base.css";
 @import "./ui/about/about.css";
+@import "./ui/tutorials/glossary.css";
 
 html,
 body {
@@ -309,6 +310,10 @@ body {
   background: none;
   border: 0;
   cursor: pointer;
+}
+
+.tutorials__link--glossary {
+  margin-top: 12px;
 }
 
 .tutorials__link:hover,

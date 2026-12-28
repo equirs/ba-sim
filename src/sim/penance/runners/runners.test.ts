@@ -5,6 +5,7 @@ import type { GroundItem } from "../../items/ground-items";
 import { testGame } from "../../test-game";
 import { tile, type Tile } from "../../tile";
 import { Runner } from "./runner";
+import { setTimers } from "./test-timers";
 import { runnerPath, stepRunner } from "./runner-movement";
 
 const RUNNER_SPAWN = WAVES_ONE_TO_NINE.runnerSpawn;
@@ -24,7 +25,7 @@ function placeFood(game: Game, at: Tile, good: boolean): GroundItem {
 // a runner already walking to food, so death and eating tests don't depend on targeting
 function runnerHeadingFor(game: Game, from: Tile, food: GroundItem): Runner {
   const runner = new Runner(1, from, 5);
-  runner.timers.setCycle(6, 0, 0);
+  setTimers(runner, { npcInt: 1, coreTimer: 0 });
   runner.target = food;
   runner.destination = food.tile;
   game.runners.add(runner);
@@ -34,7 +35,7 @@ function runnerHeadingFor(game: Game, from: Tile, food: GroundItem): Runner {
 const NORTH_OF_TRAP = tile(EAST_TRAP.x, EAST_TRAP.y + 1);
 
 describe("runner spawns and free movement", () => {
-  it("spawns on tick 10 and walks 5 tiles south over cycle ticks 6-10, as in game logs", () => {
+  it("spawns on tick 10 and walks 5 tiles south while its Npc Int is 1, as in game logs", () => {
     const { game } = testGame({ runnerMovements: ["s"] });
     tickTo(game, 10);
     const runner = game.runners.list[0]!;
@@ -77,7 +78,7 @@ describe("runner spawns and free movement", () => {
     expect(runner.position).toEqual(tile(36, 42));
   });
 
-  it("stops a west movement blocked for one tick a tile short, since the next cycle ends it", () => {
+  it("stops a west movement blocked for one tick a tile short, since the next hunt state ends it", () => {
     const { game } = testGame({ runnerMovements: ["w"] });
     game.defender.position = tile(RUNNER_SPAWN.x - 1, RUNNER_SPAWN.y);
     tickTo(game, 15);
@@ -135,15 +136,15 @@ describe("runner targeting", () => {
     game.defender.position = tile(42, 40);
     game.defender.inventory.add("tofu");
     const runner = new Runner(1, tile(40, 40), 5);
-    // the next tick is cycle tick 4, when a runner with one free movement searches for food
-    runner.timers.setCycle(3, 1, 0);
+    // its hunt timer starts over on the next tick, so it searches for food
+    setTimers(runner, { coreTimer: 2, hunting: true, huntTimer: 2 });
     game.runners.add(runner);
     input.push({ type: "drop", slot: 1 });
     game.tick();
     expect(runner.target?.tile).toEqual(tile(42, 40));
   });
 
-  it("targets on cycle tick 4 after one free movement", () => {
+  it("targets on core timer 3 after one free movement", () => {
     const { game } = testGame({ runnerMovements: ["s"] });
     game.defender.position = tile(30, 38);
     tickTo(game, 19);
@@ -306,10 +307,10 @@ describe("runner eating", () => {
 });
 
 describe("runner escapes", () => {
-  it("leaves through the cave 3 ticks after reaching it on a cycle start", () => {
+  it("leaves through the cave 3 ticks after reaching it as its core timer starts over", () => {
     const { game } = testGame();
     const runner = new Runner(1, tile(30, 14), 5);
-    runner.timers.setCycle(10, 0, 0);
+    setTimers(runner, { npcInt: 1, coreTimer: 4 });
     game.runners.add(runner);
     game.tick();
     expect(runner.speech?.text).toBe("Raaa!");

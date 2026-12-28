@@ -16,13 +16,20 @@ export interface RunnerView {
   readonly destination: Tile;
   /** The food the runner walks to eat, if any. */
   readonly target: ItemView | null;
-  /** The tick of the runner's 10-tick cycle, from 1 to 10. It spawns on tick 1. */
-  readonly cycleTick: number;
+  /** Goes up by one each tick, from 0 to 4 and then back to 0, which is when `npcInt` changes. Runners spawn on 0. */
+  readonly coreTimer: number;
   /**
-   * Which cycle ticks the runner looks for food on, from 1 to 3: tick 4 at 1, ticks 2 and 5 at 2, or ticks 3 and 6 at
-   * 3. It goes up by one as each cycle starts, and from 3 back to 1, but only while a player is in render distance.
+   * What the runner does until its core timer is next 0. It alternates between 0, when it can look for food, and 1,
+   * when it takes a free movement. Bad food sets it to 4, and it counts down from there to the free movement.
    */
-  readonly movementCount: number;
+  readonly npcInt: number;
+  /** Whether the runner looks for food. It stops once it targets food or loses it, until `npcInt` is next 0. */
+  readonly hunting: boolean;
+  /**
+   * Goes up by one each tick while the runner is hunting and a player is in render distance, from 0 to 2 and then back
+   * to 0, which is when it looks for food.
+   */
+  readonly huntTimer: number;
   readonly hitpoints: number;
   /** The eggs flying at the runner, with the tick each lands and its damage, not counting a red egg's splash. */
   readonly eggHits: readonly { readonly landsOn: number; readonly damage: number }[];

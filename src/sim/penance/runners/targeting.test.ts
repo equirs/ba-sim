@@ -5,6 +5,7 @@ import { hasLineOfSight } from "../../map/line-of-sight";
 import { testGame } from "../../test-game";
 import { tile, type Tile } from "../../tile";
 import { Runner } from "./runner";
+import { setTimers } from "./test-timers";
 import { searchesNextTick } from "./runner-ai";
 import { tryTarget } from "./targeting";
 
@@ -101,36 +102,32 @@ describe("runner targeting", () => {
 });
 
 describe("next search", () => {
-  // a runner on the cycle tick and movement count, next to the defender so it is rendered
-  function runner(cycleTick: number, movementCount: number) {
+  // a runner on the timers, next to the defender so it is rendered
+  function runner(timers: { hunting: boolean; huntTimer: number }) {
     const { game } = testGame();
     const at = tile(game.defender.position.x, game.defender.position.y + 1);
     const searching = new Runner(1, at, 5);
-    searching.timers.setCycle(cycleTick, movementCount, 0);
+    setTimers(searching, timers);
     return { game, runner: searching };
   }
 
-  it("comes the tick before the cycle tick its movement count searches on", () => {
-    const cases: [number, number, boolean][] = [
-      [3, 1, true],
-      [1, 2, true],
-      [4, 2, true],
-      [2, 3, true],
-      [5, 3, true],
-      [3, 2, false],
-      [6, 3, false],
-      [9, 0, false],
+  it("comes as the hunt timer starts over while hunting", () => {
+    const cases = [
+      { hunting: true, huntTimer: 2, searches: true },
+      { hunting: true, huntTimer: 1, searches: false },
+      { hunting: true, huntTimer: 0, searches: false },
+      { hunting: false, huntTimer: 2, searches: false },
     ];
-    for (const [cycleTick, movementCount, searches] of cases) {
-      const { game, runner: r } = runner(cycleTick, movementCount);
-      expect(searchesNextTick(game, r), `c${cycleTick} m${movementCount}`).toBe(searches);
+    for (const { searches, ...timers } of cases) {
+      const { game, runner: r } = runner(timers);
+      expect(searchesNextTick(game, r), JSON.stringify(timers)).toBe(searches);
     }
   });
 
   it("needs a player within render distance", () => {
     const { game } = testGame();
     const far = new Runner(1, tile(36, 47), 5);
-    far.timers.setCycle(3, 1, 0);
+    setTimers(far, { hunting: true, huntTimer: 2 });
     expect(searchesNextTick(game, far)).toBe(false);
   });
 });

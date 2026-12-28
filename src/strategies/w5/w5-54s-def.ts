@@ -30,8 +30,8 @@ const WEST_REPAIR = 31.2;
 
 /**
  * Wave 5 54s, east start, good for teaching. Mid start cape strat is strictly better but harder to execute.
- * Dip east to lose the 18s healer, then hold trap food. Fake multi at 36.0 or multi later, then go to cannon, lure the
- * 36s there and shoot reds.
+ * Dip east to lose the 18s healer, then stand on trap food. Fake multi at 36.0 or multi later, then go to cannon, lure
+ * the 36s there and shoot reds.
  * "West start" plays the first call from the west instead, same for every perm.
  */
 export default defenderScript({
@@ -96,7 +96,7 @@ const BESIDE_NORTH_FOOD = tile(46, 36);
 // last spawn check that still gives the last runner time to stack
 const LAST_SPAWN = 36.0;
 
-// only 4 runners fit at once, so holding the food before any die delays the last one
+// only 4 runners fit at once, so standing on trap food before any die delays the last one
 function* letFirstRunnerEat(d: DefenderApi): ScriptSteps {
   if (d.game.runnersLeft < d.game.runnersTotal) {
     return;
@@ -136,25 +136,25 @@ interface Start {
 
 const FIRST_SPAWN_CHECK = 30.0;
 const FAKE_MULTI = 36.0;
-// must step off at this time or a cycle later for the stack to eat together, 3 seconds after
+// must step off at this time or 6.0 later for the stack to eat together, 3 seconds after
 const MULTI = 42.0;
 
 function* defend(d: DefenderApi, choice: MultiChoice, { west, firstCall, repairAt }: Start): ScriptSteps {
   yield* firstCall;
-  yield* holdFood(d, FIRST_SPAWN_CHECK);
+  yield* standOnTrapFood(d, FIRST_SPAWN_CHECK);
   // last runner only spawns at 30.0 if one died before then
   const lastSpawned = d.game.runner(d.game.runnersTotal) !== undefined;
   if (lastSpawned) {
-    yield* holdFood(d, repairAt);
+    yield* standOnTrapFood(d, repairAt);
     yield* repairIfDamaged(d);
   }
-  yield* holdFood(d, FAKE_MULTI);
+  yield* standOnTrapFood(d, FAKE_MULTI);
   if (lastSpawned && canFakeMulti(d, west)) {
     choice.fakeMulti = true;
     yield* fakeMultiToLauncher(d);
     return;
   }
-  yield* holdFood(d, MULTI);
+  yield* standOnTrapFood(d, MULTI);
   if (!everyRunnerStacked(d)) {
     yield* holdForLateRunner(d);
   }
@@ -163,7 +163,7 @@ function* defend(d: DefenderApi, choice: MultiChoice, { west, firstCall, repairA
 }
 
 // stand on trap food, repair if the trap broke
-function* holdFood(d: DefenderApi, until: number): ScriptSteps {
+function* standOnTrapFood(d: DefenderApi, until: number): ScriptSteps {
   while (d.time < until) {
     if (d.game.traps.east.charges === 0) {
       yield* repairIfBroken(d);
@@ -272,12 +272,12 @@ const FAR_FROM_FOOD = 8;
 
 // a later multi beats leaving a runner alone for minutes, e.g. one that spawned at 36.0
 function* holdForLateRunner(d: DefenderApi): ScriptSteps {
-  yield* holdFood(d, LATE_MULTI);
+  yield* standOnTrapFood(d, LATE_MULTI);
   const farRunner = d.game.runners.some(({ position }) => {
     return chebyshev(position, NORTH_OF_TRAP) > FAR_FROM_FOOD;
   });
   if (farRunner) {
-    yield* holdFood(d, LAST_MULTI);
+    yield* standOnTrapFood(d, LAST_MULTI);
     d.note("multikilled at 54.0 for a runner that came late");
   } else {
     d.note("multikilled at 48.0 for a runner that crashed");

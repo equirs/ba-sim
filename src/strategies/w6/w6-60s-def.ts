@@ -39,7 +39,7 @@ const LOGS_HIDING_TILE = tile(26, 45);
  * East start, so it needs some fixes for early runner crashes and may result in some late (but uncommon) runner deaths.
  * No coll lure, so help lure the 6s to the east wall while delaying the 12s, dip east of the ms for the 18s, hide from
  * the 24s.
- * A simple relure keeps the 42 and 48 on their body block spots along the east wall. Usually multi at 54.0. Some
+ * A simple relure keeps the 42 and 48 on their block spots along the east wall. Usually multi at 54.0. Some
  * crashes and bad perms need a later one, up to 60 if a w last runner spawns at 42.
  */
 export default defenderScript({
@@ -116,8 +116,8 @@ function* waitAndRepairNorth(d: DefenderApi, firstCall: Food): ScriptSteps {
   d.note("repaired on the north food");
 }
 
-// stepping off the north food then soft crashes
-const STEP_OFF_CYCLE_TICK = 4;
+// stepping off the north food on this core timer, with npc int 0, soft crashes
+const STEP_OFF_CORE_TIMER = 3;
 // any later and you can't finish the relure before the 42 spawns
 const RELURE_CLICK = 37.8;
 const MULTIKILL = 54.0;
@@ -130,8 +130,10 @@ const STACK_DIES_CLICK = 55.8;
  */
 function* executeSecondCall(d: DefenderApi): ScriptSteps {
   const softCrashes = () =>
-    d.game.runners.every((runner) => !targetsNorthFood(runner) || runner.cycleTick === STEP_OFF_CYCLE_TICK);
-  // stepping off earlier crashes the runners, food would be gone on their cycle tick 4 at 37.8
+    d.game.runners.every(
+      (runner) => !targetsNorthFood(runner) || (runner.npcInt === 0 && runner.coreTimer === STEP_OFF_CORE_TIMER),
+    );
+  // stepping off earlier hard crashes the runners, food would be gone by core timer 3 at 37.8
   yield* d.waitUntilTime(RELURE_CLICK);
   yield* d.waitUntil(() => softCrashes() || d.time > RELURE_CLICK + TICK / 2);
   yield* d.time > RELURE_CLICK + TICK / 2 ? lateRelure(d) : relure(d);
@@ -157,7 +159,7 @@ const RELURE_TILE = tile(45, 38);
 // last step out that leaves time to drop, repair and mk at 54.0
 const LAST_STEP_OUT = 48.0;
 
-// wait on the east wall until healer has the 42 body blocked, then step back to drop and repair
+// wait on the east wall until healer has the 42 blocked, then step back to drop and repair
 function* relure(d: DefenderApi): ScriptSteps {
   // usually step off at 37.8
   yield* d.startWalking(SOUTH_EAST_OF_TRAP);
@@ -171,7 +173,7 @@ function* relure(d: DefenderApi): ScriptSteps {
   d.note("repaired next to the trap");
 }
 
-// healer body blocks the 42 and 48 here
+// healer blocks the 42 and 48 here
 const HEALER_BLOCK = tile(46, 39);
 const BLOCKED_SPOT = tile(47, 39);
 const FORTY_TWO_SECOND_ID = 5;
@@ -190,7 +192,7 @@ function fortyTwoIsBlocked(d: DefenderApi): boolean {
 
 // puts you 1e of trap as the 42 spawns
 const LATE_STEP_TO_TRAP = 41.4;
-// brings the 42 to its body block spot
+// brings the 42 to its block spot
 const LATE_STEP_EAST = 45.0;
 // last repair that finishes before the 54.0 multi
 const LAST_LATE_REPAIR = 51.0;
@@ -273,7 +275,7 @@ function onTheStack(runner: RunnerView): boolean {
   return Math.abs(runner.position.x - EAST_OF_TRAP.x) + Math.abs(runner.position.y - EAST_OF_TRAP.y) <= 1;
 }
 
-// a hard crashed runner targets the food another runner is about to eat on its next cycle, then crashes again. holding
+// a hard crashed runner targets the food another runner is about to eat on its next search, then crashes again. holding
 // lets it retarget first
 function crashedRunnerSharesFood(living: readonly RunnerView[]): boolean {
   const crashed = living.filter((runner) => runner.target === null && !onTheStack(runner));

@@ -15,7 +15,7 @@ const SPEECH_TICKS = 2;
 const LINE_SPACING = 0.5;
 
 /**
- * Draws the runners the viewer's client draws, with their overhead text, and their cycle state and paths when asked.
+ * Draws the runners the viewer's client draws, with their overhead text, and their timers and paths when asked.
  * Of a still stack only the top draws, and moving runners sharing a tile draw side by side with their text in separate
  * lines.
  */

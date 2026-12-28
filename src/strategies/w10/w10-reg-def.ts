@@ -1,9 +1,9 @@
 import { defenderScript, tile, type DefenderApi, type ScriptSteps } from "ba-sim";
 import { chebyshev, sameTile, TICK } from "ba-sim/utils/basics";
 import { shootDuringStall, WEST_SIDE_CANNON, shootLeftovers } from "ba-sim/utils/cannon";
-import { kiteAway, stackInLoop } from "ba-sim/utils/defender";
+import { kiteAway, setUpAutoMulti } from "ba-sim/utils/defender";
 import { followsMe, targetsTile } from "ba-sim/utils/penance";
-import { fortyEightOnMain, LOOP_EAST, LOOP_WEST } from "ba-sim/presets";
+import { fortyEightOnMain, AUTO_MULTI_EAST, AUTO_MULTI_WEST } from "ba-sim/presets";
 import { SOUTH_OF_TRAP, WEST_CANNON, WEST_LAUNCHER } from "ba-sim/tiles";
 import { RENDER_EDGE } from "ba-sim/tiles/w10";
 
@@ -15,8 +15,8 @@ const ONTO_ROW_31 = tile(STEP_SOUTH.x, RENDER_EDGE.y);
 const TRAP_FOOD = 5;
 
 /**
- * Food nw of trap kills the first runner, a loop west of trap stacks the other 5. Once the loop runs out they go to the
- * food south of trap and die together at 63.0.
+ * Food nw of trap kills the first runner, an auto multi setup west of trap stacks the other 5. Once it
+ * runs out they go to the food south of trap and die together at 63.0.
  * Keep healers stuck north of trap, then bring them along y=31 to the west cannon, out of the 60s's los. Shoot during
  * main's stall. If main calls "48 me", lure the 60s from y=32 and bring it too.
  */
@@ -28,13 +28,13 @@ export default defenderScript({
   formats: ["DuoAtt"],
   *run(d) {
     d.keepCalling();
-    yield* stackInLoop(d, LOOP_WEST);
-    yield* d.dropOnArrival(2, LOOP_EAST);
+    yield* setUpAutoMulti(d, AUTO_MULTI_WEST);
+    yield* d.dropOnArrival(2, AUTO_MULTI_EAST);
     yield* d.waitUntil(() => d.ticksToArrive() === 0);
-    // stack must target the loop's west food first
-    yield* d.waitUntil(() => d.game.runners.some((runner) => targetsTile(runner, LOOP_WEST)));
+    // stack must target the setup's west food first
+    yield* d.waitUntil(() => d.game.runners.some((runner) => targetsTile(runner, AUTO_MULTI_WEST)));
     yield* d.dropAndWalk(1, SOUTH_OF_TRAP);
-    // after the stack targets the last loop food, before it searches again
+    // after the stack targets the setup's last food, before it searches again
     yield* d.waitUntilTime(50.4);
     // stay on y=32 for the 60s if main calls the 48s, otherwise y=31
     const onMain = fortyEightOnMain(d);

@@ -18,7 +18,7 @@ const LEFTOVERS_FROM = 48.0;
 
 /**
  * Advanced wave 5 strat, runners die by 45.0. One has to die by 30.0 to bring out the reserve.
- * Stock after calling, set up on the way to logs and Henke ms, hold trap food until a 42.0 multi. Main extends the
+ * Stock after calling, set up on the way to logs and Henke ms, stand on trap food until a 42.0 multi. Main extends the
  * first call to 39.0, an attacker blocks a w last runner.
  */
 export default defenderScript({
@@ -31,7 +31,7 @@ export default defenderScript({
     d.keepCalling();
     const pickupFood = yield* midStart(d, MAINSTACK_FOOD, () => EMOTE_TILE);
     yield* pickUpFood(d, pickupFood);
-    const { lastWentWest, firstCall, missing } = yield* holdTrapFood(d);
+    const { lastWentWest, firstCall, missing } = yield* standOnTrapFood(d);
     // free movement ends here, so a blocked w runner is a tile short
     yield* d.waitUntilTime(36.0);
     const lastUnblockedWest =
@@ -74,7 +74,7 @@ const DECOY = tile(EAST_TRAP.x, EAST_TRAP.y + 4);
  * runner is w, drop nw of trap first.
  * Returns whether it went w, and how much second call food is still needed.
  */
-function* holdTrapFood(d: DefenderApi): ScriptSteps<{ lastWentWest: boolean; firstCall: Food; missing: number }> {
+function* standOnTrapFood(d: DefenderApi): ScriptSteps<{ lastWentWest: boolean; firstCall: Food; missing: number }> {
   yield* d.startWalking(NORTH_OF_TRAP);
   yield* d.dropOnArrival(1);
   yield* d.waitUntilTime(27.0);

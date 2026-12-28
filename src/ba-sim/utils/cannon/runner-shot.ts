@@ -3,7 +3,8 @@ import { launcherDistance } from "./launcher-distance";
 import { chebyshev } from "../../core/tile";
 import { TICK } from "../../core/time";
 import { chatCalls } from "../calls/chat-calls";
-import { CANNON_RANGE, RUNNER_CYCLE_TICKS, RUNNER_SEARCHES } from "../../mechanics";
+import { CANNON_RANGE } from "../../mechanics";
+import { ticksUntilStep } from "../penance/runner-timers";
 
 // how close to the launcher a teammate must be to count as at the cannon
 const AT_THE_CANNON = 2;
@@ -41,19 +42,12 @@ export function runnerTarget(p: PlayerApi, launcher: Tile): RunnerView | null {
 // at defender level 2 and up
 const SNIFF_DISTANCE = 5;
 
+// longer than any wait for a search, even after bad food
+const SEARCH_WITHIN = 40;
+
 /** Returns the ticks until the runner's next search, if a player keeps rendering it. */
 export function ticksToSearch(runner: RunnerView): number {
-  let { cycleTick, movementCount } = runner;
-  for (let ticks = 1; ticks <= 3 * RUNNER_CYCLE_TICKS; ticks++) {
-    cycleTick = (cycleTick % RUNNER_CYCLE_TICKS) + 1;
-    if (cycleTick === 1) {
-      movementCount = (movementCount % 3) + 1;
-    }
-    if (RUNNER_SEARCHES[cycleTick] === movementCount) {
-      return ticks;
-    }
-  }
-  return Infinity;
+  return ticksUntilStep(runner, SEARCH_WITHIN, ({ searches }) => searches) ?? Infinity;
 }
 
 /**

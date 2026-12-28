@@ -28,7 +28,7 @@ function snapshot(game: Game) {
   return {
     ticks: game.ticks,
     defender: game.defender.position,
-    runners: game.runners.list.map((runner) => [runner.id, runner.position, runner.cycleTick]),
+    runners: game.runners.list.map((runner) => [runner.id, runner.position, runner.timers.coreTimer]),
     ground: game.ground.all().length,
     call: game.call,
   };

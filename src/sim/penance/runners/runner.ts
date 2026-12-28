@@ -90,16 +90,17 @@ export class Runner {
   }
 
   /**
-   * Takes a blue egg that landed this tick, after the runner acted. The stun pauses its cycle and saves a dying runner.
-   * A dead one becomes a zombie, which never despawns, so the trap keeps its charge, and its death stays counted. A
-   * zombie or a runner with no food target then heads for the launcher, and any other runner keeps its target.
+   * Takes a blue egg that landed this tick, after the runner acted. The stun pauses its timers and saves a dying
+   * runner. A dead one becomes a zombie, which never despawns, so the trap keeps its charge, and its death stays
+   * counted. A zombie or a runner with no food target then heads for the launcher, and any other runner keeps its
+   * target.
    */
   takeBlue(tick: number, launcher: Tile): void {
     if (this.despawnIn !== null && !this.dying) {
       // it is escaping
       return;
     }
-    this.timers.shiftCycle(-blueCycleShift(this));
+    this.timers.shift(-blueSetback(this));
     if (this.diedOn !== null) {
       this.deathCounted = true;
       this.diedOn = null;
@@ -116,28 +117,16 @@ export class Runner {
     this.stun.start(tick);
   }
 
-  get cycleTick(): number {
-    return this.timers.cycleTick;
-  }
-
-  get movementCount(): number {
-    return this.timers.movementCount;
-  }
-
-  get blughCooldown(): number {
-    return this.timers.blughCooldown;
-  }
-
   say(text: RunnerSpeech, tick: number): void {
     this.speech = { text, tick };
   }
 }
 
 /**
- * Returns the cycle ticks a blue egg sets the runner back: 1 while dying, then 1 or 2 on the first or second tick of
+ * Returns the ticks a blue egg sets the runner's timers back: 1 while dying, then 1 or 2 on the first or second tick of
  * its death animation.
  */
-function blueCycleShift({ diedOn, dying, despawnIn }: Runner): number {
+function blueSetback({ diedOn, dying, despawnIn }: Runner): number {
   if (diedOn === null) {
     return dying ? 1 : 0;
   }

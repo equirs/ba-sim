@@ -20,7 +20,7 @@ import {
   followsMe,
   foodsEaten,
   healerNear,
-  isCrashed,
+  isWandering,
   lastFreshSpawnClick,
   leaveForFreshSpawn,
   livingHealer,
@@ -209,7 +209,7 @@ function* feedSecondCall(h: HealerApi, firstCall: PoisonFood, code: BlueCode): S
   if (foodsEaten(h, THIRTY) === 0) {
     yield* feedOnceOut(h, THIRTY, 1, { deadline: lastFreshSpawnClick(30.0) + TICK });
   }
-  // leave far rps (e.g. a crashed healer) for the run to the dispenser, spawns need their food first
+  // leave far rps (e.g. a wandering healer) for the run to the dispenser, spawns need their food first
   yield* feedBlueRps(h, beforeThirtySix, () => leaveForFreshSpawn(h, THIRTY_SIX, 36.0));
   yield* feedOnceOut(h, THIRTY_SIX, 1, { deadline: lastFreshSpawnClick(36.0) });
   yield* feedBlueRps(h, beforeFortyTwo, () => leaveForFreshSpawn(h, FORTY_TWO, 42.0));
@@ -316,25 +316,25 @@ function* restockAndSpam(h: HealerApi, tracker: PoisonTracker, code: BlueCode): 
 const RPS_ON_THE_WAY_BY = 48.0;
 // until now for healers on coll, about when you pass the south side of the cannon
 const COLLECTOR_RPS_BY = 51.0;
-// until now for crashed healers, e.g. one by the dispenser
-const CRASHED_RPS_BY = 54.0;
+// until now for wandering healers, e.g. one by the dispenser
+const WANDERING_RPS_BY = 54.0;
 const ON_THE_WAY = 3;
-const CRASHED_REACH = 6;
+const WANDERING_REACH = 6;
 
 /** Destroy other food, take the call, stock up. */
 function* restock(h: HealerApi, spam: Spam, { restockTakes }: BlueCode): ScriptSteps {
   yield* destroyOtherFood(h);
   // Rp the 12s, 18s and 24s on the way instead of running straight to the dispenser. Leave a lured 30s, 36s or 42s
   // alone, food pulls them off. Go later for ones on coll since coming back to the cannon costs more, and go further
-  // for crashed healers.
-  const crashed = (healer: HealerView) => isCrashed(h, healer);
+  // for wandering healers.
+  const wandering = (healer: HealerView) => isWandering(h, healer);
   const early = (healer: HealerView) =>
     healer.id < THIRTY && (h.time < RPS_ON_THE_WAY_BY || (h.time < COLLECTOR_RPS_BY && onCollector(h, healer)));
-  const only = (healer: HealerView) => crashed(healer) || early(healer);
-  const reach = (healer: HealerView) => (crashed(healer) ? CRASHED_REACH : ON_THE_WAY);
+  const only = (healer: HealerView) => wandering(healer) || early(healer);
+  const reach = (healer: HealerView) => (wandering(healer) ? WANDERING_REACH : ON_THE_WAY);
   // path down out of sight of any 30s, 36s or 42s without a target, they may relure on you
   const around = seenOnTheWay(h, ({ id, target }) => id >= THIRTY && target === null);
-  yield* rpToTheDispenser(h, spam, { around, until: CRASHED_RPS_BY, only, reach });
+  yield* rpToTheDispenser(h, spam, { around, until: WANDERING_RPS_BY, only, reach });
   const call = yield* h.hearCall();
   // if the wave will end late, take one less so the stock leaves food for calls after 75.0
   const takes = endsLate(h, [THIRTY, THIRTY_SIX, FORTY_TWO], SPAM_TILE) ? restockTakes - 1 : restockTakes;

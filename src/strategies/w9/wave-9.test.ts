@@ -27,7 +27,7 @@ describe("Blue wave 9", () => {
     // on seed 1 the 2a leads the 42s healer to the platform instead
     const lastWest = "s s s s s s s s w".split(" ");
     const withTwoA = play({ ...options, seed: 2 }, lastWest);
-    expect(noted(withTwoA, "2a holding the trap food")).toBe(true);
+    expect(noted(withTwoA, "2a standing on trap food")).toBe(true);
     expect(end(withTwoA)).toBeCloseTo(75.0);
     const alone = play(
       { ...options, seed: 2, scripts: { collector: options.scripts.collector, defender: options.scripts.defender } },

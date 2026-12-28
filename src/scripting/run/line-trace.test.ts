@@ -15,8 +15,8 @@ describe("scriptFrames", () => {
     at recordWaits.next (<anonymous>)
     at d (eval at runNatively (http://localhost:5199/src/scripting/sandbox/native-script.ts:36:3), <anonymous>:133:15)
     at d.next (<anonymous>)
-    at stackInLoop (ba-sim/tordont.ts:25:29)
-    at stackInLoop.next (<anonymous>)
+    at setUpAutoMulti (ba-sim/tordont.ts:25:29)
+    at setUpAutoMulti.next (<anonymous>)
     at eval (eval at runNatively (http://localhost:5199/src/scripting/sandbox/native-script.ts:36:3), <anonymous>:70:7)
     at <anonymous>:1:72`;
     expect(scriptFrames(stack)).toEqual(SCRIPT_FRAMES);
@@ -25,7 +25,7 @@ describe("scriptFrames", () => {
   it("reads the frames from a SpiderMonkey stack", () => {
     const stack = `recordWaits@http://localhost:5199/src/scripting/sandbox/traced-api.ts:52:51
 d@http://localhost:5199/src/scripting/sandbox/native-script.ts line 36 > Function:133:15
-stackInLoop@ba-sim/tordont.ts:25:29
+setUpAutoMulti@ba-sim/tordont.ts:25:29
 runNatively/info.create/<@http://localhost:5199/src/scripting/sandbox/native-script.ts line 36 > Function:70:7
 @debugger eval code:1:72`;
     expect(scriptFrames(stack)).toEqual(SCRIPT_FRAMES);
@@ -36,7 +36,7 @@ runNatively/info.create/<@http://localhost:5199/src/scripting/sandbox/native-scr
     at next (native)
     at <anonymous> (<input>:133:15)
     at next (native)
-    at stackInLoop (ba-sim/tordont.ts:25:29)
+    at setUpAutoMulti (ba-sim/tordont.ts:25:29)
     at next (native)
     at <anonymous> (<input>:70:7)
     at <eval> (script.js:21:11)`;

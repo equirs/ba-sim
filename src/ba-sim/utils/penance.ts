@@ -29,7 +29,7 @@ export {
 } from "./penance/spawn-timing";
 export { seenMoves, wentWestTwice, wentWestAndSouth } from "./penance/runner-moves";
 export { targetsTile } from "./defender/tordont";
-export { followsMe, luredOntoRole, isCrashed } from "./penance/healer-targets";
+export { followsMe, luredOntoRole, isWandering } from "./penance/healer-targets";
 export { playerSearchOn } from "./healer/healer-search";
 export {
   poisonTracker,

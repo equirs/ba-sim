@@ -44,7 +44,7 @@ export function landingOf(p: PlayerApi, healer: HealerView, catches: readonly Ca
 
 /**
  * Returns whether the healer is on its way to a lure tile but not there yet. One beside the player already counts as
- * caught, since a player on a catch tile body blocks a healer walking south to it.
+ * caught, since a player on a catch tile blocks a healer walking south to it.
  */
 export function landing(p: PlayerApi, healer: HealerView, catches: readonly Catch[]): boolean {
   const lure = landingOf(p, healer, catches);

@@ -119,7 +119,7 @@ const TWELVES_SPAWN_SIDE = tile(41, 45);
 const RESERVE_SPAWN_SIDE = tile(43, 44);
 const RESERVE = 3;
 
-// blue: feed 12s and 24s beside the healer spawn, body block them if they head for the def. 24s only ever targets you
+// blue: feed 12s and 24s beside the healer spawn, block them if they head for the def. 24s only ever targets you
 // or the def
 function* blockReserves(h: HealerApi, { guard, spare, walkUntil }: Plan, firstCall: PoisonFood): ScriptSteps {
   yield* walkUntil(TWELVES_SPAWN_SIDE, 12.0);

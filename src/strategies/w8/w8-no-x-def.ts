@@ -123,12 +123,15 @@ const COMING_REACH = 8;
 // whether a runner coming to trap is off tick from the others, so it could eat trap food alone during the triangle
 function offTick(living: readonly RunnerView[]): boolean {
   const beside = living.filter(({ position }) => chebyshev(position, NORTH_OF_TRAP) <= 1);
-  const counts = new Set(beside.map(({ movementCount }) => movementCount));
   return living.some(
-    ({ position, movementCount }) =>
-      chebyshev(position, NORTH_OF_TRAP) > 1 &&
-      chebyshev(position, NORTH_OF_TRAP) <= COMING_REACH &&
-      counts.size > 0 &&
-      !counts.has(movementCount),
+    (runner) =>
+      chebyshev(runner.position, NORTH_OF_TRAP) > 1 &&
+      chebyshev(runner.position, NORTH_OF_TRAP) <= COMING_REACH &&
+      beside.length > 0 &&
+      !beside.some((other) => sameHuntTimer(runner, other)),
   );
+}
+
+function sameHuntTimer(a: RunnerView, b: RunnerView): boolean {
+  return a.hunting === b.hunting && a.huntTimer === b.huntTimer;
 }

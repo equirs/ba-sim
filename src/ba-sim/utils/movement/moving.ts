@@ -3,7 +3,7 @@ import { chebyshev, sameTile, tile } from "../../core/tile";
 import { EAST_TRAP } from "../../tiles";
 import { crossesDefender, keepOffDefender, onDefendersTile } from "./phasing";
 import { stepAroundRunners } from "./planning";
-import { RUNNER_CYCLE_TICKS, RUNNER_SEARCHES } from "../../mechanics";
+import { ticksUntilStep } from "../penance/runner-timers";
 
 // a runner this many steps from the player's tile is about to walk into them
 const BLOCK_STEPS = 4;
@@ -99,26 +99,12 @@ function standsStill(p: PlayerApi, { position, destination }: RunnerView): boole
   return sameTile(position, destination) || sameTile(penanceStep(p, position, destination), position);
 }
 
-// the cycle tick that a runner without a target takes its free movement on
-const FREE_MOVEMENT_TICK = 6;
-
 /**
  * Returns how many ticks until a runner that's standing still could move, from a food search or its free movement, or
- * null if it can't within the given ticks. The movement count goes up at the start of each cycle, assuming a player
- * renders the runner.
+ * null if it can't within the given ticks. Assumes a player renders the runner.
  */
-function setsOffIn({ cycleTick, movementCount }: RunnerView, within: number): number | null {
-  let count = movementCount;
-  for (let k = 1; k <= within; k++) {
-    const tick = ((cycleTick - 1 + k) % RUNNER_CYCLE_TICKS) + 1;
-    if (tick === 1) {
-      count = (count % 3) + 1;
-    }
-    if (tick === FREE_MOVEMENT_TICK || RUNNER_SEARCHES[tick] === count) {
-      return k;
-    }
-  }
-  return null;
+function setsOffIn(runner: RunnerView, within: number): number | null {
+  return ticksUntilStep(runner, within, ({ searches, movesFreely }) => searches || movesFreely);
 }
 
 /**

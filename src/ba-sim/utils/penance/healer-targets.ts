@@ -28,12 +28,12 @@ export function luredOntoRole(p: PlayerApi, healer: HealerView, role: Role): boo
 const RELURE_RANGE = 7;
 
 /**
- * Returns whether the healer is crashed: it has no target, and no runner is close enough for it to relure onto, e.g.
- * one wandering south of the cannon or by the dispenser.
+ * Returns whether the healer is wandering: it has no target, and no runner is close enough for it to relure onto, e.g.
+ * one south of the cannon or by the dispenser.
  *
  * @category Healer targets
  */
-export function isCrashed(p: PlayerApi, healer: HealerView): boolean {
+export function isWandering(p: PlayerApi, healer: HealerView): boolean {
   const relurable = p.game.runners.some(
     ({ position, dying }) => !dying && chebyshev(position, healer.position) <= RELURE_RANGE,
   );

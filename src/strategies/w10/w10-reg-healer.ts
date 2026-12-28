@@ -43,7 +43,7 @@ const REG_CODE: RegCode = {
   nearSpawn: tile(39, 46),
   // beside healer spawn, for the 42s and 48s's first foods
   atSpawn: tile(37, 46),
-  // way from the spawn to the dispenser, clear of the stack in the loop
+  // way from the spawn to the dispenser, clear of the auto multi setup
   restockVia: tile(34, 40),
   // on the 48s's path to def by trap
   fortyEightToward: tile(40, 45),

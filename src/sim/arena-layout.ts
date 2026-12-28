@@ -19,7 +19,7 @@ export const ATTACKER_DISPENSER_OBJECT = tile(33, 14);
 export const HEALER_DISPENSER_OBJECT = tile(35, 14);
 /** The start room's ladder, from the scene dumps of both layouts. */
 export const LADDER = tile(21, 16);
-/** The row of the runner exit cave. A runner standing on it at the start or middle of its cycle escapes. */
+/** The row of the runner exit cave. A runner standing on it when its core timer starts over escapes. */
 export const ESCAPE_ROW = 14;
 
 /** The tiles that differ between the arena of waves 1-9 and wave 10's. */
