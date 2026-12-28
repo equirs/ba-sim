@@ -1,6 +1,7 @@
 import { attackerScript, tile, type CombatNpcView, type AttackerApi, type ScriptSteps, type Tile } from "ba-sim";
 import { attackOnce, bowFor, fightCombatNpcs, fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
-import { TICK, chebyshev, stopWhen } from "ba-sim/utils/basics";
+import { TICK, chebyshev, eachTick, stopWhen } from "ba-sim/utils/basics";
+import { holdRpLures } from "ba-sim/utils/calls";
 import {
   type CannonPlan,
   clickInKnownStall,
@@ -20,7 +21,7 @@ import {
   spawnHideDue,
   targetSlot,
 } from "ba-sim/utils/penance";
-import { redsCalledFor, xSevenCalledCapeClick } from "ba-sim/presets";
+import { callXSevenWestRp, redsCalledFor, xSevenCalledCapeClick } from "ba-sim/presets";
 import { EAST_LAUNCHER, NORTH_OF_TRAP, SAFE_ZONE } from "ba-sim/tiles";
 
 const FIGHT: WestFight = {
@@ -49,19 +50,19 @@ export default attackerScript({
   formats: ["DuoAtt"],
   *run(a) {
     a.keepCalling();
-    yield* fightWestThenDarkBow(a, FIGHT);
+    // keep the 24s lured if it follows you, so it can come back to the cannon for its rp
+    const fight = holdRpLures(a, fightWestThenDarkBow(a, FIGHT), (at) => a.game.healerSpawnCanSee(at));
+    yield* eachTick(callXSevenWestRp(a), fight);
     // 42s fighter is the main's, or yours from the cannon once your red is out
     const down = (yield* rangerDown(a)) || (yield* darkBowAgain(a));
     if (!down) {
       a.note("the 42s ranger outlived both dark bows");
     }
-    yield* cleanUp(a);
-    // go straight to the launcher once the ranger is down, there's no time to spare
-    yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
-    yield* a.waitUntil(() => a.me.launcherOpen || a.me.idle, Infinity);
+    yield* cleanUpToTheLauncher(a);
     const plan = { ...shotsAtHealer(a, EAST_LAUNCHER, FORTY_TWO), stack: NORTH_OF_TRAP };
     const called = { healerShots: redsCalledFor(a, "2nd attacker"), stallClick: () => xSevenCalledCapeClick(a) };
     const shot = yield* beforeStall(a, { ...plan, ...called });
+    yield* cleanUpInStall(a);
     yield* shootAtTheCannon(a, EAST_LAUNCHER, { ...plan, ...called, healerShots: called.healerShots - shot });
     // anything you missed, wave can't end with it alive
     yield* fightCombatNpcs(a, { loadout: (npc) => bowFor(a, npc), done: () => combatCleared(a) });
@@ -90,9 +91,38 @@ function* darkBowAgain(a: AttackerApi): ScriptSteps<boolean> {
   return yield* rangerDown(a);
 }
 
-// chase down anything left except the main's 42s fighter, hide on the safe zone when a healer is about to spawn
+/**
+ * Go straight to the launcher once the ranger is down, there's no time to spare. Stop for anything that comes into view
+ * on the way, e.g. a fighter that went east.
+ */
+function* cleanUpToTheLauncher(a: AttackerApi): ScriptSteps {
+  do {
+    yield* cleanUp(a);
+    yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
+    yield* a.waitUntil(() => a.me.launcherOpen || a.me.idle || hasLeftovers(a), Infinity);
+  } while (hasLeftovers(a));
+}
+
+// finish what outlived main's second dark bow before you shoot reds, main can't attack during the cape
+function* cleanUpInStall(a: AttackerApi): ScriptSteps {
+  const done = () => !a.game.combatNpcs.some((npc) => left(a, npc));
+  if (done()) {
+    return;
+  }
+  a.note("cleaned up during the stall");
+  yield* fightCombatNpcs(a, { loadout: (npc) => bowFor(a, npc), done });
+  yield* a.send(a.clicks.openLauncher(EAST_LAUNCHER));
+  yield* a.waitUntil(() => a.me.launcherOpen || a.me.idle);
+}
+
+// anything left in view. main gets the 42s fighter, unless it's on you
+function hasLeftovers(a: AttackerApi): boolean {
+  return a.game.combatNpcs.some((npc) => left(a, npc) && (!lastFighter(npc) || targetSlot(a, npc) === a.me.slot));
+}
+
+// chase down leftovers, hide on the safe zone when a healer is about to spawn
 function* cleanUp(a: AttackerApi): ScriptSteps {
-  const others = () => a.game.combatNpcs.some((npc) => left(a, npc) && !lastFighter(npc));
+  const others = () => hasLeftovers(a);
   while (others()) {
     const spawn = spawnHideAt(a);
     if (spawn !== null) {

@@ -20,6 +20,7 @@ export {
   xSevenCautiousCall,
   xSevenEnd,
 } from "./presets/w7-x/x-codes";
+export { playXSevenReserves } from "./presets/w7-x/x-far-healer";
 export {
   X_SEVEN_THREE_X,
   X_SEVEN_TWENTY_FOUR_STEP,
@@ -38,6 +39,7 @@ export {
   type FoodTicks,
   type XSevenReservePlan,
 } from "./presets/w7-x/x-reserve-plan";
+export { callXSevenWestRp, feedXSevenWestRp, xSevenWestRpCalled } from "./presets/w7-x/x-west-rp";
 export { playXEightLastFoods } from "./presets/w8-x/x-healer-last-foods";
 export { restockXEight } from "./presets/w8-x/x-healer-restock";
 export { calledRp, foodsSparingOne } from "./presets/w8-x/x-healer-rps";

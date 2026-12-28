@@ -19,10 +19,12 @@ import {
   playCode,
   takeThenStock,
   type CodePlay,
+  type CodeStep,
   stockFirstCall,
 } from "ba-sim/utils/healer";
 import { waitOffRunnerPaths } from "ba-sim/utils/movement";
 import {
+  foodsEaten,
   hideForSpawn,
   livingHealer,
   luredOntoRole,
@@ -47,6 +49,9 @@ import {
   type XSevenReservePlan,
   type XSevenCode,
   W7_X_FOODS,
+  feedXSevenWestRp,
+  playXSevenReserves,
+  xSevenWestRpCalled,
 } from "ba-sim/presets";
 import { AWAIT_SPAWN, CANNON_CUBBY, HEALER_DISPENSER, SPAWN_MEET } from "ba-sim/tiles";
 
@@ -266,16 +271,42 @@ function callIfLate(h: HealerApi, play: XPlay): void {
 const DOWN_THE_EAST_SIDE = tile(43, 33);
 const FORTY_EIGHT = 48.0;
 
+// main capes for this if you go west for the 24s after the reserves
+const WEST_RP_END = 72.0;
+
 /**
- * Rescues and the 24s's rp, then the reserves. If there's a 42 spawn and you're in its los or headed there, hide in
- * time, then finish the rp before feeding the 42s.
+ * Rescues and the 24s's rp, then the reserves. If an attacker calls the 24s on the west side, don't chase it, or the
+ * reserves are all late. Go to it after the 54s, and type "72+" so the call holds until then.
  */
 function* playSecondCall(h: HealerApi, play: XPlay, { spawns, rescues }: XSevenReservePlan): ScriptSteps {
   const [first, , last] = spawns as [number, number, number];
+  const west = yield* stopWhen(() => xSevenWestRpCalled(h), rpTwentyFour(h, play, first, rescues));
+  if (west) {
+    // no more until you go west
+    play.foods.set(TWENTY_FOUR, foodsEaten(h, TWENTY_FOUR));
+    h.chat(`${typedTime(waveTick(WEST_RP_END))}+`);
+    yield* hideForSpawn(h, first, CANNON_CUBBY);
+  }
+  const foods = yield* fifthFoods(h, first, play);
+  const more = yield* playFifthFirst(h, play, spawns, foods);
+  const end = Math.max(play.code.end, last + 12.0);
+  const steps = xSevenReserves(play.code, spawns, end, more);
+  const fortyTwo = first < FORTY_EIGHT - TICK / 2;
+  if (west) {
+    yield* playXSevenReserves(h, play, steps.slice(0, -1), fortyTwo);
+    yield* feedXSevenWestRp(h);
+  }
+  yield* playXSevenReserves(h, play, west ? steps.slice(-1) : steps, fortyTwo);
+}
+
+/**
+ * Rescues, then the 24s's rp. If there's a 42 spawn and you're in its los or headed there, hide in time, then finish the
+ * rp before feeding the 42s.
+ */
+function* rpTwentyFour(h: HealerApi, play: XPlay, first: number, rescues: readonly CodeStep[]): ScriptSteps {
   const twentyFour = { ...X_SEVEN_TWENTY_FOUR_STEP, until: first + 3.6 };
   const before = [...rescues, twentyFour];
-  const fortyTwo = first < FORTY_EIGHT - TICK / 2;
-  if (!fortyTwo) {
+  if (first >= FORTY_EIGHT - TICK / 2) {
     yield* playCode(h, play, before);
   } else if (twentyFourDownSouth(h)) {
     // comes up x=43 to you after spawning, no need to chase it through the middle
@@ -292,10 +323,6 @@ function* playSecondCall(h: HealerApi, play: XPlay, { spawns, rescues }: XSevenR
       before.map((step) => ({ ...step, foods: 0, from: first })),
     );
   }
-  const foods = yield* fifthFoods(h, first, play);
-  const more = yield* playFifthFirst(h, play, spawns, foods);
-  const end = Math.max(play.code.end, last + 12.0);
-  yield* playCode(h, play, xSevenReserves(play.code, spawns, end, more));
 }
 
 const CANNON_X = 41;

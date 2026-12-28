@@ -9,9 +9,10 @@ import {
 } from "ba-sim";
 import { attackOnce, fightWestThenDarkBow, type WestFight } from "ba-sim/utils/attacker";
 import { chebyshev, sameTile, TICK, waveTick, eachTick, stopWhen } from "ba-sim/utils/basics";
-import { chatCalls, lastChat } from "ba-sim/utils/calls";
+import { chatCalls, holdRpLures, lastChat } from "ba-sim/utils/calls";
 import { penanceStep } from "ba-sim/utils/movement";
 import {
+  combatCleared,
   livingSpawnedFrom,
   luredOntoRole,
   ownHitsKill,
@@ -26,7 +27,7 @@ import {
   outlastsStall,
   type StallGuess,
 } from "ba-sim/utils/wave-end";
-import { capeClickFor, xSevenCapeAt, xSevenCautiousCall, xSevenEnd } from "ba-sim/presets";
+import { callXSevenWestRp, capeClickFor, xSevenCapeAt, xSevenCautiousCall, xSevenEnd } from "ba-sim/presets";
 import { EAST_LAUNCHER } from "ba-sim/tiles";
 import { WEAPON_RANGES, SPAWN_INTERVAL_TICKS, SPAWN_INTERVAL_SECONDS, STALL_TICKS } from "ba-sim/mechanics";
 
@@ -57,7 +58,9 @@ export default attackerScript({
   formats: ["DuoAtt"],
   *run(m) {
     m.keepCalling();
-    yield* fightWestThenDarkBow(m, FIGHT);
+    // keep the 24s lured if it follows you, so it can come back to the cannon for its rp
+    const fight = holdRpLures(m, fightWestThenDarkBow(m, FIGHT), (at) => m.game.healerSpawnCanSee(at));
+    yield* eachTick(callXSevenWestRp(m), fight);
     const watch = roamingOnHealer(m);
     const caution = cautionCall(m, () => watch.roaming() || watch.walked());
     const update = () => {
@@ -204,11 +207,13 @@ function* darkBowFighterAgain(m: AttackerApi, cape: () => Cape): ScriptSteps {
   yield* m.startWalking(BY_THE_HEALER);
   while (before()) {
     const fighter = livingSpawnedFrom(m, "fighter", FIGHT.lastSpawn);
-    if (fighter === undefined || ownHitsKill(m, fighter)) {
+    // it may only be out of view, it follows you east
+    const dead = fighter === undefined ? combatCleared(m) : ownHitsKill(m, fighter);
+    if (dead) {
       break;
     }
     const from = m.me.position;
-    if (canShoot(m, fighter)) {
+    if (fighter !== undefined && canShoot(m, fighter)) {
       // walking toward the fighter can't make the cape late
       const off = () => !before() || !sameTile(m.me.position, from);
       yield* stopWhen(off, attackOnce(m, fighter, { loadout: "dark-bow" }));
@@ -230,7 +235,11 @@ function* darkBowFighterAgain(m: AttackerApi, cape: () => Cape): ScriptSteps {
 // Whether you can shoot without being pulled off your tile: bow is ready, you're standing still, and the fighter stays
 // in range after its next step.
 function canShoot(m: AttackerApi, fighter: CombatNpcView): boolean {
-  if (m.me.destination !== null || m.me.attackReadyOn > m.tick + 1 || nearSpawnInSight(m)) {
+  if (m.me.destination !== null || m.me.attackReadyOn > m.tick + 1) {
+    return false;
+  }
+  // you wait by the healer either way, so only hold a shot on the way there
+  if (!sameTile(m.me.position, BY_THE_HEALER) && nearSpawnInSight(m)) {
     return false;
   }
   const from = m.me.position;

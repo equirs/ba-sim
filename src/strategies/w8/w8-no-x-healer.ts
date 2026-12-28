@@ -1,5 +1,5 @@
 import { healerScript, type HealerApi, type HealerView, type PoisonFood, type ScriptSteps } from "ba-sim";
-import { chebyshev, TICK, waveTick, eachTick, stopWhen } from "ba-sim/utils/basics";
+import { chebyshev, sameTile, TICK, waveTick, eachTick, stopWhen } from "ba-sim/utils/basics";
 import { waitForNewCall } from "ba-sim/utils/calls";
 import {
   bringOutReserves,
@@ -11,6 +11,7 @@ import {
   feedUpTo,
   foodsOwed,
   headForSpawn,
+  inNarnia,
   killLateHealers,
   landAtOrAfter,
   meetSix,
@@ -181,15 +182,41 @@ function thirtySixSpawn(h: HealerApi): number {
 
 /**
  * Last call, 0 - 0 - 0 - 0 - 0 - 1-3 - spam: feed the 36s by the cubby, spam the 60s until it dies, then whoever poison
- * kills last.
+ * kills last. If the 36s went west, head for it right after the restock.
  */
 function* feedLastCall(h: HealerApi, secondCall: PoisonFood): ScriptSteps {
-  yield* h.startWalking(CANNON_CUBBY);
+  yield* headForThirtySix(h, () => h.heard !== null && h.heard !== secondCall);
   const call = yield* waitForNewCall(h, secondCall);
   const rpd = new Set<number>();
-  yield* feedRpingStrays(h, [THIRTY_SIX, thirtySixFoods(h)], rpd);
+  if (inNarnia(h, THIRTY_SIX)) {
+    yield* feedWestThirtySix(h, rpd);
+  } else {
+    yield* feedRpingStrays(h, [THIRTY_SIX, foodsToKill(h, GOAL_END, THIRTY_SIX_LAST_FOODS)], rpd);
+  }
   yield* feedRpingStrays(h, [SIXTY, h.me.count(call)], rpd);
   yield* killLateHealers(h);
+}
+
+// go to the cubby, or after the 36s if it went west, until the call changes
+function* headForThirtySix(h: HealerApi, called: () => boolean): ScriptSteps {
+  do {
+    const to = inNarnia(h, THIRTY_SIX) ? livingHealer(h, THIRTY_SIX)!.position : CANNON_CUBBY;
+    yield* sameTile(h.me.destination ?? h.me.position, to) ? h.wait() : h.startWalking(to);
+  } while (!called());
+}
+
+// a trip west for the 36s already costs this much, so spend the rest of the food on the 60s
+const WEST_END = waveTick(81.0);
+
+// it may come back by the time you reach it, so pick how many after the first food
+function* feedWestThirtySix(h: HealerApi, rpd: Set<number>): ScriptSteps {
+  yield* feedRpingStrays(h, [THIRTY_SIX, 1], rpd);
+  const goal = inNarnia(h, THIRTY_SIX) ? WEST_END : GOAL_END;
+  yield* feedRpingStrays(h, [THIRTY_SIX, foodsToKill(h, goal, { fewest: 0, most: 2 })], rpd);
+  if (h.game.healer(SIXTY) === undefined) {
+    // you can't see the 60s from the west side
+    yield* stopWhen(() => h.game.healer(SIXTY) !== undefined, h.walkTo(CANNON_CUBBY));
+  }
 }
 
 const STRAY_SECONDS = 3.0;
@@ -244,14 +271,13 @@ function strayNearby(h: HealerApi, rpd: ReadonlySet<number>, feeding: number): H
 const THIRTY_SIX_LAST_FOODS = { fewest: 1, most: 3 };
 
 // fewest foods that still kill the 36s by the goal, otherwise the most
-function thirtySixFoods(h: HealerApi): number {
+function foodsToKill(h: HealerApi, goal: number, { fewest, most }: typeof THIRTY_SIX_LAST_FOODS): number {
   const healer = livingHealer(h, THIRTY_SIX);
   if (healer === undefined) {
     return 0;
   }
-  const { fewest, most } = THIRTY_SIX_LAST_FOODS;
   for (let foods = fewest; foods < most; foods++) {
-    if (deathTickAfter(healer, foods, h.game.tick) <= GOAL_END) {
+    if (deathTickAfter(healer, foods, h.game.tick) <= goal) {
       return foods;
     }
   }

@@ -67,6 +67,16 @@ describe("W8 No X", () => {
     expect(sprayers.length).toBeGreaterThan(0);
     expect(sprayers.every((id) => id < 5)).toBe(true);
   });
+
+  it("saves the healer's food for the 60s when the 36s is out west in the last call", () => {
+    const eaten = new Map<number, number>();
+    play({ ...options, seed: 147 }, [], (game) => {
+      game.healers.list.forEach(({ id, foodsEaten }) => eaten.set(id, foodsEaten));
+    });
+    // one second call food, then two in the last call
+    expect(eaten.get(6)).toBe(3);
+    expect(eaten.get(7)).toBeGreaterThan(8);
+  });
 });
 
 describe("W8 X", () => {

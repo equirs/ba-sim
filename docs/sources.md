@@ -757,6 +757,10 @@ the code doesn't show.
   (200 seeds)
 - `callLateRestock`: a late restock rarely leaves an on-time end (2x code, 400 seeds: 58% by 66.0 leaving on 39.0, 27%
   on 39.6, none later), so the main picks a longer cape for the reds (strat rule)
+- `WEST_RP_END`: with a 24s lured out west, feeding the reserves first and calling "72+" did best (16 such waves in 600
+  seeds: mean 81.0, 81.8 with "69+", 87.7 chasing the 24s first)
+- `playXSevenReserves`: leaving the 54s early for a healer that wandered off (1500 seeds: 40 waves, mean 70.31, 70.35 if
+  only for the 48s)
 
 ### src/strategies/w7/w7-x-main.ts
 
@@ -777,6 +781,8 @@ the code doesn't show.
 
 ### src/strategies/w8/w8-no-x-healer.ts
 
+- `WEST_END`: a 36s out west gets the fewest foods that kill it by 81.0, and the 60s gets the rest (strat rule). Rare, so
+  the mean over 3100 seeds doesn't move.
 - `THIRTY_WAIT`: wait on (44,43), click a guess at 30.6 and the other food right after a wrong one, so the 30s's poison
   lands before 33.0; not for a sh or Nuff's (strat rule, 2026-12-25)
 
