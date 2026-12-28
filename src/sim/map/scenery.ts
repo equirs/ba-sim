@@ -29,11 +29,23 @@ function placed(kind: SceneryKind, corners: string): Scenery[] {
   });
 }
 
+/** The start room's ladder. */
+export const LADDER: Scenery = {
+  kind: "object",
+  id: 20194,
+  name: "Ladder",
+  ops: ["Climb-up"],
+  width: 1,
+  height: 1,
+  tile: tile(21, 16),
+};
+
 /** The scenery with ops in every wave's arena. */
 export const SHARED_SCENERY: readonly Scenery[] = [
   ...placed(SPRING, "26,14 26,15 27,14 27,15"),
   ...placed(HORN, "49,20"),
   ...placed(CAVE, "17,47 23,48 35,48 41,47"),
+  LADDER,
 ];
 
 /** The scenery with ops that only wave 10's arena has. */

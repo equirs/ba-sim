@@ -1,25 +1,48 @@
 # BA Sim
 
-A browser simulator for the Barbarian Assault minigame in Old School RuneScape. Play it at
+A free and open-source browser simulator for the Barbarian Assault minigame in Old School RuneScape. Hosted at
 [basim.app](https://basim.app).
 
-This is a fan project for learning and theorycrafting. It isn't affiliated with Jagex.
+This is not a full OSRS engine or a private server. This is a fan-made project unaffiliated with Jagex. 
+All of the 3D assets and some 2D interfaces are Jagex property.
 
-![Wave 5 from the main attacker's view, with the team played by scripts](docs/screenshot.png)
+![Wave 5 main attacker POV](docs/screenshot.png)
 
-## What you can do
+## Features
 
-- Play any role on waves 1-10, alongside teammates played by scripts.
-- Pause, step through a wave tick by tick, and rewind.
-- Set a wave's conditions, such as the runners' moves and the calls, and share them.
-- Watch strats play out, with one or more presets for every wave.
-- Write your own scripts for any role.
+- All roles playable in real time or by manually stepping through ticks
+- Freely switchable POVs during the wave
+- Scripted teammates for automating nearly every common strategy (in duo attacker)
+- Replayable timeline that can be paused, stepped through, or rewound (can also go back in time and redo actions)
+- Customizable conditions: runner moves, healer wander behavior, etc. Can repro waves exactly with exported conditions
+- Documented scripting API with an in-browser editor, with hooks that mark progress and highlight tiles during replays
+- Tutorial system that displays explanatory info during the wave, built into the scripting API
+- 2D view mode that can be used to play without any Jagex art
 
-New to BA's terms? The site has a glossary under Settings > Browse tutorials.
+## Unmodeled stuff
 
-## Writing scripts
+- **Penance Queen:** wave 10 ends after the normal penance die.
+- **Full rounds:** the sim plays one wave at a time starting from inside the wave. There are no lobbies or rewards points.
+- **Scenery:** ladder, horn of glory, penance caves, and wave 10 craters and mushrooms are clickable but do nothing.
+- **Teammate health + medic calls:** the interface isn't drawn and the Medic option on the horn does nothing.
+- **Gear for non-attackers:** only attackers wear equipment with combat bonuses. Some equipment is not available,
+particularly the weapons used only in solo attacker strats.
+- **Run energy:** never drains. Teams shouldn't come close to exhausting run energy if playing efficiently.
+- **Auto retaliate:** always off. I would recommend not using auto-retal in BA.
+- **Emotes:** only Zombie Hand, Skill Cape and Uri transform work. Some emote-performing items (like marionettes) are absent.
+- **Non-divine potions:** other stat-boosting potions, prayer regeneration potions, and goading potions are missing.
 
-A script plays one role. This healer feeds both healers on wave 1:
+## Scripts
+
+Scripted teammates can perform any legal action in any role. Everything from basic commands and raw clicks to 
+sophisticated routines reading and responding to different game states are possible. The API is just TypeScript, 
+so you can make custom scripts as complex as your heart desires.
+
+Scripts **cannot cheat**: earlier versions of the API exposed information that wasn't visible in the game client 
+(exact npc hp and indices, internal states, things outside of render distance). The current API does not allow
+any of this and returns only what the client can see in its `View`s. 
+
+Here is a basic but functional healer script for wave 1:
 
 ```ts
 import { healerScript, tile } from "ba-sim";
@@ -45,20 +68,14 @@ export default healerScript({
 });
 ```
 
-To try it, open the script editor from the Team panel, pick wave 1 and the healer, and click New. Replace the text and
-save, which puts the script on your healer.
+- The [API docs](https://basim.app/api/) cover everything importable by scripts, except `ba-sim/presets`: that module
+  holds the built-in presets' shared code and is subject to change at any time.
+- The built-in scripts are in [`src/strategies`](src/strategies). These are view-only in the browser editor.
+- API changes that can break existing scripts are listed in [Breaking changes](docs/breaking-changes.md).
 
-- The [API docs](https://basim.app/api/) cover everything a script can import, except `ba-sim/presets`. That module
-  holds the built-in presets' own code and can change at any time.
-- The built-in scripts are in [`src/strategies`](src/strategies), and you can also read them in the editor.
+## Running locally
 
-### Breaking changes
-
-Changes to the scripting API that can break existing scripts are listed here, newest first. There are none so far.
-
-## Running it locally
-
-You need Node 22.13 or newer.
+Requires Node 22.13 or newer.
 
 ```sh
 npm install
@@ -68,24 +85,25 @@ npm run lint       # ESLint, including complexity limits
 npm run build      # typechecks and builds the site into dist/
 ```
 
-The game's art isn't in this repo. Local copies load it from `assets.basim.app`, which only allows Vite's default ports,
-5173 for `npm run dev` and 4173 for `npm run preview`. If the art can't load, the page draws plain stand-ins.
+The game's art isn't shared in this repo. Local copies can load it from `assets.basim.app`, which only allows Vite's 
+default ports: 5173 for `npm run dev`, 4173 for `npm run preview`. The sim is still usable in 2D without any of
+the proprietary assets.
 
 ## Contributing
 
-**Something doesn't match the game?** File an issue with the wave, what happened and what you expected. Two things help
-the most:
+If something doesn't match the game: File an issue with the wave, what happened and what you expected. 
+It would be extra helpful if you included:
 
-- the wave's conditions, from the Export button in the Conditions panel
-- a clip or a RuneLite log of the real game
+- the wave's conditions using the Export button in the Conditions panel
+- a screenshot, video clip or RuneLite log of the real game
 
-**Want to change the code?** File an issue or ask me first, before you open a pull request. [AGENTS.md](AGENTS.md)
-explains how the code is laid out, for people and for AI tools.
+If you want to contribute: Create an issue or ask me first before you start working on something and open a PR. 
+[AGENTS.md](AGENTS.md) explains more about how the code is laid out.
 
 ## Credits and license
 
-This sim builds on years of guides and testing by the BA community. The About page on the site credits them, along with
-the libraries it uses.
+This sim wouldn't exist without help from many others in BA community. I'm a scrub and am not that knowledgeable or competent. 
+See the About page on the site for credits.
 
 The code is under the [MIT license](LICENSE). The game's models, interface art and sounds, including those in the
 screenshot above, belong to Jagex Limited and aren't covered by it.

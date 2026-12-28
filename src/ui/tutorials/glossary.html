@@ -8,8 +8,7 @@
       <div><dt>Main</dt><dd>The main attacker in duo att, who mostly focuses on fighters. The main is the team's scroller and is responsible for forcing and stalling.</dd></div>
       <div><dt>2a</dt><dd>The 2nd attacker in duo att, who kills rangers and cleans up combat penance whenever the main leaves.</dd></div>
       <div><dt>Scroller</dt><dd>The player who filled out the scroll before the round. Only their stalls and interfaces affect the wave.</dd></div>
-      <div><dt>PID</dt><dd>Player ID, or the order the game runs player turns in each tick. Some actions are dependent on a player's PID relative to the scroller, e.g. an attack on the tick the call changes.</dd></div>
-      <div><dt>6s, 12s, 18s</dt><dd>Penance by spawn time, e.g. the 18s healer spawns 18 seconds in. When a penance type is not specified, usually refers to a healer.</dd></div>
+      <div><dt>PID</dt><dd>Player ID, or the order in which players take turns every tick. Some actions are dependent on a player's PID relative to the scroller, e.g. an attack on the tick the call changes.</dd></div>
       <div><dt>Duo att</dt><dd>Also known as solo heal, a team format with 2 attackers. The primary format in funs and speedruns.</dd></div>
       <div><dt>4 man</dt><dd>Also known as leech, a team format with 4 players. The 5th player is the leech who afks at the cannon.</dd></div>
       <div><dt>Duo heal</dt><dd>A team format with 2 healers (these teams play duo att for waves 1-5 and then rescroll). Capable of the fastest times, but not as popular in the community.</dd></div>
@@ -19,7 +18,6 @@
   <section>
     <h3>Time and calls</h3>
     <dl>
-      <div><dt>Call change</dt><dd>When the calls switch: first at 30.6, then every 30 seconds. A stall holds it back.</dd></div>
       <div><dt>Spawn check</dt><dd>Every 6 seconds the game checks whether to spawn penance or end the wave. The scroller can push these checks back with interfaces and stalls.</dd></div>
       <div><dt>Reserve</dt><dd>A penance that only spawns once another one of the same type dies. Reserve counts differ by wave number.</dd></div>
       <div><dt>Late spawn</dt><dd>A reserve that missed its typical spawn check because the penance before it died too late.</dd></div>
@@ -50,7 +48,6 @@
       <div><dt>Henke ms</dt><dd>The mainstack on (36,42).</dd></div>
       <div><dt>Trail</dt><dd>Food between the mainstack and the trap, used to direct crashed runners to the trap when other food would be out of range.</dd></div>
       <div><dt>Safety food</dt><dd>Food south of the trap that brings back runners that hard crash south.</dd></div>
-      <div><dt>Distraction food</dt><dd>Food away from the trap that keeps a stack of runners busy while one of them dies, or draws crashed runners off of a trap food tile.</dd></div>
       <div><dt>Relure food</dt><dd>Food that pulls runners closer to healers, so that healers can easily retarget them.</dd></div>
       <div><dt>Multikill (multi/mk)</dt><dd>Several runners eating together, so they all die before the trap breaks.</dd></div>
       <div><dt>Auto multi</dt><dd>A mk set up with specific food drop sequences, without the defender needing to stand on the trap food.</dd></div>
@@ -127,7 +124,6 @@
       <div><dt>Interface</dt><dd>UI that a note, tablet, orb or prayer opens. While the scroller has one open or queued, wave checks are pushed back.</dd></div>
       <div><dt>Note, tab, orb</dt><dd>Common items a main uses to force: the scrawled or translated note, the stone tablet and the locator orb.</dd></div>
       <div><dt>Guaranteed interface</dt><dd>An interface queued just before a stall that cannot normally be broken. Items that queue additional interfaces like the note/tab are used for this.</dd></div>
-      <div><dt>Break</dt><dd>When a hit, a loaded egg or a death closes the scroller's interface.</dd></div>
       <div><dt>Anti</dt><dd>Time lost by forcing beyond the point where all penance have died.</dd></div>
     </dl>
   </section>

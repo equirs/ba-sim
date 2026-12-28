@@ -5,7 +5,7 @@ import { arenaLayout } from "../arena-layout";
 import { tilesAroundObject } from "../player/reach";
 import { testGame } from "../test-game";
 import { sameTile, tile } from "../tile";
-import { sceneryAt } from "./scenery";
+import { LADDER, sceneryAt } from "./scenery";
 
 const MUSHROOM = tile(36, 17);
 
@@ -25,6 +25,14 @@ describe("scenery ops", () => {
       type: "interact",
       target: { kind: "scenery", tile: tile(45, 40), op: "Dunk" },
     });
+  });
+
+  it("offers to climb the ladder in every wave", () => {
+    for (const wave of [1, 10]) {
+      const { game } = testGame({ wave });
+      const options = menuOptions(game, tileTargets(game, LADDER.tile, game.defender), LADDER.tile);
+      expect(options.map(menuLabel)).toEqual(["Climb-up Ladder", "Walk here", "Examine Ladder"]);
+    }
   });
 
   it("walks beside the object, then shows a message once the arrive delay passes", () => {

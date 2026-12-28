@@ -1,7 +1,8 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, type BufferGeometry } from "three";
-import { COLLECTOR_CONVERTER, LADDER } from "../../../sim/arena-layout";
+import { COLLECTOR_CONVERTER } from "../../../sim/arena-layout";
 import type { TrapName } from "../../../sim/commands/commands";
 import type { Game } from "../../../sim/game";
+import { LADDER, sceneObjectOf } from "../../../sim/map/scenery";
 import type { Tile } from "../../../sim/tile";
 import type { Trap } from "../../../sim/wave/trap";
 import { PALETTE } from "../../palette";
@@ -19,7 +20,6 @@ import type { Terrain } from "./terrain";
 const STAND_IN_BOX_HEIGHT = 1;
 // the egg hopper's multiloc, which shows by the eggs loaded
 const EGG_HOPPER_ID = 20267;
-const LADDER_ID = 20194;
 const COLLECTOR_CONVERTER_ID = 21250;
 const EGG_LAUNCHER_ID = 20133;
 /**
@@ -31,7 +31,7 @@ export const OWN_OBJECT_IDS: ReadonlySet<number> = new Set([
   20135,
   ...DISPENSER_IDS,
   EGG_HOPPER_ID,
-  LADDER_ID,
+  LADDER.id,
 ]);
 
 /** The scene objects the sim lists as its own click targets, which scenery leaves out so they aren't listed twice. */
@@ -58,7 +58,7 @@ export class ArenaObjects {
   private readonly hoppers: EggHoppers;
   // hidden meshes in the shape of the dumped objects, for clicks
   private readonly dumpedTargets: readonly (Clickable & { readonly tile: Tile; readonly objectId: number })[];
-  // only drawn from a cache model, since it does nothing
+  // only drawn from a cache model
   private readonly ladder: Mesh | null;
 
   constructor(
@@ -90,12 +90,14 @@ export class ArenaObjects {
 
   get clickables(): Clickable[] {
     const traps = [...this.traps].map(([trap, mesh]): Clickable => ({ mesh, target: { kind: "trap", trap } }));
+    const ladder = this.ladder === null ? [] : [{ mesh: this.ladder, target: sceneObjectOf(LADDER) }];
     return [
       ...this.dispensers.clickables,
       ...this.launchers.clickables,
       ...this.hoppers.clickables,
       ...this.dumpedTargets.map(({ mesh, target }) => ({ mesh, target })),
       ...traps,
+      ...ladder,
     ];
   }
 
@@ -103,7 +105,7 @@ export class ArenaObjects {
   update(game: Game, terrain: Terrain, progress: number): void {
     this.dispensers.update(game, terrain, progress);
     if (this.ladder !== null) {
-      place(this.ladder, terrain, LADDER);
+      place(this.ladder, terrain, LADDER.tile);
     }
     for (const { mesh, tile } of this.dumpedTargets) {
       mesh.position.copy(terrain.tileCenter(tile));

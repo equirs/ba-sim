@@ -8,15 +8,10 @@ import type { Player } from "../player/player";
 /** The defence bonus a penance attack style rolls against. */
 export type DefenceStyle = keyof DefenceBonuses;
 
-// the sim dresses only attackers, so other roles get a stand-in bonus fit to the hit rates on collectors and healers
-const ASSUMED_BONUS = 10;
-
 /** Returns the player's defence roll against a penance attack, as the OSRS formula has it. */
 export function playerDefenceRoll(game: Game, player: Player, style: DefenceStyle): number {
-  const attacker = game.roleOf(player) === "attacker";
   const level = combatLevels(boostingPotions(player, game.ticks)).defence;
-  const bonus = attacker ? player.equipment.defence[style] : ASSUMED_BONUS;
-  return (level + stanceBonus(player) + 8) * (bonus + 64);
+  return (level + stanceBonus(player) + 8) * (player.equipment.defence[style] + 64);
 }
 
 function stanceBonus(player: Player): number {

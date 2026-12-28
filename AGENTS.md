@@ -5,7 +5,7 @@ an issue or ask the owner before you open a pull request.
 
 ## Layout
 
-| Folder                                         | What it holds                                                                 |
+| Folder                                         | Contents                                                                      |
 | ---------------------------------------------- | ----------------------------------------------------------------------------- |
 | `src/ba-sim`                                   | The public scripting API: `core`, `mechanics`, `tiles`, `utils` and `presets` |
 | `src/sim`                                      | The game's state and rules, advanced one 0.6 second tick at a time            |
@@ -34,7 +34,7 @@ both. Tests can break this rule. `sim` never touches the DOM, so tests and worke
 - **A strat:** `src/strategies/w<wave>`. Code shared by a preset's scripts goes in `src/ba-sim/presets`.
 - **A helper for any strat:** `src/ba-sim/utils`, exported from its package file (e.g. `utils/healer.ts`).
 - **An API function:** `src/ba-sim/core` declares it, and `src/scripting/api` implements it. If the change can break
-  scripts, add it to "Breaking changes" in the README.
+  scripts, add it to [docs/breaking-changes.md](docs/breaking-changes.md).
 - **A plugin's settings:** one partial for each in `src/ui/plugins/panels`.
 - **A BA term:** `src/ui/tutorials/glossary.html` for terms a player might look up, or "BA terms" below for basics that
   every player knows.
@@ -56,8 +56,8 @@ both. Tests can break this rule. `sim` never touches the DOM, so tests and worke
 
 ## BA terms
 
-These are the basics that the site's glossary leaves out. Read `src/ui/tutorials/glossary.html` too before you work on
-strats.
+These are the basics that the site's glossary leaves out since they're obvious to players, but may not be to AI models.
+Read `src/ui/tutorials/glossary.html` too before you work on strats.
 
 **Team and waves**
 
@@ -67,8 +67,11 @@ strats.
   could be confused with a penance healer.
 - **Preset:** a built-in team of scripts that plays one strat.
 - **Tick:** one game turn, 0.6 seconds. 30.6 is a tick after 30.0.
+- **6s, 12s, 18s:** penance by spawn time, e.g. the 18s healer spawns 18 seconds in. With no penance type given, it
+  usually means a healer.
 - **Call:** what a role's partner announces with their horn: a food for the defender and healer, an attack style for the
   attackers, an egg color for the collector.
+- **Call change:** when the calls switch, first at 30.6 and then every 30 seconds. A stall holds it back.
 - **First, second, last call:** the stretches between call changes. The wave ends in the last call.
 - **Wave end check:** the spawn check that ends the wave, once every penance is dead.
 - **Lobby walk:** walking as the wave ends, so the player is already moving in the next lobby.
@@ -81,6 +84,8 @@ strats.
   more if they eat together. "Logs" is also the spot north-west of the trap where they spawn.
 - **Trap food:** the food next to the trap that runners die on, usually north or north-west of it. Center food is on the
   trap's own tile.
+- **Distraction food:** food away from the trap that keeps a stack of runners busy while one of them dies, or draws
+  crashed runners off a trap food tile.
 - **Standing on trap food** makes runners wait beside it instead of eating. **Stepping off** at the right tick lets them
   eat.
 - **Stack:** several runners on the same tile, or walking together.
@@ -113,6 +118,7 @@ strats.
 - **Run-up:** the path north at the start of the wave, usually along the west side.
 - **Safe zone:** a spot by the cannon that's out of the healer spawn's sight.
 - **Wrong style:** attacking against the call. It deals no damage and hits the attacker for 2.
+- **Break:** when a hit, a loaded egg or a death closes the scroller's interface.
 
 ## Before you finish
 
@@ -134,11 +140,12 @@ Save the JSON files outside the repo.
 
 ## Style
 
-- Keep files under 300 lines and functions under 60 and simple, which ESLint checks. Split a folder that gets crowded.
-- Prefer clear names over comments. Comment on what would surprise a reader, in a sentence or two.
+- Keep files under 300 lines. Functions should be simple and under 60 lines, which ESLint checks.
+- Split up folders that get crowded.
+- Prefer clear names over redundant comments. Comment on what would surprise a reader, in a sentence or two.
 - Write in plain, active American English, and keep sentences under 35 words. Skip em dashes, metaphors and
   personification.
-- Don't describe what the code used to do, and don't cite where a rule came from. That goes in `docs/sources.md`.
+- Don't describe what the code used to do, and don't cite where a rule came from. The latter belongs in `docs/sources.md`.
 - In built-in scripts, write to the player, in BA shorthand (e.g. "stand on trap food until 30.0"). API docs use full
   terms.
 - Style new UI with the shared controls and colors in `src/ui/base.css`.

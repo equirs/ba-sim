@@ -190,11 +190,6 @@ Times are seconds into the wave unless they say ticks.
 - `penanceDied`: Breaks the scroller's open interface and takes every player out of combat, as every penance death does
   (player report)
 
-### src/sim/health/defence.ts
-
-- `ASSUMED_BONUS`: the sim dresses only attackers, so other roles get a stand-in bonus fit to logged hit rates on
-  collectors and healers
-
 ### src/sim/health/land-hits.ts
 
 - `landPlayerHits`: Splats on the scroller break their interfaces, but a locator orb's only closes the interface their
